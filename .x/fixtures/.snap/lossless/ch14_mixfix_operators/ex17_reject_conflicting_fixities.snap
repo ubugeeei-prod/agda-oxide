@@ -1,0 +1,78 @@
+== features/ch14_mixfix_operators/ex17_reject_conflicting_fixities.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..342
+    comment/line_comment 0..39 "-- feature: mixfix_operators/precedence"
+    space/newline 39..40 "\n"
+    comment/line_comment 40..57 "-- expect: reject"
+    space/newline 57..58 "\n"
+    comment/line_comment 58..121 "-- agda-error: Multiple fixity or syntax declarations for _\xe2\x8a\x95_"
+    space/newline 121..122 "\n"
+    text/keyword 122..128 "module"
+    space/whitespace 128..129 " "
+    text/name 129..150 "ch14_mixfix_operators"
+    text/dot 150..151 "."
+    text/name 151..183 "ex17_reject_conflicting_fixities"
+    space/whitespace 183..184 " "
+    text/keyword 184..189 "where"
+    space/newline 189..190 "\n"
+    space/newline 190..191 "\n"
+    comment/line_comment 191..265 "-- An operator has one fixity per scope; two declarations for it conflict."
+    space/newline 265..266 "\n"
+    space/newline 266..267 "\n"
+    text/keyword 267..276 "postulate"
+    space/newline 276..277 "\n"
+    space/whitespace 277..279 "  "
+    text/name 279..280 "B"
+    space/whitespace 280..281 " "
+    text/colon 281..282 ":"
+    space/whitespace 282..283 " "
+    text/name 283..286 "Set"
+    space/newline 286..287 "\n"
+    space/whitespace 287..289 "  "
+    text/name 289..294 "_\xe2\x8a\x95_"
+    space/whitespace 294..295 " "
+    text/colon 295..296 ":"
+    space/whitespace 296..297 " "
+    text/name 297..298 "B"
+    space/whitespace 298..299 " "
+    text/arrow 299..302 "\xe2\x86\x92"
+    space/whitespace 302..303 " "
+    text/name 303..304 "B"
+    space/whitespace 304..305 " "
+    text/arrow 305..308 "\xe2\x86\x92"
+    space/whitespace 308..309 " "
+    text/name 309..310 "B"
+    space/newline 310..311 "\n"
+    space/newline 311..312 "\n"
+    text/keyword 312..318 "infixl"
+    space/whitespace 318..319 " "
+    text/decimal 319..320 "5"
+    space/whitespace 320..321 " "
+    text/name 321..326 "_\xe2\x8a\x95_"
+    space/newline 326..327 "\n"
+    text/keyword 327..333 "infixr"
+    space/whitespace 333..334 " "
+    text/decimal 334..335 "6"
+    space/whitespace 335..336 " "
+    text/name 336..341 "_\xe2\x8a\x95_"
+    space/newline 341..342 "\n"
+concrete
+  module_header
+    name/ident 129..183
+  block postulate anchor 267..276
+    signature explicit anchor 279..280
+      name 279..280
+      type/ident 283..286
+    signature explicit anchor 289..294
+      name 289..294
+      type/arrow 297..310
+        domain/ident 297..298
+        codomain/arrow 303..310
+          domain/ident 303..304
+          codomain/ident 309..310
+  fixity left 5 anchor 312..318
+    name 321..326
+  fixity right 6 anchor 327..333
+    name 336..341

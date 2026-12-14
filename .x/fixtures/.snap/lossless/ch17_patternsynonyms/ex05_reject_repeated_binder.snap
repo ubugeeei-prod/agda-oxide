@@ -1,0 +1,97 @@
+== features/ch17_patternsynonyms/ex05_reject_repeated_binder.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..337
+    comment/line_comment 0..39 "-- feature: pattern_synonyms/definition"
+    space/newline 39..40 "\n"
+    comment/line_comment 40..57 "-- expect: reject"
+    space/newline 57..58 "\n"
+    comment/line_comment 58..105 "-- agda-error: Repeated variables in pattern: x"
+    space/newline 105..106 "\n"
+    text/keyword 106..112 "module"
+    space/whitespace 112..113 " "
+    text/name 113..133 "ch17_patternsynonyms"
+    text/dot 133..134 "."
+    text/name 134..161 "ex05_reject_repeated_binder"
+    space/whitespace 161..162 " "
+    text/keyword 162..167 "where"
+    space/newline 167..168 "\n"
+    space/newline 168..169 "\n"
+    comment/line_comment 169..227 "-- The right-hand side is a pattern, so it must be linear."
+    space/newline 227..228 "\n"
+    space/newline 228..229 "\n"
+    text/keyword 229..233 "open"
+    space/whitespace 233..234 " "
+    text/keyword 234..240 "import"
+    space/whitespace 240..241 " "
+    text/name 241..245 "Agda"
+    text/dot 245..246 "."
+    text/name 246..253 "Builtin"
+    text/dot 253..254 "."
+    text/name 254..257 "Nat"
+    space/newline 257..258 "\n"
+    space/newline 258..259 "\n"
+    text/keyword 259..263 "data"
+    space/whitespace 263..264 " "
+    text/name 264..268 "Pair"
+    space/whitespace 268..269 " "
+    text/colon 269..270 ":"
+    space/whitespace 270..271 " "
+    text/name 271..274 "Set"
+    space/whitespace 274..275 " "
+    text/keyword 275..280 "where"
+    space/newline 280..281 "\n"
+    space/whitespace 281..283 "  "
+    text/name 283..287 "pair"
+    space/whitespace 287..288 " "
+    text/colon 288..289 ":"
+    space/whitespace 289..290 " "
+    text/name 290..293 "Nat"
+    space/whitespace 293..294 " "
+    text/arrow 294..297 "\xe2\x86\x92"
+    space/whitespace 297..298 " "
+    text/name 298..301 "Nat"
+    space/whitespace 301..302 " "
+    text/arrow 302..305 "\xe2\x86\x92"
+    space/whitespace 305..306 " "
+    text/name 306..310 "Pair"
+    space/newline 310..311 "\n"
+    space/newline 311..312 "\n"
+    text/keyword 312..319 "pattern"
+    space/whitespace 319..320 " "
+    text/name 320..323 "dup"
+    space/whitespace 323..324 " "
+    text/name 324..325 "x"
+    space/whitespace 325..326 " "
+    text/equals 326..327 "="
+    space/whitespace 327..328 " "
+    text/name 328..332 "pair"
+    space/whitespace 332..333 " "
+    text/name 333..334 "x"
+    space/whitespace 334..335 " "
+    text/name 335..336 "x"
+    space/newline 336..337 "\n"
+concrete
+  module_header
+    name/ident 113..161
+  open_import anchor 229..233
+    module/ident 241..257
+  data anchor 259..263
+    name 264..268
+    type/ident 271..274
+    constructors
+      signature explicit anchor 283..287
+        name 283..287
+        type/arrow 290..310
+          domain/ident 290..293
+          codomain/arrow 298..310
+            domain/ident 298..301
+            codomain/ident 306..310
+  pattern_synonym anchor 312..319
+    name 320..323
+    parameter explicit 324..325
+    pattern/raw_app 328..336
+      argument/ident 328..332
+      argument/ident 333..334
+      argument/ident 335..336

@@ -1,0 +1,331 @@
+== features/ch19_built_ins/ex27_trust_me.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..854
+    comment/line_comment 0..39 "-- feature: built_ins/equality/trust_me"
+    space/newline 39..40 "\n"
+    comment/line_comment 40..57 "-- expect: accept"
+    space/newline 57..58 "\n"
+    comment/line_comment 58..125 "-- note: adapted from the Agda user manual (built-ins), MIT license"
+    space/newline 125..126 "\n"
+    text/keyword 126..132 "module"
+    space/whitespace 132..133 " "
+    text/name 133..147 "ch19_built_ins"
+    text/dot 147..148 "."
+    text/name 148..161 "ex27_trust_me"
+    space/whitespace 161..162 " "
+    text/keyword 162..167 "where"
+    space/newline 167..168 "\n"
+    space/newline 168..169 "\n"
+    comment/line_comment 169..239 "-- `primTrustMe` lifts a boolean test to a proof: it reduces to `refl`"
+    space/newline 239..240 "\n"
+    comment/line_comment 240..313 "-- when both sides are definitionally equal. Used wrongly, it is unsound."
+    space/newline 313..314 "\n"
+    space/newline 314..315 "\n"
+    text/keyword 315..319 "open"
+    space/whitespace 319..320 " "
+    text/keyword 320..326 "import"
+    space/whitespace 326..327 " "
+    text/name 327..331 "Agda"
+    text/dot 331..332 "."
+    text/name 332..339 "Builtin"
+    text/dot 339..340 "."
+    text/name 340..344 "Bool"
+    space/newline 344..345 "\n"
+    text/keyword 345..349 "open"
+    space/whitespace 349..350 " "
+    text/keyword 350..356 "import"
+    space/whitespace 356..357 " "
+    text/name 357..361 "Agda"
+    text/dot 361..362 "."
+    text/name 362..369 "Builtin"
+    text/dot 369..370 "."
+    text/name 370..375 "Maybe"
+    space/newline 375..376 "\n"
+    text/keyword 376..380 "open"
+    space/whitespace 380..381 " "
+    text/keyword 381..387 "import"
+    space/whitespace 387..388 " "
+    text/name 388..392 "Agda"
+    text/dot 392..393 "."
+    text/name 393..400 "Builtin"
+    text/dot 400..401 "."
+    text/name 401..407 "String"
+    space/newline 407..408 "\n"
+    text/keyword 408..412 "open"
+    space/whitespace 412..413 " "
+    text/keyword 413..419 "import"
+    space/whitespace 419..420 " "
+    text/name 420..424 "Agda"
+    text/dot 424..425 "."
+    text/name 425..432 "Builtin"
+    text/dot 432..433 "."
+    text/name 433..441 "Equality"
+    space/newline 441..442 "\n"
+    text/keyword 442..446 "open"
+    space/whitespace 446..447 " "
+    text/keyword 447..453 "import"
+    space/whitespace 453..454 " "
+    text/name 454..458 "Agda"
+    text/dot 458..459 "."
+    text/name 459..466 "Builtin"
+    text/dot 466..467 "."
+    text/name 467..474 "TrustMe"
+    space/newline 474..475 "\n"
+    space/newline 475..476 "\n"
+    text/name 476..489 "if_then_else_"
+    space/whitespace 489..490 " "
+    text/colon 490..491 ":"
+    space/whitespace 491..492 " "
+    text/left_brace 492..493 "{"
+    text/name 493..494 "A"
+    space/whitespace 494..495 " "
+    text/colon 495..496 ":"
+    space/whitespace 496..497 " "
+    text/name 497..500 "Set"
+    text/right_brace 500..501 "}"
+    space/whitespace 501..502 " "
+    text/arrow 502..505 "\xe2\x86\x92"
+    space/whitespace 505..506 " "
+    text/name 506..510 "Bool"
+    space/whitespace 510..511 " "
+    text/arrow 511..514 "\xe2\x86\x92"
+    space/whitespace 514..515 " "
+    text/name 515..516 "A"
+    space/whitespace 516..517 " "
+    text/arrow 517..520 "\xe2\x86\x92"
+    space/whitespace 520..521 " "
+    text/name 521..522 "A"
+    space/whitespace 522..523 " "
+    text/arrow 523..526 "\xe2\x86\x92"
+    space/whitespace 526..527 " "
+    text/name 527..528 "A"
+    space/newline 528..529 "\n"
+    text/name 529..531 "if"
+    space/whitespace 531..532 " "
+    text/name 532..536 "true"
+    space/whitespace 536..538 "  "
+    text/name 538..542 "then"
+    space/whitespace 542..543 " "
+    text/name 543..544 "x"
+    space/whitespace 544..545 " "
+    text/name 545..549 "else"
+    space/whitespace 549..550 " "
+    text/underscore 550..551 "_"
+    space/whitespace 551..552 " "
+    text/equals 552..553 "="
+    space/whitespace 553..554 " "
+    text/name 554..555 "x"
+    space/newline 555..556 "\n"
+    text/name 556..558 "if"
+    space/whitespace 558..559 " "
+    text/name 559..564 "false"
+    space/whitespace 564..565 " "
+    text/name 565..569 "then"
+    space/whitespace 569..570 " "
+    text/underscore 570..571 "_"
+    space/whitespace 571..572 " "
+    text/name 572..576 "else"
+    space/whitespace 576..577 " "
+    text/name 577..578 "y"
+    space/whitespace 578..579 " "
+    text/equals 579..580 "="
+    space/whitespace 580..581 " "
+    text/name 581..582 "y"
+    space/newline 582..583 "\n"
+    space/newline 583..584 "\n"
+    text/name 584..592 "eqString"
+    space/whitespace 592..593 " "
+    text/colon 593..594 ":"
+    space/whitespace 594..595 " "
+    text/left_paren 595..596 "("
+    text/name 596..597 "a"
+    space/whitespace 597..598 " "
+    text/name 598..599 "b"
+    space/whitespace 599..600 " "
+    text/colon 600..601 ":"
+    space/whitespace 601..602 " "
+    text/name 602..608 "String"
+    text/right_paren 608..609 ")"
+    space/whitespace 609..610 " "
+    text/arrow 610..613 "\xe2\x86\x92"
+    space/whitespace 613..614 " "
+    text/name 614..619 "Maybe"
+    space/whitespace 619..620 " "
+    text/left_paren 620..621 "("
+    text/name 621..622 "a"
+    space/whitespace 622..623 " "
+    text/name 623..626 "\xe2\x89\xa1"
+    space/whitespace 626..627 " "
+    text/name 627..628 "b"
+    text/right_paren 628..629 ")"
+    space/newline 629..630 "\n"
+    text/name 630..638 "eqString"
+    space/whitespace 638..639 " "
+    text/name 639..640 "a"
+    space/whitespace 640..641 " "
+    text/name 641..642 "b"
+    space/whitespace 642..643 " "
+    text/equals 643..644 "="
+    space/whitespace 644..645 " "
+    text/name 645..647 "if"
+    space/whitespace 647..648 " "
+    text/name 648..666 "primStringEquality"
+    space/whitespace 666..667 " "
+    text/name 667..668 "a"
+    space/whitespace 668..669 " "
+    text/name 669..670 "b"
+    space/newline 670..671 "\n"
+    space/whitespace 671..686 "               "
+    text/name 686..690 "then"
+    space/whitespace 690..691 " "
+    text/name 691..695 "just"
+    space/whitespace 695..696 " "
+    text/name 696..707 "primTrustMe"
+    space/newline 707..708 "\n"
+    space/whitespace 708..723 "               "
+    text/name 723..727 "else"
+    space/whitespace 727..728 " "
+    text/name 728..735 "nothing"
+    space/newline 735..736 "\n"
+    space/newline 736..737 "\n"
+    text/name 737..741 "same"
+    space/whitespace 741..742 " "
+    text/colon 742..743 ":"
+    space/whitespace 743..744 " "
+    text/name 744..752 "eqString"
+    space/whitespace 752..753 " "
+    text/string 753..758 "\"foo\""
+    space/whitespace 758..759 " "
+    text/string 759..764 "\"foo\""
+    space/whitespace 764..765 " "
+    text/name 765..768 "\xe2\x89\xa1"
+    space/whitespace 768..769 " "
+    text/name 769..773 "just"
+    space/whitespace 773..774 " "
+    text/name 774..778 "refl"
+    space/newline 778..779 "\n"
+    text/name 779..783 "same"
+    space/whitespace 783..784 " "
+    text/equals 784..785 "="
+    space/whitespace 785..786 " "
+    text/name 786..790 "refl"
+    space/newline 790..791 "\n"
+    space/newline 791..792 "\n"
+    text/name 792..801 "different"
+    space/whitespace 801..802 " "
+    text/colon 802..803 ":"
+    space/whitespace 803..804 " "
+    text/name 804..812 "eqString"
+    space/whitespace 812..813 " "
+    text/string 813..818 "\"foo\""
+    space/whitespace 818..819 " "
+    text/string 819..824 "\"bar\""
+    space/whitespace 824..825 " "
+    text/name 825..828 "\xe2\x89\xa1"
+    space/whitespace 828..829 " "
+    text/name 829..836 "nothing"
+    space/newline 836..837 "\n"
+    text/name 837..846 "different"
+    space/whitespace 846..847 " "
+    text/equals 847..848 "="
+    space/whitespace 848..849 " "
+    text/name 849..853 "refl"
+    space/newline 853..854 "\n"
+concrete
+  module_header
+    name/ident 133..161
+  open_import anchor 315..319
+    module/ident 327..344
+  open_import anchor 345..349
+    module/ident 357..375
+  open_import anchor 376..380
+    module/ident 388..407
+  open_import anchor 408..412
+    module/ident 420..441
+  open_import anchor 442..446
+    module/ident 454..474
+  signature explicit anchor 476..489
+    name 476..489
+    type/pi 492..528
+      binding implicit
+        name 493..494
+        type/ident 497..500
+      body/arrow 506..528
+        domain/ident 506..510
+        codomain/arrow 515..528
+          domain/ident 515..516
+          codomain/arrow 521..528
+            domain/ident 521..522
+            codomain/ident 527..528
+  clause anchor 529..531
+    lhs/raw_app 529..551
+      argument/ident 529..531
+      argument/ident 532..536
+      argument/ident 538..542
+      argument/ident 543..544
+      argument/ident 545..549
+      argument/underscore 550..551
+    rhs/ident 554..555
+  clause anchor 556..558
+    lhs/raw_app 556..578
+      argument/ident 556..558
+      argument/ident 559..564
+      argument/ident 565..569
+      argument/underscore 570..571
+      argument/ident 572..576
+      argument/ident 577..578
+    rhs/ident 581..582
+  signature explicit anchor 584..592
+    name 584..592
+    type/pi 595..629
+      binding explicit
+        name 596..597
+        name 598..599
+        type/ident 602..608
+      body/raw_app 614..629
+        argument/ident 614..619
+        argument/paren 620..629
+          body/raw_app 621..628
+            argument/ident 621..622
+            argument/ident 623..626
+            argument/ident 627..628
+  clause anchor 630..638
+    lhs/raw_app 630..642
+      argument/ident 630..638
+      argument/ident 639..640
+      argument/ident 641..642
+    rhs/raw_app 645..735
+      argument/ident 645..647
+      argument/ident 648..666
+      argument/ident 667..668
+      argument/ident 669..670
+      argument/ident 686..690
+      argument/ident 691..695
+      argument/ident 696..707
+      argument/ident 723..727
+      argument/ident 728..735
+  signature explicit anchor 737..741
+    name 737..741
+    type/raw_app 744..778
+      argument/ident 744..752
+      argument/literal 753..758
+      argument/literal 759..764
+      argument/ident 765..768
+      argument/ident 769..773
+      argument/ident 774..778
+  clause anchor 779..783
+    lhs/ident 779..783
+    rhs/ident 786..790
+  signature explicit anchor 792..801
+    name 792..801
+    type/raw_app 804..836
+      argument/ident 804..812
+      argument/literal 813..818
+      argument/literal 819..824
+      argument/ident 825..828
+      argument/ident 829..836
+  clause anchor 837..846
+    lhs/ident 837..846
+    rhs/ident 849..853

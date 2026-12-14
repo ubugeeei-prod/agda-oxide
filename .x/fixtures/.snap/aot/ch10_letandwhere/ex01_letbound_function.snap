@@ -1,0 +1,3 @@
+== features/ch10_letandwhere/ex01_letbound_function.agda
+exit 1
+features/ch10_letandwhere/ex01_letbound_function.agda:1:1: native: expected a top-level main

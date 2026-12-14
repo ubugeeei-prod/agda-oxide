@@ -1,0 +1,48 @@
+== rejected/universes/large_box.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..143
+    comment/line_comment 0..76 "-- Pinned Agda 2.8.0 rejects this module with [ConstructorDoesNotFitInData]."
+    space/newline 76..77 "\n"
+    space/newline 77..78 "\n"
+    text/keyword 78..84 "module"
+    space/whitespace 84..85 " "
+    text/name 85..94 "large_box"
+    space/whitespace 94..95 " "
+    text/keyword 95..100 "where"
+    space/newline 100..101 "\n"
+    space/newline 101..102 "\n"
+    text/keyword 102..106 "data"
+    space/whitespace 106..107 " "
+    text/name 107..110 "Box"
+    space/whitespace 110..111 " "
+    text/colon 111..112 ":"
+    space/whitespace 112..113 " "
+    text/name 113..116 "Set"
+    space/whitespace 116..117 " "
+    text/keyword 117..122 "where"
+    space/newline 122..123 "\n"
+    space/whitespace 123..125 "  "
+    text/name 125..128 "box"
+    space/whitespace 128..129 " "
+    text/colon 129..130 ":"
+    space/whitespace 130..131 " "
+    text/name 131..134 "Set"
+    space/whitespace 134..135 " "
+    text/arrow 135..138 "\xe2\x86\x92"
+    space/whitespace 138..139 " "
+    text/name 139..142 "Box"
+    space/newline 142..143 "\n"
+concrete
+  module_header
+    name/ident 85..94
+  data anchor 102..106
+    name 107..110
+    type/ident 113..116
+    constructors
+      signature explicit anchor 125..128
+        name 125..128
+        type/arrow 131..142
+          domain/ident 131..134
+          codomain/ident 139..142

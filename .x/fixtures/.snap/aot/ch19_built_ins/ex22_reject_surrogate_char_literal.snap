@@ -1,0 +1,3 @@
+== features/ch19_built_ins/ex22_reject_surrogate_char_literal.agda
+exit 1
+features/ch19_built_ins/ex22_reject_surrogate_char_literal.agda:12:17: typing: a character literal cannot be a surrogate

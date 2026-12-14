@@ -1,0 +1,114 @@
+== features/ch13_modulesystem/ex12_hidden_names.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..321
+    comment/line_comment 0..40 "-- feature: module_system/name_modifiers"
+    space/newline 40..41 "\n"
+    comment/line_comment 41..58 "-- expect: accept"
+    space/newline 58..59 "\n"
+    text/keyword 59..65 "module"
+    space/whitespace 65..66 " "
+    text/name 66..83 "ch13_modulesystem"
+    text/dot 83..84 "."
+    text/name 84..101 "ex12_hidden_names"
+    space/whitespace 101..102 " "
+    text/keyword 102..107 "where"
+    space/newline 107..108 "\n"
+    space/newline 108..109 "\n"
+    comment/line_comment 109..182 "-- `hiding (x)` introduces every name except `x`, so a local `x` does not"
+    space/newline 182..183 "\n"
+    comment/line_comment 183..212 "-- clash with the opened one."
+    space/newline 212..213 "\n"
+    space/newline 213..214 "\n"
+    text/keyword 214..218 "open"
+    space/whitespace 218..219 " "
+    text/keyword 219..225 "import"
+    space/whitespace 225..226 " "
+    text/name 226..230 "Agda"
+    text/dot 230..231 "."
+    text/name 231..238 "Builtin"
+    text/dot 238..239 "."
+    text/name 239..242 "Nat"
+    space/newline 242..243 "\n"
+    space/newline 243..244 "\n"
+    text/keyword 244..250 "module"
+    space/whitespace 250..251 " "
+    text/name 251..252 "A"
+    space/whitespace 252..253 " "
+    text/keyword 253..258 "where"
+    space/newline 258..259 "\n"
+    space/whitespace 259..261 "  "
+    text/name 261..262 "x"
+    space/whitespace 262..263 " "
+    text/name 263..264 "y"
+    space/whitespace 264..265 " "
+    text/colon 265..266 ":"
+    space/whitespace 266..267 " "
+    text/name 267..270 "Nat"
+    space/newline 270..271 "\n"
+    space/whitespace 271..273 "  "
+    text/name 273..274 "x"
+    space/whitespace 274..275 " "
+    text/equals 275..276 "="
+    space/whitespace 276..277 " "
+    text/decimal 277..278 "1"
+    space/newline 278..279 "\n"
+    space/whitespace 279..281 "  "
+    text/name 281..282 "y"
+    space/whitespace 282..283 " "
+    text/equals 283..284 "="
+    space/whitespace 284..285 " "
+    text/decimal 285..286 "2"
+    space/newline 286..287 "\n"
+    space/newline 287..288 "\n"
+    text/keyword 288..292 "open"
+    space/whitespace 292..293 " "
+    text/name 293..294 "A"
+    space/whitespace 294..295 " "
+    text/keyword 295..301 "hiding"
+    space/whitespace 301..302 " "
+    text/left_paren 302..303 "("
+    text/name 303..304 "x"
+    text/right_paren 304..305 ")"
+    space/newline 305..306 "\n"
+    space/newline 306..307 "\n"
+    text/name 307..308 "x"
+    space/whitespace 308..309 " "
+    text/colon 309..310 ":"
+    space/whitespace 310..311 " "
+    text/name 311..314 "Nat"
+    space/newline 314..315 "\n"
+    text/name 315..316 "x"
+    space/whitespace 316..317 " "
+    text/equals 317..318 "="
+    space/whitespace 318..319 " "
+    text/name 319..320 "y"
+    space/newline 320..321 "\n"
+concrete
+  module_header
+    name/ident 66..101
+  open_import anchor 214..218
+    module/ident 226..242
+  module anchor 244..250
+    name/ident 251..252
+    signature explicit anchor 261..262
+      name 261..262
+      name 263..264
+      type/ident 267..270
+    clause anchor 273..274
+      lhs/ident 273..274
+      rhs/literal 277..278
+    clause anchor 281..282
+      lhs/ident 281..282
+      rhs/literal 285..286
+  open anchor 288..292
+    module/ident 293..294
+    hiding
+      name 303..304
+  signature explicit anchor 307..308
+    name 307..308
+    type/ident 311..314
+  clause anchor 315..316
+    lhs/ident 315..316
+    rhs/ident 319..320

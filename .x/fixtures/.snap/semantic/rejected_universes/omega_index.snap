@@ -1,0 +1,3 @@
+== rejected/universes/omega_index.agda
+exit 1
+rejected/universes/omega_index.agda:12:7: typing: Setω !=< Set

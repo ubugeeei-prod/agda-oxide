@@ -1,0 +1,81 @@
+== features/ch02_core_language/ex07_signature_apart_from_definition.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..344
+    comment/line_comment 0..52 "-- feature: core_language/signatures and definitions"
+    space/newline 52..53 "\n"
+    comment/line_comment 53..70 "-- expect: accept"
+    space/newline 70..71 "\n"
+    text/keyword 71..77 "module"
+    space/whitespace 77..78 " "
+    text/name 78..96 "ch02_core_language"
+    text/dot 96..97 "."
+    text/name 97..133 "ex07_signature_apart_from_definition"
+    space/whitespace 133..134 " "
+    text/keyword 134..139 "where"
+    space/newline 139..140 "\n"
+    space/newline 140..141 "\n"
+    comment/line_comment 141..210 "-- The signature part and the definition part of a declaration may be"
+    space/newline 210..211 "\n"
+    comment/line_comment 211..246 "-- separated by other declarations."
+    space/newline 246..247 "\n"
+    space/newline 247..248 "\n"
+    text/keyword 248..252 "open"
+    space/whitespace 252..253 " "
+    text/keyword 253..259 "import"
+    space/whitespace 259..260 " "
+    text/name 260..264 "Agda"
+    text/dot 264..265 "."
+    text/name 265..272 "Builtin"
+    text/dot 272..273 "."
+    text/name 273..276 "Nat"
+    space/newline 276..277 "\n"
+    space/newline 277..278 "\n"
+    text/name 278..283 "later"
+    space/whitespace 283..284 " "
+    text/colon 284..285 ":"
+    space/whitespace 285..286 " "
+    text/name 286..289 "Nat"
+    space/newline 289..290 "\n"
+    space/newline 290..291 "\n"
+    text/name 291..300 "unrelated"
+    space/whitespace 300..301 " "
+    text/colon 301..302 ":"
+    space/whitespace 302..303 " "
+    text/name 303..306 "Nat"
+    space/newline 306..307 "\n"
+    text/name 307..316 "unrelated"
+    space/whitespace 316..317 " "
+    text/equals 317..318 "="
+    space/whitespace 318..319 " "
+    text/decimal 319..320 "0"
+    space/newline 320..321 "\n"
+    space/newline 321..322 "\n"
+    text/name 322..327 "later"
+    space/whitespace 327..328 " "
+    text/equals 328..329 "="
+    space/whitespace 329..330 " "
+    text/name 330..333 "suc"
+    space/whitespace 333..334 " "
+    text/name 334..343 "unrelated"
+    space/newline 343..344 "\n"
+concrete
+  module_header
+    name/ident 78..133
+  open_import anchor 248..252
+    module/ident 260..276
+  signature explicit anchor 278..283
+    name 278..283
+    type/ident 286..289
+  signature explicit anchor 291..300
+    name 291..300
+    type/ident 303..306
+  clause anchor 307..316
+    lhs/ident 307..316
+    rhs/literal 319..320
+  clause anchor 322..327
+    lhs/ident 322..327
+    rhs/raw_app 330..343
+      argument/ident 330..333
+      argument/ident 334..343

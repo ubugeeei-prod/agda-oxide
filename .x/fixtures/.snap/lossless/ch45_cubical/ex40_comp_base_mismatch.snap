@@ -1,0 +1,261 @@
+== features/ch45_cubical/ex40_comp_base_mismatch.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..562
+    comment/pragma 0..25 "{-# OPTIONS --cubical #-}"
+    space/newline 25..26 "\n"
+    comment/line_comment 26..50 "-- feature: cubical/comp"
+    space/newline 50..51 "\n"
+    comment/line_comment 51..68 "-- expect: reject"
+    space/newline 68..69 "\n"
+    comment/line_comment 69..100 "-- agda-error: y != x of type A"
+    space/newline 100..101 "\n"
+    text/keyword 101..107 "module"
+    space/whitespace 107..108 " "
+    text/name 108..120 "ch45_cubical"
+    text/dot 120..121 "."
+    text/name 121..144 "ex40_comp_base_mismatch"
+    space/whitespace 144..145 " "
+    text/keyword 145..150 "where"
+    space/newline 150..151 "\n"
+    space/newline 151..152 "\n"
+    comment/line_comment 152..223 "-- Like `hcomp`, the base of a `comp` must agree with its sides at `i0`"
+    space/newline 223..224 "\n"
+    comment/line_comment 224..295 "-- wherever the formula holds. Here the side at `i = i0` starts at `x`,"
+    space/newline 295..296 "\n"
+    comment/line_comment 296..319 "-- but the base is `y`."
+    space/newline 319..320 "\n"
+    space/newline 320..321 "\n"
+    text/keyword 321..325 "open"
+    space/whitespace 325..326 " "
+    text/keyword 326..332 "import"
+    space/whitespace 332..333 " "
+    text/name 333..345 "ch45_cubical"
+    text/dot 345..346 "."
+    text/name 346..362 "ex01_path_basics"
+    space/whitespace 362..363 " "
+    text/keyword 363..371 "renaming"
+    space/whitespace 371..372 " "
+    text/left_paren 372..373 "("
+    text/name 373..381 "primComp"
+    space/whitespace 381..382 " "
+    text/name 382..384 "to"
+    space/whitespace 384..385 " "
+    text/name 385..389 "comp"
+    text/right_paren 389..390 ")"
+    space/newline 390..391 "\n"
+    space/newline 391..392 "\n"
+    text/name 392..395 "bad"
+    space/whitespace 395..396 " "
+    text/colon 396..397 ":"
+    space/whitespace 397..398 " "
+    text/left_brace 398..399 "{"
+    text/name 399..400 "A"
+    space/whitespace 400..401 " "
+    text/colon 401..402 ":"
+    space/whitespace 402..403 " "
+    text/name 403..406 "Set"
+    text/right_brace 406..407 "}"
+    space/whitespace 407..408 " "
+    text/left_brace 408..409 "{"
+    text/name 409..410 "x"
+    space/whitespace 410..411 " "
+    text/name 411..412 "y"
+    space/whitespace 412..413 " "
+    text/name 413..414 "z"
+    space/whitespace 414..415 " "
+    text/colon 415..416 ":"
+    space/whitespace 416..417 " "
+    text/name 417..418 "A"
+    text/right_brace 418..419 "}"
+    space/whitespace 419..420 " "
+    text/arrow 420..423 "\xe2\x86\x92"
+    space/whitespace 423..424 " "
+    text/name 424..425 "x"
+    space/whitespace 425..426 " "
+    text/name 426..429 "\xe2\x89\xa1"
+    space/whitespace 429..430 " "
+    text/name 430..431 "y"
+    space/whitespace 431..432 " "
+    text/arrow 432..435 "\xe2\x86\x92"
+    space/whitespace 435..436 " "
+    text/name 436..437 "y"
+    space/whitespace 437..438 " "
+    text/name 438..441 "\xe2\x89\xa1"
+    space/whitespace 441..442 " "
+    text/name 442..443 "z"
+    space/whitespace 443..444 " "
+    text/arrow 444..447 "\xe2\x86\x92"
+    space/whitespace 447..448 " "
+    text/name 448..449 "x"
+    space/whitespace 449..450 " "
+    text/name 450..453 "\xe2\x89\xa1"
+    space/whitespace 453..454 " "
+    text/name 454..455 "z"
+    space/newline 455..456 "\n"
+    text/name 456..459 "bad"
+    space/whitespace 459..460 " "
+    text/left_brace 460..461 "{"
+    text/name 461..462 "A"
+    space/whitespace 462..463 " "
+    text/equals 463..464 "="
+    space/whitespace 464..465 " "
+    text/name 465..466 "A"
+    text/right_brace 466..467 "}"
+    space/whitespace 467..468 " "
+    text/left_brace 468..469 "{"
+    text/name 469..470 "x"
+    space/whitespace 470..471 " "
+    text/equals 471..472 "="
+    space/whitespace 472..473 " "
+    text/name 473..474 "x"
+    text/right_brace 474..475 "}"
+    space/whitespace 475..476 " "
+    text/left_brace 476..477 "{"
+    text/name 477..478 "y"
+    text/right_brace 478..479 "}"
+    space/whitespace 479..480 " "
+    text/name 480..481 "p"
+    space/whitespace 481..482 " "
+    text/name 482..483 "q"
+    space/whitespace 483..484 " "
+    text/name 484..485 "i"
+    space/whitespace 485..486 " "
+    text/equals 486..487 "="
+    space/newline 487..488 "\n"
+    space/whitespace 488..490 "  "
+    text/name 490..494 "comp"
+    space/whitespace 494..495 " "
+    text/left_paren 495..496 "("
+    text/lambda 496..498 "\xce\xbb"
+    space/whitespace 498..499 " "
+    text/underscore 499..500 "_"
+    space/whitespace 500..501 " "
+    text/arrow 501..504 "\xe2\x86\x92"
+    space/whitespace 504..505 " "
+    text/name 505..506 "A"
+    text/right_paren 506..507 ")"
+    space/whitespace 507..508 " "
+    text/left_paren 508..509 "("
+    text/lambda 509..511 "\xce\xbb"
+    space/whitespace 511..512 " "
+    text/name 512..513 "j"
+    space/whitespace 513..514 " "
+    text/arrow 514..517 "\xe2\x86\x92"
+    space/whitespace 517..518 " "
+    text/lambda 518..520 "\xce\xbb"
+    space/whitespace 520..521 " "
+    text/left_brace 521..522 "{"
+    space/whitespace 522..523 " "
+    text/left_paren 523..524 "("
+    text/name 524..525 "i"
+    space/whitespace 525..526 " "
+    text/equals 526..527 "="
+    space/whitespace 527..528 " "
+    text/name 528..530 "i0"
+    text/right_paren 530..531 ")"
+    space/whitespace 531..532 " "
+    text/arrow 532..535 "\xe2\x86\x92"
+    space/whitespace 535..536 " "
+    text/name 536..537 "x"
+    space/whitespace 537..538 " "
+    text/semicolon 538..539 ";"
+    space/whitespace 539..540 " "
+    text/left_paren 540..541 "("
+    text/name 541..542 "i"
+    space/whitespace 542..543 " "
+    text/equals 543..544 "="
+    space/whitespace 544..545 " "
+    text/name 545..547 "i1"
+    text/right_paren 547..548 ")"
+    space/whitespace 548..549 " "
+    text/arrow 549..552 "\xe2\x86\x92"
+    space/whitespace 552..553 " "
+    text/name 553..554 "q"
+    space/whitespace 554..555 " "
+    text/name 555..556 "j"
+    space/whitespace 556..557 " "
+    text/right_brace 557..558 "}"
+    text/right_paren 558..559 ")"
+    space/whitespace 559..560 " "
+    text/name 560..561 "y"
+    space/newline 561..562 "\n"
+concrete
+  preamble
+    pragma anchor 0..25
+  module_header
+    name/ident 108..144
+  open_import anchor 321..325
+    module/ident 333..362
+    renaming
+      from 373..381
+      to 385..389
+  signature explicit anchor 392..395
+    name 392..395
+    type/pi 398..455
+      binding implicit
+        name 399..400
+        type/ident 403..406
+      binding implicit
+        name 409..410
+        name 411..412
+        name 413..414
+        type/ident 417..418
+      body/arrow 424..455
+        domain/raw_app 424..431
+          argument/ident 424..425
+          argument/ident 426..429
+          argument/ident 430..431
+        codomain/arrow 436..455
+          domain/raw_app 436..443
+            argument/ident 436..437
+            argument/ident 438..441
+            argument/ident 442..443
+          codomain/raw_app 448..455
+            argument/ident 448..449
+            argument/ident 450..453
+            argument/ident 454..455
+  clause anchor 456..459
+    lhs/raw_app 456..485
+      argument/ident 456..459
+      argument/braces 460..467
+        body/named 461..466
+          name 461..462
+          value/ident 465..466
+      argument/braces 468..475
+        body/named 469..474
+          name 469..470
+          value/ident 473..474
+      argument/braces 476..479
+        body/ident 477..478
+      argument/ident 480..481
+      argument/ident 482..483
+      argument/ident 484..485
+    rhs/raw_app 490..561
+      argument/ident 490..494
+      argument/paren 495..507
+        body/lambda 496..506
+          binding explicit
+            name 499..500
+          body/ident 505..506
+      argument/paren 508..559
+        body/lambda 509..558
+          binding explicit
+            name 512..513
+          body/ext_lambda 518..558
+            lambda_clause
+              pattern/paren 523..531
+                body/equal 524..530
+                  left/ident 524..525
+                  right/ident 528..530
+              body/ident 536..537
+            lambda_clause
+              pattern/paren 540..548
+                body/equal 541..547
+                  left/ident 541..542
+                  right/ident 545..547
+              body/raw_app 553..556
+                argument/ident 553..554
+                argument/ident 555..556
+      argument/ident 560..561

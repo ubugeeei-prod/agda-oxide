@@ -1,0 +1,204 @@
+== rejected/irrelevance/irrelevant_index.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..396
+    comment/line_comment 0..69 "-- Pinned Agda 2.8.0 rejects this module with [VariableIsIrrelevant]."
+    space/newline 69..70 "\n"
+    space/newline 70..71 "\n"
+    text/keyword 71..77 "module"
+    space/whitespace 77..78 " "
+    text/name 78..94 "irrelevant_index"
+    space/whitespace 94..95 " "
+    text/keyword 95..100 "where"
+    space/newline 100..101 "\n"
+    text/keyword 101..105 "open"
+    space/whitespace 105..106 " "
+    text/keyword 106..112 "import"
+    space/whitespace 112..113 " "
+    text/name 113..117 "Agda"
+    text/dot 117..118 "."
+    text/name 118..125 "Builtin"
+    text/dot 125..126 "."
+    text/name 126..129 "Nat"
+    space/whitespace 129..130 " "
+    text/keyword 130..135 "using"
+    space/whitespace 135..136 " "
+    text/left_paren 136..137 "("
+    text/name 137..141 "zero"
+    text/semicolon 141..142 ";"
+    space/whitespace 142..143 " "
+    text/name 143..146 "suc"
+    text/semicolon 146..147 ";"
+    space/whitespace 147..148 " "
+    text/name 148..151 "_+_"
+    text/right_paren 151..152 ")"
+    space/whitespace 152..153 " "
+    text/keyword 153..161 "renaming"
+    space/whitespace 161..162 " "
+    text/left_paren 162..163 "("
+    text/name 163..166 "Nat"
+    space/whitespace 166..167 " "
+    text/name 167..169 "to"
+    space/whitespace 169..170 " "
+    text/name 170..173 "\xe2\x84\x95"
+    text/right_paren 173..174 ")"
+    space/newline 174..175 "\n"
+    text/keyword 175..179 "open"
+    space/whitespace 179..180 " "
+    text/keyword 180..186 "import"
+    space/whitespace 186..187 " "
+    text/name 187..191 "Agda"
+    text/dot 191..192 "."
+    text/name 192..199 "Builtin"
+    text/dot 199..200 "."
+    text/name 200..204 "Bool"
+    space/whitespace 204..205 " "
+    text/keyword 205..210 "using"
+    space/whitespace 210..211 " "
+    text/left_paren 211..212 "("
+    text/name 212..216 "Bool"
+    text/semicolon 216..217 ";"
+    space/whitespace 217..218 " "
+    text/name 218..222 "true"
+    text/semicolon 222..223 ";"
+    space/whitespace 223..224 " "
+    text/name 224..229 "false"
+    text/right_paren 229..230 ")"
+    space/newline 230..231 "\n"
+    text/keyword 231..235 "open"
+    space/whitespace 235..236 " "
+    text/keyword 236..242 "import"
+    space/whitespace 242..243 " "
+    text/name 243..247 "Agda"
+    text/dot 247..248 "."
+    text/name 248..255 "Builtin"
+    text/dot 255..256 "."
+    text/name 256..264 "Equality"
+    space/whitespace 264..265 " "
+    text/keyword 265..270 "using"
+    space/whitespace 270..271 " "
+    text/left_paren 271..272 "("
+    text/name 272..277 "_\xe2\x89\xa1_"
+    text/semicolon 277..278 ";"
+    space/whitespace 278..279 " "
+    text/name 279..283 "refl"
+    text/right_paren 283..284 ")"
+    space/newline 284..285 "\n"
+    text/keyword 285..289 "open"
+    space/whitespace 289..290 " "
+    text/keyword 290..296 "import"
+    space/whitespace 296..297 " "
+    text/name 297..301 "Agda"
+    text/dot 301..302 "."
+    text/name 302..309 "Builtin"
+    text/dot 309..310 "."
+    text/name 310..314 "List"
+    space/newline 314..315 "\n"
+    text/keyword 315..319 "data"
+    space/whitespace 319..320 " "
+    text/name 320..323 "\xe2\x8a\xa5"
+    space/whitespace 323..324 " "
+    text/colon 324..325 ":"
+    space/whitespace 325..326 " "
+    text/name 326..329 "Set"
+    space/whitespace 329..330 " "
+    text/keyword 330..335 "where"
+    space/newline 335..336 "\n"
+    space/newline 336..337 "\n"
+    text/name 337..338 "f"
+    space/whitespace 338..339 " "
+    text/colon 339..340 ":"
+    space/whitespace 340..341 " "
+    text/dot 341..342 "."
+    text/left_paren 342..343 "("
+    text/name 343..344 "n"
+    space/whitespace 344..345 " "
+    text/colon 345..346 ":"
+    space/whitespace 346..347 " "
+    text/name 347..350 "\xe2\x84\x95"
+    text/right_paren 350..351 ")"
+    space/whitespace 351..352 " "
+    text/arrow 352..355 "\xe2\x86\x92"
+    space/whitespace 355..356 " "
+    text/left_brace 356..357 "{"
+    text/name 357..358 "m"
+    space/whitespace 358..359 " "
+    text/colon 359..360 ":"
+    space/whitespace 360..361 " "
+    text/name 361..364 "\xe2\x84\x95"
+    text/right_brace 364..365 "}"
+    space/whitespace 365..366 " "
+    text/arrow 366..369 "\xe2\x86\x92"
+    space/whitespace 369..370 " "
+    text/name 370..371 "n"
+    space/whitespace 371..372 " "
+    text/name 372..375 "\xe2\x89\xa1"
+    space/whitespace 375..376 " "
+    text/name 376..377 "m"
+    space/whitespace 377..378 " "
+    text/arrow 378..381 "\xe2\x86\x92"
+    space/whitespace 381..382 " "
+    text/name 382..385 "\xe2\x84\x95"
+    space/newline 385..386 "\n"
+    text/name 386..387 "f"
+    space/whitespace 387..388 " "
+    text/name 388..389 "n"
+    space/whitespace 389..390 " "
+    text/name 390..391 "p"
+    space/whitespace 391..392 " "
+    text/equals 392..393 "="
+    space/whitespace 393..394 " "
+    text/decimal 394..395 "0"
+    space/newline 395..396 "\n"
+concrete
+  module_header
+    name/ident 78..94
+  open_import anchor 101..105
+    module/ident 113..129
+    using
+      name 137..141
+      name 143..146
+      name 148..151
+    renaming
+      from 163..166
+      to 170..173
+  open_import anchor 175..179
+    module/ident 187..204
+    using
+      name 212..216
+      name 218..222
+      name 224..229
+  open_import anchor 231..235
+    module/ident 243..264
+    using
+      name 272..277
+      name 279..283
+  open_import anchor 285..289
+    module/ident 297..314
+  data anchor 315..319
+    name 320..323
+    type/ident 326..329
+    constructors
+  signature explicit anchor 337..338
+    name 337..338
+    type/pi 341..385
+      binding explicit irrelevant
+        name 343..344
+        type/ident 347..350
+      body/pi 356..385
+        binding implicit
+          name 357..358
+          type/ident 361..364
+        body/arrow 370..385
+          domain/raw_app 370..377
+            argument/ident 370..371
+            argument/ident 372..375
+            argument/ident 376..377
+          codomain/ident 382..385
+  clause anchor 386..387
+    lhs/raw_app 386..391
+      argument/ident 386..387
+      argument/ident 388..389
+      argument/ident 390..391
+    rhs/literal 394..395

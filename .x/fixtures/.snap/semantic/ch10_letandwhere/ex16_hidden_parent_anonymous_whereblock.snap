@@ -1,0 +1,16 @@
+== features/ch10_letandwhere/ex16_hidden_parent_anonymous_whereblock.agda
+exit 0
+agx-ir hir v2
+module ch10_letandwhere.ex16_hidden_parent_anonymous_whereblock [bytes=497, own=3, checked=3]
+
+fn @ch10_letandwhere.ex16_hidden_parent_anonymous_whereblock.Parent₂.local : Set[@lsuc @lzero] {
+  return Set[@lzero]
+}
+
+fn @ch10_letandwhere.ex16_hidden_parent_anonymous_whereblock.Parent₂.parent : Set[@lsuc @lzero] {
+  return @ch10_letandwhere.ex16_hidden_parent_anonymous_whereblock.Parent₂.local
+}
+
+fn @ch10_letandwhere.ex16_hidden_parent_anonymous_whereblock.test₂ : Set[@lsuc @lzero] {
+  return @ch10_letandwhere.ex16_hidden_parent_anonymous_whereblock.Parent₂.local
+}

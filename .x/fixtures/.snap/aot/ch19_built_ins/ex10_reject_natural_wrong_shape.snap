@@ -1,0 +1,3 @@
+== features/ch19_built_ins/ex10_reject_natural_wrong_shape.agda
+exit 1
+features/ch19_built_ins/ex10_reject_natural_wrong_shape.agda:14:1: typing: NATURAL needs exactly two constructors

@@ -1,0 +1,140 @@
+== features/ch31_prop/ex01_prop_types.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..374
+    comment/pragma 0..22 "{-# OPTIONS --prop #-}"
+    space/newline 22..23 "\n"
+    comment/line_comment 23..45 "-- feature: prop/usage"
+    space/newline 45..46 "\n"
+    comment/line_comment 46..63 "-- expect: accept"
+    space/newline 63..64 "\n"
+    comment/line_comment 64..127 "-- Data and record types may be declared in `Prop`, the sort of"
+    space/newline 127..128 "\n"
+    comment/line_comment 128..176 "-- definitionally proof-irrelevant propositions."
+    space/newline 176..177 "\n"
+    text/keyword 177..183 "module"
+    space/whitespace 183..184 " "
+    text/name 184..193 "ch31_prop"
+    text/dot 193..194 "."
+    text/name 194..209 "ex01_prop_types"
+    space/whitespace 209..210 " "
+    text/keyword 210..215 "where"
+    space/newline 215..216 "\n"
+    space/newline 216..217 "\n"
+    text/keyword 217..221 "data"
+    space/whitespace 221..222 " "
+    text/name 222..225 "\xe2\x8a\xa5"
+    space/whitespace 225..226 " "
+    text/colon 226..227 ":"
+    space/whitespace 227..228 " "
+    text/name 228..232 "Prop"
+    space/whitespace 232..233 " "
+    text/keyword 233..238 "where"
+    space/newline 238..239 "\n"
+    space/newline 239..240 "\n"
+    text/keyword 240..246 "record"
+    space/whitespace 246..247 " "
+    text/name 247..250 "\xe2\x8a\xa4"
+    space/whitespace 250..251 " "
+    text/colon 251..252 ":"
+    space/whitespace 252..253 " "
+    text/name 253..257 "Prop"
+    space/whitespace 257..258 " "
+    text/keyword 258..263 "where"
+    space/newline 263..264 "\n"
+    space/whitespace 264..266 "  "
+    text/keyword 266..277 "constructor"
+    space/whitespace 277..278 " "
+    text/name 278..280 "tt"
+    space/newline 280..281 "\n"
+    space/newline 281..282 "\n"
+    text/keyword 282..286 "data"
+    space/whitespace 286..287 " "
+    text/name 287..293 "Either"
+    space/whitespace 293..294 " "
+    text/left_paren 294..295 "("
+    text/name 295..296 "P"
+    space/whitespace 296..297 " "
+    text/name 297..298 "Q"
+    space/whitespace 298..299 " "
+    text/colon 299..300 ":"
+    space/whitespace 300..301 " "
+    text/name 301..305 "Prop"
+    text/right_paren 305..306 ")"
+    space/whitespace 306..307 " "
+    text/colon 307..308 ":"
+    space/whitespace 308..309 " "
+    text/name 309..313 "Prop"
+    space/whitespace 313..314 " "
+    text/keyword 314..319 "where"
+    space/newline 319..320 "\n"
+    space/whitespace 320..322 "  "
+    text/name 322..326 "left"
+    space/whitespace 326..328 "  "
+    text/colon 328..329 ":"
+    space/whitespace 329..330 " "
+    text/name 330..331 "P"
+    space/whitespace 331..332 " "
+    text/arrow 332..335 "\xe2\x86\x92"
+    space/whitespace 335..336 " "
+    text/name 336..342 "Either"
+    space/whitespace 342..343 " "
+    text/name 343..344 "P"
+    space/whitespace 344..345 " "
+    text/name 345..346 "Q"
+    space/newline 346..347 "\n"
+    space/whitespace 347..349 "  "
+    text/name 349..354 "right"
+    space/whitespace 354..355 " "
+    text/colon 355..356 ":"
+    space/whitespace 356..357 " "
+    text/name 357..358 "Q"
+    space/whitespace 358..359 " "
+    text/arrow 359..362 "\xe2\x86\x92"
+    space/whitespace 362..363 " "
+    text/name 363..369 "Either"
+    space/whitespace 369..370 " "
+    text/name 370..371 "P"
+    space/whitespace 371..372 " "
+    text/name 372..373 "Q"
+    space/newline 373..374 "\n"
+concrete
+  preamble
+    pragma anchor 0..22
+  module_header
+    name/ident 184..209
+  data anchor 217..221
+    name 222..225
+    type/ident 228..232
+    constructors
+  record anchor 240..246
+    name 247..250
+    type/ident 253..257
+    record_body
+      record_constructor anchor 266..277
+        name 278..280
+  data anchor 282..286
+    name 287..293
+    binding explicit
+      name 295..296
+      name 297..298
+      type/ident 301..305
+    type/ident 309..313
+    constructors
+      signature explicit anchor 322..326
+        name 322..326
+        type/arrow 330..346
+          domain/ident 330..331
+          codomain/raw_app 336..346
+            argument/ident 336..342
+            argument/ident 343..344
+            argument/ident 345..346
+      signature explicit anchor 349..354
+        name 349..354
+        type/arrow 357..373
+          domain/ident 357..358
+          codomain/raw_app 363..373
+            argument/ident 363..369
+            argument/ident 370..371
+            argument/ident 372..373

@@ -1,0 +1,3 @@
+== rejected/stuck/rewritten_goal.agda
+exit 1
+rejected/stuck/rewritten_goal.agda:14:31: typing: n ≡ n !=< n ≡ suc n

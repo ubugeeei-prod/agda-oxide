@@ -1,0 +1,138 @@
+== rejected/universes/level_index_large.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..332
+    comment/line_comment 0..76 "-- Pinned Agda 2.8.0 rejects this module with [ConstructorDoesNotFitInData]."
+    space/newline 76..77 "\n"
+    space/newline 77..78 "\n"
+    text/keyword 78..84 "module"
+    space/whitespace 84..85 " "
+    text/name 85..102 "level_index_large"
+    space/whitespace 102..103 " "
+    text/keyword 103..108 "where"
+    space/newline 108..109 "\n"
+    text/keyword 109..113 "open"
+    space/whitespace 113..114 " "
+    text/keyword 114..120 "import"
+    space/whitespace 120..121 " "
+    text/name 121..125 "Agda"
+    text/dot 125..126 "."
+    text/name 126..135 "Primitive"
+    space/newline 135..136 "\n"
+    text/keyword 136..140 "open"
+    space/whitespace 140..141 " "
+    text/keyword 141..147 "import"
+    space/whitespace 147..148 " "
+    text/name 148..152 "Agda"
+    text/dot 152..153 "."
+    text/name 153..160 "Builtin"
+    text/dot 160..161 "."
+    text/name 161..164 "Nat"
+    space/whitespace 164..165 " "
+    text/keyword 165..170 "using"
+    space/whitespace 170..171 " "
+    text/left_paren 171..172 "("
+    text/name 172..176 "zero"
+    text/semicolon 176..177 ";"
+    space/whitespace 177..178 " "
+    text/name 178..181 "suc"
+    text/right_paren 181..182 ")"
+    space/whitespace 182..183 " "
+    text/keyword 183..191 "renaming"
+    space/whitespace 191..192 " "
+    text/left_paren 192..193 "("
+    text/name 193..196 "Nat"
+    space/whitespace 196..197 " "
+    text/name 197..199 "to"
+    space/whitespace 199..200 " "
+    text/name 200..203 "\xe2\x84\x95"
+    text/right_paren 203..204 ")"
+    space/newline 204..205 "\n"
+    text/keyword 205..209 "open"
+    space/whitespace 209..210 " "
+    text/keyword 210..216 "import"
+    space/whitespace 216..217 " "
+    text/name 217..221 "Agda"
+    text/dot 221..222 "."
+    text/name 222..229 "Builtin"
+    text/dot 229..230 "."
+    text/name 230..238 "Equality"
+    space/whitespace 238..239 " "
+    text/keyword 239..244 "using"
+    space/whitespace 244..245 " "
+    text/left_paren 245..246 "("
+    text/name 246..251 "_\xe2\x89\xa1_"
+    text/semicolon 251..252 ";"
+    space/whitespace 252..253 " "
+    text/name 253..257 "refl"
+    text/right_paren 257..258 ")"
+    space/newline 258..259 "\n"
+    space/newline 259..260 "\n"
+    text/keyword 260..264 "data"
+    space/whitespace 264..265 " "
+    text/name 265..271 "Lifted"
+    space/whitespace 271..272 " "
+    text/left_paren 272..273 "("
+    text/name 273..276 "\xe2\x84\x93"
+    space/whitespace 276..277 " "
+    text/colon 277..278 ":"
+    space/whitespace 278..279 " "
+    text/name 279..284 "Level"
+    text/right_paren 284..285 ")"
+    space/whitespace 285..286 " "
+    text/colon 286..287 ":"
+    space/whitespace 287..288 " "
+    text/name 288..291 "Set"
+    space/whitespace 291..292 " "
+    text/keyword 292..297 "where"
+    space/newline 297..298 "\n"
+    space/whitespace 298..300 "  "
+    text/name 300..306 "lifted"
+    space/whitespace 306..307 " "
+    text/colon 307..308 ":"
+    space/whitespace 308..309 " "
+    text/name 309..312 "Set"
+    space/whitespace 312..313 " "
+    text/name 313..316 "\xe2\x84\x93"
+    space/whitespace 316..317 " "
+    text/arrow 317..320 "\xe2\x86\x92"
+    space/whitespace 320..321 " "
+    text/name 321..327 "Lifted"
+    space/whitespace 327..328 " "
+    text/name 328..331 "\xe2\x84\x93"
+    space/newline 331..332 "\n"
+concrete
+  module_header
+    name/ident 85..102
+  open_import anchor 109..113
+    module/ident 121..135
+  open_import anchor 136..140
+    module/ident 148..164
+    using
+      name 172..176
+      name 178..181
+    renaming
+      from 193..196
+      to 200..203
+  open_import anchor 205..209
+    module/ident 217..238
+    using
+      name 246..251
+      name 253..257
+  data anchor 260..264
+    name 265..271
+    binding explicit
+      name 273..276
+      type/ident 279..284
+    type/ident 288..291
+    constructors
+      signature explicit anchor 300..306
+        name 300..306
+        type/arrow 309..331
+          domain/raw_app 309..316
+            argument/ident 309..312
+            argument/ident 313..316
+          codomain/raw_app 321..331
+            argument/ident 321..327
+            argument/ident 328..331

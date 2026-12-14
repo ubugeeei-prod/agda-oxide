@@ -1,0 +1,3 @@
+== rejected/sealing/unfolded_instances.agda
+exit 1
+rejected/sealing/unfolded_instances.agda:27:12: typing: Failed to solve the following constraints: Resolve instance argument of type T 2; candidates two, mine

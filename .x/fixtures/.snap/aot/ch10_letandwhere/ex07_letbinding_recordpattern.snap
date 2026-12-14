@@ -1,0 +1,3 @@
+== features/ch10_letandwhere/ex07_letbinding_recordpattern.agda
+exit 1
+features/ch10_letandwhere/ex07_letbinding_recordpattern.agda:1:1: native: expected a top-level main

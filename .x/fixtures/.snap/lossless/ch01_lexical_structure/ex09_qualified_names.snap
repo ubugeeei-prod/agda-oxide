@@ -1,0 +1,124 @@
+== features/ch01_lexical_structure/ex09_qualified_names.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..440
+    comment/line_comment 0..35 "-- feature: lexical_structure/names"
+    space/newline 35..36 "\n"
+    comment/line_comment 36..53 "-- expect: accept"
+    space/newline 53..54 "\n"
+    text/keyword 54..60 "module"
+    space/whitespace 60..61 " "
+    text/name 61..83 "ch01_lexical_structure"
+    text/dot 83..84 "."
+    text/name 84..104 "ex09_qualified_names"
+    space/whitespace 104..105 " "
+    text/keyword 105..110 "where"
+    space/newline 110..111 "\n"
+    space/newline 111..112 "\n"
+    comment/line_comment 112..186 "-- A qualified name is a dot-separated sequence of names, used to refer to"
+    space/newline 186..187 "\n"
+    comment/line_comment 187..223 "-- definitions inside other modules."
+    space/newline 223..224 "\n"
+    space/newline 224..225 "\n"
+    text/keyword 225..231 "module"
+    space/whitespace 231..232 " "
+    text/name 232..237 "Outer"
+    space/whitespace 237..238 " "
+    text/keyword 238..243 "where"
+    space/newline 243..244 "\n"
+    space/whitespace 244..246 "  "
+    text/keyword 246..252 "module"
+    space/whitespace 252..253 " "
+    text/name 253..258 "Inner"
+    space/whitespace 258..259 " "
+    text/keyword 259..264 "where"
+    space/newline 264..265 "\n"
+    space/whitespace 265..269 "    "
+    text/keyword 269..273 "data"
+    space/whitespace 273..274 " "
+    text/name 274..278 "Unit"
+    space/whitespace 278..279 " "
+    text/colon 279..280 ":"
+    space/whitespace 280..281 " "
+    text/name 281..284 "Set"
+    space/whitespace 284..285 " "
+    text/keyword 285..290 "where"
+    space/newline 290..291 "\n"
+    space/whitespace 291..297 "      "
+    text/name 297..301 "unit"
+    space/whitespace 301..302 " "
+    text/colon 302..303 ":"
+    space/whitespace 303..304 " "
+    text/name 304..308 "Unit"
+    space/newline 308..309 "\n"
+    space/newline 309..310 "\n"
+    text/name 310..315 "value"
+    space/whitespace 315..316 " "
+    text/colon 316..317 ":"
+    space/whitespace 317..318 " "
+    text/name 318..323 "Outer"
+    text/dot 323..324 "."
+    text/name 324..329 "Inner"
+    text/dot 329..330 "."
+    text/name 330..334 "Unit"
+    space/newline 334..335 "\n"
+    text/name 335..340 "value"
+    space/whitespace 340..341 " "
+    text/equals 341..342 "="
+    space/whitespace 342..343 " "
+    text/name 343..348 "Outer"
+    text/dot 348..349 "."
+    text/name 349..354 "Inner"
+    text/dot 354..355 "."
+    text/name 355..359 "unit"
+    space/newline 359..360 "\n"
+    space/newline 360..361 "\n"
+    text/name 361..378 "viaDatatypeModule"
+    space/whitespace 378..379 " "
+    text/colon 379..380 ":"
+    space/whitespace 380..381 " "
+    text/name 381..386 "Outer"
+    text/dot 386..387 "."
+    text/name 387..392 "Inner"
+    text/dot 392..393 "."
+    text/name 393..397 "Unit"
+    space/newline 397..398 "\n"
+    text/name 398..415 "viaDatatypeModule"
+    space/whitespace 415..416 " "
+    text/equals 416..417 "="
+    space/whitespace 417..418 " "
+    text/name 418..423 "Outer"
+    text/dot 423..424 "."
+    text/name 424..429 "Inner"
+    text/dot 429..430 "."
+    text/name 430..434 "Unit"
+    text/dot 434..435 "."
+    text/name 435..439 "unit"
+    space/newline 439..440 "\n"
+concrete
+  module_header
+    name/ident 61..104
+  module anchor 225..231
+    name/ident 232..237
+    module anchor 246..252
+      name/ident 253..258
+      data anchor 269..273
+        name 274..278
+        type/ident 281..284
+        constructors
+          signature explicit anchor 297..301
+            name 297..301
+            type/ident 304..308
+  signature explicit anchor 310..315
+    name 310..315
+    type/ident 318..334
+  clause anchor 335..340
+    lhs/ident 335..340
+    rhs/ident 343..359
+  signature explicit anchor 361..378
+    name 361..378
+    type/ident 381..397
+  clause anchor 398..415
+    lhs/ident 398..415
+    rhs/ident 418..439

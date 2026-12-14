@@ -1,0 +1,3 @@
+== features/ch05_implicit_arguments/ex02_reject_unsolvable_underscore.agda
+exit 1
+features/ch05_implicit_arguments/ex02_reject_unsolvable_underscore.agda:14:16: typing: unsolved metavariable: this implicit argument cannot be inferred

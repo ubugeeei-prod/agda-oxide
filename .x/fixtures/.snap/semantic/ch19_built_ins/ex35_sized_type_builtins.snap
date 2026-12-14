@@ -1,0 +1,56 @@
+== features/ch19_built_ins/ex35_sized_type_builtins.agda
+exit 0
+agx-ir hir v2
+module ch19_built_ins.ex35_sized_type_builtins [bytes=977, own=11, checked=11]
+
+fn @ch19_built_ins.ex35_sized_type_builtins.SizeUniv : Setω[0] {
+  constant = SizeUniv
+}
+
+axiom @ch19_built_ins.ex35_sized_type_builtins.Size : SizeUniv
+
+axiom @"ch19_built_ins.ex35_sized_type_builtins.Size<_" : (_ : @ch19_built_ins.ex35_sized_type_builtins.Size) → SizeUniv
+
+axiom @"ch19_built_ins.ex35_sized_type_builtins.↑_" : (_ : @ch19_built_ins.ex35_sized_type_builtins.Size) → @ch19_built_ins.ex35_sized_type_builtins.Size
+
+axiom @ch19_built_ins.ex35_sized_type_builtins.∞ : @ch19_built_ins.ex35_sized_type_builtins.Size
+
+axiom @ch19_built_ins.ex35_sized_type_builtins._⊔ˢ_ : (_ : @ch19_built_ins.ex35_sized_type_builtins.Size) → (_ : @ch19_built_ins.ex35_sized_type_builtins.Size) → @ch19_built_ins.ex35_sized_type_builtins.Size
+
+data @ch19_built_ins.ex35_sized_type_builtins.Nat : (_ : @ch19_built_ins.ex35_sized_type_builtins.Size) → Set[@lzero] [params=0, indices=1, eta=false, defined=true] {
+  constructors [#ch19_built_ins.ex35_sized_type_builtins.zero, #ch19_built_ins.ex35_sized_type_builtins.suc]
+}
+
+ctor #ch19_built_ins.ex35_sized_type_builtins.zero : {i : @ch19_built_ins.ex35_sized_type_builtins.Size} → @ch19_built_ins.ex35_sized_type_builtins.Nat (@"ch19_built_ins.ex35_sized_type_builtins.↑_" %0) [data=@ch19_built_ins.ex35_sized_type_builtins.Nat, ordinal=0, params=0, fields=1]
+
+ctor #ch19_built_ins.ex35_sized_type_builtins.suc : {i : @ch19_built_ins.ex35_sized_type_builtins.Size} → (_ : @ch19_built_ins.ex35_sized_type_builtins.Nat %0) → @ch19_built_ins.ex35_sized_type_builtins.Nat (@"ch19_built_ins.ex35_sized_type_builtins.↑_" %1) [data=@ch19_built_ins.ex35_sized_type_builtins.Nat, ordinal=1, params=0, fields=2]
+
+fn @ch19_built_ins.ex35_sized_type_builtins.shrink : {i : ?0} → (_ : @ch19_built_ins.ex35_sized_type_builtins.Nat %0) → @ch19_built_ins.ex35_sized_type_builtins.Nat @ch19_built_ins.ex35_sized_type_builtins.∞ {
+  bind
+  bind
+  split $1 : @ch19_built_ins.ex35_sized_type_builtins.Nat {
+    | #ch19_built_ins.ex35_sized_type_builtins.zero [ordinal=0, fields=1] → {
+      bind = %0
+      return #ch19_built_ins.ex35_sized_type_builtins.zero (?1 %1)
+    }
+    | #ch19_built_ins.ex35_sized_type_builtins.suc [ordinal=1, fields=2] → {
+      bind = %1
+      bind = %1
+      return #ch19_built_ins.ex35_sized_type_builtins.suc (?2 %3 %2) (@ch19_built_ins.ex35_sized_type_builtins.shrink (?3 %3 %2) %0)
+    }
+  }
+}
+
+fn @ch19_built_ins.ex35_sized_type_builtins.joined : (_ : @ch19_built_ins.ex35_sized_type_builtins.Size) → (_ : @ch19_built_ins.ex35_sized_type_builtins.Size) → @ch19_built_ins.ex35_sized_type_builtins.Size {
+  bind
+  bind
+  return @ch19_built_ins.ex35_sized_type_builtins._⊔ˢ_ %1 %0
+}
+
+?0 [token=117, frozen=false, kept=false] = @ch19_built_ins.ex35_sized_type_builtins.Size
+
+?1 [token=138, frozen=false, kept=false] = λ (x) → ⟨@ch19_built_ins.ex35_sized_type_builtins.∞ | []⟩
+
+?2 [token=150, frozen=false, kept=false] = λ (x) → ⟨λ (x) → @ch19_built_ins.ex35_sized_type_builtins.∞ | []⟩
+
+?3 [token=153, frozen=false, kept=false] = λ (x) → ⟨λ (x) → %1 | []⟩

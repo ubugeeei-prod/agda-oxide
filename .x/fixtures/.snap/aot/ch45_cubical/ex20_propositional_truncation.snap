@@ -1,0 +1,3 @@
+== features/ch45_cubical/ex20_propositional_truncation.agda
+exit 1
+features/ch45_cubical/ex20_propositional_truncation.agda:1:1: native: expected a top-level main

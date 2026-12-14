@@ -1,0 +1,3 @@
+== features/ch42_coinduction/ex08_match_on_cons.agda
+exit 1
+features/ch42_coinduction/ex08_match_on_cons.agda:13:9: typing: pattern matching on coinductive types is not allowed

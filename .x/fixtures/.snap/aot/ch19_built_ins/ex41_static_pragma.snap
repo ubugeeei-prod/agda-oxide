@@ -1,0 +1,3 @@
+== features/ch19_built_ins/ex41_static_pragma.agda
+exit 1
+features/ch19_built_ins/ex41_static_pragma.agda:1:1: native: expected a top-level main

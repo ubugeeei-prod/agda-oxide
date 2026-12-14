@@ -1,0 +1,89 @@
+== features/ch19_built_ins/ex04_reject_sigma_nondependent.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..325
+    comment/line_comment 0..27 "-- feature: built_ins/sigma"
+    space/newline 27..28 "\n"
+    comment/line_comment 28..45 "-- expect: reject"
+    space/newline 45..46 "\n"
+    comment/line_comment 46..74 "-- agda-error: Set la != Set"
+    space/newline 74..75 "\n"
+    text/keyword 75..81 "module"
+    space/whitespace 81..82 " "
+    text/name 82..96 "ch19_built_ins"
+    text/dot 96..97 "."
+    text/name 97..127 "ex04_reject_sigma_nondependent"
+    space/whitespace 127..128 " "
+    text/keyword 128..133 "where"
+    space/newline 133..134 "\n"
+    space/newline 134..135 "\n"
+    comment/line_comment 135..209 "-- `SIGMA` needs the dependent shape; a non-dependent product is rejected."
+    space/newline 209..210 "\n"
+    space/newline 210..211 "\n"
+    text/keyword 211..217 "record"
+    space/whitespace 217..218 " "
+    text/name 218..222 "_\xc3\x97_"
+    space/whitespace 222..223 " "
+    text/left_paren 223..224 "("
+    text/name 224..225 "A"
+    space/whitespace 225..226 " "
+    text/name 226..227 "B"
+    space/whitespace 227..228 " "
+    text/colon 228..229 ":"
+    space/whitespace 229..230 " "
+    text/name 230..233 "Set"
+    text/right_paren 233..234 ")"
+    space/whitespace 234..235 " "
+    text/colon 235..236 ":"
+    space/whitespace 236..237 " "
+    text/name 237..240 "Set"
+    space/whitespace 240..241 " "
+    text/keyword 241..246 "where"
+    space/newline 246..247 "\n"
+    space/whitespace 247..249 "  "
+    text/keyword 249..260 "constructor"
+    space/whitespace 260..261 " "
+    text/name 261..264 "_,_"
+    space/newline 264..265 "\n"
+    space/whitespace 265..267 "  "
+    text/keyword 267..272 "field"
+    space/newline 272..273 "\n"
+    space/whitespace 273..277 "    "
+    text/name 277..280 "fst"
+    space/whitespace 280..281 " "
+    text/colon 281..282 ":"
+    space/whitespace 282..283 " "
+    text/name 283..284 "A"
+    space/newline 284..285 "\n"
+    space/whitespace 285..289 "    "
+    text/name 289..292 "snd"
+    space/whitespace 292..293 " "
+    text/colon 293..294 ":"
+    space/whitespace 294..295 " "
+    text/name 295..296 "B"
+    space/newline 296..297 "\n"
+    space/newline 297..298 "\n"
+    comment/pragma 298..324 "{-# BUILTIN SIGMA _\xc3\x97_ #-}"
+    space/newline 324..325 "\n"
+concrete
+  module_header
+    name/ident 82..127
+  record anchor 211..217
+    name 218..222
+    binding explicit
+      name 224..225
+      name 226..227
+      type/ident 230..233
+    type/ident 237..240
+    record_body
+      record_constructor anchor 249..260
+        name 261..264
+      block field anchor 267..272
+        signature explicit anchor 277..280
+          name 277..280
+          type/ident 283..284
+        signature explicit anchor 289..292
+          name 289..292
+          type/ident 295..296
+  pragma anchor 298..324

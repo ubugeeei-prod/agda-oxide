@@ -1,0 +1,3 @@
+== features/ch12_postulates/ex07_reject_assumption_under_safe.agda
+exit 1
+features/ch12_postulates/ex07_reject_assumption_under_safe.agda:11:1: typing: postulates are not allowed with --safe

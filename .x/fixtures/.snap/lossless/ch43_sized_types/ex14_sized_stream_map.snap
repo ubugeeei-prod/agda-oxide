@@ -1,0 +1,360 @@
+== features/ch43_sized_types/ex14_sized_stream_map.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..659
+    comment/pragma 0..29 "{-# OPTIONS --sized-types #-}"
+    space/newline 29..30 "\n"
+    comment/line_comment 30..65 "-- feature: sized-types/coinduction"
+    space/newline 65..66 "\n"
+    comment/line_comment 66..83 "-- expect: accept"
+    space/newline 83..84 "\n"
+    text/keyword 84..90 "module"
+    space/whitespace 90..91 " "
+    text/name 91..107 "ch43_sized_types"
+    text/dot 107..108 "."
+    text/name 108..129 "ex14_sized_stream_map"
+    space/whitespace 129..130 " "
+    text/keyword 130..135 "where"
+    space/newline 135..136 "\n"
+    space/newline 136..137 "\n"
+    comment/line_comment 137..210 "-- `map` preserves the size of a stream, so a corecursive call may appear"
+    space/newline 210..211 "\n"
+    comment/line_comment 211..250 "-- under `map` and still be productive."
+    space/newline 250..251 "\n"
+    space/newline 251..252 "\n"
+    text/keyword 252..256 "open"
+    space/whitespace 256..257 " "
+    text/keyword 257..263 "import"
+    space/whitespace 263..264 " "
+    text/name 264..268 "Agda"
+    text/dot 268..269 "."
+    text/name 269..276 "Builtin"
+    text/dot 276..277 "."
+    text/name 277..281 "Size"
+    space/newline 281..282 "\n"
+    text/keyword 282..286 "open"
+    space/whitespace 286..287 " "
+    text/keyword 287..293 "import"
+    space/whitespace 293..294 " "
+    text/name 294..298 "Agda"
+    text/dot 298..299 "."
+    text/name 299..306 "Builtin"
+    text/dot 306..307 "."
+    text/name 307..310 "Nat"
+    space/newline 310..311 "\n"
+    space/newline 311..312 "\n"
+    text/keyword 312..318 "record"
+    space/whitespace 318..319 " "
+    text/name 319..325 "Stream"
+    space/whitespace 325..326 " "
+    text/left_paren 326..327 "("
+    text/name 327..328 "i"
+    space/whitespace 328..329 " "
+    text/colon 329..330 ":"
+    space/whitespace 330..331 " "
+    text/name 331..335 "Size"
+    text/right_paren 335..336 ")"
+    space/whitespace 336..337 " "
+    text/left_paren 337..338 "("
+    text/name 338..339 "A"
+    space/whitespace 339..340 " "
+    text/colon 340..341 ":"
+    space/whitespace 341..342 " "
+    text/name 342..345 "Set"
+    text/right_paren 345..346 ")"
+    space/whitespace 346..347 " "
+    text/colon 347..348 ":"
+    space/whitespace 348..349 " "
+    text/name 349..352 "Set"
+    space/whitespace 352..353 " "
+    text/keyword 353..358 "where"
+    space/newline 358..359 "\n"
+    space/whitespace 359..361 "  "
+    text/keyword 361..372 "coinductive"
+    space/newline 372..373 "\n"
+    space/whitespace 373..375 "  "
+    text/keyword 375..380 "field"
+    space/newline 380..381 "\n"
+    space/whitespace 381..385 "    "
+    text/name 385..387 "hd"
+    space/whitespace 387..388 " "
+    text/colon 388..389 ":"
+    space/whitespace 389..390 " "
+    text/name 390..391 "A"
+    space/newline 391..392 "\n"
+    space/whitespace 392..396 "    "
+    text/name 396..398 "tl"
+    space/whitespace 398..399 " "
+    text/colon 399..400 ":"
+    space/whitespace 400..401 " "
+    text/left_brace 401..402 "{"
+    text/name 402..403 "j"
+    space/whitespace 403..404 " "
+    text/colon 404..405 ":"
+    space/whitespace 405..406 " "
+    text/name 406..411 "Size<"
+    space/whitespace 411..412 " "
+    text/name 412..413 "i"
+    text/right_brace 413..414 "}"
+    space/whitespace 414..415 " "
+    text/arrow 415..418 "\xe2\x86\x92"
+    space/whitespace 418..419 " "
+    text/name 419..425 "Stream"
+    space/whitespace 425..426 " "
+    text/name 426..427 "j"
+    space/whitespace 427..428 " "
+    text/name 428..429 "A"
+    space/newline 429..430 "\n"
+    space/newline 430..431 "\n"
+    text/keyword 431..435 "open"
+    space/whitespace 435..436 " "
+    text/name 436..442 "Stream"
+    space/newline 442..443 "\n"
+    space/newline 443..444 "\n"
+    text/name 444..447 "map"
+    space/whitespace 447..448 " "
+    text/colon 448..449 ":"
+    space/whitespace 449..450 " "
+    text/left_brace 450..451 "{"
+    text/name 451..452 "i"
+    space/whitespace 452..453 " "
+    text/colon 453..454 ":"
+    space/whitespace 454..455 " "
+    text/name 455..459 "Size"
+    text/right_brace 459..460 "}"
+    space/whitespace 460..461 " "
+    text/left_brace 461..462 "{"
+    text/name 462..463 "A"
+    space/whitespace 463..464 " "
+    text/name 464..465 "B"
+    space/whitespace 465..466 " "
+    text/colon 466..467 ":"
+    space/whitespace 467..468 " "
+    text/name 468..471 "Set"
+    text/right_brace 471..472 "}"
+    space/whitespace 472..473 " "
+    text/arrow 473..476 "\xe2\x86\x92"
+    space/whitespace 476..477 " "
+    text/left_paren 477..478 "("
+    text/name 478..479 "A"
+    space/whitespace 479..480 " "
+    text/arrow 480..483 "\xe2\x86\x92"
+    space/whitespace 483..484 " "
+    text/name 484..485 "B"
+    text/right_paren 485..486 ")"
+    space/whitespace 486..487 " "
+    text/arrow 487..490 "\xe2\x86\x92"
+    space/whitespace 490..491 " "
+    text/name 491..497 "Stream"
+    space/whitespace 497..498 " "
+    text/name 498..499 "i"
+    space/whitespace 499..500 " "
+    text/name 500..501 "A"
+    space/whitespace 501..502 " "
+    text/arrow 502..505 "\xe2\x86\x92"
+    space/whitespace 505..506 " "
+    text/name 506..512 "Stream"
+    space/whitespace 512..513 " "
+    text/name 513..514 "i"
+    space/whitespace 514..515 " "
+    text/name 515..516 "B"
+    space/newline 516..517 "\n"
+    text/name 517..519 "hd"
+    space/whitespace 519..520 " "
+    text/left_paren 520..521 "("
+    text/name 521..524 "map"
+    space/whitespace 524..525 " "
+    text/name 525..526 "f"
+    space/whitespace 526..527 " "
+    text/name 527..528 "s"
+    text/right_paren 528..529 ")"
+    space/whitespace 529..530 " "
+    text/equals 530..531 "="
+    space/whitespace 531..532 " "
+    text/name 532..533 "f"
+    space/whitespace 533..534 " "
+    text/left_paren 534..535 "("
+    text/name 535..537 "hd"
+    space/whitespace 537..538 " "
+    text/name 538..539 "s"
+    text/right_paren 539..540 ")"
+    space/newline 540..541 "\n"
+    text/name 541..543 "tl"
+    space/whitespace 543..544 " "
+    text/left_paren 544..545 "("
+    text/name 545..548 "map"
+    space/whitespace 548..549 " "
+    text/name 549..550 "f"
+    space/whitespace 550..551 " "
+    text/name 551..552 "s"
+    text/right_paren 552..553 ")"
+    space/whitespace 553..554 " "
+    text/equals 554..555 "="
+    space/whitespace 555..556 " "
+    text/name 556..559 "map"
+    space/whitespace 559..560 " "
+    text/name 560..561 "f"
+    space/whitespace 561..562 " "
+    text/left_paren 562..563 "("
+    text/name 563..565 "tl"
+    space/whitespace 565..566 " "
+    text/name 566..567 "s"
+    text/right_paren 567..568 ")"
+    space/newline 568..569 "\n"
+    space/newline 569..570 "\n"
+    text/name 570..578 "naturals"
+    space/whitespace 578..579 " "
+    text/colon 579..580 ":"
+    space/whitespace 580..581 " "
+    text/left_brace 581..582 "{"
+    text/name 582..583 "i"
+    space/whitespace 583..584 " "
+    text/colon 584..585 ":"
+    space/whitespace 585..586 " "
+    text/name 586..590 "Size"
+    text/right_brace 590..591 "}"
+    space/whitespace 591..592 " "
+    text/arrow 592..595 "\xe2\x86\x92"
+    space/whitespace 595..596 " "
+    text/name 596..602 "Stream"
+    space/whitespace 602..603 " "
+    text/name 603..604 "i"
+    space/whitespace 604..605 " "
+    text/name 605..608 "Nat"
+    space/newline 608..609 "\n"
+    text/name 609..611 "hd"
+    space/whitespace 611..612 " "
+    text/name 612..620 "naturals"
+    space/whitespace 620..621 " "
+    text/equals 621..622 "="
+    space/whitespace 622..623 " "
+    text/name 623..627 "zero"
+    space/newline 627..628 "\n"
+    text/name 628..630 "tl"
+    space/whitespace 630..631 " "
+    text/name 631..639 "naturals"
+    space/whitespace 639..640 " "
+    text/equals 640..641 "="
+    space/whitespace 641..642 " "
+    text/name 642..645 "map"
+    space/whitespace 645..646 " "
+    text/name 646..649 "suc"
+    space/whitespace 649..650 " "
+    text/name 650..658 "naturals"
+    space/newline 658..659 "\n"
+concrete
+  preamble
+    pragma anchor 0..29
+  module_header
+    name/ident 91..129
+  open_import anchor 252..256
+    module/ident 264..281
+  open_import anchor 282..286
+    module/ident 294..310
+  record anchor 312..318
+    name 319..325
+    binding explicit
+      name 327..328
+      type/ident 331..335
+    binding explicit
+      name 338..339
+      type/ident 342..345
+    type/ident 349..352
+    record_body
+      record_directive anchor 361..372
+        name 361..372
+      block field anchor 375..380
+        signature explicit anchor 385..387
+          name 385..387
+          type/ident 390..391
+        signature explicit anchor 396..398
+          name 396..398
+          type/pi 401..429
+            binding implicit
+              name 402..403
+              type/raw_app 406..413
+                argument/ident 406..411
+                argument/ident 412..413
+            body/raw_app 419..429
+              argument/ident 419..425
+              argument/ident 426..427
+              argument/ident 428..429
+  open anchor 431..435
+    module/ident 436..442
+  signature explicit anchor 444..447
+    name 444..447
+    type/pi 450..516
+      binding implicit
+        name 451..452
+        type/ident 455..459
+      binding implicit
+        name 462..463
+        name 464..465
+        type/ident 468..471
+      body/arrow 477..516
+        domain/paren 477..486
+          body/arrow 478..485
+            domain/ident 478..479
+            codomain/ident 484..485
+        codomain/arrow 491..516
+          domain/raw_app 491..501
+            argument/ident 491..497
+            argument/ident 498..499
+            argument/ident 500..501
+          codomain/raw_app 506..516
+            argument/ident 506..512
+            argument/ident 513..514
+            argument/ident 515..516
+  clause anchor 517..519
+    lhs/raw_app 517..529
+      argument/ident 517..519
+      argument/paren 520..529
+        body/raw_app 521..528
+          argument/ident 521..524
+          argument/ident 525..526
+          argument/ident 527..528
+    rhs/raw_app 532..540
+      argument/ident 532..533
+      argument/paren 534..540
+        body/raw_app 535..539
+          argument/ident 535..537
+          argument/ident 538..539
+  clause anchor 541..543
+    lhs/raw_app 541..553
+      argument/ident 541..543
+      argument/paren 544..553
+        body/raw_app 545..552
+          argument/ident 545..548
+          argument/ident 549..550
+          argument/ident 551..552
+    rhs/raw_app 556..568
+      argument/ident 556..559
+      argument/ident 560..561
+      argument/paren 562..568
+        body/raw_app 563..567
+          argument/ident 563..565
+          argument/ident 566..567
+  signature explicit anchor 570..578
+    name 570..578
+    type/pi 581..608
+      binding implicit
+        name 582..583
+        type/ident 586..590
+      body/raw_app 596..608
+        argument/ident 596..602
+        argument/ident 603..604
+        argument/ident 605..608
+  clause anchor 609..611
+    lhs/raw_app 609..620
+      argument/ident 609..611
+      argument/ident 612..620
+    rhs/ident 623..627
+  clause anchor 628..630
+    lhs/raw_app 628..639
+      argument/ident 628..630
+      argument/ident 631..639
+    rhs/raw_app 642..658
+      argument/ident 642..645
+      argument/ident 646..649
+      argument/ident 650..658

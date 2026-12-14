@@ -1,0 +1,92 @@
+== rejected/stuck/times_zero.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..201
+    comment/line_comment 0..61 "-- Pinned Agda 2.8.0 rejects this module with [UnequalTerms]."
+    space/newline 61..62 "\n"
+    space/newline 62..63 "\n"
+    text/keyword 63..69 "module"
+    space/whitespace 69..70 " "
+    text/name 70..80 "times_zero"
+    space/whitespace 80..81 " "
+    text/keyword 81..86 "where"
+    space/newline 86..87 "\n"
+    space/newline 87..88 "\n"
+    text/keyword 88..92 "open"
+    space/whitespace 92..93 " "
+    text/keyword 93..99 "import"
+    space/whitespace 99..100 " "
+    text/name 100..104 "Agda"
+    text/dot 104..105 "."
+    text/name 105..112 "Builtin"
+    text/dot 112..113 "."
+    text/name 113..116 "Nat"
+    space/newline 116..117 "\n"
+    text/keyword 117..121 "open"
+    space/whitespace 121..122 " "
+    text/keyword 122..128 "import"
+    space/whitespace 128..129 " "
+    text/name 129..133 "Agda"
+    text/dot 133..134 "."
+    text/name 134..141 "Builtin"
+    text/dot 141..142 "."
+    text/name 142..150 "Equality"
+    space/newline 150..151 "\n"
+    space/newline 151..152 "\n"
+    text/name 152..157 "stuck"
+    space/whitespace 157..158 " "
+    text/colon 158..159 ":"
+    space/whitespace 159..160 " "
+    text/left_paren 160..161 "("
+    text/name 161..162 "n"
+    space/whitespace 162..163 " "
+    text/colon 163..164 ":"
+    space/whitespace 164..165 " "
+    text/name 165..168 "Nat"
+    text/right_paren 168..169 ")"
+    space/whitespace 169..170 " "
+    text/arrow 170..173 "\xe2\x86\x92"
+    space/whitespace 173..174 " "
+    text/name 174..175 "n"
+    space/whitespace 175..176 " "
+    text/name 176..177 "*"
+    space/whitespace 177..178 " "
+    text/decimal 178..179 "0"
+    space/whitespace 179..180 " "
+    text/name 180..183 "\xe2\x89\xa1"
+    space/whitespace 183..184 " "
+    text/decimal 184..185 "0"
+    space/newline 185..186 "\n"
+    text/name 186..191 "stuck"
+    space/whitespace 191..192 " "
+    text/name 192..193 "n"
+    space/whitespace 193..194 " "
+    text/equals 194..195 "="
+    space/whitespace 195..196 " "
+    text/name 196..200 "refl"
+    space/newline 200..201 "\n"
+concrete
+  module_header
+    name/ident 70..80
+  open_import anchor 88..92
+    module/ident 100..116
+  open_import anchor 117..121
+    module/ident 129..150
+  signature explicit anchor 152..157
+    name 152..157
+    type/pi 160..185
+      binding explicit
+        name 161..162
+        type/ident 165..168
+      body/raw_app 174..185
+        argument/ident 174..175
+        argument/ident 176..177
+        argument/literal 178..179
+        argument/ident 180..183
+        argument/literal 184..185
+  clause anchor 186..191
+    lhs/raw_app 186..193
+      argument/ident 186..191
+      argument/ident 192..193
+    rhs/ident 196..200

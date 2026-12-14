@@ -1,0 +1,44 @@
+== features/ch47_two_level/ex02_strict_equalities.agda
+exit 0
+agx-ir hir v2
+module ch47_two_level.ex02_strict_equalities [bytes=680, own=5, checked=5]
+
+data @ch47_two_level.ex02_strict_equalities._≡ˢ_ : {a : @Level} → {A : SSet[%0]} → (x : %0) → (_ : %1) → SSet[%3] [params=3, indices=1, eta=false, defined=true] {
+  constructors [#ch47_two_level.ex02_strict_equalities.reflˢ]
+  positive [true, true, false]
+}
+
+ctor #ch47_two_level.ex02_strict_equalities.reflˢ : {a : @Level} → {A : SSet[%0]} → {x : %0} → @ch47_two_level.ex02_strict_equalities._≡ˢ_ %2 %1 %0 %0 [data=@ch47_two_level.ex02_strict_equalities._≡ˢ_, ordinal=0, params=3, fields=0]
+
+data @ch47_two_level.ex02_strict_equalities._≡_ : {a : @Level} → {A : Set[%0]} → (x : %0) → (_ : %1) → Set[%3] [params=3, indices=1, eta=false, defined=true] {
+  constructors [#ch47_two_level.ex02_strict_equalities.refl]
+  positive [true, true, false]
+}
+
+ctor #ch47_two_level.ex02_strict_equalities.refl : {a : @Level} → {A : Set[%0]} → {x : %0} → @ch47_two_level.ex02_strict_equalities._≡_ %2 %1 %0 %0 [data=@ch47_two_level.ex02_strict_equalities._≡_, ordinal=0, params=3, fields=0]
+
+fn @ch47_two_level.ex02_strict_equalities.uip : {a : @Level} → {A : SSet[%0]} → {x : %0} → {y : %1} → (p : @ch47_two_level.ex02_strict_equalities._≡ˢ_ (?0 %3 %2 %1 %0) (?1 %3 %2 %1 %0) %1 %0) → (q : @ch47_two_level.ex02_strict_equalities._≡ˢ_ (?0 %4 %3 %2 %1) %3 %2 %1) → @ch47_two_level.ex02_strict_equalities._≡ˢ_ (?2 %5 %4 %3 %2 %1 %0) (?3 %5 %4 %3 %2 %1 %0) %1 %0 {
+  bind
+  bind
+  bind
+  bind
+  bind
+  split $4 : @ch47_two_level.ex02_strict_equalities._≡ˢ_ {
+    | #ch47_two_level.ex02_strict_equalities.reflˢ [ordinal=0, fields=0] → {
+      bind
+      split $5 : @ch47_two_level.ex02_strict_equalities._≡ˢ_ {
+        | #ch47_two_level.ex02_strict_equalities.reflˢ [ordinal=0, fields=0] → {
+          return #ch47_two_level.ex02_strict_equalities.reflˢ
+        }
+      }
+    }
+  }
+}
+
+?0 [token=187, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → %3 | []⟩
+
+?1 [token=187, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → %2 | []⟩
+
+?2 [token=196, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → λ (x) → λ (x) → %5 | []⟩
+
+?3 [token=196, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → λ (x) → λ (x) → @ch47_two_level.ex02_strict_equalities._≡ˢ_ (?0 %5 %4 %3 %2) %4 %3 %2 | []⟩

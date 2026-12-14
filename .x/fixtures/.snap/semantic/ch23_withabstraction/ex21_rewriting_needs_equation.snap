@@ -1,0 +1,3 @@
+== features/ch23_withabstraction/ex21_rewriting_needs_equation.agda
+exit 1
+features/ch23_withabstraction/ex21_rewriting_needs_equation.agda:14:19: typing: rewrite needs a proof of an equation, but this has type Nat

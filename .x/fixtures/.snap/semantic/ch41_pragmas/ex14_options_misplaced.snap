@@ -1,0 +1,3 @@
+== features/ch41_pragmas/ex14_options_misplaced.agda
+exit 1
+features/ch41_pragmas/ex14_options_misplaced.agda:9:1: typing: [UselessPragma] OPTIONS pragma only allowed at beginning of file, before top module declaration

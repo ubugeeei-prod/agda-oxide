@@ -1,0 +1,3 @@
+== rejected/stuck/eta_function_wrong.agda
+exit 1
+rejected/stuck/eta_function_wrong.agda:10:11: typing: f ≡ f !=< f ≡ (λ x → f (suc x))

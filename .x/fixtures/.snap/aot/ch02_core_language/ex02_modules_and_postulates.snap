@@ -1,0 +1,3 @@
+== features/ch02_core_language/ex02_modules_and_postulates.agda
+exit 1
+features/ch02_core_language/ex02_modules_and_postulates.agda:1:1: native: expected a top-level main

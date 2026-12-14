@@ -1,0 +1,69 @@
+== features/ch08_datatypes/ex06_reject_foreign_target_type.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..337
+    comment/line_comment 0..38 "-- feature: datatypes/simple datatypes"
+    space/newline 38..39 "\n"
+    comment/line_comment 39..56 "-- expect: reject"
+    space/newline 56..57 "\n"
+    comment/line_comment 57..135 "-- agda-error: The target of a constructor must be the datatype applied to its"
+    space/newline 135..136 "\n"
+    text/keyword 136..142 "module"
+    space/whitespace 142..143 " "
+    text/name 143..157 "ch08_datatypes"
+    text/dot 157..158 "."
+    text/name 158..189 "ex06_reject_foreign_target_type"
+    space/whitespace 189..190 " "
+    text/keyword 190..195 "where"
+    space/newline 195..196 "\n"
+    space/newline 196..197 "\n"
+    comment/line_comment 197..260 "-- A constructor's type must end in the datatype being defined."
+    space/newline 260..261 "\n"
+    space/newline 261..262 "\n"
+    text/keyword 262..266 "open"
+    space/whitespace 266..267 " "
+    text/keyword 267..273 "import"
+    space/whitespace 273..274 " "
+    text/name 274..278 "Agda"
+    text/dot 278..279 "."
+    text/name 279..286 "Builtin"
+    text/dot 286..287 "."
+    text/name 287..290 "Nat"
+    space/newline 290..291 "\n"
+    space/newline 291..292 "\n"
+    text/keyword 292..296 "data"
+    space/whitespace 296..297 " "
+    text/name 297..302 "Wrong"
+    space/whitespace 302..303 " "
+    text/colon 303..304 ":"
+    space/whitespace 304..305 " "
+    text/name 305..308 "Set"
+    space/whitespace 308..309 " "
+    text/keyword 309..314 "where"
+    space/newline 314..315 "\n"
+    space/whitespace 315..317 "  "
+    text/name 317..322 "wrong"
+    space/whitespace 322..323 " "
+    text/colon 323..324 ":"
+    space/whitespace 324..325 " "
+    text/name 325..328 "Nat"
+    space/whitespace 328..329 " "
+    text/arrow 329..332 "\xe2\x86\x92"
+    space/whitespace 332..333 " "
+    text/name 333..336 "Nat"
+    space/newline 336..337 "\n"
+concrete
+  module_header
+    name/ident 143..189
+  open_import anchor 262..266
+    module/ident 274..290
+  data anchor 292..296
+    name 297..302
+    type/ident 305..308
+    constructors
+      signature explicit anchor 317..322
+        name 317..322
+        type/arrow 325..336
+          domain/ident 325..328
+          codomain/ident 333..336

@@ -1,0 +1,3 @@
+== rejected/metas/unsolved_meta.agda
+exit 1
+rejected/metas/unsolved_meta.agda:8:9: typing: unsolved metavariable: this implicit argument cannot be inferred

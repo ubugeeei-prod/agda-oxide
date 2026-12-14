@@ -1,0 +1,936 @@
+== features/ch49_reflection/ex24_argumentless_alias_names.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..2288
+    comment/pragma 0..25 "{-# OPTIONS --erasure #-}"
+    space/newline 25..26 "\n"
+    comment/line_comment 26..73 "-- feature: reflection/argumentless_alias_names"
+    space/newline 73..74 "\n"
+    comment/line_comment 74..91 "-- expect: accept"
+    space/newline 91..92 "\n"
+    text/keyword 92..98 "module"
+    space/whitespace 98..99 " "
+    text/name 99..114 "ch49_reflection"
+    text/dot 114..115 "."
+    text/name 115..144 "ex24_argumentless_alias_names"
+    space/whitespace 144..145 " "
+    text/keyword 145..150 "where"
+    space/newline 150..151 "\n"
+    space/newline 151..152 "\n"
+    comment/line_comment 152..227 "-- Even a module application with no arguments gives its copied definitions"
+    space/newline 227..228 "\n"
+    comment/line_comment 228..298 "-- and constructors fresh names. They still use the original datatype."
+    space/newline 298..299 "\n"
+    space/newline 299..300 "\n"
+    text/keyword 300..304 "open"
+    space/whitespace 304..305 " "
+    text/keyword 305..311 "import"
+    space/whitespace 311..312 " "
+    text/name 312..316 "Agda"
+    text/dot 316..317 "."
+    text/name 317..324 "Builtin"
+    text/dot 324..325 "."
+    text/name 325..329 "Bool"
+    space/newline 329..330 "\n"
+    text/keyword 330..334 "open"
+    space/whitespace 334..335 " "
+    text/keyword 335..341 "import"
+    space/whitespace 341..342 " "
+    text/name 342..346 "Agda"
+    text/dot 346..347 "."
+    text/name 347..354 "Builtin"
+    text/dot 354..355 "."
+    text/name 355..363 "Equality"
+    space/newline 363..364 "\n"
+    text/keyword 364..368 "open"
+    space/whitespace 368..369 " "
+    text/keyword 369..375 "import"
+    space/whitespace 375..376 " "
+    text/name 376..380 "Agda"
+    text/dot 380..381 "."
+    text/name 381..388 "Builtin"
+    text/dot 388..389 "."
+    text/name 389..393 "List"
+    space/newline 393..394 "\n"
+    text/keyword 394..398 "open"
+    space/whitespace 398..399 " "
+    text/keyword 399..405 "import"
+    space/whitespace 405..406 " "
+    text/name 406..410 "Agda"
+    text/dot 410..411 "."
+    text/name 411..418 "Builtin"
+    text/dot 418..419 "."
+    text/name 419..429 "Reflection"
+    space/newline 429..430 "\n"
+    text/keyword 430..434 "open"
+    space/whitespace 434..435 " "
+    text/keyword 435..441 "import"
+    space/whitespace 441..442 " "
+    text/name 442..446 "Agda"
+    text/dot 446..447 "."
+    text/name 447..454 "Builtin"
+    text/dot 454..455 "."
+    text/name 455..459 "Unit"
+    space/newline 459..460 "\n"
+    space/newline 460..461 "\n"
+    text/keyword 461..467 "module"
+    space/whitespace 467..468 " "
+    text/name 468..476 "Original"
+    space/whitespace 476..477 " "
+    text/keyword 477..482 "where"
+    space/newline 482..483 "\n"
+    space/whitespace 483..485 "  "
+    text/name 485..490 "value"
+    space/whitespace 490..491 " "
+    text/colon 491..492 ":"
+    space/whitespace 492..493 " "
+    text/name 493..497 "Bool"
+    space/newline 497..498 "\n"
+    space/whitespace 498..500 "  "
+    text/name 500..505 "value"
+    space/whitespace 505..506 " "
+    text/equals 506..507 "="
+    space/whitespace 507..508 " "
+    text/name 508..512 "true"
+    space/newline 512..513 "\n"
+    space/newline 513..514 "\n"
+    space/whitespace 514..516 "  "
+    text/keyword 516..520 "data"
+    space/whitespace 520..521 " "
+    text/name 521..522 "D"
+    space/whitespace 522..523 " "
+    text/colon 523..524 ":"
+    space/whitespace 524..525 " "
+    text/name 525..528 "Set"
+    space/whitespace 528..529 " "
+    text/keyword 529..534 "where"
+    space/newline 534..535 "\n"
+    space/whitespace 535..539 "    "
+    text/name 539..540 "c"
+    space/whitespace 540..541 " "
+    text/colon 541..542 ":"
+    space/whitespace 542..543 " "
+    text/name 543..544 "D"
+    space/newline 544..545 "\n"
+    space/newline 545..546 "\n"
+    space/whitespace 546..548 "  "
+    text/keyword 548..554 "module"
+    space/whitespace 554..555 " "
+    text/name 555..560 "Inner"
+    space/whitespace 560..561 " "
+    text/keyword 561..566 "where"
+    space/newline 566..567 "\n"
+    space/whitespace 567..571 "    "
+    text/name 571..576 "other"
+    space/whitespace 576..577 " "
+    text/colon 577..578 ":"
+    space/whitespace 578..579 " "
+    text/name 579..583 "Bool"
+    space/newline 583..584 "\n"
+    space/whitespace 584..588 "    "
+    text/name 588..593 "other"
+    space/whitespace 593..594 " "
+    text/equals 594..595 "="
+    space/whitespace 595..596 " "
+    text/name 596..601 "false"
+    space/newline 601..602 "\n"
+    space/newline 602..603 "\n"
+    text/keyword 603..609 "module"
+    space/whitespace 609..610 " "
+    text/name 610..615 "Alias"
+    space/whitespace 615..616 " "
+    text/equals 616..617 "="
+    space/whitespace 617..618 " "
+    text/name 618..626 "Original"
+    space/whitespace 626..627 " "
+    text/keyword 627..635 "renaming"
+    space/whitespace 635..636 " "
+    text/left_paren 636..637 "("
+    text/name 637..642 "value"
+    space/whitespace 642..643 " "
+    text/name 643..645 "to"
+    space/whitespace 645..646 " "
+    text/name 646..653 "renamed"
+    text/semicolon 653..654 ";"
+    space/whitespace 654..655 " "
+    text/keyword 655..661 "module"
+    space/whitespace 661..662 " "
+    text/name 662..667 "Inner"
+    space/whitespace 667..668 " "
+    text/name 668..670 "to"
+    space/whitespace 670..671 " "
+    text/name 671..678 "Swapped"
+    text/right_paren 678..679 ")"
+    space/newline 679..680 "\n"
+    text/keyword 680..686 "module"
+    space/whitespace 686..687 " "
+    text/name 687..692 "Again"
+    space/whitespace 692..693 " "
+    text/equals 693..694 "="
+    space/whitespace 694..695 " "
+    text/name 695..700 "Alias"
+    space/newline 700..701 "\n"
+    text/keyword 701..705 "open"
+    space/whitespace 705..706 " "
+    text/name 706..711 "Alias"
+    space/whitespace 711..712 " "
+    text/keyword 712..717 "using"
+    space/whitespace 717..718 " "
+    text/left_paren 718..719 "("
+    text/name 719..726 "renamed"
+    text/right_paren 726..727 ")"
+    space/newline 727..728 "\n"
+    space/newline 728..729 "\n"
+    text/name 729..738 "different"
+    space/whitespace 738..739 " "
+    text/colon 739..740 ":"
+    space/whitespace 740..741 " "
+    text/name 741..758 "primQNameEquality"
+    space/whitespace 758..759 " "
+    text/left_paren 759..760 "("
+    text/keyword 760..765 "quote"
+    space/whitespace 765..766 " "
+    text/name 766..774 "Original"
+    text/dot 774..775 "."
+    text/name 775..780 "value"
+    text/right_paren 780..781 ")"
+    space/whitespace 781..782 " "
+    text/left_paren 782..783 "("
+    text/keyword 783..788 "quote"
+    space/whitespace 788..789 " "
+    text/name 789..794 "Alias"
+    text/dot 794..795 "."
+    text/name 795..802 "renamed"
+    text/right_paren 802..803 ")"
+    space/whitespace 803..804 " "
+    text/name 804..807 "\xe2\x89\xa1"
+    space/whitespace 807..808 " "
+    text/name 808..813 "false"
+    space/newline 813..814 "\n"
+    text/name 814..823 "different"
+    space/whitespace 823..824 " "
+    text/equals 824..825 "="
+    space/whitespace 825..826 " "
+    text/name 826..830 "refl"
+    space/newline 830..831 "\n"
+    space/newline 831..832 "\n"
+    text/name 832..836 "same"
+    space/whitespace 836..837 " "
+    text/colon 837..838 ":"
+    space/whitespace 838..839 " "
+    text/name 839..856 "primQNameEquality"
+    space/whitespace 856..857 " "
+    text/left_paren 857..858 "("
+    text/keyword 858..863 "quote"
+    space/whitespace 863..864 " "
+    text/name 864..871 "renamed"
+    text/right_paren 871..872 ")"
+    space/whitespace 872..873 " "
+    text/left_paren 873..874 "("
+    text/keyword 874..879 "quote"
+    space/whitespace 879..880 " "
+    text/name 880..885 "Alias"
+    text/dot 885..886 "."
+    text/name 886..893 "renamed"
+    text/right_paren 893..894 ")"
+    space/whitespace 894..895 " "
+    text/name 895..898 "\xe2\x89\xa1"
+    space/whitespace 898..899 " "
+    text/name 899..903 "true"
+    space/newline 903..904 "\n"
+    text/name 904..908 "same"
+    space/whitespace 908..909 " "
+    text/equals 909..910 "="
+    space/whitespace 910..911 " "
+    text/name 911..915 "refl"
+    space/newline 915..916 "\n"
+    space/newline 916..917 "\n"
+    text/name 917..925 "repeated"
+    space/whitespace 925..926 " "
+    text/colon 926..927 ":"
+    space/whitespace 927..928 " "
+    text/name 928..945 "primQNameEquality"
+    space/whitespace 945..946 " "
+    text/left_paren 946..947 "("
+    text/keyword 947..952 "quote"
+    space/whitespace 952..953 " "
+    text/name 953..958 "Again"
+    text/dot 958..959 "."
+    text/name 959..966 "renamed"
+    text/right_paren 966..967 ")"
+    space/whitespace 967..968 " "
+    text/left_paren 968..969 "("
+    text/keyword 969..974 "quote"
+    space/whitespace 974..975 " "
+    text/name 975..980 "Alias"
+    text/dot 980..981 "."
+    text/name 981..988 "renamed"
+    text/right_paren 988..989 ")"
+    space/whitespace 989..990 " "
+    text/name 990..993 "\xe2\x89\xa1"
+    space/whitespace 993..994 " "
+    text/name 994..999 "false"
+    space/newline 999..1000 "\n"
+    text/name 1000..1008 "repeated"
+    space/whitespace 1008..1009 " "
+    text/equals 1009..1010 "="
+    space/whitespace 1010..1011 " "
+    text/name 1011..1015 "refl"
+    space/newline 1015..1016 "\n"
+    space/newline 1016..1017 "\n"
+    text/name 1017..1024 "ordered"
+    space/whitespace 1024..1025 " "
+    text/colon 1025..1026 ":"
+    space/whitespace 1026..1027 " "
+    text/name 1027..1040 "primQNameLess"
+    space/whitespace 1040..1041 " "
+    text/left_paren 1041..1042 "("
+    text/keyword 1042..1047 "quote"
+    space/whitespace 1047..1048 " "
+    text/name 1048..1056 "Original"
+    text/dot 1056..1057 "."
+    text/name 1057..1062 "value"
+    text/right_paren 1062..1063 ")"
+    space/whitespace 1063..1064 " "
+    text/left_paren 1064..1065 "("
+    text/keyword 1065..1070 "quote"
+    space/whitespace 1070..1071 " "
+    text/name 1071..1076 "Alias"
+    text/dot 1076..1077 "."
+    text/name 1077..1084 "renamed"
+    text/right_paren 1084..1085 ")"
+    space/whitespace 1085..1086 " "
+    text/name 1086..1089 "\xe2\x89\xa1"
+    space/whitespace 1089..1090 " "
+    text/name 1090..1094 "true"
+    space/newline 1094..1095 "\n"
+    text/name 1095..1102 "ordered"
+    space/whitespace 1102..1103 " "
+    text/equals 1103..1104 "="
+    space/whitespace 1104..1105 " "
+    text/name 1105..1109 "refl"
+    space/newline 1109..1110 "\n"
+    space/newline 1110..1111 "\n"
+    text/name 1111..1116 "shown"
+    space/whitespace 1116..1117 " "
+    text/colon 1117..1118 ":"
+    space/whitespace 1118..1119 " "
+    text/name 1119..1132 "primShowQName"
+    space/whitespace 1132..1133 " "
+    text/left_paren 1133..1134 "("
+    text/keyword 1134..1139 "quote"
+    space/whitespace 1139..1140 " "
+    text/name 1140..1145 "Alias"
+    text/dot 1145..1146 "."
+    text/name 1146..1153 "renamed"
+    text/right_paren 1153..1154 ")"
+    space/whitespace 1154..1155 " "
+    text/name 1155..1158 "\xe2\x89\xa1"
+    space/newline 1158..1159 "\n"
+    space/whitespace 1159..1167 "        "
+    text/string 1167..1226 "\"ch49_reflection.ex24_argumentless_alias_names.Alias.value\""
+    space/newline 1226..1227 "\n"
+    text/name 1227..1232 "shown"
+    space/whitespace 1232..1233 " "
+    text/equals 1233..1234 "="
+    space/whitespace 1234..1235 " "
+    text/name 1235..1239 "refl"
+    space/newline 1239..1240 "\n"
+    space/newline 1240..1241 "\n"
+    text/name 1241..1247 "nested"
+    space/whitespace 1247..1248 " "
+    text/colon 1248..1249 ":"
+    space/whitespace 1249..1250 " "
+    text/name 1250..1263 "primShowQName"
+    space/whitespace 1263..1264 " "
+    text/left_paren 1264..1265 "("
+    text/keyword 1265..1270 "quote"
+    space/whitespace 1270..1271 " "
+    text/name 1271..1276 "Alias"
+    text/dot 1276..1277 "."
+    text/name 1277..1284 "Swapped"
+    text/dot 1284..1285 "."
+    text/name 1285..1290 "other"
+    text/right_paren 1290..1291 ")"
+    space/whitespace 1291..1292 " "
+    text/name 1292..1295 "\xe2\x89\xa1"
+    space/newline 1295..1296 "\n"
+    space/whitespace 1296..1305 "         "
+    text/string 1305..1370 "\"ch49_reflection.ex24_argumentless_alias_names.Alias.Inner.other\""
+    space/newline 1370..1371 "\n"
+    text/name 1371..1377 "nested"
+    space/whitespace 1377..1378 " "
+    text/equals 1378..1379 "="
+    space/whitespace 1379..1380 " "
+    text/name 1380..1384 "refl"
+    space/newline 1384..1385 "\n"
+    space/newline 1385..1386 "\n"
+    text/name 1386..1401 "constructorName"
+    space/whitespace 1401..1402 " "
+    text/colon 1402..1403 ":"
+    space/whitespace 1403..1404 " "
+    text/name 1404..1417 "primShowQName"
+    space/whitespace 1417..1418 " "
+    text/left_paren 1418..1419 "("
+    text/keyword 1419..1424 "quote"
+    space/whitespace 1424..1425 " "
+    text/name 1425..1430 "Alias"
+    text/dot 1430..1431 "."
+    text/name 1431..1432 "c"
+    text/right_paren 1432..1433 ")"
+    space/whitespace 1433..1434 " "
+    text/name 1434..1437 "\xe2\x89\xa1"
+    space/newline 1437..1438 "\n"
+    space/whitespace 1438..1456 "                  "
+    text/string 1456..1511 "\"ch49_reflection.ex24_argumentless_alias_names.Alias.c\""
+    space/newline 1511..1512 "\n"
+    text/name 1512..1527 "constructorName"
+    space/whitespace 1527..1528 " "
+    text/equals 1528..1529 "="
+    space/whitespace 1529..1530 " "
+    text/name 1530..1534 "refl"
+    space/newline 1534..1535 "\n"
+    space/newline 1535..1536 "\n"
+    text/name 1536..1550 "datatypeModule"
+    space/whitespace 1550..1551 " "
+    text/colon 1551..1552 ":"
+    space/whitespace 1552..1553 " "
+    text/name 1553..1566 "primShowQName"
+    space/whitespace 1566..1567 " "
+    text/left_paren 1567..1568 "("
+    text/keyword 1568..1573 "quote"
+    space/whitespace 1573..1574 " "
+    text/name 1574..1579 "Alias"
+    text/dot 1579..1580 "."
+    text/name 1580..1581 "D"
+    text/dot 1581..1582 "."
+    text/name 1582..1583 "c"
+    text/right_paren 1583..1584 ")"
+    space/whitespace 1584..1585 " "
+    text/name 1585..1588 "\xe2\x89\xa1"
+    space/newline 1588..1589 "\n"
+    space/whitespace 1589..1606 "                 "
+    text/string 1606..1663 "\"ch49_reflection.ex24_argumentless_alias_names.Alias.D.c\""
+    space/newline 1663..1664 "\n"
+    text/name 1664..1678 "datatypeModule"
+    space/whitespace 1678..1679 " "
+    text/equals 1679..1680 "="
+    space/whitespace 1680..1681 " "
+    text/name 1681..1685 "refl"
+    space/newline 1685..1686 "\n"
+    space/newline 1686..1687 "\n"
+    text/name 1687..1704 "constructorCopies"
+    space/whitespace 1704..1705 " "
+    text/colon 1705..1706 ":"
+    space/newline 1706..1707 "\n"
+    space/whitespace 1707..1709 "  "
+    text/name 1709..1726 "primQNameEquality"
+    space/whitespace 1726..1727 " "
+    text/left_paren 1727..1728 "("
+    text/keyword 1728..1733 "quote"
+    space/whitespace 1733..1734 " "
+    text/name 1734..1739 "Alias"
+    text/dot 1739..1740 "."
+    text/name 1740..1741 "D"
+    text/dot 1741..1742 "."
+    text/name 1742..1743 "c"
+    text/right_paren 1743..1744 ")"
+    space/whitespace 1744..1745 " "
+    text/left_paren 1745..1746 "("
+    text/keyword 1746..1751 "quote"
+    space/whitespace 1751..1752 " "
+    text/name 1752..1757 "Alias"
+    text/dot 1757..1758 "."
+    text/name 1758..1759 "c"
+    text/right_paren 1759..1760 ")"
+    space/whitespace 1760..1761 " "
+    text/name 1761..1764 "\xe2\x89\xa1"
+    space/whitespace 1764..1765 " "
+    text/name 1765..1770 "false"
+    space/newline 1770..1771 "\n"
+    text/name 1771..1788 "constructorCopies"
+    space/whitespace 1788..1789 " "
+    text/equals 1789..1790 "="
+    space/whitespace 1790..1791 " "
+    text/name 1791..1795 "refl"
+    space/newline 1795..1796 "\n"
+    space/newline 1796..1797 "\n"
+    text/name 1797..1808 "fromPattern"
+    space/whitespace 1808..1809 " "
+    text/colon 1809..1810 ":"
+    space/whitespace 1810..1811 " "
+    text/name 1811..1816 "Alias"
+    text/dot 1816..1817 "."
+    text/name 1817..1818 "D"
+    space/whitespace 1818..1819 " "
+    text/arrow 1819..1822 "\xe2\x86\x92"
+    space/whitespace 1822..1823 " "
+    text/name 1823..1827 "Bool"
+    space/newline 1827..1828 "\n"
+    text/name 1828..1839 "fromPattern"
+    space/whitespace 1839..1840 " "
+    text/name 1840..1845 "Alias"
+    text/dot 1845..1846 "."
+    text/name 1846..1847 "c"
+    space/whitespace 1847..1848 " "
+    text/equals 1848..1849 "="
+    space/whitespace 1849..1850 " "
+    text/name 1850..1857 "renamed"
+    space/newline 1857..1858 "\n"
+    space/newline 1858..1859 "\n"
+    text/name 1859..1870 "computation"
+    space/whitespace 1870..1871 " "
+    text/colon 1871..1872 ":"
+    space/whitespace 1872..1873 " "
+    text/name 1873..1884 "fromPattern"
+    space/whitespace 1884..1885 " "
+    text/name 1885..1893 "Original"
+    text/dot 1893..1894 "."
+    text/name 1894..1895 "c"
+    space/whitespace 1895..1896 " "
+    text/name 1896..1899 "\xe2\x89\xa1"
+    space/whitespace 1899..1900 " "
+    text/name 1900..1904 "true"
+    space/newline 1904..1905 "\n"
+    text/name 1905..1916 "computation"
+    space/whitespace 1916..1917 " "
+    text/equals 1917..1918 "="
+    space/whitespace 1918..1919 " "
+    text/name 1919..1923 "refl"
+    space/newline 1923..1924 "\n"
+    space/newline 1924..1925 "\n"
+    text/name 1925..1929 "give"
+    space/whitespace 1929..1930 " "
+    text/colon 1930..1931 ":"
+    space/whitespace 1931..1932 " "
+    text/name 1932..1936 "Term"
+    space/whitespace 1936..1937 " "
+    text/arrow 1937..1940 "\xe2\x86\x92"
+    space/whitespace 1940..1941 " "
+    text/name 1941..1945 "Term"
+    space/whitespace 1945..1946 " "
+    text/arrow 1946..1949 "\xe2\x86\x92"
+    space/whitespace 1949..1950 " "
+    text/name 1950..1952 "TC"
+    space/whitespace 1952..1953 " "
+    text/name 1953..1956 "\xe2\x8a\xa4"
+    space/newline 1956..1957 "\n"
+    text/name 1957..1961 "give"
+    space/whitespace 1961..1962 " "
+    text/name 1962..1963 "t"
+    space/whitespace 1963..1964 " "
+    text/name 1964..1968 "hole"
+    space/whitespace 1968..1969 " "
+    text/equals 1969..1970 "="
+    space/whitespace 1970..1971 " "
+    text/name 1971..1976 "unify"
+    space/whitespace 1976..1977 " "
+    text/name 1977..1981 "hole"
+    space/whitespace 1981..1982 " "
+    text/name 1982..1983 "t"
+    space/newline 1983..1984 "\n"
+    space/newline 1984..1985 "\n"
+    text/name 1985..1992 "decoded"
+    space/whitespace 1992..1993 " "
+    text/colon 1993..1994 ":"
+    space/whitespace 1994..1995 " "
+    text/name 1995..2003 "Original"
+    text/dot 2003..2004 "."
+    text/name 2004..2005 "D"
+    space/newline 2005..2006 "\n"
+    text/name 2006..2013 "decoded"
+    space/whitespace 2013..2014 " "
+    text/equals 2014..2015 "="
+    space/whitespace 2015..2016 " "
+    text/keyword 2016..2023 "unquote"
+    space/whitespace 2023..2024 " "
+    text/left_paren 2024..2025 "("
+    text/name 2025..2029 "give"
+    space/whitespace 2029..2030 " "
+    text/left_paren 2030..2031 "("
+    text/name 2031..2034 "con"
+    space/whitespace 2034..2035 " "
+    text/left_paren 2035..2036 "("
+    text/keyword 2036..2041 "quote"
+    space/whitespace 2041..2042 " "
+    text/name 2042..2047 "Alias"
+    text/dot 2047..2048 "."
+    text/name 2048..2049 "c"
+    text/right_paren 2049..2050 ")"
+    space/whitespace 2050..2051 " "
+    text/name 2051..2053 "[]"
+    text/right_paren 2053..2054 ")"
+    text/right_paren 2054..2055 ")"
+    space/newline 2055..2056 "\n"
+    space/newline 2056..2057 "\n"
+    text/name 2057..2069 "decodedValue"
+    space/whitespace 2069..2070 " "
+    text/colon 2070..2071 ":"
+    space/whitespace 2071..2072 " "
+    text/name 2072..2079 "decoded"
+    space/whitespace 2079..2080 " "
+    text/name 2080..2083 "\xe2\x89\xa1"
+    space/whitespace 2083..2084 " "
+    text/name 2084..2092 "Original"
+    text/dot 2092..2093 "."
+    text/name 2093..2094 "c"
+    space/newline 2094..2095 "\n"
+    text/name 2095..2107 "decodedValue"
+    space/whitespace 2107..2108 " "
+    text/equals 2108..2109 "="
+    space/whitespace 2109..2110 " "
+    text/name 2110..2114 "refl"
+    space/newline 2114..2115 "\n"
+    space/newline 2115..2116 "\n"
+    text/at 2116..2117 "@"
+    text/decimal 2117..2118 "0"
+    space/whitespace 2118..2119 " "
+    text/name 2119..2120 "T"
+    space/whitespace 2120..2121 " "
+    text/colon 2121..2122 ":"
+    space/whitespace 2122..2123 " "
+    text/name 2123..2126 "Set"
+    space/newline 2126..2127 "\n"
+    text/name 2127..2128 "T"
+    space/whitespace 2128..2129 " "
+    text/equals 2129..2130 "="
+    space/whitespace 2130..2131 " "
+    text/name 2131..2135 "Bool"
+    space/newline 2135..2136 "\n"
+    space/whitespace 2136..2138 "  "
+    text/keyword 2138..2144 "module"
+    space/whitespace 2144..2145 " "
+    text/name 2145..2146 "T"
+    space/whitespace 2146..2147 " "
+    text/keyword 2147..2152 "where"
+    space/newline 2152..2153 "\n"
+    space/whitespace 2153..2157 "    "
+    text/keyword 2157..2163 "module"
+    space/whitespace 2163..2164 " "
+    text/name 2164..2170 "Erased"
+    space/whitespace 2170..2171 " "
+    text/equals 2171..2172 "="
+    space/whitespace 2172..2173 " "
+    text/name 2173..2181 "Original"
+    space/newline 2181..2182 "\n"
+    space/newline 2182..2183 "\n"
+    text/name 2183..2193 "erasedName"
+    space/whitespace 2193..2194 " "
+    text/colon 2194..2195 ":"
+    space/whitespace 2195..2196 " "
+    text/name 2196..2213 "primQNameEquality"
+    space/whitespace 2213..2214 " "
+    text/left_paren 2214..2215 "("
+    text/keyword 2215..2220 "quote"
+    space/whitespace 2220..2221 " "
+    text/name 2221..2222 "T"
+    text/dot 2222..2223 "."
+    text/name 2223..2229 "Erased"
+    text/dot 2229..2230 "."
+    text/name 2230..2235 "value"
+    text/right_paren 2235..2236 ")"
+    space/whitespace 2236..2237 " "
+    text/left_paren 2237..2238 "("
+    text/keyword 2238..2243 "quote"
+    space/whitespace 2243..2244 " "
+    text/name 2244..2252 "Original"
+    text/dot 2252..2253 "."
+    text/name 2253..2258 "value"
+    text/right_paren 2258..2259 ")"
+    space/whitespace 2259..2260 " "
+    text/name 2260..2263 "\xe2\x89\xa1"
+    space/whitespace 2263..2264 " "
+    text/name 2264..2269 "false"
+    space/newline 2269..2270 "\n"
+    text/name 2270..2280 "erasedName"
+    space/whitespace 2280..2281 " "
+    text/equals 2281..2282 "="
+    space/whitespace 2282..2283 " "
+    text/name 2283..2287 "refl"
+    space/newline 2287..2288 "\n"
+concrete
+  preamble
+    pragma anchor 0..25
+  module_header
+    name/ident 99..144
+  open_import anchor 300..304
+    module/ident 312..329
+  open_import anchor 330..334
+    module/ident 342..363
+  open_import anchor 364..368
+    module/ident 376..393
+  open_import anchor 394..398
+    module/ident 406..429
+  open_import anchor 430..434
+    module/ident 442..459
+  module anchor 461..467
+    name/ident 468..476
+    signature explicit anchor 485..490
+      name 485..490
+      type/ident 493..497
+    clause anchor 500..505
+      lhs/ident 500..505
+      rhs/ident 508..512
+    data anchor 516..520
+      name 521..522
+      type/ident 525..528
+      constructors
+        signature explicit anchor 539..540
+          name 539..540
+          type/ident 543..544
+    module anchor 548..554
+      name/ident 555..560
+      signature explicit anchor 571..576
+        name 571..576
+        type/ident 579..583
+      clause anchor 588..593
+        lhs/ident 588..593
+        rhs/ident 596..601
+  module_alias anchor 603..609
+    name 610..615
+    target/ident 618..626
+    renaming
+      from 637..642
+      to 646..653
+      from/module 662..667
+      to 671..678
+  module_alias anchor 680..686
+    name 687..692
+    target/ident 695..700
+  open anchor 701..705
+    module/ident 706..711
+    using
+      name 719..726
+  signature explicit anchor 729..738
+    name 729..738
+    type/raw_app 741..813
+      argument/ident 741..758
+      argument/paren 759..781
+        body/raw_app 760..780
+          argument/quote 760..765
+          argument/ident 766..780
+      argument/paren 782..803
+        body/raw_app 783..802
+          argument/quote 783..788
+          argument/ident 789..802
+      argument/ident 804..807
+      argument/ident 808..813
+  clause anchor 814..823
+    lhs/ident 814..823
+    rhs/ident 826..830
+  signature explicit anchor 832..836
+    name 832..836
+    type/raw_app 839..903
+      argument/ident 839..856
+      argument/paren 857..872
+        body/raw_app 858..871
+          argument/quote 858..863
+          argument/ident 864..871
+      argument/paren 873..894
+        body/raw_app 874..893
+          argument/quote 874..879
+          argument/ident 880..893
+      argument/ident 895..898
+      argument/ident 899..903
+  clause anchor 904..908
+    lhs/ident 904..908
+    rhs/ident 911..915
+  signature explicit anchor 917..925
+    name 917..925
+    type/raw_app 928..999
+      argument/ident 928..945
+      argument/paren 946..967
+        body/raw_app 947..966
+          argument/quote 947..952
+          argument/ident 953..966
+      argument/paren 968..989
+        body/raw_app 969..988
+          argument/quote 969..974
+          argument/ident 975..988
+      argument/ident 990..993
+      argument/ident 994..999
+  clause anchor 1000..1008
+    lhs/ident 1000..1008
+    rhs/ident 1011..1015
+  signature explicit anchor 1017..1024
+    name 1017..1024
+    type/raw_app 1027..1094
+      argument/ident 1027..1040
+      argument/paren 1041..1063
+        body/raw_app 1042..1062
+          argument/quote 1042..1047
+          argument/ident 1048..1062
+      argument/paren 1064..1085
+        body/raw_app 1065..1084
+          argument/quote 1065..1070
+          argument/ident 1071..1084
+      argument/ident 1086..1089
+      argument/ident 1090..1094
+  clause anchor 1095..1102
+    lhs/ident 1095..1102
+    rhs/ident 1105..1109
+  signature explicit anchor 1111..1116
+    name 1111..1116
+    type/raw_app 1119..1226
+      argument/ident 1119..1132
+      argument/paren 1133..1154
+        body/raw_app 1134..1153
+          argument/quote 1134..1139
+          argument/ident 1140..1153
+      argument/ident 1155..1158
+      argument/literal 1167..1226
+  clause anchor 1227..1232
+    lhs/ident 1227..1232
+    rhs/ident 1235..1239
+  signature explicit anchor 1241..1247
+    name 1241..1247
+    type/raw_app 1250..1370
+      argument/ident 1250..1263
+      argument/paren 1264..1291
+        body/raw_app 1265..1290
+          argument/quote 1265..1270
+          argument/ident 1271..1290
+      argument/ident 1292..1295
+      argument/literal 1305..1370
+  clause anchor 1371..1377
+    lhs/ident 1371..1377
+    rhs/ident 1380..1384
+  signature explicit anchor 1386..1401
+    name 1386..1401
+    type/raw_app 1404..1511
+      argument/ident 1404..1417
+      argument/paren 1418..1433
+        body/raw_app 1419..1432
+          argument/quote 1419..1424
+          argument/ident 1425..1432
+      argument/ident 1434..1437
+      argument/literal 1456..1511
+  clause anchor 1512..1527
+    lhs/ident 1512..1527
+    rhs/ident 1530..1534
+  signature explicit anchor 1536..1550
+    name 1536..1550
+    type/raw_app 1553..1663
+      argument/ident 1553..1566
+      argument/paren 1567..1584
+        body/raw_app 1568..1583
+          argument/quote 1568..1573
+          argument/ident 1574..1583
+      argument/ident 1585..1588
+      argument/literal 1606..1663
+  clause anchor 1664..1678
+    lhs/ident 1664..1678
+    rhs/ident 1681..1685
+  signature explicit anchor 1687..1704
+    name 1687..1704
+    type/raw_app 1709..1770
+      argument/ident 1709..1726
+      argument/paren 1727..1744
+        body/raw_app 1728..1743
+          argument/quote 1728..1733
+          argument/ident 1734..1743
+      argument/paren 1745..1760
+        body/raw_app 1746..1759
+          argument/quote 1746..1751
+          argument/ident 1752..1759
+      argument/ident 1761..1764
+      argument/ident 1765..1770
+  clause anchor 1771..1788
+    lhs/ident 1771..1788
+    rhs/ident 1791..1795
+  signature explicit anchor 1797..1808
+    name 1797..1808
+    type/arrow 1811..1827
+      domain/ident 1811..1818
+      codomain/ident 1823..1827
+  clause anchor 1828..1839
+    lhs/raw_app 1828..1847
+      argument/ident 1828..1839
+      argument/ident 1840..1847
+    rhs/ident 1850..1857
+  signature explicit anchor 1859..1870
+    name 1859..1870
+    type/raw_app 1873..1904
+      argument/ident 1873..1884
+      argument/ident 1885..1895
+      argument/ident 1896..1899
+      argument/ident 1900..1904
+  clause anchor 1905..1916
+    lhs/ident 1905..1916
+    rhs/ident 1919..1923
+  signature explicit anchor 1925..1929
+    name 1925..1929
+    type/arrow 1932..1956
+      domain/ident 1932..1936
+      codomain/arrow 1941..1956
+        domain/ident 1941..1945
+        codomain/raw_app 1950..1956
+          argument/ident 1950..1952
+          argument/ident 1953..1956
+  clause anchor 1957..1961
+    lhs/raw_app 1957..1968
+      argument/ident 1957..1961
+      argument/ident 1962..1963
+      argument/ident 1964..1968
+    rhs/raw_app 1971..1983
+      argument/ident 1971..1976
+      argument/ident 1977..1981
+      argument/ident 1982..1983
+  signature explicit anchor 1985..1992
+    name 1985..1992
+    type/ident 1995..2005
+  clause anchor 2006..2013
+    lhs/ident 2006..2013
+    rhs/raw_app 2016..2055
+      argument/quote 2016..2023
+      argument/paren 2024..2055
+        body/raw_app 2025..2054
+          argument/ident 2025..2029
+          argument/paren 2030..2054
+            body/raw_app 2031..2053
+              argument/ident 2031..2034
+              argument/paren 2035..2050
+                body/raw_app 2036..2049
+                  argument/quote 2036..2041
+                  argument/ident 2042..2049
+              argument/ident 2051..2053
+  signature explicit anchor 2057..2069
+    name 2057..2069
+    type/raw_app 2072..2094
+      argument/ident 2072..2079
+      argument/ident 2080..2083
+      argument/ident 2084..2094
+  clause anchor 2095..2107
+    lhs/ident 2095..2107
+    rhs/ident 2110..2114
+  signature explicit anchor 2116..2117
+    erasure 2116..2117
+    quantity 2117..2118
+    name 2119..2120
+    type/ident 2123..2126
+  clause anchor 2127..2128
+    lhs/ident 2127..2128
+    rhs/ident 2131..2135
+    where_module 2138..2144
+      name 2145..2146
+      module_alias anchor 2157..2163
+        name 2164..2170
+        target/ident 2173..2181
+  signature explicit anchor 2183..2193
+    name 2183..2193
+    type/raw_app 2196..2269
+      argument/ident 2196..2213
+      argument/paren 2214..2236
+        body/raw_app 2215..2235
+          argument/quote 2215..2220
+          argument/ident 2221..2235
+      argument/paren 2237..2259
+        body/raw_app 2238..2258
+          argument/quote 2238..2243
+          argument/ident 2244..2258
+      argument/ident 2260..2263
+      argument/ident 2264..2269
+  clause anchor 2270..2280
+    lhs/ident 2270..2280
+    rhs/ident 2283..2287

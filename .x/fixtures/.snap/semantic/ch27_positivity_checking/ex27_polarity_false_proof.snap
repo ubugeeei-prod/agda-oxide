@@ -1,0 +1,45 @@
+== features/ch27_positivity_checking/ex27_polarity_false_proof.agda
+exit 0
+agx-ir hir v2
+module ch27_positivity_checking.ex27_polarity_false_proof [bytes=784, own=9, checked=9]
+
+axiom @"ch27_positivity_checking.ex27_polarity_false_proof._⇒_" : (_ : Set[@lzero]) → (_ : Set[@lzero]) → Set[@lzero]
+
+axiom @ch27_positivity_checking.ex27_polarity_false_proof.lambda : {A : Set[@lzero]} → {B : Set[@lzero]} → (_ : (_ : %1) → %1) → @"ch27_positivity_checking.ex27_polarity_false_proof._⇒_" %2 %1
+
+axiom @ch27_positivity_checking.ex27_polarity_false_proof.apply : {A : Set[@lzero]} → {B : Set[@lzero]} → (_ : @"ch27_positivity_checking.ex27_polarity_false_proof._⇒_" %1 %0) → (_ : %2) → %2
+
+data @ch27_positivity_checking.ex27_polarity_false_proof.⊥ : Set[@lzero] [params=0, indices=0, eta=false, defined=true] {
+}
+
+data @ch27_positivity_checking.ex27_polarity_false_proof.D : Set[@lzero] [params=0, indices=0, eta=false, defined=true] {
+  constructors [#ch27_positivity_checking.ex27_polarity_false_proof.c]
+}
+
+ctor #ch27_positivity_checking.ex27_polarity_false_proof.c : (_ : @"ch27_positivity_checking.ex27_polarity_false_proof._⇒_" @ch27_positivity_checking.ex27_polarity_false_proof.D @ch27_positivity_checking.ex27_polarity_false_proof.⊥) → @ch27_positivity_checking.ex27_polarity_false_proof.D [data=@ch27_positivity_checking.ex27_polarity_false_proof.D, ordinal=0, params=0, fields=1]
+
+fn @ch27_positivity_checking.ex27_polarity_false_proof.not-inhabited : (_ : @ch27_positivity_checking.ex27_polarity_false_proof.D) → @ch27_positivity_checking.ex27_polarity_false_proof.⊥ {
+  bind
+  split $0 : @ch27_positivity_checking.ex27_polarity_false_proof.D {
+    | #ch27_positivity_checking.ex27_polarity_false_proof.c [ordinal=0, fields=1] → {
+      bind = %0
+      return @ch27_positivity_checking.ex27_polarity_false_proof.apply (?0 %1) (?1 %1) %0 (#ch27_positivity_checking.ex27_polarity_false_proof.c %0)
+    }
+  }
+}
+
+fn @ch27_positivity_checking.ex27_polarity_false_proof.d : @ch27_positivity_checking.ex27_polarity_false_proof.D {
+  return #ch27_positivity_checking.ex27_polarity_false_proof.c (@ch27_positivity_checking.ex27_polarity_false_proof.lambda ?2 ?3 @ch27_positivity_checking.ex27_polarity_false_proof.not-inhabited)
+}
+
+fn @ch27_positivity_checking.ex27_polarity_false_proof.bad : @ch27_positivity_checking.ex27_polarity_false_proof.⊥ {
+  return @ch27_positivity_checking.ex27_polarity_false_proof.not-inhabited @ch27_positivity_checking.ex27_polarity_false_proof.d
+}
+
+?0 [token=163, frozen=false, kept=false] = λ (x) → ⟨@ch27_positivity_checking.ex27_polarity_false_proof.D | []⟩
+
+?1 [token=163, frozen=false, kept=false] = λ (x) → ⟨@ch27_positivity_checking.ex27_polarity_false_proof.⊥ | []⟩
+
+?2 [token=187, frozen=false, kept=false] = @ch27_positivity_checking.ex27_polarity_false_proof.D
+
+?3 [token=187, frozen=false, kept=false] = @ch27_positivity_checking.ex27_polarity_false_proof.⊥

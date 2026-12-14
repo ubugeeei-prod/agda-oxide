@@ -1,0 +1,3 @@
+== features/ch31_prop/ex17_prop_equality_transport.agda
+exit 1
+features/ch31_prop/ex17_prop_equality_transport.agda:13:13: typing: cannot split on a datatype in Prop unless the target is in Prop

@@ -1,0 +1,115 @@
+== features/ch41_pragmas/ex15_warning_on_usage.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..508
+    comment/line_comment 0..30 "-- feature: pragmas/warning_on"
+    space/newline 30..31 "\n"
+    comment/line_comment 31..48 "-- expect: accept"
+    space/newline 48..49 "\n"
+    comment/line_comment 49..122 "-- WARNING_ON_USAGE attaches a warning to a name and WARNING_ON_IMPORT to"
+    space/newline 122..123 "\n"
+    comment/line_comment 123..173 "-- the module; warnings do not make checking fail."
+    space/newline 173..174 "\n"
+    comment/line_comment 174..239 "-- note: adapted from the Agda user manual (pragmas), MIT license"
+    space/newline 239..240 "\n"
+    text/keyword 240..246 "module"
+    space/whitespace 246..247 " "
+    text/name 247..259 "ch41_pragmas"
+    text/dot 259..260 "."
+    text/name 260..281 "ex15_warning_on_usage"
+    space/whitespace 281..282 " "
+    text/keyword 282..287 "where"
+    space/newline 287..288 "\n"
+    space/newline 288..289 "\n"
+    text/name 289..291 "id"
+    space/whitespace 291..292 " "
+    text/colon 292..293 ":"
+    space/whitespace 293..294 " "
+    text/left_brace 294..295 "{"
+    text/name 295..296 "A"
+    space/whitespace 296..297 " "
+    text/colon 297..298 ":"
+    space/whitespace 298..299 " "
+    text/name 299..302 "Set"
+    text/right_brace 302..303 "}"
+    space/whitespace 303..304 " "
+    text/arrow 304..307 "\xe2\x86\x92"
+    space/whitespace 307..308 " "
+    text/name 308..309 "A"
+    space/whitespace 309..310 " "
+    text/arrow 310..313 "\xe2\x86\x92"
+    space/whitespace 313..314 " "
+    text/name 314..315 "A"
+    space/newline 315..316 "\n"
+    text/name 316..318 "id"
+    space/whitespace 318..319 " "
+    text/name 319..320 "x"
+    space/whitespace 320..321 " "
+    text/equals 321..322 "="
+    space/whitespace 322..323 " "
+    text/name 323..324 "x"
+    space/newline 324..325 "\n"
+    space/newline 325..326 "\n"
+    text/name 326..333 "\xce\xbbx\xe2\x86\x92x"
+    space/whitespace 333..334 " "
+    text/colon 334..335 ":"
+    space/whitespace 335..336 " "
+    text/left_brace 336..337 "{"
+    text/name 337..338 "A"
+    space/whitespace 338..339 " "
+    text/colon 339..340 ":"
+    space/whitespace 340..341 " "
+    text/name 341..344 "Set"
+    text/right_brace 344..345 "}"
+    space/whitespace 345..346 " "
+    text/arrow 346..349 "\xe2\x86\x92"
+    space/whitespace 349..350 " "
+    text/name 350..351 "A"
+    space/whitespace 351..352 " "
+    text/arrow 352..355 "\xe2\x86\x92"
+    space/whitespace 355..356 " "
+    text/name 356..357 "A"
+    space/newline 357..358 "\n"
+    text/name 358..365 "\xce\xbbx\xe2\x86\x92x"
+    space/whitespace 365..366 " "
+    text/equals 366..367 "="
+    space/whitespace 367..368 " "
+    text/name 368..370 "id"
+    space/newline 370..371 "\n"
+    space/newline 371..372 "\n"
+    comment/pragma 372..448 "{-# WARNING_ON_USAGE \xce\xbbx\xe2\x86\x92x \"DEPRECATED: Use `id` instead of `\xce\xbbx\xe2\x86\x92x`\" #-}"
+    space/newline 448..449 "\n"
+    comment/pragma 449..507 "{-# WARNING_ON_IMPORT \"DEPRECATED: Use another module\" #-}"
+    space/newline 507..508 "\n"
+concrete
+  module_header
+    name/ident 247..281
+  signature explicit anchor 289..291
+    name 289..291
+    type/pi 294..315
+      binding implicit
+        name 295..296
+        type/ident 299..302
+      body/arrow 308..315
+        domain/ident 308..309
+        codomain/ident 314..315
+  clause anchor 316..318
+    lhs/raw_app 316..320
+      argument/ident 316..318
+      argument/ident 319..320
+    rhs/ident 323..324
+  signature explicit anchor 326..333
+    name 326..333
+    type/pi 336..357
+      binding implicit
+        name 337..338
+        type/ident 341..344
+      body/arrow 350..357
+        domain/ident 350..351
+        codomain/ident 356..357
+  clause anchor 358..365
+    lhs/ident 358..365
+    rhs/ident 368..370
+  pragma anchor 372..448
+  pragma anchor 449..507

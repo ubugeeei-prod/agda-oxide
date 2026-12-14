@@ -1,0 +1,139 @@
+== features/ch46_cubical_compatible/ex02_used_from_cubical.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..451
+    comment/pragma 0..25 "{-# OPTIONS --cubical #-}"
+    space/newline 25..26 "\n"
+    comment/line_comment 26..63 "-- feature: cubical-compatible/import"
+    space/newline 63..64 "\n"
+    comment/line_comment 64..81 "-- expect: accept"
+    space/newline 81..82 "\n"
+    text/keyword 82..88 "module"
+    space/whitespace 88..89 " "
+    text/name 89..112 "ch46_cubical_compatible"
+    text/dot 112..113 "."
+    text/name 113..135 "ex02_used_from_cubical"
+    space/whitespace 135..136 " "
+    text/keyword 136..141 "where"
+    space/newline 141..142 "\n"
+    space/newline 142..143 "\n"
+    comment/line_comment 143..215 "-- A --cubical module may import a --cubical-compatible one and match on"
+    space/newline 215..216 "\n"
+    comment/line_comment 216..243 "-- its data to build paths."
+    space/newline 243..244 "\n"
+    space/newline 244..245 "\n"
+    text/keyword 245..249 "open"
+    space/whitespace 249..250 " "
+    text/keyword 250..256 "import"
+    space/whitespace 256..257 " "
+    text/name 257..261 "Agda"
+    text/dot 261..262 "."
+    text/name 262..269 "Builtin"
+    text/dot 269..270 "."
+    text/name 270..277 "Cubical"
+    text/dot 277..278 "."
+    text/name 278..282 "Path"
+    space/newline 282..283 "\n"
+    text/keyword 283..287 "open"
+    space/whitespace 287..288 " "
+    text/keyword 288..294 "import"
+    space/whitespace 294..295 " "
+    text/name 295..318 "ch46_cubical_compatible"
+    text/dot 318..319 "."
+    text/name 319..342 "ex01_compatible_library"
+    space/newline 342..343 "\n"
+    space/newline 343..344 "\n"
+    text/name 344..352 "flipPath"
+    space/whitespace 352..353 " "
+    text/colon 353..354 ":"
+    space/whitespace 354..355 " "
+    text/left_paren 355..356 "("
+    text/name 356..357 "p"
+    space/whitespace 357..358 " "
+    text/colon 358..359 ":"
+    space/whitespace 359..360 " "
+    text/name 360..366 "Parity"
+    text/right_paren 366..367 ")"
+    space/whitespace 367..368 " "
+    text/arrow 368..371 "\xe2\x86\x92"
+    space/whitespace 371..372 " "
+    text/name 372..376 "flip"
+    space/whitespace 376..377 " "
+    text/left_paren 377..378 "("
+    text/name 378..382 "flip"
+    space/whitespace 382..383 " "
+    text/name 383..384 "p"
+    text/right_paren 384..385 ")"
+    space/whitespace 385..386 " "
+    text/name 386..389 "\xe2\x89\xa1"
+    space/whitespace 389..390 " "
+    text/name 390..391 "p"
+    space/newline 391..392 "\n"
+    text/name 392..400 "flipPath"
+    space/whitespace 400..401 " "
+    text/name 401..405 "even"
+    space/whitespace 405..406 " "
+    text/equals 406..407 "="
+    space/whitespace 407..408 " "
+    text/lambda 408..410 "\xce\xbb"
+    space/whitespace 410..411 " "
+    text/underscore 411..412 "_"
+    space/whitespace 412..413 " "
+    text/arrow 413..416 "\xe2\x86\x92"
+    space/whitespace 416..417 " "
+    text/name 417..421 "even"
+    space/newline 421..422 "\n"
+    text/name 422..430 "flipPath"
+    space/whitespace 430..431 " "
+    text/name 431..434 "odd"
+    space/whitespace 434..436 "  "
+    text/equals 436..437 "="
+    space/whitespace 437..438 " "
+    text/lambda 438..440 "\xce\xbb"
+    space/whitespace 440..441 " "
+    text/underscore 441..442 "_"
+    space/whitespace 442..443 " "
+    text/arrow 443..446 "\xe2\x86\x92"
+    space/whitespace 446..447 " "
+    text/name 447..450 "odd"
+    space/newline 450..451 "\n"
+concrete
+  preamble
+    pragma anchor 0..25
+  module_header
+    name/ident 89..135
+  open_import anchor 245..249
+    module/ident 257..282
+  open_import anchor 283..287
+    module/ident 295..342
+  signature explicit anchor 344..352
+    name 344..352
+    type/pi 355..391
+      binding explicit
+        name 356..357
+        type/ident 360..366
+      body/raw_app 372..391
+        argument/ident 372..376
+        argument/paren 377..385
+          body/raw_app 378..384
+            argument/ident 378..382
+            argument/ident 383..384
+        argument/ident 386..389
+        argument/ident 390..391
+  clause anchor 392..400
+    lhs/raw_app 392..405
+      argument/ident 392..400
+      argument/ident 401..405
+    rhs/lambda 408..421
+      binding explicit
+        name 411..412
+      body/ident 417..421
+  clause anchor 422..430
+    lhs/raw_app 422..434
+      argument/ident 422..430
+      argument/ident 431..434
+    rhs/lambda 438..450
+      binding explicit
+        name 441..442
+      body/ident 447..450

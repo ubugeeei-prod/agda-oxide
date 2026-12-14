@@ -1,0 +1,21 @@
+== features/ch12_postulates/ex06_inconsistent_assumption.agda
+exit 0
+agx-ir hir v2
+module ch12_postulates.ex06_inconsistent_assumption [bytes=538, own=4, checked=4]
+
+data @ch12_postulates.ex06_inconsistent_assumption.False : Set[@lzero] [params=0, indices=0, eta=false, defined=true] {
+}
+
+axiom @ch12_postulates.ex06_inconsistent_assumption.bottom : @ch12_postulates.ex06_inconsistent_assumption.False
+
+fn @ch12_postulates.ex06_inconsistent_assumption.anything : (A : Set[@lzero]) → %0 {
+  bind
+  return @ch12_postulates.ex06_inconsistent_assumption.anything-with-1 @ch12_postulates.ex06_inconsistent_assumption.bottom %0
+}
+
+fn @ch12_postulates.ex06_inconsistent_assumption.anything-with-1 : (w : @ch12_postulates.ex06_inconsistent_assumption.False) → (A : Set[@lzero]) → %0 {
+  bind
+  bind
+  split $0 : @ch12_postulates.ex06_inconsistent_assumption.False {
+  }
+}

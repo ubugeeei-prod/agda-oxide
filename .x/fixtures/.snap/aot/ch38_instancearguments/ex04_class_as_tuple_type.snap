@@ -1,0 +1,3 @@
+== features/ch38_instancearguments/ex04_class_as_tuple_type.agda
+exit 1
+features/ch38_instancearguments/ex04_class_as_tuple_type.agda:1:1: native: expected a top-level main

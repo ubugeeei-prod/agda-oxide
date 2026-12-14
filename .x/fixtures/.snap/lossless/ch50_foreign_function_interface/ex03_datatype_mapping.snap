@@ -1,0 +1,91 @@
+== features/ch50_foreign_function_interface/ex03_datatype_mapping.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..457
+    comment/line_comment 0..51 "-- feature: foreign-function-interface/compile-data"
+    space/newline 51..52 "\n"
+    comment/line_comment 52..69 "-- expect: accept"
+    space/newline 69..70 "\n"
+    comment/line_comment 70..154 "-- note: adapted from the Agda user manual (foreign-function-interface), MIT license"
+    space/newline 154..155 "\n"
+    text/keyword 155..161 "module"
+    space/whitespace 161..162 " "
+    text/name 162..193 "ch50_foreign_function_interface"
+    text/dot 193..194 "."
+    text/name 194..215 "ex03_datatype_mapping"
+    space/whitespace 215..216 " "
+    text/keyword 216..221 "where"
+    space/newline 221..222 "\n"
+    space/newline 222..223 "\n"
+    comment/line_comment 223..295 "-- The `data` form of COMPILE maps each Agda constructor, in order, to a"
+    space/newline 295..296 "\n"
+    comment/line_comment 296..319 "-- Haskell constructor."
+    space/newline 319..320 "\n"
+    space/newline 320..321 "\n"
+    text/keyword 321..325 "data"
+    space/whitespace 325..326 " "
+    text/name 326..331 "Maybe"
+    space/whitespace 331..332 " "
+    text/left_paren 332..333 "("
+    text/name 333..334 "A"
+    space/whitespace 334..335 " "
+    text/colon 335..336 ":"
+    space/whitespace 336..337 " "
+    text/name 337..340 "Set"
+    text/right_paren 340..341 ")"
+    space/whitespace 341..342 " "
+    text/colon 342..343 ":"
+    space/whitespace 343..344 " "
+    text/name 344..347 "Set"
+    space/whitespace 347..348 " "
+    text/keyword 348..353 "where"
+    space/newline 353..354 "\n"
+    space/whitespace 354..356 "  "
+    text/name 356..363 "nothing"
+    space/whitespace 363..364 " "
+    text/colon 364..365 ":"
+    space/whitespace 365..366 " "
+    text/name 366..371 "Maybe"
+    space/whitespace 371..372 " "
+    text/name 372..373 "A"
+    space/newline 373..374 "\n"
+    space/whitespace 374..376 "  "
+    text/name 376..380 "just"
+    space/whitespace 380..384 "    "
+    text/colon 384..385 ":"
+    space/whitespace 385..386 " "
+    text/name 386..387 "A"
+    space/whitespace 387..388 " "
+    text/arrow 388..391 "\xe2\x86\x92"
+    space/whitespace 391..392 " "
+    text/name 392..397 "Maybe"
+    space/whitespace 397..398 " "
+    text/name 398..399 "A"
+    space/newline 399..400 "\n"
+    space/newline 400..401 "\n"
+    comment/pragma 401..456 "{-# COMPILE GHC Maybe = data Maybe (Nothing | Just) #-}"
+    space/newline 456..457 "\n"
+concrete
+  module_header
+    name/ident 162..215
+  data anchor 321..325
+    name 326..331
+    binding explicit
+      name 333..334
+      type/ident 337..340
+    type/ident 344..347
+    constructors
+      signature explicit anchor 356..363
+        name 356..363
+        type/raw_app 366..373
+          argument/ident 366..371
+          argument/ident 372..373
+      signature explicit anchor 376..380
+        name 376..380
+        type/arrow 386..399
+          domain/ident 386..387
+          codomain/raw_app 392..399
+            argument/ident 392..397
+            argument/ident 398..399
+  pragma anchor 401..456

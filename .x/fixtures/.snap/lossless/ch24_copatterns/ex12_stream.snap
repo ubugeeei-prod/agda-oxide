@@ -1,0 +1,178 @@
+== features/ch24_copatterns/ex12_stream.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..449
+    comment/pragma 0..29 "{-# OPTIONS --guardedness #-}"
+    space/newline 29..30 "\n"
+    comment/line_comment 30..64 "-- feature: copatterns/coinduction"
+    space/newline 64..65 "\n"
+    comment/line_comment 65..82 "-- expect: accept"
+    space/newline 82..83 "\n"
+    comment/line_comment 83..155 "-- Copatterns define elements of coinductive records; a corecursive call"
+    space/newline 155..156 "\n"
+    comment/line_comment 156..198 "-- directly under a projection is guarded."
+    space/newline 198..199 "\n"
+    text/keyword 199..205 "module"
+    space/whitespace 205..206 " "
+    text/name 206..221 "ch24_copatterns"
+    text/dot 221..222 "."
+    text/name 222..233 "ex12_stream"
+    space/whitespace 233..234 " "
+    text/keyword 234..239 "where"
+    space/newline 239..240 "\n"
+    space/newline 240..241 "\n"
+    text/keyword 241..245 "open"
+    space/whitespace 245..246 " "
+    text/keyword 246..252 "import"
+    space/whitespace 252..253 " "
+    text/name 253..257 "Agda"
+    text/dot 257..258 "."
+    text/name 258..265 "Builtin"
+    text/dot 265..266 "."
+    text/name 266..269 "Nat"
+    space/newline 269..270 "\n"
+    space/newline 270..271 "\n"
+    text/keyword 271..277 "record"
+    space/whitespace 277..278 " "
+    text/name 278..284 "Stream"
+    space/whitespace 284..285 " "
+    text/left_paren 285..286 "("
+    text/name 286..287 "A"
+    space/whitespace 287..288 " "
+    text/colon 288..289 ":"
+    space/whitespace 289..290 " "
+    text/name 290..293 "Set"
+    text/right_paren 293..294 ")"
+    space/whitespace 294..295 " "
+    text/colon 295..296 ":"
+    space/whitespace 296..297 " "
+    text/name 297..300 "Set"
+    space/whitespace 300..301 " "
+    text/keyword 301..306 "where"
+    space/newline 306..307 "\n"
+    space/whitespace 307..309 "  "
+    text/keyword 309..320 "coinductive"
+    space/newline 320..321 "\n"
+    space/whitespace 321..323 "  "
+    text/keyword 323..328 "field"
+    space/newline 328..329 "\n"
+    space/whitespace 329..333 "    "
+    text/name 333..337 "head"
+    space/whitespace 337..338 " "
+    text/colon 338..339 ":"
+    space/whitespace 339..340 " "
+    text/name 340..341 "A"
+    space/newline 341..342 "\n"
+    space/whitespace 342..346 "    "
+    text/name 346..350 "tail"
+    space/whitespace 350..351 " "
+    text/colon 351..352 ":"
+    space/whitespace 352..353 " "
+    text/name 353..359 "Stream"
+    space/whitespace 359..360 " "
+    text/name 360..361 "A"
+    space/newline 361..362 "\n"
+    space/newline 362..363 "\n"
+    text/keyword 363..367 "open"
+    space/whitespace 367..368 " "
+    text/name 368..374 "Stream"
+    space/newline 374..375 "\n"
+    space/newline 375..376 "\n"
+    text/name 376..380 "from"
+    space/whitespace 380..381 " "
+    text/colon 381..382 ":"
+    space/whitespace 382..383 " "
+    text/name 383..386 "Nat"
+    space/whitespace 386..387 " "
+    text/arrow 387..390 "\xe2\x86\x92"
+    space/whitespace 390..391 " "
+    text/name 391..397 "Stream"
+    space/whitespace 397..398 " "
+    text/name 398..401 "Nat"
+    space/newline 401..402 "\n"
+    text/name 402..406 "head"
+    space/whitespace 406..407 " "
+    text/left_paren 407..408 "("
+    text/name 408..412 "from"
+    space/whitespace 412..413 " "
+    text/name 413..414 "n"
+    text/right_paren 414..415 ")"
+    space/whitespace 415..416 " "
+    text/equals 416..417 "="
+    space/whitespace 417..418 " "
+    text/name 418..419 "n"
+    space/newline 419..420 "\n"
+    text/name 420..424 "tail"
+    space/whitespace 424..425 " "
+    text/left_paren 425..426 "("
+    text/name 426..430 "from"
+    space/whitespace 430..431 " "
+    text/name 431..432 "n"
+    text/right_paren 432..433 ")"
+    space/whitespace 433..434 " "
+    text/equals 434..435 "="
+    space/whitespace 435..436 " "
+    text/name 436..440 "from"
+    space/whitespace 440..441 " "
+    text/left_paren 441..442 "("
+    text/name 442..445 "suc"
+    space/whitespace 445..446 " "
+    text/name 446..447 "n"
+    text/right_paren 447..448 ")"
+    space/newline 448..449 "\n"
+concrete
+  preamble
+    pragma anchor 0..29
+  module_header
+    name/ident 206..233
+  open_import anchor 241..245
+    module/ident 253..269
+  record anchor 271..277
+    name 278..284
+    binding explicit
+      name 286..287
+      type/ident 290..293
+    type/ident 297..300
+    record_body
+      record_directive anchor 309..320
+        name 309..320
+      block field anchor 323..328
+        signature explicit anchor 333..337
+          name 333..337
+          type/ident 340..341
+        signature explicit anchor 346..350
+          name 346..350
+          type/raw_app 353..361
+            argument/ident 353..359
+            argument/ident 360..361
+  open anchor 363..367
+    module/ident 368..374
+  signature explicit anchor 376..380
+    name 376..380
+    type/arrow 383..401
+      domain/ident 383..386
+      codomain/raw_app 391..401
+        argument/ident 391..397
+        argument/ident 398..401
+  clause anchor 402..406
+    lhs/raw_app 402..415
+      argument/ident 402..406
+      argument/paren 407..415
+        body/raw_app 408..414
+          argument/ident 408..412
+          argument/ident 413..414
+    rhs/ident 418..419
+  clause anchor 420..424
+    lhs/raw_app 420..433
+      argument/ident 420..424
+      argument/paren 425..433
+        body/raw_app 426..432
+          argument/ident 426..430
+          argument/ident 431..432
+    rhs/raw_app 436..448
+      argument/ident 436..440
+      argument/paren 441..448
+        body/raw_app 442..447
+          argument/ident 442..445
+          argument/ident 446..447

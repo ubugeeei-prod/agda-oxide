@@ -1,0 +1,202 @@
+== features/ch14_mixfix_operators/ex09_fractional_negative_levels.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..497
+    comment/line_comment 0..39 "-- feature: mixfix_operators/precedence"
+    space/newline 39..40 "\n"
+    comment/line_comment 40..57 "-- expect: accept"
+    space/newline 57..58 "\n"
+    text/keyword 58..64 "module"
+    space/whitespace 64..65 " "
+    text/name 65..86 "ch14_mixfix_operators"
+    text/dot 86..87 "."
+    text/name 87..118 "ex09_fractional_negative_levels"
+    space/whitespace 118..119 " "
+    text/keyword 119..124 "where"
+    space/newline 124..125 "\n"
+    space/newline 125..126 "\n"
+    comment/line_comment 126..197 "-- Precedence levels are numbers that may be negative or fractional. At"
+    space/newline 197..198 "\n"
+    comment/line_comment 198..262 "-- level -1.5, `_\xe2\x8a\x95_` even binds looser than `_\xe2\x89\xa1_` (level 4)."
+    space/newline 262..263 "\n"
+    space/newline 263..264 "\n"
+    text/keyword 264..268 "open"
+    space/whitespace 268..269 " "
+    text/keyword 269..275 "import"
+    space/whitespace 275..276 " "
+    text/name 276..280 "Agda"
+    text/dot 280..281 "."
+    text/name 281..288 "Builtin"
+    text/dot 288..289 "."
+    text/name 289..292 "Nat"
+    space/newline 292..293 "\n"
+    text/keyword 293..297 "open"
+    space/whitespace 297..298 " "
+    text/keyword 298..304 "import"
+    space/whitespace 304..305 " "
+    text/name 305..309 "Agda"
+    text/dot 309..310 "."
+    text/name 310..317 "Builtin"
+    text/dot 317..318 "."
+    text/name 318..326 "Equality"
+    space/newline 326..327 "\n"
+    space/newline 327..328 "\n"
+    text/name 328..333 "_\xe2\x8a\x95_"
+    space/whitespace 333..334 " "
+    text/colon 334..335 ":"
+    space/whitespace 335..336 " "
+    text/name 336..339 "Nat"
+    space/whitespace 339..340 " "
+    text/arrow 340..343 "\xe2\x86\x92"
+    space/whitespace 343..344 " "
+    text/name 344..347 "Nat"
+    space/whitespace 347..348 " "
+    text/arrow 348..351 "\xe2\x86\x92"
+    space/whitespace 351..352 " "
+    text/name 352..355 "Nat"
+    space/newline 355..356 "\n"
+    text/name 356..361 "_\xe2\x8a\x97_"
+    space/whitespace 361..362 " "
+    text/colon 362..363 ":"
+    space/whitespace 363..364 " "
+    text/name 364..367 "Nat"
+    space/whitespace 367..368 " "
+    text/arrow 368..371 "\xe2\x86\x92"
+    space/whitespace 371..372 " "
+    text/name 372..375 "Nat"
+    space/whitespace 375..376 " "
+    text/arrow 376..379 "\xe2\x86\x92"
+    space/whitespace 379..380 " "
+    text/name 380..383 "Nat"
+    space/newline 383..384 "\n"
+    text/name 384..385 "m"
+    space/whitespace 385..386 " "
+    text/name 386..389 "\xe2\x8a\x95"
+    space/whitespace 389..390 " "
+    text/name 390..391 "n"
+    space/whitespace 391..392 " "
+    text/equals 392..393 "="
+    space/whitespace 393..394 " "
+    text/name 394..395 "m"
+    space/whitespace 395..396 " "
+    text/name 396..397 "+"
+    space/whitespace 397..398 " "
+    text/name 398..399 "n"
+    space/newline 399..400 "\n"
+    text/name 400..401 "m"
+    space/whitespace 401..402 " "
+    text/name 402..405 "\xe2\x8a\x97"
+    space/whitespace 405..406 " "
+    text/name 406..407 "n"
+    space/whitespace 407..408 " "
+    text/equals 408..409 "="
+    space/whitespace 409..410 " "
+    text/name 410..411 "m"
+    space/whitespace 411..412 " "
+    text/name 412..413 "*"
+    space/whitespace 413..414 " "
+    text/name 414..415 "n"
+    space/newline 415..416 "\n"
+    space/newline 416..417 "\n"
+    text/keyword 417..423 "infixl"
+    space/whitespace 423..424 " "
+    text/negative 424..426 "-1"
+    text/dot 426..427 "."
+    text/decimal 427..428 "5"
+    space/whitespace 428..429 " "
+    text/name 429..434 "_\xe2\x8a\x95_"
+    space/newline 434..435 "\n"
+    text/keyword 435..441 "infixl"
+    space/whitespace 441..442 " "
+    text/decimal 442..443 "2"
+    text/dot 443..444 "."
+    text/decimal 444..446 "25"
+    space/whitespace 446..447 " "
+    text/name 447..452 "_\xe2\x8a\x97_"
+    space/newline 452..453 "\n"
+    space/newline 453..454 "\n"
+    text/name 454..459 "mixed"
+    space/whitespace 459..460 " "
+    text/colon 460..461 ":"
+    space/whitespace 461..462 " "
+    text/left_paren 462..463 "("
+    text/decimal 463..464 "1"
+    space/whitespace 464..465 " "
+    text/name 465..468 "\xe2\x8a\x95"
+    space/whitespace 468..469 " "
+    text/decimal 469..470 "2"
+    space/whitespace 470..471 " "
+    text/name 471..474 "\xe2\x8a\x97"
+    space/whitespace 474..475 " "
+    text/decimal 475..476 "3"
+    text/right_paren 476..477 ")"
+    space/whitespace 477..478 " "
+    text/name 478..481 "\xe2\x89\xa1"
+    space/whitespace 481..482 " "
+    text/decimal 482..483 "7"
+    space/newline 483..484 "\n"
+    text/name 484..489 "mixed"
+    space/whitespace 489..490 " "
+    text/equals 490..491 "="
+    space/whitespace 491..492 " "
+    text/name 492..496 "refl"
+    space/newline 496..497 "\n"
+concrete
+  module_header
+    name/ident 65..118
+  open_import anchor 264..268
+    module/ident 276..292
+  open_import anchor 293..297
+    module/ident 305..326
+  signature explicit anchor 328..333
+    name 328..333
+    type/arrow 336..355
+      domain/ident 336..339
+      codomain/arrow 344..355
+        domain/ident 344..347
+        codomain/ident 352..355
+  signature explicit anchor 356..361
+    name 356..361
+    type/arrow 364..383
+      domain/ident 364..367
+      codomain/arrow 372..383
+        domain/ident 372..375
+        codomain/ident 380..383
+  clause anchor 384..385
+    lhs/raw_app 384..391
+      argument/ident 384..385
+      argument/ident 386..389
+      argument/ident 390..391
+    rhs/raw_app 394..399
+      argument/ident 394..395
+      argument/ident 396..397
+      argument/ident 398..399
+  clause anchor 400..401
+    lhs/raw_app 400..407
+      argument/ident 400..401
+      argument/ident 402..405
+      argument/ident 406..407
+    rhs/raw_app 410..415
+      argument/ident 410..411
+      argument/ident 412..413
+      argument/ident 414..415
+  fixity left -1.5 anchor 417..423
+    name 429..434
+  fixity left 2.25 anchor 435..441
+    name 447..452
+  signature explicit anchor 454..459
+    name 454..459
+    type/raw_app 462..483
+      argument/paren 462..477
+        body/raw_app 463..476
+          argument/literal 463..464
+          argument/ident 465..468
+          argument/literal 469..470
+          argument/ident 471..474
+          argument/literal 475..476
+      argument/ident 478..481
+      argument/literal 482..483
+  clause anchor 484..489
+    lhs/ident 484..489
+    rhs/ident 492..496

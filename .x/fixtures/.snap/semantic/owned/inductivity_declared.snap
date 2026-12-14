@@ -1,0 +1,68 @@
+== inductivity_declared.agda
+exit 0
+agx-ir hir v2
+module inductivity_declared [bytes=475, own=15, checked=15]
+
+data @inductivity_declared.Maybe : (A : Set[@lzero]) → Set[@lzero] [params=1, indices=0, eta=false, defined=true] {
+  constructors [#inductivity_declared.nothing, #inductivity_declared.just]
+  positive [true]
+}
+
+ctor #inductivity_declared.nothing : {A : Set[@lzero]} → @inductivity_declared.Maybe %0 [data=@inductivity_declared.Maybe, ordinal=0, params=1, fields=0]
+
+ctor #inductivity_declared.just : {A : Set[@lzero]} → (_ : %0) → @inductivity_declared.Maybe %1 [data=@inductivity_declared.Maybe, ordinal=1, params=1, fields=1]
+
+record @inductivity_declared.Chain : Set[@lzero] [params=0, indices=0, eta=true, defined=true] {
+  constructors [#inductivity_declared.Chain.constructor]
+  projections [@inductivity_declared.Chain.next]
+  irrelevant [false]
+}
+
+ctor #inductivity_declared.Chain.constructor : (next : @inductivity_declared.Maybe @inductivity_declared.Chain) → @inductivity_declared.Chain [data=@inductivity_declared.Chain, ordinal=0, params=0, fields=1]
+
+fn @inductivity_declared.Chain.next : (r : @inductivity_declared.Chain) → @inductivity_declared.Maybe @inductivity_declared.Chain {
+  bind
+  return %0 .[@inductivity_declared.Chain.next, 0]
+}
+
+data @inductivity_declared.Node : Set[@lzero] [params=0, indices=0, eta=false, defined=true] {
+  constructors [#inductivity_declared.node]
+}
+
+record @inductivity_declared.Link : Set[@lzero] [params=0, indices=0, eta=true, defined=true] {
+  constructors [#inductivity_declared.Link.constructor]
+  projections [@inductivity_declared.Link.target]
+  irrelevant [false]
+}
+
+ctor #inductivity_declared.node : (_ : @inductivity_declared.Link) → @inductivity_declared.Node [data=@inductivity_declared.Node, ordinal=0, params=0, fields=1]
+
+ctor #inductivity_declared.Link.constructor : (target : @inductivity_declared.Node) → @inductivity_declared.Link [data=@inductivity_declared.Link, ordinal=0, params=0, fields=1]
+
+fn @inductivity_declared.Link.target : (r : @inductivity_declared.Link) → @inductivity_declared.Node {
+  bind
+  return %0 .[@inductivity_declared.Link.target, 0]
+}
+
+record @inductivity_declared.Pair : (A : Set[@lzero]) → (B : Set[@lzero]) → Set[@lzero] [params=2, indices=0, eta=true, defined=true] {
+  constructors [#inductivity_declared.Pair.constructor]
+  projections [@inductivity_declared.Pair.first, @inductivity_declared.Pair.second]
+  irrelevant [false, false]
+  positive [true, true]
+}
+
+ctor #inductivity_declared.Pair.constructor : {A : Set[@lzero]} → {B : Set[@lzero]} → (first : %1) → (second : %1) → @inductivity_declared.Pair %3 %2 [data=@inductivity_declared.Pair, ordinal=0, params=2, fields=2]
+
+fn @inductivity_declared.Pair.first : {A : Set[@lzero]} → {B : Set[@lzero]} → (r : @inductivity_declared.Pair %1 %0) → %2 {
+  bind
+  bind
+  bind
+  return %0 .[@inductivity_declared.Pair.first, 0]
+}
+
+fn @inductivity_declared.Pair.second : {A : Set[@lzero]} → {B : Set[@lzero]} → (r : @inductivity_declared.Pair %1 %0) → %1 {
+  bind
+  bind
+  bind
+  return %0 .[@inductivity_declared.Pair.second, 1]
+}

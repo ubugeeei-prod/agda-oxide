@@ -1,0 +1,253 @@
+== features/ch18_literal_overloading/ex05_renamed_fromnat.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..654
+    comment/line_comment 0..47 "-- feature: literal_overloading/natural_numbers"
+    space/newline 47..48 "\n"
+    comment/line_comment 48..65 "-- expect: accept"
+    space/newline 65..66 "\n"
+    text/keyword 66..72 "module"
+    space/whitespace 72..73 " "
+    text/name 73..97 "ch18_literal_overloading"
+    text/dot 97..98 "."
+    text/name 98..118 "ex05_renamed_fromnat"
+    space/whitespace 118..119 " "
+    text/keyword 119..124 "where"
+    space/newline 124..125 "\n"
+    space/newline 125..126 "\n"
+    comment/line_comment 126..192 "-- Literals are desugared whenever the bound `fromNat` is in scope"
+    space/newline 192..193 "\n"
+    comment/line_comment 193..233 "-- unqualified, even under another name."
+    space/newline 233..234 "\n"
+    space/newline 234..235 "\n"
+    text/keyword 235..239 "open"
+    space/whitespace 239..240 " "
+    text/keyword 240..246 "import"
+    space/whitespace 246..247 " "
+    text/name 247..251 "Agda"
+    text/dot 251..252 "."
+    text/name 252..259 "Builtin"
+    text/dot 259..260 "."
+    text/name 260..263 "Nat"
+    space/newline 263..264 "\n"
+    text/keyword 264..268 "open"
+    space/whitespace 268..269 " "
+    text/keyword 269..275 "import"
+    space/whitespace 275..276 " "
+    text/name 276..280 "Agda"
+    text/dot 280..281 "."
+    text/name 281..288 "Builtin"
+    text/dot 288..289 "."
+    text/name 289..297 "Equality"
+    space/newline 297..298 "\n"
+    space/newline 298..299 "\n"
+    text/keyword 299..305 "module"
+    space/whitespace 305..306 " "
+    text/name 306..314 "Parities"
+    space/whitespace 314..315 " "
+    text/keyword 315..320 "where"
+    space/newline 320..321 "\n"
+    space/whitespace 321..323 "  "
+    text/keyword 323..327 "data"
+    space/whitespace 327..328 " "
+    text/name 328..334 "Parity"
+    space/whitespace 334..335 " "
+    text/colon 335..336 ":"
+    space/whitespace 336..337 " "
+    text/name 337..340 "Set"
+    space/whitespace 340..341 " "
+    text/keyword 341..346 "where"
+    space/newline 346..347 "\n"
+    space/whitespace 347..351 "    "
+    text/name 351..355 "even"
+    space/whitespace 355..356 " "
+    text/name 356..359 "odd"
+    space/whitespace 359..360 " "
+    text/colon 360..361 ":"
+    space/whitespace 361..362 " "
+    text/name 362..368 "Parity"
+    space/newline 368..369 "\n"
+    space/newline 369..370 "\n"
+    space/whitespace 370..372 "  "
+    text/name 372..379 "fromNat"
+    space/whitespace 379..380 " "
+    text/colon 380..381 ":"
+    space/whitespace 381..382 " "
+    text/name 382..385 "Nat"
+    space/whitespace 385..386 " "
+    text/arrow 386..389 "\xe2\x86\x92"
+    space/whitespace 389..390 " "
+    text/name 390..396 "Parity"
+    space/newline 396..397 "\n"
+    space/whitespace 397..399 "  "
+    text/name 399..406 "fromNat"
+    space/whitespace 406..407 " "
+    text/name 407..411 "zero"
+    space/whitespace 411..421 "          "
+    text/equals 421..422 "="
+    space/whitespace 422..423 " "
+    text/name 423..427 "even"
+    space/newline 427..428 "\n"
+    space/whitespace 428..430 "  "
+    text/name 430..437 "fromNat"
+    space/whitespace 437..438 " "
+    text/left_paren 438..439 "("
+    text/name 439..442 "suc"
+    space/whitespace 442..443 " "
+    text/name 443..447 "zero"
+    text/right_paren 447..448 ")"
+    space/whitespace 448..452 "    "
+    text/equals 452..453 "="
+    space/whitespace 453..454 " "
+    text/name 454..457 "odd"
+    space/newline 457..458 "\n"
+    space/whitespace 458..460 "  "
+    text/name 460..467 "fromNat"
+    space/whitespace 467..468 " "
+    text/left_paren 468..469 "("
+    text/name 469..472 "suc"
+    space/whitespace 472..473 " "
+    text/left_paren 473..474 "("
+    text/name 474..477 "suc"
+    space/whitespace 477..478 " "
+    text/name 478..479 "n"
+    text/right_paren 479..480 ")"
+    text/right_paren 480..481 ")"
+    space/whitespace 481..482 " "
+    text/equals 482..483 "="
+    space/whitespace 483..484 " "
+    text/name 484..491 "fromNat"
+    space/whitespace 491..492 " "
+    text/name 492..493 "n"
+    space/newline 493..494 "\n"
+    space/newline 494..495 "\n"
+    space/whitespace 495..497 "  "
+    comment/pragma 497..528 "{-# BUILTIN FROMNAT fromNat #-}"
+    space/newline 528..529 "\n"
+    space/newline 529..530 "\n"
+    text/keyword 530..534 "open"
+    space/whitespace 534..535 " "
+    text/name 535..543 "Parities"
+    space/whitespace 543..544 " "
+    text/keyword 544..549 "using"
+    space/whitespace 549..550 " "
+    text/left_paren 550..551 "("
+    text/name 551..557 "Parity"
+    text/semicolon 557..558 ";"
+    space/whitespace 558..559 " "
+    text/name 559..562 "odd"
+    text/right_paren 562..563 ")"
+    space/whitespace 563..564 " "
+    text/keyword 564..572 "renaming"
+    space/whitespace 572..573 " "
+    text/left_paren 573..574 "("
+    text/name 574..581 "fromNat"
+    space/whitespace 581..582 " "
+    text/name 582..584 "to"
+    space/whitespace 584..585 " "
+    text/name 585..593 "parityOf"
+    text/right_paren 593..594 ")"
+    space/newline 594..595 "\n"
+    space/newline 595..596 "\n"
+    text/name 596..600 "nine"
+    space/whitespace 600..601 " "
+    text/colon 601..602 ":"
+    space/whitespace 602..603 " "
+    text/name 603..609 "Parity"
+    space/newline 609..610 "\n"
+    text/name 610..614 "nine"
+    space/whitespace 614..615 " "
+    text/equals 615..616 "="
+    space/whitespace 616..617 " "
+    text/decimal 617..618 "9"
+    space/newline 618..619 "\n"
+    space/newline 619..620 "\n"
+    text/name 620..625 "isOdd"
+    space/whitespace 625..626 " "
+    text/colon 626..627 ":"
+    space/whitespace 627..628 " "
+    text/name 628..632 "nine"
+    space/whitespace 632..633 " "
+    text/name 633..636 "\xe2\x89\xa1"
+    space/whitespace 636..637 " "
+    text/name 637..640 "odd"
+    space/newline 640..641 "\n"
+    text/name 641..646 "isOdd"
+    space/whitespace 646..647 " "
+    text/equals 647..648 "="
+    space/whitespace 648..649 " "
+    text/name 649..653 "refl"
+    space/newline 653..654 "\n"
+concrete
+  module_header
+    name/ident 73..118
+  open_import anchor 235..239
+    module/ident 247..263
+  open_import anchor 264..268
+    module/ident 276..297
+  module anchor 299..305
+    name/ident 306..314
+    data anchor 323..327
+      name 328..334
+      type/ident 337..340
+      constructors
+        signature explicit anchor 351..355
+          name 351..355
+          name 356..359
+          type/ident 362..368
+    signature explicit anchor 372..379
+      name 372..379
+      type/arrow 382..396
+        domain/ident 382..385
+        codomain/ident 390..396
+    clause anchor 399..406
+      lhs/raw_app 399..411
+        argument/ident 399..406
+        argument/ident 407..411
+      rhs/ident 423..427
+    clause anchor 430..437
+      lhs/raw_app 430..448
+        argument/ident 430..437
+        argument/paren 438..448
+          body/raw_app 439..447
+            argument/ident 439..442
+            argument/ident 443..447
+      rhs/ident 454..457
+    clause anchor 460..467
+      lhs/raw_app 460..481
+        argument/ident 460..467
+        argument/paren 468..481
+          body/raw_app 469..480
+            argument/ident 469..472
+            argument/paren 473..480
+              body/raw_app 474..479
+                argument/ident 474..477
+                argument/ident 478..479
+      rhs/raw_app 484..493
+        argument/ident 484..491
+        argument/ident 492..493
+    pragma anchor 497..528
+  open anchor 530..534
+    module/ident 535..543
+    using
+      name 551..557
+      name 559..562
+    renaming
+      from 574..581
+      to 585..593
+  signature explicit anchor 596..600
+    name 596..600
+    type/ident 603..609
+  clause anchor 610..614
+    lhs/ident 610..614
+    rhs/literal 617..618
+  signature explicit anchor 620..625
+    name 620..625
+    type/raw_app 628..640
+      argument/ident 628..632
+      argument/ident 633..636
+      argument/ident 637..640
+  clause anchor 641..646
+    lhs/ident 641..646
+    rhs/ident 649..653

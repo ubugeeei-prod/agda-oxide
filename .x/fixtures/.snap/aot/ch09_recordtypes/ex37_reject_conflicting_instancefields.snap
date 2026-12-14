@@ -1,0 +1,3 @@
+== features/ch09_recordtypes/ex37_reject_conflicting_instancefields.agda
+exit 1
+features/ch09_recordtypes/ex37_reject_conflicting_instancefields.agda:36:9: typing: Failed to solve the following constraints: Resolve instance argument of type Eq A; candidates NumA .eqA, OrdA .eqA

@@ -1,0 +1,3 @@
+== features/ch36_modalities/ex02_weaker_use_allowed.agda
+exit 1
+features/ch36_modalities/ex02_weaker_use_allowed.agda:8:10: syntax: unsupported syntax: expected @0 or @erased

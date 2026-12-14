@@ -1,0 +1,3 @@
+== rejected/stuck/no_eta.agda
+exit 1
+rejected/stuck/no_eta.agda:15:9: typing: c ≡ c !=< c ≡ cell (c .value)

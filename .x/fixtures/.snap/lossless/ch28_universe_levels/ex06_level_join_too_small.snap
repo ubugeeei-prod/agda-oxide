@@ -1,0 +1,129 @@
+== features/ch28_universe_levels/ex06_level_join_too_small.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..386
+    comment/line_comment 0..44 "-- feature: universe_levels/level_arithmetic"
+    space/newline 44..45 "\n"
+    comment/line_comment 45..62 "-- expect: reject"
+    space/newline 62..63 "\n"
+    comment/line_comment 63..107 "-- agda-error: [ConstructorDoesNotFitInData]"
+    space/newline 107..108 "\n"
+    comment/line_comment 108..177 "-- Declaring the product at the left level only is too small when the"
+    space/newline 177..178 "\n"
+    comment/line_comment 178..207 "-- right component is larger."
+    space/newline 207..208 "\n"
+    text/keyword 208..214 "module"
+    space/whitespace 214..215 " "
+    text/name 215..235 "ch28_universe_levels"
+    text/dot 235..236 "."
+    text/name 236..261 "ex06_level_join_too_small"
+    space/whitespace 261..262 " "
+    text/keyword 262..267 "where"
+    space/newline 267..268 "\n"
+    space/newline 268..269 "\n"
+    text/keyword 269..273 "open"
+    space/whitespace 273..274 " "
+    text/keyword 274..280 "import"
+    space/whitespace 280..281 " "
+    text/name 281..285 "Agda"
+    text/dot 285..286 "."
+    text/name 286..295 "Primitive"
+    space/newline 295..296 "\n"
+    space/newline 296..297 "\n"
+    text/keyword 297..301 "data"
+    space/whitespace 301..302 " "
+    text/name 302..306 "_\xc3\x97_"
+    space/whitespace 306..307 " "
+    text/left_brace 307..308 "{"
+    text/name 308..309 "n"
+    space/whitespace 309..310 " "
+    text/name 310..311 "m"
+    space/whitespace 311..312 " "
+    text/colon 312..313 ":"
+    space/whitespace 313..314 " "
+    text/name 314..319 "Level"
+    text/right_brace 319..320 "}"
+    space/whitespace 320..321 " "
+    text/left_paren 321..322 "("
+    text/name 322..323 "A"
+    space/whitespace 323..324 " "
+    text/colon 324..325 ":"
+    space/whitespace 325..326 " "
+    text/name 326..329 "Set"
+    space/whitespace 329..330 " "
+    text/name 330..331 "n"
+    text/right_paren 331..332 ")"
+    space/whitespace 332..333 " "
+    text/left_paren 333..334 "("
+    text/name 334..335 "B"
+    space/whitespace 335..336 " "
+    text/colon 336..337 ":"
+    space/whitespace 337..338 " "
+    text/name 338..341 "Set"
+    space/whitespace 341..342 " "
+    text/name 342..343 "m"
+    text/right_paren 343..344 ")"
+    space/whitespace 344..345 " "
+    text/colon 345..346 ":"
+    space/whitespace 346..347 " "
+    text/name 347..350 "Set"
+    space/whitespace 350..351 " "
+    text/name 351..352 "n"
+    space/whitespace 352..353 " "
+    text/keyword 353..358 "where"
+    space/newline 358..359 "\n"
+    space/whitespace 359..361 "  "
+    text/name 361..364 "_,_"
+    space/whitespace 364..365 " "
+    text/colon 365..366 ":"
+    space/whitespace 366..367 " "
+    text/name 367..368 "A"
+    space/whitespace 368..369 " "
+    text/arrow 369..372 "\xe2\x86\x92"
+    space/whitespace 372..373 " "
+    text/name 373..374 "B"
+    space/whitespace 374..375 " "
+    text/arrow 375..378 "\xe2\x86\x92"
+    space/whitespace 378..379 " "
+    text/name 379..380 "A"
+    space/whitespace 380..381 " "
+    text/name 381..383 "\xc3\x97"
+    space/whitespace 383..384 " "
+    text/name 384..385 "B"
+    space/newline 385..386 "\n"
+concrete
+  module_header
+    name/ident 215..261
+  open_import anchor 269..273
+    module/ident 281..295
+  data anchor 297..301
+    name 302..306
+    binding implicit
+      name 308..309
+      name 310..311
+      type/ident 314..319
+    binding explicit
+      name 322..323
+      type/raw_app 326..331
+        argument/ident 326..329
+        argument/ident 330..331
+    binding explicit
+      name 334..335
+      type/raw_app 338..343
+        argument/ident 338..341
+        argument/ident 342..343
+    type/raw_app 347..352
+      argument/ident 347..350
+      argument/ident 351..352
+    constructors
+      signature explicit anchor 361..364
+        name 361..364
+        type/arrow 367..385
+          domain/ident 367..368
+          codomain/arrow 373..385
+            domain/ident 373..374
+            codomain/raw_app 379..385
+              argument/ident 379..380
+              argument/ident 381..383
+              argument/ident 384..385

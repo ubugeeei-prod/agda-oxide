@@ -1,0 +1,32 @@
+== features/ch28_universe_levels/ex14_level_name_is_bound.agda
+exit 0
+agx-ir hir v2
+module ch28_universe_levels.ex14_level_name_is_bound [bytes=451, own=2, checked=7]
+
+data @Agda.Builtin.Bool.Bool : Set[@lzero] [params=0, indices=0, eta=false, defined=true] {
+  constructors [#Agda.Builtin.Bool.false, #Agda.Builtin.Bool.true]
+}
+
+ctor #Agda.Builtin.Bool.false : @Agda.Builtin.Bool.Bool [data=@Agda.Builtin.Bool.Bool, ordinal=0, params=0, fields=0]
+
+ctor #Agda.Builtin.Bool.true : @Agda.Builtin.Bool.Bool [data=@Agda.Builtin.Bool.Bool, ordinal=1, params=0, fields=0]
+
+data @Agda.Builtin.Equality._≡_ : {a : @Level} → {A : Set[%0]} → (x : %0) → (_ : %1) → Set[%3] [params=3, indices=1, eta=false, defined=true] {
+  constructors [#Agda.Builtin.Equality.refl]
+  positive [true, true, false]
+}
+
+ctor #Agda.Builtin.Equality.refl : {a : @Level} → {A : Set[%0]} → {x : %0} → @Agda.Builtin.Equality._≡_ %2 %1 %0 %0 [data=@Agda.Builtin.Equality._≡_, ordinal=0, params=3, fields=0]
+
+fn @ch28_universe_levels.ex14_level_name_is_bound.is-zero : (_ : @Level) → @Agda.Builtin.Bool.Bool {
+  bind
+  return #Agda.Builtin.Bool.true
+}
+
+fn @ch28_universe_levels.ex14_level_name_is_bound.always : @Agda.Builtin.Equality._≡_ ?0 ?1 (@ch28_universe_levels.ex14_level_name_is_bound.is-zero (@lsuc (@lsuc @lzero))) #Agda.Builtin.Bool.true {
+  return #Agda.Builtin.Equality.refl
+}
+
+?0 [token=69, frozen=false, kept=false] = level[0]
+
+?1 [token=69, frozen=false, kept=false] = @Agda.Builtin.Bool.Bool

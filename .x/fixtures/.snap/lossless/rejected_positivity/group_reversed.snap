@@ -1,0 +1,122 @@
+== rejected/positivity/group_reversed.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..311
+    comment/line_comment 0..68 "-- Pinned Agda 2.8.0 rejects this module with [NotStrictlyPositive]."
+    space/newline 68..69 "\n"
+    space/newline 69..70 "\n"
+    comment/pragma 70..104 "{-# OPTIONS --safe --without-K #-}"
+    space/newline 104..105 "\n"
+    text/keyword 105..111 "module"
+    space/whitespace 111..112 " "
+    text/name 112..126 "group_reversed"
+    space/whitespace 126..127 " "
+    text/keyword 127..132 "where"
+    space/newline 132..133 "\n"
+    space/newline 133..134 "\n"
+    comment/line_comment 134..196 "-- The negative occurrence comes before its target is defined."
+    space/newline 196..197 "\n"
+    text/keyword 197..201 "data"
+    space/whitespace 201..202 " "
+    text/name 202..205 "\xe2\x8a\xa5"
+    space/whitespace 205..206 " "
+    text/colon 206..207 ":"
+    space/whitespace 207..208 " "
+    text/name 208..211 "Set"
+    space/whitespace 211..212 " "
+    text/keyword 212..217 "where"
+    space/newline 217..218 "\n"
+    space/newline 218..219 "\n"
+    text/keyword 219..223 "data"
+    space/whitespace 223..224 " "
+    text/name 224..225 "A"
+    space/whitespace 225..226 " "
+    text/colon 226..227 ":"
+    space/whitespace 227..228 " "
+    text/name 228..231 "Set"
+    space/newline 231..232 "\n"
+    text/keyword 232..236 "data"
+    space/whitespace 236..237 " "
+    text/name 237..238 "B"
+    space/whitespace 238..239 " "
+    text/colon 239..240 ":"
+    space/whitespace 240..241 " "
+    text/name 241..244 "Set"
+    space/newline 244..245 "\n"
+    space/newline 245..246 "\n"
+    text/keyword 246..250 "data"
+    space/whitespace 250..251 " "
+    text/name 251..252 "A"
+    space/whitespace 252..253 " "
+    text/keyword 253..258 "where"
+    space/newline 258..259 "\n"
+    space/whitespace 259..261 "  "
+    text/name 261..262 "a"
+    space/whitespace 262..263 " "
+    text/colon 263..264 ":"
+    space/whitespace 264..265 " "
+    text/left_paren 265..266 "("
+    text/name 266..267 "B"
+    space/whitespace 267..268 " "
+    text/arrow 268..271 "\xe2\x86\x92"
+    space/whitespace 271..272 " "
+    text/name 272..275 "\xe2\x8a\xa5"
+    text/right_paren 275..276 ")"
+    space/whitespace 276..277 " "
+    text/arrow 277..280 "\xe2\x86\x92"
+    space/whitespace 280..281 " "
+    text/name 281..282 "A"
+    space/newline 282..283 "\n"
+    space/newline 283..284 "\n"
+    text/keyword 284..288 "data"
+    space/whitespace 288..289 " "
+    text/name 289..290 "B"
+    space/whitespace 290..291 " "
+    text/keyword 291..296 "where"
+    space/newline 296..297 "\n"
+    space/whitespace 297..299 "  "
+    text/name 299..300 "b"
+    space/whitespace 300..301 " "
+    text/colon 301..302 ":"
+    space/whitespace 302..303 " "
+    text/name 303..304 "A"
+    space/whitespace 304..305 " "
+    text/arrow 305..308 "\xe2\x86\x92"
+    space/whitespace 308..309 " "
+    text/name 309..310 "B"
+    space/newline 310..311 "\n"
+concrete
+  preamble
+    pragma anchor 70..104
+  module_header
+    name/ident 112..126
+  data anchor 197..201
+    name 202..205
+    type/ident 208..211
+    constructors
+  data anchor 219..223
+    name 224..225
+    type/ident 228..231
+  data anchor 232..236
+    name 237..238
+    type/ident 241..244
+  data anchor 246..250
+    name 251..252
+    constructors
+      signature explicit anchor 261..262
+        name 261..262
+        type/arrow 265..282
+          domain/paren 265..276
+            body/arrow 266..275
+              domain/ident 266..267
+              codomain/ident 272..275
+          codomain/ident 281..282
+  data anchor 284..288
+    name 289..290
+    constructors
+      signature explicit anchor 299..300
+        name 299..300
+        type/arrow 303..310
+          domain/ident 303..304
+          codomain/ident 309..310

@@ -1,0 +1,60 @@
+== features/ch12_postulates/ex09_postulated_builtin.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..353
+    comment/line_comment 0..43 "-- feature: postulates/postulated built-ins"
+    space/newline 43..44 "\n"
+    comment/line_comment 44..61 "-- expect: accept"
+    space/newline 61..62 "\n"
+    text/keyword 62..68 "module"
+    space/whitespace 68..69 " "
+    text/name 69..84 "ch12_postulates"
+    text/dot 84..85 "."
+    text/name 85..108 "ex09_postulated_builtin"
+    space/whitespace 108..109 " "
+    text/keyword 109..114 "where"
+    space/newline 114..115 "\n"
+    space/newline 115..116 "\n"
+    comment/line_comment 116..188 "-- Some built-ins, such as characters, are introduced as a postulate and"
+    space/newline 188..189 "\n"
+    comment/line_comment 189..261 "-- then given meaning by a BUILTIN pragma, which enables their literals."
+    space/newline 261..262 "\n"
+    space/newline 262..263 "\n"
+    text/keyword 263..272 "postulate"
+    space/whitespace 272..273 " "
+    text/name 273..282 "Character"
+    space/whitespace 282..283 " "
+    text/colon 283..284 ":"
+    space/whitespace 284..285 " "
+    text/name 285..288 "Set"
+    space/newline 288..289 "\n"
+    comment/pragma 289..319 "{-# BUILTIN CHAR Character #-}"
+    space/newline 319..320 "\n"
+    space/newline 320..321 "\n"
+    text/name 321..327 "letter"
+    space/whitespace 327..328 " "
+    text/colon 328..329 ":"
+    space/whitespace 329..330 " "
+    text/name 330..339 "Character"
+    space/newline 339..340 "\n"
+    text/name 340..346 "letter"
+    space/whitespace 346..347 " "
+    text/equals 347..348 "="
+    space/whitespace 348..349 " "
+    text/character 349..352 "'a'"
+    space/newline 352..353 "\n"
+concrete
+  module_header
+    name/ident 69..108
+  block postulate anchor 263..272
+    signature explicit anchor 273..282
+      name 273..282
+      type/ident 285..288
+  pragma anchor 289..319
+  signature explicit anchor 321..327
+    name 321..327
+    type/ident 330..339
+  clause anchor 340..346
+    lhs/ident 340..346
+    rhs/literal 349..352

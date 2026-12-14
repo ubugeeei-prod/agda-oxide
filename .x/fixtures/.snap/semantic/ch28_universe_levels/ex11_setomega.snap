@@ -1,0 +1,27 @@
+== features/ch28_universe_levels/ex11_setomega.agda
+exit 0
+agx-ir hir v2
+module ch28_universe_levels.ex11_setomega [bytes=532, own=6, checked=6]
+
+data @ch28_universe_levels.ex11_setomega.Unit : (n : @Level) → Set[%0] [params=1, indices=0, eta=false, defined=true] {
+  constructors [#"ch28_universe_levels.ex11_setomega.<>"]
+  positive [true]
+}
+
+ctor #"ch28_universe_levels.ex11_setomega.<>" : {n : @Level} → @ch28_universe_levels.ex11_setomega.Unit %0 [data=@ch28_universe_levels.ex11_setomega.Unit, ordinal=0, params=1, fields=0]
+
+fn @ch28_universe_levels.ex11_setomega.UnitType : Setω[0] {
+  return (n : @Level) → Set[%0]
+}
+
+fn @ch28_universe_levels.ex11_setomega.unit-type : @ch28_universe_levels.ex11_setomega.UnitType {
+  return @ch28_universe_levels.ex11_setomega.Unit
+}
+
+fn @ch28_universe_levels.ex11_setomega.ω : Setω[1] {
+  return Setω[0]
+}
+
+fn @ch28_universe_levels.ex11_setomega.ω₁ : Setω[2] {
+  return Setω[1]
+}

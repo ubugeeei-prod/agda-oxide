@@ -1,0 +1,3 @@
+== rejected/sealing/sealed_bottom.agda
+exit 1
+rejected/sealing/sealed_bottom.agda:18:8: typing: cannot decide whether the constructor refl applies: 2 ≟ hidden

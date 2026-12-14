@@ -1,0 +1,3 @@
+== features/ch32_without_k/ex10_k_helper.agda
+exit 1
+features/ch32_without_k/ex10_k_helper.agda:1:1: native: expected a top-level main

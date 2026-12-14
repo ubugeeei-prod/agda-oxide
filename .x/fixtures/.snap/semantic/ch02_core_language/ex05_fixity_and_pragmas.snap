@@ -1,0 +1,31 @@
+== features/ch02_core_language/ex05_fixity_and_pragmas.agda
+exit 0
+agx-ir hir v2
+module ch02_core_language.ex05_fixity_and_pragmas [bytes=446, own=5, checked=5]
+
+data @ch02_core_language.ex05_fixity_and_pragmas.ℕ : Set[@lzero] [params=0, indices=0, eta=false, defined=true] {
+  constructors [#ch02_core_language.ex05_fixity_and_pragmas.zero, #ch02_core_language.ex05_fixity_and_pragmas.suc]
+}
+
+ctor #ch02_core_language.ex05_fixity_and_pragmas.zero : @ch02_core_language.ex05_fixity_and_pragmas.ℕ [data=@ch02_core_language.ex05_fixity_and_pragmas.ℕ, ordinal=0, params=0, fields=0]
+
+ctor #ch02_core_language.ex05_fixity_and_pragmas.suc : (_ : @ch02_core_language.ex05_fixity_and_pragmas.ℕ) → @ch02_core_language.ex05_fixity_and_pragmas.ℕ [data=@ch02_core_language.ex05_fixity_and_pragmas.ℕ, ordinal=1, params=0, fields=1]
+
+fn @ch02_core_language.ex05_fixity_and_pragmas._⊕_ : (_ : @ch02_core_language.ex05_fixity_and_pragmas.ℕ) → (_ : @ch02_core_language.ex05_fixity_and_pragmas.ℕ) → @ch02_core_language.ex05_fixity_and_pragmas.ℕ {
+  bind
+  split $0 : @ch02_core_language.ex05_fixity_and_pragmas.ℕ {
+    | #ch02_core_language.ex05_fixity_and_pragmas.zero [ordinal=0, fields=0] → {
+      bind
+      return %0
+    }
+    | #ch02_core_language.ex05_fixity_and_pragmas.suc [ordinal=1, fields=1] → {
+      bind = %0
+      bind
+      return #ch02_core_language.ex05_fixity_and_pragmas.suc (@ch02_core_language.ex05_fixity_and_pragmas._⊕_ %1 %0)
+    }
+  }
+}
+
+fn @ch02_core_language.ex05_fixity_and_pragmas.seven : @ch02_core_language.ex05_fixity_and_pragmas.ℕ {
+  return @ch02_core_language.ex05_fixity_and_pragmas._⊕_ (@ch02_core_language.ex05_fixity_and_pragmas._⊕_ 1 2) 4
+}

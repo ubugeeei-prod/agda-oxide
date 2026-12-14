@@ -1,0 +1,70 @@
+== features/ch42_coinduction/ex12_eta_directive_ignored.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..445
+    comment/pragma 0..29 "{-# OPTIONS --guardedness #-}"
+    space/newline 29..30 "\n"
+    comment/line_comment 30..64 "-- feature: coinduction/eta-pragma"
+    space/newline 64..65 "\n"
+    comment/line_comment 65..82 "-- expect: accept"
+    space/newline 82..83 "\n"
+    comment/line_comment 83..164 "-- note: Agda reports the CoinductiveEtaRecord warning and ignores the directive."
+    space/newline 164..165 "\n"
+    text/keyword 165..171 "module"
+    space/whitespace 171..172 " "
+    text/name 172..188 "ch42_coinduction"
+    text/dot 188..189 "."
+    text/name 189..215 "ex12_eta_directive_ignored"
+    space/whitespace 215..216 " "
+    text/keyword 216..221 "where"
+    space/newline 221..222 "\n"
+    space/newline 222..223 "\n"
+    comment/line_comment 223..293 "-- Agda does not switch on eta-equality for a coinductive record, even"
+    space/newline 293..294 "\n"
+    comment/line_comment 294..365 "-- when asked: eta expansion of a coinductive value need not terminate."
+    space/newline 365..366 "\n"
+    space/newline 366..367 "\n"
+    text/keyword 367..373 "record"
+    space/whitespace 373..374 " "
+    text/name 374..378 "Loop"
+    space/whitespace 378..379 " "
+    text/colon 379..380 ":"
+    space/whitespace 380..381 " "
+    text/name 381..384 "Set"
+    space/whitespace 384..385 " "
+    text/keyword 385..390 "where"
+    space/newline 390..391 "\n"
+    space/whitespace 391..393 "  "
+    text/keyword 393..404 "coinductive"
+    space/newline 404..405 "\n"
+    space/whitespace 405..407 "  "
+    text/keyword 407..419 "eta-equality"
+    space/newline 419..420 "\n"
+    space/whitespace 420..422 "  "
+    text/keyword 422..427 "field"
+    space/newline 427..428 "\n"
+    space/whitespace 428..432 "    "
+    text/name 432..437 "force"
+    space/whitespace 437..438 " "
+    text/colon 438..439 ":"
+    space/whitespace 439..440 " "
+    text/name 440..444 "Loop"
+    space/newline 444..445 "\n"
+concrete
+  preamble
+    pragma anchor 0..29
+  module_header
+    name/ident 172..215
+  record anchor 367..373
+    name 374..378
+    type/ident 381..384
+    record_body
+      record_directive anchor 393..404
+        name 393..404
+      record_directive anchor 407..419
+        name 407..419
+      block field anchor 422..427
+        signature explicit anchor 432..437
+          name 432..437
+          type/ident 440..444

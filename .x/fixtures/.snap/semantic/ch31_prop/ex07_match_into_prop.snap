@@ -1,0 +1,29 @@
+== features/ch31_prop/ex07_match_into_prop.agda
+exit 0
+agx-ir hir v2
+module ch31_prop.ex07_match_into_prop [bytes=372, own=4, checked=4]
+
+data @ch31_prop.ex07_match_into_prop.Either : (P : Prop[@lzero]) → (Q : Prop[@lzero]) → Prop[@lzero] [params=2, indices=0, eta=false, defined=true] {
+  constructors [#ch31_prop.ex07_match_into_prop.left, #ch31_prop.ex07_match_into_prop.right]
+  positive [true, true]
+}
+
+ctor #ch31_prop.ex07_match_into_prop.left : {P : Prop[@lzero]} → {Q : Prop[@lzero]} → (._ : %1) → @ch31_prop.ex07_match_into_prop.Either %2 %1 [data=@ch31_prop.ex07_match_into_prop.Either, ordinal=0, params=2, fields=1]
+
+ctor #ch31_prop.ex07_match_into_prop.right : {P : Prop[@lzero]} → {Q : Prop[@lzero]} → (._ : %0) → @ch31_prop.ex07_match_into_prop.Either %2 %1 [data=@ch31_prop.ex07_match_into_prop.Either, ordinal=1, params=2, fields=1]
+
+fn @ch31_prop.ex07_match_into_prop.swap : {P : Prop[@lzero]} → {Q : Prop[@lzero]} → (._ : @ch31_prop.ex07_match_into_prop.Either %1 %0) → @ch31_prop.ex07_match_into_prop.Either %1 %2 {
+  bind
+  bind
+  bind
+  split $2 : @ch31_prop.ex07_match_into_prop.Either {
+    | #ch31_prop.ex07_match_into_prop.left [ordinal=0, fields=1] → {
+      bind = %0
+      return #ch31_prop.ex07_match_into_prop.right (@_ %0)
+    }
+    | #ch31_prop.ex07_match_into_prop.right [ordinal=1, fields=1] → {
+      bind = %0
+      return #ch31_prop.ex07_match_into_prop.left (@_ %0)
+    }
+  }
+}

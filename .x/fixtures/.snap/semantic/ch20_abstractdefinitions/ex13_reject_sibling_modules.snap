@@ -1,0 +1,3 @@
+== features/ch20_abstractdefinitions/ex13_reject_sibling_modules.agda
+exit 1
+features/ch20_abstractdefinitions/ex13_reject_sibling_modules.agda:19:14: typing: y ≡ y !=< y ≡ 0

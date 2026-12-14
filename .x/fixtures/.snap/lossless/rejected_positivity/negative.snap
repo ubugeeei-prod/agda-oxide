@@ -1,0 +1,70 @@
+== rejected/positivity/negative.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..174
+    comment/line_comment 0..68 "-- Pinned Agda 2.8.0 rejects this module with [NotStrictlyPositive]."
+    space/newline 68..69 "\n"
+    space/newline 69..70 "\n"
+    text/keyword 70..76 "module"
+    space/whitespace 76..77 " "
+    text/name 77..85 "negative"
+    space/whitespace 85..86 " "
+    text/keyword 86..91 "where"
+    space/newline 91..92 "\n"
+    space/newline 92..93 "\n"
+    text/keyword 93..97 "open"
+    space/whitespace 97..98 " "
+    text/keyword 98..104 "import"
+    space/whitespace 104..105 " "
+    text/name 105..109 "Agda"
+    text/dot 109..110 "."
+    text/name 110..117 "Builtin"
+    text/dot 117..118 "."
+    text/name 118..121 "Nat"
+    space/newline 121..122 "\n"
+    space/newline 122..123 "\n"
+    text/keyword 123..127 "data"
+    space/whitespace 127..128 " "
+    text/name 128..131 "Bad"
+    space/whitespace 131..132 " "
+    text/colon 132..133 ":"
+    space/whitespace 133..134 " "
+    text/name 134..137 "Set"
+    space/whitespace 137..138 " "
+    text/keyword 138..143 "where"
+    space/newline 143..144 "\n"
+    space/whitespace 144..146 "  "
+    text/name 146..149 "bad"
+    space/whitespace 149..150 " "
+    text/colon 150..151 ":"
+    space/whitespace 151..152 " "
+    text/left_paren 152..153 "("
+    text/name 153..156 "Bad"
+    space/whitespace 156..157 " "
+    text/arrow 157..160 "\xe2\x86\x92"
+    space/whitespace 160..161 " "
+    text/name 161..164 "Nat"
+    text/right_paren 164..165 ")"
+    space/whitespace 165..166 " "
+    text/arrow 166..169 "\xe2\x86\x92"
+    space/whitespace 169..170 " "
+    text/name 170..173 "Bad"
+    space/newline 173..174 "\n"
+concrete
+  module_header
+    name/ident 77..85
+  open_import anchor 93..97
+    module/ident 105..121
+  data anchor 123..127
+    name 128..131
+    type/ident 134..137
+    constructors
+      signature explicit anchor 146..149
+        name 146..149
+        type/arrow 152..173
+          domain/paren 152..165
+            body/arrow 153..164
+              domain/ident 153..156
+              codomain/ident 161..164
+          codomain/ident 170..173

@@ -1,0 +1,24 @@
+== features/ch01_lexical_structure/ex22_layout_blocks.agda
+exit 0
+agx-ir hir v2
+module ch01_lexical_structure.ex22_layout_blocks [bytes=701, own=6, checked=6]
+
+data @ch01_lexical_structure.ex22_layout_blocks.Nat : Set[@lzero] [params=0, indices=0, eta=false, defined=true] {
+  constructors [#ch01_lexical_structure.ex22_layout_blocks.zero, #ch01_lexical_structure.ex22_layout_blocks.suc]
+}
+
+ctor #ch01_lexical_structure.ex22_layout_blocks.zero : @ch01_lexical_structure.ex22_layout_blocks.Nat [data=@ch01_lexical_structure.ex22_layout_blocks.Nat, ordinal=0, params=0, fields=0]
+
+ctor #ch01_lexical_structure.ex22_layout_blocks.suc : (_ : @ch01_lexical_structure.ex22_layout_blocks.Nat) → @ch01_lexical_structure.ex22_layout_blocks.Nat [data=@ch01_lexical_structure.ex22_layout_blocks.Nat, ordinal=1, params=0, fields=1]
+
+fn @ch01_lexical_structure.ex22_layout_blocks.one : @ch01_lexical_structure.ex22_layout_blocks.Nat {
+  return #ch01_lexical_structure.ex22_layout_blocks.suc #ch01_lexical_structure.ex22_layout_blocks.zero
+}
+
+fn @ch01_lexical_structure.ex22_layout_blocks.two : @ch01_lexical_structure.ex22_layout_blocks.Nat {
+  return #ch01_lexical_structure.ex22_layout_blocks.suc @ch01_lexical_structure.ex22_layout_blocks.one
+}
+
+fn @ch01_lexical_structure.ex22_layout_blocks.unused : @ch01_lexical_structure.ex22_layout_blocks.Nat {
+  return #ch01_lexical_structure.ex22_layout_blocks.zero
+}

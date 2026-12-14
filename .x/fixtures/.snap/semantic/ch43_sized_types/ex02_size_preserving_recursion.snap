@@ -1,0 +1,86 @@
+== features/ch43_sized_types/ex02_size_preserving_recursion.agda
+exit 0
+agx-ir hir v2
+module ch43_sized_types.ex02_size_preserving_recursion [bytes=523, own=1, checked=11]
+
+fn @Agda.Builtin.Size.SizeUniv : Setω[0] {
+  constant = SizeUniv
+}
+
+axiom @Agda.Builtin.Size.Size : SizeUniv
+
+axiom @"Agda.Builtin.Size.Size<_" : (_ : @Agda.Builtin.Size.Size) → SizeUniv
+
+axiom @"Agda.Builtin.Size.↑_" : (_ : @Agda.Builtin.Size.Size) → @Agda.Builtin.Size.Size
+
+axiom @Agda.Builtin.Size.∞ : @Agda.Builtin.Size.Size
+
+axiom @Agda.Builtin.Size._⊔ˢ_ : (_ : @Agda.Builtin.Size.Size) → (_ : @Agda.Builtin.Size.Size) → @Agda.Builtin.Size.Size
+
+data @ch43_sized_types.ex01_sized_naturals.SNat : (_ : @Agda.Builtin.Size.Size) → Set[@lzero] [params=0, indices=1, eta=false, defined=true] {
+  constructors [#ch43_sized_types.ex01_sized_naturals.zero, #ch43_sized_types.ex01_sized_naturals.suc]
+}
+
+ctor #ch43_sized_types.ex01_sized_naturals.zero : {i : @Agda.Builtin.Size.Size} → @ch43_sized_types.ex01_sized_naturals.SNat (@"Agda.Builtin.Size.↑_" %0) [data=@ch43_sized_types.ex01_sized_naturals.SNat, ordinal=0, params=0, fields=1]
+
+ctor #ch43_sized_types.ex01_sized_naturals.suc : {i : @Agda.Builtin.Size.Size} → (_ : @ch43_sized_types.ex01_sized_naturals.SNat %0) → @ch43_sized_types.ex01_sized_naturals.SNat (@"Agda.Builtin.Size.↑_" %1) [data=@ch43_sized_types.ex01_sized_naturals.SNat, ordinal=1, params=0, fields=2]
+
+fn @ch43_sized_types.ex01_sized_naturals.monus : {i : @Agda.Builtin.Size.Size} → (_ : @ch43_sized_types.ex01_sized_naturals.SNat %0) → (_ : @ch43_sized_types.ex01_sized_naturals.SNat @Agda.Builtin.Size.∞) → @ch43_sized_types.ex01_sized_naturals.SNat %2 {
+  bind
+  bind
+  split $1 : @ch43_sized_types.ex01_sized_naturals.SNat {
+    | #ch43_sized_types.ex01_sized_naturals.zero [ordinal=0, fields=1] → {
+      bind = %0
+      bind
+      return #ch43_sized_types.ex01_sized_naturals.zero (?0 %2 %0)
+    }
+    | #ch43_sized_types.ex01_sized_naturals.suc [ordinal=1, fields=2] → {
+      bind = %1
+      bind = %1
+      bind
+      split $6 : @ch43_sized_types.ex01_sized_naturals.SNat {
+        | #ch43_sized_types.ex01_sized_naturals.zero [ordinal=0, fields=1] → {
+          bind = @Agda.Builtin.Size.∞
+          return #ch43_sized_types.ex01_sized_naturals.suc (?1 %6 %5) %3
+        }
+        | #ch43_sized_types.ex01_sized_naturals.suc [ordinal=1, fields=2] → {
+          bind = @Agda.Builtin.Size.∞
+          bind = %1
+          return @ch43_sized_types.ex01_sized_naturals.monus (?2 %8 %7 %2) %5 %0
+        }
+      }
+    }
+  }
+}
+
+fn @ch43_sized_types.ex02_size_preserving_recursion.div : {i : @Agda.Builtin.Size.Size} → (_ : @ch43_sized_types.ex01_sized_naturals.SNat %0) → (_ : @ch43_sized_types.ex01_sized_naturals.SNat @Agda.Builtin.Size.∞) → @ch43_sized_types.ex01_sized_naturals.SNat %2 {
+  bind
+  bind
+  split $1 : @ch43_sized_types.ex01_sized_naturals.SNat {
+    | #ch43_sized_types.ex01_sized_naturals.zero [ordinal=0, fields=1] → {
+      bind = %0
+      bind
+      return #ch43_sized_types.ex01_sized_naturals.zero (?3 %2 %0)
+    }
+    | #ch43_sized_types.ex01_sized_naturals.suc [ordinal=1, fields=2] → {
+      bind = %1
+      bind = %1
+      bind
+      return #ch43_sized_types.ex01_sized_naturals.suc (?4 %4 %3 %0) (@ch43_sized_types.ex02_size_preserving_recursion.div (?5 %4 %3 %0) (@ch43_sized_types.ex01_sized_naturals.monus (?6 %4 %3 %0) %1 %0) %0)
+    }
+  }
+}
+
+?0 [token=138, frozen=false, kept=false] = λ (x) → ⟨λ (x) → %1 | []⟩
+
+?1 [token=152, frozen=false, kept=false] = λ (x) → ⟨λ (x) → %1 | []⟩
+
+?2 [token=172, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → %2 | []⟩
+
+?3 [token=79, frozen=false, kept=false] = λ (x) → ⟨λ (x) → %1 | []⟩
+
+?4 [token=93, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → %2 | []⟩
+
+?5 [token=96, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → %2 | []⟩
+
+?6 [token=99, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → %2 | []⟩

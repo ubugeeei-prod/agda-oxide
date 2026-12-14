@@ -1,0 +1,3 @@
+== features/ch47_two_level/ex07_naturals_to_strict.agda
+exit 1
+features/ch47_two_level/ex07_naturals_to_strict.agda:12:10: typing: Cannot eliminate fibrant type ℕ unless target type is also fibrant

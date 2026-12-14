@@ -1,0 +1,3 @@
+== features/ch10_letandwhere/ex09_letbinding_opens_namespace.agda
+exit 1
+features/ch10_letandwhere/ex09_letbinding_opens_namespace.agda:1:1: native: expected a top-level main

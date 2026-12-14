@@ -1,0 +1,79 @@
+== features/ch35_runtime_irrelevance/ex13_erased_type_used.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..358
+    comment/pragma 0..25 "{-# OPTIONS --erasure #-}"
+    space/newline 25..26 "\n"
+    comment/line_comment 26..70 "-- feature: runtime_irrelevance/erased_types"
+    space/newline 70..71 "\n"
+    comment/line_comment 71..88 "-- expect: reject"
+    space/newline 88..89 "\n"
+    comment/line_comment 89..124 "-- agda-error: [DefinitionIsErased]"
+    space/newline 124..125 "\n"
+    comment/line_comment 125..197 "-- An erased type can only be used in erased positions; its constructors"
+    space/newline 197..198 "\n"
+    comment/line_comment 198..247 "-- are erased, so no run-time value can be built."
+    space/newline 247..248 "\n"
+    text/keyword 248..254 "module"
+    space/whitespace 254..255 " "
+    text/name 255..279 "ch35_runtime_irrelevance"
+    text/dot 279..280 "."
+    text/name 280..301 "ex13_erased_type_used"
+    space/whitespace 301..302 " "
+    text/keyword 302..307 "where"
+    space/newline 307..308 "\n"
+    space/newline 308..309 "\n"
+    text/keyword 309..313 "data"
+    space/whitespace 313..314 " "
+    text/at 314..315 "@"
+    text/decimal 315..316 "0"
+    space/whitespace 316..317 " "
+    text/name 317..318 "D"
+    space/whitespace 318..319 " "
+    text/colon 319..320 ":"
+    space/whitespace 320..321 " "
+    text/name 321..324 "Set"
+    space/whitespace 324..325 " "
+    text/keyword 325..330 "where"
+    space/newline 330..331 "\n"
+    space/whitespace 331..333 "  "
+    text/name 333..334 "c"
+    space/whitespace 334..335 " "
+    text/colon 335..336 ":"
+    space/whitespace 336..337 " "
+    text/name 337..338 "D"
+    space/newline 338..339 "\n"
+    space/newline 339..340 "\n"
+    text/name 340..344 "make"
+    space/whitespace 344..345 " "
+    text/colon 345..346 ":"
+    space/whitespace 346..347 " "
+    text/name 347..348 "D"
+    space/newline 348..349 "\n"
+    text/name 349..353 "make"
+    space/whitespace 353..354 " "
+    text/equals 354..355 "="
+    space/whitespace 355..356 " "
+    text/name 356..357 "c"
+    space/newline 357..358 "\n"
+concrete
+  preamble
+    pragma anchor 0..25
+  module_header
+    name/ident 255..301
+  data anchor 309..313
+    erasure 314..315
+    quantity 315..316
+    name 317..318
+    type/ident 321..324
+    constructors
+      signature explicit anchor 333..334
+        name 333..334
+        type/ident 337..338
+  signature explicit anchor 340..344
+    name 340..344
+    type/ident 347..348
+  clause anchor 349..353
+    lhs/ident 349..353
+    rhs/ident 356..357

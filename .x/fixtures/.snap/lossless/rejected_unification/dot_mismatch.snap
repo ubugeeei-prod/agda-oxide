@@ -1,0 +1,110 @@
+== rejected/unification/dot_mismatch.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..220
+    comment/line_comment 0..61 "-- Pinned Agda 2.8.0 rejects this module with [UnequalTerms]."
+    space/newline 61..62 "\n"
+    space/newline 62..63 "\n"
+    text/keyword 63..69 "module"
+    space/whitespace 69..70 " "
+    text/name 70..82 "dot_mismatch"
+    space/whitespace 82..83 " "
+    text/keyword 83..88 "where"
+    space/newline 88..89 "\n"
+    space/newline 89..90 "\n"
+    text/keyword 90..94 "open"
+    space/whitespace 94..95 " "
+    text/keyword 95..101 "import"
+    space/whitespace 101..102 " "
+    text/name 102..106 "Agda"
+    text/dot 106..107 "."
+    text/name 107..114 "Builtin"
+    text/dot 114..115 "."
+    text/name 115..118 "Nat"
+    space/newline 118..119 "\n"
+    text/keyword 119..123 "open"
+    space/whitespace 123..124 " "
+    text/keyword 124..130 "import"
+    space/whitespace 130..131 " "
+    text/name 131..135 "Agda"
+    text/dot 135..136 "."
+    text/name 136..143 "Builtin"
+    text/dot 143..144 "."
+    text/name 144..152 "Equality"
+    space/newline 152..153 "\n"
+    space/newline 153..154 "\n"
+    text/name 154..159 "wrong"
+    space/whitespace 159..160 " "
+    text/colon 160..161 ":"
+    space/whitespace 161..162 " "
+    text/left_paren 162..163 "("
+    text/name 163..164 "m"
+    space/whitespace 164..165 " "
+    text/name 165..166 "n"
+    space/whitespace 166..167 " "
+    text/colon 167..168 ":"
+    space/whitespace 168..169 " "
+    text/name 169..172 "Nat"
+    text/right_paren 172..173 ")"
+    space/whitespace 173..174 " "
+    text/arrow 174..177 "\xe2\x86\x92"
+    space/whitespace 177..178 " "
+    text/name 178..179 "m"
+    space/whitespace 179..180 " "
+    text/name 180..183 "\xe2\x89\xa1"
+    space/whitespace 183..184 " "
+    text/name 184..185 "n"
+    space/whitespace 185..186 " "
+    text/arrow 186..189 "\xe2\x86\x92"
+    space/whitespace 189..190 " "
+    text/name 190..193 "Nat"
+    space/newline 193..194 "\n"
+    text/name 194..199 "wrong"
+    space/whitespace 199..200 " "
+    text/name 200..201 "m"
+    space/whitespace 201..202 " "
+    text/dot 202..203 "."
+    text/left_paren 203..204 "("
+    text/name 204..207 "suc"
+    space/whitespace 207..208 " "
+    text/name 208..209 "m"
+    text/right_paren 209..210 ")"
+    space/whitespace 210..211 " "
+    text/name 211..215 "refl"
+    space/whitespace 215..216 " "
+    text/equals 216..217 "="
+    space/whitespace 217..218 " "
+    text/name 218..219 "m"
+    space/newline 219..220 "\n"
+concrete
+  module_header
+    name/ident 70..82
+  open_import anchor 90..94
+    module/ident 102..118
+  open_import anchor 119..123
+    module/ident 131..152
+  signature explicit anchor 154..159
+    name 154..159
+    type/pi 162..193
+      binding explicit
+        name 163..164
+        name 165..166
+        type/ident 169..172
+      body/arrow 178..193
+        domain/raw_app 178..185
+          argument/ident 178..179
+          argument/ident 180..183
+          argument/ident 184..185
+        codomain/ident 190..193
+  clause anchor 194..199
+    lhs/raw_app 194..215
+      argument/ident 194..199
+      argument/ident 200..201
+      argument/dot 202..210
+        body/paren 203..210
+          body/raw_app 204..209
+            argument/ident 204..207
+            argument/ident 208..209
+      argument/ident 211..215
+    rhs/ident 218..219

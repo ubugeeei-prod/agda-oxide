@@ -1,0 +1,115 @@
+== features/ch41_pragmas/ex19_static_eta.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..349
+    comment/pragma 0..29 "{-# OPTIONS --guardedness #-}"
+    space/newline 29..30 "\n"
+    comment/line_comment 30..55 "-- feature: pragmas/index"
+    space/newline 55..56 "\n"
+    comment/line_comment 56..73 "-- expect: accept"
+    space/newline 73..74 "\n"
+    comment/line_comment 74..134 "-- STATIC and ETA from the index of pragmas, outside --safe."
+    space/newline 134..135 "\n"
+    text/keyword 135..141 "module"
+    space/whitespace 141..142 " "
+    text/name 142..154 "ch41_pragmas"
+    text/dot 154..155 "."
+    text/name 155..170 "ex19_static_eta"
+    space/whitespace 170..171 " "
+    text/keyword 171..176 "where"
+    space/newline 176..177 "\n"
+    space/newline 177..178 "\n"
+    text/keyword 178..182 "open"
+    space/whitespace 182..183 " "
+    text/keyword 183..189 "import"
+    space/whitespace 189..190 " "
+    text/name 190..194 "Agda"
+    text/dot 194..195 "."
+    text/name 195..202 "Builtin"
+    text/dot 202..203 "."
+    text/name 203..206 "Nat"
+    space/newline 206..207 "\n"
+    space/newline 207..208 "\n"
+    text/name 208..214 "double"
+    space/whitespace 214..215 " "
+    text/colon 215..216 ":"
+    space/whitespace 216..217 " "
+    text/name 217..220 "Nat"
+    space/whitespace 220..221 " "
+    text/arrow 221..224 "\xe2\x86\x92"
+    space/whitespace 224..225 " "
+    text/name 225..228 "Nat"
+    space/newline 228..229 "\n"
+    text/name 229..235 "double"
+    space/whitespace 235..236 " "
+    text/name 236..237 "n"
+    space/whitespace 237..238 " "
+    text/equals 238..239 "="
+    space/whitespace 239..240 " "
+    text/name 240..241 "n"
+    space/whitespace 241..242 " "
+    text/name 242..243 "+"
+    space/whitespace 243..244 " "
+    text/name 244..245 "n"
+    space/newline 245..246 "\n"
+    comment/pragma 246..267 "{-# STATIC double #-}"
+    space/newline 267..268 "\n"
+    space/newline 268..269 "\n"
+    text/keyword 269..275 "record"
+    space/whitespace 275..276 " "
+    text/name 276..281 "Conat"
+    space/whitespace 281..282 " "
+    text/colon 282..283 ":"
+    space/whitespace 283..284 " "
+    text/name 284..287 "Set"
+    space/whitespace 287..288 " "
+    text/keyword 288..293 "where"
+    space/newline 293..294 "\n"
+    space/whitespace 294..296 "  "
+    text/keyword 296..307 "coinductive"
+    space/newline 307..308 "\n"
+    space/whitespace 308..310 "  "
+    text/keyword 310..315 "field"
+    space/whitespace 315..316 " "
+    text/name 316..321 "pred?"
+    space/whitespace 321..322 " "
+    text/colon 322..323 ":"
+    space/whitespace 323..324 " "
+    text/name 324..329 "Conat"
+    space/newline 329..330 "\n"
+    space/newline 330..331 "\n"
+    comment/pragma 331..348 "{-# ETA Conat #-}"
+    space/newline 348..349 "\n"
+concrete
+  preamble
+    pragma anchor 0..29
+  module_header
+    name/ident 142..170
+  open_import anchor 178..182
+    module/ident 190..206
+  signature explicit anchor 208..214
+    name 208..214
+    type/arrow 217..228
+      domain/ident 217..220
+      codomain/ident 225..228
+  clause anchor 229..235
+    lhs/raw_app 229..237
+      argument/ident 229..235
+      argument/ident 236..237
+    rhs/raw_app 240..245
+      argument/ident 240..241
+      argument/ident 242..243
+      argument/ident 244..245
+  pragma anchor 246..267
+  record anchor 269..275
+    name 276..281
+    type/ident 284..287
+    record_body
+      record_directive anchor 296..307
+        name 296..307
+      block field anchor 310..315
+        signature explicit anchor 316..321
+          name 316..321
+          type/ident 324..329
+  pragma anchor 331..348

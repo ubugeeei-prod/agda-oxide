@@ -1,0 +1,3 @@
+== features/ch45_cubical/ex05_typed_lambda_not_path.agda
+exit 1
+features/ch45_cubical/ex05_typed_lambda_not_path.agda:12:19: typing: a lambda with a typed binder is a function, but the expected type is the path type PathP lzero (λ i → A) x x

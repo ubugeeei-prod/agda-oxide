@@ -1,0 +1,75 @@
+== rejected/options/safe_imports_unsafe.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..374
+    comment/line_comment 0..66 "-- Pinned Agda 2.8.0 rejects this module with [CoInfectiveImport]."
+    space/newline 66..67 "\n"
+    space/newline 67..68 "\n"
+    comment/pragma 68..90 "{-# OPTIONS --safe #-}"
+    space/newline 90..91 "\n"
+    space/newline 91..92 "\n"
+    comment/line_comment 92..167 "-- The imported module postulates an inhabitant of the empty type. A --safe"
+    space/newline 167..168 "\n"
+    comment/line_comment 168..229 "-- module may import only modules that are --safe themselves."
+    space/newline 229..230 "\n"
+    text/keyword 230..236 "module"
+    space/whitespace 236..237 " "
+    text/name 237..256 "safe_imports_unsafe"
+    space/whitespace 256..257 " "
+    text/keyword 257..262 "where"
+    space/newline 262..263 "\n"
+    space/newline 263..264 "\n"
+    text/keyword 264..268 "open"
+    space/whitespace 268..269 " "
+    text/keyword 269..275 "import"
+    space/whitespace 275..276 " "
+    text/name 276..284 "imported"
+    text/dot 284..285 "."
+    text/name 285..305 "postulated_absurdity"
+    space/newline 305..306 "\n"
+    space/newline 306..307 "\n"
+    text/keyword 307..311 "data"
+    space/whitespace 311..312 " "
+    text/name 312..317 "Empty"
+    space/whitespace 317..318 " "
+    text/colon 318..319 ":"
+    space/whitespace 319..320 " "
+    text/name 320..323 "Set"
+    space/whitespace 323..324 " "
+    text/keyword 324..329 "where"
+    space/newline 329..330 "\n"
+    space/newline 330..331 "\n"
+    text/name 331..340 "laundered"
+    space/whitespace 340..341 " "
+    text/colon 341..342 ":"
+    space/whitespace 342..343 " "
+    text/name 343..348 "Empty"
+    space/newline 348..349 "\n"
+    text/name 349..358 "laundered"
+    space/whitespace 358..359 " "
+    text/equals 359..360 "="
+    space/whitespace 360..361 " "
+    text/name 361..367 "absurd"
+    space/whitespace 367..368 " "
+    text/name 368..373 "Empty"
+    space/newline 373..374 "\n"
+concrete
+  preamble
+    pragma anchor 68..90
+  module_header
+    name/ident 237..256
+  open_import anchor 264..268
+    module/ident 276..305
+  data anchor 307..311
+    name 312..317
+    type/ident 320..323
+    constructors
+  signature explicit anchor 331..340
+    name 331..340
+    type/ident 343..348
+  clause anchor 349..358
+    lhs/ident 349..358
+    rhs/raw_app 361..373
+      argument/ident 361..367
+      argument/ident 368..373

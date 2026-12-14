@@ -1,0 +1,3 @@
+== features/ch32_without_k/ex15_small_equality.agda
+exit 1
+features/ch32_without_k/ex15_small_equality.agda:1:1: native: expected a top-level main

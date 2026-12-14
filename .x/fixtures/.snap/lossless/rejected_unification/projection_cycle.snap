@@ -1,0 +1,258 @@
+== rejected/unification/projection_cycle.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..572
+    comment/line_comment 0..68 "-- Pinned Agda 2.8.0 rejects this module with [UnsolvedConstraints]."
+    space/newline 68..69 "\n"
+    space/newline 69..70 "\n"
+    comment/pragma 70..104 "{-# OPTIONS --safe --without-K #-}"
+    space/newline 104..105 "\n"
+    space/newline 105..106 "\n"
+    text/keyword 106..112 "module"
+    space/whitespace 112..113 " "
+    text/name 113..129 "projection_cycle"
+    space/whitespace 129..130 " "
+    text/keyword 130..135 "where"
+    space/newline 135..136 "\n"
+    space/newline 136..137 "\n"
+    text/keyword 137..141 "open"
+    space/whitespace 141..142 " "
+    text/keyword 142..148 "import"
+    space/whitespace 148..149 " "
+    text/name 149..153 "Agda"
+    text/dot 153..154 "."
+    text/name 154..161 "Builtin"
+    text/dot 161..162 "."
+    text/name 162..165 "Nat"
+    space/newline 165..166 "\n"
+    text/keyword 166..170 "open"
+    space/whitespace 170..171 " "
+    text/keyword 171..177 "import"
+    space/whitespace 177..178 " "
+    text/name 178..182 "Agda"
+    text/dot 182..183 "."
+    text/name 183..190 "Builtin"
+    text/dot 190..191 "."
+    text/name 191..199 "Equality"
+    space/newline 199..200 "\n"
+    space/newline 200..201 "\n"
+    text/keyword 201..205 "data"
+    space/whitespace 205..206 " "
+    text/name 206..209 "\xe2\x8a\xa5"
+    space/whitespace 209..210 " "
+    text/colon 210..211 ":"
+    space/whitespace 211..212 " "
+    text/name 212..215 "Set"
+    space/whitespace 215..216 " "
+    text/keyword 216..221 "where"
+    space/newline 221..222 "\n"
+    space/newline 222..223 "\n"
+    text/keyword 223..229 "record"
+    space/whitespace 229..230 " "
+    text/name 230..233 "Box"
+    space/whitespace 233..234 " "
+    text/colon 234..235 ":"
+    space/whitespace 235..236 " "
+    text/name 236..239 "Set"
+    space/whitespace 239..240 " "
+    text/keyword 240..245 "where"
+    space/newline 245..246 "\n"
+    space/whitespace 246..248 "  "
+    text/keyword 248..259 "constructor"
+    space/whitespace 259..260 " "
+    text/name 260..263 "box"
+    space/newline 263..264 "\n"
+    space/whitespace 264..266 "  "
+    text/keyword 266..271 "field"
+    space/newline 271..272 "\n"
+    space/whitespace 272..276 "    "
+    text/name 276..281 "unbox"
+    space/whitespace 281..282 " "
+    text/colon 282..283 ":"
+    space/whitespace 283..284 " "
+    text/name 284..287 "Nat"
+    space/newline 287..288 "\n"
+    space/newline 288..289 "\n"
+    text/keyword 289..293 "open"
+    space/whitespace 293..294 " "
+    text/name 294..297 "Box"
+    space/newline 297..298 "\n"
+    space/newline 298..299 "\n"
+    text/name 299..306 "predBox"
+    space/whitespace 306..307 " "
+    text/colon 307..308 ":"
+    space/whitespace 308..309 " "
+    text/name 309..312 "Nat"
+    space/whitespace 312..313 " "
+    text/arrow 313..316 "\xe2\x86\x92"
+    space/whitespace 316..317 " "
+    text/name 317..320 "Box"
+    space/newline 320..321 "\n"
+    text/name 321..328 "predBox"
+    space/whitespace 328..329 " "
+    text/name 329..333 "zero"
+    space/whitespace 333..337 "    "
+    text/equals 337..338 "="
+    space/whitespace 338..339 " "
+    text/name 339..342 "box"
+    space/whitespace 342..343 " "
+    text/name 343..347 "zero"
+    space/newline 347..348 "\n"
+    text/name 348..355 "predBox"
+    space/whitespace 355..356 " "
+    text/left_paren 356..357 "("
+    text/name 357..360 "suc"
+    space/whitespace 360..361 " "
+    text/name 361..362 "m"
+    text/right_paren 362..363 ")"
+    space/whitespace 363..364 " "
+    text/equals 364..365 "="
+    space/whitespace 365..366 " "
+    text/name 366..369 "box"
+    space/whitespace 369..370 " "
+    text/name 370..371 "m"
+    space/newline 371..372 "\n"
+    space/newline 372..373 "\n"
+    comment/line_comment 373..444 "-- n occurs only in the projection of a stuck application. The equation"
+    space/newline 444..445 "\n"
+    comment/line_comment 445..464 "-- holds for n = 1."
+    space/newline 464..465 "\n"
+    text/name 465..470 "never"
+    space/whitespace 470..471 " "
+    text/colon 471..472 ":"
+    space/whitespace 472..473 " "
+    text/left_paren 473..474 "("
+    text/name 474..475 "n"
+    space/whitespace 475..476 " "
+    text/colon 476..477 ":"
+    space/whitespace 477..478 " "
+    text/name 478..481 "Nat"
+    text/right_paren 481..482 ")"
+    space/whitespace 482..483 " "
+    text/arrow 483..486 "\xe2\x86\x92"
+    space/whitespace 486..487 " "
+    text/name 487..488 "n"
+    space/whitespace 488..489 " "
+    text/name 489..492 "\xe2\x89\xa1"
+    space/whitespace 492..493 " "
+    text/name 493..496 "suc"
+    space/whitespace 496..497 " "
+    text/left_paren 497..498 "("
+    text/name 498..503 "unbox"
+    space/whitespace 503..504 " "
+    text/left_paren 504..505 "("
+    text/name 505..512 "predBox"
+    space/whitespace 512..513 " "
+    text/name 513..514 "n"
+    text/right_paren 514..515 ")"
+    text/right_paren 515..516 ")"
+    space/whitespace 516..517 " "
+    text/arrow 517..520 "\xe2\x86\x92"
+    space/whitespace 520..521 " "
+    text/name 521..524 "\xe2\x8a\xa5"
+    space/newline 524..525 "\n"
+    text/name 525..530 "never"
+    space/whitespace 530..531 " "
+    text/name 531..532 "n"
+    space/whitespace 532..533 " "
+    text/left_paren 533..534 "("
+    text/right_paren 534..535 ")"
+    space/newline 535..536 "\n"
+    space/newline 536..537 "\n"
+    text/name 537..543 "absurd"
+    space/whitespace 543..544 " "
+    text/colon 544..545 ":"
+    space/whitespace 545..546 " "
+    text/name 546..549 "\xe2\x8a\xa5"
+    space/newline 549..550 "\n"
+    text/name 550..556 "absurd"
+    space/whitespace 556..557 " "
+    text/equals 557..558 "="
+    space/whitespace 558..559 " "
+    text/name 559..564 "never"
+    space/whitespace 564..565 " "
+    text/decimal 565..566 "1"
+    space/whitespace 566..567 " "
+    text/name 567..571 "refl"
+    space/newline 571..572 "\n"
+concrete
+  preamble
+    pragma anchor 70..104
+  module_header
+    name/ident 113..129
+  open_import anchor 137..141
+    module/ident 149..165
+  open_import anchor 166..170
+    module/ident 178..199
+  data anchor 201..205
+    name 206..209
+    type/ident 212..215
+    constructors
+  record anchor 223..229
+    name 230..233
+    type/ident 236..239
+    record_body
+      record_constructor anchor 248..259
+        name 260..263
+      block field anchor 266..271
+        signature explicit anchor 276..281
+          name 276..281
+          type/ident 284..287
+  open anchor 289..293
+    module/ident 294..297
+  signature explicit anchor 299..306
+    name 299..306
+    type/arrow 309..320
+      domain/ident 309..312
+      codomain/ident 317..320
+  clause anchor 321..328
+    lhs/raw_app 321..333
+      argument/ident 321..328
+      argument/ident 329..333
+    rhs/raw_app 339..347
+      argument/ident 339..342
+      argument/ident 343..347
+  clause anchor 348..355
+    lhs/raw_app 348..363
+      argument/ident 348..355
+      argument/paren 356..363
+        body/raw_app 357..362
+          argument/ident 357..360
+          argument/ident 361..362
+    rhs/raw_app 366..371
+      argument/ident 366..369
+      argument/ident 370..371
+  signature explicit anchor 465..470
+    name 465..470
+    type/pi 473..524
+      binding explicit
+        name 474..475
+        type/ident 478..481
+      body/arrow 487..524
+        domain/raw_app 487..516
+          argument/ident 487..488
+          argument/ident 489..492
+          argument/ident 493..496
+          argument/paren 497..516
+            body/raw_app 498..515
+              argument/ident 498..503
+              argument/paren 504..515
+                body/raw_app 505..514
+                  argument/ident 505..512
+                  argument/ident 513..514
+        codomain/ident 521..524
+  clause anchor 525..530
+    lhs/raw_app 525..535
+      argument/ident 525..530
+      argument/ident 531..532
+      argument/absurd 533..535
+  signature explicit anchor 537..543
+    name 537..543
+    type/ident 546..549
+  clause anchor 550..556
+    lhs/ident 550..556
+    rhs/raw_app 559..571
+      argument/ident 559..564
+      argument/literal 565..566
+      argument/ident 567..571

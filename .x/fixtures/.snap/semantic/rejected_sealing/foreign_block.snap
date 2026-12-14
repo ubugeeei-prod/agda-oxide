@@ -1,0 +1,3 @@
+== rejected/sealing/foreign_block.agda
+exit 1
+rejected/sealing/foreign_block.agda:16:10: typing: hidden ≡ hidden !=< hidden ≡ 2

@@ -1,0 +1,3 @@
+== rejected/builtins/list_without_tail.agda
+exit 1
+rejected/builtins/list_without_tail.agda:9:1: typing: LIST needs [] : List A and _∷_ : A → List A → List A for List {a} (A : Set a) : Set a or List (A : Set) : Set

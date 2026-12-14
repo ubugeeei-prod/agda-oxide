@@ -1,0 +1,170 @@
+== rejected/instances/missing_candidate.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..475
+    comment/line_comment 0..68 "-- Pinned Agda 2.8.0 rejects this module with [InstanceNoCandidate]."
+    space/newline 68..69 "\n"
+    space/newline 69..70 "\n"
+    comment/pragma 70..104 "{-# OPTIONS --safe --without-K #-}"
+    space/newline 104..105 "\n"
+    space/newline 105..106 "\n"
+    text/keyword 106..112 "module"
+    space/whitespace 112..113 " "
+    text/name 113..130 "missing_candidate"
+    space/whitespace 130..131 " "
+    text/keyword 131..136 "where"
+    space/newline 136..137 "\n"
+    space/newline 137..138 "\n"
+    comment/line_comment 138..211 "-- Only the constructor in the instance block is a candidate, and it does"
+    space/newline 211..212 "\n"
+    comment/line_comment 212..240 "-- not build [IsTrue false]."
+    space/newline 240..241 "\n"
+    space/newline 241..242 "\n"
+    text/keyword 242..246 "open"
+    space/whitespace 246..247 " "
+    text/keyword 247..253 "import"
+    space/whitespace 253..254 " "
+    text/name 254..258 "Agda"
+    text/dot 258..259 "."
+    text/name 259..266 "Builtin"
+    text/dot 266..267 "."
+    text/name 267..271 "Bool"
+    space/whitespace 271..272 " "
+    text/keyword 272..277 "using"
+    space/whitespace 277..278 " "
+    text/left_paren 278..279 "("
+    text/name 279..283 "Bool"
+    text/semicolon 283..284 ";"
+    space/whitespace 284..285 " "
+    text/name 285..289 "true"
+    text/semicolon 289..290 ";"
+    space/whitespace 290..291 " "
+    text/name 291..296 "false"
+    text/right_paren 296..297 ")"
+    space/newline 297..298 "\n"
+    space/newline 298..299 "\n"
+    text/keyword 299..303 "data"
+    space/whitespace 303..304 " "
+    text/name 304..310 "IsTrue"
+    space/whitespace 310..311 " "
+    text/colon 311..312 ":"
+    space/whitespace 312..313 " "
+    text/name 313..317 "Bool"
+    space/whitespace 317..318 " "
+    text/arrow 318..321 "\xe2\x86\x92"
+    space/whitespace 321..322 " "
+    text/name 322..325 "Set"
+    space/whitespace 325..326 " "
+    text/keyword 326..331 "where"
+    space/newline 331..332 "\n"
+    space/whitespace 332..334 "  "
+    text/keyword 334..342 "instance"
+    space/newline 342..343 "\n"
+    space/whitespace 343..347 "    "
+    text/name 347..354 "itsTrue"
+    space/whitespace 354..355 " "
+    text/colon 355..356 ":"
+    space/whitespace 356..357 " "
+    text/name 357..363 "IsTrue"
+    space/whitespace 363..364 " "
+    text/name 364..368 "true"
+    space/newline 368..369 "\n"
+    space/newline 369..370 "\n"
+    text/name 370..377 "guarded"
+    space/whitespace 377..378 " "
+    text/colon 378..379 ":"
+    space/whitespace 379..380 " "
+    text/left_paren 380..381 "("
+    text/name 381..382 "b"
+    space/whitespace 382..383 " "
+    text/colon 383..384 ":"
+    space/whitespace 384..385 " "
+    text/name 385..389 "Bool"
+    text/right_paren 389..390 ")"
+    space/whitespace 390..391 " "
+    text/arrow 391..394 "\xe2\x86\x92"
+    space/whitespace 394..395 " "
+    text/left_brace 395..396 "{"
+    text/left_brace 396..397 "{"
+    text/name 397..403 "IsTrue"
+    space/whitespace 403..404 " "
+    text/name 404..405 "b"
+    text/right_brace 405..406 "}"
+    text/right_brace 406..407 "}"
+    space/whitespace 407..408 " "
+    text/arrow 408..411 "\xe2\x86\x92"
+    space/whitespace 411..412 " "
+    text/name 412..416 "Bool"
+    space/newline 416..417 "\n"
+    text/name 417..424 "guarded"
+    space/whitespace 424..425 " "
+    text/name 425..426 "b"
+    space/whitespace 426..427 " "
+    text/equals 427..428 "="
+    space/whitespace 428..429 " "
+    text/name 429..430 "b"
+    space/newline 430..431 "\n"
+    space/newline 431..432 "\n"
+    text/name 432..441 "unchecked"
+    space/whitespace 441..442 " "
+    text/colon 442..443 ":"
+    space/whitespace 443..444 " "
+    text/name 444..448 "Bool"
+    space/newline 448..449 "\n"
+    text/name 449..458 "unchecked"
+    space/whitespace 458..459 " "
+    text/equals 459..460 "="
+    space/whitespace 460..461 " "
+    text/name 461..468 "guarded"
+    space/whitespace 468..469 " "
+    text/name 469..474 "false"
+    space/newline 474..475 "\n"
+concrete
+  preamble
+    pragma anchor 70..104
+  module_header
+    name/ident 113..130
+  open_import anchor 242..246
+    module/ident 254..271
+    using
+      name 279..283
+      name 285..289
+      name 291..296
+  data anchor 299..303
+    name 304..310
+    type/arrow 313..325
+      domain/ident 313..317
+      codomain/ident 322..325
+    constructors
+      block instance anchor 334..342
+        signature explicit anchor 347..354
+          name 347..354
+          type/raw_app 357..368
+            argument/ident 357..363
+            argument/ident 364..368
+  signature explicit anchor 370..377
+    name 370..377
+    type/pi 380..416
+      binding explicit
+        name 381..382
+        type/ident 385..389
+      body/arrow 395..416
+        domain/double_braces 395..407
+          body/raw_app 397..405
+            argument/ident 397..403
+            argument/ident 404..405
+        codomain/ident 412..416
+  clause anchor 417..424
+    lhs/raw_app 417..426
+      argument/ident 417..424
+      argument/ident 425..426
+    rhs/ident 429..430
+  signature explicit anchor 432..441
+    name 432..441
+    type/ident 444..448
+  clause anchor 449..458
+    lhs/ident 449..458
+    rhs/raw_app 461..474
+      argument/ident 461..468
+      argument/ident 469..474

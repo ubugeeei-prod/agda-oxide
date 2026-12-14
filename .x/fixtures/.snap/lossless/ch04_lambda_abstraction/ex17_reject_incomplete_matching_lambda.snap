@@ -1,0 +1,78 @@
+== features/ch04_lambda_abstraction/ex17_reject_incomplete_matching_lambda.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..367
+    comment/line_comment 0..45 "-- feature: lambda_abstraction/pattern lambda"
+    space/newline 45..46 "\n"
+    comment/line_comment 46..63 "-- expect: reject"
+    space/newline 63..64 "\n"
+    comment/line_comment 64..110 "-- agda-error: Incomplete pattern matching for"
+    space/newline 110..111 "\n"
+    text/keyword 111..117 "module"
+    space/whitespace 117..118 " "
+    text/name 118..141 "ch04_lambda_abstraction"
+    text/dot 141..142 "."
+    text/name 142..180 "ex17_reject_incomplete_matching_lambda"
+    space/whitespace 180..181 " "
+    text/keyword 181..186 "where"
+    space/newline 186..187 "\n"
+    space/newline 187..188 "\n"
+    comment/line_comment 188..259 "-- A pattern lambda is a function definition, so its clauses must cover"
+    space/newline 259..260 "\n"
+    comment/line_comment 260..275 "-- every input."
+    space/newline 275..276 "\n"
+    space/newline 276..277 "\n"
+    text/keyword 277..281 "open"
+    space/whitespace 281..282 " "
+    text/keyword 282..288 "import"
+    space/whitespace 288..289 " "
+    text/name 289..293 "Agda"
+    text/dot 293..294 "."
+    text/name 294..301 "Builtin"
+    text/dot 301..302 "."
+    text/name 302..306 "Bool"
+    space/newline 306..307 "\n"
+    space/newline 307..308 "\n"
+    text/name 308..317 "only-true"
+    space/whitespace 317..318 " "
+    text/colon 318..319 ":"
+    space/whitespace 319..320 " "
+    text/name 320..324 "Bool"
+    space/whitespace 324..325 " "
+    text/arrow 325..328 "\xe2\x86\x92"
+    space/whitespace 328..329 " "
+    text/name 329..333 "Bool"
+    space/newline 333..334 "\n"
+    text/name 334..343 "only-true"
+    space/whitespace 343..344 " "
+    text/equals 344..345 "="
+    space/whitespace 345..346 " "
+    text/lambda 346..348 "\xce\xbb"
+    space/whitespace 348..349 " "
+    text/left_brace 349..350 "{"
+    space/whitespace 350..351 " "
+    text/name 351..355 "true"
+    space/whitespace 355..356 " "
+    text/arrow 356..359 "\xe2\x86\x92"
+    space/whitespace 359..360 " "
+    text/name 360..364 "true"
+    space/whitespace 364..365 " "
+    text/right_brace 365..366 "}"
+    space/newline 366..367 "\n"
+concrete
+  module_header
+    name/ident 118..180
+  open_import anchor 277..281
+    module/ident 289..306
+  signature explicit anchor 308..317
+    name 308..317
+    type/arrow 320..333
+      domain/ident 320..324
+      codomain/ident 329..333
+  clause anchor 334..343
+    lhs/ident 334..343
+    rhs/ext_lambda 346..366
+      lambda_clause
+        pattern/ident 351..355
+        body/ident 360..364

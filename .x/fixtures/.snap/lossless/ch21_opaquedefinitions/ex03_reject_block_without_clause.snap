@@ -1,0 +1,109 @@
+== features/ch21_opaquedefinitions/ex03_reject_block_without_clause.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..515
+    comment/line_comment 0..52 "-- feature: opaque_definitions/what_actually_unfolds"
+    space/newline 52..53 "\n"
+    comment/line_comment 53..70 "-- expect: reject"
+    space/newline 70..71 "\n"
+    comment/line_comment 71..104 "-- agda-error: x != 3 of type Nat"
+    space/newline 104..105 "\n"
+    comment/line_comment 105..181 "-- note: adapted from the Agda user manual (opaque-definitions), MIT license"
+    space/newline 181..182 "\n"
+    text/keyword 182..188 "module"
+    space/whitespace 188..189 " "
+    text/name 189..211 "ch21_opaquedefinitions"
+    text/dot 211..212 "."
+    text/name 212..244 "ex03_reject_block_without_clause"
+    space/whitespace 244..245 " "
+    text/keyword 245..250 "where"
+    space/newline 250..251 "\n"
+    space/newline 251..252 "\n"
+    comment/line_comment 252..322 "-- Unlike abstract blocks, opaque blocks are not grouped per module: a"
+    space/newline 322..323 "\n"
+    comment/line_comment 323..391 "-- second block in the same module unfolds nothing without a clause."
+    space/newline 391..392 "\n"
+    space/newline 392..393 "\n"
+    text/keyword 393..397 "open"
+    space/whitespace 397..398 " "
+    text/keyword 398..404 "import"
+    space/whitespace 404..405 " "
+    text/name 405..409 "Agda"
+    text/dot 409..410 "."
+    text/name 410..417 "Builtin"
+    text/dot 417..418 "."
+    text/name 418..421 "Nat"
+    space/newline 421..422 "\n"
+    text/keyword 422..426 "open"
+    space/whitespace 426..427 " "
+    text/keyword 427..433 "import"
+    space/whitespace 433..434 " "
+    text/name 434..438 "Agda"
+    text/dot 438..439 "."
+    text/name 439..446 "Builtin"
+    text/dot 446..447 "."
+    text/name 447..455 "Equality"
+    space/newline 455..456 "\n"
+    space/newline 456..457 "\n"
+    text/keyword 457..463 "opaque"
+    space/newline 463..464 "\n"
+    space/whitespace 464..466 "  "
+    text/name 466..467 "x"
+    space/whitespace 467..468 " "
+    text/colon 468..469 ":"
+    space/whitespace 469..470 " "
+    text/name 470..473 "Nat"
+    space/newline 473..474 "\n"
+    space/whitespace 474..476 "  "
+    text/name 476..477 "x"
+    space/whitespace 477..478 " "
+    text/equals 478..479 "="
+    space/whitespace 479..480 " "
+    text/decimal 480..481 "3"
+    space/newline 481..482 "\n"
+    space/newline 482..483 "\n"
+    text/keyword 483..489 "opaque"
+    space/newline 489..490 "\n"
+    space/whitespace 490..492 "  "
+    text/underscore 492..493 "_"
+    space/whitespace 493..494 " "
+    text/colon 494..495 ":"
+    space/whitespace 495..496 " "
+    text/name 496..497 "x"
+    space/whitespace 497..498 " "
+    text/name 498..501 "\xe2\x89\xa1"
+    space/whitespace 501..502 " "
+    text/decimal 502..503 "3"
+    space/newline 503..504 "\n"
+    space/whitespace 504..506 "  "
+    text/underscore 506..507 "_"
+    space/whitespace 507..508 " "
+    text/equals 508..509 "="
+    space/whitespace 509..510 " "
+    text/name 510..514 "refl"
+    space/newline 514..515 "\n"
+concrete
+  module_header
+    name/ident 189..244
+  open_import anchor 393..397
+    module/ident 405..421
+  open_import anchor 422..426
+    module/ident 434..455
+  block opaque anchor 457..463
+    signature explicit anchor 466..467
+      name 466..467
+      type/ident 470..473
+    clause anchor 476..477
+      lhs/ident 476..477
+      rhs/literal 480..481
+  block opaque anchor 483..489
+    signature explicit anchor 492..493
+      name 492..493
+      type/raw_app 496..503
+        argument/ident 496..497
+        argument/ident 498..501
+        argument/literal 502..503
+    clause anchor 506..507
+      lhs/underscore 506..507
+      rhs/ident 510..514

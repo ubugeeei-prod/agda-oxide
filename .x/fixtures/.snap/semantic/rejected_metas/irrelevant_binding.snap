@@ -1,0 +1,3 @@
+== rejected/metas/irrelevant_binding.agda
+exit 1
+rejected/metas/irrelevant_binding.agda:17:12: typing: unsolved metavariable: this implicit argument cannot be inferred

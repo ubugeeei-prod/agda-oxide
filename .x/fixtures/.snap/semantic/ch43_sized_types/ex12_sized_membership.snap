@@ -1,0 +1,493 @@
+== features/ch43_sized_types/ex12_sized_membership.agda
+exit 0
+agx-ir hir v2
+module ch43_sized_types.ex12_sized_membership [bytes=1099, own=7, checked=44]
+
+fn @Agda.Builtin.Size.SizeUniv : Setω[0] {
+  constant = SizeUniv
+}
+
+axiom @Agda.Builtin.Size.Size : SizeUniv
+
+axiom @"Agda.Builtin.Size.Size<_" : (_ : @Agda.Builtin.Size.Size) → SizeUniv
+
+axiom @"Agda.Builtin.Size.↑_" : (_ : @Agda.Builtin.Size.Size) → @Agda.Builtin.Size.Size
+
+axiom @Agda.Builtin.Size.∞ : @Agda.Builtin.Size.Size
+
+axiom @Agda.Builtin.Size._⊔ˢ_ : (_ : @Agda.Builtin.Size.Size) → (_ : @Agda.Builtin.Size.Size) → @Agda.Builtin.Size.Size
+
+data @Agda.Builtin.Bool.Bool : Set[@lzero] [params=0, indices=0, eta=false, defined=true] {
+  constructors [#Agda.Builtin.Bool.false, #Agda.Builtin.Bool.true]
+}
+
+ctor #Agda.Builtin.Bool.false : @Agda.Builtin.Bool.Bool [data=@Agda.Builtin.Bool.Bool, ordinal=0, params=0, fields=0]
+
+ctor #Agda.Builtin.Bool.true : @Agda.Builtin.Bool.Bool [data=@Agda.Builtin.Bool.Bool, ordinal=1, params=0, fields=0]
+
+data @Agda.Builtin.Equality._≡_ : {a : @Level} → {A : Set[%0]} → (x : %0) → (_ : %1) → Set[%3] [params=3, indices=1, eta=false, defined=true] {
+  constructors [#Agda.Builtin.Equality.refl]
+  positive [true, true, false]
+}
+
+ctor #Agda.Builtin.Equality.refl : {a : @Level} → {A : Set[%0]} → {x : %0} → @Agda.Builtin.Equality._≡_ %2 %1 %0 %0 [data=@Agda.Builtin.Equality._≡_, ordinal=0, params=3, fields=0]
+
+data @ch43_sized_types.ex07_bounded_size_list.List : (i : @Agda.Builtin.Size.Size) → (A : Set[@lzero]) → Set[@lzero] [params=2, indices=0, eta=false, defined=true] {
+  constructors [#"ch43_sized_types.ex07_bounded_size_list.[]", #ch43_sized_types.ex07_bounded_size_list._∷_]
+  positive [false, true]
+}
+
+ctor #"ch43_sized_types.ex07_bounded_size_list.[]" : {i : @Agda.Builtin.Size.Size} → {A : Set[@lzero]} → @ch43_sized_types.ex07_bounded_size_list.List %1 %0 [data=@ch43_sized_types.ex07_bounded_size_list.List, ordinal=0, params=2, fields=0]
+
+ctor #ch43_sized_types.ex07_bounded_size_list._∷_ : {i : @Agda.Builtin.Size.Size} → {A : Set[@lzero]} → {j : @"Agda.Builtin.Size.Size<_" %1} → (_ : %1) → (_ : @ch43_sized_types.ex07_bounded_size_list.List %1 %2) → @ch43_sized_types.ex07_bounded_size_list.List %4 %3 [data=@ch43_sized_types.ex07_bounded_size_list.List, ordinal=1, params=2, fields=3]
+
+fn @ch43_sized_types.ex07_bounded_size_list.map : {i : @Agda.Builtin.Size.Size} → {A : Set[@lzero]} → {B : Set[@lzero]} → (_ : (_ : %1) → %1) → (_ : @ch43_sized_types.ex07_bounded_size_list.List %3 %2) → @ch43_sized_types.ex07_bounded_size_list.List %4 %2 {
+  bind
+  bind
+  bind
+  bind
+  bind
+  split $4 : @ch43_sized_types.ex07_bounded_size_list.List {
+    | #"ch43_sized_types.ex07_bounded_size_list.[]" [ordinal=0, fields=0] → {
+      return #"ch43_sized_types.ex07_bounded_size_list.[]"
+    }
+    | #ch43_sized_types.ex07_bounded_size_list._∷_ [ordinal=1, fields=3] → {
+      bind = %2
+      bind = %2
+      bind = %2
+      return #ch43_sized_types.ex07_bounded_size_list._∷_ (?0 %10 %9 %8 %7 %5 %4 %3) (%7 %1) (@ch43_sized_types.ex07_bounded_size_list.map (?1 %10 %9 %8 %7 %5 %4 %3) (?2 %10 %9 %8 %7 %5 %4 %3) (?3 %10 %9 %8 %7 %5 %4 %3) %7 %0)
+    }
+  }
+}
+
+fn @ch43_sized_types.ex11_sized_languages._∨_ : (_ : @Agda.Builtin.Bool.Bool) → (_ : @Agda.Builtin.Bool.Bool) → @Agda.Builtin.Bool.Bool {
+  bind
+  split $0 : @Agda.Builtin.Bool.Bool {
+    | #Agda.Builtin.Bool.false [ordinal=0, fields=0] → {
+      bind
+      return %0
+    }
+    | #Agda.Builtin.Bool.true [ordinal=1, fields=0] → {
+      bind
+      return #Agda.Builtin.Bool.true
+    }
+  }
+}
+
+fn @ch43_sized_types.ex11_sized_languages._∧_ : (_ : @Agda.Builtin.Bool.Bool) → (_ : @Agda.Builtin.Bool.Bool) → @Agda.Builtin.Bool.Bool {
+  bind
+  split $0 : @Agda.Builtin.Bool.Bool {
+    | #Agda.Builtin.Bool.false [ordinal=0, fields=0] → {
+      bind
+      return #Agda.Builtin.Bool.false
+    }
+    | #Agda.Builtin.Bool.true [ordinal=1, fields=0] → {
+      bind
+      return %0
+    }
+  }
+}
+
+fn @ch43_sized_types.ex11_sized_languages.if_then_else_ : {A : Set[@lzero]} → (_ : @Agda.Builtin.Bool.Bool) → (_ : %1) → (_ : %2) → %3 {
+  bind
+  bind
+  split $1 : @Agda.Builtin.Bool.Bool {
+    | #Agda.Builtin.Bool.false [ordinal=0, fields=0] → {
+      bind
+      bind
+      return %0
+    }
+    | #Agda.Builtin.Bool.true [ordinal=1, fields=0] → {
+      bind
+      bind
+      return %1
+    }
+  }
+}
+
+record @ch43_sized_types.ex11_sized_languages.Lang : (i : @Agda.Builtin.Size.Size) → (A : Set[@lzero]) → Set[@lzero] [params=2, indices=0, eta=false, defined=true] {
+  constructors [#ch43_sized_types.ex11_sized_languages.Lang.constructor]
+  projections [@ch43_sized_types.ex11_sized_languages.Lang.ν, @ch43_sized_types.ex11_sized_languages.Lang.δ]
+  irrelevant [false, false]
+  positive [false, false]
+}
+
+ctor #ch43_sized_types.ex11_sized_languages.Lang.constructor : {i : @Agda.Builtin.Size.Size} → {A : Set[@lzero]} → (ν : @Agda.Builtin.Bool.Bool) → (δ : {j : @"Agda.Builtin.Size.Size<_" %2} → (_ : %2) → @ch43_sized_types.ex11_sized_languages.Lang %1 %3) → @ch43_sized_types.ex11_sized_languages.Lang %3 %2 [data=@ch43_sized_types.ex11_sized_languages.Lang, ordinal=0, params=2, fields=2]
+
+fn @ch43_sized_types.ex11_sized_languages.Lang.ν : {i : @Agda.Builtin.Size.Size} → {A : Set[@lzero]} → (r : @ch43_sized_types.ex11_sized_languages.Lang %1 %0) → @Agda.Builtin.Bool.Bool {
+  bind
+  bind
+  bind
+  return %0 .[@ch43_sized_types.ex11_sized_languages.Lang.ν, 0]
+}
+
+fn @ch43_sized_types.ex11_sized_languages.Lang.δ : {i : @Agda.Builtin.Size.Size} → {A : Set[@lzero]} → (r : @ch43_sized_types.ex11_sized_languages.Lang %1 %0) → {j : @"Agda.Builtin.Size.Size<_" %2} → (_ : %2) → @ch43_sized_types.ex11_sized_languages.Lang %1 %3 {
+  bind
+  bind
+  bind
+  return %0 .[@ch43_sized_types.ex11_sized_languages.Lang.δ, 1]
+}
+
+fn @ch43_sized_types.ex11_sized_languages.∅ : {i : @Agda.Builtin.Size.Size} → {A : Set[@lzero]} → @ch43_sized_types.ex11_sized_languages.Lang %1 %0 {
+  bind
+  bind
+  copattern @ch43_sized_types.ex11_sized_languages.Lang [@ch43_sized_types.ex11_sized_languages.∅-ν, @ch43_sized_types.ex11_sized_languages.∅-δ]
+}
+
+fn @ch43_sized_types.ex11_sized_languages.∅-ν : {i : @Agda.Builtin.Size.Size} → {A : Set[@lzero]} → @Agda.Builtin.Bool.Bool {
+  bind
+  bind
+  return #Agda.Builtin.Bool.false
+}
+
+fn @ch43_sized_types.ex11_sized_languages.∅-δ : {i : @Agda.Builtin.Size.Size} → {A : Set[@lzero]} → {j : @"Agda.Builtin.Size.Size<_" %1} → (_ : %1) → @ch43_sized_types.ex11_sized_languages.Lang %1 %2 {
+  bind
+  bind
+  bind
+  bind
+  return @ch43_sized_types.ex11_sized_languages.∅ (?4 %3 %2 %1 %0) (?5 %3 %2 %1 %0)
+}
+
+fn @ch43_sized_types.ex11_sized_languages.ε : {i : @Agda.Builtin.Size.Size} → {A : Set[@lzero]} → @ch43_sized_types.ex11_sized_languages.Lang %1 %0 {
+  bind
+  bind
+  copattern @ch43_sized_types.ex11_sized_languages.Lang [@ch43_sized_types.ex11_sized_languages.ε-ν, @ch43_sized_types.ex11_sized_languages.ε-δ]
+}
+
+fn @ch43_sized_types.ex11_sized_languages.ε-ν : {i : @Agda.Builtin.Size.Size} → {A : Set[@lzero]} → @Agda.Builtin.Bool.Bool {
+  bind
+  bind
+  return #Agda.Builtin.Bool.true
+}
+
+fn @ch43_sized_types.ex11_sized_languages.ε-δ : {i : @Agda.Builtin.Size.Size} → {A : Set[@lzero]} → {j : @"Agda.Builtin.Size.Size<_" %1} → (_ : %1) → @ch43_sized_types.ex11_sized_languages.Lang %1 %2 {
+  bind
+  bind
+  bind
+  bind
+  return @ch43_sized_types.ex11_sized_languages.∅ (?6 %3 %2 %1 %0) (?7 %3 %2 %1 %0)
+}
+
+fn @"ch43_sized_types.ex11_sized_languages._+_" : {i : @Agda.Builtin.Size.Size} → {A : Set[@lzero]} → (_ : @ch43_sized_types.ex11_sized_languages.Lang %1 %0) → (_ : @ch43_sized_types.ex11_sized_languages.Lang %2 %1) → @ch43_sized_types.ex11_sized_languages.Lang %3 %2 {
+  bind
+  bind
+  bind
+  bind
+  copattern @ch43_sized_types.ex11_sized_languages.Lang [@"ch43_sized_types.ex11_sized_languages._+_-ν", @"ch43_sized_types.ex11_sized_languages._+_-δ"]
+}
+
+fn @"ch43_sized_types.ex11_sized_languages._+_-ν" : {i : @Agda.Builtin.Size.Size} → {A : Set[@lzero]} → (_ : @ch43_sized_types.ex11_sized_languages.Lang %1 %0) → (_ : @ch43_sized_types.ex11_sized_languages.Lang %2 %1) → @Agda.Builtin.Bool.Bool {
+  bind
+  bind
+  bind
+  bind
+  return @ch43_sized_types.ex11_sized_languages._∨_ (@ch43_sized_types.ex11_sized_languages.Lang.ν (?8 %3 %2 %1 %0) (?9 %3 %2 %1 %0) %1) (@ch43_sized_types.ex11_sized_languages.Lang.ν (?10 %3 %2 %1 %0) (?11 %3 %2 %1 %0) %0)
+}
+
+fn @"ch43_sized_types.ex11_sized_languages._+_-δ" : {i : @Agda.Builtin.Size.Size} → {A : Set[@lzero]} → (_ : @ch43_sized_types.ex11_sized_languages.Lang %1 %0) → (_ : @ch43_sized_types.ex11_sized_languages.Lang %2 %1) → {j : @"Agda.Builtin.Size.Size<_" %3} → (_ : %3) → @ch43_sized_types.ex11_sized_languages.Lang %1 %4 {
+  bind
+  bind
+  bind
+  bind
+  bind
+  bind
+  return @"ch43_sized_types.ex11_sized_languages._+_" (?12 %5 %4 %3 %2 %1 %0) (?13 %5 %4 %3 %2 %1 %0) (@ch43_sized_types.ex11_sized_languages.Lang.δ (?14 %5 %4 %3 %2 %1 %0) (?15 %5 %4 %3 %2 %1 %0) %3 (?16 %5 %4 %3 %2 %1 %0) %0) (@ch43_sized_types.ex11_sized_languages.Lang.δ (?17 %5 %4 %3 %2 %1 %0) (?18 %5 %4 %3 %2 %1 %0) %2 (?19 %5 %4 %3 %2 %1 %0) %0)
+}
+
+fn @ch43_sized_types.ex11_sized_languages._·_ : {i : @Agda.Builtin.Size.Size} → {A : Set[@lzero]} → (_ : @ch43_sized_types.ex11_sized_languages.Lang %1 %0) → (_ : @ch43_sized_types.ex11_sized_languages.Lang %2 %1) → @ch43_sized_types.ex11_sized_languages.Lang %3 %2 {
+  bind
+  bind
+  bind
+  bind
+  copattern @ch43_sized_types.ex11_sized_languages.Lang [@ch43_sized_types.ex11_sized_languages._·_-ν, @ch43_sized_types.ex11_sized_languages._·_-δ]
+}
+
+fn @ch43_sized_types.ex11_sized_languages._·_-ν : {i : @Agda.Builtin.Size.Size} → {A : Set[@lzero]} → (_ : @ch43_sized_types.ex11_sized_languages.Lang %1 %0) → (_ : @ch43_sized_types.ex11_sized_languages.Lang %2 %1) → @Agda.Builtin.Bool.Bool {
+  bind
+  bind
+  bind
+  bind
+  return @ch43_sized_types.ex11_sized_languages._∧_ (@ch43_sized_types.ex11_sized_languages.Lang.ν (?20 %3 %2 %1 %0) (?21 %3 %2 %1 %0) %1) (@ch43_sized_types.ex11_sized_languages.Lang.ν (?22 %3 %2 %1 %0) (?23 %3 %2 %1 %0) %0)
+}
+
+fn @ch43_sized_types.ex11_sized_languages._·_-δ : {i : @Agda.Builtin.Size.Size} → {A : Set[@lzero]} → (_ : @ch43_sized_types.ex11_sized_languages.Lang %1 %0) → (_ : @ch43_sized_types.ex11_sized_languages.Lang %2 %1) → {j : @"Agda.Builtin.Size.Size<_" %3} → (_ : %3) → @ch43_sized_types.ex11_sized_languages.Lang %1 %4 {
+  bind
+  bind
+  bind
+  bind
+  bind
+  bind
+  return @ch43_sized_types.ex11_sized_languages.if_then_else_ (?24 %5 %4 %3 %2 %1 %0) (@ch43_sized_types.ex11_sized_languages.Lang.ν (?25 %5 %4 %3 %2 %1 %0) (?26 %5 %4 %3 %2 %1 %0) %3) (@"ch43_sized_types.ex11_sized_languages._+_" (?27 %5 %4 %3 %2 %1 %0) (?28 %5 %4 %3 %2 %1 %0) (@ch43_sized_types.ex11_sized_languages._·_ (?29 %5 %4 %3 %2 %1 %0) (?30 %5 %4 %3 %2 %1 %0) (@ch43_sized_types.ex11_sized_languages.Lang.δ (?31 %5 %4 %3 %2 %1 %0) (?32 %5 %4 %3 %2 %1 %0) %3 (?33 %5 %4 %3 %2 %1 %0) %0) %2) (@ch43_sized_types.ex11_sized_languages.Lang.δ (?34 %5 %4 %3 %2 %1 %0) (?35 %5 %4 %3 %2 %1 %0) %2 (?36 %5 %4 %3 %2 %1 %0) %0)) (@ch43_sized_types.ex11_sized_languages._·_ (?37 %5 %4 %3 %2 %1 %0) (?38 %5 %4 %3 %2 %1 %0) (@ch43_sized_types.ex11_sized_languages.Lang.δ (?39 %5 %4 %3 %2 %1 %0) (?40 %5 %4 %3 %2 %1 %0) %3 (?41 %5 %4 %3 %2 %1 %0) %0) %2)
+}
+
+fn @"ch43_sized_types.ex11_sized_languages._*" : {i : @Agda.Builtin.Size.Size} → {A : Set[@lzero]} → (_ : @ch43_sized_types.ex11_sized_languages.Lang %1 %0) → @ch43_sized_types.ex11_sized_languages.Lang %2 %1 {
+  bind
+  bind
+  bind
+  copattern @ch43_sized_types.ex11_sized_languages.Lang [@"ch43_sized_types.ex11_sized_languages._*-ν", @"ch43_sized_types.ex11_sized_languages._*-δ"]
+}
+
+fn @"ch43_sized_types.ex11_sized_languages._*-ν" : {i : @Agda.Builtin.Size.Size} → {A : Set[@lzero]} → (_ : @ch43_sized_types.ex11_sized_languages.Lang %1 %0) → @Agda.Builtin.Bool.Bool {
+  bind
+  bind
+  bind
+  return #Agda.Builtin.Bool.true
+}
+
+fn @"ch43_sized_types.ex11_sized_languages._*-δ" : {i : @Agda.Builtin.Size.Size} → {A : Set[@lzero]} → (_ : @ch43_sized_types.ex11_sized_languages.Lang %1 %0) → {j : @"Agda.Builtin.Size.Size<_" %2} → (_ : %2) → @ch43_sized_types.ex11_sized_languages.Lang %1 %3 {
+  bind
+  bind
+  bind
+  bind
+  bind
+  return @ch43_sized_types.ex11_sized_languages._·_ (?42 %4 %3 %2 %1 %0) (?43 %4 %3 %2 %1 %0) (@ch43_sized_types.ex11_sized_languages.Lang.δ (?44 %4 %3 %2 %1 %0) (?45 %4 %3 %2 %1 %0) %2 (?46 %4 %3 %2 %1 %0) %0) (@"ch43_sized_types.ex11_sized_languages._*" (?47 %4 %3 %2 %1 %0) (?48 %4 %3 %2 %1 %0) %2)
+}
+
+fn @ch43_sized_types.ex12_sized_membership._∈_ : {i : @Agda.Builtin.Size.Size} → {A : Set[@lzero]} → (_ : @ch43_sized_types.ex07_bounded_size_list.List %1 %0) → (_ : @ch43_sized_types.ex11_sized_languages.Lang %2 %1) → @Agda.Builtin.Bool.Bool {
+  bind
+  bind
+  bind
+  split $2 : @ch43_sized_types.ex07_bounded_size_list.List {
+    | #"ch43_sized_types.ex07_bounded_size_list.[]" [ordinal=0, fields=0] → {
+      bind
+      return @ch43_sized_types.ex11_sized_languages.Lang.ν (?49 %3 %2 %0) (?50 %3 %2 %0) %0
+    }
+    | #ch43_sized_types.ex07_bounded_size_list._∷_ [ordinal=1, fields=3] → {
+      bind = %2
+      bind = %2
+      bind = %2
+      bind
+      return @ch43_sized_types.ex12_sized_membership._∈_ (?51 %9 %8 %6 %5 %4 %0) (?52 %9 %8 %6 %5 %4 %0) %1 (@ch43_sized_types.ex11_sized_languages.Lang.δ (?53 %9 %8 %6 %5 %4 %0) (?54 %9 %8 %6 %5 %4 %0) %0 (?55 %9 %8 %6 %5 %4 %0) %2)
+    }
+  }
+}
+
+fn @ch43_sized_types.ex12_sized_membership.⟦_⟧ : {i : @Agda.Builtin.Size.Size} → (_ : @Agda.Builtin.Bool.Bool) → @ch43_sized_types.ex11_sized_languages.Lang %1 @Agda.Builtin.Bool.Bool {
+  bind
+  bind
+  copattern @ch43_sized_types.ex11_sized_languages.Lang [@ch43_sized_types.ex12_sized_membership.⟦_⟧-ν, @ch43_sized_types.ex12_sized_membership.⟦_⟧-δ]
+}
+
+fn @ch43_sized_types.ex12_sized_membership.⟦_⟧-ν : {i : @Agda.Builtin.Size.Size} → (_ : @Agda.Builtin.Bool.Bool) → @Agda.Builtin.Bool.Bool {
+  bind
+  bind
+  return #Agda.Builtin.Bool.false
+}
+
+fn @ch43_sized_types.ex12_sized_membership.⟦_⟧-δ : {i : @Agda.Builtin.Size.Size} → (_ : @Agda.Builtin.Bool.Bool) → {j : @"Agda.Builtin.Size.Size<_" %1} → (_ : @Agda.Builtin.Bool.Bool) → @ch43_sized_types.ex11_sized_languages.Lang %1 @Agda.Builtin.Bool.Bool {
+  bind
+  bind
+  split $1 : @Agda.Builtin.Bool.Bool {
+    | #Agda.Builtin.Bool.false [ordinal=0, fields=0] → {
+      bind
+      bind
+      split $3 : @Agda.Builtin.Bool.Bool {
+        | #Agda.Builtin.Bool.false [ordinal=0, fields=0] → {
+          return @ch43_sized_types.ex11_sized_languages.ε (?56 %3 %1) (?57 %3 %1)
+        }
+        | #Agda.Builtin.Bool.true [ordinal=1, fields=0] → {
+          return @ch43_sized_types.ex11_sized_languages.∅ (?58 %3 %1) (?59 %3 %1)
+        }
+      }
+    }
+    | #Agda.Builtin.Bool.true [ordinal=1, fields=0] → {
+      bind
+      bind
+      split $3 : @Agda.Builtin.Bool.Bool {
+        | #Agda.Builtin.Bool.false [ordinal=0, fields=0] → {
+          return @ch43_sized_types.ex11_sized_languages.∅ (?60 %3 %1) (?61 %3 %1)
+        }
+        | #Agda.Builtin.Bool.true [ordinal=1, fields=0] → {
+          return @ch43_sized_types.ex11_sized_languages.ε (?62 %3 %1) (?63 %3 %1)
+        }
+      }
+    }
+  }
+}
+
+fn @ch43_sized_types.ex12_sized_membership.bipBop : {i : @Agda.Builtin.Size.Size} → @ch43_sized_types.ex11_sized_languages.Lang %0 @Agda.Builtin.Bool.Bool {
+  bind
+  return @"ch43_sized_types.ex11_sized_languages._*" (?64 %0) (?65 %0) (@ch43_sized_types.ex11_sized_languages._·_ (?66 %0) (?67 %0) (@ch43_sized_types.ex12_sized_membership.⟦_⟧ (?68 %0) #Agda.Builtin.Bool.true) (@ch43_sized_types.ex12_sized_membership.⟦_⟧ (?69 %0) #Agda.Builtin.Bool.false))
+}
+
+fn @ch43_sized_types.ex12_sized_membership.accepted : @Agda.Builtin.Equality._≡_ ?70 ?71 (@ch43_sized_types.ex12_sized_membership._∈_ ?72 ?73 (#ch43_sized_types.ex07_bounded_size_list._∷_ ?74 #Agda.Builtin.Bool.true (#ch43_sized_types.ex07_bounded_size_list._∷_ ?75 #Agda.Builtin.Bool.false (#ch43_sized_types.ex07_bounded_size_list._∷_ ?76 #Agda.Builtin.Bool.true (#ch43_sized_types.ex07_bounded_size_list._∷_ ?77 #Agda.Builtin.Bool.false #"ch43_sized_types.ex07_bounded_size_list.[]")))) (@ch43_sized_types.ex12_sized_membership.bipBop ?78)) #Agda.Builtin.Bool.true {
+  return #Agda.Builtin.Equality.refl
+}
+
+fn @ch43_sized_types.ex12_sized_membership.rejected : @Agda.Builtin.Equality._≡_ ?79 ?80 (@ch43_sized_types.ex12_sized_membership._∈_ ?81 ?82 (#ch43_sized_types.ex07_bounded_size_list._∷_ ?83 #Agda.Builtin.Bool.true (#ch43_sized_types.ex07_bounded_size_list._∷_ ?84 #Agda.Builtin.Bool.true (#ch43_sized_types.ex07_bounded_size_list._∷_ ?85 #Agda.Builtin.Bool.false #"ch43_sized_types.ex07_bounded_size_list.[]"))) (@ch43_sized_types.ex12_sized_membership.bipBop ?86)) #Agda.Builtin.Bool.false {
+  return #Agda.Builtin.Equality.refl
+}
+
+?0 [token=185, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → λ (x) → λ (x) → λ (x) → %2 | []⟩
+
+?1 [token=191, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → λ (x) → λ (x) → λ (x) → %2 | []⟩
+
+?2 [token=191, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → λ (x) → λ (x) → λ (x) → %5 | []⟩
+
+?3 [token=191, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → λ (x) → λ (x) → λ (x) → %4 | []⟩
+
+?4 [token=294, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → %1 | []⟩
+
+?5 [token=294, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → %2 | []⟩
+
+?6 [token=341, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → %1 | []⟩
+
+?7 [token=341, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → %2 | []⟩
+
+?8 [token=425, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → %3 | []⟩
+
+?9 [token=425, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → %2 | []⟩
+
+?10 [token=431, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → %3 | []⟩
+
+?11 [token=431, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → %2 | []⟩
+
+?12 [token=449, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → λ (x) → λ (x) → %1 | []⟩
+
+?13 [token=449, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → λ (x) → λ (x) → %4 | []⟩
+
+?14 [token=449, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → λ (x) → λ (x) → @"Agda.Builtin.Size.↑_" %1 | []⟩
+
+?15 [token=449, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → λ (x) → λ (x) → %4 | []⟩
+
+?16 [token=449, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → λ (x) → λ (x) → %1 | []⟩
+
+?17 [token=457, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → λ (x) → λ (x) → @"Agda.Builtin.Size.↑_" %1 | []⟩
+
+?18 [token=457, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → λ (x) → λ (x) → %4 | []⟩
+
+?19 [token=457, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → λ (x) → λ (x) → %1 | []⟩
+
+?20 [token=520, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → %3 | []⟩
+
+?21 [token=520, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → %2 | []⟩
+
+?22 [token=526, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → %3 | []⟩
+
+?23 [token=526, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → %2 | []⟩
+
+?24 [token=544, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → λ (x) → λ (x) → @ch43_sized_types.ex11_sized_languages.Lang (?27 %5 %4 %3 %2 %1 %0) (?28 %5 %4 %3 %2 %1 %0) | []⟩
+
+?25 [token=546, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → λ (x) → λ (x) → %5 | []⟩
+
+?26 [token=546, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → λ (x) → λ (x) → %4 | []⟩
+
+?27 [token=552, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → λ (x) → λ (x) → %1 | []⟩
+
+?28 [token=552, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → λ (x) → λ (x) → %4 | []⟩
+
+?29 [token=552, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → λ (x) → λ (x) → %1 | []⟩
+
+?30 [token=552, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → λ (x) → λ (x) → ?28 %5 %4 %3 %2 %1 %0 | []⟩
+
+?31 [token=552, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → λ (x) → λ (x) → @"Agda.Builtin.Size.↑_" %1 | []⟩
+
+?32 [token=552, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → λ (x) → λ (x) → ?28 %5 %4 %3 %2 %1 %0 | []⟩
+
+?33 [token=552, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → λ (x) → λ (x) → %1 | []⟩
+
+?34 [token=564, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → λ (x) → λ (x) → @"Agda.Builtin.Size.↑_" %1 | []⟩
+
+?35 [token=564, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → λ (x) → λ (x) → %4 | []⟩
+
+?36 [token=564, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → λ (x) → λ (x) → %1 | []⟩
+
+?37 [token=572, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → λ (x) → λ (x) → %1 | []⟩
+
+?38 [token=572, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → λ (x) → λ (x) → %4 | []⟩
+
+?39 [token=572, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → λ (x) → λ (x) → @"Agda.Builtin.Size.↑_" %1 | []⟩
+
+?40 [token=572, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → λ (x) → λ (x) → %4 | []⟩
+
+?41 [token=572, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → λ (x) → λ (x) → %1 | []⟩
+
+?42 [token=643, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → λ (x) → %1 | []⟩
+
+?43 [token=643, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → λ (x) → %3 | []⟩
+
+?44 [token=643, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → λ (x) → @"Agda.Builtin.Size.↑_" %1 | []⟩
+
+?45 [token=643, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → λ (x) → %3 | []⟩
+
+?46 [token=643, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → λ (x) → %1 | []⟩
+
+?47 [token=651, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → λ (x) → %1 | []⟩
+
+?48 [token=651, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → λ (x) → %3 | []⟩
+
+?49 [token=117, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → %2 | []⟩
+
+?50 [token=117, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → %1 | []⟩
+
+?51 [token=135, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → λ (x) → λ (x) → %3 | []⟩
+
+?52 [token=135, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → λ (x) → λ (x) → %4 | []⟩
+
+?53 [token=139, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → λ (x) → λ (x) → @"Agda.Builtin.Size.↑_" %3 | []⟩
+
+?54 [token=139, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → λ (x) → λ (x) → %4 | []⟩
+
+?55 [token=139, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → λ (x) → λ (x) → %3 | []⟩
+
+?56 [token=194, frozen=false, kept=false] = λ (x) → ⟨λ (x) → %0 | []⟩
+
+?57 [token=194, frozen=false, kept=false] = λ (x) → ⟨λ (x) → @Agda.Builtin.Bool.Bool | []⟩
+
+?58 [token=222, frozen=false, kept=false] = λ (x) → ⟨λ (x) → %0 | []⟩
+
+?59 [token=222, frozen=false, kept=false] = λ (x) → ⟨λ (x) → @Agda.Builtin.Bool.Bool | []⟩
+
+?60 [token=236, frozen=false, kept=false] = λ (x) → ⟨λ (x) → %0 | []⟩
+
+?61 [token=236, frozen=false, kept=false] = λ (x) → ⟨λ (x) → @Agda.Builtin.Bool.Bool | []⟩
+
+?62 [token=208, frozen=false, kept=false] = λ (x) → ⟨λ (x) → %0 | []⟩
+
+?63 [token=208, frozen=false, kept=false] = λ (x) → ⟨λ (x) → @Agda.Builtin.Bool.Bool | []⟩
+
+?64 [token=263, frozen=false, kept=false] = λ (x) → ⟨%0 | []⟩
+
+?65 [token=263, frozen=false, kept=false] = λ (x) → ⟨@Agda.Builtin.Bool.Bool | []⟩
+
+?66 [token=264, frozen=false, kept=false] = λ (x) → ⟨%0 | []⟩
+
+?67 [token=264, frozen=false, kept=false] = λ (x) → ⟨@Agda.Builtin.Bool.Bool | []⟩
+
+?68 [token=264, frozen=false, kept=false] = λ (x) → ⟨%0 | []⟩
+
+?69 [token=272, frozen=false, kept=false] = λ (x) → ⟨%0 | []⟩
+
+?70 [token=286, frozen=false, kept=false] = level[0]
+
+?71 [token=286, frozen=false, kept=false] = @Agda.Builtin.Bool.Bool
+
+?72 [token=286, frozen=false, kept=false] = @Agda.Builtin.Size.∞
+
+?73 [token=286, frozen=false, kept=false] = @Agda.Builtin.Bool.Bool
+
+?74 [token=287, frozen=false, kept=false] = @Agda.Builtin.Size.∞
+
+?75 [token=291, frozen=false, kept=false] = @Agda.Builtin.Size.∞
+
+?76 [token=295, frozen=false, kept=false] = @Agda.Builtin.Size.∞
+
+?77 [token=299, frozen=false, kept=false] = @Agda.Builtin.Size.∞
+
+?78 [token=308, frozen=false, kept=false] = @Agda.Builtin.Size.∞
+
+?79 [token=325, frozen=false, kept=false] = level[0]
+
+?80 [token=325, frozen=false, kept=false] = @Agda.Builtin.Bool.Bool
+
+?81 [token=325, frozen=false, kept=false] = @Agda.Builtin.Size.∞
+
+?82 [token=325, frozen=false, kept=false] = @Agda.Builtin.Bool.Bool
+
+?83 [token=326, frozen=false, kept=false] = @Agda.Builtin.Size.∞
+
+?84 [token=330, frozen=false, kept=false] = @Agda.Builtin.Size.∞
+
+?85 [token=334, frozen=false, kept=false] = @Agda.Builtin.Size.∞
+
+?86 [token=343, frozen=false, kept=false] = @Agda.Builtin.Size.∞

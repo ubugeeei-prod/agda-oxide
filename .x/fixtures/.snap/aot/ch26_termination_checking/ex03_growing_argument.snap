@@ -1,0 +1,3 @@
+== features/ch26_termination_checking/ex03_growing_argument.agda
+exit 1
+features/ch26_termination_checking/ex03_growing_argument.agda:12:1: typing: termination checking failed for up: a recursive call does not decrease any argument

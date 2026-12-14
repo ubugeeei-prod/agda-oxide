@@ -1,0 +1,155 @@
+== features/ch45_cubical/ex36_transp_parameterised_line.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..541
+    comment/pragma 0..25 "{-# OPTIONS --cubical #-}"
+    space/newline 25..26 "\n"
+    comment/line_comment 26..55 "-- feature: cubical/transport"
+    space/newline 55..56 "\n"
+    comment/line_comment 56..73 "-- expect: reject"
+    space/newline 73..74 "\n"
+    comment/line_comment 74..115 "-- agda-error: \xcf\x86 x != x of type List Nat"
+    space/newline 115..116 "\n"
+    text/keyword 116..122 "module"
+    space/whitespace 122..123 " "
+    text/name 123..135 "ch45_cubical"
+    text/dot 135..136 "."
+    text/name 136..166 "ex36_transp_parameterised_line"
+    space/whitespace 166..167 " "
+    text/keyword 167..172 "where"
+    space/newline 172..173 "\n"
+    space/newline 173..174 "\n"
+    comment/line_comment 174..245 "-- A datatype with parameters is not closed: transport along a constant"
+    space/newline 245..246 "\n"
+    comment/line_comment 246..319 "-- line of `List Nat` stays stuck on a variable, so `refl` does not prove"
+    space/newline 319..320 "\n"
+    comment/line_comment 320..347 "-- that it is the identity."
+    space/newline 347..348 "\n"
+    space/newline 348..349 "\n"
+    text/keyword 349..353 "open"
+    space/whitespace 353..354 " "
+    text/keyword 354..360 "import"
+    space/whitespace 360..361 " "
+    text/name 361..365 "Agda"
+    text/dot 365..366 "."
+    text/name 366..373 "Builtin"
+    text/dot 373..374 "."
+    text/name 374..378 "List"
+    space/newline 378..379 "\n"
+    text/keyword 379..383 "open"
+    space/whitespace 383..384 " "
+    text/keyword 384..390 "import"
+    space/whitespace 390..391 " "
+    text/name 391..395 "Agda"
+    text/dot 395..396 "."
+    text/name 396..403 "Builtin"
+    text/dot 403..404 "."
+    text/name 404..407 "Nat"
+    space/newline 407..408 "\n"
+    text/keyword 408..412 "open"
+    space/whitespace 412..413 " "
+    text/keyword 413..419 "import"
+    space/whitespace 419..420 " "
+    text/name 420..432 "ch45_cubical"
+    text/dot 432..433 "."
+    text/name 433..449 "ex01_path_basics"
+    space/newline 449..450 "\n"
+    space/newline 450..451 "\n"
+    text/name 451..455 "list"
+    space/whitespace 455..456 " "
+    text/colon 456..457 ":"
+    space/whitespace 457..458 " "
+    text/left_paren 458..459 "("
+    text/name 459..461 "\xcf\x86"
+    space/whitespace 461..462 " "
+    text/colon 462..463 ":"
+    space/whitespace 463..464 " "
+    text/name 464..465 "I"
+    text/right_paren 465..466 ")"
+    space/whitespace 466..467 " "
+    text/left_paren 467..468 "("
+    text/name 468..469 "x"
+    space/whitespace 469..470 " "
+    text/colon 470..471 ":"
+    space/whitespace 471..472 " "
+    text/name 472..476 "List"
+    space/whitespace 476..477 " "
+    text/name 477..480 "Nat"
+    text/right_paren 480..481 ")"
+    space/whitespace 481..482 " "
+    text/arrow 482..485 "\xe2\x86\x92"
+    space/whitespace 485..486 " "
+    text/name 486..492 "transp"
+    space/whitespace 492..493 " "
+    text/left_paren 493..494 "("
+    text/lambda 494..496 "\xce\xbb"
+    space/whitespace 496..497 " "
+    text/underscore 497..498 "_"
+    space/whitespace 498..499 " "
+    text/arrow 499..502 "\xe2\x86\x92"
+    space/whitespace 502..503 " "
+    text/name 503..507 "List"
+    space/whitespace 507..508 " "
+    text/name 508..511 "Nat"
+    text/right_paren 511..512 ")"
+    space/whitespace 512..513 " "
+    text/name 513..515 "\xcf\x86"
+    space/whitespace 515..516 " "
+    text/name 516..517 "x"
+    space/whitespace 517..518 " "
+    text/name 518..521 "\xe2\x89\xa1"
+    space/whitespace 521..522 " "
+    text/name 522..523 "x"
+    space/newline 523..524 "\n"
+    text/name 524..528 "list"
+    space/whitespace 528..529 " "
+    text/name 529..531 "\xcf\x86"
+    space/whitespace 531..532 " "
+    text/name 532..533 "x"
+    space/whitespace 533..534 " "
+    text/equals 534..535 "="
+    space/whitespace 535..536 " "
+    text/name 536..540 "refl"
+    space/newline 540..541 "\n"
+concrete
+  preamble
+    pragma anchor 0..25
+  module_header
+    name/ident 123..166
+  open_import anchor 349..353
+    module/ident 361..378
+  open_import anchor 379..383
+    module/ident 391..407
+  open_import anchor 408..412
+    module/ident 420..449
+  signature explicit anchor 451..455
+    name 451..455
+    type/pi 458..523
+      binding explicit
+        name 459..461
+        type/ident 464..465
+      binding explicit
+        name 468..469
+        type/raw_app 472..480
+          argument/ident 472..476
+          argument/ident 477..480
+      body/raw_app 486..523
+        argument/ident 486..492
+        argument/paren 493..512
+          body/lambda 494..511
+            binding explicit
+              name 497..498
+            body/raw_app 503..511
+              argument/ident 503..507
+              argument/ident 508..511
+        argument/ident 513..515
+        argument/ident 516..517
+        argument/ident 518..521
+        argument/ident 522..523
+  clause anchor 524..528
+    lhs/raw_app 524..533
+      argument/ident 524..528
+      argument/ident 529..531
+      argument/ident 532..533
+    rhs/ident 536..540

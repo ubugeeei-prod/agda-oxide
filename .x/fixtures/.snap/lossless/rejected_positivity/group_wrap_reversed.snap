@@ -1,0 +1,117 @@
+== rejected/positivity/group_wrap_reversed.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..339
+    comment/line_comment 0..68 "-- Pinned Agda 2.8.0 rejects this module with [NotStrictlyPositive]."
+    space/newline 68..69 "\n"
+    space/newline 69..70 "\n"
+    comment/pragma 70..104 "{-# OPTIONS --safe --without-K #-}"
+    space/newline 104..105 "\n"
+    text/keyword 105..111 "module"
+    space/whitespace 111..112 " "
+    text/name 112..131 "group_wrap_reversed"
+    space/whitespace 131..132 " "
+    text/keyword 132..137 "where"
+    space/newline 137..138 "\n"
+    space/newline 138..139 "\n"
+    comment/line_comment 139..194 "-- The record with the negative field is defined first."
+    space/newline 194..195 "\n"
+    text/keyword 195..199 "data"
+    space/whitespace 199..200 " "
+    text/name 200..203 "\xe2\x8a\xa5"
+    space/whitespace 203..204 " "
+    text/colon 204..205 ":"
+    space/whitespace 205..206 " "
+    text/name 206..209 "Set"
+    space/whitespace 209..210 " "
+    text/keyword 210..215 "where"
+    space/newline 215..216 "\n"
+    space/newline 216..217 "\n"
+    text/keyword 217..221 "data"
+    space/whitespace 221..222 " "
+    text/name 222..225 "Bad"
+    space/whitespace 225..226 " "
+    text/colon 226..227 ":"
+    space/whitespace 227..228 " "
+    text/name 228..231 "Set"
+    space/newline 231..232 "\n"
+    text/keyword 232..238 "record"
+    space/whitespace 238..239 " "
+    text/name 239..243 "Wrap"
+    space/whitespace 243..244 " "
+    text/colon 244..245 ":"
+    space/whitespace 245..246 " "
+    text/name 246..249 "Set"
+    space/newline 249..250 "\n"
+    space/newline 250..251 "\n"
+    text/keyword 251..257 "record"
+    space/whitespace 257..258 " "
+    text/name 258..262 "Wrap"
+    space/whitespace 262..263 " "
+    text/keyword 263..268 "where"
+    space/newline 268..269 "\n"
+    space/whitespace 269..271 "  "
+    text/keyword 271..276 "field"
+    space/newline 276..277 "\n"
+    space/whitespace 277..281 "    "
+    text/name 281..287 "unwrap"
+    space/whitespace 287..288 " "
+    text/colon 288..289 ":"
+    space/whitespace 289..290 " "
+    text/name 290..293 "Bad"
+    space/whitespace 293..294 " "
+    text/arrow 294..297 "\xe2\x86\x92"
+    space/whitespace 297..298 " "
+    text/name 298..301 "\xe2\x8a\xa5"
+    space/newline 301..302 "\n"
+    space/newline 302..303 "\n"
+    text/keyword 303..307 "data"
+    space/whitespace 307..308 " "
+    text/name 308..311 "Bad"
+    space/whitespace 311..312 " "
+    text/keyword 312..317 "where"
+    space/newline 317..318 "\n"
+    space/whitespace 318..320 "  "
+    text/name 320..323 "bad"
+    space/whitespace 323..324 " "
+    text/colon 324..325 ":"
+    space/whitespace 325..326 " "
+    text/name 326..330 "Wrap"
+    space/whitespace 330..331 " "
+    text/arrow 331..334 "\xe2\x86\x92"
+    space/whitespace 334..335 " "
+    text/name 335..338 "Bad"
+    space/newline 338..339 "\n"
+concrete
+  preamble
+    pragma anchor 70..104
+  module_header
+    name/ident 112..131
+  data anchor 195..199
+    name 200..203
+    type/ident 206..209
+    constructors
+  data anchor 217..221
+    name 222..225
+    type/ident 228..231
+  record anchor 232..238
+    name 239..243
+    type/ident 246..249
+  record anchor 251..257
+    name 258..262
+    record_body
+      block field anchor 271..276
+        signature explicit anchor 281..287
+          name 281..287
+          type/arrow 290..301
+            domain/ident 290..293
+            codomain/ident 298..301
+  data anchor 303..307
+    name 308..311
+    constructors
+      signature explicit anchor 320..323
+        name 320..323
+        type/arrow 326..338
+          domain/ident 326..330
+          codomain/ident 335..338

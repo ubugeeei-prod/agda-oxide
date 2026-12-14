@@ -1,0 +1,85 @@
+== features/ch43_sized_types/ex10_size_lt_irreflexive.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..419
+    comment/pragma 0..29 "{-# OPTIONS --sized-types #-}"
+    space/newline 29..30 "\n"
+    comment/line_comment 30..61 "-- feature: sized-types/size-lt"
+    space/newline 61..62 "\n"
+    comment/line_comment 62..79 "-- expect: reject"
+    space/newline 79..80 "\n"
+    comment/line_comment 80..147 "-- agda-error: when checking that the expression i has type Size< i"
+    space/newline 147..148 "\n"
+    text/keyword 148..154 "module"
+    space/whitespace 154..155 " "
+    text/name 155..171 "ch43_sized_types"
+    text/dot 171..172 "."
+    text/name 172..196 "ex10_size_lt_irreflexive"
+    space/whitespace 196..197 " "
+    text/keyword 197..202 "where"
+    space/newline 202..203 "\n"
+    space/newline 203..204 "\n"
+    comment/line_comment 204..275 "-- `Size< i` holds only sizes strictly below `i`, so a size variable is"
+    space/newline 275..276 "\n"
+    comment/line_comment 276..343 "-- not below itself. A finite size cannot witness its own decrease."
+    space/newline 343..344 "\n"
+    space/newline 344..345 "\n"
+    text/keyword 345..349 "open"
+    space/whitespace 349..350 " "
+    text/keyword 350..356 "import"
+    space/whitespace 356..357 " "
+    text/name 357..361 "Agda"
+    text/dot 361..362 "."
+    text/name 362..369 "Builtin"
+    text/dot 369..370 "."
+    text/name 370..374 "Size"
+    space/newline 374..375 "\n"
+    space/newline 375..376 "\n"
+    text/name 376..381 "below"
+    space/whitespace 381..382 " "
+    text/colon 382..383 ":"
+    space/whitespace 383..384 " "
+    text/left_paren 384..385 "("
+    text/name 385..386 "i"
+    space/whitespace 386..387 " "
+    text/colon 387..388 ":"
+    space/whitespace 388..389 " "
+    text/name 389..393 "Size"
+    text/right_paren 393..394 ")"
+    space/whitespace 394..395 " "
+    text/arrow 395..398 "\xe2\x86\x92"
+    space/whitespace 398..399 " "
+    text/name 399..404 "Size<"
+    space/whitespace 404..405 " "
+    text/name 405..406 "i"
+    space/newline 406..407 "\n"
+    text/name 407..412 "below"
+    space/whitespace 412..413 " "
+    text/name 413..414 "i"
+    space/whitespace 414..415 " "
+    text/equals 415..416 "="
+    space/whitespace 416..417 " "
+    text/name 417..418 "i"
+    space/newline 418..419 "\n"
+concrete
+  preamble
+    pragma anchor 0..29
+  module_header
+    name/ident 155..196
+  open_import anchor 345..349
+    module/ident 357..374
+  signature explicit anchor 376..381
+    name 376..381
+    type/pi 384..406
+      binding explicit
+        name 385..386
+        type/ident 389..393
+      body/raw_app 399..406
+        argument/ident 399..404
+        argument/ident 405..406
+  clause anchor 407..412
+    lhs/raw_app 407..414
+      argument/ident 407..412
+      argument/ident 413..414
+    rhs/ident 417..418

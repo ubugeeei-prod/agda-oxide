@@ -1,0 +1,80 @@
+== features/ch04_lambda_abstraction/ex10_irrelevant_binder.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..275
+    comment/line_comment 0..41 "-- feature: lambda_abstraction/modalities"
+    space/newline 41..42 "\n"
+    comment/line_comment 42..59 "-- expect: accept"
+    space/newline 59..60 "\n"
+    text/keyword 60..66 "module"
+    space/whitespace 66..67 " "
+    text/name 67..90 "ch04_lambda_abstraction"
+    text/dot 90..91 "."
+    text/name 91..113 "ex10_irrelevant_binder"
+    space/whitespace 113..114 " "
+    text/keyword 114..119 "where"
+    space/newline 119..120 "\n"
+    space/newline 120..121 "\n"
+    comment/line_comment 121..188 "-- A lambda binder may carry a modality. A dot marks it irrelevant."
+    space/newline 188..189 "\n"
+    space/newline 189..190 "\n"
+    text/keyword 190..194 "open"
+    space/whitespace 194..195 " "
+    text/keyword 195..201 "import"
+    space/whitespace 201..202 " "
+    text/name 202..206 "Agda"
+    text/dot 206..207 "."
+    text/name 207..214 "Builtin"
+    text/dot 214..215 "."
+    text/name 215..218 "Nat"
+    space/newline 218..219 "\n"
+    space/newline 219..220 "\n"
+    text/name 220..228 "constant"
+    space/whitespace 228..229 " "
+    text/colon 229..230 ":"
+    space/whitespace 230..231 " "
+    text/dot 231..232 "."
+    text/name 232..235 "Nat"
+    space/whitespace 235..236 " "
+    text/arrow 236..239 "\xe2\x86\x92"
+    space/whitespace 239..240 " "
+    text/name 240..243 "Nat"
+    space/newline 243..244 "\n"
+    text/name 244..252 "constant"
+    space/whitespace 252..253 " "
+    text/equals 253..254 "="
+    space/whitespace 254..255 " "
+    text/lambda 255..257 "\xce\xbb"
+    space/whitespace 257..258 " "
+    text/dot 258..259 "."
+    text/left_paren 259..260 "("
+    text/name 260..261 "n"
+    space/whitespace 261..262 " "
+    text/colon 262..263 ":"
+    space/whitespace 263..264 " "
+    text/name 264..267 "Nat"
+    text/right_paren 267..268 ")"
+    space/whitespace 268..269 " "
+    text/arrow 269..272 "\xe2\x86\x92"
+    space/whitespace 272..273 " "
+    text/decimal 273..274 "7"
+    space/newline 274..275 "\n"
+concrete
+  module_header
+    name/ident 67..113
+  open_import anchor 190..194
+    module/ident 202..218
+  signature explicit anchor 220..228
+    name 220..228
+    type/arrow 231..243
+      domain/dot 231..235
+        body/ident 232..235
+      codomain/ident 240..243
+  clause anchor 244..252
+    lhs/ident 244..252
+    rhs/lambda 255..274
+      binding explicit irrelevant
+        name 260..261
+        type/ident 264..267
+      body/literal 273..274

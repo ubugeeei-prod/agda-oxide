@@ -1,0 +1,3 @@
+== features/ch02_core_language/ex15_reject_parse_error.agda
+exit 1
+features/ch02_core_language/ex15_reject_parse_error.agda:9:1: syntax: expected an expression

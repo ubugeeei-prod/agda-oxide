@@ -1,0 +1,49 @@
+== rejected/metas/unsolved_meta.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..152
+    comment/line_comment 0..70 "-- Pinned Agda 2.8.0 rejects this module with [UnsolvedMetaVariables]."
+    space/newline 70..71 "\n"
+    space/newline 71..72 "\n"
+    text/keyword 72..78 "module"
+    space/whitespace 78..79 " "
+    text/name 79..92 "unsolved_meta"
+    space/whitespace 92..93 " "
+    text/keyword 93..98 "where"
+    space/newline 98..99 "\n"
+    space/newline 99..100 "\n"
+    text/keyword 100..104 "open"
+    space/whitespace 104..105 " "
+    text/keyword 105..111 "import"
+    space/whitespace 111..112 " "
+    text/name 112..116 "Agda"
+    text/dot 116..117 "."
+    text/name 117..124 "Builtin"
+    text/dot 124..125 "."
+    text/name 125..128 "Nat"
+    space/newline 128..129 "\n"
+    space/newline 129..130 "\n"
+    text/name 130..135 "guess"
+    space/whitespace 135..136 " "
+    text/colon 136..137 ":"
+    space/whitespace 137..138 " "
+    text/name 138..141 "Nat"
+    space/newline 141..142 "\n"
+    text/name 142..147 "guess"
+    space/whitespace 147..148 " "
+    text/equals 148..149 "="
+    space/whitespace 149..150 " "
+    text/underscore 150..151 "_"
+    space/newline 151..152 "\n"
+concrete
+  module_header
+    name/ident 79..92
+  open_import anchor 100..104
+    module/ident 112..128
+  signature explicit anchor 130..135
+    name 130..135
+    type/ident 138..141
+  clause anchor 142..147
+    lhs/ident 142..147
+    rhs/underscore 150..151

@@ -1,0 +1,3 @@
+== sibling_builtins.agda
+exit 1
+sibling_builtins.agda:7:1: typing: module not found: sibling_builtins.own_nat

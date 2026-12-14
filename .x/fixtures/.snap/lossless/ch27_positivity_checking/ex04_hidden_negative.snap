@@ -1,0 +1,87 @@
+== features/ch27_positivity_checking/ex04_hidden_negative.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..324
+    comment/line_comment 0..51 "-- feature: positivity_checking/negative_occurrence"
+    space/newline 51..52 "\n"
+    comment/line_comment 52..69 "-- expect: reject"
+    space/newline 69..70 "\n"
+    comment/line_comment 70..106 "-- agda-error: [NotStrictlyPositive]"
+    space/newline 106..107 "\n"
+    comment/line_comment 107..184 "-- An occurrence in the domain of an implicit function type is also negative."
+    space/newline 184..185 "\n"
+    text/keyword 185..191 "module"
+    space/whitespace 191..192 " "
+    text/name 192..216 "ch27_positivity_checking"
+    text/dot 216..217 "."
+    text/name 217..237 "ex04_hidden_negative"
+    space/whitespace 237..238 " "
+    text/keyword 238..243 "where"
+    space/newline 243..244 "\n"
+    space/newline 244..245 "\n"
+    text/keyword 245..249 "data"
+    space/whitespace 249..250 " "
+    text/name 250..253 "\xe2\x8a\xa5"
+    space/whitespace 253..254 " "
+    text/colon 254..255 ":"
+    space/whitespace 255..256 " "
+    text/name 256..259 "Set"
+    space/whitespace 259..260 " "
+    text/keyword 260..265 "where"
+    space/newline 265..266 "\n"
+    space/newline 266..267 "\n"
+    text/keyword 267..271 "data"
+    space/whitespace 271..272 " "
+    text/name 272..275 "Bad"
+    space/whitespace 275..276 " "
+    text/colon 276..277 ":"
+    space/whitespace 277..278 " "
+    text/name 278..281 "Set"
+    space/whitespace 281..282 " "
+    text/keyword 282..287 "where"
+    space/newline 287..288 "\n"
+    space/whitespace 288..290 "  "
+    text/name 290..293 "bad"
+    space/whitespace 293..294 " "
+    text/colon 294..295 ":"
+    space/whitespace 295..296 " "
+    text/left_paren 296..297 "("
+    text/left_brace 297..298 "{"
+    text/name 298..299 "b"
+    space/whitespace 299..300 " "
+    text/colon 300..301 ":"
+    space/whitespace 301..302 " "
+    text/name 302..305 "Bad"
+    text/right_brace 305..306 "}"
+    space/whitespace 306..307 " "
+    text/arrow 307..310 "\xe2\x86\x92"
+    space/whitespace 310..311 " "
+    text/name 311..314 "\xe2\x8a\xa5"
+    text/right_paren 314..315 ")"
+    space/whitespace 315..316 " "
+    text/arrow 316..319 "\xe2\x86\x92"
+    space/whitespace 319..320 " "
+    text/name 320..323 "Bad"
+    space/newline 323..324 "\n"
+concrete
+  module_header
+    name/ident 192..237
+  data anchor 245..249
+    name 250..253
+    type/ident 256..259
+    constructors
+  data anchor 267..271
+    name 272..275
+    type/ident 278..281
+    constructors
+      signature explicit anchor 290..293
+        name 290..293
+        type/arrow 296..323
+          domain/paren 296..315
+            body/pi 297..314
+              binding implicit
+                name 298..299
+                type/ident 302..305
+              body/ident 311..314
+          codomain/ident 320..323

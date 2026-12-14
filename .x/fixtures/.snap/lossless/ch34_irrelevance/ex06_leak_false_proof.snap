@@ -1,0 +1,184 @@
+== features/ch34_irrelevance/ex06_leak_false_proof.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..597
+    comment/line_comment 0..36 "-- feature: irrelevance/restrictions"
+    space/newline 36..37 "\n"
+    comment/line_comment 37..54 "-- expect: reject"
+    space/newline 54..55 "\n"
+    comment/line_comment 55..130 "-- agda-error: Variable b is declared irrelevant, so it cannot be used here"
+    space/newline 130..131 "\n"
+    comment/line_comment 131..205 "-- note: If an irrelevant argument could be returned, then `leak true` and"
+    space/newline 205..206 "\n"
+    comment/line_comment 206..282 "-- note: `leak false` would be equal by irrelevance, proving true \xe2\x89\xa1 false."
+    space/newline 282..283 "\n"
+    text/keyword 283..289 "module"
+    space/whitespace 289..290 " "
+    text/name 290..306 "ch34_irrelevance"
+    text/dot 306..307 "."
+    text/name 307..328 "ex06_leak_false_proof"
+    space/whitespace 328..329 " "
+    text/keyword 329..334 "where"
+    space/newline 334..335 "\n"
+    space/newline 335..336 "\n"
+    text/keyword 336..340 "open"
+    space/whitespace 340..341 " "
+    text/keyword 341..347 "import"
+    space/whitespace 347..348 " "
+    text/name 348..352 "Agda"
+    text/dot 352..353 "."
+    text/name 353..360 "Builtin"
+    text/dot 360..361 "."
+    text/name 361..365 "Bool"
+    space/newline 365..366 "\n"
+    text/keyword 366..370 "open"
+    space/whitespace 370..371 " "
+    text/keyword 371..377 "import"
+    space/whitespace 377..378 " "
+    text/name 378..382 "Agda"
+    text/dot 382..383 "."
+    text/name 383..390 "Builtin"
+    text/dot 390..391 "."
+    text/name 391..399 "Equality"
+    space/newline 399..400 "\n"
+    space/newline 400..401 "\n"
+    text/keyword 401..405 "data"
+    space/whitespace 405..406 " "
+    text/name 406..409 "\xe2\x8a\xa5"
+    space/whitespace 409..410 " "
+    text/colon 410..411 ":"
+    space/whitespace 411..412 " "
+    text/name 412..415 "Set"
+    space/whitespace 415..416 " "
+    text/keyword 416..421 "where"
+    space/newline 421..422 "\n"
+    space/newline 422..423 "\n"
+    text/name 423..427 "leak"
+    space/whitespace 427..428 " "
+    text/colon 428..429 ":"
+    space/whitespace 429..430 " "
+    text/dot 430..431 "."
+    text/name 431..435 "Bool"
+    space/whitespace 435..436 " "
+    text/arrow 436..439 "\xe2\x86\x92"
+    space/whitespace 439..440 " "
+    text/name 440..444 "Bool"
+    space/newline 444..445 "\n"
+    text/name 445..449 "leak"
+    space/whitespace 449..450 " "
+    text/name 450..451 "b"
+    space/whitespace 451..452 " "
+    text/equals 452..453 "="
+    space/whitespace 453..454 " "
+    text/name 454..455 "b"
+    space/newline 455..456 "\n"
+    space/newline 456..457 "\n"
+    text/name 457..461 "same"
+    space/whitespace 461..462 " "
+    text/colon 462..463 ":"
+    space/whitespace 463..464 " "
+    text/name 464..468 "leak"
+    space/whitespace 468..469 " "
+    text/name 469..473 "true"
+    space/whitespace 473..474 " "
+    text/name 474..477 "\xe2\x89\xa1"
+    space/whitespace 477..478 " "
+    text/name 478..482 "leak"
+    space/whitespace 482..483 " "
+    text/name 483..488 "false"
+    space/newline 488..489 "\n"
+    text/name 489..493 "same"
+    space/whitespace 493..494 " "
+    text/equals 494..495 "="
+    space/whitespace 495..496 " "
+    text/name 496..500 "refl"
+    space/newline 500..501 "\n"
+    space/newline 501..502 "\n"
+    text/name 502..514 "true\xe2\x89\xa2false"
+    space/whitespace 514..515 " "
+    text/colon 515..516 ":"
+    space/whitespace 516..517 " "
+    text/name 517..521 "true"
+    space/whitespace 521..522 " "
+    text/name 522..525 "\xe2\x89\xa1"
+    space/whitespace 525..526 " "
+    text/name 526..531 "false"
+    space/whitespace 531..532 " "
+    text/arrow 532..535 "\xe2\x86\x92"
+    space/whitespace 535..536 " "
+    text/name 536..539 "\xe2\x8a\xa5"
+    space/newline 539..540 "\n"
+    text/name 540..552 "true\xe2\x89\xa2false"
+    space/whitespace 552..553 " "
+    text/left_paren 553..554 "("
+    text/right_paren 554..555 ")"
+    space/newline 555..556 "\n"
+    space/newline 556..557 "\n"
+    text/name 557..563 "absurd"
+    space/whitespace 563..564 " "
+    text/colon 564..565 ":"
+    space/whitespace 565..566 " "
+    text/name 566..569 "\xe2\x8a\xa5"
+    space/newline 569..570 "\n"
+    text/name 570..576 "absurd"
+    space/whitespace 576..577 " "
+    text/equals 577..578 "="
+    space/whitespace 578..579 " "
+    text/name 579..591 "true\xe2\x89\xa2false"
+    space/whitespace 591..592 " "
+    text/name 592..596 "same"
+    space/newline 596..597 "\n"
+concrete
+  module_header
+    name/ident 290..328
+  open_import anchor 336..340
+    module/ident 348..365
+  open_import anchor 366..370
+    module/ident 378..399
+  data anchor 401..405
+    name 406..409
+    type/ident 412..415
+    constructors
+  signature explicit anchor 423..427
+    name 423..427
+    type/arrow 430..444
+      domain/dot 430..435
+        body/ident 431..435
+      codomain/ident 440..444
+  clause anchor 445..449
+    lhs/raw_app 445..451
+      argument/ident 445..449
+      argument/ident 450..451
+    rhs/ident 454..455
+  signature explicit anchor 457..461
+    name 457..461
+    type/raw_app 464..488
+      argument/ident 464..468
+      argument/ident 469..473
+      argument/ident 474..477
+      argument/ident 478..482
+      argument/ident 483..488
+  clause anchor 489..493
+    lhs/ident 489..493
+    rhs/ident 496..500
+  signature explicit anchor 502..514
+    name 502..514
+    type/arrow 517..539
+      domain/raw_app 517..531
+        argument/ident 517..521
+        argument/ident 522..525
+        argument/ident 526..531
+      codomain/ident 536..539
+  clause anchor 540..552
+    lhs/raw_app 540..555
+      argument/ident 540..552
+      argument/absurd 553..555
+  signature explicit anchor 557..563
+    name 557..563
+    type/ident 566..569
+  clause anchor 570..576
+    lhs/ident 570..576
+    rhs/raw_app 579..596
+      argument/ident 579..591
+      argument/ident 592..596

@@ -1,0 +1,88 @@
+== features/ch23_withabstraction/ex27_helper_translation.agda
+exit 0
+agx-ir hir v2
+module ch23_withabstraction.ex27_helper_translation [bytes=931, own=14, checked=14]
+
+axiom @ch23_withabstraction.ex27_helper_translation.A : Set[@lzero]
+
+axiom @"ch23_withabstraction.ex27_helper_translation._+_" : (_ : @ch23_withabstraction.ex27_helper_translation.A) → (_ : @ch23_withabstraction.ex27_helper_translation.A) → @ch23_withabstraction.ex27_helper_translation.A
+
+axiom @ch23_withabstraction.ex27_helper_translation.T : (_ : @ch23_withabstraction.ex27_helper_translation.A) → Set[@lzero]
+
+axiom @ch23_withabstraction.ex27_helper_translation.mkT : (x : ?0) → @ch23_withabstraction.ex27_helper_translation.T %0
+
+axiom @ch23_withabstraction.ex27_helper_translation.P : (x : ?1) → (_ : @ch23_withabstraction.ex27_helper_translation.T %0) → Set[@lzero]
+
+axiom @ch23_withabstraction.ex27_helper_translation.H : (x : ?2) → (y : ?3 %0) → (_ : @ch23_withabstraction.ex27_helper_translation.T (@"ch23_withabstraction.ex27_helper_translation._+_" %1 %0)) → Set[@lzero]
+
+fn @ch23_withabstraction.ex27_helper_translation.f₁ : (x : @ch23_withabstraction.ex27_helper_translation.A) → (y : @ch23_withabstraction.ex27_helper_translation.A) → (t : @ch23_withabstraction.ex27_helper_translation.T (@"ch23_withabstraction.ex27_helper_translation._+_" %1 %0)) → @ch23_withabstraction.ex27_helper_translation.T (@"ch23_withabstraction.ex27_helper_translation._+_" %2 %1) {
+  bind
+  bind
+  bind
+  return @ch23_withabstraction.ex27_helper_translation.f₁-with-1 %2 %1 (@"ch23_withabstraction.ex27_helper_translation._+_" %2 %1) %0
+}
+
+fn @ch23_withabstraction.ex27_helper_translation.f₁-with-1 : (x : @ch23_withabstraction.ex27_helper_translation.A) → (y : @ch23_withabstraction.ex27_helper_translation.A) → (w : @ch23_withabstraction.ex27_helper_translation.A) → (t : @ch23_withabstraction.ex27_helper_translation.T %0) → @ch23_withabstraction.ex27_helper_translation.T %1 {
+  bind
+  bind
+  bind
+  bind
+  return %0
+}
+
+fn @ch23_withabstraction.ex27_helper_translation.f₂ : (x : @ch23_withabstraction.ex27_helper_translation.A) → (y : @ch23_withabstraction.ex27_helper_translation.A) → (p : @ch23_withabstraction.ex27_helper_translation.P %0 (@ch23_withabstraction.ex27_helper_translation.mkT %0)) → @ch23_withabstraction.ex27_helper_translation.P %1 (@ch23_withabstraction.ex27_helper_translation.mkT %1) {
+  bind
+  bind
+  bind
+  return @ch23_withabstraction.ex27_helper_translation.f₂-with-2 %1 (@ch23_withabstraction.ex27_helper_translation.mkT %1) %2 %0
+}
+
+fn @ch23_withabstraction.ex27_helper_translation.f₂-with-2 : (y : @ch23_withabstraction.ex27_helper_translation.A) → (w : @ch23_withabstraction.ex27_helper_translation.T %0) → (x : @ch23_withabstraction.ex27_helper_translation.A) → (p : @ch23_withabstraction.ex27_helper_translation.P %2 %1) → @ch23_withabstraction.ex27_helper_translation.P %3 %2 {
+  bind
+  bind
+  bind
+  bind
+  return %0
+}
+
+fn @ch23_withabstraction.ex27_helper_translation.f₃ : (x : @ch23_withabstraction.ex27_helper_translation.A) → (y : @ch23_withabstraction.ex27_helper_translation.A) → (t : @ch23_withabstraction.ex27_helper_translation.T (@"ch23_withabstraction.ex27_helper_translation._+_" %1 %0)) → (h : @ch23_withabstraction.ex27_helper_translation.H %2 %1 %0) → @ch23_withabstraction.ex27_helper_translation.T (@"ch23_withabstraction.ex27_helper_translation._+_" %3 %2) {
+  bind
+  bind
+  bind
+  bind
+  return @ch23_withabstraction.ex27_helper_translation.f₃-with-3 %3 %2 %1 %0 (@"ch23_withabstraction.ex27_helper_translation._+_" %3 %2) %0
+}
+
+fn @ch23_withabstraction.ex27_helper_translation.f₃-with-3 : (x : @ch23_withabstraction.ex27_helper_translation.A) → (y : @ch23_withabstraction.ex27_helper_translation.A) → (t : @ch23_withabstraction.ex27_helper_translation.T (@"ch23_withabstraction.ex27_helper_translation._+_" %1 %0)) → (h : @ch23_withabstraction.ex27_helper_translation.H %2 %1 %0) → (w : @ch23_withabstraction.ex27_helper_translation.A) → (w : @ch23_withabstraction.ex27_helper_translation.H %4 %3 %2) → @ch23_withabstraction.ex27_helper_translation.T %1 {
+  bind
+  bind
+  bind
+  bind
+  bind
+  bind
+  return @ch23_withabstraction.ex27_helper_translation.mkT %1
+}
+
+fn @ch23_withabstraction.ex27_helper_translation.f₄ : (x : @ch23_withabstraction.ex27_helper_translation.A) → (y : @ch23_withabstraction.ex27_helper_translation.A) → (t : @ch23_withabstraction.ex27_helper_translation.T (@"ch23_withabstraction.ex27_helper_translation._+_" %1 %0)) → @ch23_withabstraction.ex27_helper_translation.T (@"ch23_withabstraction.ex27_helper_translation._+_" %2 %1) {
+  bind
+  bind
+  bind
+  return @ch23_withabstraction.ex27_helper_translation.f₄-with-4 %2 %1 %0 (@"ch23_withabstraction.ex27_helper_translation._+_" %2 %1) %0
+}
+
+fn @ch23_withabstraction.ex27_helper_translation.f₄-with-4 : (x : @ch23_withabstraction.ex27_helper_translation.A) → (y : @ch23_withabstraction.ex27_helper_translation.A) → (t : @ch23_withabstraction.ex27_helper_translation.T (@"ch23_withabstraction.ex27_helper_translation._+_" %1 %0)) → (w : @ch23_withabstraction.ex27_helper_translation.A) → (w : @ch23_withabstraction.ex27_helper_translation.T %0) → @ch23_withabstraction.ex27_helper_translation.T %1 {
+  bind
+  bind
+  bind
+  bind
+  bind
+  return %0
+}
+
+?0 [token=61, frozen=false, kept=false] = @ch23_withabstraction.ex27_helper_translation.A
+
+?1 [token=76, frozen=false, kept=false] = @ch23_withabstraction.ex27_helper_translation.A
+
+?2 [token=95, frozen=false, kept=false] = @ch23_withabstraction.ex27_helper_translation.A
+
+?3 [token=97, frozen=false, kept=false] = λ (x) → ⟨@ch23_withabstraction.ex27_helper_translation.A | []⟩

@@ -1,0 +1,3 @@
+== features/ch28_universe_levels/ex09_level_successor_distinct.agda
+exit 1
+features/ch28_universe_levels/ex09_level_successor_distinct.agda:10:11: typing: F (lsuc a) !=< F a

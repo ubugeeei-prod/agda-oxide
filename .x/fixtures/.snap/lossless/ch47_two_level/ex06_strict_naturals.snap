@@ -1,0 +1,173 @@
+== features/ch47_two_level/ex06_strict_naturals.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..513
+    comment/pragma 0..27 "{-# OPTIONS --two-level #-}"
+    space/newline 27..28 "\n"
+    comment/line_comment 28..61 "-- feature: two-level/elimination"
+    space/newline 61..62 "\n"
+    comment/line_comment 62..79 "-- expect: accept"
+    space/newline 79..80 "\n"
+    comment/line_comment 80..147 "-- note: adapted from the Agda user manual (two-level), MIT license"
+    space/newline 147..148 "\n"
+    text/keyword 148..154 "module"
+    space/whitespace 154..155 " "
+    text/name 155..169 "ch47_two_level"
+    text/dot 169..170 "."
+    text/name 170..190 "ex06_strict_naturals"
+    space/whitespace 190..191 " "
+    text/keyword 191..196 "where"
+    space/newline 196..197 "\n"
+    space/newline 197..198 "\n"
+    comment/line_comment 198..266 "-- Datatypes may be declared in `SSet`. Strict naturals map into the"
+    space/newline 266..267 "\n"
+    comment/line_comment 267..298 "-- inner naturals by recursion."
+    space/newline 298..299 "\n"
+    space/newline 299..300 "\n"
+    text/keyword 300..304 "data"
+    space/whitespace 304..305 " "
+    text/name 305..308 "\xe2\x84\x95"
+    space/whitespace 308..309 " "
+    text/colon 309..310 ":"
+    space/whitespace 310..311 " "
+    text/name 311..314 "Set"
+    space/whitespace 314..315 " "
+    text/keyword 315..320 "where"
+    space/newline 320..321 "\n"
+    space/whitespace 321..323 "  "
+    text/name 323..327 "zero"
+    space/whitespace 327..328 " "
+    text/colon 328..329 ":"
+    space/whitespace 329..330 " "
+    text/name 330..333 "\xe2\x84\x95"
+    space/newline 333..334 "\n"
+    space/whitespace 334..336 "  "
+    text/name 336..340 "succ"
+    space/whitespace 340..341 " "
+    text/colon 341..342 ":"
+    space/whitespace 342..343 " "
+    text/name 343..346 "\xe2\x84\x95"
+    space/whitespace 346..347 " "
+    text/arrow 347..350 "\xe2\x86\x92"
+    space/whitespace 350..351 " "
+    text/name 351..354 "\xe2\x84\x95"
+    space/newline 354..355 "\n"
+    space/newline 355..356 "\n"
+    text/keyword 356..360 "data"
+    space/whitespace 360..361 " "
+    text/name 361..366 "\xe2\x84\x95\xcb\xa2"
+    space/whitespace 366..367 " "
+    text/colon 367..368 ":"
+    space/whitespace 368..369 " "
+    text/name 369..373 "SSet"
+    space/whitespace 373..374 " "
+    text/keyword 374..379 "where"
+    space/newline 379..380 "\n"
+    space/whitespace 380..382 "  "
+    text/name 382..388 "zero\xcb\xa2"
+    space/whitespace 388..389 " "
+    text/colon 389..390 ":"
+    space/whitespace 390..391 " "
+    text/name 391..396 "\xe2\x84\x95\xcb\xa2"
+    space/newline 396..397 "\n"
+    space/whitespace 397..399 "  "
+    text/name 399..405 "succ\xcb\xa2"
+    space/whitespace 405..406 " "
+    text/colon 406..407 ":"
+    space/whitespace 407..408 " "
+    text/name 408..413 "\xe2\x84\x95\xcb\xa2"
+    space/whitespace 413..414 " "
+    text/arrow 414..417 "\xe2\x86\x92"
+    space/whitespace 417..418 " "
+    text/name 418..423 "\xe2\x84\x95\xcb\xa2"
+    space/newline 423..424 "\n"
+    space/newline 424..425 "\n"
+    text/name 425..432 "toInner"
+    space/whitespace 432..433 " "
+    text/colon 433..434 ":"
+    space/whitespace 434..435 " "
+    text/name 435..440 "\xe2\x84\x95\xcb\xa2"
+    space/whitespace 440..441 " "
+    text/arrow 441..444 "\xe2\x86\x92"
+    space/whitespace 444..445 " "
+    text/name 445..448 "\xe2\x84\x95"
+    space/newline 448..449 "\n"
+    text/name 449..456 "toInner"
+    space/whitespace 456..457 " "
+    text/name 457..463 "zero\xcb\xa2"
+    space/whitespace 463..468 "     "
+    text/equals 468..469 "="
+    space/whitespace 469..470 " "
+    text/name 470..474 "zero"
+    space/newline 474..475 "\n"
+    text/name 475..482 "toInner"
+    space/whitespace 482..483 " "
+    text/left_paren 483..484 "("
+    text/name 484..490 "succ\xcb\xa2"
+    space/whitespace 490..491 " "
+    text/name 491..492 "n"
+    text/right_paren 492..493 ")"
+    space/whitespace 493..494 " "
+    text/equals 494..495 "="
+    space/whitespace 495..496 " "
+    text/name 496..500 "succ"
+    space/whitespace 500..501 " "
+    text/left_paren 501..502 "("
+    text/name 502..509 "toInner"
+    space/whitespace 509..510 " "
+    text/name 510..511 "n"
+    text/right_paren 511..512 ")"
+    space/newline 512..513 "\n"
+concrete
+  preamble
+    pragma anchor 0..27
+  module_header
+    name/ident 155..190
+  data anchor 300..304
+    name 305..308
+    type/ident 311..314
+    constructors
+      signature explicit anchor 323..327
+        name 323..327
+        type/ident 330..333
+      signature explicit anchor 336..340
+        name 336..340
+        type/arrow 343..354
+          domain/ident 343..346
+          codomain/ident 351..354
+  data anchor 356..360
+    name 361..366
+    type/ident 369..373
+    constructors
+      signature explicit anchor 382..388
+        name 382..388
+        type/ident 391..396
+      signature explicit anchor 399..405
+        name 399..405
+        type/arrow 408..423
+          domain/ident 408..413
+          codomain/ident 418..423
+  signature explicit anchor 425..432
+    name 425..432
+    type/arrow 435..448
+      domain/ident 435..440
+      codomain/ident 445..448
+  clause anchor 449..456
+    lhs/raw_app 449..463
+      argument/ident 449..456
+      argument/ident 457..463
+    rhs/ident 470..474
+  clause anchor 475..482
+    lhs/raw_app 475..493
+      argument/ident 475..482
+      argument/paren 483..493
+        body/raw_app 484..492
+          argument/ident 484..490
+          argument/ident 491..492
+    rhs/raw_app 496..512
+      argument/ident 496..500
+      argument/paren 501..512
+        body/raw_app 502..511
+          argument/ident 502..509
+          argument/ident 510..511

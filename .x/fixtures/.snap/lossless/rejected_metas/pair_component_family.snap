@@ -1,0 +1,264 @@
+== rejected/metas/pair_component_family.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..597
+    comment/line_comment 0..70 "-- Pinned Agda 2.8.0 rejects this module with [UnsolvedMetaVariables]."
+    space/newline 70..71 "\n"
+    space/newline 71..72 "\n"
+    text/keyword 72..78 "module"
+    space/whitespace 78..79 " "
+    text/name 79..100 "pair_component_family"
+    space/whitespace 100..101 " "
+    text/keyword 101..106 "where"
+    space/newline 106..107 "\n"
+    space/newline 107..108 "\n"
+    comment/line_comment 108..179 "-- A pair of variables can be inverted through its projections, but the"
+    space/newline 179..180 "\n"
+    comment/line_comment 180..253 "-- first field here is suc x. A solution can still match on it, so pinned"
+    space/newline 253..254 "\n"
+    comment/line_comment 254..286 "-- Agda 2.8.0 leaves F unsolved."
+    space/newline 286..287 "\n"
+    space/newline 287..288 "\n"
+    text/keyword 288..292 "open"
+    space/whitespace 292..293 " "
+    text/keyword 293..299 "import"
+    space/whitespace 299..300 " "
+    text/name 300..304 "Agda"
+    text/dot 304..305 "."
+    text/name 305..312 "Builtin"
+    text/dot 312..313 "."
+    text/name 313..316 "Nat"
+    space/whitespace 316..317 " "
+    text/keyword 317..322 "using"
+    space/whitespace 322..323 " "
+    text/left_paren 323..324 "("
+    text/name 324..327 "Nat"
+    text/semicolon 327..328 ";"
+    space/whitespace 328..329 " "
+    text/name 329..332 "suc"
+    text/right_paren 332..333 ")"
+    space/newline 333..334 "\n"
+    text/keyword 334..338 "open"
+    space/whitespace 338..339 " "
+    text/keyword 339..345 "import"
+    space/whitespace 345..346 " "
+    text/name 346..350 "Agda"
+    text/dot 350..351 "."
+    text/name 351..358 "Builtin"
+    text/dot 358..359 "."
+    text/name 359..364 "Sigma"
+    space/whitespace 364..365 " "
+    text/keyword 365..370 "using"
+    space/whitespace 370..371 " "
+    text/left_paren 371..372 "("
+    text/name 372..374 "\xce\xa3"
+    text/semicolon 374..375 ";"
+    space/whitespace 375..376 " "
+    text/name 376..379 "_,_"
+    text/right_paren 379..380 ")"
+    space/newline 380..381 "\n"
+    space/newline 381..382 "\n"
+    text/name 382..386 "Pair"
+    space/whitespace 386..387 " "
+    text/colon 387..388 ":"
+    space/whitespace 388..389 " "
+    text/name 389..392 "Set"
+    space/newline 392..393 "\n"
+    text/name 393..397 "Pair"
+    space/whitespace 397..398 " "
+    text/equals 398..399 "="
+    space/whitespace 399..400 " "
+    text/name 400..402 "\xce\xa3"
+    space/whitespace 402..403 " "
+    text/name 403..406 "Nat"
+    space/whitespace 406..407 " "
+    text/left_paren 407..408 "("
+    text/lambda 408..410 "\xce\xbb"
+    space/whitespace 410..411 " "
+    text/underscore 411..412 "_"
+    space/whitespace 412..413 " "
+    text/arrow 413..416 "\xe2\x86\x92"
+    space/whitespace 416..417 " "
+    text/name 417..420 "Nat"
+    text/right_paren 420..421 ")"
+    space/newline 421..422 "\n"
+    space/newline 422..423 "\n"
+    text/name 423..429 "family"
+    space/whitespace 429..430 " "
+    text/colon 430..431 ":"
+    space/whitespace 431..432 " "
+    text/left_paren 432..433 "("
+    text/name 433..434 "F"
+    space/whitespace 434..435 " "
+    text/colon 435..436 ":"
+    space/whitespace 436..437 " "
+    text/name 437..441 "Pair"
+    space/whitespace 441..442 " "
+    text/arrow 442..445 "\xe2\x86\x92"
+    space/whitespace 445..446 " "
+    text/name 446..449 "Set"
+    text/right_paren 449..450 ")"
+    space/whitespace 450..451 " "
+    text/arrow 451..454 "\xe2\x86\x92"
+    space/whitespace 454..455 " "
+    text/left_paren 455..456 "("
+    text/left_paren 456..457 "("
+    text/name 457..458 "x"
+    space/whitespace 458..459 " "
+    text/name 459..460 "y"
+    space/whitespace 460..461 " "
+    text/colon 461..462 ":"
+    space/whitespace 462..463 " "
+    text/name 463..466 "Nat"
+    text/right_paren 466..467 ")"
+    space/whitespace 467..468 " "
+    text/arrow 468..471 "\xe2\x86\x92"
+    space/whitespace 471..472 " "
+    text/name 472..473 "F"
+    space/whitespace 473..474 " "
+    text/left_paren 474..475 "("
+    text/name 475..478 "suc"
+    space/whitespace 478..479 " "
+    text/name 479..480 "x"
+    space/whitespace 480..481 " "
+    text/name 481..482 ","
+    space/whitespace 482..483 " "
+    text/name 483..484 "y"
+    text/right_paren 484..485 ")"
+    text/right_paren 485..486 ")"
+    space/whitespace 486..487 " "
+    text/arrow 487..490 "\xe2\x86\x92"
+    space/whitespace 490..491 " "
+    text/name 491..494 "Set"
+    space/newline 494..495 "\n"
+    text/name 495..501 "family"
+    space/whitespace 501..502 " "
+    text/name 502..503 "F"
+    space/whitespace 503..504 " "
+    text/name 504..505 "g"
+    space/whitespace 505..506 " "
+    text/equals 506..507 "="
+    space/whitespace 507..508 " "
+    text/name 508..511 "Nat"
+    space/newline 511..512 "\n"
+    space/newline 512..513 "\n"
+    text/name 513..516 "add"
+    space/whitespace 516..517 " "
+    text/colon 517..518 ":"
+    space/whitespace 518..519 " "
+    text/name 519..522 "Nat"
+    space/whitespace 522..523 " "
+    text/arrow 523..526 "\xe2\x86\x92"
+    space/whitespace 526..527 " "
+    text/name 527..530 "Nat"
+    space/whitespace 530..531 " "
+    text/arrow 531..534 "\xe2\x86\x92"
+    space/whitespace 534..535 " "
+    text/name 535..538 "Nat"
+    space/newline 538..539 "\n"
+    text/name 539..542 "add"
+    space/whitespace 542..543 " "
+    text/name 543..544 "x"
+    space/whitespace 544..545 " "
+    text/name 545..546 "y"
+    space/whitespace 546..547 " "
+    text/equals 547..548 "="
+    space/whitespace 548..549 " "
+    text/name 549..550 "y"
+    space/newline 550..551 "\n"
+    space/newline 551..552 "\n"
+    text/name 552..563 "open-family"
+    space/whitespace 563..564 " "
+    text/colon 564..565 ":"
+    space/whitespace 565..566 " "
+    text/name 566..569 "Set"
+    space/newline 569..570 "\n"
+    text/name 570..581 "open-family"
+    space/whitespace 581..582 " "
+    text/equals 582..583 "="
+    space/whitespace 583..584 " "
+    text/name 584..590 "family"
+    space/whitespace 590..591 " "
+    text/underscore 591..592 "_"
+    space/whitespace 592..593 " "
+    text/name 593..596 "add"
+    space/newline 596..597 "\n"
+concrete
+  module_header
+    name/ident 79..100
+  open_import anchor 288..292
+    module/ident 300..316
+    using
+      name 324..327
+      name 329..332
+  open_import anchor 334..338
+    module/ident 346..364
+    using
+      name 372..374
+      name 376..379
+  signature explicit anchor 382..386
+    name 382..386
+    type/ident 389..392
+  clause anchor 393..397
+    lhs/ident 393..397
+    rhs/raw_app 400..421
+      argument/ident 400..402
+      argument/ident 403..406
+      argument/paren 407..421
+        body/lambda 408..420
+          binding explicit
+            name 411..412
+          body/ident 417..420
+  signature explicit anchor 423..429
+    name 423..429
+    type/pi 432..494
+      binding explicit
+        name 433..434
+        type/arrow 437..449
+          domain/ident 437..441
+          codomain/ident 446..449
+      body/arrow 455..494
+        domain/paren 455..486
+          body/pi 456..485
+            binding explicit
+              name 457..458
+              name 459..460
+              type/ident 463..466
+            body/raw_app 472..485
+              argument/ident 472..473
+              argument/paren 474..485
+                body/raw_app 475..484
+                  argument/ident 475..478
+                  argument/ident 479..480
+                  argument/ident 481..482
+                  argument/ident 483..484
+        codomain/ident 491..494
+  clause anchor 495..501
+    lhs/raw_app 495..505
+      argument/ident 495..501
+      argument/ident 502..503
+      argument/ident 504..505
+    rhs/ident 508..511
+  signature explicit anchor 513..516
+    name 513..516
+    type/arrow 519..538
+      domain/ident 519..522
+      codomain/arrow 527..538
+        domain/ident 527..530
+        codomain/ident 535..538
+  clause anchor 539..542
+    lhs/raw_app 539..546
+      argument/ident 539..542
+      argument/ident 543..544
+      argument/ident 545..546
+    rhs/ident 549..550
+  signature explicit anchor 552..563
+    name 552..563
+    type/ident 566..569
+  clause anchor 570..581
+    lhs/ident 570..581
+    rhs/raw_app 584..596
+      argument/ident 584..590
+      argument/underscore 591..592
+      argument/ident 593..596

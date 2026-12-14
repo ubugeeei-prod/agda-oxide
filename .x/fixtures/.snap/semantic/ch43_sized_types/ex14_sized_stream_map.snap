@@ -1,0 +1,280 @@
+== features/ch43_sized_types/ex14_sized_stream_map.agda
+exit 0
+agx-ir hir v2
+module ch43_sized_types.ex14_sized_stream_map [bytes=659, own=10, checked=29]
+
+fn @Agda.Builtin.Size.SizeUniv : Setω[0] {
+  constant = SizeUniv
+}
+
+axiom @Agda.Builtin.Size.Size : SizeUniv
+
+axiom @"Agda.Builtin.Size.Size<_" : (_ : @Agda.Builtin.Size.Size) → SizeUniv
+
+axiom @"Agda.Builtin.Size.↑_" : (_ : @Agda.Builtin.Size.Size) → @Agda.Builtin.Size.Size
+
+axiom @Agda.Builtin.Size.∞ : @Agda.Builtin.Size.Size
+
+axiom @Agda.Builtin.Size._⊔ˢ_ : (_ : @Agda.Builtin.Size.Size) → (_ : @Agda.Builtin.Size.Size) → @Agda.Builtin.Size.Size
+
+data @Agda.Builtin.Bool.Bool : Set[@lzero] [params=0, indices=0, eta=false, defined=true] {
+  constructors [#Agda.Builtin.Bool.false, #Agda.Builtin.Bool.true]
+}
+
+ctor #Agda.Builtin.Bool.false : @Agda.Builtin.Bool.Bool [data=@Agda.Builtin.Bool.Bool, ordinal=0, params=0, fields=0]
+
+ctor #Agda.Builtin.Bool.true : @Agda.Builtin.Bool.Bool [data=@Agda.Builtin.Bool.Bool, ordinal=1, params=0, fields=0]
+
+data @Agda.Builtin.Nat.Nat : Set[@lzero] [params=0, indices=0, eta=false, defined=true] {
+  constructors [#Agda.Builtin.Nat.zero, #Agda.Builtin.Nat.suc]
+}
+
+ctor #Agda.Builtin.Nat.zero : @Agda.Builtin.Nat.Nat [data=@Agda.Builtin.Nat.Nat, ordinal=0, params=0, fields=0]
+
+ctor #Agda.Builtin.Nat.suc : (n : @Agda.Builtin.Nat.Nat) → @Agda.Builtin.Nat.Nat [data=@Agda.Builtin.Nat.Nat, ordinal=1, params=0, fields=1]
+
+fn @"Agda.Builtin.Nat._+_" : (_ : @Agda.Builtin.Nat.Nat) → (_ : @Agda.Builtin.Nat.Nat) → @Agda.Builtin.Nat.Nat [builtin=nat-plus] {
+  bind
+  split $0 : @Agda.Builtin.Nat.Nat {
+    | #Agda.Builtin.Nat.zero [ordinal=0, fields=0] → {
+      bind
+      return %0
+    }
+    | #Agda.Builtin.Nat.suc [ordinal=1, fields=1] → {
+      bind = %0
+      bind
+      return #Agda.Builtin.Nat.suc (@"Agda.Builtin.Nat._+_" %1 %0)
+    }
+  }
+}
+
+fn @Agda.Builtin.Nat._-_ : (_ : @Agda.Builtin.Nat.Nat) → (_ : @Agda.Builtin.Nat.Nat) → @Agda.Builtin.Nat.Nat [builtin=nat-minus] {
+  bind
+  bind
+  split $1 : @Agda.Builtin.Nat.Nat {
+    | #Agda.Builtin.Nat.zero [ordinal=0, fields=0] → {
+      return %1
+    }
+    | #Agda.Builtin.Nat.suc [ordinal=1, fields=1] → {
+      bind = %0
+      split $0 : @Agda.Builtin.Nat.Nat {
+        | #Agda.Builtin.Nat.zero [ordinal=0, fields=0] → {
+          return #Agda.Builtin.Nat.zero
+        }
+        | #Agda.Builtin.Nat.suc [ordinal=1, fields=1] → {
+          bind = %0
+          return @Agda.Builtin.Nat._-_ %0 %2
+        }
+      }
+    }
+  }
+}
+
+fn @"Agda.Builtin.Nat._*_" : (_ : @Agda.Builtin.Nat.Nat) → (_ : @Agda.Builtin.Nat.Nat) → @Agda.Builtin.Nat.Nat [builtin=nat-times] {
+  bind
+  split $0 : @Agda.Builtin.Nat.Nat {
+    | #Agda.Builtin.Nat.zero [ordinal=0, fields=0] → {
+      bind
+      return #Agda.Builtin.Nat.zero
+    }
+    | #Agda.Builtin.Nat.suc [ordinal=1, fields=1] → {
+      bind = %0
+      bind
+      return @"Agda.Builtin.Nat._+_" %0 (@"Agda.Builtin.Nat._*_" %1 %0)
+    }
+  }
+}
+
+fn @"Agda.Builtin.Nat._==_" : (_ : @Agda.Builtin.Nat.Nat) → (_ : @Agda.Builtin.Nat.Nat) → @Agda.Builtin.Bool.Bool [builtin=nat-equal] {
+  bind
+  split $0 : @Agda.Builtin.Nat.Nat {
+    | #Agda.Builtin.Nat.zero [ordinal=0, fields=0] → {
+      bind
+      split $1 : @Agda.Builtin.Nat.Nat {
+        | #Agda.Builtin.Nat.zero [ordinal=0, fields=0] → {
+          return #Agda.Builtin.Bool.true
+        }
+        | #Agda.Builtin.Nat.suc [ordinal=1, fields=1] → {
+          bind = %0
+          return #Agda.Builtin.Bool.false
+        }
+      }
+    }
+    | #Agda.Builtin.Nat.suc [ordinal=1, fields=1] → {
+      bind = %0
+      bind
+      split $3 : @Agda.Builtin.Nat.Nat {
+        | #Agda.Builtin.Nat.zero [ordinal=0, fields=0] → {
+          return #Agda.Builtin.Bool.false
+        }
+        | #Agda.Builtin.Nat.suc [ordinal=1, fields=1] → {
+          bind = %0
+          return @"Agda.Builtin.Nat._==_" %3 %0
+        }
+      }
+    }
+  }
+}
+
+fn @"Agda.Builtin.Nat._<_" : (_ : @Agda.Builtin.Nat.Nat) → (_ : @Agda.Builtin.Nat.Nat) → @Agda.Builtin.Bool.Bool [builtin=nat-less] {
+  bind
+  bind
+  split $1 : @Agda.Builtin.Nat.Nat {
+    | #Agda.Builtin.Nat.zero [ordinal=0, fields=0] → {
+      return #Agda.Builtin.Bool.false
+    }
+    | #Agda.Builtin.Nat.suc [ordinal=1, fields=1] → {
+      bind = %0
+      split $0 : @Agda.Builtin.Nat.Nat {
+        | #Agda.Builtin.Nat.zero [ordinal=0, fields=0] → {
+          return #Agda.Builtin.Bool.true
+        }
+        | #Agda.Builtin.Nat.suc [ordinal=1, fields=1] → {
+          bind = %0
+          return @"Agda.Builtin.Nat._<_" %0 %2
+        }
+      }
+    }
+  }
+}
+
+fn @Agda.Builtin.Nat.div-helper : (k : @Agda.Builtin.Nat.Nat) → (m : @Agda.Builtin.Nat.Nat) → (n : @Agda.Builtin.Nat.Nat) → (j : @Agda.Builtin.Nat.Nat) → @Agda.Builtin.Nat.Nat [builtin=nat-div-helper] {
+  bind
+  bind
+  bind
+  split $2 : @Agda.Builtin.Nat.Nat {
+    | #Agda.Builtin.Nat.zero [ordinal=0, fields=0] → {
+      bind
+      return %3
+    }
+    | #Agda.Builtin.Nat.suc [ordinal=1, fields=1] → {
+      bind = %0
+      bind
+      split $5 : @Agda.Builtin.Nat.Nat {
+        | #Agda.Builtin.Nat.zero [ordinal=0, fields=0] → {
+          return @Agda.Builtin.Nat.div-helper (#Agda.Builtin.Nat.suc %5) %4 %1 %4
+        }
+        | #Agda.Builtin.Nat.suc [ordinal=1, fields=1] → {
+          bind = %0
+          return @Agda.Builtin.Nat.div-helper %7 %6 %3 %0
+        }
+      }
+    }
+  }
+}
+
+fn @Agda.Builtin.Nat.mod-helper : (k : @Agda.Builtin.Nat.Nat) → (m : @Agda.Builtin.Nat.Nat) → (n : @Agda.Builtin.Nat.Nat) → (j : @Agda.Builtin.Nat.Nat) → @Agda.Builtin.Nat.Nat [builtin=nat-mod-helper] {
+  bind
+  bind
+  bind
+  split $2 : @Agda.Builtin.Nat.Nat {
+    | #Agda.Builtin.Nat.zero [ordinal=0, fields=0] → {
+      bind
+      return %3
+    }
+    | #Agda.Builtin.Nat.suc [ordinal=1, fields=1] → {
+      bind = %0
+      bind
+      split $5 : @Agda.Builtin.Nat.Nat {
+        | #Agda.Builtin.Nat.zero [ordinal=0, fields=0] → {
+          return @Agda.Builtin.Nat.mod-helper 0 %4 %1 %4
+        }
+        | #Agda.Builtin.Nat.suc [ordinal=1, fields=1] → {
+          bind = %0
+          return @Agda.Builtin.Nat.mod-helper (#Agda.Builtin.Nat.suc %7) %6 %3 %0
+        }
+      }
+    }
+  }
+}
+
+record @ch43_sized_types.ex14_sized_stream_map.Stream : (i : @Agda.Builtin.Size.Size) → (A : Set[@lzero]) → Set[@lzero] [params=2, indices=0, eta=false, defined=true] {
+  constructors [#ch43_sized_types.ex14_sized_stream_map.Stream.constructor]
+  projections [@ch43_sized_types.ex14_sized_stream_map.Stream.hd, @ch43_sized_types.ex14_sized_stream_map.Stream.tl]
+  irrelevant [false, false]
+  positive [false, true]
+}
+
+ctor #ch43_sized_types.ex14_sized_stream_map.Stream.constructor : {i : @Agda.Builtin.Size.Size} → {A : Set[@lzero]} → (hd : %0) → (tl : {j : @"Agda.Builtin.Size.Size<_" %2} → @ch43_sized_types.ex14_sized_stream_map.Stream %0 %2) → @ch43_sized_types.ex14_sized_stream_map.Stream %3 %2 [data=@ch43_sized_types.ex14_sized_stream_map.Stream, ordinal=0, params=2, fields=2]
+
+fn @ch43_sized_types.ex14_sized_stream_map.Stream.hd : {i : @Agda.Builtin.Size.Size} → {A : Set[@lzero]} → (r : @ch43_sized_types.ex14_sized_stream_map.Stream %1 %0) → %1 {
+  bind
+  bind
+  bind
+  return %0 .[@ch43_sized_types.ex14_sized_stream_map.Stream.hd, 0]
+}
+
+fn @ch43_sized_types.ex14_sized_stream_map.Stream.tl : {i : @Agda.Builtin.Size.Size} → {A : Set[@lzero]} → (r : @ch43_sized_types.ex14_sized_stream_map.Stream %1 %0) → {j : @"Agda.Builtin.Size.Size<_" %2} → @ch43_sized_types.ex14_sized_stream_map.Stream %0 %2 {
+  bind
+  bind
+  bind
+  return %0 .[@ch43_sized_types.ex14_sized_stream_map.Stream.tl, 1]
+}
+
+fn @ch43_sized_types.ex14_sized_stream_map.map : {i : @Agda.Builtin.Size.Size} → {A : Set[@lzero]} → {B : Set[@lzero]} → (_ : (_ : %1) → %1) → (_ : @ch43_sized_types.ex14_sized_stream_map.Stream %3 %2) → @ch43_sized_types.ex14_sized_stream_map.Stream %4 %2 {
+  bind
+  bind
+  bind
+  bind
+  bind
+  copattern @ch43_sized_types.ex14_sized_stream_map.Stream [@ch43_sized_types.ex14_sized_stream_map.map-hd, @ch43_sized_types.ex14_sized_stream_map.map-tl]
+}
+
+fn @ch43_sized_types.ex14_sized_stream_map.map-hd : {i : @Agda.Builtin.Size.Size} → {A : Set[@lzero]} → {B : Set[@lzero]} → (_ : (_ : %1) → %1) → (_ : @ch43_sized_types.ex14_sized_stream_map.Stream %3 %2) → %2 {
+  bind
+  bind
+  bind
+  bind
+  bind
+  return %1 (@ch43_sized_types.ex14_sized_stream_map.Stream.hd (?0 %4 %3 %2 %1 %0) (?1 %4 %3 %2 %1 %0) %0)
+}
+
+fn @ch43_sized_types.ex14_sized_stream_map.map-tl : {i : @Agda.Builtin.Size.Size} → {A : Set[@lzero]} → {B : Set[@lzero]} → (_ : (_ : %1) → %1) → (_ : @ch43_sized_types.ex14_sized_stream_map.Stream %3 %2) → {j : @"Agda.Builtin.Size.Size<_" %4} → @ch43_sized_types.ex14_sized_stream_map.Stream %0 %3 {
+  bind
+  bind
+  bind
+  bind
+  bind
+  bind
+  return @ch43_sized_types.ex14_sized_stream_map.map (?2 %5 %4 %3 %2 %1 %0) (?3 %5 %4 %3 %2 %1 %0) (?4 %5 %4 %3 %2 %1 %0) %2 (@ch43_sized_types.ex14_sized_stream_map.Stream.tl (?5 %5 %4 %3 %2 %1 %0) (?6 %5 %4 %3 %2 %1 %0) %1 (?7 %5 %4 %3 %2 %1 %0))
+}
+
+fn @ch43_sized_types.ex14_sized_stream_map.naturals : {i : @Agda.Builtin.Size.Size} → @ch43_sized_types.ex14_sized_stream_map.Stream %0 @Agda.Builtin.Nat.Nat {
+  bind
+  copattern @ch43_sized_types.ex14_sized_stream_map.Stream [@ch43_sized_types.ex14_sized_stream_map.naturals-hd, @ch43_sized_types.ex14_sized_stream_map.naturals-tl]
+}
+
+fn @ch43_sized_types.ex14_sized_stream_map.naturals-hd : {i : @Agda.Builtin.Size.Size} → @Agda.Builtin.Nat.Nat {
+  bind
+  return #Agda.Builtin.Nat.zero
+}
+
+fn @ch43_sized_types.ex14_sized_stream_map.naturals-tl : {i : @Agda.Builtin.Size.Size} → {j : @"Agda.Builtin.Size.Size<_" %0} → @ch43_sized_types.ex14_sized_stream_map.Stream %0 @Agda.Builtin.Nat.Nat {
+  bind
+  bind
+  return @ch43_sized_types.ex14_sized_stream_map.map (?8 %1 %0) (?9 %1 %0) (?10 %1 %0) #Agda.Builtin.Nat.suc (@ch43_sized_types.ex14_sized_stream_map.naturals (?11 %1 %0))
+}
+
+?0 [token=172, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → λ (x) → %4 | []⟩
+
+?1 [token=172, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → λ (x) → %3 | []⟩
+
+?2 [token=189, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → λ (x) → λ (x) → %0 | []⟩
+
+?3 [token=189, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → λ (x) → λ (x) → %4 | []⟩
+
+?4 [token=189, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → λ (x) → λ (x) → %3 | []⟩
+
+?5 [token=194, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → λ (x) → λ (x) → @"Agda.Builtin.Size.↑_" %0 | []⟩
+
+?6 [token=194, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → λ (x) → λ (x) → %4 | []⟩
+
+?7 [token=194, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → λ (x) → λ (x) → %0 | []⟩
+
+?8 [token=234, frozen=false, kept=false] = λ (x) → ⟨λ (x) → %0 | []⟩
+
+?9 [token=234, frozen=false, kept=false] = λ (x) → ⟨λ (x) → @Agda.Builtin.Nat.Nat | []⟩
+
+?10 [token=234, frozen=false, kept=false] = λ (x) → ⟨λ (x) → @Agda.Builtin.Nat.Nat | []⟩
+
+?11 [token=238, frozen=false, kept=false] = λ (x) → ⟨λ (x) → %0 | []⟩

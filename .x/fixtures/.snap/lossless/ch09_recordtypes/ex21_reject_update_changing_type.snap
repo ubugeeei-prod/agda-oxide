@@ -1,0 +1,194 @@
+== features/ch09_recordtypes/ex21_reject_update_changing_type.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..493
+    comment/line_comment 0..37 "-- feature: recordtypes/record update"
+    space/newline 37..38 "\n"
+    comment/line_comment 38..55 "-- expect: reject"
+    space/newline 55..56 "\n"
+    comment/line_comment 56..95 "-- agda-error: Nat !=< Bool of type Set"
+    space/newline 95..96 "\n"
+    text/keyword 96..102 "module"
+    space/whitespace 102..103 " "
+    text/name 103..119 "ch09_recordtypes"
+    text/dot 119..120 "."
+    text/name 120..152 "ex21_reject_update_changing_type"
+    space/whitespace 152..153 " "
+    text/keyword 153..158 "where"
+    space/newline 158..159 "\n"
+    space/newline 159..160 "\n"
+    comment/line_comment 160..224 "-- An update cannot change the type of the record, including its"
+    space/newline 224..225 "\n"
+    comment/line_comment 225..239 "-- parameters."
+    space/newline 239..240 "\n"
+    space/newline 240..241 "\n"
+    text/keyword 241..245 "open"
+    space/whitespace 245..246 " "
+    text/keyword 246..252 "import"
+    space/whitespace 252..253 " "
+    text/name 253..257 "Agda"
+    text/dot 257..258 "."
+    text/name 258..265 "Builtin"
+    text/dot 265..266 "."
+    text/name 266..270 "Bool"
+    space/newline 270..271 "\n"
+    text/keyword 271..275 "open"
+    space/whitespace 275..276 " "
+    text/keyword 276..282 "import"
+    space/whitespace 282..283 " "
+    text/name 283..287 "Agda"
+    text/dot 287..288 "."
+    text/name 288..295 "Builtin"
+    text/dot 295..296 "."
+    text/name 296..299 "Nat"
+    space/newline 299..300 "\n"
+    space/newline 300..301 "\n"
+    text/keyword 301..307 "record"
+    space/whitespace 307..308 " "
+    text/name 308..312 "Pair"
+    space/whitespace 312..313 " "
+    text/left_paren 313..314 "("
+    text/name 314..315 "A"
+    space/whitespace 315..316 " "
+    text/name 316..317 "B"
+    space/whitespace 317..318 " "
+    text/colon 318..319 ":"
+    space/whitespace 319..320 " "
+    text/name 320..323 "Set"
+    text/right_paren 323..324 ")"
+    space/whitespace 324..325 " "
+    text/colon 325..326 ":"
+    space/whitespace 326..327 " "
+    text/name 327..330 "Set"
+    space/whitespace 330..331 " "
+    text/keyword 331..336 "where"
+    space/newline 336..337 "\n"
+    space/whitespace 337..339 "  "
+    text/keyword 339..344 "field"
+    space/newline 344..345 "\n"
+    space/whitespace 345..349 "    "
+    text/name 349..352 "fst"
+    space/whitespace 352..353 " "
+    text/colon 353..354 ":"
+    space/whitespace 354..355 " "
+    text/name 355..356 "A"
+    space/newline 356..357 "\n"
+    space/whitespace 357..361 "    "
+    text/name 361..364 "snd"
+    space/whitespace 364..365 " "
+    text/colon 365..366 ":"
+    space/whitespace 366..367 " "
+    text/name 367..368 "B"
+    space/newline 368..369 "\n"
+    space/newline 369..370 "\n"
+    text/name 370..377 "numbers"
+    space/whitespace 377..378 " "
+    text/colon 378..379 ":"
+    space/whitespace 379..380 " "
+    text/name 380..384 "Pair"
+    space/whitespace 384..385 " "
+    text/name 385..388 "Nat"
+    space/whitespace 388..389 " "
+    text/name 389..392 "Nat"
+    space/newline 392..393 "\n"
+    text/name 393..400 "numbers"
+    space/whitespace 400..401 " "
+    text/equals 401..402 "="
+    space/whitespace 402..403 " "
+    text/keyword 403..409 "record"
+    space/whitespace 409..410 " "
+    text/left_brace 410..411 "{"
+    space/whitespace 411..412 " "
+    text/name 412..415 "fst"
+    space/whitespace 415..416 " "
+    text/equals 416..417 "="
+    space/whitespace 417..418 " "
+    text/decimal 418..419 "1"
+    space/whitespace 419..420 " "
+    text/semicolon 420..421 ";"
+    space/whitespace 421..422 " "
+    text/name 422..425 "snd"
+    space/whitespace 425..426 " "
+    text/equals 426..427 "="
+    space/whitespace 427..428 " "
+    text/decimal 428..429 "2"
+    space/whitespace 429..430 " "
+    text/right_brace 430..431 "}"
+    space/newline 431..432 "\n"
+    space/newline 432..433 "\n"
+    text/name 433..438 "mixed"
+    space/whitespace 438..439 " "
+    text/colon 439..440 ":"
+    space/whitespace 440..441 " "
+    text/name 441..445 "Pair"
+    space/whitespace 445..446 " "
+    text/name 446..450 "Bool"
+    space/whitespace 450..451 " "
+    text/name 451..454 "Nat"
+    space/newline 454..455 "\n"
+    text/name 455..460 "mixed"
+    space/whitespace 460..461 " "
+    text/equals 461..462 "="
+    space/whitespace 462..463 " "
+    text/keyword 463..469 "record"
+    space/whitespace 469..470 " "
+    text/name 470..477 "numbers"
+    space/whitespace 477..478 " "
+    text/left_brace 478..479 "{"
+    space/whitespace 479..480 " "
+    text/name 480..483 "fst"
+    space/whitespace 483..484 " "
+    text/equals 484..485 "="
+    space/whitespace 485..486 " "
+    text/name 486..490 "true"
+    space/whitespace 490..491 " "
+    text/right_brace 491..492 "}"
+    space/newline 492..493 "\n"
+concrete
+  module_header
+    name/ident 103..152
+  open_import anchor 241..245
+    module/ident 253..270
+  open_import anchor 271..275
+    module/ident 283..299
+  record anchor 301..307
+    name 308..312
+    binding explicit
+      name 314..315
+      name 316..317
+      type/ident 320..323
+    type/ident 327..330
+    record_body
+      block field anchor 339..344
+        signature explicit anchor 349..352
+          name 349..352
+          type/ident 355..356
+        signature explicit anchor 361..364
+          name 361..364
+          type/ident 367..368
+  signature explicit anchor 370..377
+    name 370..377
+    type/raw_app 380..392
+      argument/ident 380..384
+      argument/ident 385..388
+      argument/ident 389..392
+  clause anchor 393..400
+    lhs/ident 393..400
+    rhs/record_expr 403..431
+      field 412..415
+        value/literal 418..419
+      field 422..425
+        value/literal 428..429
+  signature explicit anchor 433..438
+    name 433..438
+    type/raw_app 441..454
+      argument/ident 441..445
+      argument/ident 446..450
+      argument/ident 451..454
+  clause anchor 455..460
+    lhs/ident 455..460
+    rhs/record_update 463..492
+      base/ident 470..477
+      field 480..483
+        value/ident 486..490

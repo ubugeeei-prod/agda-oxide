@@ -1,0 +1,22 @@
+== features/ch06_telescopes/ex16_letbinding_scope_over_body.agda
+exit 0
+agx-ir hir v2
+module ch06_telescopes.ex16_letbinding_scope_over_body [bytes=512, own=4, checked=4]
+
+axiom @ch06_telescopes.ex16_letbinding_scope_over_body.List : (_ : Set[@lzero]) → Set[@lzero]
+
+axiom @"ch06_telescopes.ex16_letbinding_scope_over_body._++_" : {A : Set[@lzero]} → (_ : @ch06_telescopes.ex16_letbinding_scope_over_body.List %0) → (_ : @ch06_telescopes.ex16_letbinding_scope_over_body.List %1) → @ch06_telescopes.ex16_letbinding_scope_over_body.List %2
+
+fn @ch06_telescopes.ex16_letbinding_scope_over_body.LX : (X : Set[@lzero]) → Set[@lzero] {
+  bind
+  return @ch06_telescopes.ex16_letbinding_scope_over_body.List %0
+}
+
+fn @ch06_telescopes.ex16_letbinding_scope_over_body.O.extend : (X : Set[@lzero]) → (l : @ch06_telescopes.ex16_letbinding_scope_over_body.List %0) → (_ : @ch06_telescopes.ex16_letbinding_scope_over_body.LX %1) → @ch06_telescopes.ex16_letbinding_scope_over_body.LX %2 {
+  bind
+  bind
+  bind
+  return @"ch06_telescopes.ex16_letbinding_scope_over_body._++_" (?0 %2 %1 %0) %1 %0
+}
+
+?0 [token=117, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → %2 | []⟩

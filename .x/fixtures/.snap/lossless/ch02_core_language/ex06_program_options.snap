@@ -1,0 +1,82 @@
+== features/ch02_core_language/ex06_program_options.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..311
+    comment/pragma 0..41 "{-# OPTIONS --without-K --exact-split #-}"
+    space/newline 41..42 "\n"
+    comment/line_comment 42..80 "-- feature: core_language/declarations"
+    space/newline 80..81 "\n"
+    comment/line_comment 81..98 "-- expect: accept"
+    space/newline 98..99 "\n"
+    text/keyword 99..105 "module"
+    space/whitespace 105..106 " "
+    text/name 106..124 "ch02_core_language"
+    text/dot 124..125 "."
+    text/name 125..145 "ex06_program_options"
+    space/whitespace 145..146 " "
+    text/keyword 146..151 "where"
+    space/newline 151..152 "\n"
+    space/newline 152..153 "\n"
+    comment/line_comment 153..223 "-- An OPTIONS pragma at the top of a file sets program options for it."
+    space/newline 223..224 "\n"
+    space/newline 224..225 "\n"
+    text/keyword 225..229 "open"
+    space/whitespace 229..230 " "
+    text/keyword 230..236 "import"
+    space/whitespace 236..237 " "
+    text/name 237..241 "Agda"
+    text/dot 241..242 "."
+    text/name 242..249 "Builtin"
+    text/dot 249..250 "."
+    text/name 250..254 "Bool"
+    space/newline 254..255 "\n"
+    space/newline 255..256 "\n"
+    text/name 256..259 "not"
+    space/whitespace 259..260 " "
+    text/colon 260..261 ":"
+    space/whitespace 261..262 " "
+    text/name 262..266 "Bool"
+    space/whitespace 266..267 " "
+    text/arrow 267..270 "\xe2\x86\x92"
+    space/whitespace 270..271 " "
+    text/name 271..275 "Bool"
+    space/newline 275..276 "\n"
+    text/name 276..279 "not"
+    space/whitespace 279..280 " "
+    text/name 280..284 "true"
+    space/whitespace 284..286 "  "
+    text/equals 286..287 "="
+    space/whitespace 287..288 " "
+    text/name 288..293 "false"
+    space/newline 293..294 "\n"
+    text/name 294..297 "not"
+    space/whitespace 297..298 " "
+    text/name 298..303 "false"
+    space/whitespace 303..304 " "
+    text/equals 304..305 "="
+    space/whitespace 305..306 " "
+    text/name 306..310 "true"
+    space/newline 310..311 "\n"
+concrete
+  preamble
+    pragma anchor 0..41
+  module_header
+    name/ident 106..145
+  open_import anchor 225..229
+    module/ident 237..254
+  signature explicit anchor 256..259
+    name 256..259
+    type/arrow 262..275
+      domain/ident 262..266
+      codomain/ident 271..275
+  clause anchor 276..279
+    lhs/raw_app 276..284
+      argument/ident 276..279
+      argument/ident 280..284
+    rhs/ident 288..293
+  clause anchor 294..297
+    lhs/raw_app 294..303
+      argument/ident 294..297
+      argument/ident 298..303
+    rhs/ident 306..310

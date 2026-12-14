@@ -1,0 +1,83 @@
+== features/ch45_cubical/ex21_hit_missing_path_case.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..444
+    comment/pragma 0..25 "{-# OPTIONS --cubical #-}"
+    space/newline 25..26 "\n"
+    comment/line_comment 26..68 "-- feature: cubical/higher-inductive-types"
+    space/newline 68..69 "\n"
+    comment/line_comment 69..86 "-- expect: reject"
+    space/newline 86..87 "\n"
+    comment/line_comment 87..158 "-- agda-error: Incomplete pattern matching for onlyBase. Missing cases:"
+    space/newline 158..159 "\n"
+    text/keyword 159..165 "module"
+    space/whitespace 165..166 " "
+    text/name 166..178 "ch45_cubical"
+    text/dot 178..179 "."
+    text/name 179..205 "ex21_hit_missing_path_case"
+    space/whitespace 205..206 " "
+    text/keyword 206..211 "where"
+    space/newline 211..212 "\n"
+    space/newline 212..213 "\n"
+    comment/line_comment 213..285 "-- Path constructors are constructors: a function out of the circle must"
+    space/newline 285..286 "\n"
+    comment/line_comment 286..319 "-- also give a clause for `loop`."
+    space/newline 319..320 "\n"
+    space/newline 320..321 "\n"
+    text/keyword 321..325 "open"
+    space/whitespace 325..326 " "
+    text/keyword 326..332 "import"
+    space/whitespace 332..333 " "
+    text/name 333..337 "Agda"
+    text/dot 337..338 "."
+    text/name 338..345 "Builtin"
+    text/dot 345..346 "."
+    text/name 346..350 "Bool"
+    space/newline 350..351 "\n"
+    text/keyword 351..355 "open"
+    space/whitespace 355..356 " "
+    text/keyword 356..362 "import"
+    space/whitespace 362..363 " "
+    text/name 363..375 "ch45_cubical"
+    text/dot 375..376 "."
+    text/name 376..397 "ex18_circle_and_torus"
+    space/newline 397..398 "\n"
+    space/newline 398..399 "\n"
+    text/name 399..407 "onlyBase"
+    space/whitespace 407..408 " "
+    text/colon 408..409 ":"
+    space/whitespace 409..410 " "
+    text/name 410..413 "S\xc2\xb9"
+    space/whitespace 413..414 " "
+    text/arrow 414..417 "\xe2\x86\x92"
+    space/whitespace 417..418 " "
+    text/name 418..422 "Bool"
+    space/newline 422..423 "\n"
+    text/name 423..431 "onlyBase"
+    space/whitespace 431..432 " "
+    text/name 432..436 "base"
+    space/whitespace 436..437 " "
+    text/equals 437..438 "="
+    space/whitespace 438..439 " "
+    text/name 439..443 "true"
+    space/newline 443..444 "\n"
+concrete
+  preamble
+    pragma anchor 0..25
+  module_header
+    name/ident 166..205
+  open_import anchor 321..325
+    module/ident 333..350
+  open_import anchor 351..355
+    module/ident 363..397
+  signature explicit anchor 399..407
+    name 399..407
+    type/arrow 410..422
+      domain/ident 410..413
+      codomain/ident 418..422
+  clause anchor 423..431
+    lhs/raw_app 423..436
+      argument/ident 423..431
+      argument/ident 432..436
+    rhs/ident 439..443

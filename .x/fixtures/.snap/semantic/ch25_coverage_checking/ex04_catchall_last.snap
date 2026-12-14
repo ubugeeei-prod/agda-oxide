@@ -1,0 +1,52 @@
+== features/ch25_coverage_checking/ex04_catchall_last.agda
+exit 0
+agx-ir hir v2
+module ch25_coverage_checking.ex04_catchall_last [bytes=398, own=6, checked=9]
+
+data @Agda.Builtin.Bool.Bool : Set[@lzero] [params=0, indices=0, eta=false, defined=true] {
+  constructors [#Agda.Builtin.Bool.false, #Agda.Builtin.Bool.true]
+}
+
+ctor #Agda.Builtin.Bool.false : @Agda.Builtin.Bool.Bool [data=@Agda.Builtin.Bool.Bool, ordinal=0, params=0, fields=0]
+
+ctor #Agda.Builtin.Bool.true : @Agda.Builtin.Bool.Bool [data=@Agda.Builtin.Bool.Bool, ordinal=1, params=0, fields=0]
+
+data @ch25_coverage_checking.ex04_catchall_last.Light : Set[@lzero] [params=0, indices=0, eta=false, defined=true] {
+  constructors [#ch25_coverage_checking.ex04_catchall_last.red, #ch25_coverage_checking.ex04_catchall_last.amber, #ch25_coverage_checking.ex04_catchall_last.green]
+}
+
+ctor #ch25_coverage_checking.ex04_catchall_last.red : @ch25_coverage_checking.ex04_catchall_last.Light [data=@ch25_coverage_checking.ex04_catchall_last.Light, ordinal=0, params=0, fields=0]
+
+ctor #ch25_coverage_checking.ex04_catchall_last.amber : @ch25_coverage_checking.ex04_catchall_last.Light [data=@ch25_coverage_checking.ex04_catchall_last.Light, ordinal=1, params=0, fields=0]
+
+ctor #ch25_coverage_checking.ex04_catchall_last.green : @ch25_coverage_checking.ex04_catchall_last.Light [data=@ch25_coverage_checking.ex04_catchall_last.Light, ordinal=2, params=0, fields=0]
+
+fn @ch25_coverage_checking.ex04_catchall_last.go : (_ : @ch25_coverage_checking.ex04_catchall_last.Light) → @Agda.Builtin.Bool.Bool {
+  bind
+  split $0 : @ch25_coverage_checking.ex04_catchall_last.Light {
+    | #ch25_coverage_checking.ex04_catchall_last.red [ordinal=0, fields=0] → {
+      return #Agda.Builtin.Bool.false
+    }
+    | #ch25_coverage_checking.ex04_catchall_last.amber [ordinal=1, fields=0] → {
+      return #Agda.Builtin.Bool.false
+    }
+    | #ch25_coverage_checking.ex04_catchall_last.green [ordinal=2, fields=0] → {
+      return #Agda.Builtin.Bool.true
+    }
+  }
+}
+
+fn @ch25_coverage_checking.ex04_catchall_last.stop : (_ : @ch25_coverage_checking.ex04_catchall_last.Light) → @Agda.Builtin.Bool.Bool {
+  bind
+  split $0 : @ch25_coverage_checking.ex04_catchall_last.Light {
+    | #ch25_coverage_checking.ex04_catchall_last.red [ordinal=0, fields=0] → {
+      return #Agda.Builtin.Bool.true
+    }
+    | #ch25_coverage_checking.ex04_catchall_last.amber [ordinal=1, fields=0] → {
+      return #Agda.Builtin.Bool.false
+    }
+    | #ch25_coverage_checking.ex04_catchall_last.green [ordinal=2, fields=0] → {
+      return #Agda.Builtin.Bool.false
+    }
+  }
+}

@@ -1,0 +1,100 @@
+== rejected/unification/char_without_k.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..340
+    comment/line_comment 0..76 "-- Pinned Agda 2.8.0 rejects this module with [SplitError.UnificationStuck]."
+    space/newline 76..77 "\n"
+    space/newline 77..78 "\n"
+    comment/pragma 78..105 "{-# OPTIONS --without-K #-}"
+    space/newline 105..106 "\n"
+    space/newline 106..107 "\n"
+    text/keyword 107..113 "module"
+    space/whitespace 113..114 " "
+    text/name 114..128 "char_without_k"
+    space/whitespace 128..129 " "
+    text/keyword 129..134 "where"
+    space/newline 134..135 "\n"
+    space/newline 135..136 "\n"
+    text/keyword 136..140 "open"
+    space/whitespace 140..141 " "
+    text/keyword 141..147 "import"
+    space/whitespace 147..148 " "
+    text/name 148..152 "Agda"
+    text/dot 152..153 "."
+    text/name 153..160 "Builtin"
+    text/dot 160..161 "."
+    text/name 161..165 "Char"
+    space/newline 165..166 "\n"
+    text/keyword 166..170 "open"
+    space/whitespace 170..171 " "
+    text/keyword 171..177 "import"
+    space/whitespace 177..178 " "
+    text/name 178..182 "Agda"
+    text/dot 182..183 "."
+    text/name 183..190 "Builtin"
+    text/dot 190..191 "."
+    text/name 191..199 "Equality"
+    space/newline 199..200 "\n"
+    space/newline 200..201 "\n"
+    comment/line_comment 201..278 "-- A character literal is not a constructor form. Deleting 'a' = 'a' needs K."
+    space/newline 278..279 "\n"
+    text/name 279..285 "unique"
+    space/whitespace 285..286 " "
+    text/colon 286..287 ":"
+    space/whitespace 287..288 " "
+    text/left_paren 288..289 "("
+    text/name 289..290 "p"
+    space/whitespace 290..291 " "
+    text/colon 291..292 ":"
+    space/whitespace 292..293 " "
+    text/character 293..296 "'a'"
+    space/whitespace 296..297 " "
+    text/name 297..300 "\xe2\x89\xa1"
+    space/whitespace 300..301 " "
+    text/character 301..304 "'a'"
+    text/right_paren 304..305 ")"
+    space/whitespace 305..306 " "
+    text/arrow 306..309 "\xe2\x86\x92"
+    space/whitespace 309..310 " "
+    text/name 310..311 "p"
+    space/whitespace 311..312 " "
+    text/name 312..315 "\xe2\x89\xa1"
+    space/whitespace 315..316 " "
+    text/name 316..320 "refl"
+    space/newline 320..321 "\n"
+    text/name 321..327 "unique"
+    space/whitespace 327..328 " "
+    text/name 328..332 "refl"
+    space/whitespace 332..333 " "
+    text/equals 333..334 "="
+    space/whitespace 334..335 " "
+    text/name 335..339 "refl"
+    space/newline 339..340 "\n"
+concrete
+  preamble
+    pragma anchor 78..105
+  module_header
+    name/ident 114..128
+  open_import anchor 136..140
+    module/ident 148..165
+  open_import anchor 166..170
+    module/ident 178..199
+  signature explicit anchor 279..285
+    name 279..285
+    type/pi 288..320
+      binding explicit
+        name 289..290
+        type/raw_app 293..304
+          argument/literal 293..296
+          argument/ident 297..300
+          argument/literal 301..304
+      body/raw_app 310..320
+        argument/ident 310..311
+        argument/ident 312..315
+        argument/ident 316..320
+  clause anchor 321..327
+    lhs/raw_app 321..332
+      argument/ident 321..327
+      argument/ident 328..332
+    rhs/ident 335..339

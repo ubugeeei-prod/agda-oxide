@@ -1,0 +1,196 @@
+== features/ch31_prop/ex07_match_into_prop.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..372
+    comment/pragma 0..22 "{-# OPTIONS --prop #-}"
+    space/newline 22..23 "\n"
+    comment/line_comment 23..45 "-- feature: prop/usage"
+    space/newline 45..46 "\n"
+    comment/line_comment 46..63 "-- expect: accept"
+    space/newline 63..64 "\n"
+    comment/line_comment 64..134 "-- When the target is itself a Prop, matching on Prop data is allowed."
+    space/newline 134..135 "\n"
+    text/keyword 135..141 "module"
+    space/whitespace 141..142 " "
+    text/name 142..151 "ch31_prop"
+    text/dot 151..152 "."
+    text/name 152..172 "ex07_match_into_prop"
+    space/whitespace 172..173 " "
+    text/keyword 173..178 "where"
+    space/newline 178..179 "\n"
+    space/newline 179..180 "\n"
+    text/keyword 180..184 "data"
+    space/whitespace 184..185 " "
+    text/name 185..191 "Either"
+    space/whitespace 191..192 " "
+    text/left_paren 192..193 "("
+    text/name 193..194 "P"
+    space/whitespace 194..195 " "
+    text/name 195..196 "Q"
+    space/whitespace 196..197 " "
+    text/colon 197..198 ":"
+    space/whitespace 198..199 " "
+    text/name 199..203 "Prop"
+    text/right_paren 203..204 ")"
+    space/whitespace 204..205 " "
+    text/colon 205..206 ":"
+    space/whitespace 206..207 " "
+    text/name 207..211 "Prop"
+    space/whitespace 211..212 " "
+    text/keyword 212..217 "where"
+    space/newline 217..218 "\n"
+    space/whitespace 218..220 "  "
+    text/name 220..224 "left"
+    space/whitespace 224..226 "  "
+    text/colon 226..227 ":"
+    space/whitespace 227..228 " "
+    text/name 228..229 "P"
+    space/whitespace 229..230 " "
+    text/arrow 230..233 "\xe2\x86\x92"
+    space/whitespace 233..234 " "
+    text/name 234..240 "Either"
+    space/whitespace 240..241 " "
+    text/name 241..242 "P"
+    space/whitespace 242..243 " "
+    text/name 243..244 "Q"
+    space/newline 244..245 "\n"
+    space/whitespace 245..247 "  "
+    text/name 247..252 "right"
+    space/whitespace 252..253 " "
+    text/colon 253..254 ":"
+    space/whitespace 254..255 " "
+    text/name 255..256 "Q"
+    space/whitespace 256..257 " "
+    text/arrow 257..260 "\xe2\x86\x92"
+    space/whitespace 260..261 " "
+    text/name 261..267 "Either"
+    space/whitespace 267..268 " "
+    text/name 268..269 "P"
+    space/whitespace 269..270 " "
+    text/name 270..271 "Q"
+    space/newline 271..272 "\n"
+    space/newline 272..273 "\n"
+    text/name 273..277 "swap"
+    space/whitespace 277..278 " "
+    text/colon 278..279 ":"
+    space/whitespace 279..280 " "
+    text/left_brace 280..281 "{"
+    text/name 281..282 "P"
+    space/whitespace 282..283 " "
+    text/name 283..284 "Q"
+    space/whitespace 284..285 " "
+    text/colon 285..286 ":"
+    space/whitespace 286..287 " "
+    text/name 287..291 "Prop"
+    text/right_brace 291..292 "}"
+    space/whitespace 292..293 " "
+    text/arrow 293..296 "\xe2\x86\x92"
+    space/whitespace 296..297 " "
+    text/name 297..303 "Either"
+    space/whitespace 303..304 " "
+    text/name 304..305 "P"
+    space/whitespace 305..306 " "
+    text/name 306..307 "Q"
+    space/whitespace 307..308 " "
+    text/arrow 308..311 "\xe2\x86\x92"
+    space/whitespace 311..312 " "
+    text/name 312..318 "Either"
+    space/whitespace 318..319 " "
+    text/name 319..320 "Q"
+    space/whitespace 320..321 " "
+    text/name 321..322 "P"
+    space/newline 322..323 "\n"
+    text/name 323..327 "swap"
+    space/whitespace 327..328 " "
+    text/left_paren 328..329 "("
+    text/name 329..333 "left"
+    space/whitespace 333..334 " "
+    text/name 334..335 "p"
+    text/right_paren 335..336 ")"
+    space/whitespace 336..338 "  "
+    text/equals 338..339 "="
+    space/whitespace 339..340 " "
+    text/name 340..345 "right"
+    space/whitespace 345..346 " "
+    text/name 346..347 "p"
+    space/newline 347..348 "\n"
+    text/name 348..352 "swap"
+    space/whitespace 352..353 " "
+    text/left_paren 353..354 "("
+    text/name 354..359 "right"
+    space/whitespace 359..360 " "
+    text/name 360..361 "q"
+    text/right_paren 361..362 ")"
+    space/whitespace 362..363 " "
+    text/equals 363..364 "="
+    space/whitespace 364..365 " "
+    text/name 365..369 "left"
+    space/whitespace 369..370 " "
+    text/name 370..371 "q"
+    space/newline 371..372 "\n"
+concrete
+  preamble
+    pragma anchor 0..22
+  module_header
+    name/ident 142..172
+  data anchor 180..184
+    name 185..191
+    binding explicit
+      name 193..194
+      name 195..196
+      type/ident 199..203
+    type/ident 207..211
+    constructors
+      signature explicit anchor 220..224
+        name 220..224
+        type/arrow 228..244
+          domain/ident 228..229
+          codomain/raw_app 234..244
+            argument/ident 234..240
+            argument/ident 241..242
+            argument/ident 243..244
+      signature explicit anchor 247..252
+        name 247..252
+        type/arrow 255..271
+          domain/ident 255..256
+          codomain/raw_app 261..271
+            argument/ident 261..267
+            argument/ident 268..269
+            argument/ident 270..271
+  signature explicit anchor 273..277
+    name 273..277
+    type/pi 280..322
+      binding implicit
+        name 281..282
+        name 283..284
+        type/ident 287..291
+      body/arrow 297..322
+        domain/raw_app 297..307
+          argument/ident 297..303
+          argument/ident 304..305
+          argument/ident 306..307
+        codomain/raw_app 312..322
+          argument/ident 312..318
+          argument/ident 319..320
+          argument/ident 321..322
+  clause anchor 323..327
+    lhs/raw_app 323..336
+      argument/ident 323..327
+      argument/paren 328..336
+        body/raw_app 329..335
+          argument/ident 329..333
+          argument/ident 334..335
+    rhs/raw_app 340..347
+      argument/ident 340..345
+      argument/ident 346..347
+  clause anchor 348..352
+    lhs/raw_app 348..362
+      argument/ident 348..352
+      argument/paren 353..362
+        body/raw_app 354..361
+          argument/ident 354..359
+          argument/ident 360..361
+    rhs/raw_app 365..371
+      argument/ident 365..369
+      argument/ident 370..371

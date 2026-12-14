@@ -1,0 +1,3 @@
+== rejected/scope/out_of_block.agda
+exit 1
+rejected/scope/out_of_block.agda:16:9: typing: not in scope: helper

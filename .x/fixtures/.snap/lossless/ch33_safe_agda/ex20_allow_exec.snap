@@ -1,0 +1,53 @@
+== features/ch33_safe_agda/ex20_allow_exec.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..254
+    comment/pragma 0..35 "{-# OPTIONS --safe --allow-exec #-}"
+    space/newline 35..36 "\n"
+    comment/line_comment 36..68 "-- feature: safe_agda/allow_exec"
+    space/newline 68..69 "\n"
+    comment/line_comment 69..86 "-- expect: reject"
+    space/newline 86..87 "\n"
+    comment/line_comment 87..114 "-- agda-error: --allow-exec"
+    space/newline 114..115 "\n"
+    comment/line_comment 115..172 "-- --allow-exec allows system calls during type checking."
+    space/newline 172..173 "\n"
+    text/keyword 173..179 "module"
+    space/whitespace 179..180 " "
+    text/name 180..194 "ch33_safe_agda"
+    text/dot 194..195 "."
+    text/name 195..210 "ex20_allow_exec"
+    space/whitespace 210..211 " "
+    text/keyword 211..216 "where"
+    space/newline 216..217 "\n"
+    space/newline 217..218 "\n"
+    text/keyword 218..222 "data"
+    space/whitespace 222..223 " "
+    text/name 223..227 "Unit"
+    space/whitespace 227..228 " "
+    text/colon 228..229 ":"
+    space/whitespace 229..230 " "
+    text/name 230..233 "Set"
+    space/whitespace 233..234 " "
+    text/keyword 234..239 "where"
+    space/newline 239..240 "\n"
+    space/whitespace 240..242 "  "
+    text/name 242..246 "unit"
+    space/whitespace 246..247 " "
+    text/colon 247..248 ":"
+    space/whitespace 248..249 " "
+    text/name 249..253 "Unit"
+    space/newline 253..254 "\n"
+concrete
+  preamble
+    pragma anchor 0..35
+  module_header
+    name/ident 180..210
+  data anchor 218..222
+    name 223..227
+    type/ident 230..233
+    constructors
+      signature explicit anchor 242..246
+        name 242..246
+        type/ident 249..253

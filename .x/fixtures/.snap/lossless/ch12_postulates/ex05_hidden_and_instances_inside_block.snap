@@ -1,0 +1,143 @@
+== features/ch12_postulates/ex05_hidden_and_instances_inside_block.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..409
+    comment/line_comment 0..35 "-- feature: postulates/general form"
+    space/newline 35..36 "\n"
+    comment/line_comment 36..53 "-- expect: accept"
+    space/newline 53..54 "\n"
+    text/keyword 54..60 "module"
+    space/whitespace 60..61 " "
+    text/name 61..76 "ch12_postulates"
+    text/dot 76..77 "."
+    text/name 77..115 "ex05_hidden_and_instances_inside_block"
+    space/whitespace 115..116 " "
+    text/keyword 116..121 "where"
+    space/newline 121..122 "\n"
+    space/newline 122..123 "\n"
+    comment/line_comment 123..193 "-- Postulate blocks can contain `instance` and `private` declarations."
+    space/newline 193..194 "\n"
+    space/newline 194..195 "\n"
+    text/keyword 195..201 "record"
+    space/whitespace 201..202 " "
+    text/name 202..209 "Default"
+    space/whitespace 209..210 " "
+    text/left_paren 210..211 "("
+    text/name 211..212 "A"
+    space/whitespace 212..213 " "
+    text/colon 213..214 ":"
+    space/whitespace 214..215 " "
+    text/name 215..218 "Set"
+    text/right_paren 218..219 ")"
+    space/whitespace 219..220 " "
+    text/colon 220..221 ":"
+    space/whitespace 221..222 " "
+    text/name 222..225 "Set"
+    space/whitespace 225..226 " "
+    text/keyword 226..231 "where"
+    space/newline 231..232 "\n"
+    space/whitespace 232..234 "  "
+    text/keyword 234..239 "field"
+    space/whitespace 239..240 " "
+    text/name 240..245 "value"
+    space/whitespace 245..246 " "
+    text/colon 246..247 ":"
+    space/whitespace 247..248 " "
+    text/name 248..249 "A"
+    space/newline 249..250 "\n"
+    text/keyword 250..254 "open"
+    space/whitespace 254..255 " "
+    text/name 255..262 "Default"
+    space/whitespace 262..263 " "
+    text/left_brace 263..264 "{"
+    text/left_brace 264..265 "{"
+    text/dot 265..266 "."
+    text/dot 266..267 "."
+    text/dot 267..268 "."
+    text/right_brace 268..269 "}"
+    text/right_brace 269..270 "}"
+    space/newline 270..271 "\n"
+    space/newline 271..272 "\n"
+    text/keyword 272..281 "postulate"
+    space/newline 281..282 "\n"
+    space/whitespace 282..284 "  "
+    text/name 284..289 "Thing"
+    space/whitespace 289..290 " "
+    text/colon 290..291 ":"
+    space/whitespace 291..292 " "
+    text/name 292..295 "Set"
+    space/newline 295..296 "\n"
+    space/whitespace 296..298 "  "
+    text/keyword 298..306 "instance"
+    space/newline 306..307 "\n"
+    space/whitespace 307..311 "    "
+    text/name 311..324 "default-thing"
+    space/whitespace 324..325 " "
+    text/colon 325..326 ":"
+    space/whitespace 326..327 " "
+    text/name 327..334 "Default"
+    space/whitespace 334..335 " "
+    text/name 335..340 "Thing"
+    space/newline 340..341 "\n"
+    space/whitespace 341..343 "  "
+    text/keyword 343..350 "private"
+    space/newline 350..351 "\n"
+    space/whitespace 351..355 "    "
+    text/name 355..361 "secret"
+    space/whitespace 361..362 " "
+    text/colon 362..363 ":"
+    space/whitespace 363..364 " "
+    text/name 364..369 "Thing"
+    space/newline 369..370 "\n"
+    space/newline 370..371 "\n"
+    text/name 371..381 "some-thing"
+    space/whitespace 381..382 " "
+    text/colon 382..383 ":"
+    space/whitespace 383..384 " "
+    text/name 384..389 "Thing"
+    space/newline 389..390 "\n"
+    text/name 390..400 "some-thing"
+    space/whitespace 400..401 " "
+    text/equals 401..402 "="
+    space/whitespace 402..403 " "
+    text/name 403..408 "value"
+    space/newline 408..409 "\n"
+concrete
+  module_header
+    name/ident 61..115
+  record anchor 195..201
+    name 202..209
+    binding explicit
+      name 211..212
+      type/ident 215..218
+    type/ident 222..225
+    record_body
+      block field anchor 234..239
+        signature explicit anchor 240..245
+          name 240..245
+          type/ident 248..249
+  open anchor 250..254
+    module/ident 255..262
+    argument/double_braces 263..270
+      body/ellipsis 265..268
+  block postulate anchor 272..281
+    signature explicit anchor 284..289
+      name 284..289
+      type/ident 292..295
+    block instance anchor 298..306
+      signature explicit anchor 311..324
+        name 311..324
+        type/raw_app 327..340
+          argument/ident 327..334
+          argument/ident 335..340
+    block private anchor 343..350
+      signature explicit anchor 355..361
+        name 355..361
+        type/ident 364..369
+  signature explicit anchor 371..381
+    name 371..381
+    type/ident 384..389
+  clause anchor 390..400
+    lhs/ident 390..400
+    rhs/ident 403..408

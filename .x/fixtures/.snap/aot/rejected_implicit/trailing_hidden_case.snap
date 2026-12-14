@@ -1,0 +1,3 @@
+== rejected/implicit/trailing_hidden_case.agda
+exit 1
+rejected/implicit/trailing_hidden_case.agda:13:19: typing: a lambda cannot have the type Nat

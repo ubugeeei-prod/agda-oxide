@@ -1,0 +1,14 @@
+== features/ch19_built_ins/ex37_io_builtin.agda
+exit 0
+agx-ir hir v2
+module ch19_built_ins.ex37_io_builtin [bytes=312, own=4, checked=4]
+
+axiom @ch19_built_ins.ex37_io_builtin.IO : (_ : Set[@lzero]) → Set[@lzero]
+
+record @ch19_built_ins.ex37_io_builtin.⊤ : Set[@lzero] [params=0, indices=0, eta=true, defined=true] {
+  constructors [#ch19_built_ins.ex37_io_builtin.⊤.constructor]
+}
+
+ctor #ch19_built_ins.ex37_io_builtin.⊤.constructor : @ch19_built_ins.ex37_io_builtin.⊤ [data=@ch19_built_ins.ex37_io_builtin.⊤, ordinal=0, params=0, fields=0]
+
+axiom @ch19_built_ins.ex37_io_builtin.main : @ch19_built_ins.ex37_io_builtin.IO @ch19_built_ins.ex37_io_builtin.⊤

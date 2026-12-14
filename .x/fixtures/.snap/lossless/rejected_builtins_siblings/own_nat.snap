@@ -1,0 +1,82 @@
+== rejected/builtins/siblings/own_nat.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..176
+    text/keyword 0..6 "module"
+    space/whitespace 6..7 " "
+    text/name 7..15 "siblings"
+    text/dot 15..16 "."
+    text/name 16..23 "own_nat"
+    space/whitespace 23..24 " "
+    text/keyword 24..29 "where"
+    space/newline 29..30 "\n"
+    space/newline 30..31 "\n"
+    comment/line_comment 31..81 "-- Binds NATURAL itself, with the successor first."
+    space/newline 81..82 "\n"
+    text/keyword 82..86 "data"
+    space/whitespace 86..87 " "
+    text/name 87..88 "N"
+    space/whitespace 88..89 " "
+    text/colon 89..90 ":"
+    space/whitespace 90..91 " "
+    text/name 91..94 "Set"
+    space/whitespace 94..95 " "
+    text/keyword 95..100 "where"
+    space/newline 100..101 "\n"
+    space/whitespace 101..103 "  "
+    text/name 103..106 "suc"
+    space/whitespace 106..107 " "
+    text/colon 107..108 ":"
+    space/whitespace 108..109 " "
+    text/name 109..110 "N"
+    space/whitespace 110..111 " "
+    text/arrow 111..114 "\xe2\x86\x92"
+    space/whitespace 114..115 " "
+    text/name 115..116 "N"
+    space/newline 116..117 "\n"
+    space/whitespace 117..119 "  "
+    text/name 119..123 "zero"
+    space/whitespace 123..124 " "
+    text/colon 124..125 ":"
+    space/whitespace 125..126 " "
+    text/name 126..127 "N"
+    space/newline 127..128 "\n"
+    space/newline 128..129 "\n"
+    comment/pragma 129..154 "{-# BUILTIN NATURAL N #-}"
+    space/newline 154..155 "\n"
+    space/newline 155..156 "\n"
+    text/name 156..161 "three"
+    space/whitespace 161..162 " "
+    text/colon 162..163 ":"
+    space/whitespace 163..164 " "
+    text/name 164..165 "N"
+    space/newline 165..166 "\n"
+    text/name 166..171 "three"
+    space/whitespace 171..172 " "
+    text/equals 172..173 "="
+    space/whitespace 173..174 " "
+    text/decimal 174..175 "3"
+    space/newline 175..176 "\n"
+concrete
+  module_header
+    name/ident 7..23
+  data anchor 82..86
+    name 87..88
+    type/ident 91..94
+    constructors
+      signature explicit anchor 103..106
+        name 103..106
+        type/arrow 109..116
+          domain/ident 109..110
+          codomain/ident 115..116
+      signature explicit anchor 119..123
+        name 119..123
+        type/ident 126..127
+  pragma anchor 129..154
+  signature explicit anchor 156..161
+    name 156..161
+    type/ident 164..165
+  clause anchor 166..171
+    lhs/ident 166..171
+    rhs/literal 174..175

@@ -1,0 +1,3 @@
+== features/ch05_implicit_arguments/ex08_reject_hidden_lambda_after_insertion.agda
+exit 1
+features/ch05_implicit_arguments/ex08_reject_hidden_lambda_after_insertion.agda:11:15: typing: this binder is hidden but the expected argument is not

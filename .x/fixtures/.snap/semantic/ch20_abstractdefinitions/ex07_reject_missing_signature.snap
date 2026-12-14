@@ -1,0 +1,3 @@
+== features/ch20_abstractdefinitions/ex07_reject_missing_signature.agda
+exit 1
+features/ch20_abstractdefinitions/ex07_reject_missing_signature.agda:12:3: typing: Missing type signature for abstract definition x.

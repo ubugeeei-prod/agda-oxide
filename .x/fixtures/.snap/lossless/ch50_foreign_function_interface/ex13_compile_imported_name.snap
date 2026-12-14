@@ -1,0 +1,44 @@
+== features/ch50_foreign_function_interface/ex13_compile_imported_name.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..444
+    comment/line_comment 0..53 "-- feature: foreign-function-interface/compile-pragma"
+    space/newline 53..54 "\n"
+    comment/line_comment 54..71 "-- expect: accept"
+    space/newline 71..72 "\n"
+    comment/line_comment 72..143 "-- note: Agda reports the UselessPragma warning and ignores the pragma."
+    space/newline 143..144 "\n"
+    text/keyword 144..150 "module"
+    space/whitespace 150..151 " "
+    text/name 151..182 "ch50_foreign_function_interface"
+    text/dot 182..183 "."
+    text/name 183..209 "ex13_compile_imported_name"
+    space/whitespace 209..210 " "
+    text/keyword 210..215 "where"
+    space/newline 215..216 "\n"
+    space/newline 216..217 "\n"
+    comment/line_comment 217..292 "-- A COMPILE pragma must sit in the module that defines its name. Elsewhere"
+    space/newline 292..293 "\n"
+    comment/line_comment 293..359 "-- it is ignored with a warning, and type checking still succeeds."
+    space/newline 359..360 "\n"
+    space/newline 360..361 "\n"
+    text/keyword 361..365 "open"
+    space/whitespace 365..366 " "
+    text/keyword 366..372 "import"
+    space/whitespace 372..373 " "
+    text/name 373..377 "Agda"
+    text/dot 377..378 "."
+    text/name 378..385 "Builtin"
+    text/dot 385..386 "."
+    text/name 386..390 "Bool"
+    space/newline 390..391 "\n"
+    space/newline 391..392 "\n"
+    comment/pragma 392..443 "{-# COMPILE GHC Bool = data Bool (True | False) #-}"
+    space/newline 443..444 "\n"
+concrete
+  module_header
+    name/ident 151..209
+  open_import anchor 361..365
+    module/ident 373..390
+  pragma anchor 392..443

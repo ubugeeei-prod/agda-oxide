@@ -1,0 +1,3 @@
+== features/ch20_abstractdefinitions/ex09_reject_representation_inside_signature.agda
+exit 1
+features/ch20_abstractdefinitions/ex09_reject_representation_inside_signature.agda:25:27: typing: ℤ !=< _5 x × _6 x

@@ -1,0 +1,3 @@
+== features/ch05_implicit_arguments/ex10_named_implicit_argument.agda
+exit 1
+features/ch05_implicit_arguments/ex10_named_implicit_argument.agda:1:1: native: expected a top-level main

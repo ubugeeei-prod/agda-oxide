@@ -1,0 +1,3 @@
+== rejected/coverage/inhabited_equation.agda
+exit 1
+rejected/coverage/inhabited_equation.agda:12:10: typing: this pattern is not absurd: the constructor refl applies

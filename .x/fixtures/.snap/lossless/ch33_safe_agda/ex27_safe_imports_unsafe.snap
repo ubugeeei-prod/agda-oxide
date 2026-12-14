@@ -1,0 +1,41 @@
+== features/ch33_safe_agda/ex27_safe_imports_unsafe.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..351
+    comment/pragma 0..22 "{-# OPTIONS --safe #-}"
+    space/newline 22..23 "\n"
+    comment/line_comment 23..56 "-- feature: safe_agda/coinfective"
+    space/newline 56..57 "\n"
+    comment/line_comment 57..74 "-- expect: reject"
+    space/newline 74..75 "\n"
+    comment/line_comment 75..154 "-- agda-error: Importing module ch33_safe_agda.ex26_unsafe_helper not using the"
+    space/newline 154..155 "\n"
+    comment/line_comment 155..227 "-- --safe is coinfective: a safe module may only import modules that are"
+    space/newline 227..228 "\n"
+    comment/line_comment 228..250 "-- also declared safe."
+    space/newline 250..251 "\n"
+    text/keyword 251..257 "module"
+    space/whitespace 257..258 " "
+    text/name 258..272 "ch33_safe_agda"
+    text/dot 272..273 "."
+    text/name 273..297 "ex27_safe_imports_unsafe"
+    space/whitespace 297..298 " "
+    text/keyword 298..303 "where"
+    space/newline 303..304 "\n"
+    space/newline 304..305 "\n"
+    text/keyword 305..309 "open"
+    space/whitespace 309..310 " "
+    text/keyword 310..316 "import"
+    space/whitespace 316..317 " "
+    text/name 317..331 "ch33_safe_agda"
+    text/dot 331..332 "."
+    text/name 332..350 "ex26_unsafe_helper"
+    space/newline 350..351 "\n"
+concrete
+  preamble
+    pragma anchor 0..22
+  module_header
+    name/ident 258..297
+  open_import anchor 305..309
+    module/ident 317..350

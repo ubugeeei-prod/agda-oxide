@@ -1,0 +1,66 @@
+== features/ch29_sort_system/ex13_level_universe_not_small.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..373
+    comment/pragma 0..32 "{-# OPTIONS --level-universe #-}"
+    space/newline 32..33 "\n"
+    comment/line_comment 33..70 "-- feature: sort_system/special_sorts"
+    space/newline 70..71 "\n"
+    comment/line_comment 71..88 "-- expect: reject"
+    space/newline 88..89 "\n"
+    comment/line_comment 89..119 "-- agda-error: Set\xcf\x89 != Set\xe2\x82\x81"
+    space/newline 119..120 "\n"
+    comment/line_comment 120..197 "-- `funSort LevelUniv (Set a)` is `Set\xcf\x89`, so `Level \xe2\x86\x92 Set` is not `Set\xe2\x82\x81`"
+    space/newline 197..198 "\n"
+    comment/line_comment 198..240 "-- once levels live in their own universe."
+    space/newline 240..241 "\n"
+    text/keyword 241..247 "module"
+    space/whitespace 247..248 " "
+    text/name 248..264 "ch29_sort_system"
+    text/dot 264..265 "."
+    text/name 265..294 "ex13_level_universe_not_small"
+    space/whitespace 294..295 " "
+    text/keyword 295..300 "where"
+    space/newline 300..301 "\n"
+    space/newline 301..302 "\n"
+    text/keyword 302..306 "open"
+    space/whitespace 306..307 " "
+    text/keyword 307..313 "import"
+    space/whitespace 313..314 " "
+    text/name 314..318 "Agda"
+    text/dot 318..319 "."
+    text/name 319..328 "Primitive"
+    space/newline 328..329 "\n"
+    space/newline 329..330 "\n"
+    text/name 330..338 "families"
+    space/whitespace 338..339 " "
+    text/colon 339..340 ":"
+    space/whitespace 340..341 " "
+    text/name 341..347 "Set\xe2\x82\x81"
+    space/newline 347..348 "\n"
+    text/name 348..356 "families"
+    space/whitespace 356..357 " "
+    text/equals 357..358 "="
+    space/whitespace 358..359 " "
+    text/name 359..364 "Level"
+    space/whitespace 364..365 " "
+    text/arrow 365..368 "\xe2\x86\x92"
+    space/whitespace 368..369 " "
+    text/name 369..372 "Set"
+    space/newline 372..373 "\n"
+concrete
+  preamble
+    pragma anchor 0..32
+  module_header
+    name/ident 248..294
+  open_import anchor 302..306
+    module/ident 314..328
+  signature explicit anchor 330..338
+    name 330..338
+    type/ident 341..347
+  clause anchor 348..356
+    lhs/ident 348..356
+    rhs/arrow 359..372
+      domain/ident 359..364
+      codomain/ident 369..372

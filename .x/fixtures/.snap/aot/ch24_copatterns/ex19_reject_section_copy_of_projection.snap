@@ -1,0 +1,3 @@
+== features/ch24_copatterns/ex19_reject_section_copy_of_projection.agda
+exit 1
+features/ch24_copatterns/ex19_reject_section_copy_of_projection.agda:24:12: typing: cannot resolve the overloaded projection Equiv: several matching candidates can be applied: ch24_copatterns.ex19_reject_section_copy_of_projection.sym, ch24_copatterns.ex19_reject_section_copy_of_projection.Cat.Equiv.sym

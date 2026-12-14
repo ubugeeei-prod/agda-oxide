@@ -1,0 +1,196 @@
+== features/ch13_modulesystem/ex08_privatedefinitions.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..617
+    comment/line_comment 0..45 "-- feature: module_system/private_definitions"
+    space/newline 45..46 "\n"
+    comment/line_comment 46..63 "-- expect: accept"
+    space/newline 63..64 "\n"
+    comment/line_comment 64..135 "-- note: adapted from the Agda user manual (module-system), MIT license"
+    space/newline 135..136 "\n"
+    text/keyword 136..142 "module"
+    space/whitespace 142..143 " "
+    text/name 143..160 "ch13_modulesystem"
+    text/dot 160..161 "."
+    text/name 161..184 "ex08_privatedefinitions"
+    space/whitespace 184..185 " "
+    text/keyword 185..190 "where"
+    space/newline 190..191 "\n"
+    space/newline 191..192 "\n"
+    comment/line_comment 192..267 "-- A private definition is ordinary inside its module and nameless outside,"
+    space/newline 267..268 "\n"
+    comment/line_comment 268..328 "-- yet the type checker still unfolds it during computation."
+    space/newline 328..329 "\n"
+    space/newline 329..330 "\n"
+    text/keyword 330..334 "open"
+    space/whitespace 334..335 " "
+    text/keyword 335..341 "import"
+    space/whitespace 341..342 " "
+    text/name 342..346 "Agda"
+    text/dot 346..347 "."
+    text/name 347..354 "Builtin"
+    text/dot 354..355 "."
+    text/name 355..358 "Nat"
+    space/newline 358..359 "\n"
+    text/keyword 359..363 "open"
+    space/whitespace 363..364 " "
+    text/keyword 364..370 "import"
+    space/whitespace 370..371 " "
+    text/name 371..375 "Agda"
+    text/dot 375..376 "."
+    text/name 376..383 "Builtin"
+    text/dot 383..384 "."
+    text/name 384..388 "Unit"
+    space/newline 388..389 "\n"
+    space/newline 389..390 "\n"
+    text/keyword 390..394 "data"
+    space/whitespace 394..395 " "
+    text/name 395..398 "\xe2\x8a\xa5"
+    space/whitespace 398..399 " "
+    text/colon 399..400 ":"
+    space/whitespace 400..401 " "
+    text/name 401..404 "Set"
+    space/whitespace 404..405 " "
+    text/keyword 405..410 "where"
+    space/newline 410..411 "\n"
+    space/newline 411..412 "\n"
+    text/keyword 412..418 "module"
+    space/whitespace 418..419 " "
+    text/name 419..420 "A"
+    space/whitespace 420..421 " "
+    text/keyword 421..426 "where"
+    space/newline 426..427 "\n"
+    space/whitespace 427..429 "  "
+    text/keyword 429..436 "private"
+    space/newline 436..437 "\n"
+    space/whitespace 437..441 "    "
+    text/name 441..450 "IsZero\xe2\x80\x99"
+    space/whitespace 450..451 " "
+    text/colon 451..452 ":"
+    space/whitespace 452..453 " "
+    text/name 453..456 "Nat"
+    space/whitespace 456..457 " "
+    text/arrow 457..460 "\xe2\x86\x92"
+    space/whitespace 460..461 " "
+    text/name 461..464 "Set"
+    space/newline 464..465 "\n"
+    space/whitespace 465..469 "    "
+    text/name 469..478 "IsZero\xe2\x80\x99"
+    space/whitespace 478..479 " "
+    text/name 479..483 "zero"
+    space/whitespace 483..487 "    "
+    text/equals 487..488 "="
+    space/whitespace 488..489 " "
+    text/name 489..492 "\xe2\x8a\xa4"
+    space/newline 492..493 "\n"
+    space/whitespace 493..497 "    "
+    text/name 497..506 "IsZero\xe2\x80\x99"
+    space/whitespace 506..507 " "
+    text/left_paren 507..508 "("
+    text/name 508..511 "suc"
+    space/whitespace 511..512 " "
+    text/name 512..513 "n"
+    text/right_paren 513..514 ")"
+    space/whitespace 514..515 " "
+    text/equals 515..516 "="
+    space/whitespace 516..517 " "
+    text/name 517..520 "\xe2\x8a\xa5"
+    space/newline 520..521 "\n"
+    space/newline 521..522 "\n"
+    space/whitespace 522..524 "  "
+    text/name 524..530 "IsZero"
+    space/whitespace 530..531 " "
+    text/colon 531..532 ":"
+    space/whitespace 532..533 " "
+    text/name 533..536 "Nat"
+    space/whitespace 536..537 " "
+    text/arrow 537..540 "\xe2\x86\x92"
+    space/whitespace 540..541 " "
+    text/name 541..544 "Set"
+    space/newline 544..545 "\n"
+    space/whitespace 545..547 "  "
+    text/name 547..553 "IsZero"
+    space/whitespace 553..554 " "
+    text/name 554..555 "n"
+    space/whitespace 555..556 " "
+    text/equals 556..557 "="
+    space/whitespace 557..558 " "
+    text/name 558..567 "IsZero\xe2\x80\x99"
+    space/whitespace 567..568 " "
+    text/name 568..569 "n"
+    space/newline 569..570 "\n"
+    space/newline 570..571 "\n"
+    text/keyword 571..575 "open"
+    space/whitespace 575..576 " "
+    text/name 576..577 "A"
+    space/newline 577..578 "\n"
+    space/newline 578..579 "\n"
+    text/name 579..589 "zeroIsZero"
+    space/whitespace 589..590 " "
+    text/colon 590..591 ":"
+    space/whitespace 591..592 " "
+    text/name 592..598 "IsZero"
+    space/whitespace 598..599 " "
+    text/decimal 599..600 "0"
+    space/newline 600..601 "\n"
+    text/name 601..611 "zeroIsZero"
+    space/whitespace 611..612 " "
+    text/equals 612..613 "="
+    space/whitespace 613..614 " "
+    text/name 614..616 "tt"
+    space/newline 616..617 "\n"
+concrete
+  module_header
+    name/ident 143..184
+  open_import anchor 330..334
+    module/ident 342..358
+  open_import anchor 359..363
+    module/ident 371..388
+  data anchor 390..394
+    name 395..398
+    type/ident 401..404
+    constructors
+  module anchor 412..418
+    name/ident 419..420
+    block private anchor 429..436
+      signature explicit anchor 441..450
+        name 441..450
+        type/arrow 453..464
+          domain/ident 453..456
+          codomain/ident 461..464
+      clause anchor 469..478
+        lhs/raw_app 469..483
+          argument/ident 469..478
+          argument/ident 479..483
+        rhs/ident 489..492
+      clause anchor 497..506
+        lhs/raw_app 497..514
+          argument/ident 497..506
+          argument/paren 507..514
+            body/raw_app 508..513
+              argument/ident 508..511
+              argument/ident 512..513
+        rhs/ident 517..520
+    signature explicit anchor 524..530
+      name 524..530
+      type/arrow 533..544
+        domain/ident 533..536
+        codomain/ident 541..544
+    clause anchor 547..553
+      lhs/raw_app 547..555
+        argument/ident 547..553
+        argument/ident 554..555
+      rhs/raw_app 558..569
+        argument/ident 558..567
+        argument/ident 568..569
+  open anchor 571..575
+    module/ident 576..577
+  signature explicit anchor 579..589
+    name 579..589
+    type/raw_app 592..600
+      argument/ident 592..598
+      argument/literal 599..600
+  clause anchor 601..611
+    lhs/ident 601..611
+    rhs/ident 614..616

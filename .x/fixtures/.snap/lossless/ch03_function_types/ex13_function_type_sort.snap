@@ -1,0 +1,102 @@
+== features/ch03_function_types/ex13_function_type_sort.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..343
+    comment/line_comment 0..32 "-- feature: function_types/sorts"
+    space/newline 32..33 "\n"
+    comment/line_comment 33..50 "-- expect: accept"
+    space/newline 50..51 "\n"
+    text/keyword 51..57 "module"
+    space/whitespace 57..58 " "
+    text/name 58..77 "ch03_function_types"
+    text/dot 77..78 "."
+    text/name 78..101 "ex13_function_type_sort"
+    space/whitespace 101..102 " "
+    text/keyword 102..107 "where"
+    space/newline 107..108 "\n"
+    space/newline 108..109 "\n"
+    comment/line_comment 109..180 "-- A function type lives in the larger sort of its domain and codomain:"
+    space/newline 180..181 "\n"
+    comment/line_comment 181..233 "-- quantifying over `Set` yields a type in `Set\xe2\x82\x81`."
+    space/newline 233..234 "\n"
+    space/newline 234..235 "\n"
+    text/keyword 235..239 "open"
+    space/whitespace 239..240 " "
+    text/keyword 240..246 "import"
+    space/whitespace 246..247 " "
+    text/name 247..251 "Agda"
+    text/dot 251..252 "."
+    text/name 252..259 "Builtin"
+    text/dot 259..260 "."
+    text/name 260..263 "Nat"
+    space/newline 263..264 "\n"
+    space/newline 264..265 "\n"
+    text/name 265..270 "small"
+    space/whitespace 270..271 " "
+    text/colon 271..272 ":"
+    space/whitespace 272..273 " "
+    text/name 273..276 "Set"
+    space/newline 276..277 "\n"
+    text/name 277..282 "small"
+    space/whitespace 282..283 " "
+    text/equals 283..284 "="
+    space/whitespace 284..285 " "
+    text/name 285..288 "Nat"
+    space/whitespace 288..289 " "
+    text/arrow 289..292 "\xe2\x86\x92"
+    space/whitespace 292..293 " "
+    text/name 293..296 "Nat"
+    space/newline 296..297 "\n"
+    space/newline 297..298 "\n"
+    text/name 298..303 "large"
+    space/whitespace 303..304 " "
+    text/colon 304..305 ":"
+    space/whitespace 305..306 " "
+    text/name 306..312 "Set\xe2\x82\x81"
+    space/newline 312..313 "\n"
+    text/name 313..318 "large"
+    space/whitespace 318..319 " "
+    text/equals 319..320 "="
+    space/whitespace 320..321 " "
+    text/left_paren 321..322 "("
+    text/name 322..323 "A"
+    space/whitespace 323..324 " "
+    text/colon 324..325 ":"
+    space/whitespace 325..326 " "
+    text/name 326..329 "Set"
+    text/right_paren 329..330 ")"
+    space/whitespace 330..331 " "
+    text/arrow 331..334 "\xe2\x86\x92"
+    space/whitespace 334..335 " "
+    text/name 335..336 "A"
+    space/whitespace 336..337 " "
+    text/arrow 337..340 "\xe2\x86\x92"
+    space/whitespace 340..341 " "
+    text/name 341..342 "A"
+    space/newline 342..343 "\n"
+concrete
+  module_header
+    name/ident 58..101
+  open_import anchor 235..239
+    module/ident 247..263
+  signature explicit anchor 265..270
+    name 265..270
+    type/ident 273..276
+  clause anchor 277..282
+    lhs/ident 277..282
+    rhs/arrow 285..296
+      domain/ident 285..288
+      codomain/ident 293..296
+  signature explicit anchor 298..303
+    name 298..303
+    type/ident 306..312
+  clause anchor 313..318
+    lhs/ident 313..318
+    rhs/pi 321..342
+      binding explicit
+        name 322..323
+        type/ident 326..329
+      body/arrow 335..342
+        domain/ident 335..336
+        codomain/ident 341..342

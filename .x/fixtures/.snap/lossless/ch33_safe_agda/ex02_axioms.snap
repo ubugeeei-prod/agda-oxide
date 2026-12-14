@@ -1,0 +1,59 @@
+== features/ch33_safe_agda/ex02_axioms.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..312
+    comment/pragma 0..22 "{-# OPTIONS --safe #-}"
+    space/newline 22..23 "\n"
+    comment/line_comment 23..54 "-- feature: safe_agda/postulate"
+    space/newline 54..55 "\n"
+    comment/line_comment 55..72 "-- expect: reject"
+    space/newline 72..73 "\n"
+    comment/line_comment 73..126 "-- agda-error: Cannot postulate absurd with safe flag"
+    space/newline 126..127 "\n"
+    comment/line_comment 127..202 "-- note: A postulate can assume any axiom, including \xe2\x8a\xa5, so --safe forbids"
+    space/newline 202..203 "\n"
+    comment/line_comment 203..223 "-- note: postulates."
+    space/newline 223..224 "\n"
+    text/keyword 224..230 "module"
+    space/whitespace 230..231 " "
+    text/name 231..245 "ch33_safe_agda"
+    text/dot 245..246 "."
+    text/name 246..257 "ex02_axioms"
+    space/whitespace 257..258 " "
+    text/keyword 258..263 "where"
+    space/newline 263..264 "\n"
+    space/newline 264..265 "\n"
+    text/keyword 265..269 "data"
+    space/whitespace 269..270 " "
+    text/name 270..273 "\xe2\x8a\xa5"
+    space/whitespace 273..274 " "
+    text/colon 274..275 ":"
+    space/whitespace 275..276 " "
+    text/name 276..279 "Set"
+    space/whitespace 279..280 " "
+    text/keyword 280..285 "where"
+    space/newline 285..286 "\n"
+    space/newline 286..287 "\n"
+    text/keyword 287..296 "postulate"
+    space/newline 296..297 "\n"
+    space/whitespace 297..299 "  "
+    text/name 299..305 "absurd"
+    space/whitespace 305..306 " "
+    text/colon 306..307 ":"
+    space/whitespace 307..308 " "
+    text/name 308..311 "\xe2\x8a\xa5"
+    space/newline 311..312 "\n"
+concrete
+  preamble
+    pragma anchor 0..22
+  module_header
+    name/ident 231..257
+  data anchor 265..269
+    name 270..273
+    type/ident 276..279
+    constructors
+  block postulate anchor 287..296
+    signature explicit anchor 299..305
+      name 299..305
+      type/ident 308..311

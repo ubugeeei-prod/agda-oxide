@@ -1,0 +1,218 @@
+== features/ch03_function_types/ex08_binder_notation.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..568
+    comment/line_comment 0..49 "-- feature: function_types/notational conventions"
+    space/newline 49..50 "\n"
+    comment/line_comment 50..67 "-- expect: accept"
+    space/newline 67..68 "\n"
+    comment/line_comment 68..150 "-- note: adapted from the Agda user manual (function-types.lagda.rst), MIT license"
+    space/newline 150..151 "\n"
+    comment/line_comment 151..209 "-- note: Copyright (c) 2005-2025 remains with the authors."
+    space/newline 209..210 "\n"
+    text/keyword 210..216 "module"
+    space/whitespace 216..217 " "
+    text/name 217..236 "ch03_function_types"
+    text/dot 236..237 "."
+    text/name 237..257 "ex08_binder_notation"
+    space/whitespace 257..258 " "
+    text/left_paren 258..259 "("
+    text/name 259..260 "A"
+    space/whitespace 260..261 " "
+    text/name 261..262 "B"
+    space/whitespace 262..263 " "
+    text/name 263..264 "C"
+    space/whitespace 264..265 " "
+    text/colon 265..266 ":"
+    space/whitespace 266..267 " "
+    text/name 267..270 "Set"
+    text/right_paren 270..271 ")"
+    space/whitespace 271..272 " "
+    text/keyword 272..277 "where"
+    space/newline 277..278 "\n"
+    space/newline 278..279 "\n"
+    comment/line_comment 279..352 "-- Grouped and shared binders are only notation: each pair of types below"
+    space/newline 352..353 "\n"
+    comment/line_comment 353..380 "-- is definitionally equal."
+    space/newline 380..381 "\n"
+    space/newline 381..382 "\n"
+    text/keyword 382..386 "open"
+    space/whitespace 386..387 " "
+    text/keyword 387..393 "import"
+    space/whitespace 393..394 " "
+    text/name 394..398 "Agda"
+    text/dot 398..399 "."
+    text/name 399..406 "Builtin"
+    text/dot 406..407 "."
+    text/name 407..415 "Equality"
+    space/newline 415..416 "\n"
+    space/newline 416..417 "\n"
+    text/name 417..424 "grouped"
+    space/whitespace 424..425 " "
+    text/colon 425..426 ":"
+    space/whitespace 426..427 " "
+    text/left_paren 427..428 "("
+    text/left_paren 428..429 "("
+    text/name 429..430 "x"
+    space/whitespace 430..431 " "
+    text/colon 431..432 ":"
+    space/whitespace 432..433 " "
+    text/name 433..434 "A"
+    text/right_paren 434..435 ")"
+    space/whitespace 435..436 " "
+    text/left_paren 436..437 "("
+    text/name 437..438 "y"
+    space/whitespace 438..439 " "
+    text/colon 439..440 ":"
+    space/whitespace 440..441 " "
+    text/name 441..442 "B"
+    text/right_paren 442..443 ")"
+    space/whitespace 443..444 " "
+    text/arrow 444..447 "\xe2\x86\x92"
+    space/whitespace 447..448 " "
+    text/name 448..449 "C"
+    text/right_paren 449..450 ")"
+    space/whitespace 450..451 " "
+    text/name 451..454 "\xe2\x89\xa1"
+    space/whitespace 454..455 " "
+    text/left_paren 455..456 "("
+    text/left_paren 456..457 "("
+    text/name 457..458 "x"
+    space/whitespace 458..459 " "
+    text/colon 459..460 ":"
+    space/whitespace 460..461 " "
+    text/name 461..462 "A"
+    text/right_paren 462..463 ")"
+    space/whitespace 463..464 " "
+    text/arrow 464..467 "\xe2\x86\x92"
+    space/whitespace 467..468 " "
+    text/left_paren 468..469 "("
+    text/name 469..470 "y"
+    space/whitespace 470..471 " "
+    text/colon 471..472 ":"
+    space/whitespace 472..473 " "
+    text/name 473..474 "B"
+    text/right_paren 474..475 ")"
+    space/whitespace 475..476 " "
+    text/arrow 476..479 "\xe2\x86\x92"
+    space/whitespace 479..480 " "
+    text/name 480..481 "C"
+    text/right_paren 481..482 ")"
+    space/newline 482..483 "\n"
+    text/name 483..490 "grouped"
+    space/whitespace 490..491 " "
+    text/equals 491..492 "="
+    space/whitespace 492..493 " "
+    text/name 493..497 "refl"
+    space/newline 497..498 "\n"
+    space/newline 498..499 "\n"
+    text/name 499..505 "shared"
+    space/whitespace 505..506 " "
+    text/colon 506..507 ":"
+    space/whitespace 507..508 " "
+    text/left_paren 508..509 "("
+    text/left_paren 509..510 "("
+    text/name 510..511 "x"
+    space/whitespace 511..512 " "
+    text/name 512..513 "y"
+    space/whitespace 513..514 " "
+    text/colon 514..515 ":"
+    space/whitespace 515..516 " "
+    text/name 516..517 "A"
+    text/right_paren 517..518 ")"
+    space/whitespace 518..519 " "
+    text/arrow 519..522 "\xe2\x86\x92"
+    space/whitespace 522..523 " "
+    text/name 523..524 "C"
+    text/right_paren 524..525 ")"
+    space/whitespace 525..526 " "
+    text/name 526..529 "\xe2\x89\xa1"
+    space/whitespace 529..530 " "
+    text/left_paren 530..531 "("
+    text/left_paren 531..532 "("
+    text/name 532..533 "x"
+    space/whitespace 533..534 " "
+    text/colon 534..535 ":"
+    space/whitespace 535..536 " "
+    text/name 536..537 "A"
+    text/right_paren 537..538 ")"
+    space/whitespace 538..539 " "
+    text/left_paren 539..540 "("
+    text/name 540..541 "y"
+    space/whitespace 541..542 " "
+    text/colon 542..543 ":"
+    space/whitespace 543..544 " "
+    text/name 544..545 "A"
+    text/right_paren 545..546 ")"
+    space/whitespace 546..547 " "
+    text/arrow 547..550 "\xe2\x86\x92"
+    space/whitespace 550..551 " "
+    text/name 551..552 "C"
+    text/right_paren 552..553 ")"
+    space/newline 553..554 "\n"
+    text/name 554..560 "shared"
+    space/whitespace 560..561 " "
+    text/equals 561..562 "="
+    space/whitespace 562..563 " "
+    text/name 563..567 "refl"
+    space/newline 567..568 "\n"
+concrete
+  module_header
+    name/ident 217..257
+    binding explicit
+      name 259..260
+      name 261..262
+      name 263..264
+      type/ident 267..270
+  open_import anchor 382..386
+    module/ident 394..415
+  signature explicit anchor 417..424
+    name 417..424
+    type/raw_app 427..482
+      argument/paren 427..450
+        body/pi 428..449
+          binding explicit
+            name 429..430
+            type/ident 433..434
+          binding explicit
+            name 437..438
+            type/ident 441..442
+          body/ident 448..449
+      argument/ident 451..454
+      argument/paren 455..482
+        body/pi 456..481
+          binding explicit
+            name 457..458
+            type/ident 461..462
+          body/pi 468..481
+            binding explicit
+              name 469..470
+              type/ident 473..474
+            body/ident 480..481
+  clause anchor 483..490
+    lhs/ident 483..490
+    rhs/ident 493..497
+  signature explicit anchor 499..505
+    name 499..505
+    type/raw_app 508..553
+      argument/paren 508..525
+        body/pi 509..524
+          binding explicit
+            name 510..511
+            name 512..513
+            type/ident 516..517
+          body/ident 523..524
+      argument/ident 526..529
+      argument/paren 530..553
+        body/pi 531..552
+          binding explicit
+            name 532..533
+            type/ident 536..537
+          binding explicit
+            name 540..541
+            type/ident 544..545
+          body/ident 551..552
+  clause anchor 554..560
+    lhs/ident 554..560
+    rhs/ident 563..567

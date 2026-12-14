@@ -1,0 +1,198 @@
+== rejected/universes/level_function_eta_atoms.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..406
+    comment/line_comment 0..61 "-- Pinned Agda 2.8.0 rejects this module with [UnequalSorts]."
+    space/newline 61..62 "\n"
+    comment/line_comment 62..146 "-- f (\xce\xbb y \xe2\x86\x92 g y) and f g are equal by function eta, so they do not account for c."
+    space/newline 146..147 "\n"
+    space/newline 147..148 "\n"
+    text/keyword 148..154 "module"
+    space/whitespace 154..155 " "
+    text/name 155..179 "level_function_eta_atoms"
+    space/whitespace 179..180 " "
+    text/keyword 180..185 "where"
+    space/newline 185..186 "\n"
+    text/keyword 186..190 "open"
+    space/whitespace 190..191 " "
+    text/keyword 191..197 "import"
+    space/whitespace 197..198 " "
+    text/name 198..202 "Agda"
+    text/dot 202..203 "."
+    text/name 203..212 "Primitive"
+    space/newline 212..213 "\n"
+    text/keyword 213..217 "open"
+    space/whitespace 217..218 " "
+    text/keyword 218..224 "import"
+    space/whitespace 224..225 " "
+    text/name 225..229 "Agda"
+    text/dot 229..230 "."
+    text/name 230..237 "Builtin"
+    text/dot 237..238 "."
+    text/name 238..241 "Nat"
+    space/whitespace 241..242 " "
+    text/keyword 242..250 "renaming"
+    space/whitespace 250..251 " "
+    text/left_paren 251..252 "("
+    text/name 252..255 "Nat"
+    space/whitespace 255..256 " "
+    text/name 256..258 "to"
+    space/whitespace 258..259 " "
+    text/name 259..262 "\xe2\x84\x95"
+    text/right_paren 262..263 ")"
+    space/newline 263..264 "\n"
+    text/keyword 264..270 "module"
+    space/whitespace 270..271 " "
+    text/underscore 271..272 "_"
+    space/whitespace 272..273 " "
+    text/left_paren 273..274 "("
+    text/name 274..275 "f"
+    space/whitespace 275..276 " "
+    text/colon 276..277 ":"
+    space/whitespace 277..278 " "
+    text/left_paren 278..279 "("
+    text/name 279..282 "\xe2\x84\x95"
+    space/whitespace 282..283 " "
+    text/arrow 283..286 "\xe2\x86\x92"
+    space/whitespace 286..287 " "
+    text/name 287..290 "\xe2\x84\x95"
+    text/right_paren 290..291 ")"
+    space/whitespace 291..292 " "
+    text/arrow 292..295 "\xe2\x86\x92"
+    space/whitespace 295..296 " "
+    text/name 296..301 "Level"
+    text/right_paren 301..302 ")"
+    space/whitespace 302..303 " "
+    text/left_paren 303..304 "("
+    text/name 304..305 "g"
+    space/whitespace 305..306 " "
+    text/colon 306..307 ":"
+    space/whitespace 307..308 " "
+    text/name 308..311 "\xe2\x84\x95"
+    space/whitespace 311..312 " "
+    text/arrow 312..315 "\xe2\x86\x92"
+    space/whitespace 315..316 " "
+    text/name 316..319 "\xe2\x84\x95"
+    text/right_paren 319..320 ")"
+    space/whitespace 320..321 " "
+    text/left_paren 321..322 "("
+    text/name 322..323 "c"
+    space/whitespace 323..324 " "
+    text/colon 324..325 ":"
+    space/whitespace 325..326 " "
+    text/name 326..331 "Level"
+    text/right_paren 331..332 ")"
+    space/whitespace 332..333 " "
+    text/keyword 333..338 "where"
+    space/newline 338..339 "\n"
+    space/whitespace 339..341 "  "
+    text/name 341..342 "t"
+    space/whitespace 342..343 " "
+    text/colon 343..344 ":"
+    space/whitespace 344..345 " "
+    text/name 345..348 "Set"
+    space/whitespace 348..349 " "
+    text/left_paren 349..350 "("
+    text/name 350..351 "f"
+    space/whitespace 351..352 " "
+    text/left_paren 352..353 "("
+    text/lambda 353..355 "\xce\xbb"
+    space/whitespace 355..356 " "
+    text/name 356..357 "y"
+    space/whitespace 357..358 " "
+    text/arrow 358..361 "\xe2\x86\x92"
+    space/whitespace 361..362 " "
+    text/name 362..363 "g"
+    space/whitespace 363..364 " "
+    text/name 364..365 "y"
+    text/right_paren 365..366 ")"
+    space/whitespace 366..367 " "
+    text/name 367..370 "\xe2\x8a\x94"
+    space/whitespace 370..371 " "
+    text/name 371..372 "f"
+    space/whitespace 372..373 " "
+    text/name 373..374 "g"
+    text/right_paren 374..375 ")"
+    space/whitespace 375..376 " "
+    text/arrow 376..379 "\xe2\x86\x92"
+    space/whitespace 379..380 " "
+    text/name 380..383 "Set"
+    space/whitespace 383..384 " "
+    text/left_paren 384..385 "("
+    text/name 385..386 "f"
+    space/whitespace 386..387 " "
+    text/name 387..388 "g"
+    space/whitespace 388..389 " "
+    text/name 389..392 "\xe2\x8a\x94"
+    space/whitespace 392..393 " "
+    text/name 393..394 "c"
+    text/right_paren 394..395 ")"
+    space/newline 395..396 "\n"
+    space/whitespace 396..398 "  "
+    text/name 398..399 "t"
+    space/whitespace 399..400 " "
+    text/name 400..401 "X"
+    space/whitespace 401..402 " "
+    text/equals 402..403 "="
+    space/whitespace 403..404 " "
+    text/name 404..405 "X"
+    space/newline 405..406 "\n"
+concrete
+  module_header
+    name/ident 155..179
+  open_import anchor 186..190
+    module/ident 198..212
+  open_import anchor 213..217
+    module/ident 225..241
+    renaming
+      from 252..255
+      to 259..262
+  module anchor 264..270
+    binding explicit
+      name 274..275
+      type/arrow 278..301
+        domain/paren 278..291
+          body/arrow 279..290
+            domain/ident 279..282
+            codomain/ident 287..290
+        codomain/ident 296..301
+    binding explicit
+      name 304..305
+      type/arrow 308..319
+        domain/ident 308..311
+        codomain/ident 316..319
+    binding explicit
+      name 322..323
+      type/ident 326..331
+    signature explicit anchor 341..342
+      name 341..342
+      type/arrow 345..395
+        domain/raw_app 345..375
+          argument/ident 345..348
+          argument/paren 349..375
+            body/raw_app 350..374
+              argument/ident 350..351
+              argument/paren 352..366
+                body/lambda 353..365
+                  binding explicit
+                    name 356..357
+                  body/raw_app 362..365
+                    argument/ident 362..363
+                    argument/ident 364..365
+              argument/ident 367..370
+              argument/ident 371..372
+              argument/ident 373..374
+        codomain/raw_app 380..395
+          argument/ident 380..383
+          argument/paren 384..395
+            body/raw_app 385..394
+              argument/ident 385..386
+              argument/ident 387..388
+              argument/ident 389..392
+              argument/ident 393..394
+    clause anchor 398..399
+      lhs/raw_app 398..401
+        argument/ident 398..399
+        argument/ident 400..401
+      rhs/ident 404..405

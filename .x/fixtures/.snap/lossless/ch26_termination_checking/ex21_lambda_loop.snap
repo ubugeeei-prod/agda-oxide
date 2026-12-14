@@ -1,0 +1,150 @@
+== features/ch26_termination_checking/ex21_lambda_loop.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..369
+    comment/line_comment 0..45 "-- feature: termination_checking/higher_order"
+    space/newline 45..46 "\n"
+    comment/line_comment 46..63 "-- expect: reject"
+    space/newline 63..64 "\n"
+    comment/line_comment 64..97 "-- agda-error: [TerminationIssue]"
+    space/newline 97..98 "\n"
+    comment/line_comment 98..156 "-- Hiding the recursive call under a lambda does not help."
+    space/newline 156..157 "\n"
+    text/keyword 157..163 "module"
+    space/whitespace 163..164 " "
+    text/name 164..189 "ch26_termination_checking"
+    text/dot 189..190 "."
+    text/name 190..206 "ex21_lambda_loop"
+    space/whitespace 206..207 " "
+    text/keyword 207..212 "where"
+    space/newline 212..213 "\n"
+    space/newline 213..214 "\n"
+    text/keyword 214..218 "open"
+    space/whitespace 218..219 " "
+    text/keyword 219..225 "import"
+    space/whitespace 225..226 " "
+    text/name 226..230 "Agda"
+    text/dot 230..231 "."
+    text/name 231..238 "Builtin"
+    text/dot 238..239 "."
+    text/name 239..242 "Nat"
+    space/newline 242..243 "\n"
+    space/newline 243..244 "\n"
+    text/keyword 244..248 "data"
+    space/whitespace 248..249 " "
+    text/name 249..252 "\xe2\x8a\xa5"
+    space/whitespace 252..253 " "
+    text/colon 253..254 ":"
+    space/whitespace 254..255 " "
+    text/name 255..258 "Set"
+    space/whitespace 258..259 " "
+    text/keyword 259..264 "where"
+    space/newline 264..265 "\n"
+    space/newline 265..266 "\n"
+    text/name 266..271 "apply"
+    space/whitespace 271..272 " "
+    text/colon 272..273 ":"
+    space/whitespace 273..274 " "
+    text/left_paren 274..275 "("
+    text/name 275..278 "Nat"
+    space/whitespace 278..279 " "
+    text/arrow 279..282 "\xe2\x86\x92"
+    space/whitespace 282..283 " "
+    text/name 283..286 "\xe2\x8a\xa5"
+    text/right_paren 286..287 ")"
+    space/whitespace 287..288 " "
+    text/arrow 288..291 "\xe2\x86\x92"
+    space/whitespace 291..292 " "
+    text/name 292..295 "\xe2\x8a\xa5"
+    space/newline 295..296 "\n"
+    text/name 296..301 "apply"
+    space/whitespace 301..302 " "
+    text/name 302..303 "k"
+    space/whitespace 303..304 " "
+    text/equals 304..305 "="
+    space/whitespace 305..306 " "
+    text/name 306..307 "k"
+    space/whitespace 307..308 " "
+    text/name 308..312 "zero"
+    space/newline 312..313 "\n"
+    space/newline 313..314 "\n"
+    text/name 314..317 "run"
+    space/whitespace 317..318 " "
+    text/colon 318..319 ":"
+    space/whitespace 319..320 " "
+    text/name 320..323 "Nat"
+    space/whitespace 323..324 " "
+    text/arrow 324..327 "\xe2\x86\x92"
+    space/whitespace 327..328 " "
+    text/name 328..331 "\xe2\x8a\xa5"
+    space/newline 331..332 "\n"
+    text/name 332..335 "run"
+    space/whitespace 335..336 " "
+    text/name 336..337 "n"
+    space/whitespace 337..338 " "
+    text/equals 338..339 "="
+    space/whitespace 339..340 " "
+    text/name 340..345 "apply"
+    space/whitespace 345..346 " "
+    text/left_paren 346..347 "("
+    text/lambda 347..349 "\xce\xbb"
+    space/whitespace 349..350 " "
+    text/name 350..351 "m"
+    space/whitespace 351..352 " "
+    text/arrow 352..355 "\xe2\x86\x92"
+    space/whitespace 355..356 " "
+    text/name 356..359 "run"
+    space/whitespace 359..360 " "
+    text/left_paren 360..361 "("
+    text/name 361..364 "suc"
+    space/whitespace 364..365 " "
+    text/name 365..366 "m"
+    text/right_paren 366..367 ")"
+    text/right_paren 367..368 ")"
+    space/newline 368..369 "\n"
+concrete
+  module_header
+    name/ident 164..206
+  open_import anchor 214..218
+    module/ident 226..242
+  data anchor 244..248
+    name 249..252
+    type/ident 255..258
+    constructors
+  signature explicit anchor 266..271
+    name 266..271
+    type/arrow 274..295
+      domain/paren 274..287
+        body/arrow 275..286
+          domain/ident 275..278
+          codomain/ident 283..286
+      codomain/ident 292..295
+  clause anchor 296..301
+    lhs/raw_app 296..303
+      argument/ident 296..301
+      argument/ident 302..303
+    rhs/raw_app 306..312
+      argument/ident 306..307
+      argument/ident 308..312
+  signature explicit anchor 314..317
+    name 314..317
+    type/arrow 320..331
+      domain/ident 320..323
+      codomain/ident 328..331
+  clause anchor 332..335
+    lhs/raw_app 332..337
+      argument/ident 332..335
+      argument/ident 336..337
+    rhs/raw_app 340..368
+      argument/ident 340..345
+      argument/paren 346..368
+        body/lambda 347..367
+          binding explicit
+            name 350..351
+          body/raw_app 356..367
+            argument/ident 356..359
+            argument/paren 360..367
+              body/raw_app 361..366
+                argument/ident 361..364
+                argument/ident 365..366

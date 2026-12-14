@@ -1,0 +1,106 @@
+== features/ch11_mutualrecursion/ex15_reject_mutually_non_terminating.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..427
+    comment/line_comment 0..51 "-- feature: mutualrecursion/old-style mutual blocks"
+    space/newline 51..52 "\n"
+    comment/line_comment 52..69 "-- expect: reject"
+    space/newline 69..70 "\n"
+    comment/line_comment 70..141 "-- agda-error: Termination checking failed for the following functions:"
+    space/newline 141..142 "\n"
+    text/keyword 142..148 "module"
+    space/whitespace 148..149 " "
+    text/name 149..169 "ch11_mutualrecursion"
+    text/dot 169..170 "."
+    text/name 170..206 "ex15_reject_mutually_non_terminating"
+    space/whitespace 206..207 " "
+    text/keyword 207..212 "where"
+    space/newline 212..213 "\n"
+    space/newline 213..214 "\n"
+    comment/line_comment 214..284 "-- Mutually recursive functions are termination checked together: here"
+    space/newline 284..285 "\n"
+    comment/line_comment 285..324 "-- neither call decreases its argument."
+    space/newline 324..325 "\n"
+    space/newline 325..326 "\n"
+    text/keyword 326..330 "open"
+    space/whitespace 330..331 " "
+    text/keyword 331..337 "import"
+    space/whitespace 337..338 " "
+    text/name 338..342 "Agda"
+    text/dot 342..343 "."
+    text/name 343..350 "Builtin"
+    text/dot 350..351 "."
+    text/name 351..354 "Nat"
+    space/newline 354..355 "\n"
+    space/newline 355..356 "\n"
+    text/name 356..360 "ping"
+    space/whitespace 360..361 " "
+    text/colon 361..362 ":"
+    space/whitespace 362..363 " "
+    text/name 363..366 "Nat"
+    space/whitespace 366..367 " "
+    text/arrow 367..370 "\xe2\x86\x92"
+    space/whitespace 370..371 " "
+    text/name 371..374 "Nat"
+    space/newline 374..375 "\n"
+    text/name 375..379 "pong"
+    space/whitespace 379..380 " "
+    text/colon 380..381 ":"
+    space/whitespace 381..382 " "
+    text/name 382..385 "Nat"
+    space/whitespace 385..386 " "
+    text/arrow 386..389 "\xe2\x86\x92"
+    space/whitespace 389..390 " "
+    text/name 390..393 "Nat"
+    space/newline 393..394 "\n"
+    space/newline 394..395 "\n"
+    text/name 395..399 "ping"
+    space/whitespace 399..400 " "
+    text/name 400..401 "n"
+    space/whitespace 401..402 " "
+    text/equals 402..403 "="
+    space/whitespace 403..404 " "
+    text/name 404..408 "pong"
+    space/whitespace 408..409 " "
+    text/name 409..410 "n"
+    space/newline 410..411 "\n"
+    text/name 411..415 "pong"
+    space/whitespace 415..416 " "
+    text/name 416..417 "n"
+    space/whitespace 417..418 " "
+    text/equals 418..419 "="
+    space/whitespace 419..420 " "
+    text/name 420..424 "ping"
+    space/whitespace 424..425 " "
+    text/name 425..426 "n"
+    space/newline 426..427 "\n"
+concrete
+  module_header
+    name/ident 149..206
+  open_import anchor 326..330
+    module/ident 338..354
+  signature explicit anchor 356..360
+    name 356..360
+    type/arrow 363..374
+      domain/ident 363..366
+      codomain/ident 371..374
+  signature explicit anchor 375..379
+    name 375..379
+    type/arrow 382..393
+      domain/ident 382..385
+      codomain/ident 390..393
+  clause anchor 395..399
+    lhs/raw_app 395..401
+      argument/ident 395..399
+      argument/ident 400..401
+    rhs/raw_app 404..410
+      argument/ident 404..408
+      argument/ident 409..410
+  clause anchor 411..415
+    lhs/raw_app 411..417
+      argument/ident 411..415
+      argument/ident 416..417
+    rhs/raw_app 420..426
+      argument/ident 420..424
+      argument/ident 425..426

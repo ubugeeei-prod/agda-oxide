@@ -1,0 +1,145 @@
+== features/ch03_function_types/ex12_application_left_associative.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..467
+    comment/line_comment 0..49 "-- feature: function_types/notational conventions"
+    space/newline 49..50 "\n"
+    comment/line_comment 50..67 "-- expect: accept"
+    space/newline 67..68 "\n"
+    comment/line_comment 68..150 "-- note: adapted from the Agda user manual (function-types.lagda.rst), MIT license"
+    space/newline 150..151 "\n"
+    comment/line_comment 151..209 "-- note: Copyright (c) 2005-2025 remains with the authors."
+    space/newline 209..210 "\n"
+    text/keyword 210..216 "module"
+    space/whitespace 216..217 " "
+    text/name 217..236 "ch03_function_types"
+    text/dot 236..237 "."
+    text/name 237..270 "ex12_application_left_associative"
+    space/newline 270..271 "\n"
+    space/whitespace 271..273 "  "
+    text/left_paren 273..274 "("
+    text/name 274..275 "A"
+    space/whitespace 275..276 " "
+    text/name 276..277 "B"
+    space/whitespace 277..278 " "
+    text/name 278..279 "C"
+    space/whitespace 279..280 " "
+    text/colon 280..281 ":"
+    space/whitespace 281..282 " "
+    text/name 282..285 "Set"
+    text/right_paren 285..286 ")"
+    space/whitespace 286..287 " "
+    text/left_paren 287..288 "("
+    text/name 288..289 "f"
+    space/whitespace 289..290 " "
+    text/colon 290..291 ":"
+    space/whitespace 291..292 " "
+    text/name 292..293 "A"
+    space/whitespace 293..294 " "
+    text/arrow 294..297 "\xe2\x86\x92"
+    space/whitespace 297..298 " "
+    text/name 298..299 "B"
+    space/whitespace 299..300 " "
+    text/arrow 300..303 "\xe2\x86\x92"
+    space/whitespace 303..304 " "
+    text/name 304..305 "C"
+    text/right_paren 305..306 ")"
+    space/whitespace 306..307 " "
+    text/left_paren 307..308 "("
+    text/name 308..309 "a"
+    space/whitespace 309..310 " "
+    text/colon 310..311 ":"
+    space/whitespace 311..312 " "
+    text/name 312..313 "A"
+    text/right_paren 313..314 ")"
+    space/whitespace 314..315 " "
+    text/left_paren 315..316 "("
+    text/name 316..317 "b"
+    space/whitespace 317..318 " "
+    text/colon 318..319 ":"
+    space/whitespace 319..320 " "
+    text/name 320..321 "B"
+    text/right_paren 321..322 ")"
+    space/whitespace 322..323 " "
+    text/keyword 323..328 "where"
+    space/newline 328..329 "\n"
+    space/newline 329..330 "\n"
+    comment/line_comment 330..393 "-- Application associates to the left: `f a b` means `(f a) b`."
+    space/newline 393..394 "\n"
+    space/newline 394..395 "\n"
+    text/keyword 395..399 "open"
+    space/whitespace 399..400 " "
+    text/keyword 400..406 "import"
+    space/whitespace 406..407 " "
+    text/name 407..411 "Agda"
+    text/dot 411..412 "."
+    text/name 412..419 "Builtin"
+    text/dot 419..420 "."
+    text/name 420..428 "Equality"
+    space/newline 428..429 "\n"
+    space/newline 429..430 "\n"
+    text/name 430..434 "left"
+    space/whitespace 434..435 " "
+    text/colon 435..436 ":"
+    space/whitespace 436..437 " "
+    text/name 437..438 "f"
+    space/whitespace 438..439 " "
+    text/name 439..440 "a"
+    space/whitespace 440..441 " "
+    text/name 441..442 "b"
+    space/whitespace 442..443 " "
+    text/name 443..446 "\xe2\x89\xa1"
+    space/whitespace 446..447 " "
+    text/left_paren 447..448 "("
+    text/name 448..449 "f"
+    space/whitespace 449..450 " "
+    text/name 450..451 "a"
+    text/right_paren 451..452 ")"
+    space/whitespace 452..453 " "
+    text/name 453..454 "b"
+    space/newline 454..455 "\n"
+    text/name 455..459 "left"
+    space/whitespace 459..460 " "
+    text/equals 460..461 "="
+    space/whitespace 461..462 " "
+    text/name 462..466 "refl"
+    space/newline 466..467 "\n"
+concrete
+  module_header
+    name/ident 217..270
+    binding explicit
+      name 274..275
+      name 276..277
+      name 278..279
+      type/ident 282..285
+    binding explicit
+      name 288..289
+      type/arrow 292..305
+        domain/ident 292..293
+        codomain/arrow 298..305
+          domain/ident 298..299
+          codomain/ident 304..305
+    binding explicit
+      name 308..309
+      type/ident 312..313
+    binding explicit
+      name 316..317
+      type/ident 320..321
+  open_import anchor 395..399
+    module/ident 407..428
+  signature explicit anchor 430..434
+    name 430..434
+    type/raw_app 437..454
+      argument/ident 437..438
+      argument/ident 439..440
+      argument/ident 441..442
+      argument/ident 443..446
+      argument/paren 447..452
+        body/raw_app 448..451
+          argument/ident 448..449
+          argument/ident 450..451
+      argument/ident 453..454
+  clause anchor 455..459
+    lhs/ident 455..459
+    rhs/ident 462..466

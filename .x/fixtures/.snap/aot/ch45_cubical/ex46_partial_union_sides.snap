@@ -1,0 +1,3 @@
+== features/ch45_cubical/ex46_partial_union_sides.agda
+exit 1
+features/ch45_cubical/ex46_partial_union_sides.agda:16:24: typing: PathP lzero (λ i₁ → Nat) (primPOr lzero i (primINeg i) (λ x → Nat) u v _) (primPOr lzero i (primINeg i) (λ x → Nat) u v _) !=< PathP lzero (λ i₁ → Nat) (primPOr lzero i (primINeg i) (λ x → Nat) u v _) (primPOr lzero i (primINeg i) (λ x → Nat) w v _)

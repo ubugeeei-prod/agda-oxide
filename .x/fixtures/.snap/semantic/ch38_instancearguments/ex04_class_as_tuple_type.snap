@@ -1,0 +1,145 @@
+== features/ch38_instancearguments/ex04_class_as_tuple_type.agda
+exit 0
+agx-ir hir v2
+module ch38_instancearguments.ex04_class_as_tuple_type [bytes=830, own=11, checked=14]
+
+data @Agda.Builtin.List.List : {a : @Level} → (A : Set[%0]) → Set[%1] [params=2, indices=0, eta=false, defined=true] {
+  constructors [#"Agda.Builtin.List.[]", #Agda.Builtin.List._∷_]
+  positive [true, true]
+}
+
+ctor #"Agda.Builtin.List.[]" : {a : @Level} → {A : Set[%0]} → @Agda.Builtin.List.List %1 %0 [data=@Agda.Builtin.List.List, ordinal=0, params=2, fields=0]
+
+ctor #Agda.Builtin.List._∷_ : {a : @Level} → {A : Set[%0]} → (x : %0) → (xs : @Agda.Builtin.List.List %2 %1) → @Agda.Builtin.List.List %3 %2 [data=@Agda.Builtin.List.List, ordinal=1, params=2, fields=2]
+
+record @ch38_instancearguments.ex04_class_as_tuple_type.Monoid : {a : @Level} → (A : Set[%0]) → Set[%1] [params=2, indices=0, eta=true, defined=true] {
+  constructors [#ch38_instancearguments.ex04_class_as_tuple_type.Monoid.constructor]
+  projections [@ch38_instancearguments.ex04_class_as_tuple_type.Monoid.mempty, @"ch38_instancearguments.ex04_class_as_tuple_type.Monoid._<>_"]
+  irrelevant [false, false]
+  positive [true, false]
+}
+
+ctor #ch38_instancearguments.ex04_class_as_tuple_type.Monoid.constructor : {a : @Level} → {A : Set[%0]} → (mempty : %0) → ("_<>_" : (_ : %1) → (_ : %2) → %3) → @ch38_instancearguments.ex04_class_as_tuple_type.Monoid %3 %2 [data=@ch38_instancearguments.ex04_class_as_tuple_type.Monoid, ordinal=0, params=2, fields=2]
+
+fn @ch38_instancearguments.ex04_class_as_tuple_type.Monoid.mempty : {a : @Level} → {A : Set[%0]} → (r : @ch38_instancearguments.ex04_class_as_tuple_type.Monoid %1 %0) → %1 {
+  bind
+  bind
+  bind
+  return %0 .[@ch38_instancearguments.ex04_class_as_tuple_type.Monoid.mempty, 0]
+}
+
+fn @"ch38_instancearguments.ex04_class_as_tuple_type.Monoid._<>_" : {a : @Level} → {A : Set[%0]} → (r : @ch38_instancearguments.ex04_class_as_tuple_type.Monoid %1 %0) → (_ : %1) → (_ : %2) → %3 {
+  bind
+  bind
+  bind
+  return %0 .[@"ch38_instancearguments.ex04_class_as_tuple_type.Monoid._<>_", 1]
+}
+
+fn @"ch38_instancearguments.ex04_class_as_tuple_type._<>_" : {a : @Level} → {A : Set[%0]} → {{r : @ch38_instancearguments.ex04_class_as_tuple_type.Monoid %1 %0}} → (_ : %1) → (_ : %2) → %3 {
+  return @"ch38_instancearguments.ex04_class_as_tuple_type.Monoid._<>_"
+}
+
+fn @ch38_instancearguments.ex04_class_as_tuple_type.mempty : {a : @Level} → {A : Set[%0]} → {{r : @ch38_instancearguments.ex04_class_as_tuple_type.Monoid %1 %0}} → %1 {
+  return @ch38_instancearguments.ex04_class_as_tuple_type.Monoid.mempty
+}
+
+fn @"ch38_instancearguments.ex04_class_as_tuple_type._++_" : {a : ?0} → {A : Set[%0]} → (_ : @Agda.Builtin.List.List (?1 %1 %0) %0) → (_ : @Agda.Builtin.List.List (?2 %2 %1) %1) → @Agda.Builtin.List.List (?3 %3 %2) %2 {
+  bind
+  bind
+  bind
+  split $2 : @Agda.Builtin.List.List {
+    | #"Agda.Builtin.List.[]" [ordinal=0, fields=0] → {
+      bind
+      return %0
+    }
+    | #Agda.Builtin.List._∷_ [ordinal=1, fields=2] → {
+      bind = %1
+      bind = %1
+      bind
+      return #Agda.Builtin.List._∷_ %2 (@"ch38_instancearguments.ex04_class_as_tuple_type._++_" (?4 %7 %6 %4 %3 %0) (?5 %7 %6 %4 %3 %0) %1 %0)
+    }
+  }
+}
+
+fn @ch38_instancearguments.ex04_class_as_tuple_type.ListMonoid : {a : ?6} → {A : Set[%0]} → @ch38_instancearguments.ex04_class_as_tuple_type.Monoid (?7 %1 %0) (@Agda.Builtin.List.List (?8 %1 %0) %0) {
+  bind
+  bind
+  return #ch38_instancearguments.ex04_class_as_tuple_type.Monoid.constructor (@ch38_instancearguments.ex04_class_as_tuple_type.ListMonoid-mempty %1 %0) (@"ch38_instancearguments.ex04_class_as_tuple_type.ListMonoid-_<>_" %1 %0)
+}
+
+fn @ch38_instancearguments.ex04_class_as_tuple_type.ListMonoid-mempty : {a : @Level} → {A : Set[%0]} → @Agda.Builtin.List.List %1 %0 {
+  bind
+  bind
+  return #"Agda.Builtin.List.[]"
+}
+
+fn @"ch38_instancearguments.ex04_class_as_tuple_type.ListMonoid-_<>_" : {a : @Level} → {A : Set[%0]} → (_ : @Agda.Builtin.List.List %1 %0) → (_ : @Agda.Builtin.List.List %2 %1) → @Agda.Builtin.List.List %3 %2 {
+  bind
+  bind
+  bind
+  bind
+  return @"ch38_instancearguments.ex04_class_as_tuple_type._++_" (?9 %3 %2 %1 %0) (?10 %3 %2 %1 %0) %1 %0
+}
+
+fn @ch38_instancearguments.ex04_class_as_tuple_type.mconcat : {a : ?11} → {A : Set[%0]} → {{_ : @ch38_instancearguments.ex04_class_as_tuple_type.Monoid (?12 %1 %0) %0}} → (_ : @Agda.Builtin.List.List (?13 %2 %1) %1) → %2 {
+  bind
+  bind
+  bind
+  bind
+  split $3 : @Agda.Builtin.List.List {
+    | #"Agda.Builtin.List.[]" [ordinal=0, fields=0] → {
+      return @ch38_instancearguments.ex04_class_as_tuple_type.mempty (?14 %3 %2 %1) (?15 %3 %2 %1) (?16 %3 %2 %1)
+    }
+    | #Agda.Builtin.List._∷_ [ordinal=1, fields=2] → {
+      bind = %1
+      bind = %1
+      return @"ch38_instancearguments.ex04_class_as_tuple_type._<>_" (?17 %7 %6 %5 %3 %2) (?18 %7 %6 %5 %3 %2) (?19 %7 %6 %5 %3 %2) %1 (@ch38_instancearguments.ex04_class_as_tuple_type.mconcat (?20 %7 %6 %5 %3 %2) (?21 %7 %6 %5 %3 %2) (?22 %7 %6 %5 %3 %2) %0)
+    }
+  }
+}
+
+?0 [token=104, frozen=false, kept=false] = @Level
+
+?1 [token=119, frozen=false, kept=false] = λ (x) → ⟨λ (x) → %1 | []⟩
+
+?2 [token=125, frozen=false, kept=false] = λ (x) → ⟨λ (x) → %1 | []⟩
+
+?3 [token=131, frozen=false, kept=false] = λ (x) → ⟨λ (x) → %1 | []⟩
+
+?4 [token=164, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → λ (x) → %4 | []⟩
+
+?5 [token=164, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → λ (x) → %3 | []⟩
+
+?6 [token=182, frozen=false, kept=false] = @Level
+
+?7 [token=197, frozen=false, kept=false] = λ (x) → ⟨λ (x) → %1 | []⟩
+
+?8 [token=200, frozen=false, kept=false] = λ (x) → ⟨λ (x) → ?7 %1 %0 | []⟩
+
+?9 [token=233, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → %3 | []⟩
+
+?10 [token=233, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → %2 | []⟩
+
+?11 [token=247, frozen=false, kept=false] = @Level
+
+?12 [token=264, frozen=false, kept=false] = λ (x) → ⟨λ (x) → %1 | []⟩
+
+?13 [token=272, frozen=false, kept=false] = λ (x) → ⟨λ (x) → %1 | []⟩
+
+?14 [token=286, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → %2 | []⟩
+
+?15 [token=286, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → %1 | []⟩
+
+?16 [token=286, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → %0 | []⟩
+
+?17 [token=300, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → λ (x) → %4 | []⟩
+
+?18 [token=300, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → λ (x) → %3 | []⟩
+
+?19 [token=300, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → λ (x) → %2 | []⟩
+
+?20 [token=304, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → λ (x) → %4 | []⟩
+
+?21 [token=304, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → λ (x) → %3 | []⟩
+
+?22 [token=306, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → λ (x) → %2 | []⟩

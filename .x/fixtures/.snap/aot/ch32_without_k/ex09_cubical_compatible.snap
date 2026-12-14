@@ -1,0 +1,3 @@
+== features/ch32_without_k/ex09_cubical_compatible.agda
+exit 1
+features/ch32_without_k/ex09_cubical_compatible.agda:12:7: typing: cannot decide whether the constructor refl applies: cannot eliminate the reflexive equation x = x without K

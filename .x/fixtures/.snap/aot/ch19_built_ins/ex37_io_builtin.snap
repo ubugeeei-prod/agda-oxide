@@ -1,0 +1,3 @@
+== features/ch19_built_ins/ex37_io_builtin.agda
+exit 1
+features/ch19_built_ins/ex37_io_builtin.agda:1:1: native: cannot lower main: entry must be a zero-argument Bool or Nat definition

@@ -1,0 +1,9 @@
+== features/ch36_modalities/ex10_positional_erased_parameter.agda
+exit 0
+agx-ir hir v2
+module ch36_modalities.ex10_positional_erased_parameter [bytes=332, own=1, checked=1]
+
+fn @ch36_modalities.ex10_positional_erased_parameter.M.B : (A : Set[@lzero]) → Set[@lzero] {
+  bind
+  return %0
+}

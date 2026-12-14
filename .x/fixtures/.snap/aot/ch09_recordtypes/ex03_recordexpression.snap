@@ -1,0 +1,3 @@
+== features/ch09_recordtypes/ex03_recordexpression.agda
+exit 1
+features/ch09_recordtypes/ex03_recordexpression.agda:1:1: native: expected a top-level main

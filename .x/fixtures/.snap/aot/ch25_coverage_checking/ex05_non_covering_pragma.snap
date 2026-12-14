@@ -1,0 +1,3 @@
+== features/ch25_coverage_checking/ex05_non_covering_pragma.agda
+exit 1
+features/ch25_coverage_checking/ex05_non_covering_pragma.agda:13:1: typing: unsupported: pragma NON_COVERING

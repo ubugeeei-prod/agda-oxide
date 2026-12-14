@@ -1,0 +1,3 @@
+== features/ch04_lambda_abstraction/ex03_reject_uninferable_binder.agda
+exit 1
+features/ch04_lambda_abstraction/ex03_reject_uninferable_binder.agda:9:13: typing: unsolved metavariable: this implicit argument cannot be inferred

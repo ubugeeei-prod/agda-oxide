@@ -1,0 +1,121 @@
+== features/ch45_cubical/ex04_typed_lambda_path.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..436
+    comment/pragma 0..25 "{-# OPTIONS --cubical #-}"
+    space/newline 25..26 "\n"
+    comment/line_comment 26..64 "-- feature: cubical/interval-and-paths"
+    space/newline 64..65 "\n"
+    comment/line_comment 65..82 "-- expect: accept"
+    space/newline 82..83 "\n"
+    comment/line_comment 83..148 "-- note: adapted from the Agda user manual (cubical), MIT license"
+    space/newline 148..149 "\n"
+    text/keyword 149..155 "module"
+    space/whitespace 155..156 " "
+    text/name 156..168 "ch45_cubical"
+    text/dot 168..169 "."
+    text/name 169..191 "ex04_typed_lambda_path"
+    space/whitespace 191..192 " "
+    text/keyword 192..197 "where"
+    space/newline 197..198 "\n"
+    space/newline 198..199 "\n"
+    comment/line_comment 199..268 "-- A lambda with a typed interval binder forms a function out of `I`,"
+    space/newline 268..269 "\n"
+    comment/line_comment 269..310 "-- which is a different type from a path."
+    space/newline 310..311 "\n"
+    space/newline 311..312 "\n"
+    text/keyword 312..316 "open"
+    space/whitespace 316..317 " "
+    text/keyword 317..323 "import"
+    space/whitespace 323..324 " "
+    text/name 324..336 "ch45_cubical"
+    text/dot 336..337 "."
+    text/name 337..353 "ex01_path_basics"
+    space/newline 353..354 "\n"
+    space/newline 354..355 "\n"
+    text/name 355..365 "constantly"
+    space/whitespace 365..366 " "
+    text/colon 366..367 ":"
+    space/whitespace 367..368 " "
+    text/left_brace 368..369 "{"
+    text/name 369..370 "A"
+    space/whitespace 370..371 " "
+    text/colon 371..372 ":"
+    space/whitespace 372..373 " "
+    text/name 373..376 "Set"
+    text/right_brace 376..377 "}"
+    space/whitespace 377..378 " "
+    text/left_brace 378..379 "{"
+    text/name 379..380 "x"
+    space/whitespace 380..381 " "
+    text/colon 381..382 ":"
+    space/whitespace 382..383 " "
+    text/name 383..384 "A"
+    text/right_brace 384..385 "}"
+    space/whitespace 385..386 " "
+    text/arrow 386..389 "\xe2\x86\x92"
+    space/whitespace 389..390 " "
+    text/name 390..391 "I"
+    space/whitespace 391..392 " "
+    text/arrow 392..395 "\xe2\x86\x92"
+    space/whitespace 395..396 " "
+    text/name 396..397 "A"
+    space/newline 397..398 "\n"
+    text/name 398..408 "constantly"
+    space/whitespace 408..409 " "
+    text/left_brace 409..410 "{"
+    text/name 410..411 "x"
+    space/whitespace 411..412 " "
+    text/equals 412..413 "="
+    space/whitespace 413..414 " "
+    text/name 414..415 "x"
+    text/right_brace 415..416 "}"
+    space/whitespace 416..417 " "
+    text/equals 417..418 "="
+    space/whitespace 418..419 " "
+    text/lambda 419..421 "\xce\xbb"
+    space/whitespace 421..422 " "
+    text/left_paren 422..423 "("
+    text/name 423..424 "i"
+    space/whitespace 424..425 " "
+    text/colon 425..426 ":"
+    space/whitespace 426..427 " "
+    text/name 427..428 "I"
+    text/right_paren 428..429 ")"
+    space/whitespace 429..430 " "
+    text/arrow 430..433 "\xe2\x86\x92"
+    space/whitespace 433..434 " "
+    text/name 434..435 "x"
+    space/newline 435..436 "\n"
+concrete
+  preamble
+    pragma anchor 0..25
+  module_header
+    name/ident 156..191
+  open_import anchor 312..316
+    module/ident 324..353
+  signature explicit anchor 355..365
+    name 355..365
+    type/pi 368..397
+      binding implicit
+        name 369..370
+        type/ident 373..376
+      binding implicit
+        name 379..380
+        type/ident 383..384
+      body/arrow 390..397
+        domain/ident 390..391
+        codomain/ident 396..397
+  clause anchor 398..408
+    lhs/raw_app 398..416
+      argument/ident 398..408
+      argument/braces 409..416
+        body/named 410..415
+          name 410..411
+          value/ident 414..415
+    rhs/lambda 419..435
+      binding explicit
+        name 423..424
+        type/ident 427..428
+      body/ident 434..435

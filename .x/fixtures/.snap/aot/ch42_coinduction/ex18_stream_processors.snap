@@ -1,0 +1,3 @@
+== features/ch42_coinduction/ex18_stream_processors.agda
+exit 1
+features/ch42_coinduction/ex18_stream_processors.agda:1:1: native: expected a top-level main

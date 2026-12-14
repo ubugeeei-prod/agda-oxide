@@ -1,0 +1,12 @@
+== features/ch13_modulesystem/ex48_reexported_name_is_one.agda
+exit 0
+agx-ir hir v2
+module ch13_modulesystem.ex48_reexported_name_is_one [bytes=372, own=2, checked=2]
+
+fn @ch13_modulesystem.ex48_reexported_name_is_one.A.N.x : Set[@lsuc @lzero] {
+  return Set[@lzero]
+}
+
+fn @ch13_modulesystem.ex48_reexported_name_is_one.z : Set[@lsuc @lzero] {
+  return @ch13_modulesystem.ex48_reexported_name_is_one.A.N.x
+}

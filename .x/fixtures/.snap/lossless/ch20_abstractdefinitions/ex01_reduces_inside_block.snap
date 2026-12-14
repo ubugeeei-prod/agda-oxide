@@ -1,0 +1,130 @@
+== features/ch20_abstractdefinitions/ex01_reduces_inside_block.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..516
+    comment/line_comment 0..41 "-- feature: abstract_definitions/synopsis"
+    space/newline 41..42 "\n"
+    comment/line_comment 42..59 "-- expect: accept"
+    space/newline 59..60 "\n"
+    text/keyword 60..66 "module"
+    space/whitespace 66..67 " "
+    text/name 67..91 "ch20_abstractdefinitions"
+    text/dot 91..92 "."
+    text/name 92..117 "ex01_reduces_inside_block"
+    space/whitespace 117..118 " "
+    text/keyword 118..123 "where"
+    space/newline 123..124 "\n"
+    space/newline 124..125 "\n"
+    comment/line_comment 125..200 "-- Inside an `abstract` block, abstract definitions reduce while bodies are"
+    space/newline 200..201 "\n"
+    comment/line_comment 201..251 "-- checked, so `refl` proves `secret \xe2\x89\xa1 0` there."
+    space/newline 251..252 "\n"
+    space/newline 252..253 "\n"
+    text/keyword 253..257 "open"
+    space/whitespace 257..258 " "
+    text/keyword 258..264 "import"
+    space/whitespace 264..265 " "
+    text/name 265..269 "Agda"
+    text/dot 269..270 "."
+    text/name 270..277 "Builtin"
+    text/dot 277..278 "."
+    text/name 278..281 "Nat"
+    space/newline 281..282 "\n"
+    text/keyword 282..286 "open"
+    space/whitespace 286..287 " "
+    text/keyword 287..293 "import"
+    space/whitespace 293..294 " "
+    text/name 294..298 "Agda"
+    text/dot 298..299 "."
+    text/name 299..306 "Builtin"
+    text/dot 306..307 "."
+    text/name 307..315 "Equality"
+    space/newline 315..316 "\n"
+    space/newline 316..317 "\n"
+    text/keyword 317..325 "abstract"
+    space/newline 325..326 "\n"
+    space/whitespace 326..328 "  "
+    text/name 328..334 "secret"
+    space/whitespace 334..335 " "
+    text/colon 335..336 ":"
+    space/whitespace 336..337 " "
+    text/name 337..340 "Nat"
+    space/newline 340..341 "\n"
+    space/whitespace 341..343 "  "
+    text/name 343..349 "secret"
+    space/whitespace 349..350 " "
+    text/equals 350..351 "="
+    space/whitespace 351..352 " "
+    text/decimal 352..353 "0"
+    space/newline 353..354 "\n"
+    space/newline 354..355 "\n"
+    space/whitespace 355..357 "  "
+    text/name 357..369 "secretIsZero"
+    space/whitespace 369..370 " "
+    text/colon 370..371 ":"
+    space/whitespace 371..372 " "
+    text/name 372..378 "secret"
+    space/whitespace 378..379 " "
+    text/name 379..382 "\xe2\x89\xa1"
+    space/whitespace 382..383 " "
+    text/decimal 383..384 "0"
+    space/newline 384..385 "\n"
+    space/whitespace 385..387 "  "
+    text/name 387..399 "secretIsZero"
+    space/whitespace 399..400 " "
+    text/equals 400..401 "="
+    space/whitespace 401..402 " "
+    text/name 402..406 "refl"
+    space/newline 406..407 "\n"
+    space/newline 407..408 "\n"
+    comment/line_comment 408..465 "-- Outside, the lemma is the only way to learn the value."
+    space/newline 465..466 "\n"
+    text/name 466..475 "usesLemma"
+    space/whitespace 475..476 " "
+    text/colon 476..477 ":"
+    space/whitespace 477..478 " "
+    text/name 478..484 "secret"
+    space/whitespace 484..485 " "
+    text/name 485..488 "\xe2\x89\xa1"
+    space/whitespace 488..489 " "
+    text/decimal 489..490 "0"
+    space/newline 490..491 "\n"
+    text/name 491..500 "usesLemma"
+    space/whitespace 500..501 " "
+    text/equals 501..502 "="
+    space/whitespace 502..503 " "
+    text/name 503..515 "secretIsZero"
+    space/newline 515..516 "\n"
+concrete
+  module_header
+    name/ident 67..117
+  open_import anchor 253..257
+    module/ident 265..281
+  open_import anchor 282..286
+    module/ident 294..315
+  block abstract anchor 317..325
+    signature explicit anchor 328..334
+      name 328..334
+      type/ident 337..340
+    clause anchor 343..349
+      lhs/ident 343..349
+      rhs/literal 352..353
+    signature explicit anchor 357..369
+      name 357..369
+      type/raw_app 372..384
+        argument/ident 372..378
+        argument/ident 379..382
+        argument/literal 383..384
+    clause anchor 387..399
+      lhs/ident 387..399
+      rhs/ident 402..406
+  signature explicit anchor 466..475
+    name 466..475
+    type/raw_app 478..490
+      argument/ident 478..484
+      argument/ident 485..488
+      argument/literal 489..490
+  clause anchor 491..500
+    lhs/ident 491..500
+    rhs/ident 503..515

@@ -1,0 +1,3 @@
+== solvable_metas.agda
+exit 1
+solvable_metas.agda:1:1: native: expected a top-level main

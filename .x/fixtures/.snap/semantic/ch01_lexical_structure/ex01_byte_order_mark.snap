@@ -1,0 +1,6 @@
+== features/ch01_lexical_structure/ex01_byte_order_mark.agda
+exit 0
+agx-ir hir v2
+module ch01_lexical_structure.ex01_byte_order_mark [bytes=255, own=1, checked=1]
+
+axiom @ch01_lexical_structure.ex01_byte_order_mark.Marked : Set[@lzero]

@@ -1,0 +1,3 @@
+== rejected/stuck/pointwise_wrong.agda
+exit 1
+rejected/stuck/pointwise_wrong.agda:15:11: typing: (λ x → f x) ≡ (λ x → f x) !=< (λ x → f x) ≡ (λ x → f 0)

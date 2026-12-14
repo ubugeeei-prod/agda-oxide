@@ -1,0 +1,130 @@
+== opened_fields.agda
+exit 0
+agx-ir hir v2
+module opened_fields [bytes=828, own=12, checked=17]
+
+data @Agda.Builtin.Bool.Bool : Set[@lzero] [params=0, indices=0, eta=false, defined=true] {
+  constructors [#Agda.Builtin.Bool.false, #Agda.Builtin.Bool.true]
+}
+
+ctor #Agda.Builtin.Bool.false : @Agda.Builtin.Bool.Bool [data=@Agda.Builtin.Bool.Bool, ordinal=0, params=0, fields=0]
+
+ctor #Agda.Builtin.Bool.true : @Agda.Builtin.Bool.Bool [data=@Agda.Builtin.Bool.Bool, ordinal=1, params=0, fields=0]
+
+data @Agda.Builtin.Equality._≡_ : {a : @Level} → {A : Set[%0]} → (x : %0) → (_ : %1) → Set[%3] [params=3, indices=1, eta=false, defined=true] {
+  constructors [#Agda.Builtin.Equality.refl]
+  positive [true, true, false]
+}
+
+ctor #Agda.Builtin.Equality.refl : {a : @Level} → {A : Set[%0]} → {x : %0} → @Agda.Builtin.Equality._≡_ %2 %1 %0 %0 [data=@Agda.Builtin.Equality._≡_, ordinal=0, params=3, fields=0]
+
+record @opened_fields.Eq : (A : Set[@lzero]) → Set[@lzero] [params=1, indices=0, eta=true, defined=true] {
+  constructors [#opened_fields.Eq.constructor]
+  projections [@"opened_fields.Eq._==_", @opened_fields.Eq.reflexive]
+  irrelevant [false, false]
+  positive [false]
+}
+
+ctor #opened_fields.Eq.constructor : {A : Set[@lzero]} → ("_==_" : (_ : %0) → (_ : %1) → @Agda.Builtin.Bool.Bool) → (reflexive : (x : %1) → @Agda.Builtin.Equality._≡_ (?0 %2 %1 %0) (?1 %2 %1 %0) (%1 %0 %0) #Agda.Builtin.Bool.true) → @opened_fields.Eq %2 [data=@opened_fields.Eq, ordinal=0, params=1, fields=2]
+
+fn @"opened_fields.Eq._==_" : {A : Set[@lzero]} → (r : @opened_fields.Eq %0) → (_ : %1) → (_ : %2) → @Agda.Builtin.Bool.Bool {
+  bind
+  bind
+  return %0 .[@"opened_fields.Eq._==_", 0]
+}
+
+fn @opened_fields.Eq.reflexive : {A : Set[@lzero]} → (r : @opened_fields.Eq %0) → (x : %1) → @Agda.Builtin.Equality._≡_ @lzero @Agda.Builtin.Bool.Bool (%1 .[@"opened_fields.Eq._==_", 0] %0 %0) #Agda.Builtin.Bool.true {
+  bind
+  bind
+  return %0 .[@opened_fields.Eq.reflexive, 1]
+}
+
+fn @"opened_fields._==_" : {A : Set[@lzero]} → {{r : @opened_fields.Eq %0}} → (_ : %1) → (_ : %2) → @Agda.Builtin.Bool.Bool {
+  return @"opened_fields.Eq._==_"
+}
+
+fn @opened_fields.reflexive : {A : Set[@lzero]} → {{r : @opened_fields.Eq %0}} → (x : %1) → @Agda.Builtin.Equality._≡_ @lzero @Agda.Builtin.Bool.Bool (%1 .[@"opened_fields.Eq._==_", 0] %0 %0) #Agda.Builtin.Bool.true {
+  return @opened_fields.Eq.reflexive
+}
+
+fn @opened_fields.same : (_ : @Agda.Builtin.Bool.Bool) → (_ : @Agda.Builtin.Bool.Bool) → @Agda.Builtin.Bool.Bool {
+  bind
+  split $0 : @Agda.Builtin.Bool.Bool {
+    | #Agda.Builtin.Bool.false [ordinal=0, fields=0] → {
+      bind
+      split $1 : @Agda.Builtin.Bool.Bool {
+        | #Agda.Builtin.Bool.false [ordinal=0, fields=0] → {
+          return #Agda.Builtin.Bool.true
+        }
+        | #Agda.Builtin.Bool.true [ordinal=1, fields=0] → {
+          return #Agda.Builtin.Bool.false
+        }
+      }
+    }
+    | #Agda.Builtin.Bool.true [ordinal=1, fields=0] → {
+      bind
+      split $1 : @Agda.Builtin.Bool.Bool {
+        | #Agda.Builtin.Bool.false [ordinal=0, fields=0] → {
+          return #Agda.Builtin.Bool.false
+        }
+        | #Agda.Builtin.Bool.true [ordinal=1, fields=0] → {
+          return #Agda.Builtin.Bool.true
+        }
+      }
+    }
+  }
+}
+
+fn @opened_fields.eqBool : @opened_fields.Eq @Agda.Builtin.Bool.Bool {
+  return #opened_fields.Eq.constructor @opened_fields.same @"opened_fields.λ-1"
+}
+
+fn @"opened_fields.λ-1" : (x : @Agda.Builtin.Bool.Bool) → @Agda.Builtin.Equality._≡_ @lzero @Agda.Builtin.Bool.Bool (@opened_fields.same %0 %0) #Agda.Builtin.Bool.true {
+  bind
+  split $0 : @Agda.Builtin.Bool.Bool {
+    | #Agda.Builtin.Bool.false [ordinal=0, fields=0] → {
+      return #Agda.Builtin.Equality.refl
+    }
+    | #Agda.Builtin.Bool.true [ordinal=1, fields=0] → {
+      return #Agda.Builtin.Equality.refl
+    }
+  }
+}
+
+fn @opened_fields.check : @Agda.Builtin.Equality._≡_ ?2 ?3 (@"opened_fields._==_" ?4 ?5 #Agda.Builtin.Bool.true #Agda.Builtin.Bool.false) #Agda.Builtin.Bool.false {
+  return #Agda.Builtin.Equality.refl
+}
+
+fn @opened_fields.proof : @Agda.Builtin.Equality._≡_ ?6 ?7 (@"opened_fields._==_" ?8 ?9 #Agda.Builtin.Bool.false #Agda.Builtin.Bool.false) #Agda.Builtin.Bool.true {
+  return @opened_fields.reflexive ?10 ?11 #Agda.Builtin.Bool.false
+}
+
+fn @opened_fields.explicit : @Agda.Builtin.Bool.Bool {
+  return @"opened_fields._==_" ?12 @opened_fields.eqBool #Agda.Builtin.Bool.true #Agda.Builtin.Bool.true
+}
+
+?0 [token=108, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → @lzero | []⟩
+
+?1 [token=108, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → @Agda.Builtin.Bool.Bool | []⟩
+
+?2 [token=240, frozen=false, kept=false] = level[0]
+
+?3 [token=240, frozen=false, kept=false] = @Agda.Builtin.Bool.Bool
+
+?4 [token=241, frozen=false, kept=false] = @Agda.Builtin.Bool.Bool
+
+?5 [token=241, frozen=false, kept=false] = #opened_fields.Eq.constructor(@"opened_fields.λ-1", @opened_fields.same)
+
+?6 [token=263, frozen=false, kept=false] = level[0]
+
+?7 [token=263, frozen=false, kept=false] = @Agda.Builtin.Bool.Bool
+
+?8 [token=264, frozen=false, kept=false] = @Agda.Builtin.Bool.Bool
+
+?9 [token=264, frozen=false, kept=false] = #opened_fields.Eq.constructor(@"opened_fields.λ-1", @opened_fields.same)
+
+?10 [token=279, frozen=false, kept=false] = @Agda.Builtin.Bool.Bool
+
+?11 [token=281, frozen=false, kept=false] = #opened_fields.Eq.constructor(@"opened_fields.λ-1", @opened_fields.same)
+
+?12 [token=294, frozen=false, kept=false] = @Agda.Builtin.Bool.Bool

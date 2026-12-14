@@ -1,0 +1,74 @@
+== features/ch15_syntaxdeclarations/ex07_reject_unused_hole.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..340
+    comment/line_comment 0..44 "-- feature: syntax_declarations/restrictions"
+    space/newline 44..45 "\n"
+    comment/line_comment 45..62 "-- expect: reject"
+    space/newline 62..63 "\n"
+    comment/line_comment 63..112 "-- agda-error: syntax must use holes exactly once"
+    space/newline 112..113 "\n"
+    text/keyword 113..119 "module"
+    space/whitespace 119..120 " "
+    text/name 120..143 "ch15_syntaxdeclarations"
+    text/dot 143..144 "."
+    text/name 144..167 "ex07_reject_unused_hole"
+    space/whitespace 167..168 " "
+    text/keyword 168..173 "where"
+    space/newline 173..174 "\n"
+    space/newline 174..175 "\n"
+    comment/line_comment 175..247 "-- Linearity also forbids dropping an argument: `y` never appears on the"
+    space/newline 247..248 "\n"
+    comment/line_comment 248..276 "-- right of the declaration."
+    space/newline 276..277 "\n"
+    space/newline 277..278 "\n"
+    text/keyword 278..287 "postulate"
+    space/newline 287..288 "\n"
+    space/whitespace 288..290 "  "
+    text/name 290..294 "pair"
+    space/whitespace 294..295 " "
+    text/colon 295..296 ":"
+    space/whitespace 296..297 " "
+    text/name 297..300 "Set"
+    space/whitespace 300..301 " "
+    text/arrow 301..304 "\xe2\x86\x92"
+    space/whitespace 304..305 " "
+    text/name 305..308 "Set"
+    space/whitespace 308..309 " "
+    text/arrow 309..312 "\xe2\x86\x92"
+    space/whitespace 312..313 " "
+    text/name 313..316 "Set"
+    space/newline 316..317 "\n"
+    space/newline 317..318 "\n"
+    text/keyword 318..324 "syntax"
+    space/whitespace 324..325 " "
+    text/name 325..329 "pair"
+    space/whitespace 329..330 " "
+    text/name 330..331 "x"
+    space/whitespace 331..332 " "
+    text/name 332..333 "y"
+    space/whitespace 333..334 " "
+    text/equals 334..335 "="
+    space/whitespace 335..336 " "
+    text/name 336..337 "x"
+    space/whitespace 337..338 " "
+    text/name 338..339 "!"
+    space/newline 339..340 "\n"
+concrete
+  module_header
+    name/ident 120..167
+  block postulate anchor 278..287
+    signature explicit anchor 290..294
+      name 290..294
+      type/arrow 297..316
+        domain/ident 297..300
+        codomain/arrow 305..316
+          domain/ident 305..308
+          codomain/ident 313..316
+  syntax anchor 318..324
+    name 325..329
+    hole 330..331
+    hole 332..333
+    notation 336..337
+    notation 338..339

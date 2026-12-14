@@ -1,0 +1,37 @@
+== features/ch01_lexical_structure/ex03_reject_keyword_name_part.agda
+exit 1
+agx-ir lossless v1
+tree
+  root 0..350
+    comment/line_comment 0..35 "-- feature: lexical_structure/names"
+    space/newline 35..36 "\n"
+    comment/line_comment 36..53 "-- expect: reject"
+    space/newline 53..54 "\n"
+    comment/line_comment 54..119 "-- agda-error: the part data is not valid because it is a keyword"
+    space/newline 119..120 "\n"
+    text/keyword 120..126 "module"
+    space/whitespace 126..127 " "
+    text/name 127..149 "ch01_lexical_structure"
+    text/dot 149..150 "."
+    text/name 150..179 "ex03_reject_keyword_name_part"
+    space/whitespace 179..180 " "
+    text/keyword 180..185 "where"
+    space/newline 185..186 "\n"
+    space/newline 186..187 "\n"
+    comment/line_comment 187..263 "-- `data_?` splits into the name parts `data` and `?`; a keyword cannot be a"
+    space/newline 263..264 "\n"
+    comment/line_comment 264..323 "-- name part on its own, so the declaration does not parse."
+    space/newline 323..324 "\n"
+    space/newline 324..325 "\n"
+    text/keyword 325..334 "postulate"
+    space/newline 334..335 "\n"
+    space/whitespace 335..337 "  "
+    error/invalid 337..343 "data_?"
+    space/whitespace 343..344 " "
+    text/colon 344..345 ":"
+    space/whitespace 345..346 " "
+    text/name 346..349 "Set"
+    space/newline 349..350 "\n"
+lexical invalid_name 337..343
+concrete unavailable
+features/ch01_lexical_structure/ex03_reject_keyword_name_part.agda:10:3: lexical: invalid Agda name

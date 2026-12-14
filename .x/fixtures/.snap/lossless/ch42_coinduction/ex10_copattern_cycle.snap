@@ -1,0 +1,114 @@
+== features/ch42_coinduction/ex10_copattern_cycle.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..411
+    comment/pragma 0..29 "{-# OPTIONS --guardedness #-}"
+    space/newline 29..30 "\n"
+    comment/line_comment 30..78 "-- feature: coinduction/coinductive-constructors"
+    space/newline 78..79 "\n"
+    comment/line_comment 79..96 "-- expect: accept"
+    space/newline 96..97 "\n"
+    comment/line_comment 97..166 "-- note: adapted from the Agda user manual (coinduction), MIT license"
+    space/newline 166..167 "\n"
+    text/keyword 167..173 "module"
+    space/whitespace 173..174 " "
+    text/name 174..190 "ch42_coinduction"
+    text/dot 190..191 "."
+    text/name 191..211 "ex10_copattern_cycle"
+    space/whitespace 211..212 " "
+    text/keyword 212..217 "where"
+    space/newline 217..218 "\n"
+    space/newline 218..219 "\n"
+    comment/line_comment 219..281 "-- The productive spelling of `cycle` uses postfix copatterns."
+    space/newline 281..282 "\n"
+    space/newline 282..283 "\n"
+    text/keyword 283..287 "open"
+    space/whitespace 287..288 " "
+    text/keyword 288..294 "import"
+    space/whitespace 294..295 " "
+    text/name 295..311 "ch42_coinduction"
+    text/dot 311..312 "."
+    text/name 312..334 "ex07_named_cons_on_rhs"
+    space/newline 334..335 "\n"
+    space/newline 335..336 "\n"
+    text/name 336..341 "cycle"
+    space/whitespace 341..342 " "
+    text/colon 342..343 ":"
+    space/whitespace 343..344 " "
+    text/left_brace 344..345 "{"
+    text/name 345..346 "A"
+    space/whitespace 346..347 " "
+    text/colon 347..348 ":"
+    space/whitespace 348..349 " "
+    text/name 349..352 "Set"
+    text/right_brace 352..353 "}"
+    space/whitespace 353..354 " "
+    text/arrow 354..357 "\xe2\x86\x92"
+    space/whitespace 357..358 " "
+    text/name 358..359 "A"
+    space/whitespace 359..360 " "
+    text/arrow 360..363 "\xe2\x86\x92"
+    space/whitespace 363..364 " "
+    text/name 364..370 "Stream"
+    space/whitespace 370..371 " "
+    text/name 371..372 "A"
+    space/newline 372..373 "\n"
+    text/name 373..378 "cycle"
+    space/whitespace 378..379 " "
+    text/name 379..380 "a"
+    space/whitespace 380..381 " "
+    text/dot 381..382 "."
+    text/name 382..384 "hd"
+    space/whitespace 384..385 " "
+    text/equals 385..386 "="
+    space/whitespace 386..387 " "
+    text/name 387..388 "a"
+    space/newline 388..389 "\n"
+    text/name 389..394 "cycle"
+    space/whitespace 394..395 " "
+    text/name 395..396 "a"
+    space/whitespace 396..397 " "
+    text/dot 397..398 "."
+    text/name 398..400 "tl"
+    space/whitespace 400..401 " "
+    text/equals 401..402 "="
+    space/whitespace 402..403 " "
+    text/name 403..408 "cycle"
+    space/whitespace 408..409 " "
+    text/name 409..410 "a"
+    space/newline 410..411 "\n"
+concrete
+  preamble
+    pragma anchor 0..29
+  module_header
+    name/ident 174..211
+  open_import anchor 283..287
+    module/ident 295..334
+  signature explicit anchor 336..341
+    name 336..341
+    type/pi 344..372
+      binding implicit
+        name 345..346
+        type/ident 349..352
+      body/arrow 358..372
+        domain/ident 358..359
+        codomain/raw_app 364..372
+          argument/ident 364..370
+          argument/ident 371..372
+  clause anchor 373..378
+    lhs/raw_app 373..384
+      argument/ident 373..378
+      argument/ident 379..380
+      argument/dot 381..384
+        body/ident 382..384
+    rhs/ident 387..388
+  clause anchor 389..394
+    lhs/raw_app 389..400
+      argument/ident 389..394
+      argument/ident 395..396
+      argument/dot 397..400
+        body/ident 398..400
+    rhs/raw_app 403..410
+      argument/ident 403..408
+      argument/ident 409..410

@@ -1,0 +1,68 @@
+== features/ch28_universe_levels/ex10_quantifier_notation.agda
+exit 0
+agx-ir hir v2
+module ch28_universe_levels.ex10_quantifier_notation [bytes=627, own=5, checked=5]
+
+data @ch28_universe_levels.ex10_quantifier_notation.List : {n : @Level} → (A : Set[%0]) → Set[%1] [params=2, indices=0, eta=false, defined=true] {
+  constructors [#"ch28_universe_levels.ex10_quantifier_notation.[]", #"ch28_universe_levels.ex10_quantifier_notation._::_"]
+  positive [true, true]
+}
+
+ctor #"ch28_universe_levels.ex10_quantifier_notation.[]" : {n : @Level} → {A : Set[%0]} → @ch28_universe_levels.ex10_quantifier_notation.List %1 %0 [data=@ch28_universe_levels.ex10_quantifier_notation.List, ordinal=0, params=2, fields=0]
+
+ctor #"ch28_universe_levels.ex10_quantifier_notation._::_" : {n : @Level} → {A : Set[%0]} → (_ : %0) → (_ : @ch28_universe_levels.ex10_quantifier_notation.List %2 %1) → @ch28_universe_levels.ex10_quantifier_notation.List %3 %2 [data=@ch28_universe_levels.ex10_quantifier_notation.List, ordinal=1, params=2, fields=2]
+
+fn @ch28_universe_levels.ex10_quantifier_notation.map : {n : ?0} → {m : ?1 %0} → {A : Set[%1]} → {B : Set[%1]} → (_ : (_ : %1) → %1) → (_ : @ch28_universe_levels.ex10_quantifier_notation.List (?2 %4 %3 %2 %1) %2) → @ch28_universe_levels.ex10_quantifier_notation.List (?3 %5 %4 %3 %2) %2 {
+  bind
+  bind
+  bind
+  bind
+  bind
+  bind
+  split $5 : @ch28_universe_levels.ex10_quantifier_notation.List {
+    | #"ch28_universe_levels.ex10_quantifier_notation.[]" [ordinal=0, fields=0] → {
+      return #"ch28_universe_levels.ex10_quantifier_notation.[]"
+    }
+    | #"ch28_universe_levels.ex10_quantifier_notation._::_" [ordinal=1, fields=2] → {
+      bind = %1
+      bind = %1
+      return #"ch28_universe_levels.ex10_quantifier_notation._::_" (%5 %1) (@ch28_universe_levels.ex10_quantifier_notation.map (?4 %9 %8 %7 %6 %5 %3 %2) (?5 %9 %8 %7 %6 %5 %3 %2) (?6 %9 %8 %7 %6 %5 %3 %2) (?7 %9 %8 %7 %6 %5 %3 %2) %5 %0)
+    }
+  }
+}
+
+fn @ch28_universe_levels.ex10_quantifier_notation.map′ : {n : @Level} → {m : @Level} → {A : Set[%1]} → {B : Set[%1]} → (_ : (_ : %1) → %1) → (_ : @ch28_universe_levels.ex10_quantifier_notation.List (?8 %4 %3 %2 %1) %2) → @ch28_universe_levels.ex10_quantifier_notation.List (?9 %5 %4 %3 %2) %2 {
+  bind
+  bind
+  bind
+  bind
+  return @ch28_universe_levels.ex10_quantifier_notation.map (?10 %3 %2 %1 %0) (?11 %3 %2 %1 %0) (?12 %3 %2 %1 %0) (?13 %3 %2 %1 %0)
+}
+
+?0 [token=92, frozen=false, kept=false] = @Level
+
+?1 [token=94, frozen=false, kept=false] = λ (x) → ⟨@Level | []⟩
+
+?2 [token=129, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → %3 | []⟩
+
+?3 [token=135, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → %2 | []⟩
+
+?4 [token=169, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → λ (x) → λ (x) → λ (x) → %6 | []⟩
+
+?5 [token=169, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → λ (x) → λ (x) → λ (x) → %5 | []⟩
+
+?6 [token=169, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → λ (x) → λ (x) → λ (x) → %4 | []⟩
+
+?7 [token=169, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → λ (x) → λ (x) → λ (x) → %3 | []⟩
+
+?8 [token=222, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → %3 | []⟩
+
+?9 [token=228, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → %2 | []⟩
+
+?10 [token=236, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → %3 | []⟩
+
+?11 [token=236, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → %2 | []⟩
+
+?12 [token=236, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → %1 | []⟩
+
+?13 [token=236, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → %0 | []⟩

@@ -1,0 +1,68 @@
+== rejected/termination/lambda_loop.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..165
+    comment/line_comment 0..65 "-- Pinned Agda 2.8.0 rejects this module with [TerminationIssue]."
+    space/newline 65..66 "\n"
+    space/newline 66..67 "\n"
+    text/keyword 67..73 "module"
+    space/whitespace 73..74 " "
+    text/name 74..85 "lambda_loop"
+    space/whitespace 85..86 " "
+    text/keyword 86..91 "where"
+    space/newline 91..92 "\n"
+    space/newline 92..93 "\n"
+    text/keyword 93..97 "open"
+    space/whitespace 97..98 " "
+    text/keyword 98..104 "import"
+    space/whitespace 104..105 " "
+    text/name 105..109 "Agda"
+    text/dot 109..110 "."
+    text/name 110..117 "Builtin"
+    text/dot 117..118 "."
+    text/name 118..121 "Nat"
+    space/newline 121..122 "\n"
+    space/newline 122..123 "\n"
+    text/name 123..127 "spin"
+    space/whitespace 127..128 " "
+    text/colon 128..129 ":"
+    space/whitespace 129..130 " "
+    text/name 130..133 "Nat"
+    space/whitespace 133..134 " "
+    text/arrow 134..137 "\xe2\x86\x92"
+    space/whitespace 137..138 " "
+    text/name 138..141 "Nat"
+    space/newline 141..142 "\n"
+    text/name 142..146 "spin"
+    space/whitespace 146..147 " "
+    text/equals 147..148 "="
+    space/whitespace 148..149 " "
+    text/lambda 149..151 "\xce\xbb"
+    space/whitespace 151..152 " "
+    text/name 152..153 "n"
+    space/whitespace 153..154 " "
+    text/arrow 154..157 "\xe2\x86\x92"
+    space/whitespace 157..158 " "
+    text/name 158..162 "spin"
+    space/whitespace 162..163 " "
+    text/name 163..164 "n"
+    space/newline 164..165 "\n"
+concrete
+  module_header
+    name/ident 74..85
+  open_import anchor 93..97
+    module/ident 105..121
+  signature explicit anchor 123..127
+    name 123..127
+    type/arrow 130..141
+      domain/ident 130..133
+      codomain/ident 138..141
+  clause anchor 142..146
+    lhs/ident 142..146
+    rhs/lambda 149..164
+      binding explicit
+        name 152..153
+      body/raw_app 158..164
+        argument/ident 158..162
+        argument/ident 163..164

@@ -1,0 +1,3 @@
+== features/ch44_guarded/ex05_tick_used_twice.agda
+exit 1
+features/ch44_guarded/ex05_tick_used_twice.agda:1:1: typing: unsupported: option --guarded

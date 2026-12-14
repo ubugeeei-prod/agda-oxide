@@ -1,0 +1,159 @@
+== features/ch43_sized_types/ex05_grow_size.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..391
+    comment/pragma 0..29 "{-# OPTIONS --sized-types #-}"
+    space/newline 29..30 "\n"
+    comment/line_comment 30..66 "-- feature: sized-types/size-indices"
+    space/newline 66..67 "\n"
+    comment/line_comment 67..84 "-- expect: accept"
+    space/newline 84..85 "\n"
+    text/keyword 85..91 "module"
+    space/whitespace 91..92 " "
+    text/name 92..108 "ch43_sized_types"
+    text/dot 108..109 "."
+    text/name 109..123 "ex05_grow_size"
+    space/whitespace 123..124 " "
+    text/keyword 124..129 "where"
+    space/newline 129..130 "\n"
+    space/newline 130..131 "\n"
+    comment/line_comment 131..194 "-- Upward size subtyping is implicit. Every bound is below \xe2\x88\x9e."
+    space/newline 194..195 "\n"
+    space/newline 195..196 "\n"
+    text/keyword 196..200 "open"
+    space/whitespace 200..201 " "
+    text/keyword 201..207 "import"
+    space/whitespace 207..208 " "
+    text/name 208..212 "Agda"
+    text/dot 212..213 "."
+    text/name 213..220 "Builtin"
+    text/dot 220..221 "."
+    text/name 221..225 "Size"
+    space/newline 225..226 "\n"
+    text/keyword 226..230 "open"
+    space/whitespace 230..231 " "
+    text/keyword 231..237 "import"
+    space/whitespace 237..238 " "
+    text/name 238..254 "ch43_sized_types"
+    text/dot 254..255 "."
+    text/name 255..274 "ex01_sized_naturals"
+    space/newline 274..275 "\n"
+    space/newline 275..276 "\n"
+    text/name 276..280 "grow"
+    space/whitespace 280..281 " "
+    text/colon 281..282 ":"
+    space/whitespace 282..283 " "
+    text/left_brace 283..284 "{"
+    text/name 284..285 "i"
+    space/whitespace 285..286 " "
+    text/colon 286..287 ":"
+    space/whitespace 287..288 " "
+    text/name 288..292 "Size"
+    text/right_brace 292..293 "}"
+    space/whitespace 293..294 " "
+    text/arrow 294..297 "\xe2\x86\x92"
+    space/whitespace 297..298 " "
+    text/name 298..302 "SNat"
+    space/whitespace 302..303 " "
+    text/name 303..304 "i"
+    space/whitespace 304..305 " "
+    text/arrow 305..308 "\xe2\x86\x92"
+    space/whitespace 308..309 " "
+    text/name 309..313 "SNat"
+    space/whitespace 313..314 " "
+    text/left_paren 314..315 "("
+    text/name 315..318 "\xe2\x86\x91"
+    space/whitespace 318..319 " "
+    text/name 319..320 "i"
+    text/right_paren 320..321 ")"
+    space/newline 321..322 "\n"
+    text/name 322..326 "grow"
+    space/whitespace 326..327 " "
+    text/name 327..328 "n"
+    space/whitespace 328..329 " "
+    text/equals 329..330 "="
+    space/whitespace 330..331 " "
+    text/name 331..332 "n"
+    space/newline 332..333 "\n"
+    space/newline 333..334 "\n"
+    text/name 334..340 "forget"
+    space/whitespace 340..341 " "
+    text/colon 341..342 ":"
+    space/whitespace 342..343 " "
+    text/left_brace 343..344 "{"
+    text/name 344..345 "i"
+    space/whitespace 345..346 " "
+    text/colon 346..347 ":"
+    space/whitespace 347..348 " "
+    text/name 348..352 "Size"
+    text/right_brace 352..353 "}"
+    space/whitespace 353..354 " "
+    text/arrow 354..357 "\xe2\x86\x92"
+    space/whitespace 357..358 " "
+    text/name 358..362 "SNat"
+    space/whitespace 362..363 " "
+    text/name 363..364 "i"
+    space/whitespace 364..365 " "
+    text/arrow 365..368 "\xe2\x86\x92"
+    space/whitespace 368..369 " "
+    text/name 369..373 "SNat"
+    space/whitespace 373..374 " "
+    text/name 374..377 "\xe2\x88\x9e"
+    space/newline 377..378 "\n"
+    text/name 378..384 "forget"
+    space/whitespace 384..385 " "
+    text/name 385..386 "n"
+    space/whitespace 386..387 " "
+    text/equals 387..388 "="
+    space/whitespace 388..389 " "
+    text/name 389..390 "n"
+    space/newline 390..391 "\n"
+concrete
+  preamble
+    pragma anchor 0..29
+  module_header
+    name/ident 92..123
+  open_import anchor 196..200
+    module/ident 208..225
+  open_import anchor 226..230
+    module/ident 238..274
+  signature explicit anchor 276..280
+    name 276..280
+    type/pi 283..321
+      binding implicit
+        name 284..285
+        type/ident 288..292
+      body/arrow 298..321
+        domain/raw_app 298..304
+          argument/ident 298..302
+          argument/ident 303..304
+        codomain/raw_app 309..321
+          argument/ident 309..313
+          argument/paren 314..321
+            body/raw_app 315..320
+              argument/ident 315..318
+              argument/ident 319..320
+  clause anchor 322..326
+    lhs/raw_app 322..328
+      argument/ident 322..326
+      argument/ident 327..328
+    rhs/ident 331..332
+  signature explicit anchor 334..340
+    name 334..340
+    type/pi 343..377
+      binding implicit
+        name 344..345
+        type/ident 348..352
+      body/arrow 358..377
+        domain/raw_app 358..364
+          argument/ident 358..362
+          argument/ident 363..364
+        codomain/raw_app 369..377
+          argument/ident 369..373
+          argument/ident 374..377
+  clause anchor 378..384
+    lhs/raw_app 378..386
+      argument/ident 378..384
+      argument/ident 385..386
+    rhs/ident 389..390

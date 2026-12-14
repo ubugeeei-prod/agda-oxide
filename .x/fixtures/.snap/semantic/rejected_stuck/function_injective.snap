@@ -1,0 +1,3 @@
+== rejected/stuck/function_injective.agda
+exit 1
+rejected/stuck/function_injective.agda:13:19: typing: drop m ≡ drop n !=< m ≡ n

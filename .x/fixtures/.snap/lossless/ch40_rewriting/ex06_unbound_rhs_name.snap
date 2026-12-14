@@ -1,0 +1,134 @@
+== features/ch40_rewriting/ex06_unbound_rhs_name.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..567
+    comment/pragma 0..43 "{-# OPTIONS --rewriting --warning=error #-}"
+    space/newline 43..44 "\n"
+    comment/line_comment 44..79 "-- feature: rewriting/general_shape"
+    space/newline 79..80 "\n"
+    comment/line_comment 80..97 "-- expect: reject"
+    space/newline 97..98 "\n"
+    comment/line_comment 98..142 "-- agda-error: RewriteVariablesNotBoundByLHS"
+    space/newline 142..143 "\n"
+    comment/line_comment 143..212 "-- Every variable of the rule must occur in a pattern position of the"
+    space/newline 212..213 "\n"
+    comment/line_comment 213..231 "-- left-hand side."
+    space/newline 231..232 "\n"
+    comment/line_comment 232..305 "-- note: Agda reports an illegal rule as a warning; --warning=error makes"
+    space/newline 305..306 "\n"
+    comment/line_comment 306..324 "-- note: it fatal."
+    space/newline 324..325 "\n"
+    text/keyword 325..331 "module"
+    space/whitespace 331..332 " "
+    text/name 332..346 "ch40_rewriting"
+    text/dot 346..347 "."
+    text/name 347..368 "ex06_unbound_rhs_name"
+    space/whitespace 368..369 " "
+    text/keyword 369..374 "where"
+    space/newline 374..375 "\n"
+    space/newline 375..376 "\n"
+    text/keyword 376..380 "open"
+    space/whitespace 380..381 " "
+    text/keyword 381..387 "import"
+    space/whitespace 387..388 " "
+    text/name 388..392 "Agda"
+    text/dot 392..393 "."
+    text/name 393..400 "Builtin"
+    text/dot 400..401 "."
+    text/name 401..409 "Equality"
+    space/newline 409..410 "\n"
+    text/keyword 410..414 "open"
+    space/whitespace 414..415 " "
+    text/keyword 415..421 "import"
+    space/whitespace 421..422 " "
+    text/name 422..426 "Agda"
+    text/dot 426..427 "."
+    text/name 427..434 "Builtin"
+    text/dot 434..435 "."
+    text/name 435..443 "Equality"
+    text/dot 443..444 "."
+    text/name 444..451 "Rewrite"
+    space/newline 451..452 "\n"
+    text/keyword 452..456 "open"
+    space/whitespace 456..457 " "
+    text/keyword 457..463 "import"
+    space/whitespace 463..464 " "
+    text/name 464..468 "Agda"
+    text/dot 468..469 "."
+    text/name 469..476 "Builtin"
+    text/dot 476..477 "."
+    text/name 477..480 "Nat"
+    space/newline 480..481 "\n"
+    space/newline 481..482 "\n"
+    text/keyword 482..491 "postulate"
+    space/newline 491..492 "\n"
+    space/whitespace 492..494 "  "
+    text/name 494..495 "f"
+    space/whitespace 495..498 "   "
+    text/colon 498..499 ":"
+    space/whitespace 499..500 " "
+    text/name 500..503 "Nat"
+    space/whitespace 503..504 " "
+    text/arrow 504..507 "\xe2\x86\x92"
+    space/whitespace 507..508 " "
+    text/name 508..511 "Nat"
+    space/newline 511..512 "\n"
+    space/whitespace 512..514 "  "
+    text/name 514..517 "any"
+    space/whitespace 517..518 " "
+    text/colon 518..519 ":"
+    space/whitespace 519..520 " "
+    text/left_paren 520..521 "("
+    text/name 521..522 "m"
+    space/whitespace 522..523 " "
+    text/name 523..524 "n"
+    space/whitespace 524..525 " "
+    text/colon 525..526 ":"
+    space/whitespace 526..527 " "
+    text/name 527..530 "Nat"
+    text/right_paren 530..531 ")"
+    space/whitespace 531..532 " "
+    text/arrow 532..535 "\xe2\x86\x92"
+    space/whitespace 535..536 " "
+    text/name 536..537 "f"
+    space/whitespace 537..538 " "
+    text/name 538..539 "m"
+    space/whitespace 539..540 " "
+    text/name 540..543 "\xe2\x89\xa1"
+    space/whitespace 543..544 " "
+    text/name 544..545 "n"
+    space/newline 545..546 "\n"
+    space/newline 546..547 "\n"
+    comment/pragma 547..566 "{-# REWRITE any #-}"
+    space/newline 566..567 "\n"
+concrete
+  preamble
+    pragma anchor 0..43
+  module_header
+    name/ident 332..368
+  open_import anchor 376..380
+    module/ident 388..409
+  open_import anchor 410..414
+    module/ident 422..451
+  open_import anchor 452..456
+    module/ident 464..480
+  block postulate anchor 482..491
+    signature explicit anchor 494..495
+      name 494..495
+      type/arrow 500..511
+        domain/ident 500..503
+        codomain/ident 508..511
+    signature explicit anchor 514..517
+      name 514..517
+      type/pi 520..545
+        binding explicit
+          name 521..522
+          name 523..524
+          type/ident 527..530
+        body/raw_app 536..545
+          argument/ident 536..537
+          argument/ident 538..539
+          argument/ident 540..543
+          argument/ident 544..545
+  pragma anchor 547..566

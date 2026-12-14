@@ -1,0 +1,362 @@
+== features/ch45_cubical/ex14_cubical_subtypes.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..763
+    comment/pragma 0..25 "{-# OPTIONS --cubical #-}"
+    space/newline 25..26 "\n"
+    comment/line_comment 26..62 "-- feature: cubical/partial-elements"
+    space/newline 62..63 "\n"
+    comment/line_comment 63..80 "-- expect: accept"
+    space/newline 80..81 "\n"
+    comment/line_comment 81..146 "-- note: adapted from the Agda user manual (cubical), MIT license"
+    space/newline 146..147 "\n"
+    text/keyword 147..153 "module"
+    space/whitespace 153..154 " "
+    text/name 154..166 "ch45_cubical"
+    text/dot 166..167 "."
+    text/name 167..188 "ex14_cubical_subtypes"
+    space/whitespace 188..189 " "
+    text/keyword 189..194 "where"
+    space/newline 194..195 "\n"
+    space/newline 195..196 "\n"
+    comment/line_comment 196..275 "-- `A [ \xcf\x86 \xe2\x86\xa6 u ]` is the type of elements of `A` that agree with `u` on `\xcf\x86`."
+    space/newline 275..276 "\n"
+    comment/line_comment 276..341 "-- `inS` and `outS` move in and out, and the round trip computes."
+    space/newline 341..342 "\n"
+    space/newline 342..343 "\n"
+    text/keyword 343..347 "open"
+    space/whitespace 347..348 " "
+    text/keyword 348..354 "import"
+    space/whitespace 354..355 " "
+    text/name 355..359 "Agda"
+    text/dot 359..360 "."
+    text/name 360..367 "Builtin"
+    text/dot 367..368 "."
+    text/name 368..375 "Cubical"
+    text/dot 375..376 "."
+    text/name 376..379 "Sub"
+    space/whitespace 379..380 " "
+    text/keyword 380..386 "public"
+    space/whitespace 386..387 " "
+    text/keyword 387..395 "renaming"
+    space/whitespace 395..396 " "
+    text/left_paren 396..397 "("
+    text/name 397..407 "primSubOut"
+    space/whitespace 407..408 " "
+    text/name 408..410 "to"
+    space/whitespace 410..411 " "
+    text/name 411..415 "outS"
+    text/right_paren 415..416 ")"
+    space/newline 416..417 "\n"
+    text/keyword 417..421 "open"
+    space/whitespace 421..422 " "
+    text/keyword 422..428 "import"
+    space/whitespace 428..429 " "
+    text/name 429..441 "ch45_cubical"
+    text/dot 441..442 "."
+    text/name 442..458 "ex01_path_basics"
+    space/newline 458..459 "\n"
+    space/newline 459..460 "\n"
+    text/name 460..468 "_[_\xe2\x86\xa6_]"
+    space/whitespace 468..469 " "
+    text/colon 469..470 ":"
+    space/whitespace 470..471 " "
+    text/left_brace 471..472 "{"
+    text/name 472..475 "\xe2\x84\x93"
+    space/whitespace 475..476 " "
+    text/colon 476..477 ":"
+    space/whitespace 477..478 " "
+    text/name 478..483 "Level"
+    text/right_brace 483..484 "}"
+    space/whitespace 484..485 " "
+    text/left_paren 485..486 "("
+    text/name 486..487 "A"
+    space/whitespace 487..488 " "
+    text/colon 488..489 ":"
+    space/whitespace 489..490 " "
+    text/name 490..493 "Set"
+    space/whitespace 493..494 " "
+    text/name 494..497 "\xe2\x84\x93"
+    text/right_paren 497..498 ")"
+    space/whitespace 498..499 " "
+    text/left_paren 499..500 "("
+    text/name 500..502 "\xcf\x86"
+    space/whitespace 502..503 " "
+    text/colon 503..504 ":"
+    space/whitespace 504..505 " "
+    text/name 505..506 "I"
+    text/right_paren 506..507 ")"
+    space/whitespace 507..508 " "
+    text/left_paren 508..509 "("
+    text/name 509..510 "u"
+    space/whitespace 510..511 " "
+    text/colon 511..512 ":"
+    space/whitespace 512..513 " "
+    text/name 513..520 "Partial"
+    space/whitespace 520..521 " "
+    text/name 521..523 "\xcf\x86"
+    space/whitespace 523..524 " "
+    text/name 524..525 "A"
+    text/right_paren 525..526 ")"
+    space/whitespace 526..527 " "
+    text/arrow 527..530 "\xe2\x86\x92"
+    space/whitespace 530..531 " "
+    text/name 531..535 "SSet"
+    space/whitespace 535..536 " "
+    text/name 536..539 "\xe2\x84\x93"
+    space/newline 539..540 "\n"
+    text/name 540..541 "A"
+    space/whitespace 541..542 " "
+    text/name 542..543 "["
+    space/whitespace 543..544 " "
+    text/name 544..546 "\xcf\x86"
+    space/whitespace 546..547 " "
+    text/name 547..550 "\xe2\x86\xa6"
+    space/whitespace 550..551 " "
+    text/name 551..552 "u"
+    space/whitespace 552..553 " "
+    text/name 553..554 "]"
+    space/whitespace 554..555 " "
+    text/equals 555..556 "="
+    space/whitespace 556..557 " "
+    text/name 557..560 "Sub"
+    space/whitespace 560..561 " "
+    text/name 561..562 "A"
+    space/whitespace 562..563 " "
+    text/name 563..565 "\xcf\x86"
+    space/whitespace 565..566 " "
+    text/name 566..567 "u"
+    space/newline 567..568 "\n"
+    space/newline 568..569 "\n"
+    text/name 569..578 "roundTrip"
+    space/whitespace 578..579 " "
+    text/colon 579..580 ":"
+    space/whitespace 580..581 " "
+    text/left_brace 581..582 "{"
+    text/name 582..583 "A"
+    space/whitespace 583..584 " "
+    text/colon 584..585 ":"
+    space/whitespace 585..586 " "
+    text/name 586..589 "Set"
+    text/right_brace 589..590 "}"
+    space/whitespace 590..591 " "
+    text/left_brace 591..592 "{"
+    text/name 592..594 "\xcf\x86"
+    space/whitespace 594..595 " "
+    text/colon 595..596 ":"
+    space/whitespace 596..597 " "
+    text/name 597..598 "I"
+    text/right_brace 598..599 "}"
+    space/whitespace 599..600 " "
+    text/left_paren 600..601 "("
+    text/name 601..602 "a"
+    space/whitespace 602..603 " "
+    text/colon 603..604 ":"
+    space/whitespace 604..605 " "
+    text/name 605..606 "A"
+    text/right_paren 606..607 ")"
+    space/whitespace 607..608 " "
+    text/arrow 608..611 "\xe2\x86\x92"
+    space/whitespace 611..612 " "
+    text/name 612..616 "outS"
+    space/whitespace 616..617 " "
+    text/left_brace 617..618 "{"
+    text/name 618..620 "\xcf\x86"
+    space/whitespace 620..621 " "
+    text/equals 621..622 "="
+    space/whitespace 622..623 " "
+    text/name 623..625 "\xcf\x86"
+    text/right_brace 625..626 "}"
+    space/whitespace 626..627 " "
+    text/left_paren 627..628 "("
+    text/name 628..631 "inS"
+    space/whitespace 631..632 " "
+    text/name 632..633 "a"
+    text/right_paren 633..634 ")"
+    space/whitespace 634..635 " "
+    text/name 635..638 "\xe2\x89\xa1"
+    space/whitespace 638..639 " "
+    text/name 639..640 "a"
+    space/newline 640..641 "\n"
+    text/name 641..650 "roundTrip"
+    space/whitespace 650..651 " "
+    text/name 651..652 "a"
+    space/whitespace 652..653 " "
+    text/equals 653..654 "="
+    space/whitespace 654..655 " "
+    text/name 655..659 "refl"
+    space/newline 659..660 "\n"
+    space/newline 660..661 "\n"
+    text/name 661..670 "onTheFace"
+    space/whitespace 670..671 " "
+    text/colon 671..672 ":"
+    space/whitespace 672..673 " "
+    text/left_brace 673..674 "{"
+    text/name 674..675 "A"
+    space/whitespace 675..676 " "
+    text/colon 676..677 ":"
+    space/whitespace 677..678 " "
+    text/name 678..681 "Set"
+    text/right_brace 681..682 "}"
+    space/whitespace 682..683 " "
+    text/left_brace 683..684 "{"
+    text/name 684..685 "u"
+    space/whitespace 685..686 " "
+    text/colon 686..687 ":"
+    space/whitespace 687..688 " "
+    text/name 688..695 "Partial"
+    space/whitespace 695..696 " "
+    text/name 696..698 "i1"
+    space/whitespace 698..699 " "
+    text/name 699..700 "A"
+    text/right_brace 700..701 "}"
+    space/whitespace 701..702 " "
+    text/left_paren 702..703 "("
+    text/name 703..704 "a"
+    space/whitespace 704..705 " "
+    text/colon 705..706 ":"
+    space/whitespace 706..707 " "
+    text/name 707..708 "A"
+    space/whitespace 708..709 " "
+    text/name 709..710 "["
+    space/whitespace 710..711 " "
+    text/name 711..713 "i1"
+    space/whitespace 713..714 " "
+    text/name 714..717 "\xe2\x86\xa6"
+    space/whitespace 717..718 " "
+    text/name 718..719 "u"
+    space/whitespace 719..720 " "
+    text/name 720..721 "]"
+    text/right_paren 721..722 ")"
+    space/whitespace 722..723 " "
+    text/arrow 723..726 "\xe2\x86\x92"
+    space/whitespace 726..727 " "
+    text/name 727..731 "outS"
+    space/whitespace 731..732 " "
+    text/name 732..733 "a"
+    space/whitespace 733..734 " "
+    text/name 734..737 "\xe2\x89\xa1"
+    space/whitespace 737..738 " "
+    text/name 738..739 "u"
+    space/whitespace 739..740 " "
+    text/name 740..743 "1=1"
+    space/newline 743..744 "\n"
+    text/name 744..753 "onTheFace"
+    space/whitespace 753..754 " "
+    text/name 754..755 "a"
+    space/whitespace 755..756 " "
+    text/equals 756..757 "="
+    space/whitespace 757..758 " "
+    text/name 758..762 "refl"
+    space/newline 762..763 "\n"
+concrete
+  preamble
+    pragma anchor 0..25
+  module_header
+    name/ident 154..188
+  open_import anchor 343..347
+    module/ident 355..379
+    renaming
+      from 397..407
+      to 411..415
+    public
+  open_import anchor 417..421
+    module/ident 429..458
+  signature explicit anchor 460..468
+    name 460..468
+    type/pi 471..539
+      binding implicit
+        name 472..475
+        type/ident 478..483
+      binding explicit
+        name 486..487
+        type/raw_app 490..497
+          argument/ident 490..493
+          argument/ident 494..497
+      binding explicit
+        name 500..502
+        type/ident 505..506
+      binding explicit
+        name 509..510
+        type/raw_app 513..525
+          argument/ident 513..520
+          argument/ident 521..523
+          argument/ident 524..525
+      body/raw_app 531..539
+        argument/ident 531..535
+        argument/ident 536..539
+  clause anchor 540..541
+    lhs/raw_app 540..554
+      argument/ident 540..541
+      argument/ident 542..543
+      argument/ident 544..546
+      argument/ident 547..550
+      argument/ident 551..552
+      argument/ident 553..554
+    rhs/raw_app 557..567
+      argument/ident 557..560
+      argument/ident 561..562
+      argument/ident 563..565
+      argument/ident 566..567
+  signature explicit anchor 569..578
+    name 569..578
+    type/pi 581..640
+      binding implicit
+        name 582..583
+        type/ident 586..589
+      binding implicit
+        name 592..594
+        type/ident 597..598
+      binding explicit
+        name 601..602
+        type/ident 605..606
+      body/raw_app 612..640
+        argument/ident 612..616
+        argument/braces 617..626
+          body/named 618..625
+            name 618..620
+            value/ident 623..625
+        argument/paren 627..634
+          body/raw_app 628..633
+            argument/ident 628..631
+            argument/ident 632..633
+        argument/ident 635..638
+        argument/ident 639..640
+  clause anchor 641..650
+    lhs/raw_app 641..652
+      argument/ident 641..650
+      argument/ident 651..652
+    rhs/ident 655..659
+  signature explicit anchor 661..670
+    name 661..670
+    type/pi 673..743
+      binding implicit
+        name 674..675
+        type/ident 678..681
+      binding implicit
+        name 684..685
+        type/raw_app 688..700
+          argument/ident 688..695
+          argument/ident 696..698
+          argument/ident 699..700
+      binding explicit
+        name 703..704
+        type/raw_app 707..721
+          argument/ident 707..708
+          argument/ident 709..710
+          argument/ident 711..713
+          argument/ident 714..717
+          argument/ident 718..719
+          argument/ident 720..721
+      body/raw_app 727..743
+        argument/ident 727..731
+        argument/ident 732..733
+        argument/ident 734..737
+        argument/ident 738..739
+        argument/ident 740..743
+  clause anchor 744..753
+    lhs/raw_app 744..755
+      argument/ident 744..753
+      argument/ident 754..755
+    rhs/ident 758..762

@@ -1,0 +1,73 @@
+== features/ch10_letandwhere/ex19_hidden_helper_for_proofs.agda
+exit 0
+agx-ir hir v2
+module ch10_letandwhere.ex19_hidden_helper_for_proofs [bytes=773, own=3, checked=8]
+
+data @Agda.Builtin.Equality._≡_ : {a : @Level} → {A : Set[%0]} → (x : %0) → (_ : %1) → Set[%3] [params=3, indices=1, eta=false, defined=true] {
+  constructors [#Agda.Builtin.Equality.refl]
+  positive [true, true, false]
+}
+
+ctor #Agda.Builtin.Equality.refl : {a : @Level} → {A : Set[%0]} → {x : %0} → @Agda.Builtin.Equality._≡_ %2 %1 %0 %0 [data=@Agda.Builtin.Equality._≡_, ordinal=0, params=3, fields=0]
+
+data @Agda.Builtin.List.List : {a : @Level} → (A : Set[%0]) → Set[%1] [params=2, indices=0, eta=false, defined=true] {
+  constructors [#"Agda.Builtin.List.[]", #Agda.Builtin.List._∷_]
+  positive [true, true]
+}
+
+ctor #"Agda.Builtin.List.[]" : {a : @Level} → {A : Set[%0]} → @Agda.Builtin.List.List %1 %0 [data=@Agda.Builtin.List.List, ordinal=0, params=2, fields=0]
+
+ctor #Agda.Builtin.List._∷_ : {a : @Level} → {A : Set[%0]} → (x : %0) → (xs : @Agda.Builtin.List.List %2 %1) → @Agda.Builtin.List.List %3 %2 [data=@Agda.Builtin.List.List, ordinal=1, params=2, fields=2]
+
+fn @ch10_letandwhere.ex19_hidden_helper_for_proofs.rev-append : {A : Set[@lzero]} → (_ : @Agda.Builtin.List.List (?0 %0) %0) → (_ : @Agda.Builtin.List.List (?1 %1) %1) → @Agda.Builtin.List.List (?2 %2) %2 {
+  bind
+  bind
+  split $1 : @Agda.Builtin.List.List {
+    | #"Agda.Builtin.List.[]" [ordinal=0, fields=0] → {
+      bind
+      return %0
+    }
+    | #Agda.Builtin.List._∷_ [ordinal=1, fields=2] → {
+      bind = %1
+      bind = %1
+      bind
+      return @ch10_letandwhere.ex19_hidden_helper_for_proofs.rev-append (?3 %6 %4 %3 %0) %1 (#Agda.Builtin.List._∷_ %2 %0)
+    }
+  }
+}
+
+fn @ch10_letandwhere.ex19_hidden_helper_for_proofs.reverse′ : {A : Set[@lzero]} → (_ : @Agda.Builtin.List.List (?4 %0) %0) → @Agda.Builtin.List.List (?5 %1) %1 {
+  bind
+  bind
+  return @ch10_letandwhere.ex19_hidden_helper_for_proofs.rev-append (?6 %1 %0) %0 #"Agda.Builtin.List.[]"
+}
+
+fn @ch10_letandwhere.ex19_hidden_helper_for_proofs.unfold : {A : Set[@lzero]} → (xs : @Agda.Builtin.List.List (?7 %0) %0) → @Agda.Builtin.Equality._≡_ (?8 %1 %0) (?9 %1 %0) (@ch10_letandwhere.ex19_hidden_helper_for_proofs.reverse′ (?10 %1 %0) %0) (@ch10_letandwhere.ex19_hidden_helper_for_proofs.rev-append (?11 %1 %0) %0 #"Agda.Builtin.List.[]") {
+  bind
+  bind
+  return #Agda.Builtin.Equality.refl
+}
+
+?0 [token=60, frozen=false, kept=false] = λ (x) → ⟨@lzero | []⟩
+
+?1 [token=66, frozen=false, kept=false] = λ (x) → ⟨@lzero | []⟩
+
+?2 [token=72, frozen=false, kept=false] = λ (x) → ⟨@lzero | []⟩
+
+?3 [token=102, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → %3 | []⟩
+
+?4 [token=129, frozen=false, kept=false] = λ (x) → ⟨@lzero | []⟩
+
+?5 [token=135, frozen=false, kept=false] = λ (x) → ⟨@lzero | []⟩
+
+?6 [token=145, frozen=false, kept=false] = λ (x) → ⟨λ (x) → %1 | []⟩
+
+?7 [token=169, frozen=false, kept=false] = λ (x) → ⟨@lzero | []⟩
+
+?8 [token=176, frozen=false, kept=false] = λ (x) → ⟨λ (x) → @lzero | []⟩
+
+?9 [token=176, frozen=false, kept=false] = λ (x) → ⟨λ (x) → @Agda.Builtin.List.List @lzero (?10 %1 %0) | []⟩
+
+?10 [token=176, frozen=false, kept=false] = λ (x) → ⟨λ (x) → %1 | []⟩
+
+?11 [token=182, frozen=false, kept=false] = λ (x) → ⟨λ (x) → %1 | []⟩

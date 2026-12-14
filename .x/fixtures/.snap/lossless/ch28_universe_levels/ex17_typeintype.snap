@@ -1,0 +1,99 @@
+== features/ch28_universe_levels/ex17_typeintype.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..286
+    comment/pragma 0..30 "{-# OPTIONS --type-in-type #-}"
+    space/newline 30..31 "\n"
+    comment/line_comment 31..71 "-- feature: universe_levels/type_in_type"
+    space/newline 71..72 "\n"
+    comment/line_comment 72..89 "-- expect: accept"
+    space/newline 89..90 "\n"
+    comment/line_comment 90..160 "-- --type-in-type disables universe level checking for the whole file."
+    space/newline 160..161 "\n"
+    text/keyword 161..167 "module"
+    space/whitespace 167..168 " "
+    text/name 168..188 "ch28_universe_levels"
+    text/dot 188..189 "."
+    text/name 189..204 "ex17_typeintype"
+    space/whitespace 204..205 " "
+    text/keyword 205..210 "where"
+    space/newline 210..211 "\n"
+    space/newline 211..212 "\n"
+    text/name 212..213 "U"
+    space/whitespace 213..214 " "
+    text/colon 214..215 ":"
+    space/whitespace 215..216 " "
+    text/name 216..219 "Set"
+    space/newline 219..220 "\n"
+    text/name 220..221 "U"
+    space/whitespace 221..222 " "
+    text/equals 222..223 "="
+    space/whitespace 223..224 " "
+    text/name 224..227 "Set"
+    space/newline 227..228 "\n"
+    space/newline 228..229 "\n"
+    text/keyword 229..233 "data"
+    space/whitespace 233..234 " "
+    text/name 234..235 "V"
+    space/whitespace 235..236 " "
+    text/colon 236..237 ":"
+    space/whitespace 237..238 " "
+    text/name 238..241 "Set"
+    space/whitespace 241..242 " "
+    text/keyword 242..247 "where"
+    space/newline 247..248 "\n"
+    space/whitespace 248..250 "  "
+    text/name 250..253 "set"
+    space/whitespace 253..254 " "
+    text/colon 254..255 ":"
+    space/whitespace 255..256 " "
+    text/left_paren 256..257 "("
+    text/name 257..258 "X"
+    space/whitespace 258..259 " "
+    text/colon 259..260 ":"
+    space/whitespace 260..261 " "
+    text/name 261..264 "Set"
+    text/right_paren 264..265 ")"
+    space/whitespace 265..266 " "
+    text/arrow 266..269 "\xe2\x86\x92"
+    space/whitespace 269..270 " "
+    text/left_paren 270..271 "("
+    text/name 271..272 "X"
+    space/whitespace 272..273 " "
+    text/arrow 273..276 "\xe2\x86\x92"
+    space/whitespace 276..277 " "
+    text/name 277..278 "V"
+    text/right_paren 278..279 ")"
+    space/whitespace 279..280 " "
+    text/arrow 280..283 "\xe2\x86\x92"
+    space/whitespace 283..284 " "
+    text/name 284..285 "V"
+    space/newline 285..286 "\n"
+concrete
+  preamble
+    pragma anchor 0..30
+  module_header
+    name/ident 168..204
+  signature explicit anchor 212..213
+    name 212..213
+    type/ident 216..219
+  clause anchor 220..221
+    lhs/ident 220..221
+    rhs/ident 224..227
+  data anchor 229..233
+    name 234..235
+    type/ident 238..241
+    constructors
+      signature explicit anchor 250..253
+        name 250..253
+        type/pi 256..285
+          binding explicit
+            name 257..258
+            type/ident 261..264
+          body/arrow 270..285
+            domain/paren 270..279
+              body/arrow 271..278
+                domain/ident 271..272
+                codomain/ident 277..278
+            codomain/ident 284..285

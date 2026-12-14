@@ -1,0 +1,3 @@
+== features/ch12_postulates/ex03_reject_postulated_function_computing.agda
+exit 1
+features/ch12_postulates/ex03_reject_postulated_function_computing.agda:16:12: typing: mystery 0 ≡ mystery 0 !=< mystery 0 ≡ 0

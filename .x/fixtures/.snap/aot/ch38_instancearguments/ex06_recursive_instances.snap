@@ -1,0 +1,3 @@
+== features/ch38_instancearguments/ex06_recursive_instances.agda
+exit 1
+features/ch38_instancearguments/ex06_recursive_instances.agda:1:1: native: expected a top-level main

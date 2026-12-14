@@ -1,0 +1,3 @@
+== features/ch12_postulates/ex08_parameterised_assumptions.agda
+exit 1
+features/ch12_postulates/ex08_parameterised_assumptions.agda:1:1: native: expected a top-level main

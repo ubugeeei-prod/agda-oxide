@@ -1,0 +1,3 @@
+== features/ch26_termination_checking/ex18_depth_two.agda
+exit 1
+features/ch26_termination_checking/ex18_depth_two.agda:1:1: native: expected a top-level main

@@ -1,0 +1,57 @@
+== features/ch33_safe_agda/ex19_erase_equality.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..428
+    comment/pragma 0..34 "{-# OPTIONS --safe --without-K #-}"
+    space/newline 34..35 "\n"
+    comment/line_comment 35..71 "-- feature: safe_agda/erase_equality"
+    space/newline 71..72 "\n"
+    comment/line_comment 72..89 "-- expect: reject"
+    space/newline 89..90 "\n"
+    comment/line_comment 90..163 "-- agda-error: Importing module Agda.Builtin.Equality.Erase not using the"
+    space/newline 163..164 "\n"
+    comment/line_comment 164..232 "-- With --without-K, primEraseEquality would derive the K axiom. Its"
+    space/newline 232..233 "\n"
+    comment/line_comment 233..304 "-- module is not --without-K, so a --without-K module cannot import it."
+    space/newline 304..305 "\n"
+    text/keyword 305..311 "module"
+    space/whitespace 311..312 " "
+    text/name 312..326 "ch33_safe_agda"
+    text/dot 326..327 "."
+    text/name 327..346 "ex19_erase_equality"
+    space/whitespace 346..347 " "
+    text/keyword 347..352 "where"
+    space/newline 352..353 "\n"
+    space/newline 353..354 "\n"
+    text/keyword 354..358 "open"
+    space/whitespace 358..359 " "
+    text/keyword 359..365 "import"
+    space/whitespace 365..366 " "
+    text/name 366..370 "Agda"
+    text/dot 370..371 "."
+    text/name 371..378 "Builtin"
+    text/dot 378..379 "."
+    text/name 379..387 "Equality"
+    space/newline 387..388 "\n"
+    text/keyword 388..392 "open"
+    space/whitespace 392..393 " "
+    text/keyword 393..399 "import"
+    space/whitespace 399..400 " "
+    text/name 400..404 "Agda"
+    text/dot 404..405 "."
+    text/name 405..412 "Builtin"
+    text/dot 412..413 "."
+    text/name 413..421 "Equality"
+    text/dot 421..422 "."
+    text/name 422..427 "Erase"
+    space/newline 427..428 "\n"
+concrete
+  preamble
+    pragma anchor 0..34
+  module_header
+    name/ident 312..346
+  open_import anchor 354..358
+    module/ident 366..387
+  open_import anchor 388..392
+    module/ident 400..427

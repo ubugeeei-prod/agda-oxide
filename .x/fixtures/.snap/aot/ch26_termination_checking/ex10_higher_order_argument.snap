@@ -1,0 +1,3 @@
+== features/ch26_termination_checking/ex10_higher_order_argument.agda
+exit 1
+features/ch26_termination_checking/ex10_higher_order_argument.agda:1:1: native: expected a top-level main

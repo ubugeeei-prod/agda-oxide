@@ -1,0 +1,111 @@
+== features/ch07_function_definitions/ex05_forced_repeated_binder.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..496
+    comment/line_comment 0..45 "-- feature: function_definitions/general form"
+    space/newline 45..46 "\n"
+    comment/line_comment 46..63 "-- expect: accept"
+    space/newline 63..64 "\n"
+    comment/line_comment 64..193 "-- note: The manual says variables must not repeat; Agda 2.8.0 accepts a repeat whose occurrences unification forces to be equal."
+    space/newline 193..194 "\n"
+    text/keyword 194..200 "module"
+    space/whitespace 200..201 " "
+    text/name 201..226 "ch07_function_definitions"
+    text/dot 226..227 "."
+    text/name 227..254 "ex05_forced_repeated_binder"
+    space/whitespace 254..255 " "
+    text/keyword 255..260 "where"
+    space/newline 260..261 "\n"
+    space/newline 261..262 "\n"
+    comment/line_comment 262..333 "-- Matching `refl` forces both numbers to be equal, so Agda accepts the"
+    space/newline 333..334 "\n"
+    comment/line_comment 334..373 "-- same variable name for both of them."
+    space/newline 373..374 "\n"
+    space/newline 374..375 "\n"
+    text/keyword 375..379 "open"
+    space/whitespace 379..380 " "
+    text/keyword 380..386 "import"
+    space/whitespace 386..387 " "
+    text/name 387..391 "Agda"
+    text/dot 391..392 "."
+    text/name 392..399 "Builtin"
+    text/dot 399..400 "."
+    text/name 400..408 "Equality"
+    space/newline 408..409 "\n"
+    text/keyword 409..413 "open"
+    space/whitespace 413..414 " "
+    text/keyword 414..420 "import"
+    space/whitespace 420..421 " "
+    text/name 421..425 "Agda"
+    text/dot 425..426 "."
+    text/name 426..433 "Builtin"
+    text/dot 433..434 "."
+    text/name 434..437 "Nat"
+    space/newline 437..438 "\n"
+    space/newline 438..439 "\n"
+    text/name 439..443 "same"
+    space/whitespace 443..444 " "
+    text/colon 444..445 ":"
+    space/whitespace 445..446 " "
+    text/left_paren 446..447 "("
+    text/name 447..448 "m"
+    space/whitespace 448..449 " "
+    text/name 449..450 "n"
+    space/whitespace 450..451 " "
+    text/colon 451..452 ":"
+    space/whitespace 452..453 " "
+    text/name 453..456 "Nat"
+    text/right_paren 456..457 ")"
+    space/whitespace 457..458 " "
+    text/arrow 458..461 "\xe2\x86\x92"
+    space/whitespace 461..462 " "
+    text/name 462..463 "m"
+    space/whitespace 463..464 " "
+    text/name 464..467 "\xe2\x89\xa1"
+    space/whitespace 467..468 " "
+    text/name 468..469 "n"
+    space/whitespace 469..470 " "
+    text/arrow 470..473 "\xe2\x86\x92"
+    space/whitespace 473..474 " "
+    text/name 474..477 "Nat"
+    space/newline 477..478 "\n"
+    text/name 478..482 "same"
+    space/whitespace 482..483 " "
+    text/name 483..484 "n"
+    space/whitespace 484..485 " "
+    text/name 485..486 "n"
+    space/whitespace 486..487 " "
+    text/name 487..491 "refl"
+    space/whitespace 491..492 " "
+    text/equals 492..493 "="
+    space/whitespace 493..494 " "
+    text/name 494..495 "n"
+    space/newline 495..496 "\n"
+concrete
+  module_header
+    name/ident 201..254
+  open_import anchor 375..379
+    module/ident 387..408
+  open_import anchor 409..413
+    module/ident 421..437
+  signature explicit anchor 439..443
+    name 439..443
+    type/pi 446..477
+      binding explicit
+        name 447..448
+        name 449..450
+        type/ident 453..456
+      body/arrow 462..477
+        domain/raw_app 462..469
+          argument/ident 462..463
+          argument/ident 464..467
+          argument/ident 468..469
+        codomain/ident 474..477
+  clause anchor 478..482
+    lhs/raw_app 478..491
+      argument/ident 478..482
+      argument/ident 483..484
+      argument/ident 485..486
+      argument/ident 487..491
+    rhs/ident 494..495

@@ -1,0 +1,229 @@
+== features/ch22_generalization_of_declared_variables/ex12_unnamed_meta_names.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..677
+    comment/line_comment 0..75 "-- feature: generalization_of_declared_variables/naming_of_nested_variables"
+    space/newline 75..76 "\n"
+    comment/line_comment 76..93 "-- expect: accept"
+    space/newline 93..94 "\n"
+    comment/line_comment 94..188 "-- note: adapted from the Agda user manual (generalization-of-declared-variables), MIT license"
+    space/newline 188..189 "\n"
+    text/keyword 189..195 "module"
+    space/whitespace 195..196 " "
+    text/name 196..237 "ch22_generalization_of_declared_variables"
+    text/dot 237..238 "."
+    text/name 238..261 "ex12_unnamed_meta_names"
+    space/whitespace 261..262 " "
+    text/keyword 262..267 "where"
+    space/newline 267..268 "\n"
+    space/newline 268..269 "\n"
+    comment/line_comment 269..338 "-- Metas left in a variable's type are named after the argument label"
+    space/newline 338..339 "\n"
+    comment/line_comment 339..395 "-- (`v.A`) or their position among unnamed ones (`v.2`)."
+    space/newline 395..396 "\n"
+    space/newline 396..397 "\n"
+    text/keyword 397..401 "open"
+    space/whitespace 401..402 " "
+    text/keyword 402..408 "import"
+    space/whitespace 408..409 " "
+    text/name 409..413 "Agda"
+    text/dot 413..414 "."
+    text/name 414..421 "Builtin"
+    text/dot 421..422 "."
+    text/name 422..425 "Nat"
+    space/newline 425..426 "\n"
+    space/newline 426..427 "\n"
+    text/keyword 427..435 "variable"
+    space/newline 435..436 "\n"
+    space/whitespace 436..438 "  "
+    text/name 438..439 "A"
+    space/whitespace 439..440 " "
+    text/colon 440..441 ":"
+    space/whitespace 441..442 " "
+    text/name 442..445 "Set"
+    space/newline 445..446 "\n"
+    space/whitespace 446..448 "  "
+    text/name 448..449 "n"
+    space/whitespace 449..450 " "
+    text/colon 450..451 ":"
+    space/whitespace 451..452 " "
+    text/name 452..455 "Nat"
+    space/newline 455..456 "\n"
+    space/newline 456..457 "\n"
+    text/keyword 457..466 "postulate"
+    space/newline 466..467 "\n"
+    space/whitespace 467..469 "  "
+    text/name 469..470 "V"
+    space/whitespace 470..471 " "
+    text/colon 471..472 ":"
+    space/whitespace 472..473 " "
+    text/left_paren 473..474 "("
+    text/name 474..475 "A"
+    space/whitespace 475..476 " "
+    text/colon 476..477 ":"
+    space/whitespace 477..478 " "
+    text/name 478..481 "Set"
+    text/right_paren 481..482 ")"
+    space/whitespace 482..483 " "
+    text/arrow 483..486 "\xe2\x86\x92"
+    space/whitespace 486..487 " "
+    text/name 487..490 "Nat"
+    space/whitespace 490..491 " "
+    text/arrow 491..494 "\xe2\x86\x92"
+    space/whitespace 494..495 " "
+    text/name 495..498 "Set"
+    space/newline 498..499 "\n"
+    space/whitespace 499..501 "  "
+    text/name 501..502 "P"
+    space/whitespace 502..503 " "
+    text/colon 503..504 ":"
+    space/whitespace 504..505 " "
+    text/name 505..506 "V"
+    space/whitespace 506..507 " "
+    text/name 507..508 "A"
+    space/whitespace 508..509 " "
+    text/name 509..510 "n"
+    space/whitespace 510..511 " "
+    text/arrow 511..514 "\xe2\x86\x92"
+    space/whitespace 514..515 " "
+    text/name 515..518 "Set"
+    space/newline 518..519 "\n"
+    space/newline 519..520 "\n"
+    text/keyword 520..528 "variable"
+    space/newline 528..529 "\n"
+    space/whitespace 529..531 "  "
+    text/name 531..532 "v"
+    space/whitespace 532..533 " "
+    text/colon 533..534 ":"
+    space/whitespace 534..535 " "
+    text/name 535..536 "V"
+    space/whitespace 536..537 " "
+    text/underscore 537..538 "_"
+    space/whitespace 538..539 " "
+    text/underscore 539..540 "_"
+    space/newline 540..541 "\n"
+    space/newline 541..542 "\n"
+    text/keyword 542..551 "postulate"
+    space/newline 551..552 "\n"
+    space/whitespace 552..554 "  "
+    text/name 554..557 "thm"
+    space/whitespace 557..558 " "
+    text/colon 558..559 ":"
+    space/whitespace 559..560 " "
+    text/name 560..561 "P"
+    space/whitespace 561..562 " "
+    text/name 562..563 "v"
+    space/newline 563..564 "\n"
+    space/newline 564..565 "\n"
+    comment/line_comment 565..622 "-- Here the generalized arguments are filled by position."
+    space/newline 622..623 "\n"
+    text/name 623..627 "used"
+    space/whitespace 627..628 " "
+    text/colon 628..629 ":"
+    space/whitespace 629..630 " "
+    text/left_paren 630..631 "("
+    text/name 631..632 "w"
+    space/whitespace 632..633 " "
+    text/colon 633..634 ":"
+    space/whitespace 634..635 " "
+    text/name 635..636 "V"
+    space/whitespace 636..637 " "
+    text/name 637..640 "Nat"
+    space/whitespace 640..641 " "
+    text/decimal 641..642 "3"
+    text/right_paren 642..643 ")"
+    space/whitespace 643..644 " "
+    text/arrow 644..647 "\xe2\x86\x92"
+    space/whitespace 647..648 " "
+    text/name 648..649 "P"
+    space/whitespace 649..650 " "
+    text/name 650..651 "w"
+    space/newline 651..652 "\n"
+    text/name 652..656 "used"
+    space/whitespace 656..657 " "
+    text/name 657..658 "w"
+    space/whitespace 658..659 " "
+    text/equals 659..660 "="
+    space/whitespace 660..661 " "
+    text/name 661..664 "thm"
+    space/whitespace 664..665 " "
+    text/left_brace 665..666 "{"
+    text/underscore 666..667 "_"
+    text/right_brace 667..668 "}"
+    space/whitespace 668..669 " "
+    text/left_brace 669..670 "{"
+    text/underscore 670..671 "_"
+    text/right_brace 671..672 "}"
+    space/whitespace 672..673 " "
+    text/left_brace 673..674 "{"
+    text/name 674..675 "w"
+    text/right_brace 675..676 "}"
+    space/newline 676..677 "\n"
+concrete
+  module_header
+    name/ident 196..261
+  open_import anchor 397..401
+    module/ident 409..425
+  block variable anchor 427..435
+    signature explicit anchor 438..439
+      name 438..439
+      type/ident 442..445
+    signature explicit anchor 448..449
+      name 448..449
+      type/ident 452..455
+  block postulate anchor 457..466
+    signature explicit anchor 469..470
+      name 469..470
+      type/pi 473..498
+        binding explicit
+          name 474..475
+          type/ident 478..481
+        body/arrow 487..498
+          domain/ident 487..490
+          codomain/ident 495..498
+    signature explicit anchor 501..502
+      name 501..502
+      type/arrow 505..518
+        domain/raw_app 505..510
+          argument/ident 505..506
+          argument/ident 507..508
+          argument/ident 509..510
+        codomain/ident 515..518
+  block variable anchor 520..528
+    signature explicit anchor 531..532
+      name 531..532
+      type/raw_app 535..540
+        argument/ident 535..536
+        argument/underscore 537..538
+        argument/underscore 539..540
+  block postulate anchor 542..551
+    signature explicit anchor 554..557
+      name 554..557
+      type/raw_app 560..563
+        argument/ident 560..561
+        argument/ident 562..563
+  signature explicit anchor 623..627
+    name 623..627
+    type/pi 630..651
+      binding explicit
+        name 631..632
+        type/raw_app 635..642
+          argument/ident 635..636
+          argument/ident 637..640
+          argument/literal 641..642
+      body/raw_app 648..651
+        argument/ident 648..649
+        argument/ident 650..651
+  clause anchor 652..656
+    lhs/raw_app 652..658
+      argument/ident 652..656
+      argument/ident 657..658
+    rhs/raw_app 661..676
+      argument/ident 661..664
+      argument/braces 665..668
+        body/underscore 666..667
+      argument/braces 669..672
+        body/underscore 670..671
+      argument/braces 673..676
+        body/ident 674..675

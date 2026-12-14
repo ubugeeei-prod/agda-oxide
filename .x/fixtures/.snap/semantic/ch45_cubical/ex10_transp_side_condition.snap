@@ -1,0 +1,3 @@
+== features/ch45_cubical/ex10_transp_side_condition.agda
+exit 1
+features/ch45_cubical/ex10_transp_side_condition.agda:13:14: typing: p i != A of type Set

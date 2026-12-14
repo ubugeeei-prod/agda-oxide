@@ -1,0 +1,3 @@
+== features/ch06_telescopes/ex03_reject_binding_out_of_order.agda
+exit 1
+features/ch06_telescopes/ex03_reject_binding_out_of_order.agda:12:21: typing: not in scope: A

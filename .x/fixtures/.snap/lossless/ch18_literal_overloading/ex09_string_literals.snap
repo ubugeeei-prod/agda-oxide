@@ -1,0 +1,306 @@
+== features/ch18_literal_overloading/ex09_string_literals.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..846
+    comment/line_comment 0..39 "-- feature: literal_overloading/strings"
+    space/newline 39..40 "\n"
+    comment/line_comment 40..57 "-- expect: accept"
+    space/newline 57..58 "\n"
+    text/keyword 58..64 "module"
+    space/whitespace 64..65 " "
+    text/name 65..89 "ch18_literal_overloading"
+    text/dot 89..90 "."
+    text/name 90..110 "ex09_string_literals"
+    space/whitespace 110..111 " "
+    text/keyword 111..116 "where"
+    space/newline 116..117 "\n"
+    space/newline 117..118 "\n"
+    comment/line_comment 118..189 "-- `FROMSTRING` works like `FROMNAT`: with `Agda.Builtin.FromString`, a"
+    space/newline 189..190 "\n"
+    comment/line_comment 190..256 "-- string literal can denote any type with an `IsString` instance."
+    space/newline 256..257 "\n"
+    space/newline 257..258 "\n"
+    text/keyword 258..262 "open"
+    space/whitespace 262..263 " "
+    text/keyword 263..269 "import"
+    space/whitespace 269..270 " "
+    text/name 270..274 "Agda"
+    text/dot 274..275 "."
+    text/name 275..282 "Builtin"
+    text/dot 282..283 "."
+    text/name 283..287 "Char"
+    space/newline 287..288 "\n"
+    text/keyword 288..292 "open"
+    space/whitespace 292..293 " "
+    text/keyword 293..299 "import"
+    space/whitespace 299..300 " "
+    text/name 300..304 "Agda"
+    text/dot 304..305 "."
+    text/name 305..312 "Builtin"
+    text/dot 312..313 "."
+    text/name 313..317 "List"
+    space/newline 317..318 "\n"
+    text/keyword 318..322 "open"
+    space/whitespace 322..323 " "
+    text/keyword 323..329 "import"
+    space/whitespace 329..330 " "
+    text/name 330..334 "Agda"
+    text/dot 334..335 "."
+    text/name 335..342 "Builtin"
+    text/dot 342..343 "."
+    text/name 343..349 "String"
+    space/newline 349..350 "\n"
+    text/keyword 350..354 "open"
+    space/whitespace 354..355 " "
+    text/keyword 355..361 "import"
+    space/whitespace 361..362 " "
+    text/name 362..366 "Agda"
+    text/dot 366..367 "."
+    text/name 367..374 "Builtin"
+    text/dot 374..375 "."
+    text/name 375..379 "Unit"
+    space/newline 379..380 "\n"
+    text/keyword 380..384 "open"
+    space/whitespace 384..385 " "
+    text/keyword 385..391 "import"
+    space/whitespace 391..392 " "
+    text/name 392..396 "Agda"
+    text/dot 396..397 "."
+    text/name 397..404 "Builtin"
+    text/dot 404..405 "."
+    text/name 405..413 "Equality"
+    space/newline 413..414 "\n"
+    text/keyword 414..418 "open"
+    space/whitespace 418..419 " "
+    text/keyword 419..425 "import"
+    space/whitespace 425..426 " "
+    text/name 426..430 "Agda"
+    text/dot 430..431 "."
+    text/name 431..438 "Builtin"
+    text/dot 438..439 "."
+    text/name 439..449 "FromString"
+    space/newline 449..450 "\n"
+    space/newline 450..451 "\n"
+    text/keyword 451..459 "instance"
+    space/newline 459..460 "\n"
+    space/whitespace 460..462 "  "
+    text/name 462..476 "IsStringString"
+    space/whitespace 476..477 " "
+    text/colon 477..478 ":"
+    space/whitespace 478..479 " "
+    text/name 479..487 "IsString"
+    space/whitespace 487..488 " "
+    text/name 488..494 "String"
+    space/newline 494..495 "\n"
+    space/whitespace 495..497 "  "
+    text/name 497..511 "IsStringString"
+    space/whitespace 511..512 " "
+    text/dot 512..513 "."
+    text/name 513..521 "IsString"
+    text/dot 521..522 "."
+    text/name 522..532 "Constraint"
+    space/whitespace 532..533 " "
+    text/underscore 533..534 "_"
+    space/whitespace 534..535 " "
+    text/equals 535..536 "="
+    space/whitespace 536..537 " "
+    text/name 537..540 "\xe2\x8a\xa4"
+    space/newline 540..541 "\n"
+    space/whitespace 541..543 "  "
+    text/name 543..557 "IsStringString"
+    space/whitespace 557..558 " "
+    text/dot 558..559 "."
+    text/name 559..567 "IsString"
+    text/dot 567..568 "."
+    text/name 568..578 "fromString"
+    space/whitespace 578..579 " "
+    text/name 579..580 "s"
+    space/whitespace 580..581 " "
+    text/equals 581..582 "="
+    space/whitespace 582..583 " "
+    text/name 583..584 "s"
+    space/newline 584..585 "\n"
+    space/newline 585..586 "\n"
+    space/whitespace 586..588 "  "
+    text/name 588..601 "IsStringChars"
+    space/whitespace 601..602 " "
+    text/colon 602..603 ":"
+    space/whitespace 603..604 " "
+    text/name 604..612 "IsString"
+    space/whitespace 612..613 " "
+    text/left_paren 613..614 "("
+    text/name 614..618 "List"
+    space/whitespace 618..619 " "
+    text/name 619..623 "Char"
+    text/right_paren 623..624 ")"
+    space/newline 624..625 "\n"
+    space/whitespace 625..627 "  "
+    text/name 627..640 "IsStringChars"
+    space/whitespace 640..641 " "
+    text/dot 641..642 "."
+    text/name 642..650 "IsString"
+    text/dot 650..651 "."
+    text/name 651..661 "Constraint"
+    space/whitespace 661..662 " "
+    text/underscore 662..663 "_"
+    space/whitespace 663..664 " "
+    text/equals 664..665 "="
+    space/whitespace 665..666 " "
+    text/name 666..669 "\xe2\x8a\xa4"
+    space/newline 669..670 "\n"
+    space/whitespace 670..672 "  "
+    text/name 672..685 "IsStringChars"
+    space/whitespace 685..686 " "
+    text/dot 686..687 "."
+    text/name 687..695 "IsString"
+    text/dot 695..696 "."
+    text/name 696..706 "fromString"
+    space/whitespace 706..707 " "
+    text/name 707..708 "s"
+    space/whitespace 708..709 " "
+    text/equals 709..710 "="
+    space/whitespace 710..711 " "
+    text/name 711..727 "primStringToList"
+    space/whitespace 727..728 " "
+    text/name 728..729 "s"
+    space/newline 729..730 "\n"
+    space/newline 730..731 "\n"
+    text/name 731..736 "chars"
+    space/whitespace 736..737 " "
+    text/colon 737..738 ":"
+    space/whitespace 738..739 " "
+    text/name 739..743 "List"
+    space/whitespace 743..744 " "
+    text/name 744..748 "Char"
+    space/newline 748..749 "\n"
+    text/name 749..754 "chars"
+    space/whitespace 754..755 " "
+    text/equals 755..756 "="
+    space/whitespace 756..757 " "
+    text/string 757..761 "\"ab\""
+    space/newline 761..762 "\n"
+    space/newline 762..763 "\n"
+    text/name 763..771 "asString"
+    space/whitespace 771..772 " "
+    text/colon 772..773 ":"
+    space/whitespace 773..774 " "
+    text/name 774..780 "String"
+    space/newline 780..781 "\n"
+    text/name 781..789 "asString"
+    space/whitespace 789..790 " "
+    text/equals 790..791 "="
+    space/whitespace 791..792 " "
+    text/string 792..796 "\"ab\""
+    space/newline 796..797 "\n"
+    space/newline 797..798 "\n"
+    text/name 798..802 "same"
+    space/whitespace 802..803 " "
+    text/colon 803..804 ":"
+    space/whitespace 804..805 " "
+    text/name 805..810 "chars"
+    space/whitespace 810..811 " "
+    text/name 811..814 "\xe2\x89\xa1"
+    space/whitespace 814..815 " "
+    text/character 815..818 "'a'"
+    space/whitespace 818..819 " "
+    text/name 819..822 "\xe2\x88\xb7"
+    space/whitespace 822..823 " "
+    text/character 823..826 "'b'"
+    space/whitespace 826..827 " "
+    text/name 827..830 "\xe2\x88\xb7"
+    space/whitespace 830..831 " "
+    text/name 831..833 "[]"
+    space/newline 833..834 "\n"
+    text/name 834..838 "same"
+    space/whitespace 838..839 " "
+    text/equals 839..840 "="
+    space/whitespace 840..841 " "
+    text/name 841..845 "refl"
+    space/newline 845..846 "\n"
+concrete
+  module_header
+    name/ident 65..110
+  open_import anchor 258..262
+    module/ident 270..287
+  open_import anchor 288..292
+    module/ident 300..317
+  open_import anchor 318..322
+    module/ident 330..349
+  open_import anchor 350..354
+    module/ident 362..379
+  open_import anchor 380..384
+    module/ident 392..413
+  open_import anchor 414..418
+    module/ident 426..449
+  block instance anchor 451..459
+    signature explicit anchor 462..476
+      name 462..476
+      type/raw_app 479..494
+        argument/ident 479..487
+        argument/ident 488..494
+    clause anchor 497..511
+      lhs/raw_app 497..534
+        argument/ident 497..511
+        argument/dot 512..532
+          body/ident 513..532
+        argument/underscore 533..534
+      rhs/ident 537..540
+    clause anchor 543..557
+      lhs/raw_app 543..580
+        argument/ident 543..557
+        argument/dot 558..578
+          body/ident 559..578
+        argument/ident 579..580
+      rhs/ident 583..584
+    signature explicit anchor 588..601
+      name 588..601
+      type/raw_app 604..624
+        argument/ident 604..612
+        argument/paren 613..624
+          body/raw_app 614..623
+            argument/ident 614..618
+            argument/ident 619..623
+    clause anchor 627..640
+      lhs/raw_app 627..663
+        argument/ident 627..640
+        argument/dot 641..661
+          body/ident 642..661
+        argument/underscore 662..663
+      rhs/ident 666..669
+    clause anchor 672..685
+      lhs/raw_app 672..708
+        argument/ident 672..685
+        argument/dot 686..706
+          body/ident 687..706
+        argument/ident 707..708
+      rhs/raw_app 711..729
+        argument/ident 711..727
+        argument/ident 728..729
+  signature explicit anchor 731..736
+    name 731..736
+    type/raw_app 739..748
+      argument/ident 739..743
+      argument/ident 744..748
+  clause anchor 749..754
+    lhs/ident 749..754
+    rhs/literal 757..761
+  signature explicit anchor 763..771
+    name 763..771
+    type/ident 774..780
+  clause anchor 781..789
+    lhs/ident 781..789
+    rhs/literal 792..796
+  signature explicit anchor 798..802
+    name 798..802
+    type/raw_app 805..833
+      argument/ident 805..810
+      argument/ident 811..814
+      argument/literal 815..818
+      argument/ident 819..822
+      argument/literal 823..826
+      argument/ident 827..830
+      argument/ident 831..833
+  clause anchor 834..838
+    lhs/ident 834..838
+    rhs/ident 841..845

@@ -1,0 +1,114 @@
+== features/ch13_modulesystem/ex03_reject_unqualified_outside.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..324
+    comment/line_comment 0..32 "-- feature: module_system/basics"
+    space/newline 32..33 "\n"
+    comment/line_comment 33..50 "-- expect: reject"
+    space/newline 50..51 "\n"
+    comment/line_comment 51..78 "-- agda-error: Not in scope"
+    space/newline 78..79 "\n"
+    text/keyword 79..85 "module"
+    space/whitespace 85..86 " "
+    text/name 86..103 "ch13_modulesystem"
+    text/dot 103..104 "."
+    text/name 104..135 "ex03_reject_unqualified_outside"
+    space/whitespace 135..136 " "
+    text/keyword 136..141 "where"
+    space/newline 141..142 "\n"
+    space/newline 142..143 "\n"
+    comment/line_comment 143..216 "-- Without opening `B`, its definition `f` has no short name outside `B`."
+    space/newline 216..217 "\n"
+    space/newline 217..218 "\n"
+    text/keyword 218..222 "open"
+    space/whitespace 222..223 " "
+    text/keyword 223..229 "import"
+    space/whitespace 229..230 " "
+    text/name 230..234 "Agda"
+    text/dot 234..235 "."
+    text/name 235..242 "Builtin"
+    text/dot 242..243 "."
+    text/name 243..246 "Nat"
+    space/newline 246..247 "\n"
+    space/newline 247..248 "\n"
+    text/keyword 248..254 "module"
+    space/whitespace 254..255 " "
+    text/name 255..256 "B"
+    space/whitespace 256..257 " "
+    text/keyword 257..262 "where"
+    space/newline 262..263 "\n"
+    space/whitespace 263..265 "  "
+    text/name 265..266 "f"
+    space/whitespace 266..267 " "
+    text/colon 267..268 ":"
+    space/whitespace 268..269 " "
+    text/name 269..272 "Nat"
+    space/whitespace 272..273 " "
+    text/arrow 273..276 "\xe2\x86\x92"
+    space/whitespace 276..277 " "
+    text/name 277..280 "Nat"
+    space/newline 280..281 "\n"
+    space/whitespace 281..283 "  "
+    text/name 283..284 "f"
+    space/whitespace 284..285 " "
+    text/name 285..286 "n"
+    space/whitespace 286..287 " "
+    text/equals 287..288 "="
+    space/whitespace 288..289 " "
+    text/name 289..292 "suc"
+    space/whitespace 292..293 " "
+    text/name 293..294 "n"
+    space/newline 294..295 "\n"
+    space/newline 295..296 "\n"
+    text/name 296..298 "ff"
+    space/whitespace 298..299 " "
+    text/colon 299..300 ":"
+    space/whitespace 300..301 " "
+    text/name 301..304 "Nat"
+    space/whitespace 304..305 " "
+    text/arrow 305..308 "\xe2\x86\x92"
+    space/whitespace 308..309 " "
+    text/name 309..312 "Nat"
+    space/newline 312..313 "\n"
+    text/name 313..315 "ff"
+    space/whitespace 315..316 " "
+    text/name 316..317 "x"
+    space/whitespace 317..318 " "
+    text/equals 318..319 "="
+    space/whitespace 319..320 " "
+    text/name 320..321 "f"
+    space/whitespace 321..322 " "
+    text/name 322..323 "x"
+    space/newline 323..324 "\n"
+concrete
+  module_header
+    name/ident 86..135
+  open_import anchor 218..222
+    module/ident 230..246
+  module anchor 248..254
+    name/ident 255..256
+    signature explicit anchor 265..266
+      name 265..266
+      type/arrow 269..280
+        domain/ident 269..272
+        codomain/ident 277..280
+    clause anchor 283..284
+      lhs/raw_app 283..286
+        argument/ident 283..284
+        argument/ident 285..286
+      rhs/raw_app 289..294
+        argument/ident 289..292
+        argument/ident 293..294
+  signature explicit anchor 296..298
+    name 296..298
+    type/arrow 301..312
+      domain/ident 301..304
+      codomain/ident 309..312
+  clause anchor 313..315
+    lhs/raw_app 313..317
+      argument/ident 313..315
+      argument/ident 316..317
+    rhs/raw_app 320..323
+      argument/ident 320..321
+      argument/ident 322..323

@@ -1,0 +1,19 @@
+== features/ch47_two_level/ex01_strict_universe.agda
+exit 0
+agx-ir hir v2
+module ch47_two_level.ex01_strict_universe [bytes=436, own=3, checked=3]
+
+record @ch47_two_level.ex01_strict_universe.Outer : (A : Set[@lzero]) → SSet[@lzero] [params=1, indices=0, eta=true, defined=true] {
+  constructors [#"ch47_two_level.ex01_strict_universe.↑"]
+  projections [@"ch47_two_level.ex01_strict_universe.Outer.↓"]
+  irrelevant [false]
+  positive [true]
+}
+
+ctor #"ch47_two_level.ex01_strict_universe.↑" : {A : Set[@lzero]} → ("↓" : %0) → @ch47_two_level.ex01_strict_universe.Outer %1 [data=@ch47_two_level.ex01_strict_universe.Outer, ordinal=0, params=1, fields=1]
+
+fn @"ch47_two_level.ex01_strict_universe.Outer.↓" : {A : Set[@lzero]} → (r : @ch47_two_level.ex01_strict_universe.Outer %0) → %1 {
+  bind
+  bind
+  return %0 .[@"ch47_two_level.ex01_strict_universe.Outer.↓", 0]
+}

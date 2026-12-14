@@ -1,0 +1,16 @@
+== rejected/builtins/siblings/own_nat.agda
+exit 0
+agx-ir hir v2
+module siblings.own_nat [bytes=176, own=4, checked=4]
+
+data @siblings.own_nat.N : Set[@lzero] [params=0, indices=0, eta=false, defined=true] {
+  constructors [#siblings.own_nat.suc, #siblings.own_nat.zero]
+}
+
+ctor #siblings.own_nat.suc : (_ : @siblings.own_nat.N) → @siblings.own_nat.N [data=@siblings.own_nat.N, ordinal=0, params=0, fields=1]
+
+ctor #siblings.own_nat.zero : @siblings.own_nat.N [data=@siblings.own_nat.N, ordinal=1, params=0, fields=0]
+
+fn @siblings.own_nat.three : @siblings.own_nat.N {
+  return 3
+}

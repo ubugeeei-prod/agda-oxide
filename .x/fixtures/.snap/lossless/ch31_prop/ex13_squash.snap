@@ -1,0 +1,204 @@
+== features/ch31_prop/ex13_squash.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..540
+    comment/pragma 0..22 "{-# OPTIONS --prop #-}"
+    space/newline 22..23 "\n"
+    comment/line_comment 23..46 "-- feature: prop/squash"
+    space/newline 46..47 "\n"
+    comment/line_comment 47..64 "-- expect: accept"
+    space/newline 64..65 "\n"
+    comment/line_comment 65..149 "-- A Prop data type may take arguments from `Set \xe2\x84\x93\xe2\x80\xb2` with `\xe2\x84\x93\xe2\x80\xb2 \xe2\x89\xa4 \xe2\x84\x93`; this"
+    space/newline 149..150 "\n"
+    comment/line_comment 150..213 "-- gives the propositional squash and its eliminator into Prop."
+    space/newline 213..214 "\n"
+    comment/line_comment 214..276 "-- note: adapted from the Agda user manual (prop), MIT license"
+    space/newline 276..277 "\n"
+    text/keyword 277..283 "module"
+    space/whitespace 283..284 " "
+    text/name 284..293 "ch31_prop"
+    text/dot 293..294 "."
+    text/name 294..305 "ex13_squash"
+    space/whitespace 305..306 " "
+    text/keyword 306..311 "where"
+    space/newline 311..312 "\n"
+    space/newline 312..313 "\n"
+    text/keyword 313..317 "data"
+    space/whitespace 317..318 " "
+    text/name 318..324 "Squash"
+    space/whitespace 324..325 " "
+    text/left_brace 325..326 "{"
+    text/name 326..329 "\xe2\x84\x93"
+    text/right_brace 329..330 "}"
+    space/whitespace 330..331 " "
+    text/left_paren 331..332 "("
+    text/name 332..333 "A"
+    space/whitespace 333..334 " "
+    text/colon 334..335 ":"
+    space/whitespace 335..336 " "
+    text/name 336..339 "Set"
+    space/whitespace 339..340 " "
+    text/name 340..343 "\xe2\x84\x93"
+    text/right_paren 343..344 ")"
+    space/whitespace 344..345 " "
+    text/colon 345..346 ":"
+    space/whitespace 346..347 " "
+    text/name 347..351 "Prop"
+    space/whitespace 351..352 " "
+    text/name 352..355 "\xe2\x84\x93"
+    space/whitespace 355..356 " "
+    text/keyword 356..361 "where"
+    space/newline 361..362 "\n"
+    space/whitespace 362..364 "  "
+    text/name 364..370 "squash"
+    space/whitespace 370..371 " "
+    text/colon 371..372 ":"
+    space/whitespace 372..373 " "
+    text/name 373..374 "A"
+    space/whitespace 374..375 " "
+    text/arrow 375..378 "\xe2\x86\x92"
+    space/whitespace 378..379 " "
+    text/name 379..385 "Squash"
+    space/whitespace 385..386 " "
+    text/name 386..387 "A"
+    space/newline 387..388 "\n"
+    space/newline 388..389 "\n"
+    text/name 389..400 "squash-elim"
+    space/whitespace 400..401 " "
+    text/colon 401..402 ":"
+    space/whitespace 402..403 " "
+    text/forall 403..406 "\xe2\x88\x80"
+    space/whitespace 406..407 " "
+    text/left_brace 407..408 "{"
+    text/name 408..414 "\xe2\x84\x93\xe2\x82\x81"
+    space/whitespace 414..415 " "
+    text/name 415..421 "\xe2\x84\x93\xe2\x82\x82"
+    text/right_brace 421..422 "}"
+    space/whitespace 422..423 " "
+    text/left_paren 423..424 "("
+    text/name 424..425 "A"
+    space/whitespace 425..426 " "
+    text/colon 426..427 ":"
+    space/whitespace 427..428 " "
+    text/name 428..431 "Set"
+    space/whitespace 431..432 " "
+    text/name 432..438 "\xe2\x84\x93\xe2\x82\x81"
+    text/right_paren 438..439 ")"
+    space/whitespace 439..440 " "
+    text/left_paren 440..441 "("
+    text/name 441..442 "P"
+    space/whitespace 442..443 " "
+    text/colon 443..444 ":"
+    space/whitespace 444..445 " "
+    text/name 445..449 "Prop"
+    space/whitespace 449..450 " "
+    text/name 450..456 "\xe2\x84\x93\xe2\x82\x82"
+    text/right_paren 456..457 ")"
+    space/whitespace 457..458 " "
+    text/arrow 458..461 "\xe2\x86\x92"
+    space/newline 461..462 "\n"
+    space/whitespace 462..476 "              "
+    text/left_paren 476..477 "("
+    text/name 477..478 "A"
+    space/whitespace 478..479 " "
+    text/arrow 479..482 "\xe2\x86\x92"
+    space/whitespace 482..483 " "
+    text/name 483..484 "P"
+    text/right_paren 484..485 ")"
+    space/whitespace 485..486 " "
+    text/arrow 486..489 "\xe2\x86\x92"
+    space/whitespace 489..490 " "
+    text/name 490..496 "Squash"
+    space/whitespace 496..497 " "
+    text/name 497..498 "A"
+    space/whitespace 498..499 " "
+    text/arrow 499..502 "\xe2\x86\x92"
+    space/whitespace 502..503 " "
+    text/name 503..504 "P"
+    space/newline 504..505 "\n"
+    text/name 505..516 "squash-elim"
+    space/whitespace 516..517 " "
+    text/name 517..518 "A"
+    space/whitespace 518..519 " "
+    text/name 519..520 "P"
+    space/whitespace 520..521 " "
+    text/name 521..522 "f"
+    space/whitespace 522..523 " "
+    text/left_paren 523..524 "("
+    text/name 524..530 "squash"
+    space/whitespace 530..531 " "
+    text/name 531..532 "x"
+    text/right_paren 532..533 ")"
+    space/whitespace 533..534 " "
+    text/equals 534..535 "="
+    space/whitespace 535..536 " "
+    text/name 536..537 "f"
+    space/whitespace 537..538 " "
+    text/name 538..539 "x"
+    space/newline 539..540 "\n"
+concrete
+  preamble
+    pragma anchor 0..22
+  module_header
+    name/ident 284..305
+  data anchor 313..317
+    name 318..324
+    binding implicit
+      name 326..329
+    binding explicit
+      name 332..333
+      type/raw_app 336..343
+        argument/ident 336..339
+        argument/ident 340..343
+    type/raw_app 347..355
+      argument/ident 347..351
+      argument/ident 352..355
+    constructors
+      signature explicit anchor 364..370
+        name 364..370
+        type/arrow 373..387
+          domain/ident 373..374
+          codomain/raw_app 379..387
+            argument/ident 379..385
+            argument/ident 386..387
+  signature explicit anchor 389..400
+    name 389..400
+    type/pi 403..504
+      binding implicit
+        name 408..414
+      binding implicit
+        name 415..421
+      binding explicit
+        name 424..425
+        type/raw_app 428..438
+          argument/ident 428..431
+          argument/ident 432..438
+      binding explicit
+        name 441..442
+        type/raw_app 445..456
+          argument/ident 445..449
+          argument/ident 450..456
+      body/arrow 476..504
+        domain/paren 476..485
+          body/arrow 477..484
+            domain/ident 477..478
+            codomain/ident 483..484
+        codomain/arrow 490..504
+          domain/raw_app 490..498
+            argument/ident 490..496
+            argument/ident 497..498
+          codomain/ident 503..504
+  clause anchor 505..516
+    lhs/raw_app 505..533
+      argument/ident 505..516
+      argument/ident 517..518
+      argument/ident 519..520
+      argument/ident 521..522
+      argument/paren 523..533
+        body/raw_app 524..532
+          argument/ident 524..530
+          argument/ident 531..532
+    rhs/raw_app 536..539
+      argument/ident 536..537
+      argument/ident 538..539

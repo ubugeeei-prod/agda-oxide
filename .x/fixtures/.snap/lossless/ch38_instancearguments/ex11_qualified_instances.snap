@@ -1,0 +1,169 @@
+== features/ch38_instancearguments/ex11_qualified_instances.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..533
+    comment/line_comment 0..50 "-- feature: instance_arguments/qualified_instances"
+    space/newline 50..51 "\n"
+    comment/line_comment 51..68 "-- expect: accept"
+    space/newline 68..69 "\n"
+    comment/line_comment 69..140 "-- By default, instances only in scope under a qualified name are still"
+    space/newline 140..141 "\n"
+    comment/line_comment 141..155 "-- candidates."
+    space/newline 155..156 "\n"
+    comment/line_comment 156..232 "-- note: adapted from the Agda user manual (instance-arguments), MIT license"
+    space/newline 232..233 "\n"
+    text/keyword 233..239 "module"
+    space/whitespace 239..240 " "
+    text/name 240..262 "ch38_instancearguments"
+    text/dot 262..263 "."
+    text/name 263..287 "ex11_qualified_instances"
+    space/whitespace 287..288 " "
+    text/keyword 288..293 "where"
+    space/newline 293..294 "\n"
+    space/newline 294..295 "\n"
+    text/keyword 295..299 "open"
+    space/whitespace 299..300 " "
+    text/keyword 300..306 "import"
+    space/whitespace 306..307 " "
+    text/name 307..311 "Agda"
+    text/dot 311..312 "."
+    text/name 312..319 "Builtin"
+    text/dot 319..320 "."
+    text/name 320..323 "Nat"
+    space/newline 323..324 "\n"
+    space/newline 324..325 "\n"
+    text/keyword 325..331 "record"
+    space/whitespace 331..332 " "
+    text/name 332..339 "MyClass"
+    space/whitespace 339..340 " "
+    text/left_paren 340..341 "("
+    text/name 341..342 "A"
+    space/whitespace 342..343 " "
+    text/colon 343..344 ":"
+    space/whitespace 344..345 " "
+    text/name 345..348 "Set"
+    text/right_paren 348..349 ")"
+    space/whitespace 349..350 " "
+    text/colon 350..351 ":"
+    space/whitespace 351..352 " "
+    text/name 352..355 "Set"
+    space/whitespace 355..356 " "
+    text/keyword 356..361 "where"
+    space/newline 361..362 "\n"
+    space/whitespace 362..364 "  "
+    text/keyword 364..369 "field"
+    space/whitespace 369..370 " "
+    text/name 370..375 "myFun"
+    space/whitespace 375..376 " "
+    text/colon 376..377 ":"
+    space/whitespace 377..378 " "
+    text/name 378..379 "A"
+    space/whitespace 379..380 " "
+    text/arrow 380..383 "\xe2\x86\x92"
+    space/whitespace 383..384 " "
+    text/name 384..385 "A"
+    space/newline 385..386 "\n"
+    space/newline 386..387 "\n"
+    text/keyword 387..391 "open"
+    space/whitespace 391..392 " "
+    text/name 392..399 "MyClass"
+    space/whitespace 399..400 " "
+    text/left_brace 400..401 "{"
+    text/left_brace 401..402 "{"
+    text/dot 402..403 "."
+    text/dot 403..404 "."
+    text/dot 404..405 "."
+    text/right_brace 405..406 "}"
+    text/right_brace 406..407 "}"
+    space/newline 407..408 "\n"
+    space/newline 408..409 "\n"
+    text/keyword 409..415 "module"
+    space/whitespace 415..416 " "
+    text/name 416..425 "Instances"
+    space/whitespace 425..426 " "
+    text/keyword 426..431 "where"
+    space/newline 431..432 "\n"
+    space/whitespace 432..434 "  "
+    text/keyword 434..442 "instance"
+    space/whitespace 442..443 " "
+    text/name 443..456 "myNatInstance"
+    space/whitespace 456..457 " "
+    text/colon 457..458 ":"
+    space/whitespace 458..459 " "
+    text/name 459..466 "MyClass"
+    space/whitespace 466..467 " "
+    text/name 467..470 "Nat"
+    space/newline 470..471 "\n"
+    space/whitespace 471..473 "  "
+    text/name 473..478 "myFun"
+    space/whitespace 478..479 " "
+    text/left_brace 479..480 "{"
+    text/left_brace 480..481 "{"
+    text/name 481..494 "myNatInstance"
+    text/right_brace 494..495 "}"
+    text/right_brace 495..496 "}"
+    space/whitespace 496..497 " "
+    text/equals 497..498 "="
+    space/whitespace 498..499 " "
+    text/name 499..502 "suc"
+    space/newline 502..503 "\n"
+    space/newline 503..504 "\n"
+    text/name 504..509 "test1"
+    space/whitespace 509..510 " "
+    text/colon 510..511 ":"
+    space/whitespace 511..512 " "
+    text/name 512..515 "Nat"
+    space/newline 515..516 "\n"
+    text/name 516..521 "test1"
+    space/whitespace 521..522 " "
+    text/equals 522..523 "="
+    space/whitespace 523..524 " "
+    text/name 524..529 "myFun"
+    space/whitespace 529..530 " "
+    text/decimal 530..532 "41"
+    space/newline 532..533 "\n"
+concrete
+  module_header
+    name/ident 240..287
+  open_import anchor 295..299
+    module/ident 307..323
+  record anchor 325..331
+    name 332..339
+    binding explicit
+      name 341..342
+      type/ident 345..348
+    type/ident 352..355
+    record_body
+      block field anchor 364..369
+        signature explicit anchor 370..375
+          name 370..375
+          type/arrow 378..385
+            domain/ident 378..379
+            codomain/ident 384..385
+  open anchor 387..391
+    module/ident 392..399
+    argument/double_braces 400..407
+      body/ellipsis 402..405
+  module anchor 409..415
+    name/ident 416..425
+    block instance anchor 434..442
+      signature explicit anchor 443..456
+        name 443..456
+        type/raw_app 459..470
+          argument/ident 459..466
+          argument/ident 467..470
+    clause anchor 473..478
+      lhs/raw_app 473..496
+        argument/ident 473..478
+        argument/double_braces 479..496
+          body/ident 481..494
+      rhs/ident 499..502
+  signature explicit anchor 504..509
+    name 504..509
+    type/ident 512..515
+  clause anchor 516..521
+    lhs/ident 516..521
+    rhs/raw_app 524..532
+      argument/ident 524..529
+      argument/literal 530..532

@@ -1,0 +1,61 @@
+== features/ch31_prop/ex15_squash_too_large.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..285
+    comment/pragma 0..22 "{-# OPTIONS --prop #-}"
+    space/newline 22..23 "\n"
+    comment/line_comment 23..46 "-- feature: prop/squash"
+    space/newline 46..47 "\n"
+    comment/line_comment 47..64 "-- expect: reject"
+    space/newline 64..65 "\n"
+    comment/line_comment 65..109 "-- agda-error: [ConstructorDoesNotFitInData]"
+    space/newline 109..110 "\n"
+    comment/line_comment 110..183 "-- A constructor argument from a higher universe than the Prop's level is"
+    space/newline 183..184 "\n"
+    comment/line_comment 184..196 "-- rejected."
+    space/newline 196..197 "\n"
+    text/keyword 197..203 "module"
+    space/whitespace 203..204 " "
+    text/name 204..213 "ch31_prop"
+    text/dot 213..214 "."
+    text/name 214..235 "ex15_squash_too_large"
+    space/whitespace 235..236 " "
+    text/keyword 236..241 "where"
+    space/newline 241..242 "\n"
+    space/newline 242..243 "\n"
+    text/keyword 243..247 "data"
+    space/whitespace 247..248 " "
+    text/name 248..251 "Big"
+    space/whitespace 251..252 " "
+    text/colon 252..253 ":"
+    space/whitespace 253..254 " "
+    text/name 254..258 "Prop"
+    space/whitespace 258..259 " "
+    text/keyword 259..264 "where"
+    space/newline 264..265 "\n"
+    space/whitespace 265..267 "  "
+    text/name 267..270 "big"
+    space/whitespace 270..271 " "
+    text/colon 271..272 ":"
+    space/whitespace 272..273 " "
+    text/name 273..276 "Set"
+    space/whitespace 276..277 " "
+    text/arrow 277..280 "\xe2\x86\x92"
+    space/whitespace 280..281 " "
+    text/name 281..284 "Big"
+    space/newline 284..285 "\n"
+concrete
+  preamble
+    pragma anchor 0..22
+  module_header
+    name/ident 204..235
+  data anchor 243..247
+    name 248..251
+    type/ident 254..258
+    constructors
+      signature explicit anchor 267..270
+        name 267..270
+        type/arrow 273..284
+          domain/ident 273..276
+          codomain/ident 281..284

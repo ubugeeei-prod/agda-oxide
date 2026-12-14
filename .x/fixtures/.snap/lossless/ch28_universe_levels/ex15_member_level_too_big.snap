@@ -1,0 +1,93 @@
+== features/ch28_universe_levels/ex15_member_level_too_big.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..364
+    comment/line_comment 0..40 "-- feature: universe_levels/polymorphism"
+    space/newline 40..41 "\n"
+    comment/line_comment 41..58 "-- expect: reject"
+    space/newline 58..59 "\n"
+    comment/line_comment 59..103 "-- agda-error: [ConstructorDoesNotFitInData]"
+    space/newline 103..104 "\n"
+    comment/line_comment 104..177 "-- A record with a field of type `Set \xe2\x84\x93` must live in `Set (lsuc \xe2\x84\x93)`."
+    space/newline 177..178 "\n"
+    text/keyword 178..184 "module"
+    space/whitespace 184..185 " "
+    text/name 185..205 "ch28_universe_levels"
+    text/dot 205..206 "."
+    text/name 206..231 "ex15_member_level_too_big"
+    space/whitespace 231..232 " "
+    text/keyword 232..237 "where"
+    space/newline 237..238 "\n"
+    space/newline 238..239 "\n"
+    text/keyword 239..243 "open"
+    space/whitespace 243..244 " "
+    text/keyword 244..250 "import"
+    space/whitespace 250..251 " "
+    text/name 251..255 "Agda"
+    text/dot 255..256 "."
+    text/name 256..265 "Primitive"
+    space/newline 265..266 "\n"
+    space/newline 266..267 "\n"
+    text/keyword 267..273 "record"
+    space/whitespace 273..274 " "
+    text/name 274..281 "Pointed"
+    space/whitespace 281..282 " "
+    text/left_paren 282..283 "("
+    text/name 283..286 "\xe2\x84\x93"
+    space/whitespace 286..287 " "
+    text/colon 287..288 ":"
+    space/whitespace 288..289 " "
+    text/name 289..294 "Level"
+    text/right_paren 294..295 ")"
+    space/whitespace 295..296 " "
+    text/colon 296..297 ":"
+    space/whitespace 297..298 " "
+    text/name 298..301 "Set"
+    space/whitespace 301..302 " "
+    text/name 302..305 "\xe2\x84\x93"
+    space/whitespace 305..306 " "
+    text/keyword 306..311 "where"
+    space/newline 311..312 "\n"
+    space/whitespace 312..314 "  "
+    text/keyword 314..319 "field"
+    space/newline 319..320 "\n"
+    space/whitespace 320..324 "    "
+    text/name 324..331 "Carrier"
+    space/whitespace 331..332 " "
+    text/colon 332..333 ":"
+    space/whitespace 333..334 " "
+    text/name 334..337 "Set"
+    space/whitespace 337..338 " "
+    text/name 338..341 "\xe2\x84\x93"
+    space/newline 341..342 "\n"
+    space/whitespace 342..346 "    "
+    text/name 346..351 "point"
+    space/whitespace 351..354 "   "
+    text/colon 354..355 ":"
+    space/whitespace 355..356 " "
+    text/name 356..363 "Carrier"
+    space/newline 363..364 "\n"
+concrete
+  module_header
+    name/ident 185..231
+  open_import anchor 239..243
+    module/ident 251..265
+  record anchor 267..273
+    name 274..281
+    binding explicit
+      name 283..286
+      type/ident 289..294
+    type/raw_app 298..305
+      argument/ident 298..301
+      argument/ident 302..305
+    record_body
+      block field anchor 314..319
+        signature explicit anchor 324..331
+          name 324..331
+          type/raw_app 334..341
+            argument/ident 334..337
+            argument/ident 338..341
+        signature explicit anchor 346..351
+          name 346..351
+          type/ident 356..363

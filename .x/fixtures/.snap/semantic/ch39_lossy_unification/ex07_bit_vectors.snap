@@ -1,0 +1,291 @@
+== features/ch39_lossy_unification/ex07_bit_vectors.agda
+exit 0
+agx-ir hir v2
+module ch39_lossy_unification.ex07_bit_vectors [bytes=1153, own=12, checked=25]
+
+data @Agda.Builtin.Bool.Bool : Set[@lzero] [params=0, indices=0, eta=false, defined=true] {
+  constructors [#Agda.Builtin.Bool.false, #Agda.Builtin.Bool.true]
+}
+
+ctor #Agda.Builtin.Bool.false : @Agda.Builtin.Bool.Bool [data=@Agda.Builtin.Bool.Bool, ordinal=0, params=0, fields=0]
+
+ctor #Agda.Builtin.Bool.true : @Agda.Builtin.Bool.Bool [data=@Agda.Builtin.Bool.Bool, ordinal=1, params=0, fields=0]
+
+data @Agda.Builtin.Nat.Nat : Set[@lzero] [params=0, indices=0, eta=false, defined=true] {
+  constructors [#Agda.Builtin.Nat.zero, #Agda.Builtin.Nat.suc]
+}
+
+ctor #Agda.Builtin.Nat.zero : @Agda.Builtin.Nat.Nat [data=@Agda.Builtin.Nat.Nat, ordinal=0, params=0, fields=0]
+
+ctor #Agda.Builtin.Nat.suc : (n : @Agda.Builtin.Nat.Nat) → @Agda.Builtin.Nat.Nat [data=@Agda.Builtin.Nat.Nat, ordinal=1, params=0, fields=1]
+
+fn @"Agda.Builtin.Nat._+_" : (_ : @Agda.Builtin.Nat.Nat) → (_ : @Agda.Builtin.Nat.Nat) → @Agda.Builtin.Nat.Nat [builtin=nat-plus] {
+  bind
+  split $0 : @Agda.Builtin.Nat.Nat {
+    | #Agda.Builtin.Nat.zero [ordinal=0, fields=0] → {
+      bind
+      return %0
+    }
+    | #Agda.Builtin.Nat.suc [ordinal=1, fields=1] → {
+      bind = %0
+      bind
+      return #Agda.Builtin.Nat.suc (@"Agda.Builtin.Nat._+_" %1 %0)
+    }
+  }
+}
+
+fn @Agda.Builtin.Nat._-_ : (_ : @Agda.Builtin.Nat.Nat) → (_ : @Agda.Builtin.Nat.Nat) → @Agda.Builtin.Nat.Nat [builtin=nat-minus] {
+  bind
+  bind
+  split $1 : @Agda.Builtin.Nat.Nat {
+    | #Agda.Builtin.Nat.zero [ordinal=0, fields=0] → {
+      return %1
+    }
+    | #Agda.Builtin.Nat.suc [ordinal=1, fields=1] → {
+      bind = %0
+      split $0 : @Agda.Builtin.Nat.Nat {
+        | #Agda.Builtin.Nat.zero [ordinal=0, fields=0] → {
+          return #Agda.Builtin.Nat.zero
+        }
+        | #Agda.Builtin.Nat.suc [ordinal=1, fields=1] → {
+          bind = %0
+          return @Agda.Builtin.Nat._-_ %0 %2
+        }
+      }
+    }
+  }
+}
+
+fn @"Agda.Builtin.Nat._*_" : (_ : @Agda.Builtin.Nat.Nat) → (_ : @Agda.Builtin.Nat.Nat) → @Agda.Builtin.Nat.Nat [builtin=nat-times] {
+  bind
+  split $0 : @Agda.Builtin.Nat.Nat {
+    | #Agda.Builtin.Nat.zero [ordinal=0, fields=0] → {
+      bind
+      return #Agda.Builtin.Nat.zero
+    }
+    | #Agda.Builtin.Nat.suc [ordinal=1, fields=1] → {
+      bind = %0
+      bind
+      return @"Agda.Builtin.Nat._+_" %0 (@"Agda.Builtin.Nat._*_" %1 %0)
+    }
+  }
+}
+
+fn @"Agda.Builtin.Nat._==_" : (_ : @Agda.Builtin.Nat.Nat) → (_ : @Agda.Builtin.Nat.Nat) → @Agda.Builtin.Bool.Bool [builtin=nat-equal] {
+  bind
+  split $0 : @Agda.Builtin.Nat.Nat {
+    | #Agda.Builtin.Nat.zero [ordinal=0, fields=0] → {
+      bind
+      split $1 : @Agda.Builtin.Nat.Nat {
+        | #Agda.Builtin.Nat.zero [ordinal=0, fields=0] → {
+          return #Agda.Builtin.Bool.true
+        }
+        | #Agda.Builtin.Nat.suc [ordinal=1, fields=1] → {
+          bind = %0
+          return #Agda.Builtin.Bool.false
+        }
+      }
+    }
+    | #Agda.Builtin.Nat.suc [ordinal=1, fields=1] → {
+      bind = %0
+      bind
+      split $3 : @Agda.Builtin.Nat.Nat {
+        | #Agda.Builtin.Nat.zero [ordinal=0, fields=0] → {
+          return #Agda.Builtin.Bool.false
+        }
+        | #Agda.Builtin.Nat.suc [ordinal=1, fields=1] → {
+          bind = %0
+          return @"Agda.Builtin.Nat._==_" %3 %0
+        }
+      }
+    }
+  }
+}
+
+fn @"Agda.Builtin.Nat._<_" : (_ : @Agda.Builtin.Nat.Nat) → (_ : @Agda.Builtin.Nat.Nat) → @Agda.Builtin.Bool.Bool [builtin=nat-less] {
+  bind
+  bind
+  split $1 : @Agda.Builtin.Nat.Nat {
+    | #Agda.Builtin.Nat.zero [ordinal=0, fields=0] → {
+      return #Agda.Builtin.Bool.false
+    }
+    | #Agda.Builtin.Nat.suc [ordinal=1, fields=1] → {
+      bind = %0
+      split $0 : @Agda.Builtin.Nat.Nat {
+        | #Agda.Builtin.Nat.zero [ordinal=0, fields=0] → {
+          return #Agda.Builtin.Bool.true
+        }
+        | #Agda.Builtin.Nat.suc [ordinal=1, fields=1] → {
+          bind = %0
+          return @"Agda.Builtin.Nat._<_" %0 %2
+        }
+      }
+    }
+  }
+}
+
+fn @Agda.Builtin.Nat.div-helper : (k : @Agda.Builtin.Nat.Nat) → (m : @Agda.Builtin.Nat.Nat) → (n : @Agda.Builtin.Nat.Nat) → (j : @Agda.Builtin.Nat.Nat) → @Agda.Builtin.Nat.Nat [builtin=nat-div-helper] {
+  bind
+  bind
+  bind
+  split $2 : @Agda.Builtin.Nat.Nat {
+    | #Agda.Builtin.Nat.zero [ordinal=0, fields=0] → {
+      bind
+      return %3
+    }
+    | #Agda.Builtin.Nat.suc [ordinal=1, fields=1] → {
+      bind = %0
+      bind
+      split $5 : @Agda.Builtin.Nat.Nat {
+        | #Agda.Builtin.Nat.zero [ordinal=0, fields=0] → {
+          return @Agda.Builtin.Nat.div-helper (#Agda.Builtin.Nat.suc %5) %4 %1 %4
+        }
+        | #Agda.Builtin.Nat.suc [ordinal=1, fields=1] → {
+          bind = %0
+          return @Agda.Builtin.Nat.div-helper %7 %6 %3 %0
+        }
+      }
+    }
+  }
+}
+
+fn @Agda.Builtin.Nat.mod-helper : (k : @Agda.Builtin.Nat.Nat) → (m : @Agda.Builtin.Nat.Nat) → (n : @Agda.Builtin.Nat.Nat) → (j : @Agda.Builtin.Nat.Nat) → @Agda.Builtin.Nat.Nat [builtin=nat-mod-helper] {
+  bind
+  bind
+  bind
+  split $2 : @Agda.Builtin.Nat.Nat {
+    | #Agda.Builtin.Nat.zero [ordinal=0, fields=0] → {
+      bind
+      return %3
+    }
+    | #Agda.Builtin.Nat.suc [ordinal=1, fields=1] → {
+      bind = %0
+      bind
+      split $5 : @Agda.Builtin.Nat.Nat {
+        | #Agda.Builtin.Nat.zero [ordinal=0, fields=0] → {
+          return @Agda.Builtin.Nat.mod-helper 0 %4 %1 %4
+        }
+        | #Agda.Builtin.Nat.suc [ordinal=1, fields=1] → {
+          bind = %0
+          return @Agda.Builtin.Nat.mod-helper (#Agda.Builtin.Nat.suc %7) %6 %3 %0
+        }
+      }
+    }
+  }
+}
+
+data @ch39_lossy_unification.ex07_bit_vectors.Bit-vector : (_ : @Agda.Builtin.Nat.Nat) → Set[@lzero] [params=0, indices=1, eta=false, defined=true] {
+  constructors [#"ch39_lossy_unification.ex07_bit_vectors.[]", #ch39_lossy_unification.ex07_bit_vectors._∷_]
+}
+
+ctor #"ch39_lossy_unification.ex07_bit_vectors.[]" : @ch39_lossy_unification.ex07_bit_vectors.Bit-vector 0 [data=@ch39_lossy_unification.ex07_bit_vectors.Bit-vector, ordinal=0, params=0, fields=0]
+
+ctor #ch39_lossy_unification.ex07_bit_vectors._∷_ : {n : @Agda.Builtin.Nat.Nat} → (_ : @Agda.Builtin.Bool.Bool) → (_ : @ch39_lossy_unification.ex07_bit_vectors.Bit-vector %1) → @ch39_lossy_unification.ex07_bit_vectors.Bit-vector (#Agda.Builtin.Nat.suc %2) [data=@ch39_lossy_unification.ex07_bit_vectors.Bit-vector, ordinal=1, params=0, fields=3]
+
+fn @"ch39_lossy_unification.ex07_bit_vectors._++_" : {m : @Agda.Builtin.Nat.Nat} → {n : @Agda.Builtin.Nat.Nat} → (_ : @ch39_lossy_unification.ex07_bit_vectors.Bit-vector %1) → (_ : @ch39_lossy_unification.ex07_bit_vectors.Bit-vector %1) → @ch39_lossy_unification.ex07_bit_vectors.Bit-vector (@"Agda.Builtin.Nat._+_" %3 %2) {
+  bind
+  bind
+  bind
+  split $2 : @ch39_lossy_unification.ex07_bit_vectors.Bit-vector {
+    | #"ch39_lossy_unification.ex07_bit_vectors.[]" [ordinal=0, fields=0] → {
+      bind
+      return %0
+    }
+    | #ch39_lossy_unification.ex07_bit_vectors._∷_ [ordinal=1, fields=3] → {
+      bind = %2
+      bind = %2
+      bind = %2
+      bind
+      return #ch39_lossy_unification.ex07_bit_vectors._∷_ (?0 %8 %6 %5 %4 %0) %2 (@"ch39_lossy_unification.ex07_bit_vectors._++_" (?1 %8 %6 %5 %4 %0) (?2 %8 %6 %5 %4 %0) %1 %0)
+    }
+  }
+}
+
+fn @ch39_lossy_unification.ex07_bit_vectors.replicate : (n : ?3) → (_ : @Agda.Builtin.Bool.Bool) → @ch39_lossy_unification.ex07_bit_vectors.Bit-vector %1 {
+  bind
+  split $0 : @Agda.Builtin.Nat.Nat {
+    | #Agda.Builtin.Nat.zero [ordinal=0, fields=0] → {
+      bind
+      return #"ch39_lossy_unification.ex07_bit_vectors.[]"
+    }
+    | #Agda.Builtin.Nat.suc [ordinal=1, fields=1] → {
+      bind = %0
+      bind
+      return #ch39_lossy_unification.ex07_bit_vectors._∷_ (?4 %2 %0) %0 (@ch39_lossy_unification.ex07_bit_vectors.replicate %1 %0)
+    }
+  }
+}
+
+fn @ch39_lossy_unification.ex07_bit_vectors.vector : {m : @Agda.Builtin.Nat.Nat} → {n : @Agda.Builtin.Nat.Nat} → @ch39_lossy_unification.ex07_bit_vectors.Bit-vector (@"Agda.Builtin.Nat._+_" %1 %0) {
+  bind
+  bind
+  return @"ch39_lossy_unification.ex07_bit_vectors._++_" (?5 %1 %0) (?6 %1 %0) (@ch39_lossy_unification.ex07_bit_vectors.replicate %1 #Agda.Builtin.Bool.true) (@ch39_lossy_unification.ex07_bit_vectors.replicate %0 #Agda.Builtin.Bool.false)
+}
+
+fn @ch39_lossy_unification.ex07_bit_vectors.ex₁ : @ch39_lossy_unification.ex07_bit_vectors.Bit-vector (@"Agda.Builtin.Nat._+_" 0 1) {
+  return @ch39_lossy_unification.ex07_bit_vectors.vector ?7 ?8
+}
+
+fn @ch39_lossy_unification.ex07_bit_vectors.ex₂ : @ch39_lossy_unification.ex07_bit_vectors.Bit-vector (@"Agda.Builtin.Nat._+_" 1 0) {
+  return @ch39_lossy_unification.ex07_bit_vectors.vector ?9 ?10
+}
+
+fn @ch39_lossy_unification.ex07_bit_vectors.ex₃ : @ch39_lossy_unification.ex07_bit_vectors.Bit-vector (@"Agda.Builtin.Nat._+_" (@"Agda.Builtin.Nat._+_" 0 1) (@"Agda.Builtin.Nat._+_" 1 0)) {
+  return @"ch39_lossy_unification.ex07_bit_vectors._++_" ?11 ?12 (@ch39_lossy_unification.ex07_bit_vectors.xs ?13 ?14) (@ch39_lossy_unification.ex07_bit_vectors.xs ?15 ?16)
+}
+
+fn @ch39_lossy_unification.ex07_bit_vectors.xs : {m : @Agda.Builtin.Nat.Nat} → {n : @Agda.Builtin.Nat.Nat} → @ch39_lossy_unification.ex07_bit_vectors.Bit-vector (@"Agda.Builtin.Nat._+_" %1 %0) {
+  return @ch39_lossy_unification.ex07_bit_vectors.vector
+}
+
+fn @ch39_lossy_unification.ex07_bit_vectors.ex₄ : @ch39_lossy_unification.ex07_bit_vectors.Bit-vector (@"Agda.Builtin.Nat._+_" (@"Agda.Builtin.Nat._+_" 0 1) (@"Agda.Builtin.Nat._+_" 1 0)) {
+  return @"ch39_lossy_unification.ex07_bit_vectors._++_" ?17 ?18 (@ch39_lossy_unification.ex07_bit_vectors.xs#2 ?19) (@ch39_lossy_unification.ex07_bit_vectors.xs#2 ?20)
+}
+
+fn @ch39_lossy_unification.ex07_bit_vectors.xs#2 : {n : @Agda.Builtin.Nat.Nat} → @ch39_lossy_unification.ex07_bit_vectors.Bit-vector (@"Agda.Builtin.Nat._+_" ?21 %0) {
+  return @ch39_lossy_unification.ex07_bit_vectors.vector ?21
+}
+
+?0 [token=162, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → λ (x) → @"Agda.Builtin.Nat._+_" (?1 %4 %3 %2 %1 %0) (?2 %4 %3 %2 %1 %0) | []⟩
+
+?1 [token=167, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → λ (x) → %3 | []⟩
+
+?2 [token=167, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → λ (x) → %4 | []⟩
+
+?3 [token=181, frozen=false, kept=false] = @Agda.Builtin.Nat.Nat
+
+?4 [token=215, frozen=false, kept=false] = λ (x) → ⟨λ (x) → %1 | []⟩
+
+?5 [token=260, frozen=false, kept=false] = λ (x) → ⟨λ (x) → %1 | []⟩
+
+?6 [token=260, frozen=false, kept=false] = λ (x) → ⟨λ (x) → %0 | []⟩
+
+?7 [token=293, frozen=false, kept=false] = 0
+
+?8 [token=293, frozen=false, kept=false] = 1
+
+?9 [token=314, frozen=false, kept=false] = 1
+
+?10 [token=314, frozen=false, kept=false] = 0
+
+?11 [token=347, frozen=false, kept=false] = 1
+
+?12 [token=347, frozen=false, kept=false] = 1
+
+?13 [token=347, frozen=false, kept=false] = 0
+
+?14 [token=347, frozen=false, kept=false] = 1
+
+?15 [token=351, frozen=false, kept=false] = 1
+
+?16 [token=351, frozen=false, kept=false] = 0
+
+?17 [token=394, frozen=false, kept=false] = 1
+
+?18 [token=394, frozen=false, kept=false] = 1
+
+?19 [token=394, frozen=false, kept=false] = 1
+
+?20 [token=398, frozen=false, kept=false] = 1
+
+?21 [token=415, frozen=false, kept=false] = 0

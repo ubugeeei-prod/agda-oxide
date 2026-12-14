@@ -1,0 +1,131 @@
+== features/ch02_core_language/ex03_local_definitions.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..339
+    comment/line_comment 0..38 "-- feature: core_language/declarations"
+    space/newline 38..39 "\n"
+    comment/line_comment 39..56 "-- expect: accept"
+    space/newline 56..57 "\n"
+    text/keyword 57..63 "module"
+    space/whitespace 63..64 " "
+    text/name 64..82 "ch02_core_language"
+    text/dot 82..83 "."
+    text/name 83..105 "ex03_local_definitions"
+    space/whitespace 105..106 " "
+    text/keyword 106..111 "where"
+    space/newline 111..112 "\n"
+    space/newline 112..113 "\n"
+    comment/line_comment 113..189 "-- Local definitions are introduced by `let` expressions and `where` blocks."
+    space/newline 189..190 "\n"
+    space/newline 190..191 "\n"
+    text/keyword 191..195 "open"
+    space/whitespace 195..196 " "
+    text/keyword 196..202 "import"
+    space/whitespace 202..203 " "
+    text/name 203..207 "Agda"
+    text/dot 207..208 "."
+    text/name 208..215 "Builtin"
+    text/dot 215..216 "."
+    text/name 216..219 "Nat"
+    space/newline 219..220 "\n"
+    space/newline 220..221 "\n"
+    text/name 221..230 "quadruple"
+    space/whitespace 230..231 " "
+    text/colon 231..232 ":"
+    space/whitespace 232..233 " "
+    text/name 233..236 "Nat"
+    space/whitespace 236..237 " "
+    text/arrow 237..240 "\xe2\x86\x92"
+    space/whitespace 240..241 " "
+    text/name 241..244 "Nat"
+    space/newline 244..245 "\n"
+    text/name 245..254 "quadruple"
+    space/whitespace 254..255 " "
+    text/name 255..256 "n"
+    space/whitespace 256..257 " "
+    text/equals 257..258 "="
+    space/whitespace 258..259 " "
+    text/keyword 259..262 "let"
+    space/whitespace 262..263 " "
+    text/name 263..264 "d"
+    space/whitespace 264..265 " "
+    text/equals 265..266 "="
+    space/whitespace 266..267 " "
+    text/name 267..268 "n"
+    space/whitespace 268..269 " "
+    text/name 269..270 "+"
+    space/whitespace 270..271 " "
+    text/name 271..272 "n"
+    space/whitespace 272..273 " "
+    text/keyword 273..275 "in"
+    space/whitespace 275..276 " "
+    text/name 276..282 "double"
+    space/whitespace 282..283 " "
+    text/name 283..284 "d"
+    space/newline 284..285 "\n"
+    space/whitespace 285..287 "  "
+    text/keyword 287..292 "where"
+    space/newline 292..293 "\n"
+    space/whitespace 293..297 "    "
+    text/name 297..303 "double"
+    space/whitespace 303..304 " "
+    text/colon 304..305 ":"
+    space/whitespace 305..306 " "
+    text/name 306..309 "Nat"
+    space/whitespace 309..310 " "
+    text/arrow 310..313 "\xe2\x86\x92"
+    space/whitespace 313..314 " "
+    text/name 314..317 "Nat"
+    space/newline 317..318 "\n"
+    space/whitespace 318..322 "    "
+    text/name 322..328 "double"
+    space/whitespace 328..329 " "
+    text/name 329..330 "m"
+    space/whitespace 330..331 " "
+    text/equals 331..332 "="
+    space/whitespace 332..333 " "
+    text/name 333..334 "m"
+    space/whitespace 334..335 " "
+    text/name 335..336 "+"
+    space/whitespace 336..337 " "
+    text/name 337..338 "m"
+    space/newline 338..339 "\n"
+concrete
+  module_header
+    name/ident 64..105
+  open_import anchor 191..195
+    module/ident 203..219
+  signature explicit anchor 221..230
+    name 221..230
+    type/arrow 233..244
+      domain/ident 233..236
+      codomain/ident 241..244
+  clause anchor 245..254
+    lhs/raw_app 245..256
+      argument/ident 245..254
+      argument/ident 255..256
+    rhs/let 259..284
+      clause anchor 263..264
+        lhs/ident 263..264
+        rhs/raw_app 267..272
+          argument/ident 267..268
+          argument/ident 269..270
+          argument/ident 271..272
+      body/raw_app 276..284
+        argument/ident 276..282
+        argument/ident 283..284
+    where
+      signature explicit anchor 297..303
+        name 297..303
+        type/arrow 306..317
+          domain/ident 306..309
+          codomain/ident 314..317
+      clause anchor 322..328
+        lhs/raw_app 322..330
+          argument/ident 322..328
+          argument/ident 329..330
+        rhs/raw_app 333..338
+          argument/ident 333..334
+          argument/ident 335..336
+          argument/ident 337..338

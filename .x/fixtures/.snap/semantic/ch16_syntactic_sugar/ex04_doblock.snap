@@ -1,0 +1,274 @@
+== features/ch16_syntactic_sugar/ex04_doblock.agda
+exit 0
+agx-ir hir v2
+module ch16_syntactic_sugar.ex04_doblock [bytes=869, own=4, checked=22]
+
+data @Agda.Builtin.Bool.Bool : Set[@lzero] [params=0, indices=0, eta=false, defined=true] {
+  constructors [#Agda.Builtin.Bool.false, #Agda.Builtin.Bool.true]
+}
+
+ctor #Agda.Builtin.Bool.false : @Agda.Builtin.Bool.Bool [data=@Agda.Builtin.Bool.Bool, ordinal=0, params=0, fields=0]
+
+ctor #Agda.Builtin.Bool.true : @Agda.Builtin.Bool.Bool [data=@Agda.Builtin.Bool.Bool, ordinal=1, params=0, fields=0]
+
+data @Agda.Builtin.List.List : {a : @Level} → (A : Set[%0]) → Set[%1] [params=2, indices=0, eta=false, defined=true] {
+  constructors [#"Agda.Builtin.List.[]", #Agda.Builtin.List._∷_]
+  positive [true, true]
+}
+
+ctor #"Agda.Builtin.List.[]" : {a : @Level} → {A : Set[%0]} → @Agda.Builtin.List.List %1 %0 [data=@Agda.Builtin.List.List, ordinal=0, params=2, fields=0]
+
+ctor #Agda.Builtin.List._∷_ : {a : @Level} → {A : Set[%0]} → (x : %0) → (xs : @Agda.Builtin.List.List %2 %1) → @Agda.Builtin.List.List %3 %2 [data=@Agda.Builtin.List.List, ordinal=1, params=2, fields=2]
+
+data @Agda.Builtin.Nat.Nat : Set[@lzero] [params=0, indices=0, eta=false, defined=true] {
+  constructors [#Agda.Builtin.Nat.zero, #Agda.Builtin.Nat.suc]
+}
+
+ctor #Agda.Builtin.Nat.zero : @Agda.Builtin.Nat.Nat [data=@Agda.Builtin.Nat.Nat, ordinal=0, params=0, fields=0]
+
+ctor #Agda.Builtin.Nat.suc : (n : @Agda.Builtin.Nat.Nat) → @Agda.Builtin.Nat.Nat [data=@Agda.Builtin.Nat.Nat, ordinal=1, params=0, fields=1]
+
+fn @"Agda.Builtin.Nat._+_" : (_ : @Agda.Builtin.Nat.Nat) → (_ : @Agda.Builtin.Nat.Nat) → @Agda.Builtin.Nat.Nat [builtin=nat-plus] {
+  bind
+  split $0 : @Agda.Builtin.Nat.Nat {
+    | #Agda.Builtin.Nat.zero [ordinal=0, fields=0] → {
+      bind
+      return %0
+    }
+    | #Agda.Builtin.Nat.suc [ordinal=1, fields=1] → {
+      bind = %0
+      bind
+      return #Agda.Builtin.Nat.suc (@"Agda.Builtin.Nat._+_" %1 %0)
+    }
+  }
+}
+
+fn @Agda.Builtin.Nat._-_ : (_ : @Agda.Builtin.Nat.Nat) → (_ : @Agda.Builtin.Nat.Nat) → @Agda.Builtin.Nat.Nat [builtin=nat-minus] {
+  bind
+  bind
+  split $1 : @Agda.Builtin.Nat.Nat {
+    | #Agda.Builtin.Nat.zero [ordinal=0, fields=0] → {
+      return %1
+    }
+    | #Agda.Builtin.Nat.suc [ordinal=1, fields=1] → {
+      bind = %0
+      split $0 : @Agda.Builtin.Nat.Nat {
+        | #Agda.Builtin.Nat.zero [ordinal=0, fields=0] → {
+          return #Agda.Builtin.Nat.zero
+        }
+        | #Agda.Builtin.Nat.suc [ordinal=1, fields=1] → {
+          bind = %0
+          return @Agda.Builtin.Nat._-_ %0 %2
+        }
+      }
+    }
+  }
+}
+
+fn @"Agda.Builtin.Nat._*_" : (_ : @Agda.Builtin.Nat.Nat) → (_ : @Agda.Builtin.Nat.Nat) → @Agda.Builtin.Nat.Nat [builtin=nat-times] {
+  bind
+  split $0 : @Agda.Builtin.Nat.Nat {
+    | #Agda.Builtin.Nat.zero [ordinal=0, fields=0] → {
+      bind
+      return #Agda.Builtin.Nat.zero
+    }
+    | #Agda.Builtin.Nat.suc [ordinal=1, fields=1] → {
+      bind = %0
+      bind
+      return @"Agda.Builtin.Nat._+_" %0 (@"Agda.Builtin.Nat._*_" %1 %0)
+    }
+  }
+}
+
+fn @"Agda.Builtin.Nat._==_" : (_ : @Agda.Builtin.Nat.Nat) → (_ : @Agda.Builtin.Nat.Nat) → @Agda.Builtin.Bool.Bool [builtin=nat-equal] {
+  bind
+  split $0 : @Agda.Builtin.Nat.Nat {
+    | #Agda.Builtin.Nat.zero [ordinal=0, fields=0] → {
+      bind
+      split $1 : @Agda.Builtin.Nat.Nat {
+        | #Agda.Builtin.Nat.zero [ordinal=0, fields=0] → {
+          return #Agda.Builtin.Bool.true
+        }
+        | #Agda.Builtin.Nat.suc [ordinal=1, fields=1] → {
+          bind = %0
+          return #Agda.Builtin.Bool.false
+        }
+      }
+    }
+    | #Agda.Builtin.Nat.suc [ordinal=1, fields=1] → {
+      bind = %0
+      bind
+      split $3 : @Agda.Builtin.Nat.Nat {
+        | #Agda.Builtin.Nat.zero [ordinal=0, fields=0] → {
+          return #Agda.Builtin.Bool.false
+        }
+        | #Agda.Builtin.Nat.suc [ordinal=1, fields=1] → {
+          bind = %0
+          return @"Agda.Builtin.Nat._==_" %3 %0
+        }
+      }
+    }
+  }
+}
+
+fn @"Agda.Builtin.Nat._<_" : (_ : @Agda.Builtin.Nat.Nat) → (_ : @Agda.Builtin.Nat.Nat) → @Agda.Builtin.Bool.Bool [builtin=nat-less] {
+  bind
+  bind
+  split $1 : @Agda.Builtin.Nat.Nat {
+    | #Agda.Builtin.Nat.zero [ordinal=0, fields=0] → {
+      return #Agda.Builtin.Bool.false
+    }
+    | #Agda.Builtin.Nat.suc [ordinal=1, fields=1] → {
+      bind = %0
+      split $0 : @Agda.Builtin.Nat.Nat {
+        | #Agda.Builtin.Nat.zero [ordinal=0, fields=0] → {
+          return #Agda.Builtin.Bool.true
+        }
+        | #Agda.Builtin.Nat.suc [ordinal=1, fields=1] → {
+          bind = %0
+          return @"Agda.Builtin.Nat._<_" %0 %2
+        }
+      }
+    }
+  }
+}
+
+fn @Agda.Builtin.Nat.div-helper : (k : @Agda.Builtin.Nat.Nat) → (m : @Agda.Builtin.Nat.Nat) → (n : @Agda.Builtin.Nat.Nat) → (j : @Agda.Builtin.Nat.Nat) → @Agda.Builtin.Nat.Nat [builtin=nat-div-helper] {
+  bind
+  bind
+  bind
+  split $2 : @Agda.Builtin.Nat.Nat {
+    | #Agda.Builtin.Nat.zero [ordinal=0, fields=0] → {
+      bind
+      return %3
+    }
+    | #Agda.Builtin.Nat.suc [ordinal=1, fields=1] → {
+      bind = %0
+      bind
+      split $5 : @Agda.Builtin.Nat.Nat {
+        | #Agda.Builtin.Nat.zero [ordinal=0, fields=0] → {
+          return @Agda.Builtin.Nat.div-helper (#Agda.Builtin.Nat.suc %5) %4 %1 %4
+        }
+        | #Agda.Builtin.Nat.suc [ordinal=1, fields=1] → {
+          bind = %0
+          return @Agda.Builtin.Nat.div-helper %7 %6 %3 %0
+        }
+      }
+    }
+  }
+}
+
+fn @Agda.Builtin.Nat.mod-helper : (k : @Agda.Builtin.Nat.Nat) → (m : @Agda.Builtin.Nat.Nat) → (n : @Agda.Builtin.Nat.Nat) → (j : @Agda.Builtin.Nat.Nat) → @Agda.Builtin.Nat.Nat [builtin=nat-mod-helper] {
+  bind
+  bind
+  bind
+  split $2 : @Agda.Builtin.Nat.Nat {
+    | #Agda.Builtin.Nat.zero [ordinal=0, fields=0] → {
+      bind
+      return %3
+    }
+    | #Agda.Builtin.Nat.suc [ordinal=1, fields=1] → {
+      bind = %0
+      bind
+      split $5 : @Agda.Builtin.Nat.Nat {
+        | #Agda.Builtin.Nat.zero [ordinal=0, fields=0] → {
+          return @Agda.Builtin.Nat.mod-helper 0 %4 %1 %4
+        }
+        | #Agda.Builtin.Nat.suc [ordinal=1, fields=1] → {
+          bind = %0
+          return @Agda.Builtin.Nat.mod-helper (#Agda.Builtin.Nat.suc %7) %6 %3 %0
+        }
+      }
+    }
+  }
+}
+
+data @Agda.Builtin.Equality._≡_ : {a : @Level} → {A : Set[%0]} → (x : %0) → (_ : %1) → Set[%3] [params=3, indices=1, eta=false, defined=true] {
+  constructors [#Agda.Builtin.Equality.refl]
+  positive [true, true, false]
+}
+
+ctor #Agda.Builtin.Equality.refl : {a : @Level} → {A : Set[%0]} → {x : %0} → @Agda.Builtin.Equality._≡_ %2 %1 %0 %0 [data=@Agda.Builtin.Equality._≡_, ordinal=0, params=3, fields=0]
+
+fn @"ch16_syntactic_sugar.ex04_doblock._++_" : {A : Set[@lzero]} → (_ : @Agda.Builtin.List.List (?0 %0) %0) → (_ : @Agda.Builtin.List.List (?1 %1) %1) → @Agda.Builtin.List.List (?2 %2) %2 {
+  bind
+  bind
+  split $1 : @Agda.Builtin.List.List {
+    | #"Agda.Builtin.List.[]" [ordinal=0, fields=0] → {
+      bind
+      return %0
+    }
+    | #Agda.Builtin.List._∷_ [ordinal=1, fields=2] → {
+      bind = %1
+      bind = %1
+      bind
+      return #Agda.Builtin.List._∷_ %2 (@"ch16_syntactic_sugar.ex04_doblock._++_" (?3 %6 %4 %3 %0) %1 %0)
+    }
+  }
+}
+
+fn @"ch16_syntactic_sugar.ex04_doblock._>>=_" : {A : Set[@lzero]} → {B : Set[@lzero]} → (_ : @Agda.Builtin.List.List (?4 %1 %0) %1) → (_ : (_ : %2) → @Agda.Builtin.List.List (?5 %3 %2) %2) → @Agda.Builtin.List.List (?6 %3 %2) %2 {
+  bind
+  bind
+  bind
+  split $2 : @Agda.Builtin.List.List {
+    | #"Agda.Builtin.List.[]" [ordinal=0, fields=0] → {
+      bind
+      return #"Agda.Builtin.List.[]"
+    }
+    | #Agda.Builtin.List._∷_ [ordinal=1, fields=2] → {
+      bind = %1
+      bind = %1
+      bind
+      return @"ch16_syntactic_sugar.ex04_doblock._++_" (?7 %7 %6 %4 %3 %0) (%0 %2) (@"ch16_syntactic_sugar.ex04_doblock._>>=_" (?8 %7 %6 %4 %3 %0) (?9 %7 %6 %4 %3 %0) %1 %0)
+    }
+  }
+}
+
+fn @ch16_syntactic_sugar.ex04_doblock.pairs : (_ : @Agda.Builtin.List.List ?10 @Agda.Builtin.Nat.Nat) → (_ : @Agda.Builtin.List.List ?11 @Agda.Builtin.Nat.Nat) → @Agda.Builtin.List.List ?12 @Agda.Builtin.Nat.Nat {
+  bind
+  bind
+  return @"ch16_syntactic_sugar.ex04_doblock._>>=_" (?13 %1 %0) (?14 %1 %0) %1 (λ (x) → @"ch16_syntactic_sugar.ex04_doblock._>>=_" (?15 %2 %1 %0) (?16 %2 %1 %0) %1 (λ (y) → #Agda.Builtin.List._∷_ (@"Agda.Builtin.Nat._+_" (@"Agda.Builtin.Nat._*_" %1 10) %0) #"Agda.Builtin.List.[]"))
+}
+
+fn @ch16_syntactic_sugar.ex04_doblock.product : @Agda.Builtin.Equality._≡_ ?17 ?18 (@ch16_syntactic_sugar.ex04_doblock.pairs (#Agda.Builtin.List._∷_ 1 (#Agda.Builtin.List._∷_ 2 #"Agda.Builtin.List.[]")) (#Agda.Builtin.List._∷_ 3 (#Agda.Builtin.List._∷_ 4 #"Agda.Builtin.List.[]"))) (#Agda.Builtin.List._∷_ 13 (#Agda.Builtin.List._∷_ 14 (#Agda.Builtin.List._∷_ 23 (#Agda.Builtin.List._∷_ 24 #"Agda.Builtin.List.[]")))) {
+  return #Agda.Builtin.Equality.refl
+}
+
+?0 [token=75, frozen=false, kept=false] = λ (x) → ⟨@lzero | []⟩
+
+?1 [token=81, frozen=false, kept=false] = λ (x) → ⟨@lzero | []⟩
+
+?2 [token=87, frozen=false, kept=false] = λ (x) → ⟨@lzero | []⟩
+
+?3 [token=120, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → %3 | []⟩
+
+?4 [token=144, frozen=false, kept=false] = λ (x) → ⟨λ (x) → @lzero | []⟩
+
+?5 [token=155, frozen=false, kept=false] = λ (x) → ⟨λ (x) → @lzero | []⟩
+
+?6 [token=162, frozen=false, kept=false] = λ (x) → ⟨λ (x) → @lzero | []⟩
+
+?7 [token=190, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → λ (x) → %3 | []⟩
+
+?8 [token=197, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → λ (x) → %4 | []⟩
+
+?9 [token=197, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → λ (x) → %3 | []⟩
+
+?10 [token=209, frozen=false, kept=false] = level[0]
+
+?11 [token=215, frozen=false, kept=false] = level[0]
+
+?12 [token=221, frozen=false, kept=false] = level[0]
+
+?13 [token=233, frozen=false, kept=false] = λ (x) → ⟨λ (x) → @Agda.Builtin.Nat.Nat | []⟩
+
+?14 [token=233, frozen=false, kept=false] = λ (x) → ⟨λ (x) → @Agda.Builtin.Nat.Nat | []⟩
+
+?15 [token=233, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → @Agda.Builtin.Nat.Nat | []⟩
+
+?16 [token=233, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → @Agda.Builtin.Nat.Nat | []⟩
+
+?17 [token=269, frozen=false, kept=false] = level[0]
+
+?18 [token=269, frozen=false, kept=false] = @Agda.Builtin.List.List[@Agda.Builtin.Nat.Nat, level[0]]

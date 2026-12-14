@@ -1,0 +1,3 @@
+== features/ch31_prop/ex16_prop_equality.agda
+exit 1
+features/ch31_prop/ex16_prop_equality.agda:1:1: native: expected a top-level main

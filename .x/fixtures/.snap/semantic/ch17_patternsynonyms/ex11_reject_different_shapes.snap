@@ -1,0 +1,3 @@
+== features/ch17_patternsynonyms/ex11_reject_different_shapes.agda
+exit 1
+features/ch17_patternsynonyms/ex11_reject_different_shapes.agda:25:12: typing: overloaded pattern synonym _∷_ has candidates with different shapes

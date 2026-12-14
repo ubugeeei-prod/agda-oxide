@@ -1,0 +1,3 @@
+== rejected/irrelevance/irrelevant_match.agda
+exit 1
+rejected/irrelevance/irrelevant_match.agda:8:8: typing: cannot match on an irrelevant argument

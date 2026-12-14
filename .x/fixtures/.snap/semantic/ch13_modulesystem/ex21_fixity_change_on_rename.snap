@@ -1,0 +1,39 @@
+== features/ch13_modulesystem/ex21_fixity_change_on_rename.agda
+exit 0
+agx-ir hir v2
+module ch13_modulesystem.ex21_fixity_change_on_rename [bytes=653, own=5, checked=7]
+
+data @Agda.Builtin.Equality._≡_ : {a : @Level} → {A : Set[%0]} → (x : %0) → (_ : %1) → Set[%3] [params=3, indices=1, eta=false, defined=true] {
+  constructors [#Agda.Builtin.Equality.refl]
+  positive [true, true, false]
+}
+
+ctor #Agda.Builtin.Equality.refl : {a : @Level} → {A : Set[%0]} → {x : %0} → @Agda.Builtin.Equality._≡_ %2 %1 %0 %0 [data=@Agda.Builtin.Equality._≡_, ordinal=0, params=3, fields=0]
+
+axiom @ch13_modulesystem.ex21_fixity_change_on_rename.ArithFoo.A : Set[@lzero]
+
+axiom @"ch13_modulesystem.ex21_fixity_change_on_rename.ArithFoo._&_" : (_ : @ch13_modulesystem.ex21_fixity_change_on_rename.ArithFoo.A) → (_ : @ch13_modulesystem.ex21_fixity_change_on_rename.ArithFoo.A) → @ch13_modulesystem.ex21_fixity_change_on_rename.ArithFoo.A
+
+axiom @"ch13_modulesystem.ex21_fixity_change_on_rename.ArithFoo._^_" : (_ : @ch13_modulesystem.ex21_fixity_change_on_rename.ArithFoo.A) → (_ : @ch13_modulesystem.ex21_fixity_change_on_rename.ArithFoo.A) → @ch13_modulesystem.ex21_fixity_change_on_rename.ArithFoo.A
+
+fn @ch13_modulesystem.ex21_fixity_change_on_rename.leftNested : (a : @ch13_modulesystem.ex21_fixity_change_on_rename.ArithFoo.A) → (b : @ch13_modulesystem.ex21_fixity_change_on_rename.ArithFoo.A) → (c : @ch13_modulesystem.ex21_fixity_change_on_rename.ArithFoo.A) → @Agda.Builtin.Equality._≡_ (?0 %2 %1 %0) (?1 %2 %1 %0) (@"ch13_modulesystem.ex21_fixity_change_on_rename.ArithFoo._&_" (@"ch13_modulesystem.ex21_fixity_change_on_rename.ArithFoo._&_" %2 %1) %0) (@"ch13_modulesystem.ex21_fixity_change_on_rename.ArithFoo._&_" (@"ch13_modulesystem.ex21_fixity_change_on_rename.ArithFoo._&_" %2 %1) %0) {
+  bind
+  bind
+  bind
+  return #Agda.Builtin.Equality.refl
+}
+
+fn @ch13_modulesystem.ex21_fixity_change_on_rename.tighter : (a : @ch13_modulesystem.ex21_fixity_change_on_rename.ArithFoo.A) → (b : @ch13_modulesystem.ex21_fixity_change_on_rename.ArithFoo.A) → (c : @ch13_modulesystem.ex21_fixity_change_on_rename.ArithFoo.A) → @Agda.Builtin.Equality._≡_ (?2 %2 %1 %0) (?3 %2 %1 %0) (@"ch13_modulesystem.ex21_fixity_change_on_rename.ArithFoo._&_" %2 (@"ch13_modulesystem.ex21_fixity_change_on_rename.ArithFoo._^_" %1 %0)) (@"ch13_modulesystem.ex21_fixity_change_on_rename.ArithFoo._&_" %2 (@"ch13_modulesystem.ex21_fixity_change_on_rename.ArithFoo._^_" %1 %0)) {
+  bind
+  bind
+  bind
+  return #Agda.Builtin.Equality.refl
+}
+
+?0 [token=120, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → @lzero | []⟩
+
+?1 [token=120, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → @ch13_modulesystem.ex21_fixity_change_on_rename.ArithFoo.A | []⟩
+
+?2 [token=175, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → @lzero | []⟩
+
+?3 [token=175, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → @ch13_modulesystem.ex21_fixity_change_on_rename.ArithFoo.A | []⟩

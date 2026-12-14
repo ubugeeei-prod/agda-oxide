@@ -1,0 +1,157 @@
+== features/ch15_syntaxdeclarations/ex04_ordinary_notation.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..447
+    comment/line_comment 0..45 "-- feature: syntax_declarations/simple_syntax"
+    space/newline 45..46 "\n"
+    comment/line_comment 46..63 "-- expect: accept"
+    space/newline 63..64 "\n"
+    text/keyword 64..70 "module"
+    space/whitespace 70..71 " "
+    text/name 71..94 "ch15_syntaxdeclarations"
+    text/dot 94..95 "."
+    text/name 95..117 "ex04_ordinary_notation"
+    space/whitespace 117..118 " "
+    text/keyword 118..123 "where"
+    space/newline 123..124 "\n"
+    space/newline 124..125 "\n"
+    comment/line_comment 125..196 "-- Syntax need not bind anything: it can give an ordinary prefix name a"
+    space/newline 196..197 "\n"
+    comment/line_comment 197..252 "-- mixfix notation whose holes may appear in any order."
+    space/newline 252..253 "\n"
+    space/newline 253..254 "\n"
+    text/keyword 254..258 "open"
+    space/whitespace 258..259 " "
+    text/keyword 259..265 "import"
+    space/whitespace 265..266 " "
+    text/name 266..270 "Agda"
+    text/dot 270..271 "."
+    text/name 271..278 "Builtin"
+    text/dot 278..279 "."
+    text/name 279..282 "Nat"
+    space/newline 282..283 "\n"
+    text/keyword 283..287 "open"
+    space/whitespace 287..288 " "
+    text/keyword 288..294 "import"
+    space/whitespace 294..295 " "
+    text/name 295..299 "Agda"
+    text/dot 299..300 "."
+    text/name 300..307 "Builtin"
+    text/dot 307..308 "."
+    text/name 308..316 "Equality"
+    space/newline 316..317 "\n"
+    space/newline 317..318 "\n"
+    text/name 318..326 "subtract"
+    space/whitespace 326..327 " "
+    text/colon 327..328 ":"
+    space/whitespace 328..329 " "
+    text/name 329..332 "Nat"
+    space/whitespace 332..333 " "
+    text/arrow 333..336 "\xe2\x86\x92"
+    space/whitespace 336..337 " "
+    text/name 337..340 "Nat"
+    space/whitespace 340..341 " "
+    text/arrow 341..344 "\xe2\x86\x92"
+    space/whitespace 344..345 " "
+    text/name 345..348 "Nat"
+    space/newline 348..349 "\n"
+    text/name 349..357 "subtract"
+    space/whitespace 357..358 " "
+    text/name 358..359 "m"
+    space/whitespace 359..360 " "
+    text/name 360..361 "n"
+    space/whitespace 361..362 " "
+    text/equals 362..363 "="
+    space/whitespace 363..364 " "
+    text/name 364..365 "n"
+    space/whitespace 365..366 " "
+    text/name 366..367 "-"
+    space/whitespace 367..368 " "
+    text/name 368..369 "m"
+    space/newline 369..370 "\n"
+    space/newline 370..371 "\n"
+    text/keyword 371..377 "syntax"
+    space/whitespace 377..378 " "
+    text/name 378..386 "subtract"
+    space/whitespace 386..387 " "
+    text/name 387..388 "m"
+    space/whitespace 388..389 " "
+    text/name 389..390 "n"
+    space/whitespace 390..391 " "
+    text/equals 391..392 "="
+    space/whitespace 392..393 " "
+    text/name 393..397 "from"
+    space/whitespace 397..398 " "
+    text/name 398..399 "n"
+    space/whitespace 399..400 " "
+    text/name 400..404 "take"
+    space/whitespace 404..405 " "
+    text/name 405..406 "m"
+    space/newline 406..407 "\n"
+    space/newline 407..408 "\n"
+    text/name 408..412 "five"
+    space/whitespace 412..413 " "
+    text/colon 413..414 ":"
+    space/whitespace 414..415 " "
+    text/name 415..419 "from"
+    space/whitespace 419..420 " "
+    text/decimal 420..421 "8"
+    space/whitespace 421..422 " "
+    text/name 422..426 "take"
+    space/whitespace 426..427 " "
+    text/decimal 427..428 "3"
+    space/whitespace 428..429 " "
+    text/name 429..432 "\xe2\x89\xa1"
+    space/whitespace 432..433 " "
+    text/decimal 433..434 "5"
+    space/newline 434..435 "\n"
+    text/name 435..439 "five"
+    space/whitespace 439..440 " "
+    text/equals 440..441 "="
+    space/whitespace 441..442 " "
+    text/name 442..446 "refl"
+    space/newline 446..447 "\n"
+concrete
+  module_header
+    name/ident 71..117
+  open_import anchor 254..258
+    module/ident 266..282
+  open_import anchor 283..287
+    module/ident 295..316
+  signature explicit anchor 318..326
+    name 318..326
+    type/arrow 329..348
+      domain/ident 329..332
+      codomain/arrow 337..348
+        domain/ident 337..340
+        codomain/ident 345..348
+  clause anchor 349..357
+    lhs/raw_app 349..361
+      argument/ident 349..357
+      argument/ident 358..359
+      argument/ident 360..361
+    rhs/raw_app 364..369
+      argument/ident 364..365
+      argument/ident 366..367
+      argument/ident 368..369
+  syntax anchor 371..377
+    name 378..386
+    hole 387..388
+    hole 389..390
+    notation 393..397
+    notation 398..399
+    notation 400..404
+    notation 405..406
+  signature explicit anchor 408..412
+    name 408..412
+    type/raw_app 415..434
+      argument/ident 415..419
+      argument/literal 420..421
+      argument/ident 422..426
+      argument/literal 427..428
+      argument/ident 429..432
+      argument/literal 433..434
+  clause anchor 435..439
+    lhs/ident 435..439
+    rhs/ident 442..446

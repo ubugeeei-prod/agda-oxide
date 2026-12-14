@@ -1,0 +1,3 @@
+== sort_shadow.agda
+exit 1
+sort_shadow.agda:1:1: native: expected a top-level main

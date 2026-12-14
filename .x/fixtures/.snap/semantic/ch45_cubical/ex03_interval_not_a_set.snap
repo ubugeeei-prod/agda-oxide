@@ -1,0 +1,3 @@
+== features/ch45_cubical/ex03_interval_not_a_set.agda
+exit 1
+features/ch45_cubical/ex03_interval_not_a_set.agda:13:12: typing: IUniv !=< Set

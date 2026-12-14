@@ -1,0 +1,241 @@
+== features/ch13_modulesystem/ex22_reexported_names.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..657
+    comment/line_comment 0..43 "-- feature: module_system/reexporting_names"
+    space/newline 43..44 "\n"
+    comment/line_comment 44..61 "-- expect: accept"
+    space/newline 61..62 "\n"
+    comment/line_comment 62..133 "-- note: adapted from the Agda user manual (module-system), MIT license"
+    space/newline 133..134 "\n"
+    text/keyword 134..140 "module"
+    space/whitespace 140..141 " "
+    text/name 141..158 "ch13_modulesystem"
+    text/dot 158..159 "."
+    text/name 159..180 "ex22_reexported_names"
+    space/whitespace 180..181 " "
+    text/keyword 181..186 "where"
+    space/newline 186..187 "\n"
+    space/newline 187..188 "\n"
+    comment/line_comment 188..252 "-- `open M public` re-exports M's names from the opening module."
+    space/newline 252..253 "\n"
+    space/newline 253..254 "\n"
+    text/keyword 254..260 "module"
+    space/whitespace 260..261 " "
+    text/name 261..267 "Nat\xe2\x82\x81"
+    space/whitespace 267..268 " "
+    text/keyword 268..273 "where"
+    space/newline 273..274 "\n"
+    space/whitespace 274..276 "  "
+    text/keyword 276..280 "data"
+    space/whitespace 280..281 " "
+    text/name 281..287 "Nat\xe2\x82\x81"
+    space/whitespace 287..288 " "
+    text/colon 288..289 ":"
+    space/whitespace 289..290 " "
+    text/name 290..293 "Set"
+    space/whitespace 293..294 " "
+    text/keyword 294..299 "where"
+    space/newline 299..300 "\n"
+    space/whitespace 300..304 "    "
+    text/name 304..308 "zero"
+    space/whitespace 308..309 " "
+    text/colon 309..310 ":"
+    space/whitespace 310..311 " "
+    text/name 311..317 "Nat\xe2\x82\x81"
+    space/newline 317..318 "\n"
+    space/whitespace 318..322 "    "
+    text/name 322..325 "suc"
+    space/whitespace 325..327 "  "
+    text/colon 327..328 ":"
+    space/whitespace 328..329 " "
+    text/name 329..335 "Nat\xe2\x82\x81"
+    space/whitespace 335..336 " "
+    text/arrow 336..339 "\xe2\x86\x92"
+    space/whitespace 339..340 " "
+    text/name 340..346 "Nat\xe2\x82\x81"
+    space/newline 346..347 "\n"
+    space/newline 347..348 "\n"
+    text/keyword 348..354 "module"
+    space/whitespace 354..355 " "
+    text/name 355..362 "Bool\xe2\x82\x81"
+    space/whitespace 362..363 " "
+    text/keyword 363..368 "where"
+    space/newline 368..369 "\n"
+    space/whitespace 369..371 "  "
+    text/keyword 371..375 "data"
+    space/whitespace 375..376 " "
+    text/name 376..383 "Bool\xe2\x82\x81"
+    space/whitespace 383..384 " "
+    text/colon 384..385 ":"
+    space/whitespace 385..386 " "
+    text/name 386..389 "Set"
+    space/whitespace 389..390 " "
+    text/keyword 390..395 "where"
+    space/newline 395..396 "\n"
+    space/whitespace 396..400 "    "
+    text/name 400..404 "true"
+    space/whitespace 404..405 " "
+    text/name 405..410 "false"
+    space/whitespace 410..411 " "
+    text/colon 411..412 ":"
+    space/whitespace 412..413 " "
+    text/name 413..420 "Bool\xe2\x82\x81"
+    space/newline 420..421 "\n"
+    space/newline 421..422 "\n"
+    text/keyword 422..428 "module"
+    space/whitespace 428..429 " "
+    text/name 429..436 "Prelude"
+    space/whitespace 436..437 " "
+    text/keyword 437..442 "where"
+    space/newline 442..443 "\n"
+    space/whitespace 443..445 "  "
+    text/keyword 445..449 "open"
+    space/whitespace 449..450 " "
+    text/name 450..456 "Nat\xe2\x82\x81"
+    space/whitespace 456..458 "  "
+    text/keyword 458..464 "public"
+    space/newline 464..465 "\n"
+    space/whitespace 465..467 "  "
+    text/keyword 467..471 "open"
+    space/whitespace 471..472 " "
+    text/name 472..479 "Bool\xe2\x82\x81"
+    space/whitespace 479..480 " "
+    text/keyword 480..486 "public"
+    space/newline 486..487 "\n"
+    space/newline 487..488 "\n"
+    space/whitespace 488..490 "  "
+    text/name 490..496 "isZero"
+    space/whitespace 496..497 " "
+    text/colon 497..498 ":"
+    space/whitespace 498..499 " "
+    text/name 499..505 "Nat\xe2\x82\x81"
+    space/whitespace 505..506 " "
+    text/arrow 506..509 "\xe2\x86\x92"
+    space/whitespace 509..510 " "
+    text/name 510..517 "Bool\xe2\x82\x81"
+    space/newline 517..518 "\n"
+    space/whitespace 518..520 "  "
+    text/name 520..526 "isZero"
+    space/whitespace 526..527 " "
+    text/name 527..531 "zero"
+    space/whitespace 531..535 "    "
+    text/equals 535..536 "="
+    space/whitespace 536..537 " "
+    text/name 537..541 "true"
+    space/newline 541..542 "\n"
+    space/whitespace 542..544 "  "
+    text/name 544..550 "isZero"
+    space/whitespace 550..551 " "
+    text/left_paren 551..552 "("
+    text/name 552..555 "suc"
+    space/whitespace 555..556 " "
+    text/underscore 556..557 "_"
+    text/right_paren 557..558 ")"
+    space/whitespace 558..559 " "
+    text/equals 559..560 "="
+    space/whitespace 560..561 " "
+    text/name 561..566 "false"
+    space/newline 566..567 "\n"
+    space/newline 567..568 "\n"
+    text/keyword 568..572 "open"
+    space/whitespace 572..573 " "
+    text/name 573..580 "Prelude"
+    space/whitespace 580..581 " "
+    text/keyword 581..586 "using"
+    space/whitespace 586..587 " "
+    text/left_paren 587..588 "("
+    text/name 588..594 "Nat\xe2\x82\x81"
+    text/semicolon 594..595 ";"
+    space/whitespace 595..596 " "
+    text/name 596..600 "zero"
+    text/semicolon 600..601 ";"
+    space/whitespace 601..602 " "
+    text/name 602..608 "isZero"
+    text/right_paren 608..609 ")"
+    space/newline 609..610 "\n"
+    space/newline 610..611 "\n"
+    text/name 611..617 "answer"
+    space/whitespace 617..618 " "
+    text/colon 618..619 ":"
+    space/whitespace 619..620 " "
+    text/name 620..627 "Prelude"
+    text/dot 627..628 "."
+    text/name 628..635 "Bool\xe2\x82\x81"
+    space/newline 635..636 "\n"
+    text/name 636..642 "answer"
+    space/whitespace 642..643 " "
+    text/equals 643..644 "="
+    space/whitespace 644..645 " "
+    text/name 645..651 "isZero"
+    space/whitespace 651..652 " "
+    text/name 652..656 "zero"
+    space/newline 656..657 "\n"
+concrete
+  module_header
+    name/ident 141..180
+  module anchor 254..260
+    name/ident 261..267
+    data anchor 276..280
+      name 281..287
+      type/ident 290..293
+      constructors
+        signature explicit anchor 304..308
+          name 304..308
+          type/ident 311..317
+        signature explicit anchor 322..325
+          name 322..325
+          type/arrow 329..346
+            domain/ident 329..335
+            codomain/ident 340..346
+  module anchor 348..354
+    name/ident 355..362
+    data anchor 371..375
+      name 376..383
+      type/ident 386..389
+      constructors
+        signature explicit anchor 400..404
+          name 400..404
+          name 405..410
+          type/ident 413..420
+  module anchor 422..428
+    name/ident 429..436
+    open anchor 445..449
+      module/ident 450..456
+      public
+    open anchor 467..471
+      module/ident 472..479
+      public
+    signature explicit anchor 490..496
+      name 490..496
+      type/arrow 499..517
+        domain/ident 499..505
+        codomain/ident 510..517
+    clause anchor 520..526
+      lhs/raw_app 520..531
+        argument/ident 520..526
+        argument/ident 527..531
+      rhs/ident 537..541
+    clause anchor 544..550
+      lhs/raw_app 544..558
+        argument/ident 544..550
+        argument/paren 551..558
+          body/raw_app 552..557
+            argument/ident 552..555
+            argument/underscore 556..557
+      rhs/ident 561..566
+  open anchor 568..572
+    module/ident 573..580
+    using
+      name 588..594
+      name 596..600
+      name 602..608
+  signature explicit anchor 611..617
+    name 611..617
+    type/ident 620..635
+  clause anchor 636..642
+    lhs/ident 636..642
+    rhs/raw_app 645..656
+      argument/ident 645..651
+      argument/ident 652..656

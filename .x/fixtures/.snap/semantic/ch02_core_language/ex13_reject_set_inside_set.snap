@@ -1,0 +1,3 @@
+== features/ch02_core_language/ex13_reject_set_inside_set.agda
+exit 1
+features/ch02_core_language/ex13_reject_set_inside_set.agda:9:11: typing: Set₁ !=< Set

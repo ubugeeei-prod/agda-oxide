@@ -1,0 +1,3 @@
+== features/ch48_flat/ex01_flat_modality.agda
+exit 1
+features/ch48_flat/ex01_flat_modality.agda:12:9: syntax: unsupported syntax: expected @0 or @erased

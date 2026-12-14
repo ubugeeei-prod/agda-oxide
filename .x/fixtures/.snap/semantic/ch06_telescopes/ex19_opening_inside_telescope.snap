@@ -1,0 +1,29 @@
+== features/ch06_telescopes/ex19_opening_inside_telescope.agda
+exit 0
+agx-ir hir v2
+module ch06_telescopes.ex19_opening_inside_telescope [bytes=528, own=5, checked=5]
+
+fn @ch06_telescopes.ex19_opening_inside_telescope.M.Twice : (X : Set[@lzero]) → Set[@lzero] {
+  bind
+  return %0
+}
+
+fn @ch06_telescopes.ex19_opening_inside_telescope.Twice : (X : Set[@lzero]) → Set[@lzero] {
+  bind
+  return @ch06_telescopes.ex19_opening_inside_telescope.M.Twice %0
+}
+
+fn @ch06_telescopes.ex19_opening_inside_telescope.M1.same : (X : Set[@lzero]) → Set[@lzero] {
+  bind
+  return @ch06_telescopes.ex19_opening_inside_telescope.Twice %0
+}
+
+fn @ch06_telescopes.ex19_opening_inside_telescope.Twice#2 : (X : Set[@lzero]) → Set[@lzero] {
+  bind
+  return @ch06_telescopes.ex19_opening_inside_telescope.M.Twice %0
+}
+
+fn @ch06_telescopes.ex19_opening_inside_telescope.M2.same : (X : Set[@lzero]) → Set[@lzero] {
+  bind
+  return @ch06_telescopes.ex19_opening_inside_telescope.Twice#2 %0
+}

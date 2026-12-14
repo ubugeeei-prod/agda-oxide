@@ -1,0 +1,37 @@
+== features/ch01_lexical_structure/ex04_reject_adjacent_underscores.agda
+exit 1
+agx-ir lossless v1
+tree
+  root 0..336
+    comment/line_comment 0..35 "-- feature: lexical_structure/names"
+    space/newline 35..36 "\n"
+    comment/line_comment 36..53 "-- expect: reject"
+    space/newline 53..54 "\n"
+    comment/line_comment 54..118 "-- agda-error: a name cannot contain two consecutive underscores"
+    space/newline 118..119 "\n"
+    text/keyword 119..125 "module"
+    space/whitespace 125..126 " "
+    text/name 126..148 "ch01_lexical_structure"
+    text/dot 148..149 "."
+    text/name 149..181 "ex04_reject_adjacent_underscores"
+    space/whitespace 181..182 " "
+    text/keyword 182..187 "where"
+    space/newline 187..188 "\n"
+    space/newline 188..189 "\n"
+    comment/line_comment 189..265 "-- A name alternates name parts and underscores, so two underscores in a row"
+    space/newline 265..266 "\n"
+    comment/line_comment 266..307 "-- (`foo__bar`) do not form a valid name."
+    space/newline 307..308 "\n"
+    space/newline 308..309 "\n"
+    text/keyword 309..318 "postulate"
+    space/newline 318..319 "\n"
+    space/whitespace 319..321 "  "
+    error/invalid 321..329 "foo__bar"
+    space/whitespace 329..330 " "
+    text/colon 330..331 ":"
+    space/whitespace 331..332 " "
+    text/name 332..335 "Set"
+    space/newline 335..336 "\n"
+lexical invalid_name 321..329
+concrete unavailable
+features/ch01_lexical_structure/ex04_reject_adjacent_underscores.agda:10:3: lexical: invalid Agda name

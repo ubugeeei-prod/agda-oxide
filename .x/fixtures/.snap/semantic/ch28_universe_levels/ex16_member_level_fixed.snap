@@ -1,0 +1,25 @@
+== features/ch28_universe_levels/ex16_member_level_fixed.agda
+exit 0
+agx-ir hir v2
+module ch28_universe_levels.ex16_member_level_fixed [bytes=304, own=4, checked=4]
+
+record @ch28_universe_levels.ex16_member_level_fixed.Pointed : (ℓ : @Level) → Set[@lsuc %0] [params=1, indices=0, eta=true, defined=true] {
+  constructors [#ch28_universe_levels.ex16_member_level_fixed.Pointed.constructor]
+  projections [@ch28_universe_levels.ex16_member_level_fixed.Pointed.Carrier, @ch28_universe_levels.ex16_member_level_fixed.Pointed.point]
+  irrelevant [false, false]
+  positive [true]
+}
+
+ctor #ch28_universe_levels.ex16_member_level_fixed.Pointed.constructor : {ℓ : @Level} → (Carrier : Set[%0]) → (point : %0) → @ch28_universe_levels.ex16_member_level_fixed.Pointed %2 [data=@ch28_universe_levels.ex16_member_level_fixed.Pointed, ordinal=0, params=1, fields=2]
+
+fn @ch28_universe_levels.ex16_member_level_fixed.Pointed.Carrier : {ℓ : @Level} → (r : @ch28_universe_levels.ex16_member_level_fixed.Pointed %0) → Set[%1] {
+  bind
+  bind
+  return %0 .[@ch28_universe_levels.ex16_member_level_fixed.Pointed.Carrier, 0]
+}
+
+fn @ch28_universe_levels.ex16_member_level_fixed.Pointed.point : {ℓ : @Level} → (r : @ch28_universe_levels.ex16_member_level_fixed.Pointed %0) → %0 .[@ch28_universe_levels.ex16_member_level_fixed.Pointed.Carrier, 0] {
+  bind
+  bind
+  return %0 .[@ch28_universe_levels.ex16_member_level_fixed.Pointed.point, 1]
+}

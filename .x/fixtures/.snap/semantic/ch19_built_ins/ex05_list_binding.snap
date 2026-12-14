@@ -1,0 +1,40 @@
+== features/ch19_built_ins/ex05_list_binding.agda
+exit 0
+agx-ir hir v2
+module ch19_built_ins.ex05_list_binding [bytes=846, own=11, checked=11]
+
+data @ch19_built_ins.ex05_list_binding.List : (A : Set[@lzero]) → Set[@lzero] [params=1, indices=0, eta=false, defined=true] {
+  constructors [#"ch19_built_ins.ex05_list_binding.[]", #ch19_built_ins.ex05_list_binding._∷_]
+  positive [true]
+}
+
+ctor #"ch19_built_ins.ex05_list_binding.[]" : {A : Set[@lzero]} → @ch19_built_ins.ex05_list_binding.List %0 [data=@ch19_built_ins.ex05_list_binding.List, ordinal=0, params=1, fields=0]
+
+ctor #ch19_built_ins.ex05_list_binding._∷_ : {A : Set[@lzero]} → (_ : %0) → (_ : @ch19_built_ins.ex05_list_binding.List %1) → @ch19_built_ins.ex05_list_binding.List %2 [data=@ch19_built_ins.ex05_list_binding.List, ordinal=1, params=1, fields=2]
+
+axiom @ch19_built_ins.ex05_list_binding.Char : Set[@lzero]
+
+axiom @ch19_built_ins.ex05_list_binding.String : Set[@lzero]
+
+primitive @ch19_built_ins.ex05_list_binding.primStringToList : (_ : @ch19_built_ins.ex05_list_binding.String) → @ch19_built_ins.ex05_list_binding.List @ch19_built_ins.ex05_list_binding.Char = string-to-list
+
+primitive @ch19_built_ins.ex05_list_binding.primStringFromList : (_ : @ch19_built_ins.ex05_list_binding.List @ch19_built_ins.ex05_list_binding.Char) → @ch19_built_ins.ex05_list_binding.String = string-from-list
+
+data @ch19_built_ins.ex05_list_binding._≡_ : {A : Set[@lzero]} → (x : %0) → (_ : %1) → Set[@lzero] [params=2, indices=1, eta=false, defined=true] {
+  constructors [#ch19_built_ins.ex05_list_binding.refl]
+  positive [true, false]
+}
+
+ctor #ch19_built_ins.ex05_list_binding.refl : {A : Set[@lzero]} → {x : %0} → @ch19_built_ins.ex05_list_binding._≡_ %1 %0 %0 [data=@ch19_built_ins.ex05_list_binding._≡_, ordinal=0, params=2, fields=0]
+
+fn @ch19_built_ins.ex05_list_binding.exploded : @ch19_built_ins.ex05_list_binding._≡_ ?0 (@ch19_built_ins.ex05_list_binding.primStringToList "hi") (#ch19_built_ins.ex05_list_binding._∷_ char[104] (#ch19_built_ins.ex05_list_binding._∷_ char[105] #"ch19_built_ins.ex05_list_binding.[]")) {
+  return #ch19_built_ins.ex05_list_binding.refl
+}
+
+fn @ch19_built_ins.ex05_list_binding.roundTrip : @ch19_built_ins.ex05_list_binding._≡_ ?1 (@ch19_built_ins.ex05_list_binding.primStringFromList (#ch19_built_ins.ex05_list_binding._∷_ char[111] (#ch19_built_ins.ex05_list_binding._∷_ char[107] #"ch19_built_ins.ex05_list_binding.[]"))) "ok" {
+  return #ch19_built_ins.ex05_list_binding.refl
+}
+
+?0 [token=174, frozen=false, kept=false] = @ch19_built_ins.ex05_list_binding.List[@ch19_built_ins.ex05_list_binding.Char]
+
+?1 [token=201, frozen=false, kept=false] = @ch19_built_ins.ex05_list_binding.String

@@ -1,0 +1,180 @@
+== features/ch41_pragmas/ex01_display_form.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..460
+    comment/line_comment 0..27 "-- feature: pragmas/display"
+    space/newline 27..28 "\n"
+    comment/line_comment 28..45 "-- expect: accept"
+    space/newline 45..46 "\n"
+    comment/line_comment 46..116 "-- DISPLAY declares how an application is printed; its sides are scope"
+    space/newline 116..117 "\n"
+    comment/line_comment 117..149 "-- checked but not type checked."
+    space/newline 149..150 "\n"
+    text/keyword 150..156 "module"
+    space/whitespace 156..157 " "
+    text/name 157..169 "ch41_pragmas"
+    text/dot 169..170 "."
+    text/name 170..187 "ex01_display_form"
+    space/whitespace 187..188 " "
+    text/keyword 188..193 "where"
+    space/newline 193..194 "\n"
+    space/newline 194..195 "\n"
+    text/keyword 195..199 "open"
+    space/whitespace 199..200 " "
+    text/keyword 200..206 "import"
+    space/whitespace 206..207 " "
+    text/name 207..211 "Agda"
+    text/dot 211..212 "."
+    text/name 212..219 "Builtin"
+    text/dot 219..220 "."
+    text/name 220..223 "Nat"
+    space/newline 223..224 "\n"
+    space/newline 224..225 "\n"
+    text/keyword 225..231 "record"
+    space/whitespace 231..232 " "
+    text/name 232..235 "Num"
+    space/whitespace 235..236 " "
+    text/left_paren 236..237 "("
+    text/name 237..238 "A"
+    space/whitespace 238..239 " "
+    text/colon 239..240 ":"
+    space/whitespace 240..241 " "
+    text/name 241..244 "Set"
+    text/right_paren 244..245 ")"
+    space/whitespace 245..246 " "
+    text/colon 246..247 ":"
+    space/whitespace 247..248 " "
+    text/name 248..251 "Set"
+    space/whitespace 251..252 " "
+    text/keyword 252..257 "where"
+    space/newline 257..258 "\n"
+    space/whitespace 258..260 "  "
+    text/keyword 260..265 "field"
+    space/whitespace 265..266 " "
+    text/name 266..272 "_+\xe2\x80\xb2_"
+    space/whitespace 272..273 " "
+    text/colon 273..274 ":"
+    space/whitespace 274..275 " "
+    text/name 275..276 "A"
+    space/whitespace 276..277 " "
+    text/arrow 277..280 "\xe2\x86\x92"
+    space/whitespace 280..281 " "
+    text/name 281..282 "A"
+    space/whitespace 282..283 " "
+    text/arrow 283..286 "\xe2\x86\x92"
+    space/whitespace 286..287 " "
+    text/name 287..288 "A"
+    space/newline 288..289 "\n"
+    space/newline 289..290 "\n"
+    text/keyword 290..294 "open"
+    space/whitespace 294..295 " "
+    text/name 295..298 "Num"
+    space/whitespace 298..299 " "
+    text/left_brace 299..300 "{"
+    text/left_brace 300..301 "{"
+    text/dot 301..302 "."
+    text/dot 302..303 "."
+    text/dot 303..304 "."
+    text/right_brace 304..305 "}"
+    text/right_brace 305..306 "}"
+    space/newline 306..307 "\n"
+    space/newline 307..308 "\n"
+    text/name 308..315 "natPlus"
+    space/whitespace 315..316 " "
+    text/colon 316..317 ":"
+    space/whitespace 317..318 " "
+    text/name 318..321 "Nat"
+    space/whitespace 321..322 " "
+    text/arrow 322..325 "\xe2\x86\x92"
+    space/whitespace 325..326 " "
+    text/name 326..329 "Nat"
+    space/whitespace 329..330 " "
+    text/arrow 330..333 "\xe2\x86\x92"
+    space/whitespace 333..334 " "
+    text/name 334..337 "Nat"
+    space/newline 337..338 "\n"
+    text/name 338..345 "natPlus"
+    space/whitespace 345..346 " "
+    text/equals 346..347 "="
+    space/whitespace 347..348 " "
+    text/name 348..351 "_+_"
+    space/newline 351..352 "\n"
+    space/newline 352..353 "\n"
+    text/keyword 353..361 "instance"
+    space/newline 361..362 "\n"
+    space/whitespace 362..364 "  "
+    text/name 364..370 "NumNat"
+    space/whitespace 370..371 " "
+    text/colon 371..372 ":"
+    space/whitespace 372..373 " "
+    text/name 373..376 "Num"
+    space/whitespace 376..377 " "
+    text/name 377..380 "Nat"
+    space/newline 380..381 "\n"
+    space/whitespace 381..383 "  "
+    text/name 383..389 "NumNat"
+    space/whitespace 389..390 " "
+    text/equals 390..391 "="
+    space/whitespace 391..392 " "
+    text/keyword 392..398 "record"
+    space/whitespace 398..399 " "
+    text/left_brace 399..400 "{"
+    space/whitespace 400..401 " "
+    text/name 401..407 "_+\xe2\x80\xb2_"
+    space/whitespace 407..408 " "
+    text/equals 408..409 "="
+    space/whitespace 409..410 " "
+    text/name 410..417 "natPlus"
+    space/whitespace 417..418 " "
+    text/right_brace 418..419 "}"
+    space/newline 419..420 "\n"
+    space/newline 420..421 "\n"
+    comment/pragma 421..459 "{-# DISPLAY natPlus a b = a +\xe2\x80\xb2 b #-}"
+    space/newline 459..460 "\n"
+concrete
+  module_header
+    name/ident 157..187
+  open_import anchor 195..199
+    module/ident 207..223
+  record anchor 225..231
+    name 232..235
+    binding explicit
+      name 237..238
+      type/ident 241..244
+    type/ident 248..251
+    record_body
+      block field anchor 260..265
+        signature explicit anchor 266..272
+          name 266..272
+          type/arrow 275..288
+            domain/ident 275..276
+            codomain/arrow 281..288
+              domain/ident 281..282
+              codomain/ident 287..288
+  open anchor 290..294
+    module/ident 295..298
+    argument/double_braces 299..306
+      body/ellipsis 301..304
+  signature explicit anchor 308..315
+    name 308..315
+    type/arrow 318..337
+      domain/ident 318..321
+      codomain/arrow 326..337
+        domain/ident 326..329
+        codomain/ident 334..337
+  clause anchor 338..345
+    lhs/ident 338..345
+    rhs/ident 348..351
+  block instance anchor 353..361
+    signature explicit anchor 364..370
+      name 364..370
+      type/raw_app 373..380
+        argument/ident 373..376
+        argument/ident 377..380
+    clause anchor 383..389
+      lhs/ident 383..389
+      rhs/record_expr 392..419
+        field 401..407
+          value/ident 410..417
+  pragma anchor 421..459

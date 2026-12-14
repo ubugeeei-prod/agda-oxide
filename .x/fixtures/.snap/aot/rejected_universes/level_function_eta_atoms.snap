@@ -1,0 +1,3 @@
+== rejected/universes/level_function_eta_atoms.agda
+exit 1
+rejected/universes/level_function_eta_atoms.agda:9:9: typing: Set (f (λ y → g y) ⊔ f g) !=< Set (f g ⊔ c)

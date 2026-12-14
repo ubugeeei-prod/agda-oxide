@@ -1,0 +1,78 @@
+== features/ch02_core_language/ex16_reject_duplicate_definition.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..355
+    comment/line_comment 0..46 "-- feature: core_language/nice concrete syntax"
+    space/newline 46..47 "\n"
+    comment/line_comment 47..64 "-- expect: reject"
+    space/newline 64..65 "\n"
+    comment/line_comment 65..109 "-- agda-error: Multiple definitions of twice"
+    space/newline 109..110 "\n"
+    text/keyword 110..116 "module"
+    space/whitespace 116..117 " "
+    text/name 117..135 "ch02_core_language"
+    text/dot 135..136 "."
+    text/name 136..168 "ex16_reject_duplicate_definition"
+    space/whitespace 168..169 " "
+    text/keyword 169..174 "where"
+    space/newline 174..175 "\n"
+    space/newline 175..176 "\n"
+    comment/line_comment 176..246 "-- The nicifier assembles each definition from its parts and rejects a"
+    space/newline 246..247 "\n"
+    comment/line_comment 247..278 "-- name that is declared twice."
+    space/newline 278..279 "\n"
+    space/newline 279..280 "\n"
+    text/keyword 280..284 "open"
+    space/whitespace 284..285 " "
+    text/keyword 285..291 "import"
+    space/whitespace 291..292 " "
+    text/name 292..296 "Agda"
+    text/dot 296..297 "."
+    text/name 297..304 "Builtin"
+    text/dot 304..305 "."
+    text/name 305..308 "Nat"
+    space/newline 308..309 "\n"
+    space/newline 309..310 "\n"
+    text/name 310..315 "twice"
+    space/whitespace 315..316 " "
+    text/colon 316..317 ":"
+    space/whitespace 317..318 " "
+    text/name 318..321 "Nat"
+    space/newline 321..322 "\n"
+    text/name 322..327 "twice"
+    space/whitespace 327..328 " "
+    text/equals 328..329 "="
+    space/whitespace 329..330 " "
+    text/decimal 330..331 "1"
+    space/newline 331..332 "\n"
+    space/newline 332..333 "\n"
+    text/name 333..338 "twice"
+    space/whitespace 338..339 " "
+    text/colon 339..340 ":"
+    space/whitespace 340..341 " "
+    text/name 341..344 "Nat"
+    space/newline 344..345 "\n"
+    text/name 345..350 "twice"
+    space/whitespace 350..351 " "
+    text/equals 351..352 "="
+    space/whitespace 352..353 " "
+    text/decimal 353..354 "2"
+    space/newline 354..355 "\n"
+concrete
+  module_header
+    name/ident 117..168
+  open_import anchor 280..284
+    module/ident 292..308
+  signature explicit anchor 310..315
+    name 310..315
+    type/ident 318..321
+  clause anchor 322..327
+    lhs/ident 322..327
+    rhs/literal 330..331
+  signature explicit anchor 333..338
+    name 333..338
+    type/ident 341..344
+  clause anchor 345..350
+    lhs/ident 345..350
+    rhs/literal 353..354

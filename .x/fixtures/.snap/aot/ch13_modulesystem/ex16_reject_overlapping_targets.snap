@@ -1,0 +1,3 @@
+== features/ch13_modulesystem/ex16_reject_overlapping_targets.agda
+exit 1
+features/ch13_modulesystem/ex16_reject_overlapping_targets.agda:12:35: typing: ambiguous imports from the directive for xs

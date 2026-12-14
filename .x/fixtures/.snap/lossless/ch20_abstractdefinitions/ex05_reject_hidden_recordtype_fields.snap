@@ -1,0 +1,147 @@
+== features/ch20_abstractdefinitions/ex05_reject_hidden_recordtype_fields.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..498
+    comment/line_comment 0..41 "-- feature: abstract_definitions/synopsis"
+    space/newline 41..42 "\n"
+    comment/line_comment 42..59 "-- expect: reject"
+    space/newline 59..60 "\n"
+    comment/line_comment 60..109 "-- agda-error: Box.content boxed != 3 of type Nat"
+    space/newline 109..110 "\n"
+    text/keyword 110..116 "module"
+    space/whitespace 116..117 " "
+    text/name 117..141 "ch20_abstractdefinitions"
+    text/dot 141..142 "."
+    text/name 142..178 "ex05_reject_hidden_recordtype_fields"
+    space/whitespace 178..179 " "
+    text/keyword 179..184 "where"
+    space/newline 184..185 "\n"
+    space/newline 185..186 "\n"
+    comment/line_comment 186..258 "-- Nor do its fields compute outside: projecting from an abstract record"
+    space/newline 258..259 "\n"
+    comment/line_comment 259..277 "-- value is stuck."
+    space/newline 277..278 "\n"
+    space/newline 278..279 "\n"
+    text/keyword 279..283 "open"
+    space/whitespace 283..284 " "
+    text/keyword 284..290 "import"
+    space/whitespace 290..291 " "
+    text/name 291..295 "Agda"
+    text/dot 295..296 "."
+    text/name 296..303 "Builtin"
+    text/dot 303..304 "."
+    text/name 304..307 "Nat"
+    space/newline 307..308 "\n"
+    text/keyword 308..312 "open"
+    space/whitespace 312..313 " "
+    text/keyword 313..319 "import"
+    space/whitespace 319..320 " "
+    text/name 320..324 "Agda"
+    text/dot 324..325 "."
+    text/name 325..332 "Builtin"
+    text/dot 332..333 "."
+    text/name 333..341 "Equality"
+    space/newline 341..342 "\n"
+    space/newline 342..343 "\n"
+    text/keyword 343..351 "abstract"
+    space/newline 351..352 "\n"
+    space/whitespace 352..354 "  "
+    text/keyword 354..360 "record"
+    space/whitespace 360..361 " "
+    text/name 361..364 "Box"
+    space/whitespace 364..365 " "
+    text/colon 365..366 ":"
+    space/whitespace 366..367 " "
+    text/name 367..370 "Set"
+    space/whitespace 370..371 " "
+    text/keyword 371..376 "where"
+    space/newline 376..377 "\n"
+    space/whitespace 377..381 "    "
+    text/keyword 381..392 "constructor"
+    space/whitespace 392..393 " "
+    text/name 393..395 "mk"
+    space/newline 395..396 "\n"
+    space/whitespace 396..400 "    "
+    text/keyword 400..405 "field"
+    space/whitespace 405..406 " "
+    text/name 406..413 "content"
+    space/whitespace 413..414 " "
+    text/colon 414..415 ":"
+    space/whitespace 415..416 " "
+    text/name 416..419 "Nat"
+    space/newline 419..420 "\n"
+    space/newline 420..421 "\n"
+    space/whitespace 421..423 "  "
+    text/name 423..428 "boxed"
+    space/whitespace 428..429 " "
+    text/colon 429..430 ":"
+    space/whitespace 430..431 " "
+    text/name 431..434 "Box"
+    space/newline 434..435 "\n"
+    space/whitespace 435..437 "  "
+    text/name 437..442 "boxed"
+    space/whitespace 442..443 " "
+    text/equals 443..444 "="
+    space/whitespace 444..445 " "
+    text/name 445..447 "mk"
+    space/whitespace 447..448 " "
+    text/decimal 448..449 "3"
+    space/newline 449..450 "\n"
+    space/newline 450..451 "\n"
+    text/name 451..457 "opened"
+    space/whitespace 457..458 " "
+    text/colon 458..459 ":"
+    space/whitespace 459..460 " "
+    text/name 460..463 "Box"
+    text/dot 463..464 "."
+    text/name 464..471 "content"
+    space/whitespace 471..472 " "
+    text/name 472..477 "boxed"
+    space/whitespace 477..478 " "
+    text/name 478..481 "\xe2\x89\xa1"
+    space/whitespace 481..482 " "
+    text/decimal 482..483 "3"
+    space/newline 483..484 "\n"
+    text/name 484..490 "opened"
+    space/whitespace 490..491 " "
+    text/equals 491..492 "="
+    space/whitespace 492..493 " "
+    text/name 493..497 "refl"
+    space/newline 497..498 "\n"
+concrete
+  module_header
+    name/ident 117..178
+  open_import anchor 279..283
+    module/ident 291..307
+  open_import anchor 308..312
+    module/ident 320..341
+  block abstract anchor 343..351
+    record anchor 354..360
+      name 361..364
+      type/ident 367..370
+      record_body
+        record_constructor anchor 381..392
+          name 393..395
+        block field anchor 400..405
+          signature explicit anchor 406..413
+            name 406..413
+            type/ident 416..419
+    signature explicit anchor 423..428
+      name 423..428
+      type/ident 431..434
+    clause anchor 437..442
+      lhs/ident 437..442
+      rhs/raw_app 445..449
+        argument/ident 445..447
+        argument/literal 448..449
+  signature explicit anchor 451..457
+    name 451..457
+    type/raw_app 460..483
+      argument/ident 460..471
+      argument/ident 472..477
+      argument/ident 478..481
+      argument/literal 482..483
+  clause anchor 484..490
+    lhs/ident 484..490
+    rhs/ident 493..497

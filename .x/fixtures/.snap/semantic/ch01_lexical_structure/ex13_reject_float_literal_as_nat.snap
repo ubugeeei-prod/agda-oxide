@@ -1,0 +1,3 @@
+== features/ch01_lexical_structure/ex13_reject_float_literal_as_nat.agda
+exit 1
+features/ch01_lexical_structure/ex13_reject_float_literal_as_nat.agda:13:8: typing: Float !=< Nat

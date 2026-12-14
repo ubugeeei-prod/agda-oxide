@@ -1,0 +1,80 @@
+== features/ch30_cumulativity/ex08_no_subtyping_under_formers.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..371
+    comment/pragma 0..30 "{-# OPTIONS --cumulativity #-}"
+    space/newline 30..31 "\n"
+    comment/line_comment 31..67 "-- feature: cumulativity/limitations"
+    space/newline 67..68 "\n"
+    comment/line_comment 68..85 "-- expect: reject"
+    space/newline 85..86 "\n"
+    comment/line_comment 86..115 "-- agda-error: [UnequalLevel]"
+    space/newline 115..116 "\n"
+    comment/line_comment 116..182 "-- Subtyping holds only between universes, not under type formers:"
+    space/newline 182..183 "\n"
+    comment/line_comment 183..220 "-- `List Set` is not a `List Set\xe2\x82\x81`."
+    space/newline 220..221 "\n"
+    text/keyword 221..227 "module"
+    space/whitespace 227..228 " "
+    text/name 228..245 "ch30_cumulativity"
+    text/dot 245..246 "."
+    text/name 246..277 "ex08_no_subtyping_under_formers"
+    space/whitespace 277..278 " "
+    text/keyword 278..283 "where"
+    space/newline 283..284 "\n"
+    space/newline 284..285 "\n"
+    text/keyword 285..289 "open"
+    space/whitespace 289..290 " "
+    text/keyword 290..296 "import"
+    space/whitespace 296..297 " "
+    text/name 297..301 "Agda"
+    text/dot 301..302 "."
+    text/name 302..309 "Builtin"
+    text/dot 309..310 "."
+    text/name 310..314 "List"
+    space/newline 314..315 "\n"
+    space/newline 315..316 "\n"
+    text/name 316..325 "lift-list"
+    space/whitespace 325..326 " "
+    text/colon 326..327 ":"
+    space/whitespace 327..328 " "
+    text/name 328..332 "List"
+    space/whitespace 332..333 " "
+    text/name 333..336 "Set"
+    space/whitespace 336..337 " "
+    text/arrow 337..340 "\xe2\x86\x92"
+    space/whitespace 340..341 " "
+    text/name 341..345 "List"
+    space/whitespace 345..346 " "
+    text/name 346..352 "Set\xe2\x82\x81"
+    space/newline 352..353 "\n"
+    text/name 353..362 "lift-list"
+    space/whitespace 362..363 " "
+    text/name 363..365 "xs"
+    space/whitespace 365..366 " "
+    text/equals 366..367 "="
+    space/whitespace 367..368 " "
+    text/name 368..370 "xs"
+    space/newline 370..371 "\n"
+concrete
+  preamble
+    pragma anchor 0..30
+  module_header
+    name/ident 228..277
+  open_import anchor 285..289
+    module/ident 297..314
+  signature explicit anchor 316..325
+    name 316..325
+    type/arrow 328..352
+      domain/raw_app 328..336
+        argument/ident 328..332
+        argument/ident 333..336
+      codomain/raw_app 341..352
+        argument/ident 341..345
+        argument/ident 346..352
+  clause anchor 353..362
+    lhs/raw_app 353..365
+      argument/ident 353..362
+      argument/ident 363..365
+    rhs/ident 368..370

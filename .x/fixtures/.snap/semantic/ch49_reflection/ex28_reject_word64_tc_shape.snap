@@ -1,0 +1,3 @@
+== features/ch49_reflection/ex28_reject_word64_tc_shape.agda
+exit 1
+features/ch49_reflection/ex28_reject_word64_tc_shape.agda:20:8: typing: unsupported: a metaprogram that inspects a withheld reflection

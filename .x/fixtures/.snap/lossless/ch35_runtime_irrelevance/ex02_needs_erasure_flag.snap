@@ -1,0 +1,80 @@
+== features/ch35_runtime_irrelevance/ex02_needs_erasure_flag.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..303
+    comment/line_comment 0..38 "-- feature: runtime_irrelevance/syntax"
+    space/newline 38..39 "\n"
+    comment/line_comment 39..56 "-- expect: reject"
+    space/newline 56..57 "\n"
+    comment/line_comment 57..97 "-- agda-error: [AttributeKindNotEnabled]"
+    space/newline 97..98 "\n"
+    comment/line_comment 98..164 "-- The `@0` annotation is only accepted with the --erasure option."
+    space/newline 164..165 "\n"
+    text/keyword 165..171 "module"
+    space/whitespace 171..172 " "
+    text/name 172..196 "ch35_runtime_irrelevance"
+    text/dot 196..197 "."
+    text/name 197..220 "ex02_needs_erasure_flag"
+    space/whitespace 220..221 " "
+    text/keyword 221..226 "where"
+    space/newline 226..227 "\n"
+    space/newline 227..228 "\n"
+    text/keyword 228..232 "open"
+    space/whitespace 232..233 " "
+    text/keyword 233..239 "import"
+    space/whitespace 239..240 " "
+    text/name 240..244 "Agda"
+    text/dot 244..245 "."
+    text/name 245..252 "Builtin"
+    text/dot 252..253 "."
+    text/name 253..256 "Nat"
+    space/newline 256..257 "\n"
+    space/newline 257..258 "\n"
+    text/name 258..263 "const"
+    space/whitespace 263..264 " "
+    text/colon 264..265 ":"
+    space/whitespace 265..266 " "
+    text/name 266..269 "Nat"
+    space/whitespace 269..270 " "
+    text/arrow 270..273 "\xe2\x86\x92"
+    space/whitespace 273..274 " "
+    text/at 274..275 "@"
+    text/decimal 275..276 "0"
+    space/whitespace 276..277 " "
+    text/name 277..280 "Nat"
+    space/whitespace 280..281 " "
+    text/arrow 281..284 "\xe2\x86\x92"
+    space/whitespace 284..285 " "
+    text/name 285..288 "Nat"
+    space/newline 288..289 "\n"
+    text/name 289..294 "const"
+    space/whitespace 294..295 " "
+    text/name 295..296 "n"
+    space/whitespace 296..297 " "
+    text/underscore 297..298 "_"
+    space/whitespace 298..299 " "
+    text/equals 299..300 "="
+    space/whitespace 300..301 " "
+    text/name 301..302 "n"
+    space/newline 302..303 "\n"
+concrete
+  module_header
+    name/ident 172..220
+  open_import anchor 228..232
+    module/ident 240..256
+  signature explicit anchor 258..263
+    name 258..263
+    type/arrow 266..288
+      domain/ident 266..269
+      codomain/erased_arrow 274..288
+        erasure 274..275
+        quantity 275..276
+        domain/ident 277..280
+        codomain/ident 285..288
+  clause anchor 289..294
+    lhs/raw_app 289..298
+      argument/ident 289..294
+      argument/ident 295..296
+      argument/underscore 297..298
+    rhs/ident 301..302

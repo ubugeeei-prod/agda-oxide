@@ -1,0 +1,23 @@
+== rejected/imports/importer.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..103
+    comment/line_comment 0..61 "-- Pinned Agda 2.8.0 rejects this module with [UnequalTerms]."
+    space/newline 61..62 "\n"
+    space/newline 62..63 "\n"
+    text/keyword 63..69 "module"
+    space/whitespace 69..70 " "
+    text/name 70..78 "importer"
+    space/whitespace 78..79 " "
+    text/keyword 79..84 "where"
+    space/newline 84..85 "\n"
+    text/keyword 85..91 "import"
+    space/whitespace 91..92 " "
+    text/name 92..102 "broken_dep"
+    space/newline 102..103 "\n"
+concrete
+  module_header
+    name/ident 70..78
+  import anchor 85..91
+    module/ident 92..102

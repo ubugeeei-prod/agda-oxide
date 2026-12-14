@@ -1,0 +1,3 @@
+== features/ch33_safe_agda/ex23_large_indices_without_k.agda
+exit 1
+features/ch33_safe_agda/ex23_large_indices_without_k.agda:1:1: typing: [SafeFlagPragma] The --safe mode does not allow OPTIONS pragmas --large-indices and --forced-argument-recursion --without-K and --large-indices

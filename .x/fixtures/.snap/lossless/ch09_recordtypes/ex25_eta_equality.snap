@@ -1,0 +1,201 @@
+== features/ch09_recordtypes/ex25_eta_equality.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..416
+    comment/line_comment 0..37 "-- feature: recordtypes/eta-expansion"
+    space/newline 37..38 "\n"
+    comment/line_comment 38..55 "-- expect: accept"
+    space/newline 55..56 "\n"
+    text/keyword 56..62 "module"
+    space/whitespace 62..63 " "
+    text/name 63..79 "ch09_recordtypes"
+    text/dot 79..80 "."
+    text/name 80..97 "ex25_eta_equality"
+    space/whitespace 97..98 " "
+    text/keyword 98..103 "where"
+    space/newline 103..104 "\n"
+    space/newline 104..105 "\n"
+    comment/line_comment 105..177 "-- Non-recursive records have \xce\xb7-equality: every value equals the record"
+    space/newline 177..178 "\n"
+    comment/line_comment 178..208 "-- built from its projections."
+    space/newline 208..209 "\n"
+    space/newline 209..210 "\n"
+    text/keyword 210..214 "open"
+    space/whitespace 214..215 " "
+    text/keyword 215..221 "import"
+    space/whitespace 221..222 " "
+    text/name 222..226 "Agda"
+    text/dot 226..227 "."
+    text/name 227..234 "Builtin"
+    text/dot 234..235 "."
+    text/name 235..243 "Equality"
+    space/newline 243..244 "\n"
+    space/newline 244..245 "\n"
+    text/keyword 245..254 "postulate"
+    space/newline 254..255 "\n"
+    space/whitespace 255..257 "  "
+    text/name 257..258 "A"
+    space/whitespace 258..259 " "
+    text/name 259..260 "B"
+    space/whitespace 260..261 " "
+    text/name 261..262 "C"
+    space/whitespace 262..263 " "
+    text/colon 263..264 ":"
+    space/whitespace 264..265 " "
+    text/name 265..268 "Set"
+    space/newline 268..269 "\n"
+    space/newline 269..270 "\n"
+    text/keyword 270..276 "record"
+    space/whitespace 276..277 " "
+    text/name 277..278 "R"
+    space/whitespace 278..279 " "
+    text/colon 279..280 ":"
+    space/whitespace 280..281 " "
+    text/name 281..284 "Set"
+    space/whitespace 284..285 " "
+    text/keyword 285..290 "where"
+    space/newline 290..291 "\n"
+    space/whitespace 291..293 "  "
+    text/keyword 293..298 "field"
+    space/newline 298..299 "\n"
+    space/whitespace 299..303 "    "
+    text/name 303..304 "a"
+    space/whitespace 304..305 " "
+    text/colon 305..306 ":"
+    space/whitespace 306..307 " "
+    text/name 307..308 "A"
+    space/newline 308..309 "\n"
+    space/whitespace 309..313 "    "
+    text/name 313..314 "b"
+    space/whitespace 314..315 " "
+    text/colon 315..316 ":"
+    space/whitespace 316..317 " "
+    text/name 317..318 "B"
+    space/newline 318..319 "\n"
+    space/whitespace 319..323 "    "
+    text/name 323..324 "c"
+    space/whitespace 324..325 " "
+    text/colon 325..326 ":"
+    space/whitespace 326..327 " "
+    text/name 327..328 "C"
+    space/newline 328..329 "\n"
+    space/newline 329..330 "\n"
+    text/name 330..335 "eta-R"
+    space/whitespace 335..336 " "
+    text/colon 336..337 ":"
+    space/whitespace 337..338 " "
+    text/left_paren 338..339 "("
+    text/name 339..340 "x"
+    space/whitespace 340..341 " "
+    text/colon 341..342 ":"
+    space/whitespace 342..343 " "
+    text/name 343..344 "R"
+    text/right_paren 344..345 ")"
+    space/whitespace 345..346 " "
+    text/arrow 346..349 "\xe2\x86\x92"
+    space/whitespace 349..350 " "
+    text/name 350..351 "x"
+    space/whitespace 351..352 " "
+    text/name 352..355 "\xe2\x89\xa1"
+    space/whitespace 355..356 " "
+    text/keyword 356..362 "record"
+    space/whitespace 362..363 " "
+    text/left_brace 363..364 "{"
+    space/whitespace 364..365 " "
+    text/name 365..366 "a"
+    space/whitespace 366..367 " "
+    text/equals 367..368 "="
+    space/whitespace 368..369 " "
+    text/name 369..370 "R"
+    text/dot 370..371 "."
+    text/name 371..372 "a"
+    space/whitespace 372..373 " "
+    text/name 373..374 "x"
+    space/whitespace 374..375 " "
+    text/semicolon 375..376 ";"
+    space/whitespace 376..377 " "
+    text/name 377..378 "b"
+    space/whitespace 378..379 " "
+    text/equals 379..380 "="
+    space/whitespace 380..381 " "
+    text/name 381..382 "R"
+    text/dot 382..383 "."
+    text/name 383..384 "b"
+    space/whitespace 384..385 " "
+    text/name 385..386 "x"
+    space/whitespace 386..387 " "
+    text/semicolon 387..388 ";"
+    space/whitespace 388..389 " "
+    text/name 389..390 "c"
+    space/whitespace 390..391 " "
+    text/equals 391..392 "="
+    space/whitespace 392..393 " "
+    text/name 393..394 "R"
+    text/dot 394..395 "."
+    text/name 395..396 "c"
+    space/whitespace 396..397 " "
+    text/name 397..398 "x"
+    space/whitespace 398..399 " "
+    text/right_brace 399..400 "}"
+    space/newline 400..401 "\n"
+    text/name 401..406 "eta-R"
+    space/whitespace 406..407 " "
+    text/name 407..408 "x"
+    space/whitespace 408..409 " "
+    text/equals 409..410 "="
+    space/whitespace 410..411 " "
+    text/name 411..415 "refl"
+    space/newline 415..416 "\n"
+concrete
+  module_header
+    name/ident 63..97
+  open_import anchor 210..214
+    module/ident 222..243
+  block postulate anchor 245..254
+    signature explicit anchor 257..258
+      name 257..258
+      name 259..260
+      name 261..262
+      type/ident 265..268
+  record anchor 270..276
+    name 277..278
+    type/ident 281..284
+    record_body
+      block field anchor 293..298
+        signature explicit anchor 303..304
+          name 303..304
+          type/ident 307..308
+        signature explicit anchor 313..314
+          name 313..314
+          type/ident 317..318
+        signature explicit anchor 323..324
+          name 323..324
+          type/ident 327..328
+  signature explicit anchor 330..335
+    name 330..335
+    type/pi 338..400
+      binding explicit
+        name 339..340
+        type/ident 343..344
+      body/raw_app 350..400
+        argument/ident 350..351
+        argument/ident 352..355
+        argument/record_expr 356..400
+          field 365..366
+            value/raw_app 369..374
+              argument/ident 369..372
+              argument/ident 373..374
+          field 377..378
+            value/raw_app 381..386
+              argument/ident 381..384
+              argument/ident 385..386
+          field 389..390
+            value/raw_app 393..398
+              argument/ident 393..396
+              argument/ident 397..398
+  clause anchor 401..406
+    lhs/raw_app 401..408
+      argument/ident 401..406
+      argument/ident 407..408
+    rhs/ident 411..415

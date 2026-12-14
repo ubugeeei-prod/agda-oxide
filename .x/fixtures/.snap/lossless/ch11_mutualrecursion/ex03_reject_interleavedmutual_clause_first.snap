@@ -1,0 +1,109 @@
+== features/ch11_mutualrecursion/ex03_reject_interleavedmutual_clause_first.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..460
+    comment/line_comment 0..53 "-- feature: mutualrecursion/interleaved mutual blocks"
+    space/newline 53..54 "\n"
+    comment/line_comment 54..71 "-- expect: reject"
+    space/newline 71..72 "\n"
+    comment/line_comment 72..138 "-- agda-error: Missing type signature for left hand side even zero"
+    space/newline 138..139 "\n"
+    text/keyword 139..145 "module"
+    space/whitespace 145..146 " "
+    text/name 146..166 "ch11_mutualrecursion"
+    text/dot 166..167 "."
+    text/name 167..209 "ex03_reject_interleavedmutual_clause_first"
+    space/whitespace 209..210 " "
+    text/keyword 210..215 "where"
+    space/newline 215..216 "\n"
+    space/newline 216..217 "\n"
+    comment/line_comment 217..288 "-- Inside an interleaved mutual block a function's signature must still"
+    space/newline 288..289 "\n"
+    comment/line_comment 289..316 "-- come before its clauses."
+    space/newline 316..317 "\n"
+    space/newline 317..318 "\n"
+    text/keyword 318..322 "open"
+    space/whitespace 322..323 " "
+    text/keyword 323..329 "import"
+    space/whitespace 329..330 " "
+    text/name 330..334 "Agda"
+    text/dot 334..335 "."
+    text/name 335..342 "Builtin"
+    text/dot 342..343 "."
+    text/name 343..347 "Bool"
+    space/newline 347..348 "\n"
+    text/keyword 348..352 "open"
+    space/whitespace 352..353 " "
+    text/keyword 353..359 "import"
+    space/whitespace 359..360 " "
+    text/name 360..364 "Agda"
+    text/dot 364..365 "."
+    text/name 365..372 "Builtin"
+    text/dot 372..373 "."
+    text/name 373..376 "Nat"
+    space/newline 376..377 "\n"
+    space/newline 377..378 "\n"
+    text/keyword 378..389 "interleaved"
+    space/whitespace 389..390 " "
+    text/keyword 390..396 "mutual"
+    space/newline 396..397 "\n"
+    space/whitespace 397..399 "  "
+    text/name 399..403 "even"
+    space/whitespace 403..404 " "
+    text/name 404..408 "zero"
+    space/whitespace 408..409 " "
+    text/equals 409..410 "="
+    space/whitespace 410..411 " "
+    text/name 411..415 "true"
+    space/newline 415..416 "\n"
+    space/whitespace 416..418 "  "
+    text/name 418..422 "even"
+    space/whitespace 422..423 " "
+    text/colon 423..424 ":"
+    space/whitespace 424..425 " "
+    text/name 425..428 "Nat"
+    space/whitespace 428..429 " "
+    text/arrow 429..432 "\xe2\x86\x92"
+    space/whitespace 432..433 " "
+    text/name 433..437 "Bool"
+    space/newline 437..438 "\n"
+    space/whitespace 438..440 "  "
+    text/name 440..444 "even"
+    space/whitespace 444..445 " "
+    text/left_paren 445..446 "("
+    text/name 446..449 "suc"
+    space/whitespace 449..450 " "
+    text/name 450..451 "n"
+    text/right_paren 451..452 ")"
+    space/whitespace 452..453 " "
+    text/equals 453..454 "="
+    space/whitespace 454..455 " "
+    text/name 455..459 "true"
+    space/newline 459..460 "\n"
+concrete
+  module_header
+    name/ident 146..209
+  open_import anchor 318..322
+    module/ident 330..347
+  open_import anchor 348..352
+    module/ident 360..376
+  block interleaved_mutual anchor 378..389
+    clause anchor 399..403
+      lhs/raw_app 399..408
+        argument/ident 399..403
+        argument/ident 404..408
+      rhs/ident 411..415
+    signature explicit anchor 418..422
+      name 418..422
+      type/arrow 425..437
+        domain/ident 425..428
+        codomain/ident 433..437
+    clause anchor 440..444
+      lhs/raw_app 440..452
+        argument/ident 440..444
+        argument/paren 445..452
+          body/raw_app 446..451
+            argument/ident 446..449
+            argument/ident 450..451
+      rhs/ident 455..459

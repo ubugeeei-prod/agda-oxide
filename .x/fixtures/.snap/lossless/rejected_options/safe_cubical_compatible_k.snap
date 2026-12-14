@@ -1,0 +1,24 @@
+== rejected/options/safe_cubical_compatible_k.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..228
+    comment/line_comment 0..63 "-- Pinned Agda 2.8.0 rejects this module with [SafeFlagPragma]."
+    space/newline 63..64 "\n"
+    space/newline 64..65 "\n"
+    comment/pragma 65..117 "{-# OPTIONS --safe --cubical-compatible --with-K #-}"
+    space/newline 117..118 "\n"
+    space/newline 118..119 "\n"
+    comment/line_comment 119..188 "-- Cubical constructions refute K, so --safe forbids asking for both."
+    space/newline 188..189 "\n"
+    text/keyword 189..195 "module"
+    space/whitespace 195..196 " "
+    text/name 196..221 "safe_cubical_compatible_k"
+    space/whitespace 221..222 " "
+    text/keyword 222..227 "where"
+    space/newline 227..228 "\n"
+concrete
+  preamble
+    pragma anchor 65..117
+  module_header
+    name/ident 196..221

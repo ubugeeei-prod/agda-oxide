@@ -1,0 +1,53 @@
+== features/ch33_safe_agda/ex13_sized_types.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..272
+    comment/pragma 0..36 "{-# OPTIONS --safe --sized-types #-}"
+    space/newline 36..37 "\n"
+    comment/line_comment 37..70 "-- feature: safe_agda/sized_types"
+    space/newline 70..71 "\n"
+    comment/line_comment 71..88 "-- expect: reject"
+    space/newline 88..89 "\n"
+    comment/line_comment 89..117 "-- agda-error: --sized-types"
+    space/newline 117..118 "\n"
+    comment/line_comment 118..189 "-- --sized-types lacks checks that rule out inconsistent uses of sizes."
+    space/newline 189..190 "\n"
+    text/keyword 190..196 "module"
+    space/whitespace 196..197 " "
+    text/name 197..211 "ch33_safe_agda"
+    text/dot 211..212 "."
+    text/name 212..228 "ex13_sized_types"
+    space/whitespace 228..229 " "
+    text/keyword 229..234 "where"
+    space/newline 234..235 "\n"
+    space/newline 235..236 "\n"
+    text/keyword 236..240 "data"
+    space/whitespace 240..241 " "
+    text/name 241..245 "Unit"
+    space/whitespace 245..246 " "
+    text/colon 246..247 ":"
+    space/whitespace 247..248 " "
+    text/name 248..251 "Set"
+    space/whitespace 251..252 " "
+    text/keyword 252..257 "where"
+    space/newline 257..258 "\n"
+    space/whitespace 258..260 "  "
+    text/name 260..264 "unit"
+    space/whitespace 264..265 " "
+    text/colon 265..266 ":"
+    space/whitespace 266..267 " "
+    text/name 267..271 "Unit"
+    space/newline 271..272 "\n"
+concrete
+  preamble
+    pragma anchor 0..36
+  module_header
+    name/ident 197..228
+  data anchor 236..240
+    name 241..245
+    type/ident 248..251
+    constructors
+      signature explicit anchor 260..264
+        name 260..264
+        type/ident 267..271

@@ -1,0 +1,130 @@
+== features/ch14_mixfix_operators/ex19_reject_telescope_operator_chain.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..446
+    comment/line_comment 0..52 "-- feature: mixfix_operators/operators_in_telescopes"
+    space/newline 52..53 "\n"
+    comment/line_comment 53..70 "-- expect: reject"
+    space/newline 70..71 "\n"
+    comment/line_comment 71..127 "-- agda-error: Could not parse the application a + b + c"
+    space/newline 127..128 "\n"
+    text/keyword 128..134 "module"
+    space/whitespace 134..135 " "
+    text/name 135..156 "ch14_mixfix_operators"
+    text/dot 156..157 "."
+    text/name 157..193 "ex19_reject_telescope_operator_chain"
+    space/whitespace 193..194 " "
+    text/keyword 194..199 "where"
+    space/newline 199..200 "\n"
+    space/newline 200..201 "\n"
+    comment/line_comment 201..276 "-- An operator bound in a telescope has the default fixity, and there is no"
+    space/newline 276..277 "\n"
+    comment/line_comment 277..343 "-- direct way to declare another, so a chain of it does not parse."
+    space/newline 343..344 "\n"
+    space/newline 344..345 "\n"
+    text/keyword 345..351 "module"
+    space/whitespace 351..352 " "
+    text/underscore 352..353 "_"
+    space/whitespace 353..354 " "
+    text/left_brace 354..355 "{"
+    text/name 355..356 "A"
+    space/whitespace 356..357 " "
+    text/colon 357..358 ":"
+    space/whitespace 358..359 " "
+    text/name 359..362 "Set"
+    text/right_brace 362..363 "}"
+    space/whitespace 363..364 " "
+    text/left_paren 364..365 "("
+    text/name 365..368 "_+_"
+    space/whitespace 368..369 " "
+    text/colon 369..370 ":"
+    space/whitespace 370..371 " "
+    text/name 371..372 "A"
+    space/whitespace 372..373 " "
+    text/arrow 373..376 "\xe2\x86\x92"
+    space/whitespace 376..377 " "
+    text/name 377..378 "A"
+    space/whitespace 378..379 " "
+    text/arrow 379..382 "\xe2\x86\x92"
+    space/whitespace 382..383 " "
+    text/name 383..384 "A"
+    text/right_paren 384..385 ")"
+    space/whitespace 385..386 " "
+    text/keyword 386..391 "where"
+    space/newline 391..392 "\n"
+    space/whitespace 392..394 "  "
+    text/name 394..398 "sum3"
+    space/whitespace 398..399 " "
+    text/colon 399..400 ":"
+    space/whitespace 400..401 " "
+    text/name 401..402 "A"
+    space/whitespace 402..403 " "
+    text/arrow 403..406 "\xe2\x86\x92"
+    space/whitespace 406..407 " "
+    text/name 407..408 "A"
+    space/whitespace 408..409 " "
+    text/arrow 409..412 "\xe2\x86\x92"
+    space/whitespace 412..413 " "
+    text/name 413..414 "A"
+    space/whitespace 414..415 " "
+    text/arrow 415..418 "\xe2\x86\x92"
+    space/whitespace 418..419 " "
+    text/name 419..420 "A"
+    space/newline 420..421 "\n"
+    space/whitespace 421..423 "  "
+    text/name 423..427 "sum3"
+    space/whitespace 427..428 " "
+    text/name 428..429 "a"
+    space/whitespace 429..430 " "
+    text/name 430..431 "b"
+    space/whitespace 431..432 " "
+    text/name 432..433 "c"
+    space/whitespace 433..434 " "
+    text/equals 434..435 "="
+    space/whitespace 435..436 " "
+    text/name 436..437 "a"
+    space/whitespace 437..438 " "
+    text/name 438..439 "+"
+    space/whitespace 439..440 " "
+    text/name 440..441 "b"
+    space/whitespace 441..442 " "
+    text/name 442..443 "+"
+    space/whitespace 443..444 " "
+    text/name 444..445 "c"
+    space/newline 445..446 "\n"
+concrete
+  module_header
+    name/ident 135..193
+  module anchor 345..351
+    binding implicit
+      name 355..356
+      type/ident 359..362
+    binding explicit
+      name 365..368
+      type/arrow 371..384
+        domain/ident 371..372
+        codomain/arrow 377..384
+          domain/ident 377..378
+          codomain/ident 383..384
+    signature explicit anchor 394..398
+      name 394..398
+      type/arrow 401..420
+        domain/ident 401..402
+        codomain/arrow 407..420
+          domain/ident 407..408
+          codomain/arrow 413..420
+            domain/ident 413..414
+            codomain/ident 419..420
+    clause anchor 423..427
+      lhs/raw_app 423..433
+        argument/ident 423..427
+        argument/ident 428..429
+        argument/ident 430..431
+        argument/ident 432..433
+      rhs/raw_app 436..445
+        argument/ident 436..437
+        argument/ident 438..439
+        argument/ident 440..441
+        argument/ident 442..443
+        argument/ident 444..445

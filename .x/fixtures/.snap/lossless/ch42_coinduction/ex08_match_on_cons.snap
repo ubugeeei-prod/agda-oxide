@@ -1,0 +1,109 @@
+== features/ch42_coinduction/ex08_match_on_cons.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..474
+    comment/pragma 0..29 "{-# OPTIONS --guardedness #-}"
+    space/newline 29..30 "\n"
+    comment/line_comment 30..78 "-- feature: coinduction/coinductive-constructors"
+    space/newline 78..79 "\n"
+    comment/line_comment 79..96 "-- expect: reject"
+    space/newline 96..97 "\n"
+    comment/line_comment 97..164 "-- agda-error: Pattern matching on coinductive types is not allowed"
+    space/newline 164..165 "\n"
+    text/keyword 165..171 "module"
+    space/whitespace 171..172 " "
+    text/name 172..188 "ch42_coinduction"
+    text/dot 188..189 "."
+    text/name 189..207 "ex08_match_on_cons"
+    space/whitespace 207..208 " "
+    text/keyword 208..213 "where"
+    space/newline 213..214 "\n"
+    space/newline 214..215 "\n"
+    comment/line_comment 215..284 "-- The constructor of a coinductive record cannot be matched against."
+    space/newline 284..285 "\n"
+    comment/line_comment 285..350 "-- Matching would force an infinite object to be fully evaluated."
+    space/newline 350..351 "\n"
+    space/newline 351..352 "\n"
+    text/keyword 352..356 "open"
+    space/whitespace 356..357 " "
+    text/keyword 357..363 "import"
+    space/whitespace 363..364 " "
+    text/name 364..380 "ch42_coinduction"
+    text/dot 380..381 "."
+    text/name 381..403 "ex07_named_cons_on_rhs"
+    space/newline 403..404 "\n"
+    space/newline 404..405 "\n"
+    text/name 405..411 "second"
+    space/whitespace 411..412 " "
+    text/colon 412..413 ":"
+    space/whitespace 413..414 " "
+    text/left_brace 414..415 "{"
+    text/name 415..416 "A"
+    space/whitespace 416..417 " "
+    text/colon 417..418 ":"
+    space/whitespace 418..419 " "
+    text/name 419..422 "Set"
+    text/right_brace 422..423 "}"
+    space/whitespace 423..424 " "
+    text/arrow 424..427 "\xe2\x86\x92"
+    space/whitespace 427..428 " "
+    text/name 428..434 "Stream"
+    space/whitespace 434..435 " "
+    text/name 435..436 "A"
+    space/whitespace 436..437 " "
+    text/arrow 437..440 "\xe2\x86\x92"
+    space/whitespace 440..441 " "
+    text/name 441..442 "A"
+    space/newline 442..443 "\n"
+    text/name 443..449 "second"
+    space/whitespace 449..450 " "
+    text/left_paren 450..451 "("
+    text/name 451..455 "cons"
+    space/whitespace 455..456 " "
+    text/underscore 456..457 "_"
+    space/whitespace 457..458 " "
+    text/left_paren 458..459 "("
+    text/name 459..463 "cons"
+    space/whitespace 463..464 " "
+    text/name 464..465 "x"
+    space/whitespace 465..466 " "
+    text/underscore 466..467 "_"
+    text/right_paren 467..468 ")"
+    text/right_paren 468..469 ")"
+    space/whitespace 469..470 " "
+    text/equals 470..471 "="
+    space/whitespace 471..472 " "
+    text/name 472..473 "x"
+    space/newline 473..474 "\n"
+concrete
+  preamble
+    pragma anchor 0..29
+  module_header
+    name/ident 172..207
+  open_import anchor 352..356
+    module/ident 364..403
+  signature explicit anchor 405..411
+    name 405..411
+    type/pi 414..442
+      binding implicit
+        name 415..416
+        type/ident 419..422
+      body/arrow 428..442
+        domain/raw_app 428..436
+          argument/ident 428..434
+          argument/ident 435..436
+        codomain/ident 441..442
+  clause anchor 443..449
+    lhs/raw_app 443..469
+      argument/ident 443..449
+      argument/paren 450..469
+        body/raw_app 451..468
+          argument/ident 451..455
+          argument/underscore 456..457
+          argument/paren 458..468
+            body/raw_app 459..467
+              argument/ident 459..463
+              argument/ident 464..465
+              argument/underscore 466..467
+    rhs/ident 472..473

@@ -1,0 +1,3 @@
+== features/ch19_built_ins/ex40_rewriting_relation.agda
+exit 1
+features/ch19_built_ins/ex40_rewriting_relation.agda:1:1: native: expected a top-level main

@@ -1,0 +1,120 @@
+== features/ch45_cubical/ex05_typed_lambda_not_path.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..364
+    comment/pragma 0..25 "{-# OPTIONS --cubical #-}"
+    space/newline 25..26 "\n"
+    comment/line_comment 26..64 "-- feature: cubical/interval-and-paths"
+    space/newline 64..65 "\n"
+    comment/line_comment 65..82 "-- expect: reject"
+    space/newline 82..83 "\n"
+    comment/line_comment 83..123 "-- agda-error: (i : I) \xe2\x86\x92 A !=< x \xe2\x89\xa1 x"
+    space/newline 123..124 "\n"
+    text/keyword 124..130 "module"
+    space/whitespace 130..131 " "
+    text/name 131..143 "ch45_cubical"
+    text/dot 143..144 "."
+    text/name 144..170 "ex05_typed_lambda_not_path"
+    space/whitespace 170..171 " "
+    text/keyword 171..176 "where"
+    space/newline 176..177 "\n"
+    space/newline 177..178 "\n"
+    comment/line_comment 178..250 "-- Typed lambdas are reserved for functions, so they cannot form a path."
+    space/newline 250..251 "\n"
+    space/newline 251..252 "\n"
+    text/keyword 252..256 "open"
+    space/whitespace 256..257 " "
+    text/keyword 257..263 "import"
+    space/whitespace 263..264 " "
+    text/name 264..276 "ch45_cubical"
+    text/dot 276..277 "."
+    text/name 277..293 "ex01_path_basics"
+    space/newline 293..294 "\n"
+    space/newline 294..295 "\n"
+    text/name 295..299 "stay"
+    space/whitespace 299..300 " "
+    text/colon 300..301 ":"
+    space/whitespace 301..302 " "
+    text/left_brace 302..303 "{"
+    text/name 303..304 "A"
+    space/whitespace 304..305 " "
+    text/colon 305..306 ":"
+    space/whitespace 306..307 " "
+    text/name 307..310 "Set"
+    text/right_brace 310..311 "}"
+    space/whitespace 311..312 " "
+    text/left_brace 312..313 "{"
+    text/name 313..314 "x"
+    space/whitespace 314..315 " "
+    text/colon 315..316 ":"
+    space/whitespace 316..317 " "
+    text/name 317..318 "A"
+    text/right_brace 318..319 "}"
+    space/whitespace 319..320 " "
+    text/arrow 320..323 "\xe2\x86\x92"
+    space/whitespace 323..324 " "
+    text/name 324..325 "x"
+    space/whitespace 325..326 " "
+    text/name 326..329 "\xe2\x89\xa1"
+    space/whitespace 329..330 " "
+    text/name 330..331 "x"
+    space/newline 331..332 "\n"
+    text/name 332..336 "stay"
+    space/whitespace 336..337 " "
+    text/left_brace 337..338 "{"
+    text/name 338..339 "x"
+    space/whitespace 339..340 " "
+    text/equals 340..341 "="
+    space/whitespace 341..342 " "
+    text/name 342..343 "x"
+    text/right_brace 343..344 "}"
+    space/whitespace 344..345 " "
+    text/equals 345..346 "="
+    space/whitespace 346..347 " "
+    text/lambda 347..349 "\xce\xbb"
+    space/whitespace 349..350 " "
+    text/left_paren 350..351 "("
+    text/name 351..352 "i"
+    space/whitespace 352..353 " "
+    text/colon 353..354 ":"
+    space/whitespace 354..355 " "
+    text/name 355..356 "I"
+    text/right_paren 356..357 ")"
+    space/whitespace 357..358 " "
+    text/arrow 358..361 "\xe2\x86\x92"
+    space/whitespace 361..362 " "
+    text/name 362..363 "x"
+    space/newline 363..364 "\n"
+concrete
+  preamble
+    pragma anchor 0..25
+  module_header
+    name/ident 131..170
+  open_import anchor 252..256
+    module/ident 264..293
+  signature explicit anchor 295..299
+    name 295..299
+    type/pi 302..331
+      binding implicit
+        name 303..304
+        type/ident 307..310
+      binding implicit
+        name 313..314
+        type/ident 317..318
+      body/raw_app 324..331
+        argument/ident 324..325
+        argument/ident 326..329
+        argument/ident 330..331
+  clause anchor 332..336
+    lhs/raw_app 332..344
+      argument/ident 332..336
+      argument/braces 337..344
+        body/named 338..343
+          name 338..339
+          value/ident 342..343
+    rhs/lambda 347..363
+      binding explicit
+        name 351..352
+        type/ident 355..356
+      body/ident 362..363

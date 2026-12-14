@@ -1,0 +1,11 @@
+== features/ch32_without_k/ex15_small_equality.agda
+exit 0
+agx-ir hir v2
+module ch32_without_k.ex15_small_equality [bytes=348, own=2, checked=2]
+
+data @ch32_without_k.ex15_small_equality._≡₀_ : {ℓ : @Level} → {A : Set[%0]} → (x : %0) → (_ : %1) → Set[@lzero] [params=3, indices=1, eta=false, defined=true] {
+  constructors [#ch32_without_k.ex15_small_equality.refl]
+  positive [true, true, false]
+}
+
+ctor #ch32_without_k.ex15_small_equality.refl : {ℓ : @Level} → {A : Set[%0]} → {x : %0} → @ch32_without_k.ex15_small_equality._≡₀_ %2 %1 %0 %0 [data=@ch32_without_k.ex15_small_equality._≡₀_, ordinal=0, params=3, fields=0]

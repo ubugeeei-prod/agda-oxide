@@ -1,0 +1,3 @@
+== features/ch50_foreign_function_interface/ex06_compiled_axiom_has_no_value.agda
+exit 1
+features/ch50_foreign_function_interface/ex06_compiled_axiom_has_no_value.agda:18:14: typing: answer ≡ answer !=< answer ≡ 42

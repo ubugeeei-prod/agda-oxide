@@ -1,0 +1,27 @@
+== features/ch02_core_language/ex11_grammar_terms.agda
+exit 0
+agx-ir hir v2
+module ch02_core_language.ex11_grammar_terms [bytes=514, own=5, checked=5]
+
+data @ch02_core_language.ex11_grammar_terms.Wrap : (A : Set[@lzero]) → Set[@lzero] [params=1, indices=0, eta=false, defined=true] {
+  constructors [#ch02_core_language.ex11_grammar_terms.wrap]
+  positive [true]
+}
+
+ctor #ch02_core_language.ex11_grammar_terms.wrap : {A : Set[@lzero]} → (_ : %0) → @ch02_core_language.ex11_grammar_terms.Wrap %1 [data=@ch02_core_language.ex11_grammar_terms.Wrap, ordinal=0, params=1, fields=1]
+
+fn @ch02_core_language.ex11_grammar_terms.apply : (A : Set[@lzero]) → (B : Set[@lzero]) → (_ : (_ : %1) → %1) → (_ : %2) → %2 {
+  bind
+  bind
+  bind
+  bind
+  return %1 %0
+}
+
+fn @ch02_core_language.ex11_grammar_terms.example : (A : Set[@lzero]) → (_ : %0) → @ch02_core_language.ex11_grammar_terms.Wrap %1 {
+  return λ (A) → λ (x) → @ch02_core_language.ex11_grammar_terms.apply %1 (@ch02_core_language.ex11_grammar_terms.Wrap %1) #ch02_core_language.ex11_grammar_terms.wrap %0
+}
+
+fn @ch02_core_language.ex11_grammar_terms.sort : Set[@lsuc @lzero] {
+  return Set[@lzero]
+}

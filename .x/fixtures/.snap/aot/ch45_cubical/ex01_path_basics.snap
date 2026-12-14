@@ -1,0 +1,3 @@
+== features/ch45_cubical/ex01_path_basics.agda
+exit 1
+features/ch45_cubical/ex01_path_basics.agda:1:1: native: expected a top-level main

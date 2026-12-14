@@ -1,0 +1,74 @@
+== features/ch33_safe_agda/ex11_eta_pragma.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..351
+    comment/pragma 0..22 "{-# OPTIONS --safe #-}"
+    space/newline 22..23 "\n"
+    comment/line_comment 23..55 "-- feature: safe_agda/eta_pragma"
+    space/newline 55..56 "\n"
+    comment/line_comment 56..73 "-- expect: reject"
+    space/newline 73..74 "\n"
+    comment/line_comment 74..126 "-- agda-error: Cannot use ETA pragma with safe flag."
+    space/newline 126..127 "\n"
+    comment/line_comment 127..200 "-- ETA can force eta-equality on an unguarded recursive record, which can"
+    space/newline 200..201 "\n"
+    comment/line_comment 201..219 "-- make Agda loop."
+    space/newline 219..220 "\n"
+    text/keyword 220..226 "module"
+    space/whitespace 226..227 " "
+    text/name 227..241 "ch33_safe_agda"
+    text/dot 241..242 "."
+    text/name 242..257 "ex11_eta_pragma"
+    space/whitespace 257..258 " "
+    text/keyword 258..263 "where"
+    space/newline 263..264 "\n"
+    space/newline 264..265 "\n"
+    text/keyword 265..271 "record"
+    space/whitespace 271..272 " "
+    text/name 272..273 "R"
+    space/whitespace 273..274 " "
+    text/colon 274..275 ":"
+    space/whitespace 275..276 " "
+    text/name 276..279 "Set"
+    space/whitespace 279..280 " "
+    text/keyword 280..285 "where"
+    space/newline 285..286 "\n"
+    space/whitespace 286..288 "  "
+    text/keyword 288..297 "inductive"
+    space/newline 297..298 "\n"
+    space/whitespace 298..300 "  "
+    text/keyword 300..311 "constructor"
+    space/whitespace 311..312 " "
+    text/name 312..316 "wrap"
+    space/newline 316..317 "\n"
+    space/whitespace 317..319 "  "
+    text/keyword 319..324 "field"
+    space/whitespace 324..325 " "
+    text/name 325..331 "unwrap"
+    space/whitespace 331..332 " "
+    text/colon 332..333 ":"
+    space/whitespace 333..334 " "
+    text/name 334..335 "R"
+    space/newline 335..336 "\n"
+    space/newline 336..337 "\n"
+    comment/pragma 337..350 "{-# ETA R #-}"
+    space/newline 350..351 "\n"
+concrete
+  preamble
+    pragma anchor 0..22
+  module_header
+    name/ident 227..257
+  record anchor 265..271
+    name 272..273
+    type/ident 276..279
+    record_body
+      record_directive anchor 288..297
+        name 288..297
+      record_constructor anchor 300..311
+        name 312..316
+      block field anchor 319..324
+        signature explicit anchor 325..331
+          name 325..331
+          type/ident 334..335
+  pragma anchor 337..350

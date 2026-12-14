@@ -1,0 +1,3 @@
+== features/ch33_safe_agda/ex15_irrelevant_projections.agda
+exit 1
+features/ch33_safe_agda/ex15_irrelevant_projections.agda:1:1: typing: [SafeFlagPragma] The --safe mode does not allow OPTIONS pragma --irrelevant-projections

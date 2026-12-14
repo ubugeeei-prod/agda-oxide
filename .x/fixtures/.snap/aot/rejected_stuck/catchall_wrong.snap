@@ -1,0 +1,3 @@
+== rejected/stuck/catchall_wrong.agda
+exit 1
+rejected/stuck/catchall_wrong.agda:14:11: typing: f n ≡ f n !=< f n ≡ false

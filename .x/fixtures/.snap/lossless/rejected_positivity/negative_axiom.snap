@@ -1,0 +1,72 @@
+== rejected/positivity/negative_axiom.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..171
+    comment/line_comment 0..68 "-- Pinned Agda 2.8.0 rejects this module with [NotStrictlyPositive]."
+    space/newline 68..69 "\n"
+    space/newline 69..70 "\n"
+    text/keyword 70..76 "module"
+    space/whitespace 76..77 " "
+    text/name 77..91 "negative_axiom"
+    space/whitespace 91..92 " "
+    text/keyword 92..97 "where"
+    space/newline 97..98 "\n"
+    space/newline 98..99 "\n"
+    text/keyword 99..108 "postulate"
+    space/newline 108..109 "\n"
+    space/whitespace 109..111 "  "
+    text/name 111..112 "F"
+    space/whitespace 112..113 " "
+    text/colon 113..114 ":"
+    space/whitespace 114..115 " "
+    text/name 115..118 "Set"
+    space/whitespace 118..119 " "
+    text/arrow 119..122 "\xe2\x86\x92"
+    space/whitespace 122..123 " "
+    text/name 123..126 "Set"
+    space/newline 126..127 "\n"
+    space/newline 127..128 "\n"
+    text/keyword 128..132 "data"
+    space/whitespace 132..133 " "
+    text/name 133..136 "Bad"
+    space/whitespace 136..137 " "
+    text/colon 137..138 ":"
+    space/whitespace 138..139 " "
+    text/name 139..142 "Set"
+    space/whitespace 142..143 " "
+    text/keyword 143..148 "where"
+    space/newline 148..149 "\n"
+    space/whitespace 149..151 "  "
+    text/name 151..154 "bad"
+    space/whitespace 154..155 " "
+    text/colon 155..156 ":"
+    space/whitespace 156..157 " "
+    text/name 157..158 "F"
+    space/whitespace 158..159 " "
+    text/name 159..162 "Bad"
+    space/whitespace 162..163 " "
+    text/arrow 163..166 "\xe2\x86\x92"
+    space/whitespace 166..167 " "
+    text/name 167..170 "Bad"
+    space/newline 170..171 "\n"
+concrete
+  module_header
+    name/ident 77..91
+  block postulate anchor 99..108
+    signature explicit anchor 111..112
+      name 111..112
+      type/arrow 115..126
+        domain/ident 115..118
+        codomain/ident 123..126
+  data anchor 128..132
+    name 133..136
+    type/ident 139..142
+    constructors
+      signature explicit anchor 151..154
+        name 151..154
+        type/arrow 157..170
+          domain/raw_app 157..162
+            argument/ident 157..158
+            argument/ident 159..162
+          codomain/ident 167..170

@@ -1,0 +1,133 @@
+== features/ch47_two_level/ex04_strict_to_fibrant.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..545
+    comment/pragma 0..39 "{-# OPTIONS --two-level --without-K #-}"
+    space/newline 39..40 "\n"
+    comment/line_comment 40..73 "-- feature: two-level/elimination"
+    space/newline 73..74 "\n"
+    comment/line_comment 74..91 "-- expect: accept"
+    space/newline 91..92 "\n"
+    comment/line_comment 92..159 "-- note: adapted from the Agda user manual (two-level), MIT license"
+    space/newline 159..160 "\n"
+    text/keyword 160..166 "module"
+    space/whitespace 166..167 " "
+    text/name 167..181 "ch47_two_level"
+    text/dot 181..182 "."
+    text/name 182..204 "ex04_strict_to_fibrant"
+    space/whitespace 204..205 " "
+    text/keyword 205..210 "where"
+    space/newline 210..211 "\n"
+    space/newline 211..212 "\n"
+    comment/line_comment 212..285 "-- Strictly equal elements are also equal in the inner sense: matching on"
+    space/newline 285..286 "\n"
+    comment/line_comment 286..340 "-- the strict equality is allowed for an inner motive."
+    space/newline 340..341 "\n"
+    space/newline 341..342 "\n"
+    text/keyword 342..346 "open"
+    space/whitespace 346..347 " "
+    text/keyword 347..353 "import"
+    space/whitespace 353..354 " "
+    text/name 354..368 "ch47_two_level"
+    text/dot 368..369 "."
+    text/name 369..389 "ex01_strict_universe"
+    space/newline 389..390 "\n"
+    text/keyword 390..394 "open"
+    space/whitespace 394..395 " "
+    text/keyword 395..401 "import"
+    space/whitespace 401..402 " "
+    text/name 402..416 "ch47_two_level"
+    text/dot 416..417 "."
+    text/name 417..439 "ex02_strict_equalities"
+    space/newline 439..440 "\n"
+    space/newline 440..441 "\n"
+    text/name 441..454 "strictToInner"
+    space/whitespace 454..455 " "
+    text/colon 455..456 ":"
+    space/whitespace 456..457 " "
+    text/left_brace 457..458 "{"
+    text/name 458..459 "A"
+    space/whitespace 459..460 " "
+    text/colon 460..461 ":"
+    space/whitespace 461..462 " "
+    text/name 462..465 "Set"
+    text/right_brace 465..466 "}"
+    space/whitespace 466..467 " "
+    text/left_brace 467..468 "{"
+    text/name 468..469 "x"
+    space/whitespace 469..470 " "
+    text/name 470..471 "y"
+    space/whitespace 471..472 " "
+    text/colon 472..473 ":"
+    space/whitespace 473..474 " "
+    text/name 474..479 "Outer"
+    space/whitespace 479..480 " "
+    text/name 480..481 "A"
+    text/right_brace 481..482 "}"
+    space/whitespace 482..483 " "
+    text/arrow 483..486 "\xe2\x86\x92"
+    space/whitespace 486..487 " "
+    text/name 487..488 "x"
+    space/whitespace 488..489 " "
+    text/name 489..494 "\xe2\x89\xa1\xcb\xa2"
+    space/whitespace 494..495 " "
+    text/name 495..496 "y"
+    space/whitespace 496..497 " "
+    text/arrow 497..500 "\xe2\x86\x92"
+    space/whitespace 500..501 " "
+    text/name 501..504 "\xe2\x86\x93"
+    space/whitespace 504..505 " "
+    text/name 505..506 "x"
+    space/whitespace 506..507 " "
+    text/name 507..510 "\xe2\x89\xa1"
+    space/whitespace 510..511 " "
+    text/name 511..514 "\xe2\x86\x93"
+    space/whitespace 514..515 " "
+    text/name 515..516 "y"
+    space/newline 516..517 "\n"
+    text/name 517..530 "strictToInner"
+    space/whitespace 530..531 " "
+    text/name 531..537 "refl\xcb\xa2"
+    space/whitespace 537..538 " "
+    text/equals 538..539 "="
+    space/whitespace 539..540 " "
+    text/name 540..544 "refl"
+    space/newline 544..545 "\n"
+concrete
+  preamble
+    pragma anchor 0..39
+  module_header
+    name/ident 167..204
+  open_import anchor 342..346
+    module/ident 354..389
+  open_import anchor 390..394
+    module/ident 402..439
+  signature explicit anchor 441..454
+    name 441..454
+    type/pi 457..516
+      binding implicit
+        name 458..459
+        type/ident 462..465
+      binding implicit
+        name 468..469
+        name 470..471
+        type/raw_app 474..481
+          argument/ident 474..479
+          argument/ident 480..481
+      body/arrow 487..516
+        domain/raw_app 487..496
+          argument/ident 487..488
+          argument/ident 489..494
+          argument/ident 495..496
+        codomain/raw_app 501..516
+          argument/ident 501..504
+          argument/ident 505..506
+          argument/ident 507..510
+          argument/ident 511..514
+          argument/ident 515..516
+  clause anchor 517..530
+    lhs/raw_app 517..537
+      argument/ident 517..530
+      argument/ident 531..537
+    rhs/ident 540..544

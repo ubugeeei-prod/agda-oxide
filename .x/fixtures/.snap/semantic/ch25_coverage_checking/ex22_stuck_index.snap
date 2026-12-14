@@ -1,0 +1,3 @@
+== features/ch25_coverage_checking/ex22_stuck_index.agda
+exit 1
+features/ch25_coverage_checking/ex22_stuck_index.agda:12:15: typing: cannot decide whether the constructor refl applies: 0 ≟ n + m

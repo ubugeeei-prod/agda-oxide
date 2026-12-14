@@ -1,0 +1,125 @@
+== features/ch50_foreign_function_interface/ex05_postulated_functions.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..800
+    comment/line_comment 0..51 "-- feature: foreign-function-interface/compile-code"
+    space/newline 51..52 "\n"
+    comment/line_comment 52..69 "-- expect: accept"
+    space/newline 69..70 "\n"
+    comment/line_comment 70..154 "-- note: adapted from the Agda user manual (foreign-function-interface), MIT license"
+    space/newline 154..155 "\n"
+    text/keyword 155..161 "module"
+    space/whitespace 161..162 " "
+    text/name 162..193 "ch50_foreign_function_interface"
+    text/dot 193..194 "."
+    text/name 194..219 "ex05_postulated_functions"
+    space/whitespace 219..220 " "
+    text/keyword 220..225 "where"
+    space/newline 225..226 "\n"
+    space/newline 226..227 "\n"
+    comment/line_comment 227..299 "-- Haskell functions are bound to postulates. At type-checking time they"
+    space/newline 299..300 "\n"
+    comment/line_comment 300..370 "-- remain postulates; only compiled code runs the Haskell definitions."
+    space/newline 370..371 "\n"
+    space/newline 371..372 "\n"
+    text/keyword 372..376 "open"
+    space/whitespace 376..377 " "
+    text/keyword 377..383 "import"
+    space/whitespace 383..384 " "
+    text/name 384..388 "Agda"
+    text/dot 388..389 "."
+    text/name 389..396 "Builtin"
+    text/dot 396..397 "."
+    text/name 397..399 "IO"
+    space/newline 399..400 "\n"
+    text/keyword 400..404 "open"
+    space/whitespace 404..405 " "
+    text/keyword 405..411 "import"
+    space/whitespace 411..412 " "
+    text/name 412..416 "Agda"
+    text/dot 416..417 "."
+    text/name 417..424 "Builtin"
+    text/dot 424..425 "."
+    text/name 425..431 "String"
+    space/newline 431..432 "\n"
+    text/keyword 432..436 "open"
+    space/whitespace 436..437 " "
+    text/keyword 437..443 "import"
+    space/whitespace 443..444 " "
+    text/name 444..448 "Agda"
+    text/dot 448..449 "."
+    text/name 449..456 "Builtin"
+    text/dot 456..457 "."
+    text/name 457..461 "Unit"
+    space/newline 461..462 "\n"
+    text/keyword 462..466 "open"
+    space/whitespace 466..467 " "
+    text/keyword 467..473 "import"
+    space/whitespace 473..474 " "
+    text/name 474..505 "ch50_foreign_function_interface"
+    text/dot 505..506 "."
+    text/name 506..530 "ex02_haskell_handle_type"
+    space/newline 530..531 "\n"
+    space/newline 531..532 "\n"
+    comment/pragma 532..626 "{-# FOREIGN GHC\n  import qualified Data.Text.IO as Text\n  import qualified System.IO as IO\n#-}"
+    space/newline 626..627 "\n"
+    space/newline 627..628 "\n"
+    text/keyword 628..637 "postulate"
+    space/newline 637..638 "\n"
+    space/whitespace 638..640 "  "
+    text/name 640..646 "stdout"
+    space/whitespace 646..650 "    "
+    text/colon 650..651 ":"
+    space/whitespace 651..652 " "
+    text/name 652..662 "FileHandle"
+    space/newline 662..663 "\n"
+    space/whitespace 663..665 "  "
+    text/name 665..674 "hPutStrLn"
+    space/whitespace 674..675 " "
+    text/colon 675..676 ":"
+    space/whitespace 676..677 " "
+    text/name 677..687 "FileHandle"
+    space/whitespace 687..688 " "
+    text/arrow 688..691 "\xe2\x86\x92"
+    space/whitespace 691..692 " "
+    text/name 692..698 "String"
+    space/whitespace 698..699 " "
+    text/arrow 699..702 "\xe2\x86\x92"
+    space/whitespace 702..703 " "
+    text/name 703..705 "IO"
+    space/whitespace 705..706 " "
+    text/name 706..709 "\xe2\x8a\xa4"
+    space/newline 709..710 "\n"
+    space/newline 710..711 "\n"
+    comment/pragma 711..752 "{-# COMPILE GHC stdout    = IO.stdout #-}"
+    space/newline 752..753 "\n"
+    comment/pragma 753..799 "{-# COMPILE GHC hPutStrLn = Text.hPutStrLn #-}"
+    space/newline 799..800 "\n"
+concrete
+  module_header
+    name/ident 162..219
+  open_import anchor 372..376
+    module/ident 384..399
+  open_import anchor 400..404
+    module/ident 412..431
+  open_import anchor 432..436
+    module/ident 444..461
+  open_import anchor 462..466
+    module/ident 474..530
+  pragma anchor 532..626
+  block postulate anchor 628..637
+    signature explicit anchor 640..646
+      name 640..646
+      type/ident 652..662
+    signature explicit anchor 665..674
+      name 665..674
+      type/arrow 677..709
+        domain/ident 677..687
+        codomain/arrow 692..709
+          domain/ident 692..698
+          codomain/raw_app 703..709
+            argument/ident 703..705
+            argument/ident 706..709
+  pragma anchor 711..752
+  pragma anchor 753..799

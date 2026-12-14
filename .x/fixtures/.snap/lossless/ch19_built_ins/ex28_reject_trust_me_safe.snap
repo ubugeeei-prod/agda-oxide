@@ -1,0 +1,44 @@
+== features/ch19_built_ins/ex28_reject_trust_me_safe.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..330
+    comment/pragma 0..22 "{-# OPTIONS --safe #-}"
+    space/newline 22..23 "\n"
+    comment/line_comment 23..62 "-- feature: built_ins/equality/trust_me"
+    space/newline 62..63 "\n"
+    comment/line_comment 63..80 "-- expect: reject"
+    space/newline 80..81 "\n"
+    comment/line_comment 81..159 "-- agda-error: Importing module Agda.Builtin.TrustMe not using the --safe flag"
+    space/newline 159..160 "\n"
+    text/keyword 160..166 "module"
+    space/whitespace 166..167 " "
+    text/name 167..181 "ch19_built_ins"
+    text/dot 181..182 "."
+    text/name 182..207 "ex28_reject_trust_me_safe"
+    space/whitespace 207..208 " "
+    text/keyword 208..213 "where"
+    space/newline 213..214 "\n"
+    space/newline 214..215 "\n"
+    comment/line_comment 215..288 "-- `Agda.Builtin.TrustMe` is not safe, so a `--safe` module cannot import"
+    space/newline 288..289 "\n"
+    comment/line_comment 289..295 "-- it."
+    space/newline 295..296 "\n"
+    space/newline 296..297 "\n"
+    text/keyword 297..301 "open"
+    space/whitespace 301..302 " "
+    text/keyword 302..308 "import"
+    space/whitespace 308..309 " "
+    text/name 309..313 "Agda"
+    text/dot 313..314 "."
+    text/name 314..321 "Builtin"
+    text/dot 321..322 "."
+    text/name 322..329 "TrustMe"
+    space/newline 329..330 "\n"
+concrete
+  preamble
+    pragma anchor 0..22
+  module_header
+    name/ident 167..207
+  open_import anchor 297..301
+    module/ident 309..329

@@ -1,0 +1,159 @@
+== features/ch32_without_k/ex03_axiom_k.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..501
+    comment/pragma 0..27 "{-# OPTIONS --without-K #-}"
+    space/newline 27..28 "\n"
+    comment/line_comment 28..66 "-- feature: without_k/pattern_matching"
+    space/newline 66..67 "\n"
+    comment/line_comment 67..84 "-- expect: reject"
+    space/newline 84..85 "\n"
+    comment/line_comment 85..129 "-- agda-error: [SplitError.UnificationStuck]"
+    space/newline 129..130 "\n"
+    comment/line_comment 130..200 "-- Matching `refl` on `x \xe2\x89\xa1 x` needs the deletion rule `x = x`, which"
+    space/newline 200..201 "\n"
+    comment/line_comment 201..247 "-- --without-K forbids, so K is not definable."
+    space/newline 247..248 "\n"
+    comment/line_comment 248..315 "-- note: adapted from the Agda user manual (without-k), MIT license"
+    space/newline 315..316 "\n"
+    text/keyword 316..322 "module"
+    space/whitespace 322..323 " "
+    text/name 323..337 "ch32_without_k"
+    text/dot 337..338 "."
+    text/name 338..350 "ex03_axiom_k"
+    space/whitespace 350..351 " "
+    text/keyword 351..356 "where"
+    space/newline 356..357 "\n"
+    space/newline 357..358 "\n"
+    text/keyword 358..362 "open"
+    space/whitespace 362..363 " "
+    text/keyword 363..369 "import"
+    space/whitespace 369..370 " "
+    text/name 370..374 "Agda"
+    text/dot 374..375 "."
+    text/name 375..382 "Builtin"
+    text/dot 382..383 "."
+    text/name 383..391 "Equality"
+    space/newline 391..392 "\n"
+    space/newline 392..393 "\n"
+    text/name 393..394 "K"
+    space/whitespace 394..395 " "
+    text/colon 395..396 ":"
+    space/whitespace 396..397 " "
+    text/left_brace 397..398 "{"
+    text/name 398..399 "A"
+    space/whitespace 399..400 " "
+    text/colon 400..401 ":"
+    space/whitespace 401..402 " "
+    text/name 402..405 "Set"
+    text/right_brace 405..406 "}"
+    space/whitespace 406..407 " "
+    text/left_brace 407..408 "{"
+    text/name 408..409 "x"
+    space/whitespace 409..410 " "
+    text/colon 410..411 ":"
+    space/whitespace 411..412 " "
+    text/name 412..413 "A"
+    text/right_brace 413..414 "}"
+    space/whitespace 414..415 " "
+    text/left_paren 415..416 "("
+    text/name 416..417 "P"
+    space/whitespace 417..418 " "
+    text/colon 418..419 ":"
+    space/whitespace 419..420 " "
+    text/name 420..421 "x"
+    space/whitespace 421..422 " "
+    text/name 422..425 "\xe2\x89\xa1"
+    space/whitespace 425..426 " "
+    text/name 426..427 "x"
+    space/whitespace 427..428 " "
+    text/arrow 428..431 "\xe2\x86\x92"
+    space/whitespace 431..432 " "
+    text/name 432..435 "Set"
+    text/right_paren 435..436 ")"
+    space/whitespace 436..437 " "
+    text/arrow 437..440 "\xe2\x86\x92"
+    space/newline 440..441 "\n"
+    space/whitespace 441..445 "    "
+    text/name 445..446 "P"
+    space/whitespace 446..447 " "
+    text/name 447..451 "refl"
+    space/whitespace 451..452 " "
+    text/arrow 452..455 "\xe2\x86\x92"
+    space/whitespace 455..456 " "
+    text/left_paren 456..457 "("
+    text/name 457..462 "x\xe2\x89\xa1x"
+    space/whitespace 462..463 " "
+    text/colon 463..464 ":"
+    space/whitespace 464..465 " "
+    text/name 465..466 "x"
+    space/whitespace 466..467 " "
+    text/name 467..470 "\xe2\x89\xa1"
+    space/whitespace 470..471 " "
+    text/name 471..472 "x"
+    text/right_paren 472..473 ")"
+    space/whitespace 473..474 " "
+    text/arrow 474..477 "\xe2\x86\x92"
+    space/whitespace 477..478 " "
+    text/name 478..479 "P"
+    space/whitespace 479..480 " "
+    text/name 480..485 "x\xe2\x89\xa1x"
+    space/newline 485..486 "\n"
+    text/name 486..487 "K"
+    space/whitespace 487..488 " "
+    text/name 488..489 "P"
+    space/whitespace 489..490 " "
+    text/name 490..491 "p"
+    space/whitespace 491..492 " "
+    text/name 492..496 "refl"
+    space/whitespace 496..497 " "
+    text/equals 497..498 "="
+    space/whitespace 498..499 " "
+    text/name 499..500 "p"
+    space/newline 500..501 "\n"
+concrete
+  preamble
+    pragma anchor 0..27
+  module_header
+    name/ident 323..350
+  open_import anchor 358..362
+    module/ident 370..391
+  signature explicit anchor 393..394
+    name 393..394
+    type/pi 397..485
+      binding implicit
+        name 398..399
+        type/ident 402..405
+      binding implicit
+        name 408..409
+        type/ident 412..413
+      binding explicit
+        name 416..417
+        type/arrow 420..435
+          domain/raw_app 420..427
+            argument/ident 420..421
+            argument/ident 422..425
+            argument/ident 426..427
+          codomain/ident 432..435
+      body/arrow 445..485
+        domain/raw_app 445..451
+          argument/ident 445..446
+          argument/ident 447..451
+        codomain/pi 456..485
+          binding explicit
+            name 457..462
+            type/raw_app 465..472
+              argument/ident 465..466
+              argument/ident 467..470
+              argument/ident 471..472
+          body/raw_app 478..485
+            argument/ident 478..479
+            argument/ident 480..485
+  clause anchor 486..487
+    lhs/raw_app 486..496
+      argument/ident 486..487
+      argument/ident 488..489
+      argument/ident 490..491
+      argument/ident 492..496
+    rhs/ident 499..500

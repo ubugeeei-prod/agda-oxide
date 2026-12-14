@@ -1,0 +1,3 @@
+== features/ch17_patternsynonyms/ex05_reject_repeated_binder.agda
+exit 1
+features/ch17_patternsynonyms/ex05_reject_repeated_binder.agda:13:24: typing: the parameter x is used twice

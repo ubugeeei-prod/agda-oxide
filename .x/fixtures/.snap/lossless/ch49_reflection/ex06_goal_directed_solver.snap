@@ -1,0 +1,249 @@
+== features/ch49_reflection/ex06_goal_directed_solver.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..714
+    comment/line_comment 0..29 "-- feature: reflection/macros"
+    space/newline 29..30 "\n"
+    comment/line_comment 30..47 "-- expect: accept"
+    space/newline 47..48 "\n"
+    comment/line_comment 48..116 "-- note: adapted from the Agda user manual (reflection), MIT license"
+    space/newline 116..117 "\n"
+    text/keyword 117..123 "module"
+    space/whitespace 123..124 " "
+    text/name 124..139 "ch49_reflection"
+    text/dot 139..140 "."
+    text/name 140..165 "ex06_goal_directed_solver"
+    space/whitespace 165..166 " "
+    text/keyword 166..171 "where"
+    space/newline 171..172 "\n"
+    space/newline 172..173 "\n"
+    comment/line_comment 173..246 "-- A macro can inspect the type of its hole with `inferType` and choose a"
+    space/newline 246..247 "\n"
+    comment/line_comment 247..314 "-- term for it. This one fills any goal by applying an axiom to it."
+    space/newline 314..315 "\n"
+    space/newline 315..316 "\n"
+    text/keyword 316..320 "open"
+    space/whitespace 320..321 " "
+    text/keyword 321..327 "import"
+    space/whitespace 327..328 " "
+    text/name 328..332 "Agda"
+    text/dot 332..333 "."
+    text/name 333..340 "Builtin"
+    text/dot 340..341 "."
+    text/name 341..345 "List"
+    space/newline 345..346 "\n"
+    text/keyword 346..350 "open"
+    space/whitespace 350..351 " "
+    text/keyword 351..357 "import"
+    space/whitespace 357..358 " "
+    text/name 358..362 "Agda"
+    text/dot 362..363 "."
+    text/name 363..370 "Builtin"
+    text/dot 370..371 "."
+    text/name 371..381 "Reflection"
+    space/newline 381..382 "\n"
+    text/keyword 382..386 "open"
+    space/whitespace 386..387 " "
+    text/keyword 387..393 "import"
+    space/whitespace 393..394 " "
+    text/name 394..398 "Agda"
+    text/dot 398..399 "."
+    text/name 399..406 "Builtin"
+    text/dot 406..407 "."
+    text/name 407..411 "Unit"
+    space/newline 411..412 "\n"
+    space/newline 412..413 "\n"
+    text/keyword 413..422 "postulate"
+    space/newline 422..423 "\n"
+    space/whitespace 423..425 "  "
+    text/name 425..431 "oracle"
+    space/whitespace 431..432 " "
+    text/colon 432..433 ":"
+    space/whitespace 433..434 " "
+    text/left_paren 434..435 "("
+    text/name 435..436 "A"
+    space/whitespace 436..437 " "
+    text/colon 437..438 ":"
+    space/whitespace 438..439 " "
+    text/name 439..442 "Set"
+    text/right_paren 442..443 ")"
+    space/whitespace 443..444 " "
+    text/arrow 444..447 "\xe2\x86\x92"
+    space/whitespace 447..448 " "
+    text/name 448..449 "A"
+    space/newline 449..450 "\n"
+    space/newline 450..451 "\n"
+    text/keyword 451..456 "macro"
+    space/newline 456..457 "\n"
+    space/whitespace 457..459 "  "
+    text/name 459..467 "byOracle"
+    space/whitespace 467..468 " "
+    text/colon 468..469 ":"
+    space/whitespace 469..470 " "
+    text/name 470..474 "Term"
+    space/whitespace 474..475 " "
+    text/arrow 475..478 "\xe2\x86\x92"
+    space/whitespace 478..479 " "
+    text/name 479..481 "TC"
+    space/whitespace 481..482 " "
+    text/name 482..485 "\xe2\x8a\xa4"
+    space/newline 485..486 "\n"
+    space/whitespace 486..488 "  "
+    text/name 488..496 "byOracle"
+    space/whitespace 496..497 " "
+    text/name 497..501 "hole"
+    space/whitespace 501..502 " "
+    text/equals 502..503 "="
+    space/newline 503..504 "\n"
+    space/whitespace 504..508 "    "
+    text/name 508..514 "bindTC"
+    space/whitespace 514..515 " "
+    text/left_paren 515..516 "("
+    text/name 516..525 "inferType"
+    space/whitespace 525..526 " "
+    text/name 526..530 "hole"
+    text/right_paren 530..531 ")"
+    space/whitespace 531..532 " "
+    text/lambda 532..534 "\xce\xbb"
+    space/whitespace 534..535 " "
+    text/name 535..539 "goal"
+    space/whitespace 539..540 " "
+    text/arrow 540..543 "\xe2\x86\x92"
+    space/newline 543..544 "\n"
+    space/whitespace 544..548 "    "
+    text/name 548..553 "unify"
+    space/whitespace 553..554 " "
+    text/name 554..558 "hole"
+    space/whitespace 558..559 " "
+    text/left_paren 559..560 "("
+    text/name 560..563 "def"
+    space/whitespace 563..564 " "
+    text/left_paren 564..565 "("
+    text/keyword 565..570 "quote"
+    space/whitespace 570..571 " "
+    text/name 571..577 "oracle"
+    text/right_paren 577..578 ")"
+    space/newline 578..579 "\n"
+    space/whitespace 579..585 "      "
+    text/left_paren 585..586 "("
+    text/name 586..589 "arg"
+    space/whitespace 589..590 " "
+    text/left_paren 590..591 "("
+    text/name 591..599 "arg-info"
+    space/whitespace 599..600 " "
+    text/name 600..607 "visible"
+    space/whitespace 607..608 " "
+    text/left_paren 608..609 "("
+    text/name 609..617 "modality"
+    space/whitespace 617..618 " "
+    text/name 618..626 "relevant"
+    space/whitespace 626..627 " "
+    text/name 627..638 "quantity-\xcf\x89"
+    text/right_paren 638..639 ")"
+    text/right_paren 639..640 ")"
+    space/whitespace 640..641 " "
+    text/name 641..645 "goal"
+    space/whitespace 645..646 " "
+    text/name 646..649 "\xe2\x88\xb7"
+    space/whitespace 649..650 " "
+    text/name 650..652 "[]"
+    text/right_paren 652..653 ")"
+    text/right_paren 653..654 ")"
+    space/newline 654..655 "\n"
+    space/newline 655..656 "\n"
+    text/keyword 656..665 "postulate"
+    space/newline 665..666 "\n"
+    space/whitespace 666..668 "  "
+    text/name 668..674 "Secret"
+    space/whitespace 674..675 " "
+    text/colon 675..676 ":"
+    space/whitespace 676..677 " "
+    text/name 677..680 "Set"
+    space/newline 680..681 "\n"
+    space/newline 681..682 "\n"
+    text/name 682..687 "found"
+    space/whitespace 687..688 " "
+    text/colon 688..689 ":"
+    space/whitespace 689..690 " "
+    text/name 690..696 "Secret"
+    space/newline 696..697 "\n"
+    text/name 697..702 "found"
+    space/whitespace 702..703 " "
+    text/equals 703..704 "="
+    space/whitespace 704..705 " "
+    text/name 705..713 "byOracle"
+    space/newline 713..714 "\n"
+concrete
+  module_header
+    name/ident 124..165
+  open_import anchor 316..320
+    module/ident 328..345
+  open_import anchor 346..350
+    module/ident 358..381
+  open_import anchor 382..386
+    module/ident 394..411
+  block postulate anchor 413..422
+    signature explicit anchor 425..431
+      name 425..431
+      type/pi 434..449
+        binding explicit
+          name 435..436
+          type/ident 439..442
+        body/ident 448..449
+  block macro anchor 451..456
+    signature explicit anchor 459..467
+      name 459..467
+      type/arrow 470..485
+        domain/ident 470..474
+        codomain/raw_app 479..485
+          argument/ident 479..481
+          argument/ident 482..485
+    clause anchor 488..496
+      lhs/raw_app 488..501
+        argument/ident 488..496
+        argument/ident 497..501
+      rhs/raw_app 508..654
+        argument/ident 508..514
+        argument/paren 515..531
+          body/raw_app 516..530
+            argument/ident 516..525
+            argument/ident 526..530
+        argument/lambda 532..654
+          binding explicit
+            name 535..539
+          body/raw_app 548..654
+            argument/ident 548..553
+            argument/ident 554..558
+            argument/paren 559..654
+              body/raw_app 560..653
+                argument/ident 560..563
+                argument/paren 564..578
+                  body/raw_app 565..577
+                    argument/quote 565..570
+                    argument/ident 571..577
+                argument/paren 585..653
+                  body/raw_app 586..652
+                    argument/ident 586..589
+                    argument/paren 590..640
+                      body/raw_app 591..639
+                        argument/ident 591..599
+                        argument/ident 600..607
+                        argument/paren 608..639
+                          body/raw_app 609..638
+                            argument/ident 609..617
+                            argument/ident 618..626
+                            argument/ident 627..638
+                    argument/ident 641..645
+                    argument/ident 646..649
+                    argument/ident 650..652
+  block postulate anchor 656..665
+    signature explicit anchor 668..674
+      name 668..674
+      type/ident 677..680
+  signature explicit anchor 682..687
+    name 682..687
+    type/ident 690..696
+  clause anchor 697..702
+    lhs/ident 697..702
+    rhs/ident 705..713

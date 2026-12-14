@@ -1,0 +1,181 @@
+== features/ch23_withabstraction/ex22_rewriting_wrong_direction.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..485
+    comment/line_comment 0..36 "-- feature: with_abstraction/rewrite"
+    space/newline 36..37 "\n"
+    comment/line_comment 37..54 "-- expect: reject"
+    space/newline 54..55 "\n"
+    comment/line_comment 55..84 "-- agda-error: [UnequalTerms]"
+    space/newline 84..85 "\n"
+    comment/line_comment 85..159 "-- Rewriting replaces the left side of the equation by the right side; the"
+    space/newline 159..160 "\n"
+    comment/line_comment 160..213 "-- symmetric equation leaves the goal unchanged here."
+    space/newline 213..214 "\n"
+    text/keyword 214..220 "module"
+    space/whitespace 220..221 " "
+    text/name 221..241 "ch23_withabstraction"
+    text/dot 241..242 "."
+    text/name 242..272 "ex22_rewriting_wrong_direction"
+    space/whitespace 272..273 " "
+    text/keyword 273..278 "where"
+    space/newline 278..279 "\n"
+    space/newline 279..280 "\n"
+    text/keyword 280..284 "open"
+    space/whitespace 284..285 " "
+    text/keyword 285..291 "import"
+    space/whitespace 291..292 " "
+    text/name 292..296 "Agda"
+    text/dot 296..297 "."
+    text/name 297..304 "Builtin"
+    text/dot 304..305 "."
+    text/name 305..308 "Nat"
+    space/newline 308..309 "\n"
+    text/keyword 309..313 "open"
+    space/whitespace 313..314 " "
+    text/keyword 314..320 "import"
+    space/whitespace 320..321 " "
+    text/name 321..325 "Agda"
+    text/dot 325..326 "."
+    text/name 326..333 "Builtin"
+    text/dot 333..334 "."
+    text/name 334..342 "Equality"
+    space/newline 342..343 "\n"
+    space/newline 343..344 "\n"
+    text/keyword 344..353 "postulate"
+    space/newline 353..354 "\n"
+    space/whitespace 354..356 "  "
+    text/name 356..366 "zero-right"
+    space/whitespace 366..367 " "
+    text/colon 367..368 ":"
+    space/whitespace 368..369 " "
+    text/left_paren 369..370 "("
+    text/name 370..371 "a"
+    space/whitespace 371..372 " "
+    text/colon 372..373 ":"
+    space/whitespace 373..374 " "
+    text/name 374..377 "Nat"
+    text/right_paren 377..378 ")"
+    space/whitespace 378..379 " "
+    text/arrow 379..382 "\xe2\x86\x92"
+    space/whitespace 382..383 " "
+    text/name 383..384 "a"
+    space/whitespace 384..385 " "
+    text/name 385..388 "\xe2\x89\xa1"
+    space/whitespace 388..389 " "
+    text/name 389..390 "a"
+    space/whitespace 390..391 " "
+    text/name 391..392 "+"
+    space/whitespace 392..393 " "
+    text/decimal 393..394 "0"
+    space/newline 394..395 "\n"
+    space/whitespace 395..397 "  "
+    text/name 397..398 "P"
+    space/whitespace 398..399 " "
+    text/colon 399..400 ":"
+    space/whitespace 400..401 " "
+    text/name 401..404 "Nat"
+    space/whitespace 404..405 " "
+    text/arrow 405..408 "\xe2\x86\x92"
+    space/whitespace 408..409 " "
+    text/name 409..412 "Set"
+    space/newline 412..413 "\n"
+    space/newline 413..414 "\n"
+    text/name 414..417 "thm"
+    space/whitespace 417..418 " "
+    text/colon 418..419 ":"
+    space/whitespace 419..420 " "
+    text/left_paren 420..421 "("
+    text/name 421..422 "a"
+    space/whitespace 422..423 " "
+    text/colon 423..424 ":"
+    space/whitespace 424..425 " "
+    text/name 425..428 "Nat"
+    text/right_paren 428..429 ")"
+    space/whitespace 429..430 " "
+    text/arrow 430..433 "\xe2\x86\x92"
+    space/whitespace 433..434 " "
+    text/name 434..435 "P"
+    space/whitespace 435..436 " "
+    text/left_paren 436..437 "("
+    text/name 437..438 "a"
+    space/whitespace 438..439 " "
+    text/name 439..440 "+"
+    space/whitespace 440..441 " "
+    text/decimal 441..442 "0"
+    text/right_paren 442..443 ")"
+    space/whitespace 443..444 " "
+    text/arrow 444..447 "\xe2\x86\x92"
+    space/whitespace 447..448 " "
+    text/name 448..449 "P"
+    space/whitespace 449..450 " "
+    text/name 450..451 "a"
+    space/newline 451..452 "\n"
+    text/name 452..455 "thm"
+    space/whitespace 455..456 " "
+    text/name 456..457 "a"
+    space/whitespace 457..458 " "
+    text/name 458..459 "t"
+    space/whitespace 459..460 " "
+    text/keyword 460..467 "rewrite"
+    space/whitespace 467..468 " "
+    text/name 468..478 "zero-right"
+    space/whitespace 478..479 " "
+    text/name 479..480 "a"
+    space/whitespace 480..481 " "
+    text/equals 481..482 "="
+    space/whitespace 482..483 " "
+    text/name 483..484 "t"
+    space/newline 484..485 "\n"
+concrete
+  module_header
+    name/ident 221..272
+  open_import anchor 280..284
+    module/ident 292..308
+  open_import anchor 309..313
+    module/ident 321..342
+  block postulate anchor 344..353
+    signature explicit anchor 356..366
+      name 356..366
+      type/pi 369..394
+        binding explicit
+          name 370..371
+          type/ident 374..377
+        body/raw_app 383..394
+          argument/ident 383..384
+          argument/ident 385..388
+          argument/ident 389..390
+          argument/ident 391..392
+          argument/literal 393..394
+    signature explicit anchor 397..398
+      name 397..398
+      type/arrow 401..412
+        domain/ident 401..404
+        codomain/ident 409..412
+  signature explicit anchor 414..417
+    name 414..417
+    type/pi 420..451
+      binding explicit
+        name 421..422
+        type/ident 425..428
+      body/arrow 434..451
+        domain/raw_app 434..443
+          argument/ident 434..435
+          argument/paren 436..443
+            body/raw_app 437..442
+              argument/ident 437..438
+              argument/ident 439..440
+              argument/literal 441..442
+        codomain/raw_app 448..451
+          argument/ident 448..449
+          argument/ident 450..451
+  clause anchor 452..455
+    lhs/raw_app 452..459
+      argument/ident 452..455
+      argument/ident 456..457
+      argument/ident 458..459
+    rewrite/raw_app 468..480
+      argument/ident 468..478
+      argument/ident 479..480
+    rhs/ident 483..484

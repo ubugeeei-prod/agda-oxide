@@ -1,0 +1,18 @@
+== features/ch11_mutualrecursion/ex08_definition_hidden_parameters.agda
+exit 0
+agx-ir hir v2
+module ch11_mutualrecursion.ex08_definition_hidden_parameters [bytes=378, own=4, checked=4]
+
+data @ch11_mutualrecursion.ex08_definition_hidden_parameters.Wrap : {A : Set[@lzero]} → (a : %0) → Set[@lzero] [params=2, indices=0, eta=false, defined=true] {
+  constructors [#ch11_mutualrecursion.ex08_definition_hidden_parameters.wrap]
+  positive [true, true]
+}
+
+ctor #ch11_mutualrecursion.ex08_definition_hidden_parameters.wrap : {A : Set[@lzero]} → {a : %0} → @ch11_mutualrecursion.ex08_definition_hidden_parameters.Wrap %1 %0 [data=@ch11_mutualrecursion.ex08_definition_hidden_parameters.Wrap, ordinal=0, params=2, fields=0]
+
+data @ch11_mutualrecursion.ex08_definition_hidden_parameters.Tagged : {A : Set[@lzero]} → (a : %0) → Set[@lzero] [params=2, indices=0, eta=false, defined=true] {
+  constructors [#ch11_mutualrecursion.ex08_definition_hidden_parameters.tagged]
+  positive [true, true]
+}
+
+ctor #ch11_mutualrecursion.ex08_definition_hidden_parameters.tagged : {A : Set[@lzero]} → {a : %0} → (_ : %1) → @ch11_mutualrecursion.ex08_definition_hidden_parameters.Tagged %2 %1 [data=@ch11_mutualrecursion.ex08_definition_hidden_parameters.Tagged, ordinal=0, params=2, fields=1]

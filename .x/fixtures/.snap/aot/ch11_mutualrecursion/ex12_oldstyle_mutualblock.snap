@@ -1,0 +1,3 @@
+== features/ch11_mutualrecursion/ex12_oldstyle_mutualblock.agda
+exit 1
+features/ch11_mutualrecursion/ex12_oldstyle_mutualblock.agda:1:1: native: expected a top-level main

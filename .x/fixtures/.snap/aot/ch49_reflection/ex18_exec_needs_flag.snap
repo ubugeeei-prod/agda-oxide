@@ -1,0 +1,3 @@
+== features/ch49_reflection/ex18_exec_needs_flag.agda
+exit 1
+features/ch49_reflection/ex18_exec_needs_flag.agda:23:12: typing: Option --allow-exec needed to call external commands from macros

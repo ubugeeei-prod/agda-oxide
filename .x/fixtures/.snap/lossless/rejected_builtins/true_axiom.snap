@@ -1,0 +1,65 @@
+== rejected/builtins/true_axiom.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..193
+    comment/line_comment 0..73 "-- Pinned Agda 2.8.0 rejects this module with [BuiltinMustBeConstructor]."
+    space/newline 73..74 "\n"
+    space/newline 74..75 "\n"
+    text/keyword 75..81 "module"
+    space/whitespace 81..82 " "
+    text/name 82..92 "true_axiom"
+    space/whitespace 92..93 " "
+    text/keyword 93..98 "where"
+    space/newline 98..99 "\n"
+    space/newline 99..100 "\n"
+    text/keyword 100..104 "data"
+    space/whitespace 104..105 " "
+    text/name 105..106 "B"
+    space/whitespace 106..107 " "
+    text/colon 107..108 ":"
+    space/whitespace 108..109 " "
+    text/name 109..112 "Set"
+    space/whitespace 112..113 " "
+    text/keyword 113..118 "where"
+    space/newline 118..119 "\n"
+    space/whitespace 119..121 "  "
+    text/name 121..122 "t"
+    space/whitespace 122..123 " "
+    text/name 123..124 "f"
+    space/whitespace 124..125 " "
+    text/colon 125..126 ":"
+    space/whitespace 126..127 " "
+    text/name 127..128 "B"
+    space/newline 128..129 "\n"
+    space/newline 129..130 "\n"
+    text/keyword 130..139 "postulate"
+    space/whitespace 139..140 " "
+    text/name 140..141 "b"
+    space/whitespace 141..142 " "
+    text/colon 142..143 ":"
+    space/whitespace 143..144 " "
+    text/name 144..145 "B"
+    space/newline 145..146 "\n"
+    space/newline 146..147 "\n"
+    comment/pragma 147..169 "{-# BUILTIN BOOL B #-}"
+    space/newline 169..170 "\n"
+    comment/pragma 170..192 "{-# BUILTIN TRUE b #-}"
+    space/newline 192..193 "\n"
+concrete
+  module_header
+    name/ident 82..92
+  data anchor 100..104
+    name 105..106
+    type/ident 109..112
+    constructors
+      signature explicit anchor 121..122
+        name 121..122
+        name 123..124
+        type/ident 127..128
+  block postulate anchor 130..139
+    signature explicit anchor 140..141
+      name 140..141
+      type/ident 144..145
+  pragma anchor 147..169
+  pragma anchor 170..192

@@ -1,0 +1,3 @@
+== rejected/coverage/pair_binding.agda
+exit 1
+rejected/coverage/pair_binding.agda:15:15: typing: a pattern binder needs the constructor of a record with eta

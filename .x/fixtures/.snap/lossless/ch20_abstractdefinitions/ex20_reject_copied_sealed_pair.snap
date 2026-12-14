@@ -1,0 +1,83 @@
+== features/ch20_abstractdefinitions/ex20_reject_copied_sealed_pair.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..479
+    comment/line_comment 0..38 "-- feature: abstract_definitions/scope"
+    space/newline 38..39 "\n"
+    comment/line_comment 39..56 "-- expect: reject"
+    space/newline 56..57 "\n"
+    comment/line_comment 57..85 "-- agda-error: Not in scope:"
+    space/newline 85..86 "\n"
+    text/keyword 86..92 "module"
+    space/whitespace 92..93 " "
+    text/name 93..117 "ch20_abstractdefinitions"
+    text/dot 117..118 "."
+    text/name 118..148 "ex20_reject_copied_sealed_pair"
+    space/whitespace 148..149 " "
+    text/keyword 149..154 "where"
+    space/newline 154..155 "\n"
+    space/newline 155..156 "\n"
+    comment/line_comment 156..231 "-- A module application copies a record together with its constructor, even"
+    space/newline 231..232 "\n"
+    comment/line_comment 232..307 "-- an alias without arguments. The constructor of an abstract record is out"
+    space/newline 307..308 "\n"
+    comment/line_comment 308..368 "-- of scope outside abstract definitions, so the copy fails."
+    space/newline 368..369 "\n"
+    space/newline 369..370 "\n"
+    text/keyword 370..376 "module"
+    space/whitespace 376..377 " "
+    text/name 377..382 "Inner"
+    space/whitespace 382..383 " "
+    text/keyword 383..388 "where"
+    space/newline 388..389 "\n"
+    space/whitespace 389..391 "  "
+    text/keyword 391..399 "abstract"
+    space/newline 399..400 "\n"
+    space/whitespace 400..404 "    "
+    text/keyword 404..410 "record"
+    space/whitespace 410..411 " "
+    text/name 411..415 "Pair"
+    space/whitespace 415..416 " "
+    text/colon 416..417 ":"
+    space/whitespace 417..418 " "
+    text/name 418..424 "Set\xe2\x82\x81"
+    space/whitespace 424..425 " "
+    text/keyword 425..430 "where"
+    space/newline 430..431 "\n"
+    space/whitespace 431..437 "      "
+    text/keyword 437..442 "field"
+    space/newline 442..443 "\n"
+    space/whitespace 443..451 "        "
+    text/name 451..454 "fst"
+    space/whitespace 454..455 " "
+    text/colon 455..456 ":"
+    space/whitespace 456..457 " "
+    text/name 457..460 "Set"
+    space/newline 460..461 "\n"
+    space/newline 461..462 "\n"
+    text/keyword 462..468 "module"
+    space/whitespace 468..469 " "
+    text/name 469..470 "M"
+    space/whitespace 470..471 " "
+    text/equals 471..472 "="
+    space/whitespace 472..473 " "
+    text/name 473..478 "Inner"
+    space/newline 478..479 "\n"
+concrete
+  module_header
+    name/ident 93..148
+  module anchor 370..376
+    name/ident 377..382
+    block abstract anchor 391..399
+      record anchor 404..410
+        name 411..415
+        type/ident 418..424
+        record_body
+          block field anchor 437..442
+            signature explicit anchor 451..454
+              name 451..454
+              type/ident 457..460
+  module_alias anchor 462..468
+    name 469..470
+    target/ident 473..478

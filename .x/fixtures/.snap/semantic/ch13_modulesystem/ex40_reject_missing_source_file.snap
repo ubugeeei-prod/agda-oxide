@@ -1,0 +1,3 @@
+== features/ch13_modulesystem/ex40_reject_missing_source_file.agda
+exit 1
+features/ch13_modulesystem/ex40_reject_missing_source_file.agda:9:1: typing: module not found: ch13_modulesystem.ex00_absent

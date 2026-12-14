@@ -1,0 +1,3 @@
+== features/ch06_telescopes/ex16_letbinding_scope_over_body.agda
+exit 1
+features/ch06_telescopes/ex16_letbinding_scope_over_body.agda:1:1: native: expected a top-level main

@@ -1,0 +1,3 @@
+== features/ch47_two_level/ex11_outer_member_of_inner_type.agda
+exit 1
+features/ch47_two_level/ex11_outer_member_of_inner_type.agda:11:1: typing: a field does not fit in the universe of its record

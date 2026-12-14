@@ -1,0 +1,3 @@
+== features/ch31_prop/ex18_needs_flag.agda
+exit 1
+features/ch31_prop/ex18_needs_flag.agda:8:10: typing: not in scope: Prop

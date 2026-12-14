@@ -1,0 +1,3 @@
+== features/ch08_datatypes/ex06_reject_foreign_target_type.agda
+exit 1
+features/ch08_datatypes/ex06_reject_foreign_target_type.agda:11:11: typing: a constructor must build Wrong, not Nat

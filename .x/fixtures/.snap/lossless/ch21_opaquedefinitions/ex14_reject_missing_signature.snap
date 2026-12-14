@@ -1,0 +1,64 @@
+== features/ch21_opaquedefinitions/ex14_reject_missing_signature.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..348
+    comment/line_comment 0..39 "-- feature: opaque_definitions/overview"
+    space/newline 39..40 "\n"
+    comment/line_comment 40..57 "-- expect: reject"
+    space/newline 57..58 "\n"
+    comment/line_comment 58..120 "-- agda-error: Missing type signature for opaque definition x."
+    space/newline 120..121 "\n"
+    text/keyword 121..127 "module"
+    space/whitespace 127..128 " "
+    text/name 128..150 "ch21_opaquedefinitions"
+    text/dot 150..151 "."
+    text/name 151..180 "ex14_reject_missing_signature"
+    space/whitespace 180..181 " "
+    text/keyword 181..186 "where"
+    space/newline 186..187 "\n"
+    space/newline 187..188 "\n"
+    comment/line_comment 188..261 "-- Types of opaque definitions are never inferred, so a signature with an"
+    space/newline 261..262 "\n"
+    comment/line_comment 262..293 "-- underscore cannot be solved."
+    space/newline 293..294 "\n"
+    space/newline 294..295 "\n"
+    text/keyword 295..299 "open"
+    space/whitespace 299..300 " "
+    text/keyword 300..306 "import"
+    space/whitespace 306..307 " "
+    text/name 307..311 "Agda"
+    text/dot 311..312 "."
+    text/name 312..319 "Builtin"
+    text/dot 319..320 "."
+    text/name 320..323 "Nat"
+    space/newline 323..324 "\n"
+    space/newline 324..325 "\n"
+    text/keyword 325..331 "opaque"
+    space/newline 331..332 "\n"
+    space/whitespace 332..334 "  "
+    text/name 334..335 "x"
+    space/whitespace 335..336 " "
+    text/colon 336..337 ":"
+    space/whitespace 337..338 " "
+    text/underscore 338..339 "_"
+    space/newline 339..340 "\n"
+    space/whitespace 340..342 "  "
+    text/name 342..343 "x"
+    space/whitespace 343..344 " "
+    text/equals 344..345 "="
+    space/whitespace 345..346 " "
+    text/decimal 346..347 "3"
+    space/newline 347..348 "\n"
+concrete
+  module_header
+    name/ident 128..180
+  open_import anchor 295..299
+    module/ident 307..323
+  block opaque anchor 325..331
+    signature explicit anchor 334..335
+      name 334..335
+      type/underscore 338..339
+    clause anchor 342..343
+      lhs/ident 342..343
+      rhs/literal 346..347

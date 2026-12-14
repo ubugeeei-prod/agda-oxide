@@ -1,0 +1,242 @@
+== features/ch14_mixfix_operators/ex10_arrow_below_all_levels.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..484
+    comment/line_comment 0..39 "-- feature: mixfix_operators/precedence"
+    space/newline 39..40 "\n"
+    comment/line_comment 40..57 "-- expect: accept"
+    space/newline 57..58 "\n"
+    text/keyword 58..64 "module"
+    space/whitespace 64..65 " "
+    text/name 65..86 "ch14_mixfix_operators"
+    text/dot 86..87 "."
+    text/name 87..114 "ex10_arrow_below_all_levels"
+    space/whitespace 114..115 " "
+    text/keyword 115..120 "where"
+    space/newline 120..121 "\n"
+    space/newline 121..122 "\n"
+    comment/line_comment 122..193 "-- The parser handles `\xe2\x86\x92` itself, below every declared level: even an"
+    space/newline 193..194 "\n"
+    comment/line_comment 194..258 "-- operator at level -100 binds tighter than the function arrow."
+    space/newline 258..259 "\n"
+    space/newline 259..260 "\n"
+    text/keyword 260..264 "data"
+    space/whitespace 264..265 " "
+    text/name 265..270 "_\xe2\x8a\x8e_"
+    space/whitespace 270..271 " "
+    text/left_paren 271..272 "("
+    text/name 272..273 "A"
+    space/whitespace 273..274 " "
+    text/name 274..275 "B"
+    space/whitespace 275..276 " "
+    text/colon 276..277 ":"
+    space/whitespace 277..278 " "
+    text/name 278..281 "Set"
+    text/right_paren 281..282 ")"
+    space/whitespace 282..283 " "
+    text/colon 283..284 ":"
+    space/whitespace 284..285 " "
+    text/name 285..288 "Set"
+    space/whitespace 288..289 " "
+    text/keyword 289..294 "where"
+    space/newline 294..295 "\n"
+    space/whitespace 295..297 "  "
+    text/name 297..303 "inj\xe2\x82\x81"
+    space/whitespace 303..304 " "
+    text/colon 304..305 ":"
+    space/whitespace 305..306 " "
+    text/name 306..307 "A"
+    space/whitespace 307..308 " "
+    text/arrow 308..311 "\xe2\x86\x92"
+    space/whitespace 311..312 " "
+    text/name 312..313 "A"
+    space/whitespace 313..314 " "
+    text/name 314..317 "\xe2\x8a\x8e"
+    space/whitespace 317..318 " "
+    text/name 318..319 "B"
+    space/newline 319..320 "\n"
+    space/whitespace 320..322 "  "
+    text/name 322..328 "inj\xe2\x82\x82"
+    space/whitespace 328..329 " "
+    text/colon 329..330 ":"
+    space/whitespace 330..331 " "
+    text/name 331..332 "B"
+    space/whitespace 332..333 " "
+    text/arrow 333..336 "\xe2\x86\x92"
+    space/whitespace 336..337 " "
+    text/name 337..338 "A"
+    space/whitespace 338..339 " "
+    text/name 339..342 "\xe2\x8a\x8e"
+    space/whitespace 342..343 " "
+    text/name 343..344 "B"
+    space/newline 344..345 "\n"
+    space/newline 345..346 "\n"
+    text/keyword 346..352 "infixr"
+    space/whitespace 352..353 " "
+    text/negative 353..357 "-100"
+    space/whitespace 357..358 " "
+    text/name 358..363 "_\xe2\x8a\x8e_"
+    space/newline 363..364 "\n"
+    space/newline 364..365 "\n"
+    text/name 365..369 "elim"
+    space/whitespace 369..370 " "
+    text/colon 370..371 ":"
+    space/whitespace 371..372 " "
+    text/left_brace 372..373 "{"
+    text/name 373..374 "A"
+    space/whitespace 374..375 " "
+    text/name 375..376 "B"
+    space/whitespace 376..377 " "
+    text/name 377..378 "C"
+    space/whitespace 378..379 " "
+    text/colon 379..380 ":"
+    space/whitespace 380..381 " "
+    text/name 381..384 "Set"
+    text/right_brace 384..385 "}"
+    space/whitespace 385..386 " "
+    text/arrow 386..389 "\xe2\x86\x92"
+    space/whitespace 389..390 " "
+    text/left_paren 390..391 "("
+    text/name 391..392 "A"
+    space/whitespace 392..393 " "
+    text/arrow 393..396 "\xe2\x86\x92"
+    space/whitespace 396..397 " "
+    text/name 397..398 "C"
+    text/right_paren 398..399 ")"
+    space/whitespace 399..400 " "
+    text/arrow 400..403 "\xe2\x86\x92"
+    space/whitespace 403..404 " "
+    text/left_paren 404..405 "("
+    text/name 405..406 "B"
+    space/whitespace 406..407 " "
+    text/arrow 407..410 "\xe2\x86\x92"
+    space/whitespace 410..411 " "
+    text/name 411..412 "C"
+    text/right_paren 412..413 ")"
+    space/whitespace 413..414 " "
+    text/arrow 414..417 "\xe2\x86\x92"
+    space/whitespace 417..418 " "
+    text/name 418..419 "A"
+    space/whitespace 419..420 " "
+    text/name 420..423 "\xe2\x8a\x8e"
+    space/whitespace 423..424 " "
+    text/name 424..425 "B"
+    space/whitespace 425..426 " "
+    text/arrow 426..429 "\xe2\x86\x92"
+    space/whitespace 429..430 " "
+    text/name 430..431 "C"
+    space/newline 431..432 "\n"
+    text/name 432..436 "elim"
+    space/whitespace 436..437 " "
+    text/name 437..438 "f"
+    space/whitespace 438..439 " "
+    text/name 439..440 "g"
+    space/whitespace 440..441 " "
+    text/left_paren 441..442 "("
+    text/name 442..448 "inj\xe2\x82\x81"
+    space/whitespace 448..449 " "
+    text/name 449..450 "a"
+    text/right_paren 450..451 ")"
+    space/whitespace 451..452 " "
+    text/equals 452..453 "="
+    space/whitespace 453..454 " "
+    text/name 454..455 "f"
+    space/whitespace 455..456 " "
+    text/name 456..457 "a"
+    space/newline 457..458 "\n"
+    text/name 458..462 "elim"
+    space/whitespace 462..463 " "
+    text/name 463..464 "f"
+    space/whitespace 464..465 " "
+    text/name 465..466 "g"
+    space/whitespace 466..467 " "
+    text/left_paren 467..468 "("
+    text/name 468..474 "inj\xe2\x82\x82"
+    space/whitespace 474..475 " "
+    text/name 475..476 "b"
+    text/right_paren 476..477 ")"
+    space/whitespace 477..478 " "
+    text/equals 478..479 "="
+    space/whitespace 479..480 " "
+    text/name 480..481 "g"
+    space/whitespace 481..482 " "
+    text/name 482..483 "b"
+    space/newline 483..484 "\n"
+concrete
+  module_header
+    name/ident 65..114
+  data anchor 260..264
+    name 265..270
+    binding explicit
+      name 272..273
+      name 274..275
+      type/ident 278..281
+    type/ident 285..288
+    constructors
+      signature explicit anchor 297..303
+        name 297..303
+        type/arrow 306..319
+          domain/ident 306..307
+          codomain/raw_app 312..319
+            argument/ident 312..313
+            argument/ident 314..317
+            argument/ident 318..319
+      signature explicit anchor 322..328
+        name 322..328
+        type/arrow 331..344
+          domain/ident 331..332
+          codomain/raw_app 337..344
+            argument/ident 337..338
+            argument/ident 339..342
+            argument/ident 343..344
+  fixity right -100 anchor 346..352
+    name 358..363
+  signature explicit anchor 365..369
+    name 365..369
+    type/pi 372..431
+      binding implicit
+        name 373..374
+        name 375..376
+        name 377..378
+        type/ident 381..384
+      body/arrow 390..431
+        domain/paren 390..399
+          body/arrow 391..398
+            domain/ident 391..392
+            codomain/ident 397..398
+        codomain/arrow 404..431
+          domain/paren 404..413
+            body/arrow 405..412
+              domain/ident 405..406
+              codomain/ident 411..412
+          codomain/arrow 418..431
+            domain/raw_app 418..425
+              argument/ident 418..419
+              argument/ident 420..423
+              argument/ident 424..425
+            codomain/ident 430..431
+  clause anchor 432..436
+    lhs/raw_app 432..451
+      argument/ident 432..436
+      argument/ident 437..438
+      argument/ident 439..440
+      argument/paren 441..451
+        body/raw_app 442..450
+          argument/ident 442..448
+          argument/ident 449..450
+    rhs/raw_app 454..457
+      argument/ident 454..455
+      argument/ident 456..457
+  clause anchor 458..462
+    lhs/raw_app 458..477
+      argument/ident 458..462
+      argument/ident 463..464
+      argument/ident 465..466
+      argument/paren 467..477
+        body/raw_app 468..476
+          argument/ident 468..474
+          argument/ident 475..476
+    rhs/raw_app 480..483
+      argument/ident 480..481
+      argument/ident 482..483

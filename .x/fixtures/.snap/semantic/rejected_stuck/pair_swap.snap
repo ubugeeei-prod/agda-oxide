@@ -1,0 +1,3 @@
+== rejected/stuck/pair_swap.agda
+exit 1
+rejected/stuck/pair_swap.agda:12:10: typing: p ≡ p !=< p ≡ (p .snd , p .fst)

@@ -1,0 +1,16 @@
+== features/ch12_postulates/ex01_postulated_names.agda
+exit 0
+agx-ir hir v2
+module ch12_postulates.ex01_postulated_names [bytes=447, own=6, checked=6]
+
+axiom @ch12_postulates.ex01_postulated_names.A : Set[@lzero]
+
+axiom @ch12_postulates.ex01_postulated_names.B : Set[@lzero]
+
+axiom @ch12_postulates.ex01_postulated_names.a : @ch12_postulates.ex01_postulated_names.A
+
+axiom @ch12_postulates.ex01_postulated_names.b : @ch12_postulates.ex01_postulated_names.B
+
+axiom @"ch12_postulates.ex01_postulated_names._=AB=_" : (_ : @ch12_postulates.ex01_postulated_names.A) → (_ : @ch12_postulates.ex01_postulated_names.B) → Set[@lzero]
+
+axiom @"ch12_postulates.ex01_postulated_names.a==b" : @"ch12_postulates.ex01_postulated_names._=AB=_" @ch12_postulates.ex01_postulated_names.a @ch12_postulates.ex01_postulated_names.b

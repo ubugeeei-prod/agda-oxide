@@ -1,0 +1,123 @@
+== features/ch19_built_ins/ex39_fromstring_binding.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..487
+    comment/line_comment 0..41 "-- feature: built_ins/literal_overloading"
+    space/newline 41..42 "\n"
+    comment/line_comment 42..59 "-- expect: accept"
+    space/newline 59..60 "\n"
+    text/keyword 60..66 "module"
+    space/whitespace 66..67 " "
+    text/name 67..81 "ch19_built_ins"
+    text/dot 81..82 "."
+    text/name 82..105 "ex39_fromstring_binding"
+    space/whitespace 105..106 " "
+    text/keyword 106..111 "where"
+    space/newline 111..112 "\n"
+    space/newline 112..113 "\n"
+    comment/line_comment 113..188 "-- The literal overloading machinery is driven by the `FROMNAT`, `FROMNEG`,"
+    space/newline 188..189 "\n"
+    comment/line_comment 189..257 "-- and `FROMSTRING` built-ins; here `FROMSTRING` is bound to a plain"
+    space/newline 257..258 "\n"
+    comment/line_comment 258..270 "-- function."
+    space/newline 270..271 "\n"
+    space/newline 271..272 "\n"
+    text/keyword 272..276 "open"
+    space/whitespace 276..277 " "
+    text/keyword 277..283 "import"
+    space/whitespace 283..284 " "
+    text/name 284..288 "Agda"
+    text/dot 288..289 "."
+    text/name 289..296 "Builtin"
+    text/dot 296..297 "."
+    text/name 297..303 "String"
+    space/newline 303..304 "\n"
+    space/newline 304..305 "\n"
+    text/keyword 305..311 "record"
+    space/whitespace 311..312 " "
+    text/name 312..316 "Name"
+    space/whitespace 316..317 " "
+    text/colon 317..318 ":"
+    space/whitespace 318..319 " "
+    text/name 319..322 "Set"
+    space/whitespace 322..323 " "
+    text/keyword 323..328 "where"
+    space/newline 328..329 "\n"
+    space/whitespace 329..331 "  "
+    text/keyword 331..342 "constructor"
+    space/whitespace 342..343 " "
+    text/name 343..347 "name"
+    space/newline 347..348 "\n"
+    space/whitespace 348..350 "  "
+    text/keyword 350..355 "field"
+    space/whitespace 355..356 " "
+    text/name 356..360 "text"
+    space/whitespace 360..361 " "
+    text/colon 361..362 ":"
+    space/whitespace 362..363 " "
+    text/name 363..369 "String"
+    space/newline 369..370 "\n"
+    space/newline 370..371 "\n"
+    text/name 371..381 "fromString"
+    space/whitespace 381..382 " "
+    text/colon 382..383 ":"
+    space/whitespace 383..384 " "
+    text/name 384..390 "String"
+    space/whitespace 390..391 " "
+    text/arrow 391..394 "\xe2\x86\x92"
+    space/whitespace 394..395 " "
+    text/name 395..399 "Name"
+    space/newline 399..400 "\n"
+    text/name 400..410 "fromString"
+    space/whitespace 410..411 " "
+    text/equals 411..412 "="
+    space/whitespace 412..413 " "
+    text/name 413..417 "name"
+    space/newline 417..418 "\n"
+    space/newline 418..419 "\n"
+    comment/pragma 419..456 "{-# BUILTIN FROMSTRING fromString #-}"
+    space/newline 456..457 "\n"
+    space/newline 457..458 "\n"
+    text/name 458..463 "alice"
+    space/whitespace 463..464 " "
+    text/colon 464..465 ":"
+    space/whitespace 465..466 " "
+    text/name 466..470 "Name"
+    space/newline 470..471 "\n"
+    text/name 471..476 "alice"
+    space/whitespace 476..477 " "
+    text/equals 477..478 "="
+    space/whitespace 478..479 " "
+    text/string 479..486 "\"alice\""
+    space/newline 486..487 "\n"
+concrete
+  module_header
+    name/ident 67..105
+  open_import anchor 272..276
+    module/ident 284..303
+  record anchor 305..311
+    name 312..316
+    type/ident 319..322
+    record_body
+      record_constructor anchor 331..342
+        name 343..347
+      block field anchor 350..355
+        signature explicit anchor 356..360
+          name 356..360
+          type/ident 363..369
+  signature explicit anchor 371..381
+    name 371..381
+    type/arrow 384..399
+      domain/ident 384..390
+      codomain/ident 395..399
+  clause anchor 400..410
+    lhs/ident 400..410
+    rhs/ident 413..417
+  pragma anchor 419..456
+  signature explicit anchor 458..463
+    name 458..463
+    type/ident 466..470
+  clause anchor 471..476
+    lhs/ident 471..476
+    rhs/literal 479..486

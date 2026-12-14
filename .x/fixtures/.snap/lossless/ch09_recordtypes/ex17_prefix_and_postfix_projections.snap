@@ -1,0 +1,201 @@
+== features/ch09_recordtypes/ex17_prefix_and_postfix_projections.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..468
+    comment/line_comment 0..49 "-- feature: recordtypes/decomposing record values"
+    space/newline 49..50 "\n"
+    comment/line_comment 50..67 "-- expect: accept"
+    space/newline 67..68 "\n"
+    text/keyword 68..74 "module"
+    space/whitespace 74..75 " "
+    text/name 75..91 "ch09_recordtypes"
+    text/dot 91..92 "."
+    text/name 92..127 "ex17_prefix_and_postfix_projections"
+    space/whitespace 127..128 " "
+    text/keyword 128..133 "where"
+    space/newline 133..134 "\n"
+    space/newline 134..135 "\n"
+    comment/line_comment 135..208 "-- A projection can be applied like a function or written postfix after a"
+    space/newline 208..209 "\n"
+    comment/line_comment 209..216 "-- dot."
+    space/newline 216..217 "\n"
+    space/newline 217..218 "\n"
+    text/keyword 218..222 "open"
+    space/whitespace 222..223 " "
+    text/keyword 223..229 "import"
+    space/whitespace 229..230 " "
+    text/name 230..234 "Agda"
+    text/dot 234..235 "."
+    text/name 235..242 "Builtin"
+    text/dot 242..243 "."
+    text/name 243..246 "Nat"
+    space/newline 246..247 "\n"
+    space/newline 247..248 "\n"
+    text/keyword 248..254 "record"
+    space/whitespace 254..255 " "
+    text/name 255..259 "Pair"
+    space/whitespace 259..260 " "
+    text/left_paren 260..261 "("
+    text/name 261..262 "A"
+    space/whitespace 262..263 " "
+    text/name 263..264 "B"
+    space/whitespace 264..265 " "
+    text/colon 265..266 ":"
+    space/whitespace 266..267 " "
+    text/name 267..270 "Set"
+    text/right_paren 270..271 ")"
+    space/whitespace 271..272 " "
+    text/colon 272..273 ":"
+    space/whitespace 273..274 " "
+    text/name 274..277 "Set"
+    space/whitespace 277..278 " "
+    text/keyword 278..283 "where"
+    space/newline 283..284 "\n"
+    space/whitespace 284..286 "  "
+    text/keyword 286..291 "field"
+    space/newline 291..292 "\n"
+    space/whitespace 292..296 "    "
+    text/name 296..299 "fst"
+    space/whitespace 299..300 " "
+    text/colon 300..301 ":"
+    space/whitespace 301..302 " "
+    text/name 302..303 "A"
+    space/newline 303..304 "\n"
+    space/whitespace 304..308 "    "
+    text/name 308..311 "snd"
+    space/whitespace 311..312 " "
+    text/colon 312..313 ":"
+    space/whitespace 313..314 " "
+    text/name 314..315 "B"
+    space/newline 315..316 "\n"
+    space/newline 316..317 "\n"
+    text/name 317..327 "sum-prefix"
+    space/whitespace 327..328 " "
+    text/colon 328..329 ":"
+    space/whitespace 329..330 " "
+    text/name 330..334 "Pair"
+    space/whitespace 334..335 " "
+    text/name 335..338 "Nat"
+    space/whitespace 338..339 " "
+    text/name 339..342 "Nat"
+    space/whitespace 342..343 " "
+    text/arrow 343..346 "\xe2\x86\x92"
+    space/whitespace 346..347 " "
+    text/name 347..350 "Nat"
+    space/newline 350..351 "\n"
+    text/name 351..361 "sum-prefix"
+    space/whitespace 361..362 " "
+    text/name 362..363 "p"
+    space/whitespace 363..364 " "
+    text/equals 364..365 "="
+    space/whitespace 365..366 " "
+    text/name 366..370 "Pair"
+    text/dot 370..371 "."
+    text/name 371..374 "fst"
+    space/whitespace 374..375 " "
+    text/name 375..376 "p"
+    space/whitespace 376..377 " "
+    text/name 377..378 "+"
+    space/whitespace 378..379 " "
+    text/name 379..383 "Pair"
+    text/dot 383..384 "."
+    text/name 384..387 "snd"
+    space/whitespace 387..388 " "
+    text/name 388..389 "p"
+    space/newline 389..390 "\n"
+    space/newline 390..391 "\n"
+    text/name 391..402 "sum-postfix"
+    space/whitespace 402..403 " "
+    text/colon 403..404 ":"
+    space/whitespace 404..405 " "
+    text/name 405..409 "Pair"
+    space/whitespace 409..410 " "
+    text/name 410..413 "Nat"
+    space/whitespace 413..414 " "
+    text/name 414..417 "Nat"
+    space/whitespace 417..418 " "
+    text/arrow 418..421 "\xe2\x86\x92"
+    space/whitespace 421..422 " "
+    text/name 422..425 "Nat"
+    space/newline 425..426 "\n"
+    text/name 426..437 "sum-postfix"
+    space/whitespace 437..438 " "
+    text/name 438..439 "p"
+    space/whitespace 439..440 " "
+    text/equals 440..441 "="
+    space/whitespace 441..442 " "
+    text/name 442..443 "p"
+    space/whitespace 443..444 " "
+    text/dot 444..445 "."
+    text/name 445..449 "Pair"
+    text/dot 449..450 "."
+    text/name 450..453 "fst"
+    space/whitespace 453..454 " "
+    text/name 454..455 "+"
+    space/whitespace 455..456 " "
+    text/name 456..457 "p"
+    space/whitespace 457..458 " "
+    text/dot 458..459 "."
+    text/name 459..463 "Pair"
+    text/dot 463..464 "."
+    text/name 464..467 "snd"
+    space/newline 467..468 "\n"
+concrete
+  module_header
+    name/ident 75..127
+  open_import anchor 218..222
+    module/ident 230..246
+  record anchor 248..254
+    name 255..259
+    binding explicit
+      name 261..262
+      name 263..264
+      type/ident 267..270
+    type/ident 274..277
+    record_body
+      block field anchor 286..291
+        signature explicit anchor 296..299
+          name 296..299
+          type/ident 302..303
+        signature explicit anchor 308..311
+          name 308..311
+          type/ident 314..315
+  signature explicit anchor 317..327
+    name 317..327
+    type/arrow 330..350
+      domain/raw_app 330..342
+        argument/ident 330..334
+        argument/ident 335..338
+        argument/ident 339..342
+      codomain/ident 347..350
+  clause anchor 351..361
+    lhs/raw_app 351..363
+      argument/ident 351..361
+      argument/ident 362..363
+    rhs/raw_app 366..389
+      argument/ident 366..374
+      argument/ident 375..376
+      argument/ident 377..378
+      argument/ident 379..387
+      argument/ident 388..389
+  signature explicit anchor 391..402
+    name 391..402
+    type/arrow 405..425
+      domain/raw_app 405..417
+        argument/ident 405..409
+        argument/ident 410..413
+        argument/ident 414..417
+      codomain/ident 422..425
+  clause anchor 426..437
+    lhs/raw_app 426..439
+      argument/ident 426..437
+      argument/ident 438..439
+    rhs/raw_app 442..467
+      argument/ident 442..443
+      argument/dot 444..453
+        body/ident 445..453
+      argument/ident 454..455
+      argument/ident 456..457
+      argument/dot 458..467
+        body/ident 459..467

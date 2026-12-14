@@ -1,0 +1,150 @@
+== features/ch42_coinduction/ex03_split_and_merge.agda
+exit 0
+agx-ir hir v2
+module ch42_coinduction.ex03_split_and_merge [bytes=897, own=12, checked=19]
+
+record @ch42_coinduction.ex01_copattern_stream.Stream : (A : Set[@lzero]) → Set[@lzero] [params=1, indices=0, eta=false, defined=true] {
+  constructors [#ch42_coinduction.ex01_copattern_stream.Stream.constructor]
+  projections [@ch42_coinduction.ex01_copattern_stream.Stream.hd, @ch42_coinduction.ex01_copattern_stream.Stream.tl]
+  irrelevant [false, false]
+  positive [true]
+}
+
+ctor #ch42_coinduction.ex01_copattern_stream.Stream.constructor : {A : Set[@lzero]} → (hd : %0) → (tl : @ch42_coinduction.ex01_copattern_stream.Stream %1) → @ch42_coinduction.ex01_copattern_stream.Stream %2 [data=@ch42_coinduction.ex01_copattern_stream.Stream, ordinal=0, params=1, fields=2]
+
+fn @ch42_coinduction.ex01_copattern_stream.Stream.hd : {A : Set[@lzero]} → (r : @ch42_coinduction.ex01_copattern_stream.Stream %0) → %1 {
+  bind
+  bind
+  return %0 .[@ch42_coinduction.ex01_copattern_stream.Stream.hd, 0]
+}
+
+fn @ch42_coinduction.ex01_copattern_stream.Stream.tl : {A : Set[@lzero]} → (r : @ch42_coinduction.ex01_copattern_stream.Stream %0) → @ch42_coinduction.ex01_copattern_stream.Stream %1 {
+  bind
+  bind
+  return %0 .[@ch42_coinduction.ex01_copattern_stream.Stream.tl, 1]
+}
+
+fn @ch42_coinduction.ex01_copattern_stream.repeat : {A : Set[@lzero]} → (_ : %0) → @ch42_coinduction.ex01_copattern_stream.Stream %1 {
+  bind
+  bind
+  copattern @ch42_coinduction.ex01_copattern_stream.Stream [@ch42_coinduction.ex01_copattern_stream.repeat-hd, @ch42_coinduction.ex01_copattern_stream.repeat-tl]
+}
+
+fn @ch42_coinduction.ex01_copattern_stream.repeat-hd : {A : Set[@lzero]} → (_ : %0) → %1 {
+  bind
+  bind
+  return %0
+}
+
+fn @ch42_coinduction.ex01_copattern_stream.repeat-tl : {A : Set[@lzero]} → (_ : %0) → @ch42_coinduction.ex01_copattern_stream.Stream %1 {
+  bind
+  bind
+  return @ch42_coinduction.ex01_copattern_stream.repeat (?0 %1 %0) %0
+}
+
+record @ch42_coinduction.ex03_split_and_merge.Pair : (A : Set[@lzero]) → (B : Set[@lzero]) → Set[@lzero] [params=2, indices=0, eta=true, defined=true] {
+  constructors [#"ch42_coinduction.ex03_split_and_merge._,_"]
+  projections [@ch42_coinduction.ex03_split_and_merge.Pair.fst, @ch42_coinduction.ex03_split_and_merge.Pair.snd]
+  irrelevant [false, false]
+  positive [true, true]
+}
+
+ctor #"ch42_coinduction.ex03_split_and_merge._,_" : {A : Set[@lzero]} → {B : Set[@lzero]} → (fst : %1) → (snd : %1) → @ch42_coinduction.ex03_split_and_merge.Pair %3 %2 [data=@ch42_coinduction.ex03_split_and_merge.Pair, ordinal=0, params=2, fields=2]
+
+fn @ch42_coinduction.ex03_split_and_merge.Pair.fst : {A : Set[@lzero]} → {B : Set[@lzero]} → (r : @ch42_coinduction.ex03_split_and_merge.Pair %1 %0) → %2 {
+  bind
+  bind
+  bind
+  return %0 .[@ch42_coinduction.ex03_split_and_merge.Pair.fst, 0]
+}
+
+fn @ch42_coinduction.ex03_split_and_merge.Pair.snd : {A : Set[@lzero]} → {B : Set[@lzero]} → (r : @ch42_coinduction.ex03_split_and_merge.Pair %1 %0) → %1 {
+  bind
+  bind
+  bind
+  return %0 .[@ch42_coinduction.ex03_split_and_merge.Pair.snd, 1]
+}
+
+fn @ch42_coinduction.ex03_split_and_merge.evens : {A : Set[@lzero]} → (_ : @ch42_coinduction.ex01_copattern_stream.Stream %0) → @ch42_coinduction.ex01_copattern_stream.Stream %1 {
+  bind
+  bind
+  copattern @ch42_coinduction.ex01_copattern_stream.Stream [@ch42_coinduction.ex03_split_and_merge.evens-hd, @ch42_coinduction.ex03_split_and_merge.evens-tl]
+}
+
+fn @ch42_coinduction.ex03_split_and_merge.evens-hd : {A : Set[@lzero]} → (_ : @ch42_coinduction.ex01_copattern_stream.Stream %0) → %1 {
+  bind
+  bind
+  return @ch42_coinduction.ex01_copattern_stream.Stream.hd (?1 %1 %0) %0
+}
+
+fn @ch42_coinduction.ex03_split_and_merge.evens-tl : {A : Set[@lzero]} → (_ : @ch42_coinduction.ex01_copattern_stream.Stream %0) → @ch42_coinduction.ex01_copattern_stream.Stream %1 {
+  bind
+  bind
+  return @ch42_coinduction.ex03_split_and_merge.evens (?2 %1 %0) (@ch42_coinduction.ex01_copattern_stream.Stream.tl (?3 %1 %0) (@ch42_coinduction.ex01_copattern_stream.Stream.tl (?4 %1 %0) %0))
+}
+
+fn @ch42_coinduction.ex03_split_and_merge.odds : {A : Set[@lzero]} → (_ : @ch42_coinduction.ex01_copattern_stream.Stream %0) → @ch42_coinduction.ex01_copattern_stream.Stream %1 {
+  bind
+  bind
+  return @ch42_coinduction.ex03_split_and_merge.evens (?5 %1 %0) (@ch42_coinduction.ex01_copattern_stream.Stream.tl (?6 %1 %0) %0)
+}
+
+fn @ch42_coinduction.ex03_split_and_merge.split : {A : Set[@lzero]} → (_ : @ch42_coinduction.ex01_copattern_stream.Stream %0) → @ch42_coinduction.ex03_split_and_merge.Pair (@ch42_coinduction.ex01_copattern_stream.Stream %1) (@ch42_coinduction.ex01_copattern_stream.Stream %1) {
+  bind
+  bind
+  return #"ch42_coinduction.ex03_split_and_merge._,_" (@ch42_coinduction.ex03_split_and_merge.evens (?7 %1 %0) %0) (@ch42_coinduction.ex03_split_and_merge.odds (?8 %1 %0) %0)
+}
+
+fn @ch42_coinduction.ex03_split_and_merge.merge : {A : Set[@lzero]} → (_ : @ch42_coinduction.ex03_split_and_merge.Pair (@ch42_coinduction.ex01_copattern_stream.Stream %0) (@ch42_coinduction.ex01_copattern_stream.Stream %0)) → @ch42_coinduction.ex01_copattern_stream.Stream %1 {
+  bind
+  bind
+  copattern @ch42_coinduction.ex01_copattern_stream.Stream [@ch42_coinduction.ex03_split_and_merge.merge-hd, @ch42_coinduction.ex03_split_and_merge.merge-tl]
+}
+
+fn @ch42_coinduction.ex03_split_and_merge.merge-hd : {A : Set[@lzero]} → (_ : @ch42_coinduction.ex03_split_and_merge.Pair (@ch42_coinduction.ex01_copattern_stream.Stream %0) (@ch42_coinduction.ex01_copattern_stream.Stream %0)) → %1 {
+  bind
+  bind
+  split $1 : @ch42_coinduction.ex03_split_and_merge.Pair {
+    | #"ch42_coinduction.ex03_split_and_merge._,_" [ordinal=0, fields=2] → {
+      bind = %1
+      bind = %1
+      return @ch42_coinduction.ex01_copattern_stream.Stream.hd (?9 %5 %3 %2) %1
+    }
+  }
+}
+
+fn @ch42_coinduction.ex03_split_and_merge.merge-tl : {A : Set[@lzero]} → (_ : @ch42_coinduction.ex03_split_and_merge.Pair (@ch42_coinduction.ex01_copattern_stream.Stream %0) (@ch42_coinduction.ex01_copattern_stream.Stream %0)) → @ch42_coinduction.ex01_copattern_stream.Stream %1 {
+  bind
+  bind
+  split $1 : @ch42_coinduction.ex03_split_and_merge.Pair {
+    | #"ch42_coinduction.ex03_split_and_merge._,_" [ordinal=0, fields=2] → {
+      bind = %1
+      bind = %1
+      return @ch42_coinduction.ex03_split_and_merge.merge (?10 %5 %3 %2) (#"ch42_coinduction.ex03_split_and_merge._,_" %0 (@ch42_coinduction.ex01_copattern_stream.Stream.tl (?11 %5 %3 %2) %1))
+    }
+  }
+}
+
+?0 [token=112, frozen=false, kept=false] = λ (x) → ⟨λ (x) → %1 | []⟩
+
+?1 [token=108, frozen=false, kept=false] = λ (x) → ⟨λ (x) → %1 | []⟩
+
+?2 [token=122, frozen=false, kept=false] = λ (x) → ⟨λ (x) → %1 | []⟩
+
+?3 [token=125, frozen=false, kept=false] = λ (x) → ⟨λ (x) → %1 | []⟩
+
+?4 [token=128, frozen=false, kept=false] = λ (x) → ⟨λ (x) → %1 | []⟩
+
+?5 [token=165, frozen=false, kept=false] = λ (x) → ⟨λ (x) → %1 | []⟩
+
+?6 [token=168, frozen=false, kept=false] = λ (x) → ⟨λ (x) → %1 | []⟩
+
+?7 [token=214, frozen=false, kept=false] = λ (x) → ⟨λ (x) → %1 | []⟩
+
+?8 [token=220, frozen=false, kept=false] = λ (x) → ⟨λ (x) → %1 | []⟩
+
+?9 [token=275, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → %2 | []⟩
+
+?10 [token=295, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → %2 | []⟩
+
+?11 [token=302, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → %2 | []⟩

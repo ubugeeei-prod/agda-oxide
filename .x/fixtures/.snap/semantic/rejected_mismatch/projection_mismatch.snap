@@ -1,0 +1,3 @@
+== rejected/mismatch/projection_mismatch.agda
+exit 1
+rejected/mismatch/projection_mismatch.agda:18:22: typing: Other !=< Pair

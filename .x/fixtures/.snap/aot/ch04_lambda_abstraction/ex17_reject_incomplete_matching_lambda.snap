@@ -1,0 +1,3 @@
+== features/ch04_lambda_abstraction/ex17_reject_incomplete_matching_lambda.agda
+exit 1
+features/ch04_lambda_abstraction/ex17_reject_incomplete_matching_lambda.agda:12:13: typing: incomplete pattern matching: no clause covers (false)

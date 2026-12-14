@@ -1,0 +1,66 @@
+== features/ch26_termination_checking/ex23_recursion_under_withclause.agda
+exit 0
+agx-ir hir v2
+module ch26_termination_checking.ex23_recursion_under_withclause [bytes=443, own=2, checked=8]
+
+data @Agda.Builtin.Bool.Bool : Set[@lzero] [params=0, indices=0, eta=false, defined=true] {
+  constructors [#Agda.Builtin.Bool.false, #Agda.Builtin.Bool.true]
+}
+
+ctor #Agda.Builtin.Bool.false : @Agda.Builtin.Bool.Bool [data=@Agda.Builtin.Bool.Bool, ordinal=0, params=0, fields=0]
+
+ctor #Agda.Builtin.Bool.true : @Agda.Builtin.Bool.Bool [data=@Agda.Builtin.Bool.Bool, ordinal=1, params=0, fields=0]
+
+data @Agda.Builtin.List.List : {a : @Level} → (A : Set[%0]) → Set[%1] [params=2, indices=0, eta=false, defined=true] {
+  constructors [#"Agda.Builtin.List.[]", #Agda.Builtin.List._∷_]
+  positive [true, true]
+}
+
+ctor #"Agda.Builtin.List.[]" : {a : @Level} → {A : Set[%0]} → @Agda.Builtin.List.List %1 %0 [data=@Agda.Builtin.List.List, ordinal=0, params=2, fields=0]
+
+ctor #Agda.Builtin.List._∷_ : {a : @Level} → {A : Set[%0]} → (x : %0) → (xs : @Agda.Builtin.List.List %2 %1) → @Agda.Builtin.List.List %3 %2 [data=@Agda.Builtin.List.List, ordinal=1, params=2, fields=2]
+
+fn @ch26_termination_checking.ex23_recursion_under_withclause.filter : {A : Set[@lzero]} → (_ : (_ : %0) → @Agda.Builtin.Bool.Bool) → (_ : @Agda.Builtin.List.List (?0 %1) %1) → @Agda.Builtin.List.List (?1 %2) %2 {
+  bind
+  bind
+  bind
+  split $2 : @Agda.Builtin.List.List {
+    | #"Agda.Builtin.List.[]" [ordinal=0, fields=0] → {
+      return #"Agda.Builtin.List.[]"
+    }
+    | #Agda.Builtin.List._∷_ [ordinal=1, fields=2] → {
+      bind = %1
+      bind = %1
+      return @ch26_termination_checking.ex23_recursion_under_withclause.filter-with-1 %6 %5 %3 (%5 %1) %2
+    }
+  }
+}
+
+fn @ch26_termination_checking.ex23_recursion_under_withclause.filter-with-1 : (A : Set[@lzero]) → (p : (_ : %0) → @Agda.Builtin.Bool.Bool) → (x : %1) → (w : @Agda.Builtin.Bool.Bool) → (xs : @Agda.Builtin.List.List @lzero %3) → @Agda.Builtin.List.List @lzero %4 {
+  bind
+  bind
+  bind
+  bind
+  bind
+  bind = #Agda.Builtin.List._∷_ %2 %0
+  bind = %3
+  bind = %2
+  bind = %5
+  bind = %4
+  split $3 : @Agda.Builtin.Bool.Bool {
+    | #Agda.Builtin.Bool.false [ordinal=0, fields=0] → {
+      return @ch26_termination_checking.ex23_recursion_under_withclause.filter (?2 %9 %8 %7 %5) %8 %0
+    }
+    | #Agda.Builtin.Bool.true [ordinal=1, fields=0] → {
+      return #Agda.Builtin.List._∷_ %1 (@ch26_termination_checking.ex23_recursion_under_withclause.filter (?3 %9 %8 %7 %5) %8 %0)
+    }
+  }
+}
+
+?0 [token=60, frozen=false, kept=false] = λ (x) → ⟨@lzero | []⟩
+
+?1 [token=66, frozen=false, kept=false] = λ (x) → ⟨@lzero | []⟩
+
+?2 [token=128, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → %3 | []⟩
+
+?3 [token=112, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → %3 | []⟩

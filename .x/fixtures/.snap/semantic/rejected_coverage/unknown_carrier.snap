@@ -1,0 +1,3 @@
+== rejected/coverage/unknown_carrier.agda
+exit 1
+rejected/coverage/unknown_carrier.agda:12:7: typing: cannot match on a value of type A: it is not a defined datatype

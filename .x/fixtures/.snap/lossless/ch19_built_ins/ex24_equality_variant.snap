@@ -1,0 +1,187 @@
+== features/ch19_built_ins/ex24_equality_variant.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..489
+    comment/line_comment 0..30 "-- feature: built_ins/equality"
+    space/newline 30..31 "\n"
+    comment/line_comment 31..48 "-- expect: accept"
+    space/newline 48..49 "\n"
+    comment/line_comment 49..116 "-- note: adapted from the Agda user manual (built-ins), MIT license"
+    space/newline 116..117 "\n"
+    text/keyword 117..123 "module"
+    space/whitespace 123..124 " "
+    text/name 124..138 "ch19_built_ins"
+    text/dot 138..139 "."
+    text/name 139..160 "ex24_equality_variant"
+    space/whitespace 160..161 " "
+    text/keyword 161..166 "where"
+    space/newline 166..167 "\n"
+    space/newline 167..168 "\n"
+    comment/line_comment 168..241 "-- Other flavours of the identity type are accepted too, such as one with"
+    space/newline 241..242 "\n"
+    comment/line_comment 242..306 "-- both endpoints as indices and an explicit argument to `refl`."
+    space/newline 306..307 "\n"
+    space/newline 307..308 "\n"
+    text/keyword 308..312 "data"
+    space/whitespace 312..313 " "
+    text/name 313..318 "_\xe2\x89\xa1_"
+    space/whitespace 318..319 " "
+    text/left_brace 319..320 "{"
+    text/name 320..321 "A"
+    space/whitespace 321..322 " "
+    text/colon 322..323 ":"
+    space/whitespace 323..324 " "
+    text/name 324..327 "Set"
+    text/right_brace 327..328 "}"
+    space/whitespace 328..329 " "
+    text/colon 329..330 ":"
+    space/whitespace 330..331 " "
+    text/left_paren 331..332 "("
+    text/name 332..333 "x"
+    space/whitespace 333..334 " "
+    text/name 334..335 "y"
+    space/whitespace 335..336 " "
+    text/colon 336..337 ":"
+    space/whitespace 337..338 " "
+    text/name 338..339 "A"
+    text/right_paren 339..340 ")"
+    space/whitespace 340..341 " "
+    text/arrow 341..344 "\xe2\x86\x92"
+    space/whitespace 344..345 " "
+    text/name 345..348 "Set"
+    space/whitespace 348..349 " "
+    text/keyword 349..354 "where"
+    space/newline 354..355 "\n"
+    space/whitespace 355..357 "  "
+    text/name 357..361 "refl"
+    space/whitespace 361..362 " "
+    text/colon 362..363 ":"
+    space/whitespace 363..364 " "
+    text/left_paren 364..365 "("
+    text/name 365..366 "x"
+    space/whitespace 366..367 " "
+    text/colon 367..368 ":"
+    space/whitespace 368..369 " "
+    text/name 369..370 "A"
+    text/right_paren 370..371 ")"
+    space/whitespace 371..372 " "
+    text/arrow 372..375 "\xe2\x86\x92"
+    space/whitespace 375..376 " "
+    text/name 376..377 "x"
+    space/whitespace 377..378 " "
+    text/name 378..381 "\xe2\x89\xa1"
+    space/whitespace 381..382 " "
+    text/name 382..383 "x"
+    space/newline 383..384 "\n"
+    space/newline 384..385 "\n"
+    comment/pragma 385..415 "{-# BUILTIN EQUALITY _\xe2\x89\xa1_ #-}"
+    space/newline 415..416 "\n"
+    space/newline 416..417 "\n"
+    text/name 417..420 "sym"
+    space/whitespace 420..421 " "
+    text/colon 421..422 ":"
+    space/whitespace 422..423 " "
+    text/left_brace 423..424 "{"
+    text/name 424..425 "A"
+    space/whitespace 425..426 " "
+    text/colon 426..427 ":"
+    space/whitespace 427..428 " "
+    text/name 428..431 "Set"
+    text/right_brace 431..432 "}"
+    space/whitespace 432..433 " "
+    text/left_brace 433..434 "{"
+    text/name 434..435 "x"
+    space/whitespace 435..436 " "
+    text/name 436..437 "y"
+    space/whitespace 437..438 " "
+    text/colon 438..439 ":"
+    space/whitespace 439..440 " "
+    text/name 440..441 "A"
+    text/right_brace 441..442 "}"
+    space/whitespace 442..443 " "
+    text/arrow 443..446 "\xe2\x86\x92"
+    space/whitespace 446..447 " "
+    text/name 447..448 "x"
+    space/whitespace 448..449 " "
+    text/name 449..452 "\xe2\x89\xa1"
+    space/whitespace 452..453 " "
+    text/name 453..454 "y"
+    space/whitespace 454..455 " "
+    text/arrow 455..458 "\xe2\x86\x92"
+    space/whitespace 458..459 " "
+    text/name 459..460 "y"
+    space/whitespace 460..461 " "
+    text/name 461..464 "\xe2\x89\xa1"
+    space/whitespace 464..465 " "
+    text/name 465..466 "x"
+    space/newline 466..467 "\n"
+    text/name 467..470 "sym"
+    space/whitespace 470..471 " "
+    text/left_paren 471..472 "("
+    text/name 472..476 "refl"
+    space/whitespace 476..477 " "
+    text/name 477..478 "x"
+    text/right_paren 478..479 ")"
+    space/whitespace 479..480 " "
+    text/equals 480..481 "="
+    space/whitespace 481..482 " "
+    text/name 482..486 "refl"
+    space/whitespace 486..487 " "
+    text/name 487..488 "x"
+    space/newline 488..489 "\n"
+concrete
+  module_header
+    name/ident 124..160
+  data anchor 308..312
+    name 313..318
+    binding implicit
+      name 320..321
+      type/ident 324..327
+    type/pi 331..348
+      binding explicit
+        name 332..333
+        name 334..335
+        type/ident 338..339
+      body/ident 345..348
+    constructors
+      signature explicit anchor 357..361
+        name 357..361
+        type/pi 364..383
+          binding explicit
+            name 365..366
+            type/ident 369..370
+          body/raw_app 376..383
+            argument/ident 376..377
+            argument/ident 378..381
+            argument/ident 382..383
+  pragma anchor 385..415
+  signature explicit anchor 417..420
+    name 417..420
+    type/pi 423..466
+      binding implicit
+        name 424..425
+        type/ident 428..431
+      binding implicit
+        name 434..435
+        name 436..437
+        type/ident 440..441
+      body/arrow 447..466
+        domain/raw_app 447..454
+          argument/ident 447..448
+          argument/ident 449..452
+          argument/ident 453..454
+        codomain/raw_app 459..466
+          argument/ident 459..460
+          argument/ident 461..464
+          argument/ident 465..466
+  clause anchor 467..470
+    lhs/raw_app 467..479
+      argument/ident 467..470
+      argument/paren 471..479
+        body/raw_app 472..478
+          argument/ident 472..476
+          argument/ident 477..478
+    rhs/raw_app 482..488
+      argument/ident 482..486
+      argument/ident 487..488

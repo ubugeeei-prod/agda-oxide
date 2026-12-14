@@ -1,0 +1,131 @@
+== features/ch09_recordtypes/ex12_reject_missing_fieldvalue.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..495
+    comment/line_comment 0..50 "-- feature: recordtypes/constructing record values"
+    space/newline 50..51 "\n"
+    comment/line_comment 51..68 "-- expect: reject"
+    space/newline 68..69 "\n"
+    comment/line_comment 69..126 "-- agda-error: Unsolved metas at the following locations:"
+    space/newline 126..127 "\n"
+    comment/line_comment 127..234 "-- note: Agda 2.8.0 turns the missing field into an unsolved metavariable rather than reporting it by name."
+    space/newline 234..235 "\n"
+    text/keyword 235..241 "module"
+    space/whitespace 241..242 " "
+    text/name 242..258 "ch09_recordtypes"
+    text/dot 258..259 "."
+    text/name 259..289 "ex12_reject_missing_fieldvalue"
+    space/whitespace 289..290 " "
+    text/keyword 290..295 "where"
+    space/newline 295..296 "\n"
+    space/newline 296..297 "\n"
+    comment/line_comment 297..342 "-- A record expression must give every field."
+    space/newline 342..343 "\n"
+    space/newline 343..344 "\n"
+    text/keyword 344..348 "open"
+    space/whitespace 348..349 " "
+    text/keyword 349..355 "import"
+    space/whitespace 355..356 " "
+    text/name 356..360 "Agda"
+    text/dot 360..361 "."
+    text/name 361..368 "Builtin"
+    text/dot 368..369 "."
+    text/name 369..372 "Nat"
+    space/newline 372..373 "\n"
+    space/newline 373..374 "\n"
+    text/keyword 374..380 "record"
+    space/whitespace 380..381 " "
+    text/name 381..385 "Pair"
+    space/whitespace 385..386 " "
+    text/left_paren 386..387 "("
+    text/name 387..388 "A"
+    space/whitespace 388..389 " "
+    text/name 389..390 "B"
+    space/whitespace 390..391 " "
+    text/colon 391..392 ":"
+    space/whitespace 392..393 " "
+    text/name 393..396 "Set"
+    text/right_paren 396..397 ")"
+    space/whitespace 397..398 " "
+    text/colon 398..399 ":"
+    space/whitespace 399..400 " "
+    text/name 400..403 "Set"
+    space/whitespace 403..404 " "
+    text/keyword 404..409 "where"
+    space/newline 409..410 "\n"
+    space/whitespace 410..412 "  "
+    text/keyword 412..417 "field"
+    space/newline 417..418 "\n"
+    space/whitespace 418..422 "    "
+    text/name 422..425 "fst"
+    space/whitespace 425..426 " "
+    text/colon 426..427 ":"
+    space/whitespace 427..428 " "
+    text/name 428..429 "A"
+    space/newline 429..430 "\n"
+    space/whitespace 430..434 "    "
+    text/name 434..437 "snd"
+    space/whitespace 437..438 " "
+    text/colon 438..439 ":"
+    space/whitespace 439..440 " "
+    text/name 440..441 "B"
+    space/newline 441..442 "\n"
+    space/newline 442..443 "\n"
+    text/name 443..450 "partial"
+    space/whitespace 450..451 " "
+    text/colon 451..452 ":"
+    space/whitespace 452..453 " "
+    text/name 453..457 "Pair"
+    space/whitespace 457..458 " "
+    text/name 458..461 "Nat"
+    space/whitespace 461..462 " "
+    text/name 462..465 "Nat"
+    space/newline 465..466 "\n"
+    text/name 466..473 "partial"
+    space/whitespace 473..474 " "
+    text/equals 474..475 "="
+    space/whitespace 475..476 " "
+    text/keyword 476..482 "record"
+    space/whitespace 482..483 " "
+    text/left_brace 483..484 "{"
+    space/whitespace 484..485 " "
+    text/name 485..488 "fst"
+    space/whitespace 488..489 " "
+    text/equals 489..490 "="
+    space/whitespace 490..491 " "
+    text/decimal 491..492 "1"
+    space/whitespace 492..493 " "
+    text/right_brace 493..494 "}"
+    space/newline 494..495 "\n"
+concrete
+  module_header
+    name/ident 242..289
+  open_import anchor 344..348
+    module/ident 356..372
+  record anchor 374..380
+    name 381..385
+    binding explicit
+      name 387..388
+      name 389..390
+      type/ident 393..396
+    type/ident 400..403
+    record_body
+      block field anchor 412..417
+        signature explicit anchor 422..425
+          name 422..425
+          type/ident 428..429
+        signature explicit anchor 434..437
+          name 434..437
+          type/ident 440..441
+  signature explicit anchor 443..450
+    name 443..450
+    type/raw_app 453..465
+      argument/ident 453..457
+      argument/ident 458..461
+      argument/ident 462..465
+  clause anchor 466..473
+    lhs/ident 466..473
+    rhs/record_expr 476..494
+      field 485..488
+        value/literal 491..492

@@ -1,0 +1,11 @@
+== features/ch32_without_k/ex17_large_equality.agda
+exit 0
+agx-ir hir v2
+module ch32_without_k.ex17_large_equality [bytes=362, own=2, checked=2]
+
+data @ch32_without_k.ex17_large_equality._≡′_ : {ℓ : @Level} → {A : Set[%0]} → (_ : %0) → (_ : %1) → Set[%3] [params=2, indices=2, eta=false, defined=true] {
+  constructors [#ch32_without_k.ex17_large_equality.refl]
+  positive [true, true]
+}
+
+ctor #ch32_without_k.ex17_large_equality.refl : {ℓ : @Level} → {A : Set[%0]} → {x : %0} → @ch32_without_k.ex17_large_equality._≡′_ %2 %1 %0 %0 [data=@ch32_without_k.ex17_large_equality._≡′_, ordinal=0, params=2, fields=1]

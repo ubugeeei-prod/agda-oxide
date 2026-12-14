@@ -1,0 +1,182 @@
+== rejected/scope/sealed_access.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..392
+    comment/line_comment 0..59 "-- Pinned Agda 2.8.0 rejects this module with [NotInScope]."
+    space/newline 59..60 "\n"
+    space/newline 60..61 "\n"
+    text/keyword 61..67 "module"
+    space/whitespace 67..68 " "
+    text/name 68..81 "sealed_access"
+    space/whitespace 81..82 " "
+    text/keyword 82..87 "where"
+    space/newline 87..88 "\n"
+    text/keyword 88..92 "open"
+    space/whitespace 92..93 " "
+    text/keyword 93..99 "import"
+    space/whitespace 99..100 " "
+    text/name 100..104 "Agda"
+    text/dot 104..105 "."
+    text/name 105..112 "Builtin"
+    text/dot 112..113 "."
+    text/name 113..116 "Nat"
+    space/whitespace 116..117 " "
+    text/keyword 117..122 "using"
+    space/whitespace 122..123 " "
+    text/left_paren 123..124 "("
+    text/name 124..128 "zero"
+    text/semicolon 128..129 ";"
+    space/whitespace 129..130 " "
+    text/name 130..133 "suc"
+    text/semicolon 133..134 ";"
+    space/whitespace 134..135 " "
+    text/name 135..138 "_+_"
+    text/semicolon 138..139 ";"
+    space/whitespace 139..140 " "
+    text/name 140..143 "_*_"
+    text/right_paren 143..144 ")"
+    space/whitespace 144..145 " "
+    text/keyword 145..153 "renaming"
+    space/whitespace 153..154 " "
+    text/left_paren 154..155 "("
+    text/name 155..158 "Nat"
+    space/whitespace 158..159 " "
+    text/name 159..161 "to"
+    space/whitespace 161..162 " "
+    text/name 162..165 "\xe2\x84\x95"
+    text/right_paren 165..166 ")"
+    space/newline 166..167 "\n"
+    text/keyword 167..171 "open"
+    space/whitespace 171..172 " "
+    text/keyword 172..178 "import"
+    space/whitespace 178..179 " "
+    text/name 179..183 "Agda"
+    text/dot 183..184 "."
+    text/name 184..191 "Builtin"
+    text/dot 191..192 "."
+    text/name 192..196 "Bool"
+    space/whitespace 196..197 " "
+    text/keyword 197..202 "using"
+    space/whitespace 202..203 " "
+    text/left_paren 203..204 "("
+    text/name 204..208 "Bool"
+    text/semicolon 208..209 ";"
+    space/whitespace 209..210 " "
+    text/name 210..214 "true"
+    text/semicolon 214..215 ";"
+    space/whitespace 215..216 " "
+    text/name 216..221 "false"
+    text/right_paren 221..222 ")"
+    space/newline 222..223 "\n"
+    text/keyword 223..227 "open"
+    space/whitespace 227..228 " "
+    text/keyword 228..234 "import"
+    space/whitespace 234..235 " "
+    text/name 235..239 "Agda"
+    text/dot 239..240 "."
+    text/name 240..247 "Builtin"
+    text/dot 247..248 "."
+    text/name 248..256 "Equality"
+    space/whitespace 256..257 " "
+    text/keyword 257..262 "using"
+    space/whitespace 262..263 " "
+    text/left_paren 263..264 "("
+    text/name 264..269 "_\xe2\x89\xa1_"
+    text/semicolon 269..270 ";"
+    space/whitespace 270..271 " "
+    text/name 271..275 "refl"
+    text/right_paren 275..276 ")"
+    space/newline 276..277 "\n"
+    text/keyword 277..281 "data"
+    space/whitespace 281..282 " "
+    text/name 282..285 "\xe2\x8a\xa5"
+    space/whitespace 285..286 " "
+    text/colon 286..287 ":"
+    space/whitespace 287..288 " "
+    text/name 288..291 "Set"
+    space/whitespace 291..292 " "
+    text/keyword 292..297 "where"
+    space/newline 297..298 "\n"
+    space/newline 298..299 "\n"
+    text/keyword 299..305 "module"
+    space/whitespace 305..306 " "
+    text/name 306..311 "Inner"
+    space/whitespace 311..312 " "
+    text/keyword 312..317 "where"
+    space/newline 317..318 "\n"
+    space/whitespace 318..320 "  "
+    text/keyword 320..327 "private"
+    space/newline 327..328 "\n"
+    space/whitespace 328..332 "    "
+    text/name 332..338 "secret"
+    space/whitespace 338..339 " "
+    text/colon 339..340 ":"
+    space/whitespace 340..341 " "
+    text/name 341..344 "\xe2\x84\x95"
+    space/newline 344..345 "\n"
+    space/whitespace 345..349 "    "
+    text/name 349..355 "secret"
+    space/whitespace 355..356 " "
+    text/equals 356..357 "="
+    space/whitespace 357..358 " "
+    text/decimal 358..359 "1"
+    space/newline 359..360 "\n"
+    space/newline 360..361 "\n"
+    text/name 361..365 "leak"
+    space/whitespace 365..366 " "
+    text/colon 366..367 ":"
+    space/whitespace 367..368 " "
+    text/name 368..371 "\xe2\x84\x95"
+    space/newline 371..372 "\n"
+    text/name 372..376 "leak"
+    space/whitespace 376..377 " "
+    text/equals 377..378 "="
+    space/whitespace 378..379 " "
+    text/name 379..384 "Inner"
+    text/dot 384..385 "."
+    text/name 385..391 "secret"
+    space/newline 391..392 "\n"
+concrete
+  module_header
+    name/ident 68..81
+  open_import anchor 88..92
+    module/ident 100..116
+    using
+      name 124..128
+      name 130..133
+      name 135..138
+      name 140..143
+    renaming
+      from 155..158
+      to 162..165
+  open_import anchor 167..171
+    module/ident 179..196
+    using
+      name 204..208
+      name 210..214
+      name 216..221
+  open_import anchor 223..227
+    module/ident 235..256
+    using
+      name 264..269
+      name 271..275
+  data anchor 277..281
+    name 282..285
+    type/ident 288..291
+    constructors
+  module anchor 299..305
+    name/ident 306..311
+    block private anchor 320..327
+      signature explicit anchor 332..338
+        name 332..338
+        type/ident 341..344
+      clause anchor 349..355
+        lhs/ident 349..355
+        rhs/literal 358..359
+  signature explicit anchor 361..365
+    name 361..365
+    type/ident 368..371
+  clause anchor 372..376
+    lhs/ident 372..376
+    rhs/ident 379..391

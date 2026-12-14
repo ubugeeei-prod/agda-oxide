@@ -1,0 +1,3 @@
+== rejected/termination/step_up_down.agda
+exit 1
+rejected/termination/step_up_down.agda:12:1: typing: termination checking failed for f: a recursive call does not decrease any argument

@@ -1,0 +1,81 @@
+== features/ch42_coinduction/ex10_copattern_cycle.agda
+exit 0
+agx-ir hir v2
+module ch42_coinduction.ex10_copattern_cycle [bytes=411, own=3, checked=12]
+
+data @Agda.Builtin.List.List : {a : @Level} → (A : Set[%0]) → Set[%1] [params=2, indices=0, eta=false, defined=true] {
+  constructors [#"Agda.Builtin.List.[]", #Agda.Builtin.List._∷_]
+  positive [true, true]
+}
+
+ctor #"Agda.Builtin.List.[]" : {a : @Level} → {A : Set[%0]} → @Agda.Builtin.List.List %1 %0 [data=@Agda.Builtin.List.List, ordinal=0, params=2, fields=0]
+
+ctor #Agda.Builtin.List._∷_ : {a : @Level} → {A : Set[%0]} → (x : %0) → (xs : @Agda.Builtin.List.List %2 %1) → @Agda.Builtin.List.List %3 %2 [data=@Agda.Builtin.List.List, ordinal=1, params=2, fields=2]
+
+record @ch42_coinduction.ex07_named_cons_on_rhs.Stream : (A : Set[@lzero]) → Set[@lzero] [params=1, indices=0, eta=false, defined=true] {
+  constructors [#ch42_coinduction.ex07_named_cons_on_rhs.cons]
+  projections [@ch42_coinduction.ex07_named_cons_on_rhs.Stream.hd, @ch42_coinduction.ex07_named_cons_on_rhs.Stream.tl]
+  irrelevant [false, false]
+  positive [true]
+}
+
+ctor #ch42_coinduction.ex07_named_cons_on_rhs.cons : {A : Set[@lzero]} → (hd : %0) → (tl : @ch42_coinduction.ex07_named_cons_on_rhs.Stream %1) → @ch42_coinduction.ex07_named_cons_on_rhs.Stream %2 [data=@ch42_coinduction.ex07_named_cons_on_rhs.Stream, ordinal=0, params=1, fields=2]
+
+fn @ch42_coinduction.ex07_named_cons_on_rhs.Stream.hd : {A : Set[@lzero]} → (r : @ch42_coinduction.ex07_named_cons_on_rhs.Stream %0) → %1 {
+  bind
+  bind
+  return %0 .[@ch42_coinduction.ex07_named_cons_on_rhs.Stream.hd, 0]
+}
+
+fn @ch42_coinduction.ex07_named_cons_on_rhs.Stream.tl : {A : Set[@lzero]} → (r : @ch42_coinduction.ex07_named_cons_on_rhs.Stream %0) → @ch42_coinduction.ex07_named_cons_on_rhs.Stream %1 {
+  bind
+  bind
+  return %0 .[@ch42_coinduction.ex07_named_cons_on_rhs.Stream.tl, 1]
+}
+
+fn @ch42_coinduction.ex07_named_cons_on_rhs.prepend : {A : Set[@lzero]} → (_ : @Agda.Builtin.List.List (?0 %0) %0) → (_ : @ch42_coinduction.ex07_named_cons_on_rhs.Stream %1) → @ch42_coinduction.ex07_named_cons_on_rhs.Stream %2 {
+  bind
+  bind
+  split $1 : @Agda.Builtin.List.List {
+    | #"Agda.Builtin.List.[]" [ordinal=0, fields=0] → {
+      bind
+      return %0
+    }
+    | #Agda.Builtin.List._∷_ [ordinal=1, fields=2] → {
+      bind = %1
+      bind = %1
+      bind
+      return #ch42_coinduction.ex07_named_cons_on_rhs.cons %2 (@ch42_coinduction.ex07_named_cons_on_rhs.prepend (?1 %6 %4 %3 %0) %1 %0)
+    }
+  }
+}
+
+fn @ch42_coinduction.ex07_named_cons_on_rhs.third : {A : Set[@lzero]} → (_ : @ch42_coinduction.ex07_named_cons_on_rhs.Stream %0) → %1 {
+  bind
+  bind
+  return %0 .[@ch42_coinduction.ex07_named_cons_on_rhs.Stream.tl, 1] .[@ch42_coinduction.ex07_named_cons_on_rhs.Stream.tl, 1] .[@ch42_coinduction.ex07_named_cons_on_rhs.Stream.hd, 0]
+}
+
+fn @ch42_coinduction.ex10_copattern_cycle.cycle : {A : Set[@lzero]} → (_ : %0) → @ch42_coinduction.ex07_named_cons_on_rhs.Stream %1 {
+  bind
+  bind
+  copattern @ch42_coinduction.ex07_named_cons_on_rhs.Stream [@ch42_coinduction.ex10_copattern_cycle.cycle-hd, @ch42_coinduction.ex10_copattern_cycle.cycle-tl]
+}
+
+fn @ch42_coinduction.ex10_copattern_cycle.cycle-hd : {A : Set[@lzero]} → (_ : %0) → %1 {
+  bind
+  bind
+  return %0
+}
+
+fn @ch42_coinduction.ex10_copattern_cycle.cycle-tl : {A : Set[@lzero]} → (_ : %0) → @ch42_coinduction.ex07_named_cons_on_rhs.Stream %1 {
+  bind
+  bind
+  return @ch42_coinduction.ex10_copattern_cycle.cycle (?2 %1 %0) %0
+}
+
+?0 [token=100, frozen=false, kept=false] = λ (x) → ⟨@lzero | []⟩
+
+?1 [token=145, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → %3 | []⟩
+
+?2 [token=71, frozen=false, kept=false] = λ (x) → ⟨λ (x) → %1 | []⟩

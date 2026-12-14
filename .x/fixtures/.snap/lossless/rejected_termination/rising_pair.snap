@@ -1,0 +1,130 @@
+== rejected/termination/rising_pair.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..228
+    comment/line_comment 0..65 "-- Pinned Agda 2.8.0 rejects this module with [TerminationIssue]."
+    space/newline 65..66 "\n"
+    space/newline 66..67 "\n"
+    text/keyword 67..73 "module"
+    space/whitespace 73..74 " "
+    text/name 74..85 "rising_pair"
+    space/whitespace 85..86 " "
+    text/keyword 86..91 "where"
+    space/newline 91..92 "\n"
+    space/newline 92..93 "\n"
+    text/keyword 93..97 "open"
+    space/whitespace 97..98 " "
+    text/keyword 98..104 "import"
+    space/whitespace 104..105 " "
+    text/name 105..109 "Agda"
+    text/dot 109..110 "."
+    text/name 110..117 "Builtin"
+    text/dot 117..118 "."
+    text/name 118..121 "Nat"
+    space/newline 121..122 "\n"
+    space/newline 122..123 "\n"
+    text/name 123..127 "down"
+    space/whitespace 127..128 " "
+    text/colon 128..129 ":"
+    space/whitespace 129..130 " "
+    text/name 130..133 "Nat"
+    space/whitespace 133..134 " "
+    text/arrow 134..137 "\xe2\x86\x92"
+    space/whitespace 137..138 " "
+    text/name 138..141 "Nat"
+    space/newline 141..142 "\n"
+    text/name 142..144 "up"
+    space/whitespace 144..147 "   "
+    text/colon 147..148 ":"
+    space/whitespace 148..149 " "
+    text/name 149..152 "Nat"
+    space/whitespace 152..153 " "
+    text/arrow 153..156 "\xe2\x86\x92"
+    space/whitespace 156..157 " "
+    text/name 157..160 "Nat"
+    space/newline 160..161 "\n"
+    space/newline 161..162 "\n"
+    text/name 162..166 "down"
+    space/whitespace 166..167 " "
+    text/name 167..171 "zero"
+    space/whitespace 171..175 "    "
+    text/equals 175..176 "="
+    space/whitespace 176..177 " "
+    text/name 177..181 "zero"
+    space/newline 181..182 "\n"
+    text/name 182..186 "down"
+    space/whitespace 186..187 " "
+    text/left_paren 187..188 "("
+    text/name 188..191 "suc"
+    space/whitespace 191..192 " "
+    text/name 192..193 "n"
+    text/right_paren 193..194 ")"
+    space/whitespace 194..195 " "
+    text/equals 195..196 "="
+    space/whitespace 196..197 " "
+    text/name 197..199 "up"
+    space/whitespace 199..200 " "
+    text/name 200..201 "n"
+    space/newline 201..202 "\n"
+    text/name 202..204 "up"
+    space/whitespace 204..205 " "
+    text/name 205..206 "n"
+    space/whitespace 206..207 " "
+    text/equals 207..208 "="
+    space/whitespace 208..209 " "
+    text/name 209..213 "down"
+    space/whitespace 213..214 " "
+    text/left_paren 214..215 "("
+    text/name 215..218 "suc"
+    space/whitespace 218..219 " "
+    text/left_paren 219..220 "("
+    text/name 220..223 "suc"
+    space/whitespace 223..224 " "
+    text/name 224..225 "n"
+    text/right_paren 225..226 ")"
+    text/right_paren 226..227 ")"
+    space/newline 227..228 "\n"
+concrete
+  module_header
+    name/ident 74..85
+  open_import anchor 93..97
+    module/ident 105..121
+  signature explicit anchor 123..127
+    name 123..127
+    type/arrow 130..141
+      domain/ident 130..133
+      codomain/ident 138..141
+  signature explicit anchor 142..144
+    name 142..144
+    type/arrow 149..160
+      domain/ident 149..152
+      codomain/ident 157..160
+  clause anchor 162..166
+    lhs/raw_app 162..171
+      argument/ident 162..166
+      argument/ident 167..171
+    rhs/ident 177..181
+  clause anchor 182..186
+    lhs/raw_app 182..194
+      argument/ident 182..186
+      argument/paren 187..194
+        body/raw_app 188..193
+          argument/ident 188..191
+          argument/ident 192..193
+    rhs/raw_app 197..201
+      argument/ident 197..199
+      argument/ident 200..201
+  clause anchor 202..204
+    lhs/raw_app 202..206
+      argument/ident 202..204
+      argument/ident 205..206
+    rhs/raw_app 209..227
+      argument/ident 209..213
+      argument/paren 214..227
+        body/raw_app 215..226
+          argument/ident 215..218
+          argument/paren 219..226
+            body/raw_app 220..225
+              argument/ident 220..223
+              argument/ident 224..225

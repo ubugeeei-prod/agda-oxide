@@ -1,0 +1,6 @@
+== features/ch33_safe_agda/ex26_unsafe_helper.agda
+exit 0
+agx-ir hir v2
+module ch33_safe_agda.ex26_unsafe_helper [bytes=212, own=1, checked=1]
+
+axiom @ch33_safe_agda.ex26_unsafe_helper.Axiom : Set[@lzero]

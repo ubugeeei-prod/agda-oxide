@@ -1,0 +1,3 @@
+== features/ch49_reflection/ex25_reject_erased_alias_use.agda
+exit 1
+features/ch49_reflection/ex25_reject_erased_alias_use.agda:16:7: typing: [DefinitionIsErased] Identifier ch49_reflection.ex24_argumentless_alias_names.T.Erased.value is declared erased, so it cannot be used here

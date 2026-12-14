@@ -1,0 +1,3 @@
+== features/ch02_core_language/ex21_reject_not_strictly_positive.agda
+exit 1
+features/ch02_core_language/ex21_reject_not_strictly_positive.agda:9:10: typing: Loop is not strictly positive, because it occurs to the left of an arrow in the type of the constructor loop in the definition of Loop

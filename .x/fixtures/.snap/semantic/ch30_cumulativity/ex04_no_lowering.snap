@@ -1,0 +1,3 @@
+== features/ch30_cumulativity/ex04_no_lowering.agda
+exit 1
+features/ch30_cumulativity/ex04_no_lowering.agda:1:1: typing: unsupported: option --cumulativity

@@ -1,0 +1,90 @@
+== features/ch27_positivity_checking/ex03_positive_not_strict.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..374
+    comment/line_comment 0..49 "-- feature: positivity_checking/strict_positivity"
+    space/newline 49..50 "\n"
+    comment/line_comment 50..67 "-- expect: reject"
+    space/newline 67..68 "\n"
+    comment/line_comment 68..104 "-- agda-error: [NotStrictlyPositive]"
+    space/newline 104..105 "\n"
+    comment/line_comment 105..180 "-- note: A doubly negated occurrence is positive but not strictly positive;"
+    space/newline 180..181 "\n"
+    comment/line_comment 181..222 "-- note: Agda requires strict positivity."
+    space/newline 222..223 "\n"
+    text/keyword 223..229 "module"
+    space/whitespace 229..230 " "
+    text/name 230..254 "ch27_positivity_checking"
+    text/dot 254..255 "."
+    text/name 255..279 "ex03_positive_not_strict"
+    space/whitespace 279..280 " "
+    text/keyword 280..285 "where"
+    space/newline 285..286 "\n"
+    space/newline 286..287 "\n"
+    text/keyword 287..291 "data"
+    space/whitespace 291..292 " "
+    text/name 292..295 "\xe2\x8a\xa5"
+    space/whitespace 295..296 " "
+    text/colon 296..297 ":"
+    space/whitespace 297..298 " "
+    text/name 298..301 "Set"
+    space/whitespace 301..302 " "
+    text/keyword 302..307 "where"
+    space/newline 307..308 "\n"
+    space/newline 308..309 "\n"
+    text/keyword 309..313 "data"
+    space/whitespace 313..314 " "
+    text/name 314..318 "Cont"
+    space/whitespace 318..319 " "
+    text/colon 319..320 ":"
+    space/whitespace 320..321 " "
+    text/name 321..324 "Set"
+    space/whitespace 324..325 " "
+    text/keyword 325..330 "where"
+    space/newline 330..331 "\n"
+    space/whitespace 331..333 "  "
+    text/name 333..337 "cont"
+    space/whitespace 337..338 " "
+    text/colon 338..339 ":"
+    space/whitespace 339..340 " "
+    text/left_paren 340..341 "("
+    text/left_paren 341..342 "("
+    text/name 342..346 "Cont"
+    space/whitespace 346..347 " "
+    text/arrow 347..350 "\xe2\x86\x92"
+    space/whitespace 350..351 " "
+    text/name 351..354 "\xe2\x8a\xa5"
+    text/right_paren 354..355 ")"
+    space/whitespace 355..356 " "
+    text/arrow 356..359 "\xe2\x86\x92"
+    space/whitespace 359..360 " "
+    text/name 360..363 "\xe2\x8a\xa5"
+    text/right_paren 363..364 ")"
+    space/whitespace 364..365 " "
+    text/arrow 365..368 "\xe2\x86\x92"
+    space/whitespace 368..369 " "
+    text/name 369..373 "Cont"
+    space/newline 373..374 "\n"
+concrete
+  module_header
+    name/ident 230..279
+  data anchor 287..291
+    name 292..295
+    type/ident 298..301
+    constructors
+  data anchor 309..313
+    name 314..318
+    type/ident 321..324
+    constructors
+      signature explicit anchor 333..337
+        name 333..337
+        type/arrow 340..373
+          domain/paren 340..364
+            body/arrow 341..363
+              domain/paren 341..355
+                body/arrow 342..354
+                  domain/ident 342..346
+                  codomain/ident 351..354
+              codomain/ident 360..363
+          codomain/ident 369..373

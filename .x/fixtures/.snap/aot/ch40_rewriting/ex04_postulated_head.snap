@@ -1,0 +1,3 @@
+== features/ch40_rewriting/ex04_postulated_head.agda
+exit 1
+features/ch40_rewriting/ex04_postulated_head.agda:1:1: native: expected a top-level main

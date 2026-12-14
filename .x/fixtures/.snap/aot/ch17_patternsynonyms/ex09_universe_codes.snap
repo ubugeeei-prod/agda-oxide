@@ -1,0 +1,3 @@
+== features/ch17_patternsynonyms/ex09_universe_codes.agda
+exit 1
+features/ch17_patternsynonyms/ex09_universe_codes.agda:1:1: native: expected a top-level main

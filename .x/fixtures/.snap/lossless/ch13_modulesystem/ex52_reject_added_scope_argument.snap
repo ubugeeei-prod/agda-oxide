@@ -1,0 +1,107 @@
+== features/ch13_modulesystem/ex52_reject_added_scope_argument.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..388
+    comment/line_comment 0..47 "-- feature: module_system/parameterised_modules"
+    space/newline 47..48 "\n"
+    comment/line_comment 48..65 "-- expect: reject"
+    space/newline 65..66 "\n"
+    comment/line_comment 66..92 "-- agda-error: Nat != Bool"
+    space/newline 92..93 "\n"
+    text/keyword 93..99 "module"
+    space/whitespace 99..100 " "
+    text/name 100..117 "ch13_modulesystem"
+    text/dot 117..118 "."
+    text/name 118..150 "ex52_reject_added_scope_argument"
+    space/whitespace 150..151 " "
+    text/keyword 151..156 "where"
+    space/newline 156..157 "\n"
+    space/newline 157..158 "\n"
+    comment/line_comment 158..234 "-- A parameter that the alias declares comes before the target's parameters."
+    space/newline 234..235 "\n"
+    space/newline 235..236 "\n"
+    text/keyword 236..240 "open"
+    space/whitespace 240..241 " "
+    text/keyword 241..247 "import"
+    space/whitespace 247..248 " "
+    text/name 248..252 "Agda"
+    text/dot 252..253 "."
+    text/name 253..260 "Builtin"
+    text/dot 260..261 "."
+    text/name 261..265 "Bool"
+    space/newline 265..266 "\n"
+    text/keyword 266..270 "open"
+    space/whitespace 270..271 " "
+    text/keyword 271..277 "import"
+    space/whitespace 277..278 " "
+    text/name 278..282 "Agda"
+    text/dot 282..283 "."
+    text/name 283..290 "Builtin"
+    text/dot 290..291 "."
+    text/name 291..294 "Nat"
+    space/newline 294..295 "\n"
+    space/newline 295..296 "\n"
+    text/keyword 296..302 "module"
+    space/whitespace 302..303 " "
+    text/name 303..311 "Original"
+    space/whitespace 311..312 " "
+    text/left_paren 312..313 "("
+    text/name 313..314 "n"
+    space/whitespace 314..315 " "
+    text/colon 315..316 ":"
+    space/whitespace 316..317 " "
+    text/name 317..320 "Nat"
+    text/right_paren 320..321 ")"
+    space/whitespace 321..322 " "
+    text/keyword 322..327 "where"
+    space/newline 327..328 "\n"
+    text/keyword 328..334 "module"
+    space/whitespace 334..335 " "
+    text/name 335..342 "Aliased"
+    space/whitespace 342..343 " "
+    text/left_paren 343..344 "("
+    text/name 344..345 "b"
+    space/whitespace 345..346 " "
+    text/colon 346..347 ":"
+    space/whitespace 347..348 " "
+    text/name 348..352 "Bool"
+    text/right_paren 352..353 ")"
+    space/whitespace 353..354 " "
+    text/equals 354..355 "="
+    space/whitespace 355..356 " "
+    text/name 356..364 "Original"
+    space/newline 364..365 "\n"
+    text/keyword 365..371 "module"
+    space/whitespace 371..372 " "
+    text/name 372..375 "Bad"
+    space/whitespace 375..376 " "
+    text/equals 376..377 "="
+    space/whitespace 377..378 " "
+    text/name 378..385 "Aliased"
+    space/whitespace 385..386 " "
+    text/decimal 386..387 "0"
+    space/newline 387..388 "\n"
+concrete
+  module_header
+    name/ident 100..150
+  open_import anchor 236..240
+    module/ident 248..265
+  open_import anchor 266..270
+    module/ident 278..294
+  module anchor 296..302
+    name/ident 303..311
+    binding explicit
+      name 313..314
+      type/ident 317..320
+  module_alias anchor 328..334
+    name 335..342
+    binding explicit
+      name 344..345
+      type/ident 348..352
+    target/ident 356..364
+  module_alias anchor 365..371
+    name 372..375
+    target/raw_app 378..387
+      argument/ident 378..385
+      argument/literal 386..387

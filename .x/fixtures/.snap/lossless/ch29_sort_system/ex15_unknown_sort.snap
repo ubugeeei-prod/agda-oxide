@@ -1,0 +1,66 @@
+== features/ch29_sort_system/ex15_unknown_sort.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..290
+    comment/line_comment 0..42 "-- feature: sort_system/sort_metavariables"
+    space/newline 42..43 "\n"
+    comment/line_comment 43..60 "-- expect: reject"
+    space/newline 60..61 "\n"
+    comment/line_comment 61..99 "-- agda-error: [UnsolvedMetaVariables]"
+    space/newline 99..100 "\n"
+    comment/line_comment 100..175 "-- Without an annotation, the sort of `A` in `\xe2\x88\x80 {A} \xe2\x86\x92 A \xe2\x86\x92 A` stays an"
+    space/newline 175..176 "\n"
+    comment/line_comment 176..206 "-- unsolved sort metavariable."
+    space/newline 206..207 "\n"
+    text/keyword 207..213 "module"
+    space/whitespace 213..214 " "
+    text/name 214..230 "ch29_sort_system"
+    text/dot 230..231 "."
+    text/name 231..248 "ex15_unknown_sort"
+    space/whitespace 248..249 " "
+    text/keyword 249..254 "where"
+    space/newline 254..255 "\n"
+    space/newline 255..256 "\n"
+    text/name 256..258 "id"
+    space/whitespace 258..259 " "
+    text/colon 259..260 ":"
+    space/whitespace 260..261 " "
+    text/forall 261..264 "\xe2\x88\x80"
+    space/whitespace 264..265 " "
+    text/left_brace 265..266 "{"
+    text/name 266..267 "A"
+    text/right_brace 267..268 "}"
+    space/whitespace 268..269 " "
+    text/arrow 269..272 "\xe2\x86\x92"
+    space/whitespace 272..273 " "
+    text/name 273..274 "A"
+    space/whitespace 274..275 " "
+    text/arrow 275..278 "\xe2\x86\x92"
+    space/whitespace 278..279 " "
+    text/name 279..280 "A"
+    space/newline 280..281 "\n"
+    text/name 281..283 "id"
+    space/whitespace 283..284 " "
+    text/name 284..285 "x"
+    space/whitespace 285..286 " "
+    text/equals 286..287 "="
+    space/whitespace 287..288 " "
+    text/name 288..289 "x"
+    space/newline 289..290 "\n"
+concrete
+  module_header
+    name/ident 214..248
+  signature explicit anchor 256..258
+    name 256..258
+    type/pi 261..280
+      binding implicit
+        name 266..267
+      body/arrow 273..280
+        domain/ident 273..274
+        codomain/ident 279..280
+  clause anchor 281..283
+    lhs/raw_app 281..285
+      argument/ident 281..283
+      argument/ident 284..285
+    rhs/ident 288..289

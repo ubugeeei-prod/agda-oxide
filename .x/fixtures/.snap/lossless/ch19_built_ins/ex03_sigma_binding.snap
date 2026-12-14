@@ -1,0 +1,281 @@
+== features/ch19_built_ins/ex03_sigma_binding.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..538
+    comment/line_comment 0..27 "-- feature: built_ins/sigma"
+    space/newline 27..28 "\n"
+    comment/line_comment 28..45 "-- expect: accept"
+    space/newline 45..46 "\n"
+    comment/line_comment 46..113 "-- note: adapted from the Agda user manual (built-ins), MIT license"
+    space/newline 113..114 "\n"
+    text/keyword 114..120 "module"
+    space/whitespace 120..121 " "
+    text/name 121..135 "ch19_built_ins"
+    text/dot 135..136 "."
+    text/name 136..154 "ex03_sigma_binding"
+    space/whitespace 154..155 " "
+    text/keyword 155..160 "where"
+    space/newline 160..161 "\n"
+    space/newline 161..162 "\n"
+    comment/line_comment 162..228 "-- `SIGMA` binds a universe-polymorphic record of dependent pairs."
+    space/newline 228..229 "\n"
+    space/newline 229..230 "\n"
+    text/keyword 230..234 "open"
+    space/whitespace 234..235 " "
+    text/keyword 235..241 "import"
+    space/whitespace 241..242 " "
+    text/name 242..246 "Agda"
+    text/dot 246..247 "."
+    text/name 247..256 "Primitive"
+    space/newline 256..257 "\n"
+    space/newline 257..258 "\n"
+    text/keyword 258..264 "record"
+    space/whitespace 264..265 " "
+    text/name 265..267 "\xce\xa3"
+    space/whitespace 267..268 " "
+    text/left_brace 268..269 "{"
+    text/name 269..270 "a"
+    space/whitespace 270..271 " "
+    text/name 271..272 "b"
+    text/right_brace 272..273 "}"
+    space/whitespace 273..274 " "
+    text/left_paren 274..275 "("
+    text/name 275..276 "A"
+    space/whitespace 276..277 " "
+    text/colon 277..278 ":"
+    space/whitespace 278..279 " "
+    text/name 279..282 "Set"
+    space/whitespace 282..283 " "
+    text/name 283..284 "a"
+    text/right_paren 284..285 ")"
+    space/whitespace 285..286 " "
+    text/left_paren 286..287 "("
+    text/name 287..288 "B"
+    space/whitespace 288..289 " "
+    text/colon 289..290 ":"
+    space/whitespace 290..291 " "
+    text/name 291..292 "A"
+    space/whitespace 292..293 " "
+    text/arrow 293..296 "\xe2\x86\x92"
+    space/whitespace 296..297 " "
+    text/name 297..300 "Set"
+    space/whitespace 300..301 " "
+    text/name 301..302 "b"
+    text/right_paren 302..303 ")"
+    space/whitespace 303..304 " "
+    text/colon 304..305 ":"
+    space/whitespace 305..306 " "
+    text/name 306..309 "Set"
+    space/whitespace 309..310 " "
+    text/left_paren 310..311 "("
+    text/name 311..312 "a"
+    space/whitespace 312..313 " "
+    text/name 313..316 "\xe2\x8a\x94"
+    space/whitespace 316..317 " "
+    text/name 317..318 "b"
+    text/right_paren 318..319 ")"
+    space/whitespace 319..320 " "
+    text/keyword 320..325 "where"
+    space/newline 325..326 "\n"
+    space/whitespace 326..328 "  "
+    text/keyword 328..339 "constructor"
+    space/whitespace 339..340 " "
+    text/name 340..343 "_,_"
+    space/newline 343..344 "\n"
+    space/whitespace 344..346 "  "
+    text/keyword 346..351 "field"
+    space/newline 351..352 "\n"
+    space/whitespace 352..356 "    "
+    text/name 356..359 "fst"
+    space/whitespace 359..360 " "
+    text/colon 360..361 ":"
+    space/whitespace 361..362 " "
+    text/name 362..363 "A"
+    space/newline 363..364 "\n"
+    space/whitespace 364..368 "    "
+    text/name 368..371 "snd"
+    space/whitespace 371..372 " "
+    text/colon 372..373 ":"
+    space/whitespace 373..374 " "
+    text/name 374..375 "B"
+    space/whitespace 375..376 " "
+    text/name 376..379 "fst"
+    space/newline 379..380 "\n"
+    space/newline 380..381 "\n"
+    text/keyword 381..385 "open"
+    space/whitespace 385..386 " "
+    text/name 386..388 "\xce\xa3"
+    space/whitespace 388..389 " "
+    text/keyword 389..395 "public"
+    space/newline 395..396 "\n"
+    text/keyword 396..402 "infixr"
+    space/whitespace 402..403 " "
+    text/decimal 403..404 "4"
+    space/whitespace 404..405 " "
+    text/name 405..408 "_,_"
+    space/newline 408..409 "\n"
+    space/newline 409..410 "\n"
+    comment/pragma 410..434 "{-# BUILTIN SIGMA \xce\xa3 #-}"
+    space/newline 434..435 "\n"
+    space/newline 435..436 "\n"
+    text/name 436..444 "swapType"
+    space/whitespace 444..445 " "
+    text/colon 445..446 ":"
+    space/whitespace 446..447 " "
+    text/forall 447..450 "\xe2\x88\x80"
+    space/whitespace 450..451 " "
+    text/left_brace 451..452 "{"
+    text/name 452..453 "a"
+    text/right_brace 453..454 "}"
+    space/whitespace 454..455 " "
+    text/left_brace 455..456 "{"
+    text/name 456..457 "A"
+    space/whitespace 457..458 " "
+    text/name 458..459 "B"
+    space/whitespace 459..460 " "
+    text/colon 460..461 ":"
+    space/whitespace 461..462 " "
+    text/name 462..465 "Set"
+    space/whitespace 465..466 " "
+    text/name 466..467 "a"
+    text/right_brace 467..468 "}"
+    space/whitespace 468..469 " "
+    text/arrow 469..472 "\xe2\x86\x92"
+    space/whitespace 472..473 " "
+    text/name 473..475 "\xce\xa3"
+    space/whitespace 475..476 " "
+    text/name 476..477 "A"
+    space/whitespace 477..478 " "
+    text/left_paren 478..479 "("
+    text/lambda 479..481 "\xce\xbb"
+    space/whitespace 481..482 " "
+    text/underscore 482..483 "_"
+    space/whitespace 483..484 " "
+    text/arrow 484..487 "\xe2\x86\x92"
+    space/whitespace 487..488 " "
+    text/name 488..489 "B"
+    text/right_paren 489..490 ")"
+    space/whitespace 490..491 " "
+    text/arrow 491..494 "\xe2\x86\x92"
+    space/whitespace 494..495 " "
+    text/name 495..497 "\xce\xa3"
+    space/whitespace 497..498 " "
+    text/name 498..499 "B"
+    space/whitespace 499..500 " "
+    text/left_paren 500..501 "("
+    text/lambda 501..503 "\xce\xbb"
+    space/whitespace 503..504 " "
+    text/underscore 504..505 "_"
+    space/whitespace 505..506 " "
+    text/arrow 506..509 "\xe2\x86\x92"
+    space/whitespace 509..510 " "
+    text/name 510..511 "A"
+    text/right_paren 511..512 ")"
+    space/newline 512..513 "\n"
+    text/name 513..521 "swapType"
+    space/whitespace 521..522 " "
+    text/left_paren 522..523 "("
+    text/name 523..524 "x"
+    space/whitespace 524..525 " "
+    text/name 525..526 ","
+    space/whitespace 526..527 " "
+    text/name 527..528 "y"
+    text/right_paren 528..529 ")"
+    space/whitespace 529..530 " "
+    text/equals 530..531 "="
+    space/whitespace 531..532 " "
+    text/name 532..533 "y"
+    space/whitespace 533..534 " "
+    text/name 534..535 ","
+    space/whitespace 535..536 " "
+    text/name 536..537 "x"
+    space/newline 537..538 "\n"
+concrete
+  module_header
+    name/ident 121..154
+  open_import anchor 230..234
+    module/ident 242..256
+  record anchor 258..264
+    name 265..267
+    binding implicit
+      name 269..270
+    binding implicit
+      name 271..272
+    binding explicit
+      name 275..276
+      type/raw_app 279..284
+        argument/ident 279..282
+        argument/ident 283..284
+    binding explicit
+      name 287..288
+      type/arrow 291..302
+        domain/ident 291..292
+        codomain/raw_app 297..302
+          argument/ident 297..300
+          argument/ident 301..302
+    type/raw_app 306..319
+      argument/ident 306..309
+      argument/paren 310..319
+        body/raw_app 311..318
+          argument/ident 311..312
+          argument/ident 313..316
+          argument/ident 317..318
+    record_body
+      record_constructor anchor 328..339
+        name 340..343
+      block field anchor 346..351
+        signature explicit anchor 356..359
+          name 356..359
+          type/ident 362..363
+        signature explicit anchor 368..371
+          name 368..371
+          type/raw_app 374..379
+            argument/ident 374..375
+            argument/ident 376..379
+  open anchor 381..385
+    module/ident 386..388
+    public
+  fixity right 4 anchor 396..402
+    name 405..408
+  pragma anchor 410..434
+  signature explicit anchor 436..444
+    name 436..444
+    type/pi 447..512
+      binding implicit
+        name 452..453
+      binding implicit
+        name 456..457
+        name 458..459
+        type/raw_app 462..467
+          argument/ident 462..465
+          argument/ident 466..467
+      body/arrow 473..512
+        domain/raw_app 473..490
+          argument/ident 473..475
+          argument/ident 476..477
+          argument/paren 478..490
+            body/lambda 479..489
+              binding explicit
+                name 482..483
+              body/ident 488..489
+        codomain/raw_app 495..512
+          argument/ident 495..497
+          argument/ident 498..499
+          argument/paren 500..512
+            body/lambda 501..511
+              binding explicit
+                name 504..505
+              body/ident 510..511
+  clause anchor 513..521
+    lhs/raw_app 513..529
+      argument/ident 513..521
+      argument/paren 522..529
+        body/raw_app 523..528
+          argument/ident 523..524
+          argument/ident 525..526
+          argument/ident 527..528
+    rhs/raw_app 532..537
+      argument/ident 532..533
+      argument/ident 534..535
+      argument/ident 536..537

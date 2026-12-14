@@ -1,0 +1,117 @@
+== features/ch47_two_level/ex09_mixed_function_type.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..351
+    comment/pragma 0..27 "{-# OPTIONS --two-level #-}"
+    space/newline 27..28 "\n"
+    comment/line_comment 28..64 "-- feature: two-level/function-types"
+    space/newline 64..65 "\n"
+    comment/line_comment 65..82 "-- expect: accept"
+    space/newline 82..83 "\n"
+    text/keyword 83..89 "module"
+    space/whitespace 89..90 " "
+    text/name 90..104 "ch47_two_level"
+    text/dot 104..105 "."
+    text/name 105..129 "ex09_mixed_function_type"
+    space/whitespace 129..130 " "
+    text/keyword 130..135 "where"
+    space/newline 135..136 "\n"
+    space/newline 136..137 "\n"
+    comment/line_comment 137..208 "-- A function type lives in `Set` only when its domain and codomain do."
+    space/newline 208..209 "\n"
+    comment/line_comment 209..250 "-- With an outer side it lives in `SSet`."
+    space/newline 250..251 "\n"
+    space/newline 251..252 "\n"
+    text/name 252..257 "Inner"
+    space/whitespace 257..258 " "
+    text/colon 258..259 ":"
+    space/whitespace 259..260 " "
+    text/name 260..263 "Set"
+    space/whitespace 263..264 " "
+    text/arrow 264..267 "\xe2\x86\x92"
+    space/whitespace 267..268 " "
+    text/name 268..271 "Set"
+    space/whitespace 271..272 " "
+    text/arrow 272..275 "\xe2\x86\x92"
+    space/whitespace 275..276 " "
+    text/name 276..279 "Set"
+    space/newline 279..280 "\n"
+    text/name 280..285 "Inner"
+    space/whitespace 285..286 " "
+    text/name 286..287 "A"
+    space/whitespace 287..288 " "
+    text/name 288..289 "B"
+    space/whitespace 289..290 " "
+    text/equals 290..291 "="
+    space/whitespace 291..292 " "
+    text/name 292..293 "A"
+    space/whitespace 293..294 " "
+    text/arrow 294..297 "\xe2\x86\x92"
+    space/whitespace 297..298 " "
+    text/name 298..299 "B"
+    space/newline 299..300 "\n"
+    space/newline 300..301 "\n"
+    text/name 301..306 "Mixed"
+    space/whitespace 306..307 " "
+    text/colon 307..308 ":"
+    space/whitespace 308..309 " "
+    text/name 309..312 "Set"
+    space/whitespace 312..313 " "
+    text/arrow 313..316 "\xe2\x86\x92"
+    space/whitespace 316..317 " "
+    text/name 317..321 "SSet"
+    space/whitespace 321..322 " "
+    text/arrow 322..325 "\xe2\x86\x92"
+    space/whitespace 325..326 " "
+    text/name 326..330 "SSet"
+    space/newline 330..331 "\n"
+    text/name 331..336 "Mixed"
+    space/whitespace 336..337 " "
+    text/name 337..338 "A"
+    space/whitespace 338..339 " "
+    text/name 339..340 "B"
+    space/whitespace 340..341 " "
+    text/equals 341..342 "="
+    space/whitespace 342..343 " "
+    text/name 343..344 "A"
+    space/whitespace 344..345 " "
+    text/arrow 345..348 "\xe2\x86\x92"
+    space/whitespace 348..349 " "
+    text/name 349..350 "B"
+    space/newline 350..351 "\n"
+concrete
+  preamble
+    pragma anchor 0..27
+  module_header
+    name/ident 90..129
+  signature explicit anchor 252..257
+    name 252..257
+    type/arrow 260..279
+      domain/ident 260..263
+      codomain/arrow 268..279
+        domain/ident 268..271
+        codomain/ident 276..279
+  clause anchor 280..285
+    lhs/raw_app 280..289
+      argument/ident 280..285
+      argument/ident 286..287
+      argument/ident 288..289
+    rhs/arrow 292..299
+      domain/ident 292..293
+      codomain/ident 298..299
+  signature explicit anchor 301..306
+    name 301..306
+    type/arrow 309..330
+      domain/ident 309..312
+      codomain/arrow 317..330
+        domain/ident 317..321
+        codomain/ident 326..330
+  clause anchor 331..336
+    lhs/raw_app 331..340
+      argument/ident 331..336
+      argument/ident 337..338
+      argument/ident 339..340
+    rhs/arrow 343..350
+      domain/ident 343..344
+      codomain/ident 349..350

@@ -1,0 +1,152 @@
+== features/ch22_generalization_of_declared_variables/ex06_deep_nesting.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..607
+    comment/line_comment 0..70 "-- feature: generalization_of_declared_variables/nested_generalization"
+    space/newline 70..71 "\n"
+    comment/line_comment 71..88 "-- expect: accept"
+    space/newline 88..89 "\n"
+    comment/line_comment 89..183 "-- note: adapted from the Agda user manual (generalization-of-declared-variables), MIT license"
+    space/newline 183..184 "\n"
+    text/keyword 184..190 "module"
+    space/whitespace 190..191 " "
+    text/name 191..232 "ch22_generalization_of_declared_variables"
+    text/dot 232..233 "."
+    text/name 233..250 "ex06_deep_nesting"
+    space/whitespace 250..251 " "
+    text/keyword 251..256 "where"
+    space/newline 256..257 "\n"
+    space/newline 257..258 "\n"
+    comment/line_comment 258..326 "-- Nesting can be arbitrarily deep: `x : A` with `A : Set \xe2\x84\x93` gives"
+    space/newline 326..327 "\n"
+    comment/line_comment 327..402 "-- `refl\xe2\x80\xb2 : {x.A.\xe2\x84\x93 : Level} {x.A : Set x.A.\xe2\x84\x93} {x : x.A} \xe2\x86\x92 x \xe2\x89\xa1 x`."
+    space/newline 402..403 "\n"
+    space/newline 403..404 "\n"
+    text/keyword 404..408 "open"
+    space/whitespace 408..409 " "
+    text/keyword 409..415 "import"
+    space/whitespace 415..416 " "
+    text/name 416..420 "Agda"
+    text/dot 420..421 "."
+    text/name 421..430 "Primitive"
+    space/newline 430..431 "\n"
+    text/keyword 431..435 "open"
+    space/whitespace 435..436 " "
+    text/keyword 436..442 "import"
+    space/whitespace 442..443 " "
+    text/name 443..447 "Agda"
+    text/dot 447..448 "."
+    text/name 448..455 "Builtin"
+    text/dot 455..456 "."
+    text/name 456..459 "Nat"
+    space/newline 459..460 "\n"
+    text/keyword 460..464 "open"
+    space/whitespace 464..465 " "
+    text/keyword 465..471 "import"
+    space/whitespace 471..472 " "
+    text/name 472..476 "Agda"
+    text/dot 476..477 "."
+    text/name 477..484 "Builtin"
+    text/dot 484..485 "."
+    text/name 485..493 "Equality"
+    space/newline 493..494 "\n"
+    space/newline 494..495 "\n"
+    text/keyword 495..503 "variable"
+    space/newline 503..504 "\n"
+    space/whitespace 504..506 "  "
+    text/name 506..509 "\xe2\x84\x93"
+    space/whitespace 509..510 " "
+    text/colon 510..511 ":"
+    space/whitespace 511..512 " "
+    text/name 512..517 "Level"
+    space/newline 517..518 "\n"
+    space/whitespace 518..520 "  "
+    text/name 520..521 "A"
+    space/whitespace 521..522 " "
+    text/colon 522..523 ":"
+    space/whitespace 523..524 " "
+    text/name 524..527 "Set"
+    space/whitespace 527..528 " "
+    text/name 528..531 "\xe2\x84\x93"
+    space/newline 531..532 "\n"
+    space/whitespace 532..534 "  "
+    text/name 534..535 "x"
+    space/whitespace 535..536 " "
+    text/colon 536..537 ":"
+    space/whitespace 537..538 " "
+    text/name 538..539 "A"
+    space/newline 539..540 "\n"
+    space/newline 540..541 "\n"
+    text/name 541..548 "refl\xe2\x80\xb2"
+    space/whitespace 548..549 " "
+    text/colon 549..550 ":"
+    space/whitespace 550..551 " "
+    text/name 551..552 "x"
+    space/whitespace 552..553 " "
+    text/name 553..556 "\xe2\x89\xa1"
+    space/whitespace 556..557 " "
+    text/name 557..558 "x"
+    space/newline 558..559 "\n"
+    text/name 559..566 "refl\xe2\x80\xb2"
+    space/whitespace 566..567 " "
+    text/equals 567..568 "="
+    space/whitespace 568..569 " "
+    text/name 569..573 "refl"
+    space/newline 573..574 "\n"
+    space/newline 574..575 "\n"
+    text/name 575..580 "onNat"
+    space/whitespace 580..581 " "
+    text/colon 581..582 ":"
+    space/whitespace 582..583 " "
+    text/decimal 583..584 "3"
+    space/whitespace 584..585 " "
+    text/name 585..588 "\xe2\x89\xa1"
+    space/whitespace 588..589 " "
+    text/decimal 589..590 "3"
+    space/newline 590..591 "\n"
+    text/name 591..596 "onNat"
+    space/whitespace 596..597 " "
+    text/equals 597..598 "="
+    space/whitespace 598..599 " "
+    text/name 599..606 "refl\xe2\x80\xb2"
+    space/newline 606..607 "\n"
+concrete
+  module_header
+    name/ident 191..250
+  open_import anchor 404..408
+    module/ident 416..430
+  open_import anchor 431..435
+    module/ident 443..459
+  open_import anchor 460..464
+    module/ident 472..493
+  block variable anchor 495..503
+    signature explicit anchor 506..509
+      name 506..509
+      type/ident 512..517
+    signature explicit anchor 520..521
+      name 520..521
+      type/raw_app 524..531
+        argument/ident 524..527
+        argument/ident 528..531
+    signature explicit anchor 534..535
+      name 534..535
+      type/ident 538..539
+  signature explicit anchor 541..548
+    name 541..548
+    type/raw_app 551..558
+      argument/ident 551..552
+      argument/ident 553..556
+      argument/ident 557..558
+  clause anchor 559..566
+    lhs/ident 559..566
+    rhs/ident 569..573
+  signature explicit anchor 575..580
+    name 575..580
+    type/raw_app 583..590
+      argument/literal 583..584
+      argument/ident 585..588
+      argument/literal 589..590
+  clause anchor 591..596
+    lhs/ident 591..596
+    rhs/ident 599..606

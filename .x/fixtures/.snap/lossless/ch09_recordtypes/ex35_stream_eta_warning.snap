@@ -1,0 +1,95 @@
+== features/ch09_recordtypes/ex35_stream_eta_warning.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..486
+    comment/pragma 0..29 "{-# OPTIONS --guardedness #-}"
+    space/newline 29..30 "\n"
+    comment/line_comment 30..73 "-- feature: recordtypes/coinductive records"
+    space/newline 73..74 "\n"
+    comment/line_comment 74..91 "-- expect: accept"
+    space/newline 91..92 "\n"
+    comment/line_comment 92..179 "-- note: Agda 2.8.0 reports the CoinductiveEtaRecord warning and keeps \xce\xb7-equality off."
+    space/newline 179..180 "\n"
+    text/keyword 180..186 "module"
+    space/whitespace 186..187 " "
+    text/name 187..203 "ch09_recordtypes"
+    text/dot 203..204 "."
+    text/name 204..227 "ex35_stream_eta_warning"
+    space/whitespace 227..228 " "
+    text/keyword 228..233 "where"
+    space/newline 233..234 "\n"
+    space/newline 234..235 "\n"
+    comment/line_comment 235..309 "-- \xce\xb7-equality for coinductive records is not allowed, since it could make"
+    space/newline 309..310 "\n"
+    comment/line_comment 310..378 "-- Agda loop. An `eta-equality` directive is ignored with a warning."
+    space/newline 378..379 "\n"
+    space/newline 379..380 "\n"
+    text/keyword 380..386 "record"
+    space/whitespace 386..387 " "
+    text/name 387..393 "Stream"
+    space/whitespace 393..394 " "
+    text/left_paren 394..395 "("
+    text/name 395..396 "A"
+    space/whitespace 396..397 " "
+    text/colon 397..398 ":"
+    space/whitespace 398..399 " "
+    text/name 399..402 "Set"
+    text/right_paren 402..403 ")"
+    space/whitespace 403..404 " "
+    text/colon 404..405 ":"
+    space/whitespace 405..406 " "
+    text/name 406..409 "Set"
+    space/whitespace 409..410 " "
+    text/keyword 410..415 "where"
+    space/newline 415..416 "\n"
+    space/whitespace 416..418 "  "
+    text/keyword 418..429 "coinductive"
+    space/newline 429..430 "\n"
+    space/whitespace 430..432 "  "
+    text/keyword 432..444 "eta-equality"
+    space/newline 444..445 "\n"
+    space/whitespace 445..447 "  "
+    text/keyword 447..452 "field"
+    space/newline 452..453 "\n"
+    space/whitespace 453..457 "    "
+    text/name 457..461 "head"
+    space/whitespace 461..462 " "
+    text/colon 462..463 ":"
+    space/whitespace 463..464 " "
+    text/name 464..465 "A"
+    space/newline 465..466 "\n"
+    space/whitespace 466..470 "    "
+    text/name 470..474 "tail"
+    space/whitespace 474..475 " "
+    text/colon 475..476 ":"
+    space/whitespace 476..477 " "
+    text/name 477..483 "Stream"
+    space/whitespace 483..484 " "
+    text/name 484..485 "A"
+    space/newline 485..486 "\n"
+concrete
+  preamble
+    pragma anchor 0..29
+  module_header
+    name/ident 187..227
+  record anchor 380..386
+    name 387..393
+    binding explicit
+      name 395..396
+      type/ident 399..402
+    type/ident 406..409
+    record_body
+      record_directive anchor 418..429
+        name 418..429
+      record_directive anchor 432..444
+        name 432..444
+      block field anchor 447..452
+        signature explicit anchor 457..461
+          name 457..461
+          type/ident 464..465
+        signature explicit anchor 470..474
+          name 470..474
+          type/raw_app 477..485
+            argument/ident 477..483
+            argument/ident 484..485

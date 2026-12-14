@@ -1,0 +1,4 @@
+== features/ch50_foreign_function_interface/ex15_foreign_under_safe.agda
+exit 0
+agx-ir hir v2
+module ch50_foreign_function_interface.ex15_foreign_under_safe [bytes=260, own=0, checked=0]

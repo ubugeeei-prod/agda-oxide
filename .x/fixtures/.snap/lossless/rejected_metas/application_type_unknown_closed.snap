@@ -1,0 +1,141 @@
+== rejected/metas/application_type_unknown_closed.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..490
+    comment/line_comment 0..68 "-- Pinned Agda 2.8.0 rejects this module with [UnsolvedConstraints]."
+    space/newline 68..69 "\n"
+    text/keyword 69..75 "module"
+    space/whitespace 75..76 " "
+    text/name 76..107 "application_type_unknown_closed"
+    space/whitespace 107..108 " "
+    text/keyword 108..113 "where"
+    space/newline 113..114 "\n"
+    space/newline 114..115 "\n"
+    comment/line_comment 115..185 "-- The type of `p` depends on nothing, so a function type over a fresh"
+    space/newline 185..186 "\n"
+    comment/line_comment 186..263 "-- domain and codomain would be solved from `p n \xe2\x89\xa1 a`. Agda does not invent"
+    space/newline 263..264 "\n"
+    comment/line_comment 264..340 "-- one: the application waits for the type of `p`, which nothing determines."
+    space/newline 340..341 "\n"
+    space/newline 341..342 "\n"
+    text/keyword 342..346 "open"
+    space/whitespace 346..347 " "
+    text/keyword 347..353 "import"
+    space/whitespace 353..354 " "
+    text/name 354..358 "Agda"
+    text/dot 358..359 "."
+    text/name 359..366 "Builtin"
+    text/dot 366..367 "."
+    text/name 367..375 "Equality"
+    space/newline 375..376 "\n"
+    text/keyword 376..380 "open"
+    space/whitespace 380..381 " "
+    text/keyword 381..387 "import"
+    space/whitespace 387..388 " "
+    text/name 388..392 "Agda"
+    text/dot 392..393 "."
+    text/name 393..400 "Builtin"
+    text/dot 400..401 "."
+    text/name 401..404 "Nat"
+    space/newline 404..405 "\n"
+    space/newline 405..406 "\n"
+    text/keyword 406..410 "data"
+    space/whitespace 410..411 " "
+    text/name 411..412 "P"
+    space/whitespace 412..413 " "
+    text/colon 413..414 ":"
+    space/whitespace 414..415 " "
+    text/name 415..418 "Set"
+    space/whitespace 418..419 " "
+    text/keyword 419..424 "where"
+    space/newline 424..425 "\n"
+    space/whitespace 425..427 "  "
+    text/name 427..428 "a"
+    space/whitespace 428..429 " "
+    text/name 429..430 "b"
+    space/whitespace 430..431 " "
+    text/colon 431..432 ":"
+    space/whitespace 432..433 " "
+    text/name 433..434 "P"
+    space/newline 434..435 "\n"
+    space/newline 435..436 "\n"
+    text/name 436..437 "f"
+    space/whitespace 437..438 " "
+    text/colon 438..439 ":"
+    space/whitespace 439..440 " "
+    text/forall 440..443 "\xe2\x88\x80"
+    space/whitespace 443..444 " "
+    text/name 444..445 "p"
+    space/whitespace 445..446 " "
+    text/left_paren 446..447 "("
+    text/name 447..448 "n"
+    space/whitespace 448..449 " "
+    text/colon 449..450 ":"
+    space/whitespace 450..451 " "
+    text/name 451..454 "Nat"
+    text/right_paren 454..455 ")"
+    space/whitespace 455..456 " "
+    text/arrow 456..459 "\xe2\x86\x92"
+    space/whitespace 459..460 " "
+    text/name 460..461 "p"
+    space/whitespace 461..462 " "
+    text/name 462..463 "n"
+    space/whitespace 463..464 " "
+    text/name 464..467 "\xe2\x89\xa1"
+    space/whitespace 467..468 " "
+    text/name 468..469 "a"
+    space/whitespace 469..470 " "
+    text/arrow 470..473 "\xe2\x86\x92"
+    space/whitespace 473..474 " "
+    text/name 474..477 "Nat"
+    space/newline 477..478 "\n"
+    text/name 478..479 "f"
+    space/whitespace 479..480 " "
+    text/name 480..481 "p"
+    space/whitespace 481..482 " "
+    text/name 482..483 "n"
+    space/whitespace 483..484 " "
+    text/name 484..485 "e"
+    space/whitespace 485..486 " "
+    text/equals 486..487 "="
+    space/whitespace 487..488 " "
+    text/name 488..489 "n"
+    space/newline 489..490 "\n"
+concrete
+  module_header
+    name/ident 76..107
+  open_import anchor 342..346
+    module/ident 354..375
+  open_import anchor 376..380
+    module/ident 388..404
+  data anchor 406..410
+    name 411..412
+    type/ident 415..418
+    constructors
+      signature explicit anchor 427..428
+        name 427..428
+        name 429..430
+        type/ident 433..434
+  signature explicit anchor 436..437
+    name 436..437
+    type/pi 440..477
+      binding explicit
+        name 444..445
+      binding explicit
+        name 447..448
+        type/ident 451..454
+      body/arrow 460..477
+        domain/raw_app 460..469
+          argument/ident 460..461
+          argument/ident 462..463
+          argument/ident 464..467
+          argument/ident 468..469
+        codomain/ident 474..477
+  clause anchor 478..479
+    lhs/raw_app 478..485
+      argument/ident 478..479
+      argument/ident 480..481
+      argument/ident 482..483
+      argument/ident 484..485
+    rhs/ident 488..489

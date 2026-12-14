@@ -1,0 +1,218 @@
+== rejected/stuck/majority.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..423
+    comment/line_comment 0..61 "-- Pinned Agda 2.8.0 rejects this module with [UnequalTerms]."
+    space/newline 61..62 "\n"
+    space/newline 62..63 "\n"
+    text/keyword 63..69 "module"
+    space/whitespace 69..70 " "
+    text/name 70..78 "majority"
+    space/whitespace 78..79 " "
+    text/keyword 79..84 "where"
+    space/newline 84..85 "\n"
+    space/newline 85..86 "\n"
+    text/keyword 86..90 "open"
+    space/whitespace 90..91 " "
+    text/keyword 91..97 "import"
+    space/whitespace 97..98 " "
+    text/name 98..102 "Agda"
+    text/dot 102..103 "."
+    text/name 103..110 "Builtin"
+    text/dot 110..111 "."
+    text/name 111..115 "Bool"
+    space/newline 115..116 "\n"
+    text/keyword 116..120 "open"
+    space/whitespace 120..121 " "
+    text/keyword 121..127 "import"
+    space/whitespace 127..128 " "
+    text/name 128..132 "Agda"
+    text/dot 132..133 "."
+    text/name 133..140 "Builtin"
+    text/dot 140..141 "."
+    text/name 141..149 "Equality"
+    space/newline 149..150 "\n"
+    space/newline 150..151 "\n"
+    text/name 151..159 "majority"
+    space/whitespace 159..160 " "
+    text/colon 160..161 ":"
+    space/whitespace 161..162 " "
+    text/name 162..166 "Bool"
+    space/whitespace 166..167 " "
+    text/arrow 167..170 "\xe2\x86\x92"
+    space/whitespace 170..171 " "
+    text/name 171..175 "Bool"
+    space/whitespace 175..176 " "
+    text/arrow 176..179 "\xe2\x86\x92"
+    space/whitespace 179..180 " "
+    text/name 180..184 "Bool"
+    space/whitespace 184..185 " "
+    text/arrow 185..188 "\xe2\x86\x92"
+    space/whitespace 188..189 " "
+    text/name 189..193 "Bool"
+    space/newline 193..194 "\n"
+    text/name 194..202 "majority"
+    space/whitespace 202..203 " "
+    text/name 203..207 "true"
+    space/whitespace 207..209 "  "
+    text/name 209..213 "true"
+    space/whitespace 213..215 "  "
+    text/name 215..219 "true"
+    space/whitespace 219..221 "  "
+    text/equals 221..222 "="
+    space/whitespace 222..223 " "
+    text/name 223..227 "true"
+    space/newline 227..228 "\n"
+    text/name 228..236 "majority"
+    space/whitespace 236..237 " "
+    text/name 237..238 "x"
+    space/whitespace 238..243 "     "
+    text/name 243..247 "true"
+    space/whitespace 247..249 "  "
+    text/name 249..254 "false"
+    space/whitespace 254..255 " "
+    text/equals 255..256 "="
+    space/whitespace 256..257 " "
+    text/name 257..258 "x"
+    space/newline 258..259 "\n"
+    text/name 259..267 "majority"
+    space/whitespace 267..268 " "
+    text/name 268..273 "false"
+    space/whitespace 273..274 " "
+    text/name 274..275 "y"
+    space/whitespace 275..280 "     "
+    text/name 280..284 "true"
+    space/whitespace 284..286 "  "
+    text/equals 286..287 "="
+    space/whitespace 287..288 " "
+    text/name 288..289 "y"
+    space/newline 289..290 "\n"
+    text/name 290..298 "majority"
+    space/whitespace 298..299 " "
+    text/name 299..303 "true"
+    space/whitespace 303..305 "  "
+    text/name 305..310 "false"
+    space/whitespace 310..311 " "
+    text/name 311..312 "z"
+    space/whitespace 312..317 "     "
+    text/equals 317..318 "="
+    space/whitespace 318..319 " "
+    text/name 319..320 "z"
+    space/newline 320..321 "\n"
+    text/name 321..329 "majority"
+    space/whitespace 329..330 " "
+    text/name 330..335 "false"
+    space/whitespace 335..336 " "
+    text/name 336..341 "false"
+    space/whitespace 341..342 " "
+    text/name 342..347 "false"
+    space/whitespace 347..348 " "
+    text/equals 348..349 "="
+    space/whitespace 349..350 " "
+    text/name 350..355 "false"
+    space/newline 355..356 "\n"
+    space/newline 356..357 "\n"
+    text/name 357..362 "stuck"
+    space/whitespace 362..363 " "
+    text/colon 363..364 ":"
+    space/whitespace 364..365 " "
+    text/left_paren 365..366 "("
+    text/name 366..367 "x"
+    space/whitespace 367..368 " "
+    text/colon 368..369 ":"
+    space/whitespace 369..370 " "
+    text/name 370..374 "Bool"
+    text/right_paren 374..375 ")"
+    space/whitespace 375..376 " "
+    text/arrow 376..379 "\xe2\x86\x92"
+    space/whitespace 379..380 " "
+    text/name 380..388 "majority"
+    space/whitespace 388..389 " "
+    text/name 389..390 "x"
+    space/whitespace 390..391 " "
+    text/name 391..395 "true"
+    space/whitespace 395..396 " "
+    text/name 396..401 "false"
+    space/whitespace 401..402 " "
+    text/name 402..405 "\xe2\x89\xa1"
+    space/whitespace 405..406 " "
+    text/name 406..407 "x"
+    space/newline 407..408 "\n"
+    text/name 408..413 "stuck"
+    space/whitespace 413..414 " "
+    text/name 414..415 "x"
+    space/whitespace 415..416 " "
+    text/equals 416..417 "="
+    space/whitespace 417..418 " "
+    text/name 418..422 "refl"
+    space/newline 422..423 "\n"
+concrete
+  module_header
+    name/ident 70..78
+  open_import anchor 86..90
+    module/ident 98..115
+  open_import anchor 116..120
+    module/ident 128..149
+  signature explicit anchor 151..159
+    name 151..159
+    type/arrow 162..193
+      domain/ident 162..166
+      codomain/arrow 171..193
+        domain/ident 171..175
+        codomain/arrow 180..193
+          domain/ident 180..184
+          codomain/ident 189..193
+  clause anchor 194..202
+    lhs/raw_app 194..219
+      argument/ident 194..202
+      argument/ident 203..207
+      argument/ident 209..213
+      argument/ident 215..219
+    rhs/ident 223..227
+  clause anchor 228..236
+    lhs/raw_app 228..254
+      argument/ident 228..236
+      argument/ident 237..238
+      argument/ident 243..247
+      argument/ident 249..254
+    rhs/ident 257..258
+  clause anchor 259..267
+    lhs/raw_app 259..284
+      argument/ident 259..267
+      argument/ident 268..273
+      argument/ident 274..275
+      argument/ident 280..284
+    rhs/ident 288..289
+  clause anchor 290..298
+    lhs/raw_app 290..312
+      argument/ident 290..298
+      argument/ident 299..303
+      argument/ident 305..310
+      argument/ident 311..312
+    rhs/ident 319..320
+  clause anchor 321..329
+    lhs/raw_app 321..347
+      argument/ident 321..329
+      argument/ident 330..335
+      argument/ident 336..341
+      argument/ident 342..347
+    rhs/ident 350..355
+  signature explicit anchor 357..362
+    name 357..362
+    type/pi 365..407
+      binding explicit
+        name 366..367
+        type/ident 370..374
+      body/raw_app 380..407
+        argument/ident 380..388
+        argument/ident 389..390
+        argument/ident 391..395
+        argument/ident 396..401
+        argument/ident 402..405
+        argument/ident 406..407
+  clause anchor 408..413
+    lhs/raw_app 408..415
+      argument/ident 408..413
+      argument/ident 414..415
+    rhs/ident 418..422

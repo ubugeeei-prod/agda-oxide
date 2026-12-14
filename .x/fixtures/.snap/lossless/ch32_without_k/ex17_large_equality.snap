@@ -1,0 +1,111 @@
+== features/ch32_without_k/ex17_large_equality.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..362
+    comment/pragma 0..27 "{-# OPTIONS --without-K #-}"
+    space/newline 27..28 "\n"
+    comment/line_comment 28..65 "-- feature: without_k/universe_levels"
+    space/newline 65..66 "\n"
+    comment/line_comment 66..83 "-- expect: accept"
+    space/newline 83..84 "\n"
+    comment/line_comment 84..150 "-- Declared at `Set \xe2\x84\x93`, the equality type is accepted without K."
+    space/newline 150..151 "\n"
+    comment/line_comment 151..218 "-- note: adapted from the Agda user manual (without-k), MIT license"
+    space/newline 218..219 "\n"
+    text/keyword 219..225 "module"
+    space/whitespace 225..226 " "
+    text/name 226..240 "ch32_without_k"
+    text/dot 240..241 "."
+    text/name 241..260 "ex17_large_equality"
+    space/whitespace 260..261 " "
+    text/keyword 261..266 "where"
+    space/newline 266..267 "\n"
+    space/newline 267..268 "\n"
+    text/keyword 268..272 "data"
+    space/whitespace 272..273 " "
+    text/name 273..281 "_\xe2\x89\xa1\xe2\x80\xb2_"
+    space/whitespace 281..282 " "
+    text/left_brace 282..283 "{"
+    text/name 283..286 "\xe2\x84\x93"
+    text/right_brace 286..287 "}"
+    space/whitespace 287..288 " "
+    text/left_brace 288..289 "{"
+    text/name 289..290 "A"
+    space/whitespace 290..291 " "
+    text/colon 291..292 ":"
+    space/whitespace 292..293 " "
+    text/name 293..296 "Set"
+    space/whitespace 296..297 " "
+    text/name 297..300 "\xe2\x84\x93"
+    text/right_brace 300..301 "}"
+    space/whitespace 301..302 " "
+    text/colon 302..303 ":"
+    space/whitespace 303..304 " "
+    text/name 304..305 "A"
+    space/whitespace 305..306 " "
+    text/arrow 306..309 "\xe2\x86\x92"
+    space/whitespace 309..310 " "
+    text/name 310..311 "A"
+    space/whitespace 311..312 " "
+    text/arrow 312..315 "\xe2\x86\x92"
+    space/whitespace 315..316 " "
+    text/name 316..319 "Set"
+    space/whitespace 319..320 " "
+    text/name 320..323 "\xe2\x84\x93"
+    space/whitespace 323..324 " "
+    text/keyword 324..329 "where"
+    space/newline 329..330 "\n"
+    space/whitespace 330..332 "  "
+    text/name 332..336 "refl"
+    space/whitespace 336..337 " "
+    text/colon 337..338 ":"
+    space/whitespace 338..339 " "
+    text/left_brace 339..340 "{"
+    text/name 340..341 "x"
+    space/whitespace 341..342 " "
+    text/colon 342..343 ":"
+    space/whitespace 343..344 " "
+    text/name 344..345 "A"
+    text/right_brace 345..346 "}"
+    space/whitespace 346..347 " "
+    text/arrow 347..350 "\xe2\x86\x92"
+    space/whitespace 350..351 " "
+    text/name 351..352 "x"
+    space/whitespace 352..353 " "
+    text/name 353..359 "\xe2\x89\xa1\xe2\x80\xb2"
+    space/whitespace 359..360 " "
+    text/name 360..361 "x"
+    space/newline 361..362 "\n"
+concrete
+  preamble
+    pragma anchor 0..27
+  module_header
+    name/ident 226..260
+  data anchor 268..272
+    name 273..281
+    binding implicit
+      name 283..286
+    binding implicit
+      name 289..290
+      type/raw_app 293..300
+        argument/ident 293..296
+        argument/ident 297..300
+    type/arrow 304..323
+      domain/ident 304..305
+      codomain/arrow 310..323
+        domain/ident 310..311
+        codomain/raw_app 316..323
+          argument/ident 316..319
+          argument/ident 320..323
+    constructors
+      signature explicit anchor 332..336
+        name 332..336
+        type/pi 339..361
+          binding implicit
+            name 340..341
+            type/ident 344..345
+          body/raw_app 351..361
+            argument/ident 351..352
+            argument/ident 353..359
+            argument/ident 360..361

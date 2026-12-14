@@ -1,0 +1,3 @@
+== rejected/implicit/trailing_double_braces.agda
+exit 1
+rejected/implicit/trailing_double_braces.agda:12:9: typing: a lambda cannot have the type Nat

@@ -1,0 +1,3 @@
+== features/ch45_cubical/ex42_comp_not_fully_applied.agda
+exit 1
+features/ch45_cubical/ex42_comp_not_fully_applied.agda:13:9: typing: comp must be fully applied

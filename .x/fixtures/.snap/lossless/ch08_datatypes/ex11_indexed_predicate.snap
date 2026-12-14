@@ -1,0 +1,163 @@
+== features/ch08_datatypes/ex11_indexed_predicate.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..538
+    comment/line_comment 0..39 "-- feature: datatypes/indexed datatypes"
+    space/newline 39..40 "\n"
+    comment/line_comment 40..57 "-- expect: accept"
+    space/newline 57..58 "\n"
+    comment/line_comment 58..136 "-- note: adapted from the Agda user manual (data-types.lagda.rst), MIT license"
+    space/newline 136..137 "\n"
+    comment/line_comment 137..195 "-- note: Copyright (c) 2005-2025 remains with the authors."
+    space/newline 195..196 "\n"
+    text/keyword 196..202 "module"
+    space/whitespace 202..203 " "
+    text/name 203..217 "ch08_datatypes"
+    text/dot 217..218 "."
+    text/name 218..240 "ex11_indexed_predicate"
+    space/whitespace 240..241 " "
+    text/keyword 241..246 "where"
+    space/newline 246..247 "\n"
+    space/newline 247..248 "\n"
+    comment/line_comment 248..319 "-- An indexed datatype can describe a predicate: `Even n` holds exactly"
+    space/newline 319..320 "\n"
+    comment/line_comment 320..336 "-- for even `n`."
+    space/newline 336..337 "\n"
+    space/newline 337..338 "\n"
+    text/keyword 338..342 "open"
+    space/whitespace 342..343 " "
+    text/keyword 343..349 "import"
+    space/whitespace 349..350 " "
+    text/name 350..354 "Agda"
+    text/dot 354..355 "."
+    text/name 355..362 "Builtin"
+    text/dot 362..363 "."
+    text/name 363..366 "Nat"
+    space/newline 366..367 "\n"
+    space/newline 367..368 "\n"
+    text/keyword 368..372 "data"
+    space/whitespace 372..373 " "
+    text/name 373..377 "Even"
+    space/whitespace 377..378 " "
+    text/colon 378..379 ":"
+    space/whitespace 379..380 " "
+    text/name 380..383 "Nat"
+    space/whitespace 383..384 " "
+    text/arrow 384..387 "\xe2\x86\x92"
+    space/whitespace 387..388 " "
+    text/name 388..391 "Set"
+    space/whitespace 391..392 " "
+    text/keyword 392..397 "where"
+    space/newline 397..398 "\n"
+    space/whitespace 398..400 "  "
+    text/name 400..409 "even-zero"
+    space/whitespace 409..411 "  "
+    text/colon 411..412 ":"
+    space/whitespace 412..413 " "
+    text/name 413..417 "Even"
+    space/whitespace 417..418 " "
+    text/name 418..422 "zero"
+    space/newline 422..423 "\n"
+    space/whitespace 423..425 "  "
+    text/name 425..435 "even-plus2"
+    space/whitespace 435..436 " "
+    text/colon 436..437 ":"
+    space/whitespace 437..438 " "
+    text/left_brace 438..439 "{"
+    text/name 439..440 "n"
+    space/whitespace 440..441 " "
+    text/colon 441..442 ":"
+    space/whitespace 442..443 " "
+    text/name 443..446 "Nat"
+    text/right_brace 446..447 "}"
+    space/whitespace 447..448 " "
+    text/arrow 448..451 "\xe2\x86\x92"
+    space/whitespace 451..452 " "
+    text/name 452..456 "Even"
+    space/whitespace 456..457 " "
+    text/name 457..458 "n"
+    space/whitespace 458..459 " "
+    text/arrow 459..462 "\xe2\x86\x92"
+    space/whitespace 462..463 " "
+    text/name 463..467 "Even"
+    space/whitespace 467..468 " "
+    text/left_paren 468..469 "("
+    text/name 469..472 "suc"
+    space/whitespace 472..473 " "
+    text/left_paren 473..474 "("
+    text/name 474..477 "suc"
+    space/whitespace 477..478 " "
+    text/name 478..479 "n"
+    text/right_paren 479..480 ")"
+    text/right_paren 480..481 ")"
+    space/newline 481..482 "\n"
+    space/newline 482..483 "\n"
+    text/name 483..487 "four"
+    space/whitespace 487..488 " "
+    text/colon 488..489 ":"
+    space/whitespace 489..490 " "
+    text/name 490..494 "Even"
+    space/whitespace 494..495 " "
+    text/decimal 495..496 "4"
+    space/newline 496..497 "\n"
+    text/name 497..501 "four"
+    space/whitespace 501..502 " "
+    text/equals 502..503 "="
+    space/whitespace 503..504 " "
+    text/name 504..514 "even-plus2"
+    space/whitespace 514..515 " "
+    text/left_paren 515..516 "("
+    text/name 516..526 "even-plus2"
+    space/whitespace 526..527 " "
+    text/name 527..536 "even-zero"
+    text/right_paren 536..537 ")"
+    space/newline 537..538 "\n"
+concrete
+  module_header
+    name/ident 203..240
+  open_import anchor 338..342
+    module/ident 350..366
+  data anchor 368..372
+    name 373..377
+    type/arrow 380..391
+      domain/ident 380..383
+      codomain/ident 388..391
+    constructors
+      signature explicit anchor 400..409
+        name 400..409
+        type/raw_app 413..422
+          argument/ident 413..417
+          argument/ident 418..422
+      signature explicit anchor 425..435
+        name 425..435
+        type/pi 438..481
+          binding implicit
+            name 439..440
+            type/ident 443..446
+          body/arrow 452..481
+            domain/raw_app 452..458
+              argument/ident 452..456
+              argument/ident 457..458
+            codomain/raw_app 463..481
+              argument/ident 463..467
+              argument/paren 468..481
+                body/raw_app 469..480
+                  argument/ident 469..472
+                  argument/paren 473..480
+                    body/raw_app 474..479
+                      argument/ident 474..477
+                      argument/ident 478..479
+  signature explicit anchor 483..487
+    name 483..487
+    type/raw_app 490..496
+      argument/ident 490..494
+      argument/literal 495..496
+  clause anchor 497..501
+    lhs/ident 497..501
+    rhs/raw_app 504..537
+      argument/ident 504..514
+      argument/paren 515..537
+        body/raw_app 516..536
+          argument/ident 516..526
+          argument/ident 527..536

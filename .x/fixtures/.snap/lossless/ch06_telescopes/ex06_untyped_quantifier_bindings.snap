@@ -1,0 +1,150 @@
+== features/ch06_telescopes/ex06_untyped_quantifier_bindings.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..519
+    comment/line_comment 0..44 "-- feature: telescopes/omitted binding types"
+    space/newline 44..45 "\n"
+    comment/line_comment 45..62 "-- expect: accept"
+    space/newline 62..63 "\n"
+    comment/line_comment 63..141 "-- note: adapted from the Agda user manual (telescopes.lagda.rst), MIT license"
+    space/newline 141..142 "\n"
+    comment/line_comment 142..200 "-- note: Copyright (c) 2005-2025 remains with the authors."
+    space/newline 200..201 "\n"
+    text/keyword 201..207 "module"
+    space/whitespace 207..208 " "
+    text/name 208..223 "ch06_telescopes"
+    text/dot 223..224 "."
+    text/name 224..256 "ex06_untyped_quantifier_bindings"
+    space/whitespace 256..257 " "
+    text/keyword 257..262 "where"
+    space/newline 262..263 "\n"
+    space/newline 263..264 "\n"
+    comment/line_comment 264..334 "-- In a function type, binding types may be omitted when the telescope"
+    space/newline 334..335 "\n"
+    comment/line_comment 335..370 "-- starts with `\xe2\x88\x80` (or `forall`)."
+    space/newline 370..371 "\n"
+    space/newline 371..372 "\n"
+    text/keyword 372..376 "open"
+    space/whitespace 376..377 " "
+    text/keyword 377..383 "import"
+    space/whitespace 383..384 " "
+    text/name 384..388 "Agda"
+    text/dot 388..389 "."
+    text/name 389..396 "Builtin"
+    text/dot 396..397 "."
+    text/name 397..400 "Nat"
+    space/newline 400..401 "\n"
+    space/newline 401..402 "\n"
+    text/keyword 402..411 "postulate"
+    space/newline 411..412 "\n"
+    space/whitespace 412..414 "  "
+    text/name 414..417 "Vec"
+    space/whitespace 417..418 " "
+    text/colon 418..419 ":"
+    space/whitespace 419..420 " "
+    text/name 420..423 "Set"
+    space/whitespace 423..424 " "
+    text/arrow 424..427 "\xe2\x86\x92"
+    space/whitespace 427..428 " "
+    text/name 428..431 "Nat"
+    space/whitespace 431..432 " "
+    text/arrow 432..435 "\xe2\x86\x92"
+    space/whitespace 435..436 " "
+    text/name 436..439 "Set"
+    space/newline 439..440 "\n"
+    space/whitespace 440..442 "  "
+    text/name 442..443 "f"
+    space/whitespace 443..445 "  "
+    text/colon 445..446 ":"
+    space/whitespace 446..447 " "
+    text/forall 447..450 "\xe2\x88\x80"
+    space/whitespace 450..451 " "
+    text/name 451..452 "A"
+    space/whitespace 452..453 " "
+    text/name 453..454 "n"
+    space/whitespace 454..455 " "
+    text/left_paren 455..456 "("
+    text/name 456..457 "v"
+    space/whitespace 457..458 " "
+    text/colon 458..459 ":"
+    space/whitespace 459..460 " "
+    text/name 460..463 "Vec"
+    space/whitespace 463..464 " "
+    text/name 464..465 "A"
+    space/whitespace 465..466 " "
+    text/name 466..467 "n"
+    text/right_paren 467..468 ")"
+    space/whitespace 468..469 " "
+    text/arrow 469..472 "\xe2\x86\x92"
+    space/whitespace 472..473 " "
+    text/name 473..476 "Nat"
+    space/newline 476..477 "\n"
+    space/whitespace 477..479 "  "
+    text/name 479..483 "f\xe2\x80\xb2"
+    space/whitespace 483..484 " "
+    text/colon 484..485 ":"
+    space/whitespace 485..486 " "
+    text/forall 486..492 "forall"
+    space/whitespace 492..493 " "
+    text/name 493..494 "A"
+    space/whitespace 494..495 " "
+    text/name 495..496 "n"
+    space/whitespace 496..497 " "
+    text/left_paren 497..498 "("
+    text/name 498..499 "v"
+    space/whitespace 499..500 " "
+    text/colon 500..501 ":"
+    space/whitespace 501..502 " "
+    text/name 502..505 "Vec"
+    space/whitespace 505..506 " "
+    text/name 506..507 "A"
+    space/whitespace 507..508 " "
+    text/name 508..509 "n"
+    text/right_paren 509..510 ")"
+    space/whitespace 510..511 " "
+    text/arrow 511..514 "\xe2\x86\x92"
+    space/whitespace 514..515 " "
+    text/name 515..518 "Nat"
+    space/newline 518..519 "\n"
+concrete
+  module_header
+    name/ident 208..256
+  open_import anchor 372..376
+    module/ident 384..400
+  block postulate anchor 402..411
+    signature explicit anchor 414..417
+      name 414..417
+      type/arrow 420..439
+        domain/ident 420..423
+        codomain/arrow 428..439
+          domain/ident 428..431
+          codomain/ident 436..439
+    signature explicit anchor 442..443
+      name 442..443
+      type/pi 447..476
+        binding explicit
+          name 451..452
+        binding explicit
+          name 453..454
+        binding explicit
+          name 456..457
+          type/raw_app 460..467
+            argument/ident 460..463
+            argument/ident 464..465
+            argument/ident 466..467
+        body/ident 473..476
+    signature explicit anchor 479..483
+      name 479..483
+      type/pi 486..518
+        binding explicit
+          name 493..494
+        binding explicit
+          name 495..496
+        binding explicit
+          name 498..499
+          type/raw_app 502..509
+            argument/ident 502..505
+            argument/ident 506..507
+            argument/ident 508..509
+        body/ident 515..518

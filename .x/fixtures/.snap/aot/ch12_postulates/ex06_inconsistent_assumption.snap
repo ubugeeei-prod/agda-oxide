@@ -1,0 +1,3 @@
+== features/ch12_postulates/ex06_inconsistent_assumption.agda
+exit 1
+features/ch12_postulates/ex06_inconsistent_assumption.agda:1:1: native: expected a top-level main

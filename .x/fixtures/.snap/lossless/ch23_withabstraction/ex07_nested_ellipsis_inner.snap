@@ -1,0 +1,202 @@
+== features/ch23_withabstraction/ex07_nested_ellipsis_inner.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..594
+    comment/line_comment 0..35 "-- feature: with_abstraction/nested"
+    space/newline 35..36 "\n"
+    comment/line_comment 36..53 "-- expect: reject"
+    space/newline 53..54 "\n"
+    comment/line_comment 54..84 "-- agda-error: [CoverageIssue]"
+    space/newline 84..85 "\n"
+    comment/line_comment 85..155 "-- `...` always belongs to the closest with-abstraction, regardless of"
+    space/newline 155..156 "\n"
+    comment/line_comment 156..226 "-- indentation: the last clause repeats the inner `true` case, and the"
+    space/newline 226..227 "\n"
+    comment/line_comment 227..259 "-- outer `true` case is missing."
+    space/newline 259..260 "\n"
+    text/keyword 260..266 "module"
+    space/whitespace 266..267 " "
+    text/name 267..287 "ch23_withabstraction"
+    text/dot 287..288 "."
+    text/name 288..314 "ex07_nested_ellipsis_inner"
+    space/whitespace 314..315 " "
+    text/keyword 315..320 "where"
+    space/newline 320..321 "\n"
+    space/newline 321..322 "\n"
+    text/keyword 322..326 "open"
+    space/whitespace 326..327 " "
+    text/keyword 327..333 "import"
+    space/whitespace 333..334 " "
+    text/name 334..338 "Agda"
+    text/dot 338..339 "."
+    text/name 339..346 "Builtin"
+    text/dot 346..347 "."
+    text/name 347..351 "Bool"
+    space/newline 351..352 "\n"
+    text/keyword 352..356 "open"
+    space/whitespace 356..357 " "
+    text/keyword 357..363 "import"
+    space/whitespace 363..364 " "
+    text/name 364..368 "Agda"
+    text/dot 368..369 "."
+    text/name 369..376 "Builtin"
+    text/dot 376..377 "."
+    text/name 377..380 "Nat"
+    space/newline 380..381 "\n"
+    space/newline 381..382 "\n"
+    text/keyword 382..386 "data"
+    space/whitespace 386..387 " "
+    text/name 387..397 "Comparison"
+    space/whitespace 397..398 " "
+    text/colon 398..399 ":"
+    space/whitespace 399..400 " "
+    text/name 400..403 "Set"
+    space/whitespace 403..404 " "
+    text/keyword 404..409 "where"
+    space/newline 409..410 "\n"
+    space/whitespace 410..412 "  "
+    text/name 412..417 "equal"
+    space/whitespace 417..418 " "
+    text/name 418..425 "greater"
+    space/whitespace 425..426 " "
+    text/name 426..430 "less"
+    space/whitespace 430..431 " "
+    text/colon 431..432 ":"
+    space/whitespace 432..433 " "
+    text/name 433..443 "Comparison"
+    space/newline 443..444 "\n"
+    space/newline 444..445 "\n"
+    text/name 445..452 "compare"
+    space/whitespace 452..453 " "
+    text/colon 453..454 ":"
+    space/whitespace 454..455 " "
+    text/name 455..458 "Nat"
+    space/whitespace 458..459 " "
+    text/arrow 459..462 "\xe2\x86\x92"
+    space/whitespace 462..463 " "
+    text/name 463..466 "Nat"
+    space/whitespace 466..467 " "
+    text/arrow 467..470 "\xe2\x86\x92"
+    space/whitespace 470..471 " "
+    text/name 471..481 "Comparison"
+    space/newline 481..482 "\n"
+    text/name 482..489 "compare"
+    space/whitespace 489..490 " "
+    text/name 490..491 "x"
+    space/whitespace 491..492 " "
+    text/name 492..493 "y"
+    space/whitespace 493..494 " "
+    text/keyword 494..498 "with"
+    space/whitespace 498..499 " "
+    text/name 499..500 "x"
+    space/whitespace 500..501 " "
+    text/name 501..502 "<"
+    space/whitespace 502..503 " "
+    text/name 503..504 "y"
+    space/newline 504..505 "\n"
+    text/dot 505..506 "."
+    text/dot 506..507 "."
+    text/dot 507..508 "."
+    space/whitespace 508..509 " "
+    text/bar 509..510 "|"
+    space/whitespace 510..511 " "
+    text/name 511..516 "false"
+    space/whitespace 516..517 " "
+    text/keyword 517..521 "with"
+    space/whitespace 521..522 " "
+    text/name 522..523 "y"
+    space/whitespace 523..524 " "
+    text/name 524..525 "<"
+    space/whitespace 525..526 " "
+    text/name 526..527 "x"
+    space/newline 527..528 "\n"
+    text/dot 528..529 "."
+    text/dot 529..530 "."
+    text/dot 530..531 "."
+    space/whitespace 531..535 "    "
+    text/bar 535..536 "|"
+    space/whitespace 536..537 " "
+    text/name 537..542 "false"
+    space/whitespace 542..543 " "
+    text/equals 543..544 "="
+    space/whitespace 544..545 " "
+    text/name 545..550 "equal"
+    space/newline 550..551 "\n"
+    text/dot 551..552 "."
+    text/dot 552..553 "."
+    text/dot 553..554 "."
+    space/whitespace 554..558 "    "
+    text/bar 558..559 "|"
+    space/whitespace 559..560 " "
+    text/name 560..564 "true"
+    space/whitespace 564..566 "  "
+    text/equals 566..567 "="
+    space/whitespace 567..568 " "
+    text/name 568..575 "greater"
+    space/newline 575..576 "\n"
+    text/dot 576..577 "."
+    text/dot 577..578 "."
+    text/dot 578..579 "."
+    space/whitespace 579..580 " "
+    text/bar 580..581 "|"
+    space/whitespace 581..582 " "
+    text/name 582..586 "true"
+    space/whitespace 586..587 " "
+    text/equals 587..588 "="
+    space/whitespace 588..589 " "
+    text/name 589..593 "less"
+    space/newline 593..594 "\n"
+concrete
+  module_header
+    name/ident 267..314
+  open_import anchor 322..326
+    module/ident 334..351
+  open_import anchor 352..356
+    module/ident 364..380
+  data anchor 382..386
+    name 387..397
+    type/ident 400..403
+    constructors
+      signature explicit anchor 412..417
+        name 412..417
+        name 418..425
+        name 426..430
+        type/ident 433..443
+  signature explicit anchor 445..452
+    name 445..452
+    type/arrow 455..481
+      domain/ident 455..458
+      codomain/arrow 463..481
+        domain/ident 463..466
+        codomain/ident 471..481
+  clause anchor 482..489
+    lhs/raw_app 482..493
+      argument/ident 482..489
+      argument/ident 490..491
+      argument/ident 492..493
+    with
+      expression/raw_app 499..504
+        argument/ident 499..500
+        argument/ident 501..502
+        argument/ident 503..504
+  clause anchor 505..506
+    lhs/ellipsis 505..508
+    with_pattern/ident 511..516
+    with
+      expression/raw_app 522..527
+        argument/ident 522..523
+        argument/ident 524..525
+        argument/ident 526..527
+  clause anchor 528..529
+    lhs/ellipsis 528..531
+    with_pattern/ident 537..542
+    rhs/ident 545..550
+  clause anchor 551..552
+    lhs/ellipsis 551..554
+    with_pattern/ident 560..564
+    rhs/ident 568..575
+  clause anchor 576..577
+    lhs/ellipsis 576..579
+    with_pattern/ident 582..586
+    rhs/ident 589..593

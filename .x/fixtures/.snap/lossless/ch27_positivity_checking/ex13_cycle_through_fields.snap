@@ -1,0 +1,229 @@
+== features/ch27_positivity_checking/ex13_cycle_through_fields.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..559
+    comment/line_comment 0..45 "-- feature: positivity_checking/mutual_blocks"
+    space/newline 45..46 "\n"
+    comment/line_comment 46..63 "-- expect: reject"
+    space/newline 63..64 "\n"
+    comment/line_comment 64..100 "-- agda-error: [NotStrictlyPositive]"
+    space/newline 100..101 "\n"
+    comment/line_comment 101..173 "-- note: A negative cycle through a record and a data type in one mutual"
+    space/newline 173..174 "\n"
+    comment/line_comment 174..223 "-- note: block yields \xe2\x8a\xa5 just like a direct one."
+    space/newline 223..224 "\n"
+    text/keyword 224..230 "module"
+    space/whitespace 230..231 " "
+    text/name 231..255 "ch27_positivity_checking"
+    text/dot 255..256 "."
+    text/name 256..281 "ex13_cycle_through_fields"
+    space/whitespace 281..282 " "
+    text/keyword 282..287 "where"
+    space/newline 287..288 "\n"
+    space/newline 288..289 "\n"
+    text/keyword 289..293 "data"
+    space/whitespace 293..294 " "
+    text/name 294..297 "\xe2\x8a\xa5"
+    space/whitespace 297..298 " "
+    text/colon 298..299 ":"
+    space/whitespace 299..300 " "
+    text/name 300..303 "Set"
+    space/whitespace 303..304 " "
+    text/keyword 304..309 "where"
+    space/newline 309..310 "\n"
+    space/newline 310..311 "\n"
+    text/keyword 311..315 "data"
+    space/whitespace 315..316 " "
+    text/name 316..319 "Bad"
+    space/whitespace 319..320 " "
+    text/colon 320..321 ":"
+    space/whitespace 321..322 " "
+    text/name 322..325 "Set"
+    space/newline 325..326 "\n"
+    text/keyword 326..332 "record"
+    space/whitespace 332..333 " "
+    text/name 333..336 "Neg"
+    space/whitespace 336..337 " "
+    text/colon 337..338 ":"
+    space/whitespace 338..339 " "
+    text/name 339..342 "Set"
+    space/newline 342..343 "\n"
+    space/newline 343..344 "\n"
+    text/keyword 344..350 "record"
+    space/whitespace 350..351 " "
+    text/name 351..354 "Neg"
+    space/whitespace 354..355 " "
+    text/keyword 355..360 "where"
+    space/newline 360..361 "\n"
+    space/whitespace 361..363 "  "
+    text/keyword 363..372 "inductive"
+    space/newline 372..373 "\n"
+    space/whitespace 373..375 "  "
+    text/keyword 375..386 "constructor"
+    space/whitespace 386..387 " "
+    text/name 387..390 "neg"
+    space/newline 390..391 "\n"
+    space/whitespace 391..393 "  "
+    text/keyword 393..398 "field"
+    space/whitespace 398..399 " "
+    text/name 399..402 "run"
+    space/whitespace 402..403 " "
+    text/colon 403..404 ":"
+    space/whitespace 404..405 " "
+    text/name 405..408 "Bad"
+    space/whitespace 408..409 " "
+    text/arrow 409..412 "\xe2\x86\x92"
+    space/whitespace 412..413 " "
+    text/name 413..416 "\xe2\x8a\xa5"
+    space/newline 416..417 "\n"
+    space/newline 417..418 "\n"
+    text/keyword 418..422 "data"
+    space/whitespace 422..423 " "
+    text/name 423..426 "Bad"
+    space/whitespace 426..427 " "
+    text/keyword 427..432 "where"
+    space/newline 432..433 "\n"
+    space/whitespace 433..435 "  "
+    text/name 435..438 "bad"
+    space/whitespace 438..439 " "
+    text/colon 439..440 ":"
+    space/whitespace 440..441 " "
+    text/name 441..444 "Neg"
+    space/whitespace 444..445 " "
+    text/arrow 445..448 "\xe2\x86\x92"
+    space/whitespace 448..449 " "
+    text/name 449..452 "Bad"
+    space/newline 452..453 "\n"
+    space/newline 453..454 "\n"
+    text/name 454..459 "unbad"
+    space/whitespace 459..460 " "
+    text/colon 460..461 ":"
+    space/whitespace 461..462 " "
+    text/name 462..465 "Bad"
+    space/whitespace 465..466 " "
+    text/arrow 466..469 "\xe2\x86\x92"
+    space/whitespace 469..470 " "
+    text/name 470..473 "\xe2\x8a\xa5"
+    space/newline 473..474 "\n"
+    text/name 474..479 "unbad"
+    space/whitespace 479..480 " "
+    text/left_paren 480..481 "("
+    text/name 481..484 "bad"
+    space/whitespace 484..485 " "
+    text/left_paren 485..486 "("
+    text/name 486..489 "neg"
+    space/whitespace 489..490 " "
+    text/name 490..491 "f"
+    text/right_paren 491..492 ")"
+    text/right_paren 492..493 ")"
+    space/whitespace 493..494 " "
+    text/equals 494..495 "="
+    space/whitespace 495..496 " "
+    text/name 496..497 "f"
+    space/whitespace 497..498 " "
+    text/left_paren 498..499 "("
+    text/name 499..502 "bad"
+    space/whitespace 502..503 " "
+    text/left_paren 503..504 "("
+    text/name 504..507 "neg"
+    space/whitespace 507..508 " "
+    text/name 508..509 "f"
+    text/right_paren 509..510 ")"
+    text/right_paren 510..511 ")"
+    space/newline 511..512 "\n"
+    space/newline 512..513 "\n"
+    text/name 513..519 "absurd"
+    space/whitespace 519..520 " "
+    text/colon 520..521 ":"
+    space/whitespace 521..522 " "
+    text/name 522..525 "\xe2\x8a\xa5"
+    space/newline 525..526 "\n"
+    text/name 526..532 "absurd"
+    space/whitespace 532..533 " "
+    text/equals 533..534 "="
+    space/whitespace 534..535 " "
+    text/name 535..540 "unbad"
+    space/whitespace 540..541 " "
+    text/left_paren 541..542 "("
+    text/name 542..545 "bad"
+    space/whitespace 545..546 " "
+    text/left_paren 546..547 "("
+    text/name 547..550 "neg"
+    space/whitespace 550..551 " "
+    text/name 551..556 "unbad"
+    text/right_paren 556..557 ")"
+    text/right_paren 557..558 ")"
+    space/newline 558..559 "\n"
+concrete
+  module_header
+    name/ident 231..281
+  data anchor 289..293
+    name 294..297
+    type/ident 300..303
+    constructors
+  data anchor 311..315
+    name 316..319
+    type/ident 322..325
+  record anchor 326..332
+    name 333..336
+    type/ident 339..342
+  record anchor 344..350
+    name 351..354
+    record_body
+      record_directive anchor 363..372
+        name 363..372
+      record_constructor anchor 375..386
+        name 387..390
+      block field anchor 393..398
+        signature explicit anchor 399..402
+          name 399..402
+          type/arrow 405..416
+            domain/ident 405..408
+            codomain/ident 413..416
+  data anchor 418..422
+    name 423..426
+    constructors
+      signature explicit anchor 435..438
+        name 435..438
+        type/arrow 441..452
+          domain/ident 441..444
+          codomain/ident 449..452
+  signature explicit anchor 454..459
+    name 454..459
+    type/arrow 462..473
+      domain/ident 462..465
+      codomain/ident 470..473
+  clause anchor 474..479
+    lhs/raw_app 474..493
+      argument/ident 474..479
+      argument/paren 480..493
+        body/raw_app 481..492
+          argument/ident 481..484
+          argument/paren 485..492
+            body/raw_app 486..491
+              argument/ident 486..489
+              argument/ident 490..491
+    rhs/raw_app 496..511
+      argument/ident 496..497
+      argument/paren 498..511
+        body/raw_app 499..510
+          argument/ident 499..502
+          argument/paren 503..510
+            body/raw_app 504..509
+              argument/ident 504..507
+              argument/ident 508..509
+  signature explicit anchor 513..519
+    name 513..519
+    type/ident 522..525
+  clause anchor 526..532
+    lhs/ident 526..532
+    rhs/raw_app 535..558
+      argument/ident 535..540
+      argument/paren 541..558
+        body/raw_app 542..557
+          argument/ident 542..545
+          argument/paren 546..557
+            body/raw_app 547..556
+              argument/ident 547..550
+              argument/ident 551..556

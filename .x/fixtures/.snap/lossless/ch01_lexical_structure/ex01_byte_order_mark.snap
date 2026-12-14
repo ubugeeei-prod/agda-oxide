@@ -1,0 +1,40 @@
+== features/ch01_lexical_structure/ex01_byte_order_mark.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..255
+    space/bom 0..3 "\xef\xbb\xbf"
+    comment/line_comment 3..41 "-- feature: lexical_structure/encoding"
+    space/newline 41..42 "\n"
+    comment/line_comment 42..59 "-- expect: accept"
+    space/newline 59..60 "\n"
+    text/keyword 60..66 "module"
+    space/whitespace 66..67 " "
+    text/name 67..89 "ch01_lexical_structure"
+    text/dot 89..90 "."
+    text/name 90..110 "ex01_byte_order_mark"
+    space/whitespace 110..111 " "
+    text/keyword 111..116 "where"
+    space/newline 116..117 "\n"
+    space/newline 117..118 "\n"
+    comment/line_comment 118..189 "-- This file starts with a UTF-8 byte order mark (EF BB BF), which Agda"
+    space/newline 189..190 "\n"
+    comment/line_comment 190..228 "-- ignores at the beginning of a file."
+    space/newline 228..229 "\n"
+    space/newline 229..230 "\n"
+    text/keyword 230..239 "postulate"
+    space/newline 239..240 "\n"
+    space/whitespace 240..242 "  "
+    text/name 242..248 "Marked"
+    space/whitespace 248..249 " "
+    text/colon 249..250 ":"
+    space/whitespace 250..251 " "
+    text/name 251..254 "Set"
+    space/newline 254..255 "\n"
+concrete
+  module_header
+    name/ident 67..110
+  block postulate anchor 230..239
+    signature explicit anchor 242..248
+      name 242..248
+      type/ident 251..254

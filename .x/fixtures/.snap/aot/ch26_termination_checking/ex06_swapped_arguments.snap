@@ -1,0 +1,3 @@
+== features/ch26_termination_checking/ex06_swapped_arguments.agda
+exit 1
+features/ch26_termination_checking/ex06_swapped_arguments.agda:13:1: typing: termination checking failed for swap: a recursive call does not decrease any argument

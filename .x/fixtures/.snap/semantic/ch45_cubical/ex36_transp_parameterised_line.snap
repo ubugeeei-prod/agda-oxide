@@ -1,0 +1,3 @@
+== features/ch45_cubical/ex36_transp_parameterised_line.agda
+exit 1
+features/ch45_cubical/ex36_transp_parameterised_line.agda:16:12: typing: PathP lzero (λ i → List lzero Nat) (primTransp (λ x₁ → lzero) (λ _ → List lzero Nat) φ x) (primTransp (λ x₁ → lzero) (λ _ → List lzero Nat) φ x) !=< PathP lzero (λ i → List lzero Nat) (primTransp (λ x₁ → lzero) (λ _ → List lzero Nat) φ x) x

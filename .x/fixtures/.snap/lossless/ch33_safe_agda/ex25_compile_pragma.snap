@@ -1,0 +1,57 @@
+== features/ch33_safe_agda/ex25_compile_pragma.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..330
+    comment/pragma 0..22 "{-# OPTIONS --safe #-}"
+    space/newline 22..23 "\n"
+    comment/line_comment 23..59 "-- feature: safe_agda/compile_pragma"
+    space/newline 59..60 "\n"
+    comment/line_comment 60..77 "-- expect: reject"
+    space/newline 77..78 "\n"
+    comment/line_comment 78..133 "-- agda-error: COMPILE pragma not allowed in safe mode."
+    space/newline 133..134 "\n"
+    comment/line_comment 134..203 "-- COMPILE pragmas can change the meaning of code during compilation."
+    space/newline 203..204 "\n"
+    text/keyword 204..210 "module"
+    space/whitespace 210..211 " "
+    text/name 211..225 "ch33_safe_agda"
+    text/dot 225..226 "."
+    text/name 226..245 "ex25_compile_pragma"
+    space/whitespace 245..246 " "
+    text/keyword 246..251 "where"
+    space/newline 251..252 "\n"
+    space/newline 252..253 "\n"
+    text/keyword 253..257 "data"
+    space/whitespace 257..258 " "
+    text/name 258..262 "Unit"
+    space/whitespace 262..263 " "
+    text/colon 263..264 ":"
+    space/whitespace 264..265 " "
+    text/name 265..268 "Set"
+    space/whitespace 268..269 " "
+    text/keyword 269..274 "where"
+    space/newline 274..275 "\n"
+    space/whitespace 275..277 "  "
+    text/name 277..281 "unit"
+    space/whitespace 281..282 " "
+    text/colon 282..283 ":"
+    space/whitespace 283..284 " "
+    text/name 284..288 "Unit"
+    space/newline 288..289 "\n"
+    space/newline 289..290 "\n"
+    comment/pragma 290..329 "{-# COMPILE GHC Unit = data () (()) #-}"
+    space/newline 329..330 "\n"
+concrete
+  preamble
+    pragma anchor 0..22
+  module_header
+    name/ident 211..245
+  data anchor 253..257
+    name 258..262
+    type/ident 265..268
+    constructors
+      signature explicit anchor 277..281
+        name 277..281
+        type/ident 284..288
+  pragma anchor 290..329

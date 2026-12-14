@@ -1,0 +1,251 @@
+== features/ch13_modulesystem/ex28_parameterised_application.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..665
+    comment/line_comment 0..44 "-- feature: module_system/module_application"
+    space/newline 44..45 "\n"
+    comment/line_comment 45..62 "-- expect: accept"
+    space/newline 62..63 "\n"
+    text/keyword 63..69 "module"
+    space/whitespace 69..70 " "
+    text/name 70..87 "ch13_modulesystem"
+    text/dot 87..88 "."
+    text/name 88..118 "ex28_parameterised_application"
+    space/whitespace 118..119 " "
+    text/keyword 119..124 "where"
+    space/newline 124..125 "\n"
+    space/newline 125..126 "\n"
+    comment/line_comment 126..201 "-- The general form `module M1 \xce\x94 = M2 terms modifiers`: the new module may"
+    space/newline 201..202 "\n"
+    comment/line_comment 202..265 "-- take its own parameters and filter or rename what it copies."
+    space/newline 265..266 "\n"
+    space/newline 266..267 "\n"
+    text/keyword 267..271 "open"
+    space/whitespace 271..272 " "
+    text/keyword 272..278 "import"
+    space/whitespace 278..279 " "
+    text/name 279..283 "Agda"
+    text/dot 283..284 "."
+    text/name 284..291 "Builtin"
+    text/dot 291..292 "."
+    text/name 292..295 "Nat"
+    space/newline 295..296 "\n"
+    text/keyword 296..300 "open"
+    space/whitespace 300..301 " "
+    text/keyword 301..307 "import"
+    space/whitespace 307..308 " "
+    text/name 308..312 "Agda"
+    text/dot 312..313 "."
+    text/name 313..320 "Builtin"
+    text/dot 320..321 "."
+    text/name 321..329 "Equality"
+    space/newline 329..330 "\n"
+    space/newline 330..331 "\n"
+    text/keyword 331..337 "module"
+    space/whitespace 337..338 " "
+    text/name 338..343 "Shift"
+    space/whitespace 343..344 " "
+    text/left_paren 344..345 "("
+    text/name 345..351 "offset"
+    space/whitespace 351..352 " "
+    text/colon 352..353 ":"
+    space/whitespace 353..354 " "
+    text/name 354..357 "Nat"
+    text/right_paren 357..358 ")"
+    space/whitespace 358..359 " "
+    text/keyword 359..364 "where"
+    space/newline 364..365 "\n"
+    space/whitespace 365..367 "  "
+    text/name 367..372 "shift"
+    space/whitespace 372..373 " "
+    text/colon 373..374 ":"
+    space/whitespace 374..375 " "
+    text/name 375..378 "Nat"
+    space/whitespace 378..379 " "
+    text/arrow 379..382 "\xe2\x86\x92"
+    space/whitespace 382..383 " "
+    text/name 383..386 "Nat"
+    space/newline 386..387 "\n"
+    space/whitespace 387..389 "  "
+    text/name 389..394 "shift"
+    space/whitespace 394..395 " "
+    text/name 395..396 "n"
+    space/whitespace 396..397 " "
+    text/equals 397..398 "="
+    space/whitespace 398..399 " "
+    text/name 399..400 "n"
+    space/whitespace 400..401 " "
+    text/name 401..402 "+"
+    space/whitespace 402..403 " "
+    text/name 403..409 "offset"
+    space/newline 409..410 "\n"
+    space/newline 410..411 "\n"
+    space/whitespace 411..413 "  "
+    text/name 413..422 "unshifted"
+    space/whitespace 422..423 " "
+    text/colon 423..424 ":"
+    space/whitespace 424..425 " "
+    text/name 425..428 "Nat"
+    space/newline 428..429 "\n"
+    space/whitespace 429..431 "  "
+    text/name 431..440 "unshifted"
+    space/whitespace 440..441 " "
+    text/equals 441..442 "="
+    space/whitespace 442..443 " "
+    text/name 443..449 "offset"
+    space/newline 449..450 "\n"
+    space/newline 450..451 "\n"
+    text/keyword 451..457 "module"
+    space/whitespace 457..458 " "
+    text/name 458..468 "ShiftTwice"
+    space/whitespace 468..469 " "
+    text/left_paren 469..470 "("
+    text/name 470..471 "k"
+    space/whitespace 471..472 " "
+    text/colon 472..473 ":"
+    space/whitespace 473..474 " "
+    text/name 474..477 "Nat"
+    text/right_paren 477..478 ")"
+    space/whitespace 478..479 " "
+    text/equals 479..480 "="
+    space/whitespace 480..481 " "
+    text/name 481..486 "Shift"
+    space/whitespace 486..487 " "
+    text/left_paren 487..488 "("
+    text/name 488..489 "k"
+    space/whitespace 489..490 " "
+    text/name 490..491 "+"
+    space/whitespace 491..492 " "
+    text/name 492..493 "k"
+    text/right_paren 493..494 ")"
+    space/whitespace 494..495 " "
+    text/keyword 495..500 "using"
+    space/whitespace 500..501 " "
+    text/left_paren 501..502 "("
+    text/name 502..507 "shift"
+    text/right_paren 507..508 ")"
+    space/whitespace 508..509 " "
+    text/keyword 509..517 "renaming"
+    space/whitespace 517..518 " "
+    text/left_paren 518..519 "("
+    text/name 519..528 "unshifted"
+    space/whitespace 528..529 " "
+    text/name 529..531 "to"
+    space/whitespace 531..532 " "
+    text/name 532..536 "base"
+    text/right_paren 536..537 ")"
+    space/newline 537..538 "\n"
+    space/newline 538..539 "\n"
+    text/name 539..552 "shiftedByFour"
+    space/whitespace 552..553 " "
+    text/colon 553..554 ":"
+    space/whitespace 554..555 " "
+    text/name 555..565 "ShiftTwice"
+    text/dot 565..566 "."
+    text/name 566..571 "shift"
+    space/whitespace 571..572 " "
+    text/decimal 572..573 "2"
+    space/whitespace 573..574 " "
+    text/decimal 574..575 "1"
+    space/whitespace 575..576 " "
+    text/name 576..579 "\xe2\x89\xa1"
+    space/whitespace 579..580 " "
+    text/decimal 580..581 "5"
+    space/newline 581..582 "\n"
+    text/name 582..595 "shiftedByFour"
+    space/whitespace 595..596 " "
+    text/equals 596..597 "="
+    space/whitespace 597..598 " "
+    text/name 598..602 "refl"
+    space/newline 602..603 "\n"
+    space/newline 603..604 "\n"
+    text/name 604..617 "baseIsDoubled"
+    space/whitespace 617..618 " "
+    text/colon 618..619 ":"
+    space/whitespace 619..620 " "
+    text/name 620..630 "ShiftTwice"
+    text/dot 630..631 "."
+    text/name 631..635 "base"
+    space/whitespace 635..636 " "
+    text/decimal 636..637 "3"
+    space/whitespace 637..638 " "
+    text/name 638..641 "\xe2\x89\xa1"
+    space/whitespace 641..642 " "
+    text/decimal 642..643 "6"
+    space/newline 643..644 "\n"
+    text/name 644..657 "baseIsDoubled"
+    space/whitespace 657..658 " "
+    text/equals 658..659 "="
+    space/whitespace 659..660 " "
+    text/name 660..664 "refl"
+    space/newline 664..665 "\n"
+concrete
+  module_header
+    name/ident 70..118
+  open_import anchor 267..271
+    module/ident 279..295
+  open_import anchor 296..300
+    module/ident 308..329
+  module anchor 331..337
+    name/ident 338..343
+    binding explicit
+      name 345..351
+      type/ident 354..357
+    signature explicit anchor 367..372
+      name 367..372
+      type/arrow 375..386
+        domain/ident 375..378
+        codomain/ident 383..386
+    clause anchor 389..394
+      lhs/raw_app 389..396
+        argument/ident 389..394
+        argument/ident 395..396
+      rhs/raw_app 399..409
+        argument/ident 399..400
+        argument/ident 401..402
+        argument/ident 403..409
+    signature explicit anchor 413..422
+      name 413..422
+      type/ident 425..428
+    clause anchor 431..440
+      lhs/ident 431..440
+      rhs/ident 443..449
+  module_alias anchor 451..457
+    name 458..468
+    binding explicit
+      name 470..471
+      type/ident 474..477
+    target/raw_app 481..494
+      argument/ident 481..486
+      argument/paren 487..494
+        body/raw_app 488..493
+          argument/ident 488..489
+          argument/ident 490..491
+          argument/ident 492..493
+    using
+      name 502..507
+    renaming
+      from 519..528
+      to 532..536
+  signature explicit anchor 539..552
+    name 539..552
+    type/raw_app 555..581
+      argument/ident 555..571
+      argument/literal 572..573
+      argument/literal 574..575
+      argument/ident 576..579
+      argument/literal 580..581
+  clause anchor 582..595
+    lhs/ident 582..595
+    rhs/ident 598..602
+  signature explicit anchor 604..617
+    name 604..617
+    type/raw_app 620..643
+      argument/ident 620..635
+      argument/literal 636..637
+      argument/ident 638..641
+      argument/literal 642..643
+  clause anchor 644..657
+    lhs/ident 644..657
+    rhs/ident 660..664

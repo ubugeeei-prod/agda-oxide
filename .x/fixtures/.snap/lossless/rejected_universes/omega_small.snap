@@ -1,0 +1,65 @@
+== rejected/universes/omega_small.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..166
+    comment/line_comment 0..61 "-- Pinned Agda 2.8.0 rejects this module with [UnequalSorts]."
+    space/newline 61..62 "\n"
+    space/newline 62..63 "\n"
+    text/keyword 63..69 "module"
+    space/whitespace 69..70 " "
+    text/name 70..81 "omega_small"
+    space/whitespace 81..82 " "
+    text/keyword 82..87 "where"
+    space/newline 87..88 "\n"
+    space/newline 88..89 "\n"
+    text/keyword 89..93 "open"
+    space/whitespace 93..94 " "
+    text/keyword 94..100 "import"
+    space/whitespace 100..101 " "
+    text/name 101..105 "Agda"
+    text/dot 105..106 "."
+    text/name 106..115 "Primitive"
+    space/newline 115..116 "\n"
+    space/newline 116..117 "\n"
+    text/name 117..122 "every"
+    space/whitespace 122..123 " "
+    text/colon 123..124 ":"
+    space/whitespace 124..125 " "
+    text/name 125..131 "Set\xe2\x82\x81"
+    space/newline 131..132 "\n"
+    text/name 132..137 "every"
+    space/whitespace 137..138 " "
+    text/equals 138..139 "="
+    space/whitespace 139..140 " "
+    text/left_paren 140..141 "("
+    text/name 141..144 "\xe2\x84\x93"
+    space/whitespace 144..145 " "
+    text/colon 145..146 ":"
+    space/whitespace 146..147 " "
+    text/name 147..152 "Level"
+    text/right_paren 152..153 ")"
+    space/whitespace 153..154 " "
+    text/arrow 154..157 "\xe2\x86\x92"
+    space/whitespace 157..158 " "
+    text/name 158..161 "Set"
+    space/whitespace 161..162 " "
+    text/name 162..165 "\xe2\x84\x93"
+    space/newline 165..166 "\n"
+concrete
+  module_header
+    name/ident 70..81
+  open_import anchor 89..93
+    module/ident 101..115
+  signature explicit anchor 117..122
+    name 117..122
+    type/ident 125..131
+  clause anchor 132..137
+    lhs/ident 132..137
+    rhs/pi 140..165
+      binding explicit
+        name 141..144
+        type/ident 147..152
+      body/raw_app 158..165
+        argument/ident 158..161
+        argument/ident 162..165

@@ -1,0 +1,3 @@
+== features/ch31_prop/ex14_unsquash.agda
+exit 1
+features/ch31_prop/ex14_unsquash.agda:15:11: typing: cannot split on a datatype in Prop unless the target is in Prop

@@ -1,0 +1,155 @@
+== features/ch32_without_k/ex09_cubical_compatible.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..399
+    comment/pragma 0..36 "{-# OPTIONS --cubical-compatible #-}"
+    space/newline 36..37 "\n"
+    comment/line_comment 37..77 "-- feature: without_k/cubical_compatible"
+    space/newline 77..78 "\n"
+    comment/line_comment 78..95 "-- expect: reject"
+    space/newline 95..96 "\n"
+    comment/line_comment 96..140 "-- agda-error: [SplitError.UnificationStuck]"
+    space/newline 140..141 "\n"
+    comment/line_comment 141..202 "-- --cubical-compatible implies the --without-K restrictions."
+    space/newline 202..203 "\n"
+    text/keyword 203..209 "module"
+    space/whitespace 209..210 " "
+    text/name 210..224 "ch32_without_k"
+    text/dot 224..225 "."
+    text/name 225..248 "ex09_cubical_compatible"
+    space/whitespace 248..249 " "
+    text/keyword 249..254 "where"
+    space/newline 254..255 "\n"
+    space/newline 255..256 "\n"
+    text/keyword 256..260 "open"
+    space/whitespace 260..261 " "
+    text/keyword 261..267 "import"
+    space/whitespace 267..268 " "
+    text/name 268..272 "Agda"
+    text/dot 272..273 "."
+    text/name 273..280 "Builtin"
+    text/dot 280..281 "."
+    text/name 281..289 "Equality"
+    space/newline 289..290 "\n"
+    space/newline 290..291 "\n"
+    text/name 291..292 "K"
+    space/whitespace 292..293 " "
+    text/colon 293..294 ":"
+    space/whitespace 294..295 " "
+    text/left_brace 295..296 "{"
+    text/name 296..297 "A"
+    space/whitespace 297..298 " "
+    text/colon 298..299 ":"
+    space/whitespace 299..300 " "
+    text/name 300..303 "Set"
+    text/right_brace 303..304 "}"
+    space/whitespace 304..305 " "
+    text/left_brace 305..306 "{"
+    text/name 306..307 "x"
+    space/whitespace 307..308 " "
+    text/colon 308..309 ":"
+    space/whitespace 309..310 " "
+    text/name 310..311 "A"
+    text/right_brace 311..312 "}"
+    space/whitespace 312..313 " "
+    text/left_paren 313..314 "("
+    text/name 314..315 "P"
+    space/whitespace 315..316 " "
+    text/colon 316..317 ":"
+    space/whitespace 317..318 " "
+    text/name 318..319 "x"
+    space/whitespace 319..320 " "
+    text/name 320..323 "\xe2\x89\xa1"
+    space/whitespace 323..324 " "
+    text/name 324..325 "x"
+    space/whitespace 325..326 " "
+    text/arrow 326..329 "\xe2\x86\x92"
+    space/whitespace 329..330 " "
+    text/name 330..333 "Set"
+    text/right_paren 333..334 ")"
+    space/whitespace 334..335 " "
+    text/arrow 335..338 "\xe2\x86\x92"
+    space/newline 338..339 "\n"
+    space/whitespace 339..343 "    "
+    text/name 343..344 "P"
+    space/whitespace 344..345 " "
+    text/name 345..349 "refl"
+    space/whitespace 349..350 " "
+    text/arrow 350..353 "\xe2\x86\x92"
+    space/whitespace 353..354 " "
+    text/left_paren 354..355 "("
+    text/name 355..360 "x\xe2\x89\xa1x"
+    space/whitespace 360..361 " "
+    text/colon 361..362 ":"
+    space/whitespace 362..363 " "
+    text/name 363..364 "x"
+    space/whitespace 364..365 " "
+    text/name 365..368 "\xe2\x89\xa1"
+    space/whitespace 368..369 " "
+    text/name 369..370 "x"
+    text/right_paren 370..371 ")"
+    space/whitespace 371..372 " "
+    text/arrow 372..375 "\xe2\x86\x92"
+    space/whitespace 375..376 " "
+    text/name 376..377 "P"
+    space/whitespace 377..378 " "
+    text/name 378..383 "x\xe2\x89\xa1x"
+    space/newline 383..384 "\n"
+    text/name 384..385 "K"
+    space/whitespace 385..386 " "
+    text/name 386..387 "P"
+    space/whitespace 387..388 " "
+    text/name 388..389 "p"
+    space/whitespace 389..390 " "
+    text/name 390..394 "refl"
+    space/whitespace 394..395 " "
+    text/equals 395..396 "="
+    space/whitespace 396..397 " "
+    text/name 397..398 "p"
+    space/newline 398..399 "\n"
+concrete
+  preamble
+    pragma anchor 0..36
+  module_header
+    name/ident 210..248
+  open_import anchor 256..260
+    module/ident 268..289
+  signature explicit anchor 291..292
+    name 291..292
+    type/pi 295..383
+      binding implicit
+        name 296..297
+        type/ident 300..303
+      binding implicit
+        name 306..307
+        type/ident 310..311
+      binding explicit
+        name 314..315
+        type/arrow 318..333
+          domain/raw_app 318..325
+            argument/ident 318..319
+            argument/ident 320..323
+            argument/ident 324..325
+          codomain/ident 330..333
+      body/arrow 343..383
+        domain/raw_app 343..349
+          argument/ident 343..344
+          argument/ident 345..349
+        codomain/pi 354..383
+          binding explicit
+            name 355..360
+            type/raw_app 363..370
+              argument/ident 363..364
+              argument/ident 365..368
+              argument/ident 369..370
+          body/raw_app 376..383
+            argument/ident 376..377
+            argument/ident 378..383
+  clause anchor 384..385
+    lhs/raw_app 384..394
+      argument/ident 384..385
+      argument/ident 386..387
+      argument/ident 388..389
+      argument/ident 390..394
+    rhs/ident 397..398

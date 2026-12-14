@@ -1,0 +1,127 @@
+== features/ch09_recordtypes/ex24_reject_matching_definition_between_fields.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..518
+    comment/line_comment 0..38 "-- feature: recordtypes/record modules"
+    space/newline 38..39 "\n"
+    comment/line_comment 39..56 "-- expect: reject"
+    space/newline 56..57 "\n"
+    comment/line_comment 57..133 "-- agda-error: This declaration is illegal in a record before the last field"
+    space/newline 133..134 "\n"
+    text/keyword 134..140 "module"
+    space/whitespace 140..141 " "
+    text/name 141..157 "ch09_recordtypes"
+    text/dot 157..158 "."
+    text/name 158..204 "ex24_reject_matching_definition_between_fields"
+    space/whitespace 204..205 " "
+    text/keyword 205..210 "where"
+    space/newline 210..211 "\n"
+    space/newline 211..212 "\n"
+    comment/line_comment 212..279 "-- Only simple definitions without pattern matching may sit between"
+    space/newline 279..280 "\n"
+    comment/line_comment 280..351 "-- fields, because the constructor type must be expressible with `let`."
+    space/newline 351..352 "\n"
+    space/newline 352..353 "\n"
+    text/keyword 353..357 "open"
+    space/whitespace 357..358 " "
+    text/keyword 358..364 "import"
+    space/whitespace 364..365 " "
+    text/name 365..369 "Agda"
+    text/dot 369..370 "."
+    text/name 370..377 "Builtin"
+    text/dot 377..378 "."
+    text/name 378..382 "Bool"
+    space/newline 382..383 "\n"
+    space/newline 383..384 "\n"
+    text/keyword 384..390 "record"
+    space/whitespace 390..391 " "
+    text/name 391..392 "R"
+    space/whitespace 392..393 " "
+    text/colon 393..394 ":"
+    space/whitespace 394..395 " "
+    text/name 395..398 "Set"
+    space/whitespace 398..399 " "
+    text/keyword 399..404 "where"
+    space/newline 404..405 "\n"
+    space/whitespace 405..407 "  "
+    text/keyword 407..412 "field"
+    space/newline 412..413 "\n"
+    space/whitespace 413..417 "    "
+    text/name 417..421 "flag"
+    space/whitespace 421..422 " "
+    text/colon 422..423 ":"
+    space/whitespace 423..424 " "
+    text/name 424..428 "Bool"
+    space/newline 428..429 "\n"
+    space/whitespace 429..431 "  "
+    text/name 431..435 "flip"
+    space/whitespace 435..436 " "
+    text/colon 436..437 ":"
+    space/whitespace 437..438 " "
+    text/name 438..442 "Bool"
+    space/whitespace 442..443 " "
+    text/arrow 443..446 "\xe2\x86\x92"
+    space/whitespace 446..447 " "
+    text/name 447..451 "Bool"
+    space/newline 451..452 "\n"
+    space/whitespace 452..454 "  "
+    text/name 454..458 "flip"
+    space/whitespace 458..459 " "
+    text/name 459..463 "true"
+    space/whitespace 463..465 "  "
+    text/equals 465..466 "="
+    space/whitespace 466..467 " "
+    text/name 467..472 "false"
+    space/newline 472..473 "\n"
+    space/whitespace 473..475 "  "
+    text/name 475..479 "flip"
+    space/whitespace 479..480 " "
+    text/name 480..485 "false"
+    space/whitespace 485..486 " "
+    text/equals 486..487 "="
+    space/whitespace 487..488 " "
+    text/name 488..492 "true"
+    space/newline 492..493 "\n"
+    space/whitespace 493..495 "  "
+    text/keyword 495..500 "field"
+    space/newline 500..501 "\n"
+    space/whitespace 501..505 "    "
+    text/name 505..510 "other"
+    space/whitespace 510..511 " "
+    text/colon 511..512 ":"
+    space/whitespace 512..513 " "
+    text/name 513..517 "Bool"
+    space/newline 517..518 "\n"
+concrete
+  module_header
+    name/ident 141..204
+  open_import anchor 353..357
+    module/ident 365..382
+  record anchor 384..390
+    name 391..392
+    type/ident 395..398
+    record_body
+      block field anchor 407..412
+        signature explicit anchor 417..421
+          name 417..421
+          type/ident 424..428
+      signature explicit anchor 431..435
+        name 431..435
+        type/arrow 438..451
+          domain/ident 438..442
+          codomain/ident 447..451
+      clause anchor 454..458
+        lhs/raw_app 454..463
+          argument/ident 454..458
+          argument/ident 459..463
+        rhs/ident 467..472
+      clause anchor 475..479
+        lhs/raw_app 475..485
+          argument/ident 475..479
+          argument/ident 480..485
+        rhs/ident 488..492
+      block field anchor 495..500
+        signature explicit anchor 505..510
+          name 505..510
+          type/ident 513..517

@@ -1,0 +1,129 @@
+== features/ch31_prop/ex14_unsquash.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..456
+    comment/pragma 0..22 "{-# OPTIONS --prop #-}"
+    space/newline 22..23 "\n"
+    comment/line_comment 23..46 "-- feature: prop/squash"
+    space/newline 46..47 "\n"
+    comment/line_comment 47..64 "-- expect: reject"
+    space/newline 64..65 "\n"
+    comment/line_comment 65..137 "-- agda-error: Cannot split on datatype in Prop unless target is in Prop"
+    space/newline 137..138 "\n"
+    comment/line_comment 138..210 "-- note: Recovering the element from a squash would make all elements of"
+    space/newline 210..211 "\n"
+    comment/line_comment 211..271 "-- note: any type equal (they are equal as squashed proofs)."
+    space/newline 271..272 "\n"
+    text/keyword 272..278 "module"
+    space/whitespace 278..279 " "
+    text/name 279..288 "ch31_prop"
+    text/dot 288..289 "."
+    text/name 289..302 "ex14_unsquash"
+    space/whitespace 302..303 " "
+    text/keyword 303..308 "where"
+    space/newline 308..309 "\n"
+    space/newline 309..310 "\n"
+    text/keyword 310..314 "open"
+    space/whitespace 314..315 " "
+    text/keyword 315..321 "import"
+    space/whitespace 321..322 " "
+    text/name 322..326 "Agda"
+    text/dot 326..327 "."
+    text/name 327..334 "Builtin"
+    text/dot 334..335 "."
+    text/name 335..338 "Nat"
+    space/newline 338..339 "\n"
+    space/newline 339..340 "\n"
+    text/keyword 340..344 "data"
+    space/whitespace 344..345 " "
+    text/name 345..351 "Squash"
+    space/whitespace 351..352 " "
+    text/left_paren 352..353 "("
+    text/name 353..354 "A"
+    space/whitespace 354..355 " "
+    text/colon 355..356 ":"
+    space/whitespace 356..357 " "
+    text/name 357..360 "Set"
+    text/right_paren 360..361 ")"
+    space/whitespace 361..362 " "
+    text/colon 362..363 ":"
+    space/whitespace 363..364 " "
+    text/name 364..368 "Prop"
+    space/whitespace 368..369 " "
+    text/keyword 369..374 "where"
+    space/newline 374..375 "\n"
+    space/whitespace 375..377 "  "
+    text/name 377..383 "squash"
+    space/whitespace 383..384 " "
+    text/colon 384..385 ":"
+    space/whitespace 385..386 " "
+    text/name 386..387 "A"
+    space/whitespace 387..388 " "
+    text/arrow 388..391 "\xe2\x86\x92"
+    space/whitespace 391..392 " "
+    text/name 392..398 "Squash"
+    space/whitespace 398..399 " "
+    text/name 399..400 "A"
+    space/newline 400..401 "\n"
+    space/newline 401..402 "\n"
+    text/name 402..410 "unsquash"
+    space/whitespace 410..411 " "
+    text/colon 411..412 ":"
+    space/whitespace 412..413 " "
+    text/name 413..419 "Squash"
+    space/whitespace 419..420 " "
+    text/name 420..423 "Nat"
+    space/whitespace 423..424 " "
+    text/arrow 424..427 "\xe2\x86\x92"
+    space/whitespace 427..428 " "
+    text/name 428..431 "Nat"
+    space/newline 431..432 "\n"
+    text/name 432..440 "unsquash"
+    space/whitespace 440..441 " "
+    text/left_paren 441..442 "("
+    text/name 442..448 "squash"
+    space/whitespace 448..449 " "
+    text/name 449..450 "n"
+    text/right_paren 450..451 ")"
+    space/whitespace 451..452 " "
+    text/equals 452..453 "="
+    space/whitespace 453..454 " "
+    text/name 454..455 "n"
+    space/newline 455..456 "\n"
+concrete
+  preamble
+    pragma anchor 0..22
+  module_header
+    name/ident 279..302
+  open_import anchor 310..314
+    module/ident 322..338
+  data anchor 340..344
+    name 345..351
+    binding explicit
+      name 353..354
+      type/ident 357..360
+    type/ident 364..368
+    constructors
+      signature explicit anchor 377..383
+        name 377..383
+        type/arrow 386..400
+          domain/ident 386..387
+          codomain/raw_app 392..400
+            argument/ident 392..398
+            argument/ident 399..400
+  signature explicit anchor 402..410
+    name 402..410
+    type/arrow 413..431
+      domain/raw_app 413..423
+        argument/ident 413..419
+        argument/ident 420..423
+      codomain/ident 428..431
+  clause anchor 432..440
+    lhs/raw_app 432..451
+      argument/ident 432..440
+      argument/paren 441..451
+        body/raw_app 442..450
+          argument/ident 442..448
+          argument/ident 449..450
+    rhs/ident 454..455

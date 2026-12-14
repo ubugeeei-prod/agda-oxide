@@ -1,0 +1,113 @@
+== features/ch20_abstractdefinitions/ex14_anonymous_modules_share_scope.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..425
+    comment/line_comment 0..53 "-- feature: abstract_definitions/scope_of_abstraction"
+    space/newline 53..54 "\n"
+    comment/line_comment 54..71 "-- expect: accept"
+    space/newline 71..72 "\n"
+    text/keyword 72..78 "module"
+    space/whitespace 78..79 " "
+    text/name 79..103 "ch20_abstractdefinitions"
+    text/dot 103..104 "."
+    text/name 104..138 "ex14_anonymous_modules_share_scope"
+    space/whitespace 138..139 " "
+    text/keyword 139..144 "where"
+    space/newline 144..145 "\n"
+    space/newline 145..146 "\n"
+    comment/line_comment 146..220 "-- Anonymous modules share abstract scope with their parent, so the parent"
+    space/newline 220..221 "\n"
+    comment/line_comment 221..266 "-- can see inside their abstract definitions."
+    space/newline 266..267 "\n"
+    space/newline 267..268 "\n"
+    text/keyword 268..272 "open"
+    space/whitespace 272..273 " "
+    text/keyword 273..279 "import"
+    space/whitespace 279..280 " "
+    text/name 280..284 "Agda"
+    text/dot 284..285 "."
+    text/name 285..292 "Builtin"
+    text/dot 292..293 "."
+    text/name 293..296 "Nat"
+    space/newline 296..297 "\n"
+    text/keyword 297..301 "open"
+    space/whitespace 301..302 " "
+    text/keyword 302..308 "import"
+    space/whitespace 308..309 " "
+    text/name 309..313 "Agda"
+    text/dot 313..314 "."
+    text/name 314..321 "Builtin"
+    text/dot 321..322 "."
+    text/name 322..330 "Equality"
+    space/newline 330..331 "\n"
+    space/newline 331..332 "\n"
+    text/keyword 332..338 "module"
+    space/whitespace 338..339 " "
+    text/underscore 339..340 "_"
+    space/whitespace 340..341 " "
+    text/keyword 341..346 "where"
+    space/newline 346..347 "\n"
+    space/whitespace 347..349 "  "
+    text/keyword 349..357 "abstract"
+    space/newline 357..358 "\n"
+    space/whitespace 358..362 "    "
+    text/name 362..363 "y"
+    space/whitespace 363..364 " "
+    text/colon 364..365 ":"
+    space/whitespace 365..366 " "
+    text/name 366..369 "Nat"
+    space/newline 369..370 "\n"
+    space/whitespace 370..374 "    "
+    text/name 374..375 "y"
+    space/whitespace 375..376 " "
+    text/equals 376..377 "="
+    space/whitespace 377..378 " "
+    text/decimal 378..379 "0"
+    space/newline 379..380 "\n"
+    space/newline 380..381 "\n"
+    text/keyword 381..389 "abstract"
+    space/newline 389..390 "\n"
+    space/whitespace 390..392 "  "
+    text/name 392..398 "y-is-0"
+    space/whitespace 398..399 " "
+    text/colon 399..400 ":"
+    space/whitespace 400..401 " "
+    text/name 401..402 "y"
+    space/whitespace 402..403 " "
+    text/name 403..406 "\xe2\x89\xa1"
+    space/whitespace 406..407 " "
+    text/decimal 407..408 "0"
+    space/newline 408..409 "\n"
+    space/whitespace 409..411 "  "
+    text/name 411..417 "y-is-0"
+    space/whitespace 417..418 " "
+    text/equals 418..419 "="
+    space/whitespace 419..420 " "
+    text/name 420..424 "refl"
+    space/newline 424..425 "\n"
+concrete
+  module_header
+    name/ident 79..138
+  open_import anchor 268..272
+    module/ident 280..296
+  open_import anchor 297..301
+    module/ident 309..330
+  module anchor 332..338
+    block abstract anchor 349..357
+      signature explicit anchor 362..363
+        name 362..363
+        type/ident 366..369
+      clause anchor 374..375
+        lhs/ident 374..375
+        rhs/literal 378..379
+  block abstract anchor 381..389
+    signature explicit anchor 392..398
+      name 392..398
+      type/raw_app 401..408
+        argument/ident 401..402
+        argument/ident 403..406
+        argument/literal 407..408
+    clause anchor 411..417
+      lhs/ident 411..417
+      rhs/ident 420..424

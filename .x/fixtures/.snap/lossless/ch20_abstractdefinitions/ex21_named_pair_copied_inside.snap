@@ -1,0 +1,168 @@
+== features/ch20_abstractdefinitions/ex21_named_pair_copied_inside.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..591
+    comment/line_comment 0..38 "-- feature: abstract_definitions/scope"
+    space/newline 38..39 "\n"
+    comment/line_comment 39..56 "-- expect: accept"
+    space/newline 56..57 "\n"
+    text/keyword 57..63 "module"
+    space/whitespace 63..64 " "
+    text/name 64..88 "ch20_abstractdefinitions"
+    text/dot 88..89 "."
+    text/name 89..118 "ex21_named_pair_copied_inside"
+    space/whitespace 118..119 " "
+    text/keyword 119..124 "where"
+    space/newline 124..125 "\n"
+    space/newline 125..126 "\n"
+    comment/line_comment 126..201 "-- An abstract definition in the module around the record's module can copy"
+    space/newline 201..202 "\n"
+    comment/line_comment 202..278 "-- it: a named constructor counts as declared there. Abstract data keeps its"
+    space/newline 278..279 "\n"
+    comment/line_comment 279..322 "-- constructors out of the copy altogether."
+    space/newline 322..323 "\n"
+    space/newline 323..324 "\n"
+    text/keyword 324..330 "module"
+    space/whitespace 330..331 " "
+    text/name 331..336 "Inner"
+    space/whitespace 336..337 " "
+    text/keyword 337..342 "where"
+    space/newline 342..343 "\n"
+    space/whitespace 343..345 "  "
+    text/keyword 345..353 "abstract"
+    space/newline 353..354 "\n"
+    space/whitespace 354..358 "    "
+    text/keyword 358..364 "record"
+    space/whitespace 364..365 " "
+    text/name 365..369 "Pair"
+    space/whitespace 369..370 " "
+    text/colon 370..371 ":"
+    space/whitespace 371..372 " "
+    text/name 372..378 "Set\xe2\x82\x81"
+    space/whitespace 378..379 " "
+    text/keyword 379..384 "where"
+    space/newline 384..385 "\n"
+    space/whitespace 385..391 "      "
+    text/keyword 391..402 "constructor"
+    space/whitespace 402..403 " "
+    text/name 403..407 "pair"
+    space/newline 407..408 "\n"
+    space/whitespace 408..414 "      "
+    text/keyword 414..419 "field"
+    space/newline 419..420 "\n"
+    space/whitespace 420..428 "        "
+    text/name 428..431 "fst"
+    space/whitespace 431..432 " "
+    text/colon 432..433 ":"
+    space/whitespace 433..434 " "
+    text/name 434..437 "Set"
+    space/newline 437..438 "\n"
+    space/newline 438..439 "\n"
+    space/whitespace 439..443 "    "
+    text/keyword 443..447 "data"
+    space/whitespace 447..448 " "
+    text/name 448..451 "Box"
+    space/whitespace 451..452 " "
+    text/colon 452..453 ":"
+    space/whitespace 453..454 " "
+    text/name 454..460 "Set\xe2\x82\x81"
+    space/whitespace 460..461 " "
+    text/keyword 461..466 "where"
+    space/newline 466..467 "\n"
+    space/whitespace 467..473 "      "
+    text/name 473..476 "box"
+    space/whitespace 476..477 " "
+    text/colon 477..478 ":"
+    space/whitespace 478..479 " "
+    text/name 479..482 "Set"
+    space/whitespace 482..483 " "
+    text/arrow 483..486 "\xe2\x86\x92"
+    space/whitespace 486..487 " "
+    text/name 487..490 "Box"
+    space/newline 490..491 "\n"
+    space/newline 491..492 "\n"
+    text/keyword 492..498 "module"
+    space/whitespace 498..499 " "
+    text/name 499..504 "Boxes"
+    space/whitespace 504..505 " "
+    text/equals 505..506 "="
+    space/whitespace 506..507 " "
+    text/name 507..512 "Inner"
+    space/whitespace 512..513 " "
+    text/keyword 513..518 "using"
+    space/whitespace 518..519 " "
+    text/left_paren 519..520 "("
+    text/name 520..523 "Box"
+    text/right_paren 523..524 ")"
+    space/newline 524..525 "\n"
+    space/newline 525..526 "\n"
+    text/keyword 526..534 "abstract"
+    space/newline 534..535 "\n"
+    space/whitespace 535..537 "  "
+    text/name 537..538 "f"
+    space/whitespace 538..539 " "
+    text/colon 539..540 ":"
+    space/whitespace 540..541 " "
+    text/name 541..547 "Set\xe2\x82\x81"
+    space/newline 547..548 "\n"
+    space/whitespace 548..550 "  "
+    text/name 550..551 "f"
+    space/whitespace 551..552 " "
+    text/equals 552..553 "="
+    space/whitespace 553..554 " "
+    text/name 554..557 "Set"
+    space/newline 557..558 "\n"
+    space/whitespace 558..562 "    "
+    text/keyword 562..567 "where"
+    space/newline 567..568 "\n"
+    space/whitespace 568..574 "      "
+    text/keyword 574..580 "module"
+    space/whitespace 580..581 " "
+    text/name 581..582 "M"
+    space/whitespace 582..583 " "
+    text/equals 583..584 "="
+    space/whitespace 584..585 " "
+    text/name 585..590 "Inner"
+    space/newline 590..591 "\n"
+concrete
+  module_header
+    name/ident 64..118
+  module anchor 324..330
+    name/ident 331..336
+    block abstract anchor 345..353
+      record anchor 358..364
+        name 365..369
+        type/ident 372..378
+        record_body
+          record_constructor anchor 391..402
+            name 403..407
+          block field anchor 414..419
+            signature explicit anchor 428..431
+              name 428..431
+              type/ident 434..437
+      data anchor 443..447
+        name 448..451
+        type/ident 454..460
+        constructors
+          signature explicit anchor 473..476
+            name 473..476
+            type/arrow 479..490
+              domain/ident 479..482
+              codomain/ident 487..490
+  module_alias anchor 492..498
+    name 499..504
+    target/ident 507..512
+    using
+      name 520..523
+  block abstract anchor 526..534
+    signature explicit anchor 537..538
+      name 537..538
+      type/ident 541..547
+    clause anchor 550..551
+      lhs/ident 550..551
+      rhs/ident 554..557
+      where
+        module_alias anchor 574..580
+          name 581..582
+          target/ident 585..590

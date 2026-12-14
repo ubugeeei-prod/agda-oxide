@@ -1,0 +1,190 @@
+== features/ch06_telescopes/ex08_destructuring_parameter.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..556
+    comment/line_comment 0..38 "-- feature: telescopes/record patterns"
+    space/newline 38..39 "\n"
+    comment/line_comment 39..56 "-- expect: accept"
+    space/newline 56..57 "\n"
+    comment/line_comment 57..135 "-- note: adapted from the Agda user manual (telescopes.lagda.rst), MIT license"
+    space/newline 135..136 "\n"
+    comment/line_comment 136..194 "-- note: Copyright (c) 2005-2025 remains with the authors."
+    space/newline 194..195 "\n"
+    text/keyword 195..201 "module"
+    space/whitespace 201..202 " "
+    text/name 202..217 "ch06_telescopes"
+    text/dot 217..218 "."
+    text/name 218..246 "ex08_destructuring_parameter"
+    space/whitespace 246..247 " "
+    text/keyword 247..252 "where"
+    space/newline 252..253 "\n"
+    space/newline 253..254 "\n"
+    comment/line_comment 254..314 "-- A binding of record type can be taken apart by a pattern."
+    space/newline 314..315 "\n"
+    space/newline 315..316 "\n"
+    text/keyword 316..320 "open"
+    space/whitespace 320..321 " "
+    text/keyword 321..327 "import"
+    space/whitespace 327..328 " "
+    text/name 328..332 "Agda"
+    text/dot 332..333 "."
+    text/name 333..340 "Builtin"
+    text/dot 340..341 "."
+    text/name 341..345 "Bool"
+    space/newline 345..346 "\n"
+    text/keyword 346..350 "open"
+    space/whitespace 350..351 " "
+    text/keyword 351..357 "import"
+    space/whitespace 357..358 " "
+    text/name 358..362 "Agda"
+    text/dot 362..363 "."
+    text/name 363..370 "Builtin"
+    text/dot 370..371 "."
+    text/name 371..374 "Nat"
+    space/newline 374..375 "\n"
+    space/newline 375..376 "\n"
+    text/keyword 376..382 "record"
+    space/whitespace 382..383 " "
+    text/name 383..387 "_\xc3\x97_"
+    space/whitespace 387..388 " "
+    text/left_paren 388..389 "("
+    text/name 389..390 "A"
+    space/whitespace 390..391 " "
+    text/name 391..392 "B"
+    space/whitespace 392..393 " "
+    text/colon 393..394 ":"
+    space/whitespace 394..395 " "
+    text/name 395..398 "Set"
+    text/right_paren 398..399 ")"
+    space/whitespace 399..400 " "
+    text/colon 400..401 ":"
+    space/whitespace 401..402 " "
+    text/name 402..405 "Set"
+    space/whitespace 405..406 " "
+    text/keyword 406..411 "where"
+    space/newline 411..412 "\n"
+    space/whitespace 412..414 "  "
+    text/keyword 414..425 "constructor"
+    space/whitespace 425..426 " "
+    text/name 426..429 "_,_"
+    space/newline 429..430 "\n"
+    space/whitespace 430..432 "  "
+    text/keyword 432..437 "field"
+    space/newline 437..438 "\n"
+    space/whitespace 438..442 "    "
+    text/name 442..445 "fst"
+    space/whitespace 445..446 " "
+    text/colon 446..447 ":"
+    space/whitespace 447..448 " "
+    text/name 448..449 "A"
+    space/newline 449..450 "\n"
+    space/whitespace 450..454 "    "
+    text/name 454..457 "snd"
+    space/whitespace 457..458 " "
+    text/colon 458..459 ":"
+    space/whitespace 459..460 " "
+    text/name 460..461 "B"
+    space/newline 461..462 "\n"
+    space/newline 462..463 "\n"
+    text/keyword 463..469 "module"
+    space/whitespace 469..470 " "
+    text/name 470..471 "N"
+    space/whitespace 471..472 " "
+    text/left_paren 472..473 "("
+    text/left_paren 473..474 "("
+    text/name 474..475 "x"
+    space/whitespace 475..476 " "
+    text/name 476..477 ","
+    space/whitespace 477..478 " "
+    text/name 478..479 "y"
+    text/right_paren 479..480 ")"
+    space/whitespace 480..481 " "
+    text/colon 481..482 ":"
+    space/whitespace 482..483 " "
+    text/name 483..486 "Nat"
+    space/whitespace 486..487 " "
+    text/name 487..489 "\xc3\x97"
+    space/whitespace 489..490 " "
+    text/name 490..494 "Bool"
+    text/right_paren 494..495 ")"
+    space/whitespace 495..496 " "
+    text/keyword 496..501 "where"
+    space/newline 501..502 "\n"
+    space/whitespace 502..504 "  "
+    text/name 504..510 "number"
+    space/whitespace 510..511 " "
+    text/colon 511..512 ":"
+    space/whitespace 512..513 " "
+    text/name 513..516 "Nat"
+    space/newline 516..517 "\n"
+    space/whitespace 517..519 "  "
+    text/name 519..525 "number"
+    space/whitespace 525..526 " "
+    text/equals 526..527 "="
+    space/whitespace 527..528 " "
+    text/name 528..529 "x"
+    space/newline 529..530 "\n"
+    space/newline 530..531 "\n"
+    space/whitespace 531..533 "  "
+    text/name 533..537 "flag"
+    space/whitespace 537..538 " "
+    text/colon 538..539 ":"
+    space/whitespace 539..540 " "
+    text/name 540..544 "Bool"
+    space/newline 544..545 "\n"
+    space/whitespace 545..547 "  "
+    text/name 547..551 "flag"
+    space/whitespace 551..552 " "
+    text/equals 552..553 "="
+    space/whitespace 553..554 " "
+    text/name 554..555 "y"
+    space/newline 555..556 "\n"
+concrete
+  module_header
+    name/ident 202..246
+  open_import anchor 316..320
+    module/ident 328..345
+  open_import anchor 346..350
+    module/ident 358..374
+  record anchor 376..382
+    name 383..387
+    binding explicit
+      name 389..390
+      name 391..392
+      type/ident 395..398
+    type/ident 402..405
+    record_body
+      record_constructor anchor 414..425
+        name 426..429
+      block field anchor 432..437
+        signature explicit anchor 442..445
+          name 442..445
+          type/ident 448..449
+        signature explicit anchor 454..457
+          name 454..457
+          type/ident 460..461
+  module anchor 463..469
+    name/ident 470..471
+    binding explicit
+      pattern/paren 473..480
+        body/raw_app 474..479
+          argument/ident 474..475
+          argument/ident 476..477
+          argument/ident 478..479
+      type/raw_app 483..494
+        argument/ident 483..486
+        argument/ident 487..489
+        argument/ident 490..494
+    signature explicit anchor 504..510
+      name 504..510
+      type/ident 513..516
+    clause anchor 519..525
+      lhs/ident 519..525
+      rhs/ident 528..529
+    signature explicit anchor 533..537
+      name 533..537
+      type/ident 540..544
+    clause anchor 547..551
+      lhs/ident 547..551
+      rhs/ident 554..555

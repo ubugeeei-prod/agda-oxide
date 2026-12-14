@@ -1,0 +1,133 @@
+== rejected/metas/erased_argument_solution.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..256
+    comment/line_comment 0..68 "-- Pinned Agda 2.8.0 rejects this module with [UnsolvedConstraints]."
+    space/newline 68..69 "\n"
+    comment/pragma 69..94 "{-# OPTIONS --erasure #-}"
+    space/newline 94..95 "\n"
+    text/keyword 95..101 "module"
+    space/whitespace 101..102 " "
+    text/name 102..126 "erased_argument_solution"
+    space/whitespace 126..127 " "
+    text/keyword 127..132 "where"
+    space/newline 132..133 "\n"
+    space/newline 133..134 "\n"
+    text/keyword 134..143 "postulate"
+    space/newline 143..144 "\n"
+    space/whitespace 144..146 "  "
+    text/at 146..147 "@"
+    text/decimal 147..148 "0"
+    space/whitespace 148..149 " "
+    text/name 149..150 "A"
+    space/whitespace 150..151 " "
+    text/colon 151..152 ":"
+    space/whitespace 152..153 " "
+    text/name 153..156 "Set"
+    space/newline 156..157 "\n"
+    space/whitespace 157..159 "  "
+    text/name 159..163 "wrap"
+    space/whitespace 163..164 " "
+    text/colon 164..165 ":"
+    space/whitespace 165..166 " "
+    text/name 166..169 "Set"
+    space/whitespace 169..170 " "
+    text/arrow 170..173 "\xe2\x86\x92"
+    space/whitespace 173..174 " "
+    text/name 174..177 "Set"
+    space/newline 177..178 "\n"
+    space/whitespace 178..180 "  "
+    text/name 180..181 "P"
+    space/whitespace 181..182 " "
+    text/colon 182..183 ":"
+    space/whitespace 183..184 " "
+    text/name 184..187 "Set"
+    space/whitespace 187..188 " "
+    text/arrow 188..191 "\xe2\x86\x92"
+    space/whitespace 191..192 " "
+    text/name 192..195 "Set"
+    space/newline 195..196 "\n"
+    space/whitespace 196..198 "  "
+    text/name 198..203 "prove"
+    space/whitespace 203..204 " "
+    text/colon 204..205 ":"
+    space/whitespace 205..206 " "
+    text/left_paren 206..207 "("
+    text/name 207..208 "X"
+    space/whitespace 208..209 " "
+    text/colon 209..210 ":"
+    space/whitespace 210..211 " "
+    text/name 211..214 "Set"
+    text/right_paren 214..215 ")"
+    space/whitespace 215..216 " "
+    text/arrow 216..219 "\xe2\x86\x92"
+    space/whitespace 219..220 " "
+    text/name 220..221 "P"
+    space/whitespace 221..222 " "
+    text/name 222..223 "X"
+    space/newline 223..224 "\n"
+    space/newline 224..225 "\n"
+    text/name 225..228 "bad"
+    space/whitespace 228..229 " "
+    text/colon 229..230 ":"
+    space/whitespace 230..231 " "
+    text/name 231..232 "P"
+    space/whitespace 232..233 " "
+    text/left_paren 233..234 "("
+    text/name 234..238 "wrap"
+    space/whitespace 238..239 " "
+    text/name 239..240 "A"
+    text/right_paren 240..241 ")"
+    space/newline 241..242 "\n"
+    text/name 242..245 "bad"
+    space/whitespace 245..246 " "
+    text/equals 246..247 "="
+    space/whitespace 247..248 " "
+    text/name 248..253 "prove"
+    space/whitespace 253..254 " "
+    text/underscore 254..255 "_"
+    space/newline 255..256 "\n"
+concrete
+  preamble
+    pragma anchor 69..94
+  module_header
+    name/ident 102..126
+  block postulate anchor 134..143
+    signature explicit anchor 146..147
+      erasure 146..147
+      quantity 147..148
+      name 149..150
+      type/ident 153..156
+    signature explicit anchor 159..163
+      name 159..163
+      type/arrow 166..177
+        domain/ident 166..169
+        codomain/ident 174..177
+    signature explicit anchor 180..181
+      name 180..181
+      type/arrow 184..195
+        domain/ident 184..187
+        codomain/ident 192..195
+    signature explicit anchor 198..203
+      name 198..203
+      type/pi 206..223
+        binding explicit
+          name 207..208
+          type/ident 211..214
+        body/raw_app 220..223
+          argument/ident 220..221
+          argument/ident 222..223
+  signature explicit anchor 225..228
+    name 225..228
+    type/raw_app 231..241
+      argument/ident 231..232
+      argument/paren 233..241
+        body/raw_app 234..240
+          argument/ident 234..238
+          argument/ident 239..240
+  clause anchor 242..245
+    lhs/ident 242..245
+    rhs/raw_app 248..255
+      argument/ident 248..253
+      argument/underscore 254..255

@@ -1,0 +1,35 @@
+== rejected/options/cubical_compatible_imports_without_k.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..273
+    comment/line_comment 0..66 "-- Pinned Agda 2.8.0 rejects this module with [CoInfectiveImport]."
+    space/newline 66..67 "\n"
+    space/newline 67..68 "\n"
+    comment/pragma 68..104 "{-# OPTIONS --cubical-compatible #-}"
+    space/newline 104..105 "\n"
+    space/newline 105..106 "\n"
+    comment/line_comment 106..183 "-- --without-K alone does not make a module usable from --cubical-compatible."
+    space/newline 183..184 "\n"
+    text/keyword 184..190 "module"
+    space/whitespace 190..191 " "
+    text/name 191..227 "cubical_compatible_imports_without_k"
+    space/whitespace 227..228 " "
+    text/keyword 228..233 "where"
+    space/newline 233..234 "\n"
+    space/newline 234..235 "\n"
+    text/keyword 235..239 "open"
+    space/whitespace 239..240 " "
+    text/keyword 240..246 "import"
+    space/whitespace 246..247 " "
+    text/name 247..255 "imported"
+    text/dot 255..256 "."
+    text/name 256..272 "without_k_helper"
+    space/newline 272..273 "\n"
+concrete
+  preamble
+    pragma anchor 68..104
+  module_header
+    name/ident 191..227
+  open_import anchor 235..239
+    module/ident 247..272

@@ -1,0 +1,3 @@
+== features/ch09_recordtypes/ex28_reject_recursive_without_directive.agda
+exit 1
+features/ch09_recordtypes/ex28_reject_recursive_without_directive.agda:10:1: typing: Recursive record Tree needs to be declared as either inductive or coinductive

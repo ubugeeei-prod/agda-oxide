@@ -1,0 +1,117 @@
+== rejected/termination/higher_order_loop.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..225
+    comment/line_comment 0..65 "-- Pinned Agda 2.8.0 rejects this module with [TerminationIssue]."
+    space/newline 65..66 "\n"
+    space/newline 66..67 "\n"
+    text/keyword 67..73 "module"
+    space/whitespace 73..74 " "
+    text/name 74..91 "higher_order_loop"
+    space/whitespace 91..92 " "
+    text/keyword 92..97 "where"
+    space/newline 97..98 "\n"
+    space/newline 98..99 "\n"
+    text/keyword 99..103 "open"
+    space/whitespace 103..104 " "
+    text/keyword 104..110 "import"
+    space/whitespace 110..111 " "
+    text/name 111..115 "Agda"
+    text/dot 115..116 "."
+    text/name 116..123 "Builtin"
+    text/dot 123..124 "."
+    text/name 124..127 "Nat"
+    space/newline 127..128 "\n"
+    space/newline 128..129 "\n"
+    text/name 129..134 "apply"
+    space/whitespace 134..135 " "
+    text/colon 135..136 ":"
+    space/whitespace 136..137 " "
+    text/left_paren 137..138 "("
+    text/name 138..141 "Nat"
+    space/whitespace 141..142 " "
+    text/arrow 142..145 "\xe2\x86\x92"
+    space/whitespace 145..146 " "
+    text/name 146..149 "Nat"
+    text/right_paren 149..150 ")"
+    space/whitespace 150..151 " "
+    text/arrow 151..154 "\xe2\x86\x92"
+    space/whitespace 154..155 " "
+    text/name 155..158 "Nat"
+    space/whitespace 158..159 " "
+    text/arrow 159..162 "\xe2\x86\x92"
+    space/whitespace 162..163 " "
+    text/name 163..166 "Nat"
+    space/newline 166..167 "\n"
+    text/name 167..172 "apply"
+    space/whitespace 172..173 " "
+    text/name 173..174 "f"
+    space/whitespace 174..175 " "
+    text/name 175..176 "n"
+    space/whitespace 176..177 " "
+    text/equals 177..178 "="
+    space/whitespace 178..179 " "
+    text/name 179..180 "f"
+    space/whitespace 180..181 " "
+    text/name 181..182 "n"
+    space/newline 182..183 "\n"
+    space/newline 183..184 "\n"
+    text/name 184..188 "spin"
+    space/whitespace 188..189 " "
+    text/colon 189..190 ":"
+    space/whitespace 190..191 " "
+    text/name 191..194 "Nat"
+    space/whitespace 194..195 " "
+    text/arrow 195..198 "\xe2\x86\x92"
+    space/whitespace 198..199 " "
+    text/name 199..202 "Nat"
+    space/newline 202..203 "\n"
+    text/name 203..207 "spin"
+    space/whitespace 207..208 " "
+    text/name 208..209 "n"
+    space/whitespace 209..210 " "
+    text/equals 210..211 "="
+    space/whitespace 211..212 " "
+    text/name 212..217 "apply"
+    space/whitespace 217..218 " "
+    text/name 218..222 "spin"
+    space/whitespace 222..223 " "
+    text/name 223..224 "n"
+    space/newline 224..225 "\n"
+concrete
+  module_header
+    name/ident 74..91
+  open_import anchor 99..103
+    module/ident 111..127
+  signature explicit anchor 129..134
+    name 129..134
+    type/arrow 137..166
+      domain/paren 137..150
+        body/arrow 138..149
+          domain/ident 138..141
+          codomain/ident 146..149
+      codomain/arrow 155..166
+        domain/ident 155..158
+        codomain/ident 163..166
+  clause anchor 167..172
+    lhs/raw_app 167..176
+      argument/ident 167..172
+      argument/ident 173..174
+      argument/ident 175..176
+    rhs/raw_app 179..182
+      argument/ident 179..180
+      argument/ident 181..182
+  signature explicit anchor 184..188
+    name 184..188
+    type/arrow 191..202
+      domain/ident 191..194
+      codomain/ident 199..202
+  clause anchor 203..207
+    lhs/raw_app 203..209
+      argument/ident 203..207
+      argument/ident 208..209
+    rhs/raw_app 212..224
+      argument/ident 212..217
+      argument/ident 218..222
+      argument/ident 223..224

@@ -1,0 +1,176 @@
+== features/ch07_function_definitions/ex13_absurdpattern.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..479
+    comment/line_comment 0..48 "-- feature: function_definitions/absurd patterns"
+    space/newline 48..49 "\n"
+    comment/line_comment 49..66 "-- expect: accept"
+    space/newline 66..67 "\n"
+    text/keyword 67..73 "module"
+    space/whitespace 73..74 " "
+    text/name 74..99 "ch07_function_definitions"
+    text/dot 99..100 "."
+    text/name 100..118 "ex13_absurdpattern"
+    space/whitespace 118..119 " "
+    text/keyword 119..124 "where"
+    space/newline 124..125 "\n"
+    space/newline 125..126 "\n"
+    comment/line_comment 126..195 "-- The absurd pattern `()` marks an argument for which no constructor"
+    space/newline 195..196 "\n"
+    comment/line_comment 196..247 "-- applies. The clause then has no right-hand side."
+    space/newline 247..248 "\n"
+    space/newline 248..249 "\n"
+    text/keyword 249..253 "open"
+    space/whitespace 253..254 " "
+    text/keyword 254..260 "import"
+    space/whitespace 260..261 " "
+    text/name 261..265 "Agda"
+    text/dot 265..266 "."
+    text/name 266..273 "Builtin"
+    text/dot 273..274 "."
+    text/name 274..277 "Nat"
+    space/newline 277..278 "\n"
+    space/newline 278..279 "\n"
+    text/keyword 279..283 "data"
+    space/whitespace 283..284 " "
+    text/name 284..287 "\xe2\x8a\xa5"
+    space/whitespace 287..288 " "
+    text/colon 288..289 ":"
+    space/whitespace 289..290 " "
+    text/name 290..293 "Set"
+    space/whitespace 293..294 " "
+    text/keyword 294..299 "where"
+    space/newline 299..300 "\n"
+    space/newline 300..301 "\n"
+    text/keyword 301..305 "data"
+    space/whitespace 305..306 " "
+    text/name 306..310 "Even"
+    space/whitespace 310..311 " "
+    text/colon 311..312 ":"
+    space/whitespace 312..313 " "
+    text/name 313..316 "Nat"
+    space/whitespace 316..317 " "
+    text/arrow 317..320 "\xe2\x86\x92"
+    space/whitespace 320..321 " "
+    text/name 321..324 "Set"
+    space/whitespace 324..325 " "
+    text/keyword 325..330 "where"
+    space/newline 330..331 "\n"
+    space/whitespace 331..333 "  "
+    text/name 333..342 "even-zero"
+    space/whitespace 342..344 "  "
+    text/colon 344..345 ":"
+    space/whitespace 345..346 " "
+    text/name 346..350 "Even"
+    space/whitespace 350..351 " "
+    text/name 351..355 "zero"
+    space/newline 355..356 "\n"
+    space/whitespace 356..358 "  "
+    text/name 358..368 "even-plus2"
+    space/whitespace 368..369 " "
+    text/colon 369..370 ":"
+    space/whitespace 370..371 " "
+    text/left_brace 371..372 "{"
+    text/name 372..373 "n"
+    space/whitespace 373..374 " "
+    text/colon 374..375 ":"
+    space/whitespace 375..376 " "
+    text/name 376..379 "Nat"
+    text/right_brace 379..380 "}"
+    space/whitespace 380..381 " "
+    text/arrow 381..384 "\xe2\x86\x92"
+    space/whitespace 384..385 " "
+    text/name 385..389 "Even"
+    space/whitespace 389..390 " "
+    text/name 390..391 "n"
+    space/whitespace 391..392 " "
+    text/arrow 392..395 "\xe2\x86\x92"
+    space/whitespace 395..396 " "
+    text/name 396..400 "Even"
+    space/whitespace 400..401 " "
+    text/left_paren 401..402 "("
+    text/name 402..405 "suc"
+    space/whitespace 405..406 " "
+    text/left_paren 406..407 "("
+    text/name 407..410 "suc"
+    space/whitespace 410..411 " "
+    text/name 411..412 "n"
+    text/right_paren 412..413 ")"
+    text/right_paren 413..414 ")"
+    space/newline 414..415 "\n"
+    space/newline 415..416 "\n"
+    text/name 416..430 "three-not-even"
+    space/whitespace 430..431 " "
+    text/colon 431..432 ":"
+    space/whitespace 432..433 " "
+    text/name 433..437 "Even"
+    space/whitespace 437..438 " "
+    text/decimal 438..439 "3"
+    space/whitespace 439..440 " "
+    text/arrow 440..443 "\xe2\x86\x92"
+    space/whitespace 443..444 " "
+    text/name 444..447 "\xe2\x8a\xa5"
+    space/newline 447..448 "\n"
+    text/name 448..462 "three-not-even"
+    space/whitespace 462..463 " "
+    text/left_paren 463..464 "("
+    text/name 464..474 "even-plus2"
+    space/whitespace 474..475 " "
+    text/left_paren 475..476 "("
+    text/right_paren 476..477 ")"
+    text/right_paren 477..478 ")"
+    space/newline 478..479 "\n"
+concrete
+  module_header
+    name/ident 74..118
+  open_import anchor 249..253
+    module/ident 261..277
+  data anchor 279..283
+    name 284..287
+    type/ident 290..293
+    constructors
+  data anchor 301..305
+    name 306..310
+    type/arrow 313..324
+      domain/ident 313..316
+      codomain/ident 321..324
+    constructors
+      signature explicit anchor 333..342
+        name 333..342
+        type/raw_app 346..355
+          argument/ident 346..350
+          argument/ident 351..355
+      signature explicit anchor 358..368
+        name 358..368
+        type/pi 371..414
+          binding implicit
+            name 372..373
+            type/ident 376..379
+          body/arrow 385..414
+            domain/raw_app 385..391
+              argument/ident 385..389
+              argument/ident 390..391
+            codomain/raw_app 396..414
+              argument/ident 396..400
+              argument/paren 401..414
+                body/raw_app 402..413
+                  argument/ident 402..405
+                  argument/paren 406..413
+                    body/raw_app 407..412
+                      argument/ident 407..410
+                      argument/ident 411..412
+  signature explicit anchor 416..430
+    name 416..430
+    type/arrow 433..447
+      domain/raw_app 433..439
+        argument/ident 433..437
+        argument/literal 438..439
+      codomain/ident 444..447
+  clause anchor 448..462
+    lhs/raw_app 448..478
+      argument/ident 448..462
+      argument/paren 463..478
+        body/raw_app 464..477
+          argument/ident 464..474
+          argument/absurd 475..477

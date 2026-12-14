@@ -1,0 +1,134 @@
+== features/ch04_lambda_abstraction/ex04_currying.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..515
+    comment/line_comment 0..49 "-- feature: lambda_abstraction/lambda expressions"
+    space/newline 49..50 "\n"
+    comment/line_comment 50..67 "-- expect: accept"
+    space/newline 67..68 "\n"
+    comment/line_comment 68..154 "-- note: adapted from the Agda user manual (lambda-abstraction.lagda.rst), MIT license"
+    space/newline 154..155 "\n"
+    comment/line_comment 155..213 "-- note: Copyright (c) 2005-2025 remains with the authors."
+    space/newline 213..214 "\n"
+    text/keyword 214..220 "module"
+    space/whitespace 220..221 " "
+    text/name 221..244 "ch04_lambda_abstraction"
+    text/dot 244..245 "."
+    text/name 245..258 "ex04_currying"
+    space/whitespace 258..259 " "
+    text/keyword 259..264 "where"
+    space/newline 264..265 "\n"
+    space/newline 265..266 "\n"
+    comment/line_comment 266..336 "-- A lambda with n arguments is a lambda returning a lambda with n - 1"
+    space/newline 336..337 "\n"
+    comment/line_comment 337..373 "-- arguments: functions are curried."
+    space/newline 373..374 "\n"
+    space/newline 374..375 "\n"
+    text/keyword 375..379 "open"
+    space/whitespace 379..380 " "
+    text/keyword 380..386 "import"
+    space/whitespace 386..387 " "
+    text/name 387..391 "Agda"
+    text/dot 391..392 "."
+    text/name 392..399 "Builtin"
+    text/dot 399..400 "."
+    text/name 400..408 "Equality"
+    space/newline 408..409 "\n"
+    text/keyword 409..413 "open"
+    space/whitespace 413..414 " "
+    text/keyword 414..420 "import"
+    space/whitespace 420..421 " "
+    text/name 421..425 "Agda"
+    text/dot 425..426 "."
+    text/name 426..433 "Builtin"
+    text/dot 433..434 "."
+    text/name 434..437 "Nat"
+    space/newline 437..438 "\n"
+    space/newline 438..439 "\n"
+    text/name 439..446 "curried"
+    space/whitespace 446..447 " "
+    text/colon 447..448 ":"
+    space/whitespace 448..449 " "
+    text/left_paren 449..450 "("
+    text/lambda 450..452 "\xce\xbb"
+    space/whitespace 452..453 " "
+    text/name 453..454 "x"
+    space/whitespace 454..455 " "
+    text/name 455..456 "y"
+    space/whitespace 456..457 " "
+    text/arrow 457..460 "\xe2\x86\x92"
+    space/whitespace 460..461 " "
+    text/name 461..462 "x"
+    space/whitespace 462..463 " "
+    text/name 463..464 "+"
+    space/whitespace 464..465 " "
+    text/name 465..466 "y"
+    text/right_paren 466..467 ")"
+    space/whitespace 467..468 " "
+    text/name 468..471 "\xe2\x89\xa1"
+    space/whitespace 471..472 " "
+    text/left_paren 472..473 "("
+    text/lambda 473..475 "\xce\xbb"
+    space/whitespace 475..476 " "
+    text/name 476..477 "x"
+    space/whitespace 477..478 " "
+    text/arrow 478..481 "\xe2\x86\x92"
+    space/whitespace 481..482 " "
+    text/left_paren 482..483 "("
+    text/lambda 483..485 "\xce\xbb"
+    space/whitespace 485..486 " "
+    text/name 486..487 "y"
+    space/whitespace 487..488 " "
+    text/arrow 488..491 "\xe2\x86\x92"
+    space/whitespace 491..492 " "
+    text/name 492..493 "x"
+    space/whitespace 493..494 " "
+    text/name 494..495 "+"
+    space/whitespace 495..496 " "
+    text/name 496..497 "y"
+    text/right_paren 497..498 ")"
+    text/right_paren 498..499 ")"
+    space/newline 499..500 "\n"
+    text/name 500..507 "curried"
+    space/whitespace 507..508 " "
+    text/equals 508..509 "="
+    space/whitespace 509..510 " "
+    text/name 510..514 "refl"
+    space/newline 514..515 "\n"
+concrete
+  module_header
+    name/ident 221..258
+  open_import anchor 375..379
+    module/ident 387..408
+  open_import anchor 409..413
+    module/ident 421..437
+  signature explicit anchor 439..446
+    name 439..446
+    type/raw_app 449..499
+      argument/paren 449..467
+        body/lambda 450..466
+          binding explicit
+            name 453..454
+          binding explicit
+            name 455..456
+          body/raw_app 461..466
+            argument/ident 461..462
+            argument/ident 463..464
+            argument/ident 465..466
+      argument/ident 468..471
+      argument/paren 472..499
+        body/lambda 473..498
+          binding explicit
+            name 476..477
+          body/paren 482..498
+            body/lambda 483..497
+              binding explicit
+                name 486..487
+              body/raw_app 492..497
+                argument/ident 492..493
+                argument/ident 494..495
+                argument/ident 496..497
+  clause anchor 500..507
+    lhs/ident 500..507
+    rhs/ident 510..514

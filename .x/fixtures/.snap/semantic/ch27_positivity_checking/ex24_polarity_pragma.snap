@@ -1,0 +1,12 @@
+== features/ch27_positivity_checking/ex24_polarity_pragma.agda
+exit 0
+agx-ir hir v2
+module ch27_positivity_checking.ex24_polarity_pragma [bytes=429, own=3, checked=3]
+
+axiom @ch27_positivity_checking.ex24_polarity_pragma.∥_∥ : (_ : Set[@lzero]) → Set[@lzero]
+
+data @ch27_positivity_checking.ex24_polarity_pragma.D : Set[@lzero] [params=0, indices=0, eta=false, defined=true] {
+  constructors [#ch27_positivity_checking.ex24_polarity_pragma.c]
+}
+
+ctor #ch27_positivity_checking.ex24_polarity_pragma.c : (_ : @ch27_positivity_checking.ex24_polarity_pragma.∥_∥ @ch27_positivity_checking.ex24_polarity_pragma.D) → @ch27_positivity_checking.ex24_polarity_pragma.D [data=@ch27_positivity_checking.ex24_polarity_pragma.D, ordinal=0, params=0, fields=1]

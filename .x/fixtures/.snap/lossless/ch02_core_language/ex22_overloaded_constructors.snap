@@ -1,0 +1,119 @@
+== features/ch02_core_language/ex22_overloaded_constructors.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..360
+    comment/line_comment 0..41 "-- feature: core_language/internal syntax"
+    space/newline 41..42 "\n"
+    comment/line_comment 42..59 "-- expect: accept"
+    space/newline 59..60 "\n"
+    text/keyword 60..66 "module"
+    space/whitespace 66..67 " "
+    text/name 67..85 "ch02_core_language"
+    text/dot 85..86 "."
+    text/name 86..114 "ex22_overloaded_constructors"
+    space/whitespace 114..115 " "
+    text/keyword 115..120 "where"
+    space/newline 120..121 "\n"
+    space/newline 121..122 "\n"
+    comment/line_comment 122..195 "-- Two data types may share a constructor name. The expected type decides"
+    space/newline 195..196 "\n"
+    comment/line_comment 196..226 "-- which constructor is meant."
+    space/newline 226..227 "\n"
+    space/newline 227..228 "\n"
+    text/keyword 228..232 "data"
+    space/whitespace 232..233 " "
+    text/name 233..238 "Light"
+    space/whitespace 238..239 " "
+    text/colon 239..240 ":"
+    space/whitespace 240..241 " "
+    text/name 241..244 "Set"
+    space/whitespace 244..245 " "
+    text/keyword 245..250 "where"
+    space/newline 250..251 "\n"
+    space/whitespace 251..253 "  "
+    text/name 253..255 "on"
+    space/whitespace 255..256 " "
+    text/name 256..259 "off"
+    space/whitespace 259..260 " "
+    text/colon 260..261 ":"
+    space/whitespace 261..262 " "
+    text/name 262..267 "Light"
+    space/newline 267..268 "\n"
+    space/newline 268..269 "\n"
+    text/keyword 269..273 "data"
+    space/whitespace 273..274 " "
+    text/name 274..280 "Switch"
+    space/whitespace 280..281 " "
+    text/colon 281..282 ":"
+    space/whitespace 282..283 " "
+    text/name 283..286 "Set"
+    space/whitespace 286..287 " "
+    text/keyword 287..292 "where"
+    space/newline 292..293 "\n"
+    space/whitespace 293..295 "  "
+    text/name 295..297 "on"
+    space/whitespace 297..298 " "
+    text/name 298..301 "off"
+    space/whitespace 301..302 " "
+    text/colon 302..303 ":"
+    space/whitespace 303..304 " "
+    text/name 304..310 "Switch"
+    space/newline 310..311 "\n"
+    space/newline 311..312 "\n"
+    text/name 312..316 "lamp"
+    space/whitespace 316..317 " "
+    text/colon 317..318 ":"
+    space/whitespace 318..319 " "
+    text/name 319..324 "Light"
+    space/newline 324..325 "\n"
+    text/name 325..329 "lamp"
+    space/whitespace 329..330 " "
+    text/equals 330..331 "="
+    space/whitespace 331..332 " "
+    text/name 332..334 "on"
+    space/newline 334..335 "\n"
+    space/newline 335..336 "\n"
+    text/name 336..340 "wall"
+    space/whitespace 340..341 " "
+    text/colon 341..342 ":"
+    space/whitespace 342..343 " "
+    text/name 343..349 "Switch"
+    space/newline 349..350 "\n"
+    text/name 350..354 "wall"
+    space/whitespace 354..355 " "
+    text/equals 355..356 "="
+    space/whitespace 356..357 " "
+    text/name 357..359 "on"
+    space/newline 359..360 "\n"
+concrete
+  module_header
+    name/ident 67..114
+  data anchor 228..232
+    name 233..238
+    type/ident 241..244
+    constructors
+      signature explicit anchor 253..255
+        name 253..255
+        name 256..259
+        type/ident 262..267
+  data anchor 269..273
+    name 274..280
+    type/ident 283..286
+    constructors
+      signature explicit anchor 295..297
+        name 295..297
+        name 298..301
+        type/ident 304..310
+  signature explicit anchor 312..316
+    name 312..316
+    type/ident 319..324
+  clause anchor 325..329
+    lhs/ident 325..329
+    rhs/ident 332..334
+  signature explicit anchor 336..340
+    name 336..340
+    type/ident 343..349
+  clause anchor 350..354
+    lhs/ident 350..354
+    rhs/ident 357..359

@@ -1,0 +1,3 @@
+== features/ch10_letandwhere/ex17_reject_explicitly_hidden_local.agda
+exit 1
+features/ch10_letandwhere/ex17_reject_explicitly_hidden_local.agda:17:9: typing: not in scope: Parent₃.local

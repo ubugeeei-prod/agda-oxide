@@ -1,0 +1,75 @@
+== rejected/universes/level_escape.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..172
+    comment/line_comment 0..61 "-- Pinned Agda 2.8.0 rejects this module with [UnequalSorts]."
+    space/newline 61..62 "\n"
+    space/newline 62..63 "\n"
+    text/keyword 63..69 "module"
+    space/whitespace 69..70 " "
+    text/name 70..82 "level_escape"
+    space/whitespace 82..83 " "
+    text/keyword 83..88 "where"
+    space/newline 88..89 "\n"
+    space/newline 89..90 "\n"
+    text/keyword 90..94 "open"
+    space/whitespace 94..95 " "
+    text/keyword 95..101 "import"
+    space/whitespace 101..102 " "
+    text/name 102..106 "Agda"
+    text/dot 106..107 "."
+    text/name 107..116 "Primitive"
+    space/newline 116..117 "\n"
+    space/newline 117..118 "\n"
+    text/name 118..123 "lower"
+    space/whitespace 123..124 " "
+    text/colon 124..125 ":"
+    space/whitespace 125..126 " "
+    text/left_brace 126..127 "{"
+    text/name 127..130 "\xe2\x84\x93"
+    space/whitespace 130..131 " "
+    text/colon 131..132 ":"
+    space/whitespace 132..133 " "
+    text/name 133..138 "Level"
+    text/right_brace 138..139 "}"
+    space/whitespace 139..140 " "
+    text/arrow 140..143 "\xe2\x86\x92"
+    space/whitespace 143..144 " "
+    text/name 144..147 "Set"
+    space/whitespace 147..148 " "
+    text/name 148..151 "\xe2\x84\x93"
+    space/whitespace 151..152 " "
+    text/arrow 152..155 "\xe2\x86\x92"
+    space/whitespace 155..156 " "
+    text/name 156..159 "Set"
+    space/newline 159..160 "\n"
+    text/name 160..165 "lower"
+    space/whitespace 165..166 " "
+    text/name 166..167 "A"
+    space/whitespace 167..168 " "
+    text/equals 168..169 "="
+    space/whitespace 169..170 " "
+    text/name 170..171 "A"
+    space/newline 171..172 "\n"
+concrete
+  module_header
+    name/ident 70..82
+  open_import anchor 90..94
+    module/ident 102..116
+  signature explicit anchor 118..123
+    name 118..123
+    type/pi 126..159
+      binding implicit
+        name 127..130
+        type/ident 133..138
+      body/arrow 144..159
+        domain/raw_app 144..151
+          argument/ident 144..147
+          argument/ident 148..151
+        codomain/ident 156..159
+  clause anchor 160..165
+    lhs/raw_app 160..167
+      argument/ident 160..165
+      argument/ident 166..167
+    rhs/ident 170..171

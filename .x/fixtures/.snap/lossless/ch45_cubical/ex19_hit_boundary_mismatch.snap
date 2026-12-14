@@ -1,0 +1,218 @@
+== features/ch45_cubical/ex19_hit_boundary_mismatch.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..646
+    comment/pragma 0..25 "{-# OPTIONS --cubical #-}"
+    space/newline 25..26 "\n"
+    comment/line_comment 26..68 "-- feature: cubical/higher-inductive-types"
+    space/newline 68..69 "\n"
+    comment/line_comment 69..86 "-- expect: reject"
+    space/newline 86..87 "\n"
+    comment/line_comment 87..134 "-- agda-error: line1 j != line2 j of type Torus"
+    space/newline 134..135 "\n"
+    text/keyword 135..141 "module"
+    space/whitespace 141..142 " "
+    text/name 142..154 "ch45_cubical"
+    text/dot 154..155 "."
+    text/name 155..181 "ex19_hit_boundary_mismatch"
+    space/whitespace 181..182 " "
+    text/keyword 182..187 "where"
+    space/newline 187..188 "\n"
+    space/newline 188..189 "\n"
+    comment/line_comment 189..259 "-- A clause for a path constructor must respect its boundary. Swapping"
+    space/newline 259..260 "\n"
+    comment/line_comment 260..321 "-- the two lines leaves the square case with the wrong sides."
+    space/newline 321..322 "\n"
+    space/newline 322..323 "\n"
+    text/keyword 323..327 "open"
+    space/whitespace 327..328 " "
+    text/keyword 328..334 "import"
+    space/whitespace 334..335 " "
+    text/name 335..339 "Agda"
+    text/dot 339..340 "."
+    text/name 340..347 "Builtin"
+    text/dot 347..348 "."
+    text/name 348..353 "Sigma"
+    space/newline 353..354 "\n"
+    text/keyword 354..358 "open"
+    space/whitespace 358..359 " "
+    text/keyword 359..365 "import"
+    space/whitespace 365..366 " "
+    text/name 366..378 "ch45_cubical"
+    text/dot 378..379 "."
+    text/name 379..395 "ex01_path_basics"
+    space/newline 395..396 "\n"
+    text/keyword 396..400 "open"
+    space/whitespace 400..401 " "
+    text/keyword 401..407 "import"
+    space/whitespace 407..408 " "
+    text/name 408..420 "ch45_cubical"
+    text/dot 420..421 "."
+    text/name 421..442 "ex18_circle_and_torus"
+    space/newline 442..443 "\n"
+    space/newline 443..444 "\n"
+    text/name 444..454 "c2tSwapped"
+    space/whitespace 454..455 " "
+    text/colon 455..456 ":"
+    space/whitespace 456..457 " "
+    text/name 457..459 "\xce\xa3"
+    space/whitespace 459..460 " "
+    text/name 460..463 "S\xc2\xb9"
+    space/whitespace 463..464 " "
+    text/left_paren 464..465 "("
+    text/lambda 465..467 "\xce\xbb"
+    space/whitespace 467..468 " "
+    text/underscore 468..469 "_"
+    space/whitespace 469..470 " "
+    text/arrow 470..473 "\xe2\x86\x92"
+    space/whitespace 473..474 " "
+    text/name 474..477 "S\xc2\xb9"
+    text/right_paren 477..478 ")"
+    space/whitespace 478..479 " "
+    text/arrow 479..482 "\xe2\x86\x92"
+    space/whitespace 482..483 " "
+    text/name 483..488 "Torus"
+    space/newline 488..489 "\n"
+    text/name 489..499 "c2tSwapped"
+    space/whitespace 499..500 " "
+    text/left_paren 500..501 "("
+    text/name 501..505 "base"
+    space/whitespace 505..508 "   "
+    text/name 508..509 ","
+    space/whitespace 509..510 " "
+    text/name 510..514 "base"
+    text/right_paren 514..515 ")"
+    space/whitespace 515..518 "   "
+    text/equals 518..519 "="
+    space/whitespace 519..520 " "
+    text/name 520..525 "point"
+    space/newline 525..526 "\n"
+    text/name 526..536 "c2tSwapped"
+    space/whitespace 536..537 " "
+    text/left_paren 537..538 "("
+    text/name 538..542 "loop"
+    space/whitespace 542..543 " "
+    text/name 543..544 "i"
+    space/whitespace 544..545 " "
+    text/name 545..546 ","
+    space/whitespace 546..547 " "
+    text/name 547..551 "base"
+    text/right_paren 551..552 ")"
+    space/whitespace 552..555 "   "
+    text/equals 555..556 "="
+    space/whitespace 556..557 " "
+    text/name 557..562 "line2"
+    space/whitespace 562..563 " "
+    text/name 563..564 "i"
+    space/newline 564..565 "\n"
+    text/name 565..575 "c2tSwapped"
+    space/whitespace 575..576 " "
+    text/left_paren 576..577 "("
+    text/name 577..581 "base"
+    space/whitespace 581..584 "   "
+    text/name 584..585 ","
+    space/whitespace 585..586 " "
+    text/name 586..590 "loop"
+    space/whitespace 590..591 " "
+    text/name 591..592 "j"
+    text/right_paren 592..593 ")"
+    space/whitespace 593..594 " "
+    text/equals 594..595 "="
+    space/whitespace 595..596 " "
+    text/name 596..601 "line1"
+    space/whitespace 601..602 " "
+    text/name 602..603 "j"
+    space/newline 603..604 "\n"
+    text/name 604..614 "c2tSwapped"
+    space/whitespace 614..615 " "
+    text/left_paren 615..616 "("
+    text/name 616..620 "loop"
+    space/whitespace 620..621 " "
+    text/name 621..622 "i"
+    space/whitespace 622..623 " "
+    text/name 623..624 ","
+    space/whitespace 624..625 " "
+    text/name 625..629 "loop"
+    space/whitespace 629..630 " "
+    text/name 630..631 "j"
+    text/right_paren 631..632 ")"
+    space/whitespace 632..633 " "
+    text/equals 633..634 "="
+    space/whitespace 634..635 " "
+    text/name 635..641 "square"
+    space/whitespace 641..642 " "
+    text/name 642..643 "i"
+    space/whitespace 643..644 " "
+    text/name 644..645 "j"
+    space/newline 645..646 "\n"
+concrete
+  preamble
+    pragma anchor 0..25
+  module_header
+    name/ident 142..181
+  open_import anchor 323..327
+    module/ident 335..353
+  open_import anchor 354..358
+    module/ident 366..395
+  open_import anchor 396..400
+    module/ident 408..442
+  signature explicit anchor 444..454
+    name 444..454
+    type/arrow 457..488
+      domain/raw_app 457..478
+        argument/ident 457..459
+        argument/ident 460..463
+        argument/paren 464..478
+          body/lambda 465..477
+            binding explicit
+              name 468..469
+            body/ident 474..477
+      codomain/ident 483..488
+  clause anchor 489..499
+    lhs/raw_app 489..515
+      argument/ident 489..499
+      argument/paren 500..515
+        body/raw_app 501..514
+          argument/ident 501..505
+          argument/ident 508..509
+          argument/ident 510..514
+    rhs/ident 520..525
+  clause anchor 526..536
+    lhs/raw_app 526..552
+      argument/ident 526..536
+      argument/paren 537..552
+        body/raw_app 538..551
+          argument/ident 538..542
+          argument/ident 543..544
+          argument/ident 545..546
+          argument/ident 547..551
+    rhs/raw_app 557..564
+      argument/ident 557..562
+      argument/ident 563..564
+  clause anchor 565..575
+    lhs/raw_app 565..593
+      argument/ident 565..575
+      argument/paren 576..593
+        body/raw_app 577..592
+          argument/ident 577..581
+          argument/ident 584..585
+          argument/ident 586..590
+          argument/ident 591..592
+    rhs/raw_app 596..603
+      argument/ident 596..601
+      argument/ident 602..603
+  clause anchor 604..614
+    lhs/raw_app 604..632
+      argument/ident 604..614
+      argument/paren 615..632
+        body/raw_app 616..631
+          argument/ident 616..620
+          argument/ident 621..622
+          argument/ident 623..624
+          argument/ident 625..629
+          argument/ident 630..631
+    rhs/raw_app 635..645
+      argument/ident 635..641
+      argument/ident 642..643
+      argument/ident 644..645

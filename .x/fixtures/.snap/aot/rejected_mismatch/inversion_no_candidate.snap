@@ -1,0 +1,3 @@
+== rejected/mismatch/inversion_no_candidate.agda
+exit 1
+rejected/mismatch/inversion_no_candidate.agda:18:5: typing: f _5 ≡ f _5 !=< f _5 ≡ c

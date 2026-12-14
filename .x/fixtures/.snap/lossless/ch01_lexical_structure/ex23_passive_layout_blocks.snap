@@ -1,0 +1,77 @@
+== features/ch01_lexical_structure/ex23_passive_layout_blocks.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..583
+    comment/line_comment 0..36 "-- feature: lexical_structure/layout"
+    space/newline 36..37 "\n"
+    comment/line_comment 37..54 "-- expect: accept"
+    space/newline 54..55 "\n"
+    comment/line_comment 55..130 "-- note: adapted from the Agda user manual (lexical-structure), MIT license"
+    space/newline 130..131 "\n"
+    text/keyword 131..137 "module"
+    space/whitespace 137..138 " "
+    text/name 138..160 "ch01_lexical_structure"
+    text/dot 160..161 "."
+    text/name 161..187 "ex23_passive_layout_blocks"
+    space/whitespace 187..188 " "
+    text/keyword 188..193 "where"
+    space/newline 193..194 "\n"
+    space/newline 194..195 "\n"
+    comment/line_comment 195..269 "-- Blocks opened on one line that are indented more than the last block go"
+    space/newline 269..270 "\n"
+    comment/line_comment 270..337 "-- passive; the `postulate` and `private` blocks remain extensible."
+    space/newline 337..338 "\n"
+    space/newline 338..339 "\n"
+    text/keyword 339..346 "private"
+    space/whitespace 346..347 " "
+    text/keyword 347..353 "module"
+    space/whitespace 353..354 " "
+    text/name 354..355 "M"
+    space/whitespace 355..356 " "
+    text/keyword 356..361 "where"
+    space/whitespace 361..362 " "
+    text/keyword 362..371 "postulate"
+    space/newline 371..372 "\n"
+    space/whitespace 372..382 "          "
+    text/name 382..383 "A"
+    space/whitespace 383..384 " "
+    text/colon 384..385 ":"
+    space/whitespace 385..386 " "
+    text/name 386..389 "Set"
+    space/whitespace 389..406 "                 "
+    comment/line_comment 406..434 "-- module-block goes passive"
+    space/newline 434..435 "\n"
+    space/whitespace 435..445 "          "
+    text/name 445..446 "B"
+    space/whitespace 446..447 " "
+    text/colon 447..448 ":"
+    space/whitespace 448..449 " "
+    text/name 449..452 "Set"
+    space/whitespace 452..469 "                 "
+    comment/line_comment 469..509 "-- postulate-block can still be extended"
+    space/newline 509..510 "\n"
+    space/whitespace 510..518 "        "
+    text/keyword 518..524 "module"
+    space/whitespace 524..525 " "
+    text/name 525..526 "N"
+    space/whitespace 526..527 " "
+    text/keyword 527..532 "where"
+    space/whitespace 532..544 "            "
+    comment/line_comment 544..582 "-- private-block can still be extended"
+    space/newline 582..583 "\n"
+concrete
+  module_header
+    name/ident 138..187
+  block private anchor 339..346
+    module anchor 347..353
+      name/ident 354..355
+      block postulate anchor 362..371
+        signature explicit anchor 382..383
+          name 382..383
+          type/ident 386..389
+        signature explicit anchor 445..446
+          name 445..446
+          type/ident 449..452
+    module anchor 518..524
+      name/ident 525..526

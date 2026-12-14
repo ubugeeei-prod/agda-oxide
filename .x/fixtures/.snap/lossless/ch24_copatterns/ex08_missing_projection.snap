@@ -1,0 +1,114 @@
+== features/ch24_copatterns/ex08_missing_projection.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..362
+    comment/line_comment 0..31 "-- feature: copatterns/coverage"
+    space/newline 31..32 "\n"
+    comment/line_comment 32..49 "-- expect: reject"
+    space/newline 49..50 "\n"
+    comment/line_comment 50..80 "-- agda-error: [CoverageIssue]"
+    space/newline 80..81 "\n"
+    comment/line_comment 81..111 "-- Every field needs a clause."
+    space/newline 111..112 "\n"
+    text/keyword 112..118 "module"
+    space/whitespace 118..119 " "
+    text/name 119..134 "ch24_copatterns"
+    text/dot 134..135 "."
+    text/name 135..158 "ex08_missing_projection"
+    space/whitespace 158..159 " "
+    text/keyword 159..164 "where"
+    space/newline 164..165 "\n"
+    space/newline 165..166 "\n"
+    text/keyword 166..170 "open"
+    space/whitespace 170..171 " "
+    text/keyword 171..177 "import"
+    space/whitespace 177..178 " "
+    text/name 178..182 "Agda"
+    text/dot 182..183 "."
+    text/name 183..190 "Builtin"
+    text/dot 190..191 "."
+    text/name 191..194 "Nat"
+    space/newline 194..195 "\n"
+    text/keyword 195..199 "open"
+    space/whitespace 199..200 " "
+    text/keyword 200..206 "import"
+    space/whitespace 206..207 " "
+    text/name 207..222 "ch24_copatterns"
+    text/dot 222..223 "."
+    text/name 223..239 "ex01_enumeration"
+    space/whitespace 239..240 " "
+    text/keyword 240..245 "using"
+    space/whitespace 245..246 " "
+    text/left_paren 246..247 "("
+    text/name 247..258 "Enumeration"
+    text/semicolon 258..259 ";"
+    space/whitespace 259..260 " "
+    text/name 260..265 "start"
+    text/semicolon 265..266 ";"
+    space/whitespace 266..267 " "
+    text/name 267..274 "forward"
+    text/semicolon 274..275 ";"
+    space/whitespace 275..276 " "
+    text/name 276..284 "backward"
+    text/right_paren 284..285 ")"
+    space/newline 285..286 "\n"
+    space/newline 286..287 "\n"
+    text/name 287..295 "enum-Nat"
+    space/whitespace 295..296 " "
+    text/colon 296..297 ":"
+    space/whitespace 297..298 " "
+    text/name 298..309 "Enumeration"
+    space/whitespace 309..310 " "
+    text/name 310..313 "Nat"
+    space/newline 313..314 "\n"
+    text/name 314..319 "start"
+    space/whitespace 319..322 "   "
+    text/name 322..330 "enum-Nat"
+    space/whitespace 330..331 " "
+    text/equals 331..332 "="
+    space/whitespace 332..333 " "
+    text/decimal 333..334 "0"
+    space/newline 334..335 "\n"
+    text/name 335..342 "forward"
+    space/whitespace 342..343 " "
+    text/name 343..351 "enum-Nat"
+    space/whitespace 351..352 " "
+    text/name 352..353 "n"
+    space/whitespace 353..354 " "
+    text/equals 354..355 "="
+    space/whitespace 355..356 " "
+    text/name 356..359 "suc"
+    space/whitespace 359..360 " "
+    text/name 360..361 "n"
+    space/newline 361..362 "\n"
+concrete
+  module_header
+    name/ident 119..158
+  open_import anchor 166..170
+    module/ident 178..194
+  open_import anchor 195..199
+    module/ident 207..239
+    using
+      name 247..258
+      name 260..265
+      name 267..274
+      name 276..284
+  signature explicit anchor 287..295
+    name 287..295
+    type/raw_app 298..313
+      argument/ident 298..309
+      argument/ident 310..313
+  clause anchor 314..319
+    lhs/raw_app 314..330
+      argument/ident 314..319
+      argument/ident 322..330
+    rhs/literal 333..334
+  clause anchor 335..342
+    lhs/raw_app 335..353
+      argument/ident 335..342
+      argument/ident 343..351
+      argument/ident 352..353
+    rhs/raw_app 356..361
+      argument/ident 356..359
+      argument/ident 360..361

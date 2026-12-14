@@ -1,0 +1,3 @@
+== features/ch04_lambda_abstraction/ex21_reject_matching_lambdas_generative.agda
+exit 1
+features/ch04_lambda_abstraction/ex21_reject_matching_lambdas_generative.agda:17:13: typing: λ-1 ≡ λ-1 !=< λ-1 ≡ λ-2

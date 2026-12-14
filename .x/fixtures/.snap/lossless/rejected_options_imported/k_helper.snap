@@ -1,0 +1,151 @@
+== rejected/options/imported/k_helper.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..202
+    comment/line_comment 0..35 "-- An ordinary module, which has K."
+    space/newline 35..36 "\n"
+    text/keyword 36..42 "module"
+    space/whitespace 42..43 " "
+    text/name 43..51 "imported"
+    text/dot 51..52 "."
+    text/name 52..60 "k_helper"
+    space/whitespace 60..61 " "
+    text/keyword 61..66 "where"
+    space/newline 66..67 "\n"
+    space/newline 67..68 "\n"
+    text/keyword 68..72 "data"
+    space/whitespace 72..73 " "
+    text/name 73..78 "_\xe2\x89\xa1_"
+    space/whitespace 78..79 " "
+    text/left_brace 79..80 "{"
+    text/name 80..81 "A"
+    space/whitespace 81..82 " "
+    text/colon 82..83 ":"
+    space/whitespace 83..84 " "
+    text/name 84..87 "Set"
+    text/right_brace 87..88 "}"
+    space/whitespace 88..89 " "
+    text/left_paren 89..90 "("
+    text/name 90..91 "x"
+    space/whitespace 91..92 " "
+    text/colon 92..93 ":"
+    space/whitespace 93..94 " "
+    text/name 94..95 "A"
+    text/right_paren 95..96 ")"
+    space/whitespace 96..97 " "
+    text/colon 97..98 ":"
+    space/whitespace 98..99 " "
+    text/name 99..100 "A"
+    space/whitespace 100..101 " "
+    text/arrow 101..104 "\xe2\x86\x92"
+    space/whitespace 104..105 " "
+    text/name 105..108 "Set"
+    space/whitespace 108..109 " "
+    text/keyword 109..114 "where"
+    space/newline 114..115 "\n"
+    space/whitespace 115..117 "  "
+    text/name 117..121 "refl"
+    space/whitespace 121..122 " "
+    text/colon 122..123 ":"
+    space/whitespace 123..124 " "
+    text/name 124..125 "x"
+    space/whitespace 125..126 " "
+    text/name 126..129 "\xe2\x89\xa1"
+    space/whitespace 129..130 " "
+    text/name 130..131 "x"
+    space/newline 131..132 "\n"
+    space/newline 132..133 "\n"
+    text/name 133..136 "uip"
+    space/whitespace 136..137 " "
+    text/colon 137..138 ":"
+    space/whitespace 138..139 " "
+    text/left_brace 139..140 "{"
+    text/name 140..141 "A"
+    space/whitespace 141..142 " "
+    text/colon 142..143 ":"
+    space/whitespace 143..144 " "
+    text/name 144..147 "Set"
+    text/right_brace 147..148 "}"
+    space/whitespace 148..149 " "
+    text/left_brace 149..150 "{"
+    text/name 150..151 "x"
+    space/whitespace 151..152 " "
+    text/colon 152..153 ":"
+    space/whitespace 153..154 " "
+    text/name 154..155 "A"
+    text/right_brace 155..156 "}"
+    space/whitespace 156..157 " "
+    text/left_paren 157..158 "("
+    text/name 158..159 "p"
+    space/whitespace 159..160 " "
+    text/colon 160..161 ":"
+    space/whitespace 161..162 " "
+    text/name 162..163 "x"
+    space/whitespace 163..164 " "
+    text/name 164..167 "\xe2\x89\xa1"
+    space/whitespace 167..168 " "
+    text/name 168..169 "x"
+    text/right_paren 169..170 ")"
+    space/whitespace 170..171 " "
+    text/arrow 171..174 "\xe2\x86\x92"
+    space/whitespace 174..175 " "
+    text/name 175..176 "p"
+    space/whitespace 176..177 " "
+    text/name 177..180 "\xe2\x89\xa1"
+    space/whitespace 180..181 " "
+    text/name 181..185 "refl"
+    space/newline 185..186 "\n"
+    text/name 186..189 "uip"
+    space/whitespace 189..190 " "
+    text/name 190..194 "refl"
+    space/whitespace 194..195 " "
+    text/equals 195..196 "="
+    space/whitespace 196..197 " "
+    text/name 197..201 "refl"
+    space/newline 201..202 "\n"
+concrete
+  module_header
+    name/ident 43..60
+  data anchor 68..72
+    name 73..78
+    binding implicit
+      name 80..81
+      type/ident 84..87
+    binding explicit
+      name 90..91
+      type/ident 94..95
+    type/arrow 99..108
+      domain/ident 99..100
+      codomain/ident 105..108
+    constructors
+      signature explicit anchor 117..121
+        name 117..121
+        type/raw_app 124..131
+          argument/ident 124..125
+          argument/ident 126..129
+          argument/ident 130..131
+  signature explicit anchor 133..136
+    name 133..136
+    type/pi 139..185
+      binding implicit
+        name 140..141
+        type/ident 144..147
+      binding implicit
+        name 150..151
+        type/ident 154..155
+      binding explicit
+        name 158..159
+        type/raw_app 162..169
+          argument/ident 162..163
+          argument/ident 164..167
+          argument/ident 168..169
+      body/raw_app 175..185
+        argument/ident 175..176
+        argument/ident 177..180
+        argument/ident 181..185
+  clause anchor 186..189
+    lhs/raw_app 186..194
+      argument/ident 186..189
+      argument/ident 190..194
+    rhs/ident 197..201

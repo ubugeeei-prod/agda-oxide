@@ -1,0 +1,3 @@
+== rejected/coverage/helper_gap.agda
+exit 1
+rejected/coverage/helper_gap.agda:14:5: typing: incomplete pattern matching: no clause covers (true)

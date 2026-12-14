@@ -1,0 +1,84 @@
+== rejected/coverage/char_gap.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..204
+    comment/line_comment 0..62 "-- Pinned Agda 2.8.0 rejects this module with [CoverageIssue]."
+    space/newline 62..63 "\n"
+    space/newline 63..64 "\n"
+    text/keyword 64..70 "module"
+    space/whitespace 70..71 " "
+    text/name 71..79 "char_gap"
+    space/whitespace 79..80 " "
+    text/keyword 80..85 "where"
+    space/newline 85..86 "\n"
+    space/newline 86..87 "\n"
+    text/keyword 87..91 "open"
+    space/whitespace 91..92 " "
+    text/keyword 92..98 "import"
+    space/whitespace 98..99 " "
+    text/name 99..103 "Agda"
+    text/dot 103..104 "."
+    text/name 104..111 "Builtin"
+    text/dot 111..112 "."
+    text/name 112..116 "Char"
+    space/newline 116..117 "\n"
+    text/keyword 117..121 "open"
+    space/whitespace 121..122 " "
+    text/keyword 122..128 "import"
+    space/whitespace 128..129 " "
+    text/name 129..133 "Agda"
+    text/dot 133..134 "."
+    text/name 134..141 "Builtin"
+    text/dot 141..142 "."
+    text/name 142..146 "Bool"
+    space/newline 146..147 "\n"
+    space/newline 147..148 "\n"
+    text/name 148..153 "vowel"
+    space/whitespace 153..154 " "
+    text/colon 154..155 ":"
+    space/whitespace 155..156 " "
+    text/name 156..160 "Char"
+    space/whitespace 160..161 " "
+    text/arrow 161..164 "\xe2\x86\x92"
+    space/whitespace 164..165 " "
+    text/name 165..169 "Bool"
+    space/newline 169..170 "\n"
+    text/name 170..175 "vowel"
+    space/whitespace 175..176 " "
+    text/character 176..179 "'a'"
+    space/whitespace 179..180 " "
+    text/equals 180..181 "="
+    space/whitespace 181..182 " "
+    text/name 182..186 "true"
+    space/newline 186..187 "\n"
+    text/name 187..192 "vowel"
+    space/whitespace 192..193 " "
+    text/character 193..196 "'e'"
+    space/whitespace 196..197 " "
+    text/equals 197..198 "="
+    space/whitespace 198..199 " "
+    text/name 199..203 "true"
+    space/newline 203..204 "\n"
+concrete
+  module_header
+    name/ident 71..79
+  open_import anchor 87..91
+    module/ident 99..116
+  open_import anchor 117..121
+    module/ident 129..146
+  signature explicit anchor 148..153
+    name 148..153
+    type/arrow 156..169
+      domain/ident 156..160
+      codomain/ident 165..169
+  clause anchor 170..175
+    lhs/raw_app 170..179
+      argument/ident 170..175
+      argument/literal 176..179
+    rhs/ident 182..186
+  clause anchor 187..192
+    lhs/raw_app 187..196
+      argument/ident 187..192
+      argument/literal 193..196
+    rhs/ident 199..203

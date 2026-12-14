@@ -1,0 +1,41 @@
+== features/ch19_built_ins/ex38_reject_io_wrong_kind.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..220
+    comment/line_comment 0..24 "-- feature: built_ins/io"
+    space/newline 24..25 "\n"
+    comment/line_comment 25..42 "-- expect: reject"
+    space/newline 42..43 "\n"
+    comment/line_comment 43..77 "-- agda-error: Set !=< Set \xe2\x86\x92 Set"
+    space/newline 77..78 "\n"
+    text/keyword 78..84 "module"
+    space/whitespace 84..85 " "
+    text/name 85..99 "ch19_built_ins"
+    text/dot 99..100 "."
+    text/name 100..125 "ex38_reject_io_wrong_kind"
+    space/whitespace 125..126 " "
+    text/keyword 126..131 "where"
+    space/newline 131..132 "\n"
+    space/newline 132..133 "\n"
+    comment/line_comment 133..177 "-- `IO` must be a type former `Set \xe2\x86\x92 Set`."
+    space/newline 177..178 "\n"
+    space/newline 178..179 "\n"
+    text/keyword 179..188 "postulate"
+    space/whitespace 188..189 " "
+    text/name 189..191 "IO"
+    space/whitespace 191..192 " "
+    text/colon 192..193 ":"
+    space/whitespace 193..194 " "
+    text/name 194..197 "Set"
+    space/newline 197..198 "\n"
+    comment/pragma 198..219 "{-# BUILTIN IO IO #-}"
+    space/newline 219..220 "\n"
+concrete
+  module_header
+    name/ident 85..125
+  block postulate anchor 179..188
+    signature explicit anchor 189..191
+      name 189..191
+      type/ident 194..197
+  pragma anchor 198..219

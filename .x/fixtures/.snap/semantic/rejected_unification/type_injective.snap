@@ -1,0 +1,3 @@
+== rejected/unification/type_injective.agda
+exit 1
+rejected/unification/type_injective.agda:12:11: typing: cannot decide whether the constructor refl applies: Maybe B ≟ Maybe A

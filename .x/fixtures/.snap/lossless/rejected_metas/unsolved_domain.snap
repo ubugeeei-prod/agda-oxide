@@ -1,0 +1,59 @@
+== rejected/metas/unsolved_domain.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..164
+    comment/line_comment 0..70 "-- Pinned Agda 2.8.0 rejects this module with [UnsolvedMetaVariables]."
+    space/newline 70..71 "\n"
+    space/newline 71..72 "\n"
+    text/keyword 72..78 "module"
+    space/whitespace 78..79 " "
+    text/name 79..94 "unsolved_domain"
+    space/whitespace 94..95 " "
+    text/keyword 95..100 "where"
+    space/newline 100..101 "\n"
+    space/newline 101..102 "\n"
+    text/keyword 102..106 "open"
+    space/whitespace 106..107 " "
+    text/keyword 107..113 "import"
+    space/whitespace 113..114 " "
+    text/name 114..118 "Agda"
+    text/dot 118..119 "."
+    text/name 119..126 "Builtin"
+    text/dot 126..127 "."
+    text/name 127..130 "Nat"
+    space/newline 130..131 "\n"
+    space/newline 131..132 "\n"
+    text/name 132..138 "ignore"
+    space/whitespace 138..139 " "
+    text/colon 139..140 ":"
+    space/whitespace 140..141 " "
+    text/underscore 141..142 "_"
+    space/whitespace 142..143 " "
+    text/arrow 143..146 "\xe2\x86\x92"
+    space/whitespace 146..147 " "
+    text/name 147..150 "Nat"
+    space/newline 150..151 "\n"
+    text/name 151..157 "ignore"
+    space/whitespace 157..158 " "
+    text/name 158..159 "x"
+    space/whitespace 159..160 " "
+    text/equals 160..161 "="
+    space/whitespace 161..162 " "
+    text/decimal 162..163 "0"
+    space/newline 163..164 "\n"
+concrete
+  module_header
+    name/ident 79..94
+  open_import anchor 102..106
+    module/ident 114..130
+  signature explicit anchor 132..138
+    name 132..138
+    type/arrow 141..150
+      domain/underscore 141..142
+      codomain/ident 147..150
+  clause anchor 151..157
+    lhs/raw_app 151..159
+      argument/ident 151..157
+      argument/ident 158..159
+    rhs/literal 162..163

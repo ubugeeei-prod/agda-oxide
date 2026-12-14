@@ -1,0 +1,186 @@
+== features/ch34_irrelevance/ex09_match_irrelevant_pair.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..489
+    comment/line_comment 0..36 "-- feature: irrelevance/restrictions"
+    space/newline 36..37 "\n"
+    comment/line_comment 37..54 "-- expect: reject"
+    space/newline 54..55 "\n"
+    comment/line_comment 55..126 "-- agda-error: Cannot pattern match against irrelevant argument of type"
+    space/newline 126..127 "\n"
+    comment/line_comment 127..199 "-- Matching an irrelevant record is rejected too: the second component's"
+    space/newline 199..200 "\n"
+    comment/line_comment 200..253 "-- type would mention the irrelevant first component."
+    space/newline 253..254 "\n"
+    text/keyword 254..260 "module"
+    space/whitespace 260..261 " "
+    text/name 261..277 "ch34_irrelevance"
+    text/dot 277..278 "."
+    text/name 278..304 "ex09_match_irrelevant_pair"
+    space/whitespace 304..305 " "
+    text/keyword 305..310 "where"
+    space/newline 310..311 "\n"
+    space/newline 311..312 "\n"
+    text/keyword 312..318 "record"
+    space/whitespace 318..319 " "
+    text/name 319..321 "\xce\xa3"
+    space/whitespace 321..322 " "
+    text/left_paren 322..323 "("
+    text/name 323..324 "A"
+    space/whitespace 324..325 " "
+    text/colon 325..326 ":"
+    space/whitespace 326..327 " "
+    text/name 327..330 "Set"
+    text/right_paren 330..331 ")"
+    space/whitespace 331..332 " "
+    text/left_paren 332..333 "("
+    text/name 333..334 "B"
+    space/whitespace 334..335 " "
+    text/colon 335..336 ":"
+    space/whitespace 336..337 " "
+    text/name 337..338 "A"
+    space/whitespace 338..339 " "
+    text/arrow 339..342 "\xe2\x86\x92"
+    space/whitespace 342..343 " "
+    text/name 343..346 "Set"
+    text/right_paren 346..347 ")"
+    space/whitespace 347..348 " "
+    text/colon 348..349 ":"
+    space/whitespace 349..350 " "
+    text/name 350..353 "Set"
+    space/whitespace 353..354 " "
+    text/keyword 354..359 "where"
+    space/newline 359..360 "\n"
+    space/whitespace 360..362 "  "
+    text/keyword 362..373 "constructor"
+    space/whitespace 373..374 " "
+    text/name 374..377 "_,_"
+    space/newline 377..378 "\n"
+    space/whitespace 378..380 "  "
+    text/keyword 380..385 "field"
+    space/newline 385..386 "\n"
+    space/whitespace 386..390 "    "
+    text/name 390..393 "fst"
+    space/whitespace 393..394 " "
+    text/colon 394..395 ":"
+    space/whitespace 395..396 " "
+    text/name 396..397 "A"
+    space/newline 397..398 "\n"
+    space/whitespace 398..402 "    "
+    text/name 402..405 "snd"
+    space/whitespace 405..406 " "
+    text/colon 406..407 ":"
+    space/whitespace 407..408 " "
+    text/name 408..409 "B"
+    space/whitespace 409..410 " "
+    text/name 410..413 "fst"
+    space/newline 413..414 "\n"
+    space/newline 414..415 "\n"
+    text/name 415..421 "irrFst"
+    space/whitespace 421..422 " "
+    text/colon 422..423 ":"
+    space/whitespace 423..424 " "
+    text/left_brace 424..425 "{"
+    text/name 425..426 "A"
+    space/whitespace 426..427 " "
+    text/colon 427..428 ":"
+    space/whitespace 428..429 " "
+    text/name 429..432 "Set"
+    text/right_brace 432..433 "}"
+    space/whitespace 433..434 " "
+    text/left_brace 434..435 "{"
+    text/name 435..436 "B"
+    space/whitespace 436..437 " "
+    text/colon 437..438 ":"
+    space/whitespace 438..439 " "
+    text/name 439..440 "A"
+    space/whitespace 440..441 " "
+    text/arrow 441..444 "\xe2\x86\x92"
+    space/whitespace 444..445 " "
+    text/name 445..448 "Set"
+    text/right_brace 448..449 "}"
+    space/whitespace 449..450 " "
+    text/arrow 450..453 "\xe2\x86\x92"
+    space/whitespace 453..454 " "
+    text/dot 454..455 "."
+    text/left_paren 455..456 "("
+    text/name 456..458 "\xce\xa3"
+    space/whitespace 458..459 " "
+    text/name 459..460 "A"
+    space/whitespace 460..461 " "
+    text/name 461..462 "B"
+    text/right_paren 462..463 ")"
+    space/whitespace 463..464 " "
+    text/arrow 464..467 "\xe2\x86\x92"
+    space/whitespace 467..468 " "
+    text/name 468..469 "A"
+    space/newline 469..470 "\n"
+    text/name 470..476 "irrFst"
+    space/whitespace 476..477 " "
+    text/left_paren 477..478 "("
+    text/name 478..479 "a"
+    space/whitespace 479..480 " "
+    text/name 480..481 ","
+    space/whitespace 481..482 " "
+    text/name 482..483 "b"
+    text/right_paren 483..484 ")"
+    space/whitespace 484..485 " "
+    text/equals 485..486 "="
+    space/whitespace 486..487 " "
+    text/name 487..488 "a"
+    space/newline 488..489 "\n"
+concrete
+  module_header
+    name/ident 261..304
+  record anchor 312..318
+    name 319..321
+    binding explicit
+      name 323..324
+      type/ident 327..330
+    binding explicit
+      name 333..334
+      type/arrow 337..346
+        domain/ident 337..338
+        codomain/ident 343..346
+    type/ident 350..353
+    record_body
+      record_constructor anchor 362..373
+        name 374..377
+      block field anchor 380..385
+        signature explicit anchor 390..393
+          name 390..393
+          type/ident 396..397
+        signature explicit anchor 402..405
+          name 402..405
+          type/raw_app 408..413
+            argument/ident 408..409
+            argument/ident 410..413
+  signature explicit anchor 415..421
+    name 415..421
+    type/pi 424..469
+      binding implicit
+        name 425..426
+        type/ident 429..432
+      binding implicit
+        name 435..436
+        type/arrow 439..448
+          domain/ident 439..440
+          codomain/ident 445..448
+      body/arrow 454..469
+        domain/dot 454..463
+          body/paren 455..463
+            body/raw_app 456..462
+              argument/ident 456..458
+              argument/ident 459..460
+              argument/ident 461..462
+        codomain/ident 468..469
+  clause anchor 470..476
+    lhs/raw_app 470..484
+      argument/ident 470..476
+      argument/paren 477..484
+        body/raw_app 478..483
+          argument/ident 478..479
+          argument/ident 480..481
+          argument/ident 482..483
+    rhs/ident 487..488

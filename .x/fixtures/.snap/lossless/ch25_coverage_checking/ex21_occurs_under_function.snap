@@ -1,0 +1,202 @@
+== features/ch25_coverage_checking/ex21_occurs_under_function.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..596
+    comment/line_comment 0..41 "-- feature: coverage_checking/unification"
+    space/newline 41..42 "\n"
+    comment/line_comment 42..59 "-- expect: reject"
+    space/newline 59..60 "\n"
+    comment/line_comment 60..111 "-- agda-error: Is empty: n \xe2\x89\xa1 suc (pred n) (stuck)"
+    space/newline 111..112 "\n"
+    comment/line_comment 112..187 "-- note: `n \xe2\x89\xa1 suc (pred n)` is not a cycle: `pred n` is not a constructor"
+    space/newline 187..188 "\n"
+    comment/line_comment 188..263 "-- note: form and the equation holds for n = 1. Treating it as absurd would"
+    space/newline 263..264 "\n"
+    comment/line_comment 264..283 "-- note: prove \xe2\x8a\xa5."
+    space/newline 283..284 "\n"
+    text/keyword 284..290 "module"
+    space/whitespace 290..291 " "
+    text/name 291..313 "ch25_coverage_checking"
+    text/dot 313..314 "."
+    text/name 314..340 "ex21_occurs_under_function"
+    space/whitespace 340..341 " "
+    text/keyword 341..346 "where"
+    space/newline 346..347 "\n"
+    space/newline 347..348 "\n"
+    text/keyword 348..352 "open"
+    space/whitespace 352..353 " "
+    text/keyword 353..359 "import"
+    space/whitespace 359..360 " "
+    text/name 360..364 "Agda"
+    text/dot 364..365 "."
+    text/name 365..372 "Builtin"
+    text/dot 372..373 "."
+    text/name 373..376 "Nat"
+    space/newline 376..377 "\n"
+    text/keyword 377..381 "open"
+    space/whitespace 381..382 " "
+    text/keyword 382..388 "import"
+    space/whitespace 388..389 " "
+    text/name 389..393 "Agda"
+    text/dot 393..394 "."
+    text/name 394..401 "Builtin"
+    text/dot 401..402 "."
+    text/name 402..410 "Equality"
+    space/newline 410..411 "\n"
+    space/newline 411..412 "\n"
+    text/keyword 412..416 "data"
+    space/whitespace 416..417 " "
+    text/name 417..420 "\xe2\x8a\xa5"
+    space/whitespace 420..421 " "
+    text/colon 421..422 ":"
+    space/whitespace 422..423 " "
+    text/name 423..426 "Set"
+    space/whitespace 426..427 " "
+    text/keyword 427..432 "where"
+    space/newline 432..433 "\n"
+    space/newline 433..434 "\n"
+    text/name 434..438 "pred"
+    space/whitespace 438..439 " "
+    text/colon 439..440 ":"
+    space/whitespace 440..441 " "
+    text/name 441..444 "Nat"
+    space/whitespace 444..445 " "
+    text/arrow 445..448 "\xe2\x86\x92"
+    space/whitespace 448..449 " "
+    text/name 449..452 "Nat"
+    space/newline 452..453 "\n"
+    text/name 453..457 "pred"
+    space/whitespace 457..458 " "
+    text/name 458..462 "zero"
+    space/whitespace 462..466 "    "
+    text/equals 466..467 "="
+    space/whitespace 467..468 " "
+    text/name 468..472 "zero"
+    space/newline 472..473 "\n"
+    text/name 473..477 "pred"
+    space/whitespace 477..478 " "
+    text/left_paren 478..479 "("
+    text/name 479..482 "suc"
+    space/whitespace 482..483 " "
+    text/name 483..484 "n"
+    text/right_paren 484..485 ")"
+    space/whitespace 485..486 " "
+    text/equals 486..487 "="
+    space/whitespace 487..488 " "
+    text/name 488..489 "n"
+    space/newline 489..490 "\n"
+    space/newline 490..491 "\n"
+    text/name 491..499 "no-cycle"
+    space/whitespace 499..500 " "
+    text/colon 500..501 ":"
+    space/whitespace 501..502 " "
+    text/left_paren 502..503 "("
+    text/name 503..504 "n"
+    space/whitespace 504..505 " "
+    text/colon 505..506 ":"
+    space/whitespace 506..507 " "
+    text/name 507..510 "Nat"
+    text/right_paren 510..511 ")"
+    space/whitespace 511..512 " "
+    text/arrow 512..515 "\xe2\x86\x92"
+    space/whitespace 515..516 " "
+    text/name 516..517 "n"
+    space/whitespace 517..518 " "
+    text/name 518..521 "\xe2\x89\xa1"
+    space/whitespace 521..522 " "
+    text/name 522..525 "suc"
+    space/whitespace 525..526 " "
+    text/left_paren 526..527 "("
+    text/name 527..531 "pred"
+    space/whitespace 531..532 " "
+    text/name 532..533 "n"
+    text/right_paren 533..534 ")"
+    space/whitespace 534..535 " "
+    text/arrow 535..538 "\xe2\x86\x92"
+    space/whitespace 538..539 " "
+    text/name 539..542 "\xe2\x8a\xa5"
+    space/newline 542..543 "\n"
+    text/name 543..551 "no-cycle"
+    space/whitespace 551..552 " "
+    text/name 552..553 "n"
+    space/whitespace 553..554 " "
+    text/left_paren 554..555 "("
+    text/right_paren 555..556 ")"
+    space/newline 556..557 "\n"
+    space/newline 557..558 "\n"
+    text/name 558..564 "absurd"
+    space/whitespace 564..565 " "
+    text/colon 565..566 ":"
+    space/whitespace 566..567 " "
+    text/name 567..570 "\xe2\x8a\xa5"
+    space/newline 570..571 "\n"
+    text/name 571..577 "absurd"
+    space/whitespace 577..578 " "
+    text/equals 578..579 "="
+    space/whitespace 579..580 " "
+    text/name 580..588 "no-cycle"
+    space/whitespace 588..589 " "
+    text/decimal 589..590 "1"
+    space/whitespace 590..591 " "
+    text/name 591..595 "refl"
+    space/newline 595..596 "\n"
+concrete
+  module_header
+    name/ident 291..340
+  open_import anchor 348..352
+    module/ident 360..376
+  open_import anchor 377..381
+    module/ident 389..410
+  data anchor 412..416
+    name 417..420
+    type/ident 423..426
+    constructors
+  signature explicit anchor 434..438
+    name 434..438
+    type/arrow 441..452
+      domain/ident 441..444
+      codomain/ident 449..452
+  clause anchor 453..457
+    lhs/raw_app 453..462
+      argument/ident 453..457
+      argument/ident 458..462
+    rhs/ident 468..472
+  clause anchor 473..477
+    lhs/raw_app 473..485
+      argument/ident 473..477
+      argument/paren 478..485
+        body/raw_app 479..484
+          argument/ident 479..482
+          argument/ident 483..484
+    rhs/ident 488..489
+  signature explicit anchor 491..499
+    name 491..499
+    type/pi 502..542
+      binding explicit
+        name 503..504
+        type/ident 507..510
+      body/arrow 516..542
+        domain/raw_app 516..534
+          argument/ident 516..517
+          argument/ident 518..521
+          argument/ident 522..525
+          argument/paren 526..534
+            body/raw_app 527..533
+              argument/ident 527..531
+              argument/ident 532..533
+        codomain/ident 539..542
+  clause anchor 543..551
+    lhs/raw_app 543..556
+      argument/ident 543..551
+      argument/ident 552..553
+      argument/absurd 554..556
+  signature explicit anchor 558..564
+    name 558..564
+    type/ident 567..570
+  clause anchor 571..577
+    lhs/ident 571..577
+    rhs/raw_app 580..595
+      argument/ident 580..588
+      argument/literal 589..590
+      argument/ident 591..595

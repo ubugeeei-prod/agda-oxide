@@ -1,0 +1,3 @@
+== features/ch15_syntaxdeclarations/ex01_binding_notation.agda
+exit 1
+features/ch15_syntaxdeclarations/ex01_binding_notation.agda:1:1: native: expected a top-level main

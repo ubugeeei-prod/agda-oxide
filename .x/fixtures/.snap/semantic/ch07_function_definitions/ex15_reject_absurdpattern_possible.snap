@@ -1,0 +1,3 @@
+== features/ch07_function_definitions/ex15_reject_absurdpattern_possible.agda
+exit 1
+features/ch07_function_definitions/ex15_reject_absurdpattern_possible.agda:18:14: typing: this pattern is not absurd: the constructor even-plus2 applies

@@ -1,0 +1,55 @@
+== features/ch33_safe_agda/ex12_injective_type_ctors.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..340
+    comment/pragma 0..52 "{-# OPTIONS --safe --injective-type-constructors #-}"
+    space/newline 52..53 "\n"
+    comment/line_comment 53..102 "-- feature: safe_agda/injective_type_constructors"
+    space/newline 102..103 "\n"
+    comment/line_comment 103..120 "-- expect: reject"
+    space/newline 120..121 "\n"
+    comment/line_comment 121..165 "-- agda-error: --injective-type-constructors"
+    space/newline 165..166 "\n"
+    comment/line_comment 166..231 "-- --injective-type-constructors together with excluded middle is"
+    space/newline 231..232 "\n"
+    comment/line_comment 232..248 "-- inconsistent."
+    space/newline 248..249 "\n"
+    text/keyword 249..255 "module"
+    space/whitespace 255..256 " "
+    text/name 256..270 "ch33_safe_agda"
+    text/dot 270..271 "."
+    text/name 271..296 "ex12_injective_type_ctors"
+    space/whitespace 296..297 " "
+    text/keyword 297..302 "where"
+    space/newline 302..303 "\n"
+    space/newline 303..304 "\n"
+    text/keyword 304..308 "data"
+    space/whitespace 308..309 " "
+    text/name 309..313 "Unit"
+    space/whitespace 313..314 " "
+    text/colon 314..315 ":"
+    space/whitespace 315..316 " "
+    text/name 316..319 "Set"
+    space/whitespace 319..320 " "
+    text/keyword 320..325 "where"
+    space/newline 325..326 "\n"
+    space/whitespace 326..328 "  "
+    text/name 328..332 "unit"
+    space/whitespace 332..333 " "
+    text/colon 333..334 ":"
+    space/whitespace 334..335 " "
+    text/name 335..339 "Unit"
+    space/newline 339..340 "\n"
+concrete
+  preamble
+    pragma anchor 0..52
+  module_header
+    name/ident 256..296
+  data anchor 304..308
+    name 309..313
+    type/ident 316..319
+    constructors
+      signature explicit anchor 328..332
+        name 328..332
+        type/ident 335..339

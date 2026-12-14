@@ -1,0 +1,132 @@
+== features/ch23_withabstraction/ex15_name_repetition.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..360
+    comment/line_comment 0..47 "-- feature: with_abstraction/pattern_repetition"
+    space/newline 47..48 "\n"
+    comment/line_comment 48..65 "-- expect: accept"
+    space/newline 65..66 "\n"
+    comment/line_comment 66..140 "-- A parent pattern may also be replaced by a variable, bound to the value"
+    space/newline 140..141 "\n"
+    comment/line_comment 141..168 "-- of the original pattern."
+    space/newline 168..169 "\n"
+    text/keyword 169..175 "module"
+    space/whitespace 175..176 " "
+    text/name 176..196 "ch23_withabstraction"
+    text/dot 196..197 "."
+    text/name 197..217 "ex15_name_repetition"
+    space/whitespace 217..218 " "
+    text/keyword 218..223 "where"
+    space/newline 223..224 "\n"
+    space/newline 224..225 "\n"
+    text/keyword 225..229 "open"
+    space/whitespace 229..230 " "
+    text/keyword 230..236 "import"
+    space/whitespace 236..237 " "
+    text/name 237..241 "Agda"
+    text/dot 241..242 "."
+    text/name 242..249 "Builtin"
+    text/dot 249..250 "."
+    text/name 250..254 "List"
+    space/newline 254..255 "\n"
+    text/keyword 255..259 "open"
+    space/whitespace 259..260 " "
+    text/keyword 260..266 "import"
+    space/whitespace 266..267 " "
+    text/name 267..271 "Agda"
+    text/dot 271..272 "."
+    text/name 272..279 "Builtin"
+    text/dot 279..280 "."
+    text/name 280..283 "Nat"
+    space/newline 283..284 "\n"
+    space/newline 284..285 "\n"
+    text/name 285..286 "f"
+    space/whitespace 286..287 " "
+    text/colon 287..288 ":"
+    space/whitespace 288..289 " "
+    text/name 289..293 "List"
+    space/whitespace 293..294 " "
+    text/name 294..297 "Nat"
+    space/whitespace 297..298 " "
+    text/arrow 298..301 "\xe2\x86\x92"
+    space/whitespace 301..302 " "
+    text/name 302..306 "List"
+    space/whitespace 306..307 " "
+    text/name 307..310 "Nat"
+    space/newline 310..311 "\n"
+    text/name 311..312 "f"
+    space/whitespace 312..313 " "
+    text/name 313..315 "[]"
+    space/whitespace 315..316 " "
+    text/equals 316..317 "="
+    space/whitespace 317..318 " "
+    text/name 318..320 "[]"
+    space/newline 320..321 "\n"
+    text/name 321..322 "f"
+    space/whitespace 322..323 " "
+    text/left_paren 323..324 "("
+    text/name 324..325 "x"
+    space/whitespace 325..326 " "
+    text/name 326..329 "\xe2\x88\xb7"
+    space/whitespace 329..330 " "
+    text/name 330..332 "xs"
+    text/right_paren 332..333 ")"
+    space/whitespace 333..334 " "
+    text/keyword 334..338 "with"
+    space/whitespace 338..339 " "
+    text/name 339..340 "f"
+    space/whitespace 340..341 " "
+    text/name 341..343 "xs"
+    space/newline 343..344 "\n"
+    text/name 344..345 "f"
+    space/whitespace 345..346 " "
+    text/name 346..349 "xs0"
+    space/whitespace 349..350 " "
+    text/bar 350..351 "|"
+    space/whitespace 351..352 " "
+    text/name 352..353 "r"
+    space/whitespace 353..354 " "
+    text/equals 354..355 "="
+    space/whitespace 355..356 " "
+    text/name 356..359 "xs0"
+    space/newline 359..360 "\n"
+concrete
+  module_header
+    name/ident 176..217
+  open_import anchor 225..229
+    module/ident 237..254
+  open_import anchor 255..259
+    module/ident 267..283
+  signature explicit anchor 285..286
+    name 285..286
+    type/arrow 289..310
+      domain/raw_app 289..297
+        argument/ident 289..293
+        argument/ident 294..297
+      codomain/raw_app 302..310
+        argument/ident 302..306
+        argument/ident 307..310
+  clause anchor 311..312
+    lhs/raw_app 311..315
+      argument/ident 311..312
+      argument/ident 313..315
+    rhs/ident 318..320
+  clause anchor 321..322
+    lhs/raw_app 321..333
+      argument/ident 321..322
+      argument/paren 323..333
+        body/raw_app 324..332
+          argument/ident 324..325
+          argument/ident 326..329
+          argument/ident 330..332
+    with
+      expression/raw_app 339..343
+        argument/ident 339..340
+        argument/ident 341..343
+  clause anchor 344..345
+    lhs/raw_app 344..349
+      argument/ident 344..345
+      argument/ident 346..349
+    with_pattern/ident 352..353
+    rhs/ident 356..359

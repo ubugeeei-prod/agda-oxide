@@ -1,0 +1,53 @@
+== features/ch33_safe_agda/ex17_cubical_compatible_k.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..319
+    comment/pragma 0..52 "{-# OPTIONS --safe --cubical-compatible --with-K #-}"
+    space/newline 52..53 "\n"
+    comment/line_comment 53..100 "-- feature: safe_agda/cubical_compatible_with_k"
+    space/newline 100..101 "\n"
+    comment/line_comment 101..118 "-- expect: reject"
+    space/newline 118..119 "\n"
+    comment/line_comment 119..167 "-- agda-error: --cubical-compatible and --with-K"
+    space/newline 167..168 "\n"
+    comment/line_comment 168..227 "-- Cubical constructions prove univalence, which refutes K."
+    space/newline 227..228 "\n"
+    text/keyword 228..234 "module"
+    space/whitespace 234..235 " "
+    text/name 235..249 "ch33_safe_agda"
+    text/dot 249..250 "."
+    text/name 250..275 "ex17_cubical_compatible_k"
+    space/whitespace 275..276 " "
+    text/keyword 276..281 "where"
+    space/newline 281..282 "\n"
+    space/newline 282..283 "\n"
+    text/keyword 283..287 "data"
+    space/whitespace 287..288 " "
+    text/name 288..292 "Unit"
+    space/whitespace 292..293 " "
+    text/colon 293..294 ":"
+    space/whitespace 294..295 " "
+    text/name 295..298 "Set"
+    space/whitespace 298..299 " "
+    text/keyword 299..304 "where"
+    space/newline 304..305 "\n"
+    space/whitespace 305..307 "  "
+    text/name 307..311 "unit"
+    space/whitespace 311..312 " "
+    text/colon 312..313 ":"
+    space/whitespace 313..314 " "
+    text/name 314..318 "Unit"
+    space/newline 318..319 "\n"
+concrete
+  preamble
+    pragma anchor 0..52
+  module_header
+    name/ident 235..275
+  data anchor 283..287
+    name 288..292
+    type/ident 295..298
+    constructors
+      signature explicit anchor 307..311
+        name 307..311
+        type/ident 314..318

@@ -1,0 +1,173 @@
+== features/ch35_runtime_irrelevance/ex10_erased_ctor.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..469
+    comment/pragma 0..25 "{-# OPTIONS --erasure #-}"
+    space/newline 25..26 "\n"
+    comment/line_comment 26..77 "-- feature: runtime_irrelevance/erased_constructors"
+    space/newline 77..78 "\n"
+    comment/line_comment 78..95 "-- expect: accept"
+    space/newline 95..96 "\n"
+    comment/line_comment 96..162 "-- A constructor may be erased; a clause matching it is checked in"
+    space/newline 162..163 "\n"
+    comment/line_comment 163..212 "-- compile-time mode, so it may use erased names."
+    space/newline 212..213 "\n"
+    text/keyword 213..219 "module"
+    space/whitespace 219..220 " "
+    text/name 220..244 "ch35_runtime_irrelevance"
+    text/dot 244..245 "."
+    text/name 245..261 "ex10_erased_ctor"
+    space/whitespace 261..262 " "
+    text/keyword 262..267 "where"
+    space/newline 267..268 "\n"
+    space/newline 268..269 "\n"
+    text/keyword 269..273 "open"
+    space/whitespace 273..274 " "
+    text/keyword 274..280 "import"
+    space/whitespace 280..281 " "
+    text/name 281..285 "Agda"
+    text/dot 285..286 "."
+    text/name 286..293 "Builtin"
+    text/dot 293..294 "."
+    text/name 294..297 "Nat"
+    space/newline 297..298 "\n"
+    space/newline 298..299 "\n"
+    text/keyword 299..303 "data"
+    space/whitespace 303..304 " "
+    text/name 304..310 "Tagged"
+    space/whitespace 310..311 " "
+    text/colon 311..312 ":"
+    space/whitespace 312..313 " "
+    text/name 313..316 "Set"
+    space/whitespace 316..317 " "
+    text/keyword 317..322 "where"
+    space/newline 322..323 "\n"
+    space/whitespace 323..325 "  "
+    text/name 325..329 "live"
+    space/whitespace 329..333 "    "
+    text/colon 333..334 ":"
+    space/whitespace 334..335 " "
+    text/name 335..338 "Nat"
+    space/whitespace 338..339 " "
+    text/arrow 339..342 "\xe2\x86\x92"
+    space/whitespace 342..343 " "
+    text/name 343..349 "Tagged"
+    space/newline 349..350 "\n"
+    space/whitespace 350..352 "  "
+    text/at 352..353 "@"
+    text/decimal 353..354 "0"
+    space/whitespace 354..355 " "
+    text/name 355..359 "dead"
+    space/whitespace 359..360 " "
+    text/colon 360..361 ":"
+    space/whitespace 361..362 " "
+    text/name 362..365 "Nat"
+    space/whitespace 365..366 " "
+    text/arrow 366..369 "\xe2\x86\x92"
+    space/whitespace 369..370 " "
+    text/name 370..376 "Tagged"
+    space/newline 376..377 "\n"
+    space/newline 377..378 "\n"
+    text/at 378..379 "@"
+    text/decimal 379..380 "0"
+    space/whitespace 380..381 " "
+    text/name 381..386 "ghost"
+    space/whitespace 386..387 " "
+    text/colon 387..388 ":"
+    space/whitespace 388..389 " "
+    text/name 389..392 "Nat"
+    space/newline 392..393 "\n"
+    text/name 393..398 "ghost"
+    space/whitespace 398..399 " "
+    text/equals 399..400 "="
+    space/whitespace 400..401 " "
+    text/decimal 401..402 "7"
+    space/newline 402..403 "\n"
+    space/newline 403..404 "\n"
+    text/name 404..409 "value"
+    space/whitespace 409..410 " "
+    text/colon 410..411 ":"
+    space/whitespace 411..412 " "
+    text/name 412..418 "Tagged"
+    space/whitespace 418..419 " "
+    text/arrow 419..422 "\xe2\x86\x92"
+    space/whitespace 422..423 " "
+    text/name 423..426 "Nat"
+    space/newline 426..427 "\n"
+    text/name 427..432 "value"
+    space/whitespace 432..433 " "
+    text/left_paren 433..434 "("
+    text/name 434..438 "live"
+    space/whitespace 438..439 " "
+    text/name 439..440 "n"
+    text/right_paren 440..441 ")"
+    space/whitespace 441..442 " "
+    text/equals 442..443 "="
+    space/whitespace 443..444 " "
+    text/name 444..445 "n"
+    space/newline 445..446 "\n"
+    text/name 446..451 "value"
+    space/whitespace 451..452 " "
+    text/left_paren 452..453 "("
+    text/name 453..457 "dead"
+    space/whitespace 457..458 " "
+    text/name 458..459 "n"
+    text/right_paren 459..460 ")"
+    space/whitespace 460..461 " "
+    text/equals 461..462 "="
+    space/whitespace 462..463 " "
+    text/name 463..468 "ghost"
+    space/newline 468..469 "\n"
+concrete
+  preamble
+    pragma anchor 0..25
+  module_header
+    name/ident 220..261
+  open_import anchor 269..273
+    module/ident 281..297
+  data anchor 299..303
+    name 304..310
+    type/ident 313..316
+    constructors
+      signature explicit anchor 325..329
+        name 325..329
+        type/arrow 335..349
+          domain/ident 335..338
+          codomain/ident 343..349
+      signature explicit anchor 352..353
+        erasure 352..353
+        quantity 353..354
+        name 355..359
+        type/arrow 362..376
+          domain/ident 362..365
+          codomain/ident 370..376
+  signature explicit anchor 378..379
+    erasure 378..379
+    quantity 379..380
+    name 381..386
+    type/ident 389..392
+  clause anchor 393..398
+    lhs/ident 393..398
+    rhs/literal 401..402
+  signature explicit anchor 404..409
+    name 404..409
+    type/arrow 412..426
+      domain/ident 412..418
+      codomain/ident 423..426
+  clause anchor 427..432
+    lhs/raw_app 427..441
+      argument/ident 427..432
+      argument/paren 433..441
+        body/raw_app 434..440
+          argument/ident 434..438
+          argument/ident 439..440
+    rhs/ident 444..445
+  clause anchor 446..451
+    lhs/raw_app 446..460
+      argument/ident 446..451
+      argument/paren 452..460
+        body/raw_app 453..459
+          argument/ident 453..457
+          argument/ident 458..459
+    rhs/ident 463..468

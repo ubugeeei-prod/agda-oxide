@@ -1,0 +1,3 @@
+== rejected/unification/lambda_cycle.agda
+exit 1
+rejected/unification/lambda_cycle.agda:19:9: typing: cannot decide whether the constructor refl applies: t occurs in node (λ _ → t)

@@ -1,0 +1,3 @@
+== features/ch28_universe_levels/ex06_level_join_too_small.agda
+exit 1
+features/ch28_universe_levels/ex06_level_join_too_small.agda:11:9: typing: this constructor does not fit in the universe of its datatype

@@ -1,0 +1,3 @@
+== features/ch11_mutualrecursion/ex08_definition_hidden_parameters.agda
+exit 1
+features/ch11_mutualrecursion/ex08_definition_hidden_parameters.agda:1:1: native: expected a top-level main

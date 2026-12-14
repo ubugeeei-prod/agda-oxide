@@ -1,0 +1,3 @@
+== features/ch18_literal_overloading/ex08_reject_negative_constraint.agda
+exit 1
+features/ch18_literal_overloading/ex08_reject_negative_constraint.agda:31:10: typing: No instance of type ⊥ was found in scope.

@@ -1,0 +1,3 @@
+== rejected/termination/ping_pong.agda
+exit 1
+rejected/termination/ping_pong.agda:8:1: typing: termination checking failed for bounce: a recursive call does not decrease any argument

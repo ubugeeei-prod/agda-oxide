@@ -1,0 +1,100 @@
+== rejected/positivity/negative_alias.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..220
+    comment/line_comment 0..68 "-- Pinned Agda 2.8.0 rejects this module with [NotStrictlyPositive]."
+    space/newline 68..69 "\n"
+    space/newline 69..70 "\n"
+    text/keyword 70..76 "module"
+    space/whitespace 76..77 " "
+    text/name 77..91 "negative_alias"
+    space/whitespace 91..92 " "
+    text/keyword 92..97 "where"
+    space/newline 97..98 "\n"
+    space/newline 98..99 "\n"
+    text/keyword 99..103 "open"
+    space/whitespace 103..104 " "
+    text/keyword 104..110 "import"
+    space/whitespace 110..111 " "
+    text/name 111..115 "Agda"
+    text/dot 115..116 "."
+    text/name 116..123 "Builtin"
+    text/dot 123..124 "."
+    text/name 124..127 "Nat"
+    space/newline 127..128 "\n"
+    space/newline 128..129 "\n"
+    text/name 129..135 "Reader"
+    space/whitespace 135..136 " "
+    text/colon 136..137 ":"
+    space/whitespace 137..138 " "
+    text/name 138..141 "Set"
+    space/whitespace 141..142 " "
+    text/arrow 142..145 "\xe2\x86\x92"
+    space/whitespace 145..146 " "
+    text/name 146..149 "Set"
+    space/newline 149..150 "\n"
+    text/name 150..156 "Reader"
+    space/whitespace 156..157 " "
+    text/name 157..158 "A"
+    space/whitespace 158..159 " "
+    text/equals 159..160 "="
+    space/whitespace 160..161 " "
+    text/name 161..162 "A"
+    space/whitespace 162..163 " "
+    text/arrow 163..166 "\xe2\x86\x92"
+    space/whitespace 166..167 " "
+    text/name 167..170 "Nat"
+    space/newline 170..171 "\n"
+    space/newline 171..172 "\n"
+    text/keyword 172..176 "data"
+    space/whitespace 176..177 " "
+    text/name 177..180 "Bad"
+    space/whitespace 180..181 " "
+    text/colon 181..182 ":"
+    space/whitespace 182..183 " "
+    text/name 183..186 "Set"
+    space/whitespace 186..187 " "
+    text/keyword 187..192 "where"
+    space/newline 192..193 "\n"
+    space/whitespace 193..195 "  "
+    text/name 195..198 "bad"
+    space/whitespace 198..199 " "
+    text/colon 199..200 ":"
+    space/whitespace 200..201 " "
+    text/name 201..207 "Reader"
+    space/whitespace 207..208 " "
+    text/name 208..211 "Bad"
+    space/whitespace 211..212 " "
+    text/arrow 212..215 "\xe2\x86\x92"
+    space/whitespace 215..216 " "
+    text/name 216..219 "Bad"
+    space/newline 219..220 "\n"
+concrete
+  module_header
+    name/ident 77..91
+  open_import anchor 99..103
+    module/ident 111..127
+  signature explicit anchor 129..135
+    name 129..135
+    type/arrow 138..149
+      domain/ident 138..141
+      codomain/ident 146..149
+  clause anchor 150..156
+    lhs/raw_app 150..158
+      argument/ident 150..156
+      argument/ident 157..158
+    rhs/arrow 161..170
+      domain/ident 161..162
+      codomain/ident 167..170
+  data anchor 172..176
+    name 177..180
+    type/ident 183..186
+    constructors
+      signature explicit anchor 195..198
+        name 195..198
+        type/arrow 201..219
+          domain/raw_app 201..211
+            argument/ident 201..207
+            argument/ident 208..211
+          codomain/ident 216..219

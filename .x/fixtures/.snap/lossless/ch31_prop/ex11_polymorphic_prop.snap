@@ -1,0 +1,156 @@
+== features/ch31_prop/ex11_polymorphic_prop.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..443
+    comment/pragma 0..22 "{-# OPTIONS --prop #-}"
+    space/newline 22..23 "\n"
+    comment/line_comment 23..49 "-- feature: prop/hierarchy"
+    space/newline 49..50 "\n"
+    comment/line_comment 50..67 "-- expect: accept"
+    space/newline 67..68 "\n"
+    comment/line_comment 68..137 "-- `Prop` supports universe polymorphism; a type quantifying over all"
+    space/newline 137..138 "\n"
+    comment/line_comment 138..165 "-- levels lives in `Set\xcf\x89`."
+    space/newline 165..166 "\n"
+    comment/line_comment 166..228 "-- note: adapted from the Agda user manual (prop), MIT license"
+    space/newline 228..229 "\n"
+    text/keyword 229..235 "module"
+    space/whitespace 235..236 " "
+    text/name 236..245 "ch31_prop"
+    text/dot 245..246 "."
+    text/name 246..267 "ex11_polymorphic_prop"
+    space/whitespace 267..268 " "
+    text/keyword 268..273 "where"
+    space/newline 273..274 "\n"
+    space/newline 274..275 "\n"
+    text/keyword 275..279 "open"
+    space/whitespace 279..280 " "
+    text/keyword 280..286 "import"
+    space/whitespace 286..287 " "
+    text/name 287..291 "Agda"
+    text/dot 291..292 "."
+    text/name 292..301 "Primitive"
+    space/newline 301..302 "\n"
+    space/newline 302..303 "\n"
+    text/name 303..307 "True"
+    space/whitespace 307..308 " "
+    text/colon 308..309 ":"
+    space/whitespace 309..310 " "
+    text/forall 310..313 "\xe2\x88\x80"
+    space/whitespace 313..314 " "
+    text/left_brace 314..315 "{"
+    text/name 315..318 "\xe2\x84\x93"
+    text/right_brace 318..319 "}"
+    space/whitespace 319..320 " "
+    text/arrow 320..323 "\xe2\x86\x92"
+    space/whitespace 323..324 " "
+    text/name 324..328 "Prop"
+    space/whitespace 328..329 " "
+    text/left_paren 329..330 "("
+    text/name 330..334 "lsuc"
+    space/whitespace 334..335 " "
+    text/name 335..338 "\xe2\x84\x93"
+    text/right_paren 338..339 ")"
+    space/newline 339..340 "\n"
+    text/name 340..344 "True"
+    space/whitespace 344..345 " "
+    text/left_brace 345..346 "{"
+    text/name 346..349 "\xe2\x84\x93"
+    text/right_brace 349..350 "}"
+    space/whitespace 350..351 " "
+    text/equals 351..352 "="
+    space/whitespace 352..353 " "
+    text/forall 353..356 "\xe2\x88\x80"
+    space/whitespace 356..357 " "
+    text/left_paren 357..358 "("
+    text/name 358..359 "P"
+    space/whitespace 359..360 " "
+    text/colon 360..361 ":"
+    space/whitespace 361..362 " "
+    text/name 362..366 "Prop"
+    space/whitespace 366..367 " "
+    text/name 367..370 "\xe2\x84\x93"
+    text/right_paren 370..371 ")"
+    space/whitespace 371..372 " "
+    text/arrow 372..375 "\xe2\x86\x92"
+    space/whitespace 375..376 " "
+    text/name 376..377 "P"
+    space/whitespace 377..378 " "
+    text/arrow 378..381 "\xe2\x86\x92"
+    space/whitespace 381..382 " "
+    text/name 382..383 "P"
+    space/newline 383..384 "\n"
+    space/newline 384..385 "\n"
+    text/name 385..393 "TrueType"
+    space/whitespace 393..394 " "
+    text/colon 394..395 ":"
+    space/whitespace 395..396 " "
+    text/name 396..401 "Set\xcf\x89"
+    space/newline 401..402 "\n"
+    text/name 402..410 "TrueType"
+    space/whitespace 410..411 " "
+    text/equals 411..412 "="
+    space/whitespace 412..413 " "
+    text/forall 413..416 "\xe2\x88\x80"
+    space/whitespace 416..417 " "
+    text/left_brace 417..418 "{"
+    text/name 418..421 "\xe2\x84\x93"
+    text/right_brace 421..422 "}"
+    space/whitespace 422..423 " "
+    text/arrow 423..426 "\xe2\x86\x92"
+    space/whitespace 426..427 " "
+    text/name 427..431 "Prop"
+    space/whitespace 431..432 " "
+    text/left_paren 432..433 "("
+    text/name 433..437 "lsuc"
+    space/whitespace 437..438 " "
+    text/name 438..441 "\xe2\x84\x93"
+    text/right_paren 441..442 ")"
+    space/newline 442..443 "\n"
+concrete
+  preamble
+    pragma anchor 0..22
+  module_header
+    name/ident 236..267
+  open_import anchor 275..279
+    module/ident 287..301
+  signature explicit anchor 303..307
+    name 303..307
+    type/pi 310..339
+      binding implicit
+        name 315..318
+      body/raw_app 324..339
+        argument/ident 324..328
+        argument/paren 329..339
+          body/raw_app 330..338
+            argument/ident 330..334
+            argument/ident 335..338
+  clause anchor 340..344
+    lhs/raw_app 340..350
+      argument/ident 340..344
+      argument/braces 345..350
+        body/ident 346..349
+    rhs/pi 353..383
+      binding explicit
+        name 358..359
+        type/raw_app 362..370
+          argument/ident 362..366
+          argument/ident 367..370
+      body/arrow 376..383
+        domain/ident 376..377
+        codomain/ident 382..383
+  signature explicit anchor 385..393
+    name 385..393
+    type/ident 396..401
+  clause anchor 402..410
+    lhs/ident 402..410
+    rhs/pi 413..442
+      binding implicit
+        name 418..421
+      body/raw_app 427..442
+        argument/ident 427..431
+        argument/paren 432..442
+          body/raw_app 433..441
+            argument/ident 433..437
+            argument/ident 438..441

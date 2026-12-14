@@ -1,0 +1,21 @@
+== features/ch31_prop/ex08_hierarchy.agda
+exit 0
+agx-ir hir v2
+module ch31_prop.ex08_hierarchy [bytes=348, own=4, checked=4]
+
+fn @ch31_prop.ex08_hierarchy.p0 : Set[@lsuc @lzero] {
+  return Prop[@lzero]
+}
+
+fn @ch31_prop.ex08_hierarchy.p1 : Set[@lsuc (@lsuc @lzero)] {
+  return Prop[@lsuc @lzero]
+}
+
+fn @ch31_prop.ex08_hierarchy.pℓ : (ℓ : @Level) → Set[@lsuc %0] {
+  bind
+  return Prop[%0]
+}
+
+fn @ch31_prop.ex08_hierarchy.pω : Setω[1] {
+  return Propω[0]
+}

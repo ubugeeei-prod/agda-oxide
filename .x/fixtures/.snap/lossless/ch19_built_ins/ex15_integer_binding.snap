@@ -1,0 +1,271 @@
+== features/ch19_built_ins/ex15_integer_binding.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..743
+    comment/line_comment 0..30 "-- feature: built_ins/integers"
+    space/newline 30..31 "\n"
+    comment/line_comment 31..48 "-- expect: accept"
+    space/newline 48..49 "\n"
+    text/keyword 49..55 "module"
+    space/whitespace 55..56 " "
+    text/name 56..70 "ch19_built_ins"
+    text/dot 70..71 "."
+    text/name 71..91 "ex15_integer_binding"
+    space/whitespace 91..92 " "
+    text/keyword 92..97 "where"
+    space/newline 97..98 "\n"
+    space/newline 98..99 "\n"
+    comment/line_comment 99..168 "-- `INTEGER` binds a type with a constructor for non-negative numbers"
+    space/newline 168..169 "\n"
+    comment/line_comment 169..226 "-- (`INTEGERPOS`) and one for `-n - 1` (`INTEGERNEGSUC`)."
+    space/newline 226..227 "\n"
+    space/newline 227..228 "\n"
+    text/keyword 228..232 "open"
+    space/whitespace 232..233 " "
+    text/keyword 233..239 "import"
+    space/whitespace 239..240 " "
+    text/name 240..244 "Agda"
+    text/dot 244..245 "."
+    text/name 245..252 "Builtin"
+    text/dot 252..253 "."
+    text/name 253..256 "Nat"
+    space/newline 256..257 "\n"
+    space/newline 257..258 "\n"
+    text/keyword 258..262 "data"
+    space/whitespace 262..263 " "
+    text/name 263..266 "\xe2\x84\xa4"
+    space/whitespace 266..267 " "
+    text/colon 267..268 ":"
+    space/whitespace 268..269 " "
+    text/name 269..272 "Set"
+    space/whitespace 272..273 " "
+    text/keyword 273..278 "where"
+    space/newline 278..279 "\n"
+    space/whitespace 279..281 "  "
+    text/name 281..283 "+_"
+    space/whitespace 283..288 "     "
+    text/colon 288..289 ":"
+    space/whitespace 289..290 " "
+    text/name 290..293 "Nat"
+    space/whitespace 293..294 " "
+    text/arrow 294..297 "\xe2\x86\x92"
+    space/whitespace 297..298 " "
+    text/name 298..301 "\xe2\x84\xa4"
+    space/newline 301..302 "\n"
+    space/whitespace 302..304 "  "
+    text/name 304..310 "-[1+_]"
+    space/whitespace 310..311 " "
+    text/colon 311..312 ":"
+    space/whitespace 312..313 " "
+    text/name 313..316 "Nat"
+    space/whitespace 316..317 " "
+    text/arrow 317..320 "\xe2\x86\x92"
+    space/whitespace 320..321 " "
+    text/name 321..324 "\xe2\x84\xa4"
+    space/newline 324..325 "\n"
+    space/newline 325..326 "\n"
+    comment/pragma 326..364 "{-# BUILTIN INTEGER       \xe2\x84\xa4      #-}"
+    space/newline 364..365 "\n"
+    comment/pragma 365..401 "{-# BUILTIN INTEGERPOS    +_     #-}"
+    space/newline 401..402 "\n"
+    comment/pragma 402..438 "{-# BUILTIN INTEGERNEGSUC -[1+_] #-}"
+    space/newline 438..439 "\n"
+    space/newline 439..440 "\n"
+    text/keyword 440..449 "postulate"
+    space/whitespace 449..450 " "
+    text/name 450..456 "String"
+    space/whitespace 456..457 " "
+    text/colon 457..458 ":"
+    space/whitespace 458..459 " "
+    text/name 459..462 "Set"
+    space/newline 462..463 "\n"
+    comment/pragma 463..492 "{-# BUILTIN STRING String #-}"
+    space/newline 492..493 "\n"
+    space/newline 493..494 "\n"
+    text/keyword 494..503 "primitive"
+    space/newline 503..504 "\n"
+    space/whitespace 504..506 "  "
+    text/name 506..521 "primShowInteger"
+    space/whitespace 521..522 " "
+    text/colon 522..523 ":"
+    space/whitespace 523..524 " "
+    text/name 524..527 "\xe2\x84\xa4"
+    space/whitespace 527..528 " "
+    text/arrow 528..531 "\xe2\x86\x92"
+    space/whitespace 531..532 " "
+    text/name 532..538 "String"
+    space/newline 538..539 "\n"
+    space/newline 539..540 "\n"
+    text/keyword 540..544 "data"
+    space/whitespace 544..545 " "
+    text/name 545..550 "_\xe2\x89\xa1_"
+    space/whitespace 550..551 " "
+    text/left_brace 551..552 "{"
+    text/name 552..553 "A"
+    space/whitespace 553..554 " "
+    text/colon 554..555 ":"
+    space/whitespace 555..556 " "
+    text/name 556..559 "Set"
+    text/right_brace 559..560 "}"
+    space/whitespace 560..561 " "
+    text/left_paren 561..562 "("
+    text/name 562..563 "x"
+    space/whitespace 563..564 " "
+    text/colon 564..565 ":"
+    space/whitespace 565..566 " "
+    text/name 566..567 "A"
+    text/right_paren 567..568 ")"
+    space/whitespace 568..569 " "
+    text/colon 569..570 ":"
+    space/whitespace 570..571 " "
+    text/name 571..572 "A"
+    space/whitespace 572..573 " "
+    text/arrow 573..576 "\xe2\x86\x92"
+    space/whitespace 576..577 " "
+    text/name 577..580 "Set"
+    space/whitespace 580..581 " "
+    text/keyword 581..586 "where"
+    space/newline 586..587 "\n"
+    space/whitespace 587..589 "  "
+    text/name 589..593 "refl"
+    space/whitespace 593..594 " "
+    text/colon 594..595 ":"
+    space/whitespace 595..596 " "
+    text/name 596..597 "x"
+    space/whitespace 597..598 " "
+    text/name 598..601 "\xe2\x89\xa1"
+    space/whitespace 601..602 " "
+    text/name 602..603 "x"
+    space/newline 603..604 "\n"
+    space/newline 604..605 "\n"
+    text/keyword 605..610 "infix"
+    space/whitespace 610..611 " "
+    text/decimal 611..612 "4"
+    space/whitespace 612..613 " "
+    text/name 613..618 "_\xe2\x89\xa1_"
+    space/newline 618..619 "\n"
+    space/newline 619..620 "\n"
+    text/name 620..629 "minusFive"
+    space/whitespace 629..630 " "
+    text/colon 630..631 ":"
+    space/whitespace 631..632 " "
+    text/name 632..647 "primShowInteger"
+    space/whitespace 647..648 " "
+    text/name 648..652 "-[1+"
+    space/whitespace 652..653 " "
+    text/decimal 653..654 "4"
+    space/whitespace 654..655 " "
+    text/name 655..656 "]"
+    space/whitespace 656..657 " "
+    text/name 657..660 "\xe2\x89\xa1"
+    space/whitespace 660..661 " "
+    text/string 661..665 "\"-5\""
+    space/newline 665..666 "\n"
+    text/name 666..675 "minusFive"
+    space/whitespace 675..676 " "
+    text/equals 676..677 "="
+    space/whitespace 677..678 " "
+    text/name 678..682 "refl"
+    space/newline 682..683 "\n"
+    space/newline 683..684 "\n"
+    text/name 684..693 "plusSeven"
+    space/whitespace 693..694 " "
+    text/colon 694..695 ":"
+    space/whitespace 695..696 " "
+    text/name 696..711 "primShowInteger"
+    space/whitespace 711..712 " "
+    text/left_paren 712..713 "("
+    text/name 713..714 "+"
+    space/whitespace 714..715 " "
+    text/decimal 715..716 "7"
+    text/right_paren 716..717 ")"
+    space/whitespace 717..718 " "
+    text/name 718..721 "\xe2\x89\xa1"
+    space/whitespace 721..722 " "
+    text/string 722..725 "\"7\""
+    space/newline 725..726 "\n"
+    text/name 726..735 "plusSeven"
+    space/whitespace 735..736 " "
+    text/equals 736..737 "="
+    space/whitespace 737..738 " "
+    text/name 738..742 "refl"
+    space/newline 742..743 "\n"
+concrete
+  module_header
+    name/ident 56..91
+  open_import anchor 228..232
+    module/ident 240..256
+  data anchor 258..262
+    name 263..266
+    type/ident 269..272
+    constructors
+      signature explicit anchor 281..283
+        name 281..283
+        type/arrow 290..301
+          domain/ident 290..293
+          codomain/ident 298..301
+      signature explicit anchor 304..310
+        name 304..310
+        type/arrow 313..324
+          domain/ident 313..316
+          codomain/ident 321..324
+  pragma anchor 326..364
+  pragma anchor 365..401
+  pragma anchor 402..438
+  block postulate anchor 440..449
+    signature explicit anchor 450..456
+      name 450..456
+      type/ident 459..462
+  pragma anchor 463..492
+  block primitive anchor 494..503
+    signature explicit anchor 506..521
+      name 506..521
+      type/arrow 524..538
+        domain/ident 524..527
+        codomain/ident 532..538
+  data anchor 540..544
+    name 545..550
+    binding implicit
+      name 552..553
+      type/ident 556..559
+    binding explicit
+      name 562..563
+      type/ident 566..567
+    type/arrow 571..580
+      domain/ident 571..572
+      codomain/ident 577..580
+    constructors
+      signature explicit anchor 589..593
+        name 589..593
+        type/raw_app 596..603
+          argument/ident 596..597
+          argument/ident 598..601
+          argument/ident 602..603
+  fixity non 4 anchor 605..610
+    name 613..618
+  signature explicit anchor 620..629
+    name 620..629
+    type/raw_app 632..665
+      argument/ident 632..647
+      argument/ident 648..652
+      argument/literal 653..654
+      argument/ident 655..656
+      argument/ident 657..660
+      argument/literal 661..665
+  clause anchor 666..675
+    lhs/ident 666..675
+    rhs/ident 678..682
+  signature explicit anchor 684..693
+    name 684..693
+    type/raw_app 696..725
+      argument/ident 696..711
+      argument/paren 712..717
+        body/raw_app 713..716
+          argument/ident 713..714
+          argument/literal 715..716
+      argument/ident 718..721
+      argument/literal 722..725
+  clause anchor 726..735
+    lhs/ident 726..735
+    rhs/ident 738..742

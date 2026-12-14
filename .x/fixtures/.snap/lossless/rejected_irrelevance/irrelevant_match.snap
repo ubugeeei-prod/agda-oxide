@@ -1,0 +1,74 @@
+== rejected/irrelevance/irrelevant_match.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..195
+    comment/line_comment 0..66 "-- Pinned Agda 2.8.0 rejects this module with [SplitOnIrrelevant]."
+    space/newline 66..67 "\n"
+    space/newline 67..68 "\n"
+    text/keyword 68..74 "module"
+    space/whitespace 74..75 " "
+    text/name 75..91 "irrelevant_match"
+    space/whitespace 91..92 " "
+    text/keyword 92..97 "where"
+    space/newline 97..98 "\n"
+    space/newline 98..99 "\n"
+    text/keyword 99..103 "open"
+    space/whitespace 103..104 " "
+    text/keyword 104..110 "import"
+    space/whitespace 110..111 " "
+    text/name 111..115 "Agda"
+    text/dot 115..116 "."
+    text/name 116..123 "Builtin"
+    text/dot 123..124 "."
+    text/name 124..128 "Bool"
+    space/newline 128..129 "\n"
+    space/newline 129..130 "\n"
+    text/name 130..136 "choose"
+    space/whitespace 136..137 " "
+    text/colon 137..138 ":"
+    space/whitespace 138..139 " "
+    text/dot 139..140 "."
+    text/name 140..144 "Bool"
+    space/whitespace 144..145 " "
+    text/arrow 145..148 "\xe2\x86\x92"
+    space/whitespace 148..149 " "
+    text/name 149..153 "Bool"
+    space/newline 153..154 "\n"
+    text/name 154..160 "choose"
+    space/whitespace 160..161 " "
+    text/name 161..165 "true"
+    space/whitespace 165..167 "  "
+    text/equals 167..168 "="
+    space/whitespace 168..169 " "
+    text/name 169..174 "false"
+    space/newline 174..175 "\n"
+    text/name 175..181 "choose"
+    space/whitespace 181..182 " "
+    text/name 182..187 "false"
+    space/whitespace 187..188 " "
+    text/equals 188..189 "="
+    space/whitespace 189..190 " "
+    text/name 190..194 "true"
+    space/newline 194..195 "\n"
+concrete
+  module_header
+    name/ident 75..91
+  open_import anchor 99..103
+    module/ident 111..128
+  signature explicit anchor 130..136
+    name 130..136
+    type/arrow 139..153
+      domain/dot 139..144
+        body/ident 140..144
+      codomain/ident 149..153
+  clause anchor 154..160
+    lhs/raw_app 154..165
+      argument/ident 154..160
+      argument/ident 161..165
+    rhs/ident 169..174
+  clause anchor 175..181
+    lhs/raw_app 175..187
+      argument/ident 175..181
+      argument/ident 182..187
+    rhs/ident 190..194

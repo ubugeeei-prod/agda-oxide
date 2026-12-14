@@ -1,0 +1,3 @@
+== features/ch10_letandwhere/ex24_reject_letbound_datatype_match.agda
+exit 1
+features/ch10_letandwhere/ex24_reject_letbound_datatype_match.agda:17:18: typing: a let-bound function can match only on a record constructor

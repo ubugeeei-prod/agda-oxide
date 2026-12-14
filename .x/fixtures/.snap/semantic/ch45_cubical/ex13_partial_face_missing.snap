@@ -1,0 +1,3 @@
+== features/ch45_cubical/ex13_partial_face_missing.agda
+exit 1
+features/ch45_cubical/ex13_partial_face_missing.agda:13:15: typing: primIMax i (primINeg i) != primINeg i of type I

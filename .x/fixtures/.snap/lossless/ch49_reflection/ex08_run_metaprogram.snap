@@ -1,0 +1,156 @@
+== features/ch49_reflection/ex08_run_metaprogram.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..466
+    comment/line_comment 0..29 "-- feature: reflection/macros"
+    space/newline 29..30 "\n"
+    comment/line_comment 30..47 "-- expect: accept"
+    space/newline 47..48 "\n"
+    text/keyword 48..54 "module"
+    space/whitespace 54..55 " "
+    text/name 55..70 "ch49_reflection"
+    text/dot 70..71 "."
+    text/name 71..91 "ex08_run_metaprogram"
+    space/whitespace 91..92 " "
+    text/keyword 92..97 "where"
+    space/newline 97..98 "\n"
+    space/newline 98..99 "\n"
+    comment/line_comment 99..174 "-- `unquote m` creates a hole, runs `m` on its quoted form, and returns the"
+    space/newline 174..175 "\n"
+    comment/line_comment 175..219 "-- solved hole. Macros desugar to this form."
+    space/newline 219..220 "\n"
+    space/newline 220..221 "\n"
+    text/keyword 221..225 "open"
+    space/whitespace 225..226 " "
+    text/keyword 226..232 "import"
+    space/whitespace 232..233 " "
+    text/name 233..237 "Agda"
+    text/dot 237..238 "."
+    text/name 238..245 "Builtin"
+    text/dot 245..246 "."
+    text/name 246..254 "Equality"
+    space/newline 254..255 "\n"
+    text/keyword 255..259 "open"
+    space/whitespace 259..260 " "
+    text/keyword 260..266 "import"
+    space/whitespace 266..267 " "
+    text/name 267..271 "Agda"
+    text/dot 271..272 "."
+    text/name 272..279 "Builtin"
+    text/dot 279..280 "."
+    text/name 280..283 "Nat"
+    space/newline 283..284 "\n"
+    text/keyword 284..288 "open"
+    space/whitespace 288..289 " "
+    text/keyword 289..295 "import"
+    space/whitespace 295..296 " "
+    text/name 296..300 "Agda"
+    text/dot 300..301 "."
+    text/name 301..308 "Builtin"
+    text/dot 308..309 "."
+    text/name 309..319 "Reflection"
+    space/newline 319..320 "\n"
+    text/keyword 320..324 "open"
+    space/whitespace 324..325 " "
+    text/keyword 325..331 "import"
+    space/whitespace 331..332 " "
+    text/name 332..336 "Agda"
+    text/dot 336..337 "."
+    text/name 337..344 "Builtin"
+    text/dot 344..345 "."
+    text/name 345..349 "Unit"
+    space/newline 349..350 "\n"
+    space/newline 350..351 "\n"
+    text/name 351..356 "three"
+    space/whitespace 356..357 " "
+    text/colon 357..358 ":"
+    space/whitespace 358..359 " "
+    text/name 359..362 "Nat"
+    space/newline 362..363 "\n"
+    text/name 363..368 "three"
+    space/whitespace 368..369 " "
+    text/equals 369..370 "="
+    space/whitespace 370..371 " "
+    text/keyword 371..378 "unquote"
+    space/whitespace 378..379 " "
+    text/left_paren 379..380 "("
+    text/lambda 380..382 "\xce\xbb"
+    space/whitespace 382..383 " "
+    text/name 383..387 "hole"
+    space/whitespace 387..388 " "
+    text/arrow 388..391 "\xe2\x86\x92"
+    space/whitespace 391..392 " "
+    text/name 392..397 "unify"
+    space/whitespace 397..398 " "
+    text/name 398..402 "hole"
+    space/whitespace 402..403 " "
+    text/left_paren 403..404 "("
+    text/name 404..407 "lit"
+    space/whitespace 407..408 " "
+    text/left_paren 408..409 "("
+    text/name 409..412 "nat"
+    space/whitespace 412..413 " "
+    text/decimal 413..414 "3"
+    text/right_paren 414..415 ")"
+    text/right_paren 415..416 ")"
+    text/right_paren 416..417 ")"
+    space/newline 417..418 "\n"
+    space/newline 418..419 "\n"
+    text/name 419..431 "threeIsThree"
+    space/whitespace 431..432 " "
+    text/colon 432..433 ":"
+    space/whitespace 433..434 " "
+    text/name 434..439 "three"
+    space/whitespace 439..440 " "
+    text/name 440..443 "\xe2\x89\xa1"
+    space/whitespace 443..444 " "
+    text/decimal 444..445 "3"
+    space/newline 445..446 "\n"
+    text/name 446..458 "threeIsThree"
+    space/whitespace 458..459 " "
+    text/equals 459..460 "="
+    space/whitespace 460..461 " "
+    text/name 461..465 "refl"
+    space/newline 465..466 "\n"
+concrete
+  module_header
+    name/ident 55..91
+  open_import anchor 221..225
+    module/ident 233..254
+  open_import anchor 255..259
+    module/ident 267..283
+  open_import anchor 284..288
+    module/ident 296..319
+  open_import anchor 320..324
+    module/ident 332..349
+  signature explicit anchor 351..356
+    name 351..356
+    type/ident 359..362
+  clause anchor 363..368
+    lhs/ident 363..368
+    rhs/raw_app 371..417
+      argument/quote 371..378
+      argument/paren 379..417
+        body/lambda 380..416
+          binding explicit
+            name 383..387
+          body/raw_app 392..416
+            argument/ident 392..397
+            argument/ident 398..402
+            argument/paren 403..416
+              body/raw_app 404..415
+                argument/ident 404..407
+                argument/paren 408..415
+                  body/raw_app 409..414
+                    argument/ident 409..412
+                    argument/literal 413..414
+  signature explicit anchor 419..431
+    name 419..431
+    type/raw_app 434..445
+      argument/ident 434..439
+      argument/ident 440..443
+      argument/literal 444..445
+  clause anchor 446..458
+    lhs/ident 446..458
+    rhs/ident 461..465

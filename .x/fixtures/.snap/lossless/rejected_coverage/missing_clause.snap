@@ -1,0 +1,96 @@
+== rejected/coverage/missing_clause.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..233
+    comment/line_comment 0..62 "-- Pinned Agda 2.8.0 rejects this module with [CoverageIssue]."
+    space/newline 62..63 "\n"
+    space/newline 63..64 "\n"
+    text/keyword 64..70 "module"
+    space/whitespace 70..71 " "
+    text/name 71..85 "missing_clause"
+    space/whitespace 85..86 " "
+    text/keyword 86..91 "where"
+    space/newline 91..92 "\n"
+    space/newline 92..93 "\n"
+    text/keyword 93..97 "open"
+    space/whitespace 97..98 " "
+    text/keyword 98..104 "import"
+    space/whitespace 104..105 " "
+    text/name 105..109 "Agda"
+    text/dot 109..110 "."
+    text/name 110..117 "Builtin"
+    text/dot 117..118 "."
+    text/name 118..122 "Bool"
+    space/newline 122..123 "\n"
+    text/keyword 123..127 "open"
+    space/whitespace 127..128 " "
+    text/keyword 128..134 "import"
+    space/whitespace 134..135 " "
+    text/name 135..139 "Agda"
+    text/dot 139..140 "."
+    text/name 140..147 "Builtin"
+    text/dot 147..148 "."
+    text/name 148..151 "Nat"
+    space/newline 151..152 "\n"
+    space/newline 152..153 "\n"
+    text/name 153..160 "partial"
+    space/whitespace 160..161 " "
+    text/colon 161..162 ":"
+    space/whitespace 162..163 " "
+    text/name 163..167 "Bool"
+    space/whitespace 167..168 " "
+    text/arrow 168..171 "\xe2\x86\x92"
+    space/whitespace 171..172 " "
+    text/name 172..176 "Bool"
+    space/whitespace 176..177 " "
+    text/arrow 177..180 "\xe2\x86\x92"
+    space/whitespace 180..181 " "
+    text/name 181..184 "Nat"
+    space/newline 184..185 "\n"
+    text/name 185..192 "partial"
+    space/whitespace 192..193 " "
+    text/name 193..197 "true"
+    space/whitespace 197..199 "  "
+    text/underscore 199..200 "_"
+    space/whitespace 200..205 "     "
+    text/equals 205..206 "="
+    space/whitespace 206..207 " "
+    text/decimal 207..208 "0"
+    space/newline 208..209 "\n"
+    text/name 209..216 "partial"
+    space/whitespace 216..217 " "
+    text/name 217..222 "false"
+    space/whitespace 222..223 " "
+    text/name 223..227 "true"
+    space/whitespace 227..229 "  "
+    text/equals 229..230 "="
+    space/whitespace 230..231 " "
+    text/decimal 231..232 "1"
+    space/newline 232..233 "\n"
+concrete
+  module_header
+    name/ident 71..85
+  open_import anchor 93..97
+    module/ident 105..122
+  open_import anchor 123..127
+    module/ident 135..151
+  signature explicit anchor 153..160
+    name 153..160
+    type/arrow 163..184
+      domain/ident 163..167
+      codomain/arrow 172..184
+        domain/ident 172..176
+        codomain/ident 181..184
+  clause anchor 185..192
+    lhs/raw_app 185..200
+      argument/ident 185..192
+      argument/ident 193..197
+      argument/underscore 199..200
+    rhs/literal 207..208
+  clause anchor 209..216
+    lhs/raw_app 209..227
+      argument/ident 209..216
+      argument/ident 217..222
+      argument/ident 223..227
+    rhs/literal 231..232

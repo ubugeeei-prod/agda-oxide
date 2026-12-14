@@ -1,0 +1,63 @@
+== features/ch17_patternsynonyms/ex02_unused_synonym_unchecked.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..328
+    comment/line_comment 0..39 "-- feature: pattern_synonyms/definition"
+    space/newline 39..40 "\n"
+    comment/line_comment 40..57 "-- expect: accept"
+    space/newline 57..58 "\n"
+    text/keyword 58..64 "module"
+    space/whitespace 64..65 " "
+    text/name 65..85 "ch17_patternsynonyms"
+    text/dot 85..86 "."
+    text/name 86..115 "ex02_unused_synonym_unchecked"
+    space/whitespace 115..116 " "
+    text/keyword 116..121 "where"
+    space/newline 121..122 "\n"
+    space/newline 122..123 "\n"
+    comment/line_comment 123..193 "-- Synonyms are expanded on the abstract syntax: definitions are scope"
+    space/newline 193..194 "\n"
+    comment/line_comment 194..266 "-- checked but not type checked, so an ill-typed synonym is fine unused."
+    space/newline 266..267 "\n"
+    space/newline 267..268 "\n"
+    text/keyword 268..272 "open"
+    space/whitespace 272..273 " "
+    text/keyword 273..279 "import"
+    space/whitespace 279..280 " "
+    text/name 280..284 "Agda"
+    text/dot 284..285 "."
+    text/name 285..292 "Builtin"
+    text/dot 292..293 "."
+    text/name 293..296 "Nat"
+    space/newline 296..297 "\n"
+    space/newline 297..298 "\n"
+    text/keyword 298..305 "pattern"
+    space/whitespace 305..306 " "
+    text/name 306..313 "twoArgs"
+    space/whitespace 313..314 " "
+    text/name 314..315 "a"
+    space/whitespace 315..316 " "
+    text/name 316..317 "b"
+    space/whitespace 317..318 " "
+    text/equals 318..319 "="
+    space/whitespace 319..320 " "
+    text/name 320..323 "suc"
+    space/whitespace 323..324 " "
+    text/name 324..325 "a"
+    space/whitespace 325..326 " "
+    text/name 326..327 "b"
+    space/newline 327..328 "\n"
+concrete
+  module_header
+    name/ident 65..115
+  open_import anchor 268..272
+    module/ident 280..296
+  pattern_synonym anchor 298..305
+    name 306..313
+    parameter explicit 314..315
+    parameter explicit 316..317
+    pattern/raw_app 320..327
+      argument/ident 320..323
+      argument/ident 324..325
+      argument/ident 326..327

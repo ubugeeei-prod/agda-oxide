@@ -1,0 +1,3 @@
+== features/ch16_syntactic_sugar/ex02_parenthesised_hidden_is_positional.agda
+exit 1
+features/ch16_syntactic_sugar/ex02_parenthesised_hidden_is_positional.agda:1:1: native: expected a top-level main

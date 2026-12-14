@@ -1,0 +1,3 @@
+== features/ch50_foreign_function_interface/ex15_foreign_under_safe.agda
+exit 1
+features/ch50_foreign_function_interface/ex15_foreign_under_safe.agda:1:1: native: expected a top-level main

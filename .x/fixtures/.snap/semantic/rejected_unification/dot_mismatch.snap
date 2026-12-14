@@ -1,0 +1,3 @@
+== rejected/unification/dot_mismatch.agda
+exit 1
+rejected/unification/dot_mismatch.agda:9:10: typing: this dot pattern is suc m, but the position is forced to be m

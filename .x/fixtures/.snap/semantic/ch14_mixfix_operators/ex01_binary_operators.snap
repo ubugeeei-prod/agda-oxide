@@ -1,0 +1,63 @@
+== features/ch14_mixfix_operators/ex01_binary_operators.agda
+exit 0
+agx-ir hir v2
+module ch14_mixfix_operators.ex01_binary_operators [bytes=635, own=4, checked=9]
+
+data @Agda.Builtin.Bool.Bool : Set[@lzero] [params=0, indices=0, eta=false, defined=true] {
+  constructors [#Agda.Builtin.Bool.false, #Agda.Builtin.Bool.true]
+}
+
+ctor #Agda.Builtin.Bool.false : @Agda.Builtin.Bool.Bool [data=@Agda.Builtin.Bool.Bool, ordinal=0, params=0, fields=0]
+
+ctor #Agda.Builtin.Bool.true : @Agda.Builtin.Bool.Bool [data=@Agda.Builtin.Bool.Bool, ordinal=1, params=0, fields=0]
+
+data @Agda.Builtin.Equality._≡_ : {a : @Level} → {A : Set[%0]} → (x : %0) → (_ : %1) → Set[%3] [params=3, indices=1, eta=false, defined=true] {
+  constructors [#Agda.Builtin.Equality.refl]
+  positive [true, true, false]
+}
+
+ctor #Agda.Builtin.Equality.refl : {a : @Level} → {A : Set[%0]} → {x : %0} → @Agda.Builtin.Equality._≡_ %2 %1 %0 %0 [data=@Agda.Builtin.Equality._≡_, ordinal=0, params=3, fields=0]
+
+fn @"ch14_mixfix_operators.ex01_binary_operators._⇒_" : (_ : @Agda.Builtin.Bool.Bool) → (_ : @Agda.Builtin.Bool.Bool) → @Agda.Builtin.Bool.Bool {
+  bind
+  split $0 : @Agda.Builtin.Bool.Bool {
+    | #Agda.Builtin.Bool.false [ordinal=0, fields=0] → {
+      bind
+      return #Agda.Builtin.Bool.true
+    }
+    | #Agda.Builtin.Bool.true [ordinal=1, fields=0] → {
+      bind
+      return %0
+    }
+  }
+}
+
+fn @ch14_mixfix_operators.ex01_binary_operators._and_ : (_ : @Agda.Builtin.Bool.Bool) → (_ : @Agda.Builtin.Bool.Bool) → @Agda.Builtin.Bool.Bool {
+  bind
+  split $0 : @Agda.Builtin.Bool.Bool {
+    | #Agda.Builtin.Bool.false [ordinal=0, fields=0] → {
+      bind
+      return #Agda.Builtin.Bool.false
+    }
+    | #Agda.Builtin.Bool.true [ordinal=1, fields=0] → {
+      bind
+      return %0
+    }
+  }
+}
+
+fn @ch14_mixfix_operators.ex01_binary_operators.operatorForm : @Agda.Builtin.Equality._≡_ ?0 ?1 (@ch14_mixfix_operators.ex01_binary_operators._and_ #Agda.Builtin.Bool.true #Agda.Builtin.Bool.false) #Agda.Builtin.Bool.false {
+  return #Agda.Builtin.Equality.refl
+}
+
+fn @ch14_mixfix_operators.ex01_binary_operators.prefixForm : @Agda.Builtin.Equality._≡_ ?2 ?3 (@"ch14_mixfix_operators.ex01_binary_operators._⇒_" #Agda.Builtin.Bool.false #Agda.Builtin.Bool.true) #Agda.Builtin.Bool.true {
+  return #Agda.Builtin.Equality.refl
+}
+
+?0 [token=115, frozen=false, kept=false] = level[0]
+
+?1 [token=115, frozen=false, kept=false] = @Agda.Builtin.Bool.Bool
+
+?2 [token=136, frozen=false, kept=false] = level[0]
+
+?3 [token=136, frozen=false, kept=false] = @Agda.Builtin.Bool.Bool

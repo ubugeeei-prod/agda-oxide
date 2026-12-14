@@ -1,0 +1,3 @@
+== features/ch33_safe_agda/ex29_unsafe_imports_unsafe.agda
+exit 1
+features/ch33_safe_agda/ex29_unsafe_imports_unsafe.agda:1:1: native: expected a top-level main

@@ -1,0 +1,45 @@
+== features/ch28_universe_levels/ex02_set_not_small.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..260
+    comment/line_comment 0..37 "-- feature: universe_levels/hierarchy"
+    space/newline 37..38 "\n"
+    comment/line_comment 38..55 "-- expect: reject"
+    space/newline 55..56 "\n"
+    comment/line_comment 56..84 "-- agda-error: Set\xe2\x82\x81 != Set"
+    space/newline 84..85 "\n"
+    comment/line_comment 85..160 "-- `Set : Set\xe2\x82\x81`, not `Set : Set`; the hierarchy prevents the paradox that"
+    space/newline 160..161 "\n"
+    comment/line_comment 161..189 "-- follows from `Set : Set`."
+    space/newline 189..190 "\n"
+    text/keyword 190..196 "module"
+    space/whitespace 196..197 " "
+    text/name 197..217 "ch28_universe_levels"
+    text/dot 217..218 "."
+    text/name 218..236 "ex02_set_not_small"
+    space/whitespace 236..237 " "
+    text/keyword 237..242 "where"
+    space/newline 242..243 "\n"
+    space/newline 243..244 "\n"
+    text/name 244..245 "U"
+    space/whitespace 245..246 " "
+    text/colon 246..247 ":"
+    space/whitespace 247..248 " "
+    text/name 248..251 "Set"
+    space/newline 251..252 "\n"
+    text/name 252..253 "U"
+    space/whitespace 253..254 " "
+    text/equals 254..255 "="
+    space/whitespace 255..256 " "
+    text/name 256..259 "Set"
+    space/newline 259..260 "\n"
+concrete
+  module_header
+    name/ident 197..236
+  signature explicit anchor 244..245
+    name 244..245
+    type/ident 248..251
+  clause anchor 252..253
+    lhs/ident 252..253
+    rhs/ident 256..259

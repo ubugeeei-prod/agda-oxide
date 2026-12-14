@@ -1,0 +1,53 @@
+== irrelevant_definitions.agda
+exit 0
+agx-ir hir v2
+module irrelevant_definitions [bytes=640, own=12, checked=12]
+
+data @irrelevant_definitions.⊥ : Set[@lzero] [params=0, indices=0, eta=false, defined=true] {
+}
+
+record @irrelevant_definitions.⊤ : Set[@lzero] [params=0, indices=0, eta=true, defined=true] {
+  constructors [#irrelevant_definitions.tt]
+}
+
+ctor #irrelevant_definitions.tt : @irrelevant_definitions.⊤ [data=@irrelevant_definitions.⊤, ordinal=0, params=0, fields=0]
+
+data @irrelevant_definitions.Nat : Set[@lzero] [params=0, indices=0, eta=false, defined=true] {
+  constructors [#irrelevant_definitions.zero, #irrelevant_definitions.suc]
+}
+
+ctor #irrelevant_definitions.zero : @irrelevant_definitions.Nat [data=@irrelevant_definitions.Nat, ordinal=0, params=0, fields=0]
+
+ctor #irrelevant_definitions.suc : (_ : @irrelevant_definitions.Nat) → @irrelevant_definitions.Nat [data=@irrelevant_definitions.Nat, ordinal=1, params=0, fields=1]
+
+axiom @irrelevant_definitions.assume : (A : Set[@lzero]) → %0
+
+fn @irrelevant_definitions.absurd : (_ : @irrelevant_definitions.Nat) → @irrelevant_definitions.⊥ {
+  bind
+  split $0 : @irrelevant_definitions.Nat {
+    | #irrelevant_definitions.zero [ordinal=0, fields=0] → {
+      return @irrelevant_definitions.assume @irrelevant_definitions.⊥
+    }
+    | #irrelevant_definitions.suc [ordinal=1, fields=1] → {
+      bind = %0
+      return @irrelevant_definitions.absurd %0
+    }
+  }
+}
+
+fn @irrelevant_definitions.nested : @irrelevant_definitions.⊥ {
+  return @irrelevant_definitions.inner
+}
+
+fn @irrelevant_definitions.inner : @irrelevant_definitions.⊥ {
+  return @irrelevant_definitions.assume @irrelevant_definitions.⊥
+}
+
+fn @irrelevant_definitions.ignore : (._ : @irrelevant_definitions.⊥) → @irrelevant_definitions.⊤ {
+  bind
+  return #irrelevant_definitions.tt
+}
+
+fn @irrelevant_definitions.used : @irrelevant_definitions.⊤ {
+  return @irrelevant_definitions.ignore (@_ (@irrelevant_definitions.absurd #irrelevant_definitions.zero))
+}

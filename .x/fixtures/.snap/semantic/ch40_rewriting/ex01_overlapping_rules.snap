@@ -1,0 +1,291 @@
+== features/ch40_rewriting/ex01_overlapping_rules.agda
+exit 0
+agx-ir hir v2
+module ch40_rewriting.ex01_overlapping_rules [bytes=847, own=4, checked=19]
+
+data @Agda.Builtin.Equality._≡_ : {a : @Level} → {A : Set[%0]} → (x : %0) → (_ : %1) → Set[%3] [params=3, indices=1, eta=false, defined=true] {
+  constructors [#Agda.Builtin.Equality.refl]
+  positive [true, true, false]
+}
+
+ctor #Agda.Builtin.Equality.refl : {a : @Level} → {A : Set[%0]} → {x : %0} → @Agda.Builtin.Equality._≡_ %2 %1 %0 %0 [data=@Agda.Builtin.Equality._≡_, ordinal=0, params=3, fields=0]
+
+data @Agda.Builtin.Bool.Bool : Set[@lzero] [params=0, indices=0, eta=false, defined=true] {
+  constructors [#Agda.Builtin.Bool.false, #Agda.Builtin.Bool.true]
+}
+
+ctor #Agda.Builtin.Bool.false : @Agda.Builtin.Bool.Bool [data=@Agda.Builtin.Bool.Bool, ordinal=0, params=0, fields=0]
+
+ctor #Agda.Builtin.Bool.true : @Agda.Builtin.Bool.Bool [data=@Agda.Builtin.Bool.Bool, ordinal=1, params=0, fields=0]
+
+data @Agda.Builtin.Nat.Nat : Set[@lzero] [params=0, indices=0, eta=false, defined=true] {
+  constructors [#Agda.Builtin.Nat.zero, #Agda.Builtin.Nat.suc]
+}
+
+ctor #Agda.Builtin.Nat.zero : @Agda.Builtin.Nat.Nat [data=@Agda.Builtin.Nat.Nat, ordinal=0, params=0, fields=0]
+
+ctor #Agda.Builtin.Nat.suc : (n : @Agda.Builtin.Nat.Nat) → @Agda.Builtin.Nat.Nat [data=@Agda.Builtin.Nat.Nat, ordinal=1, params=0, fields=1]
+
+fn @"Agda.Builtin.Nat._+_" : (_ : @Agda.Builtin.Nat.Nat) → (_ : @Agda.Builtin.Nat.Nat) → @Agda.Builtin.Nat.Nat [builtin=nat-plus] {
+  bind
+  split $0 : @Agda.Builtin.Nat.Nat {
+    | #Agda.Builtin.Nat.zero [ordinal=0, fields=0] → {
+      bind
+      return %0
+    }
+    | #Agda.Builtin.Nat.suc [ordinal=1, fields=1] → {
+      bind = %0
+      bind
+      return #Agda.Builtin.Nat.suc (@"Agda.Builtin.Nat._+_" %1 %0)
+    }
+  }
+}
+
+fn @Agda.Builtin.Nat._-_ : (_ : @Agda.Builtin.Nat.Nat) → (_ : @Agda.Builtin.Nat.Nat) → @Agda.Builtin.Nat.Nat [builtin=nat-minus] {
+  bind
+  bind
+  split $1 : @Agda.Builtin.Nat.Nat {
+    | #Agda.Builtin.Nat.zero [ordinal=0, fields=0] → {
+      return %1
+    }
+    | #Agda.Builtin.Nat.suc [ordinal=1, fields=1] → {
+      bind = %0
+      split $0 : @Agda.Builtin.Nat.Nat {
+        | #Agda.Builtin.Nat.zero [ordinal=0, fields=0] → {
+          return #Agda.Builtin.Nat.zero
+        }
+        | #Agda.Builtin.Nat.suc [ordinal=1, fields=1] → {
+          bind = %0
+          return @Agda.Builtin.Nat._-_ %0 %2
+        }
+      }
+    }
+  }
+}
+
+fn @"Agda.Builtin.Nat._*_" : (_ : @Agda.Builtin.Nat.Nat) → (_ : @Agda.Builtin.Nat.Nat) → @Agda.Builtin.Nat.Nat [builtin=nat-times] {
+  bind
+  split $0 : @Agda.Builtin.Nat.Nat {
+    | #Agda.Builtin.Nat.zero [ordinal=0, fields=0] → {
+      bind
+      return #Agda.Builtin.Nat.zero
+    }
+    | #Agda.Builtin.Nat.suc [ordinal=1, fields=1] → {
+      bind = %0
+      bind
+      return @"Agda.Builtin.Nat._+_" %0 (@"Agda.Builtin.Nat._*_" %1 %0)
+    }
+  }
+}
+
+fn @"Agda.Builtin.Nat._==_" : (_ : @Agda.Builtin.Nat.Nat) → (_ : @Agda.Builtin.Nat.Nat) → @Agda.Builtin.Bool.Bool [builtin=nat-equal] {
+  bind
+  split $0 : @Agda.Builtin.Nat.Nat {
+    | #Agda.Builtin.Nat.zero [ordinal=0, fields=0] → {
+      bind
+      split $1 : @Agda.Builtin.Nat.Nat {
+        | #Agda.Builtin.Nat.zero [ordinal=0, fields=0] → {
+          return #Agda.Builtin.Bool.true
+        }
+        | #Agda.Builtin.Nat.suc [ordinal=1, fields=1] → {
+          bind = %0
+          return #Agda.Builtin.Bool.false
+        }
+      }
+    }
+    | #Agda.Builtin.Nat.suc [ordinal=1, fields=1] → {
+      bind = %0
+      bind
+      split $3 : @Agda.Builtin.Nat.Nat {
+        | #Agda.Builtin.Nat.zero [ordinal=0, fields=0] → {
+          return #Agda.Builtin.Bool.false
+        }
+        | #Agda.Builtin.Nat.suc [ordinal=1, fields=1] → {
+          bind = %0
+          return @"Agda.Builtin.Nat._==_" %3 %0
+        }
+      }
+    }
+  }
+}
+
+fn @"Agda.Builtin.Nat._<_" : (_ : @Agda.Builtin.Nat.Nat) → (_ : @Agda.Builtin.Nat.Nat) → @Agda.Builtin.Bool.Bool [builtin=nat-less] {
+  bind
+  bind
+  split $1 : @Agda.Builtin.Nat.Nat {
+    | #Agda.Builtin.Nat.zero [ordinal=0, fields=0] → {
+      return #Agda.Builtin.Bool.false
+    }
+    | #Agda.Builtin.Nat.suc [ordinal=1, fields=1] → {
+      bind = %0
+      split $0 : @Agda.Builtin.Nat.Nat {
+        | #Agda.Builtin.Nat.zero [ordinal=0, fields=0] → {
+          return #Agda.Builtin.Bool.true
+        }
+        | #Agda.Builtin.Nat.suc [ordinal=1, fields=1] → {
+          bind = %0
+          return @"Agda.Builtin.Nat._<_" %0 %2
+        }
+      }
+    }
+  }
+}
+
+fn @Agda.Builtin.Nat.div-helper : (k : @Agda.Builtin.Nat.Nat) → (m : @Agda.Builtin.Nat.Nat) → (n : @Agda.Builtin.Nat.Nat) → (j : @Agda.Builtin.Nat.Nat) → @Agda.Builtin.Nat.Nat [builtin=nat-div-helper] {
+  bind
+  bind
+  bind
+  split $2 : @Agda.Builtin.Nat.Nat {
+    | #Agda.Builtin.Nat.zero [ordinal=0, fields=0] → {
+      bind
+      return %3
+    }
+    | #Agda.Builtin.Nat.suc [ordinal=1, fields=1] → {
+      bind = %0
+      bind
+      split $5 : @Agda.Builtin.Nat.Nat {
+        | #Agda.Builtin.Nat.zero [ordinal=0, fields=0] → {
+          return @Agda.Builtin.Nat.div-helper (#Agda.Builtin.Nat.suc %5) %4 %1 %4
+        }
+        | #Agda.Builtin.Nat.suc [ordinal=1, fields=1] → {
+          bind = %0
+          return @Agda.Builtin.Nat.div-helper %7 %6 %3 %0
+        }
+      }
+    }
+  }
+}
+
+fn @Agda.Builtin.Nat.mod-helper : (k : @Agda.Builtin.Nat.Nat) → (m : @Agda.Builtin.Nat.Nat) → (n : @Agda.Builtin.Nat.Nat) → (j : @Agda.Builtin.Nat.Nat) → @Agda.Builtin.Nat.Nat [builtin=nat-mod-helper] {
+  bind
+  bind
+  bind
+  split $2 : @Agda.Builtin.Nat.Nat {
+    | #Agda.Builtin.Nat.zero [ordinal=0, fields=0] → {
+      bind
+      return %3
+    }
+    | #Agda.Builtin.Nat.suc [ordinal=1, fields=1] → {
+      bind = %0
+      bind
+      split $5 : @Agda.Builtin.Nat.Nat {
+        | #Agda.Builtin.Nat.zero [ordinal=0, fields=0] → {
+          return @Agda.Builtin.Nat.mod-helper 0 %4 %1 %4
+        }
+        | #Agda.Builtin.Nat.suc [ordinal=1, fields=1] → {
+          bind = %0
+          return @Agda.Builtin.Nat.mod-helper (#Agda.Builtin.Nat.suc %7) %6 %3 %0
+        }
+      }
+    }
+  }
+}
+
+fn @ch40_rewriting.ex01_overlapping_rules.cong : {A : Set[@lzero]} → {B : Set[@lzero]} → (f : (_ : %1) → %1) → {x : %2} → {y : %3} → (_ : @Agda.Builtin.Equality._≡_ (?0 %4 %3 %2 %1 %0) (?1 %4 %3 %2 %1 %0) %1 %0) → @Agda.Builtin.Equality._≡_ (?2 %5 %4 %3 %2 %1) (?3 %5 %4 %3 %2 %1) (%3 %2) (%3 %1) {
+  bind
+  bind
+  bind
+  bind
+  bind
+  bind
+  split $5 : @Agda.Builtin.Equality._≡_ {
+    | #Agda.Builtin.Equality.refl [ordinal=0, fields=0] → {
+      return #Agda.Builtin.Equality.refl
+    }
+  }
+}
+
+fn @"ch40_rewriting.ex01_overlapping_rules.+zero" : {m : @Agda.Builtin.Nat.Nat} → @Agda.Builtin.Equality._≡_ (?4 %0) (?5 %0) (@"Agda.Builtin.Nat._+_" %0 #Agda.Builtin.Nat.zero) %0 {
+  bind
+  split $0 : @Agda.Builtin.Nat.Nat {
+    | #Agda.Builtin.Nat.zero [ordinal=0, fields=0] → {
+      return #Agda.Builtin.Equality.refl
+    }
+    | #Agda.Builtin.Nat.suc [ordinal=1, fields=1] → {
+      bind = %0
+      return @ch40_rewriting.ex01_overlapping_rules.cong (?6 %1) (?7 %1) #Agda.Builtin.Nat.suc (?8 %1) (?9 %1) (@"ch40_rewriting.ex01_overlapping_rules.+zero" (?10 %1))
+    }
+  }
+}
+
+fn @"ch40_rewriting.ex01_overlapping_rules.+suc" : {m : @Agda.Builtin.Nat.Nat} → {n : @Agda.Builtin.Nat.Nat} → @Agda.Builtin.Equality._≡_ (?11 %1 %0) (?12 %1 %0) (@"Agda.Builtin.Nat._+_" %1 (#Agda.Builtin.Nat.suc %0)) (#Agda.Builtin.Nat.suc (@"Agda.Builtin.Nat._+_" %1 %0)) {
+  bind
+  split $0 : @Agda.Builtin.Nat.Nat {
+    | #Agda.Builtin.Nat.zero [ordinal=0, fields=0] → {
+      bind
+      return #Agda.Builtin.Equality.refl
+    }
+    | #Agda.Builtin.Nat.suc [ordinal=1, fields=1] → {
+      bind = %0
+      bind
+      return @ch40_rewriting.ex01_overlapping_rules.cong (?13 %2 %0) (?14 %2 %0) #Agda.Builtin.Nat.suc (?15 %2 %0) (?16 %2 %0) (@"ch40_rewriting.ex01_overlapping_rules.+suc" (?17 %2 %0) (?18 %2 %0))
+    }
+  }
+}
+
+fn @"ch40_rewriting.ex01_overlapping_rules.+comm" : {m : @Agda.Builtin.Nat.Nat} → {n : @Agda.Builtin.Nat.Nat} → @Agda.Builtin.Equality._≡_ (?19 %1 %0) (?20 %1 %0) (@"Agda.Builtin.Nat._+_" %1 %0) (@"Agda.Builtin.Nat._+_" %0 %1) {
+  bind
+  split $0 : @Agda.Builtin.Nat.Nat {
+    | #Agda.Builtin.Nat.zero [ordinal=0, fields=0] → {
+      bind
+      return #Agda.Builtin.Equality.refl
+    }
+    | #Agda.Builtin.Nat.suc [ordinal=1, fields=1] → {
+      bind = %0
+      bind
+      return @ch40_rewriting.ex01_overlapping_rules.cong (?21 %2 %0) (?22 %2 %0) #Agda.Builtin.Nat.suc (?23 %2 %0) (?24 %2 %0) (@"ch40_rewriting.ex01_overlapping_rules.+comm" %1 (?25 %2 %0))
+    }
+  }
+}
+
+?0 [token=92, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → λ (x) → @lzero | []⟩
+
+?1 [token=92, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → λ (x) → %4 | []⟩
+
+?2 [token=100, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → λ (x) → @lzero | []⟩
+
+?3 [token=100, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → λ (x) → %3 | []⟩
+
+?4 [token=135, frozen=false, kept=false] = λ (x) → ⟨@lzero | []⟩
+
+?5 [token=135, frozen=false, kept=false] = λ (x) → ⟨@Agda.Builtin.Nat.Nat | []⟩
+
+?6 [token=173, frozen=false, kept=false] = λ (x) → ⟨@Agda.Builtin.Nat.Nat | []⟩
+
+?7 [token=173, frozen=false, kept=false] = λ (x) → ⟨@Agda.Builtin.Nat.Nat | []⟩
+
+?8 [token=173, frozen=false, kept=false] = λ (x) → ⟨@"Agda.Builtin.Nat._+_" %0 0 | []⟩
+
+?9 [token=173, frozen=false, kept=false] = λ (x) → ⟨%0 | []⟩
+
+?10 [token=177, frozen=false, kept=false] = λ (x) → ⟨%0 | []⟩
+
+?11 [token=196, frozen=false, kept=false] = λ (x) → ⟨λ (x) → @lzero | []⟩
+
+?12 [token=196, frozen=false, kept=false] = λ (x) → ⟨λ (x) → @Agda.Builtin.Nat.Nat | []⟩
+
+?13 [token=244, frozen=false, kept=false] = λ (x) → ⟨λ (x) → @Agda.Builtin.Nat.Nat | []⟩
+
+?14 [token=244, frozen=false, kept=false] = λ (x) → ⟨λ (x) → @Agda.Builtin.Nat.Nat | []⟩
+
+?15 [token=244, frozen=false, kept=false] = λ (x) → ⟨λ (x) → @"Agda.Builtin.Nat._+_" %1 (#Agda.Builtin.Nat.suc %0) | []⟩
+
+?16 [token=244, frozen=false, kept=false] = λ (x) → ⟨λ (x) → #Agda.Builtin.Nat.suc (@"Agda.Builtin.Nat._+_" %1 %0) | []⟩
+
+?17 [token=248, frozen=false, kept=false] = λ (x) → ⟨λ (x) → %1 | []⟩
+
+?18 [token=248, frozen=false, kept=false] = λ (x) → ⟨λ (x) → %0 | []⟩
+
+?19 [token=270, frozen=false, kept=false] = λ (x) → ⟨λ (x) → @lzero | []⟩
+
+?20 [token=270, frozen=false, kept=false] = λ (x) → ⟨λ (x) → @Agda.Builtin.Nat.Nat | []⟩
+
+?21 [token=312, frozen=false, kept=false] = λ (x) → ⟨λ (x) → @Agda.Builtin.Nat.Nat | []⟩
+
+?22 [token=312, frozen=false, kept=false] = λ (x) → ⟨λ (x) → @Agda.Builtin.Nat.Nat | []⟩
+
+?23 [token=312, frozen=false, kept=false] = λ (x) → ⟨λ (x) → @"Agda.Builtin.Nat._+_" %1 %0 | []⟩
+
+?24 [token=312, frozen=false, kept=false] = λ (x) → ⟨λ (x) → @"Agda.Builtin.Nat._+_" %0 %1 | []⟩
+
+?25 [token=324, frozen=false, kept=false] = λ (x) → ⟨λ (x) → %0 | []⟩

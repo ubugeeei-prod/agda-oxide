@@ -1,0 +1,3 @@
+== features/ch29_sort_system/ex09_function_into_set_not_prop.agda
+exit 1
+features/ch29_sort_system/ex09_function_into_set_not_prop.agda:13:12: typing: Set !=< Prop

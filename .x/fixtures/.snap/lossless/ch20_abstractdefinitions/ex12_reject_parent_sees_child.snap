@@ -1,0 +1,126 @@
+== features/ch20_abstractdefinitions/ex12_reject_parent_sees_child.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..458
+    comment/line_comment 0..53 "-- feature: abstract_definitions/scope_of_abstraction"
+    space/newline 53..54 "\n"
+    comment/line_comment 54..71 "-- expect: reject"
+    space/newline 71..72 "\n"
+    comment/line_comment 72..114 "-- agda-error: Child.y != zero of type Nat"
+    space/newline 114..115 "\n"
+    text/keyword 115..121 "module"
+    space/whitespace 121..122 " "
+    text/name 122..146 "ch20_abstractdefinitions"
+    text/dot 146..147 "."
+    text/name 147..176 "ex12_reject_parent_sees_child"
+    space/whitespace 176..177 " "
+    text/keyword 177..182 "where"
+    space/newline 182..183 "\n"
+    space/newline 183..184 "\n"
+    comment/line_comment 184..255 "-- A parent module cannot see into the abstract definitions of a child."
+    space/newline 255..256 "\n"
+    space/newline 256..257 "\n"
+    text/keyword 257..261 "open"
+    space/whitespace 261..262 " "
+    text/keyword 262..268 "import"
+    space/whitespace 268..269 " "
+    text/name 269..273 "Agda"
+    text/dot 273..274 "."
+    text/name 274..281 "Builtin"
+    text/dot 281..282 "."
+    text/name 282..285 "Nat"
+    space/newline 285..286 "\n"
+    text/keyword 286..290 "open"
+    space/whitespace 290..291 " "
+    text/keyword 291..297 "import"
+    space/whitespace 297..298 " "
+    text/name 298..302 "Agda"
+    text/dot 302..303 "."
+    text/name 303..310 "Builtin"
+    text/dot 310..311 "."
+    text/name 311..319 "Equality"
+    space/newline 319..320 "\n"
+    space/newline 320..321 "\n"
+    text/keyword 321..327 "module"
+    space/whitespace 327..328 " "
+    text/name 328..334 "Parent"
+    space/whitespace 334..335 " "
+    text/keyword 335..340 "where"
+    space/newline 340..341 "\n"
+    space/whitespace 341..343 "  "
+    text/keyword 343..349 "module"
+    space/whitespace 349..350 " "
+    text/name 350..355 "Child"
+    space/whitespace 355..356 " "
+    text/keyword 356..361 "where"
+    space/newline 361..362 "\n"
+    space/whitespace 362..366 "    "
+    text/keyword 366..374 "abstract"
+    space/newline 374..375 "\n"
+    space/whitespace 375..381 "      "
+    text/name 381..382 "y"
+    space/whitespace 382..383 " "
+    text/colon 383..384 ":"
+    space/whitespace 384..385 " "
+    text/name 385..388 "Nat"
+    space/newline 388..389 "\n"
+    space/whitespace 389..395 "      "
+    text/name 395..396 "y"
+    space/whitespace 396..397 " "
+    text/equals 397..398 "="
+    space/whitespace 398..399 " "
+    text/decimal 399..400 "0"
+    space/newline 400..401 "\n"
+    space/newline 401..402 "\n"
+    space/whitespace 402..404 "  "
+    text/keyword 404..412 "abstract"
+    space/newline 412..413 "\n"
+    space/whitespace 413..417 "    "
+    text/name 417..423 "y-is-0"
+    space/whitespace 423..424 " "
+    text/colon 424..425 ":"
+    space/whitespace 425..426 " "
+    text/name 426..431 "Child"
+    text/dot 431..432 "."
+    text/name 432..433 "y"
+    space/whitespace 433..434 " "
+    text/name 434..437 "\xe2\x89\xa1"
+    space/whitespace 437..438 " "
+    text/decimal 438..439 "0"
+    space/newline 439..440 "\n"
+    space/whitespace 440..444 "    "
+    text/name 444..450 "y-is-0"
+    space/whitespace 450..451 " "
+    text/equals 451..452 "="
+    space/whitespace 452..453 " "
+    text/name 453..457 "refl"
+    space/newline 457..458 "\n"
+concrete
+  module_header
+    name/ident 122..176
+  open_import anchor 257..261
+    module/ident 269..285
+  open_import anchor 286..290
+    module/ident 298..319
+  module anchor 321..327
+    name/ident 328..334
+    module anchor 343..349
+      name/ident 350..355
+      block abstract anchor 366..374
+        signature explicit anchor 381..382
+          name 381..382
+          type/ident 385..388
+        clause anchor 395..396
+          lhs/ident 395..396
+          rhs/literal 399..400
+    block abstract anchor 404..412
+      signature explicit anchor 417..423
+        name 417..423
+        type/raw_app 426..439
+          argument/ident 426..433
+          argument/ident 434..437
+          argument/literal 438..439
+      clause anchor 444..450
+        lhs/ident 444..450
+        rhs/ident 453..457

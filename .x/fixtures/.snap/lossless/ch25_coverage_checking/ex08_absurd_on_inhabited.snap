@@ -1,0 +1,91 @@
+== features/ch25_coverage_checking/ex08_absurd_on_inhabited.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..375
+    comment/line_comment 0..44 "-- feature: coverage_checking/absurd_pattern"
+    space/newline 44..45 "\n"
+    comment/line_comment 45..62 "-- expect: reject"
+    space/newline 62..63 "\n"
+    comment/line_comment 63..93 "-- agda-error: [ShouldBeEmpty]"
+    space/newline 93..94 "\n"
+    comment/line_comment 94..164 "-- An absurd pattern is only allowed when the type is evidently empty;"
+    space/newline 164..165 "\n"
+    comment/line_comment 165..227 "-- `Unit` has a constructor, so `()` cannot prove \xe2\x8a\xa5 from it."
+    space/newline 227..228 "\n"
+    text/keyword 228..234 "module"
+    space/whitespace 234..235 " "
+    text/name 235..257 "ch25_coverage_checking"
+    text/dot 257..258 "."
+    text/name 258..282 "ex08_absurd_on_inhabited"
+    space/whitespace 282..283 " "
+    text/keyword 283..288 "where"
+    space/newline 288..289 "\n"
+    space/newline 289..290 "\n"
+    text/keyword 290..294 "data"
+    space/whitespace 294..295 " "
+    text/name 295..298 "\xe2\x8a\xa5"
+    space/whitespace 298..299 " "
+    text/colon 299..300 ":"
+    space/whitespace 300..301 " "
+    text/name 301..304 "Set"
+    space/whitespace 304..305 " "
+    text/keyword 305..310 "where"
+    space/newline 310..311 "\n"
+    space/newline 311..312 "\n"
+    text/keyword 312..316 "data"
+    space/whitespace 316..317 " "
+    text/name 317..321 "Unit"
+    space/whitespace 321..322 " "
+    text/colon 322..323 ":"
+    space/whitespace 323..324 " "
+    text/name 324..327 "Set"
+    space/whitespace 327..328 " "
+    text/keyword 328..333 "where"
+    space/newline 333..334 "\n"
+    space/whitespace 334..336 "  "
+    text/name 336..340 "unit"
+    space/whitespace 340..341 " "
+    text/colon 341..342 ":"
+    space/whitespace 342..343 " "
+    text/name 343..347 "Unit"
+    space/newline 347..348 "\n"
+    space/newline 348..349 "\n"
+    text/name 349..352 "bad"
+    space/whitespace 352..353 " "
+    text/colon 353..354 ":"
+    space/whitespace 354..355 " "
+    text/name 355..359 "Unit"
+    space/whitespace 359..360 " "
+    text/arrow 360..363 "\xe2\x86\x92"
+    space/whitespace 363..364 " "
+    text/name 364..367 "\xe2\x8a\xa5"
+    space/newline 367..368 "\n"
+    text/name 368..371 "bad"
+    space/whitespace 371..372 " "
+    text/left_paren 372..373 "("
+    text/right_paren 373..374 ")"
+    space/newline 374..375 "\n"
+concrete
+  module_header
+    name/ident 235..282
+  data anchor 290..294
+    name 295..298
+    type/ident 301..304
+    constructors
+  data anchor 312..316
+    name 317..321
+    type/ident 324..327
+    constructors
+      signature explicit anchor 336..340
+        name 336..340
+        type/ident 343..347
+  signature explicit anchor 349..352
+    name 349..352
+    type/arrow 355..367
+      domain/ident 355..359
+      codomain/ident 364..367
+  clause anchor 368..371
+    lhs/raw_app 368..374
+      argument/ident 368..371
+      argument/absurd 372..374

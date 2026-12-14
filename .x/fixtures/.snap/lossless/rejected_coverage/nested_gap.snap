@@ -1,0 +1,272 @@
+== rejected/coverage/nested_gap.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..476
+    comment/line_comment 0..62 "-- Pinned Agda 2.8.0 rejects this module with [CoverageIssue]."
+    space/newline 62..63 "\n"
+    space/newline 63..64 "\n"
+    text/keyword 64..70 "module"
+    space/whitespace 70..71 " "
+    text/name 71..81 "nested_gap"
+    space/whitespace 81..82 " "
+    text/keyword 82..87 "where"
+    space/newline 87..88 "\n"
+    text/keyword 88..92 "open"
+    space/whitespace 92..93 " "
+    text/keyword 93..99 "import"
+    space/whitespace 99..100 " "
+    text/name 100..104 "Agda"
+    text/dot 104..105 "."
+    text/name 105..112 "Builtin"
+    text/dot 112..113 "."
+    text/name 113..116 "Nat"
+    space/whitespace 116..117 " "
+    text/keyword 117..122 "using"
+    space/whitespace 122..123 " "
+    text/left_paren 123..124 "("
+    text/name 124..128 "zero"
+    text/semicolon 128..129 ";"
+    space/whitespace 129..130 " "
+    text/name 130..133 "suc"
+    text/semicolon 133..134 ";"
+    space/whitespace 134..135 " "
+    text/name 135..138 "_+_"
+    text/semicolon 138..139 ";"
+    space/whitespace 139..140 " "
+    text/name 140..143 "_*_"
+    text/right_paren 143..144 ")"
+    space/whitespace 144..145 " "
+    text/keyword 145..153 "renaming"
+    space/whitespace 153..154 " "
+    text/left_paren 154..155 "("
+    text/name 155..158 "Nat"
+    space/whitespace 158..159 " "
+    text/name 159..161 "to"
+    space/whitespace 161..162 " "
+    text/name 162..165 "\xe2\x84\x95"
+    text/right_paren 165..166 ")"
+    space/newline 166..167 "\n"
+    text/keyword 167..171 "open"
+    space/whitespace 171..172 " "
+    text/keyword 172..178 "import"
+    space/whitespace 178..179 " "
+    text/name 179..183 "Agda"
+    text/dot 183..184 "."
+    text/name 184..191 "Builtin"
+    text/dot 191..192 "."
+    text/name 192..196 "Bool"
+    space/whitespace 196..197 " "
+    text/keyword 197..202 "using"
+    space/whitespace 202..203 " "
+    text/left_paren 203..204 "("
+    text/name 204..208 "Bool"
+    text/semicolon 208..209 ";"
+    space/whitespace 209..210 " "
+    text/name 210..214 "true"
+    text/semicolon 214..215 ";"
+    space/whitespace 215..216 " "
+    text/name 216..221 "false"
+    text/right_paren 221..222 ")"
+    space/newline 222..223 "\n"
+    text/keyword 223..227 "open"
+    space/whitespace 227..228 " "
+    text/keyword 228..234 "import"
+    space/whitespace 234..235 " "
+    text/name 235..239 "Agda"
+    text/dot 239..240 "."
+    text/name 240..247 "Builtin"
+    text/dot 247..248 "."
+    text/name 248..256 "Equality"
+    space/whitespace 256..257 " "
+    text/keyword 257..262 "using"
+    space/whitespace 262..263 " "
+    text/left_paren 263..264 "("
+    text/name 264..269 "_\xe2\x89\xa1_"
+    text/semicolon 269..270 ";"
+    space/whitespace 270..271 " "
+    text/name 271..275 "refl"
+    text/right_paren 275..276 ")"
+    space/newline 276..277 "\n"
+    text/keyword 277..281 "open"
+    space/whitespace 281..282 " "
+    text/keyword 282..288 "import"
+    space/whitespace 288..289 " "
+    text/name 289..293 "Agda"
+    text/dot 293..294 "."
+    text/name 294..301 "Builtin"
+    text/dot 301..302 "."
+    text/name 302..307 "Sigma"
+    space/newline 307..308 "\n"
+    text/keyword 308..312 "data"
+    space/whitespace 312..313 " "
+    text/name 313..316 "\xe2\x8a\xa5"
+    space/whitespace 316..317 " "
+    text/colon 317..318 ":"
+    space/whitespace 318..319 " "
+    text/name 319..322 "Set"
+    space/whitespace 322..323 " "
+    text/keyword 323..328 "where"
+    space/newline 328..329 "\n"
+    space/newline 329..330 "\n"
+    text/keyword 330..334 "data"
+    space/whitespace 334..335 " "
+    text/name 335..339 "Tree"
+    space/whitespace 339..340 " "
+    text/colon 340..341 ":"
+    space/whitespace 341..342 " "
+    text/name 342..345 "Set"
+    space/whitespace 345..346 " "
+    text/keyword 346..351 "where"
+    space/newline 351..352 "\n"
+    space/whitespace 352..354 "  "
+    text/name 354..358 "leaf"
+    space/whitespace 358..359 " "
+    text/colon 359..360 ":"
+    space/whitespace 360..361 " "
+    text/name 361..365 "Tree"
+    space/newline 365..366 "\n"
+    space/whitespace 366..368 "  "
+    text/name 368..372 "node"
+    space/whitespace 372..373 " "
+    text/colon 373..374 ":"
+    space/whitespace 374..375 " "
+    text/name 375..379 "Tree"
+    space/whitespace 379..380 " "
+    text/arrow 380..383 "\xe2\x86\x92"
+    space/whitespace 383..384 " "
+    text/name 384..388 "Tree"
+    space/whitespace 388..389 " "
+    text/arrow 389..392 "\xe2\x86\x92"
+    space/whitespace 392..393 " "
+    text/name 393..397 "Tree"
+    space/newline 397..398 "\n"
+    space/newline 398..399 "\n"
+    text/name 399..400 "f"
+    space/whitespace 400..401 " "
+    text/colon 401..402 ":"
+    space/whitespace 402..403 " "
+    text/name 403..407 "Tree"
+    space/whitespace 407..408 " "
+    text/arrow 408..411 "\xe2\x86\x92"
+    space/whitespace 411..412 " "
+    text/name 412..415 "\xe2\x84\x95"
+    space/newline 415..416 "\n"
+    text/name 416..417 "f"
+    space/whitespace 417..418 " "
+    text/name 418..422 "leaf"
+    space/whitespace 422..423 " "
+    text/equals 423..424 "="
+    space/whitespace 424..425 " "
+    text/decimal 425..426 "0"
+    space/newline 426..427 "\n"
+    text/name 427..428 "f"
+    space/whitespace 428..429 " "
+    text/left_paren 429..430 "("
+    text/name 430..434 "node"
+    space/whitespace 434..435 " "
+    text/name 435..439 "leaf"
+    space/whitespace 439..440 " "
+    text/underscore 440..441 "_"
+    text/right_paren 441..442 ")"
+    space/whitespace 442..443 " "
+    text/equals 443..444 "="
+    space/whitespace 444..445 " "
+    text/decimal 445..446 "1"
+    space/newline 446..447 "\n"
+    text/name 447..448 "f"
+    space/whitespace 448..449 " "
+    text/left_paren 449..450 "("
+    text/name 450..454 "node"
+    space/whitespace 454..455 " "
+    text/left_paren 455..456 "("
+    text/name 456..460 "node"
+    space/whitespace 460..461 " "
+    text/underscore 461..462 "_"
+    space/whitespace 462..463 " "
+    text/underscore 463..464 "_"
+    text/right_paren 464..465 ")"
+    space/whitespace 465..466 " "
+    text/name 466..470 "leaf"
+    text/right_paren 470..471 ")"
+    space/whitespace 471..472 " "
+    text/equals 472..473 "="
+    space/whitespace 473..474 " "
+    text/decimal 474..475 "2"
+    space/newline 475..476 "\n"
+concrete
+  module_header
+    name/ident 71..81
+  open_import anchor 88..92
+    module/ident 100..116
+    using
+      name 124..128
+      name 130..133
+      name 135..138
+      name 140..143
+    renaming
+      from 155..158
+      to 162..165
+  open_import anchor 167..171
+    module/ident 179..196
+    using
+      name 204..208
+      name 210..214
+      name 216..221
+  open_import anchor 223..227
+    module/ident 235..256
+    using
+      name 264..269
+      name 271..275
+  open_import anchor 277..281
+    module/ident 289..307
+  data anchor 308..312
+    name 313..316
+    type/ident 319..322
+    constructors
+  data anchor 330..334
+    name 335..339
+    type/ident 342..345
+    constructors
+      signature explicit anchor 354..358
+        name 354..358
+        type/ident 361..365
+      signature explicit anchor 368..372
+        name 368..372
+        type/arrow 375..397
+          domain/ident 375..379
+          codomain/arrow 384..397
+            domain/ident 384..388
+            codomain/ident 393..397
+  signature explicit anchor 399..400
+    name 399..400
+    type/arrow 403..415
+      domain/ident 403..407
+      codomain/ident 412..415
+  clause anchor 416..417
+    lhs/raw_app 416..422
+      argument/ident 416..417
+      argument/ident 418..422
+    rhs/literal 425..426
+  clause anchor 427..428
+    lhs/raw_app 427..442
+      argument/ident 427..428
+      argument/paren 429..442
+        body/raw_app 430..441
+          argument/ident 430..434
+          argument/ident 435..439
+          argument/underscore 440..441
+    rhs/literal 445..446
+  clause anchor 447..448
+    lhs/raw_app 447..471
+      argument/ident 447..448
+      argument/paren 449..471
+        body/raw_app 450..470
+          argument/ident 450..454
+          argument/paren 455..465
+            body/raw_app 456..464
+              argument/ident 456..460
+              argument/underscore 461..462
+              argument/underscore 463..464
+          argument/ident 466..470
+    rhs/literal 474..475

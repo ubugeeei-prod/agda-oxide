@@ -1,0 +1,3 @@
+== rejected/termination/nested_call_loop.agda
+exit 1
+rejected/termination/nested_call_loop.agda:9:1: typing: termination checking failed for ack: a recursive call does not decrease any argument

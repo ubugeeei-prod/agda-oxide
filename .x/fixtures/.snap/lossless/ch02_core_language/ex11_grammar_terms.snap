@@ -1,0 +1,253 @@
+== features/ch02_core_language/ex11_grammar_terms.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..514
+    comment/line_comment 0..33 "-- feature: core_language/grammar"
+    space/newline 33..34 "\n"
+    comment/line_comment 34..51 "-- expect: accept"
+    space/newline 51..52 "\n"
+    text/keyword 52..58 "module"
+    space/whitespace 58..59 " "
+    text/name 59..77 "ch02_core_language"
+    text/dot 77..78 "."
+    text/name 78..96 "ex11_grammar_terms"
+    space/whitespace 96..97 " "
+    text/keyword 97..102 "where"
+    space/newline 102..103 "\n"
+    space/newline 103..104 "\n"
+    comment/line_comment 104..170 "-- One example of each term former in the core grammar: variables,"
+    space/newline 170..171 "\n"
+    comment/line_comment 171..242 "-- lambdas, defined functions, function spaces, data types, constructor"
+    space/newline 242..243 "\n"
+    comment/line_comment 243..270 "-- applications, and sorts."
+    space/newline 270..271 "\n"
+    space/newline 271..272 "\n"
+    text/keyword 272..276 "data"
+    space/whitespace 276..277 " "
+    text/name 277..281 "Wrap"
+    space/whitespace 281..282 " "
+    text/left_paren 282..283 "("
+    text/name 283..284 "A"
+    space/whitespace 284..285 " "
+    text/colon 285..286 ":"
+    space/whitespace 286..287 " "
+    text/name 287..290 "Set"
+    text/right_paren 290..291 ")"
+    space/whitespace 291..292 " "
+    text/colon 292..293 ":"
+    space/whitespace 293..294 " "
+    text/name 294..297 "Set"
+    space/whitespace 297..298 " "
+    text/keyword 298..303 "where"
+    space/newline 303..304 "\n"
+    space/whitespace 304..306 "  "
+    text/name 306..310 "wrap"
+    space/whitespace 310..311 " "
+    text/colon 311..312 ":"
+    space/whitespace 312..313 " "
+    text/name 313..314 "A"
+    space/whitespace 314..315 " "
+    text/arrow 315..318 "\xe2\x86\x92"
+    space/whitespace 318..319 " "
+    text/name 319..323 "Wrap"
+    space/whitespace 323..324 " "
+    text/name 324..325 "A"
+    space/newline 325..326 "\n"
+    space/newline 326..327 "\n"
+    text/name 327..332 "apply"
+    space/whitespace 332..333 " "
+    text/colon 333..334 ":"
+    space/whitespace 334..335 " "
+    text/left_paren 335..336 "("
+    text/name 336..337 "A"
+    space/whitespace 337..338 " "
+    text/colon 338..339 ":"
+    space/whitespace 339..340 " "
+    text/name 340..343 "Set"
+    text/right_paren 343..344 ")"
+    space/whitespace 344..345 " "
+    text/arrow 345..348 "\xe2\x86\x92"
+    space/whitespace 348..349 " "
+    text/left_paren 349..350 "("
+    text/name 350..351 "B"
+    space/whitespace 351..352 " "
+    text/colon 352..353 ":"
+    space/whitespace 353..354 " "
+    text/name 354..357 "Set"
+    text/right_paren 357..358 ")"
+    space/whitespace 358..359 " "
+    text/arrow 359..362 "\xe2\x86\x92"
+    space/whitespace 362..363 " "
+    text/left_paren 363..364 "("
+    text/name 364..365 "A"
+    space/whitespace 365..366 " "
+    text/arrow 366..369 "\xe2\x86\x92"
+    space/whitespace 369..370 " "
+    text/name 370..371 "B"
+    text/right_paren 371..372 ")"
+    space/whitespace 372..373 " "
+    text/arrow 373..376 "\xe2\x86\x92"
+    space/whitespace 376..377 " "
+    text/name 377..378 "A"
+    space/whitespace 378..379 " "
+    text/arrow 379..382 "\xe2\x86\x92"
+    space/whitespace 382..383 " "
+    text/name 383..384 "B"
+    space/newline 384..385 "\n"
+    text/name 385..390 "apply"
+    space/whitespace 390..391 " "
+    text/name 391..392 "A"
+    space/whitespace 392..393 " "
+    text/name 393..394 "B"
+    space/whitespace 394..395 " "
+    text/name 395..396 "f"
+    space/whitespace 396..397 " "
+    text/name 397..398 "x"
+    space/whitespace 398..399 " "
+    text/equals 399..400 "="
+    space/whitespace 400..401 " "
+    text/name 401..402 "f"
+    space/whitespace 402..403 " "
+    text/name 403..404 "x"
+    space/newline 404..405 "\n"
+    space/newline 405..406 "\n"
+    text/name 406..413 "example"
+    space/whitespace 413..414 " "
+    text/colon 414..415 ":"
+    space/whitespace 415..416 " "
+    text/left_paren 416..417 "("
+    text/name 417..418 "A"
+    space/whitespace 418..419 " "
+    text/colon 419..420 ":"
+    space/whitespace 420..421 " "
+    text/name 421..424 "Set"
+    text/right_paren 424..425 ")"
+    space/whitespace 425..426 " "
+    text/arrow 426..429 "\xe2\x86\x92"
+    space/whitespace 429..430 " "
+    text/name 430..431 "A"
+    space/whitespace 431..432 " "
+    text/arrow 432..435 "\xe2\x86\x92"
+    space/whitespace 435..436 " "
+    text/name 436..440 "Wrap"
+    space/whitespace 440..441 " "
+    text/name 441..442 "A"
+    space/newline 442..443 "\n"
+    text/name 443..450 "example"
+    space/whitespace 450..451 " "
+    text/equals 451..452 "="
+    space/whitespace 452..453 " "
+    text/lambda 453..455 "\xce\xbb"
+    space/whitespace 455..456 " "
+    text/name 456..457 "A"
+    space/whitespace 457..458 " "
+    text/name 458..459 "x"
+    space/whitespace 459..460 " "
+    text/arrow 460..463 "\xe2\x86\x92"
+    space/whitespace 463..464 " "
+    text/name 464..469 "apply"
+    space/whitespace 469..470 " "
+    text/name 470..471 "A"
+    space/whitespace 471..472 " "
+    text/left_paren 472..473 "("
+    text/name 473..477 "Wrap"
+    space/whitespace 477..478 " "
+    text/name 478..479 "A"
+    text/right_paren 479..480 ")"
+    space/whitespace 480..481 " "
+    text/name 481..485 "wrap"
+    space/whitespace 485..486 " "
+    text/name 486..487 "x"
+    space/newline 487..488 "\n"
+    space/newline 488..489 "\n"
+    text/name 489..493 "sort"
+    space/whitespace 493..494 " "
+    text/colon 494..495 ":"
+    space/whitespace 495..496 " "
+    text/name 496..502 "Set\xe2\x82\x81"
+    space/newline 502..503 "\n"
+    text/name 503..507 "sort"
+    space/whitespace 507..508 " "
+    text/equals 508..509 "="
+    space/whitespace 509..510 " "
+    text/name 510..513 "Set"
+    space/newline 513..514 "\n"
+concrete
+  module_header
+    name/ident 59..96
+  data anchor 272..276
+    name 277..281
+    binding explicit
+      name 283..284
+      type/ident 287..290
+    type/ident 294..297
+    constructors
+      signature explicit anchor 306..310
+        name 306..310
+        type/arrow 313..325
+          domain/ident 313..314
+          codomain/raw_app 319..325
+            argument/ident 319..323
+            argument/ident 324..325
+  signature explicit anchor 327..332
+    name 327..332
+    type/pi 335..384
+      binding explicit
+        name 336..337
+        type/ident 340..343
+      body/pi 349..384
+        binding explicit
+          name 350..351
+          type/ident 354..357
+        body/arrow 363..384
+          domain/paren 363..372
+            body/arrow 364..371
+              domain/ident 364..365
+              codomain/ident 370..371
+          codomain/arrow 377..384
+            domain/ident 377..378
+            codomain/ident 383..384
+  clause anchor 385..390
+    lhs/raw_app 385..398
+      argument/ident 385..390
+      argument/ident 391..392
+      argument/ident 393..394
+      argument/ident 395..396
+      argument/ident 397..398
+    rhs/raw_app 401..404
+      argument/ident 401..402
+      argument/ident 403..404
+  signature explicit anchor 406..413
+    name 406..413
+    type/pi 416..442
+      binding explicit
+        name 417..418
+        type/ident 421..424
+      body/arrow 430..442
+        domain/ident 430..431
+        codomain/raw_app 436..442
+          argument/ident 436..440
+          argument/ident 441..442
+  clause anchor 443..450
+    lhs/ident 443..450
+    rhs/lambda 453..487
+      binding explicit
+        name 456..457
+      binding explicit
+        name 458..459
+      body/raw_app 464..487
+        argument/ident 464..469
+        argument/ident 470..471
+        argument/paren 472..480
+          body/raw_app 473..479
+            argument/ident 473..477
+            argument/ident 478..479
+        argument/ident 481..485
+        argument/ident 486..487
+  signature explicit anchor 489..493
+    name 489..493
+    type/ident 496..502
+  clause anchor 503..507
+    lhs/ident 503..507
+    rhs/ident 510..513

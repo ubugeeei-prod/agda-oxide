@@ -1,0 +1,3 @@
+== features/ch42_coinduction/ex20_delay_inside_index.agda
+exit 1
+features/ch42_coinduction/ex20_delay_inside_index.agda:1:1: native: expected a top-level main

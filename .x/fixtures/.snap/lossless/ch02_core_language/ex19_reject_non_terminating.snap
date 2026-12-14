@@ -1,0 +1,80 @@
+== features/ch02_core_language/ex19_reject_non_terminating.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..381
+    comment/line_comment 0..41 "-- feature: core_language/internal syntax"
+    space/newline 41..42 "\n"
+    comment/line_comment 42..59 "-- expect: reject"
+    space/newline 59..60 "\n"
+    comment/line_comment 60..131 "-- agda-error: Termination checking failed for the following functions:"
+    space/newline 131..132 "\n"
+    text/keyword 132..138 "module"
+    space/whitespace 138..139 " "
+    text/name 139..157 "ch02_core_language"
+    text/dot 157..158 "."
+    text/name 158..185 "ex19_reject_non_terminating"
+    space/whitespace 185..186 " "
+    text/keyword 186..191 "where"
+    space/newline 191..192 "\n"
+    space/newline 192..193 "\n"
+    comment/line_comment 193..266 "-- The safety checks include termination checking: `loop` calls itself on"
+    space/newline 266..267 "\n"
+    comment/line_comment 267..308 "-- an argument that does not get smaller."
+    space/newline 308..309 "\n"
+    space/newline 309..310 "\n"
+    text/keyword 310..314 "open"
+    space/whitespace 314..315 " "
+    text/keyword 315..321 "import"
+    space/whitespace 321..322 " "
+    text/name 322..326 "Agda"
+    text/dot 326..327 "."
+    text/name 327..334 "Builtin"
+    text/dot 334..335 "."
+    text/name 335..338 "Nat"
+    space/newline 338..339 "\n"
+    space/newline 339..340 "\n"
+    text/name 340..344 "loop"
+    space/whitespace 344..345 " "
+    text/colon 345..346 ":"
+    space/whitespace 346..347 " "
+    text/name 347..350 "Nat"
+    space/whitespace 350..351 " "
+    text/arrow 351..354 "\xe2\x86\x92"
+    space/whitespace 354..355 " "
+    text/name 355..358 "Nat"
+    space/newline 358..359 "\n"
+    text/name 359..363 "loop"
+    space/whitespace 363..364 " "
+    text/name 364..365 "n"
+    space/whitespace 365..366 " "
+    text/equals 366..367 "="
+    space/whitespace 367..368 " "
+    text/name 368..372 "loop"
+    space/whitespace 372..373 " "
+    text/left_paren 373..374 "("
+    text/name 374..377 "suc"
+    space/whitespace 377..378 " "
+    text/name 378..379 "n"
+    text/right_paren 379..380 ")"
+    space/newline 380..381 "\n"
+concrete
+  module_header
+    name/ident 139..185
+  open_import anchor 310..314
+    module/ident 322..338
+  signature explicit anchor 340..344
+    name 340..344
+    type/arrow 347..358
+      domain/ident 347..350
+      codomain/ident 355..358
+  clause anchor 359..363
+    lhs/raw_app 359..365
+      argument/ident 359..363
+      argument/ident 364..365
+    rhs/raw_app 368..380
+      argument/ident 368..372
+      argument/paren 373..380
+        body/raw_app 374..379
+          argument/ident 374..377
+          argument/ident 378..379

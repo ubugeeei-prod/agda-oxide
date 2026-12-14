@@ -1,0 +1,3 @@
+== features/ch05_implicit_arguments/ex15_implicit_quantifier_notation.agda
+exit 1
+features/ch05_implicit_arguments/ex15_implicit_quantifier_notation.agda:1:1: native: expected a top-level main

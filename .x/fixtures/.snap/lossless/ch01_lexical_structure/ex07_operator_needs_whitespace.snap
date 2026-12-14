@@ -1,0 +1,102 @@
+== features/ch01_lexical_structure/ex07_operator_needs_whitespace.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..383
+    comment/line_comment 0..35 "-- feature: lexical_structure/names"
+    space/newline 35..36 "\n"
+    comment/line_comment 36..53 "-- expect: accept"
+    space/newline 53..54 "\n"
+    text/keyword 54..60 "module"
+    space/whitespace 60..61 " "
+    text/name 61..83 "ch01_lexical_structure"
+    text/dot 83..84 "."
+    text/name 84..114 "ex07_operator_needs_whitespace"
+    space/whitespace 114..115 " "
+    text/keyword 115..120 "where"
+    space/newline 120..121 "\n"
+    space/newline 121..122 "\n"
+    comment/line_comment 122..193 "-- Most character sequences are names, so `1+2` is one identifier while"
+    space/newline 193..194 "\n"
+    comment/line_comment 194..263 "-- `1 + 2` applies the operator `_+_`. Both can coexist in one scope."
+    space/newline 263..264 "\n"
+    space/newline 264..265 "\n"
+    text/keyword 265..269 "open"
+    space/whitespace 269..270 " "
+    text/keyword 270..276 "import"
+    space/whitespace 276..277 " "
+    text/name 277..281 "Agda"
+    text/dot 281..282 "."
+    text/name 282..289 "Builtin"
+    text/dot 289..290 "."
+    text/name 290..293 "Nat"
+    space/newline 293..294 "\n"
+    text/keyword 294..298 "open"
+    space/whitespace 298..299 " "
+    text/keyword 299..305 "import"
+    space/whitespace 305..306 " "
+    text/name 306..310 "Agda"
+    text/dot 310..311 "."
+    text/name 311..318 "Builtin"
+    text/dot 318..319 "."
+    text/name 319..327 "Equality"
+    space/newline 327..328 "\n"
+    space/newline 328..329 "\n"
+    text/name 329..332 "1+2"
+    space/whitespace 332..333 " "
+    text/colon 333..334 ":"
+    space/whitespace 334..335 " "
+    text/name 335..338 "Nat"
+    space/newline 338..339 "\n"
+    text/name 339..342 "1+2"
+    space/whitespace 342..343 " "
+    text/equals 343..344 "="
+    space/whitespace 344..345 " "
+    text/decimal 345..346 "1"
+    space/whitespace 346..347 " "
+    text/name 347..348 "+"
+    space/whitespace 348..349 " "
+    text/decimal 349..350 "2"
+    space/newline 350..351 "\n"
+    space/newline 351..352 "\n"
+    text/name 352..357 "three"
+    space/whitespace 357..358 " "
+    text/colon 358..359 ":"
+    space/whitespace 359..360 " "
+    text/name 360..363 "1+2"
+    space/whitespace 363..364 " "
+    text/name 364..367 "\xe2\x89\xa1"
+    space/whitespace 367..368 " "
+    text/decimal 368..369 "3"
+    space/newline 369..370 "\n"
+    text/name 370..375 "three"
+    space/whitespace 375..376 " "
+    text/equals 376..377 "="
+    space/whitespace 377..378 " "
+    text/name 378..382 "refl"
+    space/newline 382..383 "\n"
+concrete
+  module_header
+    name/ident 61..114
+  open_import anchor 265..269
+    module/ident 277..293
+  open_import anchor 294..298
+    module/ident 306..327
+  signature explicit anchor 329..332
+    name 329..332
+    type/ident 335..338
+  clause anchor 339..342
+    lhs/ident 339..342
+    rhs/raw_app 345..350
+      argument/literal 345..346
+      argument/ident 347..348
+      argument/literal 349..350
+  signature explicit anchor 352..357
+    name 352..357
+    type/raw_app 360..369
+      argument/ident 360..363
+      argument/ident 364..367
+      argument/literal 368..369
+  clause anchor 370..375
+    lhs/ident 370..375
+    rhs/ident 378..382

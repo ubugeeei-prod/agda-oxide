@@ -1,0 +1,128 @@
+== features/ch27_positivity_checking/ex09_through_wrapper.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..414
+    comment/line_comment 0..39 "-- feature: positivity_checking/records"
+    space/newline 39..40 "\n"
+    comment/line_comment 40..57 "-- expect: reject"
+    space/newline 57..58 "\n"
+    comment/line_comment 58..94 "-- agda-error: [NotStrictlyPositive]"
+    space/newline 94..95 "\n"
+    comment/line_comment 95..170 "-- A record parameter used negatively in a field makes an occurrence in the"
+    space/newline 170..171 "\n"
+    comment/line_comment 171..201 "-- record's argument negative."
+    space/newline 201..202 "\n"
+    text/keyword 202..208 "module"
+    space/whitespace 208..209 " "
+    text/name 209..233 "ch27_positivity_checking"
+    text/dot 233..234 "."
+    text/name 234..254 "ex09_through_wrapper"
+    space/whitespace 254..255 " "
+    text/keyword 255..260 "where"
+    space/newline 260..261 "\n"
+    space/newline 261..262 "\n"
+    text/keyword 262..266 "data"
+    space/whitespace 266..267 " "
+    text/name 267..270 "\xe2\x8a\xa5"
+    space/whitespace 270..271 " "
+    text/colon 271..272 ":"
+    space/whitespace 272..273 " "
+    text/name 273..276 "Set"
+    space/whitespace 276..277 " "
+    text/keyword 277..282 "where"
+    space/newline 282..283 "\n"
+    space/newline 283..284 "\n"
+    text/keyword 284..290 "record"
+    space/whitespace 290..291 " "
+    text/name 291..297 "Reader"
+    space/whitespace 297..298 " "
+    text/left_paren 298..299 "("
+    text/name 299..300 "A"
+    space/whitespace 300..301 " "
+    text/colon 301..302 ":"
+    space/whitespace 302..303 " "
+    text/name 303..306 "Set"
+    text/right_paren 306..307 ")"
+    space/whitespace 307..308 " "
+    text/colon 308..309 ":"
+    space/whitespace 309..310 " "
+    text/name 310..313 "Set"
+    space/whitespace 313..314 " "
+    text/keyword 314..319 "where"
+    space/newline 319..320 "\n"
+    space/whitespace 320..322 "  "
+    text/keyword 322..333 "constructor"
+    space/whitespace 333..334 " "
+    text/name 334..340 "reader"
+    space/newline 340..341 "\n"
+    space/whitespace 341..343 "  "
+    text/keyword 343..348 "field"
+    space/whitespace 348..349 " "
+    text/name 349..352 "run"
+    space/whitespace 352..353 " "
+    text/colon 353..354 ":"
+    space/whitespace 354..355 " "
+    text/name 355..356 "A"
+    space/whitespace 356..357 " "
+    text/arrow 357..360 "\xe2\x86\x92"
+    space/whitespace 360..361 " "
+    text/name 361..364 "\xe2\x8a\xa5"
+    space/newline 364..365 "\n"
+    space/newline 365..366 "\n"
+    text/keyword 366..370 "data"
+    space/whitespace 370..371 " "
+    text/name 371..374 "Bad"
+    space/whitespace 374..375 " "
+    text/colon 375..376 ":"
+    space/whitespace 376..377 " "
+    text/name 377..380 "Set"
+    space/whitespace 380..381 " "
+    text/keyword 381..386 "where"
+    space/newline 386..387 "\n"
+    space/whitespace 387..389 "  "
+    text/name 389..392 "bad"
+    space/whitespace 392..393 " "
+    text/colon 393..394 ":"
+    space/whitespace 394..395 " "
+    text/name 395..401 "Reader"
+    space/whitespace 401..402 " "
+    text/name 402..405 "Bad"
+    space/whitespace 405..406 " "
+    text/arrow 406..409 "\xe2\x86\x92"
+    space/whitespace 409..410 " "
+    text/name 410..413 "Bad"
+    space/newline 413..414 "\n"
+concrete
+  module_header
+    name/ident 209..254
+  data anchor 262..266
+    name 267..270
+    type/ident 273..276
+    constructors
+  record anchor 284..290
+    name 291..297
+    binding explicit
+      name 299..300
+      type/ident 303..306
+    type/ident 310..313
+    record_body
+      record_constructor anchor 322..333
+        name 334..340
+      block field anchor 343..348
+        signature explicit anchor 349..352
+          name 349..352
+          type/arrow 355..364
+            domain/ident 355..356
+            codomain/ident 361..364
+  data anchor 366..370
+    name 371..374
+    type/ident 377..380
+    constructors
+      signature explicit anchor 389..392
+        name 389..392
+        type/arrow 395..413
+          domain/raw_app 395..405
+            argument/ident 395..401
+            argument/ident 402..405
+          codomain/ident 410..413

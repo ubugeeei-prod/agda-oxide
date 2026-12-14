@@ -1,0 +1,218 @@
+== features/ch14_mixfix_operators/ex20_telescope_fixity_workaround.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..508
+    comment/line_comment 0..52 "-- feature: mixfix_operators/operators_in_telescopes"
+    space/newline 52..53 "\n"
+    comment/line_comment 53..70 "-- expect: accept"
+    space/newline 70..71 "\n"
+    text/keyword 71..77 "module"
+    space/whitespace 77..78 " "
+    text/name 78..99 "ch14_mixfix_operators"
+    text/dot 99..100 "."
+    text/name 100..132 "ex20_telescope_fixity_workaround"
+    space/whitespace 132..133 " "
+    text/keyword 133..138 "where"
+    space/newline 138..139 "\n"
+    space/newline 139..140 "\n"
+    comment/line_comment 140..211 "-- The workaround from the manual: a `let` in the telescope rebinds the"
+    space/newline 211..212 "\n"
+    comment/line_comment 212..259 "-- operator together with a fixity declaration."
+    space/newline 259..260 "\n"
+    space/newline 260..261 "\n"
+    text/keyword 261..265 "open"
+    space/whitespace 265..266 " "
+    text/keyword 266..272 "import"
+    space/whitespace 272..273 " "
+    text/name 273..277 "Agda"
+    text/dot 277..278 "."
+    text/name 278..285 "Builtin"
+    text/dot 285..286 "."
+    text/name 286..289 "Nat"
+    space/newline 289..290 "\n"
+    text/keyword 290..294 "open"
+    space/whitespace 294..295 " "
+    text/keyword 295..301 "import"
+    space/whitespace 301..302 " "
+    text/name 302..306 "Agda"
+    text/dot 306..307 "."
+    text/name 307..314 "Builtin"
+    text/dot 314..315 "."
+    text/name 315..323 "Equality"
+    space/newline 323..324 "\n"
+    space/newline 324..325 "\n"
+    text/keyword 325..331 "module"
+    space/whitespace 331..332 " "
+    text/name 332..336 "Sums"
+    space/whitespace 336..337 " "
+    text/left_brace 337..338 "{"
+    text/name 338..339 "A"
+    space/whitespace 339..340 " "
+    text/colon 340..341 ":"
+    space/whitespace 341..342 " "
+    text/name 342..345 "Set"
+    text/right_brace 345..346 "}"
+    space/whitespace 346..347 " "
+    text/left_paren 347..348 "("
+    text/name 348..351 "_+_"
+    space/whitespace 351..352 " "
+    text/colon 352..353 ":"
+    space/whitespace 353..354 " "
+    text/name 354..355 "A"
+    space/whitespace 355..356 " "
+    text/arrow 356..359 "\xe2\x86\x92"
+    space/whitespace 359..360 " "
+    text/name 360..361 "A"
+    space/whitespace 361..362 " "
+    text/arrow 362..365 "\xe2\x86\x92"
+    space/whitespace 365..366 " "
+    text/name 366..367 "A"
+    text/right_paren 367..368 ")"
+    space/whitespace 368..369 " "
+    text/left_paren 369..370 "("
+    text/keyword 370..373 "let"
+    space/whitespace 373..374 " "
+    text/keyword 374..380 "infixl"
+    space/whitespace 380..381 " "
+    text/decimal 381..382 "5"
+    space/whitespace 382..383 " "
+    text/name 383..386 "_+_"
+    text/semicolon 386..387 ";"
+    space/whitespace 387..388 " "
+    text/name 388..391 "_+_"
+    space/whitespace 391..392 " "
+    text/equals 392..393 "="
+    space/whitespace 393..394 " "
+    text/name 394..397 "_+_"
+    text/right_paren 397..398 ")"
+    space/whitespace 398..399 " "
+    text/keyword 399..404 "where"
+    space/newline 404..405 "\n"
+    space/whitespace 405..407 "  "
+    text/name 407..411 "sum3"
+    space/whitespace 411..412 " "
+    text/colon 412..413 ":"
+    space/whitespace 413..414 " "
+    text/name 414..415 "A"
+    space/whitespace 415..416 " "
+    text/arrow 416..419 "\xe2\x86\x92"
+    space/whitespace 419..420 " "
+    text/name 420..421 "A"
+    space/whitespace 421..422 " "
+    text/arrow 422..425 "\xe2\x86\x92"
+    space/whitespace 425..426 " "
+    text/name 426..427 "A"
+    space/whitespace 427..428 " "
+    text/arrow 428..431 "\xe2\x86\x92"
+    space/whitespace 431..432 " "
+    text/name 432..433 "A"
+    space/newline 433..434 "\n"
+    space/whitespace 434..436 "  "
+    text/name 436..440 "sum3"
+    space/whitespace 440..441 " "
+    text/name 441..442 "a"
+    space/whitespace 442..443 " "
+    text/name 443..444 "b"
+    space/whitespace 444..445 " "
+    text/name 445..446 "c"
+    space/whitespace 446..447 " "
+    text/equals 447..448 "="
+    space/whitespace 448..449 " "
+    text/name 449..450 "a"
+    space/whitespace 450..451 " "
+    text/name 451..452 "+"
+    space/whitespace 452..453 " "
+    text/name 453..454 "b"
+    space/whitespace 454..455 " "
+    text/name 455..456 "+"
+    space/whitespace 456..457 " "
+    text/name 457..458 "c"
+    space/newline 458..459 "\n"
+    space/newline 459..460 "\n"
+    text/name 460..465 "minus"
+    space/whitespace 465..466 " "
+    text/colon 466..467 ":"
+    space/whitespace 467..468 " "
+    text/name 468..472 "Sums"
+    text/dot 472..473 "."
+    text/name 473..477 "sum3"
+    space/whitespace 477..478 " "
+    text/name 478..481 "_-_"
+    space/whitespace 481..482 " "
+    text/decimal 482..484 "10"
+    space/whitespace 484..485 " "
+    text/decimal 485..486 "3"
+    space/whitespace 486..487 " "
+    text/decimal 487..488 "2"
+    space/whitespace 488..489 " "
+    text/name 489..492 "\xe2\x89\xa1"
+    space/whitespace 492..493 " "
+    text/decimal 493..494 "5"
+    space/newline 494..495 "\n"
+    text/name 495..500 "minus"
+    space/whitespace 500..501 " "
+    text/equals 501..502 "="
+    space/whitespace 502..503 " "
+    text/name 503..507 "refl"
+    space/newline 507..508 "\n"
+concrete
+  module_header
+    name/ident 78..132
+  open_import anchor 261..265
+    module/ident 273..289
+  open_import anchor 290..294
+    module/ident 302..323
+  module anchor 325..331
+    name/ident 332..336
+    binding implicit
+      name 338..339
+      type/ident 342..345
+    binding explicit
+      name 348..351
+      type/arrow 354..367
+        domain/ident 354..355
+        codomain/arrow 360..367
+          domain/ident 360..361
+          codomain/ident 366..367
+    binding explicit
+      let 370..373
+      fixity left 5 anchor 374..380
+        name 383..386
+      clause anchor 388..391
+        lhs/ident 388..391
+        rhs/ident 394..397
+    signature explicit anchor 407..411
+      name 407..411
+      type/arrow 414..433
+        domain/ident 414..415
+        codomain/arrow 420..433
+          domain/ident 420..421
+          codomain/arrow 426..433
+            domain/ident 426..427
+            codomain/ident 432..433
+    clause anchor 436..440
+      lhs/raw_app 436..446
+        argument/ident 436..440
+        argument/ident 441..442
+        argument/ident 443..444
+        argument/ident 445..446
+      rhs/raw_app 449..458
+        argument/ident 449..450
+        argument/ident 451..452
+        argument/ident 453..454
+        argument/ident 455..456
+        argument/ident 457..458
+  signature explicit anchor 460..465
+    name 460..465
+    type/raw_app 468..494
+      argument/ident 468..477
+      argument/ident 478..481
+      argument/literal 482..484
+      argument/literal 485..486
+      argument/literal 487..488
+      argument/ident 489..492
+      argument/literal 493..494
+  clause anchor 495..500
+    lhs/ident 495..500
+    rhs/ident 503..507

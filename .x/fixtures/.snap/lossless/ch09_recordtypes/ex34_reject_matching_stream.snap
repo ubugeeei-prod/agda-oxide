@@ -1,0 +1,152 @@
+== features/ch09_recordtypes/ex34_reject_matching_stream.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..432
+    comment/pragma 0..29 "{-# OPTIONS --guardedness #-}"
+    space/newline 29..30 "\n"
+    comment/line_comment 30..73 "-- feature: recordtypes/coinductive records"
+    space/newline 73..74 "\n"
+    comment/line_comment 74..91 "-- expect: reject"
+    space/newline 91..92 "\n"
+    comment/line_comment 92..159 "-- agda-error: Pattern matching on coinductive types is not allowed"
+    space/newline 159..160 "\n"
+    text/keyword 160..166 "module"
+    space/whitespace 166..167 " "
+    text/name 167..183 "ch09_recordtypes"
+    text/dot 183..184 "."
+    text/name 184..211 "ex34_reject_matching_stream"
+    space/whitespace 211..212 " "
+    text/keyword 212..217 "where"
+    space/newline 217..218 "\n"
+    space/newline 218..219 "\n"
+    comment/line_comment 219..263 "-- Coinductive records cannot be matched on."
+    space/newline 263..264 "\n"
+    space/newline 264..265 "\n"
+    text/keyword 265..271 "record"
+    space/whitespace 271..272 " "
+    text/name 272..278 "Stream"
+    space/whitespace 278..279 " "
+    text/left_paren 279..280 "("
+    text/name 280..281 "A"
+    space/whitespace 281..282 " "
+    text/colon 282..283 ":"
+    space/whitespace 283..284 " "
+    text/name 284..287 "Set"
+    text/right_paren 287..288 ")"
+    space/whitespace 288..289 " "
+    text/colon 289..290 ":"
+    space/whitespace 290..291 " "
+    text/name 291..294 "Set"
+    space/whitespace 294..295 " "
+    text/keyword 295..300 "where"
+    space/newline 300..301 "\n"
+    space/whitespace 301..303 "  "
+    text/keyword 303..314 "coinductive"
+    space/newline 314..315 "\n"
+    space/whitespace 315..317 "  "
+    text/keyword 317..328 "constructor"
+    space/whitespace 328..329 " "
+    text/name 329..333 "_::_"
+    space/newline 333..334 "\n"
+    space/whitespace 334..336 "  "
+    text/keyword 336..341 "field"
+    space/newline 341..342 "\n"
+    space/whitespace 342..346 "    "
+    text/name 346..350 "head"
+    space/whitespace 350..351 " "
+    text/colon 351..352 ":"
+    space/whitespace 352..353 " "
+    text/name 353..354 "A"
+    space/newline 354..355 "\n"
+    space/whitespace 355..359 "    "
+    text/name 359..363 "tail"
+    space/whitespace 363..364 " "
+    text/colon 364..365 ":"
+    space/whitespace 365..366 " "
+    text/name 366..372 "Stream"
+    space/whitespace 372..373 " "
+    text/name 373..374 "A"
+    space/newline 374..375 "\n"
+    space/newline 375..376 "\n"
+    text/name 376..381 "first"
+    space/whitespace 381..382 " "
+    text/colon 382..383 ":"
+    space/whitespace 383..384 " "
+    text/left_brace 384..385 "{"
+    text/name 385..386 "A"
+    space/whitespace 386..387 " "
+    text/colon 387..388 ":"
+    space/whitespace 388..389 " "
+    text/name 389..392 "Set"
+    text/right_brace 392..393 "}"
+    space/whitespace 393..394 " "
+    text/arrow 394..397 "\xe2\x86\x92"
+    space/whitespace 397..398 " "
+    text/name 398..404 "Stream"
+    space/whitespace 404..405 " "
+    text/name 405..406 "A"
+    space/whitespace 406..407 " "
+    text/arrow 407..410 "\xe2\x86\x92"
+    space/whitespace 410..411 " "
+    text/name 411..412 "A"
+    space/newline 412..413 "\n"
+    text/name 413..418 "first"
+    space/whitespace 418..419 " "
+    text/left_paren 419..420 "("
+    text/name 420..421 "x"
+    space/whitespace 421..422 " "
+    text/name 422..424 "::"
+    space/whitespace 424..425 " "
+    text/underscore 425..426 "_"
+    text/right_paren 426..427 ")"
+    space/whitespace 427..428 " "
+    text/equals 428..429 "="
+    space/whitespace 429..430 " "
+    text/name 430..431 "x"
+    space/newline 431..432 "\n"
+concrete
+  preamble
+    pragma anchor 0..29
+  module_header
+    name/ident 167..211
+  record anchor 265..271
+    name 272..278
+    binding explicit
+      name 280..281
+      type/ident 284..287
+    type/ident 291..294
+    record_body
+      record_directive anchor 303..314
+        name 303..314
+      record_constructor anchor 317..328
+        name 329..333
+      block field anchor 336..341
+        signature explicit anchor 346..350
+          name 346..350
+          type/ident 353..354
+        signature explicit anchor 359..363
+          name 359..363
+          type/raw_app 366..374
+            argument/ident 366..372
+            argument/ident 373..374
+  signature explicit anchor 376..381
+    name 376..381
+    type/pi 384..412
+      binding implicit
+        name 385..386
+        type/ident 389..392
+      body/arrow 398..412
+        domain/raw_app 398..406
+          argument/ident 398..404
+          argument/ident 405..406
+        codomain/ident 411..412
+  clause anchor 413..418
+    lhs/raw_app 413..427
+      argument/ident 413..418
+      argument/paren 419..427
+        body/raw_app 420..426
+          argument/ident 420..421
+          argument/ident 422..424
+          argument/underscore 425..426
+    rhs/ident 430..431

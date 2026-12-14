@@ -1,0 +1,122 @@
+== features/ch28_universe_levels/ex09_level_successor_distinct.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..317
+    comment/line_comment 0..48 "-- feature: universe_levels/intrinsic_properties"
+    space/newline 48..49 "\n"
+    comment/line_comment 49..66 "-- expect: reject"
+    space/newline 66..67 "\n"
+    comment/line_comment 67..96 "-- agda-error: [UnequalLevel]"
+    space/newline 96..97 "\n"
+    comment/line_comment 97..140 "-- `lsuc a` is never the same level as `a`."
+    space/newline 140..141 "\n"
+    text/keyword 141..147 "module"
+    space/whitespace 147..148 " "
+    text/name 148..168 "ch28_universe_levels"
+    text/dot 168..169 "."
+    text/name 169..198 "ex09_level_successor_distinct"
+    space/whitespace 198..199 " "
+    text/keyword 199..204 "where"
+    space/newline 204..205 "\n"
+    space/newline 205..206 "\n"
+    text/keyword 206..210 "open"
+    space/whitespace 210..211 " "
+    text/keyword 211..217 "import"
+    space/whitespace 217..218 " "
+    text/name 218..222 "Agda"
+    text/dot 222..223 "."
+    text/name 223..232 "Primitive"
+    space/newline 232..233 "\n"
+    space/newline 233..234 "\n"
+    text/name 234..239 "lower"
+    space/whitespace 239..240 " "
+    text/colon 240..241 ":"
+    space/whitespace 241..242 " "
+    text/left_brace 242..243 "{"
+    text/name 243..244 "F"
+    space/whitespace 244..245 " "
+    text/colon 245..246 ":"
+    space/whitespace 246..247 " "
+    text/left_paren 247..248 "("
+    text/name 248..249 "l"
+    space/whitespace 249..250 " "
+    text/colon 250..251 ":"
+    space/whitespace 251..252 " "
+    text/name 252..257 "Level"
+    text/right_paren 257..258 ")"
+    space/whitespace 258..259 " "
+    text/arrow 259..262 "\xe2\x86\x92"
+    space/whitespace 262..263 " "
+    text/name 263..266 "Set"
+    space/whitespace 266..267 " "
+    text/name 267..268 "l"
+    text/right_brace 268..269 "}"
+    space/whitespace 269..270 " "
+    text/left_brace 270..271 "{"
+    text/name 271..272 "a"
+    space/whitespace 272..273 " "
+    text/colon 273..274 ":"
+    space/whitespace 274..275 " "
+    text/name 275..280 "Level"
+    text/right_brace 280..281 "}"
+    space/whitespace 281..282 " "
+    text/arrow 282..285 "\xe2\x86\x92"
+    space/whitespace 285..286 " "
+    text/name 286..287 "F"
+    space/whitespace 287..288 " "
+    text/left_paren 288..289 "("
+    text/name 289..293 "lsuc"
+    space/whitespace 293..294 " "
+    text/name 294..295 "a"
+    text/right_paren 295..296 ")"
+    space/whitespace 296..297 " "
+    text/arrow 297..300 "\xe2\x86\x92"
+    space/whitespace 300..301 " "
+    text/name 301..302 "F"
+    space/whitespace 302..303 " "
+    text/name 303..304 "a"
+    space/newline 304..305 "\n"
+    text/name 305..310 "lower"
+    space/whitespace 310..311 " "
+    text/name 311..312 "x"
+    space/whitespace 312..313 " "
+    text/equals 313..314 "="
+    space/whitespace 314..315 " "
+    text/name 315..316 "x"
+    space/newline 316..317 "\n"
+concrete
+  module_header
+    name/ident 148..198
+  open_import anchor 206..210
+    module/ident 218..232
+  signature explicit anchor 234..239
+    name 234..239
+    type/pi 242..304
+      binding implicit
+        name 243..244
+        type/pi 247..268
+          binding explicit
+            name 248..249
+            type/ident 252..257
+          body/raw_app 263..268
+            argument/ident 263..266
+            argument/ident 267..268
+      binding implicit
+        name 271..272
+        type/ident 275..280
+      body/arrow 286..304
+        domain/raw_app 286..296
+          argument/ident 286..287
+          argument/paren 288..296
+            body/raw_app 289..295
+              argument/ident 289..293
+              argument/ident 294..295
+        codomain/raw_app 301..304
+          argument/ident 301..302
+          argument/ident 303..304
+  clause anchor 305..310
+    lhs/raw_app 305..312
+      argument/ident 305..310
+      argument/ident 311..312
+    rhs/ident 315..316

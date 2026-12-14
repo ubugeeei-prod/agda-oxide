@@ -1,0 +1,84 @@
+== features/ch34_irrelevance/ex05_use_relevantly.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..330
+    comment/line_comment 0..36 "-- feature: irrelevance/restrictions"
+    space/newline 36..37 "\n"
+    comment/line_comment 37..54 "-- expect: reject"
+    space/newline 54..55 "\n"
+    comment/line_comment 55..130 "-- agda-error: Variable m is declared irrelevant, so it cannot be used here"
+    space/newline 130..131 "\n"
+    comment/line_comment 131..195 "-- An irrelevant variable cannot be used in a relevant position."
+    space/newline 195..196 "\n"
+    text/keyword 196..202 "module"
+    space/whitespace 202..203 " "
+    text/name 203..219 "ch34_irrelevance"
+    text/dot 219..220 "."
+    text/name 220..239 "ex05_use_relevantly"
+    space/whitespace 239..240 " "
+    text/keyword 240..245 "where"
+    space/newline 245..246 "\n"
+    space/newline 246..247 "\n"
+    text/keyword 247..251 "open"
+    space/whitespace 251..252 " "
+    text/keyword 252..258 "import"
+    space/whitespace 258..259 " "
+    text/name 259..263 "Agda"
+    text/dot 263..264 "."
+    text/name 264..271 "Builtin"
+    text/dot 271..272 "."
+    text/name 272..275 "Nat"
+    space/newline 275..276 "\n"
+    space/newline 276..277 "\n"
+    text/name 277..285 "bad-plus"
+    space/whitespace 285..286 " "
+    text/colon 286..287 ":"
+    space/whitespace 287..288 " "
+    text/name 288..291 "Nat"
+    space/whitespace 291..292 " "
+    text/arrow 292..295 "\xe2\x86\x92"
+    space/whitespace 295..296 " "
+    text/dot 296..297 "."
+    text/name 297..300 "Nat"
+    space/whitespace 300..301 " "
+    text/arrow 301..304 "\xe2\x86\x92"
+    space/whitespace 304..305 " "
+    text/name 305..308 "Nat"
+    space/newline 308..309 "\n"
+    text/name 309..317 "bad-plus"
+    space/whitespace 317..318 " "
+    text/name 318..319 "n"
+    space/whitespace 319..320 " "
+    text/name 320..321 "m"
+    space/whitespace 321..322 " "
+    text/equals 322..323 "="
+    space/whitespace 323..324 " "
+    text/name 324..325 "m"
+    space/whitespace 325..326 " "
+    text/name 326..327 "+"
+    space/whitespace 327..328 " "
+    text/name 328..329 "n"
+    space/newline 329..330 "\n"
+concrete
+  module_header
+    name/ident 203..239
+  open_import anchor 247..251
+    module/ident 259..275
+  signature explicit anchor 277..285
+    name 277..285
+    type/arrow 288..308
+      domain/ident 288..291
+      codomain/arrow 296..308
+        domain/dot 296..300
+          body/ident 297..300
+        codomain/ident 305..308
+  clause anchor 309..317
+    lhs/raw_app 309..321
+      argument/ident 309..317
+      argument/ident 318..319
+      argument/ident 320..321
+    rhs/raw_app 324..329
+      argument/ident 324..325
+      argument/ident 326..327
+      argument/ident 328..329

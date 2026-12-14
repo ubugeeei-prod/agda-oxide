@@ -1,0 +1,3 @@
+== rejected/universes/level_successor.agda
+exit 1
+rejected/universes/level_successor.agda:11:11: typing: Set (lsuc ℓ) !=< Set ℓ

@@ -1,0 +1,195 @@
+== features/ch01_lexical_structure/ex12_float_literals.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..592
+    comment/line_comment 0..45 "-- feature: lexical_structure/literals/floats"
+    space/newline 45..46 "\n"
+    comment/line_comment 46..63 "-- expect: accept"
+    space/newline 63..64 "\n"
+    text/keyword 64..70 "module"
+    space/whitespace 70..71 " "
+    text/name 71..93 "ch01_lexical_structure"
+    text/dot 93..94 "."
+    text/name 94..113 "ex12_float_literals"
+    space/whitespace 113..114 " "
+    text/keyword 114..119 "where"
+    space/newline 119..120 "\n"
+    space/newline 120..121 "\n"
+    comment/line_comment 121..189 "-- Float literals use a decimal point, an exponent, or both, with an"
+    space/newline 189..190 "\n"
+    comment/line_comment 190..250 "-- optional leading minus sign. They denote built-in floats."
+    space/newline 250..251 "\n"
+    space/newline 251..252 "\n"
+    text/keyword 252..256 "open"
+    space/whitespace 256..257 " "
+    text/keyword 257..263 "import"
+    space/whitespace 263..264 " "
+    text/name 264..268 "Agda"
+    text/dot 268..269 "."
+    text/name 269..276 "Builtin"
+    text/dot 276..277 "."
+    text/name 277..282 "Float"
+    space/newline 282..283 "\n"
+    text/keyword 283..287 "open"
+    space/whitespace 287..288 " "
+    text/keyword 288..294 "import"
+    space/whitespace 294..295 " "
+    text/name 295..299 "Agda"
+    text/dot 299..300 "."
+    text/name 300..307 "Builtin"
+    text/dot 307..308 "."
+    text/name 308..312 "Bool"
+    space/newline 312..313 "\n"
+    text/keyword 313..317 "open"
+    space/whitespace 317..318 " "
+    text/keyword 318..324 "import"
+    space/whitespace 324..325 " "
+    text/name 325..329 "Agda"
+    text/dot 329..330 "."
+    text/name 330..337 "Builtin"
+    text/dot 337..338 "."
+    text/name 338..346 "Equality"
+    space/newline 346..347 "\n"
+    space/newline 347..348 "\n"
+    text/name 348..351 "one"
+    space/whitespace 351..352 " "
+    text/colon 352..353 ":"
+    space/whitespace 353..354 " "
+    text/name 354..359 "Float"
+    space/newline 359..360 "\n"
+    text/name 360..363 "one"
+    space/whitespace 363..364 " "
+    text/equals 364..365 "="
+    space/whitespace 365..366 " "
+    text/decimal 366..367 "1"
+    text/dot 367..368 "."
+    text/decimal 368..369 "0"
+    space/newline 369..370 "\n"
+    space/newline 370..371 "\n"
+    text/name 371..376 "large"
+    space/whitespace 376..377 " "
+    text/colon 377..378 ":"
+    space/whitespace 378..379 " "
+    text/name 379..384 "Float"
+    space/newline 384..385 "\n"
+    text/name 385..390 "large"
+    space/whitespace 390..391 " "
+    text/equals 391..392 "="
+    space/whitespace 392..393 " "
+    text/negative 393..395 "-5"
+    text/dot 395..396 "."
+    text/exponent 396..401 "0e+12"
+    space/newline 401..402 "\n"
+    space/newline 402..403 "\n"
+    text/name 403..407 "tiny"
+    space/whitespace 407..408 " "
+    text/colon 408..409 ":"
+    space/whitespace 409..410 " "
+    text/name 410..415 "Float"
+    space/newline 415..416 "\n"
+    text/name 416..420 "tiny"
+    space/whitespace 420..421 " "
+    text/equals 421..422 "="
+    space/whitespace 422..423 " "
+    text/decimal 423..424 "1"
+    text/dot 424..425 "."
+    text/exponent 425..431 "01e-16"
+    space/newline 431..432 "\n"
+    space/newline 432..433 "\n"
+    text/name 433..445 "exponentOnly"
+    space/whitespace 445..446 " "
+    text/colon 446..447 ":"
+    space/whitespace 447..448 " "
+    text/name 448..465 "primFloatEquality"
+    space/whitespace 465..466 " "
+    text/exponent 466..470 "50e3"
+    space/whitespace 470..471 " "
+    text/decimal 471..476 "50000"
+    text/dot 476..477 "."
+    text/decimal 477..478 "0"
+    space/whitespace 478..479 " "
+    text/name 479..482 "\xe2\x89\xa1"
+    space/whitespace 482..483 " "
+    text/name 483..487 "true"
+    space/newline 487..488 "\n"
+    text/name 488..500 "exponentOnly"
+    space/whitespace 500..501 " "
+    text/equals 501..502 "="
+    space/whitespace 502..503 " "
+    text/name 503..507 "refl"
+    space/newline 507..508 "\n"
+    space/newline 508..509 "\n"
+    text/name 509..522 "upperExponent"
+    space/whitespace 522..523 " "
+    text/colon 523..524 ":"
+    space/whitespace 524..525 " "
+    text/name 525..542 "primFloatEquality"
+    space/whitespace 542..543 " "
+    text/decimal 543..544 "4"
+    text/dot 544..545 "."
+    text/exponent 545..548 "2E9"
+    space/whitespace 548..549 " "
+    text/decimal 549..559 "4200000000"
+    text/dot 559..560 "."
+    text/decimal 560..561 "0"
+    space/whitespace 561..562 " "
+    text/name 562..565 "\xe2\x89\xa1"
+    space/whitespace 565..566 " "
+    text/name 566..570 "true"
+    space/newline 570..571 "\n"
+    text/name 571..584 "upperExponent"
+    space/whitespace 584..585 " "
+    text/equals 585..586 "="
+    space/whitespace 586..587 " "
+    text/name 587..591 "refl"
+    space/newline 591..592 "\n"
+concrete
+  module_header
+    name/ident 71..113
+  open_import anchor 252..256
+    module/ident 264..282
+  open_import anchor 283..287
+    module/ident 295..312
+  open_import anchor 313..317
+    module/ident 325..346
+  signature explicit anchor 348..351
+    name 348..351
+    type/ident 354..359
+  clause anchor 360..363
+    lhs/ident 360..363
+    rhs/float 366..369
+  signature explicit anchor 371..376
+    name 371..376
+    type/ident 379..384
+  clause anchor 385..390
+    lhs/ident 385..390
+    rhs/float 393..401
+  signature explicit anchor 403..407
+    name 403..407
+    type/ident 410..415
+  clause anchor 416..420
+    lhs/ident 416..420
+    rhs/float 423..431
+  signature explicit anchor 433..445
+    name 433..445
+    type/raw_app 448..487
+      argument/ident 448..465
+      argument/float 466..470
+      argument/float 471..478
+      argument/ident 479..482
+      argument/ident 483..487
+  clause anchor 488..500
+    lhs/ident 488..500
+    rhs/ident 503..507
+  signature explicit anchor 509..522
+    name 509..522
+    type/raw_app 525..570
+      argument/ident 525..542
+      argument/float 543..548
+      argument/float 549..561
+      argument/ident 562..565
+      argument/ident 566..570
+  clause anchor 571..584
+    lhs/ident 571..584
+    rhs/ident 587..591

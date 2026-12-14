@@ -1,0 +1,3 @@
+== features/ch38_instancearguments/ex20_explicit_argument_candidate.agda
+exit 1
+features/ch38_instancearguments/ex20_explicit_argument_candidate.agda:15:3: typing: [InstanceWithExplicitArg] Instance declarations with explicit arguments are never considered by instance search, so making const-default into an instance has no effect.

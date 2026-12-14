@@ -1,0 +1,120 @@
+== features/ch49_reflection/ex09_ill_typed_solution.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..432
+    comment/line_comment 0..29 "-- feature: reflection/macros"
+    space/newline 29..30 "\n"
+    comment/line_comment 30..47 "-- expect: reject"
+    space/newline 47..48 "\n"
+    comment/line_comment 48..96 "-- agda-error: Agda.Builtin.String.String != Nat"
+    space/newline 96..97 "\n"
+    text/keyword 97..103 "module"
+    space/whitespace 103..104 " "
+    text/name 104..119 "ch49_reflection"
+    text/dot 119..120 "."
+    text/name 120..143 "ex09_ill_typed_solution"
+    space/whitespace 143..144 " "
+    text/keyword 144..149 "where"
+    space/newline 149..150 "\n"
+    space/newline 150..151 "\n"
+    comment/line_comment 151..221 "-- `unify` checks the reflected term against the hole's type. A string"
+    space/newline 221..222 "\n"
+    comment/line_comment 222..258 "-- does not fill a hole of type Nat."
+    space/newline 258..259 "\n"
+    space/newline 259..260 "\n"
+    text/keyword 260..264 "open"
+    space/whitespace 264..265 " "
+    text/keyword 265..271 "import"
+    space/whitespace 271..272 " "
+    text/name 272..276 "Agda"
+    text/dot 276..277 "."
+    text/name 277..284 "Builtin"
+    text/dot 284..285 "."
+    text/name 285..288 "Nat"
+    space/newline 288..289 "\n"
+    text/keyword 289..293 "open"
+    space/whitespace 293..294 " "
+    text/keyword 294..300 "import"
+    space/whitespace 300..301 " "
+    text/name 301..305 "Agda"
+    text/dot 305..306 "."
+    text/name 306..313 "Builtin"
+    text/dot 313..314 "."
+    text/name 314..324 "Reflection"
+    space/newline 324..325 "\n"
+    text/keyword 325..329 "open"
+    space/whitespace 329..330 " "
+    text/keyword 330..336 "import"
+    space/whitespace 336..337 " "
+    text/name 337..341 "Agda"
+    text/dot 341..342 "."
+    text/name 342..349 "Builtin"
+    text/dot 349..350 "."
+    text/name 350..354 "Unit"
+    space/newline 354..355 "\n"
+    space/newline 355..356 "\n"
+    text/name 356..361 "wrong"
+    space/whitespace 361..362 " "
+    text/colon 362..363 ":"
+    space/whitespace 363..364 " "
+    text/name 364..367 "Nat"
+    space/newline 367..368 "\n"
+    text/name 368..373 "wrong"
+    space/whitespace 373..374 " "
+    text/equals 374..375 "="
+    space/whitespace 375..376 " "
+    text/keyword 376..383 "unquote"
+    space/whitespace 383..384 " "
+    text/left_paren 384..385 "("
+    text/lambda 385..387 "\xce\xbb"
+    space/whitespace 387..388 " "
+    text/name 388..392 "hole"
+    space/whitespace 392..393 " "
+    text/arrow 393..396 "\xe2\x86\x92"
+    space/whitespace 396..397 " "
+    text/name 397..402 "unify"
+    space/whitespace 402..403 " "
+    text/name 403..407 "hole"
+    space/whitespace 407..408 " "
+    text/left_paren 408..409 "("
+    text/name 409..412 "lit"
+    space/whitespace 412..413 " "
+    text/left_paren 413..414 "("
+    text/name 414..420 "string"
+    space/whitespace 420..421 " "
+    text/string 421..428 "\"three\""
+    text/right_paren 428..429 ")"
+    text/right_paren 429..430 ")"
+    text/right_paren 430..431 ")"
+    space/newline 431..432 "\n"
+concrete
+  module_header
+    name/ident 104..143
+  open_import anchor 260..264
+    module/ident 272..288
+  open_import anchor 289..293
+    module/ident 301..324
+  open_import anchor 325..329
+    module/ident 337..354
+  signature explicit anchor 356..361
+    name 356..361
+    type/ident 364..367
+  clause anchor 368..373
+    lhs/ident 368..373
+    rhs/raw_app 376..431
+      argument/quote 376..383
+      argument/paren 384..431
+        body/lambda 385..430
+          binding explicit
+            name 388..392
+          body/raw_app 397..430
+            argument/ident 397..402
+            argument/ident 403..407
+            argument/paren 408..430
+              body/raw_app 409..429
+                argument/ident 409..412
+                argument/paren 413..429
+                  body/raw_app 414..428
+                    argument/ident 414..420
+                    argument/literal 421..428

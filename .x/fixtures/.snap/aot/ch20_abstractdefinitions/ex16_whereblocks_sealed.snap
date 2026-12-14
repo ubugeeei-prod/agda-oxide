@@ -1,0 +1,3 @@
+== features/ch20_abstractdefinitions/ex16_whereblocks_sealed.agda
+exit 1
+features/ch20_abstractdefinitions/ex16_whereblocks_sealed.agda:1:1: native: expected a top-level main

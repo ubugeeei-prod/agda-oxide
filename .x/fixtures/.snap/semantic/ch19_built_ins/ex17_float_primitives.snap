@@ -1,0 +1,549 @@
+== features/ch19_built_ins/ex17_float_primitives.agda
+exit 0
+agx-ir hir v2
+module ch19_built_ins.ex17_float_primitives [bytes=1165, own=10, checked=123]
+
+data @Agda.Builtin.Bool.Bool : Set[@lzero] [params=0, indices=0, eta=false, defined=true] {
+  constructors [#Agda.Builtin.Bool.false, #Agda.Builtin.Bool.true]
+}
+
+ctor #Agda.Builtin.Bool.false : @Agda.Builtin.Bool.Bool [data=@Agda.Builtin.Bool.Bool, ordinal=0, params=0, fields=0]
+
+ctor #Agda.Builtin.Bool.true : @Agda.Builtin.Bool.Bool [data=@Agda.Builtin.Bool.Bool, ordinal=1, params=0, fields=0]
+
+data @Agda.Builtin.Nat.Nat : Set[@lzero] [params=0, indices=0, eta=false, defined=true] {
+  constructors [#Agda.Builtin.Nat.zero, #Agda.Builtin.Nat.suc]
+}
+
+ctor #Agda.Builtin.Nat.zero : @Agda.Builtin.Nat.Nat [data=@Agda.Builtin.Nat.Nat, ordinal=0, params=0, fields=0]
+
+ctor #Agda.Builtin.Nat.suc : (n : @Agda.Builtin.Nat.Nat) → @Agda.Builtin.Nat.Nat [data=@Agda.Builtin.Nat.Nat, ordinal=1, params=0, fields=1]
+
+fn @"Agda.Builtin.Nat._+_" : (_ : @Agda.Builtin.Nat.Nat) → (_ : @Agda.Builtin.Nat.Nat) → @Agda.Builtin.Nat.Nat [builtin=nat-plus] {
+  bind
+  split $0 : @Agda.Builtin.Nat.Nat {
+    | #Agda.Builtin.Nat.zero [ordinal=0, fields=0] → {
+      bind
+      return %0
+    }
+    | #Agda.Builtin.Nat.suc [ordinal=1, fields=1] → {
+      bind = %0
+      bind
+      return #Agda.Builtin.Nat.suc (@"Agda.Builtin.Nat._+_" %1 %0)
+    }
+  }
+}
+
+fn @Agda.Builtin.Nat._-_ : (_ : @Agda.Builtin.Nat.Nat) → (_ : @Agda.Builtin.Nat.Nat) → @Agda.Builtin.Nat.Nat [builtin=nat-minus] {
+  bind
+  bind
+  split $1 : @Agda.Builtin.Nat.Nat {
+    | #Agda.Builtin.Nat.zero [ordinal=0, fields=0] → {
+      return %1
+    }
+    | #Agda.Builtin.Nat.suc [ordinal=1, fields=1] → {
+      bind = %0
+      split $0 : @Agda.Builtin.Nat.Nat {
+        | #Agda.Builtin.Nat.zero [ordinal=0, fields=0] → {
+          return #Agda.Builtin.Nat.zero
+        }
+        | #Agda.Builtin.Nat.suc [ordinal=1, fields=1] → {
+          bind = %0
+          return @Agda.Builtin.Nat._-_ %0 %2
+        }
+      }
+    }
+  }
+}
+
+fn @"Agda.Builtin.Nat._*_" : (_ : @Agda.Builtin.Nat.Nat) → (_ : @Agda.Builtin.Nat.Nat) → @Agda.Builtin.Nat.Nat [builtin=nat-times] {
+  bind
+  split $0 : @Agda.Builtin.Nat.Nat {
+    | #Agda.Builtin.Nat.zero [ordinal=0, fields=0] → {
+      bind
+      return #Agda.Builtin.Nat.zero
+    }
+    | #Agda.Builtin.Nat.suc [ordinal=1, fields=1] → {
+      bind = %0
+      bind
+      return @"Agda.Builtin.Nat._+_" %0 (@"Agda.Builtin.Nat._*_" %1 %0)
+    }
+  }
+}
+
+fn @"Agda.Builtin.Nat._==_" : (_ : @Agda.Builtin.Nat.Nat) → (_ : @Agda.Builtin.Nat.Nat) → @Agda.Builtin.Bool.Bool [builtin=nat-equal] {
+  bind
+  split $0 : @Agda.Builtin.Nat.Nat {
+    | #Agda.Builtin.Nat.zero [ordinal=0, fields=0] → {
+      bind
+      split $1 : @Agda.Builtin.Nat.Nat {
+        | #Agda.Builtin.Nat.zero [ordinal=0, fields=0] → {
+          return #Agda.Builtin.Bool.true
+        }
+        | #Agda.Builtin.Nat.suc [ordinal=1, fields=1] → {
+          bind = %0
+          return #Agda.Builtin.Bool.false
+        }
+      }
+    }
+    | #Agda.Builtin.Nat.suc [ordinal=1, fields=1] → {
+      bind = %0
+      bind
+      split $3 : @Agda.Builtin.Nat.Nat {
+        | #Agda.Builtin.Nat.zero [ordinal=0, fields=0] → {
+          return #Agda.Builtin.Bool.false
+        }
+        | #Agda.Builtin.Nat.suc [ordinal=1, fields=1] → {
+          bind = %0
+          return @"Agda.Builtin.Nat._==_" %3 %0
+        }
+      }
+    }
+  }
+}
+
+fn @"Agda.Builtin.Nat._<_" : (_ : @Agda.Builtin.Nat.Nat) → (_ : @Agda.Builtin.Nat.Nat) → @Agda.Builtin.Bool.Bool [builtin=nat-less] {
+  bind
+  bind
+  split $1 : @Agda.Builtin.Nat.Nat {
+    | #Agda.Builtin.Nat.zero [ordinal=0, fields=0] → {
+      return #Agda.Builtin.Bool.false
+    }
+    | #Agda.Builtin.Nat.suc [ordinal=1, fields=1] → {
+      bind = %0
+      split $0 : @Agda.Builtin.Nat.Nat {
+        | #Agda.Builtin.Nat.zero [ordinal=0, fields=0] → {
+          return #Agda.Builtin.Bool.true
+        }
+        | #Agda.Builtin.Nat.suc [ordinal=1, fields=1] → {
+          bind = %0
+          return @"Agda.Builtin.Nat._<_" %0 %2
+        }
+      }
+    }
+  }
+}
+
+fn @Agda.Builtin.Nat.div-helper : (k : @Agda.Builtin.Nat.Nat) → (m : @Agda.Builtin.Nat.Nat) → (n : @Agda.Builtin.Nat.Nat) → (j : @Agda.Builtin.Nat.Nat) → @Agda.Builtin.Nat.Nat [builtin=nat-div-helper] {
+  bind
+  bind
+  bind
+  split $2 : @Agda.Builtin.Nat.Nat {
+    | #Agda.Builtin.Nat.zero [ordinal=0, fields=0] → {
+      bind
+      return %3
+    }
+    | #Agda.Builtin.Nat.suc [ordinal=1, fields=1] → {
+      bind = %0
+      bind
+      split $5 : @Agda.Builtin.Nat.Nat {
+        | #Agda.Builtin.Nat.zero [ordinal=0, fields=0] → {
+          return @Agda.Builtin.Nat.div-helper (#Agda.Builtin.Nat.suc %5) %4 %1 %4
+        }
+        | #Agda.Builtin.Nat.suc [ordinal=1, fields=1] → {
+          bind = %0
+          return @Agda.Builtin.Nat.div-helper %7 %6 %3 %0
+        }
+      }
+    }
+  }
+}
+
+fn @Agda.Builtin.Nat.mod-helper : (k : @Agda.Builtin.Nat.Nat) → (m : @Agda.Builtin.Nat.Nat) → (n : @Agda.Builtin.Nat.Nat) → (j : @Agda.Builtin.Nat.Nat) → @Agda.Builtin.Nat.Nat [builtin=nat-mod-helper] {
+  bind
+  bind
+  bind
+  split $2 : @Agda.Builtin.Nat.Nat {
+    | #Agda.Builtin.Nat.zero [ordinal=0, fields=0] → {
+      bind
+      return %3
+    }
+    | #Agda.Builtin.Nat.suc [ordinal=1, fields=1] → {
+      bind = %0
+      bind
+      split $5 : @Agda.Builtin.Nat.Nat {
+        | #Agda.Builtin.Nat.zero [ordinal=0, fields=0] → {
+          return @Agda.Builtin.Nat.mod-helper 0 %4 %1 %4
+        }
+        | #Agda.Builtin.Nat.suc [ordinal=1, fields=1] → {
+          bind = %0
+          return @Agda.Builtin.Nat.mod-helper (#Agda.Builtin.Nat.suc %7) %6 %3 %0
+        }
+      }
+    }
+  }
+}
+
+primitive @Agda.Builtin.Char.primCharType : Set[@lzero] = character-type
+
+fn @Agda.Builtin.Char.Char : Set[@lzero] {
+  return @Agda.Builtin.Char.primCharType
+}
+
+primitive @Agda.Builtin.Char.primCharToNat : (_ : @Agda.Builtin.Char.Char) → @Agda.Builtin.Nat.Nat = char-to-nat
+
+primitive @Agda.Builtin.Char.primNatToChar : (_ : @Agda.Builtin.Nat.Nat) → @Agda.Builtin.Char.Char = nat-to-char
+
+primitive @Agda.Builtin.Char.primCharEquality : (_ : @Agda.Builtin.Char.Char) → (_ : @Agda.Builtin.Char.Char) → @Agda.Builtin.Bool.Bool = char-equal
+
+primitive @Agda.Builtin.Char.primIsLower : (_ : @Agda.Builtin.Char.Char) → @Agda.Builtin.Bool.Bool = char-is-lower
+
+primitive @Agda.Builtin.Char.primIsDigit : (_ : @Agda.Builtin.Char.Char) → @Agda.Builtin.Bool.Bool = char-is-digit
+
+primitive @Agda.Builtin.Char.primIsAlpha : (_ : @Agda.Builtin.Char.Char) → @Agda.Builtin.Bool.Bool = char-is-alpha
+
+primitive @Agda.Builtin.Char.primIsSpace : (_ : @Agda.Builtin.Char.Char) → @Agda.Builtin.Bool.Bool = char-is-space
+
+primitive @Agda.Builtin.Char.primIsAscii : (_ : @Agda.Builtin.Char.Char) → @Agda.Builtin.Bool.Bool = char-is-ascii
+
+primitive @Agda.Builtin.Char.primIsLatin1 : (_ : @Agda.Builtin.Char.Char) → @Agda.Builtin.Bool.Bool = char-is-latin1
+
+primitive @Agda.Builtin.Char.primIsPrint : (_ : @Agda.Builtin.Char.Char) → @Agda.Builtin.Bool.Bool = char-is-print
+
+primitive @Agda.Builtin.Char.primIsHexDigit : (_ : @Agda.Builtin.Char.Char) → @Agda.Builtin.Bool.Bool = char-is-hex-digit
+
+primitive @Agda.Builtin.Char.primToUpper : (_ : @Agda.Builtin.Char.Char) → @Agda.Builtin.Char.Char = char-to-upper
+
+primitive @Agda.Builtin.Char.primToLower : (_ : @Agda.Builtin.Char.Char) → @Agda.Builtin.Char.Char = char-to-lower
+
+data @Agda.Builtin.List.List : {a : @Level} → (A : Set[%0]) → Set[%1] [params=2, indices=0, eta=false, defined=true] {
+  constructors [#"Agda.Builtin.List.[]", #Agda.Builtin.List._∷_]
+  positive [true, true]
+}
+
+ctor #"Agda.Builtin.List.[]" : {a : @Level} → {A : Set[%0]} → @Agda.Builtin.List.List %1 %0 [data=@Agda.Builtin.List.List, ordinal=0, params=2, fields=0]
+
+ctor #Agda.Builtin.List._∷_ : {a : @Level} → {A : Set[%0]} → (x : %0) → (xs : @Agda.Builtin.List.List %2 %1) → @Agda.Builtin.List.List %3 %2 [data=@Agda.Builtin.List.List, ordinal=1, params=2, fields=2]
+
+data @Agda.Builtin.Maybe.Maybe : {a : @Level} → (A : Set[%0]) → Set[%1] [params=2, indices=0, eta=false, defined=true] {
+  constructors [#Agda.Builtin.Maybe.just, #Agda.Builtin.Maybe.nothing]
+  positive [true, true]
+}
+
+ctor #Agda.Builtin.Maybe.just : {a : @Level} → {A : Set[%0]} → (_ : %0) → @Agda.Builtin.Maybe.Maybe %2 %1 [data=@Agda.Builtin.Maybe.Maybe, ordinal=0, params=2, fields=1]
+
+ctor #Agda.Builtin.Maybe.nothing : {a : @Level} → {A : Set[%0]} → @Agda.Builtin.Maybe.Maybe %1 %0 [data=@Agda.Builtin.Maybe.Maybe, ordinal=1, params=2, fields=0]
+
+record @Agda.Builtin.Sigma.Σ : {a : @Level} → {b : @Level} → (A : Set[%1]) → (B : (_ : %0) → Set[%2]) → Set[@_⊔_ %3 %2] [params=4, indices=0, eta=true, defined=true] {
+  constructors [#"Agda.Builtin.Sigma._,_"]
+  projections [@Agda.Builtin.Sigma.Σ.fst, @Agda.Builtin.Sigma.Σ.snd]
+  irrelevant [false, false]
+  positive [true, true, true, true]
+}
+
+ctor #"Agda.Builtin.Sigma._,_" : {a : @Level} → {b : @Level} → {A : Set[%1]} → {B : (_ : %0) → Set[%2]} → (fst : %1) → (snd : %1 %0) → @Agda.Builtin.Sigma.Σ %5 %4 %3 %2 [data=@Agda.Builtin.Sigma.Σ, ordinal=0, params=4, fields=2]
+
+fn @Agda.Builtin.Sigma.Σ.fst : {a : @Level} → {b : @Level} → {A : Set[%1]} → {B : (_ : %0) → Set[%2]} → (r : @Agda.Builtin.Sigma.Σ %3 %2 %1 %0) → %2 {
+  bind
+  bind
+  bind
+  bind
+  bind
+  return %0 .[@Agda.Builtin.Sigma.Σ.fst, 0]
+}
+
+fn @Agda.Builtin.Sigma.Σ.snd : {a : @Level} → {b : @Level} → {A : Set[%1]} → {B : (_ : %0) → Set[%2]} → (r : @Agda.Builtin.Sigma.Σ %3 %2 %1 %0) → %1 %0 .[@Agda.Builtin.Sigma.Σ.fst, 0] {
+  bind
+  bind
+  bind
+  bind
+  bind
+  return %0 .[@Agda.Builtin.Sigma.Σ.snd, 1]
+}
+
+primitive @Agda.Builtin.String.primStringType : Set[@lzero] = string-type
+
+fn @Agda.Builtin.String.String : Set[@lzero] {
+  return @Agda.Builtin.String.primStringType
+}
+
+primitive @Agda.Builtin.String.primStringAppend : (_ : @Agda.Builtin.String.String) → (_ : @Agda.Builtin.String.String) → @Agda.Builtin.String.String = string-append
+
+primitive @Agda.Builtin.String.primStringEquality : (_ : @Agda.Builtin.String.String) → (_ : @Agda.Builtin.String.String) → @Agda.Builtin.Bool.Bool = string-equal
+
+primitive @Agda.Builtin.String.primShowNat : (_ : @Agda.Builtin.Nat.Nat) → @Agda.Builtin.String.String = show-nat
+
+primitive @Agda.Builtin.String.primShowChar : (_ : @Agda.Builtin.Char.Char) → @Agda.Builtin.String.String = show-char
+
+primitive @Agda.Builtin.String.primShowString : (_ : @Agda.Builtin.String.String) → @Agda.Builtin.String.String = show-string
+
+primitive @Agda.Builtin.String.primStringToList : (_ : @Agda.Builtin.String.String) → @Agda.Builtin.List.List ?0 @Agda.Builtin.Char.Char = string-to-list
+
+primitive @Agda.Builtin.String.primStringFromList : (_ : @Agda.Builtin.List.List ?1 @Agda.Builtin.Char.Char) → @Agda.Builtin.String.String = string-from-list
+
+primitive @Agda.Builtin.String.primStringUncons : (_ : @Agda.Builtin.String.String) → @Agda.Builtin.Maybe.Maybe ?2 (@Agda.Builtin.Sigma.Σ ?3 ?4 @Agda.Builtin.Char.Char (λ (_) → @Agda.Builtin.String.String)) = string-uncons
+
+data @Agda.Builtin.Int.Int : Set[@lzero] [params=0, indices=0, eta=false, defined=true] {
+  constructors [#Agda.Builtin.Int.pos, #Agda.Builtin.Int.negsuc]
+}
+
+ctor #Agda.Builtin.Int.pos : (_ : @Agda.Builtin.Nat.Nat) → @Agda.Builtin.Int.Int [data=@Agda.Builtin.Int.Int, ordinal=0, params=0, fields=1]
+
+ctor #Agda.Builtin.Int.negsuc : (_ : @Agda.Builtin.Nat.Nat) → @Agda.Builtin.Int.Int [data=@Agda.Builtin.Int.Int, ordinal=1, params=0, fields=1]
+
+primitive @Agda.Builtin.Int.primShowInteger : (_ : @Agda.Builtin.Int.Int) → @Agda.Builtin.String.String = show-int[#Agda.Builtin.Int.pos,#Agda.Builtin.Int.negsuc]
+
+data @Agda.Builtin.Equality._≡_ : {a : @Level} → {A : Set[%0]} → (x : %0) → (_ : %1) → Set[%3] [params=3, indices=1, eta=false, defined=true] {
+  constructors [#Agda.Builtin.Equality.refl]
+  positive [true, true, false]
+}
+
+ctor #Agda.Builtin.Equality.refl : {a : @Level} → {A : Set[%0]} → {x : %0} → @Agda.Builtin.Equality._≡_ %2 %1 %0 %0 [data=@Agda.Builtin.Equality._≡_, ordinal=0, params=3, fields=0]
+
+primitive @Agda.Builtin.Word.primWord64Type : Set[@lzero] = word64-type
+
+fn @Agda.Builtin.Word.Word64 : Set[@lzero] {
+  return @Agda.Builtin.Word.primWord64Type
+}
+
+primitive @Agda.Builtin.Word.primWord64ToNat : (_ : @Agda.Builtin.Word.Word64) → @Agda.Builtin.Nat.Nat = word64-to-nat
+
+primitive @Agda.Builtin.Word.primWord64FromNat : (_ : @Agda.Builtin.Nat.Nat) → @Agda.Builtin.Word.Word64 = word64-from-nat
+
+axiom @Agda.Builtin.Float.Float : Set[@lzero]
+
+primitive @Agda.Builtin.Float.primFloatInequality : (_ : @Agda.Builtin.Float.Float) → (_ : @Agda.Builtin.Float.Float) → @Agda.Builtin.Bool.Bool = float-inequality
+
+primitive @Agda.Builtin.Float.primFloatEquality : (_ : @Agda.Builtin.Float.Float) → (_ : @Agda.Builtin.Float.Float) → @Agda.Builtin.Bool.Bool = float-equality
+
+primitive @Agda.Builtin.Float.primFloatLess : (_ : @Agda.Builtin.Float.Float) → (_ : @Agda.Builtin.Float.Float) → @Agda.Builtin.Bool.Bool = float-less
+
+primitive @Agda.Builtin.Float.primFloatIsInfinite : (_ : @Agda.Builtin.Float.Float) → @Agda.Builtin.Bool.Bool = float-is-infinite
+
+primitive @Agda.Builtin.Float.primFloatIsNaN : (_ : @Agda.Builtin.Float.Float) → @Agda.Builtin.Bool.Bool = float-is-nan
+
+primitive @Agda.Builtin.Float.primFloatIsNegativeZero : (_ : @Agda.Builtin.Float.Float) → @Agda.Builtin.Bool.Bool = float-is-negative-zero
+
+primitive @Agda.Builtin.Float.primFloatIsSafeInteger : (_ : @Agda.Builtin.Float.Float) → @Agda.Builtin.Bool.Bool = float-is-safe-integer
+
+primitive @Agda.Builtin.Float.primFloatToWord64 : (_ : @Agda.Builtin.Float.Float) → @Agda.Builtin.Maybe.Maybe ?5 @Agda.Builtin.Word.Word64 = float-to-word64
+
+primitive @Agda.Builtin.Float.primNatToFloat : (_ : @Agda.Builtin.Nat.Nat) → @Agda.Builtin.Float.Float = nat-to-float
+
+primitive @Agda.Builtin.Float.primIntToFloat : (_ : @Agda.Builtin.Int.Int) → @Agda.Builtin.Float.Float = int-to-float
+
+primitive @Agda.Builtin.Float.primFloatRound : (_ : @Agda.Builtin.Float.Float) → @Agda.Builtin.Maybe.Maybe ?6 @Agda.Builtin.Int.Int = float-round
+
+primitive @Agda.Builtin.Float.primFloatFloor : (_ : @Agda.Builtin.Float.Float) → @Agda.Builtin.Maybe.Maybe ?7 @Agda.Builtin.Int.Int = float-floor
+
+primitive @Agda.Builtin.Float.primFloatCeiling : (_ : @Agda.Builtin.Float.Float) → @Agda.Builtin.Maybe.Maybe ?8 @Agda.Builtin.Int.Int = float-ceiling
+
+primitive @Agda.Builtin.Float.primFloatToRatio : (_ : @Agda.Builtin.Float.Float) → @Agda.Builtin.Sigma.Σ ?9 ?10 @Agda.Builtin.Int.Int (λ (_) → @Agda.Builtin.Int.Int) = float-to-ratio
+
+primitive @Agda.Builtin.Float.primRatioToFloat : (_ : @Agda.Builtin.Int.Int) → (_ : @Agda.Builtin.Int.Int) → @Agda.Builtin.Float.Float = unevaluated
+
+primitive @Agda.Builtin.Float.primFloatDecode : (_ : @Agda.Builtin.Float.Float) → @Agda.Builtin.Maybe.Maybe ?11 (@Agda.Builtin.Sigma.Σ ?12 ?13 @Agda.Builtin.Int.Int (λ (_) → @Agda.Builtin.Int.Int)) = float-decode
+
+primitive @Agda.Builtin.Float.primFloatEncode : (_ : @Agda.Builtin.Int.Int) → (_ : @Agda.Builtin.Int.Int) → @Agda.Builtin.Maybe.Maybe ?14 @Agda.Builtin.Float.Float = float-encode
+
+primitive @Agda.Builtin.Float.primShowFloat : (_ : @Agda.Builtin.Float.Float) → @Agda.Builtin.String.String = unevaluated
+
+primitive @Agda.Builtin.Float.primFloatPlus : (_ : @Agda.Builtin.Float.Float) → (_ : @Agda.Builtin.Float.Float) → @Agda.Builtin.Float.Float = float-plus
+
+primitive @Agda.Builtin.Float.primFloatMinus : (_ : @Agda.Builtin.Float.Float) → (_ : @Agda.Builtin.Float.Float) → @Agda.Builtin.Float.Float = float-minus
+
+primitive @Agda.Builtin.Float.primFloatTimes : (_ : @Agda.Builtin.Float.Float) → (_ : @Agda.Builtin.Float.Float) → @Agda.Builtin.Float.Float = float-times
+
+primitive @Agda.Builtin.Float.primFloatDiv : (_ : @Agda.Builtin.Float.Float) → (_ : @Agda.Builtin.Float.Float) → @Agda.Builtin.Float.Float = float-div
+
+primitive @Agda.Builtin.Float.primFloatPow : (_ : @Agda.Builtin.Float.Float) → (_ : @Agda.Builtin.Float.Float) → @Agda.Builtin.Float.Float = unevaluated
+
+primitive @Agda.Builtin.Float.primFloatNegate : (_ : @Agda.Builtin.Float.Float) → @Agda.Builtin.Float.Float = float-negate
+
+primitive @Agda.Builtin.Float.primFloatSqrt : (_ : @Agda.Builtin.Float.Float) → @Agda.Builtin.Float.Float = float-sqrt
+
+primitive @Agda.Builtin.Float.primFloatExp : (_ : @Agda.Builtin.Float.Float) → @Agda.Builtin.Float.Float = unevaluated
+
+primitive @Agda.Builtin.Float.primFloatLog : (_ : @Agda.Builtin.Float.Float) → @Agda.Builtin.Float.Float = unevaluated
+
+primitive @Agda.Builtin.Float.primFloatSin : (_ : @Agda.Builtin.Float.Float) → @Agda.Builtin.Float.Float = unevaluated
+
+primitive @Agda.Builtin.Float.primFloatCos : (_ : @Agda.Builtin.Float.Float) → @Agda.Builtin.Float.Float = unevaluated
+
+primitive @Agda.Builtin.Float.primFloatTan : (_ : @Agda.Builtin.Float.Float) → @Agda.Builtin.Float.Float = unevaluated
+
+primitive @Agda.Builtin.Float.primFloatASin : (_ : @Agda.Builtin.Float.Float) → @Agda.Builtin.Float.Float = unevaluated
+
+primitive @Agda.Builtin.Float.primFloatACos : (_ : @Agda.Builtin.Float.Float) → @Agda.Builtin.Float.Float = unevaluated
+
+primitive @Agda.Builtin.Float.primFloatATan : (_ : @Agda.Builtin.Float.Float) → @Agda.Builtin.Float.Float = unevaluated
+
+primitive @Agda.Builtin.Float.primFloatATan2 : (_ : @Agda.Builtin.Float.Float) → (_ : @Agda.Builtin.Float.Float) → @Agda.Builtin.Float.Float = unevaluated
+
+primitive @Agda.Builtin.Float.primFloatSinh : (_ : @Agda.Builtin.Float.Float) → @Agda.Builtin.Float.Float = unevaluated
+
+primitive @Agda.Builtin.Float.primFloatCosh : (_ : @Agda.Builtin.Float.Float) → @Agda.Builtin.Float.Float = unevaluated
+
+primitive @Agda.Builtin.Float.primFloatTanh : (_ : @Agda.Builtin.Float.Float) → @Agda.Builtin.Float.Float = unevaluated
+
+primitive @Agda.Builtin.Float.primFloatASinh : (_ : @Agda.Builtin.Float.Float) → @Agda.Builtin.Float.Float = unevaluated
+
+primitive @Agda.Builtin.Float.primFloatACosh : (_ : @Agda.Builtin.Float.Float) → @Agda.Builtin.Float.Float = unevaluated
+
+primitive @Agda.Builtin.Float.primFloatATanh : (_ : @Agda.Builtin.Float.Float) → @Agda.Builtin.Float.Float = unevaluated
+
+fn @Agda.Builtin.Float.primFloatNumericalEquality : (_ : @Agda.Builtin.Float.Float) → (_ : @Agda.Builtin.Float.Float) → @Agda.Builtin.Bool.Bool {
+  return @Agda.Builtin.Float.primFloatEquality
+}
+
+fn @Agda.Builtin.Float.primFloatNumericalLess : (_ : @Agda.Builtin.Float.Float) → (_ : @Agda.Builtin.Float.Float) → @Agda.Builtin.Bool.Bool {
+  return @Agda.Builtin.Float.primFloatLess
+}
+
+fn @Agda.Builtin.Float.primRound : (_ : @Agda.Builtin.Float.Float) → @Agda.Builtin.Maybe.Maybe @lzero @Agda.Builtin.Int.Int {
+  return @Agda.Builtin.Float.primFloatRound
+}
+
+fn @Agda.Builtin.Float.primFloor : (_ : @Agda.Builtin.Float.Float) → @Agda.Builtin.Maybe.Maybe @lzero @Agda.Builtin.Int.Int {
+  return @Agda.Builtin.Float.primFloatFloor
+}
+
+fn @Agda.Builtin.Float.primCeiling : (_ : @Agda.Builtin.Float.Float) → @Agda.Builtin.Maybe.Maybe @lzero @Agda.Builtin.Int.Int {
+  return @Agda.Builtin.Float.primFloatCeiling
+}
+
+fn @Agda.Builtin.Float.primExp : (_ : @Agda.Builtin.Float.Float) → @Agda.Builtin.Float.Float {
+  return @Agda.Builtin.Float.primFloatExp
+}
+
+fn @Agda.Builtin.Float.primLog : (_ : @Agda.Builtin.Float.Float) → @Agda.Builtin.Float.Float {
+  return @Agda.Builtin.Float.primFloatLog
+}
+
+fn @Agda.Builtin.Float.primSin : (_ : @Agda.Builtin.Float.Float) → @Agda.Builtin.Float.Float {
+  return @Agda.Builtin.Float.primFloatSin
+}
+
+fn @Agda.Builtin.Float.primCos : (_ : @Agda.Builtin.Float.Float) → @Agda.Builtin.Float.Float {
+  return @Agda.Builtin.Float.primFloatCos
+}
+
+fn @Agda.Builtin.Float.primTan : (_ : @Agda.Builtin.Float.Float) → @Agda.Builtin.Float.Float {
+  return @Agda.Builtin.Float.primFloatTan
+}
+
+fn @Agda.Builtin.Float.primASin : (_ : @Agda.Builtin.Float.Float) → @Agda.Builtin.Float.Float {
+  return @Agda.Builtin.Float.primFloatASin
+}
+
+fn @Agda.Builtin.Float.primACos : (_ : @Agda.Builtin.Float.Float) → @Agda.Builtin.Float.Float {
+  return @Agda.Builtin.Float.primFloatACos
+}
+
+fn @Agda.Builtin.Float.primATan : (_ : @Agda.Builtin.Float.Float) → @Agda.Builtin.Float.Float {
+  return @Agda.Builtin.Float.primFloatATan
+}
+
+fn @Agda.Builtin.Float.primATan2 : (_ : @Agda.Builtin.Float.Float) → (_ : @Agda.Builtin.Float.Float) → @Agda.Builtin.Float.Float {
+  return @Agda.Builtin.Float.primFloatATan2
+}
+
+fn @ch19_built_ins.ex17_float_primitives.sum : @Agda.Builtin.Equality._≡_ ?15 ?16 (@Agda.Builtin.Float.primFloatEquality (@Agda.Builtin.Float.primFloatPlus float[0.5] float[0.25]) float[0.75]) #Agda.Builtin.Bool.true {
+  return #Agda.Builtin.Equality.refl
+}
+
+fn @ch19_built_ins.ex17_float_primitives.ordered : @Agda.Builtin.Equality._≡_ ?17 ?18 (@Agda.Builtin.Float.primFloatLess float[1] float[2]) #Agda.Builtin.Bool.true {
+  return #Agda.Builtin.Equality.refl
+}
+
+fn @ch19_built_ins.ex17_float_primitives.notANumber : @Agda.Builtin.Equality._≡_ ?19 ?20 (@Agda.Builtin.Float.primFloatIsNaN (@Agda.Builtin.Float.primFloatDiv float[0] float[0])) #Agda.Builtin.Bool.true {
+  return #Agda.Builtin.Equality.refl
+}
+
+fn @ch19_built_ins.ex17_float_primitives.nanIsUnequal : @Agda.Builtin.Equality._≡_ ?21 ?22 (@Agda.Builtin.Float.primFloatEquality (@Agda.Builtin.Float.primFloatDiv float[0] float[0]) (@Agda.Builtin.Float.primFloatDiv float[0] float[0])) #Agda.Builtin.Bool.false {
+  return #Agda.Builtin.Equality.refl
+}
+
+fn @ch19_built_ins.ex17_float_primitives.safe : @Agda.Builtin.Equality._≡_ ?23 ?24 (@Agda.Builtin.Float.primFloatIsSafeInteger float[9007199254740991]) #Agda.Builtin.Bool.true {
+  return #Agda.Builtin.Equality.refl
+}
+
+fn @ch19_built_ins.ex17_float_primitives.unsafe : @Agda.Builtin.Equality._≡_ ?25 ?26 (@Agda.Builtin.Float.primFloatIsSafeInteger float[9007199254740992]) #Agda.Builtin.Bool.false {
+  return #Agda.Builtin.Equality.refl
+}
+
+fn @ch19_built_ins.ex17_float_primitives.rounded : @Agda.Builtin.Equality._≡_ ?27 ?28 (@Agda.Builtin.Float.primFloatRound float[2.5]) (#Agda.Builtin.Maybe.just (#Agda.Builtin.Int.pos 2)) {
+  return #Agda.Builtin.Equality.refl
+}
+
+fn @ch19_built_ins.ex17_float_primitives.floored : @Agda.Builtin.Equality._≡_ ?29 ?30 (@Agda.Builtin.Float.primFloatFloor float[-0.5]) (#Agda.Builtin.Maybe.just (#Agda.Builtin.Int.negsuc 0)) {
+  return #Agda.Builtin.Equality.refl
+}
+
+fn @ch19_built_ins.ex17_float_primitives.infinite : @Agda.Builtin.Equality._≡_ ?31 ?32 (@Agda.Builtin.Float.primFloatRound (@Agda.Builtin.Float.primFloatDiv float[1] float[0])) #Agda.Builtin.Maybe.nothing {
+  return #Agda.Builtin.Equality.refl
+}
+
+fn @ch19_built_ins.ex17_float_primitives.decoded : @Agda.Builtin.Equality._≡_ ?33 ?34 (@Agda.Builtin.Float.primFloatDecode float[6]) (#Agda.Builtin.Maybe.just (#"Agda.Builtin.Sigma._,_" (#Agda.Builtin.Int.pos 3) (#Agda.Builtin.Int.pos 1))) {
+  return #Agda.Builtin.Equality.refl
+}
+
+?0 [token=213, frozen=false, kept=false] = level[0]
+
+?1 [token=222, frozen=false, kept=false] = level[0]
+
+?2 [token=239, frozen=false, kept=false] = level[0]
+
+?3 [token=242, frozen=false, kept=false] = level[0]
+
+?4 [token=242, frozen=false, kept=false] = level[0]
+
+?5 [token=196, frozen=false, kept=false] = level[0]
+
+?6 [token=231, frozen=false, kept=false] = level[0]
+
+?7 [token=244, frozen=false, kept=false] = level[0]
+
+?8 [token=257, frozen=false, kept=false] = level[0]
+
+?9 [token=271, frozen=false, kept=false] = level[0]
+
+?10 [token=271, frozen=false, kept=false] = level[0]
+
+?11 [token=308, frozen=false, kept=false] = level[0]
+
+?12 [token=311, frozen=false, kept=false] = level[0]
+
+?13 [token=311, frozen=false, kept=false] = level[0]
+
+?14 [token=337, frozen=false, kept=false] = level[0]
+
+?15 [token=83, frozen=false, kept=false] = level[0]
+
+?16 [token=83, frozen=false, kept=false] = @Agda.Builtin.Bool.Bool
+
+?17 [token=116, frozen=false, kept=false] = level[0]
+
+?18 [token=116, frozen=false, kept=false] = @Agda.Builtin.Bool.Bool
+
+?19 [token=141, frozen=false, kept=false] = level[0]
+
+?20 [token=141, frozen=false, kept=false] = @Agda.Builtin.Bool.Bool
+
+?21 [token=170, frozen=false, kept=false] = level[0]
+
+?22 [token=170, frozen=false, kept=false] = @Agda.Builtin.Bool.Bool
+
+?23 [token=211, frozen=false, kept=false] = level[0]
+
+?24 [token=211, frozen=false, kept=false] = @Agda.Builtin.Bool.Bool
+
+?25 [token=232, frozen=false, kept=false] = level[0]
+
+?26 [token=232, frozen=false, kept=false] = @Agda.Builtin.Bool.Bool
+
+?27 [token=253, frozen=false, kept=false] = level[0]
+
+?28 [token=253, frozen=false, kept=false] = @Agda.Builtin.Maybe.Maybe[@Agda.Builtin.Int.Int, level[0]]
+
+?29 [token=280, frozen=false, kept=false] = level[0]
+
+?30 [token=280, frozen=false, kept=false] = @Agda.Builtin.Maybe.Maybe[@Agda.Builtin.Int.Int, level[0]]
+
+?31 [token=307, frozen=false, kept=false] = level[0]
+
+?32 [token=307, frozen=false, kept=false] = @Agda.Builtin.Maybe.Maybe[@Agda.Builtin.Int.Int, level[0]]
+
+?33 [token=336, frozen=false, kept=false] = level[0]
+
+?34 [token=336, frozen=false, kept=false] = @Agda.Builtin.Maybe.Maybe[@Agda.Builtin.Sigma.Σ[λ (_) → ⟨@Agda.Builtin.Int.Int | []⟩, @Agda.Builtin.Int.Int, level[0], level[0]], level[0]]

@@ -1,0 +1,118 @@
+== features/ch23_withabstraction/ex24_case_alternative.agda
+exit 0
+agx-ir hir v2
+module ch23_withabstraction.ex24_case_alternative [bytes=926, own=6, checked=12]
+
+data @Agda.Builtin.Bool.Bool : Set[@lzero] [params=0, indices=0, eta=false, defined=true] {
+  constructors [#Agda.Builtin.Bool.false, #Agda.Builtin.Bool.true]
+}
+
+ctor #Agda.Builtin.Bool.false : @Agda.Builtin.Bool.Bool [data=@Agda.Builtin.Bool.Bool, ordinal=0, params=0, fields=0]
+
+ctor #Agda.Builtin.Bool.true : @Agda.Builtin.Bool.Bool [data=@Agda.Builtin.Bool.Bool, ordinal=1, params=0, fields=0]
+
+data @Agda.Builtin.List.List : {a : @Level} → (A : Set[%0]) → Set[%1] [params=2, indices=0, eta=false, defined=true] {
+  constructors [#"Agda.Builtin.List.[]", #Agda.Builtin.List._∷_]
+  positive [true, true]
+}
+
+ctor #"Agda.Builtin.List.[]" : {a : @Level} → {A : Set[%0]} → @Agda.Builtin.List.List %1 %0 [data=@Agda.Builtin.List.List, ordinal=0, params=2, fields=0]
+
+ctor #Agda.Builtin.List._∷_ : {a : @Level} → {A : Set[%0]} → (x : %0) → (xs : @Agda.Builtin.List.List %2 %1) → @Agda.Builtin.List.List %3 %2 [data=@Agda.Builtin.List.List, ordinal=1, params=2, fields=2]
+
+fn @ch23_withabstraction.ex24_case_alternative.case_of_ : {a : ?0} → {b : ?1 %0} → {A : Set[%1]} → {B : Set[%1]} → (_ : %1) → (_ : (_ : %2) → %2) → %2 {
+  bind
+  bind
+  bind
+  bind
+  bind
+  bind
+  return %0 %1
+}
+
+fn @ch23_withabstraction.ex24_case_alternative.case_returning_of_ : {a : ?2} → {b : ?3 %0} → {A : Set[%1]} → (x : %0) → (B : (_ : %1) → Set[%3]) → (_ : (x : ?4 %4 %3 %2 %1 %0) → %1 %0) → %1 %2 {
+  bind
+  bind
+  bind
+  bind
+  bind
+  bind
+  return %0 %2
+}
+
+fn @ch23_withabstraction.ex24_case_alternative.filter : {A : Set[@lzero]} → (_ : (_ : %0) → @Agda.Builtin.Bool.Bool) → (_ : @Agda.Builtin.List.List (?5 %1) %1) → @Agda.Builtin.List.List (?6 %2) %2 {
+  bind
+  bind
+  bind
+  split $2 : @Agda.Builtin.List.List {
+    | #"Agda.Builtin.List.[]" [ordinal=0, fields=0] → {
+      return #"Agda.Builtin.List.[]"
+    }
+    | #Agda.Builtin.List._∷_ [ordinal=1, fields=2] → {
+      bind = %1
+      bind = %1
+      return @ch23_withabstraction.ex24_case_alternative.case_of_ (?7 %6 %5 %3 %2) (?8 %6 %5 %3 %2) (?9 %6 %5 %3 %2) (?10 %6 %5 %3 %2) (%5 %1) (@"ch23_withabstraction.ex24_case_alternative.λ-1" %6 %5 %1 %0)
+    }
+  }
+}
+
+fn @"ch23_withabstraction.ex24_case_alternative.λ-1" : {A : Set[@lzero]} → (p : (_ : %0) → @Agda.Builtin.Bool.Bool) → (x : %1) → (xs : @Agda.Builtin.List.List @lzero %2) → (_ : @Agda.Builtin.Bool.Bool) → @Agda.Builtin.List.List @lzero %4 {
+  bind
+  bind
+  bind
+  bind
+  bind
+  split $4 : @Agda.Builtin.Bool.Bool {
+    | #Agda.Builtin.Bool.false [ordinal=0, fields=0] → {
+      return @ch23_withabstraction.ex24_case_alternative.filter %4 %3 %1
+    }
+    | #Agda.Builtin.Bool.true [ordinal=1, fields=0] → {
+      return #Agda.Builtin.List._∷_ %2 (@ch23_withabstraction.ex24_case_alternative.filter %4 %3 %1)
+    }
+  }
+}
+
+fn @ch23_withabstraction.ex24_case_alternative.not : (_ : @Agda.Builtin.Bool.Bool) → @Agda.Builtin.Bool.Bool {
+  bind
+  return @ch23_withabstraction.ex24_case_alternative.case_returning_of_ (?11 %0) (?12 %0) (?13 %0) %0 (λ (_) → @Agda.Builtin.Bool.Bool) @"ch23_withabstraction.ex24_case_alternative.λ-2"
+}
+
+fn @"ch23_withabstraction.ex24_case_alternative.λ-2" : (x : @Agda.Builtin.Bool.Bool) → @Agda.Builtin.Bool.Bool {
+  bind
+  split $0 : @Agda.Builtin.Bool.Bool {
+    | #Agda.Builtin.Bool.false [ordinal=0, fields=0] → {
+      return #Agda.Builtin.Bool.true
+    }
+    | #Agda.Builtin.Bool.true [ordinal=1, fields=0] → {
+      return #Agda.Builtin.Bool.false
+    }
+  }
+}
+
+?0 [token=47, frozen=false, kept=false] = @Level
+
+?1 [token=49, frozen=false, kept=false] = λ (x) → ⟨@Level | []⟩
+
+?2 [token=112, frozen=false, kept=false] = @Level
+
+?3 [token=114, frozen=false, kept=false] = λ (x) → ⟨@Level | []⟩
+
+?4 [token=155, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → λ (x) → %2 | []⟩
+
+?5 [token=213, frozen=false, kept=false] = λ (x) → ⟨@lzero | []⟩
+
+?6 [token=219, frozen=false, kept=false] = λ (x) → ⟨@lzero | []⟩
+
+?7 [token=248, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → @lzero | []⟩
+
+?8 [token=248, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → @lzero | []⟩
+
+?9 [token=248, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → @Agda.Builtin.Bool.Bool | []⟩
+
+?10 [token=248, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → @Agda.Builtin.List.List @lzero %3 | []⟩
+
+?11 [token=308, frozen=false, kept=false] = λ (x) → ⟨@lzero | []⟩
+
+?12 [token=308, frozen=false, kept=false] = λ (x) → ⟨@lzero | []⟩
+
+?13 [token=308, frozen=false, kept=false] = λ (x) → ⟨@Agda.Builtin.Bool.Bool | []⟩

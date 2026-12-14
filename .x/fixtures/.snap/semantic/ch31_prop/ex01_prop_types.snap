@@ -1,0 +1,22 @@
+== features/ch31_prop/ex01_prop_types.agda
+exit 0
+agx-ir hir v2
+module ch31_prop.ex01_prop_types [bytes=374, own=6, checked=6]
+
+data @ch31_prop.ex01_prop_types.⊥ : Prop[@lzero] [params=0, indices=0, eta=false, defined=true] {
+}
+
+record @ch31_prop.ex01_prop_types.⊤ : Prop[@lzero] [params=0, indices=0, eta=true, defined=true] {
+  constructors [#ch31_prop.ex01_prop_types.tt]
+}
+
+ctor #ch31_prop.ex01_prop_types.tt : @ch31_prop.ex01_prop_types.⊤ [data=@ch31_prop.ex01_prop_types.⊤, ordinal=0, params=0, fields=0]
+
+data @ch31_prop.ex01_prop_types.Either : (P : Prop[@lzero]) → (Q : Prop[@lzero]) → Prop[@lzero] [params=2, indices=0, eta=false, defined=true] {
+  constructors [#ch31_prop.ex01_prop_types.left, #ch31_prop.ex01_prop_types.right]
+  positive [true, true]
+}
+
+ctor #ch31_prop.ex01_prop_types.left : {P : Prop[@lzero]} → {Q : Prop[@lzero]} → (._ : %1) → @ch31_prop.ex01_prop_types.Either %2 %1 [data=@ch31_prop.ex01_prop_types.Either, ordinal=0, params=2, fields=1]
+
+ctor #ch31_prop.ex01_prop_types.right : {P : Prop[@lzero]} → {Q : Prop[@lzero]} → (._ : %0) → @ch31_prop.ex01_prop_types.Either %2 %1 [data=@ch31_prop.ex01_prop_types.Either, ordinal=1, params=2, fields=1]

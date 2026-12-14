@@ -1,0 +1,92 @@
+== features/ch13_modulesystem/ex43_directive_names_missing_export.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..408
+    comment/line_comment 0..43 "-- feature: module_system/import_directives"
+    space/newline 43..44 "\n"
+    comment/line_comment 44..61 "-- expect: accept"
+    space/newline 61..62 "\n"
+    text/keyword 62..68 "module"
+    space/whitespace 68..69 " "
+    text/name 69..86 "ch13_modulesystem"
+    text/dot 86..87 "."
+    text/name 87..122 "ex43_directive_names_missing_export"
+    space/whitespace 122..123 " "
+    text/keyword 123..128 "where"
+    space/newline 128..129 "\n"
+    space/newline 129..130 "\n"
+    comment/line_comment 130..203 "-- A directive that names something the module does not export only draws"
+    space/newline 203..204 "\n"
+    comment/line_comment 204..278 "-- the ModuleDoesntExport warning; the name is dropped and the rest of the"
+    space/newline 278..279 "\n"
+    comment/line_comment 279..300 "-- directive applies."
+    space/newline 300..301 "\n"
+    space/newline 301..302 "\n"
+    text/keyword 302..306 "open"
+    space/whitespace 306..307 " "
+    text/keyword 307..313 "import"
+    space/whitespace 313..314 " "
+    text/name 314..318 "Agda"
+    text/dot 318..319 "."
+    text/name 319..326 "Builtin"
+    text/dot 326..327 "."
+    text/name 327..330 "Nat"
+    space/whitespace 330..331 " "
+    text/keyword 331..336 "using"
+    space/whitespace 336..337 " "
+    text/left_paren 337..338 "("
+    text/name 338..341 "Nat"
+    text/semicolon 341..342 ";"
+    space/whitespace 342..343 " "
+    text/name 343..347 "zero"
+    text/semicolon 347..348 ";"
+    space/whitespace 348..349 " "
+    text/name 349..356 "missing"
+    text/right_paren 356..357 ")"
+    space/whitespace 357..358 " "
+    text/keyword 358..366 "renaming"
+    space/whitespace 366..367 " "
+    text/left_paren 367..368 "("
+    text/name 368..371 "suc"
+    space/whitespace 371..372 " "
+    text/name 372..374 "to"
+    space/whitespace 374..375 " "
+    text/name 375..379 "succ"
+    text/right_paren 379..380 ")"
+    space/newline 380..381 "\n"
+    space/newline 381..382 "\n"
+    text/name 382..385 "one"
+    space/whitespace 385..386 " "
+    text/colon 386..387 ":"
+    space/whitespace 387..388 " "
+    text/name 388..391 "Nat"
+    space/newline 391..392 "\n"
+    text/name 392..395 "one"
+    space/whitespace 395..396 " "
+    text/equals 396..397 "="
+    space/whitespace 397..398 " "
+    text/name 398..402 "succ"
+    space/whitespace 402..403 " "
+    text/name 403..407 "zero"
+    space/newline 407..408 "\n"
+concrete
+  module_header
+    name/ident 69..122
+  open_import anchor 302..306
+    module/ident 314..330
+    using
+      name 338..341
+      name 343..347
+      name 349..356
+    renaming
+      from 368..371
+      to 375..379
+  signature explicit anchor 382..385
+    name 382..385
+    type/ident 388..391
+  clause anchor 392..395
+    lhs/ident 392..395
+    rhs/raw_app 398..407
+      argument/ident 398..402
+      argument/ident 403..407

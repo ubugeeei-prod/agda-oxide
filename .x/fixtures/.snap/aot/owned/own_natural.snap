@@ -1,0 +1,3 @@
+== own_natural.agda
+exit 1
+own_natural.agda:1:1: native: expected a top-level main

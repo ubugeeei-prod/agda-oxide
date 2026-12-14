@@ -1,0 +1,90 @@
+== features/ch40_rewriting/ex16_rules_transitive.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..416
+    comment/pragma 0..27 "{-# OPTIONS --rewriting #-}"
+    space/newline 27..28 "\n"
+    comment/line_comment 28..59 "-- feature: rewriting/importing"
+    space/newline 59..60 "\n"
+    comment/line_comment 60..77 "-- expect: accept"
+    space/newline 77..78 "\n"
+    comment/line_comment 78..150 "-- Rewrite rules are imported transitively, even private ones: importing"
+    space/newline 150..151 "\n"
+    comment/line_comment 151..216 "-- only the intermediate module still makes `A` compute to `Nat`."
+    space/newline 216..217 "\n"
+    text/keyword 217..223 "module"
+    space/whitespace 223..224 " "
+    text/name 224..238 "ch40_rewriting"
+    text/dot 238..239 "."
+    text/name 239..260 "ex16_rules_transitive"
+    space/whitespace 260..261 " "
+    text/keyword 261..266 "where"
+    space/newline 266..267 "\n"
+    space/newline 267..268 "\n"
+    text/keyword 268..272 "open"
+    space/whitespace 272..273 " "
+    text/keyword 273..279 "import"
+    space/whitespace 279..280 " "
+    text/name 280..284 "Agda"
+    text/dot 284..285 "."
+    text/name 285..292 "Builtin"
+    text/dot 292..293 "."
+    text/name 293..296 "Nat"
+    space/newline 296..297 "\n"
+    text/keyword 297..303 "import"
+    space/whitespace 303..304 " "
+    text/name 304..318 "ch40_rewriting"
+    text/dot 318..319 "."
+    text/name 319..340 "ex15_rules_reexported"
+    space/newline 340..341 "\n"
+    text/keyword 341..345 "open"
+    space/whitespace 345..346 " "
+    text/keyword 346..352 "import"
+    space/whitespace 352..353 " "
+    text/name 353..367 "ch40_rewriting"
+    text/dot 367..368 "."
+    text/name 368..385 "ex14_rules_helper"
+    space/whitespace 385..386 " "
+    text/keyword 386..391 "using"
+    space/whitespace 391..392 " "
+    text/left_paren 392..393 "("
+    text/name 393..394 "A"
+    text/right_paren 394..395 ")"
+    space/newline 395..396 "\n"
+    space/newline 396..397 "\n"
+    text/name 397..398 "b"
+    space/whitespace 398..399 " "
+    text/colon 399..400 ":"
+    space/whitespace 400..401 " "
+    text/name 401..402 "A"
+    space/newline 402..403 "\n"
+    text/name 403..404 "b"
+    space/whitespace 404..405 " "
+    text/equals 405..406 "="
+    space/whitespace 406..407 " "
+    text/name 407..410 "suc"
+    space/whitespace 410..411 " "
+    text/name 411..415 "zero"
+    space/newline 415..416 "\n"
+concrete
+  preamble
+    pragma anchor 0..27
+  module_header
+    name/ident 224..260
+  open_import anchor 268..272
+    module/ident 280..296
+  import anchor 297..303
+    module/ident 304..340
+  open_import anchor 341..345
+    module/ident 353..385
+    using
+      name 393..394
+  signature explicit anchor 397..398
+    name 397..398
+    type/ident 401..402
+  clause anchor 403..404
+    lhs/ident 403..404
+    rhs/raw_app 407..415
+      argument/ident 407..410
+      argument/ident 411..415

@@ -1,0 +1,78 @@
+== features/ch25_coverage_checking/ex07_absurd_clause.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..272
+    comment/line_comment 0..44 "-- feature: coverage_checking/absurd_pattern"
+    space/newline 44..45 "\n"
+    comment/line_comment 45..62 "-- expect: accept"
+    space/newline 62..63 "\n"
+    comment/line_comment 63..132 "-- A function out of an empty type has a single absurd clause with no"
+    space/newline 132..133 "\n"
+    comment/line_comment 133..152 "-- right-hand side."
+    space/newline 152..153 "\n"
+    text/keyword 153..159 "module"
+    space/whitespace 159..160 " "
+    text/name 160..182 "ch25_coverage_checking"
+    text/dot 182..183 "."
+    text/name 183..201 "ex07_absurd_clause"
+    space/whitespace 201..202 " "
+    text/keyword 202..207 "where"
+    space/newline 207..208 "\n"
+    space/newline 208..209 "\n"
+    text/keyword 209..213 "data"
+    space/whitespace 213..214 " "
+    text/name 214..217 "\xe2\x8a\xa5"
+    space/whitespace 217..218 " "
+    text/colon 218..219 ":"
+    space/whitespace 219..220 " "
+    text/name 220..223 "Set"
+    space/whitespace 223..224 " "
+    text/keyword 224..229 "where"
+    space/newline 229..230 "\n"
+    space/newline 230..231 "\n"
+    text/name 231..236 "magic"
+    space/whitespace 236..237 " "
+    text/colon 237..238 ":"
+    space/whitespace 238..239 " "
+    text/left_brace 239..240 "{"
+    text/name 240..241 "A"
+    space/whitespace 241..242 " "
+    text/colon 242..243 ":"
+    space/whitespace 243..244 " "
+    text/name 244..247 "Set"
+    text/right_brace 247..248 "}"
+    space/whitespace 248..249 " "
+    text/arrow 249..252 "\xe2\x86\x92"
+    space/whitespace 252..253 " "
+    text/name 253..256 "\xe2\x8a\xa5"
+    space/whitespace 256..257 " "
+    text/arrow 257..260 "\xe2\x86\x92"
+    space/whitespace 260..261 " "
+    text/name 261..262 "A"
+    space/newline 262..263 "\n"
+    text/name 263..268 "magic"
+    space/whitespace 268..269 " "
+    text/left_paren 269..270 "("
+    text/right_paren 270..271 ")"
+    space/newline 271..272 "\n"
+concrete
+  module_header
+    name/ident 160..201
+  data anchor 209..213
+    name 214..217
+    type/ident 220..223
+    constructors
+  signature explicit anchor 231..236
+    name 231..236
+    type/pi 239..262
+      binding implicit
+        name 240..241
+        type/ident 244..247
+      body/arrow 253..262
+        domain/ident 253..256
+        codomain/ident 261..262
+  clause anchor 263..268
+    lhs/raw_app 263..271
+      argument/ident 263..268
+      argument/absurd 269..271

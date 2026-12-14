@@ -1,0 +1,3 @@
+== features/ch45_cubical/ex27_glue_not_erased.agda
+exit 1
+features/ch45_cubical/ex27_glue_not_erased.agda:15:18: typing: [DefinitionIsErased] Identifier primGlue is declared erased, so it cannot be used here

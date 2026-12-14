@@ -1,0 +1,61 @@
+== features/ch47_two_level/ex12_sset_needs_two_level.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..314
+    comment/line_comment 0..28 "-- feature: two-level/option"
+    space/newline 28..29 "\n"
+    comment/line_comment 29..46 "-- expect: reject"
+    space/newline 46..47 "\n"
+    comment/line_comment 47..127 "-- agda-error: Universe SSet is disabled (use option --two-level to enable SSet)"
+    space/newline 127..128 "\n"
+    text/keyword 128..134 "module"
+    space/whitespace 134..135 " "
+    text/name 135..149 "ch47_two_level"
+    text/dot 149..150 "."
+    text/name 150..175 "ex12_sset_needs_two_level"
+    space/whitespace 175..176 " "
+    text/keyword 176..181 "where"
+    space/newline 181..182 "\n"
+    space/newline 182..183 "\n"
+    comment/line_comment 183..243 "-- The strict universes are available only with --two-level."
+    space/newline 243..244 "\n"
+    space/newline 244..245 "\n"
+    text/keyword 245..249 "open"
+    space/whitespace 249..250 " "
+    text/keyword 250..256 "import"
+    space/whitespace 256..257 " "
+    text/name 257..261 "Agda"
+    text/dot 261..262 "."
+    text/name 262..271 "Primitive"
+    space/newline 271..272 "\n"
+    space/newline 272..273 "\n"
+    text/keyword 273..277 "data"
+    space/whitespace 277..278 " "
+    text/name 278..284 "Unit\xcb\xa2"
+    space/whitespace 284..285 " "
+    text/colon 285..286 ":"
+    space/whitespace 286..287 " "
+    text/name 287..291 "SSet"
+    space/whitespace 291..292 " "
+    text/keyword 292..297 "where"
+    space/newline 297..298 "\n"
+    space/whitespace 298..300 "  "
+    text/name 300..304 "tt\xcb\xa2"
+    space/whitespace 304..305 " "
+    text/colon 305..306 ":"
+    space/whitespace 306..307 " "
+    text/name 307..313 "Unit\xcb\xa2"
+    space/newline 313..314 "\n"
+concrete
+  module_header
+    name/ident 135..175
+  open_import anchor 245..249
+    module/ident 257..271
+  data anchor 273..277
+    name 278..284
+    type/ident 287..291
+    constructors
+      signature explicit anchor 300..304
+        name 300..304
+        type/ident 307..313

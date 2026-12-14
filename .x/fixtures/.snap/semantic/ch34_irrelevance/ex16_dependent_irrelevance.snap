@@ -1,0 +1,46 @@
+== features/ch34_irrelevance/ex16_dependent_irrelevance.agda
+exit 0
+agx-ir hir v2
+module ch34_irrelevance.ex16_dependent_irrelevance [bytes=731, own=11, checked=11]
+
+record @ch34_irrelevance.ex16_dependent_irrelevance.Squash : (A : Set[@lzero]) → Set[@lzero] [params=1, indices=0, eta=true, defined=true] {
+  constructors [#ch34_irrelevance.ex16_dependent_irrelevance.squash]
+  projections [@ch34_irrelevance.ex16_dependent_irrelevance.Squash.unsquash]
+  irrelevant [true]
+  positive [true]
+}
+
+ctor #ch34_irrelevance.ex16_dependent_irrelevance.squash : {A : Set[@lzero]} → (.unsquash : %0) → @ch34_irrelevance.ex16_dependent_irrelevance.Squash %1 [data=@ch34_irrelevance.ex16_dependent_irrelevance.Squash, ordinal=0, params=1, fields=1]
+
+fn @ch34_irrelevance.ex16_dependent_irrelevance.Squash.unsquash : {A : Set[@lzero]} → (r : @ch34_irrelevance.ex16_dependent_irrelevance.Squash %0) → %1 {
+  bind
+  bind
+  return %0 .[@ch34_irrelevance.ex16_dependent_irrelevance.Squash.unsquash, 0]
+}
+
+fn @ch34_irrelevance.ex16_dependent_irrelevance.elim-Squash : {A : Set[@lzero]} → (P : (_ : @ch34_irrelevance.ex16_dependent_irrelevance.Squash %0) → Set[@lzero]) → (ih : (.a : %1) → %1 (#ch34_irrelevance.ex16_dependent_irrelevance.squash (@_ %0))) → (a⁻ : @ch34_irrelevance.ex16_dependent_irrelevance.Squash %2) → %2 %0 {
+  bind
+  bind
+  bind
+  bind
+  split $3 : @ch34_irrelevance.ex16_dependent_irrelevance.Squash {
+    | #ch34_irrelevance.ex16_dependent_irrelevance.squash [ordinal=0, fields=1] → {
+      bind = @_ %0
+      return %3 (@_ %0)
+    }
+  }
+}
+
+axiom @ch34_irrelevance.ex16_dependent_irrelevance.A : Set[@lzero]
+
+axiom @ch34_irrelevance.ex16_dependent_irrelevance.B : Set[@lzero]
+
+axiom @ch34_irrelevance.ex16_dependent_irrelevance.f₁ : (.x : @ch34_irrelevance.ex16_dependent_irrelevance.A) → (.y : @ch34_irrelevance.ex16_dependent_irrelevance.A) → @ch34_irrelevance.ex16_dependent_irrelevance.B
+
+axiom @ch34_irrelevance.ex16_dependent_irrelevance.f₂ : {.x : @ch34_irrelevance.ex16_dependent_irrelevance.A} → {.y : @ch34_irrelevance.ex16_dependent_irrelevance.A} → {.z : @ch34_irrelevance.ex16_dependent_irrelevance.A} → @ch34_irrelevance.ex16_dependent_irrelevance.B
+
+axiom @ch34_irrelevance.ex16_dependent_irrelevance.f₃ : (.xs : @ch34_irrelevance.ex16_dependent_irrelevance.A) → {.ys : @ch34_irrelevance.ex16_dependent_irrelevance.A} → {.zs : @ch34_irrelevance.ex16_dependent_irrelevance.A} → @ch34_irrelevance.ex16_dependent_irrelevance.B
+
+axiom @ch34_irrelevance.ex16_dependent_irrelevance.f₄ : (x : @ch34_irrelevance.ex16_dependent_irrelevance.A) → (.y : @ch34_irrelevance.ex16_dependent_irrelevance.A) → @ch34_irrelevance.ex16_dependent_irrelevance.B
+
+axiom @ch34_irrelevance.ex16_dependent_irrelevance.f₅ : {{.x : @ch34_irrelevance.ex16_dependent_irrelevance.A}} → @ch34_irrelevance.ex16_dependent_irrelevance.B

@@ -1,0 +1,101 @@
+== features/ch13_modulesystem/ex47_reject_two_applications_ambiguous.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..393
+    comment/line_comment 0..44 "-- feature: module_system/module_application"
+    space/newline 44..45 "\n"
+    comment/line_comment 45..62 "-- expect: reject"
+    space/newline 62..63 "\n"
+    comment/line_comment 63..95 "-- agda-error: [AmbiguousModule]"
+    space/newline 95..96 "\n"
+    text/keyword 96..102 "module"
+    space/whitespace 102..103 " "
+    text/name 103..120 "ch13_modulesystem"
+    text/dot 120..121 "."
+    text/name 121..159 "ex47_reject_two_applications_ambiguous"
+    space/whitespace 159..160 " "
+    text/keyword 160..165 "where"
+    space/newline 165..166 "\n"
+    space/newline 166..167 "\n"
+    comment/line_comment 167..237 "-- Each application of a module copies it, so applying the same module"
+    space/newline 237..238 "\n"
+    comment/line_comment 238..291 "-- twice brings two different modules `N` into scope."
+    space/newline 291..292 "\n"
+    space/newline 292..293 "\n"
+    text/keyword 293..299 "module"
+    space/whitespace 299..300 " "
+    text/name 300..301 "A"
+    space/whitespace 301..302 " "
+    text/left_paren 302..303 "("
+    text/name 303..304 "X"
+    space/whitespace 304..305 " "
+    text/colon 305..306 ":"
+    space/whitespace 306..307 " "
+    text/name 307..313 "Set\xe2\x82\x81"
+    text/right_paren 313..314 ")"
+    space/whitespace 314..315 " "
+    text/keyword 315..320 "where"
+    space/newline 320..321 "\n"
+    space/whitespace 321..323 "  "
+    text/keyword 323..329 "module"
+    space/whitespace 329..330 " "
+    text/name 330..331 "N"
+    space/whitespace 331..332 " "
+    text/keyword 332..337 "where"
+    space/newline 337..338 "\n"
+    space/whitespace 338..342 "    "
+    text/name 342..343 "y"
+    space/whitespace 343..344 " "
+    text/colon 344..345 ":"
+    space/whitespace 345..346 " "
+    text/name 346..352 "Set\xe2\x82\x81"
+    space/newline 352..353 "\n"
+    space/whitespace 353..357 "    "
+    text/name 357..358 "y"
+    space/whitespace 358..359 " "
+    text/equals 359..360 "="
+    space/whitespace 360..361 " "
+    text/name 361..362 "X"
+    space/newline 362..363 "\n"
+    space/newline 363..364 "\n"
+    text/keyword 364..368 "open"
+    space/whitespace 368..369 " "
+    text/name 369..370 "A"
+    space/whitespace 370..371 " "
+    text/name 371..374 "Set"
+    space/newline 374..375 "\n"
+    text/keyword 375..379 "open"
+    space/whitespace 379..380 " "
+    text/name 380..381 "A"
+    space/whitespace 381..382 " "
+    text/name 382..385 "Set"
+    space/newline 385..386 "\n"
+    text/keyword 386..390 "open"
+    space/whitespace 390..391 " "
+    text/name 391..392 "N"
+    space/newline 392..393 "\n"
+concrete
+  module_header
+    name/ident 103..159
+  module anchor 293..299
+    name/ident 300..301
+    binding explicit
+      name 303..304
+      type/ident 307..313
+    module anchor 323..329
+      name/ident 330..331
+      signature explicit anchor 342..343
+        name 342..343
+        type/ident 346..352
+      clause anchor 357..358
+        lhs/ident 357..358
+        rhs/ident 361..362
+  open anchor 364..368
+    module/ident 369..370
+    argument/ident 371..374
+  open anchor 375..379
+    module/ident 380..381
+    argument/ident 382..385
+  open anchor 386..390
+    module/ident 391..392

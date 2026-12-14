@@ -1,0 +1,101 @@
+== features/ch41_pragmas/ex05_injective_for_inference.agda
+exit 0
+agx-ir hir v2
+module ch41_pragmas.ex05_injective_for_inference [bytes=998, own=4, checked=9]
+
+data @Agda.Builtin.Equality._≡_ : {a : @Level} → {A : Set[%0]} → (x : %0) → (_ : %1) → Set[%3] [params=3, indices=1, eta=false, defined=true] {
+  constructors [#Agda.Builtin.Equality.refl]
+  positive [true, true, false]
+}
+
+ctor #Agda.Builtin.Equality.refl : {a : @Level} → {A : Set[%0]} → {x : %0} → @Agda.Builtin.Equality._≡_ %2 %1 %0 %0 [data=@Agda.Builtin.Equality._≡_, ordinal=0, params=3, fields=0]
+
+data @Agda.Builtin.List.List : {a : @Level} → (A : Set[%0]) → Set[%1] [params=2, indices=0, eta=false, defined=true] {
+  constructors [#"Agda.Builtin.List.[]", #Agda.Builtin.List._∷_]
+  positive [true, true]
+}
+
+ctor #"Agda.Builtin.List.[]" : {a : @Level} → {A : Set[%0]} → @Agda.Builtin.List.List %1 %0 [data=@Agda.Builtin.List.List, ordinal=0, params=2, fields=0]
+
+ctor #Agda.Builtin.List._∷_ : {a : @Level} → {A : Set[%0]} → (x : %0) → (xs : @Agda.Builtin.List.List %2 %1) → @Agda.Builtin.List.List %3 %2 [data=@Agda.Builtin.List.List, ordinal=1, params=2, fields=2]
+
+fn @"ch41_pragmas.ex05_injective_for_inference._++_" : {A : Set[@lzero]} → (_ : @Agda.Builtin.List.List (?0 %0) %0) → (_ : @Agda.Builtin.List.List (?1 %1) %1) → @Agda.Builtin.List.List (?2 %2) %2 {
+  bind
+  bind
+  split $1 : @Agda.Builtin.List.List {
+    | #"Agda.Builtin.List.[]" [ordinal=0, fields=0] → {
+      bind
+      return %0
+    }
+    | #Agda.Builtin.List._∷_ [ordinal=1, fields=2] → {
+      bind = %1
+      bind = %1
+      bind
+      return #Agda.Builtin.List._∷_ %2 (@"ch41_pragmas.ex05_injective_for_inference._++_" %6 %1 %0)
+    }
+  }
+}
+
+fn @ch41_pragmas.ex05_injective_for_inference.reverse : {A : Set[@lzero]} → (_ : @Agda.Builtin.List.List (?3 %0) %0) → @Agda.Builtin.List.List (?4 %1) %1 {
+  bind
+  bind
+  split $1 : @Agda.Builtin.List.List {
+    | #"Agda.Builtin.List.[]" [ordinal=0, fields=0] → {
+      return #"Agda.Builtin.List.[]"
+    }
+    | #Agda.Builtin.List._∷_ [ordinal=1, fields=2] → {
+      bind = %1
+      bind = %1
+      return @"ch41_pragmas.ex05_injective_for_inference._++_" %5 (@ch41_pragmas.ex05_injective_for_inference.reverse %5 %0) (#Agda.Builtin.List._∷_ %1 #"Agda.Builtin.List.[]")
+    }
+  }
+}
+
+fn @ch41_pragmas.ex05_injective_for_inference.reverse-≡ : {A : Set[@lzero]} → {l : @Agda.Builtin.List.List (?5 %0) %0} → {l′ : @Agda.Builtin.List.List @lzero %1} → (_ : @Agda.Builtin.Equality._≡_ (?6 %2 %1 %0) (?7 %2 %1 %0) (@ch41_pragmas.ex05_injective_for_inference.reverse %2 %1) (@ch41_pragmas.ex05_injective_for_inference.reverse %2 %0)) → @Agda.Builtin.Equality._≡_ (?8 %3 %2 %1) (?9 %3 %2 %1) (@ch41_pragmas.ex05_injective_for_inference.reverse %3 %2) (@ch41_pragmas.ex05_injective_for_inference.reverse %3 %1) {
+  bind
+  bind
+  bind
+  bind
+  return %0
+}
+
+fn @"ch41_pragmas.ex05_injective_for_inference.[]≡[]" : {A : Set[@lzero]} → {l : @Agda.Builtin.List.List (?10 %0) %0} → {l′ : @Agda.Builtin.List.List @lzero %1} → @Agda.Builtin.Equality._≡_ (?11 %2 %1 %0) (?12 %2 %1 %0) #"Agda.Builtin.List.[]" #"Agda.Builtin.List.[]" {
+  bind
+  bind
+  bind
+  return @ch41_pragmas.ex05_injective_for_inference.reverse-≡ %2 (?13 %2 %1 %0) (?14 %2 %1 %0) #Agda.Builtin.Equality.refl
+}
+
+?0 [token=65, frozen=false, kept=false] = λ (x) → ⟨@lzero | []⟩
+
+?1 [token=71, frozen=false, kept=false] = λ (x) → ⟨@lzero | []⟩
+
+?2 [token=77, frozen=false, kept=false] = λ (x) → ⟨@lzero | []⟩
+
+?3 [token=125, frozen=false, kept=false] = λ (x) → ⟨@lzero | []⟩
+
+?4 [token=131, frozen=false, kept=false] = λ (x) → ⟨@lzero | []⟩
+
+?5 [token=188, frozen=false, kept=false] = λ (x) → ⟨@lzero | []⟩
+
+?6 [token=195, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → @lzero | []⟩
+
+?7 [token=195, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → @Agda.Builtin.List.List @lzero %2 | []⟩
+
+?8 [token=207, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → @lzero | []⟩
+
+?9 [token=207, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → @Agda.Builtin.List.List @lzero %2 | []⟩
+
+?10 [token=239, frozen=false, kept=false] = λ (x) → ⟨@lzero | []⟩
+
+?11 [token=246, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → @lzero | []⟩
+
+?12 [token=246, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → @Agda.Builtin.List.List (?15 %2 %1 %0) (?16 %2 %1 %0) | []⟩
+
+?13 [token=257, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → #"Agda.Builtin.List.[]" | []⟩
+
+?14 [token=257, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → #"Agda.Builtin.List.[]" | []⟩
+
+?15 [token=246, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → ?11 %2 %1 %0 | []⟩
+
+?16 [token=246, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → %2 | []⟩

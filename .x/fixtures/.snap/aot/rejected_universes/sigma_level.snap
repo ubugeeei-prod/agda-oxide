@@ -1,0 +1,3 @@
+== rejected/universes/sigma_level.agda
+exit 1
+rejected/universes/sigma_level.agda:12:7: typing: Set₁ !=< Set

@@ -1,0 +1,3 @@
+== rejected/irrelevance/irrelevant_lambda.agda
+exit 1
+rejected/irrelevance/irrelevant_lambda.agda:8:14: typing: n is irrelevant, so it cannot be used in a relevant position

@@ -1,0 +1,3 @@
+== features/ch11_mutualrecursion/ex16_reject_mutually_negative_occurrence.agda
+exit 1
+features/ch11_mutualrecursion/ex16_reject_mutually_negative_occurrence.agda:13:12: typing: Even is not strictly positive, because it occurs in the type of the constructor odd in the definition of Odd, which occurs to the left of an arrow in the type of the constructor even in the definition of Even

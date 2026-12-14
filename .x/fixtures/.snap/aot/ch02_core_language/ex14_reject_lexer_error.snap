@@ -1,0 +1,3 @@
+== features/ch02_core_language/ex14_reject_lexer_error.agda
+exit 1
+features/ch02_core_language/ex14_reject_lexer_error.agda:8:1: lexical: unterminated block comment

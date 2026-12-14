@@ -1,0 +1,67 @@
+== features/ch06_telescopes/ex14_named_irrefutable_binding.agda
+exit 0
+agx-ir hir v2
+module ch06_telescopes.ex14_named_irrefutable_binding [bytes=541, own=3, checked=9]
+
+data @Agda.Builtin.Equality._≡_ : {a : @Level} → {A : Set[%0]} → (x : %0) → (_ : %1) → Set[%3] [params=3, indices=1, eta=false, defined=true] {
+  constructors [#Agda.Builtin.Equality.refl]
+  positive [true, true, false]
+}
+
+ctor #Agda.Builtin.Equality.refl : {a : @Level} → {A : Set[%0]} → {x : %0} → @Agda.Builtin.Equality._≡_ %2 %1 %0 %0 [data=@Agda.Builtin.Equality._≡_, ordinal=0, params=3, fields=0]
+
+record @Agda.Builtin.Sigma.Σ : {a : @Level} → {b : @Level} → (A : Set[%1]) → (B : (_ : %0) → Set[%2]) → Set[@_⊔_ %3 %2] [params=4, indices=0, eta=true, defined=true] {
+  constructors [#"Agda.Builtin.Sigma._,_"]
+  projections [@Agda.Builtin.Sigma.Σ.fst, @Agda.Builtin.Sigma.Σ.snd]
+  irrelevant [false, false]
+  positive [true, true, true, true]
+}
+
+ctor #"Agda.Builtin.Sigma._,_" : {a : @Level} → {b : @Level} → {A : Set[%1]} → {B : (_ : %0) → Set[%2]} → (fst : %1) → (snd : %1 %0) → @Agda.Builtin.Sigma.Σ %5 %4 %3 %2 [data=@Agda.Builtin.Sigma.Σ, ordinal=0, params=4, fields=2]
+
+fn @Agda.Builtin.Sigma.Σ.fst : {a : @Level} → {b : @Level} → {A : Set[%1]} → {B : (_ : %0) → Set[%2]} → (r : @Agda.Builtin.Sigma.Σ %3 %2 %1 %0) → %2 {
+  bind
+  bind
+  bind
+  bind
+  bind
+  return %0 .[@Agda.Builtin.Sigma.Σ.fst, 0]
+}
+
+fn @Agda.Builtin.Sigma.Σ.snd : {a : @Level} → {b : @Level} → {A : Set[%1]} → {B : (_ : %0) → Set[%2]} → (r : @Agda.Builtin.Sigma.Σ %3 %2 %1 %0) → %1 %0 .[@Agda.Builtin.Sigma.Σ.fst, 0] {
+  bind
+  bind
+  bind
+  bind
+  bind
+  return %0 .[@Agda.Builtin.Sigma.Σ.snd, 1]
+}
+
+fn @ch06_telescopes.ex14_named_irrefutable_binding.a : {A : Set[@lzero]} → {B : (_ : %0) → Set[@lzero]} → (p : @Agda.Builtin.Sigma.Σ @lzero @lzero %1 %0) → %2 {
+  bind
+  bind
+  bind
+  return %0 .[@Agda.Builtin.Sigma.Σ.fst, 0]
+}
+
+fn @ch06_telescopes.ex14_named_irrefutable_binding.b : {A : Set[@lzero]} → {B : (_ : %0) → Set[@lzero]} → (p : @Agda.Builtin.Sigma.Σ @lzero @lzero %1 %0) → %1 %0 .[@Agda.Builtin.Sigma.Σ.fst, 0] {
+  bind
+  bind
+  bind
+  return %0 .[@Agda.Builtin.Sigma.Σ.snd, 1]
+}
+
+fn @ch06_telescopes.ex14_named_irrefutable_binding.eta : {A : Set[@lzero]} → {B : (_ : %0) → Set[@lzero]} → (p : @Agda.Builtin.Sigma.Σ (?0 %1 %0) (?1 %1 %0) %1 %0) → @Agda.Builtin.Equality._≡_ (?2 %2 %1 %0) (?3 %2 %1 %0) %0 (#"Agda.Builtin.Sigma._,_" (@ch06_telescopes.ex14_named_irrefutable_binding.a %2 %1 %0) (@ch06_telescopes.ex14_named_irrefutable_binding.b %2 %1 %0)) {
+  bind
+  bind
+  bind
+  return #Agda.Builtin.Equality.refl
+}
+
+?0 [token=80, frozen=false, kept=false] = λ (x) → ⟨λ (x) → @lzero | []⟩
+
+?1 [token=80, frozen=false, kept=false] = λ (x) → ⟨λ (x) → @lzero | []⟩
+
+?2 [token=89, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → @lzero | []⟩
+
+?3 [token=89, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → @Agda.Builtin.Sigma.Σ @lzero @lzero %2 %1 | []⟩

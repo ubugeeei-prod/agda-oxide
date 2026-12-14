@@ -1,0 +1,3 @@
+== features/ch01_lexical_structure/ex03_reject_keyword_name_part.agda
+exit 1
+features/ch01_lexical_structure/ex03_reject_keyword_name_part.agda:10:3: lexical: invalid Agda name

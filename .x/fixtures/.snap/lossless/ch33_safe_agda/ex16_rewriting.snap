@@ -1,0 +1,53 @@
+== features/ch33_safe_agda/ex16_rewriting.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..251
+    comment/pragma 0..34 "{-# OPTIONS --safe --rewriting #-}"
+    space/newline 34..35 "\n"
+    comment/line_comment 35..66 "-- feature: safe_agda/rewriting"
+    space/newline 66..67 "\n"
+    comment/line_comment 67..84 "-- expect: reject"
+    space/newline 84..85 "\n"
+    comment/line_comment 85..111 "-- agda-error: --rewriting"
+    space/newline 111..112 "\n"
+    comment/line_comment 112..170 "-- --rewriting turns any equation into a definitional one."
+    space/newline 170..171 "\n"
+    text/keyword 171..177 "module"
+    space/whitespace 177..178 " "
+    text/name 178..192 "ch33_safe_agda"
+    text/dot 192..193 "."
+    text/name 193..207 "ex16_rewriting"
+    space/whitespace 207..208 " "
+    text/keyword 208..213 "where"
+    space/newline 213..214 "\n"
+    space/newline 214..215 "\n"
+    text/keyword 215..219 "data"
+    space/whitespace 219..220 " "
+    text/name 220..224 "Unit"
+    space/whitespace 224..225 " "
+    text/colon 225..226 ":"
+    space/whitespace 226..227 " "
+    text/name 227..230 "Set"
+    space/whitespace 230..231 " "
+    text/keyword 231..236 "where"
+    space/newline 236..237 "\n"
+    space/whitespace 237..239 "  "
+    text/name 239..243 "unit"
+    space/whitespace 243..244 " "
+    text/colon 244..245 ":"
+    space/whitespace 245..246 " "
+    text/name 246..250 "Unit"
+    space/newline 250..251 "\n"
+concrete
+  preamble
+    pragma anchor 0..34
+  module_header
+    name/ident 178..207
+  data anchor 215..219
+    name 220..224
+    type/ident 227..230
+    constructors
+      signature explicit anchor 239..243
+        name 239..243
+        type/ident 246..250

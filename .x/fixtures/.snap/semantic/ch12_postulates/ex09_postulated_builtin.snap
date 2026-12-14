@@ -1,0 +1,10 @@
+== features/ch12_postulates/ex09_postulated_builtin.agda
+exit 0
+agx-ir hir v2
+module ch12_postulates.ex09_postulated_builtin [bytes=353, own=2, checked=2]
+
+axiom @ch12_postulates.ex09_postulated_builtin.Character : Set[@lzero]
+
+fn @ch12_postulates.ex09_postulated_builtin.letter : @ch12_postulates.ex09_postulated_builtin.Character {
+  return char[97]
+}

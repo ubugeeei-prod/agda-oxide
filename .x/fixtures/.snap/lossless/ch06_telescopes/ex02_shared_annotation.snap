@@ -1,0 +1,188 @@
+== features/ch06_telescopes/ex02_shared_annotation.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..435
+    comment/line_comment 0..41 "-- feature: telescopes/telescope bindings"
+    space/newline 41..42 "\n"
+    comment/line_comment 42..59 "-- expect: accept"
+    space/newline 59..60 "\n"
+    text/keyword 60..66 "module"
+    space/whitespace 66..67 " "
+    text/name 67..82 "ch06_telescopes"
+    text/dot 82..83 "."
+    text/name 83..105 "ex02_shared_annotation"
+    space/whitespace 105..106 " "
+    text/keyword 106..111 "where"
+    space/newline 111..112 "\n"
+    space/newline 112..113 "\n"
+    comment/line_comment 113..177 "-- Adjacent variables of the same type can share one annotation."
+    space/newline 177..178 "\n"
+    space/newline 178..179 "\n"
+    text/keyword 179..183 "open"
+    space/whitespace 183..184 " "
+    text/keyword 184..190 "import"
+    space/whitespace 190..191 " "
+    text/name 191..195 "Agda"
+    text/dot 195..196 "."
+    text/name 196..203 "Builtin"
+    text/dot 203..204 "."
+    text/name 204..208 "Bool"
+    space/newline 208..209 "\n"
+    text/keyword 209..213 "open"
+    space/whitespace 213..214 " "
+    text/keyword 214..220 "import"
+    space/whitespace 220..221 " "
+    text/name 221..225 "Agda"
+    text/dot 225..226 "."
+    text/name 226..233 "Builtin"
+    text/dot 233..234 "."
+    text/name 234..242 "Equality"
+    space/newline 242..243 "\n"
+    text/keyword 243..247 "open"
+    space/whitespace 247..248 " "
+    text/keyword 248..254 "import"
+    space/whitespace 254..255 " "
+    text/name 255..259 "Agda"
+    text/dot 259..260 "."
+    text/name 260..267 "Builtin"
+    text/dot 267..268 "."
+    text/name 268..271 "Nat"
+    space/newline 271..272 "\n"
+    space/newline 272..273 "\n"
+    text/name 273..281 "separate"
+    space/whitespace 281..282 " "
+    text/colon 282..283 ":"
+    space/whitespace 283..284 " "
+    text/name 284..287 "Set"
+    space/newline 287..288 "\n"
+    text/name 288..296 "separate"
+    space/whitespace 296..297 " "
+    text/equals 297..298 "="
+    space/whitespace 298..299 " "
+    text/left_paren 299..300 "("
+    text/name 300..301 "x"
+    space/whitespace 301..302 " "
+    text/colon 302..303 ":"
+    space/whitespace 303..304 " "
+    text/name 304..307 "Nat"
+    text/right_paren 307..308 ")"
+    space/whitespace 308..309 " "
+    text/left_paren 309..310 "("
+    text/name 310..311 "y"
+    space/whitespace 311..312 " "
+    text/colon 312..313 ":"
+    space/whitespace 313..314 " "
+    text/name 314..318 "Bool"
+    text/right_paren 318..319 ")"
+    space/whitespace 319..320 " "
+    text/left_paren 320..321 "("
+    text/name 321..322 "z"
+    space/whitespace 322..323 " "
+    text/colon 323..324 ":"
+    space/whitespace 324..325 " "
+    text/name 325..329 "Bool"
+    text/right_paren 329..330 ")"
+    space/whitespace 330..331 " "
+    text/arrow 331..334 "\xe2\x86\x92"
+    space/whitespace 334..335 " "
+    text/name 335..339 "Bool"
+    space/newline 339..340 "\n"
+    space/newline 340..341 "\n"
+    text/name 341..347 "shared"
+    space/whitespace 347..348 " "
+    text/colon 348..349 ":"
+    space/whitespace 349..350 " "
+    text/name 350..353 "Set"
+    space/newline 353..354 "\n"
+    text/name 354..360 "shared"
+    space/whitespace 360..361 " "
+    text/equals 361..362 "="
+    space/whitespace 362..363 " "
+    text/left_paren 363..364 "("
+    text/name 364..365 "x"
+    space/whitespace 365..366 " "
+    text/colon 366..367 ":"
+    space/whitespace 367..368 " "
+    text/name 368..371 "Nat"
+    text/right_paren 371..372 ")"
+    space/whitespace 372..373 " "
+    text/left_paren 373..374 "("
+    text/name 374..375 "y"
+    space/whitespace 375..376 " "
+    text/name 376..377 "z"
+    space/whitespace 377..378 " "
+    text/colon 378..379 ":"
+    space/whitespace 379..380 " "
+    text/name 380..384 "Bool"
+    text/right_paren 384..385 ")"
+    space/whitespace 385..386 " "
+    text/arrow 386..389 "\xe2\x86\x92"
+    space/whitespace 389..390 " "
+    text/name 390..394 "Bool"
+    space/newline 394..395 "\n"
+    space/newline 395..396 "\n"
+    text/name 396..400 "same"
+    space/whitespace 400..401 " "
+    text/colon 401..402 ":"
+    space/whitespace 402..403 " "
+    text/name 403..411 "separate"
+    space/whitespace 411..412 " "
+    text/name 412..415 "\xe2\x89\xa1"
+    space/whitespace 415..416 " "
+    text/name 416..422 "shared"
+    space/newline 422..423 "\n"
+    text/name 423..427 "same"
+    space/whitespace 427..428 " "
+    text/equals 428..429 "="
+    space/whitespace 429..430 " "
+    text/name 430..434 "refl"
+    space/newline 434..435 "\n"
+concrete
+  module_header
+    name/ident 67..105
+  open_import anchor 179..183
+    module/ident 191..208
+  open_import anchor 209..213
+    module/ident 221..242
+  open_import anchor 243..247
+    module/ident 255..271
+  signature explicit anchor 273..281
+    name 273..281
+    type/ident 284..287
+  clause anchor 288..296
+    lhs/ident 288..296
+    rhs/pi 299..339
+      binding explicit
+        name 300..301
+        type/ident 304..307
+      binding explicit
+        name 310..311
+        type/ident 314..318
+      binding explicit
+        name 321..322
+        type/ident 325..329
+      body/ident 335..339
+  signature explicit anchor 341..347
+    name 341..347
+    type/ident 350..353
+  clause anchor 354..360
+    lhs/ident 354..360
+    rhs/pi 363..394
+      binding explicit
+        name 364..365
+        type/ident 368..371
+      binding explicit
+        name 374..375
+        name 376..377
+        type/ident 380..384
+      body/ident 390..394
+  signature explicit anchor 396..400
+    name 396..400
+    type/raw_app 403..422
+      argument/ident 403..411
+      argument/ident 412..415
+      argument/ident 416..422
+  clause anchor 423..427
+    lhs/ident 423..427
+    rhs/ident 430..434

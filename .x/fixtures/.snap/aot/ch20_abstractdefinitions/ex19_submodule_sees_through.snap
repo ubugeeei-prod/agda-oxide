@@ -1,0 +1,3 @@
+== features/ch20_abstractdefinitions/ex19_submodule_sees_through.agda
+exit 1
+features/ch20_abstractdefinitions/ex19_submodule_sees_through.agda:1:1: native: expected a top-level main

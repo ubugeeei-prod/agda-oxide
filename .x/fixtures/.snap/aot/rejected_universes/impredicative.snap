@@ -1,0 +1,3 @@
+== rejected/universes/impredicative.agda
+exit 1
+rejected/universes/impredicative.agda:11:7: typing: Set₁ !=< Set

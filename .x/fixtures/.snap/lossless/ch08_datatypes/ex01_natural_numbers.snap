@@ -1,0 +1,107 @@
+== features/ch08_datatypes/ex01_natural_numbers.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..451
+    comment/line_comment 0..38 "-- feature: datatypes/simple datatypes"
+    space/newline 38..39 "\n"
+    comment/line_comment 39..56 "-- expect: accept"
+    space/newline 56..57 "\n"
+    comment/line_comment 57..135 "-- note: adapted from the Agda user manual (data-types.lagda.rst), MIT license"
+    space/newline 135..136 "\n"
+    comment/line_comment 136..194 "-- note: Copyright (c) 2005-2025 remains with the authors."
+    space/newline 194..195 "\n"
+    text/keyword 195..201 "module"
+    space/whitespace 201..202 " "
+    text/name 202..216 "ch08_datatypes"
+    text/dot 216..217 "."
+    text/name 217..237 "ex01_natural_numbers"
+    space/whitespace 237..238 " "
+    text/keyword 238..243 "where"
+    space/newline 243..244 "\n"
+    space/newline 244..245 "\n"
+    comment/line_comment 245..318 "-- A simple datatype lists its constructors; each constructor's type ends"
+    space/newline 318..319 "\n"
+    comment/line_comment 319..352 "-- in the datatype being defined."
+    space/newline 352..353 "\n"
+    space/newline 353..354 "\n"
+    text/keyword 354..358 "data"
+    space/whitespace 358..359 " "
+    text/name 359..362 "Nat"
+    space/whitespace 362..363 " "
+    text/colon 363..364 ":"
+    space/whitespace 364..365 " "
+    text/name 365..368 "Set"
+    space/whitespace 368..369 " "
+    text/keyword 369..374 "where"
+    space/newline 374..375 "\n"
+    space/whitespace 375..377 "  "
+    text/name 377..381 "zero"
+    space/whitespace 381..382 " "
+    text/colon 382..383 ":"
+    space/whitespace 383..384 " "
+    text/name 384..387 "Nat"
+    space/newline 387..388 "\n"
+    space/whitespace 388..390 "  "
+    text/name 390..393 "suc"
+    space/whitespace 393..395 "  "
+    text/colon 395..396 ":"
+    space/whitespace 396..397 " "
+    text/name 397..400 "Nat"
+    space/whitespace 400..401 " "
+    text/arrow 401..404 "\xe2\x86\x92"
+    space/whitespace 404..405 " "
+    text/name 405..408 "Nat"
+    space/newline 408..409 "\n"
+    space/newline 409..410 "\n"
+    text/name 410..415 "three"
+    space/whitespace 415..416 " "
+    text/colon 416..417 ":"
+    space/whitespace 417..418 " "
+    text/name 418..421 "Nat"
+    space/newline 421..422 "\n"
+    text/name 422..427 "three"
+    space/whitespace 427..428 " "
+    text/equals 428..429 "="
+    space/whitespace 429..430 " "
+    text/name 430..433 "suc"
+    space/whitespace 433..434 " "
+    text/left_paren 434..435 "("
+    text/name 435..438 "suc"
+    space/whitespace 438..439 " "
+    text/left_paren 439..440 "("
+    text/name 440..443 "suc"
+    space/whitespace 443..444 " "
+    text/name 444..448 "zero"
+    text/right_paren 448..449 ")"
+    text/right_paren 449..450 ")"
+    space/newline 450..451 "\n"
+concrete
+  module_header
+    name/ident 202..237
+  data anchor 354..358
+    name 359..362
+    type/ident 365..368
+    constructors
+      signature explicit anchor 377..381
+        name 377..381
+        type/ident 384..387
+      signature explicit anchor 390..393
+        name 390..393
+        type/arrow 397..408
+          domain/ident 397..400
+          codomain/ident 405..408
+  signature explicit anchor 410..415
+    name 410..415
+    type/ident 418..421
+  clause anchor 422..427
+    lhs/ident 422..427
+    rhs/raw_app 430..450
+      argument/ident 430..433
+      argument/paren 434..450
+        body/raw_app 435..449
+          argument/ident 435..438
+          argument/paren 439..449
+            body/raw_app 440..448
+              argument/ident 440..443
+              argument/ident 444..448

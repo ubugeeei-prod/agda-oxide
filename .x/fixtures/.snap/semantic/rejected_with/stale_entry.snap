@@ -1,0 +1,3 @@
+== rejected/with/stale_entry.agda
+exit 1
+rejected/with/stale_entry.agda:40:30: typing: MAll P (just _) !=< MAll P (f _)

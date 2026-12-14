@@ -1,0 +1,372 @@
+== features/ch38_instancearguments/ex21_parameterized_instances.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..970
+    comment/line_comment 0..40 "-- feature: instance_arguments/declaring"
+    space/newline 40..41 "\n"
+    comment/line_comment 41..58 "-- expect: accept"
+    space/newline 58..59 "\n"
+    comment/line_comment 59..127 "-- An instance declared in a parameterized module takes the module's"
+    space/newline 127..128 "\n"
+    comment/line_comment 128..200 "-- parameters: inside the module it is applied to them, and applying the"
+    space/newline 200..201 "\n"
+    comment/line_comment 201..267 "-- module copies it as an instance of the given argument. A hidden"
+    space/newline 267..268 "\n"
+    comment/line_comment 268..322 "-- parameter is found by the comparison with the goal."
+    space/newline 322..323 "\n"
+    text/keyword 323..329 "module"
+    space/whitespace 329..330 " "
+    text/name 330..352 "ch38_instancearguments"
+    text/dot 352..353 "."
+    text/name 353..381 "ex21_parameterized_instances"
+    space/whitespace 381..382 " "
+    text/keyword 382..387 "where"
+    space/newline 387..388 "\n"
+    space/newline 388..389 "\n"
+    text/keyword 389..393 "open"
+    space/whitespace 393..394 " "
+    text/keyword 394..400 "import"
+    space/whitespace 400..401 " "
+    text/name 401..405 "Agda"
+    text/dot 405..406 "."
+    text/name 406..413 "Builtin"
+    text/dot 413..414 "."
+    text/name 414..417 "Nat"
+    space/newline 417..418 "\n"
+    text/keyword 418..422 "open"
+    space/whitespace 422..423 " "
+    text/keyword 423..429 "import"
+    space/whitespace 429..430 " "
+    text/name 430..434 "Agda"
+    text/dot 434..435 "."
+    text/name 435..442 "Builtin"
+    text/dot 442..443 "."
+    text/name 443..447 "List"
+    space/newline 447..448 "\n"
+    text/keyword 448..452 "open"
+    space/whitespace 452..453 " "
+    text/keyword 453..459 "import"
+    space/whitespace 459..460 " "
+    text/name 460..464 "Agda"
+    text/dot 464..465 "."
+    text/name 465..472 "Builtin"
+    text/dot 472..473 "."
+    text/name 473..481 "Equality"
+    space/newline 481..482 "\n"
+    space/newline 482..483 "\n"
+    text/keyword 483..489 "record"
+    space/whitespace 489..490 " "
+    text/name 490..497 "Default"
+    space/whitespace 497..498 " "
+    text/left_paren 498..499 "("
+    text/name 499..500 "A"
+    space/whitespace 500..501 " "
+    text/colon 501..502 ":"
+    space/whitespace 502..503 " "
+    text/name 503..506 "Set"
+    text/right_paren 506..507 ")"
+    space/whitespace 507..508 " "
+    text/colon 508..509 ":"
+    space/whitespace 509..510 " "
+    text/name 510..513 "Set"
+    space/whitespace 513..514 " "
+    text/keyword 514..519 "where"
+    space/newline 519..520 "\n"
+    space/whitespace 520..522 "  "
+    text/keyword 522..527 "field"
+    space/whitespace 527..528 " "
+    text/name 528..535 "default"
+    space/whitespace 535..536 " "
+    text/colon 536..537 ":"
+    space/whitespace 537..538 " "
+    text/name 538..539 "A"
+    space/newline 539..540 "\n"
+    text/keyword 540..544 "open"
+    space/whitespace 544..545 " "
+    text/name 545..552 "Default"
+    space/whitespace 552..553 " "
+    text/left_brace 553..554 "{"
+    text/left_brace 554..555 "{"
+    text/dot 555..556 "."
+    text/dot 556..557 "."
+    text/dot 557..558 "."
+    text/right_brace 558..559 "}"
+    text/right_brace 559..560 "}"
+    space/newline 560..561 "\n"
+    space/newline 561..562 "\n"
+    text/keyword 562..568 "module"
+    space/whitespace 568..569 " "
+    text/name 569..580 "WithDefault"
+    space/whitespace 580..581 " "
+    text/left_paren 581..582 "("
+    text/name 582..583 "n"
+    space/whitespace 583..584 " "
+    text/colon 584..585 ":"
+    space/whitespace 585..586 " "
+    text/name 586..589 "Nat"
+    text/right_paren 589..590 ")"
+    space/whitespace 590..591 " "
+    text/keyword 591..596 "where"
+    space/newline 596..597 "\n"
+    space/whitespace 597..599 "  "
+    text/keyword 599..607 "instance"
+    space/newline 607..608 "\n"
+    space/whitespace 608..612 "    "
+    text/name 612..622 "defaultNat"
+    space/whitespace 622..623 " "
+    text/colon 623..624 ":"
+    space/whitespace 624..625 " "
+    text/name 625..632 "Default"
+    space/whitespace 632..633 " "
+    text/name 633..636 "Nat"
+    space/newline 636..637 "\n"
+    space/whitespace 637..641 "    "
+    text/name 641..651 "defaultNat"
+    space/whitespace 651..652 " "
+    text/equals 652..653 "="
+    space/whitespace 653..654 " "
+    text/keyword 654..660 "record"
+    space/whitespace 660..661 " "
+    text/left_brace 661..662 "{"
+    space/whitespace 662..663 " "
+    text/name 663..670 "default"
+    space/whitespace 670..671 " "
+    text/equals 671..672 "="
+    space/whitespace 672..673 " "
+    text/name 673..674 "n"
+    space/whitespace 674..675 " "
+    text/right_brace 675..676 "}"
+    space/newline 676..677 "\n"
+    space/newline 677..678 "\n"
+    space/whitespace 678..680 "  "
+    text/name 680..686 "inside"
+    space/whitespace 686..687 " "
+    text/colon 687..688 ":"
+    space/whitespace 688..689 " "
+    text/name 689..696 "default"
+    space/whitespace 696..697 " "
+    text/name 697..700 "\xe2\x89\xa1"
+    space/whitespace 700..701 " "
+    text/name 701..702 "n"
+    space/newline 702..703 "\n"
+    space/whitespace 703..705 "  "
+    text/name 705..711 "inside"
+    space/whitespace 711..712 " "
+    text/equals 712..713 "="
+    space/whitespace 713..714 " "
+    text/name 714..718 "refl"
+    space/newline 718..719 "\n"
+    space/newline 719..720 "\n"
+    text/keyword 720..726 "module"
+    space/whitespace 726..727 " "
+    text/name 727..732 "Three"
+    space/whitespace 732..733 " "
+    text/equals 733..734 "="
+    space/whitespace 734..735 " "
+    text/name 735..746 "WithDefault"
+    space/whitespace 746..747 " "
+    text/decimal 747..748 "3"
+    space/newline 748..749 "\n"
+    space/newline 749..750 "\n"
+    text/name 750..755 "three"
+    space/whitespace 755..756 " "
+    text/colon 756..757 ":"
+    space/whitespace 757..758 " "
+    text/name 758..765 "default"
+    space/whitespace 765..766 " "
+    text/name 766..769 "\xe2\x89\xa1"
+    space/whitespace 769..770 " "
+    text/decimal 770..771 "3"
+    space/newline 771..772 "\n"
+    text/name 772..777 "three"
+    space/whitespace 777..778 " "
+    text/equals 778..779 "="
+    space/whitespace 779..780 " "
+    text/name 780..784 "refl"
+    space/newline 784..785 "\n"
+    space/newline 785..786 "\n"
+    text/keyword 786..792 "module"
+    space/whitespace 792..793 " "
+    text/underscore 793..794 "_"
+    space/whitespace 794..795 " "
+    text/left_brace 795..796 "{"
+    text/name 796..797 "A"
+    space/whitespace 797..798 " "
+    text/colon 798..799 ":"
+    space/whitespace 799..800 " "
+    text/name 800..803 "Set"
+    text/right_brace 803..804 "}"
+    space/whitespace 804..805 " "
+    text/left_brace 805..806 "{"
+    text/left_brace 806..807 "{"
+    text/underscore 807..808 "_"
+    space/whitespace 808..809 " "
+    text/colon 809..810 ":"
+    space/whitespace 810..811 " "
+    text/name 811..818 "Default"
+    space/whitespace 818..819 " "
+    text/name 819..820 "A"
+    text/right_brace 820..821 "}"
+    text/right_brace 821..822 "}"
+    space/whitespace 822..823 " "
+    text/keyword 823..828 "where"
+    space/newline 828..829 "\n"
+    space/whitespace 829..831 "  "
+    text/keyword 831..839 "instance"
+    space/newline 839..840 "\n"
+    space/whitespace 840..844 "    "
+    text/name 844..855 "defaultList"
+    space/whitespace 855..856 " "
+    text/colon 856..857 ":"
+    space/whitespace 857..858 " "
+    text/name 858..865 "Default"
+    space/whitespace 865..866 " "
+    text/left_paren 866..867 "("
+    text/name 867..871 "List"
+    space/whitespace 871..872 " "
+    text/name 872..873 "A"
+    text/right_paren 873..874 ")"
+    space/newline 874..875 "\n"
+    space/whitespace 875..879 "    "
+    text/name 879..890 "defaultList"
+    space/whitespace 890..891 " "
+    text/equals 891..892 "="
+    space/whitespace 892..893 " "
+    text/keyword 893..899 "record"
+    space/whitespace 899..900 " "
+    text/left_brace 900..901 "{"
+    space/whitespace 901..902 " "
+    text/name 902..909 "default"
+    space/whitespace 909..910 " "
+    text/equals 910..911 "="
+    space/whitespace 911..912 " "
+    text/name 912..919 "default"
+    space/whitespace 919..920 " "
+    text/name 920..923 "\xe2\x88\xb7"
+    space/whitespace 923..924 " "
+    text/name 924..926 "[]"
+    space/whitespace 926..927 " "
+    text/right_brace 927..928 "}"
+    space/newline 928..929 "\n"
+    space/newline 929..930 "\n"
+    text/name 930..934 "list"
+    space/whitespace 934..935 " "
+    text/colon 935..936 ":"
+    space/whitespace 936..937 " "
+    text/name 937..944 "default"
+    space/whitespace 944..945 " "
+    text/name 945..948 "\xe2\x89\xa1"
+    space/whitespace 948..949 " "
+    text/decimal 949..950 "3"
+    space/whitespace 950..951 " "
+    text/name 951..954 "\xe2\x88\xb7"
+    space/whitespace 954..955 " "
+    text/name 955..957 "[]"
+    space/newline 957..958 "\n"
+    text/name 958..962 "list"
+    space/whitespace 962..963 " "
+    text/equals 963..964 "="
+    space/whitespace 964..965 " "
+    text/name 965..969 "refl"
+    space/newline 969..970 "\n"
+concrete
+  module_header
+    name/ident 330..381
+  open_import anchor 389..393
+    module/ident 401..417
+  open_import anchor 418..422
+    module/ident 430..447
+  open_import anchor 448..452
+    module/ident 460..481
+  record anchor 483..489
+    name 490..497
+    binding explicit
+      name 499..500
+      type/ident 503..506
+    type/ident 510..513
+    record_body
+      block field anchor 522..527
+        signature explicit anchor 528..535
+          name 528..535
+          type/ident 538..539
+  open anchor 540..544
+    module/ident 545..552
+    argument/double_braces 553..560
+      body/ellipsis 555..558
+  module anchor 562..568
+    name/ident 569..580
+    binding explicit
+      name 582..583
+      type/ident 586..589
+    block instance anchor 599..607
+      signature explicit anchor 612..622
+        name 612..622
+        type/raw_app 625..636
+          argument/ident 625..632
+          argument/ident 633..636
+      clause anchor 641..651
+        lhs/ident 641..651
+        rhs/record_expr 654..676
+          field 663..670
+            value/ident 673..674
+    signature explicit anchor 680..686
+      name 680..686
+      type/raw_app 689..702
+        argument/ident 689..696
+        argument/ident 697..700
+        argument/ident 701..702
+    clause anchor 705..711
+      lhs/ident 705..711
+      rhs/ident 714..718
+  module_alias anchor 720..726
+    name 727..732
+    target/raw_app 735..748
+      argument/ident 735..746
+      argument/literal 747..748
+  signature explicit anchor 750..755
+    name 750..755
+    type/raw_app 758..771
+      argument/ident 758..765
+      argument/ident 766..769
+      argument/literal 770..771
+  clause anchor 772..777
+    lhs/ident 772..777
+    rhs/ident 780..784
+  module anchor 786..792
+    binding implicit
+      name 796..797
+      type/ident 800..803
+    binding instance
+      name 807..808
+      type/raw_app 811..820
+        argument/ident 811..818
+        argument/ident 819..820
+    block instance anchor 831..839
+      signature explicit anchor 844..855
+        name 844..855
+        type/raw_app 858..874
+          argument/ident 858..865
+          argument/paren 866..874
+            body/raw_app 867..873
+              argument/ident 867..871
+              argument/ident 872..873
+      clause anchor 879..890
+        lhs/ident 879..890
+        rhs/record_expr 893..928
+          field 902..909
+            value/raw_app 912..926
+              argument/ident 912..919
+              argument/ident 920..923
+              argument/ident 924..926
+  signature explicit anchor 930..934
+    name 930..934
+    type/raw_app 937..957
+      argument/ident 937..944
+      argument/ident 945..948
+      argument/literal 949..950
+      argument/ident 951..954
+      argument/ident 955..957
+  clause anchor 958..962
+    lhs/ident 958..962
+    rhs/ident 965..969

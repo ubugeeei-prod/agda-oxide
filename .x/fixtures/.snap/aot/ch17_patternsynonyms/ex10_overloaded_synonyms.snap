@@ -1,0 +1,3 @@
+== features/ch17_patternsynonyms/ex10_overloaded_synonyms.agda
+exit 1
+features/ch17_patternsynonyms/ex10_overloaded_synonyms.agda:1:1: native: expected a top-level main

@@ -1,0 +1,180 @@
+== features/ch01_lexical_structure/ex10_integer_literals.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..527
+    comment/line_comment 0..47 "-- feature: lexical_structure/literals/integers"
+    space/newline 47..48 "\n"
+    comment/line_comment 48..65 "-- expect: accept"
+    space/newline 65..66 "\n"
+    text/keyword 66..72 "module"
+    space/whitespace 72..73 " "
+    text/name 73..95 "ch01_lexical_structure"
+    text/dot 95..96 "."
+    text/name 96..117 "ex10_integer_literals"
+    space/whitespace 117..118 " "
+    text/keyword 118..123 "where"
+    space/newline 123..124 "\n"
+    space/newline 124..125 "\n"
+    comment/line_comment 125..197 "-- Natural number literals may be decimal, hexadecimal (`0x`), or binary"
+    space/newline 197..198 "\n"
+    comment/line_comment 198..242 "-- (`0b`), with `_` separating digit groups."
+    space/newline 242..243 "\n"
+    space/newline 243..244 "\n"
+    text/keyword 244..248 "open"
+    space/whitespace 248..249 " "
+    text/keyword 249..255 "import"
+    space/whitespace 255..256 " "
+    text/name 256..260 "Agda"
+    text/dot 260..261 "."
+    text/name 261..268 "Builtin"
+    text/dot 268..269 "."
+    text/name 269..272 "Nat"
+    space/newline 272..273 "\n"
+    text/keyword 273..277 "open"
+    space/whitespace 277..278 " "
+    text/keyword 278..284 "import"
+    space/whitespace 284..285 " "
+    text/name 285..289 "Agda"
+    text/dot 289..290 "."
+    text/name 290..297 "Builtin"
+    text/dot 297..298 "."
+    text/name 298..306 "Equality"
+    space/newline 306..307 "\n"
+    space/newline 307..308 "\n"
+    text/name 308..311 "hex"
+    space/whitespace 311..312 " "
+    text/colon 312..313 ":"
+    space/whitespace 313..314 " "
+    text/natural 314..318 "0xF0"
+    space/whitespace 318..319 " "
+    text/name 319..322 "\xe2\x89\xa1"
+    space/whitespace 322..323 " "
+    text/decimal 323..326 "240"
+    space/newline 326..327 "\n"
+    text/name 327..330 "hex"
+    space/whitespace 330..331 " "
+    text/equals 331..332 "="
+    space/whitespace 332..333 " "
+    text/name 333..337 "refl"
+    space/newline 337..338 "\n"
+    space/newline 338..339 "\n"
+    text/name 339..347 "hexUpper"
+    space/whitespace 347..348 " "
+    text/colon 348..349 ":"
+    space/whitespace 349..350 " "
+    text/natural 350..354 "0xFF"
+    space/whitespace 354..355 " "
+    text/name 355..358 "\xe2\x89\xa1"
+    space/whitespace 358..359 " "
+    text/decimal 359..362 "255"
+    space/newline 362..363 "\n"
+    text/name 363..371 "hexUpper"
+    space/whitespace 371..372 " "
+    text/equals 372..373 "="
+    space/whitespace 373..374 " "
+    text/name 374..378 "refl"
+    space/newline 378..379 "\n"
+    space/newline 379..380 "\n"
+    text/name 380..386 "binary"
+    space/whitespace 386..387 " "
+    text/colon 387..388 ":"
+    space/whitespace 388..389 " "
+    text/natural 389..399 "0b11001001"
+    space/whitespace 399..400 " "
+    text/name 400..403 "\xe2\x89\xa1"
+    space/whitespace 403..404 " "
+    text/decimal 404..407 "201"
+    space/newline 407..408 "\n"
+    text/name 408..414 "binary"
+    space/whitespace 414..415 " "
+    text/equals 415..416 "="
+    space/whitespace 416..417 " "
+    text/name 417..421 "refl"
+    space/newline 421..422 "\n"
+    space/newline 422..423 "\n"
+    text/name 423..430 "grouped"
+    space/whitespace 430..431 " "
+    text/colon 431..432 ":"
+    space/whitespace 432..433 " "
+    text/natural 433..442 "1_000_000"
+    space/whitespace 442..443 " "
+    text/name 443..446 "\xe2\x89\xa1"
+    space/whitespace 446..447 " "
+    text/decimal 447..454 "1000000"
+    space/newline 454..455 "\n"
+    text/name 455..462 "grouped"
+    space/whitespace 462..463 " "
+    text/equals 463..464 "="
+    space/whitespace 464..465 " "
+    text/name 465..469 "refl"
+    space/newline 469..470 "\n"
+    space/newline 470..471 "\n"
+    text/name 471..484 "groupedBinary"
+    space/whitespace 484..485 " "
+    text/colon 485..486 ":"
+    space/whitespace 486..487 " "
+    text/natural 487..498 "0b0100_1000"
+    space/whitespace 498..499 " "
+    text/name 499..502 "\xe2\x89\xa1"
+    space/whitespace 502..503 " "
+    text/decimal 503..505 "72"
+    space/newline 505..506 "\n"
+    text/name 506..519 "groupedBinary"
+    space/whitespace 519..520 " "
+    text/equals 520..521 "="
+    space/whitespace 521..522 " "
+    text/name 522..526 "refl"
+    space/newline 526..527 "\n"
+concrete
+  module_header
+    name/ident 73..117
+  open_import anchor 244..248
+    module/ident 256..272
+  open_import anchor 273..277
+    module/ident 285..306
+  signature explicit anchor 308..311
+    name 308..311
+    type/raw_app 314..326
+      argument/literal 314..318
+      argument/ident 319..322
+      argument/literal 323..326
+  clause anchor 327..330
+    lhs/ident 327..330
+    rhs/ident 333..337
+  signature explicit anchor 339..347
+    name 339..347
+    type/raw_app 350..362
+      argument/literal 350..354
+      argument/ident 355..358
+      argument/literal 359..362
+  clause anchor 363..371
+    lhs/ident 363..371
+    rhs/ident 374..378
+  signature explicit anchor 380..386
+    name 380..386
+    type/raw_app 389..407
+      argument/literal 389..399
+      argument/ident 400..403
+      argument/literal 404..407
+  clause anchor 408..414
+    lhs/ident 408..414
+    rhs/ident 417..421
+  signature explicit anchor 423..430
+    name 423..430
+    type/raw_app 433..454
+      argument/literal 433..442
+      argument/ident 443..446
+      argument/literal 447..454
+  clause anchor 455..462
+    lhs/ident 455..462
+    rhs/ident 465..469
+  signature explicit anchor 471..484
+    name 471..484
+    type/raw_app 487..505
+      argument/literal 487..498
+      argument/ident 499..502
+      argument/literal 503..505
+  clause anchor 506..519
+    lhs/ident 506..519
+    rhs/ident 522..526

@@ -1,0 +1,179 @@
+== features/ch09_recordtypes/ex26_reject_no_eta_equality.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..473
+    comment/line_comment 0..37 "-- feature: recordtypes/eta-expansion"
+    space/newline 37..38 "\n"
+    comment/line_comment 38..55 "-- expect: reject"
+    space/newline 55..56 "\n"
+    comment/line_comment 56..118 "-- agda-error: x != record { a = R.a x ; b = R.b x } of type R"
+    space/newline 118..119 "\n"
+    text/keyword 119..125 "module"
+    space/whitespace 125..126 " "
+    text/name 126..142 "ch09_recordtypes"
+    text/dot 142..143 "."
+    text/name 143..170 "ex26_reject_no_eta_equality"
+    space/whitespace 170..171 " "
+    text/keyword 171..176 "where"
+    space/newline 176..177 "\n"
+    space/newline 177..178 "\n"
+    comment/line_comment 178..251 "-- `no-eta-equality` disables the \xce\xb7 rule, so the same equation no longer"
+    space/newline 251..252 "\n"
+    comment/line_comment 252..271 "-- holds by `refl`."
+    space/newline 271..272 "\n"
+    space/newline 272..273 "\n"
+    text/keyword 273..277 "open"
+    space/whitespace 277..278 " "
+    text/keyword 278..284 "import"
+    space/whitespace 284..285 " "
+    text/name 285..289 "Agda"
+    text/dot 289..290 "."
+    text/name 290..297 "Builtin"
+    text/dot 297..298 "."
+    text/name 298..306 "Equality"
+    space/newline 306..307 "\n"
+    space/newline 307..308 "\n"
+    text/keyword 308..317 "postulate"
+    space/newline 317..318 "\n"
+    space/whitespace 318..320 "  "
+    text/name 320..321 "A"
+    space/whitespace 321..322 " "
+    text/name 322..323 "B"
+    space/whitespace 323..324 " "
+    text/colon 324..325 ":"
+    space/whitespace 325..326 " "
+    text/name 326..329 "Set"
+    space/newline 329..330 "\n"
+    space/newline 330..331 "\n"
+    text/keyword 331..337 "record"
+    space/whitespace 337..338 " "
+    text/name 338..339 "R"
+    space/whitespace 339..340 " "
+    text/colon 340..341 ":"
+    space/whitespace 341..342 " "
+    text/name 342..345 "Set"
+    space/whitespace 345..346 " "
+    text/keyword 346..351 "where"
+    space/newline 351..352 "\n"
+    space/whitespace 352..354 "  "
+    text/keyword 354..369 "no-eta-equality"
+    space/newline 369..370 "\n"
+    space/whitespace 370..372 "  "
+    text/keyword 372..377 "field"
+    space/newline 377..378 "\n"
+    space/whitespace 378..382 "    "
+    text/name 382..383 "a"
+    space/whitespace 383..384 " "
+    text/colon 384..385 ":"
+    space/whitespace 385..386 " "
+    text/name 386..387 "A"
+    space/newline 387..388 "\n"
+    space/whitespace 388..392 "    "
+    text/name 392..393 "b"
+    space/whitespace 393..394 " "
+    text/colon 394..395 ":"
+    space/whitespace 395..396 " "
+    text/name 396..397 "B"
+    space/newline 397..398 "\n"
+    space/newline 398..399 "\n"
+    text/name 399..404 "eta-R"
+    space/whitespace 404..405 " "
+    text/colon 405..406 ":"
+    space/whitespace 406..407 " "
+    text/left_paren 407..408 "("
+    text/name 408..409 "x"
+    space/whitespace 409..410 " "
+    text/colon 410..411 ":"
+    space/whitespace 411..412 " "
+    text/name 412..413 "R"
+    text/right_paren 413..414 ")"
+    space/whitespace 414..415 " "
+    text/arrow 415..418 "\xe2\x86\x92"
+    space/whitespace 418..419 " "
+    text/name 419..420 "x"
+    space/whitespace 420..421 " "
+    text/name 421..424 "\xe2\x89\xa1"
+    space/whitespace 424..425 " "
+    text/keyword 425..431 "record"
+    space/whitespace 431..432 " "
+    text/left_brace 432..433 "{"
+    space/whitespace 433..434 " "
+    text/name 434..435 "a"
+    space/whitespace 435..436 " "
+    text/equals 436..437 "="
+    space/whitespace 437..438 " "
+    text/name 438..439 "R"
+    text/dot 439..440 "."
+    text/name 440..441 "a"
+    space/whitespace 441..442 " "
+    text/name 442..443 "x"
+    space/whitespace 443..444 " "
+    text/semicolon 444..445 ";"
+    space/whitespace 445..446 " "
+    text/name 446..447 "b"
+    space/whitespace 447..448 " "
+    text/equals 448..449 "="
+    space/whitespace 449..450 " "
+    text/name 450..451 "R"
+    text/dot 451..452 "."
+    text/name 452..453 "b"
+    space/whitespace 453..454 " "
+    text/name 454..455 "x"
+    space/whitespace 455..456 " "
+    text/right_brace 456..457 "}"
+    space/newline 457..458 "\n"
+    text/name 458..463 "eta-R"
+    space/whitespace 463..464 " "
+    text/name 464..465 "x"
+    space/whitespace 465..466 " "
+    text/equals 466..467 "="
+    space/whitespace 467..468 " "
+    text/name 468..472 "refl"
+    space/newline 472..473 "\n"
+concrete
+  module_header
+    name/ident 126..170
+  open_import anchor 273..277
+    module/ident 285..306
+  block postulate anchor 308..317
+    signature explicit anchor 320..321
+      name 320..321
+      name 322..323
+      type/ident 326..329
+  record anchor 331..337
+    name 338..339
+    type/ident 342..345
+    record_body
+      record_directive anchor 354..369
+        name 354..369
+      block field anchor 372..377
+        signature explicit anchor 382..383
+          name 382..383
+          type/ident 386..387
+        signature explicit anchor 392..393
+          name 392..393
+          type/ident 396..397
+  signature explicit anchor 399..404
+    name 399..404
+    type/pi 407..457
+      binding explicit
+        name 408..409
+        type/ident 412..413
+      body/raw_app 419..457
+        argument/ident 419..420
+        argument/ident 421..424
+        argument/record_expr 425..457
+          field 434..435
+            value/raw_app 438..443
+              argument/ident 438..441
+              argument/ident 442..443
+          field 446..447
+            value/raw_app 450..455
+              argument/ident 450..453
+              argument/ident 454..455
+  clause anchor 458..463
+    lhs/raw_app 458..465
+      argument/ident 458..463
+      argument/ident 464..465
+    rhs/ident 468..472

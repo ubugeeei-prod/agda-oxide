@@ -1,0 +1,40 @@
+== features/ch29_sort_system/ex02_large_list.agda
+exit 0
+agx-ir hir v2
+module ch29_sort_system.ex02_large_list [bytes=546, own=6, checked=8]
+
+record @Agda.Builtin.Unit.⊤ : Set[@lzero] [params=0, indices=0, eta=true, defined=true] {
+  constructors [#Agda.Builtin.Unit.tt]
+}
+
+ctor #Agda.Builtin.Unit.tt : @Agda.Builtin.Unit.⊤ [data=@Agda.Builtin.Unit.⊤, ordinal=0, params=0, fields=0]
+
+data @ch29_sort_system.ex02_large_list._×_ : (A : Set[@lzero]) → (B : Set[@lzero]) → Set[@lzero] [params=2, indices=0, eta=false, defined=true] {
+  constructors [#"ch29_sort_system.ex02_large_list._,_"]
+  positive [true, true]
+}
+
+ctor #"ch29_sort_system.ex02_large_list._,_" : {A : Set[@lzero]} → {B : Set[@lzero]} → (_ : %1) → (_ : %1) → @ch29_sort_system.ex02_large_list._×_ %3 %2 [data=@ch29_sort_system.ex02_large_list._×_, ordinal=0, params=2, fields=2]
+
+data @ch29_sort_system.ex02_large_list.List₁ : (A : Set[@lsuc @lzero]) → Set[@lsuc @lzero] [params=1, indices=0, eta=false, defined=true] {
+  constructors [#"ch29_sort_system.ex02_large_list.[]", #"ch29_sort_system.ex02_large_list._::_"]
+  positive [true]
+}
+
+ctor #"ch29_sort_system.ex02_large_list.[]" : {A : Set[@lsuc @lzero]} → @ch29_sort_system.ex02_large_list.List₁ %0 [data=@ch29_sort_system.ex02_large_list.List₁, ordinal=0, params=1, fields=0]
+
+ctor #"ch29_sort_system.ex02_large_list._::_" : {A : Set[@lsuc @lzero]} → (_ : %0) → (_ : @ch29_sort_system.ex02_large_list.List₁ %1) → @ch29_sort_system.ex02_large_list.List₁ %2 [data=@ch29_sort_system.ex02_large_list.List₁, ordinal=1, params=1, fields=2]
+
+fn @ch29_sort_system.ex02_large_list.Prod : (_ : @ch29_sort_system.ex02_large_list.List₁ Set[@lzero]) → Set[@lzero] {
+  bind
+  split $0 : @ch29_sort_system.ex02_large_list.List₁ {
+    | #"ch29_sort_system.ex02_large_list.[]" [ordinal=0, fields=0] → {
+      return @Agda.Builtin.Unit.⊤
+    }
+    | #"ch29_sort_system.ex02_large_list._::_" [ordinal=1, fields=2] → {
+      bind = %1
+      bind = %1
+      return @ch29_sort_system.ex02_large_list._×_ %1 (@ch29_sort_system.ex02_large_list.Prod %0)
+    }
+  }
+}

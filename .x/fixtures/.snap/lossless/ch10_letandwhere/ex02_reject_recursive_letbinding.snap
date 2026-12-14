@@ -1,0 +1,102 @@
+== features/ch10_letandwhere/ex02_reject_recursive_letbinding.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..397
+    comment/line_comment 0..39 "-- feature: letandwhere/let-expressions"
+    space/newline 39..40 "\n"
+    comment/line_comment 40..57 "-- expect: reject"
+    space/newline 57..58 "\n"
+    comment/line_comment 58..86 "-- agda-error: Not in scope:"
+    space/newline 86..87 "\n"
+    text/keyword 87..93 "module"
+    space/whitespace 93..94 " "
+    text/name 94..110 "ch10_letandwhere"
+    text/dot 110..111 "."
+    text/name 111..143 "ex02_reject_recursive_letbinding"
+    space/whitespace 143..144 " "
+    text/keyword 144..149 "where"
+    space/newline 149..150 "\n"
+    space/newline 150..151 "\n"
+    comment/line_comment 151..220 "-- A let-bound function must make sense as a lambda expression, so it"
+    space/newline 220..221 "\n"
+    comment/line_comment 221..288 "-- cannot call itself: its own name is not in scope in its clauses."
+    space/newline 288..289 "\n"
+    space/newline 289..290 "\n"
+    text/keyword 290..294 "open"
+    space/whitespace 294..295 " "
+    text/keyword 295..301 "import"
+    space/whitespace 301..302 " "
+    text/name 302..306 "Agda"
+    text/dot 306..307 "."
+    text/name 307..314 "Builtin"
+    text/dot 314..315 "."
+    text/name 315..318 "Nat"
+    space/newline 318..319 "\n"
+    space/newline 319..320 "\n"
+    text/name 320..321 "f"
+    space/whitespace 321..322 " "
+    text/colon 322..323 ":"
+    space/whitespace 323..324 " "
+    text/name 324..327 "Nat"
+    space/newline 327..328 "\n"
+    text/name 328..329 "f"
+    space/whitespace 329..330 " "
+    text/equals 330..331 "="
+    space/whitespace 331..332 " "
+    text/keyword 332..335 "let"
+    space/whitespace 335..336 " "
+    text/name 336..340 "loop"
+    space/whitespace 340..341 " "
+    text/colon 341..342 ":"
+    space/whitespace 342..343 " "
+    text/name 343..346 "Nat"
+    space/whitespace 346..347 " "
+    text/arrow 347..350 "\xe2\x86\x92"
+    space/whitespace 350..351 " "
+    text/name 351..354 "Nat"
+    space/newline 354..355 "\n"
+    space/whitespace 355..363 "        "
+    text/name 363..367 "loop"
+    space/whitespace 367..368 " "
+    text/name 368..369 "m"
+    space/whitespace 369..370 " "
+    text/equals 370..371 "="
+    space/whitespace 371..372 " "
+    text/name 372..376 "loop"
+    space/whitespace 376..377 " "
+    text/name 377..378 "m"
+    space/newline 378..379 "\n"
+    space/whitespace 379..383 "    "
+    text/keyword 383..385 "in"
+    space/whitespace 385..387 "  "
+    text/name 387..391 "loop"
+    space/whitespace 391..392 " "
+    text/name 392..396 "zero"
+    space/newline 396..397 "\n"
+concrete
+  module_header
+    name/ident 94..143
+  open_import anchor 290..294
+    module/ident 302..318
+  signature explicit anchor 320..321
+    name 320..321
+    type/ident 324..327
+  clause anchor 328..329
+    lhs/ident 328..329
+    rhs/let 332..396
+      signature explicit anchor 336..340
+        name 336..340
+        type/arrow 343..354
+          domain/ident 343..346
+          codomain/ident 351..354
+      clause anchor 363..367
+        lhs/raw_app 363..369
+          argument/ident 363..367
+          argument/ident 368..369
+        rhs/raw_app 372..378
+          argument/ident 372..376
+          argument/ident 377..378
+      body/raw_app 387..396
+        argument/ident 387..391
+        argument/ident 392..396

@@ -1,0 +1,3 @@
+== features/ch25_coverage_checking/ex13_copattern_missing.agda
+exit 1
+features/ch25_coverage_checking/ex13_copattern_missing.agda:18:6: typing: incomplete pattern matching: no clause defines the field age of bob

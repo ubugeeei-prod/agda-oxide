@@ -1,0 +1,61 @@
+== rejected/builtins/single_list.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..159
+    comment/line_comment 0..66 "-- Pinned Agda 2.8.0 rejects this module with [BuiltinMustBeData]."
+    space/newline 66..67 "\n"
+    space/newline 67..68 "\n"
+    text/keyword 68..74 "module"
+    space/whitespace 74..75 " "
+    text/name 75..86 "single_list"
+    space/whitespace 86..87 " "
+    text/keyword 87..92 "where"
+    space/newline 92..93 "\n"
+    space/newline 93..94 "\n"
+    text/keyword 94..98 "data"
+    space/whitespace 98..99 " "
+    text/name 99..100 "L"
+    space/whitespace 100..101 " "
+    text/left_paren 101..102 "("
+    text/name 102..103 "A"
+    space/whitespace 103..104 " "
+    text/colon 104..105 ":"
+    space/whitespace 105..106 " "
+    text/name 106..109 "Set"
+    text/right_paren 109..110 ")"
+    space/whitespace 110..111 " "
+    text/colon 111..112 ":"
+    space/whitespace 112..113 " "
+    text/name 113..116 "Set"
+    space/whitespace 116..117 " "
+    text/keyword 117..122 "where"
+    space/newline 122..123 "\n"
+    space/whitespace 123..125 "  "
+    text/name 125..128 "nil"
+    space/whitespace 128..129 " "
+    text/colon 129..130 ":"
+    space/whitespace 130..131 " "
+    text/name 131..132 "L"
+    space/whitespace 132..133 " "
+    text/name 133..134 "A"
+    space/newline 134..135 "\n"
+    space/newline 135..136 "\n"
+    comment/pragma 136..158 "{-# BUILTIN LIST L #-}"
+    space/newline 158..159 "\n"
+concrete
+  module_header
+    name/ident 75..86
+  data anchor 94..98
+    name 99..100
+    binding explicit
+      name 102..103
+      type/ident 106..109
+    type/ident 113..116
+    constructors
+      signature explicit anchor 125..128
+        name 125..128
+        type/raw_app 131..134
+          argument/ident 131..132
+          argument/ident 133..134
+  pragma anchor 136..158

@@ -1,0 +1,222 @@
+== features/ch41_pragmas/ex03_injective.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..523
+    comment/line_comment 0..29 "-- feature: pragmas/injective"
+    space/newline 29..30 "\n"
+    comment/line_comment 30..47 "-- expect: accept"
+    space/newline 47..48 "\n"
+    comment/line_comment 48..117 "-- INJECTIVE lets the pattern-matching unifier treat a type former as"
+    space/newline 117..118 "\n"
+    comment/line_comment 118..131 "-- injective."
+    space/newline 131..132 "\n"
+    comment/line_comment 132..197 "-- note: adapted from the Agda user manual (pragmas), MIT license"
+    space/newline 197..198 "\n"
+    text/keyword 198..204 "module"
+    space/whitespace 204..205 " "
+    text/name 205..217 "ch41_pragmas"
+    text/dot 217..218 "."
+    text/name 218..232 "ex03_injective"
+    space/whitespace 232..233 " "
+    text/keyword 233..238 "where"
+    space/newline 238..239 "\n"
+    space/newline 239..240 "\n"
+    text/keyword 240..244 "open"
+    space/whitespace 244..245 " "
+    text/keyword 245..251 "import"
+    space/whitespace 251..252 " "
+    text/name 252..256 "Agda"
+    text/dot 256..257 "."
+    text/name 257..264 "Builtin"
+    text/dot 264..265 "."
+    text/name 265..273 "Equality"
+    space/newline 273..274 "\n"
+    text/keyword 274..278 "open"
+    space/whitespace 278..279 " "
+    text/keyword 279..285 "import"
+    space/whitespace 285..286 " "
+    text/name 286..290 "Agda"
+    text/dot 290..291 "."
+    text/name 291..298 "Builtin"
+    text/dot 298..299 "."
+    text/name 299..302 "Nat"
+    space/newline 302..303 "\n"
+    space/newline 303..304 "\n"
+    text/keyword 304..308 "data"
+    space/whitespace 308..309 " "
+    text/name 309..312 "Fin"
+    space/whitespace 312..313 " "
+    text/colon 313..314 ":"
+    space/whitespace 314..315 " "
+    text/name 315..318 "Nat"
+    space/whitespace 318..319 " "
+    text/arrow 319..322 "\xe2\x86\x92"
+    space/whitespace 322..323 " "
+    text/name 323..326 "Set"
+    space/whitespace 326..327 " "
+    text/keyword 327..332 "where"
+    space/newline 332..333 "\n"
+    space/whitespace 333..335 "  "
+    text/name 335..339 "zero"
+    space/whitespace 339..340 " "
+    text/colon 340..341 ":"
+    space/whitespace 341..342 " "
+    text/left_brace 342..343 "{"
+    text/name 343..344 "n"
+    space/whitespace 344..345 " "
+    text/colon 345..346 ":"
+    space/whitespace 346..347 " "
+    text/name 347..350 "Nat"
+    text/right_brace 350..351 "}"
+    space/whitespace 351..352 " "
+    text/arrow 352..355 "\xe2\x86\x92"
+    space/whitespace 355..356 " "
+    text/name 356..359 "Fin"
+    space/whitespace 359..360 " "
+    text/left_paren 360..361 "("
+    text/name 361..364 "suc"
+    space/whitespace 364..365 " "
+    text/name 365..366 "n"
+    text/right_paren 366..367 ")"
+    space/newline 367..368 "\n"
+    space/whitespace 368..370 "  "
+    text/name 370..373 "suc"
+    space/whitespace 373..375 "  "
+    text/colon 375..376 ":"
+    space/whitespace 376..377 " "
+    text/left_brace 377..378 "{"
+    text/name 378..379 "n"
+    space/whitespace 379..380 " "
+    text/colon 380..381 ":"
+    space/whitespace 381..382 " "
+    text/name 382..385 "Nat"
+    text/right_brace 385..386 "}"
+    space/whitespace 386..387 " "
+    text/arrow 387..390 "\xe2\x86\x92"
+    space/whitespace 390..391 " "
+    text/name 391..394 "Fin"
+    space/whitespace 394..395 " "
+    text/name 395..396 "n"
+    space/whitespace 396..397 " "
+    text/arrow 397..400 "\xe2\x86\x92"
+    space/whitespace 400..401 " "
+    text/name 401..404 "Fin"
+    space/whitespace 404..405 " "
+    text/left_paren 405..406 "("
+    text/name 406..409 "suc"
+    space/whitespace 409..410 " "
+    text/name 410..411 "n"
+    text/right_paren 411..412 ")"
+    space/newline 412..413 "\n"
+    space/newline 413..414 "\n"
+    comment/pragma 414..435 "{-# INJECTIVE Fin #-}"
+    space/newline 435..436 "\n"
+    space/newline 436..437 "\n"
+    text/name 437..450 "Fin-injective"
+    space/whitespace 450..451 " "
+    text/colon 451..452 ":"
+    space/whitespace 452..453 " "
+    text/left_brace 453..454 "{"
+    text/name 454..455 "m"
+    space/whitespace 455..456 " "
+    text/name 456..457 "n"
+    space/whitespace 457..458 " "
+    text/colon 458..459 ":"
+    space/whitespace 459..460 " "
+    text/name 460..463 "Nat"
+    text/right_brace 463..464 "}"
+    space/whitespace 464..465 " "
+    text/arrow 465..468 "\xe2\x86\x92"
+    space/whitespace 468..469 " "
+    text/name 469..472 "Fin"
+    space/whitespace 472..473 " "
+    text/name 473..474 "m"
+    space/whitespace 474..475 " "
+    text/name 475..478 "\xe2\x89\xa1"
+    space/whitespace 478..479 " "
+    text/name 479..482 "Fin"
+    space/whitespace 482..483 " "
+    text/name 483..484 "n"
+    space/whitespace 484..485 " "
+    text/arrow 485..488 "\xe2\x86\x92"
+    space/whitespace 488..489 " "
+    text/name 489..490 "m"
+    space/whitespace 490..491 " "
+    text/name 491..494 "\xe2\x89\xa1"
+    space/whitespace 494..495 " "
+    text/name 495..496 "n"
+    space/newline 496..497 "\n"
+    text/name 497..510 "Fin-injective"
+    space/whitespace 510..511 " "
+    text/name 511..515 "refl"
+    space/whitespace 515..516 " "
+    text/equals 516..517 "="
+    space/whitespace 517..518 " "
+    text/name 518..522 "refl"
+    space/newline 522..523 "\n"
+concrete
+  module_header
+    name/ident 205..232
+  open_import anchor 240..244
+    module/ident 252..273
+  open_import anchor 274..278
+    module/ident 286..302
+  data anchor 304..308
+    name 309..312
+    type/arrow 315..326
+      domain/ident 315..318
+      codomain/ident 323..326
+    constructors
+      signature explicit anchor 335..339
+        name 335..339
+        type/pi 342..367
+          binding implicit
+            name 343..344
+            type/ident 347..350
+          body/raw_app 356..367
+            argument/ident 356..359
+            argument/paren 360..367
+              body/raw_app 361..366
+                argument/ident 361..364
+                argument/ident 365..366
+      signature explicit anchor 370..373
+        name 370..373
+        type/pi 377..412
+          binding implicit
+            name 378..379
+            type/ident 382..385
+          body/arrow 391..412
+            domain/raw_app 391..396
+              argument/ident 391..394
+              argument/ident 395..396
+            codomain/raw_app 401..412
+              argument/ident 401..404
+              argument/paren 405..412
+                body/raw_app 406..411
+                  argument/ident 406..409
+                  argument/ident 410..411
+  pragma anchor 414..435
+  signature explicit anchor 437..450
+    name 437..450
+    type/pi 453..496
+      binding implicit
+        name 454..455
+        name 456..457
+        type/ident 460..463
+      body/arrow 469..496
+        domain/raw_app 469..484
+          argument/ident 469..472
+          argument/ident 473..474
+          argument/ident 475..478
+          argument/ident 479..482
+          argument/ident 483..484
+        codomain/raw_app 489..496
+          argument/ident 489..490
+          argument/ident 491..494
+          argument/ident 495..496
+  clause anchor 497..510
+    lhs/raw_app 497..515
+      argument/ident 497..510
+      argument/ident 511..515
+    rhs/ident 518..522

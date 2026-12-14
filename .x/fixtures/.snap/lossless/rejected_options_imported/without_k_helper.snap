@@ -1,0 +1,21 @@
+== rejected/options/imported/without_k_helper.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..68
+    comment/pragma 0..27 "{-# OPTIONS --without-K #-}"
+    space/newline 27..28 "\n"
+    space/newline 28..29 "\n"
+    text/keyword 29..35 "module"
+    space/whitespace 35..36 " "
+    text/name 36..44 "imported"
+    text/dot 44..45 "."
+    text/name 45..61 "without_k_helper"
+    space/whitespace 61..62 " "
+    text/keyword 62..67 "where"
+    space/newline 67..68 "\n"
+concrete
+  preamble
+    pragma anchor 0..27
+  module_header
+    name/ident 36..61

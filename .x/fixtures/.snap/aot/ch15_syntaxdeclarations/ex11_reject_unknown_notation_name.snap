@@ -1,0 +1,3 @@
+== features/ch15_syntaxdeclarations/ex11_reject_unknown_notation_name.agda
+exit 1
+features/ch15_syntaxdeclarations/ex11_reject_unknown_notation_name.agda:10:8: typing: [UnknownNamesInFixityDecl] The following names are not declared in the same scope as their syntax or fixity declaration (i.e., either not in scope at all, imported from another module, or declared in a super module): ghost

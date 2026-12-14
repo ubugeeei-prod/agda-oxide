@@ -1,0 +1,37 @@
+== features/ch13_modulesystem/ex22_reexported_names.agda
+exit 0
+agx-ir hir v2
+module ch13_modulesystem.ex22_reexported_names [bytes=657, own=8, checked=8]
+
+data @ch13_modulesystem.ex22_reexported_names.Nat₁.Nat₁ : Set[@lzero] [params=0, indices=0, eta=false, defined=true] {
+  constructors [#ch13_modulesystem.ex22_reexported_names.Nat₁.zero, #ch13_modulesystem.ex22_reexported_names.Nat₁.suc]
+}
+
+ctor #ch13_modulesystem.ex22_reexported_names.Nat₁.zero : @ch13_modulesystem.ex22_reexported_names.Nat₁.Nat₁ [data=@ch13_modulesystem.ex22_reexported_names.Nat₁.Nat₁, ordinal=0, params=0, fields=0]
+
+ctor #ch13_modulesystem.ex22_reexported_names.Nat₁.suc : (_ : @ch13_modulesystem.ex22_reexported_names.Nat₁.Nat₁) → @ch13_modulesystem.ex22_reexported_names.Nat₁.Nat₁ [data=@ch13_modulesystem.ex22_reexported_names.Nat₁.Nat₁, ordinal=1, params=0, fields=1]
+
+data @ch13_modulesystem.ex22_reexported_names.Bool₁.Bool₁ : Set[@lzero] [params=0, indices=0, eta=false, defined=true] {
+  constructors [#ch13_modulesystem.ex22_reexported_names.Bool₁.true, #ch13_modulesystem.ex22_reexported_names.Bool₁.false]
+}
+
+ctor #ch13_modulesystem.ex22_reexported_names.Bool₁.true : @ch13_modulesystem.ex22_reexported_names.Bool₁.Bool₁ [data=@ch13_modulesystem.ex22_reexported_names.Bool₁.Bool₁, ordinal=0, params=0, fields=0]
+
+ctor #ch13_modulesystem.ex22_reexported_names.Bool₁.false : @ch13_modulesystem.ex22_reexported_names.Bool₁.Bool₁ [data=@ch13_modulesystem.ex22_reexported_names.Bool₁.Bool₁, ordinal=1, params=0, fields=0]
+
+fn @ch13_modulesystem.ex22_reexported_names.Prelude.isZero : (_ : @ch13_modulesystem.ex22_reexported_names.Nat₁.Nat₁) → @ch13_modulesystem.ex22_reexported_names.Bool₁.Bool₁ {
+  bind
+  split $0 : @ch13_modulesystem.ex22_reexported_names.Nat₁.Nat₁ {
+    | #ch13_modulesystem.ex22_reexported_names.Nat₁.zero [ordinal=0, fields=0] → {
+      return #ch13_modulesystem.ex22_reexported_names.Bool₁.true
+    }
+    | #ch13_modulesystem.ex22_reexported_names.Nat₁.suc [ordinal=1, fields=1] → {
+      bind = %0
+      return #ch13_modulesystem.ex22_reexported_names.Bool₁.false
+    }
+  }
+}
+
+fn @ch13_modulesystem.ex22_reexported_names.answer : @ch13_modulesystem.ex22_reexported_names.Bool₁.Bool₁ {
+  return @ch13_modulesystem.ex22_reexported_names.Prelude.isZero #ch13_modulesystem.ex22_reexported_names.Nat₁.zero
+}

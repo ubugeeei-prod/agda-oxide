@@ -1,0 +1,3 @@
+== features/ch08_datatypes/ex18_no_positivity_check_paradox.agda
+exit 1
+features/ch08_datatypes/ex18_no_positivity_check_paradox.agda:1:1: typing: unsupported: option --no-positivity-check

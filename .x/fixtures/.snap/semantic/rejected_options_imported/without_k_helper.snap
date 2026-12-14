@@ -1,0 +1,4 @@
+== rejected/options/imported/without_k_helper.agda
+exit 0
+agx-ir hir v2
+module imported.without_k_helper [bytes=68, own=0, checked=0]

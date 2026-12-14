@@ -1,0 +1,149 @@
+== rejected/datatypes/wrong_target.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..348
+    comment/line_comment 0..84 "-- Pinned Agda 2.8.0 rejects this module with [ShouldEndInApplicationOfTheDatatype]."
+    space/newline 84..85 "\n"
+    space/newline 85..86 "\n"
+    text/keyword 86..92 "module"
+    space/whitespace 92..93 " "
+    text/name 93..105 "wrong_target"
+    space/whitespace 105..106 " "
+    text/keyword 106..111 "where"
+    space/newline 111..112 "\n"
+    text/keyword 112..116 "open"
+    space/whitespace 116..117 " "
+    text/keyword 117..123 "import"
+    space/whitespace 123..124 " "
+    text/name 124..128 "Agda"
+    text/dot 128..129 "."
+    text/name 129..136 "Builtin"
+    text/dot 136..137 "."
+    text/name 137..140 "Nat"
+    space/whitespace 140..141 " "
+    text/keyword 141..146 "using"
+    space/whitespace 146..147 " "
+    text/left_paren 147..148 "("
+    text/name 148..152 "zero"
+    text/semicolon 152..153 ";"
+    space/whitespace 153..154 " "
+    text/name 154..157 "suc"
+    text/semicolon 157..158 ";"
+    space/whitespace 158..159 " "
+    text/name 159..162 "_+_"
+    text/right_paren 162..163 ")"
+    space/whitespace 163..164 " "
+    text/keyword 164..172 "renaming"
+    space/whitespace 172..173 " "
+    text/left_paren 173..174 "("
+    text/name 174..177 "Nat"
+    space/whitespace 177..178 " "
+    text/name 178..180 "to"
+    space/whitespace 180..181 " "
+    text/name 181..184 "\xe2\x84\x95"
+    text/right_paren 184..185 ")"
+    space/newline 185..186 "\n"
+    text/keyword 186..190 "open"
+    space/whitespace 190..191 " "
+    text/keyword 191..197 "import"
+    space/whitespace 197..198 " "
+    text/name 198..202 "Agda"
+    text/dot 202..203 "."
+    text/name 203..210 "Builtin"
+    text/dot 210..211 "."
+    text/name 211..215 "Bool"
+    space/whitespace 215..216 " "
+    text/keyword 216..221 "using"
+    space/whitespace 221..222 " "
+    text/left_paren 222..223 "("
+    text/name 223..227 "Bool"
+    text/semicolon 227..228 ";"
+    space/whitespace 228..229 " "
+    text/name 229..233 "true"
+    text/semicolon 233..234 ";"
+    space/whitespace 234..235 " "
+    text/name 235..240 "false"
+    text/right_paren 240..241 ")"
+    space/newline 241..242 "\n"
+    text/keyword 242..246 "open"
+    space/whitespace 246..247 " "
+    text/keyword 247..253 "import"
+    space/whitespace 253..254 " "
+    text/name 254..258 "Agda"
+    text/dot 258..259 "."
+    text/name 259..266 "Builtin"
+    text/dot 266..267 "."
+    text/name 267..275 "Equality"
+    space/whitespace 275..276 " "
+    text/keyword 276..281 "using"
+    space/whitespace 281..282 " "
+    text/left_paren 282..283 "("
+    text/name 283..288 "_\xe2\x89\xa1_"
+    text/semicolon 288..289 ";"
+    space/whitespace 289..290 " "
+    text/name 290..294 "refl"
+    text/right_paren 294..295 ")"
+    space/newline 295..296 "\n"
+    text/keyword 296..300 "data"
+    space/whitespace 300..301 " "
+    text/name 301..304 "\xe2\x8a\xa5"
+    space/whitespace 304..305 " "
+    text/colon 305..306 ":"
+    space/whitespace 306..307 " "
+    text/name 307..310 "Set"
+    space/whitespace 310..311 " "
+    text/keyword 311..316 "where"
+    space/newline 316..317 "\n"
+    space/newline 317..318 "\n"
+    text/keyword 318..322 "data"
+    space/whitespace 322..323 " "
+    text/name 323..324 "D"
+    space/whitespace 324..325 " "
+    text/colon 325..326 ":"
+    space/whitespace 326..327 " "
+    text/name 327..330 "Set"
+    space/whitespace 330..331 " "
+    text/keyword 331..336 "where"
+    space/newline 336..337 "\n"
+    space/whitespace 337..339 "  "
+    text/name 339..340 "d"
+    space/whitespace 340..341 " "
+    text/colon 341..342 ":"
+    space/whitespace 342..343 " "
+    text/name 343..347 "Bool"
+    space/newline 347..348 "\n"
+concrete
+  module_header
+    name/ident 93..105
+  open_import anchor 112..116
+    module/ident 124..140
+    using
+      name 148..152
+      name 154..157
+      name 159..162
+    renaming
+      from 174..177
+      to 181..184
+  open_import anchor 186..190
+    module/ident 198..215
+    using
+      name 223..227
+      name 229..233
+      name 235..240
+  open_import anchor 242..246
+    module/ident 254..275
+    using
+      name 283..288
+      name 290..294
+  data anchor 296..300
+    name 301..304
+    type/ident 307..310
+    constructors
+  data anchor 318..322
+    name 323..324
+    type/ident 327..330
+    constructors
+      signature explicit anchor 339..340
+        name 339..340
+        type/ident 343..347

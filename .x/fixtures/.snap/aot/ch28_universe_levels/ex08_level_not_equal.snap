@@ -1,0 +1,3 @@
+== features/ch28_universe_levels/ex08_level_not_equal.agda
+exit 1
+features/ch28_universe_levels/ex08_level_not_equal.agda:10:10: typing: F (a ⊔ b) !=< F a

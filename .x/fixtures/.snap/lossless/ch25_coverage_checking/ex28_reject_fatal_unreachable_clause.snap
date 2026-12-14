@@ -1,0 +1,84 @@
+== features/ch25_coverage_checking/ex28_reject_fatal_unreachable_clause.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..341
+    comment/pragma 0..23 "{-# OPTIONS -Werror #-}"
+    space/newline 23..24 "\n"
+    comment/line_comment 24..73 "-- feature: coverage_checking/unreachable_clauses"
+    space/newline 73..74 "\n"
+    comment/line_comment 74..91 "-- expect: reject"
+    space/newline 91..92 "\n"
+    comment/line_comment 92..125 "-- agda-error: Unreachable clause"
+    space/newline 125..126 "\n"
+    text/keyword 126..132 "module"
+    space/whitespace 132..133 " "
+    text/name 133..155 "ch25_coverage_checking"
+    text/dot 155..156 "."
+    text/name 156..192 "ex28_reject_fatal_unreachable_clause"
+    space/whitespace 192..193 " "
+    text/keyword 193..198 "where"
+    space/newline 198..199 "\n"
+    space/newline 199..200 "\n"
+    comment/line_comment 200..268 "-- The coverage warning is subject to the module's warning settings."
+    space/newline 268..269 "\n"
+    space/newline 269..270 "\n"
+    text/keyword 270..274 "open"
+    space/whitespace 274..275 " "
+    text/keyword 275..281 "import"
+    space/whitespace 281..282 " "
+    text/name 282..286 "Agda"
+    text/dot 286..287 "."
+    text/name 287..294 "Builtin"
+    text/dot 294..295 "."
+    text/name 295..298 "Nat"
+    space/newline 298..299 "\n"
+    space/newline 299..300 "\n"
+    text/name 300..303 "bad"
+    space/whitespace 303..304 " "
+    text/colon 304..305 ":"
+    space/whitespace 305..306 " "
+    text/name 306..309 "Nat"
+    space/whitespace 309..310 " "
+    text/arrow 310..313 "\xe2\x86\x92"
+    space/whitespace 313..314 " "
+    text/name 314..317 "Nat"
+    space/newline 317..318 "\n"
+    text/name 318..321 "bad"
+    space/whitespace 321..322 " "
+    text/name 322..323 "n"
+    space/whitespace 323..324 " "
+    text/equals 324..325 "="
+    space/whitespace 325..326 " "
+    text/name 326..327 "n"
+    space/newline 327..328 "\n"
+    text/name 328..331 "bad"
+    space/whitespace 331..332 " "
+    text/name 332..336 "zero"
+    space/whitespace 336..337 " "
+    text/equals 337..338 "="
+    space/whitespace 338..339 " "
+    text/decimal 339..340 "1"
+    space/newline 340..341 "\n"
+concrete
+  preamble
+    pragma anchor 0..23
+  module_header
+    name/ident 133..192
+  open_import anchor 270..274
+    module/ident 282..298
+  signature explicit anchor 300..303
+    name 300..303
+    type/arrow 306..317
+      domain/ident 306..309
+      codomain/ident 314..317
+  clause anchor 318..321
+    lhs/raw_app 318..323
+      argument/ident 318..321
+      argument/ident 322..323
+    rhs/ident 326..327
+  clause anchor 328..331
+    lhs/raw_app 328..336
+      argument/ident 328..331
+      argument/ident 332..336
+    rhs/literal 339..340

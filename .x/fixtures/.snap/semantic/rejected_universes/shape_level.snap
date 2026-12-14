@@ -1,0 +1,3 @@
+== rejected/universes/shape_level.agda
+exit 1
+rejected/universes/shape_level.agda:11:27: typing: Set₁ !=< Set

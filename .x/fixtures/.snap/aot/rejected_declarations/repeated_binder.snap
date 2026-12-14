@@ -1,0 +1,3 @@
+== rejected/declarations/repeated_binder.agda
+exit 1
+rejected/declarations/repeated_binder.agda:10:8: typing: repeated pattern variable: n

@@ -1,0 +1,3 @@
+== features/ch45_cubical/ex12_partial_faces_disagree.agda
+exit 1
+features/ch45_cubical/ex12_partial_faces_disagree.agda:13:13: typing: true != false of type Bool

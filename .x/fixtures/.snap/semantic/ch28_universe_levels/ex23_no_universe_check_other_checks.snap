@@ -1,0 +1,3 @@
+== features/ch28_universe_levels/ex23_no_universe_check_other_checks.agda
+exit 1
+features/ch28_universe_levels/ex23_no_universe_check_other_checks.agda:7:1: typing: unsupported: pragma NO_UNIVERSE_CHECK

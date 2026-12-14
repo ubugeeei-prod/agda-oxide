@@ -1,0 +1,3 @@
+== features/ch34_irrelevance/ex04_pass_irrelevant.agda
+exit 1
+features/ch34_irrelevance/ex04_pass_irrelevant.agda:1:1: native: expected a top-level main

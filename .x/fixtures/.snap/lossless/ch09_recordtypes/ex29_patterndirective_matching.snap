@@ -1,0 +1,134 @@
+== features/ch09_recordtypes/ex29_patterndirective_matching.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..598
+    comment/line_comment 0..41 "-- feature: recordtypes/inductive records"
+    space/newline 41..42 "\n"
+    comment/line_comment 42..59 "-- expect: accept"
+    space/newline 59..60 "\n"
+    comment/line_comment 60..140 "-- note: adapted from the Agda user manual (record-types.lagda.rst), MIT license"
+    space/newline 140..141 "\n"
+    comment/line_comment 141..199 "-- note: Copyright (c) 2005-2025 remains with the authors."
+    space/newline 199..200 "\n"
+    text/keyword 200..206 "module"
+    space/whitespace 206..207 " "
+    text/name 207..223 "ch09_recordtypes"
+    text/dot 223..224 "."
+    text/name 224..254 "ex29_patterndirective_matching"
+    space/whitespace 254..255 " "
+    text/keyword 255..260 "where"
+    space/newline 260..261 "\n"
+    space/newline 261..262 "\n"
+    comment/line_comment 262..334 "-- An inductive record without \xce\xb7-equality can still be matched on if it"
+    space/newline 334..335 "\n"
+    comment/line_comment 335..370 "-- carries the `pattern` directive."
+    space/newline 370..371 "\n"
+    space/newline 371..372 "\n"
+    text/keyword 372..376 "open"
+    space/whitespace 376..377 " "
+    text/keyword 377..383 "import"
+    space/whitespace 383..384 " "
+    text/name 384..388 "Agda"
+    text/dot 388..389 "."
+    text/name 389..396 "Builtin"
+    text/dot 396..397 "."
+    text/name 397..401 "List"
+    space/newline 401..402 "\n"
+    space/newline 402..403 "\n"
+    text/keyword 403..409 "record"
+    space/whitespace 409..410 " "
+    text/name 410..424 "HereditaryList"
+    space/whitespace 424..425 " "
+    text/colon 425..426 ":"
+    space/whitespace 426..427 " "
+    text/name 427..430 "Set"
+    space/whitespace 430..431 " "
+    text/keyword 431..436 "where"
+    space/newline 436..437 "\n"
+    space/whitespace 437..439 "  "
+    text/keyword 439..448 "inductive"
+    space/newline 448..449 "\n"
+    space/whitespace 449..451 "  "
+    text/keyword 451..466 "no-eta-equality"
+    space/newline 466..467 "\n"
+    space/whitespace 467..469 "  "
+    text/keyword 469..476 "pattern"
+    space/newline 476..477 "\n"
+    space/whitespace 477..479 "  "
+    text/keyword 479..484 "field"
+    space/whitespace 484..485 " "
+    text/name 485..493 "sublists"
+    space/whitespace 493..494 " "
+    text/colon 494..495 ":"
+    space/whitespace 495..496 " "
+    text/name 496..500 "List"
+    space/whitespace 500..501 " "
+    text/name 501..515 "HereditaryList"
+    space/newline 515..516 "\n"
+    space/newline 516..517 "\n"
+    text/name 517..521 "pred"
+    space/whitespace 521..522 " "
+    text/colon 522..523 ":"
+    space/whitespace 523..524 " "
+    text/name 524..538 "HereditaryList"
+    space/whitespace 538..539 " "
+    text/arrow 539..542 "\xe2\x86\x92"
+    space/whitespace 542..543 " "
+    text/name 543..547 "List"
+    space/whitespace 547..548 " "
+    text/name 548..562 "HereditaryList"
+    space/newline 562..563 "\n"
+    text/name 563..567 "pred"
+    space/whitespace 567..568 " "
+    text/keyword 568..574 "record"
+    space/whitespace 574..575 " "
+    text/left_brace 575..576 "{"
+    space/whitespace 576..577 " "
+    text/name 577..585 "sublists"
+    space/whitespace 585..586 " "
+    text/equals 586..587 "="
+    space/whitespace 587..588 " "
+    text/name 588..590 "ts"
+    space/whitespace 590..591 " "
+    text/right_brace 591..592 "}"
+    space/whitespace 592..593 " "
+    text/equals 593..594 "="
+    space/whitespace 594..595 " "
+    text/name 595..597 "ts"
+    space/newline 597..598 "\n"
+concrete
+  module_header
+    name/ident 207..254
+  open_import anchor 372..376
+    module/ident 384..401
+  record anchor 403..409
+    name 410..424
+    type/ident 427..430
+    record_body
+      record_directive anchor 439..448
+        name 439..448
+      record_directive anchor 451..466
+        name 451..466
+      record_directive anchor 469..476
+        name 469..476
+      block field anchor 479..484
+        signature explicit anchor 485..493
+          name 485..493
+          type/raw_app 496..515
+            argument/ident 496..500
+            argument/ident 501..515
+  signature explicit anchor 517..521
+    name 517..521
+    type/arrow 524..562
+      domain/ident 524..538
+      codomain/raw_app 543..562
+        argument/ident 543..547
+        argument/ident 548..562
+  clause anchor 563..567
+    lhs/raw_app 563..592
+      argument/ident 563..567
+      argument/record_expr 568..592
+        field 577..585
+          value/ident 588..590
+    rhs/ident 595..597

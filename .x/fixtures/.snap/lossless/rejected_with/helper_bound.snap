@@ -1,0 +1,130 @@
+== rejected/with/helper_bound.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..366
+    comment/line_comment 0..67 "-- Pinned Agda 2.8.0 rejects this module with [WithOnFreeVariable]."
+    space/newline 67..68 "\n"
+    space/newline 68..69 "\n"
+    comment/pragma 69..103 "{-# OPTIONS --safe --without-K #-}"
+    space/newline 103..104 "\n"
+    space/newline 104..105 "\n"
+    text/keyword 105..111 "module"
+    space/whitespace 111..112 " "
+    text/name 112..124 "helper_bound"
+    space/whitespace 124..125 " "
+    text/keyword 125..130 "where"
+    space/newline 130..131 "\n"
+    space/newline 131..132 "\n"
+    comment/line_comment 132..194 "-- The where block's module binds the clause's variables, so a"
+    space/newline 194..195 "\n"
+    comment/line_comment 195..244 "-- with-expression may not reduce to one of them."
+    space/newline 244..245 "\n"
+    space/newline 245..246 "\n"
+    text/keyword 246..250 "open"
+    space/whitespace 250..251 " "
+    text/keyword 251..257 "import"
+    space/whitespace 257..258 " "
+    text/name 258..262 "Agda"
+    text/dot 262..263 "."
+    text/name 263..270 "Builtin"
+    text/dot 270..271 "."
+    text/name 271..274 "Nat"
+    space/newline 274..275 "\n"
+    space/newline 275..276 "\n"
+    text/name 276..277 "f"
+    space/whitespace 277..278 " "
+    text/colon 278..279 ":"
+    space/whitespace 279..280 " "
+    text/name 280..283 "Nat"
+    space/whitespace 283..284 " "
+    text/arrow 284..287 "\xe2\x86\x92"
+    space/whitespace 287..288 " "
+    text/name 288..291 "Nat"
+    space/newline 291..292 "\n"
+    text/name 292..293 "f"
+    space/whitespace 293..294 " "
+    text/name 294..295 "n"
+    space/whitespace 295..296 " "
+    text/keyword 296..300 "with"
+    space/whitespace 300..301 " "
+    text/name 301..303 "it"
+    space/newline 303..304 "\n"
+    space/whitespace 304..306 "  "
+    text/keyword 306..311 "where"
+    space/newline 311..312 "\n"
+    space/whitespace 312..314 "  "
+    text/name 314..316 "it"
+    space/whitespace 316..317 " "
+    text/colon 317..318 ":"
+    space/whitespace 318..319 " "
+    text/name 319..322 "Nat"
+    space/newline 322..323 "\n"
+    space/whitespace 323..325 "  "
+    text/name 325..327 "it"
+    space/whitespace 327..328 " "
+    text/equals 328..329 "="
+    space/whitespace 329..330 " "
+    text/name 330..331 "n"
+    space/newline 331..332 "\n"
+    text/dot 332..333 "."
+    text/dot 333..334 "."
+    text/dot 334..335 "."
+    space/whitespace 335..336 " "
+    text/bar 336..337 "|"
+    space/whitespace 337..338 " "
+    text/name 338..342 "zero"
+    space/whitespace 342..343 " "
+    text/equals 343..344 "="
+    space/whitespace 344..345 " "
+    text/name 345..349 "zero"
+    space/newline 349..350 "\n"
+    text/dot 350..351 "."
+    text/dot 351..352 "."
+    text/dot 352..353 "."
+    space/whitespace 353..354 " "
+    text/bar 354..355 "|"
+    space/whitespace 355..356 " "
+    text/name 356..359 "suc"
+    space/whitespace 359..360 " "
+    text/name 360..361 "m"
+    space/whitespace 361..362 " "
+    text/equals 362..363 "="
+    space/whitespace 363..364 " "
+    text/name 364..365 "m"
+    space/newline 365..366 "\n"
+concrete
+  preamble
+    pragma anchor 69..103
+  module_header
+    name/ident 112..124
+  open_import anchor 246..250
+    module/ident 258..274
+  signature explicit anchor 276..277
+    name 276..277
+    type/arrow 280..291
+      domain/ident 280..283
+      codomain/ident 288..291
+  clause anchor 292..293
+    lhs/raw_app 292..295
+      argument/ident 292..293
+      argument/ident 294..295
+    with
+      expression/ident 301..303
+    where
+      signature explicit anchor 314..316
+        name 314..316
+        type/ident 319..322
+      clause anchor 325..327
+        lhs/ident 325..327
+        rhs/ident 330..331
+  clause anchor 332..333
+    lhs/ellipsis 332..335
+    with_pattern/ident 338..342
+    rhs/ident 345..349
+  clause anchor 350..351
+    lhs/ellipsis 350..353
+    with_pattern/raw_app 356..361
+      argument/ident 356..359
+      argument/ident 360..361
+    rhs/ident 364..365

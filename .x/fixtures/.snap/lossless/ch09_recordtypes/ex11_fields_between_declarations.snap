@@ -1,0 +1,117 @@
+== features/ch09_recordtypes/ex11_fields_between_declarations.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..419
+    comment/line_comment 0..46 "-- feature: recordtypes/declaring record types"
+    space/newline 46..47 "\n"
+    comment/line_comment 47..64 "-- expect: accept"
+    space/newline 64..65 "\n"
+    text/keyword 65..71 "module"
+    space/whitespace 71..72 " "
+    text/name 72..88 "ch09_recordtypes"
+    text/dot 88..89 "."
+    text/name 89..121 "ex11_fields_between_declarations"
+    space/whitespace 121..122 " "
+    text/keyword 122..127 "where"
+    space/newline 127..128 "\n"
+    space/newline 128..129 "\n"
+    comment/line_comment 129..201 "-- Fields may come in several blocks with other declarations in between,"
+    space/newline 201..202 "\n"
+    comment/line_comment 202..249 "-- and later fields may depend on earlier ones."
+    space/newline 249..250 "\n"
+    space/newline 250..251 "\n"
+    text/keyword 251..255 "open"
+    space/whitespace 255..256 " "
+    text/keyword 256..262 "import"
+    space/whitespace 262..263 " "
+    text/name 263..267 "Agda"
+    text/dot 267..268 "."
+    text/name 268..275 "Builtin"
+    text/dot 275..276 "."
+    text/name 276..279 "Nat"
+    space/newline 279..280 "\n"
+    space/newline 280..281 "\n"
+    text/keyword 281..287 "record"
+    space/whitespace 287..288 " "
+    text/name 288..293 "Sized"
+    space/whitespace 293..294 " "
+    text/colon 294..295 ":"
+    space/whitespace 295..296 " "
+    text/name 296..302 "Set\xe2\x82\x81"
+    space/whitespace 302..303 " "
+    text/keyword 303..308 "where"
+    space/newline 308..309 "\n"
+    space/whitespace 309..311 "  "
+    text/keyword 311..316 "field"
+    space/newline 316..317 "\n"
+    space/whitespace 317..321 "    "
+    text/name 321..328 "Carrier"
+    space/whitespace 328..329 " "
+    text/colon 329..330 ":"
+    space/whitespace 330..331 " "
+    text/name 331..334 "Set"
+    space/newline 334..335 "\n"
+    space/whitespace 335..337 "  "
+    text/name 337..342 "Pairs"
+    space/whitespace 342..343 " "
+    text/colon 343..344 ":"
+    space/whitespace 344..345 " "
+    text/name 345..348 "Set"
+    space/newline 348..349 "\n"
+    space/whitespace 349..351 "  "
+    text/name 351..356 "Pairs"
+    space/whitespace 356..357 " "
+    text/equals 357..358 "="
+    space/whitespace 358..359 " "
+    text/name 359..366 "Carrier"
+    space/whitespace 366..367 " "
+    text/arrow 367..370 "\xe2\x86\x92"
+    space/whitespace 370..371 " "
+    text/name 371..378 "Carrier"
+    space/newline 378..379 "\n"
+    space/whitespace 379..381 "  "
+    text/keyword 381..386 "field"
+    space/newline 386..387 "\n"
+    space/whitespace 387..391 "    "
+    text/name 391..395 "size"
+    space/whitespace 395..396 " "
+    text/colon 396..397 ":"
+    space/whitespace 397..398 " "
+    text/name 398..401 "Nat"
+    space/newline 401..402 "\n"
+    space/whitespace 402..406 "    "
+    text/name 406..410 "step"
+    space/whitespace 410..411 " "
+    text/colon 411..412 ":"
+    space/whitespace 412..413 " "
+    text/name 413..418 "Pairs"
+    space/newline 418..419 "\n"
+concrete
+  module_header
+    name/ident 72..121
+  open_import anchor 251..255
+    module/ident 263..279
+  record anchor 281..287
+    name 288..293
+    type/ident 296..302
+    record_body
+      block field anchor 311..316
+        signature explicit anchor 321..328
+          name 321..328
+          type/ident 331..334
+      signature explicit anchor 337..342
+        name 337..342
+        type/ident 345..348
+      clause anchor 351..356
+        lhs/ident 351..356
+        rhs/arrow 359..378
+          domain/ident 359..366
+          codomain/ident 371..378
+      block field anchor 381..386
+        signature explicit anchor 391..395
+          name 391..395
+          type/ident 398..401
+        signature explicit anchor 406..410
+          name 406..410
+          type/ident 413..418

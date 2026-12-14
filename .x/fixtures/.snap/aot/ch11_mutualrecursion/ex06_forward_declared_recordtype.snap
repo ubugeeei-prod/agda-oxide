@@ -1,0 +1,3 @@
+== features/ch11_mutualrecursion/ex06_forward_declared_recordtype.agda
+exit 1
+features/ch11_mutualrecursion/ex06_forward_declared_recordtype.agda:1:1: native: expected a top-level main

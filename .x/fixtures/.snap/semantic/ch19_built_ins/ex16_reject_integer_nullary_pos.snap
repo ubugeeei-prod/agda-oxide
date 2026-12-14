@@ -1,0 +1,3 @@
+== features/ch19_built_ins/ex16_reject_integer_nullary_pos.agda
+exit 1
+features/ch19_built_ins/ex16_reject_integer_nullary_pos.agda:15:1: typing: INTEGER needs two constructors from NATURAL

@@ -1,0 +1,181 @@
+== features/ch34_irrelevance/ex18_irrelevant_index.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..488
+    comment/line_comment 0..43 "-- feature: irrelevance/dependent_functions"
+    space/newline 43..44 "\n"
+    comment/line_comment 44..61 "-- expect: reject"
+    space/newline 61..62 "\n"
+    comment/line_comment 62..137 "-- agda-error: Variable n is declared irrelevant, so it cannot be used here"
+    space/newline 137..138 "\n"
+    comment/line_comment 138..212 "-- In `.(x : A) \xe2\x86\x92 B[x]`, `x` must also be irrelevant in `B[x]`; a length"
+    space/newline 212..213 "\n"
+    comment/line_comment 213..240 "-- index is a relevant use."
+    space/newline 240..241 "\n"
+    text/keyword 241..247 "module"
+    space/whitespace 247..248 " "
+    text/name 248..264 "ch34_irrelevance"
+    text/dot 264..265 "."
+    text/name 265..286 "ex18_irrelevant_index"
+    space/whitespace 286..287 " "
+    text/keyword 287..292 "where"
+    space/newline 292..293 "\n"
+    space/newline 293..294 "\n"
+    text/keyword 294..298 "open"
+    space/whitespace 298..299 " "
+    text/keyword 299..305 "import"
+    space/whitespace 305..306 " "
+    text/name 306..310 "Agda"
+    text/dot 310..311 "."
+    text/name 311..318 "Builtin"
+    text/dot 318..319 "."
+    text/name 319..322 "Nat"
+    space/newline 322..323 "\n"
+    space/newline 323..324 "\n"
+    text/keyword 324..328 "data"
+    space/whitespace 328..329 " "
+    text/name 329..332 "Vec"
+    space/whitespace 332..333 " "
+    text/left_paren 333..334 "("
+    text/name 334..335 "A"
+    space/whitespace 335..336 " "
+    text/colon 336..337 ":"
+    space/whitespace 337..338 " "
+    text/name 338..341 "Set"
+    text/right_paren 341..342 ")"
+    space/whitespace 342..343 " "
+    text/colon 343..344 ":"
+    space/whitespace 344..345 " "
+    text/name 345..348 "Nat"
+    space/whitespace 348..349 " "
+    text/arrow 349..352 "\xe2\x86\x92"
+    space/whitespace 352..353 " "
+    text/name 353..356 "Set"
+    space/whitespace 356..357 " "
+    text/keyword 357..362 "where"
+    space/newline 362..363 "\n"
+    space/whitespace 363..365 "  "
+    text/name 365..367 "[]"
+    space/whitespace 367..369 "  "
+    text/colon 369..370 ":"
+    space/whitespace 370..371 " "
+    text/name 371..374 "Vec"
+    space/whitespace 374..375 " "
+    text/name 375..376 "A"
+    space/whitespace 376..377 " "
+    text/name 377..381 "zero"
+    space/newline 381..382 "\n"
+    space/whitespace 382..384 "  "
+    text/name 384..389 "_\xe2\x88\xb7_"
+    space/whitespace 389..390 " "
+    text/colon 390..391 ":"
+    space/whitespace 391..392 " "
+    text/left_brace 392..393 "{"
+    text/name 393..394 "n"
+    space/whitespace 394..395 " "
+    text/colon 395..396 ":"
+    space/whitespace 396..397 " "
+    text/name 397..400 "Nat"
+    text/right_brace 400..401 "}"
+    space/whitespace 401..402 " "
+    text/arrow 402..405 "\xe2\x86\x92"
+    space/whitespace 405..406 " "
+    text/name 406..407 "A"
+    space/whitespace 407..408 " "
+    text/arrow 408..411 "\xe2\x86\x92"
+    space/whitespace 411..412 " "
+    text/name 412..415 "Vec"
+    space/whitespace 415..416 " "
+    text/name 416..417 "A"
+    space/whitespace 417..418 " "
+    text/name 418..419 "n"
+    space/whitespace 419..420 " "
+    text/arrow 420..423 "\xe2\x86\x92"
+    space/whitespace 423..424 " "
+    text/name 424..427 "Vec"
+    space/whitespace 427..428 " "
+    text/name 428..429 "A"
+    space/whitespace 429..430 " "
+    text/left_paren 430..431 "("
+    text/name 431..434 "suc"
+    space/whitespace 434..435 " "
+    text/name 435..436 "n"
+    text/right_paren 436..437 ")"
+    space/newline 437..438 "\n"
+    space/newline 438..439 "\n"
+    text/keyword 439..448 "postulate"
+    space/newline 448..449 "\n"
+    space/whitespace 449..451 "  "
+    text/name 451..460 "replicate"
+    space/whitespace 460..461 " "
+    text/colon 461..462 ":"
+    space/whitespace 462..463 " "
+    text/dot 463..464 "."
+    text/left_paren 464..465 "("
+    text/name 465..466 "n"
+    space/whitespace 466..467 " "
+    text/colon 467..468 ":"
+    space/whitespace 468..469 " "
+    text/name 469..472 "Nat"
+    text/right_paren 472..473 ")"
+    space/whitespace 473..474 " "
+    text/arrow 474..477 "\xe2\x86\x92"
+    space/whitespace 477..478 " "
+    text/name 478..481 "Vec"
+    space/whitespace 481..482 " "
+    text/name 482..485 "Nat"
+    space/whitespace 485..486 " "
+    text/name 486..487 "n"
+    space/newline 487..488 "\n"
+concrete
+  module_header
+    name/ident 248..286
+  open_import anchor 294..298
+    module/ident 306..322
+  data anchor 324..328
+    name 329..332
+    binding explicit
+      name 334..335
+      type/ident 338..341
+    type/arrow 345..356
+      domain/ident 345..348
+      codomain/ident 353..356
+    constructors
+      signature explicit anchor 365..367
+        name 365..367
+        type/raw_app 371..381
+          argument/ident 371..374
+          argument/ident 375..376
+          argument/ident 377..381
+      signature explicit anchor 384..389
+        name 384..389
+        type/pi 392..437
+          binding implicit
+            name 393..394
+            type/ident 397..400
+          body/arrow 406..437
+            domain/ident 406..407
+            codomain/arrow 412..437
+              domain/raw_app 412..419
+                argument/ident 412..415
+                argument/ident 416..417
+                argument/ident 418..419
+              codomain/raw_app 424..437
+                argument/ident 424..427
+                argument/ident 428..429
+                argument/paren 430..437
+                  body/raw_app 431..436
+                    argument/ident 431..434
+                    argument/ident 435..436
+  block postulate anchor 439..448
+    signature explicit anchor 451..460
+      name 451..460
+      type/pi 463..487
+        binding explicit irrelevant
+          name 465..466
+          type/ident 469..472
+        body/raw_app 478..487
+          argument/ident 478..481
+          argument/ident 482..485
+          argument/ident 486..487

@@ -1,0 +1,71 @@
+== features/ch09_recordtypes/ex28_reject_recursive_without_directive.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..370
+    comment/line_comment 0..41 "-- feature: recordtypes/recursive records"
+    space/newline 41..42 "\n"
+    comment/line_comment 42..59 "-- expect: reject"
+    space/newline 59..60 "\n"
+    comment/line_comment 60..140 "-- agda-error: Recursive record Tree needs to be declared as either inductive or"
+    space/newline 140..141 "\n"
+    text/keyword 141..147 "module"
+    space/whitespace 147..148 " "
+    text/name 148..164 "ch09_recordtypes"
+    text/dot 164..165 "."
+    text/name 165..204 "ex28_reject_recursive_without_directive"
+    space/whitespace 204..205 " "
+    text/keyword 205..210 "where"
+    space/newline 210..211 "\n"
+    space/newline 211..212 "\n"
+    comment/line_comment 212..280 "-- A recursive record must be declared `inductive` or `coinductive`."
+    space/newline 280..281 "\n"
+    space/newline 281..282 "\n"
+    text/keyword 282..286 "open"
+    space/whitespace 286..287 " "
+    text/keyword 287..293 "import"
+    space/whitespace 293..294 " "
+    text/name 294..298 "Agda"
+    text/dot 298..299 "."
+    text/name 299..306 "Builtin"
+    text/dot 306..307 "."
+    text/name 307..311 "List"
+    space/newline 311..312 "\n"
+    space/newline 312..313 "\n"
+    text/keyword 313..319 "record"
+    space/whitespace 319..320 " "
+    text/name 320..324 "Tree"
+    space/whitespace 324..325 " "
+    text/colon 325..326 ":"
+    space/whitespace 326..327 " "
+    text/name 327..330 "Set"
+    space/whitespace 330..331 " "
+    text/keyword 331..336 "where"
+    space/newline 336..337 "\n"
+    space/whitespace 337..339 "  "
+    text/keyword 339..344 "field"
+    space/newline 344..345 "\n"
+    space/whitespace 345..349 "    "
+    text/name 349..357 "subtrees"
+    space/whitespace 357..358 " "
+    text/colon 358..359 ":"
+    space/whitespace 359..360 " "
+    text/name 360..364 "List"
+    space/whitespace 364..365 " "
+    text/name 365..369 "Tree"
+    space/newline 369..370 "\n"
+concrete
+  module_header
+    name/ident 148..204
+  open_import anchor 282..286
+    module/ident 294..311
+  record anchor 313..319
+    name 320..324
+    type/ident 327..330
+    record_body
+      block field anchor 339..344
+        signature explicit anchor 349..357
+          name 349..357
+          type/raw_app 360..369
+            argument/ident 360..364
+            argument/ident 365..369

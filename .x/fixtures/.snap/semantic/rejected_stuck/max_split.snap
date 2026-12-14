@@ -1,0 +1,3 @@
+== rejected/stuck/max_split.agda
+exit 1
+rejected/stuck/max_split.agda:14:11: typing: max n 0 ≡ max n 0 !=< max n 0 ≡ n

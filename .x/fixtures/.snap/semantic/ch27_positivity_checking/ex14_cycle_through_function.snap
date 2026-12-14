@@ -1,0 +1,3 @@
+== features/ch27_positivity_checking/ex14_cycle_through_function.agda
+exit 1
+features/ch27_positivity_checking/ex14_cycle_through_function.agda:15:1: typing: Bad is not strictly positive, because it occurs to the left of an arrow in the definition of Arg, which occurs in the type of the constructor bad in the definition of Bad

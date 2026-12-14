@@ -1,0 +1,85 @@
+== features/ch42_coinduction/ex15_eta_pragma_safe.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..357
+    comment/pragma 0..36 "{-# OPTIONS --guardedness --safe #-}"
+    space/newline 36..37 "\n"
+    comment/line_comment 37..71 "-- feature: coinduction/eta-pragma"
+    space/newline 71..72 "\n"
+    comment/line_comment 72..89 "-- expect: reject"
+    space/newline 89..90 "\n"
+    comment/line_comment 90..142 "-- agda-error: Cannot use ETA pragma with safe flag."
+    space/newline 142..143 "\n"
+    text/keyword 143..149 "module"
+    space/whitespace 149..150 " "
+    text/name 150..166 "ch42_coinduction"
+    text/dot 166..167 "."
+    text/name 167..187 "ex15_eta_pragma_safe"
+    space/whitespace 187..188 " "
+    text/keyword 188..193 "where"
+    space/newline 193..194 "\n"
+    space/newline 194..195 "\n"
+    comment/line_comment 195..245 "-- The ETA pragma is unsafe, so --safe rejects it."
+    space/newline 245..246 "\n"
+    space/newline 246..247 "\n"
+    text/keyword 247..253 "record"
+    space/whitespace 253..254 " "
+    text/name 254..259 "Delay"
+    space/whitespace 259..260 " "
+    text/left_paren 260..261 "("
+    text/name 261..262 "A"
+    space/whitespace 262..263 " "
+    text/colon 263..264 ":"
+    space/whitespace 264..265 " "
+    text/name 265..268 "Set"
+    text/right_paren 268..269 ")"
+    space/whitespace 269..270 " "
+    text/colon 270..271 ":"
+    space/whitespace 271..272 " "
+    text/name 272..275 "Set"
+    space/whitespace 275..276 " "
+    text/keyword 276..281 "where"
+    space/newline 281..282 "\n"
+    space/whitespace 282..284 "  "
+    text/keyword 284..295 "coinductive"
+    space/newline 295..296 "\n"
+    space/whitespace 296..298 "  "
+    text/keyword 298..309 "constructor"
+    space/whitespace 309..310 " "
+    text/name 310..315 "later"
+    space/newline 315..316 "\n"
+    space/whitespace 316..318 "  "
+    text/keyword 318..323 "field"
+    space/newline 323..324 "\n"
+    space/whitespace 324..328 "    "
+    text/name 328..333 "force"
+    space/whitespace 333..334 " "
+    text/colon 334..335 ":"
+    space/whitespace 335..336 " "
+    text/name 336..337 "A"
+    space/newline 337..338 "\n"
+    space/newline 338..339 "\n"
+    comment/pragma 339..356 "{-# ETA Delay #-}"
+    space/newline 356..357 "\n"
+concrete
+  preamble
+    pragma anchor 0..36
+  module_header
+    name/ident 150..187
+  record anchor 247..253
+    name 254..259
+    binding explicit
+      name 261..262
+      type/ident 265..268
+    type/ident 272..275
+    record_body
+      record_directive anchor 284..295
+        name 284..295
+      record_constructor anchor 298..309
+        name 310..315
+      block field anchor 318..323
+        signature explicit anchor 328..333
+          name 328..333
+          type/ident 336..337
+  pragma anchor 339..356

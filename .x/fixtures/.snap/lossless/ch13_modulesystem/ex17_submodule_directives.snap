@@ -1,0 +1,152 @@
+== features/ch13_modulesystem/ex17_submodule_directives.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..407
+    comment/line_comment 0..40 "-- feature: module_system/name_modifiers"
+    space/newline 40..41 "\n"
+    comment/line_comment 41..58 "-- expect: accept"
+    space/newline 58..59 "\n"
+    text/keyword 59..65 "module"
+    space/whitespace 65..66 " "
+    text/name 66..83 "ch13_modulesystem"
+    text/dot 83..84 "."
+    text/name 84..109 "ex17_submodule_directives"
+    space/whitespace 109..110 " "
+    text/keyword 110..115 "where"
+    space/newline 115..116 "\n"
+    space/newline 116..117 "\n"
+    comment/line_comment 117..176 "-- Submodules are selected with `module M` and renamed with"
+    space/newline 176..177 "\n"
+    comment/line_comment 177..196 "-- `module M to N`."
+    space/newline 196..197 "\n"
+    space/newline 197..198 "\n"
+    text/keyword 198..204 "module"
+    space/whitespace 204..205 " "
+    text/name 205..206 "A"
+    space/whitespace 206..207 " "
+    text/keyword 207..212 "where"
+    space/newline 212..213 "\n"
+    space/whitespace 213..215 "  "
+    text/keyword 215..221 "module"
+    space/whitespace 221..222 " "
+    text/name 222..227 "Inner"
+    space/whitespace 227..228 " "
+    text/keyword 228..233 "where"
+    space/newline 233..234 "\n"
+    space/whitespace 234..238 "    "
+    text/keyword 238..247 "postulate"
+    space/whitespace 247..248 " "
+    text/name 248..249 "y"
+    space/whitespace 249..250 " "
+    text/colon 250..251 ":"
+    space/whitespace 251..252 " "
+    text/name 252..255 "Set"
+    space/newline 255..256 "\n"
+    space/whitespace 256..258 "  "
+    text/keyword 258..264 "module"
+    space/whitespace 264..265 " "
+    text/name 265..270 "Other"
+    space/whitespace 270..271 " "
+    text/keyword 271..276 "where"
+    space/newline 276..277 "\n"
+    space/whitespace 277..281 "    "
+    text/keyword 281..290 "postulate"
+    space/whitespace 290..291 " "
+    text/name 291..292 "z"
+    space/whitespace 292..293 " "
+    text/colon 293..294 ":"
+    space/whitespace 294..295 " "
+    text/name 295..298 "Set"
+    space/newline 298..299 "\n"
+    space/newline 299..300 "\n"
+    text/keyword 300..304 "open"
+    space/whitespace 304..305 " "
+    text/name 305..306 "A"
+    space/whitespace 306..307 " "
+    text/keyword 307..312 "using"
+    space/whitespace 312..313 " "
+    text/left_paren 313..314 "("
+    text/keyword 314..320 "module"
+    space/whitespace 320..321 " "
+    text/name 321..326 "Inner"
+    text/right_paren 326..327 ")"
+    space/whitespace 327..328 " "
+    text/keyword 328..336 "renaming"
+    space/whitespace 336..337 " "
+    text/left_paren 337..338 "("
+    text/keyword 338..344 "module"
+    space/whitespace 344..345 " "
+    text/name 345..350 "Other"
+    space/whitespace 350..351 " "
+    text/name 351..353 "to"
+    space/whitespace 353..354 " "
+    text/name 354..361 "Renamed"
+    text/right_paren 361..362 ")"
+    space/newline 362..363 "\n"
+    space/newline 363..364 "\n"
+    text/name 364..365 "Y"
+    space/whitespace 365..366 " "
+    text/colon 366..367 ":"
+    space/whitespace 367..368 " "
+    text/name 368..371 "Set"
+    space/newline 371..372 "\n"
+    text/name 372..373 "Y"
+    space/whitespace 373..374 " "
+    text/equals 374..375 "="
+    space/whitespace 375..376 " "
+    text/name 376..381 "Inner"
+    text/dot 381..382 "."
+    text/name 382..383 "y"
+    space/newline 383..384 "\n"
+    space/newline 384..385 "\n"
+    text/name 385..386 "Z"
+    space/whitespace 386..387 " "
+    text/colon 387..388 ":"
+    space/whitespace 388..389 " "
+    text/name 389..392 "Set"
+    space/newline 392..393 "\n"
+    text/name 393..394 "Z"
+    space/whitespace 394..395 " "
+    text/equals 395..396 "="
+    space/whitespace 396..397 " "
+    text/name 397..404 "Renamed"
+    text/dot 404..405 "."
+    text/name 405..406 "z"
+    space/newline 406..407 "\n"
+concrete
+  module_header
+    name/ident 66..109
+  module anchor 198..204
+    name/ident 205..206
+    module anchor 215..221
+      name/ident 222..227
+      block postulate anchor 238..247
+        signature explicit anchor 248..249
+          name 248..249
+          type/ident 252..255
+    module anchor 258..264
+      name/ident 265..270
+      block postulate anchor 281..290
+        signature explicit anchor 291..292
+          name 291..292
+          type/ident 295..298
+  open anchor 300..304
+    module/ident 305..306
+    using
+      name/module 321..326
+    renaming
+      from/module 345..350
+      to 354..361
+  signature explicit anchor 364..365
+    name 364..365
+    type/ident 368..371
+  clause anchor 372..373
+    lhs/ident 372..373
+    rhs/ident 376..383
+  signature explicit anchor 385..386
+    name 385..386
+    type/ident 389..392
+  clause anchor 393..394
+    lhs/ident 393..394
+    rhs/ident 397..406

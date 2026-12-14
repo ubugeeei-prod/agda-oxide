@@ -1,0 +1,3 @@
+== features/ch07_function_definitions/ex04_reject_defined_function_match.agda
+exit 1
+features/ch07_function_definitions/ex04_reject_defined_function_match.agda:12:7: typing: only a constructor can be applied to arguments in a pattern

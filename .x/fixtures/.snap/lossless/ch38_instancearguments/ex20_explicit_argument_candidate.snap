@@ -1,0 +1,132 @@
+== features/ch38_instancearguments/ex20_explicit_argument_candidate.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..510
+    comment/pragma 0..31 "{-# OPTIONS --warning=error #-}"
+    space/newline 31..32 "\n"
+    comment/line_comment 32..75 "-- feature: instance_arguments/type_classes"
+    space/newline 75..76 "\n"
+    comment/line_comment 76..93 "-- expect: reject"
+    space/newline 93..94 "\n"
+    comment/line_comment 94..132 "-- agda-error: InstanceWithExplicitArg"
+    space/newline 132..133 "\n"
+    comment/line_comment 133..203 "-- An instance with an explicit argument can never be used, which Agda"
+    space/newline 203..204 "\n"
+    comment/line_comment 204..261 "-- reports (as a warning, made fatal by --warning=error)."
+    space/newline 261..262 "\n"
+    text/keyword 262..268 "module"
+    space/whitespace 268..269 " "
+    text/name 269..291 "ch38_instancearguments"
+    text/dot 291..292 "."
+    text/name 292..324 "ex20_explicit_argument_candidate"
+    space/whitespace 324..325 " "
+    text/keyword 325..330 "where"
+    space/newline 330..331 "\n"
+    space/newline 331..332 "\n"
+    text/keyword 332..336 "open"
+    space/whitespace 336..337 " "
+    text/keyword 337..343 "import"
+    space/whitespace 343..344 " "
+    text/name 344..348 "Agda"
+    text/dot 348..349 "."
+    text/name 349..356 "Builtin"
+    text/dot 356..357 "."
+    text/name 357..360 "Nat"
+    space/newline 360..361 "\n"
+    space/newline 361..362 "\n"
+    text/keyword 362..368 "record"
+    space/whitespace 368..369 " "
+    text/name 369..376 "Default"
+    space/whitespace 376..377 " "
+    text/left_paren 377..378 "("
+    text/name 378..379 "A"
+    space/whitespace 379..380 " "
+    text/colon 380..381 ":"
+    space/whitespace 381..382 " "
+    text/name 382..385 "Set"
+    text/right_paren 385..386 ")"
+    space/whitespace 386..387 " "
+    text/colon 387..388 ":"
+    space/whitespace 388..389 " "
+    text/name 389..392 "Set"
+    space/whitespace 392..393 " "
+    text/keyword 393..398 "where"
+    space/newline 398..399 "\n"
+    space/whitespace 399..401 "  "
+    text/keyword 401..406 "field"
+    space/whitespace 406..407 " "
+    text/name 407..414 "default"
+    space/whitespace 414..415 " "
+    text/colon 415..416 ":"
+    space/whitespace 416..417 " "
+    text/name 417..418 "A"
+    space/newline 418..419 "\n"
+    space/newline 419..420 "\n"
+    text/keyword 420..428 "instance"
+    space/newline 428..429 "\n"
+    space/whitespace 429..431 "  "
+    text/name 431..444 "const-default"
+    space/whitespace 444..445 " "
+    text/colon 445..446 ":"
+    space/whitespace 446..447 " "
+    text/name 447..450 "Nat"
+    space/whitespace 450..451 " "
+    text/arrow 451..454 "\xe2\x86\x92"
+    space/whitespace 454..455 " "
+    text/name 455..462 "Default"
+    space/whitespace 462..463 " "
+    text/name 463..466 "Nat"
+    space/newline 466..467 "\n"
+    space/whitespace 467..469 "  "
+    text/name 469..482 "const-default"
+    space/whitespace 482..483 " "
+    text/name 483..484 "n"
+    space/whitespace 484..485 " "
+    text/equals 485..486 "="
+    space/whitespace 486..487 " "
+    text/keyword 487..493 "record"
+    space/whitespace 493..494 " "
+    text/left_brace 494..495 "{"
+    space/whitespace 495..496 " "
+    text/name 496..503 "default"
+    space/whitespace 503..504 " "
+    text/equals 504..505 "="
+    space/whitespace 505..506 " "
+    text/name 506..507 "n"
+    space/whitespace 507..508 " "
+    text/right_brace 508..509 "}"
+    space/newline 509..510 "\n"
+concrete
+  preamble
+    pragma anchor 0..31
+  module_header
+    name/ident 269..324
+  open_import anchor 332..336
+    module/ident 344..360
+  record anchor 362..368
+    name 369..376
+    binding explicit
+      name 378..379
+      type/ident 382..385
+    type/ident 389..392
+    record_body
+      block field anchor 401..406
+        signature explicit anchor 407..414
+          name 407..414
+          type/ident 417..418
+  block instance anchor 420..428
+    signature explicit anchor 431..444
+      name 431..444
+      type/arrow 447..466
+        domain/ident 447..450
+        codomain/raw_app 455..466
+          argument/ident 455..462
+          argument/ident 463..466
+    clause anchor 469..482
+      lhs/raw_app 469..484
+        argument/ident 469..482
+        argument/ident 483..484
+      rhs/record_expr 487..509
+        field 496..503
+          value/ident 506..507

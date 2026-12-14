@@ -1,0 +1,108 @@
+== features/ch22_generalization_of_declared_variables/ex11_underscore_level.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..393
+    comment/line_comment 0..71 "-- feature: generalization_of_declared_variables/unsolved_metavariables"
+    space/newline 71..72 "\n"
+    comment/line_comment 72..89 "-- expect: accept"
+    space/newline 89..90 "\n"
+    text/keyword 90..96 "module"
+    space/whitespace 96..97 " "
+    text/name 97..138 "ch22_generalization_of_declared_variables"
+    text/dot 138..139 "."
+    text/name 139..160 "ex11_underscore_level"
+    space/whitespace 160..161 " "
+    text/keyword 161..166 "where"
+    space/newline 166..167 "\n"
+    space/newline 167..168 "\n"
+    comment/line_comment 168..240 "-- In a `variable` block, every unsolved meta becomes a nested variable:"
+    space/newline 240..241 "\n"
+    comment/line_comment 241..283 "-- `A : Set _` behaves like `A : Set \xe2\x84\x93`."
+    space/newline 283..284 "\n"
+    space/newline 284..285 "\n"
+    text/keyword 285..289 "open"
+    space/whitespace 289..290 " "
+    text/keyword 290..296 "import"
+    space/whitespace 296..297 " "
+    text/name 297..301 "Agda"
+    text/dot 301..302 "."
+    text/name 302..309 "Builtin"
+    text/dot 309..310 "."
+    text/name 310..313 "Nat"
+    space/newline 313..314 "\n"
+    space/newline 314..315 "\n"
+    text/keyword 315..323 "variable"
+    space/newline 323..324 "\n"
+    space/whitespace 324..326 "  "
+    text/name 326..327 "A"
+    space/whitespace 327..328 " "
+    text/colon 328..329 ":"
+    space/whitespace 329..330 " "
+    text/name 330..333 "Set"
+    space/whitespace 333..334 " "
+    text/underscore 334..335 "_"
+    space/newline 335..336 "\n"
+    space/newline 336..337 "\n"
+    text/name 337..339 "id"
+    space/whitespace 339..340 " "
+    text/colon 340..341 ":"
+    space/whitespace 341..342 " "
+    text/name 342..343 "A"
+    space/whitespace 343..344 " "
+    text/arrow 344..347 "\xe2\x86\x92"
+    space/whitespace 347..348 " "
+    text/name 348..349 "A"
+    space/newline 349..350 "\n"
+    text/name 350..352 "id"
+    space/whitespace 352..353 " "
+    text/name 353..354 "x"
+    space/whitespace 354..355 " "
+    text/equals 355..356 "="
+    space/whitespace 356..357 " "
+    text/name 357..358 "x"
+    space/newline 358..359 "\n"
+    space/newline 359..360 "\n"
+    text/name 360..368 "atSet\xe2\x82\x81"
+    space/whitespace 368..369 " "
+    text/colon 369..370 ":"
+    space/whitespace 370..371 " "
+    text/name 371..374 "Set"
+    space/newline 374..375 "\n"
+    text/name 375..383 "atSet\xe2\x82\x81"
+    space/whitespace 383..384 " "
+    text/equals 384..385 "="
+    space/whitespace 385..386 " "
+    text/name 386..388 "id"
+    space/whitespace 388..389 " "
+    text/name 389..392 "Nat"
+    space/newline 392..393 "\n"
+concrete
+  module_header
+    name/ident 97..160
+  open_import anchor 285..289
+    module/ident 297..313
+  block variable anchor 315..323
+    signature explicit anchor 326..327
+      name 326..327
+      type/raw_app 330..335
+        argument/ident 330..333
+        argument/underscore 334..335
+  signature explicit anchor 337..339
+    name 337..339
+    type/arrow 342..349
+      domain/ident 342..343
+      codomain/ident 348..349
+  clause anchor 350..352
+    lhs/raw_app 350..354
+      argument/ident 350..352
+      argument/ident 353..354
+    rhs/ident 357..358
+  signature explicit anchor 360..368
+    name 360..368
+    type/ident 371..374
+  clause anchor 375..383
+    lhs/ident 375..383
+    rhs/raw_app 386..392
+      argument/ident 386..388
+      argument/ident 389..392

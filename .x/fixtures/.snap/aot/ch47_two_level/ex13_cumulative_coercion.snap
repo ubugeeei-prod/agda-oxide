@@ -1,0 +1,3 @@
+== features/ch47_two_level/ex13_cumulative_coercion.agda
+exit 1
+features/ch47_two_level/ex13_cumulative_coercion.agda:1:1: typing: unsupported: option --cumulativity

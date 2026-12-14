@@ -1,0 +1,245 @@
+== rejected/coverage/inhabited_absurd_argument.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..452
+    comment/line_comment 0..62 "-- Pinned Agda 2.8.0 rejects this module with [ShouldBeEmpty]."
+    space/newline 62..63 "\n"
+    space/newline 63..64 "\n"
+    text/keyword 64..70 "module"
+    space/whitespace 70..71 " "
+    text/name 71..96 "inhabited_absurd_argument"
+    space/whitespace 96..97 " "
+    text/keyword 97..102 "where"
+    space/newline 102..103 "\n"
+    text/keyword 103..107 "open"
+    space/whitespace 107..108 " "
+    text/keyword 108..114 "import"
+    space/whitespace 114..115 " "
+    text/name 115..119 "Agda"
+    text/dot 119..120 "."
+    text/name 120..127 "Builtin"
+    text/dot 127..128 "."
+    text/name 128..131 "Nat"
+    space/whitespace 131..132 " "
+    text/keyword 132..137 "using"
+    space/whitespace 137..138 " "
+    text/left_paren 138..139 "("
+    text/name 139..143 "zero"
+    text/semicolon 143..144 ";"
+    space/whitespace 144..145 " "
+    text/name 145..148 "suc"
+    text/semicolon 148..149 ";"
+    space/whitespace 149..150 " "
+    text/name 150..153 "_+_"
+    text/semicolon 153..154 ";"
+    space/whitespace 154..155 " "
+    text/name 155..158 "_*_"
+    text/right_paren 158..159 ")"
+    space/whitespace 159..160 " "
+    text/keyword 160..168 "renaming"
+    space/whitespace 168..169 " "
+    text/left_paren 169..170 "("
+    text/name 170..173 "Nat"
+    space/whitespace 173..174 " "
+    text/name 174..176 "to"
+    space/whitespace 176..177 " "
+    text/name 177..180 "\xe2\x84\x95"
+    text/right_paren 180..181 ")"
+    space/newline 181..182 "\n"
+    text/keyword 182..186 "open"
+    space/whitespace 186..187 " "
+    text/keyword 187..193 "import"
+    space/whitespace 193..194 " "
+    text/name 194..198 "Agda"
+    text/dot 198..199 "."
+    text/name 199..206 "Builtin"
+    text/dot 206..207 "."
+    text/name 207..215 "Equality"
+    space/whitespace 215..216 " "
+    text/keyword 216..221 "using"
+    space/whitespace 221..222 " "
+    text/left_paren 222..223 "("
+    text/name 223..228 "_\xe2\x89\xa1_"
+    text/semicolon 228..229 ";"
+    space/whitespace 229..230 " "
+    text/name 230..234 "refl"
+    text/right_paren 234..235 ")"
+    space/newline 235..236 "\n"
+    text/keyword 236..240 "data"
+    space/whitespace 240..241 " "
+    text/name 241..244 "\xe2\x8a\xa5"
+    space/whitespace 244..245 " "
+    text/colon 245..246 ":"
+    space/whitespace 246..247 " "
+    text/name 247..250 "Set"
+    space/whitespace 250..251 " "
+    text/keyword 251..256 "where"
+    space/newline 256..257 "\n"
+    space/newline 257..258 "\n"
+    text/keyword 258..262 "data"
+    space/whitespace 262..263 " "
+    text/name 263..264 "C"
+    space/whitespace 264..265 " "
+    text/left_paren 265..266 "("
+    text/name 266..267 "n"
+    space/whitespace 267..268 " "
+    text/colon 268..269 ":"
+    space/whitespace 269..270 " "
+    text/name 270..273 "\xe2\x84\x95"
+    text/right_paren 273..274 ")"
+    space/whitespace 274..275 " "
+    text/colon 275..276 ":"
+    space/whitespace 276..277 " "
+    text/name 277..280 "Set"
+    space/whitespace 280..281 " "
+    text/keyword 281..286 "where"
+    space/newline 286..287 "\n"
+    space/whitespace 287..289 "  "
+    text/name 289..290 "c"
+    space/whitespace 290..291 " "
+    text/colon 291..292 ":"
+    space/whitespace 292..293 " "
+    text/name 293..294 "C"
+    space/whitespace 294..295 " "
+    text/name 295..296 "n"
+    space/newline 296..297 "\n"
+    space/newline 297..298 "\n"
+    text/name 298..300 "mk"
+    space/whitespace 300..301 " "
+    text/colon 301..302 ":"
+    space/whitespace 302..303 " "
+    text/forall 303..306 "\xe2\x88\x80"
+    space/whitespace 306..307 " "
+    text/left_brace 307..308 "{"
+    text/name 308..309 "n"
+    text/right_brace 309..310 "}"
+    space/whitespace 310..311 " "
+    text/name 311..312 "d"
+    space/whitespace 312..313 " "
+    text/arrow 313..316 "\xe2\x86\x92"
+    space/whitespace 316..317 " "
+    text/left_paren 317..318 "("
+    text/name 318..319 "d"
+    space/whitespace 319..320 " "
+    text/name 320..323 "\xe2\x89\xa1"
+    space/whitespace 323..324 " "
+    text/name 324..325 "n"
+    space/whitespace 325..326 " "
+    text/arrow 326..329 "\xe2\x86\x92"
+    space/whitespace 329..330 " "
+    text/name 330..333 "\xe2\x8a\xa5"
+    text/right_paren 333..334 ")"
+    space/whitespace 334..335 " "
+    text/arrow 335..338 "\xe2\x86\x92"
+    space/whitespace 338..339 " "
+    text/name 339..340 "C"
+    space/whitespace 340..341 " "
+    text/name 341..342 "n"
+    space/newline 342..343 "\n"
+    text/name 343..345 "mk"
+    space/whitespace 345..346 " "
+    text/name 346..347 "d"
+    space/whitespace 347..348 " "
+    text/underscore 348..349 "_"
+    space/whitespace 349..350 " "
+    text/equals 350..351 "="
+    space/whitespace 351..352 " "
+    text/name 352..353 "c"
+    space/newline 353..354 "\n"
+    space/newline 354..355 "\n"
+    comment/line_comment 355..418 "-- The result solves the domain to 1 \xe2\x89\xa1 1, which is inhabited."
+    space/newline 418..419 "\n"
+    text/name 419..424 "wrong"
+    space/whitespace 424..425 " "
+    text/colon 425..426 ":"
+    space/whitespace 426..427 " "
+    text/name 427..428 "C"
+    space/whitespace 428..429 " "
+    text/decimal 429..430 "1"
+    space/newline 430..431 "\n"
+    text/name 431..436 "wrong"
+    space/whitespace 436..437 " "
+    text/equals 437..438 "="
+    space/whitespace 438..439 " "
+    text/name 439..441 "mk"
+    space/whitespace 441..442 " "
+    text/decimal 442..443 "1"
+    space/whitespace 443..444 " "
+    text/left_paren 444..445 "("
+    text/lambda 445..447 "\xce\xbb"
+    space/whitespace 447..448 " "
+    text/left_paren 448..449 "("
+    text/right_paren 449..450 ")"
+    text/right_paren 450..451 ")"
+    space/newline 451..452 "\n"
+concrete
+  module_header
+    name/ident 71..96
+  open_import anchor 103..107
+    module/ident 115..131
+    using
+      name 139..143
+      name 145..148
+      name 150..153
+      name 155..158
+    renaming
+      from 170..173
+      to 177..180
+  open_import anchor 182..186
+    module/ident 194..215
+    using
+      name 223..228
+      name 230..234
+  data anchor 236..240
+    name 241..244
+    type/ident 247..250
+    constructors
+  data anchor 258..262
+    name 263..264
+    binding explicit
+      name 266..267
+      type/ident 270..273
+    type/ident 277..280
+    constructors
+      signature explicit anchor 289..290
+        name 289..290
+        type/raw_app 293..296
+          argument/ident 293..294
+          argument/ident 295..296
+  signature explicit anchor 298..300
+    name 298..300
+    type/pi 303..342
+      binding implicit
+        name 308..309
+      binding explicit
+        name 311..312
+      body/arrow 317..342
+        domain/paren 317..334
+          body/arrow 318..333
+            domain/raw_app 318..325
+              argument/ident 318..319
+              argument/ident 320..323
+              argument/ident 324..325
+            codomain/ident 330..333
+        codomain/raw_app 339..342
+          argument/ident 339..340
+          argument/ident 341..342
+  clause anchor 343..345
+    lhs/raw_app 343..349
+      argument/ident 343..345
+      argument/ident 346..347
+      argument/underscore 348..349
+    rhs/ident 352..353
+  signature explicit anchor 419..424
+    name 419..424
+    type/raw_app 427..430
+      argument/ident 427..428
+      argument/literal 429..430
+  clause anchor 431..436
+    lhs/ident 431..436
+    rhs/raw_app 439..451
+      argument/ident 439..441
+      argument/literal 442..443
+      argument/paren 444..451
+        body/absurd_lambda explicit 445..450

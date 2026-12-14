@@ -1,0 +1,229 @@
+== features/ch27_positivity_checking/ex07_through_parameter_negative.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..507
+    comment/line_comment 0..50 "-- feature: positivity_checking/through_parameters"
+    space/newline 50..51 "\n"
+    comment/line_comment 51..68 "-- expect: reject"
+    space/newline 68..69 "\n"
+    comment/line_comment 69..105 "-- agda-error: [NotStrictlyPositive]"
+    space/newline 105..106 "\n"
+    comment/line_comment 106..178 "-- A type former that uses its parameter negatively makes any occurrence"
+    space/newline 178..179 "\n"
+    comment/line_comment 179..200 "-- under it negative."
+    space/newline 200..201 "\n"
+    text/keyword 201..207 "module"
+    space/whitespace 207..208 " "
+    text/name 208..232 "ch27_positivity_checking"
+    text/dot 232..233 "."
+    text/name 233..264 "ex07_through_parameter_negative"
+    space/whitespace 264..265 " "
+    text/keyword 265..270 "where"
+    space/newline 270..271 "\n"
+    space/newline 271..272 "\n"
+    text/keyword 272..276 "data"
+    space/whitespace 276..277 " "
+    text/name 277..280 "\xe2\x8a\xa5"
+    space/whitespace 280..281 " "
+    text/colon 281..282 ":"
+    space/whitespace 282..283 " "
+    text/name 283..286 "Set"
+    space/whitespace 286..287 " "
+    text/keyword 287..292 "where"
+    space/newline 292..293 "\n"
+    space/newline 293..294 "\n"
+    text/keyword 294..298 "data"
+    space/whitespace 298..299 " "
+    text/name 299..302 "Neg"
+    space/whitespace 302..303 " "
+    text/left_paren 303..304 "("
+    text/name 304..305 "A"
+    space/whitespace 305..306 " "
+    text/colon 306..307 ":"
+    space/whitespace 307..308 " "
+    text/name 308..311 "Set"
+    text/right_paren 311..312 ")"
+    space/whitespace 312..313 " "
+    text/colon 313..314 ":"
+    space/whitespace 314..315 " "
+    text/name 315..318 "Set"
+    space/whitespace 318..319 " "
+    text/keyword 319..324 "where"
+    space/newline 324..325 "\n"
+    space/whitespace 325..327 "  "
+    text/name 327..330 "neg"
+    space/whitespace 330..331 " "
+    text/colon 331..332 ":"
+    space/whitespace 332..333 " "
+    text/left_paren 333..334 "("
+    text/name 334..335 "A"
+    space/whitespace 335..336 " "
+    text/arrow 336..339 "\xe2\x86\x92"
+    space/whitespace 339..340 " "
+    text/name 340..343 "\xe2\x8a\xa5"
+    text/right_paren 343..344 ")"
+    space/whitespace 344..345 " "
+    text/arrow 345..348 "\xe2\x86\x92"
+    space/whitespace 348..349 " "
+    text/name 349..352 "Neg"
+    space/whitespace 352..353 " "
+    text/name 353..354 "A"
+    space/newline 354..355 "\n"
+    space/newline 355..356 "\n"
+    text/keyword 356..360 "data"
+    space/whitespace 360..361 " "
+    text/name 361..364 "Bad"
+    space/whitespace 364..365 " "
+    text/colon 365..366 ":"
+    space/whitespace 366..367 " "
+    text/name 367..370 "Set"
+    space/whitespace 370..371 " "
+    text/keyword 371..376 "where"
+    space/newline 376..377 "\n"
+    space/whitespace 377..379 "  "
+    text/name 379..382 "bad"
+    space/whitespace 382..383 " "
+    text/colon 383..384 ":"
+    space/whitespace 384..385 " "
+    text/name 385..388 "Neg"
+    space/whitespace 388..389 " "
+    text/name 389..392 "Bad"
+    space/whitespace 392..393 " "
+    text/arrow 393..396 "\xe2\x86\x92"
+    space/whitespace 396..397 " "
+    text/name 397..400 "Bad"
+    space/newline 400..401 "\n"
+    space/newline 401..402 "\n"
+    text/name 402..407 "unbad"
+    space/whitespace 407..408 " "
+    text/colon 408..409 ":"
+    space/whitespace 409..410 " "
+    text/name 410..413 "Bad"
+    space/whitespace 413..414 " "
+    text/arrow 414..417 "\xe2\x86\x92"
+    space/whitespace 417..418 " "
+    text/name 418..421 "\xe2\x8a\xa5"
+    space/newline 421..422 "\n"
+    text/name 422..427 "unbad"
+    space/whitespace 427..428 " "
+    text/left_paren 428..429 "("
+    text/name 429..432 "bad"
+    space/whitespace 432..433 " "
+    text/left_paren 433..434 "("
+    text/name 434..437 "neg"
+    space/whitespace 437..438 " "
+    text/name 438..439 "f"
+    text/right_paren 439..440 ")"
+    text/right_paren 440..441 ")"
+    space/whitespace 441..442 " "
+    text/equals 442..443 "="
+    space/whitespace 443..444 " "
+    text/name 444..445 "f"
+    space/whitespace 445..446 " "
+    text/left_paren 446..447 "("
+    text/name 447..450 "bad"
+    space/whitespace 450..451 " "
+    text/left_paren 451..452 "("
+    text/name 452..455 "neg"
+    space/whitespace 455..456 " "
+    text/name 456..457 "f"
+    text/right_paren 457..458 ")"
+    text/right_paren 458..459 ")"
+    space/newline 459..460 "\n"
+    space/newline 460..461 "\n"
+    text/name 461..467 "absurd"
+    space/whitespace 467..468 " "
+    text/colon 468..469 ":"
+    space/whitespace 469..470 " "
+    text/name 470..473 "\xe2\x8a\xa5"
+    space/newline 473..474 "\n"
+    text/name 474..480 "absurd"
+    space/whitespace 480..481 " "
+    text/equals 481..482 "="
+    space/whitespace 482..483 " "
+    text/name 483..488 "unbad"
+    space/whitespace 488..489 " "
+    text/left_paren 489..490 "("
+    text/name 490..493 "bad"
+    space/whitespace 493..494 " "
+    text/left_paren 494..495 "("
+    text/name 495..498 "neg"
+    space/whitespace 498..499 " "
+    text/name 499..504 "unbad"
+    text/right_paren 504..505 ")"
+    text/right_paren 505..506 ")"
+    space/newline 506..507 "\n"
+concrete
+  module_header
+    name/ident 208..264
+  data anchor 272..276
+    name 277..280
+    type/ident 283..286
+    constructors
+  data anchor 294..298
+    name 299..302
+    binding explicit
+      name 304..305
+      type/ident 308..311
+    type/ident 315..318
+    constructors
+      signature explicit anchor 327..330
+        name 327..330
+        type/arrow 333..354
+          domain/paren 333..344
+            body/arrow 334..343
+              domain/ident 334..335
+              codomain/ident 340..343
+          codomain/raw_app 349..354
+            argument/ident 349..352
+            argument/ident 353..354
+  data anchor 356..360
+    name 361..364
+    type/ident 367..370
+    constructors
+      signature explicit anchor 379..382
+        name 379..382
+        type/arrow 385..400
+          domain/raw_app 385..392
+            argument/ident 385..388
+            argument/ident 389..392
+          codomain/ident 397..400
+  signature explicit anchor 402..407
+    name 402..407
+    type/arrow 410..421
+      domain/ident 410..413
+      codomain/ident 418..421
+  clause anchor 422..427
+    lhs/raw_app 422..441
+      argument/ident 422..427
+      argument/paren 428..441
+        body/raw_app 429..440
+          argument/ident 429..432
+          argument/paren 433..440
+            body/raw_app 434..439
+              argument/ident 434..437
+              argument/ident 438..439
+    rhs/raw_app 444..459
+      argument/ident 444..445
+      argument/paren 446..459
+        body/raw_app 447..458
+          argument/ident 447..450
+          argument/paren 451..458
+            body/raw_app 452..457
+              argument/ident 452..455
+              argument/ident 456..457
+  signature explicit anchor 461..467
+    name 461..467
+    type/ident 470..473
+  clause anchor 474..480
+    lhs/ident 474..480
+    rhs/raw_app 483..506
+      argument/ident 483..488
+      argument/paren 489..506
+        body/raw_app 490..505
+          argument/ident 490..493
+          argument/paren 494..505
+            body/raw_app 495..504
+              argument/ident 495..498
+              argument/ident 499..504

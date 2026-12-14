@@ -1,0 +1,157 @@
+== features/ch27_positivity_checking/ex30_projected_copattern_value.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..457
+    comment/line_comment 0..51 "-- feature: positivity_checking/through_definitions"
+    space/newline 51..52 "\n"
+    comment/line_comment 52..69 "-- expect: accept"
+    space/newline 69..70 "\n"
+    comment/line_comment 70..136 "-- A projection of a value defined by copatterns keeps the value's"
+    space/newline 136..137 "\n"
+    comment/line_comment 137..209 "-- position, so `D` occurs strictly positively through the field of `W`."
+    space/newline 209..210 "\n"
+    text/keyword 210..216 "module"
+    space/whitespace 216..217 " "
+    text/name 217..241 "ch27_positivity_checking"
+    text/dot 241..242 "."
+    text/name 242..272 "ex30_projected_copattern_value"
+    space/whitespace 272..273 " "
+    text/keyword 273..278 "where"
+    space/newline 278..279 "\n"
+    space/newline 279..280 "\n"
+    text/keyword 280..284 "open"
+    space/whitespace 284..285 " "
+    text/keyword 285..291 "import"
+    space/whitespace 291..292 " "
+    text/name 292..296 "Agda"
+    text/dot 296..297 "."
+    text/name 297..304 "Builtin"
+    text/dot 304..305 "."
+    text/name 305..308 "Nat"
+    space/newline 308..309 "\n"
+    space/newline 309..310 "\n"
+    text/keyword 310..316 "record"
+    space/whitespace 316..317 " "
+    text/name 317..320 "Box"
+    space/whitespace 320..321 " "
+    text/left_paren 321..322 "("
+    text/name 322..323 "A"
+    space/whitespace 323..324 " "
+    text/colon 324..325 ":"
+    space/whitespace 325..326 " "
+    text/name 326..332 "Set\xe2\x82\x81"
+    text/right_paren 332..333 ")"
+    space/whitespace 333..334 " "
+    text/colon 334..335 ":"
+    space/whitespace 335..336 " "
+    text/name 336..342 "Set\xe2\x82\x81"
+    space/whitespace 342..343 " "
+    text/keyword 343..348 "where"
+    space/newline 348..349 "\n"
+    space/whitespace 349..351 "  "
+    text/keyword 351..356 "field"
+    space/whitespace 356..357 " "
+    text/name 357..362 "unbox"
+    space/whitespace 362..363 " "
+    text/colon 363..364 ":"
+    space/whitespace 364..365 " "
+    text/name 365..366 "A"
+    space/newline 366..367 "\n"
+    text/keyword 367..371 "open"
+    space/whitespace 371..372 " "
+    text/name 372..375 "Box"
+    space/newline 375..376 "\n"
+    space/newline 376..377 "\n"
+    text/keyword 377..381 "data"
+    space/whitespace 381..382 " "
+    text/name 382..383 "D"
+    space/whitespace 383..384 " "
+    text/colon 384..385 ":"
+    space/whitespace 385..386 " "
+    text/name 386..389 "Set"
+    space/newline 389..390 "\n"
+    text/name 390..391 "W"
+    space/whitespace 391..392 " "
+    text/colon 392..393 ":"
+    space/whitespace 393..394 " "
+    text/name 394..397 "Box"
+    space/whitespace 397..398 " "
+    text/name 398..401 "Set"
+    space/newline 401..402 "\n"
+    space/newline 402..403 "\n"
+    text/keyword 403..407 "data"
+    space/whitespace 407..408 " "
+    text/name 408..409 "D"
+    space/whitespace 409..410 " "
+    text/keyword 410..415 "where"
+    space/newline 415..416 "\n"
+    space/whitespace 416..418 "  "
+    text/name 418..419 "c"
+    space/whitespace 419..420 " "
+    text/colon 420..421 ":"
+    space/whitespace 421..422 " "
+    text/name 422..427 "unbox"
+    space/whitespace 427..428 " "
+    text/name 428..429 "W"
+    space/whitespace 429..430 " "
+    text/arrow 430..433 "\xe2\x86\x92"
+    space/whitespace 433..434 " "
+    text/name 434..435 "D"
+    space/newline 435..436 "\n"
+    space/newline 436..437 "\n"
+    text/name 437..442 "unbox"
+    space/whitespace 442..443 " "
+    text/name 443..444 "W"
+    space/whitespace 444..445 " "
+    text/equals 445..446 "="
+    space/whitespace 446..447 " "
+    text/name 447..450 "Nat"
+    space/whitespace 450..451 " "
+    text/arrow 451..454 "\xe2\x86\x92"
+    space/whitespace 454..455 " "
+    text/name 455..456 "D"
+    space/newline 456..457 "\n"
+concrete
+  module_header
+    name/ident 217..272
+  open_import anchor 280..284
+    module/ident 292..308
+  record anchor 310..316
+    name 317..320
+    binding explicit
+      name 322..323
+      type/ident 326..332
+    type/ident 336..342
+    record_body
+      block field anchor 351..356
+        signature explicit anchor 357..362
+          name 357..362
+          type/ident 365..366
+  open anchor 367..371
+    module/ident 372..375
+  data anchor 377..381
+    name 382..383
+    type/ident 386..389
+  signature explicit anchor 390..391
+    name 390..391
+    type/raw_app 394..401
+      argument/ident 394..397
+      argument/ident 398..401
+  data anchor 403..407
+    name 408..409
+    constructors
+      signature explicit anchor 418..419
+        name 418..419
+        type/arrow 422..435
+          domain/raw_app 422..429
+            argument/ident 422..427
+            argument/ident 428..429
+          codomain/ident 434..435
+  clause anchor 437..442
+    lhs/raw_app 437..444
+      argument/ident 437..442
+      argument/ident 443..444
+    rhs/arrow 447..456
+      domain/ident 447..450
+      codomain/ident 455..456

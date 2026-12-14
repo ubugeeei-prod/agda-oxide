@@ -1,0 +1,3 @@
+== features/ch38_instancearguments/ex07_search_depth.agda
+exit 1
+features/ch38_instancearguments/ex07_search_depth.agda:22:10: typing: instance search depth exhausted (limit 500) for Eq X

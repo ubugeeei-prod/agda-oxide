@@ -1,0 +1,170 @@
+== features/ch07_function_definitions/ex09_dotpattern.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..579
+    comment/line_comment 0..45 "-- feature: function_definitions/dot patterns"
+    space/newline 45..46 "\n"
+    comment/line_comment 46..63 "-- expect: accept"
+    space/newline 63..64 "\n"
+    comment/line_comment 64..152 "-- note: adapted from the Agda user manual (function-definitions.lagda.rst), MIT license"
+    space/newline 152..153 "\n"
+    comment/line_comment 153..211 "-- note: Copyright (c) 2005-2025 remains with the authors."
+    space/newline 211..212 "\n"
+    text/keyword 212..218 "module"
+    space/whitespace 218..219 " "
+    text/name 219..244 "ch07_function_definitions"
+    text/dot 244..245 "."
+    text/name 245..260 "ex09_dotpattern"
+    space/whitespace 260..261 " "
+    text/keyword 261..266 "where"
+    space/newline 266..267 "\n"
+    space/newline 267..268 "\n"
+    comment/line_comment 268..342 "-- A dot pattern `.t` records the only value an argument can have once the"
+    space/newline 342..343 "\n"
+    comment/line_comment 343..415 "-- other patterns are matched. Matching `sq m` forces `n` to be `m * m`."
+    space/newline 415..416 "\n"
+    space/newline 416..417 "\n"
+    text/keyword 417..421 "open"
+    space/whitespace 421..422 " "
+    text/keyword 422..428 "import"
+    space/whitespace 428..429 " "
+    text/name 429..433 "Agda"
+    text/dot 433..434 "."
+    text/name 434..441 "Builtin"
+    text/dot 441..442 "."
+    text/name 442..445 "Nat"
+    space/newline 445..446 "\n"
+    space/newline 446..447 "\n"
+    text/keyword 447..451 "data"
+    space/whitespace 451..452 " "
+    text/name 452..458 "Square"
+    space/whitespace 458..459 " "
+    text/colon 459..460 ":"
+    space/whitespace 460..461 " "
+    text/name 461..464 "Nat"
+    space/whitespace 464..465 " "
+    text/arrow 465..468 "\xe2\x86\x92"
+    space/whitespace 468..469 " "
+    text/name 469..472 "Set"
+    space/whitespace 472..473 " "
+    text/keyword 473..478 "where"
+    space/newline 478..479 "\n"
+    space/whitespace 479..481 "  "
+    text/name 481..483 "sq"
+    space/whitespace 483..484 " "
+    text/colon 484..485 ":"
+    space/whitespace 485..486 " "
+    text/left_paren 486..487 "("
+    text/name 487..488 "m"
+    space/whitespace 488..489 " "
+    text/colon 489..490 ":"
+    space/whitespace 490..491 " "
+    text/name 491..494 "Nat"
+    text/right_paren 494..495 ")"
+    space/whitespace 495..496 " "
+    text/arrow 496..499 "\xe2\x86\x92"
+    space/whitespace 499..500 " "
+    text/name 500..506 "Square"
+    space/whitespace 506..507 " "
+    text/left_paren 507..508 "("
+    text/name 508..509 "m"
+    space/whitespace 509..510 " "
+    text/name 510..511 "*"
+    space/whitespace 511..512 " "
+    text/name 512..513 "m"
+    text/right_paren 513..514 ")"
+    space/newline 514..515 "\n"
+    space/newline 515..516 "\n"
+    text/name 516..520 "root"
+    space/whitespace 520..521 " "
+    text/colon 521..522 ":"
+    space/whitespace 522..523 " "
+    text/left_paren 523..524 "("
+    text/name 524..525 "n"
+    space/whitespace 525..526 " "
+    text/colon 526..527 ":"
+    space/whitespace 527..528 " "
+    text/name 528..531 "Nat"
+    text/right_paren 531..532 ")"
+    space/whitespace 532..533 " "
+    text/arrow 533..536 "\xe2\x86\x92"
+    space/whitespace 536..537 " "
+    text/name 537..543 "Square"
+    space/whitespace 543..544 " "
+    text/name 544..545 "n"
+    space/whitespace 545..546 " "
+    text/arrow 546..549 "\xe2\x86\x92"
+    space/whitespace 549..550 " "
+    text/name 550..553 "Nat"
+    space/newline 553..554 "\n"
+    text/name 554..558 "root"
+    space/whitespace 558..559 " "
+    text/dot 559..560 "."
+    text/left_paren 560..561 "("
+    text/name 561..562 "m"
+    space/whitespace 562..563 " "
+    text/name 563..564 "*"
+    space/whitespace 564..565 " "
+    text/name 565..566 "m"
+    text/right_paren 566..567 ")"
+    space/whitespace 567..568 " "
+    text/left_paren 568..569 "("
+    text/name 569..571 "sq"
+    space/whitespace 571..572 " "
+    text/name 572..573 "m"
+    text/right_paren 573..574 ")"
+    space/whitespace 574..575 " "
+    text/equals 575..576 "="
+    space/whitespace 576..577 " "
+    text/name 577..578 "m"
+    space/newline 578..579 "\n"
+concrete
+  module_header
+    name/ident 219..260
+  open_import anchor 417..421
+    module/ident 429..445
+  data anchor 447..451
+    name 452..458
+    type/arrow 461..472
+      domain/ident 461..464
+      codomain/ident 469..472
+    constructors
+      signature explicit anchor 481..483
+        name 481..483
+        type/pi 486..514
+          binding explicit
+            name 487..488
+            type/ident 491..494
+          body/raw_app 500..514
+            argument/ident 500..506
+            argument/paren 507..514
+              body/raw_app 508..513
+                argument/ident 508..509
+                argument/ident 510..511
+                argument/ident 512..513
+  signature explicit anchor 516..520
+    name 516..520
+    type/pi 523..553
+      binding explicit
+        name 524..525
+        type/ident 528..531
+      body/arrow 537..553
+        domain/raw_app 537..545
+          argument/ident 537..543
+          argument/ident 544..545
+        codomain/ident 550..553
+  clause anchor 554..558
+    lhs/raw_app 554..574
+      argument/ident 554..558
+      argument/dot 559..567
+        body/paren 560..567
+          body/raw_app 561..566
+            argument/ident 561..562
+            argument/ident 563..564
+            argument/ident 565..566
+      argument/paren 568..574
+        body/raw_app 569..573
+          argument/ident 569..571
+          argument/ident 572..573
+    rhs/ident 577..578

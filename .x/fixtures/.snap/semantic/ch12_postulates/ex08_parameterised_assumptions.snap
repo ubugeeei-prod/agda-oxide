@@ -1,0 +1,28 @@
+== features/ch12_postulates/ex08_parameterised_assumptions.agda
+exit 0
+agx-ir hir v2
+module ch12_postulates.ex08_parameterised_assumptions [bytes=691, own=4, checked=4]
+
+data @ch12_postulates.ex08_parameterised_assumptions.False : Set[@lzero] [params=0, indices=0, eta=false, defined=true] {
+}
+
+fn @ch12_postulates.ex08_parameterised_assumptions.explode : (_ : @ch12_postulates.ex08_parameterised_assumptions.False) → (A : Set[@lzero]) → %0 {
+  bind
+  split $0 : @ch12_postulates.ex08_parameterised_assumptions.False {
+  }
+}
+
+fn @ch12_postulates.ex08_parameterised_assumptions.Absurd.anything : (bt : @ch12_postulates.ex08_parameterised_assumptions.False) → (A : Set[@lzero]) → %0 {
+  bind
+  return @ch12_postulates.ex08_parameterised_assumptions.explode %0
+}
+
+fn @ch12_postulates.ex08_parameterised_assumptions.M.related : (A : Set[@lzero]) → (B : Set[@lzero]) → (a : %1) → (b : %1) → ("_=AB=_" : (_ : %3) → (_ : %3) → Set[@lzero]) → ("a==b" : %0 %2 %1) → %1 %3 %2 {
+  bind
+  bind
+  bind
+  bind
+  bind
+  bind
+  return %0
+}

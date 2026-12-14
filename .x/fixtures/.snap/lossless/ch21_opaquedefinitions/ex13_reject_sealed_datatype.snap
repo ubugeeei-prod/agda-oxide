@@ -1,0 +1,60 @@
+== features/ch21_opaquedefinitions/ex13_reject_sealed_datatype.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..373
+    comment/pragma 0..23 "{-# OPTIONS -Werror #-}"
+    space/newline 23..24 "\n"
+    comment/line_comment 24..63 "-- feature: opaque_definitions/overview"
+    space/newline 63..64 "\n"
+    comment/line_comment 64..81 "-- expect: reject"
+    space/newline 81..82 "\n"
+    comment/line_comment 82..144 "-- agda-error: Only function definitions can be marked opaque."
+    space/newline 144..145 "\n"
+    text/keyword 145..151 "module"
+    space/whitespace 151..152 " "
+    text/name 152..174 "ch21_opaquedefinitions"
+    text/dot 174..175 "."
+    text/name 175..202 "ex13_reject_sealed_datatype"
+    space/whitespace 202..203 " "
+    text/keyword 203..208 "where"
+    space/newline 208..209 "\n"
+    space/newline 209..210 "\n"
+    comment/line_comment 210..281 "-- Only function definitions can be opaque; a block holding just a data"
+    space/newline 281..282 "\n"
+    comment/line_comment 282..333 "-- type warns that the data type stays transparent."
+    space/newline 333..334 "\n"
+    space/newline 334..335 "\n"
+    text/keyword 335..341 "opaque"
+    space/newline 341..342 "\n"
+    space/whitespace 342..344 "  "
+    text/keyword 344..348 "data"
+    space/whitespace 348..349 " "
+    text/name 349..350 "D"
+    space/whitespace 350..351 " "
+    text/colon 351..352 ":"
+    space/whitespace 352..353 " "
+    text/name 353..356 "Set"
+    space/whitespace 356..357 " "
+    text/keyword 357..362 "where"
+    space/newline 362..363 "\n"
+    space/whitespace 363..367 "    "
+    text/name 367..368 "c"
+    space/whitespace 368..369 " "
+    text/colon 369..370 ":"
+    space/whitespace 370..371 " "
+    text/name 371..372 "D"
+    space/newline 372..373 "\n"
+concrete
+  preamble
+    pragma anchor 0..23
+  module_header
+    name/ident 152..202
+  block opaque anchor 335..341
+    data anchor 344..348
+      name 349..350
+      type/ident 353..356
+      constructors
+        signature explicit anchor 367..368
+          name 367..368
+          type/ident 371..372

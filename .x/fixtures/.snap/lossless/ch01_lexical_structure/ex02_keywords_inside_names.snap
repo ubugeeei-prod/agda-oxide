@@ -1,0 +1,153 @@
+== features/ch01_lexical_structure/ex02_keywords_inside_names.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..492
+    comment/line_comment 0..35 "-- feature: lexical_structure/names"
+    space/newline 35..36 "\n"
+    comment/line_comment 36..53 "-- expect: accept"
+    space/newline 53..54 "\n"
+    comment/line_comment 54..129 "-- note: adapted from the Agda user manual (lexical-structure), MIT license"
+    space/newline 129..130 "\n"
+    text/keyword 130..136 "module"
+    space/whitespace 136..137 " "
+    text/name 137..159 "ch01_lexical_structure"
+    text/dot 159..160 "."
+    text/name 160..186 "ex02_keywords_inside_names"
+    space/whitespace 186..187 " "
+    text/keyword 187..192 "where"
+    space/newline 192..193 "\n"
+    space/newline 193..194 "\n"
+    comment/line_comment 194..273 "-- Keywords and symbols such as `data`, `=`, and `:` are reserved only as whole"
+    space/newline 273..274 "\n"
+    comment/line_comment 274..345 "-- name parts; together with other characters they form ordinary names."
+    space/newline 345..346 "\n"
+    space/newline 346..347 "\n"
+    text/keyword 347..351 "open"
+    space/whitespace 351..352 " "
+    text/keyword 352..358 "import"
+    space/whitespace 358..359 " "
+    text/name 359..363 "Agda"
+    text/dot 363..364 "."
+    text/name 364..371 "Builtin"
+    text/dot 371..372 "."
+    text/name 372..375 "Nat"
+    space/newline 375..376 "\n"
+    space/newline 376..377 "\n"
+    text/name 377..382 "data?"
+    space/whitespace 382..383 " "
+    text/colon 383..384 ":"
+    space/whitespace 384..385 " "
+    text/name 385..388 "Set"
+    space/newline 388..389 "\n"
+    text/name 389..394 "data?"
+    space/whitespace 394..395 " "
+    text/equals 395..396 "="
+    space/whitespace 396..397 " "
+    text/name 397..400 "Nat"
+    space/newline 400..401 "\n"
+    space/newline 401..402 "\n"
+    text/name 402..405 "x=y"
+    space/whitespace 405..406 " "
+    text/colon 406..407 ":"
+    space/whitespace 407..408 " "
+    text/name 408..411 "Nat"
+    space/newline 411..412 "\n"
+    text/name 412..415 "x=y"
+    space/whitespace 415..416 " "
+    text/equals 416..417 "="
+    space/whitespace 417..418 " "
+    text/decimal 418..419 "0"
+    space/newline 419..420 "\n"
+    space/newline 420..421 "\n"
+    text/name 421..423 "::"
+    space/whitespace 423..424 " "
+    text/colon 424..425 ":"
+    space/whitespace 425..426 " "
+    text/name 426..429 "Nat"
+    space/whitespace 429..430 " "
+    text/arrow 430..433 "\xe2\x86\x92"
+    space/whitespace 433..434 " "
+    text/name 434..437 "Nat"
+    space/newline 437..438 "\n"
+    text/name 438..440 "::"
+    space/whitespace 440..441 " "
+    text/name 441..442 "n"
+    space/whitespace 442..443 " "
+    text/equals 443..444 "="
+    space/whitespace 444..445 " "
+    text/name 445..448 "suc"
+    space/whitespace 448..449 " "
+    text/name 449..450 "n"
+    space/newline 450..451 "\n"
+    space/newline 451..452 "\n"
+    text/name 452..454 "0b"
+    space/whitespace 454..455 " "
+    text/colon 455..456 ":"
+    space/whitespace 456..457 " "
+    text/name 457..460 "Nat"
+    space/newline 460..461 "\n"
+    text/name 461..463 "0b"
+    space/whitespace 463..464 " "
+    text/equals 464..465 "="
+    space/whitespace 465..466 " "
+    text/decimal 466..467 "1"
+    space/newline 467..468 "\n"
+    space/newline 468..469 "\n"
+    text/name 469..472 "\xce\xbbx"
+    space/whitespace 472..473 " "
+    text/colon 473..474 ":"
+    space/whitespace 474..475 " "
+    text/name 475..478 "Nat"
+    space/newline 478..479 "\n"
+    text/name 479..482 "\xce\xbbx"
+    space/whitespace 482..483 " "
+    text/equals 483..484 "="
+    space/whitespace 484..485 " "
+    text/name 485..487 "::"
+    space/whitespace 487..488 " "
+    text/name 488..491 "x=y"
+    space/newline 491..492 "\n"
+concrete
+  module_header
+    name/ident 137..186
+  open_import anchor 347..351
+    module/ident 359..375
+  signature explicit anchor 377..382
+    name 377..382
+    type/ident 385..388
+  clause anchor 389..394
+    lhs/ident 389..394
+    rhs/ident 397..400
+  signature explicit anchor 402..405
+    name 402..405
+    type/ident 408..411
+  clause anchor 412..415
+    lhs/ident 412..415
+    rhs/literal 418..419
+  signature explicit anchor 421..423
+    name 421..423
+    type/arrow 426..437
+      domain/ident 426..429
+      codomain/ident 434..437
+  clause anchor 438..440
+    lhs/raw_app 438..442
+      argument/ident 438..440
+      argument/ident 441..442
+    rhs/raw_app 445..450
+      argument/ident 445..448
+      argument/ident 449..450
+  signature explicit anchor 452..454
+    name 452..454
+    type/ident 457..460
+  clause anchor 461..463
+    lhs/ident 461..463
+    rhs/literal 466..467
+  signature explicit anchor 469..472
+    name 469..472
+    type/ident 475..478
+  clause anchor 479..482
+    lhs/ident 479..482
+    rhs/raw_app 485..491
+      argument/ident 485..487
+      argument/ident 488..491

@@ -1,0 +1,249 @@
+== features/ch38_instancearguments/ex08_hidden_candidate.agda
+exit 0
+agx-ir hir v2
+module ch38_instancearguments.ex08_hidden_candidate [bytes=743, own=12, checked=27]
+
+data @Agda.Builtin.Bool.Bool : Set[@lzero] [params=0, indices=0, eta=false, defined=true] {
+  constructors [#Agda.Builtin.Bool.false, #Agda.Builtin.Bool.true]
+}
+
+ctor #Agda.Builtin.Bool.false : @Agda.Builtin.Bool.Bool [data=@Agda.Builtin.Bool.Bool, ordinal=0, params=0, fields=0]
+
+ctor #Agda.Builtin.Bool.true : @Agda.Builtin.Bool.Bool [data=@Agda.Builtin.Bool.Bool, ordinal=1, params=0, fields=0]
+
+data @Agda.Builtin.Nat.Nat : Set[@lzero] [params=0, indices=0, eta=false, defined=true] {
+  constructors [#Agda.Builtin.Nat.zero, #Agda.Builtin.Nat.suc]
+}
+
+ctor #Agda.Builtin.Nat.zero : @Agda.Builtin.Nat.Nat [data=@Agda.Builtin.Nat.Nat, ordinal=0, params=0, fields=0]
+
+ctor #Agda.Builtin.Nat.suc : (n : @Agda.Builtin.Nat.Nat) → @Agda.Builtin.Nat.Nat [data=@Agda.Builtin.Nat.Nat, ordinal=1, params=0, fields=1]
+
+fn @"Agda.Builtin.Nat._+_" : (_ : @Agda.Builtin.Nat.Nat) → (_ : @Agda.Builtin.Nat.Nat) → @Agda.Builtin.Nat.Nat [builtin=nat-plus] {
+  bind
+  split $0 : @Agda.Builtin.Nat.Nat {
+    | #Agda.Builtin.Nat.zero [ordinal=0, fields=0] → {
+      bind
+      return %0
+    }
+    | #Agda.Builtin.Nat.suc [ordinal=1, fields=1] → {
+      bind = %0
+      bind
+      return #Agda.Builtin.Nat.suc (@"Agda.Builtin.Nat._+_" %1 %0)
+    }
+  }
+}
+
+fn @Agda.Builtin.Nat._-_ : (_ : @Agda.Builtin.Nat.Nat) → (_ : @Agda.Builtin.Nat.Nat) → @Agda.Builtin.Nat.Nat [builtin=nat-minus] {
+  bind
+  bind
+  split $1 : @Agda.Builtin.Nat.Nat {
+    | #Agda.Builtin.Nat.zero [ordinal=0, fields=0] → {
+      return %1
+    }
+    | #Agda.Builtin.Nat.suc [ordinal=1, fields=1] → {
+      bind = %0
+      split $0 : @Agda.Builtin.Nat.Nat {
+        | #Agda.Builtin.Nat.zero [ordinal=0, fields=0] → {
+          return #Agda.Builtin.Nat.zero
+        }
+        | #Agda.Builtin.Nat.suc [ordinal=1, fields=1] → {
+          bind = %0
+          return @Agda.Builtin.Nat._-_ %0 %2
+        }
+      }
+    }
+  }
+}
+
+fn @"Agda.Builtin.Nat._*_" : (_ : @Agda.Builtin.Nat.Nat) → (_ : @Agda.Builtin.Nat.Nat) → @Agda.Builtin.Nat.Nat [builtin=nat-times] {
+  bind
+  split $0 : @Agda.Builtin.Nat.Nat {
+    | #Agda.Builtin.Nat.zero [ordinal=0, fields=0] → {
+      bind
+      return #Agda.Builtin.Nat.zero
+    }
+    | #Agda.Builtin.Nat.suc [ordinal=1, fields=1] → {
+      bind = %0
+      bind
+      return @"Agda.Builtin.Nat._+_" %0 (@"Agda.Builtin.Nat._*_" %1 %0)
+    }
+  }
+}
+
+fn @"Agda.Builtin.Nat._==_" : (_ : @Agda.Builtin.Nat.Nat) → (_ : @Agda.Builtin.Nat.Nat) → @Agda.Builtin.Bool.Bool [builtin=nat-equal] {
+  bind
+  split $0 : @Agda.Builtin.Nat.Nat {
+    | #Agda.Builtin.Nat.zero [ordinal=0, fields=0] → {
+      bind
+      split $1 : @Agda.Builtin.Nat.Nat {
+        | #Agda.Builtin.Nat.zero [ordinal=0, fields=0] → {
+          return #Agda.Builtin.Bool.true
+        }
+        | #Agda.Builtin.Nat.suc [ordinal=1, fields=1] → {
+          bind = %0
+          return #Agda.Builtin.Bool.false
+        }
+      }
+    }
+    | #Agda.Builtin.Nat.suc [ordinal=1, fields=1] → {
+      bind = %0
+      bind
+      split $3 : @Agda.Builtin.Nat.Nat {
+        | #Agda.Builtin.Nat.zero [ordinal=0, fields=0] → {
+          return #Agda.Builtin.Bool.false
+        }
+        | #Agda.Builtin.Nat.suc [ordinal=1, fields=1] → {
+          bind = %0
+          return @"Agda.Builtin.Nat._==_" %3 %0
+        }
+      }
+    }
+  }
+}
+
+fn @"Agda.Builtin.Nat._<_" : (_ : @Agda.Builtin.Nat.Nat) → (_ : @Agda.Builtin.Nat.Nat) → @Agda.Builtin.Bool.Bool [builtin=nat-less] {
+  bind
+  bind
+  split $1 : @Agda.Builtin.Nat.Nat {
+    | #Agda.Builtin.Nat.zero [ordinal=0, fields=0] → {
+      return #Agda.Builtin.Bool.false
+    }
+    | #Agda.Builtin.Nat.suc [ordinal=1, fields=1] → {
+      bind = %0
+      split $0 : @Agda.Builtin.Nat.Nat {
+        | #Agda.Builtin.Nat.zero [ordinal=0, fields=0] → {
+          return #Agda.Builtin.Bool.true
+        }
+        | #Agda.Builtin.Nat.suc [ordinal=1, fields=1] → {
+          bind = %0
+          return @"Agda.Builtin.Nat._<_" %0 %2
+        }
+      }
+    }
+  }
+}
+
+fn @Agda.Builtin.Nat.div-helper : (k : @Agda.Builtin.Nat.Nat) → (m : @Agda.Builtin.Nat.Nat) → (n : @Agda.Builtin.Nat.Nat) → (j : @Agda.Builtin.Nat.Nat) → @Agda.Builtin.Nat.Nat [builtin=nat-div-helper] {
+  bind
+  bind
+  bind
+  split $2 : @Agda.Builtin.Nat.Nat {
+    | #Agda.Builtin.Nat.zero [ordinal=0, fields=0] → {
+      bind
+      return %3
+    }
+    | #Agda.Builtin.Nat.suc [ordinal=1, fields=1] → {
+      bind = %0
+      bind
+      split $5 : @Agda.Builtin.Nat.Nat {
+        | #Agda.Builtin.Nat.zero [ordinal=0, fields=0] → {
+          return @Agda.Builtin.Nat.div-helper (#Agda.Builtin.Nat.suc %5) %4 %1 %4
+        }
+        | #Agda.Builtin.Nat.suc [ordinal=1, fields=1] → {
+          bind = %0
+          return @Agda.Builtin.Nat.div-helper %7 %6 %3 %0
+        }
+      }
+    }
+  }
+}
+
+fn @Agda.Builtin.Nat.mod-helper : (k : @Agda.Builtin.Nat.Nat) → (m : @Agda.Builtin.Nat.Nat) → (n : @Agda.Builtin.Nat.Nat) → (j : @Agda.Builtin.Nat.Nat) → @Agda.Builtin.Nat.Nat [builtin=nat-mod-helper] {
+  bind
+  bind
+  bind
+  split $2 : @Agda.Builtin.Nat.Nat {
+    | #Agda.Builtin.Nat.zero [ordinal=0, fields=0] → {
+      bind
+      return %3
+    }
+    | #Agda.Builtin.Nat.suc [ordinal=1, fields=1] → {
+      bind = %0
+      bind
+      split $5 : @Agda.Builtin.Nat.Nat {
+        | #Agda.Builtin.Nat.zero [ordinal=0, fields=0] → {
+          return @Agda.Builtin.Nat.mod-helper 0 %4 %1 %4
+        }
+        | #Agda.Builtin.Nat.suc [ordinal=1, fields=1] → {
+          bind = %0
+          return @Agda.Builtin.Nat.mod-helper (#Agda.Builtin.Nat.suc %7) %6 %3 %0
+        }
+      }
+    }
+  }
+}
+
+data @Agda.Builtin.Equality._≡_ : {a : @Level} → {A : Set[%0]} → (x : %0) → (_ : %1) → Set[%3] [params=3, indices=1, eta=false, defined=true] {
+  constructors [#Agda.Builtin.Equality.refl]
+  positive [true, true, false]
+}
+
+ctor #Agda.Builtin.Equality.refl : {a : @Level} → {A : Set[%0]} → {x : %0} → @Agda.Builtin.Equality._≡_ %2 %1 %0 %0 [data=@Agda.Builtin.Equality._≡_, ordinal=0, params=3, fields=0]
+
+record @ch38_instancearguments.ex08_hidden_candidate.Default : (A : Set[@lzero]) → Set[@lzero] [params=1, indices=0, eta=true, defined=true] {
+  constructors [#ch38_instancearguments.ex08_hidden_candidate.Default.constructor]
+  projections [@ch38_instancearguments.ex08_hidden_candidate.Default.default]
+  irrelevant [false]
+  positive [true]
+}
+
+ctor #ch38_instancearguments.ex08_hidden_candidate.Default.constructor : {A : Set[@lzero]} → (default : %0) → @ch38_instancearguments.ex08_hidden_candidate.Default %1 [data=@ch38_instancearguments.ex08_hidden_candidate.Default, ordinal=0, params=1, fields=1]
+
+fn @ch38_instancearguments.ex08_hidden_candidate.Default.default : {A : Set[@lzero]} → (r : @ch38_instancearguments.ex08_hidden_candidate.Default %0) → %1 {
+  bind
+  bind
+  return %0 .[@ch38_instancearguments.ex08_hidden_candidate.Default.default, 0]
+}
+
+fn @ch38_instancearguments.ex08_hidden_candidate.default : {A : Set[@lzero]} → {{r : @ch38_instancearguments.ex08_hidden_candidate.Default %0}} → %1 {
+  return @ch38_instancearguments.ex08_hidden_candidate.Default.default
+}
+
+fn @ch38_instancearguments.ex08_hidden_candidate.M.defaultNat : @ch38_instancearguments.ex08_hidden_candidate.Default @Agda.Builtin.Nat.Nat {
+  return #ch38_instancearguments.ex08_hidden_candidate.Default.constructor @ch38_instancearguments.ex08_hidden_candidate.M.defaultNat-default
+}
+
+fn @ch38_instancearguments.ex08_hidden_candidate.M.defaultNat-default : @Agda.Builtin.Nat.Nat {
+  return 6
+}
+
+fn @ch38_instancearguments.ex08_hidden_candidate.M.test₁ : @Agda.Builtin.Nat.Nat {
+  return @ch38_instancearguments.ex08_hidden_candidate.default ?0 ?1
+}
+
+fn @ch38_instancearguments.ex08_hidden_candidate.M._ : @Agda.Builtin.Equality._≡_ ?2 ?3 @ch38_instancearguments.ex08_hidden_candidate.M.test₁ 6 {
+  return #Agda.Builtin.Equality.refl
+}
+
+fn @ch38_instancearguments.ex08_hidden_candidate.defaultNat : @ch38_instancearguments.ex08_hidden_candidate.Default @Agda.Builtin.Nat.Nat {
+  return #ch38_instancearguments.ex08_hidden_candidate.Default.constructor @ch38_instancearguments.ex08_hidden_candidate.defaultNat-default
+}
+
+fn @ch38_instancearguments.ex08_hidden_candidate.defaultNat-default : @Agda.Builtin.Nat.Nat {
+  return 42
+}
+
+fn @ch38_instancearguments.ex08_hidden_candidate.test₂ : @Agda.Builtin.Nat.Nat {
+  return @ch38_instancearguments.ex08_hidden_candidate.default ?4 ?5
+}
+
+fn @ch38_instancearguments.ex08_hidden_candidate._ : @Agda.Builtin.Equality._≡_ ?6 ?7 @ch38_instancearguments.ex08_hidden_candidate.test₂ 42 {
+  return #Agda.Builtin.Equality.refl
+}
+
+?0 [token=125, frozen=false, kept=false] = @Agda.Builtin.Nat.Nat
+
+?1 [token=125, frozen=false, kept=false] = #ch38_instancearguments.ex08_hidden_candidate.Default.constructor(6)
+
+?2 [token=133, frozen=false, kept=false] = level[0]
+
+?3 [token=133, frozen=false, kept=false] = @Agda.Builtin.Nat.Nat
+
+?4 [token=184, frozen=false, kept=false] = @Agda.Builtin.Nat.Nat
+
+?5 [token=184, frozen=false, kept=false] = #ch38_instancearguments.ex08_hidden_candidate.Default.constructor(42)
+
+?6 [token=191, frozen=false, kept=false] = level[0]
+
+?7 [token=191, frozen=false, kept=false] = @Agda.Builtin.Nat.Nat

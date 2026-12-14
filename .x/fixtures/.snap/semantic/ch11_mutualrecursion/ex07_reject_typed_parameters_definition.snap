@@ -1,0 +1,3 @@
+== features/ch11_mutualrecursion/ex07_reject_typed_parameters_definition.agda
+exit 1
+features/ch11_mutualrecursion/ex07_reject_typed_parameters_definition.agda:13:11: typing: unexpected type signature for parameter A

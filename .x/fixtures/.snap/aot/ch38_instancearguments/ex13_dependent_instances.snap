@@ -1,0 +1,3 @@
+== features/ch38_instancearguments/ex13_dependent_instances.agda
+exit 1
+features/ch38_instancearguments/ex13_dependent_instances.agda:1:1: native: expected a top-level main

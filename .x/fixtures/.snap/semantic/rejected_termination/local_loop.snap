@@ -1,0 +1,3 @@
+== rejected/termination/local_loop.agda
+exit 1
+rejected/termination/local_loop.agda:11:1: typing: termination checking failed for f: a recursive call does not decrease any argument

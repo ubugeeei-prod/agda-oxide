@@ -1,0 +1,133 @@
+== features/ch34_irrelevance/ex15_projection_used_relevantly.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..455
+    comment/pragma 0..40 "{-# OPTIONS --irrelevant-projections #-}"
+    space/newline 40..41 "\n"
+    comment/line_comment 41..82 "-- feature: irrelevance/irrelevant_fields"
+    space/newline 82..83 "\n"
+    comment/line_comment 83..100 "-- expect: reject"
+    space/newline 100..101 "\n"
+    comment/line_comment 101..140 "-- agda-error: [DefinitionIsIrrelevant]"
+    space/newline 140..141 "\n"
+    comment/line_comment 141..210 "-- Even with the option, an irrelevant projection cannot be used in a"
+    space/newline 210..211 "\n"
+    comment/line_comment 211..234 "-- relevant definition."
+    space/newline 234..235 "\n"
+    text/keyword 235..241 "module"
+    space/whitespace 241..242 " "
+    text/name 242..258 "ch34_irrelevance"
+    text/dot 258..259 "."
+    text/name 259..290 "ex15_projection_used_relevantly"
+    space/whitespace 290..291 " "
+    text/keyword 291..296 "where"
+    space/newline 296..297 "\n"
+    space/newline 297..298 "\n"
+    text/keyword 298..304 "record"
+    space/whitespace 304..305 " "
+    text/name 305..311 "Squash"
+    space/whitespace 311..312 " "
+    text/left_paren 312..313 "("
+    text/name 313..314 "A"
+    space/whitespace 314..315 " "
+    text/colon 315..316 ":"
+    space/whitespace 316..317 " "
+    text/name 317..320 "Set"
+    text/right_paren 320..321 ")"
+    space/whitespace 321..322 " "
+    text/colon 322..323 ":"
+    space/whitespace 323..324 " "
+    text/name 324..327 "Set"
+    space/whitespace 327..328 " "
+    text/keyword 328..333 "where"
+    space/newline 333..334 "\n"
+    space/whitespace 334..336 "  "
+    text/keyword 336..347 "constructor"
+    space/whitespace 347..348 " "
+    text/name 348..354 "squash"
+    space/newline 354..355 "\n"
+    space/whitespace 355..357 "  "
+    text/keyword 357..362 "field"
+    space/newline 362..363 "\n"
+    space/whitespace 363..367 "    "
+    text/dot 367..368 "."
+    text/name 368..376 "unsquash"
+    space/whitespace 376..377 " "
+    text/colon 377..378 ":"
+    space/whitespace 378..379 " "
+    text/name 379..380 "A"
+    space/newline 380..381 "\n"
+    space/newline 381..382 "\n"
+    text/keyword 382..386 "open"
+    space/whitespace 386..387 " "
+    text/name 387..393 "Squash"
+    space/newline 393..394 "\n"
+    space/newline 394..395 "\n"
+    text/name 395..402 "recover"
+    space/whitespace 402..403 " "
+    text/colon 403..404 ":"
+    space/whitespace 404..405 " "
+    text/forall 405..408 "\xe2\x88\x80"
+    space/whitespace 408..409 " "
+    text/left_brace 409..410 "{"
+    text/name 410..411 "A"
+    text/right_brace 411..412 "}"
+    space/whitespace 412..413 " "
+    text/arrow 413..416 "\xe2\x86\x92"
+    space/whitespace 416..417 " "
+    text/name 417..423 "Squash"
+    space/whitespace 423..424 " "
+    text/name 424..425 "A"
+    space/whitespace 425..426 " "
+    text/arrow 426..429 "\xe2\x86\x92"
+    space/whitespace 429..430 " "
+    text/name 430..431 "A"
+    space/newline 431..432 "\n"
+    text/name 432..439 "recover"
+    space/whitespace 439..440 " "
+    text/name 440..441 "x"
+    space/whitespace 441..442 " "
+    text/equals 442..443 "="
+    space/whitespace 443..444 " "
+    text/name 444..452 "unsquash"
+    space/whitespace 452..453 " "
+    text/name 453..454 "x"
+    space/newline 454..455 "\n"
+concrete
+  preamble
+    pragma anchor 0..40
+  module_header
+    name/ident 242..290
+  record anchor 298..304
+    name 305..311
+    binding explicit
+      name 313..314
+      type/ident 317..320
+    type/ident 324..327
+    record_body
+      record_constructor anchor 336..347
+        name 348..354
+      block field anchor 357..362
+        signature explicit irrelevant anchor 367..368
+          name 368..376
+          type/ident 379..380
+  open anchor 382..386
+    module/ident 387..393
+  signature explicit anchor 395..402
+    name 395..402
+    type/pi 405..431
+      binding implicit
+        name 410..411
+      body/arrow 417..431
+        domain/raw_app 417..425
+          argument/ident 417..423
+          argument/ident 424..425
+        codomain/ident 430..431
+  clause anchor 432..439
+    lhs/raw_app 432..441
+      argument/ident 432..439
+      argument/ident 440..441
+    rhs/raw_app 444..454
+      argument/ident 444..452
+      argument/ident 453..454

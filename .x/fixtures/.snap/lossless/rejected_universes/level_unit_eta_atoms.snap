@@ -1,0 +1,163 @@
+== rejected/universes/level_unit_eta_atoms.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..348
+    comment/line_comment 0..61 "-- Pinned Agda 2.8.0 rejects this module with [UnequalSorts]."
+    space/newline 61..62 "\n"
+    comment/line_comment 62..132 "-- f x and f tt are equal by record eta, so they do not account for c."
+    space/newline 132..133 "\n"
+    space/newline 133..134 "\n"
+    text/keyword 134..140 "module"
+    space/whitespace 140..141 " "
+    text/name 141..161 "level_unit_eta_atoms"
+    space/whitespace 161..162 " "
+    text/keyword 162..167 "where"
+    space/newline 167..168 "\n"
+    text/keyword 168..172 "open"
+    space/whitespace 172..173 " "
+    text/keyword 173..179 "import"
+    space/whitespace 179..180 " "
+    text/name 180..184 "Agda"
+    text/dot 184..185 "."
+    text/name 185..194 "Primitive"
+    space/newline 194..195 "\n"
+    text/keyword 195..201 "record"
+    space/whitespace 201..202 " "
+    text/name 202..205 "\xe2\x8a\xa4"
+    space/whitespace 205..206 " "
+    text/colon 206..207 ":"
+    space/whitespace 207..208 " "
+    text/name 208..211 "Set"
+    space/whitespace 211..212 " "
+    text/keyword 212..217 "where"
+    space/newline 217..218 "\n"
+    space/whitespace 218..220 "  "
+    text/keyword 220..231 "constructor"
+    space/whitespace 231..232 " "
+    text/name 232..234 "tt"
+    space/newline 234..235 "\n"
+    text/keyword 235..241 "module"
+    space/whitespace 241..242 " "
+    text/underscore 242..243 "_"
+    space/whitespace 243..244 " "
+    text/left_paren 244..245 "("
+    text/name 245..246 "f"
+    space/whitespace 246..247 " "
+    text/colon 247..248 ":"
+    space/whitespace 248..249 " "
+    text/name 249..252 "\xe2\x8a\xa4"
+    space/whitespace 252..253 " "
+    text/arrow 253..256 "\xe2\x86\x92"
+    space/whitespace 256..257 " "
+    text/name 257..262 "Level"
+    text/right_paren 262..263 ")"
+    space/whitespace 263..264 " "
+    text/left_paren 264..265 "("
+    text/name 265..266 "x"
+    space/whitespace 266..267 " "
+    text/colon 267..268 ":"
+    space/whitespace 268..269 " "
+    text/name 269..272 "\xe2\x8a\xa4"
+    text/right_paren 272..273 ")"
+    space/whitespace 273..274 " "
+    text/left_paren 274..275 "("
+    text/name 275..276 "c"
+    space/whitespace 276..277 " "
+    text/colon 277..278 ":"
+    space/whitespace 278..279 " "
+    text/name 279..284 "Level"
+    text/right_paren 284..285 ")"
+    space/whitespace 285..286 " "
+    text/keyword 286..291 "where"
+    space/newline 291..292 "\n"
+    space/whitespace 292..294 "  "
+    text/name 294..295 "t"
+    space/whitespace 295..296 " "
+    text/colon 296..297 ":"
+    space/whitespace 297..298 " "
+    text/name 298..301 "Set"
+    space/whitespace 301..302 " "
+    text/left_paren 302..303 "("
+    text/name 303..304 "f"
+    space/whitespace 304..305 " "
+    text/name 305..306 "x"
+    space/whitespace 306..307 " "
+    text/name 307..310 "\xe2\x8a\x94"
+    space/whitespace 310..311 " "
+    text/name 311..312 "f"
+    space/whitespace 312..313 " "
+    text/name 313..315 "tt"
+    text/right_paren 315..316 ")"
+    space/whitespace 316..317 " "
+    text/arrow 317..320 "\xe2\x86\x92"
+    space/whitespace 320..321 " "
+    text/name 321..324 "Set"
+    space/whitespace 324..325 " "
+    text/left_paren 325..326 "("
+    text/name 326..327 "f"
+    space/whitespace 327..328 " "
+    text/name 328..330 "tt"
+    space/whitespace 330..331 " "
+    text/name 331..334 "\xe2\x8a\x94"
+    space/whitespace 334..335 " "
+    text/name 335..336 "c"
+    text/right_paren 336..337 ")"
+    space/newline 337..338 "\n"
+    space/whitespace 338..340 "  "
+    text/name 340..341 "t"
+    space/whitespace 341..342 " "
+    text/name 342..343 "X"
+    space/whitespace 343..344 " "
+    text/equals 344..345 "="
+    space/whitespace 345..346 " "
+    text/name 346..347 "X"
+    space/newline 347..348 "\n"
+concrete
+  module_header
+    name/ident 141..161
+  open_import anchor 168..172
+    module/ident 180..194
+  record anchor 195..201
+    name 202..205
+    type/ident 208..211
+    record_body
+      record_constructor anchor 220..231
+        name 232..234
+  module anchor 235..241
+    binding explicit
+      name 245..246
+      type/arrow 249..262
+        domain/ident 249..252
+        codomain/ident 257..262
+    binding explicit
+      name 265..266
+      type/ident 269..272
+    binding explicit
+      name 275..276
+      type/ident 279..284
+    signature explicit anchor 294..295
+      name 294..295
+      type/arrow 298..337
+        domain/raw_app 298..316
+          argument/ident 298..301
+          argument/paren 302..316
+            body/raw_app 303..315
+              argument/ident 303..304
+              argument/ident 305..306
+              argument/ident 307..310
+              argument/ident 311..312
+              argument/ident 313..315
+        codomain/raw_app 321..337
+          argument/ident 321..324
+          argument/paren 325..337
+            body/raw_app 326..336
+              argument/ident 326..327
+              argument/ident 328..330
+              argument/ident 331..334
+              argument/ident 335..336
+    clause anchor 340..341
+      lhs/raw_app 340..343
+        argument/ident 340..341
+        argument/ident 342..343
+      rhs/ident 346..347

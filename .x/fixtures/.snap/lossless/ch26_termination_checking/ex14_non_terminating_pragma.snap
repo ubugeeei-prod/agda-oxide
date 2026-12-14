@@ -1,0 +1,80 @@
+== features/ch26_termination_checking/ex14_non_terminating_pragma.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..367
+    comment/line_comment 0..55 "-- feature: termination_checking/non_terminating_pragma"
+    space/newline 55..56 "\n"
+    comment/line_comment 56..73 "-- expect: accept"
+    space/newline 73..74 "\n"
+    comment/line_comment 74..142 "-- NON_TERMINATING accepts the definition without the check, but the"
+    space/newline 142..143 "\n"
+    comment/line_comment 143..194 "-- definition does not reduce during type checking."
+    space/newline 194..195 "\n"
+    text/keyword 195..201 "module"
+    space/whitespace 201..202 " "
+    text/name 202..227 "ch26_termination_checking"
+    text/dot 227..228 "."
+    text/name 228..255 "ex14_non_terminating_pragma"
+    space/whitespace 255..256 " "
+    text/keyword 256..261 "where"
+    space/newline 261..262 "\n"
+    space/newline 262..263 "\n"
+    text/keyword 263..267 "open"
+    space/whitespace 267..268 " "
+    text/keyword 268..274 "import"
+    space/whitespace 274..275 " "
+    text/name 275..279 "Agda"
+    text/dot 279..280 "."
+    text/name 280..287 "Builtin"
+    text/dot 287..288 "."
+    text/name 288..291 "Nat"
+    space/newline 291..292 "\n"
+    space/newline 292..293 "\n"
+    comment/pragma 293..316 "{-# NON_TERMINATING #-}"
+    space/newline 316..317 "\n"
+    text/name 317..324 "forever"
+    space/whitespace 324..325 " "
+    text/colon 325..326 ":"
+    space/whitespace 326..327 " "
+    text/name 327..330 "Nat"
+    space/whitespace 330..331 " "
+    text/arrow 331..334 "\xe2\x86\x92"
+    space/whitespace 334..335 " "
+    text/name 335..338 "Nat"
+    space/newline 338..339 "\n"
+    text/name 339..346 "forever"
+    space/whitespace 346..347 " "
+    text/name 347..348 "n"
+    space/whitespace 348..349 " "
+    text/equals 349..350 "="
+    space/whitespace 350..351 " "
+    text/name 351..358 "forever"
+    space/whitespace 358..359 " "
+    text/left_paren 359..360 "("
+    text/name 360..363 "suc"
+    space/whitespace 363..364 " "
+    text/name 364..365 "n"
+    text/right_paren 365..366 ")"
+    space/newline 366..367 "\n"
+concrete
+  module_header
+    name/ident 202..255
+  open_import anchor 263..267
+    module/ident 275..291
+  pragma anchor 293..316
+  signature explicit anchor 317..324
+    name 317..324
+    type/arrow 327..338
+      domain/ident 327..330
+      codomain/ident 335..338
+  clause anchor 339..346
+    lhs/raw_app 339..348
+      argument/ident 339..346
+      argument/ident 347..348
+    rhs/raw_app 351..366
+      argument/ident 351..358
+      argument/paren 359..366
+        body/raw_app 360..365
+          argument/ident 360..363
+          argument/ident 364..365

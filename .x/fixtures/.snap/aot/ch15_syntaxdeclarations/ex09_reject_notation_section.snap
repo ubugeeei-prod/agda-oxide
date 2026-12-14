@@ -1,0 +1,3 @@
+== features/ch15_syntaxdeclarations/ex09_reject_notation_section.agda
+exit 1
+features/ch15_syntaxdeclarations/ex09_reject_notation_section.agda:16:11: typing: not in scope: _⊕

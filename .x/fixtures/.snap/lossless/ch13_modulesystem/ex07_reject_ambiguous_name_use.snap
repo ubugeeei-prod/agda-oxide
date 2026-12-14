@@ -1,0 +1,128 @@
+== features/ch13_modulesystem/ex07_reject_ambiguous_name_use.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..371
+    comment/line_comment 0..32 "-- feature: module_system/basics"
+    space/newline 32..33 "\n"
+    comment/line_comment 33..50 "-- expect: reject"
+    space/newline 50..51 "\n"
+    comment/line_comment 51..82 "-- agda-error: Ambiguous name x"
+    space/newline 82..83 "\n"
+    text/keyword 83..89 "module"
+    space/whitespace 89..90 " "
+    text/name 90..107 "ch13_modulesystem"
+    text/dot 107..108 "."
+    text/name 108..138 "ex07_reject_ambiguous_name_use"
+    space/whitespace 138..139 " "
+    text/keyword 139..144 "where"
+    space/newline 144..145 "\n"
+    space/newline 145..146 "\n"
+    comment/line_comment 146..220 "-- Using the short name `x` when two opened modules define it is an error."
+    space/newline 220..221 "\n"
+    space/newline 221..222 "\n"
+    text/keyword 222..226 "open"
+    space/whitespace 226..227 " "
+    text/keyword 227..233 "import"
+    space/whitespace 233..234 " "
+    text/name 234..238 "Agda"
+    text/dot 238..239 "."
+    text/name 239..246 "Builtin"
+    text/dot 246..247 "."
+    text/name 247..250 "Nat"
+    space/newline 250..251 "\n"
+    space/newline 251..252 "\n"
+    text/keyword 252..258 "module"
+    space/whitespace 258..259 " "
+    text/name 259..263 "Left"
+    space/whitespace 263..264 " "
+    text/keyword 264..269 "where"
+    space/newline 269..270 "\n"
+    space/whitespace 270..272 "  "
+    text/name 272..273 "x"
+    space/whitespace 273..274 " "
+    text/colon 274..275 ":"
+    space/whitespace 275..276 " "
+    text/name 276..279 "Nat"
+    space/newline 279..280 "\n"
+    space/whitespace 280..282 "  "
+    text/name 282..283 "x"
+    space/whitespace 283..284 " "
+    text/equals 284..285 "="
+    space/whitespace 285..286 " "
+    text/decimal 286..287 "1"
+    space/newline 287..288 "\n"
+    space/newline 288..289 "\n"
+    text/keyword 289..295 "module"
+    space/whitespace 295..296 " "
+    text/name 296..301 "Right"
+    space/whitespace 301..302 " "
+    text/keyword 302..307 "where"
+    space/newline 307..308 "\n"
+    space/whitespace 308..310 "  "
+    text/name 310..311 "x"
+    space/whitespace 311..312 " "
+    text/colon 312..313 ":"
+    space/whitespace 313..314 " "
+    text/name 314..317 "Nat"
+    space/newline 317..318 "\n"
+    space/whitespace 318..320 "  "
+    text/name 320..321 "x"
+    space/whitespace 321..322 " "
+    text/equals 322..323 "="
+    space/whitespace 323..324 " "
+    text/decimal 324..325 "2"
+    space/newline 325..326 "\n"
+    space/newline 326..327 "\n"
+    text/keyword 327..331 "open"
+    space/whitespace 331..332 " "
+    text/name 332..336 "Left"
+    space/newline 336..337 "\n"
+    text/keyword 337..341 "open"
+    space/whitespace 341..342 " "
+    text/name 342..347 "Right"
+    space/newline 347..348 "\n"
+    space/newline 348..349 "\n"
+    text/name 349..354 "which"
+    space/whitespace 354..355 " "
+    text/colon 355..356 ":"
+    space/whitespace 356..357 " "
+    text/name 357..360 "Nat"
+    space/newline 360..361 "\n"
+    text/name 361..366 "which"
+    space/whitespace 366..367 " "
+    text/equals 367..368 "="
+    space/whitespace 368..369 " "
+    text/name 369..370 "x"
+    space/newline 370..371 "\n"
+concrete
+  module_header
+    name/ident 90..138
+  open_import anchor 222..226
+    module/ident 234..250
+  module anchor 252..258
+    name/ident 259..263
+    signature explicit anchor 272..273
+      name 272..273
+      type/ident 276..279
+    clause anchor 282..283
+      lhs/ident 282..283
+      rhs/literal 286..287
+  module anchor 289..295
+    name/ident 296..301
+    signature explicit anchor 310..311
+      name 310..311
+      type/ident 314..317
+    clause anchor 320..321
+      lhs/ident 320..321
+      rhs/literal 324..325
+  open anchor 327..331
+    module/ident 332..336
+  open anchor 337..341
+    module/ident 342..347
+  signature explicit anchor 349..354
+    name 349..354
+    type/ident 357..360
+  clause anchor 361..366
+    lhs/ident 361..366
+    rhs/ident 369..370

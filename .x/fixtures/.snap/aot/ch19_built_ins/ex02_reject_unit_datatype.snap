@@ -1,0 +1,3 @@
+== features/ch19_built_ins/ex02_reject_unit_datatype.agda
+exit 1
+features/ch19_built_ins/ex02_reject_unit_datatype.agda:11:1: typing: UNIT needs a record type in Set with no fields

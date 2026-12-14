@@ -1,0 +1,154 @@
+== nat.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..238
+    comment/pragma 0..34 "{-# OPTIONS --safe --without-K #-}"
+    space/newline 34..35 "\n"
+    text/keyword 35..41 "module"
+    space/whitespace 41..42 " "
+    text/name 42..45 "nat"
+    space/whitespace 45..46 " "
+    text/keyword 46..51 "where"
+    space/newline 51..52 "\n"
+    space/newline 52..53 "\n"
+    text/keyword 53..57 "data"
+    space/whitespace 57..58 " "
+    text/name 58..61 "Nat"
+    space/whitespace 61..62 " "
+    text/colon 62..63 ":"
+    space/whitespace 63..64 " "
+    text/name 64..67 "Set"
+    space/whitespace 67..68 " "
+    text/keyword 68..73 "where"
+    space/newline 73..74 "\n"
+    space/whitespace 74..76 "  "
+    text/name 76..80 "zero"
+    space/whitespace 80..81 " "
+    text/colon 81..82 ":"
+    space/whitespace 82..83 " "
+    text/name 83..86 "Nat"
+    space/newline 86..87 "\n"
+    space/whitespace 87..89 "  "
+    text/name 89..92 "suc"
+    space/whitespace 92..93 " "
+    text/colon 93..94 ":"
+    space/whitespace 94..95 " "
+    text/name 95..98 "Nat"
+    space/whitespace 98..99 " "
+    text/arrow 99..102 "\xe2\x86\x92"
+    space/whitespace 102..103 " "
+    text/name 103..106 "Nat"
+    space/newline 106..107 "\n"
+    space/newline 107..108 "\n"
+    text/name 108..111 "one"
+    space/whitespace 111..112 " "
+    text/colon 112..113 ":"
+    space/whitespace 113..114 " "
+    text/name 114..117 "Nat"
+    space/newline 117..118 "\n"
+    text/name 118..121 "one"
+    space/whitespace 121..122 " "
+    text/equals 122..123 "="
+    space/whitespace 123..124 " "
+    text/name 124..127 "suc"
+    space/whitespace 127..128 " "
+    text/name 128..132 "zero"
+    space/newline 132..133 "\n"
+    space/newline 133..134 "\n"
+    text/name 134..142 "identity"
+    space/whitespace 142..143 " "
+    text/colon 143..144 ":"
+    space/whitespace 144..145 " "
+    text/left_paren 145..146 "("
+    text/name 146..147 "A"
+    space/whitespace 147..148 " "
+    text/colon 148..149 ":"
+    space/whitespace 149..150 " "
+    text/name 150..153 "Set"
+    text/right_paren 153..154 ")"
+    space/whitespace 154..155 " "
+    text/arrow 155..158 "\xe2\x86\x92"
+    space/whitespace 158..159 " "
+    text/name 159..160 "A"
+    space/whitespace 160..161 " "
+    text/arrow 161..164 "\xe2\x86\x92"
+    space/whitespace 164..165 " "
+    text/name 165..166 "A"
+    space/newline 166..167 "\n"
+    text/name 167..175 "identity"
+    space/whitespace 175..176 " "
+    text/name 176..177 "A"
+    space/whitespace 177..178 " "
+    text/name 178..183 "value"
+    space/whitespace 183..184 " "
+    text/equals 184..185 "="
+    space/whitespace 185..186 " "
+    text/name 186..191 "value"
+    space/newline 191..192 "\n"
+    space/newline 192..193 "\n"
+    text/name 193..202 "one-again"
+    space/whitespace 202..203 " "
+    text/colon 203..204 ":"
+    space/whitespace 204..205 " "
+    text/name 205..208 "Nat"
+    space/newline 208..209 "\n"
+    text/name 209..218 "one-again"
+    space/whitespace 218..219 " "
+    text/equals 219..220 "="
+    space/whitespace 220..221 " "
+    text/name 221..229 "identity"
+    space/whitespace 229..230 " "
+    text/name 230..233 "Nat"
+    space/whitespace 233..234 " "
+    text/name 234..237 "one"
+    space/newline 237..238 "\n"
+concrete
+  preamble
+    pragma anchor 0..34
+  module_header
+    name/ident 42..45
+  data anchor 53..57
+    name 58..61
+    type/ident 64..67
+    constructors
+      signature explicit anchor 76..80
+        name 76..80
+        type/ident 83..86
+      signature explicit anchor 89..92
+        name 89..92
+        type/arrow 95..106
+          domain/ident 95..98
+          codomain/ident 103..106
+  signature explicit anchor 108..111
+    name 108..111
+    type/ident 114..117
+  clause anchor 118..121
+    lhs/ident 118..121
+    rhs/raw_app 124..132
+      argument/ident 124..127
+      argument/ident 128..132
+  signature explicit anchor 134..142
+    name 134..142
+    type/pi 145..166
+      binding explicit
+        name 146..147
+        type/ident 150..153
+      body/arrow 159..166
+        domain/ident 159..160
+        codomain/ident 165..166
+  clause anchor 167..175
+    lhs/raw_app 167..183
+      argument/ident 167..175
+      argument/ident 176..177
+      argument/ident 178..183
+    rhs/ident 186..191
+  signature explicit anchor 193..202
+    name 193..202
+    type/ident 205..208
+  clause anchor 209..218
+    lhs/ident 209..218
+    rhs/raw_app 221..237
+      argument/ident 221..229
+      argument/ident 230..233
+      argument/ident 234..237

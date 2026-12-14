@@ -1,0 +1,167 @@
+== features/ch16_syntactic_sugar/ex06_doblock_without_binds.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..491
+    comment/line_comment 0..39 "-- feature: syntactic_sugar/do_notation"
+    space/newline 39..40 "\n"
+    comment/line_comment 40..57 "-- expect: accept"
+    space/newline 57..58 "\n"
+    comment/line_comment 58..131 "-- note: adapted from the Agda user manual (syntactic-sugar), MIT license"
+    space/newline 131..132 "\n"
+    text/keyword 132..138 "module"
+    space/whitespace 138..139 " "
+    text/name 139..159 "ch16_syntactic_sugar"
+    text/dot 159..160 "."
+    text/name 160..186 "ex06_doblock_without_binds"
+    space/whitespace 186..187 " "
+    text/keyword 187..192 "where"
+    space/newline 192..193 "\n"
+    space/newline 193..194 "\n"
+    comment/line_comment 194..262 "-- Without monadic statements, `do` is sugar for `let`, and needs no"
+    space/newline 262..263 "\n"
+    comment/line_comment 263..283 "-- `_>>=_` in scope."
+    space/newline 283..284 "\n"
+    space/newline 284..285 "\n"
+    text/keyword 285..289 "open"
+    space/whitespace 289..290 " "
+    text/keyword 290..296 "import"
+    space/whitespace 296..297 " "
+    text/name 297..301 "Agda"
+    text/dot 301..302 "."
+    text/name 302..309 "Builtin"
+    text/dot 309..310 "."
+    text/name 310..313 "Nat"
+    space/newline 313..314 "\n"
+    text/keyword 314..318 "open"
+    space/whitespace 318..319 " "
+    text/keyword 319..325 "import"
+    space/whitespace 325..326 " "
+    text/name 326..330 "Agda"
+    text/dot 330..331 "."
+    text/name 331..338 "Builtin"
+    text/dot 338..339 "."
+    text/name 339..347 "Equality"
+    space/newline 347..348 "\n"
+    space/newline 348..349 "\n"
+    text/name 349..356 "pure-do"
+    space/whitespace 356..357 " "
+    text/colon 357..358 ":"
+    space/whitespace 358..359 " "
+    text/name 359..362 "Nat"
+    space/whitespace 362..363 " "
+    text/arrow 363..366 "\xe2\x86\x92"
+    space/whitespace 366..367 " "
+    text/name 367..370 "Nat"
+    space/newline 370..371 "\n"
+    text/name 371..378 "pure-do"
+    space/whitespace 378..379 " "
+    text/name 379..380 "n"
+    space/whitespace 380..381 " "
+    text/equals 381..382 "="
+    space/whitespace 382..383 " "
+    text/keyword 383..385 "do"
+    space/newline 385..386 "\n"
+    space/whitespace 386..388 "  "
+    text/keyword 388..391 "let"
+    space/whitespace 391..392 " "
+    text/name 392..394 "p2"
+    space/whitespace 394..395 " "
+    text/name 395..396 "m"
+    space/whitespace 396..397 " "
+    text/equals 397..398 "="
+    space/whitespace 398..399 " "
+    text/name 399..400 "m"
+    space/whitespace 400..401 " "
+    text/name 401..402 "*"
+    space/whitespace 402..403 " "
+    text/name 403..404 "m"
+    space/newline 404..405 "\n"
+    space/whitespace 405..411 "      "
+    text/name 411..413 "p4"
+    space/whitespace 413..414 " "
+    text/name 414..415 "m"
+    space/whitespace 415..416 " "
+    text/equals 416..417 "="
+    space/whitespace 417..418 " "
+    text/name 418..420 "p2"
+    space/whitespace 420..421 " "
+    text/left_paren 421..422 "("
+    text/name 422..424 "p2"
+    space/whitespace 424..425 " "
+    text/name 425..426 "m"
+    text/right_paren 426..427 ")"
+    space/newline 427..428 "\n"
+    space/whitespace 428..430 "  "
+    text/name 430..432 "p4"
+    space/whitespace 432..433 " "
+    text/name 433..434 "n"
+    space/newline 434..435 "\n"
+    space/newline 435..436 "\n"
+    text/name 436..449 "check-pure-do"
+    space/whitespace 449..450 " "
+    text/colon 450..451 ":"
+    space/whitespace 451..452 " "
+    text/name 452..459 "pure-do"
+    space/whitespace 459..460 " "
+    text/decimal 460..461 "5"
+    space/whitespace 461..462 " "
+    text/name 462..465 "\xe2\x89\xa1"
+    space/whitespace 465..466 " "
+    text/decimal 466..469 "625"
+    space/newline 469..470 "\n"
+    text/name 470..483 "check-pure-do"
+    space/whitespace 483..484 " "
+    text/equals 484..485 "="
+    space/whitespace 485..486 " "
+    text/name 486..490 "refl"
+    space/newline 490..491 "\n"
+concrete
+  module_header
+    name/ident 139..186
+  open_import anchor 285..289
+    module/ident 297..313
+  open_import anchor 314..318
+    module/ident 326..347
+  signature explicit anchor 349..356
+    name 349..356
+    type/arrow 359..370
+      domain/ident 359..362
+      codomain/ident 367..370
+  clause anchor 371..378
+    lhs/raw_app 371..380
+      argument/ident 371..378
+      argument/ident 379..380
+    rhs/do 383..434
+      let 388..391
+        clause anchor 392..394
+          lhs/raw_app 392..396
+            argument/ident 392..394
+            argument/ident 395..396
+          rhs/raw_app 399..404
+            argument/ident 399..400
+            argument/ident 401..402
+            argument/ident 403..404
+        clause anchor 411..413
+          lhs/raw_app 411..415
+            argument/ident 411..413
+            argument/ident 414..415
+          rhs/raw_app 418..427
+            argument/ident 418..420
+            argument/paren 421..427
+              body/raw_app 422..426
+                argument/ident 422..424
+                argument/ident 425..426
+      result/raw_app 430..434
+        argument/ident 430..432
+        argument/ident 433..434
+  signature explicit anchor 436..449
+    name 436..449
+    type/raw_app 452..469
+      argument/ident 452..459
+      argument/literal 460..461
+      argument/ident 462..465
+      argument/literal 466..469
+  clause anchor 470..483
+    lhs/ident 470..483
+    rhs/ident 486..490

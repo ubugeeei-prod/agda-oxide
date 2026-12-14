@@ -1,0 +1,71 @@
+== features/ch08_datatypes/ex16_reject_negative_occurrence.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..472
+    comment/line_comment 0..39 "-- feature: datatypes/strict positivity"
+    space/newline 39..40 "\n"
+    comment/line_comment 40..57 "-- expect: reject"
+    space/newline 57..58 "\n"
+    comment/line_comment 58..120 "-- agda-error: Bad is not strictly positive, because it occurs"
+    space/newline 120..121 "\n"
+    comment/line_comment 121..199 "-- note: adapted from the Agda user manual (data-types.lagda.rst), MIT license"
+    space/newline 199..200 "\n"
+    comment/line_comment 200..258 "-- note: Copyright (c) 2005-2025 remains with the authors."
+    space/newline 258..259 "\n"
+    text/keyword 259..265 "module"
+    space/whitespace 265..266 " "
+    text/name 266..280 "ch08_datatypes"
+    text/dot 280..281 "."
+    text/name 281..312 "ex16_reject_negative_occurrence"
+    space/whitespace 312..313 " "
+    text/keyword 313..318 "where"
+    space/newline 318..319 "\n"
+    space/newline 319..320 "\n"
+    comment/line_comment 320..392 "-- `Bad` occurs to the left of an arrow in a constructor argument, which"
+    space/newline 392..393 "\n"
+    comment/line_comment 393..419 "-- is a negative position."
+    space/newline 419..420 "\n"
+    space/newline 420..421 "\n"
+    text/keyword 421..425 "data"
+    space/whitespace 425..426 " "
+    text/name 426..429 "Bad"
+    space/whitespace 429..430 " "
+    text/colon 430..431 ":"
+    space/whitespace 431..432 " "
+    text/name 432..435 "Set"
+    space/whitespace 435..436 " "
+    text/keyword 436..441 "where"
+    space/newline 441..442 "\n"
+    space/whitespace 442..444 "  "
+    text/name 444..447 "bad"
+    space/whitespace 447..448 " "
+    text/colon 448..449 ":"
+    space/whitespace 449..450 " "
+    text/left_paren 450..451 "("
+    text/name 451..454 "Bad"
+    space/whitespace 454..455 " "
+    text/arrow 455..458 "\xe2\x86\x92"
+    space/whitespace 458..459 " "
+    text/name 459..462 "Bad"
+    text/right_paren 462..463 ")"
+    space/whitespace 463..464 " "
+    text/arrow 464..467 "\xe2\x86\x92"
+    space/whitespace 467..468 " "
+    text/name 468..471 "Bad"
+    space/newline 471..472 "\n"
+concrete
+  module_header
+    name/ident 266..312
+  data anchor 421..425
+    name 426..429
+    type/ident 432..435
+    constructors
+      signature explicit anchor 444..447
+        name 444..447
+        type/arrow 450..471
+          domain/paren 450..463
+            body/arrow 451..462
+              domain/ident 451..454
+              codomain/ident 459..462
+          codomain/ident 468..471

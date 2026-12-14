@@ -1,0 +1,33 @@
+== features/ch03_function_types/ex08_binder_notation.agda
+exit 0
+agx-ir hir v2
+module ch03_function_types.ex08_binder_notation [bytes=568, own=2, checked=4]
+
+data @Agda.Builtin.Equality._≡_ : {a : @Level} → {A : Set[%0]} → (x : %0) → (_ : %1) → Set[%3] [params=3, indices=1, eta=false, defined=true] {
+  constructors [#Agda.Builtin.Equality.refl]
+  positive [true, true, false]
+}
+
+ctor #Agda.Builtin.Equality.refl : {a : @Level} → {A : Set[%0]} → {x : %0} → @Agda.Builtin.Equality._≡_ %2 %1 %0 %0 [data=@Agda.Builtin.Equality._≡_, ordinal=0, params=3, fields=0]
+
+fn @ch03_function_types.ex08_binder_notation.grouped : (A : Set[@lzero]) → (B : Set[@lzero]) → (C : Set[@lzero]) → @Agda.Builtin.Equality._≡_ (?0 %2 %1 %0) (?1 %2 %1 %0) ((x : %2) → (y : %2) → %2) ((x : %2) → (y : %2) → %2) {
+  bind
+  bind
+  bind
+  return #Agda.Builtin.Equality.refl
+}
+
+fn @ch03_function_types.ex08_binder_notation.shared : (A : Set[@lzero]) → (B : Set[@lzero]) → (C : Set[@lzero]) → @Agda.Builtin.Equality._≡_ (?2 %2 %1 %0) (?3 %2 %1 %0) ((x : %2) → (y : %3) → %2) ((x : %2) → (y : %3) → %2) {
+  bind
+  bind
+  bind
+  return #Agda.Builtin.Equality.refl
+}
+
+?0 [token=49, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → @lsuc @lzero | []⟩
+
+?1 [token=49, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → Set[@lzero] | []⟩
+
+?2 [token=108, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → @lsuc @lzero | []⟩
+
+?3 [token=108, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → Set[@lzero] | []⟩

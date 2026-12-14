@@ -1,0 +1,3 @@
+== features/ch34_irrelevance/ex06_leak_false_proof.agda
+exit 1
+features/ch34_irrelevance/ex06_leak_false_proof.agda:14:10: typing: b is irrelevant, so it cannot be used in a relevant position

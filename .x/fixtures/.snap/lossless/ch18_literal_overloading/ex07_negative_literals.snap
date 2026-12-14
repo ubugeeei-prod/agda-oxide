@@ -1,0 +1,278 @@
+== features/ch18_literal_overloading/ex07_negative_literals.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..770
+    comment/line_comment 0..48 "-- feature: literal_overloading/negative_numbers"
+    space/newline 48..49 "\n"
+    comment/line_comment 49..66 "-- expect: accept"
+    space/newline 66..67 "\n"
+    text/keyword 67..73 "module"
+    space/whitespace 73..74 " "
+    text/name 74..98 "ch18_literal_overloading"
+    text/dot 98..99 "."
+    text/name 99..121 "ex07_negative_literals"
+    space/whitespace 121..122 " "
+    text/keyword 122..127 "where"
+    space/newline 127..128 "\n"
+    space/newline 128..129 "\n"
+    comment/line_comment 129..193 "-- `FROMNEG` (here from `Agda.Builtin.FromNeg`) desugars `-n` to"
+    space/newline 193..194 "\n"
+    comment/line_comment 194..242 "-- `fromNeg n`, where `n` is a built-in natural."
+    space/newline 242..243 "\n"
+    space/newline 243..244 "\n"
+    text/keyword 244..248 "open"
+    space/whitespace 248..249 " "
+    text/keyword 249..255 "import"
+    space/whitespace 255..256 " "
+    text/name 256..260 "Agda"
+    text/dot 260..261 "."
+    text/name 261..268 "Builtin"
+    text/dot 268..269 "."
+    text/name 269..272 "Nat"
+    space/newline 272..273 "\n"
+    text/keyword 273..277 "open"
+    space/whitespace 277..278 " "
+    text/keyword 278..284 "import"
+    space/whitespace 284..285 " "
+    text/name 285..289 "Agda"
+    text/dot 289..290 "."
+    text/name 290..297 "Builtin"
+    text/dot 297..298 "."
+    text/name 298..301 "Int"
+    space/newline 301..302 "\n"
+    text/keyword 302..306 "open"
+    space/whitespace 306..307 " "
+    text/keyword 307..313 "import"
+    space/whitespace 313..314 " "
+    text/name 314..318 "Agda"
+    text/dot 318..319 "."
+    text/name 319..326 "Builtin"
+    text/dot 326..327 "."
+    text/name 327..331 "Unit"
+    space/newline 331..332 "\n"
+    text/keyword 332..336 "open"
+    space/whitespace 336..337 " "
+    text/keyword 337..343 "import"
+    space/whitespace 343..344 " "
+    text/name 344..348 "Agda"
+    text/dot 348..349 "."
+    text/name 349..356 "Builtin"
+    text/dot 356..357 "."
+    text/name 357..365 "Equality"
+    space/newline 365..366 "\n"
+    text/keyword 366..370 "open"
+    space/whitespace 370..371 " "
+    text/keyword 371..377 "import"
+    space/whitespace 377..378 " "
+    text/name 378..382 "Agda"
+    text/dot 382..383 "."
+    text/name 383..390 "Builtin"
+    text/dot 390..391 "."
+    text/name 391..398 "FromNeg"
+    space/newline 398..399 "\n"
+    space/newline 399..400 "\n"
+    text/keyword 400..408 "instance"
+    space/newline 408..409 "\n"
+    space/whitespace 409..411 "  "
+    text/name 411..422 "NegativeInt"
+    space/whitespace 422..423 " "
+    text/colon 423..424 ":"
+    space/whitespace 424..425 " "
+    text/name 425..433 "Negative"
+    space/whitespace 433..434 " "
+    text/name 434..437 "Int"
+    space/newline 437..438 "\n"
+    space/whitespace 438..440 "  "
+    text/name 440..451 "NegativeInt"
+    space/whitespace 451..452 " "
+    text/dot 452..453 "."
+    text/name 453..461 "Negative"
+    text/dot 461..462 "."
+    text/name 462..472 "Constraint"
+    space/whitespace 472..473 " "
+    text/underscore 473..474 "_"
+    space/whitespace 474..481 "       "
+    text/equals 481..482 "="
+    space/whitespace 482..483 " "
+    text/name 483..486 "\xe2\x8a\xa4"
+    space/newline 486..487 "\n"
+    space/whitespace 487..489 "  "
+    text/name 489..500 "NegativeInt"
+    space/whitespace 500..501 " "
+    text/dot 501..502 "."
+    text/name 502..510 "Negative"
+    text/dot 510..511 "."
+    text/name 511..518 "fromNeg"
+    space/whitespace 518..519 " "
+    text/name 519..523 "zero"
+    space/whitespace 523..530 "       "
+    text/equals 530..531 "="
+    space/whitespace 531..532 " "
+    text/name 532..535 "pos"
+    space/whitespace 535..536 " "
+    text/decimal 536..537 "0"
+    space/newline 537..538 "\n"
+    space/whitespace 538..540 "  "
+    text/name 540..551 "NegativeInt"
+    space/whitespace 551..552 " "
+    text/dot 552..553 "."
+    text/name 553..561 "Negative"
+    text/dot 561..562 "."
+    text/name 562..569 "fromNeg"
+    space/whitespace 569..570 " "
+    text/left_paren 570..571 "("
+    text/name 571..574 "suc"
+    space/whitespace 574..575 " "
+    text/name 575..576 "n"
+    text/right_paren 576..577 ")"
+    space/whitespace 577..581 "    "
+    text/equals 581..582 "="
+    space/whitespace 582..583 " "
+    text/name 583..589 "negsuc"
+    space/whitespace 589..590 " "
+    text/name 590..591 "n"
+    space/newline 591..592 "\n"
+    space/newline 592..593 "\n"
+    text/name 593..603 "minusThree"
+    space/whitespace 603..604 " "
+    text/colon 604..605 ":"
+    space/whitespace 605..606 " "
+    text/name 606..609 "Int"
+    space/newline 609..610 "\n"
+    text/name 610..620 "minusThree"
+    space/whitespace 620..621 " "
+    text/equals 621..622 "="
+    space/whitespace 622..623 " "
+    text/negative 623..625 "-3"
+    space/newline 625..626 "\n"
+    space/newline 626..627 "\n"
+    text/name 627..634 "encoded"
+    space/whitespace 634..635 " "
+    text/colon 635..636 ":"
+    space/whitespace 636..637 " "
+    text/name 637..647 "minusThree"
+    space/whitespace 647..648 " "
+    text/name 648..651 "\xe2\x89\xa1"
+    space/whitespace 651..652 " "
+    text/name 652..658 "negsuc"
+    space/whitespace 658..659 " "
+    text/decimal 659..660 "2"
+    space/newline 660..661 "\n"
+    text/name 661..668 "encoded"
+    space/whitespace 668..669 " "
+    text/equals 669..670 "="
+    space/whitespace 670..671 " "
+    text/name 671..675 "refl"
+    space/newline 675..676 "\n"
+    space/newline 676..677 "\n"
+    text/name 677..685 "minusOne"
+    space/whitespace 685..686 " "
+    text/colon 686..687 ":"
+    space/whitespace 687..688 " "
+    text/name 688..691 "Int"
+    space/newline 691..692 "\n"
+    text/name 692..700 "minusOne"
+    space/whitespace 700..701 " "
+    text/equals 701..702 "="
+    space/whitespace 702..703 " "
+    text/negative 703..705 "-1"
+    space/newline 705..706 "\n"
+    space/newline 706..707 "\n"
+    text/name 707..722 "minusOneEncoded"
+    space/whitespace 722..723 " "
+    text/colon 723..724 ":"
+    space/whitespace 724..725 " "
+    text/name 725..733 "minusOne"
+    space/whitespace 733..734 " "
+    text/name 734..737 "\xe2\x89\xa1"
+    space/whitespace 737..738 " "
+    text/name 738..744 "negsuc"
+    space/whitespace 744..745 " "
+    text/decimal 745..746 "0"
+    space/newline 746..747 "\n"
+    text/name 747..762 "minusOneEncoded"
+    space/whitespace 762..763 " "
+    text/equals 763..764 "="
+    space/whitespace 764..765 " "
+    text/name 765..769 "refl"
+    space/newline 769..770 "\n"
+concrete
+  module_header
+    name/ident 74..121
+  open_import anchor 244..248
+    module/ident 256..272
+  open_import anchor 273..277
+    module/ident 285..301
+  open_import anchor 302..306
+    module/ident 314..331
+  open_import anchor 332..336
+    module/ident 344..365
+  open_import anchor 366..370
+    module/ident 378..398
+  block instance anchor 400..408
+    signature explicit anchor 411..422
+      name 411..422
+      type/raw_app 425..437
+        argument/ident 425..433
+        argument/ident 434..437
+    clause anchor 440..451
+      lhs/raw_app 440..474
+        argument/ident 440..451
+        argument/dot 452..472
+          body/ident 453..472
+        argument/underscore 473..474
+      rhs/ident 483..486
+    clause anchor 489..500
+      lhs/raw_app 489..523
+        argument/ident 489..500
+        argument/dot 501..518
+          body/ident 502..518
+        argument/ident 519..523
+      rhs/raw_app 532..537
+        argument/ident 532..535
+        argument/literal 536..537
+    clause anchor 540..551
+      lhs/raw_app 540..577
+        argument/ident 540..551
+        argument/dot 552..569
+          body/ident 553..569
+        argument/paren 570..577
+          body/raw_app 571..576
+            argument/ident 571..574
+            argument/ident 575..576
+      rhs/raw_app 583..591
+        argument/ident 583..589
+        argument/ident 590..591
+  signature explicit anchor 593..603
+    name 593..603
+    type/ident 606..609
+  clause anchor 610..620
+    lhs/ident 610..620
+    rhs/literal 623..625
+  signature explicit anchor 627..634
+    name 627..634
+    type/raw_app 637..660
+      argument/ident 637..647
+      argument/ident 648..651
+      argument/ident 652..658
+      argument/literal 659..660
+  clause anchor 661..668
+    lhs/ident 661..668
+    rhs/ident 671..675
+  signature explicit anchor 677..685
+    name 677..685
+    type/ident 688..691
+  clause anchor 692..700
+    lhs/ident 692..700
+    rhs/literal 703..705
+  signature explicit anchor 707..722
+    name 707..722
+    type/raw_app 725..746
+      argument/ident 725..733
+      argument/ident 734..737
+      argument/ident 738..744
+      argument/literal 745..746
+  clause anchor 747..762
+    lhs/ident 747..762
+    rhs/ident 765..769

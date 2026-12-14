@@ -1,0 +1,30 @@
+== features/ch09_recordtypes/ex40_instancefield_keyword.agda
+exit 0
+agx-ir hir v2
+module ch09_recordtypes.ex40_instancefield_keyword [bytes=501, own=6, checked=6]
+
+axiom @ch09_recordtypes.ex40_instancefield_keyword.P : Set[@lzero]
+
+record @ch09_recordtypes.ex40_instancefield_keyword.Q : Set[@lzero] [params=0, indices=0, eta=true, defined=true] {
+  constructors [#ch09_recordtypes.ex40_instancefield_keyword.Q.constructor]
+  projections [@ch09_recordtypes.ex40_instancefield_keyword.Q.p]
+  irrelevant [false]
+}
+
+ctor #ch09_recordtypes.ex40_instancefield_keyword.Q.constructor : (p : @ch09_recordtypes.ex40_instancefield_keyword.P) → @ch09_recordtypes.ex40_instancefield_keyword.Q [data=@ch09_recordtypes.ex40_instancefield_keyword.Q, ordinal=0, params=0, fields=1]
+
+fn @ch09_recordtypes.ex40_instancefield_keyword.Q.p : (r : @ch09_recordtypes.ex40_instancefield_keyword.Q) → @ch09_recordtypes.ex40_instancefield_keyword.P {
+  bind
+  return %0 .[@ch09_recordtypes.ex40_instancefield_keyword.Q.p, 0]
+}
+
+fn @ch09_recordtypes.ex40_instancefield_keyword.p : {{r : @ch09_recordtypes.ex40_instancefield_keyword.Q}} → @ch09_recordtypes.ex40_instancefield_keyword.P {
+  return @ch09_recordtypes.ex40_instancefield_keyword.Q.p
+}
+
+fn @ch09_recordtypes.ex40_instancefield_keyword.use : {{_ : @ch09_recordtypes.ex40_instancefield_keyword.Q}} → @ch09_recordtypes.ex40_instancefield_keyword.P {
+  bind
+  return @ch09_recordtypes.ex40_instancefield_keyword.p (?0 %0)
+}
+
+?0 [token=84, frozen=false, kept=false] = λ (x) → ⟨%0 | []⟩

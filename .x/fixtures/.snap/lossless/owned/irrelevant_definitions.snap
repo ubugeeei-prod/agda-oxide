@@ -1,0 +1,300 @@
+== irrelevant_definitions.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..640
+    comment/pragma 0..27 "{-# OPTIONS --without-K #-}"
+    space/newline 27..28 "\n"
+    space/newline 28..29 "\n"
+    text/keyword 29..35 "module"
+    space/whitespace 35..36 " "
+    text/name 36..58 "irrelevant_definitions"
+    space/whitespace 58..59 " "
+    text/keyword 59..64 "where"
+    space/newline 64..65 "\n"
+    space/newline 65..66 "\n"
+    comment/line_comment 66..139 "-- A dotted definition is used only in irrelevant positions. Its clauses,"
+    space/newline 139..140 "\n"
+    comment/line_comment 140..212 "-- and the where block under them, can use other irrelevant definitions."
+    space/newline 212..213 "\n"
+    comment/line_comment 213..254 "-- Pinned Agda 2.8.0 accepts this module."
+    space/newline 254..255 "\n"
+    space/newline 255..256 "\n"
+    text/keyword 256..260 "data"
+    space/whitespace 260..261 " "
+    text/name 261..264 "\xe2\x8a\xa5"
+    space/whitespace 264..265 " "
+    text/colon 265..266 ":"
+    space/whitespace 266..267 " "
+    text/name 267..270 "Set"
+    space/whitespace 270..271 " "
+    text/keyword 271..276 "where"
+    space/newline 276..277 "\n"
+    space/newline 277..278 "\n"
+    text/keyword 278..284 "record"
+    space/whitespace 284..285 " "
+    text/name 285..288 "\xe2\x8a\xa4"
+    space/whitespace 288..289 " "
+    text/colon 289..290 ":"
+    space/whitespace 290..291 " "
+    text/name 291..294 "Set"
+    space/whitespace 294..295 " "
+    text/keyword 295..300 "where"
+    space/newline 300..301 "\n"
+    space/whitespace 301..303 "  "
+    text/keyword 303..314 "constructor"
+    space/whitespace 314..315 " "
+    text/name 315..317 "tt"
+    space/newline 317..318 "\n"
+    space/newline 318..319 "\n"
+    text/keyword 319..323 "data"
+    space/whitespace 323..324 " "
+    text/name 324..327 "Nat"
+    space/whitespace 327..328 " "
+    text/colon 328..329 ":"
+    space/whitespace 329..330 " "
+    text/name 330..333 "Set"
+    space/whitespace 333..334 " "
+    text/keyword 334..339 "where"
+    space/newline 339..340 "\n"
+    space/whitespace 340..342 "  "
+    text/name 342..346 "zero"
+    space/whitespace 346..347 " "
+    text/colon 347..348 ":"
+    space/whitespace 348..349 " "
+    text/name 349..352 "Nat"
+    space/newline 352..353 "\n"
+    space/whitespace 353..355 "  "
+    text/name 355..358 "suc"
+    space/whitespace 358..359 " "
+    text/colon 359..360 ":"
+    space/whitespace 360..361 " "
+    text/name 361..364 "Nat"
+    space/whitespace 364..365 " "
+    text/arrow 365..368 "\xe2\x86\x92"
+    space/whitespace 368..369 " "
+    text/name 369..372 "Nat"
+    space/newline 372..373 "\n"
+    space/newline 373..374 "\n"
+    text/keyword 374..383 "postulate"
+    space/newline 383..384 "\n"
+    space/whitespace 384..386 "  "
+    text/dot 386..387 "."
+    text/name 387..393 "assume"
+    space/whitespace 393..394 " "
+    text/colon 394..395 ":"
+    space/whitespace 395..396 " "
+    text/left_paren 396..397 "("
+    text/name 397..398 "A"
+    space/whitespace 398..399 " "
+    text/colon 399..400 ":"
+    space/whitespace 400..401 " "
+    text/name 401..404 "Set"
+    text/right_paren 404..405 ")"
+    space/whitespace 405..406 " "
+    text/arrow 406..409 "\xe2\x86\x92"
+    space/whitespace 409..410 " "
+    text/name 410..411 "A"
+    space/newline 411..412 "\n"
+    space/newline 412..413 "\n"
+    text/dot 413..414 "."
+    text/name 414..420 "absurd"
+    space/whitespace 420..421 " "
+    text/colon 421..422 ":"
+    space/whitespace 422..423 " "
+    text/name 423..426 "Nat"
+    space/whitespace 426..427 " "
+    text/arrow 427..430 "\xe2\x86\x92"
+    space/whitespace 430..431 " "
+    text/name 431..434 "\xe2\x8a\xa5"
+    space/newline 434..435 "\n"
+    text/name 435..441 "absurd"
+    space/whitespace 441..442 " "
+    text/name 442..446 "zero"
+    space/whitespace 446..447 " "
+    text/equals 447..448 "="
+    space/whitespace 448..449 " "
+    text/name 449..455 "assume"
+    space/whitespace 455..456 " "
+    text/name 456..459 "\xe2\x8a\xa5"
+    space/newline 459..460 "\n"
+    text/name 460..466 "absurd"
+    space/whitespace 466..467 " "
+    text/left_paren 467..468 "("
+    text/name 468..471 "suc"
+    space/whitespace 471..472 " "
+    text/name 472..473 "n"
+    text/right_paren 473..474 ")"
+    space/whitespace 474..475 " "
+    text/equals 475..476 "="
+    space/whitespace 476..477 " "
+    text/name 477..483 "absurd"
+    space/whitespace 483..484 " "
+    text/name 484..485 "n"
+    space/newline 485..486 "\n"
+    space/newline 486..487 "\n"
+    text/dot 487..488 "."
+    text/name 488..494 "nested"
+    space/whitespace 494..495 " "
+    text/colon 495..496 ":"
+    space/whitespace 496..497 " "
+    text/name 497..500 "\xe2\x8a\xa5"
+    space/newline 500..501 "\n"
+    text/name 501..507 "nested"
+    space/whitespace 507..508 " "
+    text/equals 508..509 "="
+    space/whitespace 509..510 " "
+    text/name 510..515 "inner"
+    space/newline 515..516 "\n"
+    space/whitespace 516..518 "  "
+    text/keyword 518..523 "where"
+    space/newline 523..524 "\n"
+    space/whitespace 524..528 "    "
+    text/name 528..533 "inner"
+    space/whitespace 533..534 " "
+    text/colon 534..535 ":"
+    space/whitespace 535..536 " "
+    text/name 536..539 "\xe2\x8a\xa5"
+    space/newline 539..540 "\n"
+    space/whitespace 540..544 "    "
+    text/name 544..549 "inner"
+    space/whitespace 549..550 " "
+    text/equals 550..551 "="
+    space/whitespace 551..552 " "
+    text/name 552..558 "assume"
+    space/whitespace 558..559 " "
+    text/name 559..562 "\xe2\x8a\xa5"
+    space/newline 562..563 "\n"
+    space/newline 563..564 "\n"
+    text/name 564..570 "ignore"
+    space/whitespace 570..571 " "
+    text/colon 571..572 ":"
+    space/whitespace 572..573 " "
+    text/dot 573..574 "."
+    text/name 574..577 "\xe2\x8a\xa5"
+    space/whitespace 577..578 " "
+    text/arrow 578..581 "\xe2\x86\x92"
+    space/whitespace 581..582 " "
+    text/name 582..585 "\xe2\x8a\xa4"
+    space/newline 585..586 "\n"
+    text/name 586..592 "ignore"
+    space/whitespace 592..593 " "
+    text/underscore 593..594 "_"
+    space/whitespace 594..595 " "
+    text/equals 595..596 "="
+    space/whitespace 596..597 " "
+    text/name 597..599 "tt"
+    space/newline 599..600 "\n"
+    space/newline 600..601 "\n"
+    text/name 601..605 "used"
+    space/whitespace 605..606 " "
+    text/colon 606..607 ":"
+    space/whitespace 607..608 " "
+    text/name 608..611 "\xe2\x8a\xa4"
+    space/newline 611..612 "\n"
+    text/name 612..616 "used"
+    space/whitespace 616..617 " "
+    text/equals 617..618 "="
+    space/whitespace 618..619 " "
+    text/name 619..625 "ignore"
+    space/whitespace 625..626 " "
+    text/left_paren 626..627 "("
+    text/name 627..633 "absurd"
+    space/whitespace 633..634 " "
+    text/name 634..638 "zero"
+    text/right_paren 638..639 ")"
+    space/newline 639..640 "\n"
+concrete
+  preamble
+    pragma anchor 0..27
+  module_header
+    name/ident 36..58
+  data anchor 256..260
+    name 261..264
+    type/ident 267..270
+    constructors
+  record anchor 278..284
+    name 285..288
+    type/ident 291..294
+    record_body
+      record_constructor anchor 303..314
+        name 315..317
+  data anchor 319..323
+    name 324..327
+    type/ident 330..333
+    constructors
+      signature explicit anchor 342..346
+        name 342..346
+        type/ident 349..352
+      signature explicit anchor 355..358
+        name 355..358
+        type/arrow 361..372
+          domain/ident 361..364
+          codomain/ident 369..372
+  block postulate anchor 374..383
+    signature explicit irrelevant anchor 386..387
+      name 387..393
+      type/pi 396..411
+        binding explicit
+          name 397..398
+          type/ident 401..404
+        body/ident 410..411
+  signature explicit irrelevant anchor 413..414
+    name 414..420
+    type/arrow 423..434
+      domain/ident 423..426
+      codomain/ident 431..434
+  clause anchor 435..441
+    lhs/raw_app 435..446
+      argument/ident 435..441
+      argument/ident 442..446
+    rhs/raw_app 449..459
+      argument/ident 449..455
+      argument/ident 456..459
+  clause anchor 460..466
+    lhs/raw_app 460..474
+      argument/ident 460..466
+      argument/paren 467..474
+        body/raw_app 468..473
+          argument/ident 468..471
+          argument/ident 472..473
+    rhs/raw_app 477..485
+      argument/ident 477..483
+      argument/ident 484..485
+  signature explicit irrelevant anchor 487..488
+    name 488..494
+    type/ident 497..500
+  clause anchor 501..507
+    lhs/ident 501..507
+    rhs/ident 510..515
+    where
+      signature explicit anchor 528..533
+        name 528..533
+        type/ident 536..539
+      clause anchor 544..549
+        lhs/ident 544..549
+        rhs/raw_app 552..562
+          argument/ident 552..558
+          argument/ident 559..562
+  signature explicit anchor 564..570
+    name 564..570
+    type/arrow 573..585
+      domain/dot 573..577
+        body/ident 574..577
+      codomain/ident 582..585
+  clause anchor 586..592
+    lhs/raw_app 586..594
+      argument/ident 586..592
+      argument/underscore 593..594
+    rhs/ident 597..599
+  signature explicit anchor 601..605
+    name 601..605
+    type/ident 608..611
+  clause anchor 612..616
+    lhs/ident 612..616
+    rhs/raw_app 619..639
+      argument/ident 619..625
+      argument/paren 626..639
+        body/raw_app 627..638
+          argument/ident 627..633
+          argument/ident 634..638

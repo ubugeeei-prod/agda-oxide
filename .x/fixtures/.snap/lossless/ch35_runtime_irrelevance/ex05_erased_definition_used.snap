@@ -1,0 +1,100 @@
+== features/ch35_runtime_irrelevance/ex05_erased_definition_used.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..384
+    comment/pragma 0..25 "{-# OPTIONS --erasure #-}"
+    space/newline 25..26 "\n"
+    comment/line_comment 26..76 "-- feature: runtime_irrelevance/erased_definitions"
+    space/newline 76..77 "\n"
+    comment/line_comment 77..94 "-- expect: reject"
+    space/newline 94..95 "\n"
+    comment/line_comment 95..171 "-- agda-error: Identifier spec is declared erased, so it cannot be used here"
+    space/newline 171..172 "\n"
+    comment/line_comment 172..223 "-- An erased definition cannot be used at run time."
+    space/newline 223..224 "\n"
+    text/keyword 224..230 "module"
+    space/whitespace 230..231 " "
+    text/name 231..255 "ch35_runtime_irrelevance"
+    text/dot 255..256 "."
+    text/name 256..283 "ex05_erased_definition_used"
+    space/whitespace 283..284 " "
+    text/keyword 284..289 "where"
+    space/newline 289..290 "\n"
+    space/newline 290..291 "\n"
+    text/keyword 291..295 "open"
+    space/whitespace 295..296 " "
+    text/keyword 296..302 "import"
+    space/whitespace 302..303 " "
+    text/name 303..307 "Agda"
+    text/dot 307..308 "."
+    text/name 308..315 "Builtin"
+    text/dot 315..316 "."
+    text/name 316..319 "Nat"
+    space/newline 319..320 "\n"
+    space/newline 320..321 "\n"
+    text/at 321..322 "@"
+    text/decimal 322..323 "0"
+    space/whitespace 323..324 " "
+    text/name 324..328 "spec"
+    space/whitespace 328..329 " "
+    text/colon 329..330 ":"
+    space/whitespace 330..331 " "
+    text/name 331..334 "Nat"
+    space/whitespace 334..335 " "
+    text/arrow 335..338 "\xe2\x86\x92"
+    space/whitespace 338..339 " "
+    text/name 339..342 "Nat"
+    space/newline 342..343 "\n"
+    text/name 343..347 "spec"
+    space/whitespace 347..348 " "
+    text/name 348..349 "n"
+    space/whitespace 349..350 " "
+    text/equals 350..351 "="
+    space/whitespace 351..352 " "
+    text/name 352..353 "n"
+    space/newline 353..354 "\n"
+    space/newline 354..355 "\n"
+    text/name 355..358 "run"
+    space/whitespace 358..359 " "
+    text/colon 359..360 ":"
+    space/whitespace 360..361 " "
+    text/name 361..364 "Nat"
+    space/whitespace 364..365 " "
+    text/arrow 365..368 "\xe2\x86\x92"
+    space/whitespace 368..369 " "
+    text/name 369..372 "Nat"
+    space/newline 372..373 "\n"
+    text/name 373..376 "run"
+    space/whitespace 376..377 " "
+    text/equals 377..378 "="
+    space/whitespace 378..379 " "
+    text/name 379..383 "spec"
+    space/newline 383..384 "\n"
+concrete
+  preamble
+    pragma anchor 0..25
+  module_header
+    name/ident 231..283
+  open_import anchor 291..295
+    module/ident 303..319
+  signature explicit anchor 321..322
+    erasure 321..322
+    quantity 322..323
+    name 324..328
+    type/arrow 331..342
+      domain/ident 331..334
+      codomain/ident 339..342
+  clause anchor 343..347
+    lhs/raw_app 343..349
+      argument/ident 343..347
+      argument/ident 348..349
+    rhs/ident 352..353
+  signature explicit anchor 355..358
+    name 355..358
+    type/arrow 361..372
+      domain/ident 361..364
+      codomain/ident 369..372
+  clause anchor 373..376
+    lhs/ident 373..376
+    rhs/ident 379..383

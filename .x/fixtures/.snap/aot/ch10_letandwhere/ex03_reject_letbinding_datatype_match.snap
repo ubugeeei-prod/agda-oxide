@@ -1,0 +1,3 @@
+== features/ch10_letandwhere/ex03_reject_letbinding_datatype_match.agda
+exit 1
+features/ch10_letandwhere/ex03_reject_letbinding_datatype_match.agda:13:9: typing: not a valid let binding

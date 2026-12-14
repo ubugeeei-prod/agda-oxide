@@ -1,0 +1,3 @@
+== features/ch17_patternsynonyms/ex03_reject_ill_typed_expansion.agda
+exit 1
+features/ch17_patternsynonyms/ex03_reject_ill_typed_expansion.agda:14:4: typing: too many arguments in a constructor pattern

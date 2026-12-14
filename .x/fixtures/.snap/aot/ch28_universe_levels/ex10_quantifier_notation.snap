@@ -1,0 +1,3 @@
+== features/ch28_universe_levels/ex10_quantifier_notation.agda
+exit 1
+features/ch28_universe_levels/ex10_quantifier_notation.agda:1:1: native: expected a top-level main

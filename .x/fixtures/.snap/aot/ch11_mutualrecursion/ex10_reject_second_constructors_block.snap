@@ -1,0 +1,3 @@
+== features/ch11_mutualrecursion/ex10_reject_second_constructors_block.agda
+exit 1
+features/ch11_mutualrecursion/ex10_reject_second_constructors_block.agda:14:6: typing: duplicate definition of module Colour

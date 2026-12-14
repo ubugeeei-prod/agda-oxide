@@ -1,0 +1,200 @@
+== features/ch29_sort_system/ex08_function_sorts.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..550
+    comment/pragma 0..22 "{-# OPTIONS --prop #-}"
+    space/newline 22..23 "\n"
+    comment/line_comment 23..54 "-- feature: sort_system/funsort"
+    space/newline 54..55 "\n"
+    comment/line_comment 55..72 "-- expect: accept"
+    space/newline 72..73 "\n"
+    comment/line_comment 73..143 "-- `funSort` computes the sort of a function type from its parts: into"
+    space/newline 143..144 "\n"
+    comment/line_comment 144..215 "-- Prop is Prop, between Sets is the join, and anything into `Set\xcf\x89` is"
+    space/newline 215..216 "\n"
+    comment/line_comment 216..230 "-- in `Set\xcf\x89`."
+    space/newline 230..231 "\n"
+    text/keyword 231..237 "module"
+    space/whitespace 237..238 " "
+    text/name 238..254 "ch29_sort_system"
+    text/dot 254..255 "."
+    text/name 255..274 "ex08_function_sorts"
+    space/whitespace 274..275 " "
+    text/keyword 275..280 "where"
+    space/newline 280..281 "\n"
+    space/newline 281..282 "\n"
+    text/keyword 282..286 "open"
+    space/whitespace 286..287 " "
+    text/keyword 287..293 "import"
+    space/whitespace 293..294 " "
+    text/name 294..298 "Agda"
+    text/dot 298..299 "."
+    text/name 299..308 "Primitive"
+    space/newline 308..309 "\n"
+    text/keyword 309..313 "open"
+    space/whitespace 313..314 " "
+    text/keyword 314..320 "import"
+    space/whitespace 320..321 " "
+    text/name 321..325 "Agda"
+    text/dot 325..326 "."
+    text/name 326..333 "Builtin"
+    text/dot 333..334 "."
+    text/name 334..337 "Nat"
+    space/newline 337..338 "\n"
+    space/newline 338..339 "\n"
+    text/keyword 339..343 "data"
+    space/whitespace 343..344 " "
+    text/name 344..347 "\xe2\x8a\xa5"
+    space/whitespace 347..348 " "
+    text/colon 348..349 ":"
+    space/whitespace 349..350 " "
+    text/name 350..354 "Prop"
+    space/whitespace 354..355 " "
+    text/keyword 355..360 "where"
+    space/newline 360..361 "\n"
+    space/newline 361..362 "\n"
+    text/name 362..369 "not-nat"
+    space/whitespace 369..370 " "
+    text/colon 370..371 ":"
+    space/whitespace 371..372 " "
+    text/name 372..376 "Prop"
+    space/newline 376..377 "\n"
+    text/name 377..384 "not-nat"
+    space/whitespace 384..385 " "
+    text/equals 385..386 "="
+    space/whitespace 386..387 " "
+    text/name 387..390 "Nat"
+    space/whitespace 390..391 " "
+    text/arrow 391..394 "\xe2\x86\x92"
+    space/whitespace 394..395 " "
+    text/name 395..398 "\xe2\x8a\xa5"
+    space/newline 398..399 "\n"
+    space/newline 399..400 "\n"
+    text/name 400..404 "join"
+    space/whitespace 404..405 " "
+    text/colon 405..406 ":"
+    space/whitespace 406..407 " "
+    text/name 407..413 "Set\xe2\x82\x81"
+    space/newline 413..414 "\n"
+    text/name 414..418 "join"
+    space/whitespace 418..419 " "
+    text/equals 419..420 "="
+    space/whitespace 420..421 " "
+    text/name 421..424 "Nat"
+    space/whitespace 424..425 " "
+    text/arrow 425..428 "\xe2\x86\x92"
+    space/whitespace 428..429 " "
+    text/name 429..432 "Set"
+    space/newline 432..433 "\n"
+    space/newline 433..434 "\n"
+    text/name 434..439 "large"
+    space/whitespace 439..440 " "
+    text/colon 440..441 ":"
+    space/whitespace 441..442 " "
+    text/name 442..447 "Set\xcf\x89"
+    space/newline 447..448 "\n"
+    text/name 448..453 "large"
+    space/whitespace 453..454 " "
+    text/equals 454..455 "="
+    space/whitespace 455..456 " "
+    text/name 456..459 "Nat"
+    space/whitespace 459..460 " "
+    text/arrow 460..463 "\xe2\x86\x92"
+    space/whitespace 463..464 " "
+    text/left_paren 464..465 "("
+    text/name 465..468 "\xe2\x84\x93"
+    space/whitespace 468..469 " "
+    text/colon 469..470 ":"
+    space/whitespace 470..471 " "
+    text/name 471..476 "Level"
+    text/right_paren 476..477 ")"
+    space/whitespace 477..478 " "
+    text/arrow 478..481 "\xe2\x86\x92"
+    space/whitespace 481..482 " "
+    text/name 482..485 "Set"
+    space/whitespace 485..486 " "
+    text/name 486..489 "\xe2\x84\x93"
+    space/newline 489..490 "\n"
+    space/newline 490..491 "\n"
+    text/name 491..501 "from-large"
+    space/whitespace 501..502 " "
+    text/colon 502..503 ":"
+    space/whitespace 503..504 " "
+    text/name 504..512 "Set\xcf\x89\xe2\x82\x81"
+    space/newline 512..513 "\n"
+    text/name 513..523 "from-large"
+    space/whitespace 523..524 " "
+    text/equals 524..525 "="
+    space/whitespace 525..526 " "
+    text/left_paren 526..527 "("
+    text/name 527..528 "A"
+    space/whitespace 528..529 " "
+    text/colon 529..530 ":"
+    space/whitespace 530..531 " "
+    text/name 531..536 "Set\xcf\x89"
+    text/right_paren 536..537 ")"
+    space/whitespace 537..538 " "
+    text/arrow 538..541 "\xe2\x86\x92"
+    space/whitespace 541..542 " "
+    text/name 542..543 "A"
+    space/whitespace 543..544 " "
+    text/arrow 544..547 "\xe2\x86\x92"
+    space/whitespace 547..548 " "
+    text/name 548..549 "A"
+    space/newline 549..550 "\n"
+concrete
+  preamble
+    pragma anchor 0..22
+  module_header
+    name/ident 238..274
+  open_import anchor 282..286
+    module/ident 294..308
+  open_import anchor 309..313
+    module/ident 321..337
+  data anchor 339..343
+    name 344..347
+    type/ident 350..354
+    constructors
+  signature explicit anchor 362..369
+    name 362..369
+    type/ident 372..376
+  clause anchor 377..384
+    lhs/ident 377..384
+    rhs/arrow 387..398
+      domain/ident 387..390
+      codomain/ident 395..398
+  signature explicit anchor 400..404
+    name 400..404
+    type/ident 407..413
+  clause anchor 414..418
+    lhs/ident 414..418
+    rhs/arrow 421..432
+      domain/ident 421..424
+      codomain/ident 429..432
+  signature explicit anchor 434..439
+    name 434..439
+    type/ident 442..447
+  clause anchor 448..453
+    lhs/ident 448..453
+    rhs/arrow 456..489
+      domain/ident 456..459
+      codomain/pi 464..489
+        binding explicit
+          name 465..468
+          type/ident 471..476
+        body/raw_app 482..489
+          argument/ident 482..485
+          argument/ident 486..489
+  signature explicit anchor 491..501
+    name 491..501
+    type/ident 504..512
+  clause anchor 513..523
+    lhs/ident 513..523
+    rhs/pi 526..549
+      binding explicit
+        name 527..528
+        type/ident 531..536
+      body/arrow 542..549
+        domain/ident 542..543
+        codomain/ident 548..549

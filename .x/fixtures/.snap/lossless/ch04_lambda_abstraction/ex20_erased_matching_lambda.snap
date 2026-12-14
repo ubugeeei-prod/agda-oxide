@@ -1,0 +1,138 @@
+== features/ch04_lambda_abstraction/ex20_erased_matching_lambda.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..502
+    comment/pragma 0..25 "{-# OPTIONS --erasure #-}"
+    space/newline 25..26 "\n"
+    comment/line_comment 26..71 "-- feature: lambda_abstraction/pattern lambda"
+    space/newline 71..72 "\n"
+    comment/line_comment 72..89 "-- expect: accept"
+    space/newline 89..90 "\n"
+    comment/line_comment 90..176 "-- note: adapted from the Agda user manual (lambda-abstraction.lagda.rst), MIT license"
+    space/newline 176..177 "\n"
+    comment/line_comment 177..235 "-- note: Copyright (c) 2005-2025 remains with the authors."
+    space/newline 235..236 "\n"
+    text/keyword 236..242 "module"
+    space/whitespace 242..243 " "
+    text/name 243..266 "ch04_lambda_abstraction"
+    text/dot 266..267 "."
+    text/name 267..294 "ex20_erased_matching_lambda"
+    space/whitespace 294..295 " "
+    text/keyword 295..300 "where"
+    space/newline 300..301 "\n"
+    space/newline 301..302 "\n"
+    comment/line_comment 302..370 "-- Writing `@0` or `@erased` before a pattern lambda makes the whole"
+    space/newline 370..371 "\n"
+    comment/line_comment 371..402 "-- generated definition erased."
+    space/newline 402..403 "\n"
+    space/newline 403..404 "\n"
+    text/at 404..405 "@"
+    text/decimal 405..406 "0"
+    space/whitespace 406..407 " "
+    text/underscore 407..408 "_"
+    space/whitespace 408..409 " "
+    text/colon 409..410 ":"
+    space/whitespace 410..411 " "
+    text/at 411..412 "@"
+    text/decimal 412..413 "0"
+    space/whitespace 413..414 " "
+    text/name 414..417 "Set"
+    space/whitespace 417..418 " "
+    text/arrow 418..421 "\xe2\x86\x92"
+    space/whitespace 421..422 " "
+    text/name 422..425 "Set"
+    space/newline 425..426 "\n"
+    text/underscore 426..427 "_"
+    space/whitespace 427..428 " "
+    text/equals 428..429 "="
+    space/whitespace 429..430 " "
+    text/lambda 430..432 "\xce\xbb"
+    space/whitespace 432..433 " "
+    text/at 433..434 "@"
+    text/decimal 434..435 "0"
+    space/whitespace 435..436 " "
+    text/left_brace 436..437 "{"
+    space/whitespace 437..438 " "
+    text/name 438..439 "A"
+    space/whitespace 439..440 " "
+    text/arrow 440..443 "\xe2\x86\x92"
+    space/whitespace 443..444 " "
+    text/name 444..445 "A"
+    space/whitespace 445..446 " "
+    text/right_brace 446..447 "}"
+    space/newline 447..448 "\n"
+    space/newline 448..449 "\n"
+    text/at 449..450 "@"
+    text/decimal 450..451 "0"
+    space/whitespace 451..452 " "
+    text/underscore 452..453 "_"
+    space/whitespace 453..454 " "
+    text/colon 454..455 ":"
+    space/whitespace 455..456 " "
+    text/at 456..457 "@"
+    text/decimal 457..458 "0"
+    space/whitespace 458..459 " "
+    text/name 459..462 "Set"
+    space/whitespace 462..463 " "
+    text/arrow 463..466 "\xe2\x86\x92"
+    space/whitespace 466..467 " "
+    text/name 467..470 "Set"
+    space/newline 470..471 "\n"
+    text/underscore 471..472 "_"
+    space/whitespace 472..473 " "
+    text/equals 473..474 "="
+    space/whitespace 474..475 " "
+    text/lambda 475..477 "\xce\xbb"
+    space/whitespace 477..478 " "
+    text/at 478..479 "@"
+    text/name 479..485 "erased"
+    space/whitespace 485..486 " "
+    text/keyword 486..491 "where"
+    space/newline 491..492 "\n"
+    space/whitespace 492..494 "  "
+    text/name 494..495 "A"
+    space/whitespace 495..496 " "
+    text/arrow 496..499 "\xe2\x86\x92"
+    space/whitespace 499..500 " "
+    text/name 500..501 "A"
+    space/newline 501..502 "\n"
+concrete
+  preamble
+    pragma anchor 0..25
+  module_header
+    name/ident 243..294
+  signature explicit anchor 404..405
+    erasure 404..405
+    quantity 405..406
+    name 407..408
+    type/erased_arrow 411..425
+      erasure 411..412
+      quantity 412..413
+      domain/ident 414..417
+      codomain/ident 422..425
+  clause anchor 426..427
+    lhs/underscore 426..427
+    rhs/ext_lambda 430..447
+      erasure 433..434
+      quantity 434..435
+      lambda_clause
+        pattern/ident 438..439
+        body/ident 444..445
+  signature explicit anchor 449..450
+    erasure 449..450
+    quantity 450..451
+    name 452..453
+    type/erased_arrow 456..470
+      erasure 456..457
+      quantity 457..458
+      domain/ident 459..462
+      codomain/ident 467..470
+  clause anchor 471..472
+    lhs/underscore 471..472
+    rhs/ext_lambda 475..501
+      erasure 478..479
+      quantity 479..485
+      lambda_clause
+        pattern/ident 494..495
+        body/ident 500..501

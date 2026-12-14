@@ -1,0 +1,34 @@
+== rejected/builtins/natural_axiom.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..141
+    comment/line_comment 0..66 "-- Pinned Agda 2.8.0 rejects this module with [BuiltinMustBeData]."
+    space/newline 66..67 "\n"
+    space/newline 67..68 "\n"
+    text/keyword 68..74 "module"
+    space/whitespace 74..75 " "
+    text/name 75..88 "natural_axiom"
+    space/whitespace 88..89 " "
+    text/keyword 89..94 "where"
+    space/newline 94..95 "\n"
+    space/newline 95..96 "\n"
+    text/keyword 96..105 "postulate"
+    space/whitespace 105..106 " "
+    text/name 106..107 "N"
+    space/whitespace 107..108 " "
+    text/colon 108..109 ":"
+    space/whitespace 109..110 " "
+    text/name 110..113 "Set"
+    space/newline 113..114 "\n"
+    space/newline 114..115 "\n"
+    comment/pragma 115..140 "{-# BUILTIN NATURAL N #-}"
+    space/newline 140..141 "\n"
+concrete
+  module_header
+    name/ident 75..88
+  block postulate anchor 96..105
+    signature explicit anchor 106..107
+      name 106..107
+      type/ident 110..113
+  pragma anchor 115..140

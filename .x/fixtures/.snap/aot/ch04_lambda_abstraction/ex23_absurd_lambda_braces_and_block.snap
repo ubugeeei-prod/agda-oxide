@@ -1,0 +1,3 @@
+== features/ch04_lambda_abstraction/ex23_absurd_lambda_braces_and_block.agda
+exit 1
+features/ch04_lambda_abstraction/ex23_absurd_lambda_braces_and_block.agda:1:1: native: expected a top-level main

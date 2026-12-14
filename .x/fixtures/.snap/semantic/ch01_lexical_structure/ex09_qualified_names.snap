@@ -1,0 +1,18 @@
+== features/ch01_lexical_structure/ex09_qualified_names.agda
+exit 0
+agx-ir hir v2
+module ch01_lexical_structure.ex09_qualified_names [bytes=440, own=4, checked=4]
+
+data @ch01_lexical_structure.ex09_qualified_names.Outer.Inner.Unit : Set[@lzero] [params=0, indices=0, eta=false, defined=true] {
+  constructors [#ch01_lexical_structure.ex09_qualified_names.Outer.Inner.unit]
+}
+
+ctor #ch01_lexical_structure.ex09_qualified_names.Outer.Inner.unit : @ch01_lexical_structure.ex09_qualified_names.Outer.Inner.Unit [data=@ch01_lexical_structure.ex09_qualified_names.Outer.Inner.Unit, ordinal=0, params=0, fields=0]
+
+fn @ch01_lexical_structure.ex09_qualified_names.value : @ch01_lexical_structure.ex09_qualified_names.Outer.Inner.Unit {
+  return #ch01_lexical_structure.ex09_qualified_names.Outer.Inner.unit
+}
+
+fn @ch01_lexical_structure.ex09_qualified_names.viaDatatypeModule : @ch01_lexical_structure.ex09_qualified_names.Outer.Inner.Unit {
+  return #ch01_lexical_structure.ex09_qualified_names.Outer.Inner.unit
+}

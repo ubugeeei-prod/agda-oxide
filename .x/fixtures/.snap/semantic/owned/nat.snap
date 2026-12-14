@@ -1,0 +1,26 @@
+== nat.agda
+exit 0
+agx-ir hir v2
+module nat [bytes=238, own=6, checked=6]
+
+data @nat.Nat : Set[@lzero] [params=0, indices=0, eta=false, defined=true] {
+  constructors [#nat.zero, #nat.suc]
+}
+
+ctor #nat.zero : @nat.Nat [data=@nat.Nat, ordinal=0, params=0, fields=0]
+
+ctor #nat.suc : (_ : @nat.Nat) → @nat.Nat [data=@nat.Nat, ordinal=1, params=0, fields=1]
+
+fn @nat.one : @nat.Nat {
+  return #nat.suc #nat.zero
+}
+
+fn @nat.identity : (A : Set[@lzero]) → (_ : %0) → %1 {
+  bind
+  bind
+  return %0
+}
+
+fn @nat.one-again : @nat.Nat {
+  return @nat.identity @nat.Nat @nat.one
+}

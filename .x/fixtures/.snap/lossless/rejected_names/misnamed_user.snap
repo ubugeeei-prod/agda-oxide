@@ -1,0 +1,24 @@
+== rejected/names/misnamed_user.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..115
+    comment/line_comment 0..69 "-- Pinned Agda 2.8.0 rejects this module with [ModuleNameUnexpected]."
+    space/newline 69..70 "\n"
+    space/newline 70..71 "\n"
+    text/keyword 71..77 "module"
+    space/whitespace 77..78 " "
+    text/name 78..91 "misnamed_user"
+    space/whitespace 91..92 " "
+    text/keyword 92..97 "where"
+    space/newline 97..98 "\n"
+    space/newline 98..99 "\n"
+    text/keyword 99..105 "import"
+    space/whitespace 105..106 " "
+    text/name 106..114 "misnamed"
+    space/newline 114..115 "\n"
+concrete
+  module_header
+    name/ident 78..91
+  import anchor 99..105
+    module/ident 106..114

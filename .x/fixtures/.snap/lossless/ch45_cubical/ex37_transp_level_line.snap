@@ -1,0 +1,155 @@
+== features/ch45_cubical/ex37_transp_level_line.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..496
+    comment/pragma 0..25 "{-# OPTIONS --cubical #-}"
+    space/newline 25..26 "\n"
+    comment/line_comment 26..55 "-- feature: cubical/transport"
+    space/newline 55..56 "\n"
+    comment/line_comment 56..73 "-- expect: accept"
+    space/newline 73..74 "\n"
+    text/keyword 74..80 "module"
+    space/whitespace 80..81 " "
+    text/name 81..93 "ch45_cubical"
+    text/dot 93..94 "."
+    text/name 94..116 "ex37_transp_level_line"
+    space/whitespace 116..117 " "
+    text/keyword 117..122 "where"
+    space/newline 122..123 "\n"
+    space/newline 123..124 "\n"
+    comment/line_comment 124..192 "-- Transport along a line of universes is the identity even when the"
+    space/newline 192..193 "\n"
+    comment/line_comment 193..266 "-- level varies along the line. Under a path between two levels this puts"
+    space/newline 266..267 "\n"
+    comment/line_comment 267..327 "-- `Set` in `Set`, which is why such a path cannot be built."
+    space/newline 327..328 "\n"
+    space/newline 328..329 "\n"
+    text/keyword 329..333 "open"
+    space/whitespace 333..334 " "
+    text/keyword 334..340 "import"
+    space/whitespace 340..341 " "
+    text/name 341..353 "ch45_cubical"
+    text/dot 353..354 "."
+    text/name 354..370 "ex01_path_basics"
+    space/newline 370..371 "\n"
+    space/newline 371..372 "\n"
+    text/keyword 372..378 "module"
+    space/whitespace 378..379 " "
+    text/underscore 379..380 "_"
+    space/whitespace 380..381 " "
+    text/left_paren 381..382 "("
+    text/name 382..383 "p"
+    space/whitespace 383..384 " "
+    text/colon 384..385 ":"
+    space/whitespace 385..386 " "
+    text/name 386..390 "lsuc"
+    space/whitespace 390..391 " "
+    text/name 391..396 "lzero"
+    space/whitespace 396..397 " "
+    text/name 397..400 "\xe2\x89\xa1"
+    space/whitespace 400..401 " "
+    text/name 401..406 "lzero"
+    text/right_paren 406..407 ")"
+    space/whitespace 407..408 " "
+    text/keyword 408..413 "where"
+    space/newline 413..414 "\n"
+    space/whitespace 414..416 "  "
+    text/name 416..417 "U"
+    space/whitespace 417..418 " "
+    text/colon 418..419 ":"
+    space/whitespace 419..420 " "
+    text/name 420..423 "Set"
+    space/newline 423..424 "\n"
+    space/whitespace 424..426 "  "
+    text/name 426..427 "U"
+    space/whitespace 427..428 " "
+    text/equals 428..429 "="
+    space/whitespace 429..430 " "
+    text/name 430..436 "transp"
+    space/whitespace 436..437 " "
+    text/left_paren 437..438 "("
+    text/lambda 438..440 "\xce\xbb"
+    space/whitespace 440..441 " "
+    text/name 441..442 "i"
+    space/whitespace 442..443 " "
+    text/arrow 443..446 "\xe2\x86\x92"
+    space/whitespace 446..447 " "
+    text/name 447..450 "Set"
+    space/whitespace 450..451 " "
+    text/left_paren 451..452 "("
+    text/name 452..453 "p"
+    space/whitespace 453..454 " "
+    text/name 454..455 "i"
+    text/right_paren 455..456 ")"
+    text/right_paren 456..457 ")"
+    space/whitespace 457..458 " "
+    text/name 458..460 "i0"
+    space/whitespace 460..461 " "
+    text/name 461..464 "Set"
+    space/newline 464..465 "\n"
+    space/newline 465..466 "\n"
+    space/whitespace 466..468 "  "
+    text/name 468..471 "inU"
+    space/whitespace 471..472 " "
+    text/colon 472..473 ":"
+    space/whitespace 473..474 " "
+    text/name 474..477 "Set"
+    space/whitespace 477..478 " "
+    text/arrow 478..481 "\xe2\x86\x92"
+    space/whitespace 481..482 " "
+    text/name 482..483 "U"
+    space/newline 483..484 "\n"
+    space/whitespace 484..486 "  "
+    text/name 486..489 "inU"
+    space/whitespace 489..490 " "
+    text/name 490..491 "A"
+    space/whitespace 491..492 " "
+    text/equals 492..493 "="
+    space/whitespace 493..494 " "
+    text/name 494..495 "A"
+    space/newline 495..496 "\n"
+concrete
+  preamble
+    pragma anchor 0..25
+  module_header
+    name/ident 81..116
+  open_import anchor 329..333
+    module/ident 341..370
+  module anchor 372..378
+    binding explicit
+      name 382..383
+      type/raw_app 386..406
+        argument/ident 386..390
+        argument/ident 391..396
+        argument/ident 397..400
+        argument/ident 401..406
+    signature explicit anchor 416..417
+      name 416..417
+      type/ident 420..423
+    clause anchor 426..427
+      lhs/ident 426..427
+      rhs/raw_app 430..464
+        argument/ident 430..436
+        argument/paren 437..457
+          body/lambda 438..456
+            binding explicit
+              name 441..442
+            body/raw_app 447..456
+              argument/ident 447..450
+              argument/paren 451..456
+                body/raw_app 452..455
+                  argument/ident 452..453
+                  argument/ident 454..455
+        argument/ident 458..460
+        argument/ident 461..464
+    signature explicit anchor 468..471
+      name 468..471
+      type/arrow 474..483
+        domain/ident 474..477
+        codomain/ident 482..483
+    clause anchor 486..489
+      lhs/raw_app 486..491
+        argument/ident 486..489
+        argument/ident 490..491
+      rhs/ident 494..495

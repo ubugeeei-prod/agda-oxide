@@ -1,0 +1,3 @@
+== features/ch21_opaquedefinitions/ex09_clause_without_layout.agda
+exit 1
+features/ch21_opaquedefinitions/ex09_clause_without_layout.agda:1:1: native: expected a top-level main

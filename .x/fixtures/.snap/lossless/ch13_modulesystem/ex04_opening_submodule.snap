@@ -1,0 +1,173 @@
+== features/ch13_modulesystem/ex04_opening_submodule.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..457
+    comment/line_comment 0..32 "-- feature: module_system/basics"
+    space/newline 32..33 "\n"
+    comment/line_comment 33..50 "-- expect: accept"
+    space/newline 50..51 "\n"
+    comment/line_comment 51..122 "-- note: adapted from the Agda user manual (module-system), MIT license"
+    space/newline 122..123 "\n"
+    text/keyword 123..129 "module"
+    space/whitespace 129..130 " "
+    text/name 130..147 "ch13_modulesystem"
+    text/dot 147..148 "."
+    text/name 148..170 "ex04_opening_submodule"
+    space/whitespace 170..171 " "
+    text/keyword 171..176 "where"
+    space/newline 176..177 "\n"
+    space/newline 177..178 "\n"
+    comment/line_comment 178..252 "-- `open B` adds short names for B's definitions; the qualified names stay"
+    space/newline 252..253 "\n"
+    comment/line_comment 253..270 "-- available too."
+    space/newline 270..271 "\n"
+    space/newline 271..272 "\n"
+    text/keyword 272..276 "open"
+    space/whitespace 276..277 " "
+    text/keyword 277..283 "import"
+    space/whitespace 283..284 " "
+    text/name 284..288 "Agda"
+    text/dot 288..289 "."
+    text/name 289..296 "Builtin"
+    text/dot 296..297 "."
+    text/name 297..300 "Nat"
+    space/newline 300..301 "\n"
+    text/keyword 301..305 "open"
+    space/whitespace 305..306 " "
+    text/keyword 306..312 "import"
+    space/whitespace 312..313 " "
+    text/name 313..317 "Agda"
+    text/dot 317..318 "."
+    text/name 318..325 "Builtin"
+    text/dot 325..326 "."
+    text/name 326..334 "Equality"
+    space/newline 334..335 "\n"
+    space/newline 335..336 "\n"
+    text/keyword 336..342 "module"
+    space/whitespace 342..343 " "
+    text/name 343..344 "B"
+    space/whitespace 344..345 " "
+    text/keyword 345..350 "where"
+    space/newline 350..351 "\n"
+    space/whitespace 351..353 "  "
+    text/name 353..354 "f"
+    space/whitespace 354..355 " "
+    text/colon 355..356 ":"
+    space/whitespace 356..357 " "
+    text/name 357..360 "Nat"
+    space/whitespace 360..361 " "
+    text/arrow 361..364 "\xe2\x86\x92"
+    space/whitespace 364..365 " "
+    text/name 365..368 "Nat"
+    space/newline 368..369 "\n"
+    space/whitespace 369..371 "  "
+    text/name 371..372 "f"
+    space/whitespace 372..373 " "
+    text/name 373..374 "n"
+    space/whitespace 374..375 " "
+    text/equals 375..376 "="
+    space/whitespace 376..377 " "
+    text/name 377..380 "suc"
+    space/whitespace 380..381 " "
+    text/name 381..382 "n"
+    space/newline 382..383 "\n"
+    space/newline 383..384 "\n"
+    text/keyword 384..388 "open"
+    space/whitespace 388..389 " "
+    text/name 389..390 "B"
+    space/newline 390..391 "\n"
+    space/newline 391..392 "\n"
+    text/name 392..394 "ff"
+    space/whitespace 394..395 " "
+    text/colon 395..396 ":"
+    space/whitespace 396..397 " "
+    text/name 397..400 "Nat"
+    space/whitespace 400..401 " "
+    text/arrow 401..404 "\xe2\x86\x92"
+    space/whitespace 404..405 " "
+    text/name 405..408 "Nat"
+    space/newline 408..409 "\n"
+    text/name 409..411 "ff"
+    space/whitespace 411..412 " "
+    text/name 412..413 "x"
+    space/whitespace 413..414 " "
+    text/equals 414..415 "="
+    space/whitespace 415..416 " "
+    text/name 416..417 "f"
+    space/whitespace 417..418 " "
+    text/left_paren 418..419 "("
+    text/name 419..420 "B"
+    text/dot 420..421 "."
+    text/name 421..422 "f"
+    space/whitespace 422..423 " "
+    text/name 423..424 "x"
+    text/right_paren 424..425 ")"
+    space/newline 425..426 "\n"
+    space/newline 426..427 "\n"
+    text/name 427..431 "same"
+    space/whitespace 431..432 " "
+    text/colon 432..433 ":"
+    space/whitespace 433..434 " "
+    text/name 434..436 "ff"
+    space/whitespace 436..437 " "
+    text/decimal 437..438 "0"
+    space/whitespace 438..439 " "
+    text/name 439..442 "\xe2\x89\xa1"
+    space/whitespace 442..443 " "
+    text/decimal 443..444 "2"
+    space/newline 444..445 "\n"
+    text/name 445..449 "same"
+    space/whitespace 449..450 " "
+    text/equals 450..451 "="
+    space/whitespace 451..452 " "
+    text/name 452..456 "refl"
+    space/newline 456..457 "\n"
+concrete
+  module_header
+    name/ident 130..170
+  open_import anchor 272..276
+    module/ident 284..300
+  open_import anchor 301..305
+    module/ident 313..334
+  module anchor 336..342
+    name/ident 343..344
+    signature explicit anchor 353..354
+      name 353..354
+      type/arrow 357..368
+        domain/ident 357..360
+        codomain/ident 365..368
+    clause anchor 371..372
+      lhs/raw_app 371..374
+        argument/ident 371..372
+        argument/ident 373..374
+      rhs/raw_app 377..382
+        argument/ident 377..380
+        argument/ident 381..382
+  open anchor 384..388
+    module/ident 389..390
+  signature explicit anchor 392..394
+    name 392..394
+    type/arrow 397..408
+      domain/ident 397..400
+      codomain/ident 405..408
+  clause anchor 409..411
+    lhs/raw_app 409..413
+      argument/ident 409..411
+      argument/ident 412..413
+    rhs/raw_app 416..425
+      argument/ident 416..417
+      argument/paren 418..425
+        body/raw_app 419..424
+          argument/ident 419..422
+          argument/ident 423..424
+  signature explicit anchor 427..431
+    name 427..431
+    type/raw_app 434..444
+      argument/ident 434..436
+      argument/literal 437..438
+      argument/ident 439..442
+      argument/literal 443..444
+  clause anchor 445..449
+    lhs/ident 445..449
+    rhs/ident 452..456

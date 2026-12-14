@@ -1,0 +1,155 @@
+== rejected/sealing/seals/sealed.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..374
+    comment/line_comment 0..55 "-- Sealed definitions imported by the sealing fixtures."
+    space/newline 55..56 "\n"
+    space/newline 56..57 "\n"
+    text/keyword 57..63 "module"
+    space/whitespace 63..64 " "
+    text/name 64..69 "seals"
+    text/dot 69..70 "."
+    text/name 70..76 "sealed"
+    space/whitespace 76..77 " "
+    text/keyword 77..82 "where"
+    space/newline 82..83 "\n"
+    space/newline 83..84 "\n"
+    text/keyword 84..88 "open"
+    space/whitespace 88..89 " "
+    text/keyword 89..95 "import"
+    space/whitespace 95..96 " "
+    text/name 96..100 "Agda"
+    text/dot 100..101 "."
+    text/name 101..108 "Builtin"
+    text/dot 108..109 "."
+    text/name 109..117 "Equality"
+    space/newline 117..118 "\n"
+    text/keyword 118..122 "open"
+    space/whitespace 122..123 " "
+    text/keyword 123..129 "import"
+    space/whitespace 129..130 " "
+    text/name 130..134 "Agda"
+    text/dot 134..135 "."
+    text/name 135..142 "Builtin"
+    text/dot 142..143 "."
+    text/name 143..146 "Nat"
+    space/newline 146..147 "\n"
+    space/newline 147..148 "\n"
+    text/keyword 148..156 "abstract"
+    space/newline 156..157 "\n"
+    space/whitespace 157..159 "  "
+    text/name 159..165 "secret"
+    space/whitespace 165..166 " "
+    text/colon 166..167 ":"
+    space/whitespace 167..168 " "
+    text/name 168..171 "Nat"
+    space/newline 171..172 "\n"
+    space/whitespace 172..174 "  "
+    text/name 174..180 "secret"
+    space/whitespace 180..181 " "
+    text/equals 181..182 "="
+    space/whitespace 182..183 " "
+    text/decimal 183..184 "1"
+    space/newline 184..185 "\n"
+    space/newline 185..186 "\n"
+    space/whitespace 186..188 "  "
+    comment/line_comment 188..237 "-- Inside the abstract block the body is visible."
+    space/newline 237..238 "\n"
+    space/whitespace 238..240 "  "
+    text/name 240..253 "secret-is-one"
+    space/whitespace 253..254 " "
+    text/colon 254..255 ":"
+    space/whitespace 255..256 " "
+    text/name 256..262 "secret"
+    space/whitespace 262..263 " "
+    text/name 263..266 "\xe2\x89\xa1"
+    space/whitespace 266..267 " "
+    text/decimal 267..268 "1"
+    space/newline 268..269 "\n"
+    space/whitespace 269..271 "  "
+    text/name 271..284 "secret-is-one"
+    space/whitespace 284..285 " "
+    text/equals 285..286 "="
+    space/whitespace 286..287 " "
+    text/name 287..291 "refl"
+    space/newline 291..292 "\n"
+    space/newline 292..293 "\n"
+    space/whitespace 293..295 "  "
+    text/keyword 295..299 "data"
+    space/whitespace 299..300 " "
+    text/name 300..303 "Box"
+    space/whitespace 303..304 " "
+    text/colon 304..305 ":"
+    space/whitespace 305..306 " "
+    text/name 306..309 "Set"
+    space/whitespace 309..310 " "
+    text/keyword 310..315 "where"
+    space/newline 315..316 "\n"
+    space/whitespace 316..320 "    "
+    text/name 320..323 "box"
+    space/whitespace 323..324 " "
+    text/colon 324..325 ":"
+    space/whitespace 325..326 " "
+    text/name 326..329 "Nat"
+    space/whitespace 329..330 " "
+    text/arrow 330..333 "\xe2\x86\x92"
+    space/whitespace 333..334 " "
+    text/name 334..337 "Box"
+    space/newline 337..338 "\n"
+    space/newline 338..339 "\n"
+    text/keyword 339..345 "opaque"
+    space/newline 345..346 "\n"
+    space/whitespace 346..348 "  "
+    text/name 348..354 "hidden"
+    space/whitespace 354..355 " "
+    text/colon 355..356 ":"
+    space/whitespace 356..357 " "
+    text/name 357..360 "Nat"
+    space/newline 360..361 "\n"
+    space/whitespace 361..363 "  "
+    text/name 363..369 "hidden"
+    space/whitespace 369..370 " "
+    text/equals 370..371 "="
+    space/whitespace 371..372 " "
+    text/decimal 372..373 "2"
+    space/newline 373..374 "\n"
+concrete
+  module_header
+    name/ident 64..76
+  open_import anchor 84..88
+    module/ident 96..117
+  open_import anchor 118..122
+    module/ident 130..146
+  block abstract anchor 148..156
+    signature explicit anchor 159..165
+      name 159..165
+      type/ident 168..171
+    clause anchor 174..180
+      lhs/ident 174..180
+      rhs/literal 183..184
+    signature explicit anchor 240..253
+      name 240..253
+      type/raw_app 256..268
+        argument/ident 256..262
+        argument/ident 263..266
+        argument/literal 267..268
+    clause anchor 271..284
+      lhs/ident 271..284
+      rhs/ident 287..291
+    data anchor 295..299
+      name 300..303
+      type/ident 306..309
+      constructors
+        signature explicit anchor 320..323
+          name 320..323
+          type/arrow 326..337
+            domain/ident 326..329
+            codomain/ident 334..337
+  block opaque anchor 339..345
+    signature explicit anchor 348..354
+      name 348..354
+      type/ident 357..360
+    clause anchor 363..369
+      lhs/ident 363..369
+      rhs/literal 372..373

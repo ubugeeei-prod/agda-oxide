@@ -1,0 +1,47 @@
+== features/ch41_pragmas/ex02_display_unknown_name.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..339
+    comment/pragma 0..31 "{-# OPTIONS --warning=error #-}"
+    space/newline 31..32 "\n"
+    comment/line_comment 32..59 "-- feature: pragmas/display"
+    space/newline 59..60 "\n"
+    comment/line_comment 60..77 "-- expect: reject"
+    space/newline 77..78 "\n"
+    comment/line_comment 78..103 "-- agda-error: NotInScope"
+    space/newline 103..104 "\n"
+    comment/line_comment 104..173 "-- Display forms are scope checked: an unknown name is reported (as a"
+    space/newline 173..174 "\n"
+    comment/line_comment 174..222 "-- warning, made fatal here by --warning=error)."
+    space/newline 222..223 "\n"
+    text/keyword 223..229 "module"
+    space/whitespace 229..230 " "
+    text/name 230..242 "ch41_pragmas"
+    text/dot 242..243 "."
+    text/name 243..268 "ex02_display_unknown_name"
+    space/whitespace 268..269 " "
+    text/keyword 269..274 "where"
+    space/newline 274..275 "\n"
+    space/newline 275..276 "\n"
+    text/keyword 276..280 "open"
+    space/whitespace 280..281 " "
+    text/keyword 281..287 "import"
+    space/whitespace 287..288 " "
+    text/name 288..292 "Agda"
+    text/dot 292..293 "."
+    text/name 293..300 "Builtin"
+    text/dot 300..301 "."
+    text/name 301..304 "Nat"
+    space/newline 304..305 "\n"
+    space/newline 305..306 "\n"
+    comment/pragma 306..338 "{-# DISPLAY plus a b = a + b #-}"
+    space/newline 338..339 "\n"
+concrete
+  preamble
+    pragma anchor 0..31
+  module_header
+    name/ident 230..268
+  open_import anchor 276..280
+    module/ident 288..304
+  pragma anchor 306..338

@@ -1,0 +1,12 @@
+== features/ch22_generalization_of_declared_variables/ex07_solved_nested_level.agda
+exit 0
+agx-ir hir v2
+module ch22_generalization_of_declared_variables.ex07_solved_nested_level [bytes=685, own=2, checked=2]
+
+axiom @ch22_generalization_of_declared_variables.ex07_solved_nested_level.pure : {A : Set[@lzero]} → {F : (_ : Set[@lzero]) → Set[@lzero]} → (_ : %1) → %1 %2
+
+fn @ch22_generalization_of_declared_variables.ex07_solved_nested_level.explicitOrder : {A : Set[@lzero]} → {F : (_ : Set[@lzero]) → Set[@lzero]} → (_ : %1) → %1 %2 {
+  bind
+  bind
+  return @ch22_generalization_of_declared_variables.ex07_solved_nested_level.pure %1 %0
+}

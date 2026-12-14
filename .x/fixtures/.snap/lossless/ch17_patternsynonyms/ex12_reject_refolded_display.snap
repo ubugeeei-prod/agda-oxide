@@ -1,0 +1,161 @@
+== features/ch17_patternsynonyms/ex12_reject_refolded_display.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..429
+    comment/line_comment 0..38 "-- feature: pattern_synonyms/refolding"
+    space/newline 38..39 "\n"
+    comment/line_comment 39..56 "-- expect: reject"
+    space/newline 56..57 "\n"
+    comment/line_comment 57..91 "-- agda-error: ss n != n of type N"
+    space/newline 91..92 "\n"
+    text/keyword 92..98 "module"
+    space/whitespace 98..99 " "
+    text/name 99..119 "ch17_patternsynonyms"
+    text/dot 119..120 "."
+    text/name 120..148 "ex12_reject_refolded_display"
+    space/whitespace 148..149 " "
+    text/keyword 149..154 "where"
+    space/newline 154..155 "\n"
+    space/newline 155..156 "\n"
+    comment/line_comment 156..226 "-- Each synonym declares a DISPLAY form, so the error message for this"
+    space/newline 226..227 "\n"
+    comment/line_comment 227..281 "-- false equation prints `s (s n)` refolded as `ss n`."
+    space/newline 281..282 "\n"
+    space/newline 282..283 "\n"
+    text/keyword 283..287 "open"
+    space/whitespace 287..288 " "
+    text/keyword 288..294 "import"
+    space/whitespace 294..295 " "
+    text/name 295..299 "Agda"
+    text/dot 299..300 "."
+    text/name 300..307 "Builtin"
+    text/dot 307..308 "."
+    text/name 308..316 "Equality"
+    space/newline 316..317 "\n"
+    space/newline 317..318 "\n"
+    text/keyword 318..322 "data"
+    space/whitespace 322..323 " "
+    text/name 323..324 "N"
+    space/whitespace 324..325 " "
+    text/colon 325..326 ":"
+    space/whitespace 326..327 " "
+    text/name 327..330 "Set"
+    space/whitespace 330..331 " "
+    text/keyword 331..336 "where"
+    space/newline 336..337 "\n"
+    space/whitespace 337..339 "  "
+    text/name 339..340 "z"
+    space/whitespace 340..341 " "
+    text/colon 341..342 ":"
+    space/whitespace 342..343 " "
+    text/name 343..344 "N"
+    space/newline 344..345 "\n"
+    space/whitespace 345..347 "  "
+    text/name 347..348 "s"
+    space/whitespace 348..349 " "
+    text/colon 349..350 ":"
+    space/whitespace 350..351 " "
+    text/name 351..352 "N"
+    space/whitespace 352..353 " "
+    text/arrow 353..356 "\xe2\x86\x92"
+    space/whitespace 356..357 " "
+    text/name 357..358 "N"
+    space/newline 358..359 "\n"
+    space/newline 359..360 "\n"
+    text/keyword 360..367 "pattern"
+    space/whitespace 367..368 " "
+    text/name 368..370 "ss"
+    space/whitespace 370..371 " "
+    text/name 371..372 "x"
+    space/whitespace 372..373 " "
+    text/equals 373..374 "="
+    space/whitespace 374..375 " "
+    text/name 375..376 "s"
+    space/whitespace 376..377 " "
+    text/left_paren 377..378 "("
+    text/name 378..379 "s"
+    space/whitespace 379..380 " "
+    text/name 380..381 "x"
+    text/right_paren 381..382 ")"
+    space/newline 382..383 "\n"
+    space/newline 383..384 "\n"
+    text/name 384..387 "bad"
+    space/whitespace 387..388 " "
+    text/colon 388..389 ":"
+    space/whitespace 389..390 " "
+    text/left_paren 390..391 "("
+    text/name 391..392 "n"
+    space/whitespace 392..393 " "
+    text/colon 393..394 ":"
+    space/whitespace 394..395 " "
+    text/name 395..396 "N"
+    text/right_paren 396..397 ")"
+    space/whitespace 397..398 " "
+    text/arrow 398..401 "\xe2\x86\x92"
+    space/whitespace 401..402 " "
+    text/name 402..403 "s"
+    space/whitespace 403..404 " "
+    text/left_paren 404..405 "("
+    text/name 405..406 "s"
+    space/whitespace 406..407 " "
+    text/name 407..408 "n"
+    text/right_paren 408..409 ")"
+    space/whitespace 409..410 " "
+    text/name 410..413 "\xe2\x89\xa1"
+    space/whitespace 413..414 " "
+    text/name 414..415 "n"
+    space/newline 415..416 "\n"
+    text/name 416..419 "bad"
+    space/whitespace 419..420 " "
+    text/name 420..421 "n"
+    space/whitespace 421..422 " "
+    text/equals 422..423 "="
+    space/whitespace 423..424 " "
+    text/name 424..428 "refl"
+    space/newline 428..429 "\n"
+concrete
+  module_header
+    name/ident 99..148
+  open_import anchor 283..287
+    module/ident 295..316
+  data anchor 318..322
+    name 323..324
+    type/ident 327..330
+    constructors
+      signature explicit anchor 339..340
+        name 339..340
+        type/ident 343..344
+      signature explicit anchor 347..348
+        name 347..348
+        type/arrow 351..358
+          domain/ident 351..352
+          codomain/ident 357..358
+  pattern_synonym anchor 360..367
+    name 368..370
+    parameter explicit 371..372
+    pattern/raw_app 375..382
+      argument/ident 375..376
+      argument/paren 377..382
+        body/raw_app 378..381
+          argument/ident 378..379
+          argument/ident 380..381
+  signature explicit anchor 384..387
+    name 384..387
+    type/pi 390..415
+      binding explicit
+        name 391..392
+        type/ident 395..396
+      body/raw_app 402..415
+        argument/ident 402..403
+        argument/paren 404..409
+          body/raw_app 405..408
+            argument/ident 405..406
+            argument/ident 407..408
+        argument/ident 410..413
+        argument/ident 414..415
+  clause anchor 416..419
+    lhs/raw_app 416..421
+      argument/ident 416..419
+      argument/ident 420..421
+    rhs/ident 424..428

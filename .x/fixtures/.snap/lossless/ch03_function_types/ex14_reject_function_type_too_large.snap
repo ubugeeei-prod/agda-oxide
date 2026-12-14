@@ -1,0 +1,64 @@
+== features/ch03_function_types/ex14_reject_function_type_too_large.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..269
+    comment/line_comment 0..32 "-- feature: function_types/sorts"
+    space/newline 32..33 "\n"
+    comment/line_comment 33..50 "-- expect: reject"
+    space/newline 50..51 "\n"
+    comment/line_comment 51..79 "-- agda-error: Set\xe2\x82\x81 != Set"
+    space/newline 79..80 "\n"
+    text/keyword 80..86 "module"
+    space/whitespace 86..87 " "
+    text/name 87..106 "ch03_function_types"
+    text/dot 106..107 "."
+    text/name 107..142 "ex14_reject_function_type_too_large"
+    space/whitespace 142..143 " "
+    text/keyword 143..148 "where"
+    space/newline 148..149 "\n"
+    space/newline 149..150 "\n"
+    comment/line_comment 150..207 "-- Quantifying over `Set` cannot produce a type in `Set`."
+    space/newline 207..208 "\n"
+    space/newline 208..209 "\n"
+    text/name 209..223 "polymorphic-id"
+    space/whitespace 223..224 " "
+    text/colon 224..225 ":"
+    space/whitespace 225..226 " "
+    text/name 226..229 "Set"
+    space/newline 229..230 "\n"
+    text/name 230..244 "polymorphic-id"
+    space/whitespace 244..245 " "
+    text/equals 245..246 "="
+    space/whitespace 246..247 " "
+    text/left_paren 247..248 "("
+    text/name 248..249 "A"
+    space/whitespace 249..250 " "
+    text/colon 250..251 ":"
+    space/whitespace 251..252 " "
+    text/name 252..255 "Set"
+    text/right_paren 255..256 ")"
+    space/whitespace 256..257 " "
+    text/arrow 257..260 "\xe2\x86\x92"
+    space/whitespace 260..261 " "
+    text/name 261..262 "A"
+    space/whitespace 262..263 " "
+    text/arrow 263..266 "\xe2\x86\x92"
+    space/whitespace 266..267 " "
+    text/name 267..268 "A"
+    space/newline 268..269 "\n"
+concrete
+  module_header
+    name/ident 87..142
+  signature explicit anchor 209..223
+    name 209..223
+    type/ident 226..229
+  clause anchor 230..244
+    lhs/ident 230..244
+    rhs/pi 247..268
+      binding explicit
+        name 248..249
+        type/ident 252..255
+      body/arrow 261..268
+        domain/ident 261..262
+        codomain/ident 267..268

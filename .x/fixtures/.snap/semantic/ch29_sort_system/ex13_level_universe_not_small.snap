@@ -1,0 +1,3 @@
+== features/ch29_sort_system/ex13_level_universe_not_small.agda
+exit 1
+features/ch29_sort_system/ex13_level_universe_not_small.agda:12:12: typing: Setω !=< Set₁

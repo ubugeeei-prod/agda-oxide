@@ -1,0 +1,3 @@
+== features/ch01_lexical_structure/ex19_comments.agda
+exit 1
+features/ch01_lexical_structure/ex19_comments.agda:1:1: native: expected a top-level main

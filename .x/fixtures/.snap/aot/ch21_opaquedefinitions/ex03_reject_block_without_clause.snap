@@ -1,0 +1,3 @@
+== features/ch21_opaquedefinitions/ex03_reject_block_without_clause.agda
+exit 1
+features/ch21_opaquedefinitions/ex03_reject_block_without_clause.agda:19:7: typing: x ≡ x !=< x ≡ 3

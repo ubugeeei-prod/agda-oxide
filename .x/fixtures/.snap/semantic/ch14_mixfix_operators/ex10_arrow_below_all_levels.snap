@@ -1,0 +1,32 @@
+== features/ch14_mixfix_operators/ex10_arrow_below_all_levels.agda
+exit 0
+agx-ir hir v2
+module ch14_mixfix_operators.ex10_arrow_below_all_levels [bytes=484, own=4, checked=4]
+
+data @ch14_mixfix_operators.ex10_arrow_below_all_levels._⊎_ : (A : Set[@lzero]) → (B : Set[@lzero]) → Set[@lzero] [params=2, indices=0, eta=false, defined=true] {
+  constructors [#ch14_mixfix_operators.ex10_arrow_below_all_levels.inj₁, #ch14_mixfix_operators.ex10_arrow_below_all_levels.inj₂]
+  positive [true, true]
+}
+
+ctor #ch14_mixfix_operators.ex10_arrow_below_all_levels.inj₁ : {A : Set[@lzero]} → {B : Set[@lzero]} → (_ : %1) → @ch14_mixfix_operators.ex10_arrow_below_all_levels._⊎_ %2 %1 [data=@ch14_mixfix_operators.ex10_arrow_below_all_levels._⊎_, ordinal=0, params=2, fields=1]
+
+ctor #ch14_mixfix_operators.ex10_arrow_below_all_levels.inj₂ : {A : Set[@lzero]} → {B : Set[@lzero]} → (_ : %0) → @ch14_mixfix_operators.ex10_arrow_below_all_levels._⊎_ %2 %1 [data=@ch14_mixfix_operators.ex10_arrow_below_all_levels._⊎_, ordinal=1, params=2, fields=1]
+
+fn @ch14_mixfix_operators.ex10_arrow_below_all_levels.elim : {A : Set[@lzero]} → {B : Set[@lzero]} → {C : Set[@lzero]} → (_ : (_ : %2) → %1) → (_ : (_ : %2) → %2) → (_ : @ch14_mixfix_operators.ex10_arrow_below_all_levels._⊎_ %4 %3) → %3 {
+  bind
+  bind
+  bind
+  bind
+  bind
+  bind
+  split $5 : @ch14_mixfix_operators.ex10_arrow_below_all_levels._⊎_ {
+    | #ch14_mixfix_operators.ex10_arrow_below_all_levels.inj₁ [ordinal=0, fields=1] → {
+      bind = %0
+      return %4 %0
+    }
+    | #ch14_mixfix_operators.ex10_arrow_below_all_levels.inj₂ [ordinal=1, fields=1] → {
+      bind = %0
+      return %3 %0
+    }
+  }
+}

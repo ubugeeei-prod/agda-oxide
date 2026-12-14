@@ -1,0 +1,181 @@
+== rejected/positivity/argument_node.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..522
+    comment/line_comment 0..68 "-- Pinned Agda 2.8.0 rejects this module with [NotStrictlyPositive]."
+    space/newline 68..69 "\n"
+    space/newline 69..70 "\n"
+    comment/pragma 70..104 "{-# OPTIONS --safe --without-K #-}"
+    space/newline 104..105 "\n"
+    text/keyword 105..111 "module"
+    space/whitespace 111..112 " "
+    text/name 112..125 "argument_node"
+    space/whitespace 125..126 " "
+    text/keyword 126..131 "where"
+    space/newline 131..132 "\n"
+    space/newline 132..133 "\n"
+    comment/line_comment 133..208 "-- D occurs in the first argument of D, and that argument occurs negatively"
+    space/newline 208..209 "\n"
+    comment/line_comment 209..282 "-- in D. Upstream's graph has a node for the argument, so the walk from D"
+    space/newline 282..283 "\n"
+    comment/line_comment 283..350 "-- through it back to D is negative, though the occurrence is in E."
+    space/newline 350..351 "\n"
+    text/keyword 351..355 "data"
+    space/whitespace 355..356 " "
+    text/name 356..359 "\xe2\x8a\xa5"
+    space/whitespace 359..360 " "
+    text/colon 360..361 ":"
+    space/whitespace 361..362 " "
+    text/name 362..365 "Set"
+    space/whitespace 365..366 " "
+    text/keyword 366..371 "where"
+    space/newline 371..372 "\n"
+    space/newline 372..373 "\n"
+    text/keyword 373..377 "data"
+    space/whitespace 377..378 " "
+    text/name 378..381 "Nat"
+    space/whitespace 381..382 " "
+    text/colon 382..383 ":"
+    space/whitespace 383..384 " "
+    text/name 384..387 "Set"
+    space/whitespace 387..388 " "
+    text/keyword 388..393 "where"
+    space/newline 393..394 "\n"
+    space/whitespace 394..396 "  "
+    text/name 396..400 "zero"
+    space/whitespace 400..401 " "
+    text/colon 401..402 ":"
+    space/whitespace 402..403 " "
+    text/name 403..406 "Nat"
+    space/newline 406..407 "\n"
+    space/newline 407..408 "\n"
+    text/keyword 408..412 "data"
+    space/whitespace 412..413 " "
+    text/name 413..414 "D"
+    space/whitespace 414..415 " "
+    text/left_paren 415..416 "("
+    text/name 416..417 "A"
+    space/whitespace 417..418 " "
+    text/colon 418..419 ":"
+    space/whitespace 419..420 " "
+    text/name 420..423 "Set"
+    text/right_paren 423..424 ")"
+    space/whitespace 424..425 " "
+    text/colon 425..426 ":"
+    space/whitespace 426..427 " "
+    text/name 427..430 "Set"
+    space/newline 430..431 "\n"
+    text/keyword 431..435 "data"
+    space/whitespace 435..436 " "
+    text/name 436..437 "E"
+    space/whitespace 437..438 " "
+    text/colon 438..439 ":"
+    space/whitespace 439..440 " "
+    text/name 440..443 "Set"
+    space/newline 443..444 "\n"
+    space/newline 444..445 "\n"
+    text/keyword 445..449 "data"
+    space/whitespace 449..450 " "
+    text/name 450..451 "D"
+    space/whitespace 451..452 " "
+    text/name 452..453 "A"
+    space/whitespace 453..454 " "
+    text/keyword 454..459 "where"
+    space/newline 459..460 "\n"
+    space/whitespace 460..462 "  "
+    text/name 462..463 "c"
+    space/whitespace 463..464 " "
+    text/colon 464..465 ":"
+    space/whitespace 465..466 " "
+    text/left_paren 466..467 "("
+    text/name 467..468 "A"
+    space/whitespace 468..469 " "
+    text/arrow 469..472 "\xe2\x86\x92"
+    space/whitespace 472..473 " "
+    text/name 473..476 "\xe2\x8a\xa5"
+    text/right_paren 476..477 ")"
+    space/whitespace 477..478 " "
+    text/arrow 478..481 "\xe2\x86\x92"
+    space/whitespace 481..482 " "
+    text/name 482..483 "D"
+    space/whitespace 483..484 " "
+    text/name 484..485 "A"
+    space/newline 485..486 "\n"
+    space/newline 486..487 "\n"
+    text/keyword 487..491 "data"
+    space/whitespace 491..492 " "
+    text/name 492..493 "E"
+    space/whitespace 493..494 " "
+    text/keyword 494..499 "where"
+    space/newline 499..500 "\n"
+    space/whitespace 500..502 "  "
+    text/name 502..503 "e"
+    space/whitespace 503..504 " "
+    text/colon 504..505 ":"
+    space/whitespace 505..506 " "
+    text/name 506..507 "D"
+    space/whitespace 507..508 " "
+    text/left_paren 508..509 "("
+    text/name 509..510 "D"
+    space/whitespace 510..511 " "
+    text/name 511..514 "Nat"
+    text/right_paren 514..515 ")"
+    space/whitespace 515..516 " "
+    text/arrow 516..519 "\xe2\x86\x92"
+    space/whitespace 519..520 " "
+    text/name 520..521 "E"
+    space/newline 521..522 "\n"
+concrete
+  preamble
+    pragma anchor 70..104
+  module_header
+    name/ident 112..125
+  data anchor 351..355
+    name 356..359
+    type/ident 362..365
+    constructors
+  data anchor 373..377
+    name 378..381
+    type/ident 384..387
+    constructors
+      signature explicit anchor 396..400
+        name 396..400
+        type/ident 403..406
+  data anchor 408..412
+    name 413..414
+    binding explicit
+      name 416..417
+      type/ident 420..423
+    type/ident 427..430
+  data anchor 431..435
+    name 436..437
+    type/ident 440..443
+  data anchor 445..449
+    name 450..451
+    binding explicit
+      name 452..453
+    constructors
+      signature explicit anchor 462..463
+        name 462..463
+        type/arrow 466..485
+          domain/paren 466..477
+            body/arrow 467..476
+              domain/ident 467..468
+              codomain/ident 473..476
+          codomain/raw_app 482..485
+            argument/ident 482..483
+            argument/ident 484..485
+  data anchor 487..491
+    name 492..493
+    constructors
+      signature explicit anchor 502..503
+        name 502..503
+        type/arrow 506..521
+          domain/raw_app 506..515
+            argument/ident 506..507
+            argument/paren 508..515
+              body/raw_app 509..514
+                argument/ident 509..510
+                argument/ident 511..514
+          codomain/ident 520..521

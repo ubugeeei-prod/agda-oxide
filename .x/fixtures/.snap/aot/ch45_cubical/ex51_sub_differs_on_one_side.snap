@@ -1,0 +1,3 @@
+== features/ch45_cubical/ex51_sub_differs_on_one_side.agda
+exit 1
+features/ch45_cubical/ex51_sub_differs_on_one_side.agda:14:9: typing: Sub lzero Nat (primIMax i (primINeg i)) (λ _ → 0) !=< Sub lzero Nat (primIMax i (primINeg i)) (primPOr _ (primINeg i) i (λ o → Nat) (λ o → 0) (λ o → 1))

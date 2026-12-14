@@ -1,0 +1,80 @@
+== rejected/sealing/unfolded_elsewhere.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..360
+    comment/line_comment 0..61 "-- Pinned Agda 2.8.0 rejects this module with [UnequalTerms]."
+    space/newline 61..62 "\n"
+    space/newline 62..63 "\n"
+    text/keyword 63..69 "module"
+    space/whitespace 69..70 " "
+    text/name 70..88 "unfolded_elsewhere"
+    space/whitespace 88..89 " "
+    text/keyword 89..94 "where"
+    space/newline 94..95 "\n"
+    space/newline 95..96 "\n"
+    text/keyword 96..100 "open"
+    space/whitespace 100..101 " "
+    text/keyword 101..107 "import"
+    space/whitespace 107..108 " "
+    text/name 108..112 "Agda"
+    text/dot 112..113 "."
+    text/name 113..120 "Builtin"
+    text/dot 120..121 "."
+    text/name 121..129 "Equality"
+    space/newline 129..130 "\n"
+    text/keyword 130..134 "open"
+    space/whitespace 134..135 " "
+    text/keyword 135..141 "import"
+    space/whitespace 141..142 " "
+    text/name 142..147 "seals"
+    text/dot 147..148 "."
+    text/name 148..155 "unfolds"
+    space/newline 155..156 "\n"
+    text/keyword 156..160 "open"
+    space/whitespace 160..161 " "
+    text/keyword 161..167 "import"
+    space/whitespace 167..168 " "
+    text/name 168..173 "seals"
+    text/dot 173..174 "."
+    text/name 174..180 "sealed"
+    space/newline 180..181 "\n"
+    space/newline 181..182 "\n"
+    comment/line_comment 182..258 "-- seals.unfolds was checked first and unfolded hidden in its own block. The"
+    space/newline 258..259 "\n"
+    comment/line_comment 259..327 "-- shared copy of seals.sealed must be sealed again for this module."
+    space/newline 327..328 "\n"
+    text/name 328..332 "leak"
+    space/whitespace 332..333 " "
+    text/colon 333..334 ":"
+    space/whitespace 334..335 " "
+    text/name 335..341 "hidden"
+    space/whitespace 341..342 " "
+    text/name 342..345 "\xe2\x89\xa1"
+    space/whitespace 345..346 " "
+    text/decimal 346..347 "2"
+    space/newline 347..348 "\n"
+    text/name 348..352 "leak"
+    space/whitespace 352..353 " "
+    text/equals 353..354 "="
+    space/whitespace 354..355 " "
+    text/name 355..359 "refl"
+    space/newline 359..360 "\n"
+concrete
+  module_header
+    name/ident 70..88
+  open_import anchor 96..100
+    module/ident 108..129
+  open_import anchor 130..134
+    module/ident 142..155
+  open_import anchor 156..160
+    module/ident 168..180
+  signature explicit anchor 328..332
+    name 328..332
+    type/raw_app 335..347
+      argument/ident 335..341
+      argument/ident 342..345
+      argument/literal 346..347
+  clause anchor 348..352
+    lhs/ident 348..352
+    rhs/ident 355..359

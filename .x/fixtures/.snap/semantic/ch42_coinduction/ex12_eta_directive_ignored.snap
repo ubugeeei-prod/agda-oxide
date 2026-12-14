@@ -1,0 +1,17 @@
+== features/ch42_coinduction/ex12_eta_directive_ignored.agda
+exit 0
+agx-ir hir v2
+module ch42_coinduction.ex12_eta_directive_ignored [bytes=445, own=3, checked=3]
+
+record @ch42_coinduction.ex12_eta_directive_ignored.Loop : Set[@lzero] [params=0, indices=0, eta=false, defined=true] {
+  constructors [#ch42_coinduction.ex12_eta_directive_ignored.Loop.constructor]
+  projections [@ch42_coinduction.ex12_eta_directive_ignored.Loop.force]
+  irrelevant [false]
+}
+
+ctor #ch42_coinduction.ex12_eta_directive_ignored.Loop.constructor : (force : @ch42_coinduction.ex12_eta_directive_ignored.Loop) → @ch42_coinduction.ex12_eta_directive_ignored.Loop [data=@ch42_coinduction.ex12_eta_directive_ignored.Loop, ordinal=0, params=0, fields=1]
+
+fn @ch42_coinduction.ex12_eta_directive_ignored.Loop.force : (r : @ch42_coinduction.ex12_eta_directive_ignored.Loop) → @ch42_coinduction.ex12_eta_directive_ignored.Loop {
+  bind
+  return %0 .[@ch42_coinduction.ex12_eta_directive_ignored.Loop.force, 0]
+}

@@ -1,0 +1,148 @@
+== features/ch10_letandwhere/ex24_reject_letbound_datatype_match.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..517
+    comment/line_comment 0..39 "-- feature: letandwhere/let-expressions"
+    space/newline 39..40 "\n"
+    comment/line_comment 40..57 "-- expect: reject"
+    space/newline 57..58 "\n"
+    comment/line_comment 58..96 "-- agda-error: [ShouldBeRecordPattern]"
+    space/newline 96..97 "\n"
+    text/keyword 97..103 "module"
+    space/whitespace 103..104 " "
+    text/name 104..120 "ch10_letandwhere"
+    text/dot 120..121 "."
+    text/name 121..156 "ex24_reject_letbound_datatype_match"
+    space/whitespace 156..157 " "
+    text/keyword 157..162 "where"
+    space/newline 162..163 "\n"
+    space/newline 163..164 "\n"
+    comment/line_comment 164..232 "-- The arguments of a let-bound function become lambda binders, so a"
+    space/newline 232..233 "\n"
+    comment/line_comment 233..305 "-- constructor pattern there must be a record pattern. A datatype with a"
+    space/newline 305..306 "\n"
+    comment/line_comment 306..347 "-- single constructor is still no record."
+    space/newline 347..348 "\n"
+    space/newline 348..349 "\n"
+    text/keyword 349..353 "open"
+    space/whitespace 353..354 " "
+    text/keyword 354..360 "import"
+    space/whitespace 360..361 " "
+    text/name 361..365 "Agda"
+    text/dot 365..366 "."
+    text/name 366..373 "Builtin"
+    text/dot 373..374 "."
+    text/name 374..377 "Nat"
+    space/newline 377..378 "\n"
+    space/newline 378..379 "\n"
+    text/keyword 379..383 "data"
+    space/whitespace 383..384 " "
+    text/name 384..387 "Box"
+    space/whitespace 387..388 " "
+    text/colon 388..389 ":"
+    space/whitespace 389..390 " "
+    text/name 390..393 "Set"
+    space/whitespace 393..394 " "
+    text/keyword 394..399 "where"
+    space/newline 399..400 "\n"
+    space/whitespace 400..402 "  "
+    text/name 402..405 "box"
+    space/whitespace 405..406 " "
+    text/colon 406..407 ":"
+    space/whitespace 407..408 " "
+    text/name 408..411 "Nat"
+    space/whitespace 411..412 " "
+    text/arrow 412..415 "\xe2\x86\x92"
+    space/whitespace 415..416 " "
+    text/name 416..419 "Box"
+    space/newline 419..420 "\n"
+    space/newline 420..421 "\n"
+    text/name 421..426 "unbox"
+    space/whitespace 426..427 " "
+    text/colon 427..428 ":"
+    space/whitespace 428..429 " "
+    text/name 429..432 "Box"
+    space/whitespace 432..433 " "
+    text/arrow 433..436 "\xe2\x86\x92"
+    space/whitespace 436..437 " "
+    text/name 437..440 "Nat"
+    space/newline 440..441 "\n"
+    text/name 441..446 "unbox"
+    space/whitespace 446..447 " "
+    text/name 447..448 "b"
+    space/whitespace 448..449 " "
+    text/equals 449..450 "="
+    space/whitespace 450..451 " "
+    text/keyword 451..454 "let"
+    space/whitespace 454..455 " "
+    text/name 455..456 "f"
+    space/whitespace 456..457 " "
+    text/colon 457..458 ":"
+    space/whitespace 458..459 " "
+    text/name 459..462 "Box"
+    space/whitespace 462..463 " "
+    text/arrow 463..466 "\xe2\x86\x92"
+    space/whitespace 466..467 " "
+    text/name 467..470 "Nat"
+    space/newline 470..471 "\n"
+    space/whitespace 471..485 "              "
+    text/name 485..486 "f"
+    space/whitespace 486..487 " "
+    text/left_paren 487..488 "("
+    text/name 488..491 "box"
+    space/whitespace 491..492 " "
+    text/name 492..493 "n"
+    text/right_paren 493..494 ")"
+    space/whitespace 494..495 " "
+    text/equals 495..496 "="
+    space/whitespace 496..497 " "
+    text/name 497..498 "n"
+    space/newline 498..499 "\n"
+    space/whitespace 499..509 "          "
+    text/keyword 509..511 "in"
+    space/whitespace 511..513 "  "
+    text/name 513..514 "f"
+    space/whitespace 514..515 " "
+    text/name 515..516 "b"
+    space/newline 516..517 "\n"
+concrete
+  module_header
+    name/ident 104..156
+  open_import anchor 349..353
+    module/ident 361..377
+  data anchor 379..383
+    name 384..387
+    type/ident 390..393
+    constructors
+      signature explicit anchor 402..405
+        name 402..405
+        type/arrow 408..419
+          domain/ident 408..411
+          codomain/ident 416..419
+  signature explicit anchor 421..426
+    name 421..426
+    type/arrow 429..440
+      domain/ident 429..432
+      codomain/ident 437..440
+  clause anchor 441..446
+    lhs/raw_app 441..448
+      argument/ident 441..446
+      argument/ident 447..448
+    rhs/let 451..516
+      signature explicit anchor 455..456
+        name 455..456
+        type/arrow 459..470
+          domain/ident 459..462
+          codomain/ident 467..470
+      clause anchor 485..486
+        lhs/raw_app 485..494
+          argument/ident 485..486
+          argument/paren 487..494
+            body/raw_app 488..493
+              argument/ident 488..491
+              argument/ident 492..493
+        rhs/ident 497..498
+      body/raw_app 513..516
+        argument/ident 513..514
+        argument/ident 515..516

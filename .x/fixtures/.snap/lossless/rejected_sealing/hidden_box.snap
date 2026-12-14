@@ -1,0 +1,53 @@
+== rejected/sealing/hidden_box.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..203
+    comment/line_comment 0..59 "-- Pinned Agda 2.8.0 rejects this module with [NotInScope]."
+    space/newline 59..60 "\n"
+    space/newline 60..61 "\n"
+    text/keyword 61..67 "module"
+    space/whitespace 67..68 " "
+    text/name 68..78 "hidden_box"
+    space/whitespace 78..79 " "
+    text/keyword 79..84 "where"
+    space/newline 84..85 "\n"
+    space/newline 85..86 "\n"
+    text/keyword 86..90 "open"
+    space/whitespace 90..91 " "
+    text/keyword 91..97 "import"
+    space/whitespace 97..98 " "
+    text/name 98..103 "seals"
+    text/dot 103..104 "."
+    text/name 104..110 "sealed"
+    space/newline 110..111 "\n"
+    space/newline 111..112 "\n"
+    comment/line_comment 112..184 "-- The constructors of an abstract datatype are out of scope outside it."
+    space/newline 184..185 "\n"
+    text/name 185..186 "b"
+    space/whitespace 186..187 " "
+    text/colon 187..188 ":"
+    space/whitespace 188..189 " "
+    text/name 189..192 "Box"
+    space/newline 192..193 "\n"
+    text/name 193..194 "b"
+    space/whitespace 194..195 " "
+    text/equals 195..196 "="
+    space/whitespace 196..197 " "
+    text/name 197..200 "box"
+    space/whitespace 200..201 " "
+    text/decimal 201..202 "0"
+    space/newline 202..203 "\n"
+concrete
+  module_header
+    name/ident 68..78
+  open_import anchor 86..90
+    module/ident 98..110
+  signature explicit anchor 185..186
+    name 185..186
+    type/ident 189..192
+  clause anchor 193..194
+    lhs/ident 193..194
+    rhs/raw_app 197..202
+      argument/ident 197..200
+      argument/literal 201..202

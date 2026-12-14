@@ -1,0 +1,3 @@
+== features/ch39_lossy_unification/ex06_injective_for_inference.agda
+exit 1
+features/ch39_lossy_unification/ex06_injective_for_inference.agda:1:1: native: expected a top-level main

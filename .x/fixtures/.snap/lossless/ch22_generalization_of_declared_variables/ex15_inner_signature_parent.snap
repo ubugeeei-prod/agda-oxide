@@ -1,0 +1,151 @@
+== features/ch22_generalization_of_declared_variables/ex15_inner_signature_parent.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..580
+    comment/line_comment 0..82 "-- feature: generalization_of_declared_variables/placement_of_generalized_bindings"
+    space/newline 82..83 "\n"
+    comment/line_comment 83..100 "-- expect: accept"
+    space/newline 100..101 "\n"
+    text/keyword 101..107 "module"
+    space/whitespace 107..108 " "
+    text/name 108..149 "ch22_generalization_of_declared_variables"
+    text/dot 149..150 "."
+    text/name 150..177 "ex15_inner_signature_parent"
+    space/whitespace 177..178 " "
+    text/keyword 178..183 "where"
+    space/newline 183..184 "\n"
+    space/newline 184..185 "\n"
+    comment/line_comment 185..257 "-- Signatures inside other signatures, such as the domain of a dependent"
+    space/newline 257..258 "\n"
+    comment/line_comment 258..324 "-- function, are not generalized on their own; their variables are"
+    space/newline 324..325 "\n"
+    comment/line_comment 325..367 "-- generalized in the enclosing signature."
+    space/newline 367..368 "\n"
+    space/newline 368..369 "\n"
+    text/keyword 369..373 "open"
+    space/whitespace 373..374 " "
+    text/keyword 374..380 "import"
+    space/whitespace 380..381 " "
+    text/name 381..385 "Agda"
+    text/dot 385..386 "."
+    text/name 386..393 "Builtin"
+    text/dot 393..394 "."
+    text/name 394..397 "Nat"
+    space/newline 397..398 "\n"
+    space/newline 398..399 "\n"
+    text/keyword 399..407 "variable"
+    space/newline 407..408 "\n"
+    space/whitespace 408..410 "  "
+    text/name 410..411 "A"
+    space/whitespace 411..412 " "
+    text/colon 412..413 ":"
+    space/whitespace 413..414 " "
+    text/name 414..417 "Set"
+    space/newline 417..418 "\n"
+    space/newline 418..419 "\n"
+    text/name 419..429 "applyTwice"
+    space/whitespace 429..430 " "
+    text/colon 430..431 ":"
+    space/whitespace 431..432 " "
+    text/left_paren 432..433 "("
+    text/name 433..434 "f"
+    space/whitespace 434..435 " "
+    text/colon 435..436 ":"
+    space/whitespace 436..437 " "
+    text/name 437..438 "A"
+    space/whitespace 438..439 " "
+    text/arrow 439..442 "\xe2\x86\x92"
+    space/whitespace 442..443 " "
+    text/name 443..444 "A"
+    text/right_paren 444..445 ")"
+    space/whitespace 445..446 " "
+    text/arrow 446..449 "\xe2\x86\x92"
+    space/whitespace 449..450 " "
+    text/name 450..451 "A"
+    space/whitespace 451..452 " "
+    text/arrow 452..455 "\xe2\x86\x92"
+    space/whitespace 455..456 " "
+    text/name 456..457 "A"
+    space/newline 457..458 "\n"
+    text/name 458..468 "applyTwice"
+    space/whitespace 468..469 " "
+    text/name 469..470 "f"
+    space/whitespace 470..471 " "
+    text/name 471..472 "x"
+    space/whitespace 472..473 " "
+    text/equals 473..474 "="
+    space/whitespace 474..475 " "
+    text/name 475..476 "f"
+    space/whitespace 476..477 " "
+    text/left_paren 477..478 "("
+    text/name 478..479 "f"
+    space/whitespace 479..480 " "
+    text/name 480..481 "x"
+    text/right_paren 481..482 ")"
+    space/newline 482..483 "\n"
+    space/newline 483..484 "\n"
+    comment/line_comment 484..538 "-- A is bound once, at the front of applyTwice's type."
+    space/newline 538..539 "\n"
+    text/name 539..543 "four"
+    space/whitespace 543..544 " "
+    text/colon 544..545 ":"
+    space/whitespace 545..546 " "
+    text/name 546..549 "Nat"
+    space/newline 549..550 "\n"
+    text/name 550..554 "four"
+    space/whitespace 554..555 " "
+    text/equals 555..556 "="
+    space/whitespace 556..557 " "
+    text/name 557..567 "applyTwice"
+    space/whitespace 567..568 " "
+    text/left_brace 568..569 "{"
+    text/name 569..572 "Nat"
+    text/right_brace 572..573 "}"
+    space/whitespace 573..574 " "
+    text/name 574..577 "suc"
+    space/whitespace 577..578 " "
+    text/decimal 578..579 "2"
+    space/newline 579..580 "\n"
+concrete
+  module_header
+    name/ident 108..177
+  open_import anchor 369..373
+    module/ident 381..397
+  block variable anchor 399..407
+    signature explicit anchor 410..411
+      name 410..411
+      type/ident 414..417
+  signature explicit anchor 419..429
+    name 419..429
+    type/pi 432..457
+      binding explicit
+        name 433..434
+        type/arrow 437..444
+          domain/ident 437..438
+          codomain/ident 443..444
+      body/arrow 450..457
+        domain/ident 450..451
+        codomain/ident 456..457
+  clause anchor 458..468
+    lhs/raw_app 458..472
+      argument/ident 458..468
+      argument/ident 469..470
+      argument/ident 471..472
+    rhs/raw_app 475..482
+      argument/ident 475..476
+      argument/paren 477..482
+        body/raw_app 478..481
+          argument/ident 478..479
+          argument/ident 480..481
+  signature explicit anchor 539..543
+    name 539..543
+    type/ident 546..549
+  clause anchor 550..554
+    lhs/ident 550..554
+    rhs/raw_app 557..579
+      argument/ident 557..567
+      argument/braces 568..573
+        body/ident 569..572
+      argument/ident 574..577
+      argument/literal 578..579

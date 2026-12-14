@@ -1,0 +1,108 @@
+== rejected/unification/without_k.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..231
+    comment/line_comment 0..76 "-- Pinned Agda 2.8.0 rejects this module with [SplitError.UnificationStuck]."
+    space/newline 76..77 "\n"
+    space/newline 77..78 "\n"
+    comment/pragma 78..105 "{-# OPTIONS --without-K #-}"
+    space/newline 105..106 "\n"
+    space/newline 106..107 "\n"
+    text/keyword 107..113 "module"
+    space/whitespace 113..114 " "
+    text/name 114..123 "without_k"
+    space/whitespace 123..124 " "
+    text/keyword 124..129 "where"
+    space/newline 129..130 "\n"
+    space/newline 130..131 "\n"
+    text/keyword 131..135 "open"
+    space/whitespace 135..136 " "
+    text/keyword 136..142 "import"
+    space/whitespace 142..143 " "
+    text/name 143..147 "Agda"
+    text/dot 147..148 "."
+    text/name 148..155 "Builtin"
+    text/dot 155..156 "."
+    text/name 156..164 "Equality"
+    space/newline 164..165 "\n"
+    space/newline 165..166 "\n"
+    text/name 166..167 "K"
+    space/whitespace 167..168 " "
+    text/colon 168..169 ":"
+    space/whitespace 169..170 " "
+    text/left_brace 170..171 "{"
+    text/name 171..172 "A"
+    space/whitespace 172..173 " "
+    text/colon 173..174 ":"
+    space/whitespace 174..175 " "
+    text/name 175..178 "Set"
+    text/right_brace 178..179 "}"
+    space/whitespace 179..180 " "
+    text/left_brace 180..181 "{"
+    text/name 181..182 "x"
+    space/whitespace 182..183 " "
+    text/colon 183..184 ":"
+    space/whitespace 184..185 " "
+    text/name 185..186 "A"
+    text/right_brace 186..187 "}"
+    space/whitespace 187..188 " "
+    text/left_paren 188..189 "("
+    text/name 189..190 "p"
+    space/whitespace 190..191 " "
+    text/colon 191..192 ":"
+    space/whitespace 192..193 " "
+    text/name 193..194 "x"
+    space/whitespace 194..195 " "
+    text/name 195..198 "\xe2\x89\xa1"
+    space/whitespace 198..199 " "
+    text/name 199..200 "x"
+    text/right_paren 200..201 ")"
+    space/whitespace 201..202 " "
+    text/arrow 202..205 "\xe2\x86\x92"
+    space/whitespace 205..206 " "
+    text/name 206..207 "p"
+    space/whitespace 207..208 " "
+    text/name 208..211 "\xe2\x89\xa1"
+    space/whitespace 211..212 " "
+    text/name 212..216 "refl"
+    space/newline 216..217 "\n"
+    text/name 217..218 "K"
+    space/whitespace 218..219 " "
+    text/name 219..223 "refl"
+    space/whitespace 223..224 " "
+    text/equals 224..225 "="
+    space/whitespace 225..226 " "
+    text/name 226..230 "refl"
+    space/newline 230..231 "\n"
+concrete
+  preamble
+    pragma anchor 78..105
+  module_header
+    name/ident 114..123
+  open_import anchor 131..135
+    module/ident 143..164
+  signature explicit anchor 166..167
+    name 166..167
+    type/pi 170..216
+      binding implicit
+        name 171..172
+        type/ident 175..178
+      binding implicit
+        name 181..182
+        type/ident 185..186
+      binding explicit
+        name 189..190
+        type/raw_app 193..200
+          argument/ident 193..194
+          argument/ident 195..198
+          argument/ident 199..200
+      body/raw_app 206..216
+        argument/ident 206..207
+        argument/ident 208..211
+        argument/ident 212..216
+  clause anchor 217..218
+    lhs/raw_app 217..223
+      argument/ident 217..218
+      argument/ident 219..223
+    rhs/ident 226..230

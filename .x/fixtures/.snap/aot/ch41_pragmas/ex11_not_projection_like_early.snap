@@ -1,0 +1,3 @@
+== features/ch41_pragmas/ex11_not_projection_like_early.agda
+exit 1
+features/ch41_pragmas/ex11_not_projection_like_early.agda:17:1: typing: [NotInScope] Not in scope: get-bool-from-p

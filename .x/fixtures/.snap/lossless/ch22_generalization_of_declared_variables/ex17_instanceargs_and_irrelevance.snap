@@ -1,0 +1,327 @@
+== features/ch22_generalization_of_declared_variables/ex17_instanceargs_and_irrelevance.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..1131
+    comment/line_comment 0..82 "-- feature: generalization_of_declared_variables/instance_and_irrelevant_variables"
+    space/newline 82..83 "\n"
+    comment/line_comment 83..100 "-- expect: accept"
+    space/newline 100..101 "\n"
+    comment/line_comment 101..195 "-- note: adapted from the Agda user manual (generalization-of-declared-variables), MIT license"
+    space/newline 195..196 "\n"
+    text/keyword 196..202 "module"
+    space/whitespace 202..203 " "
+    text/name 203..244 "ch22_generalization_of_declared_variables"
+    text/dot 244..245 "."
+    text/name 245..278 "ex17_instanceargs_and_irrelevance"
+    space/whitespace 278..279 " "
+    text/keyword 279..284 "where"
+    space/newline 284..285 "\n"
+    space/newline 285..286 "\n"
+    comment/line_comment 286..353 "-- Annotations on a declared variable choose how it is generalized:"
+    space/newline 353..354 "\n"
+    comment/line_comment 354..425 "-- `{{EqN}}` as an instance argument, `.ignore` as an irrelevant hidden"
+    space/newline 425..426 "\n"
+    comment/line_comment 426..493 "-- argument. Variables are never generalized as explicit arguments."
+    space/newline 493..494 "\n"
+    space/newline 494..495 "\n"
+    text/keyword 495..499 "open"
+    space/whitespace 499..500 " "
+    text/keyword 500..506 "import"
+    space/whitespace 506..507 " "
+    text/name 507..511 "Agda"
+    text/dot 511..512 "."
+    text/name 512..519 "Builtin"
+    text/dot 519..520 "."
+    text/name 520..524 "Bool"
+    space/newline 524..525 "\n"
+    text/keyword 525..529 "open"
+    space/whitespace 529..530 " "
+    text/keyword 530..536 "import"
+    space/whitespace 536..537 " "
+    text/name 537..541 "Agda"
+    text/dot 541..542 "."
+    text/name 542..549 "Builtin"
+    text/dot 549..550 "."
+    text/name 550..553 "Nat"
+    space/newline 553..554 "\n"
+    text/keyword 554..558 "open"
+    space/whitespace 558..559 " "
+    text/keyword 559..565 "import"
+    space/whitespace 565..566 " "
+    text/name 566..570 "Agda"
+    text/dot 570..571 "."
+    text/name 571..578 "Builtin"
+    text/dot 578..579 "."
+    text/name 579..587 "Equality"
+    space/newline 587..588 "\n"
+    space/newline 588..589 "\n"
+    text/keyword 589..595 "record"
+    space/whitespace 595..596 " "
+    text/name 596..598 "Eq"
+    space/whitespace 598..599 " "
+    text/left_paren 599..600 "("
+    text/name 600..601 "A"
+    space/whitespace 601..602 " "
+    text/colon 602..603 ":"
+    space/whitespace 603..604 " "
+    text/name 604..607 "Set"
+    text/right_paren 607..608 ")"
+    space/whitespace 608..609 " "
+    text/colon 609..610 ":"
+    space/whitespace 610..611 " "
+    text/name 611..614 "Set"
+    space/whitespace 614..615 " "
+    text/keyword 615..620 "where"
+    space/newline 620..621 "\n"
+    space/whitespace 621..623 "  "
+    text/keyword 623..628 "field"
+    space/whitespace 628..629 " "
+    text/name 629..631 "eq"
+    space/whitespace 631..632 " "
+    text/colon 632..633 ":"
+    space/whitespace 633..634 " "
+    text/name 634..635 "A"
+    space/whitespace 635..636 " "
+    text/arrow 636..639 "\xe2\x86\x92"
+    space/whitespace 639..640 " "
+    text/name 640..641 "A"
+    space/whitespace 641..642 " "
+    text/arrow 642..645 "\xe2\x86\x92"
+    space/whitespace 645..646 " "
+    text/name 646..650 "Bool"
+    space/newline 650..651 "\n"
+    space/newline 651..652 "\n"
+    text/keyword 652..656 "open"
+    space/whitespace 656..657 " "
+    text/name 657..659 "Eq"
+    space/whitespace 659..660 " "
+    text/left_brace 660..661 "{"
+    text/left_brace 661..662 "{"
+    text/dot 662..663 "."
+    text/dot 663..664 "."
+    text/dot 664..665 "."
+    text/right_brace 665..666 "}"
+    text/right_brace 666..667 "}"
+    space/newline 667..668 "\n"
+    space/newline 668..669 "\n"
+    text/keyword 669..677 "variable"
+    space/newline 677..678 "\n"
+    space/whitespace 678..680 "  "
+    text/name 680..681 "A"
+    space/whitespace 681..682 " "
+    text/colon 682..683 ":"
+    space/whitespace 683..684 " "
+    text/name 684..687 "Set"
+    space/newline 687..688 "\n"
+    space/whitespace 688..690 "  "
+    text/left_brace 690..691 "{"
+    text/left_brace 691..692 "{"
+    text/name 692..695 "EqN"
+    text/right_brace 695..696 "}"
+    text/right_brace 696..697 "}"
+    space/whitespace 697..698 " "
+    text/colon 698..699 ":"
+    space/whitespace 699..700 " "
+    text/name 700..702 "Eq"
+    space/whitespace 702..703 " "
+    text/name 703..706 "Nat"
+    space/whitespace 706..707 " "
+    comment/line_comment 707..745 "-- generalized as an instance argument"
+    space/newline 745..746 "\n"
+    space/whitespace 746..748 "  "
+    text/dot 748..749 "."
+    text/name 749..755 "ignore"
+    space/whitespace 755..756 " "
+    text/colon 756..757 ":"
+    space/whitespace 757..758 " "
+    text/name 758..759 "A"
+    space/whitespace 759..765 "      "
+    comment/line_comment 765..816 "-- generalized as an irrelevant (implicit) argument"
+    space/newline 816..817 "\n"
+    space/newline 817..818 "\n"
+    comment/line_comment 818..888 "-- EqN occurs in the type, so it is bound as an instance argument: the"
+    space/newline 888..889 "\n"
+    comment/line_comment 889..953 "-- body finds it by instance search, and so does each call site."
+    space/newline 953..954 "\n"
+    text/name 954..960 "withEq"
+    space/whitespace 960..961 " "
+    text/colon 961..962 ":"
+    space/whitespace 962..963 " "
+    text/name 963..965 "Eq"
+    text/dot 965..966 "."
+    text/name 966..968 "eq"
+    space/whitespace 968..969 " "
+    text/name 969..972 "EqN"
+    space/whitespace 972..973 " "
+    text/name 973..976 "\xe2\x89\xa1"
+    space/whitespace 976..977 " "
+    text/name 977..979 "Eq"
+    text/dot 979..980 "."
+    text/name 980..982 "eq"
+    space/whitespace 982..983 " "
+    text/name 983..986 "EqN"
+    space/whitespace 986..987 " "
+    text/arrow 987..990 "\xe2\x86\x92"
+    space/whitespace 990..991 " "
+    text/name 991..994 "Nat"
+    space/whitespace 994..995 " "
+    text/arrow 995..998 "\xe2\x86\x92"
+    space/whitespace 998..999 " "
+    text/name 999..1002 "Nat"
+    space/whitespace 1002..1003 " "
+    text/arrow 1003..1006 "\xe2\x86\x92"
+    space/whitespace 1006..1007 " "
+    text/name 1007..1011 "Bool"
+    space/newline 1011..1012 "\n"
+    text/name 1012..1018 "withEq"
+    space/whitespace 1018..1019 " "
+    text/underscore 1019..1020 "_"
+    space/whitespace 1020..1021 " "
+    text/name 1021..1022 "x"
+    space/whitespace 1022..1023 " "
+    text/name 1023..1024 "y"
+    space/whitespace 1024..1025 " "
+    text/equals 1025..1026 "="
+    space/whitespace 1026..1027 " "
+    text/name 1027..1029 "eq"
+    space/whitespace 1029..1030 " "
+    text/name 1030..1031 "x"
+    space/whitespace 1031..1032 " "
+    text/name 1032..1033 "y"
+    space/newline 1033..1034 "\n"
+    space/newline 1034..1035 "\n"
+    text/keyword 1035..1043 "instance"
+    space/newline 1043..1044 "\n"
+    space/whitespace 1044..1046 "  "
+    text/name 1046..1051 "EqNat"
+    space/whitespace 1051..1052 " "
+    text/colon 1052..1053 ":"
+    space/whitespace 1053..1054 " "
+    text/name 1054..1056 "Eq"
+    space/whitespace 1056..1057 " "
+    text/name 1057..1060 "Nat"
+    space/newline 1060..1061 "\n"
+    space/whitespace 1061..1063 "  "
+    text/name 1063..1068 "EqNat"
+    space/whitespace 1068..1069 " "
+    text/dot 1069..1070 "."
+    text/name 1070..1072 "Eq"
+    text/dot 1072..1073 "."
+    text/name 1073..1075 "eq"
+    space/whitespace 1075..1076 " "
+    text/equals 1076..1077 "="
+    space/whitespace 1077..1078 " "
+    text/name 1078..1082 "_==_"
+    space/newline 1082..1083 "\n"
+    space/newline 1083..1084 "\n"
+    text/name 1084..1089 "atNat"
+    space/whitespace 1089..1090 " "
+    text/colon 1090..1091 ":"
+    space/whitespace 1091..1092 " "
+    text/name 1092..1098 "withEq"
+    space/whitespace 1098..1099 " "
+    text/name 1099..1103 "refl"
+    space/whitespace 1103..1104 " "
+    text/decimal 1104..1105 "1"
+    space/whitespace 1105..1106 " "
+    text/decimal 1106..1107 "2"
+    space/whitespace 1107..1108 " "
+    text/name 1108..1111 "\xe2\x89\xa1"
+    space/whitespace 1111..1112 " "
+    text/name 1112..1117 "false"
+    space/newline 1117..1118 "\n"
+    text/name 1118..1123 "atNat"
+    space/whitespace 1123..1124 " "
+    text/equals 1124..1125 "="
+    space/whitespace 1125..1126 " "
+    text/name 1126..1130 "refl"
+    space/newline 1130..1131 "\n"
+concrete
+  module_header
+    name/ident 203..278
+  open_import anchor 495..499
+    module/ident 507..524
+  open_import anchor 525..529
+    module/ident 537..553
+  open_import anchor 554..558
+    module/ident 566..587
+  record anchor 589..595
+    name 596..598
+    binding explicit
+      name 600..601
+      type/ident 604..607
+    type/ident 611..614
+    record_body
+      block field anchor 623..628
+        signature explicit anchor 629..631
+          name 629..631
+          type/arrow 634..650
+            domain/ident 634..635
+            codomain/arrow 640..650
+              domain/ident 640..641
+              codomain/ident 646..650
+  open anchor 652..656
+    module/ident 657..659
+    argument/double_braces 660..667
+      body/ellipsis 662..665
+  block variable anchor 669..677
+    signature explicit anchor 680..681
+      name 680..681
+      type/ident 684..687
+    signature instance anchor 690..691
+      name 692..695
+      type/raw_app 700..706
+        argument/ident 700..702
+        argument/ident 703..706
+    signature explicit irrelevant anchor 748..749
+      name 749..755
+      type/ident 758..759
+  signature explicit anchor 954..960
+    name 954..960
+    type/arrow 963..1011
+      domain/raw_app 963..986
+        argument/ident 963..968
+        argument/ident 969..972
+        argument/ident 973..976
+        argument/ident 977..982
+        argument/ident 983..986
+      codomain/arrow 991..1011
+        domain/ident 991..994
+        codomain/arrow 999..1011
+          domain/ident 999..1002
+          codomain/ident 1007..1011
+  clause anchor 1012..1018
+    lhs/raw_app 1012..1024
+      argument/ident 1012..1018
+      argument/underscore 1019..1020
+      argument/ident 1021..1022
+      argument/ident 1023..1024
+    rhs/raw_app 1027..1033
+      argument/ident 1027..1029
+      argument/ident 1030..1031
+      argument/ident 1032..1033
+  block instance anchor 1035..1043
+    signature explicit anchor 1046..1051
+      name 1046..1051
+      type/raw_app 1054..1060
+        argument/ident 1054..1056
+        argument/ident 1057..1060
+    clause anchor 1063..1068
+      lhs/raw_app 1063..1075
+        argument/ident 1063..1068
+        argument/dot 1069..1075
+          body/ident 1070..1075
+      rhs/ident 1078..1082
+  signature explicit anchor 1084..1089
+    name 1084..1089
+    type/raw_app 1092..1117
+      argument/ident 1092..1098
+      argument/ident 1099..1103
+      argument/literal 1104..1105
+      argument/literal 1106..1107
+      argument/ident 1108..1111
+      argument/ident 1112..1117
+  clause anchor 1118..1123
+    lhs/ident 1118..1123
+    rhs/ident 1126..1130

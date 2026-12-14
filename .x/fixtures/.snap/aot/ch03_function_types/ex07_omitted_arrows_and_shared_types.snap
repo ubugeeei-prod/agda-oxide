@@ -1,0 +1,3 @@
+== features/ch03_function_types/ex07_omitted_arrows_and_shared_types.agda
+exit 1
+features/ch03_function_types/ex07_omitted_arrows_and_shared_types.agda:1:1: native: expected a top-level main

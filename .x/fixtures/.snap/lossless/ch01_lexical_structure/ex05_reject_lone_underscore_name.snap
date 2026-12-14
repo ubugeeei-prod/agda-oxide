@@ -1,0 +1,37 @@
+== features/ch01_lexical_structure/ex05_reject_lone_underscore_name.agda
+exit 1
+agx-ir lossless v1
+tree
+  root 0..268
+    comment/line_comment 0..35 "-- feature: lexical_structure/names"
+    space/newline 35..36 "\n"
+    comment/line_comment 36..53 "-- expect: reject"
+    space/newline 53..54 "\n"
+    comment/line_comment 54..88 "-- agda-error: :<ERROR>  Set where"
+    space/newline 88..89 "\n"
+    text/keyword 89..95 "module"
+    space/whitespace 95..96 " "
+    text/name 96..118 "ch01_lexical_structure"
+    text/dot 118..119 "."
+    text/name 119..151 "ex05_reject_lone_underscore_name"
+    space/whitespace 151..152 " "
+    text/keyword 152..157 "where"
+    space/newline 157..158 "\n"
+    space/newline 158..159 "\n"
+    comment/line_comment 159..233 "-- A name must contain at least one name part, so a lone `_` cannot name a"
+    space/newline 233..234 "\n"
+    comment/line_comment 234..247 "-- data type."
+    space/newline 247..248 "\n"
+    space/newline 248..249 "\n"
+    text/keyword 249..253 "data"
+    space/whitespace 253..254 " "
+    text/underscore 254..255 "_"
+    space/whitespace 255..256 " "
+    text/colon 256..257 ":"
+    space/whitespace 257..258 " "
+    text/name 258..261 "Set"
+    space/whitespace 261..262 " "
+    text/keyword 262..267 "where"
+    space/newline 267..268 "\n"
+concrete unavailable
+features/ch01_lexical_structure/ex05_reject_lone_underscore_name.agda:9:6: syntax: expected a name

@@ -1,0 +1,3 @@
+== features/ch48_flat/ex08_flat_match_without_split.agda
+exit 1
+features/ch48_flat/ex08_flat_match_without_split.agda:11:13: syntax: unsupported syntax: expected @0 or @erased

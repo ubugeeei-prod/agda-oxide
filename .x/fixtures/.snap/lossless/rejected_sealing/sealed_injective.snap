@@ -1,0 +1,226 @@
+== rejected/sealing/sealed_injective.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..612
+    comment/line_comment 0..76 "-- Pinned Agda 2.8.0 rejects this module with [SplitError.UnificationStuck]."
+    space/newline 76..77 "\n"
+    space/newline 77..78 "\n"
+    text/keyword 78..84 "module"
+    space/whitespace 84..85 " "
+    text/name 85..101 "sealed_injective"
+    space/whitespace 101..102 " "
+    text/keyword 102..107 "where"
+    space/newline 107..108 "\n"
+    space/newline 108..109 "\n"
+    text/keyword 109..113 "open"
+    space/whitespace 113..114 " "
+    text/keyword 114..120 "import"
+    space/whitespace 120..121 " "
+    text/name 121..125 "Agda"
+    text/dot 125..126 "."
+    text/name 126..133 "Builtin"
+    text/dot 133..134 "."
+    text/name 134..142 "Equality"
+    space/newline 142..143 "\n"
+    text/keyword 143..147 "open"
+    space/whitespace 147..148 " "
+    text/keyword 148..154 "import"
+    space/whitespace 154..155 " "
+    text/name 155..159 "Agda"
+    text/dot 159..160 "."
+    text/name 160..167 "Builtin"
+    text/dot 167..168 "."
+    text/name 168..171 "Nat"
+    space/newline 171..172 "\n"
+    space/newline 172..173 "\n"
+    text/keyword 173..179 "opaque"
+    space/newline 179..180 "\n"
+    space/whitespace 180..182 "  "
+    text/name 182..187 "const"
+    space/whitespace 187..188 " "
+    text/colon 188..189 ":"
+    space/whitespace 189..190 " "
+    text/name 190..193 "Nat"
+    space/whitespace 193..194 " "
+    text/arrow 194..197 "\xe2\x86\x92"
+    space/whitespace 197..198 " "
+    text/name 198..201 "Nat"
+    space/newline 201..202 "\n"
+    space/whitespace 202..204 "  "
+    text/name 204..209 "const"
+    space/whitespace 209..210 " "
+    text/underscore 210..211 "_"
+    space/whitespace 211..212 " "
+    text/equals 212..213 "="
+    space/whitespace 213..214 " "
+    text/decimal 214..215 "0"
+    space/newline 215..216 "\n"
+    space/newline 216..217 "\n"
+    comment/line_comment 217..293 "-- Two sealed applications are equal by conversion only when their arguments"
+    space/newline 293..294 "\n"
+    comment/line_comment 294..372 "-- are, yet the unifier must not invert a sealed function: const 1 \xe2\x89\xa1 const 0"
+    space/newline 372..373 "\n"
+    comment/line_comment 373..402 "-- holds where const unfolds."
+    space/newline 402..403 "\n"
+    text/name 403..409 "invert"
+    space/whitespace 409..410 " "
+    text/colon 410..411 ":"
+    space/whitespace 411..412 " "
+    text/left_paren 412..413 "("
+    text/name 413..414 "n"
+    space/whitespace 414..415 " "
+    text/colon 415..416 ":"
+    space/whitespace 416..417 " "
+    text/name 417..420 "Nat"
+    text/right_paren 420..421 ")"
+    space/whitespace 421..422 " "
+    text/arrow 422..425 "\xe2\x86\x92"
+    space/whitespace 425..426 " "
+    text/name 426..431 "const"
+    space/whitespace 431..432 " "
+    text/name 432..433 "n"
+    space/whitespace 433..434 " "
+    text/name 434..437 "\xe2\x89\xa1"
+    space/whitespace 437..438 " "
+    text/name 438..443 "const"
+    space/whitespace 443..444 " "
+    text/decimal 444..445 "0"
+    space/whitespace 445..446 " "
+    text/arrow 446..449 "\xe2\x86\x92"
+    space/whitespace 449..450 " "
+    text/name 450..451 "n"
+    space/whitespace 451..452 " "
+    text/name 452..455 "\xe2\x89\xa1"
+    space/whitespace 455..456 " "
+    text/decimal 456..457 "0"
+    space/newline 457..458 "\n"
+    text/name 458..464 "invert"
+    space/whitespace 464..465 " "
+    text/name 465..466 "n"
+    space/whitespace 466..467 " "
+    text/name 467..471 "refl"
+    space/whitespace 471..472 " "
+    text/equals 472..473 "="
+    space/whitespace 473..474 " "
+    text/name 474..478 "refl"
+    space/newline 478..479 "\n"
+    space/newline 479..480 "\n"
+    text/keyword 480..486 "opaque"
+    space/newline 486..487 "\n"
+    space/whitespace 487..489 "  "
+    text/keyword 489..498 "unfolding"
+    space/whitespace 498..499 " "
+    text/name 499..504 "const"
+    space/newline 504..505 "\n"
+    space/newline 505..506 "\n"
+    space/whitespace 506..508 "  "
+    text/name 508..516 "collapse"
+    space/whitespace 516..517 " "
+    text/colon 517..518 ":"
+    space/whitespace 518..519 " "
+    text/name 519..524 "const"
+    space/whitespace 524..525 " "
+    text/decimal 525..526 "1"
+    space/whitespace 526..527 " "
+    text/name 527..530 "\xe2\x89\xa1"
+    space/whitespace 530..531 " "
+    text/name 531..536 "const"
+    space/whitespace 536..537 " "
+    text/decimal 537..538 "0"
+    space/newline 538..539 "\n"
+    space/whitespace 539..541 "  "
+    text/name 541..549 "collapse"
+    space/whitespace 549..550 " "
+    text/equals 550..551 "="
+    space/whitespace 551..552 " "
+    text/name 552..556 "refl"
+    space/newline 556..557 "\n"
+    space/newline 557..558 "\n"
+    text/name 558..569 "one-is-zero"
+    space/whitespace 569..570 " "
+    text/colon 570..571 ":"
+    space/whitespace 571..572 " "
+    text/decimal 572..573 "1"
+    space/whitespace 573..574 " "
+    text/name 574..577 "\xe2\x89\xa1"
+    space/whitespace 577..578 " "
+    text/decimal 578..579 "0"
+    space/newline 579..580 "\n"
+    text/name 580..591 "one-is-zero"
+    space/whitespace 591..592 " "
+    text/equals 592..593 "="
+    space/whitespace 593..594 " "
+    text/name 594..600 "invert"
+    space/whitespace 600..601 " "
+    text/decimal 601..602 "1"
+    space/whitespace 602..603 " "
+    text/name 603..611 "collapse"
+    space/newline 611..612 "\n"
+concrete
+  module_header
+    name/ident 85..101
+  open_import anchor 109..113
+    module/ident 121..142
+  open_import anchor 143..147
+    module/ident 155..171
+  block opaque anchor 173..179
+    signature explicit anchor 182..187
+      name 182..187
+      type/arrow 190..201
+        domain/ident 190..193
+        codomain/ident 198..201
+    clause anchor 204..209
+      lhs/raw_app 204..211
+        argument/ident 204..209
+        argument/underscore 210..211
+      rhs/literal 214..215
+  signature explicit anchor 403..409
+    name 403..409
+    type/pi 412..457
+      binding explicit
+        name 413..414
+        type/ident 417..420
+      body/arrow 426..457
+        domain/raw_app 426..445
+          argument/ident 426..431
+          argument/ident 432..433
+          argument/ident 434..437
+          argument/ident 438..443
+          argument/literal 444..445
+        codomain/raw_app 450..457
+          argument/ident 450..451
+          argument/ident 452..455
+          argument/literal 456..457
+  clause anchor 458..464
+    lhs/raw_app 458..471
+      argument/ident 458..464
+      argument/ident 465..466
+      argument/ident 467..471
+    rhs/ident 474..478
+  block opaque anchor 480..486
+    unfolding anchor 489..498
+      name/ident 499..504
+    signature explicit anchor 508..516
+      name 508..516
+      type/raw_app 519..538
+        argument/ident 519..524
+        argument/literal 525..526
+        argument/ident 527..530
+        argument/ident 531..536
+        argument/literal 537..538
+    clause anchor 541..549
+      lhs/ident 541..549
+      rhs/ident 552..556
+  signature explicit anchor 558..569
+    name 558..569
+    type/raw_app 572..579
+      argument/literal 572..573
+      argument/ident 574..577
+      argument/literal 578..579
+  clause anchor 580..591
+    lhs/ident 580..591
+    rhs/raw_app 594..611
+      argument/ident 594..600
+      argument/literal 601..602
+      argument/ident 603..611

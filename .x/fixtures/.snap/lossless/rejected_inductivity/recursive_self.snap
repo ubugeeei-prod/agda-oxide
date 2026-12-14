@@ -1,0 +1,116 @@
+== rejected/inductivity/recursive_self.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..352
+    comment/line_comment 0..80 "-- Pinned Agda 2.8.0 rejects this module with [RecursiveRecordNeedsInductivity]."
+    space/newline 80..81 "\n"
+    space/newline 81..82 "\n"
+    comment/pragma 82..116 "{-# OPTIONS --safe --without-K #-}"
+    space/newline 116..117 "\n"
+    text/keyword 117..123 "module"
+    space/whitespace 123..124 " "
+    text/name 124..138 "recursive_self"
+    space/whitespace 138..139 " "
+    text/keyword 139..144 "where"
+    space/newline 144..145 "\n"
+    space/newline 145..146 "\n"
+    comment/line_comment 146..218 "-- A record that occurs in its own field needs an inductivity directive."
+    space/newline 218..219 "\n"
+    text/keyword 219..223 "data"
+    space/whitespace 223..224 " "
+    text/name 224..229 "Maybe"
+    space/whitespace 229..230 " "
+    text/left_paren 230..231 "("
+    text/name 231..232 "A"
+    space/whitespace 232..233 " "
+    text/colon 233..234 ":"
+    space/whitespace 234..235 " "
+    text/name 235..238 "Set"
+    text/right_paren 238..239 ")"
+    space/whitespace 239..240 " "
+    text/colon 240..241 ":"
+    space/whitespace 241..242 " "
+    text/name 242..245 "Set"
+    space/whitespace 245..246 " "
+    text/keyword 246..251 "where"
+    space/newline 251..252 "\n"
+    space/whitespace 252..254 "  "
+    text/name 254..261 "nothing"
+    space/whitespace 261..262 " "
+    text/colon 262..263 ":"
+    space/whitespace 263..264 " "
+    text/name 264..269 "Maybe"
+    space/whitespace 269..270 " "
+    text/name 270..271 "A"
+    space/newline 271..272 "\n"
+    space/whitespace 272..274 "  "
+    text/name 274..278 "just"
+    space/whitespace 278..279 " "
+    text/colon 279..280 ":"
+    space/whitespace 280..281 " "
+    text/name 281..282 "A"
+    space/whitespace 282..283 " "
+    text/arrow 283..286 "\xe2\x86\x92"
+    space/whitespace 286..287 " "
+    text/name 287..292 "Maybe"
+    space/whitespace 292..293 " "
+    text/name 293..294 "A"
+    space/newline 294..295 "\n"
+    space/newline 295..296 "\n"
+    text/keyword 296..302 "record"
+    space/whitespace 302..303 " "
+    text/name 303..308 "Chain"
+    space/whitespace 308..309 " "
+    text/colon 309..310 ":"
+    space/whitespace 310..311 " "
+    text/name 311..314 "Set"
+    space/whitespace 314..315 " "
+    text/keyword 315..320 "where"
+    space/newline 320..321 "\n"
+    space/whitespace 321..323 "  "
+    text/keyword 323..328 "field"
+    space/newline 328..329 "\n"
+    space/whitespace 329..333 "    "
+    text/name 333..337 "next"
+    space/whitespace 337..338 " "
+    text/colon 338..339 ":"
+    space/whitespace 339..340 " "
+    text/name 340..345 "Maybe"
+    space/whitespace 345..346 " "
+    text/name 346..351 "Chain"
+    space/newline 351..352 "\n"
+concrete
+  preamble
+    pragma anchor 82..116
+  module_header
+    name/ident 124..138
+  data anchor 219..223
+    name 224..229
+    binding explicit
+      name 231..232
+      type/ident 235..238
+    type/ident 242..245
+    constructors
+      signature explicit anchor 254..261
+        name 254..261
+        type/raw_app 264..271
+          argument/ident 264..269
+          argument/ident 270..271
+      signature explicit anchor 274..278
+        name 274..278
+        type/arrow 281..294
+          domain/ident 281..282
+          codomain/raw_app 287..294
+            argument/ident 287..292
+            argument/ident 293..294
+  record anchor 296..302
+    name 303..308
+    type/ident 311..314
+    record_body
+      block field anchor 323..328
+        signature explicit anchor 333..337
+          name 333..337
+          type/raw_app 340..351
+            argument/ident 340..345
+            argument/ident 346..351

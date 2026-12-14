@@ -1,0 +1,92 @@
+== features/ch13_modulesystem/ex09_reject_privatename_outside.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..345
+    comment/line_comment 0..45 "-- feature: module_system/private_definitions"
+    space/newline 45..46 "\n"
+    comment/line_comment 46..63 "-- expect: reject"
+    space/newline 63..64 "\n"
+    comment/line_comment 64..91 "-- agda-error: Not in scope"
+    space/newline 91..92 "\n"
+    text/keyword 92..98 "module"
+    space/whitespace 98..99 " "
+    text/name 99..116 "ch13_modulesystem"
+    text/dot 116..117 "."
+    text/name 117..148 "ex09_reject_privatename_outside"
+    space/whitespace 148..149 " "
+    text/keyword 149..154 "where"
+    space/newline 154..155 "\n"
+    space/newline 155..156 "\n"
+    comment/line_comment 156..228 "-- Outside module `A`, the private helper has no name, qualified or not."
+    space/newline 228..229 "\n"
+    space/newline 229..230 "\n"
+    text/keyword 230..234 "open"
+    space/whitespace 234..235 " "
+    text/keyword 235..241 "import"
+    space/whitespace 241..242 " "
+    text/name 242..246 "Agda"
+    text/dot 246..247 "."
+    text/name 247..254 "Builtin"
+    text/dot 254..255 "."
+    text/name 255..258 "Nat"
+    space/newline 258..259 "\n"
+    space/newline 259..260 "\n"
+    text/keyword 260..266 "module"
+    space/whitespace 266..267 " "
+    text/name 267..268 "A"
+    space/whitespace 268..269 " "
+    text/keyword 269..274 "where"
+    space/newline 274..275 "\n"
+    space/whitespace 275..277 "  "
+    text/keyword 277..284 "private"
+    space/newline 284..285 "\n"
+    space/whitespace 285..289 "    "
+    text/name 289..295 "helper"
+    space/whitespace 295..296 " "
+    text/colon 296..297 ":"
+    space/whitespace 297..298 " "
+    text/name 298..301 "Nat"
+    space/newline 301..302 "\n"
+    space/whitespace 302..306 "    "
+    text/name 306..312 "helper"
+    space/whitespace 312..313 " "
+    text/equals 313..314 "="
+    space/whitespace 314..315 " "
+    text/decimal 315..316 "0"
+    space/newline 316..317 "\n"
+    space/newline 317..318 "\n"
+    text/name 318..322 "leak"
+    space/whitespace 322..323 " "
+    text/colon 323..324 ":"
+    space/whitespace 324..325 " "
+    text/name 325..328 "Nat"
+    space/newline 328..329 "\n"
+    text/name 329..333 "leak"
+    space/whitespace 333..334 " "
+    text/equals 334..335 "="
+    space/whitespace 335..336 " "
+    text/name 336..337 "A"
+    text/dot 337..338 "."
+    text/name 338..344 "helper"
+    space/newline 344..345 "\n"
+concrete
+  module_header
+    name/ident 99..148
+  open_import anchor 230..234
+    module/ident 242..258
+  module anchor 260..266
+    name/ident 267..268
+    block private anchor 277..284
+      signature explicit anchor 289..295
+        name 289..295
+        type/ident 298..301
+      clause anchor 306..312
+        lhs/ident 306..312
+        rhs/literal 315..316
+  signature explicit anchor 318..322
+    name 318..322
+    type/ident 325..328
+  clause anchor 329..333
+    lhs/ident 329..333
+    rhs/ident 336..344

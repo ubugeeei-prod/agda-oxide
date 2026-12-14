@@ -1,0 +1,3 @@
+== features/ch44_guarded/ex06_bound_after_tick.agda
+exit 1
+features/ch44_guarded/ex06_bound_after_tick.agda:12:23: syntax: unsupported syntax: expected @0 or @erased

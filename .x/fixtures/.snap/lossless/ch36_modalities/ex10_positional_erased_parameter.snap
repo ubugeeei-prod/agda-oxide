@@ -1,0 +1,78 @@
+== features/ch36_modalities/ex10_positional_erased_parameter.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..332
+    comment/pragma 0..25 "{-# OPTIONS --erasure #-}"
+    space/newline 25..26 "\n"
+    comment/line_comment 26..59 "-- feature: modalities/positional"
+    space/newline 59..60 "\n"
+    comment/line_comment 60..77 "-- expect: accept"
+    space/newline 77..78 "\n"
+    comment/line_comment 78..150 "-- An erased definition inside a module with an erased parameter may use"
+    space/newline 150..151 "\n"
+    comment/line_comment 151..219 "-- that parameter; its type is `@0 B : @0 Set \xe2\x86\x92 Set` from outside."
+    space/newline 219..220 "\n"
+    text/keyword 220..226 "module"
+    space/whitespace 226..227 " "
+    text/name 227..242 "ch36_modalities"
+    text/dot 242..243 "."
+    text/name 243..275 "ex10_positional_erased_parameter"
+    space/whitespace 275..276 " "
+    text/keyword 276..281 "where"
+    space/newline 281..282 "\n"
+    space/newline 282..283 "\n"
+    text/keyword 283..289 "module"
+    space/whitespace 289..290 " "
+    text/name 290..291 "M"
+    space/whitespace 291..292 " "
+    text/left_paren 292..293 "("
+    text/at 293..294 "@"
+    text/decimal 294..295 "0"
+    space/whitespace 295..296 " "
+    text/name 296..297 "A"
+    space/whitespace 297..298 " "
+    text/colon 298..299 ":"
+    space/whitespace 299..300 " "
+    text/name 300..303 "Set"
+    text/right_paren 303..304 ")"
+    space/whitespace 304..305 " "
+    text/keyword 305..310 "where"
+    space/newline 310..311 "\n"
+    space/whitespace 311..313 "  "
+    text/at 313..314 "@"
+    text/decimal 314..315 "0"
+    space/whitespace 315..316 " "
+    text/name 316..317 "B"
+    space/whitespace 317..318 " "
+    text/colon 318..319 ":"
+    space/whitespace 319..320 " "
+    text/name 320..323 "Set"
+    space/newline 323..324 "\n"
+    space/whitespace 324..326 "  "
+    text/name 326..327 "B"
+    space/whitespace 327..328 " "
+    text/equals 328..329 "="
+    space/whitespace 329..330 " "
+    text/name 330..331 "A"
+    space/newline 331..332 "\n"
+concrete
+  preamble
+    pragma anchor 0..25
+  module_header
+    name/ident 227..275
+  module anchor 283..289
+    name/ident 290..291
+    binding explicit
+      erasure 293..294
+      quantity 294..295
+      name 296..297
+      type/ident 300..303
+    signature explicit anchor 313..314
+      erasure 313..314
+      quantity 314..315
+      name 316..317
+      type/ident 320..323
+    clause anchor 326..327
+      lhs/ident 326..327
+      rhs/ident 330..331

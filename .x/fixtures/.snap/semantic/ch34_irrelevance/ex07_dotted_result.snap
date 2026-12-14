@@ -1,0 +1,3 @@
+== features/ch34_irrelevance/ex07_dotted_result.agda
+exit 1
+features/ch34_irrelevance/ex07_dotted_result.agda:9:13: typing: this pattern syntax is not an expression

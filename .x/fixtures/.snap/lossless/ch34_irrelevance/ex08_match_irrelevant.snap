@@ -1,0 +1,102 @@
+== features/ch34_irrelevance/ex08_match_irrelevant.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..385
+    comment/line_comment 0..36 "-- feature: irrelevance/restrictions"
+    space/newline 36..37 "\n"
+    comment/line_comment 37..54 "-- expect: reject"
+    space/newline 54..55 "\n"
+    comment/line_comment 55..130 "-- agda-error: Cannot pattern match against irrelevant argument of type Nat"
+    space/newline 130..131 "\n"
+    comment/line_comment 131..204 "-- Pattern matching on an irrelevant argument would let the result depend"
+    space/newline 204..205 "\n"
+    comment/line_comment 205..214 "-- on it."
+    space/newline 214..215 "\n"
+    text/keyword 215..221 "module"
+    space/whitespace 221..222 " "
+    text/name 222..238 "ch34_irrelevance"
+    text/dot 238..239 "."
+    text/name 239..260 "ex08_match_irrelevant"
+    space/whitespace 260..261 " "
+    text/keyword 261..266 "where"
+    space/newline 266..267 "\n"
+    space/newline 267..268 "\n"
+    text/keyword 268..272 "open"
+    space/whitespace 272..273 " "
+    text/keyword 273..279 "import"
+    space/whitespace 279..280 " "
+    text/name 280..284 "Agda"
+    text/dot 284..285 "."
+    text/name 285..292 "Builtin"
+    text/dot 292..293 "."
+    text/name 293..296 "Nat"
+    space/newline 296..297 "\n"
+    space/newline 297..298 "\n"
+    text/name 298..309 "badMatching"
+    space/whitespace 309..310 " "
+    text/colon 310..311 ":"
+    space/whitespace 311..312 " "
+    text/name 312..315 "Nat"
+    space/whitespace 315..316 " "
+    text/arrow 316..319 "\xe2\x86\x92"
+    space/whitespace 319..320 " "
+    text/dot 320..321 "."
+    text/name 321..324 "Nat"
+    space/whitespace 324..325 " "
+    text/arrow 325..328 "\xe2\x86\x92"
+    space/whitespace 328..329 " "
+    text/name 329..332 "Nat"
+    space/newline 332..333 "\n"
+    text/name 333..344 "badMatching"
+    space/whitespace 344..345 " "
+    text/name 345..346 "n"
+    space/whitespace 346..347 " "
+    text/name 347..351 "zero"
+    space/whitespace 351..355 "    "
+    text/equals 355..356 "="
+    space/whitespace 356..357 " "
+    text/name 357..358 "n"
+    space/newline 358..359 "\n"
+    text/name 359..370 "badMatching"
+    space/whitespace 370..371 " "
+    text/name 371..372 "n"
+    space/whitespace 372..373 " "
+    text/left_paren 373..374 "("
+    text/name 374..377 "suc"
+    space/whitespace 377..378 " "
+    text/name 378..379 "m"
+    text/right_paren 379..380 ")"
+    space/whitespace 380..381 " "
+    text/equals 381..382 "="
+    space/whitespace 382..383 " "
+    text/name 383..384 "m"
+    space/newline 384..385 "\n"
+concrete
+  module_header
+    name/ident 222..260
+  open_import anchor 268..272
+    module/ident 280..296
+  signature explicit anchor 298..309
+    name 298..309
+    type/arrow 312..332
+      domain/ident 312..315
+      codomain/arrow 320..332
+        domain/dot 320..324
+          body/ident 321..324
+        codomain/ident 329..332
+  clause anchor 333..344
+    lhs/raw_app 333..351
+      argument/ident 333..344
+      argument/ident 345..346
+      argument/ident 347..351
+    rhs/ident 357..358
+  clause anchor 359..370
+    lhs/raw_app 359..380
+      argument/ident 359..370
+      argument/ident 371..372
+      argument/paren 373..380
+        body/raw_app 374..379
+          argument/ident 374..377
+          argument/ident 378..379
+    rhs/ident 383..384

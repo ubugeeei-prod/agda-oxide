@@ -1,0 +1,3 @@
+== rejected/datatypes/copy_of_mk_match.agda
+exit 1
+rejected/datatypes/copy_of_mk_match.agda:14:3: typing: 4 !=< 3

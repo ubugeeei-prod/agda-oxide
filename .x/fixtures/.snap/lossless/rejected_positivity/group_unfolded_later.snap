@@ -1,0 +1,158 @@
+== rejected/positivity/group_unfolded_later.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..448
+    comment/line_comment 0..68 "-- Pinned Agda 2.8.0 rejects this module with [NotStrictlyPositive]."
+    space/newline 68..69 "\n"
+    space/newline 69..70 "\n"
+    comment/pragma 70..104 "{-# OPTIONS --safe --without-K #-}"
+    space/newline 104..105 "\n"
+    text/keyword 105..111 "module"
+    space/whitespace 111..112 " "
+    text/name 112..132 "group_unfolded_later"
+    space/whitespace 132..133 " "
+    text/keyword 133..138 "where"
+    space/newline 138..139 "\n"
+    space/newline 139..140 "\n"
+    comment/line_comment 140..215 "-- The functions of the group are not unfolded in its constructor types, so"
+    space/newline 215..216 "\n"
+    comment/line_comment 216..278 "-- the negative clause of H counts though H true reduces to D."
+    space/newline 278..279 "\n"
+    text/keyword 279..283 "data"
+    space/whitespace 283..284 " "
+    text/name 284..287 "\xe2\x8a\xa5"
+    space/whitespace 287..288 " "
+    text/colon 288..289 ":"
+    space/whitespace 289..290 " "
+    text/name 290..293 "Set"
+    space/whitespace 293..294 " "
+    text/keyword 294..299 "where"
+    space/newline 299..300 "\n"
+    space/newline 300..301 "\n"
+    text/keyword 301..305 "data"
+    space/whitespace 305..306 " "
+    text/name 306..310 "Bool"
+    space/whitespace 310..311 " "
+    text/colon 311..312 ":"
+    space/whitespace 312..313 " "
+    text/name 313..316 "Set"
+    space/whitespace 316..317 " "
+    text/keyword 317..322 "where"
+    space/newline 322..323 "\n"
+    space/whitespace 323..325 "  "
+    text/name 325..329 "true"
+    space/whitespace 329..330 " "
+    text/name 330..335 "false"
+    space/whitespace 335..336 " "
+    text/colon 336..337 ":"
+    space/whitespace 337..338 " "
+    text/name 338..342 "Bool"
+    space/newline 342..343 "\n"
+    space/newline 343..344 "\n"
+    text/keyword 344..350 "mutual"
+    space/newline 350..351 "\n"
+    space/whitespace 351..353 "  "
+    text/keyword 353..357 "data"
+    space/whitespace 357..358 " "
+    text/name 358..359 "D"
+    space/whitespace 359..360 " "
+    text/colon 360..361 ":"
+    space/whitespace 361..362 " "
+    text/name 362..365 "Set"
+    space/whitespace 365..366 " "
+    text/keyword 366..371 "where"
+    space/newline 371..372 "\n"
+    space/whitespace 372..376 "    "
+    text/name 376..377 "c"
+    space/whitespace 377..378 " "
+    text/colon 378..379 ":"
+    space/whitespace 379..380 " "
+    text/name 380..381 "H"
+    space/whitespace 381..382 " "
+    text/name 382..386 "true"
+    space/whitespace 386..387 " "
+    text/arrow 387..390 "\xe2\x86\x92"
+    space/whitespace 390..391 " "
+    text/name 391..392 "D"
+    space/newline 392..393 "\n"
+    space/newline 393..394 "\n"
+    space/whitespace 394..396 "  "
+    text/name 396..397 "H"
+    space/whitespace 397..398 " "
+    text/colon 398..399 ":"
+    space/whitespace 399..400 " "
+    text/name 400..404 "Bool"
+    space/whitespace 404..405 " "
+    text/arrow 405..408 "\xe2\x86\x92"
+    space/whitespace 408..409 " "
+    text/name 409..412 "Set"
+    space/newline 412..413 "\n"
+    space/whitespace 413..415 "  "
+    text/name 415..416 "H"
+    space/whitespace 416..417 " "
+    text/name 417..421 "true"
+    space/whitespace 421..422 " "
+    text/equals 422..423 "="
+    space/whitespace 423..424 " "
+    text/name 424..425 "D"
+    space/newline 425..426 "\n"
+    space/whitespace 426..428 "  "
+    text/name 428..429 "H"
+    space/whitespace 429..430 " "
+    text/name 430..435 "false"
+    space/whitespace 435..436 " "
+    text/equals 436..437 "="
+    space/whitespace 437..438 " "
+    text/name 438..439 "D"
+    space/whitespace 439..440 " "
+    text/arrow 440..443 "\xe2\x86\x92"
+    space/whitespace 443..444 " "
+    text/name 444..447 "\xe2\x8a\xa5"
+    space/newline 447..448 "\n"
+concrete
+  preamble
+    pragma anchor 70..104
+  module_header
+    name/ident 112..132
+  data anchor 279..283
+    name 284..287
+    type/ident 290..293
+    constructors
+  data anchor 301..305
+    name 306..310
+    type/ident 313..316
+    constructors
+      signature explicit anchor 325..329
+        name 325..329
+        name 330..335
+        type/ident 338..342
+  block mutual anchor 344..350
+    data anchor 353..357
+      name 358..359
+      type/ident 362..365
+      constructors
+        signature explicit anchor 376..377
+          name 376..377
+          type/arrow 380..392
+            domain/raw_app 380..386
+              argument/ident 380..381
+              argument/ident 382..386
+            codomain/ident 391..392
+    signature explicit anchor 396..397
+      name 396..397
+      type/arrow 400..412
+        domain/ident 400..404
+        codomain/ident 409..412
+    clause anchor 415..416
+      lhs/raw_app 415..421
+        argument/ident 415..416
+        argument/ident 417..421
+      rhs/ident 424..425
+    clause anchor 428..429
+      lhs/raw_app 428..435
+        argument/ident 428..429
+        argument/ident 430..435
+      rhs/arrow 438..447
+        domain/ident 438..439
+        codomain/ident 444..447

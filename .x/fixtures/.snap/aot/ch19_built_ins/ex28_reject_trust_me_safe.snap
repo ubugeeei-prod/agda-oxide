@@ -1,0 +1,3 @@
+== features/ch19_built_ins/ex28_reject_trust_me_safe.agda
+exit 1
+features/ch19_built_ins/ex28_reject_trust_me_safe.agda:10:1: typing: [CoInfectiveImport] Importing module Agda.Builtin.TrustMe not using the --safe flag from a module which does.

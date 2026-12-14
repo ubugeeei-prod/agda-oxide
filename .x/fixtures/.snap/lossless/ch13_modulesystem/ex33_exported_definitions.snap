@@ -1,0 +1,117 @@
+== features/ch13_modulesystem/ex33_exported_definitions.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..412
+    comment/line_comment 0..55 "-- feature: module_system/splitting_programs_over_files"
+    space/newline 55..56 "\n"
+    comment/line_comment 56..73 "-- expect: accept"
+    space/newline 73..74 "\n"
+    text/keyword 74..80 "module"
+    space/whitespace 80..81 " "
+    text/name 81..98 "ch13_modulesystem"
+    text/dot 98..99 "."
+    text/name 99..124 "ex33_exported_definitions"
+    space/whitespace 124..125 " "
+    text/keyword 125..130 "where"
+    space/newline 130..131 "\n"
+    space/newline 131..132 "\n"
+    comment/line_comment 132..206 "-- A file-level module imported by the following cases. Its top-level name"
+    space/newline 206..207 "\n"
+    comment/line_comment 207..279 "-- matches its path: `ch13_modulesystem/ex33_exported_definitions.agda`."
+    space/newline 279..280 "\n"
+    space/newline 280..281 "\n"
+    text/keyword 281..285 "open"
+    space/whitespace 285..286 " "
+    text/keyword 286..292 "import"
+    space/whitespace 292..293 " "
+    text/name 293..297 "Agda"
+    text/dot 297..298 "."
+    text/name 298..305 "Builtin"
+    text/dot 305..306 "."
+    text/name 306..309 "Nat"
+    space/newline 309..310 "\n"
+    space/newline 310..311 "\n"
+    text/name 311..317 "answer"
+    space/whitespace 317..318 " "
+    text/colon 318..319 ":"
+    space/whitespace 319..320 " "
+    text/name 320..323 "Nat"
+    space/newline 323..324 "\n"
+    text/name 324..330 "answer"
+    space/whitespace 330..331 " "
+    text/equals 331..332 "="
+    space/whitespace 332..333 " "
+    text/decimal 333..335 "42"
+    space/newline 335..336 "\n"
+    space/newline 336..337 "\n"
+    text/name 337..343 "double"
+    space/whitespace 343..344 " "
+    text/colon 344..345 ":"
+    space/whitespace 345..346 " "
+    text/name 346..349 "Nat"
+    space/whitespace 349..350 " "
+    text/arrow 350..353 "\xe2\x86\x92"
+    space/whitespace 353..354 " "
+    text/name 354..357 "Nat"
+    space/newline 357..358 "\n"
+    text/name 358..364 "double"
+    space/whitespace 364..365 " "
+    text/name 365..366 "n"
+    space/whitespace 366..367 " "
+    text/equals 367..368 "="
+    space/whitespace 368..369 " "
+    text/name 369..370 "n"
+    space/whitespace 370..371 " "
+    text/name 371..372 "+"
+    space/whitespace 372..373 " "
+    text/name 373..374 "n"
+    space/newline 374..375 "\n"
+    space/newline 375..376 "\n"
+    text/keyword 376..383 "private"
+    space/newline 383..384 "\n"
+    space/whitespace 384..386 "  "
+    text/name 386..392 "secret"
+    space/whitespace 392..393 " "
+    text/colon 393..394 ":"
+    space/whitespace 394..395 " "
+    text/name 395..398 "Nat"
+    space/newline 398..399 "\n"
+    space/whitespace 399..401 "  "
+    text/name 401..407 "secret"
+    space/whitespace 407..408 " "
+    text/equals 408..409 "="
+    space/whitespace 409..410 " "
+    text/decimal 410..411 "0"
+    space/newline 411..412 "\n"
+concrete
+  module_header
+    name/ident 81..124
+  open_import anchor 281..285
+    module/ident 293..309
+  signature explicit anchor 311..317
+    name 311..317
+    type/ident 320..323
+  clause anchor 324..330
+    lhs/ident 324..330
+    rhs/literal 333..335
+  signature explicit anchor 337..343
+    name 337..343
+    type/arrow 346..357
+      domain/ident 346..349
+      codomain/ident 354..357
+  clause anchor 358..364
+    lhs/raw_app 358..366
+      argument/ident 358..364
+      argument/ident 365..366
+    rhs/raw_app 369..374
+      argument/ident 369..370
+      argument/ident 371..372
+      argument/ident 373..374
+  block private anchor 376..383
+    signature explicit anchor 386..392
+      name 386..392
+      type/ident 395..398
+    clause anchor 401..407
+      lhs/ident 401..407
+      rhs/literal 410..411

@@ -1,0 +1,3 @@
+== features/ch33_safe_agda/ex08_omegainomega.agda
+exit 1
+features/ch33_safe_agda/ex08_omegainomega.agda:1:1: typing: [SafeFlagPragma] The --safe mode does not allow OPTIONS pragma --omega-in-omega

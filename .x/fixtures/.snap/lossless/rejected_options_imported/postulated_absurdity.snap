@@ -1,0 +1,46 @@
+== rejected/options/imported/postulated_absurdity.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..155
+    comment/line_comment 0..73 "-- An ordinary module, not --safe, with a postulate that proves anything."
+    space/newline 73..74 "\n"
+    text/keyword 74..80 "module"
+    space/whitespace 80..81 " "
+    text/name 81..89 "imported"
+    text/dot 89..90 "."
+    text/name 90..110 "postulated_absurdity"
+    space/whitespace 110..111 " "
+    text/keyword 111..116 "where"
+    space/newline 116..117 "\n"
+    space/newline 117..118 "\n"
+    text/keyword 118..127 "postulate"
+    space/newline 127..128 "\n"
+    space/whitespace 128..130 "  "
+    text/name 130..136 "absurd"
+    space/whitespace 136..137 " "
+    text/colon 137..138 ":"
+    space/whitespace 138..139 " "
+    text/left_paren 139..140 "("
+    text/name 140..141 "A"
+    space/whitespace 141..142 " "
+    text/colon 142..143 ":"
+    space/whitespace 143..144 " "
+    text/name 144..147 "Set"
+    text/right_paren 147..148 ")"
+    space/whitespace 148..149 " "
+    text/arrow 149..152 "\xe2\x86\x92"
+    space/whitespace 152..153 " "
+    text/name 153..154 "A"
+    space/newline 154..155 "\n"
+concrete
+  module_header
+    name/ident 81..110
+  block postulate anchor 118..127
+    signature explicit anchor 130..136
+      name 130..136
+      type/pi 139..154
+        binding explicit
+          name 140..141
+          type/ident 144..147
+        body/ident 153..154

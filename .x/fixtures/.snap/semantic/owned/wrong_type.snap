@@ -1,0 +1,3 @@
+== wrong_type.agda
+exit 1
+wrong_type.agda:9:7: typing: Bool !=< Nat

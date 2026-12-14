@@ -1,0 +1,159 @@
+== rejected/positivity/group_cycle.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..345
+    comment/line_comment 0..68 "-- Pinned Agda 2.8.0 rejects this module with [NotStrictlyPositive]."
+    space/newline 68..69 "\n"
+    space/newline 69..70 "\n"
+    comment/pragma 70..104 "{-# OPTIONS --safe --without-K #-}"
+    space/newline 104..105 "\n"
+    text/keyword 105..111 "module"
+    space/whitespace 111..112 " "
+    text/name 112..123 "group_cycle"
+    space/whitespace 123..124 " "
+    text/keyword 124..129 "where"
+    space/newline 129..130 "\n"
+    space/newline 130..131 "\n"
+    comment/line_comment 131..189 "-- A cycle through three datatypes with one negative edge."
+    space/newline 189..190 "\n"
+    text/keyword 190..194 "data"
+    space/whitespace 194..195 " "
+    text/name 195..198 "\xe2\x8a\xa5"
+    space/whitespace 198..199 " "
+    text/colon 199..200 ":"
+    space/whitespace 200..201 " "
+    text/name 201..204 "Set"
+    space/whitespace 204..205 " "
+    text/keyword 205..210 "where"
+    space/newline 210..211 "\n"
+    space/newline 211..212 "\n"
+    text/keyword 212..216 "data"
+    space/whitespace 216..217 " "
+    text/name 217..218 "A"
+    space/whitespace 218..219 " "
+    text/colon 219..220 ":"
+    space/whitespace 220..221 " "
+    text/name 221..224 "Set"
+    space/newline 224..225 "\n"
+    text/keyword 225..229 "data"
+    space/whitespace 229..230 " "
+    text/name 230..231 "B"
+    space/whitespace 231..232 " "
+    text/colon 232..233 ":"
+    space/whitespace 233..234 " "
+    text/name 234..237 "Set"
+    space/newline 237..238 "\n"
+    text/keyword 238..242 "data"
+    space/whitespace 242..243 " "
+    text/name 243..244 "C"
+    space/whitespace 244..245 " "
+    text/colon 245..246 ":"
+    space/whitespace 246..247 " "
+    text/name 247..250 "Set"
+    space/newline 250..251 "\n"
+    space/newline 251..252 "\n"
+    text/keyword 252..256 "data"
+    space/whitespace 256..257 " "
+    text/name 257..258 "A"
+    space/whitespace 258..259 " "
+    text/keyword 259..264 "where"
+    space/newline 264..265 "\n"
+    space/whitespace 265..267 "  "
+    text/name 267..268 "a"
+    space/whitespace 268..269 " "
+    text/colon 269..270 ":"
+    space/whitespace 270..271 " "
+    text/name 271..272 "B"
+    space/whitespace 272..273 " "
+    text/arrow 273..276 "\xe2\x86\x92"
+    space/whitespace 276..277 " "
+    text/name 277..278 "A"
+    space/newline 278..279 "\n"
+    space/newline 279..280 "\n"
+    text/keyword 280..284 "data"
+    space/whitespace 284..285 " "
+    text/name 285..286 "B"
+    space/whitespace 286..287 " "
+    text/keyword 287..292 "where"
+    space/newline 292..293 "\n"
+    space/whitespace 293..295 "  "
+    text/name 295..296 "b"
+    space/whitespace 296..297 " "
+    text/colon 297..298 ":"
+    space/whitespace 298..299 " "
+    text/name 299..300 "C"
+    space/whitespace 300..301 " "
+    text/arrow 301..304 "\xe2\x86\x92"
+    space/whitespace 304..305 " "
+    text/name 305..306 "B"
+    space/newline 306..307 "\n"
+    space/newline 307..308 "\n"
+    text/keyword 308..312 "data"
+    space/whitespace 312..313 " "
+    text/name 313..314 "C"
+    space/whitespace 314..315 " "
+    text/keyword 315..320 "where"
+    space/newline 320..321 "\n"
+    space/whitespace 321..323 "  "
+    text/name 323..324 "c"
+    space/whitespace 324..325 " "
+    text/colon 325..326 ":"
+    space/whitespace 326..327 " "
+    text/left_paren 327..328 "("
+    text/name 328..329 "A"
+    space/whitespace 329..330 " "
+    text/arrow 330..333 "\xe2\x86\x92"
+    space/whitespace 333..334 " "
+    text/name 334..337 "\xe2\x8a\xa5"
+    text/right_paren 337..338 ")"
+    space/whitespace 338..339 " "
+    text/arrow 339..342 "\xe2\x86\x92"
+    space/whitespace 342..343 " "
+    text/name 343..344 "C"
+    space/newline 344..345 "\n"
+concrete
+  preamble
+    pragma anchor 70..104
+  module_header
+    name/ident 112..123
+  data anchor 190..194
+    name 195..198
+    type/ident 201..204
+    constructors
+  data anchor 212..216
+    name 217..218
+    type/ident 221..224
+  data anchor 225..229
+    name 230..231
+    type/ident 234..237
+  data anchor 238..242
+    name 243..244
+    type/ident 247..250
+  data anchor 252..256
+    name 257..258
+    constructors
+      signature explicit anchor 267..268
+        name 267..268
+        type/arrow 271..278
+          domain/ident 271..272
+          codomain/ident 277..278
+  data anchor 280..284
+    name 285..286
+    constructors
+      signature explicit anchor 295..296
+        name 295..296
+        type/arrow 299..306
+          domain/ident 299..300
+          codomain/ident 305..306
+  data anchor 308..312
+    name 313..314
+    constructors
+      signature explicit anchor 323..324
+        name 323..324
+        type/arrow 327..344
+          domain/paren 327..338
+            body/arrow 328..337
+              domain/ident 328..329
+              codomain/ident 334..337
+          codomain/ident 343..344

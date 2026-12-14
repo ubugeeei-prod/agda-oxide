@@ -1,0 +1,131 @@
+== features/ch09_recordtypes/ex07_constructordirective.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..361
+    comment/line_comment 0..50 "-- feature: recordtypes/constructing record values"
+    space/newline 50..51 "\n"
+    comment/line_comment 51..68 "-- expect: accept"
+    space/newline 68..69 "\n"
+    text/keyword 69..75 "module"
+    space/whitespace 75..76 " "
+    text/name 76..92 "ch09_recordtypes"
+    text/dot 92..93 "."
+    text/name 93..118 "ex07_constructordirective"
+    space/whitespace 118..119 " "
+    text/keyword 119..124 "where"
+    space/newline 124..125 "\n"
+    space/newline 125..126 "\n"
+    comment/line_comment 126..198 "-- The `constructor` directive names a constructor that takes the fields"
+    space/newline 198..199 "\n"
+    comment/line_comment 199..211 "-- in order."
+    space/newline 211..212 "\n"
+    space/newline 212..213 "\n"
+    text/keyword 213..217 "open"
+    space/whitespace 217..218 " "
+    text/keyword 218..224 "import"
+    space/whitespace 224..225 " "
+    text/name 225..229 "Agda"
+    text/dot 229..230 "."
+    text/name 230..237 "Builtin"
+    text/dot 237..238 "."
+    text/name 238..241 "Nat"
+    space/newline 241..242 "\n"
+    space/newline 242..243 "\n"
+    text/keyword 243..249 "record"
+    space/whitespace 249..250 " "
+    text/name 250..254 "Pair"
+    space/whitespace 254..255 " "
+    text/left_paren 255..256 "("
+    text/name 256..257 "A"
+    space/whitespace 257..258 " "
+    text/name 258..259 "B"
+    space/whitespace 259..260 " "
+    text/colon 260..261 ":"
+    space/whitespace 261..262 " "
+    text/name 262..265 "Set"
+    text/right_paren 265..266 ")"
+    space/whitespace 266..267 " "
+    text/colon 267..268 ":"
+    space/whitespace 268..269 " "
+    text/name 269..272 "Set"
+    space/whitespace 272..273 " "
+    text/keyword 273..278 "where"
+    space/newline 278..279 "\n"
+    space/whitespace 279..281 "  "
+    text/keyword 281..292 "constructor"
+    space/whitespace 292..293 " "
+    text/name 293..296 "_,_"
+    space/newline 296..297 "\n"
+    space/whitespace 297..299 "  "
+    text/keyword 299..304 "field"
+    space/newline 304..305 "\n"
+    space/whitespace 305..309 "    "
+    text/name 309..312 "fst"
+    space/whitespace 312..313 " "
+    text/colon 313..314 ":"
+    space/whitespace 314..315 " "
+    text/name 315..316 "A"
+    space/newline 316..317 "\n"
+    space/whitespace 317..321 "    "
+    text/name 321..324 "snd"
+    space/whitespace 324..325 " "
+    text/colon 325..326 ":"
+    space/whitespace 326..327 " "
+    text/name 327..328 "B"
+    space/newline 328..329 "\n"
+    space/newline 329..330 "\n"
+    text/name 330..333 "p45"
+    space/whitespace 333..334 " "
+    text/colon 334..335 ":"
+    space/whitespace 335..336 " "
+    text/name 336..340 "Pair"
+    space/whitespace 340..341 " "
+    text/name 341..344 "Nat"
+    space/whitespace 344..345 " "
+    text/name 345..348 "Nat"
+    space/newline 348..349 "\n"
+    text/name 349..352 "p45"
+    space/whitespace 352..353 " "
+    text/equals 353..354 "="
+    space/whitespace 354..355 " "
+    text/decimal 355..356 "4"
+    space/whitespace 356..357 " "
+    text/name 357..358 ","
+    space/whitespace 358..359 " "
+    text/decimal 359..360 "5"
+    space/newline 360..361 "\n"
+concrete
+  module_header
+    name/ident 76..118
+  open_import anchor 213..217
+    module/ident 225..241
+  record anchor 243..249
+    name 250..254
+    binding explicit
+      name 256..257
+      name 258..259
+      type/ident 262..265
+    type/ident 269..272
+    record_body
+      record_constructor anchor 281..292
+        name 293..296
+      block field anchor 299..304
+        signature explicit anchor 309..312
+          name 309..312
+          type/ident 315..316
+        signature explicit anchor 321..324
+          name 321..324
+          type/ident 327..328
+  signature explicit anchor 330..333
+    name 330..333
+    type/raw_app 336..348
+      argument/ident 336..340
+      argument/ident 341..344
+      argument/ident 345..348
+  clause anchor 349..352
+    lhs/ident 349..352
+    rhs/raw_app 355..360
+      argument/literal 355..356
+      argument/ident 357..358
+      argument/literal 359..360

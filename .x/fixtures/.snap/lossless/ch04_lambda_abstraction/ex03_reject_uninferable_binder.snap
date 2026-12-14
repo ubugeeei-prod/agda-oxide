@@ -1,0 +1,46 @@
+== features/ch04_lambda_abstraction/ex03_reject_uninferable_binder.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..318
+    comment/line_comment 0..49 "-- feature: lambda_abstraction/lambda expressions"
+    space/newline 49..50 "\n"
+    comment/line_comment 50..67 "-- expect: reject"
+    space/newline 67..68 "\n"
+    comment/line_comment 68..125 "-- agda-error: Unsolved metas at the following locations:"
+    space/newline 125..126 "\n"
+    text/keyword 126..132 "module"
+    space/whitespace 132..133 " "
+    text/name 133..156 "ch04_lambda_abstraction"
+    text/dot 156..157 "."
+    text/name 157..187 "ex03_reject_uninferable_binder"
+    space/whitespace 187..188 " "
+    text/keyword 188..193 "where"
+    space/newline 193..194 "\n"
+    space/newline 194..195 "\n"
+    comment/line_comment 195..269 "-- With neither a signature nor an annotation, nothing determines the type"
+    space/newline 269..270 "\n"
+    comment/line_comment 270..295 "-- of the bound variable."
+    space/newline 295..296 "\n"
+    space/newline 296..297 "\n"
+    text/name 297..304 "mystery"
+    space/whitespace 304..305 " "
+    text/equals 305..306 "="
+    space/whitespace 306..307 " "
+    text/lambda 307..309 "\xce\xbb"
+    space/whitespace 309..310 " "
+    text/name 310..311 "x"
+    space/whitespace 311..312 " "
+    text/arrow 312..315 "\xe2\x86\x92"
+    space/whitespace 315..316 " "
+    text/name 316..317 "x"
+    space/newline 317..318 "\n"
+concrete
+  module_header
+    name/ident 133..187
+  clause anchor 297..304
+    lhs/ident 297..304
+    rhs/lambda 307..317
+      binding explicit
+        name 310..311
+      body/ident 316..317

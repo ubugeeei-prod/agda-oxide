@@ -1,0 +1,3 @@
+== rejected/termination/swap_loop.agda
+exit 1
+rejected/termination/swap_loop.agda:8:1: typing: termination checking failed for swap: a recursive call does not decrease any argument

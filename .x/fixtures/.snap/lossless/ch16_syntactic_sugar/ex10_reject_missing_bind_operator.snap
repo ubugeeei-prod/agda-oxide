@@ -1,0 +1,112 @@
+== features/ch16_syntactic_sugar/ex10_reject_missing_bind_operator.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..403
+    comment/line_comment 0..39 "-- feature: syntactic_sugar/do_notation"
+    space/newline 39..40 "\n"
+    comment/line_comment 40..57 "-- expect: reject"
+    space/newline 57..58 "\n"
+    comment/line_comment 58..121 "-- agda-error: _>>=_ needs to be in scope to desugar 'do' block"
+    space/newline 121..122 "\n"
+    text/keyword 122..128 "module"
+    space/whitespace 128..129 " "
+    text/name 129..149 "ch16_syntactic_sugar"
+    text/dot 149..150 "."
+    text/name 150..183 "ex10_reject_missing_bind_operator"
+    space/whitespace 183..184 " "
+    text/keyword 184..189 "where"
+    space/newline 189..190 "\n"
+    space/newline 190..191 "\n"
+    comment/line_comment 191..266 "-- `do` is desugared before scope checking, so a bind needs some `_>>=_` in"
+    space/newline 266..267 "\n"
+    comment/line_comment 267..296 "-- scope; here there is none."
+    space/newline 296..297 "\n"
+    space/newline 297..298 "\n"
+    text/keyword 298..302 "open"
+    space/whitespace 302..303 " "
+    text/keyword 303..309 "import"
+    space/whitespace 309..310 " "
+    text/name 310..314 "Agda"
+    text/dot 314..315 "."
+    text/name 315..322 "Builtin"
+    text/dot 322..323 "."
+    text/name 323..327 "List"
+    space/newline 327..328 "\n"
+    space/newline 328..329 "\n"
+    text/name 329..333 "copy"
+    space/whitespace 333..334 " "
+    text/colon 334..335 ":"
+    space/whitespace 335..336 " "
+    text/left_brace 336..337 "{"
+    text/name 337..338 "A"
+    space/whitespace 338..339 " "
+    text/colon 339..340 ":"
+    space/whitespace 340..341 " "
+    text/name 341..344 "Set"
+    text/right_brace 344..345 "}"
+    space/whitespace 345..346 " "
+    text/arrow 346..349 "\xe2\x86\x92"
+    space/whitespace 349..350 " "
+    text/name 350..354 "List"
+    space/whitespace 354..355 " "
+    text/name 355..356 "A"
+    space/whitespace 356..357 " "
+    text/arrow 357..360 "\xe2\x86\x92"
+    space/whitespace 360..361 " "
+    text/name 361..365 "List"
+    space/whitespace 365..366 " "
+    text/name 366..367 "A"
+    space/newline 367..368 "\n"
+    text/name 368..372 "copy"
+    space/whitespace 372..373 " "
+    text/name 373..375 "xs"
+    space/whitespace 375..376 " "
+    text/equals 376..377 "="
+    space/whitespace 377..378 " "
+    text/keyword 378..380 "do"
+    space/newline 380..381 "\n"
+    space/whitespace 381..383 "  "
+    text/name 383..384 "x"
+    space/whitespace 384..385 " "
+    text/name 385..388 "\xe2\x86\x90"
+    space/whitespace 388..389 " "
+    text/name 389..391 "xs"
+    space/newline 391..392 "\n"
+    space/whitespace 392..394 "  "
+    text/name 394..395 "x"
+    space/whitespace 395..396 " "
+    text/name 396..399 "\xe2\x88\xb7"
+    space/whitespace 399..400 " "
+    text/name 400..402 "[]"
+    space/newline 402..403 "\n"
+concrete
+  module_header
+    name/ident 129..183
+  open_import anchor 298..302
+    module/ident 310..327
+  signature explicit anchor 329..333
+    name 329..333
+    type/pi 336..367
+      binding implicit
+        name 337..338
+        type/ident 341..344
+      body/arrow 350..367
+        domain/raw_app 350..356
+          argument/ident 350..354
+          argument/ident 355..356
+        codomain/raw_app 361..367
+          argument/ident 361..365
+          argument/ident 366..367
+  clause anchor 368..372
+    lhs/raw_app 368..375
+      argument/ident 368..372
+      argument/ident 373..375
+    rhs/do 378..402
+      bind 383..384
+        arrow 385..388
+        value/ident 389..391
+      result/raw_app 394..402
+        argument/ident 394..395
+        argument/ident 396..399
+        argument/ident 400..402

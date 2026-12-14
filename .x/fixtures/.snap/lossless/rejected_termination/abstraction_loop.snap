@@ -1,0 +1,100 @@
+== rejected/termination/abstraction_loop.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..204
+    comment/line_comment 0..65 "-- Pinned Agda 2.8.0 rejects this module with [TerminationIssue]."
+    space/newline 65..66 "\n"
+    space/newline 66..67 "\n"
+    text/keyword 67..73 "module"
+    space/whitespace 73..74 " "
+    text/name 74..90 "abstraction_loop"
+    space/whitespace 90..91 " "
+    text/keyword 91..96 "where"
+    space/newline 96..97 "\n"
+    space/newline 97..98 "\n"
+    text/keyword 98..102 "open"
+    space/whitespace 102..103 " "
+    text/keyword 103..109 "import"
+    space/whitespace 109..110 " "
+    text/name 110..114 "Agda"
+    text/dot 114..115 "."
+    text/name 115..122 "Builtin"
+    text/dot 122..123 "."
+    text/name 123..126 "Nat"
+    space/newline 126..127 "\n"
+    space/newline 127..128 "\n"
+    text/name 128..133 "again"
+    space/whitespace 133..134 " "
+    text/colon 134..135 ":"
+    space/whitespace 135..136 " "
+    text/name 136..139 "Nat"
+    space/whitespace 139..140 " "
+    text/arrow 140..143 "\xe2\x86\x92"
+    space/whitespace 143..144 " "
+    text/name 144..147 "Nat"
+    space/newline 147..148 "\n"
+    text/name 148..153 "again"
+    space/whitespace 153..154 " "
+    text/name 154..155 "n"
+    space/whitespace 155..156 " "
+    text/keyword 156..160 "with"
+    space/whitespace 160..161 " "
+    text/name 161..162 "n"
+    space/newline 162..163 "\n"
+    text/dot 163..164 "."
+    text/dot 164..165 "."
+    text/dot 165..166 "."
+    space/whitespace 166..167 " "
+    text/bar 167..168 "|"
+    space/whitespace 168..169 " "
+    text/name 169..173 "zero"
+    space/whitespace 173..175 "  "
+    text/equals 175..176 "="
+    space/whitespace 176..177 " "
+    text/name 177..181 "zero"
+    space/newline 181..182 "\n"
+    text/dot 182..183 "."
+    text/dot 183..184 "."
+    text/dot 184..185 "."
+    space/whitespace 185..186 " "
+    text/bar 186..187 "|"
+    space/whitespace 187..188 " "
+    text/name 188..191 "suc"
+    space/whitespace 191..192 " "
+    text/name 192..193 "m"
+    space/whitespace 193..194 " "
+    text/equals 194..195 "="
+    space/whitespace 195..196 " "
+    text/name 196..201 "again"
+    space/whitespace 201..202 " "
+    text/name 202..203 "n"
+    space/newline 203..204 "\n"
+concrete
+  module_header
+    name/ident 74..90
+  open_import anchor 98..102
+    module/ident 110..126
+  signature explicit anchor 128..133
+    name 128..133
+    type/arrow 136..147
+      domain/ident 136..139
+      codomain/ident 144..147
+  clause anchor 148..153
+    lhs/raw_app 148..155
+      argument/ident 148..153
+      argument/ident 154..155
+    with
+      expression/ident 161..162
+  clause anchor 163..164
+    lhs/ellipsis 163..166
+    with_pattern/ident 169..173
+    rhs/ident 177..181
+  clause anchor 182..183
+    lhs/ellipsis 182..185
+    with_pattern/raw_app 188..193
+      argument/ident 188..191
+      argument/ident 192..193
+    rhs/raw_app 196..203
+      argument/ident 196..201
+      argument/ident 202..203

@@ -1,0 +1,184 @@
+== rejected/metas/application_type_unknown_compared.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..424
+    comment/line_comment 0..68 "-- Pinned Agda 2.8.0 rejects this module with [UnsolvedConstraints]."
+    space/newline 68..69 "\n"
+    text/keyword 69..75 "module"
+    space/whitespace 75..76 " "
+    text/name 76..109 "application_type_unknown_compared"
+    space/whitespace 109..110 " "
+    text/keyword 110..115 "where"
+    space/newline 115..116 "\n"
+    space/newline 116..117 "\n"
+    comment/line_comment 117..190 "-- Comparing two applications does not determine the type of the function"
+    space/newline 190..191 "\n"
+    comment/line_comment 191..216 "-- whose type is unknown."
+    space/newline 216..217 "\n"
+    space/newline 217..218 "\n"
+    text/keyword 218..222 "open"
+    space/whitespace 222..223 " "
+    text/keyword 223..229 "import"
+    space/whitespace 229..230 " "
+    text/name 230..234 "Agda"
+    text/dot 234..235 "."
+    text/name 235..242 "Builtin"
+    text/dot 242..243 "."
+    text/name 243..251 "Equality"
+    space/newline 251..252 "\n"
+    text/keyword 252..256 "open"
+    space/whitespace 256..257 " "
+    text/keyword 257..263 "import"
+    space/whitespace 263..264 " "
+    text/name 264..268 "Agda"
+    text/dot 268..269 "."
+    text/name 269..276 "Builtin"
+    text/dot 276..277 "."
+    text/name 277..280 "Nat"
+    space/newline 280..281 "\n"
+    space/newline 281..282 "\n"
+    text/keyword 282..286 "data"
+    space/whitespace 286..287 " "
+    text/name 287..288 "P"
+    space/whitespace 288..289 " "
+    text/colon 289..290 ":"
+    space/whitespace 290..291 " "
+    text/name 291..294 "Set"
+    space/whitespace 294..295 " "
+    text/keyword 295..300 "where"
+    space/newline 300..301 "\n"
+    space/whitespace 301..303 "  "
+    text/name 303..304 "a"
+    space/whitespace 304..305 " "
+    text/name 305..306 "b"
+    space/whitespace 306..307 " "
+    text/colon 307..308 ":"
+    space/whitespace 308..309 " "
+    text/name 309..310 "P"
+    space/newline 310..311 "\n"
+    space/newline 311..312 "\n"
+    text/name 312..319 "updated"
+    space/whitespace 319..320 " "
+    text/colon 320..321 ":"
+    space/whitespace 321..322 " "
+    text/forall 322..325 "\xe2\x88\x80"
+    space/whitespace 325..326 " "
+    text/left_paren 326..327 "("
+    text/name 327..331 "p\xe2\x80\xb2"
+    space/whitespace 331..332 " "
+    text/colon 332..333 ":"
+    space/whitespace 333..334 " "
+    text/name 334..337 "Nat"
+    space/whitespace 337..338 " "
+    text/arrow 338..341 "\xe2\x86\x92"
+    space/whitespace 341..342 " "
+    text/name 342..343 "P"
+    text/right_paren 343..344 ")"
+    space/whitespace 344..345 " "
+    text/name 345..346 "p"
+    space/whitespace 346..347 " "
+    text/name 347..348 "n"
+    space/whitespace 348..349 " "
+    text/arrow 349..352 "\xe2\x86\x92"
+    space/whitespace 352..353 " "
+    text/left_paren 353..354 "("
+    text/forall 354..357 "\xe2\x88\x80"
+    space/whitespace 357..358 " "
+    text/name 358..359 "m"
+    space/whitespace 359..360 " "
+    text/arrow 360..363 "\xe2\x86\x92"
+    space/whitespace 363..364 " "
+    text/name 364..368 "p\xe2\x80\xb2"
+    space/whitespace 368..369 " "
+    text/name 369..370 "m"
+    space/whitespace 370..371 " "
+    text/name 371..374 "\xe2\x89\xa1"
+    space/whitespace 374..375 " "
+    text/name 375..376 "p"
+    space/whitespace 376..377 " "
+    text/name 377..378 "m"
+    text/right_paren 378..379 ")"
+    space/whitespace 379..380 " "
+    text/arrow 380..383 "\xe2\x86\x92"
+    space/whitespace 383..384 " "
+    text/name 384..388 "p\xe2\x80\xb2"
+    space/whitespace 388..389 " "
+    text/name 389..390 "n"
+    space/whitespace 390..391 " "
+    text/name 391..394 "\xe2\x89\xa1"
+    space/whitespace 394..395 " "
+    text/name 395..396 "p"
+    space/whitespace 396..397 " "
+    text/name 397..398 "n"
+    space/newline 398..399 "\n"
+    text/name 399..406 "updated"
+    space/whitespace 406..407 " "
+    text/name 407..411 "p\xe2\x80\xb2"
+    space/whitespace 411..412 " "
+    text/name 412..413 "p"
+    space/whitespace 413..414 " "
+    text/name 414..415 "n"
+    space/whitespace 415..416 " "
+    text/name 416..417 "r"
+    space/whitespace 417..418 " "
+    text/equals 418..419 "="
+    space/whitespace 419..420 " "
+    text/name 420..421 "r"
+    space/whitespace 421..422 " "
+    text/name 422..423 "n"
+    space/newline 423..424 "\n"
+concrete
+  module_header
+    name/ident 76..109
+  open_import anchor 218..222
+    module/ident 230..251
+  open_import anchor 252..256
+    module/ident 264..280
+  data anchor 282..286
+    name 287..288
+    type/ident 291..294
+    constructors
+      signature explicit anchor 303..304
+        name 303..304
+        name 305..306
+        type/ident 309..310
+  signature explicit anchor 312..319
+    name 312..319
+    type/pi 322..398
+      binding explicit
+        name 327..331
+        type/arrow 334..343
+          domain/ident 334..337
+          codomain/ident 342..343
+      binding explicit
+        name 345..346
+      binding explicit
+        name 347..348
+      body/arrow 353..398
+        domain/paren 353..379
+          body/pi 354..378
+            binding explicit
+              name 358..359
+            body/raw_app 364..378
+              argument/ident 364..368
+              argument/ident 369..370
+              argument/ident 371..374
+              argument/ident 375..376
+              argument/ident 377..378
+        codomain/raw_app 384..398
+          argument/ident 384..388
+          argument/ident 389..390
+          argument/ident 391..394
+          argument/ident 395..396
+          argument/ident 397..398
+  clause anchor 399..406
+    lhs/raw_app 399..417
+      argument/ident 399..406
+      argument/ident 407..411
+      argument/ident 412..413
+      argument/ident 414..415
+      argument/ident 416..417
+    rhs/raw_app 420..423
+      argument/ident 420..421
+      argument/ident 422..423

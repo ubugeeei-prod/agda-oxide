@@ -1,0 +1,3 @@
+== rejected/instances/unnamed_arrow_domain.agda
+exit 1
+rejected/instances/unnamed_arrow_domain.agda:15:41: typing: No instance of type C A was found in scope.

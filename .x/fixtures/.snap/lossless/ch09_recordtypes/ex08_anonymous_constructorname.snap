@@ -1,0 +1,171 @@
+== features/ch09_recordtypes/ex08_anonymous_constructorname.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..689
+    comment/line_comment 0..59 "-- feature: recordtypes/records with anonymous constructors"
+    space/newline 59..60 "\n"
+    comment/line_comment 60..77 "-- expect: accept"
+    space/newline 77..78 "\n"
+    comment/line_comment 78..158 "-- note: adapted from the Agda user manual (record-types.lagda.rst), MIT license"
+    space/newline 158..159 "\n"
+    comment/line_comment 159..217 "-- note: Copyright (c) 2005-2025 remains with the authors."
+    space/newline 217..218 "\n"
+    text/keyword 218..224 "module"
+    space/whitespace 224..225 " "
+    text/name 225..241 "ch09_recordtypes"
+    text/dot 241..242 "."
+    text/name 242..272 "ex08_anonymous_constructorname"
+    space/whitespace 272..273 " "
+    text/keyword 273..278 "where"
+    space/newline 278..279 "\n"
+    space/newline 279..280 "\n"
+    comment/line_comment 280..351 "-- Without a `constructor` directive the generated constructor is still"
+    space/newline 351..352 "\n"
+    comment/line_comment 352..426 "-- reachable as `Record.constructor`, in expressions, quotes, and pragmas."
+    space/newline 426..427 "\n"
+    space/newline 427..428 "\n"
+    text/keyword 428..432 "open"
+    space/whitespace 432..433 " "
+    text/keyword 433..439 "import"
+    space/whitespace 439..440 " "
+    text/name 440..444 "Agda"
+    text/dot 444..445 "."
+    text/name 445..452 "Builtin"
+    text/dot 452..453 "."
+    text/name 453..456 "Nat"
+    space/newline 456..457 "\n"
+    text/keyword 457..461 "open"
+    space/whitespace 461..462 " "
+    text/keyword 462..468 "import"
+    space/whitespace 468..469 " "
+    text/name 469..473 "Agda"
+    text/dot 473..474 "."
+    text/name 474..481 "Builtin"
+    text/dot 481..482 "."
+    text/name 482..492 "Reflection"
+    space/newline 492..493 "\n"
+    space/newline 493..494 "\n"
+    text/keyword 494..500 "record"
+    space/whitespace 500..501 " "
+    text/name 501..505 "Anon"
+    space/whitespace 505..506 " "
+    text/left_paren 506..507 "("
+    text/name 507..508 "A"
+    space/whitespace 508..509 " "
+    text/name 509..510 "B"
+    space/whitespace 510..511 " "
+    text/colon 511..512 ":"
+    space/whitespace 512..513 " "
+    text/name 513..516 "Set"
+    text/right_paren 516..517 ")"
+    space/whitespace 517..518 " "
+    text/colon 518..519 ":"
+    space/whitespace 519..520 " "
+    text/name 520..523 "Set"
+    space/whitespace 523..524 " "
+    text/keyword 524..529 "where"
+    space/newline 529..530 "\n"
+    space/whitespace 530..532 "  "
+    text/keyword 532..537 "field"
+    space/newline 537..538 "\n"
+    space/whitespace 538..542 "    "
+    text/name 542..545 "fst"
+    space/whitespace 545..546 " "
+    text/colon 546..547 ":"
+    space/whitespace 547..548 " "
+    text/name 548..549 "A"
+    space/newline 549..550 "\n"
+    space/whitespace 550..554 "    "
+    text/name 554..557 "snd"
+    space/whitespace 557..558 " "
+    text/colon 558..559 ":"
+    space/whitespace 559..560 " "
+    text/name 560..561 "B"
+    space/newline 561..562 "\n"
+    space/newline 562..563 "\n"
+    text/name 563..566 "a45"
+    space/whitespace 566..567 " "
+    text/colon 567..568 ":"
+    space/whitespace 568..569 " "
+    text/name 569..573 "Anon"
+    space/whitespace 573..574 " "
+    text/name 574..577 "Nat"
+    space/whitespace 577..578 " "
+    text/name 578..581 "Nat"
+    space/newline 581..582 "\n"
+    text/name 582..585 "a45"
+    space/whitespace 585..586 " "
+    text/equals 586..587 "="
+    space/whitespace 587..588 " "
+    text/name 588..592 "Anon"
+    text/dot 592..593 "."
+    text/keyword 593..604 "constructor"
+    space/whitespace 604..605 " "
+    text/decimal 605..606 "4"
+    space/whitespace 606..607 " "
+    text/decimal 607..608 "5"
+    space/newline 608..609 "\n"
+    space/newline 609..610 "\n"
+    text/name 610..616 "quoted"
+    space/whitespace 616..617 " "
+    text/colon 617..618 ":"
+    space/whitespace 618..619 " "
+    text/name 619..623 "Name"
+    space/newline 623..624 "\n"
+    text/name 624..630 "quoted"
+    space/whitespace 630..631 " "
+    text/equals 631..632 "="
+    space/whitespace 632..633 " "
+    text/keyword 633..638 "quote"
+    space/whitespace 638..639 " "
+    text/name 639..643 "Anon"
+    text/dot 643..644 "."
+    text/keyword 644..655 "constructor"
+    space/newline 655..656 "\n"
+    space/newline 656..657 "\n"
+    comment/pragma 657..688 "{-# INLINE Anon.constructor #-}"
+    space/newline 688..689 "\n"
+concrete
+  module_header
+    name/ident 225..272
+  open_import anchor 428..432
+    module/ident 440..456
+  open_import anchor 457..461
+    module/ident 469..492
+  record anchor 494..500
+    name 501..505
+    binding explicit
+      name 507..508
+      name 509..510
+      type/ident 513..516
+    type/ident 520..523
+    record_body
+      block field anchor 532..537
+        signature explicit anchor 542..545
+          name 542..545
+          type/ident 548..549
+        signature explicit anchor 554..557
+          name 554..557
+          type/ident 560..561
+  signature explicit anchor 563..566
+    name 563..566
+    type/raw_app 569..581
+      argument/ident 569..573
+      argument/ident 574..577
+      argument/ident 578..581
+  clause anchor 582..585
+    lhs/ident 582..585
+    rhs/raw_app 588..608
+      argument/ident 588..604
+      argument/literal 605..606
+      argument/literal 607..608
+  signature explicit anchor 610..616
+    name 610..616
+    type/ident 619..623
+  clause anchor 624..630
+    lhs/ident 624..630
+    rhs/raw_app 633..655
+      argument/quote 633..638
+      argument/ident 639..655
+  pragma anchor 657..688

@@ -1,0 +1,3 @@
+== features/ch33_safe_agda/ex09_no_universe_check.agda
+exit 1
+features/ch33_safe_agda/ex09_no_universe_check.agda:8:1: typing: [SafeFlagNoUniverseCheck] Cannot use NO_UNIVERSE_CHECK pragma with safe flag.

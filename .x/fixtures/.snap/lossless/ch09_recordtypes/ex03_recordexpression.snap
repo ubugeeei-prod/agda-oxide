@@ -1,0 +1,137 @@
+== features/ch09_recordtypes/ex03_recordexpression.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..330
+    comment/line_comment 0..50 "-- feature: recordtypes/constructing record values"
+    space/newline 50..51 "\n"
+    comment/line_comment 51..68 "-- expect: accept"
+    space/newline 68..69 "\n"
+    text/keyword 69..75 "module"
+    space/whitespace 75..76 " "
+    text/name 76..92 "ch09_recordtypes"
+    text/dot 92..93 "."
+    text/name 93..114 "ex03_recordexpression"
+    space/whitespace 114..115 " "
+    text/keyword 115..120 "where"
+    space/newline 120..121 "\n"
+    space/newline 121..122 "\n"
+    comment/line_comment 122..175 "-- A record expression gives a value for every field."
+    space/newline 175..176 "\n"
+    space/newline 176..177 "\n"
+    text/keyword 177..181 "open"
+    space/whitespace 181..182 " "
+    text/keyword 182..188 "import"
+    space/whitespace 188..189 " "
+    text/name 189..193 "Agda"
+    text/dot 193..194 "."
+    text/name 194..201 "Builtin"
+    text/dot 201..202 "."
+    text/name 202..205 "Nat"
+    space/newline 205..206 "\n"
+    space/newline 206..207 "\n"
+    text/keyword 207..213 "record"
+    space/whitespace 213..214 " "
+    text/name 214..218 "Pair"
+    space/whitespace 218..219 " "
+    text/left_paren 219..220 "("
+    text/name 220..221 "A"
+    space/whitespace 221..222 " "
+    text/name 222..223 "B"
+    space/whitespace 223..224 " "
+    text/colon 224..225 ":"
+    space/whitespace 225..226 " "
+    text/name 226..229 "Set"
+    text/right_paren 229..230 ")"
+    space/whitespace 230..231 " "
+    text/colon 231..232 ":"
+    space/whitespace 232..233 " "
+    text/name 233..236 "Set"
+    space/whitespace 236..237 " "
+    text/keyword 237..242 "where"
+    space/newline 242..243 "\n"
+    space/whitespace 243..245 "  "
+    text/keyword 245..250 "field"
+    space/newline 250..251 "\n"
+    space/whitespace 251..255 "    "
+    text/name 255..258 "fst"
+    space/whitespace 258..259 " "
+    text/colon 259..260 ":"
+    space/whitespace 260..261 " "
+    text/name 261..262 "A"
+    space/newline 262..263 "\n"
+    space/whitespace 263..267 "    "
+    text/name 267..270 "snd"
+    space/whitespace 270..271 " "
+    text/colon 271..272 ":"
+    space/whitespace 272..273 " "
+    text/name 273..274 "B"
+    space/newline 274..275 "\n"
+    space/newline 275..276 "\n"
+    text/name 276..279 "p23"
+    space/whitespace 279..280 " "
+    text/colon 280..281 ":"
+    space/whitespace 281..282 " "
+    text/name 282..286 "Pair"
+    space/whitespace 286..287 " "
+    text/name 287..290 "Nat"
+    space/whitespace 290..291 " "
+    text/name 291..294 "Nat"
+    space/newline 294..295 "\n"
+    text/name 295..298 "p23"
+    space/whitespace 298..299 " "
+    text/equals 299..300 "="
+    space/whitespace 300..301 " "
+    text/keyword 301..307 "record"
+    space/whitespace 307..308 " "
+    text/left_brace 308..309 "{"
+    space/whitespace 309..310 " "
+    text/name 310..313 "fst"
+    space/whitespace 313..314 " "
+    text/equals 314..315 "="
+    space/whitespace 315..316 " "
+    text/decimal 316..317 "2"
+    space/whitespace 317..318 " "
+    text/semicolon 318..319 ";"
+    space/whitespace 319..320 " "
+    text/name 320..323 "snd"
+    space/whitespace 323..324 " "
+    text/equals 324..325 "="
+    space/whitespace 325..326 " "
+    text/decimal 326..327 "3"
+    space/whitespace 327..328 " "
+    text/right_brace 328..329 "}"
+    space/newline 329..330 "\n"
+concrete
+  module_header
+    name/ident 76..114
+  open_import anchor 177..181
+    module/ident 189..205
+  record anchor 207..213
+    name 214..218
+    binding explicit
+      name 220..221
+      name 222..223
+      type/ident 226..229
+    type/ident 233..236
+    record_body
+      block field anchor 245..250
+        signature explicit anchor 255..258
+          name 255..258
+          type/ident 261..262
+        signature explicit anchor 267..270
+          name 267..270
+          type/ident 273..274
+  signature explicit anchor 276..279
+    name 276..279
+    type/raw_app 282..294
+      argument/ident 282..286
+      argument/ident 287..290
+      argument/ident 291..294
+  clause anchor 295..298
+    lhs/ident 295..298
+    rhs/record_expr 301..329
+      field 310..313
+        value/literal 316..317
+      field 320..323
+        value/literal 326..327

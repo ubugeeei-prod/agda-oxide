@@ -1,0 +1,95 @@
+== rejected/irrelevance/irrelevant_projection.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..243
+    comment/line_comment 0..71 "-- Pinned Agda 2.8.0 rejects this module with [ProjectionIsIrrelevant]."
+    space/newline 71..72 "\n"
+    space/newline 72..73 "\n"
+    text/keyword 73..79 "module"
+    space/whitespace 79..80 " "
+    text/name 80..101 "irrelevant_projection"
+    space/whitespace 101..102 " "
+    text/keyword 102..107 "where"
+    space/newline 107..108 "\n"
+    space/newline 108..109 "\n"
+    text/keyword 109..113 "open"
+    space/whitespace 113..114 " "
+    text/keyword 114..120 "import"
+    space/whitespace 120..121 " "
+    text/name 121..125 "Agda"
+    text/dot 125..126 "."
+    text/name 126..133 "Builtin"
+    text/dot 133..134 "."
+    text/name 134..137 "Nat"
+    space/newline 137..138 "\n"
+    space/newline 138..139 "\n"
+    text/keyword 139..145 "record"
+    space/whitespace 145..146 " "
+    text/name 146..152 "Hidden"
+    space/whitespace 152..153 " "
+    text/colon 153..154 ":"
+    space/whitespace 154..155 " "
+    text/name 155..158 "Set"
+    space/whitespace 158..159 " "
+    text/keyword 159..164 "where"
+    space/newline 164..165 "\n"
+    space/whitespace 165..167 "  "
+    text/keyword 167..172 "field"
+    space/newline 172..173 "\n"
+    space/whitespace 173..177 "    "
+    text/dot 177..178 "."
+    text/name 178..184 "secret"
+    space/whitespace 184..185 " "
+    text/colon 185..186 ":"
+    space/whitespace 186..187 " "
+    text/name 187..190 "Nat"
+    space/newline 190..191 "\n"
+    space/newline 191..192 "\n"
+    text/name 192..198 "reveal"
+    space/whitespace 198..199 " "
+    text/colon 199..200 ":"
+    space/whitespace 200..201 " "
+    text/name 201..207 "Hidden"
+    space/whitespace 207..208 " "
+    text/arrow 208..211 "\xe2\x86\x92"
+    space/whitespace 211..212 " "
+    text/name 212..215 "Nat"
+    space/newline 215..216 "\n"
+    text/name 216..222 "reveal"
+    space/whitespace 222..223 " "
+    text/name 223..224 "h"
+    space/whitespace 224..225 " "
+    text/equals 225..226 "="
+    space/whitespace 226..227 " "
+    text/name 227..233 "Hidden"
+    text/dot 233..234 "."
+    text/name 234..240 "secret"
+    space/whitespace 240..241 " "
+    text/name 241..242 "h"
+    space/newline 242..243 "\n"
+concrete
+  module_header
+    name/ident 80..101
+  open_import anchor 109..113
+    module/ident 121..137
+  record anchor 139..145
+    name 146..152
+    type/ident 155..158
+    record_body
+      block field anchor 167..172
+        signature explicit irrelevant anchor 177..178
+          name 178..184
+          type/ident 187..190
+  signature explicit anchor 192..198
+    name 192..198
+    type/arrow 201..215
+      domain/ident 201..207
+      codomain/ident 212..215
+  clause anchor 216..222
+    lhs/raw_app 216..224
+      argument/ident 216..222
+      argument/ident 223..224
+    rhs/raw_app 227..242
+      argument/ident 227..240
+      argument/ident 241..242

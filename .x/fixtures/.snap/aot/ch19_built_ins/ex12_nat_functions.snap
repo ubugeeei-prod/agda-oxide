@@ -1,0 +1,3 @@
+== features/ch19_built_ins/ex12_nat_functions.agda
+exit 1
+features/ch19_built_ins/ex12_nat_functions.agda:1:1: native: expected a top-level main

@@ -1,0 +1,64 @@
+== features/ch20_abstractdefinitions/ex07_reject_missing_signature.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..394
+    comment/line_comment 0..41 "-- feature: abstract_definitions/synopsis"
+    space/newline 41..42 "\n"
+    comment/line_comment 42..59 "-- expect: reject"
+    space/newline 59..60 "\n"
+    comment/line_comment 60..124 "-- agda-error: Missing type signature for abstract definition x."
+    space/newline 124..125 "\n"
+    text/keyword 125..131 "module"
+    space/whitespace 131..132 " "
+    text/name 132..156 "ch20_abstractdefinitions"
+    text/dot 156..157 "."
+    text/name 157..186 "ex07_reject_missing_signature"
+    space/whitespace 186..187 " "
+    text/keyword 187..192 "where"
+    space/newline 192..193 "\n"
+    space/newline 193..194 "\n"
+    comment/line_comment 194..265 "-- Types of abstract definitions are never inferred, as that would leak"
+    space/newline 265..266 "\n"
+    comment/line_comment 266..337 "-- the body into the signature; every abstract definition needs a type."
+    space/newline 337..338 "\n"
+    space/newline 338..339 "\n"
+    text/keyword 339..343 "open"
+    space/whitespace 343..344 " "
+    text/keyword 344..350 "import"
+    space/whitespace 350..351 " "
+    text/name 351..355 "Agda"
+    text/dot 355..356 "."
+    text/name 356..363 "Builtin"
+    text/dot 363..364 "."
+    text/name 364..367 "Nat"
+    space/newline 367..368 "\n"
+    space/newline 368..369 "\n"
+    text/keyword 369..377 "abstract"
+    space/newline 377..378 "\n"
+    space/whitespace 378..380 "  "
+    text/name 380..381 "x"
+    space/whitespace 381..382 " "
+    text/colon 382..383 ":"
+    space/whitespace 383..384 " "
+    text/underscore 384..385 "_"
+    space/newline 385..386 "\n"
+    space/whitespace 386..388 "  "
+    text/name 388..389 "x"
+    space/whitespace 389..390 " "
+    text/equals 390..391 "="
+    space/whitespace 391..392 " "
+    text/decimal 392..393 "0"
+    space/newline 393..394 "\n"
+concrete
+  module_header
+    name/ident 132..186
+  open_import anchor 339..343
+    module/ident 351..367
+  block abstract anchor 369..377
+    signature explicit anchor 380..381
+      name 380..381
+      type/underscore 384..385
+    clause anchor 388..389
+      lhs/ident 388..389
+      rhs/literal 392..393

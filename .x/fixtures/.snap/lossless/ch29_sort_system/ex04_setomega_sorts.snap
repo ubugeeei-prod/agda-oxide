@@ -1,0 +1,122 @@
+== features/ch29_sort_system/ex04_setomega_sorts.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..374
+    comment/line_comment 0..32 "-- feature: sort_system/setomega"
+    space/newline 32..33 "\n"
+    comment/line_comment 33..50 "-- expect: accept"
+    space/newline 50..51 "\n"
+    comment/line_comment 51..135 "-- `Set\xcf\x89\xe1\xb5\xa2 : Set\xcf\x89\xe1\xb5\xa2\xe2\x82\x8a\xe2\x82\x81`, with ASCII spellings `Set\xcf\x891`, and data types may be"
+    space/newline 135..136 "\n"
+    comment/line_comment 136..159 "-- declared in `Set\xcf\x89`."
+    space/newline 159..160 "\n"
+    text/keyword 160..166 "module"
+    space/whitespace 166..167 " "
+    text/name 167..183 "ch29_sort_system"
+    text/dot 183..184 "."
+    text/name 184..203 "ex04_setomega_sorts"
+    space/whitespace 203..204 " "
+    text/keyword 204..209 "where"
+    space/newline 209..210 "\n"
+    space/newline 210..211 "\n"
+    text/keyword 211..215 "open"
+    space/whitespace 215..216 " "
+    text/keyword 216..222 "import"
+    space/whitespace 222..223 " "
+    text/name 223..227 "Agda"
+    text/dot 227..228 "."
+    text/name 228..237 "Primitive"
+    space/newline 237..238 "\n"
+    space/newline 238..239 "\n"
+    text/name 239..244 "\xcf\x89\xe2\x82\x80"
+    space/whitespace 244..245 " "
+    text/colon 245..246 ":"
+    space/whitespace 246..247 " "
+    text/name 247..253 "Set\xcf\x891"
+    space/newline 253..254 "\n"
+    text/name 254..259 "\xcf\x89\xe2\x82\x80"
+    space/whitespace 259..260 " "
+    text/equals 260..261 "="
+    space/whitespace 261..262 " "
+    text/name 262..267 "Set\xcf\x89"
+    space/newline 267..268 "\n"
+    space/newline 268..269 "\n"
+    text/name 269..274 "\xcf\x89\xe2\x82\x81"
+    space/whitespace 274..275 " "
+    text/colon 275..276 ":"
+    space/whitespace 276..277 " "
+    text/name 277..285 "Set\xcf\x89\xe2\x82\x82"
+    space/newline 285..286 "\n"
+    text/name 286..291 "\xcf\x89\xe2\x82\x81"
+    space/whitespace 291..292 " "
+    text/equals 292..293 "="
+    space/whitespace 293..294 " "
+    text/name 294..300 "Set\xcf\x891"
+    space/newline 300..301 "\n"
+    space/newline 301..302 "\n"
+    text/keyword 302..306 "data"
+    space/whitespace 306..307 " "
+    text/name 307..313 "Lifted"
+    space/whitespace 313..314 " "
+    text/colon 314..315 ":"
+    space/whitespace 315..316 " "
+    text/name 316..321 "Set\xcf\x89"
+    space/whitespace 321..322 " "
+    text/keyword 322..327 "where"
+    space/newline 327..328 "\n"
+    space/whitespace 328..330 "  "
+    text/name 330..334 "lift"
+    space/whitespace 334..335 " "
+    text/colon 335..336 ":"
+    space/whitespace 336..337 " "
+    text/left_paren 337..338 "("
+    text/name 338..341 "\xe2\x84\x93"
+    space/whitespace 341..342 " "
+    text/colon 342..343 ":"
+    space/whitespace 343..344 " "
+    text/name 344..349 "Level"
+    text/right_paren 349..350 ")"
+    space/whitespace 350..351 " "
+    text/arrow 351..354 "\xe2\x86\x92"
+    space/whitespace 354..355 " "
+    text/name 355..358 "Set"
+    space/whitespace 358..359 " "
+    text/name 359..362 "\xe2\x84\x93"
+    space/whitespace 362..363 " "
+    text/arrow 363..366 "\xe2\x86\x92"
+    space/whitespace 366..367 " "
+    text/name 367..373 "Lifted"
+    space/newline 373..374 "\n"
+concrete
+  module_header
+    name/ident 167..203
+  open_import anchor 211..215
+    module/ident 223..237
+  signature explicit anchor 239..244
+    name 239..244
+    type/ident 247..253
+  clause anchor 254..259
+    lhs/ident 254..259
+    rhs/ident 262..267
+  signature explicit anchor 269..274
+    name 269..274
+    type/ident 277..285
+  clause anchor 286..291
+    lhs/ident 286..291
+    rhs/ident 294..300
+  data anchor 302..306
+    name 307..313
+    type/ident 316..321
+    constructors
+      signature explicit anchor 330..334
+        name 330..334
+        type/pi 337..373
+          binding explicit
+            name 338..341
+            type/ident 344..349
+          body/arrow 355..373
+            domain/raw_app 355..362
+              argument/ident 355..358
+              argument/ident 359..362
+            codomain/ident 367..373

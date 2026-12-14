@@ -1,0 +1,4 @@
+== features/ch02_core_language/ex17_empty_instances_warning.agda
+exit 0
+agx-ir hir v2
+module ch02_core_language.ex17_empty_instances_warning [bytes=333, own=0, checked=0]

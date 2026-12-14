@@ -1,0 +1,57 @@
+== features/ch12_postulates/ex07_reject_assumption_under_safe.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..286
+    comment/pragma 0..22 "{-# OPTIONS --safe #-}"
+    space/newline 22..23 "\n"
+    comment/line_comment 23..57 "-- feature: postulates/consistency"
+    space/newline 57..58 "\n"
+    comment/line_comment 58..75 "-- expect: reject"
+    space/newline 75..76 "\n"
+    comment/line_comment 76..129 "-- agda-error: Cannot postulate bottom with safe flag"
+    space/newline 129..130 "\n"
+    text/keyword 130..136 "module"
+    space/whitespace 136..137 " "
+    text/name 137..152 "ch12_postulates"
+    text/dot 152..153 "."
+    text/name 153..186 "ex07_reject_assumption_under_safe"
+    space/whitespace 186..187 " "
+    text/keyword 187..192 "where"
+    space/newline 192..193 "\n"
+    space/newline 193..194 "\n"
+    comment/line_comment 194..235 "-- Postulates are forbidden in Safe Agda."
+    space/newline 235..236 "\n"
+    space/newline 236..237 "\n"
+    text/keyword 237..241 "data"
+    space/whitespace 241..242 " "
+    text/name 242..247 "False"
+    space/whitespace 247..248 " "
+    text/colon 248..249 ":"
+    space/whitespace 249..250 " "
+    text/name 250..253 "Set"
+    space/whitespace 253..254 " "
+    text/keyword 254..259 "where"
+    space/newline 259..260 "\n"
+    space/newline 260..261 "\n"
+    text/keyword 261..270 "postulate"
+    space/whitespace 270..271 " "
+    text/name 271..277 "bottom"
+    space/whitespace 277..278 " "
+    text/colon 278..279 ":"
+    space/whitespace 279..280 " "
+    text/name 280..285 "False"
+    space/newline 285..286 "\n"
+concrete
+  preamble
+    pragma anchor 0..22
+  module_header
+    name/ident 137..186
+  data anchor 237..241
+    name 242..247
+    type/ident 250..253
+    constructors
+  block postulate anchor 261..270
+    signature explicit anchor 271..277
+      name 271..277
+      type/ident 280..285

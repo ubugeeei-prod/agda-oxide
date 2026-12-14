@@ -1,0 +1,14 @@
+== features/ch25_coverage_checking/ex07_absurd_clause.agda
+exit 0
+agx-ir hir v2
+module ch25_coverage_checking.ex07_absurd_clause [bytes=272, own=2, checked=2]
+
+data @ch25_coverage_checking.ex07_absurd_clause.⊥ : Set[@lzero] [params=0, indices=0, eta=false, defined=true] {
+}
+
+fn @ch25_coverage_checking.ex07_absurd_clause.magic : {A : Set[@lzero]} → (_ : @ch25_coverage_checking.ex07_absurd_clause.⊥) → %1 {
+  bind
+  bind
+  split $1 : @ch25_coverage_checking.ex07_absurd_clause.⊥ {
+  }
+}

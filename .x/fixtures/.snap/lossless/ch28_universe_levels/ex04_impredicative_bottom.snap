@@ -1,0 +1,59 @@
+== features/ch28_universe_levels/ex04_impredicative_bottom.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..297
+    comment/line_comment 0..37 "-- feature: universe_levels/hierarchy"
+    space/newline 37..38 "\n"
+    comment/line_comment 38..55 "-- expect: reject"
+    space/newline 55..56 "\n"
+    comment/line_comment 56..84 "-- agda-error: Set\xe2\x82\x81 != Set"
+    space/newline 84..85 "\n"
+    comment/line_comment 85..157 "-- Quantifying over all of `Set` lands in `Set\xe2\x82\x81`, so the impredicative"
+    space/newline 157..158 "\n"
+    comment/line_comment 158..197 "-- encoding of \xe2\x8a\xa5 is not a small type."
+    space/newline 197..198 "\n"
+    text/keyword 198..204 "module"
+    space/whitespace 204..205 " "
+    text/name 205..225 "ch28_universe_levels"
+    text/dot 225..226 "."
+    text/name 226..251 "ex04_impredicative_bottom"
+    space/whitespace 251..252 " "
+    text/keyword 252..257 "where"
+    space/newline 257..258 "\n"
+    space/newline 258..259 "\n"
+    text/name 259..265 "\xe2\x8a\xa5\xe2\x80\xb2"
+    space/whitespace 265..266 " "
+    text/colon 266..267 ":"
+    space/whitespace 267..268 " "
+    text/name 268..271 "Set"
+    space/newline 271..272 "\n"
+    text/name 272..278 "\xe2\x8a\xa5\xe2\x80\xb2"
+    space/whitespace 278..279 " "
+    text/equals 279..280 "="
+    space/whitespace 280..281 " "
+    text/left_paren 281..282 "("
+    text/name 282..283 "A"
+    space/whitespace 283..284 " "
+    text/colon 284..285 ":"
+    space/whitespace 285..286 " "
+    text/name 286..289 "Set"
+    text/right_paren 289..290 ")"
+    space/whitespace 290..291 " "
+    text/arrow 291..294 "\xe2\x86\x92"
+    space/whitespace 294..295 " "
+    text/name 295..296 "A"
+    space/newline 296..297 "\n"
+concrete
+  module_header
+    name/ident 205..251
+  signature explicit anchor 259..265
+    name 259..265
+    type/ident 268..271
+  clause anchor 272..278
+    lhs/ident 272..278
+    rhs/pi 281..296
+      binding explicit
+        name 282..283
+        type/ident 286..289
+      body/ident 295..296

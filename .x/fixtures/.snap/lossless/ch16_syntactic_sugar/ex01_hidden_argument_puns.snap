@@ -1,0 +1,135 @@
+== features/ch16_syntactic_sugar/ex01_hidden_argument_puns.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..476
+    comment/pragma 0..38 "{-# OPTIONS --hidden-argument-puns #-}"
+    space/newline 38..39 "\n"
+    comment/line_comment 39..87 "-- feature: syntactic_sugar/hidden_argument_puns"
+    space/newline 87..88 "\n"
+    comment/line_comment 88..105 "-- expect: accept"
+    space/newline 105..106 "\n"
+    text/keyword 106..112 "module"
+    space/whitespace 112..113 " "
+    text/name 113..133 "ch16_syntactic_sugar"
+    text/dot 133..134 "."
+    text/name 134..159 "ex01_hidden_argument_puns"
+    space/whitespace 159..160 " "
+    text/keyword 160..165 "where"
+    space/newline 165..166 "\n"
+    space/newline 166..167 "\n"
+    comment/line_comment 167..238 "-- With `--hidden-argument-puns`, the pattern `{n}` means `{n = n}`: it"
+    space/newline 238..239 "\n"
+    comment/line_comment 239..311 "-- matches the hidden argument named `n`, not the first hidden argument."
+    space/newline 311..312 "\n"
+    space/newline 312..313 "\n"
+    text/keyword 313..317 "open"
+    space/whitespace 317..318 " "
+    text/keyword 318..324 "import"
+    space/whitespace 324..325 " "
+    text/name 325..329 "Agda"
+    text/dot 329..330 "."
+    text/name 330..337 "Builtin"
+    text/dot 337..338 "."
+    text/name 338..341 "Nat"
+    space/newline 341..342 "\n"
+    text/keyword 342..346 "open"
+    space/whitespace 346..347 " "
+    text/keyword 347..353 "import"
+    space/whitespace 353..354 " "
+    text/name 354..358 "Agda"
+    text/dot 358..359 "."
+    text/name 359..366 "Builtin"
+    text/dot 366..367 "."
+    text/name 367..375 "Equality"
+    space/newline 375..376 "\n"
+    space/newline 376..377 "\n"
+    text/name 377..383 "second"
+    space/whitespace 383..384 " "
+    text/colon 384..385 ":"
+    space/whitespace 385..386 " "
+    text/left_brace 386..387 "{"
+    text/name 387..388 "m"
+    space/whitespace 388..389 " "
+    text/name 389..390 "n"
+    space/whitespace 390..391 " "
+    text/colon 391..392 ":"
+    space/whitespace 392..393 " "
+    text/name 393..396 "Nat"
+    text/right_brace 396..397 "}"
+    space/whitespace 397..398 " "
+    text/arrow 398..401 "\xe2\x86\x92"
+    space/whitespace 401..402 " "
+    text/name 402..405 "Nat"
+    space/newline 405..406 "\n"
+    text/name 406..412 "second"
+    space/whitespace 412..413 " "
+    text/left_brace 413..414 "{"
+    text/name 414..415 "n"
+    text/right_brace 415..416 "}"
+    space/whitespace 416..417 " "
+    text/equals 417..418 "="
+    space/whitespace 418..419 " "
+    text/name 419..420 "n"
+    space/newline 420..421 "\n"
+    space/newline 421..422 "\n"
+    text/name 422..433 "picksByName"
+    space/whitespace 433..434 " "
+    text/colon 434..435 ":"
+    space/whitespace 435..436 " "
+    text/name 436..442 "second"
+    space/whitespace 442..443 " "
+    text/left_brace 443..444 "{"
+    text/decimal 444..445 "1"
+    text/right_brace 445..446 "}"
+    space/whitespace 446..447 " "
+    text/left_brace 447..448 "{"
+    text/decimal 448..449 "2"
+    text/right_brace 449..450 "}"
+    space/whitespace 450..451 " "
+    text/name 451..454 "\xe2\x89\xa1"
+    space/whitespace 454..455 " "
+    text/decimal 455..456 "2"
+    space/newline 456..457 "\n"
+    text/name 457..468 "picksByName"
+    space/whitespace 468..469 " "
+    text/equals 469..470 "="
+    space/whitespace 470..471 " "
+    text/name 471..475 "refl"
+    space/newline 475..476 "\n"
+concrete
+  preamble
+    pragma anchor 0..38
+  module_header
+    name/ident 113..159
+  open_import anchor 313..317
+    module/ident 325..341
+  open_import anchor 342..346
+    module/ident 354..375
+  signature explicit anchor 377..383
+    name 377..383
+    type/pi 386..405
+      binding implicit
+        name 387..388
+        name 389..390
+        type/ident 393..396
+      body/ident 402..405
+  clause anchor 406..412
+    lhs/raw_app 406..416
+      argument/ident 406..412
+      argument/braces 413..416
+        body/ident 414..415
+    rhs/ident 419..420
+  signature explicit anchor 422..433
+    name 422..433
+    type/raw_app 436..456
+      argument/ident 436..442
+      argument/braces 443..446
+        body/literal 444..445
+      argument/braces 447..450
+        body/literal 448..449
+      argument/ident 451..454
+      argument/literal 455..456
+  clause anchor 457..468
+    lhs/ident 457..468
+    rhs/ident 471..475

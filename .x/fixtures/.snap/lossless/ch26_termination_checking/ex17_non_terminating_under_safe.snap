@@ -1,0 +1,65 @@
+== features/ch26_termination_checking/ex17_non_terminating_under_safe.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..354
+    comment/pragma 0..22 "{-# OPTIONS --safe #-}"
+    space/newline 22..23 "\n"
+    comment/line_comment 23..78 "-- feature: termination_checking/non_terminating_pragma"
+    space/newline 78..79 "\n"
+    comment/line_comment 79..96 "-- expect: reject"
+    space/newline 96..97 "\n"
+    comment/line_comment 97..161 "-- agda-error: Cannot use NON_TERMINATING pragma with safe flag."
+    space/newline 161..162 "\n"
+    comment/line_comment 162..212 "-- NON_TERMINATING is also forbidden under --safe."
+    space/newline 212..213 "\n"
+    text/keyword 213..219 "module"
+    space/whitespace 219..220 " "
+    text/name 220..245 "ch26_termination_checking"
+    text/dot 245..246 "."
+    text/name 246..277 "ex17_non_terminating_under_safe"
+    space/whitespace 277..278 " "
+    text/keyword 278..283 "where"
+    space/newline 283..284 "\n"
+    space/newline 284..285 "\n"
+    text/keyword 285..289 "data"
+    space/whitespace 289..290 " "
+    text/name 290..293 "\xe2\x8a\xa5"
+    space/whitespace 293..294 " "
+    text/colon 294..295 ":"
+    space/whitespace 295..296 " "
+    text/name 296..299 "Set"
+    space/whitespace 299..300 " "
+    text/keyword 300..305 "where"
+    space/newline 305..306 "\n"
+    space/newline 306..307 "\n"
+    comment/pragma 307..330 "{-# NON_TERMINATING #-}"
+    space/newline 330..331 "\n"
+    text/name 331..335 "loop"
+    space/whitespace 335..336 " "
+    text/colon 336..337 ":"
+    space/whitespace 337..338 " "
+    text/name 338..341 "\xe2\x8a\xa5"
+    space/newline 341..342 "\n"
+    text/name 342..346 "loop"
+    space/whitespace 346..347 " "
+    text/equals 347..348 "="
+    space/whitespace 348..349 " "
+    text/name 349..353 "loop"
+    space/newline 353..354 "\n"
+concrete
+  preamble
+    pragma anchor 0..22
+  module_header
+    name/ident 220..277
+  data anchor 285..289
+    name 290..293
+    type/ident 296..299
+    constructors
+  pragma anchor 307..330
+  signature explicit anchor 331..335
+    name 331..335
+    type/ident 338..341
+  clause anchor 342..346
+    lhs/ident 342..346
+    rhs/ident 349..353

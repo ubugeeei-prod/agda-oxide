@@ -1,0 +1,3 @@
+== rejected/builtins/true_axiom.agda
+exit 1
+rejected/builtins/true_axiom.agda:11:1: typing: expected a constructor: b

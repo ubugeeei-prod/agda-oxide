@@ -1,0 +1,60 @@
+== features/ch08_datatypes/ex07_reject_duplicate_constructors.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..301
+    comment/line_comment 0..38 "-- feature: datatypes/simple datatypes"
+    space/newline 38..39 "\n"
+    comment/line_comment 39..56 "-- expect: reject"
+    space/newline 56..57 "\n"
+    comment/line_comment 57..110 "-- agda-error: Duplicate constructor same in datatype"
+    space/newline 110..111 "\n"
+    text/keyword 111..117 "module"
+    space/whitespace 117..118 " "
+    text/name 118..132 "ch08_datatypes"
+    text/dot 132..133 "."
+    text/name 133..167 "ex07_reject_duplicate_constructors"
+    space/whitespace 167..168 " "
+    text/keyword 168..173 "where"
+    space/newline 173..174 "\n"
+    space/newline 174..175 "\n"
+    comment/line_comment 175..246 "-- Constructor names must be new with respect to the current signature."
+    space/newline 246..247 "\n"
+    space/newline 247..248 "\n"
+    text/keyword 248..252 "data"
+    space/whitespace 252..253 " "
+    text/name 253..258 "Twice"
+    space/whitespace 258..259 " "
+    text/colon 259..260 ":"
+    space/whitespace 260..261 " "
+    text/name 261..264 "Set"
+    space/whitespace 264..265 " "
+    text/keyword 265..270 "where"
+    space/newline 270..271 "\n"
+    space/whitespace 271..273 "  "
+    text/name 273..277 "same"
+    space/whitespace 277..278 " "
+    text/colon 278..279 ":"
+    space/whitespace 279..280 " "
+    text/name 280..285 "Twice"
+    space/newline 285..286 "\n"
+    space/whitespace 286..288 "  "
+    text/name 288..292 "same"
+    space/whitespace 292..293 " "
+    text/colon 293..294 ":"
+    space/whitespace 294..295 " "
+    text/name 295..300 "Twice"
+    space/newline 300..301 "\n"
+concrete
+  module_header
+    name/ident 118..167
+  data anchor 248..252
+    name 253..258
+    type/ident 261..264
+    constructors
+      signature explicit anchor 273..277
+        name 273..277
+        type/ident 280..285
+      signature explicit anchor 288..292
+        name 288..292
+        type/ident 295..300

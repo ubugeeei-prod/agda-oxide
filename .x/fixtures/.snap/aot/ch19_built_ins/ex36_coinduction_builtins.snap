@@ -1,0 +1,3 @@
+== features/ch19_built_ins/ex36_coinduction_builtins.agda
+exit 1
+features/ch19_built_ins/ex36_coinduction_builtins.agda:1:1: native: expected a top-level main

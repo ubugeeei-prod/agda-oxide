@@ -1,0 +1,142 @@
+== features/ch44_guarded/ex09_interval_after_tick.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..434
+    comment/pragma 0..35 "{-# OPTIONS --cubical --guarded #-}"
+    space/newline 35..36 "\n"
+    comment/line_comment 36..63 "-- feature: guarded/cubical"
+    space/newline 63..64 "\n"
+    comment/line_comment 64..81 "-- expect: accept"
+    space/newline 81..82 "\n"
+    text/keyword 82..88 "module"
+    space/whitespace 88..89 " "
+    text/name 89..101 "ch44_guarded"
+    text/dot 101..102 "."
+    text/name 102..126 "ex09_interval_after_tick"
+    space/whitespace 126..127 " "
+    text/keyword 127..132 "where"
+    space/newline 132..133 "\n"
+    space/newline 133..134 "\n"
+    comment/line_comment 134..204 "-- Interval variables are the exception to the tick rule: `p i` may be"
+    space/newline 204..205 "\n"
+    comment/line_comment 205..261 "-- applied to `\xce\xb1` even though `i` was bound after `\xce\xb1`."
+    space/newline 261..262 "\n"
+    space/newline 262..263 "\n"
+    text/keyword 263..267 "open"
+    space/whitespace 267..268 " "
+    text/keyword 268..274 "import"
+    space/whitespace 274..275 " "
+    text/name 275..279 "Agda"
+    text/dot 279..280 "."
+    text/name 280..289 "Primitive"
+    text/dot 289..290 "."
+    text/name 290..297 "Cubical"
+    space/whitespace 297..298 " "
+    text/keyword 298..303 "using"
+    space/whitespace 303..304 " "
+    text/left_paren 304..305 "("
+    text/name 305..306 "I"
+    text/right_paren 306..307 ")"
+    space/newline 307..308 "\n"
+    text/keyword 308..312 "open"
+    space/whitespace 312..313 " "
+    text/keyword 313..319 "import"
+    space/whitespace 319..320 " "
+    text/name 320..332 "ch44_guarded"
+    text/dot 332..333 "."
+    text/name 333..358 "ex08_later_extensionality"
+    space/newline 358..359 "\n"
+    space/newline 359..360 "\n"
+    text/name 360..364 "swap"
+    space/whitespace 364..365 " "
+    text/colon 365..366 ":"
+    space/whitespace 366..367 " "
+    text/left_brace 367..368 "{"
+    text/name 368..369 "A"
+    space/whitespace 369..370 " "
+    text/colon 370..371 ":"
+    space/whitespace 371..372 " "
+    text/name 372..375 "Set"
+    text/right_brace 375..376 "}"
+    space/whitespace 376..377 " "
+    text/arrow 377..380 "\xe2\x86\x92"
+    space/whitespace 380..381 " "
+    text/left_paren 381..382 "("
+    text/name 382..383 "I"
+    space/whitespace 383..384 " "
+    text/arrow 384..387 "\xe2\x86\x92"
+    space/whitespace 387..388 " "
+    text/name 388..391 "\xe2\x96\xb9"
+    space/whitespace 391..392 " "
+    text/name 392..393 "A"
+    text/right_paren 393..394 ")"
+    space/whitespace 394..395 " "
+    text/arrow 395..398 "\xe2\x86\x92"
+    space/whitespace 398..399 " "
+    text/name 399..402 "\xe2\x96\xb9"
+    space/whitespace 402..403 " "
+    text/left_paren 403..404 "("
+    text/name 404..405 "I"
+    space/whitespace 405..406 " "
+    text/arrow 406..409 "\xe2\x86\x92"
+    space/whitespace 409..410 " "
+    text/name 410..411 "A"
+    text/right_paren 411..412 ")"
+    space/newline 412..413 "\n"
+    text/name 413..417 "swap"
+    space/whitespace 417..418 " "
+    text/name 418..419 "p"
+    space/whitespace 419..420 " "
+    text/name 420..422 "\xce\xb1"
+    space/whitespace 422..423 " "
+    text/name 423..424 "i"
+    space/whitespace 424..425 " "
+    text/equals 425..426 "="
+    space/whitespace 426..427 " "
+    text/name 427..428 "p"
+    space/whitespace 428..429 " "
+    text/name 429..430 "i"
+    space/whitespace 430..431 " "
+    text/name 431..433 "\xce\xb1"
+    space/newline 433..434 "\n"
+concrete
+  preamble
+    pragma anchor 0..35
+  module_header
+    name/ident 89..126
+  open_import anchor 263..267
+    module/ident 275..297
+    using
+      name 305..306
+  open_import anchor 308..312
+    module/ident 320..358
+  signature explicit anchor 360..364
+    name 360..364
+    type/pi 367..412
+      binding implicit
+        name 368..369
+        type/ident 372..375
+      body/arrow 381..412
+        domain/paren 381..394
+          body/arrow 382..393
+            domain/ident 382..383
+            codomain/raw_app 388..393
+              argument/ident 388..391
+              argument/ident 392..393
+        codomain/raw_app 399..412
+          argument/ident 399..402
+          argument/paren 403..412
+            body/arrow 404..411
+              domain/ident 404..405
+              codomain/ident 410..411
+  clause anchor 413..417
+    lhs/raw_app 413..424
+      argument/ident 413..417
+      argument/ident 418..419
+      argument/ident 420..422
+      argument/ident 423..424
+    rhs/raw_app 427..433
+      argument/ident 427..428
+      argument/ident 429..430
+      argument/ident 431..433

@@ -1,0 +1,47 @@
+== features/ch28_universe_levels/ex19_omegainomega_keeps_checks.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..262
+    comment/pragma 0..32 "{-# OPTIONS --omega-in-omega #-}"
+    space/newline 32..33 "\n"
+    comment/line_comment 33..75 "-- feature: universe_levels/omega_in_omega"
+    space/newline 75..76 "\n"
+    comment/line_comment 76..93 "-- expect: reject"
+    space/newline 93..94 "\n"
+    comment/line_comment 94..122 "-- agda-error: Set\xe2\x82\x81 != Set"
+    space/newline 122..123 "\n"
+    comment/line_comment 123..179 "-- With --omega-in-omega, `Set : Set` is still rejected."
+    space/newline 179..180 "\n"
+    text/keyword 180..186 "module"
+    space/whitespace 186..187 " "
+    text/name 187..207 "ch28_universe_levels"
+    text/dot 207..208 "."
+    text/name 208..238 "ex19_omegainomega_keeps_checks"
+    space/whitespace 238..239 " "
+    text/keyword 239..244 "where"
+    space/newline 244..245 "\n"
+    space/newline 245..246 "\n"
+    text/name 246..247 "U"
+    space/whitespace 247..248 " "
+    text/colon 248..249 ":"
+    space/whitespace 249..250 " "
+    text/name 250..253 "Set"
+    space/newline 253..254 "\n"
+    text/name 254..255 "U"
+    space/whitespace 255..256 " "
+    text/equals 256..257 "="
+    space/whitespace 257..258 " "
+    text/name 258..261 "Set"
+    space/newline 261..262 "\n"
+concrete
+  preamble
+    pragma anchor 0..32
+  module_header
+    name/ident 187..238
+  signature explicit anchor 246..247
+    name 246..247
+    type/ident 250..253
+  clause anchor 254..255
+    lhs/ident 254..255
+    rhs/ident 258..261

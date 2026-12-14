@@ -1,0 +1,3 @@
+== features/ch02_core_language/ex10_reject_missing_definition.agda
+exit 1
+features/ch02_core_language/ex10_reject_missing_definition.agda:10:1: typing: missing definition of orphan

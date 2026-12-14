@@ -1,0 +1,73 @@
+== rejected/sealing/peer_peeks.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..262
+    comment/line_comment 0..61 "-- Pinned Agda 2.8.0 rejects this module with [UnequalTerms]."
+    space/newline 61..62 "\n"
+    space/newline 62..63 "\n"
+    text/keyword 63..69 "module"
+    space/whitespace 69..70 " "
+    text/name 70..80 "peer_peeks"
+    space/whitespace 80..81 " "
+    text/keyword 81..86 "where"
+    space/newline 86..87 "\n"
+    space/newline 87..88 "\n"
+    text/keyword 88..92 "open"
+    space/whitespace 92..93 " "
+    text/keyword 93..99 "import"
+    space/whitespace 99..100 " "
+    text/name 100..104 "Agda"
+    text/dot 104..105 "."
+    text/name 105..112 "Builtin"
+    text/dot 112..113 "."
+    text/name 113..121 "Equality"
+    space/newline 121..122 "\n"
+    text/keyword 122..126 "open"
+    space/whitespace 126..127 " "
+    text/keyword 127..133 "import"
+    space/whitespace 133..134 " "
+    text/name 134..139 "seals"
+    text/dot 139..140 "."
+    text/name 140..146 "sealed"
+    space/newline 146..147 "\n"
+    space/newline 147..148 "\n"
+    comment/line_comment 148..216 "-- An abstract block of another module does not see the body either."
+    space/newline 216..217 "\n"
+    text/keyword 217..225 "abstract"
+    space/newline 225..226 "\n"
+    space/whitespace 226..228 "  "
+    text/name 228..232 "peek"
+    space/whitespace 232..233 " "
+    text/colon 233..234 ":"
+    space/whitespace 234..235 " "
+    text/name 235..241 "secret"
+    space/whitespace 241..242 " "
+    text/name 242..245 "\xe2\x89\xa1"
+    space/whitespace 245..246 " "
+    text/decimal 246..247 "1"
+    space/newline 247..248 "\n"
+    space/whitespace 248..250 "  "
+    text/name 250..254 "peek"
+    space/whitespace 254..255 " "
+    text/equals 255..256 "="
+    space/whitespace 256..257 " "
+    text/name 257..261 "refl"
+    space/newline 261..262 "\n"
+concrete
+  module_header
+    name/ident 70..80
+  open_import anchor 88..92
+    module/ident 100..121
+  open_import anchor 122..126
+    module/ident 134..146
+  block abstract anchor 217..225
+    signature explicit anchor 228..232
+      name 228..232
+      type/raw_app 235..247
+        argument/ident 235..241
+        argument/ident 242..245
+        argument/literal 246..247
+    clause anchor 250..254
+      lhs/ident 250..254
+      rhs/ident 257..261

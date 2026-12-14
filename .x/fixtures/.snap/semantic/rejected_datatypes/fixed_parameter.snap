@@ -1,0 +1,3 @@
+== rejected/datatypes/fixed_parameter.agda
+exit 1
+rejected/datatypes/fixed_parameter.agda:10:7: typing: a constructor must target its datatype applied to the declared parameters

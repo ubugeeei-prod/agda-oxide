@@ -1,0 +1,3 @@
+== features/ch47_two_level/ex06_strict_naturals.agda
+exit 1
+features/ch47_two_level/ex06_strict_naturals.agda:1:1: native: expected a top-level main

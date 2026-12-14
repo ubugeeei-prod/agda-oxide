@@ -1,0 +1,55 @@
+== features/ch46_cubical_compatible/ex03_without_k_library.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..264
+    comment/pragma 0..27 "{-# OPTIONS --without-K #-}"
+    space/newline 27..28 "\n"
+    comment/line_comment 28..65 "-- feature: cubical-compatible/import"
+    space/newline 65..66 "\n"
+    comment/line_comment 66..83 "-- expect: accept"
+    space/newline 83..84 "\n"
+    text/keyword 84..90 "module"
+    space/whitespace 90..91 " "
+    text/name 91..114 "ch46_cubical_compatible"
+    text/dot 114..115 "."
+    text/name 115..137 "ex03_without_k_library"
+    space/whitespace 137..138 " "
+    text/keyword 138..143 "where"
+    space/newline 143..144 "\n"
+    space/newline 144..145 "\n"
+    comment/line_comment 145..217 "-- A module that disables K, but does not generate Cubical support code."
+    space/newline 217..218 "\n"
+    space/newline 218..219 "\n"
+    text/keyword 219..223 "data"
+    space/whitespace 223..224 " "
+    text/name 224..230 "Colour"
+    space/whitespace 230..231 " "
+    text/colon 231..232 ":"
+    space/whitespace 232..233 " "
+    text/name 233..236 "Set"
+    space/whitespace 236..237 " "
+    text/keyword 237..242 "where"
+    space/newline 242..243 "\n"
+    space/whitespace 243..245 "  "
+    text/name 245..248 "red"
+    space/whitespace 248..249 " "
+    text/name 249..254 "green"
+    space/whitespace 254..255 " "
+    text/colon 255..256 ":"
+    space/whitespace 256..257 " "
+    text/name 257..263 "Colour"
+    space/newline 263..264 "\n"
+concrete
+  preamble
+    pragma anchor 0..27
+  module_header
+    name/ident 91..137
+  data anchor 219..223
+    name 224..230
+    type/ident 233..236
+    constructors
+      signature explicit anchor 245..248
+        name 245..248
+        name 249..254
+        type/ident 257..263

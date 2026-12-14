@@ -1,0 +1,125 @@
+== features/ch20_abstractdefinitions/ex13_reject_sibling_modules.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..445
+    comment/line_comment 0..53 "-- feature: abstract_definitions/scope_of_abstraction"
+    space/newline 53..54 "\n"
+    comment/line_comment 54..71 "-- expect: reject"
+    space/newline 71..72 "\n"
+    comment/line_comment 72..113 "-- agda-error: Left.y != zero of type Nat"
+    space/newline 113..114 "\n"
+    text/keyword 114..120 "module"
+    space/whitespace 120..121 " "
+    text/name 121..145 "ch20_abstractdefinitions"
+    text/dot 145..146 "."
+    text/name 146..173 "ex13_reject_sibling_modules"
+    space/whitespace 173..174 " "
+    text/keyword 174..179 "where"
+    space/newline 179..180 "\n"
+    space/newline 180..181 "\n"
+    comment/line_comment 181..253 "-- Sibling modules cannot see through each other's abstract definitions."
+    space/newline 253..254 "\n"
+    space/newline 254..255 "\n"
+    text/keyword 255..259 "open"
+    space/whitespace 259..260 " "
+    text/keyword 260..266 "import"
+    space/whitespace 266..267 " "
+    text/name 267..271 "Agda"
+    text/dot 271..272 "."
+    text/name 272..279 "Builtin"
+    text/dot 279..280 "."
+    text/name 280..283 "Nat"
+    space/newline 283..284 "\n"
+    text/keyword 284..288 "open"
+    space/whitespace 288..289 " "
+    text/keyword 289..295 "import"
+    space/whitespace 295..296 " "
+    text/name 296..300 "Agda"
+    text/dot 300..301 "."
+    text/name 301..308 "Builtin"
+    text/dot 308..309 "."
+    text/name 309..317 "Equality"
+    space/newline 317..318 "\n"
+    space/newline 318..319 "\n"
+    text/keyword 319..325 "module"
+    space/whitespace 325..326 " "
+    text/name 326..330 "Left"
+    space/whitespace 330..331 " "
+    text/keyword 331..336 "where"
+    space/newline 336..337 "\n"
+    space/whitespace 337..339 "  "
+    text/keyword 339..347 "abstract"
+    space/newline 347..348 "\n"
+    space/whitespace 348..352 "    "
+    text/name 352..353 "y"
+    space/whitespace 353..354 " "
+    text/colon 354..355 ":"
+    space/whitespace 355..356 " "
+    text/name 356..359 "Nat"
+    space/newline 359..360 "\n"
+    space/whitespace 360..364 "    "
+    text/name 364..365 "y"
+    space/whitespace 365..366 " "
+    text/equals 366..367 "="
+    space/whitespace 367..368 " "
+    text/decimal 368..369 "0"
+    space/newline 369..370 "\n"
+    space/newline 370..371 "\n"
+    text/keyword 371..377 "module"
+    space/whitespace 377..378 " "
+    text/name 378..383 "Right"
+    space/whitespace 383..384 " "
+    text/keyword 384..389 "where"
+    space/newline 389..390 "\n"
+    space/whitespace 390..392 "  "
+    text/keyword 392..400 "abstract"
+    space/newline 400..401 "\n"
+    space/whitespace 401..405 "    "
+    text/name 405..411 "y-is-0"
+    space/whitespace 411..412 " "
+    text/colon 412..413 ":"
+    space/whitespace 413..414 " "
+    text/name 414..418 "Left"
+    text/dot 418..419 "."
+    text/name 419..420 "y"
+    space/whitespace 420..421 " "
+    text/name 421..424 "\xe2\x89\xa1"
+    space/whitespace 424..425 " "
+    text/decimal 425..426 "0"
+    space/newline 426..427 "\n"
+    space/whitespace 427..431 "    "
+    text/name 431..437 "y-is-0"
+    space/whitespace 437..438 " "
+    text/equals 438..439 "="
+    space/whitespace 439..440 " "
+    text/name 440..444 "refl"
+    space/newline 444..445 "\n"
+concrete
+  module_header
+    name/ident 121..173
+  open_import anchor 255..259
+    module/ident 267..283
+  open_import anchor 284..288
+    module/ident 296..317
+  module anchor 319..325
+    name/ident 326..330
+    block abstract anchor 339..347
+      signature explicit anchor 352..353
+        name 352..353
+        type/ident 356..359
+      clause anchor 364..365
+        lhs/ident 364..365
+        rhs/literal 368..369
+  module anchor 371..377
+    name/ident 378..383
+    block abstract anchor 392..400
+      signature explicit anchor 405..411
+        name 405..411
+        type/raw_app 414..426
+          argument/ident 414..420
+          argument/ident 421..424
+          argument/literal 425..426
+      clause anchor 431..437
+        lhs/ident 431..437
+        rhs/ident 440..444

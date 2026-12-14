@@ -1,0 +1,323 @@
+== features/ch01_lexical_structure/ex14_character_literals.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..874
+    comment/line_comment 0..49 "-- feature: lexical_structure/literals/characters"
+    space/newline 49..50 "\n"
+    comment/line_comment 50..67 "-- expect: accept"
+    space/newline 67..68 "\n"
+    text/keyword 68..74 "module"
+    space/whitespace 74..75 " "
+    text/name 75..97 "ch01_lexical_structure"
+    text/dot 97..98 "."
+    text/name 98..121 "ex14_character_literals"
+    space/whitespace 121..122 " "
+    text/keyword 122..127 "where"
+    space/newline 127..128 "\n"
+    space/newline 128..129 "\n"
+    comment/line_comment 129..200 "-- Character literals hold one unicode character or an escape: decimal,"
+    space/newline 200..201 "\n"
+    comment/line_comment 201..267 "-- hexadecimal (`\\x`), single-letter, or ASCII control-code names."
+    space/newline 267..268 "\n"
+    space/newline 268..269 "\n"
+    text/keyword 269..273 "open"
+    space/whitespace 273..274 " "
+    text/keyword 274..280 "import"
+    space/whitespace 280..281 " "
+    text/name 281..285 "Agda"
+    text/dot 285..286 "."
+    text/name 286..293 "Builtin"
+    text/dot 293..294 "."
+    text/name 294..298 "Char"
+    space/newline 298..299 "\n"
+    text/keyword 299..303 "open"
+    space/whitespace 303..304 " "
+    text/keyword 304..310 "import"
+    space/whitespace 310..311 " "
+    text/name 311..315 "Agda"
+    text/dot 315..316 "."
+    text/name 316..323 "Builtin"
+    text/dot 323..324 "."
+    text/name 324..327 "Nat"
+    space/newline 327..328 "\n"
+    text/keyword 328..332 "open"
+    space/whitespace 332..333 " "
+    text/keyword 333..339 "import"
+    space/whitespace 339..340 " "
+    text/name 340..344 "Agda"
+    text/dot 344..345 "."
+    text/name 345..352 "Builtin"
+    text/dot 352..353 "."
+    text/name 353..361 "Equality"
+    space/newline 361..362 "\n"
+    space/newline 362..363 "\n"
+    text/name 363..370 "allChar"
+    space/whitespace 370..371 " "
+    text/colon 371..372 ":"
+    space/whitespace 372..373 " "
+    text/name 373..386 "primCharToNat"
+    space/whitespace 386..387 " "
+    text/character 387..392 "'\xe2\x88\x80'"
+    space/whitespace 392..393 " "
+    text/name 393..396 "\xe2\x89\xa1"
+    space/whitespace 396..397 " "
+    text/natural 397..403 "0x2200"
+    space/newline 403..404 "\n"
+    text/name 404..411 "allChar"
+    space/whitespace 411..412 " "
+    text/equals 412..413 "="
+    space/whitespace 413..414 " "
+    text/name 414..418 "refl"
+    space/newline 418..419 "\n"
+    space/newline 419..420 "\n"
+    text/name 420..429 "hexEscape"
+    space/whitespace 429..430 " "
+    text/colon 430..431 ":"
+    space/whitespace 431..432 " "
+    text/character 432..440 "'\\x2200'"
+    space/whitespace 440..441 " "
+    text/name 441..444 "\xe2\x89\xa1"
+    space/whitespace 444..445 " "
+    text/character 445..450 "'\xe2\x88\x80'"
+    space/newline 450..451 "\n"
+    text/name 451..460 "hexEscape"
+    space/whitespace 460..461 " "
+    text/equals 461..462 "="
+    space/whitespace 462..463 " "
+    text/name 463..467 "refl"
+    space/newline 467..468 "\n"
+    space/newline 468..469 "\n"
+    text/name 469..482 "decimalEscape"
+    space/whitespace 482..483 " "
+    text/colon 483..484 ":"
+    space/whitespace 484..485 " "
+    text/character 485..490 "'\\32'"
+    space/whitespace 490..491 " "
+    text/name 491..494 "\xe2\x89\xa1"
+    space/whitespace 494..495 " "
+    text/character 495..498 "' '"
+    space/newline 498..499 "\n"
+    text/name 499..512 "decimalEscape"
+    space/whitespace 512..513 " "
+    text/equals 513..514 "="
+    space/whitespace 514..515 " "
+    text/name 515..519 "refl"
+    space/newline 519..520 "\n"
+    space/newline 520..521 "\n"
+    text/name 521..532 "controlName"
+    space/whitespace 532..533 " "
+    text/colon 533..534 ":"
+    space/whitespace 534..535 " "
+    text/name 535..548 "primCharToNat"
+    space/whitespace 548..549 " "
+    text/character 549..555 "'\\ESC'"
+    space/whitespace 555..556 " "
+    text/name 556..559 "\xe2\x89\xa1"
+    space/whitespace 559..560 " "
+    text/decimal 560..562 "27"
+    space/newline 562..563 "\n"
+    text/name 563..574 "controlName"
+    space/whitespace 574..575 " "
+    text/equals 575..576 "="
+    space/whitespace 576..577 " "
+    text/name 577..581 "refl"
+    space/newline 581..582 "\n"
+    space/newline 582..583 "\n"
+    text/name 583..590 "newline"
+    space/whitespace 590..591 " "
+    text/colon 591..592 ":"
+    space/whitespace 592..593 " "
+    text/character 593..597 "'\\n'"
+    space/whitespace 597..598 " "
+    text/name 598..601 "\xe2\x89\xa1"
+    space/whitespace 601..602 " "
+    text/character 602..607 "'\\LF'"
+    space/newline 607..608 "\n"
+    text/name 608..615 "newline"
+    space/whitespace 615..616 " "
+    text/equals 616..617 "="
+    space/whitespace 617..618 " "
+    text/name 618..622 "refl"
+    space/newline 622..623 "\n"
+    space/newline 623..624 "\n"
+    text/name 624..631 "letters"
+    space/whitespace 631..632 " "
+    text/colon 632..633 ":"
+    space/whitespace 633..634 " "
+    text/name 634..647 "primCharToNat"
+    space/whitespace 647..648 " "
+    text/character 648..652 "'\\a'"
+    space/whitespace 652..653 " "
+    text/name 653..654 "+"
+    space/whitespace 654..655 " "
+    text/name 655..668 "primCharToNat"
+    space/whitespace 668..669 " "
+    text/character 669..675 "'\\DEL'"
+    space/whitespace 675..676 " "
+    text/name 676..679 "\xe2\x89\xa1"
+    space/whitespace 679..680 " "
+    text/decimal 680..683 "134"
+    space/newline 683..684 "\n"
+    text/name 684..691 "letters"
+    space/whitespace 691..692 " "
+    text/equals 692..693 "="
+    space/whitespace 693..694 " "
+    text/name 694..698 "refl"
+    space/newline 698..699 "\n"
+    space/newline 699..700 "\n"
+    text/name 700..711 "singleQuote"
+    space/whitespace 711..712 " "
+    text/colon 712..713 ":"
+    space/whitespace 713..714 " "
+    text/name 714..727 "primCharToNat"
+    space/whitespace 727..728 " "
+    text/character 728..732 "'\\''"
+    space/whitespace 732..733 " "
+    text/name 733..736 "\xe2\x89\xa1"
+    space/whitespace 736..737 " "
+    text/decimal 737..739 "39"
+    space/newline 739..740 "\n"
+    text/name 740..751 "singleQuote"
+    space/whitespace 751..752 " "
+    text/equals 752..753 "="
+    space/whitespace 753..754 " "
+    text/name 754..758 "refl"
+    space/newline 758..759 "\n"
+    space/newline 759..760 "\n"
+    text/name 760..771 "doubleQuote"
+    space/whitespace 771..772 " "
+    text/colon 772..773 ":"
+    space/whitespace 773..774 " "
+    text/name 774..787 "primCharToNat"
+    space/whitespace 787..788 " "
+    text/character 788..791 "'\"'"
+    space/whitespace 791..792 " "
+    text/name 792..795 "\xe2\x89\xa1"
+    space/whitespace 795..796 " "
+    text/decimal 796..798 "34"
+    space/newline 798..799 "\n"
+    text/name 799..810 "doubleQuote"
+    space/whitespace 810..811 " "
+    text/equals 811..812 "="
+    space/whitespace 812..813 " "
+    text/name 813..817 "refl"
+    space/newline 817..818 "\n"
+    space/newline 818..819 "\n"
+    text/name 819..828 "backslash"
+    space/whitespace 828..829 " "
+    text/colon 829..830 ":"
+    space/whitespace 830..831 " "
+    text/name 831..844 "primCharToNat"
+    space/whitespace 844..845 " "
+    text/character 845..849 "'\\\\'"
+    space/whitespace 849..850 " "
+    text/name 850..853 "\xe2\x89\xa1"
+    space/whitespace 853..854 " "
+    text/decimal 854..856 "92"
+    space/newline 856..857 "\n"
+    text/name 857..866 "backslash"
+    space/whitespace 866..867 " "
+    text/equals 867..868 "="
+    space/whitespace 868..869 " "
+    text/name 869..873 "refl"
+    space/newline 873..874 "\n"
+concrete
+  module_header
+    name/ident 75..121
+  open_import anchor 269..273
+    module/ident 281..298
+  open_import anchor 299..303
+    module/ident 311..327
+  open_import anchor 328..332
+    module/ident 340..361
+  signature explicit anchor 363..370
+    name 363..370
+    type/raw_app 373..403
+      argument/ident 373..386
+      argument/literal 387..392
+      argument/ident 393..396
+      argument/literal 397..403
+  clause anchor 404..411
+    lhs/ident 404..411
+    rhs/ident 414..418
+  signature explicit anchor 420..429
+    name 420..429
+    type/raw_app 432..450
+      argument/literal 432..440
+      argument/ident 441..444
+      argument/literal 445..450
+  clause anchor 451..460
+    lhs/ident 451..460
+    rhs/ident 463..467
+  signature explicit anchor 469..482
+    name 469..482
+    type/raw_app 485..498
+      argument/literal 485..490
+      argument/ident 491..494
+      argument/literal 495..498
+  clause anchor 499..512
+    lhs/ident 499..512
+    rhs/ident 515..519
+  signature explicit anchor 521..532
+    name 521..532
+    type/raw_app 535..562
+      argument/ident 535..548
+      argument/literal 549..555
+      argument/ident 556..559
+      argument/literal 560..562
+  clause anchor 563..574
+    lhs/ident 563..574
+    rhs/ident 577..581
+  signature explicit anchor 583..590
+    name 583..590
+    type/raw_app 593..607
+      argument/literal 593..597
+      argument/ident 598..601
+      argument/literal 602..607
+  clause anchor 608..615
+    lhs/ident 608..615
+    rhs/ident 618..622
+  signature explicit anchor 624..631
+    name 624..631
+    type/raw_app 634..683
+      argument/ident 634..647
+      argument/literal 648..652
+      argument/ident 653..654
+      argument/ident 655..668
+      argument/literal 669..675
+      argument/ident 676..679
+      argument/literal 680..683
+  clause anchor 684..691
+    lhs/ident 684..691
+    rhs/ident 694..698
+  signature explicit anchor 700..711
+    name 700..711
+    type/raw_app 714..739
+      argument/ident 714..727
+      argument/literal 728..732
+      argument/ident 733..736
+      argument/literal 737..739
+  clause anchor 740..751
+    lhs/ident 740..751
+    rhs/ident 754..758
+  signature explicit anchor 760..771
+    name 760..771
+    type/raw_app 774..798
+      argument/ident 774..787
+      argument/literal 788..791
+      argument/ident 792..795
+      argument/literal 796..798
+  clause anchor 799..810
+    lhs/ident 799..810
+    rhs/ident 813..817
+  signature explicit anchor 819..828
+    name 819..828
+    type/raw_app 831..856
+      argument/ident 831..844
+      argument/literal 845..849
+      argument/ident 850..853
+      argument/literal 854..856
+  clause anchor 857..866
+    lhs/ident 857..866
+    rhs/ident 869..873

@@ -1,0 +1,3 @@
+== features/ch47_two_level/ex03_fibrant_uip.agda
+exit 1
+features/ch47_two_level/ex03_fibrant_uip.agda:14:15: typing: cannot decide whether the constructor refl applies: cannot eliminate the reflexive equation x = x without K

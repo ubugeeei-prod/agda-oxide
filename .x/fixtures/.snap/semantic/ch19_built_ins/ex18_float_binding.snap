@@ -1,0 +1,18 @@
+== features/ch19_built_ins/ex18_float_binding.agda
+exit 0
+agx-ir hir v2
+module ch19_built_ins.ex18_float_binding [bytes=457, own=5, checked=5]
+
+axiom @ch19_built_ins.ex18_float_binding.Float : Set[@lzero]
+
+primitive @ch19_built_ins.ex18_float_binding.primFloatTimes : (_ : @ch19_built_ins.ex18_float_binding.Float) → (_ : @ch19_built_ins.ex18_float_binding.Float) → @ch19_built_ins.ex18_float_binding.Float = float-times
+
+primitive @ch19_built_ins.ex18_float_binding.primFloatNegate : (_ : @ch19_built_ins.ex18_float_binding.Float) → @ch19_built_ins.ex18_float_binding.Float = float-negate
+
+fn @ch19_built_ins.ex18_float_binding.half : @ch19_built_ins.ex18_float_binding.Float {
+  return float[0.5]
+}
+
+fn @ch19_built_ins.ex18_float_binding.minusHalf : @ch19_built_ins.ex18_float_binding.Float {
+  return @ch19_built_ins.ex18_float_binding.primFloatNegate (@ch19_built_ins.ex18_float_binding.primFloatTimes @ch19_built_ins.ex18_float_binding.half float[1])
+}

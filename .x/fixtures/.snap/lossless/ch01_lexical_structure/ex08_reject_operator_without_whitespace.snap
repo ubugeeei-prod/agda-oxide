@@ -1,0 +1,59 @@
+== features/ch01_lexical_structure/ex08_reject_operator_without_whitespace.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..312
+    comment/line_comment 0..35 "-- feature: lexical_structure/names"
+    space/newline 35..36 "\n"
+    comment/line_comment 36..53 "-- expect: reject"
+    space/newline 53..54 "\n"
+    comment/line_comment 54..81 "-- agda-error: Not in scope"
+    space/newline 81..82 "\n"
+    text/keyword 82..88 "module"
+    space/whitespace 88..89 " "
+    text/name 89..111 "ch01_lexical_structure"
+    text/dot 111..112 "."
+    text/name 112..151 "ex08_reject_operator_without_whitespace"
+    space/whitespace 151..152 " "
+    text/keyword 152..157 "where"
+    space/newline 157..158 "\n"
+    space/newline 158..159 "\n"
+    comment/line_comment 159..235 "-- Without whitespace, `1+2` is read as a single unbound name rather than an"
+    space/newline 235..236 "\n"
+    comment/line_comment 236..260 "-- application of `_+_`."
+    space/newline 260..261 "\n"
+    space/newline 261..262 "\n"
+    text/keyword 262..266 "open"
+    space/whitespace 266..267 " "
+    text/keyword 267..273 "import"
+    space/whitespace 273..274 " "
+    text/name 274..278 "Agda"
+    text/dot 278..279 "."
+    text/name 279..286 "Builtin"
+    text/dot 286..287 "."
+    text/name 287..290 "Nat"
+    space/newline 290..291 "\n"
+    space/newline 291..292 "\n"
+    text/name 292..295 "sum"
+    space/whitespace 295..296 " "
+    text/colon 296..297 ":"
+    space/whitespace 297..298 " "
+    text/name 298..301 "Nat"
+    space/newline 301..302 "\n"
+    text/name 302..305 "sum"
+    space/whitespace 305..306 " "
+    text/equals 306..307 "="
+    space/whitespace 307..308 " "
+    text/name 308..311 "1+2"
+    space/newline 311..312 "\n"
+concrete
+  module_header
+    name/ident 89..151
+  open_import anchor 262..266
+    module/ident 274..290
+  signature explicit anchor 292..295
+    name 292..295
+    type/ident 298..301
+  clause anchor 302..305
+    lhs/ident 302..305
+    rhs/ident 308..311

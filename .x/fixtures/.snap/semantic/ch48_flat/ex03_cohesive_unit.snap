@@ -1,0 +1,3 @@
+== features/ch48_flat/ex03_cohesive_unit.agda
+exit 1
+features/ch48_flat/ex03_cohesive_unit.agda:12:9: syntax: unsupported syntax: expected @0 or @erased

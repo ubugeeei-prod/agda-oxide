@@ -1,0 +1,3 @@
+== features/ch45_cubical/ex31_transp_function_direction.agda
+exit 1
+features/ch45_cubical/ex31_transp_function_direction.agda:15:18: typing: PathP lzero (λ i → Nat) (f (primTransp (λ j → lzero) (λ j → p (primINeg j)) i0 n)) (f (primTransp (λ j → lzero) (λ j → p (primINeg j)) i0 n)) !=< PathP lzero (λ i → Nat) (f (primTransp (λ j → lzero) (λ j → p (primINeg j)) i0 n)) (f (primTransp (λ x → lzero) (λ i → p i) i0 n))

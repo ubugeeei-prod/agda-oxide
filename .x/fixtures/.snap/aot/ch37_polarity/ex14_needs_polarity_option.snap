@@ -1,0 +1,3 @@
+== features/ch37_polarity/ex14_needs_polarity_option.agda
+exit 1
+features/ch37_polarity/ex14_needs_polarity_option.agda:9:21: syntax: unsupported syntax: expected @0 or @erased

@@ -1,0 +1,49 @@
+== features/ch09_recordtypes/ex01_pair_projections.agda
+exit 0
+agx-ir hir v2
+module ch09_recordtypes.ex01_pair_projections [bytes=590, own=6, checked=6]
+
+record @ch09_recordtypes.ex01_pair_projections.Pair : (A : Set[@lzero]) → (B : Set[@lzero]) → Set[@lzero] [params=2, indices=0, eta=true, defined=true] {
+  constructors [#ch09_recordtypes.ex01_pair_projections.Pair.constructor]
+  projections [@ch09_recordtypes.ex01_pair_projections.Pair.fst, @ch09_recordtypes.ex01_pair_projections.Pair.snd]
+  irrelevant [false, false]
+  positive [true, true]
+}
+
+ctor #ch09_recordtypes.ex01_pair_projections.Pair.constructor : {A : Set[@lzero]} → {B : Set[@lzero]} → (fst : %1) → (snd : %1) → @ch09_recordtypes.ex01_pair_projections.Pair %3 %2 [data=@ch09_recordtypes.ex01_pair_projections.Pair, ordinal=0, params=2, fields=2]
+
+fn @ch09_recordtypes.ex01_pair_projections.Pair.fst : {A : Set[@lzero]} → {B : Set[@lzero]} → (r : @ch09_recordtypes.ex01_pair_projections.Pair %1 %0) → %2 {
+  bind
+  bind
+  bind
+  return %0 .[@ch09_recordtypes.ex01_pair_projections.Pair.fst, 0]
+}
+
+fn @ch09_recordtypes.ex01_pair_projections.Pair.snd : {A : Set[@lzero]} → {B : Set[@lzero]} → (r : @ch09_recordtypes.ex01_pair_projections.Pair %1 %0) → %1 {
+  bind
+  bind
+  bind
+  return %0 .[@ch09_recordtypes.ex01_pair_projections.Pair.snd, 1]
+}
+
+fn @ch09_recordtypes.ex01_pair_projections.first : {A : Set[@lzero]} → {B : Set[@lzero]} → (_ : @ch09_recordtypes.ex01_pair_projections.Pair %1 %0) → %2 {
+  bind
+  bind
+  bind
+  return @ch09_recordtypes.ex01_pair_projections.Pair.fst (?0 %2 %1 %0) (?1 %2 %1 %0) %0
+}
+
+fn @ch09_recordtypes.ex01_pair_projections.second : {A : Set[@lzero]} → {B : Set[@lzero]} → (_ : @ch09_recordtypes.ex01_pair_projections.Pair %1 %0) → %1 {
+  bind
+  bind
+  bind
+  return @ch09_recordtypes.ex01_pair_projections.Pair.snd (?2 %2 %1 %0) (?3 %2 %1 %0) %0
+}
+
+?0 [token=92, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → %2 | []⟩
+
+?1 [token=92, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → %1 | []⟩
+
+?2 [token=131, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → %2 | []⟩
+
+?3 [token=131, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → %1 | []⟩

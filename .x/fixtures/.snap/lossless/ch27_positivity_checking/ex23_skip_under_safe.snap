@@ -1,0 +1,86 @@
+== features/ch27_positivity_checking/ex23_skip_under_safe.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..400
+    comment/pragma 0..22 "{-# OPTIONS --safe #-}"
+    space/newline 22..23 "\n"
+    comment/line_comment 23..81 "-- feature: positivity_checking/no_positivity_check_pragma"
+    space/newline 81..82 "\n"
+    comment/line_comment 82..99 "-- expect: reject"
+    space/newline 99..100 "\n"
+    comment/line_comment 100..168 "-- agda-error: Cannot use NO_POSITIVITY_CHECK pragma with safe flag."
+    space/newline 168..169 "\n"
+    comment/line_comment 169..238 "-- The pragma is forbidden under --safe, so it cannot smuggle in \xe2\x8a\xa5."
+    space/newline 238..239 "\n"
+    text/keyword 239..245 "module"
+    space/whitespace 245..246 " "
+    text/name 246..270 "ch27_positivity_checking"
+    text/dot 270..271 "."
+    text/name 271..291 "ex23_skip_under_safe"
+    space/whitespace 291..292 " "
+    text/keyword 292..297 "where"
+    space/newline 297..298 "\n"
+    space/newline 298..299 "\n"
+    text/keyword 299..303 "data"
+    space/whitespace 303..304 " "
+    text/name 304..307 "\xe2\x8a\xa5"
+    space/whitespace 307..308 " "
+    text/colon 308..309 ":"
+    space/whitespace 309..310 " "
+    text/name 310..313 "Set"
+    space/whitespace 313..314 " "
+    text/keyword 314..319 "where"
+    space/newline 319..320 "\n"
+    space/newline 320..321 "\n"
+    comment/pragma 321..348 "{-# NO_POSITIVITY_CHECK #-}"
+    space/newline 348..349 "\n"
+    text/keyword 349..353 "data"
+    space/whitespace 353..354 " "
+    text/name 354..357 "Bad"
+    space/whitespace 357..358 " "
+    text/colon 358..359 ":"
+    space/whitespace 359..360 " "
+    text/name 360..363 "Set"
+    space/whitespace 363..364 " "
+    text/keyword 364..369 "where"
+    space/newline 369..370 "\n"
+    space/whitespace 370..372 "  "
+    text/name 372..375 "bad"
+    space/whitespace 375..376 " "
+    text/colon 376..377 ":"
+    space/whitespace 377..378 " "
+    text/left_paren 378..379 "("
+    text/name 379..382 "Bad"
+    space/whitespace 382..383 " "
+    text/arrow 383..386 "\xe2\x86\x92"
+    space/whitespace 386..387 " "
+    text/name 387..390 "\xe2\x8a\xa5"
+    text/right_paren 390..391 ")"
+    space/whitespace 391..392 " "
+    text/arrow 392..395 "\xe2\x86\x92"
+    space/whitespace 395..396 " "
+    text/name 396..399 "Bad"
+    space/newline 399..400 "\n"
+concrete
+  preamble
+    pragma anchor 0..22
+  module_header
+    name/ident 246..291
+  data anchor 299..303
+    name 304..307
+    type/ident 310..313
+    constructors
+  pragma anchor 321..348
+  data anchor 349..353
+    name 354..357
+    type/ident 360..363
+    constructors
+      signature explicit anchor 372..375
+        name 372..375
+        type/arrow 378..399
+          domain/paren 378..391
+            body/arrow 379..390
+              domain/ident 379..382
+              codomain/ident 387..390
+          codomain/ident 396..399

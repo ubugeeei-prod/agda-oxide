@@ -1,0 +1,125 @@
+== features/ch29_sort_system/ex01_set_hierarchy.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..393
+    comment/line_comment 0..33 "-- feature: sort_system/universes"
+    space/newline 33..34 "\n"
+    comment/line_comment 34..51 "-- expect: accept"
+    space/newline 51..52 "\n"
+    comment/line_comment 52..132 "-- `Set : Set\xe2\x82\x81 : Set\xe2\x82\x82 : \xe2\x80\xa6`; `Set` abbreviates `Set\xe2\x82\x80`, and `Set0`, `Set1`"
+    space/newline 132..133 "\n"
+    comment/line_comment 133..181 "-- are ASCII spellings of the subscripted sorts."
+    space/newline 181..182 "\n"
+    text/keyword 182..188 "module"
+    space/whitespace 188..189 " "
+    text/name 189..205 "ch29_sort_system"
+    text/dot 205..206 "."
+    text/name 206..224 "ex01_set_hierarchy"
+    space/whitespace 224..225 " "
+    text/keyword 225..230 "where"
+    space/newline 230..231 "\n"
+    space/newline 231..232 "\n"
+    text/keyword 232..236 "open"
+    space/whitespace 236..237 " "
+    text/keyword 237..243 "import"
+    space/whitespace 243..244 " "
+    text/name 244..248 "Agda"
+    text/dot 248..249 "."
+    text/name 249..256 "Builtin"
+    text/dot 256..257 "."
+    text/name 257..261 "Bool"
+    space/newline 261..262 "\n"
+    text/keyword 262..266 "open"
+    space/whitespace 266..267 " "
+    text/keyword 267..273 "import"
+    space/whitespace 273..274 " "
+    text/name 274..278 "Agda"
+    text/dot 278..279 "."
+    text/name 279..286 "Builtin"
+    text/dot 286..287 "."
+    text/name 287..290 "Nat"
+    space/newline 290..291 "\n"
+    space/newline 291..292 "\n"
+    text/name 292..296 "bool"
+    space/whitespace 296..297 " "
+    text/colon 297..298 ":"
+    space/whitespace 298..299 " "
+    text/name 299..302 "Set"
+    space/newline 302..303 "\n"
+    text/name 303..307 "bool"
+    space/whitespace 307..308 " "
+    text/equals 308..309 "="
+    space/whitespace 309..310 " "
+    text/name 310..314 "Bool"
+    space/newline 314..315 "\n"
+    space/newline 315..316 "\n"
+    text/name 316..319 "set"
+    space/whitespace 319..320 " "
+    text/colon 320..321 ":"
+    space/whitespace 321..322 " "
+    text/name 322..328 "Set\xe2\x82\x81"
+    space/newline 328..329 "\n"
+    text/name 329..332 "set"
+    space/whitespace 332..333 " "
+    text/equals 333..334 "="
+    space/whitespace 334..335 " "
+    text/name 335..341 "Set\xe2\x82\x80"
+    space/newline 341..342 "\n"
+    space/newline 342..343 "\n"
+    text/name 343..349 "set\xe2\x82\x81"
+    space/whitespace 349..350 " "
+    text/colon 350..351 ":"
+    space/whitespace 351..352 " "
+    text/name 352..356 "Set2"
+    space/newline 356..357 "\n"
+    text/name 357..363 "set\xe2\x82\x81"
+    space/whitespace 363..364 " "
+    text/equals 364..365 "="
+    space/whitespace 365..366 " "
+    text/name 366..370 "Set1"
+    space/newline 370..371 "\n"
+    space/newline 371..372 "\n"
+    text/name 372..375 "nat"
+    space/whitespace 375..376 " "
+    text/colon 376..377 ":"
+    space/whitespace 377..378 " "
+    text/name 378..382 "Set0"
+    space/newline 382..383 "\n"
+    text/name 383..386 "nat"
+    space/whitespace 386..387 " "
+    text/equals 387..388 "="
+    space/whitespace 388..389 " "
+    text/name 389..392 "Nat"
+    space/newline 392..393 "\n"
+concrete
+  module_header
+    name/ident 189..224
+  open_import anchor 232..236
+    module/ident 244..261
+  open_import anchor 262..266
+    module/ident 274..290
+  signature explicit anchor 292..296
+    name 292..296
+    type/ident 299..302
+  clause anchor 303..307
+    lhs/ident 303..307
+    rhs/ident 310..314
+  signature explicit anchor 316..319
+    name 316..319
+    type/ident 322..328
+  clause anchor 329..332
+    lhs/ident 329..332
+    rhs/ident 335..341
+  signature explicit anchor 343..349
+    name 343..349
+    type/ident 352..356
+  clause anchor 357..363
+    lhs/ident 357..363
+    rhs/ident 366..370
+  signature explicit anchor 372..375
+    name 372..375
+    type/ident 378..382
+  clause anchor 383..386
+    lhs/ident 383..386
+    rhs/ident 389..392

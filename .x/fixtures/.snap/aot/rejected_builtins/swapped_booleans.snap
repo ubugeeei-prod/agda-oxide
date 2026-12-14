@@ -1,0 +1,3 @@
+== rejected/builtins/swapped_booleans.agda
+exit 1
+rejected/builtins/swapped_booleans.agda:11:1: typing: duplicate binding for builtin BOOL

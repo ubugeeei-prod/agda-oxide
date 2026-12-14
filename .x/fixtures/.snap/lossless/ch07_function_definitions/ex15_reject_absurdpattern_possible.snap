@@ -1,0 +1,171 @@
+== features/ch07_function_definitions/ex15_reject_absurdpattern_possible.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..566
+    comment/line_comment 0..48 "-- feature: function_definitions/absurd patterns"
+    space/newline 48..49 "\n"
+    comment/line_comment 49..66 "-- expect: reject"
+    space/newline 66..67 "\n"
+    comment/line_comment 67..141 "-- agda-error: should be empty, but the following constructor patterns are"
+    space/newline 141..142 "\n"
+    text/keyword 142..148 "module"
+    space/whitespace 148..149 " "
+    text/name 149..174 "ch07_function_definitions"
+    text/dot 174..175 "."
+    text/name 175..209 "ex15_reject_absurdpattern_possible"
+    space/whitespace 209..210 " "
+    text/keyword 210..215 "where"
+    space/newline 215..216 "\n"
+    space/newline 216..217 "\n"
+    comment/line_comment 217..286 "-- The absurd pattern is accepted only if unification fails for every"
+    space/newline 286..287 "\n"
+    comment/line_comment 287..351 "-- constructor. `Even 2` is inhabited by `even-plus2 even-zero`."
+    space/newline 351..352 "\n"
+    space/newline 352..353 "\n"
+    text/keyword 353..357 "open"
+    space/whitespace 357..358 " "
+    text/keyword 358..364 "import"
+    space/whitespace 364..365 " "
+    text/name 365..369 "Agda"
+    text/dot 369..370 "."
+    text/name 370..377 "Builtin"
+    text/dot 377..378 "."
+    text/name 378..381 "Nat"
+    space/newline 381..382 "\n"
+    space/newline 382..383 "\n"
+    text/keyword 383..387 "data"
+    space/whitespace 387..388 " "
+    text/name 388..391 "\xe2\x8a\xa5"
+    space/whitespace 391..392 " "
+    text/colon 392..393 ":"
+    space/whitespace 393..394 " "
+    text/name 394..397 "Set"
+    space/whitespace 397..398 " "
+    text/keyword 398..403 "where"
+    space/newline 403..404 "\n"
+    space/newline 404..405 "\n"
+    text/keyword 405..409 "data"
+    space/whitespace 409..410 " "
+    text/name 410..414 "Even"
+    space/whitespace 414..415 " "
+    text/colon 415..416 ":"
+    space/whitespace 416..417 " "
+    text/name 417..420 "Nat"
+    space/whitespace 420..421 " "
+    text/arrow 421..424 "\xe2\x86\x92"
+    space/whitespace 424..425 " "
+    text/name 425..428 "Set"
+    space/whitespace 428..429 " "
+    text/keyword 429..434 "where"
+    space/newline 434..435 "\n"
+    space/whitespace 435..437 "  "
+    text/name 437..446 "even-zero"
+    space/whitespace 446..448 "  "
+    text/colon 448..449 ":"
+    space/whitespace 449..450 " "
+    text/name 450..454 "Even"
+    space/whitespace 454..455 " "
+    text/name 455..459 "zero"
+    space/newline 459..460 "\n"
+    space/whitespace 460..462 "  "
+    text/name 462..472 "even-plus2"
+    space/whitespace 472..473 " "
+    text/colon 473..474 ":"
+    space/whitespace 474..475 " "
+    text/left_brace 475..476 "{"
+    text/name 476..477 "n"
+    space/whitespace 477..478 " "
+    text/colon 478..479 ":"
+    space/whitespace 479..480 " "
+    text/name 480..483 "Nat"
+    text/right_brace 483..484 "}"
+    space/whitespace 484..485 " "
+    text/arrow 485..488 "\xe2\x86\x92"
+    space/whitespace 488..489 " "
+    text/name 489..493 "Even"
+    space/whitespace 493..494 " "
+    text/name 494..495 "n"
+    space/whitespace 495..496 " "
+    text/arrow 496..499 "\xe2\x86\x92"
+    space/whitespace 499..500 " "
+    text/name 500..504 "Even"
+    space/whitespace 504..505 " "
+    text/left_paren 505..506 "("
+    text/name 506..509 "suc"
+    space/whitespace 509..510 " "
+    text/left_paren 510..511 "("
+    text/name 511..514 "suc"
+    space/whitespace 514..515 " "
+    text/name 515..516 "n"
+    text/right_paren 516..517 ")"
+    text/right_paren 517..518 ")"
+    space/newline 518..519 "\n"
+    space/newline 519..520 "\n"
+    text/name 520..532 "two-not-even"
+    space/whitespace 532..533 " "
+    text/colon 533..534 ":"
+    space/whitespace 534..535 " "
+    text/name 535..539 "Even"
+    space/whitespace 539..540 " "
+    text/decimal 540..541 "2"
+    space/whitespace 541..542 " "
+    text/arrow 542..545 "\xe2\x86\x92"
+    space/whitespace 545..546 " "
+    text/name 546..549 "\xe2\x8a\xa5"
+    space/newline 549..550 "\n"
+    text/name 550..562 "two-not-even"
+    space/whitespace 562..563 " "
+    text/left_paren 563..564 "("
+    text/right_paren 564..565 ")"
+    space/newline 565..566 "\n"
+concrete
+  module_header
+    name/ident 149..209
+  open_import anchor 353..357
+    module/ident 365..381
+  data anchor 383..387
+    name 388..391
+    type/ident 394..397
+    constructors
+  data anchor 405..409
+    name 410..414
+    type/arrow 417..428
+      domain/ident 417..420
+      codomain/ident 425..428
+    constructors
+      signature explicit anchor 437..446
+        name 437..446
+        type/raw_app 450..459
+          argument/ident 450..454
+          argument/ident 455..459
+      signature explicit anchor 462..472
+        name 462..472
+        type/pi 475..518
+          binding implicit
+            name 476..477
+            type/ident 480..483
+          body/arrow 489..518
+            domain/raw_app 489..495
+              argument/ident 489..493
+              argument/ident 494..495
+            codomain/raw_app 500..518
+              argument/ident 500..504
+              argument/paren 505..518
+                body/raw_app 506..517
+                  argument/ident 506..509
+                  argument/paren 510..517
+                    body/raw_app 511..516
+                      argument/ident 511..514
+                      argument/ident 515..516
+  signature explicit anchor 520..532
+    name 520..532
+    type/arrow 535..549
+      domain/raw_app 535..541
+        argument/ident 535..539
+        argument/literal 540..541
+      codomain/ident 546..549
+  clause anchor 550..562
+    lhs/raw_app 550..565
+      argument/ident 550..562
+      argument/absurd 563..565

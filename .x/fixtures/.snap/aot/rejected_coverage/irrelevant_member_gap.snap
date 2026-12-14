@@ -1,0 +1,3 @@
+== rejected/coverage/irrelevant_member_gap.agda
+exit 1
+rejected/coverage/irrelevant_member_gap.agda:25:1: typing: incomplete pattern matching: no clause covers (small (suc m) _ (s≤s m 0 _))

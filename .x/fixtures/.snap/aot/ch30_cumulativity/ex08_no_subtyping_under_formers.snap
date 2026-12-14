@@ -1,0 +1,3 @@
+== features/ch30_cumulativity/ex08_no_subtyping_under_formers.agda
+exit 1
+features/ch30_cumulativity/ex08_no_subtyping_under_formers.agda:1:1: typing: unsupported: option --cumulativity

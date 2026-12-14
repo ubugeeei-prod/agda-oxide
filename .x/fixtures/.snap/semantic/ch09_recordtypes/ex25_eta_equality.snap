@@ -1,0 +1,49 @@
+== features/ch09_recordtypes/ex25_eta_equality.agda
+exit 0
+agx-ir hir v2
+module ch09_recordtypes.ex25_eta_equality [bytes=416, own=9, checked=11]
+
+data @Agda.Builtin.Equality._≡_ : {a : @Level} → {A : Set[%0]} → (x : %0) → (_ : %1) → Set[%3] [params=3, indices=1, eta=false, defined=true] {
+  constructors [#Agda.Builtin.Equality.refl]
+  positive [true, true, false]
+}
+
+ctor #Agda.Builtin.Equality.refl : {a : @Level} → {A : Set[%0]} → {x : %0} → @Agda.Builtin.Equality._≡_ %2 %1 %0 %0 [data=@Agda.Builtin.Equality._≡_, ordinal=0, params=3, fields=0]
+
+axiom @ch09_recordtypes.ex25_eta_equality.A : Set[@lzero]
+
+axiom @ch09_recordtypes.ex25_eta_equality.B : Set[@lzero]
+
+axiom @ch09_recordtypes.ex25_eta_equality.C : Set[@lzero]
+
+record @ch09_recordtypes.ex25_eta_equality.R : Set[@lzero] [params=0, indices=0, eta=true, defined=true] {
+  constructors [#ch09_recordtypes.ex25_eta_equality.R.constructor]
+  projections [@ch09_recordtypes.ex25_eta_equality.R.a, @ch09_recordtypes.ex25_eta_equality.R.b, @ch09_recordtypes.ex25_eta_equality.R.c]
+  irrelevant [false, false, false]
+}
+
+ctor #ch09_recordtypes.ex25_eta_equality.R.constructor : (a : @ch09_recordtypes.ex25_eta_equality.A) → (b : @ch09_recordtypes.ex25_eta_equality.B) → (c : @ch09_recordtypes.ex25_eta_equality.C) → @ch09_recordtypes.ex25_eta_equality.R [data=@ch09_recordtypes.ex25_eta_equality.R, ordinal=0, params=0, fields=3]
+
+fn @ch09_recordtypes.ex25_eta_equality.R.a : (r : @ch09_recordtypes.ex25_eta_equality.R) → @ch09_recordtypes.ex25_eta_equality.A {
+  bind
+  return %0 .[@ch09_recordtypes.ex25_eta_equality.R.a, 0]
+}
+
+fn @ch09_recordtypes.ex25_eta_equality.R.b : (r : @ch09_recordtypes.ex25_eta_equality.R) → @ch09_recordtypes.ex25_eta_equality.B {
+  bind
+  return %0 .[@ch09_recordtypes.ex25_eta_equality.R.b, 1]
+}
+
+fn @ch09_recordtypes.ex25_eta_equality.R.c : (r : @ch09_recordtypes.ex25_eta_equality.R) → @ch09_recordtypes.ex25_eta_equality.C {
+  bind
+  return %0 .[@ch09_recordtypes.ex25_eta_equality.R.c, 2]
+}
+
+fn @ch09_recordtypes.ex25_eta_equality.eta-R : (x : @ch09_recordtypes.ex25_eta_equality.R) → @Agda.Builtin.Equality._≡_ (?0 %0) (?1 %0) %0 (#ch09_recordtypes.ex25_eta_equality.R.constructor (@ch09_recordtypes.ex25_eta_equality.R.a %0) (@ch09_recordtypes.ex25_eta_equality.R.b %0) (@ch09_recordtypes.ex25_eta_equality.R.c %0)) {
+  bind
+  return #Agda.Builtin.Equality.refl
+}
+
+?0 [token=92, frozen=false, kept=false] = λ (x) → ⟨@lzero | []⟩
+
+?1 [token=92, frozen=false, kept=false] = λ (x) → ⟨@ch09_recordtypes.ex25_eta_equality.R | []⟩

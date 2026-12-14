@@ -1,0 +1,3 @@
+== rejected/coverage/fin_coverage.agda
+exit 1
+rejected/coverage/fin_coverage.agda:12:1: typing: incomplete pattern matching: no clause covers (suc n) (fzero (suc n))

@@ -1,0 +1,3 @@
+== features/ch06_telescopes/ex12_irrefutable_binding_type.agda
+exit 1
+features/ch06_telescopes/ex12_irrefutable_binding_type.agda:1:1: native: expected a top-level main

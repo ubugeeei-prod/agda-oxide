@@ -1,0 +1,189 @@
+== features/ch15_syntaxdeclarations/ex10_reject_partial_notation.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..473
+    comment/line_comment 0..48 "-- feature: syntax_declarations/full_application"
+    space/newline 48..49 "\n"
+    comment/line_comment 49..66 "-- expect: reject"
+    space/newline 66..67 "\n"
+    comment/line_comment 67..128 "-- agda-error: Could not parse the application [ x \xe2\x88\x88 A ] \xc3\x97"
+    space/newline 128..129 "\n"
+    text/keyword 129..135 "module"
+    space/whitespace 135..136 " "
+    text/name 136..159 "ch15_syntaxdeclarations"
+    text/dot 159..160 "."
+    text/name 160..188 "ex10_reject_partial_notation"
+    space/whitespace 188..189 " "
+    text/keyword 189..194 "where"
+    space/newline 194..195 "\n"
+    space/newline 195..196 "\n"
+    comment/line_comment 196..264 "-- Syntax must be fully applied: leaving out the body of the binding"
+    space/newline 264..265 "\n"
+    comment/line_comment 265..292 "-- notation does not parse."
+    space/newline 292..293 "\n"
+    space/newline 293..294 "\n"
+    text/keyword 294..300 "record"
+    space/whitespace 300..301 " "
+    text/name 301..303 "\xce\xa3"
+    space/whitespace 303..304 " "
+    text/left_paren 304..305 "("
+    text/name 305..306 "A"
+    space/whitespace 306..307 " "
+    text/colon 307..308 ":"
+    space/whitespace 308..309 " "
+    text/name 309..312 "Set"
+    text/right_paren 312..313 ")"
+    space/whitespace 313..314 " "
+    text/left_paren 314..315 "("
+    text/name 315..316 "B"
+    space/whitespace 316..317 " "
+    text/colon 317..318 ":"
+    space/whitespace 318..319 " "
+    text/name 319..320 "A"
+    space/whitespace 320..321 " "
+    text/arrow 321..324 "\xe2\x86\x92"
+    space/whitespace 324..325 " "
+    text/name 325..328 "Set"
+    text/right_paren 328..329 ")"
+    space/whitespace 329..330 " "
+    text/colon 330..331 ":"
+    space/whitespace 331..332 " "
+    text/name 332..335 "Set"
+    space/whitespace 335..336 " "
+    text/keyword 336..341 "where"
+    space/newline 341..342 "\n"
+    space/whitespace 342..344 "  "
+    text/keyword 344..349 "field"
+    space/newline 349..350 "\n"
+    space/whitespace 350..354 "    "
+    text/name 354..357 "fst"
+    space/whitespace 357..358 " "
+    text/colon 358..359 ":"
+    space/whitespace 359..360 " "
+    text/name 360..361 "A"
+    space/newline 361..362 "\n"
+    space/whitespace 362..366 "    "
+    text/name 366..369 "snd"
+    space/whitespace 369..370 " "
+    text/colon 370..371 ":"
+    space/whitespace 371..372 " "
+    text/name 372..373 "B"
+    space/whitespace 373..374 " "
+    text/name 374..377 "fst"
+    space/newline 377..378 "\n"
+    space/newline 378..379 "\n"
+    text/keyword 379..385 "syntax"
+    space/whitespace 385..386 " "
+    text/name 386..388 "\xce\xa3"
+    space/whitespace 388..389 " "
+    text/name 389..390 "A"
+    space/whitespace 390..391 " "
+    text/left_paren 391..392 "("
+    text/lambda 392..394 "\xce\xbb"
+    space/whitespace 394..395 " "
+    text/name 395..396 "x"
+    space/whitespace 396..397 " "
+    text/arrow 397..400 "\xe2\x86\x92"
+    space/whitespace 400..401 " "
+    text/name 401..402 "B"
+    text/right_paren 402..403 ")"
+    space/whitespace 403..404 " "
+    text/equals 404..405 "="
+    space/whitespace 405..406 " "
+    text/name 406..407 "["
+    space/whitespace 407..408 " "
+    text/name 408..409 "x"
+    space/whitespace 409..410 " "
+    text/name 410..413 "\xe2\x88\x88"
+    space/whitespace 413..414 " "
+    text/name 414..415 "A"
+    space/whitespace 415..416 " "
+    text/name 416..417 "]"
+    space/whitespace 417..418 " "
+    text/name 418..420 "\xc3\x97"
+    space/whitespace 420..421 " "
+    text/name 421..422 "B"
+    space/newline 422..423 "\n"
+    space/newline 423..424 "\n"
+    text/name 424..431 "Partial"
+    space/whitespace 431..432 " "
+    text/colon 432..433 ":"
+    space/whitespace 433..434 " "
+    text/name 434..437 "Set"
+    space/whitespace 437..438 " "
+    text/arrow 438..441 "\xe2\x86\x92"
+    space/whitespace 441..442 " "
+    text/name 442..445 "Set"
+    space/newline 445..446 "\n"
+    text/name 446..453 "Partial"
+    space/whitespace 453..454 " "
+    text/name 454..455 "A"
+    space/whitespace 455..456 " "
+    text/equals 456..457 "="
+    space/whitespace 457..458 " "
+    text/name 458..459 "["
+    space/whitespace 459..460 " "
+    text/name 460..461 "x"
+    space/whitespace 461..462 " "
+    text/name 462..465 "\xe2\x88\x88"
+    space/whitespace 465..466 " "
+    text/name 466..467 "A"
+    space/whitespace 467..468 " "
+    text/name 468..469 "]"
+    space/whitespace 469..470 " "
+    text/name 470..472 "\xc3\x97"
+    space/newline 472..473 "\n"
+concrete
+  module_header
+    name/ident 136..188
+  record anchor 294..300
+    name 301..303
+    binding explicit
+      name 305..306
+      type/ident 309..312
+    binding explicit
+      name 315..316
+      type/arrow 319..328
+        domain/ident 319..320
+        codomain/ident 325..328
+    type/ident 332..335
+    record_body
+      block field anchor 344..349
+        signature explicit anchor 354..357
+          name 354..357
+          type/ident 360..361
+        signature explicit anchor 366..369
+          name 366..369
+          type/raw_app 372..377
+            argument/ident 372..373
+            argument/ident 374..377
+  syntax anchor 379..385
+    name 386..388
+    hole 389..390
+    syntax_binding
+      name 395..396
+      body 401..402
+    notation 406..407
+    notation 408..409
+    notation 410..413
+    notation 414..415
+    notation 416..417
+    notation 418..420
+    notation 421..422
+  signature explicit anchor 424..431
+    name 424..431
+    type/arrow 434..445
+      domain/ident 434..437
+      codomain/ident 442..445
+  clause anchor 446..453
+    lhs/raw_app 446..455
+      argument/ident 446..453
+      argument/ident 454..455
+    rhs/raw_app 458..472
+      argument/ident 458..459
+      argument/ident 460..461
+      argument/ident 462..465
+      argument/ident 466..467
+      argument/ident 468..469
+      argument/ident 470..472

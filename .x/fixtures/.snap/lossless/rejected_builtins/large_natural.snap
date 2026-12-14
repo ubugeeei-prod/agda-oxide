@@ -1,0 +1,62 @@
+== rejected/builtins/large_natural.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..162
+    comment/line_comment 0..61 "-- Pinned Agda 2.8.0 rejects this module with [UnequalSorts]."
+    space/newline 61..62 "\n"
+    space/newline 62..63 "\n"
+    text/keyword 63..69 "module"
+    space/whitespace 69..70 " "
+    text/name 70..83 "large_natural"
+    space/whitespace 83..84 " "
+    text/keyword 84..89 "where"
+    space/newline 89..90 "\n"
+    space/newline 90..91 "\n"
+    text/keyword 91..95 "data"
+    space/whitespace 95..96 " "
+    text/name 96..97 "N"
+    space/whitespace 97..98 " "
+    text/colon 98..99 ":"
+    space/whitespace 99..100 " "
+    text/name 100..106 "Set\xe2\x82\x81"
+    space/whitespace 106..107 " "
+    text/keyword 107..112 "where"
+    space/newline 112..113 "\n"
+    space/whitespace 113..115 "  "
+    text/name 115..116 "z"
+    space/whitespace 116..117 " "
+    text/colon 117..118 ":"
+    space/whitespace 118..119 " "
+    text/name 119..120 "N"
+    space/newline 120..121 "\n"
+    space/whitespace 121..123 "  "
+    text/name 123..124 "s"
+    space/whitespace 124..125 " "
+    text/colon 125..126 ":"
+    space/whitespace 126..127 " "
+    text/name 127..128 "N"
+    space/whitespace 128..129 " "
+    text/arrow 129..132 "\xe2\x86\x92"
+    space/whitespace 132..133 " "
+    text/name 133..134 "N"
+    space/newline 134..135 "\n"
+    space/newline 135..136 "\n"
+    comment/pragma 136..161 "{-# BUILTIN NATURAL N #-}"
+    space/newline 161..162 "\n"
+concrete
+  module_header
+    name/ident 70..83
+  data anchor 91..95
+    name 96..97
+    type/ident 100..106
+    constructors
+      signature explicit anchor 115..116
+        name 115..116
+        type/ident 119..120
+      signature explicit anchor 123..124
+        name 123..124
+        type/arrow 127..134
+          domain/ident 127..128
+          codomain/ident 133..134
+  pragma anchor 136..161

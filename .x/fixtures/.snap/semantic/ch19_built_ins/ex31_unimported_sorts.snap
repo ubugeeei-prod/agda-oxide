@@ -1,0 +1,6 @@
+== features/ch19_built_ins/ex31_unimported_sorts.agda
+exit 0
+agx-ir hir v2
+module ch19_built_ins.ex31_unimported_sorts [bytes=333, own=1, checked=1]
+
+axiom @ch19_built_ins.ex31_unimported_sorts.A : Set[@lzero]

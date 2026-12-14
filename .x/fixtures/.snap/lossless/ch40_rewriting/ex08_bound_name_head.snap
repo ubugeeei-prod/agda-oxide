@@ -1,0 +1,112 @@
+== features/ch40_rewriting/ex08_bound_name_head.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..588
+    comment/pragma 0..43 "{-# OPTIONS --rewriting --warning=error #-}"
+    space/newline 43..44 "\n"
+    comment/line_comment 44..79 "-- feature: rewriting/general_shape"
+    space/newline 79..80 "\n"
+    comment/line_comment 80..97 "-- expect: reject"
+    space/newline 97..98 "\n"
+    comment/line_comment 98..149 "-- agda-error: RewriteLHSNotDefinitionOrConstructor"
+    space/newline 149..150 "\n"
+    comment/line_comment 150..223 "-- The head of the left-hand side must be a postulate, a defined function"
+    space/newline 223..224 "\n"
+    comment/line_comment 224..260 "-- or a constructor, not a variable."
+    space/newline 260..261 "\n"
+    comment/line_comment 261..334 "-- note: Agda reports an illegal rule as a warning; --warning=error makes"
+    space/newline 334..335 "\n"
+    comment/line_comment 335..353 "-- note: it fatal."
+    space/newline 353..354 "\n"
+    text/keyword 354..360 "module"
+    space/whitespace 360..361 " "
+    text/name 361..375 "ch40_rewriting"
+    text/dot 375..376 "."
+    text/name 376..396 "ex08_bound_name_head"
+    space/whitespace 396..397 " "
+    text/keyword 397..402 "where"
+    space/newline 402..403 "\n"
+    space/newline 403..404 "\n"
+    text/keyword 404..408 "open"
+    space/whitespace 408..409 " "
+    text/keyword 409..415 "import"
+    space/whitespace 415..416 " "
+    text/name 416..420 "Agda"
+    text/dot 420..421 "."
+    text/name 421..428 "Builtin"
+    text/dot 428..429 "."
+    text/name 429..437 "Equality"
+    space/newline 437..438 "\n"
+    text/keyword 438..442 "open"
+    space/whitespace 442..443 " "
+    text/keyword 443..449 "import"
+    space/whitespace 449..450 " "
+    text/name 450..454 "Agda"
+    text/dot 454..455 "."
+    text/name 455..462 "Builtin"
+    text/dot 462..463 "."
+    text/name 463..471 "Equality"
+    text/dot 471..472 "."
+    text/name 472..479 "Rewrite"
+    space/newline 479..480 "\n"
+    text/keyword 480..484 "open"
+    space/whitespace 484..485 " "
+    text/keyword 485..491 "import"
+    space/whitespace 491..492 " "
+    text/name 492..496 "Agda"
+    text/dot 496..497 "."
+    text/name 497..504 "Builtin"
+    text/dot 504..505 "."
+    text/name 505..508 "Nat"
+    space/newline 508..509 "\n"
+    space/newline 509..510 "\n"
+    text/keyword 510..519 "postulate"
+    space/newline 519..520 "\n"
+    space/whitespace 520..522 "  "
+    text/name 522..532 "everything"
+    space/whitespace 532..533 " "
+    text/colon 533..534 ":"
+    space/whitespace 534..535 " "
+    text/left_paren 535..536 "("
+    text/name 536..537 "n"
+    space/whitespace 537..538 " "
+    text/colon 538..539 ":"
+    space/whitespace 539..540 " "
+    text/name 540..543 "Nat"
+    text/right_paren 543..544 ")"
+    space/whitespace 544..545 " "
+    text/arrow 545..548 "\xe2\x86\x92"
+    space/whitespace 548..549 " "
+    text/name 549..550 "n"
+    space/whitespace 550..551 " "
+    text/name 551..554 "\xe2\x89\xa1"
+    space/whitespace 554..555 " "
+    text/name 555..559 "zero"
+    space/newline 559..560 "\n"
+    space/newline 560..561 "\n"
+    comment/pragma 561..587 "{-# REWRITE everything #-}"
+    space/newline 587..588 "\n"
+concrete
+  preamble
+    pragma anchor 0..43
+  module_header
+    name/ident 361..396
+  open_import anchor 404..408
+    module/ident 416..437
+  open_import anchor 438..442
+    module/ident 450..479
+  open_import anchor 480..484
+    module/ident 492..508
+  block postulate anchor 510..519
+    signature explicit anchor 522..532
+      name 522..532
+      type/pi 535..559
+        binding explicit
+          name 536..537
+          type/ident 540..543
+        body/raw_app 549..559
+          argument/ident 549..550
+          argument/ident 551..554
+          argument/ident 555..559
+  pragma anchor 561..587

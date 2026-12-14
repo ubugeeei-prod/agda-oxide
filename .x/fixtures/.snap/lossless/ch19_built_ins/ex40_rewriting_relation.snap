@@ -1,0 +1,143 @@
+== features/ch19_built_ins/ex40_rewriting_relation.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..468
+    comment/pragma 0..27 "{-# OPTIONS --rewriting #-}"
+    space/newline 27..28 "\n"
+    comment/line_comment 28..59 "-- feature: built_ins/rewriting"
+    space/newline 59..60 "\n"
+    comment/line_comment 60..77 "-- expect: accept"
+    space/newline 77..78 "\n"
+    text/keyword 78..84 "module"
+    space/whitespace 84..85 " "
+    text/name 85..99 "ch19_built_ins"
+    text/dot 99..100 "."
+    text/name 100..123 "ex40_rewriting_relation"
+    space/whitespace 123..124 " "
+    text/keyword 124..129 "where"
+    space/newline 129..130 "\n"
+    space/newline 130..131 "\n"
+    comment/line_comment 131..204 "-- `REWRITE` names the relation of rewrite rules; here it is the built-in"
+    space/newline 204..205 "\n"
+    comment/line_comment 205..256 "-- equality, as in `Agda.Builtin.Equality.Rewrite`."
+    space/newline 256..257 "\n"
+    space/newline 257..258 "\n"
+    text/keyword 258..262 "open"
+    space/whitespace 262..263 " "
+    text/keyword 263..269 "import"
+    space/whitespace 269..270 " "
+    text/name 270..274 "Agda"
+    text/dot 274..275 "."
+    text/name 275..282 "Builtin"
+    text/dot 282..283 "."
+    text/name 283..286 "Nat"
+    space/newline 286..287 "\n"
+    text/keyword 287..291 "open"
+    space/whitespace 291..292 " "
+    text/keyword 292..298 "import"
+    space/whitespace 298..299 " "
+    text/name 299..303 "Agda"
+    text/dot 303..304 "."
+    text/name 304..311 "Builtin"
+    text/dot 311..312 "."
+    text/name 312..320 "Equality"
+    space/newline 320..321 "\n"
+    space/newline 321..322 "\n"
+    comment/pragma 322..351 "{-# BUILTIN REWRITE _\xe2\x89\xa1_ #-}"
+    space/newline 351..352 "\n"
+    space/newline 352..353 "\n"
+    text/keyword 353..362 "postulate"
+    space/newline 362..363 "\n"
+    space/whitespace 363..365 "  "
+    text/name 365..371 "+-zero"
+    space/whitespace 371..372 " "
+    text/colon 372..373 ":"
+    space/whitespace 373..374 " "
+    text/forall 374..377 "\xe2\x88\x80"
+    space/whitespace 377..378 " "
+    text/name 378..379 "n"
+    space/whitespace 379..380 " "
+    text/arrow 380..383 "\xe2\x86\x92"
+    space/whitespace 383..384 " "
+    text/name 384..385 "n"
+    space/whitespace 385..386 " "
+    text/name 386..387 "+"
+    space/whitespace 387..388 " "
+    text/decimal 388..389 "0"
+    space/whitespace 389..390 " "
+    text/name 390..393 "\xe2\x89\xa1"
+    space/whitespace 393..394 " "
+    text/name 394..395 "n"
+    space/newline 395..396 "\n"
+    space/newline 396..397 "\n"
+    comment/pragma 397..419 "{-# REWRITE +-zero #-}"
+    space/newline 419..420 "\n"
+    space/newline 420..421 "\n"
+    text/name 421..427 "byRule"
+    space/whitespace 427..428 " "
+    text/colon 428..429 ":"
+    space/whitespace 429..430 " "
+    text/forall 430..433 "\xe2\x88\x80"
+    space/whitespace 433..434 " "
+    text/name 434..435 "n"
+    space/whitespace 435..436 " "
+    text/arrow 436..439 "\xe2\x86\x92"
+    space/whitespace 439..440 " "
+    text/name 440..441 "n"
+    space/whitespace 441..442 " "
+    text/name 442..443 "+"
+    space/whitespace 443..444 " "
+    text/decimal 444..445 "0"
+    space/whitespace 445..446 " "
+    text/name 446..449 "\xe2\x89\xa1"
+    space/whitespace 449..450 " "
+    text/name 450..451 "n"
+    space/newline 451..452 "\n"
+    text/name 452..458 "byRule"
+    space/whitespace 458..459 " "
+    text/name 459..460 "n"
+    space/whitespace 460..461 " "
+    text/equals 461..462 "="
+    space/whitespace 462..463 " "
+    text/name 463..467 "refl"
+    space/newline 467..468 "\n"
+concrete
+  preamble
+    pragma anchor 0..27
+  module_header
+    name/ident 85..123
+  open_import anchor 258..262
+    module/ident 270..286
+  open_import anchor 287..291
+    module/ident 299..320
+  pragma anchor 322..351
+  block postulate anchor 353..362
+    signature explicit anchor 365..371
+      name 365..371
+      type/pi 374..395
+        binding explicit
+          name 378..379
+        body/raw_app 384..395
+          argument/ident 384..385
+          argument/ident 386..387
+          argument/literal 388..389
+          argument/ident 390..393
+          argument/ident 394..395
+  pragma anchor 397..419
+  signature explicit anchor 421..427
+    name 421..427
+    type/pi 430..451
+      binding explicit
+        name 434..435
+      body/raw_app 440..451
+        argument/ident 440..441
+        argument/ident 442..443
+        argument/literal 444..445
+        argument/ident 446..449
+        argument/ident 450..451
+  clause anchor 452..458
+    lhs/raw_app 452..460
+      argument/ident 452..458
+      argument/ident 459..460
+    rhs/ident 463..467

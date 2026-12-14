@@ -1,0 +1,3 @@
+== features/ch15_syntaxdeclarations/ex02_reject_binder_outside_body.agda
+exit 1
+features/ch15_syntaxdeclarations/ex02_reject_binder_outside_body.agda:20:15: typing: not in scope: x

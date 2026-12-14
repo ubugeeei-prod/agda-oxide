@@ -1,0 +1,44 @@
+== features/ch19_built_ins/ex34_reject_level_rebinding.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..331
+    comment/line_comment 0..37 "-- feature: built_ins/universe_levels"
+    space/newline 37..38 "\n"
+    comment/line_comment 38..55 "-- expect: reject"
+    space/newline 55..56 "\n"
+    comment/line_comment 56..134 "-- agda-error: Duplicate binding for built-in thing LEVEL, previous binding to"
+    space/newline 134..135 "\n"
+    text/keyword 135..141 "module"
+    space/whitespace 141..142 " "
+    text/name 142..156 "ch19_built_ins"
+    text/dot 156..157 "."
+    text/name 157..184 "ex34_reject_level_rebinding"
+    space/whitespace 184..185 " "
+    text/keyword 185..190 "where"
+    space/newline 190..191 "\n"
+    space/newline 191..192 "\n"
+    comment/line_comment 192..262 "-- `Agda.Primitive` is auto-imported, so the level built-ins cannot be"
+    space/newline 262..263 "\n"
+    comment/line_comment 263..274 "-- changed."
+    space/newline 274..275 "\n"
+    space/newline 275..276 "\n"
+    text/keyword 276..285 "postulate"
+    space/whitespace 285..286 " "
+    text/name 286..293 "MyLevel"
+    space/whitespace 293..294 " "
+    text/colon 294..295 ":"
+    space/whitespace 295..296 " "
+    text/name 296..299 "Set"
+    space/newline 299..300 "\n"
+    space/newline 300..301 "\n"
+    comment/pragma 301..330 "{-# BUILTIN LEVEL MyLevel #-}"
+    space/newline 330..331 "\n"
+concrete
+  module_header
+    name/ident 142..184
+  block postulate anchor 276..285
+    signature explicit anchor 286..293
+      name 286..293
+      type/ident 296..299
+  pragma anchor 301..330

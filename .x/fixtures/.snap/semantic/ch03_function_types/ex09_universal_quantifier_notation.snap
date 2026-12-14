@@ -1,0 +1,57 @@
+== features/ch03_function_types/ex09_universal_quantifier_notation.agda
+exit 0
+agx-ir hir v2
+module ch03_function_types.ex09_universal_quantifier_notation [bytes=671, own=3, checked=5]
+
+data @Agda.Builtin.Equality._≡_ : {a : @Level} → {A : Set[%0]} → (x : %0) → (_ : %1) → Set[%3] [params=3, indices=1, eta=false, defined=true] {
+  constructors [#Agda.Builtin.Equality.refl]
+  positive [true, true, false]
+}
+
+ctor #Agda.Builtin.Equality.refl : {a : @Level} → {A : Set[%0]} → {x : %0} → @Agda.Builtin.Equality._≡_ %2 %1 %0 %0 [data=@Agda.Builtin.Equality._≡_, ordinal=0, params=3, fields=0]
+
+fn @ch03_function_types.ex09_universal_quantifier_notation.typed : (A : Set[@lzero]) → (C : Set[@lzero]) → @Agda.Builtin.Equality._≡_ (?0 %1 %0) (?1 %1 %0) ((x : %1) → %1) ((x : %1) → %1) {
+  bind
+  bind
+  return #Agda.Builtin.Equality.refl
+}
+
+fn @ch03_function_types.ex09_universal_quantifier_notation.untyped : (A : Set[@lzero]) → (C : Set[@lzero]) → @Agda.Builtin.Equality._≡_ (?2 %1 %0) (?3 %1 %0) ((x : ?4 %1 %0) → %1) ((x : %1) → %1) {
+  bind
+  bind
+  return #Agda.Builtin.Equality.refl
+}
+
+fn @ch03_function_types.ex09_universal_quantifier_notation.several : (A : Set[@lzero]) → (C : Set[@lzero]) → @Agda.Builtin.Equality._≡_ (?5 %1 %0) (?6 %1 %0) ((x : ?7 %1 %0) → (y : ?8 %2 %1 %0) → %2) ((x : ?9 %1 %0) → (y : ?10 %2 %1 %0) → %2) {
+  bind
+  bind
+  return #Agda.Builtin.Equality.refl
+}
+
+?0 [token=47, frozen=false, kept=false] = λ (x) → ⟨λ (x) → @lsuc @lzero | []⟩
+
+?1 [token=47, frozen=false, kept=false] = λ (x) → ⟨λ (x) → Set[@lzero] | []⟩
+
+?2 [token=90, frozen=false, kept=false] = λ (x) → ⟨λ (x) → @lsuc @lzero | []⟩
+
+?3 [token=90, frozen=false, kept=false] = λ (x) → ⟨λ (x) → Set[?11 %1 %0] | []⟩
+
+?4 [token=93, frozen=false, kept=false] = λ (x) → ⟨λ (x) → %1 | []⟩
+
+?5 [token=127, frozen=false, kept=false] = λ (x) → ⟨λ (x) → @_⊔_ (@lsuc (?12 %1 %0)) (@lsuc (?13 %1 %0)) | []⟩
+
+?6 [token=127, frozen=false, kept=false] = λ (x) → ⟨λ (x) → Set[@_⊔_ (?12 %1 %0) (?13 %1 %0)] | []⟩
+
+?7 [token=130, frozen=false, kept=false] = λ (x) → ⟨λ (x) → %1 | []⟩
+
+?8 [token=132, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → %2 | []⟩
+
+?9 [token=144, frozen=false, kept=false] = λ (x) → ⟨λ (x) → %1 | []⟩
+
+?10 [token=150, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → %2 | []⟩
+
+?11 [token=93, frozen=false, kept=false] = λ (x) → ⟨λ (x) → @lzero | []⟩
+
+?12 [token=130, frozen=false, kept=false] = λ (x) → ⟨λ (x) → @lzero | []⟩
+
+?13 [token=136, frozen=false, kept=false] = λ (x) → ⟨λ (x) → @lzero | []⟩

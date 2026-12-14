@@ -1,0 +1,204 @@
+== features/ch24_copatterns/ex11_nested_copatterns.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..442
+    comment/line_comment 0..29 "-- feature: copatterns/nested"
+    space/newline 29..30 "\n"
+    comment/line_comment 30..47 "-- expect: accept"
+    space/newline 47..48 "\n"
+    comment/line_comment 48..114 "-- Copatterns nest: a field of a field is defined by applying both"
+    space/newline 114..115 "\n"
+    comment/line_comment 115..142 "-- projections on the left."
+    space/newline 142..143 "\n"
+    text/keyword 143..149 "module"
+    space/whitespace 149..150 " "
+    text/name 150..165 "ch24_copatterns"
+    text/dot 165..166 "."
+    text/name 166..188 "ex11_nested_copatterns"
+    space/whitespace 188..189 " "
+    text/keyword 189..194 "where"
+    space/newline 194..195 "\n"
+    space/newline 195..196 "\n"
+    text/keyword 196..200 "open"
+    space/whitespace 200..201 " "
+    text/keyword 201..207 "import"
+    space/whitespace 207..208 " "
+    text/name 208..212 "Agda"
+    text/dot 212..213 "."
+    text/name 213..220 "Builtin"
+    text/dot 220..221 "."
+    text/name 221..224 "Nat"
+    space/newline 224..225 "\n"
+    space/newline 225..226 "\n"
+    text/keyword 226..232 "record"
+    space/whitespace 232..233 " "
+    text/name 233..238 "Point"
+    space/whitespace 238..239 " "
+    text/colon 239..240 ":"
+    space/whitespace 240..241 " "
+    text/name 241..244 "Set"
+    space/whitespace 244..245 " "
+    text/keyword 245..250 "where"
+    space/newline 250..251 "\n"
+    space/whitespace 251..253 "  "
+    text/keyword 253..258 "field"
+    space/newline 258..259 "\n"
+    space/whitespace 259..263 "    "
+    text/name 263..264 "x"
+    space/whitespace 264..265 " "
+    text/name 265..266 "y"
+    space/whitespace 266..267 " "
+    text/colon 267..268 ":"
+    space/whitespace 268..269 " "
+    text/name 269..272 "Nat"
+    space/newline 272..273 "\n"
+    space/newline 273..274 "\n"
+    text/keyword 274..280 "record"
+    space/whitespace 280..281 " "
+    text/name 281..288 "Segment"
+    space/whitespace 288..289 " "
+    text/colon 289..290 ":"
+    space/whitespace 290..291 " "
+    text/name 291..294 "Set"
+    space/whitespace 294..295 " "
+    text/keyword 295..300 "where"
+    space/newline 300..301 "\n"
+    space/whitespace 301..303 "  "
+    text/keyword 303..308 "field"
+    space/newline 308..309 "\n"
+    space/whitespace 309..313 "    "
+    text/name 313..317 "from"
+    space/whitespace 317..318 " "
+    text/name 318..320 "to"
+    space/whitespace 320..321 " "
+    text/colon 321..322 ":"
+    space/whitespace 322..323 " "
+    text/name 323..328 "Point"
+    space/newline 328..329 "\n"
+    space/newline 329..330 "\n"
+    text/keyword 330..334 "open"
+    space/whitespace 334..335 " "
+    text/name 335..340 "Point"
+    space/newline 340..341 "\n"
+    text/keyword 341..345 "open"
+    space/whitespace 345..346 " "
+    text/name 346..353 "Segment"
+    space/newline 353..354 "\n"
+    space/newline 354..355 "\n"
+    text/name 355..359 "unit"
+    space/whitespace 359..360 " "
+    text/colon 360..361 ":"
+    space/whitespace 361..362 " "
+    text/name 362..369 "Segment"
+    space/newline 369..370 "\n"
+    text/name 370..371 "x"
+    space/whitespace 371..372 " "
+    text/left_paren 372..373 "("
+    text/name 373..377 "from"
+    space/whitespace 377..378 " "
+    text/name 378..382 "unit"
+    text/right_paren 382..383 ")"
+    space/whitespace 383..384 " "
+    text/equals 384..385 "="
+    space/whitespace 385..386 " "
+    text/decimal 386..387 "0"
+    space/newline 387..388 "\n"
+    text/name 388..389 "y"
+    space/whitespace 389..390 " "
+    text/left_paren 390..391 "("
+    text/name 391..395 "from"
+    space/whitespace 395..396 " "
+    text/name 396..400 "unit"
+    text/right_paren 400..401 ")"
+    space/whitespace 401..402 " "
+    text/equals 402..403 "="
+    space/whitespace 403..404 " "
+    text/decimal 404..405 "0"
+    space/newline 405..406 "\n"
+    text/name 406..407 "x"
+    space/whitespace 407..408 " "
+    text/left_paren 408..409 "("
+    text/name 409..411 "to"
+    space/whitespace 411..412 " "
+    text/name 412..416 "unit"
+    text/right_paren 416..417 ")"
+    space/whitespace 417..420 "   "
+    text/equals 420..421 "="
+    space/whitespace 421..422 " "
+    text/decimal 422..423 "1"
+    space/newline 423..424 "\n"
+    text/name 424..425 "y"
+    space/whitespace 425..426 " "
+    text/left_paren 426..427 "("
+    text/name 427..429 "to"
+    space/whitespace 429..430 " "
+    text/name 430..434 "unit"
+    text/right_paren 434..435 ")"
+    space/whitespace 435..438 "   "
+    text/equals 438..439 "="
+    space/whitespace 439..440 " "
+    text/decimal 440..441 "0"
+    space/newline 441..442 "\n"
+concrete
+  module_header
+    name/ident 150..188
+  open_import anchor 196..200
+    module/ident 208..224
+  record anchor 226..232
+    name 233..238
+    type/ident 241..244
+    record_body
+      block field anchor 253..258
+        signature explicit anchor 263..264
+          name 263..264
+          name 265..266
+          type/ident 269..272
+  record anchor 274..280
+    name 281..288
+    type/ident 291..294
+    record_body
+      block field anchor 303..308
+        signature explicit anchor 313..317
+          name 313..317
+          name 318..320
+          type/ident 323..328
+  open anchor 330..334
+    module/ident 335..340
+  open anchor 341..345
+    module/ident 346..353
+  signature explicit anchor 355..359
+    name 355..359
+    type/ident 362..369
+  clause anchor 370..371
+    lhs/raw_app 370..383
+      argument/ident 370..371
+      argument/paren 372..383
+        body/raw_app 373..382
+          argument/ident 373..377
+          argument/ident 378..382
+    rhs/literal 386..387
+  clause anchor 388..389
+    lhs/raw_app 388..401
+      argument/ident 388..389
+      argument/paren 390..401
+        body/raw_app 391..400
+          argument/ident 391..395
+          argument/ident 396..400
+    rhs/literal 404..405
+  clause anchor 406..407
+    lhs/raw_app 406..417
+      argument/ident 406..407
+      argument/paren 408..417
+        body/raw_app 409..416
+          argument/ident 409..411
+          argument/ident 412..416
+    rhs/literal 422..423
+  clause anchor 424..425
+    lhs/raw_app 424..435
+      argument/ident 424..425
+      argument/paren 426..435
+        body/raw_app 427..434
+          argument/ident 427..429
+          argument/ident 430..434
+    rhs/literal 440..441

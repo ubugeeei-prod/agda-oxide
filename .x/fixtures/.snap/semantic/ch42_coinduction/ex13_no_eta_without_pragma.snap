@@ -1,0 +1,3 @@
+== features/ch42_coinduction/ex13_no_eta_without_pragma.agda
+exit 1
+features/ch42_coinduction/ex13_no_eta_without_pragma.agda:26:10: typing: xs ≡ xs !=< xs ≡ delay (xs .force)

@@ -1,0 +1,3 @@
+== features/ch09_recordtypes/ex30_reject_matching_without_patterndirective.agda
+exit 1
+features/ch09_recordtypes/ex30_reject_matching_without_patterndirective.agda:17:6: typing: cannot match on the record HereditaryList: it has no eta-equality and no pattern directive

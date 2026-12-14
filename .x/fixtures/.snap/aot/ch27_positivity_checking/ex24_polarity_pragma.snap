@@ -1,0 +1,3 @@
+== features/ch27_positivity_checking/ex24_polarity_pragma.agda
+exit 1
+features/ch27_positivity_checking/ex24_polarity_pragma.agda:1:1: native: expected a top-level main

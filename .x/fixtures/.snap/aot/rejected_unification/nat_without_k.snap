@@ -1,0 +1,3 @@
+== rejected/unification/nat_without_k.agda
+exit 1
+rejected/unification/nat_without_k.agda:11:10: typing: cannot decide whether the constructor refl applies: cannot eliminate the reflexive equation n = n without K

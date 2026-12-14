@@ -1,0 +1,131 @@
+== features/ch39_lossy_unification/ex01_same_head.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..376
+    comment/pragma 0..35 "{-# OPTIONS --lossy-unification #-}"
+    space/newline 35..36 "\n"
+    comment/line_comment 36..75 "-- feature: lossy_unification/heuristic"
+    space/newline 75..76 "\n"
+    comment/line_comment 76..93 "-- expect: accept"
+    space/newline 93..94 "\n"
+    comment/line_comment 94..167 "-- `f 2 = f (1 + 1)` is solved by unifying the arguments instead of first"
+    space/newline 167..168 "\n"
+    comment/line_comment 168..191 "-- reducing both sides."
+    space/newline 191..192 "\n"
+    text/keyword 192..198 "module"
+    space/whitespace 198..199 " "
+    text/name 199..221 "ch39_lossy_unification"
+    text/dot 221..222 "."
+    text/name 222..236 "ex01_same_head"
+    space/whitespace 236..237 " "
+    text/keyword 237..242 "where"
+    space/newline 242..243 "\n"
+    space/newline 243..244 "\n"
+    text/keyword 244..248 "open"
+    space/whitespace 248..249 " "
+    text/keyword 249..255 "import"
+    space/whitespace 255..256 " "
+    text/name 256..260 "Agda"
+    text/dot 260..261 "."
+    text/name 261..268 "Builtin"
+    text/dot 268..269 "."
+    text/name 269..272 "Nat"
+    space/newline 272..273 "\n"
+    text/keyword 273..277 "open"
+    space/whitespace 277..278 " "
+    text/keyword 278..284 "import"
+    space/whitespace 284..285 " "
+    text/name 285..289 "Agda"
+    text/dot 289..290 "."
+    text/name 290..297 "Builtin"
+    text/dot 297..298 "."
+    text/name 298..306 "Equality"
+    space/newline 306..307 "\n"
+    space/newline 307..308 "\n"
+    text/name 308..309 "f"
+    space/whitespace 309..310 " "
+    text/colon 310..311 ":"
+    space/whitespace 311..312 " "
+    text/name 312..315 "Nat"
+    space/whitespace 315..316 " "
+    text/arrow 316..319 "\xe2\x86\x92"
+    space/whitespace 319..320 " "
+    text/name 320..323 "Nat"
+    space/newline 323..324 "\n"
+    text/name 324..325 "f"
+    space/whitespace 325..326 " "
+    text/name 326..327 "n"
+    space/whitespace 327..328 " "
+    text/equals 328..329 "="
+    space/whitespace 329..330 " "
+    text/decimal 330..333 "100"
+    space/whitespace 333..334 " "
+    text/name 334..335 "+"
+    space/whitespace 335..336 " "
+    text/name 336..337 "n"
+    space/newline 337..338 "\n"
+    space/newline 338..339 "\n"
+    text/name 339..343 "same"
+    space/whitespace 343..344 " "
+    text/colon 344..345 ":"
+    space/whitespace 345..346 " "
+    text/name 346..347 "f"
+    space/whitespace 347..348 " "
+    text/decimal 348..349 "2"
+    space/whitespace 349..350 " "
+    text/name 350..353 "\xe2\x89\xa1"
+    space/whitespace 353..354 " "
+    text/name 354..355 "f"
+    space/whitespace 355..356 " "
+    text/left_paren 356..357 "("
+    text/decimal 357..358 "1"
+    space/whitespace 358..359 " "
+    text/name 359..360 "+"
+    space/whitespace 360..361 " "
+    text/decimal 361..362 "1"
+    text/right_paren 362..363 ")"
+    space/newline 363..364 "\n"
+    text/name 364..368 "same"
+    space/whitespace 368..369 " "
+    text/equals 369..370 "="
+    space/whitespace 370..371 " "
+    text/name 371..375 "refl"
+    space/newline 375..376 "\n"
+concrete
+  preamble
+    pragma anchor 0..35
+  module_header
+    name/ident 199..236
+  open_import anchor 244..248
+    module/ident 256..272
+  open_import anchor 273..277
+    module/ident 285..306
+  signature explicit anchor 308..309
+    name 308..309
+    type/arrow 312..323
+      domain/ident 312..315
+      codomain/ident 320..323
+  clause anchor 324..325
+    lhs/raw_app 324..327
+      argument/ident 324..325
+      argument/ident 326..327
+    rhs/raw_app 330..337
+      argument/literal 330..333
+      argument/ident 334..335
+      argument/ident 336..337
+  signature explicit anchor 339..343
+    name 339..343
+    type/raw_app 346..363
+      argument/ident 346..347
+      argument/literal 348..349
+      argument/ident 350..353
+      argument/ident 354..355
+      argument/paren 356..363
+        body/raw_app 357..362
+          argument/literal 357..358
+          argument/ident 359..360
+          argument/literal 361..362
+  clause anchor 364..368
+    lhs/ident 364..368
+    rhs/ident 371..375

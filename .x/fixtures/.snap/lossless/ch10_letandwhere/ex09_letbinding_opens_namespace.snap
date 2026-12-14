@@ -1,0 +1,169 @@
+== features/ch10_letandwhere/ex09_letbinding_opens_namespace.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..406
+    comment/line_comment 0..32 "-- feature: letandwhere/let open"
+    space/newline 32..33 "\n"
+    comment/line_comment 33..50 "-- expect: accept"
+    space/newline 50..51 "\n"
+    text/keyword 51..57 "module"
+    space/whitespace 57..58 " "
+    text/name 58..74 "ch10_letandwhere"
+    text/dot 74..75 "."
+    text/name 75..106 "ex09_letbinding_opens_namespace"
+    space/whitespace 106..107 " "
+    text/keyword 107..112 "where"
+    space/newline 112..113 "\n"
+    space/newline 113..114 "\n"
+    comment/line_comment 114..184 "-- A let-expression can open a module locally, here applied to a local"
+    space/newline 184..185 "\n"
+    comment/line_comment 185..194 "-- value."
+    space/newline 194..195 "\n"
+    space/newline 195..196 "\n"
+    text/keyword 196..200 "open"
+    space/whitespace 200..201 " "
+    text/keyword 201..207 "import"
+    space/whitespace 207..208 " "
+    text/name 208..212 "Agda"
+    text/dot 212..213 "."
+    text/name 213..220 "Builtin"
+    text/dot 220..221 "."
+    text/name 221..224 "Nat"
+    space/newline 224..225 "\n"
+    space/newline 225..226 "\n"
+    text/keyword 226..232 "module"
+    space/whitespace 232..233 " "
+    text/name 233..234 "M"
+    space/whitespace 234..235 " "
+    text/left_paren 235..236 "("
+    text/name 236..237 "k"
+    space/whitespace 237..238 " "
+    text/colon 238..239 ":"
+    space/whitespace 239..240 " "
+    text/name 240..243 "Nat"
+    text/right_paren 243..244 ")"
+    space/whitespace 244..245 " "
+    text/keyword 245..250 "where"
+    space/newline 250..251 "\n"
+    space/whitespace 251..253 "  "
+    text/name 253..259 "scaled"
+    space/whitespace 259..260 " "
+    text/colon 260..261 ":"
+    space/whitespace 261..262 " "
+    text/name 262..265 "Nat"
+    space/whitespace 265..266 " "
+    text/arrow 266..269 "\xe2\x86\x92"
+    space/whitespace 269..270 " "
+    text/name 270..273 "Nat"
+    space/newline 273..274 "\n"
+    space/whitespace 274..276 "  "
+    text/name 276..282 "scaled"
+    space/whitespace 282..283 " "
+    text/name 283..284 "n"
+    space/whitespace 284..285 " "
+    text/equals 285..286 "="
+    space/whitespace 286..287 " "
+    text/name 287..288 "k"
+    space/whitespace 288..289 " "
+    text/name 289..290 "*"
+    space/whitespace 290..291 " "
+    text/name 291..292 "n"
+    space/newline 292..293 "\n"
+    space/newline 293..294 "\n"
+    text/name 294..301 "compute"
+    space/whitespace 301..302 " "
+    text/colon 302..303 ":"
+    space/whitespace 303..304 " "
+    text/name 304..307 "Nat"
+    space/whitespace 307..308 " "
+    text/arrow 308..311 "\xe2\x86\x92"
+    space/whitespace 311..312 " "
+    text/name 312..315 "Nat"
+    space/whitespace 315..316 " "
+    text/arrow 316..319 "\xe2\x86\x92"
+    space/whitespace 319..320 " "
+    text/name 320..323 "Nat"
+    space/newline 323..324 "\n"
+    text/name 324..331 "compute"
+    space/whitespace 331..332 " "
+    text/name 332..333 "x"
+    space/whitespace 333..334 " "
+    text/name 334..335 "y"
+    space/whitespace 335..336 " "
+    text/equals 336..337 "="
+    space/whitespace 337..338 " "
+    text/keyword 338..341 "let"
+    space/whitespace 341..342 " "
+    text/name 342..343 "z"
+    space/whitespace 343..344 " "
+    text/equals 344..345 "="
+    space/whitespace 345..346 " "
+    text/name 346..347 "x"
+    space/whitespace 347..348 " "
+    text/name 348..349 "+"
+    space/whitespace 349..350 " "
+    text/name 350..351 "y"
+    space/newline 351..352 "\n"
+    space/whitespace 352..370 "                  "
+    text/keyword 370..374 "open"
+    space/whitespace 374..375 " "
+    text/name 375..376 "M"
+    space/whitespace 376..377 " "
+    text/name 377..378 "z"
+    space/newline 378..379 "\n"
+    space/whitespace 379..393 "              "
+    text/keyword 393..395 "in"
+    space/whitespace 395..397 "  "
+    text/name 397..403 "scaled"
+    space/whitespace 403..404 " "
+    text/decimal 404..405 "2"
+    space/newline 405..406 "\n"
+concrete
+  module_header
+    name/ident 58..106
+  open_import anchor 196..200
+    module/ident 208..224
+  module anchor 226..232
+    name/ident 233..234
+    binding explicit
+      name 236..237
+      type/ident 240..243
+    signature explicit anchor 253..259
+      name 253..259
+      type/arrow 262..273
+        domain/ident 262..265
+        codomain/ident 270..273
+    clause anchor 276..282
+      lhs/raw_app 276..284
+        argument/ident 276..282
+        argument/ident 283..284
+      rhs/raw_app 287..292
+        argument/ident 287..288
+        argument/ident 289..290
+        argument/ident 291..292
+  signature explicit anchor 294..301
+    name 294..301
+    type/arrow 304..323
+      domain/ident 304..307
+      codomain/arrow 312..323
+        domain/ident 312..315
+        codomain/ident 320..323
+  clause anchor 324..331
+    lhs/raw_app 324..335
+      argument/ident 324..331
+      argument/ident 332..333
+      argument/ident 334..335
+    rhs/let 338..405
+      clause anchor 342..343
+        lhs/ident 342..343
+        rhs/raw_app 346..351
+          argument/ident 346..347
+          argument/ident 348..349
+          argument/ident 350..351
+      open anchor 370..374
+        module/ident 375..376
+        argument/ident 377..378
+      body/raw_app 397..405
+        argument/ident 397..403
+        argument/literal 404..405

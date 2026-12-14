@@ -1,0 +1,3 @@
+== features/ch25_coverage_checking/ex27_reject_unreachable_type.agda
+exit 1
+features/ch25_coverage_checking/ex27_reject_unreachable_type.agda:14:12: typing: Bool !=< Nat

@@ -1,0 +1,3 @@
+== features/ch40_rewriting/ex16_rules_transitive.agda
+exit 1
+features/ch40_rewriting/ex16_rules_transitive.agda:1:1: native: expected a top-level main

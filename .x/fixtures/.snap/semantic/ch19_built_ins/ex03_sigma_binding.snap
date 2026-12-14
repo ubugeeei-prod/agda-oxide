@@ -1,0 +1,55 @@
+== features/ch19_built_ins/ex03_sigma_binding.agda
+exit 0
+agx-ir hir v2
+module ch19_built_ins.ex03_sigma_binding [bytes=538, own=5, checked=5]
+
+record @ch19_built_ins.ex03_sigma_binding.Σ : {a : @Level} → {b : @Level} → (A : Set[%1]) → (B : (_ : %0) → Set[%2]) → Set[@_⊔_ %3 %2] [params=4, indices=0, eta=true, defined=true] {
+  constructors [#"ch19_built_ins.ex03_sigma_binding._,_"]
+  projections [@ch19_built_ins.ex03_sigma_binding.Σ.fst, @ch19_built_ins.ex03_sigma_binding.Σ.snd]
+  irrelevant [false, false]
+  positive [true, true, true, true]
+}
+
+ctor #"ch19_built_ins.ex03_sigma_binding._,_" : {a : @Level} → {b : @Level} → {A : Set[%1]} → {B : (_ : %0) → Set[%2]} → (fst : %1) → (snd : %1 %0) → @ch19_built_ins.ex03_sigma_binding.Σ %5 %4 %3 %2 [data=@ch19_built_ins.ex03_sigma_binding.Σ, ordinal=0, params=4, fields=2]
+
+fn @ch19_built_ins.ex03_sigma_binding.Σ.fst : {a : @Level} → {b : @Level} → {A : Set[%1]} → {B : (_ : %0) → Set[%2]} → (r : @ch19_built_ins.ex03_sigma_binding.Σ %3 %2 %1 %0) → %2 {
+  bind
+  bind
+  bind
+  bind
+  bind
+  return %0 .[@ch19_built_ins.ex03_sigma_binding.Σ.fst, 0]
+}
+
+fn @ch19_built_ins.ex03_sigma_binding.Σ.snd : {a : @Level} → {b : @Level} → {A : Set[%1]} → {B : (_ : %0) → Set[%2]} → (r : @ch19_built_ins.ex03_sigma_binding.Σ %3 %2 %1 %0) → %1 %0 .[@ch19_built_ins.ex03_sigma_binding.Σ.fst, 0] {
+  bind
+  bind
+  bind
+  bind
+  bind
+  return %0 .[@ch19_built_ins.ex03_sigma_binding.Σ.snd, 1]
+}
+
+fn @ch19_built_ins.ex03_sigma_binding.swapType : {a : ?0} → {A : Set[%0]} → {B : Set[%1]} → (_ : @ch19_built_ins.ex03_sigma_binding.Σ (?1 %2 %1 %0) (?2 %2 %1 %0) %1 (λ (_) → %1)) → @ch19_built_ins.ex03_sigma_binding.Σ (?3 %3 %2 %1) (?4 %3 %2 %1) %1 (λ (_) → %3) {
+  bind
+  bind
+  bind
+  bind
+  split $3 : @ch19_built_ins.ex03_sigma_binding.Σ {
+    | #"ch19_built_ins.ex03_sigma_binding._,_" [ordinal=0, fields=2] → {
+      bind = %1
+      bind = %1
+      return #"ch19_built_ins.ex03_sigma_binding._,_" %0 %1
+    }
+  }
+}
+
+?0 [token=123, frozen=false, kept=false] = @Level
+
+?1 [token=140, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → %2 | []⟩
+
+?2 [token=140, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → %2 | []⟩
+
+?3 [token=156, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → %2 | []⟩
+
+?4 [token=156, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → %2 | []⟩

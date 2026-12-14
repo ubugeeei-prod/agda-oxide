@@ -1,0 +1,10 @@
+== features/ch36_modalities/ex06_erased_boxed_unboxing.agda
+exit 0
+agx-ir hir v2
+module ch36_modalities.ex06_erased_boxed_unboxing [bytes=253, own=1, checked=1]
+
+fn @ch36_modalities.ex06_erased_boxed_unboxing.unbox : {A : Set[@lzero]} → (_ : %0) → %1 {
+  bind
+  bind
+  return %0
+}

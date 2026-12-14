@@ -1,0 +1,226 @@
+== features/ch08_datatypes/ex10_indexed_vector.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..606
+    comment/line_comment 0..39 "-- feature: datatypes/indexed datatypes"
+    space/newline 39..40 "\n"
+    comment/line_comment 40..57 "-- expect: accept"
+    space/newline 57..58 "\n"
+    comment/line_comment 58..136 "-- note: adapted from the Agda user manual (data-types.lagda.rst), MIT license"
+    space/newline 136..137 "\n"
+    comment/line_comment 137..195 "-- note: Copyright (c) 2005-2025 remains with the authors."
+    space/newline 195..196 "\n"
+    text/keyword 196..202 "module"
+    space/whitespace 202..203 " "
+    text/name 203..217 "ch08_datatypes"
+    text/dot 217..218 "."
+    text/name 218..237 "ex10_indexed_vector"
+    space/whitespace 237..238 " "
+    text/keyword 238..243 "where"
+    space/newline 243..244 "\n"
+    space/newline 244..245 "\n"
+    comment/line_comment 245..307 "-- Indices are declared after the colon and may differ between"
+    space/newline 307..308 "\n"
+    comment/line_comment 308..374 "-- constructors; the index `n` is bound in the constructor itself."
+    space/newline 374..375 "\n"
+    space/newline 375..376 "\n"
+    text/keyword 376..380 "open"
+    space/whitespace 380..381 " "
+    text/keyword 381..387 "import"
+    space/whitespace 387..388 " "
+    text/name 388..392 "Agda"
+    text/dot 392..393 "."
+    text/name 393..400 "Builtin"
+    text/dot 400..401 "."
+    text/name 401..404 "Nat"
+    space/newline 404..405 "\n"
+    space/newline 405..406 "\n"
+    text/keyword 406..410 "data"
+    space/whitespace 410..411 " "
+    text/name 411..417 "Vector"
+    space/whitespace 417..418 " "
+    text/left_paren 418..419 "("
+    text/name 419..420 "A"
+    space/whitespace 420..421 " "
+    text/colon 421..422 ":"
+    space/whitespace 422..423 " "
+    text/name 423..426 "Set"
+    text/right_paren 426..427 ")"
+    space/whitespace 427..428 " "
+    text/colon 428..429 ":"
+    space/whitespace 429..430 " "
+    text/name 430..433 "Nat"
+    space/whitespace 433..434 " "
+    text/arrow 434..437 "\xe2\x86\x92"
+    space/whitespace 437..438 " "
+    text/name 438..441 "Set"
+    space/whitespace 441..442 " "
+    text/keyword 442..447 "where"
+    space/newline 447..448 "\n"
+    space/whitespace 448..450 "  "
+    text/name 450..452 "[]"
+    space/whitespace 452..454 "  "
+    text/colon 454..455 ":"
+    space/whitespace 455..456 " "
+    text/name 456..462 "Vector"
+    space/whitespace 462..463 " "
+    text/name 463..464 "A"
+    space/whitespace 464..465 " "
+    text/name 465..469 "zero"
+    space/newline 469..470 "\n"
+    space/whitespace 470..472 "  "
+    text/name 472..477 "_\xe2\x88\xb7_"
+    space/whitespace 477..478 " "
+    text/colon 478..479 ":"
+    space/whitespace 479..480 " "
+    text/left_brace 480..481 "{"
+    text/name 481..482 "n"
+    space/whitespace 482..483 " "
+    text/colon 483..484 ":"
+    space/whitespace 484..485 " "
+    text/name 485..488 "Nat"
+    text/right_brace 488..489 "}"
+    space/whitespace 489..490 " "
+    text/arrow 490..493 "\xe2\x86\x92"
+    space/whitespace 493..494 " "
+    text/name 494..495 "A"
+    space/whitespace 495..496 " "
+    text/arrow 496..499 "\xe2\x86\x92"
+    space/whitespace 499..500 " "
+    text/name 500..506 "Vector"
+    space/whitespace 506..507 " "
+    text/name 507..508 "A"
+    space/whitespace 508..509 " "
+    text/name 509..510 "n"
+    space/whitespace 510..511 " "
+    text/arrow 511..514 "\xe2\x86\x92"
+    space/whitespace 514..515 " "
+    text/name 515..521 "Vector"
+    space/whitespace 521..522 " "
+    text/name 522..523 "A"
+    space/whitespace 523..524 " "
+    text/left_paren 524..525 "("
+    text/name 525..528 "suc"
+    space/whitespace 528..529 " "
+    text/name 529..530 "n"
+    text/right_paren 530..531 ")"
+    space/newline 531..532 "\n"
+    space/newline 532..533 "\n"
+    text/name 533..537 "head"
+    space/whitespace 537..538 " "
+    text/colon 538..539 ":"
+    space/whitespace 539..540 " "
+    text/left_brace 540..541 "{"
+    text/name 541..542 "A"
+    space/whitespace 542..543 " "
+    text/colon 543..544 ":"
+    space/whitespace 544..545 " "
+    text/name 545..548 "Set"
+    text/right_brace 548..549 "}"
+    space/whitespace 549..550 " "
+    text/left_brace 550..551 "{"
+    text/name 551..552 "n"
+    space/whitespace 552..553 " "
+    text/colon 553..554 ":"
+    space/whitespace 554..555 " "
+    text/name 555..558 "Nat"
+    text/right_brace 558..559 "}"
+    space/whitespace 559..560 " "
+    text/arrow 560..563 "\xe2\x86\x92"
+    space/whitespace 563..564 " "
+    text/name 564..570 "Vector"
+    space/whitespace 570..571 " "
+    text/name 571..572 "A"
+    space/whitespace 572..573 " "
+    text/left_paren 573..574 "("
+    text/name 574..577 "suc"
+    space/whitespace 577..578 " "
+    text/name 578..579 "n"
+    text/right_paren 579..580 ")"
+    space/whitespace 580..581 " "
+    text/arrow 581..584 "\xe2\x86\x92"
+    space/whitespace 584..585 " "
+    text/name 585..586 "A"
+    space/newline 586..587 "\n"
+    text/name 587..591 "head"
+    space/whitespace 591..592 " "
+    text/left_paren 592..593 "("
+    text/name 593..594 "x"
+    space/whitespace 594..595 " "
+    text/name 595..598 "\xe2\x88\xb7"
+    space/whitespace 598..599 " "
+    text/underscore 599..600 "_"
+    text/right_paren 600..601 ")"
+    space/whitespace 601..602 " "
+    text/equals 602..603 "="
+    space/whitespace 603..604 " "
+    text/name 604..605 "x"
+    space/newline 605..606 "\n"
+concrete
+  module_header
+    name/ident 203..237
+  open_import anchor 376..380
+    module/ident 388..404
+  data anchor 406..410
+    name 411..417
+    binding explicit
+      name 419..420
+      type/ident 423..426
+    type/arrow 430..441
+      domain/ident 430..433
+      codomain/ident 438..441
+    constructors
+      signature explicit anchor 450..452
+        name 450..452
+        type/raw_app 456..469
+          argument/ident 456..462
+          argument/ident 463..464
+          argument/ident 465..469
+      signature explicit anchor 472..477
+        name 472..477
+        type/pi 480..531
+          binding implicit
+            name 481..482
+            type/ident 485..488
+          body/arrow 494..531
+            domain/ident 494..495
+            codomain/arrow 500..531
+              domain/raw_app 500..510
+                argument/ident 500..506
+                argument/ident 507..508
+                argument/ident 509..510
+              codomain/raw_app 515..531
+                argument/ident 515..521
+                argument/ident 522..523
+                argument/paren 524..531
+                  body/raw_app 525..530
+                    argument/ident 525..528
+                    argument/ident 529..530
+  signature explicit anchor 533..537
+    name 533..537
+    type/pi 540..586
+      binding implicit
+        name 541..542
+        type/ident 545..548
+      binding implicit
+        name 551..552
+        type/ident 555..558
+      body/arrow 564..586
+        domain/raw_app 564..580
+          argument/ident 564..570
+          argument/ident 571..572
+          argument/paren 573..580
+            body/raw_app 574..579
+              argument/ident 574..577
+              argument/ident 578..579
+        codomain/ident 585..586
+  clause anchor 587..591
+    lhs/raw_app 587..601
+      argument/ident 587..591
+      argument/paren 592..601
+        body/raw_app 593..600
+          argument/ident 593..594
+          argument/ident 595..598
+          argument/underscore 599..600
+    rhs/ident 604..605

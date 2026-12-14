@@ -1,0 +1,3 @@
+== features/ch49_reflection/ex22_constructors_are_not_literals.agda
+exit 1
+features/ch49_reflection/ex22_constructors_are_not_literals.agda:18:8: typing: con quote suc (arg (arg-info visible (modality relevant quantity-ω)) (con quote suc (arg (arg-info visible (modality relevant quantity-ω)) (con quote zero []) ∷ [])) ∷ []) ≡ con quote suc (arg (arg-info visible (modality relevant quantity-ω)) (con quote suc (arg (arg-info visible (modality relevant quantity-ω)) (con quote zero []) ∷ [])) ∷ []) !=< con quote suc (arg (arg-info visible (modality relevant quantity-ω)) (con quote suc (arg (arg-info visible (modality relevant quantity-ω)) (con quote zero []) ∷ [])) ∷ []) ≡ lit (nat 2)

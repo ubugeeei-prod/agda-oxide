@@ -1,0 +1,82 @@
+== features/ch19_built_ins/ex10_reject_natural_wrong_shape.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..376
+    comment/line_comment 0..37 "-- feature: built_ins/natural_numbers"
+    space/newline 37..38 "\n"
+    comment/line_comment 38..55 "-- expect: reject"
+    space/newline 55..56 "\n"
+    comment/line_comment 56..129 "-- agda-error: The builtin NATURAL must be a datatype with 2 constructors"
+    space/newline 129..130 "\n"
+    text/keyword 130..136 "module"
+    space/whitespace 136..137 " "
+    text/name 137..151 "ch19_built_ins"
+    text/dot 151..152 "."
+    text/name 152..183 "ex10_reject_natural_wrong_shape"
+    space/whitespace 183..184 " "
+    text/keyword 184..189 "where"
+    space/newline 189..190 "\n"
+    space/newline 190..191 "\n"
+    comment/line_comment 191..265 "-- A type with an extra constructor does not have the shape of the natural"
+    space/newline 265..266 "\n"
+    comment/line_comment 266..277 "-- numbers."
+    space/newline 277..278 "\n"
+    space/newline 278..279 "\n"
+    text/keyword 279..283 "data"
+    space/whitespace 283..284 " "
+    text/name 284..287 "Nat"
+    space/whitespace 287..288 " "
+    text/colon 288..289 ":"
+    space/whitespace 289..290 " "
+    text/name 290..293 "Set"
+    space/whitespace 293..294 " "
+    text/keyword 294..299 "where"
+    space/newline 299..300 "\n"
+    space/whitespace 300..302 "  "
+    text/name 302..306 "zero"
+    space/whitespace 306..307 " "
+    text/colon 307..308 ":"
+    space/whitespace 308..309 " "
+    text/name 309..312 "Nat"
+    space/newline 312..313 "\n"
+    space/whitespace 313..315 "  "
+    text/name 315..318 "one"
+    space/whitespace 318..320 "  "
+    text/colon 320..321 ":"
+    space/whitespace 321..322 " "
+    text/name 322..325 "Nat"
+    space/newline 325..326 "\n"
+    space/whitespace 326..328 "  "
+    text/name 328..331 "suc"
+    space/whitespace 331..333 "  "
+    text/colon 333..334 ":"
+    space/whitespace 334..335 " "
+    text/name 335..338 "Nat"
+    space/whitespace 338..339 " "
+    text/arrow 339..342 "\xe2\x86\x92"
+    space/whitespace 342..343 " "
+    text/name 343..346 "Nat"
+    space/newline 346..347 "\n"
+    space/newline 347..348 "\n"
+    comment/pragma 348..375 "{-# BUILTIN NATURAL Nat #-}"
+    space/newline 375..376 "\n"
+concrete
+  module_header
+    name/ident 137..183
+  data anchor 279..283
+    name 284..287
+    type/ident 290..293
+    constructors
+      signature explicit anchor 302..306
+        name 302..306
+        type/ident 309..312
+      signature explicit anchor 315..318
+        name 315..318
+        type/ident 322..325
+      signature explicit anchor 328..331
+        name 328..331
+        type/arrow 335..346
+          domain/ident 335..338
+          codomain/ident 343..346
+  pragma anchor 348..375

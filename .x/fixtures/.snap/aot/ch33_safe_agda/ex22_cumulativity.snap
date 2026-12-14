@@ -1,0 +1,3 @@
+== features/ch33_safe_agda/ex22_cumulativity.agda
+exit 1
+features/ch33_safe_agda/ex22_cumulativity.agda:1:1: typing: [SafeFlagPragma] The --safe mode does not allow OPTIONS pragma --cumulativity

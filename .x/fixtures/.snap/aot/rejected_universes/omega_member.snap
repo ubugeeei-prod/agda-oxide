@@ -1,0 +1,3 @@
+== rejected/universes/omega_member.agda
+exit 1
+rejected/universes/omega_member.agda:9:11: typing: this constructor does not fit in the universe of its datatype

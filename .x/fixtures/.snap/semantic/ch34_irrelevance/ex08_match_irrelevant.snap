@@ -1,0 +1,3 @@
+== features/ch34_irrelevance/ex08_match_irrelevant.agda
+exit 1
+features/ch34_irrelevance/ex08_match_irrelevant.agda:11:15: typing: cannot match on an irrelevant argument

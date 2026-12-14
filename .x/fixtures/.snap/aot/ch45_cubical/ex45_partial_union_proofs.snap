@@ -1,0 +1,3 @@
+== features/ch45_cubical/ex45_partial_union_proofs.agda
+exit 1
+features/ch45_cubical/ex45_partial_union_proofs.agda:1:1: native: expected a top-level main

@@ -1,0 +1,94 @@
+== features/ch08_datatypes/ex14_reject_index_as_parameter.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..355
+    comment/line_comment 0..39 "-- feature: datatypes/indexed datatypes"
+    space/newline 39..40 "\n"
+    comment/line_comment 40..57 "-- expect: reject"
+    space/newline 57..58 "\n"
+    comment/line_comment 58..94 "-- agda-error: zero != n of type Nat"
+    space/newline 94..95 "\n"
+    text/keyword 95..101 "module"
+    space/whitespace 101..102 " "
+    text/name 102..116 "ch08_datatypes"
+    text/dot 116..117 "."
+    text/name 117..147 "ex14_reject_index_as_parameter"
+    space/whitespace 147..148 " "
+    text/keyword 148..153 "where"
+    space/newline 153..154 "\n"
+    space/newline 154..155 "\n"
+    comment/line_comment 155..227 "-- A value declared before the colon is a parameter; constructors cannot"
+    space/newline 227..228 "\n"
+    comment/line_comment 228..263 "-- target a different value for it."
+    space/newline 263..264 "\n"
+    space/newline 264..265 "\n"
+    text/keyword 265..269 "open"
+    space/whitespace 269..270 " "
+    text/keyword 270..276 "import"
+    space/whitespace 276..277 " "
+    text/name 277..281 "Agda"
+    text/dot 281..282 "."
+    text/name 282..289 "Builtin"
+    text/dot 289..290 "."
+    text/name 290..293 "Nat"
+    space/newline 293..294 "\n"
+    space/newline 294..295 "\n"
+    text/keyword 295..299 "data"
+    space/whitespace 299..300 " "
+    text/name 300..303 "Vec"
+    space/whitespace 303..304 " "
+    text/left_paren 304..305 "("
+    text/name 305..306 "A"
+    space/whitespace 306..307 " "
+    text/colon 307..308 ":"
+    space/whitespace 308..309 " "
+    text/name 309..312 "Set"
+    text/right_paren 312..313 ")"
+    space/whitespace 313..314 " "
+    text/left_paren 314..315 "("
+    text/name 315..316 "n"
+    space/whitespace 316..317 " "
+    text/colon 317..318 ":"
+    space/whitespace 318..319 " "
+    text/name 319..322 "Nat"
+    text/right_paren 322..323 ")"
+    space/whitespace 323..324 " "
+    text/colon 324..325 ":"
+    space/whitespace 325..326 " "
+    text/name 326..329 "Set"
+    space/whitespace 329..330 " "
+    text/keyword 330..335 "where"
+    space/newline 335..336 "\n"
+    space/whitespace 336..338 "  "
+    text/name 338..340 "[]"
+    space/whitespace 340..342 "  "
+    text/colon 342..343 ":"
+    space/whitespace 343..344 " "
+    text/name 344..347 "Vec"
+    space/whitespace 347..348 " "
+    text/name 348..349 "A"
+    space/whitespace 349..350 " "
+    text/name 350..354 "zero"
+    space/newline 354..355 "\n"
+concrete
+  module_header
+    name/ident 102..147
+  open_import anchor 265..269
+    module/ident 277..293
+  data anchor 295..299
+    name 300..303
+    binding explicit
+      name 305..306
+      type/ident 309..312
+    binding explicit
+      name 315..316
+      type/ident 319..322
+    type/ident 326..329
+    constructors
+      signature explicit anchor 338..340
+        name 338..340
+        type/raw_app 344..354
+          argument/ident 344..347
+          argument/ident 348..349
+          argument/ident 350..354

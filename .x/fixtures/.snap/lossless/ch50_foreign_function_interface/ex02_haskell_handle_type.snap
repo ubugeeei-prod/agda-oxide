@@ -1,0 +1,49 @@
+== features/ch50_foreign_function_interface/ex02_haskell_handle_type.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..459
+    comment/line_comment 0..51 "-- feature: foreign-function-interface/compile-type"
+    space/newline 51..52 "\n"
+    comment/line_comment 52..69 "-- expect: accept"
+    space/newline 69..70 "\n"
+    comment/line_comment 70..154 "-- note: adapted from the Agda user manual (foreign-function-interface), MIT license"
+    space/newline 154..155 "\n"
+    text/keyword 155..161 "module"
+    space/whitespace 161..162 " "
+    text/name 162..193 "ch50_foreign_function_interface"
+    text/dot 193..194 "."
+    text/name 194..218 "ex02_haskell_handle_type"
+    space/whitespace 218..219 " "
+    text/keyword 219..224 "where"
+    space/newline 224..225 "\n"
+    space/newline 225..226 "\n"
+    comment/line_comment 226..297 "-- An opaque Haskell type is exposed as a postulated Agda type with the"
+    space/newline 297..298 "\n"
+    comment/line_comment 298..324 "-- `type` form of COMPILE."
+    space/newline 324..325 "\n"
+    space/newline 325..326 "\n"
+    comment/pragma 326..372 "{-# FOREIGN GHC import qualified System.IO #-}"
+    space/newline 372..373 "\n"
+    space/newline 373..374 "\n"
+    text/keyword 374..383 "postulate"
+    space/newline 383..384 "\n"
+    space/whitespace 384..386 "  "
+    text/name 386..396 "FileHandle"
+    space/whitespace 396..397 " "
+    text/colon 397..398 ":"
+    space/whitespace 398..399 " "
+    text/name 399..402 "Set"
+    space/newline 402..403 "\n"
+    space/newline 403..404 "\n"
+    comment/pragma 404..458 "{-# COMPILE GHC FileHandle = type System.IO.Handle #-}"
+    space/newline 458..459 "\n"
+concrete
+  module_header
+    name/ident 162..218
+  pragma anchor 326..372
+  block postulate anchor 374..383
+    signature explicit anchor 386..396
+      name 386..396
+      type/ident 399..402
+  pragma anchor 404..458

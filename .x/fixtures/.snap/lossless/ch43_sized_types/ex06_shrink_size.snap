@@ -1,0 +1,112 @@
+== features/ch43_sized_types/ex06_shrink_size.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..456
+    comment/pragma 0..29 "{-# OPTIONS --sized-types #-}"
+    space/newline 29..30 "\n"
+    comment/line_comment 30..66 "-- feature: sized-types/size-indices"
+    space/newline 66..67 "\n"
+    comment/line_comment 67..84 "-- expect: reject"
+    space/newline 84..85 "\n"
+    comment/line_comment 85..124 "-- agda-error: \xe2\x86\x91 i !=< i of type Size"
+    space/newline 124..125 "\n"
+    text/keyword 125..131 "module"
+    space/whitespace 131..132 " "
+    text/name 132..148 "ch43_sized_types"
+    text/dot 148..149 "."
+    text/name 149..165 "ex06_shrink_size"
+    space/whitespace 165..166 " "
+    text/keyword 166..171 "where"
+    space/newline 171..172 "\n"
+    space/newline 172..173 "\n"
+    comment/line_comment 173..246 "-- Size subtyping only goes up: a value bounded by `\xe2\x86\x91 i` is not bounded"
+    space/newline 246..247 "\n"
+    comment/line_comment 247..313 "-- by `i`. Accepting this would let recursion use a fake decrease."
+    space/newline 313..314 "\n"
+    space/newline 314..315 "\n"
+    text/keyword 315..319 "open"
+    space/whitespace 319..320 " "
+    text/keyword 320..326 "import"
+    space/whitespace 326..327 " "
+    text/name 327..331 "Agda"
+    text/dot 331..332 "."
+    text/name 332..339 "Builtin"
+    text/dot 339..340 "."
+    text/name 340..344 "Size"
+    space/newline 344..345 "\n"
+    text/keyword 345..349 "open"
+    space/whitespace 349..350 " "
+    text/keyword 350..356 "import"
+    space/whitespace 356..357 " "
+    text/name 357..373 "ch43_sized_types"
+    text/dot 373..374 "."
+    text/name 374..393 "ex01_sized_naturals"
+    space/newline 393..394 "\n"
+    space/newline 394..395 "\n"
+    text/name 395..401 "shrink"
+    space/whitespace 401..402 " "
+    text/colon 402..403 ":"
+    space/whitespace 403..404 " "
+    text/left_brace 404..405 "{"
+    text/name 405..406 "i"
+    space/whitespace 406..407 " "
+    text/colon 407..408 ":"
+    space/whitespace 408..409 " "
+    text/name 409..413 "Size"
+    text/right_brace 413..414 "}"
+    space/whitespace 414..415 " "
+    text/arrow 415..418 "\xe2\x86\x92"
+    space/whitespace 418..419 " "
+    text/name 419..423 "SNat"
+    space/whitespace 423..424 " "
+    text/left_paren 424..425 "("
+    text/name 425..428 "\xe2\x86\x91"
+    space/whitespace 428..429 " "
+    text/name 429..430 "i"
+    text/right_paren 430..431 ")"
+    space/whitespace 431..432 " "
+    text/arrow 432..435 "\xe2\x86\x92"
+    space/whitespace 435..436 " "
+    text/name 436..440 "SNat"
+    space/whitespace 440..441 " "
+    text/name 441..442 "i"
+    space/newline 442..443 "\n"
+    text/name 443..449 "shrink"
+    space/whitespace 449..450 " "
+    text/name 450..451 "n"
+    space/whitespace 451..452 " "
+    text/equals 452..453 "="
+    space/whitespace 453..454 " "
+    text/name 454..455 "n"
+    space/newline 455..456 "\n"
+concrete
+  preamble
+    pragma anchor 0..29
+  module_header
+    name/ident 132..165
+  open_import anchor 315..319
+    module/ident 327..344
+  open_import anchor 345..349
+    module/ident 357..393
+  signature explicit anchor 395..401
+    name 395..401
+    type/pi 404..442
+      binding implicit
+        name 405..406
+        type/ident 409..413
+      body/arrow 419..442
+        domain/raw_app 419..431
+          argument/ident 419..423
+          argument/paren 424..431
+            body/raw_app 425..430
+              argument/ident 425..428
+              argument/ident 429..430
+        codomain/raw_app 436..442
+          argument/ident 436..440
+          argument/ident 441..442
+  clause anchor 443..449
+    lhs/raw_app 443..451
+      argument/ident 443..449
+      argument/ident 450..451
+    rhs/ident 454..455

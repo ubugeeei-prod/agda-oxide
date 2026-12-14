@@ -1,0 +1,128 @@
+== features/ch14_mixfix_operators/ex14_reject_default_fixity_chain.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..546
+    comment/line_comment 0..48 "-- feature: mixfix_operators/ambiguity_and_scope"
+    space/newline 48..49 "\n"
+    comment/line_comment 49..66 "-- expect: reject"
+    space/newline 66..67 "\n"
+    comment/line_comment 67..136 "-- agda-error: Could not parse the application true \xe2\x87\x92 true \xe2\x87\x92 true"
+    space/newline 136..137 "\n"
+    comment/line_comment 137..211 "-- note: adapted from the Agda user manual (mixfix-operators), MIT license"
+    space/newline 211..212 "\n"
+    text/keyword 212..218 "module"
+    space/whitespace 218..219 " "
+    text/name 219..240 "ch14_mixfix_operators"
+    text/dot 240..241 "."
+    text/name 241..273 "ex14_reject_default_fixity_chain"
+    space/whitespace 273..274 " "
+    text/keyword 274..279 "where"
+    space/newline 279..280 "\n"
+    space/newline 280..281 "\n"
+    comment/line_comment 281..356 "-- Without a fixity declaration an operator is non-associative at level 20,"
+    space/newline 356..357 "\n"
+    comment/line_comment 357..390 "-- so a chain of it is ambiguous."
+    space/newline 390..391 "\n"
+    space/newline 391..392 "\n"
+    text/keyword 392..396 "open"
+    space/whitespace 396..397 " "
+    text/keyword 397..403 "import"
+    space/whitespace 403..404 " "
+    text/name 404..408 "Agda"
+    text/dot 408..409 "."
+    text/name 409..416 "Builtin"
+    text/dot 416..417 "."
+    text/name 417..421 "Bool"
+    space/newline 421..422 "\n"
+    space/newline 422..423 "\n"
+    text/name 423..428 "_\xe2\x87\x92_"
+    space/whitespace 428..429 " "
+    text/colon 429..430 ":"
+    space/whitespace 430..431 " "
+    text/name 431..435 "Bool"
+    space/whitespace 435..436 " "
+    text/arrow 436..439 "\xe2\x86\x92"
+    space/whitespace 439..440 " "
+    text/name 440..444 "Bool"
+    space/whitespace 444..445 " "
+    text/arrow 445..448 "\xe2\x86\x92"
+    space/whitespace 448..449 " "
+    text/name 449..453 "Bool"
+    space/newline 453..454 "\n"
+    text/name 454..458 "true"
+    space/whitespace 458..460 "  "
+    text/name 460..463 "\xe2\x87\x92"
+    space/whitespace 463..464 " "
+    text/name 464..465 "b"
+    space/whitespace 465..466 " "
+    text/equals 466..467 "="
+    space/whitespace 467..468 " "
+    text/name 468..469 "b"
+    space/newline 469..470 "\n"
+    text/name 470..475 "false"
+    space/whitespace 475..476 " "
+    text/name 476..479 "\xe2\x87\x92"
+    space/whitespace 479..480 " "
+    text/underscore 480..481 "_"
+    space/whitespace 481..482 " "
+    text/equals 482..483 "="
+    space/whitespace 483..484 " "
+    text/name 484..488 "true"
+    space/newline 488..489 "\n"
+    space/newline 489..490 "\n"
+    text/name 490..501 "e-ambiguous"
+    space/whitespace 501..502 " "
+    text/colon 502..503 ":"
+    space/whitespace 503..504 " "
+    text/name 504..508 "Bool"
+    space/newline 508..509 "\n"
+    text/name 509..520 "e-ambiguous"
+    space/whitespace 520..521 " "
+    text/equals 521..522 "="
+    space/whitespace 522..523 " "
+    text/name 523..527 "true"
+    space/whitespace 527..528 " "
+    text/name 528..531 "\xe2\x87\x92"
+    space/whitespace 531..532 " "
+    text/name 532..536 "true"
+    space/whitespace 536..537 " "
+    text/name 537..540 "\xe2\x87\x92"
+    space/whitespace 540..541 " "
+    text/name 541..545 "true"
+    space/newline 545..546 "\n"
+concrete
+  module_header
+    name/ident 219..273
+  open_import anchor 392..396
+    module/ident 404..421
+  signature explicit anchor 423..428
+    name 423..428
+    type/arrow 431..453
+      domain/ident 431..435
+      codomain/arrow 440..453
+        domain/ident 440..444
+        codomain/ident 449..453
+  clause anchor 454..458
+    lhs/raw_app 454..465
+      argument/ident 454..458
+      argument/ident 460..463
+      argument/ident 464..465
+    rhs/ident 468..469
+  clause anchor 470..475
+    lhs/raw_app 470..481
+      argument/ident 470..475
+      argument/ident 476..479
+      argument/underscore 480..481
+    rhs/ident 484..488
+  signature explicit anchor 490..501
+    name 490..501
+    type/ident 504..508
+  clause anchor 509..520
+    lhs/ident 509..520
+    rhs/raw_app 523..545
+      argument/ident 523..527
+      argument/ident 528..531
+      argument/ident 532..536
+      argument/ident 537..540
+      argument/ident 541..545

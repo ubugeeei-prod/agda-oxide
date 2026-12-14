@@ -1,0 +1,105 @@
+== features/ch12_postulates/ex01_postulated_names.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..447
+    comment/line_comment 0..35 "-- feature: postulates/general form"
+    space/newline 35..36 "\n"
+    comment/line_comment 36..53 "-- expect: accept"
+    space/newline 53..54 "\n"
+    comment/line_comment 54..132 "-- note: adapted from the Agda user manual (postulates.lagda.rst), MIT license"
+    space/newline 132..133 "\n"
+    comment/line_comment 133..191 "-- note: Copyright (c) 2005-2025 remains with the authors."
+    space/newline 191..192 "\n"
+    text/keyword 192..198 "module"
+    space/whitespace 198..199 " "
+    text/name 199..214 "ch12_postulates"
+    text/dot 214..215 "."
+    text/name 215..236 "ex01_postulated_names"
+    space/whitespace 236..237 " "
+    text/keyword 237..242 "where"
+    space/newline 242..243 "\n"
+    space/newline 243..244 "\n"
+    comment/line_comment 244..318 "-- A postulate block declares names with types but no definitions. Several"
+    space/newline 318..319 "\n"
+    comment/line_comment 319..347 "-- names may share one type."
+    space/newline 347..348 "\n"
+    space/newline 348..349 "\n"
+    text/keyword 349..358 "postulate"
+    space/newline 358..359 "\n"
+    space/whitespace 359..361 "  "
+    text/name 361..362 "A"
+    space/whitespace 362..363 " "
+    text/name 363..364 "B"
+    space/whitespace 364..368 "    "
+    text/colon 368..369 ":"
+    space/whitespace 369..370 " "
+    text/name 370..373 "Set"
+    space/newline 373..374 "\n"
+    space/whitespace 374..376 "  "
+    text/name 376..377 "a"
+    space/whitespace 377..383 "      "
+    text/colon 383..384 ":"
+    space/whitespace 384..385 " "
+    text/name 385..386 "A"
+    space/newline 386..387 "\n"
+    space/whitespace 387..389 "  "
+    text/name 389..390 "b"
+    space/whitespace 390..396 "      "
+    text/colon 396..397 ":"
+    space/whitespace 397..398 " "
+    text/name 398..399 "B"
+    space/newline 399..400 "\n"
+    space/whitespace 400..402 "  "
+    text/name 402..408 "_=AB=_"
+    space/whitespace 408..409 " "
+    text/colon 409..410 ":"
+    space/whitespace 410..411 " "
+    text/name 411..412 "A"
+    space/whitespace 412..413 " "
+    text/arrow 413..416 "\xe2\x86\x92"
+    space/whitespace 416..417 " "
+    text/name 417..418 "B"
+    space/whitespace 418..419 " "
+    text/arrow 419..422 "\xe2\x86\x92"
+    space/whitespace 422..423 " "
+    text/name 423..426 "Set"
+    space/newline 426..427 "\n"
+    space/whitespace 427..429 "  "
+    text/name 429..433 "a==b"
+    space/whitespace 433..436 "   "
+    text/colon 436..437 ":"
+    space/whitespace 437..438 " "
+    text/name 438..439 "a"
+    space/whitespace 439..440 " "
+    text/name 440..444 "=AB="
+    space/whitespace 444..445 " "
+    text/name 445..446 "b"
+    space/newline 446..447 "\n"
+concrete
+  module_header
+    name/ident 199..236
+  block postulate anchor 349..358
+    signature explicit anchor 361..362
+      name 361..362
+      name 363..364
+      type/ident 370..373
+    signature explicit anchor 376..377
+      name 376..377
+      type/ident 385..386
+    signature explicit anchor 389..390
+      name 389..390
+      type/ident 398..399
+    signature explicit anchor 402..408
+      name 402..408
+      type/arrow 411..426
+        domain/ident 411..412
+        codomain/arrow 417..426
+          domain/ident 417..418
+          codomain/ident 423..426
+    signature explicit anchor 429..433
+      name 429..433
+      type/raw_app 438..446
+        argument/ident 438..439
+        argument/ident 440..444
+        argument/ident 445..446

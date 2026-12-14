@@ -1,0 +1,55 @@
+== features/ch03_function_types/ex10_reject_unsolved_binder_type.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..334
+    comment/line_comment 0..49 "-- feature: function_types/notational conventions"
+    space/newline 49..50 "\n"
+    comment/line_comment 50..67 "-- expect: reject"
+    space/newline 67..68 "\n"
+    comment/line_comment 68..125 "-- agda-error: Unsolved metas at the following locations:"
+    space/newline 125..126 "\n"
+    text/keyword 126..132 "module"
+    space/whitespace 132..133 " "
+    text/name 133..152 "ch03_function_types"
+    text/dot 152..153 "."
+    text/name 153..185 "ex10_reject_unsolved_binder_type"
+    space/whitespace 185..186 " "
+    text/keyword 186..191 "where"
+    space/newline 191..192 "\n"
+    space/newline 192..193 "\n"
+    comment/line_comment 193..264 "-- An omitted binder type must be determined by its uses. Nothing fixes"
+    space/newline 264..265 "\n"
+    comment/line_comment 265..289 "-- the type of `x` here."
+    space/newline 289..290 "\n"
+    space/newline 290..291 "\n"
+    text/name 291..299 "floating"
+    space/whitespace 299..300 " "
+    text/colon 300..301 ":"
+    space/whitespace 301..302 " "
+    text/name 302..308 "Set\xe2\x82\x81"
+    space/newline 308..309 "\n"
+    text/name 309..317 "floating"
+    space/whitespace 317..318 " "
+    text/equals 318..319 "="
+    space/whitespace 319..320 " "
+    text/forall 320..323 "\xe2\x88\x80"
+    space/whitespace 323..324 " "
+    text/name 324..325 "x"
+    space/whitespace 325..326 " "
+    text/arrow 326..329 "\xe2\x86\x92"
+    space/whitespace 329..330 " "
+    text/name 330..333 "Set"
+    space/newline 333..334 "\n"
+concrete
+  module_header
+    name/ident 133..185
+  signature explicit anchor 291..299
+    name 291..299
+    type/ident 302..308
+  clause anchor 309..317
+    lhs/ident 309..317
+    rhs/pi 320..333
+      binding explicit
+        name 324..325
+      body/ident 330..333

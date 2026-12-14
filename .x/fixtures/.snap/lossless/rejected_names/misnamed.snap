@@ -1,0 +1,31 @@
+== rejected/names/misnamed.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..136
+    comment/line_comment 0..78 "-- Pinned Agda 2.8.0 rejects this module with [ModuleNameDoesntMatchFileName]."
+    space/newline 78..79 "\n"
+    space/newline 79..80 "\n"
+    text/keyword 80..86 "module"
+    space/whitespace 86..87 " "
+    text/name 87..104 "renamed_elsewhere"
+    space/whitespace 104..105 " "
+    text/keyword 105..110 "where"
+    space/newline 110..111 "\n"
+    space/newline 111..112 "\n"
+    text/keyword 112..121 "postulate"
+    space/newline 121..122 "\n"
+    space/whitespace 122..124 "  "
+    text/name 124..129 "Thing"
+    space/whitespace 129..130 " "
+    text/colon 130..131 ":"
+    space/whitespace 131..132 " "
+    text/name 132..135 "Set"
+    space/newline 135..136 "\n"
+concrete
+  module_header
+    name/ident 87..104
+  block postulate anchor 112..121
+    signature explicit anchor 124..129
+      name 124..129
+      type/ident 132..135

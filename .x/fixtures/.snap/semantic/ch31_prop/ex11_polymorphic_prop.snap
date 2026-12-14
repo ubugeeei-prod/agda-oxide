@@ -1,0 +1,17 @@
+== features/ch31_prop/ex11_polymorphic_prop.agda
+exit 0
+agx-ir hir v2
+module ch31_prop.ex11_polymorphic_prop [bytes=443, own=2, checked=2]
+
+fn @ch31_prop.ex11_polymorphic_prop.True : {ℓ : ?0} → Prop[@lsuc %0] {
+  bind
+  return (P : Prop[%0]) → (._ : %0) → %1
+}
+
+fn @ch31_prop.ex11_polymorphic_prop.TrueType : Setω[0] {
+  return {ℓ : ?1} → Prop[@lsuc %0]
+}
+
+?0 [token=37, frozen=false, kept=false] = @Level
+
+?1 [token=92, frozen=false, kept=false] = @Level

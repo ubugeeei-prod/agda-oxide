@@ -1,0 +1,60 @@
+== features/ch47_two_level/ex13_cumulative_coercion.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..370
+    comment/pragma 0..42 "{-# OPTIONS --two-level --cumulativity #-}"
+    space/newline 42..43 "\n"
+    comment/line_comment 43..77 "-- feature: two-level/cumulativity"
+    space/newline 77..78 "\n"
+    comment/line_comment 78..95 "-- expect: accept"
+    space/newline 95..96 "\n"
+    comment/line_comment 96..163 "-- note: adapted from the Agda user manual (two-level), MIT license"
+    space/newline 163..164 "\n"
+    text/keyword 164..170 "module"
+    space/whitespace 170..171 " "
+    text/name 171..185 "ch47_two_level"
+    text/dot 185..186 "."
+    text/name 186..210 "ex13_cumulative_coercion"
+    space/whitespace 210..211 " "
+    text/keyword 211..216 "where"
+    space/newline 216..217 "\n"
+    space/newline 217..218 "\n"
+    comment/line_comment 218..287 "-- With --cumulativity, each `Set a` is a subtype of `SSet a`, so the"
+    space/newline 287..288 "\n"
+    comment/line_comment 288..337 "-- coercion into the outer level is the identity."
+    space/newline 337..338 "\n"
+    space/newline 338..339 "\n"
+    text/name 339..343 "c\xe2\x80\xb2"
+    space/whitespace 343..344 " "
+    text/colon 344..345 ":"
+    space/whitespace 345..346 " "
+    text/name 346..349 "Set"
+    space/whitespace 349..350 " "
+    text/arrow 350..353 "\xe2\x86\x92"
+    space/whitespace 353..354 " "
+    text/name 354..358 "SSet"
+    space/newline 358..359 "\n"
+    text/name 359..363 "c\xe2\x80\xb2"
+    space/whitespace 363..364 " "
+    text/name 364..365 "A"
+    space/whitespace 365..366 " "
+    text/equals 366..367 "="
+    space/whitespace 367..368 " "
+    text/name 368..369 "A"
+    space/newline 369..370 "\n"
+concrete
+  preamble
+    pragma anchor 0..42
+  module_header
+    name/ident 171..210
+  signature explicit anchor 339..343
+    name 339..343
+    type/arrow 346..358
+      domain/ident 346..349
+      codomain/ident 354..358
+  clause anchor 359..363
+    lhs/raw_app 359..365
+      argument/ident 359..363
+      argument/ident 364..365
+    rhs/ident 368..369

@@ -1,0 +1,3 @@
+== features/ch28_universe_levels/ex21_level_universe_from_nat.agda
+exit 1
+features/ch28_universe_levels/ex21_level_universe_from_nat.agda:13:11: typing: funSort Set LevelUniv is not a valid sort

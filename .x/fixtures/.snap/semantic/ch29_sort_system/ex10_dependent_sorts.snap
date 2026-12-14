@@ -1,0 +1,18 @@
+== features/ch29_sort_system/ex10_dependent_sorts.agda
+exit 0
+agx-ir hir v2
+module ch29_sort_system.ex10_dependent_sorts [bytes=437, own=3, checked=3]
+
+fn @ch29_sort_system.ex10_dependent_sorts.dependent : Setω[0] {
+  return (l : @Level) → Set[%0]
+}
+
+fn @ch29_sort_system.ex10_dependent_sorts.fixed : Set[@lsuc @lzero] {
+  return (l : @Level) → Set[@lzero]
+}
+
+fn @ch29_sort_system.ex10_dependent_sorts.join : (l : @Level) → (l′ : @Level) → Set[@lsuc (@_⊔_ %1 %0)] {
+  bind
+  bind
+  return (A : Set[%1]) → Set[%1]
+}

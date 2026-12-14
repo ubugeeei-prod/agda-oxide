@@ -1,0 +1,114 @@
+== features/ch45_cubical/ex34_hcomp_not_fully_applied.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..419
+    comment/pragma 0..25 "{-# OPTIONS --cubical #-}"
+    space/newline 25..26 "\n"
+    comment/line_comment 26..51 "-- feature: cubical/hcomp"
+    space/newline 51..52 "\n"
+    comment/line_comment 52..69 "-- expect: reject"
+    space/newline 69..70 "\n"
+    comment/line_comment 70..106 "-- agda-error: must be fully applied"
+    space/newline 106..107 "\n"
+    text/keyword 107..113 "module"
+    space/whitespace 113..114 " "
+    text/name 114..126 "ch45_cubical"
+    text/dot 126..127 "."
+    text/name 127..155 "ex34_hcomp_not_fully_applied"
+    space/whitespace 155..156 " "
+    text/keyword 156..161 "where"
+    space/newline 161..162 "\n"
+    space/newline 162..163 "\n"
+    comment/line_comment 163..234 "-- `hcomp` is checked at its applications, where its sides and base are"
+    space/newline 234..235 "\n"
+    comment/line_comment 235..280 "-- known. It cannot be used without its base."
+    space/newline 280..281 "\n"
+    space/newline 281..282 "\n"
+    text/keyword 282..286 "open"
+    space/whitespace 286..287 " "
+    text/keyword 287..293 "import"
+    space/whitespace 293..294 " "
+    text/name 294..298 "Agda"
+    text/dot 298..299 "."
+    text/name 299..306 "Builtin"
+    text/dot 306..307 "."
+    text/name 307..310 "Nat"
+    space/newline 310..311 "\n"
+    text/keyword 311..315 "open"
+    space/whitespace 315..316 " "
+    text/keyword 316..322 "import"
+    space/whitespace 322..323 " "
+    text/name 323..335 "ch45_cubical"
+    text/dot 335..336 "."
+    text/name 336..352 "ex01_path_basics"
+    space/newline 352..353 "\n"
+    space/newline 353..354 "\n"
+    text/name 354..357 "lid"
+    space/whitespace 357..358 " "
+    text/colon 358..359 ":"
+    space/whitespace 359..360 " "
+    text/left_paren 360..361 "("
+    text/name 361..362 "u"
+    space/whitespace 362..363 " "
+    text/colon 363..364 ":"
+    space/whitespace 364..365 " "
+    text/name 365..366 "I"
+    space/whitespace 366..367 " "
+    text/arrow 367..370 "\xe2\x86\x92"
+    space/whitespace 370..371 " "
+    text/name 371..378 "Partial"
+    space/whitespace 378..379 " "
+    text/name 379..381 "i1"
+    space/whitespace 381..382 " "
+    text/name 382..385 "Nat"
+    text/right_paren 385..386 ")"
+    space/whitespace 386..387 " "
+    text/arrow 387..390 "\xe2\x86\x92"
+    space/whitespace 390..391 " "
+    text/name 391..394 "Nat"
+    space/whitespace 394..395 " "
+    text/arrow 395..398 "\xe2\x86\x92"
+    space/whitespace 398..399 " "
+    text/name 399..402 "Nat"
+    space/newline 402..403 "\n"
+    text/name 403..406 "lid"
+    space/whitespace 406..407 " "
+    text/name 407..408 "u"
+    space/whitespace 408..409 " "
+    text/equals 409..410 "="
+    space/whitespace 410..411 " "
+    text/name 411..416 "hcomp"
+    space/whitespace 416..417 " "
+    text/name 417..418 "u"
+    space/newline 418..419 "\n"
+concrete
+  preamble
+    pragma anchor 0..25
+  module_header
+    name/ident 114..155
+  open_import anchor 282..286
+    module/ident 294..310
+  open_import anchor 311..315
+    module/ident 323..352
+  signature explicit anchor 354..357
+    name 354..357
+    type/pi 360..402
+      binding explicit
+        name 361..362
+        type/arrow 365..385
+          domain/ident 365..366
+          codomain/raw_app 371..385
+            argument/ident 371..378
+            argument/ident 379..381
+            argument/ident 382..385
+      body/arrow 391..402
+        domain/ident 391..394
+        codomain/ident 399..402
+  clause anchor 403..406
+    lhs/raw_app 403..408
+      argument/ident 403..406
+      argument/ident 407..408
+    rhs/raw_app 411..418
+      argument/ident 411..416
+      argument/ident 417..418

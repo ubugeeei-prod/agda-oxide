@@ -1,0 +1,165 @@
+== features/ch23_withabstraction/ex17_irrefutable_refutable.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..463
+    comment/line_comment 0..40 "-- feature: with_abstraction/irrefutable"
+    space/newline 40..41 "\n"
+    comment/line_comment 41..58 "-- expect: reject"
+    space/newline 58..59 "\n"
+    comment/line_comment 59..89 "-- agda-error: [CoverageIssue]"
+    space/newline 89..90 "\n"
+    comment/line_comment 90..163 "-- Without the proof that `n` is not zero, `suc p \xe2\x86\x90 n` is refutable and"
+    space/newline 163..164 "\n"
+    comment/line_comment 164..196 "-- the missing case is reported."
+    space/newline 196..197 "\n"
+    text/keyword 197..203 "module"
+    space/whitespace 203..204 " "
+    text/name 204..224 "ch23_withabstraction"
+    text/dot 224..225 "."
+    text/name 225..251 "ex17_irrefutable_refutable"
+    space/whitespace 251..252 " "
+    text/keyword 252..257 "where"
+    space/newline 257..258 "\n"
+    space/newline 258..259 "\n"
+    text/keyword 259..263 "open"
+    space/whitespace 263..264 " "
+    text/keyword 264..270 "import"
+    space/whitespace 270..271 " "
+    text/name 271..275 "Agda"
+    text/dot 275..276 "."
+    text/name 276..283 "Builtin"
+    text/dot 283..284 "."
+    text/name 284..287 "Nat"
+    space/newline 287..288 "\n"
+    text/keyword 288..292 "open"
+    space/whitespace 292..293 " "
+    text/keyword 293..299 "import"
+    space/whitespace 299..300 " "
+    text/name 300..304 "Agda"
+    text/dot 304..305 "."
+    text/name 305..312 "Builtin"
+    text/dot 312..313 "."
+    text/name 313..321 "Equality"
+    space/newline 321..322 "\n"
+    space/newline 322..323 "\n"
+    text/name 323..327 "pred"
+    space/whitespace 327..328 " "
+    text/colon 328..329 ":"
+    space/whitespace 329..330 " "
+    text/name 330..333 "Nat"
+    space/whitespace 333..334 " "
+    text/arrow 334..337 "\xe2\x86\x92"
+    space/whitespace 337..338 " "
+    text/name 338..341 "Nat"
+    space/newline 341..342 "\n"
+    text/name 342..346 "pred"
+    space/whitespace 346..347 " "
+    text/name 347..351 "zero"
+    space/whitespace 351..355 "    "
+    text/equals 355..356 "="
+    space/whitespace 356..357 " "
+    text/name 357..361 "zero"
+    space/newline 361..362 "\n"
+    text/name 362..366 "pred"
+    space/whitespace 366..367 " "
+    text/left_paren 367..368 "("
+    text/name 368..371 "suc"
+    space/whitespace 371..372 " "
+    text/name 372..373 "n"
+    text/right_paren 373..374 ")"
+    space/whitespace 374..375 " "
+    text/equals 375..376 "="
+    space/whitespace 376..377 " "
+    text/name 377..378 "n"
+    space/newline 378..379 "\n"
+    space/newline 379..380 "\n"
+    text/name 380..392 "pred-correct"
+    space/whitespace 392..393 " "
+    text/colon 393..394 ":"
+    space/whitespace 394..395 " "
+    text/forall 395..398 "\xe2\x88\x80"
+    space/whitespace 398..399 " "
+    text/name 399..400 "n"
+    space/whitespace 400..401 " "
+    text/arrow 401..404 "\xe2\x86\x92"
+    space/whitespace 404..405 " "
+    text/name 405..408 "suc"
+    space/whitespace 408..409 " "
+    text/left_paren 409..410 "("
+    text/name 410..414 "pred"
+    space/whitespace 414..415 " "
+    text/name 415..416 "n"
+    text/right_paren 416..417 ")"
+    space/whitespace 417..418 " "
+    text/name 418..421 "\xe2\x89\xa1"
+    space/whitespace 421..422 " "
+    text/name 422..423 "n"
+    space/newline 423..424 "\n"
+    text/name 424..436 "pred-correct"
+    space/whitespace 436..437 " "
+    text/name 437..438 "n"
+    space/whitespace 438..439 " "
+    text/keyword 439..443 "with"
+    space/whitespace 443..444 " "
+    text/name 444..447 "suc"
+    space/whitespace 447..448 " "
+    text/name 448..449 "p"
+    space/whitespace 449..450 " "
+    text/name 450..453 "\xe2\x86\x90"
+    space/whitespace 453..454 " "
+    text/name 454..455 "n"
+    space/whitespace 455..456 " "
+    text/equals 456..457 "="
+    space/whitespace 457..458 " "
+    text/name 458..462 "refl"
+    space/newline 462..463 "\n"
+concrete
+  module_header
+    name/ident 204..251
+  open_import anchor 259..263
+    module/ident 271..287
+  open_import anchor 288..292
+    module/ident 300..321
+  signature explicit anchor 323..327
+    name 323..327
+    type/arrow 330..341
+      domain/ident 330..333
+      codomain/ident 338..341
+  clause anchor 342..346
+    lhs/raw_app 342..351
+      argument/ident 342..346
+      argument/ident 347..351
+    rhs/ident 357..361
+  clause anchor 362..366
+    lhs/raw_app 362..374
+      argument/ident 362..366
+      argument/paren 367..374
+        body/raw_app 368..373
+          argument/ident 368..371
+          argument/ident 372..373
+    rhs/ident 377..378
+  signature explicit anchor 380..392
+    name 380..392
+    type/pi 395..423
+      binding explicit
+        name 399..400
+      body/raw_app 405..423
+        argument/ident 405..408
+        argument/paren 409..417
+          body/raw_app 410..416
+            argument/ident 410..414
+            argument/ident 415..416
+        argument/ident 418..421
+        argument/ident 422..423
+  clause anchor 424..436
+    lhs/raw_app 424..438
+      argument/ident 424..436
+      argument/ident 437..438
+    with
+      expression/ident 454..455
+      inversion/raw_app 444..449
+        argument/ident 444..447
+        argument/ident 448..449
+      inversion_name 450..453
+    rhs/ident 458..462

@@ -1,0 +1,128 @@
+== features/ch23_withabstraction/ex03_goal_generalised.agda
+exit 0
+agx-ir hir v2
+module ch23_withabstraction.ex03_goal_generalised [bytes=818, own=7, checked=13]
+
+data @Agda.Builtin.Bool.Bool : Set[@lzero] [params=0, indices=0, eta=false, defined=true] {
+  constructors [#Agda.Builtin.Bool.false, #Agda.Builtin.Bool.true]
+}
+
+ctor #Agda.Builtin.Bool.false : @Agda.Builtin.Bool.Bool [data=@Agda.Builtin.Bool.Bool, ordinal=0, params=0, fields=0]
+
+ctor #Agda.Builtin.Bool.true : @Agda.Builtin.Bool.Bool [data=@Agda.Builtin.Bool.Bool, ordinal=1, params=0, fields=0]
+
+data @Agda.Builtin.List.List : {a : @Level} → (A : Set[%0]) → Set[%1] [params=2, indices=0, eta=false, defined=true] {
+  constructors [#"Agda.Builtin.List.[]", #Agda.Builtin.List._∷_]
+  positive [true, true]
+}
+
+ctor #"Agda.Builtin.List.[]" : {a : @Level} → {A : Set[%0]} → @Agda.Builtin.List.List %1 %0 [data=@Agda.Builtin.List.List, ordinal=0, params=2, fields=0]
+
+ctor #Agda.Builtin.List._∷_ : {a : @Level} → {A : Set[%0]} → (x : %0) → (xs : @Agda.Builtin.List.List %2 %1) → @Agda.Builtin.List.List %3 %2 [data=@Agda.Builtin.List.List, ordinal=1, params=2, fields=2]
+
+fn @ch23_withabstraction.ex03_goal_generalised.filter : {A : Set[@lzero]} → (_ : (_ : %0) → @Agda.Builtin.Bool.Bool) → (_ : @Agda.Builtin.List.List (?0 %1) %1) → @Agda.Builtin.List.List (?1 %2) %2 {
+  bind
+  bind
+  bind
+  split $2 : @Agda.Builtin.List.List {
+    | #"Agda.Builtin.List.[]" [ordinal=0, fields=0] → {
+      return #"Agda.Builtin.List.[]"
+    }
+    | #Agda.Builtin.List._∷_ [ordinal=1, fields=2] → {
+      bind = %1
+      bind = %1
+      return @ch23_withabstraction.ex03_goal_generalised.filter-with-1 %6 %5 %3 (%5 %1) %2
+    }
+  }
+}
+
+fn @ch23_withabstraction.ex03_goal_generalised.filter-with-1 : (A : Set[@lzero]) → (p : (_ : %0) → @Agda.Builtin.Bool.Bool) → (x : %1) → (w : @Agda.Builtin.Bool.Bool) → (xs : @Agda.Builtin.List.List @lzero %3) → @Agda.Builtin.List.List @lzero %4 {
+  bind
+  bind
+  bind
+  bind
+  bind
+  bind = #Agda.Builtin.List._∷_ %2 %0
+  bind = %3
+  bind = %2
+  bind = %5
+  bind = %4
+  split $3 : @Agda.Builtin.Bool.Bool {
+    | #Agda.Builtin.Bool.false [ordinal=0, fields=0] → {
+      return @ch23_withabstraction.ex03_goal_generalised.filter (?2 %9 %8 %7 %5) %8 %0
+    }
+    | #Agda.Builtin.Bool.true [ordinal=1, fields=0] → {
+      return #Agda.Builtin.List._∷_ %1 (@ch23_withabstraction.ex03_goal_generalised.filter (?3 %9 %8 %7 %5) %8 %0)
+    }
+  }
+}
+
+data @ch23_withabstraction.ex03_goal_generalised.All : {A : Set[@lzero]} → (P : (_ : %0) → Set[@lzero]) → (_ : @Agda.Builtin.List.List (?4 %1 %0) %1) → Set[@lzero] [params=2, indices=1, eta=false, defined=true] {
+  constructors [#"ch23_withabstraction.ex03_goal_generalised.[]", #ch23_withabstraction.ex03_goal_generalised._∷_]
+  positive [true, true]
+}
+
+ctor #"ch23_withabstraction.ex03_goal_generalised.[]" : {A : Set[@lzero]} → {P : (_ : %0) → Set[@lzero]} → @ch23_withabstraction.ex03_goal_generalised.All %1 %0 #"Agda.Builtin.List.[]" [data=@ch23_withabstraction.ex03_goal_generalised.All, ordinal=0, params=2, fields=0]
+
+ctor #ch23_withabstraction.ex03_goal_generalised._∷_ : {A : Set[@lzero]} → {P : (_ : %0) → Set[@lzero]} → {x : %1} → {xs : @Agda.Builtin.List.List @lzero %2} → (_ : %2 %1) → (_ : @ch23_withabstraction.ex03_goal_generalised.All %4 %3 %1) → @ch23_withabstraction.ex03_goal_generalised.All %5 %4 (#Agda.Builtin.List._∷_ %3 %2) [data=@ch23_withabstraction.ex03_goal_generalised.All, ordinal=1, params=2, fields=4]
+
+fn @ch23_withabstraction.ex03_goal_generalised.kept : {A : Set[@lzero]} → (p : (_ : %0) → @Agda.Builtin.Bool.Bool) → (xs : @Agda.Builtin.List.List (?5 %1 %0) %1) → @ch23_withabstraction.ex03_goal_generalised.All (?6 %2 %1 %0) (λ (_) → @Agda.Builtin.Bool.Bool) (@ch23_withabstraction.ex03_goal_generalised.filter (?7 %2 %1 %0) %1 %0) {
+  bind
+  bind
+  bind
+  split $2 : @Agda.Builtin.List.List {
+    | #"Agda.Builtin.List.[]" [ordinal=0, fields=0] → {
+      return #"ch23_withabstraction.ex03_goal_generalised.[]"
+    }
+    | #Agda.Builtin.List._∷_ [ordinal=1, fields=2] → {
+      bind = %1
+      bind = %1
+      return @ch23_withabstraction.ex03_goal_generalised.kept-with-2 %6 %5 %3 (%5 %1) %2
+    }
+  }
+}
+
+fn @ch23_withabstraction.ex03_goal_generalised.kept-with-2 : (A : Set[@lzero]) → (p : (_ : %0) → @Agda.Builtin.Bool.Bool) → (x : %1) → (w : @Agda.Builtin.Bool.Bool) → (xs : @Agda.Builtin.List.List @lzero %3) → @ch23_withabstraction.ex03_goal_generalised.All %4 (λ (_) → @Agda.Builtin.Bool.Bool) (@ch23_withabstraction.ex03_goal_generalised.filter-with-1 %4 %3 %2 %1 %0) {
+  bind
+  bind
+  bind
+  bind
+  bind
+  bind = #Agda.Builtin.List._∷_ %2 %0
+  bind = %3
+  bind = %2
+  bind = %5
+  bind = %4
+  split $3 : @Agda.Builtin.Bool.Bool {
+    | #Agda.Builtin.Bool.false [ordinal=0, fields=0] → {
+      return @ch23_withabstraction.ex03_goal_generalised.kept (?8 %9 %8 %7 %5) %8 %0
+    }
+    | #Agda.Builtin.Bool.true [ordinal=1, fields=0] → {
+      return #ch23_withabstraction.ex03_goal_generalised._∷_ (?9 %9 %8 %7 %5) (?10 %9 %8 %7 %5) #Agda.Builtin.Bool.true (@ch23_withabstraction.ex03_goal_generalised.kept (?11 %9 %8 %7 %5) %8 %0)
+    }
+  }
+}
+
+?0 [token=62, frozen=false, kept=false] = λ (x) → ⟨@lzero | []⟩
+
+?1 [token=68, frozen=false, kept=false] = λ (x) → ⟨@lzero | []⟩
+
+?2 [token=130, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → %3 | []⟩
+
+?3 [token=114, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → %3 | []⟩
+
+?4 [token=163, frozen=false, kept=false] = λ (x) → ⟨λ (x) → @lzero | []⟩
+
+?5 [token=265, frozen=false, kept=false] = λ (x) → ⟨λ (x) → @lzero | []⟩
+
+?6 [token=273, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → %2 | []⟩
+
+?7 [token=286, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → ?6 %2 %1 %0 | []⟩
+
+?8 [token=351, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → %3 | []⟩
+
+?9 [token=331, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → %1 | []⟩
+
+?10 [token=331, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → @ch23_withabstraction.ex03_goal_generalised.filter %3 %2 %0 | []⟩
+
+?11 [token=335, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → %3 | []⟩

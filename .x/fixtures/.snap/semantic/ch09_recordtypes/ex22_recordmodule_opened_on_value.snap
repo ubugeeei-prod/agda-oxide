@@ -1,0 +1,52 @@
+== features/ch09_recordtypes/ex22_recordmodule_opened_on_value.agda
+exit 0
+agx-ir hir v2
+module ch09_recordtypes.ex22_recordmodule_opened_on_value [bytes=556, own=7, checked=7]
+
+record @ch09_recordtypes.ex22_recordmodule_opened_on_value.Pair : (A : Set[@lzero]) → (B : Set[@lzero]) → Set[@lzero] [params=2, indices=0, eta=true, defined=true] {
+  constructors [#"ch09_recordtypes.ex22_recordmodule_opened_on_value._,_"]
+  projections [@ch09_recordtypes.ex22_recordmodule_opened_on_value.Pair.fst, @ch09_recordtypes.ex22_recordmodule_opened_on_value.Pair.snd]
+  irrelevant [false, false]
+  positive [true, true]
+}
+
+ctor #"ch09_recordtypes.ex22_recordmodule_opened_on_value._,_" : {A : Set[@lzero]} → {B : Set[@lzero]} → (fst : %1) → (snd : %1) → @ch09_recordtypes.ex22_recordmodule_opened_on_value.Pair %3 %2 [data=@ch09_recordtypes.ex22_recordmodule_opened_on_value.Pair, ordinal=0, params=2, fields=2]
+
+fn @ch09_recordtypes.ex22_recordmodule_opened_on_value.Pair.fst : {A : Set[@lzero]} → {B : Set[@lzero]} → (r : @ch09_recordtypes.ex22_recordmodule_opened_on_value.Pair %1 %0) → %2 {
+  bind
+  bind
+  bind
+  return %0 .[@ch09_recordtypes.ex22_recordmodule_opened_on_value.Pair.fst, 0]
+}
+
+fn @ch09_recordtypes.ex22_recordmodule_opened_on_value.Pair.snd : {A : Set[@lzero]} → {B : Set[@lzero]} → (r : @ch09_recordtypes.ex22_recordmodule_opened_on_value.Pair %1 %0) → %1 {
+  bind
+  bind
+  bind
+  return %0 .[@ch09_recordtypes.ex22_recordmodule_opened_on_value.Pair.snd, 1]
+}
+
+fn @ch09_recordtypes.ex22_recordmodule_opened_on_value.swap : {A : Set[@lzero]} → {B : Set[@lzero]} → (_ : @ch09_recordtypes.ex22_recordmodule_opened_on_value.Pair %1 %0) → @ch09_recordtypes.ex22_recordmodule_opened_on_value.Pair %1 %2 {
+  bind
+  bind
+  bind
+  return #"ch09_recordtypes.ex22_recordmodule_opened_on_value._,_" (@ch09_recordtypes.ex22_recordmodule_opened_on_value.snd %2 %1 %0) (@ch09_recordtypes.ex22_recordmodule_opened_on_value.fst %2 %1 %0)
+}
+
+fn @ch09_recordtypes.ex22_recordmodule_opened_on_value.fst : {A : Set[@lzero]} → {B : Set[@lzero]} → (p : @ch09_recordtypes.ex22_recordmodule_opened_on_value.Pair %1 %0) → %2 {
+  bind
+  bind
+  bind
+  return @ch09_recordtypes.ex22_recordmodule_opened_on_value.Pair.fst (?0 %2 %1 %0) (?1 %2 %1 %0) %0
+}
+
+fn @ch09_recordtypes.ex22_recordmodule_opened_on_value.snd : {A : Set[@lzero]} → {B : Set[@lzero]} → (p : @ch09_recordtypes.ex22_recordmodule_opened_on_value.Pair %1 %0) → %1 {
+  bind
+  bind
+  bind
+  return @ch09_recordtypes.ex22_recordmodule_opened_on_value.Pair.snd (?0 %2 %1 %0) (?1 %2 %1 %0) %0
+}
+
+?0 [token=110, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → %2 | []⟩
+
+?1 [token=110, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → %1 | []⟩

@@ -1,0 +1,18 @@
+== features/ch29_sort_system/ex04_setomega_sorts.agda
+exit 0
+agx-ir hir v2
+module ch29_sort_system.ex04_setomega_sorts [bytes=374, own=4, checked=4]
+
+fn @ch29_sort_system.ex04_setomega_sorts.ω₀ : Setω[1] {
+  return Setω[0]
+}
+
+fn @ch29_sort_system.ex04_setomega_sorts.ω₁ : Setω[2] {
+  return Setω[1]
+}
+
+data @ch29_sort_system.ex04_setomega_sorts.Lifted : Setω[0] [params=0, indices=0, eta=false, defined=true] {
+  constructors [#ch29_sort_system.ex04_setomega_sorts.lift]
+}
+
+ctor #ch29_sort_system.ex04_setomega_sorts.lift : (ℓ : @Level) → (_ : Set[%0]) → @ch29_sort_system.ex04_setomega_sorts.Lifted [data=@ch29_sort_system.ex04_setomega_sorts.Lifted, ordinal=0, params=0, fields=2]

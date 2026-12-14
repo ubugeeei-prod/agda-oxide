@@ -1,0 +1,3 @@
+== features/ch25_coverage_checking/ex15_indexed_head_any_length.agda
+exit 1
+features/ch25_coverage_checking/ex15_indexed_head_any_length.agda:14:1: typing: incomplete pattern matching: no clause covers (A) (0) ([])

@@ -1,0 +1,14 @@
+== features/ch08_datatypes/ex03_empty_type.agda
+exit 0
+agx-ir hir v2
+module ch08_datatypes.ex03_empty_type [bytes=284, own=2, checked=2]
+
+data @ch08_datatypes.ex03_empty_type.False : Set[@lzero] [params=0, indices=0, eta=false, defined=true] {
+}
+
+fn @ch08_datatypes.ex03_empty_type.explode : {A : Set[@lzero]} → (_ : @ch08_datatypes.ex03_empty_type.False) → %1 {
+  bind
+  bind
+  split $1 : @ch08_datatypes.ex03_empty_type.False {
+  }
+}

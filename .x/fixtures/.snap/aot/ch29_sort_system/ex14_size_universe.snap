@@ -1,0 +1,3 @@
+== features/ch29_sort_system/ex14_size_universe.agda
+exit 1
+features/ch29_sort_system/ex14_size_universe.agda:1:1: native: expected a top-level main

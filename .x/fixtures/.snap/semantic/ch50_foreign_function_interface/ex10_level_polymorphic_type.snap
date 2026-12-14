@@ -1,0 +1,13 @@
+== features/ch50_foreign_function_interface/ex10_level_polymorphic_type.agda
+exit 0
+agx-ir hir v2
+module ch50_foreign_function_interface.ex10_level_polymorphic_type [bytes=598, own=3, checked=3]
+
+data @ch50_foreign_function_interface.ex10_level_polymorphic_type.Either : {a : @Level} → {b : @Level} → (A : Set[%1]) → (B : Set[%1]) → Set[@_⊔_ %3 %2] [params=4, indices=0, eta=false, defined=true] {
+  constructors [#ch50_foreign_function_interface.ex10_level_polymorphic_type.left, #ch50_foreign_function_interface.ex10_level_polymorphic_type.right]
+  positive [true, true, true, true]
+}
+
+ctor #ch50_foreign_function_interface.ex10_level_polymorphic_type.left : {a : @Level} → {b : @Level} → {A : Set[%1]} → {B : Set[%1]} → (_ : %1) → @ch50_foreign_function_interface.ex10_level_polymorphic_type.Either %4 %3 %2 %1 [data=@ch50_foreign_function_interface.ex10_level_polymorphic_type.Either, ordinal=0, params=4, fields=1]
+
+ctor #ch50_foreign_function_interface.ex10_level_polymorphic_type.right : {a : @Level} → {b : @Level} → {A : Set[%1]} → {B : Set[%1]} → (_ : %0) → @ch50_foreign_function_interface.ex10_level_polymorphic_type.Either %4 %3 %2 %1 [data=@ch50_foreign_function_interface.ex10_level_polymorphic_type.Either, ordinal=1, params=4, fields=1]

@@ -1,0 +1,101 @@
+== rejected/termination/helper_loop.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..218
+    comment/line_comment 0..65 "-- Pinned Agda 2.8.0 rejects this module with [TerminationIssue]."
+    space/newline 65..66 "\n"
+    space/newline 66..67 "\n"
+    text/keyword 67..73 "module"
+    space/whitespace 73..74 " "
+    text/name 74..85 "helper_loop"
+    space/whitespace 85..86 " "
+    text/keyword 86..91 "where"
+    space/newline 91..92 "\n"
+    space/newline 92..93 "\n"
+    text/keyword 93..97 "open"
+    space/whitespace 97..98 " "
+    text/keyword 98..104 "import"
+    space/whitespace 104..105 " "
+    text/name 105..109 "Agda"
+    text/dot 109..110 "."
+    text/name 110..117 "Builtin"
+    text/dot 117..118 "."
+    text/name 118..121 "Nat"
+    space/newline 121..122 "\n"
+    space/newline 122..123 "\n"
+    text/name 123..128 "outer"
+    space/whitespace 128..129 " "
+    text/colon 129..130 ":"
+    space/whitespace 130..131 " "
+    text/name 131..134 "Nat"
+    space/whitespace 134..135 " "
+    text/arrow 135..138 "\xe2\x86\x92"
+    space/whitespace 138..139 " "
+    text/name 139..142 "Nat"
+    space/newline 142..143 "\n"
+    text/name 143..148 "outer"
+    space/whitespace 148..149 " "
+    text/name 149..150 "n"
+    space/whitespace 150..151 " "
+    text/equals 151..152 "="
+    space/whitespace 152..153 " "
+    text/name 153..159 "helper"
+    space/whitespace 159..160 " "
+    text/name 160..161 "n"
+    space/newline 161..162 "\n"
+    space/whitespace 162..164 "  "
+    text/keyword 164..169 "where"
+    space/newline 169..170 "\n"
+    space/whitespace 170..174 "    "
+    text/name 174..180 "helper"
+    space/whitespace 180..181 " "
+    text/colon 181..182 ":"
+    space/whitespace 182..183 " "
+    text/name 183..186 "Nat"
+    space/whitespace 186..187 " "
+    text/arrow 187..190 "\xe2\x86\x92"
+    space/whitespace 190..191 " "
+    text/name 191..194 "Nat"
+    space/newline 194..195 "\n"
+    space/whitespace 195..199 "    "
+    text/name 199..205 "helper"
+    space/whitespace 205..206 " "
+    text/name 206..207 "m"
+    space/whitespace 207..208 " "
+    text/equals 208..209 "="
+    space/whitespace 209..210 " "
+    text/name 210..215 "outer"
+    space/whitespace 215..216 " "
+    text/name 216..217 "m"
+    space/newline 217..218 "\n"
+concrete
+  module_header
+    name/ident 74..85
+  open_import anchor 93..97
+    module/ident 105..121
+  signature explicit anchor 123..128
+    name 123..128
+    type/arrow 131..142
+      domain/ident 131..134
+      codomain/ident 139..142
+  clause anchor 143..148
+    lhs/raw_app 143..150
+      argument/ident 143..148
+      argument/ident 149..150
+    rhs/raw_app 153..161
+      argument/ident 153..159
+      argument/ident 160..161
+    where
+      signature explicit anchor 174..180
+        name 174..180
+        type/arrow 183..194
+          domain/ident 183..186
+          codomain/ident 191..194
+      clause anchor 199..205
+        lhs/raw_app 199..207
+          argument/ident 199..205
+          argument/ident 206..207
+        rhs/raw_app 210..217
+          argument/ident 210..215
+          argument/ident 216..217

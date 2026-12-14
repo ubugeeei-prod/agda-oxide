@@ -1,0 +1,104 @@
+== features/ch27_positivity_checking/ex14_cycle_through_function.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..397
+    comment/line_comment 0..45 "-- feature: positivity_checking/mutual_blocks"
+    space/newline 45..46 "\n"
+    comment/line_comment 46..63 "-- expect: reject"
+    space/newline 63..64 "\n"
+    comment/line_comment 64..100 "-- agda-error: [NotStrictlyPositive]"
+    space/newline 100..101 "\n"
+    comment/line_comment 101..171 "-- A function defined in the same mutual block as the data type is not"
+    space/newline 171..172 "\n"
+    comment/line_comment 172..227 "-- unfolded: the occurrence passes through its clauses."
+    space/newline 227..228 "\n"
+    text/keyword 228..234 "module"
+    space/whitespace 234..235 " "
+    text/name 235..259 "ch27_positivity_checking"
+    text/dot 259..260 "."
+    text/name 260..287 "ex14_cycle_through_function"
+    space/whitespace 287..288 " "
+    text/keyword 288..293 "where"
+    space/newline 293..294 "\n"
+    space/newline 294..295 "\n"
+    text/keyword 295..299 "data"
+    space/whitespace 299..300 " "
+    text/name 300..303 "\xe2\x8a\xa5"
+    space/whitespace 303..304 " "
+    text/colon 304..305 ":"
+    space/whitespace 305..306 " "
+    text/name 306..309 "Set"
+    space/whitespace 309..310 " "
+    text/keyword 310..315 "where"
+    space/newline 315..316 "\n"
+    space/newline 316..317 "\n"
+    text/keyword 317..321 "data"
+    space/whitespace 321..322 " "
+    text/name 322..325 "Bad"
+    space/whitespace 325..326 " "
+    text/colon 326..327 ":"
+    space/whitespace 327..328 " "
+    text/name 328..331 "Set"
+    space/newline 331..332 "\n"
+    text/name 332..335 "Arg"
+    space/whitespace 335..336 " "
+    text/colon 336..337 ":"
+    space/whitespace 337..338 " "
+    text/name 338..341 "Set"
+    space/newline 341..342 "\n"
+    space/newline 342..343 "\n"
+    text/name 343..346 "Arg"
+    space/whitespace 346..347 " "
+    text/equals 347..348 "="
+    space/whitespace 348..349 " "
+    text/name 349..352 "Bad"
+    space/whitespace 352..353 " "
+    text/arrow 353..356 "\xe2\x86\x92"
+    space/whitespace 356..357 " "
+    text/name 357..360 "\xe2\x8a\xa5"
+    space/newline 360..361 "\n"
+    space/newline 361..362 "\n"
+    text/keyword 362..366 "data"
+    space/whitespace 366..367 " "
+    text/name 367..370 "Bad"
+    space/whitespace 370..371 " "
+    text/keyword 371..376 "where"
+    space/newline 376..377 "\n"
+    space/whitespace 377..379 "  "
+    text/name 379..382 "bad"
+    space/whitespace 382..383 " "
+    text/colon 383..384 ":"
+    space/whitespace 384..385 " "
+    text/name 385..388 "Arg"
+    space/whitespace 388..389 " "
+    text/arrow 389..392 "\xe2\x86\x92"
+    space/whitespace 392..393 " "
+    text/name 393..396 "Bad"
+    space/newline 396..397 "\n"
+concrete
+  module_header
+    name/ident 235..287
+  data anchor 295..299
+    name 300..303
+    type/ident 306..309
+    constructors
+  data anchor 317..321
+    name 322..325
+    type/ident 328..331
+  signature explicit anchor 332..335
+    name 332..335
+    type/ident 338..341
+  clause anchor 343..346
+    lhs/ident 343..346
+    rhs/arrow 349..360
+      domain/ident 349..352
+      codomain/ident 357..360
+  data anchor 362..366
+    name 367..370
+    constructors
+      signature explicit anchor 379..382
+        name 379..382
+        type/arrow 385..396
+          domain/ident 385..388
+          codomain/ident 393..396

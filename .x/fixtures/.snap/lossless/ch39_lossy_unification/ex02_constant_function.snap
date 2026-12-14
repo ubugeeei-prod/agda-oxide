@@ -1,0 +1,195 @@
+== features/ch39_lossy_unification/ex02_constant_function.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..490
+    comment/pragma 0..35 "{-# OPTIONS --lossy-unification #-}"
+    space/newline 35..36 "\n"
+    comment/line_comment 36..75 "-- feature: lossy_unification/drawbacks"
+    space/newline 75..76 "\n"
+    comment/line_comment 76..93 "-- expect: accept"
+    space/newline 93..94 "\n"
+    comment/line_comment 94..167 "-- For a constant function, `const ?n = const 1` does not determine `?n`,"
+    space/newline 167..168 "\n"
+    comment/line_comment 168..233 "-- but the heuristic commits to `?n := 1`, so the meta is solved."
+    space/newline 233..234 "\n"
+    text/keyword 234..240 "module"
+    space/whitespace 240..241 " "
+    text/name 241..263 "ch39_lossy_unification"
+    text/dot 263..264 "."
+    text/name 264..286 "ex02_constant_function"
+    space/whitespace 286..287 " "
+    text/keyword 287..292 "where"
+    space/newline 292..293 "\n"
+    space/newline 293..294 "\n"
+    text/keyword 294..298 "open"
+    space/whitespace 298..299 " "
+    text/keyword 299..305 "import"
+    space/whitespace 305..306 " "
+    text/name 306..310 "Agda"
+    text/dot 310..311 "."
+    text/name 311..318 "Builtin"
+    text/dot 318..319 "."
+    text/name 319..322 "Nat"
+    space/newline 322..323 "\n"
+    space/newline 323..324 "\n"
+    text/name 324..329 "const"
+    space/whitespace 329..330 " "
+    text/colon 330..331 ":"
+    space/whitespace 331..332 " "
+    text/name 332..335 "Nat"
+    space/whitespace 335..336 " "
+    text/arrow 336..339 "\xe2\x86\x92"
+    space/whitespace 339..340 " "
+    text/name 340..343 "Nat"
+    space/newline 343..344 "\n"
+    text/name 344..349 "const"
+    space/whitespace 349..350 " "
+    text/name 350..354 "zero"
+    space/whitespace 354..358 "    "
+    text/equals 358..359 "="
+    space/whitespace 359..360 " "
+    text/decimal 360..361 "0"
+    space/newline 361..362 "\n"
+    text/name 362..367 "const"
+    space/whitespace 367..368 " "
+    text/left_paren 368..369 "("
+    text/name 369..372 "suc"
+    space/whitespace 372..373 " "
+    text/underscore 373..374 "_"
+    text/right_paren 374..375 ")"
+    space/whitespace 375..376 " "
+    text/equals 376..377 "="
+    space/whitespace 377..378 " "
+    text/decimal 378..379 "0"
+    space/newline 379..380 "\n"
+    space/newline 380..381 "\n"
+    text/keyword 381..390 "postulate"
+    space/newline 390..391 "\n"
+    space/whitespace 391..393 "  "
+    text/name 393..394 "P"
+    space/whitespace 394..395 " "
+    text/colon 395..396 ":"
+    space/whitespace 396..397 " "
+    text/name 397..400 "Nat"
+    space/whitespace 400..401 " "
+    text/arrow 401..404 "\xe2\x86\x92"
+    space/whitespace 404..405 " "
+    text/name 405..408 "Set"
+    space/newline 408..409 "\n"
+    space/whitespace 409..411 "  "
+    text/name 411..412 "g"
+    space/whitespace 412..413 " "
+    text/colon 413..414 ":"
+    space/whitespace 414..415 " "
+    text/left_brace 415..416 "{"
+    text/name 416..417 "n"
+    space/whitespace 417..418 " "
+    text/colon 418..419 ":"
+    space/whitespace 419..420 " "
+    text/name 420..423 "Nat"
+    text/right_brace 423..424 "}"
+    space/whitespace 424..425 " "
+    text/arrow 425..428 "\xe2\x86\x92"
+    space/whitespace 428..429 " "
+    text/name 429..430 "P"
+    space/whitespace 430..431 " "
+    text/left_paren 431..432 "("
+    text/name 432..437 "const"
+    space/whitespace 437..438 " "
+    text/name 438..439 "n"
+    text/right_paren 439..440 ")"
+    space/whitespace 440..441 " "
+    text/arrow 441..444 "\xe2\x86\x92"
+    space/whitespace 444..445 " "
+    text/name 445..448 "Nat"
+    space/newline 448..449 "\n"
+    space/newline 449..450 "\n"
+    text/name 450..454 "test"
+    space/whitespace 454..455 " "
+    text/colon 455..456 ":"
+    space/whitespace 456..457 " "
+    text/name 457..458 "P"
+    space/whitespace 458..459 " "
+    text/left_paren 459..460 "("
+    text/name 460..465 "const"
+    space/whitespace 465..466 " "
+    text/decimal 466..467 "1"
+    text/right_paren 467..468 ")"
+    space/whitespace 468..469 " "
+    text/arrow 469..472 "\xe2\x86\x92"
+    space/whitespace 472..473 " "
+    text/name 473..476 "Nat"
+    space/newline 476..477 "\n"
+    text/name 477..481 "test"
+    space/whitespace 481..482 " "
+    text/name 482..483 "p"
+    space/whitespace 483..484 " "
+    text/equals 484..485 "="
+    space/whitespace 485..486 " "
+    text/name 486..487 "g"
+    space/whitespace 487..488 " "
+    text/name 488..489 "p"
+    space/newline 489..490 "\n"
+concrete
+  preamble
+    pragma anchor 0..35
+  module_header
+    name/ident 241..286
+  open_import anchor 294..298
+    module/ident 306..322
+  signature explicit anchor 324..329
+    name 324..329
+    type/arrow 332..343
+      domain/ident 332..335
+      codomain/ident 340..343
+  clause anchor 344..349
+    lhs/raw_app 344..354
+      argument/ident 344..349
+      argument/ident 350..354
+    rhs/literal 360..361
+  clause anchor 362..367
+    lhs/raw_app 362..375
+      argument/ident 362..367
+      argument/paren 368..375
+        body/raw_app 369..374
+          argument/ident 369..372
+          argument/underscore 373..374
+    rhs/literal 378..379
+  block postulate anchor 381..390
+    signature explicit anchor 393..394
+      name 393..394
+      type/arrow 397..408
+        domain/ident 397..400
+        codomain/ident 405..408
+    signature explicit anchor 411..412
+      name 411..412
+      type/pi 415..448
+        binding implicit
+          name 416..417
+          type/ident 420..423
+        body/arrow 429..448
+          domain/raw_app 429..440
+            argument/ident 429..430
+            argument/paren 431..440
+              body/raw_app 432..439
+                argument/ident 432..437
+                argument/ident 438..439
+          codomain/ident 445..448
+  signature explicit anchor 450..454
+    name 450..454
+    type/arrow 457..476
+      domain/raw_app 457..468
+        argument/ident 457..458
+        argument/paren 459..468
+          body/raw_app 460..467
+            argument/ident 460..465
+            argument/literal 466..467
+      codomain/ident 473..476
+  clause anchor 477..481
+    lhs/raw_app 477..483
+      argument/ident 477..481
+      argument/ident 482..483
+    rhs/raw_app 486..489
+      argument/ident 486..487
+      argument/ident 488..489

@@ -1,0 +1,3 @@
+== features/ch05_implicit_arguments/ex13_reject_shared_labelled_binding.agda
+exit 1
+features/ch05_implicit_arguments/ex13_reject_shared_labelled_binding.agda:9:18: syntax: expected right_brace

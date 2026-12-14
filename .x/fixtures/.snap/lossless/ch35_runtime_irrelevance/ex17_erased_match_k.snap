@@ -1,0 +1,147 @@
+== features/ch35_runtime_irrelevance/ex17_erased_match_k.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..387
+    comment/pragma 0..25 "{-# OPTIONS --erasure #-}"
+    space/newline 25..26 "\n"
+    comment/line_comment 26..67 "-- feature: runtime_irrelevance/without_k"
+    space/newline 67..68 "\n"
+    comment/line_comment 68..85 "-- expect: accept"
+    space/newline 85..86 "\n"
+    comment/line_comment 86..159 "-- With K (the default), the single valid `refl` case may be matched even"
+    space/newline 159..160 "\n"
+    comment/line_comment 160..190 "-- though the proof is erased."
+    space/newline 190..191 "\n"
+    text/keyword 191..197 "module"
+    space/whitespace 197..198 " "
+    text/name 198..222 "ch35_runtime_irrelevance"
+    text/dot 222..223 "."
+    text/name 223..242 "ex17_erased_match_k"
+    space/whitespace 242..243 " "
+    text/keyword 243..248 "where"
+    space/newline 248..249 "\n"
+    space/newline 249..250 "\n"
+    text/keyword 250..254 "open"
+    space/whitespace 254..255 " "
+    text/keyword 255..261 "import"
+    space/whitespace 261..262 " "
+    text/name 262..266 "Agda"
+    text/dot 266..267 "."
+    text/name 267..274 "Builtin"
+    text/dot 274..275 "."
+    text/name 275..283 "Equality"
+    space/newline 283..284 "\n"
+    space/newline 284..285 "\n"
+    text/name 285..294 "transport"
+    space/whitespace 294..295 " "
+    text/colon 295..296 ":"
+    space/whitespace 296..297 " "
+    text/left_brace 297..298 "{"
+    text/name 298..299 "A"
+    space/whitespace 299..300 " "
+    text/colon 300..301 ":"
+    space/whitespace 301..302 " "
+    text/name 302..305 "Set"
+    text/right_brace 305..306 "}"
+    space/whitespace 306..307 " "
+    text/left_paren 307..308 "("
+    text/name 308..309 "P"
+    space/whitespace 309..310 " "
+    text/colon 310..311 ":"
+    space/whitespace 311..312 " "
+    text/name 312..313 "A"
+    space/whitespace 313..314 " "
+    text/arrow 314..317 "\xe2\x86\x92"
+    space/whitespace 317..318 " "
+    text/name 318..321 "Set"
+    text/right_paren 321..322 ")"
+    space/whitespace 322..323 " "
+    text/left_brace 323..324 "{"
+    text/name 324..325 "x"
+    space/whitespace 325..326 " "
+    text/name 326..327 "y"
+    space/whitespace 327..328 " "
+    text/colon 328..329 ":"
+    space/whitespace 329..330 " "
+    text/name 330..331 "A"
+    text/right_brace 331..332 "}"
+    space/whitespace 332..333 " "
+    text/arrow 333..336 "\xe2\x86\x92"
+    space/whitespace 336..337 " "
+    text/at 337..338 "@"
+    text/decimal 338..339 "0"
+    space/whitespace 339..340 " "
+    text/name 340..341 "x"
+    space/whitespace 341..342 " "
+    text/name 342..345 "\xe2\x89\xa1"
+    space/whitespace 345..346 " "
+    text/name 346..347 "y"
+    space/whitespace 347..348 " "
+    text/arrow 348..351 "\xe2\x86\x92"
+    space/whitespace 351..352 " "
+    text/name 352..353 "P"
+    space/whitespace 353..354 " "
+    text/name 354..355 "x"
+    space/whitespace 355..356 " "
+    text/arrow 356..359 "\xe2\x86\x92"
+    space/whitespace 359..360 " "
+    text/name 360..361 "P"
+    space/whitespace 361..362 " "
+    text/name 362..363 "y"
+    space/newline 363..364 "\n"
+    text/name 364..373 "transport"
+    space/whitespace 373..374 " "
+    text/name 374..375 "P"
+    space/whitespace 375..376 " "
+    text/name 376..380 "refl"
+    space/whitespace 380..381 " "
+    text/name 381..382 "p"
+    space/whitespace 382..383 " "
+    text/equals 383..384 "="
+    space/whitespace 384..385 " "
+    text/name 385..386 "p"
+    space/newline 386..387 "\n"
+concrete
+  preamble
+    pragma anchor 0..25
+  module_header
+    name/ident 198..242
+  open_import anchor 250..254
+    module/ident 262..283
+  signature explicit anchor 285..294
+    name 285..294
+    type/pi 297..363
+      binding implicit
+        name 298..299
+        type/ident 302..305
+      binding explicit
+        name 308..309
+        type/arrow 312..321
+          domain/ident 312..313
+          codomain/ident 318..321
+      binding implicit
+        name 324..325
+        name 326..327
+        type/ident 330..331
+      body/erased_arrow 337..363
+        erasure 337..338
+        quantity 338..339
+        domain/raw_app 340..347
+          argument/ident 340..341
+          argument/ident 342..345
+          argument/ident 346..347
+        codomain/arrow 352..363
+          domain/raw_app 352..355
+            argument/ident 352..353
+            argument/ident 354..355
+          codomain/raw_app 360..363
+            argument/ident 360..361
+            argument/ident 362..363
+  clause anchor 364..373
+    lhs/raw_app 364..382
+      argument/ident 364..373
+      argument/ident 374..375
+      argument/ident 376..380
+      argument/ident 381..382
+    rhs/ident 385..386

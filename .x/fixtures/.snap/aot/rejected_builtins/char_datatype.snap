@@ -1,0 +1,3 @@
+== rejected/builtins/char_datatype.agda
+exit 1
+rejected/builtins/char_datatype.agda:8:1: typing: CHAR needs its primitive type

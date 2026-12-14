@@ -1,0 +1,3 @@
+== features/ch37_polarity/ex09_fixpoint_unannotated.agda
+exit 1
+features/ch37_polarity/ex09_fixpoint_unannotated.agda:1:1: typing: unsupported: option --polarity

@@ -1,0 +1,3 @@
+== features/ch11_mutualrecursion/ex01_interleavedmutual_functions.agda
+exit 1
+features/ch11_mutualrecursion/ex01_interleavedmutual_functions.agda:1:1: native: expected a top-level main

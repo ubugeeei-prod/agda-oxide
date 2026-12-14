@@ -1,0 +1,193 @@
+== own_natural.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..438
+    comment/pragma 0..34 "{-# OPTIONS --safe --without-K #-}"
+    space/newline 34..35 "\n"
+    text/keyword 35..41 "module"
+    space/whitespace 41..42 " "
+    text/name 42..53 "own_natural"
+    space/whitespace 53..54 " "
+    text/keyword 54..59 "where"
+    space/newline 59..60 "\n"
+    space/newline 60..61 "\n"
+    comment/line_comment 61..136 "-- Nothing else binds NATURAL here, so a datatype of the right shape can be"
+    space/newline 136..137 "\n"
+    comment/line_comment 137..185 "-- bound, with its constructors in either order."
+    space/newline 185..186 "\n"
+    text/keyword 186..190 "data"
+    space/whitespace 190..191 " "
+    text/name 191..192 "N"
+    space/whitespace 192..193 " "
+    text/colon 193..194 ":"
+    space/whitespace 194..195 " "
+    text/name 195..198 "Set"
+    space/whitespace 198..199 " "
+    text/keyword 199..204 "where"
+    space/newline 204..205 "\n"
+    space/whitespace 205..207 "  "
+    text/name 207..208 "s"
+    space/whitespace 208..209 " "
+    text/colon 209..210 ":"
+    space/whitespace 210..211 " "
+    text/name 211..212 "N"
+    space/whitespace 212..213 " "
+    text/arrow 213..216 "\xe2\x86\x92"
+    space/whitespace 216..217 " "
+    text/name 217..218 "N"
+    space/newline 218..219 "\n"
+    space/whitespace 219..221 "  "
+    text/name 221..222 "z"
+    space/whitespace 222..223 " "
+    text/colon 223..224 ":"
+    space/whitespace 224..225 " "
+    text/name 225..226 "N"
+    space/newline 226..227 "\n"
+    space/newline 227..228 "\n"
+    comment/pragma 228..253 "{-# BUILTIN NATURAL N #-}"
+    space/newline 253..254 "\n"
+    space/newline 254..255 "\n"
+    text/keyword 255..259 "data"
+    space/whitespace 259..260 " "
+    text/name 260..265 "_\xe2\x89\xa1_"
+    space/whitespace 265..266 " "
+    text/left_brace 266..267 "{"
+    text/name 267..268 "A"
+    space/whitespace 268..269 " "
+    text/colon 269..270 ":"
+    space/whitespace 270..271 " "
+    text/name 271..274 "Set"
+    text/right_brace 274..275 "}"
+    space/whitespace 275..276 " "
+    text/left_paren 276..277 "("
+    text/name 277..278 "x"
+    space/whitespace 278..279 " "
+    text/colon 279..280 ":"
+    space/whitespace 280..281 " "
+    text/name 281..282 "A"
+    text/right_paren 282..283 ")"
+    space/whitespace 283..284 " "
+    text/colon 284..285 ":"
+    space/whitespace 285..286 " "
+    text/name 286..287 "A"
+    space/whitespace 287..288 " "
+    text/arrow 288..291 "\xe2\x86\x92"
+    space/whitespace 291..292 " "
+    text/name 292..295 "Set"
+    space/whitespace 295..296 " "
+    text/keyword 296..301 "where"
+    space/newline 301..302 "\n"
+    space/whitespace 302..304 "  "
+    text/name 304..308 "refl"
+    space/whitespace 308..309 " "
+    text/colon 309..310 ":"
+    space/whitespace 310..311 " "
+    text/name 311..312 "x"
+    space/whitespace 312..313 " "
+    text/name 313..316 "\xe2\x89\xa1"
+    space/whitespace 316..317 " "
+    text/name 317..318 "x"
+    space/newline 318..319 "\n"
+    space/newline 319..320 "\n"
+    comment/pragma 320..350 "{-# BUILTIN EQUALITY _\xe2\x89\xa1_ #-}"
+    space/newline 350..351 "\n"
+    space/newline 351..352 "\n"
+    text/name 352..357 "three"
+    space/whitespace 357..358 " "
+    text/colon 358..359 ":"
+    space/whitespace 359..360 " "
+    text/name 360..361 "N"
+    space/newline 361..362 "\n"
+    text/name 362..367 "three"
+    space/whitespace 367..368 " "
+    text/equals 368..369 "="
+    space/whitespace 369..370 " "
+    text/decimal 370..371 "3"
+    space/newline 371..372 "\n"
+    space/newline 372..373 "\n"
+    text/name 373..389 "three-is-numeral"
+    space/whitespace 389..390 " "
+    text/colon 390..391 ":"
+    space/whitespace 391..392 " "
+    text/name 392..397 "three"
+    space/whitespace 397..398 " "
+    text/name 398..401 "\xe2\x89\xa1"
+    space/whitespace 401..402 " "
+    text/name 402..403 "s"
+    space/whitespace 403..404 " "
+    text/left_paren 404..405 "("
+    text/name 405..406 "s"
+    space/whitespace 406..407 " "
+    text/left_paren 407..408 "("
+    text/name 408..409 "s"
+    space/whitespace 409..410 " "
+    text/name 410..411 "z"
+    text/right_paren 411..412 ")"
+    text/right_paren 412..413 ")"
+    space/newline 413..414 "\n"
+    text/name 414..430 "three-is-numeral"
+    space/whitespace 430..431 " "
+    text/equals 431..432 "="
+    space/whitespace 432..433 " "
+    text/name 433..437 "refl"
+    space/newline 437..438 "\n"
+concrete
+  preamble
+    pragma anchor 0..34
+  module_header
+    name/ident 42..53
+  data anchor 186..190
+    name 191..192
+    type/ident 195..198
+    constructors
+      signature explicit anchor 207..208
+        name 207..208
+        type/arrow 211..218
+          domain/ident 211..212
+          codomain/ident 217..218
+      signature explicit anchor 221..222
+        name 221..222
+        type/ident 225..226
+  pragma anchor 228..253
+  data anchor 255..259
+    name 260..265
+    binding implicit
+      name 267..268
+      type/ident 271..274
+    binding explicit
+      name 277..278
+      type/ident 281..282
+    type/arrow 286..295
+      domain/ident 286..287
+      codomain/ident 292..295
+    constructors
+      signature explicit anchor 304..308
+        name 304..308
+        type/raw_app 311..318
+          argument/ident 311..312
+          argument/ident 313..316
+          argument/ident 317..318
+  pragma anchor 320..350
+  signature explicit anchor 352..357
+    name 352..357
+    type/ident 360..361
+  clause anchor 362..367
+    lhs/ident 362..367
+    rhs/literal 370..371
+  signature explicit anchor 373..389
+    name 373..389
+    type/raw_app 392..413
+      argument/ident 392..397
+      argument/ident 398..401
+      argument/ident 402..403
+      argument/paren 404..413
+        body/raw_app 405..412
+          argument/ident 405..406
+          argument/paren 407..412
+            body/raw_app 408..411
+              argument/ident 408..409
+              argument/ident 410..411
+  clause anchor 414..430
+    lhs/ident 414..430
+    rhs/ident 433..437

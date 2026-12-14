@@ -1,0 +1,3 @@
+== features/ch09_recordtypes/ex16_reject_fieldvalue_from_two_modules.agda
+exit 1
+features/ch09_recordtypes/ex16_reject_fieldvalue_from_two_modules.agda:21:18: typing: ambiguous record field from modules: x

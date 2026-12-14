@@ -1,0 +1,289 @@
+== features/ch45_cubical/ex24_head_stuck_on_transport.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..787
+    comment/pragma 0..25 "{-# OPTIONS --cubical #-}"
+    space/newline 25..26 "\n"
+    comment/line_comment 26..69 "-- feature: cubical/indexed-inductive-types"
+    space/newline 69..70 "\n"
+    comment/line_comment 70..87 "-- expect: reject"
+    space/newline 87..88 "\n"
+    comment/line_comment 88..162 "-- agda-error: when checking that the expression refl has type hd \xe2\x89\xa1 true"
+    space/newline 162..163 "\n"
+    text/keyword 163..169 "module"
+    space/whitespace 169..170 " "
+    text/name 170..182 "ch45_cubical"
+    text/dot 182..183 "."
+    text/name 183..211 "ex24_head_stuck_on_transport"
+    space/whitespace 211..212 " "
+    text/keyword 212..217 "where"
+    space/newline 217..218 "\n"
+    space/newline 218..219 "\n"
+    comment/line_comment 219..288 "-- `head` does not compute on a transported vector, even when the two"
+    space/newline 288..289 "\n"
+    comment/line_comment 289..356 "-- transports cancel, so `refl` cannot prove the expected equation."
+    space/newline 356..357 "\n"
+    space/newline 357..358 "\n"
+    text/keyword 358..362 "open"
+    space/whitespace 362..363 " "
+    text/keyword 363..369 "import"
+    space/whitespace 369..370 " "
+    text/name 370..374 "Agda"
+    text/dot 374..375 "."
+    text/name 375..382 "Builtin"
+    text/dot 382..383 "."
+    text/name 383..387 "Bool"
+    space/newline 387..388 "\n"
+    text/keyword 388..392 "open"
+    space/whitespace 392..393 " "
+    text/keyword 393..399 "import"
+    space/whitespace 399..400 " "
+    text/name 400..404 "Agda"
+    text/dot 404..405 "."
+    text/name 405..412 "Builtin"
+    text/dot 412..413 "."
+    text/name 413..416 "Nat"
+    space/newline 416..417 "\n"
+    text/keyword 417..421 "open"
+    space/whitespace 421..422 " "
+    text/keyword 422..428 "import"
+    space/whitespace 428..429 " "
+    text/name 429..441 "ch45_cubical"
+    text/dot 441..442 "."
+    text/name 442..458 "ex01_path_basics"
+    space/newline 458..459 "\n"
+    text/keyword 459..463 "open"
+    space/whitespace 463..464 " "
+    text/keyword 464..470 "import"
+    space/whitespace 470..471 " "
+    text/name 471..483 "ch45_cubical"
+    text/dot 483..484 "."
+    text/name 484..504 "ex09_transport_and_j"
+    space/newline 504..505 "\n"
+    text/keyword 505..509 "open"
+    space/whitespace 509..510 " "
+    text/keyword 510..516 "import"
+    space/whitespace 516..517 " "
+    text/name 517..529 "ch45_cubical"
+    text/dot 529..530 "."
+    text/name 530..560 "ex23_unsupported_indexed_match"
+    space/newline 560..561 "\n"
+    space/newline 561..562 "\n"
+    text/keyword 562..568 "module"
+    space/whitespace 568..569 " "
+    text/underscore 569..570 "_"
+    space/whitespace 570..571 " "
+    text/left_paren 571..572 "("
+    text/name 572..573 "n"
+    space/whitespace 573..574 " "
+    text/colon 574..575 ":"
+    space/whitespace 575..576 " "
+    text/name 576..579 "Nat"
+    text/right_paren 579..580 ")"
+    space/whitespace 580..581 " "
+    text/left_paren 581..582 "("
+    text/name 582..583 "p"
+    space/whitespace 583..584 " "
+    text/colon 584..585 ":"
+    space/whitespace 585..586 " "
+    text/name 586..587 "n"
+    space/whitespace 587..588 " "
+    text/name 588..591 "\xe2\x89\xa1"
+    space/whitespace 591..592 " "
+    text/decimal 592..593 "1"
+    text/right_paren 593..594 ")"
+    space/whitespace 594..595 " "
+    text/keyword 595..600 "where"
+    space/newline 600..601 "\n"
+    space/whitespace 601..603 "  "
+    text/name 603..606 "vec"
+    space/whitespace 606..607 " "
+    text/colon 607..608 ":"
+    space/whitespace 608..609 " "
+    text/name 609..612 "Vec"
+    space/whitespace 612..613 " "
+    text/name 613..617 "Bool"
+    space/whitespace 617..618 " "
+    text/name 618..619 "n"
+    space/newline 619..620 "\n"
+    space/whitespace 620..622 "  "
+    text/name 622..625 "vec"
+    space/whitespace 625..626 " "
+    text/equals 626..627 "="
+    space/whitespace 627..628 " "
+    text/name 628..637 "transport"
+    space/whitespace 637..638 " "
+    text/left_paren 638..639 "("
+    text/lambda 639..641 "\xce\xbb"
+    space/whitespace 641..642 " "
+    text/name 642..643 "i"
+    space/whitespace 643..644 " "
+    text/arrow 644..647 "\xe2\x86\x92"
+    space/whitespace 647..648 " "
+    text/name 648..651 "Vec"
+    space/whitespace 651..652 " "
+    text/name 652..656 "Bool"
+    space/whitespace 656..657 " "
+    text/left_paren 657..658 "("
+    text/name 658..659 "p"
+    space/whitespace 659..660 " "
+    text/left_paren 660..661 "("
+    text/name 661..662 "~"
+    space/whitespace 662..663 " "
+    text/name 663..664 "i"
+    text/right_paren 664..665 ")"
+    text/right_paren 665..666 ")"
+    text/right_paren 666..667 ")"
+    space/whitespace 667..668 " "
+    text/left_paren 668..669 "("
+    text/name 669..673 "true"
+    space/whitespace 673..674 " "
+    text/name 674..677 "\xe2\x88\xb7"
+    space/whitespace 677..678 " "
+    text/name 678..680 "[]"
+    text/right_paren 680..681 ")"
+    space/newline 681..682 "\n"
+    space/newline 682..683 "\n"
+    space/whitespace 683..685 "  "
+    text/name 685..687 "hd"
+    space/whitespace 687..688 " "
+    text/colon 688..689 ":"
+    space/whitespace 689..690 " "
+    text/name 690..694 "Bool"
+    space/newline 694..695 "\n"
+    space/whitespace 695..697 "  "
+    text/name 697..699 "hd"
+    space/whitespace 699..700 " "
+    text/equals 700..701 "="
+    space/whitespace 701..702 " "
+    text/name 702..706 "head"
+    space/whitespace 706..707 " "
+    text/left_paren 707..708 "("
+    text/name 708..717 "transport"
+    space/whitespace 717..718 " "
+    text/left_paren 718..719 "("
+    text/lambda 719..721 "\xce\xbb"
+    space/whitespace 721..722 " "
+    text/name 722..723 "i"
+    space/whitespace 723..724 " "
+    text/arrow 724..727 "\xe2\x86\x92"
+    space/whitespace 727..728 " "
+    text/name 728..731 "Vec"
+    space/whitespace 731..732 " "
+    text/name 732..736 "Bool"
+    space/whitespace 736..737 " "
+    text/left_paren 737..738 "("
+    text/name 738..739 "p"
+    space/whitespace 739..740 " "
+    text/name 740..741 "i"
+    text/right_paren 741..742 ")"
+    text/right_paren 742..743 ")"
+    space/whitespace 743..744 " "
+    text/name 744..747 "vec"
+    text/right_paren 747..748 ")"
+    space/newline 748..749 "\n"
+    space/newline 749..750 "\n"
+    space/whitespace 750..752 "  "
+    text/name 752..757 "stuck"
+    space/whitespace 757..758 " "
+    text/colon 758..759 ":"
+    space/whitespace 759..760 " "
+    text/name 760..762 "hd"
+    space/whitespace 762..763 " "
+    text/name 763..766 "\xe2\x89\xa1"
+    space/whitespace 766..767 " "
+    text/name 767..771 "true"
+    space/newline 771..772 "\n"
+    space/whitespace 772..774 "  "
+    text/name 774..779 "stuck"
+    space/whitespace 779..780 " "
+    text/equals 780..781 "="
+    space/whitespace 781..782 " "
+    text/name 782..786 "refl"
+    space/newline 786..787 "\n"
+concrete
+  preamble
+    pragma anchor 0..25
+  module_header
+    name/ident 170..211
+  open_import anchor 358..362
+    module/ident 370..387
+  open_import anchor 388..392
+    module/ident 400..416
+  open_import anchor 417..421
+    module/ident 429..458
+  open_import anchor 459..463
+    module/ident 471..504
+  open_import anchor 505..509
+    module/ident 517..560
+  module anchor 562..568
+    binding explicit
+      name 572..573
+      type/ident 576..579
+    binding explicit
+      name 582..583
+      type/raw_app 586..593
+        argument/ident 586..587
+        argument/ident 588..591
+        argument/literal 592..593
+    signature explicit anchor 603..606
+      name 603..606
+      type/raw_app 609..619
+        argument/ident 609..612
+        argument/ident 613..617
+        argument/ident 618..619
+    clause anchor 622..625
+      lhs/ident 622..625
+      rhs/raw_app 628..681
+        argument/ident 628..637
+        argument/paren 638..667
+          body/lambda 639..666
+            binding explicit
+              name 642..643
+            body/raw_app 648..666
+              argument/ident 648..651
+              argument/ident 652..656
+              argument/paren 657..666
+                body/raw_app 658..665
+                  argument/ident 658..659
+                  argument/paren 660..665
+                    body/raw_app 661..664
+                      argument/ident 661..662
+                      argument/ident 663..664
+        argument/paren 668..681
+          body/raw_app 669..680
+            argument/ident 669..673
+            argument/ident 674..677
+            argument/ident 678..680
+    signature explicit anchor 685..687
+      name 685..687
+      type/ident 690..694
+    clause anchor 697..699
+      lhs/ident 697..699
+      rhs/raw_app 702..748
+        argument/ident 702..706
+        argument/paren 707..748
+          body/raw_app 708..747
+            argument/ident 708..717
+            argument/paren 718..743
+              body/lambda 719..742
+                binding explicit
+                  name 722..723
+                body/raw_app 728..742
+                  argument/ident 728..731
+                  argument/ident 732..736
+                  argument/paren 737..742
+                    body/raw_app 738..741
+                      argument/ident 738..739
+                      argument/ident 740..741
+            argument/ident 744..747
+    signature explicit anchor 752..757
+      name 752..757
+      type/raw_app 760..771
+        argument/ident 760..762
+        argument/ident 763..766
+        argument/ident 767..771
+    clause anchor 774..779
+      lhs/ident 774..779
+      rhs/ident 782..786

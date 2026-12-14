@@ -1,0 +1,149 @@
+== features/ch47_two_level/ex03_fibrant_uip.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..480
+    comment/pragma 0..39 "{-# OPTIONS --two-level --without-K #-}"
+    space/newline 39..40 "\n"
+    comment/line_comment 40..77 "-- feature: two-level/strict-equality"
+    space/newline 77..78 "\n"
+    comment/line_comment 78..95 "-- expect: reject"
+    space/newline 95..96 "\n"
+    comment/line_comment 96..175 "-- agda-error: I'm not sure if there should be a case for the constructor refl,"
+    space/newline 175..176 "\n"
+    text/keyword 176..182 "module"
+    space/whitespace 182..183 " "
+    text/name 183..197 "ch47_two_level"
+    text/dot 197..198 "."
+    text/name 198..214 "ex03_fibrant_uip"
+    space/whitespace 214..215 " "
+    text/keyword 215..220 "where"
+    space/newline 220..221 "\n"
+    space/newline 221..222 "\n"
+    comment/line_comment 222..286 "-- The same proof for the inner equality needs K, so --without-K"
+    space/newline 286..287 "\n"
+    comment/line_comment 287..301 "-- rejects it."
+    space/newline 301..302 "\n"
+    space/newline 302..303 "\n"
+    text/keyword 303..307 "open"
+    space/whitespace 307..308 " "
+    text/keyword 308..314 "import"
+    space/whitespace 314..315 " "
+    text/name 315..319 "Agda"
+    text/dot 319..320 "."
+    text/name 320..329 "Primitive"
+    space/newline 329..330 "\n"
+    text/keyword 330..334 "open"
+    space/whitespace 334..335 " "
+    text/keyword 335..341 "import"
+    space/whitespace 341..342 " "
+    text/name 342..356 "ch47_two_level"
+    text/dot 356..357 "."
+    text/name 357..379 "ex02_strict_equalities"
+    space/newline 379..380 "\n"
+    space/newline 380..381 "\n"
+    text/name 381..389 "uipInner"
+    space/whitespace 389..390 " "
+    text/colon 390..391 ":"
+    space/whitespace 391..392 " "
+    text/left_brace 392..393 "{"
+    text/name 393..394 "a"
+    space/whitespace 394..395 " "
+    text/colon 395..396 ":"
+    space/whitespace 396..397 " "
+    text/name 397..402 "Level"
+    text/right_brace 402..403 "}"
+    space/whitespace 403..404 " "
+    text/left_brace 404..405 "{"
+    text/name 405..406 "A"
+    space/whitespace 406..407 " "
+    text/colon 407..408 ":"
+    space/whitespace 408..409 " "
+    text/name 409..412 "Set"
+    space/whitespace 412..413 " "
+    text/name 413..414 "a"
+    text/right_brace 414..415 "}"
+    space/whitespace 415..416 " "
+    text/left_brace 416..417 "{"
+    text/name 417..418 "x"
+    space/whitespace 418..419 " "
+    text/name 419..420 "y"
+    space/whitespace 420..421 " "
+    text/colon 421..422 ":"
+    space/whitespace 422..423 " "
+    text/name 423..424 "A"
+    text/right_brace 424..425 "}"
+    space/whitespace 425..426 " "
+    text/left_paren 426..427 "("
+    text/name 427..428 "p"
+    space/whitespace 428..429 " "
+    text/name 429..430 "q"
+    space/whitespace 430..431 " "
+    text/colon 431..432 ":"
+    space/whitespace 432..433 " "
+    text/name 433..434 "x"
+    space/whitespace 434..435 " "
+    text/name 435..438 "\xe2\x89\xa1"
+    space/whitespace 438..439 " "
+    text/name 439..440 "y"
+    text/right_paren 440..441 ")"
+    space/whitespace 441..442 " "
+    text/arrow 442..445 "\xe2\x86\x92"
+    space/whitespace 445..446 " "
+    text/name 446..447 "p"
+    space/whitespace 447..448 " "
+    text/name 448..451 "\xe2\x89\xa1"
+    space/whitespace 451..452 " "
+    text/name 452..453 "q"
+    space/newline 453..454 "\n"
+    text/name 454..462 "uipInner"
+    space/whitespace 462..463 " "
+    text/name 463..467 "refl"
+    space/whitespace 467..468 " "
+    text/name 468..472 "refl"
+    space/whitespace 472..473 " "
+    text/equals 473..474 "="
+    space/whitespace 474..475 " "
+    text/name 475..479 "refl"
+    space/newline 479..480 "\n"
+concrete
+  preamble
+    pragma anchor 0..39
+  module_header
+    name/ident 183..214
+  open_import anchor 303..307
+    module/ident 315..329
+  open_import anchor 330..334
+    module/ident 342..379
+  signature explicit anchor 381..389
+    name 381..389
+    type/pi 392..453
+      binding implicit
+        name 393..394
+        type/ident 397..402
+      binding implicit
+        name 405..406
+        type/raw_app 409..414
+          argument/ident 409..412
+          argument/ident 413..414
+      binding implicit
+        name 417..418
+        name 419..420
+        type/ident 423..424
+      binding explicit
+        name 427..428
+        name 429..430
+        type/raw_app 433..440
+          argument/ident 433..434
+          argument/ident 435..438
+          argument/ident 439..440
+      body/raw_app 446..453
+        argument/ident 446..447
+        argument/ident 448..451
+        argument/ident 452..453
+  clause anchor 454..462
+    lhs/raw_app 454..472
+      argument/ident 454..462
+      argument/ident 463..467
+      argument/ident 468..472
+    rhs/ident 475..479

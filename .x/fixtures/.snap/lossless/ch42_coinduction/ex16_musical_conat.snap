@@ -1,0 +1,170 @@
+== features/ch42_coinduction/ex16_musical_conat.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..515
+    comment/pragma 0..29 "{-# OPTIONS --guardedness #-}"
+    space/newline 29..30 "\n"
+    comment/line_comment 30..61 "-- feature: coinduction/musical"
+    space/newline 61..62 "\n"
+    comment/line_comment 62..79 "-- expect: accept"
+    space/newline 79..80 "\n"
+    text/keyword 80..86 "module"
+    space/whitespace 86..87 " "
+    text/name 87..103 "ch42_coinduction"
+    text/dot 103..104 "."
+    text/name 104..122 "ex16_musical_conat"
+    space/whitespace 122..123 " "
+    text/keyword 123..128 "where"
+    space/newline 128..129 "\n"
+    space/newline 129..130 "\n"
+    comment/line_comment 130..201 "-- Old-style coinduction marks coinductive occurrences with \xe2\x88\x9e. A call"
+    space/newline 201..202 "\n"
+    comment/line_comment 202..274 "-- under the delay operator \xe2\x99\xaf is guarded, and \xe2\x99\xad forces a suspension."
+    space/newline 274..275 "\n"
+    space/newline 275..276 "\n"
+    text/keyword 276..280 "open"
+    space/whitespace 280..281 " "
+    text/keyword 281..287 "import"
+    space/whitespace 287..288 " "
+    text/name 288..292 "Agda"
+    text/dot 292..293 "."
+    text/name 293..300 "Builtin"
+    text/dot 300..301 "."
+    text/name 301..312 "Coinduction"
+    space/newline 312..313 "\n"
+    space/newline 313..314 "\n"
+    text/keyword 314..318 "data"
+    space/whitespace 318..319 " "
+    text/name 319..324 "Co\xe2\x84\x95"
+    space/whitespace 324..325 " "
+    text/colon 325..326 ":"
+    space/whitespace 326..327 " "
+    text/name 327..330 "Set"
+    space/whitespace 330..331 " "
+    text/keyword 331..336 "where"
+    space/newline 336..337 "\n"
+    space/whitespace 337..339 "  "
+    text/name 339..343 "zero"
+    space/whitespace 343..344 " "
+    text/colon 344..345 ":"
+    space/whitespace 345..346 " "
+    text/name 346..351 "Co\xe2\x84\x95"
+    space/newline 351..352 "\n"
+    space/whitespace 352..354 "  "
+    text/name 354..357 "suc"
+    space/whitespace 357..359 "  "
+    text/colon 359..360 ":"
+    space/whitespace 360..361 " "
+    text/name 361..364 "\xe2\x88\x9e"
+    space/whitespace 364..365 " "
+    text/name 365..370 "Co\xe2\x84\x95"
+    space/whitespace 370..371 " "
+    text/arrow 371..374 "\xe2\x86\x92"
+    space/whitespace 374..375 " "
+    text/name 375..380 "Co\xe2\x84\x95"
+    space/newline 380..381 "\n"
+    space/newline 381..382 "\n"
+    text/name 382..390 "infinity"
+    space/whitespace 390..391 " "
+    text/colon 391..392 ":"
+    space/whitespace 392..393 " "
+    text/name 393..398 "Co\xe2\x84\x95"
+    space/newline 398..399 "\n"
+    text/name 399..407 "infinity"
+    space/whitespace 407..408 " "
+    text/equals 408..409 "="
+    space/whitespace 409..410 " "
+    text/name 410..413 "suc"
+    space/whitespace 413..414 " "
+    text/left_paren 414..415 "("
+    text/name 415..418 "\xe2\x99\xaf"
+    space/whitespace 418..419 " "
+    text/name 419..427 "infinity"
+    text/right_paren 427..428 ")"
+    space/newline 428..429 "\n"
+    space/newline 429..430 "\n"
+    text/name 430..441 "predecessor"
+    space/whitespace 441..442 " "
+    text/colon 442..443 ":"
+    space/whitespace 443..444 " "
+    text/name 444..449 "Co\xe2\x84\x95"
+    space/whitespace 449..450 " "
+    text/arrow 450..453 "\xe2\x86\x92"
+    space/whitespace 453..454 " "
+    text/name 454..459 "Co\xe2\x84\x95"
+    space/newline 459..460 "\n"
+    text/name 460..471 "predecessor"
+    space/whitespace 471..472 " "
+    text/name 472..476 "zero"
+    space/whitespace 476..480 "    "
+    text/equals 480..481 "="
+    space/whitespace 481..482 " "
+    text/name 482..486 "zero"
+    space/newline 486..487 "\n"
+    text/name 487..498 "predecessor"
+    space/whitespace 498..499 " "
+    text/left_paren 499..500 "("
+    text/name 500..503 "suc"
+    space/whitespace 503..504 " "
+    text/name 504..505 "n"
+    text/right_paren 505..506 ")"
+    space/whitespace 506..507 " "
+    text/equals 507..508 "="
+    space/whitespace 508..509 " "
+    text/name 509..512 "\xe2\x99\xad"
+    space/whitespace 512..513 " "
+    text/name 513..514 "n"
+    space/newline 514..515 "\n"
+concrete
+  preamble
+    pragma anchor 0..29
+  module_header
+    name/ident 87..122
+  open_import anchor 276..280
+    module/ident 288..312
+  data anchor 314..318
+    name 319..324
+    type/ident 327..330
+    constructors
+      signature explicit anchor 339..343
+        name 339..343
+        type/ident 346..351
+      signature explicit anchor 354..357
+        name 354..357
+        type/arrow 361..380
+          domain/raw_app 361..370
+            argument/ident 361..364
+            argument/ident 365..370
+          codomain/ident 375..380
+  signature explicit anchor 382..390
+    name 382..390
+    type/ident 393..398
+  clause anchor 399..407
+    lhs/ident 399..407
+    rhs/raw_app 410..428
+      argument/ident 410..413
+      argument/paren 414..428
+        body/raw_app 415..427
+          argument/ident 415..418
+          argument/ident 419..427
+  signature explicit anchor 430..441
+    name 430..441
+    type/arrow 444..459
+      domain/ident 444..449
+      codomain/ident 454..459
+  clause anchor 460..471
+    lhs/raw_app 460..476
+      argument/ident 460..471
+      argument/ident 472..476
+    rhs/ident 482..486
+  clause anchor 487..498
+    lhs/raw_app 487..506
+      argument/ident 487..498
+      argument/paren 499..506
+        body/raw_app 500..505
+          argument/ident 500..503
+          argument/ident 504..505
+    rhs/raw_app 509..514
+      argument/ident 509..512
+      argument/ident 513..514

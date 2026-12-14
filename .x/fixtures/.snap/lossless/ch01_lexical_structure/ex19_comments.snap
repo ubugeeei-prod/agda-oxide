@@ -1,0 +1,142 @@
+== features/ch01_lexical_structure/ex19_comments.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..669
+    comment/line_comment 0..38 "-- feature: lexical_structure/comments"
+    space/newline 38..39 "\n"
+    comment/line_comment 39..56 "-- expect: accept"
+    space/newline 56..57 "\n"
+    comment/line_comment 57..132 "-- note: adapted from the Agda user manual (lexical-structure), MIT license"
+    space/newline 132..133 "\n"
+    text/keyword 133..139 "module"
+    space/whitespace 139..140 " "
+    text/name 140..162 "ch01_lexical_structure"
+    text/dot 162..163 "."
+    text/name 163..176 "ex19_comments"
+    space/whitespace 176..177 " "
+    text/keyword 177..182 "where"
+    space/newline 182..183 "\n"
+    space/newline 183..184 "\n"
+    comment/line_comment 184..258 "-- Line comments start with `--`; block comments `{- \xe2\x80\xa6 -}` nest; comment"
+    space/newline 258..259 "\n"
+    comment/line_comment 259..318 "-- markers inside a string literal are ordinary characters."
+    space/newline 318..319 "\n"
+    space/newline 319..320 "\n"
+    text/keyword 320..324 "open"
+    space/whitespace 324..325 " "
+    text/keyword 325..331 "import"
+    space/whitespace 331..332 " "
+    text/name 332..336 "Agda"
+    text/dot 336..337 "."
+    text/name 337..344 "Builtin"
+    text/dot 344..345 "."
+    text/name 345..351 "String"
+    space/newline 351..352 "\n"
+    text/keyword 352..356 "open"
+    space/whitespace 356..357 " "
+    text/keyword 357..363 "import"
+    space/whitespace 363..364 " "
+    text/name 364..368 "Agda"
+    text/dot 368..369 "."
+    text/name 369..376 "Builtin"
+    text/dot 376..377 "."
+    text/name 377..380 "Nat"
+    space/newline 380..381 "\n"
+    text/keyword 381..385 "open"
+    space/whitespace 385..386 " "
+    text/keyword 386..392 "import"
+    space/whitespace 392..393 " "
+    text/name 393..397 "Agda"
+    text/dot 397..398 "."
+    text/name 398..405 "Builtin"
+    text/dot 405..406 "."
+    text/name 406..414 "Equality"
+    space/newline 414..415 "\n"
+    space/newline 415..416 "\n"
+    comment/block_comment 416..455 "{- Here is a {- nested -}\n   comment -}"
+    space/newline 455..456 "\n"
+    text/name 456..457 "s"
+    space/whitespace 457..458 " "
+    text/colon 458..459 ":"
+    space/whitespace 459..460 " "
+    text/name 460..466 "String"
+    space/whitespace 466..467 " "
+    comment/line_comment 467..484 "--line comment {-"
+    space/newline 484..485 "\n"
+    text/name 485..486 "s"
+    space/whitespace 486..487 " "
+    text/equals 487..488 "="
+    space/whitespace 488..489 " "
+    text/string 489..510 "\"{- not a comment -}\""
+    space/newline 510..511 "\n"
+    space/newline 511..512 "\n"
+    text/name 512..518 "length"
+    space/whitespace 518..519 " "
+    text/colon 519..520 ":"
+    space/whitespace 520..521 " "
+    text/name 521..537 "primStringToList"
+    space/whitespace 537..538 " "
+    text/name 538..539 "s"
+    space/whitespace 539..540 " "
+    text/name 540..543 "\xe2\x89\xa1"
+    space/whitespace 543..544 " "
+    text/name 544..560 "primStringToList"
+    space/whitespace 560..561 " "
+    text/string 561..582 "\"{- not a comment -}\""
+    space/newline 582..583 "\n"
+    text/name 583..589 "length"
+    space/whitespace 589..590 " "
+    text/equals 590..591 "="
+    space/whitespace 591..592 " "
+    text/name 592..596 "refl"
+    space/newline 596..597 "\n"
+    space/newline 597..598 "\n"
+    text/name 598..599 "n"
+    space/whitespace 599..600 " "
+    text/colon 600..601 ":"
+    space/whitespace 601..602 " "
+    text/name 602..605 "Nat"
+    space/whitespace 605..606 " "
+    comment/block_comment 606..632 "{- inline block comment -}"
+    space/whitespace 632..633 " "
+    comment/line_comment 633..662 "-- followed by a line comment"
+    space/newline 662..663 "\n"
+    text/name 663..664 "n"
+    space/whitespace 664..665 " "
+    text/equals 665..666 "="
+    space/whitespace 666..667 " "
+    text/decimal 667..668 "1"
+    space/newline 668..669 "\n"
+concrete
+  module_header
+    name/ident 140..176
+  open_import anchor 320..324
+    module/ident 332..351
+  open_import anchor 352..356
+    module/ident 364..380
+  open_import anchor 381..385
+    module/ident 393..414
+  signature explicit anchor 456..457
+    name 456..457
+    type/ident 460..466
+  clause anchor 485..486
+    lhs/ident 485..486
+    rhs/literal 489..510
+  signature explicit anchor 512..518
+    name 512..518
+    type/raw_app 521..582
+      argument/ident 521..537
+      argument/ident 538..539
+      argument/ident 540..543
+      argument/ident 544..560
+      argument/literal 561..582
+  clause anchor 583..589
+    lhs/ident 583..589
+    rhs/ident 592..596
+  signature explicit anchor 598..599
+    name 598..599
+    type/ident 602..605
+  clause anchor 663..664
+    lhs/ident 663..664
+    rhs/literal 667..668

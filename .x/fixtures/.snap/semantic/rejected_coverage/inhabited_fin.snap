@@ -1,0 +1,3 @@
+== rejected/coverage/inhabited_fin.agda
+exit 1
+rejected/coverage/inhabited_fin.agda:16:7: typing: this pattern is not absurd: the constructor fzero applies

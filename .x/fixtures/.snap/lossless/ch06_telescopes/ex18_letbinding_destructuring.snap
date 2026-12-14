@@ -1,0 +1,219 @@
+== features/ch06_telescopes/ex18_letbinding_destructuring.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..629
+    comment/line_comment 0..49 "-- feature: telescopes/let bindings in telescopes"
+    space/newline 49..50 "\n"
+    comment/line_comment 50..67 "-- expect: accept"
+    space/newline 67..68 "\n"
+    comment/line_comment 68..146 "-- note: adapted from the Agda user manual (telescopes.lagda.rst), MIT license"
+    space/newline 146..147 "\n"
+    comment/line_comment 147..205 "-- note: Copyright (c) 2005-2025 remains with the authors."
+    space/newline 205..206 "\n"
+    text/keyword 206..212 "module"
+    space/whitespace 212..213 " "
+    text/name 213..228 "ch06_telescopes"
+    text/dot 228..229 "."
+    text/name 229..258 "ex18_letbinding_destructuring"
+    space/whitespace 258..259 " "
+    text/keyword 259..264 "where"
+    space/newline 264..265 "\n"
+    space/newline 265..266 "\n"
+    comment/line_comment 266..336 "-- Any valid let binding may appear in a telescope, including one that"
+    space/newline 336..337 "\n"
+    comment/line_comment 337..360 "-- matches on a record."
+    space/newline 360..361 "\n"
+    space/newline 361..362 "\n"
+    text/keyword 362..366 "open"
+    space/whitespace 366..367 " "
+    text/keyword 367..373 "import"
+    space/whitespace 373..374 " "
+    text/name 374..378 "Agda"
+    text/dot 378..379 "."
+    text/name 379..386 "Builtin"
+    text/dot 386..387 "."
+    text/name 387..391 "Bool"
+    space/newline 391..392 "\n"
+    text/keyword 392..396 "open"
+    space/whitespace 396..397 " "
+    text/keyword 397..403 "import"
+    space/whitespace 403..404 " "
+    text/name 404..408 "Agda"
+    text/dot 408..409 "."
+    text/name 409..416 "Builtin"
+    text/dot 416..417 "."
+    text/name 417..420 "Nat"
+    space/newline 420..421 "\n"
+    space/newline 421..422 "\n"
+    text/keyword 422..428 "record"
+    space/whitespace 428..429 " "
+    text/name 429..433 "_\xc3\x97_"
+    space/whitespace 433..434 " "
+    text/left_paren 434..435 "("
+    text/name 435..436 "A"
+    space/whitespace 436..437 " "
+    text/name 437..438 "B"
+    space/whitespace 438..439 " "
+    text/colon 439..440 ":"
+    space/whitespace 440..441 " "
+    text/name 441..444 "Set"
+    text/right_paren 444..445 ")"
+    space/whitespace 445..446 " "
+    text/colon 446..447 ":"
+    space/whitespace 447..448 " "
+    text/name 448..451 "Set"
+    space/whitespace 451..452 " "
+    text/keyword 452..457 "where"
+    space/newline 457..458 "\n"
+    space/whitespace 458..460 "  "
+    text/keyword 460..471 "constructor"
+    space/whitespace 471..472 " "
+    text/name 472..475 "_,_"
+    space/newline 475..476 "\n"
+    space/whitespace 476..478 "  "
+    text/keyword 478..483 "field"
+    space/newline 483..484 "\n"
+    space/whitespace 484..488 "    "
+    text/name 488..491 "fst"
+    space/whitespace 491..492 " "
+    text/colon 492..493 ":"
+    space/whitespace 493..494 " "
+    text/name 494..495 "A"
+    space/newline 495..496 "\n"
+    space/whitespace 496..500 "    "
+    text/name 500..503 "snd"
+    space/whitespace 503..504 " "
+    text/colon 504..505 ":"
+    space/whitespace 505..506 " "
+    text/name 506..507 "B"
+    space/newline 507..508 "\n"
+    space/newline 508..509 "\n"
+    text/keyword 509..518 "postulate"
+    space/newline 518..519 "\n"
+    space/whitespace 519..521 "  "
+    text/name 521..527 "IsTrue"
+    space/whitespace 527..528 " "
+    text/colon 528..529 ":"
+    space/whitespace 529..530 " "
+    text/name 530..534 "Bool"
+    space/whitespace 534..535 " "
+    text/arrow 535..538 "\xe2\x86\x92"
+    space/whitespace 538..539 " "
+    text/name 539..542 "Set"
+    space/newline 542..543 "\n"
+    space/whitespace 543..545 "  "
+    text/name 545..546 "h"
+    space/whitespace 546..547 " "
+    text/colon 547..548 ":"
+    space/whitespace 548..549 " "
+    text/left_paren 549..550 "("
+    text/name 550..551 "f"
+    space/whitespace 551..552 " "
+    text/colon 552..553 ":"
+    space/whitespace 553..554 " "
+    text/name 554..557 "Nat"
+    space/whitespace 557..558 " "
+    text/arrow 558..561 "\xe2\x86\x92"
+    space/whitespace 561..562 " "
+    text/name 562..566 "Bool"
+    space/whitespace 566..567 " "
+    text/name 567..569 "\xc3\x97"
+    space/whitespace 569..570 " "
+    text/name 570..574 "Bool"
+    text/right_paren 574..575 ")"
+    space/whitespace 575..576 " "
+    text/left_paren 576..577 "("
+    text/keyword 577..580 "let"
+    space/whitespace 580..581 " "
+    text/left_paren 581..582 "("
+    text/name 582..584 "x0"
+    space/whitespace 584..585 " "
+    text/name 585..586 ","
+    space/whitespace 586..587 " "
+    text/name 587..589 "y0"
+    text/right_paren 589..590 ")"
+    space/whitespace 590..591 " "
+    text/equals 591..592 "="
+    space/whitespace 592..593 " "
+    text/name 593..594 "f"
+    space/whitespace 594..595 " "
+    text/decimal 595..596 "0"
+    text/right_paren 596..597 ")"
+    space/whitespace 597..598 " "
+    text/left_paren 598..599 "("
+    text/name 599..601 "tx"
+    space/whitespace 601..602 " "
+    text/colon 602..603 ":"
+    space/whitespace 603..604 " "
+    text/name 604..610 "IsTrue"
+    space/whitespace 610..611 " "
+    text/name 611..613 "x0"
+    text/right_paren 613..614 ")"
+    space/whitespace 614..615 " "
+    text/arrow 615..618 "\xe2\x86\x92"
+    space/whitespace 618..619 " "
+    text/name 619..625 "IsTrue"
+    space/whitespace 625..626 " "
+    text/name 626..628 "y0"
+    space/newline 628..629 "\n"
+concrete
+  module_header
+    name/ident 213..258
+  open_import anchor 362..366
+    module/ident 374..391
+  open_import anchor 392..396
+    module/ident 404..420
+  record anchor 422..428
+    name 429..433
+    binding explicit
+      name 435..436
+      name 437..438
+      type/ident 441..444
+    type/ident 448..451
+    record_body
+      record_constructor anchor 460..471
+        name 472..475
+      block field anchor 478..483
+        signature explicit anchor 488..491
+          name 488..491
+          type/ident 494..495
+        signature explicit anchor 500..503
+          name 500..503
+          type/ident 506..507
+  block postulate anchor 509..518
+    signature explicit anchor 521..527
+      name 521..527
+      type/arrow 530..542
+        domain/ident 530..534
+        codomain/ident 539..542
+    signature explicit anchor 545..546
+      name 545..546
+      type/pi 549..628
+        binding explicit
+          name 550..551
+          type/arrow 554..574
+            domain/ident 554..557
+            codomain/raw_app 562..574
+              argument/ident 562..566
+              argument/ident 567..569
+              argument/ident 570..574
+        body/let 576..628
+          clause anchor 581..582
+            lhs/paren 581..590
+              body/raw_app 582..589
+                argument/ident 582..584
+                argument/ident 585..586
+                argument/ident 587..589
+            rhs/raw_app 593..596
+              argument/ident 593..594
+              argument/literal 595..596
+          body/pi 598..628
+            binding explicit
+              name 599..601
+              type/raw_app 604..613
+                argument/ident 604..610
+                argument/ident 611..613
+            body/raw_app 619..628
+              argument/ident 619..625
+              argument/ident 626..628

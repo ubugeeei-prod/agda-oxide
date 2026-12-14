@@ -1,0 +1,28 @@
+== features/ch41_pragmas/ex13_options_unknown.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..194
+    comment/pragma 0..32 "{-# OPTIONS --no-such-option #-}"
+    space/newline 32..33 "\n"
+    comment/line_comment 33..60 "-- feature: pragmas/options"
+    space/newline 60..61 "\n"
+    comment/line_comment 61..78 "-- expect: reject"
+    space/newline 78..79 "\n"
+    comment/line_comment 79..107 "-- agda-error: [OptionError]"
+    space/newline 107..108 "\n"
+    comment/line_comment 108..146 "-- An unrecognised option is an error."
+    space/newline 146..147 "\n"
+    text/keyword 147..153 "module"
+    space/whitespace 153..154 " "
+    text/name 154..166 "ch41_pragmas"
+    text/dot 166..167 "."
+    text/name 167..187 "ex13_options_unknown"
+    space/whitespace 187..188 " "
+    text/keyword 188..193 "where"
+    space/newline 193..194 "\n"
+concrete
+  preamble
+    pragma anchor 0..32
+  module_header
+    name/ident 154..187

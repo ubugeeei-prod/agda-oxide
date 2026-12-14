@@ -1,0 +1,189 @@
+== features/ch24_copatterns/ex10_dependent_mismatch.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..442
+    comment/line_comment 0..30 "-- feature: copatterns/records"
+    space/newline 30..31 "\n"
+    comment/line_comment 31..48 "-- expect: reject"
+    space/newline 48..49 "\n"
+    comment/line_comment 49..78 "-- agda-error: [UnequalTerms]"
+    space/newline 78..79 "\n"
+    comment/line_comment 79..149 "-- The dependent field must agree with the earlier field's definition."
+    space/newline 149..150 "\n"
+    text/keyword 150..156 "module"
+    space/whitespace 156..157 " "
+    text/name 157..172 "ch24_copatterns"
+    text/dot 172..173 "."
+    text/name 173..196 "ex10_dependent_mismatch"
+    space/whitespace 196..197 " "
+    text/keyword 197..202 "where"
+    space/newline 202..203 "\n"
+    space/newline 203..204 "\n"
+    text/keyword 204..208 "open"
+    space/whitespace 208..209 " "
+    text/keyword 209..215 "import"
+    space/whitespace 215..216 " "
+    text/name 216..220 "Agda"
+    text/dot 220..221 "."
+    text/name 221..228 "Builtin"
+    text/dot 228..229 "."
+    text/name 229..232 "Nat"
+    space/newline 232..233 "\n"
+    text/keyword 233..237 "open"
+    space/whitespace 237..238 " "
+    text/keyword 238..244 "import"
+    space/whitespace 244..245 " "
+    text/name 245..249 "Agda"
+    text/dot 249..250 "."
+    text/name 250..257 "Builtin"
+    text/dot 257..258 "."
+    text/name 258..266 "Equality"
+    space/newline 266..267 "\n"
+    space/newline 267..268 "\n"
+    text/keyword 268..274 "record"
+    space/whitespace 274..275 " "
+    text/name 275..277 "\xce\xa3"
+    space/whitespace 277..278 " "
+    text/left_paren 278..279 "("
+    text/name 279..280 "A"
+    space/whitespace 280..281 " "
+    text/colon 281..282 ":"
+    space/whitespace 282..283 " "
+    text/name 283..286 "Set"
+    text/right_paren 286..287 ")"
+    space/whitespace 287..288 " "
+    text/left_paren 288..289 "("
+    text/name 289..290 "B"
+    space/whitespace 290..291 " "
+    text/colon 291..292 ":"
+    space/whitespace 292..293 " "
+    text/name 293..294 "A"
+    space/whitespace 294..295 " "
+    text/arrow 295..298 "\xe2\x86\x92"
+    space/whitespace 298..299 " "
+    text/name 299..302 "Set"
+    text/right_paren 302..303 ")"
+    space/whitespace 303..304 " "
+    text/colon 304..305 ":"
+    space/whitespace 305..306 " "
+    text/name 306..309 "Set"
+    space/whitespace 309..310 " "
+    text/keyword 310..315 "where"
+    space/newline 315..316 "\n"
+    space/whitespace 316..318 "  "
+    text/keyword 318..323 "field"
+    space/newline 323..324 "\n"
+    space/whitespace 324..328 "    "
+    text/name 328..331 "fst"
+    space/whitespace 331..332 " "
+    text/colon 332..333 ":"
+    space/whitespace 333..334 " "
+    text/name 334..335 "A"
+    space/newline 335..336 "\n"
+    space/whitespace 336..340 "    "
+    text/name 340..343 "snd"
+    space/whitespace 343..344 " "
+    text/colon 344..345 ":"
+    space/whitespace 345..346 " "
+    text/name 346..347 "B"
+    space/whitespace 347..348 " "
+    text/name 348..351 "fst"
+    space/newline 351..352 "\n"
+    space/newline 352..353 "\n"
+    text/keyword 353..357 "open"
+    space/whitespace 357..358 " "
+    text/name 358..360 "\xce\xa3"
+    space/newline 360..361 "\n"
+    space/newline 361..362 "\n"
+    text/name 362..372 "two-is-two"
+    space/whitespace 372..373 " "
+    text/colon 373..374 ":"
+    space/whitespace 374..375 " "
+    text/name 375..377 "\xce\xa3"
+    space/whitespace 377..378 " "
+    text/name 378..381 "Nat"
+    space/whitespace 381..382 " "
+    text/left_paren 382..383 "("
+    text/lambda 383..385 "\xce\xbb"
+    space/whitespace 385..386 " "
+    text/name 386..387 "n"
+    space/whitespace 387..388 " "
+    text/arrow 388..391 "\xe2\x86\x92"
+    space/whitespace 391..392 " "
+    text/name 392..393 "n"
+    space/whitespace 393..394 " "
+    text/name 394..397 "\xe2\x89\xa1"
+    space/whitespace 397..398 " "
+    text/decimal 398..399 "2"
+    text/right_paren 399..400 ")"
+    space/newline 400..401 "\n"
+    text/name 401..404 "fst"
+    space/whitespace 404..405 " "
+    text/name 405..415 "two-is-two"
+    space/whitespace 415..416 " "
+    text/equals 416..417 "="
+    space/whitespace 417..418 " "
+    text/decimal 418..419 "3"
+    space/newline 419..420 "\n"
+    text/name 420..423 "snd"
+    space/whitespace 423..424 " "
+    text/name 424..434 "two-is-two"
+    space/whitespace 434..435 " "
+    text/equals 435..436 "="
+    space/whitespace 436..437 " "
+    text/name 437..441 "refl"
+    space/newline 441..442 "\n"
+concrete
+  module_header
+    name/ident 157..196
+  open_import anchor 204..208
+    module/ident 216..232
+  open_import anchor 233..237
+    module/ident 245..266
+  record anchor 268..274
+    name 275..277
+    binding explicit
+      name 279..280
+      type/ident 283..286
+    binding explicit
+      name 289..290
+      type/arrow 293..302
+        domain/ident 293..294
+        codomain/ident 299..302
+    type/ident 306..309
+    record_body
+      block field anchor 318..323
+        signature explicit anchor 328..331
+          name 328..331
+          type/ident 334..335
+        signature explicit anchor 340..343
+          name 340..343
+          type/raw_app 346..351
+            argument/ident 346..347
+            argument/ident 348..351
+  open anchor 353..357
+    module/ident 358..360
+  signature explicit anchor 362..372
+    name 362..372
+    type/raw_app 375..400
+      argument/ident 375..377
+      argument/ident 378..381
+      argument/paren 382..400
+        body/lambda 383..399
+          binding explicit
+            name 386..387
+          body/raw_app 392..399
+            argument/ident 392..393
+            argument/ident 394..397
+            argument/literal 398..399
+  clause anchor 401..404
+    lhs/raw_app 401..415
+      argument/ident 401..404
+      argument/ident 405..415
+    rhs/literal 418..419
+  clause anchor 420..423
+    lhs/raw_app 420..434
+      argument/ident 420..423
+      argument/ident 424..434
+    rhs/ident 437..441

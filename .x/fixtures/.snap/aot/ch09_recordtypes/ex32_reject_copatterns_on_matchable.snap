@@ -1,0 +1,3 @@
+== features/ch09_recordtypes/ex32_reject_copatterns_on_matchable.agda
+exit 1
+features/ch09_recordtypes/ex32_reject_copatterns_on_matchable.agda:21:3: typing: Copattern matching is disabled for record Rec

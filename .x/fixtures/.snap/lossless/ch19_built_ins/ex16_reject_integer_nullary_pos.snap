@@ -1,0 +1,88 @@
+== features/ch19_built_ins/ex16_reject_integer_nullary_pos.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..406
+    comment/line_comment 0..30 "-- feature: built_ins/integers"
+    space/newline 30..31 "\n"
+    comment/line_comment 31..48 "-- expect: reject"
+    space/newline 48..49 "\n"
+    comment/line_comment 49..83 "-- agda-error: \xe2\x84\xa4 !=< Nat \xe2\x86\x92 \xe2\x84\xa4"
+    space/newline 83..84 "\n"
+    text/keyword 84..90 "module"
+    space/whitespace 90..91 " "
+    text/name 91..105 "ch19_built_ins"
+    text/dot 105..106 "."
+    text/name 106..137 "ex16_reject_integer_nullary_pos"
+    space/whitespace 137..138 " "
+    text/keyword 138..143 "where"
+    space/newline 143..144 "\n"
+    space/newline 144..145 "\n"
+    comment/line_comment 145..222 "-- `INTEGERPOS` must be a constructor `Nat \xe2\x86\x92 Int`; a nullary constructor is"
+    space/newline 222..223 "\n"
+    comment/line_comment 223..242 "-- the wrong shape."
+    space/newline 242..243 "\n"
+    space/newline 243..244 "\n"
+    text/keyword 244..248 "open"
+    space/whitespace 248..249 " "
+    text/keyword 249..255 "import"
+    space/whitespace 255..256 " "
+    text/name 256..260 "Agda"
+    text/dot 260..261 "."
+    text/name 261..268 "Builtin"
+    text/dot 268..269 "."
+    text/name 269..272 "Nat"
+    space/newline 272..273 "\n"
+    space/newline 273..274 "\n"
+    text/keyword 274..278 "data"
+    space/whitespace 278..279 " "
+    text/name 279..282 "\xe2\x84\xa4"
+    space/whitespace 282..283 " "
+    text/colon 283..284 ":"
+    space/whitespace 284..285 " "
+    text/name 285..288 "Set"
+    space/whitespace 288..289 " "
+    text/keyword 289..294 "where"
+    space/newline 294..295 "\n"
+    space/whitespace 295..297 "  "
+    text/name 297..304 "zero\xe2\x84\xa4"
+    space/whitespace 304..306 "  "
+    text/colon 306..307 ":"
+    space/whitespace 307..308 " "
+    text/name 308..311 "\xe2\x84\xa4"
+    space/newline 311..312 "\n"
+    space/whitespace 312..314 "  "
+    text/name 314..320 "-[1+_]"
+    space/whitespace 320..321 " "
+    text/colon 321..322 ":"
+    space/whitespace 322..323 " "
+    text/name 323..326 "Nat"
+    space/whitespace 326..327 " "
+    text/arrow 327..330 "\xe2\x86\x92"
+    space/whitespace 330..331 " "
+    text/name 331..334 "\xe2\x84\xa4"
+    space/newline 334..335 "\n"
+    space/newline 335..336 "\n"
+    comment/pragma 336..370 "{-# BUILTIN INTEGER    \xe2\x84\xa4     #-}"
+    space/newline 370..371 "\n"
+    comment/pragma 371..405 "{-# BUILTIN INTEGERPOS zero\xe2\x84\xa4 #-}"
+    space/newline 405..406 "\n"
+concrete
+  module_header
+    name/ident 91..137
+  open_import anchor 244..248
+    module/ident 256..272
+  data anchor 274..278
+    name 279..282
+    type/ident 285..288
+    constructors
+      signature explicit anchor 297..304
+        name 297..304
+        type/ident 308..311
+      signature explicit anchor 314..320
+        name 314..320
+        type/arrow 323..334
+          domain/ident 323..326
+          codomain/ident 331..334
+  pragma anchor 336..370
+  pragma anchor 371..405

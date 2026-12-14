@@ -1,0 +1,102 @@
+== features/ch12_postulates/ex02_postulated_assumptions_stuck.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..383
+    comment/line_comment 0..35 "-- feature: postulates/general form"
+    space/newline 35..36 "\n"
+    comment/line_comment 36..53 "-- expect: accept"
+    space/newline 53..54 "\n"
+    text/keyword 54..60 "module"
+    space/whitespace 60..61 " "
+    text/name 61..76 "ch12_postulates"
+    text/dot 76..77 "."
+    text/name 77..110 "ex02_postulated_assumptions_stuck"
+    space/whitespace 110..111 " "
+    text/keyword 111..116 "where"
+    space/newline 116..117 "\n"
+    space/newline 117..118 "\n"
+    comment/line_comment 118..190 "-- A postulated function has no definition, so applications of it do not"
+    space/newline 190..191 "\n"
+    comment/line_comment 191..239 "-- compute, but they can still be used as terms."
+    space/newline 239..240 "\n"
+    space/newline 240..241 "\n"
+    text/keyword 241..245 "open"
+    space/whitespace 245..246 " "
+    text/keyword 246..252 "import"
+    space/whitespace 252..253 " "
+    text/name 253..257 "Agda"
+    text/dot 257..258 "."
+    text/name 258..265 "Builtin"
+    text/dot 265..266 "."
+    text/name 266..274 "Equality"
+    space/newline 274..275 "\n"
+    text/keyword 275..279 "open"
+    space/whitespace 279..280 " "
+    text/keyword 280..286 "import"
+    space/whitespace 286..287 " "
+    text/name 287..291 "Agda"
+    text/dot 291..292 "."
+    text/name 292..299 "Builtin"
+    text/dot 299..300 "."
+    text/name 300..303 "Nat"
+    space/newline 303..304 "\n"
+    space/newline 304..305 "\n"
+    text/keyword 305..314 "postulate"
+    space/newline 314..315 "\n"
+    space/whitespace 315..317 "  "
+    text/name 317..324 "mystery"
+    space/whitespace 324..325 " "
+    text/colon 325..326 ":"
+    space/whitespace 326..327 " "
+    text/name 327..330 "Nat"
+    space/whitespace 330..331 " "
+    text/arrow 331..334 "\xe2\x86\x92"
+    space/whitespace 334..335 " "
+    text/name 335..338 "Nat"
+    space/newline 338..339 "\n"
+    space/newline 339..340 "\n"
+    text/name 340..344 "same"
+    space/whitespace 344..345 " "
+    text/colon 345..346 ":"
+    space/whitespace 346..347 " "
+    text/name 347..354 "mystery"
+    space/whitespace 354..355 " "
+    text/decimal 355..356 "0"
+    space/whitespace 356..357 " "
+    text/name 357..360 "\xe2\x89\xa1"
+    space/whitespace 360..361 " "
+    text/name 361..368 "mystery"
+    space/whitespace 368..369 " "
+    text/decimal 369..370 "0"
+    space/newline 370..371 "\n"
+    text/name 371..375 "same"
+    space/whitespace 375..376 " "
+    text/equals 376..377 "="
+    space/whitespace 377..378 " "
+    text/name 378..382 "refl"
+    space/newline 382..383 "\n"
+concrete
+  module_header
+    name/ident 61..110
+  open_import anchor 241..245
+    module/ident 253..274
+  open_import anchor 275..279
+    module/ident 287..303
+  block postulate anchor 305..314
+    signature explicit anchor 317..324
+      name 317..324
+      type/arrow 327..338
+        domain/ident 327..330
+        codomain/ident 335..338
+  signature explicit anchor 340..344
+    name 340..344
+    type/raw_app 347..370
+      argument/ident 347..354
+      argument/literal 355..356
+      argument/ident 357..360
+      argument/ident 361..368
+      argument/literal 369..370
+  clause anchor 371..375
+    lhs/ident 371..375
+    rhs/ident 378..382

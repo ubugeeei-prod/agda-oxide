@@ -1,0 +1,169 @@
+== features/ch41_pragmas/ex10_not_projection_like.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..540
+    comment/line_comment 0..39 "-- feature: pragmas/not_projection_like"
+    space/newline 39..40 "\n"
+    comment/line_comment 40..57 "-- expect: accept"
+    space/newline 57..58 "\n"
+    comment/line_comment 58..128 "-- NOT_PROJECTION_LIKE turns off projection-likeness for one function,"
+    space/newline 128..129 "\n"
+    comment/line_comment 129..153 "-- after its definition."
+    space/newline 153..154 "\n"
+    comment/line_comment 154..219 "-- note: adapted from the Agda user manual (pragmas), MIT license"
+    space/newline 219..220 "\n"
+    text/keyword 220..226 "module"
+    space/whitespace 226..227 " "
+    text/name 227..239 "ch41_pragmas"
+    text/dot 239..240 "."
+    text/name 240..264 "ex10_not_projection_like"
+    space/whitespace 264..265 " "
+    text/keyword 265..270 "where"
+    space/newline 270..271 "\n"
+    space/newline 271..272 "\n"
+    text/keyword 272..276 "open"
+    space/whitespace 276..277 " "
+    text/keyword 277..283 "import"
+    space/whitespace 283..284 " "
+    text/name 284..288 "Agda"
+    text/dot 288..289 "."
+    text/name 289..296 "Builtin"
+    text/dot 296..297 "."
+    text/name 297..301 "Bool"
+    space/newline 301..302 "\n"
+    text/keyword 302..306 "open"
+    space/whitespace 306..307 " "
+    text/keyword 307..313 "import"
+    space/whitespace 313..314 " "
+    text/name 314..318 "Agda"
+    text/dot 318..319 "."
+    text/name 319..326 "Builtin"
+    text/dot 326..327 "."
+    text/name 327..330 "Nat"
+    space/newline 330..331 "\n"
+    space/newline 331..332 "\n"
+    text/keyword 332..338 "record"
+    space/whitespace 338..339 " "
+    text/name 339..340 "P"
+    space/whitespace 340..341 " "
+    text/left_paren 341..342 "("
+    text/name 342..343 "n"
+    space/whitespace 343..344 " "
+    text/colon 344..345 ":"
+    space/whitespace 345..346 " "
+    text/name 346..349 "Nat"
+    text/right_paren 349..350 ")"
+    space/whitespace 350..351 " "
+    text/colon 351..352 ":"
+    space/whitespace 352..353 " "
+    text/name 353..356 "Set"
+    space/whitespace 356..357 " "
+    text/keyword 357..362 "where"
+    space/newline 362..363 "\n"
+    space/whitespace 363..365 "  "
+    text/keyword 365..370 "field"
+    space/whitespace 370..371 " "
+    text/name 371..379 "the-bool"
+    space/whitespace 379..380 " "
+    text/colon 380..381 ":"
+    space/whitespace 381..382 " "
+    text/name 382..386 "Bool"
+    space/newline 386..387 "\n"
+    space/newline 387..388 "\n"
+    text/keyword 388..392 "open"
+    space/whitespace 392..393 " "
+    text/name 393..394 "P"
+    space/newline 394..395 "\n"
+    space/newline 395..396 "\n"
+    text/name 396..411 "get-bool-from-p"
+    space/whitespace 411..412 " "
+    text/colon 412..413 ":"
+    space/whitespace 413..414 " "
+    text/left_paren 414..415 "("
+    text/name 415..416 "n"
+    space/whitespace 416..417 " "
+    text/colon 417..418 ":"
+    space/whitespace 418..419 " "
+    text/name 419..422 "Nat"
+    text/right_paren 422..423 ")"
+    space/whitespace 423..424 " "
+    text/left_instance 424..427 "\xe2\xa6\x83"
+    space/whitespace 427..428 " "
+    text/name 428..433 "has-p"
+    space/whitespace 433..434 " "
+    text/colon 434..435 ":"
+    space/whitespace 435..436 " "
+    text/name 436..437 "P"
+    space/whitespace 437..438 " "
+    text/name 438..439 "n"
+    space/whitespace 439..440 " "
+    text/right_instance 440..443 "\xe2\xa6\x84"
+    space/whitespace 443..444 " "
+    text/arrow 444..447 "\xe2\x86\x92"
+    space/whitespace 447..448 " "
+    text/name 448..452 "Bool"
+    space/newline 452..453 "\n"
+    text/name 453..468 "get-bool-from-p"
+    space/whitespace 468..469 " "
+    text/underscore 469..470 "_"
+    space/whitespace 470..471 " "
+    text/left_instance 471..474 "\xe2\xa6\x83"
+    space/whitespace 474..475 " "
+    text/name 475..476 "p"
+    space/whitespace 476..477 " "
+    text/right_instance 477..480 "\xe2\xa6\x84"
+    space/whitespace 480..481 " "
+    text/equals 481..482 "="
+    space/whitespace 482..483 " "
+    text/name 483..484 "p"
+    space/whitespace 484..485 " "
+    text/dot 485..486 "."
+    text/name 486..494 "the-bool"
+    space/newline 494..495 "\n"
+    space/newline 495..496 "\n"
+    comment/pragma 496..539 "{-# NOT_PROJECTION_LIKE get-bool-from-p #-}"
+    space/newline 539..540 "\n"
+concrete
+  module_header
+    name/ident 227..264
+  open_import anchor 272..276
+    module/ident 284..301
+  open_import anchor 302..306
+    module/ident 314..330
+  record anchor 332..338
+    name 339..340
+    binding explicit
+      name 342..343
+      type/ident 346..349
+    type/ident 353..356
+    record_body
+      block field anchor 365..370
+        signature explicit anchor 371..379
+          name 371..379
+          type/ident 382..386
+  open anchor 388..392
+    module/ident 393..394
+  signature explicit anchor 396..411
+    name 396..411
+    type/pi 414..452
+      binding explicit
+        name 415..416
+        type/ident 419..422
+      binding instance
+        name 428..433
+        type/raw_app 436..439
+          argument/ident 436..437
+          argument/ident 438..439
+      body/ident 448..452
+  clause anchor 453..468
+    lhs/raw_app 453..480
+      argument/ident 453..468
+      argument/underscore 469..470
+      argument/double_braces 471..480
+        body/ident 475..476
+    rhs/raw_app 483..494
+      argument/ident 483..484
+      argument/dot 485..494
+        body/ident 486..494
+  pragma anchor 496..539

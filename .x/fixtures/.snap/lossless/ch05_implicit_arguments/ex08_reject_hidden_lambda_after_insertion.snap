@@ -1,0 +1,83 @@
+== features/ch05_implicit_arguments/ex08_reject_hidden_lambda_after_insertion.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..436
+    comment/line_comment 0..40 "-- feature: implicit_arguments/insertion"
+    space/newline 40..41 "\n"
+    comment/line_comment 41..58 "-- expect: reject"
+    space/newline 58..59 "\n"
+    comment/line_comment 59..136 "-- agda-error: Found an implicit lambda where an explicit lambda was expected"
+    space/newline 136..137 "\n"
+    text/keyword 137..143 "module"
+    space/whitespace 143..144 " "
+    text/name 144..167 "ch05_implicit_arguments"
+    text/dot 167..168 "."
+    text/name 168..209 "ex08_reject_hidden_lambda_after_insertion"
+    space/whitespace 209..210 " "
+    text/keyword 210..215 "where"
+    space/newline 215..216 "\n"
+    space/newline 216..217 "\n"
+    comment/line_comment 217..284 "-- Because the left-hand side already binds `{A}` by insertion, the"
+    space/newline 284..285 "\n"
+    comment/line_comment 285..359 "-- right-hand side is checked against `A \xe2\x86\x92 A`, and a hidden lambda there"
+    space/newline 359..360 "\n"
+    comment/line_comment 360..375 "-- is rejected."
+    space/newline 375..376 "\n"
+    space/newline 376..377 "\n"
+    text/name 377..385 "identity"
+    space/whitespace 385..386 " "
+    text/colon 386..387 ":"
+    space/whitespace 387..388 " "
+    text/left_brace 388..389 "{"
+    text/name 389..390 "A"
+    space/whitespace 390..391 " "
+    text/colon 391..392 ":"
+    space/whitespace 392..393 " "
+    text/name 393..396 "Set"
+    text/right_brace 396..397 "}"
+    space/whitespace 397..398 " "
+    text/arrow 398..401 "\xe2\x86\x92"
+    space/whitespace 401..402 " "
+    text/name 402..403 "A"
+    space/whitespace 403..404 " "
+    text/arrow 404..407 "\xe2\x86\x92"
+    space/whitespace 407..408 " "
+    text/name 408..409 "A"
+    space/newline 409..410 "\n"
+    text/name 410..418 "identity"
+    space/whitespace 418..419 " "
+    text/equals 419..420 "="
+    space/whitespace 420..421 " "
+    text/lambda 421..423 "\xce\xbb"
+    space/whitespace 423..424 " "
+    text/left_brace 424..425 "{"
+    text/name 425..426 "A"
+    text/right_brace 426..427 "}"
+    space/whitespace 427..428 " "
+    text/name 428..429 "x"
+    space/whitespace 429..430 " "
+    text/arrow 430..433 "\xe2\x86\x92"
+    space/whitespace 433..434 " "
+    text/name 434..435 "x"
+    space/newline 435..436 "\n"
+concrete
+  module_header
+    name/ident 144..209
+  signature explicit anchor 377..385
+    name 377..385
+    type/pi 388..409
+      binding implicit
+        name 389..390
+        type/ident 393..396
+      body/arrow 402..409
+        domain/ident 402..403
+        codomain/ident 408..409
+  clause anchor 410..418
+    lhs/ident 410..418
+    rhs/lambda 421..435
+      binding implicit
+        name 425..426
+      binding explicit
+        name 428..429
+      body/ident 434..435

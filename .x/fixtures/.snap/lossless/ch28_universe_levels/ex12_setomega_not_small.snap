@@ -1,0 +1,72 @@
+== features/ch28_universe_levels/ex12_setomega_not_small.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..276
+    comment/line_comment 0..36 "-- feature: universe_levels/setomega"
+    space/newline 36..37 "\n"
+    comment/line_comment 37..54 "-- expect: reject"
+    space/newline 54..55 "\n"
+    comment/line_comment 55..85 "-- agda-error: Set\xcf\x89 != Set\xe2\x82\x81"
+    space/newline 85..86 "\n"
+    comment/line_comment 86..137 "-- `(n : Level) \xe2\x86\x92 Set n` belongs to no `Set \xe2\x84\x93`."
+    space/newline 137..138 "\n"
+    text/keyword 138..144 "module"
+    space/whitespace 144..145 " "
+    text/name 145..165 "ch28_universe_levels"
+    text/dot 165..166 "."
+    text/name 166..189 "ex12_setomega_not_small"
+    space/whitespace 189..190 " "
+    text/keyword 190..195 "where"
+    space/newline 195..196 "\n"
+    space/newline 196..197 "\n"
+    text/keyword 197..201 "open"
+    space/whitespace 201..202 " "
+    text/keyword 202..208 "import"
+    space/whitespace 208..209 " "
+    text/name 209..213 "Agda"
+    text/dot 213..214 "."
+    text/name 214..223 "Primitive"
+    space/newline 223..224 "\n"
+    space/newline 224..225 "\n"
+    text/name 225..233 "UnitType"
+    space/whitespace 233..234 " "
+    text/colon 234..235 ":"
+    space/whitespace 235..236 " "
+    text/name 236..242 "Set\xe2\x82\x81"
+    space/newline 242..243 "\n"
+    text/name 243..251 "UnitType"
+    space/whitespace 251..252 " "
+    text/equals 252..253 "="
+    space/whitespace 253..254 " "
+    text/left_paren 254..255 "("
+    text/name 255..256 "n"
+    space/whitespace 256..257 " "
+    text/colon 257..258 ":"
+    space/whitespace 258..259 " "
+    text/name 259..264 "Level"
+    text/right_paren 264..265 ")"
+    space/whitespace 265..266 " "
+    text/arrow 266..269 "\xe2\x86\x92"
+    space/whitespace 269..270 " "
+    text/name 270..273 "Set"
+    space/whitespace 273..274 " "
+    text/name 274..275 "n"
+    space/newline 275..276 "\n"
+concrete
+  module_header
+    name/ident 145..189
+  open_import anchor 197..201
+    module/ident 209..223
+  signature explicit anchor 225..233
+    name 225..233
+    type/ident 236..242
+  clause anchor 243..251
+    lhs/ident 243..251
+    rhs/pi 254..275
+      binding explicit
+        name 255..256
+        type/ident 259..264
+      body/raw_app 270..275
+        argument/ident 270..273
+        argument/ident 274..275

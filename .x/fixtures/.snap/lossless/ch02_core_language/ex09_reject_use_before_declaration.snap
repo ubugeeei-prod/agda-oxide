@@ -1,0 +1,78 @@
+== features/ch02_core_language/ex09_reject_use_before_declaration.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..351
+    comment/line_comment 0..52 "-- feature: core_language/signatures and definitions"
+    space/newline 52..53 "\n"
+    comment/line_comment 53..70 "-- expect: reject"
+    space/newline 70..71 "\n"
+    comment/line_comment 71..99 "-- agda-error: Not in scope:"
+    space/newline 99..100 "\n"
+    text/keyword 100..106 "module"
+    space/whitespace 106..107 " "
+    text/name 107..125 "ch02_core_language"
+    text/dot 125..126 "."
+    text/name 126..160 "ex09_reject_use_before_declaration"
+    space/whitespace 160..161 " "
+    text/keyword 161..166 "where"
+    space/newline 166..167 "\n"
+    space/newline 167..168 "\n"
+    comment/line_comment 168..239 "-- Names must be declared before they are used: `early` mentions `late`"
+    space/newline 239..240 "\n"
+    comment/line_comment 240..273 "-- before `late` has a signature."
+    space/newline 273..274 "\n"
+    space/newline 274..275 "\n"
+    text/keyword 275..279 "open"
+    space/whitespace 279..280 " "
+    text/keyword 280..286 "import"
+    space/whitespace 286..287 " "
+    text/name 287..291 "Agda"
+    text/dot 291..292 "."
+    text/name 292..299 "Builtin"
+    text/dot 299..300 "."
+    text/name 300..303 "Nat"
+    space/newline 303..304 "\n"
+    space/newline 304..305 "\n"
+    text/name 305..310 "early"
+    space/whitespace 310..311 " "
+    text/colon 311..312 ":"
+    space/whitespace 312..313 " "
+    text/name 313..316 "Nat"
+    space/newline 316..317 "\n"
+    text/name 317..322 "early"
+    space/whitespace 322..323 " "
+    text/equals 323..324 "="
+    space/whitespace 324..325 " "
+    text/name 325..329 "late"
+    space/newline 329..330 "\n"
+    space/newline 330..331 "\n"
+    text/name 331..335 "late"
+    space/whitespace 335..336 " "
+    text/colon 336..337 ":"
+    space/whitespace 337..338 " "
+    text/name 338..341 "Nat"
+    space/newline 341..342 "\n"
+    text/name 342..346 "late"
+    space/whitespace 346..347 " "
+    text/equals 347..348 "="
+    space/whitespace 348..349 " "
+    text/decimal 349..350 "0"
+    space/newline 350..351 "\n"
+concrete
+  module_header
+    name/ident 107..160
+  open_import anchor 275..279
+    module/ident 287..303
+  signature explicit anchor 305..310
+    name 305..310
+    type/ident 313..316
+  clause anchor 317..322
+    lhs/ident 317..322
+    rhs/ident 325..329
+  signature explicit anchor 331..335
+    name 331..335
+    type/ident 338..341
+  clause anchor 342..346
+    lhs/ident 342..346
+    rhs/literal 349..350

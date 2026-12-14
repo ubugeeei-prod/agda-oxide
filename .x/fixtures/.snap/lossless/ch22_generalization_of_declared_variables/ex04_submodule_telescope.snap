@@ -1,0 +1,180 @@
+== features/ch22_generalization_of_declared_variables/ex04_submodule_telescope.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..538
+    comment/line_comment 0..57 "-- feature: generalization_of_declared_variables/overview"
+    space/newline 57..58 "\n"
+    comment/line_comment 58..75 "-- expect: accept"
+    space/newline 75..76 "\n"
+    text/keyword 76..82 "module"
+    space/whitespace 82..83 " "
+    text/name 83..124 "ch22_generalization_of_declared_variables"
+    text/dot 124..125 "."
+    text/name 125..149 "ex04_submodule_telescope"
+    space/whitespace 149..150 " "
+    text/keyword 150..155 "where"
+    space/newline 155..156 "\n"
+    space/newline 156..157 "\n"
+    comment/line_comment 157..230 "-- Module telescopes are generalized too: `Lists` gets a hidden parameter"
+    space/newline 230..231 "\n"
+    comment/line_comment 231..302 "-- `A`, which is explicit only through its visible parameter `default`."
+    space/newline 302..303 "\n"
+    space/newline 303..304 "\n"
+    text/keyword 304..308 "open"
+    space/whitespace 308..309 " "
+    text/keyword 309..315 "import"
+    space/whitespace 315..316 " "
+    text/name 316..320 "Agda"
+    text/dot 320..321 "."
+    text/name 321..328 "Builtin"
+    text/dot 328..329 "."
+    text/name 329..332 "Nat"
+    space/newline 332..333 "\n"
+    text/keyword 333..337 "open"
+    space/whitespace 337..338 " "
+    text/keyword 338..344 "import"
+    space/whitespace 344..345 " "
+    text/name 345..349 "Agda"
+    text/dot 349..350 "."
+    text/name 350..357 "Builtin"
+    text/dot 357..358 "."
+    text/name 358..362 "List"
+    space/newline 362..363 "\n"
+    space/newline 363..364 "\n"
+    text/keyword 364..372 "variable"
+    space/newline 372..373 "\n"
+    space/whitespace 373..375 "  "
+    text/name 375..376 "A"
+    space/whitespace 376..377 " "
+    text/colon 377..378 ":"
+    space/whitespace 378..379 " "
+    text/name 379..382 "Set"
+    space/newline 382..383 "\n"
+    space/newline 383..384 "\n"
+    text/keyword 384..390 "module"
+    space/whitespace 390..391 " "
+    text/name 391..396 "Lists"
+    space/whitespace 396..397 " "
+    text/left_paren 397..398 "("
+    text/name 398..405 "default"
+    space/whitespace 405..406 " "
+    text/colon 406..407 ":"
+    space/whitespace 407..408 " "
+    text/name 408..409 "A"
+    text/right_paren 409..410 ")"
+    space/whitespace 410..411 " "
+    text/keyword 411..416 "where"
+    space/newline 416..417 "\n"
+    space/whitespace 417..419 "  "
+    text/name 419..425 "headOr"
+    space/whitespace 425..426 " "
+    text/colon 426..427 ":"
+    space/whitespace 427..428 " "
+    text/name 428..432 "List"
+    space/whitespace 432..433 " "
+    text/name 433..434 "A"
+    space/whitespace 434..435 " "
+    text/arrow 435..438 "\xe2\x86\x92"
+    space/whitespace 438..439 " "
+    text/name 439..440 "A"
+    space/newline 440..441 "\n"
+    space/whitespace 441..443 "  "
+    text/name 443..449 "headOr"
+    space/whitespace 449..450 " "
+    text/name 450..452 "[]"
+    space/whitespace 452..458 "      "
+    text/equals 458..459 "="
+    space/whitespace 459..460 " "
+    text/name 460..467 "default"
+    space/newline 467..468 "\n"
+    space/whitespace 468..470 "  "
+    text/name 470..476 "headOr"
+    space/whitespace 476..477 " "
+    text/left_paren 477..478 "("
+    text/name 478..479 "x"
+    space/whitespace 479..480 " "
+    text/name 480..483 "\xe2\x88\xb7"
+    space/whitespace 483..484 " "
+    text/underscore 484..485 "_"
+    text/right_paren 485..486 ")"
+    space/whitespace 486..487 " "
+    text/equals 487..488 "="
+    space/whitespace 488..489 " "
+    text/name 489..490 "x"
+    space/newline 490..491 "\n"
+    space/newline 491..492 "\n"
+    text/name 492..497 "first"
+    space/whitespace 497..498 " "
+    text/colon 498..499 ":"
+    space/whitespace 499..500 " "
+    text/name 500..503 "Nat"
+    space/newline 503..504 "\n"
+    text/name 504..509 "first"
+    space/whitespace 509..510 " "
+    text/equals 510..511 "="
+    space/whitespace 511..512 " "
+    text/name 512..517 "Lists"
+    text/dot 517..518 "."
+    text/name 518..524 "headOr"
+    space/whitespace 524..525 " "
+    text/decimal 525..526 "0"
+    space/whitespace 526..527 " "
+    text/left_paren 527..528 "("
+    text/decimal 528..529 "5"
+    space/whitespace 529..530 " "
+    text/name 530..533 "\xe2\x88\xb7"
+    space/whitespace 533..534 " "
+    text/name 534..536 "[]"
+    text/right_paren 536..537 ")"
+    space/newline 537..538 "\n"
+concrete
+  module_header
+    name/ident 83..149
+  open_import anchor 304..308
+    module/ident 316..332
+  open_import anchor 333..337
+    module/ident 345..362
+  block variable anchor 364..372
+    signature explicit anchor 375..376
+      name 375..376
+      type/ident 379..382
+  module anchor 384..390
+    name/ident 391..396
+    binding explicit
+      name 398..405
+      type/ident 408..409
+    signature explicit anchor 419..425
+      name 419..425
+      type/arrow 428..440
+        domain/raw_app 428..434
+          argument/ident 428..432
+          argument/ident 433..434
+        codomain/ident 439..440
+    clause anchor 443..449
+      lhs/raw_app 443..452
+        argument/ident 443..449
+        argument/ident 450..452
+      rhs/ident 460..467
+    clause anchor 470..476
+      lhs/raw_app 470..486
+        argument/ident 470..476
+        argument/paren 477..486
+          body/raw_app 478..485
+            argument/ident 478..479
+            argument/ident 480..483
+            argument/underscore 484..485
+      rhs/ident 489..490
+  signature explicit anchor 492..497
+    name 492..497
+    type/ident 500..503
+  clause anchor 504..509
+    lhs/ident 504..509
+    rhs/raw_app 512..537
+      argument/ident 512..524
+      argument/literal 525..526
+      argument/paren 527..537
+        body/raw_app 528..536
+          argument/literal 528..529
+          argument/ident 530..533
+          argument/ident 534..536

@@ -1,0 +1,157 @@
+== features/ch04_lambda_abstraction/ex02_typed_and_untyped_binders.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..530
+    comment/line_comment 0..49 "-- feature: lambda_abstraction/lambda expressions"
+    space/newline 49..50 "\n"
+    comment/line_comment 50..67 "-- expect: accept"
+    space/newline 67..68 "\n"
+    comment/line_comment 68..154 "-- note: adapted from the Agda user manual (lambda-abstraction.lagda.rst), MIT license"
+    space/newline 154..155 "\n"
+    comment/line_comment 155..213 "-- note: Copyright (c) 2005-2025 remains with the authors."
+    space/newline 213..214 "\n"
+    text/keyword 214..220 "module"
+    space/whitespace 220..221 " "
+    text/name 221..244 "ch04_lambda_abstraction"
+    text/dot 244..245 "."
+    text/name 245..275 "ex02_typed_and_untyped_binders"
+    space/whitespace 275..276 " "
+    text/keyword 276..281 "where"
+    space/newline 281..282 "\n"
+    space/newline 282..283 "\n"
+    comment/line_comment 283..349 "-- A lambda may bind several arguments, each with an optional type"
+    space/newline 349..350 "\n"
+    comment/line_comment 350..401 "-- annotation. Both definitions have the same type."
+    space/newline 401..402 "\n"
+    space/newline 402..403 "\n"
+    text/name 403..412 "annotated"
+    space/whitespace 412..413 " "
+    text/colon 413..414 ":"
+    space/whitespace 414..415 " "
+    text/left_paren 415..416 "("
+    text/name 416..417 "A"
+    space/whitespace 417..418 " "
+    text/colon 418..419 ":"
+    space/whitespace 419..420 " "
+    text/name 420..423 "Set"
+    text/right_paren 423..424 ")"
+    space/whitespace 424..425 " "
+    text/left_paren 425..426 "("
+    text/name 426..427 "x"
+    space/whitespace 427..428 " "
+    text/colon 428..429 ":"
+    space/whitespace 429..430 " "
+    text/name 430..431 "A"
+    text/right_paren 431..432 ")"
+    space/whitespace 432..433 " "
+    text/arrow 433..436 "\xe2\x86\x92"
+    space/whitespace 436..437 " "
+    text/name 437..438 "A"
+    space/newline 438..439 "\n"
+    text/name 439..448 "annotated"
+    space/whitespace 448..449 " "
+    text/equals 449..450 "="
+    space/whitespace 450..451 " "
+    text/lambda 451..453 "\xce\xbb"
+    space/whitespace 453..454 " "
+    text/left_paren 454..455 "("
+    text/name 455..456 "A"
+    space/whitespace 456..457 " "
+    text/colon 457..458 ":"
+    space/whitespace 458..459 " "
+    text/name 459..462 "Set"
+    text/right_paren 462..463 ")"
+    space/whitespace 463..464 " "
+    text/left_paren 464..465 "("
+    text/name 465..466 "x"
+    space/whitespace 466..467 " "
+    text/colon 467..468 ":"
+    space/whitespace 468..469 " "
+    text/name 469..470 "A"
+    text/right_paren 470..471 ")"
+    space/whitespace 471..472 " "
+    text/arrow 472..475 "\xe2\x86\x92"
+    space/whitespace 475..476 " "
+    text/name 476..477 "x"
+    space/newline 477..478 "\n"
+    space/newline 478..479 "\n"
+    text/name 479..483 "bare"
+    space/whitespace 483..484 " "
+    text/colon 484..485 ":"
+    space/whitespace 485..486 " "
+    text/left_paren 486..487 "("
+    text/name 487..488 "A"
+    space/whitespace 488..489 " "
+    text/colon 489..490 ":"
+    space/whitespace 490..491 " "
+    text/name 491..494 "Set"
+    text/right_paren 494..495 ")"
+    space/whitespace 495..496 " "
+    text/left_paren 496..497 "("
+    text/name 497..498 "x"
+    space/whitespace 498..499 " "
+    text/colon 499..500 ":"
+    space/whitespace 500..501 " "
+    text/name 501..502 "A"
+    text/right_paren 502..503 ")"
+    space/whitespace 503..504 " "
+    text/arrow 504..507 "\xe2\x86\x92"
+    space/whitespace 507..508 " "
+    text/name 508..509 "A"
+    space/newline 509..510 "\n"
+    text/name 510..514 "bare"
+    space/whitespace 514..515 " "
+    text/equals 515..516 "="
+    space/whitespace 516..517 " "
+    text/lambda 517..519 "\xce\xbb"
+    space/whitespace 519..520 " "
+    text/name 520..521 "A"
+    space/whitespace 521..522 " "
+    text/name 522..523 "x"
+    space/whitespace 523..524 " "
+    text/arrow 524..527 "\xe2\x86\x92"
+    space/whitespace 527..528 " "
+    text/name 528..529 "x"
+    space/newline 529..530 "\n"
+concrete
+  module_header
+    name/ident 221..275
+  signature explicit anchor 403..412
+    name 403..412
+    type/pi 415..438
+      binding explicit
+        name 416..417
+        type/ident 420..423
+      binding explicit
+        name 426..427
+        type/ident 430..431
+      body/ident 437..438
+  clause anchor 439..448
+    lhs/ident 439..448
+    rhs/lambda 451..477
+      binding explicit
+        name 455..456
+        type/ident 459..462
+      binding explicit
+        name 465..466
+        type/ident 469..470
+      body/ident 476..477
+  signature explicit anchor 479..483
+    name 479..483
+    type/pi 486..509
+      binding explicit
+        name 487..488
+        type/ident 491..494
+      binding explicit
+        name 497..498
+        type/ident 501..502
+      body/ident 508..509
+  clause anchor 510..514
+    lhs/ident 510..514
+    rhs/lambda 517..529
+      binding explicit
+        name 520..521
+      binding explicit
+        name 522..523
+      body/ident 528..529

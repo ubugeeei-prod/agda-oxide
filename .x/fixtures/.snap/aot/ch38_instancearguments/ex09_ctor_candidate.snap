@@ -1,0 +1,3 @@
+== features/ch38_instancearguments/ex09_ctor_candidate.agda
+exit 1
+features/ch38_instancearguments/ex09_ctor_candidate.agda:1:1: native: expected a top-level main

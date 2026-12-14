@@ -1,0 +1,111 @@
+== features/ch02_core_language/ex12_sort_hierarchy.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..350
+    comment/line_comment 0..33 "-- feature: core_language/grammar"
+    space/newline 33..34 "\n"
+    comment/line_comment 34..51 "-- expect: accept"
+    space/newline 51..52 "\n"
+    text/keyword 52..58 "module"
+    space/whitespace 58..59 " "
+    text/name 59..77 "ch02_core_language"
+    text/dot 77..78 "."
+    text/name 78..97 "ex12_sort_hierarchy"
+    space/whitespace 97..98 " "
+    text/keyword 98..103 "where"
+    space/newline 103..104 "\n"
+    space/newline 104..105 "\n"
+    comment/line_comment 105..184 "-- Sorts form a hierarchy Set\xe2\x82\x80 : Set\xe2\x82\x81 : Set\xe2\x82\x82 \xe2\x80\xa6 ; Set\xcf\x89 sits above every"
+    space/newline 184..185 "\n"
+    comment/line_comment 185..201 "-- finite level."
+    space/newline 201..202 "\n"
+    space/newline 202..203 "\n"
+    text/keyword 203..207 "open"
+    space/whitespace 207..208 " "
+    text/keyword 208..214 "import"
+    space/whitespace 214..215 " "
+    text/name 215..219 "Agda"
+    text/dot 219..220 "."
+    text/name 220..229 "Primitive"
+    space/newline 229..230 "\n"
+    space/newline 230..231 "\n"
+    text/name 231..236 "small"
+    space/whitespace 236..237 " "
+    text/colon 237..238 ":"
+    space/whitespace 238..239 " "
+    text/name 239..245 "Set\xe2\x82\x81"
+    space/newline 245..246 "\n"
+    text/name 246..251 "small"
+    space/whitespace 251..252 " "
+    text/equals 252..253 "="
+    space/whitespace 253..254 " "
+    text/name 254..257 "Set"
+    space/newline 257..258 "\n"
+    space/newline 258..259 "\n"
+    text/name 259..264 "large"
+    space/whitespace 264..265 " "
+    text/colon 265..266 ":"
+    space/whitespace 266..267 " "
+    text/name 267..273 "Set\xe2\x82\x82"
+    space/newline 273..274 "\n"
+    text/name 274..279 "large"
+    space/whitespace 279..280 " "
+    text/equals 280..281 "="
+    space/whitespace 281..282 " "
+    text/name 282..288 "Set\xe2\x82\x81"
+    space/newline 288..289 "\n"
+    space/newline 289..290 "\n"
+    text/name 290..301 "polymorphic"
+    space/whitespace 301..302 " "
+    text/colon 302..303 ":"
+    space/whitespace 303..304 " "
+    text/name 304..309 "Set\xcf\x89"
+    space/newline 309..310 "\n"
+    text/name 310..321 "polymorphic"
+    space/whitespace 321..322 " "
+    text/equals 322..323 "="
+    space/whitespace 323..324 " "
+    text/left_paren 324..325 "("
+    text/name 325..328 "\xe2\x84\x93"
+    space/whitespace 328..329 " "
+    text/colon 329..330 ":"
+    space/whitespace 330..331 " "
+    text/name 331..336 "Level"
+    text/right_paren 336..337 ")"
+    space/whitespace 337..338 " "
+    text/arrow 338..341 "\xe2\x86\x92"
+    space/whitespace 341..342 " "
+    text/name 342..345 "Set"
+    space/whitespace 345..346 " "
+    text/name 346..349 "\xe2\x84\x93"
+    space/newline 349..350 "\n"
+concrete
+  module_header
+    name/ident 59..97
+  open_import anchor 203..207
+    module/ident 215..229
+  signature explicit anchor 231..236
+    name 231..236
+    type/ident 239..245
+  clause anchor 246..251
+    lhs/ident 246..251
+    rhs/ident 254..257
+  signature explicit anchor 259..264
+    name 259..264
+    type/ident 267..273
+  clause anchor 274..279
+    lhs/ident 274..279
+    rhs/ident 282..288
+  signature explicit anchor 290..301
+    name 290..301
+    type/ident 304..309
+  clause anchor 310..321
+    lhs/ident 310..321
+    rhs/pi 324..349
+      binding explicit
+        name 325..328
+        type/ident 331..336
+      body/raw_app 342..349
+        argument/ident 342..345
+        argument/ident 346..349

@@ -1,0 +1,140 @@
+== features/ch07_function_definitions/ex22_no_exact_split_override.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..420
+    comment/pragma 0..46 "{-# OPTIONS --exact-split --no-exact-split #-}"
+    space/newline 46..47 "\n"
+    comment/line_comment 47..104 "-- feature: function_definitions/exact split and CATCHALL"
+    space/newline 104..105 "\n"
+    comment/line_comment 105..122 "-- expect: accept"
+    space/newline 122..123 "\n"
+    text/keyword 123..129 "module"
+    space/whitespace 129..130 " "
+    text/name 130..155 "ch07_function_definitions"
+    text/dot 155..156 "."
+    text/name 156..184 "ex22_no_exact_split_override"
+    space/whitespace 184..185 " "
+    text/keyword 185..190 "where"
+    space/newline 190..191 "\n"
+    space/newline 191..192 "\n"
+    comment/line_comment 192..259 "-- --no-exact-split overrides an earlier --exact-split, so `max` is"
+    space/newline 259..260 "\n"
+    comment/line_comment 260..278 "-- accepted again."
+    space/newline 278..279 "\n"
+    space/newline 279..280 "\n"
+    text/keyword 280..284 "open"
+    space/whitespace 284..285 " "
+    text/keyword 285..291 "import"
+    space/whitespace 291..292 " "
+    text/name 292..296 "Agda"
+    text/dot 296..297 "."
+    text/name 297..304 "Builtin"
+    text/dot 304..305 "."
+    text/name 305..308 "Nat"
+    space/newline 308..309 "\n"
+    space/newline 309..310 "\n"
+    text/name 310..313 "max"
+    space/whitespace 313..314 " "
+    text/colon 314..315 ":"
+    space/whitespace 315..316 " "
+    text/name 316..319 "Nat"
+    space/whitespace 319..320 " "
+    text/arrow 320..323 "\xe2\x86\x92"
+    space/whitespace 323..324 " "
+    text/name 324..327 "Nat"
+    space/whitespace 327..328 " "
+    text/arrow 328..331 "\xe2\x86\x92"
+    space/whitespace 331..332 " "
+    text/name 332..335 "Nat"
+    space/newline 335..336 "\n"
+    text/name 336..339 "max"
+    space/whitespace 339..340 " "
+    text/name 340..344 "zero"
+    space/whitespace 344..348 "    "
+    text/name 348..349 "n"
+    space/whitespace 349..356 "       "
+    text/equals 356..357 "="
+    space/whitespace 357..358 " "
+    text/name 358..359 "n"
+    space/newline 359..360 "\n"
+    text/name 360..363 "max"
+    space/whitespace 363..364 " "
+    text/name 364..365 "m"
+    space/whitespace 365..372 "       "
+    text/name 372..376 "zero"
+    space/whitespace 376..380 "    "
+    text/equals 380..381 "="
+    space/whitespace 381..382 " "
+    text/name 382..383 "m"
+    space/newline 383..384 "\n"
+    text/name 384..387 "max"
+    space/whitespace 387..388 " "
+    text/left_paren 388..389 "("
+    text/name 389..392 "suc"
+    space/whitespace 392..393 " "
+    text/name 393..394 "m"
+    text/right_paren 394..395 ")"
+    space/whitespace 395..396 " "
+    text/left_paren 396..397 "("
+    text/name 397..400 "suc"
+    space/whitespace 400..401 " "
+    text/name 401..402 "n"
+    text/right_paren 402..403 ")"
+    space/whitespace 403..404 " "
+    text/equals 404..405 "="
+    space/whitespace 405..406 " "
+    text/name 406..409 "suc"
+    space/whitespace 409..410 " "
+    text/left_paren 410..411 "("
+    text/name 411..414 "max"
+    space/whitespace 414..415 " "
+    text/name 415..416 "m"
+    space/whitespace 416..417 " "
+    text/name 417..418 "n"
+    text/right_paren 418..419 ")"
+    space/newline 419..420 "\n"
+concrete
+  preamble
+    pragma anchor 0..46
+  module_header
+    name/ident 130..184
+  open_import anchor 280..284
+    module/ident 292..308
+  signature explicit anchor 310..313
+    name 310..313
+    type/arrow 316..335
+      domain/ident 316..319
+      codomain/arrow 324..335
+        domain/ident 324..327
+        codomain/ident 332..335
+  clause anchor 336..339
+    lhs/raw_app 336..349
+      argument/ident 336..339
+      argument/ident 340..344
+      argument/ident 348..349
+    rhs/ident 358..359
+  clause anchor 360..363
+    lhs/raw_app 360..376
+      argument/ident 360..363
+      argument/ident 364..365
+      argument/ident 372..376
+    rhs/ident 382..383
+  clause anchor 384..387
+    lhs/raw_app 384..403
+      argument/ident 384..387
+      argument/paren 388..395
+        body/raw_app 389..394
+          argument/ident 389..392
+          argument/ident 393..394
+      argument/paren 396..403
+        body/raw_app 397..402
+          argument/ident 397..400
+          argument/ident 401..402
+    rhs/raw_app 406..419
+      argument/ident 406..409
+      argument/paren 410..419
+        body/raw_app 411..418
+          argument/ident 411..414
+          argument/ident 415..416
+          argument/ident 417..418

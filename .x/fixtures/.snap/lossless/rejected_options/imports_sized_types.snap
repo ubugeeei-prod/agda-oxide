@@ -1,0 +1,30 @@
+== rejected/options/imports_sized_types.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..206
+    comment/line_comment 0..64 "-- Pinned Agda 2.8.0 rejects this module with [InfectiveImport]."
+    space/newline 64..65 "\n"
+    space/newline 65..66 "\n"
+    comment/line_comment 66..137 "-- A module that imports a --sized-types module must use --sized-types."
+    space/newline 137..138 "\n"
+    text/keyword 138..144 "module"
+    space/whitespace 144..145 " "
+    text/name 145..164 "imports_sized_types"
+    space/whitespace 164..165 " "
+    text/keyword 165..170 "where"
+    space/newline 170..171 "\n"
+    space/newline 171..172 "\n"
+    text/keyword 172..176 "open"
+    space/whitespace 176..177 " "
+    text/keyword 177..183 "import"
+    space/whitespace 183..184 " "
+    text/name 184..192 "imported"
+    text/dot 192..193 "."
+    text/name 193..205 "sized_helper"
+    space/newline 205..206 "\n"
+concrete
+  module_header
+    name/ident 145..164
+  open_import anchor 172..176
+    module/ident 184..205

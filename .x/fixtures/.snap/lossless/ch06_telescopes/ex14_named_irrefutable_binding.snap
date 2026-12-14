@@ -1,0 +1,156 @@
+== features/ch06_telescopes/ex14_named_irrefutable_binding.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..541
+    comment/line_comment 0..64 "-- feature: telescopes/irrefutable patterns in binding positions"
+    space/newline 64..65 "\n"
+    comment/line_comment 65..82 "-- expect: accept"
+    space/newline 82..83 "\n"
+    comment/line_comment 83..161 "-- note: adapted from the Agda user manual (telescopes.lagda.rst), MIT license"
+    space/newline 161..162 "\n"
+    comment/line_comment 162..220 "-- note: Copyright (c) 2005-2025 remains with the authors."
+    space/newline 220..221 "\n"
+    text/keyword 221..227 "module"
+    space/whitespace 227..228 " "
+    text/name 228..243 "ch06_telescopes"
+    text/dot 243..244 "."
+    text/name 244..274 "ex14_named_irrefutable_binding"
+    space/whitespace 274..275 " "
+    text/keyword 275..280 "where"
+    space/newline 280..281 "\n"
+    space/newline 281..282 "\n"
+    comment/line_comment 282..351 "-- An as-pattern names the whole argument while also taking it apart."
+    space/newline 351..352 "\n"
+    comment/line_comment 352..389 "-- This states \xce\xb7-equality for pairs."
+    space/newline 389..390 "\n"
+    space/newline 390..391 "\n"
+    text/keyword 391..395 "open"
+    space/whitespace 395..396 " "
+    text/keyword 396..402 "import"
+    space/whitespace 402..403 " "
+    text/name 403..407 "Agda"
+    text/dot 407..408 "."
+    text/name 408..415 "Builtin"
+    text/dot 415..416 "."
+    text/name 416..424 "Equality"
+    space/newline 424..425 "\n"
+    text/keyword 425..429 "open"
+    space/whitespace 429..430 " "
+    text/keyword 430..436 "import"
+    space/whitespace 436..437 " "
+    text/name 437..441 "Agda"
+    text/dot 441..442 "."
+    text/name 442..449 "Builtin"
+    text/dot 449..450 "."
+    text/name 450..455 "Sigma"
+    space/newline 455..456 "\n"
+    space/newline 456..457 "\n"
+    text/name 457..460 "eta"
+    space/whitespace 460..461 " "
+    text/colon 461..462 ":"
+    space/whitespace 462..463 " "
+    text/left_brace 463..464 "{"
+    text/name 464..465 "A"
+    space/whitespace 465..466 " "
+    text/colon 466..467 ":"
+    space/whitespace 467..468 " "
+    text/name 468..471 "Set"
+    text/right_brace 471..472 "}"
+    space/whitespace 472..473 " "
+    text/left_brace 473..474 "{"
+    text/name 474..475 "B"
+    space/whitespace 475..476 " "
+    text/colon 476..477 ":"
+    space/whitespace 477..478 " "
+    text/name 478..479 "A"
+    space/whitespace 479..480 " "
+    text/arrow 480..483 "\xe2\x86\x92"
+    space/whitespace 483..484 " "
+    text/name 484..487 "Set"
+    text/right_brace 487..488 "}"
+    space/whitespace 488..489 " "
+    text/left_paren 489..490 "("
+    text/name 490..491 "p"
+    text/at 491..492 "@"
+    text/left_paren 492..493 "("
+    text/name 493..494 "a"
+    space/whitespace 494..495 " "
+    text/name 495..496 ","
+    space/whitespace 496..497 " "
+    text/name 497..498 "b"
+    text/right_paren 498..499 ")"
+    space/whitespace 499..500 " "
+    text/colon 500..501 ":"
+    space/whitespace 501..502 " "
+    text/name 502..504 "\xce\xa3"
+    space/whitespace 504..505 " "
+    text/name 505..506 "A"
+    space/whitespace 506..507 " "
+    text/name 507..508 "B"
+    text/right_paren 508..509 ")"
+    space/whitespace 509..510 " "
+    text/arrow 510..513 "\xe2\x86\x92"
+    space/whitespace 513..514 " "
+    text/name 514..515 "p"
+    space/whitespace 515..516 " "
+    text/name 516..519 "\xe2\x89\xa1"
+    space/whitespace 519..520 " "
+    text/left_paren 520..521 "("
+    text/name 521..522 "a"
+    space/whitespace 522..523 " "
+    text/name 523..524 ","
+    space/whitespace 524..525 " "
+    text/name 525..526 "b"
+    text/right_paren 526..527 ")"
+    space/newline 527..528 "\n"
+    text/name 528..531 "eta"
+    space/whitespace 531..532 " "
+    text/name 532..533 "p"
+    space/whitespace 533..534 " "
+    text/equals 534..535 "="
+    space/whitespace 535..536 " "
+    text/name 536..540 "refl"
+    space/newline 540..541 "\n"
+concrete
+  module_header
+    name/ident 228..274
+  open_import anchor 391..395
+    module/ident 403..424
+  open_import anchor 425..429
+    module/ident 437..455
+  signature explicit anchor 457..460
+    name 457..460
+    type/pi 463..527
+      binding implicit
+        name 464..465
+        type/ident 468..471
+      binding implicit
+        name 474..475
+        type/arrow 478..487
+          domain/ident 478..479
+          codomain/ident 484..487
+      binding explicit
+        name 490..491
+        pattern/paren 492..499
+          body/raw_app 493..498
+            argument/ident 493..494
+            argument/ident 495..496
+            argument/ident 497..498
+        type/raw_app 502..508
+          argument/ident 502..504
+          argument/ident 505..506
+          argument/ident 507..508
+      body/raw_app 514..527
+        argument/ident 514..515
+        argument/ident 516..519
+        argument/paren 520..527
+          body/raw_app 521..526
+            argument/ident 521..522
+            argument/ident 523..524
+            argument/ident 525..526
+  clause anchor 528..531
+    lhs/raw_app 528..533
+      argument/ident 528..531
+      argument/ident 532..533
+    rhs/ident 536..540

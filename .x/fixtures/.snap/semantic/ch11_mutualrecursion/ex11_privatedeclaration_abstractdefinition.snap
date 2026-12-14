@@ -1,0 +1,10 @@
+== features/ch11_mutualrecursion/ex11_privatedeclaration_abstractdefinition.agda
+exit 0
+agx-ir hir v2
+module ch11_mutualrecursion.ex11_privatedeclaration_abstractdefinition [bytes=459, own=1, checked=1]
+
+fn @ch11_mutualrecursion.ex11_privatedeclaration_abstractdefinition.f : (A : Set[@lzero]) → (e : %0) → %1 {
+  bind
+  bind
+  return %0
+}

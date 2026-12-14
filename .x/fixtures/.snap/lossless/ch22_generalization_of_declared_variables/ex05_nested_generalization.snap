@@ -1,0 +1,153 @@
+== features/ch22_generalization_of_declared_variables/ex05_nested_generalization.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..586
+    comment/line_comment 0..70 "-- feature: generalization_of_declared_variables/nested_generalization"
+    space/newline 70..71 "\n"
+    comment/line_comment 71..88 "-- expect: accept"
+    space/newline 88..89 "\n"
+    comment/line_comment 89..183 "-- note: adapted from the Agda user manual (generalization-of-declared-variables), MIT license"
+    space/newline 183..184 "\n"
+    text/keyword 184..190 "module"
+    space/whitespace 190..191 " "
+    text/name 191..232 "ch22_generalization_of_declared_variables"
+    text/dot 232..233 "."
+    text/name 233..259 "ex05_nested_generalization"
+    space/whitespace 259..260 " "
+    text/keyword 260..265 "where"
+    space/newline 265..266 "\n"
+    space/newline 266..267 "\n"
+    comment/line_comment 267..335 "-- Generalizing `A : Set \xe2\x84\x93` also generalizes its level, so `id` is"
+    space/newline 335..336 "\n"
+    comment/line_comment 336..407 "-- universe polymorphic: `{A.\xe2\x84\x93 : Level} {A : Set A.\xe2\x84\x93} \xe2\x86\x92 A \xe2\x86\x92 A`."
+    space/newline 407..408 "\n"
+    space/newline 408..409 "\n"
+    text/keyword 409..413 "open"
+    space/whitespace 413..414 " "
+    text/keyword 414..420 "import"
+    space/whitespace 420..421 " "
+    text/name 421..425 "Agda"
+    text/dot 425..426 "."
+    text/name 426..435 "Primitive"
+    space/newline 435..436 "\n"
+    text/keyword 436..440 "open"
+    space/whitespace 440..441 " "
+    text/keyword 441..447 "import"
+    space/whitespace 447..448 " "
+    text/name 448..452 "Agda"
+    text/dot 452..453 "."
+    text/name 453..460 "Builtin"
+    text/dot 460..461 "."
+    text/name 461..464 "Nat"
+    space/newline 464..465 "\n"
+    space/newline 465..466 "\n"
+    text/keyword 466..474 "variable"
+    space/newline 474..475 "\n"
+    space/whitespace 475..477 "  "
+    text/name 477..480 "\xe2\x84\x93"
+    space/whitespace 480..481 " "
+    text/colon 481..482 ":"
+    space/whitespace 482..483 " "
+    text/name 483..488 "Level"
+    space/newline 488..489 "\n"
+    space/whitespace 489..491 "  "
+    text/name 491..492 "A"
+    space/whitespace 492..493 " "
+    text/colon 493..494 ":"
+    space/whitespace 494..495 " "
+    text/name 495..498 "Set"
+    space/whitespace 498..499 " "
+    text/name 499..502 "\xe2\x84\x93"
+    space/newline 502..503 "\n"
+    space/newline 503..504 "\n"
+    text/name 504..506 "id"
+    space/whitespace 506..507 " "
+    text/colon 507..508 ":"
+    space/whitespace 508..509 " "
+    text/name 509..510 "A"
+    space/whitespace 510..511 " "
+    text/arrow 511..514 "\xe2\x86\x92"
+    space/whitespace 514..515 " "
+    text/name 515..516 "A"
+    space/newline 516..517 "\n"
+    text/name 517..519 "id"
+    space/whitespace 519..520 " "
+    text/name 520..521 "x"
+    space/whitespace 521..522 " "
+    text/equals 522..523 "="
+    space/whitespace 523..524 " "
+    text/name 524..525 "x"
+    space/newline 525..526 "\n"
+    space/newline 526..527 "\n"
+    text/name 527..532 "atSet"
+    space/whitespace 532..533 " "
+    text/colon 533..534 ":"
+    space/whitespace 534..535 " "
+    text/name 535..538 "Nat"
+    space/newline 538..539 "\n"
+    text/name 539..544 "atSet"
+    space/whitespace 544..545 " "
+    text/equals 545..546 "="
+    space/whitespace 546..547 " "
+    text/name 547..549 "id"
+    space/whitespace 549..550 " "
+    text/decimal 550..551 "3"
+    space/newline 551..552 "\n"
+    space/newline 552..553 "\n"
+    text/name 553..561 "atSet\xe2\x82\x81"
+    space/whitespace 561..562 " "
+    text/colon 562..563 ":"
+    space/whitespace 563..564 " "
+    text/name 564..567 "Set"
+    space/newline 567..568 "\n"
+    text/name 568..576 "atSet\xe2\x82\x81"
+    space/whitespace 576..577 " "
+    text/equals 577..578 "="
+    space/whitespace 578..579 " "
+    text/name 579..581 "id"
+    space/whitespace 581..582 " "
+    text/name 582..585 "Nat"
+    space/newline 585..586 "\n"
+concrete
+  module_header
+    name/ident 191..259
+  open_import anchor 409..413
+    module/ident 421..435
+  open_import anchor 436..440
+    module/ident 448..464
+  block variable anchor 466..474
+    signature explicit anchor 477..480
+      name 477..480
+      type/ident 483..488
+    signature explicit anchor 491..492
+      name 491..492
+      type/raw_app 495..502
+        argument/ident 495..498
+        argument/ident 499..502
+  signature explicit anchor 504..506
+    name 504..506
+    type/arrow 509..516
+      domain/ident 509..510
+      codomain/ident 515..516
+  clause anchor 517..519
+    lhs/raw_app 517..521
+      argument/ident 517..519
+      argument/ident 520..521
+    rhs/ident 524..525
+  signature explicit anchor 527..532
+    name 527..532
+    type/ident 535..538
+  clause anchor 539..544
+    lhs/ident 539..544
+    rhs/raw_app 547..551
+      argument/ident 547..549
+      argument/literal 550..551
+  signature explicit anchor 553..561
+    name 553..561
+    type/ident 564..567
+  clause anchor 568..576
+    lhs/ident 568..576
+    rhs/raw_app 579..585
+      argument/ident 579..581
+      argument/ident 582..585

@@ -1,0 +1,3 @@
+== features/ch46_cubical_compatible/ex02_used_from_cubical.agda
+exit 1
+features/ch46_cubical_compatible/ex02_used_from_cubical.agda:1:1: native: expected a top-level main

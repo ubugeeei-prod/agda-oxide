@@ -1,0 +1,35 @@
+== rejected/options/without_k_imports_k.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..229
+    comment/line_comment 0..66 "-- Pinned Agda 2.8.0 rejects this module with [CoInfectiveImport]."
+    space/newline 66..67 "\n"
+    space/newline 67..68 "\n"
+    comment/pragma 68..95 "{-# OPTIONS --without-K #-}"
+    space/newline 95..96 "\n"
+    space/newline 96..97 "\n"
+    comment/line_comment 97..164 "-- The imported module proves uniqueness of identity proofs with K."
+    space/newline 164..165 "\n"
+    text/keyword 165..171 "module"
+    space/whitespace 171..172 " "
+    text/name 172..191 "without_k_imports_k"
+    space/whitespace 191..192 " "
+    text/keyword 192..197 "where"
+    space/newline 197..198 "\n"
+    space/newline 198..199 "\n"
+    text/keyword 199..203 "open"
+    space/whitespace 203..204 " "
+    text/keyword 204..210 "import"
+    space/whitespace 210..211 " "
+    text/name 211..219 "imported"
+    text/dot 219..220 "."
+    text/name 220..228 "k_helper"
+    space/newline 228..229 "\n"
+concrete
+  preamble
+    pragma anchor 68..95
+  module_header
+    name/ident 172..191
+  open_import anchor 199..203
+    module/ident 211..228

@@ -1,0 +1,3 @@
+== features/ch28_universe_levels/ex04_impredicative_bottom.agda
+exit 1
+features/ch28_universe_levels/ex04_impredicative_bottom.agda:9:6: typing: Set₁ !=< Set

@@ -1,0 +1,3 @@
+== features/ch21_opaquedefinitions/ex05_block_names_unfold_together.agda
+exit 1
+features/ch21_opaquedefinitions/ex05_block_names_unfold_together.agda:1:1: native: expected a top-level main

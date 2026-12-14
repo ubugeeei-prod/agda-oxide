@@ -1,0 +1,132 @@
+== features/ch13_modulesystem/ex05_local_opening_clause.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..412
+    comment/line_comment 0..32 "-- feature: module_system/basics"
+    space/newline 32..33 "\n"
+    comment/line_comment 33..50 "-- expect: accept"
+    space/newline 50..51 "\n"
+    comment/line_comment 51..122 "-- note: adapted from the Agda user manual (module-system), MIT license"
+    space/newline 122..123 "\n"
+    text/keyword 123..129 "module"
+    space/whitespace 129..130 " "
+    text/name 130..147 "ch13_modulesystem"
+    text/dot 147..148 "."
+    text/name 148..173 "ex05_local_opening_clause"
+    space/whitespace 173..174 " "
+    text/keyword 174..179 "where"
+    space/newline 179..180 "\n"
+    space/newline 180..181 "\n"
+    comment/line_comment 181..257 "-- `open` inside a `where` clause brings the short names into scope only for"
+    space/newline 257..258 "\n"
+    comment/line_comment 258..281 "-- that one definition."
+    space/newline 281..282 "\n"
+    space/newline 282..283 "\n"
+    text/keyword 283..287 "open"
+    space/whitespace 287..288 " "
+    text/keyword 288..294 "import"
+    space/whitespace 294..295 " "
+    text/name 295..299 "Agda"
+    text/dot 299..300 "."
+    text/name 300..307 "Builtin"
+    text/dot 307..308 "."
+    text/name 308..311 "Nat"
+    space/newline 311..312 "\n"
+    space/newline 312..313 "\n"
+    text/keyword 313..319 "module"
+    space/whitespace 319..320 " "
+    text/name 320..321 "B"
+    space/whitespace 321..322 " "
+    text/keyword 322..327 "where"
+    space/newline 327..328 "\n"
+    space/whitespace 328..330 "  "
+    text/name 330..331 "f"
+    space/whitespace 331..332 " "
+    text/colon 332..333 ":"
+    space/whitespace 333..334 " "
+    text/name 334..337 "Nat"
+    space/whitespace 337..338 " "
+    text/arrow 338..341 "\xe2\x86\x92"
+    space/whitespace 341..342 " "
+    text/name 342..345 "Nat"
+    space/newline 345..346 "\n"
+    space/whitespace 346..348 "  "
+    text/name 348..349 "f"
+    space/whitespace 349..350 " "
+    text/name 350..351 "n"
+    space/whitespace 351..352 " "
+    text/equals 352..353 "="
+    space/whitespace 353..354 " "
+    text/name 354..357 "suc"
+    space/whitespace 357..358 " "
+    text/name 358..359 "n"
+    space/newline 359..360 "\n"
+    space/newline 360..361 "\n"
+    text/name 361..366 "ff\xe2\x82\x81"
+    space/whitespace 366..367 " "
+    text/colon 367..368 ":"
+    space/whitespace 368..369 " "
+    text/name 369..372 "Nat"
+    space/whitespace 372..373 " "
+    text/arrow 373..376 "\xe2\x86\x92"
+    space/whitespace 376..377 " "
+    text/name 377..380 "Nat"
+    space/newline 380..381 "\n"
+    text/name 381..386 "ff\xe2\x82\x81"
+    space/whitespace 386..387 " "
+    text/name 387..388 "x"
+    space/whitespace 388..389 " "
+    text/equals 389..390 "="
+    space/whitespace 390..391 " "
+    text/name 391..392 "f"
+    space/whitespace 392..393 " "
+    text/left_paren 393..394 "("
+    text/name 394..395 "f"
+    space/whitespace 395..396 " "
+    text/name 396..397 "x"
+    text/right_paren 397..398 ")"
+    space/whitespace 398..399 " "
+    text/keyword 399..404 "where"
+    space/whitespace 404..405 " "
+    text/keyword 405..409 "open"
+    space/whitespace 409..410 " "
+    text/name 410..411 "B"
+    space/newline 411..412 "\n"
+concrete
+  module_header
+    name/ident 130..173
+  open_import anchor 283..287
+    module/ident 295..311
+  module anchor 313..319
+    name/ident 320..321
+    signature explicit anchor 330..331
+      name 330..331
+      type/arrow 334..345
+        domain/ident 334..337
+        codomain/ident 342..345
+    clause anchor 348..349
+      lhs/raw_app 348..351
+        argument/ident 348..349
+        argument/ident 350..351
+      rhs/raw_app 354..359
+        argument/ident 354..357
+        argument/ident 358..359
+  signature explicit anchor 361..366
+    name 361..366
+    type/arrow 369..380
+      domain/ident 369..372
+      codomain/ident 377..380
+  clause anchor 381..386
+    lhs/raw_app 381..388
+      argument/ident 381..386
+      argument/ident 387..388
+    rhs/raw_app 391..398
+      argument/ident 391..392
+      argument/paren 393..398
+        body/raw_app 394..397
+          argument/ident 394..395
+          argument/ident 396..397
+    where
+      open anchor 405..409
+        module/ident 410..411

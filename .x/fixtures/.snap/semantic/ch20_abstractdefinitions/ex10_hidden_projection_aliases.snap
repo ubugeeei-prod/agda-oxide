@@ -1,0 +1,297 @@
+== features/ch20_abstractdefinitions/ex10_hidden_projection_aliases.agda
+exit 0
+agx-ir hir v2
+module ch20_abstractdefinitions.ex10_hidden_projection_aliases [bytes=972, own=12, checked=27]
+
+data @Agda.Builtin.Bool.Bool : Set[@lzero] [params=0, indices=0, eta=false, defined=true] {
+  constructors [#Agda.Builtin.Bool.false, #Agda.Builtin.Bool.true]
+}
+
+ctor #Agda.Builtin.Bool.false : @Agda.Builtin.Bool.Bool [data=@Agda.Builtin.Bool.Bool, ordinal=0, params=0, fields=0]
+
+ctor #Agda.Builtin.Bool.true : @Agda.Builtin.Bool.Bool [data=@Agda.Builtin.Bool.Bool, ordinal=1, params=0, fields=0]
+
+data @Agda.Builtin.Nat.Nat : Set[@lzero] [params=0, indices=0, eta=false, defined=true] {
+  constructors [#Agda.Builtin.Nat.zero, #Agda.Builtin.Nat.suc]
+}
+
+ctor #Agda.Builtin.Nat.zero : @Agda.Builtin.Nat.Nat [data=@Agda.Builtin.Nat.Nat, ordinal=0, params=0, fields=0]
+
+ctor #Agda.Builtin.Nat.suc : (n : @Agda.Builtin.Nat.Nat) → @Agda.Builtin.Nat.Nat [data=@Agda.Builtin.Nat.Nat, ordinal=1, params=0, fields=1]
+
+fn @"Agda.Builtin.Nat._+_" : (_ : @Agda.Builtin.Nat.Nat) → (_ : @Agda.Builtin.Nat.Nat) → @Agda.Builtin.Nat.Nat [builtin=nat-plus] {
+  bind
+  split $0 : @Agda.Builtin.Nat.Nat {
+    | #Agda.Builtin.Nat.zero [ordinal=0, fields=0] → {
+      bind
+      return %0
+    }
+    | #Agda.Builtin.Nat.suc [ordinal=1, fields=1] → {
+      bind = %0
+      bind
+      return #Agda.Builtin.Nat.suc (@"Agda.Builtin.Nat._+_" %1 %0)
+    }
+  }
+}
+
+fn @Agda.Builtin.Nat._-_ : (_ : @Agda.Builtin.Nat.Nat) → (_ : @Agda.Builtin.Nat.Nat) → @Agda.Builtin.Nat.Nat [builtin=nat-minus] {
+  bind
+  bind
+  split $1 : @Agda.Builtin.Nat.Nat {
+    | #Agda.Builtin.Nat.zero [ordinal=0, fields=0] → {
+      return %1
+    }
+    | #Agda.Builtin.Nat.suc [ordinal=1, fields=1] → {
+      bind = %0
+      split $0 : @Agda.Builtin.Nat.Nat {
+        | #Agda.Builtin.Nat.zero [ordinal=0, fields=0] → {
+          return #Agda.Builtin.Nat.zero
+        }
+        | #Agda.Builtin.Nat.suc [ordinal=1, fields=1] → {
+          bind = %0
+          return @Agda.Builtin.Nat._-_ %0 %2
+        }
+      }
+    }
+  }
+}
+
+fn @"Agda.Builtin.Nat._*_" : (_ : @Agda.Builtin.Nat.Nat) → (_ : @Agda.Builtin.Nat.Nat) → @Agda.Builtin.Nat.Nat [builtin=nat-times] {
+  bind
+  split $0 : @Agda.Builtin.Nat.Nat {
+    | #Agda.Builtin.Nat.zero [ordinal=0, fields=0] → {
+      bind
+      return #Agda.Builtin.Nat.zero
+    }
+    | #Agda.Builtin.Nat.suc [ordinal=1, fields=1] → {
+      bind = %0
+      bind
+      return @"Agda.Builtin.Nat._+_" %0 (@"Agda.Builtin.Nat._*_" %1 %0)
+    }
+  }
+}
+
+fn @"Agda.Builtin.Nat._==_" : (_ : @Agda.Builtin.Nat.Nat) → (_ : @Agda.Builtin.Nat.Nat) → @Agda.Builtin.Bool.Bool [builtin=nat-equal] {
+  bind
+  split $0 : @Agda.Builtin.Nat.Nat {
+    | #Agda.Builtin.Nat.zero [ordinal=0, fields=0] → {
+      bind
+      split $1 : @Agda.Builtin.Nat.Nat {
+        | #Agda.Builtin.Nat.zero [ordinal=0, fields=0] → {
+          return #Agda.Builtin.Bool.true
+        }
+        | #Agda.Builtin.Nat.suc [ordinal=1, fields=1] → {
+          bind = %0
+          return #Agda.Builtin.Bool.false
+        }
+      }
+    }
+    | #Agda.Builtin.Nat.suc [ordinal=1, fields=1] → {
+      bind = %0
+      bind
+      split $3 : @Agda.Builtin.Nat.Nat {
+        | #Agda.Builtin.Nat.zero [ordinal=0, fields=0] → {
+          return #Agda.Builtin.Bool.false
+        }
+        | #Agda.Builtin.Nat.suc [ordinal=1, fields=1] → {
+          bind = %0
+          return @"Agda.Builtin.Nat._==_" %3 %0
+        }
+      }
+    }
+  }
+}
+
+fn @"Agda.Builtin.Nat._<_" : (_ : @Agda.Builtin.Nat.Nat) → (_ : @Agda.Builtin.Nat.Nat) → @Agda.Builtin.Bool.Bool [builtin=nat-less] {
+  bind
+  bind
+  split $1 : @Agda.Builtin.Nat.Nat {
+    | #Agda.Builtin.Nat.zero [ordinal=0, fields=0] → {
+      return #Agda.Builtin.Bool.false
+    }
+    | #Agda.Builtin.Nat.suc [ordinal=1, fields=1] → {
+      bind = %0
+      split $0 : @Agda.Builtin.Nat.Nat {
+        | #Agda.Builtin.Nat.zero [ordinal=0, fields=0] → {
+          return #Agda.Builtin.Bool.true
+        }
+        | #Agda.Builtin.Nat.suc [ordinal=1, fields=1] → {
+          bind = %0
+          return @"Agda.Builtin.Nat._<_" %0 %2
+        }
+      }
+    }
+  }
+}
+
+fn @Agda.Builtin.Nat.div-helper : (k : @Agda.Builtin.Nat.Nat) → (m : @Agda.Builtin.Nat.Nat) → (n : @Agda.Builtin.Nat.Nat) → (j : @Agda.Builtin.Nat.Nat) → @Agda.Builtin.Nat.Nat [builtin=nat-div-helper] {
+  bind
+  bind
+  bind
+  split $2 : @Agda.Builtin.Nat.Nat {
+    | #Agda.Builtin.Nat.zero [ordinal=0, fields=0] → {
+      bind
+      return %3
+    }
+    | #Agda.Builtin.Nat.suc [ordinal=1, fields=1] → {
+      bind = %0
+      bind
+      split $5 : @Agda.Builtin.Nat.Nat {
+        | #Agda.Builtin.Nat.zero [ordinal=0, fields=0] → {
+          return @Agda.Builtin.Nat.div-helper (#Agda.Builtin.Nat.suc %5) %4 %1 %4
+        }
+        | #Agda.Builtin.Nat.suc [ordinal=1, fields=1] → {
+          bind = %0
+          return @Agda.Builtin.Nat.div-helper %7 %6 %3 %0
+        }
+      }
+    }
+  }
+}
+
+fn @Agda.Builtin.Nat.mod-helper : (k : @Agda.Builtin.Nat.Nat) → (m : @Agda.Builtin.Nat.Nat) → (n : @Agda.Builtin.Nat.Nat) → (j : @Agda.Builtin.Nat.Nat) → @Agda.Builtin.Nat.Nat [builtin=nat-mod-helper] {
+  bind
+  bind
+  bind
+  split $2 : @Agda.Builtin.Nat.Nat {
+    | #Agda.Builtin.Nat.zero [ordinal=0, fields=0] → {
+      bind
+      return %3
+    }
+    | #Agda.Builtin.Nat.suc [ordinal=1, fields=1] → {
+      bind = %0
+      bind
+      split $5 : @Agda.Builtin.Nat.Nat {
+        | #Agda.Builtin.Nat.zero [ordinal=0, fields=0] → {
+          return @Agda.Builtin.Nat.mod-helper 0 %4 %1 %4
+        }
+        | #Agda.Builtin.Nat.suc [ordinal=1, fields=1] → {
+          bind = %0
+          return @Agda.Builtin.Nat.mod-helper (#Agda.Builtin.Nat.suc %7) %6 %3 %0
+        }
+      }
+    }
+  }
+}
+
+data @Agda.Builtin.Equality._≡_ : {a : @Level} → {A : Set[%0]} → (x : %0) → (_ : %1) → Set[%3] [params=3, indices=1, eta=false, defined=true] {
+  constructors [#Agda.Builtin.Equality.refl]
+  positive [true, true, false]
+}
+
+ctor #Agda.Builtin.Equality.refl : {a : @Level} → {A : Set[%0]} → {x : %0} → @Agda.Builtin.Equality._≡_ %2 %1 %0 %0 [data=@Agda.Builtin.Equality._≡_, ordinal=0, params=3, fields=0]
+
+record @ch20_abstractdefinitions.ex10_hidden_projection_aliases._×_ : (A : Set[@lzero]) → (B : Set[@lzero]) → Set[@lzero] [params=2, indices=0, eta=true, defined=true] {
+  constructors [#"ch20_abstractdefinitions.ex10_hidden_projection_aliases._,_"]
+  projections [@ch20_abstractdefinitions.ex10_hidden_projection_aliases._×_.proj₁, @ch20_abstractdefinitions.ex10_hidden_projection_aliases._×_.proj₂]
+  irrelevant [false, false]
+  positive [true, true]
+}
+
+ctor #"ch20_abstractdefinitions.ex10_hidden_projection_aliases._,_" : {A : Set[@lzero]} → {B : Set[@lzero]} → (proj₁ : %1) → (proj₂ : %1) → @ch20_abstractdefinitions.ex10_hidden_projection_aliases._×_ %3 %2 [data=@ch20_abstractdefinitions.ex10_hidden_projection_aliases._×_, ordinal=0, params=2, fields=2]
+
+fn @ch20_abstractdefinitions.ex10_hidden_projection_aliases._×_.proj₁ : {A : Set[@lzero]} → {B : Set[@lzero]} → (r : @ch20_abstractdefinitions.ex10_hidden_projection_aliases._×_ %1 %0) → %2 {
+  bind
+  bind
+  bind
+  return %0 .[@ch20_abstractdefinitions.ex10_hidden_projection_aliases._×_.proj₁, 0]
+}
+
+fn @ch20_abstractdefinitions.ex10_hidden_projection_aliases._×_.proj₂ : {A : Set[@lzero]} → {B : Set[@lzero]} → (r : @ch20_abstractdefinitions.ex10_hidden_projection_aliases._×_ %1 %0) → %1 {
+  bind
+  bind
+  bind
+  return %0 .[@ch20_abstractdefinitions.ex10_hidden_projection_aliases._×_.proj₂, 1]
+}
+
+fn @ch20_abstractdefinitions.ex10_hidden_projection_aliases.ℤ : Set[@lzero] {
+  return @ch20_abstractdefinitions.ex10_hidden_projection_aliases._×_ @Agda.Builtin.Nat.Nat @Agda.Builtin.Nat.Nat
+}
+
+fn @ch20_abstractdefinitions.ex10_hidden_projection_aliases.0ℤ : @ch20_abstractdefinitions.ex10_hidden_projection_aliases.ℤ {
+  return #"ch20_abstractdefinitions.ex10_hidden_projection_aliases._,_" 0 0
+}
+
+fn @ch20_abstractdefinitions.ex10_hidden_projection_aliases._≡ℤ_ : (x : @ch20_abstractdefinitions.ex10_hidden_projection_aliases.ℤ) → (y : @ch20_abstractdefinitions.ex10_hidden_projection_aliases.ℤ) → Set[@lzero] {
+  bind
+  split $0 : @ch20_abstractdefinitions.ex10_hidden_projection_aliases._×_ {
+    | #"ch20_abstractdefinitions.ex10_hidden_projection_aliases._,_" [ordinal=0, fields=2] → {
+      bind = %1
+      bind = %1
+      bind
+      split $5 : @ch20_abstractdefinitions.ex10_hidden_projection_aliases._×_ {
+        | #"ch20_abstractdefinitions.ex10_hidden_projection_aliases._,_" [ordinal=0, fields=2] → {
+          bind = %1
+          bind = %1
+          return @Agda.Builtin.Equality._≡_ (?0 %8 %7 %3 %2) (?1 %8 %7 %3 %2) (@"Agda.Builtin.Nat._+_" %6 %0) (@"Agda.Builtin.Nat._+_" %1 %5)
+        }
+      }
+    }
+  }
+}
+
+axiom @"ch20_abstractdefinitions.ex10_hidden_projection_aliases.+comm" : (n : ?2) → (m : ?3 %0) → @Agda.Builtin.Equality._≡_ (?4 %1 %0) (?5 %1 %0) (@"Agda.Builtin.Nat._+_" %1 %0) (@"Agda.Builtin.Nat._+_" %0 %1)
+
+fn @ch20_abstractdefinitions.ex10_hidden_projection_aliases.posZ : (_ : @ch20_abstractdefinitions.ex10_hidden_projection_aliases.ℤ) → @Agda.Builtin.Nat.Nat {
+  return @ch20_abstractdefinitions.ex10_hidden_projection_aliases._×_.proj₁ ?6 ?7
+}
+
+fn @ch20_abstractdefinitions.ex10_hidden_projection_aliases.negZ : (_ : @ch20_abstractdefinitions.ex10_hidden_projection_aliases.ℤ) → @Agda.Builtin.Nat.Nat {
+  return @ch20_abstractdefinitions.ex10_hidden_projection_aliases._×_.proj₂ ?8 ?9
+}
+
+fn @ch20_abstractdefinitions.ex10_hidden_projection_aliases.shape-of-0ℤ : (x : @ch20_abstractdefinitions.ex10_hidden_projection_aliases.ℤ) → (is0ℤ : @ch20_abstractdefinitions.ex10_hidden_projection_aliases._≡ℤ_ %0 @ch20_abstractdefinitions.ex10_hidden_projection_aliases.0ℤ) → @Agda.Builtin.Equality._≡_ (?10 %1 %0) (?11 %1 %0) (@ch20_abstractdefinitions.ex10_hidden_projection_aliases.posZ %1) (@ch20_abstractdefinitions.ex10_hidden_projection_aliases.negZ %1) {
+  bind
+  split $0 : @ch20_abstractdefinitions.ex10_hidden_projection_aliases._×_ {
+    | #"ch20_abstractdefinitions.ex10_hidden_projection_aliases._,_" [ordinal=0, fields=2] → {
+      bind = %1
+      bind = %1
+      bind
+      split $5 : @Agda.Builtin.Equality._≡_ {
+        | #Agda.Builtin.Equality.refl [ordinal=0, fields=0] → {
+          return @ch20_abstractdefinitions.ex10_hidden_projection_aliases.shape-of-0ℤ-with-1 %4 (@"Agda.Builtin.Nat._+_" %4 0) (@"ch20_abstractdefinitions.ex10_hidden_projection_aliases.+comm" %2 0)
+        }
+      }
+    }
+  }
+}
+
+fn @ch20_abstractdefinitions.ex10_hidden_projection_aliases.shape-of-0ℤ-with-1 : (proj₁ : @Agda.Builtin.Nat.Nat) → (w : @Agda.Builtin.Nat.Nat) → (eq : @Agda.Builtin.Equality._≡_ @lzero @Agda.Builtin.Nat.Nat %0 %1) → @Agda.Builtin.Equality._≡_ @lzero @Agda.Builtin.Nat.Nat %2 %1 {
+  bind
+  bind
+  bind
+  bind = #"ch20_abstractdefinitions.ex10_hidden_projection_aliases._,_" %2 (@"Agda.Builtin.Nat._+_" %2 0)
+  bind = @"Agda.Builtin.Nat._+_" %3 0
+  bind = %4
+  bind = @"Agda.Builtin.Nat._+_" %5 0
+  bind = #Agda.Builtin.Equality.refl
+  split $2 : @Agda.Builtin.Equality._≡_ {
+    | #Agda.Builtin.Equality.refl [ordinal=0, fields=0] → {
+      return #Agda.Builtin.Equality.refl
+    }
+  }
+}
+
+?0 [token=169, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → @lzero | []⟩
+
+?1 [token=169, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → @Agda.Builtin.Nat.Nat | []⟩
+
+?2 [token=201, frozen=false, kept=false] = @Agda.Builtin.Nat.Nat
+
+?3 [token=203, frozen=false, kept=false] = λ (x) → ⟨@Agda.Builtin.Nat.Nat | []⟩
+
+?4 [token=207, frozen=false, kept=false] = λ (x) → ⟨λ (x) → @lzero | []⟩
+
+?5 [token=207, frozen=false, kept=false] = λ (x) → ⟨λ (x) → @Agda.Builtin.Nat.Nat | []⟩
+
+?6 [token=242, frozen=false, kept=false] = @Agda.Builtin.Nat.Nat
+
+?7 [token=242, frozen=false, kept=false] = @Agda.Builtin.Nat.Nat
+
+?8 [token=261, frozen=false, kept=false] = @Agda.Builtin.Nat.Nat
+
+?9 [token=261, frozen=false, kept=false] = @Agda.Builtin.Nat.Nat
+
+?10 [token=293, frozen=false, kept=false] = λ (x) → ⟨λ (x) → @lzero | []⟩
+
+?11 [token=293, frozen=false, kept=false] = λ (x) → ⟨λ (x) → @Agda.Builtin.Nat.Nat | []⟩

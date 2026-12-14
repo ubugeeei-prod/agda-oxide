@@ -1,0 +1,80 @@
+== features/ch13_modulesystem/ex16_reject_overlapping_targets.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..353
+    comment/line_comment 0..40 "-- feature: module_system/name_modifiers"
+    space/newline 40..41 "\n"
+    comment/line_comment 41..58 "-- expect: reject"
+    space/newline 58..59 "\n"
+    comment/line_comment 59..112 "-- agda-error: Ambiguous imports from module A for xs"
+    space/newline 112..113 "\n"
+    text/keyword 113..119 "module"
+    space/whitespace 119..120 " "
+    text/name 120..137 "ch13_modulesystem"
+    text/dot 137..138 "."
+    text/name 138..169 "ex16_reject_overlapping_targets"
+    space/whitespace 169..170 " "
+    text/keyword 170..175 "where"
+    space/newline 175..176 "\n"
+    space/newline 176..177 "\n"
+    comment/line_comment 177..253 "-- The names introduced by `using` and `renaming` may not overlap: here both"
+    space/newline 253..254 "\n"
+    comment/line_comment 254..273 "-- would bind `xs`."
+    space/newline 273..274 "\n"
+    space/newline 274..275 "\n"
+    text/keyword 275..281 "module"
+    space/whitespace 281..282 " "
+    text/name 282..283 "A"
+    space/whitespace 283..284 " "
+    text/keyword 284..289 "where"
+    space/newline 289..290 "\n"
+    space/whitespace 290..292 "  "
+    text/keyword 292..301 "postulate"
+    space/whitespace 301..302 " "
+    text/name 302..304 "xs"
+    space/whitespace 304..305 " "
+    text/name 305..307 "ys"
+    space/whitespace 307..308 " "
+    text/colon 308..309 ":"
+    space/whitespace 309..310 " "
+    text/name 310..313 "Set"
+    space/newline 313..314 "\n"
+    space/newline 314..315 "\n"
+    text/keyword 315..319 "open"
+    space/whitespace 319..320 " "
+    text/name 320..321 "A"
+    space/whitespace 321..322 " "
+    text/keyword 322..327 "using"
+    space/whitespace 327..328 " "
+    text/left_paren 328..329 "("
+    text/name 329..331 "xs"
+    text/right_paren 331..332 ")"
+    space/whitespace 332..333 " "
+    text/keyword 333..341 "renaming"
+    space/whitespace 341..342 " "
+    text/left_paren 342..343 "("
+    text/name 343..345 "ys"
+    space/whitespace 345..346 " "
+    text/name 346..348 "to"
+    space/whitespace 348..349 " "
+    text/name 349..351 "xs"
+    text/right_paren 351..352 ")"
+    space/newline 352..353 "\n"
+concrete
+  module_header
+    name/ident 120..169
+  module anchor 275..281
+    name/ident 282..283
+    block postulate anchor 292..301
+      signature explicit anchor 302..304
+        name 302..304
+        name 305..307
+        type/ident 310..313
+  open anchor 315..319
+    module/ident 320..321
+    using
+      name 329..331
+    renaming
+      from 343..345
+      to 349..351

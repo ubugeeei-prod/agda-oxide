@@ -1,0 +1,79 @@
+== features/ch36_modalities/ex06_erased_boxed_unboxing.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..253
+    comment/pragma 0..25 "{-# OPTIONS --erasure #-}"
+    space/newline 25..26 "\n"
+    comment/line_comment 26..59 "-- feature: modalities/positional"
+    space/newline 59..60 "\n"
+    comment/line_comment 60..77 "-- expect: accept"
+    space/newline 77..78 "\n"
+    comment/line_comment 78..147 "-- Erasure has boxed unboxings: `@0 unbox : @0 A \xe2\x86\x92 A` is definable."
+    space/newline 147..148 "\n"
+    text/keyword 148..154 "module"
+    space/whitespace 154..155 " "
+    text/name 155..170 "ch36_modalities"
+    text/dot 170..171 "."
+    text/name 171..197 "ex06_erased_boxed_unboxing"
+    space/whitespace 197..198 " "
+    text/keyword 198..203 "where"
+    space/newline 203..204 "\n"
+    space/newline 204..205 "\n"
+    text/at 205..206 "@"
+    text/decimal 206..207 "0"
+    space/whitespace 207..208 " "
+    text/name 208..213 "unbox"
+    space/whitespace 213..214 " "
+    text/colon 214..215 ":"
+    space/whitespace 215..216 " "
+    text/left_brace 216..217 "{"
+    text/name 217..218 "A"
+    space/whitespace 218..219 " "
+    text/colon 219..220 ":"
+    space/whitespace 220..221 " "
+    text/name 221..224 "Set"
+    text/right_brace 224..225 "}"
+    space/whitespace 225..226 " "
+    text/arrow 226..229 "\xe2\x86\x92"
+    space/whitespace 229..230 " "
+    text/at 230..231 "@"
+    text/decimal 231..232 "0"
+    space/whitespace 232..233 " "
+    text/name 233..234 "A"
+    space/whitespace 234..235 " "
+    text/arrow 235..238 "\xe2\x86\x92"
+    space/whitespace 238..239 " "
+    text/name 239..240 "A"
+    space/newline 240..241 "\n"
+    text/name 241..246 "unbox"
+    space/whitespace 246..247 " "
+    text/name 247..248 "x"
+    space/whitespace 248..249 " "
+    text/equals 249..250 "="
+    space/whitespace 250..251 " "
+    text/name 251..252 "x"
+    space/newline 252..253 "\n"
+concrete
+  preamble
+    pragma anchor 0..25
+  module_header
+    name/ident 155..197
+  signature explicit anchor 205..206
+    erasure 205..206
+    quantity 206..207
+    name 208..213
+    type/pi 216..240
+      binding implicit
+        name 217..218
+        type/ident 221..224
+      body/erased_arrow 230..240
+        erasure 230..231
+        quantity 231..232
+        domain/ident 233..234
+        codomain/ident 239..240
+  clause anchor 241..246
+    lhs/raw_app 241..248
+      argument/ident 241..246
+      argument/ident 247..248
+    rhs/ident 251..252

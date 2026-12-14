@@ -1,0 +1,3 @@
+== features/ch22_generalization_of_declared_variables/ex08_independent_levels.agda
+exit 1
+features/ch22_generalization_of_declared_variables/ex08_independent_levels.agda:1:1: native: expected a top-level main

@@ -1,0 +1,3 @@
+== features/ch19_built_ins/ex08_reject_true_bound_to_definition.agda
+exit 1
+features/ch19_built_ins/ex08_reject_true_bound_to_definition.agda:16:1: typing: expected a constructor: yes

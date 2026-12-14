@@ -1,0 +1,29 @@
+== own_natural.agda
+exit 0
+agx-ir hir v2
+module own_natural [bytes=438, own=7, checked=7]
+
+data @own_natural.N : Set[@lzero] [params=0, indices=0, eta=false, defined=true] {
+  constructors [#own_natural.s, #own_natural.z]
+}
+
+ctor #own_natural.s : (_ : @own_natural.N) → @own_natural.N [data=@own_natural.N, ordinal=0, params=0, fields=1]
+
+ctor #own_natural.z : @own_natural.N [data=@own_natural.N, ordinal=1, params=0, fields=0]
+
+data @own_natural._≡_ : {A : Set[@lzero]} → (x : %0) → (_ : %1) → Set[@lzero] [params=2, indices=1, eta=false, defined=true] {
+  constructors [#own_natural.refl]
+  positive [true, false]
+}
+
+ctor #own_natural.refl : {A : Set[@lzero]} → {x : %0} → @own_natural._≡_ %1 %0 %0 [data=@own_natural._≡_, ordinal=0, params=2, fields=0]
+
+fn @own_natural.three : @own_natural.N {
+  return 3
+}
+
+fn @own_natural.three-is-numeral : @own_natural._≡_ ?0 @own_natural.three (#own_natural.s (#own_natural.s (#own_natural.s #own_natural.z))) {
+  return #own_natural.refl
+}
+
+?0 [token=107, frozen=false, kept=false] = @own_natural.N

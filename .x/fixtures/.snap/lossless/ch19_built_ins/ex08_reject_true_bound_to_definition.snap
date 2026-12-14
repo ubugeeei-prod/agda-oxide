@@ -1,0 +1,80 @@
+== features/ch19_built_ins/ex08_reject_true_bound_to_definition.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..378
+    comment/line_comment 0..30 "-- feature: built_ins/booleans"
+    space/newline 30..31 "\n"
+    comment/line_comment 31..48 "-- expect: reject"
+    space/newline 48..49 "\n"
+    comment/line_comment 49..120 "-- agda-error: yes must be a constructor in the binding to builtin TRUE"
+    space/newline 120..121 "\n"
+    text/keyword 121..127 "module"
+    space/whitespace 127..128 " "
+    text/name 128..142 "ch19_built_ins"
+    text/dot 142..143 "."
+    text/name 143..179 "ex08_reject_true_bound_to_definition"
+    space/whitespace 179..180 " "
+    text/keyword 180..185 "where"
+    space/newline 185..186 "\n"
+    space/newline 186..187 "\n"
+    comment/line_comment 187..258 "-- `TRUE` must name a constructor of the `BOOL` type, not a definition."
+    space/newline 258..259 "\n"
+    space/newline 259..260 "\n"
+    text/keyword 260..264 "data"
+    space/whitespace 264..265 " "
+    text/name 265..269 "Bool"
+    space/whitespace 269..270 " "
+    text/colon 270..271 ":"
+    space/whitespace 271..272 " "
+    text/name 272..275 "Set"
+    space/whitespace 275..276 " "
+    text/keyword 276..281 "where"
+    space/newline 281..282 "\n"
+    space/whitespace 282..284 "  "
+    text/name 284..288 "true"
+    space/whitespace 288..289 " "
+    text/name 289..294 "false"
+    space/whitespace 294..295 " "
+    text/colon 295..296 ":"
+    space/whitespace 296..297 " "
+    text/name 297..301 "Bool"
+    space/newline 301..302 "\n"
+    space/newline 302..303 "\n"
+    comment/pragma 303..328 "{-# BUILTIN BOOL Bool #-}"
+    space/newline 328..329 "\n"
+    space/newline 329..330 "\n"
+    text/name 330..333 "yes"
+    space/whitespace 333..334 " "
+    text/colon 334..335 ":"
+    space/whitespace 335..336 " "
+    text/name 336..340 "Bool"
+    space/newline 340..341 "\n"
+    text/name 341..344 "yes"
+    space/whitespace 344..345 " "
+    text/equals 345..346 "="
+    space/whitespace 346..347 " "
+    text/name 347..351 "true"
+    space/newline 351..352 "\n"
+    space/newline 352..353 "\n"
+    comment/pragma 353..377 "{-# BUILTIN TRUE yes #-}"
+    space/newline 377..378 "\n"
+concrete
+  module_header
+    name/ident 128..179
+  data anchor 260..264
+    name 265..269
+    type/ident 272..275
+    constructors
+      signature explicit anchor 284..288
+        name 284..288
+        name 289..294
+        type/ident 297..301
+  pragma anchor 303..328
+  signature explicit anchor 330..333
+    name 330..333
+    type/ident 336..340
+  clause anchor 341..344
+    lhs/ident 341..344
+    rhs/ident 347..351
+  pragma anchor 353..377

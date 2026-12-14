@@ -1,0 +1,81 @@
+== features/ch27_positivity_checking/ex11_postulated_former.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..372
+    comment/line_comment 0..42 "-- feature: positivity_checking/postulates"
+    space/newline 42..43 "\n"
+    comment/line_comment 43..60 "-- expect: reject"
+    space/newline 60..61 "\n"
+    comment/line_comment 61..97 "-- agda-error: [NotStrictlyPositive]"
+    space/newline 97..98 "\n"
+    comment/line_comment 98..171 "-- Without a polarity pragma, an argument of a postulated type former has"
+    space/newline 171..172 "\n"
+    comment/line_comment 172..237 "-- unknown polarity, so a recursive occurrence there is rejected."
+    space/newline 237..238 "\n"
+    text/keyword 238..244 "module"
+    space/whitespace 244..245 " "
+    text/name 245..269 "ch27_positivity_checking"
+    text/dot 269..270 "."
+    text/name 270..292 "ex11_postulated_former"
+    space/whitespace 292..293 " "
+    text/keyword 293..298 "where"
+    space/newline 298..299 "\n"
+    space/newline 299..300 "\n"
+    text/keyword 300..309 "postulate"
+    space/newline 309..310 "\n"
+    space/whitespace 310..312 "  "
+    text/name 312..313 "F"
+    space/whitespace 313..314 " "
+    text/colon 314..315 ":"
+    space/whitespace 315..316 " "
+    text/name 316..319 "Set"
+    space/whitespace 319..320 " "
+    text/arrow 320..323 "\xe2\x86\x92"
+    space/whitespace 323..324 " "
+    text/name 324..327 "Set"
+    space/newline 327..328 "\n"
+    space/newline 328..329 "\n"
+    text/keyword 329..333 "data"
+    space/whitespace 333..334 " "
+    text/name 334..337 "Bad"
+    space/whitespace 337..338 " "
+    text/colon 338..339 ":"
+    space/whitespace 339..340 " "
+    text/name 340..343 "Set"
+    space/whitespace 343..344 " "
+    text/keyword 344..349 "where"
+    space/newline 349..350 "\n"
+    space/whitespace 350..352 "  "
+    text/name 352..355 "bad"
+    space/whitespace 355..356 " "
+    text/colon 356..357 ":"
+    space/whitespace 357..358 " "
+    text/name 358..359 "F"
+    space/whitespace 359..360 " "
+    text/name 360..363 "Bad"
+    space/whitespace 363..364 " "
+    text/arrow 364..367 "\xe2\x86\x92"
+    space/whitespace 367..368 " "
+    text/name 368..371 "Bad"
+    space/newline 371..372 "\n"
+concrete
+  module_header
+    name/ident 245..292
+  block postulate anchor 300..309
+    signature explicit anchor 312..313
+      name 312..313
+      type/arrow 316..327
+        domain/ident 316..319
+        codomain/ident 324..327
+  data anchor 329..333
+    name 334..337
+    type/ident 340..343
+    constructors
+      signature explicit anchor 352..355
+        name 352..355
+        type/arrow 358..371
+          domain/raw_app 358..363
+            argument/ident 358..359
+            argument/ident 360..363
+          codomain/ident 368..371

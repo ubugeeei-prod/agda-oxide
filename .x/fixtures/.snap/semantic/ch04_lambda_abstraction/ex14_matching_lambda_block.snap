@@ -1,0 +1,60 @@
+== features/ch04_lambda_abstraction/ex14_matching_lambda_block.agda
+exit 0
+agx-ir hir v2
+module ch04_lambda_abstraction.ex14_matching_lambda_block [bytes=602, own=4, checked=7]
+
+data @Agda.Builtin.Bool.Bool : Set[@lzero] [params=0, indices=0, eta=false, defined=true] {
+  constructors [#Agda.Builtin.Bool.false, #Agda.Builtin.Bool.true]
+}
+
+ctor #Agda.Builtin.Bool.false : @Agda.Builtin.Bool.Bool [data=@Agda.Builtin.Bool.Bool, ordinal=0, params=0, fields=0]
+
+ctor #Agda.Builtin.Bool.true : @Agda.Builtin.Bool.Bool [data=@Agda.Builtin.Bool.Bool, ordinal=1, params=0, fields=0]
+
+fn @ch04_lambda_abstraction.ex14_matching_lambda_block.same : (_ : @Agda.Builtin.Bool.Bool) → (_ : @Agda.Builtin.Bool.Bool) → @Agda.Builtin.Bool.Bool {
+  return @"ch04_lambda_abstraction.ex14_matching_lambda_block.λ-1"
+}
+
+fn @"ch04_lambda_abstraction.ex14_matching_lambda_block.λ-1" : (_ : @Agda.Builtin.Bool.Bool) → (_ : @Agda.Builtin.Bool.Bool) → @Agda.Builtin.Bool.Bool {
+  bind
+  split $0 : @Agda.Builtin.Bool.Bool {
+    | #Agda.Builtin.Bool.false [ordinal=0, fields=0] → {
+      bind
+      split $1 : @Agda.Builtin.Bool.Bool {
+        | #Agda.Builtin.Bool.false [ordinal=0, fields=0] → {
+          return #Agda.Builtin.Bool.true
+        }
+        | #Agda.Builtin.Bool.true [ordinal=1, fields=0] → {
+          return #Agda.Builtin.Bool.false
+        }
+      }
+    }
+    | #Agda.Builtin.Bool.true [ordinal=1, fields=0] → {
+      bind
+      split $1 : @Agda.Builtin.Bool.Bool {
+        | #Agda.Builtin.Bool.false [ordinal=0, fields=0] → {
+          return #Agda.Builtin.Bool.false
+        }
+        | #Agda.Builtin.Bool.true [ordinal=1, fields=0] → {
+          return #Agda.Builtin.Bool.true
+        }
+      }
+    }
+  }
+}
+
+fn @ch04_lambda_abstraction.ex14_matching_lambda_block.not : (_ : @Agda.Builtin.Bool.Bool) → @Agda.Builtin.Bool.Bool {
+  return @"ch04_lambda_abstraction.ex14_matching_lambda_block.λ-2"
+}
+
+fn @"ch04_lambda_abstraction.ex14_matching_lambda_block.λ-2" : (_ : @Agda.Builtin.Bool.Bool) → @Agda.Builtin.Bool.Bool {
+  bind
+  split $0 : @Agda.Builtin.Bool.Bool {
+    | #Agda.Builtin.Bool.false [ordinal=0, fields=0] → {
+      return #Agda.Builtin.Bool.true
+    }
+    | #Agda.Builtin.Bool.true [ordinal=1, fields=0] → {
+      return #Agda.Builtin.Bool.false
+    }
+  }
+}

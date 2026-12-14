@@ -1,0 +1,3 @@
+== features/ch32_without_k/ex16_small_equality_rejected.agda
+exit 1
+features/ch32_without_k/ex16_small_equality_rejected.agda:9:37: typing: without K, the index A of sort Set ℓ does not fit in the datatype's sort Set

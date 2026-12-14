@@ -1,0 +1,46 @@
+== rejected/builtins/char_datatype.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..152
+    comment/line_comment 0..71 "-- Pinned Agda 2.8.0 rejects this module with [BuiltinMustBePostulate]."
+    space/newline 71..72 "\n"
+    space/newline 72..73 "\n"
+    text/keyword 73..79 "module"
+    space/whitespace 79..80 " "
+    text/name 80..93 "char_datatype"
+    space/whitespace 93..94 " "
+    text/keyword 94..99 "where"
+    space/newline 99..100 "\n"
+    space/newline 100..101 "\n"
+    text/keyword 101..105 "data"
+    space/whitespace 105..106 " "
+    text/name 106..107 "C"
+    space/whitespace 107..108 " "
+    text/colon 108..109 ":"
+    space/whitespace 109..110 " "
+    text/name 110..113 "Set"
+    space/whitespace 113..114 " "
+    text/keyword 114..119 "where"
+    space/newline 119..120 "\n"
+    space/whitespace 120..122 "  "
+    text/name 122..123 "c"
+    space/whitespace 123..124 " "
+    text/colon 124..125 ":"
+    space/whitespace 125..126 " "
+    text/name 126..127 "C"
+    space/newline 127..128 "\n"
+    space/newline 128..129 "\n"
+    comment/pragma 129..151 "{-# BUILTIN CHAR C #-}"
+    space/newline 151..152 "\n"
+concrete
+  module_header
+    name/ident 80..93
+  data anchor 101..105
+    name 106..107
+    type/ident 110..113
+    constructors
+      signature explicit anchor 122..123
+        name 122..123
+        type/ident 126..127
+  pragma anchor 129..151

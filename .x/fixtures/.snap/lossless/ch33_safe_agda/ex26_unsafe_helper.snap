@@ -1,0 +1,38 @@
+== features/ch33_safe_agda/ex26_unsafe_helper.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..212
+    comment/line_comment 0..33 "-- feature: safe_agda/coinfective"
+    space/newline 33..34 "\n"
+    comment/line_comment 34..51 "-- expect: accept"
+    space/newline 51..52 "\n"
+    comment/line_comment 52..125 "-- An ordinary module without --safe; it uses a postulate. The next cases"
+    space/newline 125..126 "\n"
+    comment/line_comment 126..139 "-- import it."
+    space/newline 139..140 "\n"
+    text/keyword 140..146 "module"
+    space/whitespace 146..147 " "
+    text/name 147..161 "ch33_safe_agda"
+    text/dot 161..162 "."
+    text/name 162..180 "ex26_unsafe_helper"
+    space/whitespace 180..181 " "
+    text/keyword 181..186 "where"
+    space/newline 186..187 "\n"
+    space/newline 187..188 "\n"
+    text/keyword 188..197 "postulate"
+    space/newline 197..198 "\n"
+    space/whitespace 198..200 "  "
+    text/name 200..205 "Axiom"
+    space/whitespace 205..206 " "
+    text/colon 206..207 ":"
+    space/whitespace 207..208 " "
+    text/name 208..211 "Set"
+    space/newline 211..212 "\n"
+concrete
+  module_header
+    name/ident 147..180
+  block postulate anchor 188..197
+    signature explicit anchor 200..205
+      name 200..205
+      type/ident 208..211

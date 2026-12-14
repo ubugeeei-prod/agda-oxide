@@ -1,0 +1,3 @@
+== rejected/metas/erased_projection_solution.agda
+exit 1
+rejected/metas/erased_projection_solution.agda:15:15: typing: [UnsolvedConstraints] Cannot solve erasure constraint: the solution r .value uses an erased definition

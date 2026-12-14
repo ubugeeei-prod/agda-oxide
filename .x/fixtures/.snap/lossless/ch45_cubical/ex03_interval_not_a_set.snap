@@ -1,0 +1,61 @@
+== features/ch45_cubical/ex03_interval_not_a_set.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..353
+    comment/pragma 0..25 "{-# OPTIONS --cubical #-}"
+    space/newline 25..26 "\n"
+    comment/line_comment 26..64 "-- feature: cubical/interval-and-paths"
+    space/newline 64..65 "\n"
+    comment/line_comment 65..82 "-- expect: reject"
+    space/newline 82..83 "\n"
+    comment/line_comment 83..110 "-- agda-error: IUniv != Set"
+    space/newline 110..111 "\n"
+    text/keyword 111..117 "module"
+    space/whitespace 117..118 " "
+    text/name 118..130 "ch45_cubical"
+    text/dot 130..131 "."
+    text/name 131..154 "ex03_interval_not_a_set"
+    space/whitespace 154..155 " "
+    text/keyword 155..160 "where"
+    space/newline 160..161 "\n"
+    space/newline 161..162 "\n"
+    comment/line_comment 162..233 "-- The interval lives in its own sort `IUniv`, not in `Set`, because it"
+    space/newline 233..234 "\n"
+    comment/line_comment 234..280 "-- supports neither transport nor composition."
+    space/newline 280..281 "\n"
+    space/newline 281..282 "\n"
+    text/keyword 282..286 "open"
+    space/whitespace 286..287 " "
+    text/keyword 287..293 "import"
+    space/whitespace 293..294 " "
+    text/name 294..306 "ch45_cubical"
+    text/dot 306..307 "."
+    text/name 307..323 "ex01_path_basics"
+    space/newline 323..324 "\n"
+    space/newline 324..325 "\n"
+    text/name 325..333 "Interval"
+    space/whitespace 333..334 " "
+    text/colon 334..335 ":"
+    space/whitespace 335..336 " "
+    text/name 336..339 "Set"
+    space/newline 339..340 "\n"
+    text/name 340..348 "Interval"
+    space/whitespace 348..349 " "
+    text/equals 349..350 "="
+    space/whitespace 350..351 " "
+    text/name 351..352 "I"
+    space/newline 352..353 "\n"
+concrete
+  preamble
+    pragma anchor 0..25
+  module_header
+    name/ident 118..154
+  open_import anchor 282..286
+    module/ident 294..323
+  signature explicit anchor 325..333
+    name 325..333
+    type/ident 336..339
+  clause anchor 340..348
+    lhs/ident 340..348
+    rhs/ident 351..352

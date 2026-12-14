@@ -1,0 +1,54 @@
+== features/ch43_sized_types/ex07_bounded_size_list.agda
+exit 0
+agx-ir hir v2
+module ch43_sized_types.ex07_bounded_size_list [bytes=619, own=4, checked=10]
+
+fn @Agda.Builtin.Size.SizeUniv : Setω[0] {
+  constant = SizeUniv
+}
+
+axiom @Agda.Builtin.Size.Size : SizeUniv
+
+axiom @"Agda.Builtin.Size.Size<_" : (_ : @Agda.Builtin.Size.Size) → SizeUniv
+
+axiom @"Agda.Builtin.Size.↑_" : (_ : @Agda.Builtin.Size.Size) → @Agda.Builtin.Size.Size
+
+axiom @Agda.Builtin.Size.∞ : @Agda.Builtin.Size.Size
+
+axiom @Agda.Builtin.Size._⊔ˢ_ : (_ : @Agda.Builtin.Size.Size) → (_ : @Agda.Builtin.Size.Size) → @Agda.Builtin.Size.Size
+
+data @ch43_sized_types.ex07_bounded_size_list.List : (i : @Agda.Builtin.Size.Size) → (A : Set[@lzero]) → Set[@lzero] [params=2, indices=0, eta=false, defined=true] {
+  constructors [#"ch43_sized_types.ex07_bounded_size_list.[]", #ch43_sized_types.ex07_bounded_size_list._∷_]
+  positive [false, true]
+}
+
+ctor #"ch43_sized_types.ex07_bounded_size_list.[]" : {i : @Agda.Builtin.Size.Size} → {A : Set[@lzero]} → @ch43_sized_types.ex07_bounded_size_list.List %1 %0 [data=@ch43_sized_types.ex07_bounded_size_list.List, ordinal=0, params=2, fields=0]
+
+ctor #ch43_sized_types.ex07_bounded_size_list._∷_ : {i : @Agda.Builtin.Size.Size} → {A : Set[@lzero]} → {j : @"Agda.Builtin.Size.Size<_" %1} → (_ : %1) → (_ : @ch43_sized_types.ex07_bounded_size_list.List %1 %2) → @ch43_sized_types.ex07_bounded_size_list.List %4 %3 [data=@ch43_sized_types.ex07_bounded_size_list.List, ordinal=1, params=2, fields=3]
+
+fn @ch43_sized_types.ex07_bounded_size_list.map : {i : @Agda.Builtin.Size.Size} → {A : Set[@lzero]} → {B : Set[@lzero]} → (_ : (_ : %1) → %1) → (_ : @ch43_sized_types.ex07_bounded_size_list.List %3 %2) → @ch43_sized_types.ex07_bounded_size_list.List %4 %2 {
+  bind
+  bind
+  bind
+  bind
+  bind
+  split $4 : @ch43_sized_types.ex07_bounded_size_list.List {
+    | #"ch43_sized_types.ex07_bounded_size_list.[]" [ordinal=0, fields=0] → {
+      return #"ch43_sized_types.ex07_bounded_size_list.[]"
+    }
+    | #ch43_sized_types.ex07_bounded_size_list._∷_ [ordinal=1, fields=3] → {
+      bind = %2
+      bind = %2
+      bind = %2
+      return #ch43_sized_types.ex07_bounded_size_list._∷_ (?0 %10 %9 %8 %7 %5 %4 %3) (%7 %1) (@ch43_sized_types.ex07_bounded_size_list.map (?1 %10 %9 %8 %7 %5 %4 %3) (?2 %10 %9 %8 %7 %5 %4 %3) (?3 %10 %9 %8 %7 %5 %4 %3) %7 %0)
+    }
+  }
+}
+
+?0 [token=185, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → λ (x) → λ (x) → λ (x) → %2 | []⟩
+
+?1 [token=191, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → λ (x) → λ (x) → λ (x) → %2 | []⟩
+
+?2 [token=191, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → λ (x) → λ (x) → λ (x) → %5 | []⟩
+
+?3 [token=191, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → λ (x) → λ (x) → λ (x) → %4 | []⟩

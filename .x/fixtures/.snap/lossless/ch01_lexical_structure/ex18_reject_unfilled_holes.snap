@@ -1,0 +1,78 @@
+== features/ch01_lexical_structure/ex18_reject_unfilled_holes.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..394
+    comment/line_comment 0..35 "-- feature: lexical_structure/holes"
+    space/newline 35..36 "\n"
+    comment/line_comment 36..53 "-- expect: reject"
+    space/newline 53..54 "\n"
+    comment/line_comment 54..95 "-- agda-error: Unsolved interaction metas"
+    space/newline 95..96 "\n"
+    text/keyword 96..102 "module"
+    space/whitespace 102..103 " "
+    text/name 103..125 "ch01_lexical_structure"
+    text/dot 125..126 "."
+    text/name 126..152 "ex18_reject_unfilled_holes"
+    space/whitespace 152..153 " "
+    text/keyword 153..158 "where"
+    space/newline 158..159 "\n"
+    space/newline 159..160 "\n"
+    comment/line_comment 160..236 "-- `?` and `{! \xe2\x80\xa6 !}` (which may nest) are holes. The checker ignores their"
+    space/newline 236..237 "\n"
+    comment/line_comment 237..293 "-- contents, and a batch check fails while holes remain."
+    space/newline 293..294 "\n"
+    space/newline 294..295 "\n"
+    text/keyword 295..299 "open"
+    space/whitespace 299..300 " "
+    text/keyword 300..306 "import"
+    space/whitespace 306..307 " "
+    text/name 307..311 "Agda"
+    text/dot 311..312 "."
+    text/name 312..319 "Builtin"
+    text/dot 319..320 "."
+    text/name 320..323 "Nat"
+    space/newline 323..324 "\n"
+    space/newline 324..325 "\n"
+    text/name 325..333 "question"
+    space/whitespace 333..334 " "
+    text/colon 334..335 ":"
+    space/whitespace 335..336 " "
+    text/name 336..339 "Nat"
+    space/newline 339..340 "\n"
+    text/name 340..348 "question"
+    space/whitespace 348..349 " "
+    text/equals 349..350 "="
+    space/whitespace 350..351 " "
+    text/hole 351..352 "?"
+    space/newline 352..353 "\n"
+    space/newline 353..354 "\n"
+    text/name 354..360 "nested"
+    space/whitespace 360..361 " "
+    text/colon 361..362 ":"
+    space/whitespace 362..363 " "
+    text/name 363..366 "Nat"
+    space/newline 366..367 "\n"
+    text/name 367..373 "nested"
+    space/whitespace 373..374 " "
+    text/equals 374..375 "="
+    space/whitespace 375..376 " "
+    text/hole 376..393 "{! suc {! 0 !} !}"
+    space/newline 393..394 "\n"
+concrete
+  module_header
+    name/ident 103..152
+  open_import anchor 295..299
+    module/ident 307..323
+  signature explicit anchor 325..333
+    name 325..333
+    type/ident 336..339
+  clause anchor 340..348
+    lhs/ident 340..348
+    rhs/question 351..352
+  signature explicit anchor 354..360
+    name 354..360
+    type/ident 363..366
+  clause anchor 367..373
+    lhs/ident 367..373
+    rhs/question 376..393

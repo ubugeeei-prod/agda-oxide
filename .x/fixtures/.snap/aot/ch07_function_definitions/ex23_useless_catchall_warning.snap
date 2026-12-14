@@ -1,0 +1,3 @@
+== features/ch07_function_definitions/ex23_useless_catchall_warning.agda
+exit 1
+features/ch07_function_definitions/ex23_useless_catchall_warning.agda:1:1: native: expected a top-level main

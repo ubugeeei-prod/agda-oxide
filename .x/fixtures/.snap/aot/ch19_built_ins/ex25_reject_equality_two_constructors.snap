@@ -1,0 +1,3 @@
+== features/ch19_built_ins/ex25_reject_equality_two_constructors.agda
+exit 1
+features/ch19_built_ins/ex25_reject_equality_two_constructors.agda:12:1: typing: EQUALITY needs a datatype with exactly one constructor

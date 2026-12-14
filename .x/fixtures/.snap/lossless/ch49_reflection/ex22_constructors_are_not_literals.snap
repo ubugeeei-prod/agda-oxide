@@ -1,0 +1,199 @@
+== features/ch49_reflection/ex22_constructors_are_not_literals.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..551
+    comment/line_comment 0..28 "-- feature: reflection/terms"
+    space/newline 28..29 "\n"
+    comment/line_comment 29..46 "-- expect: reject"
+    space/newline 46..47 "\n"
+    comment/line_comment 47..89 "-- agda-error: != lit (nat 2) of type Term"
+    space/newline 89..90 "\n"
+    text/keyword 90..96 "module"
+    space/whitespace 96..97 " "
+    text/name 97..112 "ch49_reflection"
+    text/dot 112..113 "."
+    text/name 113..147 "ex22_constructors_are_not_literals"
+    space/whitespace 147..148 " "
+    text/keyword 148..153 "where"
+    space/newline 153..154 "\n"
+    space/newline 154..155 "\n"
+    comment/line_comment 155..229 "-- The term that `unquote` builds from constructors is not a literal, even"
+    space/newline 229..230 "\n"
+    comment/line_comment 230..268 "-- though both denote the same number."
+    space/newline 268..269 "\n"
+    space/newline 269..270 "\n"
+    text/keyword 270..274 "open"
+    space/whitespace 274..275 " "
+    text/keyword 275..281 "import"
+    space/whitespace 281..282 " "
+    text/name 282..286 "Agda"
+    text/dot 286..287 "."
+    text/name 287..294 "Builtin"
+    text/dot 294..295 "."
+    text/name 295..303 "Equality"
+    space/newline 303..304 "\n"
+    text/keyword 304..308 "open"
+    space/whitespace 308..309 " "
+    text/keyword 309..315 "import"
+    space/whitespace 315..316 " "
+    text/name 316..320 "Agda"
+    text/dot 320..321 "."
+    text/name 321..328 "Builtin"
+    text/dot 328..329 "."
+    text/name 329..332 "Nat"
+    space/newline 332..333 "\n"
+    text/keyword 333..337 "open"
+    space/whitespace 337..338 " "
+    text/keyword 338..344 "import"
+    space/whitespace 344..345 " "
+    text/name 345..349 "Agda"
+    text/dot 349..350 "."
+    text/name 350..357 "Builtin"
+    text/dot 357..358 "."
+    text/name 358..368 "Reflection"
+    space/newline 368..369 "\n"
+    text/keyword 369..373 "open"
+    space/whitespace 373..374 " "
+    text/keyword 374..380 "import"
+    space/whitespace 380..381 " "
+    text/name 381..385 "Agda"
+    text/dot 385..386 "."
+    text/name 386..393 "Builtin"
+    text/dot 393..394 "."
+    text/name 394..398 "Unit"
+    space/newline 398..399 "\n"
+    space/newline 399..400 "\n"
+    text/name 400..404 "give"
+    space/whitespace 404..405 " "
+    text/colon 405..406 ":"
+    space/whitespace 406..407 " "
+    text/name 407..411 "Term"
+    space/whitespace 411..412 " "
+    text/arrow 412..415 "\xe2\x86\x92"
+    space/whitespace 415..416 " "
+    text/name 416..420 "Term"
+    space/whitespace 420..421 " "
+    text/arrow 421..424 "\xe2\x86\x92"
+    space/whitespace 424..425 " "
+    text/name 425..427 "TC"
+    space/whitespace 427..428 " "
+    text/name 428..431 "\xe2\x8a\xa4"
+    space/newline 431..432 "\n"
+    text/name 432..436 "give"
+    space/whitespace 436..437 " "
+    text/name 437..438 "t"
+    space/whitespace 438..439 " "
+    text/name 439..443 "hole"
+    space/whitespace 443..444 " "
+    text/equals 444..445 "="
+    space/whitespace 445..446 " "
+    text/name 446..451 "unify"
+    space/whitespace 451..452 " "
+    text/name 452..456 "hole"
+    space/whitespace 456..457 " "
+    text/name 457..458 "t"
+    space/newline 458..459 "\n"
+    space/newline 459..460 "\n"
+    text/name 460..464 "back"
+    space/whitespace 464..465 " "
+    text/colon 465..466 ":"
+    space/whitespace 466..467 " "
+    text/keyword 467..476 "quoteTerm"
+    space/whitespace 476..477 " "
+    text/left_paren 477..478 "("
+    text/keyword 478..485 "unquote"
+    space/whitespace 485..486 " "
+    text/left_paren 486..487 "("
+    text/name 487..491 "give"
+    space/whitespace 491..492 " "
+    text/left_paren 492..493 "("
+    text/keyword 493..502 "quoteTerm"
+    space/whitespace 502..503 " "
+    text/left_paren 503..504 "("
+    text/name 504..507 "suc"
+    space/whitespace 507..508 " "
+    text/left_paren 508..509 "("
+    text/name 509..512 "suc"
+    space/whitespace 512..513 " "
+    text/name 513..517 "zero"
+    text/right_paren 517..518 ")"
+    text/right_paren 518..519 ")"
+    text/right_paren 519..520 ")"
+    text/right_paren 520..521 ")"
+    text/right_paren 521..522 ")"
+    space/whitespace 522..523 " "
+    text/name 523..526 "\xe2\x89\xa1"
+    space/whitespace 526..527 " "
+    text/name 527..530 "lit"
+    space/whitespace 530..531 " "
+    text/left_paren 531..532 "("
+    text/name 532..535 "nat"
+    space/whitespace 535..536 " "
+    text/decimal 536..537 "2"
+    text/right_paren 537..538 ")"
+    space/newline 538..539 "\n"
+    text/name 539..543 "back"
+    space/whitespace 543..544 " "
+    text/equals 544..545 "="
+    space/whitespace 545..546 " "
+    text/name 546..550 "refl"
+    space/newline 550..551 "\n"
+concrete
+  module_header
+    name/ident 97..147
+  open_import anchor 270..274
+    module/ident 282..303
+  open_import anchor 304..308
+    module/ident 316..332
+  open_import anchor 333..337
+    module/ident 345..368
+  open_import anchor 369..373
+    module/ident 381..398
+  signature explicit anchor 400..404
+    name 400..404
+    type/arrow 407..431
+      domain/ident 407..411
+      codomain/arrow 416..431
+        domain/ident 416..420
+        codomain/raw_app 425..431
+          argument/ident 425..427
+          argument/ident 428..431
+  clause anchor 432..436
+    lhs/raw_app 432..443
+      argument/ident 432..436
+      argument/ident 437..438
+      argument/ident 439..443
+    rhs/raw_app 446..458
+      argument/ident 446..451
+      argument/ident 452..456
+      argument/ident 457..458
+  signature explicit anchor 460..464
+    name 460..464
+    type/raw_app 467..538
+      argument/quote 467..476
+      argument/paren 477..522
+        body/raw_app 478..521
+          argument/quote 478..485
+          argument/paren 486..521
+            body/raw_app 487..520
+              argument/ident 487..491
+              argument/paren 492..520
+                body/raw_app 493..519
+                  argument/quote 493..502
+                  argument/paren 503..519
+                    body/raw_app 504..518
+                      argument/ident 504..507
+                      argument/paren 508..518
+                        body/raw_app 509..517
+                          argument/ident 509..512
+                          argument/ident 513..517
+      argument/ident 523..526
+      argument/ident 527..530
+      argument/paren 531..538
+        body/raw_app 532..537
+          argument/ident 532..535
+          argument/literal 536..537
+  clause anchor 539..543
+    lhs/ident 539..543
+    rhs/ident 546..550

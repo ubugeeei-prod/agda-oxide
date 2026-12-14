@@ -1,0 +1,198 @@
+== features/ch22_generalization_of_declared_variables/ex07_solved_nested_level.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..685
+    comment/line_comment 0..70 "-- feature: generalization_of_declared_variables/nested_generalization"
+    space/newline 70..71 "\n"
+    comment/line_comment 71..88 "-- expect: accept"
+    space/newline 88..89 "\n"
+    comment/line_comment 89..183 "-- note: adapted from the Agda user manual (generalization-of-declared-variables), MIT license"
+    space/newline 183..184 "\n"
+    text/keyword 184..190 "module"
+    space/whitespace 190..191 " "
+    text/name 191..232 "ch22_generalization_of_declared_variables"
+    text/dot 232..233 "."
+    text/name 233..257 "ex07_solved_nested_level"
+    space/whitespace 257..258 " "
+    text/keyword 258..263 "where"
+    space/newline 263..264 "\n"
+    space/newline 264..265 "\n"
+    comment/line_comment 265..338 "-- A nested variable is generalized only if it stays unsolved. In `pure`,"
+    space/newline 338..339 "\n"
+    comment/line_comment 339..413 "-- `F : Set \xe2\x86\x92 Set` fixes the level of `A` to zero, so no level is bound."
+    space/newline 413..414 "\n"
+    space/newline 414..415 "\n"
+    text/keyword 415..419 "open"
+    space/whitespace 419..420 " "
+    text/keyword 420..426 "import"
+    space/whitespace 426..427 " "
+    text/name 427..431 "Agda"
+    text/dot 431..432 "."
+    text/name 432..441 "Primitive"
+    space/newline 441..442 "\n"
+    space/newline 442..443 "\n"
+    text/keyword 443..451 "variable"
+    space/newline 451..452 "\n"
+    space/whitespace 452..454 "  "
+    text/name 454..457 "\xe2\x84\x93"
+    space/whitespace 457..458 " "
+    text/colon 458..459 ":"
+    space/whitespace 459..460 " "
+    text/name 460..465 "Level"
+    space/newline 465..466 "\n"
+    space/whitespace 466..468 "  "
+    text/name 468..469 "A"
+    space/whitespace 469..470 " "
+    text/colon 470..471 ":"
+    space/whitespace 471..472 " "
+    text/name 472..475 "Set"
+    space/whitespace 475..476 " "
+    text/name 476..479 "\xe2\x84\x93"
+    space/newline 479..480 "\n"
+    space/newline 480..481 "\n"
+    text/keyword 481..490 "postulate"
+    space/newline 490..491 "\n"
+    space/whitespace 491..493 "  "
+    text/name 493..497 "pure"
+    space/whitespace 497..498 " "
+    text/colon 498..499 ":"
+    space/whitespace 499..500 " "
+    text/left_brace 500..501 "{"
+    text/name 501..502 "F"
+    space/whitespace 502..503 " "
+    text/colon 503..504 ":"
+    space/whitespace 504..505 " "
+    text/name 505..508 "Set"
+    space/whitespace 508..509 " "
+    text/arrow 509..512 "\xe2\x86\x92"
+    space/whitespace 512..513 " "
+    text/name 513..516 "Set"
+    text/right_brace 516..517 "}"
+    space/whitespace 517..518 " "
+    text/arrow 518..521 "\xe2\x86\x92"
+    space/whitespace 521..522 " "
+    text/name 522..523 "A"
+    space/whitespace 523..524 " "
+    text/arrow 524..527 "\xe2\x86\x92"
+    space/whitespace 527..528 " "
+    text/name 528..529 "F"
+    space/whitespace 529..530 " "
+    text/name 530..531 "A"
+    space/newline 531..532 "\n"
+    space/newline 532..533 "\n"
+    comment/line_comment 533..589 "-- The only hidden arguments are A and F, in that order."
+    space/newline 589..590 "\n"
+    text/name 590..603 "explicitOrder"
+    space/whitespace 603..604 " "
+    text/colon 604..605 ":"
+    space/whitespace 605..606 " "
+    text/left_brace 606..607 "{"
+    text/name 607..608 "A"
+    space/whitespace 608..609 " "
+    text/colon 609..610 ":"
+    space/whitespace 610..611 " "
+    text/name 611..614 "Set"
+    text/right_brace 614..615 "}"
+    space/whitespace 615..616 " "
+    text/left_brace 616..617 "{"
+    text/name 617..618 "F"
+    space/whitespace 618..619 " "
+    text/colon 619..620 ":"
+    space/whitespace 620..621 " "
+    text/name 621..624 "Set"
+    space/whitespace 624..625 " "
+    text/arrow 625..628 "\xe2\x86\x92"
+    space/whitespace 628..629 " "
+    text/name 629..632 "Set"
+    text/right_brace 632..633 "}"
+    space/whitespace 633..634 " "
+    text/arrow 634..637 "\xe2\x86\x92"
+    space/whitespace 637..638 " "
+    text/name 638..639 "A"
+    space/whitespace 639..640 " "
+    text/arrow 640..643 "\xe2\x86\x92"
+    space/whitespace 643..644 " "
+    text/name 644..645 "F"
+    space/whitespace 645..646 " "
+    text/name 646..647 "A"
+    space/newline 647..648 "\n"
+    text/name 648..661 "explicitOrder"
+    space/whitespace 661..662 " "
+    text/left_brace 662..663 "{"
+    text/name 663..664 "A"
+    text/right_brace 664..665 "}"
+    space/whitespace 665..666 " "
+    text/left_brace 666..667 "{"
+    text/name 667..668 "F"
+    text/right_brace 668..669 "}"
+    space/whitespace 669..670 " "
+    text/equals 670..671 "="
+    space/whitespace 671..672 " "
+    text/name 672..676 "pure"
+    space/whitespace 676..677 " "
+    text/left_brace 677..678 "{"
+    text/name 678..679 "A"
+    text/right_brace 679..680 "}"
+    space/whitespace 680..681 " "
+    text/left_brace 681..682 "{"
+    text/name 682..683 "F"
+    text/right_brace 683..684 "}"
+    space/newline 684..685 "\n"
+concrete
+  module_header
+    name/ident 191..257
+  open_import anchor 415..419
+    module/ident 427..441
+  block variable anchor 443..451
+    signature explicit anchor 454..457
+      name 454..457
+      type/ident 460..465
+    signature explicit anchor 468..469
+      name 468..469
+      type/raw_app 472..479
+        argument/ident 472..475
+        argument/ident 476..479
+  block postulate anchor 481..490
+    signature explicit anchor 493..497
+      name 493..497
+      type/pi 500..531
+        binding implicit
+          name 501..502
+          type/arrow 505..516
+            domain/ident 505..508
+            codomain/ident 513..516
+        body/arrow 522..531
+          domain/ident 522..523
+          codomain/raw_app 528..531
+            argument/ident 528..529
+            argument/ident 530..531
+  signature explicit anchor 590..603
+    name 590..603
+    type/pi 606..647
+      binding implicit
+        name 607..608
+        type/ident 611..614
+      binding implicit
+        name 617..618
+        type/arrow 621..632
+          domain/ident 621..624
+          codomain/ident 629..632
+      body/arrow 638..647
+        domain/ident 638..639
+        codomain/raw_app 644..647
+          argument/ident 644..645
+          argument/ident 646..647
+  clause anchor 648..661
+    lhs/raw_app 648..669
+      argument/ident 648..661
+      argument/braces 662..665
+        body/ident 663..664
+      argument/braces 666..669
+        body/ident 667..668
+    rhs/raw_app 672..684
+      argument/ident 672..676
+      argument/braces 677..680
+        body/ident 678..679
+      argument/braces 681..684
+        body/ident 682..683

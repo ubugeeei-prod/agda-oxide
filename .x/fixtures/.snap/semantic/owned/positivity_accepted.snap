@@ -1,0 +1,120 @@
+== positivity_accepted.agda
+exit 0
+agx-ir hir v2
+module positivity_accepted [bytes=1311, own=32, checked=32]
+
+data @positivity_accepted.⊥ : Set[@lzero] [params=0, indices=0, eta=false, defined=true] {
+}
+
+data @positivity_accepted.Nat : Set[@lzero] [params=0, indices=0, eta=false, defined=true] {
+  constructors [#positivity_accepted.zero, #positivity_accepted.suc]
+}
+
+ctor #positivity_accepted.zero : @positivity_accepted.Nat [data=@positivity_accepted.Nat, ordinal=0, params=0, fields=0]
+
+ctor #positivity_accepted.suc : (_ : @positivity_accepted.Nat) → @positivity_accepted.Nat [data=@positivity_accepted.Nat, ordinal=1, params=0, fields=1]
+
+data @positivity_accepted.List : (A : Set[@lzero]) → Set[@lzero] [params=1, indices=0, eta=false, defined=true] {
+  constructors [#"positivity_accepted.[]", #positivity_accepted._∷_]
+  positive [true]
+}
+
+ctor #"positivity_accepted.[]" : {A : Set[@lzero]} → @positivity_accepted.List %0 [data=@positivity_accepted.List, ordinal=0, params=1, fields=0]
+
+ctor #positivity_accepted._∷_ : {A : Set[@lzero]} → (_ : %0) → (_ : @positivity_accepted.List %1) → @positivity_accepted.List %2 [data=@positivity_accepted.List, ordinal=1, params=1, fields=2]
+
+data @positivity_accepted.Even : Set[@lzero] [params=0, indices=0, eta=false, defined=true] {
+  constructors [#positivity_accepted.even-zero, #positivity_accepted.even-suc]
+}
+
+data @positivity_accepted.Odd : Set[@lzero] [params=0, indices=0, eta=false, defined=true] {
+  constructors [#positivity_accepted.odd-suc]
+}
+
+ctor #positivity_accepted.even-zero : @positivity_accepted.Even [data=@positivity_accepted.Even, ordinal=0, params=0, fields=0]
+
+ctor #positivity_accepted.even-suc : (_ : @positivity_accepted.Odd) → @positivity_accepted.Even [data=@positivity_accepted.Even, ordinal=1, params=0, fields=1]
+
+ctor #positivity_accepted.odd-suc : (_ : @positivity_accepted.Even) → @positivity_accepted.Odd [data=@positivity_accepted.Odd, ordinal=0, params=0, fields=1]
+
+data @positivity_accepted.Tree : Set[@lzero] [params=0, indices=0, eta=false, defined=true] {
+  constructors [#positivity_accepted.node]
+}
+
+data @positivity_accepted.Forest : Set[@lzero] [params=0, indices=0, eta=false, defined=true] {
+  constructors [#positivity_accepted.leaf, #positivity_accepted.grow]
+}
+
+fn @positivity_accepted.size : (_ : @positivity_accepted.Tree) → @positivity_accepted.Nat {
+  bind
+  split $0 : @positivity_accepted.Tree {
+    | #positivity_accepted.node [ordinal=0, fields=1] → {
+      bind = %0
+      return #positivity_accepted.suc (@positivity_accepted.sizes %0)
+    }
+  }
+}
+
+fn @positivity_accepted.sizes : (_ : @positivity_accepted.Forest) → @positivity_accepted.Nat {
+  bind
+  split $0 : @positivity_accepted.Forest {
+    | #positivity_accepted.leaf [ordinal=0, fields=0] → {
+      return #positivity_accepted.zero
+    }
+    | #positivity_accepted.grow [ordinal=1, fields=2] → {
+      bind = %1
+      bind = %1
+      return @positivity_accepted.sizes %0
+    }
+  }
+}
+
+ctor #positivity_accepted.node : (_ : @positivity_accepted.Forest) → @positivity_accepted.Tree [data=@positivity_accepted.Tree, ordinal=0, params=0, fields=1]
+
+ctor #positivity_accepted.leaf : @positivity_accepted.Forest [data=@positivity_accepted.Forest, ordinal=0, params=0, fields=0]
+
+ctor #positivity_accepted.grow : (_ : @positivity_accepted.Tree) → (_ : @positivity_accepted.Forest) → @positivity_accepted.Forest [data=@positivity_accepted.Forest, ordinal=1, params=0, fields=2]
+
+data @positivity_accepted.Rose : Set[@lzero] [params=0, indices=0, eta=false, defined=true] {
+  constructors [#positivity_accepted.rose]
+}
+
+ctor #positivity_accepted.rose : (_ : @positivity_accepted.List @positivity_accepted.Rose) → @positivity_accepted.Rose [data=@positivity_accepted.Rose, ordinal=0, params=0, fields=1]
+
+data @positivity_accepted.Ask : Set[@lzero] [params=0, indices=0, eta=false, defined=true] {
+  constructors [#positivity_accepted.ask]
+}
+
+data @positivity_accepted.Answer : Set[@lzero] [params=0, indices=0, eta=false, defined=true] {
+  constructors [#positivity_accepted.answer]
+}
+
+ctor #positivity_accepted.ask : (_ : (_ : @positivity_accepted.Answer) → @positivity_accepted.⊥) → @positivity_accepted.Ask [data=@positivity_accepted.Ask, ordinal=0, params=0, fields=1]
+
+ctor #positivity_accepted.answer : (_ : @positivity_accepted.Nat) → @positivity_accepted.Answer [data=@positivity_accepted.Answer, ordinal=0, params=0, fields=1]
+
+data @positivity_accepted.Expr : Set[@lzero] [params=0, indices=0, eta=false, defined=true] {
+  constructors [#positivity_accepted.var, #positivity_accepted.lam]
+}
+
+record @positivity_accepted.Bind : Set[@lzero] [params=0, indices=0, eta=true, defined=true] {
+  constructors [#positivity_accepted.Bind.constructor]
+  projections [@positivity_accepted.Bind.body, @positivity_accepted.Bind.scope]
+  irrelevant [false, false]
+}
+
+ctor #positivity_accepted.var : (_ : @positivity_accepted.Nat) → @positivity_accepted.Expr [data=@positivity_accepted.Expr, ordinal=0, params=0, fields=1]
+
+ctor #positivity_accepted.lam : (_ : @positivity_accepted.Bind) → @positivity_accepted.Expr [data=@positivity_accepted.Expr, ordinal=1, params=0, fields=1]
+
+ctor #positivity_accepted.Bind.constructor : (body : @positivity_accepted.Expr) → (scope : (_ : @positivity_accepted.Nat) → @positivity_accepted.Expr) → @positivity_accepted.Bind [data=@positivity_accepted.Bind, ordinal=0, params=0, fields=2]
+
+fn @positivity_accepted.Bind.body : (r : @positivity_accepted.Bind) → @positivity_accepted.Expr {
+  bind
+  return %0 .[@positivity_accepted.Bind.body, 0]
+}
+
+fn @positivity_accepted.Bind.scope : (r : @positivity_accepted.Bind) → (_ : @positivity_accepted.Nat) → @positivity_accepted.Expr {
+  bind
+  return %0 .[@positivity_accepted.Bind.scope, 1]
+}

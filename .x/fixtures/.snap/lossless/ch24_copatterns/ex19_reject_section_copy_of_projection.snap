@@ -1,0 +1,231 @@
+== features/ch24_copatterns/ex19_reject_section_copy_of_projection.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..637
+    comment/line_comment 0..28 "-- feature: copatterns/scope"
+    space/newline 28..29 "\n"
+    comment/line_comment 29..46 "-- expect: reject"
+    space/newline 46..47 "\n"
+    comment/line_comment 47..93 "-- agda-error: [AmbiguousOverloadedProjection]"
+    space/newline 93..94 "\n"
+    text/keyword 94..100 "module"
+    space/whitespace 100..101 " "
+    text/name 101..116 "ch24_copatterns"
+    text/dot 116..117 "."
+    text/name 117..155 "ex19_reject_section_copy_of_projection"
+    space/whitespace 155..156 " "
+    text/keyword 156..161 "where"
+    space/newline 161..162 "\n"
+    space/newline 162..163 "\n"
+    comment/line_comment 163..236 "-- The copy that opening `Cat C` makes of `Equiv.sym` takes the section's"
+    space/newline 236..237 "\n"
+    comment/line_comment 237..312 "-- `C : Cat` first, so it applies to `C` as well as the record module's own"
+    space/newline 312..313 "\n"
+    comment/line_comment 313..358 "-- definition does: several candidates match."
+    space/newline 358..359 "\n"
+    space/newline 359..360 "\n"
+    text/keyword 360..366 "record"
+    space/whitespace 366..367 " "
+    text/name 367..370 "Rel"
+    space/whitespace 370..371 " "
+    text/left_paren 371..372 "("
+    text/name 372..373 "A"
+    space/whitespace 373..374 " "
+    text/colon 374..375 ":"
+    space/whitespace 375..376 " "
+    text/name 376..379 "Set"
+    text/right_paren 379..380 ")"
+    space/whitespace 380..381 " "
+    text/colon 381..382 ":"
+    space/whitespace 382..383 " "
+    text/name 383..386 "Set"
+    space/whitespace 386..387 " "
+    text/keyword 387..392 "where"
+    space/newline 392..393 "\n"
+    space/whitespace 393..395 "  "
+    text/keyword 395..400 "field"
+    space/whitespace 400..401 " "
+    text/name 401..404 "sym"
+    space/whitespace 404..405 " "
+    text/colon 405..406 ":"
+    space/whitespace 406..407 " "
+    text/name 407..408 "A"
+    space/whitespace 408..409 " "
+    text/arrow 409..412 "\xe2\x86\x92"
+    space/whitespace 412..413 " "
+    text/name 413..414 "A"
+    space/newline 414..415 "\n"
+    space/newline 415..416 "\n"
+    text/keyword 416..422 "record"
+    space/whitespace 422..423 " "
+    text/name 423..426 "Cat"
+    space/whitespace 426..427 " "
+    text/colon 427..428 ":"
+    space/whitespace 428..429 " "
+    text/name 429..435 "Set\xe2\x82\x81"
+    space/whitespace 435..436 " "
+    text/keyword 436..441 "where"
+    space/newline 441..442 "\n"
+    space/whitespace 442..444 "  "
+    text/keyword 444..449 "field"
+    space/newline 449..450 "\n"
+    space/whitespace 450..454 "    "
+    text/name 454..457 "Obj"
+    space/whitespace 457..458 " "
+    text/colon 458..459 ":"
+    space/whitespace 459..460 " "
+    text/name 460..463 "Set"
+    space/newline 463..464 "\n"
+    space/whitespace 464..468 "    "
+    text/name 468..471 "rel"
+    space/whitespace 471..472 " "
+    text/colon 472..473 ":"
+    space/whitespace 473..474 " "
+    text/name 474..477 "Rel"
+    space/whitespace 477..478 " "
+    text/name 478..481 "Obj"
+    space/newline 481..482 "\n"
+    space/whitespace 482..484 "  "
+    text/keyword 484..490 "module"
+    space/whitespace 490..491 " "
+    text/name 491..496 "Equiv"
+    space/whitespace 496..497 " "
+    text/equals 497..498 "="
+    space/whitespace 498..499 " "
+    text/name 499..502 "Rel"
+    space/whitespace 502..503 " "
+    text/name 503..506 "rel"
+    space/newline 506..507 "\n"
+    space/newline 507..508 "\n"
+    text/keyword 508..514 "module"
+    space/whitespace 514..515 " "
+    text/underscore 515..516 "_"
+    space/whitespace 516..517 " "
+    text/left_paren 517..518 "("
+    text/name 518..519 "C"
+    space/whitespace 519..520 " "
+    text/colon 520..521 ":"
+    space/whitespace 521..522 " "
+    text/name 522..525 "Cat"
+    text/right_paren 525..526 ")"
+    space/whitespace 526..527 " "
+    text/keyword 527..532 "where"
+    space/newline 532..533 "\n"
+    space/whitespace 533..535 "  "
+    text/keyword 535..539 "open"
+    space/whitespace 539..540 " "
+    text/name 540..543 "Cat"
+    space/whitespace 543..544 " "
+    text/name 544..545 "C"
+    space/newline 545..546 "\n"
+    space/whitespace 546..548 "  "
+    text/keyword 548..552 "open"
+    space/whitespace 552..553 " "
+    text/name 553..556 "Cat"
+    space/whitespace 556..557 " "
+    text/keyword 557..562 "using"
+    space/whitespace 562..563 " "
+    text/left_paren 563..564 "("
+    text/keyword 564..570 "module"
+    space/whitespace 570..571 " "
+    text/name 571..576 "Equiv"
+    text/right_paren 576..577 ")"
+    space/newline 577..578 "\n"
+    space/newline 578..579 "\n"
+    space/whitespace 579..581 "  "
+    text/name 581..585 "flip"
+    space/whitespace 585..586 " "
+    text/colon 586..587 ":"
+    space/whitespace 587..588 " "
+    text/name 588..591 "Cat"
+    text/dot 591..592 "."
+    text/name 592..595 "Obj"
+    space/whitespace 595..596 " "
+    text/name 596..597 "C"
+    space/whitespace 597..598 " "
+    text/arrow 598..601 "\xe2\x86\x92"
+    space/whitespace 601..602 " "
+    text/name 602..605 "Cat"
+    text/dot 605..606 "."
+    text/name 606..609 "Obj"
+    space/whitespace 609..610 " "
+    text/name 610..611 "C"
+    space/newline 611..612 "\n"
+    space/whitespace 612..614 "  "
+    text/name 614..618 "flip"
+    space/whitespace 618..619 " "
+    text/name 619..620 "x"
+    space/whitespace 620..621 " "
+    text/equals 621..622 "="
+    space/whitespace 622..623 " "
+    text/name 623..628 "Equiv"
+    text/dot 628..629 "."
+    text/name 629..632 "sym"
+    space/whitespace 632..633 " "
+    text/name 633..634 "C"
+    space/whitespace 634..635 " "
+    text/name 635..636 "x"
+    space/newline 636..637 "\n"
+concrete
+  module_header
+    name/ident 101..155
+  record anchor 360..366
+    name 367..370
+    binding explicit
+      name 372..373
+      type/ident 376..379
+    type/ident 383..386
+    record_body
+      block field anchor 395..400
+        signature explicit anchor 401..404
+          name 401..404
+          type/arrow 407..414
+            domain/ident 407..408
+            codomain/ident 413..414
+  record anchor 416..422
+    name 423..426
+    type/ident 429..435
+    record_body
+      block field anchor 444..449
+        signature explicit anchor 454..457
+          name 454..457
+          type/ident 460..463
+        signature explicit anchor 468..471
+          name 468..471
+          type/raw_app 474..481
+            argument/ident 474..477
+            argument/ident 478..481
+      module_alias anchor 484..490
+        name 491..496
+        target/raw_app 499..506
+          argument/ident 499..502
+          argument/ident 503..506
+  module anchor 508..514
+    binding explicit
+      name 518..519
+      type/ident 522..525
+    open anchor 535..539
+      module/ident 540..543
+      argument/ident 544..545
+    open anchor 548..552
+      module/ident 553..556
+      using
+        name/module 571..576
+    signature explicit anchor 581..585
+      name 581..585
+      type/arrow 588..611
+        domain/raw_app 588..597
+          argument/ident 588..595
+          argument/ident 596..597
+        codomain/raw_app 602..611
+          argument/ident 602..609
+          argument/ident 610..611
+    clause anchor 614..618
+      lhs/raw_app 614..620
+        argument/ident 614..618
+        argument/ident 619..620
+      rhs/raw_app 623..636
+        argument/ident 623..632
+        argument/ident 633..634
+        argument/ident 635..636

@@ -1,0 +1,3 @@
+== features/ch07_function_definitions/ex02_recursive_definition.agda
+exit 1
+features/ch07_function_definitions/ex02_recursive_definition.agda:1:1: native: expected a top-level main

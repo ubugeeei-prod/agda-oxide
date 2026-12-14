@@ -1,0 +1,89 @@
+== features/ch23_withabstraction/ex13_hidden_irrelevant.agda
+exit 0
+agx-ir hir v2
+module ch23_withabstraction.ex13_hidden_irrelevant [bytes=1007, own=9, checked=14]
+
+data @Agda.Builtin.Bool.Bool : Set[@lzero] [params=0, indices=0, eta=false, defined=true] {
+  constructors [#Agda.Builtin.Bool.false, #Agda.Builtin.Bool.true]
+}
+
+ctor #Agda.Builtin.Bool.false : @Agda.Builtin.Bool.Bool [data=@Agda.Builtin.Bool.Bool, ordinal=0, params=0, fields=0]
+
+ctor #Agda.Builtin.Bool.true : @Agda.Builtin.Bool.Bool [data=@Agda.Builtin.Bool.Bool, ordinal=1, params=0, fields=0]
+
+data @Agda.Builtin.Equality._≡_ : {a : @Level} → {A : Set[%0]} → (x : %0) → (_ : %1) → Set[%3] [params=3, indices=1, eta=false, defined=true] {
+  constructors [#Agda.Builtin.Equality.refl]
+  positive [true, true, false]
+}
+
+ctor #Agda.Builtin.Equality.refl : {a : @Level} → {A : Set[%0]} → {x : %0} → @Agda.Builtin.Equality._≡_ %2 %1 %0 %0 [data=@Agda.Builtin.Equality._≡_, ordinal=0, params=3, fields=0]
+
+fn @"ch23_withabstraction.ex13_hidden_irrelevant._$_" : (A : Set[@lzero]) → (B : Set[@lzero]) → (recompute : (._ : %0) → {{._ : %2}} → %2) → (._ : (_ : %2) → %2) → (._ : %3) → %3 {
+  bind
+  bind
+  bind
+  bind
+  bind
+  return @"ch23_withabstraction.ex13_hidden_irrelevant._$_-with-1" %4 %3 %2 %1 %0 (@_ %1) (@_ (%1 %0)) (@_ %0)
+}
+
+fn @"ch23_withabstraction.ex13_hidden_irrelevant._$_-with-1" : (A : Set[@lzero]) → (B : Set[@lzero]) → (recompute : (._ : %0) → {{._ : %2}} → %2) → (.f : (_ : %2) → %2) → (.x : %3) → {.w : (_ : %4) → %4} → (.w : %4) → {{.w : %6}} → %6 {
+  bind
+  bind
+  bind
+  bind
+  bind
+  bind
+  bind
+  bind
+  return %5 (@_ %1) (@_ (?0 %7 %6 %5 %4 %3 %2 %1 %0))
+}
+
+record @ch23_withabstraction.ex13_hidden_irrelevant.EqualBools : Set[@lsuc @lzero] [params=0, indices=0, eta=true, defined=true] {
+  constructors [#ch23_withabstraction.ex13_hidden_irrelevant.EqualBools.constructor]
+  projections [@ch23_withabstraction.ex13_hidden_irrelevant.EqualBools.bool1, @ch23_withabstraction.ex13_hidden_irrelevant.EqualBools.bool2, @ch23_withabstraction.ex13_hidden_irrelevant.EqualBools.same]
+  irrelevant [false, false, true]
+}
+
+ctor #ch23_withabstraction.ex13_hidden_irrelevant.EqualBools.constructor : (bool1 : @Agda.Builtin.Bool.Bool) → (bool2 : @Agda.Builtin.Bool.Bool) → (.same : @Agda.Builtin.Equality._≡_ (?1 %1 %0) (?2 %1 %0) %1 %0) → @ch23_withabstraction.ex13_hidden_irrelevant.EqualBools [data=@ch23_withabstraction.ex13_hidden_irrelevant.EqualBools, ordinal=0, params=0, fields=3]
+
+fn @ch23_withabstraction.ex13_hidden_irrelevant.EqualBools.bool1 : (r : @ch23_withabstraction.ex13_hidden_irrelevant.EqualBools) → @Agda.Builtin.Bool.Bool {
+  bind
+  return %0 .[@ch23_withabstraction.ex13_hidden_irrelevant.EqualBools.bool1, 0]
+}
+
+fn @ch23_withabstraction.ex13_hidden_irrelevant.EqualBools.bool2 : (r : @ch23_withabstraction.ex13_hidden_irrelevant.EqualBools) → @Agda.Builtin.Bool.Bool {
+  bind
+  return %0 .[@ch23_withabstraction.ex13_hidden_irrelevant.EqualBools.bool2, 1]
+}
+
+fn @ch23_withabstraction.ex13_hidden_irrelevant.EqualBools.same : (r : @ch23_withabstraction.ex13_hidden_irrelevant.EqualBools) → @Agda.Builtin.Equality._≡_ @lzero @Agda.Builtin.Bool.Bool %0 .[@ch23_withabstraction.ex13_hidden_irrelevant.EqualBools.bool1, 0] %0 .[@ch23_withabstraction.ex13_hidden_irrelevant.EqualBools.bool2, 1] {
+  bind
+  return %0 .[@ch23_withabstraction.ex13_hidden_irrelevant.EqualBools.same, 2]
+}
+
+fn @ch23_withabstraction.ex13_hidden_irrelevant.example : (_ : @ch23_withabstraction.ex13_hidden_irrelevant.EqualBools) → @ch23_withabstraction.ex13_hidden_irrelevant.EqualBools {
+  bind
+  return @ch23_withabstraction.ex13_hidden_irrelevant.example-with-2 %0 (@ch23_withabstraction.ex13_hidden_irrelevant.EqualBools.bool1 %0) (@ch23_withabstraction.ex13_hidden_irrelevant.EqualBools.bool2 %0) (@_ (@ch23_withabstraction.ex13_hidden_irrelevant.EqualBools.same %0))
+}
+
+fn @ch23_withabstraction.ex13_hidden_irrelevant.example-with-2 : (x : @ch23_withabstraction.ex13_hidden_irrelevant.EqualBools) → (w : @Agda.Builtin.Bool.Bool) → (w : @Agda.Builtin.Bool.Bool) → (.w : @Agda.Builtin.Equality._≡_ @lzero @Agda.Builtin.Bool.Bool %1 %0) → @ch23_withabstraction.ex13_hidden_irrelevant.EqualBools {
+  bind
+  bind
+  bind
+  bind
+  split $1 : @Agda.Builtin.Bool.Bool {
+    | #Agda.Builtin.Bool.false [ordinal=0, fields=0] → {
+      return #ch23_withabstraction.ex13_hidden_irrelevant.EqualBools.constructor #Agda.Builtin.Bool.false %1 @_
+    }
+    | #Agda.Builtin.Bool.true [ordinal=1, fields=0] → {
+      return #ch23_withabstraction.ex13_hidden_irrelevant.EqualBools.constructor #Agda.Builtin.Bool.true %1 @_
+    }
+  }
+}
+
+?0 [token=148, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → λ (x) → λ (x) → λ (x) → λ (x) → %0 | []⟩
+
+?1 [token=186, frozen=false, kept=false] = λ (x) → ⟨λ (x) → @lzero | []⟩
+
+?2 [token=186, frozen=false, kept=false] = λ (x) → ⟨λ (x) → @Agda.Builtin.Bool.Bool | []⟩

@@ -1,0 +1,175 @@
+== features/ch34_irrelevance/ex04_pass_irrelevant.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..518
+    comment/line_comment 0..44 "-- feature: irrelevance/irrelevant_functions"
+    space/newline 44..45 "\n"
+    comment/line_comment 45..62 "-- expect: accept"
+    space/newline 62..63 "\n"
+    comment/line_comment 63..137 "-- An irrelevant argument may be passed on to another irrelevant position,"
+    space/newline 137..138 "\n"
+    comment/line_comment 138..200 "-- and an irrelevant argument of an empty type can be refuted."
+    space/newline 200..201 "\n"
+    comment/line_comment 201..270 "-- note: adapted from the Agda user manual (irrelevance), MIT license"
+    space/newline 270..271 "\n"
+    text/keyword 271..277 "module"
+    space/whitespace 277..278 " "
+    text/name 278..294 "ch34_irrelevance"
+    text/dot 294..295 "."
+    text/name 295..315 "ex04_pass_irrelevant"
+    space/whitespace 315..316 " "
+    text/keyword 316..321 "where"
+    space/newline 321..322 "\n"
+    space/newline 322..323 "\n"
+    text/keyword 323..327 "open"
+    space/whitespace 327..328 " "
+    text/keyword 328..334 "import"
+    space/whitespace 334..335 " "
+    text/name 335..339 "Agda"
+    text/dot 339..340 "."
+    text/name 340..347 "Builtin"
+    text/dot 347..348 "."
+    text/name 348..351 "Nat"
+    space/newline 351..352 "\n"
+    text/keyword 352..356 "open"
+    space/whitespace 356..357 " "
+    text/keyword 357..363 "import"
+    space/whitespace 363..364 " "
+    text/name 364..368 "Agda"
+    text/dot 368..369 "."
+    text/name 369..376 "Builtin"
+    text/dot 376..377 "."
+    text/name 377..385 "Equality"
+    space/newline 385..386 "\n"
+    space/newline 386..387 "\n"
+    text/keyword 387..391 "data"
+    space/whitespace 391..392 " "
+    text/name 392..395 "\xe2\x8a\xa5"
+    space/whitespace 395..396 " "
+    text/colon 396..397 ":"
+    space/whitespace 397..398 " "
+    text/name 398..401 "Set"
+    space/whitespace 401..402 " "
+    text/keyword 402..407 "where"
+    space/newline 407..408 "\n"
+    space/newline 408..409 "\n"
+    text/name 409..411 "id"
+    space/whitespace 411..412 " "
+    text/colon 412..413 ":"
+    space/whitespace 413..414 " "
+    text/left_brace 414..415 "{"
+    text/name 415..416 "A"
+    space/whitespace 416..417 " "
+    text/name 417..418 "B"
+    space/whitespace 418..419 " "
+    text/colon 419..420 ":"
+    space/whitespace 420..421 " "
+    text/name 421..424 "Set"
+    text/right_brace 424..425 "}"
+    space/whitespace 425..426 " "
+    text/arrow 426..429 "\xe2\x86\x92"
+    space/whitespace 429..430 " "
+    text/left_paren 430..431 "("
+    text/dot 431..432 "."
+    text/name 432..433 "A"
+    space/whitespace 433..434 " "
+    text/arrow 434..437 "\xe2\x86\x92"
+    space/whitespace 437..438 " "
+    text/name 438..439 "B"
+    text/right_paren 439..440 ")"
+    space/whitespace 440..441 " "
+    text/arrow 441..444 "\xe2\x86\x92"
+    space/whitespace 444..445 " "
+    text/dot 445..446 "."
+    text/name 446..447 "A"
+    space/whitespace 447..448 " "
+    text/arrow 448..451 "\xe2\x86\x92"
+    space/whitespace 451..452 " "
+    text/name 452..453 "B"
+    space/newline 453..454 "\n"
+    text/name 454..456 "id"
+    space/whitespace 456..457 " "
+    text/name 457..458 "g"
+    space/whitespace 458..459 " "
+    text/name 459..460 "x"
+    space/whitespace 460..461 " "
+    text/equals 461..462 "="
+    space/whitespace 462..463 " "
+    text/name 463..464 "g"
+    space/whitespace 464..465 " "
+    text/name 465..466 "x"
+    space/newline 466..467 "\n"
+    space/newline 467..468 "\n"
+    text/name 468..480 "zero-not-one"
+    space/whitespace 480..481 " "
+    text/colon 481..482 ":"
+    space/whitespace 482..483 " "
+    text/dot 483..484 "."
+    text/left_paren 484..485 "("
+    text/decimal 485..486 "0"
+    space/whitespace 486..487 " "
+    text/name 487..490 "\xe2\x89\xa1"
+    space/whitespace 490..491 " "
+    text/decimal 491..492 "1"
+    text/right_paren 492..493 ")"
+    space/whitespace 493..494 " "
+    text/arrow 494..497 "\xe2\x86\x92"
+    space/whitespace 497..498 " "
+    text/name 498..501 "\xe2\x8a\xa5"
+    space/newline 501..502 "\n"
+    text/name 502..514 "zero-not-one"
+    space/whitespace 514..515 " "
+    text/left_paren 515..516 "("
+    text/right_paren 516..517 ")"
+    space/newline 517..518 "\n"
+concrete
+  module_header
+    name/ident 278..315
+  open_import anchor 323..327
+    module/ident 335..351
+  open_import anchor 352..356
+    module/ident 364..385
+  data anchor 387..391
+    name 392..395
+    type/ident 398..401
+    constructors
+  signature explicit anchor 409..411
+    name 409..411
+    type/pi 414..453
+      binding implicit
+        name 415..416
+        name 417..418
+        type/ident 421..424
+      body/arrow 430..453
+        domain/paren 430..440
+          body/arrow 431..439
+            domain/dot 431..433
+              body/ident 432..433
+            codomain/ident 438..439
+        codomain/arrow 445..453
+          domain/dot 445..447
+            body/ident 446..447
+          codomain/ident 452..453
+  clause anchor 454..456
+    lhs/raw_app 454..460
+      argument/ident 454..456
+      argument/ident 457..458
+      argument/ident 459..460
+    rhs/raw_app 463..466
+      argument/ident 463..464
+      argument/ident 465..466
+  signature explicit anchor 468..480
+    name 468..480
+    type/arrow 483..501
+      domain/dot 483..493
+        body/paren 484..493
+          body/raw_app 485..492
+            argument/literal 485..486
+            argument/ident 487..490
+            argument/literal 491..492
+      codomain/ident 498..501
+  clause anchor 502..514
+    lhs/raw_app 502..517
+      argument/ident 502..514
+      argument/absurd 515..517

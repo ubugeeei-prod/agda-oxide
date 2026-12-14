@@ -1,0 +1,129 @@
+== features/ch40_rewriting/ex14_rules_helper.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..418
+    comment/pragma 0..27 "{-# OPTIONS --rewriting #-}"
+    space/newline 27..28 "\n"
+    comment/line_comment 28..59 "-- feature: rewriting/importing"
+    space/newline 59..60 "\n"
+    comment/line_comment 60..77 "-- expect: accept"
+    space/newline 77..78 "\n"
+    comment/line_comment 78..148 "-- A module with a private rule rewriting `A` to `Nat`; the next cases"
+    space/newline 148..149 "\n"
+    comment/line_comment 149..162 "-- import it."
+    space/newline 162..163 "\n"
+    text/keyword 163..169 "module"
+    space/whitespace 169..170 " "
+    text/name 170..184 "ch40_rewriting"
+    text/dot 184..185 "."
+    text/name 185..202 "ex14_rules_helper"
+    space/whitespace 202..203 " "
+    text/keyword 203..208 "where"
+    space/newline 208..209 "\n"
+    space/newline 209..210 "\n"
+    text/keyword 210..214 "open"
+    space/whitespace 214..215 " "
+    text/keyword 215..221 "import"
+    space/whitespace 221..222 " "
+    text/name 222..226 "Agda"
+    text/dot 226..227 "."
+    text/name 227..234 "Builtin"
+    text/dot 234..235 "."
+    text/name 235..243 "Equality"
+    space/newline 243..244 "\n"
+    text/keyword 244..248 "open"
+    space/whitespace 248..249 " "
+    text/keyword 249..255 "import"
+    space/whitespace 255..256 " "
+    text/name 256..260 "Agda"
+    text/dot 260..261 "."
+    text/name 261..268 "Builtin"
+    text/dot 268..269 "."
+    text/name 269..277 "Equality"
+    text/dot 277..278 "."
+    text/name 278..285 "Rewrite"
+    space/newline 285..286 "\n"
+    text/keyword 286..290 "open"
+    space/whitespace 290..291 " "
+    text/keyword 291..297 "import"
+    space/whitespace 297..298 " "
+    text/name 298..302 "Agda"
+    text/dot 302..303 "."
+    text/name 303..310 "Builtin"
+    text/dot 310..311 "."
+    text/name 311..314 "Nat"
+    space/newline 314..315 "\n"
+    space/newline 315..316 "\n"
+    text/keyword 316..325 "postulate"
+    space/newline 325..326 "\n"
+    space/whitespace 326..328 "  "
+    text/name 328..329 "A"
+    space/whitespace 329..330 " "
+    text/colon 330..331 ":"
+    space/whitespace 331..332 " "
+    text/name 332..335 "Set"
+    space/newline 335..336 "\n"
+    space/newline 336..337 "\n"
+    text/keyword 337..344 "private"
+    space/newline 344..345 "\n"
+    space/whitespace 345..347 "  "
+    text/keyword 347..356 "postulate"
+    space/newline 356..357 "\n"
+    space/whitespace 357..361 "    "
+    text/name 361..366 "A-nat"
+    space/whitespace 366..367 " "
+    text/colon 367..368 ":"
+    space/whitespace 368..369 " "
+    text/name 369..370 "A"
+    space/whitespace 370..371 " "
+    text/name 371..374 "\xe2\x89\xa1"
+    space/whitespace 374..375 " "
+    text/name 375..378 "Nat"
+    space/newline 378..379 "\n"
+    space/newline 379..380 "\n"
+    comment/pragma 380..401 "{-# REWRITE A-nat #-}"
+    space/newline 401..402 "\n"
+    space/newline 402..403 "\n"
+    text/name 403..404 "a"
+    space/whitespace 404..405 " "
+    text/colon 405..406 ":"
+    space/whitespace 406..407 " "
+    text/name 407..408 "A"
+    space/newline 408..409 "\n"
+    text/name 409..410 "a"
+    space/whitespace 410..411 " "
+    text/equals 411..412 "="
+    space/whitespace 412..413 " "
+    text/name 413..417 "zero"
+    space/newline 417..418 "\n"
+concrete
+  preamble
+    pragma anchor 0..27
+  module_header
+    name/ident 170..202
+  open_import anchor 210..214
+    module/ident 222..243
+  open_import anchor 244..248
+    module/ident 256..285
+  open_import anchor 286..290
+    module/ident 298..314
+  block postulate anchor 316..325
+    signature explicit anchor 328..329
+      name 328..329
+      type/ident 332..335
+  block private anchor 337..344
+    block postulate anchor 347..356
+      signature explicit anchor 361..366
+        name 361..366
+        type/raw_app 369..378
+          argument/ident 369..370
+          argument/ident 371..374
+          argument/ident 375..378
+  pragma anchor 380..401
+  signature explicit anchor 403..404
+    name 403..404
+    type/ident 407..408
+  clause anchor 409..410
+    lhs/ident 409..410
+    rhs/ident 413..417

@@ -1,0 +1,3 @@
+== features/ch39_lossy_unification/ex01_same_head.agda
+exit 1
+features/ch39_lossy_unification/ex01_same_head.agda:1:1: native: expected a top-level main

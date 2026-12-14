@@ -1,0 +1,3 @@
+== features/ch33_safe_agda/ex02_axioms.agda
+exit 1
+features/ch33_safe_agda/ex02_axioms.agda:11:1: typing: postulates are not allowed with --safe

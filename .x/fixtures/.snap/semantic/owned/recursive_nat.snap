@@ -1,0 +1,65 @@
+== recursive_nat.agda
+exit 0
+agx-ir hir v2
+module recursive_nat [bytes=418, own=10, checked=10]
+
+data @recursive_nat.Nat : Set[@lzero] [params=0, indices=0, eta=false, defined=true] {
+  constructors [#recursive_nat.zero, #recursive_nat.suc]
+}
+
+ctor #recursive_nat.zero : @recursive_nat.Nat [data=@recursive_nat.Nat, ordinal=0, params=0, fields=0]
+
+ctor #recursive_nat.suc : (_ : @recursive_nat.Nat) → @recursive_nat.Nat [data=@recursive_nat.Nat, ordinal=1, params=0, fields=1]
+
+data @recursive_nat.Bool : Set[@lzero] [params=0, indices=0, eta=false, defined=true] {
+  constructors [#recursive_nat.true, #recursive_nat.false]
+}
+
+ctor #recursive_nat.true : @recursive_nat.Bool [data=@recursive_nat.Bool, ordinal=0, params=0, fields=0]
+
+ctor #recursive_nat.false : @recursive_nat.Bool [data=@recursive_nat.Bool, ordinal=1, params=0, fields=0]
+
+fn @recursive_nat.add : (_ : @recursive_nat.Nat) → (_ : @recursive_nat.Nat) → @recursive_nat.Nat {
+  bind
+  split $0 : @recursive_nat.Nat {
+    | #recursive_nat.zero [ordinal=0, fields=0] → {
+      bind
+      return %0
+    }
+    | #recursive_nat.suc [ordinal=1, fields=1] → {
+      bind = %0
+      bind
+      return #recursive_nat.suc (@recursive_nat.add %1 %0)
+    }
+  }
+}
+
+fn @recursive_nat.is-zero : (_ : @recursive_nat.Nat) → @recursive_nat.Bool {
+  bind
+  split $0 : @recursive_nat.Nat {
+    | #recursive_nat.zero [ordinal=0, fields=0] → {
+      return #recursive_nat.true
+    }
+    | #recursive_nat.suc [ordinal=1, fields=1] → {
+      bind = %0
+      return #recursive_nat.false
+    }
+  }
+}
+
+fn @recursive_nat.family : (_ : @recursive_nat.Nat) → Set[@lzero] {
+  bind
+  split $0 : @recursive_nat.Nat {
+    | #recursive_nat.zero [ordinal=0, fields=0] → {
+      return @recursive_nat.Nat
+    }
+    | #recursive_nat.suc [ordinal=1, fields=1] → {
+      bind = %0
+      return @recursive_nat.family %0
+    }
+  }
+}
+
+fn @recursive_nat.two : @recursive_nat.Nat {
+  return @recursive_nat.add (#recursive_nat.suc #recursive_nat.zero) (#recursive_nat.suc #recursive_nat.zero)
+}

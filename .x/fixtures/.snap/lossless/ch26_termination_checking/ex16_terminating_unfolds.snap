@@ -1,0 +1,139 @@
+== features/ch26_termination_checking/ex16_terminating_unfolds.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..400
+    comment/line_comment 0..51 "-- feature: termination_checking/terminating_pragma"
+    space/newline 51..52 "\n"
+    comment/line_comment 52..69 "-- expect: accept"
+    space/newline 69..70 "\n"
+    comment/line_comment 70..134 "-- In contrast, a TERMINATING definition is trusted and unfolds."
+    space/newline 134..135 "\n"
+    text/keyword 135..141 "module"
+    space/whitespace 141..142 " "
+    text/name 142..167 "ch26_termination_checking"
+    text/dot 167..168 "."
+    text/name 168..192 "ex16_terminating_unfolds"
+    space/whitespace 192..193 " "
+    text/keyword 193..198 "where"
+    space/newline 198..199 "\n"
+    space/newline 199..200 "\n"
+    text/keyword 200..204 "open"
+    space/whitespace 204..205 " "
+    text/keyword 205..211 "import"
+    space/whitespace 211..212 " "
+    text/name 212..216 "Agda"
+    text/dot 216..217 "."
+    text/name 217..224 "Builtin"
+    text/dot 224..225 "."
+    text/name 225..228 "Nat"
+    space/newline 228..229 "\n"
+    text/keyword 229..233 "open"
+    space/whitespace 233..234 " "
+    text/keyword 234..240 "import"
+    space/whitespace 240..241 " "
+    text/name 241..245 "Agda"
+    text/dot 245..246 "."
+    text/name 246..253 "Builtin"
+    text/dot 253..254 "."
+    text/name 254..262 "Equality"
+    space/newline 262..263 "\n"
+    space/newline 263..264 "\n"
+    comment/pragma 264..283 "{-# TERMINATING #-}"
+    space/newline 283..284 "\n"
+    text/name 284..288 "down"
+    space/whitespace 288..289 " "
+    text/colon 289..290 ":"
+    space/whitespace 290..291 " "
+    text/name 291..294 "Nat"
+    space/whitespace 294..295 " "
+    text/arrow 295..298 "\xe2\x86\x92"
+    space/whitespace 298..299 " "
+    text/name 299..302 "Nat"
+    space/newline 302..303 "\n"
+    text/name 303..307 "down"
+    space/whitespace 307..308 " "
+    text/name 308..312 "zero"
+    space/whitespace 312..316 "    "
+    text/equals 316..317 "="
+    space/whitespace 317..318 " "
+    text/name 318..322 "zero"
+    space/newline 322..323 "\n"
+    text/name 323..327 "down"
+    space/whitespace 327..328 " "
+    text/left_paren 328..329 "("
+    text/name 329..332 "suc"
+    space/whitespace 332..333 " "
+    text/name 333..334 "n"
+    text/right_paren 334..335 ")"
+    space/whitespace 335..336 " "
+    text/equals 336..337 "="
+    space/whitespace 337..338 " "
+    text/name 338..342 "down"
+    space/whitespace 342..343 " "
+    text/left_paren 343..344 "("
+    text/name 344..347 "suc"
+    space/whitespace 347..348 " "
+    text/name 348..349 "n"
+    text/right_paren 349..350 ")"
+    space/newline 350..351 "\n"
+    space/newline 351..352 "\n"
+    text/name 352..361 "down-zero"
+    space/whitespace 361..362 " "
+    text/colon 362..363 ":"
+    space/whitespace 363..364 " "
+    text/name 364..368 "down"
+    space/whitespace 368..369 " "
+    text/name 369..373 "zero"
+    space/whitespace 373..374 " "
+    text/name 374..377 "\xe2\x89\xa1"
+    space/whitespace 377..378 " "
+    text/name 378..382 "zero"
+    space/newline 382..383 "\n"
+    text/name 383..392 "down-zero"
+    space/whitespace 392..393 " "
+    text/equals 393..394 "="
+    space/whitespace 394..395 " "
+    text/name 395..399 "refl"
+    space/newline 399..400 "\n"
+concrete
+  module_header
+    name/ident 142..192
+  open_import anchor 200..204
+    module/ident 212..228
+  open_import anchor 229..233
+    module/ident 241..262
+  pragma anchor 264..283
+  signature explicit anchor 284..288
+    name 284..288
+    type/arrow 291..302
+      domain/ident 291..294
+      codomain/ident 299..302
+  clause anchor 303..307
+    lhs/raw_app 303..312
+      argument/ident 303..307
+      argument/ident 308..312
+    rhs/ident 318..322
+  clause anchor 323..327
+    lhs/raw_app 323..335
+      argument/ident 323..327
+      argument/paren 328..335
+        body/raw_app 329..334
+          argument/ident 329..332
+          argument/ident 333..334
+    rhs/raw_app 338..350
+      argument/ident 338..342
+      argument/paren 343..350
+        body/raw_app 344..349
+          argument/ident 344..347
+          argument/ident 348..349
+  signature explicit anchor 352..361
+    name 352..361
+    type/raw_app 364..382
+      argument/ident 364..368
+      argument/ident 369..373
+      argument/ident 374..377
+      argument/ident 378..382
+  clause anchor 383..392
+    lhs/ident 383..392
+    rhs/ident 395..399

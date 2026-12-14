@@ -1,0 +1,3 @@
+== features/ch24_copatterns/ex11_nested_copatterns.agda
+exit 1
+features/ch24_copatterns/ex11_nested_copatterns.agda:1:1: native: expected a top-level main

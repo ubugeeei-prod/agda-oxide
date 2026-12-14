@@ -1,0 +1,3 @@
+== rejected/datatypes/foreign_target.agda
+exit 1
+rejected/datatypes/foreign_target.agda:11:7: typing: a constructor must build D, not E

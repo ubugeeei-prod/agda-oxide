@@ -1,0 +1,10 @@
+== features/ch05_implicit_arguments/ex14_omitted_implicit_lambda.agda
+exit 0
+agx-ir hir v2
+module ch05_implicit_arguments.ex14_omitted_implicit_lambda [bytes=501, own=3, checked=3]
+
+axiom @ch05_implicit_arguments.ex14_omitted_implicit_lambda.P : (_ : {A : Set[@lzero]} → (_ : %0) → %1) → Set[@lzero]
+
+axiom @ch05_implicit_arguments.ex14_omitted_implicit_lambda.written : @ch05_implicit_arguments.ex14_omitted_implicit_lambda.P (λ {A} → λ (x) → %0)
+
+axiom @ch05_implicit_arguments.ex14_omitted_implicit_lambda.omitted : @ch05_implicit_arguments.ex14_omitted_implicit_lambda.P (λ {A} → λ (x) → %0)

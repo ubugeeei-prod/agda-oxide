@@ -1,0 +1,309 @@
+== features/ch47_two_level/ex02_strict_equalities.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..680
+    comment/pragma 0..39 "{-# OPTIONS --two-level --without-K #-}"
+    space/newline 39..40 "\n"
+    comment/line_comment 40..77 "-- feature: two-level/strict-equality"
+    space/newline 77..78 "\n"
+    comment/line_comment 78..95 "-- expect: accept"
+    space/newline 95..96 "\n"
+    comment/line_comment 96..163 "-- note: adapted from the Agda user manual (two-level), MIT license"
+    space/newline 163..164 "\n"
+    text/keyword 164..170 "module"
+    space/whitespace 170..171 " "
+    text/name 171..185 "ch47_two_level"
+    text/dot 185..186 "."
+    text/name 186..208 "ex02_strict_equalities"
+    space/whitespace 208..209 " "
+    text/keyword 209..214 "where"
+    space/newline 214..215 "\n"
+    space/newline 215..216 "\n"
+    comment/line_comment 216..288 "-- Homotopical options such as --without-K govern only `Set`. The strict"
+    space/newline 288..289 "\n"
+    comment/line_comment 289..357 "-- equality in `SSet` still satisfies uniqueness of identity proofs."
+    space/newline 357..358 "\n"
+    space/newline 358..359 "\n"
+    text/keyword 359..363 "open"
+    space/whitespace 363..364 " "
+    text/keyword 364..370 "import"
+    space/whitespace 370..371 " "
+    text/name 371..375 "Agda"
+    text/dot 375..376 "."
+    text/name 376..385 "Primitive"
+    space/newline 385..386 "\n"
+    space/newline 386..387 "\n"
+    text/keyword 387..392 "infix"
+    space/whitespace 392..393 " "
+    text/decimal 393..394 "4"
+    space/whitespace 394..395 " "
+    text/name 395..402 "_\xe2\x89\xa1\xcb\xa2_"
+    space/whitespace 402..403 " "
+    text/name 403..408 "_\xe2\x89\xa1_"
+    space/newline 408..409 "\n"
+    space/newline 409..410 "\n"
+    text/keyword 410..414 "data"
+    space/whitespace 414..415 " "
+    text/name 415..422 "_\xe2\x89\xa1\xcb\xa2_"
+    space/whitespace 422..423 " "
+    text/left_brace 423..424 "{"
+    text/name 424..425 "a"
+    space/whitespace 425..426 " "
+    text/colon 426..427 ":"
+    space/whitespace 427..428 " "
+    text/name 428..433 "Level"
+    text/right_brace 433..434 "}"
+    space/whitespace 434..435 " "
+    text/left_brace 435..436 "{"
+    text/name 436..437 "A"
+    space/whitespace 437..438 " "
+    text/colon 438..439 ":"
+    space/whitespace 439..440 " "
+    text/name 440..444 "SSet"
+    space/whitespace 444..445 " "
+    text/name 445..446 "a"
+    text/right_brace 446..447 "}"
+    space/whitespace 447..448 " "
+    text/left_paren 448..449 "("
+    text/name 449..450 "x"
+    space/whitespace 450..451 " "
+    text/colon 451..452 ":"
+    space/whitespace 452..453 " "
+    text/name 453..454 "A"
+    text/right_paren 454..455 ")"
+    space/whitespace 455..456 " "
+    text/colon 456..457 ":"
+    space/whitespace 457..458 " "
+    text/name 458..459 "A"
+    space/whitespace 459..460 " "
+    text/arrow 460..463 "\xe2\x86\x92"
+    space/whitespace 463..464 " "
+    text/name 464..468 "SSet"
+    space/whitespace 468..469 " "
+    text/name 469..470 "a"
+    space/whitespace 470..471 " "
+    text/keyword 471..476 "where"
+    space/newline 476..477 "\n"
+    space/whitespace 477..479 "  "
+    text/name 479..485 "refl\xcb\xa2"
+    space/whitespace 485..486 " "
+    text/colon 486..487 ":"
+    space/whitespace 487..488 " "
+    text/name 488..489 "x"
+    space/whitespace 489..490 " "
+    text/name 490..495 "\xe2\x89\xa1\xcb\xa2"
+    space/whitespace 495..496 " "
+    text/name 496..497 "x"
+    space/newline 497..498 "\n"
+    space/newline 498..499 "\n"
+    text/keyword 499..503 "data"
+    space/whitespace 503..504 " "
+    text/name 504..509 "_\xe2\x89\xa1_"
+    space/whitespace 509..510 " "
+    text/left_brace 510..511 "{"
+    text/name 511..512 "a"
+    space/whitespace 512..513 " "
+    text/colon 513..514 ":"
+    space/whitespace 514..515 " "
+    text/name 515..520 "Level"
+    text/right_brace 520..521 "}"
+    space/whitespace 521..522 " "
+    text/left_brace 522..523 "{"
+    text/name 523..524 "A"
+    space/whitespace 524..525 " "
+    text/colon 525..526 ":"
+    space/whitespace 526..527 " "
+    text/name 527..530 "Set"
+    space/whitespace 530..531 " "
+    text/name 531..532 "a"
+    text/right_brace 532..533 "}"
+    space/whitespace 533..534 " "
+    text/left_paren 534..535 "("
+    text/name 535..536 "x"
+    space/whitespace 536..537 " "
+    text/colon 537..538 ":"
+    space/whitespace 538..539 " "
+    text/name 539..540 "A"
+    text/right_paren 540..541 ")"
+    space/whitespace 541..542 " "
+    text/colon 542..543 ":"
+    space/whitespace 543..544 " "
+    text/name 544..545 "A"
+    space/whitespace 545..546 " "
+    text/arrow 546..549 "\xe2\x86\x92"
+    space/whitespace 549..550 " "
+    text/name 550..553 "Set"
+    space/whitespace 553..554 " "
+    text/name 554..555 "a"
+    space/whitespace 555..556 " "
+    text/keyword 556..561 "where"
+    space/newline 561..562 "\n"
+    space/whitespace 562..564 "  "
+    text/name 564..568 "refl"
+    space/whitespace 568..569 " "
+    text/colon 569..570 ":"
+    space/whitespace 570..571 " "
+    text/name 571..572 "x"
+    space/whitespace 572..573 " "
+    text/name 573..576 "\xe2\x89\xa1"
+    space/whitespace 576..577 " "
+    text/name 577..578 "x"
+    space/newline 578..579 "\n"
+    space/newline 579..580 "\n"
+    text/name 580..583 "uip"
+    space/whitespace 583..584 " "
+    text/colon 584..585 ":"
+    space/whitespace 585..586 " "
+    text/left_brace 586..587 "{"
+    text/name 587..588 "a"
+    space/whitespace 588..589 " "
+    text/colon 589..590 ":"
+    space/whitespace 590..591 " "
+    text/name 591..596 "Level"
+    text/right_brace 596..597 "}"
+    space/whitespace 597..598 " "
+    text/left_brace 598..599 "{"
+    text/name 599..600 "A"
+    space/whitespace 600..601 " "
+    text/colon 601..602 ":"
+    space/whitespace 602..603 " "
+    text/name 603..607 "SSet"
+    space/whitespace 607..608 " "
+    text/name 608..609 "a"
+    text/right_brace 609..610 "}"
+    space/whitespace 610..611 " "
+    text/left_brace 611..612 "{"
+    text/name 612..613 "x"
+    space/whitespace 613..614 " "
+    text/name 614..615 "y"
+    space/whitespace 615..616 " "
+    text/colon 616..617 ":"
+    space/whitespace 617..618 " "
+    text/name 618..619 "A"
+    text/right_brace 619..620 "}"
+    space/whitespace 620..621 " "
+    text/left_paren 621..622 "("
+    text/name 622..623 "p"
+    space/whitespace 623..624 " "
+    text/name 624..625 "q"
+    space/whitespace 625..626 " "
+    text/colon 626..627 ":"
+    space/whitespace 627..628 " "
+    text/name 628..629 "x"
+    space/whitespace 629..630 " "
+    text/name 630..635 "\xe2\x89\xa1\xcb\xa2"
+    space/whitespace 635..636 " "
+    text/name 636..637 "y"
+    text/right_paren 637..638 ")"
+    space/whitespace 638..639 " "
+    text/arrow 639..642 "\xe2\x86\x92"
+    space/whitespace 642..643 " "
+    text/name 643..644 "p"
+    space/whitespace 644..645 " "
+    text/name 645..650 "\xe2\x89\xa1\xcb\xa2"
+    space/whitespace 650..651 " "
+    text/name 651..652 "q"
+    space/newline 652..653 "\n"
+    text/name 653..656 "uip"
+    space/whitespace 656..657 " "
+    text/name 657..663 "refl\xcb\xa2"
+    space/whitespace 663..664 " "
+    text/name 664..670 "refl\xcb\xa2"
+    space/whitespace 670..671 " "
+    text/equals 671..672 "="
+    space/whitespace 672..673 " "
+    text/name 673..679 "refl\xcb\xa2"
+    space/newline 679..680 "\n"
+concrete
+  preamble
+    pragma anchor 0..39
+  module_header
+    name/ident 171..208
+  open_import anchor 359..363
+    module/ident 371..385
+  fixity non 4 anchor 387..392
+    name 395..402
+    name 403..408
+  data anchor 410..414
+    name 415..422
+    binding implicit
+      name 424..425
+      type/ident 428..433
+    binding implicit
+      name 436..437
+      type/raw_app 440..446
+        argument/ident 440..444
+        argument/ident 445..446
+    binding explicit
+      name 449..450
+      type/ident 453..454
+    type/arrow 458..470
+      domain/ident 458..459
+      codomain/raw_app 464..470
+        argument/ident 464..468
+        argument/ident 469..470
+    constructors
+      signature explicit anchor 479..485
+        name 479..485
+        type/raw_app 488..497
+          argument/ident 488..489
+          argument/ident 490..495
+          argument/ident 496..497
+  data anchor 499..503
+    name 504..509
+    binding implicit
+      name 511..512
+      type/ident 515..520
+    binding implicit
+      name 523..524
+      type/raw_app 527..532
+        argument/ident 527..530
+        argument/ident 531..532
+    binding explicit
+      name 535..536
+      type/ident 539..540
+    type/arrow 544..555
+      domain/ident 544..545
+      codomain/raw_app 550..555
+        argument/ident 550..553
+        argument/ident 554..555
+    constructors
+      signature explicit anchor 564..568
+        name 564..568
+        type/raw_app 571..578
+          argument/ident 571..572
+          argument/ident 573..576
+          argument/ident 577..578
+  signature explicit anchor 580..583
+    name 580..583
+    type/pi 586..652
+      binding implicit
+        name 587..588
+        type/ident 591..596
+      binding implicit
+        name 599..600
+        type/raw_app 603..609
+          argument/ident 603..607
+          argument/ident 608..609
+      binding implicit
+        name 612..613
+        name 614..615
+        type/ident 618..619
+      binding explicit
+        name 622..623
+        name 624..625
+        type/raw_app 628..637
+          argument/ident 628..629
+          argument/ident 630..635
+          argument/ident 636..637
+      body/raw_app 643..652
+        argument/ident 643..644
+        argument/ident 645..650
+        argument/ident 651..652
+  clause anchor 653..656
+    lhs/raw_app 653..670
+      argument/ident 653..656
+      argument/ident 657..663
+      argument/ident 664..670
+    rhs/ident 673..679

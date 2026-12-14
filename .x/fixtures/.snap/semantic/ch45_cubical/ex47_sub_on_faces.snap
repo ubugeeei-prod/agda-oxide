@@ -1,0 +1,603 @@
+== features/ch45_cubical/ex47_sub_on_faces.agda
+exit 0
+agx-ir hir v2
+module ch45_cubical.ex47_sub_on_faces [bytes=1834, own=11, checked=56]
+
+data @Agda.Builtin.Bool.Bool : Set[@lzero] [params=0, indices=0, eta=false, defined=true] {
+  constructors [#Agda.Builtin.Bool.false, #Agda.Builtin.Bool.true]
+}
+
+ctor #Agda.Builtin.Bool.false : @Agda.Builtin.Bool.Bool [data=@Agda.Builtin.Bool.Bool, ordinal=0, params=0, fields=0]
+
+ctor #Agda.Builtin.Bool.true : @Agda.Builtin.Bool.Bool [data=@Agda.Builtin.Bool.Bool, ordinal=1, params=0, fields=0]
+
+data @Agda.Builtin.Nat.Nat : Set[@lzero] [params=0, indices=0, eta=false, defined=true] {
+  constructors [#Agda.Builtin.Nat.zero, #Agda.Builtin.Nat.suc]
+}
+
+ctor #Agda.Builtin.Nat.zero : @Agda.Builtin.Nat.Nat [data=@Agda.Builtin.Nat.Nat, ordinal=0, params=0, fields=0]
+
+ctor #Agda.Builtin.Nat.suc : (n : @Agda.Builtin.Nat.Nat) → @Agda.Builtin.Nat.Nat [data=@Agda.Builtin.Nat.Nat, ordinal=1, params=0, fields=1]
+
+fn @"Agda.Builtin.Nat._+_" : (_ : @Agda.Builtin.Nat.Nat) → (_ : @Agda.Builtin.Nat.Nat) → @Agda.Builtin.Nat.Nat [builtin=nat-plus] {
+  bind
+  split $0 : @Agda.Builtin.Nat.Nat {
+    | #Agda.Builtin.Nat.zero [ordinal=0, fields=0] → {
+      bind
+      return %0
+    }
+    | #Agda.Builtin.Nat.suc [ordinal=1, fields=1] → {
+      bind = %0
+      bind
+      return #Agda.Builtin.Nat.suc (@"Agda.Builtin.Nat._+_" %1 %0)
+    }
+  }
+}
+
+fn @Agda.Builtin.Nat._-_ : (_ : @Agda.Builtin.Nat.Nat) → (_ : @Agda.Builtin.Nat.Nat) → @Agda.Builtin.Nat.Nat [builtin=nat-minus] {
+  bind
+  bind
+  split $1 : @Agda.Builtin.Nat.Nat {
+    | #Agda.Builtin.Nat.zero [ordinal=0, fields=0] → {
+      return %1
+    }
+    | #Agda.Builtin.Nat.suc [ordinal=1, fields=1] → {
+      bind = %0
+      split $0 : @Agda.Builtin.Nat.Nat {
+        | #Agda.Builtin.Nat.zero [ordinal=0, fields=0] → {
+          return #Agda.Builtin.Nat.zero
+        }
+        | #Agda.Builtin.Nat.suc [ordinal=1, fields=1] → {
+          bind = %0
+          return @Agda.Builtin.Nat._-_ %0 %2
+        }
+      }
+    }
+  }
+}
+
+fn @"Agda.Builtin.Nat._*_" : (_ : @Agda.Builtin.Nat.Nat) → (_ : @Agda.Builtin.Nat.Nat) → @Agda.Builtin.Nat.Nat [builtin=nat-times] {
+  bind
+  split $0 : @Agda.Builtin.Nat.Nat {
+    | #Agda.Builtin.Nat.zero [ordinal=0, fields=0] → {
+      bind
+      return #Agda.Builtin.Nat.zero
+    }
+    | #Agda.Builtin.Nat.suc [ordinal=1, fields=1] → {
+      bind = %0
+      bind
+      return @"Agda.Builtin.Nat._+_" %0 (@"Agda.Builtin.Nat._*_" %1 %0)
+    }
+  }
+}
+
+fn @"Agda.Builtin.Nat._==_" : (_ : @Agda.Builtin.Nat.Nat) → (_ : @Agda.Builtin.Nat.Nat) → @Agda.Builtin.Bool.Bool [builtin=nat-equal] {
+  bind
+  split $0 : @Agda.Builtin.Nat.Nat {
+    | #Agda.Builtin.Nat.zero [ordinal=0, fields=0] → {
+      bind
+      split $1 : @Agda.Builtin.Nat.Nat {
+        | #Agda.Builtin.Nat.zero [ordinal=0, fields=0] → {
+          return #Agda.Builtin.Bool.true
+        }
+        | #Agda.Builtin.Nat.suc [ordinal=1, fields=1] → {
+          bind = %0
+          return #Agda.Builtin.Bool.false
+        }
+      }
+    }
+    | #Agda.Builtin.Nat.suc [ordinal=1, fields=1] → {
+      bind = %0
+      bind
+      split $3 : @Agda.Builtin.Nat.Nat {
+        | #Agda.Builtin.Nat.zero [ordinal=0, fields=0] → {
+          return #Agda.Builtin.Bool.false
+        }
+        | #Agda.Builtin.Nat.suc [ordinal=1, fields=1] → {
+          bind = %0
+          return @"Agda.Builtin.Nat._==_" %3 %0
+        }
+      }
+    }
+  }
+}
+
+fn @"Agda.Builtin.Nat._<_" : (_ : @Agda.Builtin.Nat.Nat) → (_ : @Agda.Builtin.Nat.Nat) → @Agda.Builtin.Bool.Bool [builtin=nat-less] {
+  bind
+  bind
+  split $1 : @Agda.Builtin.Nat.Nat {
+    | #Agda.Builtin.Nat.zero [ordinal=0, fields=0] → {
+      return #Agda.Builtin.Bool.false
+    }
+    | #Agda.Builtin.Nat.suc [ordinal=1, fields=1] → {
+      bind = %0
+      split $0 : @Agda.Builtin.Nat.Nat {
+        | #Agda.Builtin.Nat.zero [ordinal=0, fields=0] → {
+          return #Agda.Builtin.Bool.true
+        }
+        | #Agda.Builtin.Nat.suc [ordinal=1, fields=1] → {
+          bind = %0
+          return @"Agda.Builtin.Nat._<_" %0 %2
+        }
+      }
+    }
+  }
+}
+
+fn @Agda.Builtin.Nat.div-helper : (k : @Agda.Builtin.Nat.Nat) → (m : @Agda.Builtin.Nat.Nat) → (n : @Agda.Builtin.Nat.Nat) → (j : @Agda.Builtin.Nat.Nat) → @Agda.Builtin.Nat.Nat [builtin=nat-div-helper] {
+  bind
+  bind
+  bind
+  split $2 : @Agda.Builtin.Nat.Nat {
+    | #Agda.Builtin.Nat.zero [ordinal=0, fields=0] → {
+      bind
+      return %3
+    }
+    | #Agda.Builtin.Nat.suc [ordinal=1, fields=1] → {
+      bind = %0
+      bind
+      split $5 : @Agda.Builtin.Nat.Nat {
+        | #Agda.Builtin.Nat.zero [ordinal=0, fields=0] → {
+          return @Agda.Builtin.Nat.div-helper (#Agda.Builtin.Nat.suc %5) %4 %1 %4
+        }
+        | #Agda.Builtin.Nat.suc [ordinal=1, fields=1] → {
+          bind = %0
+          return @Agda.Builtin.Nat.div-helper %7 %6 %3 %0
+        }
+      }
+    }
+  }
+}
+
+fn @Agda.Builtin.Nat.mod-helper : (k : @Agda.Builtin.Nat.Nat) → (m : @Agda.Builtin.Nat.Nat) → (n : @Agda.Builtin.Nat.Nat) → (j : @Agda.Builtin.Nat.Nat) → @Agda.Builtin.Nat.Nat [builtin=nat-mod-helper] {
+  bind
+  bind
+  bind
+  split $2 : @Agda.Builtin.Nat.Nat {
+    | #Agda.Builtin.Nat.zero [ordinal=0, fields=0] → {
+      bind
+      return %3
+    }
+    | #Agda.Builtin.Nat.suc [ordinal=1, fields=1] → {
+      bind = %0
+      bind
+      split $5 : @Agda.Builtin.Nat.Nat {
+        | #Agda.Builtin.Nat.zero [ordinal=0, fields=0] → {
+          return @Agda.Builtin.Nat.mod-helper 0 %4 %1 %4
+        }
+        | #Agda.Builtin.Nat.suc [ordinal=1, fields=1] → {
+          bind = %0
+          return @Agda.Builtin.Nat.mod-helper (#Agda.Builtin.Nat.suc %7) %6 %3 %0
+        }
+      }
+    }
+  }
+}
+
+record @Agda.Builtin.Sigma.Σ : {a : @Level} → {b : @Level} → (A : Set[%1]) → (B : (_ : %0) → Set[%2]) → Set[@_⊔_ %3 %2] [params=4, indices=0, eta=true, defined=true] {
+  constructors [#"Agda.Builtin.Sigma._,_"]
+  projections [@Agda.Builtin.Sigma.Σ.fst, @Agda.Builtin.Sigma.Σ.snd]
+  irrelevant [false, false]
+  positive [true, true, true, true]
+}
+
+ctor #"Agda.Builtin.Sigma._,_" : {a : @Level} → {b : @Level} → {A : Set[%1]} → {B : (_ : %0) → Set[%2]} → (fst : %1) → (snd : %1 %0) → @Agda.Builtin.Sigma.Σ %5 %4 %3 %2 [data=@Agda.Builtin.Sigma.Σ, ordinal=0, params=4, fields=2]
+
+fn @Agda.Builtin.Sigma.Σ.fst : {a : @Level} → {b : @Level} → {A : Set[%1]} → {B : (_ : %0) → Set[%2]} → (r : @Agda.Builtin.Sigma.Σ %3 %2 %1 %0) → %2 {
+  bind
+  bind
+  bind
+  bind
+  bind
+  return %0 .[@Agda.Builtin.Sigma.Σ.fst, 0]
+}
+
+fn @Agda.Builtin.Sigma.Σ.snd : {a : @Level} → {b : @Level} → {A : Set[%1]} → {B : (_ : %0) → Set[%2]} → (r : @Agda.Builtin.Sigma.Σ %3 %2 %1 %0) → %1 %0 .[@Agda.Builtin.Sigma.Σ.fst, 0] {
+  bind
+  bind
+  bind
+  bind
+  bind
+  return %0 .[@Agda.Builtin.Sigma.Σ.snd, 1]
+}
+
+primitive @Agda.Primitive.Cubical.I : IUniv = interval
+
+primitive @Agda.Primitive.Cubical.i0 : @Agda.Primitive.Cubical.I = interval-zero
+
+primitive @Agda.Primitive.Cubical.i1 : @Agda.Primitive.Cubical.I = interval-one
+
+primitive @Agda.Primitive.Cubical.primIMin : (_ : @Agda.Primitive.Cubical.I) → (_ : @Agda.Primitive.Cubical.I) → @Agda.Primitive.Cubical.I = interval-min
+
+primitive @Agda.Primitive.Cubical.primIMax : (_ : @Agda.Primitive.Cubical.I) → (_ : @Agda.Primitive.Cubical.I) → @Agda.Primitive.Cubical.I = interval-max
+
+primitive @Agda.Primitive.Cubical.primINeg : (_ : @Agda.Primitive.Cubical.I) → @Agda.Primitive.Cubical.I = interval-negation
+
+axiom @Agda.Primitive.Cubical.IsOne : (_ : @Agda.Primitive.Cubical.I) → SSet[@lzero]
+
+axiom @Agda.Primitive.Cubical.itIsOne : @Agda.Primitive.Cubical.IsOne @Agda.Primitive.Cubical.i1
+
+axiom @Agda.Primitive.Cubical.IsOne1 : (i : ?0) → (j : ?1 %0) → (_ : @Agda.Primitive.Cubical.IsOne %1) → @Agda.Primitive.Cubical.IsOne (@Agda.Primitive.Cubical.primIMax %2 %1)
+
+axiom @Agda.Primitive.Cubical.IsOne2 : (i : ?2) → (j : ?3 %0) → (_ : @Agda.Primitive.Cubical.IsOne %0) → @Agda.Primitive.Cubical.IsOne (@Agda.Primitive.Cubical.primIMax %2 %1)
+
+fn @Agda.Primitive.Cubical.Partial : {a : @Level} → (φ : @Agda.Primitive.Cubical.I) → (A : Set[%1]) → SSet[%2] {
+  bind
+  bind
+  bind
+  return (.o : @Agda.Primitive.Cubical.IsOne %1) → %1
+}
+
+fn @Agda.Primitive.Cubical.PartialP : {a : @Level} → (φ : @Agda.Primitive.Cubical.I) → (A : (.o : @Agda.Primitive.Cubical.IsOne %0) → Set[%2]) → SSet[%2] {
+  bind
+  bind
+  bind
+  return (.o : @Agda.Primitive.Cubical.IsOne %1) → %1 (@_ %0)
+}
+
+axiom @Agda.Primitive.Cubical.isOneEmpty : {ℓ : ?4} → {A : @Agda.Primitive.Cubical.Partial (?5 %0) @Agda.Primitive.Cubical.i0 Set[%0]} → @Agda.Primitive.Cubical.PartialP (?6 %1 %0) @Agda.Primitive.Cubical.i0 %0
+
+primitive @Agda.Primitive.Cubical.primPOr : {ℓ : ?7} → (i : @Agda.Primitive.Cubical.I) → (j : @Agda.Primitive.Cubical.I) → {A : @Agda.Primitive.Cubical.Partial (?8 %2 %1 %0) (@Agda.Primitive.Cubical.primIMax %1 %0) Set[%2]} → (u : @Agda.Primitive.Cubical.PartialP (?9 %3 %2 %1 %0) %2 (λ (.z) → %1 (@_ (@Agda.Primitive.Cubical.IsOne1 %3 %2 %0)))) → (v : @Agda.Primitive.Cubical.PartialP (?10 %4 %3 %2 %1 %0) %2 (λ (.z) → %2 (@_ (@Agda.Primitive.Cubical.IsOne2 %4 %3 %0)))) → @Agda.Primitive.Cubical.PartialP (?11 %5 %4 %3 %2 %1 %0) (@Agda.Primitive.Cubical.primIMax %4 %3) %2 = partial-union
+
+primitive @Agda.Primitive.Cubical.primComp : {ℓ : (_ : @Agda.Primitive.Cubical.I) → @Level} → (A : (i : @Agda.Primitive.Cubical.I) → Set[%1 %0]) → {φ : @Agda.Primitive.Cubical.I} → (u : (i : @Agda.Primitive.Cubical.I) → @Agda.Primitive.Cubical.Partial (%3 %0) %1 (%2 %0)) → (a : %2 @Agda.Primitive.Cubical.i0) → %3 @Agda.Primitive.Cubical.i1 = composition
+
+primitive @Agda.Primitive.Cubical.primTransp : {ℓ : (_ : @Agda.Primitive.Cubical.I) → @Level} → (A : (i : @Agda.Primitive.Cubical.I) → Set[%1 %0]) → (φ : @Agda.Primitive.Cubical.I) → (a : %1 @Agda.Primitive.Cubical.i0) → %2 @Agda.Primitive.Cubical.i1 = transport
+
+primitive @Agda.Primitive.Cubical.primHComp : {ℓ : @Level} → {A : Set[%0]} → {φ : @Agda.Primitive.Cubical.I} → (u : (i : @Agda.Primitive.Cubical.I) → @Agda.Primitive.Cubical.Partial %3 %1 %2) → (a : %2) → %3 = homogeneous-composition
+
+axiom @Agda.Primitive.Cubical.PathP : {ℓ : ?12} → (A : (_ : @Agda.Primitive.Cubical.I) → Set[%1]) → (_ : %0 @Agda.Primitive.Cubical.i0) → (_ : %1 @Agda.Primitive.Cubical.i1) → Set[%3]
+
+primitive @Agda.Primitive.Cubical.PathP.apply : {ℓ : @Level} → {A : (_ : @Agda.Primitive.Cubical.I) → Set[%1]} → {x : %0 @Agda.Primitive.Cubical.i0} → {y : %1 @Agda.Primitive.Cubical.i1} → (p : @Agda.Primitive.Cubical.PathP %3 %2 %1 %0) → (r : @Agda.Primitive.Cubical.I) → %4 %0 = path-apply
+
+axiom @Agda.Builtin.Cubical.Sub.Sub : {ℓ : @Level} → (A : Set[%0]) → (φ : @Agda.Primitive.Cubical.I) → (u : @Agda.Primitive.Cubical.Partial %2 %0 %1) → SSet[%3]
+
+axiom @Agda.Builtin.Cubical.Sub.inS : {ℓ : ?13} → {A : Set[%0]} → {φ : ?14 %1 %0} → (x : %1) → @Agda.Builtin.Cubical.Sub.Sub (?15 %3 %2 %1 %0) %2 %1 (λ (._) → %1)
+
+primitive @Agda.Builtin.Cubical.Sub.primSubOut : {ℓ : ?16} → {A : Set[%0]} → {φ : @Agda.Primitive.Cubical.I} → {u : @Agda.Primitive.Cubical.Partial (?17 %2 %1 %0) %0 %1} → (_ : @Agda.Builtin.Cubical.Sub.Sub (?18 %3 %2 %1 %0) (?19 %3 %2 %1 %0) %1 %0) → %3 = sub-out
+
+fn @Agda.Builtin.Cubical.Path._≡_ : {ℓ : ?20} → {A : Set[%0]} → (_ : %0) → (_ : %1) → Set[%3] {
+  bind
+  bind
+  return @Agda.Primitive.Cubical.PathP (?21 %1 %0) (λ (i) → %1)
+}
+
+fn @ch45_cubical.ex01_path_basics.Path : {ℓ : @Level} → (A : Set[%0]) → (_ : %0) → (_ : %1) → Set[%3] {
+  bind
+  bind
+  bind
+  bind
+  return @Agda.Primitive.Cubical.PathP (?22 %3 %2 %1 %0) (λ (_) → %3) %1 %0
+}
+
+fn @ch45_cubical.ex01_path_basics.refl : {ℓ : @Level} → {A : Set[%0]} → {x : %0} → @Agda.Builtin.Cubical.Path._≡_ (?23 %2 %1 %0) (?24 %2 %1 %0) %0 %0 {
+  bind
+  bind
+  bind
+  return λ (i) → %1
+}
+
+fn @ch45_cubical.ex01_path_basics.sym : {ℓ : @Level} → {A : Set[%0]} → {x : %0} → {y : %1} → (_ : @Agda.Builtin.Cubical.Path._≡_ (?25 %3 %2 %1 %0) (?26 %3 %2 %1 %0) %1 %0) → @Agda.Builtin.Cubical.Path._≡_ (?27 %4 %3 %2 %1) (?28 %4 %3 %2 %1) %1 %2 {
+  bind
+  bind
+  bind
+  bind
+  bind
+  return λ (i) → @Agda.Primitive.Cubical.PathP.apply %5 (λ (i) → %5) %3 %2 %1 (@Agda.Primitive.Cubical.primINeg %0)
+}
+
+fn @ch45_cubical.ex01_path_basics.cong : {ℓ : @Level} → {ℓ′ : @Level} → {A : Set[%1]} → {B : (_ : %0) → Set[%2]} → {x : %1} → {y : %2} → (f : (a : %3) → %3 %0) → (p : @Agda.Builtin.Cubical.Path._≡_ (?29 %6 %5 %4 %3 %2 %1 %0) (?30 %6 %5 %4 %3 %2 %1 %0) %2 %1) → @Agda.Primitive.Cubical.PathP (?31 %7 %6 %5 %4 %3 %2 %1 %0) (λ (i) → %5 (@Agda.Primitive.Cubical.PathP.apply (?29 %8 %7 %6 %5 %4 %3 %2) (λ (i) → %7) %4 %3 %1 %0)) (%1 %3) (%1 %2) {
+  bind
+  bind
+  bind
+  bind
+  bind
+  bind
+  bind
+  bind
+  bind
+  return %2 (@Agda.Primitive.Cubical.PathP.apply %8 (λ (i) → %7) %4 %3 %1 %0)
+}
+
+fn @ch45_cubical.ex01_path_basics.Square : {ℓ : @Level} → {A : Set[%0]} → {x0 : %0} → {x1 : %1} → {y0 : %2} → {y1 : %3} → (_ : @Agda.Builtin.Cubical.Path._≡_ (?32 %5 %4 %3 %2 %1 %0) (?33 %5 %4 %3 %2 %1 %0) %3 %2) → (_ : @Agda.Builtin.Cubical.Path._≡_ (?34 %6 %5 %4 %3 %2 %1) (?35 %6 %5 %4 %3 %2 %1) %2 %1) → (_ : @Agda.Builtin.Cubical.Path._≡_ (?36 %7 %6 %5 %4 %3 %2) (?37 %7 %6 %5 %4 %3 %2) %5 %3) → (_ : @Agda.Builtin.Cubical.Path._≡_ (?38 %8 %7 %6 %5 %4 %3) (?39 %8 %7 %6 %5 %4 %3) %5 %3) → Set[%9] {
+  bind
+  bind
+  bind
+  bind
+  bind
+  bind
+  bind
+  bind
+  bind
+  bind
+  return @Agda.Primitive.Cubical.PathP (?40 %9 %8 %7 %6 %5 %4 %3 %2 %1 %0) (λ (i) → @Agda.Builtin.Cubical.Path._≡_ (?41 %10 %9 %8 %7 %6 %5 %4 %3 %2 %1 %0) (?42 %10 %9 %8 %7 %6 %5 %4 %3 %2 %1 %0) (@Agda.Primitive.Cubical.PathP.apply %10 (λ (i) → %10) %8 %7 %4 %0) (@Agda.Primitive.Cubical.PathP.apply %10 (λ (i) → %10) %6 %5 %3 %0)) %1 %0
+}
+
+fn @ch45_cubical.ex47_sub_on_faces.total : (u : @Agda.Primitive.Cubical.Partial ?43 @Agda.Primitive.Cubical.i1 @Agda.Builtin.Nat.Nat) → @Agda.Builtin.Cubical.Sub.Sub (?44 %0) @Agda.Builtin.Nat.Nat @Agda.Primitive.Cubical.i1 %0 {
+  bind
+  return @Agda.Builtin.Cubical.Sub.inS (?45 %0) (?46 %0) (?47 %0) (%0 (@_ @Agda.Primitive.Cubical.itIsOne))
+}
+
+fn @ch45_cubical.ex47_sub_on_faces.onFace : (i : @Agda.Primitive.Cubical.I) → @Agda.Builtin.Cubical.Sub.Sub (?48 %0) @Agda.Builtin.Nat.Nat %0 (λ (.o) → 0) {
+  bind
+  return @Agda.Builtin.Cubical.Sub.inS (?49 %0) (?50 %0) (?51 %0) 0
+}
+
+fn @ch45_cubical.ex47_sub_on_faces.twoFaces : (i : @Agda.Primitive.Cubical.I) → @Agda.Builtin.Cubical.Sub.Sub (?52 %0) @Agda.Builtin.Nat.Nat (@Agda.Primitive.Cubical.primIMax %0 (@Agda.Primitive.Cubical.primINeg %0)) (@Agda.Primitive.Cubical.primPOr @_ (@Agda.Primitive.Cubical.primINeg %0) %0 (λ (.o) → @Agda.Builtin.Nat.Nat) (λ (.o) → 0) (λ (.o) → 0)) {
+  bind
+  return @Agda.Builtin.Cubical.Sub.inS (?53 %0) (?54 %0) (?55 %0) 0
+}
+
+fn @ch45_cubical.ex47_sub_on_faces.empty : (u : @Agda.Primitive.Cubical.Partial ?56 @Agda.Primitive.Cubical.i0 @Agda.Builtin.Nat.Nat) → @Agda.Builtin.Cubical.Sub.Sub (?57 %0) @Agda.Builtin.Nat.Nat @Agda.Primitive.Cubical.i0 %0 {
+  bind
+  return @Agda.Builtin.Cubical.Sub.inS (?58 %0) (?59 %0) (?60 %0) 5
+}
+
+fn @ch45_cubical.ex47_sub_on_faces.offFace : (p : @Agda.Builtin.Cubical.Path._≡_ ?61 ?62 1 0) → (i : @Agda.Primitive.Cubical.I) → @Agda.Builtin.Cubical.Sub.Sub (?63 %1 %0) @Agda.Builtin.Nat.Nat %0 (λ (.o) → 0) {
+  bind
+  bind
+  return @Agda.Builtin.Cubical.Sub.inS (?64 %1 %0) (?65 %1 %0) (?66 %1 %0) (@Agda.Primitive.Cubical.PathP.apply @lzero (λ (i) → @Agda.Builtin.Nat.Nat) 1 0 %1 %0)
+}
+
+fn @ch45_cubical.ex47_sub_on_faces.meet : (p : @Agda.Builtin.Cubical.Path._≡_ ?67 ?68 1 0) → (i : @Agda.Primitive.Cubical.I) → (j : @Agda.Primitive.Cubical.I) → @Agda.Builtin.Cubical.Sub.Sub (?69 %2 %1 %0) @Agda.Builtin.Nat.Nat (@Agda.Primitive.Cubical.primIMin %1 %0) (λ (.o) → 0) {
+  bind
+  bind
+  bind
+  return @Agda.Builtin.Cubical.Sub.inS (?70 %2 %1 %0) (?71 %2 %1 %0) (?72 %2 %1 %0) (@Agda.Primitive.Cubical.PathP.apply @lzero (λ (i) → @Agda.Builtin.Nat.Nat) 1 0 %2 (@Agda.Primitive.Cubical.primIMin %1 %0))
+}
+
+fn @ch45_cubical.ex47_sub_on_faces.again : (φ : @Agda.Primitive.Cubical.I) → (u : @Agda.Primitive.Cubical.Partial (?73 %0) %0 @Agda.Builtin.Nat.Nat) → (_ : @Agda.Builtin.Cubical.Sub.Sub (?74 %1 %0) @Agda.Builtin.Nat.Nat %1 %0) → @Agda.Builtin.Cubical.Sub.Sub (?75 %2 %1) @Agda.Builtin.Nat.Nat %2 %1 {
+  bind
+  bind
+  bind
+  return @Agda.Builtin.Cubical.Sub.inS (?76 %2 %1 %0) (?77 %2 %1 %0) (?78 %2 %1 %0) (@Agda.Builtin.Cubical.Sub.primSubOut (?79 %2 %1 %0) (?80 %2 %1 %0) (?81 %2 %1 %0) (?82 %2 %1 %0) %0)
+}
+
+fn @ch45_cubical.ex47_sub_on_faces.isContr : (_ : Set[@lzero]) → Set[@lzero] {
+  bind
+  return @Agda.Builtin.Sigma.Σ (?83 %0) (?84 %0) %0 (λ (x) → (y : %1) → @Agda.Builtin.Cubical.Path._≡_ (?85 %2 %1 %0) (?86 %2 %1 %0) %1 %0)
+}
+
+fn @ch45_cubical.ex47_sub_on_faces.contr′ : {A : Set[@lzero]} → (_ : @ch45_cubical.ex47_sub_on_faces.isContr %0) → (φ : @Agda.Primitive.Cubical.I) → (u : @Agda.Primitive.Cubical.Partial (?87 %2 %0) %0 %2) → %3 {
+  bind
+  bind
+  split $1 : @Agda.Builtin.Sigma.Σ {
+    | #"Agda.Builtin.Sigma._,_" [ordinal=0, fields=2] → {
+      bind = %1
+      bind = %1
+      bind
+      bind
+      return @Agda.Primitive.Cubical.primHComp (?88 %7 %5 %4 %1 %0) (?89 %7 %5 %4 %1 %0) (?90 %7 %5 %4 %1 %0) (λ (i) → @Agda.Primitive.Cubical.primPOr @_ %2 (@Agda.Primitive.Cubical.primINeg %2) (λ (.o) → ?89 %9 %7 %6 %3 %2) (λ (.o) → @Agda.Primitive.Cubical.PathP.apply @lzero (λ (i) → %10) %7 (%2 (@_ @Agda.Primitive.Cubical.itIsOne)) (%4 (%2 (@_ @Agda.Primitive.Cubical.itIsOne))) %1) (λ (.o) → %5)) %3
+    }
+  }
+}
+
+fn @ch45_cubical.ex47_sub_on_faces.centre : (A : Set[@lzero]) → (c : @ch45_cubical.ex47_sub_on_faces.isContr %0) → (ψ : @Agda.Primitive.Cubical.I) → (f : @Agda.Primitive.Cubical.Partial (?91 %2 %1 %0) %0 %2) → @Agda.Builtin.Cubical.Sub.Sub (?92 %3 %2 %1 %0) %3 %1 %0 {
+  bind
+  bind
+  bind
+  bind
+  return @Agda.Builtin.Cubical.Sub.inS (?93 %3 %2 %1 %0) (?94 %3 %2 %1 %0) (?95 %3 %2 %1 %0) (@ch45_cubical.ex47_sub_on_faces.contr′ (?96 %3 %2 %1 %0) %2 %1 %0)
+}
+
+fn @ch45_cubical.ex47_sub_on_faces.sides : (A : Set[@lzero]) → (a : %0) → (b : %1) → (q : @Agda.Builtin.Cubical.Path._≡_ (?97 %2 %1 %0) (?98 %2 %1 %0) %0 %1) → (i : @Agda.Primitive.Cubical.I) → @Agda.Builtin.Cubical.Path._≡_ (?99 %4 %3 %2 %1 %0) (?100 %4 %3 %2 %1 %0) (@Agda.Primitive.Cubical.primHComp (?101 %4 %3 %2 %1 %0) %4 %0 (λ (j) → λ (.o) → %5) %3) (@Agda.Primitive.Cubical.primHComp (?102 %4 %3 %2 %1 %0) (?103 %4 %3 %2 %1 %0) %0 (λ (j) → λ (._) → @Agda.Primitive.Cubical.PathP.apply (?97 %6 %5 %4) (λ (i) → %7) %4 %5 %3 %2) %3) {
+  bind
+  bind
+  bind
+  bind
+  bind
+  return @ch45_cubical.ex01_path_basics.refl (?104 %4 %3 %2 %1 %0) (?105 %4 %3 %2 %1 %0) (?106 %4 %3 %2 %1 %0)
+}
+
+?0 [token=117, frozen=false, kept=false] = @Agda.Primitive.Cubical.I
+
+?1 [token=119, frozen=false, kept=false] = λ (x) → ⟨@Agda.Primitive.Cubical.I | []⟩
+
+?2 [token=146, frozen=false, kept=false] = @Agda.Primitive.Cubical.I
+
+?3 [token=148, frozen=false, kept=false] = λ (x) → ⟨@Agda.Primitive.Cubical.I | []⟩
+
+?4 [token=205, frozen=false, kept=false] = @Level
+
+?5 [token=213, frozen=false, kept=false] = λ (x) → ⟨@lsuc %0 | []⟩
+
+?6 [token=226, frozen=false, kept=false] = λ (x) → ⟨λ (x) → %1 | []⟩
+
+?7 [token=251, frozen=false, kept=false] = @Level
+
+?8 [token=269, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → @lsuc %2 | []⟩
+
+?9 [token=294, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → %3 | []⟩
+
+?10 [token=327, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → λ (x) → %4 | []⟩
+
+?11 [token=355, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → λ (x) → λ (x) → %5 | []⟩
+
+?12 [token=618, frozen=false, kept=false] = @Level
+
+?13 [token=43, frozen=false, kept=false] = @Level
+
+?14 [token=57, frozen=false, kept=false] = λ (x) → ⟨λ (x) → @Agda.Primitive.Cubical.I | []⟩
+
+?15 [token=70, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → %3 | []⟩
+
+?16 [token=109, frozen=false, kept=false] = @Level
+
+?17 [token=135, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → %2 | []⟩
+
+?18 [token=144, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → %3 | []⟩
+
+?19 [token=146, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → %2 | []⟩
+
+?20 [token=59, frozen=false, kept=false] = @Level
+
+?21 [token=99, frozen=false, kept=false] = λ (x) → ⟨λ (x) → %1 | []⟩
+
+?22 [token=154, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → %3 | []⟩
+
+?23 [token=203, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → %2 | []⟩
+
+?24 [token=203, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → %1 | []⟩
+
+?25 [token=264, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → %3 | []⟩
+
+?26 [token=264, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → %2 | []⟩
+
+?27 [token=272, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → %3 | []⟩
+
+?28 [token=272, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → %2 | []⟩
+
+?29 [token=373, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → λ (x) → λ (x) → λ (x) → %6 | []⟩
+
+?30 [token=373, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → λ (x) → λ (x) → λ (x) → %4 | []⟩
+
+?31 [token=382, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → λ (x) → λ (x) → λ (x) → λ (x) → %6 | []⟩
+
+?32 [token=470, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → λ (x) → λ (x) → %5 | []⟩
+
+?33 [token=470, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → λ (x) → λ (x) → %4 | []⟩
+
+?34 [token=478, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → λ (x) → λ (x) → %5 | []⟩
+
+?35 [token=478, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → λ (x) → λ (x) → %4 | []⟩
+
+?36 [token=486, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → λ (x) → λ (x) → %5 | []⟩
+
+?37 [token=486, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → λ (x) → λ (x) → %4 | []⟩
+
+?38 [token=494, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → λ (x) → λ (x) → %5 | []⟩
+
+?39 [token=494, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → λ (x) → λ (x) → %4 | []⟩
+
+?40 [token=518, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → λ (x) → λ (x) → λ (x) → λ (x) → λ (x) → λ (x) → %9 | []⟩
+
+?41 [token=527, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → λ (x) → λ (x) → λ (x) → λ (x) → λ (x) → λ (x) → λ (x) → ?40 %10 %9 %8 %7 %6 %5 %4 %3 %2 %1 | []⟩
+
+?42 [token=527, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → λ (x) → λ (x) → λ (x) → λ (x) → λ (x) → λ (x) → λ (x) → %9 | []⟩
+
+?43 [token=91, frozen=false, kept=false] = level[0]
+
+?44 [token=100, frozen=false, kept=false] = λ (x) → ⟨@lzero | []⟩
+
+?45 [token=118, frozen=false, kept=false] = λ (x) → ⟨@lzero | []⟩
+
+?46 [token=118, frozen=false, kept=false] = λ (x) → ⟨@Agda.Builtin.Nat.Nat | []⟩
+
+?47 [token=118, frozen=false, kept=false] = λ (x) → ⟨@Agda.Primitive.Cubical.i1 | []⟩
+
+?48 [token=141, frozen=false, kept=false] = λ (x) → ⟨@lzero | []⟩
+
+?49 [token=177, frozen=false, kept=false] = λ (x) → ⟨@lzero | []⟩
+
+?50 [token=177, frozen=false, kept=false] = λ (x) → ⟨@Agda.Builtin.Nat.Nat | []⟩
+
+?51 [token=177, frozen=false, kept=false] = λ (x) → ⟨%0 | []⟩
+
+?52 [token=196, frozen=false, kept=false] = λ (x) → ⟨@lzero | []⟩
+
+?53 [token=252, frozen=false, kept=false] = λ (x) → ⟨@lzero | []⟩
+
+?54 [token=252, frozen=false, kept=false] = λ (x) → ⟨@Agda.Builtin.Nat.Nat | []⟩
+
+?55 [token=252, frozen=false, kept=false] = λ (x) → ⟨@Agda.Primitive.Cubical.primIMax %0 (@Agda.Primitive.Cubical.primINeg %0) | []⟩
+
+?56 [token=266, frozen=false, kept=false] = level[0]
+
+?57 [token=275, frozen=false, kept=false] = λ (x) → ⟨@lzero | []⟩
+
+?58 [token=293, frozen=false, kept=false] = λ (x) → ⟨@lzero | []⟩
+
+?59 [token=293, frozen=false, kept=false] = λ (x) → ⟨@Agda.Builtin.Nat.Nat | []⟩
+
+?60 [token=293, frozen=false, kept=false] = λ (x) → ⟨@Agda.Primitive.Cubical.i0 | []⟩
+
+?61 [token=307, frozen=false, kept=false] = level[0]
+
+?62 [token=307, frozen=false, kept=false] = @Agda.Builtin.Nat.Nat
+
+?63 [token=324, frozen=false, kept=false] = λ (x) → ⟨λ (x) → @lzero | []⟩
+
+?64 [token=362, frozen=false, kept=false] = λ (x) → ⟨λ (x) → @lzero | []⟩
+
+?65 [token=362, frozen=false, kept=false] = λ (x) → ⟨λ (x) → @Agda.Builtin.Nat.Nat | []⟩
+
+?66 [token=362, frozen=false, kept=false] = λ (x) → ⟨λ (x) → %0 | []⟩
+
+?67 [token=380, frozen=false, kept=false] = level[0]
+
+?68 [token=380, frozen=false, kept=false] = @Agda.Builtin.Nat.Nat
+
+?69 [token=399, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → @lzero | []⟩
+
+?70 [token=451, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → @lzero | []⟩
+
+?71 [token=451, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → @Agda.Builtin.Nat.Nat | []⟩
+
+?72 [token=451, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → @Agda.Primitive.Cubical.primIMin %1 %0 | []⟩
+
+?73 [token=483, frozen=false, kept=false] = λ (x) → ⟨@lzero | []⟩
+
+?74 [token=492, frozen=false, kept=false] = λ (x) → ⟨λ (x) → @lzero | []⟩
+
+?75 [token=506, frozen=false, kept=false] = λ (x) → ⟨λ (x) → @lzero | []⟩
+
+?76 [token=528, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → @lzero | []⟩
+
+?77 [token=528, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → @Agda.Builtin.Nat.Nat | []⟩
+
+?78 [token=528, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → %2 | []⟩
+
+?79 [token=531, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → @lzero | []⟩
+
+?80 [token=531, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → @Agda.Builtin.Nat.Nat | []⟩
+
+?81 [token=531, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → %2 | []⟩
+
+?82 [token=531, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → %1 | []⟩
+
+?83 [token=553, frozen=false, kept=false] = λ (x) → ⟨@lzero | []⟩
+
+?84 [token=553, frozen=false, kept=false] = λ (x) → ⟨@lzero | []⟩
+
+?85 [token=574, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → @lzero | []⟩
+
+?86 [token=574, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → %2 | []⟩
+
+?87 [token=617, frozen=false, kept=false] = λ (x) → ⟨λ (x) → @lzero | []⟩
+
+?88 [token=644, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → λ (x) → @lzero | []⟩
+
+?89 [token=644, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → λ (x) → %4 | []⟩
+
+?90 [token=644, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → λ (x) → @Agda.Primitive.Cubical.primIMax %1 (@Agda.Primitive.Cubical.primINeg %1) | []⟩
+
+?91 [token=732, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → @lzero | []⟩
+
+?92 [token=741, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → @lzero | []⟩
+
+?93 [token=765, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → @lzero | []⟩
+
+?94 [token=765, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → %3 | []⟩
+
+?95 [token=765, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → %1 | []⟩
+
+?96 [token=768, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → %3 | []⟩
+
+?97 [token=807, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → @lzero | []⟩
+
+?98 [token=807, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → %2 | []⟩
+
+?99 [token=825, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → λ (x) → @lzero | []⟩
+
+?100 [token=825, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → λ (x) → %4 | []⟩
+
+?101 [token=825, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → λ (x) → @lzero | []⟩
+
+?102 [token=874, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → λ (x) → @lzero | []⟩
+
+?103 [token=874, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → λ (x) → %4 | []⟩
+
+?104 [token=914, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → λ (x) → @lzero | []⟩
+
+?105 [token=914, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → λ (x) → %4 | []⟩
+
+?106 [token=914, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → λ (x) → @Agda.Primitive.Cubical.primHComp @lzero %4 %0 (λ (j) → λ (.o) → %5) %3 | []⟩

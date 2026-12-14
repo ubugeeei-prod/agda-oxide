@@ -1,0 +1,169 @@
+== features/ch09_recordtypes/ex22_recordmodule_opened_on_value.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..556
+    comment/line_comment 0..38 "-- feature: recordtypes/record modules"
+    space/newline 38..39 "\n"
+    comment/line_comment 39..56 "-- expect: accept"
+    space/newline 56..57 "\n"
+    comment/line_comment 57..137 "-- note: adapted from the Agda user manual (record-types.lagda.rst), MIT license"
+    space/newline 137..138 "\n"
+    comment/line_comment 138..196 "-- note: Copyright (c) 2005-2025 remains with the authors."
+    space/newline 196..197 "\n"
+    text/keyword 197..203 "module"
+    space/whitespace 203..204 " "
+    text/name 204..220 "ch09_recordtypes"
+    text/dot 220..221 "."
+    text/name 221..254 "ex22_recordmodule_opened_on_value"
+    space/whitespace 254..255 " "
+    text/keyword 255..260 "where"
+    space/newline 260..261 "\n"
+    space/newline 261..262 "\n"
+    comment/line_comment 262..336 "-- The record module is parameterised by a record value; opening it on `p`"
+    space/newline 336..337 "\n"
+    comment/line_comment 337..383 "-- binds `fst` and `snd` to the fields of `p`."
+    space/newline 383..384 "\n"
+    space/newline 384..385 "\n"
+    text/keyword 385..391 "record"
+    space/whitespace 391..392 " "
+    text/name 392..396 "Pair"
+    space/whitespace 396..397 " "
+    text/left_paren 397..398 "("
+    text/name 398..399 "A"
+    space/whitespace 399..400 " "
+    text/name 400..401 "B"
+    space/whitespace 401..402 " "
+    text/colon 402..403 ":"
+    space/whitespace 403..404 " "
+    text/name 404..407 "Set"
+    text/right_paren 407..408 ")"
+    space/whitespace 408..409 " "
+    text/colon 409..410 ":"
+    space/whitespace 410..411 " "
+    text/name 411..414 "Set"
+    space/whitespace 414..415 " "
+    text/keyword 415..420 "where"
+    space/newline 420..421 "\n"
+    space/whitespace 421..423 "  "
+    text/keyword 423..434 "constructor"
+    space/whitespace 434..435 " "
+    text/name 435..438 "_,_"
+    space/newline 438..439 "\n"
+    space/whitespace 439..441 "  "
+    text/keyword 441..446 "field"
+    space/newline 446..447 "\n"
+    space/whitespace 447..451 "    "
+    text/name 451..454 "fst"
+    space/whitespace 454..455 " "
+    text/colon 455..456 ":"
+    space/whitespace 456..457 " "
+    text/name 457..458 "A"
+    space/newline 458..459 "\n"
+    space/whitespace 459..463 "    "
+    text/name 463..466 "snd"
+    space/whitespace 466..467 " "
+    text/colon 467..468 ":"
+    space/whitespace 468..469 " "
+    text/name 469..470 "B"
+    space/newline 470..471 "\n"
+    space/newline 471..472 "\n"
+    text/name 472..476 "swap"
+    space/whitespace 476..477 " "
+    text/colon 477..478 ":"
+    space/whitespace 478..479 " "
+    text/left_brace 479..480 "{"
+    text/name 480..481 "A"
+    space/whitespace 481..482 " "
+    text/name 482..483 "B"
+    space/whitespace 483..484 " "
+    text/colon 484..485 ":"
+    space/whitespace 485..486 " "
+    text/name 486..489 "Set"
+    text/right_brace 489..490 "}"
+    space/whitespace 490..491 " "
+    text/arrow 491..494 "\xe2\x86\x92"
+    space/whitespace 494..495 " "
+    text/name 495..499 "Pair"
+    space/whitespace 499..500 " "
+    text/name 500..501 "A"
+    space/whitespace 501..502 " "
+    text/name 502..503 "B"
+    space/whitespace 503..504 " "
+    text/arrow 504..507 "\xe2\x86\x92"
+    space/whitespace 507..508 " "
+    text/name 508..512 "Pair"
+    space/whitespace 512..513 " "
+    text/name 513..514 "B"
+    space/whitespace 514..515 " "
+    text/name 515..516 "A"
+    space/newline 516..517 "\n"
+    text/name 517..521 "swap"
+    space/whitespace 521..522 " "
+    text/name 522..523 "p"
+    space/whitespace 523..524 " "
+    text/equals 524..525 "="
+    space/whitespace 525..526 " "
+    text/name 526..529 "snd"
+    space/whitespace 529..530 " "
+    text/name 530..531 ","
+    space/whitespace 531..532 " "
+    text/name 532..535 "fst"
+    space/newline 535..536 "\n"
+    space/whitespace 536..538 "  "
+    text/keyword 538..543 "where"
+    space/whitespace 543..544 " "
+    text/keyword 544..548 "open"
+    space/whitespace 548..549 " "
+    text/name 549..553 "Pair"
+    space/whitespace 553..554 " "
+    text/name 554..555 "p"
+    space/newline 555..556 "\n"
+concrete
+  module_header
+    name/ident 204..254
+  record anchor 385..391
+    name 392..396
+    binding explicit
+      name 398..399
+      name 400..401
+      type/ident 404..407
+    type/ident 411..414
+    record_body
+      record_constructor anchor 423..434
+        name 435..438
+      block field anchor 441..446
+        signature explicit anchor 451..454
+          name 451..454
+          type/ident 457..458
+        signature explicit anchor 463..466
+          name 463..466
+          type/ident 469..470
+  signature explicit anchor 472..476
+    name 472..476
+    type/pi 479..516
+      binding implicit
+        name 480..481
+        name 482..483
+        type/ident 486..489
+      body/arrow 495..516
+        domain/raw_app 495..503
+          argument/ident 495..499
+          argument/ident 500..501
+          argument/ident 502..503
+        codomain/raw_app 508..516
+          argument/ident 508..512
+          argument/ident 513..514
+          argument/ident 515..516
+  clause anchor 517..521
+    lhs/raw_app 517..523
+      argument/ident 517..521
+      argument/ident 522..523
+    rhs/raw_app 526..535
+      argument/ident 526..529
+      argument/ident 530..531
+      argument/ident 532..535
+    where
+      open anchor 544..548
+        module/ident 549..553
+        argument/ident 554..555

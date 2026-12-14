@@ -1,0 +1,3 @@
+== rejected/stuck/extensionality.agda
+exit 1
+rejected/stuck/extensionality.agda:15:8: typing: double ≡ double !=< double ≡ twice

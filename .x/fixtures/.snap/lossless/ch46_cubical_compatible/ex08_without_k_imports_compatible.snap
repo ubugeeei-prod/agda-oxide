@@ -1,0 +1,80 @@
+== features/ch46_cubical_compatible/ex08_without_k_imports_compatible.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..359
+    comment/pragma 0..27 "{-# OPTIONS --without-K #-}"
+    space/newline 27..28 "\n"
+    comment/line_comment 28..70 "-- feature: cubical-compatible/coinfective"
+    space/newline 70..71 "\n"
+    comment/line_comment 71..88 "-- expect: accept"
+    space/newline 88..89 "\n"
+    text/keyword 89..95 "module"
+    space/whitespace 95..96 " "
+    text/name 96..119 "ch46_cubical_compatible"
+    text/dot 119..120 "."
+    text/name 120..153 "ex08_without_k_imports_compatible"
+    space/whitespace 153..154 " "
+    text/keyword 154..159 "where"
+    space/newline 159..160 "\n"
+    space/newline 160..161 "\n"
+    comment/line_comment 161..230 "-- The option is coinfective: a module without it may import a module"
+    space/newline 230..231 "\n"
+    comment/line_comment 231..246 "-- that has it."
+    space/newline 246..247 "\n"
+    space/newline 247..248 "\n"
+    text/keyword 248..252 "open"
+    space/whitespace 252..253 " "
+    text/keyword 253..259 "import"
+    space/whitespace 259..260 " "
+    text/name 260..283 "ch46_cubical_compatible"
+    text/dot 283..284 "."
+    text/name 284..307 "ex01_compatible_library"
+    space/newline 307..308 "\n"
+    space/newline 308..309 "\n"
+    text/name 309..314 "twice"
+    space/whitespace 314..315 " "
+    text/colon 315..316 ":"
+    space/whitespace 316..317 " "
+    text/name 317..323 "Parity"
+    space/whitespace 323..324 " "
+    text/arrow 324..327 "\xe2\x86\x92"
+    space/whitespace 327..328 " "
+    text/name 328..334 "Parity"
+    space/newline 334..335 "\n"
+    text/name 335..340 "twice"
+    space/whitespace 340..341 " "
+    text/name 341..342 "p"
+    space/whitespace 342..343 " "
+    text/equals 343..344 "="
+    space/whitespace 344..345 " "
+    text/name 345..349 "flip"
+    space/whitespace 349..350 " "
+    text/left_paren 350..351 "("
+    text/name 351..355 "flip"
+    space/whitespace 355..356 " "
+    text/name 356..357 "p"
+    text/right_paren 357..358 ")"
+    space/newline 358..359 "\n"
+concrete
+  preamble
+    pragma anchor 0..27
+  module_header
+    name/ident 96..153
+  open_import anchor 248..252
+    module/ident 260..307
+  signature explicit anchor 309..314
+    name 309..314
+    type/arrow 317..334
+      domain/ident 317..323
+      codomain/ident 328..334
+  clause anchor 335..340
+    lhs/raw_app 335..342
+      argument/ident 335..340
+      argument/ident 341..342
+    rhs/raw_app 345..358
+      argument/ident 345..349
+      argument/paren 350..358
+        body/raw_app 351..357
+          argument/ident 351..355
+          argument/ident 356..357

@@ -1,0 +1,192 @@
+== rejected/mismatch/eta_conflicting_pragma.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..475
+    comment/line_comment 0..61 "-- Pinned Agda 2.8.0 rejects this module with [UnequalTerms]."
+    space/newline 61..62 "\n"
+    comment/pragma 62..91 "{-# OPTIONS --guardedness #-}"
+    space/newline 91..92 "\n"
+    space/newline 92..93 "\n"
+    text/keyword 93..99 "module"
+    space/whitespace 99..100 " "
+    text/name 100..122 "eta_conflicting_pragma"
+    space/whitespace 122..123 " "
+    text/keyword 123..128 "where"
+    space/newline 128..129 "\n"
+    text/keyword 129..133 "open"
+    space/whitespace 133..134 " "
+    text/keyword 134..140 "import"
+    space/whitespace 140..141 " "
+    text/name 141..145 "Agda"
+    text/dot 145..146 "."
+    text/name 146..153 "Builtin"
+    text/dot 153..154 "."
+    text/name 154..157 "Nat"
+    space/whitespace 157..158 " "
+    text/keyword 158..163 "using"
+    space/whitespace 163..164 " "
+    text/left_paren 164..165 "("
+    text/name 165..169 "zero"
+    text/semicolon 169..170 ";"
+    space/whitespace 170..171 " "
+    text/name 171..174 "suc"
+    text/semicolon 174..175 ";"
+    space/whitespace 175..176 " "
+    text/name 176..179 "_+_"
+    text/right_paren 179..180 ")"
+    space/whitespace 180..181 " "
+    text/keyword 181..189 "renaming"
+    space/whitespace 189..190 " "
+    text/left_paren 190..191 "("
+    text/name 191..194 "Nat"
+    space/whitespace 194..195 " "
+    text/name 195..197 "to"
+    space/whitespace 197..198 " "
+    text/name 198..201 "\xe2\x84\x95"
+    text/right_paren 201..202 ")"
+    space/newline 202..203 "\n"
+    text/keyword 203..207 "open"
+    space/whitespace 207..208 " "
+    text/keyword 208..214 "import"
+    space/whitespace 214..215 " "
+    text/name 215..219 "Agda"
+    text/dot 219..220 "."
+    text/name 220..227 "Builtin"
+    text/dot 227..228 "."
+    text/name 228..236 "Equality"
+    space/whitespace 236..237 " "
+    text/keyword 237..242 "using"
+    space/whitespace 242..243 " "
+    text/left_paren 243..244 "("
+    text/name 244..249 "_\xe2\x89\xa1_"
+    text/semicolon 249..250 ";"
+    space/whitespace 250..251 " "
+    text/name 251..255 "refl"
+    text/right_paren 255..256 ")"
+    space/newline 256..257 "\n"
+    space/newline 257..258 "\n"
+    comment/line_comment 258..322 "-- The pragma conflicts with the declaration, so R keeps no eta."
+    space/newline 322..323 "\n"
+    text/keyword 323..329 "record"
+    space/whitespace 329..330 " "
+    text/name 330..331 "R"
+    space/whitespace 331..332 " "
+    text/colon 332..333 ":"
+    space/whitespace 333..334 " "
+    text/name 334..337 "Set"
+    space/whitespace 337..338 " "
+    text/keyword 338..343 "where"
+    space/newline 343..344 "\n"
+    space/whitespace 344..346 "  "
+    text/keyword 346..357 "coinductive"
+    text/semicolon 357..358 ";"
+    space/whitespace 358..359 " "
+    text/keyword 359..374 "no-eta-equality"
+    space/newline 374..375 "\n"
+    space/whitespace 375..377 "  "
+    text/keyword 377..382 "field"
+    space/whitespace 382..383 " "
+    text/name 383..384 "f"
+    space/whitespace 384..385 " "
+    text/colon 385..386 ":"
+    space/whitespace 386..387 " "
+    text/name 387..390 "\xe2\x84\x95"
+    space/newline 390..391 "\n"
+    space/newline 391..392 "\n"
+    comment/pragma 392..405 "{-# ETA R #-}"
+    space/newline 405..406 "\n"
+    space/newline 406..407 "\n"
+    text/name 407..415 "expanded"
+    space/whitespace 415..416 " "
+    text/colon 416..417 ":"
+    space/whitespace 417..418 " "
+    text/left_paren 418..419 "("
+    text/name 419..420 "x"
+    space/whitespace 420..421 " "
+    text/colon 421..422 ":"
+    space/whitespace 422..423 " "
+    text/name 423..424 "R"
+    text/right_paren 424..425 ")"
+    space/whitespace 425..426 " "
+    text/arrow 426..429 "\xe2\x86\x92"
+    space/whitespace 429..430 " "
+    text/name 430..431 "x"
+    space/whitespace 431..432 " "
+    text/name 432..435 "\xe2\x89\xa1"
+    space/whitespace 435..436 " "
+    text/keyword 436..442 "record"
+    space/whitespace 442..443 " "
+    text/left_brace 443..444 "{"
+    space/whitespace 444..445 " "
+    text/name 445..446 "f"
+    space/whitespace 446..447 " "
+    text/equals 447..448 "="
+    space/whitespace 448..449 " "
+    text/name 449..450 "R"
+    text/dot 450..451 "."
+    text/name 451..452 "f"
+    space/whitespace 452..453 " "
+    text/name 453..454 "x"
+    space/whitespace 454..455 " "
+    text/right_brace 455..456 "}"
+    space/newline 456..457 "\n"
+    text/name 457..465 "expanded"
+    space/whitespace 465..466 " "
+    text/name 466..467 "x"
+    space/whitespace 467..468 " "
+    text/equals 468..469 "="
+    space/whitespace 469..470 " "
+    text/name 470..474 "refl"
+    space/newline 474..475 "\n"
+concrete
+  preamble
+    pragma anchor 62..91
+  module_header
+    name/ident 100..122
+  open_import anchor 129..133
+    module/ident 141..157
+    using
+      name 165..169
+      name 171..174
+      name 176..179
+    renaming
+      from 191..194
+      to 198..201
+  open_import anchor 203..207
+    module/ident 215..236
+    using
+      name 244..249
+      name 251..255
+  record anchor 323..329
+    name 330..331
+    type/ident 334..337
+    record_body
+      record_directive anchor 346..357
+        name 346..357
+      record_directive anchor 359..374
+        name 359..374
+      block field anchor 377..382
+        signature explicit anchor 383..384
+          name 383..384
+          type/ident 387..390
+  pragma anchor 392..405
+  signature explicit anchor 407..415
+    name 407..415
+    type/pi 418..456
+      binding explicit
+        name 419..420
+        type/ident 423..424
+      body/raw_app 430..456
+        argument/ident 430..431
+        argument/ident 432..435
+        argument/record_expr 436..456
+          field 445..446
+            value/raw_app 449..454
+              argument/ident 449..452
+              argument/ident 453..454
+  clause anchor 457..465
+    lhs/raw_app 457..467
+      argument/ident 457..465
+      argument/ident 466..467
+    rhs/ident 470..474

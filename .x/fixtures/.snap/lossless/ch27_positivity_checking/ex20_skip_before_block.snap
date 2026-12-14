@@ -1,0 +1,106 @@
+== features/ch27_positivity_checking/ex20_skip_before_block.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..406
+    comment/line_comment 0..58 "-- feature: positivity_checking/no_positivity_check_pragma"
+    space/newline 58..59 "\n"
+    comment/line_comment 59..76 "-- expect: accept"
+    space/newline 76..77 "\n"
+    comment/line_comment 77..136 "-- The pragma may also precede the `mutual` keyword itself."
+    space/newline 136..137 "\n"
+    comment/line_comment 137..214 "-- note: adapted from the Agda user manual (positivity-checking), MIT license"
+    space/newline 214..215 "\n"
+    text/keyword 215..221 "module"
+    space/whitespace 221..222 " "
+    text/name 222..246 "ch27_positivity_checking"
+    text/dot 246..247 "."
+    text/name 247..269 "ex20_skip_before_block"
+    space/whitespace 269..270 " "
+    text/keyword 270..275 "where"
+    space/newline 275..276 "\n"
+    space/newline 276..277 "\n"
+    comment/pragma 277..304 "{-# NO_POSITIVITY_CHECK #-}"
+    space/newline 304..305 "\n"
+    text/keyword 305..311 "mutual"
+    space/newline 311..312 "\n"
+    space/whitespace 312..314 "  "
+    text/keyword 314..318 "data"
+    space/whitespace 318..319 " "
+    text/name 319..320 "D"
+    space/whitespace 320..321 " "
+    text/colon 321..322 ":"
+    space/whitespace 322..323 " "
+    text/name 323..326 "Set"
+    space/whitespace 326..327 " "
+    text/keyword 327..332 "where"
+    space/newline 332..333 "\n"
+    space/whitespace 333..337 "    "
+    text/name 337..340 "lam"
+    space/whitespace 340..341 " "
+    text/colon 341..342 ":"
+    space/whitespace 342..343 " "
+    text/left_paren 343..344 "("
+    text/name 344..345 "D"
+    space/whitespace 345..346 " "
+    text/arrow 346..349 "\xe2\x86\x92"
+    space/whitespace 349..350 " "
+    text/name 350..351 "D"
+    text/right_paren 351..352 ")"
+    space/whitespace 352..353 " "
+    text/arrow 353..356 "\xe2\x86\x92"
+    space/whitespace 356..357 " "
+    text/name 357..358 "D"
+    space/newline 358..359 "\n"
+    space/newline 359..360 "\n"
+    space/whitespace 360..362 "  "
+    text/keyword 362..368 "record"
+    space/whitespace 368..369 " "
+    text/name 369..370 "U"
+    space/whitespace 370..371 " "
+    text/colon 371..372 ":"
+    space/whitespace 372..373 " "
+    text/name 373..376 "Set"
+    space/whitespace 376..377 " "
+    text/keyword 377..382 "where"
+    space/newline 382..383 "\n"
+    space/whitespace 383..387 "    "
+    text/keyword 387..392 "field"
+    space/whitespace 392..393 " "
+    text/name 393..395 "ap"
+    space/whitespace 395..396 " "
+    text/colon 396..397 ":"
+    space/whitespace 397..398 " "
+    text/name 398..399 "U"
+    space/whitespace 399..400 " "
+    text/arrow 400..403 "\xe2\x86\x92"
+    space/whitespace 403..404 " "
+    text/name 404..405 "U"
+    space/newline 405..406 "\n"
+concrete
+  module_header
+    name/ident 222..269
+  pragma anchor 277..304
+  block mutual anchor 305..311
+    data anchor 314..318
+      name 319..320
+      type/ident 323..326
+      constructors
+        signature explicit anchor 337..340
+          name 337..340
+          type/arrow 343..358
+            domain/paren 343..352
+              body/arrow 344..351
+                domain/ident 344..345
+                codomain/ident 350..351
+            codomain/ident 357..358
+    record anchor 362..368
+      name 369..370
+      type/ident 373..376
+      record_body
+        block field anchor 387..392
+          signature explicit anchor 393..395
+            name 393..395
+            type/arrow 398..405
+              domain/ident 398..399
+              codomain/ident 404..405

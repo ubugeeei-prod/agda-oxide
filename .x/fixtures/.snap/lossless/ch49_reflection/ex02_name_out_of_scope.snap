@@ -1,0 +1,61 @@
+== features/ch49_reflection/ex02_name_out_of_scope.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..257
+    comment/line_comment 0..28 "-- feature: reflection/names"
+    space/newline 28..29 "\n"
+    comment/line_comment 29..46 "-- expect: reject"
+    space/newline 46..47 "\n"
+    comment/line_comment 47..89 "-- agda-error: when scope checking Nowhere"
+    space/newline 89..90 "\n"
+    text/keyword 90..96 "module"
+    space/whitespace 96..97 " "
+    text/name 97..112 "ch49_reflection"
+    text/dot 112..113 "."
+    text/name 113..135 "ex02_name_out_of_scope"
+    space/whitespace 135..136 " "
+    text/keyword 136..141 "where"
+    space/newline 141..142 "\n"
+    space/newline 142..143 "\n"
+    comment/line_comment 143..179 "-- The quoted name must be in scope."
+    space/newline 179..180 "\n"
+    space/newline 180..181 "\n"
+    text/keyword 181..185 "open"
+    space/whitespace 185..186 " "
+    text/keyword 186..192 "import"
+    space/whitespace 192..193 " "
+    text/name 193..197 "Agda"
+    text/dot 197..198 "."
+    text/name 198..205 "Builtin"
+    text/dot 205..206 "."
+    text/name 206..216 "Reflection"
+    space/newline 216..217 "\n"
+    space/newline 217..218 "\n"
+    text/name 218..225 "missing"
+    space/whitespace 225..226 " "
+    text/colon 226..227 ":"
+    space/whitespace 227..228 " "
+    text/name 228..232 "Name"
+    space/newline 232..233 "\n"
+    text/name 233..240 "missing"
+    space/whitespace 240..241 " "
+    text/equals 241..242 "="
+    space/whitespace 242..243 " "
+    text/keyword 243..248 "quote"
+    space/whitespace 248..249 " "
+    text/name 249..256 "Nowhere"
+    space/newline 256..257 "\n"
+concrete
+  module_header
+    name/ident 97..135
+  open_import anchor 181..185
+    module/ident 193..216
+  signature explicit anchor 218..225
+    name 218..225
+    type/ident 228..232
+  clause anchor 233..240
+    lhs/ident 233..240
+    rhs/raw_app 243..256
+      argument/quote 243..248
+      argument/ident 249..256

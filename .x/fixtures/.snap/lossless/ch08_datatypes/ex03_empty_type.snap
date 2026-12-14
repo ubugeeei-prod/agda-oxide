@@ -1,0 +1,79 @@
+== features/ch08_datatypes/ex03_empty_type.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..284
+    comment/line_comment 0..38 "-- feature: datatypes/simple datatypes"
+    space/newline 38..39 "\n"
+    comment/line_comment 39..56 "-- expect: accept"
+    space/newline 56..57 "\n"
+    text/keyword 57..63 "module"
+    space/whitespace 63..64 " "
+    text/name 64..78 "ch08_datatypes"
+    text/dot 78..79 "."
+    text/name 79..94 "ex03_empty_type"
+    space/whitespace 94..95 " "
+    text/keyword 95..100 "where"
+    space/newline 100..101 "\n"
+    space/newline 101..102 "\n"
+    comment/line_comment 102..176 "-- A datatype with no constructors has no elements; matching on it with an"
+    space/newline 176..177 "\n"
+    comment/line_comment 177..211 "-- absurd pattern proves anything."
+    space/newline 211..212 "\n"
+    space/newline 212..213 "\n"
+    text/keyword 213..217 "data"
+    space/whitespace 217..218 " "
+    text/name 218..223 "False"
+    space/whitespace 223..224 " "
+    text/colon 224..225 ":"
+    space/whitespace 225..226 " "
+    text/name 226..229 "Set"
+    space/whitespace 229..230 " "
+    text/keyword 230..235 "where"
+    space/newline 235..236 "\n"
+    space/newline 236..237 "\n"
+    text/name 237..244 "explode"
+    space/whitespace 244..245 " "
+    text/colon 245..246 ":"
+    space/whitespace 246..247 " "
+    text/left_brace 247..248 "{"
+    text/name 248..249 "A"
+    space/whitespace 249..250 " "
+    text/colon 250..251 ":"
+    space/whitespace 251..252 " "
+    text/name 252..255 "Set"
+    text/right_brace 255..256 "}"
+    space/whitespace 256..257 " "
+    text/arrow 257..260 "\xe2\x86\x92"
+    space/whitespace 260..261 " "
+    text/name 261..266 "False"
+    space/whitespace 266..267 " "
+    text/arrow 267..270 "\xe2\x86\x92"
+    space/whitespace 270..271 " "
+    text/name 271..272 "A"
+    space/newline 272..273 "\n"
+    text/name 273..280 "explode"
+    space/whitespace 280..281 " "
+    text/left_paren 281..282 "("
+    text/right_paren 282..283 ")"
+    space/newline 283..284 "\n"
+concrete
+  module_header
+    name/ident 64..94
+  data anchor 213..217
+    name 218..223
+    type/ident 226..229
+    constructors
+  signature explicit anchor 237..244
+    name 237..244
+    type/pi 247..272
+      binding implicit
+        name 248..249
+        type/ident 252..255
+      body/arrow 261..272
+        domain/ident 261..266
+        codomain/ident 271..272
+  clause anchor 273..280
+    lhs/raw_app 273..283
+      argument/ident 273..280
+      argument/absurd 281..283

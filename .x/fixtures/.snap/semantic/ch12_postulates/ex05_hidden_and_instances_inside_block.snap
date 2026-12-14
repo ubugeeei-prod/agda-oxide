@@ -1,0 +1,37 @@
+== features/ch12_postulates/ex05_hidden_and_instances_inside_block.agda
+exit 0
+agx-ir hir v2
+module ch12_postulates.ex05_hidden_and_instances_inside_block [bytes=409, own=8, checked=8]
+
+record @ch12_postulates.ex05_hidden_and_instances_inside_block.Default : (A : Set[@lzero]) → Set[@lzero] [params=1, indices=0, eta=true, defined=true] {
+  constructors [#ch12_postulates.ex05_hidden_and_instances_inside_block.Default.constructor]
+  projections [@ch12_postulates.ex05_hidden_and_instances_inside_block.Default.value]
+  irrelevant [false]
+  positive [true]
+}
+
+ctor #ch12_postulates.ex05_hidden_and_instances_inside_block.Default.constructor : {A : Set[@lzero]} → (value : %0) → @ch12_postulates.ex05_hidden_and_instances_inside_block.Default %1 [data=@ch12_postulates.ex05_hidden_and_instances_inside_block.Default, ordinal=0, params=1, fields=1]
+
+fn @ch12_postulates.ex05_hidden_and_instances_inside_block.Default.value : {A : Set[@lzero]} → (r : @ch12_postulates.ex05_hidden_and_instances_inside_block.Default %0) → %1 {
+  bind
+  bind
+  return %0 .[@ch12_postulates.ex05_hidden_and_instances_inside_block.Default.value, 0]
+}
+
+fn @ch12_postulates.ex05_hidden_and_instances_inside_block.value : {A : Set[@lzero]} → {{r : @ch12_postulates.ex05_hidden_and_instances_inside_block.Default %0}} → %1 {
+  return @ch12_postulates.ex05_hidden_and_instances_inside_block.Default.value
+}
+
+axiom @ch12_postulates.ex05_hidden_and_instances_inside_block.Thing : Set[@lzero]
+
+axiom @ch12_postulates.ex05_hidden_and_instances_inside_block.default-thing : @ch12_postulates.ex05_hidden_and_instances_inside_block.Default @ch12_postulates.ex05_hidden_and_instances_inside_block.Thing
+
+axiom @ch12_postulates.ex05_hidden_and_instances_inside_block.secret : @ch12_postulates.ex05_hidden_and_instances_inside_block.Thing
+
+fn @ch12_postulates.ex05_hidden_and_instances_inside_block.some-thing : @ch12_postulates.ex05_hidden_and_instances_inside_block.Thing {
+  return @ch12_postulates.ex05_hidden_and_instances_inside_block.value ?0 ?1
+}
+
+?0 [token=98, frozen=false, kept=false] = @ch12_postulates.ex05_hidden_and_instances_inside_block.Thing
+
+?1 [token=98, frozen=false, kept=false] = @ch12_postulates.ex05_hidden_and_instances_inside_block.default-thing

@@ -1,0 +1,3 @@
+== features/ch01_lexical_structure/ex17_reject_unterminated_string.agda
+exit 1
+features/ch01_lexical_structure/ex17_reject_unterminated_string.agda:12:10: lexical: unterminated literal

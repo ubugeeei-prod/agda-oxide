@@ -1,0 +1,3 @@
+== features/ch07_function_definitions/ex22_no_exact_split_override.agda
+exit 1
+features/ch07_function_definitions/ex22_no_exact_split_override.agda:1:1: native: expected a top-level main

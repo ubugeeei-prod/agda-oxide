@@ -1,0 +1,83 @@
+== features/ch33_safe_agda/ex05_no_positivity_flag.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..334
+    comment/pragma 0..44 "{-# OPTIONS --safe --no-positivity-check #-}"
+    space/newline 44..45 "\n"
+    comment/line_comment 45..86 "-- feature: safe_agda/no_positivity_check"
+    space/newline 86..87 "\n"
+    comment/line_comment 87..104 "-- expect: reject"
+    space/newline 104..105 "\n"
+    comment/line_comment 105..141 "-- agda-error: --no-positivity-check"
+    space/newline 141..142 "\n"
+    comment/line_comment 142..207 "-- --no-positivity-check would admit non-strictly-positive types."
+    space/newline 207..208 "\n"
+    text/keyword 208..214 "module"
+    space/whitespace 214..215 " "
+    text/name 215..229 "ch33_safe_agda"
+    text/dot 229..230 "."
+    text/name 230..253 "ex05_no_positivity_flag"
+    space/whitespace 253..254 " "
+    text/keyword 254..259 "where"
+    space/newline 259..260 "\n"
+    space/newline 260..261 "\n"
+    text/keyword 261..265 "data"
+    space/whitespace 265..266 " "
+    text/name 266..269 "\xe2\x8a\xa5"
+    space/whitespace 269..270 " "
+    text/colon 270..271 ":"
+    space/whitespace 271..272 " "
+    text/name 272..275 "Set"
+    space/whitespace 275..276 " "
+    text/keyword 276..281 "where"
+    space/newline 281..282 "\n"
+    space/newline 282..283 "\n"
+    text/keyword 283..287 "data"
+    space/whitespace 287..288 " "
+    text/name 288..291 "Bad"
+    space/whitespace 291..292 " "
+    text/colon 292..293 ":"
+    space/whitespace 293..294 " "
+    text/name 294..297 "Set"
+    space/whitespace 297..298 " "
+    text/keyword 298..303 "where"
+    space/newline 303..304 "\n"
+    space/whitespace 304..306 "  "
+    text/name 306..309 "bad"
+    space/whitespace 309..310 " "
+    text/colon 310..311 ":"
+    space/whitespace 311..312 " "
+    text/left_paren 312..313 "("
+    text/name 313..316 "Bad"
+    space/whitespace 316..317 " "
+    text/arrow 317..320 "\xe2\x86\x92"
+    space/whitespace 320..321 " "
+    text/name 321..324 "\xe2\x8a\xa5"
+    text/right_paren 324..325 ")"
+    space/whitespace 325..326 " "
+    text/arrow 326..329 "\xe2\x86\x92"
+    space/whitespace 329..330 " "
+    text/name 330..333 "Bad"
+    space/newline 333..334 "\n"
+concrete
+  preamble
+    pragma anchor 0..44
+  module_header
+    name/ident 215..253
+  data anchor 261..265
+    name 266..269
+    type/ident 272..275
+    constructors
+  data anchor 283..287
+    name 288..291
+    type/ident 294..297
+    constructors
+      signature explicit anchor 306..309
+        name 306..309
+        type/arrow 312..333
+          domain/paren 312..325
+            body/arrow 313..324
+              domain/ident 313..316
+              codomain/ident 321..324
+          codomain/ident 330..333

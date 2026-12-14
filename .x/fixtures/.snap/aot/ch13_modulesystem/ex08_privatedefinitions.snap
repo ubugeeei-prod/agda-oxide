@@ -1,0 +1,3 @@
+== features/ch13_modulesystem/ex08_privatedefinitions.agda
+exit 1
+features/ch13_modulesystem/ex08_privatedefinitions.agda:1:1: native: expected a top-level main

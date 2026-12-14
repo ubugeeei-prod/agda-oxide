@@ -1,0 +1,145 @@
+== features/ch24_copatterns/ex17_reject_unapplied_overloaded_projection.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..518
+    comment/line_comment 0..28 "-- feature: copatterns/scope"
+    space/newline 28..29 "\n"
+    comment/line_comment 29..46 "-- expect: reject"
+    space/newline 46..47 "\n"
+    comment/line_comment 47..93 "-- agda-error: [AmbiguousOverloadedProjection]"
+    space/newline 93..94 "\n"
+    text/keyword 94..100 "module"
+    space/whitespace 100..101 " "
+    text/name 101..116 "ch24_copatterns"
+    text/dot 116..117 "."
+    text/name 117..160 "ex17_reject_unapplied_overloaded_projection"
+    space/whitespace 160..161 " "
+    text/keyword 161..166 "where"
+    space/newline 166..167 "\n"
+    space/newline 167..168 "\n"
+    comment/line_comment 168..241 "-- A field of one record and the field of a given value of another record"
+    space/newline 241..242 "\n"
+    comment/line_comment 242..315 "-- share a name. Without a visible argument nothing chooses between them."
+    space/newline 315..316 "\n"
+    space/newline 316..317 "\n"
+    text/keyword 317..321 "open"
+    space/whitespace 321..322 " "
+    text/keyword 322..328 "import"
+    space/whitespace 328..329 " "
+    text/name 329..333 "Agda"
+    text/dot 333..334 "."
+    text/name 334..341 "Builtin"
+    text/dot 341..342 "."
+    text/name 342..345 "Nat"
+    space/newline 345..346 "\n"
+    space/newline 346..347 "\n"
+    text/keyword 347..353 "record"
+    space/whitespace 353..354 " "
+    text/name 354..358 "Left"
+    space/whitespace 358..359 " "
+    text/colon 359..360 ":"
+    space/whitespace 360..361 " "
+    text/name 361..364 "Set"
+    space/whitespace 364..365 " "
+    text/keyword 365..370 "where"
+    space/newline 370..371 "\n"
+    space/whitespace 371..373 "  "
+    text/keyword 373..378 "field"
+    space/whitespace 378..379 " "
+    text/name 379..384 "first"
+    space/whitespace 384..385 " "
+    text/colon 385..386 ":"
+    space/whitespace 386..387 " "
+    text/name 387..390 "Nat"
+    space/newline 390..391 "\n"
+    space/newline 391..392 "\n"
+    text/keyword 392..398 "record"
+    space/whitespace 398..399 " "
+    text/name 399..404 "Right"
+    space/whitespace 404..405 " "
+    text/colon 405..406 ":"
+    space/whitespace 406..407 " "
+    text/name 407..410 "Set"
+    space/whitespace 410..411 " "
+    text/keyword 411..416 "where"
+    space/newline 416..417 "\n"
+    space/whitespace 417..419 "  "
+    text/keyword 419..424 "field"
+    space/whitespace 424..425 " "
+    text/name 425..430 "first"
+    space/whitespace 430..431 " "
+    text/colon 431..432 ":"
+    space/whitespace 432..433 " "
+    text/name 433..436 "Nat"
+    space/newline 436..437 "\n"
+    space/newline 437..438 "\n"
+    text/keyword 438..442 "open"
+    space/whitespace 442..443 " "
+    text/name 443..447 "Left"
+    space/newline 447..448 "\n"
+    space/newline 448..449 "\n"
+    text/keyword 449..458 "postulate"
+    space/whitespace 458..459 " "
+    text/name 459..464 "right"
+    space/whitespace 464..465 " "
+    text/colon 465..466 ":"
+    space/whitespace 466..467 " "
+    text/name 467..472 "Right"
+    space/newline 472..473 "\n"
+    space/newline 473..474 "\n"
+    text/keyword 474..478 "open"
+    space/whitespace 478..479 " "
+    text/name 479..484 "Right"
+    space/whitespace 484..485 " "
+    text/name 485..490 "right"
+    space/newline 490..491 "\n"
+    space/newline 491..492 "\n"
+    text/name 492..497 "value"
+    space/whitespace 497..498 " "
+    text/colon 498..499 ":"
+    space/whitespace 499..500 " "
+    text/name 500..503 "Nat"
+    space/newline 503..504 "\n"
+    text/name 504..509 "value"
+    space/whitespace 509..510 " "
+    text/equals 510..511 "="
+    space/whitespace 511..512 " "
+    text/name 512..517 "first"
+    space/newline 517..518 "\n"
+concrete
+  module_header
+    name/ident 101..160
+  open_import anchor 317..321
+    module/ident 329..345
+  record anchor 347..353
+    name 354..358
+    type/ident 361..364
+    record_body
+      block field anchor 373..378
+        signature explicit anchor 379..384
+          name 379..384
+          type/ident 387..390
+  record anchor 392..398
+    name 399..404
+    type/ident 407..410
+    record_body
+      block field anchor 419..424
+        signature explicit anchor 425..430
+          name 425..430
+          type/ident 433..436
+  open anchor 438..442
+    module/ident 443..447
+  block postulate anchor 449..458
+    signature explicit anchor 459..464
+      name 459..464
+      type/ident 467..472
+  open anchor 474..478
+    module/ident 479..484
+    argument/ident 485..490
+  signature explicit anchor 492..497
+    name 492..497
+    type/ident 500..503
+  clause anchor 504..509
+    lhs/ident 504..509
+    rhs/ident 512..517

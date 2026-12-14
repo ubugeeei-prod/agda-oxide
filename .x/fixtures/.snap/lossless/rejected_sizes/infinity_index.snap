@@ -1,0 +1,277 @@
+== rejected/sizes/infinity_index.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..605
+    comment/line_comment 0..65 "-- Pinned Agda 2.8.0 rejects this module with [TerminationIssue]."
+    space/newline 65..66 "\n"
+    space/newline 66..67 "\n"
+    comment/line_comment 67..140 "-- Matching c : D \xe2\x88\x9e makes the first pattern the dot pattern \xe2\x88\x9e. A size"
+    space/newline 140..141 "\n"
+    comment/line_comment 141..207 "-- below the record's size is then compared with \xe2\x88\x9e, which Agda's"
+    space/newline 207..208 "\n"
+    comment/line_comment 208..259 "-- termination checker cannot see a variable below."
+    space/newline 259..260 "\n"
+    comment/pragma 260..306 "{-# OPTIONS --sized-types --no-guardedness #-}"
+    space/newline 306..307 "\n"
+    text/keyword 307..313 "module"
+    space/whitespace 313..314 " "
+    text/name 314..328 "infinity_index"
+    space/whitespace 328..329 " "
+    text/keyword 329..334 "where"
+    space/newline 334..335 "\n"
+    space/newline 335..336 "\n"
+    text/keyword 336..340 "open"
+    space/whitespace 340..341 " "
+    text/keyword 341..347 "import"
+    space/whitespace 347..348 " "
+    text/name 348..352 "Agda"
+    text/dot 352..353 "."
+    text/name 353..360 "Builtin"
+    text/dot 360..361 "."
+    text/name 361..365 "Size"
+    space/newline 365..366 "\n"
+    space/newline 366..367 "\n"
+    text/keyword 367..371 "data"
+    space/whitespace 371..372 " "
+    text/name 372..373 "D"
+    space/whitespace 373..374 " "
+    text/colon 374..375 ":"
+    space/whitespace 375..376 " "
+    text/name 376..380 "Size"
+    space/whitespace 380..381 " "
+    text/arrow 381..384 "\xe2\x86\x92"
+    space/whitespace 384..385 " "
+    text/name 385..388 "Set"
+    space/whitespace 388..389 " "
+    text/keyword 389..394 "where"
+    space/newline 394..395 "\n"
+    space/whitespace 395..397 "  "
+    text/name 397..398 "c"
+    space/whitespace 398..399 " "
+    text/colon 399..400 ":"
+    space/whitespace 400..401 " "
+    text/name 401..402 "D"
+    space/whitespace 402..403 " "
+    text/name 403..406 "\xe2\x88\x9e"
+    space/newline 406..407 "\n"
+    space/whitespace 407..409 "  "
+    text/name 409..410 "d"
+    space/whitespace 410..411 " "
+    text/colon 411..412 ":"
+    space/whitespace 412..413 " "
+    text/forall 413..416 "\xe2\x88\x80"
+    space/whitespace 416..417 " "
+    text/left_brace 417..418 "{"
+    text/name 418..419 "i"
+    text/right_brace 419..420 "}"
+    space/whitespace 420..421 " "
+    text/arrow 421..424 "\xe2\x86\x92"
+    space/whitespace 424..425 " "
+    text/name 425..426 "D"
+    space/whitespace 426..427 " "
+    text/name 427..428 "i"
+    space/newline 428..429 "\n"
+    space/newline 429..430 "\n"
+    text/keyword 430..436 "record"
+    space/whitespace 436..437 " "
+    text/name 437..438 "S"
+    space/whitespace 438..439 " "
+    text/left_paren 439..440 "("
+    text/name 440..441 "i"
+    space/whitespace 441..442 " "
+    text/colon 442..443 ":"
+    space/whitespace 443..444 " "
+    text/name 444..448 "Size"
+    text/right_paren 448..449 ")"
+    space/whitespace 449..450 " "
+    text/colon 450..451 ":"
+    space/whitespace 451..452 " "
+    text/name 452..455 "Set"
+    space/whitespace 455..456 " "
+    text/keyword 456..461 "where"
+    space/newline 461..462 "\n"
+    space/whitespace 462..464 "  "
+    text/keyword 464..475 "coinductive"
+    space/newline 475..476 "\n"
+    space/whitespace 476..478 "  "
+    text/keyword 478..483 "field"
+    space/whitespace 483..484 " "
+    text/name 484..489 "force"
+    space/whitespace 489..490 " "
+    text/colon 490..491 ":"
+    space/whitespace 491..492 " "
+    text/forall 492..495 "\xe2\x88\x80"
+    space/whitespace 495..496 " "
+    text/left_brace 496..497 "{"
+    text/name 497..498 "j"
+    space/whitespace 498..499 " "
+    text/colon 499..500 ":"
+    space/whitespace 500..501 " "
+    text/name 501..506 "Size<"
+    space/whitespace 506..507 " "
+    text/name 507..508 "i"
+    text/right_brace 508..509 "}"
+    space/whitespace 509..510 " "
+    text/arrow 510..513 "\xe2\x86\x92"
+    space/whitespace 513..514 " "
+    text/name 514..515 "S"
+    space/whitespace 515..516 " "
+    text/name 516..517 "j"
+    space/newline 517..518 "\n"
+    text/keyword 518..522 "open"
+    space/whitespace 522..523 " "
+    text/name 523..524 "S"
+    space/newline 524..525 "\n"
+    space/newline 525..526 "\n"
+    text/name 526..527 "g"
+    space/whitespace 527..528 " "
+    text/colon 528..529 ":"
+    space/whitespace 529..530 " "
+    text/forall 530..533 "\xe2\x88\x80"
+    space/whitespace 533..534 " "
+    text/name 534..535 "i"
+    space/whitespace 535..536 " "
+    text/arrow 536..539 "\xe2\x86\x92"
+    space/whitespace 539..540 " "
+    text/name 540..541 "D"
+    space/whitespace 541..542 " "
+    text/name 542..543 "i"
+    space/whitespace 543..544 " "
+    text/arrow 544..547 "\xe2\x86\x92"
+    space/whitespace 547..548 " "
+    text/name 548..549 "S"
+    space/whitespace 549..550 " "
+    text/name 550..551 "i"
+    space/newline 551..552 "\n"
+    text/name 552..553 "g"
+    space/whitespace 553..554 " "
+    text/dot 554..555 "."
+    text/name 555..558 "\xe2\x88\x9e"
+    space/whitespace 558..559 " "
+    text/name 559..560 "c"
+    space/whitespace 560..561 " "
+    text/dot 561..562 "."
+    text/name 562..567 "force"
+    space/whitespace 567..568 " "
+    text/left_brace 568..569 "{"
+    text/name 569..570 "j"
+    text/right_brace 570..571 "}"
+    space/whitespace 571..572 " "
+    text/equals 572..573 "="
+    space/whitespace 573..574 " "
+    text/name 574..575 "g"
+    space/whitespace 575..576 " "
+    text/name 576..577 "j"
+    space/whitespace 577..578 " "
+    text/name 578..579 "d"
+    space/newline 579..580 "\n"
+    text/name 580..581 "g"
+    space/whitespace 581..582 " "
+    text/name 582..583 "i"
+    space/whitespace 583..584 " "
+    text/name 584..585 "d"
+    space/whitespace 585..586 " "
+    text/dot 586..587 "."
+    text/name 587..592 "force"
+    space/whitespace 592..593 " "
+    text/left_brace 593..594 "{"
+    text/name 594..595 "j"
+    text/right_brace 595..596 "}"
+    space/whitespace 596..597 " "
+    text/equals 597..598 "="
+    space/whitespace 598..599 " "
+    text/name 599..600 "g"
+    space/whitespace 600..601 " "
+    text/name 601..602 "j"
+    space/whitespace 602..603 " "
+    text/name 603..604 "d"
+    space/newline 604..605 "\n"
+concrete
+  preamble
+    pragma anchor 260..306
+  module_header
+    name/ident 314..328
+  open_import anchor 336..340
+    module/ident 348..365
+  data anchor 367..371
+    name 372..373
+    type/arrow 376..388
+      domain/ident 376..380
+      codomain/ident 385..388
+    constructors
+      signature explicit anchor 397..398
+        name 397..398
+        type/raw_app 401..406
+          argument/ident 401..402
+          argument/ident 403..406
+      signature explicit anchor 409..410
+        name 409..410
+        type/pi 413..428
+          binding implicit
+            name 418..419
+          body/raw_app 425..428
+            argument/ident 425..426
+            argument/ident 427..428
+  record anchor 430..436
+    name 437..438
+    binding explicit
+      name 440..441
+      type/ident 444..448
+    type/ident 452..455
+    record_body
+      record_directive anchor 464..475
+        name 464..475
+      block field anchor 478..483
+        signature explicit anchor 484..489
+          name 484..489
+          type/pi 492..517
+            binding implicit
+              name 497..498
+              type/raw_app 501..508
+                argument/ident 501..506
+                argument/ident 507..508
+            body/raw_app 514..517
+              argument/ident 514..515
+              argument/ident 516..517
+  open anchor 518..522
+    module/ident 523..524
+  signature explicit anchor 526..527
+    name 526..527
+    type/pi 530..551
+      binding explicit
+        name 534..535
+      body/arrow 540..551
+        domain/raw_app 540..543
+          argument/ident 540..541
+          argument/ident 542..543
+        codomain/raw_app 548..551
+          argument/ident 548..549
+          argument/ident 550..551
+  clause anchor 552..553
+    lhs/raw_app 552..571
+      argument/ident 552..553
+      argument/dot 554..558
+        body/ident 555..558
+      argument/ident 559..560
+      argument/dot 561..567
+        body/ident 562..567
+      argument/braces 568..571
+        body/ident 569..570
+    rhs/raw_app 574..579
+      argument/ident 574..575
+      argument/ident 576..577
+      argument/ident 578..579
+  clause anchor 580..581
+    lhs/raw_app 580..596
+      argument/ident 580..581
+      argument/ident 582..583
+      argument/ident 584..585
+      argument/dot 586..592
+        body/ident 587..592
+      argument/braces 593..596
+        body/ident 594..595
+    rhs/raw_app 599..604
+      argument/ident 599..600
+      argument/ident 601..602
+      argument/ident 603..604

@@ -1,0 +1,47 @@
+== features/ch31_prop/ex09_prop_not_small.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..232
+    comment/pragma 0..22 "{-# OPTIONS --prop #-}"
+    space/newline 22..23 "\n"
+    comment/line_comment 23..49 "-- feature: prop/hierarchy"
+    space/newline 49..50 "\n"
+    comment/line_comment 50..67 "-- expect: reject"
+    space/newline 67..68 "\n"
+    comment/line_comment 68..97 "-- agda-error: [UnequalSorts]"
+    space/newline 97..98 "\n"
+    comment/line_comment 98..170 "-- `Prop` lives in `Set\xe2\x82\x81`, not in `Set`; the hierarchy is predicative."
+    space/newline 170..171 "\n"
+    text/keyword 171..177 "module"
+    space/whitespace 177..178 " "
+    text/name 178..187 "ch31_prop"
+    text/dot 187..188 "."
+    text/name 188..207 "ex09_prop_not_small"
+    space/whitespace 207..208 " "
+    text/keyword 208..213 "where"
+    space/newline 213..214 "\n"
+    space/newline 214..215 "\n"
+    text/name 215..216 "P"
+    space/whitespace 216..217 " "
+    text/colon 217..218 ":"
+    space/whitespace 218..219 " "
+    text/name 219..222 "Set"
+    space/newline 222..223 "\n"
+    text/name 223..224 "P"
+    space/whitespace 224..225 " "
+    text/equals 225..226 "="
+    space/whitespace 226..227 " "
+    text/name 227..231 "Prop"
+    space/newline 231..232 "\n"
+concrete
+  preamble
+    pragma anchor 0..22
+  module_header
+    name/ident 178..207
+  signature explicit anchor 215..216
+    name 215..216
+    type/ident 219..222
+  clause anchor 223..224
+    lhs/ident 223..224
+    rhs/ident 227..231

@@ -1,0 +1,105 @@
+== rejected/termination/swap_loop.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..199
+    comment/line_comment 0..65 "-- Pinned Agda 2.8.0 rejects this module with [TerminationIssue]."
+    space/newline 65..66 "\n"
+    space/newline 66..67 "\n"
+    text/keyword 67..73 "module"
+    space/whitespace 73..74 " "
+    text/name 74..83 "swap_loop"
+    space/whitespace 83..84 " "
+    text/keyword 84..89 "where"
+    space/newline 89..90 "\n"
+    space/newline 90..91 "\n"
+    text/keyword 91..95 "open"
+    space/whitespace 95..96 " "
+    text/keyword 96..102 "import"
+    space/whitespace 102..103 " "
+    text/name 103..107 "Agda"
+    text/dot 107..108 "."
+    text/name 108..115 "Builtin"
+    text/dot 115..116 "."
+    text/name 116..119 "Nat"
+    space/newline 119..120 "\n"
+    space/newline 120..121 "\n"
+    text/name 121..125 "swap"
+    space/whitespace 125..126 " "
+    text/colon 126..127 ":"
+    space/whitespace 127..128 " "
+    text/name 128..131 "Nat"
+    space/whitespace 131..132 " "
+    text/arrow 132..135 "\xe2\x86\x92"
+    space/whitespace 135..136 " "
+    text/name 136..139 "Nat"
+    space/whitespace 139..140 " "
+    text/arrow 140..143 "\xe2\x86\x92"
+    space/whitespace 143..144 " "
+    text/name 144..147 "Nat"
+    space/newline 147..148 "\n"
+    text/name 148..152 "swap"
+    space/whitespace 152..153 " "
+    text/name 153..157 "zero"
+    space/whitespace 157..161 "    "
+    text/name 161..162 "y"
+    space/whitespace 162..163 " "
+    text/equals 163..164 "="
+    space/whitespace 164..165 " "
+    text/name 165..166 "y"
+    space/newline 166..167 "\n"
+    text/name 167..171 "swap"
+    space/whitespace 171..172 " "
+    text/left_paren 172..173 "("
+    text/name 173..176 "suc"
+    space/whitespace 176..177 " "
+    text/name 177..178 "x"
+    text/right_paren 178..179 ")"
+    space/whitespace 179..180 " "
+    text/name 180..181 "y"
+    space/whitespace 181..182 " "
+    text/equals 182..183 "="
+    space/whitespace 183..184 " "
+    text/name 184..188 "swap"
+    space/whitespace 188..189 " "
+    text/name 189..190 "y"
+    space/whitespace 190..191 " "
+    text/left_paren 191..192 "("
+    text/name 192..195 "suc"
+    space/whitespace 195..196 " "
+    text/name 196..197 "x"
+    text/right_paren 197..198 ")"
+    space/newline 198..199 "\n"
+concrete
+  module_header
+    name/ident 74..83
+  open_import anchor 91..95
+    module/ident 103..119
+  signature explicit anchor 121..125
+    name 121..125
+    type/arrow 128..147
+      domain/ident 128..131
+      codomain/arrow 136..147
+        domain/ident 136..139
+        codomain/ident 144..147
+  clause anchor 148..152
+    lhs/raw_app 148..162
+      argument/ident 148..152
+      argument/ident 153..157
+      argument/ident 161..162
+    rhs/ident 165..166
+  clause anchor 167..171
+    lhs/raw_app 167..181
+      argument/ident 167..171
+      argument/paren 172..179
+        body/raw_app 173..178
+          argument/ident 173..176
+          argument/ident 177..178
+      argument/ident 180..181
+    rhs/raw_app 184..198
+      argument/ident 184..188
+      argument/ident 189..190
+      argument/paren 191..198
+        body/raw_app 192..197
+          argument/ident 192..195
+          argument/ident 196..197

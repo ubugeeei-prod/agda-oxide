@@ -1,0 +1,3 @@
+== rejected/inductivity/recursive_self.agda
+exit 1
+rejected/inductivity/recursive_self.agda:11:1: typing: Recursive record Chain needs to be declared as either inductive or coinductive

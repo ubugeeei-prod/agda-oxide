@@ -1,0 +1,142 @@
+== rejected/termination/ping_pong.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..267
+    comment/line_comment 0..65 "-- Pinned Agda 2.8.0 rejects this module with [TerminationIssue]."
+    space/newline 65..66 "\n"
+    space/newline 66..67 "\n"
+    text/keyword 67..73 "module"
+    space/whitespace 73..74 " "
+    text/name 74..83 "ping_pong"
+    space/whitespace 83..84 " "
+    text/keyword 84..89 "where"
+    space/newline 89..90 "\n"
+    space/newline 90..91 "\n"
+    text/keyword 91..95 "open"
+    space/whitespace 95..96 " "
+    text/keyword 96..102 "import"
+    space/whitespace 102..103 " "
+    text/name 103..107 "Agda"
+    text/dot 107..108 "."
+    text/name 108..115 "Builtin"
+    text/dot 115..116 "."
+    text/name 116..119 "Nat"
+    space/newline 119..120 "\n"
+    space/newline 120..121 "\n"
+    text/name 121..127 "bounce"
+    space/whitespace 127..128 " "
+    text/colon 128..129 ":"
+    space/whitespace 129..130 " "
+    text/name 130..133 "Nat"
+    space/whitespace 133..134 " "
+    text/arrow 134..137 "\xe2\x86\x92"
+    space/whitespace 137..138 " "
+    text/name 138..141 "Nat"
+    space/whitespace 141..142 " "
+    text/arrow 142..145 "\xe2\x86\x92"
+    space/whitespace 145..146 " "
+    text/name 146..149 "Nat"
+    space/newline 149..150 "\n"
+    text/name 150..156 "bounce"
+    space/whitespace 156..157 " "
+    text/left_paren 157..158 "("
+    text/name 158..161 "suc"
+    space/whitespace 161..162 " "
+    text/name 162..163 "x"
+    text/right_paren 163..164 ")"
+    space/whitespace 164..165 " "
+    text/name 165..169 "zero"
+    space/whitespace 169..173 "    "
+    text/equals 173..174 "="
+    space/whitespace 174..175 " "
+    text/name 175..181 "bounce"
+    space/whitespace 181..182 " "
+    text/name 182..183 "x"
+    space/whitespace 183..184 " "
+    text/left_paren 184..185 "("
+    text/name 185..188 "suc"
+    space/whitespace 188..189 " "
+    text/name 189..193 "zero"
+    text/right_paren 193..194 ")"
+    space/newline 194..195 "\n"
+    text/name 195..201 "bounce"
+    space/whitespace 201..202 " "
+    text/name 202..203 "x"
+    space/whitespace 203..210 "       "
+    text/left_paren 210..211 "("
+    text/name 211..214 "suc"
+    space/whitespace 214..215 " "
+    text/name 215..216 "y"
+    text/right_paren 216..217 ")"
+    space/whitespace 217..218 " "
+    text/equals 218..219 "="
+    space/whitespace 219..220 " "
+    text/name 220..226 "bounce"
+    space/whitespace 226..227 " "
+    text/left_paren 227..228 "("
+    text/name 228..231 "suc"
+    space/whitespace 231..232 " "
+    text/name 232..233 "x"
+    text/right_paren 233..234 ")"
+    space/whitespace 234..235 " "
+    text/name 235..236 "y"
+    space/newline 236..237 "\n"
+    text/name 237..243 "bounce"
+    space/whitespace 243..244 " "
+    text/name 244..248 "zero"
+    space/whitespace 248..252 "    "
+    text/name 252..256 "zero"
+    space/whitespace 256..260 "    "
+    text/equals 260..261 "="
+    space/whitespace 261..262 " "
+    text/name 262..266 "zero"
+    space/newline 266..267 "\n"
+concrete
+  module_header
+    name/ident 74..83
+  open_import anchor 91..95
+    module/ident 103..119
+  signature explicit anchor 121..127
+    name 121..127
+    type/arrow 130..149
+      domain/ident 130..133
+      codomain/arrow 138..149
+        domain/ident 138..141
+        codomain/ident 146..149
+  clause anchor 150..156
+    lhs/raw_app 150..169
+      argument/ident 150..156
+      argument/paren 157..164
+        body/raw_app 158..163
+          argument/ident 158..161
+          argument/ident 162..163
+      argument/ident 165..169
+    rhs/raw_app 175..194
+      argument/ident 175..181
+      argument/ident 182..183
+      argument/paren 184..194
+        body/raw_app 185..193
+          argument/ident 185..188
+          argument/ident 189..193
+  clause anchor 195..201
+    lhs/raw_app 195..217
+      argument/ident 195..201
+      argument/ident 202..203
+      argument/paren 210..217
+        body/raw_app 211..216
+          argument/ident 211..214
+          argument/ident 215..216
+    rhs/raw_app 220..236
+      argument/ident 220..226
+      argument/paren 227..234
+        body/raw_app 228..233
+          argument/ident 228..231
+          argument/ident 232..233
+      argument/ident 235..236
+  clause anchor 237..243
+    lhs/raw_app 237..256
+      argument/ident 237..243
+      argument/ident 244..248
+      argument/ident 252..256
+    rhs/ident 262..266

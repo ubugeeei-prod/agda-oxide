@@ -1,0 +1,93 @@
+== features/ch07_function_definitions/ex07_reject_missing_clause.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..369
+    comment/line_comment 0..45 "-- feature: function_definitions/general form"
+    space/newline 45..46 "\n"
+    comment/line_comment 46..63 "-- expect: reject"
+    space/newline 63..64 "\n"
+    comment/line_comment 64..124 "-- agda-error: Incomplete pattern matching for head-or-zero."
+    space/newline 124..125 "\n"
+    text/keyword 125..131 "module"
+    space/whitespace 131..132 " "
+    text/name 132..157 "ch07_function_definitions"
+    text/dot 157..158 "."
+    text/name 158..184 "ex07_reject_missing_clause"
+    space/whitespace 184..185 " "
+    text/keyword 185..190 "where"
+    space/newline 190..191 "\n"
+    space/newline 191..192 "\n"
+    comment/line_comment 192..248 "-- The clauses together must cover every possible input."
+    space/newline 248..249 "\n"
+    space/newline 249..250 "\n"
+    text/keyword 250..254 "open"
+    space/whitespace 254..255 " "
+    text/keyword 255..261 "import"
+    space/whitespace 261..262 " "
+    text/name 262..266 "Agda"
+    text/dot 266..267 "."
+    text/name 267..274 "Builtin"
+    text/dot 274..275 "."
+    text/name 275..279 "List"
+    space/newline 279..280 "\n"
+    text/keyword 280..284 "open"
+    space/whitespace 284..285 " "
+    text/keyword 285..291 "import"
+    space/whitespace 291..292 " "
+    text/name 292..296 "Agda"
+    text/dot 296..297 "."
+    text/name 297..304 "Builtin"
+    text/dot 304..305 "."
+    text/name 305..308 "Nat"
+    space/newline 308..309 "\n"
+    space/newline 309..310 "\n"
+    text/name 310..322 "head-or-zero"
+    space/whitespace 322..323 " "
+    text/colon 323..324 ":"
+    space/whitespace 324..325 " "
+    text/name 325..329 "List"
+    space/whitespace 329..330 " "
+    text/name 330..333 "Nat"
+    space/whitespace 333..334 " "
+    text/arrow 334..337 "\xe2\x86\x92"
+    space/whitespace 337..338 " "
+    text/name 338..341 "Nat"
+    space/newline 341..342 "\n"
+    text/name 342..354 "head-or-zero"
+    space/whitespace 354..355 " "
+    text/left_paren 355..356 "("
+    text/name 356..357 "x"
+    space/whitespace 357..358 " "
+    text/name 358..361 "\xe2\x88\xb7"
+    space/whitespace 361..362 " "
+    text/underscore 362..363 "_"
+    text/right_paren 363..364 ")"
+    space/whitespace 364..365 " "
+    text/equals 365..366 "="
+    space/whitespace 366..367 " "
+    text/name 367..368 "x"
+    space/newline 368..369 "\n"
+concrete
+  module_header
+    name/ident 132..184
+  open_import anchor 250..254
+    module/ident 262..279
+  open_import anchor 280..284
+    module/ident 292..308
+  signature explicit anchor 310..322
+    name 310..322
+    type/arrow 325..341
+      domain/raw_app 325..333
+        argument/ident 325..329
+        argument/ident 330..333
+      codomain/ident 338..341
+  clause anchor 342..354
+    lhs/raw_app 342..364
+      argument/ident 342..354
+      argument/paren 355..364
+        body/raw_app 356..363
+          argument/ident 356..357
+          argument/ident 358..361
+          argument/underscore 362..363
+    rhs/ident 367..368

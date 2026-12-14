@@ -1,0 +1,3 @@
+== features/ch34_irrelevance/ex02_sorted_list_relevant.agda
+exit 1
+features/ch34_irrelevance/ex02_sorted_list_relevant.agda:23:9: typing: scons 0 p₁ [] ≡ scons 0 p₁ [] !=< scons 0 p₁ [] ≡ scons 0 p₂ []

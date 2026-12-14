@@ -1,0 +1,179 @@
+== features/ch42_coinduction/ex17_musical_unguarded.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..554
+    comment/pragma 0..29 "{-# OPTIONS --guardedness #-}"
+    space/newline 29..30 "\n"
+    comment/line_comment 30..61 "-- feature: coinduction/musical"
+    space/newline 61..62 "\n"
+    comment/line_comment 62..79 "-- expect: reject"
+    space/newline 79..80 "\n"
+    comment/line_comment 80..151 "-- agda-error: Termination checking failed for the following functions:"
+    space/newline 151..152 "\n"
+    text/keyword 152..158 "module"
+    space/whitespace 158..159 " "
+    text/name 159..175 "ch42_coinduction"
+    text/dot 175..176 "."
+    text/name 176..198 "ex17_musical_unguarded"
+    space/whitespace 198..199 " "
+    text/keyword 199..204 "where"
+    space/newline 204..205 "\n"
+    space/newline 205..206 "\n"
+    comment/line_comment 206..280 "-- Forcing a suspension does not make it smaller. This definition recurses"
+    space/newline 280..281 "\n"
+    comment/line_comment 281..357 "-- on \xe2\x99\xad of its argument without producing output, so it is not productive."
+    space/newline 357..358 "\n"
+    space/newline 358..359 "\n"
+    text/keyword 359..363 "open"
+    space/whitespace 363..364 " "
+    text/keyword 364..370 "import"
+    space/whitespace 370..371 " "
+    text/name 371..375 "Agda"
+    text/dot 375..376 "."
+    text/name 376..383 "Builtin"
+    text/dot 383..384 "."
+    text/name 384..395 "Coinduction"
+    space/newline 395..396 "\n"
+    space/newline 396..397 "\n"
+    text/keyword 397..401 "data"
+    space/whitespace 401..402 " "
+    text/name 402..408 "Stream"
+    space/whitespace 408..409 " "
+    text/left_paren 409..410 "("
+    text/name 410..411 "A"
+    space/whitespace 411..412 " "
+    text/colon 412..413 ":"
+    space/whitespace 413..414 " "
+    text/name 414..417 "Set"
+    text/right_paren 417..418 ")"
+    space/whitespace 418..419 " "
+    text/colon 419..420 ":"
+    space/whitespace 420..421 " "
+    text/name 421..424 "Set"
+    space/whitespace 424..425 " "
+    text/keyword 425..430 "where"
+    space/newline 430..431 "\n"
+    space/whitespace 431..433 "  "
+    text/name 433..438 "_\xe2\x88\xb7_"
+    space/whitespace 438..439 " "
+    text/colon 439..440 ":"
+    space/whitespace 440..441 " "
+    text/name 441..442 "A"
+    space/whitespace 442..443 " "
+    text/arrow 443..446 "\xe2\x86\x92"
+    space/whitespace 446..447 " "
+    text/name 447..450 "\xe2\x88\x9e"
+    space/whitespace 450..451 " "
+    text/left_paren 451..452 "("
+    text/name 452..458 "Stream"
+    space/whitespace 458..459 " "
+    text/name 459..460 "A"
+    text/right_paren 460..461 ")"
+    space/whitespace 461..462 " "
+    text/arrow 462..465 "\xe2\x86\x92"
+    space/whitespace 465..466 " "
+    text/name 466..472 "Stream"
+    space/whitespace 472..473 " "
+    text/name 473..474 "A"
+    space/newline 474..475 "\n"
+    space/newline 475..476 "\n"
+    text/name 476..481 "drain"
+    space/whitespace 481..482 " "
+    text/colon 482..483 ":"
+    space/whitespace 483..484 " "
+    text/left_brace 484..485 "{"
+    text/name 485..486 "A"
+    space/whitespace 486..487 " "
+    text/colon 487..488 ":"
+    space/whitespace 488..489 " "
+    text/name 489..492 "Set"
+    text/right_brace 492..493 "}"
+    space/whitespace 493..494 " "
+    text/arrow 494..497 "\xe2\x86\x92"
+    space/whitespace 497..498 " "
+    text/name 498..504 "Stream"
+    space/whitespace 504..505 " "
+    text/name 505..506 "A"
+    space/whitespace 506..507 " "
+    text/arrow 507..510 "\xe2\x86\x92"
+    space/whitespace 510..511 " "
+    text/name 511..517 "Stream"
+    space/whitespace 517..518 " "
+    text/name 518..519 "A"
+    space/newline 519..520 "\n"
+    text/name 520..525 "drain"
+    space/whitespace 525..526 " "
+    text/left_paren 526..527 "("
+    text/name 527..528 "x"
+    space/whitespace 528..529 " "
+    text/name 529..532 "\xe2\x88\xb7"
+    space/whitespace 532..533 " "
+    text/name 533..535 "xs"
+    text/right_paren 535..536 ")"
+    space/whitespace 536..537 " "
+    text/equals 537..538 "="
+    space/whitespace 538..539 " "
+    text/name 539..544 "drain"
+    space/whitespace 544..545 " "
+    text/left_paren 545..546 "("
+    text/name 546..549 "\xe2\x99\xad"
+    space/whitespace 549..550 " "
+    text/name 550..552 "xs"
+    text/right_paren 552..553 ")"
+    space/newline 553..554 "\n"
+concrete
+  preamble
+    pragma anchor 0..29
+  module_header
+    name/ident 159..198
+  open_import anchor 359..363
+    module/ident 371..395
+  data anchor 397..401
+    name 402..408
+    binding explicit
+      name 410..411
+      type/ident 414..417
+    type/ident 421..424
+    constructors
+      signature explicit anchor 433..438
+        name 433..438
+        type/arrow 441..474
+          domain/ident 441..442
+          codomain/arrow 447..474
+            domain/raw_app 447..461
+              argument/ident 447..450
+              argument/paren 451..461
+                body/raw_app 452..460
+                  argument/ident 452..458
+                  argument/ident 459..460
+            codomain/raw_app 466..474
+              argument/ident 466..472
+              argument/ident 473..474
+  signature explicit anchor 476..481
+    name 476..481
+    type/pi 484..519
+      binding implicit
+        name 485..486
+        type/ident 489..492
+      body/arrow 498..519
+        domain/raw_app 498..506
+          argument/ident 498..504
+          argument/ident 505..506
+        codomain/raw_app 511..519
+          argument/ident 511..517
+          argument/ident 518..519
+  clause anchor 520..525
+    lhs/raw_app 520..536
+      argument/ident 520..525
+      argument/paren 526..536
+        body/raw_app 527..535
+          argument/ident 527..528
+          argument/ident 529..532
+          argument/ident 533..535
+    rhs/raw_app 539..553
+      argument/ident 539..544
+      argument/paren 545..553
+        body/raw_app 546..552
+          argument/ident 546..549
+          argument/ident 550..552

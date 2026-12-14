@@ -1,0 +1,31 @@
+== features/ch50_foreign_function_interface/ex14_compile_unknown_name.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..363
+    comment/line_comment 0..53 "-- feature: foreign-function-interface/compile-pragma"
+    space/newline 53..54 "\n"
+    comment/line_comment 54..71 "-- expect: accept"
+    space/newline 71..72 "\n"
+    comment/line_comment 72..140 "-- note: Agda reports the NotInScope warning and ignores the pragma."
+    space/newline 140..141 "\n"
+    text/keyword 141..147 "module"
+    space/whitespace 147..148 " "
+    text/name 148..179 "ch50_foreign_function_interface"
+    text/dot 179..180 "."
+    text/name 180..205 "ex14_compile_unknown_name"
+    space/whitespace 205..206 " "
+    text/keyword 206..211 "where"
+    space/newline 211..212 "\n"
+    space/newline 212..213 "\n"
+    comment/line_comment 213..281 "-- The name in a COMPILE pragma must be in scope. An unknown name is"
+    space/newline 281..282 "\n"
+    comment/line_comment 282..321 "-- reported as a warning, not an error."
+    space/newline 321..322 "\n"
+    space/newline 322..323 "\n"
+    comment/pragma 323..362 "{-# COMPILE GHC missing = undefined #-}"
+    space/newline 362..363 "\n"
+concrete
+  module_header
+    name/ident 148..205
+  pragma anchor 323..362

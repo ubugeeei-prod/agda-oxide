@@ -1,0 +1,70 @@
+== features/ch22_generalization_of_declared_variables/ex18_exported_variables.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..371
+    comment/line_comment 0..82 "-- feature: generalization_of_declared_variables/importing_and_exporting_variables"
+    space/newline 82..83 "\n"
+    comment/line_comment 83..100 "-- expect: accept"
+    space/newline 100..101 "\n"
+    text/keyword 101..107 "module"
+    space/whitespace 107..108 " "
+    text/name 108..149 "ch22_generalization_of_declared_variables"
+    text/dot 149..150 "."
+    text/name 150..173 "ex18_exported_variables"
+    space/whitespace 173..174 " "
+    text/keyword 174..179 "where"
+    space/newline 179..180 "\n"
+    space/newline 180..181 "\n"
+    comment/line_comment 181..255 "-- Variables are exported like other declarations unless private. The next"
+    space/newline 255..256 "\n"
+    comment/line_comment 256..288 "-- two cases import this module."
+    space/newline 288..289 "\n"
+    space/newline 289..290 "\n"
+    text/keyword 290..294 "open"
+    space/whitespace 294..295 " "
+    text/keyword 295..301 "import"
+    space/whitespace 301..302 " "
+    text/name 302..306 "Agda"
+    text/dot 306..307 "."
+    text/name 307..314 "Builtin"
+    text/dot 314..315 "."
+    text/name 315..318 "Nat"
+    space/newline 318..319 "\n"
+    space/newline 319..320 "\n"
+    text/keyword 320..328 "variable"
+    space/newline 328..329 "\n"
+    space/whitespace 329..331 "  "
+    text/name 331..332 "n"
+    space/whitespace 332..333 " "
+    text/colon 333..334 ":"
+    space/whitespace 334..335 " "
+    text/name 335..338 "Nat"
+    space/newline 338..339 "\n"
+    space/newline 339..340 "\n"
+    text/keyword 340..347 "private"
+    space/newline 347..348 "\n"
+    space/whitespace 348..350 "  "
+    text/keyword 350..358 "variable"
+    space/newline 358..359 "\n"
+    space/whitespace 359..363 "    "
+    text/name 363..364 "m"
+    space/whitespace 364..365 " "
+    text/colon 365..366 ":"
+    space/whitespace 366..367 " "
+    text/name 367..370 "Nat"
+    space/newline 370..371 "\n"
+concrete
+  module_header
+    name/ident 108..173
+  open_import anchor 290..294
+    module/ident 302..318
+  block variable anchor 320..328
+    signature explicit anchor 331..332
+      name 331..332
+      type/ident 335..338
+  block private anchor 340..347
+    block variable anchor 350..358
+      signature explicit anchor 363..364
+        name 363..364
+        type/ident 367..370

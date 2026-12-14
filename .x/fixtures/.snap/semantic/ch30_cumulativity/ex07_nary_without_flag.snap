@@ -1,0 +1,3 @@
+== features/ch30_cumulativity/ex07_nary_without_flag.agda
+exit 1
+features/ch30_cumulativity/ex07_nary_without_flag.agda:12:21: typing: Set ℓ₂ !=< Set (ℓ₁ ⊔ ℓ₂)

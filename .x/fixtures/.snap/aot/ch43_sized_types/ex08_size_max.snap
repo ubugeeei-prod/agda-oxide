@@ -1,0 +1,3 @@
+== features/ch43_sized_types/ex08_size_max.agda
+exit 1
+features/ch43_sized_types/ex08_size_max.agda:1:1: native: expected a top-level main

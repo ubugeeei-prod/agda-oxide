@@ -1,0 +1,174 @@
+== features/ch13_modulesystem/ex10_selected_names.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..446
+    comment/line_comment 0..40 "-- feature: module_system/name_modifiers"
+    space/newline 40..41 "\n"
+    comment/line_comment 41..58 "-- expect: accept"
+    space/newline 58..59 "\n"
+    text/keyword 59..65 "module"
+    space/whitespace 65..66 " "
+    text/name 66..83 "ch13_modulesystem"
+    text/dot 83..84 "."
+    text/name 84..103 "ex10_selected_names"
+    space/whitespace 103..104 " "
+    text/keyword 104..109 "where"
+    space/newline 109..110 "\n"
+    space/newline 110..111 "\n"
+    comment/line_comment 111..187 "-- `open A using (xs) renaming (ys to zs)` introduces exactly `xs` and `zs`,"
+    space/newline 187..188 "\n"
+    comment/line_comment 188..227 "-- where `zs` is a new name for `A.ys`."
+    space/newline 227..228 "\n"
+    space/newline 228..229 "\n"
+    text/keyword 229..233 "open"
+    space/whitespace 233..234 " "
+    text/keyword 234..240 "import"
+    space/whitespace 240..241 " "
+    text/name 241..245 "Agda"
+    text/dot 245..246 "."
+    text/name 246..253 "Builtin"
+    text/dot 253..254 "."
+    text/name 254..257 "Nat"
+    space/newline 257..258 "\n"
+    text/keyword 258..262 "open"
+    space/whitespace 262..263 " "
+    text/keyword 263..269 "import"
+    space/whitespace 269..270 " "
+    text/name 270..274 "Agda"
+    text/dot 274..275 "."
+    text/name 275..282 "Builtin"
+    text/dot 282..283 "."
+    text/name 283..291 "Equality"
+    space/newline 291..292 "\n"
+    space/newline 292..293 "\n"
+    text/keyword 293..299 "module"
+    space/whitespace 299..300 " "
+    text/name 300..301 "A"
+    space/whitespace 301..302 " "
+    text/keyword 302..307 "where"
+    space/newline 307..308 "\n"
+    space/whitespace 308..310 "  "
+    text/name 310..312 "xs"
+    space/whitespace 312..313 " "
+    text/name 313..315 "ys"
+    space/whitespace 315..316 " "
+    text/colon 316..317 ":"
+    space/whitespace 317..318 " "
+    text/name 318..321 "Nat"
+    space/newline 321..322 "\n"
+    space/whitespace 322..324 "  "
+    text/name 324..326 "xs"
+    space/whitespace 326..327 " "
+    text/equals 327..328 "="
+    space/whitespace 328..329 " "
+    text/decimal 329..330 "1"
+    space/newline 330..331 "\n"
+    space/whitespace 331..333 "  "
+    text/name 333..335 "ys"
+    space/whitespace 335..336 " "
+    text/equals 336..337 "="
+    space/whitespace 337..338 " "
+    text/decimal 338..339 "2"
+    space/newline 339..340 "\n"
+    space/newline 340..341 "\n"
+    text/keyword 341..345 "open"
+    space/whitespace 345..346 " "
+    text/name 346..347 "A"
+    space/whitespace 347..348 " "
+    text/keyword 348..353 "using"
+    space/whitespace 353..354 " "
+    text/left_paren 354..355 "("
+    text/name 355..357 "xs"
+    text/right_paren 357..358 ")"
+    space/whitespace 358..359 " "
+    text/keyword 359..367 "renaming"
+    space/whitespace 367..368 " "
+    text/left_paren 368..369 "("
+    text/name 369..371 "ys"
+    space/whitespace 371..372 " "
+    text/name 372..374 "to"
+    space/whitespace 374..375 " "
+    text/name 375..377 "zs"
+    text/right_paren 377..378 ")"
+    space/newline 378..379 "\n"
+    space/newline 379..380 "\n"
+    text/name 380..387 "renamed"
+    space/whitespace 387..388 " "
+    text/colon 388..389 ":"
+    space/whitespace 389..390 " "
+    text/name 390..392 "zs"
+    space/whitespace 392..393 " "
+    text/name 393..396 "\xe2\x89\xa1"
+    space/whitespace 396..397 " "
+    text/name 397..398 "A"
+    text/dot 398..399 "."
+    text/name 399..401 "ys"
+    space/newline 401..402 "\n"
+    text/name 402..409 "renamed"
+    space/whitespace 409..410 " "
+    text/equals 410..411 "="
+    space/whitespace 411..412 " "
+    text/name 412..416 "refl"
+    space/newline 416..417 "\n"
+    space/newline 417..418 "\n"
+    text/name 418..422 "kept"
+    space/whitespace 422..423 " "
+    text/colon 423..424 ":"
+    space/whitespace 424..425 " "
+    text/name 425..427 "xs"
+    space/whitespace 427..428 " "
+    text/name 428..431 "\xe2\x89\xa1"
+    space/whitespace 431..432 " "
+    text/decimal 432..433 "1"
+    space/newline 433..434 "\n"
+    text/name 434..438 "kept"
+    space/whitespace 438..439 " "
+    text/equals 439..440 "="
+    space/whitespace 440..441 " "
+    text/name 441..445 "refl"
+    space/newline 445..446 "\n"
+concrete
+  module_header
+    name/ident 66..103
+  open_import anchor 229..233
+    module/ident 241..257
+  open_import anchor 258..262
+    module/ident 270..291
+  module anchor 293..299
+    name/ident 300..301
+    signature explicit anchor 310..312
+      name 310..312
+      name 313..315
+      type/ident 318..321
+    clause anchor 324..326
+      lhs/ident 324..326
+      rhs/literal 329..330
+    clause anchor 333..335
+      lhs/ident 333..335
+      rhs/literal 338..339
+  open anchor 341..345
+    module/ident 346..347
+    using
+      name 355..357
+    renaming
+      from 369..371
+      to 375..377
+  signature explicit anchor 380..387
+    name 380..387
+    type/raw_app 390..401
+      argument/ident 390..392
+      argument/ident 393..396
+      argument/ident 397..401
+  clause anchor 402..409
+    lhs/ident 402..409
+    rhs/ident 412..416
+  signature explicit anchor 418..422
+    name 418..422
+    type/raw_app 425..433
+      argument/ident 425..427
+      argument/ident 428..431
+      argument/literal 432..433
+  clause anchor 434..438
+    lhs/ident 434..438
+    rhs/ident 441..445

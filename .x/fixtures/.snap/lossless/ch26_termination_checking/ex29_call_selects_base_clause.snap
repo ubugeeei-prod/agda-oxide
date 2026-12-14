@@ -1,0 +1,117 @@
+== features/ch26_termination_checking/ex29_call_selects_base_clause.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..381
+    comment/line_comment 0..59 "-- feature: termination_checking/reduce_nonrecursive_clause"
+    space/newline 59..60 "\n"
+    comment/line_comment 60..77 "-- expect: accept"
+    space/newline 77..78 "\n"
+    comment/line_comment 78..152 "-- The call `f 0` selects the clause `f zero = 0`, which calls nothing, so"
+    space/newline 152..153 "\n"
+    comment/line_comment 153..214 "-- the checker replaces the call by that clause's right side."
+    space/newline 214..215 "\n"
+    text/keyword 215..221 "module"
+    space/whitespace 221..222 " "
+    text/name 222..247 "ch26_termination_checking"
+    text/dot 247..248 "."
+    text/name 248..277 "ex29_call_selects_base_clause"
+    space/whitespace 277..278 " "
+    text/keyword 278..283 "where"
+    space/newline 283..284 "\n"
+    space/newline 284..285 "\n"
+    text/keyword 285..289 "open"
+    space/whitespace 289..290 " "
+    text/keyword 290..296 "import"
+    space/whitespace 296..297 " "
+    text/name 297..301 "Agda"
+    text/dot 301..302 "."
+    text/name 302..309 "Builtin"
+    text/dot 309..310 "."
+    text/name 310..313 "Nat"
+    space/newline 313..314 "\n"
+    space/newline 314..315 "\n"
+    text/name 315..316 "f"
+    space/whitespace 316..317 " "
+    text/colon 317..318 ":"
+    space/whitespace 318..319 " "
+    text/name 319..322 "Nat"
+    space/whitespace 322..323 " "
+    text/arrow 323..326 "\xe2\x86\x92"
+    space/whitespace 326..327 " "
+    text/name 327..330 "Nat"
+    space/newline 330..331 "\n"
+    text/name 331..332 "f"
+    space/whitespace 332..333 " "
+    text/name 333..337 "zero"
+    space/whitespace 337..338 " "
+    text/equals 338..339 "="
+    space/whitespace 339..340 " "
+    text/decimal 340..341 "0"
+    space/newline 341..342 "\n"
+    text/name 342..343 "f"
+    space/whitespace 343..344 " "
+    text/left_paren 344..345 "("
+    text/name 345..348 "suc"
+    space/whitespace 348..349 " "
+    text/name 349..353 "zero"
+    text/right_paren 353..354 ")"
+    space/whitespace 354..355 " "
+    text/equals 355..356 "="
+    space/whitespace 356..357 " "
+    text/decimal 357..358 "0"
+    space/newline 358..359 "\n"
+    text/name 359..360 "f"
+    space/whitespace 360..361 " "
+    text/left_paren 361..362 "("
+    text/name 362..365 "suc"
+    space/whitespace 365..366 " "
+    text/left_paren 366..367 "("
+    text/name 367..370 "suc"
+    space/whitespace 370..371 " "
+    text/name 371..372 "n"
+    text/right_paren 372..373 ")"
+    text/right_paren 373..374 ")"
+    space/whitespace 374..375 " "
+    text/equals 375..376 "="
+    space/whitespace 376..377 " "
+    text/name 377..378 "f"
+    space/whitespace 378..379 " "
+    text/decimal 379..380 "0"
+    space/newline 380..381 "\n"
+concrete
+  module_header
+    name/ident 222..277
+  open_import anchor 285..289
+    module/ident 297..313
+  signature explicit anchor 315..316
+    name 315..316
+    type/arrow 319..330
+      domain/ident 319..322
+      codomain/ident 327..330
+  clause anchor 331..332
+    lhs/raw_app 331..337
+      argument/ident 331..332
+      argument/ident 333..337
+    rhs/literal 340..341
+  clause anchor 342..343
+    lhs/raw_app 342..354
+      argument/ident 342..343
+      argument/paren 344..354
+        body/raw_app 345..353
+          argument/ident 345..348
+          argument/ident 349..353
+    rhs/literal 357..358
+  clause anchor 359..360
+    lhs/raw_app 359..374
+      argument/ident 359..360
+      argument/paren 361..374
+        body/raw_app 362..373
+          argument/ident 362..365
+          argument/paren 366..373
+            body/raw_app 367..372
+              argument/ident 367..370
+              argument/ident 371..372
+    rhs/raw_app 377..380
+      argument/ident 377..378
+      argument/literal 379..380

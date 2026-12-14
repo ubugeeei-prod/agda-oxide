@@ -1,0 +1,3 @@
+== rejected/universes/omega_small.agda
+exit 1
+rejected/universes/omega_small.agda:8:9: typing: Setω !=< Set₁

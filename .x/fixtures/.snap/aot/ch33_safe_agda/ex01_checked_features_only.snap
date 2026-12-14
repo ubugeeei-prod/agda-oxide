@@ -1,0 +1,3 @@
+== features/ch33_safe_agda/ex01_checked_features_only.agda
+exit 1
+features/ch33_safe_agda/ex01_checked_features_only.agda:1:1: native: expected a top-level main

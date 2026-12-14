@@ -1,0 +1,140 @@
+== features/ch22_generalization_of_declared_variables/ex20_reject_hidden_generalizable_name.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..468
+    comment/line_comment 0..82 "-- feature: generalization_of_declared_variables/importing_and_exporting_variables"
+    space/newline 82..83 "\n"
+    comment/line_comment 83..100 "-- expect: reject"
+    space/newline 100..101 "\n"
+    comment/line_comment 101..128 "-- agda-error: Not in scope"
+    space/newline 128..129 "\n"
+    text/keyword 129..135 "module"
+    space/whitespace 135..136 " "
+    text/name 136..177 "ch22_generalization_of_declared_variables"
+    text/dot 177..178 "."
+    text/name 178..215 "ex20_reject_hidden_generalizable_name"
+    space/whitespace 215..216 " "
+    text/keyword 216..221 "where"
+    space/newline 221..222 "\n"
+    space/newline 222..223 "\n"
+    comment/line_comment 223..261 "-- A private variable is not exported."
+    space/newline 261..262 "\n"
+    space/newline 262..263 "\n"
+    text/keyword 263..267 "open"
+    space/whitespace 267..268 " "
+    text/keyword 268..274 "import"
+    space/whitespace 274..275 " "
+    text/name 275..279 "Agda"
+    text/dot 279..280 "."
+    text/name 280..287 "Builtin"
+    text/dot 287..288 "."
+    text/name 288..291 "Nat"
+    space/newline 291..292 "\n"
+    text/keyword 292..296 "open"
+    space/whitespace 296..297 " "
+    text/keyword 297..303 "import"
+    space/whitespace 303..304 " "
+    text/name 304..345 "ch22_generalization_of_declared_variables"
+    text/dot 345..346 "."
+    text/name 346..369 "ex18_exported_variables"
+    space/newline 369..370 "\n"
+    space/newline 370..371 "\n"
+    text/keyword 371..375 "data"
+    space/whitespace 375..376 " "
+    text/name 376..379 "Vec"
+    space/whitespace 379..380 " "
+    text/left_paren 380..381 "("
+    text/name 381..382 "A"
+    space/whitespace 382..383 " "
+    text/colon 383..384 ":"
+    space/whitespace 384..385 " "
+    text/name 385..388 "Set"
+    text/right_paren 388..389 ")"
+    space/whitespace 389..390 " "
+    text/colon 390..391 ":"
+    space/whitespace 391..392 " "
+    text/name 392..395 "Nat"
+    space/whitespace 395..396 " "
+    text/arrow 396..399 "\xe2\x86\x92"
+    space/whitespace 399..400 " "
+    text/name 400..403 "Set"
+    space/whitespace 403..404 " "
+    text/keyword 404..409 "where"
+    space/newline 409..410 "\n"
+    space/whitespace 410..412 "  "
+    text/name 412..414 "[]"
+    space/whitespace 414..416 "  "
+    text/colon 416..417 ":"
+    space/whitespace 417..418 " "
+    text/name 418..421 "Vec"
+    space/whitespace 421..422 " "
+    text/name 422..423 "A"
+    space/whitespace 423..424 " "
+    text/decimal 424..425 "0"
+    space/newline 425..426 "\n"
+    space/whitespace 426..428 "  "
+    text/name 428..433 "_\xe2\x88\xb7_"
+    space/whitespace 433..434 " "
+    text/colon 434..435 ":"
+    space/whitespace 435..436 " "
+    text/name 436..437 "A"
+    space/whitespace 437..438 " "
+    text/arrow 438..441 "\xe2\x86\x92"
+    space/whitespace 441..442 " "
+    text/name 442..445 "Vec"
+    space/whitespace 445..446 " "
+    text/name 446..447 "A"
+    space/whitespace 447..448 " "
+    text/name 448..449 "m"
+    space/whitespace 449..450 " "
+    text/arrow 450..453 "\xe2\x86\x92"
+    space/whitespace 453..454 " "
+    text/name 454..457 "Vec"
+    space/whitespace 457..458 " "
+    text/name 458..459 "A"
+    space/whitespace 459..460 " "
+    text/left_paren 460..461 "("
+    text/name 461..464 "suc"
+    space/whitespace 464..465 " "
+    text/name 465..466 "m"
+    text/right_paren 466..467 ")"
+    space/newline 467..468 "\n"
+concrete
+  module_header
+    name/ident 136..215
+  open_import anchor 263..267
+    module/ident 275..291
+  open_import anchor 292..296
+    module/ident 304..369
+  data anchor 371..375
+    name 376..379
+    binding explicit
+      name 381..382
+      type/ident 385..388
+    type/arrow 392..403
+      domain/ident 392..395
+      codomain/ident 400..403
+    constructors
+      signature explicit anchor 412..414
+        name 412..414
+        type/raw_app 418..425
+          argument/ident 418..421
+          argument/ident 422..423
+          argument/literal 424..425
+      signature explicit anchor 428..433
+        name 428..433
+        type/arrow 436..467
+          domain/ident 436..437
+          codomain/arrow 442..467
+            domain/raw_app 442..449
+              argument/ident 442..445
+              argument/ident 446..447
+              argument/ident 448..449
+            codomain/raw_app 454..467
+              argument/ident 454..457
+              argument/ident 458..459
+              argument/paren 460..467
+                body/raw_app 461..466
+                  argument/ident 461..464
+                  argument/ident 465..466

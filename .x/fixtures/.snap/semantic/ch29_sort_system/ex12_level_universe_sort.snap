@@ -1,0 +1,16 @@
+== features/ch29_sort_system/ex12_level_universe_sort.agda
+exit 0
+agx-ir hir v2
+module ch29_sort_system.ex12_level_universe_sort [bytes=428, own=3, checked=3]
+
+fn @ch29_sort_system.ex12_level_universe_sort.level : LevelUniv {
+  return @Level
+}
+
+fn @ch29_sort_system.ex12_level_universe_sort.level-universe : Set[@lsuc @lzero] {
+  return LevelUniv
+}
+
+fn @ch29_sort_system.ex12_level_universe_sort.families : Setω[0] {
+  return (_ : @Level) → Set[@lzero]
+}

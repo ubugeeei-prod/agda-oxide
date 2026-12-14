@@ -1,0 +1,205 @@
+== features/ch28_universe_levels/ex01_polymorphic_list.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..504
+    comment/line_comment 0..40 "-- feature: universe_levels/polymorphism"
+    space/newline 40..41 "\n"
+    comment/line_comment 41..58 "-- expect: accept"
+    space/newline 58..59 "\n"
+    comment/line_comment 59..119 "-- A level-polymorphic `List` works at every universe level."
+    space/newline 119..120 "\n"
+    comment/line_comment 120..193 "-- note: adapted from the Agda user manual (universe-levels), MIT license"
+    space/newline 193..194 "\n"
+    text/keyword 194..200 "module"
+    space/whitespace 200..201 " "
+    text/name 201..221 "ch28_universe_levels"
+    text/dot 221..222 "."
+    text/name 222..243 "ex01_polymorphic_list"
+    space/whitespace 243..244 " "
+    text/keyword 244..249 "where"
+    space/newline 249..250 "\n"
+    space/newline 250..251 "\n"
+    text/keyword 251..255 "open"
+    space/whitespace 255..256 " "
+    text/keyword 256..262 "import"
+    space/whitespace 262..263 " "
+    text/name 263..267 "Agda"
+    text/dot 267..268 "."
+    text/name 268..277 "Primitive"
+    space/newline 277..278 "\n"
+    text/keyword 278..282 "open"
+    space/whitespace 282..283 " "
+    text/keyword 283..289 "import"
+    space/whitespace 289..290 " "
+    text/name 290..294 "Agda"
+    text/dot 294..295 "."
+    text/name 295..302 "Builtin"
+    text/dot 302..303 "."
+    text/name 303..306 "Nat"
+    space/newline 306..307 "\n"
+    space/newline 307..308 "\n"
+    text/keyword 308..312 "data"
+    space/whitespace 312..313 " "
+    text/name 313..317 "List"
+    space/whitespace 317..318 " "
+    text/left_brace 318..319 "{"
+    text/name 319..320 "n"
+    space/whitespace 320..321 " "
+    text/colon 321..322 ":"
+    space/whitespace 322..323 " "
+    text/name 323..328 "Level"
+    text/right_brace 328..329 "}"
+    space/whitespace 329..330 " "
+    text/left_paren 330..331 "("
+    text/name 331..332 "A"
+    space/whitespace 332..333 " "
+    text/colon 333..334 ":"
+    space/whitespace 334..335 " "
+    text/name 335..338 "Set"
+    space/whitespace 338..339 " "
+    text/name 339..340 "n"
+    text/right_paren 340..341 ")"
+    space/whitespace 341..342 " "
+    text/colon 342..343 ":"
+    space/whitespace 343..344 " "
+    text/name 344..347 "Set"
+    space/whitespace 347..348 " "
+    text/name 348..349 "n"
+    space/whitespace 349..350 " "
+    text/keyword 350..355 "where"
+    space/newline 355..356 "\n"
+    space/whitespace 356..358 "  "
+    text/name 358..360 "[]"
+    space/whitespace 360..363 "   "
+    text/colon 363..364 ":"
+    space/whitespace 364..365 " "
+    text/name 365..369 "List"
+    space/whitespace 369..370 " "
+    text/name 370..371 "A"
+    space/newline 371..372 "\n"
+    space/whitespace 372..374 "  "
+    text/name 374..378 "_::_"
+    space/whitespace 378..379 " "
+    text/colon 379..380 ":"
+    space/whitespace 380..381 " "
+    text/name 381..382 "A"
+    space/whitespace 382..383 " "
+    text/arrow 383..386 "\xe2\x86\x92"
+    space/whitespace 386..387 " "
+    text/name 387..391 "List"
+    space/whitespace 391..392 " "
+    text/name 392..393 "A"
+    space/whitespace 393..394 " "
+    text/arrow 394..397 "\xe2\x86\x92"
+    space/whitespace 397..398 " "
+    text/name 398..402 "List"
+    space/whitespace 402..403 " "
+    text/name 403..404 "A"
+    space/newline 404..405 "\n"
+    space/newline 405..406 "\n"
+    text/name 406..410 "nats"
+    space/whitespace 410..411 " "
+    text/colon 411..412 ":"
+    space/whitespace 412..413 " "
+    text/name 413..416 "Set"
+    space/newline 416..417 "\n"
+    text/name 417..421 "nats"
+    space/whitespace 421..422 " "
+    text/equals 422..423 "="
+    space/whitespace 423..424 " "
+    text/name 424..428 "List"
+    space/whitespace 428..429 " "
+    text/name 429..432 "Nat"
+    space/newline 432..433 "\n"
+    space/newline 433..434 "\n"
+    text/name 434..438 "sets"
+    space/whitespace 438..439 " "
+    text/colon 439..440 ":"
+    space/whitespace 440..441 " "
+    text/name 441..447 "Set\xe2\x82\x81"
+    space/newline 447..448 "\n"
+    text/name 448..452 "sets"
+    space/whitespace 452..453 " "
+    text/equals 453..454 "="
+    space/whitespace 454..455 " "
+    text/name 455..459 "List"
+    space/whitespace 459..460 " "
+    text/name 460..463 "Set"
+    space/newline 463..464 "\n"
+    space/newline 464..465 "\n"
+    text/name 465..472 "sets\xe2\x82\x81"
+    space/whitespace 472..473 " "
+    text/colon 473..474 ":"
+    space/whitespace 474..475 " "
+    text/name 475..481 "Set\xe2\x82\x82"
+    space/newline 481..482 "\n"
+    text/name 482..489 "sets\xe2\x82\x81"
+    space/whitespace 489..490 " "
+    text/equals 490..491 "="
+    space/whitespace 491..492 " "
+    text/name 492..496 "List"
+    space/whitespace 496..497 " "
+    text/name 497..503 "Set\xe2\x82\x81"
+    space/newline 503..504 "\n"
+concrete
+  module_header
+    name/ident 201..243
+  open_import anchor 251..255
+    module/ident 263..277
+  open_import anchor 278..282
+    module/ident 290..306
+  data anchor 308..312
+    name 313..317
+    binding implicit
+      name 319..320
+      type/ident 323..328
+    binding explicit
+      name 331..332
+      type/raw_app 335..340
+        argument/ident 335..338
+        argument/ident 339..340
+    type/raw_app 344..349
+      argument/ident 344..347
+      argument/ident 348..349
+    constructors
+      signature explicit anchor 358..360
+        name 358..360
+        type/raw_app 365..371
+          argument/ident 365..369
+          argument/ident 370..371
+      signature explicit anchor 374..378
+        name 374..378
+        type/arrow 381..404
+          domain/ident 381..382
+          codomain/arrow 387..404
+            domain/raw_app 387..393
+              argument/ident 387..391
+              argument/ident 392..393
+            codomain/raw_app 398..404
+              argument/ident 398..402
+              argument/ident 403..404
+  signature explicit anchor 406..410
+    name 406..410
+    type/ident 413..416
+  clause anchor 417..421
+    lhs/ident 417..421
+    rhs/raw_app 424..432
+      argument/ident 424..428
+      argument/ident 429..432
+  signature explicit anchor 434..438
+    name 434..438
+    type/ident 441..447
+  clause anchor 448..452
+    lhs/ident 448..452
+    rhs/raw_app 455..463
+      argument/ident 455..459
+      argument/ident 460..463
+  signature explicit anchor 465..472
+    name 465..472
+    type/ident 475..481
+  clause anchor 482..489
+    lhs/ident 482..489
+    rhs/raw_app 492..503
+      argument/ident 492..496
+      argument/ident 497..503

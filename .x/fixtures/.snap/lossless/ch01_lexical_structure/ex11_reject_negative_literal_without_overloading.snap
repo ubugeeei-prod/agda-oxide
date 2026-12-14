@@ -1,0 +1,59 @@
+== features/ch01_lexical_structure/ex11_reject_negative_literal_without_overloading.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..384
+    comment/line_comment 0..47 "-- feature: lexical_structure/literals/integers"
+    space/newline 47..48 "\n"
+    comment/line_comment 48..65 "-- expect: reject"
+    space/newline 65..66 "\n"
+    comment/line_comment 66..117 "-- agda-error: No binding for builtin thing FROMNEG"
+    space/newline 117..118 "\n"
+    text/keyword 118..124 "module"
+    space/whitespace 124..125 " "
+    text/name 125..147 "ch01_lexical_structure"
+    text/dot 147..148 "."
+    text/name 148..196 "ex11_reject_negative_literal_without_overloading"
+    space/whitespace 196..197 " "
+    text/keyword 197..202 "where"
+    space/newline 202..203 "\n"
+    space/newline 203..204 "\n"
+    comment/line_comment 204..274 "-- Negative integer literals have no default interpretation; without a"
+    space/newline 274..275 "\n"
+    comment/line_comment 275..328 "-- `FROMNEG` binding, `-42` cannot be given any type."
+    space/newline 328..329 "\n"
+    space/newline 329..330 "\n"
+    text/keyword 330..334 "open"
+    space/whitespace 334..335 " "
+    text/keyword 335..341 "import"
+    space/whitespace 341..342 " "
+    text/name 342..346 "Agda"
+    text/dot 346..347 "."
+    text/name 347..354 "Builtin"
+    text/dot 354..355 "."
+    text/name 355..358 "Nat"
+    space/newline 358..359 "\n"
+    space/newline 359..360 "\n"
+    text/name 360..365 "minus"
+    space/whitespace 365..366 " "
+    text/colon 366..367 ":"
+    space/whitespace 367..368 " "
+    text/name 368..371 "Nat"
+    space/newline 371..372 "\n"
+    text/name 372..377 "minus"
+    space/whitespace 377..378 " "
+    text/equals 378..379 "="
+    space/whitespace 379..380 " "
+    text/negative 380..383 "-42"
+    space/newline 383..384 "\n"
+concrete
+  module_header
+    name/ident 125..196
+  open_import anchor 330..334
+    module/ident 342..358
+  signature explicit anchor 360..365
+    name 360..365
+    type/ident 368..371
+  clause anchor 372..377
+    lhs/ident 372..377
+    rhs/literal 380..383

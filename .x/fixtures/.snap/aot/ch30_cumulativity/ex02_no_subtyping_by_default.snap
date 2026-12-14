@@ -1,0 +1,3 @@
+== features/ch30_cumulativity/ex02_no_subtyping_by_default.agda
+exit 1
+features/ch30_cumulativity/ex02_no_subtyping_by_default.agda:10:9: typing: Set !=< Set₁

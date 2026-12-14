@@ -1,0 +1,213 @@
+== features/ch15_syntaxdeclarations/ex02_reject_binder_outside_body.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..436
+    comment/line_comment 0..46 "-- feature: syntax_declarations/binding_syntax"
+    space/newline 46..47 "\n"
+    comment/line_comment 47..64 "-- expect: reject"
+    space/newline 64..65 "\n"
+    comment/line_comment 65..92 "-- agda-error: Not in scope"
+    space/newline 92..93 "\n"
+    text/keyword 93..99 "module"
+    space/whitespace 99..100 " "
+    text/name 100..123 "ch15_syntaxdeclarations"
+    text/dot 123..124 "."
+    text/name 124..155 "ex02_reject_binder_outside_body"
+    space/whitespace 155..156 " "
+    text/keyword 156..161 "where"
+    space/newline 161..162 "\n"
+    space/newline 162..163 "\n"
+    comment/line_comment 163..226 "-- The bound variable `x` scopes over `B` only, never over `A`."
+    space/newline 226..227 "\n"
+    space/newline 227..228 "\n"
+    text/keyword 228..234 "record"
+    space/whitespace 234..235 " "
+    text/name 235..237 "\xce\xa3"
+    space/whitespace 237..238 " "
+    text/left_paren 238..239 "("
+    text/name 239..240 "A"
+    space/whitespace 240..241 " "
+    text/colon 241..242 ":"
+    space/whitespace 242..243 " "
+    text/name 243..246 "Set"
+    text/right_paren 246..247 ")"
+    space/whitespace 247..248 " "
+    text/left_paren 248..249 "("
+    text/name 249..250 "B"
+    space/whitespace 250..251 " "
+    text/colon 251..252 ":"
+    space/whitespace 252..253 " "
+    text/name 253..254 "A"
+    space/whitespace 254..255 " "
+    text/arrow 255..258 "\xe2\x86\x92"
+    space/whitespace 258..259 " "
+    text/name 259..262 "Set"
+    text/right_paren 262..263 ")"
+    space/whitespace 263..264 " "
+    text/colon 264..265 ":"
+    space/whitespace 265..266 " "
+    text/name 266..269 "Set"
+    space/whitespace 269..270 " "
+    text/keyword 270..275 "where"
+    space/newline 275..276 "\n"
+    space/whitespace 276..278 "  "
+    text/keyword 278..283 "field"
+    space/newline 283..284 "\n"
+    space/whitespace 284..288 "    "
+    text/name 288..291 "fst"
+    space/whitespace 291..292 " "
+    text/colon 292..293 ":"
+    space/whitespace 293..294 " "
+    text/name 294..295 "A"
+    space/newline 295..296 "\n"
+    space/whitespace 296..300 "    "
+    text/name 300..303 "snd"
+    space/whitespace 303..304 " "
+    text/colon 304..305 ":"
+    space/whitespace 305..306 " "
+    text/name 306..307 "B"
+    space/whitespace 307..308 " "
+    text/name 308..311 "fst"
+    space/newline 311..312 "\n"
+    space/newline 312..313 "\n"
+    text/keyword 313..319 "syntax"
+    space/whitespace 319..320 " "
+    text/name 320..322 "\xce\xa3"
+    space/whitespace 322..323 " "
+    text/name 323..324 "A"
+    space/whitespace 324..325 " "
+    text/left_paren 325..326 "("
+    text/lambda 326..328 "\xce\xbb"
+    space/whitespace 328..329 " "
+    text/name 329..330 "x"
+    space/whitespace 330..331 " "
+    text/arrow 331..334 "\xe2\x86\x92"
+    space/whitespace 334..335 " "
+    text/name 335..336 "B"
+    text/right_paren 336..337 ")"
+    space/whitespace 337..338 " "
+    text/equals 338..339 "="
+    space/whitespace 339..340 " "
+    text/name 340..341 "["
+    space/whitespace 341..342 " "
+    text/name 342..343 "x"
+    space/whitespace 343..344 " "
+    text/name 344..347 "\xe2\x88\x88"
+    space/whitespace 347..348 " "
+    text/name 348..349 "A"
+    space/whitespace 349..350 " "
+    text/name 350..351 "]"
+    space/whitespace 351..352 " "
+    text/name 352..354 "\xc3\x97"
+    space/whitespace 354..355 " "
+    text/name 355..356 "B"
+    space/newline 356..357 "\n"
+    space/newline 357..358 "\n"
+    text/keyword 358..367 "postulate"
+    space/newline 367..368 "\n"
+    space/whitespace 368..370 "  "
+    text/name 370..371 "F"
+    space/whitespace 371..372 " "
+    text/colon 372..373 ":"
+    space/whitespace 373..374 " "
+    text/name 374..377 "Set"
+    space/whitespace 377..378 " "
+    text/arrow 378..381 "\xe2\x86\x92"
+    space/whitespace 381..382 " "
+    text/name 382..385 "Set"
+    space/newline 385..386 "\n"
+    space/whitespace 386..388 "  "
+    text/name 388..391 "\xe2\x8a\xa4"
+    space/whitespace 391..392 " "
+    text/colon 392..393 ":"
+    space/whitespace 393..394 " "
+    text/name 394..397 "Set"
+    space/newline 397..398 "\n"
+    space/newline 398..399 "\n"
+    text/name 399..402 "Bad"
+    space/whitespace 402..403 " "
+    text/colon 403..404 ":"
+    space/whitespace 404..405 " "
+    text/name 405..408 "Set"
+    space/newline 408..409 "\n"
+    text/name 409..412 "Bad"
+    space/whitespace 412..413 " "
+    text/equals 413..414 "="
+    space/whitespace 414..415 " "
+    text/name 415..416 "["
+    space/whitespace 416..417 " "
+    text/name 417..418 "x"
+    space/whitespace 418..419 " "
+    text/name 419..422 "\xe2\x88\x88"
+    space/whitespace 422..423 " "
+    text/name 423..424 "F"
+    space/whitespace 424..425 " "
+    text/name 425..426 "x"
+    space/whitespace 426..427 " "
+    text/name 427..428 "]"
+    space/whitespace 428..429 " "
+    text/name 429..431 "\xc3\x97"
+    space/whitespace 431..432 " "
+    text/name 432..435 "\xe2\x8a\xa4"
+    space/newline 435..436 "\n"
+concrete
+  module_header
+    name/ident 100..155
+  record anchor 228..234
+    name 235..237
+    binding explicit
+      name 239..240
+      type/ident 243..246
+    binding explicit
+      name 249..250
+      type/arrow 253..262
+        domain/ident 253..254
+        codomain/ident 259..262
+    type/ident 266..269
+    record_body
+      block field anchor 278..283
+        signature explicit anchor 288..291
+          name 288..291
+          type/ident 294..295
+        signature explicit anchor 300..303
+          name 300..303
+          type/raw_app 306..311
+            argument/ident 306..307
+            argument/ident 308..311
+  syntax anchor 313..319
+    name 320..322
+    hole 323..324
+    syntax_binding
+      name 329..330
+      body 335..336
+    notation 340..341
+    notation 342..343
+    notation 344..347
+    notation 348..349
+    notation 350..351
+    notation 352..354
+    notation 355..356
+  block postulate anchor 358..367
+    signature explicit anchor 370..371
+      name 370..371
+      type/arrow 374..385
+        domain/ident 374..377
+        codomain/ident 382..385
+    signature explicit anchor 388..391
+      name 388..391
+      type/ident 394..397
+  signature explicit anchor 399..402
+    name 399..402
+    type/ident 405..408
+  clause anchor 409..412
+    lhs/ident 409..412
+    rhs/raw_app 415..435
+      argument/ident 415..416
+      argument/ident 417..418
+      argument/ident 419..422
+      argument/ident 423..424
+      argument/ident 425..426
+      argument/ident 427..428
+      argument/ident 429..431
+      argument/ident 432..435

@@ -1,0 +1,234 @@
+== features/ch24_copatterns/ex02_copattern_definition.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..662
+    comment/line_comment 0..30 "-- feature: copatterns/records"
+    space/newline 30..31 "\n"
+    comment/line_comment 31..48 "-- expect: accept"
+    space/newline 48..49 "\n"
+    comment/line_comment 49..120 "-- With copatterns, each field is defined by its own clauses, which may"
+    space/newline 120..121 "\n"
+    comment/line_comment 121..194 "-- pattern match further; the result computes like the record expression."
+    space/newline 194..195 "\n"
+    text/keyword 195..201 "module"
+    space/whitespace 201..202 " "
+    text/name 202..217 "ch24_copatterns"
+    text/dot 217..218 "."
+    text/name 218..243 "ex02_copattern_definition"
+    space/whitespace 243..244 " "
+    text/keyword 244..249 "where"
+    space/newline 249..250 "\n"
+    space/newline 250..251 "\n"
+    text/keyword 251..255 "open"
+    space/whitespace 255..256 " "
+    text/keyword 256..262 "import"
+    space/whitespace 262..263 " "
+    text/name 263..267 "Agda"
+    text/dot 267..268 "."
+    text/name 268..275 "Builtin"
+    text/dot 275..276 "."
+    text/name 276..279 "Nat"
+    space/newline 279..280 "\n"
+    text/keyword 280..284 "open"
+    space/whitespace 284..285 " "
+    text/keyword 285..291 "import"
+    space/whitespace 291..292 " "
+    text/name 292..296 "Agda"
+    text/dot 296..297 "."
+    text/name 297..304 "Builtin"
+    text/dot 304..305 "."
+    text/name 305..313 "Equality"
+    space/newline 313..314 "\n"
+    text/keyword 314..318 "open"
+    space/whitespace 318..319 " "
+    text/keyword 319..325 "import"
+    space/whitespace 325..326 " "
+    text/name 326..341 "ch24_copatterns"
+    text/dot 341..342 "."
+    text/name 342..358 "ex01_enumeration"
+    space/whitespace 358..359 " "
+    text/keyword 359..364 "using"
+    space/whitespace 364..365 " "
+    text/left_paren 365..366 "("
+    text/name 366..377 "Enumeration"
+    text/semicolon 377..378 ";"
+    space/whitespace 378..379 " "
+    text/name 379..384 "start"
+    text/semicolon 384..385 ";"
+    space/whitespace 385..386 " "
+    text/name 386..393 "forward"
+    text/semicolon 393..394 ";"
+    space/whitespace 394..395 " "
+    text/name 395..403 "backward"
+    text/semicolon 403..404 ";"
+    space/whitespace 404..405 " "
+    text/name 405..408 "3rd"
+    text/semicolon 408..409 ";"
+    space/whitespace 409..410 " "
+    text/name 410..420 "backward-2"
+    text/right_paren 420..421 ")"
+    space/newline 421..422 "\n"
+    space/newline 422..423 "\n"
+    text/name 423..431 "enum-Nat"
+    space/whitespace 431..432 " "
+    text/colon 432..433 ":"
+    space/whitespace 433..434 " "
+    text/name 434..445 "Enumeration"
+    space/whitespace 445..446 " "
+    text/name 446..449 "Nat"
+    space/newline 449..450 "\n"
+    text/name 450..455 "start"
+    space/whitespace 455..459 "    "
+    text/name 459..467 "enum-Nat"
+    space/whitespace 467..468 " "
+    text/equals 468..469 "="
+    space/whitespace 469..470 " "
+    text/decimal 470..471 "0"
+    space/newline 471..472 "\n"
+    text/name 472..479 "forward"
+    space/whitespace 479..481 "  "
+    text/name 481..489 "enum-Nat"
+    space/whitespace 489..490 " "
+    text/name 490..491 "n"
+    space/whitespace 491..492 " "
+    text/equals 492..493 "="
+    space/whitespace 493..494 " "
+    text/name 494..497 "suc"
+    space/whitespace 497..498 " "
+    text/name 498..499 "n"
+    space/newline 499..500 "\n"
+    text/name 500..508 "backward"
+    space/whitespace 508..509 " "
+    text/name 509..517 "enum-Nat"
+    space/whitespace 517..518 " "
+    text/name 518..522 "zero"
+    space/whitespace 522..526 "    "
+    text/equals 526..527 "="
+    space/whitespace 527..528 " "
+    text/name 528..532 "zero"
+    space/newline 532..533 "\n"
+    text/name 533..541 "backward"
+    space/whitespace 541..542 " "
+    text/name 542..550 "enum-Nat"
+    space/whitespace 550..551 " "
+    text/left_paren 551..552 "("
+    text/name 552..555 "suc"
+    space/whitespace 555..556 " "
+    text/name 556..557 "n"
+    text/right_paren 557..558 ")"
+    space/whitespace 558..559 " "
+    text/equals 559..560 "="
+    space/whitespace 560..561 " "
+    text/name 561..562 "n"
+    space/newline 562..563 "\n"
+    space/newline 563..564 "\n"
+    text/name 564..571 "test\xe2\x82\x81"
+    space/whitespace 571..572 " "
+    text/colon 572..573 ":"
+    space/whitespace 573..574 " "
+    text/name 574..577 "3rd"
+    space/whitespace 577..578 " "
+    text/name 578..586 "enum-Nat"
+    space/whitespace 586..587 " "
+    text/name 587..590 "\xe2\x89\xa1"
+    space/whitespace 590..591 " "
+    text/decimal 591..592 "3"
+    space/newline 592..593 "\n"
+    text/name 593..600 "test\xe2\x82\x81"
+    space/whitespace 600..601 " "
+    text/equals 601..602 "="
+    space/whitespace 602..603 " "
+    text/name 603..607 "refl"
+    space/newline 607..608 "\n"
+    space/newline 608..609 "\n"
+    text/name 609..616 "test\xe2\x82\x82"
+    space/whitespace 616..617 " "
+    text/colon 617..618 ":"
+    space/whitespace 618..619 " "
+    text/name 619..629 "backward-2"
+    space/whitespace 629..630 " "
+    text/name 630..638 "enum-Nat"
+    space/whitespace 638..639 " "
+    text/decimal 639..640 "5"
+    space/whitespace 640..641 " "
+    text/name 641..644 "\xe2\x89\xa1"
+    space/whitespace 644..645 " "
+    text/decimal 645..646 "3"
+    space/newline 646..647 "\n"
+    text/name 647..654 "test\xe2\x82\x82"
+    space/whitespace 654..655 " "
+    text/equals 655..656 "="
+    space/whitespace 656..657 " "
+    text/name 657..661 "refl"
+    space/newline 661..662 "\n"
+concrete
+  module_header
+    name/ident 202..243
+  open_import anchor 251..255
+    module/ident 263..279
+  open_import anchor 280..284
+    module/ident 292..313
+  open_import anchor 314..318
+    module/ident 326..358
+    using
+      name 366..377
+      name 379..384
+      name 386..393
+      name 395..403
+      name 405..408
+      name 410..420
+  signature explicit anchor 423..431
+    name 423..431
+    type/raw_app 434..449
+      argument/ident 434..445
+      argument/ident 446..449
+  clause anchor 450..455
+    lhs/raw_app 450..467
+      argument/ident 450..455
+      argument/ident 459..467
+    rhs/literal 470..471
+  clause anchor 472..479
+    lhs/raw_app 472..491
+      argument/ident 472..479
+      argument/ident 481..489
+      argument/ident 490..491
+    rhs/raw_app 494..499
+      argument/ident 494..497
+      argument/ident 498..499
+  clause anchor 500..508
+    lhs/raw_app 500..522
+      argument/ident 500..508
+      argument/ident 509..517
+      argument/ident 518..522
+    rhs/ident 528..532
+  clause anchor 533..541
+    lhs/raw_app 533..558
+      argument/ident 533..541
+      argument/ident 542..550
+      argument/paren 551..558
+        body/raw_app 552..557
+          argument/ident 552..555
+          argument/ident 556..557
+    rhs/ident 561..562
+  signature explicit anchor 564..571
+    name 564..571
+    type/raw_app 574..592
+      argument/ident 574..577
+      argument/ident 578..586
+      argument/ident 587..590
+      argument/literal 591..592
+  clause anchor 593..600
+    lhs/ident 593..600
+    rhs/ident 603..607
+  signature explicit anchor 609..616
+    name 609..616
+    type/raw_app 619..646
+      argument/ident 619..629
+      argument/ident 630..638
+      argument/literal 639..640
+      argument/ident 641..644
+      argument/literal 645..646
+  clause anchor 647..654
+    lhs/ident 647..654
+    rhs/ident 657..661

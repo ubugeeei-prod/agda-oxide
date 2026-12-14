@@ -1,0 +1,139 @@
+== features/ch19_built_ins/ex18_float_binding.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..457
+    comment/line_comment 0..28 "-- feature: built_ins/floats"
+    space/newline 28..29 "\n"
+    comment/line_comment 29..46 "-- expect: accept"
+    space/newline 46..47 "\n"
+    text/keyword 47..53 "module"
+    space/whitespace 53..54 " "
+    text/name 54..68 "ch19_built_ins"
+    text/dot 68..69 "."
+    text/name 69..87 "ex18_float_binding"
+    space/whitespace 87..88 " "
+    text/keyword 88..93 "where"
+    space/newline 93..94 "\n"
+    space/newline 94..95 "\n"
+    comment/line_comment 95..169 "-- Binding `FLOAT` to a postulate enables float literals; float primitives"
+    space/newline 169..170 "\n"
+    comment/line_comment 170..214 "-- can then be declared with matching types."
+    space/newline 214..215 "\n"
+    space/newline 215..216 "\n"
+    text/keyword 216..225 "postulate"
+    space/whitespace 225..226 " "
+    text/name 226..231 "Float"
+    space/whitespace 231..232 " "
+    text/colon 232..233 ":"
+    space/whitespace 233..234 " "
+    text/name 234..237 "Set"
+    space/newline 237..238 "\n"
+    comment/pragma 238..265 "{-# BUILTIN FLOAT Float #-}"
+    space/newline 265..266 "\n"
+    space/newline 266..267 "\n"
+    text/keyword 267..276 "primitive"
+    space/newline 276..277 "\n"
+    space/whitespace 277..279 "  "
+    text/name 279..293 "primFloatTimes"
+    space/whitespace 293..295 "  "
+    text/colon 295..296 ":"
+    space/whitespace 296..297 " "
+    text/name 297..302 "Float"
+    space/whitespace 302..303 " "
+    text/arrow 303..306 "\xe2\x86\x92"
+    space/whitespace 306..307 " "
+    text/name 307..312 "Float"
+    space/whitespace 312..313 " "
+    text/arrow 313..316 "\xe2\x86\x92"
+    space/whitespace 316..317 " "
+    text/name 317..322 "Float"
+    space/newline 322..323 "\n"
+    space/whitespace 323..325 "  "
+    text/name 325..340 "primFloatNegate"
+    space/whitespace 340..341 " "
+    text/colon 341..342 ":"
+    space/whitespace 342..343 " "
+    text/name 343..348 "Float"
+    space/whitespace 348..349 " "
+    text/arrow 349..352 "\xe2\x86\x92"
+    space/whitespace 352..353 " "
+    text/name 353..358 "Float"
+    space/newline 358..359 "\n"
+    space/newline 359..360 "\n"
+    text/name 360..364 "half"
+    space/whitespace 364..365 " "
+    text/colon 365..366 ":"
+    space/whitespace 366..367 " "
+    text/name 367..372 "Float"
+    space/newline 372..373 "\n"
+    text/name 373..377 "half"
+    space/whitespace 377..378 " "
+    text/equals 378..379 "="
+    space/whitespace 379..380 " "
+    text/decimal 380..381 "0"
+    text/dot 381..382 "."
+    text/decimal 382..383 "5"
+    space/newline 383..384 "\n"
+    space/newline 384..385 "\n"
+    text/name 385..394 "minusHalf"
+    space/whitespace 394..395 " "
+    text/colon 395..396 ":"
+    space/whitespace 396..397 " "
+    text/name 397..402 "Float"
+    space/newline 402..403 "\n"
+    text/name 403..412 "minusHalf"
+    space/whitespace 412..413 " "
+    text/equals 413..414 "="
+    space/whitespace 414..415 " "
+    text/name 415..430 "primFloatNegate"
+    space/whitespace 430..431 " "
+    text/left_paren 431..432 "("
+    text/name 432..446 "primFloatTimes"
+    space/whitespace 446..447 " "
+    text/name 447..451 "half"
+    space/whitespace 451..452 " "
+    text/decimal 452..453 "1"
+    text/dot 453..454 "."
+    text/decimal 454..455 "0"
+    text/right_paren 455..456 ")"
+    space/newline 456..457 "\n"
+concrete
+  module_header
+    name/ident 54..87
+  block postulate anchor 216..225
+    signature explicit anchor 226..231
+      name 226..231
+      type/ident 234..237
+  pragma anchor 238..265
+  block primitive anchor 267..276
+    signature explicit anchor 279..293
+      name 279..293
+      type/arrow 297..322
+        domain/ident 297..302
+        codomain/arrow 307..322
+          domain/ident 307..312
+          codomain/ident 317..322
+    signature explicit anchor 325..340
+      name 325..340
+      type/arrow 343..358
+        domain/ident 343..348
+        codomain/ident 353..358
+  signature explicit anchor 360..364
+    name 360..364
+    type/ident 367..372
+  clause anchor 373..377
+    lhs/ident 373..377
+    rhs/float 380..383
+  signature explicit anchor 385..394
+    name 385..394
+    type/ident 397..402
+  clause anchor 403..412
+    lhs/ident 403..412
+    rhs/raw_app 415..456
+      argument/ident 415..430
+      argument/paren 431..456
+        body/raw_app 432..455
+          argument/ident 432..446
+          argument/ident 447..451
+          argument/float 452..455

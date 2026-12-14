@@ -1,0 +1,60 @@
+== features/ch26_termination_checking/ex02_self_call_false_proof.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..354
+    comment/line_comment 0..52 "-- feature: termination_checking/primitive_recursion"
+    space/newline 52..53 "\n"
+    comment/line_comment 53..70 "-- expect: reject"
+    space/newline 70..71 "\n"
+    comment/line_comment 71..104 "-- agda-error: [TerminationIssue]"
+    space/newline 104..105 "\n"
+    comment/line_comment 105..182 "-- note: The simplest false proof: a definition that calls itself on the same"
+    space/newline 182..183 "\n"
+    comment/line_comment 183..241 "-- note: argument would inhabit every type, including \xe2\x8a\xa5."
+    space/newline 241..242 "\n"
+    text/keyword 242..248 "module"
+    space/whitespace 248..249 " "
+    text/name 249..274 "ch26_termination_checking"
+    text/dot 274..275 "."
+    text/name 275..301 "ex02_self_call_false_proof"
+    space/whitespace 301..302 " "
+    text/keyword 302..307 "where"
+    space/newline 307..308 "\n"
+    space/newline 308..309 "\n"
+    text/keyword 309..313 "data"
+    space/whitespace 313..314 " "
+    text/name 314..317 "\xe2\x8a\xa5"
+    space/whitespace 317..318 " "
+    text/colon 318..319 ":"
+    space/whitespace 319..320 " "
+    text/name 320..323 "Set"
+    space/whitespace 323..324 " "
+    text/keyword 324..329 "where"
+    space/newline 329..330 "\n"
+    space/newline 330..331 "\n"
+    text/name 331..335 "loop"
+    space/whitespace 335..336 " "
+    text/colon 336..337 ":"
+    space/whitespace 337..338 " "
+    text/name 338..341 "\xe2\x8a\xa5"
+    space/newline 341..342 "\n"
+    text/name 342..346 "loop"
+    space/whitespace 346..347 " "
+    text/equals 347..348 "="
+    space/whitespace 348..349 " "
+    text/name 349..353 "loop"
+    space/newline 353..354 "\n"
+concrete
+  module_header
+    name/ident 249..301
+  data anchor 309..313
+    name 314..317
+    type/ident 320..323
+    constructors
+  signature explicit anchor 331..335
+    name 331..335
+    type/ident 338..341
+  clause anchor 342..346
+    lhs/ident 342..346
+    rhs/ident 349..353

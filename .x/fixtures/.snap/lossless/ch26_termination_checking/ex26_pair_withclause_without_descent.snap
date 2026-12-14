@@ -1,0 +1,184 @@
+== features/ch26_termination_checking/ex26_pair_withclause_without_descent.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..448
+    comment/line_comment 0..47 "-- feature: termination_checking/with_functions"
+    space/newline 47..48 "\n"
+    comment/line_comment 48..65 "-- expect: reject"
+    space/newline 65..66 "\n"
+    comment/line_comment 66..99 "-- agda-error: [TerminationIssue]"
+    space/newline 99..100 "\n"
+    comment/line_comment 100..172 "-- A pair whose field equals the pattern is not below it, so the call on"
+    space/newline 172..173 "\n"
+    comment/line_comment 173..205 "-- that field does not decrease."
+    space/newline 205..206 "\n"
+    text/keyword 206..212 "module"
+    space/whitespace 212..213 " "
+    text/name 213..238 "ch26_termination_checking"
+    text/dot 238..239 "."
+    text/name 239..275 "ex26_pair_withclause_without_descent"
+    space/whitespace 275..276 " "
+    text/keyword 276..281 "where"
+    space/newline 281..282 "\n"
+    space/newline 282..283 "\n"
+    text/keyword 283..287 "open"
+    space/whitespace 287..288 " "
+    text/keyword 288..294 "import"
+    space/whitespace 294..295 " "
+    text/name 295..299 "Agda"
+    text/dot 299..300 "."
+    text/name 300..307 "Builtin"
+    text/dot 307..308 "."
+    text/name 308..311 "Nat"
+    space/newline 311..312 "\n"
+    space/newline 312..313 "\n"
+    text/keyword 313..317 "data"
+    space/whitespace 317..318 " "
+    text/name 318..322 "_\xc3\x97_"
+    space/whitespace 322..323 " "
+    text/left_paren 323..324 "("
+    text/name 324..325 "A"
+    space/whitespace 325..326 " "
+    text/name 326..327 "B"
+    space/whitespace 327..328 " "
+    text/colon 328..329 ":"
+    space/whitespace 329..330 " "
+    text/name 330..333 "Set"
+    text/right_paren 333..334 ")"
+    space/whitespace 334..335 " "
+    text/colon 335..336 ":"
+    space/whitespace 336..337 " "
+    text/name 337..340 "Set"
+    space/whitespace 340..341 " "
+    text/keyword 341..346 "where"
+    space/newline 346..347 "\n"
+    space/whitespace 347..349 "  "
+    text/name 349..352 "_,_"
+    space/whitespace 352..353 " "
+    text/colon 353..354 ":"
+    space/whitespace 354..355 " "
+    text/name 355..356 "A"
+    space/whitespace 356..357 " "
+    text/arrow 357..360 "\xe2\x86\x92"
+    space/whitespace 360..361 " "
+    text/name 361..362 "B"
+    space/whitespace 362..363 " "
+    text/arrow 363..366 "\xe2\x86\x92"
+    space/whitespace 366..367 " "
+    text/name 367..368 "A"
+    space/whitespace 368..369 " "
+    text/name 369..371 "\xc3\x97"
+    space/whitespace 371..372 " "
+    text/name 372..373 "B"
+    space/newline 373..374 "\n"
+    space/newline 374..375 "\n"
+    text/name 375..376 "f"
+    space/whitespace 376..377 " "
+    text/colon 377..378 ":"
+    space/whitespace 378..379 " "
+    text/name 379..382 "Nat"
+    space/whitespace 382..383 " "
+    text/arrow 383..386 "\xe2\x86\x92"
+    space/whitespace 386..387 " "
+    text/name 387..390 "Nat"
+    space/newline 390..391 "\n"
+    text/name 391..392 "f"
+    space/whitespace 392..393 " "
+    text/name 393..397 "zero"
+    space/whitespace 397..398 " "
+    text/equals 398..399 "="
+    space/whitespace 399..400 " "
+    text/name 400..404 "zero"
+    space/newline 404..405 "\n"
+    text/name 405..406 "f"
+    space/whitespace 406..407 " "
+    text/left_paren 407..408 "("
+    text/name 408..411 "suc"
+    space/whitespace 411..412 " "
+    text/name 412..413 "n"
+    text/right_paren 413..414 ")"
+    space/whitespace 414..415 " "
+    text/keyword 415..419 "with"
+    space/whitespace 419..420 " "
+    text/name 420..423 "suc"
+    space/whitespace 423..424 " "
+    text/name 424..425 "n"
+    space/whitespace 425..426 " "
+    text/name 426..427 ","
+    space/whitespace 427..428 " "
+    text/name 428..429 "n"
+    space/newline 429..430 "\n"
+    text/dot 430..431 "."
+    text/dot 431..432 "."
+    text/dot 432..433 "."
+    space/whitespace 433..434 " "
+    text/bar 434..435 "|"
+    space/whitespace 435..436 " "
+    text/name 436..437 "a"
+    space/whitespace 437..438 " "
+    text/name 438..439 ","
+    space/whitespace 439..440 " "
+    text/name 440..441 "b"
+    space/whitespace 441..442 " "
+    text/equals 442..443 "="
+    space/whitespace 443..444 " "
+    text/name 444..445 "f"
+    space/whitespace 445..446 " "
+    text/name 446..447 "a"
+    space/newline 447..448 "\n"
+concrete
+  module_header
+    name/ident 213..275
+  open_import anchor 283..287
+    module/ident 295..311
+  data anchor 313..317
+    name 318..322
+    binding explicit
+      name 324..325
+      name 326..327
+      type/ident 330..333
+    type/ident 337..340
+    constructors
+      signature explicit anchor 349..352
+        name 349..352
+        type/arrow 355..373
+          domain/ident 355..356
+          codomain/arrow 361..373
+            domain/ident 361..362
+            codomain/raw_app 367..373
+              argument/ident 367..368
+              argument/ident 369..371
+              argument/ident 372..373
+  signature explicit anchor 375..376
+    name 375..376
+    type/arrow 379..390
+      domain/ident 379..382
+      codomain/ident 387..390
+  clause anchor 391..392
+    lhs/raw_app 391..397
+      argument/ident 391..392
+      argument/ident 393..397
+    rhs/ident 400..404
+  clause anchor 405..406
+    lhs/raw_app 405..414
+      argument/ident 405..406
+      argument/paren 407..414
+        body/raw_app 408..413
+          argument/ident 408..411
+          argument/ident 412..413
+    with
+      expression/raw_app 420..429
+        argument/ident 420..423
+        argument/ident 424..425
+        argument/ident 426..427
+        argument/ident 428..429
+  clause anchor 430..431
+    lhs/ellipsis 430..433
+    with_pattern/raw_app 436..441
+      argument/ident 436..437
+      argument/ident 438..439
+      argument/ident 440..441
+    rhs/raw_app 444..447
+      argument/ident 444..445
+      argument/ident 446..447

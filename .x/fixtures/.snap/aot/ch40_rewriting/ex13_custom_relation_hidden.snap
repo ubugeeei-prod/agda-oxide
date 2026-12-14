@@ -1,0 +1,3 @@
+== features/ch40_rewriting/ex13_custom_relation_hidden.agda
+exit 1
+features/ch40_rewriting/ex13_custom_relation_hidden.agda:11:1: typing: [IncorrectTypeForRewriteRelation] Rel does not have the right type for a rewriting relation because its two final arguments are not both visible.

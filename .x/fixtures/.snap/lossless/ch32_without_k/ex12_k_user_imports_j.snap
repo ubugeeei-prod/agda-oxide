@@ -1,0 +1,35 @@
+== features/ch32_without_k/ex12_k_user_imports_j.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..225
+    comment/line_comment 0..31 "-- feature: without_k/infective"
+    space/newline 31..32 "\n"
+    comment/line_comment 32..49 "-- expect: accept"
+    space/newline 49..50 "\n"
+    comment/line_comment 50..122 "-- The other direction is fine: a module with K may import a --without-K"
+    space/newline 122..123 "\n"
+    comment/line_comment 123..133 "-- module."
+    space/newline 133..134 "\n"
+    text/keyword 134..140 "module"
+    space/whitespace 140..141 " "
+    text/name 141..155 "ch32_without_k"
+    text/dot 155..156 "."
+    text/name 156..177 "ex12_k_user_imports_j"
+    space/whitespace 177..178 " "
+    text/keyword 178..183 "where"
+    space/newline 183..184 "\n"
+    space/newline 184..185 "\n"
+    text/keyword 185..189 "open"
+    space/whitespace 189..190 " "
+    text/keyword 190..196 "import"
+    space/whitespace 196..197 " "
+    text/name 197..211 "ch32_without_k"
+    text/dot 211..212 "."
+    text/name 212..224 "ex01_axiom_j"
+    space/newline 224..225 "\n"
+concrete
+  module_header
+    name/ident 141..177
+  open_import anchor 185..189
+    module/ident 197..224

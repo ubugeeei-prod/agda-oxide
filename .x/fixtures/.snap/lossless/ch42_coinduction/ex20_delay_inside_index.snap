@@ -1,0 +1,172 @@
+== features/ch42_coinduction/ex20_delay_inside_index.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..592
+    comment/pragma 0..29 "{-# OPTIONS --guardedness #-}"
+    space/newline 29..30 "\n"
+    comment/line_comment 30..61 "-- feature: coinduction/musical"
+    space/newline 61..62 "\n"
+    comment/line_comment 62..79 "-- expect: accept"
+    space/newline 79..80 "\n"
+    comment/line_comment 80..149 "-- note: adapted from the Agda user manual (coinduction), MIT license"
+    space/newline 149..150 "\n"
+    text/keyword 150..156 "module"
+    space/whitespace 156..157 " "
+    text/name 157..173 "ch42_coinduction"
+    text/dot 173..174 "."
+    text/name 174..197 "ex20_delay_inside_index"
+    space/whitespace 197..198 " "
+    text/keyword 198..203 "where"
+    space/newline 203..204 "\n"
+    space/newline 204..205 "\n"
+    comment/line_comment 205..283 "-- Agda accepts \xe2\x99\xaf inside constructor indices, but the manual discourages it:"
+    space/newline 283..284 "\n"
+    comment/line_comment 284..353 "-- each \xe2\x99\xaf creates a fresh suspension, so such indices rarely unify."
+    space/newline 353..354 "\n"
+    space/newline 354..355 "\n"
+    text/keyword 355..359 "open"
+    space/whitespace 359..360 " "
+    text/keyword 360..366 "import"
+    space/whitespace 366..367 " "
+    text/name 367..371 "Agda"
+    text/dot 371..372 "."
+    text/name 372..379 "Builtin"
+    text/dot 379..380 "."
+    text/name 380..391 "Coinduction"
+    space/newline 391..392 "\n"
+    text/keyword 392..396 "open"
+    space/whitespace 396..397 " "
+    text/keyword 397..403 "import"
+    space/whitespace 403..404 " "
+    text/name 404..420 "ch42_coinduction"
+    text/dot 420..421 "."
+    text/name 421..439 "ex16_musical_conat"
+    space/newline 439..440 "\n"
+    space/newline 440..441 "\n"
+    text/keyword 441..445 "data"
+    space/whitespace 445..446 " "
+    text/name 446..454 "_\xe2\x89\x88\xe2\x80\xb2_"
+    space/whitespace 454..455 " "
+    text/colon 455..456 ":"
+    space/whitespace 456..457 " "
+    text/name 457..462 "Co\xe2\x84\x95"
+    space/whitespace 462..463 " "
+    text/arrow 463..466 "\xe2\x86\x92"
+    space/whitespace 466..467 " "
+    text/name 467..472 "Co\xe2\x84\x95"
+    space/whitespace 472..473 " "
+    text/arrow 473..476 "\xe2\x86\x92"
+    space/whitespace 476..477 " "
+    text/name 477..480 "Set"
+    space/whitespace 480..481 " "
+    text/keyword 481..486 "where"
+    space/newline 486..487 "\n"
+    space/whitespace 487..489 "  "
+    text/name 489..493 "zero"
+    space/whitespace 493..494 " "
+    text/colon 494..495 ":"
+    space/whitespace 495..496 " "
+    text/name 496..500 "zero"
+    space/whitespace 500..501 " "
+    text/name 501..507 "\xe2\x89\x88\xe2\x80\xb2"
+    space/whitespace 507..508 " "
+    text/name 508..512 "zero"
+    space/newline 512..513 "\n"
+    space/whitespace 513..515 "  "
+    text/name 515..518 "suc"
+    space/whitespace 518..520 "  "
+    text/colon 520..521 ":"
+    space/whitespace 521..522 " "
+    text/left_brace 522..523 "{"
+    text/name 523..524 "m"
+    space/whitespace 524..525 " "
+    text/name 525..526 "n"
+    space/whitespace 526..527 " "
+    text/colon 527..528 ":"
+    space/whitespace 528..529 " "
+    text/name 529..534 "Co\xe2\x84\x95"
+    text/right_brace 534..535 "}"
+    space/whitespace 535..536 " "
+    text/arrow 536..539 "\xe2\x86\x92"
+    space/whitespace 539..540 " "
+    text/name 540..543 "\xe2\x88\x9e"
+    space/whitespace 543..544 " "
+    text/left_paren 544..545 "("
+    text/name 545..546 "m"
+    space/whitespace 546..547 " "
+    text/name 547..553 "\xe2\x89\x88\xe2\x80\xb2"
+    space/whitespace 553..554 " "
+    text/name 554..555 "n"
+    text/right_paren 555..556 ")"
+    space/whitespace 556..557 " "
+    text/arrow 557..560 "\xe2\x86\x92"
+    space/whitespace 560..561 " "
+    text/name 561..564 "suc"
+    space/whitespace 564..565 " "
+    text/left_paren 565..566 "("
+    text/name 566..569 "\xe2\x99\xaf"
+    space/whitespace 569..570 " "
+    text/name 570..571 "m"
+    text/right_paren 571..572 ")"
+    space/whitespace 572..573 " "
+    text/name 573..579 "\xe2\x89\x88\xe2\x80\xb2"
+    space/whitespace 579..580 " "
+    text/name 580..583 "suc"
+    space/whitespace 583..584 " "
+    text/left_paren 584..585 "("
+    text/name 585..588 "\xe2\x99\xaf"
+    space/whitespace 588..589 " "
+    text/name 589..590 "n"
+    text/right_paren 590..591 ")"
+    space/newline 591..592 "\n"
+concrete
+  preamble
+    pragma anchor 0..29
+  module_header
+    name/ident 157..197
+  open_import anchor 355..359
+    module/ident 367..391
+  open_import anchor 392..396
+    module/ident 404..439
+  data anchor 441..445
+    name 446..454
+    type/arrow 457..480
+      domain/ident 457..462
+      codomain/arrow 467..480
+        domain/ident 467..472
+        codomain/ident 477..480
+    constructors
+      signature explicit anchor 489..493
+        name 489..493
+        type/raw_app 496..512
+          argument/ident 496..500
+          argument/ident 501..507
+          argument/ident 508..512
+      signature explicit anchor 515..518
+        name 515..518
+        type/pi 522..591
+          binding implicit
+            name 523..524
+            name 525..526
+            type/ident 529..534
+          body/arrow 540..591
+            domain/raw_app 540..556
+              argument/ident 540..543
+              argument/paren 544..556
+                body/raw_app 545..555
+                  argument/ident 545..546
+                  argument/ident 547..553
+                  argument/ident 554..555
+            codomain/raw_app 561..591
+              argument/ident 561..564
+              argument/paren 565..572
+                body/raw_app 566..571
+                  argument/ident 566..569
+                  argument/ident 570..571
+              argument/ident 573..579
+              argument/ident 580..583
+              argument/paren 584..591
+                body/raw_app 585..590
+                  argument/ident 585..588
+                  argument/ident 589..590

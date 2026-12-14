@@ -1,0 +1,3 @@
+== rejected/sealing/sealed_injective.agda
+exit 1
+rejected/sealing/sealed_injective.agda:16:10: typing: cannot decide whether the constructor refl applies: const 0 ≟ const n

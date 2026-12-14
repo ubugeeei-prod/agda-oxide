@@ -1,0 +1,156 @@
+== features/ch26_termination_checking/ex09_cycle_loops.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..394
+    comment/line_comment 0..49 "-- feature: termination_checking/mutual_recursion"
+    space/newline 49..50 "\n"
+    comment/line_comment 50..67 "-- expect: reject"
+    space/newline 67..68 "\n"
+    comment/line_comment 68..101 "-- agda-error: [TerminationIssue]"
+    space/newline 101..102 "\n"
+    comment/line_comment 102..170 "-- A cycle through two definitions that never decreases is rejected."
+    space/newline 170..171 "\n"
+    text/keyword 171..177 "module"
+    space/whitespace 177..178 " "
+    text/name 178..203 "ch26_termination_checking"
+    text/dot 203..204 "."
+    text/name 204..220 "ex09_cycle_loops"
+    space/whitespace 220..221 " "
+    text/keyword 221..226 "where"
+    space/newline 226..227 "\n"
+    space/newline 227..228 "\n"
+    text/keyword 228..232 "open"
+    space/whitespace 232..233 " "
+    text/keyword 233..239 "import"
+    space/whitespace 239..240 " "
+    text/name 240..244 "Agda"
+    text/dot 244..245 "."
+    text/name 245..252 "Builtin"
+    text/dot 252..253 "."
+    text/name 253..256 "Nat"
+    space/newline 256..257 "\n"
+    space/newline 257..258 "\n"
+    text/keyword 258..262 "data"
+    space/whitespace 262..263 " "
+    text/name 263..266 "\xe2\x8a\xa5"
+    space/whitespace 266..267 " "
+    text/colon 267..268 ":"
+    space/whitespace 268..269 " "
+    text/name 269..272 "Set"
+    space/whitespace 272..273 " "
+    text/keyword 273..278 "where"
+    space/newline 278..279 "\n"
+    space/newline 279..280 "\n"
+    text/name 280..284 "ping"
+    space/whitespace 284..285 " "
+    text/colon 285..286 ":"
+    space/whitespace 286..287 " "
+    text/name 287..290 "Nat"
+    space/whitespace 290..291 " "
+    text/arrow 291..294 "\xe2\x86\x92"
+    space/whitespace 294..295 " "
+    text/name 295..298 "\xe2\x8a\xa5"
+    space/newline 298..299 "\n"
+    text/name 299..303 "pong"
+    space/whitespace 303..304 " "
+    text/colon 304..305 ":"
+    space/whitespace 305..306 " "
+    text/name 306..309 "Nat"
+    space/whitespace 309..310 " "
+    text/arrow 310..313 "\xe2\x86\x92"
+    space/whitespace 313..314 " "
+    text/name 314..317 "\xe2\x8a\xa5"
+    space/newline 317..318 "\n"
+    space/newline 318..319 "\n"
+    text/name 319..323 "ping"
+    space/whitespace 323..324 " "
+    text/name 324..325 "n"
+    space/whitespace 325..326 " "
+    text/equals 326..327 "="
+    space/whitespace 327..328 " "
+    text/name 328..332 "pong"
+    space/whitespace 332..333 " "
+    text/left_paren 333..334 "("
+    text/name 334..337 "suc"
+    space/whitespace 337..338 " "
+    text/name 338..339 "n"
+    text/right_paren 339..340 ")"
+    space/newline 340..341 "\n"
+    text/name 341..345 "pong"
+    space/whitespace 345..346 " "
+    text/left_paren 346..347 "("
+    text/name 347..350 "suc"
+    space/whitespace 350..351 " "
+    text/name 351..352 "n"
+    text/right_paren 352..353 ")"
+    space/whitespace 353..354 " "
+    text/equals 354..355 "="
+    space/whitespace 355..356 " "
+    text/name 356..360 "ping"
+    space/whitespace 360..361 " "
+    text/left_paren 361..362 "("
+    text/name 362..365 "suc"
+    space/whitespace 365..366 " "
+    text/name 366..367 "n"
+    text/right_paren 367..368 ")"
+    space/newline 368..369 "\n"
+    text/name 369..373 "pong"
+    space/whitespace 373..374 " "
+    text/name 374..378 "zero"
+    space/whitespace 378..382 "    "
+    text/equals 382..383 "="
+    space/whitespace 383..384 " "
+    text/name 384..388 "ping"
+    space/whitespace 388..389 " "
+    text/name 389..393 "zero"
+    space/newline 393..394 "\n"
+concrete
+  module_header
+    name/ident 178..220
+  open_import anchor 228..232
+    module/ident 240..256
+  data anchor 258..262
+    name 263..266
+    type/ident 269..272
+    constructors
+  signature explicit anchor 280..284
+    name 280..284
+    type/arrow 287..298
+      domain/ident 287..290
+      codomain/ident 295..298
+  signature explicit anchor 299..303
+    name 299..303
+    type/arrow 306..317
+      domain/ident 306..309
+      codomain/ident 314..317
+  clause anchor 319..323
+    lhs/raw_app 319..325
+      argument/ident 319..323
+      argument/ident 324..325
+    rhs/raw_app 328..340
+      argument/ident 328..332
+      argument/paren 333..340
+        body/raw_app 334..339
+          argument/ident 334..337
+          argument/ident 338..339
+  clause anchor 341..345
+    lhs/raw_app 341..353
+      argument/ident 341..345
+      argument/paren 346..353
+        body/raw_app 347..352
+          argument/ident 347..350
+          argument/ident 351..352
+    rhs/raw_app 356..368
+      argument/ident 356..360
+      argument/paren 361..368
+        body/raw_app 362..367
+          argument/ident 362..365
+          argument/ident 366..367
+  clause anchor 369..373
+    lhs/raw_app 369..378
+      argument/ident 369..373
+      argument/ident 374..378
+    rhs/raw_app 384..393
+      argument/ident 384..388
+      argument/ident 389..393

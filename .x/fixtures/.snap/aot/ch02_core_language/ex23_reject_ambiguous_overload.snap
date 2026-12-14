@@ -1,0 +1,3 @@
+== features/ch02_core_language/ex23_reject_ambiguous_overload.agda
+exit 1
+features/ch02_core_language/ex23_reject_ambiguous_overload.agda:14:11: typing: ambiguous constructor: its datatype cannot be inferred here

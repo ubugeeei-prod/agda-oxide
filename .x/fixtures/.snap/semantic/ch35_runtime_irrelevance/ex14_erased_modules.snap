@@ -1,0 +1,34 @@
+== features/ch35_runtime_irrelevance/ex14_erased_modules.agda
+exit 0
+agx-ir hir v2
+module ch35_runtime_irrelevance.ex14_erased_modules [bytes=446, own=6, checked=6]
+
+fn @ch35_runtime_irrelevance.ex14_erased_modules.F : (_ : Set[@lzero]) → Set[@lzero] {
+  bind
+  return %0
+}
+
+record @ch35_runtime_irrelevance.ex14_erased_modules.M.R : (A : Set[@lzero]) → Set[@lzero] [params=1, indices=0, eta=true, defined=true] {
+  constructors [#ch35_runtime_irrelevance.ex14_erased_modules.M.R.constructor]
+  projections [@ch35_runtime_irrelevance.ex14_erased_modules.M.R.x]
+  irrelevant [false]
+  positive [true]
+}
+
+ctor #ch35_runtime_irrelevance.ex14_erased_modules.M.R.constructor : {A : Set[@lzero]} → (x : %0) → @ch35_runtime_irrelevance.ex14_erased_modules.M.R %1 [data=@ch35_runtime_irrelevance.ex14_erased_modules.M.R, ordinal=0, params=1, fields=1]
+
+fn @ch35_runtime_irrelevance.ex14_erased_modules.M.R.x : {A : Set[@lzero]} → (r : @ch35_runtime_irrelevance.ex14_erased_modules.M.R %0) → %1 {
+  bind
+  bind
+  return %0 .[@ch35_runtime_irrelevance.ex14_erased_modules.M.R.x, 0]
+}
+
+fn @ch35_runtime_irrelevance.ex14_erased_modules.N.R : (A : Set[@lzero]) → Set[@lzero] {
+  bind
+  return @ch35_runtime_irrelevance.ex14_erased_modules.M.R %0
+}
+
+fn @ch35_runtime_irrelevance.ex14_erased_modules.N.R.x : {A : Set[@lzero]} → (r : @ch35_runtime_irrelevance.ex14_erased_modules.M.R %0) → %1 {
+  bind
+  return @ch35_runtime_irrelevance.ex14_erased_modules.M.R.x %0
+}

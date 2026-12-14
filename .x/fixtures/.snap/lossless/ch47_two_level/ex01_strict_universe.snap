@@ -1,0 +1,88 @@
+== features/ch47_two_level/ex01_strict_universe.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..436
+    comment/pragma 0..39 "{-# OPTIONS --two-level --without-K #-}"
+    space/newline 39..40 "\n"
+    comment/line_comment 40..66 "-- feature: two-level/sset"
+    space/newline 66..67 "\n"
+    comment/line_comment 67..84 "-- expect: accept"
+    space/newline 84..85 "\n"
+    comment/line_comment 85..152 "-- note: adapted from the Agda user manual (two-level), MIT license"
+    space/newline 152..153 "\n"
+    text/keyword 153..159 "module"
+    space/whitespace 159..160 " "
+    text/name 160..174 "ch47_two_level"
+    text/dot 174..175 "."
+    text/name 175..195 "ex01_strict_universe"
+    space/whitespace 195..196 " "
+    text/keyword 196..201 "where"
+    space/newline 201..202 "\n"
+    space/newline 202..203 "\n"
+    comment/line_comment 203..274 "-- --two-level adds a second hierarchy of strict universes, `SSet`. Any"
+    space/newline 274..275 "\n"
+    comment/line_comment 275..341 "-- inner type has an outer copy, built here as a one-field record."
+    space/newline 341..342 "\n"
+    space/newline 342..343 "\n"
+    text/keyword 343..349 "record"
+    space/whitespace 349..350 " "
+    text/name 350..355 "Outer"
+    space/whitespace 355..356 " "
+    text/left_paren 356..357 "("
+    text/name 357..358 "A"
+    space/whitespace 358..359 " "
+    text/colon 359..360 ":"
+    space/whitespace 360..361 " "
+    text/name 361..364 "Set"
+    text/right_paren 364..365 ")"
+    space/whitespace 365..366 " "
+    text/colon 366..367 ":"
+    space/whitespace 367..368 " "
+    text/name 368..372 "SSet"
+    space/whitespace 372..373 " "
+    text/keyword 373..378 "where"
+    space/newline 378..379 "\n"
+    space/whitespace 379..381 "  "
+    text/keyword 381..392 "constructor"
+    space/whitespace 392..393 " "
+    text/name 393..396 "\xe2\x86\x91"
+    space/newline 396..397 "\n"
+    space/whitespace 397..399 "  "
+    text/keyword 399..404 "field"
+    space/newline 404..405 "\n"
+    space/whitespace 405..409 "    "
+    text/name 409..412 "\xe2\x86\x93"
+    space/whitespace 412..413 " "
+    text/colon 413..414 ":"
+    space/whitespace 414..415 " "
+    text/name 415..416 "A"
+    space/newline 416..417 "\n"
+    space/newline 417..418 "\n"
+    text/keyword 418..422 "open"
+    space/whitespace 422..423 " "
+    text/name 423..428 "Outer"
+    space/whitespace 428..429 " "
+    text/keyword 429..435 "public"
+    space/newline 435..436 "\n"
+concrete
+  preamble
+    pragma anchor 0..39
+  module_header
+    name/ident 160..195
+  record anchor 343..349
+    name 350..355
+    binding explicit
+      name 357..358
+      type/ident 361..364
+    type/ident 368..372
+    record_body
+      record_constructor anchor 381..392
+        name 393..396
+      block field anchor 399..404
+        signature explicit anchor 409..412
+          name 409..412
+          type/ident 415..416
+  open anchor 418..422
+    module/ident 423..428
+    public

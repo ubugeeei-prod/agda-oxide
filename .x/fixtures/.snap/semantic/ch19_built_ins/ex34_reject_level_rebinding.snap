@@ -1,0 +1,3 @@
+== features/ch19_built_ins/ex34_reject_level_rebinding.agda
+exit 1
+features/ch19_built_ins/ex34_reject_level_rebinding.agda:11:1: typing: Duplicate binding for built-in thing LEVEL, previous binding to Agda.Primitive.Level

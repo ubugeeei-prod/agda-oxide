@@ -1,0 +1,3 @@
+== features/ch09_recordtypes/ex11_fields_between_declarations.agda
+exit 1
+features/ch09_recordtypes/ex11_fields_between_declarations.agda:1:1: native: expected a top-level main

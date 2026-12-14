@@ -1,0 +1,130 @@
+== rejected/scope/erased_alias.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..315
+    comment/line_comment 0..67 "-- Pinned Agda 2.8.0 rejects this module with [DefinitionIsErased]."
+    space/newline 67..68 "\n"
+    comment/pragma 68..93 "{-# OPTIONS --erasure #-}"
+    space/newline 93..94 "\n"
+    text/keyword 94..100 "module"
+    space/whitespace 100..101 " "
+    text/name 101..113 "erased_alias"
+    space/whitespace 113..114 " "
+    text/keyword 114..119 "where"
+    space/newline 119..120 "\n"
+    space/newline 120..121 "\n"
+    text/keyword 121..125 "open"
+    space/whitespace 125..126 " "
+    text/keyword 126..132 "import"
+    space/whitespace 132..133 " "
+    text/name 133..137 "Agda"
+    text/dot 137..138 "."
+    text/name 138..145 "Builtin"
+    text/dot 145..146 "."
+    text/name 146..149 "Nat"
+    space/newline 149..150 "\n"
+    space/newline 150..151 "\n"
+    text/keyword 151..157 "module"
+    space/whitespace 157..158 " "
+    text/name 158..166 "Original"
+    space/whitespace 166..167 " "
+    text/keyword 167..172 "where"
+    space/newline 172..173 "\n"
+    space/whitespace 173..175 "  "
+    text/name 175..180 "value"
+    space/whitespace 180..181 " "
+    text/colon 181..182 ":"
+    space/whitespace 182..183 " "
+    text/name 183..186 "Nat"
+    space/newline 186..187 "\n"
+    space/whitespace 187..189 "  "
+    text/name 189..194 "value"
+    space/whitespace 194..195 " "
+    text/equals 195..196 "="
+    space/whitespace 196..197 " "
+    text/decimal 197..198 "7"
+    space/newline 198..199 "\n"
+    space/newline 199..200 "\n"
+    text/at 200..201 "@"
+    text/decimal 201..202 "0"
+    space/whitespace 202..203 " "
+    text/name 203..209 "Erased"
+    space/whitespace 209..210 " "
+    text/colon 210..211 ":"
+    space/whitespace 211..212 " "
+    text/name 212..215 "Set"
+    space/newline 215..216 "\n"
+    text/name 216..222 "Erased"
+    space/whitespace 222..223 " "
+    text/equals 223..224 "="
+    space/whitespace 224..225 " "
+    text/name 225..228 "Nat"
+    space/newline 228..229 "\n"
+    space/whitespace 229..231 "  "
+    text/keyword 231..237 "module"
+    space/whitespace 237..238 " "
+    text/name 238..244 "Erased"
+    space/whitespace 244..245 " "
+    text/keyword 245..250 "where"
+    space/newline 250..251 "\n"
+    space/whitespace 251..255 "    "
+    text/keyword 255..261 "module"
+    space/whitespace 261..262 " "
+    text/name 262..267 "Alias"
+    space/whitespace 267..268 " "
+    text/equals 268..269 "="
+    space/whitespace 269..270 " "
+    text/name 270..278 "Original"
+    space/newline 278..279 "\n"
+    space/newline 279..280 "\n"
+    text/name 280..283 "bad"
+    space/whitespace 283..284 " "
+    text/colon 284..285 ":"
+    space/whitespace 285..286 " "
+    text/name 286..289 "Nat"
+    space/newline 289..290 "\n"
+    text/name 290..293 "bad"
+    space/whitespace 293..294 " "
+    text/equals 294..295 "="
+    space/whitespace 295..296 " "
+    text/name 296..302 "Erased"
+    text/dot 302..303 "."
+    text/name 303..308 "Alias"
+    text/dot 308..309 "."
+    text/name 309..314 "value"
+    space/newline 314..315 "\n"
+concrete
+  preamble
+    pragma anchor 68..93
+  module_header
+    name/ident 101..113
+  open_import anchor 121..125
+    module/ident 133..149
+  module anchor 151..157
+    name/ident 158..166
+    signature explicit anchor 175..180
+      name 175..180
+      type/ident 183..186
+    clause anchor 189..194
+      lhs/ident 189..194
+      rhs/literal 197..198
+  signature explicit anchor 200..201
+    erasure 200..201
+    quantity 201..202
+    name 203..209
+    type/ident 212..215
+  clause anchor 216..222
+    lhs/ident 216..222
+    rhs/ident 225..228
+    where_module 231..237
+      name 238..244
+      module_alias anchor 255..261
+        name 262..267
+        target/ident 270..278
+  signature explicit anchor 280..283
+    name 280..283
+    type/ident 286..289
+  clause anchor 290..293
+    lhs/ident 290..293
+    rhs/ident 296..314

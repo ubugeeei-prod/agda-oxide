@@ -1,0 +1,144 @@
+== features/ch10_letandwhere/ex14_anonymous_namespace_whereblock.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..484
+    comment/line_comment 0..55 "-- feature: letandwhere/scope of the local declarations"
+    space/newline 55..56 "\n"
+    comment/line_comment 56..73 "-- expect: accept"
+    space/newline 73..74 "\n"
+    text/keyword 74..80 "module"
+    space/whitespace 80..81 " "
+    text/name 81..97 "ch10_letandwhere"
+    text/dot 97..98 "."
+    text/name 98..133 "ex14_anonymous_namespace_whereblock"
+    space/whitespace 133..134 " "
+    text/keyword 134..139 "where"
+    space/newline 139..140 "\n"
+    space/newline 140..141 "\n"
+    comment/line_comment 141..215 "-- `module _ where` makes the local definitions visible outside the parent"
+    space/newline 215..216 "\n"
+    comment/line_comment 216..291 "-- clause without qualification. Outside, `twice` takes the clause variable"
+    space/newline 291..292 "\n"
+    comment/line_comment 292..326 "-- `n` as an extra first argument."
+    space/newline 326..327 "\n"
+    space/newline 327..328 "\n"
+    text/keyword 328..332 "open"
+    space/whitespace 332..333 " "
+    text/keyword 333..339 "import"
+    space/whitespace 339..340 " "
+    text/name 340..344 "Agda"
+    text/dot 344..345 "."
+    text/name 345..352 "Builtin"
+    text/dot 352..353 "."
+    text/name 353..356 "Nat"
+    space/newline 356..357 "\n"
+    space/newline 357..358 "\n"
+    text/name 358..364 "double"
+    space/whitespace 364..365 " "
+    text/colon 365..366 ":"
+    space/whitespace 366..367 " "
+    text/name 367..370 "Nat"
+    space/whitespace 370..371 " "
+    text/arrow 371..374 "\xe2\x86\x92"
+    space/whitespace 374..375 " "
+    text/name 375..378 "Nat"
+    space/newline 378..379 "\n"
+    text/name 379..385 "double"
+    space/whitespace 385..386 " "
+    text/name 386..387 "n"
+    space/whitespace 387..388 " "
+    text/equals 388..389 "="
+    space/whitespace 389..390 " "
+    text/name 390..395 "twice"
+    space/whitespace 395..396 " "
+    text/name 396..397 "n"
+    space/newline 397..398 "\n"
+    space/whitespace 398..400 "  "
+    text/keyword 400..406 "module"
+    space/whitespace 406..407 " "
+    text/underscore 407..408 "_"
+    space/whitespace 408..409 " "
+    text/keyword 409..414 "where"
+    space/newline 414..415 "\n"
+    space/whitespace 415..417 "  "
+    text/name 417..422 "twice"
+    space/whitespace 422..423 " "
+    text/colon 423..424 ":"
+    space/whitespace 424..425 " "
+    text/name 425..428 "Nat"
+    space/whitespace 428..429 " "
+    text/arrow 429..432 "\xe2\x86\x92"
+    space/whitespace 432..433 " "
+    text/name 433..436 "Nat"
+    space/newline 436..437 "\n"
+    space/whitespace 437..439 "  "
+    text/name 439..444 "twice"
+    space/whitespace 444..445 " "
+    text/name 445..446 "m"
+    space/whitespace 446..447 " "
+    text/equals 447..448 "="
+    space/whitespace 448..449 " "
+    text/name 449..450 "m"
+    space/whitespace 450..451 " "
+    text/name 451..452 "+"
+    space/whitespace 452..453 " "
+    text/name 453..454 "m"
+    space/newline 454..455 "\n"
+    space/newline 455..456 "\n"
+    text/name 456..460 "four"
+    space/whitespace 460..461 " "
+    text/colon 461..462 ":"
+    space/whitespace 462..463 " "
+    text/name 463..466 "Nat"
+    space/newline 466..467 "\n"
+    text/name 467..471 "four"
+    space/whitespace 471..472 " "
+    text/equals 472..473 "="
+    space/whitespace 473..474 " "
+    text/name 474..479 "twice"
+    space/whitespace 479..480 " "
+    text/decimal 480..481 "0"
+    space/whitespace 481..482 " "
+    text/decimal 482..483 "2"
+    space/newline 483..484 "\n"
+concrete
+  module_header
+    name/ident 81..133
+  open_import anchor 328..332
+    module/ident 340..356
+  signature explicit anchor 358..364
+    name 358..364
+    type/arrow 367..378
+      domain/ident 367..370
+      codomain/ident 375..378
+  clause anchor 379..385
+    lhs/raw_app 379..387
+      argument/ident 379..385
+      argument/ident 386..387
+    rhs/raw_app 390..397
+      argument/ident 390..395
+      argument/ident 396..397
+    where_module 400..406
+      signature explicit anchor 417..422
+        name 417..422
+        type/arrow 425..436
+          domain/ident 425..428
+          codomain/ident 433..436
+      clause anchor 439..444
+        lhs/raw_app 439..446
+          argument/ident 439..444
+          argument/ident 445..446
+        rhs/raw_app 449..454
+          argument/ident 449..450
+          argument/ident 451..452
+          argument/ident 453..454
+  signature explicit anchor 456..460
+    name 456..460
+    type/ident 463..466
+  clause anchor 467..471
+    lhs/ident 467..471
+    rhs/raw_app 474..483
+      argument/ident 474..479
+      argument/literal 480..481
+      argument/literal 482..483

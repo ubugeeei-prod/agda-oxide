@@ -1,0 +1,3 @@
+== rejected/metas/pair_component_family.agda
+exit 1
+rejected/metas/pair_component_family.agda:22:22: typing: unsolved metavariable: this implicit argument cannot be inferred

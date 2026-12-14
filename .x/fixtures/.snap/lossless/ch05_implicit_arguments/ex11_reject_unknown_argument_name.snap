@@ -1,0 +1,116 @@
+== features/ch05_implicit_arguments/ex11_reject_unknown_argument_name.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..353
+    comment/line_comment 0..46 "-- feature: implicit_arguments/named arguments"
+    space/newline 46..47 "\n"
+    comment/line_comment 47..64 "-- expect: reject"
+    space/newline 64..65 "\n"
+    comment/line_comment 65..121 "-- agda-error: Function does not accept argument {B = _}"
+    space/newline 121..122 "\n"
+    text/keyword 122..128 "module"
+    space/whitespace 128..129 " "
+    text/name 129..152 "ch05_implicit_arguments"
+    text/dot 152..153 "."
+    text/name 153..186 "ex11_reject_unknown_argument_name"
+    space/whitespace 186..187 " "
+    text/keyword 187..192 "where"
+    space/newline 192..193 "\n"
+    space/newline 193..194 "\n"
+    comment/line_comment 194..253 "-- A named argument must match the name of a hidden binder."
+    space/newline 253..254 "\n"
+    space/newline 254..255 "\n"
+    text/keyword 255..259 "open"
+    space/whitespace 259..260 " "
+    text/keyword 260..266 "import"
+    space/whitespace 266..267 " "
+    text/name 267..271 "Agda"
+    text/dot 271..272 "."
+    text/name 272..279 "Builtin"
+    text/dot 279..280 "."
+    text/name 280..283 "Nat"
+    space/newline 283..284 "\n"
+    space/newline 284..285 "\n"
+    text/name 285..287 "id"
+    space/whitespace 287..288 " "
+    text/colon 288..289 ":"
+    space/whitespace 289..290 " "
+    text/left_brace 290..291 "{"
+    text/name 291..292 "A"
+    space/whitespace 292..293 " "
+    text/colon 293..294 ":"
+    space/whitespace 294..295 " "
+    text/name 295..298 "Set"
+    text/right_brace 298..299 "}"
+    space/whitespace 299..300 " "
+    text/arrow 300..303 "\xe2\x86\x92"
+    space/whitespace 303..304 " "
+    text/name 304..305 "A"
+    space/whitespace 305..306 " "
+    text/arrow 306..309 "\xe2\x86\x92"
+    space/whitespace 309..310 " "
+    text/name 310..311 "A"
+    space/newline 311..312 "\n"
+    text/name 312..314 "id"
+    space/whitespace 314..315 " "
+    text/name 315..316 "x"
+    space/whitespace 316..317 " "
+    text/equals 317..318 "="
+    space/whitespace 318..319 " "
+    text/name 319..320 "x"
+    space/newline 320..321 "\n"
+    space/newline 321..322 "\n"
+    text/name 322..325 "one"
+    space/whitespace 325..326 " "
+    text/colon 326..327 ":"
+    space/whitespace 327..328 " "
+    text/name 328..331 "Nat"
+    space/newline 331..332 "\n"
+    text/name 332..335 "one"
+    space/whitespace 335..336 " "
+    text/equals 336..337 "="
+    space/whitespace 337..338 " "
+    text/name 338..340 "id"
+    space/whitespace 340..341 " "
+    text/left_brace 341..342 "{"
+    text/name 342..343 "B"
+    space/whitespace 343..344 " "
+    text/equals 344..345 "="
+    space/whitespace 345..346 " "
+    text/name 346..349 "Nat"
+    text/right_brace 349..350 "}"
+    space/whitespace 350..351 " "
+    text/decimal 351..352 "1"
+    space/newline 352..353 "\n"
+concrete
+  module_header
+    name/ident 129..186
+  open_import anchor 255..259
+    module/ident 267..283
+  signature explicit anchor 285..287
+    name 285..287
+    type/pi 290..311
+      binding implicit
+        name 291..292
+        type/ident 295..298
+      body/arrow 304..311
+        domain/ident 304..305
+        codomain/ident 310..311
+  clause anchor 312..314
+    lhs/raw_app 312..316
+      argument/ident 312..314
+      argument/ident 315..316
+    rhs/ident 319..320
+  signature explicit anchor 322..325
+    name 322..325
+    type/ident 328..331
+  clause anchor 332..335
+    lhs/ident 332..335
+    rhs/raw_app 338..352
+      argument/ident 338..340
+      argument/braces 341..350
+        body/named 342..349
+          name 342..343
+          value/ident 346..349
+      argument/literal 351..352

@@ -1,0 +1,194 @@
+== features/ch45_cubical/ex49_sub_differs_on_negated_face.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..526
+    comment/pragma 0..25 "{-# OPTIONS --cubical #-}"
+    space/newline 25..26 "\n"
+    comment/line_comment 26..62 "-- feature: cubical/partial-elements"
+    space/newline 62..63 "\n"
+    comment/line_comment 63..80 "-- expect: reject"
+    space/newline 80..81 "\n"
+    comment/line_comment 81..114 "-- agda-error: 1 != 0 of type Nat"
+    space/newline 114..115 "\n"
+    text/keyword 115..121 "module"
+    space/whitespace 121..122 " "
+    text/name 122..134 "ch45_cubical"
+    text/dot 134..135 "."
+    text/name 135..167 "ex49_sub_differs_on_negated_face"
+    space/whitespace 167..168 " "
+    text/keyword 168..173 "where"
+    space/newline 173..174 "\n"
+    space/newline 174..175 "\n"
+    comment/line_comment 175..247 "-- The path agrees with the partial element where `i = i1`, but the face"
+    space/newline 247..248 "\n"
+    comment/line_comment 248..296 "-- is `~ i`, where the path is at its other end."
+    space/newline 296..297 "\n"
+    space/newline 297..298 "\n"
+    text/keyword 298..302 "open"
+    space/whitespace 302..303 " "
+    text/keyword 303..309 "import"
+    space/whitespace 309..310 " "
+    text/name 310..314 "Agda"
+    text/dot 314..315 "."
+    text/name 315..322 "Builtin"
+    text/dot 322..323 "."
+    text/name 323..326 "Nat"
+    space/newline 326..327 "\n"
+    text/keyword 327..331 "open"
+    space/whitespace 331..332 " "
+    text/keyword 332..338 "import"
+    space/whitespace 338..339 " "
+    text/name 339..343 "Agda"
+    text/dot 343..344 "."
+    text/name 344..351 "Builtin"
+    text/dot 351..352 "."
+    text/name 352..359 "Cubical"
+    text/dot 359..360 "."
+    text/name 360..363 "Sub"
+    space/whitespace 363..364 " "
+    text/keyword 364..372 "renaming"
+    space/whitespace 372..373 " "
+    text/left_paren 373..374 "("
+    text/name 374..377 "Sub"
+    space/whitespace 377..378 " "
+    text/name 378..380 "to"
+    space/whitespace 380..381 " "
+    text/name 381..389 "_[_\xe2\x86\xa6_]"
+    text/right_paren 389..390 ")"
+    space/newline 390..391 "\n"
+    text/keyword 391..395 "open"
+    space/whitespace 395..396 " "
+    text/keyword 396..402 "import"
+    space/whitespace 402..403 " "
+    text/name 403..415 "ch45_cubical"
+    text/dot 415..416 "."
+    text/name 416..432 "ex01_path_basics"
+    space/newline 432..433 "\n"
+    space/newline 433..434 "\n"
+    text/name 434..437 "bad"
+    space/whitespace 437..438 " "
+    text/colon 438..439 ":"
+    space/whitespace 439..440 " "
+    text/left_paren 440..441 "("
+    text/name 441..442 "p"
+    space/whitespace 442..443 " "
+    text/colon 443..444 ":"
+    space/whitespace 444..445 " "
+    text/decimal 445..446 "1"
+    space/whitespace 446..447 " "
+    text/name 447..450 "\xe2\x89\xa1"
+    space/whitespace 450..451 " "
+    text/decimal 451..452 "0"
+    text/right_paren 452..453 ")"
+    space/whitespace 453..454 " "
+    text/left_paren 454..455 "("
+    text/name 455..456 "i"
+    space/whitespace 456..457 " "
+    text/colon 457..458 ":"
+    space/whitespace 458..459 " "
+    text/name 459..460 "I"
+    text/right_paren 460..461 ")"
+    space/whitespace 461..462 " "
+    text/arrow 462..465 "\xe2\x86\x92"
+    space/whitespace 465..466 " "
+    text/name 466..469 "Nat"
+    space/whitespace 469..470 " "
+    text/name 470..471 "["
+    space/whitespace 471..472 " "
+    text/name 472..473 "~"
+    space/whitespace 473..474 " "
+    text/name 474..475 "i"
+    space/whitespace 475..476 " "
+    text/name 476..479 "\xe2\x86\xa6"
+    space/whitespace 479..480 " "
+    text/left_paren 480..481 "("
+    text/lambda 481..483 "\xce\xbb"
+    space/whitespace 483..484 " "
+    text/left_brace 484..485 "{"
+    space/whitespace 485..486 " "
+    text/left_paren 486..487 "("
+    text/name 487..488 "i"
+    space/whitespace 488..489 " "
+    text/equals 489..490 "="
+    space/whitespace 490..491 " "
+    text/name 491..493 "i0"
+    text/right_paren 493..494 ")"
+    space/whitespace 494..495 " "
+    text/arrow 495..498 "\xe2\x86\x92"
+    space/whitespace 498..499 " "
+    text/decimal 499..500 "0"
+    space/whitespace 500..501 " "
+    text/right_brace 501..502 "}"
+    text/right_paren 502..503 ")"
+    space/whitespace 503..504 " "
+    text/name 504..505 "]"
+    space/newline 505..506 "\n"
+    text/name 506..509 "bad"
+    space/whitespace 509..510 " "
+    text/name 510..511 "p"
+    space/whitespace 511..512 " "
+    text/name 512..513 "i"
+    space/whitespace 513..514 " "
+    text/equals 514..515 "="
+    space/whitespace 515..516 " "
+    text/name 516..519 "inS"
+    space/whitespace 519..520 " "
+    text/left_paren 520..521 "("
+    text/name 521..522 "p"
+    space/whitespace 522..523 " "
+    text/name 523..524 "i"
+    text/right_paren 524..525 ")"
+    space/newline 525..526 "\n"
+concrete
+  preamble
+    pragma anchor 0..25
+  module_header
+    name/ident 122..167
+  open_import anchor 298..302
+    module/ident 310..326
+  open_import anchor 327..331
+    module/ident 339..363
+    renaming
+      from 374..377
+      to 381..389
+  open_import anchor 391..395
+    module/ident 403..432
+  signature explicit anchor 434..437
+    name 434..437
+    type/pi 440..505
+      binding explicit
+        name 441..442
+        type/raw_app 445..452
+          argument/literal 445..446
+          argument/ident 447..450
+          argument/literal 451..452
+      binding explicit
+        name 455..456
+        type/ident 459..460
+      body/raw_app 466..505
+        argument/ident 466..469
+        argument/ident 470..471
+        argument/ident 472..473
+        argument/ident 474..475
+        argument/ident 476..479
+        argument/paren 480..503
+          body/ext_lambda 481..502
+            lambda_clause
+              pattern/paren 486..494
+                body/equal 487..493
+                  left/ident 487..488
+                  right/ident 491..493
+              body/literal 499..500
+        argument/ident 504..505
+  clause anchor 506..509
+    lhs/raw_app 506..513
+      argument/ident 506..509
+      argument/ident 510..511
+      argument/ident 512..513
+    rhs/raw_app 516..525
+      argument/ident 516..519
+      argument/paren 520..525
+        body/raw_app 521..524
+          argument/ident 521..522
+          argument/ident 523..524

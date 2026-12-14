@@ -1,0 +1,3 @@
+== features/ch37_polarity/ex12_match_on_annotated.agda
+exit 1
+features/ch37_polarity/ex12_match_on_annotated.agda:10:10: syntax: unsupported syntax: expected @0 or @erased

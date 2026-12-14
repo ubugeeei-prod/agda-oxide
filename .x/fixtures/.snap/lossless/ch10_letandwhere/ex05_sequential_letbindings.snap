@@ -1,0 +1,129 @@
+== features/ch10_letandwhere/ex05_sequential_letbindings.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..376
+    comment/line_comment 0..39 "-- feature: letandwhere/let-expressions"
+    space/newline 39..40 "\n"
+    comment/line_comment 40..57 "-- expect: accept"
+    space/newline 57..58 "\n"
+    text/keyword 58..64 "module"
+    space/whitespace 64..65 " "
+    text/name 65..81 "ch10_letandwhere"
+    text/dot 81..82 "."
+    text/name 82..109 "ex05_sequential_letbindings"
+    space/whitespace 109..110 " "
+    text/keyword 110..115 "where"
+    space/newline 115..116 "\n"
+    space/newline 116..117 "\n"
+    comment/line_comment 117..190 "-- Earlier let bindings are in scope in later ones, and signatures can be"
+    space/newline 190..191 "\n"
+    comment/line_comment 191..228 "-- left out when Agda can infer them."
+    space/newline 228..229 "\n"
+    space/newline 229..230 "\n"
+    text/keyword 230..234 "open"
+    space/whitespace 234..235 " "
+    text/keyword 235..241 "import"
+    space/whitespace 241..242 " "
+    text/name 242..246 "Agda"
+    text/dot 246..247 "."
+    text/name 247..254 "Builtin"
+    text/dot 254..255 "."
+    text/name 255..258 "Nat"
+    space/newline 258..259 "\n"
+    space/newline 259..260 "\n"
+    text/name 260..265 "total"
+    space/whitespace 265..266 " "
+    text/colon 266..267 ":"
+    space/whitespace 267..268 " "
+    text/name 268..271 "Nat"
+    space/newline 271..272 "\n"
+    text/name 272..277 "total"
+    space/whitespace 277..278 " "
+    text/equals 278..279 "="
+    space/whitespace 279..280 " "
+    text/keyword 280..283 "let"
+    space/whitespace 283..284 " "
+    text/name 284..285 "a"
+    space/whitespace 285..286 " "
+    text/equals 286..287 "="
+    space/whitespace 287..288 " "
+    text/decimal 288..289 "2"
+    space/newline 289..290 "\n"
+    space/whitespace 290..302 "            "
+    text/name 302..303 "b"
+    space/whitespace 303..304 " "
+    text/colon 304..305 ":"
+    space/whitespace 305..306 " "
+    text/name 306..309 "Nat"
+    space/newline 309..310 "\n"
+    space/whitespace 310..322 "            "
+    text/name 322..323 "b"
+    space/whitespace 323..324 " "
+    text/equals 324..325 "="
+    space/whitespace 325..326 " "
+    text/name 326..327 "a"
+    space/whitespace 327..328 " "
+    text/name 328..329 "+"
+    space/whitespace 329..330 " "
+    text/name 330..331 "a"
+    space/newline 331..332 "\n"
+    space/whitespace 332..344 "            "
+    text/name 344..345 "c"
+    space/whitespace 345..346 " "
+    text/equals 346..347 "="
+    space/whitespace 347..348 " "
+    text/name 348..349 "b"
+    space/whitespace 349..350 " "
+    text/name 350..351 "*"
+    space/whitespace 351..352 " "
+    text/name 352..353 "a"
+    space/newline 353..354 "\n"
+    space/whitespace 354..362 "        "
+    text/keyword 362..364 "in"
+    space/whitespace 364..366 "  "
+    text/name 366..367 "a"
+    space/whitespace 367..368 " "
+    text/name 368..369 "+"
+    space/whitespace 369..370 " "
+    text/name 370..371 "b"
+    space/whitespace 371..372 " "
+    text/name 372..373 "+"
+    space/whitespace 373..374 " "
+    text/name 374..375 "c"
+    space/newline 375..376 "\n"
+concrete
+  module_header
+    name/ident 65..109
+  open_import anchor 230..234
+    module/ident 242..258
+  signature explicit anchor 260..265
+    name 260..265
+    type/ident 268..271
+  clause anchor 272..277
+    lhs/ident 272..277
+    rhs/let 280..375
+      clause anchor 284..285
+        lhs/ident 284..285
+        rhs/literal 288..289
+      signature explicit anchor 302..303
+        name 302..303
+        type/ident 306..309
+      clause anchor 322..323
+        lhs/ident 322..323
+        rhs/raw_app 326..331
+          argument/ident 326..327
+          argument/ident 328..329
+          argument/ident 330..331
+      clause anchor 344..345
+        lhs/ident 344..345
+        rhs/raw_app 348..353
+          argument/ident 348..349
+          argument/ident 350..351
+          argument/ident 352..353
+      body/raw_app 366..375
+        argument/ident 366..367
+        argument/ident 368..369
+        argument/ident 370..371
+        argument/ident 372..373
+        argument/ident 374..375

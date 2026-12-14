@@ -1,0 +1,81 @@
+== features/ch04_lambda_abstraction/ex25_reject_absurd_lambda_inhabited.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..386
+    comment/line_comment 0..44 "-- feature: lambda_abstraction/absurd lambda"
+    space/newline 44..45 "\n"
+    comment/line_comment 45..62 "-- expect: reject"
+    space/newline 62..63 "\n"
+    comment/line_comment 63..137 "-- agda-error: should be empty, but the following constructor patterns are"
+    space/newline 137..138 "\n"
+    text/keyword 138..144 "module"
+    space/whitespace 144..145 " "
+    text/name 145..168 "ch04_lambda_abstraction"
+    text/dot 168..169 "."
+    text/name 169..204 "ex25_reject_absurd_lambda_inhabited"
+    space/whitespace 204..205 " "
+    text/keyword 205..210 "where"
+    space/newline 210..211 "\n"
+    space/newline 211..212 "\n"
+    comment/line_comment 212..286 "-- The absurd pattern is only accepted if every constructor is impossible."
+    space/newline 286..287 "\n"
+    space/newline 287..288 "\n"
+    text/keyword 288..292 "open"
+    space/whitespace 292..293 " "
+    text/keyword 293..299 "import"
+    space/whitespace 299..300 " "
+    text/name 300..304 "Agda"
+    text/dot 304..305 "."
+    text/name 305..312 "Builtin"
+    text/dot 312..313 "."
+    text/name 313..317 "Bool"
+    space/newline 317..318 "\n"
+    space/newline 318..319 "\n"
+    text/keyword 319..323 "data"
+    space/whitespace 323..324 " "
+    text/name 324..327 "\xe2\x8a\xa5"
+    space/whitespace 327..328 " "
+    text/colon 328..329 ":"
+    space/whitespace 329..330 " "
+    text/name 330..333 "Set"
+    space/whitespace 333..334 " "
+    text/keyword 334..339 "where"
+    space/newline 339..340 "\n"
+    space/newline 340..341 "\n"
+    text/name 341..351 "impossible"
+    space/whitespace 351..352 " "
+    text/colon 352..353 ":"
+    space/whitespace 353..354 " "
+    text/name 354..358 "Bool"
+    space/whitespace 358..359 " "
+    text/arrow 359..362 "\xe2\x86\x92"
+    space/whitespace 362..363 " "
+    text/name 363..366 "\xe2\x8a\xa5"
+    space/newline 366..367 "\n"
+    text/name 367..377 "impossible"
+    space/whitespace 377..378 " "
+    text/equals 378..379 "="
+    space/whitespace 379..380 " "
+    text/lambda 380..382 "\xce\xbb"
+    space/whitespace 382..383 " "
+    text/left_paren 383..384 "("
+    text/right_paren 384..385 ")"
+    space/newline 385..386 "\n"
+concrete
+  module_header
+    name/ident 145..204
+  open_import anchor 288..292
+    module/ident 300..317
+  data anchor 319..323
+    name 324..327
+    type/ident 330..333
+    constructors
+  signature explicit anchor 341..351
+    name 341..351
+    type/arrow 354..366
+      domain/ident 354..358
+      codomain/ident 363..366
+  clause anchor 367..377
+    lhs/ident 367..377
+    rhs/absurd_lambda explicit 380..385

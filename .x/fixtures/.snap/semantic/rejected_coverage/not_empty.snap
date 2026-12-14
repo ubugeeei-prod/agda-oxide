@@ -1,0 +1,3 @@
+== rejected/coverage/not_empty.agda
+exit 1
+rejected/coverage/not_empty.agda:10:7: typing: this pattern is not absurd: the constructor zero applies

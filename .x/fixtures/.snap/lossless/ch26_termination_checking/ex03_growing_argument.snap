@@ -1,0 +1,115 @@
+== features/ch26_termination_checking/ex03_growing_argument.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..355
+    comment/line_comment 0..52 "-- feature: termination_checking/primitive_recursion"
+    space/newline 52..53 "\n"
+    comment/line_comment 53..70 "-- expect: reject"
+    space/newline 70..71 "\n"
+    comment/line_comment 71..104 "-- agda-error: [TerminationIssue]"
+    space/newline 104..105 "\n"
+    comment/line_comment 105..174 "-- A recursive call on a larger argument is not structural recursion."
+    space/newline 174..175 "\n"
+    text/keyword 175..181 "module"
+    space/whitespace 181..182 " "
+    text/name 182..207 "ch26_termination_checking"
+    text/dot 207..208 "."
+    text/name 208..229 "ex03_growing_argument"
+    space/whitespace 229..230 " "
+    text/keyword 230..235 "where"
+    space/newline 235..236 "\n"
+    space/newline 236..237 "\n"
+    text/keyword 237..241 "open"
+    space/whitespace 241..242 " "
+    text/keyword 242..248 "import"
+    space/whitespace 248..249 " "
+    text/name 249..253 "Agda"
+    text/dot 253..254 "."
+    text/name 254..261 "Builtin"
+    text/dot 261..262 "."
+    text/name 262..265 "Nat"
+    space/newline 265..266 "\n"
+    space/newline 266..267 "\n"
+    text/keyword 267..271 "data"
+    space/whitespace 271..272 " "
+    text/name 272..275 "\xe2\x8a\xa5"
+    space/whitespace 275..276 " "
+    text/colon 276..277 ":"
+    space/whitespace 277..278 " "
+    text/name 278..281 "Set"
+    space/whitespace 281..282 " "
+    text/keyword 282..287 "where"
+    space/newline 287..288 "\n"
+    space/newline 288..289 "\n"
+    text/name 289..291 "up"
+    space/whitespace 291..292 " "
+    text/colon 292..293 ":"
+    space/whitespace 293..294 " "
+    text/name 294..297 "Nat"
+    space/whitespace 297..298 " "
+    text/arrow 298..301 "\xe2\x86\x92"
+    space/whitespace 301..302 " "
+    text/name 302..305 "\xe2\x8a\xa5"
+    space/newline 305..306 "\n"
+    text/name 306..308 "up"
+    space/whitespace 308..309 " "
+    text/name 309..310 "n"
+    space/whitespace 310..311 " "
+    text/equals 311..312 "="
+    space/whitespace 312..313 " "
+    text/name 313..315 "up"
+    space/whitespace 315..316 " "
+    text/left_paren 316..317 "("
+    text/name 317..320 "suc"
+    space/whitespace 320..321 " "
+    text/name 321..322 "n"
+    text/right_paren 322..323 ")"
+    space/newline 323..324 "\n"
+    space/newline 324..325 "\n"
+    text/name 325..331 "absurd"
+    space/whitespace 331..332 " "
+    text/colon 332..333 ":"
+    space/whitespace 333..334 " "
+    text/name 334..337 "\xe2\x8a\xa5"
+    space/newline 337..338 "\n"
+    text/name 338..344 "absurd"
+    space/whitespace 344..345 " "
+    text/equals 345..346 "="
+    space/whitespace 346..347 " "
+    text/name 347..349 "up"
+    space/whitespace 349..350 " "
+    text/name 350..354 "zero"
+    space/newline 354..355 "\n"
+concrete
+  module_header
+    name/ident 182..229
+  open_import anchor 237..241
+    module/ident 249..265
+  data anchor 267..271
+    name 272..275
+    type/ident 278..281
+    constructors
+  signature explicit anchor 289..291
+    name 289..291
+    type/arrow 294..305
+      domain/ident 294..297
+      codomain/ident 302..305
+  clause anchor 306..308
+    lhs/raw_app 306..310
+      argument/ident 306..308
+      argument/ident 309..310
+    rhs/raw_app 313..323
+      argument/ident 313..315
+      argument/paren 316..323
+        body/raw_app 317..322
+          argument/ident 317..320
+          argument/ident 321..322
+  signature explicit anchor 325..331
+    name 325..331
+    type/ident 334..337
+  clause anchor 338..344
+    lhs/ident 338..344
+    rhs/raw_app 347..354
+      argument/ident 347..349
+      argument/ident 350..354

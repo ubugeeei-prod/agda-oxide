@@ -1,0 +1,95 @@
+== features/ch16_syntactic_sugar/ex21_reject_idiom_single_without_ap.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..430
+    comment/line_comment 0..42 "-- feature: syntactic_sugar/idiom_brackets"
+    space/newline 42..43 "\n"
+    comment/line_comment 43..60 "-- expect: reject"
+    space/newline 60..61 "\n"
+    comment/line_comment 61..124 "-- agda-error: _<*>_ needs to be in scope to use idiom brackets"
+    space/newline 124..125 "\n"
+    text/keyword 125..131 "module"
+    space/whitespace 131..132 " "
+    text/name 132..152 "ch16_syntactic_sugar"
+    text/dot 152..153 "."
+    text/name 153..188 "ex21_reject_idiom_single_without_ap"
+    space/whitespace 188..189 " "
+    text/keyword 189..194 "where"
+    space/newline 194..195 "\n"
+    space/newline 195..196 "\n"
+    comment/line_comment 196..267 "-- Even a single bare term needs an applicative application operator in"
+    space/newline 267..268 "\n"
+    comment/line_comment 268..337 "-- scope. A pure function alone does not enable the bracket notation."
+    space/newline 337..338 "\n"
+    space/newline 338..339 "\n"
+    text/keyword 339..343 "open"
+    space/whitespace 343..344 " "
+    text/keyword 344..350 "import"
+    space/whitespace 350..351 " "
+    text/name 351..355 "Agda"
+    text/dot 355..356 "."
+    text/name 356..363 "Builtin"
+    text/dot 363..364 "."
+    text/name 364..367 "Nat"
+    space/newline 367..368 "\n"
+    space/newline 368..369 "\n"
+    text/name 369..373 "pure"
+    space/whitespace 373..374 " "
+    text/colon 374..375 ":"
+    space/whitespace 375..376 " "
+    text/name 376..379 "Nat"
+    space/whitespace 379..380 " "
+    text/arrow 380..383 "\xe2\x86\x92"
+    space/whitespace 383..384 " "
+    text/name 384..387 "Nat"
+    space/newline 387..388 "\n"
+    text/name 388..392 "pure"
+    space/whitespace 392..393 " "
+    text/name 393..394 "n"
+    space/whitespace 394..395 " "
+    text/equals 395..396 "="
+    space/whitespace 396..397 " "
+    text/name 397..398 "n"
+    space/newline 398..399 "\n"
+    space/newline 399..400 "\n"
+    text/name 400..406 "number"
+    space/whitespace 406..407 " "
+    text/colon 407..408 ":"
+    space/whitespace 408..409 " "
+    text/name 409..412 "Nat"
+    space/newline 412..413 "\n"
+    text/name 413..419 "number"
+    space/whitespace 419..420 " "
+    text/equals 420..421 "="
+    space/whitespace 421..422 " "
+    text/left_paren 422..423 "("
+    text/bar 423..424 "|"
+    space/whitespace 424..425 " "
+    text/decimal 425..426 "4"
+    space/whitespace 426..427 " "
+    text/bar 427..428 "|"
+    text/right_paren 428..429 ")"
+    space/newline 429..430 "\n"
+concrete
+  module_header
+    name/ident 132..188
+  open_import anchor 339..343
+    module/ident 351..367
+  signature explicit anchor 369..373
+    name 369..373
+    type/arrow 376..387
+      domain/ident 376..379
+      codomain/ident 384..387
+  clause anchor 388..392
+    lhs/raw_app 388..394
+      argument/ident 388..392
+      argument/ident 393..394
+    rhs/ident 397..398
+  signature explicit anchor 400..406
+    name 400..406
+    type/ident 409..412
+  clause anchor 413..419
+    lhs/ident 413..419
+    rhs/idiom 422..429
+      body/literal 425..426

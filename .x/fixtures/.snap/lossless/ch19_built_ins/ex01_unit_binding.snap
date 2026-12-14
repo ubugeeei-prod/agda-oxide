@@ -1,0 +1,164 @@
+== features/ch19_built_ins/ex01_unit_binding.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..406
+    comment/line_comment 0..26 "-- feature: built_ins/unit"
+    space/newline 26..27 "\n"
+    comment/line_comment 27..44 "-- expect: accept"
+    space/newline 44..45 "\n"
+    text/keyword 45..51 "module"
+    space/whitespace 51..52 " "
+    text/name 52..66 "ch19_built_ins"
+    text/dot 66..67 "."
+    text/name 67..84 "ex01_unit_binding"
+    space/whitespace 84..85 " "
+    text/keyword 85..90 "where"
+    space/newline 90..91 "\n"
+    space/newline 91..92 "\n"
+    comment/line_comment 92..165 "-- `UNIT` binds a record type with no fields. Like any such record it has"
+    space/newline 165..166 "\n"
+    comment/line_comment 166..209 "-- eta: every value is definitionally `tt`."
+    space/newline 209..210 "\n"
+    space/newline 210..211 "\n"
+    text/keyword 211..215 "data"
+    space/whitespace 215..216 " "
+    text/name 216..221 "_\xe2\x89\xa1_"
+    space/whitespace 221..222 " "
+    text/left_brace 222..223 "{"
+    text/name 223..224 "A"
+    space/whitespace 224..225 " "
+    text/colon 225..226 ":"
+    space/whitespace 226..227 " "
+    text/name 227..230 "Set"
+    text/right_brace 230..231 "}"
+    space/whitespace 231..232 " "
+    text/left_paren 232..233 "("
+    text/name 233..234 "x"
+    space/whitespace 234..235 " "
+    text/colon 235..236 ":"
+    space/whitespace 236..237 " "
+    text/name 237..238 "A"
+    text/right_paren 238..239 ")"
+    space/whitespace 239..240 " "
+    text/colon 240..241 ":"
+    space/whitespace 241..242 " "
+    text/name 242..243 "A"
+    space/whitespace 243..244 " "
+    text/arrow 244..247 "\xe2\x86\x92"
+    space/whitespace 247..248 " "
+    text/name 248..251 "Set"
+    space/whitespace 251..252 " "
+    text/keyword 252..257 "where"
+    space/newline 257..258 "\n"
+    space/whitespace 258..260 "  "
+    text/name 260..264 "refl"
+    space/whitespace 264..265 " "
+    text/colon 265..266 ":"
+    space/whitespace 266..267 " "
+    text/name 267..268 "x"
+    space/whitespace 268..269 " "
+    text/name 269..272 "\xe2\x89\xa1"
+    space/whitespace 272..273 " "
+    text/name 273..274 "x"
+    space/newline 274..275 "\n"
+    space/newline 275..276 "\n"
+    text/keyword 276..281 "infix"
+    space/whitespace 281..282 " "
+    text/decimal 282..283 "4"
+    space/whitespace 283..284 " "
+    text/name 284..289 "_\xe2\x89\xa1_"
+    space/newline 289..290 "\n"
+    space/newline 290..291 "\n"
+    text/keyword 291..297 "record"
+    space/whitespace 297..298 " "
+    text/name 298..301 "\xe2\x8a\xa4"
+    space/whitespace 301..302 " "
+    text/colon 302..303 ":"
+    space/whitespace 303..304 " "
+    text/name 304..307 "Set"
+    space/whitespace 307..308 " "
+    text/keyword 308..313 "where"
+    space/newline 313..314 "\n"
+    space/whitespace 314..316 "  "
+    text/keyword 316..327 "constructor"
+    space/whitespace 327..328 " "
+    text/name 328..330 "tt"
+    space/newline 330..331 "\n"
+    space/newline 331..332 "\n"
+    comment/pragma 332..356 "{-# BUILTIN UNIT \xe2\x8a\xa4 #-}"
+    space/newline 356..357 "\n"
+    space/newline 357..358 "\n"
+    text/name 358..364 "unique"
+    space/whitespace 364..365 " "
+    text/colon 365..366 ":"
+    space/whitespace 366..367 " "
+    text/left_paren 367..368 "("
+    text/name 368..369 "u"
+    space/whitespace 369..370 " "
+    text/colon 370..371 ":"
+    space/whitespace 371..372 " "
+    text/name 372..375 "\xe2\x8a\xa4"
+    text/right_paren 375..376 ")"
+    space/whitespace 376..377 " "
+    text/arrow 377..380 "\xe2\x86\x92"
+    space/whitespace 380..381 " "
+    text/name 381..382 "u"
+    space/whitespace 382..383 " "
+    text/name 383..386 "\xe2\x89\xa1"
+    space/whitespace 386..387 " "
+    text/name 387..389 "tt"
+    space/newline 389..390 "\n"
+    text/name 390..396 "unique"
+    space/whitespace 396..397 " "
+    text/name 397..398 "u"
+    space/whitespace 398..399 " "
+    text/equals 399..400 "="
+    space/whitespace 400..401 " "
+    text/name 401..405 "refl"
+    space/newline 405..406 "\n"
+concrete
+  module_header
+    name/ident 52..84
+  data anchor 211..215
+    name 216..221
+    binding implicit
+      name 223..224
+      type/ident 227..230
+    binding explicit
+      name 233..234
+      type/ident 237..238
+    type/arrow 242..251
+      domain/ident 242..243
+      codomain/ident 248..251
+    constructors
+      signature explicit anchor 260..264
+        name 260..264
+        type/raw_app 267..274
+          argument/ident 267..268
+          argument/ident 269..272
+          argument/ident 273..274
+  fixity non 4 anchor 276..281
+    name 284..289
+  record anchor 291..297
+    name 298..301
+    type/ident 304..307
+    record_body
+      record_constructor anchor 316..327
+        name 328..330
+  pragma anchor 332..356
+  signature explicit anchor 358..364
+    name 358..364
+    type/pi 367..389
+      binding explicit
+        name 368..369
+        type/ident 372..375
+      body/raw_app 381..389
+        argument/ident 381..382
+        argument/ident 383..386
+        argument/ident 387..389
+  clause anchor 390..396
+    lhs/raw_app 390..398
+      argument/ident 390..396
+      argument/ident 397..398
+    rhs/ident 401..405

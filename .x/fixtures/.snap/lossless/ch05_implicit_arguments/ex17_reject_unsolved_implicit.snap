@@ -1,0 +1,92 @@
+== features/ch05_implicit_arguments/ex17_reject_unsolved_implicit.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..413
+    comment/line_comment 0..58 "-- feature: implicit_arguments/unsolved implicit arguments"
+    space/newline 58..59 "\n"
+    comment/line_comment 59..76 "-- expect: reject"
+    space/newline 76..77 "\n"
+    comment/line_comment 77..134 "-- agda-error: Unsolved metas at the following locations:"
+    space/newline 134..135 "\n"
+    text/keyword 135..141 "module"
+    space/whitespace 141..142 " "
+    text/name 142..165 "ch05_implicit_arguments"
+    text/dot 165..166 "."
+    text/name 166..195 "ex17_reject_unsolved_implicit"
+    space/whitespace 195..196 " "
+    text/keyword 196..201 "where"
+    space/newline 201..202 "\n"
+    space/newline 202..203 "\n"
+    comment/line_comment 203..272 "-- Implicit arguments are not guaranteed to be solvable. `size` never"
+    space/newline 272..273 "\n"
+    comment/line_comment 273..329 "-- mentions `A` in its result, so nothing determines it."
+    space/newline 329..330 "\n"
+    space/newline 330..331 "\n"
+    text/keyword 331..335 "open"
+    space/whitespace 335..336 " "
+    text/keyword 336..342 "import"
+    space/whitespace 342..343 " "
+    text/name 343..347 "Agda"
+    text/dot 347..348 "."
+    text/name 348..355 "Builtin"
+    text/dot 355..356 "."
+    text/name 356..359 "Nat"
+    space/newline 359..360 "\n"
+    space/newline 360..361 "\n"
+    text/name 361..365 "size"
+    space/whitespace 365..366 " "
+    text/colon 366..367 ":"
+    space/whitespace 367..368 " "
+    text/left_brace 368..369 "{"
+    text/name 369..370 "A"
+    space/whitespace 370..371 " "
+    text/colon 371..372 ":"
+    space/whitespace 372..373 " "
+    text/name 373..376 "Set"
+    text/right_brace 376..377 "}"
+    space/whitespace 377..378 " "
+    text/arrow 378..381 "\xe2\x86\x92"
+    space/whitespace 381..382 " "
+    text/name 382..385 "Nat"
+    space/newline 385..386 "\n"
+    text/name 386..390 "size"
+    space/whitespace 390..391 " "
+    text/equals 391..392 "="
+    space/whitespace 392..393 " "
+    text/decimal 393..394 "0"
+    space/newline 394..395 "\n"
+    space/newline 395..396 "\n"
+    text/name 396..397 "n"
+    space/whitespace 397..398 " "
+    text/colon 398..399 ":"
+    space/whitespace 399..400 " "
+    text/name 400..403 "Nat"
+    space/newline 403..404 "\n"
+    text/name 404..405 "n"
+    space/whitespace 405..406 " "
+    text/equals 406..407 "="
+    space/whitespace 407..408 " "
+    text/name 408..412 "size"
+    space/newline 412..413 "\n"
+concrete
+  module_header
+    name/ident 142..195
+  open_import anchor 331..335
+    module/ident 343..359
+  signature explicit anchor 361..365
+    name 361..365
+    type/pi 368..385
+      binding implicit
+        name 369..370
+        type/ident 373..376
+      body/ident 382..385
+  clause anchor 386..390
+    lhs/ident 386..390
+    rhs/literal 393..394
+  signature explicit anchor 396..397
+    name 396..397
+    type/ident 400..403
+  clause anchor 404..405
+    lhs/ident 404..405
+    rhs/ident 408..412

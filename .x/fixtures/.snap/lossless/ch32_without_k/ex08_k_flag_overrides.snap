@@ -1,0 +1,153 @@
+== features/ch32_without_k/ex08_k_flag_overrides.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..337
+    comment/pragma 0..36 "{-# OPTIONS --without-K --with-K #-}"
+    space/newline 36..37 "\n"
+    comment/line_comment 37..65 "-- feature: without_k/with_k"
+    space/newline 65..66 "\n"
+    comment/line_comment 66..83 "-- expect: accept"
+    space/newline 83..84 "\n"
+    comment/line_comment 84..142 "-- --with-K overrides an earlier --without-K, restoring K."
+    space/newline 142..143 "\n"
+    text/keyword 143..149 "module"
+    space/whitespace 149..150 " "
+    text/name 150..164 "ch32_without_k"
+    text/dot 164..165 "."
+    text/name 165..186 "ex08_k_flag_overrides"
+    space/whitespace 186..187 " "
+    text/keyword 187..192 "where"
+    space/newline 192..193 "\n"
+    space/newline 193..194 "\n"
+    text/keyword 194..198 "open"
+    space/whitespace 198..199 " "
+    text/keyword 199..205 "import"
+    space/whitespace 205..206 " "
+    text/name 206..210 "Agda"
+    text/dot 210..211 "."
+    text/name 211..218 "Builtin"
+    text/dot 218..219 "."
+    text/name 219..227 "Equality"
+    space/newline 227..228 "\n"
+    space/newline 228..229 "\n"
+    text/name 229..230 "K"
+    space/whitespace 230..231 " "
+    text/colon 231..232 ":"
+    space/whitespace 232..233 " "
+    text/left_brace 233..234 "{"
+    text/name 234..235 "A"
+    space/whitespace 235..236 " "
+    text/colon 236..237 ":"
+    space/whitespace 237..238 " "
+    text/name 238..241 "Set"
+    text/right_brace 241..242 "}"
+    space/whitespace 242..243 " "
+    text/left_brace 243..244 "{"
+    text/name 244..245 "x"
+    space/whitespace 245..246 " "
+    text/colon 246..247 ":"
+    space/whitespace 247..248 " "
+    text/name 248..249 "A"
+    text/right_brace 249..250 "}"
+    space/whitespace 250..251 " "
+    text/left_paren 251..252 "("
+    text/name 252..253 "P"
+    space/whitespace 253..254 " "
+    text/colon 254..255 ":"
+    space/whitespace 255..256 " "
+    text/name 256..257 "x"
+    space/whitespace 257..258 " "
+    text/name 258..261 "\xe2\x89\xa1"
+    space/whitespace 261..262 " "
+    text/name 262..263 "x"
+    space/whitespace 263..264 " "
+    text/arrow 264..267 "\xe2\x86\x92"
+    space/whitespace 267..268 " "
+    text/name 268..271 "Set"
+    text/right_paren 271..272 ")"
+    space/whitespace 272..273 " "
+    text/arrow 273..276 "\xe2\x86\x92"
+    space/newline 276..277 "\n"
+    space/whitespace 277..281 "    "
+    text/name 281..282 "P"
+    space/whitespace 282..283 " "
+    text/name 283..287 "refl"
+    space/whitespace 287..288 " "
+    text/arrow 288..291 "\xe2\x86\x92"
+    space/whitespace 291..292 " "
+    text/left_paren 292..293 "("
+    text/name 293..298 "x\xe2\x89\xa1x"
+    space/whitespace 298..299 " "
+    text/colon 299..300 ":"
+    space/whitespace 300..301 " "
+    text/name 301..302 "x"
+    space/whitespace 302..303 " "
+    text/name 303..306 "\xe2\x89\xa1"
+    space/whitespace 306..307 " "
+    text/name 307..308 "x"
+    text/right_paren 308..309 ")"
+    space/whitespace 309..310 " "
+    text/arrow 310..313 "\xe2\x86\x92"
+    space/whitespace 313..314 " "
+    text/name 314..315 "P"
+    space/whitespace 315..316 " "
+    text/name 316..321 "x\xe2\x89\xa1x"
+    space/newline 321..322 "\n"
+    text/name 322..323 "K"
+    space/whitespace 323..324 " "
+    text/name 324..325 "P"
+    space/whitespace 325..326 " "
+    text/name 326..327 "p"
+    space/whitespace 327..328 " "
+    text/name 328..332 "refl"
+    space/whitespace 332..333 " "
+    text/equals 333..334 "="
+    space/whitespace 334..335 " "
+    text/name 335..336 "p"
+    space/newline 336..337 "\n"
+concrete
+  preamble
+    pragma anchor 0..36
+  module_header
+    name/ident 150..186
+  open_import anchor 194..198
+    module/ident 206..227
+  signature explicit anchor 229..230
+    name 229..230
+    type/pi 233..321
+      binding implicit
+        name 234..235
+        type/ident 238..241
+      binding implicit
+        name 244..245
+        type/ident 248..249
+      binding explicit
+        name 252..253
+        type/arrow 256..271
+          domain/raw_app 256..263
+            argument/ident 256..257
+            argument/ident 258..261
+            argument/ident 262..263
+          codomain/ident 268..271
+      body/arrow 281..321
+        domain/raw_app 281..287
+          argument/ident 281..282
+          argument/ident 283..287
+        codomain/pi 292..321
+          binding explicit
+            name 293..298
+            type/raw_app 301..308
+              argument/ident 301..302
+              argument/ident 303..306
+              argument/ident 307..308
+          body/raw_app 314..321
+            argument/ident 314..315
+            argument/ident 316..321
+  clause anchor 322..323
+    lhs/raw_app 322..332
+      argument/ident 322..323
+      argument/ident 324..325
+      argument/ident 326..327
+      argument/ident 328..332
+    rhs/ident 335..336

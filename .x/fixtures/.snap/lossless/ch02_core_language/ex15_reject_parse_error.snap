@@ -1,0 +1,29 @@
+== features/ch02_core_language/ex15_reject_parse_error.agda
+exit 1
+agx-ir lossless v1
+tree
+  root 0..215
+    comment/line_comment 0..32 "-- feature: core_language/parser"
+    space/newline 32..33 "\n"
+    comment/line_comment 33..50 "-- expect: reject"
+    space/newline 50..51 "\n"
+    comment/line_comment 51..78 "-- agda-error: <EOF><ERROR>"
+    space/newline 78..79 "\n"
+    text/keyword 79..85 "module"
+    space/whitespace 85..86 " "
+    text/name 86..104 "ch02_core_language"
+    text/dot 104..105 "."
+    text/name 105..128 "ex15_reject_parse_error"
+    space/whitespace 128..129 " "
+    text/keyword 129..134 "where"
+    space/newline 134..135 "\n"
+    space/newline 135..136 "\n"
+    comment/line_comment 136..204 "-- The parser rejects a type signature with no type after the colon."
+    space/newline 204..205 "\n"
+    space/newline 205..206 "\n"
+    text/name 206..212 "broken"
+    space/whitespace 212..213 " "
+    text/colon 213..214 ":"
+    space/newline 214..215 "\n"
+concrete unavailable
+features/ch02_core_language/ex15_reject_parse_error.agda:9:1: syntax: expected an expression

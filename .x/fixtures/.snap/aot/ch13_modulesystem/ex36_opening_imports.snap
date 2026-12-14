@@ -1,0 +1,3 @@
+== features/ch13_modulesystem/ex36_opening_imports.agda
+exit 1
+features/ch13_modulesystem/ex36_opening_imports.agda:1:1: native: expected a top-level main

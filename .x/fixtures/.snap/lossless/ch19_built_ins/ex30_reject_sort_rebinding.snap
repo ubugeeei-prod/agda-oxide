@@ -1,0 +1,44 @@
+== features/ch19_built_ins/ex30_reject_sort_rebinding.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..336
+    comment/line_comment 0..27 "-- feature: built_ins/sorts"
+    space/newline 27..28 "\n"
+    comment/line_comment 28..45 "-- expect: reject"
+    space/newline 45..46 "\n"
+    comment/line_comment 46..127 "-- agda-error: Duplicate binding for built-in thing TYPE, previous binding to Set"
+    space/newline 127..128 "\n"
+    text/keyword 128..134 "module"
+    space/whitespace 134..135 " "
+    text/name 135..149 "ch19_built_ins"
+    text/dot 149..150 "."
+    text/name 150..176 "ex30_reject_sort_rebinding"
+    space/whitespace 176..177 " "
+    text/keyword 177..182 "where"
+    space/newline 182..183 "\n"
+    space/newline 183..184 "\n"
+    comment/line_comment 184..259 "-- The sort built-ins are declared once, in `Agda.Primitive`, and cannot be"
+    space/newline 259..260 "\n"
+    comment/line_comment 260..275 "-- bound again."
+    space/newline 275..276 "\n"
+    space/newline 276..277 "\n"
+    text/keyword 277..286 "postulate"
+    space/whitespace 286..287 " "
+    text/name 287..295 "Universe"
+    space/whitespace 295..296 " "
+    text/colon 296..297 ":"
+    space/whitespace 297..298 " "
+    text/name 298..304 "Set\xe2\x82\x81"
+    space/newline 304..305 "\n"
+    space/newline 305..306 "\n"
+    comment/pragma 306..335 "{-# BUILTIN TYPE Universe #-}"
+    space/newline 335..336 "\n"
+concrete
+  module_header
+    name/ident 135..176
+  block postulate anchor 277..286
+    signature explicit anchor 287..295
+      name 287..295
+      type/ident 298..304
+  pragma anchor 306..335

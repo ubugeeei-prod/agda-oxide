@@ -1,0 +1,3 @@
+== rejected/mismatch/inversion_unknown_body.agda
+exit 1
+rejected/mismatch/inversion_unknown_body.agda:22:5: typing: h _5 ≡ h _5 !=< h _5 ≡ b

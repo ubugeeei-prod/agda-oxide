@@ -1,0 +1,3 @@
+== features/ch04_lambda_abstraction/ex06_alpha_equivalence.agda
+exit 1
+features/ch04_lambda_abstraction/ex06_alpha_equivalence.agda:1:1: native: expected a top-level main

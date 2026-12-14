@@ -1,0 +1,3 @@
+== features/ch19_built_ins/ex24_equality_variant.agda
+exit 1
+features/ch19_built_ins/ex24_equality_variant.agda:1:1: native: expected a top-level main

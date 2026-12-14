@@ -1,0 +1,114 @@
+== features/ch06_telescopes/ex10_hidden_and_instanceargument_bindings.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..458
+    comment/line_comment 0..44 "-- feature: telescopes/hiding and modalities"
+    space/newline 44..45 "\n"
+    comment/line_comment 45..62 "-- expect: accept"
+    space/newline 62..63 "\n"
+    comment/line_comment 63..141 "-- note: adapted from the Agda user manual (telescopes.lagda.rst), MIT license"
+    space/newline 141..142 "\n"
+    comment/line_comment 142..200 "-- note: Copyright (c) 2005-2025 remains with the authors."
+    space/newline 200..201 "\n"
+    text/keyword 201..207 "module"
+    space/whitespace 207..208 " "
+    text/name 208..223 "ch06_telescopes"
+    text/dot 223..224 "."
+    text/name 224..265 "ex10_hidden_and_instanceargument_bindings"
+    space/whitespace 265..266 " "
+    text/keyword 266..271 "where"
+    space/newline 271..272 "\n"
+    space/newline 272..273 "\n"
+    comment/line_comment 273..338 "-- Bindings in a telescope may be implicit or instance arguments."
+    space/newline 338..339 "\n"
+    space/newline 339..340 "\n"
+    text/keyword 340..349 "postulate"
+    space/newline 349..350 "\n"
+    space/whitespace 350..352 "  "
+    text/name 352..356 "List"
+    space/whitespace 356..359 "   "
+    text/colon 359..360 ":"
+    space/whitespace 360..361 " "
+    text/name 361..364 "Set"
+    space/whitespace 364..365 " "
+    text/arrow 365..368 "\xe2\x86\x92"
+    space/whitespace 368..369 " "
+    text/name 369..372 "Set"
+    space/newline 372..373 "\n"
+    space/whitespace 373..375 "  "
+    text/name 375..381 "Monoid"
+    space/whitespace 381..382 " "
+    text/colon 382..383 ":"
+    space/whitespace 383..384 " "
+    text/name 384..387 "Set"
+    space/whitespace 387..388 " "
+    text/arrow 388..391 "\xe2\x86\x92"
+    space/whitespace 391..392 " "
+    text/name 392..395 "Set"
+    space/newline 395..396 "\n"
+    space/whitespace 396..398 "  "
+    text/name 398..405 "mconcat"
+    space/whitespace 405..406 " "
+    text/colon 406..407 ":"
+    space/whitespace 407..408 " "
+    text/left_brace 408..409 "{"
+    text/name 409..410 "A"
+    space/whitespace 410..411 " "
+    text/colon 411..412 ":"
+    space/whitespace 412..413 " "
+    text/name 413..416 "Set"
+    text/right_brace 416..417 "}"
+    space/whitespace 417..418 " "
+    text/left_brace 418..419 "{"
+    text/left_brace 419..420 "{"
+    text/name 420..427 "monoidA"
+    space/whitespace 427..428 " "
+    text/colon 428..429 ":"
+    space/whitespace 429..430 " "
+    text/name 430..436 "Monoid"
+    space/whitespace 436..437 " "
+    text/name 437..438 "A"
+    text/right_brace 438..439 "}"
+    text/right_brace 439..440 "}"
+    space/whitespace 440..441 " "
+    text/arrow 441..444 "\xe2\x86\x92"
+    space/whitespace 444..445 " "
+    text/name 445..449 "List"
+    space/whitespace 449..450 " "
+    text/name 450..451 "A"
+    space/whitespace 451..452 " "
+    text/arrow 452..455 "\xe2\x86\x92"
+    space/whitespace 455..456 " "
+    text/name 456..457 "A"
+    space/newline 457..458 "\n"
+concrete
+  module_header
+    name/ident 208..265
+  block postulate anchor 340..349
+    signature explicit anchor 352..356
+      name 352..356
+      type/arrow 361..372
+        domain/ident 361..364
+        codomain/ident 369..372
+    signature explicit anchor 375..381
+      name 375..381
+      type/arrow 384..395
+        domain/ident 384..387
+        codomain/ident 392..395
+    signature explicit anchor 398..405
+      name 398..405
+      type/pi 408..457
+        binding implicit
+          name 409..410
+          type/ident 413..416
+        binding instance
+          name 420..427
+          type/raw_app 430..438
+            argument/ident 430..436
+            argument/ident 437..438
+        body/arrow 445..457
+          domain/raw_app 445..451
+            argument/ident 445..449
+            argument/ident 450..451
+          codomain/ident 456..457

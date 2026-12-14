@@ -1,0 +1,16 @@
+== features/ch47_two_level/ex09_mixed_function_type.agda
+exit 0
+agx-ir hir v2
+module ch47_two_level.ex09_mixed_function_type [bytes=351, own=2, checked=2]
+
+fn @ch47_two_level.ex09_mixed_function_type.Inner : (_ : Set[@lzero]) → (_ : Set[@lzero]) → Set[@lzero] {
+  bind
+  bind
+  return (_ : %1) → %1
+}
+
+fn @ch47_two_level.ex09_mixed_function_type.Mixed : (_ : Set[@lzero]) → (_ : SSet[@lzero]) → SSet[@lzero] {
+  bind
+  bind
+  return (_ : %1) → %1
+}

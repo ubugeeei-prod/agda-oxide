@@ -1,0 +1,3 @@
+== features/ch45_cubical/ex16_hcomp_base_mismatch.agda
+exit 1
+features/ch45_cubical/ex16_hcomp_base_mismatch.agda:13:25: typing: y != x of type A

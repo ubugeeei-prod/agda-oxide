@@ -1,0 +1,3 @@
+== rejected/instances/generalized_erased_goal.agda
+exit 1
+rejected/instances/generalized_erased_goal.agda:23:7: typing: No instance of type Ready m was found in scope.

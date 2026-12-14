@@ -1,0 +1,3 @@
+== features/ch43_sized_types/ex06_shrink_size.agda
+exit 1
+features/ch43_sized_types/ex06_shrink_size.agda:14:12: typing: SNat (↑ i) !=< SNat i

@@ -1,0 +1,3 @@
+== features/ch45_cubical/ex32_transp_not_fully_applied.agda
+exit 1
+features/ch45_cubical/ex32_transp_not_fully_applied.agda:13:8: typing: transp must be fully applied

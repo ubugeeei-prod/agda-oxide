@@ -1,0 +1,54 @@
+== features/ch43_sized_types/ex08_size_max.agda
+exit 0
+agx-ir hir v2
+module ch43_sized_types.ex08_size_max [bytes=510, own=4, checked=10]
+
+fn @Agda.Builtin.Size.SizeUniv : Setω[0] {
+  constant = SizeUniv
+}
+
+axiom @Agda.Builtin.Size.Size : SizeUniv
+
+axiom @"Agda.Builtin.Size.Size<_" : (_ : @Agda.Builtin.Size.Size) → SizeUniv
+
+axiom @"Agda.Builtin.Size.↑_" : (_ : @Agda.Builtin.Size.Size) → @Agda.Builtin.Size.Size
+
+axiom @Agda.Builtin.Size.∞ : @Agda.Builtin.Size.Size
+
+axiom @Agda.Builtin.Size._⊔ˢ_ : (_ : @Agda.Builtin.Size.Size) → (_ : @Agda.Builtin.Size.Size) → @Agda.Builtin.Size.Size
+
+data @ch43_sized_types.ex08_size_max.Tree : (_ : @Agda.Builtin.Size.Size) → Set[@lzero] [params=0, indices=1, eta=false, defined=true] {
+  constructors [#ch43_sized_types.ex08_size_max.leaf, #ch43_sized_types.ex08_size_max.node]
+}
+
+ctor #ch43_sized_types.ex08_size_max.leaf : {i : @Agda.Builtin.Size.Size} → @ch43_sized_types.ex08_size_max.Tree (@"Agda.Builtin.Size.↑_" %0) [data=@ch43_sized_types.ex08_size_max.Tree, ordinal=0, params=0, fields=1]
+
+ctor #ch43_sized_types.ex08_size_max.node : {i : @Agda.Builtin.Size.Size} → {j : @Agda.Builtin.Size.Size} → (_ : @ch43_sized_types.ex08_size_max.Tree %1) → (_ : @ch43_sized_types.ex08_size_max.Tree %1) → @ch43_sized_types.ex08_size_max.Tree (@"Agda.Builtin.Size.↑_" (@Agda.Builtin.Size._⊔ˢ_ %3 %2)) [data=@ch43_sized_types.ex08_size_max.Tree, ordinal=1, params=0, fields=4]
+
+fn @ch43_sized_types.ex08_size_max.mirror : {i : @Agda.Builtin.Size.Size} → (_ : @ch43_sized_types.ex08_size_max.Tree %0) → @ch43_sized_types.ex08_size_max.Tree %1 {
+  bind
+  bind
+  split $1 : @ch43_sized_types.ex08_size_max.Tree {
+    | #ch43_sized_types.ex08_size_max.leaf [ordinal=0, fields=1] → {
+      bind = %0
+      return #ch43_sized_types.ex08_size_max.leaf (?0 %1)
+    }
+    | #ch43_sized_types.ex08_size_max.node [ordinal=1, fields=4] → {
+      bind = %3
+      bind = %3
+      bind = %3
+      bind = %3
+      return #ch43_sized_types.ex08_size_max.node (?1 %7 %6 %5 %4) (?2 %7 %6 %5 %4) (@ch43_sized_types.ex08_size_max.mirror (?3 %7 %6 %5 %4) %0) (@ch43_sized_types.ex08_size_max.mirror (?4 %7 %6 %5 %4) %1)
+    }
+  }
+}
+
+?0 [token=142, frozen=false, kept=false] = λ (x) → ⟨%0 | []⟩
+
+?1 [token=156, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → %2 | []⟩
+
+?2 [token=156, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → %3 | []⟩
+
+?3 [token=159, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → ?1 %3 %2 %1 %0 | []⟩
+
+?4 [token=165, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → ?2 %3 %2 %1 %0 | []⟩

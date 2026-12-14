@@ -1,0 +1,225 @@
+== features/ch49_reflection/ex16_catch_failures.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..563
+    comment/line_comment 0..31 "-- feature: reflection/tc-monad"
+    space/newline 31..32 "\n"
+    comment/line_comment 32..49 "-- expect: accept"
+    space/newline 49..50 "\n"
+    text/keyword 50..56 "module"
+    space/whitespace 56..57 " "
+    text/name 57..72 "ch49_reflection"
+    text/dot 72..73 "."
+    text/name 73..92 "ex16_catch_failures"
+    space/whitespace 92..93 " "
+    text/keyword 93..98 "where"
+    space/newline 98..99 "\n"
+    space/newline 99..100 "\n"
+    comment/line_comment 100..169 "-- `catchTC` backtracks when its first computation fails and runs the"
+    space/newline 169..170 "\n"
+    comment/line_comment 170..192 "-- second one instead."
+    space/newline 192..193 "\n"
+    space/newline 193..194 "\n"
+    text/keyword 194..198 "open"
+    space/whitespace 198..199 " "
+    text/keyword 199..205 "import"
+    space/whitespace 205..206 " "
+    text/name 206..210 "Agda"
+    text/dot 210..211 "."
+    text/name 211..218 "Builtin"
+    text/dot 218..219 "."
+    text/name 219..227 "Equality"
+    space/newline 227..228 "\n"
+    text/keyword 228..232 "open"
+    space/whitespace 232..233 " "
+    text/keyword 233..239 "import"
+    space/whitespace 239..240 " "
+    text/name 240..244 "Agda"
+    text/dot 244..245 "."
+    text/name 245..252 "Builtin"
+    text/dot 252..253 "."
+    text/name 253..257 "List"
+    space/newline 257..258 "\n"
+    text/keyword 258..262 "open"
+    space/whitespace 262..263 " "
+    text/keyword 263..269 "import"
+    space/whitespace 269..270 " "
+    text/name 270..274 "Agda"
+    text/dot 274..275 "."
+    text/name 275..282 "Builtin"
+    text/dot 282..283 "."
+    text/name 283..286 "Nat"
+    space/newline 286..287 "\n"
+    text/keyword 287..291 "open"
+    space/whitespace 291..292 " "
+    text/keyword 292..298 "import"
+    space/whitespace 298..299 " "
+    text/name 299..303 "Agda"
+    text/dot 303..304 "."
+    text/name 304..311 "Builtin"
+    text/dot 311..312 "."
+    text/name 312..322 "Reflection"
+    space/newline 322..323 "\n"
+    text/keyword 323..327 "open"
+    space/whitespace 327..328 " "
+    text/keyword 328..334 "import"
+    space/whitespace 334..335 " "
+    text/name 335..339 "Agda"
+    text/dot 339..340 "."
+    text/name 340..347 "Builtin"
+    text/dot 347..348 "."
+    text/name 348..352 "Unit"
+    space/newline 352..353 "\n"
+    space/newline 353..354 "\n"
+    text/name 354..362 "fallback"
+    space/whitespace 362..363 " "
+    text/colon 363..364 ":"
+    space/whitespace 364..365 " "
+    text/name 365..369 "Term"
+    space/whitespace 369..370 " "
+    text/arrow 370..373 "\xe2\x86\x92"
+    space/whitespace 373..374 " "
+    text/name 374..376 "TC"
+    space/whitespace 376..377 " "
+    text/name 377..380 "\xe2\x8a\xa4"
+    space/newline 380..381 "\n"
+    text/name 381..389 "fallback"
+    space/whitespace 389..390 " "
+    text/name 390..394 "hole"
+    space/whitespace 394..395 " "
+    text/equals 395..396 "="
+    space/newline 396..397 "\n"
+    space/whitespace 397..399 "  "
+    text/name 399..406 "catchTC"
+    space/whitespace 406..407 " "
+    text/left_paren 407..408 "("
+    text/name 408..413 "unify"
+    space/whitespace 413..414 " "
+    text/name 414..418 "hole"
+    space/whitespace 418..419 " "
+    text/left_paren 419..420 "("
+    text/name 420..423 "lit"
+    space/whitespace 423..424 " "
+    text/left_paren 424..425 "("
+    text/name 425..431 "string"
+    space/whitespace 431..432 " "
+    text/string 432..446 "\"not a number\""
+    text/right_paren 446..447 ")"
+    text/right_paren 447..448 ")"
+    text/right_paren 448..449 ")"
+    space/newline 449..450 "\n"
+    space/whitespace 450..460 "          "
+    text/left_paren 460..461 "("
+    text/name 461..466 "unify"
+    space/whitespace 466..467 " "
+    text/name 467..471 "hole"
+    space/whitespace 471..472 " "
+    text/left_paren 472..473 "("
+    text/name 473..476 "lit"
+    space/whitespace 476..477 " "
+    text/left_paren 477..478 "("
+    text/name 478..481 "nat"
+    space/whitespace 481..482 " "
+    text/decimal 482..483 "7"
+    text/right_paren 483..484 ")"
+    text/right_paren 484..485 ")"
+    text/right_paren 485..486 ")"
+    space/newline 486..487 "\n"
+    space/newline 487..488 "\n"
+    text/name 488..493 "seven"
+    space/whitespace 493..494 " "
+    text/colon 494..495 ":"
+    space/whitespace 495..496 " "
+    text/name 496..499 "Nat"
+    space/newline 499..500 "\n"
+    text/name 500..505 "seven"
+    space/whitespace 505..506 " "
+    text/equals 506..507 "="
+    space/whitespace 507..508 " "
+    text/keyword 508..515 "unquote"
+    space/whitespace 515..516 " "
+    text/name 516..524 "fallback"
+    space/newline 524..525 "\n"
+    space/newline 525..526 "\n"
+    text/name 526..533 "isSeven"
+    space/whitespace 533..534 " "
+    text/colon 534..535 ":"
+    space/whitespace 535..536 " "
+    text/name 536..541 "seven"
+    space/whitespace 541..542 " "
+    text/name 542..545 "\xe2\x89\xa1"
+    space/whitespace 545..546 " "
+    text/decimal 546..547 "7"
+    space/newline 547..548 "\n"
+    text/name 548..555 "isSeven"
+    space/whitespace 555..556 " "
+    text/equals 556..557 "="
+    space/whitespace 557..558 " "
+    text/name 558..562 "refl"
+    space/newline 562..563 "\n"
+concrete
+  module_header
+    name/ident 57..92
+  open_import anchor 194..198
+    module/ident 206..227
+  open_import anchor 228..232
+    module/ident 240..257
+  open_import anchor 258..262
+    module/ident 270..286
+  open_import anchor 287..291
+    module/ident 299..322
+  open_import anchor 323..327
+    module/ident 335..352
+  signature explicit anchor 354..362
+    name 354..362
+    type/arrow 365..380
+      domain/ident 365..369
+      codomain/raw_app 374..380
+        argument/ident 374..376
+        argument/ident 377..380
+  clause anchor 381..389
+    lhs/raw_app 381..394
+      argument/ident 381..389
+      argument/ident 390..394
+    rhs/raw_app 399..486
+      argument/ident 399..406
+      argument/paren 407..449
+        body/raw_app 408..448
+          argument/ident 408..413
+          argument/ident 414..418
+          argument/paren 419..448
+            body/raw_app 420..447
+              argument/ident 420..423
+              argument/paren 424..447
+                body/raw_app 425..446
+                  argument/ident 425..431
+                  argument/literal 432..446
+      argument/paren 460..486
+        body/raw_app 461..485
+          argument/ident 461..466
+          argument/ident 467..471
+          argument/paren 472..485
+            body/raw_app 473..484
+              argument/ident 473..476
+              argument/paren 477..484
+                body/raw_app 478..483
+                  argument/ident 478..481
+                  argument/literal 482..483
+  signature explicit anchor 488..493
+    name 488..493
+    type/ident 496..499
+  clause anchor 500..505
+    lhs/ident 500..505
+    rhs/raw_app 508..524
+      argument/quote 508..515
+      argument/ident 516..524
+  signature explicit anchor 526..533
+    name 526..533
+    type/raw_app 536..547
+      argument/ident 536..541
+      argument/ident 542..545
+      argument/literal 546..547
+  clause anchor 548..555
+    lhs/ident 548..555
+    rhs/ident 558..562

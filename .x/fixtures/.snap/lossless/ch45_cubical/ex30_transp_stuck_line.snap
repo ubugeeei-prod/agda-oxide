@@ -1,0 +1,120 @@
+== features/ch45_cubical/ex30_transp_stuck_line.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..486
+    comment/pragma 0..25 "{-# OPTIONS --cubical #-}"
+    space/newline 25..26 "\n"
+    comment/line_comment 26..55 "-- feature: cubical/transport"
+    space/newline 55..56 "\n"
+    comment/line_comment 56..73 "-- expect: reject"
+    space/newline 73..74 "\n"
+    comment/line_comment 74..128 "-- agda-error: transp (\xce\xbb _ \xe2\x86\x92 A) i0 a != a of type A"
+    space/newline 128..129 "\n"
+    text/keyword 129..135 "module"
+    space/whitespace 135..136 " "
+    text/name 136..148 "ch45_cubical"
+    text/dot 148..149 "."
+    text/name 149..171 "ex30_transp_stuck_line"
+    space/whitespace 171..172 " "
+    text/keyword 172..177 "where"
+    space/newline 177..178 "\n"
+    space/newline 178..179 "\n"
+    comment/line_comment 179..253 "-- Transport along a constant line computes only for the type formers that"
+    space/newline 253..254 "\n"
+    comment/line_comment 254..327 "-- have a rule. Along a variable type it stays stuck, so `transport refl`"
+    space/newline 327..328 "\n"
+    comment/line_comment 328..365 "-- is the identity only up to a path."
+    space/newline 365..366 "\n"
+    space/newline 366..367 "\n"
+    text/keyword 367..371 "open"
+    space/whitespace 371..372 " "
+    text/keyword 372..378 "import"
+    space/whitespace 378..379 " "
+    text/name 379..391 "ch45_cubical"
+    text/dot 391..392 "."
+    text/name 392..408 "ex01_path_basics"
+    space/newline 408..409 "\n"
+    space/newline 409..410 "\n"
+    text/name 410..415 "stuck"
+    space/whitespace 415..416 " "
+    text/colon 416..417 ":"
+    space/whitespace 417..418 " "
+    text/left_brace 418..419 "{"
+    text/name 419..420 "A"
+    space/whitespace 420..421 " "
+    text/colon 421..422 ":"
+    space/whitespace 422..423 " "
+    text/name 423..426 "Set"
+    text/right_brace 426..427 "}"
+    space/whitespace 427..428 " "
+    text/left_paren 428..429 "("
+    text/name 429..430 "a"
+    space/whitespace 430..431 " "
+    text/colon 431..432 ":"
+    space/whitespace 432..433 " "
+    text/name 433..434 "A"
+    text/right_paren 434..435 ")"
+    space/whitespace 435..436 " "
+    text/arrow 436..439 "\xe2\x86\x92"
+    space/whitespace 439..440 " "
+    text/name 440..446 "transp"
+    space/whitespace 446..447 " "
+    text/left_paren 447..448 "("
+    text/lambda 448..450 "\xce\xbb"
+    space/whitespace 450..451 " "
+    text/underscore 451..452 "_"
+    space/whitespace 452..453 " "
+    text/arrow 453..456 "\xe2\x86\x92"
+    space/whitespace 456..457 " "
+    text/name 457..458 "A"
+    text/right_paren 458..459 ")"
+    space/whitespace 459..460 " "
+    text/name 460..462 "i0"
+    space/whitespace 462..463 " "
+    text/name 463..464 "a"
+    space/whitespace 464..465 " "
+    text/name 465..468 "\xe2\x89\xa1"
+    space/whitespace 468..469 " "
+    text/name 469..470 "a"
+    space/newline 470..471 "\n"
+    text/name 471..476 "stuck"
+    space/whitespace 476..477 " "
+    text/name 477..478 "a"
+    space/whitespace 478..479 " "
+    text/equals 479..480 "="
+    space/whitespace 480..481 " "
+    text/name 481..485 "refl"
+    space/newline 485..486 "\n"
+concrete
+  preamble
+    pragma anchor 0..25
+  module_header
+    name/ident 136..171
+  open_import anchor 367..371
+    module/ident 379..408
+  signature explicit anchor 410..415
+    name 410..415
+    type/pi 418..470
+      binding implicit
+        name 419..420
+        type/ident 423..426
+      binding explicit
+        name 429..430
+        type/ident 433..434
+      body/raw_app 440..470
+        argument/ident 440..446
+        argument/paren 447..459
+          body/lambda 448..458
+            binding explicit
+              name 451..452
+            body/ident 457..458
+        argument/ident 460..462
+        argument/ident 463..464
+        argument/ident 465..468
+        argument/ident 469..470
+  clause anchor 471..476
+    lhs/raw_app 471..478
+      argument/ident 471..476
+      argument/ident 477..478
+    rhs/ident 481..485

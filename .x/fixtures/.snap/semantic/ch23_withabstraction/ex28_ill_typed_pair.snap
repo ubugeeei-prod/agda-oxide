@@ -1,0 +1,3 @@
+== features/ch23_withabstraction/ex28_ill_typed_pair.agda
+exit 1
+features/ch23_withabstraction/ex28_ill_typed_pair.agda:17:1: typing: the type of the generated with-function is not well-formed: B (p .fst) !=< B w

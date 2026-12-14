@@ -1,0 +1,200 @@
+== features/ch07_function_definitions/ex19_reject_non_definitional_clause.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..539
+    comment/line_comment 0..43 "-- feature: function_definitions/case trees"
+    space/newline 43..44 "\n"
+    comment/line_comment 44..61 "-- expect: reject"
+    space/newline 61..62 "\n"
+    comment/line_comment 62..104 "-- agda-error: max m zero != m of type Nat"
+    space/newline 104..105 "\n"
+    text/keyword 105..111 "module"
+    space/whitespace 111..112 " "
+    text/name 112..137 "ch07_function_definitions"
+    text/dot 137..138 "."
+    text/name 138..173 "ex19_reject_non_definitional_clause"
+    space/whitespace 173..174 " "
+    text/keyword 174..179 "where"
+    space/newline 179..180 "\n"
+    space/newline 180..181 "\n"
+    comment/line_comment 181..255 "-- The second clause of `max` does not hold definitionally: for a variable"
+    space/newline 255..256 "\n"
+    comment/line_comment 256..306 "-- `m`, `max m zero` is stuck on the split of `m`."
+    space/newline 306..307 "\n"
+    space/newline 307..308 "\n"
+    text/keyword 308..312 "open"
+    space/whitespace 312..313 " "
+    text/keyword 313..319 "import"
+    space/whitespace 319..320 " "
+    text/name 320..324 "Agda"
+    text/dot 324..325 "."
+    text/name 325..332 "Builtin"
+    text/dot 332..333 "."
+    text/name 333..341 "Equality"
+    space/newline 341..342 "\n"
+    text/keyword 342..346 "open"
+    space/whitespace 346..347 " "
+    text/keyword 347..353 "import"
+    space/whitespace 353..354 " "
+    text/name 354..358 "Agda"
+    text/dot 358..359 "."
+    text/name 359..366 "Builtin"
+    text/dot 366..367 "."
+    text/name 367..370 "Nat"
+    space/newline 370..371 "\n"
+    space/newline 371..372 "\n"
+    text/name 372..375 "max"
+    space/whitespace 375..376 " "
+    text/colon 376..377 ":"
+    space/whitespace 377..378 " "
+    text/name 378..381 "Nat"
+    space/whitespace 381..382 " "
+    text/arrow 382..385 "\xe2\x86\x92"
+    space/whitespace 385..386 " "
+    text/name 386..389 "Nat"
+    space/whitespace 389..390 " "
+    text/arrow 390..393 "\xe2\x86\x92"
+    space/whitespace 393..394 " "
+    text/name 394..397 "Nat"
+    space/newline 397..398 "\n"
+    text/name 398..401 "max"
+    space/whitespace 401..402 " "
+    text/name 402..406 "zero"
+    space/whitespace 406..410 "    "
+    text/name 410..411 "n"
+    space/whitespace 411..418 "       "
+    text/equals 418..419 "="
+    space/whitespace 419..420 " "
+    text/name 420..421 "n"
+    space/newline 421..422 "\n"
+    text/name 422..425 "max"
+    space/whitespace 425..426 " "
+    text/name 426..427 "m"
+    space/whitespace 427..434 "       "
+    text/name 434..438 "zero"
+    space/whitespace 438..442 "    "
+    text/equals 442..443 "="
+    space/whitespace 443..444 " "
+    text/name 444..445 "m"
+    space/newline 445..446 "\n"
+    text/name 446..449 "max"
+    space/whitespace 449..450 " "
+    text/left_paren 450..451 "("
+    text/name 451..454 "suc"
+    space/whitespace 454..455 " "
+    text/name 455..456 "m"
+    text/right_paren 456..457 ")"
+    space/whitespace 457..458 " "
+    text/left_paren 458..459 "("
+    text/name 459..462 "suc"
+    space/whitespace 462..463 " "
+    text/name 463..464 "n"
+    text/right_paren 464..465 ")"
+    space/whitespace 465..466 " "
+    text/equals 466..467 "="
+    space/whitespace 467..468 " "
+    text/name 468..471 "suc"
+    space/whitespace 471..472 " "
+    text/left_paren 472..473 "("
+    text/name 473..476 "max"
+    space/whitespace 476..477 " "
+    text/name 477..478 "m"
+    space/whitespace 478..479 " "
+    text/name 479..480 "n"
+    text/right_paren 480..481 ")"
+    space/newline 481..482 "\n"
+    space/newline 482..483 "\n"
+    text/name 483..489 "second"
+    space/whitespace 489..490 " "
+    text/colon 490..491 ":"
+    space/whitespace 491..492 " "
+    text/left_paren 492..493 "("
+    text/name 493..494 "m"
+    space/whitespace 494..495 " "
+    text/colon 495..496 ":"
+    space/whitespace 496..497 " "
+    text/name 497..500 "Nat"
+    text/right_paren 500..501 ")"
+    space/whitespace 501..502 " "
+    text/arrow 502..505 "\xe2\x86\x92"
+    space/whitespace 505..506 " "
+    text/name 506..509 "max"
+    space/whitespace 509..510 " "
+    text/name 510..511 "m"
+    space/whitespace 511..512 " "
+    text/name 512..516 "zero"
+    space/whitespace 516..517 " "
+    text/name 517..520 "\xe2\x89\xa1"
+    space/whitespace 520..521 " "
+    text/name 521..522 "m"
+    space/newline 522..523 "\n"
+    text/name 523..529 "second"
+    space/whitespace 529..530 " "
+    text/name 530..531 "m"
+    space/whitespace 531..532 " "
+    text/equals 532..533 "="
+    space/whitespace 533..534 " "
+    text/name 534..538 "refl"
+    space/newline 538..539 "\n"
+concrete
+  module_header
+    name/ident 112..173
+  open_import anchor 308..312
+    module/ident 320..341
+  open_import anchor 342..346
+    module/ident 354..370
+  signature explicit anchor 372..375
+    name 372..375
+    type/arrow 378..397
+      domain/ident 378..381
+      codomain/arrow 386..397
+        domain/ident 386..389
+        codomain/ident 394..397
+  clause anchor 398..401
+    lhs/raw_app 398..411
+      argument/ident 398..401
+      argument/ident 402..406
+      argument/ident 410..411
+    rhs/ident 420..421
+  clause anchor 422..425
+    lhs/raw_app 422..438
+      argument/ident 422..425
+      argument/ident 426..427
+      argument/ident 434..438
+    rhs/ident 444..445
+  clause anchor 446..449
+    lhs/raw_app 446..465
+      argument/ident 446..449
+      argument/paren 450..457
+        body/raw_app 451..456
+          argument/ident 451..454
+          argument/ident 455..456
+      argument/paren 458..465
+        body/raw_app 459..464
+          argument/ident 459..462
+          argument/ident 463..464
+    rhs/raw_app 468..481
+      argument/ident 468..471
+      argument/paren 472..481
+        body/raw_app 473..480
+          argument/ident 473..476
+          argument/ident 477..478
+          argument/ident 479..480
+  signature explicit anchor 483..489
+    name 483..489
+    type/pi 492..522
+      binding explicit
+        name 493..494
+        type/ident 497..500
+      body/raw_app 506..522
+        argument/ident 506..509
+        argument/ident 510..511
+        argument/ident 512..516
+        argument/ident 517..520
+        argument/ident 521..522
+  clause anchor 523..529
+    lhs/raw_app 523..531
+      argument/ident 523..529
+      argument/ident 530..531
+    rhs/ident 534..538

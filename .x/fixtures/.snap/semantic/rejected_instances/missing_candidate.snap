@@ -1,0 +1,3 @@
+== rejected/instances/missing_candidate.agda
+exit 1
+rejected/instances/missing_candidate.agda:20:21: typing: No instance of type IsTrue false was found in scope.

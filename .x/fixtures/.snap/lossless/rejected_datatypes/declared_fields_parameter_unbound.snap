@@ -1,0 +1,67 @@
+== rejected/datatypes/declared_fields_parameter_unbound.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..311
+    comment/line_comment 0..76 "-- Pinned Agda 2.8.0 rejects this module with [ExpectedBindingForParameter]."
+    space/newline 76..77 "\n"
+    text/keyword 77..83 "module"
+    space/whitespace 83..84 " "
+    text/name 84..117 "declared_fields_parameter_unbound"
+    space/whitespace 117..118 " "
+    text/keyword 118..123 "where"
+    space/newline 123..124 "\n"
+    space/newline 124..125 "\n"
+    comment/line_comment 125..200 "-- The definition of a declared record must bind each of its parameters, by"
+    space/newline 200..201 "\n"
+    comment/line_comment 201..252 "-- a name or by `_`, even one that it does not use."
+    space/newline 252..253 "\n"
+    space/newline 253..254 "\n"
+    text/keyword 254..260 "record"
+    space/whitespace 260..261 " "
+    text/name 261..262 "R"
+    space/whitespace 262..263 " "
+    text/left_paren 263..264 "("
+    text/name 264..265 "A"
+    space/whitespace 265..266 " "
+    text/colon 266..267 ":"
+    space/whitespace 267..268 " "
+    text/name 268..271 "Set"
+    text/right_paren 271..272 ")"
+    space/whitespace 272..273 " "
+    text/colon 273..274 ":"
+    space/whitespace 274..275 " "
+    text/name 275..278 "Set"
+    space/newline 278..279 "\n"
+    space/newline 279..280 "\n"
+    text/keyword 280..286 "record"
+    space/whitespace 286..287 " "
+    text/name 287..288 "R"
+    space/whitespace 288..289 " "
+    text/keyword 289..294 "where"
+    space/newline 294..295 "\n"
+    space/whitespace 295..297 "  "
+    text/keyword 297..302 "field"
+    space/whitespace 302..303 " "
+    text/name 303..304 "x"
+    space/whitespace 304..305 " "
+    text/colon 305..306 ":"
+    space/whitespace 306..307 " "
+    text/name 307..310 "Set"
+    space/newline 310..311 "\n"
+concrete
+  module_header
+    name/ident 84..117
+  record anchor 254..260
+    name 261..262
+    binding explicit
+      name 264..265
+      type/ident 268..271
+    type/ident 275..278
+  record anchor 280..286
+    name 287..288
+    record_body
+      block field anchor 297..302
+        signature explicit anchor 303..304
+          name 303..304
+          type/ident 307..310

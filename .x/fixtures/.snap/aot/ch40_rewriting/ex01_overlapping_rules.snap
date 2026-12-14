@@ -1,0 +1,3 @@
+== features/ch40_rewriting/ex01_overlapping_rules.agda
+exit 1
+features/ch40_rewriting/ex01_overlapping_rules.agda:1:1: native: expected a top-level main

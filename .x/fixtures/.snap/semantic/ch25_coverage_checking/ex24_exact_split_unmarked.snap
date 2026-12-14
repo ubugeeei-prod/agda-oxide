@@ -1,0 +1,3 @@
+== features/ch25_coverage_checking/ex24_exact_split_unmarked.agda
+exit 1
+features/ch25_coverage_checking/ex24_exact_split_unmarked.agda:15:1: typing: [CoverageNoExactSplit] Exact splitting is enabled, but the following clauses could not be preserved as definitional equalities in the translation to a case tree\u{A}when checking the definition of same

@@ -1,0 +1,109 @@
+== features/ch27_positivity_checking/ex22_skip_only_marked.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..410
+    comment/line_comment 0..58 "-- feature: positivity_checking/no_positivity_check_pragma"
+    space/newline 58..59 "\n"
+    comment/line_comment 59..76 "-- expect: reject"
+    space/newline 76..77 "\n"
+    comment/line_comment 77..113 "-- agda-error: [NotStrictlyPositive]"
+    space/newline 113..114 "\n"
+    comment/line_comment 114..186 "-- The pragma covers only the definition (or block) it precedes; a later"
+    space/newline 186..187 "\n"
+    comment/line_comment 187..233 "-- independent negative type is still checked."
+    space/newline 233..234 "\n"
+    text/keyword 234..240 "module"
+    space/whitespace 240..241 " "
+    text/name 241..265 "ch27_positivity_checking"
+    text/dot 265..266 "."
+    text/name 266..287 "ex22_skip_only_marked"
+    space/whitespace 287..288 " "
+    text/keyword 288..293 "where"
+    space/newline 293..294 "\n"
+    space/newline 294..295 "\n"
+    comment/pragma 295..322 "{-# NO_POSITIVITY_CHECK #-}"
+    space/newline 322..323 "\n"
+    text/keyword 323..327 "data"
+    space/whitespace 327..328 " "
+    text/name 328..329 "D"
+    space/whitespace 329..330 " "
+    text/colon 330..331 ":"
+    space/whitespace 331..332 " "
+    text/name 332..335 "Set"
+    space/whitespace 335..336 " "
+    text/keyword 336..341 "where"
+    space/newline 341..342 "\n"
+    space/whitespace 342..344 "  "
+    text/name 344..347 "lam"
+    space/whitespace 347..348 " "
+    text/colon 348..349 ":"
+    space/whitespace 349..350 " "
+    text/left_paren 350..351 "("
+    text/name 351..352 "D"
+    space/whitespace 352..353 " "
+    text/arrow 353..356 "\xe2\x86\x92"
+    space/whitespace 356..357 " "
+    text/name 357..358 "D"
+    text/right_paren 358..359 ")"
+    space/whitespace 359..360 " "
+    text/arrow 360..363 "\xe2\x86\x92"
+    space/whitespace 363..364 " "
+    text/name 364..365 "D"
+    space/newline 365..366 "\n"
+    space/newline 366..367 "\n"
+    text/keyword 367..371 "data"
+    space/whitespace 371..372 " "
+    text/name 372..373 "E"
+    space/whitespace 373..374 " "
+    text/colon 374..375 ":"
+    space/whitespace 375..376 " "
+    text/name 376..379 "Set"
+    space/whitespace 379..380 " "
+    text/keyword 380..385 "where"
+    space/newline 385..386 "\n"
+    space/whitespace 386..388 "  "
+    text/name 388..391 "lam"
+    space/whitespace 391..392 " "
+    text/colon 392..393 ":"
+    space/whitespace 393..394 " "
+    text/left_paren 394..395 "("
+    text/name 395..396 "E"
+    space/whitespace 396..397 " "
+    text/arrow 397..400 "\xe2\x86\x92"
+    space/whitespace 400..401 " "
+    text/name 401..402 "E"
+    text/right_paren 402..403 ")"
+    space/whitespace 403..404 " "
+    text/arrow 404..407 "\xe2\x86\x92"
+    space/whitespace 407..408 " "
+    text/name 408..409 "E"
+    space/newline 409..410 "\n"
+concrete
+  module_header
+    name/ident 241..287
+  pragma anchor 295..322
+  data anchor 323..327
+    name 328..329
+    type/ident 332..335
+    constructors
+      signature explicit anchor 344..347
+        name 344..347
+        type/arrow 350..365
+          domain/paren 350..359
+            body/arrow 351..358
+              domain/ident 351..352
+              codomain/ident 357..358
+          codomain/ident 364..365
+  data anchor 367..371
+    name 372..373
+    type/ident 376..379
+    constructors
+      signature explicit anchor 388..391
+        name 388..391
+        type/arrow 394..409
+          domain/paren 394..403
+            body/arrow 395..402
+              domain/ident 395..396
+              codomain/ident 401..402
+          codomain/ident 408..409

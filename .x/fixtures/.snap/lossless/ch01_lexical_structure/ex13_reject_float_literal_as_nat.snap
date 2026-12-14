@@ -1,0 +1,73 @@
+== features/ch01_lexical_structure/ex13_reject_float_literal_as_nat.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..357
+    comment/line_comment 0..45 "-- feature: lexical_structure/literals/floats"
+    space/newline 45..46 "\n"
+    comment/line_comment 46..63 "-- expect: reject"
+    space/newline 63..64 "\n"
+    comment/line_comment 64..91 "-- agda-error: Float != Nat"
+    space/newline 91..92 "\n"
+    text/keyword 92..98 "module"
+    space/whitespace 98..99 " "
+    text/name 99..121 "ch01_lexical_structure"
+    text/dot 121..122 "."
+    text/name 122..154 "ex13_reject_float_literal_as_nat"
+    space/whitespace 154..155 " "
+    text/keyword 155..160 "where"
+    space/newline 160..161 "\n"
+    space/newline 161..162 "\n"
+    comment/line_comment 162..238 "-- Float literals always denote built-in floats and cannot be overloaded, so"
+    space/newline 238..239 "\n"
+    comment/line_comment 239..272 "-- `1.5` is not a natural number."
+    space/newline 272..273 "\n"
+    space/newline 273..274 "\n"
+    text/keyword 274..278 "open"
+    space/whitespace 278..279 " "
+    text/keyword 279..285 "import"
+    space/whitespace 285..286 " "
+    text/name 286..290 "Agda"
+    text/dot 290..291 "."
+    text/name 291..298 "Builtin"
+    text/dot 298..299 "."
+    text/name 299..302 "Nat"
+    space/newline 302..303 "\n"
+    text/keyword 303..307 "open"
+    space/whitespace 307..308 " "
+    text/keyword 308..314 "import"
+    space/whitespace 314..315 " "
+    text/name 315..319 "Agda"
+    text/dot 319..320 "."
+    text/name 320..327 "Builtin"
+    text/dot 327..328 "."
+    text/name 328..333 "Float"
+    space/newline 333..334 "\n"
+    space/newline 334..335 "\n"
+    text/name 335..339 "half"
+    space/whitespace 339..340 " "
+    text/colon 340..341 ":"
+    space/whitespace 341..342 " "
+    text/name 342..345 "Nat"
+    space/newline 345..346 "\n"
+    text/name 346..350 "half"
+    space/whitespace 350..351 " "
+    text/equals 351..352 "="
+    space/whitespace 352..353 " "
+    text/decimal 353..354 "1"
+    text/dot 354..355 "."
+    text/decimal 355..356 "5"
+    space/newline 356..357 "\n"
+concrete
+  module_header
+    name/ident 99..154
+  open_import anchor 274..278
+    module/ident 286..302
+  open_import anchor 303..307
+    module/ident 315..333
+  signature explicit anchor 335..339
+    name 335..339
+    type/ident 342..345
+  clause anchor 346..350
+    lhs/ident 346..350
+    rhs/float 353..356

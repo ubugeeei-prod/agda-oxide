@@ -1,0 +1,79 @@
+== features/ch07_function_definitions/ex04_reject_defined_function_match.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..383
+    comment/line_comment 0..45 "-- feature: function_definitions/general form"
+    space/newline 45..46 "\n"
+    comment/line_comment 46..63 "-- expect: reject"
+    space/newline 63..64 "\n"
+    comment/line_comment 64..126 "-- agda-error: Could not parse the left-hand side half (n + n)"
+    space/newline 126..127 "\n"
+    text/keyword 127..133 "module"
+    space/whitespace 133..134 " "
+    text/name 134..159 "ch07_function_definitions"
+    text/dot 159..160 "."
+    text/name 160..194 "ex04_reject_defined_function_match"
+    space/whitespace 194..195 " "
+    text/keyword 195..200 "where"
+    space/newline 200..201 "\n"
+    space/newline 201..202 "\n"
+    comment/line_comment 202..276 "-- Patterns consist only of constructors and variables; a defined function"
+    space/newline 276..277 "\n"
+    comment/line_comment 277..315 "-- such as `_+_` cannot be matched on."
+    space/newline 315..316 "\n"
+    space/newline 316..317 "\n"
+    text/keyword 317..321 "open"
+    space/whitespace 321..322 " "
+    text/keyword 322..328 "import"
+    space/whitespace 328..329 " "
+    text/name 329..333 "Agda"
+    text/dot 333..334 "."
+    text/name 334..341 "Builtin"
+    text/dot 341..342 "."
+    text/name 342..345 "Nat"
+    space/newline 345..346 "\n"
+    space/newline 346..347 "\n"
+    text/name 347..351 "half"
+    space/whitespace 351..352 " "
+    text/colon 352..353 ":"
+    space/whitespace 353..354 " "
+    text/name 354..357 "Nat"
+    space/whitespace 357..358 " "
+    text/arrow 358..361 "\xe2\x86\x92"
+    space/whitespace 361..362 " "
+    text/name 362..365 "Nat"
+    space/newline 365..366 "\n"
+    text/name 366..370 "half"
+    space/whitespace 370..371 " "
+    text/left_paren 371..372 "("
+    text/name 372..373 "n"
+    space/whitespace 373..374 " "
+    text/name 374..375 "+"
+    space/whitespace 375..376 " "
+    text/name 376..377 "n"
+    text/right_paren 377..378 ")"
+    space/whitespace 378..379 " "
+    text/equals 379..380 "="
+    space/whitespace 380..381 " "
+    text/name 381..382 "n"
+    space/newline 382..383 "\n"
+concrete
+  module_header
+    name/ident 134..194
+  open_import anchor 317..321
+    module/ident 329..345
+  signature explicit anchor 347..351
+    name 347..351
+    type/arrow 354..365
+      domain/ident 354..357
+      codomain/ident 362..365
+  clause anchor 366..370
+    lhs/raw_app 366..378
+      argument/ident 366..370
+      argument/paren 371..378
+        body/raw_app 372..377
+          argument/ident 372..373
+          argument/ident 374..375
+          argument/ident 376..377
+    rhs/ident 381..382

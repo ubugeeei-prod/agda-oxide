@@ -1,0 +1,3 @@
+== features/ch21_opaquedefinitions/ex12_reject_transparent_name.agda
+exit 1
+features/ch21_opaquedefinitions/ex12_reject_transparent_name.agda:16:13: typing: [UnfoldTransparentName] The name double, mentioned by an unfolding clause, does not belong to an opaque block. This has no effect.

@@ -1,0 +1,3 @@
+== features/ch01_lexical_structure/ex08_reject_operator_without_whitespace.agda
+exit 1
+features/ch01_lexical_structure/ex08_reject_operator_without_whitespace.agda:12:7: typing: not in scope: 1+2

@@ -1,0 +1,139 @@
+== rejected/stuck/no_eta.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..294
+    comment/line_comment 0..61 "-- Pinned Agda 2.8.0 rejects this module with [UnequalTerms]."
+    space/newline 61..62 "\n"
+    space/newline 62..63 "\n"
+    text/keyword 63..69 "module"
+    space/whitespace 69..70 " "
+    text/name 70..76 "no_eta"
+    space/whitespace 76..77 " "
+    text/keyword 77..82 "where"
+    space/newline 82..83 "\n"
+    space/newline 83..84 "\n"
+    text/keyword 84..88 "open"
+    space/whitespace 88..89 " "
+    text/keyword 89..95 "import"
+    space/whitespace 95..96 " "
+    text/name 96..100 "Agda"
+    text/dot 100..101 "."
+    text/name 101..108 "Builtin"
+    text/dot 108..109 "."
+    text/name 109..112 "Nat"
+    space/newline 112..113 "\n"
+    text/keyword 113..117 "open"
+    space/whitespace 117..118 " "
+    text/keyword 118..124 "import"
+    space/whitespace 124..125 " "
+    text/name 125..129 "Agda"
+    text/dot 129..130 "."
+    text/name 130..137 "Builtin"
+    text/dot 137..138 "."
+    text/name 138..146 "Equality"
+    space/newline 146..147 "\n"
+    space/newline 147..148 "\n"
+    text/keyword 148..154 "record"
+    space/whitespace 154..155 " "
+    text/name 155..159 "Cell"
+    space/whitespace 159..160 " "
+    text/colon 160..161 ":"
+    space/whitespace 161..162 " "
+    text/name 162..165 "Set"
+    space/whitespace 165..166 " "
+    text/keyword 166..171 "where"
+    space/newline 171..172 "\n"
+    space/whitespace 172..174 "  "
+    text/keyword 174..189 "no-eta-equality"
+    space/newline 189..190 "\n"
+    space/whitespace 190..192 "  "
+    text/keyword 192..203 "constructor"
+    space/whitespace 203..204 " "
+    text/name 204..208 "cell"
+    space/newline 208..209 "\n"
+    space/whitespace 209..211 "  "
+    text/keyword 211..216 "field"
+    space/newline 216..217 "\n"
+    space/whitespace 217..221 "    "
+    text/name 221..226 "value"
+    space/whitespace 226..227 " "
+    text/colon 227..228 ":"
+    space/whitespace 228..229 " "
+    text/name 229..232 "Nat"
+    space/newline 232..233 "\n"
+    space/newline 233..234 "\n"
+    text/name 234..237 "eta"
+    space/whitespace 237..238 " "
+    text/colon 238..239 ":"
+    space/whitespace 239..240 " "
+    text/left_paren 240..241 "("
+    text/name 241..242 "c"
+    space/whitespace 242..243 " "
+    text/colon 243..244 ":"
+    space/whitespace 244..245 " "
+    text/name 245..249 "Cell"
+    text/right_paren 249..250 ")"
+    space/whitespace 250..251 " "
+    text/arrow 251..254 "\xe2\x86\x92"
+    space/whitespace 254..255 " "
+    text/name 255..256 "c"
+    space/whitespace 256..257 " "
+    text/name 257..260 "\xe2\x89\xa1"
+    space/whitespace 260..261 " "
+    text/name 261..265 "cell"
+    space/whitespace 265..266 " "
+    text/left_paren 266..267 "("
+    text/name 267..271 "Cell"
+    text/dot 271..272 "."
+    text/name 272..277 "value"
+    space/whitespace 277..278 " "
+    text/name 278..279 "c"
+    text/right_paren 279..280 ")"
+    space/newline 280..281 "\n"
+    text/name 281..284 "eta"
+    space/whitespace 284..285 " "
+    text/name 285..286 "c"
+    space/whitespace 286..287 " "
+    text/equals 287..288 "="
+    space/whitespace 288..289 " "
+    text/name 289..293 "refl"
+    space/newline 293..294 "\n"
+concrete
+  module_header
+    name/ident 70..76
+  open_import anchor 84..88
+    module/ident 96..112
+  open_import anchor 113..117
+    module/ident 125..146
+  record anchor 148..154
+    name 155..159
+    type/ident 162..165
+    record_body
+      record_directive anchor 174..189
+        name 174..189
+      record_constructor anchor 192..203
+        name 204..208
+      block field anchor 211..216
+        signature explicit anchor 221..226
+          name 221..226
+          type/ident 229..232
+  signature explicit anchor 234..237
+    name 234..237
+    type/pi 240..280
+      binding explicit
+        name 241..242
+        type/ident 245..249
+      body/raw_app 255..280
+        argument/ident 255..256
+        argument/ident 257..260
+        argument/ident 261..265
+        argument/paren 266..280
+          body/raw_app 267..279
+            argument/ident 267..277
+            argument/ident 278..279
+  clause anchor 281..284
+    lhs/raw_app 281..286
+      argument/ident 281..284
+      argument/ident 285..286
+    rhs/ident 289..293

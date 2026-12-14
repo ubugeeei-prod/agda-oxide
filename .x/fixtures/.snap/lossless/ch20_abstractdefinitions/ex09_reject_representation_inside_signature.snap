@@ -1,0 +1,204 @@
+== features/ch20_abstractdefinitions/ex09_reject_representation_inside_signature.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..660
+    comment/line_comment 0..41 "-- feature: abstract_definitions/examples"
+    space/newline 41..42 "\n"
+    comment/line_comment 42..59 "-- expect: reject"
+    space/newline 59..60 "\n"
+    comment/line_comment 60..84 "-- agda-error: \xe2\x84\xa4 !=< ("
+    space/newline 84..85 "\n"
+    comment/line_comment 85..163 "-- note: adapted from the Agda user manual (abstract-definitions), MIT license"
+    space/newline 163..164 "\n"
+    text/keyword 164..170 "module"
+    space/whitespace 170..171 " "
+    text/name 171..195 "ch20_abstractdefinitions"
+    text/dot 195..196 "."
+    text/name 196..239 "ex09_reject_representation_inside_signature"
+    space/whitespace 239..240 " "
+    text/keyword 240..245 "where"
+    space/newline 245..246 "\n"
+    space/newline 246..247 "\n"
+    comment/line_comment 247..323 "-- Even inside an abstract block, `\xe2\x84\xa4` does not unfold in a type signature,"
+    space/newline 323..324 "\n"
+    comment/line_comment 324..382 "-- so `proj\xe2\x82\x81 x` for `x : \xe2\x84\xa4` does not type check there."
+    space/newline 382..383 "\n"
+    space/newline 383..384 "\n"
+    text/keyword 384..388 "open"
+    space/whitespace 388..389 " "
+    text/keyword 389..395 "import"
+    space/whitespace 395..396 " "
+    text/name 396..400 "Agda"
+    text/dot 400..401 "."
+    text/name 401..408 "Builtin"
+    text/dot 408..409 "."
+    text/name 409..412 "Nat"
+    space/newline 412..413 "\n"
+    text/keyword 413..417 "open"
+    space/whitespace 417..418 " "
+    text/keyword 418..424 "import"
+    space/whitespace 424..425 " "
+    text/name 425..429 "Agda"
+    text/dot 429..430 "."
+    text/name 430..437 "Builtin"
+    text/dot 437..438 "."
+    text/name 438..446 "Equality"
+    space/newline 446..447 "\n"
+    space/newline 447..448 "\n"
+    text/keyword 448..454 "record"
+    space/whitespace 454..455 " "
+    text/name 455..459 "_\xc3\x97_"
+    space/whitespace 459..460 " "
+    text/left_paren 460..461 "("
+    text/name 461..462 "A"
+    space/whitespace 462..463 " "
+    text/name 463..464 "B"
+    space/whitespace 464..465 " "
+    text/colon 465..466 ":"
+    space/whitespace 466..467 " "
+    text/name 467..470 "Set"
+    text/right_paren 470..471 ")"
+    space/whitespace 471..472 " "
+    text/colon 472..473 ":"
+    space/whitespace 473..474 " "
+    text/name 474..477 "Set"
+    space/whitespace 477..478 " "
+    text/keyword 478..483 "where"
+    space/newline 483..484 "\n"
+    space/whitespace 484..486 "  "
+    text/keyword 486..497 "constructor"
+    space/whitespace 497..498 " "
+    text/name 498..501 "_,_"
+    space/newline 501..502 "\n"
+    space/whitespace 502..504 "  "
+    text/keyword 504..509 "field"
+    space/newline 509..510 "\n"
+    space/whitespace 510..514 "    "
+    text/name 514..521 "proj\xe2\x82\x81"
+    space/whitespace 521..522 " "
+    text/colon 522..523 ":"
+    space/whitespace 523..524 " "
+    text/name 524..525 "A"
+    space/newline 525..526 "\n"
+    space/whitespace 526..530 "    "
+    text/name 530..537 "proj\xe2\x82\x82"
+    space/whitespace 537..538 " "
+    text/colon 538..539 ":"
+    space/whitespace 539..540 " "
+    text/name 540..541 "B"
+    space/newline 541..542 "\n"
+    space/newline 542..543 "\n"
+    text/keyword 543..547 "open"
+    space/whitespace 547..548 " "
+    text/name 548..552 "_\xc3\x97_"
+    space/newline 552..553 "\n"
+    space/newline 553..554 "\n"
+    text/keyword 554..562 "abstract"
+    space/newline 562..563 "\n"
+    space/whitespace 563..565 "  "
+    text/name 565..568 "\xe2\x84\xa4"
+    space/whitespace 568..569 " "
+    text/colon 569..570 ":"
+    space/whitespace 570..571 " "
+    text/name 571..574 "Set"
+    space/newline 574..575 "\n"
+    space/whitespace 575..577 "  "
+    text/name 577..580 "\xe2\x84\xa4"
+    space/whitespace 580..581 " "
+    text/equals 581..582 "="
+    space/whitespace 582..583 " "
+    text/name 583..586 "Nat"
+    space/whitespace 586..587 " "
+    text/name 587..589 "\xc3\x97"
+    space/whitespace 589..590 " "
+    text/name 590..593 "Nat"
+    space/newline 593..594 "\n"
+    space/newline 594..595 "\n"
+    space/whitespace 595..597 "  "
+    text/name 597..602 "shape"
+    space/whitespace 602..603 " "
+    text/colon 603..604 ":"
+    space/whitespace 604..605 " "
+    text/left_paren 605..606 "("
+    text/name 606..607 "x"
+    space/whitespace 607..608 " "
+    text/colon 608..609 ":"
+    space/whitespace 609..610 " "
+    text/name 610..613 "\xe2\x84\xa4"
+    text/right_paren 613..614 ")"
+    space/whitespace 614..615 " "
+    text/arrow 615..618 "\xe2\x86\x92"
+    space/whitespace 618..619 " "
+    text/name 619..626 "proj\xe2\x82\x81"
+    space/whitespace 626..627 " "
+    text/name 627..628 "x"
+    space/whitespace 628..629 " "
+    text/name 629..632 "\xe2\x89\xa1"
+    space/whitespace 632..633 " "
+    text/name 633..640 "proj\xe2\x82\x81"
+    space/whitespace 640..641 " "
+    text/name 641..642 "x"
+    space/newline 642..643 "\n"
+    space/whitespace 643..645 "  "
+    text/name 645..650 "shape"
+    space/whitespace 650..651 " "
+    text/name 651..652 "x"
+    space/whitespace 652..653 " "
+    text/equals 653..654 "="
+    space/whitespace 654..655 " "
+    text/name 655..659 "refl"
+    space/newline 659..660 "\n"
+concrete
+  module_header
+    name/ident 171..239
+  open_import anchor 384..388
+    module/ident 396..412
+  open_import anchor 413..417
+    module/ident 425..446
+  record anchor 448..454
+    name 455..459
+    binding explicit
+      name 461..462
+      name 463..464
+      type/ident 467..470
+    type/ident 474..477
+    record_body
+      record_constructor anchor 486..497
+        name 498..501
+      block field anchor 504..509
+        signature explicit anchor 514..521
+          name 514..521
+          type/ident 524..525
+        signature explicit anchor 530..537
+          name 530..537
+          type/ident 540..541
+  open anchor 543..547
+    module/ident 548..552
+  block abstract anchor 554..562
+    signature explicit anchor 565..568
+      name 565..568
+      type/ident 571..574
+    clause anchor 577..580
+      lhs/ident 577..580
+      rhs/raw_app 583..593
+        argument/ident 583..586
+        argument/ident 587..589
+        argument/ident 590..593
+    signature explicit anchor 597..602
+      name 597..602
+      type/pi 605..642
+        binding explicit
+          name 606..607
+          type/ident 610..613
+        body/raw_app 619..642
+          argument/ident 619..626
+          argument/ident 627..628
+          argument/ident 629..632
+          argument/ident 633..640
+          argument/ident 641..642
+    clause anchor 645..650
+      lhs/raw_app 645..652
+        argument/ident 645..650
+        argument/ident 651..652
+      rhs/ident 655..659

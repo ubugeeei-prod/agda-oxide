@@ -1,0 +1,3 @@
+== features/ch09_recordtypes/ex22_recordmodule_opened_on_value.agda
+exit 1
+features/ch09_recordtypes/ex22_recordmodule_opened_on_value.agda:1:1: native: expected a top-level main

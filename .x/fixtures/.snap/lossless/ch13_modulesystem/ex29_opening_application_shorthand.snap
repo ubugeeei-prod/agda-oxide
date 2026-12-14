@@ -1,0 +1,193 @@
+== features/ch13_modulesystem/ex29_opening_application_shorthand.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..521
+    comment/line_comment 0..44 "-- feature: module_system/module_application"
+    space/newline 44..45 "\n"
+    comment/line_comment 45..62 "-- expect: accept"
+    space/newline 62..63 "\n"
+    text/keyword 63..69 "module"
+    space/whitespace 69..70 " "
+    text/name 70..87 "ch13_modulesystem"
+    text/dot 87..88 "."
+    text/name 88..122 "ex29_opening_application_shorthand"
+    space/whitespace 122..123 " "
+    text/keyword 123..128 "where"
+    space/newline 128..129 "\n"
+    space/newline 129..130 "\n"
+    comment/line_comment 130..208 "-- `open module M1 \xce\x94 = M2 terms mods` abbreviates the application followed by"
+    space/newline 208..209 "\n"
+    comment/line_comment 209..222 "-- `open M1`."
+    space/newline 222..223 "\n"
+    space/newline 223..224 "\n"
+    text/keyword 224..228 "open"
+    space/whitespace 228..229 " "
+    text/keyword 229..235 "import"
+    space/whitespace 235..236 " "
+    text/name 236..240 "Agda"
+    text/dot 240..241 "."
+    text/name 241..248 "Builtin"
+    text/dot 248..249 "."
+    text/name 249..252 "Nat"
+    space/newline 252..253 "\n"
+    text/keyword 253..257 "open"
+    space/whitespace 257..258 " "
+    text/keyword 258..264 "import"
+    space/whitespace 264..265 " "
+    text/name 265..269 "Agda"
+    text/dot 269..270 "."
+    text/name 270..277 "Builtin"
+    text/dot 277..278 "."
+    text/name 278..286 "Equality"
+    space/newline 286..287 "\n"
+    space/newline 287..288 "\n"
+    text/keyword 288..294 "module"
+    space/whitespace 294..295 " "
+    text/name 295..300 "Shift"
+    space/whitespace 300..301 " "
+    text/left_paren 301..302 "("
+    text/name 302..308 "offset"
+    space/whitespace 308..309 " "
+    text/colon 309..310 ":"
+    space/whitespace 310..311 " "
+    text/name 311..314 "Nat"
+    text/right_paren 314..315 ")"
+    space/whitespace 315..316 " "
+    text/keyword 316..321 "where"
+    space/newline 321..322 "\n"
+    space/whitespace 322..324 "  "
+    text/name 324..329 "shift"
+    space/whitespace 329..330 " "
+    text/colon 330..331 ":"
+    space/whitespace 331..332 " "
+    text/name 332..335 "Nat"
+    space/whitespace 335..336 " "
+    text/arrow 336..339 "\xe2\x86\x92"
+    space/whitespace 339..340 " "
+    text/name 340..343 "Nat"
+    space/newline 343..344 "\n"
+    space/whitespace 344..346 "  "
+    text/name 346..351 "shift"
+    space/whitespace 351..352 " "
+    text/name 352..353 "n"
+    space/whitespace 353..354 " "
+    text/equals 354..355 "="
+    space/whitespace 355..356 " "
+    text/name 356..357 "n"
+    space/whitespace 357..358 " "
+    text/name 358..359 "+"
+    space/whitespace 359..360 " "
+    text/name 360..366 "offset"
+    space/newline 366..367 "\n"
+    space/newline 367..368 "\n"
+    text/keyword 368..372 "open"
+    space/whitespace 372..373 " "
+    text/keyword 373..379 "module"
+    space/whitespace 379..380 " "
+    text/name 380..390 "ShiftByTen"
+    space/whitespace 390..391 " "
+    text/equals 391..392 "="
+    space/whitespace 392..393 " "
+    text/name 393..398 "Shift"
+    space/whitespace 398..399 " "
+    text/decimal 399..401 "10"
+    space/whitespace 401..402 " "
+    text/keyword 402..407 "using"
+    space/whitespace 407..408 " "
+    text/left_paren 408..409 "("
+    text/name 409..414 "shift"
+    text/right_paren 414..415 ")"
+    space/newline 415..416 "\n"
+    space/newline 416..417 "\n"
+    text/name 417..423 "opened"
+    space/whitespace 423..424 " "
+    text/colon 424..425 ":"
+    space/whitespace 425..426 " "
+    text/name 426..431 "shift"
+    space/whitespace 431..432 " "
+    text/decimal 432..433 "1"
+    space/whitespace 433..434 " "
+    text/name 434..437 "\xe2\x89\xa1"
+    space/whitespace 437..438 " "
+    text/decimal 438..440 "11"
+    space/newline 440..441 "\n"
+    text/name 441..447 "opened"
+    space/whitespace 447..448 " "
+    text/equals 448..449 "="
+    space/whitespace 449..450 " "
+    text/name 450..454 "refl"
+    space/newline 454..455 "\n"
+    space/newline 455..456 "\n"
+    text/name 456..470 "stillQualified"
+    space/whitespace 470..471 " "
+    text/colon 471..472 ":"
+    space/whitespace 472..473 " "
+    text/name 473..483 "ShiftByTen"
+    text/dot 483..484 "."
+    text/name 484..489 "shift"
+    space/whitespace 489..490 " "
+    text/decimal 490..491 "2"
+    space/whitespace 491..492 " "
+    text/name 492..495 "\xe2\x89\xa1"
+    space/whitespace 495..496 " "
+    text/decimal 496..498 "12"
+    space/newline 498..499 "\n"
+    text/name 499..513 "stillQualified"
+    space/whitespace 513..514 " "
+    text/equals 514..515 "="
+    space/whitespace 515..516 " "
+    text/name 516..520 "refl"
+    space/newline 520..521 "\n"
+concrete
+  module_header
+    name/ident 70..122
+  open_import anchor 224..228
+    module/ident 236..252
+  open_import anchor 253..257
+    module/ident 265..286
+  module anchor 288..294
+    name/ident 295..300
+    binding explicit
+      name 302..308
+      type/ident 311..314
+    signature explicit anchor 324..329
+      name 324..329
+      type/arrow 332..343
+        domain/ident 332..335
+        codomain/ident 340..343
+    clause anchor 346..351
+      lhs/raw_app 346..353
+        argument/ident 346..351
+        argument/ident 352..353
+      rhs/raw_app 356..366
+        argument/ident 356..357
+        argument/ident 358..359
+        argument/ident 360..366
+  open_module_alias anchor 368..372
+    name 380..390
+    target/raw_app 393..401
+      argument/ident 393..398
+      argument/literal 399..401
+    using
+      name 409..414
+  signature explicit anchor 417..423
+    name 417..423
+    type/raw_app 426..440
+      argument/ident 426..431
+      argument/literal 432..433
+      argument/ident 434..437
+      argument/literal 438..440
+  clause anchor 441..447
+    lhs/ident 441..447
+    rhs/ident 450..454
+  signature explicit anchor 456..470
+    name 456..470
+    type/raw_app 473..498
+      argument/ident 473..489
+      argument/literal 490..491
+      argument/ident 492..495
+      argument/literal 496..498
+  clause anchor 499..513
+    lhs/ident 499..513
+    rhs/ident 516..520

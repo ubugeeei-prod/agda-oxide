@@ -1,0 +1,3 @@
+== features/ch29_sort_system/ex05_setomega_not_polymorphic.agda
+exit 1
+features/ch29_sort_system/ex05_setomega_not_polymorphic.agda:10:18: typing: a sort takes at most one explicit level argument

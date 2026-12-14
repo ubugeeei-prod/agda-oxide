@@ -1,0 +1,3 @@
+== features/ch39_lossy_unification/ex08_bit_vectors_default.agda
+exit 1
+features/ch39_lossy_unification/ex08_bit_vectors_default.agda:30:7: typing: unsolved metavariable: this implicit argument cannot be inferred

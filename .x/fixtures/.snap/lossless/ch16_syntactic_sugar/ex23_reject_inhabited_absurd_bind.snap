@@ -1,0 +1,148 @@
+== features/ch16_syntactic_sugar/ex23_reject_inhabited_absurd_bind.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..398
+    comment/line_comment 0..50 "-- feature: syntactic_sugar/do_notation/desugaring"
+    space/newline 50..51 "\n"
+    comment/line_comment 51..68 "-- expect: reject"
+    space/newline 68..69 "\n"
+    comment/line_comment 69..99 "-- agda-error: should be empty"
+    space/newline 99..100 "\n"
+    text/keyword 100..106 "module"
+    space/whitespace 106..107 " "
+    text/name 107..127 "ch16_syntactic_sugar"
+    text/dot 127..128 "."
+    text/name 128..161 "ex23_reject_inhabited_absurd_bind"
+    space/whitespace 161..162 " "
+    text/keyword 162..167 "where"
+    space/newline 167..168 "\n"
+    space/newline 168..169 "\n"
+    comment/line_comment 169..238 "-- Finishing a block with an absurd bind is allowed only if the bound"
+    space/newline 238..239 "\n"
+    comment/line_comment 239..265 "-- type has no inhabitant."
+    space/newline 265..266 "\n"
+    space/newline 266..267 "\n"
+    text/keyword 267..271 "open"
+    space/whitespace 271..272 " "
+    text/keyword 272..278 "import"
+    space/whitespace 278..279 " "
+    text/name 279..283 "Agda"
+    text/dot 283..284 "."
+    text/name 284..291 "Builtin"
+    text/dot 291..292 "."
+    text/name 292..295 "Nat"
+    space/newline 295..296 "\n"
+    space/newline 296..297 "\n"
+    text/name 297..302 "_>>=_"
+    space/whitespace 302..303 " "
+    text/colon 303..304 ":"
+    space/whitespace 304..305 " "
+    text/left_brace 305..306 "{"
+    text/name 306..307 "A"
+    space/whitespace 307..308 " "
+    text/name 308..309 "B"
+    space/whitespace 309..310 " "
+    text/colon 310..311 ":"
+    space/whitespace 311..312 " "
+    text/name 312..315 "Set"
+    text/right_brace 315..316 "}"
+    space/whitespace 316..317 " "
+    text/arrow 317..320 "\xe2\x86\x92"
+    space/whitespace 320..321 " "
+    text/name 321..322 "A"
+    space/whitespace 322..323 " "
+    text/arrow 323..326 "\xe2\x86\x92"
+    space/whitespace 326..327 " "
+    text/left_paren 327..328 "("
+    text/name 328..329 "A"
+    space/whitespace 329..330 " "
+    text/arrow 330..333 "\xe2\x86\x92"
+    space/whitespace 333..334 " "
+    text/name 334..335 "B"
+    text/right_paren 335..336 ")"
+    space/whitespace 336..337 " "
+    text/arrow 337..340 "\xe2\x86\x92"
+    space/whitespace 340..341 " "
+    text/name 341..342 "B"
+    space/newline 342..343 "\n"
+    text/name 343..344 "x"
+    space/whitespace 344..345 " "
+    text/name 345..348 ">>="
+    space/whitespace 348..349 " "
+    text/name 349..350 "k"
+    space/whitespace 350..351 " "
+    text/equals 351..352 "="
+    space/whitespace 352..353 " "
+    text/name 353..354 "k"
+    space/whitespace 354..355 " "
+    text/name 355..356 "x"
+    space/newline 356..357 "\n"
+    space/newline 357..358 "\n"
+    text/name 358..361 "bad"
+    space/whitespace 361..362 " "
+    text/colon 362..363 ":"
+    space/whitespace 363..364 " "
+    text/name 364..367 "Nat"
+    space/whitespace 367..368 " "
+    text/arrow 368..371 "\xe2\x86\x92"
+    space/whitespace 371..372 " "
+    text/name 372..375 "Nat"
+    space/newline 375..376 "\n"
+    text/name 376..379 "bad"
+    space/whitespace 379..380 " "
+    text/name 380..381 "n"
+    space/whitespace 381..382 " "
+    text/equals 382..383 "="
+    space/whitespace 383..384 " "
+    text/keyword 384..386 "do"
+    space/newline 386..387 "\n"
+    space/whitespace 387..389 "  "
+    text/left_paren 389..390 "("
+    text/right_paren 390..391 ")"
+    space/whitespace 391..392 " "
+    text/name 392..395 "\xe2\x86\x90"
+    space/whitespace 395..396 " "
+    text/name 396..397 "n"
+    space/newline 397..398 "\n"
+concrete
+  module_header
+    name/ident 107..161
+  open_import anchor 267..271
+    module/ident 279..295
+  signature explicit anchor 297..302
+    name 297..302
+    type/pi 305..342
+      binding implicit
+        name 306..307
+        name 308..309
+        type/ident 312..315
+      body/arrow 321..342
+        domain/ident 321..322
+        codomain/arrow 327..342
+          domain/paren 327..336
+            body/arrow 328..335
+              domain/ident 328..329
+              codomain/ident 334..335
+          codomain/ident 341..342
+  clause anchor 343..344
+    lhs/raw_app 343..350
+      argument/ident 343..344
+      argument/ident 345..348
+      argument/ident 349..350
+    rhs/raw_app 353..356
+      argument/ident 353..354
+      argument/ident 355..356
+  signature explicit anchor 358..361
+    name 358..361
+    type/arrow 364..375
+      domain/ident 364..367
+      codomain/ident 372..375
+  clause anchor 376..379
+    lhs/raw_app 376..381
+      argument/ident 376..379
+      argument/ident 380..381
+    rhs/do 384..397
+      match/absurd 389..391
+        arrow 392..395
+        value/ident 396..397

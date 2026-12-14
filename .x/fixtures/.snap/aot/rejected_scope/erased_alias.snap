@@ -1,0 +1,3 @@
+== rejected/scope/erased_alias.agda
+exit 1
+rejected/scope/erased_alias.agda:17:7: typing: [DefinitionIsErased] Identifier Erased.Alias.value is declared erased, so it cannot be used here

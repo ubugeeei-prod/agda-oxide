@@ -1,0 +1,115 @@
+== features/ch05_implicit_arguments/ex05_reject_braces_for_explicit.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..413
+    comment/line_comment 0..56 "-- feature: implicit_arguments/giving implicit arguments"
+    space/newline 56..57 "\n"
+    comment/line_comment 57..74 "-- expect: reject"
+    space/newline 74..75 "\n"
+    comment/line_comment 75..153 "-- agda-error: Found an implicit application where an explicit application was"
+    space/newline 153..154 "\n"
+    text/keyword 154..160 "module"
+    space/whitespace 160..161 " "
+    text/name 161..184 "ch05_implicit_arguments"
+    text/dot 184..185 "."
+    text/name 185..216 "ex05_reject_braces_for_explicit"
+    space/whitespace 216..217 " "
+    text/keyword 217..222 "where"
+    space/newline 222..223 "\n"
+    space/newline 223..224 "\n"
+    comment/line_comment 224..291 "-- Braces can only supply an implicit argument; `id` takes its type"
+    space/newline 291..292 "\n"
+    comment/line_comment 292..315 "-- argument explicitly."
+    space/newline 315..316 "\n"
+    space/newline 316..317 "\n"
+    text/keyword 317..321 "open"
+    space/whitespace 321..322 " "
+    text/keyword 322..328 "import"
+    space/whitespace 328..329 " "
+    text/name 329..333 "Agda"
+    text/dot 333..334 "."
+    text/name 334..341 "Builtin"
+    text/dot 341..342 "."
+    text/name 342..345 "Nat"
+    space/newline 345..346 "\n"
+    space/newline 346..347 "\n"
+    text/name 347..349 "id"
+    space/whitespace 349..350 " "
+    text/colon 350..351 ":"
+    space/whitespace 351..352 " "
+    text/left_paren 352..353 "("
+    text/name 353..354 "A"
+    space/whitespace 354..355 " "
+    text/colon 355..356 ":"
+    space/whitespace 356..357 " "
+    text/name 357..360 "Set"
+    text/right_paren 360..361 ")"
+    space/whitespace 361..362 " "
+    text/arrow 362..365 "\xe2\x86\x92"
+    space/whitespace 365..366 " "
+    text/name 366..367 "A"
+    space/whitespace 367..368 " "
+    text/arrow 368..371 "\xe2\x86\x92"
+    space/whitespace 371..372 " "
+    text/name 372..373 "A"
+    space/newline 373..374 "\n"
+    text/name 374..376 "id"
+    space/whitespace 376..377 " "
+    text/name 377..378 "A"
+    space/whitespace 378..379 " "
+    text/name 379..380 "x"
+    space/whitespace 380..381 " "
+    text/equals 381..382 "="
+    space/whitespace 382..383 " "
+    text/name 383..384 "x"
+    space/newline 384..385 "\n"
+    space/newline 385..386 "\n"
+    text/name 386..389 "one"
+    space/whitespace 389..390 " "
+    text/colon 390..391 ":"
+    space/whitespace 391..392 " "
+    text/name 392..395 "Nat"
+    space/newline 395..396 "\n"
+    text/name 396..399 "one"
+    space/whitespace 399..400 " "
+    text/equals 400..401 "="
+    space/whitespace 401..402 " "
+    text/name 402..404 "id"
+    space/whitespace 404..405 " "
+    text/left_brace 405..406 "{"
+    text/name 406..409 "Nat"
+    text/right_brace 409..410 "}"
+    space/whitespace 410..411 " "
+    text/decimal 411..412 "1"
+    space/newline 412..413 "\n"
+concrete
+  module_header
+    name/ident 161..216
+  open_import anchor 317..321
+    module/ident 329..345
+  signature explicit anchor 347..349
+    name 347..349
+    type/pi 352..373
+      binding explicit
+        name 353..354
+        type/ident 357..360
+      body/arrow 366..373
+        domain/ident 366..367
+        codomain/ident 372..373
+  clause anchor 374..376
+    lhs/raw_app 374..380
+      argument/ident 374..376
+      argument/ident 377..378
+      argument/ident 379..380
+    rhs/ident 383..384
+  signature explicit anchor 386..389
+    name 386..389
+    type/ident 392..395
+  clause anchor 396..399
+    lhs/ident 396..399
+    rhs/raw_app 402..412
+      argument/ident 402..404
+      argument/braces 405..410
+        body/ident 406..409
+      argument/literal 411..412

@@ -1,0 +1,3 @@
+== features/ch27_positivity_checking/ex23_skip_under_safe.agda
+exit 1
+features/ch27_positivity_checking/ex23_skip_under_safe.agda:10:1: typing: [SafeFlagNoPositivityCheck] Cannot use NO_POSITIVITY_CHECK pragma with safe flag.

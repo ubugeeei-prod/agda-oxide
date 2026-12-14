@@ -1,0 +1,143 @@
+== features/ch14_mixfix_operators/ex16_reject_mixed_associativity.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..428
+    comment/line_comment 0..42 "-- feature: mixfix_operators/associativity"
+    space/newline 42..43 "\n"
+    comment/line_comment 43..60 "-- expect: reject"
+    space/newline 60..61 "\n"
+    comment/line_comment 61..121 "-- agda-error: Could not parse the application a \xe2\x8a\x95 b \xe2\x8a\x97 c"
+    space/newline 121..122 "\n"
+    text/keyword 122..128 "module"
+    space/whitespace 128..129 " "
+    text/name 129..150 "ch14_mixfix_operators"
+    text/dot 150..151 "."
+    text/name 151..182 "ex16_reject_mixed_associativity"
+    space/whitespace 182..183 " "
+    text/keyword 183..188 "where"
+    space/newline 188..189 "\n"
+    space/newline 189..190 "\n"
+    comment/line_comment 190..264 "-- Left- and right-associative operators at the same level cannot be mixed"
+    space/newline 264..265 "\n"
+    comment/line_comment 265..288 "-- without parentheses."
+    space/newline 288..289 "\n"
+    space/newline 289..290 "\n"
+    text/keyword 290..299 "postulate"
+    space/newline 299..300 "\n"
+    space/whitespace 300..302 "  "
+    text/name 302..303 "B"
+    space/whitespace 303..304 " "
+    text/colon 304..305 ":"
+    space/whitespace 305..306 " "
+    text/name 306..309 "Set"
+    space/newline 309..310 "\n"
+    space/whitespace 310..312 "  "
+    text/name 312..317 "_\xe2\x8a\x95_"
+    space/whitespace 317..318 " "
+    text/name 318..323 "_\xe2\x8a\x97_"
+    space/whitespace 323..324 " "
+    text/colon 324..325 ":"
+    space/whitespace 325..326 " "
+    text/name 326..327 "B"
+    space/whitespace 327..328 " "
+    text/arrow 328..331 "\xe2\x86\x92"
+    space/whitespace 331..332 " "
+    text/name 332..333 "B"
+    space/whitespace 333..334 " "
+    text/arrow 334..337 "\xe2\x86\x92"
+    space/whitespace 337..338 " "
+    text/name 338..339 "B"
+    space/newline 339..340 "\n"
+    space/newline 340..341 "\n"
+    text/keyword 341..347 "infixl"
+    space/whitespace 347..348 " "
+    text/decimal 348..349 "5"
+    space/whitespace 349..350 " "
+    text/name 350..355 "_\xe2\x8a\x95_"
+    space/newline 355..356 "\n"
+    text/keyword 356..362 "infixr"
+    space/whitespace 362..363 " "
+    text/decimal 363..364 "5"
+    space/whitespace 364..365 " "
+    text/name 365..370 "_\xe2\x8a\x97_"
+    space/newline 370..371 "\n"
+    space/newline 371..372 "\n"
+    text/name 372..377 "mixed"
+    space/whitespace 377..378 " "
+    text/colon 378..379 ":"
+    space/whitespace 379..380 " "
+    text/name 380..381 "B"
+    space/whitespace 381..382 " "
+    text/arrow 382..385 "\xe2\x86\x92"
+    space/whitespace 385..386 " "
+    text/name 386..387 "B"
+    space/whitespace 387..388 " "
+    text/arrow 388..391 "\xe2\x86\x92"
+    space/whitespace 391..392 " "
+    text/name 392..393 "B"
+    space/whitespace 393..394 " "
+    text/arrow 394..397 "\xe2\x86\x92"
+    space/whitespace 397..398 " "
+    text/name 398..399 "B"
+    space/newline 399..400 "\n"
+    text/name 400..405 "mixed"
+    space/whitespace 405..406 " "
+    text/name 406..407 "a"
+    space/whitespace 407..408 " "
+    text/name 408..409 "b"
+    space/whitespace 409..410 " "
+    text/name 410..411 "c"
+    space/whitespace 411..412 " "
+    text/equals 412..413 "="
+    space/whitespace 413..414 " "
+    text/name 414..415 "a"
+    space/whitespace 415..416 " "
+    text/name 416..419 "\xe2\x8a\x95"
+    space/whitespace 419..420 " "
+    text/name 420..421 "b"
+    space/whitespace 421..422 " "
+    text/name 422..425 "\xe2\x8a\x97"
+    space/whitespace 425..426 " "
+    text/name 426..427 "c"
+    space/newline 427..428 "\n"
+concrete
+  module_header
+    name/ident 129..182
+  block postulate anchor 290..299
+    signature explicit anchor 302..303
+      name 302..303
+      type/ident 306..309
+    signature explicit anchor 312..317
+      name 312..317
+      name 318..323
+      type/arrow 326..339
+        domain/ident 326..327
+        codomain/arrow 332..339
+          domain/ident 332..333
+          codomain/ident 338..339
+  fixity left 5 anchor 341..347
+    name 350..355
+  fixity right 5 anchor 356..362
+    name 365..370
+  signature explicit anchor 372..377
+    name 372..377
+    type/arrow 380..399
+      domain/ident 380..381
+      codomain/arrow 386..399
+        domain/ident 386..387
+        codomain/arrow 392..399
+          domain/ident 392..393
+          codomain/ident 398..399
+  clause anchor 400..405
+    lhs/raw_app 400..411
+      argument/ident 400..405
+      argument/ident 406..407
+      argument/ident 408..409
+      argument/ident 410..411
+    rhs/raw_app 414..427
+      argument/ident 414..415
+      argument/ident 416..419
+      argument/ident 420..421
+      argument/ident 422..425
+      argument/ident 426..427

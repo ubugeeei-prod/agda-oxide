@@ -1,0 +1,212 @@
+== features/ch05_implicit_arguments/ex12_labelled_binding.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..570
+    comment/line_comment 0..46 "-- feature: implicit_arguments/named arguments"
+    space/newline 46..47 "\n"
+    comment/line_comment 47..64 "-- expect: accept"
+    space/newline 64..65 "\n"
+    comment/line_comment 65..151 "-- note: adapted from the Agda user manual (implicit-arguments.lagda.rst), MIT license"
+    space/newline 151..152 "\n"
+    comment/line_comment 152..210 "-- note: Copyright (c) 2005-2025 remains with the authors."
+    space/newline 210..211 "\n"
+    text/keyword 211..217 "module"
+    space/whitespace 217..218 " "
+    text/name 218..241 "ch05_implicit_arguments"
+    text/dot 241..242 "."
+    text/name 242..263 "ex12_labelled_binding"
+    space/whitespace 263..264 " "
+    text/keyword 264..269 "where"
+    space/newline 269..270 "\n"
+    space/newline 270..271 "\n"
+    comment/line_comment 271..343 "-- `{A = X : Set}` separates the label `A`, used to give the argument by"
+    space/newline 343..344 "\n"
+    comment/line_comment 344..405 "-- name, from the variable `X` bound in the rest of the type."
+    space/newline 405..406 "\n"
+    space/newline 406..407 "\n"
+    text/name 407..409 "id"
+    space/whitespace 409..410 " "
+    text/colon 410..411 ":"
+    space/whitespace 411..412 " "
+    text/left_brace 412..413 "{"
+    text/name 413..414 "A"
+    space/whitespace 414..415 " "
+    text/equals 415..416 "="
+    space/whitespace 416..417 " "
+    text/name 417..418 "X"
+    space/whitespace 418..419 " "
+    text/colon 419..420 ":"
+    space/whitespace 420..421 " "
+    text/name 421..424 "Set"
+    text/right_brace 424..425 "}"
+    space/whitespace 425..426 " "
+    text/arrow 426..429 "\xe2\x86\x92"
+    space/whitespace 429..430 " "
+    text/name 430..431 "X"
+    space/whitespace 431..432 " "
+    text/arrow 432..435 "\xe2\x86\x92"
+    space/whitespace 435..436 " "
+    text/name 436..437 "X"
+    space/newline 437..438 "\n"
+    text/name 438..440 "id"
+    space/whitespace 440..441 " "
+    text/name 441..442 "x"
+    space/whitespace 442..443 " "
+    text/equals 443..444 "="
+    space/whitespace 444..445 " "
+    text/name 445..446 "x"
+    space/newline 446..447 "\n"
+    space/newline 447..448 "\n"
+    text/name 448..454 "use-id"
+    space/whitespace 454..455 " "
+    text/colon 455..456 ":"
+    space/whitespace 456..457 " "
+    text/left_paren 457..458 "("
+    text/name 458..459 "Y"
+    space/whitespace 459..460 " "
+    text/colon 460..461 ":"
+    space/whitespace 461..462 " "
+    text/name 462..465 "Set"
+    text/right_paren 465..466 ")"
+    space/whitespace 466..467 " "
+    text/arrow 467..470 "\xe2\x86\x92"
+    space/whitespace 470..471 " "
+    text/name 471..472 "Y"
+    space/whitespace 472..473 " "
+    text/arrow 473..476 "\xe2\x86\x92"
+    space/whitespace 476..477 " "
+    text/name 477..478 "Y"
+    space/newline 478..479 "\n"
+    text/name 479..485 "use-id"
+    space/whitespace 485..486 " "
+    text/name 486..487 "Y"
+    space/whitespace 487..488 " "
+    text/equals 488..489 "="
+    space/whitespace 489..490 " "
+    text/name 490..492 "id"
+    space/whitespace 492..493 " "
+    text/left_brace 493..494 "{"
+    text/name 494..495 "A"
+    space/whitespace 495..496 " "
+    text/equals 496..497 "="
+    space/whitespace 497..498 " "
+    text/name 498..499 "Y"
+    text/right_brace 499..500 "}"
+    space/newline 500..501 "\n"
+    space/newline 501..502 "\n"
+    text/name 502..507 "const"
+    space/whitespace 507..508 " "
+    text/colon 508..509 ":"
+    space/whitespace 509..510 " "
+    text/left_brace 510..511 "{"
+    text/name 511..512 "A"
+    space/whitespace 512..513 " "
+    text/equals 513..514 "="
+    space/whitespace 514..515 " "
+    text/name 515..516 "X"
+    space/whitespace 516..517 " "
+    text/colon 517..518 ":"
+    space/whitespace 518..519 " "
+    text/name 519..522 "Set"
+    text/right_brace 522..523 "}"
+    space/whitespace 523..524 " "
+    text/left_brace 524..525 "{"
+    text/name 525..526 "B"
+    space/whitespace 526..527 " "
+    text/equals 527..528 "="
+    space/whitespace 528..529 " "
+    text/name 529..530 "Y"
+    space/whitespace 530..531 " "
+    text/colon 531..532 ":"
+    space/whitespace 532..533 " "
+    text/name 533..536 "Set"
+    text/right_brace 536..537 "}"
+    space/whitespace 537..538 " "
+    text/arrow 538..541 "\xe2\x86\x92"
+    space/whitespace 541..542 " "
+    text/name 542..543 "X"
+    space/whitespace 543..544 " "
+    text/arrow 544..547 "\xe2\x86\x92"
+    space/whitespace 547..548 " "
+    text/name 548..549 "Y"
+    space/whitespace 549..550 " "
+    text/arrow 550..553 "\xe2\x86\x92"
+    space/whitespace 553..554 " "
+    text/name 554..555 "X"
+    space/newline 555..556 "\n"
+    text/name 556..561 "const"
+    space/whitespace 561..562 " "
+    text/name 562..563 "x"
+    space/whitespace 563..564 " "
+    text/name 564..565 "y"
+    space/whitespace 565..566 " "
+    text/equals 566..567 "="
+    space/whitespace 567..568 " "
+    text/name 568..569 "x"
+    space/newline 569..570 "\n"
+concrete
+  module_header
+    name/ident 218..263
+  signature explicit anchor 407..409
+    name 407..409
+    type/pi 412..437
+      binding implicit
+        name 417..418
+        pattern/named 413..418
+          name 413..414
+          value/ident 417..418
+        type/ident 421..424
+      body/arrow 430..437
+        domain/ident 430..431
+        codomain/ident 436..437
+  clause anchor 438..440
+    lhs/raw_app 438..442
+      argument/ident 438..440
+      argument/ident 441..442
+    rhs/ident 445..446
+  signature explicit anchor 448..454
+    name 448..454
+    type/pi 457..478
+      binding explicit
+        name 458..459
+        type/ident 462..465
+      body/arrow 471..478
+        domain/ident 471..472
+        codomain/ident 477..478
+  clause anchor 479..485
+    lhs/raw_app 479..487
+      argument/ident 479..485
+      argument/ident 486..487
+    rhs/raw_app 490..500
+      argument/ident 490..492
+      argument/braces 493..500
+        body/named 494..499
+          name 494..495
+          value/ident 498..499
+  signature explicit anchor 502..507
+    name 502..507
+    type/pi 510..555
+      binding implicit
+        name 515..516
+        pattern/named 511..516
+          name 511..512
+          value/ident 515..516
+        type/ident 519..522
+      binding implicit
+        name 529..530
+        pattern/named 525..530
+          name 525..526
+          value/ident 529..530
+        type/ident 533..536
+      body/arrow 542..555
+        domain/ident 542..543
+        codomain/arrow 548..555
+          domain/ident 548..549
+          codomain/ident 554..555
+  clause anchor 556..561
+    lhs/raw_app 556..565
+      argument/ident 556..561
+      argument/ident 562..563
+      argument/ident 564..565
+    rhs/ident 568..569

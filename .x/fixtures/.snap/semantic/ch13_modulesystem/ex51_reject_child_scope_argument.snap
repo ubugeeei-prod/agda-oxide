@@ -1,0 +1,3 @@
+== features/ch13_modulesystem/ex51_reject_child_scope_argument.agda
+exit 1
+features/ch13_modulesystem/ex51_reject_child_scope_argument.agda:15:1: typing: the module takes 0 arguments, hidden ones included, but is given 1

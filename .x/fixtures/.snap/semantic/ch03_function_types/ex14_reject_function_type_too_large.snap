@@ -1,0 +1,3 @@
+== features/ch03_function_types/ex14_reject_function_type_too_large.agda
+exit 1
+features/ch03_function_types/ex14_reject_function_type_too_large.agda:9:18: typing: Set₁ !=< Set

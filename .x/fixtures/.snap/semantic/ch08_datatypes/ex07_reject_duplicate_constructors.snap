@@ -1,0 +1,3 @@
+== features/ch08_datatypes/ex07_reject_duplicate_constructors.agda
+exit 1
+features/ch08_datatypes/ex07_reject_duplicate_constructors.agda:10:3: typing: duplicate constructor same

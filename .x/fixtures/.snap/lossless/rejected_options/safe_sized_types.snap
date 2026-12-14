@@ -1,0 +1,24 @@
+== rejected/options/safe_sized_types.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..190
+    comment/line_comment 0..63 "-- Pinned Agda 2.8.0 rejects this module with [SafeFlagPragma]."
+    space/newline 63..64 "\n"
+    space/newline 64..65 "\n"
+    comment/pragma 65..101 "{-# OPTIONS --safe --sized-types #-}"
+    space/newline 101..102 "\n"
+    space/newline 102..103 "\n"
+    comment/line_comment 103..159 "-- --sized-types is unsafe even when nothing uses sizes."
+    space/newline 159..160 "\n"
+    text/keyword 160..166 "module"
+    space/whitespace 166..167 " "
+    text/name 167..183 "safe_sized_types"
+    space/whitespace 183..184 " "
+    text/keyword 184..189 "where"
+    space/newline 189..190 "\n"
+concrete
+  preamble
+    pragma anchor 65..101
+  module_header
+    name/ident 167..183

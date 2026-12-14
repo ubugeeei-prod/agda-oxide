@@ -1,0 +1,3 @@
+== rejected/stuck/minus_self.agda
+exit 1
+rejected/stuck/minus_self.agda:9:11: typing: (n - n) ≡ (n - n) !=< (n - n) ≡ 0

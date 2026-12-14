@@ -1,0 +1,157 @@
+== features/ch02_core_language/ex08_forward_declarations.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..440
+    comment/line_comment 0..52 "-- feature: core_language/signatures and definitions"
+    space/newline 52..53 "\n"
+    comment/line_comment 53..70 "-- expect: accept"
+    space/newline 70..71 "\n"
+    text/keyword 71..77 "module"
+    space/whitespace 77..78 " "
+    text/name 78..96 "ch02_core_language"
+    text/dot 96..97 "."
+    text/name 97..122 "ex08_forward_declarations"
+    space/whitespace 122..123 " "
+    text/keyword 123..128 "where"
+    space/newline 128..129 "\n"
+    space/newline 129..130 "\n"
+    comment/line_comment 130..203 "-- Declaring both signatures first lets the two definitions refer to each"
+    space/newline 203..204 "\n"
+    comment/line_comment 204..254 "-- other: this is how mutual recursion is written."
+    space/newline 254..255 "\n"
+    space/newline 255..256 "\n"
+    text/keyword 256..260 "open"
+    space/whitespace 260..261 " "
+    text/keyword 261..267 "import"
+    space/whitespace 267..268 " "
+    text/name 268..272 "Agda"
+    text/dot 272..273 "."
+    text/name 273..280 "Builtin"
+    text/dot 280..281 "."
+    text/name 281..285 "Bool"
+    space/newline 285..286 "\n"
+    text/keyword 286..290 "open"
+    space/whitespace 290..291 " "
+    text/keyword 291..297 "import"
+    space/whitespace 297..298 " "
+    text/name 298..302 "Agda"
+    text/dot 302..303 "."
+    text/name 303..310 "Builtin"
+    text/dot 310..311 "."
+    text/name 311..314 "Nat"
+    space/newline 314..315 "\n"
+    space/newline 315..316 "\n"
+    text/name 316..320 "even"
+    space/whitespace 320..321 " "
+    text/colon 321..322 ":"
+    space/whitespace 322..323 " "
+    text/name 323..326 "Nat"
+    space/whitespace 326..327 " "
+    text/arrow 327..330 "\xe2\x86\x92"
+    space/whitespace 330..331 " "
+    text/name 331..335 "Bool"
+    space/newline 335..336 "\n"
+    text/name 336..339 "odd"
+    space/whitespace 339..341 "  "
+    text/colon 341..342 ":"
+    space/whitespace 342..343 " "
+    text/name 343..346 "Nat"
+    space/whitespace 346..347 " "
+    text/arrow 347..350 "\xe2\x86\x92"
+    space/whitespace 350..351 " "
+    text/name 351..355 "Bool"
+    space/newline 355..356 "\n"
+    space/newline 356..357 "\n"
+    text/name 357..361 "even"
+    space/whitespace 361..362 " "
+    text/name 362..366 "zero"
+    space/whitespace 366..370 "    "
+    text/equals 370..371 "="
+    space/whitespace 371..372 " "
+    text/name 372..376 "true"
+    space/newline 376..377 "\n"
+    text/name 377..381 "even"
+    space/whitespace 381..382 " "
+    text/left_paren 382..383 "("
+    text/name 383..386 "suc"
+    space/whitespace 386..387 " "
+    text/name 387..388 "n"
+    text/right_paren 388..389 ")"
+    space/whitespace 389..390 " "
+    text/equals 390..391 "="
+    space/whitespace 391..392 " "
+    text/name 392..395 "odd"
+    space/whitespace 395..396 " "
+    text/name 396..397 "n"
+    space/newline 397..398 "\n"
+    space/newline 398..399 "\n"
+    text/name 399..402 "odd"
+    space/whitespace 402..403 " "
+    text/name 403..407 "zero"
+    space/whitespace 407..411 "    "
+    text/equals 411..412 "="
+    space/whitespace 412..413 " "
+    text/name 413..418 "false"
+    space/newline 418..419 "\n"
+    text/name 419..422 "odd"
+    space/whitespace 422..423 " "
+    text/left_paren 423..424 "("
+    text/name 424..427 "suc"
+    space/whitespace 427..428 " "
+    text/name 428..429 "n"
+    text/right_paren 429..430 ")"
+    space/whitespace 430..431 " "
+    text/equals 431..432 "="
+    space/whitespace 432..433 " "
+    text/name 433..437 "even"
+    space/whitespace 437..438 " "
+    text/name 438..439 "n"
+    space/newline 439..440 "\n"
+concrete
+  module_header
+    name/ident 78..122
+  open_import anchor 256..260
+    module/ident 268..285
+  open_import anchor 286..290
+    module/ident 298..314
+  signature explicit anchor 316..320
+    name 316..320
+    type/arrow 323..335
+      domain/ident 323..326
+      codomain/ident 331..335
+  signature explicit anchor 336..339
+    name 336..339
+    type/arrow 343..355
+      domain/ident 343..346
+      codomain/ident 351..355
+  clause anchor 357..361
+    lhs/raw_app 357..366
+      argument/ident 357..361
+      argument/ident 362..366
+    rhs/ident 372..376
+  clause anchor 377..381
+    lhs/raw_app 377..389
+      argument/ident 377..381
+      argument/paren 382..389
+        body/raw_app 383..388
+          argument/ident 383..386
+          argument/ident 387..388
+    rhs/raw_app 392..397
+      argument/ident 392..395
+      argument/ident 396..397
+  clause anchor 399..402
+    lhs/raw_app 399..407
+      argument/ident 399..402
+      argument/ident 403..407
+    rhs/ident 413..418
+  clause anchor 419..422
+    lhs/raw_app 419..430
+      argument/ident 419..422
+      argument/paren 423..430
+        body/raw_app 424..429
+          argument/ident 424..427
+          argument/ident 428..429
+    rhs/raw_app 433..439
+      argument/ident 433..437
+      argument/ident 438..439

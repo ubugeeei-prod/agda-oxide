@@ -1,0 +1,240 @@
+== features/ch09_recordtypes/ex18_matching_on_records.agda
+exit 0
+agx-ir hir v2
+module ch09_recordtypes.ex18_matching_on_records [bytes=723, own=10, checked=23]
+
+data @Agda.Builtin.Bool.Bool : Set[@lzero] [params=0, indices=0, eta=false, defined=true] {
+  constructors [#Agda.Builtin.Bool.false, #Agda.Builtin.Bool.true]
+}
+
+ctor #Agda.Builtin.Bool.false : @Agda.Builtin.Bool.Bool [data=@Agda.Builtin.Bool.Bool, ordinal=0, params=0, fields=0]
+
+ctor #Agda.Builtin.Bool.true : @Agda.Builtin.Bool.Bool [data=@Agda.Builtin.Bool.Bool, ordinal=1, params=0, fields=0]
+
+data @Agda.Builtin.Nat.Nat : Set[@lzero] [params=0, indices=0, eta=false, defined=true] {
+  constructors [#Agda.Builtin.Nat.zero, #Agda.Builtin.Nat.suc]
+}
+
+ctor #Agda.Builtin.Nat.zero : @Agda.Builtin.Nat.Nat [data=@Agda.Builtin.Nat.Nat, ordinal=0, params=0, fields=0]
+
+ctor #Agda.Builtin.Nat.suc : (n : @Agda.Builtin.Nat.Nat) → @Agda.Builtin.Nat.Nat [data=@Agda.Builtin.Nat.Nat, ordinal=1, params=0, fields=1]
+
+fn @"Agda.Builtin.Nat._+_" : (_ : @Agda.Builtin.Nat.Nat) → (_ : @Agda.Builtin.Nat.Nat) → @Agda.Builtin.Nat.Nat [builtin=nat-plus] {
+  bind
+  split $0 : @Agda.Builtin.Nat.Nat {
+    | #Agda.Builtin.Nat.zero [ordinal=0, fields=0] → {
+      bind
+      return %0
+    }
+    | #Agda.Builtin.Nat.suc [ordinal=1, fields=1] → {
+      bind = %0
+      bind
+      return #Agda.Builtin.Nat.suc (@"Agda.Builtin.Nat._+_" %1 %0)
+    }
+  }
+}
+
+fn @Agda.Builtin.Nat._-_ : (_ : @Agda.Builtin.Nat.Nat) → (_ : @Agda.Builtin.Nat.Nat) → @Agda.Builtin.Nat.Nat [builtin=nat-minus] {
+  bind
+  bind
+  split $1 : @Agda.Builtin.Nat.Nat {
+    | #Agda.Builtin.Nat.zero [ordinal=0, fields=0] → {
+      return %1
+    }
+    | #Agda.Builtin.Nat.suc [ordinal=1, fields=1] → {
+      bind = %0
+      split $0 : @Agda.Builtin.Nat.Nat {
+        | #Agda.Builtin.Nat.zero [ordinal=0, fields=0] → {
+          return #Agda.Builtin.Nat.zero
+        }
+        | #Agda.Builtin.Nat.suc [ordinal=1, fields=1] → {
+          bind = %0
+          return @Agda.Builtin.Nat._-_ %0 %2
+        }
+      }
+    }
+  }
+}
+
+fn @"Agda.Builtin.Nat._*_" : (_ : @Agda.Builtin.Nat.Nat) → (_ : @Agda.Builtin.Nat.Nat) → @Agda.Builtin.Nat.Nat [builtin=nat-times] {
+  bind
+  split $0 : @Agda.Builtin.Nat.Nat {
+    | #Agda.Builtin.Nat.zero [ordinal=0, fields=0] → {
+      bind
+      return #Agda.Builtin.Nat.zero
+    }
+    | #Agda.Builtin.Nat.suc [ordinal=1, fields=1] → {
+      bind = %0
+      bind
+      return @"Agda.Builtin.Nat._+_" %0 (@"Agda.Builtin.Nat._*_" %1 %0)
+    }
+  }
+}
+
+fn @"Agda.Builtin.Nat._==_" : (_ : @Agda.Builtin.Nat.Nat) → (_ : @Agda.Builtin.Nat.Nat) → @Agda.Builtin.Bool.Bool [builtin=nat-equal] {
+  bind
+  split $0 : @Agda.Builtin.Nat.Nat {
+    | #Agda.Builtin.Nat.zero [ordinal=0, fields=0] → {
+      bind
+      split $1 : @Agda.Builtin.Nat.Nat {
+        | #Agda.Builtin.Nat.zero [ordinal=0, fields=0] → {
+          return #Agda.Builtin.Bool.true
+        }
+        | #Agda.Builtin.Nat.suc [ordinal=1, fields=1] → {
+          bind = %0
+          return #Agda.Builtin.Bool.false
+        }
+      }
+    }
+    | #Agda.Builtin.Nat.suc [ordinal=1, fields=1] → {
+      bind = %0
+      bind
+      split $3 : @Agda.Builtin.Nat.Nat {
+        | #Agda.Builtin.Nat.zero [ordinal=0, fields=0] → {
+          return #Agda.Builtin.Bool.false
+        }
+        | #Agda.Builtin.Nat.suc [ordinal=1, fields=1] → {
+          bind = %0
+          return @"Agda.Builtin.Nat._==_" %3 %0
+        }
+      }
+    }
+  }
+}
+
+fn @"Agda.Builtin.Nat._<_" : (_ : @Agda.Builtin.Nat.Nat) → (_ : @Agda.Builtin.Nat.Nat) → @Agda.Builtin.Bool.Bool [builtin=nat-less] {
+  bind
+  bind
+  split $1 : @Agda.Builtin.Nat.Nat {
+    | #Agda.Builtin.Nat.zero [ordinal=0, fields=0] → {
+      return #Agda.Builtin.Bool.false
+    }
+    | #Agda.Builtin.Nat.suc [ordinal=1, fields=1] → {
+      bind = %0
+      split $0 : @Agda.Builtin.Nat.Nat {
+        | #Agda.Builtin.Nat.zero [ordinal=0, fields=0] → {
+          return #Agda.Builtin.Bool.true
+        }
+        | #Agda.Builtin.Nat.suc [ordinal=1, fields=1] → {
+          bind = %0
+          return @"Agda.Builtin.Nat._<_" %0 %2
+        }
+      }
+    }
+  }
+}
+
+fn @Agda.Builtin.Nat.div-helper : (k : @Agda.Builtin.Nat.Nat) → (m : @Agda.Builtin.Nat.Nat) → (n : @Agda.Builtin.Nat.Nat) → (j : @Agda.Builtin.Nat.Nat) → @Agda.Builtin.Nat.Nat [builtin=nat-div-helper] {
+  bind
+  bind
+  bind
+  split $2 : @Agda.Builtin.Nat.Nat {
+    | #Agda.Builtin.Nat.zero [ordinal=0, fields=0] → {
+      bind
+      return %3
+    }
+    | #Agda.Builtin.Nat.suc [ordinal=1, fields=1] → {
+      bind = %0
+      bind
+      split $5 : @Agda.Builtin.Nat.Nat {
+        | #Agda.Builtin.Nat.zero [ordinal=0, fields=0] → {
+          return @Agda.Builtin.Nat.div-helper (#Agda.Builtin.Nat.suc %5) %4 %1 %4
+        }
+        | #Agda.Builtin.Nat.suc [ordinal=1, fields=1] → {
+          bind = %0
+          return @Agda.Builtin.Nat.div-helper %7 %6 %3 %0
+        }
+      }
+    }
+  }
+}
+
+fn @Agda.Builtin.Nat.mod-helper : (k : @Agda.Builtin.Nat.Nat) → (m : @Agda.Builtin.Nat.Nat) → (n : @Agda.Builtin.Nat.Nat) → (j : @Agda.Builtin.Nat.Nat) → @Agda.Builtin.Nat.Nat [builtin=nat-mod-helper] {
+  bind
+  bind
+  bind
+  split $2 : @Agda.Builtin.Nat.Nat {
+    | #Agda.Builtin.Nat.zero [ordinal=0, fields=0] → {
+      bind
+      return %3
+    }
+    | #Agda.Builtin.Nat.suc [ordinal=1, fields=1] → {
+      bind = %0
+      bind
+      split $5 : @Agda.Builtin.Nat.Nat {
+        | #Agda.Builtin.Nat.zero [ordinal=0, fields=0] → {
+          return @Agda.Builtin.Nat.mod-helper 0 %4 %1 %4
+        }
+        | #Agda.Builtin.Nat.suc [ordinal=1, fields=1] → {
+          bind = %0
+          return @Agda.Builtin.Nat.mod-helper (#Agda.Builtin.Nat.suc %7) %6 %3 %0
+        }
+      }
+    }
+  }
+}
+
+record @ch09_recordtypes.ex18_matching_on_records.Pair : (A : Set[@lzero]) → (B : Set[@lzero]) → Set[@lzero] [params=2, indices=0, eta=true, defined=true] {
+  constructors [#"ch09_recordtypes.ex18_matching_on_records._,_"]
+  projections [@ch09_recordtypes.ex18_matching_on_records.Pair.fst, @ch09_recordtypes.ex18_matching_on_records.Pair.snd]
+  irrelevant [false, false]
+  positive [true, true]
+}
+
+ctor #"ch09_recordtypes.ex18_matching_on_records._,_" : {A : Set[@lzero]} → {B : Set[@lzero]} → (fst : %1) → (snd : %1) → @ch09_recordtypes.ex18_matching_on_records.Pair %3 %2 [data=@ch09_recordtypes.ex18_matching_on_records.Pair, ordinal=0, params=2, fields=2]
+
+fn @ch09_recordtypes.ex18_matching_on_records.Pair.fst : {A : Set[@lzero]} → {B : Set[@lzero]} → (r : @ch09_recordtypes.ex18_matching_on_records.Pair %1 %0) → %2 {
+  bind
+  bind
+  bind
+  return %0 .[@ch09_recordtypes.ex18_matching_on_records.Pair.fst, 0]
+}
+
+fn @ch09_recordtypes.ex18_matching_on_records.Pair.snd : {A : Set[@lzero]} → {B : Set[@lzero]} → (r : @ch09_recordtypes.ex18_matching_on_records.Pair %1 %0) → %1 {
+  bind
+  bind
+  bind
+  return %0 .[@ch09_recordtypes.ex18_matching_on_records.Pair.snd, 1]
+}
+
+fn @ch09_recordtypes.ex18_matching_on_records.sum-match : (_ : @ch09_recordtypes.ex18_matching_on_records.Pair @Agda.Builtin.Nat.Nat @Agda.Builtin.Nat.Nat) → @Agda.Builtin.Nat.Nat {
+  bind
+  split $0 : @ch09_recordtypes.ex18_matching_on_records.Pair {
+    | #"ch09_recordtypes.ex18_matching_on_records._,_" [ordinal=0, fields=2] → {
+      bind = %1
+      bind = %1
+      return @"Agda.Builtin.Nat._+_" %1 %0
+    }
+  }
+}
+
+fn @ch09_recordtypes.ex18_matching_on_records.sum-let : (_ : @ch09_recordtypes.ex18_matching_on_records.Pair @Agda.Builtin.Nat.Nat @Agda.Builtin.Nat.Nat) → @Agda.Builtin.Nat.Nat {
+  bind
+  return @"Agda.Builtin.Nat._+_" (@ch09_recordtypes.ex18_matching_on_records.x %0) (@ch09_recordtypes.ex18_matching_on_records.y %0)
+}
+
+fn @ch09_recordtypes.ex18_matching_on_records.let-1 : (p : @ch09_recordtypes.ex18_matching_on_records.Pair @Agda.Builtin.Nat.Nat @Agda.Builtin.Nat.Nat) → @ch09_recordtypes.ex18_matching_on_records.Pair @Agda.Builtin.Nat.Nat @Agda.Builtin.Nat.Nat {
+  bind
+  return %0
+}
+
+fn @ch09_recordtypes.ex18_matching_on_records.x : (p : @ch09_recordtypes.ex18_matching_on_records.Pair @Agda.Builtin.Nat.Nat @Agda.Builtin.Nat.Nat) → @Agda.Builtin.Nat.Nat {
+  bind
+  return (@ch09_recordtypes.ex18_matching_on_records.let-1 %0) .[@ch09_recordtypes.ex18_matching_on_records.Pair.fst, 0]
+}
+
+fn @ch09_recordtypes.ex18_matching_on_records.y : (p : @ch09_recordtypes.ex18_matching_on_records.Pair @Agda.Builtin.Nat.Nat @Agda.Builtin.Nat.Nat) → @Agda.Builtin.Nat.Nat {
+  bind
+  return (@ch09_recordtypes.ex18_matching_on_records.let-1 %0) .[@ch09_recordtypes.ex18_matching_on_records.Pair.snd, 1]
+}
+
+fn @ch09_recordtypes.ex18_matching_on_records.sum-record-match : (_ : @ch09_recordtypes.ex18_matching_on_records.Pair @Agda.Builtin.Nat.Nat @Agda.Builtin.Nat.Nat) → @Agda.Builtin.Nat.Nat {
+  bind
+  split $0 : @ch09_recordtypes.ex18_matching_on_records.Pair {
+    | #"ch09_recordtypes.ex18_matching_on_records._,_" [ordinal=0, fields=2] → {
+      bind = %1
+      bind = %1
+      return @"Agda.Builtin.Nat._+_" %1 %0
+    }
+  }
+}

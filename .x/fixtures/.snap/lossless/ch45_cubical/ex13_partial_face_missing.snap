@@ -1,0 +1,121 @@
+== features/ch45_cubical/ex13_partial_face_missing.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..386
+    comment/pragma 0..25 "{-# OPTIONS --cubical #-}"
+    space/newline 25..26 "\n"
+    comment/line_comment 26..62 "-- feature: cubical/partial-elements"
+    space/newline 62..63 "\n"
+    comment/line_comment 63..80 "-- expect: reject"
+    space/newline 80..81 "\n"
+    comment/line_comment 81..122 "-- agda-error: i \xe2\x88\xa8 ~ i != ~ i of type I"
+    space/newline 122..123 "\n"
+    text/keyword 123..129 "module"
+    space/whitespace 129..130 " "
+    text/name 130..142 "ch45_cubical"
+    text/dot 142..143 "."
+    text/name 143..168 "ex13_partial_face_missing"
+    space/whitespace 168..169 " "
+    text/keyword 169..174 "where"
+    space/newline 174..175 "\n"
+    space/newline 175..176 "\n"
+    comment/line_comment 176..230 "-- The face clauses must cover the whole formula `\xcf\x86`."
+    space/newline 230..231 "\n"
+    space/newline 231..232 "\n"
+    text/keyword 232..236 "open"
+    space/whitespace 236..237 " "
+    text/keyword 237..243 "import"
+    space/whitespace 243..244 " "
+    text/name 244..248 "Agda"
+    text/dot 248..249 "."
+    text/name 249..256 "Builtin"
+    text/dot 256..257 "."
+    text/name 257..261 "Bool"
+    space/newline 261..262 "\n"
+    text/keyword 262..266 "open"
+    space/whitespace 266..267 " "
+    text/keyword 267..273 "import"
+    space/whitespace 273..274 " "
+    text/name 274..286 "ch45_cubical"
+    text/dot 286..287 "."
+    text/name 287..303 "ex01_path_basics"
+    space/newline 303..304 "\n"
+    space/newline 304..305 "\n"
+    text/name 305..316 "halfDefined"
+    space/whitespace 316..317 " "
+    text/colon 317..318 ":"
+    space/whitespace 318..319 " "
+    text/left_paren 319..320 "("
+    text/name 320..321 "i"
+    space/whitespace 321..322 " "
+    text/colon 322..323 ":"
+    space/whitespace 323..324 " "
+    text/name 324..325 "I"
+    text/right_paren 325..326 ")"
+    space/whitespace 326..327 " "
+    text/arrow 327..330 "\xe2\x86\x92"
+    space/whitespace 330..331 " "
+    text/name 331..338 "Partial"
+    space/whitespace 338..339 " "
+    text/left_paren 339..340 "("
+    text/name 340..341 "i"
+    space/whitespace 341..342 " "
+    text/name 342..345 "\xe2\x88\xa8"
+    space/whitespace 345..346 " "
+    text/name 346..347 "~"
+    space/whitespace 347..348 " "
+    text/name 348..349 "i"
+    text/right_paren 349..350 ")"
+    space/whitespace 350..351 " "
+    text/name 351..355 "Bool"
+    space/newline 355..356 "\n"
+    text/name 356..367 "halfDefined"
+    space/whitespace 367..368 " "
+    text/name 368..369 "i"
+    space/whitespace 369..370 " "
+    text/left_paren 370..371 "("
+    text/name 371..372 "i"
+    space/whitespace 372..373 " "
+    text/equals 373..374 "="
+    space/whitespace 374..375 " "
+    text/name 375..377 "i0"
+    text/right_paren 377..378 ")"
+    space/whitespace 378..379 " "
+    text/equals 379..380 "="
+    space/whitespace 380..381 " "
+    text/name 381..385 "true"
+    space/newline 385..386 "\n"
+concrete
+  preamble
+    pragma anchor 0..25
+  module_header
+    name/ident 130..168
+  open_import anchor 232..236
+    module/ident 244..261
+  open_import anchor 262..266
+    module/ident 274..303
+  signature explicit anchor 305..316
+    name 305..316
+    type/pi 319..355
+      binding explicit
+        name 320..321
+        type/ident 324..325
+      body/raw_app 331..355
+        argument/ident 331..338
+        argument/paren 339..350
+          body/raw_app 340..349
+            argument/ident 340..341
+            argument/ident 342..345
+            argument/ident 346..347
+            argument/ident 348..349
+        argument/ident 351..355
+  clause anchor 356..367
+    lhs/raw_app 356..378
+      argument/ident 356..367
+      argument/ident 368..369
+      argument/paren 370..378
+        body/equal 371..377
+          left/ident 371..372
+          right/ident 375..377
+    rhs/ident 381..385

@@ -1,0 +1,318 @@
+== features/ch09_recordtypes/ex19_recordupdate.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..775
+    comment/line_comment 0..37 "-- feature: recordtypes/record update"
+    space/newline 37..38 "\n"
+    comment/line_comment 38..55 "-- expect: accept"
+    space/newline 55..56 "\n"
+    comment/line_comment 56..136 "-- note: adapted from the Agda user manual (record-types.lagda.rst), MIT license"
+    space/newline 136..137 "\n"
+    comment/line_comment 137..195 "-- note: Copyright (c) 2005-2025 remains with the authors."
+    space/newline 195..196 "\n"
+    text/keyword 196..202 "module"
+    space/whitespace 202..203 " "
+    text/name 203..219 "ch09_recordtypes"
+    text/dot 219..220 "."
+    text/name 220..237 "ex19_recordupdate"
+    space/whitespace 237..238 " "
+    text/keyword 238..243 "where"
+    space/newline 243..244 "\n"
+    space/newline 244..245 "\n"
+    comment/line_comment 245..317 "-- `record old { \xe2\x80\xa6 }` copies `old` and replaces the listed fields. The"
+    space/newline 317..318 "\n"
+    comment/line_comment 318..383 "-- same update can be written by building from the record module."
+    space/newline 383..384 "\n"
+    space/newline 384..385 "\n"
+    text/keyword 385..389 "open"
+    space/whitespace 389..390 " "
+    text/keyword 390..396 "import"
+    space/whitespace 396..397 " "
+    text/name 397..401 "Agda"
+    text/dot 401..402 "."
+    text/name 402..409 "Builtin"
+    text/dot 409..410 "."
+    text/name 410..418 "Equality"
+    space/newline 418..419 "\n"
+    text/keyword 419..423 "open"
+    space/whitespace 423..424 " "
+    text/keyword 424..430 "import"
+    space/whitespace 430..431 " "
+    text/name 431..435 "Agda"
+    text/dot 435..436 "."
+    text/name 436..443 "Builtin"
+    text/dot 443..444 "."
+    text/name 444..447 "Nat"
+    space/newline 447..448 "\n"
+    space/newline 448..449 "\n"
+    text/keyword 449..455 "record"
+    space/whitespace 455..456 " "
+    text/name 456..462 "Triple"
+    space/whitespace 462..463 " "
+    text/colon 463..464 ":"
+    space/whitespace 464..465 " "
+    text/name 465..468 "Set"
+    space/whitespace 468..469 " "
+    text/keyword 469..474 "where"
+    space/newline 474..475 "\n"
+    space/whitespace 475..477 "  "
+    text/keyword 477..482 "field"
+    space/newline 482..483 "\n"
+    space/whitespace 483..487 "    "
+    text/name 487..488 "a"
+    space/whitespace 488..489 " "
+    text/name 489..490 "b"
+    space/whitespace 490..491 " "
+    text/name 491..492 "c"
+    space/whitespace 492..493 " "
+    text/colon 493..494 ":"
+    space/whitespace 494..495 " "
+    text/name 495..498 "Nat"
+    space/newline 498..499 "\n"
+    space/newline 499..500 "\n"
+    text/name 500..503 "old"
+    space/whitespace 503..504 " "
+    text/colon 504..505 ":"
+    space/whitespace 505..506 " "
+    text/name 506..512 "Triple"
+    space/newline 512..513 "\n"
+    text/name 513..516 "old"
+    space/whitespace 516..517 " "
+    text/equals 517..518 "="
+    space/whitespace 518..519 " "
+    text/keyword 519..525 "record"
+    space/whitespace 525..526 " "
+    text/left_brace 526..527 "{"
+    space/whitespace 527..528 " "
+    text/name 528..529 "a"
+    space/whitespace 529..530 " "
+    text/equals 530..531 "="
+    space/whitespace 531..532 " "
+    text/decimal 532..533 "1"
+    space/whitespace 533..534 " "
+    text/semicolon 534..535 ";"
+    space/whitespace 535..536 " "
+    text/name 536..537 "b"
+    space/whitespace 537..538 " "
+    text/equals 538..539 "="
+    space/whitespace 539..540 " "
+    text/decimal 540..541 "2"
+    space/whitespace 541..542 " "
+    text/semicolon 542..543 ";"
+    space/whitespace 543..544 " "
+    text/name 544..545 "c"
+    space/whitespace 545..546 " "
+    text/equals 546..547 "="
+    space/whitespace 547..548 " "
+    text/decimal 548..549 "3"
+    space/whitespace 549..550 " "
+    text/right_brace 550..551 "}"
+    space/newline 551..552 "\n"
+    space/newline 552..553 "\n"
+    text/name 553..556 "new"
+    space/whitespace 556..557 " "
+    text/colon 557..558 ":"
+    space/whitespace 558..559 " "
+    text/name 559..565 "Triple"
+    space/newline 565..566 "\n"
+    text/name 566..569 "new"
+    space/whitespace 569..570 " "
+    text/equals 570..571 "="
+    space/whitespace 571..572 " "
+    text/keyword 572..578 "record"
+    space/whitespace 578..579 " "
+    text/name 579..582 "old"
+    space/whitespace 582..583 " "
+    text/left_brace 583..584 "{"
+    space/whitespace 584..585 " "
+    text/name 585..586 "a"
+    space/whitespace 586..587 " "
+    text/equals 587..588 "="
+    space/whitespace 588..589 " "
+    text/decimal 589..590 "0"
+    space/whitespace 590..591 " "
+    text/semicolon 591..592 ";"
+    space/whitespace 592..593 " "
+    text/name 593..594 "c"
+    space/whitespace 594..595 " "
+    text/equals 595..596 "="
+    space/whitespace 596..597 " "
+    text/decimal 597..598 "5"
+    space/whitespace 598..599 " "
+    text/right_brace 599..600 "}"
+    space/newline 600..601 "\n"
+    space/newline 601..602 "\n"
+    text/name 602..608 "new\xe2\x80\xb2"
+    space/whitespace 608..609 " "
+    text/colon 609..610 ":"
+    space/whitespace 610..611 " "
+    text/name 611..617 "Triple"
+    space/newline 617..618 "\n"
+    text/name 618..624 "new\xe2\x80\xb2"
+    space/whitespace 624..625 " "
+    text/equals 625..626 "="
+    space/whitespace 626..627 " "
+    text/keyword 627..633 "record"
+    space/whitespace 633..634 " "
+    text/left_brace 634..635 "{"
+    space/whitespace 635..636 " "
+    text/name 636..642 "Triple"
+    space/whitespace 642..643 " "
+    text/name 643..646 "old"
+    space/whitespace 646..647 " "
+    text/semicolon 647..648 ";"
+    space/whitespace 648..649 " "
+    text/name 649..650 "a"
+    space/whitespace 650..651 " "
+    text/equals 651..652 "="
+    space/whitespace 652..653 " "
+    text/decimal 653..654 "0"
+    space/whitespace 654..655 " "
+    text/semicolon 655..656 ";"
+    space/whitespace 656..657 " "
+    text/name 657..658 "c"
+    space/whitespace 658..659 " "
+    text/equals 659..660 "="
+    space/whitespace 660..661 " "
+    text/decimal 661..662 "5"
+    space/whitespace 662..663 " "
+    text/right_brace 663..664 "}"
+    space/newline 664..665 "\n"
+    space/newline 665..666 "\n"
+    text/name 666..676 "normalised"
+    space/whitespace 676..677 " "
+    text/colon 677..678 ":"
+    space/whitespace 678..679 " "
+    text/name 679..682 "new"
+    space/whitespace 682..683 " "
+    text/name 683..686 "\xe2\x89\xa1"
+    space/whitespace 686..687 " "
+    text/keyword 687..693 "record"
+    space/whitespace 693..694 " "
+    text/left_brace 694..695 "{"
+    space/whitespace 695..696 " "
+    text/name 696..697 "a"
+    space/whitespace 697..698 " "
+    text/equals 698..699 "="
+    space/whitespace 699..700 " "
+    text/decimal 700..701 "0"
+    space/whitespace 701..702 " "
+    text/semicolon 702..703 ";"
+    space/whitespace 703..704 " "
+    text/name 704..705 "b"
+    space/whitespace 705..706 " "
+    text/equals 706..707 "="
+    space/whitespace 707..708 " "
+    text/decimal 708..709 "2"
+    space/whitespace 709..710 " "
+    text/semicolon 710..711 ";"
+    space/whitespace 711..712 " "
+    text/name 712..713 "c"
+    space/whitespace 713..714 " "
+    text/equals 714..715 "="
+    space/whitespace 715..716 " "
+    text/decimal 716..717 "5"
+    space/whitespace 717..718 " "
+    text/right_brace 718..719 "}"
+    space/newline 719..720 "\n"
+    text/name 720..730 "normalised"
+    space/whitespace 730..731 " "
+    text/equals 731..732 "="
+    space/whitespace 732..733 " "
+    text/name 733..737 "refl"
+    space/newline 737..738 "\n"
+    space/newline 738..739 "\n"
+    text/name 739..744 "agree"
+    space/whitespace 744..745 " "
+    text/colon 745..746 ":"
+    space/whitespace 746..747 " "
+    text/name 747..750 "new"
+    space/whitespace 750..751 " "
+    text/name 751..754 "\xe2\x89\xa1"
+    space/whitespace 754..755 " "
+    text/name 755..761 "new\xe2\x80\xb2"
+    space/newline 761..762 "\n"
+    text/name 762..767 "agree"
+    space/whitespace 767..768 " "
+    text/equals 768..769 "="
+    space/whitespace 769..770 " "
+    text/name 770..774 "refl"
+    space/newline 774..775 "\n"
+concrete
+  module_header
+    name/ident 203..237
+  open_import anchor 385..389
+    module/ident 397..418
+  open_import anchor 419..423
+    module/ident 431..447
+  record anchor 449..455
+    name 456..462
+    type/ident 465..468
+    record_body
+      block field anchor 477..482
+        signature explicit anchor 487..488
+          name 487..488
+          name 489..490
+          name 491..492
+          type/ident 495..498
+  signature explicit anchor 500..503
+    name 500..503
+    type/ident 506..512
+  clause anchor 513..516
+    lhs/ident 513..516
+    rhs/record_expr 519..551
+      field 528..529
+        value/literal 532..533
+      field 536..537
+        value/literal 540..541
+      field 544..545
+        value/literal 548..549
+  signature explicit anchor 553..556
+    name 553..556
+    type/ident 559..565
+  clause anchor 566..569
+    lhs/ident 566..569
+    rhs/record_update 572..600
+      base/ident 579..582
+      field 585..586
+        value/literal 589..590
+      field 593..594
+        value/literal 597..598
+  signature explicit anchor 602..608
+    name 602..608
+    type/ident 611..617
+  clause anchor 618..624
+    lhs/ident 618..624
+    rhs/record_expr 627..664
+      module_fields
+        module/ident 636..642
+        argument/ident 643..646
+      field 649..650
+        value/literal 653..654
+      field 657..658
+        value/literal 661..662
+  signature explicit anchor 666..676
+    name 666..676
+    type/raw_app 679..719
+      argument/ident 679..682
+      argument/ident 683..686
+      argument/record_expr 687..719
+        field 696..697
+          value/literal 700..701
+        field 704..705
+          value/literal 708..709
+        field 712..713
+          value/literal 716..717
+  clause anchor 720..730
+    lhs/ident 720..730
+    rhs/ident 733..737
+  signature explicit anchor 739..744
+    name 739..744
+    type/raw_app 747..761
+      argument/ident 747..750
+      argument/ident 751..754
+      argument/ident 755..761
+  clause anchor 762..767
+    lhs/ident 762..767
+    rhs/ident 770..774

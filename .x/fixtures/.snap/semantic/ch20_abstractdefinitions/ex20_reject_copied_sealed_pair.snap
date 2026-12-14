@@ -1,0 +1,3 @@
+== features/ch20_abstractdefinitions/ex20_reject_copied_sealed_pair.agda
+exit 1
+features/ch20_abstractdefinitions/ex20_reject_copied_sealed_pair.agda:16:1: typing: Not in scope: ch20_abstractdefinitions.ex20_reject_copied_sealed_pair.Inner.Pair.constructor, the constructor of an abstract record, which this module application copies

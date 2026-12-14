@@ -1,0 +1,49 @@
+== rejected/metas/pending_goal.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..154
+    comment/line_comment 0..73 "-- Pinned Agda 2.8.0 rejects this module with [UnsolvedInteractionMetas]."
+    space/newline 73..74 "\n"
+    space/newline 74..75 "\n"
+    text/keyword 75..81 "module"
+    space/whitespace 81..82 " "
+    text/name 82..94 "pending_goal"
+    space/whitespace 94..95 " "
+    text/keyword 95..100 "where"
+    space/newline 100..101 "\n"
+    space/newline 101..102 "\n"
+    text/keyword 102..106 "open"
+    space/whitespace 106..107 " "
+    text/keyword 107..113 "import"
+    space/whitespace 113..114 " "
+    text/name 114..118 "Agda"
+    text/dot 118..119 "."
+    text/name 119..126 "Builtin"
+    text/dot 126..127 "."
+    text/name 127..130 "Nat"
+    space/newline 130..131 "\n"
+    space/newline 131..132 "\n"
+    text/name 132..137 "later"
+    space/whitespace 137..138 " "
+    text/colon 138..139 ":"
+    space/whitespace 139..140 " "
+    text/name 140..143 "Nat"
+    space/newline 143..144 "\n"
+    text/name 144..149 "later"
+    space/whitespace 149..150 " "
+    text/equals 150..151 "="
+    space/whitespace 151..152 " "
+    text/hole 152..153 "?"
+    space/newline 153..154 "\n"
+concrete
+  module_header
+    name/ident 82..94
+  open_import anchor 102..106
+    module/ident 114..130
+  signature explicit anchor 132..137
+    name 132..137
+    type/ident 140..143
+  clause anchor 144..149
+    lhs/ident 144..149
+    rhs/question 152..153

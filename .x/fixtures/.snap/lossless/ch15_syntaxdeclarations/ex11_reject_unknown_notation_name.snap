@@ -1,0 +1,49 @@
+== features/ch15_syntaxdeclarations/ex11_reject_unknown_notation_name.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..385
+    comment/pragma 0..23 "{-# OPTIONS -Werror #-}"
+    space/newline 23..24 "\n"
+    comment/line_comment 24..68 "-- feature: syntax_declarations/restrictions"
+    space/newline 68..69 "\n"
+    comment/line_comment 69..86 "-- expect: reject"
+    space/newline 86..87 "\n"
+    comment/line_comment 87..165 "-- agda-error: The following names are not declared in the same scope as their"
+    space/newline 165..166 "\n"
+    text/keyword 166..172 "module"
+    space/whitespace 172..173 " "
+    text/name 173..196 "ch15_syntaxdeclarations"
+    text/dot 196..197 "."
+    text/name 197..230 "ex11_reject_unknown_notation_name"
+    space/whitespace 230..231 " "
+    text/keyword 231..236 "where"
+    space/newline 236..237 "\n"
+    space/newline 237..238 "\n"
+    comment/line_comment 238..306 "-- A syntax declaration for a name not declared in the same scope is"
+    space/newline 306..307 "\n"
+    comment/line_comment 307..362 "-- ignored with a warning, which `-Werror` makes fatal."
+    space/newline 362..363 "\n"
+    space/newline 363..364 "\n"
+    text/keyword 364..370 "syntax"
+    space/whitespace 370..371 " "
+    text/name 371..376 "ghost"
+    space/whitespace 376..377 " "
+    text/name 377..378 "x"
+    space/whitespace 378..379 " "
+    text/equals 379..380 "="
+    space/whitespace 380..381 " "
+    text/name 381..382 "x"
+    space/whitespace 382..383 " "
+    text/name 383..384 "!"
+    space/newline 384..385 "\n"
+concrete
+  preamble
+    pragma anchor 0..23
+  module_header
+    name/ident 173..230
+  syntax anchor 364..370
+    name 371..376
+    hole 377..378
+    notation 381..382
+    notation 383..384

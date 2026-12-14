@@ -1,0 +1,119 @@
+== features/ch50_foreign_function_interface/ex07_compiled_definition.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..474
+    comment/line_comment 0..51 "-- feature: foreign-function-interface/compile-code"
+    space/newline 51..52 "\n"
+    comment/line_comment 52..69 "-- expect: accept"
+    space/newline 69..70 "\n"
+    text/keyword 70..76 "module"
+    space/whitespace 76..77 " "
+    text/name 77..108 "ch50_foreign_function_interface"
+    text/dot 108..109 "."
+    text/name 109..133 "ex07_compiled_definition"
+    space/whitespace 133..134 " "
+    text/keyword 134..139 "where"
+    space/newline 139..140 "\n"
+    space/newline 140..141 "\n"
+    comment/line_comment 141..214 "-- A defined function may also have a COMPILE pragma. Type checking still"
+    space/newline 214..215 "\n"
+    comment/line_comment 215..278 "-- uses the Agda definition. Nothing checks that the two agree."
+    space/newline 278..279 "\n"
+    space/newline 279..280 "\n"
+    text/keyword 280..284 "open"
+    space/whitespace 284..285 " "
+    text/keyword 285..291 "import"
+    space/whitespace 291..292 " "
+    text/name 292..296 "Agda"
+    text/dot 296..297 "."
+    text/name 297..304 "Builtin"
+    text/dot 304..305 "."
+    text/name 305..313 "Equality"
+    space/newline 313..314 "\n"
+    text/keyword 314..318 "open"
+    space/whitespace 318..319 " "
+    text/keyword 319..325 "import"
+    space/whitespace 325..326 " "
+    text/name 326..330 "Agda"
+    text/dot 330..331 "."
+    text/name 331..338 "Builtin"
+    text/dot 338..339 "."
+    text/name 339..342 "Nat"
+    space/newline 342..343 "\n"
+    space/newline 343..344 "\n"
+    text/name 344..350 "double"
+    space/whitespace 350..351 " "
+    text/colon 351..352 ":"
+    space/whitespace 352..353 " "
+    text/name 353..356 "Nat"
+    space/whitespace 356..357 " "
+    text/arrow 357..360 "\xe2\x86\x92"
+    space/whitespace 360..361 " "
+    text/name 361..364 "Nat"
+    space/newline 364..365 "\n"
+    text/name 365..371 "double"
+    space/whitespace 371..372 " "
+    text/name 372..373 "n"
+    space/whitespace 373..374 " "
+    text/equals 374..375 "="
+    space/whitespace 375..376 " "
+    text/name 376..377 "n"
+    space/whitespace 377..378 " "
+    text/name 378..379 "+"
+    space/whitespace 379..380 " "
+    text/name 380..381 "n"
+    space/newline 381..382 "\n"
+    space/newline 382..383 "\n"
+    comment/pragma 383..424 "{-# COMPILE GHC double = \\ n -> 2 * n #-}"
+    space/newline 424..425 "\n"
+    space/newline 425..426 "\n"
+    text/name 426..437 "doubleThree"
+    space/whitespace 437..438 " "
+    text/colon 438..439 ":"
+    space/whitespace 439..440 " "
+    text/name 440..446 "double"
+    space/whitespace 446..447 " "
+    text/decimal 447..448 "3"
+    space/whitespace 448..449 " "
+    text/name 449..452 "\xe2\x89\xa1"
+    space/whitespace 452..453 " "
+    text/decimal 453..454 "6"
+    space/newline 454..455 "\n"
+    text/name 455..466 "doubleThree"
+    space/whitespace 466..467 " "
+    text/equals 467..468 "="
+    space/whitespace 468..469 " "
+    text/name 469..473 "refl"
+    space/newline 473..474 "\n"
+concrete
+  module_header
+    name/ident 77..133
+  open_import anchor 280..284
+    module/ident 292..313
+  open_import anchor 314..318
+    module/ident 326..342
+  signature explicit anchor 344..350
+    name 344..350
+    type/arrow 353..364
+      domain/ident 353..356
+      codomain/ident 361..364
+  clause anchor 365..371
+    lhs/raw_app 365..373
+      argument/ident 365..371
+      argument/ident 372..373
+    rhs/raw_app 376..381
+      argument/ident 376..377
+      argument/ident 378..379
+      argument/ident 380..381
+  pragma anchor 383..424
+  signature explicit anchor 426..437
+    name 426..437
+    type/raw_app 440..454
+      argument/ident 440..446
+      argument/literal 447..448
+      argument/ident 449..452
+      argument/literal 453..454
+  clause anchor 455..466
+    lhs/ident 455..466
+    rhs/ident 469..473

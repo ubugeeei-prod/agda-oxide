@@ -1,0 +1,51 @@
+== rejected/options/safe_compile.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..193
+    comment/line_comment 0..63 "-- Pinned Agda 2.8.0 rejects this module with [PragmaCompiled]."
+    space/newline 63..64 "\n"
+    space/newline 64..65 "\n"
+    comment/pragma 65..87 "{-# OPTIONS --safe #-}"
+    space/newline 87..88 "\n"
+    space/newline 88..89 "\n"
+    text/keyword 89..95 "module"
+    space/whitespace 95..96 " "
+    text/name 96..108 "safe_compile"
+    space/whitespace 108..109 " "
+    text/keyword 109..114 "where"
+    space/newline 114..115 "\n"
+    space/newline 115..116 "\n"
+    text/keyword 116..120 "data"
+    space/whitespace 120..121 " "
+    text/name 121..125 "Unit"
+    space/whitespace 125..126 " "
+    text/colon 126..127 ":"
+    space/whitespace 127..128 " "
+    text/name 128..131 "Set"
+    space/whitespace 131..132 " "
+    text/keyword 132..137 "where"
+    space/newline 137..138 "\n"
+    space/whitespace 138..140 "  "
+    text/name 140..144 "unit"
+    space/whitespace 144..145 " "
+    text/colon 145..146 ":"
+    space/whitespace 146..147 " "
+    text/name 147..151 "Unit"
+    space/newline 151..152 "\n"
+    space/newline 152..153 "\n"
+    comment/pragma 153..192 "{-# COMPILE GHC Unit = data () (()) #-}"
+    space/newline 192..193 "\n"
+concrete
+  preamble
+    pragma anchor 65..87
+  module_header
+    name/ident 96..108
+  data anchor 116..120
+    name 121..125
+    type/ident 128..131
+    constructors
+      signature explicit anchor 140..144
+        name 140..144
+        type/ident 147..151
+  pragma anchor 153..192

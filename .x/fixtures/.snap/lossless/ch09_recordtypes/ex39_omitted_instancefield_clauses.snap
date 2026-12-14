@@ -1,0 +1,311 @@
+== features/ch09_recordtypes/ex39_omitted_instancefield_clauses.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..762
+    comment/line_comment 0..39 "-- feature: recordtypes/instance fields"
+    space/newline 39..40 "\n"
+    comment/line_comment 40..57 "-- expect: accept"
+    space/newline 57..58 "\n"
+    comment/line_comment 58..138 "-- note: adapted from the Agda user manual (record-types.lagda.rst), MIT license"
+    space/newline 138..139 "\n"
+    comment/line_comment 139..197 "-- note: Copyright (c) 2005-2025 remains with the authors."
+    space/newline 197..198 "\n"
+    text/keyword 198..204 "module"
+    space/whitespace 204..205 " "
+    text/name 205..221 "ch09_recordtypes"
+    text/dot 221..222 "."
+    text/name 222..256 "ex39_omitted_instancefield_clauses"
+    space/whitespace 256..257 " "
+    text/keyword 257..262 "where"
+    space/newline 262..263 "\n"
+    space/newline 263..264 "\n"
+    comment/line_comment 264..331 "-- Copattern definitions of instances may omit clauses for instance"
+    space/newline 331..332 "\n"
+    comment/line_comment 332..373 "-- fields; instance search fills them in."
+    space/newline 373..374 "\n"
+    space/newline 374..375 "\n"
+    text/keyword 375..379 "open"
+    space/whitespace 379..380 " "
+    text/keyword 380..386 "import"
+    space/whitespace 386..387 " "
+    text/name 387..391 "Agda"
+    text/dot 391..392 "."
+    text/name 392..399 "Builtin"
+    text/dot 399..400 "."
+    text/name 400..404 "Bool"
+    space/newline 404..405 "\n"
+    text/keyword 405..411 "import"
+    space/whitespace 411..412 " "
+    text/name 412..416 "Agda"
+    text/dot 416..417 "."
+    text/name 417..424 "Builtin"
+    text/dot 424..425 "."
+    text/name 425..428 "Nat"
+    space/whitespace 428..429 " "
+    text/name 429..431 "as"
+    space/whitespace 431..432 " "
+    text/name 432..433 "N"
+    space/newline 433..434 "\n"
+    text/keyword 434..438 "open"
+    space/whitespace 438..439 " "
+    text/name 439..440 "N"
+    space/whitespace 440..441 " "
+    text/keyword 441..446 "using"
+    space/whitespace 446..447 " "
+    text/left_paren 447..448 "("
+    text/name 448..451 "Nat"
+    text/right_paren 451..452 ")"
+    space/newline 452..453 "\n"
+    space/newline 453..454 "\n"
+    text/keyword 454..460 "record"
+    space/whitespace 460..461 " "
+    text/name 461..463 "Eq"
+    space/whitespace 463..464 " "
+    text/left_paren 464..465 "("
+    text/name 465..466 "A"
+    space/whitespace 466..467 " "
+    text/colon 467..468 ":"
+    space/whitespace 468..469 " "
+    text/name 469..472 "Set"
+    text/right_paren 472..473 ")"
+    space/whitespace 473..474 " "
+    text/colon 474..475 ":"
+    space/whitespace 475..476 " "
+    text/name 476..479 "Set"
+    space/whitespace 479..480 " "
+    text/keyword 480..485 "where"
+    space/newline 485..486 "\n"
+    space/whitespace 486..488 "  "
+    text/keyword 488..493 "field"
+    space/newline 493..494 "\n"
+    space/whitespace 494..498 "    "
+    text/name 498..502 "_==_"
+    space/whitespace 502..503 " "
+    text/colon 503..504 ":"
+    space/whitespace 504..505 " "
+    text/name 505..506 "A"
+    space/whitespace 506..507 " "
+    text/arrow 507..510 "\xe2\x86\x92"
+    space/whitespace 510..511 " "
+    text/name 511..512 "A"
+    space/whitespace 512..513 " "
+    text/arrow 513..516 "\xe2\x86\x92"
+    space/whitespace 516..517 " "
+    text/name 517..521 "Bool"
+    space/newline 521..522 "\n"
+    text/keyword 522..526 "open"
+    space/whitespace 526..527 " "
+    text/name 527..529 "Eq"
+    space/whitespace 529..530 " "
+    text/left_brace 530..531 "{"
+    text/left_brace 531..532 "{"
+    text/dot 532..533 "."
+    text/dot 533..534 "."
+    text/dot 534..535 "."
+    text/right_brace 535..536 "}"
+    text/right_brace 536..537 "}"
+    space/newline 537..538 "\n"
+    space/newline 538..539 "\n"
+    text/keyword 539..545 "record"
+    space/whitespace 545..546 " "
+    text/name 546..549 "Ord"
+    space/whitespace 549..550 " "
+    text/left_paren 550..551 "("
+    text/name 551..552 "A"
+    space/whitespace 552..553 " "
+    text/colon 553..554 ":"
+    space/whitespace 554..555 " "
+    text/name 555..558 "Set"
+    text/right_paren 558..559 ")"
+    space/whitespace 559..560 " "
+    text/colon 560..561 ":"
+    space/whitespace 561..562 " "
+    text/name 562..565 "Set"
+    space/whitespace 565..566 " "
+    text/keyword 566..571 "where"
+    space/newline 571..572 "\n"
+    space/whitespace 572..574 "  "
+    text/keyword 574..579 "field"
+    space/newline 579..580 "\n"
+    space/whitespace 580..584 "    "
+    text/name 584..587 "_<_"
+    space/whitespace 587..588 " "
+    text/colon 588..589 ":"
+    space/whitespace 589..590 " "
+    text/name 590..591 "A"
+    space/whitespace 591..592 " "
+    text/arrow 592..595 "\xe2\x86\x92"
+    space/whitespace 595..596 " "
+    text/name 596..597 "A"
+    space/whitespace 597..598 " "
+    text/arrow 598..601 "\xe2\x86\x92"
+    space/whitespace 601..602 " "
+    text/name 602..606 "Bool"
+    space/newline 606..607 "\n"
+    space/whitespace 607..611 "    "
+    text/keyword 611..618 "overlap"
+    space/whitespace 618..619 " "
+    text/left_brace 619..620 "{"
+    text/left_brace 620..621 "{"
+    text/name 621..624 "eqA"
+    text/right_brace 624..625 "}"
+    text/right_brace 625..626 "}"
+    space/whitespace 626..627 " "
+    text/colon 627..628 ":"
+    space/whitespace 628..629 " "
+    text/name 629..631 "Eq"
+    space/whitespace 631..632 " "
+    text/name 632..633 "A"
+    space/newline 633..634 "\n"
+    text/keyword 634..638 "open"
+    space/whitespace 638..639 " "
+    text/name 639..642 "Ord"
+    space/whitespace 642..643 " "
+    text/left_brace 643..644 "{"
+    text/left_brace 644..645 "{"
+    text/dot 645..646 "."
+    text/dot 646..647 "."
+    text/dot 647..648 "."
+    text/right_brace 648..649 "}"
+    text/right_brace 649..650 "}"
+    space/whitespace 650..651 " "
+    text/keyword 651..657 "hiding"
+    space/whitespace 657..658 " "
+    text/left_paren 658..659 "("
+    text/name 659..662 "eqA"
+    text/right_paren 662..663 ")"
+    space/newline 663..664 "\n"
+    space/newline 664..665 "\n"
+    text/keyword 665..673 "instance"
+    space/newline 673..674 "\n"
+    space/whitespace 674..676 "  "
+    text/name 676..681 "EqNat"
+    space/whitespace 681..682 " "
+    text/colon 682..683 ":"
+    space/whitespace 683..684 " "
+    text/name 684..686 "Eq"
+    space/whitespace 686..687 " "
+    text/name 687..690 "Nat"
+    space/newline 690..691 "\n"
+    space/whitespace 691..693 "  "
+    text/name 693..697 "_==_"
+    space/whitespace 697..698 " "
+    text/left_brace 698..699 "{"
+    text/left_brace 699..700 "{"
+    text/name 700..705 "EqNat"
+    text/right_brace 705..706 "}"
+    text/right_brace 706..707 "}"
+    space/whitespace 707..708 " "
+    text/equals 708..709 "="
+    space/whitespace 709..710 " "
+    text/name 710..711 "N"
+    text/dot 711..712 "."
+    text/name 712..716 "_==_"
+    space/newline 716..717 "\n"
+    space/newline 717..718 "\n"
+    space/whitespace 718..720 "  "
+    text/name 720..726 "OrdNat"
+    space/whitespace 726..727 " "
+    text/colon 727..728 ":"
+    space/whitespace 728..729 " "
+    text/name 729..732 "Ord"
+    space/whitespace 732..733 " "
+    text/name 733..736 "Nat"
+    space/newline 736..737 "\n"
+    space/whitespace 737..739 "  "
+    text/name 739..742 "_<_"
+    space/whitespace 742..743 " "
+    text/left_brace 743..744 "{"
+    text/left_brace 744..745 "{"
+    text/name 745..751 "OrdNat"
+    text/right_brace 751..752 "}"
+    text/right_brace 752..753 "}"
+    space/whitespace 753..754 " "
+    text/equals 754..755 "="
+    space/whitespace 755..756 " "
+    text/name 756..757 "N"
+    text/dot 757..758 "."
+    text/name 758..761 "_<_"
+    space/newline 761..762 "\n"
+concrete
+  module_header
+    name/ident 205..256
+  open_import anchor 375..379
+    module/ident 387..404
+  import anchor 405..411
+    module/ident 412..428
+    alias 432..433
+  open anchor 434..438
+    module/ident 439..440
+    using
+      name 448..451
+  record anchor 454..460
+    name 461..463
+    binding explicit
+      name 465..466
+      type/ident 469..472
+    type/ident 476..479
+    record_body
+      block field anchor 488..493
+        signature explicit anchor 498..502
+          name 498..502
+          type/arrow 505..521
+            domain/ident 505..506
+            codomain/arrow 511..521
+              domain/ident 511..512
+              codomain/ident 517..521
+  open anchor 522..526
+    module/ident 527..529
+    argument/double_braces 530..537
+      body/ellipsis 532..535
+  record anchor 539..545
+    name 546..549
+    binding explicit
+      name 551..552
+      type/ident 555..558
+    type/ident 562..565
+    record_body
+      block field anchor 574..579
+        signature explicit anchor 584..587
+          name 584..587
+          type/arrow 590..606
+            domain/ident 590..591
+            codomain/arrow 596..606
+              domain/ident 596..597
+              codomain/ident 602..606
+        block overlap anchor 611..618
+          signature instance anchor 619..620
+            name 621..624
+            type/raw_app 629..633
+              argument/ident 629..631
+              argument/ident 632..633
+  open anchor 634..638
+    module/ident 639..642
+    argument/double_braces 643..650
+      body/ellipsis 645..648
+    hiding
+      name 659..662
+  block instance anchor 665..673
+    signature explicit anchor 676..681
+      name 676..681
+      type/raw_app 684..690
+        argument/ident 684..686
+        argument/ident 687..690
+    clause anchor 693..697
+      lhs/raw_app 693..707
+        argument/ident 693..697
+        argument/double_braces 698..707
+          body/ident 700..705
+      rhs/ident 710..716
+    signature explicit anchor 720..726
+      name 720..726
+      type/raw_app 729..736
+        argument/ident 729..732
+        argument/ident 733..736
+    clause anchor 739..742
+      lhs/raw_app 739..753
+        argument/ident 739..742
+        argument/double_braces 743..753
+          body/ident 745..751
+      rhs/ident 756..761

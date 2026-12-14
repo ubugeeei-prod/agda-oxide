@@ -1,0 +1,3 @@
+== features/ch07_function_definitions/ex13_absurdpattern.agda
+exit 1
+features/ch07_function_definitions/ex13_absurdpattern.agda:1:1: native: expected a top-level main

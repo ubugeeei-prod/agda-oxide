@@ -1,0 +1,80 @@
+== features/ch28_universe_levels/ex03_russell_universe.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..368
+    comment/line_comment 0..37 "-- feature: universe_levels/hierarchy"
+    space/newline 37..38 "\n"
+    comment/line_comment 38..55 "-- expect: reject"
+    space/newline 55..56 "\n"
+    comment/line_comment 56..100 "-- agda-error: [ConstructorDoesNotFitInData]"
+    space/newline 100..101 "\n"
+    comment/line_comment 101..176 "-- note: A universe of all small types that is itself small is the start of"
+    space/newline 176..177 "\n"
+    comment/line_comment 177..253 "-- note: Russell's paradox; a constructor taking `Set` cannot live in `Set`."
+    space/newline 253..254 "\n"
+    text/keyword 254..260 "module"
+    space/whitespace 260..261 " "
+    text/name 261..281 "ch28_universe_levels"
+    text/dot 281..282 "."
+    text/name 282..303 "ex03_russell_universe"
+    space/whitespace 303..304 " "
+    text/keyword 304..309 "where"
+    space/newline 309..310 "\n"
+    space/newline 310..311 "\n"
+    text/keyword 311..315 "data"
+    space/whitespace 315..316 " "
+    text/name 316..317 "V"
+    space/whitespace 317..318 " "
+    text/colon 318..319 ":"
+    space/whitespace 319..320 " "
+    text/name 320..323 "Set"
+    space/whitespace 323..324 " "
+    text/keyword 324..329 "where"
+    space/newline 329..330 "\n"
+    space/whitespace 330..332 "  "
+    text/name 332..335 "set"
+    space/whitespace 335..336 " "
+    text/colon 336..337 ":"
+    space/whitespace 337..338 " "
+    text/left_paren 338..339 "("
+    text/name 339..340 "X"
+    space/whitespace 340..341 " "
+    text/colon 341..342 ":"
+    space/whitespace 342..343 " "
+    text/name 343..346 "Set"
+    text/right_paren 346..347 ")"
+    space/whitespace 347..348 " "
+    text/arrow 348..351 "\xe2\x86\x92"
+    space/whitespace 351..352 " "
+    text/left_paren 352..353 "("
+    text/name 353..354 "X"
+    space/whitespace 354..355 " "
+    text/arrow 355..358 "\xe2\x86\x92"
+    space/whitespace 358..359 " "
+    text/name 359..360 "V"
+    text/right_paren 360..361 ")"
+    space/whitespace 361..362 " "
+    text/arrow 362..365 "\xe2\x86\x92"
+    space/whitespace 365..366 " "
+    text/name 366..367 "V"
+    space/newline 367..368 "\n"
+concrete
+  module_header
+    name/ident 261..303
+  data anchor 311..315
+    name 316..317
+    type/ident 320..323
+    constructors
+      signature explicit anchor 332..335
+        name 332..335
+        type/pi 338..367
+          binding explicit
+            name 339..340
+            type/ident 343..346
+          body/arrow 352..367
+            domain/paren 352..361
+              body/arrow 353..360
+                domain/ident 353..354
+                codomain/ident 359..360
+            codomain/ident 366..367

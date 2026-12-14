@@ -1,0 +1,100 @@
+== features/ch47_two_level/ex07_naturals_to_strict.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..433
+    comment/pragma 0..27 "{-# OPTIONS --two-level #-}"
+    space/newline 27..28 "\n"
+    comment/line_comment 28..61 "-- feature: two-level/elimination"
+    space/newline 61..62 "\n"
+    comment/line_comment 62..79 "-- expect: reject"
+    space/newline 79..80 "\n"
+    comment/line_comment 80..163 "-- agda-error: Cannot eliminate fibrant type \xe2\x84\x95 unless target type is also fibrant"
+    space/newline 163..164 "\n"
+    text/keyword 164..170 "module"
+    space/whitespace 170..171 " "
+    text/name 171..185 "ch47_two_level"
+    text/dot 185..186 "."
+    text/name 186..209 "ex07_naturals_to_strict"
+    space/whitespace 209..210 " "
+    text/keyword 210..215 "where"
+    space/newline 215..216 "\n"
+    space/newline 216..217 "\n"
+    comment/line_comment 217..290 "-- The other direction would match on an inner type with an outer motive."
+    space/newline 290..291 "\n"
+    space/newline 291..292 "\n"
+    text/keyword 292..296 "open"
+    space/whitespace 296..297 " "
+    text/keyword 297..303 "import"
+    space/whitespace 303..304 " "
+    text/name 304..318 "ch47_two_level"
+    text/dot 318..319 "."
+    text/name 319..339 "ex06_strict_naturals"
+    space/newline 339..340 "\n"
+    space/newline 340..341 "\n"
+    text/name 341..349 "toStrict"
+    space/whitespace 349..350 " "
+    text/colon 350..351 ":"
+    space/whitespace 351..352 " "
+    text/name 352..355 "\xe2\x84\x95"
+    space/whitespace 355..356 " "
+    text/arrow 356..359 "\xe2\x86\x92"
+    space/whitespace 359..360 " "
+    text/name 360..365 "\xe2\x84\x95\xcb\xa2"
+    space/newline 365..366 "\n"
+    text/name 366..374 "toStrict"
+    space/whitespace 374..375 " "
+    text/name 375..379 "zero"
+    space/whitespace 379..384 "     "
+    text/equals 384..385 "="
+    space/whitespace 385..386 " "
+    text/name 386..392 "zero\xcb\xa2"
+    space/newline 392..393 "\n"
+    text/name 393..401 "toStrict"
+    space/whitespace 401..402 " "
+    text/left_paren 402..403 "("
+    text/name 403..407 "succ"
+    space/whitespace 407..408 " "
+    text/name 408..409 "n"
+    text/right_paren 409..410 ")"
+    space/whitespace 410..411 " "
+    text/equals 411..412 "="
+    space/whitespace 412..413 " "
+    text/name 413..419 "succ\xcb\xa2"
+    space/whitespace 419..420 " "
+    text/left_paren 420..421 "("
+    text/name 421..429 "toStrict"
+    space/whitespace 429..430 " "
+    text/name 430..431 "n"
+    text/right_paren 431..432 ")"
+    space/newline 432..433 "\n"
+concrete
+  preamble
+    pragma anchor 0..27
+  module_header
+    name/ident 171..209
+  open_import anchor 292..296
+    module/ident 304..339
+  signature explicit anchor 341..349
+    name 341..349
+    type/arrow 352..365
+      domain/ident 352..355
+      codomain/ident 360..365
+  clause anchor 366..374
+    lhs/raw_app 366..379
+      argument/ident 366..374
+      argument/ident 375..379
+    rhs/ident 386..392
+  clause anchor 393..401
+    lhs/raw_app 393..410
+      argument/ident 393..401
+      argument/paren 402..410
+        body/raw_app 403..409
+          argument/ident 403..407
+          argument/ident 408..409
+    rhs/raw_app 413..432
+      argument/ident 413..419
+      argument/paren 420..432
+        body/raw_app 421..431
+          argument/ident 421..429
+          argument/ident 430..431

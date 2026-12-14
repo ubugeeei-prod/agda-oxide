@@ -1,0 +1,167 @@
+== features/ch06_telescopes/ex09_reject_destructuring_datatype.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..450
+    comment/line_comment 0..38 "-- feature: telescopes/record patterns"
+    space/newline 38..39 "\n"
+    comment/line_comment 39..56 "-- expect: reject"
+    space/newline 56..57 "\n"
+    comment/line_comment 57..95 "-- agda-error: Expected record pattern"
+    space/newline 95..96 "\n"
+    text/keyword 96..102 "module"
+    space/whitespace 102..103 " "
+    text/name 103..118 "ch06_telescopes"
+    text/dot 118..119 "."
+    text/name 119..153 "ex09_reject_destructuring_datatype"
+    space/whitespace 153..154 " "
+    text/keyword 154..159 "where"
+    space/newline 159..160 "\n"
+    space/newline 160..161 "\n"
+    comment/line_comment 161..234 "-- Only record types can be taken apart in a binding; a pair defined as a"
+    space/newline 234..235 "\n"
+    comment/line_comment 235..255 "-- data type cannot."
+    space/newline 255..256 "\n"
+    space/newline 256..257 "\n"
+    text/keyword 257..261 "open"
+    space/whitespace 261..262 " "
+    text/keyword 262..268 "import"
+    space/whitespace 268..269 " "
+    text/name 269..273 "Agda"
+    text/dot 273..274 "."
+    text/name 274..281 "Builtin"
+    text/dot 281..282 "."
+    text/name 282..286 "Bool"
+    space/newline 286..287 "\n"
+    text/keyword 287..291 "open"
+    space/whitespace 291..292 " "
+    text/keyword 292..298 "import"
+    space/whitespace 298..299 " "
+    text/name 299..303 "Agda"
+    text/dot 303..304 "."
+    text/name 304..311 "Builtin"
+    text/dot 311..312 "."
+    text/name 312..315 "Nat"
+    space/newline 315..316 "\n"
+    space/newline 316..317 "\n"
+    text/keyword 317..321 "data"
+    space/whitespace 321..322 " "
+    text/name 322..326 "Pair"
+    space/whitespace 326..327 " "
+    text/left_paren 327..328 "("
+    text/name 328..329 "A"
+    space/whitespace 329..330 " "
+    text/name 330..331 "B"
+    space/whitespace 331..332 " "
+    text/colon 332..333 ":"
+    space/whitespace 333..334 " "
+    text/name 334..337 "Set"
+    text/right_paren 337..338 ")"
+    space/whitespace 338..339 " "
+    text/colon 339..340 ":"
+    space/whitespace 340..341 " "
+    text/name 341..344 "Set"
+    space/whitespace 344..345 " "
+    text/keyword 345..350 "where"
+    space/newline 350..351 "\n"
+    space/whitespace 351..353 "  "
+    text/name 353..356 "_,_"
+    space/whitespace 356..357 " "
+    text/colon 357..358 ":"
+    space/whitespace 358..359 " "
+    text/name 359..360 "A"
+    space/whitespace 360..361 " "
+    text/arrow 361..364 "\xe2\x86\x92"
+    space/whitespace 364..365 " "
+    text/name 365..366 "B"
+    space/whitespace 366..367 " "
+    text/arrow 367..370 "\xe2\x86\x92"
+    space/whitespace 370..371 " "
+    text/name 371..375 "Pair"
+    space/whitespace 375..376 " "
+    text/name 376..377 "A"
+    space/whitespace 377..378 " "
+    text/name 378..379 "B"
+    space/newline 379..380 "\n"
+    space/newline 380..381 "\n"
+    text/keyword 381..387 "module"
+    space/whitespace 387..388 " "
+    text/name 388..389 "N"
+    space/whitespace 389..390 " "
+    text/left_paren 390..391 "("
+    text/left_paren 391..392 "("
+    text/name 392..393 "x"
+    space/whitespace 393..394 " "
+    text/name 394..395 ","
+    space/whitespace 395..396 " "
+    text/name 396..397 "y"
+    text/right_paren 397..398 ")"
+    space/whitespace 398..399 " "
+    text/colon 399..400 ":"
+    space/whitespace 400..401 " "
+    text/name 401..405 "Pair"
+    space/whitespace 405..406 " "
+    text/name 406..409 "Nat"
+    space/whitespace 409..410 " "
+    text/name 410..414 "Bool"
+    text/right_paren 414..415 ")"
+    space/whitespace 415..416 " "
+    text/keyword 416..421 "where"
+    space/newline 421..422 "\n"
+    space/whitespace 422..424 "  "
+    text/name 424..430 "number"
+    space/whitespace 430..431 " "
+    text/colon 431..432 ":"
+    space/whitespace 432..433 " "
+    text/name 433..436 "Nat"
+    space/newline 436..437 "\n"
+    space/whitespace 437..439 "  "
+    text/name 439..445 "number"
+    space/whitespace 445..446 " "
+    text/equals 446..447 "="
+    space/whitespace 447..448 " "
+    text/name 448..449 "x"
+    space/newline 449..450 "\n"
+concrete
+  module_header
+    name/ident 103..153
+  open_import anchor 257..261
+    module/ident 269..286
+  open_import anchor 287..291
+    module/ident 299..315
+  data anchor 317..321
+    name 322..326
+    binding explicit
+      name 328..329
+      name 330..331
+      type/ident 334..337
+    type/ident 341..344
+    constructors
+      signature explicit anchor 353..356
+        name 353..356
+        type/arrow 359..379
+          domain/ident 359..360
+          codomain/arrow 365..379
+            domain/ident 365..366
+            codomain/raw_app 371..379
+              argument/ident 371..375
+              argument/ident 376..377
+              argument/ident 378..379
+  module anchor 381..387
+    name/ident 388..389
+    binding explicit
+      pattern/paren 391..398
+        body/raw_app 392..397
+          argument/ident 392..393
+          argument/ident 394..395
+          argument/ident 396..397
+      type/raw_app 401..414
+        argument/ident 401..405
+        argument/ident 406..409
+        argument/ident 410..414
+    signature explicit anchor 424..430
+      name 424..430
+      type/ident 433..436
+    clause anchor 439..445
+      lhs/ident 439..445
+      rhs/ident 448..449

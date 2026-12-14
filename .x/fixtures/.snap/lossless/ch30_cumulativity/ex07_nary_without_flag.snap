@@ -1,0 +1,175 @@
+== features/ch30_cumulativity/ex07_nary_without_flag.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..497
+    comment/line_comment 0..39 "-- feature: cumulativity/nary_functions"
+    space/newline 39..40 "\n"
+    comment/line_comment 40..57 "-- expect: reject"
+    space/newline 57..58 "\n"
+    comment/line_comment 58..110 "-- agda-error: Set \xe2\x84\x93\xe2\x82\x82 != Set (\xe2\x84\x93\xe2\x82\x81 \xe2\x8a\x94 \xe2\x84\x93\xe2\x82\x82)"
+    space/newline 110..111 "\n"
+    comment/line_comment 111..190 "-- The simple N-ary definition needs cumulativity: for `zero`, `B : Set \xe2\x84\x93\xe2\x82\x82`"
+    space/newline 190..191 "\n"
+    comment/line_comment 191..230 "-- is not in `Set (\xe2\x84\x93\xe2\x82\x81 \xe2\x8a\x94 \xe2\x84\x93\xe2\x82\x82)`."
+    space/newline 230..231 "\n"
+    text/keyword 231..237 "module"
+    space/whitespace 237..238 " "
+    text/name 238..255 "ch30_cumulativity"
+    text/dot 255..256 "."
+    text/name 256..278 "ex07_nary_without_flag"
+    space/whitespace 278..279 " "
+    text/keyword 279..284 "where"
+    space/newline 284..285 "\n"
+    space/newline 285..286 "\n"
+    text/keyword 286..290 "open"
+    space/whitespace 290..291 " "
+    text/keyword 291..297 "import"
+    space/whitespace 297..298 " "
+    text/name 298..302 "Agda"
+    text/dot 302..303 "."
+    text/name 303..312 "Primitive"
+    space/newline 312..313 "\n"
+    text/keyword 313..317 "open"
+    space/whitespace 317..318 " "
+    text/keyword 318..324 "import"
+    space/whitespace 324..325 " "
+    text/name 325..329 "Agda"
+    text/dot 329..330 "."
+    text/name 330..337 "Builtin"
+    text/dot 337..338 "."
+    text/name 338..341 "Nat"
+    space/newline 341..342 "\n"
+    space/newline 342..343 "\n"
+    text/name 343..348 "N-ary"
+    space/whitespace 348..349 " "
+    text/colon 349..350 ":"
+    space/whitespace 350..351 " "
+    text/forall 351..354 "\xe2\x88\x80"
+    space/whitespace 354..355 " "
+    text/left_brace 355..356 "{"
+    text/name 356..362 "\xe2\x84\x93\xe2\x82\x81"
+    space/whitespace 362..363 " "
+    text/name 363..369 "\xe2\x84\x93\xe2\x82\x82"
+    text/right_brace 369..370 "}"
+    space/whitespace 370..371 " "
+    text/arrow 371..374 "\xe2\x86\x92"
+    space/whitespace 374..375 " "
+    text/name 375..378 "Nat"
+    space/whitespace 378..379 " "
+    text/arrow 379..382 "\xe2\x86\x92"
+    space/whitespace 382..383 " "
+    text/name 383..386 "Set"
+    space/whitespace 386..387 " "
+    text/name 387..393 "\xe2\x84\x93\xe2\x82\x81"
+    space/whitespace 393..394 " "
+    text/arrow 394..397 "\xe2\x86\x92"
+    space/whitespace 397..398 " "
+    text/name 398..401 "Set"
+    space/whitespace 401..402 " "
+    text/name 402..408 "\xe2\x84\x93\xe2\x82\x82"
+    space/whitespace 408..409 " "
+    text/arrow 409..412 "\xe2\x86\x92"
+    space/whitespace 412..413 " "
+    text/name 413..416 "Set"
+    space/whitespace 416..417 " "
+    text/left_paren 417..418 "("
+    text/name 418..424 "\xe2\x84\x93\xe2\x82\x81"
+    space/whitespace 424..425 " "
+    text/name 425..428 "\xe2\x8a\x94"
+    space/whitespace 428..429 " "
+    text/name 429..435 "\xe2\x84\x93\xe2\x82\x82"
+    text/right_paren 435..436 ")"
+    space/newline 436..437 "\n"
+    text/name 437..442 "N-ary"
+    space/whitespace 442..443 " "
+    text/name 443..447 "zero"
+    space/whitespace 447..451 "    "
+    text/name 451..452 "A"
+    space/whitespace 452..453 " "
+    text/name 453..454 "B"
+    space/whitespace 454..455 " "
+    text/equals 455..456 "="
+    space/whitespace 456..457 " "
+    text/name 457..458 "B"
+    space/newline 458..459 "\n"
+    text/name 459..464 "N-ary"
+    space/whitespace 464..465 " "
+    text/left_paren 465..466 "("
+    text/name 466..469 "suc"
+    space/whitespace 469..470 " "
+    text/name 470..471 "n"
+    text/right_paren 471..472 ")"
+    space/whitespace 472..473 " "
+    text/name 473..474 "A"
+    space/whitespace 474..475 " "
+    text/name 475..476 "B"
+    space/whitespace 476..477 " "
+    text/equals 477..478 "="
+    space/whitespace 478..479 " "
+    text/name 479..480 "A"
+    space/whitespace 480..481 " "
+    text/arrow 481..484 "\xe2\x86\x92"
+    space/whitespace 484..485 " "
+    text/name 485..490 "N-ary"
+    space/whitespace 490..491 " "
+    text/name 491..492 "n"
+    space/whitespace 492..493 " "
+    text/name 493..494 "A"
+    space/whitespace 494..495 " "
+    text/name 495..496 "B"
+    space/newline 496..497 "\n"
+concrete
+  module_header
+    name/ident 238..278
+  open_import anchor 286..290
+    module/ident 298..312
+  open_import anchor 313..317
+    module/ident 325..341
+  signature explicit anchor 343..348
+    name 343..348
+    type/pi 351..436
+      binding implicit
+        name 356..362
+      binding implicit
+        name 363..369
+      body/arrow 375..436
+        domain/ident 375..378
+        codomain/arrow 383..436
+          domain/raw_app 383..393
+            argument/ident 383..386
+            argument/ident 387..393
+          codomain/arrow 398..436
+            domain/raw_app 398..408
+              argument/ident 398..401
+              argument/ident 402..408
+            codomain/raw_app 413..436
+              argument/ident 413..416
+              argument/paren 417..436
+                body/raw_app 418..435
+                  argument/ident 418..424
+                  argument/ident 425..428
+                  argument/ident 429..435
+  clause anchor 437..442
+    lhs/raw_app 437..454
+      argument/ident 437..442
+      argument/ident 443..447
+      argument/ident 451..452
+      argument/ident 453..454
+    rhs/ident 457..458
+  clause anchor 459..464
+    lhs/raw_app 459..476
+      argument/ident 459..464
+      argument/paren 465..472
+        body/raw_app 466..471
+          argument/ident 466..469
+          argument/ident 470..471
+      argument/ident 473..474
+      argument/ident 475..476
+    rhs/arrow 479..496
+      domain/ident 479..480
+      codomain/raw_app 485..496
+        argument/ident 485..490
+        argument/ident 491..492
+        argument/ident 493..494
+        argument/ident 495..496

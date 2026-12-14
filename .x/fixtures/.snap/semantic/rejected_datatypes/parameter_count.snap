@@ -1,0 +1,3 @@
+== rejected/datatypes/parameter_count.agda
+exit 1
+rejected/datatypes/parameter_count.agda:10:7: typing: Set → Set is not a sort

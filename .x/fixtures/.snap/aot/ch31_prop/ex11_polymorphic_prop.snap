@@ -1,0 +1,3 @@
+== features/ch31_prop/ex11_polymorphic_prop.agda
+exit 1
+features/ch31_prop/ex11_polymorphic_prop.agda:1:1: native: expected a top-level main

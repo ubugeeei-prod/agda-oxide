@@ -1,0 +1,201 @@
+== features/ch49_reflection/ex31_generated_clauses_must_cover.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..684
+    comment/line_comment 0..45 "-- feature: reflection/unquoting-declarations"
+    space/newline 45..46 "\n"
+    comment/line_comment 46..63 "-- expect: reject"
+    space/newline 63..64 "\n"
+    comment/line_comment 64..122 "-- agda-error: Incomplete pattern matching for predecessor"
+    space/newline 122..123 "\n"
+    text/keyword 123..129 "module"
+    space/whitespace 129..130 " "
+    text/name 130..145 "ch49_reflection"
+    text/dot 145..146 "."
+    text/name 146..179 "ex31_generated_clauses_must_cover"
+    space/whitespace 179..180 " "
+    text/keyword 180..185 "where"
+    space/newline 185..186 "\n"
+    space/newline 186..187 "\n"
+    comment/line_comment 187..258 "-- The clauses that `defineFun` supplies are checked as written clauses"
+    space/newline 258..259 "\n"
+    comment/line_comment 259..321 "-- are, coverage included. The successor case is missing here."
+    space/newline 321..322 "\n"
+    space/newline 322..323 "\n"
+    text/keyword 323..327 "open"
+    space/whitespace 327..328 " "
+    text/keyword 328..334 "import"
+    space/whitespace 334..335 " "
+    text/name 335..339 "Agda"
+    text/dot 339..340 "."
+    text/name 340..347 "Builtin"
+    text/dot 347..348 "."
+    text/name 348..352 "List"
+    space/newline 352..353 "\n"
+    text/keyword 353..357 "open"
+    space/whitespace 357..358 " "
+    text/keyword 358..364 "import"
+    space/whitespace 364..365 " "
+    text/name 365..369 "Agda"
+    text/dot 369..370 "."
+    text/name 370..377 "Builtin"
+    text/dot 377..378 "."
+    text/name 378..381 "Nat"
+    space/newline 381..382 "\n"
+    text/keyword 382..386 "open"
+    space/whitespace 386..387 " "
+    text/keyword 387..393 "import"
+    space/whitespace 393..394 " "
+    text/name 394..398 "Agda"
+    text/dot 398..399 "."
+    text/name 399..406 "Builtin"
+    text/dot 406..407 "."
+    text/name 407..417 "Reflection"
+    space/newline 417..418 "\n"
+    text/keyword 418..422 "open"
+    space/whitespace 422..423 " "
+    text/keyword 423..429 "import"
+    space/whitespace 429..430 " "
+    text/name 430..434 "Agda"
+    text/dot 434..435 "."
+    text/name 435..442 "Builtin"
+    text/dot 442..443 "."
+    text/name 443..447 "Unit"
+    space/newline 447..448 "\n"
+    space/newline 448..449 "\n"
+    text/name 449..460 "predecessor"
+    space/whitespace 460..461 " "
+    text/colon 461..462 ":"
+    space/whitespace 462..463 " "
+    text/name 463..466 "Nat"
+    space/whitespace 466..467 " "
+    text/arrow 467..470 "\xe2\x86\x92"
+    space/whitespace 470..471 " "
+    text/name 471..474 "Nat"
+    space/newline 474..475 "\n"
+    text/keyword 475..485 "unquoteDef"
+    space/whitespace 485..486 " "
+    text/name 486..497 "predecessor"
+    space/whitespace 497..498 " "
+    text/equals 498..499 "="
+    space/newline 499..500 "\n"
+    space/whitespace 500..502 "  "
+    text/name 502..511 "defineFun"
+    space/whitespace 511..512 " "
+    text/name 512..523 "predecessor"
+    space/newline 523..524 "\n"
+    space/whitespace 524..528 "    "
+    text/left_paren 528..529 "("
+    text/name 529..535 "clause"
+    space/whitespace 535..536 " "
+    text/name 536..538 "[]"
+    space/whitespace 538..539 " "
+    text/left_paren 539..540 "("
+    text/name 540..543 "arg"
+    space/whitespace 543..544 " "
+    text/left_paren 544..545 "("
+    text/name 545..553 "arg-info"
+    space/whitespace 553..554 " "
+    text/name 554..561 "visible"
+    space/whitespace 561..562 " "
+    text/left_paren 562..563 "("
+    text/name 563..571 "modality"
+    space/whitespace 571..572 " "
+    text/name 572..580 "relevant"
+    space/whitespace 580..581 " "
+    text/name 581..592 "quantity-\xcf\x89"
+    text/right_paren 592..593 ")"
+    text/right_paren 593..594 ")"
+    space/newline 594..595 "\n"
+    space/whitespace 595..615 "                    "
+    text/left_paren 615..616 "("
+    text/name 616..619 "con"
+    space/whitespace 619..620 " "
+    text/left_paren 620..621 "("
+    text/keyword 621..626 "quote"
+    space/whitespace 626..627 " "
+    text/name 627..631 "zero"
+    text/right_paren 631..632 ")"
+    space/whitespace 632..633 " "
+    text/name 633..635 "[]"
+    text/right_paren 635..636 ")"
+    space/whitespace 636..637 " "
+    text/name 637..640 "\xe2\x88\xb7"
+    space/whitespace 640..641 " "
+    text/name 641..643 "[]"
+    text/right_paren 643..644 ")"
+    space/newline 644..645 "\n"
+    space/whitespace 645..657 "            "
+    text/left_paren 657..658 "("
+    text/name 658..661 "lit"
+    space/whitespace 661..662 " "
+    text/left_paren 662..663 "("
+    text/name 663..666 "nat"
+    space/whitespace 666..667 " "
+    text/decimal 667..668 "0"
+    text/right_paren 668..669 ")"
+    text/right_paren 669..670 ")"
+    space/newline 670..671 "\n"
+    space/whitespace 671..676 "     "
+    text/name 676..679 "\xe2\x88\xb7"
+    space/whitespace 679..680 " "
+    text/name 680..682 "[]"
+    text/right_paren 682..683 ")"
+    space/newline 683..684 "\n"
+concrete
+  module_header
+    name/ident 130..179
+  open_import anchor 323..327
+    module/ident 335..352
+  open_import anchor 353..357
+    module/ident 365..381
+  open_import anchor 382..386
+    module/ident 394..417
+  open_import anchor 418..422
+    module/ident 430..447
+  signature explicit anchor 449..460
+    name 449..460
+    type/arrow 463..474
+      domain/ident 463..466
+      codomain/ident 471..474
+  unquote_def anchor 475..485
+    name 486..497
+    value/raw_app 502..683
+      argument/ident 502..511
+      argument/ident 512..523
+      argument/paren 528..683
+        body/raw_app 529..682
+          argument/ident 529..535
+          argument/ident 536..538
+          argument/paren 539..644
+            body/raw_app 540..643
+              argument/ident 540..543
+              argument/paren 544..594
+                body/raw_app 545..593
+                  argument/ident 545..553
+                  argument/ident 554..561
+                  argument/paren 562..593
+                    body/raw_app 563..592
+                      argument/ident 563..571
+                      argument/ident 572..580
+                      argument/ident 581..592
+              argument/paren 615..636
+                body/raw_app 616..635
+                  argument/ident 616..619
+                  argument/paren 620..632
+                    body/raw_app 621..631
+                      argument/quote 621..626
+                      argument/ident 627..631
+                  argument/ident 633..635
+              argument/ident 637..640
+              argument/ident 641..643
+          argument/paren 657..670
+            body/raw_app 658..669
+              argument/ident 658..661
+              argument/paren 662..669
+                body/raw_app 663..668
+                  argument/ident 663..666
+                  argument/literal 667..668
+          argument/ident 676..679
+          argument/ident 680..682

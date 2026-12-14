@@ -1,0 +1,75 @@
+== features/ch20_abstractdefinitions/ex03_reject_hidden_datatype_constructors.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..348
+    comment/line_comment 0..41 "-- feature: abstract_definitions/synopsis"
+    space/newline 41..42 "\n"
+    comment/line_comment 42..59 "-- expect: reject"
+    space/newline 59..60 "\n"
+    comment/line_comment 60..125 "-- agda-error: Constructor c is abstract, thus, not in scope here"
+    space/newline 125..126 "\n"
+    text/keyword 126..132 "module"
+    space/whitespace 132..133 " "
+    text/name 133..157 "ch20_abstractdefinitions"
+    text/dot 157..158 "."
+    text/name 158..198 "ex03_reject_hidden_datatype_constructors"
+    space/whitespace 198..199 " "
+    text/keyword 199..204 "where"
+    space/newline 204..205 "\n"
+    space/newline 205..206 "\n"
+    comment/line_comment 206..275 "-- An abstract data type does not expose its constructors outside the"
+    space/newline 275..276 "\n"
+    comment/line_comment 276..285 "-- block."
+    space/newline 285..286 "\n"
+    space/newline 286..287 "\n"
+    text/keyword 287..295 "abstract"
+    space/newline 295..296 "\n"
+    space/whitespace 296..298 "  "
+    text/keyword 298..302 "data"
+    space/whitespace 302..303 " "
+    text/name 303..304 "D"
+    space/whitespace 304..305 " "
+    text/colon 305..306 ":"
+    space/whitespace 306..307 " "
+    text/name 307..310 "Set"
+    space/whitespace 310..311 " "
+    text/keyword 311..316 "where"
+    space/newline 316..317 "\n"
+    space/whitespace 317..321 "    "
+    text/name 321..322 "c"
+    space/whitespace 322..323 " "
+    text/colon 323..324 ":"
+    space/whitespace 324..325 " "
+    text/name 325..326 "D"
+    space/newline 326..327 "\n"
+    space/newline 327..328 "\n"
+    text/name 328..333 "value"
+    space/whitespace 333..334 " "
+    text/colon 334..335 ":"
+    space/whitespace 335..336 " "
+    text/name 336..337 "D"
+    space/newline 337..338 "\n"
+    text/name 338..343 "value"
+    space/whitespace 343..344 " "
+    text/equals 344..345 "="
+    space/whitespace 345..346 " "
+    text/name 346..347 "c"
+    space/newline 347..348 "\n"
+concrete
+  module_header
+    name/ident 133..198
+  block abstract anchor 287..295
+    data anchor 298..302
+      name 303..304
+      type/ident 307..310
+      constructors
+        signature explicit anchor 321..322
+          name 321..322
+          type/ident 325..326
+  signature explicit anchor 328..333
+    name 328..333
+    type/ident 336..337
+  clause anchor 338..343
+    lhs/ident 338..343
+    rhs/ident 346..347

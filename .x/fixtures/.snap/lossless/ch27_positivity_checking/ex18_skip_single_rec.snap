@@ -1,0 +1,61 @@
+== features/ch27_positivity_checking/ex18_skip_single_rec.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..346
+    comment/line_comment 0..58 "-- feature: positivity_checking/no_positivity_check_pragma"
+    space/newline 58..59 "\n"
+    comment/line_comment 59..76 "-- expect: accept"
+    space/newline 76..77 "\n"
+    comment/line_comment 77..137 "-- NO_POSITIVITY_CHECK may also precede a record definition."
+    space/newline 137..138 "\n"
+    comment/line_comment 138..215 "-- note: adapted from the Agda user manual (positivity-checking), MIT license"
+    space/newline 215..216 "\n"
+    text/keyword 216..222 "module"
+    space/whitespace 222..223 " "
+    text/name 223..247 "ch27_positivity_checking"
+    text/dot 247..248 "."
+    text/name 248..268 "ex18_skip_single_rec"
+    space/whitespace 268..269 " "
+    text/keyword 269..274 "where"
+    space/newline 274..275 "\n"
+    space/newline 275..276 "\n"
+    comment/pragma 276..303 "{-# NO_POSITIVITY_CHECK #-}"
+    space/newline 303..304 "\n"
+    text/keyword 304..310 "record"
+    space/whitespace 310..311 " "
+    text/name 311..312 "U"
+    space/whitespace 312..313 " "
+    text/colon 313..314 ":"
+    space/whitespace 314..315 " "
+    text/name 315..318 "Set"
+    space/whitespace 318..319 " "
+    text/keyword 319..324 "where"
+    space/newline 324..325 "\n"
+    space/whitespace 325..327 "  "
+    text/keyword 327..332 "field"
+    space/whitespace 332..333 " "
+    text/name 333..335 "ap"
+    space/whitespace 335..336 " "
+    text/colon 336..337 ":"
+    space/whitespace 337..338 " "
+    text/name 338..339 "U"
+    space/whitespace 339..340 " "
+    text/arrow 340..343 "\xe2\x86\x92"
+    space/whitespace 343..344 " "
+    text/name 344..345 "U"
+    space/newline 345..346 "\n"
+concrete
+  module_header
+    name/ident 223..268
+  pragma anchor 276..303
+  record anchor 304..310
+    name 311..312
+    type/ident 315..318
+    record_body
+      block field anchor 327..332
+        signature explicit anchor 333..335
+          name 333..335
+          type/arrow 338..345
+            domain/ident 338..339
+            codomain/ident 344..345

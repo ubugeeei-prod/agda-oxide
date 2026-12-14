@@ -1,0 +1,161 @@
+== features/ch19_built_ins/ex43_reject_erase_equality_function_eta.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..580
+    comment/pragma 0..31 "{-# OPTIONS --safe --with-K #-}"
+    space/newline 31..32 "\n"
+    comment/line_comment 32..90 "-- feature: built_ins/equality/erase_equality_function_eta"
+    space/newline 90..91 "\n"
+    comment/line_comment 91..108 "-- expect: reject"
+    space/newline 108..109 "\n"
+    comment/line_comment 109..151 "-- agda-error: primEraseEquality p != refl"
+    space/newline 151..152 "\n"
+    text/keyword 152..158 "module"
+    space/whitespace 158..159 " "
+    text/name 159..173 "ch19_built_ins"
+    text/dot 173..174 "."
+    text/name 174..213 "ex43_reject_erase_equality_function_eta"
+    space/whitespace 213..214 " "
+    text/keyword 214..219 "where"
+    space/newline 219..220 "\n"
+    space/newline 220..221 "\n"
+    text/keyword 221..225 "open"
+    space/whitespace 225..226 " "
+    text/keyword 226..232 "import"
+    space/whitespace 232..233 " "
+    text/name 233..237 "Agda"
+    text/dot 237..238 "."
+    text/name 238..245 "Builtin"
+    text/dot 245..246 "."
+    text/name 246..249 "Nat"
+    space/newline 249..250 "\n"
+    text/keyword 250..254 "open"
+    space/whitespace 254..255 " "
+    text/keyword 255..261 "import"
+    space/whitespace 261..262 " "
+    text/name 262..266 "Agda"
+    text/dot 266..267 "."
+    text/name 267..274 "Builtin"
+    text/dot 274..275 "."
+    text/name 275..283 "Equality"
+    space/newline 283..284 "\n"
+    text/keyword 284..288 "open"
+    space/whitespace 288..289 " "
+    text/keyword 289..295 "import"
+    space/whitespace 295..296 " "
+    text/name 296..300 "Agda"
+    text/dot 300..301 "."
+    text/name 301..308 "Builtin"
+    text/dot 308..309 "."
+    text/name 309..317 "Equality"
+    text/dot 317..318 "."
+    text/name 318..323 "Erase"
+    space/newline 323..324 "\n"
+    space/newline 324..325 "\n"
+    comment/line_comment 325..397 "-- The first lambda contracts to _+_ 0 before the primitive compares the"
+    space/newline 397..398 "\n"
+    comment/line_comment 398..467 "-- endpoints. Its normal form still differs from the identity lambda."
+    space/newline 467..468 "\n"
+    text/name 468..477 "functions"
+    space/whitespace 477..478 " "
+    text/colon 478..479 ":"
+    space/whitespace 479..480 " "
+    text/left_paren 480..481 "("
+    text/name 481..482 "p"
+    space/whitespace 482..483 " "
+    text/colon 483..484 ":"
+    space/whitespace 484..485 " "
+    text/left_paren 485..486 "("
+    text/lambda 486..488 "\xce\xbb"
+    space/whitespace 488..489 " "
+    text/left_paren 489..490 "("
+    text/name 490..491 "n"
+    space/whitespace 491..492 " "
+    text/colon 492..493 ":"
+    space/whitespace 493..494 " "
+    text/name 494..497 "Nat"
+    text/right_paren 497..498 ")"
+    space/whitespace 498..499 " "
+    text/arrow 499..502 "\xe2\x86\x92"
+    space/whitespace 502..503 " "
+    text/decimal 503..504 "0"
+    space/whitespace 504..505 " "
+    text/name 505..506 "+"
+    space/whitespace 506..507 " "
+    text/name 507..508 "n"
+    text/right_paren 508..509 ")"
+    space/whitespace 509..510 " "
+    text/name 510..513 "\xe2\x89\xa1"
+    space/whitespace 513..514 " "
+    text/left_paren 514..515 "("
+    text/lambda 515..517 "\xce\xbb"
+    space/whitespace 517..518 " "
+    text/name 518..519 "m"
+    space/whitespace 519..520 " "
+    text/arrow 520..523 "\xe2\x86\x92"
+    space/whitespace 523..524 " "
+    text/name 524..525 "m"
+    text/right_paren 525..526 ")"
+    text/right_paren 526..527 ")"
+    space/whitespace 527..528 " "
+    text/arrow 528..531 "\xe2\x86\x92"
+    space/whitespace 531..532 " "
+    text/name 532..549 "primEraseEquality"
+    space/whitespace 549..550 " "
+    text/name 550..551 "p"
+    space/whitespace 551..552 " "
+    text/name 552..555 "\xe2\x89\xa1"
+    space/whitespace 555..556 " "
+    text/name 556..560 "refl"
+    space/newline 560..561 "\n"
+    text/name 561..570 "functions"
+    space/whitespace 570..571 " "
+    text/name 571..572 "p"
+    space/whitespace 572..573 " "
+    text/equals 573..574 "="
+    space/whitespace 574..575 " "
+    text/name 575..579 "refl"
+    space/newline 579..580 "\n"
+concrete
+  preamble
+    pragma anchor 0..31
+  module_header
+    name/ident 159..213
+  open_import anchor 221..225
+    module/ident 233..249
+  open_import anchor 250..254
+    module/ident 262..283
+  open_import anchor 284..288
+    module/ident 296..323
+  signature explicit anchor 468..477
+    name 468..477
+    type/pi 480..560
+      binding explicit
+        name 481..482
+        type/raw_app 485..526
+          argument/paren 485..509
+            body/lambda 486..508
+              binding explicit
+                name 490..491
+                type/ident 494..497
+              body/raw_app 503..508
+                argument/literal 503..504
+                argument/ident 505..506
+                argument/ident 507..508
+          argument/ident 510..513
+          argument/paren 514..526
+            body/lambda 515..525
+              binding explicit
+                name 518..519
+              body/ident 524..525
+      body/raw_app 532..560
+        argument/ident 532..549
+        argument/ident 550..551
+        argument/ident 552..555
+        argument/ident 556..560
+  clause anchor 561..570
+    lhs/raw_app 561..572
+      argument/ident 561..570
+      argument/ident 571..572
+    rhs/ident 575..579

@@ -1,0 +1,142 @@
+== features/ch26_termination_checking/ex38_increase_then_decrease.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..363
+    comment/line_comment 0..52 "-- feature: termination_checking/structural_ordering"
+    space/newline 52..53 "\n"
+    comment/line_comment 53..70 "-- expect: accept"
+    space/newline 70..71 "\n"
+    comment/line_comment 71..142 "-- The first argument grows by one and the second shrinks by two; every"
+    space/newline 142..143 "\n"
+    comment/line_comment 143..173 "-- second call decreases both."
+    space/newline 173..174 "\n"
+    text/keyword 174..180 "module"
+    space/whitespace 180..181 " "
+    text/name 181..206 "ch26_termination_checking"
+    text/dot 206..207 "."
+    text/name 207..234 "ex38_increase_then_decrease"
+    space/whitespace 234..235 " "
+    text/keyword 235..240 "where"
+    space/newline 240..241 "\n"
+    space/newline 241..242 "\n"
+    text/keyword 242..246 "open"
+    space/whitespace 246..247 " "
+    text/keyword 247..253 "import"
+    space/whitespace 253..254 " "
+    text/name 254..258 "Agda"
+    text/dot 258..259 "."
+    text/name 259..266 "Builtin"
+    text/dot 266..267 "."
+    text/name 267..270 "Nat"
+    space/newline 270..271 "\n"
+    space/newline 271..272 "\n"
+    text/name 272..273 "f"
+    space/whitespace 273..274 " "
+    text/colon 274..275 ":"
+    space/whitespace 275..276 " "
+    text/name 276..279 "Nat"
+    space/whitespace 279..280 " "
+    text/arrow 280..283 "\xe2\x86\x92"
+    space/whitespace 283..284 " "
+    text/name 284..287 "Nat"
+    space/whitespace 287..288 " "
+    text/arrow 288..291 "\xe2\x86\x92"
+    space/whitespace 291..292 " "
+    text/name 292..295 "Nat"
+    space/newline 295..296 "\n"
+    text/name 296..297 "f"
+    space/whitespace 297..298 " "
+    text/name 298..302 "zero"
+    space/whitespace 302..303 " "
+    text/name 303..304 "y"
+    space/whitespace 304..305 " "
+    text/equals 305..306 "="
+    space/whitespace 306..307 " "
+    text/name 307..311 "zero"
+    space/newline 311..312 "\n"
+    text/name 312..313 "f"
+    space/whitespace 313..314 " "
+    text/left_paren 314..315 "("
+    text/name 315..318 "suc"
+    space/whitespace 318..319 " "
+    text/name 319..323 "zero"
+    text/right_paren 323..324 ")"
+    space/whitespace 324..325 " "
+    text/name 325..326 "y"
+    space/whitespace 326..327 " "
+    text/equals 327..328 "="
+    space/whitespace 328..329 " "
+    text/name 329..330 "y"
+    space/newline 330..331 "\n"
+    text/name 331..332 "f"
+    space/whitespace 332..333 " "
+    text/left_paren 333..334 "("
+    text/name 334..337 "suc"
+    space/whitespace 337..338 " "
+    text/left_paren 338..339 "("
+    text/name 339..342 "suc"
+    space/whitespace 342..343 " "
+    text/name 343..344 "x"
+    text/right_paren 344..345 ")"
+    text/right_paren 345..346 ")"
+    space/whitespace 346..347 " "
+    text/name 347..348 "y"
+    space/whitespace 348..349 " "
+    text/equals 349..350 "="
+    space/whitespace 350..351 " "
+    text/name 351..352 "f"
+    space/whitespace 352..353 " "
+    text/left_paren 353..354 "("
+    text/name 354..357 "suc"
+    space/whitespace 357..358 " "
+    text/name 358..359 "y"
+    text/right_paren 359..360 ")"
+    space/whitespace 360..361 " "
+    text/name 361..362 "x"
+    space/newline 362..363 "\n"
+concrete
+  module_header
+    name/ident 181..234
+  open_import anchor 242..246
+    module/ident 254..270
+  signature explicit anchor 272..273
+    name 272..273
+    type/arrow 276..295
+      domain/ident 276..279
+      codomain/arrow 284..295
+        domain/ident 284..287
+        codomain/ident 292..295
+  clause anchor 296..297
+    lhs/raw_app 296..304
+      argument/ident 296..297
+      argument/ident 298..302
+      argument/ident 303..304
+    rhs/ident 307..311
+  clause anchor 312..313
+    lhs/raw_app 312..326
+      argument/ident 312..313
+      argument/paren 314..324
+        body/raw_app 315..323
+          argument/ident 315..318
+          argument/ident 319..323
+      argument/ident 325..326
+    rhs/ident 329..330
+  clause anchor 331..332
+    lhs/raw_app 331..348
+      argument/ident 331..332
+      argument/paren 333..346
+        body/raw_app 334..345
+          argument/ident 334..337
+          argument/paren 338..345
+            body/raw_app 339..344
+              argument/ident 339..342
+              argument/ident 343..344
+      argument/ident 347..348
+    rhs/raw_app 351..362
+      argument/ident 351..352
+      argument/paren 353..360
+        body/raw_app 354..359
+          argument/ident 354..357
+          argument/ident 358..359
+      argument/ident 361..362

@@ -1,0 +1,19 @@
+== sort_shadow.agda
+exit 0
+agx-ir hir v2
+module sort_shadow [bytes=180, own=4, checked=4]
+
+data @sort_shadow.Big : Set[@lsuc @lzero] [params=0, indices=0, eta=false, defined=true] {
+  constructors [#sort_shadow.big]
+}
+
+ctor #sort_shadow.big : @sort_shadow.Big [data=@sort_shadow.Big, ordinal=0, params=0, fields=0]
+
+fn @sort_shadow.choose : (A : Set[@lsuc @lzero]) → Set[@lsuc @lzero] {
+  bind
+  return %0
+}
+
+fn @sort_shadow.value : @sort_shadow.choose @sort_shadow.Big {
+  return #sort_shadow.big
+}

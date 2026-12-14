@@ -1,0 +1,83 @@
+== features/ch28_universe_levels/ex23_no_universe_check_other_checks.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..340
+    comment/line_comment 0..52 "-- feature: universe_levels/no_universe_check_pragma"
+    space/newline 52..53 "\n"
+    comment/line_comment 53..70 "-- expect: reject"
+    space/newline 70..71 "\n"
+    comment/line_comment 71..107 "-- agda-error: [NotStrictlyPositive]"
+    space/newline 107..108 "\n"
+    comment/line_comment 108..181 "-- The pragma only skips the universe check; positivity is still checked."
+    space/newline 181..182 "\n"
+    text/keyword 182..188 "module"
+    space/whitespace 188..189 " "
+    text/name 189..209 "ch28_universe_levels"
+    text/dot 209..210 "."
+    text/name 210..245 "ex23_no_universe_check_other_checks"
+    space/whitespace 245..246 " "
+    text/keyword 246..251 "where"
+    space/newline 251..252 "\n"
+    space/newline 252..253 "\n"
+    comment/pragma 253..278 "{-# NO_UNIVERSE_CHECK #-}"
+    space/newline 278..279 "\n"
+    text/keyword 279..283 "data"
+    space/whitespace 283..284 " "
+    text/name 284..285 "U"
+    space/whitespace 285..286 " "
+    text/colon 286..287 ":"
+    space/whitespace 287..288 " "
+    text/name 288..291 "Set"
+    space/whitespace 291..292 " "
+    text/keyword 292..297 "where"
+    space/newline 297..298 "\n"
+    space/whitespace 298..300 "  "
+    text/name 300..302 "el"
+    space/whitespace 302..304 "  "
+    text/colon 304..305 ":"
+    space/whitespace 305..306 " "
+    text/name 306..309 "Set"
+    space/whitespace 309..310 " "
+    text/arrow 310..313 "\xe2\x86\x92"
+    space/whitespace 313..314 " "
+    text/name 314..315 "U"
+    space/newline 315..316 "\n"
+    space/whitespace 316..318 "  "
+    text/name 318..321 "bad"
+    space/whitespace 321..322 " "
+    text/colon 322..323 ":"
+    space/whitespace 323..324 " "
+    text/left_paren 324..325 "("
+    text/name 325..326 "U"
+    space/whitespace 326..327 " "
+    text/arrow 327..330 "\xe2\x86\x92"
+    space/whitespace 330..331 " "
+    text/name 331..332 "U"
+    text/right_paren 332..333 ")"
+    space/whitespace 333..334 " "
+    text/arrow 334..337 "\xe2\x86\x92"
+    space/whitespace 337..338 " "
+    text/name 338..339 "U"
+    space/newline 339..340 "\n"
+concrete
+  module_header
+    name/ident 189..245
+  pragma anchor 253..278
+  data anchor 279..283
+    name 284..285
+    type/ident 288..291
+    constructors
+      signature explicit anchor 300..302
+        name 300..302
+        type/arrow 306..315
+          domain/ident 306..309
+          codomain/ident 314..315
+      signature explicit anchor 318..321
+        name 318..321
+        type/arrow 324..339
+          domain/paren 324..333
+            body/arrow 325..332
+              domain/ident 325..326
+              codomain/ident 331..332
+          codomain/ident 338..339

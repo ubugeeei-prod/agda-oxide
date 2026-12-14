@@ -1,0 +1,25 @@
+== features/ch19_built_ins/ex09_natural_binding.agda
+exit 0
+agx-ir hir v2
+module ch19_built_ins.ex09_natural_binding [bytes=455, own=6, checked=6]
+
+data @ch19_built_ins.ex09_natural_binding.ℕ : Set[@lzero] [params=0, indices=0, eta=false, defined=true] {
+  constructors [#"ch19_built_ins.ex09_natural_binding.1+", #ch19_built_ins.ex09_natural_binding.∅]
+}
+
+ctor #"ch19_built_ins.ex09_natural_binding.1+" : (_ : @ch19_built_ins.ex09_natural_binding.ℕ) → @ch19_built_ins.ex09_natural_binding.ℕ [data=@ch19_built_ins.ex09_natural_binding.ℕ, ordinal=0, params=0, fields=1]
+
+ctor #ch19_built_ins.ex09_natural_binding.∅ : @ch19_built_ins.ex09_natural_binding.ℕ [data=@ch19_built_ins.ex09_natural_binding.ℕ, ordinal=1, params=0, fields=0]
+
+data @ch19_built_ins.ex09_natural_binding._≡_ : {A : Set[@lzero]} → (x : %0) → (_ : %1) → Set[@lzero] [params=2, indices=1, eta=false, defined=true] {
+  constructors [#ch19_built_ins.ex09_natural_binding.refl]
+  positive [true, false]
+}
+
+ctor #ch19_built_ins.ex09_natural_binding.refl : {A : Set[@lzero]} → {x : %0} → @ch19_built_ins.ex09_natural_binding._≡_ %1 %0 %0 [data=@ch19_built_ins.ex09_natural_binding._≡_, ordinal=0, params=2, fields=0]
+
+fn @ch19_built_ins.ex09_natural_binding.two : @ch19_built_ins.ex09_natural_binding._≡_ ?0 2 (#"ch19_built_ins.ex09_natural_binding.1+" (#"ch19_built_ins.ex09_natural_binding.1+" #ch19_built_ins.ex09_natural_binding.∅)) {
+  return #ch19_built_ins.ex09_natural_binding.refl
+}
+
+?0 [token=103, frozen=false, kept=false] = @ch19_built_ins.ex09_natural_binding.ℕ

@@ -1,0 +1,3 @@
+== features/ch25_coverage_checking/ex06_non_covering_under_safe.agda
+exit 1
+features/ch25_coverage_checking/ex06_non_covering_under_safe.agda:13:1: typing: [SafeFlagNoCoverageCheck] Cannot use NON_COVERING pragma with safe flag.

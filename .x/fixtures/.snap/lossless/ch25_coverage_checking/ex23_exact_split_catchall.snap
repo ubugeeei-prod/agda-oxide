@@ -1,0 +1,114 @@
+== features/ch25_coverage_checking/ex23_exact_split_catchall.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..423
+    comment/pragma 0..29 "{-# OPTIONS --exact-split #-}"
+    space/newline 29..30 "\n"
+    comment/line_comment 30..71 "-- feature: coverage_checking/exact_split"
+    space/newline 71..72 "\n"
+    comment/line_comment 72..89 "-- expect: accept"
+    space/newline 89..90 "\n"
+    comment/line_comment 90..164 "-- With --exact-split, a catchall clause that does not hold definitionally"
+    space/newline 164..165 "\n"
+    comment/line_comment 165..208 "-- must be marked with the CATCHALL pragma."
+    space/newline 208..209 "\n"
+    text/keyword 209..215 "module"
+    space/whitespace 215..216 " "
+    text/name 216..238 "ch25_coverage_checking"
+    text/dot 238..239 "."
+    text/name 239..264 "ex23_exact_split_catchall"
+    space/whitespace 264..265 " "
+    text/keyword 265..270 "where"
+    space/newline 270..271 "\n"
+    space/newline 271..272 "\n"
+    text/keyword 272..276 "open"
+    space/whitespace 276..277 " "
+    text/keyword 277..283 "import"
+    space/whitespace 283..284 " "
+    text/name 284..288 "Agda"
+    text/dot 288..289 "."
+    text/name 289..296 "Builtin"
+    text/dot 296..297 "."
+    text/name 297..301 "Bool"
+    space/newline 301..302 "\n"
+    space/newline 302..303 "\n"
+    text/name 303..307 "same"
+    space/whitespace 307..308 " "
+    text/colon 308..309 ":"
+    space/whitespace 309..310 " "
+    text/name 310..314 "Bool"
+    space/whitespace 314..315 " "
+    text/arrow 315..318 "\xe2\x86\x92"
+    space/whitespace 318..319 " "
+    text/name 319..323 "Bool"
+    space/whitespace 323..324 " "
+    text/arrow 324..327 "\xe2\x86\x92"
+    space/whitespace 327..328 " "
+    text/name 328..332 "Bool"
+    space/newline 332..333 "\n"
+    text/name 333..337 "same"
+    space/whitespace 337..338 " "
+    text/name 338..342 "true"
+    space/whitespace 342..344 "  "
+    text/name 344..348 "true"
+    space/whitespace 348..350 "  "
+    text/equals 350..351 "="
+    space/whitespace 351..352 " "
+    text/name 352..356 "true"
+    space/newline 356..357 "\n"
+    text/name 357..361 "same"
+    space/whitespace 361..362 " "
+    text/name 362..367 "false"
+    space/whitespace 367..368 " "
+    text/name 368..373 "false"
+    space/whitespace 373..374 " "
+    text/equals 374..375 "="
+    space/whitespace 375..376 " "
+    text/name 376..380 "true"
+    space/newline 380..381 "\n"
+    comment/pragma 381..397 "{-# CATCHALL #-}"
+    space/newline 397..398 "\n"
+    text/name 398..402 "same"
+    space/whitespace 402..403 " "
+    text/underscore 403..404 "_"
+    space/whitespace 404..409 "     "
+    text/underscore 409..410 "_"
+    space/whitespace 410..415 "     "
+    text/equals 415..416 "="
+    space/whitespace 416..417 " "
+    text/name 417..422 "false"
+    space/newline 422..423 "\n"
+concrete
+  preamble
+    pragma anchor 0..29
+  module_header
+    name/ident 216..264
+  open_import anchor 272..276
+    module/ident 284..301
+  signature explicit anchor 303..307
+    name 303..307
+    type/arrow 310..332
+      domain/ident 310..314
+      codomain/arrow 319..332
+        domain/ident 319..323
+        codomain/ident 328..332
+  clause anchor 333..337
+    lhs/raw_app 333..348
+      argument/ident 333..337
+      argument/ident 338..342
+      argument/ident 344..348
+    rhs/ident 352..356
+  clause anchor 357..361
+    lhs/raw_app 357..373
+      argument/ident 357..361
+      argument/ident 362..367
+      argument/ident 368..373
+    rhs/ident 376..380
+  pragma anchor 381..397
+  clause anchor 398..402
+    lhs/raw_app 398..410
+      argument/ident 398..402
+      argument/underscore 403..404
+      argument/underscore 409..410
+    rhs/ident 417..422

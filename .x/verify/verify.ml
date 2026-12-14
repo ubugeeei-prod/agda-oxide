@@ -1224,6 +1224,86 @@ let feature_rules () =
             directory)
     Feature_case.chapters
 
+(* Rules for .x/fixtures/dumps: the lossless, semantic and AOT dumps of every
+   owned fixture, one ag2o run and one snapshot per fixture and kind, below
+   ../.snap/<kind>/<group>/, where a group is a feature chapter or an owned
+   directory. A feature case depends on the siblings it imports; any other
+   fixture on the sources of its directory, which it may import. *)
+let dump_kinds =
+  [ ("lossless", "lossless"); ("semantic", "hir"); ("aot", "clif") ]
+
+let dump_rules () =
+  let cases = feature_cases () in
+  let owned = ".x/fixtures/owned" and from_dumps = "../owned" in
+  let features =
+    List.map
+      (fun (case : Feature_case.case) ->
+        let paths =
+          match Feature_case.dependencies cases case with
+          | Ok paths -> paths
+          | Error message -> fail message
+        in
+        ( Feature_case.directory case.chapter,
+          "features/" ^ case.path,
+          [ "features" ],
+          `Files (List.map (fun path -> "features/" ^ path) paths) ))
+      cases
+  in
+  let others =
+    files owned
+    |> List.filter (fun path ->
+           suffix ".agda" path
+           && not (String.starts_with ~prefix:(owned ^ "/features/") path))
+    |> List.map (fun path ->
+           let relative =
+             String.sub path
+               (String.length owned + 1)
+               (String.length path - String.length owned - 1)
+           in
+           let directory = Filename.dirname relative in
+           let group =
+             if directory = "." then "owned"
+             else String.map (function '/' -> '_' | c -> c) directory
+           in
+           ( group,
+             relative,
+             [ directory; "." ],
+             if directory = "." then `Flat else `Below directory ))
+  in
+  List.iter
+    (fun (group, relative, includes, dependencies) ->
+      let name = Filename.remove_extension (Filename.basename relative) in
+      List.iter
+        (fun (kind, dump) ->
+          let snapshot = Printf.sprintf "%s/%s/%s.snap" kind group name in
+          Printf.printf "(rule\n (alias runtest)\n (deps\n  (sandbox always)";
+          (match dependencies with
+          | `Flat -> Printf.printf "\n  (glob_files %s/*.agda)" from_dumps
+          | `Below directory ->
+              Printf.printf "\n  (glob_files_rec %s/%s/*.agda)" from_dumps
+                directory
+          | `Files paths ->
+              List.iter
+                (fun path -> Printf.printf "\n  %s/%s" from_dumps path)
+                paths);
+          Printf.printf
+            "\n\
+            \  (glob_files ../.snap/%s))\n\
+            \ (action\n\
+            \  (run\n\
+            \   %%{exe:../dump_test.exe}\n\
+            \   %s\n\
+            \   %%{dep:../../../agda-oxide/bin/ag2o.exe}\n\
+            \   %s\n\
+            \   %s\n\
+            \   %s\n\
+            \   %s)))\n\n"
+            snapshot dump from_dumps relative
+            (String.concat ":" includes)
+            snapshot)
+        dump_kinds)
+    (features @ others)
+
 (* The feature matrix and the chapter READMEs in the case directory, derived
    from the case headers and comments, the chapters' outcome snapshots, and
    the known wrong acceptances. *)
@@ -2026,6 +2106,9 @@ let verification () =
       0
   | "feature-rules" ->
       feature_rules ();
+      0
+  | "dump-rules" ->
+      dump_rules ();
       0
   | "upstream-accepted-rules" ->
       upstream_rules

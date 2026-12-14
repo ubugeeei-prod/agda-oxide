@@ -1,0 +1,3 @@
+== features/ch24_copatterns/ex14_eta_tuple_expression.agda
+exit 1
+features/ch24_copatterns/ex14_eta_tuple_expression.agda:1:1: native: expected a top-level main

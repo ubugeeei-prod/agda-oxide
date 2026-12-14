@@ -1,0 +1,104 @@
+== features/ch04_lambda_abstraction/ex08_implicit_lambda.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..379
+    comment/line_comment 0..58 "-- feature: lambda_abstraction/hidden and instance binders"
+    space/newline 58..59 "\n"
+    comment/line_comment 59..76 "-- expect: accept"
+    space/newline 76..77 "\n"
+    text/keyword 77..83 "module"
+    space/whitespace 83..84 " "
+    text/name 84..107 "ch04_lambda_abstraction"
+    text/dot 107..108 "."
+    text/name 108..128 "ex08_implicit_lambda"
+    space/whitespace 128..129 " "
+    text/keyword 129..134 "where"
+    space/newline 134..135 "\n"
+    space/newline 135..136 "\n"
+    comment/line_comment 136..210 "-- Curly braces bind an implicit argument in a lambda. Without a signature"
+    space/newline 210..211 "\n"
+    comment/line_comment 211..271 "-- the lambda's type is inferred as `{A : Set} \xe2\x86\x92 A \xe2\x86\x92 A`."
+    space/newline 271..272 "\n"
+    space/newline 272..273 "\n"
+    text/keyword 273..277 "open"
+    space/whitespace 277..278 " "
+    text/keyword 278..284 "import"
+    space/whitespace 284..285 " "
+    text/name 285..289 "Agda"
+    text/dot 289..290 "."
+    text/name 290..297 "Builtin"
+    text/dot 297..298 "."
+    text/name 298..301 "Nat"
+    space/newline 301..302 "\n"
+    space/newline 302..303 "\n"
+    text/name 303..311 "identity"
+    space/whitespace 311..312 " "
+    text/equals 312..313 "="
+    space/whitespace 313..314 " "
+    text/lambda 314..316 "\xce\xbb"
+    space/whitespace 316..317 " "
+    text/left_brace 317..318 "{"
+    text/name 318..319 "A"
+    space/whitespace 319..320 " "
+    text/colon 320..321 ":"
+    space/whitespace 321..322 " "
+    text/name 322..325 "Set"
+    text/right_brace 325..326 "}"
+    space/whitespace 326..327 " "
+    text/left_paren 327..328 "("
+    text/name 328..329 "x"
+    space/whitespace 329..330 " "
+    text/colon 330..331 ":"
+    space/whitespace 331..332 " "
+    text/name 332..333 "A"
+    text/right_paren 333..334 ")"
+    space/whitespace 334..335 " "
+    text/arrow 335..338 "\xe2\x86\x92"
+    space/whitespace 338..339 " "
+    text/name 339..340 "x"
+    space/newline 340..341 "\n"
+    space/newline 341..342 "\n"
+    text/name 342..347 "three"
+    space/whitespace 347..348 " "
+    text/colon 348..349 ":"
+    space/whitespace 349..350 " "
+    text/name 350..353 "Nat"
+    space/newline 353..354 "\n"
+    text/name 354..359 "three"
+    space/whitespace 359..360 " "
+    text/equals 360..361 "="
+    space/whitespace 361..362 " "
+    text/name 362..370 "identity"
+    space/whitespace 370..371 " "
+    text/left_brace 371..372 "{"
+    text/name 372..375 "Nat"
+    text/right_brace 375..376 "}"
+    space/whitespace 376..377 " "
+    text/decimal 377..378 "3"
+    space/newline 378..379 "\n"
+concrete
+  module_header
+    name/ident 84..128
+  open_import anchor 273..277
+    module/ident 285..301
+  clause anchor 303..311
+    lhs/ident 303..311
+    rhs/lambda 314..340
+      binding implicit
+        name 318..319
+        type/ident 322..325
+      binding explicit
+        name 328..329
+        type/ident 332..333
+      body/ident 339..340
+  signature explicit anchor 342..347
+    name 342..347
+    type/ident 350..353
+  clause anchor 354..359
+    lhs/ident 354..359
+    rhs/raw_app 362..378
+      argument/ident 362..370
+      argument/braces 371..376
+        body/ident 372..375
+      argument/literal 377..378

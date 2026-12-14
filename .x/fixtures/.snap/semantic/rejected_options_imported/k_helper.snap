@@ -1,0 +1,26 @@
+== rejected/options/imported/k_helper.agda
+exit 0
+agx-ir hir v2
+module imported.k_helper [bytes=202, own=3, checked=3]
+
+data @imported.k_helper._≡_ : {A : Set[@lzero]} → (x : %0) → (_ : %1) → Set[@lzero] [params=2, indices=1, eta=false, defined=true] {
+  constructors [#imported.k_helper.refl]
+  positive [true, false]
+}
+
+ctor #imported.k_helper.refl : {A : Set[@lzero]} → {x : %0} → @imported.k_helper._≡_ %1 %0 %0 [data=@imported.k_helper._≡_, ordinal=0, params=2, fields=0]
+
+fn @imported.k_helper.uip : {A : Set[@lzero]} → {x : %0} → (p : @imported.k_helper._≡_ (?0 %1 %0) %0 %0) → @imported.k_helper._≡_ (?1 %2 %1 %0) %0 #imported.k_helper.refl {
+  bind
+  bind
+  bind
+  split $2 : @imported.k_helper._≡_ {
+    | #imported.k_helper.refl [ordinal=0, fields=0] → {
+      return #imported.k_helper.refl
+    }
+  }
+}
+
+?0 [token=78, frozen=false, kept=false] = λ (x) → ⟨λ (x) → %1 | []⟩
+
+?1 [token=87, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → @imported.k_helper._≡_ %2 %1 %1 | []⟩

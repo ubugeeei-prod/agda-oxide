@@ -1,0 +1,3 @@
+== rejected/instances/generalizable_goal.agda
+exit 1
+rejected/instances/generalizable_goal.agda:28:8: typing: No instance of type Eq A was found in scope.

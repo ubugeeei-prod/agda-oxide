@@ -1,0 +1,13 @@
+== features/ch12_postulates/ex10_local_assumption.agda
+exit 0
+agx-ir hir v2
+module ch12_postulates.ex10_local_assumption [bytes=504, own=2, checked=2]
+
+fn @ch12_postulates.ex10_local_assumption.my-theorem : (A : Set[@lzero]) → %0 {
+  bind
+  return @ch12_postulates.ex10_local_assumption.I-prove-this-later %0
+}
+
+axiom @ch12_postulates.ex10_local_assumption.I-prove-this-later : (A : Set[@lzero]) → ?0 %0
+
+?0 [token=56, frozen=false, kept=false] = λ (x) → ⟨%0 | []⟩

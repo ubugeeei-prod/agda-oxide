@@ -1,0 +1,45 @@
+== features/ch01_lexical_structure/ex26_top_level_not_indented.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..367
+    comment/line_comment 0..36 "-- feature: lexical_structure/layout"
+    space/newline 36..37 "\n"
+    comment/line_comment 37..54 "-- expect: accept"
+    space/newline 54..55 "\n"
+    comment/line_comment 55..130 "-- note: adapted from the Agda user manual (lexical-structure), MIT license"
+    space/newline 130..131 "\n"
+    text/keyword 131..137 "module"
+    space/whitespace 137..138 " "
+    text/name 138..160 "ch01_lexical_structure"
+    text/dot 160..161 "."
+    text/name 161..188 "ex26_top_level_not_indented"
+    space/whitespace 188..189 " "
+    text/keyword 189..194 "where"
+    space/newline 194..195 "\n"
+    text/name 195..206 "NotIndented"
+    space/whitespace 206..207 " "
+    text/colon 207..208 ":"
+    space/whitespace 208..209 " "
+    text/name 209..215 "Set\xe2\x82\x81"
+    space/newline 215..216 "\n"
+    text/name 216..227 "NotIndented"
+    space/whitespace 227..228 " "
+    text/equals 228..229 "="
+    space/whitespace 229..230 " "
+    text/name 230..233 "Set"
+    space/newline 233..234 "\n"
+    space/newline 234..235 "\n"
+    comment/line_comment 235..300 "-- The contents of the top-level module need not be indented: the"
+    space/newline 300..301 "\n"
+    comment/line_comment 301..366 "-- declarations above start in column 1, right after the `where`."
+    space/newline 366..367 "\n"
+concrete
+  module_header
+    name/ident 138..188
+  signature explicit anchor 195..206
+    name 195..206
+    type/ident 209..215
+  clause anchor 216..227
+    lhs/ident 216..227
+    rhs/ident 230..233

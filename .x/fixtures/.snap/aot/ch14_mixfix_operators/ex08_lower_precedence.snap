@@ -1,0 +1,3 @@
+== features/ch14_mixfix_operators/ex08_lower_precedence.agda
+exit 1
+features/ch14_mixfix_operators/ex08_lower_precedence.agda:1:1: native: expected a top-level main

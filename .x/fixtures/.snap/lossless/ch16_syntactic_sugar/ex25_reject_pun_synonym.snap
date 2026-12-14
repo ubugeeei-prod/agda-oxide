@@ -1,0 +1,96 @@
+== features/ch16_syntactic_sugar/ex25_reject_pun_synonym.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..463
+    comment/pragma 0..38 "{-# OPTIONS --hidden-argument-puns #-}"
+    space/newline 38..39 "\n"
+    comment/line_comment 39..87 "-- feature: syntactic_sugar/hidden_argument_puns"
+    space/newline 87..88 "\n"
+    comment/line_comment 88..105 "-- expect: reject"
+    space/newline 105..106 "\n"
+    comment/line_comment 106..165 "-- agda-error: A pun must not use the pattern synonym empty"
+    space/newline 165..166 "\n"
+    text/keyword 166..172 "module"
+    space/whitespace 172..173 " "
+    text/name 173..193 "ch16_syntactic_sugar"
+    text/dot 193..194 "."
+    text/name 194..217 "ex25_reject_pun_synonym"
+    space/whitespace 217..218 " "
+    text/keyword 218..223 "where"
+    space/newline 223..224 "\n"
+    space/newline 224..225 "\n"
+    comment/line_comment 225..291 "-- An unqualified pun must introduce a variable, including when an"
+    space/newline 291..292 "\n"
+    comment/line_comment 292..365 "-- in-scope pattern synonym has the same spelling as the hidden argument."
+    space/newline 365..366 "\n"
+    space/newline 366..367 "\n"
+    text/keyword 367..371 "open"
+    space/whitespace 371..372 " "
+    text/keyword 372..378 "import"
+    space/whitespace 378..379 " "
+    text/name 379..383 "Agda"
+    text/dot 383..384 "."
+    text/name 384..391 "Builtin"
+    text/dot 391..392 "."
+    text/name 392..395 "Nat"
+    space/newline 395..396 "\n"
+    space/newline 396..397 "\n"
+    text/keyword 397..404 "pattern"
+    space/whitespace 404..405 " "
+    text/name 405..410 "empty"
+    space/whitespace 410..411 " "
+    text/equals 411..412 "="
+    space/whitespace 412..413 " "
+    text/name 413..417 "zero"
+    space/newline 417..418 "\n"
+    space/newline 418..419 "\n"
+    text/name 419..422 "bad"
+    space/whitespace 422..423 " "
+    text/colon 423..424 ":"
+    space/whitespace 424..425 " "
+    text/left_brace 425..426 "{"
+    text/name 426..431 "empty"
+    space/whitespace 431..432 " "
+    text/colon 432..433 ":"
+    space/whitespace 433..434 " "
+    text/name 434..437 "Nat"
+    text/right_brace 437..438 "}"
+    space/whitespace 438..439 " "
+    text/arrow 439..442 "\xe2\x86\x92"
+    space/whitespace 442..443 " "
+    text/name 443..446 "Nat"
+    space/newline 446..447 "\n"
+    text/name 447..450 "bad"
+    space/whitespace 450..451 " "
+    text/left_brace 451..452 "{"
+    text/name 452..457 "empty"
+    text/right_brace 457..458 "}"
+    space/whitespace 458..459 " "
+    text/equals 459..460 "="
+    space/whitespace 460..461 " "
+    text/decimal 461..462 "0"
+    space/newline 462..463 "\n"
+concrete
+  preamble
+    pragma anchor 0..38
+  module_header
+    name/ident 173..217
+  open_import anchor 367..371
+    module/ident 379..395
+  pattern_synonym anchor 397..404
+    name 405..410
+    pattern/ident 413..417
+  signature explicit anchor 419..422
+    name 419..422
+    type/pi 425..446
+      binding implicit
+        name 426..431
+        type/ident 434..437
+      body/ident 443..446
+  clause anchor 447..450
+    lhs/raw_app 447..458
+      argument/ident 447..450
+      argument/braces 451..458
+        body/ident 452..457
+    rhs/literal 461..462

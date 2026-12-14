@@ -1,0 +1,132 @@
+== features/ch06_telescopes/ex15_letbinding_function_telescope.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..485
+    comment/line_comment 0..49 "-- feature: telescopes/let bindings in telescopes"
+    space/newline 49..50 "\n"
+    comment/line_comment 50..67 "-- expect: accept"
+    space/newline 67..68 "\n"
+    comment/line_comment 68..146 "-- note: adapted from the Agda user manual (telescopes.lagda.rst), MIT license"
+    space/newline 146..147 "\n"
+    comment/line_comment 147..205 "-- note: Copyright (c) 2005-2025 remains with the authors."
+    space/newline 205..206 "\n"
+    text/keyword 206..212 "module"
+    space/whitespace 212..213 " "
+    text/name 213..228 "ch06_telescopes"
+    text/dot 228..229 "."
+    text/name 229..263 "ex15_letbinding_function_telescope"
+    space/whitespace 263..264 " "
+    text/keyword 264..269 "where"
+    space/newline 269..270 "\n"
+    space/newline 270..271 "\n"
+    comment/line_comment 271..341 "-- A parenthesised `let` without `in` may appear in the telescope of a"
+    space/newline 341..342 "\n"
+    comment/line_comment 342..359 "-- function type."
+    space/newline 359..360 "\n"
+    space/newline 360..361 "\n"
+    text/keyword 361..365 "open"
+    space/whitespace 365..366 " "
+    text/keyword 366..372 "import"
+    space/whitespace 372..373 " "
+    text/name 373..377 "Agda"
+    text/dot 377..378 "."
+    text/name 378..385 "Builtin"
+    text/dot 385..386 "."
+    text/name 386..389 "Nat"
+    space/newline 389..390 "\n"
+    space/newline 390..391 "\n"
+    text/keyword 391..400 "postulate"
+    space/newline 400..401 "\n"
+    space/whitespace 401..403 "  "
+    text/name 403..406 "Vec"
+    space/whitespace 406..407 " "
+    text/colon 407..408 ":"
+    space/whitespace 408..409 " "
+    text/name 409..412 "Set"
+    space/whitespace 412..413 " "
+    text/arrow 413..416 "\xe2\x86\x92"
+    space/whitespace 416..417 " "
+    text/name 417..420 "Nat"
+    space/whitespace 420..421 " "
+    text/arrow 421..424 "\xe2\x86\x92"
+    space/whitespace 424..425 " "
+    text/name 425..428 "Set"
+    space/newline 428..429 "\n"
+    space/whitespace 429..431 "  "
+    text/name 431..432 "g"
+    space/whitespace 432..433 " "
+    text/colon 433..434 ":"
+    space/whitespace 434..435 " "
+    text/left_paren 435..436 "("
+    text/name 436..437 "x"
+    space/whitespace 437..438 " "
+    text/colon 438..439 ":"
+    space/whitespace 439..440 " "
+    text/name 440..443 "Nat"
+    text/right_paren 443..444 ")"
+    space/whitespace 444..445 " "
+    text/left_paren 445..446 "("
+    text/keyword 446..449 "let"
+    space/whitespace 449..450 " "
+    text/name 450..451 "y"
+    space/whitespace 451..452 " "
+    text/equals 452..453 "="
+    space/whitespace 453..454 " "
+    text/name 454..455 "x"
+    space/whitespace 455..456 " "
+    text/name 456..457 "+"
+    space/whitespace 457..458 " "
+    text/name 458..459 "x"
+    text/right_paren 459..460 ")"
+    space/whitespace 460..461 " "
+    text/left_paren 461..462 "("
+    text/name 462..463 "v"
+    space/whitespace 463..464 " "
+    text/colon 464..465 ":"
+    space/whitespace 465..466 " "
+    text/name 466..469 "Vec"
+    space/whitespace 469..470 " "
+    text/name 470..473 "Nat"
+    space/whitespace 473..474 " "
+    text/name 474..475 "y"
+    text/right_paren 475..476 ")"
+    space/whitespace 476..477 " "
+    text/arrow 477..480 "\xe2\x86\x92"
+    space/whitespace 480..481 " "
+    text/name 481..484 "Nat"
+    space/newline 484..485 "\n"
+concrete
+  module_header
+    name/ident 213..263
+  open_import anchor 361..365
+    module/ident 373..389
+  block postulate anchor 391..400
+    signature explicit anchor 403..406
+      name 403..406
+      type/arrow 409..428
+        domain/ident 409..412
+        codomain/arrow 417..428
+          domain/ident 417..420
+          codomain/ident 425..428
+    signature explicit anchor 431..432
+      name 431..432
+      type/pi 435..484
+        binding explicit
+          name 436..437
+          type/ident 440..443
+        body/let 445..484
+          clause anchor 450..451
+            lhs/ident 450..451
+            rhs/raw_app 454..459
+              argument/ident 454..455
+              argument/ident 456..457
+              argument/ident 458..459
+          body/pi 461..484
+            binding explicit
+              name 462..463
+              type/raw_app 466..475
+                argument/ident 466..469
+                argument/ident 470..473
+                argument/ident 474..475
+            body/ident 481..484

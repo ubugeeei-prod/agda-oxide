@@ -1,0 +1,80 @@
+== features/ch07_function_definitions/ex01_defining_clauses.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..333
+    comment/line_comment 0..45 "-- feature: function_definitions/introduction"
+    space/newline 45..46 "\n"
+    comment/line_comment 46..63 "-- expect: accept"
+    space/newline 63..64 "\n"
+    text/keyword 64..70 "module"
+    space/whitespace 70..71 " "
+    text/name 71..96 "ch07_function_definitions"
+    text/dot 96..97 "."
+    text/name 97..118 "ex01_defining_clauses"
+    space/whitespace 118..119 " "
+    text/keyword 119..124 "where"
+    space/newline 124..125 "\n"
+    space/newline 125..126 "\n"
+    comment/line_comment 126..193 "-- A function is a type signature followed by clauses: the function"
+    space/newline 193..194 "\n"
+    comment/line_comment 194..245 "-- applied to patterns, `=`, and a right-hand side."
+    space/newline 245..246 "\n"
+    space/newline 246..247 "\n"
+    text/keyword 247..251 "open"
+    space/whitespace 251..252 " "
+    text/keyword 252..258 "import"
+    space/whitespace 258..259 " "
+    text/name 259..263 "Agda"
+    text/dot 263..264 "."
+    text/name 264..271 "Builtin"
+    text/dot 271..272 "."
+    text/name 272..276 "Bool"
+    space/newline 276..277 "\n"
+    space/newline 277..278 "\n"
+    text/name 278..281 "not"
+    space/whitespace 281..282 " "
+    text/colon 282..283 ":"
+    space/whitespace 283..284 " "
+    text/name 284..288 "Bool"
+    space/whitespace 288..289 " "
+    text/arrow 289..292 "\xe2\x86\x92"
+    space/whitespace 292..293 " "
+    text/name 293..297 "Bool"
+    space/newline 297..298 "\n"
+    text/name 298..301 "not"
+    space/whitespace 301..302 " "
+    text/name 302..306 "true"
+    space/whitespace 306..308 "  "
+    text/equals 308..309 "="
+    space/whitespace 309..310 " "
+    text/name 310..315 "false"
+    space/newline 315..316 "\n"
+    text/name 316..319 "not"
+    space/whitespace 319..320 " "
+    text/name 320..325 "false"
+    space/whitespace 325..326 " "
+    text/equals 326..327 "="
+    space/whitespace 327..328 " "
+    text/name 328..332 "true"
+    space/newline 332..333 "\n"
+concrete
+  module_header
+    name/ident 71..118
+  open_import anchor 247..251
+    module/ident 259..276
+  signature explicit anchor 278..281
+    name 278..281
+    type/arrow 284..297
+      domain/ident 284..288
+      codomain/ident 293..297
+  clause anchor 298..301
+    lhs/raw_app 298..306
+      argument/ident 298..301
+      argument/ident 302..306
+    rhs/ident 310..315
+  clause anchor 316..319
+    lhs/raw_app 316..325
+      argument/ident 316..319
+      argument/ident 320..325
+    rhs/ident 328..332

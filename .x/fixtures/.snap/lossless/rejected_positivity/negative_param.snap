@@ -1,0 +1,122 @@
+== rejected/positivity/negative_param.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..228
+    comment/line_comment 0..68 "-- Pinned Agda 2.8.0 rejects this module with [NotStrictlyPositive]."
+    space/newline 68..69 "\n"
+    space/newline 69..70 "\n"
+    text/keyword 70..76 "module"
+    space/whitespace 76..77 " "
+    text/name 77..91 "negative_param"
+    space/whitespace 91..92 " "
+    text/keyword 92..97 "where"
+    space/newline 97..98 "\n"
+    space/newline 98..99 "\n"
+    text/keyword 99..103 "data"
+    space/whitespace 103..104 " "
+    text/name 104..107 "\xe2\x8a\xa5"
+    space/whitespace 107..108 " "
+    text/colon 108..109 ":"
+    space/whitespace 109..110 " "
+    text/name 110..113 "Set"
+    space/whitespace 113..114 " "
+    text/keyword 114..119 "where"
+    space/newline 119..120 "\n"
+    space/newline 120..121 "\n"
+    text/keyword 121..125 "data"
+    space/whitespace 125..126 " "
+    text/name 126..129 "Fun"
+    space/whitespace 129..130 " "
+    text/left_paren 130..131 "("
+    text/name 131..132 "A"
+    space/whitespace 132..133 " "
+    text/colon 133..134 ":"
+    space/whitespace 134..135 " "
+    text/name 135..138 "Set"
+    text/right_paren 138..139 ")"
+    space/whitespace 139..140 " "
+    text/colon 140..141 ":"
+    space/whitespace 141..142 " "
+    text/name 142..145 "Set"
+    space/whitespace 145..146 " "
+    text/keyword 146..151 "where"
+    space/newline 151..152 "\n"
+    space/whitespace 152..154 "  "
+    text/name 154..157 "fun"
+    space/whitespace 157..158 " "
+    text/colon 158..159 ":"
+    space/whitespace 159..160 " "
+    text/left_paren 160..161 "("
+    text/name 161..162 "A"
+    space/whitespace 162..163 " "
+    text/arrow 163..166 "\xe2\x86\x92"
+    space/whitespace 166..167 " "
+    text/name 167..170 "\xe2\x8a\xa5"
+    text/right_paren 170..171 ")"
+    space/whitespace 171..172 " "
+    text/arrow 172..175 "\xe2\x86\x92"
+    space/whitespace 175..176 " "
+    text/name 176..179 "Fun"
+    space/whitespace 179..180 " "
+    text/name 180..181 "A"
+    space/newline 181..182 "\n"
+    space/newline 182..183 "\n"
+    text/keyword 183..187 "data"
+    space/whitespace 187..188 " "
+    text/name 188..191 "Bad"
+    space/whitespace 191..192 " "
+    text/colon 192..193 ":"
+    space/whitespace 193..194 " "
+    text/name 194..197 "Set"
+    space/whitespace 197..198 " "
+    text/keyword 198..203 "where"
+    space/newline 203..204 "\n"
+    space/whitespace 204..206 "  "
+    text/name 206..209 "bad"
+    space/whitespace 209..210 " "
+    text/colon 210..211 ":"
+    space/whitespace 211..212 " "
+    text/name 212..215 "Fun"
+    space/whitespace 215..216 " "
+    text/name 216..219 "Bad"
+    space/whitespace 219..220 " "
+    text/arrow 220..223 "\xe2\x86\x92"
+    space/whitespace 223..224 " "
+    text/name 224..227 "Bad"
+    space/newline 227..228 "\n"
+concrete
+  module_header
+    name/ident 77..91
+  data anchor 99..103
+    name 104..107
+    type/ident 110..113
+    constructors
+  data anchor 121..125
+    name 126..129
+    binding explicit
+      name 131..132
+      type/ident 135..138
+    type/ident 142..145
+    constructors
+      signature explicit anchor 154..157
+        name 154..157
+        type/arrow 160..181
+          domain/paren 160..171
+            body/arrow 161..170
+              domain/ident 161..162
+              codomain/ident 167..170
+          codomain/raw_app 176..181
+            argument/ident 176..179
+            argument/ident 180..181
+  data anchor 183..187
+    name 188..191
+    type/ident 194..197
+    constructors
+      signature explicit anchor 206..209
+        name 206..209
+        type/arrow 212..227
+          domain/raw_app 212..219
+            argument/ident 212..215
+            argument/ident 216..219
+          codomain/ident 224..227

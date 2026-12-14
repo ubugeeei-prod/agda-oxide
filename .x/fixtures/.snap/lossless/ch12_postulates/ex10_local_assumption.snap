@@ -1,0 +1,83 @@
+== features/ch12_postulates/ex10_local_assumption.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..504
+    comment/line_comment 0..46 "-- feature: postulates/local uses of postulate"
+    space/newline 46..47 "\n"
+    comment/line_comment 47..64 "-- expect: accept"
+    space/newline 64..65 "\n"
+    comment/line_comment 65..143 "-- note: adapted from the Agda user manual (postulates.lagda.rst), MIT license"
+    space/newline 143..144 "\n"
+    comment/line_comment 144..202 "-- note: Copyright (c) 2005-2025 remains with the authors."
+    space/newline 202..203 "\n"
+    text/keyword 203..209 "module"
+    space/whitespace 209..210 " "
+    text/name 210..225 "ch12_postulates"
+    text/dot 225..226 "."
+    text/name 226..247 "ex10_local_assumption"
+    space/whitespace 247..248 " "
+    text/keyword 248..253 "where"
+    space/newline 253..254 "\n"
+    space/newline 254..255 "\n"
+    comment/line_comment 255..327 "-- Postulates are declarations, so they can appear wherever declarations"
+    space/newline 327..328 "\n"
+    comment/line_comment 328..394 "-- are allowed, for example in a where-block. Its type may be `_`."
+    space/newline 394..395 "\n"
+    space/newline 395..396 "\n"
+    text/name 396..406 "my-theorem"
+    space/whitespace 406..407 " "
+    text/colon 407..408 ":"
+    space/whitespace 408..409 " "
+    text/left_paren 409..410 "("
+    text/name 410..411 "A"
+    space/whitespace 411..412 " "
+    text/colon 412..413 ":"
+    space/whitespace 413..414 " "
+    text/name 414..417 "Set"
+    text/right_paren 417..418 ")"
+    space/whitespace 418..419 " "
+    text/arrow 419..422 "\xe2\x86\x92"
+    space/whitespace 422..423 " "
+    text/name 423..424 "A"
+    space/newline 424..425 "\n"
+    text/name 425..435 "my-theorem"
+    space/whitespace 435..436 " "
+    text/name 436..437 "A"
+    space/whitespace 437..438 " "
+    text/equals 438..439 "="
+    space/whitespace 439..440 " "
+    text/name 440..458 "I-prove-this-later"
+    space/newline 458..459 "\n"
+    space/whitespace 459..461 "  "
+    text/keyword 461..466 "where"
+    space/newline 466..467 "\n"
+    space/whitespace 467..471 "    "
+    text/keyword 471..480 "postulate"
+    space/whitespace 480..481 " "
+    text/name 481..499 "I-prove-this-later"
+    space/whitespace 499..500 " "
+    text/colon 500..501 ":"
+    space/whitespace 501..502 " "
+    text/underscore 502..503 "_"
+    space/newline 503..504 "\n"
+concrete
+  module_header
+    name/ident 210..247
+  signature explicit anchor 396..406
+    name 396..406
+    type/pi 409..424
+      binding explicit
+        name 410..411
+        type/ident 414..417
+      body/ident 423..424
+  clause anchor 425..435
+    lhs/raw_app 425..437
+      argument/ident 425..435
+      argument/ident 436..437
+    rhs/ident 440..458
+    where
+      block postulate anchor 471..480
+        signature explicit anchor 481..499
+          name 481..499
+          type/underscore 502..503

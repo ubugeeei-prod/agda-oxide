@@ -1,0 +1,123 @@
+== features/ch25_coverage_checking/ex09_all_combinations.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..367
+    comment/line_comment 0..48 "-- feature: coverage_checking/multiple_arguments"
+    space/newline 48..49 "\n"
+    comment/line_comment 49..66 "-- expect: accept"
+    space/newline 66..67 "\n"
+    comment/line_comment 67..136 "-- Matching on several arguments needs a case for each combination of"
+    space/newline 136..137 "\n"
+    comment/line_comment 137..153 "-- constructors."
+    space/newline 153..154 "\n"
+    text/keyword 154..160 "module"
+    space/whitespace 160..161 " "
+    text/name 161..183 "ch25_coverage_checking"
+    text/dot 183..184 "."
+    text/name 184..205 "ex09_all_combinations"
+    space/whitespace 205..206 " "
+    text/keyword 206..211 "where"
+    space/newline 211..212 "\n"
+    space/newline 212..213 "\n"
+    text/keyword 213..217 "open"
+    space/whitespace 217..218 " "
+    text/keyword 218..224 "import"
+    space/whitespace 224..225 " "
+    text/name 225..229 "Agda"
+    text/dot 229..230 "."
+    text/name 230..237 "Builtin"
+    text/dot 237..238 "."
+    text/name 238..242 "Bool"
+    space/newline 242..243 "\n"
+    space/newline 243..244 "\n"
+    text/name 244..247 "xor"
+    space/whitespace 247..248 " "
+    text/colon 248..249 ":"
+    space/whitespace 249..250 " "
+    text/name 250..254 "Bool"
+    space/whitespace 254..255 " "
+    text/arrow 255..258 "\xe2\x86\x92"
+    space/whitespace 258..259 " "
+    text/name 259..263 "Bool"
+    space/whitespace 263..264 " "
+    text/arrow 264..267 "\xe2\x86\x92"
+    space/whitespace 267..268 " "
+    text/name 268..272 "Bool"
+    space/newline 272..273 "\n"
+    text/name 273..276 "xor"
+    space/whitespace 276..277 " "
+    text/name 277..282 "false"
+    space/whitespace 282..283 " "
+    text/name 283..288 "false"
+    space/whitespace 288..289 " "
+    text/equals 289..290 "="
+    space/whitespace 290..291 " "
+    text/name 291..296 "false"
+    space/newline 296..297 "\n"
+    text/name 297..300 "xor"
+    space/whitespace 300..301 " "
+    text/name 301..306 "false"
+    space/whitespace 306..307 " "
+    text/name 307..311 "true"
+    space/whitespace 311..313 "  "
+    text/equals 313..314 "="
+    space/whitespace 314..315 " "
+    text/name 315..319 "true"
+    space/newline 319..320 "\n"
+    text/name 320..323 "xor"
+    space/whitespace 323..324 " "
+    text/name 324..328 "true"
+    space/whitespace 328..330 "  "
+    text/name 330..335 "false"
+    space/whitespace 335..336 " "
+    text/equals 336..337 "="
+    space/whitespace 337..338 " "
+    text/name 338..342 "true"
+    space/newline 342..343 "\n"
+    text/name 343..346 "xor"
+    space/whitespace 346..347 " "
+    text/name 347..351 "true"
+    space/whitespace 351..353 "  "
+    text/name 353..357 "true"
+    space/whitespace 357..359 "  "
+    text/equals 359..360 "="
+    space/whitespace 360..361 " "
+    text/name 361..366 "false"
+    space/newline 366..367 "\n"
+concrete
+  module_header
+    name/ident 161..205
+  open_import anchor 213..217
+    module/ident 225..242
+  signature explicit anchor 244..247
+    name 244..247
+    type/arrow 250..272
+      domain/ident 250..254
+      codomain/arrow 259..272
+        domain/ident 259..263
+        codomain/ident 268..272
+  clause anchor 273..276
+    lhs/raw_app 273..288
+      argument/ident 273..276
+      argument/ident 277..282
+      argument/ident 283..288
+    rhs/ident 291..296
+  clause anchor 297..300
+    lhs/raw_app 297..311
+      argument/ident 297..300
+      argument/ident 301..306
+      argument/ident 307..311
+    rhs/ident 315..319
+  clause anchor 320..323
+    lhs/raw_app 320..335
+      argument/ident 320..323
+      argument/ident 324..328
+      argument/ident 330..335
+    rhs/ident 338..342
+  clause anchor 343..346
+    lhs/raw_app 343..357
+      argument/ident 343..346
+      argument/ident 347..351
+      argument/ident 353..357
+    rhs/ident 361..366

@@ -1,0 +1,251 @@
+== features/ch42_coinduction/ex13_no_eta_without_pragma.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..630
+    comment/pragma 0..29 "{-# OPTIONS --guardedness #-}"
+    space/newline 29..30 "\n"
+    comment/line_comment 30..64 "-- feature: coinduction/eta-pragma"
+    space/newline 64..65 "\n"
+    comment/line_comment 65..82 "-- expect: reject"
+    space/newline 82..83 "\n"
+    comment/line_comment 83..117 "-- agda-error: != delay (force xs)"
+    space/newline 117..118 "\n"
+    text/keyword 118..124 "module"
+    space/whitespace 124..125 " "
+    text/name 125..141 "ch42_coinduction"
+    text/dot 141..142 "."
+    text/name 142..168 "ex13_no_eta_without_pragma"
+    space/whitespace 168..169 " "
+    text/keyword 169..174 "where"
+    space/newline 174..175 "\n"
+    space/newline 175..176 "\n"
+    comment/line_comment 176..246 "-- Without eta, a coinductive value is not definitionally equal to the"
+    space/newline 246..247 "\n"
+    comment/line_comment 247..281 "-- record rebuilt from its fields."
+    space/newline 281..282 "\n"
+    space/newline 282..283 "\n"
+    text/keyword 283..287 "open"
+    space/whitespace 287..288 " "
+    text/keyword 288..294 "import"
+    space/whitespace 294..295 " "
+    text/name 295..299 "Agda"
+    text/dot 299..300 "."
+    text/name 300..307 "Builtin"
+    text/dot 307..308 "."
+    text/name 308..316 "Equality"
+    space/newline 316..317 "\n"
+    space/newline 317..318 "\n"
+    text/keyword 318..324 "mutual"
+    space/newline 324..325 "\n"
+    space/whitespace 325..327 "  "
+    text/keyword 327..331 "data"
+    space/whitespace 331..332 " "
+    text/name 332..338 "Colist"
+    space/whitespace 338..339 " "
+    text/left_paren 339..340 "("
+    text/name 340..341 "A"
+    space/whitespace 341..342 " "
+    text/colon 342..343 ":"
+    space/whitespace 343..344 " "
+    text/name 344..347 "Set"
+    text/right_paren 347..348 ")"
+    space/whitespace 348..349 " "
+    text/colon 349..350 ":"
+    space/whitespace 350..351 " "
+    text/name 351..354 "Set"
+    space/whitespace 354..355 " "
+    text/keyword 355..360 "where"
+    space/newline 360..361 "\n"
+    space/whitespace 361..365 "    "
+    text/name 365..367 "[]"
+    space/whitespace 367..369 "  "
+    text/colon 369..370 ":"
+    space/whitespace 370..371 " "
+    text/name 371..377 "Colist"
+    space/whitespace 377..378 " "
+    text/name 378..379 "A"
+    space/newline 379..380 "\n"
+    space/whitespace 380..384 "    "
+    text/name 384..389 "_\xe2\x88\xb7_"
+    space/whitespace 389..390 " "
+    text/colon 390..391 ":"
+    space/whitespace 391..392 " "
+    text/name 392..393 "A"
+    space/whitespace 393..394 " "
+    text/arrow 394..397 "\xe2\x86\x92"
+    space/whitespace 397..398 " "
+    text/name 398..407 "\xe2\x88\x9eColist"
+    space/whitespace 407..408 " "
+    text/name 408..409 "A"
+    space/whitespace 409..410 " "
+    text/arrow 410..413 "\xe2\x86\x92"
+    space/whitespace 413..414 " "
+    text/name 414..420 "Colist"
+    space/whitespace 420..421 " "
+    text/name 421..422 "A"
+    space/newline 422..423 "\n"
+    space/newline 423..424 "\n"
+    space/whitespace 424..426 "  "
+    text/keyword 426..432 "record"
+    space/whitespace 432..433 " "
+    text/name 433..442 "\xe2\x88\x9eColist"
+    space/whitespace 442..443 " "
+    text/left_paren 443..444 "("
+    text/name 444..445 "A"
+    space/whitespace 445..446 " "
+    text/colon 446..447 ":"
+    space/whitespace 447..448 " "
+    text/name 448..451 "Set"
+    text/right_paren 451..452 ")"
+    space/whitespace 452..453 " "
+    text/colon 453..454 ":"
+    space/whitespace 454..455 " "
+    text/name 455..458 "Set"
+    space/whitespace 458..459 " "
+    text/keyword 459..464 "where"
+    space/newline 464..465 "\n"
+    space/whitespace 465..469 "    "
+    text/keyword 469..480 "coinductive"
+    space/newline 480..481 "\n"
+    space/whitespace 481..485 "    "
+    text/keyword 485..496 "constructor"
+    space/whitespace 496..497 " "
+    text/name 497..502 "delay"
+    space/newline 502..503 "\n"
+    space/whitespace 503..507 "    "
+    text/keyword 507..512 "field"
+    space/newline 512..513 "\n"
+    space/whitespace 513..519 "      "
+    text/name 519..524 "force"
+    space/whitespace 524..525 " "
+    text/colon 525..526 ":"
+    space/whitespace 526..527 " "
+    text/name 527..533 "Colist"
+    space/whitespace 533..534 " "
+    text/name 534..535 "A"
+    space/newline 535..536 "\n"
+    space/newline 536..537 "\n"
+    text/keyword 537..541 "open"
+    space/whitespace 541..542 " "
+    text/name 542..551 "\xe2\x88\x9eColist"
+    space/newline 551..552 "\n"
+    space/newline 552..553 "\n"
+    text/name 553..556 "eta"
+    space/whitespace 556..557 " "
+    text/colon 557..558 ":"
+    space/whitespace 558..559 " "
+    text/left_brace 559..560 "{"
+    text/name 560..561 "A"
+    space/whitespace 561..562 " "
+    text/colon 562..563 ":"
+    space/whitespace 563..564 " "
+    text/name 564..567 "Set"
+    text/right_brace 567..568 "}"
+    space/whitespace 568..569 " "
+    text/left_paren 569..570 "("
+    text/name 570..572 "xs"
+    space/whitespace 572..573 " "
+    text/colon 573..574 ":"
+    space/whitespace 574..575 " "
+    text/name 575..584 "\xe2\x88\x9eColist"
+    space/whitespace 584..585 " "
+    text/name 585..586 "A"
+    text/right_paren 586..587 ")"
+    space/whitespace 587..588 " "
+    text/arrow 588..591 "\xe2\x86\x92"
+    space/whitespace 591..592 " "
+    text/name 592..594 "xs"
+    space/whitespace 594..595 " "
+    text/name 595..598 "\xe2\x89\xa1"
+    space/whitespace 598..599 " "
+    text/name 599..604 "delay"
+    space/whitespace 604..605 " "
+    text/left_paren 605..606 "("
+    text/name 606..611 "force"
+    space/whitespace 611..612 " "
+    text/name 612..614 "xs"
+    text/right_paren 614..615 ")"
+    space/newline 615..616 "\n"
+    text/name 616..619 "eta"
+    space/whitespace 619..620 " "
+    text/name 620..622 "xs"
+    space/whitespace 622..623 " "
+    text/equals 623..624 "="
+    space/whitespace 624..625 " "
+    text/name 625..629 "refl"
+    space/newline 629..630 "\n"
+concrete
+  preamble
+    pragma anchor 0..29
+  module_header
+    name/ident 125..168
+  open_import anchor 283..287
+    module/ident 295..316
+  block mutual anchor 318..324
+    data anchor 327..331
+      name 332..338
+      binding explicit
+        name 340..341
+        type/ident 344..347
+      type/ident 351..354
+      constructors
+        signature explicit anchor 365..367
+          name 365..367
+          type/raw_app 371..379
+            argument/ident 371..377
+            argument/ident 378..379
+        signature explicit anchor 384..389
+          name 384..389
+          type/arrow 392..422
+            domain/ident 392..393
+            codomain/arrow 398..422
+              domain/raw_app 398..409
+                argument/ident 398..407
+                argument/ident 408..409
+              codomain/raw_app 414..422
+                argument/ident 414..420
+                argument/ident 421..422
+    record anchor 426..432
+      name 433..442
+      binding explicit
+        name 444..445
+        type/ident 448..451
+      type/ident 455..458
+      record_body
+        record_directive anchor 469..480
+          name 469..480
+        record_constructor anchor 485..496
+          name 497..502
+        block field anchor 507..512
+          signature explicit anchor 519..524
+            name 519..524
+            type/raw_app 527..535
+              argument/ident 527..533
+              argument/ident 534..535
+  open anchor 537..541
+    module/ident 542..551
+  signature explicit anchor 553..556
+    name 553..556
+    type/pi 559..615
+      binding implicit
+        name 560..561
+        type/ident 564..567
+      binding explicit
+        name 570..572
+        type/raw_app 575..586
+          argument/ident 575..584
+          argument/ident 585..586
+      body/raw_app 592..615
+        argument/ident 592..594
+        argument/ident 595..598
+        argument/ident 599..604
+        argument/paren 605..615
+          body/raw_app 606..614
+            argument/ident 606..611
+            argument/ident 612..614
+  clause anchor 616..619
+    lhs/raw_app 616..622
+      argument/ident 616..619
+      argument/ident 620..622
+    rhs/ident 625..629

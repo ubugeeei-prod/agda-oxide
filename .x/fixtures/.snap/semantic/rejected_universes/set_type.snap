@@ -1,0 +1,3 @@
+== rejected/universes/set_type.agda
+exit 1
+rejected/universes/set_type.agda:6:8: typing: Set₁ !=< Set

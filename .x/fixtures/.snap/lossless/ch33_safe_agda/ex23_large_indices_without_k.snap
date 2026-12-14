@@ -1,0 +1,55 @@
+== features/ch33_safe_agda/ex23_large_indices_without_k.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..387
+    comment/pragma 0..50 "{-# OPTIONS --safe --large-indices --without-K #-}"
+    space/newline 50..51 "\n"
+    comment/line_comment 51..86 "-- feature: safe_agda/large_indices"
+    space/newline 86..87 "\n"
+    comment/line_comment 87..104 "-- expect: reject"
+    space/newline 104..105 "\n"
+    comment/line_comment 105..151 "-- agda-error: --without-K and --large-indices"
+    space/newline 151..152 "\n"
+    comment/line_comment 152..227 "-- --large-indices with --without-K is known to be inconsistent. (Agda also"
+    space/newline 227..228 "\n"
+    comment/line_comment 228..292 "-- reports the default --forced-argument-recursion combination.)"
+    space/newline 292..293 "\n"
+    text/keyword 293..299 "module"
+    space/whitespace 299..300 " "
+    text/name 300..314 "ch33_safe_agda"
+    text/dot 314..315 "."
+    text/name 315..343 "ex23_large_indices_without_k"
+    space/whitespace 343..344 " "
+    text/keyword 344..349 "where"
+    space/newline 349..350 "\n"
+    space/newline 350..351 "\n"
+    text/keyword 351..355 "data"
+    space/whitespace 355..356 " "
+    text/name 356..360 "Unit"
+    space/whitespace 360..361 " "
+    text/colon 361..362 ":"
+    space/whitespace 362..363 " "
+    text/name 363..366 "Set"
+    space/whitespace 366..367 " "
+    text/keyword 367..372 "where"
+    space/newline 372..373 "\n"
+    space/whitespace 373..375 "  "
+    text/name 375..379 "unit"
+    space/whitespace 379..380 " "
+    text/colon 380..381 ":"
+    space/whitespace 381..382 " "
+    text/name 382..386 "Unit"
+    space/newline 386..387 "\n"
+concrete
+  preamble
+    pragma anchor 0..50
+  module_header
+    name/ident 300..343
+  data anchor 351..355
+    name 356..360
+    type/ident 363..366
+    constructors
+      signature explicit anchor 375..379
+        name 375..379
+        type/ident 382..386

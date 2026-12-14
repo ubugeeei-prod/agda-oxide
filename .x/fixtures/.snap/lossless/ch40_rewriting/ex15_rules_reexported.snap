@@ -1,0 +1,37 @@
+== features/ch40_rewriting/ex15_rules_reexported.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..255
+    comment/pragma 0..27 "{-# OPTIONS --rewriting #-}"
+    space/newline 27..28 "\n"
+    comment/line_comment 28..59 "-- feature: rewriting/importing"
+    space/newline 59..60 "\n"
+    comment/line_comment 60..77 "-- expect: accept"
+    space/newline 77..78 "\n"
+    comment/line_comment 78..148 "-- An intermediate module that imports the rules (without re-exporting"
+    space/newline 148..149 "\n"
+    comment/line_comment 149..163 "-- any names)."
+    space/newline 163..164 "\n"
+    text/keyword 164..170 "module"
+    space/whitespace 170..171 " "
+    text/name 171..185 "ch40_rewriting"
+    text/dot 185..186 "."
+    text/name 186..207 "ex15_rules_reexported"
+    space/whitespace 207..208 " "
+    text/keyword 208..213 "where"
+    space/newline 213..214 "\n"
+    space/newline 214..215 "\n"
+    text/keyword 215..221 "import"
+    space/whitespace 221..222 " "
+    text/name 222..236 "ch40_rewriting"
+    text/dot 236..237 "."
+    text/name 237..254 "ex14_rules_helper"
+    space/newline 254..255 "\n"
+concrete
+  preamble
+    pragma anchor 0..27
+  module_header
+    name/ident 171..207
+  import anchor 215..221
+    module/ident 222..254

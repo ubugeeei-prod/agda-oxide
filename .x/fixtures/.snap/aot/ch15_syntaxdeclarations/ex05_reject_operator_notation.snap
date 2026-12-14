@@ -1,0 +1,3 @@
+== features/ch15_syntaxdeclarations/ex05_reject_operator_notation.agda
+exit 1
+features/ch15_syntaxdeclarations/ex05_reject_operator_notation.agda:13:8: syntax: syntax declarations are allowed only for simple names (without holes)

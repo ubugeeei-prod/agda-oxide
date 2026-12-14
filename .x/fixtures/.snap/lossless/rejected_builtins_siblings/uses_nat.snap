@@ -1,0 +1,50 @@
+== rejected/builtins/siblings/uses_nat.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..123
+    text/keyword 0..6 "module"
+    space/whitespace 6..7 " "
+    text/name 7..15 "siblings"
+    text/dot 15..16 "."
+    text/name 16..24 "uses_nat"
+    space/whitespace 24..25 " "
+    text/keyword 25..30 "where"
+    space/newline 30..31 "\n"
+    space/newline 31..32 "\n"
+    comment/line_comment 32..74 "-- Binds NATURAL through Agda.Builtin.Nat."
+    space/newline 74..75 "\n"
+    text/keyword 75..79 "open"
+    space/whitespace 79..80 " "
+    text/keyword 80..86 "import"
+    space/whitespace 86..87 " "
+    text/name 87..91 "Agda"
+    text/dot 91..92 "."
+    text/name 92..99 "Builtin"
+    text/dot 99..100 "."
+    text/name 100..103 "Nat"
+    space/newline 103..104 "\n"
+    space/newline 104..105 "\n"
+    text/name 105..108 "two"
+    space/whitespace 108..109 " "
+    text/colon 109..110 ":"
+    space/whitespace 110..111 " "
+    text/name 111..114 "Nat"
+    space/newline 114..115 "\n"
+    text/name 115..118 "two"
+    space/whitespace 118..119 " "
+    text/equals 119..120 "="
+    space/whitespace 120..121 " "
+    text/decimal 121..122 "2"
+    space/newline 122..123 "\n"
+concrete
+  module_header
+    name/ident 7..24
+  open_import anchor 75..79
+    module/ident 87..103
+  signature explicit anchor 105..108
+    name 105..108
+    type/ident 111..114
+  clause anchor 115..118
+    lhs/ident 115..118
+    rhs/literal 121..122

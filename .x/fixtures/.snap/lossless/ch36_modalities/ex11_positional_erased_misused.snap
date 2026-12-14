@@ -1,0 +1,75 @@
+== features/ch36_modalities/ex11_positional_erased_misused.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..302
+    comment/pragma 0..25 "{-# OPTIONS --erasure #-}"
+    space/newline 25..26 "\n"
+    comment/line_comment 26..59 "-- feature: modalities/positional"
+    space/newline 59..60 "\n"
+    comment/line_comment 60..77 "-- expect: reject"
+    space/newline 77..78 "\n"
+    comment/line_comment 78..111 "-- agda-error: [VariableIsErased]"
+    space/newline 111..112 "\n"
+    comment/line_comment 112..180 "-- A non-erased definition in the same module may not use the erased"
+    space/newline 180..181 "\n"
+    comment/line_comment 181..194 "-- parameter."
+    space/newline 194..195 "\n"
+    text/keyword 195..201 "module"
+    space/whitespace 201..202 " "
+    text/name 202..217 "ch36_modalities"
+    text/dot 217..218 "."
+    text/name 218..248 "ex11_positional_erased_misused"
+    space/whitespace 248..249 " "
+    text/keyword 249..254 "where"
+    space/newline 254..255 "\n"
+    space/newline 255..256 "\n"
+    text/keyword 256..262 "module"
+    space/whitespace 262..263 " "
+    text/name 263..264 "M"
+    space/whitespace 264..265 " "
+    text/left_paren 265..266 "("
+    text/at 266..267 "@"
+    text/decimal 267..268 "0"
+    space/whitespace 268..269 " "
+    text/name 269..270 "A"
+    space/whitespace 270..271 " "
+    text/colon 271..272 ":"
+    space/whitespace 272..273 " "
+    text/name 273..276 "Set"
+    text/right_paren 276..277 ")"
+    space/whitespace 277..278 " "
+    text/keyword 278..283 "where"
+    space/newline 283..284 "\n"
+    space/whitespace 284..286 "  "
+    text/name 286..287 "B"
+    space/whitespace 287..288 " "
+    text/colon 288..289 ":"
+    space/whitespace 289..290 " "
+    text/name 290..293 "Set"
+    space/newline 293..294 "\n"
+    space/whitespace 294..296 "  "
+    text/name 296..297 "B"
+    space/whitespace 297..298 " "
+    text/equals 298..299 "="
+    space/whitespace 299..300 " "
+    text/name 300..301 "A"
+    space/newline 301..302 "\n"
+concrete
+  preamble
+    pragma anchor 0..25
+  module_header
+    name/ident 202..248
+  module anchor 256..262
+    name/ident 263..264
+    binding explicit
+      erasure 266..267
+      quantity 267..268
+      name 269..270
+      type/ident 273..276
+    signature explicit anchor 286..287
+      name 286..287
+      type/ident 290..293
+    clause anchor 296..297
+      lhs/ident 296..297
+      rhs/ident 300..301

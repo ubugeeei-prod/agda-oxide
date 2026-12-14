@@ -1,0 +1,31 @@
+== features/ch43_sized_types/ex16_sized_types_unsafe.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..325
+    comment/pragma 0..36 "{-# OPTIONS --safe --sized-types #-}"
+    space/newline 36..37 "\n"
+    comment/line_comment 37..67 "-- feature: sized-types/option"
+    space/newline 67..68 "\n"
+    comment/line_comment 68..85 "-- expect: reject"
+    space/newline 85..86 "\n"
+    comment/line_comment 86..146 "-- agda-error: The --safe mode does not allow OPTIONS pragma"
+    space/newline 146..147 "\n"
+    text/keyword 147..153 "module"
+    space/whitespace 153..154 " "
+    text/name 154..170 "ch43_sized_types"
+    text/dot 170..171 "."
+    text/name 171..194 "ex16_sized_types_unsafe"
+    space/whitespace 194..195 " "
+    text/keyword 195..200 "where"
+    space/newline 200..201 "\n"
+    space/newline 201..202 "\n"
+    comment/line_comment 202..277 "-- Agda's sized types admit `\xe2\x88\x9e < \xe2\x88\x9e`, which is known to be inconsistent,"
+    space/newline 277..278 "\n"
+    comment/line_comment 278..324 "-- so --safe refuses the --sized-types option."
+    space/newline 324..325 "\n"
+concrete
+  preamble
+    pragma anchor 0..36
+  module_header
+    name/ident 154..194

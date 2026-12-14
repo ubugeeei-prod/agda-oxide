@@ -1,4 +1,4 @@
-(dirs owned git .snap features upstream_accepted upstream_rejected)
+(dirs owned git .snap features dumps upstream_accepted upstream_rejected)
 
 (data_only_dirs git .snap)
 
@@ -63,6 +63,23 @@
    (chdir
     %{workspace_root}
     (run %{exe:../verify/verify.exe} upstream-rejected-rules)))))
+
+(executable
+ (name dump_test)
+ (modules dump_test)
+ (libraries agx-exec agx-snap agx-test))
+
+(rule
+ (targets dump_rules.inc)
+ (deps
+  (source_tree owned)
+  (sandbox always))
+ (action
+  (with-stdout-to
+   %{targets}
+   (chdir
+    %{workspace_root}
+    (run %{exe:../verify/verify.exe} dump-rules)))))
 
 (executable
  (name feature_test)

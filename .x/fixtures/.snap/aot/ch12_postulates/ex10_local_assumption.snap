@@ -1,0 +1,3 @@
+== features/ch12_postulates/ex10_local_assumption.agda
+exit 1
+features/ch12_postulates/ex10_local_assumption.agda:1:1: native: expected a top-level main

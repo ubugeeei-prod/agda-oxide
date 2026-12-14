@@ -1,0 +1,59 @@
+== rejected/metas/pending_hole.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..170
+    comment/line_comment 0..73 "-- Pinned Agda 2.8.0 rejects this module with [UnsolvedInteractionMetas]."
+    space/newline 73..74 "\n"
+    space/newline 74..75 "\n"
+    text/keyword 75..81 "module"
+    space/whitespace 81..82 " "
+    text/name 82..94 "pending_hole"
+    space/whitespace 94..95 " "
+    text/keyword 95..100 "where"
+    space/newline 100..101 "\n"
+    space/newline 101..102 "\n"
+    text/keyword 102..106 "open"
+    space/whitespace 106..107 " "
+    text/keyword 107..113 "import"
+    space/whitespace 113..114 " "
+    text/name 114..118 "Agda"
+    text/dot 118..119 "."
+    text/name 119..126 "Builtin"
+    text/dot 126..127 "."
+    text/name 127..130 "Nat"
+    space/newline 130..131 "\n"
+    space/newline 131..132 "\n"
+    text/name 132..137 "later"
+    space/whitespace 137..138 " "
+    text/colon 138..139 ":"
+    space/whitespace 139..140 " "
+    text/name 140..143 "Nat"
+    space/whitespace 143..144 " "
+    text/arrow 144..147 "\xe2\x86\x92"
+    space/whitespace 147..148 " "
+    text/name 148..151 "Nat"
+    space/newline 151..152 "\n"
+    text/name 152..157 "later"
+    space/whitespace 157..158 " "
+    text/name 158..159 "n"
+    space/whitespace 159..160 " "
+    text/equals 160..161 "="
+    space/whitespace 161..162 " "
+    text/hole 162..169 "{! n !}"
+    space/newline 169..170 "\n"
+concrete
+  module_header
+    name/ident 82..94
+  open_import anchor 102..106
+    module/ident 114..130
+  signature explicit anchor 132..137
+    name 132..137
+    type/arrow 140..151
+      domain/ident 140..143
+      codomain/ident 148..151
+  clause anchor 152..157
+    lhs/raw_app 152..159
+      argument/ident 152..157
+      argument/ident 158..159
+    rhs/question 162..169

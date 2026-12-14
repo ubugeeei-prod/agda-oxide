@@ -1,0 +1,3 @@
+== rejected/irrelevance/irrelevant_abstraction.agda
+exit 1
+rejected/irrelevance/irrelevant_abstraction.agda:8:13: typing: b is irrelevant, so it cannot be used in a relevant position

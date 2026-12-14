@@ -1,0 +1,3 @@
+== features/ch38_instancearguments/ex16_same_specificity.agda
+exit 1
+features/ch38_instancearguments/ex16_same_specificity.agda:23:8: typing: Failed to solve the following constraints: Resolve instance argument of type C Int Int; candidates CaI, CIa

@@ -1,0 +1,3 @@
+== features/ch40_rewriting/ex09_confluence_missing_join.agda
+exit 1
+features/ch40_rewriting/ex09_confluence_missing_join.agda:1:1: typing: unsupported: option --confluence-check

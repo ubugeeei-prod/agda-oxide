@@ -1,0 +1,161 @@
+== features/ch04_lambda_abstraction/ex14_matching_lambda_block.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..602
+    comment/line_comment 0..45 "-- feature: lambda_abstraction/pattern lambda"
+    space/newline 45..46 "\n"
+    comment/line_comment 46..63 "-- expect: accept"
+    space/newline 63..64 "\n"
+    comment/line_comment 64..150 "-- note: adapted from the Agda user manual (lambda-abstraction.lagda.rst), MIT license"
+    space/newline 150..151 "\n"
+    comment/line_comment 151..209 "-- note: Copyright (c) 2005-2025 remains with the authors."
+    space/newline 209..210 "\n"
+    text/keyword 210..216 "module"
+    space/whitespace 216..217 " "
+    text/name 217..240 "ch04_lambda_abstraction"
+    text/dot 240..241 "."
+    text/name 241..267 "ex14_matching_lambda_block"
+    space/whitespace 267..268 " "
+    text/keyword 268..273 "where"
+    space/newline 273..274 "\n"
+    space/newline 274..275 "\n"
+    comment/line_comment 275..349 "-- `\xce\xbb where` introduces an indented block of clauses. A single clause may"
+    space/newline 349..350 "\n"
+    comment/line_comment 350..385 "-- follow `where` on the same line."
+    space/newline 385..386 "\n"
+    space/newline 386..387 "\n"
+    text/keyword 387..391 "open"
+    space/whitespace 391..392 " "
+    text/keyword 392..398 "import"
+    space/whitespace 398..399 " "
+    text/name 399..403 "Agda"
+    text/dot 403..404 "."
+    text/name 404..411 "Builtin"
+    text/dot 411..412 "."
+    text/name 412..416 "Bool"
+    space/newline 416..417 "\n"
+    space/newline 417..418 "\n"
+    text/name 418..422 "same"
+    space/whitespace 422..423 " "
+    text/colon 423..424 ":"
+    space/whitespace 424..425 " "
+    text/name 425..429 "Bool"
+    space/whitespace 429..430 " "
+    text/arrow 430..433 "\xe2\x86\x92"
+    space/whitespace 433..434 " "
+    text/name 434..438 "Bool"
+    space/whitespace 438..439 " "
+    text/arrow 439..442 "\xe2\x86\x92"
+    space/whitespace 442..443 " "
+    text/name 443..447 "Bool"
+    space/newline 447..448 "\n"
+    text/name 448..452 "same"
+    space/whitespace 452..453 " "
+    text/equals 453..454 "="
+    space/whitespace 454..455 " "
+    text/lambda 455..457 "\xce\xbb"
+    space/whitespace 457..458 " "
+    text/keyword 458..463 "where"
+    space/newline 463..464 "\n"
+    space/whitespace 464..466 "  "
+    text/name 466..470 "true"
+    space/whitespace 470..472 "  "
+    text/name 472..476 "true"
+    space/whitespace 476..478 "  "
+    text/arrow 478..481 "\xe2\x86\x92"
+    space/whitespace 481..482 " "
+    text/name 482..486 "true"
+    space/newline 486..487 "\n"
+    space/whitespace 487..489 "  "
+    text/name 489..494 "false"
+    space/whitespace 494..495 " "
+    text/name 495..500 "false"
+    space/whitespace 500..501 " "
+    text/arrow 501..504 "\xe2\x86\x92"
+    space/whitespace 504..505 " "
+    text/name 505..509 "true"
+    space/newline 509..510 "\n"
+    space/whitespace 510..512 "  "
+    text/underscore 512..513 "_"
+    space/whitespace 513..518 "     "
+    text/underscore 518..519 "_"
+    space/whitespace 519..524 "     "
+    text/arrow 524..527 "\xe2\x86\x92"
+    space/whitespace 527..528 " "
+    text/name 528..533 "false"
+    space/newline 533..534 "\n"
+    space/newline 534..535 "\n"
+    text/name 535..538 "not"
+    space/whitespace 538..539 " "
+    text/colon 539..540 ":"
+    space/whitespace 540..541 " "
+    text/name 541..545 "Bool"
+    space/whitespace 545..546 " "
+    text/arrow 546..549 "\xe2\x86\x92"
+    space/whitespace 549..550 " "
+    text/name 550..554 "Bool"
+    space/newline 554..555 "\n"
+    text/name 555..558 "not"
+    space/whitespace 558..559 " "
+    text/equals 559..560 "="
+    space/whitespace 560..561 " "
+    text/lambda 561..563 "\xce\xbb"
+    space/whitespace 563..564 " "
+    text/keyword 564..569 "where"
+    space/whitespace 569..570 " "
+    text/name 570..574 "true"
+    space/whitespace 574..575 " "
+    text/arrow 575..578 "\xe2\x86\x92"
+    space/whitespace 578..579 " "
+    text/name 579..584 "false"
+    space/whitespace 584..585 " "
+    text/semicolon 585..586 ";"
+    space/whitespace 586..587 " "
+    text/name 587..592 "false"
+    space/whitespace 592..593 " "
+    text/arrow 593..596 "\xe2\x86\x92"
+    space/whitespace 596..597 " "
+    text/name 597..601 "true"
+    space/newline 601..602 "\n"
+concrete
+  module_header
+    name/ident 217..267
+  open_import anchor 387..391
+    module/ident 399..416
+  signature explicit anchor 418..422
+    name 418..422
+    type/arrow 425..447
+      domain/ident 425..429
+      codomain/arrow 434..447
+        domain/ident 434..438
+        codomain/ident 443..447
+  clause anchor 448..452
+    lhs/ident 448..452
+    rhs/ext_lambda 455..533
+      lambda_clause
+        pattern/ident 466..470
+        pattern/ident 472..476
+        body/ident 482..486
+      lambda_clause
+        pattern/ident 489..494
+        pattern/ident 495..500
+        body/ident 505..509
+      lambda_clause
+        pattern/underscore 512..513
+        pattern/underscore 518..519
+        body/ident 528..533
+  signature explicit anchor 535..538
+    name 535..538
+    type/arrow 541..554
+      domain/ident 541..545
+      codomain/ident 550..554
+  clause anchor 555..558
+    lhs/ident 555..558
+    rhs/ext_lambda 561..601
+      lambda_clause
+        pattern/ident 570..574
+        body/ident 579..584
+      lambda_clause
+        pattern/ident 587..592
+        body/ident 597..601

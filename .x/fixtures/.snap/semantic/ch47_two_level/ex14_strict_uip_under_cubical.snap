@@ -1,0 +1,32 @@
+== features/ch47_two_level/ex14_strict_uip_under_cubical.agda
+exit 0
+agx-ir hir v2
+module ch47_two_level.ex14_strict_uip_under_cubical [bytes=449, own=3, checked=3]
+
+data @ch47_two_level.ex14_strict_uip_under_cubical._≡ˢ_ : {A : SSet[@lzero]} → (x : %0) → (_ : %1) → SSet[@lzero] [params=2, indices=1, eta=false, defined=true] {
+  constructors [#ch47_two_level.ex14_strict_uip_under_cubical.reflˢ]
+  positive [true, false]
+}
+
+ctor #ch47_two_level.ex14_strict_uip_under_cubical.reflˢ : {A : SSet[@lzero]} → {x : %0} → @ch47_two_level.ex14_strict_uip_under_cubical._≡ˢ_ %1 %0 %0 [data=@ch47_two_level.ex14_strict_uip_under_cubical._≡ˢ_, ordinal=0, params=2, fields=0]
+
+fn @ch47_two_level.ex14_strict_uip_under_cubical.uip : {A : SSet[@lzero]} → {x : %0} → {y : %1} → (p : @ch47_two_level.ex14_strict_uip_under_cubical._≡ˢ_ (?0 %2 %1 %0) %1 %0) → (q : @ch47_two_level.ex14_strict_uip_under_cubical._≡ˢ_ %3 %2 %1) → @ch47_two_level.ex14_strict_uip_under_cubical._≡ˢ_ (?1 %4 %3 %2 %1 %0) %1 %0 {
+  bind
+  bind
+  bind
+  bind
+  split $3 : @ch47_two_level.ex14_strict_uip_under_cubical._≡ˢ_ {
+    | #ch47_two_level.ex14_strict_uip_under_cubical.reflˢ [ordinal=0, fields=0] → {
+      bind
+      split $4 : @ch47_two_level.ex14_strict_uip_under_cubical._≡ˢ_ {
+        | #ch47_two_level.ex14_strict_uip_under_cubical.reflˢ [ordinal=0, fields=0] → {
+          return #ch47_two_level.ex14_strict_uip_under_cubical.reflˢ
+        }
+      }
+    }
+  }
+}
+
+?0 [token=91, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → %2 | []⟩
+
+?1 [token=100, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → λ (x) → @ch47_two_level.ex14_strict_uip_under_cubical._≡ˢ_ %4 %3 %2 | []⟩

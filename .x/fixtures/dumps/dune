@@ -1,0 +1,5 @@
+; The lossless, semantic and AOT dumps of every owned fixture: one ag2o run
+; and one snapshot per fixture and kind below ../.snap/<kind>/<group>/,
+; generated from the inventory of ../owned.
+
+(dynamic_include ../dump_rules.inc)

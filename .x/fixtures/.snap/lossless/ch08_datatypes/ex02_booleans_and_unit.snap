@@ -1,0 +1,131 @@
+== features/ch08_datatypes/ex02_booleans_and_unit.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..481
+    comment/line_comment 0..38 "-- feature: datatypes/simple datatypes"
+    space/newline 38..39 "\n"
+    comment/line_comment 39..56 "-- expect: accept"
+    space/newline 56..57 "\n"
+    comment/line_comment 57..135 "-- note: adapted from the Agda user manual (data-types.lagda.rst), MIT license"
+    space/newline 135..136 "\n"
+    comment/line_comment 136..194 "-- note: Copyright (c) 2005-2025 remains with the authors."
+    space/newline 194..195 "\n"
+    text/keyword 195..201 "module"
+    space/whitespace 201..202 " "
+    text/name 202..216 "ch08_datatypes"
+    text/dot 216..217 "."
+    text/name 217..239 "ex02_booleans_and_unit"
+    space/whitespace 239..240 " "
+    text/keyword 240..245 "where"
+    space/newline 245..246 "\n"
+    space/newline 246..247 "\n"
+    comment/line_comment 247..320 "-- Truth values have two constructors; the trivially true proposition has"
+    space/newline 320..321 "\n"
+    comment/line_comment 321..336 "-- exactly one."
+    space/newline 336..337 "\n"
+    space/newline 337..338 "\n"
+    text/keyword 338..342 "data"
+    space/whitespace 342..343 " "
+    text/name 343..347 "Bool"
+    space/whitespace 347..348 " "
+    text/colon 348..349 ":"
+    space/whitespace 349..350 " "
+    text/name 350..353 "Set"
+    space/whitespace 353..354 " "
+    text/keyword 354..359 "where"
+    space/newline 359..360 "\n"
+    space/whitespace 360..362 "  "
+    text/name 362..366 "true"
+    space/whitespace 366..368 "  "
+    text/colon 368..369 ":"
+    space/whitespace 369..370 " "
+    text/name 370..374 "Bool"
+    space/newline 374..375 "\n"
+    space/whitespace 375..377 "  "
+    text/name 377..382 "false"
+    space/whitespace 382..383 " "
+    text/colon 383..384 ":"
+    space/whitespace 384..385 " "
+    text/name 385..389 "Bool"
+    space/newline 389..390 "\n"
+    space/newline 390..391 "\n"
+    text/keyword 391..395 "data"
+    space/whitespace 395..396 " "
+    text/name 396..400 "True"
+    space/whitespace 400..401 " "
+    text/colon 401..402 ":"
+    space/whitespace 402..403 " "
+    text/name 403..406 "Set"
+    space/whitespace 406..407 " "
+    text/keyword 407..412 "where"
+    space/newline 412..413 "\n"
+    space/whitespace 413..415 "  "
+    text/name 415..417 "tt"
+    space/whitespace 417..418 " "
+    text/colon 418..419 ":"
+    space/whitespace 419..420 " "
+    text/name 420..424 "True"
+    space/newline 424..425 "\n"
+    space/newline 425..426 "\n"
+    text/name 426..429 "not"
+    space/whitespace 429..430 " "
+    text/colon 430..431 ":"
+    space/whitespace 431..432 " "
+    text/name 432..436 "Bool"
+    space/whitespace 436..437 " "
+    text/arrow 437..440 "\xe2\x86\x92"
+    space/whitespace 440..441 " "
+    text/name 441..445 "Bool"
+    space/newline 445..446 "\n"
+    text/name 446..449 "not"
+    space/whitespace 449..450 " "
+    text/name 450..454 "true"
+    space/whitespace 454..456 "  "
+    text/equals 456..457 "="
+    space/whitespace 457..458 " "
+    text/name 458..463 "false"
+    space/newline 463..464 "\n"
+    text/name 464..467 "not"
+    space/whitespace 467..468 " "
+    text/name 468..473 "false"
+    space/whitespace 473..474 " "
+    text/equals 474..475 "="
+    space/whitespace 475..476 " "
+    text/name 476..480 "true"
+    space/newline 480..481 "\n"
+concrete
+  module_header
+    name/ident 202..239
+  data anchor 338..342
+    name 343..347
+    type/ident 350..353
+    constructors
+      signature explicit anchor 362..366
+        name 362..366
+        type/ident 370..374
+      signature explicit anchor 377..382
+        name 377..382
+        type/ident 385..389
+  data anchor 391..395
+    name 396..400
+    type/ident 403..406
+    constructors
+      signature explicit anchor 415..417
+        name 415..417
+        type/ident 420..424
+  signature explicit anchor 426..429
+    name 426..429
+    type/arrow 432..445
+      domain/ident 432..436
+      codomain/ident 441..445
+  clause anchor 446..449
+    lhs/raw_app 446..454
+      argument/ident 446..449
+      argument/ident 450..454
+    rhs/ident 458..463
+  clause anchor 464..467
+    lhs/raw_app 464..473
+      argument/ident 464..467
+      argument/ident 468..473
+    rhs/ident 476..480

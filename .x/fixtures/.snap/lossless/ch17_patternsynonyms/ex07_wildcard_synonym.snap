@@ -1,0 +1,147 @@
+== features/ch17_patternsynonyms/ex07_wildcard_synonym.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..418
+    comment/line_comment 0..39 "-- feature: pattern_synonyms/definition"
+    space/newline 39..40 "\n"
+    comment/line_comment 40..57 "-- expect: accept"
+    space/newline 57..58 "\n"
+    text/keyword 58..64 "module"
+    space/whitespace 64..65 " "
+    text/name 65..85 "ch17_patternsynonyms"
+    text/dot 85..86 "."
+    text/name 86..107 "ex07_wildcard_synonym"
+    space/whitespace 107..108 " "
+    text/keyword 108..113 "where"
+    space/newline 113..114 "\n"
+    space/newline 114..115 "\n"
+    comment/line_comment 115..182 "-- A synonym may contain wildcards; it is then useful as a pattern."
+    space/newline 182..183 "\n"
+    space/newline 183..184 "\n"
+    text/keyword 184..188 "open"
+    space/whitespace 188..189 " "
+    text/keyword 189..195 "import"
+    space/whitespace 195..196 " "
+    text/name 196..200 "Agda"
+    text/dot 200..201 "."
+    text/name 201..208 "Builtin"
+    text/dot 208..209 "."
+    text/name 209..212 "Nat"
+    space/newline 212..213 "\n"
+    text/keyword 213..217 "open"
+    space/whitespace 217..218 " "
+    text/keyword 218..224 "import"
+    space/whitespace 224..225 " "
+    text/name 225..229 "Agda"
+    text/dot 229..230 "."
+    text/name 230..237 "Builtin"
+    text/dot 237..238 "."
+    text/name 238..242 "Bool"
+    space/newline 242..243 "\n"
+    text/keyword 243..247 "open"
+    space/whitespace 247..248 " "
+    text/keyword 248..254 "import"
+    space/whitespace 254..255 " "
+    text/name 255..259 "Agda"
+    text/dot 259..260 "."
+    text/name 260..267 "Builtin"
+    text/dot 267..268 "."
+    text/name 268..276 "Equality"
+    space/newline 276..277 "\n"
+    space/newline 277..278 "\n"
+    text/keyword 278..285 "pattern"
+    space/whitespace 285..286 " "
+    text/name 286..294 "positive"
+    space/whitespace 294..295 " "
+    text/equals 295..296 "="
+    space/whitespace 296..297 " "
+    text/name 297..300 "suc"
+    space/whitespace 300..301 " "
+    text/underscore 301..302 "_"
+    space/newline 302..303 "\n"
+    space/newline 303..304 "\n"
+    text/name 304..310 "isZero"
+    space/whitespace 310..311 " "
+    text/colon 311..312 ":"
+    space/whitespace 312..313 " "
+    text/name 313..316 "Nat"
+    space/whitespace 316..317 " "
+    text/arrow 317..320 "\xe2\x86\x92"
+    space/whitespace 320..321 " "
+    text/name 321..325 "Bool"
+    space/newline 325..326 "\n"
+    text/name 326..332 "isZero"
+    space/whitespace 332..333 " "
+    text/name 333..341 "positive"
+    space/whitespace 341..342 " "
+    text/equals 342..343 "="
+    space/whitespace 343..344 " "
+    text/name 344..349 "false"
+    space/newline 349..350 "\n"
+    text/name 350..356 "isZero"
+    space/whitespace 356..357 " "
+    text/name 357..361 "zero"
+    space/whitespace 361..366 "     "
+    text/equals 366..367 "="
+    space/whitespace 367..368 " "
+    text/name 368..372 "true"
+    space/newline 372..373 "\n"
+    space/newline 373..374 "\n"
+    text/name 374..381 "checked"
+    space/whitespace 381..382 " "
+    text/colon 382..383 ":"
+    space/whitespace 383..384 " "
+    text/name 384..390 "isZero"
+    space/whitespace 390..391 " "
+    text/decimal 391..392 "3"
+    space/whitespace 392..393 " "
+    text/name 393..396 "\xe2\x89\xa1"
+    space/whitespace 396..397 " "
+    text/name 397..402 "false"
+    space/newline 402..403 "\n"
+    text/name 403..410 "checked"
+    space/whitespace 410..411 " "
+    text/equals 411..412 "="
+    space/whitespace 412..413 " "
+    text/name 413..417 "refl"
+    space/newline 417..418 "\n"
+concrete
+  module_header
+    name/ident 65..107
+  open_import anchor 184..188
+    module/ident 196..212
+  open_import anchor 213..217
+    module/ident 225..242
+  open_import anchor 243..247
+    module/ident 255..276
+  pattern_synonym anchor 278..285
+    name 286..294
+    pattern/raw_app 297..302
+      argument/ident 297..300
+      argument/underscore 301..302
+  signature explicit anchor 304..310
+    name 304..310
+    type/arrow 313..325
+      domain/ident 313..316
+      codomain/ident 321..325
+  clause anchor 326..332
+    lhs/raw_app 326..341
+      argument/ident 326..332
+      argument/ident 333..341
+    rhs/ident 344..349
+  clause anchor 350..356
+    lhs/raw_app 350..361
+      argument/ident 350..356
+      argument/ident 357..361
+    rhs/ident 368..372
+  signature explicit anchor 374..381
+    name 374..381
+    type/raw_app 384..402
+      argument/ident 384..390
+      argument/literal 391..392
+      argument/ident 393..396
+      argument/ident 397..402
+  clause anchor 403..410
+    lhs/ident 403..410
+    rhs/ident 413..417

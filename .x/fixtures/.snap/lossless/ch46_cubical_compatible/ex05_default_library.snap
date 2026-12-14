@@ -1,0 +1,51 @@
+== features/ch46_cubical_compatible/ex05_default_library.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..221
+    comment/line_comment 0..37 "-- feature: cubical-compatible/import"
+    space/newline 37..38 "\n"
+    comment/line_comment 38..55 "-- expect: accept"
+    space/newline 55..56 "\n"
+    text/keyword 56..62 "module"
+    space/whitespace 62..63 " "
+    text/name 63..86 "ch46_cubical_compatible"
+    text/dot 86..87 "."
+    text/name 87..107 "ex05_default_library"
+    space/whitespace 107..108 " "
+    text/keyword 108..113 "where"
+    space/newline 113..114 "\n"
+    space/newline 114..115 "\n"
+    comment/line_comment 115..172 "-- A module with Agda's default options, which include K."
+    space/newline 172..173 "\n"
+    space/newline 173..174 "\n"
+    text/keyword 174..178 "data"
+    space/whitespace 178..179 " "
+    text/name 179..184 "Shape"
+    space/whitespace 184..185 " "
+    text/colon 185..186 ":"
+    space/whitespace 186..187 " "
+    text/name 187..190 "Set"
+    space/whitespace 190..191 " "
+    text/keyword 191..196 "where"
+    space/newline 196..197 "\n"
+    space/whitespace 197..199 "  "
+    text/name 199..205 "circle"
+    space/whitespace 205..206 " "
+    text/name 206..212 "square"
+    space/whitespace 212..213 " "
+    text/colon 213..214 ":"
+    space/whitespace 214..215 " "
+    text/name 215..220 "Shape"
+    space/newline 220..221 "\n"
+concrete
+  module_header
+    name/ident 63..107
+  data anchor 174..178
+    name 179..184
+    type/ident 187..190
+    constructors
+      signature explicit anchor 199..205
+        name 199..205
+        name 206..212
+        type/ident 215..220

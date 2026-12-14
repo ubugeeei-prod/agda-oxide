@@ -1,0 +1,3 @@
+== features/ch04_lambda_abstraction/ex14_matching_lambda_block.agda
+exit 1
+features/ch04_lambda_abstraction/ex14_matching_lambda_block.agda:1:1: native: expected a top-level main

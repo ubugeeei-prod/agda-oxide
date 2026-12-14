@@ -1,0 +1,3 @@
+== features/ch38_instancearguments/ex14_overlapping_rejected.agda
+exit 1
+features/ch38_instancearguments/ex14_overlapping_rejected.agda:30:12: typing: Failed to solve the following constraints: Resolve instance argument of type Pretty (List lzero Nat); candidates pretty-show, pretty-list

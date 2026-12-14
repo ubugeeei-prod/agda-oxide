@@ -1,0 +1,71 @@
+== features/ch42_coinduction/ex06_negative_occurrence.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..407
+    comment/pragma 0..29 "{-# OPTIONS --guardedness #-}"
+    space/newline 29..30 "\n"
+    comment/line_comment 30..73 "-- feature: coinduction/coinductive-records"
+    space/newline 73..74 "\n"
+    comment/line_comment 74..91 "-- expect: reject"
+    space/newline 91..92 "\n"
+    comment/line_comment 92..139 "-- agda-error: Machine is not strictly positive"
+    space/newline 139..140 "\n"
+    text/keyword 140..146 "module"
+    space/whitespace 146..147 " "
+    text/name 147..163 "ch42_coinduction"
+    text/dot 163..164 "."
+    text/name 164..188 "ex06_negative_occurrence"
+    space/whitespace 188..189 " "
+    text/keyword 189..194 "where"
+    space/newline 194..195 "\n"
+    space/newline 195..196 "\n"
+    comment/line_comment 196..262 "-- Coinductive records are subject to the same positivity check as"
+    space/newline 262..263 "\n"
+    comment/line_comment 263..325 "-- inductive types: the record may not occur left of an arrow."
+    space/newline 325..326 "\n"
+    space/newline 326..327 "\n"
+    text/keyword 327..333 "record"
+    space/whitespace 333..334 " "
+    text/name 334..341 "Machine"
+    space/whitespace 341..342 " "
+    text/colon 342..343 ":"
+    space/whitespace 343..344 " "
+    text/name 344..347 "Set"
+    space/whitespace 347..348 " "
+    text/keyword 348..353 "where"
+    space/newline 353..354 "\n"
+    space/whitespace 354..356 "  "
+    text/keyword 356..367 "coinductive"
+    space/newline 367..368 "\n"
+    space/whitespace 368..370 "  "
+    text/keyword 370..375 "field"
+    space/newline 375..376 "\n"
+    space/whitespace 376..380 "    "
+    text/name 380..384 "step"
+    space/whitespace 384..385 " "
+    text/colon 385..386 ":"
+    space/whitespace 386..387 " "
+    text/name 387..394 "Machine"
+    space/whitespace 394..395 " "
+    text/arrow 395..398 "\xe2\x86\x92"
+    space/whitespace 398..399 " "
+    text/name 399..406 "Machine"
+    space/newline 406..407 "\n"
+concrete
+  preamble
+    pragma anchor 0..29
+  module_header
+    name/ident 147..188
+  record anchor 327..333
+    name 334..341
+    type/ident 344..347
+    record_body
+      record_directive anchor 356..367
+        name 356..367
+      block field anchor 370..375
+        signature explicit anchor 380..384
+          name 380..384
+          type/arrow 387..406
+            domain/ident 387..394
+            codomain/ident 399..406

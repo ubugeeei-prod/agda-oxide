@@ -1,0 +1,3 @@
+== features/ch49_reflection/ex15_inspect_definitions.agda
+exit 1
+features/ch49_reflection/ex15_inspect_definitions.agda:1:1: native: expected a top-level main

@@ -1,0 +1,3 @@
+== features/ch43_sized_types/ex09_match_on_size.agda
+exit 1
+features/ch43_sized_types/ex09_match_on_size.agda:13:14: typing: only a constructor can be applied to arguments in a pattern

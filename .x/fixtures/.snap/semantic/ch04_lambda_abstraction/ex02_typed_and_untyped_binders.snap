@@ -1,0 +1,12 @@
+== features/ch04_lambda_abstraction/ex02_typed_and_untyped_binders.agda
+exit 0
+agx-ir hir v2
+module ch04_lambda_abstraction.ex02_typed_and_untyped_binders [bytes=530, own=2, checked=2]
+
+fn @ch04_lambda_abstraction.ex02_typed_and_untyped_binders.annotated : (A : Set[@lzero]) → (x : %0) → %1 {
+  return λ (A) → λ (x) → %0
+}
+
+fn @ch04_lambda_abstraction.ex02_typed_and_untyped_binders.bare : (A : Set[@lzero]) → (x : %0) → %1 {
+  return λ (A) → λ (x) → %0
+}

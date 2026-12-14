@@ -1,0 +1,203 @@
+== features/ch32_without_k/ex14_guardedness.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..651
+    comment/pragma 0..41 "{-# OPTIONS --without-K --guardedness #-}"
+    space/newline 41..42 "\n"
+    comment/line_comment 42..75 "-- feature: without_k/termination"
+    space/newline 75..76 "\n"
+    comment/line_comment 76..93 "-- expect: reject"
+    space/newline 93..94 "\n"
+    comment/line_comment 94..127 "-- agda-error: [TerminationIssue]"
+    space/newline 127..128 "\n"
+    comment/line_comment 128..203 "-- Without K, guardedness is only tracked when the result type is a data or"
+    space/newline 203..204 "\n"
+    comment/line_comment 204..272 "-- record type; at the type `A` the corecursive call is not guarded."
+    space/newline 272..273 "\n"
+    comment/line_comment 273..340 "-- note: adapted from the Agda user manual (without-k), MIT license"
+    space/newline 340..341 "\n"
+    text/keyword 341..347 "module"
+    space/whitespace 347..348 " "
+    text/name 348..362 "ch32_without_k"
+    text/dot 362..363 "."
+    text/name 363..379 "ex14_guardedness"
+    space/whitespace 379..380 " "
+    text/keyword 380..385 "where"
+    space/newline 385..386 "\n"
+    space/newline 386..387 "\n"
+    text/keyword 387..391 "open"
+    space/whitespace 391..392 " "
+    text/keyword 392..398 "import"
+    space/whitespace 398..399 " "
+    text/name 399..403 "Agda"
+    text/dot 403..404 "."
+    text/name 404..411 "Builtin"
+    text/dot 411..412 "."
+    text/name 412..420 "Equality"
+    space/newline 420..421 "\n"
+    text/keyword 421..425 "open"
+    space/whitespace 425..426 " "
+    text/keyword 426..432 "import"
+    space/whitespace 432..433 " "
+    text/name 433..437 "Agda"
+    text/dot 437..438 "."
+    text/name 438..445 "Builtin"
+    text/dot 445..446 "."
+    text/name 446..457 "Coinduction"
+    space/newline 457..458 "\n"
+    space/newline 458..459 "\n"
+    text/keyword 459..463 "data"
+    space/whitespace 463..464 " "
+    text/name 464..467 "\xe2\x8a\xa5"
+    space/whitespace 467..468 " "
+    text/colon 468..469 ":"
+    space/whitespace 469..470 " "
+    text/name 470..473 "Set"
+    space/whitespace 473..474 " "
+    text/keyword 474..479 "where"
+    space/newline 479..480 "\n"
+    space/newline 480..481 "\n"
+    text/keyword 481..485 "data"
+    space/whitespace 485..486 " "
+    text/name 486..493 "Pandora"
+    space/whitespace 493..494 " "
+    text/colon 494..495 ":"
+    space/whitespace 495..496 " "
+    text/name 496..499 "Set"
+    space/whitespace 499..500 " "
+    text/keyword 500..505 "where"
+    space/newline 505..506 "\n"
+    space/whitespace 506..508 "  "
+    text/name 508..509 "C"
+    space/whitespace 509..510 " "
+    text/colon 510..511 ":"
+    space/whitespace 511..512 " "
+    text/name 512..515 "\xe2\x88\x9e"
+    space/whitespace 515..516 " "
+    text/name 516..519 "\xe2\x8a\xa5"
+    space/whitespace 519..520 " "
+    text/arrow 520..523 "\xe2\x86\x92"
+    space/whitespace 523..524 " "
+    text/name 524..531 "Pandora"
+    space/newline 531..532 "\n"
+    space/newline 532..533 "\n"
+    text/keyword 533..542 "postulate"
+    space/whitespace 542..543 " "
+    text/name 543..546 "foo"
+    space/whitespace 546..547 " "
+    text/colon 547..548 ":"
+    space/whitespace 548..549 " "
+    text/name 549..552 "\xe2\x8a\xa5"
+    space/whitespace 552..553 " "
+    text/name 553..556 "\xe2\x89\xa1"
+    space/whitespace 556..557 " "
+    text/name 557..564 "Pandora"
+    space/newline 564..565 "\n"
+    space/newline 565..566 "\n"
+    text/name 566..570 "loop"
+    space/whitespace 570..571 " "
+    text/colon 571..572 ":"
+    space/whitespace 572..573 " "
+    text/left_paren 573..574 "("
+    text/name 574..575 "A"
+    space/whitespace 575..576 " "
+    text/colon 576..577 ":"
+    space/whitespace 577..578 " "
+    text/name 578..581 "Set"
+    text/right_paren 581..582 ")"
+    space/whitespace 582..583 " "
+    text/arrow 583..586 "\xe2\x86\x92"
+    space/whitespace 586..587 " "
+    text/name 587..588 "A"
+    space/whitespace 588..589 " "
+    text/name 589..592 "\xe2\x89\xa1"
+    space/whitespace 592..593 " "
+    text/name 593..600 "Pandora"
+    space/whitespace 600..601 " "
+    text/arrow 601..604 "\xe2\x86\x92"
+    space/whitespace 604..605 " "
+    text/name 605..606 "A"
+    space/newline 606..607 "\n"
+    text/name 607..611 "loop"
+    space/whitespace 611..612 " "
+    text/dot 612..613 "."
+    text/name 613..620 "Pandora"
+    space/whitespace 620..621 " "
+    text/name 621..625 "refl"
+    space/whitespace 625..626 " "
+    text/equals 626..627 "="
+    space/whitespace 627..628 " "
+    text/name 628..629 "C"
+    space/whitespace 629..630 " "
+    text/left_paren 630..631 "("
+    text/name 631..634 "\xe2\x99\xaf"
+    space/whitespace 634..635 " "
+    text/left_paren 635..636 "("
+    text/name 636..640 "loop"
+    space/whitespace 640..641 " "
+    text/name 641..644 "\xe2\x8a\xa5"
+    space/whitespace 644..645 " "
+    text/name 645..648 "foo"
+    text/right_paren 648..649 ")"
+    text/right_paren 649..650 ")"
+    space/newline 650..651 "\n"
+concrete
+  preamble
+    pragma anchor 0..41
+  module_header
+    name/ident 348..379
+  open_import anchor 387..391
+    module/ident 399..420
+  open_import anchor 421..425
+    module/ident 433..457
+  data anchor 459..463
+    name 464..467
+    type/ident 470..473
+    constructors
+  data anchor 481..485
+    name 486..493
+    type/ident 496..499
+    constructors
+      signature explicit anchor 508..509
+        name 508..509
+        type/arrow 512..531
+          domain/raw_app 512..519
+            argument/ident 512..515
+            argument/ident 516..519
+          codomain/ident 524..531
+  block postulate anchor 533..542
+    signature explicit anchor 543..546
+      name 543..546
+      type/raw_app 549..564
+        argument/ident 549..552
+        argument/ident 553..556
+        argument/ident 557..564
+  signature explicit anchor 566..570
+    name 566..570
+    type/pi 573..606
+      binding explicit
+        name 574..575
+        type/ident 578..581
+      body/arrow 587..606
+        domain/raw_app 587..600
+          argument/ident 587..588
+          argument/ident 589..592
+          argument/ident 593..600
+        codomain/ident 605..606
+  clause anchor 607..611
+    lhs/raw_app 607..625
+      argument/ident 607..611
+      argument/dot 612..620
+        body/ident 613..620
+      argument/ident 621..625
+    rhs/raw_app 628..650
+      argument/ident 628..629
+      argument/paren 630..650
+        body/raw_app 631..649
+          argument/ident 631..634
+          argument/paren 635..649
+            body/raw_app 636..648
+              argument/ident 636..640
+              argument/ident 641..644
+              argument/ident 645..648

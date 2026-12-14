@@ -1,0 +1,3 @@
+== rejected/stuck/less_suc.agda
+exit 1
+rejected/stuck/less_suc.agda:10:11: typing: (n < suc n) ≡ (n < suc n) !=< (n < suc n) ≡ true

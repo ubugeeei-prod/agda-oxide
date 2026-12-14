@@ -1,0 +1,73 @@
+== features/ch03_function_types/ex05_reject_argument_type_mismatch.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..303
+    comment/line_comment 0..38 "-- feature: function_types/application"
+    space/newline 38..39 "\n"
+    comment/line_comment 39..56 "-- expect: reject"
+    space/newline 56..57 "\n"
+    comment/line_comment 57..84 "-- agda-error: Bool !=< Nat"
+    space/newline 84..85 "\n"
+    text/keyword 85..91 "module"
+    space/whitespace 91..92 " "
+    text/name 92..111 "ch03_function_types"
+    text/dot 111..112 "."
+    text/name 112..146 "ex05_reject_argument_type_mismatch"
+    space/whitespace 146..147 " "
+    text/keyword 147..152 "where"
+    space/newline 152..153 "\n"
+    space/newline 153..154 "\n"
+    comment/line_comment 154..212 "-- The argument must have the domain type of the function."
+    space/newline 212..213 "\n"
+    space/newline 213..214 "\n"
+    text/keyword 214..218 "open"
+    space/whitespace 218..219 " "
+    text/keyword 219..225 "import"
+    space/whitespace 225..226 " "
+    text/name 226..230 "Agda"
+    text/dot 230..231 "."
+    text/name 231..238 "Builtin"
+    text/dot 238..239 "."
+    text/name 239..243 "Bool"
+    space/newline 243..244 "\n"
+    text/keyword 244..248 "open"
+    space/whitespace 248..249 " "
+    text/keyword 249..255 "import"
+    space/whitespace 255..256 " "
+    text/name 256..260 "Agda"
+    text/dot 260..261 "."
+    text/name 261..268 "Builtin"
+    text/dot 268..269 "."
+    text/name 269..272 "Nat"
+    space/newline 272..273 "\n"
+    space/newline 273..274 "\n"
+    text/name 274..279 "wrong"
+    space/whitespace 279..280 " "
+    text/colon 280..281 ":"
+    space/whitespace 281..282 " "
+    text/name 282..285 "Nat"
+    space/newline 285..286 "\n"
+    text/name 286..291 "wrong"
+    space/whitespace 291..292 " "
+    text/equals 292..293 "="
+    space/whitespace 293..294 " "
+    text/name 294..297 "suc"
+    space/whitespace 297..298 " "
+    text/name 298..302 "true"
+    space/newline 302..303 "\n"
+concrete
+  module_header
+    name/ident 92..146
+  open_import anchor 214..218
+    module/ident 226..243
+  open_import anchor 244..248
+    module/ident 256..272
+  signature explicit anchor 274..279
+    name 274..279
+    type/ident 282..285
+  clause anchor 286..291
+    lhs/ident 286..291
+    rhs/raw_app 294..302
+      argument/ident 294..297
+      argument/ident 298..302

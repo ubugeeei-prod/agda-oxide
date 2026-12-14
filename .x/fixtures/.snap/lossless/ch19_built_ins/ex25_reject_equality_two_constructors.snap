@@ -1,0 +1,106 @@
+== features/ch19_built_ins/ex25_reject_equality_two_constructors.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..370
+    comment/line_comment 0..30 "-- feature: built_ins/equality"
+    space/newline 30..31 "\n"
+    comment/line_comment 31..48 "-- expect: reject"
+    space/newline 48..49 "\n"
+    comment/line_comment 49..129 "-- agda-error: The builtin EQUALITY must be a datatype with a single constructor"
+    space/newline 129..130 "\n"
+    text/keyword 130..136 "module"
+    space/whitespace 136..137 " "
+    text/name 137..151 "ch19_built_ins"
+    text/dot 151..152 "."
+    text/name 152..189 "ex25_reject_equality_two_constructors"
+    space/whitespace 189..190 " "
+    text/keyword 190..195 "where"
+    space/newline 195..196 "\n"
+    space/newline 196..197 "\n"
+    comment/line_comment 197..253 "-- An identity type has exactly one constructor, `refl`."
+    space/newline 253..254 "\n"
+    space/newline 254..255 "\n"
+    text/keyword 255..259 "data"
+    space/whitespace 259..260 " "
+    text/name 260..265 "_\xe2\x89\xa1_"
+    space/whitespace 265..266 " "
+    text/left_brace 266..267 "{"
+    text/name 267..268 "A"
+    space/whitespace 268..269 " "
+    text/colon 269..270 ":"
+    space/whitespace 270..271 " "
+    text/name 271..274 "Set"
+    text/right_brace 274..275 "}"
+    space/whitespace 275..276 " "
+    text/left_paren 276..277 "("
+    text/name 277..278 "x"
+    space/whitespace 278..279 " "
+    text/colon 279..280 ":"
+    space/whitespace 280..281 " "
+    text/name 281..282 "A"
+    text/right_paren 282..283 ")"
+    space/whitespace 283..284 " "
+    text/colon 284..285 ":"
+    space/whitespace 285..286 " "
+    text/name 286..287 "A"
+    space/whitespace 287..288 " "
+    text/arrow 288..291 "\xe2\x86\x92"
+    space/whitespace 291..292 " "
+    text/name 292..295 "Set"
+    space/whitespace 295..296 " "
+    text/keyword 296..301 "where"
+    space/newline 301..302 "\n"
+    space/whitespace 302..304 "  "
+    text/name 304..308 "refl"
+    space/whitespace 308..310 "  "
+    text/colon 310..311 ":"
+    space/whitespace 311..312 " "
+    text/name 312..313 "x"
+    space/whitespace 313..314 " "
+    text/name 314..317 "\xe2\x89\xa1"
+    space/whitespace 317..318 " "
+    text/name 318..319 "x"
+    space/newline 319..320 "\n"
+    space/whitespace 320..322 "  "
+    text/name 322..327 "other"
+    space/whitespace 327..328 " "
+    text/colon 328..329 ":"
+    space/whitespace 329..330 " "
+    text/name 330..331 "x"
+    space/whitespace 331..332 " "
+    text/name 332..335 "\xe2\x89\xa1"
+    space/whitespace 335..336 " "
+    text/name 336..337 "x"
+    space/newline 337..338 "\n"
+    space/newline 338..339 "\n"
+    comment/pragma 339..369 "{-# BUILTIN EQUALITY _\xe2\x89\xa1_ #-}"
+    space/newline 369..370 "\n"
+concrete
+  module_header
+    name/ident 137..189
+  data anchor 255..259
+    name 260..265
+    binding implicit
+      name 267..268
+      type/ident 271..274
+    binding explicit
+      name 277..278
+      type/ident 281..282
+    type/arrow 286..295
+      domain/ident 286..287
+      codomain/ident 292..295
+    constructors
+      signature explicit anchor 304..308
+        name 304..308
+        type/raw_app 312..319
+          argument/ident 312..313
+          argument/ident 314..317
+          argument/ident 318..319
+      signature explicit anchor 322..327
+        name 322..327
+        type/raw_app 330..337
+          argument/ident 330..331
+          argument/ident 332..335
+          argument/ident 336..337
+  pragma anchor 339..369

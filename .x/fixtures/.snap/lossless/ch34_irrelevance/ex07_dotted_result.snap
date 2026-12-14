@@ -1,0 +1,68 @@
+== features/ch34_irrelevance/ex07_dotted_result.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..267
+    comment/line_comment 0..36 "-- feature: irrelevance/restrictions"
+    space/newline 36..37 "\n"
+    comment/line_comment 37..54 "-- expect: reject"
+    space/newline 54..55 "\n"
+    comment/line_comment 55..95 "-- agda-error: Invalid dotted expression"
+    space/newline 95..96 "\n"
+    comment/line_comment 96..157 "-- The return type of a function cannot be marked irrelevant."
+    space/newline 157..158 "\n"
+    text/keyword 158..164 "module"
+    space/whitespace 164..165 " "
+    text/name 165..181 "ch34_irrelevance"
+    text/dot 181..182 "."
+    text/name 182..200 "ex07_dotted_result"
+    space/whitespace 200..201 " "
+    text/keyword 201..206 "where"
+    space/newline 206..207 "\n"
+    space/newline 207..208 "\n"
+    text/keyword 208..212 "open"
+    space/whitespace 212..213 " "
+    text/keyword 213..219 "import"
+    space/whitespace 219..220 " "
+    text/name 220..224 "Agda"
+    text/dot 224..225 "."
+    text/name 225..232 "Builtin"
+    text/dot 232..233 "."
+    text/name 233..236 "Nat"
+    space/newline 236..237 "\n"
+    space/newline 237..238 "\n"
+    text/name 238..241 "bad"
+    space/whitespace 241..242 " "
+    text/colon 242..243 ":"
+    space/whitespace 243..244 " "
+    text/name 244..247 "Nat"
+    space/whitespace 247..248 " "
+    text/arrow 248..251 "\xe2\x86\x92"
+    space/whitespace 251..252 " "
+    text/dot 252..253 "."
+    text/name 253..256 "Nat"
+    space/newline 256..257 "\n"
+    text/name 257..260 "bad"
+    space/whitespace 260..261 " "
+    text/name 261..262 "n"
+    space/whitespace 262..263 " "
+    text/equals 263..264 "="
+    space/whitespace 264..265 " "
+    text/decimal 265..266 "1"
+    space/newline 266..267 "\n"
+concrete
+  module_header
+    name/ident 165..200
+  open_import anchor 208..212
+    module/ident 220..236
+  signature explicit anchor 238..241
+    name 238..241
+    type/arrow 244..256
+      domain/ident 244..247
+      codomain/dot 252..256
+        body/ident 253..256
+  clause anchor 257..260
+    lhs/raw_app 257..262
+      argument/ident 257..260
+      argument/ident 261..262
+    rhs/literal 265..266

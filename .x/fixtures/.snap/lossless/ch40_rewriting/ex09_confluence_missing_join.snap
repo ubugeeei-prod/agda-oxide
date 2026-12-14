@@ -1,0 +1,150 @@
+== features/ch40_rewriting/ex09_confluence_missing_join.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..571
+    comment/pragma 0..46 "{-# OPTIONS --rewriting --confluence-check #-}"
+    space/newline 46..47 "\n"
+    comment/line_comment 47..85 "-- feature: rewriting/confluence_check"
+    space/newline 85..86 "\n"
+    comment/line_comment 86..103 "-- expect: reject"
+    space/newline 103..104 "\n"
+    comment/line_comment 104..139 "-- agda-error: [RewriteMissingRule]"
+    space/newline 139..140 "\n"
+    comment/line_comment 140..218 "-- The rules `f zero \xe2\x86\xa6 zero` and `f x \xe2\x86\xa6 suc zero` overlap at `f zero` with"
+    space/newline 218..219 "\n"
+    comment/line_comment 219..274 "-- different results, which --confluence-check reports."
+    space/newline 274..275 "\n"
+    text/keyword 275..281 "module"
+    space/whitespace 281..282 " "
+    text/name 282..296 "ch40_rewriting"
+    text/dot 296..297 "."
+    text/name 297..325 "ex09_confluence_missing_join"
+    space/whitespace 325..326 " "
+    text/keyword 326..331 "where"
+    space/newline 331..332 "\n"
+    space/newline 332..333 "\n"
+    text/keyword 333..337 "open"
+    space/whitespace 337..338 " "
+    text/keyword 338..344 "import"
+    space/whitespace 344..345 " "
+    text/name 345..349 "Agda"
+    text/dot 349..350 "."
+    text/name 350..357 "Builtin"
+    text/dot 357..358 "."
+    text/name 358..366 "Equality"
+    space/newline 366..367 "\n"
+    text/keyword 367..371 "open"
+    space/whitespace 371..372 " "
+    text/keyword 372..378 "import"
+    space/whitespace 378..379 " "
+    text/name 379..383 "Agda"
+    text/dot 383..384 "."
+    text/name 384..391 "Builtin"
+    text/dot 391..392 "."
+    text/name 392..400 "Equality"
+    text/dot 400..401 "."
+    text/name 401..408 "Rewrite"
+    space/newline 408..409 "\n"
+    text/keyword 409..413 "open"
+    space/whitespace 413..414 " "
+    text/keyword 414..420 "import"
+    space/whitespace 420..421 " "
+    text/name 421..425 "Agda"
+    text/dot 425..426 "."
+    text/name 426..433 "Builtin"
+    text/dot 433..434 "."
+    text/name 434..437 "Nat"
+    space/newline 437..438 "\n"
+    space/newline 438..439 "\n"
+    text/keyword 439..448 "postulate"
+    space/newline 448..449 "\n"
+    space/whitespace 449..451 "  "
+    text/name 451..452 "f"
+    space/whitespace 452..458 "      "
+    text/colon 458..459 ":"
+    space/whitespace 459..460 " "
+    text/name 460..463 "Nat"
+    space/whitespace 463..464 " "
+    text/arrow 464..467 "\xe2\x86\x92"
+    space/whitespace 467..468 " "
+    text/name 468..471 "Nat"
+    space/newline 471..472 "\n"
+    space/whitespace 472..474 "  "
+    text/name 474..480 "f-zero"
+    space/whitespace 480..481 " "
+    text/colon 481..482 ":"
+    space/whitespace 482..483 " "
+    text/name 483..484 "f"
+    space/whitespace 484..485 " "
+    text/name 485..489 "zero"
+    space/whitespace 489..490 " "
+    text/name 490..493 "\xe2\x89\xa1"
+    space/whitespace 493..494 " "
+    text/name 494..498 "zero"
+    space/newline 498..499 "\n"
+    space/whitespace 499..501 "  "
+    text/name 501..506 "f-any"
+    space/whitespace 506..508 "  "
+    text/colon 508..509 ":"
+    space/whitespace 509..510 " "
+    text/left_paren 510..511 "("
+    text/name 511..512 "x"
+    space/whitespace 512..513 " "
+    text/colon 513..514 ":"
+    space/whitespace 514..515 " "
+    text/name 515..518 "Nat"
+    text/right_paren 518..519 ")"
+    space/whitespace 519..520 " "
+    text/arrow 520..523 "\xe2\x86\x92"
+    space/whitespace 523..524 " "
+    text/name 524..525 "f"
+    space/whitespace 525..526 " "
+    text/name 526..527 "x"
+    space/whitespace 527..528 " "
+    text/name 528..531 "\xe2\x89\xa1"
+    space/whitespace 531..532 " "
+    text/name 532..535 "suc"
+    space/whitespace 535..536 " "
+    text/name 536..540 "zero"
+    space/newline 540..541 "\n"
+    space/newline 541..542 "\n"
+    comment/pragma 542..570 "{-# REWRITE f-zero f-any #-}"
+    space/newline 570..571 "\n"
+concrete
+  preamble
+    pragma anchor 0..46
+  module_header
+    name/ident 282..325
+  open_import anchor 333..337
+    module/ident 345..366
+  open_import anchor 367..371
+    module/ident 379..408
+  open_import anchor 409..413
+    module/ident 421..437
+  block postulate anchor 439..448
+    signature explicit anchor 451..452
+      name 451..452
+      type/arrow 460..471
+        domain/ident 460..463
+        codomain/ident 468..471
+    signature explicit anchor 474..480
+      name 474..480
+      type/raw_app 483..498
+        argument/ident 483..484
+        argument/ident 485..489
+        argument/ident 490..493
+        argument/ident 494..498
+    signature explicit anchor 501..506
+      name 501..506
+      type/pi 510..540
+        binding explicit
+          name 511..512
+          type/ident 515..518
+        body/raw_app 524..540
+          argument/ident 524..525
+          argument/ident 526..527
+          argument/ident 528..531
+          argument/ident 532..535
+          argument/ident 536..540
+  pragma anchor 542..570

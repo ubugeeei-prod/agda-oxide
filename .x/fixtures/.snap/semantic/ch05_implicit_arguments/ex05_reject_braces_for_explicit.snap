@@ -1,0 +1,3 @@
+== features/ch05_implicit_arguments/ex05_reject_braces_for_explicit.agda
+exit 1
+features/ch05_implicit_arguments/ex05_reject_braces_for_explicit.agda:15:11: typing: unexpected hidden argument

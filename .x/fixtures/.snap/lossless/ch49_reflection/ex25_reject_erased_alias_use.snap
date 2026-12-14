@@ -1,0 +1,129 @@
+== features/ch49_reflection/ex25_reject_erased_alias_use.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..542
+    comment/pragma 0..25 "{-# OPTIONS --erasure #-}"
+    space/newline 25..26 "\n"
+    comment/line_comment 26..73 "-- feature: reflection/argumentless_alias_names"
+    space/newline 73..74 "\n"
+    comment/line_comment 74..91 "-- expect: reject"
+    space/newline 91..92 "\n"
+    comment/line_comment 92..127 "-- agda-error: [DefinitionIsErased]"
+    space/newline 127..128 "\n"
+    text/keyword 128..134 "module"
+    space/whitespace 134..135 " "
+    text/name 135..150 "ch49_reflection"
+    text/dot 150..151 "."
+    text/name 151..179 "ex25_reject_erased_alias_use"
+    space/whitespace 179..180 " "
+    text/keyword 180..185 "where"
+    space/newline 185..186 "\n"
+    space/newline 186..187 "\n"
+    comment/line_comment 187..263 "-- A quoted name can represent an erased alias, but unquoting its definition"
+    space/newline 263..264 "\n"
+    comment/line_comment 264..321 "-- checks the alias's erasure in the context of the hole."
+    space/newline 321..322 "\n"
+    space/newline 322..323 "\n"
+    text/keyword 323..327 "open"
+    space/whitespace 327..328 " "
+    text/keyword 328..334 "import"
+    space/whitespace 334..335 " "
+    text/name 335..339 "Agda"
+    text/dot 339..340 "."
+    text/name 340..347 "Builtin"
+    text/dot 347..348 "."
+    text/name 348..352 "Bool"
+    space/newline 352..353 "\n"
+    text/keyword 353..357 "open"
+    space/whitespace 357..358 " "
+    text/keyword 358..364 "import"
+    space/whitespace 364..365 " "
+    text/name 365..369 "Agda"
+    text/dot 369..370 "."
+    text/name 370..377 "Builtin"
+    text/dot 377..378 "."
+    text/name 378..382 "List"
+    space/newline 382..383 "\n"
+    text/keyword 383..387 "open"
+    space/whitespace 387..388 " "
+    text/keyword 388..394 "import"
+    space/whitespace 394..395 " "
+    text/name 395..399 "Agda"
+    text/dot 399..400 "."
+    text/name 400..407 "Builtin"
+    text/dot 407..408 "."
+    text/name 408..418 "Reflection"
+    space/newline 418..419 "\n"
+    text/keyword 419..423 "open"
+    space/whitespace 423..424 " "
+    text/keyword 424..430 "import"
+    space/whitespace 430..431 " "
+    text/name 431..446 "ch49_reflection"
+    text/dot 446..447 "."
+    text/name 447..476 "ex24_argumentless_alias_names"
+    space/newline 476..477 "\n"
+    space/newline 477..478 "\n"
+    text/name 478..481 "bad"
+    space/whitespace 481..482 " "
+    text/colon 482..483 ":"
+    space/whitespace 483..484 " "
+    text/name 484..488 "Bool"
+    space/newline 488..489 "\n"
+    text/name 489..492 "bad"
+    space/whitespace 492..493 " "
+    text/equals 493..494 "="
+    space/whitespace 494..495 " "
+    text/keyword 495..502 "unquote"
+    space/whitespace 502..503 " "
+    text/left_paren 503..504 "("
+    text/name 504..508 "give"
+    space/whitespace 508..509 " "
+    text/left_paren 509..510 "("
+    text/name 510..513 "def"
+    space/whitespace 513..514 " "
+    text/left_paren 514..515 "("
+    text/keyword 515..520 "quote"
+    space/whitespace 520..521 " "
+    text/name 521..522 "T"
+    text/dot 522..523 "."
+    text/name 523..529 "Erased"
+    text/dot 529..530 "."
+    text/name 530..535 "value"
+    text/right_paren 535..536 ")"
+    space/whitespace 536..537 " "
+    text/name 537..539 "[]"
+    text/right_paren 539..540 ")"
+    text/right_paren 540..541 ")"
+    space/newline 541..542 "\n"
+concrete
+  preamble
+    pragma anchor 0..25
+  module_header
+    name/ident 135..179
+  open_import anchor 323..327
+    module/ident 335..352
+  open_import anchor 353..357
+    module/ident 365..382
+  open_import anchor 383..387
+    module/ident 395..418
+  open_import anchor 419..423
+    module/ident 431..476
+  signature explicit anchor 478..481
+    name 478..481
+    type/ident 484..488
+  clause anchor 489..492
+    lhs/ident 489..492
+    rhs/raw_app 495..541
+      argument/quote 495..502
+      argument/paren 503..541
+        body/raw_app 504..540
+          argument/ident 504..508
+          argument/paren 509..540
+            body/raw_app 510..539
+              argument/ident 510..513
+              argument/paren 514..536
+                body/raw_app 515..535
+                  argument/quote 515..520
+                  argument/ident 521..535
+              argument/ident 537..539

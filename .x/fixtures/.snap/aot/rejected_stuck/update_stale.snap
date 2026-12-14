@@ -1,0 +1,3 @@
+== rejected/stuck/update_stale.agda
+exit 1
+rejected/stuck/update_stale.agda:17:9: typing: 5 ≡ 5 !=< 5 ≡ 0

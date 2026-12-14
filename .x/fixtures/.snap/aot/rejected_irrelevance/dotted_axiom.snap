@@ -1,0 +1,3 @@
+== rejected/irrelevance/dotted_axiom.agda
+exit 1
+rejected/irrelevance/dotted_axiom.agda:14:10: typing: assume-false is declared irrelevant, so it cannot be used here

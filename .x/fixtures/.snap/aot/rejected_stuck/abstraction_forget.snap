@@ -1,0 +1,3 @@
+== rejected/stuck/abstraction_forget.agda
+exit 1
+rejected/stuck/abstraction_forget.agda:17:15: typing: false ≡ false !=< false ≡ true

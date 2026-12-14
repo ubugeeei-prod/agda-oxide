@@ -1,0 +1,3 @@
+== features/ch24_copatterns/ex12_stream.agda
+exit 1
+features/ch24_copatterns/ex12_stream.agda:1:1: native: expected a top-level main

@@ -1,0 +1,3 @@
+== features/ch34_irrelevance/ex13_projection_needs_flag.agda
+exit 1
+features/ch34_irrelevance/ex13_projection_needs_flag.agda:16:13: typing: the projection of an irrelevant field cannot be used: match on the record's constructor instead

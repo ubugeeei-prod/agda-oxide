@@ -1,0 +1,3 @@
+== features/ch36_modalities/ex03_stronger_use_rejected.agda
+exit 1
+features/ch36_modalities/ex03_stronger_use_rejected.agda:10:8: syntax: unsupported syntax: expected @0 or @erased

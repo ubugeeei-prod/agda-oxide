@@ -1,0 +1,119 @@
+== features/ch50_foreign_function_interface/ex04_tree_mapping.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..529
+    comment/line_comment 0..51 "-- feature: foreign-function-interface/compile-data"
+    space/newline 51..52 "\n"
+    comment/line_comment 52..69 "-- expect: accept"
+    space/newline 69..70 "\n"
+    comment/line_comment 70..154 "-- note: adapted from the Agda user manual (foreign-function-interface), MIT license"
+    space/newline 154..155 "\n"
+    text/keyword 155..161 "module"
+    space/whitespace 161..162 " "
+    text/name 162..193 "ch50_foreign_function_interface"
+    text/dot 193..194 "."
+    text/name 194..211 "ex04_tree_mapping"
+    space/whitespace 211..212 " "
+    text/keyword 212..217 "where"
+    space/newline 217..218 "\n"
+    space/newline 218..219 "\n"
+    comment/line_comment 219..292 "-- The `data` form also maps an Agda record type through its constructor."
+    space/newline 292..293 "\n"
+    space/newline 293..294 "\n"
+    text/keyword 294..298 "open"
+    space/whitespace 298..299 " "
+    text/keyword 299..305 "import"
+    space/whitespace 305..306 " "
+    text/name 306..310 "Agda"
+    text/dot 310..311 "."
+    text/name 311..318 "Builtin"
+    text/dot 318..319 "."
+    text/name 319..323 "List"
+    space/newline 323..324 "\n"
+    space/newline 324..325 "\n"
+    comment/pragma 325..361 "{-# FOREIGN GHC import Data.Tree #-}"
+    space/newline 361..362 "\n"
+    space/newline 362..363 "\n"
+    text/keyword 363..369 "record"
+    space/whitespace 369..370 " "
+    text/name 370..374 "Tree"
+    space/whitespace 374..375 " "
+    text/left_paren 375..376 "("
+    text/name 376..377 "A"
+    space/whitespace 377..378 " "
+    text/colon 378..379 ":"
+    space/whitespace 379..380 " "
+    text/name 380..383 "Set"
+    text/right_paren 383..384 ")"
+    space/whitespace 384..385 " "
+    text/colon 385..386 ":"
+    space/whitespace 386..387 " "
+    text/name 387..390 "Set"
+    space/whitespace 390..391 " "
+    text/keyword 391..396 "where"
+    space/newline 396..397 "\n"
+    space/whitespace 397..399 "  "
+    text/keyword 399..408 "inductive"
+    space/newline 408..409 "\n"
+    space/whitespace 409..411 "  "
+    text/keyword 411..422 "constructor"
+    space/whitespace 422..423 " "
+    text/name 423..427 "node"
+    space/newline 427..428 "\n"
+    space/whitespace 428..430 "  "
+    text/keyword 430..435 "field"
+    space/newline 435..436 "\n"
+    space/whitespace 436..440 "    "
+    text/name 440..449 "rootLabel"
+    space/whitespace 449..450 " "
+    text/colon 450..451 ":"
+    space/whitespace 451..452 " "
+    text/name 452..453 "A"
+    space/newline 453..454 "\n"
+    space/whitespace 454..458 "    "
+    text/name 458..467 "subForest"
+    space/whitespace 467..468 " "
+    text/colon 468..469 ":"
+    space/whitespace 469..470 " "
+    text/name 470..474 "List"
+    space/whitespace 474..475 " "
+    text/left_paren 475..476 "("
+    text/name 476..480 "Tree"
+    space/whitespace 480..481 " "
+    text/name 481..482 "A"
+    text/right_paren 482..483 ")"
+    space/newline 483..484 "\n"
+    space/newline 484..485 "\n"
+    comment/pragma 485..528 "{-# COMPILE GHC Tree = data Tree (Node) #-}"
+    space/newline 528..529 "\n"
+concrete
+  module_header
+    name/ident 162..211
+  open_import anchor 294..298
+    module/ident 306..323
+  pragma anchor 325..361
+  record anchor 363..369
+    name 370..374
+    binding explicit
+      name 376..377
+      type/ident 380..383
+    type/ident 387..390
+    record_body
+      record_directive anchor 399..408
+        name 399..408
+      record_constructor anchor 411..422
+        name 423..427
+      block field anchor 430..435
+        signature explicit anchor 440..449
+          name 440..449
+          type/ident 452..453
+        signature explicit anchor 458..467
+          name 458..467
+          type/raw_app 470..483
+            argument/ident 470..474
+            argument/paren 475..483
+              body/raw_app 476..482
+                argument/ident 476..480
+                argument/ident 481..482
+  pragma anchor 485..528

@@ -1,0 +1,46 @@
+== features/ch17_patternsynonyms/ex06_reject_lambda_body.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..262
+    comment/line_comment 0..39 "-- feature: pattern_synonyms/definition"
+    space/newline 39..40 "\n"
+    comment/line_comment 40..57 "-- expect: reject"
+    space/newline 57..58 "\n"
+    comment/line_comment 58..104 "-- agda-error: Not a valid pattern: \xce\xbb x \xe2\x86\x92 x"
+    space/newline 104..105 "\n"
+    text/keyword 105..111 "module"
+    space/whitespace 111..112 " "
+    text/name 112..132 "ch17_patternsynonyms"
+    text/dot 132..133 "."
+    text/name 133..156 "ex06_reject_lambda_body"
+    space/whitespace 156..157 " "
+    text/keyword 157..162 "where"
+    space/newline 162..163 "\n"
+    space/newline 163..164 "\n"
+    comment/line_comment 164..237 "-- The right-hand side must be a pattern; a lambda is only an expression."
+    space/newline 237..238 "\n"
+    space/newline 238..239 "\n"
+    text/keyword 239..246 "pattern"
+    space/whitespace 246..247 " "
+    text/name 247..248 "p"
+    space/whitespace 248..249 " "
+    text/equals 249..250 "="
+    space/whitespace 250..251 " "
+    text/lambda 251..253 "\xce\xbb"
+    space/whitespace 253..254 " "
+    text/name 254..255 "x"
+    space/whitespace 255..256 " "
+    text/arrow 256..259 "\xe2\x86\x92"
+    space/whitespace 259..260 " "
+    text/name 260..261 "x"
+    space/newline 261..262 "\n"
+concrete
+  module_header
+    name/ident 112..156
+  pattern_synonym anchor 239..246
+    name 247..248
+    pattern/lambda 251..261
+      binding explicit
+        name 254..255
+      body/ident 260..261

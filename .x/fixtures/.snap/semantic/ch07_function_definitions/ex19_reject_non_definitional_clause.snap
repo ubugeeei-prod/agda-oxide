@@ -1,0 +1,3 @@
+== features/ch07_function_definitions/ex19_reject_non_definitional_clause.agda
+exit 1
+features/ch07_function_definitions/ex19_reject_non_definitional_clause.agda:18:12: typing: max m 0 ≡ max m 0 !=< max m 0 ≡ m

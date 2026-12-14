@@ -1,0 +1,88 @@
+== features/ch13_modulesystem/ex36_opening_imports.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..370
+    comment/line_comment 0..55 "-- feature: module_system/splitting_programs_over_files"
+    space/newline 55..56 "\n"
+    comment/line_comment 56..73 "-- expect: accept"
+    space/newline 73..74 "\n"
+    text/keyword 74..80 "module"
+    space/whitespace 80..81 " "
+    text/name 81..98 "ch13_modulesystem"
+    text/dot 98..99 "."
+    text/name 99..119 "ex36_opening_imports"
+    space/whitespace 119..120 " "
+    text/keyword 120..125 "where"
+    space/newline 125..126 "\n"
+    space/newline 126..127 "\n"
+    comment/line_comment 127..195 "-- `open import M` is shorthand for `import M` followed by `open M`."
+    space/newline 195..196 "\n"
+    space/newline 196..197 "\n"
+    text/keyword 197..201 "open"
+    space/whitespace 201..202 " "
+    text/keyword 202..208 "import"
+    space/whitespace 208..209 " "
+    text/name 209..226 "ch13_modulesystem"
+    text/dot 226..227 "."
+    text/name 227..252 "ex33_exported_definitions"
+    space/newline 252..253 "\n"
+    space/newline 253..254 "\n"
+    text/keyword 254..258 "open"
+    space/whitespace 258..259 " "
+    text/keyword 259..265 "import"
+    space/whitespace 265..266 " "
+    text/name 266..270 "Agda"
+    text/dot 270..271 "."
+    text/name 271..278 "Builtin"
+    text/dot 278..279 "."
+    text/name 279..282 "Nat"
+    space/newline 282..283 "\n"
+    text/keyword 283..287 "open"
+    space/whitespace 287..288 " "
+    text/keyword 288..294 "import"
+    space/whitespace 294..295 " "
+    text/name 295..299 "Agda"
+    text/dot 299..300 "."
+    text/name 300..307 "Builtin"
+    text/dot 307..308 "."
+    text/name 308..316 "Equality"
+    space/newline 316..317 "\n"
+    space/newline 317..318 "\n"
+    text/name 318..328 "eightyFour"
+    space/whitespace 328..329 " "
+    text/colon 329..330 ":"
+    space/whitespace 330..331 " "
+    text/name 331..337 "double"
+    space/whitespace 337..338 " "
+    text/name 338..344 "answer"
+    space/whitespace 344..345 " "
+    text/name 345..348 "\xe2\x89\xa1"
+    space/whitespace 348..349 " "
+    text/decimal 349..351 "84"
+    space/newline 351..352 "\n"
+    text/name 352..362 "eightyFour"
+    space/whitespace 362..363 " "
+    text/equals 363..364 "="
+    space/whitespace 364..365 " "
+    text/name 365..369 "refl"
+    space/newline 369..370 "\n"
+concrete
+  module_header
+    name/ident 81..119
+  open_import anchor 197..201
+    module/ident 209..252
+  open_import anchor 254..258
+    module/ident 266..282
+  open_import anchor 283..287
+    module/ident 295..316
+  signature explicit anchor 318..328
+    name 318..328
+    type/raw_app 331..351
+      argument/ident 331..337
+      argument/ident 338..344
+      argument/ident 345..348
+      argument/literal 349..351
+  clause anchor 352..362
+    lhs/ident 352..362
+    rhs/ident 365..369

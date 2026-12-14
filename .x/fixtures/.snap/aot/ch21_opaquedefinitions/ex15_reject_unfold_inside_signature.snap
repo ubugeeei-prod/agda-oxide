@@ -1,0 +1,3 @@
+== features/ch21_opaquedefinitions/ex15_reject_unfold_inside_signature.agda
+exit 1
+features/ch21_opaquedefinitions/ex15_reject_unfold_inside_signature.agda:22:10: typing: S is not a sort

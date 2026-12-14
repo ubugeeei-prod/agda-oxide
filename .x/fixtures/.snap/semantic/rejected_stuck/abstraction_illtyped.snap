@@ -1,0 +1,3 @@
+== rejected/stuck/abstraction_illtyped.agda
+exit 1
+rejected/stuck/abstraction_illtyped.agda:14:11: typing: x ≡ x !=< x ≡ t m

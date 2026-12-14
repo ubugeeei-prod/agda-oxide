@@ -1,0 +1,61 @@
+== features/ch03_function_types/ex06_reject_applying_non_function.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..308
+    comment/line_comment 0..38 "-- feature: function_types/application"
+    space/newline 38..39 "\n"
+    comment/line_comment 39..56 "-- expect: reject"
+    space/newline 56..57 "\n"
+    comment/line_comment 57..131 "-- agda-error: Expression used as function but does not have function type"
+    space/newline 131..132 "\n"
+    text/keyword 132..138 "module"
+    space/whitespace 138..139 " "
+    text/name 139..158 "ch03_function_types"
+    text/dot 158..159 "."
+    text/name 159..192 "ex06_reject_applying_non_function"
+    space/whitespace 192..193 " "
+    text/keyword 193..198 "where"
+    space/newline 198..199 "\n"
+    space/newline 199..200 "\n"
+    comment/line_comment 200..246 "-- Only terms of function type can be applied."
+    space/newline 246..247 "\n"
+    space/newline 247..248 "\n"
+    text/keyword 248..252 "open"
+    space/whitespace 252..253 " "
+    text/keyword 253..259 "import"
+    space/whitespace 259..260 " "
+    text/name 260..264 "Agda"
+    text/dot 264..265 "."
+    text/name 265..272 "Builtin"
+    text/dot 272..273 "."
+    text/name 273..276 "Nat"
+    space/newline 276..277 "\n"
+    space/newline 277..278 "\n"
+    text/name 278..283 "wrong"
+    space/whitespace 283..284 " "
+    text/colon 284..285 ":"
+    space/whitespace 285..286 " "
+    text/name 286..289 "Nat"
+    space/newline 289..290 "\n"
+    text/name 290..295 "wrong"
+    space/whitespace 295..296 " "
+    text/equals 296..297 "="
+    space/whitespace 297..298 " "
+    text/name 298..302 "zero"
+    space/whitespace 302..303 " "
+    text/name 303..307 "zero"
+    space/newline 307..308 "\n"
+concrete
+  module_header
+    name/ident 139..192
+  open_import anchor 248..252
+    module/ident 260..276
+  signature explicit anchor 278..283
+    name 278..283
+    type/ident 286..289
+  clause anchor 290..295
+    lhs/ident 290..295
+    rhs/raw_app 298..307
+      argument/ident 298..302
+      argument/ident 303..307

@@ -1,0 +1,282 @@
+== features/ch49_reflection/ex28_reject_word64_tc_shape.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..761
+    comment/line_comment 0..42 "-- feature: reflection/normalised_tc_terms"
+    space/newline 42..43 "\n"
+    comment/line_comment 43..60 "-- expect: reject"
+    space/newline 60..61 "\n"
+    comment/line_comment 61..105 "-- agda-error: expected a word64 constructor"
+    space/newline 105..106 "\n"
+    text/keyword 106..112 "module"
+    space/whitespace 112..113 " "
+    text/name 113..128 "ch49_reflection"
+    text/dot 128..129 "."
+    text/name 129..156 "ex28_reject_word64_tc_shape"
+    space/whitespace 156..157 " "
+    text/keyword 157..162 "where"
+    space/newline 162..163 "\n"
+    space/newline 163..164 "\n"
+    comment/line_comment 164..234 "-- Pinned Agda does not expose the normalised word under the reflected"
+    space/newline 234..235 "\n"
+    comment/line_comment 235..304 "-- word64 constructor. The checker must not let that pattern succeed."
+    space/newline 304..305 "\n"
+    space/newline 305..306 "\n"
+    text/keyword 306..310 "open"
+    space/whitespace 310..311 " "
+    text/keyword 311..317 "import"
+    space/whitespace 317..318 " "
+    text/name 318..322 "Agda"
+    text/dot 322..323 "."
+    text/name 323..330 "Builtin"
+    text/dot 330..331 "."
+    text/name 331..335 "Bool"
+    space/newline 335..336 "\n"
+    text/keyword 336..340 "open"
+    space/whitespace 340..341 " "
+    text/keyword 341..347 "import"
+    space/whitespace 347..348 " "
+    text/name 348..352 "Agda"
+    text/dot 352..353 "."
+    text/name 353..360 "Builtin"
+    text/dot 360..361 "."
+    text/name 361..365 "List"
+    space/newline 365..366 "\n"
+    text/keyword 366..370 "open"
+    space/whitespace 370..371 " "
+    text/keyword 371..377 "import"
+    space/whitespace 377..378 " "
+    text/name 378..382 "Agda"
+    text/dot 382..383 "."
+    text/name 383..390 "Builtin"
+    text/dot 390..391 "."
+    text/name 391..401 "Reflection"
+    space/newline 401..402 "\n"
+    text/keyword 402..406 "open"
+    space/whitespace 406..407 " "
+    text/keyword 407..413 "import"
+    space/whitespace 413..414 " "
+    text/name 414..418 "Agda"
+    text/dot 418..419 "."
+    text/name 419..426 "Builtin"
+    text/dot 426..427 "."
+    text/name 427..431 "Unit"
+    space/newline 431..432 "\n"
+    text/keyword 432..436 "open"
+    space/whitespace 436..437 " "
+    text/keyword 437..443 "import"
+    space/whitespace 443..444 " "
+    text/name 444..448 "Agda"
+    text/dot 448..449 "."
+    text/name 449..456 "Builtin"
+    text/dot 456..457 "."
+    text/name 457..461 "Word"
+    space/newline 461..462 "\n"
+    space/newline 462..463 "\n"
+    text/name 463..470 "inspect"
+    space/whitespace 470..471 " "
+    text/colon 471..472 ":"
+    space/whitespace 472..473 " "
+    text/name 473..477 "Term"
+    space/whitespace 477..478 " "
+    text/arrow 478..481 "\xe2\x86\x92"
+    space/whitespace 481..482 " "
+    text/name 482..486 "Term"
+    space/whitespace 486..487 " "
+    text/arrow 487..490 "\xe2\x86\x92"
+    space/whitespace 490..491 " "
+    text/name 491..493 "TC"
+    space/whitespace 493..494 " "
+    text/name 494..497 "\xe2\x8a\xa4"
+    space/newline 497..498 "\n"
+    text/name 498..505 "inspect"
+    space/whitespace 505..506 " "
+    text/left_paren 506..507 "("
+    text/name 507..510 "lit"
+    space/whitespace 510..511 " "
+    text/left_paren 511..512 "("
+    text/name 512..518 "word64"
+    space/whitespace 518..519 " "
+    text/underscore 519..520 "_"
+    text/right_paren 520..521 ")"
+    text/right_paren 521..522 ")"
+    space/whitespace 522..523 " "
+    text/name 523..527 "hole"
+    space/whitespace 527..528 " "
+    text/equals 528..529 "="
+    space/whitespace 529..530 " "
+    text/name 530..535 "unify"
+    space/whitespace 535..536 " "
+    text/name 536..540 "hole"
+    space/whitespace 540..541 " "
+    text/left_paren 541..542 "("
+    text/name 542..545 "con"
+    space/whitespace 545..546 " "
+    text/left_paren 546..547 "("
+    text/keyword 547..552 "quote"
+    space/whitespace 552..553 " "
+    text/name 553..557 "true"
+    text/right_paren 557..558 ")"
+    space/whitespace 558..559 " "
+    text/name 559..561 "[]"
+    text/right_paren 561..562 ")"
+    space/newline 562..563 "\n"
+    text/name 563..570 "inspect"
+    space/whitespace 570..571 " "
+    text/underscore 571..572 "_"
+    space/whitespace 572..573 " "
+    text/underscore 573..574 "_"
+    space/whitespace 574..575 " "
+    text/equals 575..576 "="
+    space/whitespace 576..577 " "
+    text/name 577..586 "typeError"
+    space/whitespace 586..587 " "
+    text/left_paren 587..588 "("
+    text/name 588..594 "strErr"
+    space/whitespace 594..595 " "
+    text/string 595..626 "\"expected a word64 constructor\""
+    space/whitespace 626..627 " "
+    text/name 627..630 "\xe2\x88\xb7"
+    space/whitespace 630..631 " "
+    text/name 631..633 "[]"
+    text/right_paren 633..634 ")"
+    space/newline 634..635 "\n"
+    space/newline 635..636 "\n"
+    text/name 636..640 "test"
+    space/whitespace 640..641 " "
+    text/colon 641..642 ":"
+    space/whitespace 642..643 " "
+    text/name 643..647 "Bool"
+    space/newline 647..648 "\n"
+    text/name 648..652 "test"
+    space/whitespace 652..653 " "
+    text/equals 653..654 "="
+    space/whitespace 654..655 " "
+    text/keyword 655..662 "unquote"
+    space/whitespace 662..663 " "
+    text/lambda 663..665 "\xce\xbb"
+    space/whitespace 665..666 " "
+    text/name 666..667 "h"
+    space/whitespace 667..668 " "
+    text/arrow 668..671 "\xe2\x86\x92"
+    space/newline 671..672 "\n"
+    space/whitespace 672..674 "  "
+    text/name 674..680 "bindTC"
+    space/whitespace 680..681 " "
+    text/left_paren 681..682 "("
+    text/name 682..699 "withNormalisation"
+    space/whitespace 699..700 " "
+    text/name 700..704 "true"
+    space/whitespace 704..705 " "
+    text/left_paren 705..706 "("
+    text/name 706..713 "quoteTC"
+    space/whitespace 713..714 " "
+    text/left_paren 714..715 "("
+    text/name 715..732 "primWord64FromNat"
+    space/whitespace 732..733 " "
+    text/decimal 733..734 "5"
+    text/right_paren 734..735 ")"
+    text/right_paren 735..736 ")"
+    text/right_paren 736..737 ")"
+    space/whitespace 737..738 " "
+    text/lambda 738..740 "\xce\xbb"
+    space/whitespace 740..741 " "
+    text/name 741..742 "t"
+    space/whitespace 742..743 " "
+    text/arrow 743..746 "\xe2\x86\x92"
+    space/newline 746..747 "\n"
+    space/whitespace 747..749 "  "
+    text/name 749..756 "inspect"
+    space/whitespace 756..757 " "
+    text/name 757..758 "t"
+    space/whitespace 758..759 " "
+    text/name 759..760 "h"
+    space/newline 760..761 "\n"
+concrete
+  module_header
+    name/ident 113..156
+  open_import anchor 306..310
+    module/ident 318..335
+  open_import anchor 336..340
+    module/ident 348..365
+  open_import anchor 366..370
+    module/ident 378..401
+  open_import anchor 402..406
+    module/ident 414..431
+  open_import anchor 432..436
+    module/ident 444..461
+  signature explicit anchor 463..470
+    name 463..470
+    type/arrow 473..497
+      domain/ident 473..477
+      codomain/arrow 482..497
+        domain/ident 482..486
+        codomain/raw_app 491..497
+          argument/ident 491..493
+          argument/ident 494..497
+  clause anchor 498..505
+    lhs/raw_app 498..527
+      argument/ident 498..505
+      argument/paren 506..522
+        body/raw_app 507..521
+          argument/ident 507..510
+          argument/paren 511..521
+            body/raw_app 512..520
+              argument/ident 512..518
+              argument/underscore 519..520
+      argument/ident 523..527
+    rhs/raw_app 530..562
+      argument/ident 530..535
+      argument/ident 536..540
+      argument/paren 541..562
+        body/raw_app 542..561
+          argument/ident 542..545
+          argument/paren 546..558
+            body/raw_app 547..557
+              argument/quote 547..552
+              argument/ident 553..557
+          argument/ident 559..561
+  clause anchor 563..570
+    lhs/raw_app 563..574
+      argument/ident 563..570
+      argument/underscore 571..572
+      argument/underscore 573..574
+    rhs/raw_app 577..634
+      argument/ident 577..586
+      argument/paren 587..634
+        body/raw_app 588..633
+          argument/ident 588..594
+          argument/literal 595..626
+          argument/ident 627..630
+          argument/ident 631..633
+  signature explicit anchor 636..640
+    name 636..640
+    type/ident 643..647
+  clause anchor 648..652
+    lhs/ident 648..652
+    rhs/raw_app 655..760
+      argument/quote 655..662
+      argument/lambda 663..760
+        binding explicit
+          name 666..667
+        body/raw_app 674..760
+          argument/ident 674..680
+          argument/paren 681..737
+            body/raw_app 682..736
+              argument/ident 682..699
+              argument/ident 700..704
+              argument/paren 705..736
+                body/raw_app 706..735
+                  argument/ident 706..713
+                  argument/paren 714..735
+                    body/raw_app 715..734
+                      argument/ident 715..732
+                      argument/literal 733..734
+          argument/lambda 738..760
+            binding explicit
+              name 741..742
+            body/raw_app 749..760
+              argument/ident 749..756
+              argument/ident 757..758
+              argument/ident 759..760

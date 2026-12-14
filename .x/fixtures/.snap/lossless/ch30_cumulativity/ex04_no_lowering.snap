@@ -1,0 +1,47 @@
+== features/ch30_cumulativity/ex04_no_lowering.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..249
+    comment/pragma 0..30 "{-# OPTIONS --cumulativity #-}"
+    space/newline 30..31 "\n"
+    comment/line_comment 31..62 "-- feature: cumulativity/basics"
+    space/newline 62..63 "\n"
+    comment/line_comment 63..80 "-- expect: reject"
+    space/newline 80..81 "\n"
+    comment/line_comment 81..108 "-- agda-error: [NotLeqSort]"
+    space/newline 108..109 "\n"
+    comment/line_comment 109..175 "-- Subtyping goes only upward: a type in `Set\xe2\x82\x81` is not in `Set`."
+    space/newline 175..176 "\n"
+    text/keyword 176..182 "module"
+    space/whitespace 182..183 " "
+    text/name 183..200 "ch30_cumulativity"
+    text/dot 200..201 "."
+    text/name 201..217 "ex04_no_lowering"
+    space/whitespace 217..218 " "
+    text/keyword 218..223 "where"
+    space/newline 223..224 "\n"
+    space/newline 224..225 "\n"
+    text/name 225..230 "small"
+    space/whitespace 230..231 " "
+    text/colon 231..232 ":"
+    space/whitespace 232..233 " "
+    text/name 233..236 "Set"
+    space/newline 236..237 "\n"
+    text/name 237..242 "small"
+    space/whitespace 242..243 " "
+    text/equals 243..244 "="
+    space/whitespace 244..245 " "
+    text/name 245..248 "Set"
+    space/newline 248..249 "\n"
+concrete
+  preamble
+    pragma anchor 0..30
+  module_header
+    name/ident 183..217
+  signature explicit anchor 225..230
+    name 225..230
+    type/ident 233..236
+  clause anchor 237..242
+    lhs/ident 237..242
+    rhs/ident 245..248

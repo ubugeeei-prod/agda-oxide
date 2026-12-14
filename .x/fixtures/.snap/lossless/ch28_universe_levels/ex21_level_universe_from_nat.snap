@@ -1,0 +1,84 @@
+== features/ch28_universe_levels/ex21_level_universe_from_nat.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..470
+    comment/pragma 0..32 "{-# OPTIONS --level-universe #-}"
+    space/newline 32..33 "\n"
+    comment/line_comment 33..75 "-- feature: universe_levels/level_universe"
+    space/newline 75..76 "\n"
+    comment/line_comment 76..93 "-- expect: reject"
+    space/newline 93..94 "\n"
+    comment/line_comment 94..150 "-- agda-error: funSort Set LevelUniv is not a valid sort"
+    space/newline 150..151 "\n"
+    comment/line_comment 151..222 "-- With --level-universe, a level cannot depend on a term that is not a"
+    space/newline 222..223 "\n"
+    comment/line_comment 223..232 "-- level."
+    space/newline 232..233 "\n"
+    comment/line_comment 233..306 "-- note: adapted from the Agda user manual (universe-levels), MIT license"
+    space/newline 306..307 "\n"
+    text/keyword 307..313 "module"
+    space/whitespace 313..314 " "
+    text/name 314..334 "ch28_universe_levels"
+    text/dot 334..335 "."
+    text/name 335..363 "ex21_level_universe_from_nat"
+    space/whitespace 363..364 " "
+    text/keyword 364..369 "where"
+    space/newline 369..370 "\n"
+    space/newline 370..371 "\n"
+    text/keyword 371..375 "open"
+    space/whitespace 375..376 " "
+    text/keyword 376..382 "import"
+    space/whitespace 382..383 " "
+    text/name 383..387 "Agda"
+    text/dot 387..388 "."
+    text/name 388..397 "Primitive"
+    space/newline 397..398 "\n"
+    text/keyword 398..402 "open"
+    space/whitespace 402..403 " "
+    text/keyword 403..409 "import"
+    space/whitespace 409..410 " "
+    text/name 410..414 "Agda"
+    text/dot 414..415 "."
+    text/name 415..422 "Builtin"
+    text/dot 422..423 "."
+    text/name 423..426 "Nat"
+    space/newline 426..427 "\n"
+    space/newline 427..428 "\n"
+    text/name 428..435 "toLevel"
+    space/whitespace 435..436 " "
+    text/colon 436..437 ":"
+    space/whitespace 437..438 " "
+    text/name 438..441 "Nat"
+    space/whitespace 441..442 " "
+    text/arrow 442..445 "\xe2\x86\x92"
+    space/whitespace 445..446 " "
+    text/name 446..451 "Level"
+    space/newline 451..452 "\n"
+    text/name 452..459 "toLevel"
+    space/whitespace 459..460 " "
+    text/underscore 460..461 "_"
+    space/whitespace 461..462 " "
+    text/equals 462..463 "="
+    space/whitespace 463..464 " "
+    text/name 464..469 "lzero"
+    space/newline 469..470 "\n"
+concrete
+  preamble
+    pragma anchor 0..32
+  module_header
+    name/ident 314..363
+  open_import anchor 371..375
+    module/ident 383..397
+  open_import anchor 398..402
+    module/ident 410..426
+  signature explicit anchor 428..435
+    name 428..435
+    type/arrow 438..451
+      domain/ident 438..441
+      codomain/ident 446..451
+  clause anchor 452..459
+    lhs/raw_app 452..461
+      argument/ident 452..459
+      argument/underscore 460..461
+    rhs/ident 464..469

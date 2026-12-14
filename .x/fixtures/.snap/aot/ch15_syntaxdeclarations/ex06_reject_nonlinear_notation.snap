@@ -1,0 +1,3 @@
+== features/ch15_syntaxdeclarations/ex06_reject_nonlinear_notation.agda
+exit 1
+features/ch15_syntaxdeclarations/ex06_reject_nonlinear_notation.agda:12:22: typing: this hole occurs twice in the notation

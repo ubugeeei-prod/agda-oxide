@@ -1,0 +1,100 @@
+== features/ch08_datatypes/ex09_reject_parameter_varies.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..370
+    comment/line_comment 0..44 "-- feature: datatypes/parametrized datatypes"
+    space/newline 44..45 "\n"
+    comment/line_comment 45..62 "-- expect: reject"
+    space/newline 62..63 "\n"
+    comment/line_comment 63..98 "-- agda-error: Nat != A of type Set"
+    space/newline 98..99 "\n"
+    text/keyword 99..105 "module"
+    space/whitespace 105..106 " "
+    text/name 106..120 "ch08_datatypes"
+    text/dot 120..121 "."
+    text/name 121..149 "ex09_reject_parameter_varies"
+    space/whitespace 149..150 " "
+    text/keyword 150..155 "where"
+    space/newline 155..156 "\n"
+    space/newline 156..157 "\n"
+    comment/line_comment 157..223 "-- A parameter cannot vary between constructors: `numbers` targets"
+    space/newline 223..224 "\n"
+    comment/line_comment 224..258 "-- `List Nat` instead of `List A`."
+    space/newline 258..259 "\n"
+    space/newline 259..260 "\n"
+    text/keyword 260..264 "open"
+    space/whitespace 264..265 " "
+    text/keyword 265..271 "import"
+    space/whitespace 271..272 " "
+    text/name 272..276 "Agda"
+    text/dot 276..277 "."
+    text/name 277..284 "Builtin"
+    text/dot 284..285 "."
+    text/name 285..288 "Nat"
+    space/newline 288..289 "\n"
+    space/newline 289..290 "\n"
+    text/keyword 290..294 "data"
+    space/whitespace 294..295 " "
+    text/name 295..299 "List"
+    space/whitespace 299..300 " "
+    text/left_paren 300..301 "("
+    text/name 301..302 "A"
+    space/whitespace 302..303 " "
+    text/colon 303..304 ":"
+    space/whitespace 304..305 " "
+    text/name 305..308 "Set"
+    text/right_paren 308..309 ")"
+    space/whitespace 309..310 " "
+    text/colon 310..311 ":"
+    space/whitespace 311..312 " "
+    text/name 312..315 "Set"
+    space/whitespace 315..316 " "
+    text/keyword 316..321 "where"
+    space/newline 321..322 "\n"
+    space/whitespace 322..324 "  "
+    text/name 324..326 "[]"
+    space/whitespace 326..332 "      "
+    text/colon 332..333 ":"
+    space/whitespace 333..334 " "
+    text/name 334..338 "List"
+    space/whitespace 338..339 " "
+    text/name 339..340 "A"
+    space/newline 340..341 "\n"
+    space/whitespace 341..343 "  "
+    text/name 343..350 "numbers"
+    space/whitespace 350..351 " "
+    text/colon 351..352 ":"
+    space/whitespace 352..353 " "
+    text/name 353..356 "Nat"
+    space/whitespace 356..357 " "
+    text/arrow 357..360 "\xe2\x86\x92"
+    space/whitespace 360..361 " "
+    text/name 361..365 "List"
+    space/whitespace 365..366 " "
+    text/name 366..369 "Nat"
+    space/newline 369..370 "\n"
+concrete
+  module_header
+    name/ident 106..149
+  open_import anchor 260..264
+    module/ident 272..288
+  data anchor 290..294
+    name 295..299
+    binding explicit
+      name 301..302
+      type/ident 305..308
+    type/ident 312..315
+    constructors
+      signature explicit anchor 324..326
+        name 324..326
+        type/raw_app 334..340
+          argument/ident 334..338
+          argument/ident 339..340
+      signature explicit anchor 343..350
+        name 343..350
+        type/arrow 353..369
+          domain/ident 353..356
+          codomain/raw_app 361..369
+            argument/ident 361..365
+            argument/ident 366..369

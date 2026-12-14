@@ -1,0 +1,3 @@
+== features/ch45_cubical/ex53_hcomp_sides_differ_on_face.agda
+exit 1
+features/ch45_cubical/ex53_hcomp_sides_differ_on_face.agda:15:19: typing: PathP lzero (λ i₁ → A) (primHComp lzero A i (λ j → λ o → a) a) (primHComp lzero A i (λ j → λ o → a) a) !=< PathP lzero (λ i₁ → A) (primHComp lzero A i (λ j → λ o → a) a) (primHComp lzero A i (λ j → λ _ → q (primIMin i j)) a)

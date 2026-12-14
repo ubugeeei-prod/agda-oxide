@@ -1,0 +1,211 @@
+== rejected/coverage/le_gap.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..322
+    comment/line_comment 0..62 "-- Pinned Agda 2.8.0 rejects this module with [CoverageIssue]."
+    space/newline 62..63 "\n"
+    space/newline 63..64 "\n"
+    text/keyword 64..70 "module"
+    space/whitespace 70..71 " "
+    text/name 71..77 "le_gap"
+    space/whitespace 77..78 " "
+    text/keyword 78..83 "where"
+    space/newline 83..84 "\n"
+    space/newline 84..85 "\n"
+    text/keyword 85..89 "open"
+    space/whitespace 89..90 " "
+    text/keyword 90..96 "import"
+    space/whitespace 96..97 " "
+    text/name 97..101 "Agda"
+    text/dot 101..102 "."
+    text/name 102..109 "Builtin"
+    text/dot 109..110 "."
+    text/name 110..113 "Nat"
+    space/newline 113..114 "\n"
+    space/newline 114..115 "\n"
+    text/keyword 115..119 "data"
+    space/whitespace 119..120 " "
+    text/name 120..125 "_\xe2\x89\xa4_"
+    space/whitespace 125..126 " "
+    text/colon 126..127 ":"
+    space/whitespace 127..128 " "
+    text/name 128..131 "Nat"
+    space/whitespace 131..132 " "
+    text/arrow 132..135 "\xe2\x86\x92"
+    space/whitespace 135..136 " "
+    text/name 136..139 "Nat"
+    space/whitespace 139..140 " "
+    text/arrow 140..143 "\xe2\x86\x92"
+    space/whitespace 143..144 " "
+    text/name 144..147 "Set"
+    space/whitespace 147..148 " "
+    text/keyword 148..153 "where"
+    space/newline 153..154 "\n"
+    space/whitespace 154..156 "  "
+    text/name 156..161 "z\xe2\x89\xa4n"
+    space/whitespace 161..162 " "
+    text/colon 162..163 ":"
+    space/whitespace 163..164 " "
+    text/left_brace 164..165 "{"
+    text/name 165..166 "n"
+    space/whitespace 166..167 " "
+    text/colon 167..168 ":"
+    space/whitespace 168..169 " "
+    text/name 169..172 "Nat"
+    text/right_brace 172..173 "}"
+    space/whitespace 173..174 " "
+    text/arrow 174..177 "\xe2\x86\x92"
+    space/whitespace 177..178 " "
+    text/name 178..182 "zero"
+    space/whitespace 182..183 " "
+    text/name 183..186 "\xe2\x89\xa4"
+    space/whitespace 186..187 " "
+    text/name 187..188 "n"
+    space/newline 188..189 "\n"
+    space/whitespace 189..191 "  "
+    text/name 191..196 "s\xe2\x89\xa4s"
+    space/whitespace 196..197 " "
+    text/colon 197..198 ":"
+    space/whitespace 198..199 " "
+    text/left_brace 199..200 "{"
+    text/name 200..201 "m"
+    space/whitespace 201..202 " "
+    text/name 202..203 "n"
+    space/whitespace 203..204 " "
+    text/colon 204..205 ":"
+    space/whitespace 205..206 " "
+    text/name 206..209 "Nat"
+    text/right_brace 209..210 "}"
+    space/whitespace 210..211 " "
+    text/arrow 211..214 "\xe2\x86\x92"
+    space/whitespace 214..215 " "
+    text/name 215..216 "m"
+    space/whitespace 216..217 " "
+    text/name 217..220 "\xe2\x89\xa4"
+    space/whitespace 220..221 " "
+    text/name 221..222 "n"
+    space/whitespace 222..223 " "
+    text/arrow 223..226 "\xe2\x86\x92"
+    space/whitespace 226..227 " "
+    text/name 227..230 "suc"
+    space/whitespace 230..231 " "
+    text/name 231..232 "m"
+    space/whitespace 232..233 " "
+    text/name 233..236 "\xe2\x89\xa4"
+    space/whitespace 236..237 " "
+    text/name 237..240 "suc"
+    space/whitespace 240..241 " "
+    text/name 241..242 "n"
+    space/newline 242..243 "\n"
+    space/newline 243..244 "\n"
+    text/name 244..250 "shrink"
+    space/whitespace 250..251 " "
+    text/colon 251..252 ":"
+    space/whitespace 252..253 " "
+    text/left_brace 253..254 "{"
+    text/name 254..255 "m"
+    space/whitespace 255..256 " "
+    text/name 256..257 "n"
+    space/whitespace 257..258 " "
+    text/colon 258..259 ":"
+    space/whitespace 259..260 " "
+    text/name 260..263 "Nat"
+    text/right_brace 263..264 "}"
+    space/whitespace 264..265 " "
+    text/arrow 265..268 "\xe2\x86\x92"
+    space/whitespace 268..269 " "
+    text/name 269..272 "suc"
+    space/whitespace 272..273 " "
+    text/name 273..274 "m"
+    space/whitespace 274..275 " "
+    text/name 275..278 "\xe2\x89\xa4"
+    space/whitespace 278..279 " "
+    text/name 279..280 "n"
+    space/whitespace 280..281 " "
+    text/arrow 281..284 "\xe2\x86\x92"
+    space/whitespace 284..285 " "
+    text/name 285..286 "m"
+    space/whitespace 286..287 " "
+    text/name 287..290 "\xe2\x89\xa4"
+    space/whitespace 290..291 " "
+    text/name 291..292 "n"
+    space/newline 292..293 "\n"
+    text/name 293..299 "shrink"
+    space/whitespace 299..300 " "
+    text/left_paren 300..301 "("
+    text/name 301..306 "s\xe2\x89\xa4s"
+    space/whitespace 306..307 " "
+    text/name 307..312 "z\xe2\x89\xa4n"
+    text/right_paren 312..313 ")"
+    space/whitespace 313..314 " "
+    text/equals 314..315 "="
+    space/whitespace 315..316 " "
+    text/name 316..321 "z\xe2\x89\xa4n"
+    space/newline 321..322 "\n"
+concrete
+  module_header
+    name/ident 71..77
+  open_import anchor 85..89
+    module/ident 97..113
+  data anchor 115..119
+    name 120..125
+    type/arrow 128..147
+      domain/ident 128..131
+      codomain/arrow 136..147
+        domain/ident 136..139
+        codomain/ident 144..147
+    constructors
+      signature explicit anchor 156..161
+        name 156..161
+        type/pi 164..188
+          binding implicit
+            name 165..166
+            type/ident 169..172
+          body/raw_app 178..188
+            argument/ident 178..182
+            argument/ident 183..186
+            argument/ident 187..188
+      signature explicit anchor 191..196
+        name 191..196
+        type/pi 199..242
+          binding implicit
+            name 200..201
+            name 202..203
+            type/ident 206..209
+          body/arrow 215..242
+            domain/raw_app 215..222
+              argument/ident 215..216
+              argument/ident 217..220
+              argument/ident 221..222
+            codomain/raw_app 227..242
+              argument/ident 227..230
+              argument/ident 231..232
+              argument/ident 233..236
+              argument/ident 237..240
+              argument/ident 241..242
+  signature explicit anchor 244..250
+    name 244..250
+    type/pi 253..292
+      binding implicit
+        name 254..255
+        name 256..257
+        type/ident 260..263
+      body/arrow 269..292
+        domain/raw_app 269..280
+          argument/ident 269..272
+          argument/ident 273..274
+          argument/ident 275..278
+          argument/ident 279..280
+        codomain/raw_app 285..292
+          argument/ident 285..286
+          argument/ident 287..290
+          argument/ident 291..292
+  clause anchor 293..299
+    lhs/raw_app 293..313
+      argument/ident 293..299
+      argument/paren 300..313
+        body/raw_app 301..312
+          argument/ident 301..306
+          argument/ident 307..312
+    rhs/ident 316..321

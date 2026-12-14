@@ -1,0 +1,106 @@
+== features/ch07_function_definitions/ex06_reject_repeated_binder.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..432
+    comment/line_comment 0..45 "-- feature: function_definitions/general form"
+    space/newline 45..46 "\n"
+    comment/line_comment 46..63 "-- expect: reject"
+    space/newline 63..64 "\n"
+    comment/line_comment 64..100 "-- agda-error: n != n\xe2\x82\x81 of type Nat"
+    space/newline 100..101 "\n"
+    text/keyword 101..107 "module"
+    space/whitespace 107..108 " "
+    text/name 108..133 "ch07_function_definitions"
+    text/dot 133..134 "."
+    text/name 134..161 "ex06_reject_repeated_binder"
+    space/whitespace 161..162 " "
+    text/keyword 162..167 "where"
+    space/newline 167..168 "\n"
+    space/newline 168..169 "\n"
+    comment/line_comment 169..243 "-- A variable may occur more than once on a left-hand side only if all its"
+    space/newline 243..244 "\n"
+    comment/line_comment 244..309 "-- occurrences are forced to be equal; here they are independent."
+    space/newline 309..310 "\n"
+    space/newline 310..311 "\n"
+    text/keyword 311..315 "open"
+    space/whitespace 315..316 " "
+    text/keyword 316..322 "import"
+    space/whitespace 322..323 " "
+    text/name 323..327 "Agda"
+    text/dot 327..328 "."
+    text/name 328..335 "Builtin"
+    text/dot 335..336 "."
+    text/name 336..340 "Bool"
+    space/newline 340..341 "\n"
+    text/keyword 341..345 "open"
+    space/whitespace 345..346 " "
+    text/keyword 346..352 "import"
+    space/whitespace 352..353 " "
+    text/name 353..357 "Agda"
+    text/dot 357..358 "."
+    text/name 358..365 "Builtin"
+    text/dot 365..366 "."
+    text/name 366..369 "Nat"
+    space/newline 369..370 "\n"
+    space/newline 370..371 "\n"
+    text/name 371..375 "same"
+    space/whitespace 375..376 " "
+    text/colon 376..377 ":"
+    space/whitespace 377..378 " "
+    text/name 378..381 "Nat"
+    space/whitespace 381..382 " "
+    text/arrow 382..385 "\xe2\x86\x92"
+    space/whitespace 385..386 " "
+    text/name 386..389 "Nat"
+    space/whitespace 389..390 " "
+    text/arrow 390..393 "\xe2\x86\x92"
+    space/whitespace 393..394 " "
+    text/name 394..398 "Bool"
+    space/newline 398..399 "\n"
+    text/name 399..403 "same"
+    space/whitespace 403..404 " "
+    text/name 404..405 "n"
+    space/whitespace 405..406 " "
+    text/name 406..407 "n"
+    space/whitespace 407..408 " "
+    text/equals 408..409 "="
+    space/whitespace 409..410 " "
+    text/name 410..414 "true"
+    space/newline 414..415 "\n"
+    text/name 415..419 "same"
+    space/whitespace 419..420 " "
+    text/underscore 420..421 "_"
+    space/whitespace 421..422 " "
+    text/underscore 422..423 "_"
+    space/whitespace 423..424 " "
+    text/equals 424..425 "="
+    space/whitespace 425..426 " "
+    text/name 426..431 "false"
+    space/newline 431..432 "\n"
+concrete
+  module_header
+    name/ident 108..161
+  open_import anchor 311..315
+    module/ident 323..340
+  open_import anchor 341..345
+    module/ident 353..369
+  signature explicit anchor 371..375
+    name 371..375
+    type/arrow 378..398
+      domain/ident 378..381
+      codomain/arrow 386..398
+        domain/ident 386..389
+        codomain/ident 394..398
+  clause anchor 399..403
+    lhs/raw_app 399..407
+      argument/ident 399..403
+      argument/ident 404..405
+      argument/ident 406..407
+    rhs/ident 410..414
+  clause anchor 415..419
+    lhs/raw_app 415..423
+      argument/ident 415..419
+      argument/underscore 420..421
+      argument/underscore 422..423
+    rhs/ident 426..431

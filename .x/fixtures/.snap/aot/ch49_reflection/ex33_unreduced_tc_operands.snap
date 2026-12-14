@@ -1,0 +1,3 @@
+== features/ch49_reflection/ex33_unreduced_tc_operands.agda
+exit 1
+features/ch49_reflection/ex33_unreduced_tc_operands.agda:1:1: native: expected a top-level main

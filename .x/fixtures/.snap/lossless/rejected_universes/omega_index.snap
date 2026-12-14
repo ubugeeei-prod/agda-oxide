@@ -1,0 +1,132 @@
+== rejected/universes/omega_index.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..299
+    comment/line_comment 0..61 "-- Pinned Agda 2.8.0 rejects this module with [UnequalSorts]."
+    space/newline 61..62 "\n"
+    space/newline 62..63 "\n"
+    text/keyword 63..69 "module"
+    space/whitespace 69..70 " "
+    text/name 70..81 "omega_index"
+    space/whitespace 81..82 " "
+    text/keyword 82..87 "where"
+    space/newline 87..88 "\n"
+    text/keyword 88..92 "open"
+    space/whitespace 92..93 " "
+    text/keyword 93..99 "import"
+    space/whitespace 99..100 " "
+    text/name 100..104 "Agda"
+    text/dot 104..105 "."
+    text/name 105..114 "Primitive"
+    space/newline 114..115 "\n"
+    text/keyword 115..119 "open"
+    space/whitespace 119..120 " "
+    text/keyword 120..126 "import"
+    space/whitespace 126..127 " "
+    text/name 127..131 "Agda"
+    text/dot 131..132 "."
+    text/name 132..139 "Builtin"
+    text/dot 139..140 "."
+    text/name 140..143 "Nat"
+    space/whitespace 143..144 " "
+    text/keyword 144..149 "using"
+    space/whitespace 149..150 " "
+    text/left_paren 150..151 "("
+    text/name 151..155 "zero"
+    text/semicolon 155..156 ";"
+    space/whitespace 156..157 " "
+    text/name 157..160 "suc"
+    text/right_paren 160..161 ")"
+    space/whitespace 161..162 " "
+    text/keyword 162..170 "renaming"
+    space/whitespace 170..171 " "
+    text/left_paren 171..172 "("
+    text/name 172..175 "Nat"
+    space/whitespace 175..176 " "
+    text/name 176..178 "to"
+    space/whitespace 178..179 " "
+    text/name 179..182 "\xe2\x84\x95"
+    text/right_paren 182..183 ")"
+    space/newline 183..184 "\n"
+    text/keyword 184..188 "open"
+    space/whitespace 188..189 " "
+    text/keyword 189..195 "import"
+    space/whitespace 195..196 " "
+    text/name 196..200 "Agda"
+    text/dot 200..201 "."
+    text/name 201..208 "Builtin"
+    text/dot 208..209 "."
+    text/name 209..217 "Equality"
+    space/whitespace 217..218 " "
+    text/keyword 218..223 "using"
+    space/whitespace 223..224 " "
+    text/left_paren 224..225 "("
+    text/name 225..230 "_\xe2\x89\xa1_"
+    text/semicolon 230..231 ";"
+    space/whitespace 231..232 " "
+    text/name 232..236 "refl"
+    text/right_paren 236..237 ")"
+    space/newline 237..238 "\n"
+    space/newline 238..239 "\n"
+    text/keyword 239..243 "data"
+    space/whitespace 243..244 " "
+    text/name 244..248 "Wrap"
+    space/whitespace 248..249 " "
+    text/colon 249..250 ":"
+    space/whitespace 250..251 " "
+    text/name 251..256 "Set\xcf\x89"
+    space/whitespace 256..257 " "
+    text/keyword 257..262 "where"
+    space/newline 262..263 "\n"
+    space/whitespace 263..265 "  "
+    text/name 265..269 "wrap"
+    space/whitespace 269..270 " "
+    text/colon 270..271 ":"
+    space/whitespace 271..272 " "
+    text/name 272..276 "Wrap"
+    space/newline 276..277 "\n"
+    space/newline 277..278 "\n"
+    text/name 278..281 "bad"
+    space/whitespace 281..282 " "
+    text/colon 282..283 ":"
+    space/whitespace 283..284 " "
+    text/name 284..287 "Set"
+    space/newline 287..288 "\n"
+    text/name 288..291 "bad"
+    space/whitespace 291..292 " "
+    text/equals 292..293 "="
+    space/whitespace 293..294 " "
+    text/name 294..298 "Wrap"
+    space/newline 298..299 "\n"
+concrete
+  module_header
+    name/ident 70..81
+  open_import anchor 88..92
+    module/ident 100..114
+  open_import anchor 115..119
+    module/ident 127..143
+    using
+      name 151..155
+      name 157..160
+    renaming
+      from 172..175
+      to 179..182
+  open_import anchor 184..188
+    module/ident 196..217
+    using
+      name 225..230
+      name 232..236
+  data anchor 239..243
+    name 244..248
+    type/ident 251..256
+    constructors
+      signature explicit anchor 265..269
+        name 265..269
+        type/ident 272..276
+  signature explicit anchor 278..281
+    name 278..281
+    type/ident 284..287
+  clause anchor 288..291
+    lhs/ident 288..291
+    rhs/ident 294..298

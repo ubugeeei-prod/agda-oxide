@@ -1,0 +1,22 @@
+== features/ch29_sort_system/ex14_size_universe.agda
+exit 0
+agx-ir hir v2
+module ch29_sort_system.ex14_size_universe [bytes=263, own=1, checked=7]
+
+fn @Agda.Builtin.Size.SizeUniv : Setω[0] {
+  constant = SizeUniv
+}
+
+axiom @Agda.Builtin.Size.Size : SizeUniv
+
+axiom @"Agda.Builtin.Size.Size<_" : (_ : @Agda.Builtin.Size.Size) → SizeUniv
+
+axiom @"Agda.Builtin.Size.↑_" : (_ : @Agda.Builtin.Size.Size) → @Agda.Builtin.Size.Size
+
+axiom @Agda.Builtin.Size.∞ : @Agda.Builtin.Size.Size
+
+axiom @Agda.Builtin.Size._⊔ˢ_ : (_ : @Agda.Builtin.Size.Size) → (_ : @Agda.Builtin.Size.Size) → @Agda.Builtin.Size.Size
+
+fn @ch29_sort_system.ex14_size_universe.size : @Agda.Builtin.Size.SizeUniv {
+  return @Agda.Builtin.Size.Size
+}

@@ -1,0 +1,165 @@
+== features/ch43_sized_types/ex02_size_preserving_recursion.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..523
+    comment/pragma 0..29 "{-# OPTIONS --sized-types #-}"
+    space/newline 29..30 "\n"
+    comment/line_comment 30..66 "-- feature: sized-types/size-indices"
+    space/newline 66..67 "\n"
+    comment/line_comment 67..84 "-- expect: accept"
+    space/newline 84..85 "\n"
+    text/keyword 85..91 "module"
+    space/whitespace 91..92 " "
+    text/name 92..108 "ch43_sized_types"
+    text/dot 108..109 "."
+    text/name 109..139 "ex02_size_preserving_recursion"
+    space/whitespace 139..140 " "
+    text/keyword 140..145 "where"
+    space/newline 145..146 "\n"
+    space/newline 146..147 "\n"
+    comment/line_comment 147..215 "-- Division recurses on `monus m n`. The size in the type of `monus`"
+    space/newline 215..216 "\n"
+    comment/line_comment 216..287 "-- tells the termination checker that the result is no larger than `m`,"
+    space/newline 287..288 "\n"
+    comment/line_comment 288..328 "-- so the call on `suc m` is a decrease."
+    space/newline 328..329 "\n"
+    space/newline 329..330 "\n"
+    text/keyword 330..334 "open"
+    space/whitespace 334..335 " "
+    text/keyword 335..341 "import"
+    space/whitespace 341..342 " "
+    text/name 342..346 "Agda"
+    text/dot 346..347 "."
+    text/name 347..354 "Builtin"
+    text/dot 354..355 "."
+    text/name 355..359 "Size"
+    space/newline 359..360 "\n"
+    text/keyword 360..364 "open"
+    space/whitespace 364..365 " "
+    text/keyword 365..371 "import"
+    space/whitespace 371..372 " "
+    text/name 372..388 "ch43_sized_types"
+    text/dot 388..389 "."
+    text/name 389..408 "ex01_sized_naturals"
+    space/newline 408..409 "\n"
+    space/newline 409..410 "\n"
+    text/name 410..413 "div"
+    space/whitespace 413..414 " "
+    text/colon 414..415 ":"
+    space/whitespace 415..416 " "
+    text/left_brace 416..417 "{"
+    text/name 417..418 "i"
+    space/whitespace 418..419 " "
+    text/colon 419..420 ":"
+    space/whitespace 420..421 " "
+    text/name 421..425 "Size"
+    text/right_brace 425..426 "}"
+    space/whitespace 426..427 " "
+    text/arrow 427..430 "\xe2\x86\x92"
+    space/whitespace 430..431 " "
+    text/name 431..435 "SNat"
+    space/whitespace 435..436 " "
+    text/name 436..437 "i"
+    space/whitespace 437..438 " "
+    text/arrow 438..441 "\xe2\x86\x92"
+    space/whitespace 441..442 " "
+    text/name 442..446 "SNat"
+    space/whitespace 446..447 " "
+    text/name 447..450 "\xe2\x88\x9e"
+    space/whitespace 450..451 " "
+    text/arrow 451..454 "\xe2\x86\x92"
+    space/whitespace 454..455 " "
+    text/name 455..459 "SNat"
+    space/whitespace 459..460 " "
+    text/name 460..461 "i"
+    space/newline 461..462 "\n"
+    text/name 462..465 "div"
+    space/whitespace 465..466 " "
+    text/name 466..470 "zero"
+    space/whitespace 470..474 "    "
+    text/underscore 474..475 "_"
+    space/whitespace 475..476 " "
+    text/equals 476..477 "="
+    space/whitespace 477..478 " "
+    text/name 478..482 "zero"
+    space/newline 482..483 "\n"
+    text/name 483..486 "div"
+    space/whitespace 486..487 " "
+    text/left_paren 487..488 "("
+    text/name 488..491 "suc"
+    space/whitespace 491..492 " "
+    text/name 492..493 "m"
+    text/right_paren 493..494 ")"
+    space/whitespace 494..495 " "
+    text/name 495..496 "n"
+    space/whitespace 496..497 " "
+    text/equals 497..498 "="
+    space/whitespace 498..499 " "
+    text/name 499..502 "suc"
+    space/whitespace 502..503 " "
+    text/left_paren 503..504 "("
+    text/name 504..507 "div"
+    space/whitespace 507..508 " "
+    text/left_paren 508..509 "("
+    text/name 509..514 "monus"
+    space/whitespace 514..515 " "
+    text/name 515..516 "m"
+    space/whitespace 516..517 " "
+    text/name 517..518 "n"
+    text/right_paren 518..519 ")"
+    space/whitespace 519..520 " "
+    text/name 520..521 "n"
+    text/right_paren 521..522 ")"
+    space/newline 522..523 "\n"
+concrete
+  preamble
+    pragma anchor 0..29
+  module_header
+    name/ident 92..139
+  open_import anchor 330..334
+    module/ident 342..359
+  open_import anchor 360..364
+    module/ident 372..408
+  signature explicit anchor 410..413
+    name 410..413
+    type/pi 416..461
+      binding implicit
+        name 417..418
+        type/ident 421..425
+      body/arrow 431..461
+        domain/raw_app 431..437
+          argument/ident 431..435
+          argument/ident 436..437
+        codomain/arrow 442..461
+          domain/raw_app 442..450
+            argument/ident 442..446
+            argument/ident 447..450
+          codomain/raw_app 455..461
+            argument/ident 455..459
+            argument/ident 460..461
+  clause anchor 462..465
+    lhs/raw_app 462..475
+      argument/ident 462..465
+      argument/ident 466..470
+      argument/underscore 474..475
+    rhs/ident 478..482
+  clause anchor 483..486
+    lhs/raw_app 483..496
+      argument/ident 483..486
+      argument/paren 487..494
+        body/raw_app 488..493
+          argument/ident 488..491
+          argument/ident 492..493
+      argument/ident 495..496
+    rhs/raw_app 499..522
+      argument/ident 499..502
+      argument/paren 503..522
+        body/raw_app 504..521
+          argument/ident 504..507
+          argument/paren 508..519
+            body/raw_app 509..518
+              argument/ident 509..514
+              argument/ident 515..516
+              argument/ident 517..518
+          argument/ident 520..521

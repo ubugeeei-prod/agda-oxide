@@ -1,0 +1,3 @@
+== features/ch11_mutualrecursion/ex03_reject_interleavedmutual_clause_first.agda
+exit 1
+features/ch11_mutualrecursion/ex03_reject_interleavedmutual_clause_first.agda:13:3: typing: missing type signature for even

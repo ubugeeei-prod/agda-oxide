@@ -1,0 +1,3 @@
+== features/ch16_syntactic_sugar/ex16_reject_empty_idiom_without_empty.agda
+exit 1
+features/ch16_syntactic_sugar/ex16_reject_empty_idiom_without_empty.agda:13:8: typing: empty needs to be in scope to use idiom brackets

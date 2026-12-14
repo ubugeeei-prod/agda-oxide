@@ -1,0 +1,3 @@
+== rejected/unification/nested_stuck_cycle.agda
+exit 1
+rejected/unification/nested_stuck_cycle.agda:19:9: typing: cannot decide whether the constructor refl applies: n occurs in suc (suc (down n))

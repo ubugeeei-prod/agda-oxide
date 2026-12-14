@@ -1,0 +1,181 @@
+== features/ch02_core_language/ex05_fixity_and_pragmas.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..446
+    comment/line_comment 0..38 "-- feature: core_language/declarations"
+    space/newline 38..39 "\n"
+    comment/line_comment 39..56 "-- expect: accept"
+    space/newline 56..57 "\n"
+    text/keyword 57..63 "module"
+    space/whitespace 63..64 " "
+    text/name 64..82 "ch02_core_language"
+    text/dot 82..83 "."
+    text/name 83..106 "ex05_fixity_and_pragmas"
+    space/whitespace 106..107 " "
+    text/keyword 107..112 "where"
+    space/newline 112..113 "\n"
+    space/newline 113..114 "\n"
+    comment/line_comment 114..187 "-- Fixity declarations set the precedence of an operator; pragmas such as"
+    space/newline 187..188 "\n"
+    comment/line_comment 188..237 "-- BUILTIN attach extra meaning to a declaration."
+    space/newline 237..238 "\n"
+    space/newline 238..239 "\n"
+    text/keyword 239..243 "data"
+    space/whitespace 243..244 " "
+    text/name 244..247 "\xe2\x84\x95"
+    space/whitespace 247..248 " "
+    text/colon 248..249 ":"
+    space/whitespace 249..250 " "
+    text/name 250..253 "Set"
+    space/whitespace 253..254 " "
+    text/keyword 254..259 "where"
+    space/newline 259..260 "\n"
+    space/whitespace 260..262 "  "
+    text/name 262..266 "zero"
+    space/whitespace 266..267 " "
+    text/colon 267..268 ":"
+    space/whitespace 268..269 " "
+    text/name 269..272 "\xe2\x84\x95"
+    space/newline 272..273 "\n"
+    space/whitespace 273..275 "  "
+    text/name 275..278 "suc"
+    space/whitespace 278..280 "  "
+    text/colon 280..281 ":"
+    space/whitespace 281..282 " "
+    text/name 282..285 "\xe2\x84\x95"
+    space/whitespace 285..286 " "
+    text/arrow 286..289 "\xe2\x86\x92"
+    space/whitespace 289..290 " "
+    text/name 290..293 "\xe2\x84\x95"
+    space/newline 293..294 "\n"
+    comment/pragma 294..321 "{-# BUILTIN NATURAL \xe2\x84\x95 #-}"
+    space/newline 321..322 "\n"
+    space/newline 322..323 "\n"
+    text/keyword 323..329 "infixl"
+    space/whitespace 329..330 " "
+    text/decimal 330..331 "6"
+    space/whitespace 331..332 " "
+    text/name 332..337 "_\xe2\x8a\x95_"
+    space/newline 337..338 "\n"
+    space/newline 338..339 "\n"
+    text/name 339..344 "_\xe2\x8a\x95_"
+    space/whitespace 344..345 " "
+    text/colon 345..346 ":"
+    space/whitespace 346..347 " "
+    text/name 347..350 "\xe2\x84\x95"
+    space/whitespace 350..351 " "
+    text/arrow 351..354 "\xe2\x86\x92"
+    space/whitespace 354..355 " "
+    text/name 355..358 "\xe2\x84\x95"
+    space/whitespace 358..359 " "
+    text/arrow 359..362 "\xe2\x86\x92"
+    space/whitespace 362..363 " "
+    text/name 363..366 "\xe2\x84\x95"
+    space/newline 366..367 "\n"
+    text/name 367..371 "zero"
+    space/whitespace 371..373 "  "
+    text/name 373..376 "\xe2\x8a\x95"
+    space/whitespace 376..377 " "
+    text/name 377..378 "n"
+    space/whitespace 378..379 " "
+    text/equals 379..380 "="
+    space/whitespace 380..381 " "
+    text/name 381..382 "n"
+    space/newline 382..383 "\n"
+    text/name 383..386 "suc"
+    space/whitespace 386..387 " "
+    text/name 387..388 "m"
+    space/whitespace 388..389 " "
+    text/name 389..392 "\xe2\x8a\x95"
+    space/whitespace 392..393 " "
+    text/name 393..394 "n"
+    space/whitespace 394..395 " "
+    text/equals 395..396 "="
+    space/whitespace 396..397 " "
+    text/name 397..400 "suc"
+    space/whitespace 400..401 " "
+    text/left_paren 401..402 "("
+    text/name 402..403 "m"
+    space/whitespace 403..404 " "
+    text/name 404..407 "\xe2\x8a\x95"
+    space/whitespace 407..408 " "
+    text/name 408..409 "n"
+    text/right_paren 409..410 ")"
+    space/newline 410..411 "\n"
+    space/newline 411..412 "\n"
+    text/name 412..417 "seven"
+    space/whitespace 417..418 " "
+    text/colon 418..419 ":"
+    space/whitespace 419..420 " "
+    text/name 420..423 "\xe2\x84\x95"
+    space/newline 423..424 "\n"
+    text/name 424..429 "seven"
+    space/whitespace 429..430 " "
+    text/equals 430..431 "="
+    space/whitespace 431..432 " "
+    text/decimal 432..433 "1"
+    space/whitespace 433..434 " "
+    text/name 434..437 "\xe2\x8a\x95"
+    space/whitespace 437..438 " "
+    text/decimal 438..439 "2"
+    space/whitespace 439..440 " "
+    text/name 440..443 "\xe2\x8a\x95"
+    space/whitespace 443..444 " "
+    text/decimal 444..445 "4"
+    space/newline 445..446 "\n"
+concrete
+  module_header
+    name/ident 64..106
+  data anchor 239..243
+    name 244..247
+    type/ident 250..253
+    constructors
+      signature explicit anchor 262..266
+        name 262..266
+        type/ident 269..272
+      signature explicit anchor 275..278
+        name 275..278
+        type/arrow 282..293
+          domain/ident 282..285
+          codomain/ident 290..293
+  pragma anchor 294..321
+  fixity left 6 anchor 323..329
+    name 332..337
+  signature explicit anchor 339..344
+    name 339..344
+    type/arrow 347..366
+      domain/ident 347..350
+      codomain/arrow 355..366
+        domain/ident 355..358
+        codomain/ident 363..366
+  clause anchor 367..371
+    lhs/raw_app 367..378
+      argument/ident 367..371
+      argument/ident 373..376
+      argument/ident 377..378
+    rhs/ident 381..382
+  clause anchor 383..386
+    lhs/raw_app 383..394
+      argument/ident 383..386
+      argument/ident 387..388
+      argument/ident 389..392
+      argument/ident 393..394
+    rhs/raw_app 397..410
+      argument/ident 397..400
+      argument/paren 401..410
+        body/raw_app 402..409
+          argument/ident 402..403
+          argument/ident 404..407
+          argument/ident 408..409
+  signature explicit anchor 412..417
+    name 412..417
+    type/ident 420..423
+  clause anchor 424..429
+    lhs/ident 424..429
+    rhs/raw_app 432..445
+      argument/literal 432..433
+      argument/ident 434..437
+      argument/literal 438..439
+      argument/ident 440..443
+      argument/literal 444..445

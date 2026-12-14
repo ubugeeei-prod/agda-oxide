@@ -1,0 +1,67 @@
+== features/ch28_universe_levels/ex07_level_laws.agda
+exit 0
+agx-ir hir v2
+module ch28_universe_levels.ex07_level_laws [bytes=774, own=7, checked=7]
+
+fn @ch28_universe_levels.ex07_level_laws.idem : {F : (l : @Level) → Set[%0]} → {a : @Level} → {b : @Level} → {c : @Level} → (_ : %3 (@_⊔_ %2 %2)) → %4 %3 {
+  bind
+  bind
+  bind
+  bind
+  bind
+  return %0
+}
+
+fn @ch28_universe_levels.ex07_level_laws.assoc : {F : (l : @Level) → Set[%0]} → {a : @Level} → {b : @Level} → {c : @Level} → (_ : %3 (@_⊔_ (@_⊔_ %2 %1) %0)) → %4 (@_⊔_ %3 (@_⊔_ %2 %1)) {
+  bind
+  bind
+  bind
+  bind
+  bind
+  return %0
+}
+
+fn @ch28_universe_levels.ex07_level_laws.comm : {F : (l : @Level) → Set[%0]} → {a : @Level} → {b : @Level} → {c : @Level} → (_ : %3 (@_⊔_ %2 %1)) → %4 (@_⊔_ %2 %3) {
+  bind
+  bind
+  bind
+  bind
+  bind
+  return %0
+}
+
+fn @ch28_universe_levels.ex07_level_laws.distrib : {F : (l : @Level) → Set[%0]} → {a : @Level} → {b : @Level} → {c : @Level} → (_ : %3 (@lsuc (@_⊔_ %2 %1))) → %4 (@_⊔_ (@lsuc %3) (@lsuc %2)) {
+  bind
+  bind
+  bind
+  bind
+  bind
+  return %0
+}
+
+fn @ch28_universe_levels.ex07_level_laws.neutral : {F : (l : @Level) → Set[%0]} → {a : @Level} → {b : @Level} → {c : @Level} → (_ : %3 (@_⊔_ %2 @lzero)) → %4 %3 {
+  bind
+  bind
+  bind
+  bind
+  bind
+  return %0
+}
+
+fn @ch28_universe_levels.ex07_level_laws.subsume : {F : (l : @Level) → Set[%0]} → {a : @Level} → {b : @Level} → {c : @Level} → (_ : %3 (@_⊔_ %2 (@lsuc %2))) → %4 (@lsuc %3) {
+  bind
+  bind
+  bind
+  bind
+  bind
+  return %0
+}
+
+fn @ch28_universe_levels.ex07_level_laws.subsume₂ : {F : (l : @Level) → Set[%0]} → {a : @Level} → {b : @Level} → {c : @Level} → (_ : %3 (@_⊔_ %2 (@lsuc (@lsuc %2)))) → %4 (@lsuc (@lsuc %3)) {
+  bind
+  bind
+  bind
+  bind
+  bind
+  return %0
+}

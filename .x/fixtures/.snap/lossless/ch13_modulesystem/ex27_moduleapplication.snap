@@ -1,0 +1,481 @@
+== features/ch13_modulesystem/ex27_moduleapplication.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..845
+    comment/line_comment 0..44 "-- feature: module_system/module_application"
+    space/newline 44..45 "\n"
+    comment/line_comment 45..62 "-- expect: accept"
+    space/newline 62..63 "\n"
+    text/keyword 63..69 "module"
+    space/whitespace 69..70 " "
+    text/name 70..87 "ch13_modulesystem"
+    text/dot 87..88 "."
+    text/name 88..110 "ex27_moduleapplication"
+    space/whitespace 110..111 " "
+    text/keyword 111..116 "where"
+    space/newline 116..117 "\n"
+    space/newline 117..118 "\n"
+    comment/line_comment 118..194 "-- `module SortNat = Sort Nat leq` instantiates the parameters, giving a new"
+    space/newline 194..195 "\n"
+    comment/line_comment 195..243 "-- module whose definitions no longer take them."
+    space/newline 243..244 "\n"
+    space/newline 244..245 "\n"
+    text/keyword 245..249 "open"
+    space/whitespace 249..250 " "
+    text/keyword 250..256 "import"
+    space/whitespace 256..257 " "
+    text/name 257..261 "Agda"
+    text/dot 261..262 "."
+    text/name 262..269 "Builtin"
+    text/dot 269..270 "."
+    text/name 270..274 "Bool"
+    space/newline 274..275 "\n"
+    text/keyword 275..279 "open"
+    space/whitespace 279..280 " "
+    text/keyword 280..286 "import"
+    space/whitespace 286..287 " "
+    text/name 287..291 "Agda"
+    text/dot 291..292 "."
+    text/name 292..299 "Builtin"
+    text/dot 299..300 "."
+    text/name 300..304 "List"
+    space/newline 304..305 "\n"
+    text/keyword 305..309 "open"
+    space/whitespace 309..310 " "
+    text/keyword 310..316 "import"
+    space/whitespace 316..317 " "
+    text/name 317..321 "Agda"
+    text/dot 321..322 "."
+    text/name 322..329 "Builtin"
+    text/dot 329..330 "."
+    text/name 330..333 "Nat"
+    space/newline 333..334 "\n"
+    text/keyword 334..338 "open"
+    space/whitespace 338..339 " "
+    text/keyword 339..345 "import"
+    space/whitespace 345..346 " "
+    text/name 346..350 "Agda"
+    text/dot 350..351 "."
+    text/name 351..358 "Builtin"
+    text/dot 358..359 "."
+    text/name 359..367 "Equality"
+    space/newline 367..368 "\n"
+    space/newline 368..369 "\n"
+    text/keyword 369..375 "module"
+    space/whitespace 375..376 " "
+    text/name 376..380 "Sort"
+    space/whitespace 380..381 " "
+    text/left_paren 381..382 "("
+    text/name 382..383 "A"
+    space/whitespace 383..384 " "
+    text/colon 384..385 ":"
+    space/whitespace 385..386 " "
+    text/name 386..389 "Set"
+    text/right_paren 389..390 ")"
+    space/whitespace 390..391 " "
+    text/left_paren 391..392 "("
+    text/name 392..397 "_\xe2\x89\xa4_"
+    space/whitespace 397..398 " "
+    text/colon 398..399 ":"
+    space/whitespace 399..400 " "
+    text/name 400..401 "A"
+    space/whitespace 401..402 " "
+    text/arrow 402..405 "\xe2\x86\x92"
+    space/whitespace 405..406 " "
+    text/name 406..407 "A"
+    space/whitespace 407..408 " "
+    text/arrow 408..411 "\xe2\x86\x92"
+    space/whitespace 411..412 " "
+    text/name 412..416 "Bool"
+    text/right_paren 416..417 ")"
+    space/whitespace 417..418 " "
+    text/keyword 418..423 "where"
+    space/newline 423..424 "\n"
+    space/whitespace 424..426 "  "
+    text/name 426..432 "insert"
+    space/whitespace 432..433 " "
+    text/colon 433..434 ":"
+    space/whitespace 434..435 " "
+    text/name 435..436 "A"
+    space/whitespace 436..437 " "
+    text/arrow 437..440 "\xe2\x86\x92"
+    space/whitespace 440..441 " "
+    text/name 441..445 "List"
+    space/whitespace 445..446 " "
+    text/name 446..447 "A"
+    space/whitespace 447..448 " "
+    text/arrow 448..451 "\xe2\x86\x92"
+    space/whitespace 451..452 " "
+    text/name 452..456 "List"
+    space/whitespace 456..457 " "
+    text/name 457..458 "A"
+    space/newline 458..459 "\n"
+    space/whitespace 459..461 "  "
+    text/name 461..467 "insert"
+    space/whitespace 467..468 " "
+    text/name 468..469 "x"
+    space/whitespace 469..470 " "
+    text/name 470..472 "[]"
+    space/whitespace 472..473 " "
+    text/equals 473..474 "="
+    space/whitespace 474..475 " "
+    text/name 475..476 "x"
+    space/whitespace 476..477 " "
+    text/name 477..480 "\xe2\x88\xb7"
+    space/whitespace 480..481 " "
+    text/name 481..483 "[]"
+    space/newline 483..484 "\n"
+    space/whitespace 484..486 "  "
+    text/name 486..492 "insert"
+    space/whitespace 492..493 " "
+    text/name 493..494 "x"
+    space/whitespace 494..495 " "
+    text/left_paren 495..496 "("
+    text/name 496..497 "y"
+    space/whitespace 497..498 " "
+    text/name 498..501 "\xe2\x88\xb7"
+    space/whitespace 501..502 " "
+    text/name 502..504 "ys"
+    text/right_paren 504..505 ")"
+    space/whitespace 505..506 " "
+    text/keyword 506..510 "with"
+    space/whitespace 510..511 " "
+    text/name 511..512 "x"
+    space/whitespace 512..513 " "
+    text/name 513..516 "\xe2\x89\xa4"
+    space/whitespace 516..517 " "
+    text/name 517..518 "y"
+    space/newline 518..519 "\n"
+    space/whitespace 519..521 "  "
+    text/dot 521..522 "."
+    text/dot 522..523 "."
+    text/dot 523..524 "."
+    space/whitespace 524..525 " "
+    text/bar 525..526 "|"
+    space/whitespace 526..527 " "
+    text/name 527..531 "true"
+    space/whitespace 531..533 "  "
+    text/equals 533..534 "="
+    space/whitespace 534..535 " "
+    text/name 535..536 "x"
+    space/whitespace 536..537 " "
+    text/name 537..540 "\xe2\x88\xb7"
+    space/whitespace 540..541 " "
+    text/name 541..542 "y"
+    space/whitespace 542..543 " "
+    text/name 543..546 "\xe2\x88\xb7"
+    space/whitespace 546..547 " "
+    text/name 547..549 "ys"
+    space/newline 549..550 "\n"
+    space/whitespace 550..552 "  "
+    text/dot 552..553 "."
+    text/dot 553..554 "."
+    text/dot 554..555 "."
+    space/whitespace 555..556 " "
+    text/bar 556..557 "|"
+    space/whitespace 557..558 " "
+    text/name 558..563 "false"
+    space/whitespace 563..564 " "
+    text/equals 564..565 "="
+    space/whitespace 565..566 " "
+    text/name 566..567 "y"
+    space/whitespace 567..568 " "
+    text/name 568..571 "\xe2\x88\xb7"
+    space/whitespace 571..572 " "
+    text/name 572..578 "insert"
+    space/whitespace 578..579 " "
+    text/name 579..580 "x"
+    space/whitespace 580..581 " "
+    text/name 581..583 "ys"
+    space/newline 583..584 "\n"
+    space/newline 584..585 "\n"
+    space/whitespace 585..587 "  "
+    text/name 587..591 "sort"
+    space/whitespace 591..592 " "
+    text/colon 592..593 ":"
+    space/whitespace 593..594 " "
+    text/name 594..598 "List"
+    space/whitespace 598..599 " "
+    text/name 599..600 "A"
+    space/whitespace 600..601 " "
+    text/arrow 601..604 "\xe2\x86\x92"
+    space/whitespace 604..605 " "
+    text/name 605..609 "List"
+    space/whitespace 609..610 " "
+    text/name 610..611 "A"
+    space/newline 611..612 "\n"
+    space/whitespace 612..614 "  "
+    text/name 614..618 "sort"
+    space/whitespace 618..619 " "
+    text/name 619..621 "[]"
+    space/whitespace 621..628 "       "
+    text/equals 628..629 "="
+    space/whitespace 629..630 " "
+    text/name 630..632 "[]"
+    space/newline 632..633 "\n"
+    space/whitespace 633..635 "  "
+    text/name 635..639 "sort"
+    space/whitespace 639..640 " "
+    text/left_paren 640..641 "("
+    text/name 641..642 "x"
+    space/whitespace 642..643 " "
+    text/name 643..646 "\xe2\x88\xb7"
+    space/whitespace 646..647 " "
+    text/name 647..649 "xs"
+    text/right_paren 649..650 ")"
+    space/whitespace 650..651 " "
+    text/equals 651..652 "="
+    space/whitespace 652..653 " "
+    text/name 653..659 "insert"
+    space/whitespace 659..660 " "
+    text/name 660..661 "x"
+    space/whitespace 661..662 " "
+    text/left_paren 662..663 "("
+    text/name 663..667 "sort"
+    space/whitespace 667..668 " "
+    text/name 668..670 "xs"
+    text/right_paren 670..671 ")"
+    space/newline 671..672 "\n"
+    space/newline 672..673 "\n"
+    text/name 673..679 "leqNat"
+    space/whitespace 679..680 " "
+    text/colon 680..681 ":"
+    space/whitespace 681..682 " "
+    text/name 682..685 "Nat"
+    space/whitespace 685..686 " "
+    text/arrow 686..689 "\xe2\x86\x92"
+    space/whitespace 689..690 " "
+    text/name 690..693 "Nat"
+    space/whitespace 693..694 " "
+    text/arrow 694..697 "\xe2\x86\x92"
+    space/whitespace 697..698 " "
+    text/name 698..702 "Bool"
+    space/newline 702..703 "\n"
+    text/name 703..709 "leqNat"
+    space/whitespace 709..710 " "
+    text/name 710..711 "m"
+    space/whitespace 711..712 " "
+    text/name 712..713 "n"
+    space/whitespace 713..714 " "
+    text/equals 714..715 "="
+    space/whitespace 715..716 " "
+    text/name 716..717 "m"
+    space/whitespace 717..718 " "
+    text/name 718..719 "<"
+    space/whitespace 719..720 " "
+    text/name 720..723 "suc"
+    space/whitespace 723..724 " "
+    text/name 724..725 "n"
+    space/newline 725..726 "\n"
+    space/newline 726..727 "\n"
+    text/keyword 727..733 "module"
+    space/whitespace 733..734 " "
+    text/name 734..741 "SortNat"
+    space/whitespace 741..742 " "
+    text/equals 742..743 "="
+    space/whitespace 743..744 " "
+    text/name 744..748 "Sort"
+    space/whitespace 748..749 " "
+    text/name 749..752 "Nat"
+    space/whitespace 752..753 " "
+    text/name 753..759 "leqNat"
+    space/newline 759..760 "\n"
+    space/newline 760..761 "\n"
+    text/name 761..767 "sorted"
+    space/whitespace 767..768 " "
+    text/colon 768..769 ":"
+    space/whitespace 769..770 " "
+    text/name 770..777 "SortNat"
+    text/dot 777..778 "."
+    text/name 778..782 "sort"
+    space/whitespace 782..783 " "
+    text/left_paren 783..784 "("
+    text/decimal 784..785 "3"
+    space/whitespace 785..786 " "
+    text/name 786..789 "\xe2\x88\xb7"
+    space/whitespace 789..790 " "
+    text/decimal 790..791 "1"
+    space/whitespace 791..792 " "
+    text/name 792..795 "\xe2\x88\xb7"
+    space/whitespace 795..796 " "
+    text/decimal 796..797 "2"
+    space/whitespace 797..798 " "
+    text/name 798..801 "\xe2\x88\xb7"
+    space/whitespace 801..802 " "
+    text/name 802..804 "[]"
+    text/right_paren 804..805 ")"
+    space/whitespace 805..806 " "
+    text/name 806..809 "\xe2\x89\xa1"
+    space/whitespace 809..810 " "
+    text/decimal 810..811 "1"
+    space/whitespace 811..812 " "
+    text/name 812..815 "\xe2\x88\xb7"
+    space/whitespace 815..816 " "
+    text/decimal 816..817 "2"
+    space/whitespace 817..818 " "
+    text/name 818..821 "\xe2\x88\xb7"
+    space/whitespace 821..822 " "
+    text/decimal 822..823 "3"
+    space/whitespace 823..824 " "
+    text/name 824..827 "\xe2\x88\xb7"
+    space/whitespace 827..828 " "
+    text/name 828..830 "[]"
+    space/newline 830..831 "\n"
+    text/name 831..837 "sorted"
+    space/whitespace 837..838 " "
+    text/equals 838..839 "="
+    space/whitespace 839..840 " "
+    text/name 840..844 "refl"
+    space/newline 844..845 "\n"
+concrete
+  module_header
+    name/ident 70..110
+  open_import anchor 245..249
+    module/ident 257..274
+  open_import anchor 275..279
+    module/ident 287..304
+  open_import anchor 305..309
+    module/ident 317..333
+  open_import anchor 334..338
+    module/ident 346..367
+  module anchor 369..375
+    name/ident 376..380
+    binding explicit
+      name 382..383
+      type/ident 386..389
+    binding explicit
+      name 392..397
+      type/arrow 400..416
+        domain/ident 400..401
+        codomain/arrow 406..416
+          domain/ident 406..407
+          codomain/ident 412..416
+    signature explicit anchor 426..432
+      name 426..432
+      type/arrow 435..458
+        domain/ident 435..436
+        codomain/arrow 441..458
+          domain/raw_app 441..447
+            argument/ident 441..445
+            argument/ident 446..447
+          codomain/raw_app 452..458
+            argument/ident 452..456
+            argument/ident 457..458
+    clause anchor 461..467
+      lhs/raw_app 461..472
+        argument/ident 461..467
+        argument/ident 468..469
+        argument/ident 470..472
+      rhs/raw_app 475..483
+        argument/ident 475..476
+        argument/ident 477..480
+        argument/ident 481..483
+    clause anchor 486..492
+      lhs/raw_app 486..505
+        argument/ident 486..492
+        argument/ident 493..494
+        argument/paren 495..505
+          body/raw_app 496..504
+            argument/ident 496..497
+            argument/ident 498..501
+            argument/ident 502..504
+      with
+        expression/raw_app 511..518
+          argument/ident 511..512
+          argument/ident 513..516
+          argument/ident 517..518
+    clause anchor 521..522
+      lhs/ellipsis 521..524
+      with_pattern/ident 527..531
+      rhs/raw_app 535..549
+        argument/ident 535..536
+        argument/ident 537..540
+        argument/ident 541..542
+        argument/ident 543..546
+        argument/ident 547..549
+    clause anchor 552..553
+      lhs/ellipsis 552..555
+      with_pattern/ident 558..563
+      rhs/raw_app 566..583
+        argument/ident 566..567
+        argument/ident 568..571
+        argument/ident 572..578
+        argument/ident 579..580
+        argument/ident 581..583
+    signature explicit anchor 587..591
+      name 587..591
+      type/arrow 594..611
+        domain/raw_app 594..600
+          argument/ident 594..598
+          argument/ident 599..600
+        codomain/raw_app 605..611
+          argument/ident 605..609
+          argument/ident 610..611
+    clause anchor 614..618
+      lhs/raw_app 614..621
+        argument/ident 614..618
+        argument/ident 619..621
+      rhs/ident 630..632
+    clause anchor 635..639
+      lhs/raw_app 635..650
+        argument/ident 635..639
+        argument/paren 640..650
+          body/raw_app 641..649
+            argument/ident 641..642
+            argument/ident 643..646
+            argument/ident 647..649
+      rhs/raw_app 653..671
+        argument/ident 653..659
+        argument/ident 660..661
+        argument/paren 662..671
+          body/raw_app 663..670
+            argument/ident 663..667
+            argument/ident 668..670
+  signature explicit anchor 673..679
+    name 673..679
+    type/arrow 682..702
+      domain/ident 682..685
+      codomain/arrow 690..702
+        domain/ident 690..693
+        codomain/ident 698..702
+  clause anchor 703..709
+    lhs/raw_app 703..713
+      argument/ident 703..709
+      argument/ident 710..711
+      argument/ident 712..713
+    rhs/raw_app 716..725
+      argument/ident 716..717
+      argument/ident 718..719
+      argument/ident 720..723
+      argument/ident 724..725
+  module_alias anchor 727..733
+    name 734..741
+    target/raw_app 744..759
+      argument/ident 744..748
+      argument/ident 749..752
+      argument/ident 753..759
+  signature explicit anchor 761..767
+    name 761..767
+    type/raw_app 770..830
+      argument/ident 770..782
+      argument/paren 783..805
+        body/raw_app 784..804
+          argument/literal 784..785
+          argument/ident 786..789
+          argument/literal 790..791
+          argument/ident 792..795
+          argument/literal 796..797
+          argument/ident 798..801
+          argument/ident 802..804
+      argument/ident 806..809
+      argument/literal 810..811
+      argument/ident 812..815
+      argument/literal 816..817
+      argument/ident 818..821
+      argument/literal 822..823
+      argument/ident 824..827
+      argument/ident 828..830
+  clause anchor 831..837
+    lhs/ident 831..837
+    rhs/ident 840..844

@@ -1,0 +1,31 @@
+== features/ch02_core_language/ex17_empty_instances_warning.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..333
+    comment/line_comment 0..46 "-- feature: core_language/nice concrete syntax"
+    space/newline 46..47 "\n"
+    comment/line_comment 47..64 "-- expect: accept"
+    space/newline 64..65 "\n"
+    comment/line_comment 65..146 "-- note: Agda reports a warning for the empty block but still accepts the module."
+    space/newline 146..147 "\n"
+    text/keyword 147..153 "module"
+    space/whitespace 153..154 " "
+    text/name 154..172 "ch02_core_language"
+    text/dot 172..173 "."
+    text/name 173..201 "ex17_empty_instances_warning"
+    space/whitespace 201..202 " "
+    text/keyword 202..207 "where"
+    space/newline 207..208 "\n"
+    space/newline 208..209 "\n"
+    comment/line_comment 209..284 "-- The nicifier only warns about possibly unintended but valid declarations"
+    space/newline 284..285 "\n"
+    comment/line_comment 285..322 "-- such as an empty `instance` block."
+    space/newline 322..323 "\n"
+    space/newline 323..324 "\n"
+    text/keyword 324..332 "instance"
+    space/newline 332..333 "\n"
+concrete
+  module_header
+    name/ident 154..201
+  block instance anchor 324..332

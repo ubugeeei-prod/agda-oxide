@@ -1,0 +1,69 @@
+== features/ch47_two_level/ex11_outer_member_of_inner_type.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..359
+    comment/pragma 0..27 "{-# OPTIONS --two-level #-}"
+    space/newline 27..28 "\n"
+    comment/line_comment 28..59 "-- feature: two-level/datatypes"
+    space/newline 59..60 "\n"
+    comment/line_comment 60..77 "-- expect: reject"
+    space/newline 77..78 "\n"
+    comment/line_comment 78..137 "-- agda-error: (Reason: SSet is not less or equal than Set)"
+    space/newline 137..138 "\n"
+    text/keyword 138..144 "module"
+    space/whitespace 144..145 " "
+    text/name 145..159 "ch47_two_level"
+    text/dot 159..160 "."
+    text/name 160..191 "ex11_outer_member_of_inner_type"
+    space/whitespace 191..192 " "
+    text/keyword 192..197 "where"
+    space/newline 197..198 "\n"
+    space/newline 198..199 "\n"
+    comment/line_comment 199..255 "-- A record may live in `Set` only if all its fields do."
+    space/newline 255..256 "\n"
+    space/newline 256..257 "\n"
+    text/keyword 257..261 "open"
+    space/whitespace 261..262 " "
+    text/keyword 262..268 "import"
+    space/whitespace 268..269 " "
+    text/name 269..283 "ch47_two_level"
+    text/dot 283..284 "."
+    text/name 284..304 "ex06_strict_naturals"
+    space/newline 304..305 "\n"
+    space/newline 305..306 "\n"
+    text/keyword 306..312 "record"
+    space/whitespace 312..313 " "
+    text/name 313..320 "Wrapped"
+    space/whitespace 320..321 " "
+    text/colon 321..322 ":"
+    space/whitespace 322..323 " "
+    text/name 323..326 "Set"
+    space/whitespace 326..327 " "
+    text/keyword 327..332 "where"
+    space/newline 332..333 "\n"
+    space/whitespace 333..335 "  "
+    text/keyword 335..340 "field"
+    space/newline 340..341 "\n"
+    space/whitespace 341..345 "    "
+    text/name 345..350 "value"
+    space/whitespace 350..351 " "
+    text/colon 351..352 ":"
+    space/whitespace 352..353 " "
+    text/name 353..358 "\xe2\x84\x95\xcb\xa2"
+    space/newline 358..359 "\n"
+concrete
+  preamble
+    pragma anchor 0..27
+  module_header
+    name/ident 145..191
+  open_import anchor 257..261
+    module/ident 269..304
+  record anchor 306..312
+    name 313..320
+    type/ident 323..326
+    record_body
+      block field anchor 335..340
+        signature explicit anchor 345..350
+          name 345..350
+          type/ident 353..358

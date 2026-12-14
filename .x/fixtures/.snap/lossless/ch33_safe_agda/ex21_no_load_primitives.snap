@@ -1,0 +1,53 @@
+== features/ch33_safe_agda/ex21_no_load_primitives.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..298
+    comment/pragma 0..43 "{-# OPTIONS --safe --no-load-primitives #-}"
+    space/newline 43..44 "\n"
+    comment/line_comment 44..84 "-- feature: safe_agda/no_load_primitives"
+    space/newline 84..85 "\n"
+    comment/line_comment 85..102 "-- expect: reject"
+    space/newline 102..103 "\n"
+    comment/line_comment 103..138 "-- agda-error: --no-load-primitives"
+    space/newline 138..139 "\n"
+    comment/line_comment 139..208 "-- --no-load-primitives lets the user bind sort and level primitives."
+    space/newline 208..209 "\n"
+    text/keyword 209..215 "module"
+    space/whitespace 215..216 " "
+    text/name 216..230 "ch33_safe_agda"
+    text/dot 230..231 "."
+    text/name 231..254 "ex21_no_load_primitives"
+    space/whitespace 254..255 " "
+    text/keyword 255..260 "where"
+    space/newline 260..261 "\n"
+    space/newline 261..262 "\n"
+    text/keyword 262..266 "data"
+    space/whitespace 266..267 " "
+    text/name 267..271 "Unit"
+    space/whitespace 271..272 " "
+    text/colon 272..273 ":"
+    space/whitespace 273..274 " "
+    text/name 274..277 "Set"
+    space/whitespace 277..278 " "
+    text/keyword 278..283 "where"
+    space/newline 283..284 "\n"
+    space/whitespace 284..286 "  "
+    text/name 286..290 "unit"
+    space/whitespace 290..291 " "
+    text/colon 291..292 ":"
+    space/whitespace 292..293 " "
+    text/name 293..297 "Unit"
+    space/newline 297..298 "\n"
+concrete
+  preamble
+    pragma anchor 0..43
+  module_header
+    name/ident 216..254
+  data anchor 262..266
+    name 267..271
+    type/ident 274..277
+    constructors
+      signature explicit anchor 286..290
+        name 286..290
+        type/ident 293..297

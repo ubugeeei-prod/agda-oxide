@@ -1,0 +1,4 @@
+== features/ch50_foreign_function_interface/ex14_compile_unknown_name.agda
+exit 0
+agx-ir hir v2
+module ch50_foreign_function_interface.ex14_compile_unknown_name [bytes=363, own=0, checked=0]

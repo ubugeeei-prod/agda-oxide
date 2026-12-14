@@ -1,0 +1,85 @@
+== features/ch47_two_level/ex08_empty_strict_to_empty.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..428
+    comment/pragma 0..27 "{-# OPTIONS --two-level #-}"
+    space/newline 27..28 "\n"
+    comment/line_comment 28..61 "-- feature: two-level/elimination"
+    space/newline 61..62 "\n"
+    comment/line_comment 62..79 "-- expect: accept"
+    space/newline 79..80 "\n"
+    comment/line_comment 80..147 "-- note: The manual calls this feature disputed (Agda issue #5761)."
+    space/newline 147..148 "\n"
+    text/keyword 148..154 "module"
+    space/whitespace 154..155 " "
+    text/name 155..169 "ch47_two_level"
+    text/dot 169..170 "."
+    text/name 170..196 "ex08_empty_strict_to_empty"
+    space/whitespace 196..197 " "
+    text/keyword 197..202 "where"
+    space/newline 202..203 "\n"
+    space/newline 203..204 "\n"
+    comment/line_comment 204..274 "-- Agda currently accepts a map from the empty outer type to the empty"
+    space/newline 274..275 "\n"
+    comment/line_comment 275..337 "-- inner type, since the absurd match has no clauses to check."
+    space/newline 337..338 "\n"
+    space/newline 338..339 "\n"
+    text/keyword 339..343 "data"
+    space/whitespace 343..344 " "
+    text/name 344..349 "\xe2\x8a\xa5\xcb\xa2"
+    space/whitespace 349..350 " "
+    text/colon 350..351 ":"
+    space/whitespace 351..352 " "
+    text/name 352..356 "SSet"
+    space/whitespace 356..357 " "
+    text/keyword 357..362 "where"
+    space/newline 362..363 "\n"
+    text/keyword 363..367 "data"
+    space/whitespace 367..368 " "
+    text/name 368..371 "\xe2\x8a\xa5"
+    space/whitespace 371..372 " "
+    text/colon 372..373 ":"
+    space/whitespace 373..374 " "
+    text/name 374..377 "Set"
+    space/whitespace 377..378 " "
+    text/keyword 378..383 "where"
+    space/newline 383..384 "\n"
+    space/newline 384..385 "\n"
+    text/name 385..396 "absurdInner"
+    space/whitespace 396..397 " "
+    text/colon 397..398 ":"
+    space/whitespace 398..399 " "
+    text/name 399..404 "\xe2\x8a\xa5\xcb\xa2"
+    space/whitespace 404..405 " "
+    text/arrow 405..408 "\xe2\x86\x92"
+    space/whitespace 408..409 " "
+    text/name 409..412 "\xe2\x8a\xa5"
+    space/newline 412..413 "\n"
+    text/name 413..424 "absurdInner"
+    space/whitespace 424..425 " "
+    text/left_paren 425..426 "("
+    text/right_paren 426..427 ")"
+    space/newline 427..428 "\n"
+concrete
+  preamble
+    pragma anchor 0..27
+  module_header
+    name/ident 155..196
+  data anchor 339..343
+    name 344..349
+    type/ident 352..356
+    constructors
+  data anchor 363..367
+    name 368..371
+    type/ident 374..377
+    constructors
+  signature explicit anchor 385..396
+    name 385..396
+    type/arrow 399..412
+      domain/ident 399..404
+      codomain/ident 409..412
+  clause anchor 413..424
+    lhs/raw_app 413..427
+      argument/ident 413..424
+      argument/absurd 425..427

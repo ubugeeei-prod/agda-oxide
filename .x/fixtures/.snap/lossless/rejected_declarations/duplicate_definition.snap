@@ -1,0 +1,166 @@
+== rejected/declarations/duplicate_definition.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..343
+    comment/line_comment 0..67 "-- Pinned Agda 2.8.0 rejects this module with [ClashingDefinition]."
+    space/newline 67..68 "\n"
+    space/newline 68..69 "\n"
+    text/keyword 69..75 "module"
+    space/whitespace 75..76 " "
+    text/name 76..96 "duplicate_definition"
+    space/whitespace 96..97 " "
+    text/keyword 97..102 "where"
+    space/newline 102..103 "\n"
+    text/keyword 103..107 "open"
+    space/whitespace 107..108 " "
+    text/keyword 108..114 "import"
+    space/whitespace 114..115 " "
+    text/name 115..119 "Agda"
+    text/dot 119..120 "."
+    text/name 120..127 "Builtin"
+    text/dot 127..128 "."
+    text/name 128..131 "Nat"
+    space/whitespace 131..132 " "
+    text/keyword 132..137 "using"
+    space/whitespace 137..138 " "
+    text/left_paren 138..139 "("
+    text/name 139..143 "zero"
+    text/semicolon 143..144 ";"
+    space/whitespace 144..145 " "
+    text/name 145..148 "suc"
+    text/semicolon 148..149 ";"
+    space/whitespace 149..150 " "
+    text/name 150..153 "_+_"
+    text/semicolon 153..154 ";"
+    space/whitespace 154..155 " "
+    text/name 155..158 "_*_"
+    text/right_paren 158..159 ")"
+    space/whitespace 159..160 " "
+    text/keyword 160..168 "renaming"
+    space/whitespace 168..169 " "
+    text/left_paren 169..170 "("
+    text/name 170..173 "Nat"
+    space/whitespace 173..174 " "
+    text/name 174..176 "to"
+    space/whitespace 176..177 " "
+    text/name 177..180 "\xe2\x84\x95"
+    text/right_paren 180..181 ")"
+    space/newline 181..182 "\n"
+    text/keyword 182..186 "open"
+    space/whitespace 186..187 " "
+    text/keyword 187..193 "import"
+    space/whitespace 193..194 " "
+    text/name 194..198 "Agda"
+    text/dot 198..199 "."
+    text/name 199..206 "Builtin"
+    text/dot 206..207 "."
+    text/name 207..211 "Bool"
+    space/whitespace 211..212 " "
+    text/keyword 212..217 "using"
+    space/whitespace 217..218 " "
+    text/left_paren 218..219 "("
+    text/name 219..223 "Bool"
+    text/semicolon 223..224 ";"
+    space/whitespace 224..225 " "
+    text/name 225..229 "true"
+    text/semicolon 229..230 ";"
+    space/whitespace 230..231 " "
+    text/name 231..236 "false"
+    text/right_paren 236..237 ")"
+    space/newline 237..238 "\n"
+    text/keyword 238..242 "open"
+    space/whitespace 242..243 " "
+    text/keyword 243..249 "import"
+    space/whitespace 249..250 " "
+    text/name 250..254 "Agda"
+    text/dot 254..255 "."
+    text/name 255..262 "Builtin"
+    text/dot 262..263 "."
+    text/name 263..271 "Equality"
+    space/whitespace 271..272 " "
+    text/keyword 272..277 "using"
+    space/whitespace 277..278 " "
+    text/left_paren 278..279 "("
+    text/name 279..284 "_\xe2\x89\xa1_"
+    text/semicolon 284..285 ";"
+    space/whitespace 285..286 " "
+    text/name 286..290 "refl"
+    text/right_paren 290..291 ")"
+    space/newline 291..292 "\n"
+    text/keyword 292..296 "data"
+    space/whitespace 296..297 " "
+    text/name 297..300 "\xe2\x8a\xa5"
+    space/whitespace 300..301 " "
+    text/colon 301..302 ":"
+    space/whitespace 302..303 " "
+    text/name 303..306 "Set"
+    space/whitespace 306..307 " "
+    text/keyword 307..312 "where"
+    space/newline 312..313 "\n"
+    space/newline 313..314 "\n"
+    text/name 314..315 "x"
+    space/whitespace 315..316 " "
+    text/colon 316..317 ":"
+    space/whitespace 317..318 " "
+    text/name 318..321 "\xe2\x84\x95"
+    space/newline 321..322 "\n"
+    text/name 322..323 "x"
+    space/whitespace 323..324 " "
+    text/equals 324..325 "="
+    space/whitespace 325..326 " "
+    text/decimal 326..327 "0"
+    space/newline 327..328 "\n"
+    space/newline 328..329 "\n"
+    text/name 329..330 "x"
+    space/whitespace 330..331 " "
+    text/colon 331..332 ":"
+    space/whitespace 332..333 " "
+    text/name 333..336 "\xe2\x84\x95"
+    space/newline 336..337 "\n"
+    text/name 337..338 "x"
+    space/whitespace 338..339 " "
+    text/equals 339..340 "="
+    space/whitespace 340..341 " "
+    text/decimal 341..342 "1"
+    space/newline 342..343 "\n"
+concrete
+  module_header
+    name/ident 76..96
+  open_import anchor 103..107
+    module/ident 115..131
+    using
+      name 139..143
+      name 145..148
+      name 150..153
+      name 155..158
+    renaming
+      from 170..173
+      to 177..180
+  open_import anchor 182..186
+    module/ident 194..211
+    using
+      name 219..223
+      name 225..229
+      name 231..236
+  open_import anchor 238..242
+    module/ident 250..271
+    using
+      name 279..284
+      name 286..290
+  data anchor 292..296
+    name 297..300
+    type/ident 303..306
+    constructors
+  signature explicit anchor 314..315
+    name 314..315
+    type/ident 318..321
+  clause anchor 322..323
+    lhs/ident 322..323
+    rhs/literal 326..327
+  signature explicit anchor 329..330
+    name 329..330
+    type/ident 333..336
+  clause anchor 337..338
+    lhs/ident 337..338
+    rhs/literal 341..342

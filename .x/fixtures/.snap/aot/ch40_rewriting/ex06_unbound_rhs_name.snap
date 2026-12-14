@@ -1,0 +1,3 @@
+== features/ch40_rewriting/ex06_unbound_rhs_name.agda
+exit 1
+features/ch40_rewriting/ex06_unbound_rhs_name.agda:19:1: typing: [RewriteVariablesNotBoundByLHS] any is not a legal rewrite rule, since the following variables are not bound by the left hand side: n

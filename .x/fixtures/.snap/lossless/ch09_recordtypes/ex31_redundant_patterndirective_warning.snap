@@ -1,0 +1,87 @@
+== features/ch09_recordtypes/ex31_redundant_patterndirective_warning.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..458
+    comment/line_comment 0..41 "-- feature: recordtypes/inductive records"
+    space/newline 41..42 "\n"
+    comment/line_comment 42..59 "-- expect: accept"
+    space/newline 59..60 "\n"
+    comment/line_comment 60..151 "-- note: Agda 2.8.0 reports a warning about the redundant directive and accepts the module."
+    space/newline 151..152 "\n"
+    text/keyword 152..158 "module"
+    space/whitespace 158..159 " "
+    text/name 159..175 "ch09_recordtypes"
+    text/dot 175..176 "."
+    text/name 176..215 "ex31_redundant_patterndirective_warning"
+    space/whitespace 215..216 " "
+    text/keyword 216..221 "where"
+    space/newline 221..222 "\n"
+    space/newline 222..223 "\n"
+    comment/line_comment 223..292 "-- If `eta-equality` is declared explicitly, a `pattern` directive is"
+    space/newline 292..293 "\n"
+    comment/line_comment 293..335 "-- redundant and Agda only warns about it."
+    space/newline 335..336 "\n"
+    space/newline 336..337 "\n"
+    text/keyword 337..341 "open"
+    space/whitespace 341..342 " "
+    text/keyword 342..348 "import"
+    space/whitespace 348..349 " "
+    text/name 349..353 "Agda"
+    text/dot 353..354 "."
+    text/name 354..361 "Builtin"
+    text/dot 361..362 "."
+    text/name 362..366 "List"
+    space/newline 366..367 "\n"
+    space/newline 367..368 "\n"
+    text/keyword 368..374 "record"
+    space/whitespace 374..375 " "
+    text/name 375..379 "Rose"
+    space/whitespace 379..380 " "
+    text/colon 380..381 ":"
+    space/whitespace 381..382 " "
+    text/name 382..385 "Set"
+    space/whitespace 385..386 " "
+    text/keyword 386..391 "where"
+    space/newline 391..392 "\n"
+    space/whitespace 392..394 "  "
+    text/keyword 394..403 "inductive"
+    space/newline 403..404 "\n"
+    space/whitespace 404..406 "  "
+    text/keyword 406..418 "eta-equality"
+    space/newline 418..419 "\n"
+    space/whitespace 419..421 "  "
+    text/keyword 421..428 "pattern"
+    space/newline 428..429 "\n"
+    space/whitespace 429..431 "  "
+    text/keyword 431..436 "field"
+    space/whitespace 436..437 " "
+    text/name 437..445 "children"
+    space/whitespace 445..446 " "
+    text/colon 446..447 ":"
+    space/whitespace 447..448 " "
+    text/name 448..452 "List"
+    space/whitespace 452..453 " "
+    text/name 453..457 "Rose"
+    space/newline 457..458 "\n"
+concrete
+  module_header
+    name/ident 159..215
+  open_import anchor 337..341
+    module/ident 349..366
+  record anchor 368..374
+    name 375..379
+    type/ident 382..385
+    record_body
+      record_directive anchor 394..403
+        name 394..403
+      record_directive anchor 406..418
+        name 406..418
+      record_directive anchor 421..428
+        name 421..428
+      block field anchor 431..436
+        signature explicit anchor 437..445
+          name 437..445
+          type/raw_app 448..457
+            argument/ident 448..452
+            argument/ident 453..457

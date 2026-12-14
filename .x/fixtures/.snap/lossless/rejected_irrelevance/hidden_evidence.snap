@@ -1,0 +1,98 @@
+== rejected/irrelevance/hidden_evidence.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..339
+    comment/line_comment 0..70 "-- Pinned Agda 2.8.0 rejects this module with [UnsolvedMetaVariables]."
+    space/newline 70..71 "\n"
+    space/newline 71..72 "\n"
+    comment/pragma 72..94 "{-# OPTIONS --safe #-}"
+    space/newline 94..95 "\n"
+    space/newline 95..96 "\n"
+    text/keyword 96..102 "module"
+    space/whitespace 102..103 " "
+    text/name 103..118 "hidden_evidence"
+    space/whitespace 118..119 " "
+    text/keyword 119..124 "where"
+    space/newline 124..125 "\n"
+    space/newline 125..126 "\n"
+    comment/line_comment 126..197 "-- An omitted hidden irrelevant argument is a metavariable that must be"
+    space/newline 197..198 "\n"
+    comment/line_comment 198..264 "-- solved. Erasing it without evidence would prove the empty type."
+    space/newline 264..265 "\n"
+    space/newline 265..266 "\n"
+    text/keyword 266..270 "data"
+    space/whitespace 270..271 " "
+    text/name 271..274 "\xe2\x8a\xa5"
+    space/whitespace 274..275 " "
+    text/colon 275..276 ":"
+    space/whitespace 276..277 " "
+    text/name 277..280 "Set"
+    space/whitespace 280..281 " "
+    text/keyword 281..286 "where"
+    space/newline 286..287 "\n"
+    space/newline 287..288 "\n"
+    text/name 288..289 "f"
+    space/whitespace 289..290 " "
+    text/colon 290..291 ":"
+    space/whitespace 291..292 " "
+    text/dot 292..293 "."
+    text/left_brace 293..294 "{"
+    text/name 294..295 "p"
+    space/whitespace 295..296 " "
+    text/colon 296..297 ":"
+    space/whitespace 297..298 " "
+    text/name 298..301 "\xe2\x8a\xa5"
+    text/right_brace 301..302 "}"
+    space/whitespace 302..303 " "
+    text/arrow 303..306 "\xe2\x86\x92"
+    space/whitespace 306..307 " "
+    text/name 307..310 "\xe2\x8a\xa5"
+    space/newline 310..311 "\n"
+    text/name 311..312 "f"
+    space/whitespace 312..313 " "
+    text/left_brace 313..314 "{"
+    text/left_paren 314..315 "("
+    text/right_paren 315..316 ")"
+    text/right_brace 316..317 "}"
+    space/newline 317..318 "\n"
+    space/newline 318..319 "\n"
+    text/name 319..323 "boom"
+    space/whitespace 323..324 " "
+    text/colon 324..325 ":"
+    space/whitespace 325..326 " "
+    text/name 326..329 "\xe2\x8a\xa5"
+    space/newline 329..330 "\n"
+    text/name 330..334 "boom"
+    space/whitespace 334..335 " "
+    text/equals 335..336 "="
+    space/whitespace 336..337 " "
+    text/name 337..338 "f"
+    space/newline 338..339 "\n"
+concrete
+  preamble
+    pragma anchor 72..94
+  module_header
+    name/ident 103..118
+  data anchor 266..270
+    name 271..274
+    type/ident 277..280
+    constructors
+  signature explicit anchor 288..289
+    name 288..289
+    type/pi 292..310
+      binding implicit irrelevant
+        name 294..295
+        type/ident 298..301
+      body/ident 307..310
+  clause anchor 311..312
+    lhs/raw_app 311..317
+      argument/ident 311..312
+      argument/braces 313..317
+        body/absurd 314..316
+  signature explicit anchor 319..323
+    name 319..323
+    type/ident 326..329
+  clause anchor 330..334
+    lhs/ident 330..334
+    rhs/ident 337..338

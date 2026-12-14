@@ -1,0 +1,158 @@
+== features/ch07_function_definitions/ex17_aspattern_reduces.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..378
+    comment/line_comment 0..44 "-- feature: function_definitions/as-patterns"
+    space/newline 44..45 "\n"
+    comment/line_comment 45..62 "-- expect: accept"
+    space/newline 62..63 "\n"
+    text/keyword 63..69 "module"
+    space/whitespace 69..70 " "
+    text/name 70..95 "ch07_function_definitions"
+    text/dot 95..96 "."
+    text/name 96..118 "ex17_aspattern_reduces"
+    space/whitespace 118..119 " "
+    text/keyword 119..124 "where"
+    space/newline 124..125 "\n"
+    space/newline 125..126 "\n"
+    comment/line_comment 126..193 "-- An as-pattern name reduces to the value of the pattern it names."
+    space/newline 193..194 "\n"
+    space/newline 194..195 "\n"
+    text/keyword 195..199 "open"
+    space/whitespace 199..200 " "
+    text/keyword 200..206 "import"
+    space/whitespace 206..207 " "
+    text/name 207..211 "Agda"
+    text/dot 211..212 "."
+    text/name 212..219 "Builtin"
+    text/dot 219..220 "."
+    text/name 220..228 "Equality"
+    space/newline 228..229 "\n"
+    text/keyword 229..233 "open"
+    space/whitespace 233..234 " "
+    text/keyword 234..240 "import"
+    space/whitespace 240..241 " "
+    text/name 241..245 "Agda"
+    text/dot 245..246 "."
+    text/name 246..253 "Builtin"
+    text/dot 253..254 "."
+    text/name 254..257 "Nat"
+    space/newline 257..258 "\n"
+    space/newline 258..259 "\n"
+    text/name 259..263 "keep"
+    space/whitespace 263..264 " "
+    text/colon 264..265 ":"
+    space/whitespace 265..266 " "
+    text/name 266..269 "Nat"
+    space/whitespace 269..270 " "
+    text/arrow 270..273 "\xe2\x86\x92"
+    space/whitespace 273..274 " "
+    text/name 274..277 "Nat"
+    space/newline 277..278 "\n"
+    text/name 278..282 "keep"
+    space/whitespace 282..283 " "
+    text/name 283..287 "zero"
+    space/whitespace 287..293 "      "
+    text/equals 293..294 "="
+    space/whitespace 294..295 " "
+    text/name 295..299 "zero"
+    space/newline 299..300 "\n"
+    text/name 300..304 "keep"
+    space/whitespace 304..305 " "
+    text/name 305..306 "n"
+    text/at 306..307 "@"
+    text/left_paren 307..308 "("
+    text/name 308..311 "suc"
+    space/whitespace 311..312 " "
+    text/underscore 312..313 "_"
+    text/right_paren 313..314 ")"
+    space/whitespace 314..315 " "
+    text/equals 315..316 "="
+    space/whitespace 316..317 " "
+    text/name 317..318 "n"
+    space/newline 318..319 "\n"
+    space/newline 319..320 "\n"
+    text/name 320..324 "kept"
+    space/whitespace 324..325 " "
+    text/colon 325..326 ":"
+    space/whitespace 326..327 " "
+    text/left_paren 327..328 "("
+    text/name 328..329 "m"
+    space/whitespace 329..330 " "
+    text/colon 330..331 ":"
+    space/whitespace 331..332 " "
+    text/name 332..335 "Nat"
+    text/right_paren 335..336 ")"
+    space/whitespace 336..337 " "
+    text/arrow 337..340 "\xe2\x86\x92"
+    space/whitespace 340..341 " "
+    text/name 341..345 "keep"
+    space/whitespace 345..346 " "
+    text/left_paren 346..347 "("
+    text/name 347..350 "suc"
+    space/whitespace 350..351 " "
+    text/name 351..352 "m"
+    text/right_paren 352..353 ")"
+    space/whitespace 353..354 " "
+    text/name 354..357 "\xe2\x89\xa1"
+    space/whitespace 357..358 " "
+    text/name 358..361 "suc"
+    space/whitespace 361..362 " "
+    text/name 362..363 "m"
+    space/newline 363..364 "\n"
+    text/name 364..368 "kept"
+    space/whitespace 368..369 " "
+    text/name 369..370 "m"
+    space/whitespace 370..371 " "
+    text/equals 371..372 "="
+    space/whitespace 372..373 " "
+    text/name 373..377 "refl"
+    space/newline 377..378 "\n"
+concrete
+  module_header
+    name/ident 70..118
+  open_import anchor 195..199
+    module/ident 207..228
+  open_import anchor 229..233
+    module/ident 241..257
+  signature explicit anchor 259..263
+    name 259..263
+    type/arrow 266..277
+      domain/ident 266..269
+      codomain/ident 274..277
+  clause anchor 278..282
+    lhs/raw_app 278..287
+      argument/ident 278..282
+      argument/ident 283..287
+    rhs/ident 295..299
+  clause anchor 300..304
+    lhs/raw_app 300..314
+      argument/ident 300..304
+      argument/as 305..314
+        name 305..306
+        pattern/paren 307..314
+          body/raw_app 308..313
+            argument/ident 308..311
+            argument/underscore 312..313
+    rhs/ident 317..318
+  signature explicit anchor 320..324
+    name 320..324
+    type/pi 327..363
+      binding explicit
+        name 328..329
+        type/ident 332..335
+      body/raw_app 341..363
+        argument/ident 341..345
+        argument/paren 346..353
+          body/raw_app 347..352
+            argument/ident 347..350
+            argument/ident 351..352
+        argument/ident 354..357
+        argument/ident 358..361
+        argument/ident 362..363
+  clause anchor 364..368
+    lhs/raw_app 364..370
+      argument/ident 364..368
+      argument/ident 369..370
+    rhs/ident 373..377

@@ -1,0 +1,3 @@
+== features/ch15_syntaxdeclarations/ex07_reject_unused_hole.agda
+exit 1
+features/ch15_syntaxdeclarations/ex07_reject_unused_hole.agda:12:15: typing: the notation does not mention this hole

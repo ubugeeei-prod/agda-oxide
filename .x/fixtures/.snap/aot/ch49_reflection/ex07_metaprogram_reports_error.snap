@@ -1,0 +1,3 @@
+== features/ch49_reflection/ex07_metaprogram_reports_error.agda
+exit 1
+features/ch49_reflection/ex07_metaprogram_reports_error.agda:19:10: typing: refused to fill a hole of Nat

@@ -1,0 +1,181 @@
+== rejected/sealing/sealed_bottom.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..537
+    comment/line_comment 0..68 "-- Pinned Agda 2.8.0 rejects this module with [UnsolvedConstraints]."
+    space/newline 68..69 "\n"
+    space/newline 69..70 "\n"
+    text/keyword 70..76 "module"
+    space/whitespace 76..77 " "
+    text/name 77..90 "sealed_bottom"
+    space/whitespace 90..91 " "
+    text/keyword 91..96 "where"
+    space/newline 96..97 "\n"
+    space/newline 97..98 "\n"
+    text/keyword 98..102 "open"
+    space/whitespace 102..103 " "
+    text/keyword 103..109 "import"
+    space/whitespace 109..110 " "
+    text/name 110..114 "Agda"
+    text/dot 114..115 "."
+    text/name 115..122 "Builtin"
+    text/dot 122..123 "."
+    text/name 123..131 "Equality"
+    space/newline 131..132 "\n"
+    text/keyword 132..136 "open"
+    space/whitespace 136..137 " "
+    text/keyword 137..143 "import"
+    space/whitespace 143..144 " "
+    text/name 144..148 "Agda"
+    text/dot 148..149 "."
+    text/name 149..156 "Builtin"
+    text/dot 156..157 "."
+    text/name 157..160 "Nat"
+    space/newline 160..161 "\n"
+    space/newline 161..162 "\n"
+    text/keyword 162..166 "data"
+    space/whitespace 166..167 " "
+    text/name 167..170 "\xe2\x8a\xa5"
+    space/whitespace 170..171 " "
+    text/colon 171..172 ":"
+    space/whitespace 172..173 " "
+    text/name 173..176 "Set"
+    space/whitespace 176..177 " "
+    text/keyword 177..182 "where"
+    space/newline 182..183 "\n"
+    space/newline 183..184 "\n"
+    text/keyword 184..190 "opaque"
+    space/newline 190..191 "\n"
+    space/whitespace 191..193 "  "
+    text/name 193..199 "hidden"
+    space/whitespace 199..200 " "
+    text/colon 200..201 ":"
+    space/whitespace 201..202 " "
+    text/name 202..205 "Nat"
+    space/newline 205..206 "\n"
+    space/whitespace 206..208 "  "
+    text/name 208..214 "hidden"
+    space/whitespace 214..215 " "
+    text/equals 215..216 "="
+    space/whitespace 216..217 " "
+    text/decimal 217..218 "2"
+    space/newline 218..219 "\n"
+    space/newline 219..220 "\n"
+    comment/line_comment 220..295 "-- A sealed name is rigid for conversion, but not for unification: treating"
+    space/newline 295..296 "\n"
+    comment/line_comment 296..367 "-- hidden \xe2\x89\x9f 2 as a constructor clash would refute an equation that an"
+    space/newline 367..368 "\n"
+    comment/line_comment 368..394 "-- unfolding block proves."
+    space/newline 394..395 "\n"
+    text/name 395..401 "refute"
+    space/whitespace 401..402 " "
+    text/colon 402..403 ":"
+    space/whitespace 403..404 " "
+    text/name 404..410 "hidden"
+    space/whitespace 410..411 " "
+    text/name 411..414 "\xe2\x89\xa1"
+    space/whitespace 414..415 " "
+    text/decimal 415..416 "2"
+    space/whitespace 416..417 " "
+    text/arrow 417..420 "\xe2\x86\x92"
+    space/whitespace 420..421 " "
+    text/name 421..424 "\xe2\x8a\xa5"
+    space/newline 424..425 "\n"
+    text/name 425..431 "refute"
+    space/whitespace 431..432 " "
+    text/left_paren 432..433 "("
+    text/right_paren 433..434 ")"
+    space/newline 434..435 "\n"
+    space/newline 435..436 "\n"
+    text/keyword 436..442 "opaque"
+    space/newline 442..443 "\n"
+    space/whitespace 443..445 "  "
+    text/keyword 445..454 "unfolding"
+    space/whitespace 454..455 " "
+    text/name 455..461 "hidden"
+    space/newline 461..462 "\n"
+    space/newline 462..463 "\n"
+    space/whitespace 463..465 "  "
+    text/name 465..470 "holds"
+    space/whitespace 470..471 " "
+    text/colon 471..472 ":"
+    space/whitespace 472..473 " "
+    text/name 473..479 "hidden"
+    space/whitespace 479..480 " "
+    text/name 480..483 "\xe2\x89\xa1"
+    space/whitespace 483..484 " "
+    text/decimal 484..485 "2"
+    space/newline 485..486 "\n"
+    space/whitespace 486..488 "  "
+    text/name 488..493 "holds"
+    space/whitespace 493..494 " "
+    text/equals 494..495 "="
+    space/whitespace 495..496 " "
+    text/name 496..500 "refl"
+    space/newline 500..501 "\n"
+    space/newline 501..502 "\n"
+    text/name 502..508 "bottom"
+    space/whitespace 508..509 " "
+    text/colon 509..510 ":"
+    space/whitespace 510..511 " "
+    text/name 511..514 "\xe2\x8a\xa5"
+    space/newline 514..515 "\n"
+    text/name 515..521 "bottom"
+    space/whitespace 521..522 " "
+    text/equals 522..523 "="
+    space/whitespace 523..524 " "
+    text/name 524..530 "refute"
+    space/whitespace 530..531 " "
+    text/name 531..536 "holds"
+    space/newline 536..537 "\n"
+concrete
+  module_header
+    name/ident 77..90
+  open_import anchor 98..102
+    module/ident 110..131
+  open_import anchor 132..136
+    module/ident 144..160
+  data anchor 162..166
+    name 167..170
+    type/ident 173..176
+    constructors
+  block opaque anchor 184..190
+    signature explicit anchor 193..199
+      name 193..199
+      type/ident 202..205
+    clause anchor 208..214
+      lhs/ident 208..214
+      rhs/literal 217..218
+  signature explicit anchor 395..401
+    name 395..401
+    type/arrow 404..424
+      domain/raw_app 404..416
+        argument/ident 404..410
+        argument/ident 411..414
+        argument/literal 415..416
+      codomain/ident 421..424
+  clause anchor 425..431
+    lhs/raw_app 425..434
+      argument/ident 425..431
+      argument/absurd 432..434
+  block opaque anchor 436..442
+    unfolding anchor 445..454
+      name/ident 455..461
+    signature explicit anchor 465..470
+      name 465..470
+      type/raw_app 473..485
+        argument/ident 473..479
+        argument/ident 480..483
+        argument/literal 484..485
+    clause anchor 488..493
+      lhs/ident 488..493
+      rhs/ident 496..500
+  signature explicit anchor 502..508
+    name 502..508
+    type/ident 511..514
+  clause anchor 515..521
+    lhs/ident 515..521
+    rhs/raw_app 524..536
+      argument/ident 524..530
+      argument/ident 531..536

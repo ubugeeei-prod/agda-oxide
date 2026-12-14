@@ -1,0 +1,3 @@
+== features/ch02_core_language/ex09_reject_use_before_declaration.agda
+exit 1
+features/ch02_core_language/ex09_reject_use_before_declaration.agda:12:9: typing: not in scope: late

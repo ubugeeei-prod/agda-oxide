@@ -1,0 +1,18 @@
+== features/ch13_modulesystem/ex19_datatype_object_or_submodule.agda
+exit 0
+agx-ir hir v2
+module ch13_modulesystem.ex19_datatype_object_or_submodule [bytes=484, own=4, checked=4]
+
+data @ch13_modulesystem.ex19_datatype_object_or_submodule.A.D : Set[@lzero] [params=0, indices=0, eta=false, defined=true] {
+  constructors [#ch13_modulesystem.ex19_datatype_object_or_submodule.A.c]
+}
+
+ctor #ch13_modulesystem.ex19_datatype_object_or_submodule.A.c : @ch13_modulesystem.ex19_datatype_object_or_submodule.A.D [data=@ch13_modulesystem.ex19_datatype_object_or_submodule.A.D, ordinal=0, params=0, fields=0]
+
+fn @ch13_modulesystem.ex19_datatype_object_or_submodule.OnlyModule.value : @ch13_modulesystem.ex19_datatype_object_or_submodule.A.D {
+  return #ch13_modulesystem.ex19_datatype_object_or_submodule.A.c
+}
+
+fn @ch13_modulesystem.ex19_datatype_object_or_submodule.OnlyObject.value : @ch13_modulesystem.ex19_datatype_object_or_submodule.A.D {
+  return #ch13_modulesystem.ex19_datatype_object_or_submodule.A.c
+}

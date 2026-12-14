@@ -1,0 +1,146 @@
+== features/ch09_recordtypes/ex02_opened_projections.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..480
+    comment/line_comment 0..36 "-- feature: recordtypes/example pair"
+    space/newline 36..37 "\n"
+    comment/line_comment 37..54 "-- expect: accept"
+    space/newline 54..55 "\n"
+    comment/line_comment 55..135 "-- note: adapted from the Agda user manual (record-types.lagda.rst), MIT license"
+    space/newline 135..136 "\n"
+    comment/line_comment 136..194 "-- note: Copyright (c) 2005-2025 remains with the authors."
+    space/newline 194..195 "\n"
+    text/keyword 195..201 "module"
+    space/whitespace 201..202 " "
+    text/name 202..218 "ch09_recordtypes"
+    text/dot 218..219 "."
+    text/name 219..242 "ex02_opened_projections"
+    space/whitespace 242..243 " "
+    text/keyword 243..248 "where"
+    space/newline 248..249 "\n"
+    space/newline 249..250 "\n"
+    comment/line_comment 250..320 "-- Opening the record module brings the projections into scope without"
+    space/newline 320..321 "\n"
+    comment/line_comment 321..343 "-- the `Pair.` prefix."
+    space/newline 343..344 "\n"
+    space/newline 344..345 "\n"
+    text/keyword 345..351 "record"
+    space/whitespace 351..352 " "
+    text/name 352..356 "Pair"
+    space/whitespace 356..357 " "
+    text/left_paren 357..358 "("
+    text/name 358..359 "A"
+    space/whitespace 359..360 " "
+    text/name 360..361 "B"
+    space/whitespace 361..362 " "
+    text/colon 362..363 ":"
+    space/whitespace 363..364 " "
+    text/name 364..367 "Set"
+    text/right_paren 367..368 ")"
+    space/whitespace 368..369 " "
+    text/colon 369..370 ":"
+    space/whitespace 370..371 " "
+    text/name 371..374 "Set"
+    space/whitespace 374..375 " "
+    text/keyword 375..380 "where"
+    space/newline 380..381 "\n"
+    space/whitespace 381..383 "  "
+    text/keyword 383..388 "field"
+    space/newline 388..389 "\n"
+    space/whitespace 389..393 "    "
+    text/name 393..396 "fst"
+    space/whitespace 396..397 " "
+    text/colon 397..398 ":"
+    space/whitespace 398..399 " "
+    text/name 399..400 "A"
+    space/newline 400..401 "\n"
+    space/whitespace 401..405 "    "
+    text/name 405..408 "snd"
+    space/whitespace 408..409 " "
+    text/colon 409..410 ":"
+    space/whitespace 410..411 " "
+    text/name 411..412 "B"
+    space/newline 412..413 "\n"
+    space/newline 413..414 "\n"
+    text/keyword 414..418 "open"
+    space/whitespace 418..419 " "
+    text/name 419..423 "Pair"
+    space/newline 423..424 "\n"
+    space/newline 424..425 "\n"
+    text/name 425..430 "first"
+    space/whitespace 430..431 " "
+    text/colon 431..432 ":"
+    space/whitespace 432..433 " "
+    text/left_brace 433..434 "{"
+    text/name 434..435 "A"
+    space/whitespace 435..436 " "
+    text/name 436..437 "B"
+    space/whitespace 437..438 " "
+    text/colon 438..439 ":"
+    space/whitespace 439..440 " "
+    text/name 440..443 "Set"
+    text/right_brace 443..444 "}"
+    space/whitespace 444..445 " "
+    text/arrow 445..448 "\xe2\x86\x92"
+    space/whitespace 448..449 " "
+    text/name 449..453 "Pair"
+    space/whitespace 453..454 " "
+    text/name 454..455 "A"
+    space/whitespace 455..456 " "
+    text/name 456..457 "B"
+    space/whitespace 457..458 " "
+    text/arrow 458..461 "\xe2\x86\x92"
+    space/whitespace 461..462 " "
+    text/name 462..463 "A"
+    space/newline 463..464 "\n"
+    text/name 464..469 "first"
+    space/whitespace 469..470 " "
+    text/name 470..471 "p"
+    space/whitespace 471..472 " "
+    text/equals 472..473 "="
+    space/whitespace 473..474 " "
+    text/name 474..477 "fst"
+    space/whitespace 477..478 " "
+    text/name 478..479 "p"
+    space/newline 479..480 "\n"
+concrete
+  module_header
+    name/ident 202..242
+  record anchor 345..351
+    name 352..356
+    binding explicit
+      name 358..359
+      name 360..361
+      type/ident 364..367
+    type/ident 371..374
+    record_body
+      block field anchor 383..388
+        signature explicit anchor 393..396
+          name 393..396
+          type/ident 399..400
+        signature explicit anchor 405..408
+          name 405..408
+          type/ident 411..412
+  open anchor 414..418
+    module/ident 419..423
+  signature explicit anchor 425..430
+    name 425..430
+    type/pi 433..463
+      binding implicit
+        name 434..435
+        name 436..437
+        type/ident 440..443
+      body/arrow 449..463
+        domain/raw_app 449..457
+          argument/ident 449..453
+          argument/ident 454..455
+          argument/ident 456..457
+        codomain/ident 462..463
+  clause anchor 464..469
+    lhs/raw_app 464..471
+      argument/ident 464..469
+      argument/ident 470..471
+    rhs/raw_app 474..479
+      argument/ident 474..477
+      argument/ident 478..479

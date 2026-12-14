@@ -1,0 +1,261 @@
+== features/ch43_sized_types/ex08_size_max.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..510
+    comment/pragma 0..29 "{-# OPTIONS --sized-types #-}"
+    space/newline 29..30 "\n"
+    comment/line_comment 30..62 "-- feature: sized-types/size-max"
+    space/newline 62..63 "\n"
+    comment/line_comment 63..80 "-- expect: accept"
+    space/newline 80..81 "\n"
+    text/keyword 81..87 "module"
+    space/whitespace 87..88 " "
+    text/name 88..104 "ch43_sized_types"
+    text/dot 104..105 "."
+    text/name 105..118 "ex08_size_max"
+    space/whitespace 118..119 " "
+    text/keyword 119..124 "where"
+    space/newline 124..125 "\n"
+    space/newline 125..126 "\n"
+    comment/line_comment 126..198 "-- `_\xe2\x8a\x94\xcb\xa2_` is the least upper bound of two sizes. A binary node's size"
+    space/newline 198..199 "\n"
+    comment/line_comment 199..223 "-- bounds both subtrees."
+    space/newline 223..224 "\n"
+    space/newline 224..225 "\n"
+    text/keyword 225..229 "open"
+    space/whitespace 229..230 " "
+    text/keyword 230..236 "import"
+    space/whitespace 236..237 " "
+    text/name 237..241 "Agda"
+    text/dot 241..242 "."
+    text/name 242..249 "Builtin"
+    text/dot 249..250 "."
+    text/name 250..254 "Size"
+    space/newline 254..255 "\n"
+    space/newline 255..256 "\n"
+    text/keyword 256..260 "data"
+    space/whitespace 260..261 " "
+    text/name 261..265 "Tree"
+    space/whitespace 265..266 " "
+    text/colon 266..267 ":"
+    space/whitespace 267..268 " "
+    text/name 268..272 "Size"
+    space/whitespace 272..273 " "
+    text/arrow 273..276 "\xe2\x86\x92"
+    space/whitespace 276..277 " "
+    text/name 277..280 "Set"
+    space/whitespace 280..281 " "
+    text/keyword 281..286 "where"
+    space/newline 286..287 "\n"
+    space/whitespace 287..289 "  "
+    text/name 289..293 "leaf"
+    space/whitespace 293..294 " "
+    text/colon 294..295 ":"
+    space/whitespace 295..296 " "
+    text/left_brace 296..297 "{"
+    text/name 297..298 "i"
+    space/whitespace 298..299 " "
+    text/colon 299..300 ":"
+    space/whitespace 300..301 " "
+    text/name 301..305 "Size"
+    text/right_brace 305..306 "}"
+    space/whitespace 306..307 " "
+    text/arrow 307..310 "\xe2\x86\x92"
+    space/whitespace 310..311 " "
+    text/name 311..315 "Tree"
+    space/whitespace 315..316 " "
+    text/left_paren 316..317 "("
+    text/name 317..320 "\xe2\x86\x91"
+    space/whitespace 320..321 " "
+    text/name 321..322 "i"
+    text/right_paren 322..323 ")"
+    space/newline 323..324 "\n"
+    space/whitespace 324..326 "  "
+    text/name 326..330 "node"
+    space/whitespace 330..331 " "
+    text/colon 331..332 ":"
+    space/whitespace 332..333 " "
+    text/left_brace 333..334 "{"
+    text/name 334..335 "i"
+    space/whitespace 335..336 " "
+    text/name 336..337 "j"
+    space/whitespace 337..338 " "
+    text/colon 338..339 ":"
+    space/whitespace 339..340 " "
+    text/name 340..344 "Size"
+    text/right_brace 344..345 "}"
+    space/whitespace 345..346 " "
+    text/arrow 346..349 "\xe2\x86\x92"
+    space/whitespace 349..350 " "
+    text/name 350..354 "Tree"
+    space/whitespace 354..355 " "
+    text/name 355..356 "i"
+    space/whitespace 356..357 " "
+    text/arrow 357..360 "\xe2\x86\x92"
+    space/whitespace 360..361 " "
+    text/name 361..365 "Tree"
+    space/whitespace 365..366 " "
+    text/name 366..367 "j"
+    space/whitespace 367..368 " "
+    text/arrow 368..371 "\xe2\x86\x92"
+    space/whitespace 371..372 " "
+    text/name 372..376 "Tree"
+    space/whitespace 376..377 " "
+    text/left_paren 377..378 "("
+    text/name 378..381 "\xe2\x86\x91"
+    space/whitespace 381..382 " "
+    text/left_paren 382..383 "("
+    text/name 383..384 "i"
+    space/whitespace 384..385 " "
+    text/name 385..390 "\xe2\x8a\x94\xcb\xa2"
+    space/whitespace 390..391 " "
+    text/name 391..392 "j"
+    text/right_paren 392..393 ")"
+    text/right_paren 393..394 ")"
+    space/newline 394..395 "\n"
+    space/newline 395..396 "\n"
+    text/name 396..402 "mirror"
+    space/whitespace 402..403 " "
+    text/colon 403..404 ":"
+    space/whitespace 404..405 " "
+    text/left_brace 405..406 "{"
+    text/name 406..407 "i"
+    space/whitespace 407..408 " "
+    text/colon 408..409 ":"
+    space/whitespace 409..410 " "
+    text/name 410..414 "Size"
+    text/right_brace 414..415 "}"
+    space/whitespace 415..416 " "
+    text/arrow 416..419 "\xe2\x86\x92"
+    space/whitespace 419..420 " "
+    text/name 420..424 "Tree"
+    space/whitespace 424..425 " "
+    text/name 425..426 "i"
+    space/whitespace 426..427 " "
+    text/arrow 427..430 "\xe2\x86\x92"
+    space/whitespace 430..431 " "
+    text/name 431..435 "Tree"
+    space/whitespace 435..436 " "
+    text/name 436..437 "i"
+    space/newline 437..438 "\n"
+    text/name 438..444 "mirror"
+    space/whitespace 444..445 " "
+    text/name 445..449 "leaf"
+    space/whitespace 449..456 "       "
+    text/equals 456..457 "="
+    space/whitespace 457..458 " "
+    text/name 458..462 "leaf"
+    space/newline 462..463 "\n"
+    text/name 463..469 "mirror"
+    space/whitespace 469..470 " "
+    text/left_paren 470..471 "("
+    text/name 471..475 "node"
+    space/whitespace 475..476 " "
+    text/name 476..477 "l"
+    space/whitespace 477..478 " "
+    text/name 478..479 "r"
+    text/right_paren 479..480 ")"
+    space/whitespace 480..481 " "
+    text/equals 481..482 "="
+    space/whitespace 482..483 " "
+    text/name 483..487 "node"
+    space/whitespace 487..488 " "
+    text/left_paren 488..489 "("
+    text/name 489..495 "mirror"
+    space/whitespace 495..496 " "
+    text/name 496..497 "r"
+    text/right_paren 497..498 ")"
+    space/whitespace 498..499 " "
+    text/left_paren 499..500 "("
+    text/name 500..506 "mirror"
+    space/whitespace 506..507 " "
+    text/name 507..508 "l"
+    text/right_paren 508..509 ")"
+    space/newline 509..510 "\n"
+concrete
+  preamble
+    pragma anchor 0..29
+  module_header
+    name/ident 88..118
+  open_import anchor 225..229
+    module/ident 237..254
+  data anchor 256..260
+    name 261..265
+    type/arrow 268..280
+      domain/ident 268..272
+      codomain/ident 277..280
+    constructors
+      signature explicit anchor 289..293
+        name 289..293
+        type/pi 296..323
+          binding implicit
+            name 297..298
+            type/ident 301..305
+          body/raw_app 311..323
+            argument/ident 311..315
+            argument/paren 316..323
+              body/raw_app 317..322
+                argument/ident 317..320
+                argument/ident 321..322
+      signature explicit anchor 326..330
+        name 326..330
+        type/pi 333..394
+          binding implicit
+            name 334..335
+            name 336..337
+            type/ident 340..344
+          body/arrow 350..394
+            domain/raw_app 350..356
+              argument/ident 350..354
+              argument/ident 355..356
+            codomain/arrow 361..394
+              domain/raw_app 361..367
+                argument/ident 361..365
+                argument/ident 366..367
+              codomain/raw_app 372..394
+                argument/ident 372..376
+                argument/paren 377..394
+                  body/raw_app 378..393
+                    argument/ident 378..381
+                    argument/paren 382..393
+                      body/raw_app 383..392
+                        argument/ident 383..384
+                        argument/ident 385..390
+                        argument/ident 391..392
+  signature explicit anchor 396..402
+    name 396..402
+    type/pi 405..437
+      binding implicit
+        name 406..407
+        type/ident 410..414
+      body/arrow 420..437
+        domain/raw_app 420..426
+          argument/ident 420..424
+          argument/ident 425..426
+        codomain/raw_app 431..437
+          argument/ident 431..435
+          argument/ident 436..437
+  clause anchor 438..444
+    lhs/raw_app 438..449
+      argument/ident 438..444
+      argument/ident 445..449
+    rhs/ident 458..462
+  clause anchor 463..469
+    lhs/raw_app 463..480
+      argument/ident 463..469
+      argument/paren 470..480
+        body/raw_app 471..479
+          argument/ident 471..475
+          argument/ident 476..477
+          argument/ident 478..479
+    rhs/raw_app 483..509
+      argument/ident 483..487
+      argument/paren 488..498
+        body/raw_app 489..497
+          argument/ident 489..495
+          argument/ident 496..497
+      argument/paren 499..509
+        body/raw_app 500..508
+          argument/ident 500..506
+          argument/ident 507..508

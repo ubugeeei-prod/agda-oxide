@@ -1,0 +1,3 @@
+== features/ch07_function_definitions/ex21_reject_exact_split_violation.agda
+exit 1
+features/ch07_function_definitions/ex21_reject_exact_split_violation.agda:14:1: typing: [CoverageNoExactSplit] Exact splitting is enabled, but the following clauses could not be preserved as definitional equalities in the translation to a case tree\u{A}when checking the definition of max

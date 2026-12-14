@@ -1,0 +1,116 @@
+== features/ch15_syntaxdeclarations/ex09_reject_notation_section.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..408
+    comment/line_comment 0..48 "-- feature: syntax_declarations/full_application"
+    space/newline 48..49 "\n"
+    comment/line_comment 49..66 "-- expect: reject"
+    space/newline 66..67 "\n"
+    comment/line_comment 67..122 "-- agda-error: Could not parse the application _\xe2\x8a\x95 \xe2\x8a\xa4"
+    space/newline 122..123 "\n"
+    text/keyword 123..129 "module"
+    space/whitespace 129..130 " "
+    text/name 130..153 "ch15_syntaxdeclarations"
+    text/dot 153..154 "."
+    text/name 154..182 "ex09_reject_notation_section"
+    space/whitespace 182..183 " "
+    text/keyword 183..188 "where"
+    space/newline 188..189 "\n"
+    space/newline 189..190 "\n"
+    comment/line_comment 190..264 "-- Unlike mixfix operators, syntax cannot be used as a section: `_\xe2\x8a\x95 \xe2\x8a\xa4`"
+    space/newline 264..265 "\n"
+    comment/line_comment 265..286 "-- names no operator."
+    space/newline 286..287 "\n"
+    space/newline 287..288 "\n"
+    text/keyword 288..297 "postulate"
+    space/newline 297..298 "\n"
+    space/whitespace 298..300 "  "
+    text/name 300..303 "\xe2\x8a\xa4"
+    space/whitespace 303..304 " "
+    text/colon 304..305 ":"
+    space/whitespace 305..306 " "
+    text/name 306..309 "Set"
+    space/newline 309..310 "\n"
+    space/whitespace 310..312 "  "
+    text/name 312..316 "plus"
+    space/whitespace 316..317 " "
+    text/colon 317..318 ":"
+    space/whitespace 318..319 " "
+    text/name 319..322 "Set"
+    space/whitespace 322..323 " "
+    text/arrow 323..326 "\xe2\x86\x92"
+    space/whitespace 326..327 " "
+    text/name 327..330 "Set"
+    space/whitespace 330..331 " "
+    text/arrow 331..334 "\xe2\x86\x92"
+    space/whitespace 334..335 " "
+    text/name 335..338 "Set"
+    space/newline 338..339 "\n"
+    space/newline 339..340 "\n"
+    text/keyword 340..346 "syntax"
+    space/whitespace 346..347 " "
+    text/name 347..351 "plus"
+    space/whitespace 351..352 " "
+    text/name 352..353 "a"
+    space/whitespace 353..354 " "
+    text/name 354..355 "b"
+    space/whitespace 355..356 " "
+    text/equals 356..357 "="
+    space/whitespace 357..358 " "
+    text/name 358..359 "a"
+    space/whitespace 359..360 " "
+    text/name 360..363 "\xe2\x8a\x95"
+    space/whitespace 363..364 " "
+    text/name 364..365 "b"
+    space/newline 365..366 "\n"
+    space/newline 366..367 "\n"
+    text/name 367..374 "partial"
+    space/whitespace 374..375 " "
+    text/colon 375..376 ":"
+    space/whitespace 376..377 " "
+    text/name 377..380 "Set"
+    space/whitespace 380..381 " "
+    text/arrow 381..384 "\xe2\x86\x92"
+    space/whitespace 384..385 " "
+    text/name 385..388 "Set"
+    space/newline 388..389 "\n"
+    text/name 389..396 "partial"
+    space/whitespace 396..397 " "
+    text/equals 397..398 "="
+    space/whitespace 398..399 " "
+    text/name 399..403 "_\xe2\x8a\x95"
+    space/whitespace 403..404 " "
+    text/name 404..407 "\xe2\x8a\xa4"
+    space/newline 407..408 "\n"
+concrete
+  module_header
+    name/ident 130..182
+  block postulate anchor 288..297
+    signature explicit anchor 300..303
+      name 300..303
+      type/ident 306..309
+    signature explicit anchor 312..316
+      name 312..316
+      type/arrow 319..338
+        domain/ident 319..322
+        codomain/arrow 327..338
+          domain/ident 327..330
+          codomain/ident 335..338
+  syntax anchor 340..346
+    name 347..351
+    hole 352..353
+    hole 354..355
+    notation 358..359
+    notation 360..363
+    notation 364..365
+  signature explicit anchor 367..374
+    name 367..374
+    type/arrow 377..388
+      domain/ident 377..380
+      codomain/ident 385..388
+  clause anchor 389..396
+    lhs/ident 389..396
+    rhs/raw_app 399..407
+      argument/ident 399..403
+      argument/ident 404..407

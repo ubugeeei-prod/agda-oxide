@@ -1,0 +1,3 @@
+== features/ch04_lambda_abstraction/ex25_reject_absurd_lambda_inhabited.agda
+exit 1
+features/ch04_lambda_abstraction/ex25_reject_absurd_lambda_inhabited.agda:13:14: typing: this pattern is not absurd: the constructor false applies

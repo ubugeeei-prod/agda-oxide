@@ -1,0 +1,6 @@
+== features/ch50_foreign_function_interface/ex02_haskell_handle_type.agda
+exit 0
+agx-ir hir v2
+module ch50_foreign_function_interface.ex02_haskell_handle_type [bytes=459, own=1, checked=1]
+
+axiom @ch50_foreign_function_interface.ex02_haskell_handle_type.FileHandle : Set[@lzero]

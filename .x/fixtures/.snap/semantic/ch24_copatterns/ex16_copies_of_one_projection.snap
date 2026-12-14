@@ -1,0 +1,234 @@
+== features/ch24_copatterns/ex16_copies_of_one_projection.agda
+exit 0
+agx-ir hir v2
+module ch24_copatterns.ex16_copies_of_one_projection [bytes=690, own=10, checked=24]
+
+data @Agda.Builtin.Bool.Bool : Set[@lzero] [params=0, indices=0, eta=false, defined=true] {
+  constructors [#Agda.Builtin.Bool.false, #Agda.Builtin.Bool.true]
+}
+
+ctor #Agda.Builtin.Bool.false : @Agda.Builtin.Bool.Bool [data=@Agda.Builtin.Bool.Bool, ordinal=0, params=0, fields=0]
+
+ctor #Agda.Builtin.Bool.true : @Agda.Builtin.Bool.Bool [data=@Agda.Builtin.Bool.Bool, ordinal=1, params=0, fields=0]
+
+data @Agda.Builtin.Nat.Nat : Set[@lzero] [params=0, indices=0, eta=false, defined=true] {
+  constructors [#Agda.Builtin.Nat.zero, #Agda.Builtin.Nat.suc]
+}
+
+ctor #Agda.Builtin.Nat.zero : @Agda.Builtin.Nat.Nat [data=@Agda.Builtin.Nat.Nat, ordinal=0, params=0, fields=0]
+
+ctor #Agda.Builtin.Nat.suc : (n : @Agda.Builtin.Nat.Nat) → @Agda.Builtin.Nat.Nat [data=@Agda.Builtin.Nat.Nat, ordinal=1, params=0, fields=1]
+
+fn @"Agda.Builtin.Nat._+_" : (_ : @Agda.Builtin.Nat.Nat) → (_ : @Agda.Builtin.Nat.Nat) → @Agda.Builtin.Nat.Nat [builtin=nat-plus] {
+  bind
+  split $0 : @Agda.Builtin.Nat.Nat {
+    | #Agda.Builtin.Nat.zero [ordinal=0, fields=0] → {
+      bind
+      return %0
+    }
+    | #Agda.Builtin.Nat.suc [ordinal=1, fields=1] → {
+      bind = %0
+      bind
+      return #Agda.Builtin.Nat.suc (@"Agda.Builtin.Nat._+_" %1 %0)
+    }
+  }
+}
+
+fn @Agda.Builtin.Nat._-_ : (_ : @Agda.Builtin.Nat.Nat) → (_ : @Agda.Builtin.Nat.Nat) → @Agda.Builtin.Nat.Nat [builtin=nat-minus] {
+  bind
+  bind
+  split $1 : @Agda.Builtin.Nat.Nat {
+    | #Agda.Builtin.Nat.zero [ordinal=0, fields=0] → {
+      return %1
+    }
+    | #Agda.Builtin.Nat.suc [ordinal=1, fields=1] → {
+      bind = %0
+      split $0 : @Agda.Builtin.Nat.Nat {
+        | #Agda.Builtin.Nat.zero [ordinal=0, fields=0] → {
+          return #Agda.Builtin.Nat.zero
+        }
+        | #Agda.Builtin.Nat.suc [ordinal=1, fields=1] → {
+          bind = %0
+          return @Agda.Builtin.Nat._-_ %0 %2
+        }
+      }
+    }
+  }
+}
+
+fn @"Agda.Builtin.Nat._*_" : (_ : @Agda.Builtin.Nat.Nat) → (_ : @Agda.Builtin.Nat.Nat) → @Agda.Builtin.Nat.Nat [builtin=nat-times] {
+  bind
+  split $0 : @Agda.Builtin.Nat.Nat {
+    | #Agda.Builtin.Nat.zero [ordinal=0, fields=0] → {
+      bind
+      return #Agda.Builtin.Nat.zero
+    }
+    | #Agda.Builtin.Nat.suc [ordinal=1, fields=1] → {
+      bind = %0
+      bind
+      return @"Agda.Builtin.Nat._+_" %0 (@"Agda.Builtin.Nat._*_" %1 %0)
+    }
+  }
+}
+
+fn @"Agda.Builtin.Nat._==_" : (_ : @Agda.Builtin.Nat.Nat) → (_ : @Agda.Builtin.Nat.Nat) → @Agda.Builtin.Bool.Bool [builtin=nat-equal] {
+  bind
+  split $0 : @Agda.Builtin.Nat.Nat {
+    | #Agda.Builtin.Nat.zero [ordinal=0, fields=0] → {
+      bind
+      split $1 : @Agda.Builtin.Nat.Nat {
+        | #Agda.Builtin.Nat.zero [ordinal=0, fields=0] → {
+          return #Agda.Builtin.Bool.true
+        }
+        | #Agda.Builtin.Nat.suc [ordinal=1, fields=1] → {
+          bind = %0
+          return #Agda.Builtin.Bool.false
+        }
+      }
+    }
+    | #Agda.Builtin.Nat.suc [ordinal=1, fields=1] → {
+      bind = %0
+      bind
+      split $3 : @Agda.Builtin.Nat.Nat {
+        | #Agda.Builtin.Nat.zero [ordinal=0, fields=0] → {
+          return #Agda.Builtin.Bool.false
+        }
+        | #Agda.Builtin.Nat.suc [ordinal=1, fields=1] → {
+          bind = %0
+          return @"Agda.Builtin.Nat._==_" %3 %0
+        }
+      }
+    }
+  }
+}
+
+fn @"Agda.Builtin.Nat._<_" : (_ : @Agda.Builtin.Nat.Nat) → (_ : @Agda.Builtin.Nat.Nat) → @Agda.Builtin.Bool.Bool [builtin=nat-less] {
+  bind
+  bind
+  split $1 : @Agda.Builtin.Nat.Nat {
+    | #Agda.Builtin.Nat.zero [ordinal=0, fields=0] → {
+      return #Agda.Builtin.Bool.false
+    }
+    | #Agda.Builtin.Nat.suc [ordinal=1, fields=1] → {
+      bind = %0
+      split $0 : @Agda.Builtin.Nat.Nat {
+        | #Agda.Builtin.Nat.zero [ordinal=0, fields=0] → {
+          return #Agda.Builtin.Bool.true
+        }
+        | #Agda.Builtin.Nat.suc [ordinal=1, fields=1] → {
+          bind = %0
+          return @"Agda.Builtin.Nat._<_" %0 %2
+        }
+      }
+    }
+  }
+}
+
+fn @Agda.Builtin.Nat.div-helper : (k : @Agda.Builtin.Nat.Nat) → (m : @Agda.Builtin.Nat.Nat) → (n : @Agda.Builtin.Nat.Nat) → (j : @Agda.Builtin.Nat.Nat) → @Agda.Builtin.Nat.Nat [builtin=nat-div-helper] {
+  bind
+  bind
+  bind
+  split $2 : @Agda.Builtin.Nat.Nat {
+    | #Agda.Builtin.Nat.zero [ordinal=0, fields=0] → {
+      bind
+      return %3
+    }
+    | #Agda.Builtin.Nat.suc [ordinal=1, fields=1] → {
+      bind = %0
+      bind
+      split $5 : @Agda.Builtin.Nat.Nat {
+        | #Agda.Builtin.Nat.zero [ordinal=0, fields=0] → {
+          return @Agda.Builtin.Nat.div-helper (#Agda.Builtin.Nat.suc %5) %4 %1 %4
+        }
+        | #Agda.Builtin.Nat.suc [ordinal=1, fields=1] → {
+          bind = %0
+          return @Agda.Builtin.Nat.div-helper %7 %6 %3 %0
+        }
+      }
+    }
+  }
+}
+
+fn @Agda.Builtin.Nat.mod-helper : (k : @Agda.Builtin.Nat.Nat) → (m : @Agda.Builtin.Nat.Nat) → (n : @Agda.Builtin.Nat.Nat) → (j : @Agda.Builtin.Nat.Nat) → @Agda.Builtin.Nat.Nat [builtin=nat-mod-helper] {
+  bind
+  bind
+  bind
+  split $2 : @Agda.Builtin.Nat.Nat {
+    | #Agda.Builtin.Nat.zero [ordinal=0, fields=0] → {
+      bind
+      return %3
+    }
+    | #Agda.Builtin.Nat.suc [ordinal=1, fields=1] → {
+      bind = %0
+      bind
+      split $5 : @Agda.Builtin.Nat.Nat {
+        | #Agda.Builtin.Nat.zero [ordinal=0, fields=0] → {
+          return @Agda.Builtin.Nat.mod-helper 0 %4 %1 %4
+        }
+        | #Agda.Builtin.Nat.suc [ordinal=1, fields=1] → {
+          bind = %0
+          return @Agda.Builtin.Nat.mod-helper (#Agda.Builtin.Nat.suc %7) %6 %3 %0
+        }
+      }
+    }
+  }
+}
+
+record @ch24_copatterns.ex16_copies_of_one_projection.Base.Box : (X : Set[@lzero]) → (A : Set[@lzero]) → Set[@lzero] [params=2, indices=0, eta=true, defined=true] {
+  constructors [#ch24_copatterns.ex16_copies_of_one_projection.Base.Box.constructor]
+  projections [@ch24_copatterns.ex16_copies_of_one_projection.Base.Box.from]
+  irrelevant [false]
+  positive [true, true]
+}
+
+ctor #ch24_copatterns.ex16_copies_of_one_projection.Base.Box.constructor : {X : Set[@lzero]} → {A : Set[@lzero]} → (from : %0) → @ch24_copatterns.ex16_copies_of_one_projection.Base.Box %2 %1 [data=@ch24_copatterns.ex16_copies_of_one_projection.Base.Box, ordinal=0, params=2, fields=1]
+
+fn @ch24_copatterns.ex16_copies_of_one_projection.Base.Box.from : {X : Set[@lzero]} → {A : Set[@lzero]} → (r : @ch24_copatterns.ex16_copies_of_one_projection.Base.Box %1 %0) → %1 {
+  bind
+  bind
+  bind
+  return %0 .[@ch24_copatterns.ex16_copies_of_one_projection.Base.Box.from, 0]
+}
+
+fn @ch24_copatterns.ex16_copies_of_one_projection.Wrapped.Box : (X : Set[@lzero]) → (A : Set[@lzero]) → Set[@lzero] {
+  bind
+  return @ch24_copatterns.ex16_copies_of_one_projection.Base.Box %0
+}
+
+fn @ch24_copatterns.ex16_copies_of_one_projection.Wrapped.from : {X : Set[@lzero]} → {A : Set[@lzero]} → (r : @ch24_copatterns.ex16_copies_of_one_projection.Base.Box %1 %0) → %1 {
+  bind
+  return @ch24_copatterns.ex16_copies_of_one_projection.Base.Box.from %0
+}
+
+fn @ch24_copatterns.ex16_copies_of_one_projection.Wrapped.carrier : (X : Set[@lzero]) → Set[@lzero] {
+  bind
+  return %0
+}
+
+fn @ch24_copatterns.ex16_copies_of_one_projection.constructor : (X : Set[@lzero]) → (A : Set[@lzero]) → Set[@lzero] {
+  bind
+  return @ch24_copatterns.ex16_copies_of_one_projection.Wrapped.Box %0
+}
+
+fn @ch24_copatterns.ex16_copies_of_one_projection.from : {X : Set[@lzero]} → {A : Set[@lzero]} → (r : @ch24_copatterns.ex16_copies_of_one_projection.Base.Box %1 %0) → %1 {
+  bind
+  return @ch24_copatterns.ex16_copies_of_one_projection.Wrapped.from %0
+}
+
+fn @ch24_copatterns.ex16_copies_of_one_projection.Box : (X : Set[@lzero]) → (A : Set[@lzero]) → Set[@lzero] {
+  bind
+  return @ch24_copatterns.ex16_copies_of_one_projection.Base.Box %0
+}
+
+fn @ch24_copatterns.ex16_copies_of_one_projection.from#2 : {X : Set[@lzero]} → {A : Set[@lzero]} → (r : @ch24_copatterns.ex16_copies_of_one_projection.Base.Box %1 %0) → %1 {
+  bind
+  return @ch24_copatterns.ex16_copies_of_one_projection.Base.Box.from %0
+}
+
+fn @ch24_copatterns.ex16_copies_of_one_projection.get : (X : Set[@lzero]) → (_ : @ch24_copatterns.ex16_copies_of_one_projection.Box %0 @Agda.Builtin.Nat.Nat) → @Agda.Builtin.Nat.Nat {
+  bind
+  bind
+  return @ch24_copatterns.ex16_copies_of_one_projection.from %1 (?0 %1 %0) %0
+}
+
+?0 [token=193, frozen=false, kept=false] = λ (x) → ⟨λ (x) → @Agda.Builtin.Nat.Nat | []⟩

@@ -1,0 +1,154 @@
+== features/ch01_lexical_structure/ex22_layout_blocks.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..701
+    comment/line_comment 0..36 "-- feature: lexical_structure/layout"
+    space/newline 36..37 "\n"
+    comment/line_comment 37..54 "-- expect: accept"
+    space/newline 54..55 "\n"
+    comment/line_comment 55..130 "-- note: adapted from the Agda user manual (lexical-structure), MIT license"
+    space/newline 130..131 "\n"
+    text/keyword 131..137 "module"
+    space/whitespace 137..138 " "
+    text/name 138..160 "ch01_lexical_structure"
+    text/dot 160..161 "."
+    text/name 161..179 "ex22_layout_blocks"
+    space/whitespace 179..180 " "
+    text/keyword 180..185 "where"
+    space/newline 185..186 "\n"
+    space/newline 186..187 "\n"
+    comment/line_comment 187..261 "-- The first token after a layout keyword fixes the block's column; deeper"
+    space/newline 261..262 "\n"
+    comment/line_comment 262..328 "-- lines continue a statement and shallower lines leave the block."
+    space/newline 328..329 "\n"
+    space/newline 329..330 "\n"
+    text/keyword 330..334 "data"
+    space/whitespace 334..335 " "
+    text/name 335..338 "Nat"
+    space/whitespace 338..339 " "
+    text/colon 339..340 ":"
+    space/whitespace 340..341 " "
+    text/name 341..344 "Set"
+    space/whitespace 344..345 " "
+    text/keyword 345..350 "where"
+    space/whitespace 350..351 " "
+    comment/line_comment 351..375 "-- starts a layout block"
+    space/newline 375..376 "\n"
+    space/whitespace 376..380 "    "
+    comment/line_comment 380..406 "-- comments are not tokens"
+    space/newline 406..407 "\n"
+    space/whitespace 407..409 "  "
+    text/name 409..413 "zero"
+    space/whitespace 413..414 " "
+    text/colon 414..415 ":"
+    space/whitespace 415..416 " "
+    text/name 416..419 "Nat"
+    space/whitespace 419..425 "      "
+    comment/line_comment 425..439 "-- statement 1"
+    space/newline 439..440 "\n"
+    space/whitespace 440..442 "  "
+    text/name 442..445 "suc"
+    space/whitespace 445..447 "  "
+    text/colon 447..448 ":"
+    space/whitespace 448..449 " "
+    text/name 449..452 "Nat"
+    space/whitespace 452..453 " "
+    text/arrow 453..456 "\xe2\x86\x92"
+    space/whitespace 456..460 "    "
+    comment/line_comment 460..474 "-- statement 2"
+    space/newline 474..475 "\n"
+    space/whitespace 475..484 "         "
+    text/name 484..487 "Nat"
+    space/whitespace 487..493 "      "
+    comment/line_comment 493..512 "-- also statement 2"
+    space/newline 512..513 "\n"
+    space/newline 513..514 "\n"
+    text/name 514..517 "one"
+    space/whitespace 517..518 " "
+    text/colon 518..519 ":"
+    space/whitespace 519..520 " "
+    text/name 520..523 "Nat"
+    space/whitespace 523..524 " "
+    comment/line_comment 524..551 "-- outside the layout block"
+    space/newline 551..552 "\n"
+    text/name 552..555 "one"
+    space/whitespace 555..556 " "
+    text/equals 556..557 "="
+    space/whitespace 557..558 " "
+    text/name 558..561 "suc"
+    space/whitespace 561..562 " "
+    text/name 562..566 "zero"
+    space/newline 566..567 "\n"
+    space/newline 567..568 "\n"
+    comment/line_comment 568..632 "-- The indentation of the layout keyword itself does not matter."
+    space/newline 632..633 "\n"
+    text/name 633..636 "two"
+    space/whitespace 636..637 " "
+    text/colon 637..638 ":"
+    space/whitespace 638..639 " "
+    text/name 639..642 "Nat"
+    space/newline 642..643 "\n"
+    text/name 643..646 "two"
+    space/whitespace 646..647 " "
+    text/equals 647..648 "="
+    space/whitespace 648..649 " "
+    text/name 649..652 "suc"
+    space/whitespace 652..653 " "
+    text/name 653..656 "one"
+    space/newline 656..657 "\n"
+    space/whitespace 657..664 "       "
+    text/keyword 664..669 "where"
+    space/newline 669..670 "\n"
+    space/whitespace 670..672 "  "
+    text/name 672..678 "unused"
+    space/whitespace 678..679 " "
+    text/colon 679..680 ":"
+    space/whitespace 680..681 " "
+    text/name 681..684 "Nat"
+    space/newline 684..685 "\n"
+    space/whitespace 685..687 "  "
+    text/name 687..693 "unused"
+    space/whitespace 693..694 " "
+    text/equals 694..695 "="
+    space/whitespace 695..696 " "
+    text/name 696..700 "zero"
+    space/newline 700..701 "\n"
+concrete
+  module_header
+    name/ident 138..179
+  data anchor 330..334
+    name 335..338
+    type/ident 341..344
+    constructors
+      signature explicit anchor 409..413
+        name 409..413
+        type/ident 416..419
+      signature explicit anchor 442..445
+        name 442..445
+        type/arrow 449..487
+          domain/ident 449..452
+          codomain/ident 484..487
+  signature explicit anchor 514..517
+    name 514..517
+    type/ident 520..523
+  clause anchor 552..555
+    lhs/ident 552..555
+    rhs/raw_app 558..566
+      argument/ident 558..561
+      argument/ident 562..566
+  signature explicit anchor 633..636
+    name 633..636
+    type/ident 639..642
+  clause anchor 643..646
+    lhs/ident 643..646
+    rhs/raw_app 649..656
+      argument/ident 649..652
+      argument/ident 653..656
+    where
+      signature explicit anchor 672..678
+        name 672..678
+        type/ident 681..684
+      clause anchor 687..693
+        lhs/ident 687..693
+        rhs/ident 696..700

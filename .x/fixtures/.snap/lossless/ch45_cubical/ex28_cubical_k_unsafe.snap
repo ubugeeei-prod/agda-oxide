@@ -1,0 +1,31 @@
+== features/ch45_cubical/ex28_cubical_k_unsafe.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..278
+    comment/pragma 0..41 "{-# OPTIONS --cubical --with-K --safe #-}"
+    space/newline 41..42 "\n"
+    comment/line_comment 42..68 "-- feature: cubical/option"
+    space/newline 68..69 "\n"
+    comment/line_comment 69..86 "-- expect: reject"
+    space/newline 86..87 "\n"
+    comment/line_comment 87..148 "-- agda-error: The --safe mode does not allow OPTIONS pragmas"
+    space/newline 148..149 "\n"
+    text/keyword 149..155 "module"
+    space/whitespace 155..156 " "
+    text/name 156..168 "ch45_cubical"
+    text/dot 168..169 "."
+    text/name 169..190 "ex28_cubical_k_unsafe"
+    space/whitespace 190..191 " "
+    text/keyword 191..196 "where"
+    space/newline 196..197 "\n"
+    space/newline 197..198 "\n"
+    comment/line_comment 198..263 "-- K contradicts univalence, so --safe refuses to combine it with"
+    space/newline 263..264 "\n"
+    comment/line_comment 264..277 "-- --cubical."
+    space/newline 277..278 "\n"
+concrete
+  preamble
+    pragma anchor 0..41
+  module_header
+    name/ident 156..190

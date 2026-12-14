@@ -1,0 +1,46 @@
+== rejected/universes/large_wrapper.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..159
+    comment/line_comment 0..76 "-- Pinned Agda 2.8.0 rejects this module with [ConstructorDoesNotFitInData]."
+    space/newline 76..77 "\n"
+    space/newline 77..78 "\n"
+    text/keyword 78..84 "module"
+    space/whitespace 84..85 " "
+    text/name 85..98 "large_wrapper"
+    space/whitespace 98..99 " "
+    text/keyword 99..104 "where"
+    space/newline 104..105 "\n"
+    space/newline 105..106 "\n"
+    text/keyword 106..112 "record"
+    space/whitespace 112..113 " "
+    text/name 113..120 "Wrapper"
+    space/whitespace 120..121 " "
+    text/colon 121..122 ":"
+    space/whitespace 122..123 " "
+    text/name 123..126 "Set"
+    space/whitespace 126..127 " "
+    text/keyword 127..132 "where"
+    space/newline 132..133 "\n"
+    space/whitespace 133..135 "  "
+    text/keyword 135..140 "field"
+    space/newline 140..141 "\n"
+    space/whitespace 141..145 "    "
+    text/name 145..152 "carrier"
+    space/whitespace 152..153 " "
+    text/colon 153..154 ":"
+    space/whitespace 154..155 " "
+    text/name 155..158 "Set"
+    space/newline 158..159 "\n"
+concrete
+  module_header
+    name/ident 85..98
+  record anchor 106..112
+    name 113..120
+    type/ident 123..126
+    record_body
+      block field anchor 135..140
+        signature explicit anchor 145..152
+          name 145..152
+          type/ident 155..158

@@ -1,0 +1,62 @@
+== features/ch33_safe_agda/ex09_no_universe_check.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..347
+    comment/pragma 0..22 "{-# OPTIONS --safe #-}"
+    space/newline 22..23 "\n"
+    comment/line_comment 23..69 "-- feature: safe_agda/no_universe_check_pragma"
+    space/newline 69..70 "\n"
+    comment/line_comment 70..87 "-- expect: reject"
+    space/newline 87..88 "\n"
+    comment/line_comment 88..154 "-- agda-error: Cannot use NO_UNIVERSE_CHECK pragma with safe flag."
+    space/newline 154..155 "\n"
+    comment/line_comment 155..222 "-- The NO_UNIVERSE_CHECK pragma would let a large type live in Set."
+    space/newline 222..223 "\n"
+    text/keyword 223..229 "module"
+    space/whitespace 229..230 " "
+    text/name 230..244 "ch33_safe_agda"
+    text/dot 244..245 "."
+    text/name 245..267 "ex09_no_universe_check"
+    space/whitespace 267..268 " "
+    text/keyword 268..273 "where"
+    space/newline 273..274 "\n"
+    space/newline 274..275 "\n"
+    comment/pragma 275..300 "{-# NO_UNIVERSE_CHECK #-}"
+    space/newline 300..301 "\n"
+    text/keyword 301..305 "data"
+    space/whitespace 305..306 " "
+    text/name 306..311 "Large"
+    space/whitespace 311..312 " "
+    text/colon 312..313 ":"
+    space/whitespace 313..314 " "
+    text/name 314..317 "Set"
+    space/whitespace 317..318 " "
+    text/keyword 318..323 "where"
+    space/newline 323..324 "\n"
+    space/whitespace 324..326 "  "
+    text/name 326..330 "wrap"
+    space/whitespace 330..331 " "
+    text/colon 331..332 ":"
+    space/whitespace 332..333 " "
+    text/name 333..336 "Set"
+    space/whitespace 336..337 " "
+    text/arrow 337..340 "\xe2\x86\x92"
+    space/whitespace 340..341 " "
+    text/name 341..346 "Large"
+    space/newline 346..347 "\n"
+concrete
+  preamble
+    pragma anchor 0..22
+  module_header
+    name/ident 230..267
+  pragma anchor 275..300
+  data anchor 301..305
+    name 306..311
+    type/ident 314..317
+    constructors
+      signature explicit anchor 326..330
+        name 326..330
+        type/arrow 333..346
+          domain/ident 333..336
+          codomain/ident 341..346

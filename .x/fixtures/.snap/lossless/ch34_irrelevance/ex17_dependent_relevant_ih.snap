@@ -1,0 +1,209 @@
+== features/ch34_irrelevance/ex17_dependent_relevant_ih.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..544
+    comment/line_comment 0..43 "-- feature: irrelevance/dependent_functions"
+    space/newline 43..44 "\n"
+    comment/line_comment 44..61 "-- expect: reject"
+    space/newline 61..62 "\n"
+    comment/line_comment 62..137 "-- agda-error: Variable a is declared irrelevant, so it cannot be used here"
+    space/newline 137..138 "\n"
+    comment/line_comment 138..209 "-- With a relevant induction hypothesis, the irrelevant field cannot be"
+    space/newline 209..210 "\n"
+    comment/line_comment 210..226 "-- passed to it."
+    space/newline 226..227 "\n"
+    text/keyword 227..233 "module"
+    space/whitespace 233..234 " "
+    text/name 234..250 "ch34_irrelevance"
+    text/dot 250..251 "."
+    text/name 251..277 "ex17_dependent_relevant_ih"
+    space/whitespace 277..278 " "
+    text/keyword 278..283 "where"
+    space/newline 283..284 "\n"
+    space/newline 284..285 "\n"
+    text/keyword 285..291 "record"
+    space/whitespace 291..292 " "
+    text/name 292..298 "Squash"
+    space/whitespace 298..299 " "
+    text/left_paren 299..300 "("
+    text/name 300..301 "A"
+    space/whitespace 301..302 " "
+    text/colon 302..303 ":"
+    space/whitespace 303..304 " "
+    text/name 304..307 "Set"
+    text/right_paren 307..308 ")"
+    space/whitespace 308..309 " "
+    text/colon 309..310 ":"
+    space/whitespace 310..311 " "
+    text/name 311..314 "Set"
+    space/whitespace 314..315 " "
+    text/keyword 315..320 "where"
+    space/newline 320..321 "\n"
+    space/whitespace 321..323 "  "
+    text/keyword 323..334 "constructor"
+    space/whitespace 334..335 " "
+    text/name 335..341 "squash"
+    space/newline 341..342 "\n"
+    space/whitespace 342..344 "  "
+    text/keyword 344..349 "field"
+    space/newline 349..350 "\n"
+    space/whitespace 350..354 "    "
+    text/dot 354..355 "."
+    text/name 355..363 "unsquash"
+    space/whitespace 363..364 " "
+    text/colon 364..365 ":"
+    space/whitespace 365..366 " "
+    text/name 366..367 "A"
+    space/newline 367..368 "\n"
+    space/newline 368..369 "\n"
+    text/name 369..380 "elim-Squash"
+    space/whitespace 380..381 " "
+    text/colon 381..382 ":"
+    space/whitespace 382..383 " "
+    text/left_brace 383..384 "{"
+    text/name 384..385 "A"
+    space/whitespace 385..386 " "
+    text/colon 386..387 ":"
+    space/whitespace 387..388 " "
+    text/name 388..391 "Set"
+    text/right_brace 391..392 "}"
+    space/whitespace 392..393 " "
+    text/left_paren 393..394 "("
+    text/name 394..395 "P"
+    space/whitespace 395..396 " "
+    text/colon 396..397 ":"
+    space/whitespace 397..398 " "
+    text/name 398..404 "Squash"
+    space/whitespace 404..405 " "
+    text/name 405..406 "A"
+    space/whitespace 406..407 " "
+    text/arrow 407..410 "\xe2\x86\x92"
+    space/whitespace 410..411 " "
+    text/name 411..414 "Set"
+    text/right_paren 414..415 ")"
+    space/newline 415..416 "\n"
+    space/whitespace 416..430 "              "
+    text/left_paren 430..431 "("
+    text/name 431..433 "ih"
+    space/whitespace 433..434 " "
+    text/colon 434..435 ":"
+    space/whitespace 435..436 " "
+    text/left_paren 436..437 "("
+    text/name 437..438 "a"
+    space/whitespace 438..439 " "
+    text/colon 439..440 ":"
+    space/whitespace 440..441 " "
+    text/name 441..442 "A"
+    text/right_paren 442..443 ")"
+    space/whitespace 443..444 " "
+    text/arrow 444..447 "\xe2\x86\x92"
+    space/whitespace 447..448 " "
+    text/name 448..449 "P"
+    space/whitespace 449..450 " "
+    text/left_paren 450..451 "("
+    text/name 451..457 "squash"
+    space/whitespace 457..458 " "
+    text/name 458..459 "a"
+    text/right_paren 459..460 ")"
+    text/right_paren 460..461 ")"
+    space/whitespace 461..462 " "
+    text/arrow 462..465 "\xe2\x86\x92"
+    space/newline 465..466 "\n"
+    space/whitespace 466..480 "              "
+    text/left_paren 480..481 "("
+    text/name 481..485 "a\xe2\x81\xbb"
+    space/whitespace 485..486 " "
+    text/colon 486..487 ":"
+    space/whitespace 487..488 " "
+    text/name 488..494 "Squash"
+    space/whitespace 494..495 " "
+    text/name 495..496 "A"
+    text/right_paren 496..497 ")"
+    space/whitespace 497..498 " "
+    text/arrow 498..501 "\xe2\x86\x92"
+    space/whitespace 501..502 " "
+    text/name 502..503 "P"
+    space/whitespace 503..504 " "
+    text/name 504..508 "a\xe2\x81\xbb"
+    space/newline 508..509 "\n"
+    text/name 509..520 "elim-Squash"
+    space/whitespace 520..521 " "
+    text/name 521..522 "P"
+    space/whitespace 522..523 " "
+    text/name 523..525 "ih"
+    space/whitespace 525..526 " "
+    text/left_paren 526..527 "("
+    text/name 527..533 "squash"
+    space/whitespace 533..534 " "
+    text/name 534..535 "a"
+    text/right_paren 535..536 ")"
+    space/whitespace 536..537 " "
+    text/equals 537..538 "="
+    space/whitespace 538..539 " "
+    text/name 539..541 "ih"
+    space/whitespace 541..542 " "
+    text/name 542..543 "a"
+    space/newline 543..544 "\n"
+concrete
+  module_header
+    name/ident 234..277
+  record anchor 285..291
+    name 292..298
+    binding explicit
+      name 300..301
+      type/ident 304..307
+    type/ident 311..314
+    record_body
+      record_constructor anchor 323..334
+        name 335..341
+      block field anchor 344..349
+        signature explicit irrelevant anchor 354..355
+          name 355..363
+          type/ident 366..367
+  signature explicit anchor 369..380
+    name 369..380
+    type/pi 383..508
+      binding implicit
+        name 384..385
+        type/ident 388..391
+      binding explicit
+        name 394..395
+        type/arrow 398..414
+          domain/raw_app 398..406
+            argument/ident 398..404
+            argument/ident 405..406
+          codomain/ident 411..414
+      binding explicit
+        name 431..433
+        type/pi 436..460
+          binding explicit
+            name 437..438
+            type/ident 441..442
+          body/raw_app 448..460
+            argument/ident 448..449
+            argument/paren 450..460
+              body/raw_app 451..459
+                argument/ident 451..457
+                argument/ident 458..459
+      body/pi 480..508
+        binding explicit
+          name 481..485
+          type/raw_app 488..496
+            argument/ident 488..494
+            argument/ident 495..496
+        body/raw_app 502..508
+          argument/ident 502..503
+          argument/ident 504..508
+  clause anchor 509..520
+    lhs/raw_app 509..536
+      argument/ident 509..520
+      argument/ident 521..522
+      argument/ident 523..525
+      argument/paren 526..536
+        body/raw_app 527..535
+          argument/ident 527..533
+          argument/ident 534..535
+    rhs/raw_app 539..543
+      argument/ident 539..541
+      argument/ident 542..543

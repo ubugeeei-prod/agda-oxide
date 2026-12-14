@@ -1,0 +1,3 @@
+== features/ch45_cubical/ex50_sub_differs_on_total_face.agda
+exit 1
+features/ch45_cubical/ex50_sub_differs_on_total_face.agda:15:9: typing: Sub lzero Nat i1 (λ _ → 0) !=< Sub lzero Nat i1 u

@@ -1,0 +1,29 @@
+== rejected/options/safe_later_pragma.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..278
+    comment/line_comment 0..63 "-- Pinned Agda 2.8.0 rejects this module with [SafeFlagPragma]."
+    space/newline 63..64 "\n"
+    space/newline 64..65 "\n"
+    comment/pragma 65..101 "{-# OPTIONS --safe --sized-types #-}"
+    space/newline 101..102 "\n"
+    comment/pragma 102..134 "{-# OPTIONS --no-sized-types #-}"
+    space/newline 134..135 "\n"
+    space/newline 135..136 "\n"
+    comment/line_comment 136..210 "-- Each OPTIONS pragma is checked as it is applied, so a later pragma does"
+    space/newline 210..211 "\n"
+    comment/line_comment 211..246 "-- not take back an unsafe setting."
+    space/newline 246..247 "\n"
+    text/keyword 247..253 "module"
+    space/whitespace 253..254 " "
+    text/name 254..271 "safe_later_pragma"
+    space/whitespace 271..272 " "
+    text/keyword 272..277 "where"
+    space/newline 277..278 "\n"
+concrete
+  preamble
+    pragma anchor 65..101
+    pragma anchor 102..134
+  module_header
+    name/ident 254..271

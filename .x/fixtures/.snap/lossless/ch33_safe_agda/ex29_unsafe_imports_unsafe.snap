@@ -1,0 +1,47 @@
+== features/ch33_safe_agda/ex29_unsafe_imports_unsafe.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..257
+    comment/line_comment 0..33 "-- feature: safe_agda/coinfective"
+    space/newline 33..34 "\n"
+    comment/line_comment 34..51 "-- expect: accept"
+    space/newline 51..52 "\n"
+    comment/line_comment 52..125 "-- Without --safe, nothing restricts imports, and postulates are allowed."
+    space/newline 125..126 "\n"
+    text/keyword 126..132 "module"
+    space/whitespace 132..133 " "
+    text/name 133..147 "ch33_safe_agda"
+    text/dot 147..148 "."
+    text/name 148..174 "ex29_unsafe_imports_unsafe"
+    space/whitespace 174..175 " "
+    text/keyword 175..180 "where"
+    space/newline 180..181 "\n"
+    space/newline 181..182 "\n"
+    text/keyword 182..186 "open"
+    space/whitespace 186..187 " "
+    text/keyword 187..193 "import"
+    space/whitespace 193..194 " "
+    text/name 194..208 "ch33_safe_agda"
+    text/dot 208..209 "."
+    text/name 209..227 "ex26_unsafe_helper"
+    space/newline 227..228 "\n"
+    space/newline 228..229 "\n"
+    text/keyword 229..238 "postulate"
+    space/newline 238..239 "\n"
+    space/whitespace 239..241 "  "
+    text/name 241..248 "witness"
+    space/whitespace 248..249 " "
+    text/colon 249..250 ":"
+    space/whitespace 250..251 " "
+    text/name 251..256 "Axiom"
+    space/newline 256..257 "\n"
+concrete
+  module_header
+    name/ident 133..174
+  open_import anchor 182..186
+    module/ident 194..227
+  block postulate anchor 229..238
+    signature explicit anchor 241..248
+      name 241..248
+      type/ident 251..256

@@ -1,0 +1,3 @@
+== features/ch12_postulates/ex02_postulated_assumptions_stuck.agda
+exit 1
+features/ch12_postulates/ex02_postulated_assumptions_stuck.agda:1:1: native: expected a top-level main

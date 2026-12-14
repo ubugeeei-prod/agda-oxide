@@ -1,0 +1,150 @@
+== features/ch45_cubical/ex25_erased_motive_match.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..516
+    comment/pragma 0..35 "{-# OPTIONS --cubical --erasure #-}"
+    space/newline 35..36 "\n"
+    comment/line_comment 36..66 "-- feature: cubical/modalities"
+    space/newline 66..67 "\n"
+    comment/line_comment 67..84 "-- expect: reject"
+    space/newline 84..85 "\n"
+    comment/line_comment 85..167 "-- agda-error: This clause has target type P x which is not usable at the required"
+    space/newline 167..168 "\n"
+    text/keyword 168..174 "module"
+    space/whitespace 174..175 " "
+    text/name 175..187 "ch45_cubical"
+    text/dot 187..188 "."
+    text/name 188..212 "ex25_erased_motive_match"
+    space/whitespace 212..213 " "
+    text/keyword 213..218 "where"
+    space/newline 218..219 "\n"
+    space/newline 219..220 "\n"
+    comment/line_comment 220..289 "-- Indexed matching transports the clause's arguments, so their types"
+    space/newline 289..290 "\n"
+    comment/line_comment 290..356 "-- must be usable as terms. An erased motive cannot appear in that"
+    space/newline 356..357 "\n"
+    comment/line_comment 357..370 "-- transport."
+    space/newline 370..371 "\n"
+    space/newline 371..372 "\n"
+    text/keyword 372..376 "open"
+    space/whitespace 376..377 " "
+    text/keyword 377..383 "import"
+    space/whitespace 383..384 " "
+    text/name 384..396 "ch45_cubical"
+    text/dot 396..397 "."
+    text/name 397..419 "ex22_indexed_transport"
+    space/newline 419..420 "\n"
+    space/newline 420..421 "\n"
+    text/name 421..426 "subst"
+    space/whitespace 426..427 " "
+    text/colon 427..428 ":"
+    space/whitespace 428..429 " "
+    text/left_brace 429..430 "{"
+    text/name 430..431 "A"
+    space/whitespace 431..432 " "
+    text/colon 432..433 ":"
+    space/whitespace 433..434 " "
+    text/name 434..437 "Set"
+    text/right_brace 437..438 "}"
+    space/whitespace 438..439 " "
+    text/left_brace 439..440 "{"
+    text/name 440..441 "x"
+    space/whitespace 441..442 " "
+    text/name 442..443 "y"
+    space/whitespace 443..444 " "
+    text/colon 444..445 ":"
+    space/whitespace 445..446 " "
+    text/name 446..447 "A"
+    text/right_brace 447..448 "}"
+    space/whitespace 448..449 " "
+    text/left_paren 449..450 "("
+    text/at 450..451 "@"
+    text/decimal 451..452 "0"
+    space/whitespace 452..453 " "
+    text/name 453..454 "P"
+    space/whitespace 454..455 " "
+    text/colon 455..456 ":"
+    space/whitespace 456..457 " "
+    text/name 457..458 "A"
+    space/whitespace 458..459 " "
+    text/arrow 459..462 "\xe2\x86\x92"
+    space/whitespace 462..463 " "
+    text/name 463..466 "Set"
+    text/right_paren 466..467 ")"
+    space/whitespace 467..468 " "
+    text/arrow 468..471 "\xe2\x86\x92"
+    space/whitespace 471..472 " "
+    text/name 472..474 "Eq"
+    space/whitespace 474..475 " "
+    text/name 475..476 "x"
+    space/whitespace 476..477 " "
+    text/name 477..478 "y"
+    space/whitespace 478..479 " "
+    text/arrow 479..482 "\xe2\x86\x92"
+    space/whitespace 482..483 " "
+    text/name 483..484 "P"
+    space/whitespace 484..485 " "
+    text/name 485..486 "x"
+    space/whitespace 486..487 " "
+    text/arrow 487..490 "\xe2\x86\x92"
+    space/whitespace 490..491 " "
+    text/name 491..492 "P"
+    space/whitespace 492..493 " "
+    text/name 493..494 "y"
+    space/newline 494..495 "\n"
+    text/name 495..500 "subst"
+    space/whitespace 500..501 " "
+    text/underscore 501..502 "_"
+    space/whitespace 502..503 " "
+    text/name 503..509 "reflEq"
+    space/whitespace 509..510 " "
+    text/name 510..511 "p"
+    space/whitespace 511..512 " "
+    text/equals 512..513 "="
+    space/whitespace 513..514 " "
+    text/name 514..515 "p"
+    space/newline 515..516 "\n"
+concrete
+  preamble
+    pragma anchor 0..35
+  module_header
+    name/ident 175..212
+  open_import anchor 372..376
+    module/ident 384..419
+  signature explicit anchor 421..426
+    name 421..426
+    type/pi 429..494
+      binding implicit
+        name 430..431
+        type/ident 434..437
+      binding implicit
+        name 440..441
+        name 442..443
+        type/ident 446..447
+      binding explicit
+        erasure 450..451
+        quantity 451..452
+        name 453..454
+        type/arrow 457..466
+          domain/ident 457..458
+          codomain/ident 463..466
+      body/arrow 472..494
+        domain/raw_app 472..478
+          argument/ident 472..474
+          argument/ident 475..476
+          argument/ident 477..478
+        codomain/arrow 483..494
+          domain/raw_app 483..486
+            argument/ident 483..484
+            argument/ident 485..486
+          codomain/raw_app 491..494
+            argument/ident 491..492
+            argument/ident 493..494
+  clause anchor 495..500
+    lhs/raw_app 495..511
+      argument/ident 495..500
+      argument/underscore 501..502
+      argument/ident 503..509
+      argument/ident 510..511
+    rhs/ident 514..515

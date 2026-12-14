@@ -1,0 +1,32 @@
+== features/ch31_prop/ex13_squash.agda
+exit 0
+agx-ir hir v2
+module ch31_prop.ex13_squash [bytes=540, own=3, checked=3]
+
+data @ch31_prop.ex13_squash.Squash : {ℓ : @Level} → (A : Set[%0]) → Prop[%1] [params=2, indices=0, eta=false, defined=true] {
+  constructors [#ch31_prop.ex13_squash.squash]
+  positive [true, true]
+}
+
+ctor #ch31_prop.ex13_squash.squash : {ℓ : @Level} → {A : Set[%0]} → (_ : %0) → @ch31_prop.ex13_squash.Squash %2 %1 [data=@ch31_prop.ex13_squash.Squash, ordinal=0, params=2, fields=1]
+
+fn @ch31_prop.ex13_squash.squash-elim : {ℓ₁ : ?0} → {ℓ₂ : ?1 %0} → (A : Set[%1]) → (P : Prop[%1]) → (._ : (_ : %1) → %1) → (._ : @ch31_prop.ex13_squash.Squash (?2 %4 %3 %2 %1) %2) → %2 {
+  bind
+  bind
+  bind
+  bind
+  bind
+  bind
+  split $5 : @ch31_prop.ex13_squash.Squash {
+    | #ch31_prop.ex13_squash.squash [ordinal=0, fields=1] → {
+      bind = %0
+      return %3 %0
+    }
+  }
+}
+
+?0 [token=68, frozen=false, kept=false] = @Level
+
+?1 [token=70, frozen=false, kept=false] = λ (x) → ⟨@Level | []⟩
+
+?2 [token=106, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → %3 | []⟩

@@ -1,0 +1,3 @@
+== features/ch19_built_ins/ex38_reject_io_wrong_kind.agda
+exit 1
+features/ch19_built_ins/ex38_reject_io_wrong_kind.agda:9:1: typing: IO needs a postulate of type Set → Set

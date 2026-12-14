@@ -1,0 +1,48 @@
+== features/ch20_abstractdefinitions/ex06_reject_useless_block.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..382
+    comment/pragma 0..23 "{-# OPTIONS -Werror #-}"
+    space/newline 23..24 "\n"
+    comment/line_comment 24..65 "-- feature: abstract_definitions/synopsis"
+    space/newline 65..66 "\n"
+    comment/line_comment 66..83 "-- expect: reject"
+    space/newline 83..84 "\n"
+    comment/line_comment 84..158 "-- agda-error: Using abstract here has no effect. Abstract applies to only"
+    space/newline 158..159 "\n"
+    text/keyword 159..165 "module"
+    space/whitespace 165..166 " "
+    text/name 166..190 "ch20_abstractdefinitions"
+    text/dot 190..191 "."
+    text/name 191..216 "ex06_reject_useless_block"
+    space/whitespace 216..217 " "
+    text/keyword 217..222 "where"
+    space/newline 222..223 "\n"
+    space/newline 223..224 "\n"
+    comment/line_comment 224..298 "-- Other declarations, such as postulates, cannot be abstract; the keyword"
+    space/newline 298..299 "\n"
+    comment/line_comment 299..351 "-- is ignored with a warning, fatal under `-Werror`."
+    space/newline 351..352 "\n"
+    space/newline 352..353 "\n"
+    text/keyword 353..361 "abstract"
+    space/newline 361..362 "\n"
+    space/whitespace 362..364 "  "
+    text/keyword 364..373 "postulate"
+    space/whitespace 373..374 " "
+    text/name 374..375 "A"
+    space/whitespace 375..376 " "
+    text/colon 376..377 ":"
+    space/whitespace 377..378 " "
+    text/name 378..381 "Set"
+    space/newline 381..382 "\n"
+concrete
+  preamble
+    pragma anchor 0..23
+  module_header
+    name/ident 166..216
+  block abstract anchor 353..361
+    block postulate anchor 364..373
+      signature explicit anchor 374..375
+        name 374..375
+        type/ident 378..381

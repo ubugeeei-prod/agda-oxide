@@ -1,0 +1,60 @@
+== features/ch28_universe_levels/ex22_no_universe_check.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..365
+    comment/line_comment 0..52 "-- feature: universe_levels/no_universe_check_pragma"
+    space/newline 52..53 "\n"
+    comment/line_comment 53..70 "-- expect: accept"
+    space/newline 70..71 "\n"
+    comment/line_comment 71..145 "-- NO_UNIVERSE_CHECK skips the check that constructor arguments fit in the"
+    space/newline 145..146 "\n"
+    comment/line_comment 146..170 "-- data type's universe."
+    space/newline 170..171 "\n"
+    comment/line_comment 171..244 "-- note: adapted from the Agda user manual (universe-levels), MIT license"
+    space/newline 244..245 "\n"
+    text/keyword 245..251 "module"
+    space/whitespace 251..252 " "
+    text/name 252..272 "ch28_universe_levels"
+    text/dot 272..273 "."
+    text/name 273..295 "ex22_no_universe_check"
+    space/whitespace 295..296 " "
+    text/keyword 296..301 "where"
+    space/newline 301..302 "\n"
+    space/newline 302..303 "\n"
+    comment/pragma 303..328 "{-# NO_UNIVERSE_CHECK #-}"
+    space/newline 328..329 "\n"
+    text/keyword 329..333 "data"
+    space/whitespace 333..334 " "
+    text/name 334..335 "U"
+    space/whitespace 335..336 " "
+    text/colon 336..337 ":"
+    space/whitespace 337..338 " "
+    text/name 338..341 "Set"
+    space/whitespace 341..342 " "
+    text/keyword 342..347 "where"
+    space/newline 347..348 "\n"
+    space/whitespace 348..350 "  "
+    text/name 350..352 "el"
+    space/whitespace 352..353 " "
+    text/colon 353..354 ":"
+    space/whitespace 354..355 " "
+    text/name 355..358 "Set"
+    space/whitespace 358..359 " "
+    text/arrow 359..362 "\xe2\x86\x92"
+    space/whitespace 362..363 " "
+    text/name 363..364 "U"
+    space/newline 364..365 "\n"
+concrete
+  module_header
+    name/ident 252..295
+  pragma anchor 303..328
+  data anchor 329..333
+    name 334..335
+    type/ident 338..341
+    constructors
+      signature explicit anchor 350..352
+        name 350..352
+        type/arrow 355..364
+          domain/ident 355..358
+          codomain/ident 363..364

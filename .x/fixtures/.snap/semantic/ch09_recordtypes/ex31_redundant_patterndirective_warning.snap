@@ -1,0 +1,28 @@
+== features/ch09_recordtypes/ex31_redundant_patterndirective_warning.agda
+exit 0
+agx-ir hir v2
+module ch09_recordtypes.ex31_redundant_patterndirective_warning [bytes=458, own=3, checked=6]
+
+data @Agda.Builtin.List.List : {a : @Level} → (A : Set[%0]) → Set[%1] [params=2, indices=0, eta=false, defined=true] {
+  constructors [#"Agda.Builtin.List.[]", #Agda.Builtin.List._∷_]
+  positive [true, true]
+}
+
+ctor #"Agda.Builtin.List.[]" : {a : @Level} → {A : Set[%0]} → @Agda.Builtin.List.List %1 %0 [data=@Agda.Builtin.List.List, ordinal=0, params=2, fields=0]
+
+ctor #Agda.Builtin.List._∷_ : {a : @Level} → {A : Set[%0]} → (x : %0) → (xs : @Agda.Builtin.List.List %2 %1) → @Agda.Builtin.List.List %3 %2 [data=@Agda.Builtin.List.List, ordinal=1, params=2, fields=2]
+
+record @ch09_recordtypes.ex31_redundant_patterndirective_warning.Rose : Set[@lzero] [params=0, indices=0, eta=true, defined=true] {
+  constructors [#ch09_recordtypes.ex31_redundant_patterndirective_warning.Rose.constructor]
+  projections [@ch09_recordtypes.ex31_redundant_patterndirective_warning.Rose.children]
+  irrelevant [false]
+}
+
+ctor #ch09_recordtypes.ex31_redundant_patterndirective_warning.Rose.constructor : (children : @Agda.Builtin.List.List ?0 @ch09_recordtypes.ex31_redundant_patterndirective_warning.Rose) → @ch09_recordtypes.ex31_redundant_patterndirective_warning.Rose [data=@ch09_recordtypes.ex31_redundant_patterndirective_warning.Rose, ordinal=0, params=0, fields=1]
+
+fn @ch09_recordtypes.ex31_redundant_patterndirective_warning.Rose.children : (r : @ch09_recordtypes.ex31_redundant_patterndirective_warning.Rose) → @Agda.Builtin.List.List @lzero @ch09_recordtypes.ex31_redundant_patterndirective_warning.Rose {
+  bind
+  return %0 .[@ch09_recordtypes.ex31_redundant_patterndirective_warning.Rose.children, 0]
+}
+
+?0 [token=57, frozen=false, kept=false] = level[0]

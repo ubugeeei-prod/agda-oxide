@@ -1,0 +1,29 @@
+== features/ch03_function_types/ex11_curried_lambda_notation.agda
+exit 0
+agx-ir hir v2
+module ch03_function_types.ex11_curried_lambda_notation [bytes=470, own=1, checked=3]
+
+data @Agda.Builtin.Equality._≡_ : {a : @Level} → {A : Set[%0]} → (x : %0) → (_ : %1) → Set[%3] [params=3, indices=1, eta=false, defined=true] {
+  constructors [#Agda.Builtin.Equality.refl]
+  positive [true, true, false]
+}
+
+ctor #Agda.Builtin.Equality.refl : {a : @Level} → {A : Set[%0]} → {x : %0} → @Agda.Builtin.Equality._≡_ %2 %1 %0 %0 [data=@Agda.Builtin.Equality._≡_, ordinal=0, params=3, fields=0]
+
+fn @ch03_function_types.ex11_curried_lambda_notation.nested : (A : Set[@lzero]) → (e : %0) → @Agda.Builtin.Equality._≡_ (?0 %1 %0) (?1 %1 %0) (λ (x) → λ (y) → %2) (λ (x) → λ (y) → %2) {
+  bind
+  bind
+  return #Agda.Builtin.Equality.refl
+}
+
+?0 [token=51, frozen=false, kept=false] = λ (x) → ⟨λ (x) → @lzero | []⟩
+
+?1 [token=51, frozen=false, kept=false] = λ (x) → ⟨λ (x) → (x : ?2 %1 %0) → ?3 %2 %1 %0 | []⟩
+
+?2 [token=52, frozen=false, kept=false] = λ (x) → ⟨λ (x) → %1 | []⟩
+
+?3 [token=52, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → (y : ?4 %2 %1 %0) → ?5 %3 %2 %1 %0 | []⟩
+
+?4 [token=55, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → %2 | []⟩
+
+?5 [token=55, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → %3 | []⟩

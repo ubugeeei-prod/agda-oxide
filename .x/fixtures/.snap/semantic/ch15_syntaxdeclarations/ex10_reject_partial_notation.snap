@@ -1,0 +1,3 @@
+== features/ch15_syntaxdeclarations/ex10_reject_partial_notation.agda
+exit 1
+features/ch15_syntaxdeclarations/ex10_reject_partial_notation.agda:17:23: typing: could not parse this operator application

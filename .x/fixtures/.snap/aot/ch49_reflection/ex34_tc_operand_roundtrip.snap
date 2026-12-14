@@ -1,0 +1,3 @@
+== features/ch49_reflection/ex34_tc_operand_roundtrip.agda
+exit 1
+features/ch49_reflection/ex34_tc_operand_roundtrip.agda:1:1: native: expected a top-level main

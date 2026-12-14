@@ -1,0 +1,47 @@
+== features/ch42_coinduction/ex14_eta_pragma_colist.agda
+exit 0
+agx-ir hir v2
+module ch42_coinduction.ex14_eta_pragma_colist [bytes=734, own=7, checked=9]
+
+data @Agda.Builtin.Equality._≡_ : {a : @Level} → {A : Set[%0]} → (x : %0) → (_ : %1) → Set[%3] [params=3, indices=1, eta=false, defined=true] {
+  constructors [#Agda.Builtin.Equality.refl]
+  positive [true, true, false]
+}
+
+ctor #Agda.Builtin.Equality.refl : {a : @Level} → {A : Set[%0]} → {x : %0} → @Agda.Builtin.Equality._≡_ %2 %1 %0 %0 [data=@Agda.Builtin.Equality._≡_, ordinal=0, params=3, fields=0]
+
+data @ch42_coinduction.ex14_eta_pragma_colist.Colist : (A : Set[@lzero]) → Set[@lzero] [params=1, indices=0, eta=false, defined=true] {
+  constructors [#"ch42_coinduction.ex14_eta_pragma_colist.[]", #ch42_coinduction.ex14_eta_pragma_colist._∷_]
+  positive [true]
+}
+
+record @ch42_coinduction.ex14_eta_pragma_colist.∞Colist : (A : Set[@lzero]) → Set[@lzero] [params=1, indices=0, eta=true, defined=true] {
+  constructors [#ch42_coinduction.ex14_eta_pragma_colist.delay]
+  projections [@ch42_coinduction.ex14_eta_pragma_colist.∞Colist.force]
+  irrelevant [false]
+  positive [true]
+}
+
+ctor #"ch42_coinduction.ex14_eta_pragma_colist.[]" : {A : Set[@lzero]} → @ch42_coinduction.ex14_eta_pragma_colist.Colist %0 [data=@ch42_coinduction.ex14_eta_pragma_colist.Colist, ordinal=0, params=1, fields=0]
+
+ctor #ch42_coinduction.ex14_eta_pragma_colist._∷_ : {A : Set[@lzero]} → (_ : %0) → (_ : @ch42_coinduction.ex14_eta_pragma_colist.∞Colist %1) → @ch42_coinduction.ex14_eta_pragma_colist.Colist %2 [data=@ch42_coinduction.ex14_eta_pragma_colist.Colist, ordinal=1, params=1, fields=2]
+
+ctor #ch42_coinduction.ex14_eta_pragma_colist.delay : {A : Set[@lzero]} → (force : @ch42_coinduction.ex14_eta_pragma_colist.Colist %0) → @ch42_coinduction.ex14_eta_pragma_colist.∞Colist %1 [data=@ch42_coinduction.ex14_eta_pragma_colist.∞Colist, ordinal=0, params=1, fields=1]
+
+fn @ch42_coinduction.ex14_eta_pragma_colist.∞Colist.force : {A : Set[@lzero]} → (r : @ch42_coinduction.ex14_eta_pragma_colist.∞Colist %0) → @ch42_coinduction.ex14_eta_pragma_colist.Colist %1 {
+  bind
+  bind
+  return %0 .[@ch42_coinduction.ex14_eta_pragma_colist.∞Colist.force, 0]
+}
+
+fn @ch42_coinduction.ex14_eta_pragma_colist.eta : {A : Set[@lzero]} → (xs : @ch42_coinduction.ex14_eta_pragma_colist.∞Colist %0) → @Agda.Builtin.Equality._≡_ (?0 %1 %0) (?1 %1 %0) %0 (#ch42_coinduction.ex14_eta_pragma_colist.delay (@ch42_coinduction.ex14_eta_pragma_colist.∞Colist.force (?2 %1 %0) %0)) {
+  bind
+  bind
+  return #Agda.Builtin.Equality.refl
+}
+
+?0 [token=155, frozen=false, kept=false] = λ (x) → ⟨λ (x) → @lzero | []⟩
+
+?1 [token=155, frozen=false, kept=false] = λ (x) → ⟨λ (x) → @ch42_coinduction.ex14_eta_pragma_colist.∞Colist %1 | []⟩
+
+?2 [token=162, frozen=false, kept=false] = λ (x) → ⟨λ (x) → %1 | []⟩

@@ -1,0 +1,3 @@
+== rejected/unification/stuck_sum.agda
+exit 1
+rejected/unification/stuck_sum.agda:12:11: typing: cannot decide whether the constructor refl applies: 0 ≟ m + n

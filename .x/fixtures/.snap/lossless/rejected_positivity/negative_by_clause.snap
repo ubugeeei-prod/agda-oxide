@@ -1,0 +1,193 @@
+== rejected/positivity/negative_by_clause.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..458
+    comment/line_comment 0..68 "-- Pinned Agda 2.8.0 rejects this module with [NotStrictlyPositive]."
+    space/newline 68..69 "\n"
+    space/newline 69..70 "\n"
+    comment/pragma 70..104 "{-# OPTIONS --safe --without-K #-}"
+    space/newline 104..105 "\n"
+    text/keyword 105..111 "module"
+    space/whitespace 111..112 " "
+    text/name 112..130 "negative_by_clause"
+    space/whitespace 130..131 " "
+    text/keyword 131..136 "where"
+    space/newline 136..137 "\n"
+    space/newline 137..138 "\n"
+    comment/line_comment 138..211 "-- One clause uses the argument negatively, so the argument is mixed when"
+    space/newline 211..212 "\n"
+    comment/line_comment 212..244 "-- the selector does not reduce."
+    space/newline 244..245 "\n"
+    text/keyword 245..249 "data"
+    space/whitespace 249..250 " "
+    text/name 250..254 "Bool"
+    space/whitespace 254..255 " "
+    text/colon 255..256 ":"
+    space/whitespace 256..257 " "
+    text/name 257..260 "Set"
+    space/whitespace 260..261 " "
+    text/keyword 261..266 "where"
+    space/newline 266..267 "\n"
+    space/whitespace 267..269 "  "
+    text/name 269..273 "true"
+    space/whitespace 273..274 " "
+    text/name 274..279 "false"
+    space/whitespace 279..280 " "
+    text/colon 280..281 ":"
+    space/whitespace 281..282 " "
+    text/name 282..286 "Bool"
+    space/newline 286..287 "\n"
+    space/newline 287..288 "\n"
+    text/keyword 288..292 "data"
+    space/whitespace 292..293 " "
+    text/name 293..296 "Nat"
+    space/whitespace 296..297 " "
+    text/colon 297..298 ":"
+    space/whitespace 298..299 " "
+    text/name 299..302 "Set"
+    space/whitespace 302..303 " "
+    text/keyword 303..308 "where"
+    space/newline 308..309 "\n"
+    space/whitespace 309..311 "  "
+    text/name 311..315 "zero"
+    space/whitespace 315..316 " "
+    text/colon 316..317 ":"
+    space/whitespace 317..318 " "
+    text/name 318..321 "Nat"
+    space/newline 321..322 "\n"
+    space/newline 322..323 "\n"
+    text/name 323..329 "Select"
+    space/whitespace 329..330 " "
+    text/colon 330..331 ":"
+    space/whitespace 331..332 " "
+    text/name 332..336 "Bool"
+    space/whitespace 336..337 " "
+    text/arrow 337..340 "\xe2\x86\x92"
+    space/whitespace 340..341 " "
+    text/name 341..344 "Set"
+    space/whitespace 344..345 " "
+    text/arrow 345..348 "\xe2\x86\x92"
+    space/whitespace 348..349 " "
+    text/name 349..352 "Set"
+    space/newline 352..353 "\n"
+    text/name 353..359 "Select"
+    space/whitespace 359..360 " "
+    text/name 360..364 "true"
+    space/whitespace 364..365 " "
+    text/name 365..366 "X"
+    space/whitespace 366..367 " "
+    text/equals 367..368 "="
+    space/whitespace 368..369 " "
+    text/name 369..370 "X"
+    space/newline 370..371 "\n"
+    text/name 371..377 "Select"
+    space/whitespace 377..378 " "
+    text/name 378..383 "false"
+    space/whitespace 383..384 " "
+    text/name 384..385 "X"
+    space/whitespace 385..386 " "
+    text/equals 386..387 "="
+    space/whitespace 387..388 " "
+    text/name 388..389 "X"
+    space/whitespace 389..390 " "
+    text/arrow 390..393 "\xe2\x86\x92"
+    space/whitespace 393..394 " "
+    text/name 394..397 "Nat"
+    space/newline 397..398 "\n"
+    space/newline 398..399 "\n"
+    text/keyword 399..403 "data"
+    space/whitespace 403..404 " "
+    text/name 404..405 "D"
+    space/whitespace 405..406 " "
+    text/colon 406..407 ":"
+    space/whitespace 407..408 " "
+    text/name 408..411 "Set"
+    space/whitespace 411..412 " "
+    text/keyword 412..417 "where"
+    space/newline 417..418 "\n"
+    space/whitespace 418..420 "  "
+    text/name 420..421 "c"
+    space/whitespace 421..422 " "
+    text/colon 422..423 ":"
+    space/whitespace 423..424 " "
+    text/left_paren 424..425 "("
+    text/left_paren 425..426 "("
+    text/name 426..427 "b"
+    space/whitespace 427..428 " "
+    text/colon 428..429 ":"
+    space/whitespace 429..430 " "
+    text/name 430..434 "Bool"
+    text/right_paren 434..435 ")"
+    space/whitespace 435..436 " "
+    text/arrow 436..439 "\xe2\x86\x92"
+    space/whitespace 439..440 " "
+    text/name 440..446 "Select"
+    space/whitespace 446..447 " "
+    text/name 447..448 "b"
+    space/whitespace 448..449 " "
+    text/name 449..450 "D"
+    text/right_paren 450..451 ")"
+    space/whitespace 451..452 " "
+    text/arrow 452..455 "\xe2\x86\x92"
+    space/whitespace 455..456 " "
+    text/name 456..457 "D"
+    space/newline 457..458 "\n"
+concrete
+  preamble
+    pragma anchor 70..104
+  module_header
+    name/ident 112..130
+  data anchor 245..249
+    name 250..254
+    type/ident 257..260
+    constructors
+      signature explicit anchor 269..273
+        name 269..273
+        name 274..279
+        type/ident 282..286
+  data anchor 288..292
+    name 293..296
+    type/ident 299..302
+    constructors
+      signature explicit anchor 311..315
+        name 311..315
+        type/ident 318..321
+  signature explicit anchor 323..329
+    name 323..329
+    type/arrow 332..352
+      domain/ident 332..336
+      codomain/arrow 341..352
+        domain/ident 341..344
+        codomain/ident 349..352
+  clause anchor 353..359
+    lhs/raw_app 353..366
+      argument/ident 353..359
+      argument/ident 360..364
+      argument/ident 365..366
+    rhs/ident 369..370
+  clause anchor 371..377
+    lhs/raw_app 371..385
+      argument/ident 371..377
+      argument/ident 378..383
+      argument/ident 384..385
+    rhs/arrow 388..397
+      domain/ident 388..389
+      codomain/ident 394..397
+  data anchor 399..403
+    name 404..405
+    type/ident 408..411
+    constructors
+      signature explicit anchor 420..421
+        name 420..421
+        type/arrow 424..457
+          domain/paren 424..451
+            body/pi 425..450
+              binding explicit
+                name 426..427
+                type/ident 430..434
+              body/raw_app 440..450
+                argument/ident 440..446
+                argument/ident 447..448
+                argument/ident 449..450
+          codomain/ident 456..457

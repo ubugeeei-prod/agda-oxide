@@ -1,0 +1,3 @@
+== features/ch30_cumulativity/ex06_nary_cumulative.agda
+exit 1
+features/ch30_cumulativity/ex06_nary_cumulative.agda:1:1: typing: unsupported: option --cumulativity

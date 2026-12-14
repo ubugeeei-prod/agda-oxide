@@ -1,0 +1,79 @@
+== rejected/positivity/double_negation.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..191
+    comment/line_comment 0..68 "-- Pinned Agda 2.8.0 rejects this module with [NotStrictlyPositive]."
+    space/newline 68..69 "\n"
+    space/newline 69..70 "\n"
+    text/keyword 70..76 "module"
+    space/whitespace 76..77 " "
+    text/name 77..92 "double_negation"
+    space/whitespace 92..93 " "
+    text/keyword 93..98 "where"
+    space/newline 98..99 "\n"
+    space/newline 99..100 "\n"
+    text/keyword 100..104 "open"
+    space/whitespace 104..105 " "
+    text/keyword 105..111 "import"
+    space/whitespace 111..112 " "
+    text/name 112..116 "Agda"
+    text/dot 116..117 "."
+    text/name 117..124 "Builtin"
+    text/dot 124..125 "."
+    text/name 125..128 "Nat"
+    space/newline 128..129 "\n"
+    space/newline 129..130 "\n"
+    text/keyword 130..134 "data"
+    space/whitespace 134..135 " "
+    text/name 135..138 "Bad"
+    space/whitespace 138..139 " "
+    text/colon 139..140 ":"
+    space/whitespace 140..141 " "
+    text/name 141..144 "Set"
+    space/whitespace 144..145 " "
+    text/keyword 145..150 "where"
+    space/newline 150..151 "\n"
+    space/whitespace 151..153 "  "
+    text/name 153..156 "bad"
+    space/whitespace 156..157 " "
+    text/colon 157..158 ":"
+    space/whitespace 158..159 " "
+    text/left_paren 159..160 "("
+    text/left_paren 160..161 "("
+    text/name 161..164 "Bad"
+    space/whitespace 164..165 " "
+    text/arrow 165..168 "\xe2\x86\x92"
+    space/whitespace 168..169 " "
+    text/name 169..172 "Nat"
+    text/right_paren 172..173 ")"
+    space/whitespace 173..174 " "
+    text/arrow 174..177 "\xe2\x86\x92"
+    space/whitespace 177..178 " "
+    text/name 178..181 "Nat"
+    text/right_paren 181..182 ")"
+    space/whitespace 182..183 " "
+    text/arrow 183..186 "\xe2\x86\x92"
+    space/whitespace 186..187 " "
+    text/name 187..190 "Bad"
+    space/newline 190..191 "\n"
+concrete
+  module_header
+    name/ident 77..92
+  open_import anchor 100..104
+    module/ident 112..128
+  data anchor 130..134
+    name 135..138
+    type/ident 141..144
+    constructors
+      signature explicit anchor 153..156
+        name 153..156
+        type/arrow 159..190
+          domain/paren 159..182
+            body/arrow 160..181
+              domain/paren 160..173
+                body/arrow 161..172
+                  domain/ident 161..164
+                  codomain/ident 169..172
+              codomain/ident 178..181
+          codomain/ident 187..190

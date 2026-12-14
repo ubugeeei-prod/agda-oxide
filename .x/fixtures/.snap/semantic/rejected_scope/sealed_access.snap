@@ -1,0 +1,3 @@
+== rejected/scope/sealed_access.agda
+exit 1
+rejected/scope/sealed_access.agda:15:8: typing: not in scope: Inner.secret

@@ -1,0 +1,3 @@
+== features/ch05_implicit_arguments/ex20_reject_failing_tacticargument.agda
+exit 1
+features/ch05_implicit_arguments/ex20_reject_failing_tacticargument.agda:20:7: typing: no value for this argument

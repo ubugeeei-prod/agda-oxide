@@ -1,0 +1,50 @@
+== features/ch15_syntaxdeclarations/ex01_binding_notation.agda
+exit 0
+agx-ir hir v2
+module ch15_syntaxdeclarations.ex01_binding_notation [bytes=634, own=6, checked=6]
+
+record @ch15_syntaxdeclarations.ex01_binding_notation.Σ : (A : Set[@lzero]) → (B : (_ : %0) → Set[@lzero]) → Set[@lzero] [params=2, indices=0, eta=true, defined=true] {
+  constructors [#"ch15_syntaxdeclarations.ex01_binding_notation._,_"]
+  projections [@ch15_syntaxdeclarations.ex01_binding_notation.Σ.fst, @ch15_syntaxdeclarations.ex01_binding_notation.Σ.snd]
+  irrelevant [false, false]
+  positive [true, true]
+}
+
+ctor #"ch15_syntaxdeclarations.ex01_binding_notation._,_" : {A : Set[@lzero]} → {B : (_ : %0) → Set[@lzero]} → (fst : %1) → (snd : %1 %0) → @ch15_syntaxdeclarations.ex01_binding_notation.Σ %3 %2 [data=@ch15_syntaxdeclarations.ex01_binding_notation.Σ, ordinal=0, params=2, fields=2]
+
+fn @ch15_syntaxdeclarations.ex01_binding_notation.Σ.fst : {A : Set[@lzero]} → {B : (_ : %0) → Set[@lzero]} → (r : @ch15_syntaxdeclarations.ex01_binding_notation.Σ %1 %0) → %2 {
+  bind
+  bind
+  bind
+  return %0 .[@ch15_syntaxdeclarations.ex01_binding_notation.Σ.fst, 0]
+}
+
+fn @ch15_syntaxdeclarations.ex01_binding_notation.Σ.snd : {A : Set[@lzero]} → {B : (_ : %0) → Set[@lzero]} → (r : @ch15_syntaxdeclarations.ex01_binding_notation.Σ %1 %0) → %1 %0 .[@ch15_syntaxdeclarations.ex01_binding_notation.Σ.fst, 0] {
+  bind
+  bind
+  bind
+  return %0 .[@ch15_syntaxdeclarations.ex01_binding_notation.Σ.snd, 1]
+}
+
+fn @ch15_syntaxdeclarations.ex01_binding_notation.witness : {A : ?0} → {B : ?1 %0} → (_ : @ch15_syntaxdeclarations.ex01_binding_notation.Σ %1 (λ (x) → %1)) → %2 {
+  bind
+  bind
+  bind
+  split $2 : @ch15_syntaxdeclarations.ex01_binding_notation.Σ {
+    | #"ch15_syntaxdeclarations.ex01_binding_notation._,_" [ordinal=0, fields=2] → {
+      bind = %1
+      bind = %1
+      return %1
+    }
+  }
+}
+
+fn @ch15_syntaxdeclarations.ex01_binding_notation.plainName : (A : Set[@lzero]) → (_ : (_ : %0) → Set[@lzero]) → Set[@lzero] {
+  bind
+  bind
+  return @ch15_syntaxdeclarations.ex01_binding_notation.Σ %1 %0
+}
+
+?0 [token=115, frozen=false, kept=false] = Set[level[0]]
+
+?1 [token=117, frozen=false, kept=false] = λ (x) → ⟨Set[@lzero] | []⟩

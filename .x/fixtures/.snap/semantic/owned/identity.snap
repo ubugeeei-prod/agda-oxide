@@ -1,0 +1,16 @@
+== identity.agda
+exit 0
+agx-ir hir v2
+module identity [bytes=194, own=2, checked=2]
+
+fn @identity.identity : {A : Set[@lzero]} → (_ : %0) → %1 {
+  bind
+  bind
+  return %0
+}
+
+fn @identity.dependent-identity : (A : Set[@lzero]) → (_ : %0) → %1 {
+  bind
+  bind
+  return %0
+}

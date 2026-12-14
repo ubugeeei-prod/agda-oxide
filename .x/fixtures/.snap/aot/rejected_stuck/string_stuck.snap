@@ -1,0 +1,3 @@
+== rejected/stuck/string_stuck.agda
+exit 1
+rejected/stuck/string_stuck.agda:9:10: typing: primStringAppend "" s ≡ primStringAppend "" s !=< primStringAppend "" s ≡ s

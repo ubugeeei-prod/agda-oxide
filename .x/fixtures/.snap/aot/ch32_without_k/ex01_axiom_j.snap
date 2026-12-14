@@ -1,0 +1,3 @@
+== features/ch32_without_k/ex01_axiom_j.agda
+exit 1
+features/ch32_without_k/ex01_axiom_j.agda:1:1: native: expected a top-level main

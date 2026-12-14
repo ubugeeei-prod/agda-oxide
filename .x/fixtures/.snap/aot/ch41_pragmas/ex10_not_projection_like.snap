@@ -1,0 +1,3 @@
+== features/ch41_pragmas/ex10_not_projection_like.agda
+exit 1
+features/ch41_pragmas/ex10_not_projection_like.agda:1:1: native: expected a top-level main

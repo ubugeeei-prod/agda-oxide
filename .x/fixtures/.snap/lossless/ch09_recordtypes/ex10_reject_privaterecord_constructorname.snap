@@ -1,0 +1,67 @@
+== features/ch09_recordtypes/ex10_reject_privaterecord_constructorname.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..336
+    comment/line_comment 0..59 "-- feature: recordtypes/records with anonymous constructors"
+    space/newline 59..60 "\n"
+    comment/line_comment 60..77 "-- expect: reject"
+    space/newline 77..78 "\n"
+    comment/line_comment 78..106 "-- agda-error: Not in scope:"
+    space/newline 106..107 "\n"
+    text/keyword 107..113 "module"
+    space/whitespace 113..114 " "
+    text/name 114..130 "ch09_recordtypes"
+    text/dot 130..131 "."
+    text/name 131..172 "ex10_reject_privaterecord_constructorname"
+    space/whitespace 172..173 " "
+    text/keyword 173..178 "where"
+    space/newline 178..179 "\n"
+    space/newline 179..180 "\n"
+    comment/line_comment 180..253 "-- `R.constructor` is only available where the record itself is in scope."
+    space/newline 253..254 "\n"
+    space/newline 254..255 "\n"
+    text/keyword 255..261 "module"
+    space/whitespace 261..262 " "
+    text/name 262..268 "Hidden"
+    space/whitespace 268..269 " "
+    text/keyword 269..274 "where"
+    space/newline 274..275 "\n"
+    space/whitespace 275..277 "  "
+    text/keyword 277..284 "private"
+    space/newline 284..285 "\n"
+    space/whitespace 285..289 "    "
+    text/keyword 289..295 "record"
+    space/whitespace 295..296 " "
+    text/name 296..297 "R"
+    space/whitespace 297..298 " "
+    text/colon 298..299 ":"
+    space/whitespace 299..300 " "
+    text/name 300..303 "Set"
+    space/whitespace 303..304 " "
+    text/keyword 304..309 "where"
+    space/newline 309..310 "\n"
+    space/newline 310..311 "\n"
+    text/name 311..312 "r"
+    space/whitespace 312..313 " "
+    text/equals 313..314 "="
+    space/whitespace 314..315 " "
+    text/name 315..321 "Hidden"
+    text/dot 321..322 "."
+    text/name 322..323 "R"
+    text/dot 323..324 "."
+    text/keyword 324..335 "constructor"
+    space/newline 335..336 "\n"
+concrete
+  module_header
+    name/ident 114..172
+  module anchor 255..261
+    name/ident 262..268
+    block private anchor 277..284
+      record anchor 289..295
+        name 296..297
+        type/ident 300..303
+        record_body
+  clause anchor 311..312
+    lhs/ident 311..312
+    rhs/ident 315..335

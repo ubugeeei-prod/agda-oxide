@@ -1,0 +1,55 @@
+== features/ch33_safe_agda/ex14_experimental_irrelevance.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..335
+    comment/pragma 0..49 "{-# OPTIONS --safe --experimental-irrelevance #-}"
+    space/newline 49..50 "\n"
+    comment/line_comment 50..96 "-- feature: safe_agda/experimental_irrelevance"
+    space/newline 96..97 "\n"
+    comment/line_comment 97..114 "-- expect: reject"
+    space/newline 114..115 "\n"
+    comment/line_comment 115..156 "-- agda-error: --experimental-irrelevance"
+    space/newline 156..157 "\n"
+    comment/line_comment 157..226 "-- --experimental-irrelevance enables potentially unsound irrelevance"
+    space/newline 226..227 "\n"
+    comment/line_comment 227..239 "-- features."
+    space/newline 239..240 "\n"
+    text/keyword 240..246 "module"
+    space/whitespace 246..247 " "
+    text/name 247..261 "ch33_safe_agda"
+    text/dot 261..262 "."
+    text/name 262..291 "ex14_experimental_irrelevance"
+    space/whitespace 291..292 " "
+    text/keyword 292..297 "where"
+    space/newline 297..298 "\n"
+    space/newline 298..299 "\n"
+    text/keyword 299..303 "data"
+    space/whitespace 303..304 " "
+    text/name 304..308 "Unit"
+    space/whitespace 308..309 " "
+    text/colon 309..310 ":"
+    space/whitespace 310..311 " "
+    text/name 311..314 "Set"
+    space/whitespace 314..315 " "
+    text/keyword 315..320 "where"
+    space/newline 320..321 "\n"
+    space/whitespace 321..323 "  "
+    text/name 323..327 "unit"
+    space/whitespace 327..328 " "
+    text/colon 328..329 ":"
+    space/whitespace 329..330 " "
+    text/name 330..334 "Unit"
+    space/newline 334..335 "\n"
+concrete
+  preamble
+    pragma anchor 0..49
+  module_header
+    name/ident 247..291
+  data anchor 299..303
+    name 304..308
+    type/ident 311..314
+    constructors
+      signature explicit anchor 323..327
+        name 323..327
+        type/ident 330..334

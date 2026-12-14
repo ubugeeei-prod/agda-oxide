@@ -1,0 +1,12 @@
+== features/ch46_cubical_compatible/ex03_without_k_library.agda
+exit 0
+agx-ir hir v2
+module ch46_cubical_compatible.ex03_without_k_library [bytes=264, own=3, checked=3]
+
+data @ch46_cubical_compatible.ex03_without_k_library.Colour : Set[@lzero] [params=0, indices=0, eta=false, defined=true] {
+  constructors [#ch46_cubical_compatible.ex03_without_k_library.red, #ch46_cubical_compatible.ex03_without_k_library.green]
+}
+
+ctor #ch46_cubical_compatible.ex03_without_k_library.red : @ch46_cubical_compatible.ex03_without_k_library.Colour [data=@ch46_cubical_compatible.ex03_without_k_library.Colour, ordinal=0, params=0, fields=0]
+
+ctor #ch46_cubical_compatible.ex03_without_k_library.green : @ch46_cubical_compatible.ex03_without_k_library.Colour [data=@ch46_cubical_compatible.ex03_without_k_library.Colour, ordinal=1, params=0, fields=0]

@@ -1,0 +1,3 @@
+== features/ch01_lexical_structure/ex16_string_literals.agda
+exit 1
+features/ch01_lexical_structure/ex16_string_literals.agda:1:1: native: expected a top-level main

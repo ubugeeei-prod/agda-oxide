@@ -1,0 +1,3 @@
+== features/ch20_abstractdefinitions/ex11_child_sees_parent.agda
+exit 1
+features/ch20_abstractdefinitions/ex11_child_sees_parent.agda:1:1: native: expected a top-level main

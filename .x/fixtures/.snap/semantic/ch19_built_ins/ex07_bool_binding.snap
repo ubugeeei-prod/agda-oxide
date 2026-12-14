@@ -1,0 +1,64 @@
+== features/ch19_built_ins/ex07_bool_binding.agda
+exit 0
+agx-ir hir v2
+module ch19_built_ins.ex07_bool_binding [bytes=716, own=10, checked=10]
+
+data @ch19_built_ins.ex07_bool_binding.Bool : Set[@lzero] [params=0, indices=0, eta=false, defined=true] {
+  constructors [#ch19_built_ins.ex07_bool_binding.yes, #ch19_built_ins.ex07_bool_binding.no]
+}
+
+ctor #ch19_built_ins.ex07_bool_binding.yes : @ch19_built_ins.ex07_bool_binding.Bool [data=@ch19_built_ins.ex07_bool_binding.Bool, ordinal=0, params=0, fields=0]
+
+ctor #ch19_built_ins.ex07_bool_binding.no : @ch19_built_ins.ex07_bool_binding.Bool [data=@ch19_built_ins.ex07_bool_binding.Bool, ordinal=1, params=0, fields=0]
+
+data @ch19_built_ins.ex07_bool_binding.Nat : Set[@lzero] [params=0, indices=0, eta=false, defined=true] {
+  constructors [#ch19_built_ins.ex07_bool_binding.zero, #ch19_built_ins.ex07_bool_binding.suc]
+}
+
+ctor #ch19_built_ins.ex07_bool_binding.zero : @ch19_built_ins.ex07_bool_binding.Nat [data=@ch19_built_ins.ex07_bool_binding.Nat, ordinal=0, params=0, fields=0]
+
+ctor #ch19_built_ins.ex07_bool_binding.suc : (_ : @ch19_built_ins.ex07_bool_binding.Nat) → @ch19_built_ins.ex07_bool_binding.Nat [data=@ch19_built_ins.ex07_bool_binding.Nat, ordinal=1, params=0, fields=1]
+
+fn @"ch19_built_ins.ex07_bool_binding._==_" : (_ : @ch19_built_ins.ex07_bool_binding.Nat) → (_ : @ch19_built_ins.ex07_bool_binding.Nat) → @ch19_built_ins.ex07_bool_binding.Bool [builtin=nat-equal] {
+  bind
+  split $0 : @ch19_built_ins.ex07_bool_binding.Nat {
+    | #ch19_built_ins.ex07_bool_binding.zero [ordinal=0, fields=0] → {
+      bind
+      split $1 : @ch19_built_ins.ex07_bool_binding.Nat {
+        | #ch19_built_ins.ex07_bool_binding.zero [ordinal=0, fields=0] → {
+          return #ch19_built_ins.ex07_bool_binding.yes
+        }
+        | #ch19_built_ins.ex07_bool_binding.suc [ordinal=1, fields=1] → {
+          bind = %0
+          return #ch19_built_ins.ex07_bool_binding.no
+        }
+      }
+    }
+    | #ch19_built_ins.ex07_bool_binding.suc [ordinal=1, fields=1] → {
+      bind = %0
+      bind
+      split $3 : @ch19_built_ins.ex07_bool_binding.Nat {
+        | #ch19_built_ins.ex07_bool_binding.zero [ordinal=0, fields=0] → {
+          return #ch19_built_ins.ex07_bool_binding.no
+        }
+        | #ch19_built_ins.ex07_bool_binding.suc [ordinal=1, fields=1] → {
+          bind = %0
+          return @"ch19_built_ins.ex07_bool_binding._==_" %3 %0
+        }
+      }
+    }
+  }
+}
+
+data @ch19_built_ins.ex07_bool_binding._≡_ : {A : Set[@lzero]} → (x : %0) → (_ : %1) → Set[@lzero] [params=2, indices=1, eta=false, defined=true] {
+  constructors [#ch19_built_ins.ex07_bool_binding.refl]
+  positive [true, false]
+}
+
+ctor #ch19_built_ins.ex07_bool_binding.refl : {A : Set[@lzero]} → {x : %0} → @ch19_built_ins.ex07_bool_binding._≡_ %1 %0 %0 [data=@ch19_built_ins.ex07_bool_binding._≡_, ordinal=0, params=2, fields=0]
+
+fn @ch19_built_ins.ex07_bool_binding.fastEquality : @ch19_built_ins.ex07_bool_binding._≡_ ?0 (@"ch19_built_ins.ex07_bool_binding._==_" 123456 123456) #ch19_built_ins.ex07_bool_binding.yes {
+  return #ch19_built_ins.ex07_bool_binding.refl
+}
+
+?0 [token=186, frozen=false, kept=false] = @ch19_built_ins.ex07_bool_binding.Bool

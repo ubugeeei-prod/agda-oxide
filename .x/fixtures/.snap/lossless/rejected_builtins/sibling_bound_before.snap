@@ -1,0 +1,40 @@
+== rejected/builtins/sibling_bound_before.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..365
+    comment/line_comment 0..72 "-- Pinned Agda 2.8.0 rejects this module with [DuplicateBuiltinBinding]."
+    space/newline 72..73 "\n"
+    space/newline 73..74 "\n"
+    text/keyword 74..80 "module"
+    space/whitespace 80..81 " "
+    text/name 81..101 "sibling_bound_before"
+    space/whitespace 101..102 " "
+    text/keyword 102..107 "where"
+    space/newline 107..108 "\n"
+    space/newline 108..109 "\n"
+    comment/line_comment 109..179 "-- Neither module imports the other, but a module checked later in the"
+    space/newline 179..180 "\n"
+    comment/line_comment 180..253 "-- session sees the builtins of those checked before it. Agda reports the"
+    space/newline 253..254 "\n"
+    comment/line_comment 254..315 "-- second binding of NATURAL where siblings.own_nat makes it."
+    space/newline 315..316 "\n"
+    text/keyword 316..322 "import"
+    space/whitespace 322..323 " "
+    text/name 323..331 "siblings"
+    text/dot 331..332 "."
+    text/name 332..340 "uses_nat"
+    space/newline 340..341 "\n"
+    text/keyword 341..347 "import"
+    space/whitespace 347..348 " "
+    text/name 348..356 "siblings"
+    text/dot 356..357 "."
+    text/name 357..364 "own_nat"
+    space/newline 364..365 "\n"
+concrete
+  module_header
+    name/ident 81..101
+  import anchor 316..322
+    module/ident 323..340
+  import anchor 341..347
+    module/ident 348..364

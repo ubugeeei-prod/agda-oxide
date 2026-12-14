@@ -1,0 +1,3 @@
+== features/ch08_datatypes/ex14_reject_index_as_parameter.agda
+exit 1
+features/ch08_datatypes/ex14_reject_index_as_parameter.agda:12:9: typing: a constructor must target its datatype applied to the declared parameters

@@ -1,0 +1,3 @@
+== features/ch45_cubical/ex44_untyped_interval_binder_sort.agda
+exit 1
+features/ch45_cubical/ex44_untyped_interval_binder_sort.agda:15:9: typing: SSet !=< Set

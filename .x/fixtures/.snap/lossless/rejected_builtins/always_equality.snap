@@ -1,0 +1,162 @@
+== rejected/builtins/always_equality.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..407
+    comment/line_comment 0..63 "-- Pinned Agda 2.8.0 rejects this module with [InvalidBuiltin]."
+    space/newline 63..64 "\n"
+    space/newline 64..65 "\n"
+    text/keyword 65..71 "module"
+    space/whitespace 71..72 " "
+    text/name 72..87 "always_equality"
+    space/whitespace 87..88 " "
+    text/keyword 88..93 "where"
+    space/newline 93..94 "\n"
+    space/newline 94..95 "\n"
+    comment/line_comment 95..167 "-- The constructor relates every pair, so this is no equality. Rewriting"
+    space/newline 167..168 "\n"
+    comment/line_comment 168..201 "-- with it must never be reached."
+    space/newline 201..202 "\n"
+    text/keyword 202..206 "open"
+    space/whitespace 206..207 " "
+    text/keyword 207..213 "import"
+    space/whitespace 213..214 " "
+    text/name 214..218 "Agda"
+    text/dot 218..219 "."
+    text/name 219..226 "Builtin"
+    text/dot 226..227 "."
+    text/name 227..231 "Bool"
+    space/newline 231..232 "\n"
+    space/newline 232..233 "\n"
+    text/keyword 233..237 "data"
+    space/whitespace 237..238 " "
+    text/name 238..244 "Always"
+    space/whitespace 244..245 " "
+    text/left_brace 245..246 "{"
+    text/name 246..247 "A"
+    space/whitespace 247..248 " "
+    text/colon 248..249 ":"
+    space/whitespace 249..250 " "
+    text/name 250..253 "Set"
+    text/right_brace 253..254 "}"
+    space/whitespace 254..255 " "
+    text/left_paren 255..256 "("
+    text/name 256..257 "x"
+    space/whitespace 257..258 " "
+    text/colon 258..259 ":"
+    space/whitespace 259..260 " "
+    text/name 260..261 "A"
+    text/right_paren 261..262 ")"
+    space/whitespace 262..263 " "
+    text/colon 263..264 ":"
+    space/whitespace 264..265 " "
+    text/name 265..266 "A"
+    space/whitespace 266..267 " "
+    text/arrow 267..270 "\xe2\x86\x92"
+    space/whitespace 270..271 " "
+    text/name 271..274 "Set"
+    space/whitespace 274..275 " "
+    text/keyword 275..280 "where"
+    space/newline 280..281 "\n"
+    space/whitespace 281..283 "  "
+    text/name 283..289 "always"
+    space/whitespace 289..290 " "
+    text/colon 290..291 ":"
+    space/whitespace 291..292 " "
+    text/left_paren 292..293 "("
+    text/name 293..294 "y"
+    space/whitespace 294..295 " "
+    text/colon 295..296 ":"
+    space/whitespace 296..297 " "
+    text/name 297..298 "A"
+    text/right_paren 298..299 ")"
+    space/whitespace 299..300 " "
+    text/arrow 300..303 "\xe2\x86\x92"
+    space/whitespace 303..304 " "
+    text/name 304..310 "Always"
+    space/whitespace 310..311 " "
+    text/name 311..312 "x"
+    space/whitespace 312..313 " "
+    text/name 313..314 "y"
+    space/newline 314..315 "\n"
+    space/newline 315..316 "\n"
+    comment/pragma 316..347 "{-# BUILTIN EQUALITY Always #-}"
+    space/newline 347..348 "\n"
+    space/newline 348..349 "\n"
+    text/name 349..350 "f"
+    space/whitespace 350..351 " "
+    text/colon 351..352 ":"
+    space/whitespace 352..353 " "
+    text/name 353..357 "Bool"
+    space/whitespace 357..358 " "
+    text/arrow 358..361 "\xe2\x86\x92"
+    space/whitespace 361..362 " "
+    text/name 362..366 "Bool"
+    space/newline 366..367 "\n"
+    text/name 367..368 "f"
+    space/whitespace 368..369 " "
+    text/name 369..370 "x"
+    space/whitespace 370..371 " "
+    text/keyword 371..378 "rewrite"
+    space/whitespace 378..379 " "
+    text/name 379..385 "always"
+    space/whitespace 385..386 " "
+    text/left_brace 386..387 "{"
+    text/name 387..388 "x"
+    space/whitespace 388..389 " "
+    text/equals 389..390 "="
+    space/whitespace 390..391 " "
+    text/name 391..396 "false"
+    text/right_brace 396..397 "}"
+    space/whitespace 397..398 " "
+    text/name 398..402 "true"
+    space/whitespace 402..403 " "
+    text/equals 403..404 "="
+    space/whitespace 404..405 " "
+    text/name 405..406 "x"
+    space/newline 406..407 "\n"
+concrete
+  module_header
+    name/ident 72..87
+  open_import anchor 202..206
+    module/ident 214..231
+  data anchor 233..237
+    name 238..244
+    binding implicit
+      name 246..247
+      type/ident 250..253
+    binding explicit
+      name 256..257
+      type/ident 260..261
+    type/arrow 265..274
+      domain/ident 265..266
+      codomain/ident 271..274
+    constructors
+      signature explicit anchor 283..289
+        name 283..289
+        type/pi 292..314
+          binding explicit
+            name 293..294
+            type/ident 297..298
+          body/raw_app 304..314
+            argument/ident 304..310
+            argument/ident 311..312
+            argument/ident 313..314
+  pragma anchor 316..347
+  signature explicit anchor 349..350
+    name 349..350
+    type/arrow 353..366
+      domain/ident 353..357
+      codomain/ident 362..366
+  clause anchor 367..368
+    lhs/raw_app 367..370
+      argument/ident 367..368
+      argument/ident 369..370
+    rewrite/raw_app 379..402
+      argument/ident 379..385
+      argument/braces 386..397
+        body/named 387..396
+          name 387..388
+          value/ident 391..396
+      argument/ident 398..402
+    rhs/ident 405..406

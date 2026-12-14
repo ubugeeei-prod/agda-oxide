@@ -1,0 +1,77 @@
+== rejected/builtins/duplicate_natural.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..270
+    comment/line_comment 0..72 "-- Pinned Agda 2.8.0 rejects this module with [DuplicateBuiltinBinding]."
+    space/newline 72..73 "\n"
+    space/newline 73..74 "\n"
+    text/keyword 74..80 "module"
+    space/whitespace 80..81 " "
+    text/name 81..98 "duplicate_natural"
+    space/whitespace 98..99 " "
+    text/keyword 99..104 "where"
+    space/newline 104..105 "\n"
+    space/newline 105..106 "\n"
+    comment/line_comment 106..171 "-- Agda.Builtin.Nat already binds NATURAL in this module's scope."
+    space/newline 171..172 "\n"
+    text/keyword 172..176 "open"
+    space/whitespace 176..177 " "
+    text/keyword 177..183 "import"
+    space/whitespace 183..184 " "
+    text/name 184..188 "Agda"
+    text/dot 188..189 "."
+    text/name 189..196 "Builtin"
+    text/dot 196..197 "."
+    text/name 197..200 "Nat"
+    space/newline 200..201 "\n"
+    space/newline 201..202 "\n"
+    text/keyword 202..206 "data"
+    space/whitespace 206..207 " "
+    text/name 207..208 "N"
+    space/whitespace 208..209 " "
+    text/colon 209..210 ":"
+    space/whitespace 210..211 " "
+    text/name 211..214 "Set"
+    space/whitespace 214..215 " "
+    text/keyword 215..220 "where"
+    space/newline 220..221 "\n"
+    space/whitespace 221..223 "  "
+    text/name 223..224 "z"
+    space/whitespace 224..225 " "
+    text/colon 225..226 ":"
+    space/whitespace 226..227 " "
+    text/name 227..228 "N"
+    space/newline 228..229 "\n"
+    space/whitespace 229..231 "  "
+    text/name 231..232 "s"
+    space/whitespace 232..233 " "
+    text/colon 233..234 ":"
+    space/whitespace 234..235 " "
+    text/name 235..236 "N"
+    space/whitespace 236..237 " "
+    text/arrow 237..240 "\xe2\x86\x92"
+    space/whitespace 240..241 " "
+    text/name 241..242 "N"
+    space/newline 242..243 "\n"
+    space/newline 243..244 "\n"
+    comment/pragma 244..269 "{-# BUILTIN NATURAL N #-}"
+    space/newline 269..270 "\n"
+concrete
+  module_header
+    name/ident 81..98
+  open_import anchor 172..176
+    module/ident 184..200
+  data anchor 202..206
+    name 207..208
+    type/ident 211..214
+    constructors
+      signature explicit anchor 223..224
+        name 223..224
+        type/ident 227..228
+      signature explicit anchor 231..232
+        name 231..232
+        type/arrow 235..242
+          domain/ident 235..236
+          codomain/ident 241..242
+  pragma anchor 244..269

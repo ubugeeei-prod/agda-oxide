@@ -1,0 +1,184 @@
+== rejected/metas/inversion_free_argument.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..456
+    comment/line_comment 0..70 "-- Pinned Agda 2.8.0 rejects this module with [UnsolvedMetaVariables]."
+    space/newline 70..71 "\n"
+    space/newline 71..72 "\n"
+    text/keyword 72..78 "module"
+    space/whitespace 78..79 " "
+    text/name 79..102 "inversion_free_argument"
+    space/whitespace 102..103 " "
+    text/keyword 103..108 "where"
+    space/newline 108..109 "\n"
+    space/newline 109..110 "\n"
+    comment/line_comment 110..179 "-- Record 0525: only the successor clause of f returns b, so upstream"
+    space/newline 179..180 "\n"
+    comment/line_comment 180..240 "-- inverts f _ = b to _ := suc _n, and nothing determines n."
+    space/newline 240..241 "\n"
+    space/newline 241..242 "\n"
+    text/keyword 242..246 "open"
+    space/whitespace 246..247 " "
+    text/keyword 247..253 "import"
+    space/whitespace 253..254 " "
+    text/name 254..258 "Agda"
+    text/dot 258..259 "."
+    text/name 259..266 "Builtin"
+    text/dot 266..267 "."
+    text/name 267..270 "Nat"
+    space/whitespace 270..271 " "
+    text/keyword 271..276 "using"
+    space/whitespace 276..277 " "
+    text/left_paren 277..278 "("
+    text/name 278..281 "Nat"
+    text/semicolon 281..282 ";"
+    space/whitespace 282..283 " "
+    text/name 283..287 "zero"
+    text/semicolon 287..288 ";"
+    space/whitespace 288..289 " "
+    text/name 289..292 "suc"
+    text/right_paren 292..293 ")"
+    space/newline 293..294 "\n"
+    text/keyword 294..298 "open"
+    space/whitespace 298..299 " "
+    text/keyword 299..305 "import"
+    space/whitespace 305..306 " "
+    text/name 306..310 "Agda"
+    text/dot 310..311 "."
+    text/name 311..318 "Builtin"
+    text/dot 318..319 "."
+    text/name 319..327 "Equality"
+    space/whitespace 327..328 " "
+    text/keyword 328..333 "using"
+    space/whitespace 333..334 " "
+    text/left_paren 334..335 "("
+    text/name 335..340 "_\xe2\x89\xa1_"
+    text/semicolon 340..341 ";"
+    space/whitespace 341..342 " "
+    text/name 342..346 "refl"
+    text/right_paren 346..347 ")"
+    space/newline 347..348 "\n"
+    space/newline 348..349 "\n"
+    text/keyword 349..353 "data"
+    space/whitespace 353..354 " "
+    text/name 354..359 "Three"
+    space/whitespace 359..360 " "
+    text/colon 360..361 ":"
+    space/whitespace 361..362 " "
+    text/name 362..365 "Set"
+    space/whitespace 365..366 " "
+    text/keyword 366..371 "where"
+    space/newline 371..372 "\n"
+    space/whitespace 372..374 "  "
+    text/name 374..375 "a"
+    space/whitespace 375..376 " "
+    text/name 376..377 "b"
+    space/whitespace 377..378 " "
+    text/name 378..379 "c"
+    space/whitespace 379..380 " "
+    text/colon 380..381 ":"
+    space/whitespace 381..382 " "
+    text/name 382..387 "Three"
+    space/newline 387..388 "\n"
+    space/newline 388..389 "\n"
+    text/name 389..390 "f"
+    space/whitespace 390..391 " "
+    text/colon 391..392 ":"
+    space/whitespace 392..393 " "
+    text/name 393..396 "Nat"
+    space/whitespace 396..397 " "
+    text/arrow 397..400 "\xe2\x86\x92"
+    space/whitespace 400..401 " "
+    text/name 401..406 "Three"
+    space/newline 406..407 "\n"
+    text/name 407..408 "f"
+    space/whitespace 408..409 " "
+    text/name 409..413 "zero"
+    space/whitespace 413..414 " "
+    text/equals 414..415 "="
+    space/whitespace 415..416 " "
+    text/name 416..417 "a"
+    space/newline 417..418 "\n"
+    text/name 418..419 "f"
+    space/whitespace 419..420 " "
+    text/left_paren 420..421 "("
+    text/name 421..424 "suc"
+    space/whitespace 424..425 " "
+    text/name 425..426 "n"
+    text/right_paren 426..427 ")"
+    space/whitespace 427..428 " "
+    text/equals 428..429 "="
+    space/whitespace 429..430 " "
+    text/name 430..431 "b"
+    space/newline 431..432 "\n"
+    space/newline 432..433 "\n"
+    text/name 433..434 "x"
+    space/whitespace 434..435 " "
+    text/colon 435..436 ":"
+    space/whitespace 436..437 " "
+    text/name 437..438 "f"
+    space/whitespace 438..439 " "
+    text/underscore 439..440 "_"
+    space/whitespace 440..441 " "
+    text/name 441..444 "\xe2\x89\xa1"
+    space/whitespace 444..445 " "
+    text/name 445..446 "b"
+    space/newline 446..447 "\n"
+    text/name 447..448 "x"
+    space/whitespace 448..449 " "
+    text/equals 449..450 "="
+    space/whitespace 450..451 " "
+    text/name 451..455 "refl"
+    space/newline 455..456 "\n"
+concrete
+  module_header
+    name/ident 79..102
+  open_import anchor 242..246
+    module/ident 254..270
+    using
+      name 278..281
+      name 283..287
+      name 289..292
+  open_import anchor 294..298
+    module/ident 306..327
+    using
+      name 335..340
+      name 342..346
+  data anchor 349..353
+    name 354..359
+    type/ident 362..365
+    constructors
+      signature explicit anchor 374..375
+        name 374..375
+        name 376..377
+        name 378..379
+        type/ident 382..387
+  signature explicit anchor 389..390
+    name 389..390
+    type/arrow 393..406
+      domain/ident 393..396
+      codomain/ident 401..406
+  clause anchor 407..408
+    lhs/raw_app 407..413
+      argument/ident 407..408
+      argument/ident 409..413
+    rhs/ident 416..417
+  clause anchor 418..419
+    lhs/raw_app 418..427
+      argument/ident 418..419
+      argument/paren 420..427
+        body/raw_app 421..426
+          argument/ident 421..424
+          argument/ident 425..426
+    rhs/ident 430..431
+  signature explicit anchor 433..434
+    name 433..434
+    type/raw_app 437..446
+      argument/ident 437..438
+      argument/underscore 439..440
+      argument/ident 441..444
+      argument/ident 445..446
+  clause anchor 447..448
+    lhs/ident 447..448
+    rhs/ident 451..455

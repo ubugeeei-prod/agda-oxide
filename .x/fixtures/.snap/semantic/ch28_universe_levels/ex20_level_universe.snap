@@ -1,0 +1,14 @@
+== features/ch28_universe_levels/ex20_level_universe.agda
+exit 0
+agx-ir hir v2
+module ch28_universe_levels.ex20_level_universe [bytes=369, own=2, checked=2]
+
+fn @ch28_universe_levels.ex20_level_universe.twice : (_ : @Level) → @Level {
+  bind
+  return @_⊔_ %0 %0
+}
+
+fn @ch28_universe_levels.ex20_level_universe.U : (l : @Level) → Set[@lsuc (@ch28_universe_levels.ex20_level_universe.twice %0)] {
+  bind
+  return Set[@ch28_universe_levels.ex20_level_universe.twice %0]
+}

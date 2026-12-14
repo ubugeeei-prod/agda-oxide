@@ -1,0 +1,184 @@
+== features/ch43_sized_types/ex13_infinite_size.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..569
+    comment/pragma 0..29 "{-# OPTIONS --sized-types #-}"
+    space/newline 29..30 "\n"
+    comment/line_comment 30..67 "-- feature: sized-types/size-infinity"
+    space/newline 67..68 "\n"
+    comment/line_comment 68..85 "-- expect: accept"
+    space/newline 85..86 "\n"
+    comment/line_comment 86..155 "-- note: adapted from the Agda user manual (sized-types), MIT license"
+    space/newline 155..156 "\n"
+    text/keyword 156..162 "module"
+    space/whitespace 162..163 " "
+    text/name 163..179 "ch43_sized_types"
+    text/dot 179..180 "."
+    text/name 180..198 "ex13_infinite_size"
+    space/whitespace 198..199 " "
+    text/keyword 199..204 "where"
+    space/newline 204..205 "\n"
+    space/newline 205..206 "\n"
+    comment/line_comment 206..275 "-- An ordinary list has no size, so membership asks for a language of"
+    space/newline 275..276 "\n"
+    comment/line_comment 276..321 "-- size \xe2\x88\x9e, which is defined to every depth."
+    space/newline 321..322 "\n"
+    space/newline 322..323 "\n"
+    text/keyword 323..327 "open"
+    space/whitespace 327..328 " "
+    text/keyword 328..334 "import"
+    space/whitespace 334..335 " "
+    text/name 335..339 "Agda"
+    text/dot 339..340 "."
+    text/name 340..347 "Builtin"
+    text/dot 347..348 "."
+    text/name 348..352 "Size"
+    space/newline 352..353 "\n"
+    text/keyword 353..357 "open"
+    space/whitespace 357..358 " "
+    text/keyword 358..364 "import"
+    space/whitespace 364..365 " "
+    text/name 365..369 "Agda"
+    text/dot 369..370 "."
+    text/name 370..377 "Builtin"
+    text/dot 377..378 "."
+    text/name 378..382 "Bool"
+    space/newline 382..383 "\n"
+    text/keyword 383..387 "open"
+    space/whitespace 387..388 " "
+    text/keyword 388..394 "import"
+    space/whitespace 394..395 " "
+    text/name 395..399 "Agda"
+    text/dot 399..400 "."
+    text/name 400..407 "Builtin"
+    text/dot 407..408 "."
+    text/name 408..412 "List"
+    space/newline 412..413 "\n"
+    text/keyword 413..417 "open"
+    space/whitespace 417..418 " "
+    text/keyword 418..424 "import"
+    space/whitespace 424..425 " "
+    text/name 425..441 "ch43_sized_types"
+    text/dot 441..442 "."
+    text/name 442..462 "ex11_sized_languages"
+    space/newline 462..463 "\n"
+    space/newline 463..464 "\n"
+    text/name 464..469 "_\xe2\x88\x88_"
+    space/whitespace 469..470 " "
+    text/colon 470..471 ":"
+    space/whitespace 471..472 " "
+    text/left_brace 472..473 "{"
+    text/name 473..474 "A"
+    space/whitespace 474..475 " "
+    text/colon 475..476 ":"
+    space/whitespace 476..477 " "
+    text/name 477..480 "Set"
+    text/right_brace 480..481 "}"
+    space/whitespace 481..482 " "
+    text/arrow 482..485 "\xe2\x86\x92"
+    space/whitespace 485..486 " "
+    text/name 486..490 "List"
+    space/whitespace 490..491 " "
+    text/name 491..492 "A"
+    space/whitespace 492..493 " "
+    text/arrow 493..496 "\xe2\x86\x92"
+    space/whitespace 496..497 " "
+    text/name 497..501 "Lang"
+    space/whitespace 501..502 " "
+    text/name 502..505 "\xe2\x88\x9e"
+    space/whitespace 505..506 " "
+    text/name 506..507 "A"
+    space/whitespace 507..508 " "
+    text/arrow 508..511 "\xe2\x86\x92"
+    space/whitespace 511..512 " "
+    text/name 512..516 "Bool"
+    space/newline 516..517 "\n"
+    text/name 517..519 "[]"
+    space/whitespace 519..525 "      "
+    text/name 525..528 "\xe2\x88\x88"
+    space/whitespace 528..529 " "
+    text/name 529..530 "a"
+    space/whitespace 530..531 " "
+    text/equals 531..532 "="
+    space/whitespace 532..533 " "
+    text/name 533..535 "\xce\xbd"
+    space/whitespace 535..536 " "
+    text/name 536..537 "a"
+    space/newline 537..538 "\n"
+    text/left_paren 538..539 "("
+    text/name 539..540 "x"
+    space/whitespace 540..541 " "
+    text/name 541..544 "\xe2\x88\xb7"
+    space/whitespace 544..545 " "
+    text/name 545..546 "w"
+    text/right_paren 546..547 ")"
+    space/whitespace 547..548 " "
+    text/name 548..551 "\xe2\x88\x88"
+    space/whitespace 551..552 " "
+    text/name 552..553 "a"
+    space/whitespace 553..554 " "
+    text/equals 554..555 "="
+    space/whitespace 555..556 " "
+    text/name 556..557 "w"
+    space/whitespace 557..558 " "
+    text/name 558..561 "\xe2\x88\x88"
+    space/whitespace 561..562 " "
+    text/name 562..564 "\xce\xb4"
+    space/whitespace 564..565 " "
+    text/name 565..566 "a"
+    space/whitespace 566..567 " "
+    text/name 567..568 "x"
+    space/newline 568..569 "\n"
+concrete
+  preamble
+    pragma anchor 0..29
+  module_header
+    name/ident 163..198
+  open_import anchor 323..327
+    module/ident 335..352
+  open_import anchor 353..357
+    module/ident 365..382
+  open_import anchor 383..387
+    module/ident 395..412
+  open_import anchor 413..417
+    module/ident 425..462
+  signature explicit anchor 464..469
+    name 464..469
+    type/pi 472..516
+      binding implicit
+        name 473..474
+        type/ident 477..480
+      body/arrow 486..516
+        domain/raw_app 486..492
+          argument/ident 486..490
+          argument/ident 491..492
+        codomain/arrow 497..516
+          domain/raw_app 497..507
+            argument/ident 497..501
+            argument/ident 502..505
+            argument/ident 506..507
+          codomain/ident 512..516
+  clause anchor 517..519
+    lhs/raw_app 517..530
+      argument/ident 517..519
+      argument/ident 525..528
+      argument/ident 529..530
+    rhs/raw_app 533..537
+      argument/ident 533..535
+      argument/ident 536..537
+  clause anchor 538..539
+    lhs/raw_app 538..553
+      argument/paren 538..547
+        body/raw_app 539..546
+          argument/ident 539..540
+          argument/ident 541..544
+          argument/ident 545..546
+      argument/ident 548..551
+      argument/ident 552..553
+    rhs/raw_app 556..568
+      argument/ident 556..557
+      argument/ident 558..561
+      argument/ident 562..564
+      argument/ident 565..566
+      argument/ident 567..568

@@ -1,0 +1,287 @@
+== features/ch09_recordtypes/ex18_matching_on_records.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..723
+    comment/line_comment 0..49 "-- feature: recordtypes/decomposing record values"
+    space/newline 49..50 "\n"
+    comment/line_comment 50..67 "-- expect: accept"
+    space/newline 67..68 "\n"
+    comment/line_comment 68..148 "-- note: adapted from the Agda user manual (record-types.lagda.rst), MIT license"
+    space/newline 148..149 "\n"
+    comment/line_comment 149..207 "-- note: Copyright (c) 2005-2025 remains with the authors."
+    space/newline 207..208 "\n"
+    text/keyword 208..214 "module"
+    space/whitespace 214..215 " "
+    text/name 215..231 "ch09_recordtypes"
+    text/dot 231..232 "."
+    text/name 232..256 "ex18_matching_on_records"
+    space/whitespace 256..257 " "
+    text/keyword 257..262 "where"
+    space/newline 262..263 "\n"
+    space/newline 263..264 "\n"
+    comment/line_comment 264..336 "-- Inductive records can be matched by constructor, by a let binding, or"
+    space/newline 336..337 "\n"
+    comment/line_comment 337..381 "-- by a record expression used as a pattern."
+    space/newline 381..382 "\n"
+    space/newline 382..383 "\n"
+    text/keyword 383..387 "open"
+    space/whitespace 387..388 " "
+    text/keyword 388..394 "import"
+    space/whitespace 394..395 " "
+    text/name 395..399 "Agda"
+    text/dot 399..400 "."
+    text/name 400..407 "Builtin"
+    text/dot 407..408 "."
+    text/name 408..411 "Nat"
+    space/newline 411..412 "\n"
+    space/newline 412..413 "\n"
+    text/keyword 413..419 "record"
+    space/whitespace 419..420 " "
+    text/name 420..424 "Pair"
+    space/whitespace 424..425 " "
+    text/left_paren 425..426 "("
+    text/name 426..427 "A"
+    space/whitespace 427..428 " "
+    text/name 428..429 "B"
+    space/whitespace 429..430 " "
+    text/colon 430..431 ":"
+    space/whitespace 431..432 " "
+    text/name 432..435 "Set"
+    text/right_paren 435..436 ")"
+    space/whitespace 436..437 " "
+    text/colon 437..438 ":"
+    space/whitespace 438..439 " "
+    text/name 439..442 "Set"
+    space/whitespace 442..443 " "
+    text/keyword 443..448 "where"
+    space/newline 448..449 "\n"
+    space/whitespace 449..451 "  "
+    text/keyword 451..462 "constructor"
+    space/whitespace 462..463 " "
+    text/name 463..466 "_,_"
+    space/newline 466..467 "\n"
+    space/whitespace 467..469 "  "
+    text/keyword 469..474 "field"
+    space/newline 474..475 "\n"
+    space/whitespace 475..479 "    "
+    text/name 479..482 "fst"
+    space/whitespace 482..483 " "
+    text/colon 483..484 ":"
+    space/whitespace 484..485 " "
+    text/name 485..486 "A"
+    space/newline 486..487 "\n"
+    space/whitespace 487..491 "    "
+    text/name 491..494 "snd"
+    space/whitespace 494..495 " "
+    text/colon 495..496 ":"
+    space/whitespace 496..497 " "
+    text/name 497..498 "B"
+    space/newline 498..499 "\n"
+    space/newline 499..500 "\n"
+    text/name 500..509 "sum-match"
+    space/whitespace 509..510 " "
+    text/colon 510..511 ":"
+    space/whitespace 511..512 " "
+    text/name 512..516 "Pair"
+    space/whitespace 516..517 " "
+    text/name 517..520 "Nat"
+    space/whitespace 520..521 " "
+    text/name 521..524 "Nat"
+    space/whitespace 524..525 " "
+    text/arrow 525..528 "\xe2\x86\x92"
+    space/whitespace 528..529 " "
+    text/name 529..532 "Nat"
+    space/newline 532..533 "\n"
+    text/name 533..542 "sum-match"
+    space/whitespace 542..543 " "
+    text/left_paren 543..544 "("
+    text/name 544..545 "x"
+    space/whitespace 545..546 " "
+    text/name 546..547 ","
+    space/whitespace 547..548 " "
+    text/name 548..549 "y"
+    text/right_paren 549..550 ")"
+    space/whitespace 550..551 " "
+    text/equals 551..552 "="
+    space/whitespace 552..553 " "
+    text/name 553..554 "x"
+    space/whitespace 554..555 " "
+    text/name 555..556 "+"
+    space/whitespace 556..557 " "
+    text/name 557..558 "y"
+    space/newline 558..559 "\n"
+    space/newline 559..560 "\n"
+    text/name 560..567 "sum-let"
+    space/whitespace 567..568 " "
+    text/colon 568..569 ":"
+    space/whitespace 569..570 " "
+    text/name 570..574 "Pair"
+    space/whitespace 574..575 " "
+    text/name 575..578 "Nat"
+    space/whitespace 578..579 " "
+    text/name 579..582 "Nat"
+    space/whitespace 582..583 " "
+    text/arrow 583..586 "\xe2\x86\x92"
+    space/whitespace 586..587 " "
+    text/name 587..590 "Nat"
+    space/newline 590..591 "\n"
+    text/name 591..598 "sum-let"
+    space/whitespace 598..599 " "
+    text/name 599..600 "p"
+    space/whitespace 600..601 " "
+    text/equals 601..602 "="
+    space/whitespace 602..603 " "
+    text/keyword 603..606 "let"
+    space/whitespace 606..607 " "
+    text/left_paren 607..608 "("
+    text/name 608..609 "x"
+    space/whitespace 609..610 " "
+    text/name 610..611 ","
+    space/whitespace 611..612 " "
+    text/name 612..613 "y"
+    text/right_paren 613..614 ")"
+    space/whitespace 614..615 " "
+    text/equals 615..616 "="
+    space/whitespace 616..617 " "
+    text/name 617..618 "p"
+    space/whitespace 618..619 " "
+    text/keyword 619..621 "in"
+    space/whitespace 621..622 " "
+    text/name 622..623 "x"
+    space/whitespace 623..624 " "
+    text/name 624..625 "+"
+    space/whitespace 625..626 " "
+    text/name 626..627 "y"
+    space/newline 627..628 "\n"
+    space/newline 628..629 "\n"
+    text/name 629..645 "sum-record-match"
+    space/whitespace 645..646 " "
+    text/colon 646..647 ":"
+    space/whitespace 647..648 " "
+    text/name 648..652 "Pair"
+    space/whitespace 652..653 " "
+    text/name 653..656 "Nat"
+    space/whitespace 656..657 " "
+    text/name 657..660 "Nat"
+    space/whitespace 660..661 " "
+    text/arrow 661..664 "\xe2\x86\x92"
+    space/whitespace 664..665 " "
+    text/name 665..668 "Nat"
+    space/newline 668..669 "\n"
+    text/name 669..685 "sum-record-match"
+    space/whitespace 685..686 " "
+    text/keyword 686..692 "record"
+    space/whitespace 692..693 " "
+    text/left_brace 693..694 "{"
+    space/whitespace 694..695 " "
+    text/name 695..698 "fst"
+    space/whitespace 698..699 " "
+    text/equals 699..700 "="
+    space/whitespace 700..701 " "
+    text/name 701..702 "x"
+    space/whitespace 702..703 " "
+    text/semicolon 703..704 ";"
+    space/whitespace 704..705 " "
+    text/name 705..708 "snd"
+    space/whitespace 708..709 " "
+    text/equals 709..710 "="
+    space/whitespace 710..711 " "
+    text/name 711..712 "y"
+    space/whitespace 712..713 " "
+    text/right_brace 713..714 "}"
+    space/whitespace 714..715 " "
+    text/equals 715..716 "="
+    space/whitespace 716..717 " "
+    text/name 717..718 "x"
+    space/whitespace 718..719 " "
+    text/name 719..720 "+"
+    space/whitespace 720..721 " "
+    text/name 721..722 "y"
+    space/newline 722..723 "\n"
+concrete
+  module_header
+    name/ident 215..256
+  open_import anchor 383..387
+    module/ident 395..411
+  record anchor 413..419
+    name 420..424
+    binding explicit
+      name 426..427
+      name 428..429
+      type/ident 432..435
+    type/ident 439..442
+    record_body
+      record_constructor anchor 451..462
+        name 463..466
+      block field anchor 469..474
+        signature explicit anchor 479..482
+          name 479..482
+          type/ident 485..486
+        signature explicit anchor 491..494
+          name 491..494
+          type/ident 497..498
+  signature explicit anchor 500..509
+    name 500..509
+    type/arrow 512..532
+      domain/raw_app 512..524
+        argument/ident 512..516
+        argument/ident 517..520
+        argument/ident 521..524
+      codomain/ident 529..532
+  clause anchor 533..542
+    lhs/raw_app 533..550
+      argument/ident 533..542
+      argument/paren 543..550
+        body/raw_app 544..549
+          argument/ident 544..545
+          argument/ident 546..547
+          argument/ident 548..549
+    rhs/raw_app 553..558
+      argument/ident 553..554
+      argument/ident 555..556
+      argument/ident 557..558
+  signature explicit anchor 560..567
+    name 560..567
+    type/arrow 570..590
+      domain/raw_app 570..582
+        argument/ident 570..574
+        argument/ident 575..578
+        argument/ident 579..582
+      codomain/ident 587..590
+  clause anchor 591..598
+    lhs/raw_app 591..600
+      argument/ident 591..598
+      argument/ident 599..600
+    rhs/let 603..627
+      clause anchor 607..608
+        lhs/paren 607..614
+          body/raw_app 608..613
+            argument/ident 608..609
+            argument/ident 610..611
+            argument/ident 612..613
+        rhs/ident 617..618
+      body/raw_app 622..627
+        argument/ident 622..623
+        argument/ident 624..625
+        argument/ident 626..627
+  signature explicit anchor 629..645
+    name 629..645
+    type/arrow 648..668
+      domain/raw_app 648..660
+        argument/ident 648..652
+        argument/ident 653..656
+        argument/ident 657..660
+      codomain/ident 665..668
+  clause anchor 669..685
+    lhs/raw_app 669..714
+      argument/ident 669..685
+      argument/record_expr 686..714
+        field 695..698
+          value/ident 701..702
+        field 705..708
+          value/ident 711..712
+    rhs/raw_app 717..722
+      argument/ident 717..718
+      argument/ident 719..720
+      argument/ident 721..722

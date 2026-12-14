@@ -1,0 +1,3 @@
+== features/ch25_coverage_checking/ex21_occurs_under_function.agda
+exit 1
+features/ch25_coverage_checking/ex21_occurs_under_function.agda:19:12: typing: cannot decide whether the constructor refl applies: n occurs in suc (pred n)

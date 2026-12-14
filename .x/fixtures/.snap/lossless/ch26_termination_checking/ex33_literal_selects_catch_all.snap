@@ -1,0 +1,81 @@
+== features/ch26_termination_checking/ex33_literal_selects_catch_all.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..277
+    comment/line_comment 0..59 "-- feature: termination_checking/reduce_nonrecursive_clause"
+    space/newline 59..60 "\n"
+    comment/line_comment 60..77 "-- expect: accept"
+    space/newline 77..78 "\n"
+    comment/line_comment 78..141 "-- `f 5` does not match `f 3` and selects the catch-all clause."
+    space/newline 141..142 "\n"
+    text/keyword 142..148 "module"
+    space/whitespace 148..149 " "
+    text/name 149..174 "ch26_termination_checking"
+    text/dot 174..175 "."
+    text/name 175..205 "ex33_literal_selects_catch_all"
+    space/whitespace 205..206 " "
+    text/keyword 206..211 "where"
+    space/newline 211..212 "\n"
+    space/newline 212..213 "\n"
+    text/keyword 213..217 "open"
+    space/whitespace 217..218 " "
+    text/keyword 218..224 "import"
+    space/whitespace 224..225 " "
+    text/name 225..229 "Agda"
+    text/dot 229..230 "."
+    text/name 230..237 "Builtin"
+    text/dot 237..238 "."
+    text/name 238..241 "Nat"
+    space/newline 241..242 "\n"
+    space/newline 242..243 "\n"
+    text/name 243..244 "f"
+    space/whitespace 244..245 " "
+    text/colon 245..246 ":"
+    space/whitespace 246..247 " "
+    text/name 247..250 "Nat"
+    space/whitespace 250..251 " "
+    text/arrow 251..254 "\xe2\x86\x92"
+    space/whitespace 254..255 " "
+    text/name 255..258 "Nat"
+    space/newline 258..259 "\n"
+    text/name 259..260 "f"
+    space/whitespace 260..261 " "
+    text/decimal 261..262 "3"
+    space/whitespace 262..263 " "
+    text/equals 263..264 "="
+    space/whitespace 264..265 " "
+    text/name 265..266 "f"
+    space/whitespace 266..267 " "
+    text/decimal 267..268 "5"
+    space/newline 268..269 "\n"
+    text/name 269..270 "f"
+    space/whitespace 270..271 " "
+    text/underscore 271..272 "_"
+    space/whitespace 272..273 " "
+    text/equals 273..274 "="
+    space/whitespace 274..275 " "
+    text/decimal 275..276 "0"
+    space/newline 276..277 "\n"
+concrete
+  module_header
+    name/ident 149..205
+  open_import anchor 213..217
+    module/ident 225..241
+  signature explicit anchor 243..244
+    name 243..244
+    type/arrow 247..258
+      domain/ident 247..250
+      codomain/ident 255..258
+  clause anchor 259..260
+    lhs/raw_app 259..262
+      argument/ident 259..260
+      argument/literal 261..262
+    rhs/raw_app 265..268
+      argument/ident 265..266
+      argument/literal 267..268
+  clause anchor 269..270
+    lhs/raw_app 269..272
+      argument/ident 269..270
+      argument/underscore 271..272
+    rhs/literal 275..276

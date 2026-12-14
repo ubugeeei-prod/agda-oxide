@@ -1,0 +1,3 @@
+== rejected/metas/enumerated_input_guess.agda
+exit 1
+rejected/metas/enumerated_input_guess.agda:23:7: typing: unsolved metavariable: this implicit argument cannot be inferred

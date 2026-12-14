@@ -1,0 +1,3 @@
+== features/ch38_instancearguments/ex22_copied_instances_ambiguous.agda
+exit 1
+features/ch38_instancearguments/ex22_copied_instances_ambiguous.agda:23:13: typing: Failed to solve the following constraints: Resolve instance argument of type Default Nat; candidates defaultNat, defaultNat

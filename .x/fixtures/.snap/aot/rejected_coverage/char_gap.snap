@@ -1,0 +1,3 @@
+== rejected/coverage/char_gap.agda
+exit 1
+rejected/coverage/char_gap.agda:9:1: typing: incomplete pattern matching: no clause covers (_)

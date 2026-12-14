@@ -1,0 +1,118 @@
+== features/ch25_coverage_checking/ex13_copattern_missing.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..396
+    comment/line_comment 0..40 "-- feature: coverage_checking/copatterns"
+    space/newline 40..41 "\n"
+    comment/line_comment 41..58 "-- expect: reject"
+    space/newline 58..59 "\n"
+    comment/line_comment 59..89 "-- agda-error: [CoverageIssue]"
+    space/newline 89..90 "\n"
+    comment/line_comment 90..162 "-- Omitting the clause for the field `age` leaves the record incomplete."
+    space/newline 162..163 "\n"
+    text/keyword 163..169 "module"
+    space/whitespace 169..170 " "
+    text/name 170..192 "ch25_coverage_checking"
+    text/dot 192..193 "."
+    text/name 193..215 "ex13_copattern_missing"
+    space/whitespace 215..216 " "
+    text/keyword 216..221 "where"
+    space/newline 221..222 "\n"
+    space/newline 222..223 "\n"
+    text/keyword 223..227 "open"
+    space/whitespace 227..228 " "
+    text/keyword 228..234 "import"
+    space/whitespace 234..235 " "
+    text/name 235..239 "Agda"
+    text/dot 239..240 "."
+    text/name 240..247 "Builtin"
+    text/dot 247..248 "."
+    text/name 248..251 "Nat"
+    space/newline 251..252 "\n"
+    text/keyword 252..256 "open"
+    space/whitespace 256..257 " "
+    text/keyword 257..263 "import"
+    space/whitespace 263..264 " "
+    text/name 264..268 "Agda"
+    text/dot 268..269 "."
+    text/name 269..276 "Builtin"
+    text/dot 276..277 "."
+    text/name 277..283 "String"
+    space/newline 283..284 "\n"
+    space/newline 284..285 "\n"
+    text/keyword 285..291 "record"
+    space/whitespace 291..292 " "
+    text/name 292..298 "Person"
+    space/whitespace 298..299 " "
+    text/colon 299..300 ":"
+    space/whitespace 300..301 " "
+    text/name 301..304 "Set"
+    space/whitespace 304..305 " "
+    text/keyword 305..310 "where"
+    space/newline 310..311 "\n"
+    space/whitespace 311..313 "  "
+    text/keyword 313..318 "field"
+    space/newline 318..319 "\n"
+    space/whitespace 319..323 "    "
+    text/name 323..327 "name"
+    space/whitespace 327..328 " "
+    text/colon 328..329 ":"
+    space/whitespace 329..330 " "
+    text/name 330..336 "String"
+    space/newline 336..337 "\n"
+    space/whitespace 337..341 "    "
+    text/name 341..344 "age"
+    space/whitespace 344..346 "  "
+    text/colon 346..347 ":"
+    space/whitespace 347..348 " "
+    text/name 348..351 "Nat"
+    space/newline 351..352 "\n"
+    space/newline 352..353 "\n"
+    text/keyword 353..357 "open"
+    space/whitespace 357..358 " "
+    text/name 358..364 "Person"
+    space/newline 364..365 "\n"
+    space/newline 365..366 "\n"
+    text/name 366..369 "bob"
+    space/whitespace 369..370 " "
+    text/colon 370..371 ":"
+    space/whitespace 371..372 " "
+    text/name 372..378 "Person"
+    space/newline 378..379 "\n"
+    text/name 379..383 "name"
+    space/whitespace 383..384 " "
+    text/name 384..387 "bob"
+    space/whitespace 387..388 " "
+    text/equals 388..389 "="
+    space/whitespace 389..390 " "
+    text/string 390..395 "\"Bob\""
+    space/newline 395..396 "\n"
+concrete
+  module_header
+    name/ident 170..215
+  open_import anchor 223..227
+    module/ident 235..251
+  open_import anchor 252..256
+    module/ident 264..283
+  record anchor 285..291
+    name 292..298
+    type/ident 301..304
+    record_body
+      block field anchor 313..318
+        signature explicit anchor 323..327
+          name 323..327
+          type/ident 330..336
+        signature explicit anchor 341..344
+          name 341..344
+          type/ident 348..351
+  open anchor 353..357
+    module/ident 358..364
+  signature explicit anchor 366..369
+    name 366..369
+    type/ident 372..378
+  clause anchor 379..383
+    lhs/raw_app 379..387
+      argument/ident 379..383
+      argument/ident 384..387
+    rhs/literal 390..395

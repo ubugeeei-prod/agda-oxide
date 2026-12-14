@@ -1,0 +1,109 @@
+== features/ch13_modulesystem/ex44_reject_ambiguous_renamed_target.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..436
+    comment/line_comment 0..43 "-- feature: module_system/import_directives"
+    space/newline 43..44 "\n"
+    comment/line_comment 44..61 "-- expect: reject"
+    space/newline 61..62 "\n"
+    comment/line_comment 62..94 "-- agda-error: [AmbiguousModule]"
+    space/newline 94..95 "\n"
+    text/keyword 95..101 "module"
+    space/whitespace 101..102 " "
+    text/name 102..119 "ch13_modulesystem"
+    text/dot 119..120 "."
+    text/name 120..156 "ex44_reject_ambiguous_renamed_target"
+    space/whitespace 156..157 " "
+    text/keyword 157..162 "where"
+    space/newline 162..163 "\n"
+    space/newline 163..164 "\n"
+    comment/line_comment 164..234 "-- Renaming `K` to `N` while `N` is kept leaves two modules named `N`."
+    space/newline 234..235 "\n"
+    comment/line_comment 235..300 "-- Agda only warns about the clash, but opening `N` is ambiguous."
+    space/newline 300..301 "\n"
+    space/newline 301..302 "\n"
+    text/keyword 302..308 "module"
+    space/whitespace 308..309 " "
+    text/name 309..310 "A"
+    space/whitespace 310..311 " "
+    text/keyword 311..316 "where"
+    space/newline 316..317 "\n"
+    space/whitespace 317..319 "  "
+    text/keyword 319..325 "module"
+    space/whitespace 325..326 " "
+    text/name 326..327 "N"
+    space/whitespace 327..328 " "
+    text/keyword 328..333 "where"
+    space/newline 333..334 "\n"
+    space/whitespace 334..338 "    "
+    text/keyword 338..347 "postulate"
+    space/whitespace 347..348 " "
+    text/name 348..349 "X"
+    space/whitespace 349..350 " "
+    text/colon 350..351 ":"
+    space/whitespace 351..352 " "
+    text/name 352..355 "Set"
+    space/newline 355..356 "\n"
+    space/whitespace 356..358 "  "
+    text/keyword 358..364 "module"
+    space/whitespace 364..365 " "
+    text/name 365..366 "K"
+    space/whitespace 366..367 " "
+    text/keyword 367..372 "where"
+    space/newline 372..373 "\n"
+    space/whitespace 373..377 "    "
+    text/keyword 377..386 "postulate"
+    space/whitespace 386..387 " "
+    text/name 387..388 "Y"
+    space/whitespace 388..389 " "
+    text/colon 389..390 ":"
+    space/whitespace 390..391 " "
+    text/name 391..394 "Set"
+    space/newline 394..395 "\n"
+    space/newline 395..396 "\n"
+    text/keyword 396..400 "open"
+    space/whitespace 400..401 " "
+    text/name 401..402 "A"
+    space/whitespace 402..403 " "
+    text/keyword 403..411 "renaming"
+    space/whitespace 411..412 " "
+    text/left_paren 412..413 "("
+    text/keyword 413..419 "module"
+    space/whitespace 419..420 " "
+    text/name 420..421 "K"
+    space/whitespace 421..422 " "
+    text/name 422..424 "to"
+    space/whitespace 424..425 " "
+    text/name 425..426 "N"
+    text/right_paren 426..427 ")"
+    space/newline 427..428 "\n"
+    space/newline 428..429 "\n"
+    text/keyword 429..433 "open"
+    space/whitespace 433..434 " "
+    text/name 434..435 "N"
+    space/newline 435..436 "\n"
+concrete
+  module_header
+    name/ident 102..156
+  module anchor 302..308
+    name/ident 309..310
+    module anchor 319..325
+      name/ident 326..327
+      block postulate anchor 338..347
+        signature explicit anchor 348..349
+          name 348..349
+          type/ident 352..355
+    module anchor 358..364
+      name/ident 365..366
+      block postulate anchor 377..386
+        signature explicit anchor 387..388
+          name 387..388
+          type/ident 391..394
+  open anchor 396..400
+    module/ident 401..402
+    renaming
+      from/module 420..421
+      to 425..426
+  open anchor 429..433
+    module/ident 434..435

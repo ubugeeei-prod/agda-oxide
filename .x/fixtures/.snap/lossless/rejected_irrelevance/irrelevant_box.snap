@@ -1,0 +1,99 @@
+== rejected/irrelevance/irrelevant_box.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..211
+    comment/line_comment 0..69 "-- Pinned Agda 2.8.0 rejects this module with [VariableIsIrrelevant]."
+    space/newline 69..70 "\n"
+    space/newline 70..71 "\n"
+    text/keyword 71..77 "module"
+    space/whitespace 77..78 " "
+    text/name 78..92 "irrelevant_box"
+    space/whitespace 92..93 " "
+    text/keyword 93..98 "where"
+    space/newline 98..99 "\n"
+    space/newline 99..100 "\n"
+    text/keyword 100..104 "open"
+    space/whitespace 104..105 " "
+    text/keyword 105..111 "import"
+    space/whitespace 111..112 " "
+    text/name 112..116 "Agda"
+    text/dot 116..117 "."
+    text/name 117..124 "Builtin"
+    text/dot 124..125 "."
+    text/name 125..128 "Nat"
+    space/newline 128..129 "\n"
+    space/newline 129..130 "\n"
+    text/keyword 130..134 "data"
+    space/whitespace 134..135 " "
+    text/name 135..138 "Box"
+    space/whitespace 138..139 " "
+    text/colon 139..140 ":"
+    space/whitespace 140..141 " "
+    text/name 141..144 "Set"
+    space/whitespace 144..145 " "
+    text/keyword 145..150 "where"
+    space/newline 150..151 "\n"
+    space/whitespace 151..153 "  "
+    text/name 153..156 "box"
+    space/whitespace 156..157 " "
+    text/colon 157..158 ":"
+    space/whitespace 158..159 " "
+    text/dot 159..160 "."
+    text/name 160..163 "Nat"
+    space/whitespace 163..164 " "
+    text/arrow 164..167 "\xe2\x86\x92"
+    space/whitespace 167..168 " "
+    text/name 168..171 "Box"
+    space/newline 171..172 "\n"
+    space/newline 172..173 "\n"
+    text/name 173..178 "unbox"
+    space/whitespace 178..179 " "
+    text/colon 179..180 ":"
+    space/whitespace 180..181 " "
+    text/name 181..184 "Box"
+    space/whitespace 184..185 " "
+    text/arrow 185..188 "\xe2\x86\x92"
+    space/whitespace 188..189 " "
+    text/name 189..192 "Nat"
+    space/newline 192..193 "\n"
+    text/name 193..198 "unbox"
+    space/whitespace 198..199 " "
+    text/left_paren 199..200 "("
+    text/name 200..203 "box"
+    space/whitespace 203..204 " "
+    text/name 204..205 "n"
+    text/right_paren 205..206 ")"
+    space/whitespace 206..207 " "
+    text/equals 207..208 "="
+    space/whitespace 208..209 " "
+    text/name 209..210 "n"
+    space/newline 210..211 "\n"
+concrete
+  module_header
+    name/ident 78..92
+  open_import anchor 100..104
+    module/ident 112..128
+  data anchor 130..134
+    name 135..138
+    type/ident 141..144
+    constructors
+      signature explicit anchor 153..156
+        name 153..156
+        type/arrow 159..171
+          domain/dot 159..163
+            body/ident 160..163
+          codomain/ident 168..171
+  signature explicit anchor 173..178
+    name 173..178
+    type/arrow 181..192
+      domain/ident 181..184
+      codomain/ident 189..192
+  clause anchor 193..198
+    lhs/raw_app 193..206
+      argument/ident 193..198
+      argument/paren 199..206
+        body/raw_app 200..205
+          argument/ident 200..203
+          argument/ident 204..205
+    rhs/ident 209..210

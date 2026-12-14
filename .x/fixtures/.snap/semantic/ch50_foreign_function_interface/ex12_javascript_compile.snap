@@ -1,0 +1,13 @@
+== features/ch50_foreign_function_interface/ex12_javascript_compile.agda
+exit 0
+agx-ir hir v2
+module ch50_foreign_function_interface.ex12_javascript_compile [bytes=784, own=3, checked=3]
+
+data @ch50_foreign_function_interface.ex12_javascript_compile.List : {a : @Level} → (A : Set[%0]) → Set[%1] [params=2, indices=0, eta=false, defined=true] {
+  constructors [#"ch50_foreign_function_interface.ex12_javascript_compile.[]", #ch50_foreign_function_interface.ex12_javascript_compile._∷_]
+  positive [true, true]
+}
+
+ctor #"ch50_foreign_function_interface.ex12_javascript_compile.[]" : {a : @Level} → {A : Set[%0]} → @ch50_foreign_function_interface.ex12_javascript_compile.List %1 %0 [data=@ch50_foreign_function_interface.ex12_javascript_compile.List, ordinal=0, params=2, fields=0]
+
+ctor #ch50_foreign_function_interface.ex12_javascript_compile._∷_ : {a : @Level} → {A : Set[%0]} → (_ : %0) → (_ : @ch50_foreign_function_interface.ex12_javascript_compile.List %2 %1) → @ch50_foreign_function_interface.ex12_javascript_compile.List %3 %2 [data=@ch50_foreign_function_interface.ex12_javascript_compile.List, ordinal=1, params=2, fields=2]

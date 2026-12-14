@@ -1,0 +1,130 @@
+== features/ch05_implicit_arguments/ex14_omitted_implicit_lambda.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..501
+    comment/line_comment 0..47 "-- feature: implicit_arguments/implicit lambdas"
+    space/newline 47..48 "\n"
+    comment/line_comment 48..65 "-- expect: accept"
+    space/newline 65..66 "\n"
+    comment/line_comment 66..152 "-- note: adapted from the Agda user manual (implicit-arguments.lagda.rst), MIT license"
+    space/newline 152..153 "\n"
+    comment/line_comment 153..211 "-- note: Copyright (c) 2005-2025 remains with the authors."
+    space/newline 211..212 "\n"
+    text/keyword 212..218 "module"
+    space/whitespace 218..219 " "
+    text/name 219..242 "ch05_implicit_arguments"
+    text/dot 242..243 "."
+    text/name 243..271 "ex14_omitted_implicit_lambda"
+    space/whitespace 271..272 " "
+    text/keyword 272..277 "where"
+    space/newline 277..278 "\n"
+    space/newline 278..279 "\n"
+    comment/line_comment 279..346 "-- When a lambda is checked against an implicit function space, the"
+    space/newline 346..347 "\n"
+    comment/line_comment 347..393 "-- implicit binder may be written or left out."
+    space/newline 393..394 "\n"
+    space/newline 394..395 "\n"
+    text/keyword 395..404 "postulate"
+    space/newline 404..405 "\n"
+    space/whitespace 405..407 "  "
+    text/name 407..408 "P"
+    space/whitespace 408..409 " "
+    text/colon 409..410 ":"
+    space/whitespace 410..411 " "
+    text/left_paren 411..412 "("
+    text/left_brace 412..413 "{"
+    text/name 413..414 "A"
+    space/whitespace 414..415 " "
+    text/colon 415..416 ":"
+    space/whitespace 416..417 " "
+    text/name 417..420 "Set"
+    text/right_brace 420..421 "}"
+    space/whitespace 421..422 " "
+    text/arrow 422..425 "\xe2\x86\x92"
+    space/whitespace 425..426 " "
+    text/name 426..427 "A"
+    space/whitespace 427..428 " "
+    text/arrow 428..431 "\xe2\x86\x92"
+    space/whitespace 431..432 " "
+    text/name 432..433 "A"
+    text/right_paren 433..434 ")"
+    space/whitespace 434..435 " "
+    text/arrow 435..438 "\xe2\x86\x92"
+    space/whitespace 438..439 " "
+    text/name 439..442 "Set"
+    space/newline 442..443 "\n"
+    space/whitespace 443..445 "  "
+    text/name 445..452 "written"
+    space/whitespace 452..453 " "
+    text/colon 453..454 ":"
+    space/whitespace 454..455 " "
+    text/name 455..456 "P"
+    space/whitespace 456..457 " "
+    text/left_paren 457..458 "("
+    text/lambda 458..460 "\xce\xbb"
+    space/whitespace 460..461 " "
+    text/left_brace 461..462 "{"
+    text/name 462..463 "A"
+    text/right_brace 463..464 "}"
+    space/whitespace 464..465 " "
+    text/name 465..466 "x"
+    space/whitespace 466..467 " "
+    text/arrow 467..470 "\xe2\x86\x92"
+    space/whitespace 470..471 " "
+    text/name 471..472 "x"
+    text/right_paren 472..473 ")"
+    space/newline 473..474 "\n"
+    space/whitespace 474..476 "  "
+    text/name 476..483 "omitted"
+    space/whitespace 483..484 " "
+    text/colon 484..485 ":"
+    space/whitespace 485..486 " "
+    text/name 486..487 "P"
+    space/whitespace 487..488 " "
+    text/left_paren 488..489 "("
+    text/lambda 489..491 "\xce\xbb"
+    space/whitespace 491..492 " "
+    text/name 492..493 "x"
+    space/whitespace 493..494 " "
+    text/arrow 494..497 "\xe2\x86\x92"
+    space/whitespace 497..498 " "
+    text/name 498..499 "x"
+    text/right_paren 499..500 ")"
+    space/newline 500..501 "\n"
+concrete
+  module_header
+    name/ident 219..271
+  block postulate anchor 395..404
+    signature explicit anchor 407..408
+      name 407..408
+      type/arrow 411..442
+        domain/paren 411..434
+          body/pi 412..433
+            binding implicit
+              name 413..414
+              type/ident 417..420
+            body/arrow 426..433
+              domain/ident 426..427
+              codomain/ident 432..433
+        codomain/ident 439..442
+    signature explicit anchor 445..452
+      name 445..452
+      type/raw_app 455..473
+        argument/ident 455..456
+        argument/paren 457..473
+          body/lambda 458..472
+            binding implicit
+              name 462..463
+            binding explicit
+              name 465..466
+            body/ident 471..472
+    signature explicit anchor 476..483
+      name 476..483
+      type/raw_app 486..500
+        argument/ident 486..487
+        argument/paren 488..500
+          body/lambda 489..499
+            binding explicit
+              name 492..493
+            body/ident 498..499

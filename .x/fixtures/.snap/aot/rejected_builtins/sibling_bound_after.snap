@@ -1,0 +1,3 @@
+== rejected/builtins/sibling_bound_after.agda
+exit 1
+rejected/builtins/siblings/uses_nat.agda:4:1: typing: duplicate binding for builtin NATURAL through the import of Agda.Builtin.Nat

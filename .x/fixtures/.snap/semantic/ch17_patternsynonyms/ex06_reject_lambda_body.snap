@@ -1,0 +1,3 @@
+== features/ch17_patternsynonyms/ex06_reject_lambda_body.agda
+exit 1
+features/ch17_patternsynonyms/ex06_reject_lambda_body.agda:8:13: typing: this is not a pattern

@@ -1,0 +1,3 @@
+== features/ch33_safe_agda/ex12_injective_type_ctors.agda
+exit 1
+features/ch33_safe_agda/ex12_injective_type_ctors.agda:1:1: typing: [SafeFlagPragma] The --safe mode does not allow OPTIONS pragma --injective-type-constructors

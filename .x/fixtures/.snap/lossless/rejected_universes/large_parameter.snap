@@ -1,0 +1,63 @@
+== rejected/universes/large_parameter.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..168
+    comment/line_comment 0..76 "-- Pinned Agda 2.8.0 rejects this module with [ConstructorDoesNotFitInData]."
+    space/newline 76..77 "\n"
+    space/newline 77..78 "\n"
+    text/keyword 78..84 "module"
+    space/whitespace 84..85 " "
+    text/name 85..100 "large_parameter"
+    space/whitespace 100..101 " "
+    text/keyword 101..106 "where"
+    space/newline 106..107 "\n"
+    space/newline 107..108 "\n"
+    text/keyword 108..112 "data"
+    space/whitespace 112..113 " "
+    text/name 113..118 "Store"
+    space/whitespace 118..119 " "
+    text/left_paren 119..120 "("
+    text/name 120..121 "A"
+    space/whitespace 121..122 " "
+    text/colon 122..123 ":"
+    space/whitespace 123..124 " "
+    text/name 124..130 "Set\xe2\x82\x81"
+    text/right_paren 130..131 ")"
+    space/whitespace 131..132 " "
+    text/colon 132..133 ":"
+    space/whitespace 133..134 " "
+    text/name 134..137 "Set"
+    space/whitespace 137..138 " "
+    text/keyword 138..143 "where"
+    space/newline 143..144 "\n"
+    space/whitespace 144..146 "  "
+    text/name 146..151 "store"
+    space/whitespace 151..152 " "
+    text/colon 152..153 ":"
+    space/whitespace 153..154 " "
+    text/name 154..155 "A"
+    space/whitespace 155..156 " "
+    text/arrow 156..159 "\xe2\x86\x92"
+    space/whitespace 159..160 " "
+    text/name 160..165 "Store"
+    space/whitespace 165..166 " "
+    text/name 166..167 "A"
+    space/newline 167..168 "\n"
+concrete
+  module_header
+    name/ident 85..100
+  data anchor 108..112
+    name 113..118
+    binding explicit
+      name 120..121
+      type/ident 124..130
+    type/ident 134..137
+    constructors
+      signature explicit anchor 146..151
+        name 146..151
+        type/arrow 154..167
+          domain/ident 154..155
+          codomain/raw_app 160..167
+            argument/ident 160..165
+            argument/ident 166..167

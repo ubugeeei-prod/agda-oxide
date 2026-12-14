@@ -1,0 +1,161 @@
+== features/ch23_withabstraction/ex21_rewriting_needs_equation.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..417
+    comment/line_comment 0..36 "-- feature: with_abstraction/rewrite"
+    space/newline 36..37 "\n"
+    comment/line_comment 37..54 "-- expect: reject"
+    space/newline 54..55 "\n"
+    comment/line_comment 55..108 "-- agda-error: Cannot rewrite by equation of type Nat"
+    space/newline 108..109 "\n"
+    comment/line_comment 109..184 "-- `rewrite` needs a proof of an equation using the built-in equality type."
+    space/newline 184..185 "\n"
+    text/keyword 185..191 "module"
+    space/whitespace 191..192 " "
+    text/name 192..212 "ch23_withabstraction"
+    text/dot 212..213 "."
+    text/name 213..242 "ex21_rewriting_needs_equation"
+    space/whitespace 242..243 " "
+    text/keyword 243..248 "where"
+    space/newline 248..249 "\n"
+    space/newline 249..250 "\n"
+    text/keyword 250..254 "open"
+    space/whitespace 254..255 " "
+    text/keyword 255..261 "import"
+    space/whitespace 261..262 " "
+    text/name 262..266 "Agda"
+    text/dot 266..267 "."
+    text/name 267..274 "Builtin"
+    text/dot 274..275 "."
+    text/name 275..278 "Nat"
+    space/newline 278..279 "\n"
+    text/keyword 279..283 "open"
+    space/whitespace 283..284 " "
+    text/keyword 284..290 "import"
+    space/whitespace 290..291 " "
+    text/name 291..295 "Agda"
+    text/dot 295..296 "."
+    text/name 296..303 "Builtin"
+    text/dot 303..304 "."
+    text/name 304..312 "Equality"
+    space/newline 312..313 "\n"
+    space/newline 313..314 "\n"
+    text/keyword 314..323 "postulate"
+    space/newline 323..324 "\n"
+    space/whitespace 324..326 "  "
+    text/name 326..327 "P"
+    space/whitespace 327..328 " "
+    text/colon 328..329 ":"
+    space/whitespace 329..330 " "
+    text/name 330..333 "Nat"
+    space/whitespace 333..334 " "
+    text/arrow 334..337 "\xe2\x86\x92"
+    space/whitespace 337..338 " "
+    text/name 338..341 "Set"
+    space/newline 341..342 "\n"
+    space/newline 342..343 "\n"
+    text/name 343..346 "thm"
+    space/whitespace 346..347 " "
+    text/colon 347..348 ":"
+    space/whitespace 348..349 " "
+    text/left_paren 349..350 "("
+    text/name 350..351 "a"
+    space/whitespace 351..352 " "
+    text/name 352..353 "b"
+    space/whitespace 353..354 " "
+    text/colon 354..355 ":"
+    space/whitespace 355..356 " "
+    text/name 356..359 "Nat"
+    text/right_paren 359..360 ")"
+    space/whitespace 360..361 " "
+    text/arrow 361..364 "\xe2\x86\x92"
+    space/whitespace 364..365 " "
+    text/name 365..366 "P"
+    space/whitespace 366..367 " "
+    text/left_paren 367..368 "("
+    text/name 368..369 "a"
+    space/whitespace 369..370 " "
+    text/name 370..371 "+"
+    space/whitespace 371..372 " "
+    text/name 372..373 "b"
+    text/right_paren 373..374 ")"
+    space/whitespace 374..375 " "
+    text/arrow 375..378 "\xe2\x86\x92"
+    space/whitespace 378..379 " "
+    text/name 379..380 "P"
+    space/whitespace 380..381 " "
+    text/left_paren 381..382 "("
+    text/name 382..383 "b"
+    space/whitespace 383..384 " "
+    text/name 384..385 "+"
+    space/whitespace 385..386 " "
+    text/name 386..387 "a"
+    text/right_paren 387..388 ")"
+    space/newline 388..389 "\n"
+    text/name 389..392 "thm"
+    space/whitespace 392..393 " "
+    text/name 393..394 "a"
+    space/whitespace 394..395 " "
+    text/name 395..396 "b"
+    space/whitespace 396..397 " "
+    text/name 397..398 "t"
+    space/whitespace 398..399 " "
+    text/keyword 399..406 "rewrite"
+    space/whitespace 406..407 " "
+    text/name 407..408 "a"
+    space/whitespace 408..409 " "
+    text/name 409..410 "+"
+    space/whitespace 410..411 " "
+    text/name 411..412 "b"
+    space/whitespace 412..413 " "
+    text/equals 413..414 "="
+    space/whitespace 414..415 " "
+    text/name 415..416 "t"
+    space/newline 416..417 "\n"
+concrete
+  module_header
+    name/ident 192..242
+  open_import anchor 250..254
+    module/ident 262..278
+  open_import anchor 279..283
+    module/ident 291..312
+  block postulate anchor 314..323
+    signature explicit anchor 326..327
+      name 326..327
+      type/arrow 330..341
+        domain/ident 330..333
+        codomain/ident 338..341
+  signature explicit anchor 343..346
+    name 343..346
+    type/pi 349..388
+      binding explicit
+        name 350..351
+        name 352..353
+        type/ident 356..359
+      body/arrow 365..388
+        domain/raw_app 365..374
+          argument/ident 365..366
+          argument/paren 367..374
+            body/raw_app 368..373
+              argument/ident 368..369
+              argument/ident 370..371
+              argument/ident 372..373
+        codomain/raw_app 379..388
+          argument/ident 379..380
+          argument/paren 381..388
+            body/raw_app 382..387
+              argument/ident 382..383
+              argument/ident 384..385
+              argument/ident 386..387
+  clause anchor 389..392
+    lhs/raw_app 389..398
+      argument/ident 389..392
+      argument/ident 393..394
+      argument/ident 395..396
+      argument/ident 397..398
+    rewrite/raw_app 407..412
+      argument/ident 407..408
+      argument/ident 409..410
+      argument/ident 411..412
+    rhs/ident 415..416

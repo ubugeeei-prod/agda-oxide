@@ -1,0 +1,167 @@
+== features/ch13_modulesystem/ex19_datatype_object_or_submodule.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..484
+    comment/line_comment 0..40 "-- feature: module_system/name_modifiers"
+    space/newline 40..41 "\n"
+    comment/line_comment 41..58 "-- expect: accept"
+    space/newline 58..59 "\n"
+    text/keyword 59..65 "module"
+    space/whitespace 65..66 " "
+    text/name 66..83 "ch13_modulesystem"
+    text/dot 83..84 "."
+    text/name 84..117 "ex19_datatype_object_or_submodule"
+    space/whitespace 117..118 " "
+    text/keyword 118..123 "where"
+    space/newline 123..124 "\n"
+    space/newline 124..125 "\n"
+    comment/line_comment 125..201 "-- A data type is both an object and a module. `using (module D)` takes only"
+    space/newline 201..202 "\n"
+    comment/line_comment 202..267 "-- the module; `using (D) hiding (module D)` takes only the type."
+    space/newline 267..268 "\n"
+    space/newline 268..269 "\n"
+    text/keyword 269..275 "module"
+    space/whitespace 275..276 " "
+    text/name 276..277 "A"
+    space/whitespace 277..278 " "
+    text/keyword 278..283 "where"
+    space/newline 283..284 "\n"
+    space/whitespace 284..286 "  "
+    text/keyword 286..290 "data"
+    space/whitespace 290..291 " "
+    text/name 291..292 "D"
+    space/whitespace 292..293 " "
+    text/colon 293..294 ":"
+    space/whitespace 294..295 " "
+    text/name 295..298 "Set"
+    space/whitespace 298..299 " "
+    text/keyword 299..304 "where"
+    space/newline 304..305 "\n"
+    space/whitespace 305..309 "    "
+    text/name 309..310 "c"
+    space/whitespace 310..311 " "
+    text/colon 311..312 ":"
+    space/whitespace 312..313 " "
+    text/name 313..314 "D"
+    space/newline 314..315 "\n"
+    space/newline 315..316 "\n"
+    text/keyword 316..322 "module"
+    space/whitespace 322..323 " "
+    text/name 323..333 "OnlyModule"
+    space/whitespace 333..334 " "
+    text/keyword 334..339 "where"
+    space/newline 339..340 "\n"
+    space/whitespace 340..342 "  "
+    text/keyword 342..346 "open"
+    space/whitespace 346..347 " "
+    text/name 347..348 "A"
+    space/whitespace 348..349 " "
+    text/keyword 349..354 "using"
+    space/whitespace 354..355 " "
+    text/left_paren 355..356 "("
+    text/keyword 356..362 "module"
+    space/whitespace 362..363 " "
+    text/name 363..364 "D"
+    text/right_paren 364..365 ")"
+    space/newline 365..366 "\n"
+    space/newline 366..367 "\n"
+    space/whitespace 367..369 "  "
+    text/name 369..374 "value"
+    space/whitespace 374..375 " "
+    text/colon 375..376 ":"
+    space/whitespace 376..377 " "
+    text/name 377..378 "A"
+    text/dot 378..379 "."
+    text/name 379..380 "D"
+    space/newline 380..381 "\n"
+    space/whitespace 381..383 "  "
+    text/name 383..388 "value"
+    space/whitespace 388..389 " "
+    text/equals 389..390 "="
+    space/whitespace 390..391 " "
+    text/name 391..392 "D"
+    text/dot 392..393 "."
+    text/name 393..394 "c"
+    space/newline 394..395 "\n"
+    space/newline 395..396 "\n"
+    text/keyword 396..402 "module"
+    space/whitespace 402..403 " "
+    text/name 403..413 "OnlyObject"
+    space/whitespace 413..414 " "
+    text/keyword 414..419 "where"
+    space/newline 419..420 "\n"
+    space/whitespace 420..422 "  "
+    text/keyword 422..426 "open"
+    space/whitespace 426..427 " "
+    text/name 427..428 "A"
+    space/whitespace 428..429 " "
+    text/keyword 429..434 "using"
+    space/whitespace 434..435 " "
+    text/left_paren 435..436 "("
+    text/name 436..437 "D"
+    text/right_paren 437..438 ")"
+    space/whitespace 438..439 " "
+    text/keyword 439..445 "hiding"
+    space/whitespace 445..446 " "
+    text/left_paren 446..447 "("
+    text/keyword 447..453 "module"
+    space/whitespace 453..454 " "
+    text/name 454..455 "D"
+    text/right_paren 455..456 ")"
+    space/newline 456..457 "\n"
+    space/newline 457..458 "\n"
+    space/whitespace 458..460 "  "
+    text/name 460..465 "value"
+    space/whitespace 465..466 " "
+    text/colon 466..467 ":"
+    space/whitespace 467..468 " "
+    text/name 468..469 "D"
+    space/newline 469..470 "\n"
+    space/whitespace 470..472 "  "
+    text/name 472..477 "value"
+    space/whitespace 477..478 " "
+    text/equals 478..479 "="
+    space/whitespace 479..480 " "
+    text/name 480..481 "A"
+    text/dot 481..482 "."
+    text/name 482..483 "c"
+    space/newline 483..484 "\n"
+concrete
+  module_header
+    name/ident 66..117
+  module anchor 269..275
+    name/ident 276..277
+    data anchor 286..290
+      name 291..292
+      type/ident 295..298
+      constructors
+        signature explicit anchor 309..310
+          name 309..310
+          type/ident 313..314
+  module anchor 316..322
+    name/ident 323..333
+    open anchor 342..346
+      module/ident 347..348
+      using
+        name/module 363..364
+    signature explicit anchor 369..374
+      name 369..374
+      type/ident 377..380
+    clause anchor 383..388
+      lhs/ident 383..388
+      rhs/ident 391..394
+  module anchor 396..402
+    name/ident 403..413
+    open anchor 422..426
+      module/ident 427..428
+      using
+        name 436..437
+      hiding
+        name/module 454..455
+    signature explicit anchor 460..465
+      name 460..465
+      type/ident 468..469
+    clause anchor 472..477
+      lhs/ident 472..477
+      rhs/ident 480..483

@@ -1,0 +1,3 @@
+== features/ch10_letandwhere/ex19_hidden_helper_for_proofs.agda
+exit 1
+features/ch10_letandwhere/ex19_hidden_helper_for_proofs.agda:1:1: native: expected a top-level main

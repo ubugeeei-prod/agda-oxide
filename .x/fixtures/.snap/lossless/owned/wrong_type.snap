@@ -1,0 +1,79 @@
+== wrong_type.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..167
+    comment/pragma 0..34 "{-# OPTIONS --safe --without-K #-}"
+    space/newline 34..35 "\n"
+    space/newline 35..36 "\n"
+    text/keyword 36..42 "module"
+    space/whitespace 42..43 " "
+    text/name 43..53 "wrong_type"
+    space/whitespace 53..54 " "
+    text/keyword 54..59 "where"
+    space/newline 59..60 "\n"
+    space/newline 60..61 "\n"
+    text/keyword 61..65 "open"
+    space/whitespace 65..66 " "
+    text/keyword 66..72 "import"
+    space/whitespace 72..73 " "
+    text/name 73..77 "Agda"
+    text/dot 77..78 "."
+    text/name 78..85 "Builtin"
+    text/dot 85..86 "."
+    text/name 86..89 "Nat"
+    space/whitespace 89..90 " "
+    text/keyword 90..95 "using"
+    space/whitespace 95..96 " "
+    text/left_paren 96..97 "("
+    text/name 97..100 "Nat"
+    text/right_paren 100..101 ")"
+    space/newline 101..102 "\n"
+    text/keyword 102..106 "open"
+    space/whitespace 106..107 " "
+    text/keyword 107..113 "import"
+    space/whitespace 113..114 " "
+    text/name 114..118 "Agda"
+    text/dot 118..119 "."
+    text/name 119..126 "Builtin"
+    text/dot 126..127 "."
+    text/name 127..131 "Bool"
+    space/whitespace 131..132 " "
+    text/keyword 132..137 "using"
+    space/whitespace 137..138 " "
+    text/left_paren 138..139 "("
+    text/name 139..143 "true"
+    text/right_paren 143..144 ")"
+    space/newline 144..145 "\n"
+    space/newline 145..146 "\n"
+    text/name 146..149 "bad"
+    space/whitespace 149..150 " "
+    text/colon 150..151 ":"
+    space/whitespace 151..152 " "
+    text/name 152..155 "Nat"
+    space/newline 155..156 "\n"
+    text/name 156..159 "bad"
+    space/whitespace 159..160 " "
+    text/equals 160..161 "="
+    space/whitespace 161..162 " "
+    text/name 162..166 "true"
+    space/newline 166..167 "\n"
+concrete
+  preamble
+    pragma anchor 0..34
+  module_header
+    name/ident 43..53
+  open_import anchor 61..65
+    module/ident 73..89
+    using
+      name 97..100
+  open_import anchor 102..106
+    module/ident 114..131
+    using
+      name 139..143
+  signature explicit anchor 146..149
+    name 146..149
+    type/ident 152..155
+  clause anchor 156..159
+    lhs/ident 156..159
+    rhs/ident 162..166

@@ -1,0 +1,119 @@
+== features/ch32_without_k/ex10_k_helper.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..298
+    comment/line_comment 0..31 "-- feature: without_k/infective"
+    space/newline 31..32 "\n"
+    comment/line_comment 32..49 "-- expect: accept"
+    space/newline 49..50 "\n"
+    comment/line_comment 50..121 "-- A module checked with K (the default) that proves UIP; the next case"
+    space/newline 121..122 "\n"
+    comment/line_comment 122..144 "-- tries to import it."
+    space/newline 144..145 "\n"
+    text/keyword 145..151 "module"
+    space/whitespace 151..152 " "
+    text/name 152..166 "ch32_without_k"
+    text/dot 166..167 "."
+    text/name 167..180 "ex10_k_helper"
+    space/whitespace 180..181 " "
+    text/keyword 181..186 "where"
+    space/newline 186..187 "\n"
+    space/newline 187..188 "\n"
+    text/keyword 188..192 "open"
+    space/whitespace 192..193 " "
+    text/keyword 193..199 "import"
+    space/whitespace 199..200 " "
+    text/name 200..204 "Agda"
+    text/dot 204..205 "."
+    text/name 205..212 "Builtin"
+    text/dot 212..213 "."
+    text/name 213..221 "Equality"
+    space/newline 221..222 "\n"
+    space/newline 222..223 "\n"
+    text/name 223..226 "uip"
+    space/whitespace 226..227 " "
+    text/colon 227..228 ":"
+    space/whitespace 228..229 " "
+    text/left_brace 229..230 "{"
+    text/name 230..231 "A"
+    space/whitespace 231..232 " "
+    text/colon 232..233 ":"
+    space/whitespace 233..234 " "
+    text/name 234..237 "Set"
+    text/right_brace 237..238 "}"
+    space/whitespace 238..239 " "
+    text/left_brace 239..240 "{"
+    text/name 240..241 "x"
+    space/whitespace 241..242 " "
+    text/name 242..243 "y"
+    space/whitespace 243..244 " "
+    text/colon 244..245 ":"
+    space/whitespace 245..246 " "
+    text/name 246..247 "A"
+    text/right_brace 247..248 "}"
+    space/whitespace 248..249 " "
+    text/left_paren 249..250 "("
+    text/name 250..251 "p"
+    space/whitespace 251..252 " "
+    text/name 252..253 "q"
+    space/whitespace 253..254 " "
+    text/colon 254..255 ":"
+    space/whitespace 255..256 " "
+    text/name 256..257 "x"
+    space/whitespace 257..258 " "
+    text/name 258..261 "\xe2\x89\xa1"
+    space/whitespace 261..262 " "
+    text/name 262..263 "y"
+    text/right_paren 263..264 ")"
+    space/whitespace 264..265 " "
+    text/arrow 265..268 "\xe2\x86\x92"
+    space/whitespace 268..269 " "
+    text/name 269..270 "p"
+    space/whitespace 270..271 " "
+    text/name 271..274 "\xe2\x89\xa1"
+    space/whitespace 274..275 " "
+    text/name 275..276 "q"
+    space/newline 276..277 "\n"
+    text/name 277..280 "uip"
+    space/whitespace 280..281 " "
+    text/name 281..285 "refl"
+    space/whitespace 285..286 " "
+    text/name 286..290 "refl"
+    space/whitespace 290..291 " "
+    text/equals 291..292 "="
+    space/whitespace 292..293 " "
+    text/name 293..297 "refl"
+    space/newline 297..298 "\n"
+concrete
+  module_header
+    name/ident 152..180
+  open_import anchor 188..192
+    module/ident 200..221
+  signature explicit anchor 223..226
+    name 223..226
+    type/pi 229..276
+      binding implicit
+        name 230..231
+        type/ident 234..237
+      binding implicit
+        name 240..241
+        name 242..243
+        type/ident 246..247
+      binding explicit
+        name 250..251
+        name 252..253
+        type/raw_app 256..263
+          argument/ident 256..257
+          argument/ident 258..261
+          argument/ident 262..263
+      body/raw_app 269..276
+        argument/ident 269..270
+        argument/ident 271..274
+        argument/ident 275..276
+  clause anchor 277..280
+    lhs/raw_app 277..290
+      argument/ident 277..280
+      argument/ident 281..285
+      argument/ident 286..290
+    rhs/ident 293..297

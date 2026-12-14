@@ -1,0 +1,136 @@
+== features/ch21_opaquedefinitions/ex05_block_names_unfold_together.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..484
+    comment/line_comment 0..52 "-- feature: opaque_definitions/what_actually_unfolds"
+    space/newline 52..53 "\n"
+    comment/line_comment 53..70 "-- expect: accept"
+    space/newline 70..71 "\n"
+    comment/line_comment 71..147 "-- note: adapted from the Agda user manual (opaque-definitions), MIT license"
+    space/newline 147..148 "\n"
+    text/keyword 148..154 "module"
+    space/whitespace 154..155 " "
+    text/name 155..177 "ch21_opaquedefinitions"
+    text/dot 177..178 "."
+    text/name 178..210 "ex05_block_names_unfold_together"
+    space/whitespace 210..211 " "
+    text/keyword 211..216 "where"
+    space/newline 216..217 "\n"
+    space/newline 217..218 "\n"
+    comment/line_comment 218..292 "-- Unfolding sets belong to blocks: asking for `x` also unfolds `y`, which"
+    space/newline 292..293 "\n"
+    comment/line_comment 293..326 "-- was defined in the same block."
+    space/newline 326..327 "\n"
+    space/newline 327..328 "\n"
+    text/keyword 328..332 "open"
+    space/whitespace 332..333 " "
+    text/keyword 333..339 "import"
+    space/whitespace 339..340 " "
+    text/name 340..344 "Agda"
+    text/dot 344..345 "."
+    text/name 345..352 "Builtin"
+    text/dot 352..353 "."
+    text/name 353..356 "Nat"
+    space/newline 356..357 "\n"
+    text/keyword 357..361 "open"
+    space/whitespace 361..362 " "
+    text/keyword 362..368 "import"
+    space/whitespace 368..369 " "
+    text/name 369..373 "Agda"
+    text/dot 373..374 "."
+    text/name 374..381 "Builtin"
+    text/dot 381..382 "."
+    text/name 382..390 "Equality"
+    space/newline 390..391 "\n"
+    space/newline 391..392 "\n"
+    text/keyword 392..398 "opaque"
+    space/newline 398..399 "\n"
+    space/whitespace 399..401 "  "
+    text/name 401..402 "x"
+    space/whitespace 402..403 " "
+    text/colon 403..404 ":"
+    space/whitespace 404..405 " "
+    text/name 405..408 "Nat"
+    space/newline 408..409 "\n"
+    space/whitespace 409..411 "  "
+    text/name 411..412 "y"
+    space/whitespace 412..413 " "
+    text/colon 413..414 ":"
+    space/whitespace 414..415 " "
+    text/name 415..418 "Nat"
+    space/newline 418..419 "\n"
+    space/newline 419..420 "\n"
+    space/whitespace 420..422 "  "
+    text/name 422..423 "x"
+    space/whitespace 423..424 " "
+    text/equals 424..425 "="
+    space/whitespace 425..426 " "
+    text/decimal 426..427 "3"
+    space/newline 427..428 "\n"
+    space/whitespace 428..430 "  "
+    text/name 430..431 "y"
+    space/whitespace 431..432 " "
+    text/equals 432..433 "="
+    space/whitespace 433..434 " "
+    text/decimal 434..435 "4"
+    space/newline 435..436 "\n"
+    space/newline 436..437 "\n"
+    text/keyword 437..443 "opaque"
+    space/newline 443..444 "\n"
+    space/whitespace 444..446 "  "
+    text/keyword 446..455 "unfolding"
+    space/whitespace 455..456 " "
+    text/name 456..457 "x"
+    space/newline 457..458 "\n"
+    space/newline 458..459 "\n"
+    space/whitespace 459..461 "  "
+    text/underscore 461..462 "_"
+    space/whitespace 462..463 " "
+    text/colon 463..464 ":"
+    space/whitespace 464..465 " "
+    text/name 465..466 "y"
+    space/whitespace 466..467 " "
+    text/name 467..470 "\xe2\x89\xa1"
+    space/whitespace 470..471 " "
+    text/decimal 471..472 "4"
+    space/newline 472..473 "\n"
+    space/whitespace 473..475 "  "
+    text/underscore 475..476 "_"
+    space/whitespace 476..477 " "
+    text/equals 477..478 "="
+    space/whitespace 478..479 " "
+    text/name 479..483 "refl"
+    space/newline 483..484 "\n"
+concrete
+  module_header
+    name/ident 155..210
+  open_import anchor 328..332
+    module/ident 340..356
+  open_import anchor 357..361
+    module/ident 369..390
+  block opaque anchor 392..398
+    signature explicit anchor 401..402
+      name 401..402
+      type/ident 405..408
+    signature explicit anchor 411..412
+      name 411..412
+      type/ident 415..418
+    clause anchor 422..423
+      lhs/ident 422..423
+      rhs/literal 426..427
+    clause anchor 430..431
+      lhs/ident 430..431
+      rhs/literal 434..435
+  block opaque anchor 437..443
+    unfolding anchor 446..455
+      name/ident 456..457
+    signature explicit anchor 461..462
+      name 461..462
+      type/raw_app 465..472
+        argument/ident 465..466
+        argument/ident 467..470
+        argument/literal 471..472
+    clause anchor 475..476
+      lhs/underscore 475..476
+      rhs/ident 479..483

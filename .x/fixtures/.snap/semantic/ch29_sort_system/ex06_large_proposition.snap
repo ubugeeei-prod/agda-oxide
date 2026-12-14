@@ -1,0 +1,14 @@
+== features/ch29_sort_system/ex06_large_proposition.agda
+exit 0
+agx-ir hir v2
+module ch29_sort_system.ex06_large_proposition [bytes=384, own=3, checked=3]
+
+data @ch29_sort_system.ex06_large_proposition.Inhabited : Propω[0] [params=0, indices=0, eta=false, defined=true] {
+  constructors [#ch29_sort_system.ex06_large_proposition.witness]
+}
+
+ctor #ch29_sort_system.ex06_large_proposition.witness : (ℓ : @Level) → (A : Set[%0]) → (_ : %0) → @ch29_sort_system.ex06_large_proposition.Inhabited [data=@ch29_sort_system.ex06_large_proposition.Inhabited, ordinal=0, params=0, fields=3]
+
+fn @ch29_sort_system.ex06_large_proposition.propω : Setω[1] {
+  return Propω[0]
+}

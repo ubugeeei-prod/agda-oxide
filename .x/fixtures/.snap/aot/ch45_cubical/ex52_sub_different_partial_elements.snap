@@ -1,0 +1,3 @@
+== features/ch45_cubical/ex52_sub_different_partial_elements.agda
+exit 1
+features/ch45_cubical/ex52_sub_different_partial_elements.agda:14:15: typing: Sub lzero Nat φ u !=< Sub lzero Nat φ v

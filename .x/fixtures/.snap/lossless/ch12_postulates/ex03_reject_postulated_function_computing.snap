@@ -1,0 +1,101 @@
+== features/ch12_postulates/ex03_reject_postulated_function_computing.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..406
+    comment/line_comment 0..35 "-- feature: postulates/general form"
+    space/newline 35..36 "\n"
+    comment/line_comment 36..53 "-- expect: reject"
+    space/newline 53..54 "\n"
+    comment/line_comment 54..98 "-- agda-error: mystery 0 != zero of type Nat"
+    space/newline 98..99 "\n"
+    text/keyword 99..105 "module"
+    space/whitespace 105..106 " "
+    text/name 106..121 "ch12_postulates"
+    text/dot 121..122 "."
+    text/name 122..163 "ex03_reject_postulated_function_computing"
+    space/whitespace 163..164 " "
+    text/keyword 164..169 "where"
+    space/newline 169..170 "\n"
+    space/newline 170..171 "\n"
+    comment/line_comment 171..243 "-- Nothing makes a postulated function reduce, so this equation does not"
+    space/newline 243..244 "\n"
+    comment/line_comment 244..262 "-- hold by `refl`."
+    space/newline 262..263 "\n"
+    space/newline 263..264 "\n"
+    text/keyword 264..268 "open"
+    space/whitespace 268..269 " "
+    text/keyword 269..275 "import"
+    space/whitespace 275..276 " "
+    text/name 276..280 "Agda"
+    text/dot 280..281 "."
+    text/name 281..288 "Builtin"
+    text/dot 288..289 "."
+    text/name 289..297 "Equality"
+    space/newline 297..298 "\n"
+    text/keyword 298..302 "open"
+    space/whitespace 302..303 " "
+    text/keyword 303..309 "import"
+    space/whitespace 309..310 " "
+    text/name 310..314 "Agda"
+    text/dot 314..315 "."
+    text/name 315..322 "Builtin"
+    text/dot 322..323 "."
+    text/name 323..326 "Nat"
+    space/newline 326..327 "\n"
+    space/newline 327..328 "\n"
+    text/keyword 328..337 "postulate"
+    space/newline 337..338 "\n"
+    space/whitespace 338..340 "  "
+    text/name 340..347 "mystery"
+    space/whitespace 347..348 " "
+    text/colon 348..349 ":"
+    space/whitespace 349..350 " "
+    text/name 350..353 "Nat"
+    space/whitespace 353..354 " "
+    text/arrow 354..357 "\xe2\x86\x92"
+    space/whitespace 357..358 " "
+    text/name 358..361 "Nat"
+    space/newline 361..362 "\n"
+    space/newline 362..363 "\n"
+    text/name 363..371 "computes"
+    space/whitespace 371..372 " "
+    text/colon 372..373 ":"
+    space/whitespace 373..374 " "
+    text/name 374..381 "mystery"
+    space/whitespace 381..382 " "
+    text/decimal 382..383 "0"
+    space/whitespace 383..384 " "
+    text/name 384..387 "\xe2\x89\xa1"
+    space/whitespace 387..388 " "
+    text/decimal 388..389 "0"
+    space/newline 389..390 "\n"
+    text/name 390..398 "computes"
+    space/whitespace 398..399 " "
+    text/equals 399..400 "="
+    space/whitespace 400..401 " "
+    text/name 401..405 "refl"
+    space/newline 405..406 "\n"
+concrete
+  module_header
+    name/ident 106..163
+  open_import anchor 264..268
+    module/ident 276..297
+  open_import anchor 298..302
+    module/ident 310..326
+  block postulate anchor 328..337
+    signature explicit anchor 340..347
+      name 340..347
+      type/arrow 350..361
+        domain/ident 350..353
+        codomain/ident 358..361
+  signature explicit anchor 363..371
+    name 363..371
+    type/raw_app 374..389
+      argument/ident 374..381
+      argument/literal 382..383
+      argument/ident 384..387
+      argument/literal 388..389
+  clause anchor 390..398
+    lhs/ident 390..398
+    rhs/ident 401..405

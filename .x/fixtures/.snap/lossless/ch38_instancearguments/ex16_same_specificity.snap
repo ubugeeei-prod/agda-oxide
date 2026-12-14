@@ -1,0 +1,210 @@
+== features/ch38_instancearguments/ex16_same_specificity.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..558
+    comment/line_comment 0..38 "-- feature: instance_arguments/overlap"
+    space/newline 38..39 "\n"
+    comment/line_comment 39..56 "-- expect: reject"
+    space/newline 56..57 "\n"
+    comment/line_comment 57..93 "-- agda-error: [UnsolvedConstraints]"
+    space/newline 93..94 "\n"
+    comment/line_comment 94..165 "-- Candidates of the same specificity stay ambiguous even when both are"
+    space/newline 165..166 "\n"
+    comment/line_comment 166..185 "-- marked OVERLAPS."
+    space/newline 185..186 "\n"
+    comment/line_comment 186..262 "-- note: adapted from the Agda user manual (instance-arguments), MIT license"
+    space/newline 262..263 "\n"
+    text/keyword 263..269 "module"
+    space/whitespace 269..270 " "
+    text/name 270..292 "ch38_instancearguments"
+    text/dot 292..293 "."
+    text/name 293..314 "ex16_same_specificity"
+    space/whitespace 314..315 " "
+    text/keyword 315..320 "where"
+    space/newline 320..321 "\n"
+    space/newline 321..322 "\n"
+    text/keyword 322..326 "open"
+    space/whitespace 326..327 " "
+    text/keyword 327..333 "import"
+    space/whitespace 333..334 " "
+    text/name 334..338 "Agda"
+    text/dot 338..339 "."
+    text/name 339..346 "Builtin"
+    text/dot 346..347 "."
+    text/name 347..350 "Int"
+    space/newline 350..351 "\n"
+    space/newline 351..352 "\n"
+    text/name 352..354 "it"
+    space/whitespace 354..355 " "
+    text/colon 355..356 ":"
+    space/whitespace 356..357 " "
+    text/left_brace 357..358 "{"
+    text/name 358..359 "A"
+    space/whitespace 359..360 " "
+    text/colon 360..361 ":"
+    space/whitespace 361..362 " "
+    text/name 362..365 "Set"
+    text/right_brace 365..366 "}"
+    space/whitespace 366..367 " "
+    text/arrow 367..370 "\xe2\x86\x92"
+    space/whitespace 370..371 " "
+    text/left_brace 371..372 "{"
+    text/left_brace 372..373 "{"
+    text/name 373..374 "A"
+    text/right_brace 374..375 "}"
+    text/right_brace 375..376 "}"
+    space/whitespace 376..377 " "
+    text/arrow 377..380 "\xe2\x86\x92"
+    space/whitespace 380..381 " "
+    text/name 381..382 "A"
+    space/newline 382..383 "\n"
+    text/name 383..385 "it"
+    space/whitespace 385..386 " "
+    text/left_brace 386..387 "{"
+    text/left_brace 387..388 "{"
+    text/name 388..389 "x"
+    text/right_brace 389..390 "}"
+    text/right_brace 390..391 "}"
+    space/whitespace 391..392 " "
+    text/equals 392..393 "="
+    space/whitespace 393..394 " "
+    text/name 394..395 "x"
+    space/newline 395..396 "\n"
+    space/newline 396..397 "\n"
+    text/keyword 397..406 "postulate"
+    space/newline 406..407 "\n"
+    space/whitespace 407..409 "  "
+    text/name 409..410 "C"
+    space/whitespace 410..411 " "
+    text/colon 411..412 ":"
+    space/whitespace 412..413 " "
+    text/name 413..416 "Set"
+    space/whitespace 416..417 " "
+    text/arrow 417..420 "\xe2\x86\x92"
+    space/whitespace 420..421 " "
+    text/name 421..424 "Set"
+    space/whitespace 424..425 " "
+    text/arrow 425..428 "\xe2\x86\x92"
+    space/whitespace 428..429 " "
+    text/name 429..432 "Set"
+    space/newline 432..433 "\n"
+    space/whitespace 433..435 "  "
+    text/keyword 435..443 "instance"
+    space/newline 443..444 "\n"
+    space/whitespace 444..448 "    "
+    text/name 448..451 "CIa"
+    space/whitespace 451..452 " "
+    text/colon 452..453 ":"
+    space/whitespace 453..454 " "
+    text/forall 454..457 "\xe2\x88\x80"
+    space/whitespace 457..458 " "
+    text/left_brace 458..459 "{"
+    text/name 459..460 "a"
+    text/right_brace 460..461 "}"
+    space/whitespace 461..462 " "
+    text/arrow 462..465 "\xe2\x86\x92"
+    space/whitespace 465..466 " "
+    text/name 466..467 "C"
+    space/whitespace 467..468 " "
+    text/name 468..471 "Int"
+    space/whitespace 471..472 " "
+    text/name 472..473 "a"
+    space/newline 473..474 "\n"
+    space/whitespace 474..478 "    "
+    text/name 478..481 "CaI"
+    space/whitespace 481..482 " "
+    text/colon 482..483 ":"
+    space/whitespace 483..484 " "
+    text/forall 484..487 "\xe2\x88\x80"
+    space/whitespace 487..488 " "
+    text/left_brace 488..489 "{"
+    text/name 489..490 "a"
+    text/right_brace 490..491 "}"
+    space/whitespace 491..492 " "
+    text/arrow 492..495 "\xe2\x86\x92"
+    space/whitespace 495..496 " "
+    text/name 496..497 "C"
+    space/whitespace 497..498 " "
+    text/name 498..499 "a"
+    space/whitespace 499..500 " "
+    text/name 500..503 "Int"
+    space/newline 503..504 "\n"
+    space/newline 504..505 "\n"
+    comment/pragma 505..529 "{-# OVERLAPS CIa CaI #-}"
+    space/newline 529..530 "\n"
+    space/newline 530..531 "\n"
+    text/name 531..535 "pick"
+    space/whitespace 535..536 " "
+    text/colon 536..537 ":"
+    space/whitespace 537..538 " "
+    text/name 538..539 "C"
+    space/whitespace 539..540 " "
+    text/name 540..543 "Int"
+    space/whitespace 543..544 " "
+    text/name 544..547 "Int"
+    space/newline 547..548 "\n"
+    text/name 548..552 "pick"
+    space/whitespace 552..553 " "
+    text/equals 553..554 "="
+    space/whitespace 554..555 " "
+    text/name 555..557 "it"
+    space/newline 557..558 "\n"
+concrete
+  module_header
+    name/ident 270..314
+  open_import anchor 322..326
+    module/ident 334..350
+  signature explicit anchor 352..354
+    name 352..354
+    type/pi 357..382
+      binding implicit
+        name 358..359
+        type/ident 362..365
+      body/arrow 371..382
+        domain/double_braces 371..376
+          body/ident 373..374
+        codomain/ident 381..382
+  clause anchor 383..385
+    lhs/raw_app 383..391
+      argument/ident 383..385
+      argument/double_braces 386..391
+        body/ident 388..389
+    rhs/ident 394..395
+  block postulate anchor 397..406
+    signature explicit anchor 409..410
+      name 409..410
+      type/arrow 413..432
+        domain/ident 413..416
+        codomain/arrow 421..432
+          domain/ident 421..424
+          codomain/ident 429..432
+    block instance anchor 435..443
+      signature explicit anchor 448..451
+        name 448..451
+        type/pi 454..473
+          binding implicit
+            name 459..460
+          body/raw_app 466..473
+            argument/ident 466..467
+            argument/ident 468..471
+            argument/ident 472..473
+      signature explicit anchor 478..481
+        name 478..481
+        type/pi 484..503
+          binding implicit
+            name 489..490
+          body/raw_app 496..503
+            argument/ident 496..497
+            argument/ident 498..499
+            argument/ident 500..503
+  pragma anchor 505..529
+  signature explicit anchor 531..535
+    name 531..535
+    type/raw_app 538..547
+      argument/ident 538..539
+      argument/ident 540..543
+      argument/ident 544..547
+  clause anchor 548..552
+    lhs/ident 548..552
+    rhs/ident 555..557

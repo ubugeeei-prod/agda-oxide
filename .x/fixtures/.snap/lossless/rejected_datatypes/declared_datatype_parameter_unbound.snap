@@ -1,0 +1,68 @@
+== rejected/datatypes/declared_datatype_parameter_unbound.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..307
+    comment/line_comment 0..76 "-- Pinned Agda 2.8.0 rejects this module with [ExpectedBindingForParameter]."
+    space/newline 76..77 "\n"
+    text/keyword 77..83 "module"
+    space/whitespace 83..84 " "
+    text/name 84..119 "declared_datatype_parameter_unbound"
+    space/whitespace 119..120 " "
+    text/keyword 120..125 "where"
+    space/newline 125..126 "\n"
+    space/newline 126..127 "\n"
+    comment/line_comment 127..201 "-- The definition of a declared datatype must bind each of its parameters,"
+    space/newline 201..202 "\n"
+    comment/line_comment 202..256 "-- by a name or by `_`, even one that it does not use."
+    space/newline 256..257 "\n"
+    space/newline 257..258 "\n"
+    text/keyword 258..262 "data"
+    space/whitespace 262..263 " "
+    text/name 263..264 "L"
+    space/whitespace 264..265 " "
+    text/left_paren 265..266 "("
+    text/name 266..267 "A"
+    space/whitespace 267..268 " "
+    text/colon 268..269 ":"
+    space/whitespace 269..270 " "
+    text/name 270..273 "Set"
+    text/right_paren 273..274 ")"
+    space/whitespace 274..275 " "
+    text/colon 275..276 ":"
+    space/whitespace 276..277 " "
+    text/name 277..280 "Set"
+    space/newline 280..281 "\n"
+    space/newline 281..282 "\n"
+    text/keyword 282..286 "data"
+    space/whitespace 286..287 " "
+    text/name 287..288 "L"
+    space/whitespace 288..289 " "
+    text/keyword 289..294 "where"
+    space/newline 294..295 "\n"
+    space/whitespace 295..297 "  "
+    text/name 297..300 "nil"
+    space/whitespace 300..301 " "
+    text/colon 301..302 ":"
+    space/whitespace 302..303 " "
+    text/name 303..304 "L"
+    space/whitespace 304..305 " "
+    text/underscore 305..306 "_"
+    space/newline 306..307 "\n"
+concrete
+  module_header
+    name/ident 84..119
+  data anchor 258..262
+    name 263..264
+    binding explicit
+      name 266..267
+      type/ident 270..273
+    type/ident 277..280
+  data anchor 282..286
+    name 287..288
+    constructors
+      signature explicit anchor 297..300
+        name 297..300
+        type/raw_app 303..306
+          argument/ident 303..304
+          argument/underscore 305..306

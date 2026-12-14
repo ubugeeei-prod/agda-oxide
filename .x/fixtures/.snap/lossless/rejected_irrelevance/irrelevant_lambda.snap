@@ -1,0 +1,66 @@
+== rejected/irrelevance/irrelevant_lambda.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..171
+    comment/line_comment 0..69 "-- Pinned Agda 2.8.0 rejects this module with [VariableIsIrrelevant]."
+    space/newline 69..70 "\n"
+    space/newline 70..71 "\n"
+    text/keyword 71..77 "module"
+    space/whitespace 77..78 " "
+    text/name 78..95 "irrelevant_lambda"
+    space/whitespace 95..96 " "
+    text/keyword 96..101 "where"
+    space/newline 101..102 "\n"
+    space/newline 102..103 "\n"
+    text/keyword 103..107 "open"
+    space/whitespace 107..108 " "
+    text/keyword 108..114 "import"
+    space/whitespace 114..115 " "
+    text/name 115..119 "Agda"
+    text/dot 119..120 "."
+    text/name 120..127 "Builtin"
+    text/dot 127..128 "."
+    text/name 128..131 "Nat"
+    space/newline 131..132 "\n"
+    space/newline 132..133 "\n"
+    text/name 133..137 "leak"
+    space/whitespace 137..138 " "
+    text/colon 138..139 ":"
+    space/whitespace 139..140 " "
+    text/dot 140..141 "."
+    text/name 141..144 "Nat"
+    space/whitespace 144..145 " "
+    text/arrow 145..148 "\xe2\x86\x92"
+    space/whitespace 148..149 " "
+    text/name 149..152 "Nat"
+    space/newline 152..153 "\n"
+    text/name 153..157 "leak"
+    space/whitespace 157..158 " "
+    text/equals 158..159 "="
+    space/whitespace 159..160 " "
+    text/lambda 160..162 "\xce\xbb"
+    space/whitespace 162..163 " "
+    text/name 163..164 "n"
+    space/whitespace 164..165 " "
+    text/arrow 165..168 "\xe2\x86\x92"
+    space/whitespace 168..169 " "
+    text/name 169..170 "n"
+    space/newline 170..171 "\n"
+concrete
+  module_header
+    name/ident 78..95
+  open_import anchor 103..107
+    module/ident 115..131
+  signature explicit anchor 133..137
+    name 133..137
+    type/arrow 140..152
+      domain/dot 140..144
+        body/ident 141..144
+      codomain/ident 149..152
+  clause anchor 153..157
+    lhs/ident 153..157
+    rhs/lambda 160..170
+      binding explicit
+        name 163..164
+      body/ident 169..170

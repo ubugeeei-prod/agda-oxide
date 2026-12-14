@@ -1,0 +1,3 @@
+== rejected/sealing/unfolded_elsewhere.agda
+exit 1
+rejected/sealing/unfolded_elsewhere.agda:12:8: typing: hidden ≡ hidden !=< hidden ≡ 2

@@ -1,0 +1,30 @@
+== sibling_builtins/numeral.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..191
+    text/keyword 0..6 "module"
+    space/whitespace 6..7 " "
+    text/name 7..23 "sibling_builtins"
+    text/dot 23..24 "."
+    text/name 24..31 "numeral"
+    space/whitespace 31..32 " "
+    text/keyword 32..37 "where"
+    space/newline 37..38 "\n"
+    space/newline 38..39 "\n"
+    comment/line_comment 39..113 "-- No import binds NATURAL here. Checked after sibling_builtins.own_nat in"
+    space/newline 113..114 "\n"
+    comment/line_comment 114..180 "-- the same session, the literal stands for that module's numeral."
+    space/newline 180..181 "\n"
+    text/name 181..186 "three"
+    space/whitespace 186..187 " "
+    text/equals 187..188 "="
+    space/whitespace 188..189 " "
+    text/decimal 189..190 "3"
+    space/newline 190..191 "\n"
+concrete
+  module_header
+    name/ident 7..31
+  clause anchor 181..186
+    lhs/ident 181..186
+    rhs/literal 189..190

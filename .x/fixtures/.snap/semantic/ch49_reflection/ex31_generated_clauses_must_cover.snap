@@ -1,0 +1,3 @@
+== features/ch49_reflection/ex31_generated_clauses_must_cover.agda
+exit 1
+features/ch49_reflection/ex31_generated_clauses_must_cover.agda:15:1: typing: incomplete pattern matching: no clause covers (suc n)

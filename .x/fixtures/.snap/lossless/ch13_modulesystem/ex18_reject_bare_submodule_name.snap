@@ -1,0 +1,77 @@
+== features/ch13_modulesystem/ex18_reject_bare_submodule_name.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..414
+    comment/pragma 0..23 "{-# OPTIONS -Werror #-}"
+    space/newline 23..24 "\n"
+    comment/line_comment 24..64 "-- feature: module_system/name_modifiers"
+    space/newline 64..65 "\n"
+    comment/line_comment 65..82 "-- expect: reject"
+    space/newline 82..83 "\n"
+    comment/line_comment 83..140 "-- agda-error: The module A doesn't export the following:"
+    space/newline 140..141 "\n"
+    text/keyword 141..147 "module"
+    space/whitespace 147..148 " "
+    text/name 148..165 "ch13_modulesystem"
+    text/dot 165..166 "."
+    text/name 166..197 "ex18_reject_bare_submodule_name"
+    space/whitespace 197..198 " "
+    text/keyword 198..203 "where"
+    space/newline 203..204 "\n"
+    space/newline 204..205 "\n"
+    comment/line_comment 205..281 "-- Mentioning a pure module `M` without the `module` keyword is ignored with"
+    space/newline 281..282 "\n"
+    comment/line_comment 282..340 "-- a warning; `-Werror` turns that warning into a failure."
+    space/newline 340..341 "\n"
+    space/newline 341..342 "\n"
+    text/keyword 342..348 "module"
+    space/whitespace 348..349 " "
+    text/name 349..350 "A"
+    space/whitespace 350..351 " "
+    text/keyword 351..356 "where"
+    space/newline 356..357 "\n"
+    space/whitespace 357..359 "  "
+    text/keyword 359..365 "module"
+    space/whitespace 365..366 " "
+    text/name 366..367 "M"
+    space/whitespace 367..368 " "
+    text/keyword 368..373 "where"
+    space/newline 373..374 "\n"
+    space/whitespace 374..378 "    "
+    text/keyword 378..387 "postulate"
+    space/whitespace 387..388 " "
+    text/name 388..389 "y"
+    space/whitespace 389..390 " "
+    text/colon 390..391 ":"
+    space/whitespace 391..392 " "
+    text/name 392..395 "Set"
+    space/newline 395..396 "\n"
+    space/newline 396..397 "\n"
+    text/keyword 397..401 "open"
+    space/whitespace 401..402 " "
+    text/name 402..403 "A"
+    space/whitespace 403..404 " "
+    text/keyword 404..409 "using"
+    space/whitespace 409..410 " "
+    text/left_paren 410..411 "("
+    text/name 411..412 "M"
+    text/right_paren 412..413 ")"
+    space/newline 413..414 "\n"
+concrete
+  preamble
+    pragma anchor 0..23
+  module_header
+    name/ident 148..197
+  module anchor 342..348
+    name/ident 349..350
+    module anchor 359..365
+      name/ident 366..367
+      block postulate anchor 378..387
+        signature explicit anchor 388..389
+          name 388..389
+          type/ident 392..395
+  open anchor 397..401
+    module/ident 402..403
+    using
+      name 411..412

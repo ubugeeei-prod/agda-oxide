@@ -1,0 +1,135 @@
+== features/ch27_positivity_checking/ex12_cycle_two_types.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..426
+    comment/line_comment 0..45 "-- feature: positivity_checking/mutual_blocks"
+    space/newline 45..46 "\n"
+    comment/line_comment 46..63 "-- expect: reject"
+    space/newline 63..64 "\n"
+    comment/line_comment 64..100 "-- agda-error: [NotStrictlyPositive]"
+    space/newline 100..101 "\n"
+    comment/line_comment 101..176 "-- Positivity is checked across a mutual block: `Even` occurs negatively in"
+    space/newline 176..177 "\n"
+    comment/line_comment 177..210 "-- `Odd`, which occurs in `Even`."
+    space/newline 210..211 "\n"
+    text/keyword 211..217 "module"
+    space/whitespace 217..218 " "
+    text/name 218..242 "ch27_positivity_checking"
+    text/dot 242..243 "."
+    text/name 243..263 "ex12_cycle_two_types"
+    space/whitespace 263..264 " "
+    text/keyword 264..269 "where"
+    space/newline 269..270 "\n"
+    space/newline 270..271 "\n"
+    text/keyword 271..275 "data"
+    space/whitespace 275..276 " "
+    text/name 276..279 "\xe2\x8a\xa5"
+    space/whitespace 279..280 " "
+    text/colon 280..281 ":"
+    space/whitespace 281..282 " "
+    text/name 282..285 "Set"
+    space/whitespace 285..286 " "
+    text/keyword 286..291 "where"
+    space/newline 291..292 "\n"
+    space/newline 292..293 "\n"
+    text/keyword 293..297 "data"
+    space/whitespace 297..298 " "
+    text/name 298..302 "Even"
+    space/whitespace 302..303 " "
+    text/colon 303..304 ":"
+    space/whitespace 304..305 " "
+    text/name 305..308 "Set"
+    space/newline 308..309 "\n"
+    text/keyword 309..313 "data"
+    space/whitespace 313..314 " "
+    text/name 314..317 "Odd"
+    space/whitespace 317..319 "  "
+    text/colon 319..320 ":"
+    space/whitespace 320..321 " "
+    text/name 321..324 "Set"
+    space/newline 324..325 "\n"
+    space/newline 325..326 "\n"
+    text/keyword 326..330 "data"
+    space/whitespace 330..331 " "
+    text/name 331..335 "Even"
+    space/whitespace 335..336 " "
+    text/keyword 336..341 "where"
+    space/newline 341..342 "\n"
+    space/whitespace 342..344 "  "
+    text/name 344..348 "zero"
+    space/whitespace 348..349 " "
+    text/colon 349..350 ":"
+    space/whitespace 350..351 " "
+    text/name 351..355 "Even"
+    space/newline 355..356 "\n"
+    space/whitespace 356..358 "  "
+    text/name 358..362 "next"
+    space/whitespace 362..363 " "
+    text/colon 363..364 ":"
+    space/whitespace 364..365 " "
+    text/name 365..368 "Odd"
+    space/whitespace 368..369 " "
+    text/arrow 369..372 "\xe2\x86\x92"
+    space/whitespace 372..373 " "
+    text/name 373..377 "Even"
+    space/newline 377..378 "\n"
+    space/newline 378..379 "\n"
+    text/keyword 379..383 "data"
+    space/whitespace 383..384 " "
+    text/name 384..387 "Odd"
+    space/whitespace 387..388 " "
+    text/keyword 388..393 "where"
+    space/newline 393..394 "\n"
+    space/whitespace 394..396 "  "
+    text/name 396..400 "next"
+    space/whitespace 400..401 " "
+    text/colon 401..402 ":"
+    space/whitespace 402..403 " "
+    text/left_paren 403..404 "("
+    text/name 404..408 "Even"
+    space/whitespace 408..409 " "
+    text/arrow 409..412 "\xe2\x86\x92"
+    space/whitespace 412..413 " "
+    text/name 413..416 "\xe2\x8a\xa5"
+    text/right_paren 416..417 ")"
+    space/whitespace 417..418 " "
+    text/arrow 418..421 "\xe2\x86\x92"
+    space/whitespace 421..422 " "
+    text/name 422..425 "Odd"
+    space/newline 425..426 "\n"
+concrete
+  module_header
+    name/ident 218..263
+  data anchor 271..275
+    name 276..279
+    type/ident 282..285
+    constructors
+  data anchor 293..297
+    name 298..302
+    type/ident 305..308
+  data anchor 309..313
+    name 314..317
+    type/ident 321..324
+  data anchor 326..330
+    name 331..335
+    constructors
+      signature explicit anchor 344..348
+        name 344..348
+        type/ident 351..355
+      signature explicit anchor 358..362
+        name 358..362
+        type/arrow 365..377
+          domain/ident 365..368
+          codomain/ident 373..377
+  data anchor 379..383
+    name 384..387
+    constructors
+      signature explicit anchor 396..400
+        name 396..400
+        type/arrow 403..425
+          domain/paren 403..417
+            body/arrow 404..416
+              domain/ident 404..408
+              codomain/ident 413..416
+          codomain/ident 422..425

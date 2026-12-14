@@ -1,0 +1,3 @@
+== rejected/declarations/duplicate_definition.agda
+exit 1
+rejected/declarations/duplicate_definition.agda:12:1: typing: duplicate definition of x

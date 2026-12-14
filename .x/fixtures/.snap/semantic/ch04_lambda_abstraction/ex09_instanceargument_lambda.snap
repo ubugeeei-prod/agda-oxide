@@ -1,0 +1,31 @@
+== features/ch04_lambda_abstraction/ex09_instanceargument_lambda.agda
+exit 0
+agx-ir hir v2
+module ch04_lambda_abstraction.ex09_instanceargument_lambda [bytes=440, own=5, checked=5]
+
+record @ch04_lambda_abstraction.ex09_instanceargument_lambda.Pointed : (A : Set[@lzero]) → Set[@lzero] [params=1, indices=0, eta=true, defined=true] {
+  constructors [#ch04_lambda_abstraction.ex09_instanceargument_lambda.Pointed.constructor]
+  projections [@ch04_lambda_abstraction.ex09_instanceargument_lambda.Pointed.point]
+  irrelevant [false]
+  positive [true]
+}
+
+ctor #ch04_lambda_abstraction.ex09_instanceargument_lambda.Pointed.constructor : {A : Set[@lzero]} → (point : %0) → @ch04_lambda_abstraction.ex09_instanceargument_lambda.Pointed %1 [data=@ch04_lambda_abstraction.ex09_instanceargument_lambda.Pointed, ordinal=0, params=1, fields=1]
+
+fn @ch04_lambda_abstraction.ex09_instanceargument_lambda.Pointed.point : {A : Set[@lzero]} → (r : @ch04_lambda_abstraction.ex09_instanceargument_lambda.Pointed %0) → %1 {
+  bind
+  bind
+  return %0 .[@ch04_lambda_abstraction.ex09_instanceargument_lambda.Pointed.point, 0]
+}
+
+fn @ch04_lambda_abstraction.ex09_instanceargument_lambda.point : {A : Set[@lzero]} → {{r : @ch04_lambda_abstraction.ex09_instanceargument_lambda.Pointed %0}} → %1 {
+  return @ch04_lambda_abstraction.ex09_instanceargument_lambda.Pointed.point
+}
+
+fn @ch04_lambda_abstraction.ex09_instanceargument_lambda.pick : (A : Set[@lzero]) → {{_ : @ch04_lambda_abstraction.ex09_instanceargument_lambda.Pointed %0}} → %1 {
+  return λ (A) → λ {{pointed-A}} → @ch04_lambda_abstraction.ex09_instanceargument_lambda.point (?0 %1 %0) (?1 %1 %0)
+}
+
+?0 [token=112, frozen=false, kept=false] = λ (x) → ⟨λ (x) → %1 | []⟩
+
+?1 [token=112, frozen=false, kept=false] = λ (x) → ⟨λ (x) → %0 | []⟩

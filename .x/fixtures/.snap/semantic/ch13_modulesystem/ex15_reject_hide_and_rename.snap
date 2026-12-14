@@ -1,0 +1,3 @@
+== features/ch13_modulesystem/ex15_reject_hide_and_rename.agda
+exit 1
+features/ch13_modulesystem/ex15_reject_hide_and_rename.agda:11:29: typing: repeated name in import directive: x

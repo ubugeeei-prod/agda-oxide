@@ -1,0 +1,73 @@
+== features/ch47_two_level/ex10_mixed_function_as_set.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..271
+    comment/pragma 0..27 "{-# OPTIONS --two-level #-}"
+    space/newline 27..28 "\n"
+    comment/line_comment 28..64 "-- feature: two-level/function-types"
+    space/newline 64..65 "\n"
+    comment/line_comment 65..82 "-- expect: reject"
+    space/newline 82..83 "\n"
+    comment/line_comment 83..109 "-- agda-error: SSet != Set"
+    space/newline 109..110 "\n"
+    text/keyword 110..116 "module"
+    space/whitespace 116..117 " "
+    text/name 117..131 "ch47_two_level"
+    text/dot 131..132 "."
+    text/name 132..158 "ex10_mixed_function_as_set"
+    space/whitespace 158..159 " "
+    text/keyword 159..164 "where"
+    space/newline 164..165 "\n"
+    space/newline 165..166 "\n"
+    comment/line_comment 166..220 "-- A function into an outer type is not an inner type."
+    space/newline 220..221 "\n"
+    space/newline 221..222 "\n"
+    text/name 222..227 "Mixed"
+    space/whitespace 227..228 " "
+    text/colon 228..229 ":"
+    space/whitespace 229..230 " "
+    text/name 230..233 "Set"
+    space/whitespace 233..234 " "
+    text/arrow 234..237 "\xe2\x86\x92"
+    space/whitespace 237..238 " "
+    text/name 238..242 "SSet"
+    space/whitespace 242..243 " "
+    text/arrow 243..246 "\xe2\x86\x92"
+    space/whitespace 246..247 " "
+    text/name 247..250 "Set"
+    space/newline 250..251 "\n"
+    text/name 251..256 "Mixed"
+    space/whitespace 256..257 " "
+    text/name 257..258 "A"
+    space/whitespace 258..259 " "
+    text/name 259..260 "B"
+    space/whitespace 260..261 " "
+    text/equals 261..262 "="
+    space/whitespace 262..263 " "
+    text/name 263..264 "A"
+    space/whitespace 264..265 " "
+    text/arrow 265..268 "\xe2\x86\x92"
+    space/whitespace 268..269 " "
+    text/name 269..270 "B"
+    space/newline 270..271 "\n"
+concrete
+  preamble
+    pragma anchor 0..27
+  module_header
+    name/ident 117..158
+  signature explicit anchor 222..227
+    name 222..227
+    type/arrow 230..250
+      domain/ident 230..233
+      codomain/arrow 238..250
+        domain/ident 238..242
+        codomain/ident 247..250
+  clause anchor 251..256
+    lhs/raw_app 251..260
+      argument/ident 251..256
+      argument/ident 257..258
+      argument/ident 259..260
+    rhs/arrow 263..270
+      domain/ident 263..264
+      codomain/ident 269..270

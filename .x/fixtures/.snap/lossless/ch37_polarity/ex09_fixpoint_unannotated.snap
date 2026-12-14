@@ -1,0 +1,93 @@
+== features/ch37_polarity/ex09_fixpoint_unannotated.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..402
+    comment/pragma 0..26 "{-# OPTIONS --polarity #-}"
+    space/newline 26..27 "\n"
+    comment/line_comment 27..67 "-- feature: polarity/positivity_checking"
+    space/newline 67..68 "\n"
+    comment/line_comment 68..85 "-- expect: reject"
+    space/newline 85..86 "\n"
+    comment/line_comment 86..122 "-- agda-error: [NotStrictlyPositive]"
+    space/newline 122..123 "\n"
+    comment/line_comment 123..196 "-- note: Without the annotation, `F` may use its argument negatively, and"
+    space/newline 196..197 "\n"
+    comment/line_comment 197..283 "-- note: `Mu (\xce\xbb A \xe2\x86\x92 A \xe2\x86\x92 \xe2\x8a\xa5)` would yield \xe2\x8a\xa5; the positivity checker rejects it."
+    space/newline 283..284 "\n"
+    text/keyword 284..290 "module"
+    space/whitespace 290..291 " "
+    text/name 291..304 "ch37_polarity"
+    text/dot 304..305 "."
+    text/name 305..330 "ex09_fixpoint_unannotated"
+    space/whitespace 330..331 " "
+    text/keyword 331..336 "where"
+    space/newline 336..337 "\n"
+    space/newline 337..338 "\n"
+    text/keyword 338..342 "data"
+    space/whitespace 342..343 " "
+    text/name 343..345 "Mu"
+    space/whitespace 345..346 " "
+    text/left_paren 346..347 "("
+    text/name 347..348 "F"
+    space/whitespace 348..349 " "
+    text/colon 349..350 ":"
+    space/whitespace 350..351 " "
+    text/name 351..354 "Set"
+    space/whitespace 354..355 " "
+    text/arrow 355..358 "\xe2\x86\x92"
+    space/whitespace 358..359 " "
+    text/name 359..362 "Set"
+    text/right_paren 362..363 ")"
+    space/whitespace 363..364 " "
+    text/colon 364..365 ":"
+    space/whitespace 365..366 " "
+    text/name 366..369 "Set"
+    space/whitespace 369..370 " "
+    text/keyword 370..375 "where"
+    space/newline 375..376 "\n"
+    space/whitespace 376..378 "  "
+    text/name 378..381 "fix"
+    space/whitespace 381..382 " "
+    text/colon 382..383 ":"
+    space/whitespace 383..384 " "
+    text/name 384..385 "F"
+    space/whitespace 385..386 " "
+    text/left_paren 386..387 "("
+    text/name 387..389 "Mu"
+    space/whitespace 389..390 " "
+    text/name 390..391 "F"
+    text/right_paren 391..392 ")"
+    space/whitespace 392..393 " "
+    text/arrow 393..396 "\xe2\x86\x92"
+    space/whitespace 396..397 " "
+    text/name 397..399 "Mu"
+    space/whitespace 399..400 " "
+    text/name 400..401 "F"
+    space/newline 401..402 "\n"
+concrete
+  preamble
+    pragma anchor 0..26
+  module_header
+    name/ident 291..330
+  data anchor 338..342
+    name 343..345
+    binding explicit
+      name 347..348
+      type/arrow 351..362
+        domain/ident 351..354
+        codomain/ident 359..362
+    type/ident 366..369
+    constructors
+      signature explicit anchor 378..381
+        name 378..381
+        type/arrow 384..401
+          domain/raw_app 384..392
+            argument/ident 384..385
+            argument/paren 386..392
+              body/raw_app 387..391
+                argument/ident 387..389
+                argument/ident 390..391
+          codomain/raw_app 397..401
+            argument/ident 397..399
+            argument/ident 400..401

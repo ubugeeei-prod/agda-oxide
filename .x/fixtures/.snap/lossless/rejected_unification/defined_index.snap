@@ -1,0 +1,172 @@
+== rejected/unification/defined_index.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..325
+    comment/line_comment 0..76 "-- Pinned Agda 2.8.0 rejects this module with [SplitError.UnificationStuck]."
+    space/newline 76..77 "\n"
+    space/newline 77..78 "\n"
+    text/keyword 78..84 "module"
+    space/whitespace 84..85 " "
+    text/name 85..98 "defined_index"
+    space/whitespace 98..99 " "
+    text/keyword 99..104 "where"
+    space/newline 104..105 "\n"
+    space/newline 105..106 "\n"
+    text/keyword 106..110 "open"
+    space/whitespace 110..111 " "
+    text/keyword 111..117 "import"
+    space/whitespace 117..118 " "
+    text/name 118..122 "Agda"
+    text/dot 122..123 "."
+    text/name 123..130 "Builtin"
+    text/dot 130..131 "."
+    text/name 131..134 "Nat"
+    space/newline 134..135 "\n"
+    text/keyword 135..139 "open"
+    space/whitespace 139..140 " "
+    text/keyword 140..146 "import"
+    space/whitespace 146..147 " "
+    text/name 147..151 "Agda"
+    text/dot 151..152 "."
+    text/name 152..159 "Builtin"
+    text/dot 159..160 "."
+    text/name 160..168 "Equality"
+    space/newline 168..169 "\n"
+    space/newline 169..170 "\n"
+    text/name 170..176 "double"
+    space/whitespace 176..177 " "
+    text/colon 177..178 ":"
+    space/whitespace 178..179 " "
+    text/name 179..182 "Nat"
+    space/whitespace 182..183 " "
+    text/arrow 183..186 "\xe2\x86\x92"
+    space/whitespace 186..187 " "
+    text/name 187..190 "Nat"
+    space/newline 190..191 "\n"
+    text/name 191..197 "double"
+    space/whitespace 197..198 " "
+    text/name 198..202 "zero"
+    space/whitespace 202..206 "    "
+    text/equals 206..207 "="
+    space/whitespace 207..208 " "
+    text/name 208..212 "zero"
+    space/newline 212..213 "\n"
+    text/name 213..219 "double"
+    space/whitespace 219..220 " "
+    text/left_paren 220..221 "("
+    text/name 221..224 "suc"
+    space/whitespace 224..225 " "
+    text/name 225..226 "n"
+    text/right_paren 226..227 ")"
+    space/whitespace 227..228 " "
+    text/equals 228..229 "="
+    space/whitespace 229..230 " "
+    text/name 230..233 "suc"
+    space/whitespace 233..234 " "
+    text/left_paren 234..235 "("
+    text/name 235..238 "suc"
+    space/whitespace 238..239 " "
+    text/left_paren 239..240 "("
+    text/name 240..246 "double"
+    space/whitespace 246..247 " "
+    text/name 247..248 "n"
+    text/right_paren 248..249 ")"
+    text/right_paren 249..250 ")"
+    space/newline 250..251 "\n"
+    space/newline 251..252 "\n"
+    text/name 252..256 "half"
+    space/whitespace 256..257 " "
+    text/colon 257..258 ":"
+    space/whitespace 258..259 " "
+    text/left_paren 259..260 "("
+    text/name 260..261 "n"
+    space/whitespace 261..262 " "
+    text/colon 262..263 ":"
+    space/whitespace 263..264 " "
+    text/name 264..267 "Nat"
+    text/right_paren 267..268 ")"
+    space/whitespace 268..269 " "
+    text/arrow 269..272 "\xe2\x86\x92"
+    space/whitespace 272..273 " "
+    text/name 273..279 "double"
+    space/whitespace 279..280 " "
+    text/name 280..281 "n"
+    space/whitespace 281..282 " "
+    text/name 282..285 "\xe2\x89\xa1"
+    space/whitespace 285..286 " "
+    text/name 286..290 "zero"
+    space/whitespace 290..291 " "
+    text/arrow 291..294 "\xe2\x86\x92"
+    space/whitespace 294..295 " "
+    text/name 295..296 "n"
+    space/whitespace 296..297 " "
+    text/name 297..300 "\xe2\x89\xa1"
+    space/whitespace 300..301 " "
+    text/name 301..305 "zero"
+    space/newline 305..306 "\n"
+    text/name 306..310 "half"
+    space/whitespace 310..311 " "
+    text/name 311..312 "n"
+    space/whitespace 312..313 " "
+    text/name 313..317 "refl"
+    space/whitespace 317..318 " "
+    text/equals 318..319 "="
+    space/whitespace 319..320 " "
+    text/name 320..324 "refl"
+    space/newline 324..325 "\n"
+concrete
+  module_header
+    name/ident 85..98
+  open_import anchor 106..110
+    module/ident 118..134
+  open_import anchor 135..139
+    module/ident 147..168
+  signature explicit anchor 170..176
+    name 170..176
+    type/arrow 179..190
+      domain/ident 179..182
+      codomain/ident 187..190
+  clause anchor 191..197
+    lhs/raw_app 191..202
+      argument/ident 191..197
+      argument/ident 198..202
+    rhs/ident 208..212
+  clause anchor 213..219
+    lhs/raw_app 213..227
+      argument/ident 213..219
+      argument/paren 220..227
+        body/raw_app 221..226
+          argument/ident 221..224
+          argument/ident 225..226
+    rhs/raw_app 230..250
+      argument/ident 230..233
+      argument/paren 234..250
+        body/raw_app 235..249
+          argument/ident 235..238
+          argument/paren 239..249
+            body/raw_app 240..248
+              argument/ident 240..246
+              argument/ident 247..248
+  signature explicit anchor 252..256
+    name 252..256
+    type/pi 259..305
+      binding explicit
+        name 260..261
+        type/ident 264..267
+      body/arrow 273..305
+        domain/raw_app 273..290
+          argument/ident 273..279
+          argument/ident 280..281
+          argument/ident 282..285
+          argument/ident 286..290
+        codomain/raw_app 295..305
+          argument/ident 295..296
+          argument/ident 297..300
+          argument/ident 301..305
+  clause anchor 306..310
+    lhs/raw_app 306..317
+      argument/ident 306..310
+      argument/ident 311..312
+      argument/ident 313..317
+    rhs/ident 320..324

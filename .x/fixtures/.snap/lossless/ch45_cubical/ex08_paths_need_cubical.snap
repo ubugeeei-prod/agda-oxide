@@ -1,0 +1,42 @@
+== features/ch45_cubical/ex08_paths_need_cubical.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..285
+    comment/line_comment 0..26 "-- feature: cubical/option"
+    space/newline 26..27 "\n"
+    comment/line_comment 27..44 "-- expect: reject"
+    space/newline 44..45 "\n"
+    comment/line_comment 45..112 "-- agda-error: Importing module Agda.Builtin.Cubical.Path using the"
+    space/newline 112..113 "\n"
+    text/keyword 113..119 "module"
+    space/whitespace 119..120 " "
+    text/name 120..132 "ch45_cubical"
+    text/dot 132..133 "."
+    text/name 133..156 "ex08_paths_need_cubical"
+    space/whitespace 156..157 " "
+    text/keyword 157..162 "where"
+    space/newline 162..163 "\n"
+    space/newline 163..164 "\n"
+    comment/line_comment 164..236 "-- The cubical builtins are available only to modules that use a cubical"
+    space/newline 236..237 "\n"
+    comment/line_comment 237..245 "-- mode."
+    space/newline 245..246 "\n"
+    space/newline 246..247 "\n"
+    text/keyword 247..251 "open"
+    space/whitespace 251..252 " "
+    text/keyword 252..258 "import"
+    space/whitespace 258..259 " "
+    text/name 259..263 "Agda"
+    text/dot 263..264 "."
+    text/name 264..271 "Builtin"
+    text/dot 271..272 "."
+    text/name 272..279 "Cubical"
+    text/dot 279..280 "."
+    text/name 280..284 "Path"
+    space/newline 284..285 "\n"
+concrete
+  module_header
+    name/ident 120..156
+  open_import anchor 247..251
+    module/ident 259..284

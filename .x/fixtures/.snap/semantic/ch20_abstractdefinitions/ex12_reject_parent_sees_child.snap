@@ -1,0 +1,3 @@
+== features/ch20_abstractdefinitions/ex12_reject_parent_sees_child.agda
+exit 1
+features/ch20_abstractdefinitions/ex12_reject_parent_sees_child.agda:19:14: typing: y ≡ y !=< y ≡ 0

@@ -1,0 +1,3 @@
+== features/ch02_core_language/ex12_sort_hierarchy.agda
+exit 1
+features/ch02_core_language/ex12_sort_hierarchy.agda:1:1: native: expected a top-level main

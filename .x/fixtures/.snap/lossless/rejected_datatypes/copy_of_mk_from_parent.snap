@@ -1,0 +1,184 @@
+== rejected/datatypes/copy_of_mk_from_parent.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..451
+    comment/line_comment 0..61 "-- Pinned Agda 2.8.0 rejects this module with [UnequalTerms]."
+    space/newline 61..62 "\n"
+    comment/line_comment 62..135 "-- P.M passes on mk from the datatype of P around it. Applying P.M copies"
+    space/newline 135..136 "\n"
+    comment/line_comment 136..207 "-- mk with the argument for the parameter of P, so A.mk builds a P.T 1."
+    space/newline 207..208 "\n"
+    space/newline 208..209 "\n"
+    text/keyword 209..215 "module"
+    space/whitespace 215..216 " "
+    text/name 216..238 "copy_of_mk_from_parent"
+    space/whitespace 238..239 " "
+    text/keyword 239..244 "where"
+    space/newline 244..245 "\n"
+    text/keyword 245..249 "open"
+    space/whitespace 249..250 " "
+    text/keyword 250..256 "import"
+    space/whitespace 256..257 " "
+    text/name 257..261 "Agda"
+    text/dot 261..262 "."
+    text/name 262..269 "Builtin"
+    text/dot 269..270 "."
+    text/name 270..273 "Nat"
+    space/whitespace 273..274 " "
+    text/keyword 274..279 "using"
+    space/whitespace 279..280 " "
+    text/left_paren 280..281 "("
+    text/name 281..284 "Nat"
+    text/right_paren 284..285 ")"
+    space/newline 285..286 "\n"
+    space/newline 286..287 "\n"
+    text/keyword 287..293 "module"
+    space/whitespace 293..294 " "
+    text/name 294..295 "P"
+    space/whitespace 295..296 " "
+    text/left_paren 296..297 "("
+    text/name 297..298 "n"
+    space/whitespace 298..299 " "
+    text/colon 299..300 ":"
+    space/whitespace 300..301 " "
+    text/name 301..304 "Nat"
+    text/right_paren 304..305 ")"
+    space/whitespace 305..306 " "
+    text/keyword 306..311 "where"
+    space/newline 311..312 "\n"
+    space/whitespace 312..314 "  "
+    text/keyword 314..318 "data"
+    space/whitespace 318..319 " "
+    text/name 319..320 "T"
+    space/whitespace 320..321 " "
+    text/colon 321..322 ":"
+    space/whitespace 322..323 " "
+    text/name 323..326 "Set"
+    space/whitespace 326..327 " "
+    text/keyword 327..332 "where"
+    space/newline 332..333 "\n"
+    space/whitespace 333..337 "    "
+    text/name 337..339 "mk"
+    space/whitespace 339..340 " "
+    text/colon 340..341 ":"
+    space/whitespace 341..342 " "
+    text/name 342..343 "T"
+    space/newline 343..344 "\n"
+    space/whitespace 344..346 "  "
+    text/keyword 346..352 "module"
+    space/whitespace 352..353 " "
+    text/name 353..354 "M"
+    space/whitespace 354..355 " "
+    text/left_paren 355..356 "("
+    text/name 356..357 "m"
+    space/whitespace 357..358 " "
+    text/colon 358..359 ":"
+    space/whitespace 359..360 " "
+    text/name 360..363 "Nat"
+    text/right_paren 363..364 ")"
+    space/whitespace 364..365 " "
+    text/keyword 365..370 "where"
+    space/newline 370..371 "\n"
+    space/whitespace 371..375 "    "
+    text/keyword 375..379 "open"
+    space/whitespace 379..380 " "
+    text/name 380..381 "T"
+    space/whitespace 381..382 " "
+    text/keyword 382..388 "public"
+    space/newline 388..389 "\n"
+    space/whitespace 389..393 "    "
+    text/name 393..394 "k"
+    space/whitespace 394..395 " "
+    text/colon 395..396 ":"
+    space/whitespace 396..397 " "
+    text/name 397..400 "Nat"
+    space/newline 400..401 "\n"
+    space/whitespace 401..405 "    "
+    text/name 405..406 "k"
+    space/whitespace 406..407 " "
+    text/equals 407..408 "="
+    space/whitespace 408..409 " "
+    text/name 409..410 "m"
+    space/newline 410..411 "\n"
+    space/newline 411..412 "\n"
+    text/keyword 412..418 "module"
+    space/whitespace 418..419 " "
+    text/name 419..420 "A"
+    space/whitespace 420..421 " "
+    text/equals 421..422 "="
+    space/whitespace 422..423 " "
+    text/name 423..424 "P"
+    text/dot 424..425 "."
+    text/name 425..426 "M"
+    space/whitespace 426..427 " "
+    text/decimal 427..428 "1"
+    space/whitespace 428..429 " "
+    text/decimal 429..430 "5"
+    space/newline 430..431 "\n"
+    space/newline 431..432 "\n"
+    text/name 432..433 "u"
+    space/whitespace 433..434 " "
+    text/colon 434..435 ":"
+    space/whitespace 435..436 " "
+    text/name 436..437 "P"
+    text/dot 437..438 "."
+    text/name 438..439 "T"
+    space/whitespace 439..440 " "
+    text/decimal 440..441 "3"
+    space/newline 441..442 "\n"
+    text/name 442..443 "u"
+    space/whitespace 443..444 " "
+    text/equals 444..445 "="
+    space/whitespace 445..446 " "
+    text/name 446..447 "A"
+    text/dot 447..448 "."
+    text/name 448..450 "mk"
+    space/newline 450..451 "\n"
+concrete
+  module_header
+    name/ident 216..238
+  open_import anchor 245..249
+    module/ident 257..273
+    using
+      name 281..284
+  module anchor 287..293
+    name/ident 294..295
+    binding explicit
+      name 297..298
+      type/ident 301..304
+    data anchor 314..318
+      name 319..320
+      type/ident 323..326
+      constructors
+        signature explicit anchor 337..339
+          name 337..339
+          type/ident 342..343
+    module anchor 346..352
+      name/ident 353..354
+      binding explicit
+        name 356..357
+        type/ident 360..363
+      open anchor 375..379
+        module/ident 380..381
+        public
+      signature explicit anchor 393..394
+        name 393..394
+        type/ident 397..400
+      clause anchor 405..406
+        lhs/ident 405..406
+        rhs/ident 409..410
+  module_alias anchor 412..418
+    name 419..420
+    target/raw_app 423..430
+      argument/ident 423..426
+      argument/literal 427..428
+      argument/literal 429..430
+  signature explicit anchor 432..433
+    name 432..433
+    type/raw_app 436..441
+      argument/ident 436..439
+      argument/literal 440..441
+  clause anchor 442..443
+    lhs/ident 442..443
+    rhs/ident 446..450

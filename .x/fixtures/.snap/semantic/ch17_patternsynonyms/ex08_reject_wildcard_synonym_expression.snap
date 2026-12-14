@@ -1,0 +1,3 @@
+== features/ch17_patternsynonyms/ex08_reject_wildcard_synonym_expression.agda
+exit 1
+features/ch17_patternsynonyms/ex08_reject_wildcard_synonym_expression.agda:14:8: typing: unsolved metavariable: this implicit argument cannot be inferred

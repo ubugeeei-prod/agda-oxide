@@ -1,0 +1,3 @@
+== features/ch11_mutualrecursion/ex14_reject_submodule_inside_mutualblock.agda
+exit 1
+features/ch11_mutualrecursion/ex14_reject_submodule_inside_mutualblock.agda:15:3: typing: module definitions in mutual blocks are not supported

@@ -1,0 +1,48 @@
+== features/ch35_runtime_irrelevance/ex12_erased_types.agda
+exit 0
+agx-ir hir v2
+module ch35_runtime_irrelevance.ex12_erased_types [bytes=635, own=12, checked=12]
+
+data @ch35_runtime_irrelevance.ex12_erased_types.D₁ : Set[@lzero] [params=0, indices=0, eta=false, defined=true] {
+  constructors [#ch35_runtime_irrelevance.ex12_erased_types.c]
+}
+
+ctor #ch35_runtime_irrelevance.ex12_erased_types.c : @ch35_runtime_irrelevance.ex12_erased_types.D₁ [data=@ch35_runtime_irrelevance.ex12_erased_types.D₁, ordinal=0, params=0, fields=0]
+
+data @ch35_runtime_irrelevance.ex12_erased_types.D₂ : Set[@lzero] [params=0, indices=0, eta=false, defined=true] {
+  constructors [#ch35_runtime_irrelevance.ex12_erased_types.c#2]
+}
+
+ctor #ch35_runtime_irrelevance.ex12_erased_types.c#2 : (_ : @ch35_runtime_irrelevance.ex12_erased_types.D₁) → @ch35_runtime_irrelevance.ex12_erased_types.D₂ [data=@ch35_runtime_irrelevance.ex12_erased_types.D₂, ordinal=0, params=0, fields=1]
+
+data @ch35_runtime_irrelevance.ex12_erased_types.D₃ : Set[@lzero] [params=0, indices=0, eta=false, defined=true] {
+  constructors [#ch35_runtime_irrelevance.ex12_erased_types.c#3]
+}
+
+ctor #ch35_runtime_irrelevance.ex12_erased_types.c#3 : @ch35_runtime_irrelevance.ex12_erased_types.D₃ [data=@ch35_runtime_irrelevance.ex12_erased_types.D₃, ordinal=0, params=0, fields=0]
+
+record @ch35_runtime_irrelevance.ex12_erased_types.R₁ : Set[@lzero] [params=0, indices=0, eta=true, defined=true] {
+  constructors [#ch35_runtime_irrelevance.ex12_erased_types.R₁.constructor]
+  projections [@ch35_runtime_irrelevance.ex12_erased_types.R₁.x]
+  irrelevant [false]
+}
+
+ctor #ch35_runtime_irrelevance.ex12_erased_types.R₁.constructor : (x : @ch35_runtime_irrelevance.ex12_erased_types.D₁) → @ch35_runtime_irrelevance.ex12_erased_types.R₁ [data=@ch35_runtime_irrelevance.ex12_erased_types.R₁, ordinal=0, params=0, fields=1]
+
+fn @ch35_runtime_irrelevance.ex12_erased_types.R₁.x : (r : @ch35_runtime_irrelevance.ex12_erased_types.R₁) → @ch35_runtime_irrelevance.ex12_erased_types.D₁ {
+  bind
+  return %0 .[@ch35_runtime_irrelevance.ex12_erased_types.R₁.x, 0]
+}
+
+record @ch35_runtime_irrelevance.ex12_erased_types.R₂ : Set[@lzero] [params=0, indices=0, eta=true, defined=true] {
+  constructors [#ch35_runtime_irrelevance.ex12_erased_types.R₂.constructor]
+  projections [@ch35_runtime_irrelevance.ex12_erased_types.R₂.x]
+  irrelevant [false]
+}
+
+ctor #ch35_runtime_irrelevance.ex12_erased_types.R₂.constructor : (x : @ch35_runtime_irrelevance.ex12_erased_types.R₁) → @ch35_runtime_irrelevance.ex12_erased_types.R₂ [data=@ch35_runtime_irrelevance.ex12_erased_types.R₂, ordinal=0, params=0, fields=1]
+
+fn @ch35_runtime_irrelevance.ex12_erased_types.R₂.x : (r : @ch35_runtime_irrelevance.ex12_erased_types.R₂) → @ch35_runtime_irrelevance.ex12_erased_types.R₁ {
+  bind
+  return %0 .[@ch35_runtime_irrelevance.ex12_erased_types.R₂.x, 0]
+}

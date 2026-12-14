@@ -1,0 +1,3 @@
+== features/ch18_literal_overloading/ex02_number_class.agda
+exit 1
+features/ch18_literal_overloading/ex02_number_class.agda:1:1: native: expected a top-level main

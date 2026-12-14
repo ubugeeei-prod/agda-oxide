@@ -1,0 +1,63 @@
+== rejected/termination/loop.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..151
+    comment/line_comment 0..65 "-- Pinned Agda 2.8.0 rejects this module with [TerminationIssue]."
+    space/newline 65..66 "\n"
+    space/newline 66..67 "\n"
+    text/keyword 67..73 "module"
+    space/whitespace 73..74 " "
+    text/name 74..78 "loop"
+    space/whitespace 78..79 " "
+    text/keyword 79..84 "where"
+    space/newline 84..85 "\n"
+    space/newline 85..86 "\n"
+    text/keyword 86..90 "open"
+    space/whitespace 90..91 " "
+    text/keyword 91..97 "import"
+    space/whitespace 97..98 " "
+    text/name 98..102 "Agda"
+    text/dot 102..103 "."
+    text/name 103..110 "Builtin"
+    text/dot 110..111 "."
+    text/name 111..114 "Nat"
+    space/newline 114..115 "\n"
+    space/newline 115..116 "\n"
+    text/name 116..120 "loop"
+    space/whitespace 120..121 " "
+    text/colon 121..122 ":"
+    space/whitespace 122..123 " "
+    text/name 123..126 "Nat"
+    space/whitespace 126..127 " "
+    text/arrow 127..130 "\xe2\x86\x92"
+    space/whitespace 130..131 " "
+    text/name 131..134 "Nat"
+    space/newline 134..135 "\n"
+    text/name 135..139 "loop"
+    space/whitespace 139..140 " "
+    text/name 140..141 "n"
+    space/whitespace 141..142 " "
+    text/equals 142..143 "="
+    space/whitespace 143..144 " "
+    text/name 144..148 "loop"
+    space/whitespace 148..149 " "
+    text/name 149..150 "n"
+    space/newline 150..151 "\n"
+concrete
+  module_header
+    name/ident 74..78
+  open_import anchor 86..90
+    module/ident 98..114
+  signature explicit anchor 116..120
+    name 116..120
+    type/arrow 123..134
+      domain/ident 123..126
+      codomain/ident 131..134
+  clause anchor 135..139
+    lhs/raw_app 135..141
+      argument/ident 135..139
+      argument/ident 140..141
+    rhs/raw_app 144..150
+      argument/ident 144..148
+      argument/ident 149..150

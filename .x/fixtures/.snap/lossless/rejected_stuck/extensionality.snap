@@ -1,0 +1,140 @@
+== rejected/stuck/extensionality.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..268
+    comment/line_comment 0..61 "-- Pinned Agda 2.8.0 rejects this module with [UnequalTerms]."
+    space/newline 61..62 "\n"
+    space/newline 62..63 "\n"
+    text/keyword 63..69 "module"
+    space/whitespace 69..70 " "
+    text/name 70..84 "extensionality"
+    space/whitespace 84..85 " "
+    text/keyword 85..90 "where"
+    space/newline 90..91 "\n"
+    space/newline 91..92 "\n"
+    text/keyword 92..96 "open"
+    space/whitespace 96..97 " "
+    text/keyword 97..103 "import"
+    space/whitespace 103..104 " "
+    text/name 104..108 "Agda"
+    text/dot 108..109 "."
+    text/name 109..116 "Builtin"
+    text/dot 116..117 "."
+    text/name 117..120 "Nat"
+    space/newline 120..121 "\n"
+    text/keyword 121..125 "open"
+    space/whitespace 125..126 " "
+    text/keyword 126..132 "import"
+    space/whitespace 132..133 " "
+    text/name 133..137 "Agda"
+    text/dot 137..138 "."
+    text/name 138..145 "Builtin"
+    text/dot 145..146 "."
+    text/name 146..154 "Equality"
+    space/newline 154..155 "\n"
+    space/newline 155..156 "\n"
+    text/name 156..162 "double"
+    space/whitespace 162..163 " "
+    text/colon 163..164 ":"
+    space/whitespace 164..165 " "
+    text/name 165..168 "Nat"
+    space/whitespace 168..169 " "
+    text/arrow 169..172 "\xe2\x86\x92"
+    space/whitespace 172..173 " "
+    text/name 173..176 "Nat"
+    space/newline 176..177 "\n"
+    text/name 177..183 "double"
+    space/whitespace 183..184 " "
+    text/name 184..185 "n"
+    space/whitespace 185..186 " "
+    text/equals 186..187 "="
+    space/whitespace 187..188 " "
+    text/name 188..189 "n"
+    space/whitespace 189..190 " "
+    text/name 190..191 "+"
+    space/whitespace 191..192 " "
+    text/name 192..193 "n"
+    space/newline 193..194 "\n"
+    space/newline 194..195 "\n"
+    text/name 195..200 "twice"
+    space/whitespace 200..201 " "
+    text/colon 201..202 ":"
+    space/whitespace 202..203 " "
+    text/name 203..206 "Nat"
+    space/whitespace 206..207 " "
+    text/arrow 207..210 "\xe2\x86\x92"
+    space/whitespace 210..211 " "
+    text/name 211..214 "Nat"
+    space/newline 214..215 "\n"
+    text/name 215..220 "twice"
+    space/whitespace 220..221 " "
+    text/name 221..222 "n"
+    space/whitespace 222..223 " "
+    text/equals 223..224 "="
+    space/whitespace 224..225 " "
+    text/decimal 225..226 "2"
+    space/whitespace 226..227 " "
+    text/name 227..228 "*"
+    space/whitespace 228..229 " "
+    text/name 229..230 "n"
+    space/newline 230..231 "\n"
+    space/newline 231..232 "\n"
+    text/name 232..236 "same"
+    space/whitespace 236..237 " "
+    text/colon 237..238 ":"
+    space/whitespace 238..239 " "
+    text/name 239..245 "double"
+    space/whitespace 245..246 " "
+    text/name 246..249 "\xe2\x89\xa1"
+    space/whitespace 249..250 " "
+    text/name 250..255 "twice"
+    space/newline 255..256 "\n"
+    text/name 256..260 "same"
+    space/whitespace 260..261 " "
+    text/equals 261..262 "="
+    space/whitespace 262..263 " "
+    text/name 263..267 "refl"
+    space/newline 267..268 "\n"
+concrete
+  module_header
+    name/ident 70..84
+  open_import anchor 92..96
+    module/ident 104..120
+  open_import anchor 121..125
+    module/ident 133..154
+  signature explicit anchor 156..162
+    name 156..162
+    type/arrow 165..176
+      domain/ident 165..168
+      codomain/ident 173..176
+  clause anchor 177..183
+    lhs/raw_app 177..185
+      argument/ident 177..183
+      argument/ident 184..185
+    rhs/raw_app 188..193
+      argument/ident 188..189
+      argument/ident 190..191
+      argument/ident 192..193
+  signature explicit anchor 195..200
+    name 195..200
+    type/arrow 203..214
+      domain/ident 203..206
+      codomain/ident 211..214
+  clause anchor 215..220
+    lhs/raw_app 215..222
+      argument/ident 215..220
+      argument/ident 221..222
+    rhs/raw_app 225..230
+      argument/literal 225..226
+      argument/ident 227..228
+      argument/ident 229..230
+  signature explicit anchor 232..236
+    name 232..236
+    type/raw_app 239..255
+      argument/ident 239..245
+      argument/ident 246..249
+      argument/ident 250..255
+  clause anchor 256..260
+    lhs/ident 256..260
+    rhs/ident 263..267

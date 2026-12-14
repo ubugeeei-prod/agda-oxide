@@ -1,0 +1,148 @@
+== features/ch07_function_definitions/ex20_exact_split_catchall.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..493
+    comment/pragma 0..29 "{-# OPTIONS --exact-split #-}"
+    space/newline 29..30 "\n"
+    comment/line_comment 30..87 "-- feature: function_definitions/exact split and CATCHALL"
+    space/newline 87..88 "\n"
+    comment/line_comment 88..105 "-- expect: accept"
+    space/newline 105..106 "\n"
+    text/keyword 106..112 "module"
+    space/whitespace 112..113 " "
+    text/name 113..138 "ch07_function_definitions"
+    text/dot 138..139 "."
+    text/name 139..164 "ex20_exact_split_catchall"
+    space/whitespace 164..165 " "
+    text/keyword 165..170 "where"
+    space/newline 170..171 "\n"
+    space/newline 171..172 "\n"
+    comment/line_comment 172..233 "-- Under --exact-split, a catch-all clause that does not hold"
+    space/newline 233..234 "\n"
+    comment/line_comment 234..292 "-- definitionally must be marked with the CATCHALL pragma."
+    space/newline 292..293 "\n"
+    space/newline 293..294 "\n"
+    text/keyword 294..298 "open"
+    space/whitespace 298..299 " "
+    text/keyword 299..305 "import"
+    space/whitespace 305..306 " "
+    text/name 306..310 "Agda"
+    text/dot 310..311 "."
+    text/name 311..318 "Builtin"
+    text/dot 318..319 "."
+    text/name 319..323 "Bool"
+    space/newline 323..324 "\n"
+    text/keyword 324..328 "open"
+    space/whitespace 328..329 " "
+    text/keyword 329..335 "import"
+    space/whitespace 335..336 " "
+    text/name 336..340 "Agda"
+    text/dot 340..341 "."
+    text/name 341..348 "Builtin"
+    text/dot 348..349 "."
+    text/name 349..352 "Nat"
+    space/newline 352..353 "\n"
+    space/newline 353..354 "\n"
+    text/name 354..359 "equal"
+    space/whitespace 359..360 " "
+    text/colon 360..361 ":"
+    space/whitespace 361..362 " "
+    text/name 362..365 "Nat"
+    space/whitespace 365..366 " "
+    text/arrow 366..369 "\xe2\x86\x92"
+    space/whitespace 369..370 " "
+    text/name 370..373 "Nat"
+    space/whitespace 373..374 " "
+    text/arrow 374..377 "\xe2\x86\x92"
+    space/whitespace 377..378 " "
+    text/name 378..382 "Bool"
+    space/newline 382..383 "\n"
+    text/name 383..388 "equal"
+    space/whitespace 388..389 " "
+    text/name 389..393 "zero"
+    space/whitespace 393..397 "    "
+    text/name 397..401 "zero"
+    space/whitespace 401..405 "    "
+    text/equals 405..406 "="
+    space/whitespace 406..407 " "
+    text/name 407..411 "true"
+    space/newline 411..412 "\n"
+    text/name 412..417 "equal"
+    space/whitespace 417..418 " "
+    text/left_paren 418..419 "("
+    text/name 419..422 "suc"
+    space/whitespace 422..423 " "
+    text/name 423..424 "m"
+    text/right_paren 424..425 ")"
+    space/whitespace 425..426 " "
+    text/left_paren 426..427 "("
+    text/name 427..430 "suc"
+    space/whitespace 430..431 " "
+    text/name 431..432 "n"
+    text/right_paren 432..433 ")"
+    space/whitespace 433..434 " "
+    text/equals 434..435 "="
+    space/whitespace 435..436 " "
+    text/name 436..441 "equal"
+    space/whitespace 441..442 " "
+    text/name 442..443 "m"
+    space/whitespace 443..444 " "
+    text/name 444..445 "n"
+    space/newline 445..446 "\n"
+    comment/pragma 446..462 "{-# CATCHALL #-}"
+    space/newline 462..463 "\n"
+    text/name 463..468 "equal"
+    space/whitespace 468..469 " "
+    text/underscore 469..470 "_"
+    space/whitespace 470..477 "       "
+    text/underscore 477..478 "_"
+    space/whitespace 478..485 "       "
+    text/equals 485..486 "="
+    space/whitespace 486..487 " "
+    text/name 487..492 "false"
+    space/newline 492..493 "\n"
+concrete
+  preamble
+    pragma anchor 0..29
+  module_header
+    name/ident 113..164
+  open_import anchor 294..298
+    module/ident 306..323
+  open_import anchor 324..328
+    module/ident 336..352
+  signature explicit anchor 354..359
+    name 354..359
+    type/arrow 362..382
+      domain/ident 362..365
+      codomain/arrow 370..382
+        domain/ident 370..373
+        codomain/ident 378..382
+  clause anchor 383..388
+    lhs/raw_app 383..401
+      argument/ident 383..388
+      argument/ident 389..393
+      argument/ident 397..401
+    rhs/ident 407..411
+  clause anchor 412..417
+    lhs/raw_app 412..433
+      argument/ident 412..417
+      argument/paren 418..425
+        body/raw_app 419..424
+          argument/ident 419..422
+          argument/ident 423..424
+      argument/paren 426..433
+        body/raw_app 427..432
+          argument/ident 427..430
+          argument/ident 431..432
+    rhs/raw_app 436..445
+      argument/ident 436..441
+      argument/ident 442..443
+      argument/ident 444..445
+  pragma anchor 446..462
+  clause anchor 463..468
+    lhs/raw_app 463..478
+      argument/ident 463..468
+      argument/underscore 469..470
+      argument/underscore 477..478
+    rhs/ident 487..492

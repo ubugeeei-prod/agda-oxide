@@ -1,0 +1,3 @@
+== rejected/builtins/always_equality.agda
+exit 1
+rejected/builtins/always_equality.agda:12:1: typing: wrong type of constructor of EQUALITY

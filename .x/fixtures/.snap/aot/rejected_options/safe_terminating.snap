@@ -1,0 +1,3 @@
+== rejected/options/safe_terminating.agda
+exit 1
+rejected/options/safe_terminating.agda:9:1: typing: [SafeFlagTerminating] Cannot use TERMINATING pragma with safe flag.

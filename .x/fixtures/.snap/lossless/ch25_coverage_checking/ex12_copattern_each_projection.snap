@@ -1,0 +1,129 @@
+== features/ch25_coverage_checking/ex12_copattern_each_projection.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..380
+    comment/line_comment 0..40 "-- feature: coverage_checking/copatterns"
+    space/newline 40..41 "\n"
+    comment/line_comment 41..58 "-- expect: accept"
+    space/newline 58..59 "\n"
+    comment/line_comment 59..124 "-- A definition by copatterns needs exactly one clause per field."
+    space/newline 124..125 "\n"
+    text/keyword 125..131 "module"
+    space/whitespace 131..132 " "
+    text/name 132..154 "ch25_coverage_checking"
+    text/dot 154..155 "."
+    text/name 155..185 "ex12_copattern_each_projection"
+    space/whitespace 185..186 " "
+    text/keyword 186..191 "where"
+    space/newline 191..192 "\n"
+    space/newline 192..193 "\n"
+    text/keyword 193..197 "open"
+    space/whitespace 197..198 " "
+    text/keyword 198..204 "import"
+    space/whitespace 204..205 " "
+    text/name 205..209 "Agda"
+    text/dot 209..210 "."
+    text/name 210..217 "Builtin"
+    text/dot 217..218 "."
+    text/name 218..221 "Nat"
+    space/newline 221..222 "\n"
+    text/keyword 222..226 "open"
+    space/whitespace 226..227 " "
+    text/keyword 227..233 "import"
+    space/whitespace 233..234 " "
+    text/name 234..238 "Agda"
+    text/dot 238..239 "."
+    text/name 239..246 "Builtin"
+    text/dot 246..247 "."
+    text/name 247..253 "String"
+    space/newline 253..254 "\n"
+    space/newline 254..255 "\n"
+    text/keyword 255..261 "record"
+    space/whitespace 261..262 " "
+    text/name 262..268 "Person"
+    space/whitespace 268..269 " "
+    text/colon 269..270 ":"
+    space/whitespace 270..271 " "
+    text/name 271..274 "Set"
+    space/whitespace 274..275 " "
+    text/keyword 275..280 "where"
+    space/newline 280..281 "\n"
+    space/whitespace 281..283 "  "
+    text/keyword 283..288 "field"
+    space/newline 288..289 "\n"
+    space/whitespace 289..293 "    "
+    text/name 293..297 "name"
+    space/whitespace 297..298 " "
+    text/colon 298..299 ":"
+    space/whitespace 299..300 " "
+    text/name 300..306 "String"
+    space/newline 306..307 "\n"
+    space/whitespace 307..311 "    "
+    text/name 311..314 "age"
+    space/whitespace 314..316 "  "
+    text/colon 316..317 ":"
+    space/whitespace 317..318 " "
+    text/name 318..321 "Nat"
+    space/newline 321..322 "\n"
+    space/newline 322..323 "\n"
+    text/keyword 323..327 "open"
+    space/whitespace 327..328 " "
+    text/name 328..334 "Person"
+    space/newline 334..335 "\n"
+    space/newline 335..336 "\n"
+    text/name 336..339 "bob"
+    space/whitespace 339..340 " "
+    text/colon 340..341 ":"
+    space/whitespace 341..342 " "
+    text/name 342..348 "Person"
+    space/newline 348..349 "\n"
+    text/name 349..353 "name"
+    space/whitespace 353..354 " "
+    text/name 354..357 "bob"
+    space/whitespace 357..358 " "
+    text/equals 358..359 "="
+    space/whitespace 359..360 " "
+    text/string 360..365 "\"Bob\""
+    space/newline 365..366 "\n"
+    text/name 366..369 "age"
+    space/whitespace 369..371 "  "
+    text/name 371..374 "bob"
+    space/whitespace 374..375 " "
+    text/equals 375..376 "="
+    space/whitespace 376..377 " "
+    text/decimal 377..379 "25"
+    space/newline 379..380 "\n"
+concrete
+  module_header
+    name/ident 132..185
+  open_import anchor 193..197
+    module/ident 205..221
+  open_import anchor 222..226
+    module/ident 234..253
+  record anchor 255..261
+    name 262..268
+    type/ident 271..274
+    record_body
+      block field anchor 283..288
+        signature explicit anchor 293..297
+          name 293..297
+          type/ident 300..306
+        signature explicit anchor 311..314
+          name 311..314
+          type/ident 318..321
+  open anchor 323..327
+    module/ident 328..334
+  signature explicit anchor 336..339
+    name 336..339
+    type/ident 342..348
+  clause anchor 349..353
+    lhs/raw_app 349..357
+      argument/ident 349..353
+      argument/ident 354..357
+    rhs/literal 360..365
+  clause anchor 366..369
+    lhs/raw_app 366..374
+      argument/ident 366..369
+      argument/ident 371..374
+    rhs/literal 377..379

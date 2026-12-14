@@ -1,0 +1,56 @@
+== features/ch15_syntaxdeclarations/ex03_notation_fixity.agda
+exit 0
+agx-ir hir v2
+module ch15_syntaxdeclarations.ex03_notation_fixity [bytes=681, own=9, checked=9]
+
+data @ch15_syntaxdeclarations.ex03_notation_fixity._⊎_ : (A : Set[@lzero]) → (B : Set[@lzero]) → Set[@lzero] [params=2, indices=0, eta=false, defined=true] {
+  constructors [#ch15_syntaxdeclarations.ex03_notation_fixity.inj₁, #ch15_syntaxdeclarations.ex03_notation_fixity.inj₂]
+  positive [true, true]
+}
+
+ctor #ch15_syntaxdeclarations.ex03_notation_fixity.inj₁ : {A : Set[@lzero]} → {B : Set[@lzero]} → (_ : %1) → @ch15_syntaxdeclarations.ex03_notation_fixity._⊎_ %2 %1 [data=@ch15_syntaxdeclarations.ex03_notation_fixity._⊎_, ordinal=0, params=2, fields=1]
+
+ctor #ch15_syntaxdeclarations.ex03_notation_fixity.inj₂ : {A : Set[@lzero]} → {B : Set[@lzero]} → (_ : %0) → @ch15_syntaxdeclarations.ex03_notation_fixity._⊎_ %2 %1 [data=@ch15_syntaxdeclarations.ex03_notation_fixity._⊎_, ordinal=1, params=2, fields=1]
+
+record @ch15_syntaxdeclarations.ex03_notation_fixity.Σ : (A : Set[@lzero]) → (B : (_ : %0) → Set[@lzero]) → Set[@lzero] [params=2, indices=0, eta=true, defined=true] {
+  constructors [#"ch15_syntaxdeclarations.ex03_notation_fixity._,_"]
+  projections [@ch15_syntaxdeclarations.ex03_notation_fixity.Σ.fst, @ch15_syntaxdeclarations.ex03_notation_fixity.Σ.snd]
+  irrelevant [false, false]
+  positive [true, true]
+}
+
+ctor #"ch15_syntaxdeclarations.ex03_notation_fixity._,_" : {A : Set[@lzero]} → {B : (_ : %0) → Set[@lzero]} → (fst : %1) → (snd : %1 %0) → @ch15_syntaxdeclarations.ex03_notation_fixity.Σ %3 %2 [data=@ch15_syntaxdeclarations.ex03_notation_fixity.Σ, ordinal=0, params=2, fields=2]
+
+fn @ch15_syntaxdeclarations.ex03_notation_fixity.Σ.fst : {A : Set[@lzero]} → {B : (_ : %0) → Set[@lzero]} → (r : @ch15_syntaxdeclarations.ex03_notation_fixity.Σ %1 %0) → %2 {
+  bind
+  bind
+  bind
+  return %0 .[@ch15_syntaxdeclarations.ex03_notation_fixity.Σ.fst, 0]
+}
+
+fn @ch15_syntaxdeclarations.ex03_notation_fixity.Σ.snd : {A : Set[@lzero]} → {B : (_ : %0) → Set[@lzero]} → (r : @ch15_syntaxdeclarations.ex03_notation_fixity.Σ %1 %0) → %1 %0 .[@ch15_syntaxdeclarations.ex03_notation_fixity.Σ.fst, 0] {
+  bind
+  bind
+  bind
+  return %0 .[@ch15_syntaxdeclarations.ex03_notation_fixity.Σ.snd, 1]
+}
+
+fn @ch15_syntaxdeclarations.ex03_notation_fixity.pairOrNot : (A : Set[@lzero]) → (B : Set[@lzero]) → Set[@lzero] {
+  bind
+  bind
+  return @ch15_syntaxdeclarations.ex03_notation_fixity._⊎_ (@ch15_syntaxdeclarations.ex03_notation_fixity.Σ %1 (λ (x) → %1)) %1
+}
+
+fn @ch15_syntaxdeclarations.ex03_notation_fixity.fromPair : {A : Set[@lzero]} → {B : Set[@lzero]} → (_ : %0) → (_ : @ch15_syntaxdeclarations.ex03_notation_fixity.Σ %2 (λ (x) → %2)) → @ch15_syntaxdeclarations.ex03_notation_fixity.pairOrNot %3 %2 {
+  bind
+  bind
+  bind
+  bind
+  split $3 : @ch15_syntaxdeclarations.ex03_notation_fixity.Σ {
+    | #"ch15_syntaxdeclarations.ex03_notation_fixity._,_" [ordinal=0, fields=2] → {
+      bind = %1
+      bind = %1
+      return #ch15_syntaxdeclarations.ex03_notation_fixity.inj₂ %1
+    }
+  }
+}

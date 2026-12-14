@@ -1,0 +1,137 @@
+== rejected/datatypes/copy_of_mk_match.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..285
+    comment/line_comment 0..61 "-- Pinned Agda 2.8.0 rejects this module with [UnequalTerms]."
+    space/newline 61..62 "\n"
+    comment/line_comment 62..108 "-- The copy A.mk matches values of M.T 4 only."
+    space/newline 108..109 "\n"
+    space/newline 109..110 "\n"
+    text/keyword 110..116 "module"
+    space/whitespace 116..117 " "
+    text/name 117..133 "copy_of_mk_match"
+    space/whitespace 133..134 " "
+    text/keyword 134..139 "where"
+    space/newline 139..140 "\n"
+    text/keyword 140..144 "open"
+    space/whitespace 144..145 " "
+    text/keyword 145..151 "import"
+    space/whitespace 151..152 " "
+    text/name 152..156 "Agda"
+    text/dot 156..157 "."
+    text/name 157..164 "Builtin"
+    text/dot 164..165 "."
+    text/name 165..168 "Nat"
+    space/whitespace 168..169 " "
+    text/keyword 169..174 "using"
+    space/whitespace 174..175 " "
+    text/left_paren 175..176 "("
+    text/name 176..179 "Nat"
+    text/right_paren 179..180 ")"
+    space/newline 180..181 "\n"
+    space/newline 181..182 "\n"
+    text/keyword 182..188 "module"
+    space/whitespace 188..189 " "
+    text/name 189..190 "M"
+    space/whitespace 190..191 " "
+    text/left_paren 191..192 "("
+    text/name 192..193 "n"
+    space/whitespace 193..194 " "
+    text/colon 194..195 ":"
+    space/whitespace 195..196 " "
+    text/name 196..199 "Nat"
+    text/right_paren 199..200 ")"
+    space/whitespace 200..201 " "
+    text/keyword 201..206 "where"
+    space/newline 206..207 "\n"
+    space/whitespace 207..209 "  "
+    text/keyword 209..213 "data"
+    space/whitespace 213..214 " "
+    text/name 214..215 "T"
+    space/whitespace 215..216 " "
+    text/colon 216..217 ":"
+    space/whitespace 217..218 " "
+    text/name 218..221 "Set"
+    space/whitespace 221..222 " "
+    text/keyword 222..227 "where"
+    space/newline 227..228 "\n"
+    space/whitespace 228..232 "    "
+    text/name 232..234 "mk"
+    space/whitespace 234..235 " "
+    text/colon 235..236 ":"
+    space/whitespace 236..237 " "
+    text/name 237..238 "T"
+    space/newline 238..239 "\n"
+    space/newline 239..240 "\n"
+    text/keyword 240..246 "module"
+    space/whitespace 246..247 " "
+    text/name 247..248 "A"
+    space/whitespace 248..249 " "
+    text/equals 249..250 "="
+    space/whitespace 250..251 " "
+    text/name 251..252 "M"
+    space/whitespace 252..253 " "
+    text/decimal 253..254 "4"
+    space/newline 254..255 "\n"
+    space/newline 255..256 "\n"
+    text/name 256..257 "u"
+    space/whitespace 257..258 " "
+    text/colon 258..259 ":"
+    space/whitespace 259..260 " "
+    text/name 260..261 "M"
+    text/dot 261..262 "."
+    text/name 262..263 "T"
+    space/whitespace 263..264 " "
+    text/decimal 264..265 "3"
+    space/whitespace 265..266 " "
+    text/arrow 266..269 "\xe2\x86\x92"
+    space/whitespace 269..270 " "
+    text/name 270..273 "Nat"
+    space/newline 273..274 "\n"
+    text/name 274..275 "u"
+    space/whitespace 275..276 " "
+    text/name 276..277 "A"
+    text/dot 277..278 "."
+    text/name 278..280 "mk"
+    space/whitespace 280..281 " "
+    text/equals 281..282 "="
+    space/whitespace 282..283 " "
+    text/decimal 283..284 "0"
+    space/newline 284..285 "\n"
+concrete
+  module_header
+    name/ident 117..133
+  open_import anchor 140..144
+    module/ident 152..168
+    using
+      name 176..179
+  module anchor 182..188
+    name/ident 189..190
+    binding explicit
+      name 192..193
+      type/ident 196..199
+    data anchor 209..213
+      name 214..215
+      type/ident 218..221
+      constructors
+        signature explicit anchor 232..234
+          name 232..234
+          type/ident 237..238
+  module_alias anchor 240..246
+    name 247..248
+    target/raw_app 251..254
+      argument/ident 251..252
+      argument/literal 253..254
+  signature explicit anchor 256..257
+    name 256..257
+    type/arrow 260..273
+      domain/raw_app 260..265
+        argument/ident 260..263
+        argument/literal 264..265
+      codomain/ident 270..273
+  clause anchor 274..275
+    lhs/raw_app 274..280
+      argument/ident 274..275
+      argument/ident 276..280
+    rhs/literal 283..284

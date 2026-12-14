@@ -1,0 +1,50 @@
+== rejected/safety/safe_axiom.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..156
+    comment/line_comment 0..66 "-- Pinned Agda 2.8.0 rejects this module with [SafeFlagPostulate]."
+    space/newline 66..67 "\n"
+    space/newline 67..68 "\n"
+    comment/pragma 68..90 "{-# OPTIONS --safe #-}"
+    space/newline 90..91 "\n"
+    space/newline 91..92 "\n"
+    text/keyword 92..98 "module"
+    space/whitespace 98..99 " "
+    text/name 99..109 "safe_axiom"
+    space/whitespace 109..110 " "
+    text/keyword 110..115 "where"
+    space/newline 115..116 "\n"
+    space/newline 116..117 "\n"
+    text/keyword 117..126 "postulate"
+    space/newline 126..127 "\n"
+    space/whitespace 127..129 "  "
+    text/name 129..137 "anything"
+    space/whitespace 137..138 " "
+    text/colon 138..139 ":"
+    space/whitespace 139..140 " "
+    text/left_paren 140..141 "("
+    text/name 141..142 "A"
+    space/whitespace 142..143 " "
+    text/colon 143..144 ":"
+    space/whitespace 144..145 " "
+    text/name 145..148 "Set"
+    text/right_paren 148..149 ")"
+    space/whitespace 149..150 " "
+    text/arrow 150..153 "\xe2\x86\x92"
+    space/whitespace 153..154 " "
+    text/name 154..155 "A"
+    space/newline 155..156 "\n"
+concrete
+  preamble
+    pragma anchor 68..90
+  module_header
+    name/ident 99..109
+  block postulate anchor 117..126
+    signature explicit anchor 129..137
+      name 129..137
+      type/pi 140..155
+        binding explicit
+          name 141..142
+          type/ident 145..148
+        body/ident 154..155

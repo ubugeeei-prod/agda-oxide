@@ -1,0 +1,206 @@
+== features/ch45_cubical/ex31_transp_function_direction.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..533
+    comment/pragma 0..25 "{-# OPTIONS --cubical #-}"
+    space/newline 25..26 "\n"
+    comment/line_comment 26..55 "-- feature: cubical/transport"
+    space/newline 55..56 "\n"
+    comment/line_comment 56..73 "-- expect: reject"
+    space/newline 73..74 "\n"
+    comment/line_comment 74..107 "-- agda-error: ~ i != i of type I"
+    space/newline 107..108 "\n"
+    text/keyword 108..114 "module"
+    space/whitespace 114..115 " "
+    text/name 115..127 "ch45_cubical"
+    text/dot 127..128 "."
+    text/name 128..158 "ex31_transp_function_direction"
+    space/whitespace 158..159 " "
+    text/keyword 159..164 "where"
+    space/newline 164..165 "\n"
+    space/newline 165..166 "\n"
+    comment/line_comment 166..232 "-- The argument of a transported function goes backwards along the"
+    space/newline 232..233 "\n"
+    comment/line_comment 233..293 "-- domain, along `\xce\xbb i \xe2\x86\x92 p (~ i)`, not forwards along `p`."
+    space/newline 293..294 "\n"
+    space/newline 294..295 "\n"
+    text/keyword 295..299 "open"
+    space/whitespace 299..300 " "
+    text/keyword 300..306 "import"
+    space/whitespace 306..307 " "
+    text/name 307..311 "Agda"
+    text/dot 311..312 "."
+    text/name 312..319 "Builtin"
+    text/dot 319..320 "."
+    text/name 320..323 "Nat"
+    space/newline 323..324 "\n"
+    text/keyword 324..328 "open"
+    space/whitespace 328..329 " "
+    text/keyword 329..335 "import"
+    space/whitespace 335..336 " "
+    text/name 336..348 "ch45_cubical"
+    text/dot 348..349 "."
+    text/name 349..365 "ex01_path_basics"
+    space/newline 365..366 "\n"
+    space/newline 366..367 "\n"
+    text/name 367..375 "forwards"
+    space/whitespace 375..376 " "
+    text/colon 376..377 ":"
+    space/whitespace 377..378 " "
+    text/left_paren 378..379 "("
+    text/name 379..380 "p"
+    space/whitespace 380..381 " "
+    text/colon 381..382 ":"
+    space/whitespace 382..383 " "
+    text/name 383..386 "Nat"
+    space/whitespace 386..387 " "
+    text/name 387..390 "\xe2\x89\xa1"
+    space/whitespace 390..391 " "
+    text/name 391..394 "Nat"
+    text/right_paren 394..395 ")"
+    space/whitespace 395..396 " "
+    text/left_paren 396..397 "("
+    text/name 397..398 "f"
+    space/whitespace 398..399 " "
+    text/colon 399..400 ":"
+    space/whitespace 400..401 " "
+    text/name 401..404 "Nat"
+    space/whitespace 404..405 " "
+    text/arrow 405..408 "\xe2\x86\x92"
+    space/whitespace 408..409 " "
+    text/name 409..412 "Nat"
+    text/right_paren 412..413 ")"
+    space/whitespace 413..414 " "
+    text/left_paren 414..415 "("
+    text/name 415..416 "n"
+    space/whitespace 416..417 " "
+    text/colon 417..418 ":"
+    space/whitespace 418..419 " "
+    text/name 419..422 "Nat"
+    text/right_paren 422..423 ")"
+    space/whitespace 423..424 " "
+    text/arrow 424..427 "\xe2\x86\x92"
+    space/newline 427..428 "\n"
+    space/whitespace 428..439 "           "
+    text/name 439..445 "transp"
+    space/whitespace 445..446 " "
+    text/left_paren 446..447 "("
+    text/lambda 447..449 "\xce\xbb"
+    space/whitespace 449..450 " "
+    text/name 450..451 "i"
+    space/whitespace 451..452 " "
+    text/arrow 452..455 "\xe2\x86\x92"
+    space/whitespace 455..456 " "
+    text/name 456..457 "p"
+    space/whitespace 457..458 " "
+    text/name 458..459 "i"
+    space/whitespace 459..460 " "
+    text/arrow 460..463 "\xe2\x86\x92"
+    space/whitespace 463..464 " "
+    text/name 464..467 "Nat"
+    text/right_paren 467..468 ")"
+    space/whitespace 468..469 " "
+    text/name 469..471 "i0"
+    space/whitespace 471..472 " "
+    text/name 472..473 "f"
+    space/whitespace 473..474 " "
+    text/name 474..475 "n"
+    space/whitespace 475..476 " "
+    text/name 476..479 "\xe2\x89\xa1"
+    space/whitespace 479..480 " "
+    text/name 480..481 "f"
+    space/whitespace 481..482 " "
+    text/left_paren 482..483 "("
+    text/name 483..489 "transp"
+    space/whitespace 489..490 " "
+    text/left_paren 490..491 "("
+    text/lambda 491..493 "\xce\xbb"
+    space/whitespace 493..494 " "
+    text/name 494..495 "i"
+    space/whitespace 495..496 " "
+    text/arrow 496..499 "\xe2\x86\x92"
+    space/whitespace 499..500 " "
+    text/name 500..501 "p"
+    space/whitespace 501..502 " "
+    text/name 502..503 "i"
+    text/right_paren 503..504 ")"
+    space/whitespace 504..505 " "
+    text/name 505..507 "i0"
+    space/whitespace 507..508 " "
+    text/name 508..509 "n"
+    text/right_paren 509..510 ")"
+    space/newline 510..511 "\n"
+    text/name 511..519 "forwards"
+    space/whitespace 519..520 " "
+    text/name 520..521 "p"
+    space/whitespace 521..522 " "
+    text/name 522..523 "f"
+    space/whitespace 523..524 " "
+    text/name 524..525 "n"
+    space/whitespace 525..526 " "
+    text/equals 526..527 "="
+    space/whitespace 527..528 " "
+    text/name 528..532 "refl"
+    space/newline 532..533 "\n"
+concrete
+  preamble
+    pragma anchor 0..25
+  module_header
+    name/ident 115..158
+  open_import anchor 295..299
+    module/ident 307..323
+  open_import anchor 324..328
+    module/ident 336..365
+  signature explicit anchor 367..375
+    name 367..375
+    type/pi 378..510
+      binding explicit
+        name 379..380
+        type/raw_app 383..394
+          argument/ident 383..386
+          argument/ident 387..390
+          argument/ident 391..394
+      binding explicit
+        name 397..398
+        type/arrow 401..412
+          domain/ident 401..404
+          codomain/ident 409..412
+      binding explicit
+        name 415..416
+        type/ident 419..422
+      body/raw_app 439..510
+        argument/ident 439..445
+        argument/paren 446..468
+          body/lambda 447..467
+            binding explicit
+              name 450..451
+            body/arrow 456..467
+              domain/raw_app 456..459
+                argument/ident 456..457
+                argument/ident 458..459
+              codomain/ident 464..467
+        argument/ident 469..471
+        argument/ident 472..473
+        argument/ident 474..475
+        argument/ident 476..479
+        argument/ident 480..481
+        argument/paren 482..510
+          body/raw_app 483..509
+            argument/ident 483..489
+            argument/paren 490..504
+              body/lambda 491..503
+                binding explicit
+                  name 494..495
+                body/raw_app 500..503
+                  argument/ident 500..501
+                  argument/ident 502..503
+            argument/ident 505..507
+            argument/ident 508..509
+  clause anchor 511..519
+    lhs/raw_app 511..525
+      argument/ident 511..519
+      argument/ident 520..521
+      argument/ident 522..523
+      argument/ident 524..525
+    rhs/ident 528..532

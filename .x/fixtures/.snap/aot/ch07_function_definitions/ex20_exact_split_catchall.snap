@@ -1,0 +1,3 @@
+== features/ch07_function_definitions/ex20_exact_split_catchall.agda
+exit 1
+features/ch07_function_definitions/ex20_exact_split_catchall.agda:1:1: native: expected a top-level main

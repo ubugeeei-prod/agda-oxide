@@ -1,0 +1,3 @@
+== rejected/stuck/majority.agda
+exit 1
+rejected/stuck/majority.agda:16:11: typing: majority x true false ≡ majority x true false !=< majority x true false ≡ x

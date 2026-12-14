@@ -1,0 +1,3 @@
+== rejected/unification/char_without_k.agda
+exit 1
+rejected/unification/char_without_k.agda:12:8: typing: cannot decide whether the constructor refl applies: cannot eliminate the reflexive equation '\x61' = '\x61' without K

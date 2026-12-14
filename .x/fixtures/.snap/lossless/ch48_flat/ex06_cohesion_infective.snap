@@ -1,0 +1,38 @@
+== features/ch48_flat/ex06_cohesion_infective.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..312
+    comment/line_comment 0..23 "-- feature: flat/option"
+    space/newline 23..24 "\n"
+    comment/line_comment 24..41 "-- expect: reject"
+    space/newline 41..42 "\n"
+    comment/line_comment 42..123 "-- agda-error: Importing module ch48_flat.ex01_flat_modality using the --cohesion"
+    space/newline 123..124 "\n"
+    text/keyword 124..130 "module"
+    space/whitespace 130..131 " "
+    text/name 131..140 "ch48_flat"
+    text/dot 140..141 "."
+    text/name 141..164 "ex06_cohesion_infective"
+    space/whitespace 164..165 " "
+    text/keyword 165..170 "where"
+    space/newline 170..171 "\n"
+    space/newline 171..172 "\n"
+    comment/line_comment 172..241 "-- --cohesion is infective: a module that imports a --cohesion module"
+    space/newline 241..242 "\n"
+    comment/line_comment 242..269 "-- must use the option too."
+    space/newline 269..270 "\n"
+    space/newline 270..271 "\n"
+    text/keyword 271..275 "open"
+    space/whitespace 275..276 " "
+    text/keyword 276..282 "import"
+    space/whitespace 282..283 " "
+    text/name 283..292 "ch48_flat"
+    text/dot 292..293 "."
+    text/name 293..311 "ex01_flat_modality"
+    space/newline 311..312 "\n"
+concrete
+  module_header
+    name/ident 131..164
+  open_import anchor 271..275
+    module/ident 283..311

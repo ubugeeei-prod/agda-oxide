@@ -1,0 +1,3 @@
+== features/ch45_cubical/ex30_transp_stuck_line.agda
+exit 1
+features/ch45_cubical/ex30_transp_stuck_line.agda:14:11: typing: PathP lzero (λ i → A) (primTransp (λ x → lzero) (λ _ → A) i0 a) (primTransp (λ x → lzero) (λ _ → A) i0 a) !=< PathP lzero (λ i → A) (primTransp (λ x → lzero) (λ _ → A) i0 a) a

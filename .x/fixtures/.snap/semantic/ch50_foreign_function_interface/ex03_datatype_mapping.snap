@@ -1,0 +1,13 @@
+== features/ch50_foreign_function_interface/ex03_datatype_mapping.agda
+exit 0
+agx-ir hir v2
+module ch50_foreign_function_interface.ex03_datatype_mapping [bytes=457, own=3, checked=3]
+
+data @ch50_foreign_function_interface.ex03_datatype_mapping.Maybe : (A : Set[@lzero]) → Set[@lzero] [params=1, indices=0, eta=false, defined=true] {
+  constructors [#ch50_foreign_function_interface.ex03_datatype_mapping.nothing, #ch50_foreign_function_interface.ex03_datatype_mapping.just]
+  positive [true]
+}
+
+ctor #ch50_foreign_function_interface.ex03_datatype_mapping.nothing : {A : Set[@lzero]} → @ch50_foreign_function_interface.ex03_datatype_mapping.Maybe %0 [data=@ch50_foreign_function_interface.ex03_datatype_mapping.Maybe, ordinal=0, params=1, fields=0]
+
+ctor #ch50_foreign_function_interface.ex03_datatype_mapping.just : {A : Set[@lzero]} → (_ : %0) → @ch50_foreign_function_interface.ex03_datatype_mapping.Maybe %1 [data=@ch50_foreign_function_interface.ex03_datatype_mapping.Maybe, ordinal=1, params=1, fields=1]

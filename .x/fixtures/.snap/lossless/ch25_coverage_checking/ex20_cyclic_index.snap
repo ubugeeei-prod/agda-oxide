@@ -1,0 +1,116 @@
+== features/ch25_coverage_checking/ex20_cyclic_index.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..373
+    comment/line_comment 0..41 "-- feature: coverage_checking/unification"
+    space/newline 41..42 "\n"
+    comment/line_comment 42..59 "-- expect: accept"
+    space/newline 59..60 "\n"
+    comment/line_comment 60..134 "-- `n \xe2\x89\xa1 suc n` has no solution (the occurs check fails on constructors),"
+    space/newline 134..135 "\n"
+    comment/line_comment 135..172 "-- so its absurd pattern is accepted."
+    space/newline 172..173 "\n"
+    text/keyword 173..179 "module"
+    space/whitespace 179..180 " "
+    text/name 180..202 "ch25_coverage_checking"
+    text/dot 202..203 "."
+    text/name 203..220 "ex20_cyclic_index"
+    space/whitespace 220..221 " "
+    text/keyword 221..226 "where"
+    space/newline 226..227 "\n"
+    space/newline 227..228 "\n"
+    text/keyword 228..232 "open"
+    space/whitespace 232..233 " "
+    text/keyword 233..239 "import"
+    space/whitespace 239..240 " "
+    text/name 240..244 "Agda"
+    text/dot 244..245 "."
+    text/name 245..252 "Builtin"
+    text/dot 252..253 "."
+    text/name 253..256 "Nat"
+    space/newline 256..257 "\n"
+    text/keyword 257..261 "open"
+    space/whitespace 261..262 " "
+    text/keyword 262..268 "import"
+    space/whitespace 268..269 " "
+    text/name 269..273 "Agda"
+    text/dot 273..274 "."
+    text/name 274..281 "Builtin"
+    text/dot 281..282 "."
+    text/name 282..290 "Equality"
+    space/newline 290..291 "\n"
+    space/newline 291..292 "\n"
+    text/keyword 292..296 "data"
+    space/whitespace 296..297 " "
+    text/name 297..300 "\xe2\x8a\xa5"
+    space/whitespace 300..301 " "
+    text/colon 301..302 ":"
+    space/whitespace 302..303 " "
+    text/name 303..306 "Set"
+    space/whitespace 306..307 " "
+    text/keyword 307..312 "where"
+    space/newline 312..313 "\n"
+    space/newline 313..314 "\n"
+    text/name 314..322 "no-cycle"
+    space/whitespace 322..323 " "
+    text/colon 323..324 ":"
+    space/whitespace 324..325 " "
+    text/left_paren 325..326 "("
+    text/name 326..327 "n"
+    space/whitespace 327..328 " "
+    text/colon 328..329 ":"
+    space/whitespace 329..330 " "
+    text/name 330..333 "Nat"
+    text/right_paren 333..334 ")"
+    space/whitespace 334..335 " "
+    text/arrow 335..338 "\xe2\x86\x92"
+    space/whitespace 338..339 " "
+    text/name 339..340 "n"
+    space/whitespace 340..341 " "
+    text/name 341..344 "\xe2\x89\xa1"
+    space/whitespace 344..345 " "
+    text/name 345..348 "suc"
+    space/whitespace 348..349 " "
+    text/name 349..350 "n"
+    space/whitespace 350..351 " "
+    text/arrow 351..354 "\xe2\x86\x92"
+    space/whitespace 354..355 " "
+    text/name 355..358 "\xe2\x8a\xa5"
+    space/newline 358..359 "\n"
+    text/name 359..367 "no-cycle"
+    space/whitespace 367..368 " "
+    text/name 368..369 "n"
+    space/whitespace 369..370 " "
+    text/left_paren 370..371 "("
+    text/right_paren 371..372 ")"
+    space/newline 372..373 "\n"
+concrete
+  module_header
+    name/ident 180..220
+  open_import anchor 228..232
+    module/ident 240..256
+  open_import anchor 257..261
+    module/ident 269..290
+  data anchor 292..296
+    name 297..300
+    type/ident 303..306
+    constructors
+  signature explicit anchor 314..322
+    name 314..322
+    type/pi 325..358
+      binding explicit
+        name 326..327
+        type/ident 330..333
+      body/arrow 339..358
+        domain/raw_app 339..350
+          argument/ident 339..340
+          argument/ident 341..344
+          argument/ident 345..348
+          argument/ident 349..350
+        codomain/ident 355..358
+  clause anchor 359..367
+    lhs/raw_app 359..372
+      argument/ident 359..367
+      argument/ident 368..369
+      argument/absurd 370..372

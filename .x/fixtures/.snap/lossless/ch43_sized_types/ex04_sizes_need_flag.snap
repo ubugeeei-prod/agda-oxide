@@ -1,0 +1,40 @@
+== features/ch43_sized_types/ex04_sizes_need_flag.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..345
+    comment/line_comment 0..30 "-- feature: sized-types/option"
+    space/newline 30..31 "\n"
+    comment/line_comment 31..48 "-- expect: reject"
+    space/newline 48..49 "\n"
+    comment/line_comment 49..127 "-- agda-error: Importing module Agda.Builtin.Size using the --sized-types flag"
+    space/newline 127..128 "\n"
+    text/keyword 128..134 "module"
+    space/whitespace 134..135 " "
+    text/name 135..151 "ch43_sized_types"
+    text/dot 151..152 "."
+    text/name 152..172 "ex04_sizes_need_flag"
+    space/whitespace 172..173 " "
+    text/keyword 173..178 "where"
+    space/newline 178..179 "\n"
+    space/newline 179..180 "\n"
+    comment/line_comment 180..249 "-- Sized types are off by default. Importing the size builtins from a"
+    space/newline 249..250 "\n"
+    comment/line_comment 250..313 "-- module without --sized-types is an option-consistency error."
+    space/newline 313..314 "\n"
+    space/newline 314..315 "\n"
+    text/keyword 315..319 "open"
+    space/whitespace 319..320 " "
+    text/keyword 320..326 "import"
+    space/whitespace 326..327 " "
+    text/name 327..331 "Agda"
+    text/dot 331..332 "."
+    text/name 332..339 "Builtin"
+    text/dot 339..340 "."
+    text/name 340..344 "Size"
+    space/newline 344..345 "\n"
+concrete
+  module_header
+    name/ident 135..172
+  open_import anchor 315..319
+    module/ident 327..344

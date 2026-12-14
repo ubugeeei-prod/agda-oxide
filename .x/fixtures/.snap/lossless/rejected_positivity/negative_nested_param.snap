@@ -1,0 +1,218 @@
+== rejected/positivity/negative_nested_param.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..423
+    comment/line_comment 0..68 "-- Pinned Agda 2.8.0 rejects this module with [NotStrictlyPositive]."
+    space/newline 68..69 "\n"
+    space/newline 69..70 "\n"
+    text/keyword 70..76 "module"
+    space/whitespace 76..77 " "
+    text/name 77..98 "negative_nested_param"
+    space/whitespace 98..99 " "
+    text/keyword 99..104 "where"
+    space/newline 104..105 "\n"
+    text/keyword 105..109 "open"
+    space/whitespace 109..110 " "
+    text/keyword 110..116 "import"
+    space/whitespace 116..117 " "
+    text/name 117..121 "Agda"
+    text/dot 121..122 "."
+    text/name 122..129 "Builtin"
+    text/dot 129..130 "."
+    text/name 130..133 "Nat"
+    space/whitespace 133..134 " "
+    text/keyword 134..139 "using"
+    space/whitespace 139..140 " "
+    text/left_paren 140..141 "("
+    text/name 141..145 "zero"
+    text/semicolon 145..146 ";"
+    space/whitespace 146..147 " "
+    text/name 147..150 "suc"
+    text/semicolon 150..151 ";"
+    space/whitespace 151..152 " "
+    text/name 152..155 "_+_"
+    text/semicolon 155..156 ";"
+    space/whitespace 156..157 " "
+    text/name 157..160 "_*_"
+    text/right_paren 160..161 ")"
+    space/whitespace 161..162 " "
+    text/keyword 162..170 "renaming"
+    space/whitespace 170..171 " "
+    text/left_paren 171..172 "("
+    text/name 172..175 "Nat"
+    space/whitespace 175..176 " "
+    text/name 176..178 "to"
+    space/whitespace 178..179 " "
+    text/name 179..182 "\xe2\x84\x95"
+    text/right_paren 182..183 ")"
+    space/newline 183..184 "\n"
+    text/keyword 184..188 "open"
+    space/whitespace 188..189 " "
+    text/keyword 189..195 "import"
+    space/whitespace 195..196 " "
+    text/name 196..200 "Agda"
+    text/dot 200..201 "."
+    text/name 201..208 "Builtin"
+    text/dot 208..209 "."
+    text/name 209..213 "Bool"
+    space/whitespace 213..214 " "
+    text/keyword 214..219 "using"
+    space/whitespace 219..220 " "
+    text/left_paren 220..221 "("
+    text/name 221..225 "Bool"
+    text/semicolon 225..226 ";"
+    space/whitespace 226..227 " "
+    text/name 227..231 "true"
+    text/semicolon 231..232 ";"
+    space/whitespace 232..233 " "
+    text/name 233..238 "false"
+    text/right_paren 238..239 ")"
+    space/newline 239..240 "\n"
+    text/keyword 240..244 "open"
+    space/whitespace 244..245 " "
+    text/keyword 245..251 "import"
+    space/whitespace 251..252 " "
+    text/name 252..256 "Agda"
+    text/dot 256..257 "."
+    text/name 257..264 "Builtin"
+    text/dot 264..265 "."
+    text/name 265..273 "Equality"
+    space/whitespace 273..274 " "
+    text/keyword 274..279 "using"
+    space/whitespace 279..280 " "
+    text/left_paren 280..281 "("
+    text/name 281..286 "_\xe2\x89\xa1_"
+    text/semicolon 286..287 ";"
+    space/whitespace 287..288 " "
+    text/name 288..292 "refl"
+    text/right_paren 292..293 ")"
+    space/newline 293..294 "\n"
+    text/keyword 294..298 "data"
+    space/whitespace 298..299 " "
+    text/name 299..302 "\xe2\x8a\xa5"
+    space/whitespace 302..303 " "
+    text/colon 303..304 ":"
+    space/whitespace 304..305 " "
+    text/name 305..308 "Set"
+    space/whitespace 308..309 " "
+    text/keyword 309..314 "where"
+    space/newline 314..315 "\n"
+    space/newline 315..316 "\n"
+    text/keyword 316..320 "data"
+    space/whitespace 320..321 " "
+    text/name 321..324 "Box"
+    space/whitespace 324..325 " "
+    text/left_paren 325..326 "("
+    text/name 326..327 "A"
+    space/whitespace 327..328 " "
+    text/colon 328..329 ":"
+    space/whitespace 329..330 " "
+    text/name 330..333 "Set"
+    text/right_paren 333..334 ")"
+    space/whitespace 334..335 " "
+    text/colon 335..336 ":"
+    space/whitespace 336..337 " "
+    text/name 337..340 "Set"
+    space/whitespace 340..341 " "
+    text/keyword 341..346 "where"
+    space/newline 346..347 "\n"
+    space/whitespace 347..349 "  "
+    text/name 349..352 "box"
+    space/whitespace 352..353 " "
+    text/colon 353..354 ":"
+    space/whitespace 354..355 " "
+    text/name 355..356 "A"
+    space/whitespace 356..357 " "
+    text/arrow 357..360 "\xe2\x86\x92"
+    space/whitespace 360..361 " "
+    text/name 361..364 "Box"
+    space/whitespace 364..365 " "
+    text/name 365..366 "A"
+    space/newline 366..367 "\n"
+    space/newline 367..368 "\n"
+    text/keyword 368..372 "data"
+    space/whitespace 372..373 " "
+    text/name 373..376 "Bad"
+    space/whitespace 376..377 " "
+    text/colon 377..378 ":"
+    space/whitespace 378..379 " "
+    text/name 379..382 "Set"
+    space/whitespace 382..383 " "
+    text/keyword 383..388 "where"
+    space/newline 388..389 "\n"
+    space/whitespace 389..391 "  "
+    text/name 391..394 "bad"
+    space/whitespace 394..395 " "
+    text/colon 395..396 ":"
+    space/whitespace 396..397 " "
+    text/name 397..400 "Box"
+    space/whitespace 400..401 " "
+    text/left_paren 401..402 "("
+    text/name 402..405 "Bad"
+    space/whitespace 405..406 " "
+    text/arrow 406..409 "\xe2\x86\x92"
+    space/whitespace 409..410 " "
+    text/name 410..413 "\xe2\x8a\xa5"
+    text/right_paren 413..414 ")"
+    space/whitespace 414..415 " "
+    text/arrow 415..418 "\xe2\x86\x92"
+    space/whitespace 418..419 " "
+    text/name 419..422 "Bad"
+    space/newline 422..423 "\n"
+concrete
+  module_header
+    name/ident 77..98
+  open_import anchor 105..109
+    module/ident 117..133
+    using
+      name 141..145
+      name 147..150
+      name 152..155
+      name 157..160
+    renaming
+      from 172..175
+      to 179..182
+  open_import anchor 184..188
+    module/ident 196..213
+    using
+      name 221..225
+      name 227..231
+      name 233..238
+  open_import anchor 240..244
+    module/ident 252..273
+    using
+      name 281..286
+      name 288..292
+  data anchor 294..298
+    name 299..302
+    type/ident 305..308
+    constructors
+  data anchor 316..320
+    name 321..324
+    binding explicit
+      name 326..327
+      type/ident 330..333
+    type/ident 337..340
+    constructors
+      signature explicit anchor 349..352
+        name 349..352
+        type/arrow 355..366
+          domain/ident 355..356
+          codomain/raw_app 361..366
+            argument/ident 361..364
+            argument/ident 365..366
+  data anchor 368..372
+    name 373..376
+    type/ident 379..382
+    constructors
+      signature explicit anchor 391..394
+        name 391..394
+        type/arrow 397..422
+          domain/raw_app 397..414
+            argument/ident 397..400
+            argument/paren 401..414
+              body/arrow 402..413
+                domain/ident 402..405
+                codomain/ident 410..413
+          codomain/ident 419..422

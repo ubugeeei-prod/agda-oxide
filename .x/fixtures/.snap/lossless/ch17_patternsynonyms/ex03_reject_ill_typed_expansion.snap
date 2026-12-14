@@ -1,0 +1,117 @@
+== features/ch17_patternsynonyms/ex03_reject_ill_typed_expansion.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..424
+    comment/line_comment 0..39 "-- feature: pattern_synonyms/definition"
+    space/newline 39..40 "\n"
+    comment/line_comment 40..57 "-- expect: reject"
+    space/newline 57..58 "\n"
+    comment/line_comment 58..137 "-- agda-error: The constructor suc expects 1 arguments (including hidden ones),"
+    space/newline 137..138 "\n"
+    text/keyword 138..144 "module"
+    space/whitespace 144..145 " "
+    text/name 145..165 "ch17_patternsynonyms"
+    text/dot 165..166 "."
+    text/name 166..197 "ex03_reject_ill_typed_expansion"
+    space/whitespace 197..198 " "
+    text/keyword 198..203 "where"
+    space/newline 203..204 "\n"
+    space/newline 204..205 "\n"
+    comment/line_comment 205..275 "-- The expansion is type checked where the synonym is used; here `suc`"
+    space/newline 275..276 "\n"
+    comment/line_comment 276..302 "-- receives two arguments."
+    space/newline 302..303 "\n"
+    space/newline 303..304 "\n"
+    text/keyword 304..308 "open"
+    space/whitespace 308..309 " "
+    text/keyword 309..315 "import"
+    space/whitespace 315..316 " "
+    text/name 316..320 "Agda"
+    text/dot 320..321 "."
+    text/name 321..328 "Builtin"
+    text/dot 328..329 "."
+    text/name 329..332 "Nat"
+    space/newline 332..333 "\n"
+    space/newline 333..334 "\n"
+    text/keyword 334..341 "pattern"
+    space/whitespace 341..342 " "
+    text/name 342..349 "twoArgs"
+    space/whitespace 349..350 " "
+    text/name 350..351 "a"
+    space/whitespace 351..352 " "
+    text/name 352..353 "b"
+    space/whitespace 353..354 " "
+    text/equals 354..355 "="
+    space/whitespace 355..356 " "
+    text/name 356..359 "suc"
+    space/whitespace 359..360 " "
+    text/name 360..361 "a"
+    space/whitespace 361..362 " "
+    text/name 362..363 "b"
+    space/newline 363..364 "\n"
+    space/newline 364..365 "\n"
+    text/name 365..366 "f"
+    space/whitespace 366..367 " "
+    text/colon 367..368 ":"
+    space/whitespace 368..369 " "
+    text/name 369..372 "Nat"
+    space/whitespace 372..373 " "
+    text/arrow 373..376 "\xe2\x86\x92"
+    space/whitespace 376..377 " "
+    text/name 377..380 "Nat"
+    space/newline 380..381 "\n"
+    text/name 381..382 "f"
+    space/whitespace 382..383 " "
+    text/left_paren 383..384 "("
+    text/name 384..391 "twoArgs"
+    space/whitespace 391..392 " "
+    text/name 392..393 "a"
+    space/whitespace 393..394 " "
+    text/name 394..395 "b"
+    text/right_paren 395..396 ")"
+    space/whitespace 396..397 " "
+    text/equals 397..398 "="
+    space/whitespace 398..399 " "
+    text/name 399..400 "a"
+    space/newline 400..401 "\n"
+    text/name 401..402 "f"
+    space/whitespace 402..403 " "
+    text/name 403..407 "zero"
+    space/whitespace 407..417 "          "
+    text/equals 417..418 "="
+    space/whitespace 418..419 " "
+    text/name 419..423 "zero"
+    space/newline 423..424 "\n"
+concrete
+  module_header
+    name/ident 145..197
+  open_import anchor 304..308
+    module/ident 316..332
+  pattern_synonym anchor 334..341
+    name 342..349
+    parameter explicit 350..351
+    parameter explicit 352..353
+    pattern/raw_app 356..363
+      argument/ident 356..359
+      argument/ident 360..361
+      argument/ident 362..363
+  signature explicit anchor 365..366
+    name 365..366
+    type/arrow 369..380
+      domain/ident 369..372
+      codomain/ident 377..380
+  clause anchor 381..382
+    lhs/raw_app 381..396
+      argument/ident 381..382
+      argument/paren 383..396
+        body/raw_app 384..395
+          argument/ident 384..391
+          argument/ident 392..393
+          argument/ident 394..395
+    rhs/ident 399..400
+  clause anchor 401..402
+    lhs/raw_app 401..407
+      argument/ident 401..402
+      argument/ident 403..407
+    rhs/ident 419..423

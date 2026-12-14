@@ -1,0 +1,76 @@
+== rejected/universes/level_member.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..206
+    comment/line_comment 0..76 "-- Pinned Agda 2.8.0 rejects this module with [ConstructorDoesNotFitInData]."
+    space/newline 76..77 "\n"
+    space/newline 77..78 "\n"
+    text/keyword 78..84 "module"
+    space/whitespace 84..85 " "
+    text/name 85..97 "level_member"
+    space/whitespace 97..98 " "
+    text/keyword 98..103 "where"
+    space/newline 103..104 "\n"
+    space/newline 104..105 "\n"
+    text/keyword 105..109 "open"
+    space/whitespace 109..110 " "
+    text/keyword 110..116 "import"
+    space/whitespace 116..117 " "
+    text/name 117..121 "Agda"
+    text/dot 121..122 "."
+    text/name 122..131 "Primitive"
+    space/newline 131..132 "\n"
+    space/newline 132..133 "\n"
+    text/keyword 133..139 "record"
+    space/whitespace 139..140 " "
+    text/name 140..148 "Universe"
+    space/whitespace 148..149 " "
+    text/left_paren 149..150 "("
+    text/name 150..153 "\xe2\x84\x93"
+    space/whitespace 153..154 " "
+    text/colon 154..155 ":"
+    space/whitespace 155..156 " "
+    text/name 156..161 "Level"
+    text/right_paren 161..162 ")"
+    space/whitespace 162..163 " "
+    text/colon 163..164 ":"
+    space/whitespace 164..165 " "
+    text/name 165..168 "Set"
+    space/whitespace 168..169 " "
+    text/name 169..172 "\xe2\x84\x93"
+    space/whitespace 172..173 " "
+    text/keyword 173..178 "where"
+    space/newline 178..179 "\n"
+    space/whitespace 179..181 "  "
+    text/keyword 181..186 "field"
+    space/newline 186..187 "\n"
+    space/whitespace 187..191 "    "
+    text/name 191..195 "Code"
+    space/whitespace 195..196 " "
+    text/colon 196..197 ":"
+    space/whitespace 197..198 " "
+    text/name 198..201 "Set"
+    space/whitespace 201..202 " "
+    text/name 202..205 "\xe2\x84\x93"
+    space/newline 205..206 "\n"
+concrete
+  module_header
+    name/ident 85..97
+  open_import anchor 105..109
+    module/ident 117..131
+  record anchor 133..139
+    name 140..148
+    binding explicit
+      name 150..153
+      type/ident 156..161
+    type/raw_app 165..172
+      argument/ident 165..168
+      argument/ident 169..172
+    record_body
+      block field anchor 181..186
+        signature explicit anchor 191..195
+          name 191..195
+          type/raw_app 198..205
+            argument/ident 198..201
+            argument/ident 202..205

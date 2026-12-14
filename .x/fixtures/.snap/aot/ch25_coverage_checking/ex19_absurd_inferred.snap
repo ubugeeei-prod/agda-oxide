@@ -1,0 +1,3 @@
+== features/ch25_coverage_checking/ex19_absurd_inferred.agda
+exit 1
+features/ch25_coverage_checking/ex19_absurd_inferred.agda:1:1: native: expected a top-level main

@@ -1,0 +1,3 @@
+== rejected/with/forced_name.agda
+exit 1
+rejected/with/forced_name.agda:41:11: typing: ill-typed pattern after with abstraction: b

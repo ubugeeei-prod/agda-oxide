@@ -1,0 +1,30 @@
+== features/ch08_datatypes/ex02_booleans_and_unit.agda
+exit 0
+agx-ir hir v2
+module ch08_datatypes.ex02_booleans_and_unit [bytes=481, own=6, checked=6]
+
+data @ch08_datatypes.ex02_booleans_and_unit.Bool : Set[@lzero] [params=0, indices=0, eta=false, defined=true] {
+  constructors [#ch08_datatypes.ex02_booleans_and_unit.true, #ch08_datatypes.ex02_booleans_and_unit.false]
+}
+
+ctor #ch08_datatypes.ex02_booleans_and_unit.true : @ch08_datatypes.ex02_booleans_and_unit.Bool [data=@ch08_datatypes.ex02_booleans_and_unit.Bool, ordinal=0, params=0, fields=0]
+
+ctor #ch08_datatypes.ex02_booleans_and_unit.false : @ch08_datatypes.ex02_booleans_and_unit.Bool [data=@ch08_datatypes.ex02_booleans_and_unit.Bool, ordinal=1, params=0, fields=0]
+
+data @ch08_datatypes.ex02_booleans_and_unit.True : Set[@lzero] [params=0, indices=0, eta=false, defined=true] {
+  constructors [#ch08_datatypes.ex02_booleans_and_unit.tt]
+}
+
+ctor #ch08_datatypes.ex02_booleans_and_unit.tt : @ch08_datatypes.ex02_booleans_and_unit.True [data=@ch08_datatypes.ex02_booleans_and_unit.True, ordinal=0, params=0, fields=0]
+
+fn @ch08_datatypes.ex02_booleans_and_unit.not : (_ : @ch08_datatypes.ex02_booleans_and_unit.Bool) → @ch08_datatypes.ex02_booleans_and_unit.Bool {
+  bind
+  split $0 : @ch08_datatypes.ex02_booleans_and_unit.Bool {
+    | #ch08_datatypes.ex02_booleans_and_unit.true [ordinal=0, fields=0] → {
+      return #ch08_datatypes.ex02_booleans_and_unit.false
+    }
+    | #ch08_datatypes.ex02_booleans_and_unit.false [ordinal=1, fields=0] → {
+      return #ch08_datatypes.ex02_booleans_and_unit.true
+    }
+  }
+}

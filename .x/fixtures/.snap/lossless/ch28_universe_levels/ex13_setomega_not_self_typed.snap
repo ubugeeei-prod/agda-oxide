@@ -1,0 +1,56 @@
+== features/ch28_universe_levels/ex13_setomega_not_self_typed.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..288
+    comment/line_comment 0..36 "-- feature: universe_levels/setomega"
+    space/newline 36..37 "\n"
+    comment/line_comment 37..54 "-- expect: reject"
+    space/newline 54..55 "\n"
+    comment/line_comment 55..87 "-- agda-error: Set\xcf\x89\xe2\x82\x81 != Set\xcf\x89"
+    space/newline 87..88 "\n"
+    comment/line_comment 88..152 "-- `Set\xcf\x89 : Set\xcf\x89` would be inconsistent; it is rejected without"
+    space/newline 152..153 "\n"
+    comment/line_comment 153..173 "-- --omega-in-omega."
+    space/newline 173..174 "\n"
+    text/keyword 174..180 "module"
+    space/whitespace 180..181 " "
+    text/name 181..201 "ch28_universe_levels"
+    text/dot 201..202 "."
+    text/name 202..230 "ex13_setomega_not_self_typed"
+    space/whitespace 230..231 " "
+    text/keyword 231..236 "where"
+    space/newline 236..237 "\n"
+    space/newline 237..238 "\n"
+    text/keyword 238..242 "open"
+    space/whitespace 242..243 " "
+    text/keyword 243..249 "import"
+    space/whitespace 249..250 " "
+    text/name 250..254 "Agda"
+    text/dot 254..255 "."
+    text/name 255..264 "Primitive"
+    space/newline 264..265 "\n"
+    space/newline 265..266 "\n"
+    text/name 266..268 "\xcf\x89"
+    space/whitespace 268..269 " "
+    text/colon 269..270 ":"
+    space/whitespace 270..271 " "
+    text/name 271..276 "Set\xcf\x89"
+    space/newline 276..277 "\n"
+    text/name 277..279 "\xcf\x89"
+    space/whitespace 279..280 " "
+    text/equals 280..281 "="
+    space/whitespace 281..282 " "
+    text/name 282..287 "Set\xcf\x89"
+    space/newline 287..288 "\n"
+concrete
+  module_header
+    name/ident 181..230
+  open_import anchor 238..242
+    module/ident 250..264
+  signature explicit anchor 266..268
+    name 266..268
+    type/ident 271..276
+  clause anchor 277..279
+    lhs/ident 277..279
+    rhs/ident 282..287

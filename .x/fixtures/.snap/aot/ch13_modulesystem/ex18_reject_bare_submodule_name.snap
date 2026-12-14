@@ -1,0 +1,3 @@
+== features/ch13_modulesystem/ex18_reject_bare_submodule_name.agda
+exit 1
+features/ch13_modulesystem/ex18_reject_bare_submodule_name.agda:14:15: typing: [ModuleDoesntExport] The module doesn't export the following: M

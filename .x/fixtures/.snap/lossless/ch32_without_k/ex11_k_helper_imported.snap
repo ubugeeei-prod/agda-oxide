@@ -1,0 +1,41 @@
+== features/ch32_without_k/ex11_k_helper_imported.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..329
+    comment/pragma 0..27 "{-# OPTIONS --without-K #-}"
+    space/newline 27..28 "\n"
+    comment/line_comment 28..59 "-- feature: without_k/infective"
+    space/newline 59..60 "\n"
+    comment/line_comment 60..77 "-- expect: reject"
+    space/newline 77..78 "\n"
+    comment/line_comment 78..112 "-- agda-error: [CoInfectiveImport]"
+    space/newline 112..113 "\n"
+    comment/line_comment 113..184 "-- note: A --without-K module may only import --without-K modules, so K"
+    space/newline 184..185 "\n"
+    comment/line_comment 185..235 "-- note: cannot be laundered in through an import."
+    space/newline 235..236 "\n"
+    text/keyword 236..242 "module"
+    space/whitespace 242..243 " "
+    text/name 243..257 "ch32_without_k"
+    text/dot 257..258 "."
+    text/name 258..280 "ex11_k_helper_imported"
+    space/whitespace 280..281 " "
+    text/keyword 281..286 "where"
+    space/newline 286..287 "\n"
+    space/newline 287..288 "\n"
+    text/keyword 288..292 "open"
+    space/whitespace 292..293 " "
+    text/keyword 293..299 "import"
+    space/whitespace 299..300 " "
+    text/name 300..314 "ch32_without_k"
+    text/dot 314..315 "."
+    text/name 315..328 "ex10_k_helper"
+    space/newline 328..329 "\n"
+concrete
+  preamble
+    pragma anchor 0..27
+  module_header
+    name/ident 243..280
+  open_import anchor 288..292
+    module/ident 300..328

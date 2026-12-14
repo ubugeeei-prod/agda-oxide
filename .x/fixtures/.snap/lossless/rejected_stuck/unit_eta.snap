@@ -1,0 +1,105 @@
+== rejected/stuck/unit_eta.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..201
+    comment/line_comment 0..61 "-- Pinned Agda 2.8.0 rejects this module with [UnequalTerms]."
+    space/newline 61..62 "\n"
+    space/newline 62..63 "\n"
+    text/keyword 63..69 "module"
+    space/whitespace 69..70 " "
+    text/name 70..78 "unit_eta"
+    space/whitespace 78..79 " "
+    text/keyword 79..84 "where"
+    space/newline 84..85 "\n"
+    space/newline 85..86 "\n"
+    text/keyword 86..90 "open"
+    space/whitespace 90..91 " "
+    text/keyword 91..97 "import"
+    space/whitespace 97..98 " "
+    text/name 98..102 "Agda"
+    text/dot 102..103 "."
+    text/name 103..110 "Builtin"
+    text/dot 110..111 "."
+    text/name 111..119 "Equality"
+    space/newline 119..120 "\n"
+    space/newline 120..121 "\n"
+    text/keyword 121..125 "data"
+    space/whitespace 125..126 " "
+    text/name 126..129 "\xe2\x8a\xa4"
+    space/whitespace 129..130 " "
+    text/colon 130..131 ":"
+    space/whitespace 131..132 " "
+    text/name 132..135 "Set"
+    space/whitespace 135..136 " "
+    text/keyword 136..141 "where"
+    space/newline 141..142 "\n"
+    space/whitespace 142..144 "  "
+    text/name 144..146 "tt"
+    space/whitespace 146..147 " "
+    text/colon 147..148 ":"
+    space/whitespace 148..149 " "
+    text/name 149..152 "\xe2\x8a\xa4"
+    space/newline 152..153 "\n"
+    space/newline 153..154 "\n"
+    text/name 154..158 "same"
+    space/whitespace 158..159 " "
+    text/colon 159..160 ":"
+    space/whitespace 160..161 " "
+    text/left_paren 161..162 "("
+    text/name 162..163 "x"
+    space/whitespace 163..164 " "
+    text/name 164..165 "y"
+    space/whitespace 165..166 " "
+    text/colon 166..167 ":"
+    space/whitespace 167..168 " "
+    text/name 168..171 "\xe2\x8a\xa4"
+    text/right_paren 171..172 ")"
+    space/whitespace 172..173 " "
+    text/arrow 173..176 "\xe2\x86\x92"
+    space/whitespace 176..177 " "
+    text/name 177..178 "x"
+    space/whitespace 178..179 " "
+    text/name 179..182 "\xe2\x89\xa1"
+    space/whitespace 182..183 " "
+    text/name 183..184 "y"
+    space/newline 184..185 "\n"
+    text/name 185..189 "same"
+    space/whitespace 189..190 " "
+    text/name 190..191 "x"
+    space/whitespace 191..192 " "
+    text/name 192..193 "y"
+    space/whitespace 193..194 " "
+    text/equals 194..195 "="
+    space/whitespace 195..196 " "
+    text/name 196..200 "refl"
+    space/newline 200..201 "\n"
+concrete
+  module_header
+    name/ident 70..78
+  open_import anchor 86..90
+    module/ident 98..119
+  data anchor 121..125
+    name 126..129
+    type/ident 132..135
+    constructors
+      signature explicit anchor 144..146
+        name 144..146
+        type/ident 149..152
+  signature explicit anchor 154..158
+    name 154..158
+    type/pi 161..184
+      binding explicit
+        name 162..163
+        name 164..165
+        type/ident 168..171
+      body/raw_app 177..184
+        argument/ident 177..178
+        argument/ident 179..182
+        argument/ident 183..184
+  clause anchor 185..189
+    lhs/raw_app 185..193
+      argument/ident 185..189
+      argument/ident 190..191
+      argument/ident 192..193
+    rhs/ident 196..200

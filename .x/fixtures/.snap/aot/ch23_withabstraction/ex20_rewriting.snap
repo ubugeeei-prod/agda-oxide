@@ -1,0 +1,3 @@
+== features/ch23_withabstraction/ex20_rewriting.agda
+exit 1
+features/ch23_withabstraction/ex20_rewriting.agda:1:1: native: expected a top-level main

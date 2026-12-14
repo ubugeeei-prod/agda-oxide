@@ -1,0 +1,3 @@
+== features/ch21_opaquedefinitions/ex10_reject_late_clause.agda
+exit 1
+features/ch21_opaquedefinitions/ex10_reject_late_clause.agda:18:3: typing: Unfolding declarations can only appear as the first declaration immediately after `opaque`.

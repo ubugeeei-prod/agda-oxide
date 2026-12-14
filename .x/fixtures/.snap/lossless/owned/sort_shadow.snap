@@ -1,0 +1,103 @@
+== sort_shadow.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..180
+    comment/pragma 0..34 "{-# OPTIONS --safe --without-K #-}"
+    space/newline 34..35 "\n"
+    text/keyword 35..41 "module"
+    space/whitespace 41..42 " "
+    text/name 42..53 "sort_shadow"
+    space/whitespace 53..54 " "
+    text/keyword 54..59 "where"
+    space/newline 59..60 "\n"
+    space/newline 60..61 "\n"
+    text/keyword 61..65 "data"
+    space/whitespace 65..66 " "
+    text/name 66..69 "Big"
+    space/whitespace 69..70 " "
+    text/colon 70..71 ":"
+    space/whitespace 71..72 " "
+    text/name 72..78 "Set\xe2\x82\x81"
+    space/whitespace 78..79 " "
+    text/keyword 79..84 "where"
+    space/newline 84..85 "\n"
+    space/whitespace 85..87 "  "
+    text/name 87..90 "big"
+    space/whitespace 90..91 " "
+    text/colon 91..92 ":"
+    space/whitespace 92..93 " "
+    text/name 93..96 "Big"
+    space/newline 96..97 "\n"
+    space/newline 97..98 "\n"
+    text/name 98..104 "choose"
+    space/whitespace 104..105 " "
+    text/colon 105..106 ":"
+    space/whitespace 106..107 " "
+    text/left_paren 107..108 "("
+    text/name 108..109 "A"
+    space/whitespace 109..110 " "
+    text/colon 110..111 ":"
+    space/whitespace 111..112 " "
+    text/name 112..118 "Set\xe2\x82\x81"
+    text/right_paren 118..119 ")"
+    space/whitespace 119..120 " "
+    text/arrow 120..123 "\xe2\x86\x92"
+    space/whitespace 123..124 " "
+    text/name 124..130 "Set\xe2\x82\x81"
+    space/newline 130..131 "\n"
+    text/name 131..137 "choose"
+    space/whitespace 137..138 " "
+    text/name 138..141 "Set"
+    space/whitespace 141..142 " "
+    text/equals 142..143 "="
+    space/whitespace 143..144 " "
+    text/name 144..147 "Set"
+    space/newline 147..148 "\n"
+    space/newline 148..149 "\n"
+    text/name 149..154 "value"
+    space/whitespace 154..155 " "
+    text/colon 155..156 ":"
+    space/whitespace 156..157 " "
+    text/name 157..163 "choose"
+    space/whitespace 163..164 " "
+    text/name 164..167 "Big"
+    space/newline 167..168 "\n"
+    text/name 168..173 "value"
+    space/whitespace 173..174 " "
+    text/equals 174..175 "="
+    space/whitespace 175..176 " "
+    text/name 176..179 "big"
+    space/newline 179..180 "\n"
+concrete
+  preamble
+    pragma anchor 0..34
+  module_header
+    name/ident 42..53
+  data anchor 61..65
+    name 66..69
+    type/ident 72..78
+    constructors
+      signature explicit anchor 87..90
+        name 87..90
+        type/ident 93..96
+  signature explicit anchor 98..104
+    name 98..104
+    type/pi 107..130
+      binding explicit
+        name 108..109
+        type/ident 112..118
+      body/ident 124..130
+  clause anchor 131..137
+    lhs/raw_app 131..141
+      argument/ident 131..137
+      argument/ident 138..141
+    rhs/ident 144..147
+  signature explicit anchor 149..154
+    name 149..154
+    type/raw_app 157..167
+      argument/ident 157..163
+      argument/ident 164..167
+  clause anchor 168..173
+    lhs/ident 168..173
+    rhs/ident 176..179

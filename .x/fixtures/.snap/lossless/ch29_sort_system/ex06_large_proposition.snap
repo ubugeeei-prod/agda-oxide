@@ -1,0 +1,118 @@
+== features/ch29_sort_system/ex06_large_proposition.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..384
+    comment/pragma 0..22 "{-# OPTIONS --prop #-}"
+    space/newline 22..23 "\n"
+    comment/line_comment 23..56 "-- feature: sort_system/propomega"
+    space/newline 56..57 "\n"
+    comment/line_comment 57..74 "-- expect: accept"
+    space/newline 74..75 "\n"
+    comment/line_comment 75..145 "-- `Prop\xcf\x89` hosts large inductive propositions whose constructors take"
+    space/newline 145..146 "\n"
+    comment/line_comment 146..176 "-- fields at any finite level."
+    space/newline 176..177 "\n"
+    text/keyword 177..183 "module"
+    space/whitespace 183..184 " "
+    text/name 184..200 "ch29_sort_system"
+    text/dot 200..201 "."
+    text/name 201..223 "ex06_large_proposition"
+    space/whitespace 223..224 " "
+    text/keyword 224..229 "where"
+    space/newline 229..230 "\n"
+    space/newline 230..231 "\n"
+    text/keyword 231..235 "open"
+    space/whitespace 235..236 " "
+    text/keyword 236..242 "import"
+    space/whitespace 242..243 " "
+    text/name 243..247 "Agda"
+    text/dot 247..248 "."
+    text/name 248..257 "Primitive"
+    space/newline 257..258 "\n"
+    space/newline 258..259 "\n"
+    text/keyword 259..263 "data"
+    space/whitespace 263..264 " "
+    text/name 264..273 "Inhabited"
+    space/whitespace 273..274 " "
+    text/colon 274..275 ":"
+    space/whitespace 275..276 " "
+    text/name 276..282 "Prop\xcf\x89"
+    space/whitespace 282..283 " "
+    text/keyword 283..288 "where"
+    space/newline 288..289 "\n"
+    space/whitespace 289..291 "  "
+    text/name 291..298 "witness"
+    space/whitespace 298..299 " "
+    text/colon 299..300 ":"
+    space/whitespace 300..301 " "
+    text/left_paren 301..302 "("
+    text/name 302..305 "\xe2\x84\x93"
+    space/whitespace 305..306 " "
+    text/colon 306..307 ":"
+    space/whitespace 307..308 " "
+    text/name 308..313 "Level"
+    text/right_paren 313..314 ")"
+    space/whitespace 314..315 " "
+    text/left_paren 315..316 "("
+    text/name 316..317 "A"
+    space/whitespace 317..318 " "
+    text/colon 318..319 ":"
+    space/whitespace 319..320 " "
+    text/name 320..323 "Set"
+    space/whitespace 323..324 " "
+    text/name 324..327 "\xe2\x84\x93"
+    text/right_paren 327..328 ")"
+    space/whitespace 328..329 " "
+    text/arrow 329..332 "\xe2\x86\x92"
+    space/whitespace 332..333 " "
+    text/name 333..334 "A"
+    space/whitespace 334..335 " "
+    text/arrow 335..338 "\xe2\x86\x92"
+    space/whitespace 338..339 " "
+    text/name 339..348 "Inhabited"
+    space/newline 348..349 "\n"
+    space/newline 349..350 "\n"
+    text/name 350..356 "prop\xcf\x89"
+    space/whitespace 356..357 " "
+    text/colon 357..358 ":"
+    space/whitespace 358..359 " "
+    text/name 359..367 "Set\xcf\x89\xe2\x82\x81"
+    space/newline 367..368 "\n"
+    text/name 368..374 "prop\xcf\x89"
+    space/whitespace 374..375 " "
+    text/equals 375..376 "="
+    space/whitespace 376..377 " "
+    text/name 377..383 "Prop\xcf\x89"
+    space/newline 383..384 "\n"
+concrete
+  preamble
+    pragma anchor 0..22
+  module_header
+    name/ident 184..223
+  open_import anchor 231..235
+    module/ident 243..257
+  data anchor 259..263
+    name 264..273
+    type/ident 276..282
+    constructors
+      signature explicit anchor 291..298
+        name 291..298
+        type/pi 301..348
+          binding explicit
+            name 302..305
+            type/ident 308..313
+          binding explicit
+            name 316..317
+            type/raw_app 320..327
+              argument/ident 320..323
+              argument/ident 324..327
+          body/arrow 333..348
+            domain/ident 333..334
+            codomain/ident 339..348
+  signature explicit anchor 350..356
+    name 350..356
+    type/ident 359..367
+  clause anchor 368..374
+    lhs/ident 368..374
+    rhs/ident 377..383

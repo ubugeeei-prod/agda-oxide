@@ -1,0 +1,21 @@
+== rejected/options/imported/sized_helper.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..66
+    comment/pragma 0..29 "{-# OPTIONS --sized-types #-}"
+    space/newline 29..30 "\n"
+    space/newline 30..31 "\n"
+    text/keyword 31..37 "module"
+    space/whitespace 37..38 " "
+    text/name 38..46 "imported"
+    text/dot 46..47 "."
+    text/name 47..59 "sized_helper"
+    space/whitespace 59..60 " "
+    text/keyword 60..65 "where"
+    space/newline 65..66 "\n"
+concrete
+  preamble
+    pragma anchor 0..29
+  module_header
+    name/ident 38..59

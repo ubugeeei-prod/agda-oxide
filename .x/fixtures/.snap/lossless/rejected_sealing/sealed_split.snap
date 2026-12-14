@@ -1,0 +1,78 @@
+== rejected/sealing/sealed_split.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..222
+    comment/line_comment 0..62 "-- Pinned Agda 2.8.0 rejects this module with [NoParseForLHS]."
+    space/newline 62..63 "\n"
+    space/newline 63..64 "\n"
+    text/keyword 64..70 "module"
+    space/whitespace 70..71 " "
+    text/name 71..83 "sealed_split"
+    space/whitespace 83..84 " "
+    text/keyword 84..89 "where"
+    space/newline 89..90 "\n"
+    space/newline 90..91 "\n"
+    text/keyword 91..95 "open"
+    space/whitespace 95..96 " "
+    text/keyword 96..102 "import"
+    space/whitespace 102..103 " "
+    text/name 103..107 "Agda"
+    text/dot 107..108 "."
+    text/name 108..115 "Builtin"
+    text/dot 115..116 "."
+    text/name 116..119 "Nat"
+    space/newline 119..120 "\n"
+    text/keyword 120..124 "open"
+    space/whitespace 124..125 " "
+    text/keyword 125..131 "import"
+    space/whitespace 131..132 " "
+    text/name 132..137 "seals"
+    text/dot 137..138 "."
+    text/name 138..144 "sealed"
+    space/newline 144..145 "\n"
+    space/newline 145..146 "\n"
+    comment/line_comment 146..183 "-- Nor can an importer match on them."
+    space/newline 183..184 "\n"
+    text/name 184..189 "unbox"
+    space/whitespace 189..190 " "
+    text/colon 190..191 ":"
+    space/whitespace 191..192 " "
+    text/name 192..195 "Box"
+    space/whitespace 195..196 " "
+    text/arrow 196..199 "\xe2\x86\x92"
+    space/whitespace 199..200 " "
+    text/name 200..203 "Nat"
+    space/newline 203..204 "\n"
+    text/name 204..209 "unbox"
+    space/whitespace 209..210 " "
+    text/left_paren 210..211 "("
+    text/name 211..214 "box"
+    space/whitespace 214..215 " "
+    text/name 215..216 "n"
+    text/right_paren 216..217 ")"
+    space/whitespace 217..218 " "
+    text/equals 218..219 "="
+    space/whitespace 219..220 " "
+    text/name 220..221 "n"
+    space/newline 221..222 "\n"
+concrete
+  module_header
+    name/ident 71..83
+  open_import anchor 91..95
+    module/ident 103..119
+  open_import anchor 120..124
+    module/ident 132..144
+  signature explicit anchor 184..189
+    name 184..189
+    type/arrow 192..203
+      domain/ident 192..195
+      codomain/ident 200..203
+  clause anchor 204..209
+    lhs/raw_app 204..217
+      argument/ident 204..209
+      argument/paren 210..217
+        body/raw_app 211..216
+          argument/ident 211..214
+          argument/ident 215..216
+    rhs/ident 220..221

@@ -1,0 +1,3 @@
+== features/ch26_termination_checking/ex05_lexicographic.agda
+exit 1
+features/ch26_termination_checking/ex05_lexicographic.agda:1:1: native: expected a top-level main

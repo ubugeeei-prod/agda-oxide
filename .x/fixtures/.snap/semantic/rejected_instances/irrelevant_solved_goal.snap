@@ -1,0 +1,3 @@
+== rejected/instances/irrelevant_solved_goal.agda
+exit 1
+rejected/instances/irrelevant_solved_goal.agda:24:13: typing: i2 != i1 of type C 0

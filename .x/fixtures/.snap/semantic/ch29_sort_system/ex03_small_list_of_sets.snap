@@ -1,0 +1,3 @@
+== features/ch29_sort_system/ex03_small_list_of_sets.agda
+exit 1
+features/ch29_sort_system/ex03_small_list_of_sets.agda:12:8: typing: Set !=< Set₁

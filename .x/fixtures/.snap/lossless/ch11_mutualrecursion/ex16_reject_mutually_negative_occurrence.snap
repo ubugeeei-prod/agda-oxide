@@ -1,0 +1,116 @@
+== features/ch11_mutualrecursion/ex16_reject_mutually_negative_occurrence.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..465
+    comment/line_comment 0..51 "-- feature: mutualrecursion/old-style mutual blocks"
+    space/newline 51..52 "\n"
+    comment/line_comment 52..69 "-- expect: reject"
+    space/newline 69..70 "\n"
+    comment/line_comment 70..128 "-- agda-error: is not strictly positive, because it occurs"
+    space/newline 128..129 "\n"
+    text/keyword 129..135 "module"
+    space/whitespace 135..136 " "
+    text/name 136..156 "ch11_mutualrecursion"
+    text/dot 156..157 "."
+    text/name 157..197 "ex16_reject_mutually_negative_occurrence"
+    space/whitespace 197..198 " "
+    text/keyword 198..203 "where"
+    space/newline 203..204 "\n"
+    space/newline 204..205 "\n"
+    comment/line_comment 205..279 "-- Positivity is checked across a mutual block: `Odd` occurs negatively in"
+    space/newline 279..280 "\n"
+    comment/line_comment 280..321 "-- `Even`, which `Odd` in turn refers to."
+    space/newline 321..322 "\n"
+    space/newline 322..323 "\n"
+    text/keyword 323..327 "open"
+    space/whitespace 327..328 " "
+    text/keyword 328..334 "import"
+    space/whitespace 334..335 " "
+    text/name 335..339 "Agda"
+    text/dot 339..340 "."
+    text/name 340..347 "Builtin"
+    text/dot 347..348 "."
+    text/name 348..351 "Nat"
+    space/newline 351..352 "\n"
+    space/newline 352..353 "\n"
+    text/keyword 353..359 "mutual"
+    space/newline 359..360 "\n"
+    space/whitespace 360..362 "  "
+    text/keyword 362..366 "data"
+    space/whitespace 366..367 " "
+    text/name 367..371 "Even"
+    space/whitespace 371..372 " "
+    text/colon 372..373 ":"
+    space/whitespace 373..374 " "
+    text/name 374..377 "Set"
+    space/whitespace 377..378 " "
+    text/keyword 378..383 "where"
+    space/newline 383..384 "\n"
+    space/whitespace 384..388 "    "
+    text/name 388..392 "even"
+    space/whitespace 392..393 " "
+    text/colon 393..394 ":"
+    space/whitespace 394..395 " "
+    text/left_paren 395..396 "("
+    text/name 396..399 "Odd"
+    space/whitespace 399..400 " "
+    text/arrow 400..403 "\xe2\x86\x92"
+    space/whitespace 403..404 " "
+    text/name 404..407 "Nat"
+    text/right_paren 407..408 ")"
+    space/whitespace 408..409 " "
+    text/arrow 409..412 "\xe2\x86\x92"
+    space/whitespace 412..413 " "
+    text/name 413..417 "Even"
+    space/newline 417..418 "\n"
+    space/newline 418..419 "\n"
+    space/whitespace 419..421 "  "
+    text/keyword 421..425 "data"
+    space/whitespace 425..426 " "
+    text/name 426..429 "Odd"
+    space/whitespace 429..430 " "
+    text/colon 430..431 ":"
+    space/whitespace 431..432 " "
+    text/name 432..435 "Set"
+    space/whitespace 435..436 " "
+    text/keyword 436..441 "where"
+    space/newline 441..442 "\n"
+    space/whitespace 442..446 "    "
+    text/name 446..449 "odd"
+    space/whitespace 449..450 " "
+    text/colon 450..451 ":"
+    space/whitespace 451..452 " "
+    text/name 452..456 "Even"
+    space/whitespace 456..457 " "
+    text/arrow 457..460 "\xe2\x86\x92"
+    space/whitespace 460..461 " "
+    text/name 461..464 "Odd"
+    space/newline 464..465 "\n"
+concrete
+  module_header
+    name/ident 136..197
+  open_import anchor 323..327
+    module/ident 335..351
+  block mutual anchor 353..359
+    data anchor 362..366
+      name 367..371
+      type/ident 374..377
+      constructors
+        signature explicit anchor 388..392
+          name 388..392
+          type/arrow 395..417
+            domain/paren 395..408
+              body/arrow 396..407
+                domain/ident 396..399
+                codomain/ident 404..407
+            codomain/ident 413..417
+    data anchor 421..425
+      name 426..429
+      type/ident 432..435
+      constructors
+        signature explicit anchor 446..449
+          name 446..449
+          type/arrow 452..464
+            domain/ident 452..456
+            codomain/ident 461..464

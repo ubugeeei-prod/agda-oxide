@@ -1,0 +1,3 @@
+== rejected/options/cubical_compatible_imports_without_k.agda
+exit 1
+rejected/options/cubical_compatible_imports_without_k.agda:8:1: typing: [CoInfectiveImport] Importing module imported.without_k_helper not using the --cubical-compatible flag from a module which does.

@@ -1,0 +1,124 @@
+== features/ch16_syntactic_sugar/ex16_reject_empty_idiom_without_empty.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..389
+    comment/line_comment 0..42 "-- feature: syntactic_sugar/idiom_brackets"
+    space/newline 42..43 "\n"
+    comment/line_comment 43..60 "-- expect: reject"
+    space/newline 60..61 "\n"
+    comment/line_comment 61..124 "-- agda-error: empty needs to be in scope to use idiom brackets"
+    space/newline 124..125 "\n"
+    text/keyword 125..131 "module"
+    space/whitespace 131..132 " "
+    text/name 132..152 "ch16_syntactic_sugar"
+    text/dot 152..153 "."
+    text/name 153..190 "ex16_reject_empty_idiom_without_empty"
+    space/whitespace 190..191 " "
+    text/keyword 191..196 "where"
+    space/newline 196..197 "\n"
+    space/newline 197..198 "\n"
+    comment/line_comment 198..267 "-- `(|)` expands to `empty`, so it fails when no `empty` is in scope."
+    space/newline 267..268 "\n"
+    space/newline 268..269 "\n"
+    text/keyword 269..273 "data"
+    space/whitespace 273..274 " "
+    text/name 274..279 "Maybe"
+    space/whitespace 279..280 " "
+    text/left_paren 280..281 "("
+    text/name 281..282 "A"
+    space/whitespace 282..283 " "
+    text/colon 283..284 ":"
+    space/whitespace 284..285 " "
+    text/name 285..288 "Set"
+    text/right_paren 288..289 ")"
+    space/whitespace 289..290 " "
+    text/colon 290..291 ":"
+    space/whitespace 291..292 " "
+    text/name 292..295 "Set"
+    space/whitespace 295..296 " "
+    text/keyword 296..301 "where"
+    space/newline 301..302 "\n"
+    space/whitespace 302..304 "  "
+    text/name 304..311 "nothing"
+    space/whitespace 311..312 " "
+    text/colon 312..313 ":"
+    space/whitespace 313..314 " "
+    text/name 314..319 "Maybe"
+    space/whitespace 319..320 " "
+    text/name 320..321 "A"
+    space/newline 321..322 "\n"
+    space/whitespace 322..324 "  "
+    text/name 324..328 "just"
+    space/whitespace 328..332 "    "
+    text/colon 332..333 ":"
+    space/whitespace 333..334 " "
+    text/name 334..335 "A"
+    space/whitespace 335..336 " "
+    text/arrow 336..339 "\xe2\x86\x92"
+    space/whitespace 339..340 " "
+    text/name 340..345 "Maybe"
+    space/whitespace 345..346 " "
+    text/name 346..347 "A"
+    space/newline 347..348 "\n"
+    space/newline 348..349 "\n"
+    text/name 349..353 "none"
+    space/whitespace 353..354 " "
+    text/colon 354..355 ":"
+    space/whitespace 355..356 " "
+    text/left_brace 356..357 "{"
+    text/name 357..358 "A"
+    space/whitespace 358..359 " "
+    text/colon 359..360 ":"
+    space/whitespace 360..361 " "
+    text/name 361..364 "Set"
+    text/right_brace 364..365 "}"
+    space/whitespace 365..366 " "
+    text/arrow 366..369 "\xe2\x86\x92"
+    space/whitespace 369..370 " "
+    text/name 370..375 "Maybe"
+    space/whitespace 375..376 " "
+    text/name 376..377 "A"
+    space/newline 377..378 "\n"
+    text/name 378..382 "none"
+    space/whitespace 382..383 " "
+    text/equals 383..384 "="
+    space/whitespace 384..385 " "
+    text/left_paren 385..386 "("
+    text/bar 386..387 "|"
+    text/right_paren 387..388 ")"
+    space/newline 388..389 "\n"
+concrete
+  module_header
+    name/ident 132..190
+  data anchor 269..273
+    name 274..279
+    binding explicit
+      name 281..282
+      type/ident 285..288
+    type/ident 292..295
+    constructors
+      signature explicit anchor 304..311
+        name 304..311
+        type/raw_app 314..321
+          argument/ident 314..319
+          argument/ident 320..321
+      signature explicit anchor 324..328
+        name 324..328
+        type/arrow 334..347
+          domain/ident 334..335
+          codomain/raw_app 340..347
+            argument/ident 340..345
+            argument/ident 346..347
+  signature explicit anchor 349..353
+    name 349..353
+    type/pi 356..377
+      binding implicit
+        name 357..358
+        type/ident 361..364
+      body/raw_app 370..377
+        argument/ident 370..375
+        argument/ident 376..377
+  clause anchor 378..382
+    lhs/ident 378..382
+    rhs/idiom 385..388

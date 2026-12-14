@@ -1,0 +1,102 @@
+== features/ch04_lambda_abstraction/ex22_absurd_lambda.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..483
+    comment/line_comment 0..44 "-- feature: lambda_abstraction/absurd lambda"
+    space/newline 44..45 "\n"
+    comment/line_comment 45..62 "-- expect: accept"
+    space/newline 62..63 "\n"
+    comment/line_comment 63..149 "-- note: adapted from the Agda user manual (lambda-abstraction.lagda.rst), MIT license"
+    space/newline 149..150 "\n"
+    comment/line_comment 150..208 "-- note: Copyright (c) 2005-2025 remains with the authors."
+    space/newline 208..209 "\n"
+    text/keyword 209..215 "module"
+    space/whitespace 215..216 " "
+    text/name 216..239 "ch04_lambda_abstraction"
+    text/dot 239..240 "."
+    text/name 240..258 "ex22_absurd_lambda"
+    space/whitespace 258..259 " "
+    text/keyword 259..264 "where"
+    space/newline 264..265 "\n"
+    space/newline 265..266 "\n"
+    comment/line_comment 266..337 "-- `\xce\xbb ()` is a lambda whose only argument has no possible constructor."
+    space/newline 337..338 "\n"
+    space/newline 338..339 "\n"
+    text/keyword 339..343 "open"
+    space/whitespace 343..344 " "
+    text/keyword 344..350 "import"
+    space/whitespace 350..351 " "
+    text/name 351..355 "Agda"
+    text/dot 355..356 "."
+    text/name 356..363 "Builtin"
+    text/dot 363..364 "."
+    text/name 364..372 "Equality"
+    space/newline 372..373 "\n"
+    text/keyword 373..377 "open"
+    space/whitespace 377..378 " "
+    text/keyword 378..384 "import"
+    space/whitespace 384..385 " "
+    text/name 385..389 "Agda"
+    text/dot 389..390 "."
+    text/name 390..397 "Builtin"
+    text/dot 397..398 "."
+    text/name 398..401 "Nat"
+    space/newline 401..402 "\n"
+    space/newline 402..403 "\n"
+    text/keyword 403..407 "data"
+    space/whitespace 407..408 " "
+    text/name 408..411 "\xe2\x8a\xa5"
+    space/whitespace 411..412 " "
+    text/colon 412..413 ":"
+    space/whitespace 413..414 " "
+    text/name 414..417 "Set"
+    space/whitespace 417..418 " "
+    text/keyword 418..423 "where"
+    space/newline 423..424 "\n"
+    space/newline 424..425 "\n"
+    text/name 425..440 "zero-is-not-one"
+    space/whitespace 440..441 " "
+    text/colon 441..442 ":"
+    space/whitespace 442..443 " "
+    text/decimal 443..444 "0"
+    space/whitespace 444..445 " "
+    text/name 445..448 "\xe2\x89\xa1"
+    space/whitespace 448..449 " "
+    text/decimal 449..450 "1"
+    space/whitespace 450..451 " "
+    text/arrow 451..454 "\xe2\x86\x92"
+    space/whitespace 454..455 " "
+    text/name 455..458 "\xe2\x8a\xa5"
+    space/newline 458..459 "\n"
+    text/name 459..474 "zero-is-not-one"
+    space/whitespace 474..475 " "
+    text/equals 475..476 "="
+    space/whitespace 476..477 " "
+    text/lambda 477..479 "\xce\xbb"
+    space/whitespace 479..480 " "
+    text/left_paren 480..481 "("
+    text/right_paren 481..482 ")"
+    space/newline 482..483 "\n"
+concrete
+  module_header
+    name/ident 216..258
+  open_import anchor 339..343
+    module/ident 351..372
+  open_import anchor 373..377
+    module/ident 385..401
+  data anchor 403..407
+    name 408..411
+    type/ident 414..417
+    constructors
+  signature explicit anchor 425..440
+    name 425..440
+    type/arrow 443..458
+      domain/raw_app 443..450
+        argument/literal 443..444
+        argument/ident 445..448
+        argument/literal 449..450
+      codomain/ident 455..458
+  clause anchor 459..474
+    lhs/ident 459..474
+    rhs/absurd_lambda explicit 477..482

@@ -1,0 +1,127 @@
+== features/ch42_coinduction/ex05_unproductive_copattern.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..502
+    comment/pragma 0..29 "{-# OPTIONS --guardedness #-}"
+    space/newline 29..30 "\n"
+    comment/line_comment 30..66 "-- feature: coinduction/productivity"
+    space/newline 66..67 "\n"
+    comment/line_comment 67..84 "-- expect: reject"
+    space/newline 84..85 "\n"
+    comment/line_comment 85..156 "-- agda-error: Termination checking failed for the following functions:"
+    space/newline 156..157 "\n"
+    text/keyword 157..163 "module"
+    space/whitespace 163..164 " "
+    text/name 164..180 "ch42_coinduction"
+    text/dot 180..181 "."
+    text/name 181..208 "ex05_unproductive_copattern"
+    space/whitespace 208..209 " "
+    text/keyword 209..214 "where"
+    space/newline 214..215 "\n"
+    space/newline 215..216 "\n"
+    comment/line_comment 216..290 "-- A copattern guards only calls that appear directly under it. Projecting"
+    space/newline 290..291 "\n"
+    comment/line_comment 291..366 "-- the recursive call first, as `tl (stall a)` does, never produces a head."
+    space/newline 366..367 "\n"
+    space/newline 367..368 "\n"
+    text/keyword 368..372 "open"
+    space/whitespace 372..373 " "
+    text/keyword 373..379 "import"
+    space/whitespace 379..380 " "
+    text/name 380..396 "ch42_coinduction"
+    text/dot 396..397 "."
+    text/name 397..418 "ex01_copattern_stream"
+    space/newline 418..419 "\n"
+    space/newline 419..420 "\n"
+    text/name 420..425 "stall"
+    space/whitespace 425..426 " "
+    text/colon 426..427 ":"
+    space/whitespace 427..428 " "
+    text/left_brace 428..429 "{"
+    text/name 429..430 "A"
+    space/whitespace 430..431 " "
+    text/colon 431..432 ":"
+    space/whitespace 432..433 " "
+    text/name 433..436 "Set"
+    text/right_brace 436..437 "}"
+    space/whitespace 437..438 " "
+    text/arrow 438..441 "\xe2\x86\x92"
+    space/whitespace 441..442 " "
+    text/name 442..443 "A"
+    space/whitespace 443..444 " "
+    text/arrow 444..447 "\xe2\x86\x92"
+    space/whitespace 447..448 " "
+    text/name 448..454 "Stream"
+    space/whitespace 454..455 " "
+    text/name 455..456 "A"
+    space/newline 456..457 "\n"
+    text/name 457..459 "hd"
+    space/whitespace 459..460 " "
+    text/left_paren 460..461 "("
+    text/name 461..466 "stall"
+    space/whitespace 466..467 " "
+    text/name 467..468 "a"
+    text/right_paren 468..469 ")"
+    space/whitespace 469..470 " "
+    text/equals 470..471 "="
+    space/whitespace 471..472 " "
+    text/name 472..473 "a"
+    space/newline 473..474 "\n"
+    text/name 474..476 "tl"
+    space/whitespace 476..477 " "
+    text/left_paren 477..478 "("
+    text/name 478..483 "stall"
+    space/whitespace 483..484 " "
+    text/name 484..485 "a"
+    text/right_paren 485..486 ")"
+    space/whitespace 486..487 " "
+    text/equals 487..488 "="
+    space/whitespace 488..489 " "
+    text/name 489..491 "tl"
+    space/whitespace 491..492 " "
+    text/left_paren 492..493 "("
+    text/name 493..498 "stall"
+    space/whitespace 498..499 " "
+    text/name 499..500 "a"
+    text/right_paren 500..501 ")"
+    space/newline 501..502 "\n"
+concrete
+  preamble
+    pragma anchor 0..29
+  module_header
+    name/ident 164..208
+  open_import anchor 368..372
+    module/ident 380..418
+  signature explicit anchor 420..425
+    name 420..425
+    type/pi 428..456
+      binding implicit
+        name 429..430
+        type/ident 433..436
+      body/arrow 442..456
+        domain/ident 442..443
+        codomain/raw_app 448..456
+          argument/ident 448..454
+          argument/ident 455..456
+  clause anchor 457..459
+    lhs/raw_app 457..469
+      argument/ident 457..459
+      argument/paren 460..469
+        body/raw_app 461..468
+          argument/ident 461..466
+          argument/ident 467..468
+    rhs/ident 472..473
+  clause anchor 474..476
+    lhs/raw_app 474..486
+      argument/ident 474..476
+      argument/paren 477..486
+        body/raw_app 478..485
+          argument/ident 478..483
+          argument/ident 484..485
+    rhs/raw_app 489..501
+      argument/ident 489..491
+      argument/paren 492..501
+        body/raw_app 493..500
+          argument/ident 493..498
+          argument/ident 499..500

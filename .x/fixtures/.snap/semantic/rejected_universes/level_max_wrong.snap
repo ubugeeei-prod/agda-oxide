@@ -1,0 +1,3 @@
+== rejected/universes/level_max_wrong.agda
+exit 1
+rejected/universes/level_max_wrong.agda:9:10: typing: Set a !=< Set (a ⊔ b)

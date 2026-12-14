@@ -1,0 +1,110 @@
+== features/ch40_rewriting/ex03_needs_rewriting_flag.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..371
+    comment/line_comment 0..32 "-- feature: rewriting/by_example"
+    space/newline 32..33 "\n"
+    comment/line_comment 33..50 "-- expect: reject"
+    space/newline 50..51 "\n"
+    comment/line_comment 51..87 "-- agda-error: [NeedOptionRewriting]"
+    space/newline 87..88 "\n"
+    comment/line_comment 88..135 "-- REWRITE pragmas need the --rewriting option."
+    space/newline 135..136 "\n"
+    text/keyword 136..142 "module"
+    space/whitespace 142..143 " "
+    text/name 143..157 "ch40_rewriting"
+    text/dot 157..158 "."
+    text/name 158..183 "ex03_needs_rewriting_flag"
+    space/whitespace 183..184 " "
+    text/keyword 184..189 "where"
+    space/newline 189..190 "\n"
+    space/newline 190..191 "\n"
+    text/keyword 191..195 "open"
+    space/whitespace 195..196 " "
+    text/keyword 196..202 "import"
+    space/whitespace 202..203 " "
+    text/name 203..207 "Agda"
+    text/dot 207..208 "."
+    text/name 208..215 "Builtin"
+    text/dot 215..216 "."
+    text/name 216..224 "Equality"
+    space/newline 224..225 "\n"
+    text/keyword 225..229 "open"
+    space/whitespace 229..230 " "
+    text/keyword 230..236 "import"
+    space/whitespace 236..237 " "
+    text/name 237..241 "Agda"
+    text/dot 241..242 "."
+    text/name 242..249 "Builtin"
+    text/dot 249..250 "."
+    text/name 250..253 "Nat"
+    space/newline 253..254 "\n"
+    space/newline 254..255 "\n"
+    text/keyword 255..264 "postulate"
+    space/newline 264..265 "\n"
+    space/whitespace 265..267 "  "
+    text/name 267..268 "f"
+    space/whitespace 268..272 "    "
+    text/colon 272..273 ":"
+    space/whitespace 273..274 " "
+    text/name 274..277 "Nat"
+    space/whitespace 277..278 " "
+    text/arrow 278..281 "\xe2\x86\x92"
+    space/whitespace 281..282 " "
+    text/name 282..285 "Nat"
+    space/newline 285..286 "\n"
+    space/whitespace 286..288 "  "
+    text/name 288..292 "f-id"
+    space/whitespace 292..293 " "
+    text/colon 293..294 ":"
+    space/whitespace 294..295 " "
+    text/left_paren 295..296 "("
+    text/name 296..297 "n"
+    space/whitespace 297..298 " "
+    text/colon 298..299 ":"
+    space/whitespace 299..300 " "
+    text/name 300..303 "Nat"
+    text/right_paren 303..304 ")"
+    space/whitespace 304..305 " "
+    text/arrow 305..308 "\xe2\x86\x92"
+    space/whitespace 308..309 " "
+    text/name 309..310 "f"
+    space/whitespace 310..311 " "
+    text/name 311..312 "n"
+    space/whitespace 312..313 " "
+    text/name 313..316 "\xe2\x89\xa1"
+    space/whitespace 316..317 " "
+    text/name 317..318 "n"
+    space/newline 318..319 "\n"
+    space/newline 319..320 "\n"
+    comment/pragma 320..349 "{-# BUILTIN REWRITE _\xe2\x89\xa1_ #-}"
+    space/newline 349..350 "\n"
+    comment/pragma 350..370 "{-# REWRITE f-id #-}"
+    space/newline 370..371 "\n"
+concrete
+  module_header
+    name/ident 143..183
+  open_import anchor 191..195
+    module/ident 203..224
+  open_import anchor 225..229
+    module/ident 237..253
+  block postulate anchor 255..264
+    signature explicit anchor 267..268
+      name 267..268
+      type/arrow 274..285
+        domain/ident 274..277
+        codomain/ident 282..285
+    signature explicit anchor 288..292
+      name 288..292
+      type/pi 295..318
+        binding explicit
+          name 296..297
+          type/ident 300..303
+        body/raw_app 309..318
+          argument/ident 309..310
+          argument/ident 311..312
+          argument/ident 313..316
+          argument/ident 317..318
+  pragma anchor 320..349
+  pragma anchor 350..370

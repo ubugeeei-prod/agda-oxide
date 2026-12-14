@@ -1,0 +1,83 @@
+== features/ch27_positivity_checking/ex26_polarity_negative.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..327
+    comment/line_comment 0..47 "-- feature: positivity_checking/polarity_pragma"
+    space/newline 47..48 "\n"
+    comment/line_comment 48..65 "-- expect: reject"
+    space/newline 65..66 "\n"
+    comment/line_comment 66..102 "-- agda-error: [NotStrictlyPositive]"
+    space/newline 102..103 "\n"
+    comment/line_comment 103..178 "-- An argument declared negative (`-`) is treated as a negative occurrence."
+    space/newline 178..179 "\n"
+    text/keyword 179..185 "module"
+    space/whitespace 185..186 " "
+    text/name 186..210 "ch27_positivity_checking"
+    text/dot 210..211 "."
+    text/name 211..233 "ex26_polarity_negative"
+    space/whitespace 233..234 " "
+    text/keyword 234..239 "where"
+    space/newline 239..240 "\n"
+    space/newline 240..241 "\n"
+    text/keyword 241..250 "postulate"
+    space/newline 250..251 "\n"
+    space/whitespace 251..253 "  "
+    text/name 253..254 "F"
+    space/whitespace 254..255 " "
+    text/colon 255..256 ":"
+    space/whitespace 256..257 " "
+    text/name 257..260 "Set"
+    space/whitespace 260..261 " "
+    text/arrow 261..264 "\xe2\x86\x92"
+    space/whitespace 264..265 " "
+    text/name 265..268 "Set"
+    space/newline 268..269 "\n"
+    space/newline 269..270 "\n"
+    comment/pragma 270..290 "{-# POLARITY F - #-}"
+    space/newline 290..291 "\n"
+    space/newline 291..292 "\n"
+    text/keyword 292..296 "data"
+    space/whitespace 296..297 " "
+    text/name 297..298 "D"
+    space/whitespace 298..299 " "
+    text/colon 299..300 ":"
+    space/whitespace 300..301 " "
+    text/name 301..304 "Set"
+    space/whitespace 304..305 " "
+    text/keyword 305..310 "where"
+    space/newline 310..311 "\n"
+    space/whitespace 311..313 "  "
+    text/name 313..314 "c"
+    space/whitespace 314..315 " "
+    text/colon 315..316 ":"
+    space/whitespace 316..317 " "
+    text/name 317..318 "F"
+    space/whitespace 318..319 " "
+    text/name 319..320 "D"
+    space/whitespace 320..321 " "
+    text/arrow 321..324 "\xe2\x86\x92"
+    space/whitespace 324..325 " "
+    text/name 325..326 "D"
+    space/newline 326..327 "\n"
+concrete
+  module_header
+    name/ident 186..233
+  block postulate anchor 241..250
+    signature explicit anchor 253..254
+      name 253..254
+      type/arrow 257..268
+        domain/ident 257..260
+        codomain/ident 265..268
+  pragma anchor 270..290
+  data anchor 292..296
+    name 297..298
+    type/ident 301..304
+    constructors
+      signature explicit anchor 313..314
+        name 313..314
+        type/arrow 317..326
+          domain/raw_app 317..320
+            argument/ident 317..318
+            argument/ident 319..320
+          codomain/ident 325..326

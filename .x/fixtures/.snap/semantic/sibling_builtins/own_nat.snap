@@ -1,0 +1,12 @@
+== sibling_builtins/own_nat.agda
+exit 0
+agx-ir hir v2
+module sibling_builtins.own_nat [bytes=163, own=3, checked=3]
+
+data @sibling_builtins.own_nat.N : Set[@lzero] [params=0, indices=0, eta=false, defined=true] {
+  constructors [#sibling_builtins.own_nat.suc, #sibling_builtins.own_nat.zero]
+}
+
+ctor #sibling_builtins.own_nat.suc : (_ : @sibling_builtins.own_nat.N) → @sibling_builtins.own_nat.N [data=@sibling_builtins.own_nat.N, ordinal=0, params=0, fields=1]
+
+ctor #sibling_builtins.own_nat.zero : @sibling_builtins.own_nat.N [data=@sibling_builtins.own_nat.N, ordinal=1, params=0, fields=0]

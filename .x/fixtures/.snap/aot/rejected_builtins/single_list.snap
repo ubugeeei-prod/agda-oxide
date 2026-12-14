@@ -1,0 +1,3 @@
+== rejected/builtins/single_list.agda
+exit 1
+rejected/builtins/single_list.agda:8:1: typing: LIST needs exactly two constructors

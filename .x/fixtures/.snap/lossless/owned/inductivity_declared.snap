@@ -1,0 +1,249 @@
+== inductivity_declared.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..475
+    comment/pragma 0..34 "{-# OPTIONS --safe --without-K #-}"
+    space/newline 34..35 "\n"
+    text/keyword 35..41 "module"
+    space/whitespace 41..42 " "
+    text/name 42..62 "inductivity_declared"
+    space/whitespace 62..63 " "
+    text/keyword 63..68 "where"
+    space/newline 68..69 "\n"
+    space/newline 69..70 "\n"
+    text/keyword 70..74 "data"
+    space/whitespace 74..75 " "
+    text/name 75..80 "Maybe"
+    space/whitespace 80..81 " "
+    text/left_paren 81..82 "("
+    text/name 82..83 "A"
+    space/whitespace 83..84 " "
+    text/colon 84..85 ":"
+    space/whitespace 85..86 " "
+    text/name 86..89 "Set"
+    text/right_paren 89..90 ")"
+    space/whitespace 90..91 " "
+    text/colon 91..92 ":"
+    space/whitespace 92..93 " "
+    text/name 93..96 "Set"
+    space/whitespace 96..97 " "
+    text/keyword 97..102 "where"
+    space/newline 102..103 "\n"
+    space/whitespace 103..105 "  "
+    text/name 105..112 "nothing"
+    space/whitespace 112..113 " "
+    text/colon 113..114 ":"
+    space/whitespace 114..115 " "
+    text/name 115..120 "Maybe"
+    space/whitespace 120..121 " "
+    text/name 121..122 "A"
+    space/newline 122..123 "\n"
+    space/whitespace 123..125 "  "
+    text/name 125..129 "just"
+    space/whitespace 129..130 " "
+    text/colon 130..131 ":"
+    space/whitespace 131..132 " "
+    text/name 132..133 "A"
+    space/whitespace 133..134 " "
+    text/arrow 134..137 "\xe2\x86\x92"
+    space/whitespace 137..138 " "
+    text/name 138..143 "Maybe"
+    space/whitespace 143..144 " "
+    text/name 144..145 "A"
+    space/newline 145..146 "\n"
+    space/newline 146..147 "\n"
+    text/keyword 147..153 "record"
+    space/whitespace 153..154 " "
+    text/name 154..159 "Chain"
+    space/whitespace 159..160 " "
+    text/colon 160..161 ":"
+    space/whitespace 161..162 " "
+    text/name 162..165 "Set"
+    space/whitespace 165..166 " "
+    text/keyword 166..171 "where"
+    space/newline 171..172 "\n"
+    space/whitespace 172..174 "  "
+    text/keyword 174..183 "inductive"
+    space/newline 183..184 "\n"
+    space/whitespace 184..186 "  "
+    text/keyword 186..191 "field"
+    space/newline 191..192 "\n"
+    space/whitespace 192..196 "    "
+    text/name 196..200 "next"
+    space/whitespace 200..201 " "
+    text/colon 201..202 ":"
+    space/whitespace 202..203 " "
+    text/name 203..208 "Maybe"
+    space/whitespace 208..209 " "
+    text/name 209..214 "Chain"
+    space/newline 214..215 "\n"
+    space/newline 215..216 "\n"
+    text/keyword 216..220 "data"
+    space/whitespace 220..221 " "
+    text/name 221..225 "Node"
+    space/whitespace 225..226 " "
+    text/colon 226..227 ":"
+    space/whitespace 227..228 " "
+    text/name 228..231 "Set"
+    space/newline 231..232 "\n"
+    text/keyword 232..238 "record"
+    space/whitespace 238..239 " "
+    text/name 239..243 "Link"
+    space/whitespace 243..244 " "
+    text/colon 244..245 ":"
+    space/whitespace 245..246 " "
+    text/name 246..249 "Set"
+    space/newline 249..250 "\n"
+    space/newline 250..251 "\n"
+    text/keyword 251..255 "data"
+    space/whitespace 255..256 " "
+    text/name 256..260 "Node"
+    space/whitespace 260..261 " "
+    text/keyword 261..266 "where"
+    space/newline 266..267 "\n"
+    space/whitespace 267..269 "  "
+    text/name 269..273 "node"
+    space/whitespace 273..274 " "
+    text/colon 274..275 ":"
+    space/whitespace 275..276 " "
+    text/name 276..280 "Link"
+    space/whitespace 280..281 " "
+    text/arrow 281..284 "\xe2\x86\x92"
+    space/whitespace 284..285 " "
+    text/name 285..289 "Node"
+    space/newline 289..290 "\n"
+    space/newline 290..291 "\n"
+    text/keyword 291..297 "record"
+    space/whitespace 297..298 " "
+    text/name 298..302 "Link"
+    space/whitespace 302..303 " "
+    text/keyword 303..308 "where"
+    space/newline 308..309 "\n"
+    space/whitespace 309..311 "  "
+    text/keyword 311..320 "inductive"
+    space/newline 320..321 "\n"
+    space/whitespace 321..323 "  "
+    text/keyword 323..328 "field"
+    space/newline 328..329 "\n"
+    space/whitespace 329..333 "    "
+    text/name 333..339 "target"
+    space/whitespace 339..340 " "
+    text/colon 340..341 ":"
+    space/whitespace 341..342 " "
+    text/name 342..346 "Node"
+    space/newline 346..347 "\n"
+    space/newline 347..348 "\n"
+    comment/line_comment 348..401 "-- A record that is not recursive needs no directive."
+    space/newline 401..402 "\n"
+    text/keyword 402..408 "record"
+    space/whitespace 408..409 " "
+    text/name 409..413 "Pair"
+    space/whitespace 413..414 " "
+    text/left_paren 414..415 "("
+    text/name 415..416 "A"
+    space/whitespace 416..417 " "
+    text/name 417..418 "B"
+    space/whitespace 418..419 " "
+    text/colon 419..420 ":"
+    space/whitespace 420..421 " "
+    text/name 421..424 "Set"
+    text/right_paren 424..425 ")"
+    space/whitespace 425..426 " "
+    text/colon 426..427 ":"
+    space/whitespace 427..428 " "
+    text/name 428..431 "Set"
+    space/whitespace 431..432 " "
+    text/keyword 432..437 "where"
+    space/newline 437..438 "\n"
+    space/whitespace 438..440 "  "
+    text/keyword 440..445 "field"
+    space/newline 445..446 "\n"
+    space/whitespace 446..450 "    "
+    text/name 450..455 "first"
+    space/whitespace 455..456 " "
+    text/colon 456..457 ":"
+    space/whitespace 457..458 " "
+    text/name 458..459 "A"
+    space/newline 459..460 "\n"
+    space/whitespace 460..464 "    "
+    text/name 464..470 "second"
+    space/whitespace 470..471 " "
+    text/colon 471..472 ":"
+    space/whitespace 472..473 " "
+    text/name 473..474 "B"
+    space/newline 474..475 "\n"
+concrete
+  preamble
+    pragma anchor 0..34
+  module_header
+    name/ident 42..62
+  data anchor 70..74
+    name 75..80
+    binding explicit
+      name 82..83
+      type/ident 86..89
+    type/ident 93..96
+    constructors
+      signature explicit anchor 105..112
+        name 105..112
+        type/raw_app 115..122
+          argument/ident 115..120
+          argument/ident 121..122
+      signature explicit anchor 125..129
+        name 125..129
+        type/arrow 132..145
+          domain/ident 132..133
+          codomain/raw_app 138..145
+            argument/ident 138..143
+            argument/ident 144..145
+  record anchor 147..153
+    name 154..159
+    type/ident 162..165
+    record_body
+      record_directive anchor 174..183
+        name 174..183
+      block field anchor 186..191
+        signature explicit anchor 196..200
+          name 196..200
+          type/raw_app 203..214
+            argument/ident 203..208
+            argument/ident 209..214
+  data anchor 216..220
+    name 221..225
+    type/ident 228..231
+  record anchor 232..238
+    name 239..243
+    type/ident 246..249
+  data anchor 251..255
+    name 256..260
+    constructors
+      signature explicit anchor 269..273
+        name 269..273
+        type/arrow 276..289
+          domain/ident 276..280
+          codomain/ident 285..289
+  record anchor 291..297
+    name 298..302
+    record_body
+      record_directive anchor 311..320
+        name 311..320
+      block field anchor 323..328
+        signature explicit anchor 333..339
+          name 333..339
+          type/ident 342..346
+  record anchor 402..408
+    name 409..413
+    binding explicit
+      name 415..416
+      name 417..418
+      type/ident 421..424
+    type/ident 428..431
+    record_body
+      block field anchor 440..445
+        signature explicit anchor 450..455
+          name 450..455
+          type/ident 458..459
+        signature explicit anchor 464..470
+          name 464..470
+          type/ident 473..474

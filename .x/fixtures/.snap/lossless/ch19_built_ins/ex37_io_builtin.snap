@@ -1,0 +1,79 @@
+== features/ch19_built_ins/ex37_io_builtin.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..312
+    comment/line_comment 0..24 "-- feature: built_ins/io"
+    space/newline 24..25 "\n"
+    comment/line_comment 25..42 "-- expect: accept"
+    space/newline 42..43 "\n"
+    comment/line_comment 43..110 "-- note: adapted from the Agda user manual (built-ins), MIT license"
+    space/newline 110..111 "\n"
+    text/keyword 111..117 "module"
+    space/whitespace 117..118 " "
+    text/name 118..132 "ch19_built_ins"
+    text/dot 132..133 "."
+    text/name 133..148 "ex37_io_builtin"
+    space/whitespace 148..149 " "
+    text/keyword 149..154 "where"
+    space/newline 154..155 "\n"
+    space/newline 155..156 "\n"
+    comment/line_comment 156..212 "-- Binding `IO` lets compilers check the type of `main`."
+    space/newline 212..213 "\n"
+    space/newline 213..214 "\n"
+    text/keyword 214..223 "postulate"
+    space/whitespace 223..224 " "
+    text/name 224..226 "IO"
+    space/whitespace 226..227 " "
+    text/colon 227..228 ":"
+    space/whitespace 228..229 " "
+    text/name 229..232 "Set"
+    space/whitespace 232..233 " "
+    text/arrow 233..236 "\xe2\x86\x92"
+    space/whitespace 236..237 " "
+    text/name 237..240 "Set"
+    space/newline 240..241 "\n"
+    comment/pragma 241..262 "{-# BUILTIN IO IO #-}"
+    space/newline 262..263 "\n"
+    space/newline 263..264 "\n"
+    text/keyword 264..270 "record"
+    space/whitespace 270..271 " "
+    text/name 271..274 "\xe2\x8a\xa4"
+    space/whitespace 274..275 " "
+    text/colon 275..276 ":"
+    space/whitespace 276..277 " "
+    text/name 277..280 "Set"
+    space/whitespace 280..281 " "
+    text/keyword 281..286 "where"
+    space/newline 286..287 "\n"
+    space/newline 287..288 "\n"
+    text/keyword 288..297 "postulate"
+    space/whitespace 297..298 " "
+    text/name 298..302 "main"
+    space/whitespace 302..303 " "
+    text/colon 303..304 ":"
+    space/whitespace 304..305 " "
+    text/name 305..307 "IO"
+    space/whitespace 307..308 " "
+    text/name 308..311 "\xe2\x8a\xa4"
+    space/newline 311..312 "\n"
+concrete
+  module_header
+    name/ident 118..148
+  block postulate anchor 214..223
+    signature explicit anchor 224..226
+      name 224..226
+      type/arrow 229..240
+        domain/ident 229..232
+        codomain/ident 237..240
+  pragma anchor 241..262
+  record anchor 264..270
+    name 271..274
+    type/ident 277..280
+    record_body
+  block postulate anchor 288..297
+    signature explicit anchor 298..302
+      name 298..302
+      type/raw_app 305..311
+        argument/ident 305..307
+        argument/ident 308..311

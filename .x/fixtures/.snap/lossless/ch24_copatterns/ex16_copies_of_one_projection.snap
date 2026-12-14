@@ -1,0 +1,272 @@
+== features/ch24_copatterns/ex16_copies_of_one_projection.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..690
+    comment/line_comment 0..28 "-- feature: copatterns/scope"
+    space/newline 28..29 "\n"
+    comment/line_comment 29..46 "-- expect: accept"
+    space/newline 46..47 "\n"
+    text/keyword 47..53 "module"
+    space/whitespace 53..54 " "
+    text/name 54..69 "ch24_copatterns"
+    text/dot 69..70 "."
+    text/name 70..99 "ex16_copies_of_one_projection"
+    space/whitespace 99..100 " "
+    text/keyword 100..105 "where"
+    space/newline 105..106 "\n"
+    space/newline 106..107 "\n"
+    comment/line_comment 107..179 "-- Applying modules copies a projection again and again. Every copy that"
+    space/newline 179..180 "\n"
+    comment/line_comment 180..254 "-- still waits for its record value stands for the original projection, so"
+    space/newline 254..255 "\n"
+    comment/line_comment 255..310 "-- opening several of them leaves the name unambiguous."
+    space/newline 310..311 "\n"
+    space/newline 311..312 "\n"
+    text/keyword 312..316 "open"
+    space/whitespace 316..317 " "
+    text/keyword 317..323 "import"
+    space/whitespace 323..324 " "
+    text/name 324..328 "Agda"
+    text/dot 328..329 "."
+    text/name 329..336 "Builtin"
+    text/dot 336..337 "."
+    text/name 337..340 "Nat"
+    space/newline 340..341 "\n"
+    space/newline 341..342 "\n"
+    text/keyword 342..348 "module"
+    space/whitespace 348..349 " "
+    text/name 349..353 "Base"
+    space/whitespace 353..354 " "
+    text/left_paren 354..355 "("
+    text/name 355..356 "X"
+    space/whitespace 356..357 " "
+    text/colon 357..358 ":"
+    space/whitespace 358..359 " "
+    text/name 359..362 "Set"
+    text/right_paren 362..363 ")"
+    space/whitespace 363..364 " "
+    text/keyword 364..369 "where"
+    space/newline 369..370 "\n"
+    space/whitespace 370..372 "  "
+    text/keyword 372..378 "record"
+    space/whitespace 378..379 " "
+    text/name 379..382 "Box"
+    space/whitespace 382..383 " "
+    text/left_paren 383..384 "("
+    text/name 384..385 "A"
+    space/whitespace 385..386 " "
+    text/colon 386..387 ":"
+    space/whitespace 387..388 " "
+    text/name 388..391 "Set"
+    text/right_paren 391..392 ")"
+    space/whitespace 392..393 " "
+    text/colon 393..394 ":"
+    space/whitespace 394..395 " "
+    text/name 395..398 "Set"
+    space/whitespace 398..399 " "
+    text/keyword 399..404 "where"
+    space/newline 404..405 "\n"
+    space/whitespace 405..409 "    "
+    text/keyword 409..414 "field"
+    space/whitespace 414..415 " "
+    text/name 415..419 "from"
+    space/whitespace 419..420 " "
+    text/colon 420..421 ":"
+    space/whitespace 421..422 " "
+    text/name 422..423 "A"
+    space/newline 423..424 "\n"
+    space/newline 424..425 "\n"
+    text/keyword 425..431 "module"
+    space/whitespace 431..432 " "
+    text/name 432..439 "Wrapped"
+    space/whitespace 439..440 " "
+    text/left_paren 440..441 "("
+    text/name 441..442 "X"
+    space/whitespace 442..443 " "
+    text/colon 443..444 ":"
+    space/whitespace 444..445 " "
+    text/name 445..448 "Set"
+    text/right_paren 448..449 ")"
+    space/whitespace 449..450 " "
+    text/keyword 450..455 "where"
+    space/newline 455..456 "\n"
+    space/whitespace 456..458 "  "
+    text/keyword 458..462 "open"
+    space/whitespace 462..463 " "
+    text/name 463..467 "Base"
+    space/whitespace 467..468 " "
+    text/name 468..469 "X"
+    space/newline 469..470 "\n"
+    space/newline 470..471 "\n"
+    space/whitespace 471..473 "  "
+    text/name 473..480 "carrier"
+    space/whitespace 480..481 " "
+    text/colon 481..482 ":"
+    space/whitespace 482..483 " "
+    text/name 483..486 "Set"
+    space/newline 486..487 "\n"
+    space/whitespace 487..489 "  "
+    text/name 489..496 "carrier"
+    space/whitespace 496..497 " "
+    text/equals 497..498 "="
+    space/whitespace 498..499 " "
+    text/name 499..500 "X"
+    space/newline 500..501 "\n"
+    space/newline 501..502 "\n"
+    space/whitespace 502..504 "  "
+    text/keyword 504..510 "module"
+    space/whitespace 510..511 " "
+    text/name 511..517 "Fields"
+    space/whitespace 517..518 " "
+    text/keyword 518..523 "where"
+    space/newline 523..524 "\n"
+    space/whitespace 524..528 "    "
+    text/keyword 528..532 "open"
+    space/whitespace 532..533 " "
+    text/name 533..536 "Box"
+    space/whitespace 536..537 " "
+    text/keyword 537..543 "public"
+    space/newline 543..544 "\n"
+    space/newline 544..545 "\n"
+    text/keyword 545..551 "module"
+    space/whitespace 551..552 " "
+    text/underscore 552..553 "_"
+    space/whitespace 553..554 " "
+    text/left_paren 554..555 "("
+    text/name 555..556 "X"
+    space/whitespace 556..557 " "
+    text/colon 557..558 ":"
+    space/whitespace 558..559 " "
+    text/name 559..562 "Set"
+    text/right_paren 562..563 ")"
+    space/whitespace 563..564 " "
+    text/keyword 564..569 "where"
+    space/newline 569..570 "\n"
+    space/whitespace 570..572 "  "
+    text/keyword 572..576 "open"
+    space/whitespace 576..577 " "
+    text/name 577..584 "Wrapped"
+    space/whitespace 584..585 " "
+    text/name 585..586 "X"
+    space/whitespace 586..587 " "
+    text/keyword 587..592 "using"
+    space/whitespace 592..593 " "
+    text/left_paren 593..594 "("
+    text/keyword 594..600 "module"
+    space/whitespace 600..601 " "
+    text/name 601..607 "Fields"
+    text/right_paren 607..608 ")"
+    space/newline 608..609 "\n"
+    space/whitespace 609..611 "  "
+    text/keyword 611..615 "open"
+    space/whitespace 615..616 " "
+    text/name 616..620 "Base"
+    space/whitespace 620..621 " "
+    text/name 621..622 "X"
+    space/newline 622..623 "\n"
+    space/whitespace 623..625 "  "
+    text/keyword 625..629 "open"
+    space/whitespace 629..630 " "
+    text/name 630..636 "Fields"
+    space/newline 636..637 "\n"
+    space/whitespace 637..639 "  "
+    text/keyword 639..643 "open"
+    space/whitespace 643..644 " "
+    text/name 644..647 "Box"
+    space/newline 647..648 "\n"
+    space/newline 648..649 "\n"
+    space/whitespace 649..651 "  "
+    text/name 651..654 "get"
+    space/whitespace 654..655 " "
+    text/colon 655..656 ":"
+    space/whitespace 656..657 " "
+    text/name 657..660 "Box"
+    space/whitespace 660..661 " "
+    text/name 661..664 "Nat"
+    space/whitespace 664..665 " "
+    text/arrow 665..668 "\xe2\x86\x92"
+    space/whitespace 668..669 " "
+    text/name 669..672 "Nat"
+    space/newline 672..673 "\n"
+    space/whitespace 673..675 "  "
+    text/name 675..678 "get"
+    space/whitespace 678..679 " "
+    text/name 679..680 "b"
+    space/whitespace 680..681 " "
+    text/equals 681..682 "="
+    space/whitespace 682..683 " "
+    text/name 683..687 "from"
+    space/whitespace 687..688 " "
+    text/name 688..689 "b"
+    space/newline 689..690 "\n"
+concrete
+  module_header
+    name/ident 54..99
+  open_import anchor 312..316
+    module/ident 324..340
+  module anchor 342..348
+    name/ident 349..353
+    binding explicit
+      name 355..356
+      type/ident 359..362
+    record anchor 372..378
+      name 379..382
+      binding explicit
+        name 384..385
+        type/ident 388..391
+      type/ident 395..398
+      record_body
+        block field anchor 409..414
+          signature explicit anchor 415..419
+            name 415..419
+            type/ident 422..423
+  module anchor 425..431
+    name/ident 432..439
+    binding explicit
+      name 441..442
+      type/ident 445..448
+    open anchor 458..462
+      module/ident 463..467
+      argument/ident 468..469
+    signature explicit anchor 473..480
+      name 473..480
+      type/ident 483..486
+    clause anchor 489..496
+      lhs/ident 489..496
+      rhs/ident 499..500
+    module anchor 504..510
+      name/ident 511..517
+      open anchor 528..532
+        module/ident 533..536
+        public
+  module anchor 545..551
+    binding explicit
+      name 555..556
+      type/ident 559..562
+    open anchor 572..576
+      module/ident 577..584
+      argument/ident 585..586
+      using
+        name/module 601..607
+    open anchor 611..615
+      module/ident 616..620
+      argument/ident 621..622
+    open anchor 625..629
+      module/ident 630..636
+    open anchor 639..643
+      module/ident 644..647
+    signature explicit anchor 651..654
+      name 651..654
+      type/arrow 657..672
+        domain/raw_app 657..664
+          argument/ident 657..660
+          argument/ident 661..664
+        codomain/ident 669..672
+    clause anchor 675..678
+      lhs/raw_app 675..680
+        argument/ident 675..678
+        argument/ident 679..680
+      rhs/raw_app 683..689
+        argument/ident 683..687
+        argument/ident 688..689

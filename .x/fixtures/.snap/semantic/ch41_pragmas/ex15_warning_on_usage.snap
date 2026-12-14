@@ -1,0 +1,17 @@
+== features/ch41_pragmas/ex15_warning_on_usage.agda
+exit 0
+agx-ir hir v2
+module ch41_pragmas.ex15_warning_on_usage [bytes=508, own=2, checked=2]
+
+fn @ch41_pragmas.ex15_warning_on_usage.id : {A : Set[@lzero]} → (_ : %0) → %1 {
+  bind
+  bind
+  return %0
+}
+
+fn @"ch41_pragmas.ex15_warning_on_usage.λx→x" : {A : Set[@lzero]} → (_ : %0) → %1 {
+  bind
+  return @ch41_pragmas.ex15_warning_on_usage.id (?0 %0)
+}
+
+?0 [token=72, frozen=false, kept=false] = λ (x) → ⟨%0 | []⟩

@@ -1,0 +1,58 @@
+== features/ch31_prop/ex10_prop_not_self_typed.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..300
+    comment/pragma 0..22 "{-# OPTIONS --prop #-}"
+    space/newline 22..23 "\n"
+    comment/line_comment 23..49 "-- feature: prop/hierarchy"
+    space/newline 49..50 "\n"
+    comment/line_comment 50..67 "-- expect: reject"
+    space/newline 67..68 "\n"
+    comment/line_comment 68..112 "-- agda-error: [ConstructorDoesNotFitInData]"
+    space/newline 112..113 "\n"
+    comment/line_comment 113..185 "-- `Prop` is not an element of itself: a Prop record cannot have a field"
+    space/newline 185..186 "\n"
+    comment/line_comment 186..204 "-- of type `Prop`."
+    space/newline 204..205 "\n"
+    text/keyword 205..211 "module"
+    space/whitespace 211..212 " "
+    text/name 212..221 "ch31_prop"
+    text/dot 221..222 "."
+    text/name 222..246 "ex10_prop_not_self_typed"
+    space/whitespace 246..247 " "
+    text/keyword 247..252 "where"
+    space/newline 252..253 "\n"
+    space/newline 253..254 "\n"
+    text/keyword 254..260 "record"
+    space/whitespace 260..261 " "
+    text/name 261..265 "Wrap"
+    space/whitespace 265..266 " "
+    text/colon 266..267 ":"
+    space/whitespace 267..268 " "
+    text/name 268..272 "Prop"
+    space/whitespace 272..273 " "
+    text/keyword 273..278 "where"
+    space/newline 278..279 "\n"
+    space/whitespace 279..281 "  "
+    text/keyword 281..286 "field"
+    space/whitespace 286..287 " "
+    text/name 287..292 "inner"
+    space/whitespace 292..293 " "
+    text/colon 293..294 ":"
+    space/whitespace 294..295 " "
+    text/name 295..299 "Prop"
+    space/newline 299..300 "\n"
+concrete
+  preamble
+    pragma anchor 0..22
+  module_header
+    name/ident 212..246
+  record anchor 254..260
+    name 261..265
+    type/ident 268..272
+    record_body
+      block field anchor 281..286
+        signature explicit anchor 287..292
+          name 287..292
+          type/ident 295..299

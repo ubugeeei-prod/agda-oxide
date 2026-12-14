@@ -1,0 +1,109 @@
+== features/ch12_postulates/ex06_inconsistent_assumption.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..538
+    comment/line_comment 0..34 "-- feature: postulates/consistency"
+    space/newline 34..35 "\n"
+    comment/line_comment 35..52 "-- expect: accept"
+    space/newline 52..53 "\n"
+    comment/line_comment 53..129 "-- note: The case is accepted on purpose: it shows why postulates are risky."
+    space/newline 129..130 "\n"
+    comment/line_comment 130..208 "-- note: adapted from the Agda user manual (postulates.lagda.rst), MIT license"
+    space/newline 208..209 "\n"
+    comment/line_comment 209..267 "-- note: Copyright (c) 2005-2025 remains with the authors."
+    space/newline 267..268 "\n"
+    text/keyword 268..274 "module"
+    space/whitespace 274..275 " "
+    text/name 275..290 "ch12_postulates"
+    text/dot 290..291 "."
+    text/name 291..319 "ex06_inconsistent_assumption"
+    space/whitespace 319..320 " "
+    text/keyword 320..325 "where"
+    space/newline 325..326 "\n"
+    space/newline 326..327 "\n"
+    comment/line_comment 327..399 "-- Nothing stops a postulate from inhabiting the empty type, after which"
+    space/newline 399..400 "\n"
+    comment/line_comment 400..427 "-- every type is inhabited."
+    space/newline 427..428 "\n"
+    space/newline 428..429 "\n"
+    text/keyword 429..433 "data"
+    space/whitespace 433..434 " "
+    text/name 434..439 "False"
+    space/whitespace 439..440 " "
+    text/colon 440..441 ":"
+    space/whitespace 441..442 " "
+    text/name 442..445 "Set"
+    space/whitespace 445..446 " "
+    text/keyword 446..451 "where"
+    space/newline 451..452 "\n"
+    space/newline 452..453 "\n"
+    text/keyword 453..462 "postulate"
+    space/whitespace 462..463 " "
+    text/name 463..469 "bottom"
+    space/whitespace 469..470 " "
+    text/colon 470..471 ":"
+    space/whitespace 471..472 " "
+    text/name 472..477 "False"
+    space/newline 477..478 "\n"
+    space/newline 478..479 "\n"
+    text/name 479..487 "anything"
+    space/whitespace 487..488 " "
+    text/colon 488..489 ":"
+    space/whitespace 489..490 " "
+    text/left_paren 490..491 "("
+    text/name 491..492 "A"
+    space/whitespace 492..493 " "
+    text/colon 493..494 ":"
+    space/whitespace 494..495 " "
+    text/name 495..498 "Set"
+    text/right_paren 498..499 ")"
+    space/whitespace 499..500 " "
+    text/arrow 500..503 "\xe2\x86\x92"
+    space/whitespace 503..504 " "
+    text/name 504..505 "A"
+    space/newline 505..506 "\n"
+    text/name 506..514 "anything"
+    space/whitespace 514..515 " "
+    text/name 515..516 "A"
+    space/whitespace 516..517 " "
+    text/keyword 517..521 "with"
+    space/whitespace 521..522 " "
+    text/name 522..528 "bottom"
+    space/newline 528..529 "\n"
+    text/dot 529..530 "."
+    text/dot 530..531 "."
+    text/dot 531..532 "."
+    space/whitespace 532..533 " "
+    text/bar 533..534 "|"
+    space/whitespace 534..535 " "
+    text/left_paren 535..536 "("
+    text/right_paren 536..537 ")"
+    space/newline 537..538 "\n"
+concrete
+  module_header
+    name/ident 275..319
+  data anchor 429..433
+    name 434..439
+    type/ident 442..445
+    constructors
+  block postulate anchor 453..462
+    signature explicit anchor 463..469
+      name 463..469
+      type/ident 472..477
+  signature explicit anchor 479..487
+    name 479..487
+    type/pi 490..505
+      binding explicit
+        name 491..492
+        type/ident 495..498
+      body/ident 504..505
+  clause anchor 506..514
+    lhs/raw_app 506..516
+      argument/ident 506..514
+      argument/ident 515..516
+    with
+      expression/ident 522..528
+  clause anchor 529..530
+    lhs/ellipsis 529..532
+    with_pattern/absurd 535..537

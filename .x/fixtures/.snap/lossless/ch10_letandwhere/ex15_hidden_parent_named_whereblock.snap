@@ -1,0 +1,97 @@
+== features/ch10_letandwhere/ex15_hidden_parent_named_whereblock.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..583
+    comment/line_comment 0..55 "-- feature: letandwhere/scope of the local declarations"
+    space/newline 55..56 "\n"
+    comment/line_comment 56..73 "-- expect: accept"
+    space/newline 73..74 "\n"
+    comment/line_comment 74..155 "-- note: adapted from the Agda user manual (let-and-where.lagda.rst), MIT license"
+    space/newline 155..156 "\n"
+    comment/line_comment 156..214 "-- note: Copyright (c) 2005-2025 remains with the authors."
+    space/newline 214..215 "\n"
+    text/keyword 215..221 "module"
+    space/whitespace 221..222 " "
+    text/name 222..238 "ch10_letandwhere"
+    text/dot 238..239 "."
+    text/name 239..274 "ex15_hidden_parent_named_whereblock"
+    space/whitespace 274..275 " "
+    text/keyword 275..280 "where"
+    space/newline 280..281 "\n"
+    space/newline 281..282 "\n"
+    comment/line_comment 282..353 "-- If the parent is private, its named where-module is private too, but"
+    space/newline 353..354 "\n"
+    comment/line_comment 354..424 "-- the declarations inside it are not, so a public alias exposes them."
+    space/newline 424..425 "\n"
+    space/newline 425..426 "\n"
+    text/keyword 426..432 "module"
+    space/whitespace 432..433 " "
+    text/name 433..442 "Parent\xe2\x82\x81"
+    space/whitespace 442..443 " "
+    text/keyword 443..448 "where"
+    space/newline 448..449 "\n"
+    space/whitespace 449..451 "  "
+    text/keyword 451..458 "private"
+    space/newline 458..459 "\n"
+    space/whitespace 459..463 "    "
+    text/name 463..469 "parent"
+    space/whitespace 469..470 " "
+    text/equals 470..471 "="
+    space/whitespace 471..472 " "
+    text/name 472..477 "local"
+    space/newline 477..478 "\n"
+    space/whitespace 478..484 "      "
+    text/keyword 484..490 "module"
+    space/whitespace 490..491 " "
+    text/name 491..498 "Private"
+    space/whitespace 498..499 " "
+    text/keyword 499..504 "where"
+    space/newline 504..505 "\n"
+    space/whitespace 505..511 "      "
+    text/name 511..516 "local"
+    space/whitespace 516..517 " "
+    text/equals 517..518 "="
+    space/whitespace 518..519 " "
+    text/name 519..522 "Set"
+    space/newline 522..523 "\n"
+    space/whitespace 523..525 "  "
+    text/keyword 525..531 "module"
+    space/whitespace 531..532 " "
+    text/name 532..538 "Public"
+    space/whitespace 538..539 " "
+    text/equals 539..540 "="
+    space/whitespace 540..541 " "
+    text/name 541..548 "Private"
+    space/newline 548..549 "\n"
+    space/newline 549..550 "\n"
+    text/name 550..557 "test\xe2\x82\x81"
+    space/whitespace 557..558 " "
+    text/equals 558..559 "="
+    space/whitespace 559..560 " "
+    text/name 560..569 "Parent\xe2\x82\x81"
+    text/dot 569..570 "."
+    text/name 570..576 "Public"
+    text/dot 576..577 "."
+    text/name 577..582 "local"
+    space/newline 582..583 "\n"
+concrete
+  module_header
+    name/ident 222..274
+  module anchor 426..432
+    name/ident 433..442
+    block private anchor 451..458
+      clause anchor 463..469
+        lhs/ident 463..469
+        rhs/ident 472..477
+        where_module 484..490
+          name 491..498
+          clause anchor 511..516
+            lhs/ident 511..516
+            rhs/ident 519..522
+    module_alias anchor 525..531
+      name 532..538
+      target/ident 541..548
+  clause anchor 550..557
+    lhs/ident 550..557
+    rhs/ident 560..582

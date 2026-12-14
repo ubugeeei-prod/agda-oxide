@@ -1,0 +1,343 @@
+== features/ch45_cubical/ex18_circle_and_torus.agda
+exit 0
+agx-ir hir v2
+module ch45_cubical.ex18_circle_and_torus [bytes=1128, own=11, checked=40]
+
+record @Agda.Builtin.Sigma.Σ : {a : @Level} → {b : @Level} → (A : Set[%1]) → (B : (_ : %0) → Set[%2]) → Set[@_⊔_ %3 %2] [params=4, indices=0, eta=true, defined=true] {
+  constructors [#"Agda.Builtin.Sigma._,_"]
+  projections [@Agda.Builtin.Sigma.Σ.fst, @Agda.Builtin.Sigma.Σ.snd]
+  irrelevant [false, false]
+  positive [true, true, true, true]
+}
+
+ctor #"Agda.Builtin.Sigma._,_" : {a : @Level} → {b : @Level} → {A : Set[%1]} → {B : (_ : %0) → Set[%2]} → (fst : %1) → (snd : %1 %0) → @Agda.Builtin.Sigma.Σ %5 %4 %3 %2 [data=@Agda.Builtin.Sigma.Σ, ordinal=0, params=4, fields=2]
+
+fn @Agda.Builtin.Sigma.Σ.fst : {a : @Level} → {b : @Level} → {A : Set[%1]} → {B : (_ : %0) → Set[%2]} → (r : @Agda.Builtin.Sigma.Σ %3 %2 %1 %0) → %2 {
+  bind
+  bind
+  bind
+  bind
+  bind
+  return %0 .[@Agda.Builtin.Sigma.Σ.fst, 0]
+}
+
+fn @Agda.Builtin.Sigma.Σ.snd : {a : @Level} → {b : @Level} → {A : Set[%1]} → {B : (_ : %0) → Set[%2]} → (r : @Agda.Builtin.Sigma.Σ %3 %2 %1 %0) → %1 %0 .[@Agda.Builtin.Sigma.Σ.fst, 0] {
+  bind
+  bind
+  bind
+  bind
+  bind
+  return %0 .[@Agda.Builtin.Sigma.Σ.snd, 1]
+}
+
+primitive @Agda.Primitive.Cubical.I : IUniv = interval
+
+primitive @Agda.Primitive.Cubical.i0 : @Agda.Primitive.Cubical.I = interval-zero
+
+primitive @Agda.Primitive.Cubical.i1 : @Agda.Primitive.Cubical.I = interval-one
+
+primitive @Agda.Primitive.Cubical.primIMin : (_ : @Agda.Primitive.Cubical.I) → (_ : @Agda.Primitive.Cubical.I) → @Agda.Primitive.Cubical.I = interval-min
+
+primitive @Agda.Primitive.Cubical.primIMax : (_ : @Agda.Primitive.Cubical.I) → (_ : @Agda.Primitive.Cubical.I) → @Agda.Primitive.Cubical.I = interval-max
+
+primitive @Agda.Primitive.Cubical.primINeg : (_ : @Agda.Primitive.Cubical.I) → @Agda.Primitive.Cubical.I = interval-negation
+
+axiom @Agda.Primitive.Cubical.IsOne : (_ : @Agda.Primitive.Cubical.I) → SSet[@lzero]
+
+axiom @Agda.Primitive.Cubical.itIsOne : @Agda.Primitive.Cubical.IsOne @Agda.Primitive.Cubical.i1
+
+axiom @Agda.Primitive.Cubical.IsOne1 : (i : ?0) → (j : ?1 %0) → (_ : @Agda.Primitive.Cubical.IsOne %1) → @Agda.Primitive.Cubical.IsOne (@Agda.Primitive.Cubical.primIMax %2 %1)
+
+axiom @Agda.Primitive.Cubical.IsOne2 : (i : ?2) → (j : ?3 %0) → (_ : @Agda.Primitive.Cubical.IsOne %0) → @Agda.Primitive.Cubical.IsOne (@Agda.Primitive.Cubical.primIMax %2 %1)
+
+fn @Agda.Primitive.Cubical.Partial : {a : @Level} → (φ : @Agda.Primitive.Cubical.I) → (A : Set[%1]) → SSet[%2] {
+  bind
+  bind
+  bind
+  return (.o : @Agda.Primitive.Cubical.IsOne %1) → %1
+}
+
+fn @Agda.Primitive.Cubical.PartialP : {a : @Level} → (φ : @Agda.Primitive.Cubical.I) → (A : (.o : @Agda.Primitive.Cubical.IsOne %0) → Set[%2]) → SSet[%2] {
+  bind
+  bind
+  bind
+  return (.o : @Agda.Primitive.Cubical.IsOne %1) → %1 (@_ %0)
+}
+
+axiom @Agda.Primitive.Cubical.isOneEmpty : {ℓ : ?4} → {A : @Agda.Primitive.Cubical.Partial (?5 %0) @Agda.Primitive.Cubical.i0 Set[%0]} → @Agda.Primitive.Cubical.PartialP (?6 %1 %0) @Agda.Primitive.Cubical.i0 %0
+
+primitive @Agda.Primitive.Cubical.primPOr : {ℓ : ?7} → (i : @Agda.Primitive.Cubical.I) → (j : @Agda.Primitive.Cubical.I) → {A : @Agda.Primitive.Cubical.Partial (?8 %2 %1 %0) (@Agda.Primitive.Cubical.primIMax %1 %0) Set[%2]} → (u : @Agda.Primitive.Cubical.PartialP (?9 %3 %2 %1 %0) %2 (λ (.z) → %1 (@_ (@Agda.Primitive.Cubical.IsOne1 %3 %2 %0)))) → (v : @Agda.Primitive.Cubical.PartialP (?10 %4 %3 %2 %1 %0) %2 (λ (.z) → %2 (@_ (@Agda.Primitive.Cubical.IsOne2 %4 %3 %0)))) → @Agda.Primitive.Cubical.PartialP (?11 %5 %4 %3 %2 %1 %0) (@Agda.Primitive.Cubical.primIMax %4 %3) %2 = partial-union
+
+primitive @Agda.Primitive.Cubical.primComp : {ℓ : (_ : @Agda.Primitive.Cubical.I) → @Level} → (A : (i : @Agda.Primitive.Cubical.I) → Set[%1 %0]) → {φ : @Agda.Primitive.Cubical.I} → (u : (i : @Agda.Primitive.Cubical.I) → @Agda.Primitive.Cubical.Partial (%3 %0) %1 (%2 %0)) → (a : %2 @Agda.Primitive.Cubical.i0) → %3 @Agda.Primitive.Cubical.i1 = composition
+
+primitive @Agda.Primitive.Cubical.primTransp : {ℓ : (_ : @Agda.Primitive.Cubical.I) → @Level} → (A : (i : @Agda.Primitive.Cubical.I) → Set[%1 %0]) → (φ : @Agda.Primitive.Cubical.I) → (a : %1 @Agda.Primitive.Cubical.i0) → %2 @Agda.Primitive.Cubical.i1 = transport
+
+primitive @Agda.Primitive.Cubical.primHComp : {ℓ : @Level} → {A : Set[%0]} → {φ : @Agda.Primitive.Cubical.I} → (u : (i : @Agda.Primitive.Cubical.I) → @Agda.Primitive.Cubical.Partial %3 %1 %2) → (a : %2) → %3 = homogeneous-composition
+
+axiom @Agda.Primitive.Cubical.PathP : {ℓ : ?12} → (A : (_ : @Agda.Primitive.Cubical.I) → Set[%1]) → (_ : %0 @Agda.Primitive.Cubical.i0) → (_ : %1 @Agda.Primitive.Cubical.i1) → Set[%3]
+
+primitive @Agda.Primitive.Cubical.PathP.apply : {ℓ : @Level} → {A : (_ : @Agda.Primitive.Cubical.I) → Set[%1]} → {x : %0 @Agda.Primitive.Cubical.i0} → {y : %1 @Agda.Primitive.Cubical.i1} → (p : @Agda.Primitive.Cubical.PathP %3 %2 %1 %0) → (r : @Agda.Primitive.Cubical.I) → %4 %0 = path-apply
+
+fn @Agda.Builtin.Cubical.Path._≡_ : {ℓ : ?13} → {A : Set[%0]} → (_ : %0) → (_ : %1) → Set[%3] {
+  bind
+  bind
+  return @Agda.Primitive.Cubical.PathP (?14 %1 %0) (λ (i) → %1)
+}
+
+fn @ch45_cubical.ex01_path_basics.Path : {ℓ : @Level} → (A : Set[%0]) → (_ : %0) → (_ : %1) → Set[%3] {
+  bind
+  bind
+  bind
+  bind
+  return @Agda.Primitive.Cubical.PathP (?15 %3 %2 %1 %0) (λ (_) → %3) %1 %0
+}
+
+fn @ch45_cubical.ex01_path_basics.refl : {ℓ : @Level} → {A : Set[%0]} → {x : %0} → @Agda.Builtin.Cubical.Path._≡_ (?16 %2 %1 %0) (?17 %2 %1 %0) %0 %0 {
+  bind
+  bind
+  bind
+  return λ (i) → %1
+}
+
+fn @ch45_cubical.ex01_path_basics.sym : {ℓ : @Level} → {A : Set[%0]} → {x : %0} → {y : %1} → (_ : @Agda.Builtin.Cubical.Path._≡_ (?18 %3 %2 %1 %0) (?19 %3 %2 %1 %0) %1 %0) → @Agda.Builtin.Cubical.Path._≡_ (?20 %4 %3 %2 %1) (?21 %4 %3 %2 %1) %1 %2 {
+  bind
+  bind
+  bind
+  bind
+  bind
+  return λ (i) → @Agda.Primitive.Cubical.PathP.apply %5 (λ (i) → %5) %3 %2 %1 (@Agda.Primitive.Cubical.primINeg %0)
+}
+
+fn @ch45_cubical.ex01_path_basics.cong : {ℓ : @Level} → {ℓ′ : @Level} → {A : Set[%1]} → {B : (_ : %0) → Set[%2]} → {x : %1} → {y : %2} → (f : (a : %3) → %3 %0) → (p : @Agda.Builtin.Cubical.Path._≡_ (?22 %6 %5 %4 %3 %2 %1 %0) (?23 %6 %5 %4 %3 %2 %1 %0) %2 %1) → @Agda.Primitive.Cubical.PathP (?24 %7 %6 %5 %4 %3 %2 %1 %0) (λ (i) → %5 (@Agda.Primitive.Cubical.PathP.apply (?22 %8 %7 %6 %5 %4 %3 %2) (λ (i) → %7) %4 %3 %1 %0)) (%1 %3) (%1 %2) {
+  bind
+  bind
+  bind
+  bind
+  bind
+  bind
+  bind
+  bind
+  bind
+  return %2 (@Agda.Primitive.Cubical.PathP.apply %8 (λ (i) → %7) %4 %3 %1 %0)
+}
+
+fn @ch45_cubical.ex01_path_basics.Square : {ℓ : @Level} → {A : Set[%0]} → {x0 : %0} → {x1 : %1} → {y0 : %2} → {y1 : %3} → (_ : @Agda.Builtin.Cubical.Path._≡_ (?25 %5 %4 %3 %2 %1 %0) (?26 %5 %4 %3 %2 %1 %0) %3 %2) → (_ : @Agda.Builtin.Cubical.Path._≡_ (?27 %6 %5 %4 %3 %2 %1) (?28 %6 %5 %4 %3 %2 %1) %2 %1) → (_ : @Agda.Builtin.Cubical.Path._≡_ (?29 %7 %6 %5 %4 %3 %2) (?30 %7 %6 %5 %4 %3 %2) %5 %3) → (_ : @Agda.Builtin.Cubical.Path._≡_ (?31 %8 %7 %6 %5 %4 %3) (?32 %8 %7 %6 %5 %4 %3) %5 %3) → Set[%9] {
+  bind
+  bind
+  bind
+  bind
+  bind
+  bind
+  bind
+  bind
+  bind
+  bind
+  return @Agda.Primitive.Cubical.PathP (?33 %9 %8 %7 %6 %5 %4 %3 %2 %1 %0) (λ (i) → @Agda.Builtin.Cubical.Path._≡_ (?34 %10 %9 %8 %7 %6 %5 %4 %3 %2 %1 %0) (?35 %10 %9 %8 %7 %6 %5 %4 %3 %2 %1 %0) (@Agda.Primitive.Cubical.PathP.apply %10 (λ (i) → %10) %8 %7 %4 %0) (@Agda.Primitive.Cubical.PathP.apply %10 (λ (i) → %10) %6 %5 %3 %0)) %1 %0
+}
+
+data @ch45_cubical.ex18_circle_and_torus.S¹ : Set[@lzero] [params=0, indices=0, eta=false, defined=true] {
+  constructors [#ch45_cubical.ex18_circle_and_torus.base, #ch45_cubical.ex18_circle_and_torus.loop]
+}
+
+ctor #ch45_cubical.ex18_circle_and_torus.base : @ch45_cubical.ex18_circle_and_torus.S¹ [data=@ch45_cubical.ex18_circle_and_torus.S¹, ordinal=0, params=0, fields=0]
+
+ctor #ch45_cubical.ex18_circle_and_torus.loop : @Agda.Primitive.Cubical.PathP @lzero (λ (i) → @ch45_cubical.ex18_circle_and_torus.S¹) #ch45_cubical.ex18_circle_and_torus.base #ch45_cubical.ex18_circle_and_torus.base [data=@ch45_cubical.ex18_circle_and_torus.S¹, ordinal=1, params=0, fields=0]
+
+data @ch45_cubical.ex18_circle_and_torus.Torus : Set[@lzero] [params=0, indices=0, eta=false, defined=true] {
+  constructors [#ch45_cubical.ex18_circle_and_torus.point, #ch45_cubical.ex18_circle_and_torus.line1, #ch45_cubical.ex18_circle_and_torus.line2, #ch45_cubical.ex18_circle_and_torus.square]
+}
+
+ctor #ch45_cubical.ex18_circle_and_torus.point : @ch45_cubical.ex18_circle_and_torus.Torus [data=@ch45_cubical.ex18_circle_and_torus.Torus, ordinal=0, params=0, fields=0]
+
+ctor #ch45_cubical.ex18_circle_and_torus.line1 : @Agda.Primitive.Cubical.PathP @lzero (λ (i) → @ch45_cubical.ex18_circle_and_torus.Torus) #ch45_cubical.ex18_circle_and_torus.point #ch45_cubical.ex18_circle_and_torus.point [data=@ch45_cubical.ex18_circle_and_torus.Torus, ordinal=1, params=0, fields=0]
+
+ctor #ch45_cubical.ex18_circle_and_torus.line2 : @Agda.Primitive.Cubical.PathP @lzero (λ (i) → @ch45_cubical.ex18_circle_and_torus.Torus) #ch45_cubical.ex18_circle_and_torus.point #ch45_cubical.ex18_circle_and_torus.point [data=@ch45_cubical.ex18_circle_and_torus.Torus, ordinal=2, params=0, fields=0]
+
+ctor #ch45_cubical.ex18_circle_and_torus.square : @Agda.Primitive.Cubical.PathP @lzero (λ (i) → @Agda.Primitive.Cubical.PathP @lzero (λ (i) → @ch45_cubical.ex18_circle_and_torus.Torus) (@Agda.Primitive.Cubical.PathP.apply @lzero (λ (i) → @ch45_cubical.ex18_circle_and_torus.Torus) #ch45_cubical.ex18_circle_and_torus.point #ch45_cubical.ex18_circle_and_torus.point #ch45_cubical.ex18_circle_and_torus.line1 %0) (@Agda.Primitive.Cubical.PathP.apply @lzero (λ (i) → @ch45_cubical.ex18_circle_and_torus.Torus) #ch45_cubical.ex18_circle_and_torus.point #ch45_cubical.ex18_circle_and_torus.point #ch45_cubical.ex18_circle_and_torus.line1 %0)) #ch45_cubical.ex18_circle_and_torus.line2 #ch45_cubical.ex18_circle_and_torus.line2 [data=@ch45_cubical.ex18_circle_and_torus.Torus, ordinal=3, params=0, fields=0]
+
+fn @ch45_cubical.ex18_circle_and_torus.t2c : (_ : @ch45_cubical.ex18_circle_and_torus.Torus) → @Agda.Builtin.Sigma.Σ ?36 ?37 @ch45_cubical.ex18_circle_and_torus.S¹ (λ (_) → @ch45_cubical.ex18_circle_and_torus.S¹) {
+  bind
+  split $0 : @ch45_cubical.ex18_circle_and_torus.Torus {
+    | #ch45_cubical.ex18_circle_and_torus.point [ordinal=0, fields=0] → {
+      return #"Agda.Builtin.Sigma._,_" #ch45_cubical.ex18_circle_and_torus.base #ch45_cubical.ex18_circle_and_torus.base
+    }
+    | #ch45_cubical.ex18_circle_and_torus.line1 [ordinal=1, fields=1] → {
+      bind = %0
+      return #"Agda.Builtin.Sigma._,_" (@Agda.Primitive.Cubical.PathP.apply @lzero (λ (i) → @ch45_cubical.ex18_circle_and_torus.S¹) #ch45_cubical.ex18_circle_and_torus.base #ch45_cubical.ex18_circle_and_torus.base #ch45_cubical.ex18_circle_and_torus.loop %0) #ch45_cubical.ex18_circle_and_torus.base
+    }
+    | #ch45_cubical.ex18_circle_and_torus.line2 [ordinal=2, fields=1] → {
+      bind = %0
+      return #"Agda.Builtin.Sigma._,_" #ch45_cubical.ex18_circle_and_torus.base (@Agda.Primitive.Cubical.PathP.apply @lzero (λ (i) → @ch45_cubical.ex18_circle_and_torus.S¹) #ch45_cubical.ex18_circle_and_torus.base #ch45_cubical.ex18_circle_and_torus.base #ch45_cubical.ex18_circle_and_torus.loop %0)
+    }
+    | #ch45_cubical.ex18_circle_and_torus.square [ordinal=3, fields=2] → {
+      bind = %1
+      bind = %1
+      return #"Agda.Builtin.Sigma._,_" (@Agda.Primitive.Cubical.PathP.apply @lzero (λ (i) → @ch45_cubical.ex18_circle_and_torus.S¹) #ch45_cubical.ex18_circle_and_torus.base #ch45_cubical.ex18_circle_and_torus.base #ch45_cubical.ex18_circle_and_torus.loop %1) (@Agda.Primitive.Cubical.PathP.apply @lzero (λ (i) → @ch45_cubical.ex18_circle_and_torus.S¹) #ch45_cubical.ex18_circle_and_torus.base #ch45_cubical.ex18_circle_and_torus.base #ch45_cubical.ex18_circle_and_torus.loop %0)
+    }
+  }
+}
+
+fn @ch45_cubical.ex18_circle_and_torus.c2t : (_ : @Agda.Builtin.Sigma.Σ ?38 ?39 @ch45_cubical.ex18_circle_and_torus.S¹ (λ (_) → @ch45_cubical.ex18_circle_and_torus.S¹)) → @ch45_cubical.ex18_circle_and_torus.Torus {
+  bind
+  split $0 : @Agda.Builtin.Sigma.Σ {
+    | #"Agda.Builtin.Sigma._,_" [ordinal=0, fields=2] → {
+      bind = %1
+      bind = %1
+      split $1 : @ch45_cubical.ex18_circle_and_torus.S¹ {
+        | #ch45_cubical.ex18_circle_and_torus.base [ordinal=0, fields=0] → {
+          split $2 : @ch45_cubical.ex18_circle_and_torus.S¹ {
+            | #ch45_cubical.ex18_circle_and_torus.base [ordinal=0, fields=0] → {
+              return #ch45_cubical.ex18_circle_and_torus.point
+            }
+            | #ch45_cubical.ex18_circle_and_torus.loop [ordinal=1, fields=1] → {
+              bind = %0
+              return @Agda.Primitive.Cubical.PathP.apply @lzero (λ (i) → @ch45_cubical.ex18_circle_and_torus.Torus) #ch45_cubical.ex18_circle_and_torus.point #ch45_cubical.ex18_circle_and_torus.point #ch45_cubical.ex18_circle_and_torus.line2 %0
+            }
+          }
+        }
+        | #ch45_cubical.ex18_circle_and_torus.loop [ordinal=1, fields=1] → {
+          bind = %0
+          split $2 : @ch45_cubical.ex18_circle_and_torus.S¹ {
+            | #ch45_cubical.ex18_circle_and_torus.base [ordinal=0, fields=0] → {
+              return @Agda.Primitive.Cubical.PathP.apply @lzero (λ (i) → @ch45_cubical.ex18_circle_and_torus.Torus) #ch45_cubical.ex18_circle_and_torus.point #ch45_cubical.ex18_circle_and_torus.point #ch45_cubical.ex18_circle_and_torus.line1 %0
+            }
+            | #ch45_cubical.ex18_circle_and_torus.loop [ordinal=1, fields=1] → {
+              bind = %0
+              return @Agda.Primitive.Cubical.PathP.apply @lzero (λ (i) → @ch45_cubical.ex18_circle_and_torus.Torus) (@Agda.Primitive.Cubical.PathP.apply @lzero (λ (i) → @ch45_cubical.ex18_circle_and_torus.Torus) #ch45_cubical.ex18_circle_and_torus.point #ch45_cubical.ex18_circle_and_torus.point #ch45_cubical.ex18_circle_and_torus.line1 %3) (@Agda.Primitive.Cubical.PathP.apply @lzero (λ (i) → @ch45_cubical.ex18_circle_and_torus.Torus) #ch45_cubical.ex18_circle_and_torus.point #ch45_cubical.ex18_circle_and_torus.point #ch45_cubical.ex18_circle_and_torus.line1 %3) (@Agda.Primitive.Cubical.PathP.apply @lzero (λ (i) → @Agda.Primitive.Cubical.PathP @lzero (λ (i) → @ch45_cubical.ex18_circle_and_torus.Torus) (@Agda.Primitive.Cubical.PathP.apply @lzero (λ (i) → @ch45_cubical.ex18_circle_and_torus.Torus) #ch45_cubical.ex18_circle_and_torus.point #ch45_cubical.ex18_circle_and_torus.point #ch45_cubical.ex18_circle_and_torus.line1 %0) (@Agda.Primitive.Cubical.PathP.apply @lzero (λ (i) → @ch45_cubical.ex18_circle_and_torus.Torus) #ch45_cubical.ex18_circle_and_torus.point #ch45_cubical.ex18_circle_and_torus.point #ch45_cubical.ex18_circle_and_torus.line1 %0)) #ch45_cubical.ex18_circle_and_torus.line2 #ch45_cubical.ex18_circle_and_torus.line2 #ch45_cubical.ex18_circle_and_torus.square %2) %0
+            }
+          }
+        }
+      }
+    }
+  }
+}
+
+fn @ch45_cubical.ex18_circle_and_torus.c2t-t2c : (t : @ch45_cubical.ex18_circle_and_torus.Torus) → @Agda.Builtin.Cubical.Path._≡_ (?40 %0) (?41 %0) (@ch45_cubical.ex18_circle_and_torus.c2t (@ch45_cubical.ex18_circle_and_torus.t2c %0)) %0 {
+  bind
+  split $0 : @ch45_cubical.ex18_circle_and_torus.Torus {
+    | #ch45_cubical.ex18_circle_and_torus.point [ordinal=0, fields=0] → {
+      return @ch45_cubical.ex01_path_basics.refl ?42 ?43 ?44
+    }
+    | #ch45_cubical.ex18_circle_and_torus.line1 [ordinal=1, fields=1] → {
+      bind = %0
+      return @ch45_cubical.ex01_path_basics.refl (?45 %1) (?46 %1) (?47 %1)
+    }
+    | #ch45_cubical.ex18_circle_and_torus.line2 [ordinal=2, fields=1] → {
+      bind = %0
+      return @ch45_cubical.ex01_path_basics.refl (?48 %1) (?49 %1) (?50 %1)
+    }
+    | #ch45_cubical.ex18_circle_and_torus.square [ordinal=3, fields=2] → {
+      bind = %1
+      bind = %1
+      return @ch45_cubical.ex01_path_basics.refl (?51 %3 %2) (?52 %3 %2) (?53 %3 %2)
+    }
+  }
+}
+
+?0 [token=117, frozen=false, kept=false] = @Agda.Primitive.Cubical.I
+
+?1 [token=119, frozen=false, kept=false] = λ (x) → ⟨@Agda.Primitive.Cubical.I | []⟩
+
+?2 [token=146, frozen=false, kept=false] = @Agda.Primitive.Cubical.I
+
+?3 [token=148, frozen=false, kept=false] = λ (x) → ⟨@Agda.Primitive.Cubical.I | []⟩
+
+?4 [token=205, frozen=false, kept=false] = @Level
+
+?5 [token=213, frozen=false, kept=false] = λ (x) → ⟨@lsuc %0 | []⟩
+
+?6 [token=226, frozen=false, kept=false] = λ (x) → ⟨λ (x) → %1 | []⟩
+
+?7 [token=251, frozen=false, kept=false] = @Level
+
+?8 [token=269, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → @lsuc %2 | []⟩
+
+?9 [token=294, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → %3 | []⟩
+
+?10 [token=327, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → λ (x) → %4 | []⟩
+
+?11 [token=355, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → λ (x) → λ (x) → %5 | []⟩
+
+?12 [token=618, frozen=false, kept=false] = @Level
+
+?13 [token=59, frozen=false, kept=false] = @Level
+
+?14 [token=99, frozen=false, kept=false] = λ (x) → ⟨λ (x) → %1 | []⟩
+
+?15 [token=154, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → %3 | []⟩
+
+?16 [token=203, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → %2 | []⟩
+
+?17 [token=203, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → %1 | []⟩
+
+?18 [token=264, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → %3 | []⟩
+
+?19 [token=264, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → %2 | []⟩
+
+?20 [token=272, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → %3 | []⟩
+
+?21 [token=272, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → %2 | []⟩
+
+?22 [token=373, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → λ (x) → λ (x) → λ (x) → %6 | []⟩
+
+?23 [token=373, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → λ (x) → λ (x) → λ (x) → %4 | []⟩
+
+?24 [token=382, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → λ (x) → λ (x) → λ (x) → λ (x) → %6 | []⟩
+
+?25 [token=470, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → λ (x) → λ (x) → %5 | []⟩
+
+?26 [token=470, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → λ (x) → λ (x) → %4 | []⟩
+
+?27 [token=478, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → λ (x) → λ (x) → %5 | []⟩
+
+?28 [token=478, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → λ (x) → λ (x) → %4 | []⟩
+
+?29 [token=486, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → λ (x) → λ (x) → %5 | []⟩
+
+?30 [token=486, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → λ (x) → λ (x) → %4 | []⟩
+
+?31 [token=494, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → λ (x) → λ (x) → %5 | []⟩
+
+?32 [token=494, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → λ (x) → λ (x) → %4 | []⟩
+
+?33 [token=518, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → λ (x) → λ (x) → λ (x) → λ (x) → λ (x) → λ (x) → %9 | []⟩
+
+?34 [token=527, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → λ (x) → λ (x) → λ (x) → λ (x) → λ (x) → λ (x) → λ (x) → ?33 %10 %9 %8 %7 %6 %5 %4 %3 %2 %1 | []⟩
+
+?35 [token=527, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → λ (x) → λ (x) → λ (x) → λ (x) → λ (x) → λ (x) → λ (x) → %9 | []⟩
+
+?36 [token=147, frozen=false, kept=false] = level[0]
+
+?37 [token=147, frozen=false, kept=false] = level[0]
+
+?38 [token=236, frozen=false, kept=false] = level[0]
+
+?39 [token=236, frozen=false, kept=false] = level[0]
+
+?40 [token=341, frozen=false, kept=false] = λ (x) → ⟨@lzero | []⟩
+
+?41 [token=341, frozen=false, kept=false] = λ (x) → ⟨@ch45_cubical.ex18_circle_and_torus.Torus | []⟩
+
+?42 [token=359, frozen=false, kept=false] = level[0]
+
+?43 [token=359, frozen=false, kept=false] = @ch45_cubical.ex18_circle_and_torus.Torus
+
+?44 [token=359, frozen=false, kept=false] = #ch45_cubical.ex18_circle_and_torus.point()
+
+?45 [token=371, frozen=false, kept=false] = λ (x) → ⟨@lzero | []⟩
+
+?46 [token=371, frozen=false, kept=false] = λ (x) → ⟨@ch45_cubical.ex18_circle_and_torus.Torus | []⟩
+
+?47 [token=371, frozen=false, kept=false] = λ (x) → ⟨@Agda.Primitive.Cubical.PathP.apply @lzero (λ (i) → @ch45_cubical.ex18_circle_and_torus.Torus) #ch45_cubical.ex18_circle_and_torus.point #ch45_cubical.ex18_circle_and_torus.point #ch45_cubical.ex18_circle_and_torus.line1 %0 | []⟩
+
+?48 [token=383, frozen=false, kept=false] = λ (x) → ⟨@lzero | []⟩
+
+?49 [token=383, frozen=false, kept=false] = λ (x) → ⟨@ch45_cubical.ex18_circle_and_torus.Torus | []⟩
+
+?50 [token=383, frozen=false, kept=false] = λ (x) → ⟨@Agda.Primitive.Cubical.PathP.apply @lzero (λ (i) → @ch45_cubical.ex18_circle_and_torus.Torus) #ch45_cubical.ex18_circle_and_torus.point #ch45_cubical.ex18_circle_and_torus.point #ch45_cubical.ex18_circle_and_torus.line2 %0 | []⟩
+
+?51 [token=397, frozen=false, kept=false] = λ (x) → ⟨λ (x) → @lzero | []⟩
+
+?52 [token=397, frozen=false, kept=false] = λ (x) → ⟨λ (x) → @ch45_cubical.ex18_circle_and_torus.Torus | []⟩
+
+?53 [token=397, frozen=false, kept=false] = λ (x) → ⟨λ (x) → @Agda.Primitive.Cubical.PathP.apply @lzero (λ (i) → @ch45_cubical.ex18_circle_and_torus.Torus) (@Agda.Primitive.Cubical.PathP.apply @lzero (λ (i) → @ch45_cubical.ex18_circle_and_torus.Torus) #ch45_cubical.ex18_circle_and_torus.point #ch45_cubical.ex18_circle_and_torus.point #ch45_cubical.ex18_circle_and_torus.line1 %1) (@Agda.Primitive.Cubical.PathP.apply @lzero (λ (i) → @ch45_cubical.ex18_circle_and_torus.Torus) #ch45_cubical.ex18_circle_and_torus.point #ch45_cubical.ex18_circle_and_torus.point #ch45_cubical.ex18_circle_and_torus.line1 %1) (@Agda.Primitive.Cubical.PathP.apply @lzero (λ (i) → @Agda.Primitive.Cubical.PathP @lzero (λ (i) → @ch45_cubical.ex18_circle_and_torus.Torus) (@Agda.Primitive.Cubical.PathP.apply @lzero (λ (i) → @ch45_cubical.ex18_circle_and_torus.Torus) #ch45_cubical.ex18_circle_and_torus.point #ch45_cubical.ex18_circle_and_torus.point #ch45_cubical.ex18_circle_and_torus.line1 %0) (@Agda.Primitive.Cubical.PathP.apply @lzero (λ (i) → @ch45_cubical.ex18_circle_and_torus.Torus) #ch45_cubical.ex18_circle_and_torus.point #ch45_cubical.ex18_circle_and_torus.point #ch45_cubical.ex18_circle_and_torus.line1 %0)) #ch45_cubical.ex18_circle_and_torus.line2 #ch45_cubical.ex18_circle_and_torus.line2 #ch45_cubical.ex18_circle_and_torus.square %1) %0 | []⟩

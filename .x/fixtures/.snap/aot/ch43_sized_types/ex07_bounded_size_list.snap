@@ -1,0 +1,3 @@
+== features/ch43_sized_types/ex07_bounded_size_list.agda
+exit 1
+features/ch43_sized_types/ex07_bounded_size_list.agda:1:1: native: expected a top-level main

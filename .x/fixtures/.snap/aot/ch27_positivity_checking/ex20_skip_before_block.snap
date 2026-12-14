@@ -1,0 +1,3 @@
+== features/ch27_positivity_checking/ex20_skip_before_block.agda
+exit 1
+features/ch27_positivity_checking/ex20_skip_before_block.agda:7:1: typing: unsupported: pragma NO_POSITIVITY_CHECK

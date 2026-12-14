@@ -1,0 +1,76 @@
+== features/ch33_safe_agda/ex10_injective_pragma.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..374
+    comment/pragma 0..22 "{-# OPTIONS --safe #-}"
+    space/newline 22..23 "\n"
+    comment/line_comment 23..61 "-- feature: safe_agda/injective_pragma"
+    space/newline 61..62 "\n"
+    comment/line_comment 62..79 "-- expect: reject"
+    space/newline 79..80 "\n"
+    comment/line_comment 80..138 "-- agda-error: Cannot use INJECTIVE pragma with safe flag."
+    space/newline 138..139 "\n"
+    comment/line_comment 139..211 "-- note: INJECTIVE can declare a non-injective function injective, which"
+    space/newline 211..212 "\n"
+    comment/line_comment 212..232 "-- note: proves \xe2\x8a\xa5."
+    space/newline 232..233 "\n"
+    text/keyword 233..239 "module"
+    space/whitespace 239..240 " "
+    text/name 240..254 "ch33_safe_agda"
+    text/dot 254..255 "."
+    text/name 255..276 "ex10_injective_pragma"
+    space/whitespace 276..277 " "
+    text/keyword 277..282 "where"
+    space/newline 282..283 "\n"
+    space/newline 283..284 "\n"
+    text/keyword 284..288 "open"
+    space/whitespace 288..289 " "
+    text/keyword 289..295 "import"
+    space/whitespace 295..296 " "
+    text/name 296..300 "Agda"
+    text/dot 300..301 "."
+    text/name 301..308 "Builtin"
+    text/dot 308..309 "."
+    text/name 309..312 "Nat"
+    space/newline 312..313 "\n"
+    space/newline 313..314 "\n"
+    text/name 314..319 "const"
+    space/whitespace 319..320 " "
+    text/colon 320..321 ":"
+    space/whitespace 321..322 " "
+    text/name 322..325 "Nat"
+    space/whitespace 325..326 " "
+    text/arrow 326..329 "\xe2\x86\x92"
+    space/whitespace 329..330 " "
+    text/name 330..333 "Nat"
+    space/newline 333..334 "\n"
+    text/name 334..339 "const"
+    space/whitespace 339..340 " "
+    text/underscore 340..341 "_"
+    space/whitespace 341..342 " "
+    text/equals 342..343 "="
+    space/whitespace 343..344 " "
+    text/name 344..348 "zero"
+    space/newline 348..349 "\n"
+    space/newline 349..350 "\n"
+    comment/pragma 350..373 "{-# INJECTIVE const #-}"
+    space/newline 373..374 "\n"
+concrete
+  preamble
+    pragma anchor 0..22
+  module_header
+    name/ident 240..276
+  open_import anchor 284..288
+    module/ident 296..312
+  signature explicit anchor 314..319
+    name 314..319
+    type/arrow 322..333
+      domain/ident 322..325
+      codomain/ident 330..333
+  clause anchor 334..339
+    lhs/raw_app 334..341
+      argument/ident 334..339
+      argument/underscore 340..341
+    rhs/ident 344..348
+  pragma anchor 350..373

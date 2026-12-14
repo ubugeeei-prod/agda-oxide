@@ -1,0 +1,105 @@
+== features/ch25_coverage_checking/ex11_combination_catchall.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..341
+    comment/line_comment 0..48 "-- feature: coverage_checking/multiple_arguments"
+    space/newline 48..49 "\n"
+    comment/line_comment 49..66 "-- expect: accept"
+    space/newline 66..67 "\n"
+    comment/line_comment 67..143 "-- A final catchall over both arguments replaces the remaining combinations."
+    space/newline 143..144 "\n"
+    text/keyword 144..150 "module"
+    space/whitespace 150..151 " "
+    text/name 151..173 "ch25_coverage_checking"
+    text/dot 173..174 "."
+    text/name 174..199 "ex11_combination_catchall"
+    space/whitespace 199..200 " "
+    text/keyword 200..205 "where"
+    space/newline 205..206 "\n"
+    space/newline 206..207 "\n"
+    text/keyword 207..211 "open"
+    space/whitespace 211..212 " "
+    text/keyword 212..218 "import"
+    space/whitespace 218..219 " "
+    text/name 219..223 "Agda"
+    text/dot 223..224 "."
+    text/name 224..231 "Builtin"
+    text/dot 231..232 "."
+    text/name 232..236 "Bool"
+    space/newline 236..237 "\n"
+    space/newline 237..238 "\n"
+    text/name 238..242 "same"
+    space/whitespace 242..243 " "
+    text/colon 243..244 ":"
+    space/whitespace 244..245 " "
+    text/name 245..249 "Bool"
+    space/whitespace 249..250 " "
+    text/arrow 250..253 "\xe2\x86\x92"
+    space/whitespace 253..254 " "
+    text/name 254..258 "Bool"
+    space/whitespace 258..259 " "
+    text/arrow 259..262 "\xe2\x86\x92"
+    space/whitespace 262..263 " "
+    text/name 263..267 "Bool"
+    space/newline 267..268 "\n"
+    text/name 268..272 "same"
+    space/whitespace 272..273 " "
+    text/name 273..277 "true"
+    space/whitespace 277..279 "  "
+    text/name 279..283 "true"
+    space/whitespace 283..285 "  "
+    text/equals 285..286 "="
+    space/whitespace 286..287 " "
+    text/name 287..291 "true"
+    space/newline 291..292 "\n"
+    text/name 292..296 "same"
+    space/whitespace 296..297 " "
+    text/name 297..302 "false"
+    space/whitespace 302..303 " "
+    text/name 303..308 "false"
+    space/whitespace 308..309 " "
+    text/equals 309..310 "="
+    space/whitespace 310..311 " "
+    text/name 311..315 "true"
+    space/newline 315..316 "\n"
+    text/name 316..320 "same"
+    space/whitespace 320..321 " "
+    text/underscore 321..322 "_"
+    space/whitespace 322..327 "     "
+    text/underscore 327..328 "_"
+    space/whitespace 328..333 "     "
+    text/equals 333..334 "="
+    space/whitespace 334..335 " "
+    text/name 335..340 "false"
+    space/newline 340..341 "\n"
+concrete
+  module_header
+    name/ident 151..199
+  open_import anchor 207..211
+    module/ident 219..236
+  signature explicit anchor 238..242
+    name 238..242
+    type/arrow 245..267
+      domain/ident 245..249
+      codomain/arrow 254..267
+        domain/ident 254..258
+        codomain/ident 263..267
+  clause anchor 268..272
+    lhs/raw_app 268..283
+      argument/ident 268..272
+      argument/ident 273..277
+      argument/ident 279..283
+    rhs/ident 287..291
+  clause anchor 292..296
+    lhs/raw_app 292..308
+      argument/ident 292..296
+      argument/ident 297..302
+      argument/ident 303..308
+    rhs/ident 311..315
+  clause anchor 316..320
+    lhs/raw_app 316..328
+      argument/ident 316..320
+      argument/underscore 321..322
+      argument/underscore 327..328
+    rhs/ident 335..340

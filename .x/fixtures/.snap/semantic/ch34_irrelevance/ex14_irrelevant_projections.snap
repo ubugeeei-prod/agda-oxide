@@ -1,0 +1,29 @@
+== features/ch34_irrelevance/ex14_irrelevant_projections.agda
+exit 0
+agx-ir hir v2
+module ch34_irrelevance.ex14_irrelevant_projections [bytes=473, own=4, checked=4]
+
+record @ch34_irrelevance.ex14_irrelevant_projections.Squash : (A : Set[@lzero]) → Set[@lzero] [params=1, indices=0, eta=true, defined=true] {
+  constructors [#ch34_irrelevance.ex14_irrelevant_projections.squash]
+  projections [@ch34_irrelevance.ex14_irrelevant_projections.Squash.unsquash]
+  irrelevant [true]
+  positive [true]
+}
+
+ctor #ch34_irrelevance.ex14_irrelevant_projections.squash : {A : Set[@lzero]} → (.unsquash : %0) → @ch34_irrelevance.ex14_irrelevant_projections.Squash %1 [data=@ch34_irrelevance.ex14_irrelevant_projections.Squash, ordinal=0, params=1, fields=1]
+
+fn @ch34_irrelevance.ex14_irrelevant_projections.Squash.unsquash : {A : Set[@lzero]} → (r : @ch34_irrelevance.ex14_irrelevant_projections.Squash %0) → %1 {
+  bind
+  bind
+  return %0 .[@ch34_irrelevance.ex14_irrelevant_projections.Squash.unsquash, 0]
+}
+
+fn @ch34_irrelevance.ex14_irrelevant_projections.example : {A : ?0} → (_ : @ch34_irrelevance.ex14_irrelevant_projections.Squash %0) → %1 {
+  bind
+  bind
+  return @ch34_irrelevance.ex14_irrelevant_projections.Squash.unsquash (?1 %1 %0) %0
+}
+
+?0 [token=69, frozen=false, kept=false] = Set[level[0]]
+
+?1 [token=88, frozen=false, kept=false] = λ (x) → ⟨λ (x) → %1 | []⟩

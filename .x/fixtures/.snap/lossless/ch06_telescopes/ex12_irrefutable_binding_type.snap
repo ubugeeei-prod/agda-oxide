@@ -1,0 +1,138 @@
+== features/ch06_telescopes/ex12_irrefutable_binding_type.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..527
+    comment/line_comment 0..64 "-- feature: telescopes/irrefutable patterns in binding positions"
+    space/newline 64..65 "\n"
+    comment/line_comment 65..82 "-- expect: accept"
+    space/newline 82..83 "\n"
+    comment/line_comment 83..161 "-- note: adapted from the Agda user manual (telescopes.lagda.rst), MIT license"
+    space/newline 161..162 "\n"
+    comment/line_comment 162..220 "-- note: Copyright (c) 2005-2025 remains with the authors."
+    space/newline 220..221 "\n"
+    text/keyword 221..227 "module"
+    space/whitespace 227..228 " "
+    text/name 228..243 "ch06_telescopes"
+    text/dot 243..244 "."
+    text/name 244..273 "ex12_irrefutable_binding_type"
+    space/whitespace 273..274 " "
+    text/keyword 274..279 "where"
+    space/newline 279..280 "\n"
+    space/newline 280..281 "\n"
+    comment/line_comment 281..351 "-- An irrefutable pattern in a function type names the components of a"
+    space/newline 351..352 "\n"
+    comment/line_comment 352..412 "-- pair, so the result type can mention the first component."
+    space/newline 412..413 "\n"
+    space/newline 413..414 "\n"
+    text/keyword 414..418 "open"
+    space/whitespace 418..419 " "
+    text/keyword 419..425 "import"
+    space/whitespace 425..426 " "
+    text/name 426..430 "Agda"
+    text/dot 430..431 "."
+    text/name 431..438 "Builtin"
+    text/dot 438..439 "."
+    text/name 439..444 "Sigma"
+    space/newline 444..445 "\n"
+    space/newline 445..446 "\n"
+    text/name 446..452 "second"
+    space/whitespace 452..453 " "
+    text/colon 453..454 ":"
+    space/whitespace 454..455 " "
+    text/left_brace 455..456 "{"
+    text/name 456..457 "A"
+    space/whitespace 457..458 " "
+    text/colon 458..459 ":"
+    space/whitespace 459..460 " "
+    text/name 460..463 "Set"
+    text/right_brace 463..464 "}"
+    space/whitespace 464..465 " "
+    text/left_brace 465..466 "{"
+    text/name 466..467 "B"
+    space/whitespace 467..468 " "
+    text/colon 468..469 ":"
+    space/whitespace 469..470 " "
+    text/name 470..471 "A"
+    space/whitespace 471..472 " "
+    text/arrow 472..475 "\xe2\x86\x92"
+    space/whitespace 475..476 " "
+    text/name 476..479 "Set"
+    text/right_brace 479..480 "}"
+    space/whitespace 480..481 " "
+    text/left_paren 481..482 "("
+    text/left_paren 482..483 "("
+    text/name 483..484 "a"
+    space/whitespace 484..485 " "
+    text/name 485..486 ","
+    space/whitespace 486..487 " "
+    text/underscore 487..488 "_"
+    text/right_paren 488..489 ")"
+    space/whitespace 489..490 " "
+    text/colon 490..491 ":"
+    space/whitespace 491..492 " "
+    text/name 492..494 "\xce\xa3"
+    space/whitespace 494..495 " "
+    text/name 495..496 "A"
+    space/whitespace 496..497 " "
+    text/name 497..498 "B"
+    text/right_paren 498..499 ")"
+    space/whitespace 499..500 " "
+    text/arrow 500..503 "\xe2\x86\x92"
+    space/whitespace 503..504 " "
+    text/name 504..505 "B"
+    space/whitespace 505..506 " "
+    text/name 506..507 "a"
+    space/newline 507..508 "\n"
+    text/name 508..514 "second"
+    space/whitespace 514..515 " "
+    text/left_paren 515..516 "("
+    text/underscore 516..517 "_"
+    space/whitespace 517..518 " "
+    text/name 518..519 ","
+    space/whitespace 519..520 " "
+    text/name 520..521 "b"
+    text/right_paren 521..522 ")"
+    space/whitespace 522..523 " "
+    text/equals 523..524 "="
+    space/whitespace 524..525 " "
+    text/name 525..526 "b"
+    space/newline 526..527 "\n"
+concrete
+  module_header
+    name/ident 228..273
+  open_import anchor 414..418
+    module/ident 426..444
+  signature explicit anchor 446..452
+    name 446..452
+    type/pi 455..507
+      binding implicit
+        name 456..457
+        type/ident 460..463
+      binding implicit
+        name 466..467
+        type/arrow 470..479
+          domain/ident 470..471
+          codomain/ident 476..479
+      binding explicit
+        pattern/paren 482..489
+          body/raw_app 483..488
+            argument/ident 483..484
+            argument/ident 485..486
+            argument/underscore 487..488
+        type/raw_app 492..498
+          argument/ident 492..494
+          argument/ident 495..496
+          argument/ident 497..498
+      body/raw_app 504..507
+        argument/ident 504..505
+        argument/ident 506..507
+  clause anchor 508..514
+    lhs/raw_app 508..522
+      argument/ident 508..514
+      argument/paren 515..522
+        body/raw_app 516..521
+          argument/underscore 516..517
+          argument/ident 518..519
+          argument/ident 520..521
+    rhs/ident 525..526

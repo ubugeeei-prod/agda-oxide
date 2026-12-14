@@ -1,0 +1,78 @@
+== features/ch04_lambda_abstraction/ex16_matching_lambda_copatterns.agda
+exit 0
+agx-ir hir v2
+module ch04_lambda_abstraction.ex16_matching_lambda_copatterns [bytes=523, own=4, checked=8]
+
+record @Agda.Builtin.Sigma.Σ : {a : @Level} → {b : @Level} → (A : Set[%1]) → (B : (_ : %0) → Set[%2]) → Set[@_⊔_ %3 %2] [params=4, indices=0, eta=true, defined=true] {
+  constructors [#"Agda.Builtin.Sigma._,_"]
+  projections [@Agda.Builtin.Sigma.Σ.fst, @Agda.Builtin.Sigma.Σ.snd]
+  irrelevant [false, false]
+  positive [true, true, true, true]
+}
+
+ctor #"Agda.Builtin.Sigma._,_" : {a : @Level} → {b : @Level} → {A : Set[%1]} → {B : (_ : %0) → Set[%2]} → (fst : %1) → (snd : %1 %0) → @Agda.Builtin.Sigma.Σ %5 %4 %3 %2 [data=@Agda.Builtin.Sigma.Σ, ordinal=0, params=4, fields=2]
+
+fn @Agda.Builtin.Sigma.Σ.fst : {a : @Level} → {b : @Level} → {A : Set[%1]} → {B : (_ : %0) → Set[%2]} → (r : @Agda.Builtin.Sigma.Σ %3 %2 %1 %0) → %2 {
+  bind
+  bind
+  bind
+  bind
+  bind
+  return %0 .[@Agda.Builtin.Sigma.Σ.fst, 0]
+}
+
+fn @Agda.Builtin.Sigma.Σ.snd : {a : @Level} → {b : @Level} → {A : Set[%1]} → {B : (_ : %0) → Set[%2]} → (r : @Agda.Builtin.Sigma.Σ %3 %2 %1 %0) → %1 %0 .[@Agda.Builtin.Sigma.Σ.fst, 0] {
+  bind
+  bind
+  bind
+  bind
+  bind
+  return %0 .[@Agda.Builtin.Sigma.Σ.snd, 1]
+}
+
+fn @ch04_lambda_abstraction.ex16_matching_lambda_copatterns.swap : {A : Set[@lzero]} → {B : Set[@lzero]} → (_ : @Agda.Builtin.Sigma.Σ (?0 %1 %0) (?1 %1 %0) %1 (λ (_) → %1)) → @Agda.Builtin.Sigma.Σ (?2 %2 %1) (?3 %2 %1) %1 (λ (_) → %3) {
+  bind
+  bind
+  return @"ch04_lambda_abstraction.ex16_matching_lambda_copatterns.λ-1" %1 %0
+}
+
+fn @"ch04_lambda_abstraction.ex16_matching_lambda_copatterns.λ-1" : {A : Set[@lzero]} → {B : Set[@lzero]} → (_ : @Agda.Builtin.Sigma.Σ @lzero @lzero %1 (λ (_) → %1)) → @Agda.Builtin.Sigma.Σ @lzero @lzero %1 (λ (_) → %3) {
+  bind
+  bind
+  bind
+  return #"Agda.Builtin.Sigma._,_" (@"ch04_lambda_abstraction.ex16_matching_lambda_copatterns.λ-1-fst" %2 %1 %0) (@"ch04_lambda_abstraction.ex16_matching_lambda_copatterns.λ-1-snd" %2 %1 %0)
+}
+
+fn @"ch04_lambda_abstraction.ex16_matching_lambda_copatterns.λ-1-fst" : {A : Set[@lzero]} → {B : Set[@lzero]} → (_ : @Agda.Builtin.Sigma.Σ @lzero @lzero %1 (λ (_) → %1)) → %1 {
+  bind
+  bind
+  bind
+  split $2 : @Agda.Builtin.Sigma.Σ {
+    | #"Agda.Builtin.Sigma._,_" [ordinal=0, fields=2] → {
+      bind = %1
+      bind = %1
+      return %0
+    }
+  }
+}
+
+fn @"ch04_lambda_abstraction.ex16_matching_lambda_copatterns.λ-1-snd" : {A : Set[@lzero]} → {B : Set[@lzero]} → (_ : @Agda.Builtin.Sigma.Σ @lzero @lzero %1 (λ (_) → %1)) → %2 {
+  bind
+  bind
+  bind
+  split $2 : @Agda.Builtin.Sigma.Σ {
+    | #"Agda.Builtin.Sigma._,_" [ordinal=0, fields=2] → {
+      bind = %1
+      bind = %1
+      return %1
+    }
+  }
+}
+
+?0 [token=49, frozen=false, kept=false] = λ (x) → ⟨λ (x) → @lzero | []⟩
+
+?1 [token=49, frozen=false, kept=false] = λ (x) → ⟨λ (x) → @lzero | []⟩
+
+?2 [token=65, frozen=false, kept=false] = λ (x) → ⟨λ (x) → @lzero | []⟩
+
+?3 [token=65, frozen=false, kept=false] = λ (x) → ⟨λ (x) → @lzero | []⟩

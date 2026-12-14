@@ -1,0 +1,121 @@
+== features/ch11_mutualrecursion/ex06_forward_declared_recordtype.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..526
+    comment/line_comment 0..47 "-- feature: mutualrecursion/forward declaration"
+    space/newline 47..48 "\n"
+    comment/line_comment 48..65 "-- expect: accept"
+    space/newline 65..66 "\n"
+    comment/line_comment 66..150 "-- note: adapted from the Agda user manual (mutual-recursion.lagda.rst), MIT license"
+    space/newline 150..151 "\n"
+    comment/line_comment 151..209 "-- note: Copyright (c) 2005-2025 remains with the authors."
+    space/newline 209..210 "\n"
+    text/keyword 210..216 "module"
+    space/whitespace 216..217 " "
+    text/name 217..237 "ch11_mutualrecursion"
+    text/dot 237..238 "."
+    text/name 238..270 "ex06_forward_declared_recordtype"
+    space/whitespace 270..271 " "
+    text/keyword 271..276 "where"
+    space/newline 276..277 "\n"
+    space/newline 277..278 "\n"
+    comment/line_comment 278..350 "-- Records are split the same way: the declaration has the telescope and"
+    space/newline 350..351 "\n"
+    comment/line_comment 351..401 "-- sort, the definition only names the parameters."
+    space/newline 401..402 "\n"
+    space/newline 402..403 "\n"
+    text/keyword 403..409 "record"
+    space/whitespace 409..410 " "
+    text/name 410..415 "Sigma"
+    space/whitespace 415..416 " "
+    text/left_paren 416..417 "("
+    text/name 417..418 "A"
+    space/whitespace 418..419 " "
+    text/colon 419..420 ":"
+    space/whitespace 420..421 " "
+    text/name 421..424 "Set"
+    text/right_paren 424..425 ")"
+    space/whitespace 425..426 " "
+    text/left_paren 426..427 "("
+    text/name 427..428 "B"
+    space/whitespace 428..429 " "
+    text/colon 429..430 ":"
+    space/whitespace 430..431 " "
+    text/name 431..432 "A"
+    space/whitespace 432..433 " "
+    text/arrow 433..436 "\xe2\x86\x92"
+    space/whitespace 436..437 " "
+    text/name 437..440 "Set"
+    text/right_paren 440..441 ")"
+    space/whitespace 441..442 " "
+    text/colon 442..443 ":"
+    space/whitespace 443..444 " "
+    text/name 444..447 "Set"
+    space/newline 447..448 "\n"
+    space/newline 448..449 "\n"
+    text/keyword 449..455 "record"
+    space/whitespace 455..456 " "
+    text/name 456..461 "Sigma"
+    space/whitespace 461..462 " "
+    text/name 462..463 "A"
+    space/whitespace 463..464 " "
+    text/name 464..465 "B"
+    space/whitespace 465..466 " "
+    text/keyword 466..471 "where"
+    space/newline 471..472 "\n"
+    space/whitespace 472..474 "  "
+    text/keyword 474..485 "constructor"
+    space/whitespace 485..486 " "
+    text/name 486..489 "_,_"
+    space/newline 489..490 "\n"
+    space/whitespace 490..492 "  "
+    text/keyword 492..497 "field"
+    space/whitespace 497..498 " "
+    text/name 498..501 "fst"
+    space/whitespace 501..502 " "
+    text/colon 502..503 ":"
+    space/whitespace 503..504 " "
+    text/name 504..505 "A"
+    space/newline 505..506 "\n"
+    space/whitespace 506..514 "        "
+    text/name 514..517 "snd"
+    space/whitespace 517..518 " "
+    text/colon 518..519 ":"
+    space/whitespace 519..520 " "
+    text/name 520..521 "B"
+    space/whitespace 521..522 " "
+    text/name 522..525 "fst"
+    space/newline 525..526 "\n"
+concrete
+  module_header
+    name/ident 217..270
+  record anchor 403..409
+    name 410..415
+    binding explicit
+      name 417..418
+      type/ident 421..424
+    binding explicit
+      name 427..428
+      type/arrow 431..440
+        domain/ident 431..432
+        codomain/ident 437..440
+    type/ident 444..447
+  record anchor 449..455
+    name 456..461
+    binding explicit
+      name 462..463
+    binding explicit
+      name 464..465
+    record_body
+      record_constructor anchor 474..485
+        name 486..489
+      block field anchor 492..497
+        signature explicit anchor 498..501
+          name 498..501
+          type/ident 504..505
+        signature explicit anchor 514..517
+          name 514..517
+          type/raw_app 520..525
+            argument/ident 520..521
+            argument/ident 522..525

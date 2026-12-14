@@ -1,0 +1,54 @@
+== features/ch19_built_ins/ex02_reject_unit_datatype.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..293
+    comment/line_comment 0..26 "-- feature: built_ins/unit"
+    space/newline 26..27 "\n"
+    comment/line_comment 27..44 "-- expect: reject"
+    space/newline 44..45 "\n"
+    comment/line_comment 45..104 "-- agda-error: Builtin UNIT must be a singleton record type"
+    space/newline 104..105 "\n"
+    text/keyword 105..111 "module"
+    space/whitespace 111..112 " "
+    text/name 112..126 "ch19_built_ins"
+    text/dot 126..127 "."
+    text/name 127..152 "ex02_reject_unit_datatype"
+    space/whitespace 152..153 " "
+    text/keyword 153..158 "where"
+    space/newline 158..159 "\n"
+    space/newline 159..160 "\n"
+    comment/line_comment 160..233 "-- `UNIT` must be a record type; a one-constructor data type is rejected."
+    space/newline 233..234 "\n"
+    space/newline 234..235 "\n"
+    text/keyword 235..239 "data"
+    space/whitespace 239..240 " "
+    text/name 240..243 "\xe2\x8a\xa4"
+    space/whitespace 243..244 " "
+    text/colon 244..245 ":"
+    space/whitespace 245..246 " "
+    text/name 246..249 "Set"
+    space/whitespace 249..250 " "
+    text/keyword 250..255 "where"
+    space/newline 255..256 "\n"
+    space/whitespace 256..258 "  "
+    text/name 258..260 "tt"
+    space/whitespace 260..261 " "
+    text/colon 261..262 ":"
+    space/whitespace 262..263 " "
+    text/name 263..266 "\xe2\x8a\xa4"
+    space/newline 266..267 "\n"
+    space/newline 267..268 "\n"
+    comment/pragma 268..292 "{-# BUILTIN UNIT \xe2\x8a\xa4 #-}"
+    space/newline 292..293 "\n"
+concrete
+  module_header
+    name/ident 112..152
+  data anchor 235..239
+    name 240..243
+    type/ident 246..249
+    constructors
+      signature explicit anchor 258..260
+        name 258..260
+        type/ident 263..266
+  pragma anchor 268..292

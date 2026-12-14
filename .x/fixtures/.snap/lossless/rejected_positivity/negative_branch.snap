@@ -1,0 +1,143 @@
+== rejected/positivity/negative_branch.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..279
+    comment/line_comment 0..68 "-- Pinned Agda 2.8.0 rejects this module with [NotStrictlyPositive]."
+    space/newline 68..69 "\n"
+    space/newline 69..70 "\n"
+    text/keyword 70..76 "module"
+    space/whitespace 76..77 " "
+    text/name 77..92 "negative_branch"
+    space/whitespace 92..93 " "
+    text/keyword 93..98 "where"
+    space/newline 98..99 "\n"
+    space/newline 99..100 "\n"
+    text/keyword 100..104 "open"
+    space/whitespace 104..105 " "
+    text/keyword 105..111 "import"
+    space/whitespace 111..112 " "
+    text/name 112..116 "Agda"
+    text/dot 116..117 "."
+    text/name 117..124 "Builtin"
+    text/dot 124..125 "."
+    text/name 125..129 "Bool"
+    space/newline 129..130 "\n"
+    space/newline 130..131 "\n"
+    text/keyword 131..135 "data"
+    space/whitespace 135..136 " "
+    text/name 136..139 "\xe2\x8a\xa5"
+    space/whitespace 139..140 " "
+    text/colon 140..141 ":"
+    space/whitespace 141..142 " "
+    text/name 142..145 "Set"
+    space/whitespace 145..146 " "
+    text/keyword 146..151 "where"
+    space/newline 151..152 "\n"
+    space/newline 152..153 "\n"
+    text/name 153..158 "Shape"
+    space/whitespace 158..159 " "
+    text/colon 159..160 ":"
+    space/whitespace 160..161 " "
+    text/name 161..165 "Bool"
+    space/whitespace 165..166 " "
+    text/arrow 166..169 "\xe2\x86\x92"
+    space/whitespace 169..170 " "
+    text/name 170..173 "Set"
+    space/whitespace 173..174 " "
+    text/arrow 174..177 "\xe2\x86\x92"
+    space/whitespace 177..178 " "
+    text/name 178..181 "Set"
+    space/newline 181..182 "\n"
+    text/name 182..187 "Shape"
+    space/whitespace 187..188 " "
+    text/name 188..192 "true"
+    space/whitespace 192..194 "  "
+    text/name 194..195 "A"
+    space/whitespace 195..196 " "
+    text/equals 196..197 "="
+    space/whitespace 197..198 " "
+    text/name 198..199 "A"
+    space/whitespace 199..200 " "
+    text/arrow 200..203 "\xe2\x86\x92"
+    space/whitespace 203..204 " "
+    text/name 204..207 "\xe2\x8a\xa5"
+    space/newline 207..208 "\n"
+    text/name 208..213 "Shape"
+    space/whitespace 213..214 " "
+    text/name 214..219 "false"
+    space/whitespace 219..220 " "
+    text/name 220..221 "A"
+    space/whitespace 221..222 " "
+    text/equals 222..223 "="
+    space/whitespace 223..224 " "
+    text/name 224..225 "A"
+    space/newline 225..226 "\n"
+    space/newline 226..227 "\n"
+    text/keyword 227..231 "data"
+    space/whitespace 231..232 " "
+    text/name 232..235 "Bad"
+    space/whitespace 235..236 " "
+    text/colon 236..237 ":"
+    space/whitespace 237..238 " "
+    text/name 238..241 "Set"
+    space/whitespace 241..242 " "
+    text/keyword 242..247 "where"
+    space/newline 247..248 "\n"
+    space/whitespace 248..250 "  "
+    text/name 250..253 "bad"
+    space/whitespace 253..254 " "
+    text/colon 254..255 ":"
+    space/whitespace 255..256 " "
+    text/name 256..261 "Shape"
+    space/whitespace 261..262 " "
+    text/name 262..266 "true"
+    space/whitespace 266..267 " "
+    text/name 267..270 "Bad"
+    space/whitespace 270..271 " "
+    text/arrow 271..274 "\xe2\x86\x92"
+    space/whitespace 274..275 " "
+    text/name 275..278 "Bad"
+    space/newline 278..279 "\n"
+concrete
+  module_header
+    name/ident 77..92
+  open_import anchor 100..104
+    module/ident 112..129
+  data anchor 131..135
+    name 136..139
+    type/ident 142..145
+    constructors
+  signature explicit anchor 153..158
+    name 153..158
+    type/arrow 161..181
+      domain/ident 161..165
+      codomain/arrow 170..181
+        domain/ident 170..173
+        codomain/ident 178..181
+  clause anchor 182..187
+    lhs/raw_app 182..195
+      argument/ident 182..187
+      argument/ident 188..192
+      argument/ident 194..195
+    rhs/arrow 198..207
+      domain/ident 198..199
+      codomain/ident 204..207
+  clause anchor 208..213
+    lhs/raw_app 208..221
+      argument/ident 208..213
+      argument/ident 214..219
+      argument/ident 220..221
+    rhs/ident 224..225
+  data anchor 227..231
+    name 232..235
+    type/ident 238..241
+    constructors
+      signature explicit anchor 250..253
+        name 250..253
+        type/arrow 256..278
+          domain/raw_app 256..270
+            argument/ident 256..261
+            argument/ident 262..266
+            argument/ident 267..270
+          codomain/ident 275..278

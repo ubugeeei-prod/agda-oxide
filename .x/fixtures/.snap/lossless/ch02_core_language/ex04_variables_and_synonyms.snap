@@ -1,0 +1,146 @@
+== features/ch02_core_language/ex04_variables_and_synonyms.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..416
+    comment/line_comment 0..38 "-- feature: core_language/declarations"
+    space/newline 38..39 "\n"
+    comment/line_comment 39..56 "-- expect: accept"
+    space/newline 56..57 "\n"
+    text/keyword 57..63 "module"
+    space/whitespace 63..64 " "
+    text/name 64..82 "ch02_core_language"
+    text/dot 82..83 "."
+    text/name 83..110 "ex04_variables_and_synonyms"
+    space/whitespace 110..111 " "
+    text/keyword 111..116 "where"
+    space/newline 116..117 "\n"
+    space/newline 117..118 "\n"
+    comment/line_comment 118..190 "-- `variable` declares generalisable names; `pattern` declares a pattern"
+    space/newline 190..191 "\n"
+    comment/line_comment 191..248 "-- synonym usable both as a pattern and as an expression."
+    space/newline 248..249 "\n"
+    space/newline 249..250 "\n"
+    text/keyword 250..254 "open"
+    space/whitespace 254..255 " "
+    text/keyword 255..261 "import"
+    space/whitespace 261..262 " "
+    text/name 262..266 "Agda"
+    text/dot 266..267 "."
+    text/name 267..274 "Builtin"
+    text/dot 274..275 "."
+    text/name 275..278 "Nat"
+    space/newline 278..279 "\n"
+    space/newline 279..280 "\n"
+    text/keyword 280..288 "variable"
+    space/newline 288..289 "\n"
+    space/whitespace 289..291 "  "
+    text/name 291..292 "A"
+    space/whitespace 292..293 " "
+    text/colon 293..294 ":"
+    space/whitespace 294..295 " "
+    text/name 295..298 "Set"
+    space/newline 298..299 "\n"
+    space/newline 299..300 "\n"
+    text/name 300..308 "identity"
+    space/whitespace 308..309 " "
+    text/colon 309..310 ":"
+    space/whitespace 310..311 " "
+    text/name 311..312 "A"
+    space/whitespace 312..313 " "
+    text/arrow 313..316 "\xe2\x86\x92"
+    space/whitespace 316..317 " "
+    text/name 317..318 "A"
+    space/newline 318..319 "\n"
+    text/name 319..327 "identity"
+    space/whitespace 327..328 " "
+    text/name 328..329 "a"
+    space/whitespace 329..330 " "
+    text/equals 330..331 "="
+    space/whitespace 331..332 " "
+    text/name 332..333 "a"
+    space/newline 333..334 "\n"
+    space/newline 334..335 "\n"
+    text/keyword 335..342 "pattern"
+    space/whitespace 342..343 " "
+    text/name 343..346 "two"
+    space/whitespace 346..347 " "
+    text/equals 347..348 "="
+    space/whitespace 348..349 " "
+    text/name 349..352 "suc"
+    space/whitespace 352..353 " "
+    text/left_paren 353..354 "("
+    text/name 354..357 "suc"
+    space/whitespace 357..358 " "
+    text/name 358..362 "zero"
+    text/right_paren 362..363 ")"
+    space/newline 363..364 "\n"
+    space/newline 364..365 "\n"
+    text/name 365..371 "is-two"
+    space/whitespace 371..372 " "
+    text/colon 372..373 ":"
+    space/whitespace 373..374 " "
+    text/name 374..377 "Nat"
+    space/whitespace 377..378 " "
+    text/arrow 378..381 "\xe2\x86\x92"
+    space/whitespace 381..382 " "
+    text/name 382..385 "Nat"
+    space/newline 385..386 "\n"
+    text/name 386..392 "is-two"
+    space/whitespace 392..393 " "
+    text/name 393..396 "two"
+    space/whitespace 396..397 " "
+    text/equals 397..398 "="
+    space/whitespace 398..399 " "
+    text/decimal 399..400 "1"
+    space/newline 400..401 "\n"
+    text/name 401..407 "is-two"
+    space/whitespace 407..408 " "
+    text/underscore 408..409 "_"
+    space/whitespace 409..412 "   "
+    text/equals 412..413 "="
+    space/whitespace 413..414 " "
+    text/decimal 414..415 "0"
+    space/newline 415..416 "\n"
+concrete
+  module_header
+    name/ident 64..110
+  open_import anchor 250..254
+    module/ident 262..278
+  block variable anchor 280..288
+    signature explicit anchor 291..292
+      name 291..292
+      type/ident 295..298
+  signature explicit anchor 300..308
+    name 300..308
+    type/arrow 311..318
+      domain/ident 311..312
+      codomain/ident 317..318
+  clause anchor 319..327
+    lhs/raw_app 319..329
+      argument/ident 319..327
+      argument/ident 328..329
+    rhs/ident 332..333
+  pattern_synonym anchor 335..342
+    name 343..346
+    pattern/raw_app 349..363
+      argument/ident 349..352
+      argument/paren 353..363
+        body/raw_app 354..362
+          argument/ident 354..357
+          argument/ident 358..362
+  signature explicit anchor 365..371
+    name 365..371
+    type/arrow 374..385
+      domain/ident 374..377
+      codomain/ident 382..385
+  clause anchor 386..392
+    lhs/raw_app 386..396
+      argument/ident 386..392
+      argument/ident 393..396
+    rhs/literal 399..400
+  clause anchor 401..407
+    lhs/raw_app 401..409
+      argument/ident 401..407
+      argument/underscore 408..409
+    rhs/literal 414..415

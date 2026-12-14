@@ -1,0 +1,3 @@
+== features/ch46_cubical_compatible/ex06_default_into_cubical.agda
+exit 1
+features/ch46_cubical_compatible/ex06_default_into_cubical.agda:9:1: typing: [CoInfectiveImport] Importing module ch46_cubical_compatible.ex05_default_library not using the --without-K flag from a module which does.

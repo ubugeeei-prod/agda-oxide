@@ -1,0 +1,3 @@
+== features/ch21_opaquedefinitions/ex02_reject_reduction_outside.agda
+exit 1
+features/ch21_opaquedefinitions/ex02_reject_reduction_outside.agda:16:9: typing: x ≡ x !=< x ≡ 3

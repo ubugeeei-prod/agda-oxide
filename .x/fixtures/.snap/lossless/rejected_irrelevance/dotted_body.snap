@@ -1,0 +1,69 @@
+== rejected/irrelevance/dotted_body.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..250
+    comment/line_comment 0..69 "-- Pinned Agda 2.8.0 rejects this module with [VariableIsIrrelevant]."
+    space/newline 69..70 "\n"
+    space/newline 70..71 "\n"
+    text/keyword 71..77 "module"
+    space/whitespace 77..78 " "
+    text/name 78..89 "dotted_body"
+    space/whitespace 89..90 " "
+    text/keyword 90..95 "where"
+    space/newline 95..96 "\n"
+    space/newline 96..97 "\n"
+    comment/line_comment 97..170 "-- The clauses of an irrelevant definition still cannot use an irrelevant"
+    space/newline 170..171 "\n"
+    comment/line_comment 171..194 "-- variable relevantly."
+    space/newline 194..195 "\n"
+    space/newline 195..196 "\n"
+    text/keyword 196..200 "data"
+    space/whitespace 200..201 " "
+    text/name 201..204 "\xe2\x8a\xa5"
+    space/whitespace 204..205 " "
+    text/colon 205..206 ":"
+    space/whitespace 206..207 " "
+    text/name 207..210 "Set"
+    space/whitespace 210..211 " "
+    text/keyword 211..216 "where"
+    space/newline 216..217 "\n"
+    space/newline 217..218 "\n"
+    text/dot 218..219 "."
+    text/name 219..223 "keep"
+    space/whitespace 223..224 " "
+    text/colon 224..225 ":"
+    space/whitespace 225..226 " "
+    text/dot 226..227 "."
+    text/name 227..230 "\xe2\x8a\xa5"
+    space/whitespace 230..231 " "
+    text/arrow 231..234 "\xe2\x86\x92"
+    space/whitespace 234..235 " "
+    text/name 235..238 "\xe2\x8a\xa5"
+    space/newline 238..239 "\n"
+    text/name 239..243 "keep"
+    space/whitespace 243..244 " "
+    text/name 244..245 "x"
+    space/whitespace 245..246 " "
+    text/equals 246..247 "="
+    space/whitespace 247..248 " "
+    text/name 248..249 "x"
+    space/newline 249..250 "\n"
+concrete
+  module_header
+    name/ident 78..89
+  data anchor 196..200
+    name 201..204
+    type/ident 207..210
+    constructors
+  signature explicit irrelevant anchor 218..219
+    name 219..223
+    type/arrow 226..238
+      domain/dot 226..230
+        body/ident 227..230
+      codomain/ident 235..238
+  clause anchor 239..243
+    lhs/raw_app 239..245
+      argument/ident 239..243
+      argument/ident 244..245
+    rhs/ident 248..249

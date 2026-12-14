@@ -1,0 +1,109 @@
+== features/ch05_implicit_arguments/ex07_left_hand_side_insertion.agda
+exit 0
+agx-ir hir v2
+module ch05_implicit_arguments.ex07_left_hand_side_insertion [bytes=1075, own=7, checked=9]
+
+data @Agda.Builtin.Equality._≡_ : {a : @Level} → {A : Set[%0]} → (x : %0) → (_ : %1) → Set[%3] [params=3, indices=1, eta=false, defined=true] {
+  constructors [#Agda.Builtin.Equality.refl]
+  positive [true, true, false]
+}
+
+ctor #Agda.Builtin.Equality.refl : {a : @Level} → {A : Set[%0]} → {x : %0} → @Agda.Builtin.Equality._≡_ %2 %1 %0 %0 [data=@Agda.Builtin.Equality._≡_, ordinal=0, params=3, fields=0]
+
+fn @ch05_implicit_arguments.ex07_left_hand_side_insertion.subst : (A : Set[@lzero]) → (C : (_ : %0) → Set[@lzero]) → {X : Set[@lzero]} → (P : (_ : %0) → Set[@lzero]) → {x : %1} → {y : %2} → (_ : @Agda.Builtin.Equality._≡_ (?0 %5 %4 %3 %2 %1 %0) (?1 %5 %4 %3 %2 %1 %0) %1 %0) → (_ : %3 %2) → %4 %2 {
+  bind
+  bind
+  bind
+  bind
+  bind
+  bind
+  bind
+  split $6 : @Agda.Builtin.Equality._≡_ {
+    | #Agda.Builtin.Equality.refl [ordinal=0, fields=0] → {
+      bind
+      return %0
+    }
+  }
+}
+
+fn @ch05_implicit_arguments.ex07_left_hand_side_insertion.Transport : (A : Set[@lzero]) → (C : (_ : %0) → Set[@lzero]) → Set[@lzero] {
+  bind
+  bind
+  return {x : %1} → {y : %2} → (_ : @Agda.Builtin.Equality._≡_ (?2 %3 %2 %1 %0) (?3 %3 %2 %1 %0) %1 %0) → (_ : %3 %2) → %4 %2
+}
+
+fn @ch05_implicit_arguments.ex07_left_hand_side_insertion.implicit : (A : Set[@lzero]) → (C : (_ : %0) → Set[@lzero]) → @ch05_implicit_arguments.ex07_left_hand_side_insertion.Transport %1 %0 {
+  bind
+  bind
+  bind
+  bind
+  return @ch05_implicit_arguments.ex07_left_hand_side_insertion.subst %3 %2 (?4 %3 %2 %1 %0) %2 (?5 %3 %2 %1 %0) (?6 %3 %2 %1 %0)
+}
+
+fn @ch05_implicit_arguments.ex07_left_hand_side_insertion.bound : (A : Set[@lzero]) → (C : (_ : %0) → Set[@lzero]) → @ch05_implicit_arguments.ex07_left_hand_side_insertion.Transport %1 %0 {
+  bind
+  bind
+  bind
+  bind
+  return @ch05_implicit_arguments.ex07_left_hand_side_insertion.subst %3 %2 (?7 %3 %2 %1 %0) %2 (?8 %3 %2 %1 %0) (?9 %3 %2 %1 %0)
+}
+
+fn @ch05_implicit_arguments.ex07_left_hand_side_insertion.unsigned : (A : Set[@lzero]) → (C : (_ : %0) → Set[@lzero]) → {x : %1} → {y : %2} → (_ : @Agda.Builtin.Equality._≡_ @lzero %3 %1 %0) → (_ : %3 %2) → %4 %2 {
+  bind
+  bind
+  return @ch05_implicit_arguments.ex07_left_hand_side_insertion.subst %1 %0 (?10 %1 %0) %0
+}
+
+fn @ch05_implicit_arguments.ex07_left_hand_side_insertion.same : (A : Set[@lzero]) → (C : (_ : %0) → Set[@lzero]) → @Agda.Builtin.Equality._≡_ (?11 %1 %0) (@ch05_implicit_arguments.ex07_left_hand_side_insertion.Transport %1 %0) (λ {x} → λ {y} → @ch05_implicit_arguments.ex07_left_hand_side_insertion.implicit %3 %2 (?12 %3 %2 %1 %0) (?13 %3 %2 %1 %0)) (λ {x} → λ {y} → @ch05_implicit_arguments.ex07_left_hand_side_insertion.bound %3 %2 (?14 %3 %2 %1 %0) (?15 %3 %2 %1 %0)) {
+  bind
+  bind
+  return #Agda.Builtin.Equality.refl
+}
+
+fn @ch05_implicit_arguments.ex07_left_hand_side_insertion.same′ : (A : Set[@lzero]) → (C : (_ : %0) → Set[@lzero]) → @Agda.Builtin.Equality._≡_ (?16 %1 %0) (@ch05_implicit_arguments.ex07_left_hand_side_insertion.Transport %1 %0) (λ {x} → λ {y} → @ch05_implicit_arguments.ex07_left_hand_side_insertion.bound %3 %2 (?17 %3 %2 %1 %0) (?18 %3 %2 %1 %0)) (λ {x} → λ {y} → @ch05_implicit_arguments.ex07_left_hand_side_insertion.unsigned %3 %2 (?19 %3 %2 %1 %0) (?20 %3 %2 %1 %0)) {
+  bind
+  bind
+  return #Agda.Builtin.Equality.refl
+}
+
+?0 [token=92, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → λ (x) → λ (x) → @lzero | []⟩
+
+?1 [token=92, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → λ (x) → λ (x) → %3 | []⟩
+
+?2 [token=145, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → @lzero | []⟩
+
+?3 [token=145, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → %3 | []⟩
+
+?4 [token=174, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → %3 | []⟩
+
+?5 [token=176, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → %1 | []⟩
+
+?6 [token=176, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → %0 | []⟩
+
+?7 [token=197, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → %3 | []⟩
+
+?8 [token=202, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → %1 | []⟩
+
+?9 [token=206, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → %0 | []⟩
+
+?10 [token=214, frozen=false, kept=false] = λ (x) → ⟨λ (x) → %1 | []⟩
+
+?11 [token=227, frozen=false, kept=false] = λ (x) → ⟨λ (x) → @lzero | []⟩
+
+?12 [token=237, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → %1 | []⟩
+
+?13 [token=237, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → %0 | []⟩
+
+?14 [token=239, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → %1 | []⟩
+
+?15 [token=239, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → %0 | []⟩
+
+?16 [token=252, frozen=false, kept=false] = λ (x) → ⟨λ (x) → @lzero | []⟩
+
+?17 [token=262, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → %1 | []⟩
+
+?18 [token=262, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → %0 | []⟩
+
+?19 [token=264, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → %1 | []⟩
+
+?20 [token=264, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → %0 | []⟩

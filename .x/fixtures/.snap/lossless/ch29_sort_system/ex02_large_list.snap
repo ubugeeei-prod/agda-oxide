@@ -1,0 +1,248 @@
+== features/ch29_sort_system/ex02_large_list.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..546
+    comment/line_comment 0..33 "-- feature: sort_system/universes"
+    space/newline 33..34 "\n"
+    comment/line_comment 34..51 "-- expect: accept"
+    space/newline 51..52 "\n"
+    comment/line_comment 52..128 "-- A list of sets needs a list type in `Set\xe2\x82\x81`; its product lands in `Set`."
+    space/newline 128..129 "\n"
+    comment/line_comment 129..198 "-- note: adapted from the Agda user manual (sort-system), MIT license"
+    space/newline 198..199 "\n"
+    text/keyword 199..205 "module"
+    space/whitespace 205..206 " "
+    text/name 206..222 "ch29_sort_system"
+    text/dot 222..223 "."
+    text/name 223..238 "ex02_large_list"
+    space/whitespace 238..239 " "
+    text/keyword 239..244 "where"
+    space/newline 244..245 "\n"
+    space/newline 245..246 "\n"
+    text/keyword 246..250 "open"
+    space/whitespace 250..251 " "
+    text/keyword 251..257 "import"
+    space/whitespace 257..258 " "
+    text/name 258..262 "Agda"
+    text/dot 262..263 "."
+    text/name 263..270 "Builtin"
+    text/dot 270..271 "."
+    text/name 271..275 "Unit"
+    space/newline 275..276 "\n"
+    space/newline 276..277 "\n"
+    text/keyword 277..281 "data"
+    space/whitespace 281..282 " "
+    text/name 282..286 "_\xc3\x97_"
+    space/whitespace 286..287 " "
+    text/left_paren 287..288 "("
+    text/name 288..289 "A"
+    space/whitespace 289..290 " "
+    text/name 290..291 "B"
+    space/whitespace 291..292 " "
+    text/colon 292..293 ":"
+    space/whitespace 293..294 " "
+    text/name 294..297 "Set"
+    text/right_paren 297..298 ")"
+    space/whitespace 298..299 " "
+    text/colon 299..300 ":"
+    space/whitespace 300..301 " "
+    text/name 301..304 "Set"
+    space/whitespace 304..305 " "
+    text/keyword 305..310 "where"
+    space/newline 310..311 "\n"
+    space/whitespace 311..313 "  "
+    text/name 313..316 "_,_"
+    space/whitespace 316..317 " "
+    text/colon 317..318 ":"
+    space/whitespace 318..319 " "
+    text/name 319..320 "A"
+    space/whitespace 320..321 " "
+    text/arrow 321..324 "\xe2\x86\x92"
+    space/whitespace 324..325 " "
+    text/name 325..326 "B"
+    space/whitespace 326..327 " "
+    text/arrow 327..330 "\xe2\x86\x92"
+    space/whitespace 330..331 " "
+    text/name 331..332 "A"
+    space/whitespace 332..333 " "
+    text/name 333..335 "\xc3\x97"
+    space/whitespace 335..336 " "
+    text/name 336..337 "B"
+    space/newline 337..338 "\n"
+    space/newline 338..339 "\n"
+    text/keyword 339..343 "data"
+    space/whitespace 343..344 " "
+    text/name 344..351 "List\xe2\x82\x81"
+    space/whitespace 351..352 " "
+    text/left_paren 352..353 "("
+    text/name 353..354 "A"
+    space/whitespace 354..355 " "
+    text/colon 355..356 ":"
+    space/whitespace 356..357 " "
+    text/name 357..363 "Set\xe2\x82\x81"
+    text/right_paren 363..364 ")"
+    space/whitespace 364..365 " "
+    text/colon 365..366 ":"
+    space/whitespace 366..367 " "
+    text/name 367..373 "Set\xe2\x82\x81"
+    space/whitespace 373..374 " "
+    text/keyword 374..379 "where"
+    space/newline 379..380 "\n"
+    space/whitespace 380..382 "  "
+    text/name 382..384 "[]"
+    space/whitespace 384..387 "   "
+    text/colon 387..388 ":"
+    space/whitespace 388..389 " "
+    text/name 389..396 "List\xe2\x82\x81"
+    space/whitespace 396..397 " "
+    text/name 397..398 "A"
+    space/newline 398..399 "\n"
+    space/whitespace 399..401 "  "
+    text/name 401..405 "_::_"
+    space/whitespace 405..406 " "
+    text/colon 406..407 ":"
+    space/whitespace 407..408 " "
+    text/name 408..409 "A"
+    space/whitespace 409..410 " "
+    text/arrow 410..413 "\xe2\x86\x92"
+    space/whitespace 413..414 " "
+    text/name 414..421 "List\xe2\x82\x81"
+    space/whitespace 421..422 " "
+    text/name 422..423 "A"
+    space/whitespace 423..424 " "
+    text/arrow 424..427 "\xe2\x86\x92"
+    space/whitespace 427..428 " "
+    text/name 428..435 "List\xe2\x82\x81"
+    space/whitespace 435..436 " "
+    text/name 436..437 "A"
+    space/newline 437..438 "\n"
+    space/newline 438..439 "\n"
+    text/keyword 439..445 "infixr"
+    space/whitespace 445..446 " "
+    text/decimal 446..447 "5"
+    space/whitespace 447..448 " "
+    text/name 448..452 "_::_"
+    space/newline 452..453 "\n"
+    text/keyword 453..459 "infixr"
+    space/whitespace 459..460 " "
+    text/decimal 460..461 "2"
+    space/whitespace 461..462 " "
+    text/name 462..466 "_\xc3\x97_"
+    space/newline 466..467 "\n"
+    space/newline 467..468 "\n"
+    text/name 468..472 "Prod"
+    space/whitespace 472..473 " "
+    text/colon 473..474 ":"
+    space/whitespace 474..475 " "
+    text/name 475..482 "List\xe2\x82\x81"
+    space/whitespace 482..483 " "
+    text/name 483..486 "Set"
+    space/whitespace 486..487 " "
+    text/arrow 487..490 "\xe2\x86\x92"
+    space/whitespace 490..491 " "
+    text/name 491..494 "Set"
+    space/newline 494..495 "\n"
+    text/name 495..499 "Prod"
+    space/whitespace 499..500 " "
+    text/name 500..502 "[]"
+    space/whitespace 502..510 "        "
+    text/equals 510..511 "="
+    space/whitespace 511..512 " "
+    text/name 512..515 "\xe2\x8a\xa4"
+    space/newline 515..516 "\n"
+    text/name 516..520 "Prod"
+    space/whitespace 520..521 " "
+    text/left_paren 521..522 "("
+    text/name 522..523 "A"
+    space/whitespace 523..524 " "
+    text/name 524..526 "::"
+    space/whitespace 526..527 " "
+    text/name 527..529 "As"
+    text/right_paren 529..530 ")"
+    space/whitespace 530..531 " "
+    text/equals 531..532 "="
+    space/whitespace 532..533 " "
+    text/name 533..534 "A"
+    space/whitespace 534..535 " "
+    text/name 535..537 "\xc3\x97"
+    space/whitespace 537..538 " "
+    text/name 538..542 "Prod"
+    space/whitespace 542..543 " "
+    text/name 543..545 "As"
+    space/newline 545..546 "\n"
+concrete
+  module_header
+    name/ident 206..238
+  open_import anchor 246..250
+    module/ident 258..275
+  data anchor 277..281
+    name 282..286
+    binding explicit
+      name 288..289
+      name 290..291
+      type/ident 294..297
+    type/ident 301..304
+    constructors
+      signature explicit anchor 313..316
+        name 313..316
+        type/arrow 319..337
+          domain/ident 319..320
+          codomain/arrow 325..337
+            domain/ident 325..326
+            codomain/raw_app 331..337
+              argument/ident 331..332
+              argument/ident 333..335
+              argument/ident 336..337
+  data anchor 339..343
+    name 344..351
+    binding explicit
+      name 353..354
+      type/ident 357..363
+    type/ident 367..373
+    constructors
+      signature explicit anchor 382..384
+        name 382..384
+        type/raw_app 389..398
+          argument/ident 389..396
+          argument/ident 397..398
+      signature explicit anchor 401..405
+        name 401..405
+        type/arrow 408..437
+          domain/ident 408..409
+          codomain/arrow 414..437
+            domain/raw_app 414..423
+              argument/ident 414..421
+              argument/ident 422..423
+            codomain/raw_app 428..437
+              argument/ident 428..435
+              argument/ident 436..437
+  fixity right 5 anchor 439..445
+    name 448..452
+  fixity right 2 anchor 453..459
+    name 462..466
+  signature explicit anchor 468..472
+    name 468..472
+    type/arrow 475..494
+      domain/raw_app 475..486
+        argument/ident 475..482
+        argument/ident 483..486
+      codomain/ident 491..494
+  clause anchor 495..499
+    lhs/raw_app 495..502
+      argument/ident 495..499
+      argument/ident 500..502
+    rhs/ident 512..515
+  clause anchor 516..520
+    lhs/raw_app 516..530
+      argument/ident 516..520
+      argument/paren 521..530
+        body/raw_app 522..529
+          argument/ident 522..523
+          argument/ident 524..526
+          argument/ident 527..529
+    rhs/raw_app 533..545
+      argument/ident 533..534
+      argument/ident 535..537
+      argument/ident 538..542
+      argument/ident 543..545

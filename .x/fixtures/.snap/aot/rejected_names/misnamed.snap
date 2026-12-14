@@ -1,0 +1,3 @@
+== rejected/names/misnamed.agda
+exit 1
+rejected/names/misnamed.agda:3:8: typing: the module name renamed_elsewhere does not match the file name rejected/names/misnamed.agda

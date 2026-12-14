@@ -1,0 +1,3 @@
+== features/ch49_reflection/ex26_reject_ambiguous_alias_constructors.agda
+exit 1
+features/ch49_reflection/ex26_reject_ambiguous_alias_constructors.agda:18:7: typing: ambiguous constructor

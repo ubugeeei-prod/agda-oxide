@@ -1,0 +1,142 @@
+== features/ch26_termination_checking/ex27_letbound_through_helper.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..375
+    comment/line_comment 0..45 "-- feature: termination_checking/where_blocks"
+    space/newline 45..46 "\n"
+    comment/line_comment 46..63 "-- expect: accept"
+    space/newline 63..64 "\n"
+    comment/line_comment 64..134 "-- A let binding is substituted into its body, so the call through the"
+    space/newline 134..135 "\n"
+    comment/line_comment 135..178 "-- where-function receives the smaller `n`."
+    space/newline 178..179 "\n"
+    text/keyword 179..185 "module"
+    space/whitespace 185..186 " "
+    text/name 186..211 "ch26_termination_checking"
+    text/dot 211..212 "."
+    text/name 212..240 "ex27_letbound_through_helper"
+    space/whitespace 240..241 " "
+    text/keyword 241..246 "where"
+    space/newline 246..247 "\n"
+    space/newline 247..248 "\n"
+    text/keyword 248..252 "open"
+    space/whitespace 252..253 " "
+    text/keyword 253..259 "import"
+    space/whitespace 259..260 " "
+    text/name 260..264 "Agda"
+    text/dot 264..265 "."
+    text/name 265..272 "Builtin"
+    text/dot 272..273 "."
+    text/name 273..276 "Nat"
+    space/newline 276..277 "\n"
+    space/newline 277..278 "\n"
+    text/name 278..279 "g"
+    space/whitespace 279..280 " "
+    text/colon 280..281 ":"
+    space/whitespace 281..282 " "
+    text/name 282..285 "Nat"
+    space/whitespace 285..286 " "
+    text/arrow 286..289 "\xe2\x86\x92"
+    space/whitespace 289..290 " "
+    text/name 290..293 "Nat"
+    space/newline 293..294 "\n"
+    text/name 294..295 "g"
+    space/whitespace 295..296 " "
+    text/name 296..300 "zero"
+    space/whitespace 300..301 " "
+    text/equals 301..302 "="
+    space/whitespace 302..303 " "
+    text/name 303..307 "zero"
+    space/newline 307..308 "\n"
+    text/name 308..309 "g"
+    space/whitespace 309..310 " "
+    text/left_paren 310..311 "("
+    text/name 311..314 "suc"
+    space/whitespace 314..315 " "
+    text/name 315..316 "n"
+    text/right_paren 316..317 ")"
+    space/whitespace 317..318 " "
+    text/equals 318..319 "="
+    space/whitespace 319..320 " "
+    text/keyword 320..323 "let"
+    space/whitespace 323..324 " "
+    text/name 324..325 "m"
+    space/whitespace 325..326 " "
+    text/equals 326..327 "="
+    space/whitespace 327..328 " "
+    text/name 328..329 "n"
+    space/whitespace 329..330 " "
+    text/keyword 330..332 "in"
+    space/whitespace 332..333 " "
+    text/name 333..334 "h"
+    space/whitespace 334..335 " "
+    text/name 335..336 "m"
+    space/newline 336..337 "\n"
+    space/whitespace 337..339 "  "
+    text/keyword 339..344 "where"
+    space/newline 344..345 "\n"
+    space/whitespace 345..347 "  "
+    text/name 347..348 "h"
+    space/whitespace 348..349 " "
+    text/colon 349..350 ":"
+    space/whitespace 350..351 " "
+    text/name 351..354 "Nat"
+    space/whitespace 354..355 " "
+    text/arrow 355..358 "\xe2\x86\x92"
+    space/whitespace 358..359 " "
+    text/name 359..362 "Nat"
+    space/newline 362..363 "\n"
+    space/whitespace 363..365 "  "
+    text/name 365..366 "h"
+    space/whitespace 366..367 " "
+    text/name 367..368 "k"
+    space/whitespace 368..369 " "
+    text/equals 369..370 "="
+    space/whitespace 370..371 " "
+    text/name 371..372 "g"
+    space/whitespace 372..373 " "
+    text/name 373..374 "k"
+    space/newline 374..375 "\n"
+concrete
+  module_header
+    name/ident 186..240
+  open_import anchor 248..252
+    module/ident 260..276
+  signature explicit anchor 278..279
+    name 278..279
+    type/arrow 282..293
+      domain/ident 282..285
+      codomain/ident 290..293
+  clause anchor 294..295
+    lhs/raw_app 294..300
+      argument/ident 294..295
+      argument/ident 296..300
+    rhs/ident 303..307
+  clause anchor 308..309
+    lhs/raw_app 308..317
+      argument/ident 308..309
+      argument/paren 310..317
+        body/raw_app 311..316
+          argument/ident 311..314
+          argument/ident 315..316
+    rhs/let 320..336
+      clause anchor 324..325
+        lhs/ident 324..325
+        rhs/ident 328..329
+      body/raw_app 333..336
+        argument/ident 333..334
+        argument/ident 335..336
+    where
+      signature explicit anchor 347..348
+        name 347..348
+        type/arrow 351..362
+          domain/ident 351..354
+          codomain/ident 359..362
+      clause anchor 365..366
+        lhs/raw_app 365..368
+          argument/ident 365..366
+          argument/ident 367..368
+        rhs/raw_app 371..374
+          argument/ident 371..372
+          argument/ident 373..374

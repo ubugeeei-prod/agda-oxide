@@ -1,0 +1,34 @@
+== features/ch41_pragmas/ex14_options_misplaced.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..321
+    comment/pragma 0..31 "{-# OPTIONS --warning=error #-}"
+    space/newline 31..32 "\n"
+    comment/line_comment 32..59 "-- feature: pragmas/options"
+    space/newline 59..60 "\n"
+    comment/line_comment 60..77 "-- expect: reject"
+    space/newline 77..78 "\n"
+    comment/line_comment 78..106 "-- agda-error: UselessPragma"
+    space/newline 106..107 "\n"
+    comment/line_comment 107..179 "-- OPTIONS pragmas must come before the top-level module header; a later"
+    space/newline 179..180 "\n"
+    comment/line_comment 180..242 "-- one is useless (a warning, made fatal by the first pragma)."
+    space/newline 242..243 "\n"
+    text/keyword 243..249 "module"
+    space/whitespace 249..250 " "
+    text/name 250..262 "ch41_pragmas"
+    text/dot 262..263 "."
+    text/name 263..285 "ex14_options_misplaced"
+    space/whitespace 285..286 " "
+    text/keyword 286..291 "where"
+    space/newline 291..292 "\n"
+    space/newline 292..293 "\n"
+    comment/pragma 293..320 "{-# OPTIONS --without-K #-}"
+    space/newline 320..321 "\n"
+concrete
+  preamble
+    pragma anchor 0..31
+  module_header
+    name/ident 250..285
+  pragma anchor 293..320

@@ -1,0 +1,57 @@
+== features/ch19_built_ins/ex20_reject_char_datatype.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..305
+    comment/line_comment 0..32 "-- feature: built_ins/characters"
+    space/newline 32..33 "\n"
+    comment/line_comment 33..50 "-- expect: reject"
+    space/newline 50..51 "\n"
+    comment/line_comment 51..120 "-- agda-error: The argument to BUILTIN CHAR must be a postulated name"
+    space/newline 120..121 "\n"
+    text/keyword 121..127 "module"
+    space/whitespace 127..128 " "
+    text/name 128..142 "ch19_built_ins"
+    text/dot 142..143 "."
+    text/name 143..168 "ex20_reject_char_datatype"
+    space/whitespace 168..169 " "
+    text/keyword 169..174 "where"
+    space/newline 174..175 "\n"
+    space/newline 175..176 "\n"
+    comment/line_comment 176..241 "-- `CHAR` must be bound to a postulated type, not to a data type."
+    space/newline 241..242 "\n"
+    space/newline 242..243 "\n"
+    text/keyword 243..247 "data"
+    space/whitespace 247..248 " "
+    text/name 248..252 "Char"
+    space/whitespace 252..253 " "
+    text/colon 253..254 ":"
+    space/whitespace 254..255 " "
+    text/name 255..258 "Set"
+    space/whitespace 258..259 " "
+    text/keyword 259..264 "where"
+    space/newline 264..265 "\n"
+    space/whitespace 265..267 "  "
+    text/name 267..268 "a"
+    space/whitespace 268..269 " "
+    text/name 269..270 "b"
+    space/whitespace 270..271 " "
+    text/colon 271..272 ":"
+    space/whitespace 272..273 " "
+    text/name 273..277 "Char"
+    space/newline 277..278 "\n"
+    space/newline 278..279 "\n"
+    comment/pragma 279..304 "{-# BUILTIN CHAR Char #-}"
+    space/newline 304..305 "\n"
+concrete
+  module_header
+    name/ident 128..168
+  data anchor 243..247
+    name 248..252
+    type/ident 255..258
+    constructors
+      signature explicit anchor 267..268
+        name 267..268
+        name 269..270
+        type/ident 273..277
+  pragma anchor 279..304

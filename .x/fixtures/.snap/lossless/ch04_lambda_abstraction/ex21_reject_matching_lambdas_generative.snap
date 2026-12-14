@@ -1,0 +1,189 @@
+== features/ch04_lambda_abstraction/ex21_reject_matching_lambdas_generative.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..592
+    comment/line_comment 0..55 "-- feature: lambda_abstraction/pattern lambda internals"
+    space/newline 55..56 "\n"
+    comment/line_comment 56..73 "-- expect: reject"
+    space/newline 73..74 "\n"
+    comment/line_comment 74..131 "-- agda-error: Because they are distinct extended lambdas"
+    space/newline 131..132 "\n"
+    text/keyword 132..138 "module"
+    space/whitespace 138..139 " "
+    text/name 139..162 "ch04_lambda_abstraction"
+    text/dot 162..163 "."
+    text/name 163..202 "ex21_reject_matching_lambdas_generative"
+    space/whitespace 202..203 " "
+    text/keyword 203..208 "where"
+    space/newline 208..209 "\n"
+    space/newline 209..210 "\n"
+    comment/line_comment 210..284 "-- Each pattern lambda becomes a fresh function definition, so two pattern"
+    space/newline 284..285 "\n"
+    comment/line_comment 285..347 "-- lambdas with the same clauses are not definitionally equal."
+    space/newline 347..348 "\n"
+    space/newline 348..349 "\n"
+    text/keyword 349..353 "open"
+    space/whitespace 353..354 " "
+    text/keyword 354..360 "import"
+    space/whitespace 360..361 " "
+    text/name 361..365 "Agda"
+    text/dot 365..366 "."
+    text/name 366..373 "Builtin"
+    text/dot 373..374 "."
+    text/name 374..378 "Bool"
+    space/newline 378..379 "\n"
+    text/keyword 379..383 "open"
+    space/whitespace 383..384 " "
+    text/keyword 384..390 "import"
+    space/whitespace 390..391 " "
+    text/name 391..395 "Agda"
+    text/dot 395..396 "."
+    text/name 396..403 "Builtin"
+    text/dot 403..404 "."
+    text/name 404..412 "Equality"
+    space/newline 412..413 "\n"
+    space/newline 413..414 "\n"
+    text/name 414..418 "_==_"
+    space/whitespace 418..419 " "
+    text/colon 419..420 ":"
+    space/whitespace 420..421 " "
+    text/left_paren 421..422 "("
+    text/name 422..423 "f"
+    space/whitespace 423..424 " "
+    text/name 424..425 "g"
+    space/whitespace 425..426 " "
+    text/colon 426..427 ":"
+    space/whitespace 427..428 " "
+    text/name 428..432 "Bool"
+    space/whitespace 432..433 " "
+    text/arrow 433..436 "\xe2\x86\x92"
+    space/whitespace 436..437 " "
+    text/name 437..441 "Bool"
+    text/right_paren 441..442 ")"
+    space/whitespace 442..443 " "
+    text/arrow 443..446 "\xe2\x86\x92"
+    space/whitespace 446..447 " "
+    text/name 447..450 "Set"
+    space/newline 450..451 "\n"
+    text/name 451..452 "f"
+    space/whitespace 452..453 " "
+    text/name 453..455 "=="
+    space/whitespace 455..456 " "
+    text/name 456..457 "g"
+    space/whitespace 457..458 " "
+    text/equals 458..459 "="
+    space/whitespace 459..460 " "
+    text/name 460..461 "f"
+    space/whitespace 461..462 " "
+    text/name 462..465 "\xe2\x89\xa1"
+    space/whitespace 465..466 " "
+    text/name 466..467 "g"
+    space/newline 467..468 "\n"
+    space/newline 468..469 "\n"
+    text/name 469..478 "not-equal"
+    space/whitespace 478..479 " "
+    text/colon 479..480 ":"
+    space/whitespace 480..481 " "
+    text/left_paren 481..482 "("
+    text/lambda 482..484 "\xce\xbb"
+    space/whitespace 484..485 " "
+    text/left_brace 485..486 "{"
+    space/whitespace 486..487 " "
+    text/name 487..491 "true"
+    space/whitespace 491..492 " "
+    text/arrow 492..495 "\xe2\x86\x92"
+    space/whitespace 495..496 " "
+    text/name 496..500 "true"
+    space/whitespace 500..501 " "
+    text/semicolon 501..502 ";"
+    space/whitespace 502..503 " "
+    text/name 503..508 "false"
+    space/whitespace 508..509 " "
+    text/arrow 509..512 "\xe2\x86\x92"
+    space/whitespace 512..513 " "
+    text/name 513..518 "false"
+    space/whitespace 518..519 " "
+    text/right_brace 519..520 "}"
+    text/right_paren 520..521 ")"
+    space/newline 521..522 "\n"
+    space/whitespace 522..531 "         "
+    text/name 531..533 "=="
+    space/whitespace 533..534 " "
+    text/left_paren 534..535 "("
+    text/lambda 535..537 "\xce\xbb"
+    space/whitespace 537..538 " "
+    text/left_brace 538..539 "{"
+    space/whitespace 539..540 " "
+    text/name 540..544 "true"
+    space/whitespace 544..545 " "
+    text/arrow 545..548 "\xe2\x86\x92"
+    space/whitespace 548..549 " "
+    text/name 549..553 "true"
+    space/whitespace 553..554 " "
+    text/semicolon 554..555 ";"
+    space/whitespace 555..556 " "
+    text/name 556..561 "false"
+    space/whitespace 561..562 " "
+    text/arrow 562..565 "\xe2\x86\x92"
+    space/whitespace 565..566 " "
+    text/name 566..571 "false"
+    space/whitespace 571..572 " "
+    text/right_brace 572..573 "}"
+    text/right_paren 573..574 ")"
+    space/newline 574..575 "\n"
+    text/name 575..584 "not-equal"
+    space/whitespace 584..585 " "
+    text/equals 585..586 "="
+    space/whitespace 586..587 " "
+    text/name 587..591 "refl"
+    space/newline 591..592 "\n"
+concrete
+  module_header
+    name/ident 139..202
+  open_import anchor 349..353
+    module/ident 361..378
+  open_import anchor 379..383
+    module/ident 391..412
+  signature explicit anchor 414..418
+    name 414..418
+    type/pi 421..450
+      binding explicit
+        name 422..423
+        name 424..425
+        type/arrow 428..441
+          domain/ident 428..432
+          codomain/ident 437..441
+      body/ident 447..450
+  clause anchor 451..452
+    lhs/raw_app 451..457
+      argument/ident 451..452
+      argument/ident 453..455
+      argument/ident 456..457
+    rhs/raw_app 460..467
+      argument/ident 460..461
+      argument/ident 462..465
+      argument/ident 466..467
+  signature explicit anchor 469..478
+    name 469..478
+    type/raw_app 481..574
+      argument/paren 481..521
+        body/ext_lambda 482..520
+          lambda_clause
+            pattern/ident 487..491
+            body/ident 496..500
+          lambda_clause
+            pattern/ident 503..508
+            body/ident 513..518
+      argument/ident 531..533
+      argument/paren 534..574
+        body/ext_lambda 535..573
+          lambda_clause
+            pattern/ident 540..544
+            body/ident 549..553
+          lambda_clause
+            pattern/ident 556..561
+            body/ident 566..571
+  clause anchor 575..584
+    lhs/ident 575..584
+    rhs/ident 587..591

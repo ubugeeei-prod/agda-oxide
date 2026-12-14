@@ -1,0 +1,3 @@
+== features/ch27_positivity_checking/ex29_polarity_too_many.agda
+exit 1
+features/ch27_positivity_checking/ex29_polarity_too_many.agda:10:3: typing: [TooManyPolarities] 1 too many polarities given in the POLARITY pragma for F

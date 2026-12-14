@@ -1,0 +1,6 @@
+== rejected/options/imported/postulated_absurdity.agda
+exit 0
+agx-ir hir v2
+module imported.postulated_absurdity [bytes=155, own=1, checked=1]
+
+axiom @imported.postulated_absurdity.absurd : (A : Set[@lzero]) → %0

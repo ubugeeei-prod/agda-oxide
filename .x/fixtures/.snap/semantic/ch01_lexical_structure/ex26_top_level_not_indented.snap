@@ -1,0 +1,8 @@
+== features/ch01_lexical_structure/ex26_top_level_not_indented.agda
+exit 0
+agx-ir hir v2
+module ch01_lexical_structure.ex26_top_level_not_indented [bytes=367, own=1, checked=1]
+
+fn @ch01_lexical_structure.ex26_top_level_not_indented.NotIndented : Set[@lsuc @lzero] {
+  return Set[@lzero]
+}

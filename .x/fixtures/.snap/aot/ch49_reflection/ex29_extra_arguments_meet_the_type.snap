@@ -1,0 +1,3 @@
+== features/ch49_reflection/ex29_extra_arguments_meet_the_type.agda
+exit 1
+features/ch49_reflection/ex29_extra_arguments_meet_the_type.agda:25:9: typing: primStringType !=< Nat

@@ -1,0 +1,3 @@
+== rejected/unification/lambda_equation.agda
+exit 1
+rejected/unification/lambda_equation.agda:12:9: typing: cannot decide whether the constructor refl applies: λ y → suc x ≟ λ y → x

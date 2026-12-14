@@ -1,0 +1,16 @@
+== features/ch47_two_level/ex08_empty_strict_to_empty.agda
+exit 0
+agx-ir hir v2
+module ch47_two_level.ex08_empty_strict_to_empty [bytes=428, own=3, checked=3]
+
+data @ch47_two_level.ex08_empty_strict_to_empty.⊥ˢ : SSet[@lzero] [params=0, indices=0, eta=false, defined=true] {
+}
+
+data @ch47_two_level.ex08_empty_strict_to_empty.⊥ : Set[@lzero] [params=0, indices=0, eta=false, defined=true] {
+}
+
+fn @ch47_two_level.ex08_empty_strict_to_empty.absurdInner : (_ : @ch47_two_level.ex08_empty_strict_to_empty.⊥ˢ) → @ch47_two_level.ex08_empty_strict_to_empty.⊥ {
+  bind
+  split $0 : @ch47_two_level.ex08_empty_strict_to_empty.⊥ˢ {
+  }
+}

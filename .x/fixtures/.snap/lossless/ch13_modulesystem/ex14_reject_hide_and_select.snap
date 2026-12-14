@@ -1,0 +1,70 @@
+== features/ch13_modulesystem/ex14_reject_hide_and_select.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..294
+    comment/line_comment 0..40 "-- feature: module_system/name_modifiers"
+    space/newline 40..41 "\n"
+    comment/line_comment 41..58 "-- expect: reject"
+    space/newline 58..59 "\n"
+    comment/line_comment 59..110 "-- agda-error: Repeated name in import directive: x"
+    space/newline 110..111 "\n"
+    text/keyword 111..117 "module"
+    space/whitespace 117..118 " "
+    text/name 118..135 "ch13_modulesystem"
+    text/dot 135..136 "."
+    text/name 136..163 "ex14_reject_hide_and_select"
+    space/whitespace 163..164 " "
+    text/keyword 164..169 "where"
+    space/newline 169..170 "\n"
+    space/newline 170..171 "\n"
+    comment/line_comment 171..228 "-- Hiding `x` and also listing it in `using` is an error."
+    space/newline 228..229 "\n"
+    space/newline 229..230 "\n"
+    text/keyword 230..236 "module"
+    space/whitespace 236..237 " "
+    text/name 237..238 "A"
+    space/whitespace 238..239 " "
+    text/keyword 239..244 "where"
+    space/newline 244..245 "\n"
+    space/whitespace 245..247 "  "
+    text/keyword 247..256 "postulate"
+    space/whitespace 256..257 " "
+    text/name 257..258 "x"
+    space/whitespace 258..259 " "
+    text/colon 259..260 ":"
+    space/whitespace 260..261 " "
+    text/name 261..264 "Set"
+    space/newline 264..265 "\n"
+    space/newline 265..266 "\n"
+    text/keyword 266..270 "open"
+    space/whitespace 270..271 " "
+    text/name 271..272 "A"
+    space/whitespace 272..273 " "
+    text/keyword 273..279 "hiding"
+    space/whitespace 279..280 " "
+    text/left_paren 280..281 "("
+    text/name 281..282 "x"
+    text/right_paren 282..283 ")"
+    space/whitespace 283..284 " "
+    text/keyword 284..289 "using"
+    space/whitespace 289..290 " "
+    text/left_paren 290..291 "("
+    text/name 291..292 "x"
+    text/right_paren 292..293 ")"
+    space/newline 293..294 "\n"
+concrete
+  module_header
+    name/ident 118..163
+  module anchor 230..236
+    name/ident 237..238
+    block postulate anchor 247..256
+      signature explicit anchor 257..258
+        name 257..258
+        type/ident 261..264
+  open anchor 266..270
+    module/ident 271..272
+    using
+      name 291..292
+    hiding
+      name 281..282

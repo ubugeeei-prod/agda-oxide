@@ -1,0 +1,161 @@
+== features/ch04_lambda_abstraction/ex09_instanceargument_lambda.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..440
+    comment/line_comment 0..58 "-- feature: lambda_abstraction/hidden and instance binders"
+    space/newline 58..59 "\n"
+    comment/line_comment 59..76 "-- expect: accept"
+    space/newline 76..77 "\n"
+    text/keyword 77..83 "module"
+    space/whitespace 83..84 " "
+    text/name 84..107 "ch04_lambda_abstraction"
+    text/dot 107..108 "."
+    text/name 108..136 "ex09_instanceargument_lambda"
+    space/whitespace 136..137 " "
+    text/keyword 137..142 "where"
+    space/newline 142..143 "\n"
+    space/newline 143..144 "\n"
+    comment/line_comment 144..214 "-- Double curly braces bind an instance argument in a lambda, which is"
+    space/newline 214..215 "\n"
+    comment/line_comment 215..264 "-- then available to instance search in the body."
+    space/newline 264..265 "\n"
+    space/newline 265..266 "\n"
+    text/keyword 266..272 "record"
+    space/whitespace 272..273 " "
+    text/name 273..280 "Pointed"
+    space/whitespace 280..281 " "
+    text/left_paren 281..282 "("
+    text/name 282..283 "A"
+    space/whitespace 283..284 " "
+    text/colon 284..285 ":"
+    space/whitespace 285..286 " "
+    text/name 286..289 "Set"
+    text/right_paren 289..290 ")"
+    space/whitespace 290..291 " "
+    text/colon 291..292 ":"
+    space/whitespace 292..293 " "
+    text/name 293..296 "Set"
+    space/whitespace 296..297 " "
+    text/keyword 297..302 "where"
+    space/newline 302..303 "\n"
+    space/whitespace 303..305 "  "
+    text/keyword 305..310 "field"
+    space/whitespace 310..311 " "
+    text/name 311..316 "point"
+    space/whitespace 316..317 " "
+    text/colon 317..318 ":"
+    space/whitespace 318..319 " "
+    text/name 319..320 "A"
+    space/newline 320..321 "\n"
+    text/keyword 321..325 "open"
+    space/whitespace 325..326 " "
+    text/name 326..333 "Pointed"
+    space/whitespace 333..334 " "
+    text/left_brace 334..335 "{"
+    text/left_brace 335..336 "{"
+    text/dot 336..337 "."
+    text/dot 337..338 "."
+    text/dot 338..339 "."
+    text/right_brace 339..340 "}"
+    text/right_brace 340..341 "}"
+    space/newline 341..342 "\n"
+    space/newline 342..343 "\n"
+    text/name 343..347 "pick"
+    space/whitespace 347..348 " "
+    text/colon 348..349 ":"
+    space/whitespace 349..350 " "
+    text/left_paren 350..351 "("
+    text/name 351..352 "A"
+    space/whitespace 352..353 " "
+    text/colon 353..354 ":"
+    space/whitespace 354..355 " "
+    text/name 355..358 "Set"
+    text/right_paren 358..359 ")"
+    space/whitespace 359..360 " "
+    text/arrow 360..363 "\xe2\x86\x92"
+    space/whitespace 363..364 " "
+    text/left_brace 364..365 "{"
+    text/left_brace 365..366 "{"
+    text/name 366..373 "Pointed"
+    space/whitespace 373..374 " "
+    text/name 374..375 "A"
+    text/right_brace 375..376 "}"
+    text/right_brace 376..377 "}"
+    space/whitespace 377..378 " "
+    text/arrow 378..381 "\xe2\x86\x92"
+    space/whitespace 381..382 " "
+    text/name 382..383 "A"
+    space/newline 383..384 "\n"
+    text/name 384..388 "pick"
+    space/whitespace 388..389 " "
+    text/equals 389..390 "="
+    space/whitespace 390..391 " "
+    text/lambda 391..393 "\xce\xbb"
+    space/whitespace 393..394 " "
+    text/left_paren 394..395 "("
+    text/name 395..396 "A"
+    space/whitespace 396..397 " "
+    text/colon 397..398 ":"
+    space/whitespace 398..399 " "
+    text/name 399..402 "Set"
+    text/right_paren 402..403 ")"
+    space/whitespace 403..404 " "
+    text/left_brace 404..405 "{"
+    text/left_brace 405..406 "{"
+    text/name 406..415 "pointed-A"
+    space/whitespace 415..416 " "
+    text/colon 416..417 ":"
+    space/whitespace 417..418 " "
+    text/name 418..425 "Pointed"
+    space/whitespace 425..426 " "
+    text/name 426..427 "A"
+    text/right_brace 427..428 "}"
+    text/right_brace 428..429 "}"
+    space/whitespace 429..430 " "
+    text/arrow 430..433 "\xe2\x86\x92"
+    space/whitespace 433..434 " "
+    text/name 434..439 "point"
+    space/newline 439..440 "\n"
+concrete
+  module_header
+    name/ident 84..136
+  record anchor 266..272
+    name 273..280
+    binding explicit
+      name 282..283
+      type/ident 286..289
+    type/ident 293..296
+    record_body
+      block field anchor 305..310
+        signature explicit anchor 311..316
+          name 311..316
+          type/ident 319..320
+  open anchor 321..325
+    module/ident 326..333
+    argument/double_braces 334..341
+      body/ellipsis 336..339
+  signature explicit anchor 343..347
+    name 343..347
+    type/pi 350..383
+      binding explicit
+        name 351..352
+        type/ident 355..358
+      body/arrow 364..383
+        domain/double_braces 364..377
+          body/raw_app 366..375
+            argument/ident 366..373
+            argument/ident 374..375
+        codomain/ident 382..383
+  clause anchor 384..388
+    lhs/ident 384..388
+    rhs/lambda 391..439
+      binding explicit
+        name 395..396
+        type/ident 399..402
+      binding instance
+        name 406..415
+        type/raw_app 418..427
+          argument/ident 418..425
+          argument/ident 426..427
+      body/ident 434..439

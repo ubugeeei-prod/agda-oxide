@@ -1,0 +1,146 @@
+== features/ch31_prop/ex08_hierarchy.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..348
+    comment/pragma 0..22 "{-# OPTIONS --prop #-}"
+    space/newline 22..23 "\n"
+    comment/line_comment 23..49 "-- feature: prop/hierarchy"
+    space/newline 49..50 "\n"
+    comment/line_comment 50..67 "-- expect: accept"
+    space/newline 67..68 "\n"
+    comment/line_comment 68..142 "-- `Prop \xe2\x84\x93 : Set (lsuc \xe2\x84\x93)`, and the \xcf\x89 levels follow the same pattern."
+    space/newline 142..143 "\n"
+    text/keyword 143..149 "module"
+    space/whitespace 149..150 " "
+    text/name 150..159 "ch31_prop"
+    text/dot 159..160 "."
+    text/name 160..174 "ex08_hierarchy"
+    space/whitespace 174..175 " "
+    text/keyword 175..180 "where"
+    space/newline 180..181 "\n"
+    space/newline 181..182 "\n"
+    text/keyword 182..186 "open"
+    space/whitespace 186..187 " "
+    text/keyword 187..193 "import"
+    space/whitespace 193..194 " "
+    text/name 194..198 "Agda"
+    text/dot 198..199 "."
+    text/name 199..208 "Primitive"
+    space/newline 208..209 "\n"
+    space/newline 209..210 "\n"
+    text/name 210..212 "p0"
+    space/whitespace 212..213 " "
+    text/colon 213..214 ":"
+    space/whitespace 214..215 " "
+    text/name 215..221 "Set\xe2\x82\x81"
+    space/newline 221..222 "\n"
+    text/name 222..224 "p0"
+    space/whitespace 224..225 " "
+    text/equals 225..226 "="
+    space/whitespace 226..227 " "
+    text/name 227..231 "Prop"
+    space/newline 231..232 "\n"
+    space/newline 232..233 "\n"
+    text/name 233..235 "p1"
+    space/whitespace 235..236 " "
+    text/colon 236..237 ":"
+    space/whitespace 237..238 " "
+    text/name 238..244 "Set\xe2\x82\x82"
+    space/newline 244..245 "\n"
+    text/name 245..247 "p1"
+    space/whitespace 247..248 " "
+    text/equals 248..249 "="
+    space/whitespace 249..250 " "
+    text/name 250..257 "Prop\xe2\x82\x81"
+    space/newline 257..258 "\n"
+    space/newline 258..259 "\n"
+    text/name 259..263 "p\xe2\x84\x93"
+    space/whitespace 263..264 " "
+    text/colon 264..265 ":"
+    space/whitespace 265..266 " "
+    text/left_paren 266..267 "("
+    text/name 267..270 "\xe2\x84\x93"
+    space/whitespace 270..271 " "
+    text/colon 271..272 ":"
+    space/whitespace 272..273 " "
+    text/name 273..278 "Level"
+    text/right_paren 278..279 ")"
+    space/whitespace 279..280 " "
+    text/arrow 280..283 "\xe2\x86\x92"
+    space/whitespace 283..284 " "
+    text/name 284..287 "Set"
+    space/whitespace 287..288 " "
+    text/left_paren 288..289 "("
+    text/name 289..293 "lsuc"
+    space/whitespace 293..294 " "
+    text/name 294..297 "\xe2\x84\x93"
+    text/right_paren 297..298 ")"
+    space/newline 298..299 "\n"
+    text/name 299..303 "p\xe2\x84\x93"
+    space/whitespace 303..304 " "
+    text/name 304..307 "\xe2\x84\x93"
+    space/whitespace 307..308 " "
+    text/equals 308..309 "="
+    space/whitespace 309..310 " "
+    text/name 310..314 "Prop"
+    space/whitespace 314..315 " "
+    text/name 315..318 "\xe2\x84\x93"
+    space/newline 318..319 "\n"
+    space/newline 319..320 "\n"
+    text/name 320..323 "p\xcf\x89"
+    space/whitespace 323..324 " "
+    text/colon 324..325 ":"
+    space/whitespace 325..326 " "
+    text/name 326..334 "Set\xcf\x89\xe2\x82\x81"
+    space/newline 334..335 "\n"
+    text/name 335..338 "p\xcf\x89"
+    space/whitespace 338..339 " "
+    text/equals 339..340 "="
+    space/whitespace 340..341 " "
+    text/name 341..347 "Prop\xcf\x89"
+    space/newline 347..348 "\n"
+concrete
+  preamble
+    pragma anchor 0..22
+  module_header
+    name/ident 150..174
+  open_import anchor 182..186
+    module/ident 194..208
+  signature explicit anchor 210..212
+    name 210..212
+    type/ident 215..221
+  clause anchor 222..224
+    lhs/ident 222..224
+    rhs/ident 227..231
+  signature explicit anchor 233..235
+    name 233..235
+    type/ident 238..244
+  clause anchor 245..247
+    lhs/ident 245..247
+    rhs/ident 250..257
+  signature explicit anchor 259..263
+    name 259..263
+    type/pi 266..298
+      binding explicit
+        name 267..270
+        type/ident 273..278
+      body/raw_app 284..298
+        argument/ident 284..287
+        argument/paren 288..298
+          body/raw_app 289..297
+            argument/ident 289..293
+            argument/ident 294..297
+  clause anchor 299..303
+    lhs/raw_app 299..307
+      argument/ident 299..303
+      argument/ident 304..307
+    rhs/raw_app 310..318
+      argument/ident 310..314
+      argument/ident 315..318
+  signature explicit anchor 320..323
+    name 320..323
+    type/ident 326..334
+  clause anchor 335..338
+    lhs/ident 335..338
+    rhs/ident 341..347

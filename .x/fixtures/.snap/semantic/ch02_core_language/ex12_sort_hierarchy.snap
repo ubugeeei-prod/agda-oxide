@@ -1,0 +1,16 @@
+== features/ch02_core_language/ex12_sort_hierarchy.agda
+exit 0
+agx-ir hir v2
+module ch02_core_language.ex12_sort_hierarchy [bytes=350, own=3, checked=3]
+
+fn @ch02_core_language.ex12_sort_hierarchy.small : Set[@lsuc @lzero] {
+  return Set[@lzero]
+}
+
+fn @ch02_core_language.ex12_sort_hierarchy.large : Set[@lsuc (@lsuc @lzero)] {
+  return Set[@lsuc @lzero]
+}
+
+fn @ch02_core_language.ex12_sort_hierarchy.polymorphic : Setω[0] {
+  return (ℓ : @Level) → Set[%0]
+}

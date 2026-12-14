@@ -1,0 +1,31 @@
+== features/ch50_foreign_function_interface/ex15_foreign_under_safe.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..260
+    comment/pragma 0..22 "{-# OPTIONS --safe #-}"
+    space/newline 22..23 "\n"
+    comment/line_comment 23..66 "-- feature: foreign-function-interface/safe"
+    space/newline 66..67 "\n"
+    comment/line_comment 67..84 "-- expect: accept"
+    space/newline 84..85 "\n"
+    text/keyword 85..91 "module"
+    space/whitespace 91..92 " "
+    text/name 92..123 "ch50_foreign_function_interface"
+    text/dot 123..124 "."
+    text/name 124..147 "ex15_foreign_under_safe"
+    space/whitespace 147..148 " "
+    text/keyword 148..153 "where"
+    space/newline 153..154 "\n"
+    space/newline 154..155 "\n"
+    comment/line_comment 155..220 "-- A FOREIGN pragma only adds backend code, and --safe allows it."
+    space/newline 220..221 "\n"
+    space/newline 221..222 "\n"
+    comment/pragma 222..259 "{-# FOREIGN GHC import Data.Maybe #-}"
+    space/newline 259..260 "\n"
+concrete
+  preamble
+    pragma anchor 0..22
+  module_header
+    name/ident 92..147
+  pragma anchor 222..259

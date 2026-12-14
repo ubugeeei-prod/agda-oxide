@@ -1,0 +1,140 @@
+== features/ch24_copatterns/ex05_projection_out_of_scope.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..423
+    comment/line_comment 0..28 "-- feature: copatterns/scope"
+    space/newline 28..29 "\n"
+    comment/line_comment 29..46 "-- expect: reject"
+    space/newline 46..47 "\n"
+    comment/line_comment 47..111 "-- agda-error: Could not parse the left-hand side start enum-Nat"
+    space/newline 111..112 "\n"
+    comment/line_comment 112..168 "-- The fields must be in scope to be used as copatterns."
+    space/newline 168..169 "\n"
+    text/keyword 169..175 "module"
+    space/whitespace 175..176 " "
+    text/name 176..191 "ch24_copatterns"
+    text/dot 191..192 "."
+    text/name 192..220 "ex05_projection_out_of_scope"
+    space/whitespace 220..221 " "
+    text/keyword 221..226 "where"
+    space/newline 226..227 "\n"
+    space/newline 227..228 "\n"
+    text/keyword 228..232 "open"
+    space/whitespace 232..233 " "
+    text/keyword 233..239 "import"
+    space/whitespace 239..240 " "
+    text/name 240..244 "Agda"
+    text/dot 244..245 "."
+    text/name 245..252 "Builtin"
+    text/dot 252..253 "."
+    text/name 253..256 "Nat"
+    space/newline 256..257 "\n"
+    space/newline 257..258 "\n"
+    text/keyword 258..264 "record"
+    space/whitespace 264..265 " "
+    text/name 265..276 "Enumeration"
+    space/whitespace 276..277 " "
+    text/left_paren 277..278 "("
+    text/name 278..279 "A"
+    space/whitespace 279..280 " "
+    text/colon 280..281 ":"
+    space/whitespace 281..282 " "
+    text/name 282..285 "Set"
+    text/right_paren 285..286 ")"
+    space/whitespace 286..287 " "
+    text/colon 287..288 ":"
+    space/whitespace 288..289 " "
+    text/name 289..292 "Set"
+    space/whitespace 292..293 " "
+    text/keyword 293..298 "where"
+    space/newline 298..299 "\n"
+    space/whitespace 299..301 "  "
+    text/keyword 301..306 "field"
+    space/newline 306..307 "\n"
+    space/whitespace 307..311 "    "
+    text/name 311..316 "start"
+    space/whitespace 316..320 "    "
+    text/colon 320..321 ":"
+    space/whitespace 321..322 " "
+    text/name 322..323 "A"
+    space/newline 323..324 "\n"
+    space/whitespace 324..328 "    "
+    text/name 328..335 "forward"
+    space/whitespace 335..337 "  "
+    text/colon 337..338 ":"
+    space/whitespace 338..339 " "
+    text/name 339..340 "A"
+    space/whitespace 340..341 " "
+    text/arrow 341..344 "\xe2\x86\x92"
+    space/whitespace 344..345 " "
+    text/name 345..346 "A"
+    space/newline 346..347 "\n"
+    space/newline 347..348 "\n"
+    text/name 348..356 "enum-Nat"
+    space/whitespace 356..357 " "
+    text/colon 357..358 ":"
+    space/whitespace 358..359 " "
+    text/name 359..370 "Enumeration"
+    space/whitespace 370..371 " "
+    text/name 371..374 "Nat"
+    space/newline 374..375 "\n"
+    text/name 375..380 "start"
+    space/whitespace 380..383 "   "
+    text/name 383..391 "enum-Nat"
+    space/whitespace 391..392 " "
+    text/equals 392..393 "="
+    space/whitespace 393..394 " "
+    text/decimal 394..395 "0"
+    space/newline 395..396 "\n"
+    text/name 396..403 "forward"
+    space/whitespace 403..404 " "
+    text/name 404..412 "enum-Nat"
+    space/whitespace 412..413 " "
+    text/name 413..414 "n"
+    space/whitespace 414..415 " "
+    text/equals 415..416 "="
+    space/whitespace 416..417 " "
+    text/name 417..420 "suc"
+    space/whitespace 420..421 " "
+    text/name 421..422 "n"
+    space/newline 422..423 "\n"
+concrete
+  module_header
+    name/ident 176..220
+  open_import anchor 228..232
+    module/ident 240..256
+  record anchor 258..264
+    name 265..276
+    binding explicit
+      name 278..279
+      type/ident 282..285
+    type/ident 289..292
+    record_body
+      block field anchor 301..306
+        signature explicit anchor 311..316
+          name 311..316
+          type/ident 322..323
+        signature explicit anchor 328..335
+          name 328..335
+          type/arrow 339..346
+            domain/ident 339..340
+            codomain/ident 345..346
+  signature explicit anchor 348..356
+    name 348..356
+    type/raw_app 359..374
+      argument/ident 359..370
+      argument/ident 371..374
+  clause anchor 375..380
+    lhs/raw_app 375..391
+      argument/ident 375..380
+      argument/ident 383..391
+    rhs/literal 394..395
+  clause anchor 396..403
+    lhs/raw_app 396..414
+      argument/ident 396..403
+      argument/ident 404..412
+      argument/ident 413..414
+    rhs/raw_app 417..422
+      argument/ident 417..420
+      argument/ident 421..422

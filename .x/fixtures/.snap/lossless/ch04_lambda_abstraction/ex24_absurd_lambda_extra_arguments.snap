@@ -1,0 +1,157 @@
+== features/ch04_lambda_abstraction/ex24_absurd_lambda_extra_arguments.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..535
+    comment/line_comment 0..44 "-- feature: lambda_abstraction/absurd lambda"
+    space/newline 44..45 "\n"
+    comment/line_comment 45..62 "-- expect: accept"
+    space/newline 62..63 "\n"
+    comment/line_comment 63..149 "-- note: adapted from the Agda user manual (lambda-abstraction.lagda.rst), MIT license"
+    space/newline 149..150 "\n"
+    comment/line_comment 150..208 "-- note: Copyright (c) 2005-2025 remains with the authors."
+    space/newline 208..209 "\n"
+    text/keyword 209..215 "module"
+    space/whitespace 215..216 " "
+    text/name 216..239 "ch04_lambda_abstraction"
+    text/dot 239..240 "."
+    text/name 240..274 "ex24_absurd_lambda_extra_arguments"
+    space/whitespace 274..275 " "
+    text/keyword 275..280 "where"
+    space/newline 280..281 "\n"
+    space/newline 281..282 "\n"
+    comment/line_comment 282..339 "-- Ordinary binders may appear before the absurd pattern."
+    space/newline 339..340 "\n"
+    space/newline 340..341 "\n"
+    text/keyword 341..345 "open"
+    space/whitespace 345..346 " "
+    text/keyword 346..352 "import"
+    space/whitespace 352..353 " "
+    text/name 353..357 "Agda"
+    text/dot 357..358 "."
+    text/name 358..365 "Builtin"
+    text/dot 365..366 "."
+    text/name 366..374 "Equality"
+    space/newline 374..375 "\n"
+    text/keyword 375..379 "open"
+    space/whitespace 379..380 " "
+    text/keyword 380..386 "import"
+    space/whitespace 386..387 " "
+    text/name 387..391 "Agda"
+    text/dot 391..392 "."
+    text/name 392..399 "Builtin"
+    text/dot 399..400 "."
+    text/name 400..404 "List"
+    space/newline 404..405 "\n"
+    space/newline 405..406 "\n"
+    text/keyword 406..410 "data"
+    space/whitespace 410..411 " "
+    text/name 411..414 "\xe2\x8a\xa5"
+    space/whitespace 414..415 " "
+    text/colon 415..416 ":"
+    space/whitespace 416..417 " "
+    text/name 417..420 "Set"
+    space/whitespace 420..421 " "
+    text/keyword 421..426 "where"
+    space/newline 426..427 "\n"
+    space/newline 427..428 "\n"
+    text/name 428..443 "cons-is-not-nil"
+    space/whitespace 443..444 " "
+    text/colon 444..445 ":"
+    space/whitespace 445..446 " "
+    text/left_brace 446..447 "{"
+    text/name 447..448 "A"
+    space/whitespace 448..449 " "
+    text/colon 449..450 ":"
+    space/whitespace 450..451 " "
+    text/name 451..454 "Set"
+    text/right_brace 454..455 "}"
+    space/whitespace 455..456 " "
+    text/left_paren 456..457 "("
+    text/name 457..458 "x"
+    space/whitespace 458..459 " "
+    text/colon 459..460 ":"
+    space/whitespace 460..461 " "
+    text/name 461..462 "A"
+    text/right_paren 462..463 ")"
+    space/whitespace 463..464 " "
+    text/left_paren 464..465 "("
+    text/name 465..467 "xs"
+    space/whitespace 467..468 " "
+    text/colon 468..469 ":"
+    space/whitespace 469..470 " "
+    text/name 470..474 "List"
+    space/whitespace 474..475 " "
+    text/name 475..476 "A"
+    text/right_paren 476..477 ")"
+    space/whitespace 477..478 " "
+    text/arrow 478..481 "\xe2\x86\x92"
+    space/whitespace 481..482 " "
+    text/name 482..483 "x"
+    space/whitespace 483..484 " "
+    text/name 484..487 "\xe2\x88\xb7"
+    space/whitespace 487..488 " "
+    text/name 488..490 "xs"
+    space/whitespace 490..491 " "
+    text/name 491..494 "\xe2\x89\xa1"
+    space/whitespace 494..495 " "
+    text/name 495..497 "[]"
+    space/whitespace 497..498 " "
+    text/arrow 498..501 "\xe2\x86\x92"
+    space/whitespace 501..502 " "
+    text/name 502..505 "\xe2\x8a\xa5"
+    space/newline 505..506 "\n"
+    text/name 506..521 "cons-is-not-nil"
+    space/whitespace 521..522 " "
+    text/equals 522..523 "="
+    space/whitespace 523..524 " "
+    text/lambda 524..526 "\xce\xbb"
+    space/whitespace 526..527 " "
+    text/name 527..528 "x"
+    space/whitespace 528..529 " "
+    text/name 529..531 "xs"
+    space/whitespace 531..532 " "
+    text/left_paren 532..533 "("
+    text/right_paren 533..534 ")"
+    space/newline 534..535 "\n"
+concrete
+  module_header
+    name/ident 216..274
+  open_import anchor 341..345
+    module/ident 353..374
+  open_import anchor 375..379
+    module/ident 387..404
+  data anchor 406..410
+    name 411..414
+    type/ident 417..420
+    constructors
+  signature explicit anchor 428..443
+    name 428..443
+    type/pi 446..505
+      binding implicit
+        name 447..448
+        type/ident 451..454
+      binding explicit
+        name 457..458
+        type/ident 461..462
+      binding explicit
+        name 465..467
+        type/raw_app 470..476
+          argument/ident 470..474
+          argument/ident 475..476
+      body/arrow 482..505
+        domain/raw_app 482..497
+          argument/ident 482..483
+          argument/ident 484..487
+          argument/ident 488..490
+          argument/ident 491..494
+          argument/ident 495..497
+        codomain/ident 502..505
+  clause anchor 506..521
+    lhs/ident 506..521
+    rhs/lambda 524..534
+      binding explicit
+        name 527..528
+      binding explicit
+        name 529..531
+      body/absurd_lambda explicit 532..534

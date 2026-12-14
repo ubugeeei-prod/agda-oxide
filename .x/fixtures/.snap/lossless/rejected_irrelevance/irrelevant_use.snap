@@ -1,0 +1,61 @@
+== rejected/irrelevance/irrelevant_use.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..159
+    comment/line_comment 0..69 "-- Pinned Agda 2.8.0 rejects this module with [VariableIsIrrelevant]."
+    space/newline 69..70 "\n"
+    space/newline 70..71 "\n"
+    text/keyword 71..77 "module"
+    space/whitespace 77..78 " "
+    text/name 78..92 "irrelevant_use"
+    space/whitespace 92..93 " "
+    text/keyword 93..98 "where"
+    space/newline 98..99 "\n"
+    space/newline 99..100 "\n"
+    text/keyword 100..104 "open"
+    space/whitespace 104..105 " "
+    text/keyword 105..111 "import"
+    space/whitespace 111..112 " "
+    text/name 112..116 "Agda"
+    text/dot 116..117 "."
+    text/name 117..124 "Builtin"
+    text/dot 124..125 "."
+    text/name 125..128 "Nat"
+    space/newline 128..129 "\n"
+    space/newline 129..130 "\n"
+    text/name 130..133 "use"
+    space/whitespace 133..134 " "
+    text/colon 134..135 ":"
+    space/whitespace 135..136 " "
+    text/dot 136..137 "."
+    text/name 137..140 "Nat"
+    space/whitespace 140..141 " "
+    text/arrow 141..144 "\xe2\x86\x92"
+    space/whitespace 144..145 " "
+    text/name 145..148 "Nat"
+    space/newline 148..149 "\n"
+    text/name 149..152 "use"
+    space/whitespace 152..153 " "
+    text/name 153..154 "n"
+    space/whitespace 154..155 " "
+    text/equals 155..156 "="
+    space/whitespace 156..157 " "
+    text/name 157..158 "n"
+    space/newline 158..159 "\n"
+concrete
+  module_header
+    name/ident 78..92
+  open_import anchor 100..104
+    module/ident 112..128
+  signature explicit anchor 130..133
+    name 130..133
+    type/arrow 136..148
+      domain/dot 136..140
+        body/ident 137..140
+      codomain/ident 145..148
+  clause anchor 149..152
+    lhs/raw_app 149..154
+      argument/ident 149..152
+      argument/ident 153..154
+    rhs/ident 157..158

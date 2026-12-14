@@ -1,0 +1,3 @@
+== features/ch33_safe_agda/ex25_compile_pragma.agda
+exit 1
+features/ch33_safe_agda/ex25_compile_pragma.agda:11:1: typing: [PragmaCompiled] COMPILE pragma not allowed in safe mode.

@@ -1,0 +1,184 @@
+== rejected/metas/successor_family.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..497
+    comment/line_comment 0..70 "-- Pinned Agda 2.8.0 rejects this module with [UnsolvedMetaVariables]."
+    space/newline 70..71 "\n"
+    space/newline 71..72 "\n"
+    text/keyword 72..78 "module"
+    space/whitespace 78..79 " "
+    text/name 79..95 "successor_family"
+    space/whitespace 95..96 " "
+    text/keyword 96..101 "where"
+    space/newline 101..102 "\n"
+    space/newline 102..103 "\n"
+    comment/line_comment 103..175 "-- The family F is applied to suc x, which a solution can match on. Both"
+    space/newline 175..176 "\n"
+    comment/line_comment 176..255 "-- the constant family and \xce\xbb { zero \xe2\x86\x92 \xe2\x8a\xa5 ; (suc _) \xe2\x86\x92 Nat } fit, so pinned"
+    space/newline 255..256 "\n"
+    comment/line_comment 256..288 "-- Agda 2.8.0 leaves F unsolved."
+    space/newline 288..289 "\n"
+    space/newline 289..290 "\n"
+    text/keyword 290..294 "open"
+    space/whitespace 294..295 " "
+    text/keyword 295..301 "import"
+    space/whitespace 301..302 " "
+    text/name 302..306 "Agda"
+    text/dot 306..307 "."
+    text/name 307..314 "Builtin"
+    text/dot 314..315 "."
+    text/name 315..318 "Nat"
+    space/whitespace 318..319 " "
+    text/keyword 319..324 "using"
+    space/whitespace 324..325 " "
+    text/left_paren 325..326 "("
+    text/name 326..329 "Nat"
+    text/semicolon 329..330 ";"
+    space/whitespace 330..331 " "
+    text/name 331..334 "suc"
+    text/right_paren 334..335 ")"
+    space/newline 335..336 "\n"
+    space/newline 336..337 "\n"
+    text/name 337..343 "family"
+    space/whitespace 343..344 " "
+    text/colon 344..345 ":"
+    space/whitespace 345..346 " "
+    text/left_paren 346..347 "("
+    text/name 347..348 "F"
+    space/whitespace 348..349 " "
+    text/colon 349..350 ":"
+    space/whitespace 350..351 " "
+    text/name 351..354 "Nat"
+    space/whitespace 354..355 " "
+    text/arrow 355..358 "\xe2\x86\x92"
+    space/whitespace 358..359 " "
+    text/name 359..362 "Set"
+    text/right_paren 362..363 ")"
+    space/whitespace 363..364 " "
+    text/arrow 364..367 "\xe2\x86\x92"
+    space/whitespace 367..368 " "
+    text/left_paren 368..369 "("
+    text/left_paren 369..370 "("
+    text/name 370..371 "x"
+    space/whitespace 371..372 " "
+    text/colon 372..373 ":"
+    space/whitespace 373..374 " "
+    text/name 374..377 "Nat"
+    text/right_paren 377..378 ")"
+    space/whitespace 378..379 " "
+    text/arrow 379..382 "\xe2\x86\x92"
+    space/whitespace 382..383 " "
+    text/name 383..384 "F"
+    space/whitespace 384..385 " "
+    text/left_paren 385..386 "("
+    text/name 386..389 "suc"
+    space/whitespace 389..390 " "
+    text/name 390..391 "x"
+    text/right_paren 391..392 ")"
+    text/right_paren 392..393 ")"
+    space/whitespace 393..394 " "
+    text/arrow 394..397 "\xe2\x86\x92"
+    space/whitespace 397..398 " "
+    text/name 398..401 "Set"
+    space/newline 401..402 "\n"
+    text/name 402..408 "family"
+    space/whitespace 408..409 " "
+    text/name 409..410 "F"
+    space/whitespace 410..411 " "
+    text/name 411..412 "g"
+    space/whitespace 412..413 " "
+    text/equals 413..414 "="
+    space/whitespace 414..415 " "
+    text/name 415..418 "Nat"
+    space/newline 418..419 "\n"
+    space/newline 419..420 "\n"
+    text/name 420..424 "pred"
+    space/whitespace 424..425 " "
+    text/colon 425..426 ":"
+    space/whitespace 426..427 " "
+    text/name 427..430 "Nat"
+    space/whitespace 430..431 " "
+    text/arrow 431..434 "\xe2\x86\x92"
+    space/whitespace 434..435 " "
+    text/name 435..438 "Nat"
+    space/newline 438..439 "\n"
+    text/name 439..443 "pred"
+    space/whitespace 443..444 " "
+    text/name 444..445 "n"
+    space/whitespace 445..446 " "
+    text/equals 446..447 "="
+    space/whitespace 447..448 " "
+    text/name 448..449 "n"
+    space/newline 449..450 "\n"
+    space/newline 450..451 "\n"
+    text/name 451..462 "open-family"
+    space/whitespace 462..463 " "
+    text/colon 463..464 ":"
+    space/whitespace 464..465 " "
+    text/name 465..468 "Set"
+    space/newline 468..469 "\n"
+    text/name 469..480 "open-family"
+    space/whitespace 480..481 " "
+    text/equals 481..482 "="
+    space/whitespace 482..483 " "
+    text/name 483..489 "family"
+    space/whitespace 489..490 " "
+    text/underscore 490..491 "_"
+    space/whitespace 491..492 " "
+    text/name 492..496 "pred"
+    space/newline 496..497 "\n"
+concrete
+  module_header
+    name/ident 79..95
+  open_import anchor 290..294
+    module/ident 302..318
+    using
+      name 326..329
+      name 331..334
+  signature explicit anchor 337..343
+    name 337..343
+    type/pi 346..401
+      binding explicit
+        name 347..348
+        type/arrow 351..362
+          domain/ident 351..354
+          codomain/ident 359..362
+      body/arrow 368..401
+        domain/paren 368..393
+          body/pi 369..392
+            binding explicit
+              name 370..371
+              type/ident 374..377
+            body/raw_app 383..392
+              argument/ident 383..384
+              argument/paren 385..392
+                body/raw_app 386..391
+                  argument/ident 386..389
+                  argument/ident 390..391
+        codomain/ident 398..401
+  clause anchor 402..408
+    lhs/raw_app 402..412
+      argument/ident 402..408
+      argument/ident 409..410
+      argument/ident 411..412
+    rhs/ident 415..418
+  signature explicit anchor 420..424
+    name 420..424
+    type/arrow 427..438
+      domain/ident 427..430
+      codomain/ident 435..438
+  clause anchor 439..443
+    lhs/raw_app 439..445
+      argument/ident 439..443
+      argument/ident 444..445
+    rhs/ident 448..449
+  signature explicit anchor 451..462
+    name 451..462
+    type/ident 465..468
+  clause anchor 469..480
+    lhs/ident 469..480
+    rhs/raw_app 483..496
+      argument/ident 483..489
+      argument/underscore 490..491
+      argument/ident 492..496

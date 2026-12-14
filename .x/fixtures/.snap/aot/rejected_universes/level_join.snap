@@ -1,0 +1,3 @@
+== rejected/universes/level_join.agda
+exit 1
+rejected/universes/level_join.agda:8:16: typing: Set (a ⊔ b) !=< Set a

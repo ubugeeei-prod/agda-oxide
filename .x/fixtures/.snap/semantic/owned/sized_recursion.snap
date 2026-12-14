@@ -1,0 +1,450 @@
+== sized_recursion.agda
+exit 0
+agx-ir hir v2
+module sized_recursion [bytes=3834, own=60, checked=66]
+
+fn @Agda.Builtin.Size.SizeUniv : Setω[0] {
+  constant = SizeUniv
+}
+
+axiom @Agda.Builtin.Size.Size : SizeUniv
+
+axiom @"Agda.Builtin.Size.Size<_" : (_ : @Agda.Builtin.Size.Size) → SizeUniv
+
+axiom @"Agda.Builtin.Size.↑_" : (_ : @Agda.Builtin.Size.Size) → @Agda.Builtin.Size.Size
+
+axiom @Agda.Builtin.Size.∞ : @Agda.Builtin.Size.Size
+
+axiom @Agda.Builtin.Size._⊔ˢ_ : (_ : @Agda.Builtin.Size.Size) → (_ : @Agda.Builtin.Size.Size) → @Agda.Builtin.Size.Size
+
+record @sized_recursion.⊤ : Set[@lzero] [params=0, indices=0, eta=true, defined=true] {
+  constructors [#sized_recursion.⊤.constructor]
+}
+
+ctor #sized_recursion.⊤.constructor : @sized_recursion.⊤ [data=@sized_recursion.⊤, ordinal=0, params=0, fields=0]
+
+data @sized_recursion.parameter-bound.Nat : (i : @Agda.Builtin.Size.Size) → Set[@lzero] [params=1, indices=0, eta=false, defined=true] {
+  constructors [#sized_recursion.parameter-bound.zero, #sized_recursion.parameter-bound.suc]
+  positive [false]
+}
+
+ctor #sized_recursion.parameter-bound.zero : {i : @Agda.Builtin.Size.Size} → @sized_recursion.parameter-bound.Nat %0 [data=@sized_recursion.parameter-bound.Nat, ordinal=0, params=1, fields=0]
+
+ctor #sized_recursion.parameter-bound.suc : {i : @Agda.Builtin.Size.Size} → (j : @"Agda.Builtin.Size.Size<_" %0) → (_ : @sized_recursion.parameter-bound.Nat %0) → @sized_recursion.parameter-bound.Nat %2 [data=@sized_recursion.parameter-bound.Nat, ordinal=1, params=1, fields=2]
+
+axiom @sized_recursion.parameter-bound.sub : (i : ?0) → (_ : @sized_recursion.parameter-bound.Nat %0) → (_ : @sized_recursion.parameter-bound.Nat @Agda.Builtin.Size.∞) → @sized_recursion.parameter-bound.Nat %2
+
+fn @sized_recursion.parameter-bound.div : (i : ?1) → (_ : @sized_recursion.parameter-bound.Nat %0) → (_ : @sized_recursion.parameter-bound.Nat @Agda.Builtin.Size.∞) → @sized_recursion.parameter-bound.Nat %2 {
+  bind
+  bind
+  split $1 : @sized_recursion.parameter-bound.Nat {
+    | #sized_recursion.parameter-bound.zero [ordinal=0, fields=0] → {
+      bind
+      return #sized_recursion.parameter-bound.zero
+    }
+    | #sized_recursion.parameter-bound.suc [ordinal=1, fields=2] → {
+      bind = %1
+      bind = %1
+      bind
+      return #sized_recursion.parameter-bound.suc %2 (@sized_recursion.parameter-bound.div %2 (@sized_recursion.parameter-bound.sub %2 %1 %0) %0)
+    }
+  }
+}
+
+data @sized_recursion.index-bound.Nat : (_ : @Agda.Builtin.Size.Size) → Set[@lzero] [params=0, indices=1, eta=false, defined=true] {
+  constructors [#sized_recursion.index-bound.zero, #sized_recursion.index-bound.suc]
+}
+
+ctor #sized_recursion.index-bound.zero : {i : @Agda.Builtin.Size.Size} → @sized_recursion.index-bound.Nat %0 [data=@sized_recursion.index-bound.Nat, ordinal=0, params=0, fields=1]
+
+ctor #sized_recursion.index-bound.suc : {i : @Agda.Builtin.Size.Size} → (j : @"Agda.Builtin.Size.Size<_" %0) → (_ : @sized_recursion.index-bound.Nat %0) → @sized_recursion.index-bound.Nat %2 [data=@sized_recursion.index-bound.Nat, ordinal=1, params=0, fields=3]
+
+axiom @sized_recursion.index-bound.sub : {i : ?2} → (_ : @sized_recursion.index-bound.Nat %0) → (_ : @sized_recursion.index-bound.Nat @Agda.Builtin.Size.∞) → @sized_recursion.index-bound.Nat %2
+
+fn @sized_recursion.index-bound.div : {i : ?3} → (_ : @sized_recursion.index-bound.Nat %0) → (_ : @sized_recursion.index-bound.Nat @Agda.Builtin.Size.∞) → @sized_recursion.index-bound.Nat %2 {
+  bind
+  bind
+  split $1 : @sized_recursion.index-bound.Nat {
+    | #sized_recursion.index-bound.zero [ordinal=0, fields=1] → {
+      bind = %2
+      bind
+      return #sized_recursion.index-bound.zero (?4 %4 %0)
+    }
+    | #sized_recursion.index-bound.suc [ordinal=1, fields=3] → {
+      bind = %4
+      bind = %2
+      bind = %2
+      bind
+      return #sized_recursion.index-bound.suc (?5 %8 %5 %4 %0) %2 (@sized_recursion.index-bound.div (?6 %8 %5 %4 %0) (@sized_recursion.index-bound.sub (?7 %8 %5 %4 %0) %1 %0) %0)
+    }
+  }
+}
+
+fn @sized_recursion.index-bound.div′ : (i : ?8) → (_ : @sized_recursion.index-bound.Nat %0) → (_ : @sized_recursion.index-bound.Nat @Agda.Builtin.Size.∞) → @sized_recursion.index-bound.Nat %2 {
+  bind
+  bind
+  split $1 : @sized_recursion.index-bound.Nat {
+    | #sized_recursion.index-bound.zero [ordinal=0, fields=1] → {
+      bind = %2
+      bind
+      return #sized_recursion.index-bound.zero (?9 %4 %0)
+    }
+    | #sized_recursion.index-bound.suc [ordinal=1, fields=3] → {
+      bind = %4
+      bind = %2
+      bind = %2
+      bind
+      return #sized_recursion.index-bound.suc (?10 %8 %5 %4 %0) %2 (@sized_recursion.index-bound.div′ %2 (@sized_recursion.index-bound.sub (?11 %8 %5 %4 %0) %1 %0) %0)
+    }
+  }
+}
+
+data @sized_recursion.successor-index.Nat : (_ : @Agda.Builtin.Size.Size) → Set[@lzero] [params=0, indices=1, eta=false, defined=true] {
+  constructors [#sized_recursion.successor-index.zero, #sized_recursion.successor-index.suc]
+}
+
+ctor #sized_recursion.successor-index.zero : {i : @Agda.Builtin.Size.Size} → @sized_recursion.successor-index.Nat (@"Agda.Builtin.Size.↑_" %0) [data=@sized_recursion.successor-index.Nat, ordinal=0, params=0, fields=1]
+
+ctor #sized_recursion.successor-index.suc : {i : @Agda.Builtin.Size.Size} → (_ : @sized_recursion.successor-index.Nat %0) → @sized_recursion.successor-index.Nat (@"Agda.Builtin.Size.↑_" %1) [data=@sized_recursion.successor-index.Nat, ordinal=1, params=0, fields=2]
+
+axiom @sized_recursion.successor-index.sub : {i : ?12} → (_ : @sized_recursion.successor-index.Nat %0) → (_ : @sized_recursion.successor-index.Nat @Agda.Builtin.Size.∞) → @sized_recursion.successor-index.Nat %2
+
+fn @sized_recursion.successor-index.div : {i : ?13} → (_ : @sized_recursion.successor-index.Nat %0) → (_ : @sized_recursion.successor-index.Nat @Agda.Builtin.Size.∞) → @sized_recursion.successor-index.Nat %2 {
+  bind
+  bind
+  split $1 : @sized_recursion.successor-index.Nat {
+    | #sized_recursion.successor-index.zero [ordinal=0, fields=1] → {
+      bind = %0
+      bind
+      return #sized_recursion.successor-index.zero (?14 %2 %0)
+    }
+    | #sized_recursion.successor-index.suc [ordinal=1, fields=2] → {
+      bind = %1
+      bind = %1
+      bind
+      return #sized_recursion.successor-index.suc (?15 %4 %3 %0) (@sized_recursion.successor-index.div (?16 %4 %3 %0) (@sized_recursion.successor-index.sub (?17 %4 %3 %0) %1 %0) %0)
+    }
+  }
+}
+
+axiom @sized_recursion.successor-bound.any : (i : ?18) → @sized_recursion.successor-index.Nat %0
+
+record @sized_recursion.successor-bound.S : (i : @Agda.Builtin.Size.Size) → Set[@lzero] [params=1, indices=0, eta=false, defined=true] {
+  constructors [#sized_recursion.successor-bound.S.constructor]
+  projections [@sized_recursion.successor-bound.S.force]
+  irrelevant [false]
+  positive [false]
+}
+
+ctor #sized_recursion.successor-bound.S.constructor : {i : @Agda.Builtin.Size.Size} → (force : {j : @"Agda.Builtin.Size.Size<_" %0} → @sized_recursion.successor-bound.S %0) → @sized_recursion.successor-bound.S %1 [data=@sized_recursion.successor-bound.S, ordinal=0, params=1, fields=1]
+
+fn @sized_recursion.successor-bound.S.force : {i : @Agda.Builtin.Size.Size} → (r : @sized_recursion.successor-bound.S %0) → {j : @"Agda.Builtin.Size.Size<_" %1} → @sized_recursion.successor-bound.S %0 {
+  bind
+  bind
+  return %0 .[@sized_recursion.successor-bound.S.force, 0]
+}
+
+fn @sized_recursion.successor-bound.f : (i : ?19) → (_ : @sized_recursion.successor-index.Nat %0) → @sized_recursion.successor-bound.S %1 {
+  bind
+  bind
+  copattern @sized_recursion.successor-bound.S [@sized_recursion.successor-bound.f-force]
+}
+
+fn @sized_recursion.successor-bound.f-force : (i : @Agda.Builtin.Size.Size) → (_ : @sized_recursion.successor-index.Nat %0) → {j : @"Agda.Builtin.Size.Size<_" %1} → @sized_recursion.successor-bound.S %0 {
+  bind
+  bind
+  split $1 : @sized_recursion.successor-index.Nat {
+    | #sized_recursion.successor-index.zero [ordinal=0, fields=1] → {
+      bind = %0
+      bind
+      return @sized_recursion.successor-bound.f %0 (@sized_recursion.successor-bound.any %0)
+    }
+    | #sized_recursion.successor-index.suc [ordinal=1, fields=2] → {
+      bind = %1
+      bind = %1
+      bind
+      return @sized_recursion.successor-bound.f %2 %1
+    }
+  }
+}
+
+record @sized_recursion.inductive-record.Below : (i : @Agda.Builtin.Size.Size) → Set[@lzero] [params=1, indices=0, eta=false, defined=true] {
+  constructors [#sized_recursion.inductive-record.below]
+  projections [@sized_recursion.inductive-record.Below.j]
+  irrelevant [false]
+  positive [false]
+}
+
+ctor #sized_recursion.inductive-record.below : {i : @Agda.Builtin.Size.Size} → (j : @"Agda.Builtin.Size.Size<_" %0) → @sized_recursion.inductive-record.Below %1 [data=@sized_recursion.inductive-record.Below, ordinal=0, params=1, fields=1]
+
+fn @sized_recursion.inductive-record.Below.j : {i : @Agda.Builtin.Size.Size} → (r : @sized_recursion.inductive-record.Below %0) → @"Agda.Builtin.Size.Size<_" %1 {
+  bind
+  bind
+  return %0 .[@sized_recursion.inductive-record.Below.j, 0]
+}
+
+axiom @sized_recursion.inductive-record.any : (i : ?20) → @sized_recursion.inductive-record.Below %0
+
+fn @sized_recursion.inductive-record.f : (i : ?21) → (_ : @sized_recursion.inductive-record.Below %0) → @sized_recursion.⊤ {
+  bind
+  bind
+  split $1 : @sized_recursion.inductive-record.Below {
+    | #sized_recursion.inductive-record.below [ordinal=0, fields=1] → {
+      bind = %0
+      return @sized_recursion.inductive-record.f %0 (@sized_recursion.inductive-record.any %0)
+    }
+  }
+}
+
+data @sized_recursion.inductive-record.Below′ : (i : @Agda.Builtin.Size.Size) → Set[@lzero] [params=1, indices=0, eta=false, defined=true] {
+  constructors [#sized_recursion.inductive-record.below′]
+  positive [false]
+}
+
+ctor #sized_recursion.inductive-record.below′ : {i : @Agda.Builtin.Size.Size} → (j : @"Agda.Builtin.Size.Size<_" %0) → @sized_recursion.inductive-record.Below′ %1 [data=@sized_recursion.inductive-record.Below′, ordinal=0, params=1, fields=1]
+
+axiom @sized_recursion.inductive-record.any′ : (i : ?22) → @sized_recursion.inductive-record.Below′ %0
+
+fn @sized_recursion.inductive-record.g : (i : ?23) → (_ : @sized_recursion.inductive-record.Below′ %0) → @sized_recursion.⊤ {
+  bind
+  bind
+  split $1 : @sized_recursion.inductive-record.Below′ {
+    | #sized_recursion.inductive-record.below′ [ordinal=0, fields=1] → {
+      bind = %0
+      return @sized_recursion.inductive-record.g %0 (@sized_recursion.inductive-record.any′ %0)
+    }
+  }
+}
+
+record @sized_recursion.coinductive-projection.Thunk : (F : (_ : @Agda.Builtin.Size.Size) → Set[@lzero]) → (i : @Agda.Builtin.Size.Size) → Set[@lzero] [params=2, indices=0, eta=false, defined=true] {
+  constructors [#sized_recursion.coinductive-projection.Thunk.constructor]
+  projections [@sized_recursion.coinductive-projection.Thunk.force]
+  irrelevant [false]
+  positive [true, false]
+}
+
+ctor #sized_recursion.coinductive-projection.Thunk.constructor : {F : (_ : @Agda.Builtin.Size.Size) → Set[@lzero]} → {i : @Agda.Builtin.Size.Size} → (force : {j : @"Agda.Builtin.Size.Size<_" %0} → %2 %0) → @sized_recursion.coinductive-projection.Thunk %2 %1 [data=@sized_recursion.coinductive-projection.Thunk, ordinal=0, params=2, fields=1]
+
+fn @sized_recursion.coinductive-projection.Thunk.force : {F : (_ : @Agda.Builtin.Size.Size) → Set[@lzero]} → {i : @Agda.Builtin.Size.Size} → (r : @sized_recursion.coinductive-projection.Thunk %1 %0) → {j : @"Agda.Builtin.Size.Size<_" %1} → %3 %0 {
+  bind
+  bind
+  bind
+  return %0 .[@sized_recursion.coinductive-projection.Thunk.force, 0]
+}
+
+data @sized_recursion.coinductive-projection.Conat : (i : @Agda.Builtin.Size.Size) → Set[@lzero] [params=1, indices=0, eta=false, defined=true] {
+  constructors [#sized_recursion.coinductive-projection.zero, #sized_recursion.coinductive-projection.suc]
+  positive [false]
+}
+
+ctor #sized_recursion.coinductive-projection.zero : {i : @Agda.Builtin.Size.Size} → @sized_recursion.coinductive-projection.Conat %0 [data=@sized_recursion.coinductive-projection.Conat, ordinal=0, params=1, fields=0]
+
+ctor #sized_recursion.coinductive-projection.suc : {i : @Agda.Builtin.Size.Size} → (_ : @sized_recursion.coinductive-projection.Thunk @sized_recursion.coinductive-projection.Conat %0) → @sized_recursion.coinductive-projection.Conat %1 [data=@sized_recursion.coinductive-projection.Conat, ordinal=1, params=1, fields=1]
+
+fn @sized_recursion.coinductive-projection.infinity : {i : ?24} → @sized_recursion.coinductive-projection.Conat %0 {
+  bind
+  return #sized_recursion.coinductive-projection.suc (@"sized_recursion.coinductive-projection.λ-1" %0)
+}
+
+fn @"sized_recursion.coinductive-projection.λ-1" : {i : @Agda.Builtin.Size.Size} → @sized_recursion.coinductive-projection.Thunk @sized_recursion.coinductive-projection.Conat %0 {
+  bind
+  copattern @sized_recursion.coinductive-projection.Thunk [@"sized_recursion.coinductive-projection.λ-1-force"]
+}
+
+fn @"sized_recursion.coinductive-projection.λ-1-force" : {i : @Agda.Builtin.Size.Size} → {j : @"Agda.Builtin.Size.Size<_" %0} → @sized_recursion.coinductive-projection.Conat %0 {
+  bind
+  bind
+  return @sized_recursion.coinductive-projection.infinity (?25 %1 %0)
+}
+
+data @sized_recursion.coinductive-projection.Delay : (A : Set[@lzero]) → (i : @Agda.Builtin.Size.Size) → Set[@lzero] [params=2, indices=0, eta=false, defined=true] {
+  constructors [#sized_recursion.coinductive-projection.now, #sized_recursion.coinductive-projection.later]
+  positive [true, false]
+}
+
+ctor #sized_recursion.coinductive-projection.now : {A : Set[@lzero]} → {i : @Agda.Builtin.Size.Size} → (_ : %1) → @sized_recursion.coinductive-projection.Delay %2 %1 [data=@sized_recursion.coinductive-projection.Delay, ordinal=0, params=2, fields=1]
+
+ctor #sized_recursion.coinductive-projection.later : {A : Set[@lzero]} → {i : @Agda.Builtin.Size.Size} → (_ : @sized_recursion.coinductive-projection.Thunk (@sized_recursion.coinductive-projection.Delay %1) %0) → @sized_recursion.coinductive-projection.Delay %2 %1 [data=@sized_recursion.coinductive-projection.Delay, ordinal=1, params=2, fields=1]
+
+fn @sized_recursion.coinductive-projection.map : {A : ?26} → {B : ?27 %0} → {i : ?28 %1 %0} → (_ : (_ : %2) → %2) → (_ : @sized_recursion.coinductive-projection.Delay %3 %1) → @sized_recursion.coinductive-projection.Delay %3 %2 {
+  bind
+  bind
+  bind
+  bind
+  bind
+  split $4 : @sized_recursion.coinductive-projection.Delay {
+    | #sized_recursion.coinductive-projection.now [ordinal=0, fields=1] → {
+      bind = %0
+      return #sized_recursion.coinductive-projection.now (%3 %0)
+    }
+    | #sized_recursion.coinductive-projection.later [ordinal=1, fields=1] → {
+      bind = %0
+      return #sized_recursion.coinductive-projection.later (@"sized_recursion.coinductive-projection.λ-2" %6 %5 %4 %3 %2 %1 %0)
+    }
+  }
+}
+
+fn @"sized_recursion.coinductive-projection.λ-2" : {A : Set[@lzero]} → {B : Set[@lzero]} → {i : @Agda.Builtin.Size.Size} → (f : (_ : %2) → %2) → (_ : @sized_recursion.coinductive-projection.Delay %3 %1) → (_ : @sized_recursion.coinductive-projection.Thunk (@sized_recursion.coinductive-projection.Delay %4) %2) → (d : @sized_recursion.coinductive-projection.Thunk (@sized_recursion.coinductive-projection.Delay %5) %3) → @sized_recursion.coinductive-projection.Thunk (@sized_recursion.coinductive-projection.Delay %5) %4 {
+  bind
+  bind
+  bind
+  bind
+  bind
+  bind
+  bind
+  copattern @sized_recursion.coinductive-projection.Thunk [@"sized_recursion.coinductive-projection.λ-2-force"]
+}
+
+fn @"sized_recursion.coinductive-projection.λ-2-force" : {A : Set[@lzero]} → {B : Set[@lzero]} → {i : @Agda.Builtin.Size.Size} → (f : (_ : %2) → %2) → (_ : @sized_recursion.coinductive-projection.Delay %3 %1) → (_ : @sized_recursion.coinductive-projection.Thunk (@sized_recursion.coinductive-projection.Delay %4) %2) → (d : @sized_recursion.coinductive-projection.Thunk (@sized_recursion.coinductive-projection.Delay %5) %3) → {j : @"Agda.Builtin.Size.Size<_" %4} → @sized_recursion.coinductive-projection.Delay %6 %0 {
+  bind
+  bind
+  bind
+  bind
+  bind
+  bind
+  bind
+  bind
+  return @sized_recursion.coinductive-projection.map (?29 %7 %6 %5 %4 %2 %0) (?30 %7 %6 %5 %4 %2 %0) (?31 %7 %6 %5 %4 %2 %0) %4 (%1 .[@sized_recursion.coinductive-projection.Thunk.force, 0] (?32 %7 %6 %5 %4 %2 %0))
+}
+
+record @sized_recursion.coinductive-projection.S : (i : @Agda.Builtin.Size.Size) → Set[@lzero] [params=1, indices=0, eta=false, defined=true] {
+  constructors [#sized_recursion.coinductive-projection.S.constructor]
+  projections [@sized_recursion.coinductive-projection.S.next]
+  irrelevant [false]
+  positive [false]
+}
+
+ctor #sized_recursion.coinductive-projection.S.constructor : {i : @Agda.Builtin.Size.Size} → (next : (k : @"Agda.Builtin.Size.Size<_" %0) → @sized_recursion.coinductive-projection.S %0) → @sized_recursion.coinductive-projection.S %1 [data=@sized_recursion.coinductive-projection.S, ordinal=0, params=1, fields=1]
+
+fn @sized_recursion.coinductive-projection.S.next : {i : @Agda.Builtin.Size.Size} → (r : @sized_recursion.coinductive-projection.S %0) → (k : @"Agda.Builtin.Size.Size<_" %1) → @sized_recursion.coinductive-projection.S %0 {
+  bind
+  bind
+  return %0 .[@sized_recursion.coinductive-projection.S.next, 0]
+}
+
+fn @sized_recursion.coinductive-projection.unfold : (i : ?33) → (j : @"Agda.Builtin.Size.Size<_" %0) → @sized_recursion.coinductive-projection.S %0 {
+  bind
+  bind
+  copattern @sized_recursion.coinductive-projection.S [@sized_recursion.coinductive-projection.unfold-next]
+}
+
+fn @sized_recursion.coinductive-projection.unfold-next : (i : @Agda.Builtin.Size.Size) → (j : @"Agda.Builtin.Size.Size<_" %0) → (k : @"Agda.Builtin.Size.Size<_" %0) → @sized_recursion.coinductive-projection.S %0 {
+  bind
+  bind
+  return @sized_recursion.coinductive-projection.unfold %0
+}
+
+data @sized_recursion.coinductive-projection.D : (_ : @Agda.Builtin.Size.Size) → Set[@lzero] [params=0, indices=1, eta=false, defined=true] {
+  constructors [#sized_recursion.coinductive-projection.d]
+}
+
+ctor #sized_recursion.coinductive-projection.d : {i : @Agda.Builtin.Size.Size} → @sized_recursion.coinductive-projection.D %0 [data=@sized_recursion.coinductive-projection.D, ordinal=0, params=0, fields=1]
+
+record @sized_recursion.coinductive-projection.T : (i : @Agda.Builtin.Size.Size) → Set[@lzero] [params=1, indices=0, eta=false, defined=true] {
+  constructors [#sized_recursion.coinductive-projection.T.constructor]
+  projections [@sized_recursion.coinductive-projection.T.step]
+  irrelevant [false]
+  positive [false]
+}
+
+ctor #sized_recursion.coinductive-projection.T.constructor : {i : @Agda.Builtin.Size.Size} → (step : {j : @"Agda.Builtin.Size.Size<_" %0} → @sized_recursion.coinductive-projection.T %0) → @sized_recursion.coinductive-projection.T %1 [data=@sized_recursion.coinductive-projection.T, ordinal=0, params=1, fields=1]
+
+fn @sized_recursion.coinductive-projection.T.step : {i : @Agda.Builtin.Size.Size} → (r : @sized_recursion.coinductive-projection.T %0) → {j : @"Agda.Builtin.Size.Size<_" %1} → @sized_recursion.coinductive-projection.T %0 {
+  bind
+  bind
+  return %0 .[@sized_recursion.coinductive-projection.T.step, 0]
+}
+
+fn @sized_recursion.coinductive-projection.walk : (i : ?34) → (_ : @sized_recursion.coinductive-projection.D %0) → @sized_recursion.coinductive-projection.T %1 {
+  bind
+  bind
+  copattern @sized_recursion.coinductive-projection.T [@sized_recursion.coinductive-projection.walk-step]
+}
+
+fn @sized_recursion.coinductive-projection.walk-step : (i : @Agda.Builtin.Size.Size) → (_ : @sized_recursion.coinductive-projection.D %0) → {j : @"Agda.Builtin.Size.Size<_" %1} → @sized_recursion.coinductive-projection.T %0 {
+  bind
+  bind
+  split $1 : @sized_recursion.coinductive-projection.D {
+    | #sized_recursion.coinductive-projection.d [ordinal=0, fields=1] → {
+      bind = %2
+      bind
+      return @sized_recursion.coinductive-projection.walk %0 (#sized_recursion.coinductive-projection.d (?35 %4 %0))
+    }
+  }
+}
+
+?0 [token=114, frozen=false, kept=false] = @Agda.Builtin.Size.Size
+
+?1 [token=142, frozen=false, kept=false] = @Agda.Builtin.Size.Size
+
+?2 [token=302, frozen=false, kept=false] = @Agda.Builtin.Size.Size
+
+?3 [token=332, frozen=false, kept=false] = @Agda.Builtin.Size.Size
+
+?4 [token=362, frozen=false, kept=false] = λ (x) → ⟨λ (x) → %1 | []⟩
+
+?5 [token=379, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → @"Agda.Builtin.Size.↑_" %2 | []⟩
+
+?6 [token=384, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → %2 | []⟩
+
+?7 [token=387, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → %2 | []⟩
+
+?8 [token=405, frozen=false, kept=false] = @Agda.Builtin.Size.Size
+
+?9 [token=436, frozen=false, kept=false] = λ (x) → ⟨λ (x) → %1 | []⟩
+
+?10 [token=460, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → @"Agda.Builtin.Size.↑_" %2 | []⟩
+
+?11 [token=470, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → %2 | []⟩
+
+?12 [token=564, frozen=false, kept=false] = @Agda.Builtin.Size.Size
+
+?13 [token=594, frozen=false, kept=false] = @Agda.Builtin.Size.Size
+
+?14 [token=624, frozen=false, kept=false] = λ (x) → ⟨λ (x) → %1 | []⟩
+
+?15 [token=639, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → %2 | []⟩
+
+?16 [token=642, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → %2 | []⟩
+
+?17 [token=645, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → %2 | []⟩
+
+?18 [token=694, frozen=false, kept=false] = @Agda.Builtin.Size.Size
+
+?19 [token=763, frozen=false, kept=false] = @Agda.Builtin.Size.Size
+
+?20 [token=913, frozen=false, kept=false] = @Agda.Builtin.Size.Size
+
+?21 [token=929, frozen=false, kept=false] = @Agda.Builtin.Size.Size
+
+?22 [token=1016, frozen=false, kept=false] = @Agda.Builtin.Size.Size
+
+?23 [token=1032, frozen=false, kept=false] = @Agda.Builtin.Size.Size
+
+?24 [token=1197, frozen=false, kept=false] = @Agda.Builtin.Size.Size
+
+?25 [token=1222, frozen=false, kept=false] = λ (x) → ⟨λ (x) → %0 | []⟩
+
+?26 [token=1299, frozen=false, kept=false] = Set[?36]
+
+?27 [token=1301, frozen=false, kept=false] = λ (x) → ⟨Set[?37 %0] | []⟩
+
+?28 [token=1303, frozen=false, kept=false] = λ (x) → ⟨λ (x) → @Agda.Builtin.Size.Size | []⟩
+
+?29 [token=1377, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → λ (x) → λ (x) → %5 | []⟩
+
+?30 [token=1377, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → λ (x) → λ (x) → %4 | []⟩
+
+?31 [token=1377, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → λ (x) → λ (x) → %0 | []⟩
+
+?32 [token=1382, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → λ (x) → λ (x) → %0 | []⟩
+
+?33 [token=1447, frozen=false, kept=false] = @Agda.Builtin.Size.Size
+
+?34 [token=1577, frozen=false, kept=false] = @Agda.Builtin.Size.Size
+
+?35 [token=1609, frozen=false, kept=false] = λ (x) → ⟨λ (x) → %0 | []⟩
+
+?36 [token=1309, frozen=false, kept=false] = level[0]
+
+?37 [token=1313, frozen=false, kept=false] = λ (x) → ⟨@lzero | []⟩

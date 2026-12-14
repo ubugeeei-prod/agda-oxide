@@ -1,0 +1,159 @@
+== features/ch11_mutualrecursion/ex05_forward_declared_datatype.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..522
+    comment/line_comment 0..47 "-- feature: mutualrecursion/forward declaration"
+    space/newline 47..48 "\n"
+    comment/line_comment 48..65 "-- expect: accept"
+    space/newline 65..66 "\n"
+    comment/line_comment 66..150 "-- note: adapted from the Agda user manual (mutual-recursion.lagda.rst), MIT license"
+    space/newline 150..151 "\n"
+    comment/line_comment 151..209 "-- note: Copyright (c) 2005-2025 remains with the authors."
+    space/newline 209..210 "\n"
+    text/keyword 210..216 "module"
+    space/whitespace 216..217 " "
+    text/name 217..237 "ch11_mutualrecursion"
+    text/dot 237..238 "."
+    text/name 238..268 "ex05_forward_declared_datatype"
+    space/whitespace 268..269 " "
+    text/keyword 269..274 "where"
+    space/newline 274..275 "\n"
+    space/newline 275..276 "\n"
+    comment/line_comment 276..345 "-- A datatype is declared without `where` and defined later without a"
+    space/newline 345..346 "\n"
+    comment/line_comment 346..364 "-- type signature."
+    space/newline 364..365 "\n"
+    space/newline 365..366 "\n"
+    text/keyword 366..370 "open"
+    space/whitespace 370..371 " "
+    text/keyword 371..377 "import"
+    space/whitespace 377..378 " "
+    text/name 378..382 "Agda"
+    text/dot 382..383 "."
+    text/name 383..390 "Builtin"
+    text/dot 390..391 "."
+    text/name 391..394 "Nat"
+    space/newline 394..395 "\n"
+    space/newline 395..396 "\n"
+    text/keyword 396..400 "data"
+    space/whitespace 400..401 " "
+    text/name 401..404 "Vec"
+    space/whitespace 404..405 " "
+    text/left_paren 405..406 "("
+    text/name 406..407 "A"
+    space/whitespace 407..408 " "
+    text/colon 408..409 ":"
+    space/whitespace 409..410 " "
+    text/name 410..413 "Set"
+    text/right_paren 413..414 ")"
+    space/whitespace 414..415 " "
+    text/colon 415..416 ":"
+    space/whitespace 416..417 " "
+    text/name 417..420 "Nat"
+    space/whitespace 420..421 " "
+    text/arrow 421..424 "\xe2\x86\x92"
+    space/whitespace 424..425 " "
+    text/name 425..428 "Set"
+    space/newline 428..429 "\n"
+    space/newline 429..430 "\n"
+    text/keyword 430..434 "data"
+    space/whitespace 434..435 " "
+    text/name 435..438 "Vec"
+    space/whitespace 438..439 " "
+    text/name 439..440 "A"
+    space/whitespace 440..441 " "
+    text/keyword 441..446 "where"
+    space/newline 446..447 "\n"
+    space/whitespace 447..449 "  "
+    text/name 449..451 "[]"
+    space/whitespace 451..454 "   "
+    text/colon 454..455 ":"
+    space/whitespace 455..456 " "
+    text/name 456..459 "Vec"
+    space/whitespace 459..460 " "
+    text/name 460..461 "A"
+    space/whitespace 461..462 " "
+    text/name 462..466 "zero"
+    space/newline 466..467 "\n"
+    space/whitespace 467..469 "  "
+    text/name 469..473 "_::_"
+    space/whitespace 473..474 " "
+    text/colon 474..475 ":"
+    space/whitespace 475..476 " "
+    text/left_brace 476..477 "{"
+    text/name 477..478 "n"
+    space/whitespace 478..479 " "
+    text/colon 479..480 ":"
+    space/whitespace 480..481 " "
+    text/name 481..484 "Nat"
+    text/right_brace 484..485 "}"
+    space/whitespace 485..486 " "
+    text/arrow 486..489 "\xe2\x86\x92"
+    space/whitespace 489..490 " "
+    text/name 490..491 "A"
+    space/whitespace 491..492 " "
+    text/arrow 492..495 "\xe2\x86\x92"
+    space/whitespace 495..496 " "
+    text/name 496..499 "Vec"
+    space/whitespace 499..500 " "
+    text/name 500..501 "A"
+    space/whitespace 501..502 " "
+    text/name 502..503 "n"
+    space/whitespace 503..504 " "
+    text/arrow 504..507 "\xe2\x86\x92"
+    space/whitespace 507..508 " "
+    text/name 508..511 "Vec"
+    space/whitespace 511..512 " "
+    text/name 512..513 "A"
+    space/whitespace 513..514 " "
+    text/left_paren 514..515 "("
+    text/name 515..518 "suc"
+    space/whitespace 518..519 " "
+    text/name 519..520 "n"
+    text/right_paren 520..521 ")"
+    space/newline 521..522 "\n"
+concrete
+  module_header
+    name/ident 217..268
+  open_import anchor 366..370
+    module/ident 378..394
+  data anchor 396..400
+    name 401..404
+    binding explicit
+      name 406..407
+      type/ident 410..413
+    type/arrow 417..428
+      domain/ident 417..420
+      codomain/ident 425..428
+  data anchor 430..434
+    name 435..438
+    binding explicit
+      name 439..440
+    constructors
+      signature explicit anchor 449..451
+        name 449..451
+        type/raw_app 456..466
+          argument/ident 456..459
+          argument/ident 460..461
+          argument/ident 462..466
+      signature explicit anchor 469..473
+        name 469..473
+        type/pi 476..521
+          binding implicit
+            name 477..478
+            type/ident 481..484
+          body/arrow 490..521
+            domain/ident 490..491
+            codomain/arrow 496..521
+              domain/raw_app 496..503
+                argument/ident 496..499
+                argument/ident 500..501
+                argument/ident 502..503
+              codomain/raw_app 508..521
+                argument/ident 508..511
+                argument/ident 512..513
+                argument/paren 514..521
+                  body/raw_app 515..520
+                    argument/ident 515..518
+                    argument/ident 519..520

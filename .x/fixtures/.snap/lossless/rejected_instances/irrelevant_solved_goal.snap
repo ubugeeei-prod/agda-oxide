@@ -1,0 +1,249 @@
+== rejected/instances/irrelevant_solved_goal.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..628
+    comment/line_comment 0..61 "-- Pinned Agda 2.8.0 rejects this module with [UnequalTerms]:"
+    space/newline 61..62 "\n"
+    comment/line_comment 62..86 "-- i2 != i1 of type C 0."
+    space/newline 86..87 "\n"
+    space/newline 87..88 "\n"
+    comment/pragma 88..122 "{-# OPTIONS --safe --without-K #-}"
+    space/newline 122..123 "\n"
+    space/newline 123..124 "\n"
+    text/keyword 124..130 "module"
+    space/whitespace 130..131 " "
+    text/name 131..153 "irrelevant_solved_goal"
+    space/whitespace 153..154 " "
+    text/keyword 154..159 "where"
+    space/newline 159..160 "\n"
+    space/newline 160..161 "\n"
+    comment/line_comment 161..232 "-- Conversion solves the irrelevant instance argument of [foo] with the"
+    space/newline 232..233 "\n"
+    comment/line_comment 233..307 "-- witness [i2] of [b]'s type. Instance search still runs, takes the first"
+    space/newline 307..308 "\n"
+    comment/line_comment 308..377 "-- candidate [i1] for the irrelevant goal, and compares it with [i2]."
+    space/newline 377..378 "\n"
+    space/newline 378..379 "\n"
+    text/keyword 379..383 "open"
+    space/whitespace 383..384 " "
+    text/keyword 384..390 "import"
+    space/whitespace 390..391 " "
+    text/name 391..395 "Agda"
+    text/dot 395..396 "."
+    text/name 396..403 "Builtin"
+    text/dot 403..404 "."
+    text/name 404..407 "Nat"
+    space/whitespace 407..408 " "
+    text/keyword 408..413 "using"
+    space/whitespace 413..414 " "
+    text/left_paren 414..415 "("
+    text/name 415..418 "Nat"
+    text/right_paren 418..419 ")"
+    space/newline 419..420 "\n"
+    space/newline 420..421 "\n"
+    text/keyword 421..427 "record"
+    space/whitespace 427..428 " "
+    text/name 428..431 "Box"
+    space/whitespace 431..432 " "
+    text/left_paren 432..433 "("
+    text/name 433..434 "A"
+    space/whitespace 434..435 " "
+    text/colon 435..436 ":"
+    space/whitespace 436..437 " "
+    text/name 437..440 "Set"
+    text/right_paren 440..441 ")"
+    space/whitespace 441..442 " "
+    text/dot 442..443 "."
+    text/left_paren 443..444 "("
+    text/name 444..445 "x"
+    space/whitespace 445..446 " "
+    text/colon 446..447 ":"
+    space/whitespace 447..448 " "
+    text/name 448..449 "A"
+    text/right_paren 449..450 ")"
+    space/whitespace 450..451 " "
+    text/colon 451..452 ":"
+    space/whitespace 452..453 " "
+    text/name 453..456 "Set"
+    space/whitespace 456..457 " "
+    text/keyword 457..462 "where"
+    space/newline 462..463 "\n"
+    space/whitespace 463..465 "  "
+    text/keyword 465..476 "constructor"
+    space/whitespace 476..477 " "
+    text/name 477..480 "box"
+    space/newline 480..481 "\n"
+    space/newline 481..482 "\n"
+    text/keyword 482..486 "data"
+    space/whitespace 486..487 " "
+    text/name 487..488 "C"
+    space/whitespace 488..489 " "
+    text/colon 489..490 ":"
+    space/whitespace 490..491 " "
+    text/name 491..494 "Nat"
+    space/whitespace 494..495 " "
+    text/arrow 495..498 "\xe2\x86\x92"
+    space/whitespace 498..499 " "
+    text/name 499..502 "Set"
+    space/whitespace 502..503 " "
+    text/keyword 503..508 "where"
+    space/newline 508..509 "\n"
+    space/whitespace 509..511 "  "
+    text/keyword 511..519 "instance"
+    space/whitespace 519..520 " "
+    text/name 520..522 "i1"
+    space/whitespace 522..523 " "
+    text/name 523..525 "i2"
+    space/whitespace 525..526 " "
+    text/colon 526..527 ":"
+    space/whitespace 527..528 " "
+    text/name 528..529 "C"
+    space/whitespace 529..530 " "
+    text/decimal 530..531 "0"
+    space/newline 531..532 "\n"
+    space/newline 532..533 "\n"
+    text/name 533..536 "foo"
+    space/whitespace 536..537 " "
+    text/colon 537..538 ":"
+    space/whitespace 538..539 " "
+    text/dot 539..540 "."
+    text/left_brace 540..541 "{"
+    text/left_brace 541..542 "{"
+    text/name 542..543 "c"
+    space/whitespace 543..544 " "
+    text/colon 544..545 ":"
+    space/whitespace 545..546 " "
+    text/name 546..547 "C"
+    space/whitespace 547..548 " "
+    text/decimal 548..549 "0"
+    text/right_brace 549..550 "}"
+    text/right_brace 550..551 "}"
+    space/whitespace 551..552 " "
+    text/arrow 552..555 "\xe2\x86\x92"
+    space/whitespace 555..556 " "
+    text/name 556..559 "Box"
+    space/whitespace 559..560 " "
+    text/left_paren 560..561 "("
+    text/name 561..562 "C"
+    space/whitespace 562..563 " "
+    text/decimal 563..564 "0"
+    text/right_paren 564..565 ")"
+    space/whitespace 565..566 " "
+    text/name 566..567 "c"
+    space/whitespace 567..568 " "
+    text/arrow 568..571 "\xe2\x86\x92"
+    space/whitespace 571..572 " "
+    text/name 572..575 "Nat"
+    space/newline 575..576 "\n"
+    text/name 576..579 "foo"
+    space/whitespace 579..580 " "
+    text/underscore 580..581 "_"
+    space/whitespace 581..582 " "
+    text/equals 582..583 "="
+    space/whitespace 583..584 " "
+    text/decimal 584..585 "0"
+    space/newline 585..586 "\n"
+    space/newline 586..587 "\n"
+    text/name 587..590 "bar"
+    space/whitespace 590..591 " "
+    text/colon 591..592 ":"
+    space/whitespace 592..593 " "
+    text/name 593..596 "Box"
+    space/whitespace 596..597 " "
+    text/left_paren 597..598 "("
+    text/name 598..599 "C"
+    space/whitespace 599..600 " "
+    text/decimal 600..601 "0"
+    text/right_paren 601..602 ")"
+    space/whitespace 602..603 " "
+    text/name 603..605 "i2"
+    space/whitespace 605..606 " "
+    text/arrow 606..609 "\xe2\x86\x92"
+    space/whitespace 609..610 " "
+    text/name 610..613 "Nat"
+    space/newline 613..614 "\n"
+    text/name 614..617 "bar"
+    space/whitespace 617..618 " "
+    text/name 618..619 "b"
+    space/whitespace 619..620 " "
+    text/equals 620..621 "="
+    space/whitespace 621..622 " "
+    text/name 622..625 "foo"
+    space/whitespace 625..626 " "
+    text/name 626..627 "b"
+    space/newline 627..628 "\n"
+concrete
+  preamble
+    pragma anchor 88..122
+  module_header
+    name/ident 131..153
+  open_import anchor 379..383
+    module/ident 391..407
+    using
+      name 415..418
+  record anchor 421..427
+    name 428..431
+    binding explicit
+      name 433..434
+      type/ident 437..440
+    binding explicit irrelevant
+      name 444..445
+      type/ident 448..449
+    type/ident 453..456
+    record_body
+      record_constructor anchor 465..476
+        name 477..480
+  data anchor 482..486
+    name 487..488
+    type/arrow 491..502
+      domain/ident 491..494
+      codomain/ident 499..502
+    constructors
+      block instance anchor 511..519
+        signature explicit anchor 520..522
+          name 520..522
+          name 523..525
+          type/raw_app 528..531
+            argument/ident 528..529
+            argument/literal 530..531
+  signature explicit anchor 533..536
+    name 533..536
+    type/pi 539..575
+      binding instance irrelevant
+        name 542..543
+        type/raw_app 546..549
+          argument/ident 546..547
+          argument/literal 548..549
+      body/arrow 556..575
+        domain/raw_app 556..567
+          argument/ident 556..559
+          argument/paren 560..565
+            body/raw_app 561..564
+              argument/ident 561..562
+              argument/literal 563..564
+          argument/ident 566..567
+        codomain/ident 572..575
+  clause anchor 576..579
+    lhs/raw_app 576..581
+      argument/ident 576..579
+      argument/underscore 580..581
+    rhs/literal 584..585
+  signature explicit anchor 587..590
+    name 587..590
+    type/arrow 593..613
+      domain/raw_app 593..605
+        argument/ident 593..596
+        argument/paren 597..602
+          body/raw_app 598..601
+            argument/ident 598..599
+            argument/literal 600..601
+        argument/ident 603..605
+      codomain/ident 610..613
+  clause anchor 614..617
+    lhs/raw_app 614..619
+      argument/ident 614..617
+      argument/ident 618..619
+    rhs/raw_app 622..627
+      argument/ident 622..625
+      argument/ident 626..627

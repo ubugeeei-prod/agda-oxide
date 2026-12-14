@@ -1,0 +1,221 @@
+== rejected/metas/enumerated_input_guess.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..479
+    comment/line_comment 0..70 "-- Pinned Agda 2.8.0 rejects this module with [UnsolvedMetaVariables]."
+    space/newline 70..71 "\n"
+    space/newline 71..72 "\n"
+    text/keyword 72..78 "module"
+    space/whitespace 78..79 " "
+    text/name 79..101 "enumerated_input_guess"
+    space/whitespace 101..102 " "
+    text/keyword 102..107 "where"
+    space/newline 107..108 "\n"
+    space/newline 108..109 "\n"
+    comment/line_comment 109..181 "-- Only the input t makes F return V z, but both clauses of F return the"
+    space/newline 181..182 "\n"
+    comment/line_comment 182..249 "-- same head V, so upstream does not invert F. It does not try each"
+    space/newline 249..250 "\n"
+    comment/line_comment 250..304 "-- inhabitant of B either, so the hole stays unsolved."
+    space/newline 304..305 "\n"
+    space/newline 305..306 "\n"
+    text/keyword 306..310 "data"
+    space/whitespace 310..311 " "
+    text/name 311..312 "B"
+    space/whitespace 312..313 " "
+    text/colon 313..314 ":"
+    space/whitespace 314..315 " "
+    text/name 315..318 "Set"
+    space/whitespace 318..319 " "
+    text/keyword 319..324 "where"
+    space/newline 324..325 "\n"
+    space/whitespace 325..327 "  "
+    text/name 327..328 "t"
+    space/whitespace 328..329 " "
+    text/name 329..330 "f"
+    space/whitespace 330..331 " "
+    text/colon 331..332 ":"
+    space/whitespace 332..333 " "
+    text/name 333..334 "B"
+    space/newline 334..335 "\n"
+    space/newline 335..336 "\n"
+    text/keyword 336..340 "data"
+    space/whitespace 340..341 " "
+    text/name 341..342 "N"
+    space/whitespace 342..343 " "
+    text/colon 343..344 ":"
+    space/whitespace 344..345 " "
+    text/name 345..348 "Set"
+    space/whitespace 348..349 " "
+    text/keyword 349..354 "where"
+    space/newline 354..355 "\n"
+    space/whitespace 355..357 "  "
+    text/name 357..358 "z"
+    space/whitespace 358..359 " "
+    text/colon 359..360 ":"
+    space/whitespace 360..361 " "
+    text/name 361..362 "N"
+    space/newline 362..363 "\n"
+    space/whitespace 363..365 "  "
+    text/name 365..366 "s"
+    space/whitespace 366..367 " "
+    text/colon 367..368 ":"
+    space/whitespace 368..369 " "
+    text/name 369..370 "N"
+    space/whitespace 370..371 " "
+    text/arrow 371..374 "\xe2\x86\x92"
+    space/whitespace 374..375 " "
+    text/name 375..376 "N"
+    space/newline 376..377 "\n"
+    space/newline 377..378 "\n"
+    text/keyword 378..382 "data"
+    space/whitespace 382..383 " "
+    text/name 383..384 "V"
+    space/whitespace 384..385 " "
+    text/colon 385..386 ":"
+    space/whitespace 386..387 " "
+    text/name 387..388 "N"
+    space/whitespace 388..389 " "
+    text/arrow 389..392 "\xe2\x86\x92"
+    space/whitespace 392..393 " "
+    text/name 393..396 "Set"
+    space/whitespace 396..397 " "
+    text/keyword 397..402 "where"
+    space/newline 402..403 "\n"
+    space/whitespace 403..405 "  "
+    text/name 405..406 "v"
+    space/whitespace 406..407 " "
+    text/colon 407..408 ":"
+    space/whitespace 408..409 " "
+    text/forall 409..412 "\xe2\x88\x80"
+    space/whitespace 412..413 " "
+    text/name 413..414 "n"
+    space/whitespace 414..415 " "
+    text/arrow 415..418 "\xe2\x86\x92"
+    space/whitespace 418..419 " "
+    text/name 419..420 "V"
+    space/whitespace 420..421 " "
+    text/name 421..422 "n"
+    space/newline 422..423 "\n"
+    space/newline 423..424 "\n"
+    text/name 424..425 "F"
+    space/whitespace 425..426 " "
+    text/colon 426..427 ":"
+    space/whitespace 427..428 " "
+    text/name 428..429 "B"
+    space/whitespace 429..430 " "
+    text/arrow 430..433 "\xe2\x86\x92"
+    space/whitespace 433..434 " "
+    text/name 434..437 "Set"
+    space/newline 437..438 "\n"
+    text/name 438..439 "F"
+    space/whitespace 439..440 " "
+    text/name 440..441 "t"
+    space/whitespace 441..442 " "
+    text/equals 442..443 "="
+    space/whitespace 443..444 " "
+    text/name 444..445 "V"
+    space/whitespace 445..446 " "
+    text/name 446..447 "z"
+    space/newline 447..448 "\n"
+    text/name 448..449 "F"
+    space/whitespace 449..450 " "
+    text/name 450..451 "f"
+    space/whitespace 451..452 " "
+    text/equals 452..453 "="
+    space/whitespace 453..454 " "
+    text/name 454..455 "V"
+    space/whitespace 455..456 " "
+    text/left_paren 456..457 "("
+    text/name 457..458 "s"
+    space/whitespace 458..459 " "
+    text/name 459..460 "z"
+    text/right_paren 460..461 ")"
+    space/newline 461..462 "\n"
+    space/newline 462..463 "\n"
+    text/name 463..464 "x"
+    space/whitespace 464..465 " "
+    text/colon 465..466 ":"
+    space/whitespace 466..467 " "
+    text/name 467..468 "F"
+    space/whitespace 468..469 " "
+    text/underscore 469..470 "_"
+    space/newline 470..471 "\n"
+    text/name 471..472 "x"
+    space/whitespace 472..473 " "
+    text/equals 473..474 "="
+    space/whitespace 474..475 " "
+    text/name 475..476 "v"
+    space/whitespace 476..477 " "
+    text/name 477..478 "z"
+    space/newline 478..479 "\n"
+concrete
+  module_header
+    name/ident 79..101
+  data anchor 306..310
+    name 311..312
+    type/ident 315..318
+    constructors
+      signature explicit anchor 327..328
+        name 327..328
+        name 329..330
+        type/ident 333..334
+  data anchor 336..340
+    name 341..342
+    type/ident 345..348
+    constructors
+      signature explicit anchor 357..358
+        name 357..358
+        type/ident 361..362
+      signature explicit anchor 365..366
+        name 365..366
+        type/arrow 369..376
+          domain/ident 369..370
+          codomain/ident 375..376
+  data anchor 378..382
+    name 383..384
+    type/arrow 387..396
+      domain/ident 387..388
+      codomain/ident 393..396
+    constructors
+      signature explicit anchor 405..406
+        name 405..406
+        type/pi 409..422
+          binding explicit
+            name 413..414
+          body/raw_app 419..422
+            argument/ident 419..420
+            argument/ident 421..422
+  signature explicit anchor 424..425
+    name 424..425
+    type/arrow 428..437
+      domain/ident 428..429
+      codomain/ident 434..437
+  clause anchor 438..439
+    lhs/raw_app 438..441
+      argument/ident 438..439
+      argument/ident 440..441
+    rhs/raw_app 444..447
+      argument/ident 444..445
+      argument/ident 446..447
+  clause anchor 448..449
+    lhs/raw_app 448..451
+      argument/ident 448..449
+      argument/ident 450..451
+    rhs/raw_app 454..461
+      argument/ident 454..455
+      argument/paren 456..461
+        body/raw_app 457..460
+          argument/ident 457..458
+          argument/ident 459..460
+  signature explicit anchor 463..464
+    name 463..464
+    type/raw_app 467..470
+      argument/ident 467..468
+      argument/underscore 469..470
+  clause anchor 471..472
+    lhs/ident 471..472
+    rhs/raw_app 475..478
+      argument/ident 475..476
+      argument/ident 477..478

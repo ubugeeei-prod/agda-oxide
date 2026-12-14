@@ -1,0 +1,3 @@
+== features/ch21_opaquedefinitions/ex07_nested_blocks.agda
+exit 1
+features/ch21_opaquedefinitions/ex07_nested_blocks.agda:1:1: native: expected a top-level main

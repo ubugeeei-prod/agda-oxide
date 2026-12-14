@@ -1,0 +1,65 @@
+== features/ch02_core_language/ex21_reject_not_strictly_positive.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..313
+    comment/line_comment 0..41 "-- feature: core_language/internal syntax"
+    space/newline 41..42 "\n"
+    comment/line_comment 42..59 "-- expect: reject"
+    space/newline 59..60 "\n"
+    comment/line_comment 60..123 "-- agda-error: Loop is not strictly positive, because it occurs"
+    space/newline 123..124 "\n"
+    text/keyword 124..130 "module"
+    space/whitespace 130..131 " "
+    text/name 131..149 "ch02_core_language"
+    text/dot 149..150 "."
+    text/name 150..183 "ex21_reject_not_strictly_positive"
+    space/whitespace 183..184 " "
+    text/keyword 184..189 "where"
+    space/newline 189..190 "\n"
+    space/newline 190..191 "\n"
+    comment/line_comment 191..255 "-- The safety checks include positivity checking for data types."
+    space/newline 255..256 "\n"
+    space/newline 256..257 "\n"
+    text/keyword 257..261 "data"
+    space/whitespace 261..262 " "
+    text/name 262..266 "Loop"
+    space/whitespace 266..267 " "
+    text/colon 267..268 ":"
+    space/whitespace 268..269 " "
+    text/name 269..272 "Set"
+    space/whitespace 272..273 " "
+    text/keyword 273..278 "where"
+    space/newline 278..279 "\n"
+    space/whitespace 279..281 "  "
+    text/name 281..285 "loop"
+    space/whitespace 285..286 " "
+    text/colon 286..287 ":"
+    space/whitespace 287..288 " "
+    text/left_paren 288..289 "("
+    text/name 289..293 "Loop"
+    space/whitespace 293..294 " "
+    text/arrow 294..297 "\xe2\x86\x92"
+    space/whitespace 297..298 " "
+    text/name 298..302 "Loop"
+    text/right_paren 302..303 ")"
+    space/whitespace 303..304 " "
+    text/arrow 304..307 "\xe2\x86\x92"
+    space/whitespace 307..308 " "
+    text/name 308..312 "Loop"
+    space/newline 312..313 "\n"
+concrete
+  module_header
+    name/ident 131..183
+  data anchor 257..261
+    name 262..266
+    type/ident 269..272
+    constructors
+      signature explicit anchor 281..285
+        name 281..285
+        type/arrow 288..312
+          domain/paren 288..303
+            body/arrow 289..302
+              domain/ident 289..293
+              codomain/ident 298..302
+          codomain/ident 308..312

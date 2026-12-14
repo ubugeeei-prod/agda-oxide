@@ -1,0 +1,29 @@
+== features/ch01_lexical_structure/ex21_pragmas.agda
+exit 0
+agx-ir hir v2
+module ch01_lexical_structure.ex21_pragmas [bytes=447, own=5, checked=5]
+
+data @ch01_lexical_structure.ex21_pragmas.ℕ : Set[@lzero] [params=0, indices=0, eta=false, defined=true] {
+  constructors [#ch01_lexical_structure.ex21_pragmas.zero, #ch01_lexical_structure.ex21_pragmas.suc]
+}
+
+ctor #ch01_lexical_structure.ex21_pragmas.zero : @ch01_lexical_structure.ex21_pragmas.ℕ [data=@ch01_lexical_structure.ex21_pragmas.ℕ, ordinal=0, params=0, fields=0]
+
+ctor #ch01_lexical_structure.ex21_pragmas.suc : (_ : @ch01_lexical_structure.ex21_pragmas.ℕ) → @ch01_lexical_structure.ex21_pragmas.ℕ [data=@ch01_lexical_structure.ex21_pragmas.ℕ, ordinal=1, params=0, fields=1]
+
+fn @ch01_lexical_structure.ex21_pragmas.two : @ch01_lexical_structure.ex21_pragmas.ℕ {
+  return 2
+}
+
+fn @ch01_lexical_structure.ex21_pragmas.double : (_ : @ch01_lexical_structure.ex21_pragmas.ℕ) → @ch01_lexical_structure.ex21_pragmas.ℕ {
+  bind
+  split $0 : @ch01_lexical_structure.ex21_pragmas.ℕ {
+    | #ch01_lexical_structure.ex21_pragmas.zero [ordinal=0, fields=0] → {
+      return #ch01_lexical_structure.ex21_pragmas.zero
+    }
+    | #ch01_lexical_structure.ex21_pragmas.suc [ordinal=1, fields=1] → {
+      bind = %0
+      return #ch01_lexical_structure.ex21_pragmas.suc (#ch01_lexical_structure.ex21_pragmas.suc (@ch01_lexical_structure.ex21_pragmas.double %0))
+    }
+  }
+}

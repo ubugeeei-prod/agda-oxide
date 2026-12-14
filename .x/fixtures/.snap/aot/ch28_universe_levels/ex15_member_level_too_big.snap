@@ -1,0 +1,3 @@
+== features/ch28_universe_levels/ex15_member_level_too_big.agda
+exit 1
+features/ch28_universe_levels/ex15_member_level_too_big.agda:9:1: typing: a field does not fit in the universe of its record

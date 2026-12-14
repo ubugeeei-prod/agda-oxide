@@ -1,0 +1,138 @@
+== rejected/universes/level_successor.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..249
+    comment/line_comment 0..61 "-- Pinned Agda 2.8.0 rejects this module with [UnequalSorts]."
+    space/newline 61..62 "\n"
+    space/newline 62..63 "\n"
+    text/keyword 63..69 "module"
+    space/whitespace 69..70 " "
+    text/name 70..85 "level_successor"
+    space/whitespace 85..86 " "
+    text/keyword 86..91 "where"
+    space/newline 91..92 "\n"
+    space/newline 92..93 "\n"
+    text/keyword 93..97 "open"
+    space/whitespace 97..98 " "
+    text/keyword 98..104 "import"
+    space/whitespace 104..105 " "
+    text/name 105..109 "Agda"
+    text/dot 109..110 "."
+    text/name 110..119 "Primitive"
+    space/newline 119..120 "\n"
+    space/newline 120..121 "\n"
+    text/name 121..125 "same"
+    space/whitespace 125..126 " "
+    text/colon 126..127 ":"
+    space/whitespace 127..128 " "
+    text/left_paren 128..129 "("
+    text/name 129..132 "\xe2\x84\x93"
+    space/whitespace 132..133 " "
+    text/colon 133..134 ":"
+    space/whitespace 134..135 " "
+    text/name 135..140 "Level"
+    text/right_paren 140..141 ")"
+    space/whitespace 141..142 " "
+    text/arrow 142..145 "\xe2\x86\x92"
+    space/whitespace 145..146 " "
+    text/name 146..149 "Set"
+    space/whitespace 149..150 " "
+    text/name 150..153 "\xe2\x84\x93"
+    space/whitespace 153..154 " "
+    text/arrow 154..157 "\xe2\x86\x92"
+    space/whitespace 157..158 " "
+    text/name 158..161 "Set"
+    space/whitespace 161..162 " "
+    text/left_paren 162..163 "("
+    text/name 163..167 "lsuc"
+    space/whitespace 167..168 " "
+    text/name 168..171 "\xe2\x84\x93"
+    text/right_paren 171..172 ")"
+    space/newline 172..173 "\n"
+    text/name 173..177 "same"
+    space/whitespace 177..178 " "
+    text/name 178..181 "\xe2\x84\x93"
+    space/whitespace 181..182 " "
+    text/name 182..183 "A"
+    space/whitespace 183..184 " "
+    text/equals 184..185 "="
+    space/whitespace 185..186 " "
+    text/name 186..189 "Set"
+    space/whitespace 189..190 " "
+    text/name 190..193 "\xe2\x84\x93"
+    space/newline 193..194 "\n"
+    space/newline 194..195 "\n"
+    text/name 195..200 "wrong"
+    space/whitespace 200..201 " "
+    text/colon 201..202 ":"
+    space/whitespace 202..203 " "
+    text/left_paren 203..204 "("
+    text/name 204..207 "\xe2\x84\x93"
+    space/whitespace 207..208 " "
+    text/colon 208..209 ":"
+    space/whitespace 209..210 " "
+    text/name 210..215 "Level"
+    text/right_paren 215..216 ")"
+    space/whitespace 216..217 " "
+    text/arrow 217..220 "\xe2\x86\x92"
+    space/whitespace 220..221 " "
+    text/name 221..224 "Set"
+    space/whitespace 224..225 " "
+    text/name 225..228 "\xe2\x84\x93"
+    space/newline 228..229 "\n"
+    text/name 229..234 "wrong"
+    space/whitespace 234..235 " "
+    text/name 235..238 "\xe2\x84\x93"
+    space/whitespace 238..239 " "
+    text/equals 239..240 "="
+    space/whitespace 240..241 " "
+    text/name 241..244 "Set"
+    space/whitespace 244..245 " "
+    text/name 245..248 "\xe2\x84\x93"
+    space/newline 248..249 "\n"
+concrete
+  module_header
+    name/ident 70..85
+  open_import anchor 93..97
+    module/ident 105..119
+  signature explicit anchor 121..125
+    name 121..125
+    type/pi 128..172
+      binding explicit
+        name 129..132
+        type/ident 135..140
+      body/arrow 146..172
+        domain/raw_app 146..153
+          argument/ident 146..149
+          argument/ident 150..153
+        codomain/raw_app 158..172
+          argument/ident 158..161
+          argument/paren 162..172
+            body/raw_app 163..171
+              argument/ident 163..167
+              argument/ident 168..171
+  clause anchor 173..177
+    lhs/raw_app 173..183
+      argument/ident 173..177
+      argument/ident 178..181
+      argument/ident 182..183
+    rhs/raw_app 186..193
+      argument/ident 186..189
+      argument/ident 190..193
+  signature explicit anchor 195..200
+    name 195..200
+    type/pi 203..228
+      binding explicit
+        name 204..207
+        type/ident 210..215
+      body/raw_app 221..228
+        argument/ident 221..224
+        argument/ident 225..228
+  clause anchor 229..234
+    lhs/raw_app 229..238
+      argument/ident 229..234
+      argument/ident 235..238
+    rhs/raw_app 241..248
+      argument/ident 241..244
+      argument/ident 245..248

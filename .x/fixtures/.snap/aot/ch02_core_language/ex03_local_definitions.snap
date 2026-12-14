@@ -1,0 +1,3 @@
+== features/ch02_core_language/ex03_local_definitions.agda
+exit 1
+features/ch02_core_language/ex03_local_definitions.agda:1:1: native: expected a top-level main

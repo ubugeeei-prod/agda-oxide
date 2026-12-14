@@ -1,0 +1,85 @@
+== features/ch07_function_definitions/ex23_useless_catchall_warning.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..439
+    comment/line_comment 0..57 "-- feature: function_definitions/exact split and CATCHALL"
+    space/newline 57..58 "\n"
+    comment/line_comment 58..75 "-- expect: accept"
+    space/newline 75..76 "\n"
+    comment/line_comment 76..151 "-- note: Agda 2.8.0 reports a UselessPragma warning but accepts the module."
+    space/newline 151..152 "\n"
+    text/keyword 152..158 "module"
+    space/whitespace 158..159 " "
+    text/name 159..184 "ch07_function_definitions"
+    text/dot 184..185 "."
+    text/name 185..214 "ex23_useless_catchall_warning"
+    space/whitespace 214..215 " "
+    text/keyword 215..220 "where"
+    space/newline 220..221 "\n"
+    space/newline 221..222 "\n"
+    comment/line_comment 222..290 "-- A CATCHALL pragma on a clause that holds definitionally anyway is"
+    space/newline 290..291 "\n"
+    comment/line_comment 291..334 "-- superfluous and only produces a warning."
+    space/newline 334..335 "\n"
+    space/newline 335..336 "\n"
+    text/keyword 336..340 "open"
+    space/whitespace 340..341 " "
+    text/keyword 341..347 "import"
+    space/whitespace 347..348 " "
+    text/name 348..352 "Agda"
+    text/dot 352..353 "."
+    text/name 353..360 "Builtin"
+    text/dot 360..361 "."
+    text/name 361..365 "Bool"
+    space/newline 365..366 "\n"
+    space/newline 366..367 "\n"
+    text/name 367..370 "not"
+    space/whitespace 370..371 " "
+    text/colon 371..372 ":"
+    space/whitespace 372..373 " "
+    text/name 373..377 "Bool"
+    space/whitespace 377..378 " "
+    text/arrow 378..381 "\xe2\x86\x92"
+    space/whitespace 381..382 " "
+    text/name 382..386 "Bool"
+    space/newline 386..387 "\n"
+    text/name 387..390 "not"
+    space/whitespace 390..391 " "
+    text/name 391..395 "true"
+    space/whitespace 395..397 "  "
+    text/equals 397..398 "="
+    space/whitespace 398..399 " "
+    text/name 399..404 "false"
+    space/newline 404..405 "\n"
+    comment/pragma 405..421 "{-# CATCHALL #-}"
+    space/newline 421..422 "\n"
+    text/name 422..425 "not"
+    space/whitespace 425..426 " "
+    text/name 426..431 "false"
+    space/whitespace 431..432 " "
+    text/equals 432..433 "="
+    space/whitespace 433..434 " "
+    text/name 434..438 "true"
+    space/newline 438..439 "\n"
+concrete
+  module_header
+    name/ident 159..214
+  open_import anchor 336..340
+    module/ident 348..365
+  signature explicit anchor 367..370
+    name 367..370
+    type/arrow 373..386
+      domain/ident 373..377
+      codomain/ident 382..386
+  clause anchor 387..390
+    lhs/raw_app 387..395
+      argument/ident 387..390
+      argument/ident 391..395
+    rhs/ident 399..404
+  pragma anchor 405..421
+  clause anchor 422..425
+    lhs/raw_app 422..431
+      argument/ident 422..425
+      argument/ident 426..431
+    rhs/ident 434..438

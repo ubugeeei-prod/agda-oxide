@@ -1,0 +1,3 @@
+== rejected/universes/level_unit_eta_atoms.agda
+exit 1
+rejected/universes/level_unit_eta_atoms.agda:10:9: typing: Set (f x ⊔ f tt) !=< Set (f tt ⊔ c)

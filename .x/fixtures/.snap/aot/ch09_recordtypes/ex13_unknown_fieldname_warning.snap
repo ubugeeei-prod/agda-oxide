@@ -1,0 +1,3 @@
+== features/ch09_recordtypes/ex13_unknown_fieldname_warning.agda
+exit 1
+features/ch09_recordtypes/ex13_unknown_fieldname_warning.agda:1:1: native: expected a top-level main

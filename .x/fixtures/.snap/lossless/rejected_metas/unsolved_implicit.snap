@@ -1,0 +1,96 @@
+== rejected/metas/unsolved_implicit.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..217
+    comment/line_comment 0..70 "-- Pinned Agda 2.8.0 rejects this module with [UnsolvedMetaVariables]."
+    space/newline 70..71 "\n"
+    space/newline 71..72 "\n"
+    text/keyword 72..78 "module"
+    space/whitespace 78..79 " "
+    text/name 79..96 "unsolved_implicit"
+    space/whitespace 96..97 " "
+    text/keyword 97..102 "where"
+    space/newline 102..103 "\n"
+    space/newline 103..104 "\n"
+    text/keyword 104..108 "open"
+    space/whitespace 108..109 " "
+    text/keyword 109..115 "import"
+    space/whitespace 115..116 " "
+    text/name 116..120 "Agda"
+    text/dot 120..121 "."
+    text/name 121..128 "Builtin"
+    text/dot 128..129 "."
+    text/name 129..132 "Nat"
+    space/newline 132..133 "\n"
+    space/newline 133..134 "\n"
+    text/name 134..139 "const"
+    space/whitespace 139..140 " "
+    text/colon 140..141 ":"
+    space/whitespace 141..142 " "
+    text/left_brace 142..143 "{"
+    text/name 143..144 "A"
+    space/whitespace 144..145 " "
+    text/colon 145..146 ":"
+    space/whitespace 146..147 " "
+    text/name 147..150 "Set"
+    text/right_brace 150..151 "}"
+    space/whitespace 151..152 " "
+    text/arrow 152..155 "\xe2\x86\x92"
+    space/whitespace 155..156 " "
+    text/name 156..159 "Nat"
+    space/whitespace 159..160 " "
+    text/arrow 160..163 "\xe2\x86\x92"
+    space/whitespace 163..164 " "
+    text/name 164..167 "Nat"
+    space/newline 167..168 "\n"
+    text/name 168..173 "const"
+    space/whitespace 173..174 " "
+    text/name 174..175 "n"
+    space/whitespace 175..176 " "
+    text/equals 176..177 "="
+    space/whitespace 177..178 " "
+    text/name 178..179 "n"
+    space/newline 179..180 "\n"
+    space/newline 180..181 "\n"
+    text/name 181..190 "ambiguous"
+    space/whitespace 190..191 " "
+    text/colon 191..192 ":"
+    space/whitespace 192..193 " "
+    text/name 193..196 "Nat"
+    space/newline 196..197 "\n"
+    text/name 197..206 "ambiguous"
+    space/whitespace 206..207 " "
+    text/equals 207..208 "="
+    space/whitespace 208..209 " "
+    text/name 209..214 "const"
+    space/whitespace 214..215 " "
+    text/decimal 215..216 "0"
+    space/newline 216..217 "\n"
+concrete
+  module_header
+    name/ident 79..96
+  open_import anchor 104..108
+    module/ident 116..132
+  signature explicit anchor 134..139
+    name 134..139
+    type/pi 142..167
+      binding implicit
+        name 143..144
+        type/ident 147..150
+      body/arrow 156..167
+        domain/ident 156..159
+        codomain/ident 164..167
+  clause anchor 168..173
+    lhs/raw_app 168..175
+      argument/ident 168..173
+      argument/ident 174..175
+    rhs/ident 178..179
+  signature explicit anchor 181..190
+    name 181..190
+    type/ident 193..196
+  clause anchor 197..206
+    lhs/ident 197..206
+    rhs/raw_app 209..216
+      argument/ident 209..214
+      argument/literal 215..216

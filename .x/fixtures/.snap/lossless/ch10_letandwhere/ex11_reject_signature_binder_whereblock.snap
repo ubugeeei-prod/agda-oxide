@@ -1,0 +1,197 @@
+== features/ch10_letandwhere/ex11_reject_signature_binder_whereblock.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..538
+    comment/line_comment 0..38 "-- feature: letandwhere/variable scope"
+    space/newline 38..39 "\n"
+    comment/line_comment 39..56 "-- expect: reject"
+    space/newline 56..57 "\n"
+    comment/line_comment 57..85 "-- agda-error: Not in scope:"
+    space/newline 85..86 "\n"
+    text/keyword 86..92 "module"
+    space/whitespace 92..93 " "
+    text/name 93..109 "ch10_letandwhere"
+    text/dot 109..110 "."
+    text/name 110..149 "ex11_reject_signature_binder_whereblock"
+    space/whitespace 149..150 " "
+    text/keyword 150..155 "where"
+    space/newline 155..156 "\n"
+    space/newline 156..157 "\n"
+    comment/line_comment 157..227 "-- Only the pattern variables of the parent clause are in scope in its"
+    space/newline 227..228 "\n"
+    comment/line_comment 228..297 "-- where-block. Without the binder `{A}`, the signature's `A` is not."
+    space/newline 297..298 "\n"
+    space/newline 298..299 "\n"
+    text/keyword 299..303 "open"
+    space/whitespace 303..304 " "
+    text/keyword 304..310 "import"
+    space/whitespace 310..311 " "
+    text/name 311..315 "Agda"
+    text/dot 315..316 "."
+    text/name 316..323 "Builtin"
+    text/dot 323..324 "."
+    text/name 324..328 "List"
+    space/newline 328..329 "\n"
+    space/newline 329..330 "\n"
+    text/name 330..337 "reverse"
+    space/whitespace 337..338 " "
+    text/colon 338..339 ":"
+    space/whitespace 339..340 " "
+    text/left_brace 340..341 "{"
+    text/name 341..342 "A"
+    space/whitespace 342..343 " "
+    text/colon 343..344 ":"
+    space/whitespace 344..345 " "
+    text/name 345..348 "Set"
+    text/right_brace 348..349 "}"
+    space/whitespace 349..350 " "
+    text/arrow 350..353 "\xe2\x86\x92"
+    space/whitespace 353..354 " "
+    text/name 354..358 "List"
+    space/whitespace 358..359 " "
+    text/name 359..360 "A"
+    space/whitespace 360..361 " "
+    text/arrow 361..364 "\xe2\x86\x92"
+    space/whitespace 364..365 " "
+    text/name 365..369 "List"
+    space/whitespace 369..370 " "
+    text/name 370..371 "A"
+    space/newline 371..372 "\n"
+    text/name 372..379 "reverse"
+    space/whitespace 379..380 " "
+    text/name 380..382 "xs"
+    space/whitespace 382..383 " "
+    text/equals 383..384 "="
+    space/whitespace 384..385 " "
+    text/name 385..395 "rev-append"
+    space/whitespace 395..396 " "
+    text/name 396..398 "xs"
+    space/whitespace 398..399 " "
+    text/name 399..401 "[]"
+    space/newline 401..402 "\n"
+    space/whitespace 402..404 "  "
+    text/keyword 404..409 "where"
+    space/newline 409..410 "\n"
+    space/whitespace 410..412 "  "
+    text/name 412..422 "rev-append"
+    space/whitespace 422..423 " "
+    text/colon 423..424 ":"
+    space/whitespace 424..425 " "
+    text/name 425..429 "List"
+    space/whitespace 429..430 " "
+    text/name 430..431 "A"
+    space/whitespace 431..432 " "
+    text/arrow 432..435 "\xe2\x86\x92"
+    space/whitespace 435..436 " "
+    text/name 436..440 "List"
+    space/whitespace 440..441 " "
+    text/name 441..442 "A"
+    space/whitespace 442..443 " "
+    text/arrow 443..446 "\xe2\x86\x92"
+    space/whitespace 446..447 " "
+    text/name 447..451 "List"
+    space/whitespace 451..452 " "
+    text/name 452..453 "A"
+    space/newline 453..454 "\n"
+    space/whitespace 454..456 "  "
+    text/name 456..466 "rev-append"
+    space/whitespace 466..467 " "
+    text/name 467..469 "[]"
+    space/whitespace 469..476 "       "
+    text/name 476..478 "ys"
+    space/whitespace 478..479 " "
+    text/equals 479..480 "="
+    space/whitespace 480..481 " "
+    text/name 481..483 "ys"
+    space/newline 483..484 "\n"
+    space/whitespace 484..486 "  "
+    text/name 486..496 "rev-append"
+    space/whitespace 496..497 " "
+    text/left_paren 497..498 "("
+    text/name 498..499 "x"
+    space/whitespace 499..500 " "
+    text/name 500..503 "\xe2\x88\xb7"
+    space/whitespace 503..504 " "
+    text/name 504..506 "xs"
+    text/right_paren 506..507 ")"
+    space/whitespace 507..508 " "
+    text/name 508..510 "ys"
+    space/whitespace 510..511 " "
+    text/equals 511..512 "="
+    space/whitespace 512..513 " "
+    text/name 513..523 "rev-append"
+    space/whitespace 523..524 " "
+    text/name 524..526 "xs"
+    space/whitespace 526..527 " "
+    text/left_paren 527..528 "("
+    text/name 528..529 "x"
+    space/whitespace 529..530 " "
+    text/name 530..533 "\xe2\x88\xb7"
+    space/whitespace 533..534 " "
+    text/name 534..536 "ys"
+    text/right_paren 536..537 ")"
+    space/newline 537..538 "\n"
+concrete
+  module_header
+    name/ident 93..149
+  open_import anchor 299..303
+    module/ident 311..328
+  signature explicit anchor 330..337
+    name 330..337
+    type/pi 340..371
+      binding implicit
+        name 341..342
+        type/ident 345..348
+      body/arrow 354..371
+        domain/raw_app 354..360
+          argument/ident 354..358
+          argument/ident 359..360
+        codomain/raw_app 365..371
+          argument/ident 365..369
+          argument/ident 370..371
+  clause anchor 372..379
+    lhs/raw_app 372..382
+      argument/ident 372..379
+      argument/ident 380..382
+    rhs/raw_app 385..401
+      argument/ident 385..395
+      argument/ident 396..398
+      argument/ident 399..401
+    where
+      signature explicit anchor 412..422
+        name 412..422
+        type/arrow 425..453
+          domain/raw_app 425..431
+            argument/ident 425..429
+            argument/ident 430..431
+          codomain/arrow 436..453
+            domain/raw_app 436..442
+              argument/ident 436..440
+              argument/ident 441..442
+            codomain/raw_app 447..453
+              argument/ident 447..451
+              argument/ident 452..453
+      clause anchor 456..466
+        lhs/raw_app 456..478
+          argument/ident 456..466
+          argument/ident 467..469
+          argument/ident 476..478
+        rhs/ident 481..483
+      clause anchor 486..496
+        lhs/raw_app 486..510
+          argument/ident 486..496
+          argument/paren 497..507
+            body/raw_app 498..506
+              argument/ident 498..499
+              argument/ident 500..503
+              argument/ident 504..506
+          argument/ident 508..510
+        rhs/raw_app 513..537
+          argument/ident 513..523
+          argument/ident 524..526
+          argument/paren 527..537
+            body/raw_app 528..536
+              argument/ident 528..529
+              argument/ident 530..533
+              argument/ident 534..536

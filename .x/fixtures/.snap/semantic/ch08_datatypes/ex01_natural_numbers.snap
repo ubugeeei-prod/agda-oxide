@@ -1,0 +1,16 @@
+== features/ch08_datatypes/ex01_natural_numbers.agda
+exit 0
+agx-ir hir v2
+module ch08_datatypes.ex01_natural_numbers [bytes=451, own=4, checked=4]
+
+data @ch08_datatypes.ex01_natural_numbers.Nat : Set[@lzero] [params=0, indices=0, eta=false, defined=true] {
+  constructors [#ch08_datatypes.ex01_natural_numbers.zero, #ch08_datatypes.ex01_natural_numbers.suc]
+}
+
+ctor #ch08_datatypes.ex01_natural_numbers.zero : @ch08_datatypes.ex01_natural_numbers.Nat [data=@ch08_datatypes.ex01_natural_numbers.Nat, ordinal=0, params=0, fields=0]
+
+ctor #ch08_datatypes.ex01_natural_numbers.suc : (_ : @ch08_datatypes.ex01_natural_numbers.Nat) → @ch08_datatypes.ex01_natural_numbers.Nat [data=@ch08_datatypes.ex01_natural_numbers.Nat, ordinal=1, params=0, fields=1]
+
+fn @ch08_datatypes.ex01_natural_numbers.three : @ch08_datatypes.ex01_natural_numbers.Nat {
+  return #ch08_datatypes.ex01_natural_numbers.suc (#ch08_datatypes.ex01_natural_numbers.suc (#ch08_datatypes.ex01_natural_numbers.suc #ch08_datatypes.ex01_natural_numbers.zero))
+}

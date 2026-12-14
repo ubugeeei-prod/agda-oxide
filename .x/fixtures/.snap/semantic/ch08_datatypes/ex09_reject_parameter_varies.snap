@@ -1,0 +1,3 @@
+== features/ch08_datatypes/ex09_reject_parameter_varies.agda
+exit 1
+features/ch08_datatypes/ex09_reject_parameter_varies.agda:13:13: typing: a constructor must target its datatype applied to the declared parameters

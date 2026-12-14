@@ -1,0 +1,92 @@
+== rejected/implicit/trailing_hidden_lambda.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..369
+    comment/line_comment 0..61 "-- Pinned Agda 2.8.0 rejects this module with [UnequalTerms]."
+    space/newline 61..62 "\n"
+    space/newline 62..63 "\n"
+    comment/pragma 63..97 "{-# OPTIONS --safe --without-K #-}"
+    space/newline 97..98 "\n"
+    space/newline 98..99 "\n"
+    text/keyword 99..105 "module"
+    space/whitespace 105..106 " "
+    text/name 106..128 "trailing_hidden_lambda"
+    space/whitespace 128..129 " "
+    text/keyword 129..134 "where"
+    space/newline 134..135 "\n"
+    space/newline 135..136 "\n"
+    comment/line_comment 136..211 "-- The clause of [f] already binds the hidden argument, so its body has the"
+    space/newline 211..212 "\n"
+    comment/line_comment 212..286 "-- type Nat and cannot be a hidden lambda. Pinned Agda 2.8.0 rejects this."
+    space/newline 286..287 "\n"
+    space/newline 287..288 "\n"
+    text/keyword 288..292 "open"
+    space/whitespace 292..293 " "
+    text/keyword 293..299 "import"
+    space/whitespace 299..300 " "
+    text/name 300..304 "Agda"
+    text/dot 304..305 "."
+    text/name 305..312 "Builtin"
+    text/dot 312..313 "."
+    text/name 313..316 "Nat"
+    space/whitespace 316..317 " "
+    text/keyword 317..322 "using"
+    space/whitespace 322..323 " "
+    text/left_paren 323..324 "("
+    text/name 324..327 "Nat"
+    text/right_paren 327..328 ")"
+    space/newline 328..329 "\n"
+    space/newline 329..330 "\n"
+    text/name 330..331 "f"
+    space/whitespace 331..332 " "
+    text/colon 332..333 ":"
+    space/whitespace 333..334 " "
+    text/left_brace 334..335 "{"
+    text/name 335..336 "y"
+    space/whitespace 336..337 " "
+    text/colon 337..338 ":"
+    space/whitespace 338..339 " "
+    text/name 339..342 "Nat"
+    text/right_brace 342..343 "}"
+    space/whitespace 343..344 " "
+    text/arrow 344..347 "\xe2\x86\x92"
+    space/whitespace 347..348 " "
+    text/name 348..351 "Nat"
+    space/newline 351..352 "\n"
+    text/name 352..353 "f"
+    space/whitespace 353..354 " "
+    text/equals 354..355 "="
+    space/whitespace 355..356 " "
+    text/lambda 356..358 "\xce\xbb"
+    space/whitespace 358..359 " "
+    text/left_brace 359..360 "{"
+    text/name 360..361 "y"
+    text/right_brace 361..362 "}"
+    space/whitespace 362..363 " "
+    text/arrow 363..366 "\xe2\x86\x92"
+    space/whitespace 366..367 " "
+    text/name 367..368 "y"
+    space/newline 368..369 "\n"
+concrete
+  preamble
+    pragma anchor 63..97
+  module_header
+    name/ident 106..128
+  open_import anchor 288..292
+    module/ident 300..316
+    using
+      name 324..327
+  signature explicit anchor 330..331
+    name 330..331
+    type/pi 334..351
+      binding implicit
+        name 335..336
+        type/ident 339..342
+      body/ident 348..351
+  clause anchor 352..353
+    lhs/ident 352..353
+    rhs/lambda 356..368
+      binding implicit
+        name 360..361
+      body/ident 367..368

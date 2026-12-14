@@ -1,0 +1,127 @@
+== features/ch02_core_language/ex02_modules_and_postulates.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..450
+    comment/line_comment 0..38 "-- feature: core_language/declarations"
+    space/newline 38..39 "\n"
+    comment/line_comment 39..56 "-- expect: accept"
+    space/newline 56..57 "\n"
+    text/keyword 57..63 "module"
+    space/whitespace 63..64 " "
+    text/name 64..82 "ch02_core_language"
+    text/dot 82..83 "."
+    text/name 83..110 "ex02_modules_and_postulates"
+    space/whitespace 110..111 " "
+    text/keyword 111..116 "where"
+    space/newline 116..117 "\n"
+    space/newline 117..118 "\n"
+    comment/line_comment 118..181 "-- Modules and postulates are declarations too. A module groups"
+    space/newline 181..182 "\n"
+    comment/line_comment 182..249 "-- declarations under a qualified name; a postulate declares a name"
+    space/newline 249..250 "\n"
+    comment/line_comment 250..283 "-- with a type but no definition."
+    space/newline 283..284 "\n"
+    space/newline 284..285 "\n"
+    text/keyword 285..294 "postulate"
+    space/newline 294..295 "\n"
+    space/whitespace 295..297 "  "
+    text/name 297..301 "Atom"
+    space/whitespace 301..302 " "
+    text/colon 302..303 ":"
+    space/whitespace 303..304 " "
+    text/name 304..307 "Set"
+    space/newline 307..308 "\n"
+    space/whitespace 308..310 "  "
+    text/name 310..318 "hydrogen"
+    space/whitespace 318..319 " "
+    text/colon 319..320 ":"
+    space/whitespace 320..321 " "
+    text/name 321..325 "Atom"
+    space/newline 325..326 "\n"
+    space/newline 326..327 "\n"
+    text/keyword 327..333 "module"
+    space/whitespace 333..334 " "
+    text/name 334..343 "Chemistry"
+    space/whitespace 343..344 " "
+    text/keyword 344..349 "where"
+    space/newline 349..350 "\n"
+    space/whitespace 350..352 "  "
+    text/name 352..356 "pair"
+    space/whitespace 356..357 " "
+    text/colon 357..358 ":"
+    space/whitespace 358..359 " "
+    text/name 359..363 "Atom"
+    space/whitespace 363..364 " "
+    text/arrow 364..367 "\xe2\x86\x92"
+    space/whitespace 367..368 " "
+    text/name 368..372 "Atom"
+    space/whitespace 372..373 " "
+    text/arrow 373..376 "\xe2\x86\x92"
+    space/whitespace 376..377 " "
+    text/name 377..381 "Atom"
+    space/newline 381..382 "\n"
+    space/whitespace 382..384 "  "
+    text/name 384..388 "pair"
+    space/whitespace 388..389 " "
+    text/name 389..390 "a"
+    space/whitespace 390..391 " "
+    text/underscore 391..392 "_"
+    space/whitespace 392..393 " "
+    text/equals 393..394 "="
+    space/whitespace 394..395 " "
+    text/name 395..396 "a"
+    space/newline 396..397 "\n"
+    space/newline 397..398 "\n"
+    text/name 398..402 "h\xe2\x82\x82"
+    space/whitespace 402..403 " "
+    text/colon 403..404 ":"
+    space/whitespace 404..405 " "
+    text/name 405..409 "Atom"
+    space/newline 409..410 "\n"
+    text/name 410..414 "h\xe2\x82\x82"
+    space/whitespace 414..415 " "
+    text/equals 415..416 "="
+    space/whitespace 416..417 " "
+    text/name 417..426 "Chemistry"
+    text/dot 426..427 "."
+    text/name 427..431 "pair"
+    space/whitespace 431..432 " "
+    text/name 432..440 "hydrogen"
+    space/whitespace 440..441 " "
+    text/name 441..449 "hydrogen"
+    space/newline 449..450 "\n"
+concrete
+  module_header
+    name/ident 64..110
+  block postulate anchor 285..294
+    signature explicit anchor 297..301
+      name 297..301
+      type/ident 304..307
+    signature explicit anchor 310..318
+      name 310..318
+      type/ident 321..325
+  module anchor 327..333
+    name/ident 334..343
+    signature explicit anchor 352..356
+      name 352..356
+      type/arrow 359..381
+        domain/ident 359..363
+        codomain/arrow 368..381
+          domain/ident 368..372
+          codomain/ident 377..381
+    clause anchor 384..388
+      lhs/raw_app 384..392
+        argument/ident 384..388
+        argument/ident 389..390
+        argument/underscore 391..392
+      rhs/ident 395..396
+  signature explicit anchor 398..402
+    name 398..402
+    type/ident 405..409
+  clause anchor 410..414
+    lhs/ident 410..414
+    rhs/raw_app 417..449
+      argument/ident 417..431
+      argument/ident 432..440
+      argument/ident 441..449

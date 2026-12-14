@@ -1,0 +1,3 @@
+== features/ch49_reflection/ex32_generated_recursion_must_terminate.agda
+exit 1
+features/ch49_reflection/ex32_generated_recursion_must_terminate.agda:28:1: typing: termination checking failed for loop: a recursive call does not decrease any argument

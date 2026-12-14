@@ -1,0 +1,3 @@
+== rejected/options/without_k_imports_k.agda
+exit 1
+rejected/options/without_k_imports_k.agda:8:1: typing: [CoInfectiveImport] Importing module imported.k_helper not using the --without-K flag from a module which does.

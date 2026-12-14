@@ -1,0 +1,138 @@
+== features/ch19_built_ins/ex13_reject_wrong_natplus.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..453
+    comment/line_comment 0..47 "-- feature: built_ins/natural_numbers/functions"
+    space/newline 47..48 "\n"
+    comment/line_comment 48..65 "-- expect: reject"
+    space/newline 65..66 "\n"
+    comment/line_comment 66..125 "-- agda-error: when checking the pragma BUILTIN NATPLUS _+_"
+    space/newline 125..126 "\n"
+    text/keyword 126..132 "module"
+    space/whitespace 132..133 " "
+    text/name 133..147 "ch19_built_ins"
+    text/dot 147..148 "."
+    text/name 148..173 "ex13_reject_wrong_natplus"
+    space/whitespace 173..174 " "
+    text/keyword 174..179 "where"
+    space/newline 179..180 "\n"
+    space/newline 180..181 "\n"
+    comment/line_comment 181..252 "-- Agda checks that a definition bound to `NATPLUS` really is addition;"
+    space/newline 252..253 "\n"
+    comment/line_comment 253..281 "-- this one forgets a `suc`."
+    space/newline 281..282 "\n"
+    space/newline 282..283 "\n"
+    text/keyword 283..287 "data"
+    space/whitespace 287..288 " "
+    text/name 288..291 "Nat"
+    space/whitespace 291..292 " "
+    text/colon 292..293 ":"
+    space/whitespace 293..294 " "
+    text/name 294..297 "Set"
+    space/whitespace 297..298 " "
+    text/keyword 298..303 "where"
+    space/newline 303..304 "\n"
+    space/whitespace 304..306 "  "
+    text/name 306..310 "zero"
+    space/whitespace 310..311 " "
+    text/colon 311..312 ":"
+    space/whitespace 312..313 " "
+    text/name 313..316 "Nat"
+    space/newline 316..317 "\n"
+    space/whitespace 317..319 "  "
+    text/name 319..322 "suc"
+    space/whitespace 322..324 "  "
+    text/colon 324..325 ":"
+    space/whitespace 325..326 " "
+    text/name 326..329 "Nat"
+    space/whitespace 329..330 " "
+    text/arrow 330..333 "\xe2\x86\x92"
+    space/whitespace 333..334 " "
+    text/name 334..337 "Nat"
+    space/newline 337..338 "\n"
+    comment/pragma 338..365 "{-# BUILTIN NATURAL Nat #-}"
+    space/newline 365..366 "\n"
+    space/newline 366..367 "\n"
+    text/name 367..370 "_+_"
+    space/whitespace 370..371 " "
+    text/colon 371..372 ":"
+    space/whitespace 372..373 " "
+    text/name 373..376 "Nat"
+    space/whitespace 376..377 " "
+    text/arrow 377..380 "\xe2\x86\x92"
+    space/whitespace 380..381 " "
+    text/name 381..384 "Nat"
+    space/whitespace 384..385 " "
+    text/arrow 385..388 "\xe2\x86\x92"
+    space/whitespace 388..389 " "
+    text/name 389..392 "Nat"
+    space/newline 392..393 "\n"
+    text/name 393..397 "zero"
+    space/whitespace 397..399 "  "
+    text/name 399..400 "+"
+    space/whitespace 400..401 " "
+    text/name 401..402 "m"
+    space/whitespace 402..403 " "
+    text/equals 403..404 "="
+    space/whitespace 404..405 " "
+    text/name 405..406 "m"
+    space/newline 406..407 "\n"
+    text/name 407..410 "suc"
+    space/whitespace 410..411 " "
+    text/name 411..412 "n"
+    space/whitespace 412..413 " "
+    text/name 413..414 "+"
+    space/whitespace 414..415 " "
+    text/name 415..416 "m"
+    space/whitespace 416..417 " "
+    text/equals 417..418 "="
+    space/whitespace 418..419 " "
+    text/name 419..420 "n"
+    space/whitespace 420..421 " "
+    text/name 421..422 "+"
+    space/whitespace 422..423 " "
+    text/name 423..424 "m"
+    space/newline 424..425 "\n"
+    comment/pragma 425..452 "{-# BUILTIN NATPLUS _+_ #-}"
+    space/newline 452..453 "\n"
+concrete
+  module_header
+    name/ident 133..173
+  data anchor 283..287
+    name 288..291
+    type/ident 294..297
+    constructors
+      signature explicit anchor 306..310
+        name 306..310
+        type/ident 313..316
+      signature explicit anchor 319..322
+        name 319..322
+        type/arrow 326..337
+          domain/ident 326..329
+          codomain/ident 334..337
+  pragma anchor 338..365
+  signature explicit anchor 367..370
+    name 367..370
+    type/arrow 373..392
+      domain/ident 373..376
+      codomain/arrow 381..392
+        domain/ident 381..384
+        codomain/ident 389..392
+  clause anchor 393..397
+    lhs/raw_app 393..402
+      argument/ident 393..397
+      argument/ident 399..400
+      argument/ident 401..402
+    rhs/ident 405..406
+  clause anchor 407..410
+    lhs/raw_app 407..416
+      argument/ident 407..410
+      argument/ident 411..412
+      argument/ident 413..414
+      argument/ident 415..416
+    rhs/raw_app 419..424
+      argument/ident 419..420
+      argument/ident 421..422
+      argument/ident 423..424
+  pragma anchor 425..452

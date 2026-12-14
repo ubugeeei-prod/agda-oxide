@@ -1,0 +1,3 @@
+== rejected/names/misnamed_user.agda
+exit 1
+rejected/names/misnamed_user.agda:5:1: typing: rejected/names/misnamed.agda declares the module renamed_elsewhere instead of misnamed

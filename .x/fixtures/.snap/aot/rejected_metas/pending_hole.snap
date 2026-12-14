@@ -1,0 +1,3 @@
+== rejected/metas/pending_hole.agda
+exit 1
+rejected/metas/pending_hole.agda:8:11: typing: unsolved goal

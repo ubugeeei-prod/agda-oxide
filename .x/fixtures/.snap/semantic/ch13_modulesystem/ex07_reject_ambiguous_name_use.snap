@@ -1,0 +1,3 @@
+== features/ch13_modulesystem/ex07_reject_ambiguous_name_use.agda
+exit 1
+features/ch13_modulesystem/ex07_reject_ambiguous_name_use.agda:22:9: typing: ambiguous name: it could be ch13_modulesystem.ex07_reject_ambiguous_name_use.Left.x or ch13_modulesystem.ex07_reject_ambiguous_name_use.Right.x

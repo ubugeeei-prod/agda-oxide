@@ -1,0 +1,3 @@
+== features/ch07_function_definitions/ex14_absurdpattern_right_hand_side_warning.agda
+exit 1
+features/ch07_function_definitions/ex14_absurdpattern_right_hand_side_warning.agda:1:1: native: expected a top-level main

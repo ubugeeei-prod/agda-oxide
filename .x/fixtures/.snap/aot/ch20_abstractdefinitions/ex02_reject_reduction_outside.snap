@@ -1,0 +1,3 @@
+== features/ch20_abstractdefinitions/ex02_reject_reduction_outside.agda
+exit 1
+features/ch20_abstractdefinitions/ex02_reject_reduction_outside.agda:17:9: typing: secret ≡ secret !=< secret ≡ 0

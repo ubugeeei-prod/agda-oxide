@@ -1,0 +1,3 @@
+== rejected/declarations/generalized_term.agda
+exit 1
+rejected/declarations/generalized_term.agda:16:9: typing: a generalizable variable can only be used in a type signature

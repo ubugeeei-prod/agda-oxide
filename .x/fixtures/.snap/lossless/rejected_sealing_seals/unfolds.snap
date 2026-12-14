@@ -1,0 +1,81 @@
+== rejected/sealing/seals/unfolds.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..247
+    comment/line_comment 0..76 "-- An importer that unfolds seals.sealed.hidden inside its own opaque block."
+    space/newline 76..77 "\n"
+    space/newline 77..78 "\n"
+    text/keyword 78..84 "module"
+    space/whitespace 84..85 " "
+    text/name 85..90 "seals"
+    text/dot 90..91 "."
+    text/name 91..98 "unfolds"
+    space/whitespace 98..99 " "
+    text/keyword 99..104 "where"
+    space/newline 104..105 "\n"
+    space/newline 105..106 "\n"
+    text/keyword 106..110 "open"
+    space/whitespace 110..111 " "
+    text/keyword 111..117 "import"
+    space/whitespace 117..118 " "
+    text/name 118..122 "Agda"
+    text/dot 122..123 "."
+    text/name 123..130 "Builtin"
+    text/dot 130..131 "."
+    text/name 131..139 "Equality"
+    space/newline 139..140 "\n"
+    text/keyword 140..144 "open"
+    space/whitespace 144..145 " "
+    text/keyword 145..151 "import"
+    space/whitespace 151..152 " "
+    text/name 152..157 "seals"
+    text/dot 157..158 "."
+    text/name 158..164 "sealed"
+    space/newline 164..165 "\n"
+    space/newline 165..166 "\n"
+    text/keyword 166..172 "opaque"
+    space/newline 172..173 "\n"
+    space/whitespace 173..175 "  "
+    text/keyword 175..184 "unfolding"
+    space/whitespace 184..185 " "
+    text/name 185..191 "hidden"
+    space/newline 191..192 "\n"
+    space/newline 192..193 "\n"
+    space/whitespace 193..195 "  "
+    text/name 195..208 "hidden-is-two"
+    space/whitespace 208..209 " "
+    text/colon 209..210 ":"
+    space/whitespace 210..211 " "
+    text/name 211..217 "hidden"
+    space/whitespace 217..218 " "
+    text/name 218..221 "\xe2\x89\xa1"
+    space/whitespace 221..222 " "
+    text/decimal 222..223 "2"
+    space/newline 223..224 "\n"
+    space/whitespace 224..226 "  "
+    text/name 226..239 "hidden-is-two"
+    space/whitespace 239..240 " "
+    text/equals 240..241 "="
+    space/whitespace 241..242 " "
+    text/name 242..246 "refl"
+    space/newline 246..247 "\n"
+concrete
+  module_header
+    name/ident 85..98
+  open_import anchor 106..110
+    module/ident 118..139
+  open_import anchor 140..144
+    module/ident 152..164
+  block opaque anchor 166..172
+    unfolding anchor 175..184
+      name/ident 185..191
+    signature explicit anchor 195..208
+      name 195..208
+      type/raw_app 211..223
+        argument/ident 211..217
+        argument/ident 218..221
+        argument/literal 222..223
+    clause anchor 226..239
+      lhs/ident 226..239
+      rhs/ident 242..246

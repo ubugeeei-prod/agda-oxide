@@ -1,0 +1,79 @@
+== features/ch11_mutualrecursion/ex10_reject_second_constructors_block.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..389
+    comment/line_comment 0..47 "-- feature: mutualrecursion/forward declaration"
+    space/newline 47..48 "\n"
+    comment/line_comment 48..65 "-- expect: reject"
+    space/newline 65..66 "\n"
+    comment/line_comment 66..135 "-- agda-error: Multiple definitions of Colour. Previous definition at"
+    space/newline 135..136 "\n"
+    text/keyword 136..142 "module"
+    space/whitespace 142..143 " "
+    text/name 143..163 "ch11_mutualrecursion"
+    text/dot 163..164 "."
+    text/name 164..201 "ex10_reject_second_constructors_block"
+    space/whitespace 201..202 " "
+    text/keyword 202..207 "where"
+    space/newline 207..208 "\n"
+    space/newline 208..209 "\n"
+    comment/line_comment 209..272 "-- Outside an interleaved mutual block, a datatype has only one"
+    space/newline 272..273 "\n"
+    comment/line_comment 273..299 "-- `data \xe2\x80\xa6 where` block."
+    space/newline 299..300 "\n"
+    space/newline 300..301 "\n"
+    text/keyword 301..305 "data"
+    space/whitespace 305..306 " "
+    text/name 306..312 "Colour"
+    space/whitespace 312..313 " "
+    text/colon 313..314 ":"
+    space/whitespace 314..315 " "
+    text/name 315..318 "Set"
+    space/newline 318..319 "\n"
+    space/newline 319..320 "\n"
+    text/keyword 320..324 "data"
+    space/whitespace 324..325 " "
+    text/name 325..331 "Colour"
+    space/whitespace 331..332 " "
+    text/keyword 332..337 "where"
+    space/newline 337..338 "\n"
+    space/whitespace 338..340 "  "
+    text/name 340..343 "red"
+    space/whitespace 343..344 " "
+    text/colon 344..345 ":"
+    space/whitespace 345..346 " "
+    text/name 346..352 "Colour"
+    space/newline 352..353 "\n"
+    space/newline 353..354 "\n"
+    text/keyword 354..358 "data"
+    space/whitespace 358..359 " "
+    text/name 359..365 "Colour"
+    space/whitespace 365..366 " "
+    text/keyword 366..371 "where"
+    space/newline 371..372 "\n"
+    space/whitespace 372..374 "  "
+    text/name 374..379 "green"
+    space/whitespace 379..380 " "
+    text/colon 380..381 ":"
+    space/whitespace 381..382 " "
+    text/name 382..388 "Colour"
+    space/newline 388..389 "\n"
+concrete
+  module_header
+    name/ident 143..201
+  data anchor 301..305
+    name 306..312
+    type/ident 315..318
+  data anchor 320..324
+    name 325..331
+    constructors
+      signature explicit anchor 340..343
+        name 340..343
+        type/ident 346..352
+  data anchor 354..358
+    name 359..365
+    constructors
+      signature explicit anchor 374..379
+        name 374..379
+        type/ident 382..388

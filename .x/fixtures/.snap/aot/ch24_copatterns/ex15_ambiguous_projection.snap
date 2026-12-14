@@ -1,0 +1,3 @@
+== features/ch24_copatterns/ex15_ambiguous_projection.agda
+exit 1
+features/ch24_copatterns/ex15_ambiguous_projection.agda:16:28: typing: cannot resolve the overloaded projection backward: its principal argument has type A, which is not a record type

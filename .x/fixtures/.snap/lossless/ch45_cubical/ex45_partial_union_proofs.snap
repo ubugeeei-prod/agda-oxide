@@ -1,0 +1,228 @@
+== features/ch45_cubical/ex45_partial_union_proofs.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..529
+    comment/pragma 0..25 "{-# OPTIONS --cubical #-}"
+    space/newline 25..26 "\n"
+    comment/line_comment 26..62 "-- feature: cubical/partial-elements"
+    space/newline 62..63 "\n"
+    comment/line_comment 63..80 "-- expect: accept"
+    space/newline 80..81 "\n"
+    text/keyword 81..87 "module"
+    space/whitespace 87..88 " "
+    text/name 88..100 "ch45_cubical"
+    text/dot 100..101 "."
+    text/name 101..126 "ex45_partial_union_proofs"
+    space/whitespace 126..127 " "
+    text/keyword 127..132 "where"
+    space/newline 132..133 "\n"
+    space/newline 133..134 "\n"
+    comment/line_comment 134..206 "-- Proofs of `IsOne \xcf\x86` are irrelevant. A union of partial elements that"
+    space/newline 206..207 "\n"
+    comment/line_comment 207..273 "-- cannot pick a side yet is the same at any proof of its formula."
+    space/newline 273..274 "\n"
+    space/newline 274..275 "\n"
+    text/keyword 275..279 "open"
+    space/whitespace 279..280 " "
+    text/keyword 280..286 "import"
+    space/whitespace 286..287 " "
+    text/name 287..291 "Agda"
+    text/dot 291..292 "."
+    text/name 292..299 "Builtin"
+    text/dot 299..300 "."
+    text/name 300..303 "Nat"
+    space/newline 303..304 "\n"
+    text/keyword 304..308 "open"
+    space/whitespace 308..309 " "
+    text/keyword 309..315 "import"
+    space/whitespace 315..316 " "
+    text/name 316..328 "ch45_cubical"
+    text/dot 328..329 "."
+    text/name 329..345 "ex01_path_basics"
+    space/newline 345..346 "\n"
+    space/newline 346..347 "\n"
+    text/name 347..351 "same"
+    space/whitespace 351..352 " "
+    text/colon 352..353 ":"
+    space/whitespace 353..354 " "
+    text/left_paren 354..355 "("
+    text/name 355..356 "i"
+    space/whitespace 356..357 " "
+    text/colon 357..358 ":"
+    space/whitespace 358..359 " "
+    text/name 359..360 "I"
+    text/right_paren 360..361 ")"
+    space/whitespace 361..362 " "
+    text/left_paren 362..363 "("
+    text/name 363..364 "u"
+    space/whitespace 364..365 " "
+    text/colon 365..366 ":"
+    space/whitespace 366..367 " "
+    text/name 367..374 "Partial"
+    space/whitespace 374..375 " "
+    text/name 375..376 "i"
+    space/whitespace 376..377 " "
+    text/name 377..380 "Nat"
+    text/right_paren 380..381 ")"
+    space/whitespace 381..382 " "
+    text/left_paren 382..383 "("
+    text/name 383..384 "v"
+    space/whitespace 384..385 " "
+    text/colon 385..386 ":"
+    space/whitespace 386..387 " "
+    text/name 387..394 "Partial"
+    space/whitespace 394..395 " "
+    text/left_paren 395..396 "("
+    text/name 396..397 "~"
+    space/whitespace 397..398 " "
+    text/name 398..399 "i"
+    text/right_paren 399..400 ")"
+    space/whitespace 400..401 " "
+    text/name 401..404 "Nat"
+    text/right_paren 404..405 ")"
+    space/newline 405..406 "\n"
+    space/whitespace 406..413 "       "
+    text/left_paren 413..414 "("
+    text/name 414..415 "o"
+    space/whitespace 415..416 " "
+    text/name 416..420 "o\xe2\x80\xb2"
+    space/whitespace 420..421 " "
+    text/colon 421..422 ":"
+    space/whitespace 422..423 " "
+    text/name 423..428 "IsOne"
+    space/whitespace 428..429 " "
+    text/left_paren 429..430 "("
+    text/name 430..431 "i"
+    space/whitespace 431..432 " "
+    text/name 432..435 "\xe2\x88\xa8"
+    space/whitespace 435..436 " "
+    text/name 436..437 "~"
+    space/whitespace 437..438 " "
+    text/name 438..439 "i"
+    text/right_paren 439..440 ")"
+    text/right_paren 440..441 ")"
+    space/whitespace 441..442 " "
+    text/arrow 442..445 "\xe2\x86\x92"
+    space/newline 445..446 "\n"
+    space/whitespace 446..453 "       "
+    text/name 453..460 "primPOr"
+    space/whitespace 460..461 " "
+    text/name 461..462 "i"
+    space/whitespace 462..463 " "
+    text/left_paren 463..464 "("
+    text/name 464..465 "~"
+    space/whitespace 465..466 " "
+    text/name 466..467 "i"
+    text/right_paren 467..468 ")"
+    space/whitespace 468..469 " "
+    text/name 469..470 "u"
+    space/whitespace 470..471 " "
+    text/name 471..472 "v"
+    space/whitespace 472..473 " "
+    text/name 473..474 "o"
+    space/whitespace 474..475 " "
+    text/name 475..478 "\xe2\x89\xa1"
+    space/whitespace 478..479 " "
+    text/name 479..486 "primPOr"
+    space/whitespace 486..487 " "
+    text/name 487..488 "i"
+    space/whitespace 488..489 " "
+    text/left_paren 489..490 "("
+    text/name 490..491 "~"
+    space/whitespace 491..492 " "
+    text/name 492..493 "i"
+    text/right_paren 493..494 ")"
+    space/whitespace 494..495 " "
+    text/name 495..496 "u"
+    space/whitespace 496..497 " "
+    text/name 497..498 "v"
+    space/whitespace 498..499 " "
+    text/name 499..503 "o\xe2\x80\xb2"
+    space/newline 503..504 "\n"
+    text/name 504..508 "same"
+    space/whitespace 508..509 " "
+    text/name 509..510 "i"
+    space/whitespace 510..511 " "
+    text/name 511..512 "u"
+    space/whitespace 512..513 " "
+    text/name 513..514 "v"
+    space/whitespace 514..515 " "
+    text/name 515..516 "o"
+    space/whitespace 516..517 " "
+    text/name 517..521 "o\xe2\x80\xb2"
+    space/whitespace 521..522 " "
+    text/equals 522..523 "="
+    space/whitespace 523..524 " "
+    text/name 524..528 "refl"
+    space/newline 528..529 "\n"
+concrete
+  preamble
+    pragma anchor 0..25
+  module_header
+    name/ident 88..126
+  open_import anchor 275..279
+    module/ident 287..303
+  open_import anchor 304..308
+    module/ident 316..345
+  signature explicit anchor 347..351
+    name 347..351
+    type/pi 354..503
+      binding explicit
+        name 355..356
+        type/ident 359..360
+      binding explicit
+        name 363..364
+        type/raw_app 367..380
+          argument/ident 367..374
+          argument/ident 375..376
+          argument/ident 377..380
+      binding explicit
+        name 383..384
+        type/raw_app 387..404
+          argument/ident 387..394
+          argument/paren 395..400
+            body/raw_app 396..399
+              argument/ident 396..397
+              argument/ident 398..399
+          argument/ident 401..404
+      binding explicit
+        name 414..415
+        name 416..420
+        type/raw_app 423..440
+          argument/ident 423..428
+          argument/paren 429..440
+            body/raw_app 430..439
+              argument/ident 430..431
+              argument/ident 432..435
+              argument/ident 436..437
+              argument/ident 438..439
+      body/raw_app 453..503
+        argument/ident 453..460
+        argument/ident 461..462
+        argument/paren 463..468
+          body/raw_app 464..467
+            argument/ident 464..465
+            argument/ident 466..467
+        argument/ident 469..470
+        argument/ident 471..472
+        argument/ident 473..474
+        argument/ident 475..478
+        argument/ident 479..486
+        argument/ident 487..488
+        argument/paren 489..494
+          body/raw_app 490..493
+            argument/ident 490..491
+            argument/ident 492..493
+        argument/ident 495..496
+        argument/ident 497..498
+        argument/ident 499..503
+  clause anchor 504..508
+    lhs/raw_app 504..521
+      argument/ident 504..508
+      argument/ident 509..510
+      argument/ident 511..512
+      argument/ident 513..514
+      argument/ident 515..516
+      argument/ident 517..521
+    rhs/ident 524..528

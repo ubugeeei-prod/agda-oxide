@@ -1,0 +1,108 @@
+== rejected/builtins/duplicate_equality.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..246
+    comment/line_comment 0..72 "-- Pinned Agda 2.8.0 rejects this module with [DuplicateBuiltinBinding]."
+    space/newline 72..73 "\n"
+    space/newline 73..74 "\n"
+    text/keyword 74..80 "module"
+    space/whitespace 80..81 " "
+    text/name 81..99 "duplicate_equality"
+    space/whitespace 99..100 " "
+    text/keyword 100..105 "where"
+    space/newline 105..106 "\n"
+    space/newline 106..107 "\n"
+    text/keyword 107..111 "open"
+    space/whitespace 111..112 " "
+    text/keyword 112..118 "import"
+    space/whitespace 118..119 " "
+    text/name 119..123 "Agda"
+    text/dot 123..124 "."
+    text/name 124..131 "Builtin"
+    text/dot 131..132 "."
+    text/name 132..140 "Equality"
+    space/newline 140..141 "\n"
+    space/newline 141..142 "\n"
+    text/keyword 142..146 "data"
+    space/whitespace 146..147 " "
+    text/name 147..152 "_\xe2\x89\xa3_"
+    space/whitespace 152..153 " "
+    text/left_brace 153..154 "{"
+    text/name 154..155 "a"
+    text/right_brace 155..156 "}"
+    space/whitespace 156..157 " "
+    text/left_brace 157..158 "{"
+    text/name 158..159 "A"
+    space/whitespace 159..160 " "
+    text/colon 160..161 ":"
+    space/whitespace 161..162 " "
+    text/name 162..165 "Set"
+    space/whitespace 165..166 " "
+    text/name 166..167 "a"
+    text/right_brace 167..168 "}"
+    space/whitespace 168..169 " "
+    text/left_paren 169..170 "("
+    text/name 170..171 "x"
+    space/whitespace 171..172 " "
+    text/colon 172..173 ":"
+    space/whitespace 173..174 " "
+    text/name 174..175 "A"
+    text/right_paren 175..176 ")"
+    space/whitespace 176..177 " "
+    text/colon 177..178 ":"
+    space/whitespace 178..179 " "
+    text/name 179..180 "A"
+    space/whitespace 180..181 " "
+    text/arrow 181..184 "\xe2\x86\x92"
+    space/whitespace 184..185 " "
+    text/name 185..188 "Set"
+    space/whitespace 188..189 " "
+    text/name 189..190 "a"
+    space/whitespace 190..191 " "
+    text/keyword 191..196 "where"
+    space/newline 196..197 "\n"
+    space/whitespace 197..199 "  "
+    text/name 199..203 "same"
+    space/whitespace 203..204 " "
+    text/colon 204..205 ":"
+    space/whitespace 205..206 " "
+    text/name 206..207 "x"
+    space/whitespace 207..208 " "
+    text/name 208..211 "\xe2\x89\xa3"
+    space/whitespace 211..212 " "
+    text/name 212..213 "x"
+    space/newline 213..214 "\n"
+    space/newline 214..215 "\n"
+    comment/pragma 215..245 "{-# BUILTIN EQUALITY _\xe2\x89\xa3_ #-}"
+    space/newline 245..246 "\n"
+concrete
+  module_header
+    name/ident 81..99
+  open_import anchor 107..111
+    module/ident 119..140
+  data anchor 142..146
+    name 147..152
+    binding implicit
+      name 154..155
+    binding implicit
+      name 158..159
+      type/raw_app 162..167
+        argument/ident 162..165
+        argument/ident 166..167
+    binding explicit
+      name 170..171
+      type/ident 174..175
+    type/arrow 179..190
+      domain/ident 179..180
+      codomain/raw_app 185..190
+        argument/ident 185..188
+        argument/ident 189..190
+    constructors
+      signature explicit anchor 199..203
+        name 199..203
+        type/raw_app 206..213
+          argument/ident 206..207
+          argument/ident 208..211
+          argument/ident 212..213
+  pragma anchor 215..245

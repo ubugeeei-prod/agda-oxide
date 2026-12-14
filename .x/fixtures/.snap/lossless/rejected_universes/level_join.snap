@@ -1,0 +1,98 @@
+== rejected/universes/level_join.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..184
+    comment/line_comment 0..61 "-- Pinned Agda 2.8.0 rejects this module with [UnequalSorts]."
+    space/newline 61..62 "\n"
+    space/newline 62..63 "\n"
+    text/keyword 63..69 "module"
+    space/whitespace 69..70 " "
+    text/name 70..80 "level_join"
+    space/whitespace 80..81 " "
+    text/keyword 81..86 "where"
+    space/newline 86..87 "\n"
+    space/newline 87..88 "\n"
+    text/keyword 88..92 "open"
+    space/whitespace 92..93 " "
+    text/keyword 93..99 "import"
+    space/whitespace 99..100 " "
+    text/name 100..104 "Agda"
+    text/dot 104..105 "."
+    text/name 105..114 "Primitive"
+    space/newline 114..115 "\n"
+    space/newline 115..116 "\n"
+    text/name 116..122 "narrow"
+    space/whitespace 122..123 " "
+    text/colon 123..124 ":"
+    space/whitespace 124..125 " "
+    text/left_paren 125..126 "("
+    text/name 126..127 "a"
+    space/whitespace 127..128 " "
+    text/name 128..129 "b"
+    space/whitespace 129..130 " "
+    text/colon 130..131 ":"
+    space/whitespace 131..132 " "
+    text/name 132..137 "Level"
+    text/right_paren 137..138 ")"
+    space/whitespace 138..139 " "
+    text/arrow 139..142 "\xe2\x86\x92"
+    space/whitespace 142..143 " "
+    text/name 143..146 "Set"
+    space/whitespace 146..147 " "
+    text/left_paren 147..148 "("
+    text/name 148..149 "a"
+    space/whitespace 149..150 " "
+    text/name 150..153 "\xe2\x8a\x94"
+    space/whitespace 153..154 " "
+    text/name 154..155 "b"
+    text/right_paren 155..156 ")"
+    space/whitespace 156..157 " "
+    text/arrow 157..160 "\xe2\x86\x92"
+    space/whitespace 160..161 " "
+    text/name 161..164 "Set"
+    space/whitespace 164..165 " "
+    text/name 165..166 "a"
+    space/newline 166..167 "\n"
+    text/name 167..173 "narrow"
+    space/whitespace 173..174 " "
+    text/name 174..175 "a"
+    space/whitespace 175..176 " "
+    text/name 176..177 "b"
+    space/whitespace 177..178 " "
+    text/name 178..179 "A"
+    space/whitespace 179..180 " "
+    text/equals 180..181 "="
+    space/whitespace 181..182 " "
+    text/name 182..183 "A"
+    space/newline 183..184 "\n"
+concrete
+  module_header
+    name/ident 70..80
+  open_import anchor 88..92
+    module/ident 100..114
+  signature explicit anchor 116..122
+    name 116..122
+    type/pi 125..166
+      binding explicit
+        name 126..127
+        name 128..129
+        type/ident 132..137
+      body/arrow 143..166
+        domain/raw_app 143..156
+          argument/ident 143..146
+          argument/paren 147..156
+            body/raw_app 148..155
+              argument/ident 148..149
+              argument/ident 150..153
+              argument/ident 154..155
+        codomain/raw_app 161..166
+          argument/ident 161..164
+          argument/ident 165..166
+  clause anchor 167..173
+    lhs/raw_app 167..179
+      argument/ident 167..173
+      argument/ident 174..175
+      argument/ident 176..177
+      argument/ident 178..179
+    rhs/ident 182..183

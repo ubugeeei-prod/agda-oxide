@@ -1,0 +1,189 @@
+== features/ch09_recordtypes/ex33_infinite_stream.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..610
+    comment/pragma 0..29 "{-# OPTIONS --guardedness #-}"
+    space/newline 29..30 "\n"
+    comment/line_comment 30..73 "-- feature: recordtypes/coinductive records"
+    space/newline 73..74 "\n"
+    comment/line_comment 74..91 "-- expect: accept"
+    space/newline 91..92 "\n"
+    comment/line_comment 92..172 "-- note: adapted from the Agda user manual (record-types.lagda.rst), MIT license"
+    space/newline 172..173 "\n"
+    comment/line_comment 173..231 "-- note: Copyright (c) 2005-2025 remains with the authors."
+    space/newline 231..232 "\n"
+    text/keyword 232..238 "module"
+    space/whitespace 238..239 " "
+    text/name 239..255 "ch09_recordtypes"
+    text/dot 255..256 "."
+    text/name 256..276 "ex33_infinite_stream"
+    space/whitespace 276..277 " "
+    text/keyword 277..282 "where"
+    space/newline 282..283 "\n"
+    space/newline 283..284 "\n"
+    comment/line_comment 284..351 "-- A `coinductive` record allows infinitely deep values, defined by"
+    space/newline 351..352 "\n"
+    comment/line_comment 352..366 "-- copatterns."
+    space/newline 366..367 "\n"
+    space/newline 367..368 "\n"
+    text/keyword 368..372 "open"
+    space/whitespace 372..373 " "
+    text/keyword 373..379 "import"
+    space/whitespace 379..380 " "
+    text/name 380..384 "Agda"
+    text/dot 384..385 "."
+    text/name 385..392 "Builtin"
+    text/dot 392..393 "."
+    text/name 393..396 "Nat"
+    space/newline 396..397 "\n"
+    space/newline 397..398 "\n"
+    text/keyword 398..404 "record"
+    space/whitespace 404..405 " "
+    text/name 405..411 "Stream"
+    space/whitespace 411..412 " "
+    text/left_paren 412..413 "("
+    text/name 413..414 "A"
+    space/whitespace 414..415 " "
+    text/colon 415..416 ":"
+    space/whitespace 416..417 " "
+    text/name 417..420 "Set"
+    text/right_paren 420..421 ")"
+    space/whitespace 421..422 " "
+    text/colon 422..423 ":"
+    space/whitespace 423..424 " "
+    text/name 424..427 "Set"
+    space/whitespace 427..428 " "
+    text/keyword 428..433 "where"
+    space/newline 433..434 "\n"
+    space/whitespace 434..436 "  "
+    text/keyword 436..447 "coinductive"
+    space/newline 447..448 "\n"
+    space/whitespace 448..450 "  "
+    text/keyword 450..461 "constructor"
+    space/whitespace 461..462 " "
+    text/name 462..466 "_::_"
+    space/newline 466..467 "\n"
+    space/whitespace 467..469 "  "
+    text/keyword 469..474 "field"
+    space/newline 474..475 "\n"
+    space/whitespace 475..479 "    "
+    text/name 479..483 "head"
+    space/whitespace 483..484 " "
+    text/colon 484..485 ":"
+    space/whitespace 485..486 " "
+    text/name 486..487 "A"
+    space/newline 487..488 "\n"
+    space/whitespace 488..492 "    "
+    text/name 492..496 "tail"
+    space/whitespace 496..497 " "
+    text/colon 497..498 ":"
+    space/whitespace 498..499 " "
+    text/name 499..505 "Stream"
+    space/whitespace 505..506 " "
+    text/name 506..507 "A"
+    space/newline 507..508 "\n"
+    text/keyword 508..512 "open"
+    space/whitespace 512..513 " "
+    text/name 513..519 "Stream"
+    space/newline 519..520 "\n"
+    space/newline 520..521 "\n"
+    text/name 521..529 "natsFrom"
+    space/whitespace 529..530 " "
+    text/colon 530..531 ":"
+    space/whitespace 531..532 " "
+    text/name 532..535 "Nat"
+    space/whitespace 535..536 " "
+    text/arrow 536..539 "\xe2\x86\x92"
+    space/whitespace 539..540 " "
+    text/name 540..546 "Stream"
+    space/whitespace 546..547 " "
+    text/name 547..550 "Nat"
+    space/newline 550..551 "\n"
+    text/name 551..555 "head"
+    space/whitespace 555..556 " "
+    text/left_paren 556..557 "("
+    text/name 557..565 "natsFrom"
+    space/whitespace 565..566 " "
+    text/name 566..567 "n"
+    text/right_paren 567..568 ")"
+    space/whitespace 568..569 " "
+    text/equals 569..570 "="
+    space/whitespace 570..571 " "
+    text/name 571..572 "n"
+    space/newline 572..573 "\n"
+    text/name 573..577 "tail"
+    space/whitespace 577..578 " "
+    text/left_paren 578..579 "("
+    text/name 579..587 "natsFrom"
+    space/whitespace 587..588 " "
+    text/name 588..589 "n"
+    text/right_paren 589..590 ")"
+    space/whitespace 590..591 " "
+    text/equals 591..592 "="
+    space/whitespace 592..593 " "
+    text/name 593..601 "natsFrom"
+    space/whitespace 601..602 " "
+    text/left_paren 602..603 "("
+    text/name 603..606 "suc"
+    space/whitespace 606..607 " "
+    text/name 607..608 "n"
+    text/right_paren 608..609 ")"
+    space/newline 609..610 "\n"
+concrete
+  preamble
+    pragma anchor 0..29
+  module_header
+    name/ident 239..276
+  open_import anchor 368..372
+    module/ident 380..396
+  record anchor 398..404
+    name 405..411
+    binding explicit
+      name 413..414
+      type/ident 417..420
+    type/ident 424..427
+    record_body
+      record_directive anchor 436..447
+        name 436..447
+      record_constructor anchor 450..461
+        name 462..466
+      block field anchor 469..474
+        signature explicit anchor 479..483
+          name 479..483
+          type/ident 486..487
+        signature explicit anchor 492..496
+          name 492..496
+          type/raw_app 499..507
+            argument/ident 499..505
+            argument/ident 506..507
+  open anchor 508..512
+    module/ident 513..519
+  signature explicit anchor 521..529
+    name 521..529
+    type/arrow 532..550
+      domain/ident 532..535
+      codomain/raw_app 540..550
+        argument/ident 540..546
+        argument/ident 547..550
+  clause anchor 551..555
+    lhs/raw_app 551..568
+      argument/ident 551..555
+      argument/paren 556..568
+        body/raw_app 557..567
+          argument/ident 557..565
+          argument/ident 566..567
+    rhs/ident 571..572
+  clause anchor 573..577
+    lhs/raw_app 573..590
+      argument/ident 573..577
+      argument/paren 578..590
+        body/raw_app 579..589
+          argument/ident 579..587
+          argument/ident 588..589
+    rhs/raw_app 593..609
+      argument/ident 593..601
+      argument/paren 602..609
+        body/raw_app 603..608
+          argument/ident 603..606
+          argument/ident 607..608

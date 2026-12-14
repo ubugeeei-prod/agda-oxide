@@ -1,0 +1,237 @@
+== features/ch17_patternsynonyms/ex01_synonyms_on_both_sides.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..553
+    comment/line_comment 0..39 "-- feature: pattern_synonyms/definition"
+    space/newline 39..40 "\n"
+    comment/line_comment 40..57 "-- expect: accept"
+    space/newline 57..58 "\n"
+    comment/line_comment 58..132 "-- note: adapted from the Agda user manual (pattern-synonyms), MIT license"
+    space/newline 132..133 "\n"
+    text/keyword 133..139 "module"
+    space/whitespace 139..140 " "
+    text/name 140..160 "ch17_patternsynonyms"
+    text/dot 160..161 "."
+    text/name 161..188 "ex01_synonyms_on_both_sides"
+    space/whitespace 188..189 " "
+    text/keyword 189..194 "where"
+    space/newline 194..195 "\n"
+    space/newline 195..196 "\n"
+    comment/line_comment 196..270 "-- A pattern synonym can be matched on the left of a clause and used as an"
+    space/newline 270..271 "\n"
+    comment/line_comment 271..298 "-- expression on the right."
+    space/newline 298..299 "\n"
+    space/newline 299..300 "\n"
+    text/keyword 300..304 "open"
+    space/whitespace 304..305 " "
+    text/keyword 305..311 "import"
+    space/whitespace 311..312 " "
+    text/name 312..316 "Agda"
+    text/dot 316..317 "."
+    text/name 317..324 "Builtin"
+    text/dot 324..325 "."
+    text/name 325..333 "Equality"
+    space/newline 333..334 "\n"
+    space/newline 334..335 "\n"
+    text/keyword 335..339 "data"
+    space/whitespace 339..340 " "
+    text/name 340..343 "Nat"
+    space/whitespace 343..344 " "
+    text/colon 344..345 ":"
+    space/whitespace 345..346 " "
+    text/name 346..349 "Set"
+    space/whitespace 349..350 " "
+    text/keyword 350..355 "where"
+    space/newline 355..356 "\n"
+    space/whitespace 356..358 "  "
+    text/name 358..362 "zero"
+    space/whitespace 362..363 " "
+    text/colon 363..364 ":"
+    space/whitespace 364..365 " "
+    text/name 365..368 "Nat"
+    space/newline 368..369 "\n"
+    space/whitespace 369..371 "  "
+    text/name 371..374 "suc"
+    space/whitespace 374..376 "  "
+    text/colon 376..377 ":"
+    space/whitespace 377..378 " "
+    text/name 378..381 "Nat"
+    space/whitespace 381..382 " "
+    text/arrow 382..385 "\xe2\x86\x92"
+    space/whitespace 385..386 " "
+    text/name 386..389 "Nat"
+    space/newline 389..390 "\n"
+    space/newline 390..391 "\n"
+    text/keyword 391..398 "pattern"
+    space/whitespace 398..399 " "
+    text/name 399..400 "z"
+    space/whitespace 400..404 "    "
+    text/equals 404..405 "="
+    space/whitespace 405..406 " "
+    text/name 406..410 "zero"
+    space/newline 410..411 "\n"
+    text/keyword 411..418 "pattern"
+    space/whitespace 418..419 " "
+    text/name 419..421 "ss"
+    space/whitespace 421..422 " "
+    text/name 422..423 "x"
+    space/whitespace 423..424 " "
+    text/equals 424..425 "="
+    space/whitespace 425..426 " "
+    text/name 426..429 "suc"
+    space/whitespace 429..430 " "
+    text/left_paren 430..431 "("
+    text/name 431..434 "suc"
+    space/whitespace 434..435 " "
+    text/name 435..436 "x"
+    text/right_paren 436..437 ")"
+    space/newline 437..438 "\n"
+    space/newline 438..439 "\n"
+    text/name 439..440 "f"
+    space/whitespace 440..441 " "
+    text/colon 441..442 ":"
+    space/whitespace 442..443 " "
+    text/name 443..446 "Nat"
+    space/whitespace 446..447 " "
+    text/arrow 447..450 "\xe2\x86\x92"
+    space/whitespace 450..451 " "
+    text/name 451..454 "Nat"
+    space/newline 454..455 "\n"
+    text/name 455..456 "f"
+    space/whitespace 456..457 " "
+    text/name 457..458 "z"
+    space/whitespace 458..465 "       "
+    text/equals 465..466 "="
+    space/whitespace 466..467 " "
+    text/name 467..468 "z"
+    space/newline 468..469 "\n"
+    text/name 469..470 "f"
+    space/whitespace 470..471 " "
+    text/left_paren 471..472 "("
+    text/name 472..475 "suc"
+    space/whitespace 475..476 " "
+    text/name 476..477 "z"
+    text/right_paren 477..478 ")"
+    space/whitespace 478..479 " "
+    text/equals 479..480 "="
+    space/whitespace 480..481 " "
+    text/name 481..483 "ss"
+    space/whitespace 483..484 " "
+    text/name 484..485 "z"
+    space/newline 485..486 "\n"
+    text/name 486..487 "f"
+    space/whitespace 487..488 " "
+    text/left_paren 488..489 "("
+    text/name 489..491 "ss"
+    space/whitespace 491..492 " "
+    text/name 492..493 "n"
+    text/right_paren 493..494 ")"
+    space/whitespace 494..496 "  "
+    text/equals 496..497 "="
+    space/whitespace 497..498 " "
+    text/name 498..499 "n"
+    space/newline 499..500 "\n"
+    space/newline 500..501 "\n"
+    text/name 501..506 "three"
+    space/whitespace 506..507 " "
+    text/colon 507..508 ":"
+    space/whitespace 508..509 " "
+    text/name 509..510 "f"
+    space/whitespace 510..511 " "
+    text/left_paren 511..512 "("
+    text/name 512..514 "ss"
+    space/whitespace 514..515 " "
+    text/left_paren 515..516 "("
+    text/name 516..519 "suc"
+    space/whitespace 519..520 " "
+    text/name 520..524 "zero"
+    text/right_paren 524..525 ")"
+    text/right_paren 525..526 ")"
+    space/whitespace 526..527 " "
+    text/name 527..530 "\xe2\x89\xa1"
+    space/whitespace 530..531 " "
+    text/name 531..534 "suc"
+    space/whitespace 534..535 " "
+    text/name 535..539 "zero"
+    space/newline 539..540 "\n"
+    text/name 540..545 "three"
+    space/whitespace 545..546 " "
+    text/equals 546..547 "="
+    space/whitespace 547..548 " "
+    text/name 548..552 "refl"
+    space/newline 552..553 "\n"
+concrete
+  module_header
+    name/ident 140..188
+  open_import anchor 300..304
+    module/ident 312..333
+  data anchor 335..339
+    name 340..343
+    type/ident 346..349
+    constructors
+      signature explicit anchor 358..362
+        name 358..362
+        type/ident 365..368
+      signature explicit anchor 371..374
+        name 371..374
+        type/arrow 378..389
+          domain/ident 378..381
+          codomain/ident 386..389
+  pattern_synonym anchor 391..398
+    name 399..400
+    pattern/ident 406..410
+  pattern_synonym anchor 411..418
+    name 419..421
+    parameter explicit 422..423
+    pattern/raw_app 426..437
+      argument/ident 426..429
+      argument/paren 430..437
+        body/raw_app 431..436
+          argument/ident 431..434
+          argument/ident 435..436
+  signature explicit anchor 439..440
+    name 439..440
+    type/arrow 443..454
+      domain/ident 443..446
+      codomain/ident 451..454
+  clause anchor 455..456
+    lhs/raw_app 455..458
+      argument/ident 455..456
+      argument/ident 457..458
+    rhs/ident 467..468
+  clause anchor 469..470
+    lhs/raw_app 469..478
+      argument/ident 469..470
+      argument/paren 471..478
+        body/raw_app 472..477
+          argument/ident 472..475
+          argument/ident 476..477
+    rhs/raw_app 481..485
+      argument/ident 481..483
+      argument/ident 484..485
+  clause anchor 486..487
+    lhs/raw_app 486..494
+      argument/ident 486..487
+      argument/paren 488..494
+        body/raw_app 489..493
+          argument/ident 489..491
+          argument/ident 492..493
+    rhs/ident 498..499
+  signature explicit anchor 501..506
+    name 501..506
+    type/raw_app 509..539
+      argument/ident 509..510
+      argument/paren 511..526
+        body/raw_app 512..525
+          argument/ident 512..514
+          argument/paren 515..525
+            body/raw_app 516..524
+              argument/ident 516..519
+              argument/ident 520..524
+      argument/ident 527..530
+      argument/ident 531..534
+      argument/ident 535..539
+  clause anchor 540..545
+    lhs/ident 540..545
+    rhs/ident 548..552

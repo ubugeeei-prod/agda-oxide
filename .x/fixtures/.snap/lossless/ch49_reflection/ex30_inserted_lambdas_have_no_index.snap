@@ -1,0 +1,287 @@
+== features/ch49_reflection/ex30_inserted_lambdas_have_no_index.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..818
+    comment/line_comment 0..28 "-- feature: reflection/terms"
+    space/newline 28..29 "\n"
+    comment/line_comment 29..46 "-- expect: reject"
+    space/newline 46..47 "\n"
+    comment/line_comment 47..85 "-- agda-error: Nat != Bool of type Set"
+    space/newline 85..86 "\n"
+    text/keyword 86..92 "module"
+    space/whitespace 92..93 " "
+    text/name 93..108 "ch49_reflection"
+    text/dot 108..109 "."
+    text/name 109..144 "ex30_inserted_lambdas_have_no_index"
+    space/whitespace 144..145 " "
+    text/keyword 145..150 "where"
+    space/newline 150..151 "\n"
+    space/newline 151..152 "\n"
+    comment/line_comment 152..226 "-- Unquoting a visible lambda against a function type with a hidden domain"
+    space/newline 226..227 "\n"
+    comment/line_comment 227..301 "-- inserts a hidden lambda, as for a written lambda. The inserted variable"
+    space/newline 301..302 "\n"
+    comment/line_comment 302..376 "-- has no de Bruijn index in the reflected term: `var 1` below is `S`, not"
+    space/newline 376..377 "\n"
+    comment/line_comment 377..421 "-- the hidden `B`, so `f Nat true` is `Nat`."
+    space/newline 421..422 "\n"
+    space/newline 422..423 "\n"
+    text/keyword 423..427 "open"
+    space/whitespace 427..428 " "
+    text/keyword 428..434 "import"
+    space/whitespace 434..435 " "
+    text/name 435..439 "Agda"
+    text/dot 439..440 "."
+    text/name 440..447 "Builtin"
+    text/dot 447..448 "."
+    text/name 448..452 "Bool"
+    space/newline 452..453 "\n"
+    text/keyword 453..457 "open"
+    space/whitespace 457..458 " "
+    text/keyword 458..464 "import"
+    space/whitespace 464..465 " "
+    text/name 465..469 "Agda"
+    text/dot 469..470 "."
+    text/name 470..477 "Builtin"
+    text/dot 477..478 "."
+    text/name 478..486 "Equality"
+    space/newline 486..487 "\n"
+    text/keyword 487..491 "open"
+    space/whitespace 491..492 " "
+    text/keyword 492..498 "import"
+    space/whitespace 498..499 " "
+    text/name 499..503 "Agda"
+    text/dot 503..504 "."
+    text/name 504..511 "Builtin"
+    text/dot 511..512 "."
+    text/name 512..516 "List"
+    space/newline 516..517 "\n"
+    text/keyword 517..521 "open"
+    space/whitespace 521..522 " "
+    text/keyword 522..528 "import"
+    space/whitespace 528..529 " "
+    text/name 529..533 "Agda"
+    text/dot 533..534 "."
+    text/name 534..541 "Builtin"
+    text/dot 541..542 "."
+    text/name 542..545 "Nat"
+    space/newline 545..546 "\n"
+    text/keyword 546..550 "open"
+    space/whitespace 550..551 " "
+    text/keyword 551..557 "import"
+    space/whitespace 557..558 " "
+    text/name 558..562 "Agda"
+    text/dot 562..563 "."
+    text/name 563..570 "Builtin"
+    text/dot 570..571 "."
+    text/name 571..581 "Reflection"
+    space/newline 581..582 "\n"
+    space/newline 582..583 "\n"
+    text/name 583..584 "f"
+    space/whitespace 584..585 " "
+    text/colon 585..586 ":"
+    space/whitespace 586..587 " "
+    text/name 587..590 "Set"
+    space/whitespace 590..591 " "
+    text/arrow 591..594 "\xe2\x86\x92"
+    space/whitespace 594..595 " "
+    text/left_brace 595..596 "{"
+    text/name 596..597 "B"
+    space/whitespace 597..598 " "
+    text/colon 598..599 ":"
+    space/whitespace 599..600 " "
+    text/name 600..603 "Set"
+    text/right_brace 603..604 "}"
+    space/whitespace 604..605 " "
+    text/arrow 605..608 "\xe2\x86\x92"
+    space/whitespace 608..609 " "
+    text/name 609..610 "B"
+    space/whitespace 610..611 " "
+    text/arrow 611..614 "\xe2\x86\x92"
+    space/whitespace 614..615 " "
+    text/name 615..618 "Set"
+    space/newline 618..619 "\n"
+    text/name 619..620 "f"
+    space/whitespace 620..621 " "
+    text/equals 621..622 "="
+    space/whitespace 622..623 " "
+    text/keyword 623..630 "unquote"
+    space/whitespace 630..631 " "
+    text/left_paren 631..632 "("
+    text/lambda 632..634 "\xce\xbb"
+    space/whitespace 634..635 " "
+    text/name 635..639 "hole"
+    space/whitespace 639..640 " "
+    text/arrow 640..643 "\xe2\x86\x92"
+    space/newline 643..644 "\n"
+    space/whitespace 644..646 "  "
+    text/name 646..651 "unify"
+    space/whitespace 651..652 " "
+    text/name 652..656 "hole"
+    space/whitespace 656..657 " "
+    text/left_paren 657..658 "("
+    text/name 658..661 "lam"
+    space/whitespace 661..662 " "
+    text/name 662..669 "visible"
+    space/whitespace 669..670 " "
+    text/left_paren 670..671 "("
+    text/name 671..674 "abs"
+    space/whitespace 674..675 " "
+    text/string 675..678 "\"S\""
+    space/whitespace 678..679 " "
+    text/left_paren 679..680 "("
+    text/name 680..683 "lam"
+    space/whitespace 683..684 " "
+    text/name 684..691 "visible"
+    space/whitespace 691..692 " "
+    text/left_paren 692..693 "("
+    text/name 693..696 "abs"
+    space/whitespace 696..697 " "
+    text/string 697..700 "\"b\""
+    space/whitespace 700..701 " "
+    text/left_paren 701..702 "("
+    text/name 702..705 "var"
+    space/whitespace 705..706 " "
+    text/decimal 706..707 "1"
+    space/whitespace 707..708 " "
+    text/name 708..710 "[]"
+    text/right_paren 710..711 ")"
+    text/right_paren 711..712 ")"
+    text/right_paren 712..713 ")"
+    text/right_paren 713..714 ")"
+    text/right_paren 714..715 ")"
+    text/right_paren 715..716 ")"
+    space/newline 716..717 "\n"
+    space/newline 717..718 "\n"
+    text/name 718..723 "isNat"
+    space/whitespace 723..724 " "
+    text/colon 724..725 ":"
+    space/whitespace 725..726 " "
+    text/name 726..727 "f"
+    space/whitespace 727..728 " "
+    text/name 728..731 "Nat"
+    space/whitespace 731..732 " "
+    text/left_brace 732..733 "{"
+    text/name 733..737 "Bool"
+    text/right_brace 737..738 "}"
+    space/whitespace 738..739 " "
+    text/name 739..743 "true"
+    space/whitespace 743..744 " "
+    text/name 744..747 "\xe2\x89\xa1"
+    space/whitespace 747..748 " "
+    text/name 748..751 "Nat"
+    space/newline 751..752 "\n"
+    text/name 752..757 "isNat"
+    space/whitespace 757..758 " "
+    text/equals 758..759 "="
+    space/whitespace 759..760 " "
+    text/name 760..764 "refl"
+    space/newline 764..765 "\n"
+    space/newline 765..766 "\n"
+    text/name 766..773 "notBool"
+    space/whitespace 773..774 " "
+    text/colon 774..775 ":"
+    space/whitespace 775..776 " "
+    text/name 776..777 "f"
+    space/whitespace 777..778 " "
+    text/name 778..781 "Nat"
+    space/whitespace 781..782 " "
+    text/left_brace 782..783 "{"
+    text/name 783..787 "Bool"
+    text/right_brace 787..788 "}"
+    space/whitespace 788..789 " "
+    text/name 789..793 "true"
+    space/whitespace 793..794 " "
+    text/name 794..797 "\xe2\x89\xa1"
+    space/whitespace 797..798 " "
+    text/name 798..802 "Bool"
+    space/newline 802..803 "\n"
+    text/name 803..810 "notBool"
+    space/whitespace 810..811 " "
+    text/equals 811..812 "="
+    space/whitespace 812..813 " "
+    text/name 813..817 "refl"
+    space/newline 817..818 "\n"
+concrete
+  module_header
+    name/ident 93..144
+  open_import anchor 423..427
+    module/ident 435..452
+  open_import anchor 453..457
+    module/ident 465..486
+  open_import anchor 487..491
+    module/ident 499..516
+  open_import anchor 517..521
+    module/ident 529..545
+  open_import anchor 546..550
+    module/ident 558..581
+  signature explicit anchor 583..584
+    name 583..584
+    type/arrow 587..618
+      domain/ident 587..590
+      codomain/pi 595..618
+        binding implicit
+          name 596..597
+          type/ident 600..603
+        body/arrow 609..618
+          domain/ident 609..610
+          codomain/ident 615..618
+  clause anchor 619..620
+    lhs/ident 619..620
+    rhs/raw_app 623..716
+      argument/quote 623..630
+      argument/paren 631..716
+        body/lambda 632..715
+          binding explicit
+            name 635..639
+          body/raw_app 646..715
+            argument/ident 646..651
+            argument/ident 652..656
+            argument/paren 657..715
+              body/raw_app 658..714
+                argument/ident 658..661
+                argument/ident 662..669
+                argument/paren 670..714
+                  body/raw_app 671..713
+                    argument/ident 671..674
+                    argument/literal 675..678
+                    argument/paren 679..713
+                      body/raw_app 680..712
+                        argument/ident 680..683
+                        argument/ident 684..691
+                        argument/paren 692..712
+                          body/raw_app 693..711
+                            argument/ident 693..696
+                            argument/literal 697..700
+                            argument/paren 701..711
+                              body/raw_app 702..710
+                                argument/ident 702..705
+                                argument/literal 706..707
+                                argument/ident 708..710
+  signature explicit anchor 718..723
+    name 718..723
+    type/raw_app 726..751
+      argument/ident 726..727
+      argument/ident 728..731
+      argument/braces 732..738
+        body/ident 733..737
+      argument/ident 739..743
+      argument/ident 744..747
+      argument/ident 748..751
+  clause anchor 752..757
+    lhs/ident 752..757
+    rhs/ident 760..764
+  signature explicit anchor 766..773
+    name 766..773
+    type/raw_app 776..802
+      argument/ident 776..777
+      argument/ident 778..781
+      argument/braces 782..788
+        body/ident 783..787
+      argument/ident 789..793
+      argument/ident 794..797
+      argument/ident 798..802
+  clause anchor 803..810
+    lhs/ident 803..810
+    rhs/ident 813..817

@@ -1,0 +1,3 @@
+== features/ch06_telescopes/ex07_reject_untyped_function_bindings.agda
+exit 1
+features/ch06_telescopes/ex07_reject_untyped_function_bindings.agda:13:14: syntax: expected right_paren

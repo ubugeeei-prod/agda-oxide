@@ -1,0 +1,10 @@
+== features/ch50_foreign_function_interface/ex08_export_as.agda
+exit 0
+agx-ir hir v2
+module ch50_foreign_function_interface.ex08_export_as [bytes=384, own=1, checked=1]
+
+fn @ch50_foreign_function_interface.ex08_export_as.identity : {A : Set[@lzero]} → (_ : %0) → %1 {
+  bind
+  bind
+  return %0
+}

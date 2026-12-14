@@ -1,0 +1,114 @@
+== features/ch13_modulesystem/ex37_imported_alias.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..503
+    comment/line_comment 0..55 "-- feature: module_system/splitting_programs_over_files"
+    space/newline 55..56 "\n"
+    comment/line_comment 56..73 "-- expect: accept"
+    space/newline 73..74 "\n"
+    text/keyword 74..80 "module"
+    space/whitespace 80..81 " "
+    text/name 81..98 "ch13_modulesystem"
+    text/dot 98..99 "."
+    text/name 99..118 "ex37_imported_alias"
+    space/whitespace 118..119 " "
+    text/keyword 119..124 "where"
+    space/newline 124..125 "\n"
+    space/newline 125..126 "\n"
+    comment/line_comment 126..201 "-- `import M as M\xe2\x80\x99` imports a module under a different, shorter name, for"
+    space/newline 201..202 "\n"
+    comment/line_comment 202..263 "-- example when its own name would clash with a local module."
+    space/newline 263..264 "\n"
+    space/newline 264..265 "\n"
+    text/keyword 265..271 "import"
+    space/whitespace 271..272 " "
+    text/name 272..289 "ch13_modulesystem"
+    text/dot 289..290 "."
+    text/name 290..315 "ex33_exported_definitions"
+    space/whitespace 315..316 " "
+    text/name 316..318 "as"
+    space/whitespace 318..319 " "
+    text/name 319..327 "Exported"
+    space/newline 327..328 "\n"
+    space/newline 328..329 "\n"
+    text/keyword 329..333 "open"
+    space/whitespace 333..334 " "
+    text/keyword 334..340 "import"
+    space/whitespace 340..341 " "
+    text/name 341..345 "Agda"
+    text/dot 345..346 "."
+    text/name 346..353 "Builtin"
+    text/dot 353..354 "."
+    text/name 354..357 "Nat"
+    space/newline 357..358 "\n"
+    text/keyword 358..362 "open"
+    space/whitespace 362..363 " "
+    text/keyword 363..369 "import"
+    space/whitespace 369..370 " "
+    text/name 370..374 "Agda"
+    text/dot 374..375 "."
+    text/name 375..382 "Builtin"
+    text/dot 382..383 "."
+    text/name 383..391 "Equality"
+    space/newline 391..392 "\n"
+    space/newline 392..393 "\n"
+    text/keyword 393..399 "module"
+    space/whitespace 399..400 " "
+    text/name 400..417 "ch13_modulesystem"
+    space/whitespace 417..418 " "
+    text/keyword 418..423 "where"
+    space/newline 423..424 "\n"
+    space/whitespace 424..426 "  "
+    text/keyword 426..435 "postulate"
+    space/whitespace 435..436 " "
+    text/name 436..445 "unrelated"
+    space/whitespace 445..446 " "
+    text/colon 446..447 ":"
+    space/whitespace 447..448 " "
+    text/name 448..451 "Set"
+    space/newline 451..452 "\n"
+    space/newline 452..453 "\n"
+    text/name 453..461 "viaAlias"
+    space/whitespace 461..462 " "
+    text/colon 462..463 ":"
+    space/whitespace 463..464 " "
+    text/name 464..472 "Exported"
+    text/dot 472..473 "."
+    text/name 473..479 "answer"
+    space/whitespace 479..480 " "
+    text/name 480..483 "\xe2\x89\xa1"
+    space/whitespace 483..484 " "
+    text/decimal 484..486 "42"
+    space/newline 486..487 "\n"
+    text/name 487..495 "viaAlias"
+    space/whitespace 495..496 " "
+    text/equals 496..497 "="
+    space/whitespace 497..498 " "
+    text/name 498..502 "refl"
+    space/newline 502..503 "\n"
+concrete
+  module_header
+    name/ident 81..118
+  import anchor 265..271
+    module/ident 272..315
+    alias 319..327
+  open_import anchor 329..333
+    module/ident 341..357
+  open_import anchor 358..362
+    module/ident 370..391
+  module anchor 393..399
+    name/ident 400..417
+    block postulate anchor 426..435
+      signature explicit anchor 436..445
+        name 436..445
+        type/ident 448..451
+  signature explicit anchor 453..461
+    name 453..461
+    type/raw_app 464..486
+      argument/ident 464..479
+      argument/ident 480..483
+      argument/literal 484..486
+  clause anchor 487..495
+    lhs/ident 487..495
+    rhs/ident 498..502

@@ -1,0 +1,3 @@
+== features/ch25_coverage_checking/ex10_missing_combination.agda
+exit 1
+features/ch25_coverage_checking/ex10_missing_combination.agda:11:1: typing: incomplete pattern matching: no clause covers (true) (false)

@@ -1,0 +1,3 @@
+== rejected/scope/unbound_name.agda
+exit 1
+rejected/scope/unbound_name.agda:10:11: typing: not in scope: m

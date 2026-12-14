@@ -1,0 +1,3 @@
+== features/ch20_abstractdefinitions/ex05_reject_hidden_recordtype_fields.agda
+exit 1
+features/ch20_abstractdefinitions/ex05_reject_hidden_recordtype_fields.agda:21:10: typing: boxed .content ≡ boxed .content !=< boxed .content ≡ 3

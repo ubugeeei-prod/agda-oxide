@@ -1,0 +1,3 @@
+== features/ch20_abstractdefinitions/ex04_reject_hidden_recordtype_constructors.agda
+exit 1
+features/ch20_abstractdefinitions/ex04_reject_hidden_recordtype_constructors.agda:17:9: typing: Constructor mk is abstract, thus, not in scope here

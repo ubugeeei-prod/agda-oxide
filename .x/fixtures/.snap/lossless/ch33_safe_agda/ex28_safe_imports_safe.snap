@@ -1,0 +1,60 @@
+== features/ch33_safe_agda/ex28_safe_imports_safe.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..269
+    comment/pragma 0..22 "{-# OPTIONS --safe #-}"
+    space/newline 22..23 "\n"
+    comment/line_comment 23..56 "-- feature: safe_agda/coinfective"
+    space/newline 56..57 "\n"
+    comment/line_comment 57..74 "-- expect: accept"
+    space/newline 74..75 "\n"
+    comment/line_comment 75..136 "-- Importing a module that is itself declared --safe is fine."
+    space/newline 136..137 "\n"
+    text/keyword 137..143 "module"
+    space/whitespace 143..144 " "
+    text/name 144..158 "ch33_safe_agda"
+    text/dot 158..159 "."
+    text/name 159..181 "ex28_safe_imports_safe"
+    space/whitespace 181..182 " "
+    text/keyword 182..187 "where"
+    space/newline 187..188 "\n"
+    space/newline 188..189 "\n"
+    text/keyword 189..193 "open"
+    space/whitespace 193..194 " "
+    text/keyword 194..200 "import"
+    space/whitespace 200..201 " "
+    text/name 201..215 "ch33_safe_agda"
+    text/dot 215..216 "."
+    text/name 216..242 "ex01_checked_features_only"
+    space/newline 242..243 "\n"
+    space/newline 243..244 "\n"
+    text/name 244..248 "four"
+    space/whitespace 248..249 " "
+    text/colon 249..250 ":"
+    space/whitespace 250..251 " "
+    text/underscore 251..252 "_"
+    space/newline 252..253 "\n"
+    text/name 253..257 "four"
+    space/whitespace 257..258 " "
+    text/equals 258..259 "="
+    space/whitespace 259..260 " "
+    text/name 260..266 "double"
+    space/whitespace 266..267 " "
+    text/decimal 267..268 "2"
+    space/newline 268..269 "\n"
+concrete
+  preamble
+    pragma anchor 0..22
+  module_header
+    name/ident 144..181
+  open_import anchor 189..193
+    module/ident 201..242
+  signature explicit anchor 244..248
+    name 244..248
+    type/underscore 251..252
+  clause anchor 253..257
+    lhs/ident 253..257
+    rhs/raw_app 260..268
+      argument/ident 260..266
+      argument/literal 267..268

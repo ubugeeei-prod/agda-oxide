@@ -1,0 +1,74 @@
+== features/ch02_core_language/ex20_reject_incomplete_match.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..339
+    comment/line_comment 0..41 "-- feature: core_language/internal syntax"
+    space/newline 41..42 "\n"
+    comment/line_comment 42..59 "-- expect: reject"
+    space/newline 59..60 "\n"
+    comment/line_comment 60..119 "-- agda-error: Incomplete pattern matching for predecessor."
+    space/newline 119..120 "\n"
+    text/keyword 120..126 "module"
+    space/whitespace 126..127 " "
+    text/name 127..145 "ch02_core_language"
+    text/dot 145..146 "."
+    text/name 146..174 "ex20_reject_incomplete_match"
+    space/whitespace 174..175 " "
+    text/keyword 175..180 "where"
+    space/newline 180..181 "\n"
+    space/newline 181..182 "\n"
+    comment/line_comment 182..257 "-- The safety checks include coverage checking: the `zero` case is missing."
+    space/newline 257..258 "\n"
+    space/newline 258..259 "\n"
+    text/keyword 259..263 "open"
+    space/whitespace 263..264 " "
+    text/keyword 264..270 "import"
+    space/whitespace 270..271 " "
+    text/name 271..275 "Agda"
+    text/dot 275..276 "."
+    text/name 276..283 "Builtin"
+    text/dot 283..284 "."
+    text/name 284..287 "Nat"
+    space/newline 287..288 "\n"
+    space/newline 288..289 "\n"
+    text/name 289..300 "predecessor"
+    space/whitespace 300..301 " "
+    text/colon 301..302 ":"
+    space/whitespace 302..303 " "
+    text/name 303..306 "Nat"
+    space/whitespace 306..307 " "
+    text/arrow 307..310 "\xe2\x86\x92"
+    space/whitespace 310..311 " "
+    text/name 311..314 "Nat"
+    space/newline 314..315 "\n"
+    text/name 315..326 "predecessor"
+    space/whitespace 326..327 " "
+    text/left_paren 327..328 "("
+    text/name 328..331 "suc"
+    space/whitespace 331..332 " "
+    text/name 332..333 "n"
+    text/right_paren 333..334 ")"
+    space/whitespace 334..335 " "
+    text/equals 335..336 "="
+    space/whitespace 336..337 " "
+    text/name 337..338 "n"
+    space/newline 338..339 "\n"
+concrete
+  module_header
+    name/ident 127..174
+  open_import anchor 259..263
+    module/ident 271..287
+  signature explicit anchor 289..300
+    name 289..300
+    type/arrow 303..314
+      domain/ident 303..306
+      codomain/ident 311..314
+  clause anchor 315..326
+    lhs/raw_app 315..334
+      argument/ident 315..326
+      argument/paren 327..334
+        body/raw_app 328..333
+          argument/ident 328..331
+          argument/ident 332..333
+    rhs/ident 337..338

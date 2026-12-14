@@ -1,0 +1,47 @@
+== features/ch33_safe_agda/ex07_typeintype.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..256
+    comment/pragma 0..37 "{-# OPTIONS --safe --type-in-type #-}"
+    space/newline 37..38 "\n"
+    comment/line_comment 38..72 "-- feature: safe_agda/type_in_type"
+    space/newline 72..73 "\n"
+    comment/line_comment 73..90 "-- expect: reject"
+    space/newline 90..91 "\n"
+    comment/line_comment 91..120 "-- agda-error: --type-in-type"
+    space/newline 120..121 "\n"
+    comment/line_comment 121..194 "-- --type-in-type makes Set : Set, enabling the Girard\xe2\x80\x93Hurkens paradox."
+    space/newline 194..195 "\n"
+    text/keyword 195..201 "module"
+    space/whitespace 201..202 " "
+    text/name 202..216 "ch33_safe_agda"
+    text/dot 216..217 "."
+    text/name 217..232 "ex07_typeintype"
+    space/whitespace 232..233 " "
+    text/keyword 233..238 "where"
+    space/newline 238..239 "\n"
+    space/newline 239..240 "\n"
+    text/name 240..241 "U"
+    space/whitespace 241..242 " "
+    text/colon 242..243 ":"
+    space/whitespace 243..244 " "
+    text/name 244..247 "Set"
+    space/newline 247..248 "\n"
+    text/name 248..249 "U"
+    space/whitespace 249..250 " "
+    text/equals 250..251 "="
+    space/whitespace 251..252 " "
+    text/name 252..255 "Set"
+    space/newline 255..256 "\n"
+concrete
+  preamble
+    pragma anchor 0..37
+  module_header
+    name/ident 202..232
+  signature explicit anchor 240..241
+    name 240..241
+    type/ident 244..247
+  clause anchor 248..249
+    lhs/ident 248..249
+    rhs/ident 252..255

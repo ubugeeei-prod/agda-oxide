@@ -1,0 +1,3 @@
+== rejected/irrelevance/irrelevant_projection.agda
+exit 1
+rejected/irrelevance/irrelevant_projection.agda:12:12: typing: the projection of an irrelevant field cannot be used: match on the record's constructor instead

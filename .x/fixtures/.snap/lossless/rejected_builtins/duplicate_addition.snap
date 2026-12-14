@@ -1,0 +1,109 @@
+== rejected/builtins/duplicate_addition.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..244
+    comment/line_comment 0..74 "-- Pinned Agda 2.8.0 rejects this module with [DuplicatePrimitiveBinding]."
+    space/newline 74..75 "\n"
+    space/newline 75..76 "\n"
+    text/keyword 76..82 "module"
+    space/whitespace 82..83 " "
+    text/name 83..101 "duplicate_addition"
+    space/whitespace 101..102 " "
+    text/keyword 102..107 "where"
+    space/newline 107..108 "\n"
+    space/newline 108..109 "\n"
+    text/keyword 109..113 "open"
+    space/whitespace 113..114 " "
+    text/keyword 114..120 "import"
+    space/whitespace 120..121 " "
+    text/name 121..125 "Agda"
+    text/dot 125..126 "."
+    text/name 126..133 "Builtin"
+    text/dot 133..134 "."
+    text/name 134..137 "Nat"
+    space/newline 137..138 "\n"
+    space/newline 138..139 "\n"
+    text/name 139..143 "plus"
+    space/whitespace 143..144 " "
+    text/colon 144..145 ":"
+    space/whitespace 145..146 " "
+    text/name 146..149 "Nat"
+    space/whitespace 149..150 " "
+    text/arrow 150..153 "\xe2\x86\x92"
+    space/whitespace 153..154 " "
+    text/name 154..157 "Nat"
+    space/whitespace 157..158 " "
+    text/arrow 158..161 "\xe2\x86\x92"
+    space/whitespace 161..162 " "
+    text/name 162..165 "Nat"
+    space/newline 165..166 "\n"
+    text/name 166..170 "plus"
+    space/whitespace 170..171 " "
+    text/name 171..175 "zero"
+    space/whitespace 175..176 " "
+    text/name 176..177 "n"
+    space/whitespace 177..178 " "
+    text/equals 178..179 "="
+    space/whitespace 179..180 " "
+    text/name 180..181 "n"
+    space/newline 181..182 "\n"
+    text/name 182..186 "plus"
+    space/whitespace 186..187 " "
+    text/left_paren 187..188 "("
+    text/name 188..191 "suc"
+    space/whitespace 191..192 " "
+    text/name 192..193 "m"
+    text/right_paren 193..194 ")"
+    space/whitespace 194..195 " "
+    text/name 195..196 "n"
+    space/whitespace 196..197 " "
+    text/equals 197..198 "="
+    space/whitespace 198..199 " "
+    text/name 199..202 "suc"
+    space/whitespace 202..203 " "
+    text/left_paren 203..204 "("
+    text/name 204..208 "plus"
+    space/whitespace 208..209 " "
+    text/name 209..210 "m"
+    space/whitespace 210..211 " "
+    text/name 211..212 "n"
+    text/right_paren 212..213 ")"
+    space/newline 213..214 "\n"
+    space/newline 214..215 "\n"
+    comment/pragma 215..243 "{-# BUILTIN NATPLUS plus #-}"
+    space/newline 243..244 "\n"
+concrete
+  module_header
+    name/ident 83..101
+  open_import anchor 109..113
+    module/ident 121..137
+  signature explicit anchor 139..143
+    name 139..143
+    type/arrow 146..165
+      domain/ident 146..149
+      codomain/arrow 154..165
+        domain/ident 154..157
+        codomain/ident 162..165
+  clause anchor 166..170
+    lhs/raw_app 166..177
+      argument/ident 166..170
+      argument/ident 171..175
+      argument/ident 176..177
+    rhs/ident 180..181
+  clause anchor 182..186
+    lhs/raw_app 182..196
+      argument/ident 182..186
+      argument/paren 187..194
+        body/raw_app 188..193
+          argument/ident 188..191
+          argument/ident 192..193
+      argument/ident 195..196
+    rhs/raw_app 199..213
+      argument/ident 199..202
+      argument/paren 203..213
+        body/raw_app 204..212
+          argument/ident 204..208
+          argument/ident 209..210
+          argument/ident 211..212
+  pragma anchor 215..243

@@ -1,0 +1,174 @@
+== features/ch45_cubical/ex12_partial_faces_disagree.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..459
+    comment/pragma 0..25 "{-# OPTIONS --cubical #-}"
+    space/newline 25..26 "\n"
+    comment/line_comment 26..62 "-- feature: cubical/partial-elements"
+    space/newline 62..63 "\n"
+    comment/line_comment 63..80 "-- expect: reject"
+    space/newline 80..81 "\n"
+    comment/line_comment 81..122 "-- agda-error: true != false of type Bool"
+    space/newline 122..123 "\n"
+    text/keyword 123..129 "module"
+    space/whitespace 129..130 " "
+    text/name 130..142 "ch45_cubical"
+    text/dot 142..143 "."
+    text/name 143..170 "ex12_partial_faces_disagree"
+    space/whitespace 170..171 " "
+    text/keyword 171..176 "where"
+    space/newline 176..177 "\n"
+    space/newline 177..178 "\n"
+    comment/line_comment 178..251 "-- Where two faces of a partial element overlap, their values must agree."
+    space/newline 251..252 "\n"
+    space/newline 252..253 "\n"
+    text/keyword 253..257 "open"
+    space/whitespace 257..258 " "
+    text/keyword 258..264 "import"
+    space/whitespace 264..265 " "
+    text/name 265..269 "Agda"
+    text/dot 269..270 "."
+    text/name 270..277 "Builtin"
+    text/dot 277..278 "."
+    text/name 278..282 "Bool"
+    space/newline 282..283 "\n"
+    text/keyword 283..287 "open"
+    space/whitespace 287..288 " "
+    text/keyword 288..294 "import"
+    space/whitespace 294..295 " "
+    text/name 295..307 "ch45_cubical"
+    text/dot 307..308 "."
+    text/name 308..324 "ex01_path_basics"
+    space/newline 324..325 "\n"
+    space/newline 325..326 "\n"
+    text/name 326..331 "clash"
+    space/whitespace 331..332 " "
+    text/colon 332..333 ":"
+    space/whitespace 333..334 " "
+    text/left_paren 334..335 "("
+    text/name 335..336 "i"
+    space/whitespace 336..337 " "
+    text/name 337..338 "j"
+    space/whitespace 338..339 " "
+    text/colon 339..340 ":"
+    space/whitespace 340..341 " "
+    text/name 341..342 "I"
+    text/right_paren 342..343 ")"
+    space/whitespace 343..344 " "
+    text/arrow 344..347 "\xe2\x86\x92"
+    space/whitespace 347..348 " "
+    text/name 348..355 "Partial"
+    space/whitespace 355..356 " "
+    text/left_paren 356..357 "("
+    text/name 357..358 "i"
+    space/whitespace 358..359 " "
+    text/name 359..362 "\xe2\x88\xa8"
+    space/whitespace 362..363 " "
+    text/left_paren 363..364 "("
+    text/name 364..365 "i"
+    space/whitespace 365..366 " "
+    text/name 366..369 "\xe2\x88\xa7"
+    space/whitespace 369..370 " "
+    text/name 370..371 "j"
+    text/right_paren 371..372 ")"
+    text/right_paren 372..373 ")"
+    space/whitespace 373..374 " "
+    text/name 374..378 "Bool"
+    space/newline 378..379 "\n"
+    text/name 379..384 "clash"
+    space/whitespace 384..385 " "
+    text/name 385..386 "i"
+    space/whitespace 386..387 " "
+    text/name 387..388 "j"
+    space/whitespace 388..389 " "
+    text/equals 389..390 "="
+    space/whitespace 390..391 " "
+    text/lambda 391..393 "\xce\xbb"
+    space/whitespace 393..394 " "
+    text/keyword 394..399 "where"
+    space/newline 399..400 "\n"
+    space/whitespace 400..402 "  "
+    text/left_paren 402..403 "("
+    text/name 403..404 "i"
+    space/whitespace 404..405 " "
+    text/equals 405..406 "="
+    space/whitespace 406..407 " "
+    text/name 407..409 "i1"
+    text/right_paren 409..410 ")"
+    space/whitespace 410..420 "          "
+    text/arrow 420..423 "\xe2\x86\x92"
+    space/whitespace 423..424 " "
+    text/name 424..428 "true"
+    space/newline 428..429 "\n"
+    space/whitespace 429..431 "  "
+    text/left_paren 431..432 "("
+    text/name 432..433 "i"
+    space/whitespace 433..434 " "
+    text/equals 434..435 "="
+    space/whitespace 435..436 " "
+    text/name 436..438 "i1"
+    text/right_paren 438..439 ")"
+    space/whitespace 439..440 " "
+    text/left_paren 440..441 "("
+    text/name 441..442 "j"
+    space/whitespace 442..443 " "
+    text/equals 443..444 "="
+    space/whitespace 444..445 " "
+    text/name 445..447 "i1"
+    text/right_paren 447..448 ")"
+    space/whitespace 448..449 " "
+    text/arrow 449..452 "\xe2\x86\x92"
+    space/whitespace 452..453 " "
+    text/name 453..458 "false"
+    space/newline 458..459 "\n"
+concrete
+  preamble
+    pragma anchor 0..25
+  module_header
+    name/ident 130..170
+  open_import anchor 253..257
+    module/ident 265..282
+  open_import anchor 283..287
+    module/ident 295..324
+  signature explicit anchor 326..331
+    name 326..331
+    type/pi 334..378
+      binding explicit
+        name 335..336
+        name 337..338
+        type/ident 341..342
+      body/raw_app 348..378
+        argument/ident 348..355
+        argument/paren 356..373
+          body/raw_app 357..372
+            argument/ident 357..358
+            argument/ident 359..362
+            argument/paren 363..372
+              body/raw_app 364..371
+                argument/ident 364..365
+                argument/ident 366..369
+                argument/ident 370..371
+        argument/ident 374..378
+  clause anchor 379..384
+    lhs/raw_app 379..388
+      argument/ident 379..384
+      argument/ident 385..386
+      argument/ident 387..388
+    rhs/ext_lambda 391..458
+      lambda_clause
+        pattern/paren 402..410
+          body/equal 403..409
+            left/ident 403..404
+            right/ident 407..409
+        body/ident 424..428
+      lambda_clause
+        pattern/paren 431..439
+          body/equal 432..438
+            left/ident 432..433
+            right/ident 436..438
+        pattern/paren 440..448
+          body/equal 441..447
+            left/ident 441..442
+            right/ident 445..447
+        body/ident 453..458

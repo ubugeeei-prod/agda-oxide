@@ -1,0 +1,522 @@
+== features/ch19_built_ins/ex17_float_primitives.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..1165
+    comment/line_comment 0..28 "-- feature: built_ins/floats"
+    space/newline 28..29 "\n"
+    comment/line_comment 29..46 "-- expect: accept"
+    space/newline 46..47 "\n"
+    text/keyword 47..53 "module"
+    space/whitespace 53..54 " "
+    text/name 54..68 "ch19_built_ins"
+    text/dot 68..69 "."
+    text/name 69..90 "ex17_float_primitives"
+    space/whitespace 90..91 " "
+    text/keyword 91..96 "where"
+    space/newline 96..97 "\n"
+    space/newline 97..98 "\n"
+    comment/line_comment 98..169 "-- `Agda.Builtin.Float` binds `FLOAT` and declares IEEE 754 primitives:"
+    space/newline 169..170 "\n"
+    comment/line_comment 170..232 "-- arithmetic, comparisons, predicates, and exact conversions."
+    space/newline 232..233 "\n"
+    space/newline 233..234 "\n"
+    text/keyword 234..238 "open"
+    space/whitespace 238..239 " "
+    text/keyword 239..245 "import"
+    space/whitespace 245..246 " "
+    text/name 246..250 "Agda"
+    text/dot 250..251 "."
+    text/name 251..258 "Builtin"
+    text/dot 258..259 "."
+    text/name 259..263 "Bool"
+    space/newline 263..264 "\n"
+    text/keyword 264..268 "open"
+    space/whitespace 268..269 " "
+    text/keyword 269..275 "import"
+    space/whitespace 275..276 " "
+    text/name 276..280 "Agda"
+    text/dot 280..281 "."
+    text/name 281..288 "Builtin"
+    text/dot 288..289 "."
+    text/name 289..292 "Int"
+    space/newline 292..293 "\n"
+    text/keyword 293..297 "open"
+    space/whitespace 297..298 " "
+    text/keyword 298..304 "import"
+    space/whitespace 304..305 " "
+    text/name 305..309 "Agda"
+    text/dot 309..310 "."
+    text/name 310..317 "Builtin"
+    text/dot 317..318 "."
+    text/name 318..323 "Maybe"
+    space/newline 323..324 "\n"
+    text/keyword 324..328 "open"
+    space/whitespace 328..329 " "
+    text/keyword 329..335 "import"
+    space/whitespace 335..336 " "
+    text/name 336..340 "Agda"
+    text/dot 340..341 "."
+    text/name 341..348 "Builtin"
+    text/dot 348..349 "."
+    text/name 349..354 "Sigma"
+    space/newline 354..355 "\n"
+    text/keyword 355..359 "open"
+    space/whitespace 359..360 " "
+    text/keyword 360..366 "import"
+    space/whitespace 366..367 " "
+    text/name 367..371 "Agda"
+    text/dot 371..372 "."
+    text/name 372..379 "Builtin"
+    text/dot 379..380 "."
+    text/name 380..388 "Equality"
+    space/newline 388..389 "\n"
+    text/keyword 389..393 "open"
+    space/whitespace 393..394 " "
+    text/keyword 394..400 "import"
+    space/whitespace 400..401 " "
+    text/name 401..405 "Agda"
+    text/dot 405..406 "."
+    text/name 406..413 "Builtin"
+    text/dot 413..414 "."
+    text/name 414..419 "Float"
+    space/newline 419..420 "\n"
+    space/newline 420..421 "\n"
+    text/name 421..424 "sum"
+    space/whitespace 424..425 " "
+    text/colon 425..426 ":"
+    space/whitespace 426..427 " "
+    text/name 427..444 "primFloatEquality"
+    space/whitespace 444..445 " "
+    text/left_paren 445..446 "("
+    text/name 446..459 "primFloatPlus"
+    space/whitespace 459..460 " "
+    text/decimal 460..461 "0"
+    text/dot 461..462 "."
+    text/decimal 462..463 "5"
+    space/whitespace 463..464 " "
+    text/decimal 464..465 "0"
+    text/dot 465..466 "."
+    text/decimal 466..468 "25"
+    text/right_paren 468..469 ")"
+    space/whitespace 469..470 " "
+    text/decimal 470..471 "0"
+    text/dot 471..472 "."
+    text/decimal 472..474 "75"
+    space/whitespace 474..475 " "
+    text/name 475..478 "\xe2\x89\xa1"
+    space/whitespace 478..479 " "
+    text/name 479..483 "true"
+    space/newline 483..484 "\n"
+    text/name 484..487 "sum"
+    space/whitespace 487..488 " "
+    text/equals 488..489 "="
+    space/whitespace 489..490 " "
+    text/name 490..494 "refl"
+    space/newline 494..495 "\n"
+    space/newline 495..496 "\n"
+    text/name 496..503 "ordered"
+    space/whitespace 503..504 " "
+    text/colon 504..505 ":"
+    space/whitespace 505..506 " "
+    text/name 506..519 "primFloatLess"
+    space/whitespace 519..520 " "
+    text/decimal 520..521 "1"
+    text/dot 521..522 "."
+    text/decimal 522..523 "0"
+    space/whitespace 523..524 " "
+    text/decimal 524..525 "2"
+    text/dot 525..526 "."
+    text/decimal 526..527 "0"
+    space/whitespace 527..528 " "
+    text/name 528..531 "\xe2\x89\xa1"
+    space/whitespace 531..532 " "
+    text/name 532..536 "true"
+    space/newline 536..537 "\n"
+    text/name 537..544 "ordered"
+    space/whitespace 544..545 " "
+    text/equals 545..546 "="
+    space/whitespace 546..547 " "
+    text/name 547..551 "refl"
+    space/newline 551..552 "\n"
+    space/newline 552..553 "\n"
+    text/name 553..563 "notANumber"
+    space/whitespace 563..564 " "
+    text/colon 564..565 ":"
+    space/whitespace 565..566 " "
+    text/name 566..580 "primFloatIsNaN"
+    space/whitespace 580..581 " "
+    text/left_paren 581..582 "("
+    text/name 582..594 "primFloatDiv"
+    space/whitespace 594..595 " "
+    text/decimal 595..596 "0"
+    text/dot 596..597 "."
+    text/decimal 597..598 "0"
+    space/whitespace 598..599 " "
+    text/decimal 599..600 "0"
+    text/dot 600..601 "."
+    text/decimal 601..602 "0"
+    text/right_paren 602..603 ")"
+    space/whitespace 603..604 " "
+    text/name 604..607 "\xe2\x89\xa1"
+    space/whitespace 607..608 " "
+    text/name 608..612 "true"
+    space/newline 612..613 "\n"
+    text/name 613..623 "notANumber"
+    space/whitespace 623..624 " "
+    text/equals 624..625 "="
+    space/whitespace 625..626 " "
+    text/name 626..630 "refl"
+    space/newline 630..631 "\n"
+    space/newline 631..632 "\n"
+    text/name 632..644 "nanIsUnequal"
+    space/whitespace 644..645 " "
+    text/colon 645..646 ":"
+    space/whitespace 646..647 " "
+    text/name 647..664 "primFloatEquality"
+    space/whitespace 664..665 " "
+    text/left_paren 665..666 "("
+    text/name 666..678 "primFloatDiv"
+    space/whitespace 678..679 " "
+    text/decimal 679..680 "0"
+    text/dot 680..681 "."
+    text/decimal 681..682 "0"
+    space/whitespace 682..683 " "
+    text/decimal 683..684 "0"
+    text/dot 684..685 "."
+    text/decimal 685..686 "0"
+    text/right_paren 686..687 ")"
+    space/whitespace 687..688 " "
+    text/left_paren 688..689 "("
+    text/name 689..701 "primFloatDiv"
+    space/whitespace 701..702 " "
+    text/decimal 702..703 "0"
+    text/dot 703..704 "."
+    text/decimal 704..705 "0"
+    space/whitespace 705..706 " "
+    text/decimal 706..707 "0"
+    text/dot 707..708 "."
+    text/decimal 708..709 "0"
+    text/right_paren 709..710 ")"
+    space/whitespace 710..711 " "
+    text/name 711..714 "\xe2\x89\xa1"
+    space/whitespace 714..715 " "
+    text/name 715..720 "false"
+    space/newline 720..721 "\n"
+    text/name 721..733 "nanIsUnequal"
+    space/whitespace 733..734 " "
+    text/equals 734..735 "="
+    space/whitespace 735..736 " "
+    text/name 736..740 "refl"
+    space/newline 740..741 "\n"
+    space/newline 741..742 "\n"
+    text/name 742..746 "safe"
+    space/whitespace 746..747 " "
+    text/colon 747..748 ":"
+    space/whitespace 748..749 " "
+    text/name 749..771 "primFloatIsSafeInteger"
+    space/whitespace 771..772 " "
+    text/decimal 772..788 "9007199254740991"
+    text/dot 788..789 "."
+    text/decimal 789..790 "0"
+    space/whitespace 790..791 " "
+    text/name 791..794 "\xe2\x89\xa1"
+    space/whitespace 794..795 " "
+    text/name 795..799 "true"
+    space/newline 799..800 "\n"
+    text/name 800..804 "safe"
+    space/whitespace 804..805 " "
+    text/equals 805..806 "="
+    space/whitespace 806..807 " "
+    text/name 807..811 "refl"
+    space/newline 811..812 "\n"
+    space/newline 812..813 "\n"
+    text/name 813..819 "unsafe"
+    space/whitespace 819..820 " "
+    text/colon 820..821 ":"
+    space/whitespace 821..822 " "
+    text/name 822..844 "primFloatIsSafeInteger"
+    space/whitespace 844..845 " "
+    text/decimal 845..861 "9007199254740992"
+    text/dot 861..862 "."
+    text/decimal 862..863 "0"
+    space/whitespace 863..864 " "
+    text/name 864..867 "\xe2\x89\xa1"
+    space/whitespace 867..868 " "
+    text/name 868..873 "false"
+    space/newline 873..874 "\n"
+    text/name 874..880 "unsafe"
+    space/whitespace 880..881 " "
+    text/equals 881..882 "="
+    space/whitespace 882..883 " "
+    text/name 883..887 "refl"
+    space/newline 887..888 "\n"
+    space/newline 888..889 "\n"
+    text/name 889..896 "rounded"
+    space/whitespace 896..897 " "
+    text/colon 897..898 ":"
+    space/whitespace 898..899 " "
+    text/name 899..913 "primFloatRound"
+    space/whitespace 913..914 " "
+    text/decimal 914..915 "2"
+    text/dot 915..916 "."
+    text/decimal 916..917 "5"
+    space/whitespace 917..918 " "
+    text/name 918..921 "\xe2\x89\xa1"
+    space/whitespace 921..922 " "
+    text/name 922..926 "just"
+    space/whitespace 926..927 " "
+    text/left_paren 927..928 "("
+    text/name 928..931 "pos"
+    space/whitespace 931..932 " "
+    text/decimal 932..933 "2"
+    text/right_paren 933..934 ")"
+    space/newline 934..935 "\n"
+    text/name 935..942 "rounded"
+    space/whitespace 942..943 " "
+    text/equals 943..944 "="
+    space/whitespace 944..945 " "
+    text/name 945..949 "refl"
+    space/newline 949..950 "\n"
+    space/newline 950..951 "\n"
+    text/name 951..958 "floored"
+    space/whitespace 958..959 " "
+    text/colon 959..960 ":"
+    space/whitespace 960..961 " "
+    text/name 961..975 "primFloatFloor"
+    space/whitespace 975..976 " "
+    text/negative 976..978 "-0"
+    text/dot 978..979 "."
+    text/decimal 979..980 "5"
+    space/whitespace 980..981 " "
+    text/name 981..984 "\xe2\x89\xa1"
+    space/whitespace 984..985 " "
+    text/name 985..989 "just"
+    space/whitespace 989..990 " "
+    text/left_paren 990..991 "("
+    text/name 991..997 "negsuc"
+    space/whitespace 997..998 " "
+    text/decimal 998..999 "0"
+    text/right_paren 999..1000 ")"
+    space/newline 1000..1001 "\n"
+    text/name 1001..1008 "floored"
+    space/whitespace 1008..1009 " "
+    text/equals 1009..1010 "="
+    space/whitespace 1010..1011 " "
+    text/name 1011..1015 "refl"
+    space/newline 1015..1016 "\n"
+    space/newline 1016..1017 "\n"
+    text/name 1017..1025 "infinite"
+    space/whitespace 1025..1026 " "
+    text/colon 1026..1027 ":"
+    space/whitespace 1027..1028 " "
+    text/name 1028..1042 "primFloatRound"
+    space/whitespace 1042..1043 " "
+    text/left_paren 1043..1044 "("
+    text/name 1044..1056 "primFloatDiv"
+    space/whitespace 1056..1057 " "
+    text/decimal 1057..1058 "1"
+    text/dot 1058..1059 "."
+    text/decimal 1059..1060 "0"
+    space/whitespace 1060..1061 " "
+    text/decimal 1061..1062 "0"
+    text/dot 1062..1063 "."
+    text/decimal 1063..1064 "0"
+    text/right_paren 1064..1065 ")"
+    space/whitespace 1065..1066 " "
+    text/name 1066..1069 "\xe2\x89\xa1"
+    space/whitespace 1069..1070 " "
+    text/name 1070..1077 "nothing"
+    space/newline 1077..1078 "\n"
+    text/name 1078..1086 "infinite"
+    space/whitespace 1086..1087 " "
+    text/equals 1087..1088 "="
+    space/whitespace 1088..1089 " "
+    text/name 1089..1093 "refl"
+    space/newline 1093..1094 "\n"
+    space/newline 1094..1095 "\n"
+    text/name 1095..1102 "decoded"
+    space/whitespace 1102..1103 " "
+    text/colon 1103..1104 ":"
+    space/whitespace 1104..1105 " "
+    text/name 1105..1120 "primFloatDecode"
+    space/whitespace 1120..1121 " "
+    text/decimal 1121..1122 "6"
+    text/dot 1122..1123 "."
+    text/decimal 1123..1124 "0"
+    space/whitespace 1124..1125 " "
+    text/name 1125..1128 "\xe2\x89\xa1"
+    space/whitespace 1128..1129 " "
+    text/name 1129..1133 "just"
+    space/whitespace 1133..1134 " "
+    text/left_paren 1134..1135 "("
+    text/name 1135..1138 "pos"
+    space/whitespace 1138..1139 " "
+    text/decimal 1139..1140 "3"
+    space/whitespace 1140..1141 " "
+    text/name 1141..1142 ","
+    space/whitespace 1142..1143 " "
+    text/name 1143..1146 "pos"
+    space/whitespace 1146..1147 " "
+    text/decimal 1147..1148 "1"
+    text/right_paren 1148..1149 ")"
+    space/newline 1149..1150 "\n"
+    text/name 1150..1157 "decoded"
+    space/whitespace 1157..1158 " "
+    text/equals 1158..1159 "="
+    space/whitespace 1159..1160 " "
+    text/name 1160..1164 "refl"
+    space/newline 1164..1165 "\n"
+concrete
+  module_header
+    name/ident 54..90
+  open_import anchor 234..238
+    module/ident 246..263
+  open_import anchor 264..268
+    module/ident 276..292
+  open_import anchor 293..297
+    module/ident 305..323
+  open_import anchor 324..328
+    module/ident 336..354
+  open_import anchor 355..359
+    module/ident 367..388
+  open_import anchor 389..393
+    module/ident 401..419
+  signature explicit anchor 421..424
+    name 421..424
+    type/raw_app 427..483
+      argument/ident 427..444
+      argument/paren 445..469
+        body/raw_app 446..468
+          argument/ident 446..459
+          argument/float 460..463
+          argument/float 464..468
+      argument/float 470..474
+      argument/ident 475..478
+      argument/ident 479..483
+  clause anchor 484..487
+    lhs/ident 484..487
+    rhs/ident 490..494
+  signature explicit anchor 496..503
+    name 496..503
+    type/raw_app 506..536
+      argument/ident 506..519
+      argument/float 520..523
+      argument/float 524..527
+      argument/ident 528..531
+      argument/ident 532..536
+  clause anchor 537..544
+    lhs/ident 537..544
+    rhs/ident 547..551
+  signature explicit anchor 553..563
+    name 553..563
+    type/raw_app 566..612
+      argument/ident 566..580
+      argument/paren 581..603
+        body/raw_app 582..602
+          argument/ident 582..594
+          argument/float 595..598
+          argument/float 599..602
+      argument/ident 604..607
+      argument/ident 608..612
+  clause anchor 613..623
+    lhs/ident 613..623
+    rhs/ident 626..630
+  signature explicit anchor 632..644
+    name 632..644
+    type/raw_app 647..720
+      argument/ident 647..664
+      argument/paren 665..687
+        body/raw_app 666..686
+          argument/ident 666..678
+          argument/float 679..682
+          argument/float 683..686
+      argument/paren 688..710
+        body/raw_app 689..709
+          argument/ident 689..701
+          argument/float 702..705
+          argument/float 706..709
+      argument/ident 711..714
+      argument/ident 715..720
+  clause anchor 721..733
+    lhs/ident 721..733
+    rhs/ident 736..740
+  signature explicit anchor 742..746
+    name 742..746
+    type/raw_app 749..799
+      argument/ident 749..771
+      argument/float 772..790
+      argument/ident 791..794
+      argument/ident 795..799
+  clause anchor 800..804
+    lhs/ident 800..804
+    rhs/ident 807..811
+  signature explicit anchor 813..819
+    name 813..819
+    type/raw_app 822..873
+      argument/ident 822..844
+      argument/float 845..863
+      argument/ident 864..867
+      argument/ident 868..873
+  clause anchor 874..880
+    lhs/ident 874..880
+    rhs/ident 883..887
+  signature explicit anchor 889..896
+    name 889..896
+    type/raw_app 899..934
+      argument/ident 899..913
+      argument/float 914..917
+      argument/ident 918..921
+      argument/ident 922..926
+      argument/paren 927..934
+        body/raw_app 928..933
+          argument/ident 928..931
+          argument/literal 932..933
+  clause anchor 935..942
+    lhs/ident 935..942
+    rhs/ident 945..949
+  signature explicit anchor 951..958
+    name 951..958
+    type/raw_app 961..1000
+      argument/ident 961..975
+      argument/float 976..980
+      argument/ident 981..984
+      argument/ident 985..989
+      argument/paren 990..1000
+        body/raw_app 991..999
+          argument/ident 991..997
+          argument/literal 998..999
+  clause anchor 1001..1008
+    lhs/ident 1001..1008
+    rhs/ident 1011..1015
+  signature explicit anchor 1017..1025
+    name 1017..1025
+    type/raw_app 1028..1077
+      argument/ident 1028..1042
+      argument/paren 1043..1065
+        body/raw_app 1044..1064
+          argument/ident 1044..1056
+          argument/float 1057..1060
+          argument/float 1061..1064
+      argument/ident 1066..1069
+      argument/ident 1070..1077
+  clause anchor 1078..1086
+    lhs/ident 1078..1086
+    rhs/ident 1089..1093
+  signature explicit anchor 1095..1102
+    name 1095..1102
+    type/raw_app 1105..1149
+      argument/ident 1105..1120
+      argument/float 1121..1124
+      argument/ident 1125..1128
+      argument/ident 1129..1133
+      argument/paren 1134..1149
+        body/raw_app 1135..1148
+          argument/ident 1135..1138
+          argument/literal 1139..1140
+          argument/ident 1141..1142
+          argument/ident 1143..1146
+          argument/literal 1147..1148
+  clause anchor 1150..1157
+    lhs/ident 1150..1157
+    rhs/ident 1160..1164

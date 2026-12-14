@@ -1,0 +1,195 @@
+== rejected/metas/irrelevant_rigid_argument.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..641
+    comment/line_comment 0..70 "-- Pinned Agda 2.8.0 rejects this module with [UnsolvedMetaVariables]."
+    space/newline 70..71 "\n"
+    space/newline 71..72 "\n"
+    text/keyword 72..78 "module"
+    space/whitespace 78..79 " "
+    text/name 79..104 "irrelevant_rigid_argument"
+    space/whitespace 104..105 " "
+    text/keyword 105..110 "where"
+    space/newline 110..111 "\n"
+    space/newline 111..112 "\n"
+    comment/line_comment 112..184 "-- The unknown family F is applied to x, n, and P x. Pruning drops x and"
+    space/newline 184..185 "\n"
+    comment/line_comment 185..255 "-- n because the result Nat mentions neither, but the argument of P is"
+    space/newline 255..256 "\n"
+    comment/line_comment 256..326 "-- irrelevant: any value may stand for x there, so x does not occur in"
+    space/newline 326..327 "\n"
+    comment/line_comment 327..396 "-- P x definitely rigidly and P x cannot be pruned. Pinned Agda 2.8.0"
+    space/newline 396..397 "\n"
+    comment/line_comment 397..441 "-- reports F and its constraint as unsolved."
+    space/newline 441..442 "\n"
+    space/newline 442..443 "\n"
+    text/keyword 443..447 "open"
+    space/whitespace 447..448 " "
+    text/keyword 448..454 "import"
+    space/whitespace 454..455 " "
+    text/name 455..459 "Agda"
+    text/dot 459..460 "."
+    text/name 460..467 "Builtin"
+    text/dot 467..468 "."
+    text/name 468..471 "Nat"
+    space/whitespace 471..472 " "
+    text/keyword 472..477 "using"
+    space/whitespace 477..478 " "
+    text/left_paren 478..479 "("
+    text/name 479..482 "Nat"
+    text/right_paren 482..483 ")"
+    space/newline 483..484 "\n"
+    space/newline 484..485 "\n"
+    text/keyword 485..494 "postulate"
+    space/newline 494..495 "\n"
+    space/whitespace 495..497 "  "
+    text/name 497..498 "P"
+    space/whitespace 498..499 " "
+    text/colon 499..500 ":"
+    space/whitespace 500..501 " "
+    text/dot 501..502 "."
+    text/left_paren 502..503 "("
+    text/name 503..504 "n"
+    space/whitespace 504..505 " "
+    text/colon 505..506 ":"
+    space/whitespace 506..507 " "
+    text/name 507..510 "Nat"
+    text/right_paren 510..511 ")"
+    space/whitespace 511..512 " "
+    text/arrow 512..515 "\xe2\x86\x92"
+    space/whitespace 515..516 " "
+    text/name 516..519 "Set"
+    space/newline 519..520 "\n"
+    space/whitespace 520..522 "  "
+    text/name 522..527 "apply"
+    space/whitespace 527..528 " "
+    text/colon 528..529 ":"
+    space/whitespace 529..530 " "
+    text/left_brace 530..531 "{"
+    text/name 531..532 "F"
+    space/whitespace 532..533 " "
+    text/colon 533..534 ":"
+    space/whitespace 534..535 " "
+    text/name 535..538 "Set"
+    space/whitespace 538..539 " "
+    text/arrow 539..542 "\xe2\x86\x92"
+    space/whitespace 542..543 " "
+    text/name 543..546 "Set"
+    text/right_brace 546..547 "}"
+    space/whitespace 547..548 " "
+    text/left_brace 548..549 "{"
+    text/name 549..550 "X"
+    space/whitespace 550..551 " "
+    text/colon 551..552 ":"
+    space/whitespace 552..553 " "
+    text/name 553..556 "Set"
+    text/right_brace 556..557 "}"
+    space/whitespace 557..558 " "
+    text/arrow 558..561 "\xe2\x86\x92"
+    space/whitespace 561..562 " "
+    text/name 562..563 "F"
+    space/whitespace 563..564 " "
+    text/name 564..565 "X"
+    space/whitespace 565..566 " "
+    text/arrow 566..569 "\xe2\x86\x92"
+    space/whitespace 569..570 " "
+    text/name 570..573 "Nat"
+    space/newline 573..574 "\n"
+    space/newline 574..575 "\n"
+    text/name 575..581 "choose"
+    space/whitespace 581..582 " "
+    text/colon 582..583 ":"
+    space/whitespace 583..584 " "
+    text/left_paren 584..585 "("
+    text/name 585..586 "x"
+    space/whitespace 586..587 " "
+    text/colon 587..588 ":"
+    space/whitespace 588..589 " "
+    text/name 589..592 "Nat"
+    text/right_paren 592..593 ")"
+    space/whitespace 593..594 " "
+    text/arrow 594..597 "\xe2\x86\x92"
+    space/whitespace 597..598 " "
+    text/name 598..601 "Nat"
+    space/whitespace 601..602 " "
+    text/arrow 602..605 "\xe2\x86\x92"
+    space/whitespace 605..606 " "
+    text/name 606..609 "Nat"
+    space/newline 609..610 "\n"
+    text/name 610..616 "choose"
+    space/whitespace 616..617 " "
+    text/name 617..618 "x"
+    space/whitespace 618..619 " "
+    text/name 619..620 "n"
+    space/whitespace 620..621 " "
+    text/equals 621..622 "="
+    space/whitespace 622..623 " "
+    text/name 623..628 "apply"
+    space/whitespace 628..629 " "
+    text/left_brace 629..630 "{"
+    text/name 630..631 "X"
+    space/whitespace 631..632 " "
+    text/equals 632..633 "="
+    space/whitespace 633..634 " "
+    text/name 634..635 "P"
+    space/whitespace 635..636 " "
+    text/name 636..637 "x"
+    text/right_brace 637..638 "}"
+    space/whitespace 638..639 " "
+    text/name 639..640 "n"
+    space/newline 640..641 "\n"
+concrete
+  module_header
+    name/ident 79..104
+  open_import anchor 443..447
+    module/ident 455..471
+    using
+      name 479..482
+  block postulate anchor 485..494
+    signature explicit anchor 497..498
+      name 497..498
+      type/pi 501..519
+        binding explicit irrelevant
+          name 503..504
+          type/ident 507..510
+        body/ident 516..519
+    signature explicit anchor 522..527
+      name 522..527
+      type/pi 530..573
+        binding implicit
+          name 531..532
+          type/arrow 535..546
+            domain/ident 535..538
+            codomain/ident 543..546
+        binding implicit
+          name 549..550
+          type/ident 553..556
+        body/arrow 562..573
+          domain/raw_app 562..565
+            argument/ident 562..563
+            argument/ident 564..565
+          codomain/ident 570..573
+  signature explicit anchor 575..581
+    name 575..581
+    type/pi 584..609
+      binding explicit
+        name 585..586
+        type/ident 589..592
+      body/arrow 598..609
+        domain/ident 598..601
+        codomain/ident 606..609
+  clause anchor 610..616
+    lhs/raw_app 610..620
+      argument/ident 610..616
+      argument/ident 617..618
+      argument/ident 619..620
+    rhs/raw_app 623..640
+      argument/ident 623..628
+      argument/braces 629..638
+        body/named 630..637
+          name 630..631
+          value/raw_app 634..637
+            argument/ident 634..635
+            argument/ident 636..637
+      argument/ident 639..640

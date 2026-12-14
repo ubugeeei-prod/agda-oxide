@@ -1,0 +1,3 @@
+== rejected/stuck/first_match.agda
+exit 1
+rejected/stuck/first_match.agda:15:11: typing: f b true ≡ f b true !=< f b true ≡ false

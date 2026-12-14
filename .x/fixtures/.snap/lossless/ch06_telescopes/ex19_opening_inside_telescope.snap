@@ -1,0 +1,174 @@
+== features/ch06_telescopes/ex19_opening_inside_telescope.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..528
+    comment/line_comment 0..49 "-- feature: telescopes/let bindings in telescopes"
+    space/newline 49..50 "\n"
+    comment/line_comment 50..67 "-- expect: accept"
+    space/newline 67..68 "\n"
+    comment/line_comment 68..146 "-- note: adapted from the Agda user manual (telescopes.lagda.rst), MIT license"
+    space/newline 146..147 "\n"
+    comment/line_comment 147..205 "-- note: Copyright (c) 2005-2025 remains with the authors."
+    space/newline 205..206 "\n"
+    text/keyword 206..212 "module"
+    space/whitespace 212..213 " "
+    text/name 213..228 "ch06_telescopes"
+    text/dot 228..229 "."
+    text/name 229..258 "ex19_opening_inside_telescope"
+    space/whitespace 258..259 " "
+    text/keyword 259..264 "where"
+    space/newline 264..265 "\n"
+    space/newline 265..266 "\n"
+    comment/line_comment 266..339 "-- A module can be opened in a telescope, with `let open` or just `open`."
+    space/newline 339..340 "\n"
+    space/newline 340..341 "\n"
+    text/keyword 341..347 "module"
+    space/whitespace 347..348 " "
+    text/name 348..349 "M"
+    space/whitespace 349..350 " "
+    text/left_paren 350..351 "("
+    text/name 351..352 "X"
+    space/whitespace 352..353 " "
+    text/colon 353..354 ":"
+    space/whitespace 354..355 " "
+    text/name 355..358 "Set"
+    text/right_paren 358..359 ")"
+    space/whitespace 359..360 " "
+    text/keyword 360..365 "where"
+    space/newline 365..366 "\n"
+    space/whitespace 366..368 "  "
+    text/name 368..373 "Twice"
+    space/whitespace 373..374 " "
+    text/colon 374..375 ":"
+    space/whitespace 375..376 " "
+    text/name 376..379 "Set"
+    space/newline 379..380 "\n"
+    space/whitespace 380..382 "  "
+    text/name 382..387 "Twice"
+    space/whitespace 387..388 " "
+    text/equals 388..389 "="
+    space/whitespace 389..390 " "
+    text/name 390..391 "X"
+    space/newline 391..392 "\n"
+    space/newline 392..393 "\n"
+    text/keyword 393..399 "module"
+    space/whitespace 399..400 " "
+    text/name 400..402 "M1"
+    space/whitespace 402..403 " "
+    text/left_paren 403..404 "("
+    text/name 404..405 "X"
+    space/whitespace 405..406 " "
+    text/colon 406..407 ":"
+    space/whitespace 407..408 " "
+    text/name 408..411 "Set"
+    text/right_paren 411..412 ")"
+    space/whitespace 412..413 " "
+    text/left_paren 413..414 "("
+    text/keyword 414..417 "let"
+    space/whitespace 417..418 " "
+    text/keyword 418..422 "open"
+    space/whitespace 422..423 " "
+    text/name 423..424 "M"
+    space/whitespace 424..425 " "
+    text/name 425..426 "X"
+    text/right_paren 426..427 ")"
+    space/whitespace 427..428 " "
+    text/keyword 428..433 "where"
+    space/newline 433..434 "\n"
+    space/whitespace 434..436 "  "
+    text/name 436..440 "same"
+    space/whitespace 440..441 " "
+    text/colon 441..442 ":"
+    space/whitespace 442..443 " "
+    text/name 443..446 "Set"
+    space/newline 446..447 "\n"
+    space/whitespace 447..449 "  "
+    text/name 449..453 "same"
+    space/whitespace 453..454 " "
+    text/equals 454..455 "="
+    space/whitespace 455..456 " "
+    text/name 456..461 "Twice"
+    space/newline 461..462 "\n"
+    space/newline 462..463 "\n"
+    text/keyword 463..469 "module"
+    space/whitespace 469..470 " "
+    text/name 470..472 "M2"
+    space/whitespace 472..473 " "
+    text/left_paren 473..474 "("
+    text/name 474..475 "X"
+    space/whitespace 475..476 " "
+    text/colon 476..477 ":"
+    space/whitespace 477..478 " "
+    text/name 478..481 "Set"
+    text/right_paren 481..482 ")"
+    space/whitespace 482..483 " "
+    text/left_paren 483..484 "("
+    text/keyword 484..488 "open"
+    space/whitespace 488..489 " "
+    text/name 489..490 "M"
+    space/whitespace 490..491 " "
+    text/name 491..492 "X"
+    text/right_paren 492..493 ")"
+    space/whitespace 493..494 " "
+    text/keyword 494..499 "where"
+    space/newline 499..500 "\n"
+    space/whitespace 500..502 "  "
+    text/name 502..506 "same"
+    space/whitespace 506..507 " "
+    text/colon 507..508 ":"
+    space/whitespace 508..509 " "
+    text/name 509..512 "Set"
+    space/newline 512..513 "\n"
+    space/whitespace 513..515 "  "
+    text/name 515..519 "same"
+    space/whitespace 519..520 " "
+    text/equals 520..521 "="
+    space/whitespace 521..522 " "
+    text/name 522..527 "Twice"
+    space/newline 527..528 "\n"
+concrete
+  module_header
+    name/ident 213..258
+  module anchor 341..347
+    name/ident 348..349
+    binding explicit
+      name 351..352
+      type/ident 355..358
+    signature explicit anchor 368..373
+      name 368..373
+      type/ident 376..379
+    clause anchor 382..387
+      lhs/ident 382..387
+      rhs/ident 390..391
+  module anchor 393..399
+    name/ident 400..402
+    binding explicit
+      name 404..405
+      type/ident 408..411
+    binding explicit
+      let 414..417
+      open anchor 418..422
+        module/ident 423..424
+        argument/ident 425..426
+    signature explicit anchor 436..440
+      name 436..440
+      type/ident 443..446
+    clause anchor 449..453
+      lhs/ident 449..453
+      rhs/ident 456..461
+  module anchor 463..469
+    name/ident 470..472
+    binding explicit
+      name 474..475
+      type/ident 478..481
+    binding explicit
+      open anchor 484..488
+        module/ident 489..490
+        argument/ident 491..492
+    signature explicit anchor 502..506
+      name 502..506
+      type/ident 509..512
+    clause anchor 515..519
+      lhs/ident 515..519
+      rhs/ident 522..527

@@ -1,0 +1,37 @@
+== features/ch41_pragmas/ex17_imported_warning_fatal.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..289
+    comment/pragma 0..31 "{-# OPTIONS --warning=error #-}"
+    space/newline 31..32 "\n"
+    comment/line_comment 32..62 "-- feature: pragmas/warning_on"
+    space/newline 62..63 "\n"
+    comment/line_comment 63..80 "-- expect: reject"
+    space/newline 80..81 "\n"
+    comment/line_comment 81..126 "-- agda-error: DEPRECATED: Use another module"
+    space/newline 126..127 "\n"
+    comment/line_comment 127..191 "-- Importing a module with WARNING_ON_IMPORT raises its warning."
+    space/newline 191..192 "\n"
+    text/keyword 192..198 "module"
+    space/whitespace 198..199 " "
+    text/name 199..211 "ch41_pragmas"
+    text/dot 211..212 "."
+    text/name 212..239 "ex17_imported_warning_fatal"
+    space/whitespace 239..240 " "
+    text/keyword 240..245 "where"
+    space/newline 245..246 "\n"
+    space/newline 246..247 "\n"
+    text/keyword 247..253 "import"
+    space/whitespace 253..254 " "
+    text/name 254..266 "ch41_pragmas"
+    text/dot 266..267 "."
+    text/name 267..288 "ex15_warning_on_usage"
+    space/newline 288..289 "\n"
+concrete
+  preamble
+    pragma anchor 0..31
+  module_header
+    name/ident 199..239
+  import anchor 247..253
+    module/ident 254..288

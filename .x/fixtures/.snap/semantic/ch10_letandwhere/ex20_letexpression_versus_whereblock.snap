@@ -1,0 +1,168 @@
+== features/ch10_letandwhere/ex20_letexpression_versus_whereblock.agda
+exit 0
+agx-ir hir v2
+module ch10_letandwhere.ex20_letexpression_versus_whereblock [bytes=1201, own=9, checked=12]
+
+data @Agda.Builtin.List.List : {a : @Level} → (A : Set[%0]) → Set[%1] [params=2, indices=0, eta=false, defined=true] {
+  constructors [#"Agda.Builtin.List.[]", #Agda.Builtin.List._∷_]
+  positive [true, true]
+}
+
+ctor #"Agda.Builtin.List.[]" : {a : @Level} → {A : Set[%0]} → @Agda.Builtin.List.List %1 %0 [data=@Agda.Builtin.List.List, ordinal=0, params=2, fields=0]
+
+ctor #Agda.Builtin.List._∷_ : {a : @Level} → {A : Set[%0]} → (x : %0) → (xs : @Agda.Builtin.List.List %2 %1) → @Agda.Builtin.List.List %3 %2 [data=@Agda.Builtin.List.List, ordinal=1, params=2, fields=2]
+
+fn @"ch10_letandwhere.ex20_letexpression_versus_whereblock._++_" : {A : Set[@lzero]} → (_ : @Agda.Builtin.List.List (?0 %0) %0) → (_ : @Agda.Builtin.List.List (?1 %1) %1) → @Agda.Builtin.List.List (?2 %2) %2 {
+  bind
+  bind
+  split $1 : @Agda.Builtin.List.List {
+    | #"Agda.Builtin.List.[]" [ordinal=0, fields=0] → {
+      bind
+      return %0
+    }
+    | #Agda.Builtin.List._∷_ [ordinal=1, fields=2] → {
+      bind = %1
+      bind = %1
+      bind
+      return #Agda.Builtin.List._∷_ %2 (@"ch10_letandwhere.ex20_letexpression_versus_whereblock._++_" (?3 %6 %4 %3 %0) %1 %0)
+    }
+  }
+}
+
+fn @ch10_letandwhere.ex20_letexpression_versus_whereblock.map : {A : Set[@lzero]} → {B : Set[@lzero]} → (_ : (_ : %1) → %1) → (_ : @Agda.Builtin.List.List (?4 %2 %1) %2) → @Agda.Builtin.List.List (?5 %3 %2) %2 {
+  bind
+  bind
+  bind
+  bind
+  split $3 : @Agda.Builtin.List.List {
+    | #"Agda.Builtin.List.[]" [ordinal=0, fields=0] → {
+      return #"Agda.Builtin.List.[]"
+    }
+    | #Agda.Builtin.List._∷_ [ordinal=1, fields=2] → {
+      bind = %1
+      bind = %1
+      return #Agda.Builtin.List._∷_ (%5 %1) (@ch10_letandwhere.ex20_letexpression_versus_whereblock.map (?6 %7 %6 %5 %3 %2) (?7 %7 %6 %5 %3 %2) %5 %0)
+    }
+  }
+}
+
+fn @"ch10_letandwhere.ex20_letexpression_versus_whereblock.[_]" : {A : Set[@lzero]} → (_ : %0) → @Agda.Builtin.List.List (?8 %1) %1 {
+  bind
+  bind
+  return #Agda.Builtin.List._∷_ %0 #"Agda.Builtin.List.[]"
+}
+
+fn @ch10_letandwhere.ex20_letexpression_versus_whereblock.tw-map : {A : Set[@lzero]} → (_ : @Agda.Builtin.List.List (?9 %0) %0) → @Agda.Builtin.List.List (?10 %1) (@Agda.Builtin.List.List (?11 %1) %1) {
+  bind
+  bind
+  return @ch10_letandwhere.ex20_letexpression_versus_whereblock.map (?12 %1 %0) (?13 %1 %0) (λ (x) → @ch10_letandwhere.ex20_letexpression_versus_whereblock.twice %2 %1 (@"ch10_letandwhere.ex20_letexpression_versus_whereblock.[_]" (?14 %2 %1 %0) %0)) %0
+}
+
+fn @ch10_letandwhere.ex20_letexpression_versus_whereblock.twice : {A : Set[@lzero]} → (xs : @Agda.Builtin.List.List @lzero %0) → (_ : @Agda.Builtin.List.List (?15 %1 %0) %1) → @Agda.Builtin.List.List (?16 %2 %1) %2 {
+  bind
+  bind
+  bind
+  return @"ch10_letandwhere.ex20_letexpression_versus_whereblock._++_" (?17 %2 %1 %0) %0 %0
+}
+
+fn @ch10_letandwhere.ex20_letexpression_versus_whereblock.tw-map′ : {A : Set[@lzero]} → (_ : @Agda.Builtin.List.List (?18 %0) %0) → @Agda.Builtin.List.List (?19 %1) (@Agda.Builtin.List.List (?20 %1) %1) {
+  bind
+  bind
+  return @ch10_letandwhere.ex20_letexpression_versus_whereblock.map (?21 %1 %0) (?22 %1 %0) (λ (x) → @ch10_letandwhere.ex20_letexpression_versus_whereblock.twice#2 %2 %1 (@"ch10_letandwhere.ex20_letexpression_versus_whereblock.[_]" (?23 %2 %1 %0) %0)) %0
+}
+
+fn @ch10_letandwhere.ex20_letexpression_versus_whereblock.twice#2 : {A : Set[@lzero]} → (xs : @Agda.Builtin.List.List @lzero %0) → ?24 %1 %0 {
+  bind
+  bind
+  bind
+  return @"ch10_letandwhere.ex20_letexpression_versus_whereblock._++_" (?25 %2 %1 %0) %0 %0
+}
+
+fn @ch10_letandwhere.ex20_letexpression_versus_whereblock.tw-map″ : {A : Set[@lzero]} → (_ : @Agda.Builtin.List.List (?26 %0) %0) → @Agda.Builtin.List.List (?27 %1) (@Agda.Builtin.List.List (?28 %1) %1) {
+  bind
+  bind
+  return @ch10_letandwhere.ex20_letexpression_versus_whereblock.map (?29 %1 %0) (?30 %1 %0) (λ (x) → @ch10_letandwhere.ex20_letexpression_versus_whereblock.twice#3 %2 %1 (@"ch10_letandwhere.ex20_letexpression_versus_whereblock.[_]" (?31 %2 %1 %0) %0)) %0
+}
+
+fn @ch10_letandwhere.ex20_letexpression_versus_whereblock.twice#3 : {A : Set[@lzero]} → (xs : @Agda.Builtin.List.List @lzero %0) → (_ : @Agda.Builtin.List.List (?32 %1 %0) %1) → @Agda.Builtin.List.List (?33 %2 %1) %2 {
+  bind
+  bind
+  bind
+  return @"ch10_letandwhere.ex20_letexpression_versus_whereblock._++_" (?34 %2 %1 %0) %0 %0
+}
+
+?0 [token=47, frozen=false, kept=false] = λ (x) → ⟨@lzero | []⟩
+
+?1 [token=53, frozen=false, kept=false] = λ (x) → ⟨@lzero | []⟩
+
+?2 [token=59, frozen=false, kept=false] = λ (x) → ⟨@lzero | []⟩
+
+?3 [token=92, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → %3 | []⟩
+
+?4 [token=126, frozen=false, kept=false] = λ (x) → ⟨λ (x) → @lzero | []⟩
+
+?5 [token=132, frozen=false, kept=false] = λ (x) → ⟨λ (x) → @lzero | []⟩
+
+?6 [token=166, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → λ (x) → %4 | []⟩
+
+?7 [token=166, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → λ (x) → %3 | []⟩
+
+?8 [token=191, frozen=false, kept=false] = λ (x) → ⟨@lzero | []⟩
+
+?9 [token=224, frozen=false, kept=false] = λ (x) → ⟨@lzero | []⟩
+
+?10 [token=230, frozen=false, kept=false] = λ (x) → ⟨@lzero | []⟩
+
+?11 [token=233, frozen=false, kept=false] = λ (x) → ⟨?10 %0 | []⟩
+
+?12 [token=280, frozen=false, kept=false] = λ (x) → ⟨λ (x) → %1 | []⟩
+
+?13 [token=280, frozen=false, kept=false] = λ (x) → ⟨λ (x) → @Agda.Builtin.List.List @lzero %1 | []⟩
+
+?14 [token=291, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → %2 | []⟩
+
+?15 [token=254, frozen=false, kept=false] = λ (x) → ⟨λ (x) → @lzero | []⟩
+
+?16 [token=260, frozen=false, kept=false] = λ (x) → ⟨λ (x) → @lzero | []⟩
+
+?17 [token=271, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → %2 | []⟩
+
+?18 [token=315, frozen=false, kept=false] = λ (x) → ⟨@lzero | []⟩
+
+?19 [token=321, frozen=false, kept=false] = λ (x) → ⟨@lzero | []⟩
+
+?20 [token=324, frozen=false, kept=false] = λ (x) → ⟨?19 %0 | []⟩
+
+?21 [token=363, frozen=false, kept=false] = λ (x) → ⟨λ (x) → %1 | []⟩
+
+?22 [token=363, frozen=false, kept=false] = λ (x) → ⟨λ (x) → @Agda.Builtin.List.List @lzero %1 | []⟩
+
+?23 [token=374, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → %2 | []⟩
+
+?24 [token=345, frozen=false, kept=false] = λ (x) → ⟨λ (x) → (xs : ?35 %1 %0) → ?36 %2 %1 %0 | []⟩
+
+?25 [token=354, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → ?37 %2 %1 | []⟩
+
+?26 [token=398, frozen=false, kept=false] = λ (x) → ⟨@lzero | []⟩
+
+?27 [token=404, frozen=false, kept=false] = λ (x) → ⟨@lzero | []⟩
+
+?28 [token=407, frozen=false, kept=false] = λ (x) → ⟨?27 %0 | []⟩
+
+?29 [token=422, frozen=false, kept=false] = λ (x) → ⟨λ (x) → %1 | []⟩
+
+?30 [token=422, frozen=false, kept=false] = λ (x) → ⟨λ (x) → @Agda.Builtin.List.List @lzero %1 | []⟩
+
+?31 [token=433, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → %2 | []⟩
+
+?32 [token=449, frozen=false, kept=false] = λ (x) → ⟨λ (x) → @lzero | []⟩
+
+?33 [token=455, frozen=false, kept=false] = λ (x) → ⟨λ (x) → @lzero | []⟩
+
+?34 [token=466, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → %2 | []⟩
+
+?35 [token=345, frozen=false, kept=false] = λ (x) → ⟨λ (x) → @Agda.Builtin.List.List @lzero (?37 %1 %0) | []⟩
+
+?36 [token=345, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → @Agda.Builtin.List.List @lzero (?25 %2 %1 %0) | []⟩
+
+?37 [token=354, frozen=false, kept=false] = λ (x) → ⟨λ (x) → %1 | []⟩

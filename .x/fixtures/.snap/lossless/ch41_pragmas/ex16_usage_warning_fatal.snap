@@ -1,0 +1,153 @@
+== features/ch41_pragmas/ex16_usage_warning_fatal.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..441
+    comment/pragma 0..31 "{-# OPTIONS --warning=error #-}"
+    space/newline 31..32 "\n"
+    comment/line_comment 32..62 "-- feature: pragmas/warning_on"
+    space/newline 62..63 "\n"
+    comment/line_comment 63..80 "-- expect: reject"
+    space/newline 80..81 "\n"
+    comment/line_comment 81..124 "-- agda-error: DEPRECATED: Use `id` instead"
+    space/newline 124..125 "\n"
+    comment/line_comment 125..185 "-- With --warning=error, a use of the deprecated name fails."
+    space/newline 185..186 "\n"
+    text/keyword 186..192 "module"
+    space/whitespace 192..193 " "
+    text/name 193..205 "ch41_pragmas"
+    text/dot 205..206 "."
+    text/name 206..230 "ex16_usage_warning_fatal"
+    space/whitespace 230..231 " "
+    text/keyword 231..236 "where"
+    space/newline 236..237 "\n"
+    space/newline 237..238 "\n"
+    text/name 238..240 "id"
+    space/whitespace 240..241 " "
+    text/colon 241..242 ":"
+    space/whitespace 242..243 " "
+    text/left_brace 243..244 "{"
+    text/name 244..245 "A"
+    space/whitespace 245..246 " "
+    text/colon 246..247 ":"
+    space/whitespace 247..248 " "
+    text/name 248..251 "Set"
+    text/right_brace 251..252 "}"
+    space/whitespace 252..253 " "
+    text/arrow 253..256 "\xe2\x86\x92"
+    space/whitespace 256..257 " "
+    text/name 257..258 "A"
+    space/whitespace 258..259 " "
+    text/arrow 259..262 "\xe2\x86\x92"
+    space/whitespace 262..263 " "
+    text/name 263..264 "A"
+    space/newline 264..265 "\n"
+    text/name 265..267 "id"
+    space/whitespace 267..268 " "
+    text/name 268..269 "x"
+    space/whitespace 269..270 " "
+    text/equals 270..271 "="
+    space/whitespace 271..272 " "
+    text/name 272..273 "x"
+    space/newline 273..274 "\n"
+    space/newline 274..275 "\n"
+    text/name 275..282 "\xce\xbbx\xe2\x86\x92x"
+    space/whitespace 282..283 " "
+    text/colon 283..284 ":"
+    space/whitespace 284..285 " "
+    text/left_brace 285..286 "{"
+    text/name 286..287 "A"
+    space/whitespace 287..288 " "
+    text/colon 288..289 ":"
+    space/whitespace 289..290 " "
+    text/name 290..293 "Set"
+    text/right_brace 293..294 "}"
+    space/whitespace 294..295 " "
+    text/arrow 295..298 "\xe2\x86\x92"
+    space/whitespace 298..299 " "
+    text/name 299..300 "A"
+    space/whitespace 300..301 " "
+    text/arrow 301..304 "\xe2\x86\x92"
+    space/whitespace 304..305 " "
+    text/name 305..306 "A"
+    space/newline 306..307 "\n"
+    text/name 307..314 "\xce\xbbx\xe2\x86\x92x"
+    space/whitespace 314..315 " "
+    text/equals 315..316 "="
+    space/whitespace 316..317 " "
+    text/name 317..319 "id"
+    space/newline 319..320 "\n"
+    space/newline 320..321 "\n"
+    comment/pragma 321..397 "{-# WARNING_ON_USAGE \xce\xbbx\xe2\x86\x92x \"DEPRECATED: Use `id` instead of `\xce\xbbx\xe2\x86\x92x`\" #-}"
+    space/newline 397..398 "\n"
+    space/newline 398..399 "\n"
+    text/name 399..402 "use"
+    space/whitespace 402..403 " "
+    text/colon 403..404 ":"
+    space/whitespace 404..405 " "
+    text/left_brace 405..406 "{"
+    text/name 406..407 "A"
+    space/whitespace 407..408 " "
+    text/colon 408..409 ":"
+    space/whitespace 409..410 " "
+    text/name 410..413 "Set"
+    text/right_brace 413..414 "}"
+    space/whitespace 414..415 " "
+    text/arrow 415..418 "\xe2\x86\x92"
+    space/whitespace 418..419 " "
+    text/name 419..420 "A"
+    space/whitespace 420..421 " "
+    text/arrow 421..424 "\xe2\x86\x92"
+    space/whitespace 424..425 " "
+    text/name 425..426 "A"
+    space/newline 426..427 "\n"
+    text/name 427..430 "use"
+    space/whitespace 430..431 " "
+    text/equals 431..432 "="
+    space/whitespace 432..433 " "
+    text/name 433..440 "\xce\xbbx\xe2\x86\x92x"
+    space/newline 440..441 "\n"
+concrete
+  preamble
+    pragma anchor 0..31
+  module_header
+    name/ident 193..230
+  signature explicit anchor 238..240
+    name 238..240
+    type/pi 243..264
+      binding implicit
+        name 244..245
+        type/ident 248..251
+      body/arrow 257..264
+        domain/ident 257..258
+        codomain/ident 263..264
+  clause anchor 265..267
+    lhs/raw_app 265..269
+      argument/ident 265..267
+      argument/ident 268..269
+    rhs/ident 272..273
+  signature explicit anchor 275..282
+    name 275..282
+    type/pi 285..306
+      binding implicit
+        name 286..287
+        type/ident 290..293
+      body/arrow 299..306
+        domain/ident 299..300
+        codomain/ident 305..306
+  clause anchor 307..314
+    lhs/ident 307..314
+    rhs/ident 317..319
+  pragma anchor 321..397
+  signature explicit anchor 399..402
+    name 399..402
+    type/pi 405..426
+      binding implicit
+        name 406..407
+        type/ident 410..413
+      body/arrow 419..426
+        domain/ident 419..420
+        codomain/ident 425..426
+  clause anchor 427..430
+    lhs/ident 427..430
+    rhs/ident 433..440

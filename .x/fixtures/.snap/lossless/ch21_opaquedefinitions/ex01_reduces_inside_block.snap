@@ -1,0 +1,100 @@
+== features/ch21_opaquedefinitions/ex01_reduces_inside_block.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..310
+    comment/line_comment 0..39 "-- feature: opaque_definitions/overview"
+    space/newline 39..40 "\n"
+    comment/line_comment 40..57 "-- expect: accept"
+    space/newline 57..58 "\n"
+    text/keyword 58..64 "module"
+    space/whitespace 64..65 " "
+    text/name 65..87 "ch21_opaquedefinitions"
+    text/dot 87..88 "."
+    text/name 88..113 "ex01_reduces_inside_block"
+    space/whitespace 113..114 " "
+    text/keyword 114..119 "where"
+    space/newline 119..120 "\n"
+    space/newline 120..121 "\n"
+    comment/line_comment 121..183 "-- An opaque definition unfolds inside its own `opaque` block."
+    space/newline 183..184 "\n"
+    space/newline 184..185 "\n"
+    text/keyword 185..189 "open"
+    space/whitespace 189..190 " "
+    text/keyword 190..196 "import"
+    space/whitespace 196..197 " "
+    text/name 197..201 "Agda"
+    text/dot 201..202 "."
+    text/name 202..209 "Builtin"
+    text/dot 209..210 "."
+    text/name 210..213 "Nat"
+    space/newline 213..214 "\n"
+    text/keyword 214..218 "open"
+    space/whitespace 218..219 " "
+    text/keyword 219..225 "import"
+    space/whitespace 225..226 " "
+    text/name 226..230 "Agda"
+    text/dot 230..231 "."
+    text/name 231..238 "Builtin"
+    text/dot 238..239 "."
+    text/name 239..247 "Equality"
+    space/newline 247..248 "\n"
+    space/newline 248..249 "\n"
+    text/keyword 249..255 "opaque"
+    space/newline 255..256 "\n"
+    space/whitespace 256..258 "  "
+    text/name 258..259 "x"
+    space/whitespace 259..260 " "
+    text/colon 260..261 ":"
+    space/whitespace 261..262 " "
+    text/name 262..265 "Nat"
+    space/newline 265..266 "\n"
+    space/whitespace 266..268 "  "
+    text/name 268..269 "x"
+    space/whitespace 269..270 " "
+    text/equals 270..271 "="
+    space/whitespace 271..272 " "
+    text/decimal 272..273 "3"
+    space/newline 273..274 "\n"
+    space/newline 274..275 "\n"
+    space/whitespace 275..277 "  "
+    text/name 277..283 "x-is-3"
+    space/whitespace 283..284 " "
+    text/colon 284..285 ":"
+    space/whitespace 285..286 " "
+    text/name 286..287 "x"
+    space/whitespace 287..288 " "
+    text/name 288..291 "\xe2\x89\xa1"
+    space/whitespace 291..292 " "
+    text/decimal 292..293 "3"
+    space/newline 293..294 "\n"
+    space/whitespace 294..296 "  "
+    text/name 296..302 "x-is-3"
+    space/whitespace 302..303 " "
+    text/equals 303..304 "="
+    space/whitespace 304..305 " "
+    text/name 305..309 "refl"
+    space/newline 309..310 "\n"
+concrete
+  module_header
+    name/ident 65..113
+  open_import anchor 185..189
+    module/ident 197..213
+  open_import anchor 214..218
+    module/ident 226..247
+  block opaque anchor 249..255
+    signature explicit anchor 258..259
+      name 258..259
+      type/ident 262..265
+    clause anchor 268..269
+      lhs/ident 268..269
+      rhs/literal 272..273
+    signature explicit anchor 277..283
+      name 277..283
+      type/raw_app 286..293
+        argument/ident 286..287
+        argument/ident 288..291
+        argument/literal 292..293
+    clause anchor 296..302
+      lhs/ident 296..302
+      rhs/ident 305..309

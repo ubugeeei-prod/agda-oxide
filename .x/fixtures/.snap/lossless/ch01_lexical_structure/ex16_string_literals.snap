@@ -1,0 +1,154 @@
+== features/ch01_lexical_structure/ex16_string_literals.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..588
+    comment/line_comment 0..46 "-- feature: lexical_structure/literals/strings"
+    space/newline 46..47 "\n"
+    comment/line_comment 47..64 "-- expect: accept"
+    space/newline 64..65 "\n"
+    comment/line_comment 65..140 "-- note: adapted from the Agda user manual (lexical-structure), MIT license"
+    space/newline 140..141 "\n"
+    text/keyword 141..147 "module"
+    space/whitespace 147..148 " "
+    text/name 148..170 "ch01_lexical_structure"
+    text/dot 170..171 "."
+    text/name 171..191 "ex16_string_literals"
+    space/whitespace 191..192 " "
+    text/keyword 192..197 "where"
+    space/newline 197..198 "\n"
+    space/newline 198..199 "\n"
+    comment/line_comment 199..272 "-- String literals follow the character rules, except that `\"` is escaped"
+    space/newline 272..273 "\n"
+    comment/line_comment 273..291 "-- and `'` is not."
+    space/newline 291..292 "\n"
+    space/newline 292..293 "\n"
+    text/keyword 293..297 "open"
+    space/whitespace 297..298 " "
+    text/keyword 298..304 "import"
+    space/whitespace 304..305 " "
+    text/name 305..309 "Agda"
+    text/dot 309..310 "."
+    text/name 310..317 "Builtin"
+    text/dot 317..318 "."
+    text/name 318..324 "String"
+    space/newline 324..325 "\n"
+    text/keyword 325..329 "open"
+    space/whitespace 329..330 " "
+    text/keyword 330..336 "import"
+    space/whitespace 336..337 " "
+    text/name 337..341 "Agda"
+    text/dot 341..342 "."
+    text/name 342..349 "Builtin"
+    text/dot 349..350 "."
+    text/name 350..354 "Char"
+    space/newline 354..355 "\n"
+    text/keyword 355..359 "open"
+    space/whitespace 359..360 " "
+    text/keyword 360..366 "import"
+    space/whitespace 366..367 " "
+    text/name 367..371 "Agda"
+    text/dot 371..372 "."
+    text/name 372..379 "Builtin"
+    text/dot 379..380 "."
+    text/name 380..384 "List"
+    space/newline 384..385 "\n"
+    text/keyword 385..389 "open"
+    space/whitespace 389..390 " "
+    text/keyword 390..396 "import"
+    space/whitespace 396..397 " "
+    text/name 397..401 "Agda"
+    text/dot 401..402 "."
+    text/name 402..409 "Builtin"
+    text/dot 409..410 "."
+    text/name 410..418 "Equality"
+    space/newline 418..419 "\n"
+    space/newline 419..420 "\n"
+    text/name 420..428 "greeting"
+    space/whitespace 428..429 " "
+    text/colon 429..430 ":"
+    space/whitespace 430..431 " "
+    text/name 431..437 "String"
+    space/newline 437..438 "\n"
+    text/name 438..446 "greeting"
+    space/whitespace 446..447 " "
+    text/equals 447..448 "="
+    space/whitespace 448..449 " "
+    text/string 449..476 "\"\xd0\x9f\xd1\x80\xd0\xb8\xd0\xb2\xd0\xb5\xd1\x82 \\\"\xd0\xbc\xd0\xb8\xd1\x80\\\"\\n\""
+    space/newline 476..477 "\n"
+    space/newline 477..478 "\n"
+    text/name 478..488 "characters"
+    space/whitespace 488..489 " "
+    text/colon 489..490 ":"
+    space/whitespace 490..491 " "
+    text/name 491..507 "primStringToList"
+    space/whitespace 507..508 " "
+    text/string 508..520 "\"a\\\"'\\t\\x41\""
+    space/whitespace 520..521 " "
+    text/name 521..524 "\xe2\x89\xa1"
+    space/whitespace 524..525 " "
+    text/character 525..528 "'a'"
+    space/whitespace 528..529 " "
+    text/name 529..532 "\xe2\x88\xb7"
+    space/whitespace 532..533 " "
+    text/character 533..536 "'\"'"
+    space/whitespace 536..537 " "
+    text/name 537..540 "\xe2\x88\xb7"
+    space/whitespace 540..541 " "
+    text/character 541..545 "'\\''"
+    space/whitespace 545..546 " "
+    text/name 546..549 "\xe2\x88\xb7"
+    space/whitespace 549..550 " "
+    text/character 550..554 "'\\t'"
+    space/whitespace 554..555 " "
+    text/name 555..558 "\xe2\x88\xb7"
+    space/whitespace 558..559 " "
+    text/character 559..562 "'A'"
+    space/whitespace 562..563 " "
+    text/name 563..566 "\xe2\x88\xb7"
+    space/whitespace 566..567 " "
+    text/name 567..569 "[]"
+    space/newline 569..570 "\n"
+    text/name 570..580 "characters"
+    space/whitespace 580..581 " "
+    text/equals 581..582 "="
+    space/whitespace 582..583 " "
+    text/name 583..587 "refl"
+    space/newline 587..588 "\n"
+concrete
+  module_header
+    name/ident 148..191
+  open_import anchor 293..297
+    module/ident 305..324
+  open_import anchor 325..329
+    module/ident 337..354
+  open_import anchor 355..359
+    module/ident 367..384
+  open_import anchor 385..389
+    module/ident 397..418
+  signature explicit anchor 420..428
+    name 420..428
+    type/ident 431..437
+  clause anchor 438..446
+    lhs/ident 438..446
+    rhs/literal 449..476
+  signature explicit anchor 478..488
+    name 478..488
+    type/raw_app 491..569
+      argument/ident 491..507
+      argument/literal 508..520
+      argument/ident 521..524
+      argument/literal 525..528
+      argument/ident 529..532
+      argument/literal 533..536
+      argument/ident 537..540
+      argument/literal 541..545
+      argument/ident 546..549
+      argument/literal 550..554
+      argument/ident 555..558
+      argument/literal 559..562
+      argument/ident 563..566
+      argument/ident 567..569
+  clause anchor 570..580
+    lhs/ident 570..580
+    rhs/ident 583..587

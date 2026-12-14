@@ -1,0 +1,3 @@
+== features/ch35_runtime_irrelevance/ex08_erased_match_one_case.agda
+exit 1
+features/ch35_runtime_irrelevance/ex08_erased_match_one_case.agda:1:1: native: expected a top-level main

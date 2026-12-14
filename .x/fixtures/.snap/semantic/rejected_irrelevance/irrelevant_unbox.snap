@@ -1,0 +1,3 @@
+== rejected/irrelevance/irrelevant_unbox.agda
+exit 1
+rejected/irrelevance/irrelevant_unbox.agda:13:7: typing: cannot match on an irrelevant argument

@@ -1,0 +1,181 @@
+== features/ch46_cubical_compatible/ex01_compatible_library.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..538
+    comment/pragma 0..36 "{-# OPTIONS --cubical-compatible #-}"
+    space/newline 36..37 "\n"
+    comment/line_comment 37..74 "-- feature: cubical-compatible/option"
+    space/newline 74..75 "\n"
+    comment/line_comment 75..92 "-- expect: accept"
+    space/newline 92..93 "\n"
+    text/keyword 93..99 "module"
+    space/whitespace 99..100 " "
+    text/name 100..123 "ch46_cubical_compatible"
+    text/dot 123..124 "."
+    text/name 124..147 "ex01_compatible_library"
+    space/whitespace 147..148 " "
+    text/keyword 148..153 "where"
+    space/newline 153..154 "\n"
+    space/newline 154..155 "\n"
+    comment/line_comment 155..220 "-- A module checked with --cubical-compatible. Agda generates the"
+    space/newline 220..221 "\n"
+    comment/line_comment 221..293 "-- support code that Cubical Agda needs for its definitions. Later cases"
+    space/newline 293..294 "\n"
+    comment/line_comment 294..307 "-- import it."
+    space/newline 307..308 "\n"
+    space/newline 308..309 "\n"
+    text/keyword 309..313 "open"
+    space/whitespace 313..314 " "
+    text/keyword 314..320 "import"
+    space/whitespace 320..321 " "
+    text/name 321..325 "Agda"
+    text/dot 325..326 "."
+    text/name 326..333 "Builtin"
+    text/dot 333..334 "."
+    text/name 334..342 "Equality"
+    space/newline 342..343 "\n"
+    space/newline 343..344 "\n"
+    text/keyword 344..348 "data"
+    space/whitespace 348..349 " "
+    text/name 349..355 "Parity"
+    space/whitespace 355..356 " "
+    text/colon 356..357 ":"
+    space/whitespace 357..358 " "
+    text/name 358..361 "Set"
+    space/whitespace 361..362 " "
+    text/keyword 362..367 "where"
+    space/newline 367..368 "\n"
+    space/whitespace 368..370 "  "
+    text/name 370..374 "even"
+    space/whitespace 374..375 " "
+    text/name 375..378 "odd"
+    space/whitespace 378..379 " "
+    text/colon 379..380 ":"
+    space/whitespace 380..381 " "
+    text/name 381..387 "Parity"
+    space/newline 387..388 "\n"
+    space/newline 388..389 "\n"
+    text/name 389..393 "flip"
+    space/whitespace 393..394 " "
+    text/colon 394..395 ":"
+    space/whitespace 395..396 " "
+    text/name 396..402 "Parity"
+    space/whitespace 402..403 " "
+    text/arrow 403..406 "\xe2\x86\x92"
+    space/whitespace 406..407 " "
+    text/name 407..413 "Parity"
+    space/newline 413..414 "\n"
+    text/name 414..418 "flip"
+    space/whitespace 418..419 " "
+    text/name 419..423 "even"
+    space/whitespace 423..424 " "
+    text/equals 424..425 "="
+    space/whitespace 425..426 " "
+    text/name 426..429 "odd"
+    space/newline 429..430 "\n"
+    text/name 430..434 "flip"
+    space/whitespace 434..435 " "
+    text/name 435..438 "odd"
+    space/whitespace 438..440 "  "
+    text/equals 440..441 "="
+    space/whitespace 441..442 " "
+    text/name 442..446 "even"
+    space/newline 446..447 "\n"
+    space/newline 447..448 "\n"
+    text/name 448..456 "flipFlip"
+    space/whitespace 456..457 " "
+    text/colon 457..458 ":"
+    space/whitespace 458..459 " "
+    text/left_paren 459..460 "("
+    text/name 460..461 "p"
+    space/whitespace 461..462 " "
+    text/colon 462..463 ":"
+    space/whitespace 463..464 " "
+    text/name 464..470 "Parity"
+    text/right_paren 470..471 ")"
+    space/whitespace 471..472 " "
+    text/arrow 472..475 "\xe2\x86\x92"
+    space/whitespace 475..476 " "
+    text/name 476..480 "flip"
+    space/whitespace 480..481 " "
+    text/left_paren 481..482 "("
+    text/name 482..486 "flip"
+    space/whitespace 486..487 " "
+    text/name 487..488 "p"
+    text/right_paren 488..489 ")"
+    space/whitespace 489..490 " "
+    text/name 490..493 "\xe2\x89\xa1"
+    space/whitespace 493..494 " "
+    text/name 494..495 "p"
+    space/newline 495..496 "\n"
+    text/name 496..504 "flipFlip"
+    space/whitespace 504..505 " "
+    text/name 505..509 "even"
+    space/whitespace 509..510 " "
+    text/equals 510..511 "="
+    space/whitespace 511..512 " "
+    text/name 512..516 "refl"
+    space/newline 516..517 "\n"
+    text/name 517..525 "flipFlip"
+    space/whitespace 525..526 " "
+    text/name 526..529 "odd"
+    space/whitespace 529..531 "  "
+    text/equals 531..532 "="
+    space/whitespace 532..533 " "
+    text/name 533..537 "refl"
+    space/newline 537..538 "\n"
+concrete
+  preamble
+    pragma anchor 0..36
+  module_header
+    name/ident 100..147
+  open_import anchor 309..313
+    module/ident 321..342
+  data anchor 344..348
+    name 349..355
+    type/ident 358..361
+    constructors
+      signature explicit anchor 370..374
+        name 370..374
+        name 375..378
+        type/ident 381..387
+  signature explicit anchor 389..393
+    name 389..393
+    type/arrow 396..413
+      domain/ident 396..402
+      codomain/ident 407..413
+  clause anchor 414..418
+    lhs/raw_app 414..423
+      argument/ident 414..418
+      argument/ident 419..423
+    rhs/ident 426..429
+  clause anchor 430..434
+    lhs/raw_app 430..438
+      argument/ident 430..434
+      argument/ident 435..438
+    rhs/ident 442..446
+  signature explicit anchor 448..456
+    name 448..456
+    type/pi 459..495
+      binding explicit
+        name 460..461
+        type/ident 464..470
+      body/raw_app 476..495
+        argument/ident 476..480
+        argument/paren 481..489
+          body/raw_app 482..488
+            argument/ident 482..486
+            argument/ident 487..488
+        argument/ident 490..493
+        argument/ident 494..495
+  clause anchor 496..504
+    lhs/raw_app 496..509
+      argument/ident 496..504
+      argument/ident 505..509
+    rhs/ident 512..516
+  clause anchor 517..525
+    lhs/raw_app 517..529
+      argument/ident 517..525
+      argument/ident 526..529
+    rhs/ident 533..537

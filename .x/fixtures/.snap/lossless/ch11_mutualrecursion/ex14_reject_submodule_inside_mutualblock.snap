@@ -1,0 +1,94 @@
+== features/ch11_mutualrecursion/ex14_reject_submodule_inside_mutualblock.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..411
+    comment/line_comment 0..51 "-- feature: mutualrecursion/old-style mutual blocks"
+    space/newline 51..52 "\n"
+    comment/line_comment 52..69 "-- expect: reject"
+    space/newline 69..70 "\n"
+    comment/line_comment 70..139 "-- agda-error: Module definitions in mutual blocks are not supported."
+    space/newline 139..140 "\n"
+    text/keyword 140..146 "module"
+    space/whitespace 146..147 " "
+    text/name 147..167 "ch11_mutualrecursion"
+    text/dot 167..168 "."
+    text/name 168..208 "ex14_reject_submodule_inside_mutualblock"
+    space/whitespace 208..209 " "
+    text/keyword 209..214 "where"
+    space/newline 214..215 "\n"
+    space/newline 215..216 "\n"
+    comment/line_comment 216..282 "-- Module definitions with `module \xe2\x80\xa6 where` are not supported in"
+    space/newline 282..283 "\n"
+    comment/line_comment 283..310 "-- old-style mutual blocks."
+    space/newline 310..311 "\n"
+    space/newline 311..312 "\n"
+    text/keyword 312..316 "open"
+    space/whitespace 316..317 " "
+    text/keyword 317..323 "import"
+    space/whitespace 323..324 " "
+    text/name 324..328 "Agda"
+    text/dot 328..329 "."
+    text/name 329..336 "Builtin"
+    text/dot 336..337 "."
+    text/name 337..340 "Nat"
+    space/newline 340..341 "\n"
+    space/newline 341..342 "\n"
+    text/keyword 342..348 "mutual"
+    space/newline 348..349 "\n"
+    space/whitespace 349..351 "  "
+    text/name 351..352 "f"
+    space/whitespace 352..353 " "
+    text/colon 353..354 ":"
+    space/whitespace 354..355 " "
+    text/name 355..358 "Nat"
+    space/newline 358..359 "\n"
+    space/whitespace 359..361 "  "
+    text/name 361..362 "f"
+    space/whitespace 362..363 " "
+    text/equals 363..364 "="
+    space/whitespace 364..365 " "
+    text/decimal 365..366 "0"
+    space/newline 366..367 "\n"
+    space/newline 367..368 "\n"
+    space/whitespace 368..370 "  "
+    text/keyword 370..376 "module"
+    space/whitespace 376..377 " "
+    text/name 377..382 "Inner"
+    space/whitespace 382..383 " "
+    text/keyword 383..388 "where"
+    space/newline 388..389 "\n"
+    space/whitespace 389..393 "    "
+    text/name 393..394 "g"
+    space/whitespace 394..395 " "
+    text/colon 395..396 ":"
+    space/whitespace 396..397 " "
+    text/name 397..400 "Nat"
+    space/newline 400..401 "\n"
+    space/whitespace 401..405 "    "
+    text/name 405..406 "g"
+    space/whitespace 406..407 " "
+    text/equals 407..408 "="
+    space/whitespace 408..409 " "
+    text/decimal 409..410 "1"
+    space/newline 410..411 "\n"
+concrete
+  module_header
+    name/ident 147..208
+  open_import anchor 312..316
+    module/ident 324..340
+  block mutual anchor 342..348
+    signature explicit anchor 351..352
+      name 351..352
+      type/ident 355..358
+    clause anchor 361..362
+      lhs/ident 361..362
+      rhs/literal 365..366
+    module anchor 370..376
+      name/ident 377..382
+      signature explicit anchor 393..394
+        name 393..394
+        type/ident 397..400
+      clause anchor 405..406
+        lhs/ident 405..406
+        rhs/literal 409..410

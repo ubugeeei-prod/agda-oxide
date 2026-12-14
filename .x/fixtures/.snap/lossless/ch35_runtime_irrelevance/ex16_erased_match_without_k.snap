@@ -1,0 +1,149 @@
+== features/ch35_runtime_irrelevance/ex16_erased_match_without_k.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..468
+    comment/pragma 0..37 "{-# OPTIONS --erasure --without-K #-}"
+    space/newline 37..38 "\n"
+    comment/line_comment 38..79 "-- feature: runtime_irrelevance/without_k"
+    space/newline 79..80 "\n"
+    comment/line_comment 80..97 "-- expect: reject"
+    space/newline 97..98 "\n"
+    comment/line_comment 98..144 "-- agda-error: [SplitError.ErasedDatatype.NoK]"
+    space/newline 144..145 "\n"
+    comment/line_comment 145..216 "-- With --without-K, matching an erased equality proof on `refl` is not"
+    space/newline 216..217 "\n"
+    comment/line_comment 217..263 "-- allowed: the constructor's type is indexed."
+    space/newline 263..264 "\n"
+    text/keyword 264..270 "module"
+    space/whitespace 270..271 " "
+    text/name 271..295 "ch35_runtime_irrelevance"
+    text/dot 295..296 "."
+    text/name 296..323 "ex16_erased_match_without_k"
+    space/whitespace 323..324 " "
+    text/keyword 324..329 "where"
+    space/newline 329..330 "\n"
+    space/newline 330..331 "\n"
+    text/keyword 331..335 "open"
+    space/whitespace 335..336 " "
+    text/keyword 336..342 "import"
+    space/whitespace 342..343 " "
+    text/name 343..347 "Agda"
+    text/dot 347..348 "."
+    text/name 348..355 "Builtin"
+    text/dot 355..356 "."
+    text/name 356..364 "Equality"
+    space/newline 364..365 "\n"
+    space/newline 365..366 "\n"
+    text/name 366..375 "transport"
+    space/whitespace 375..376 " "
+    text/colon 376..377 ":"
+    space/whitespace 377..378 " "
+    text/left_brace 378..379 "{"
+    text/name 379..380 "A"
+    space/whitespace 380..381 " "
+    text/colon 381..382 ":"
+    space/whitespace 382..383 " "
+    text/name 383..386 "Set"
+    text/right_brace 386..387 "}"
+    space/whitespace 387..388 " "
+    text/left_paren 388..389 "("
+    text/name 389..390 "P"
+    space/whitespace 390..391 " "
+    text/colon 391..392 ":"
+    space/whitespace 392..393 " "
+    text/name 393..394 "A"
+    space/whitespace 394..395 " "
+    text/arrow 395..398 "\xe2\x86\x92"
+    space/whitespace 398..399 " "
+    text/name 399..402 "Set"
+    text/right_paren 402..403 ")"
+    space/whitespace 403..404 " "
+    text/left_brace 404..405 "{"
+    text/name 405..406 "x"
+    space/whitespace 406..407 " "
+    text/name 407..408 "y"
+    space/whitespace 408..409 " "
+    text/colon 409..410 ":"
+    space/whitespace 410..411 " "
+    text/name 411..412 "A"
+    text/right_brace 412..413 "}"
+    space/whitespace 413..414 " "
+    text/arrow 414..417 "\xe2\x86\x92"
+    space/whitespace 417..418 " "
+    text/at 418..419 "@"
+    text/decimal 419..420 "0"
+    space/whitespace 420..421 " "
+    text/name 421..422 "x"
+    space/whitespace 422..423 " "
+    text/name 423..426 "\xe2\x89\xa1"
+    space/whitespace 426..427 " "
+    text/name 427..428 "y"
+    space/whitespace 428..429 " "
+    text/arrow 429..432 "\xe2\x86\x92"
+    space/whitespace 432..433 " "
+    text/name 433..434 "P"
+    space/whitespace 434..435 " "
+    text/name 435..436 "x"
+    space/whitespace 436..437 " "
+    text/arrow 437..440 "\xe2\x86\x92"
+    space/whitespace 440..441 " "
+    text/name 441..442 "P"
+    space/whitespace 442..443 " "
+    text/name 443..444 "y"
+    space/newline 444..445 "\n"
+    text/name 445..454 "transport"
+    space/whitespace 454..455 " "
+    text/name 455..456 "P"
+    space/whitespace 456..457 " "
+    text/name 457..461 "refl"
+    space/whitespace 461..462 " "
+    text/name 462..463 "p"
+    space/whitespace 463..464 " "
+    text/equals 464..465 "="
+    space/whitespace 465..466 " "
+    text/name 466..467 "p"
+    space/newline 467..468 "\n"
+concrete
+  preamble
+    pragma anchor 0..37
+  module_header
+    name/ident 271..323
+  open_import anchor 331..335
+    module/ident 343..364
+  signature explicit anchor 366..375
+    name 366..375
+    type/pi 378..444
+      binding implicit
+        name 379..380
+        type/ident 383..386
+      binding explicit
+        name 389..390
+        type/arrow 393..402
+          domain/ident 393..394
+          codomain/ident 399..402
+      binding implicit
+        name 405..406
+        name 407..408
+        type/ident 411..412
+      body/erased_arrow 418..444
+        erasure 418..419
+        quantity 419..420
+        domain/raw_app 421..428
+          argument/ident 421..422
+          argument/ident 423..426
+          argument/ident 427..428
+        codomain/arrow 433..444
+          domain/raw_app 433..436
+            argument/ident 433..434
+            argument/ident 435..436
+          codomain/raw_app 441..444
+            argument/ident 441..442
+            argument/ident 443..444
+  clause anchor 445..454
+    lhs/raw_app 445..463
+      argument/ident 445..454
+      argument/ident 455..456
+      argument/ident 457..461
+      argument/ident 462..463
+    rhs/ident 466..467

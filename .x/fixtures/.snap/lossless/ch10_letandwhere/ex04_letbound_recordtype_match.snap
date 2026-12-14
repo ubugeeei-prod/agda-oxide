@@ -1,0 +1,194 @@
+== features/ch10_letandwhere/ex04_letbound_recordtype_match.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..552
+    comment/line_comment 0..39 "-- feature: letandwhere/let-expressions"
+    space/newline 39..40 "\n"
+    comment/line_comment 40..57 "-- expect: accept"
+    space/newline 57..58 "\n"
+    comment/line_comment 58..139 "-- note: adapted from the Agda user manual (let-and-where.lagda.rst), MIT license"
+    space/newline 139..140 "\n"
+    comment/line_comment 140..198 "-- note: Copyright (c) 2005-2025 remains with the authors."
+    space/newline 198..199 "\n"
+    text/keyword 199..205 "module"
+    space/whitespace 205..206 " "
+    text/name 206..222 "ch10_letandwhere"
+    text/dot 222..223 "."
+    text/name 223..253 "ex04_letbound_recordtype_match"
+    space/whitespace 253..254 " "
+    text/keyword 254..259 "where"
+    space/newline 259..260 "\n"
+    space/newline 260..261 "\n"
+    comment/line_comment 261..327 "-- Matching on a record type is allowed in the left-hand side of a"
+    space/newline 327..328 "\n"
+    comment/line_comment 328..350 "-- let-bound function."
+    space/newline 350..351 "\n"
+    space/newline 351..352 "\n"
+    text/keyword 352..356 "open"
+    space/whitespace 356..357 " "
+    text/keyword 357..363 "import"
+    space/whitespace 363..364 " "
+    text/name 364..368 "Agda"
+    text/dot 368..369 "."
+    text/name 369..376 "Builtin"
+    text/dot 376..377 "."
+    text/name 377..380 "Nat"
+    space/newline 380..381 "\n"
+    space/newline 381..382 "\n"
+    text/keyword 382..388 "record"
+    space/whitespace 388..389 " "
+    text/name 389..393 "_\xc3\x97_"
+    space/whitespace 393..394 " "
+    text/left_paren 394..395 "("
+    text/name 395..396 "A"
+    space/whitespace 396..397 " "
+    text/name 397..398 "B"
+    space/whitespace 398..399 " "
+    text/colon 399..400 ":"
+    space/whitespace 400..401 " "
+    text/name 401..404 "Set"
+    text/right_paren 404..405 ")"
+    space/whitespace 405..406 " "
+    text/colon 406..407 ":"
+    space/whitespace 407..408 " "
+    text/name 408..411 "Set"
+    space/whitespace 411..412 " "
+    text/keyword 412..417 "where"
+    space/newline 417..418 "\n"
+    space/whitespace 418..420 "  "
+    text/keyword 420..431 "constructor"
+    space/whitespace 431..432 " "
+    text/name 432..435 "_,_"
+    space/newline 435..436 "\n"
+    space/whitespace 436..438 "  "
+    text/keyword 438..443 "field"
+    space/newline 443..444 "\n"
+    space/whitespace 444..448 "    "
+    text/name 448..451 "fst"
+    space/whitespace 451..452 " "
+    text/colon 452..453 ":"
+    space/whitespace 453..454 " "
+    text/name 454..455 "A"
+    space/newline 455..456 "\n"
+    space/whitespace 456..460 "    "
+    text/name 460..463 "snd"
+    space/whitespace 463..464 " "
+    text/colon 464..465 ":"
+    space/whitespace 465..466 " "
+    text/name 466..467 "B"
+    space/newline 467..468 "\n"
+    space/newline 468..469 "\n"
+    text/name 469..470 "g"
+    space/whitespace 470..471 " "
+    text/colon 471..472 ":"
+    space/whitespace 472..473 " "
+    text/name 473..476 "Nat"
+    space/newline 476..477 "\n"
+    text/name 477..478 "g"
+    space/whitespace 478..479 " "
+    text/equals 479..480 "="
+    space/whitespace 480..481 " "
+    text/keyword 481..484 "let"
+    space/whitespace 484..485 " "
+    text/name 485..486 "h"
+    space/whitespace 486..487 " "
+    text/colon 487..488 ":"
+    space/whitespace 488..489 " "
+    text/name 489..492 "Nat"
+    space/whitespace 492..493 " "
+    text/name 493..495 "\xc3\x97"
+    space/whitespace 495..496 " "
+    text/name 496..499 "Nat"
+    space/whitespace 499..500 " "
+    text/arrow 500..503 "\xe2\x86\x92"
+    space/whitespace 503..504 " "
+    text/name 504..507 "Nat"
+    space/newline 507..508 "\n"
+    space/whitespace 508..516 "        "
+    text/name 516..517 "h"
+    space/whitespace 517..518 " "
+    text/left_paren 518..519 "("
+    text/name 519..520 "x"
+    space/whitespace 520..521 " "
+    text/name 521..522 ","
+    space/whitespace 522..523 " "
+    text/name 523..524 "y"
+    text/right_paren 524..525 ")"
+    space/whitespace 525..526 " "
+    text/equals 526..527 "="
+    space/whitespace 527..528 " "
+    text/name 528..529 "x"
+    space/whitespace 529..530 " "
+    text/name 530..531 "+"
+    space/whitespace 531..532 " "
+    text/name 532..533 "y"
+    space/newline 533..534 "\n"
+    space/whitespace 534..539 "     "
+    text/keyword 539..541 "in"
+    space/whitespace 541..542 " "
+    text/name 542..543 "h"
+    space/whitespace 543..544 " "
+    text/left_paren 544..545 "("
+    text/decimal 545..546 "1"
+    space/whitespace 546..547 " "
+    text/name 547..548 ","
+    space/whitespace 548..549 " "
+    text/decimal 549..550 "2"
+    text/right_paren 550..551 ")"
+    space/newline 551..552 "\n"
+concrete
+  module_header
+    name/ident 206..253
+  open_import anchor 352..356
+    module/ident 364..380
+  record anchor 382..388
+    name 389..393
+    binding explicit
+      name 395..396
+      name 397..398
+      type/ident 401..404
+    type/ident 408..411
+    record_body
+      record_constructor anchor 420..431
+        name 432..435
+      block field anchor 438..443
+        signature explicit anchor 448..451
+          name 448..451
+          type/ident 454..455
+        signature explicit anchor 460..463
+          name 460..463
+          type/ident 466..467
+  signature explicit anchor 469..470
+    name 469..470
+    type/ident 473..476
+  clause anchor 477..478
+    lhs/ident 477..478
+    rhs/let 481..551
+      signature explicit anchor 485..486
+        name 485..486
+        type/arrow 489..507
+          domain/raw_app 489..499
+            argument/ident 489..492
+            argument/ident 493..495
+            argument/ident 496..499
+          codomain/ident 504..507
+      clause anchor 516..517
+        lhs/raw_app 516..525
+          argument/ident 516..517
+          argument/paren 518..525
+            body/raw_app 519..524
+              argument/ident 519..520
+              argument/ident 521..522
+              argument/ident 523..524
+        rhs/raw_app 528..533
+          argument/ident 528..529
+          argument/ident 530..531
+          argument/ident 532..533
+      body/raw_app 542..551
+        argument/ident 542..543
+        argument/paren 544..551
+          body/raw_app 545..550
+            argument/literal 545..546
+            argument/ident 547..548
+            argument/literal 549..550

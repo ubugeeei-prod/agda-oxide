@@ -1,0 +1,16 @@
+== features/ch13_modulesystem/ex45_qualified_names_through_clash.agda
+exit 0
+agx-ir hir v2
+module ch13_modulesystem.ex45_qualified_names_through_clash [bytes=392, own=4, checked=4]
+
+axiom @ch13_modulesystem.ex45_qualified_names_through_clash.A.N.X : Set[@lzero]
+
+axiom @ch13_modulesystem.ex45_qualified_names_through_clash.A.K.Y : Set[@lzero]
+
+fn @ch13_modulesystem.ex45_qualified_names_through_clash.Z : Set[@lzero] {
+  return @ch13_modulesystem.ex45_qualified_names_through_clash.A.N.X
+}
+
+fn @ch13_modulesystem.ex45_qualified_names_through_clash.W : Set[@lzero] {
+  return @ch13_modulesystem.ex45_qualified_names_through_clash.A.K.Y
+}

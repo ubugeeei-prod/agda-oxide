@@ -1,0 +1,44 @@
+== features/ch04_lambda_abstraction/ex24_absurd_lambda_extra_arguments.agda
+exit 0
+agx-ir hir v2
+module ch04_lambda_abstraction.ex24_absurd_lambda_extra_arguments [bytes=535, own=3, checked=8]
+
+data @Agda.Builtin.Equality._≡_ : {a : @Level} → {A : Set[%0]} → (x : %0) → (_ : %1) → Set[%3] [params=3, indices=1, eta=false, defined=true] {
+  constructors [#Agda.Builtin.Equality.refl]
+  positive [true, true, false]
+}
+
+ctor #Agda.Builtin.Equality.refl : {a : @Level} → {A : Set[%0]} → {x : %0} → @Agda.Builtin.Equality._≡_ %2 %1 %0 %0 [data=@Agda.Builtin.Equality._≡_, ordinal=0, params=3, fields=0]
+
+data @Agda.Builtin.List.List : {a : @Level} → (A : Set[%0]) → Set[%1] [params=2, indices=0, eta=false, defined=true] {
+  constructors [#"Agda.Builtin.List.[]", #Agda.Builtin.List._∷_]
+  positive [true, true]
+}
+
+ctor #"Agda.Builtin.List.[]" : {a : @Level} → {A : Set[%0]} → @Agda.Builtin.List.List %1 %0 [data=@Agda.Builtin.List.List, ordinal=0, params=2, fields=0]
+
+ctor #Agda.Builtin.List._∷_ : {a : @Level} → {A : Set[%0]} → (x : %0) → (xs : @Agda.Builtin.List.List %2 %1) → @Agda.Builtin.List.List %3 %2 [data=@Agda.Builtin.List.List, ordinal=1, params=2, fields=2]
+
+data @ch04_lambda_abstraction.ex24_absurd_lambda_extra_arguments.⊥ : Set[@lzero] [params=0, indices=0, eta=false, defined=true] {
+}
+
+fn @ch04_lambda_abstraction.ex24_absurd_lambda_extra_arguments.cons-is-not-nil : {A : Set[@lzero]} → (x : %0) → (xs : @Agda.Builtin.List.List (?0 %1 %0) %1) → (_ : @Agda.Builtin.Equality._≡_ (?1 %2 %1 %0) (?2 %2 %1 %0) (#Agda.Builtin.List._∷_ %1 %0) #"Agda.Builtin.List.[]") → @ch04_lambda_abstraction.ex24_absurd_lambda_extra_arguments.⊥ {
+  bind
+  return λ (x) → λ (xs) → @"ch04_lambda_abstraction.ex24_absurd_lambda_extra_arguments.λ-1" %2 %1 %0
+}
+
+fn @"ch04_lambda_abstraction.ex24_absurd_lambda_extra_arguments.λ-1" : {A : Set[@lzero]} → (x : %0) → (xs : @Agda.Builtin.List.List @lzero %1) → (_ : @Agda.Builtin.Equality._≡_ @lzero (@Agda.Builtin.List.List @lzero %2) (#Agda.Builtin.List._∷_ %1 %0) #"Agda.Builtin.List.[]") → @ch04_lambda_abstraction.ex24_absurd_lambda_extra_arguments.⊥ {
+  bind
+  bind
+  bind
+  bind
+  split $3 : @Agda.Builtin.Equality._≡_ {
+    | #Agda.Builtin.Equality.refl [ordinal=0] → missing
+  }
+}
+
+?0 [token=77, frozen=false, kept=false] = λ (x) → ⟨λ (x) → @lzero | []⟩
+
+?1 [token=84, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → @lzero | []⟩
+
+?2 [token=84, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → @Agda.Builtin.List.List @lzero %2 | []⟩

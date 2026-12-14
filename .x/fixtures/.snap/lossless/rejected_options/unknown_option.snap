@@ -1,0 +1,24 @@
+== rejected/options/unknown_option.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..149
+    comment/line_comment 0..60 "-- Pinned Agda 2.8.0 rejects this module with [OptionError]."
+    space/newline 60..61 "\n"
+    space/newline 61..62 "\n"
+    comment/pragma 62..87 "{-# OPTIONS --without #-}"
+    space/newline 87..88 "\n"
+    space/newline 88..89 "\n"
+    comment/line_comment 89..120 "-- Options are not abbreviated."
+    space/newline 120..121 "\n"
+    text/keyword 121..127 "module"
+    space/whitespace 127..128 " "
+    text/name 128..142 "unknown_option"
+    space/whitespace 142..143 " "
+    text/keyword 143..148 "where"
+    space/newline 148..149 "\n"
+concrete
+  preamble
+    pragma anchor 62..87
+  module_header
+    name/ident 128..142

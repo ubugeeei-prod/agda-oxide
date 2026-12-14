@@ -1,0 +1,3 @@
+== features/ch40_rewriting/ex11_local_confluence.agda
+exit 1
+features/ch40_rewriting/ex11_local_confluence.agda:1:1: typing: unsupported: option --local-confluence-check

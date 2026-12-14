@@ -1,0 +1,281 @@
+== features/ch19_built_ins/ex35_sized_type_builtins.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..977
+    comment/pragma 0..29 "{-# OPTIONS --sized-types #-}"
+    space/newline 29..30 "\n"
+    comment/line_comment 30..63 "-- feature: built_ins/sized_types"
+    space/newline 63..64 "\n"
+    comment/line_comment 64..81 "-- expect: accept"
+    space/newline 81..82 "\n"
+    comment/line_comment 82..149 "-- note: adapted from the Agda user manual (built-ins), MIT license"
+    space/newline 149..150 "\n"
+    text/keyword 150..156 "module"
+    space/whitespace 156..157 " "
+    text/name 157..171 "ch19_built_ins"
+    text/dot 171..172 "."
+    text/name 172..196 "ex35_sized_type_builtins"
+    space/whitespace 196..197 " "
+    text/keyword 197..202 "where"
+    space/newline 202..203 "\n"
+    space/newline 203..204 "\n"
+    comment/line_comment 204..272 "-- The size built-ins differ from other built-ins: the pragma itself"
+    space/newline 272..273 "\n"
+    comment/line_comment 273..324 "-- defines the name, so no declaration precedes it."
+    space/newline 324..325 "\n"
+    space/newline 325..326 "\n"
+    comment/pragma 326..359 "{-# BUILTIN SIZEUNIV SizeUniv #-}"
+    space/whitespace 359..361 "  "
+    comment/line_comment 361..384 "--  SizeUniv : SizeUniv"
+    space/newline 384..385 "\n"
+    comment/pragma 385..418 "{-# BUILTIN SIZE     Size     #-}"
+    space/whitespace 418..420 "  "
+    comment/line_comment 420..443 "--  Size     : SizeUniv"
+    space/newline 443..444 "\n"
+    comment/pragma 444..477 "{-# BUILTIN SIZELT   Size<_   #-}"
+    space/whitespace 477..479 "  "
+    comment/line_comment 479..513 "--  Size<_   : ..Size \xe2\x86\x92 SizeUniv"
+    space/newline 513..514 "\n"
+    comment/pragma 514..549 "{-# BUILTIN SIZESUC  \xe2\x86\x91_       #-}"
+    space/whitespace 549..551 "  "
+    comment/line_comment 551..581 "--  \xe2\x86\x91_       : Size \xe2\x86\x92 Size"
+    space/newline 581..582 "\n"
+    comment/pragma 582..617 "{-# BUILTIN SIZEINF  \xe2\x88\x9e        #-}"
+    space/whitespace 617..619 "  "
+    comment/line_comment 619..640 "--  \xe2\x88\x9e        : Size"
+    space/newline 640..641 "\n"
+    comment/pragma 641..677 "{-# BUILTIN SIZEMAX  _\xe2\x8a\x94\xcb\xa2_     #-}"
+    space/whitespace 677..679 "  "
+    comment/line_comment 679..719 "--  _\xe2\x8a\x94\xcb\xa2_     : Size \xe2\x86\x92 Size \xe2\x86\x92 Size"
+    space/newline 719..720 "\n"
+    space/newline 720..721 "\n"
+    text/keyword 721..725 "data"
+    space/whitespace 725..726 " "
+    text/name 726..729 "Nat"
+    space/whitespace 729..730 " "
+    text/colon 730..731 ":"
+    space/whitespace 731..732 " "
+    text/name 732..736 "Size"
+    space/whitespace 736..737 " "
+    text/arrow 737..740 "\xe2\x86\x92"
+    space/whitespace 740..741 " "
+    text/name 741..744 "Set"
+    space/whitespace 744..745 " "
+    text/keyword 745..750 "where"
+    space/newline 750..751 "\n"
+    space/whitespace 751..753 "  "
+    text/name 753..757 "zero"
+    space/whitespace 757..758 " "
+    text/colon 758..759 ":"
+    space/whitespace 759..760 " "
+    text/forall 760..763 "\xe2\x88\x80"
+    space/whitespace 763..764 " "
+    text/left_brace 764..765 "{"
+    text/name 765..766 "i"
+    text/right_brace 766..767 "}"
+    space/whitespace 767..768 " "
+    text/arrow 768..771 "\xe2\x86\x92"
+    space/whitespace 771..772 " "
+    text/name 772..775 "Nat"
+    space/whitespace 775..776 " "
+    text/left_paren 776..777 "("
+    text/name 777..780 "\xe2\x86\x91"
+    space/whitespace 780..781 " "
+    text/name 781..782 "i"
+    text/right_paren 782..783 ")"
+    space/newline 783..784 "\n"
+    space/whitespace 784..786 "  "
+    text/name 786..789 "suc"
+    space/whitespace 789..791 "  "
+    text/colon 791..792 ":"
+    space/whitespace 792..793 " "
+    text/forall 793..796 "\xe2\x88\x80"
+    space/whitespace 796..797 " "
+    text/left_brace 797..798 "{"
+    text/name 798..799 "i"
+    text/right_brace 799..800 "}"
+    space/whitespace 800..801 " "
+    text/arrow 801..804 "\xe2\x86\x92"
+    space/whitespace 804..805 " "
+    text/name 805..808 "Nat"
+    space/whitespace 808..809 " "
+    text/name 809..810 "i"
+    space/whitespace 810..811 " "
+    text/arrow 811..814 "\xe2\x86\x92"
+    space/whitespace 814..815 " "
+    text/name 815..818 "Nat"
+    space/whitespace 818..819 " "
+    text/left_paren 819..820 "("
+    text/name 820..823 "\xe2\x86\x91"
+    space/whitespace 823..824 " "
+    text/name 824..825 "i"
+    text/right_paren 825..826 ")"
+    space/newline 826..827 "\n"
+    space/newline 827..828 "\n"
+    text/name 828..834 "shrink"
+    space/whitespace 834..835 " "
+    text/colon 835..836 ":"
+    space/whitespace 836..837 " "
+    text/forall 837..840 "\xe2\x88\x80"
+    space/whitespace 840..841 " "
+    text/left_brace 841..842 "{"
+    text/name 842..843 "i"
+    text/right_brace 843..844 "}"
+    space/whitespace 844..845 " "
+    text/arrow 845..848 "\xe2\x86\x92"
+    space/whitespace 848..849 " "
+    text/name 849..852 "Nat"
+    space/whitespace 852..853 " "
+    text/name 853..854 "i"
+    space/whitespace 854..855 " "
+    text/arrow 855..858 "\xe2\x86\x92"
+    space/whitespace 858..859 " "
+    text/name 859..862 "Nat"
+    space/whitespace 862..863 " "
+    text/name 863..866 "\xe2\x88\x9e"
+    space/newline 866..867 "\n"
+    text/name 867..873 "shrink"
+    space/whitespace 873..874 " "
+    text/name 874..878 "zero"
+    space/whitespace 878..882 "    "
+    text/equals 882..883 "="
+    space/whitespace 883..884 " "
+    text/name 884..888 "zero"
+    space/newline 888..889 "\n"
+    text/name 889..895 "shrink"
+    space/whitespace 895..896 " "
+    text/left_paren 896..897 "("
+    text/name 897..900 "suc"
+    space/whitespace 900..901 " "
+    text/name 901..902 "n"
+    text/right_paren 902..903 ")"
+    space/whitespace 903..904 " "
+    text/equals 904..905 "="
+    space/whitespace 905..906 " "
+    text/name 906..909 "suc"
+    space/whitespace 909..910 " "
+    text/left_paren 910..911 "("
+    text/name 911..917 "shrink"
+    space/whitespace 917..918 " "
+    text/name 918..919 "n"
+    text/right_paren 919..920 ")"
+    space/newline 920..921 "\n"
+    space/newline 921..922 "\n"
+    text/name 922..928 "joined"
+    space/whitespace 928..929 " "
+    text/colon 929..930 ":"
+    space/whitespace 930..931 " "
+    text/name 931..935 "Size"
+    space/whitespace 935..936 " "
+    text/arrow 936..939 "\xe2\x86\x92"
+    space/whitespace 939..940 " "
+    text/name 940..944 "Size"
+    space/whitespace 944..945 " "
+    text/arrow 945..948 "\xe2\x86\x92"
+    space/whitespace 948..949 " "
+    text/name 949..953 "Size"
+    space/newline 953..954 "\n"
+    text/name 954..960 "joined"
+    space/whitespace 960..961 " "
+    text/name 961..962 "i"
+    space/whitespace 962..963 " "
+    text/name 963..964 "j"
+    space/whitespace 964..965 " "
+    text/equals 965..966 "="
+    space/whitespace 966..967 " "
+    text/name 967..968 "i"
+    space/whitespace 968..969 " "
+    text/name 969..974 "\xe2\x8a\x94\xcb\xa2"
+    space/whitespace 974..975 " "
+    text/name 975..976 "j"
+    space/newline 976..977 "\n"
+concrete
+  preamble
+    pragma anchor 0..29
+  module_header
+    name/ident 157..196
+  pragma anchor 326..359
+  pragma anchor 385..418
+  pragma anchor 444..477
+  pragma anchor 514..549
+  pragma anchor 582..617
+  pragma anchor 641..677
+  data anchor 721..725
+    name 726..729
+    type/arrow 732..744
+      domain/ident 732..736
+      codomain/ident 741..744
+    constructors
+      signature explicit anchor 753..757
+        name 753..757
+        type/pi 760..783
+          binding implicit
+            name 765..766
+          body/raw_app 772..783
+            argument/ident 772..775
+            argument/paren 776..783
+              body/raw_app 777..782
+                argument/ident 777..780
+                argument/ident 781..782
+      signature explicit anchor 786..789
+        name 786..789
+        type/pi 793..826
+          binding implicit
+            name 798..799
+          body/arrow 805..826
+            domain/raw_app 805..810
+              argument/ident 805..808
+              argument/ident 809..810
+            codomain/raw_app 815..826
+              argument/ident 815..818
+              argument/paren 819..826
+                body/raw_app 820..825
+                  argument/ident 820..823
+                  argument/ident 824..825
+  signature explicit anchor 828..834
+    name 828..834
+    type/pi 837..866
+      binding implicit
+        name 842..843
+      body/arrow 849..866
+        domain/raw_app 849..854
+          argument/ident 849..852
+          argument/ident 853..854
+        codomain/raw_app 859..866
+          argument/ident 859..862
+          argument/ident 863..866
+  clause anchor 867..873
+    lhs/raw_app 867..878
+      argument/ident 867..873
+      argument/ident 874..878
+    rhs/ident 884..888
+  clause anchor 889..895
+    lhs/raw_app 889..903
+      argument/ident 889..895
+      argument/paren 896..903
+        body/raw_app 897..902
+          argument/ident 897..900
+          argument/ident 901..902
+    rhs/raw_app 906..920
+      argument/ident 906..909
+      argument/paren 910..920
+        body/raw_app 911..919
+          argument/ident 911..917
+          argument/ident 918..919
+  signature explicit anchor 922..928
+    name 922..928
+    type/arrow 931..953
+      domain/ident 931..935
+      codomain/arrow 940..953
+        domain/ident 940..944
+        codomain/ident 949..953
+  clause anchor 954..960
+    lhs/raw_app 954..964
+      argument/ident 954..960
+      argument/ident 961..962
+      argument/ident 963..964
+    rhs/raw_app 967..976
+      argument/ident 967..968
+      argument/ident 969..974
+      argument/ident 975..976

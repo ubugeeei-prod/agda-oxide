@@ -1,0 +1,3 @@
+== features/ch24_copatterns/ex17_reject_unapplied_overloaded_projection.agda
+exit 1
+features/ch24_copatterns/ex17_reject_unapplied_overloaded_projection.agda:24:9: typing: cannot resolve the overloaded projection first: it is not applied to a visible argument

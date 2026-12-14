@@ -1,0 +1,72 @@
+== features/ch19_built_ins/ex31_unimported_sorts.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..333
+    comment/pragma 0..33 "{-# OPTIONS --no-import-sorts #-}"
+    space/newline 33..34 "\n"
+    comment/line_comment 34..61 "-- feature: built_ins/sorts"
+    space/newline 61..62 "\n"
+    comment/line_comment 62..79 "-- expect: accept"
+    space/newline 79..80 "\n"
+    text/keyword 80..86 "module"
+    space/whitespace 86..87 " "
+    text/name 87..101 "ch19_built_ins"
+    text/dot 101..102 "."
+    text/name 102..123 "ex31_unimported_sorts"
+    space/whitespace 123..124 " "
+    text/keyword 124..129 "where"
+    space/newline 129..130 "\n"
+    space/newline 130..131 "\n"
+    comment/line_comment 131..203 "-- With `--no-import-sorts`, `Set` is not imported implicitly; it can be"
+    space/newline 203..204 "\n"
+    comment/line_comment 204..252 "-- imported explicitly, here under another name."
+    space/newline 252..253 "\n"
+    space/newline 253..254 "\n"
+    text/keyword 254..258 "open"
+    space/whitespace 258..259 " "
+    text/keyword 259..265 "import"
+    space/whitespace 265..266 " "
+    text/name 266..270 "Agda"
+    text/dot 270..271 "."
+    text/name 271..280 "Primitive"
+    space/whitespace 280..281 " "
+    text/keyword 281..286 "using"
+    space/whitespace 286..287 " "
+    text/left_paren 287..288 "("
+    text/right_paren 288..289 ")"
+    space/whitespace 289..290 " "
+    text/keyword 290..298 "renaming"
+    space/whitespace 298..299 " "
+    text/left_paren 299..300 "("
+    text/name 300..303 "Set"
+    space/whitespace 303..304 " "
+    text/name 304..306 "to"
+    space/whitespace 306..307 " "
+    text/name 307..311 "Type"
+    text/right_paren 311..312 ")"
+    space/newline 312..313 "\n"
+    space/newline 313..314 "\n"
+    text/keyword 314..323 "postulate"
+    space/whitespace 323..324 " "
+    text/name 324..325 "A"
+    space/whitespace 325..326 " "
+    text/colon 326..327 ":"
+    space/whitespace 327..328 " "
+    text/name 328..332 "Type"
+    space/newline 332..333 "\n"
+concrete
+  preamble
+    pragma anchor 0..33
+  module_header
+    name/ident 87..123
+  open_import anchor 254..258
+    module/ident 266..280
+    using
+    renaming
+      from 300..303
+      to 307..311
+  block postulate anchor 314..323
+    signature explicit anchor 324..325
+      name 324..325
+      type/ident 328..332

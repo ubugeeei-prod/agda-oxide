@@ -1,0 +1,33 @@
+== features/ch47_two_level/ex06_strict_naturals.agda
+exit 0
+agx-ir hir v2
+module ch47_two_level.ex06_strict_naturals [bytes=513, own=7, checked=7]
+
+data @ch47_two_level.ex06_strict_naturals.ℕ : Set[@lzero] [params=0, indices=0, eta=false, defined=true] {
+  constructors [#ch47_two_level.ex06_strict_naturals.zero, #ch47_two_level.ex06_strict_naturals.succ]
+}
+
+ctor #ch47_two_level.ex06_strict_naturals.zero : @ch47_two_level.ex06_strict_naturals.ℕ [data=@ch47_two_level.ex06_strict_naturals.ℕ, ordinal=0, params=0, fields=0]
+
+ctor #ch47_two_level.ex06_strict_naturals.succ : (_ : @ch47_two_level.ex06_strict_naturals.ℕ) → @ch47_two_level.ex06_strict_naturals.ℕ [data=@ch47_two_level.ex06_strict_naturals.ℕ, ordinal=1, params=0, fields=1]
+
+data @ch47_two_level.ex06_strict_naturals.ℕˢ : SSet[@lzero] [params=0, indices=0, eta=false, defined=true] {
+  constructors [#ch47_two_level.ex06_strict_naturals.zeroˢ, #ch47_two_level.ex06_strict_naturals.succˢ]
+}
+
+ctor #ch47_two_level.ex06_strict_naturals.zeroˢ : @ch47_two_level.ex06_strict_naturals.ℕˢ [data=@ch47_two_level.ex06_strict_naturals.ℕˢ, ordinal=0, params=0, fields=0]
+
+ctor #ch47_two_level.ex06_strict_naturals.succˢ : (_ : @ch47_two_level.ex06_strict_naturals.ℕˢ) → @ch47_two_level.ex06_strict_naturals.ℕˢ [data=@ch47_two_level.ex06_strict_naturals.ℕˢ, ordinal=1, params=0, fields=1]
+
+fn @ch47_two_level.ex06_strict_naturals.toInner : (_ : @ch47_two_level.ex06_strict_naturals.ℕˢ) → @ch47_two_level.ex06_strict_naturals.ℕ {
+  bind
+  split $0 : @ch47_two_level.ex06_strict_naturals.ℕˢ {
+    | #ch47_two_level.ex06_strict_naturals.zeroˢ [ordinal=0, fields=0] → {
+      return #ch47_two_level.ex06_strict_naturals.zero
+    }
+    | #ch47_two_level.ex06_strict_naturals.succˢ [ordinal=1, fields=1] → {
+      bind = %0
+      return #ch47_two_level.ex06_strict_naturals.succ (@ch47_two_level.ex06_strict_naturals.toInner %0)
+    }
+  }
+}

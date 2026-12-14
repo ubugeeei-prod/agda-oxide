@@ -1,0 +1,72 @@
+== features/ch29_sort_system/ex11_dependent_sort_too_small.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..293
+    comment/line_comment 0..30 "-- feature: sort_system/pisort"
+    space/newline 30..31 "\n"
+    comment/line_comment 31..48 "-- expect: reject"
+    space/newline 48..49 "\n"
+    comment/line_comment 49..79 "-- agda-error: Set\xcf\x89 != Set\xe2\x82\x81"
+    space/newline 79..80 "\n"
+    comment/line_comment 80..150 "-- When the level depends on the bound variable, no finite `Set` fits."
+    space/newline 150..151 "\n"
+    text/keyword 151..157 "module"
+    space/whitespace 157..158 " "
+    text/name 158..174 "ch29_sort_system"
+    text/dot 174..175 "."
+    text/name 175..204 "ex11_dependent_sort_too_small"
+    space/whitespace 204..205 " "
+    text/keyword 205..210 "where"
+    space/newline 210..211 "\n"
+    space/newline 211..212 "\n"
+    text/keyword 212..216 "open"
+    space/whitespace 216..217 " "
+    text/keyword 217..223 "import"
+    space/whitespace 223..224 " "
+    text/name 224..228 "Agda"
+    text/dot 228..229 "."
+    text/name 229..238 "Primitive"
+    space/newline 238..239 "\n"
+    space/newline 239..240 "\n"
+    text/name 240..249 "dependent"
+    space/whitespace 249..250 " "
+    text/colon 250..251 ":"
+    space/whitespace 251..252 " "
+    text/name 252..258 "Set\xe2\x82\x81"
+    space/newline 258..259 "\n"
+    text/name 259..268 "dependent"
+    space/whitespace 268..269 " "
+    text/equals 269..270 "="
+    space/whitespace 270..271 " "
+    text/left_paren 271..272 "("
+    text/name 272..273 "l"
+    space/whitespace 273..274 " "
+    text/colon 274..275 ":"
+    space/whitespace 275..276 " "
+    text/name 276..281 "Level"
+    text/right_paren 281..282 ")"
+    space/whitespace 282..283 " "
+    text/arrow 283..286 "\xe2\x86\x92"
+    space/whitespace 286..287 " "
+    text/name 287..290 "Set"
+    space/whitespace 290..291 " "
+    text/name 291..292 "l"
+    space/newline 292..293 "\n"
+concrete
+  module_header
+    name/ident 158..204
+  open_import anchor 212..216
+    module/ident 224..238
+  signature explicit anchor 240..249
+    name 240..249
+    type/ident 252..258
+  clause anchor 259..268
+    lhs/ident 259..268
+    rhs/pi 271..292
+      binding explicit
+        name 272..273
+        type/ident 276..281
+      body/raw_app 287..292
+        argument/ident 287..290
+        argument/ident 291..292

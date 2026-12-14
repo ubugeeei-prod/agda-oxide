@@ -1,0 +1,3 @@
+== features/ch19_built_ins/ex30_reject_sort_rebinding.agda
+exit 1
+features/ch19_built_ins/ex30_reject_sort_rebinding.agda:11:1: typing: Duplicate binding for built-in thing TYPE, previous binding to Set

@@ -1,0 +1,180 @@
+== rejected/unification/lambda_cycle.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..504
+    comment/line_comment 0..68 "-- Pinned Agda 2.8.0 rejects this module with [UnsolvedConstraints]."
+    space/newline 68..69 "\n"
+    space/newline 69..70 "\n"
+    comment/pragma 70..104 "{-# OPTIONS --safe --without-K #-}"
+    space/newline 104..105 "\n"
+    space/newline 105..106 "\n"
+    text/keyword 106..112 "module"
+    space/whitespace 112..113 " "
+    text/name 113..125 "lambda_cycle"
+    space/whitespace 125..126 " "
+    text/keyword 126..131 "where"
+    space/newline 131..132 "\n"
+    space/newline 132..133 "\n"
+    text/keyword 133..137 "open"
+    space/whitespace 137..138 " "
+    text/keyword 138..144 "import"
+    space/whitespace 144..145 " "
+    text/name 145..149 "Agda"
+    text/dot 149..150 "."
+    text/name 150..157 "Builtin"
+    text/dot 157..158 "."
+    text/name 158..161 "Nat"
+    space/newline 161..162 "\n"
+    text/keyword 162..166 "open"
+    space/whitespace 166..167 " "
+    text/keyword 167..173 "import"
+    space/whitespace 173..174 " "
+    text/name 174..178 "Agda"
+    text/dot 178..179 "."
+    text/name 179..186 "Builtin"
+    text/dot 186..187 "."
+    text/name 187..195 "Equality"
+    space/newline 195..196 "\n"
+    space/newline 196..197 "\n"
+    text/keyword 197..201 "data"
+    space/whitespace 201..202 " "
+    text/name 202..205 "\xe2\x8a\xa5"
+    space/whitespace 205..206 " "
+    text/colon 206..207 ":"
+    space/whitespace 207..208 " "
+    text/name 208..211 "Set"
+    space/whitespace 211..212 " "
+    text/keyword 212..217 "where"
+    space/newline 217..218 "\n"
+    space/newline 218..219 "\n"
+    text/keyword 219..223 "data"
+    space/whitespace 223..224 " "
+    text/name 224..228 "Tree"
+    space/whitespace 228..229 " "
+    text/colon 229..230 ":"
+    space/whitespace 230..231 " "
+    text/name 231..234 "Set"
+    space/whitespace 234..235 " "
+    text/keyword 235..240 "where"
+    space/newline 240..241 "\n"
+    space/whitespace 241..243 "  "
+    text/name 243..247 "leaf"
+    space/whitespace 247..248 " "
+    text/colon 248..249 ":"
+    space/whitespace 249..250 " "
+    text/name 250..254 "Tree"
+    space/newline 254..255 "\n"
+    space/whitespace 255..257 "  "
+    text/name 257..261 "node"
+    space/whitespace 261..262 " "
+    text/colon 262..263 ":"
+    space/whitespace 263..264 " "
+    text/left_paren 264..265 "("
+    text/name 265..268 "Nat"
+    space/whitespace 268..269 " "
+    text/arrow 269..272 "\xe2\x86\x92"
+    space/whitespace 272..273 " "
+    text/name 273..277 "Tree"
+    text/right_paren 277..278 ")"
+    space/whitespace 278..279 " "
+    text/arrow 279..282 "\xe2\x86\x92"
+    space/whitespace 282..283 " "
+    text/name 283..287 "Tree"
+    space/newline 287..288 "\n"
+    space/newline 288..289 "\n"
+    comment/line_comment 289..359 "-- A lambda does not guard an occurrence: the unifier cannot show that"
+    space/newline 359..360 "\n"
+    comment/line_comment 360..437 "-- t = node (\xce\xbb _ \xe2\x86\x92 t) has no solution, so the absurd pattern is undecided."
+    space/newline 437..438 "\n"
+    text/name 438..443 "never"
+    space/whitespace 443..444 " "
+    text/colon 444..445 ":"
+    space/whitespace 445..446 " "
+    text/left_paren 446..447 "("
+    text/name 447..448 "t"
+    space/whitespace 448..449 " "
+    text/colon 449..450 ":"
+    space/whitespace 450..451 " "
+    text/name 451..455 "Tree"
+    text/right_paren 455..456 ")"
+    space/whitespace 456..457 " "
+    text/arrow 457..460 "\xe2\x86\x92"
+    space/whitespace 460..461 " "
+    text/name 461..462 "t"
+    space/whitespace 462..463 " "
+    text/name 463..466 "\xe2\x89\xa1"
+    space/whitespace 466..467 " "
+    text/name 467..471 "node"
+    space/whitespace 471..472 " "
+    text/left_paren 472..473 "("
+    text/lambda 473..475 "\xce\xbb"
+    space/whitespace 475..476 " "
+    text/underscore 476..477 "_"
+    space/whitespace 477..478 " "
+    text/arrow 478..481 "\xe2\x86\x92"
+    space/whitespace 481..482 " "
+    text/name 482..483 "t"
+    text/right_paren 483..484 ")"
+    space/whitespace 484..485 " "
+    text/arrow 485..488 "\xe2\x86\x92"
+    space/whitespace 488..489 " "
+    text/name 489..492 "\xe2\x8a\xa5"
+    space/newline 492..493 "\n"
+    text/name 493..498 "never"
+    space/whitespace 498..499 " "
+    text/name 499..500 "t"
+    space/whitespace 500..501 " "
+    text/left_paren 501..502 "("
+    text/right_paren 502..503 ")"
+    space/newline 503..504 "\n"
+concrete
+  preamble
+    pragma anchor 70..104
+  module_header
+    name/ident 113..125
+  open_import anchor 133..137
+    module/ident 145..161
+  open_import anchor 162..166
+    module/ident 174..195
+  data anchor 197..201
+    name 202..205
+    type/ident 208..211
+    constructors
+  data anchor 219..223
+    name 224..228
+    type/ident 231..234
+    constructors
+      signature explicit anchor 243..247
+        name 243..247
+        type/ident 250..254
+      signature explicit anchor 257..261
+        name 257..261
+        type/arrow 264..287
+          domain/paren 264..278
+            body/arrow 265..277
+              domain/ident 265..268
+              codomain/ident 273..277
+          codomain/ident 283..287
+  signature explicit anchor 438..443
+    name 438..443
+    type/pi 446..492
+      binding explicit
+        name 447..448
+        type/ident 451..455
+      body/arrow 461..492
+        domain/raw_app 461..484
+          argument/ident 461..462
+          argument/ident 463..466
+          argument/ident 467..471
+          argument/paren 472..484
+            body/lambda 473..483
+              binding explicit
+                name 476..477
+              body/ident 482..483
+        codomain/ident 489..492
+  clause anchor 493..498
+    lhs/raw_app 493..503
+      argument/ident 493..498
+      argument/ident 499..500
+      argument/absurd 501..503

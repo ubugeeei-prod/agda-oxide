@@ -1,0 +1,47 @@
+== rejected/imports/broken_dep.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..132
+    comment/line_comment 0..61 "-- Pinned Agda 2.8.0 rejects this module with [UnequalTerms]."
+    space/newline 61..62 "\n"
+    space/newline 62..63 "\n"
+    text/keyword 63..69 "module"
+    space/whitespace 69..70 " "
+    text/name 70..80 "broken_dep"
+    space/whitespace 80..81 " "
+    text/keyword 81..86 "where"
+    space/newline 86..87 "\n"
+    text/keyword 87..91 "open"
+    space/whitespace 91..92 " "
+    text/keyword 92..98 "import"
+    space/whitespace 98..99 " "
+    text/name 99..103 "Agda"
+    text/dot 103..104 "."
+    text/name 104..111 "Builtin"
+    text/dot 111..112 "."
+    text/name 112..115 "Nat"
+    space/newline 115..116 "\n"
+    text/name 116..117 "x"
+    space/whitespace 117..118 " "
+    text/colon 118..119 ":"
+    space/whitespace 119..120 " "
+    text/name 120..123 "Nat"
+    space/newline 123..124 "\n"
+    text/name 124..125 "x"
+    space/whitespace 125..126 " "
+    text/equals 126..127 "="
+    space/whitespace 127..128 " "
+    text/name 128..131 "Set"
+    space/newline 131..132 "\n"
+concrete
+  module_header
+    name/ident 70..80
+  open_import anchor 87..91
+    module/ident 99..115
+  signature explicit anchor 116..117
+    name 116..117
+    type/ident 120..123
+  clause anchor 124..125
+    lhs/ident 124..125
+    rhs/ident 128..131

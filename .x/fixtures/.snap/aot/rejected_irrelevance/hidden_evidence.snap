@@ -1,0 +1,3 @@
+== rejected/irrelevance/hidden_evidence.agda
+exit 1
+rejected/irrelevance/hidden_evidence.agda:16:8: typing: unsolved metavariable: this implicit argument cannot be inferred

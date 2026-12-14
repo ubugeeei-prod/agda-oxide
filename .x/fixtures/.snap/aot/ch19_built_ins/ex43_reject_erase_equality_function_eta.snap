@@ -1,0 +1,3 @@
+== features/ch19_built_ins/ex43_reject_erase_equality_function_eta.agda
+exit 1
+features/ch19_built_ins/ex43_reject_erase_equality_function_eta.agda:14:15: typing: primEraseEquality lzero (Nat → Nat) (λ x → x) (λ x → x) p ≡ primEraseEquality lzero (Nat → Nat) (λ x → x) (λ x → x) p !=< primEraseEquality lzero (Nat → Nat) (λ x → x) (λ x → x) p ≡ refl

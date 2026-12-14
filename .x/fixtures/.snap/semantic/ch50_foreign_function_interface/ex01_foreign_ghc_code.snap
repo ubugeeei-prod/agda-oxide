@@ -1,0 +1,4 @@
+== features/ch50_foreign_function_interface/ex01_foreign_ghc_code.agda
+exit 0
+agx-ir hir v2
+module ch50_foreign_function_interface.ex01_foreign_ghc_code [bytes=567, own=0, checked=0]

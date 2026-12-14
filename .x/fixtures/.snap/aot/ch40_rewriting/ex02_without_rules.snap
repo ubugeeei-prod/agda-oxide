@@ -1,0 +1,3 @@
+== features/ch40_rewriting/ex02_without_rules.agda
+exit 1
+features/ch40_rewriting/ex02_without_rules.agda:14:21: typing: n ≡ n !=< n ≡ (n + 0)

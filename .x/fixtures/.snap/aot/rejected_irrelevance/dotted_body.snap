@@ -1,0 +1,3 @@
+== rejected/irrelevance/dotted_body.agda
+exit 1
+rejected/irrelevance/dotted_body.agda:11:10: typing: x is irrelevant, so it cannot be used in a relevant position

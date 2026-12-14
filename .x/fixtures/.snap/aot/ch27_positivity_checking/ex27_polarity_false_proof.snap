@@ -1,0 +1,3 @@
+== features/ch27_positivity_checking/ex27_polarity_false_proof.agda
+exit 1
+features/ch27_positivity_checking/ex27_polarity_false_proof.agda:1:1: native: expected a top-level main

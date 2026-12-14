@@ -1,0 +1,121 @@
+== features/ch09_recordtypes/ex32_reject_copatterns_on_matchable.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..514
+    comment/line_comment 0..41 "-- feature: recordtypes/inductive records"
+    space/newline 41..42 "\n"
+    comment/line_comment 42..59 "-- expect: reject"
+    space/newline 59..60 "\n"
+    comment/line_comment 60..120 "-- agda-error: Copattern matching is disabled for record Rec"
+    space/newline 120..121 "\n"
+    text/keyword 121..127 "module"
+    space/whitespace 127..128 " "
+    text/name 128..144 "ch09_recordtypes"
+    text/dot 144..145 "."
+    text/name 145..180 "ex32_reject_copatterns_on_matchable"
+    space/whitespace 180..181 " "
+    text/keyword 181..186 "where"
+    space/newline 186..187 "\n"
+    space/newline 187..188 "\n"
+    comment/line_comment 188..261 "-- Copattern definitions are not allowed for an inductive record that has"
+    space/newline 261..262 "\n"
+    comment/line_comment 262..333 "-- matching enabled without \xce\xb7-equality: that would break canonicity or"
+    space/newline 333..334 "\n"
+    comment/line_comment 334..355 "-- subject reduction."
+    space/newline 355..356 "\n"
+    space/newline 356..357 "\n"
+    text/keyword 357..361 "open"
+    space/whitespace 361..362 " "
+    text/keyword 362..368 "import"
+    space/whitespace 368..369 " "
+    text/name 369..373 "Agda"
+    text/dot 373..374 "."
+    text/name 374..381 "Builtin"
+    text/dot 381..382 "."
+    text/name 382..385 "Nat"
+    space/newline 385..386 "\n"
+    space/newline 386..387 "\n"
+    text/keyword 387..393 "record"
+    space/whitespace 393..394 " "
+    text/name 394..397 "Rec"
+    space/whitespace 397..398 " "
+    text/colon 398..399 ":"
+    space/whitespace 399..400 " "
+    text/name 400..403 "Set"
+    space/whitespace 403..404 " "
+    text/keyword 404..409 "where"
+    space/newline 409..410 "\n"
+    space/whitespace 410..412 "  "
+    text/keyword 412..421 "inductive"
+    space/newline 421..422 "\n"
+    space/whitespace 422..424 "  "
+    text/keyword 424..439 "no-eta-equality"
+    space/newline 439..440 "\n"
+    space/whitespace 440..442 "  "
+    text/keyword 442..449 "pattern"
+    space/newline 449..450 "\n"
+    space/whitespace 450..452 "  "
+    text/keyword 452..463 "constructor"
+    space/whitespace 463..464 " "
+    text/name 464..467 "con"
+    space/newline 467..468 "\n"
+    space/whitespace 468..470 "  "
+    text/keyword 470..475 "field"
+    space/whitespace 475..476 " "
+    text/name 476..477 "f"
+    space/whitespace 477..478 " "
+    text/colon 478..479 ":"
+    space/whitespace 479..480 " "
+    text/name 480..483 "Nat"
+    space/newline 483..484 "\n"
+    text/keyword 484..488 "open"
+    space/whitespace 488..489 " "
+    text/name 489..492 "Rec"
+    space/newline 492..493 "\n"
+    space/newline 493..494 "\n"
+    text/name 494..497 "bar"
+    space/whitespace 497..498 " "
+    text/colon 498..499 ":"
+    space/whitespace 499..500 " "
+    text/name 500..503 "Rec"
+    space/newline 503..504 "\n"
+    text/name 504..505 "f"
+    space/whitespace 505..506 " "
+    text/name 506..509 "bar"
+    space/whitespace 509..510 " "
+    text/equals 510..511 "="
+    space/whitespace 511..512 " "
+    text/decimal 512..513 "0"
+    space/newline 513..514 "\n"
+concrete
+  module_header
+    name/ident 128..180
+  open_import anchor 357..361
+    module/ident 369..385
+  record anchor 387..393
+    name 394..397
+    type/ident 400..403
+    record_body
+      record_directive anchor 412..421
+        name 412..421
+      record_directive anchor 424..439
+        name 424..439
+      record_directive anchor 442..449
+        name 442..449
+      record_constructor anchor 452..463
+        name 464..467
+      block field anchor 470..475
+        signature explicit anchor 476..477
+          name 476..477
+          type/ident 480..483
+  open anchor 484..488
+    module/ident 489..492
+  signature explicit anchor 494..497
+    name 494..497
+    type/ident 500..503
+  clause anchor 504..505
+    lhs/raw_app 504..509
+      argument/ident 504..505
+      argument/ident 506..509
+    rhs/literal 512..513

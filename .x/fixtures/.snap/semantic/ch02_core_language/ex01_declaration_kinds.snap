@@ -1,0 +1,35 @@
+== features/ch02_core_language/ex01_declaration_kinds.agda
+exit 0
+agx-ir hir v2
+module ch02_core_language.ex01_declaration_kinds [bytes=427, own=8, checked=8]
+
+data @ch02_core_language.ex01_declaration_kinds.Colour : Set[@lzero] [params=0, indices=0, eta=false, defined=true] {
+  constructors [#ch02_core_language.ex01_declaration_kinds.red, #ch02_core_language.ex01_declaration_kinds.green]
+}
+
+ctor #ch02_core_language.ex01_declaration_kinds.red : @ch02_core_language.ex01_declaration_kinds.Colour [data=@ch02_core_language.ex01_declaration_kinds.Colour, ordinal=0, params=0, fields=0]
+
+ctor #ch02_core_language.ex01_declaration_kinds.green : @ch02_core_language.ex01_declaration_kinds.Colour [data=@ch02_core_language.ex01_declaration_kinds.Colour, ordinal=1, params=0, fields=0]
+
+record @ch02_core_language.ex01_declaration_kinds.Point : Set[@lzero] [params=0, indices=0, eta=true, defined=true] {
+  constructors [#ch02_core_language.ex01_declaration_kinds.Point.constructor]
+  projections [@ch02_core_language.ex01_declaration_kinds.Point.x, @ch02_core_language.ex01_declaration_kinds.Point.y]
+  irrelevant [false, false]
+}
+
+ctor #ch02_core_language.ex01_declaration_kinds.Point.constructor : (x : @ch02_core_language.ex01_declaration_kinds.Colour) → (y : @ch02_core_language.ex01_declaration_kinds.Colour) → @ch02_core_language.ex01_declaration_kinds.Point [data=@ch02_core_language.ex01_declaration_kinds.Point, ordinal=0, params=0, fields=2]
+
+fn @ch02_core_language.ex01_declaration_kinds.Point.x : (r : @ch02_core_language.ex01_declaration_kinds.Point) → @ch02_core_language.ex01_declaration_kinds.Colour {
+  bind
+  return %0 .[@ch02_core_language.ex01_declaration_kinds.Point.x, 0]
+}
+
+fn @ch02_core_language.ex01_declaration_kinds.Point.y : (r : @ch02_core_language.ex01_declaration_kinds.Point) → @ch02_core_language.ex01_declaration_kinds.Colour {
+  bind
+  return %0 .[@ch02_core_language.ex01_declaration_kinds.Point.y, 1]
+}
+
+fn @ch02_core_language.ex01_declaration_kinds.swap : (_ : @ch02_core_language.ex01_declaration_kinds.Point) → @ch02_core_language.ex01_declaration_kinds.Point {
+  bind
+  return #ch02_core_language.ex01_declaration_kinds.Point.constructor (@ch02_core_language.ex01_declaration_kinds.Point.y %0) (@ch02_core_language.ex01_declaration_kinds.Point.x %0)
+}

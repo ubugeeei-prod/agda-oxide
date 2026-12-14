@@ -1,0 +1,3 @@
+== rejected/builtins/unit_datatype.agda
+exit 1
+rejected/builtins/unit_datatype.agda:8:1: typing: UNIT needs a record type in Set with no fields

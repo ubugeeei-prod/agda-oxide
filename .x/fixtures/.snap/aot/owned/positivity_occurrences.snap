@@ -1,0 +1,3 @@
+== positivity_occurrences.agda
+exit 1
+positivity_occurrences.agda:1:1: native: expected a top-level main

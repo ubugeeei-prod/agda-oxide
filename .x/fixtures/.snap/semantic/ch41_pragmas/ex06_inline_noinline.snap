@@ -1,0 +1,21 @@
+== features/ch41_pragmas/ex06_inline_noinline.agda
+exit 0
+agx-ir hir v2
+module ch41_pragmas.ex06_inline_noinline [bytes=428, own=2, checked=2]
+
+fn @ch41_pragmas.ex06_inline_noinline._∘_ : {A : Set[@lzero]} → {B : Set[@lzero]} → {C : Set[@lzero]} → (_ : (_ : %1) → %1) → (_ : (_ : %3) → %3) → (_ : %4) → %3 {
+  bind
+  bind
+  bind
+  bind
+  bind
+  bind
+  return %2 (%1 %0)
+}
+
+fn @ch41_pragmas.ex06_inline_noinline._o_ : (_ : (_ : Set[@lzero]) → Set[@lzero]) → (_ : (_ : Set[@lzero]) → Set[@lzero]) → (_ : Set[@lzero]) → Set[@lzero] {
+  bind
+  bind
+  bind
+  return %2 (%1 %0)
+}

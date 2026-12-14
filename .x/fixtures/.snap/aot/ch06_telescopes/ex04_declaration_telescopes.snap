@@ -1,0 +1,3 @@
+== features/ch06_telescopes/ex04_declaration_telescopes.agda
+exit 1
+features/ch06_telescopes/ex04_declaration_telescopes.agda:1:1: native: expected a top-level main

@@ -1,0 +1,167 @@
+== features/ch08_datatypes/ex04_binary_trees.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..563
+    comment/line_comment 0..38 "-- feature: datatypes/simple datatypes"
+    space/newline 38..39 "\n"
+    comment/line_comment 39..56 "-- expect: accept"
+    space/newline 56..57 "\n"
+    comment/line_comment 57..135 "-- note: adapted from the Agda user manual (data-types.lagda.rst), MIT license"
+    space/newline 135..136 "\n"
+    comment/line_comment 136..194 "-- note: Copyright (c) 2005-2025 remains with the authors."
+    space/newline 194..195 "\n"
+    text/keyword 195..201 "module"
+    space/whitespace 201..202 " "
+    text/name 202..216 "ch08_datatypes"
+    text/dot 216..217 "."
+    text/name 217..234 "ex04_binary_trees"
+    space/whitespace 234..235 " "
+    text/keyword 235..240 "where"
+    space/newline 240..241 "\n"
+    space/newline 241..242 "\n"
+    comment/line_comment 242..312 "-- Constructors may take several recursive arguments: non-empty binary"
+    space/newline 312..313 "\n"
+    comment/line_comment 313..349 "-- trees with numbers in the leaves."
+    space/newline 349..350 "\n"
+    space/newline 350..351 "\n"
+    text/keyword 351..355 "open"
+    space/whitespace 355..356 " "
+    text/keyword 356..362 "import"
+    space/whitespace 362..363 " "
+    text/name 363..367 "Agda"
+    text/dot 367..368 "."
+    text/name 368..375 "Builtin"
+    text/dot 375..376 "."
+    text/name 376..379 "Nat"
+    space/newline 379..380 "\n"
+    space/newline 380..381 "\n"
+    text/keyword 381..385 "data"
+    space/whitespace 385..386 " "
+    text/name 386..393 "BinTree"
+    space/whitespace 393..394 " "
+    text/colon 394..395 ":"
+    space/whitespace 395..396 " "
+    text/name 396..399 "Set"
+    space/whitespace 399..400 " "
+    text/keyword 400..405 "where"
+    space/newline 405..406 "\n"
+    space/whitespace 406..408 "  "
+    text/name 408..412 "leaf"
+    space/whitespace 412..415 "   "
+    text/colon 415..416 ":"
+    space/whitespace 416..417 " "
+    text/name 417..420 "Nat"
+    space/whitespace 420..421 " "
+    text/arrow 421..424 "\xe2\x86\x92"
+    space/whitespace 424..425 " "
+    text/name 425..432 "BinTree"
+    space/newline 432..433 "\n"
+    space/whitespace 433..435 "  "
+    text/name 435..441 "branch"
+    space/whitespace 441..442 " "
+    text/colon 442..443 ":"
+    space/whitespace 443..444 " "
+    text/name 444..451 "BinTree"
+    space/whitespace 451..452 " "
+    text/arrow 452..455 "\xe2\x86\x92"
+    space/whitespace 455..456 " "
+    text/name 456..463 "BinTree"
+    space/whitespace 463..464 " "
+    text/arrow 464..467 "\xe2\x86\x92"
+    space/whitespace 467..468 " "
+    text/name 468..475 "BinTree"
+    space/newline 475..476 "\n"
+    space/newline 476..477 "\n"
+    text/name 477..482 "total"
+    space/whitespace 482..483 " "
+    text/colon 483..484 ":"
+    space/whitespace 484..485 " "
+    text/name 485..492 "BinTree"
+    space/whitespace 492..493 " "
+    text/arrow 493..496 "\xe2\x86\x92"
+    space/whitespace 496..497 " "
+    text/name 497..500 "Nat"
+    space/newline 500..501 "\n"
+    text/name 501..506 "total"
+    space/whitespace 506..507 " "
+    text/left_paren 507..508 "("
+    text/name 508..512 "leaf"
+    space/whitespace 512..513 " "
+    text/name 513..514 "n"
+    text/right_paren 514..515 ")"
+    space/whitespace 515..520 "     "
+    text/equals 520..521 "="
+    space/whitespace 521..522 " "
+    text/name 522..523 "n"
+    space/newline 523..524 "\n"
+    text/name 524..529 "total"
+    space/whitespace 529..530 " "
+    text/left_paren 530..531 "("
+    text/name 531..537 "branch"
+    space/whitespace 537..538 " "
+    text/name 538..539 "l"
+    space/whitespace 539..540 " "
+    text/name 540..541 "r"
+    text/right_paren 541..542 ")"
+    space/whitespace 542..543 " "
+    text/equals 543..544 "="
+    space/whitespace 544..545 " "
+    text/name 545..550 "total"
+    space/whitespace 550..551 " "
+    text/name 551..552 "l"
+    space/whitespace 552..553 " "
+    text/name 553..554 "+"
+    space/whitespace 554..555 " "
+    text/name 555..560 "total"
+    space/whitespace 560..561 " "
+    text/name 561..562 "r"
+    space/newline 562..563 "\n"
+concrete
+  module_header
+    name/ident 202..234
+  open_import anchor 351..355
+    module/ident 363..379
+  data anchor 381..385
+    name 386..393
+    type/ident 396..399
+    constructors
+      signature explicit anchor 408..412
+        name 408..412
+        type/arrow 417..432
+          domain/ident 417..420
+          codomain/ident 425..432
+      signature explicit anchor 435..441
+        name 435..441
+        type/arrow 444..475
+          domain/ident 444..451
+          codomain/arrow 456..475
+            domain/ident 456..463
+            codomain/ident 468..475
+  signature explicit anchor 477..482
+    name 477..482
+    type/arrow 485..500
+      domain/ident 485..492
+      codomain/ident 497..500
+  clause anchor 501..506
+    lhs/raw_app 501..515
+      argument/ident 501..506
+      argument/paren 507..515
+        body/raw_app 508..514
+          argument/ident 508..512
+          argument/ident 513..514
+    rhs/ident 522..523
+  clause anchor 524..529
+    lhs/raw_app 524..542
+      argument/ident 524..529
+      argument/paren 530..542
+        body/raw_app 531..541
+          argument/ident 531..537
+          argument/ident 538..539
+          argument/ident 540..541
+    rhs/raw_app 545..562
+      argument/ident 545..550
+      argument/ident 551..552
+      argument/ident 553..554
+      argument/ident 555..560
+      argument/ident 561..562

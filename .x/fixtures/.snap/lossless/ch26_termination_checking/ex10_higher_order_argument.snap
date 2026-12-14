@@ -1,0 +1,154 @@
+== features/ch26_termination_checking/ex10_higher_order_argument.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..468
+    comment/line_comment 0..53 "-- feature: termination_checking/structural_recursion"
+    space/newline 53..54 "\n"
+    comment/line_comment 54..71 "-- expect: accept"
+    space/newline 71..72 "\n"
+    comment/line_comment 72..140 "-- Applying a function argument taken from a constructor counts as a"
+    space/newline 140..141 "\n"
+    comment/line_comment 141..199 "-- structurally smaller call (infinitely branching trees)."
+    space/newline 199..200 "\n"
+    text/keyword 200..206 "module"
+    space/whitespace 206..207 " "
+    text/name 207..232 "ch26_termination_checking"
+    text/dot 232..233 "."
+    text/name 233..259 "ex10_higher_order_argument"
+    space/whitespace 259..260 " "
+    text/keyword 260..265 "where"
+    space/newline 265..266 "\n"
+    space/newline 266..267 "\n"
+    text/keyword 267..271 "open"
+    space/whitespace 271..272 " "
+    text/keyword 272..278 "import"
+    space/whitespace 278..279 " "
+    text/name 279..283 "Agda"
+    text/dot 283..284 "."
+    text/name 284..291 "Builtin"
+    text/dot 291..292 "."
+    text/name 292..295 "Nat"
+    space/newline 295..296 "\n"
+    space/newline 296..297 "\n"
+    text/keyword 297..301 "data"
+    space/whitespace 301..302 " "
+    text/name 302..306 "Tree"
+    space/whitespace 306..307 " "
+    text/colon 307..308 ":"
+    space/whitespace 308..309 " "
+    text/name 309..312 "Set"
+    space/whitespace 312..313 " "
+    text/keyword 313..318 "where"
+    space/newline 318..319 "\n"
+    space/whitespace 319..321 "  "
+    text/name 321..325 "leaf"
+    space/whitespace 325..326 " "
+    text/colon 326..327 ":"
+    space/whitespace 327..328 " "
+    text/name 328..332 "Tree"
+    space/newline 332..333 "\n"
+    space/whitespace 333..335 "  "
+    text/name 335..339 "node"
+    space/whitespace 339..340 " "
+    text/colon 340..341 ":"
+    space/whitespace 341..342 " "
+    text/left_paren 342..343 "("
+    text/name 343..346 "Nat"
+    space/whitespace 346..347 " "
+    text/arrow 347..350 "\xe2\x86\x92"
+    space/whitespace 350..351 " "
+    text/name 351..355 "Tree"
+    text/right_paren 355..356 ")"
+    space/whitespace 356..357 " "
+    text/arrow 357..360 "\xe2\x86\x92"
+    space/whitespace 360..361 " "
+    text/name 361..365 "Tree"
+    space/newline 365..366 "\n"
+    space/newline 366..367 "\n"
+    text/name 367..377 "left-depth"
+    space/whitespace 377..378 " "
+    text/colon 378..379 ":"
+    space/whitespace 379..380 " "
+    text/name 380..384 "Tree"
+    space/whitespace 384..385 " "
+    text/arrow 385..388 "\xe2\x86\x92"
+    space/whitespace 388..389 " "
+    text/name 389..392 "Nat"
+    space/newline 392..393 "\n"
+    text/name 393..403 "left-depth"
+    space/whitespace 403..404 " "
+    text/name 404..408 "leaf"
+    space/whitespace 408..413 "     "
+    text/equals 413..414 "="
+    space/whitespace 414..415 " "
+    text/name 415..419 "zero"
+    space/newline 419..420 "\n"
+    text/name 420..430 "left-depth"
+    space/whitespace 430..431 " "
+    text/left_paren 431..432 "("
+    text/name 432..436 "node"
+    space/whitespace 436..437 " "
+    text/name 437..438 "f"
+    text/right_paren 438..439 ")"
+    space/whitespace 439..440 " "
+    text/equals 440..441 "="
+    space/whitespace 441..442 " "
+    text/name 442..445 "suc"
+    space/whitespace 445..446 " "
+    text/left_paren 446..447 "("
+    text/name 447..457 "left-depth"
+    space/whitespace 457..458 " "
+    text/left_paren 458..459 "("
+    text/name 459..460 "f"
+    space/whitespace 460..461 " "
+    text/name 461..465 "zero"
+    text/right_paren 465..466 ")"
+    text/right_paren 466..467 ")"
+    space/newline 467..468 "\n"
+concrete
+  module_header
+    name/ident 207..259
+  open_import anchor 267..271
+    module/ident 279..295
+  data anchor 297..301
+    name 302..306
+    type/ident 309..312
+    constructors
+      signature explicit anchor 321..325
+        name 321..325
+        type/ident 328..332
+      signature explicit anchor 335..339
+        name 335..339
+        type/arrow 342..365
+          domain/paren 342..356
+            body/arrow 343..355
+              domain/ident 343..346
+              codomain/ident 351..355
+          codomain/ident 361..365
+  signature explicit anchor 367..377
+    name 367..377
+    type/arrow 380..392
+      domain/ident 380..384
+      codomain/ident 389..392
+  clause anchor 393..403
+    lhs/raw_app 393..408
+      argument/ident 393..403
+      argument/ident 404..408
+    rhs/ident 415..419
+  clause anchor 420..430
+    lhs/raw_app 420..439
+      argument/ident 420..430
+      argument/paren 431..439
+        body/raw_app 432..438
+          argument/ident 432..436
+          argument/ident 437..438
+    rhs/raw_app 442..467
+      argument/ident 442..445
+      argument/paren 446..467
+        body/raw_app 447..466
+          argument/ident 447..457
+          argument/paren 458..466
+            body/raw_app 459..465
+              argument/ident 459..460
+              argument/ident 461..465

@@ -1,0 +1,45 @@
+== features/ch05_implicit_arguments/ex10_named_implicit_argument.agda
+exit 0
+agx-ir hir v2
+module ch05_implicit_arguments.ex10_named_implicit_argument [bytes=456, own=2, checked=4]
+
+data @Agda.Builtin.Equality._≡_ : {a : @Level} → {A : Set[%0]} → (x : %0) → (_ : %1) → Set[%3] [params=3, indices=1, eta=false, defined=true] {
+  constructors [#Agda.Builtin.Equality.refl]
+  positive [true, true, false]
+}
+
+ctor #Agda.Builtin.Equality.refl : {a : @Level} → {A : Set[%0]} → {x : %0} → @Agda.Builtin.Equality._≡_ %2 %1 %0 %0 [data=@Agda.Builtin.Equality._≡_, ordinal=0, params=3, fields=0]
+
+fn @ch05_implicit_arguments.ex10_named_implicit_argument.subst : (A : Set[@lzero]) → (C : (_ : %0) → Set[@lzero]) → {X : Set[@lzero]} → (P : (_ : %0) → Set[@lzero]) → {x : %1} → {y : %2} → (_ : @Agda.Builtin.Equality._≡_ (?0 %5 %4 %3 %2 %1 %0) (?1 %5 %4 %3 %2 %1 %0) %1 %0) → (_ : %3 %2) → %4 %2 {
+  bind
+  bind
+  bind
+  bind
+  bind
+  bind
+  bind
+  split $6 : @Agda.Builtin.Equality._≡_ {
+    | #Agda.Builtin.Equality.refl [ordinal=0, fields=0] → {
+      bind
+      return %0
+    }
+  }
+}
+
+fn @ch05_implicit_arguments.ex10_named_implicit_argument.ce : (A : Set[@lzero]) → (C : (_ : %0) → Set[@lzero]) → (x : %1) → (e : %2) → (eq : @Agda.Builtin.Equality._≡_ @lzero %3 %1 %0) → (cx : %3 %2) → %4 %2 {
+  bind
+  bind
+  bind
+  bind
+  bind
+  bind
+  return @ch05_implicit_arguments.ex10_named_implicit_argument.subst %5 %4 (?2 %5 %4 %3 %2 %1 %0) %4 (?3 %5 %4 %3 %2 %1 %0) %2 %1 %0
+}
+
+?0 [token=84, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → λ (x) → λ (x) → @lzero | []⟩
+
+?1 [token=84, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → λ (x) → λ (x) → %3 | []⟩
+
+?2 [token=167, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → λ (x) → λ (x) → %5 | []⟩
+
+?3 [token=167, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → λ (x) → λ (x) → %3 | []⟩

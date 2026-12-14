@@ -1,0 +1,3 @@
+== features/ch22_generalization_of_declared_variables/ex22_reject_erased_generalizable_use.agda
+exit 1
+features/ch22_generalization_of_declared_variables/ex22_reject_erased_generalizable_use.agda:19:18: typing: [VariableIsErased] Variable o is declared erased, so it cannot be used here

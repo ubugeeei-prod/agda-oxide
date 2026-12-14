@@ -1,0 +1,3 @@
+== features/ch20_abstractdefinitions/ex21_named_pair_copied_inside.agda
+exit 1
+features/ch20_abstractdefinitions/ex21_named_pair_copied_inside.agda:1:1: native: expected a top-level main

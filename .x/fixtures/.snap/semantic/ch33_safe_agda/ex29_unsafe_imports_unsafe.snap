@@ -1,0 +1,8 @@
+== features/ch33_safe_agda/ex29_unsafe_imports_unsafe.agda
+exit 0
+agx-ir hir v2
+module ch33_safe_agda.ex29_unsafe_imports_unsafe [bytes=257, own=1, checked=2]
+
+axiom @ch33_safe_agda.ex26_unsafe_helper.Axiom : Set[@lzero]
+
+axiom @ch33_safe_agda.ex29_unsafe_imports_unsafe.witness : @ch33_safe_agda.ex26_unsafe_helper.Axiom

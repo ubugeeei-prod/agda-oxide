@@ -1,0 +1,3 @@
+== features/ch27_positivity_checking/ex17_skip_single_type.agda
+exit 1
+features/ch27_positivity_checking/ex17_skip_single_type.agda:1:1: typing: unsupported: option --no-termination-check

@@ -1,0 +1,8 @@
+== features/ch01_lexical_structure/ex23_passive_layout_blocks.agda
+exit 0
+agx-ir hir v2
+module ch01_lexical_structure.ex23_passive_layout_blocks [bytes=583, own=2, checked=2]
+
+axiom @ch01_lexical_structure.ex23_passive_layout_blocks.M.A : Set[@lzero]
+
+axiom @ch01_lexical_structure.ex23_passive_layout_blocks.M.B : Set[@lzero]

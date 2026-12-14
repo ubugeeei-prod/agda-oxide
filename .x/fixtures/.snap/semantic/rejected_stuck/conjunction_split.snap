@@ -1,0 +1,3 @@
+== rejected/stuck/conjunction_split.agda
+exit 1
+rejected/stuck/conjunction_split.agda:13:11: typing: both x false ≡ both x false !=< both x false ≡ false

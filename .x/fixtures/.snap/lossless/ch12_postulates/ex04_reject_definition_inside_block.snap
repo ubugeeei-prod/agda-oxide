@@ -1,0 +1,62 @@
+== features/ch12_postulates/ex04_reject_definition_inside_block.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..317
+    comment/line_comment 0..35 "-- feature: postulates/general form"
+    space/newline 35..36 "\n"
+    comment/line_comment 36..53 "-- expect: reject"
+    space/newline 53..54 "\n"
+    comment/line_comment 54..117 "-- agda-error: block can only contain type signatures, possibly"
+    space/newline 117..118 "\n"
+    text/keyword 118..124 "module"
+    space/whitespace 124..125 " "
+    text/name 125..140 "ch12_postulates"
+    text/dot 140..141 "."
+    text/name 141..176 "ex04_reject_definition_inside_block"
+    space/whitespace 176..177 " "
+    text/keyword 177..182 "where"
+    space/newline 182..183 "\n"
+    space/newline 183..184 "\n"
+    comment/line_comment 184..249 "-- A postulate block holds only type signatures, not definitions."
+    space/newline 249..250 "\n"
+    space/newline 250..251 "\n"
+    text/keyword 251..255 "open"
+    space/whitespace 255..256 " "
+    text/keyword 256..262 "import"
+    space/whitespace 262..263 " "
+    text/name 263..267 "Agda"
+    text/dot 267..268 "."
+    text/name 268..275 "Builtin"
+    text/dot 275..276 "."
+    text/name 276..279 "Nat"
+    space/newline 279..280 "\n"
+    space/newline 280..281 "\n"
+    text/keyword 281..290 "postulate"
+    space/newline 290..291 "\n"
+    space/whitespace 291..293 "  "
+    text/name 293..298 "three"
+    space/whitespace 298..299 " "
+    text/colon 299..300 ":"
+    space/whitespace 300..301 " "
+    text/name 301..304 "Nat"
+    space/newline 304..305 "\n"
+    space/whitespace 305..307 "  "
+    text/name 307..312 "three"
+    space/whitespace 312..313 " "
+    text/equals 313..314 "="
+    space/whitespace 314..315 " "
+    text/decimal 315..316 "3"
+    space/newline 316..317 "\n"
+concrete
+  module_header
+    name/ident 125..176
+  open_import anchor 251..255
+    module/ident 263..279
+  block postulate anchor 281..290
+    signature explicit anchor 293..298
+      name 293..298
+      type/ident 301..304
+    clause anchor 307..312
+      lhs/ident 307..312
+      rhs/literal 315..316

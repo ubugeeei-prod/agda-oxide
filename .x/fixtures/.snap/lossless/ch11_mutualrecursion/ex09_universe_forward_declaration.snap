@@ -1,0 +1,200 @@
+== features/ch11_mutualrecursion/ex09_universe_forward_declaration.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..700
+    comment/line_comment 0..47 "-- feature: mutualrecursion/forward declaration"
+    space/newline 47..48 "\n"
+    comment/line_comment 48..65 "-- expect: accept"
+    space/newline 65..66 "\n"
+    comment/line_comment 66..150 "-- note: adapted from the Agda user manual (mutual-recursion.lagda.rst), MIT license"
+    space/newline 150..151 "\n"
+    comment/line_comment 151..209 "-- note: Copyright (c) 2005-2025 remains with the authors."
+    space/newline 209..210 "\n"
+    text/keyword 210..216 "module"
+    space/whitespace 216..217 " "
+    text/name 217..237 "ch11_mutualrecursion"
+    text/dot 237..238 "."
+    text/name 238..271 "ex09_universe_forward_declaration"
+    space/whitespace 271..272 " "
+    text/keyword 272..277 "where"
+    space/newline 277..278 "\n"
+    space/newline 278..279 "\n"
+    comment/line_comment 279..352 "-- A universe of type codes and their interpretation need each other: the"
+    space/newline 352..353 "\n"
+    comment/line_comment 353..399 "-- constructor `pi` mentions `Interpretation`."
+    space/newline 399..400 "\n"
+    space/newline 400..401 "\n"
+    text/keyword 401..405 "open"
+    space/whitespace 405..406 " "
+    text/keyword 406..412 "import"
+    space/whitespace 412..413 " "
+    text/name 413..417 "Agda"
+    text/dot 417..418 "."
+    text/name 418..425 "Builtin"
+    text/dot 425..426 "."
+    text/name 426..429 "Nat"
+    space/newline 429..430 "\n"
+    space/newline 430..431 "\n"
+    text/keyword 431..435 "data"
+    space/whitespace 435..436 " "
+    text/name 436..444 "TypeCode"
+    space/whitespace 444..445 " "
+    text/colon 445..446 ":"
+    space/whitespace 446..447 " "
+    text/name 447..450 "Set"
+    space/newline 450..451 "\n"
+    text/name 451..465 "Interpretation"
+    space/whitespace 465..466 " "
+    text/colon 466..467 ":"
+    space/whitespace 467..468 " "
+    text/name 468..476 "TypeCode"
+    space/whitespace 476..477 " "
+    text/arrow 477..480 "\xe2\x86\x92"
+    space/whitespace 480..481 " "
+    text/name 481..484 "Set"
+    space/newline 484..485 "\n"
+    space/newline 485..486 "\n"
+    text/keyword 486..490 "data"
+    space/whitespace 490..491 " "
+    text/name 491..499 "TypeCode"
+    space/whitespace 499..500 " "
+    text/keyword 500..505 "where"
+    space/newline 505..506 "\n"
+    space/whitespace 506..508 "  "
+    text/name 508..511 "nat"
+    space/whitespace 511..512 " "
+    text/colon 512..513 ":"
+    space/whitespace 513..514 " "
+    text/name 514..522 "TypeCode"
+    space/newline 522..523 "\n"
+    space/whitespace 523..525 "  "
+    text/name 525..527 "pi"
+    space/whitespace 527..529 "  "
+    text/colon 529..530 ":"
+    space/whitespace 530..531 " "
+    text/left_paren 531..532 "("
+    text/name 532..533 "a"
+    space/whitespace 533..534 " "
+    text/colon 534..535 ":"
+    space/whitespace 535..536 " "
+    text/name 536..544 "TypeCode"
+    text/right_paren 544..545 ")"
+    space/whitespace 545..546 " "
+    text/left_paren 546..547 "("
+    text/name 547..548 "b"
+    space/whitespace 548..549 " "
+    text/colon 549..550 ":"
+    space/whitespace 550..551 " "
+    text/name 551..565 "Interpretation"
+    space/whitespace 565..566 " "
+    text/name 566..567 "a"
+    space/whitespace 567..568 " "
+    text/arrow 568..571 "\xe2\x86\x92"
+    space/whitespace 571..572 " "
+    text/name 572..580 "TypeCode"
+    text/right_paren 580..581 ")"
+    space/whitespace 581..582 " "
+    text/arrow 582..585 "\xe2\x86\x92"
+    space/whitespace 585..586 " "
+    text/name 586..594 "TypeCode"
+    space/newline 594..595 "\n"
+    space/newline 595..596 "\n"
+    text/name 596..610 "Interpretation"
+    space/whitespace 610..611 " "
+    text/name 611..614 "nat"
+    space/whitespace 614..620 "      "
+    text/equals 620..621 "="
+    space/whitespace 621..622 " "
+    text/name 622..625 "Nat"
+    space/newline 625..626 "\n"
+    text/name 626..640 "Interpretation"
+    space/whitespace 640..641 " "
+    text/left_paren 641..642 "("
+    text/name 642..644 "pi"
+    space/whitespace 644..645 " "
+    text/name 645..646 "a"
+    space/whitespace 646..647 " "
+    text/name 647..648 "b"
+    text/right_paren 648..649 ")"
+    space/whitespace 649..650 " "
+    text/equals 650..651 "="
+    space/whitespace 651..652 " "
+    text/left_paren 652..653 "("
+    text/name 653..654 "x"
+    space/whitespace 654..655 " "
+    text/colon 655..656 ":"
+    space/whitespace 656..657 " "
+    text/name 657..671 "Interpretation"
+    space/whitespace 671..672 " "
+    text/name 672..673 "a"
+    text/right_paren 673..674 ")"
+    space/whitespace 674..675 " "
+    text/arrow 675..678 "\xe2\x86\x92"
+    space/whitespace 678..679 " "
+    text/name 679..693 "Interpretation"
+    space/whitespace 693..694 " "
+    text/left_paren 694..695 "("
+    text/name 695..696 "b"
+    space/whitespace 696..697 " "
+    text/name 697..698 "x"
+    text/right_paren 698..699 ")"
+    space/newline 699..700 "\n"
+concrete
+  module_header
+    name/ident 217..271
+  open_import anchor 401..405
+    module/ident 413..429
+  data anchor 431..435
+    name 436..444
+    type/ident 447..450
+  signature explicit anchor 451..465
+    name 451..465
+    type/arrow 468..484
+      domain/ident 468..476
+      codomain/ident 481..484
+  data anchor 486..490
+    name 491..499
+    constructors
+      signature explicit anchor 508..511
+        name 508..511
+        type/ident 514..522
+      signature explicit anchor 525..527
+        name 525..527
+        type/pi 531..594
+          binding explicit
+            name 532..533
+            type/ident 536..544
+          binding explicit
+            name 547..548
+            type/arrow 551..580
+              domain/raw_app 551..567
+                argument/ident 551..565
+                argument/ident 566..567
+              codomain/ident 572..580
+          body/ident 586..594
+  clause anchor 596..610
+    lhs/raw_app 596..614
+      argument/ident 596..610
+      argument/ident 611..614
+    rhs/ident 622..625
+  clause anchor 626..640
+    lhs/raw_app 626..649
+      argument/ident 626..640
+      argument/paren 641..649
+        body/raw_app 642..648
+          argument/ident 642..644
+          argument/ident 645..646
+          argument/ident 647..648
+    rhs/pi 652..699
+      binding explicit
+        name 653..654
+        type/raw_app 657..673
+          argument/ident 657..671
+          argument/ident 672..673
+      body/raw_app 679..699
+        argument/ident 679..693
+        argument/paren 694..699
+          body/raw_app 695..698
+            argument/ident 695..696
+            argument/ident 697..698

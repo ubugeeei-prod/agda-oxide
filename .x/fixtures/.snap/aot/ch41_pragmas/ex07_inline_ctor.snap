@@ -1,0 +1,3 @@
+== features/ch41_pragmas/ex07_inline_ctor.agda
+exit 1
+features/ch41_pragmas/ex07_inline_ctor.agda:18:1: typing: unsupported: INLINE on a coinductive constructor

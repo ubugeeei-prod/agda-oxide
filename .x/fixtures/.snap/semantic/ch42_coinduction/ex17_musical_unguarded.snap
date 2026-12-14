@@ -1,0 +1,3 @@
+== features/ch42_coinduction/ex17_musical_unguarded.agda
+exit 1
+features/ch42_coinduction/ex17_musical_unguarded.agda:16:1: typing: termination checking failed for drain: a recursive call does not decrease any argument

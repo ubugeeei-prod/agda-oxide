@@ -1,0 +1,3 @@
+== rejected/stuck/implicit_wrong.agda
+exit 1
+rejected/stuck/implicit_wrong.agda:13:9: typing: 1 ≡ 1 !=< 1 ≡ 2

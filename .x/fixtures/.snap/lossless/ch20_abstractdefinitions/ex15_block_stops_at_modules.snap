@@ -1,0 +1,146 @@
+== features/ch20_abstractdefinitions/ex15_block_stops_at_modules.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..586
+    comment/line_comment 0..53 "-- feature: abstract_definitions/scope_of_abstraction"
+    space/newline 53..54 "\n"
+    comment/line_comment 54..71 "-- expect: accept"
+    space/newline 71..72 "\n"
+    comment/line_comment 72..150 "-- note: adapted from the Agda user manual (abstract-definitions), MIT license"
+    space/newline 150..151 "\n"
+    text/keyword 151..157 "module"
+    space/whitespace 157..158 " "
+    text/name 158..182 "ch20_abstractdefinitions"
+    text/dot 182..183 "."
+    text/name 183..210 "ex15_block_stops_at_modules"
+    space/whitespace 210..211 " "
+    text/keyword 211..216 "where"
+    space/newline 216..217 "\n"
+    space/newline 217..218 "\n"
+    comment/line_comment 218..290 "-- The reach of `abstract` does not extend into modules: `Child.y` is an"
+    space/newline 290..291 "\n"
+    comment/line_comment 291..338 "-- ordinary definition that reduces everywhere."
+    space/newline 338..339 "\n"
+    space/newline 339..340 "\n"
+    text/keyword 340..344 "open"
+    space/whitespace 344..345 " "
+    text/keyword 345..351 "import"
+    space/whitespace 351..352 " "
+    text/name 352..356 "Agda"
+    text/dot 356..357 "."
+    text/name 357..364 "Builtin"
+    text/dot 364..365 "."
+    text/name 365..368 "Nat"
+    space/newline 368..369 "\n"
+    text/keyword 369..373 "open"
+    space/whitespace 373..374 " "
+    text/keyword 374..380 "import"
+    space/whitespace 380..381 " "
+    text/name 381..385 "Agda"
+    text/dot 385..386 "."
+    text/name 386..393 "Builtin"
+    text/dot 393..394 "."
+    text/name 394..402 "Equality"
+    space/newline 402..403 "\n"
+    space/newline 403..404 "\n"
+    text/keyword 404..410 "module"
+    space/whitespace 410..411 " "
+    text/name 411..417 "Parent"
+    space/whitespace 417..418 " "
+    text/keyword 418..423 "where"
+    space/newline 423..424 "\n"
+    space/whitespace 424..426 "  "
+    text/keyword 426..434 "abstract"
+    space/newline 434..435 "\n"
+    space/whitespace 435..439 "    "
+    text/keyword 439..445 "module"
+    space/whitespace 445..446 " "
+    text/name 446..451 "Child"
+    space/whitespace 451..452 " "
+    text/keyword 452..457 "where"
+    space/newline 457..458 "\n"
+    space/whitespace 458..464 "      "
+    text/name 464..465 "y"
+    space/whitespace 465..466 " "
+    text/colon 466..467 ":"
+    space/whitespace 467..468 " "
+    text/name 468..471 "Nat"
+    space/newline 471..472 "\n"
+    space/whitespace 472..478 "      "
+    text/name 478..479 "y"
+    space/whitespace 479..480 " "
+    text/equals 480..481 "="
+    space/whitespace 481..482 " "
+    text/decimal 482..483 "0"
+    space/newline 483..484 "\n"
+    space/whitespace 484..488 "    "
+    text/name 488..489 "x"
+    space/whitespace 489..490 " "
+    text/colon 490..491 ":"
+    space/whitespace 491..492 " "
+    text/name 492..495 "Nat"
+    space/newline 495..496 "\n"
+    space/whitespace 496..500 "    "
+    text/name 500..501 "x"
+    space/whitespace 501..502 " "
+    text/equals 502..503 "="
+    space/whitespace 503..504 " "
+    text/decimal 504..505 "0"
+    space/whitespace 505..507 "  "
+    comment/line_comment 507..543 "-- to avoid a useless abstract block"
+    space/newline 543..544 "\n"
+    space/newline 544..545 "\n"
+    space/whitespace 545..547 "  "
+    text/name 547..553 "y-is-0"
+    space/whitespace 553..554 " "
+    text/colon 554..555 ":"
+    space/whitespace 555..556 " "
+    text/name 556..561 "Child"
+    text/dot 561..562 "."
+    text/name 562..563 "y"
+    space/whitespace 563..564 " "
+    text/name 564..567 "\xe2\x89\xa1"
+    space/whitespace 567..568 " "
+    text/decimal 568..569 "0"
+    space/newline 569..570 "\n"
+    space/whitespace 570..572 "  "
+    text/name 572..578 "y-is-0"
+    space/whitespace 578..579 " "
+    text/equals 579..580 "="
+    space/whitespace 580..581 " "
+    text/name 581..585 "refl"
+    space/newline 585..586 "\n"
+concrete
+  module_header
+    name/ident 158..210
+  open_import anchor 340..344
+    module/ident 352..368
+  open_import anchor 369..373
+    module/ident 381..402
+  module anchor 404..410
+    name/ident 411..417
+    block abstract anchor 426..434
+      module anchor 439..445
+        name/ident 446..451
+        signature explicit anchor 464..465
+          name 464..465
+          type/ident 468..471
+        clause anchor 478..479
+          lhs/ident 478..479
+          rhs/literal 482..483
+      signature explicit anchor 488..489
+        name 488..489
+        type/ident 492..495
+      clause anchor 500..501
+        lhs/ident 500..501
+        rhs/literal 504..505
+    signature explicit anchor 547..553
+      name 547..553
+      type/raw_app 556..569
+        argument/ident 556..563
+        argument/ident 564..567
+        argument/literal 568..569
+    clause anchor 572..578
+      lhs/ident 572..578
+      rhs/ident 581..585

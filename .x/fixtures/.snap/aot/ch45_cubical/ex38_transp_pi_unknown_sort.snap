@@ -1,0 +1,3 @@
+== features/ch45_cubical/ex38_transp_pi_unknown_sort.agda
+exit 1
+features/ch45_cubical/ex38_transp_pi_unknown_sort.agda:1:1: native: expected a top-level main

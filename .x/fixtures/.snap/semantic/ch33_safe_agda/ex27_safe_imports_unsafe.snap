@@ -1,0 +1,3 @@
+== features/ch33_safe_agda/ex27_safe_imports_unsafe.agda
+exit 1
+features/ch33_safe_agda/ex27_safe_imports_unsafe.agda:9:1: typing: [CoInfectiveImport] Importing module ch33_safe_agda.ex26_unsafe_helper not using the --safe flag from a module which does.

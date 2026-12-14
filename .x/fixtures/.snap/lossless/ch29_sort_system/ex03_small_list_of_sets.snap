@@ -1,0 +1,117 @@
+== features/ch29_sort_system/ex03_small_list_of_sets.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..308
+    comment/line_comment 0..33 "-- feature: sort_system/universes"
+    space/newline 33..34 "\n"
+    comment/line_comment 34..51 "-- expect: reject"
+    space/newline 51..52 "\n"
+    comment/line_comment 52..80 "-- agda-error: Set\xe2\x82\x81 != Set"
+    space/newline 80..81 "\n"
+    comment/line_comment 81..140 "-- A list type declared over small types cannot hold `Set`."
+    space/newline 140..141 "\n"
+    text/keyword 141..147 "module"
+    space/whitespace 147..148 " "
+    text/name 148..164 "ch29_sort_system"
+    text/dot 164..165 "."
+    text/name 165..188 "ex03_small_list_of_sets"
+    space/whitespace 188..189 " "
+    text/keyword 189..194 "where"
+    space/newline 194..195 "\n"
+    space/newline 195..196 "\n"
+    text/keyword 196..200 "data"
+    space/whitespace 200..201 " "
+    text/name 201..205 "List"
+    space/whitespace 205..206 " "
+    text/left_paren 206..207 "("
+    text/name 207..208 "A"
+    space/whitespace 208..209 " "
+    text/colon 209..210 ":"
+    space/whitespace 210..211 " "
+    text/name 211..214 "Set"
+    text/right_paren 214..215 ")"
+    space/whitespace 215..216 " "
+    text/colon 216..217 ":"
+    space/whitespace 217..218 " "
+    text/name 218..221 "Set"
+    space/whitespace 221..222 " "
+    text/keyword 222..227 "where"
+    space/newline 227..228 "\n"
+    space/whitespace 228..230 "  "
+    text/name 230..232 "[]"
+    space/whitespace 232..235 "   "
+    text/colon 235..236 ":"
+    space/whitespace 236..237 " "
+    text/name 237..241 "List"
+    space/whitespace 241..242 " "
+    text/name 242..243 "A"
+    space/newline 243..244 "\n"
+    space/whitespace 244..246 "  "
+    text/name 246..250 "_::_"
+    space/whitespace 250..251 " "
+    text/colon 251..252 ":"
+    space/whitespace 252..253 " "
+    text/name 253..254 "A"
+    space/whitespace 254..255 " "
+    text/arrow 255..258 "\xe2\x86\x92"
+    space/whitespace 258..259 " "
+    text/name 259..263 "List"
+    space/whitespace 263..264 " "
+    text/name 264..265 "A"
+    space/whitespace 265..266 " "
+    text/arrow 266..269 "\xe2\x86\x92"
+    space/whitespace 269..270 " "
+    text/name 270..274 "List"
+    space/whitespace 274..275 " "
+    text/name 275..276 "A"
+    space/newline 276..277 "\n"
+    space/newline 277..278 "\n"
+    text/name 278..282 "Sets"
+    space/whitespace 282..283 " "
+    text/colon 283..284 ":"
+    space/whitespace 284..285 " "
+    text/name 285..291 "Set\xe2\x82\x81"
+    space/newline 291..292 "\n"
+    text/name 292..296 "Sets"
+    space/whitespace 296..297 " "
+    text/equals 297..298 "="
+    space/whitespace 298..299 " "
+    text/name 299..303 "List"
+    space/whitespace 303..304 " "
+    text/name 304..307 "Set"
+    space/newline 307..308 "\n"
+concrete
+  module_header
+    name/ident 148..188
+  data anchor 196..200
+    name 201..205
+    binding explicit
+      name 207..208
+      type/ident 211..214
+    type/ident 218..221
+    constructors
+      signature explicit anchor 230..232
+        name 230..232
+        type/raw_app 237..243
+          argument/ident 237..241
+          argument/ident 242..243
+      signature explicit anchor 246..250
+        name 246..250
+        type/arrow 253..276
+          domain/ident 253..254
+          codomain/arrow 259..276
+            domain/raw_app 259..265
+              argument/ident 259..263
+              argument/ident 264..265
+            codomain/raw_app 270..276
+              argument/ident 270..274
+              argument/ident 275..276
+  signature explicit anchor 278..282
+    name 278..282
+    type/ident 285..291
+  clause anchor 292..296
+    lhs/ident 292..296
+    rhs/raw_app 299..307
+      argument/ident 299..303
+      argument/ident 304..307

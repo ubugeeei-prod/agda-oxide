@@ -1,0 +1,188 @@
+== features/ch49_reflection/ex03_name_fixity.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..482
+    comment/line_comment 0..28 "-- feature: reflection/names"
+    space/newline 28..29 "\n"
+    comment/line_comment 29..46 "-- expect: accept"
+    space/newline 46..47 "\n"
+    text/keyword 47..53 "module"
+    space/whitespace 53..54 " "
+    text/name 54..69 "ch49_reflection"
+    text/dot 69..70 "."
+    text/name 70..86 "ex03_name_fixity"
+    space/whitespace 86..87 " "
+    text/keyword 87..92 "where"
+    space/newline 92..93 "\n"
+    space/newline 93..94 "\n"
+    comment/line_comment 94..153 "-- `primQNameFixity` reports the declared fixity of a name."
+    space/newline 153..154 "\n"
+    space/newline 154..155 "\n"
+    text/keyword 155..159 "open"
+    space/whitespace 159..160 " "
+    text/keyword 160..166 "import"
+    space/whitespace 166..167 " "
+    text/name 167..171 "Agda"
+    text/dot 171..172 "."
+    text/name 172..179 "Builtin"
+    text/dot 179..180 "."
+    text/name 180..188 "Equality"
+    space/newline 188..189 "\n"
+    text/keyword 189..193 "open"
+    space/whitespace 193..194 " "
+    text/keyword 194..200 "import"
+    space/whitespace 200..201 " "
+    text/name 201..205 "Agda"
+    text/dot 205..206 "."
+    text/name 206..213 "Builtin"
+    text/dot 213..214 "."
+    text/name 214..224 "Reflection"
+    space/newline 224..225 "\n"
+    space/newline 225..226 "\n"
+    text/keyword 226..232 "infixl"
+    space/whitespace 232..233 " "
+    text/decimal 233..234 "6"
+    space/whitespace 234..235 " "
+    text/name 235..240 "_\xe2\x8a\x95_"
+    space/newline 240..241 "\n"
+    space/newline 241..242 "\n"
+    text/name 242..247 "_\xe2\x8a\x95_"
+    space/whitespace 247..248 " "
+    text/colon 248..249 ":"
+    space/whitespace 249..250 " "
+    text/name 250..253 "Set"
+    space/whitespace 253..254 " "
+    text/arrow 254..257 "\xe2\x86\x92"
+    space/whitespace 257..258 " "
+    text/name 258..261 "Set"
+    space/whitespace 261..262 " "
+    text/arrow 262..265 "\xe2\x86\x92"
+    space/whitespace 265..266 " "
+    text/name 266..269 "Set"
+    space/newline 269..270 "\n"
+    text/name 270..271 "A"
+    space/whitespace 271..272 " "
+    text/name 272..275 "\xe2\x8a\x95"
+    space/whitespace 275..276 " "
+    text/underscore 276..277 "_"
+    space/whitespace 277..278 " "
+    text/equals 278..279 "="
+    space/whitespace 279..280 " "
+    text/name 280..281 "A"
+    space/newline 281..282 "\n"
+    space/newline 282..283 "\n"
+    text/name 283..295 "fixityOfPlus"
+    space/whitespace 295..296 " "
+    text/colon 296..297 ":"
+    space/whitespace 297..298 " "
+    text/name 298..313 "primQNameFixity"
+    space/whitespace 313..314 " "
+    text/left_paren 314..315 "("
+    text/keyword 315..320 "quote"
+    space/whitespace 320..321 " "
+    text/name 321..326 "_\xe2\x8a\x95_"
+    text/right_paren 326..327 ")"
+    space/whitespace 327..328 " "
+    text/name 328..331 "\xe2\x89\xa1"
+    space/whitespace 331..332 " "
+    text/name 332..338 "fixity"
+    space/whitespace 338..339 " "
+    text/name 339..349 "left-assoc"
+    space/whitespace 349..350 " "
+    text/left_paren 350..351 "("
+    text/name 351..358 "related"
+    space/whitespace 358..359 " "
+    text/decimal 359..360 "6"
+    text/dot 360..361 "."
+    text/decimal 361..362 "0"
+    text/right_paren 362..363 ")"
+    space/newline 363..364 "\n"
+    text/name 364..376 "fixityOfPlus"
+    space/whitespace 376..377 " "
+    text/equals 377..378 "="
+    space/whitespace 378..379 " "
+    text/name 379..383 "refl"
+    space/newline 383..384 "\n"
+    space/newline 384..385 "\n"
+    text/name 385..398 "fixityOfPlain"
+    space/whitespace 398..399 " "
+    text/colon 399..400 ":"
+    space/whitespace 400..401 " "
+    text/name 401..416 "primQNameFixity"
+    space/whitespace 416..417 " "
+    text/left_paren 417..418 "("
+    text/keyword 418..423 "quote"
+    space/whitespace 423..424 " "
+    text/name 424..428 "Name"
+    text/right_paren 428..429 ")"
+    space/whitespace 429..430 " "
+    text/name 430..433 "\xe2\x89\xa1"
+    space/whitespace 433..434 " "
+    text/name 434..440 "fixity"
+    space/whitespace 440..441 " "
+    text/name 441..450 "non-assoc"
+    space/whitespace 450..451 " "
+    text/name 451..460 "unrelated"
+    space/newline 460..461 "\n"
+    text/name 461..474 "fixityOfPlain"
+    space/whitespace 474..475 " "
+    text/equals 475..476 "="
+    space/whitespace 476..477 " "
+    text/name 477..481 "refl"
+    space/newline 481..482 "\n"
+concrete
+  module_header
+    name/ident 54..86
+  open_import anchor 155..159
+    module/ident 167..188
+  open_import anchor 189..193
+    module/ident 201..224
+  fixity left 6 anchor 226..232
+    name 235..240
+  signature explicit anchor 242..247
+    name 242..247
+    type/arrow 250..269
+      domain/ident 250..253
+      codomain/arrow 258..269
+        domain/ident 258..261
+        codomain/ident 266..269
+  clause anchor 270..271
+    lhs/raw_app 270..277
+      argument/ident 270..271
+      argument/ident 272..275
+      argument/underscore 276..277
+    rhs/ident 280..281
+  signature explicit anchor 283..295
+    name 283..295
+    type/raw_app 298..363
+      argument/ident 298..313
+      argument/paren 314..327
+        body/raw_app 315..326
+          argument/quote 315..320
+          argument/ident 321..326
+      argument/ident 328..331
+      argument/ident 332..338
+      argument/ident 339..349
+      argument/paren 350..363
+        body/raw_app 351..362
+          argument/ident 351..358
+          argument/float 359..362
+  clause anchor 364..376
+    lhs/ident 364..376
+    rhs/ident 379..383
+  signature explicit anchor 385..398
+    name 385..398
+    type/raw_app 401..460
+      argument/ident 401..416
+      argument/paren 417..429
+        body/raw_app 418..428
+          argument/quote 418..423
+          argument/ident 424..428
+      argument/ident 430..433
+      argument/ident 434..440
+      argument/ident 441..450
+      argument/ident 451..460
+  clause anchor 461..474
+    lhs/ident 461..474
+    rhs/ident 477..481

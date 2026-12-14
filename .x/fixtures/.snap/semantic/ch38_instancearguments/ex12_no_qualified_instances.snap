@@ -1,0 +1,3 @@
+== features/ch38_instancearguments/ex12_no_qualified_instances.agda
+exit 1
+features/ch38_instancearguments/ex12_no_qualified_instances.agda:20:15: typing: No instance of type MyClass Nat was found in scope.

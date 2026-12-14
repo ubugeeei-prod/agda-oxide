@@ -1,0 +1,73 @@
+== features/ch22_generalization_of_declared_variables/ex03_reject_generalizing_term.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..363
+    comment/line_comment 0..57 "-- feature: generalization_of_declared_variables/overview"
+    space/newline 57..58 "\n"
+    comment/line_comment 58..75 "-- expect: reject"
+    space/newline 75..76 "\n"
+    comment/line_comment 76..112 "-- agda-error: is not supported here"
+    space/newline 112..113 "\n"
+    text/keyword 113..119 "module"
+    space/whitespace 119..120 " "
+    text/name 120..161 "ch22_generalization_of_declared_variables"
+    text/dot 161..162 "."
+    text/name 162..191 "ex03_reject_generalizing_term"
+    space/whitespace 191..192 " "
+    text/keyword 192..197 "where"
+    space/newline 197..198 "\n"
+    space/newline 198..199 "\n"
+    comment/line_comment 199..272 "-- Generalization happens only in signatures and telescopes, never in the"
+    space/newline 272..273 "\n"
+    comment/line_comment 273..297 "-- body of a definition."
+    space/newline 297..298 "\n"
+    space/newline 298..299 "\n"
+    text/keyword 299..303 "open"
+    space/whitespace 303..304 " "
+    text/keyword 304..310 "import"
+    space/whitespace 310..311 " "
+    text/name 311..315 "Agda"
+    text/dot 315..316 "."
+    text/name 316..323 "Builtin"
+    text/dot 323..324 "."
+    text/name 324..327 "Nat"
+    space/newline 327..328 "\n"
+    space/newline 328..329 "\n"
+    text/keyword 329..337 "variable"
+    space/newline 337..338 "\n"
+    space/whitespace 338..340 "  "
+    text/name 340..341 "n"
+    space/whitespace 341..342 " "
+    text/colon 342..343 ":"
+    space/whitespace 343..344 " "
+    text/name 344..347 "Nat"
+    space/newline 347..348 "\n"
+    space/newline 348..349 "\n"
+    text/name 349..350 "f"
+    space/whitespace 350..351 " "
+    text/colon 351..352 ":"
+    space/whitespace 352..353 " "
+    text/name 353..356 "Nat"
+    space/newline 356..357 "\n"
+    text/name 357..358 "f"
+    space/whitespace 358..359 " "
+    text/equals 359..360 "="
+    space/whitespace 360..361 " "
+    text/name 361..362 "n"
+    space/newline 362..363 "\n"
+concrete
+  module_header
+    name/ident 120..191
+  open_import anchor 299..303
+    module/ident 311..327
+  block variable anchor 329..337
+    signature explicit anchor 340..341
+      name 340..341
+      type/ident 344..347
+  signature explicit anchor 349..350
+    name 349..350
+    type/ident 353..356
+  clause anchor 357..358
+    lhs/ident 357..358
+    rhs/ident 361..362

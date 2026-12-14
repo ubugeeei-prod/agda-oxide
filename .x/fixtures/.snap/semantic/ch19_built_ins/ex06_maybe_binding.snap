@@ -1,0 +1,69 @@
+== features/ch19_built_ins/ex06_maybe_binding.agda
+exit 0
+agx-ir hir v2
+module ch19_built_ins.ex06_maybe_binding [bytes=879, own=14, checked=14]
+
+data @ch19_built_ins.ex06_maybe_binding.Maybe : (A : Set[@lzero]) → Set[@lzero] [params=1, indices=0, eta=false, defined=true] {
+  constructors [#ch19_built_ins.ex06_maybe_binding.nothing, #ch19_built_ins.ex06_maybe_binding.just]
+  positive [true]
+}
+
+ctor #ch19_built_ins.ex06_maybe_binding.nothing : {A : Set[@lzero]} → @ch19_built_ins.ex06_maybe_binding.Maybe %0 [data=@ch19_built_ins.ex06_maybe_binding.Maybe, ordinal=0, params=1, fields=0]
+
+ctor #ch19_built_ins.ex06_maybe_binding.just : {A : Set[@lzero]} → (_ : %0) → @ch19_built_ins.ex06_maybe_binding.Maybe %1 [data=@ch19_built_ins.ex06_maybe_binding.Maybe, ordinal=1, params=1, fields=1]
+
+record @ch19_built_ins.ex06_maybe_binding.Σ : {a : @Level} → {b : @Level} → (A : Set[%1]) → (B : (_ : %0) → Set[%2]) → Set[@_⊔_ %3 %2] [params=4, indices=0, eta=true, defined=true] {
+  constructors [#"ch19_built_ins.ex06_maybe_binding._,_"]
+  projections [@ch19_built_ins.ex06_maybe_binding.Σ.fst, @ch19_built_ins.ex06_maybe_binding.Σ.snd]
+  irrelevant [false, false]
+  positive [true, true, true, true]
+}
+
+ctor #"ch19_built_ins.ex06_maybe_binding._,_" : {a : @Level} → {b : @Level} → {A : Set[%1]} → {B : (_ : %0) → Set[%2]} → (fst : %1) → (snd : %1 %0) → @ch19_built_ins.ex06_maybe_binding.Σ %5 %4 %3 %2 [data=@ch19_built_ins.ex06_maybe_binding.Σ, ordinal=0, params=4, fields=2]
+
+fn @ch19_built_ins.ex06_maybe_binding.Σ.fst : {a : @Level} → {b : @Level} → {A : Set[%1]} → {B : (_ : %0) → Set[%2]} → (r : @ch19_built_ins.ex06_maybe_binding.Σ %3 %2 %1 %0) → %2 {
+  bind
+  bind
+  bind
+  bind
+  bind
+  return %0 .[@ch19_built_ins.ex06_maybe_binding.Σ.fst, 0]
+}
+
+fn @ch19_built_ins.ex06_maybe_binding.Σ.snd : {a : @Level} → {b : @Level} → {A : Set[%1]} → {B : (_ : %0) → Set[%2]} → (r : @ch19_built_ins.ex06_maybe_binding.Σ %3 %2 %1 %0) → %1 %0 .[@ch19_built_ins.ex06_maybe_binding.Σ.fst, 0] {
+  bind
+  bind
+  bind
+  bind
+  bind
+  return %0 .[@ch19_built_ins.ex06_maybe_binding.Σ.snd, 1]
+}
+
+axiom @ch19_built_ins.ex06_maybe_binding.Char : Set[@lzero]
+
+axiom @ch19_built_ins.ex06_maybe_binding.String : Set[@lzero]
+
+primitive @ch19_built_ins.ex06_maybe_binding.primStringUncons : (_ : @ch19_built_ins.ex06_maybe_binding.String) → @ch19_built_ins.ex06_maybe_binding.Maybe (@ch19_built_ins.ex06_maybe_binding.Σ ?0 ?1 @ch19_built_ins.ex06_maybe_binding.Char (λ (_) → @ch19_built_ins.ex06_maybe_binding.String)) = string-uncons
+
+data @ch19_built_ins.ex06_maybe_binding._≡_ : {A : Set[@lzero]} → (x : %0) → (_ : %1) → Set[@lzero] [params=2, indices=1, eta=false, defined=true] {
+  constructors [#ch19_built_ins.ex06_maybe_binding.refl]
+  positive [true, false]
+}
+
+ctor #ch19_built_ins.ex06_maybe_binding.refl : {A : Set[@lzero]} → {x : %0} → @ch19_built_ins.ex06_maybe_binding._≡_ %1 %0 %0 [data=@ch19_built_ins.ex06_maybe_binding._≡_, ordinal=0, params=2, fields=0]
+
+fn @ch19_built_ins.ex06_maybe_binding.split : @ch19_built_ins.ex06_maybe_binding._≡_ ?2 (@ch19_built_ins.ex06_maybe_binding.primStringUncons "ab") (#ch19_built_ins.ex06_maybe_binding.just (#"ch19_built_ins.ex06_maybe_binding._,_" char[97] "b")) {
+  return #ch19_built_ins.ex06_maybe_binding.refl
+}
+
+fn @ch19_built_ins.ex06_maybe_binding.empty : @ch19_built_ins.ex06_maybe_binding._≡_ ?3 (@ch19_built_ins.ex06_maybe_binding.primStringUncons "") #ch19_built_ins.ex06_maybe_binding.nothing {
+  return #ch19_built_ins.ex06_maybe_binding.refl
+}
+
+?0 [token=176, frozen=false, kept=false] = level[0]
+
+?1 [token=176, frozen=false, kept=false] = level[0]
+
+?2 [token=245, frozen=false, kept=false] = @ch19_built_ins.ex06_maybe_binding.Maybe[@ch19_built_ins.ex06_maybe_binding.Σ[λ (_) → ⟨@ch19_built_ins.ex06_maybe_binding.String | []⟩, @ch19_built_ins.ex06_maybe_binding.Char, level[0], level[0]]]
+
+?3 [token=272, frozen=false, kept=false] = @ch19_built_ins.ex06_maybe_binding.Maybe[@ch19_built_ins.ex06_maybe_binding.Σ[λ (_) → ⟨@ch19_built_ins.ex06_maybe_binding.String | []⟩, @ch19_built_ins.ex06_maybe_binding.Char, level[0], level[0]]]

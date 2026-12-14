@@ -1,0 +1,89 @@
+== features/ch08_datatypes/ex17_reject_positive_but_not_strict.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..398
+    comment/line_comment 0..39 "-- feature: datatypes/strict positivity"
+    space/newline 39..40 "\n"
+    comment/line_comment 40..57 "-- expect: reject"
+    space/newline 57..58 "\n"
+    comment/line_comment 58..122 "-- agda-error: Twice is not strictly positive, because it occurs"
+    space/newline 122..123 "\n"
+    text/keyword 123..129 "module"
+    space/whitespace 129..130 " "
+    text/name 130..144 "ch08_datatypes"
+    text/dot 144..145 "."
+    text/name 145..180 "ex17_reject_positive_but_not_strict"
+    space/whitespace 180..181 " "
+    text/keyword 181..186 "where"
+    space/newline 186..187 "\n"
+    space/newline 187..188 "\n"
+    comment/line_comment 188..259 "-- An occurrence to the left of two arrows is positive but not strictly"
+    space/newline 259..260 "\n"
+    comment/line_comment 260..297 "-- positive, and is rejected as well."
+    space/newline 297..298 "\n"
+    space/newline 298..299 "\n"
+    text/keyword 299..303 "open"
+    space/whitespace 303..304 " "
+    text/keyword 304..310 "import"
+    space/whitespace 310..311 " "
+    text/name 311..315 "Agda"
+    text/dot 315..316 "."
+    text/name 316..323 "Builtin"
+    text/dot 323..324 "."
+    text/name 324..327 "Nat"
+    space/newline 327..328 "\n"
+    space/newline 328..329 "\n"
+    text/keyword 329..333 "data"
+    space/whitespace 333..334 " "
+    text/name 334..339 "Twice"
+    space/whitespace 339..340 " "
+    text/colon 340..341 ":"
+    space/whitespace 341..342 " "
+    text/name 342..345 "Set"
+    space/whitespace 345..346 " "
+    text/keyword 346..351 "where"
+    space/newline 351..352 "\n"
+    space/whitespace 352..354 "  "
+    text/name 354..359 "twice"
+    space/whitespace 359..360 " "
+    text/colon 360..361 ":"
+    space/whitespace 361..362 " "
+    text/left_paren 362..363 "("
+    text/left_paren 363..364 "("
+    text/name 364..369 "Twice"
+    space/whitespace 369..370 " "
+    text/arrow 370..373 "\xe2\x86\x92"
+    space/whitespace 373..374 " "
+    text/name 374..377 "Nat"
+    text/right_paren 377..378 ")"
+    space/whitespace 378..379 " "
+    text/arrow 379..382 "\xe2\x86\x92"
+    space/whitespace 382..383 " "
+    text/name 383..386 "Nat"
+    text/right_paren 386..387 ")"
+    space/whitespace 387..388 " "
+    text/arrow 388..391 "\xe2\x86\x92"
+    space/whitespace 391..392 " "
+    text/name 392..397 "Twice"
+    space/newline 397..398 "\n"
+concrete
+  module_header
+    name/ident 130..180
+  open_import anchor 299..303
+    module/ident 311..327
+  data anchor 329..333
+    name 334..339
+    type/ident 342..345
+    constructors
+      signature explicit anchor 354..359
+        name 354..359
+        type/arrow 362..397
+          domain/paren 362..387
+            body/arrow 363..386
+              domain/paren 363..378
+                body/arrow 364..377
+                  domain/ident 364..369
+                  codomain/ident 374..377
+              codomain/ident 383..386
+          codomain/ident 392..397

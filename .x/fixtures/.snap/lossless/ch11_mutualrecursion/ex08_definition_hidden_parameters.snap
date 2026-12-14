@@ -1,0 +1,166 @@
+== features/ch11_mutualrecursion/ex08_definition_hidden_parameters.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..378
+    comment/line_comment 0..47 "-- feature: mutualrecursion/forward declaration"
+    space/newline 47..48 "\n"
+    comment/line_comment 48..65 "-- expect: accept"
+    space/newline 65..66 "\n"
+    text/keyword 66..72 "module"
+    space/whitespace 72..73 " "
+    text/name 73..93 "ch11_mutualrecursion"
+    text/dot 93..94 "."
+    text/name 94..127 "ex08_definition_hidden_parameters"
+    space/whitespace 127..128 " "
+    text/keyword 128..133 "where"
+    space/newline 133..134 "\n"
+    space/newline 134..135 "\n"
+    comment/line_comment 135..208 "-- In the definition part, implicit parameters can be omitted or bound by"
+    space/newline 208..209 "\n"
+    comment/line_comment 209..217 "-- name."
+    space/newline 217..218 "\n"
+    space/newline 218..219 "\n"
+    text/keyword 219..223 "data"
+    space/whitespace 223..224 " "
+    text/name 224..228 "Wrap"
+    space/whitespace 228..229 " "
+    text/left_brace 229..230 "{"
+    text/name 230..231 "A"
+    space/whitespace 231..232 " "
+    text/colon 232..233 ":"
+    space/whitespace 233..234 " "
+    text/name 234..237 "Set"
+    text/right_brace 237..238 "}"
+    space/whitespace 238..239 " "
+    text/left_paren 239..240 "("
+    text/name 240..241 "a"
+    space/whitespace 241..242 " "
+    text/colon 242..243 ":"
+    space/whitespace 243..244 " "
+    text/name 244..245 "A"
+    text/right_paren 245..246 ")"
+    space/whitespace 246..247 " "
+    text/colon 247..248 ":"
+    space/whitespace 248..249 " "
+    text/name 249..252 "Set"
+    space/newline 252..253 "\n"
+    text/keyword 253..257 "data"
+    space/whitespace 257..258 " "
+    text/name 258..262 "Wrap"
+    space/whitespace 262..263 " "
+    text/name 263..264 "a"
+    space/whitespace 264..265 " "
+    text/keyword 265..270 "where"
+    space/newline 270..271 "\n"
+    space/whitespace 271..273 "  "
+    text/name 273..277 "wrap"
+    space/whitespace 277..278 " "
+    text/colon 278..279 ":"
+    space/whitespace 279..280 " "
+    text/name 280..284 "Wrap"
+    space/whitespace 284..285 " "
+    text/name 285..286 "a"
+    space/newline 286..287 "\n"
+    space/newline 287..288 "\n"
+    text/keyword 288..292 "data"
+    space/whitespace 292..293 " "
+    text/name 293..299 "Tagged"
+    space/whitespace 299..300 " "
+    text/left_brace 300..301 "{"
+    text/name 301..302 "A"
+    space/whitespace 302..303 " "
+    text/colon 303..304 ":"
+    space/whitespace 304..305 " "
+    text/name 305..308 "Set"
+    text/right_brace 308..309 "}"
+    space/whitespace 309..310 " "
+    text/left_paren 310..311 "("
+    text/name 311..312 "a"
+    space/whitespace 312..313 " "
+    text/colon 313..314 ":"
+    space/whitespace 314..315 " "
+    text/name 315..316 "A"
+    text/right_paren 316..317 ")"
+    space/whitespace 317..318 " "
+    text/colon 318..319 ":"
+    space/whitespace 319..320 " "
+    text/name 320..323 "Set"
+    space/newline 323..324 "\n"
+    text/keyword 324..328 "data"
+    space/whitespace 328..329 " "
+    text/name 329..335 "Tagged"
+    space/whitespace 335..336 " "
+    text/left_brace 336..337 "{"
+    text/name 337..338 "A"
+    space/whitespace 338..339 " "
+    text/equals 339..340 "="
+    space/whitespace 340..341 " "
+    text/name 341..342 "X"
+    text/right_brace 342..343 "}"
+    space/whitespace 343..344 " "
+    text/name 344..345 "a"
+    space/whitespace 345..346 " "
+    text/keyword 346..351 "where"
+    space/newline 351..352 "\n"
+    space/whitespace 352..354 "  "
+    text/name 354..360 "tagged"
+    space/whitespace 360..361 " "
+    text/colon 361..362 ":"
+    space/whitespace 362..363 " "
+    text/name 363..364 "X"
+    space/whitespace 364..365 " "
+    text/arrow 365..368 "\xe2\x86\x92"
+    space/whitespace 368..369 " "
+    text/name 369..375 "Tagged"
+    space/whitespace 375..376 " "
+    text/name 376..377 "a"
+    space/newline 377..378 "\n"
+concrete
+  module_header
+    name/ident 73..127
+  data anchor 219..223
+    name 224..228
+    binding implicit
+      name 230..231
+      type/ident 234..237
+    binding explicit
+      name 240..241
+      type/ident 244..245
+    type/ident 249..252
+  data anchor 253..257
+    name 258..262
+    binding explicit
+      name 263..264
+    constructors
+      signature explicit anchor 273..277
+        name 273..277
+        type/raw_app 280..286
+          argument/ident 280..284
+          argument/ident 285..286
+  data anchor 288..292
+    name 293..299
+    binding implicit
+      name 301..302
+      type/ident 305..308
+    binding explicit
+      name 311..312
+      type/ident 315..316
+    type/ident 320..323
+  data anchor 324..328
+    name 329..335
+    binding implicit
+      name 341..342
+      pattern/named 337..342
+        name 337..338
+        value/ident 341..342
+    binding explicit
+      name 344..345
+    constructors
+      signature explicit anchor 354..360
+        name 354..360
+        type/arrow 363..377
+          domain/ident 363..364
+          codomain/raw_app 369..377
+            argument/ident 369..375
+            argument/ident 376..377

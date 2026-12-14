@@ -1,0 +1,92 @@
+== features/ch13_modulesystem/ex30_reject_application_arity.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..378
+    comment/line_comment 0..44 "-- feature: module_system/module_application"
+    space/newline 44..45 "\n"
+    comment/line_comment 45..62 "-- expect: reject"
+    space/newline 62..63 "\n"
+    comment/line_comment 63..131 "-- agda-error: The arguments to M do not fit the telescope (A : Set)"
+    space/newline 131..132 "\n"
+    text/keyword 132..138 "module"
+    space/whitespace 138..139 " "
+    text/name 139..156 "ch13_modulesystem"
+    text/dot 156..157 "."
+    text/name 157..186 "ex30_reject_application_arity"
+    space/whitespace 186..187 " "
+    text/keyword 187..192 "where"
+    space/newline 192..193 "\n"
+    space/newline 193..194 "\n"
+    comment/line_comment 194..264 "-- A module application must fit the module's parameter telescope; `M`"
+    space/newline 264..265 "\n"
+    comment/line_comment 265..296 "-- takes one argument, not two."
+    space/newline 296..297 "\n"
+    space/newline 297..298 "\n"
+    text/keyword 298..304 "module"
+    space/whitespace 304..305 " "
+    text/name 305..306 "M"
+    space/whitespace 306..307 " "
+    text/left_paren 307..308 "("
+    text/name 308..309 "A"
+    space/whitespace 309..310 " "
+    text/colon 310..311 ":"
+    space/whitespace 311..312 " "
+    text/name 312..315 "Set"
+    text/right_paren 315..316 ")"
+    space/whitespace 316..317 " "
+    text/keyword 317..322 "where"
+    space/newline 322..323 "\n"
+    space/whitespace 323..325 "  "
+    text/keyword 325..334 "postulate"
+    space/whitespace 334..335 " "
+    text/name 335..336 "f"
+    space/whitespace 336..337 " "
+    text/colon 337..338 ":"
+    space/whitespace 338..339 " "
+    text/name 339..340 "A"
+    space/newline 340..341 "\n"
+    space/newline 341..342 "\n"
+    text/keyword 342..351 "postulate"
+    space/whitespace 351..352 " "
+    text/name 352..353 "N"
+    space/whitespace 353..354 " "
+    text/colon 354..355 ":"
+    space/whitespace 355..356 " "
+    text/name 356..359 "Set"
+    space/newline 359..360 "\n"
+    space/newline 360..361 "\n"
+    text/keyword 361..367 "module"
+    space/whitespace 367..368 " "
+    text/name 368..369 "X"
+    space/whitespace 369..370 " "
+    text/equals 370..371 "="
+    space/whitespace 371..372 " "
+    text/name 372..373 "M"
+    space/whitespace 373..374 " "
+    text/name 374..375 "N"
+    space/whitespace 375..376 " "
+    text/name 376..377 "N"
+    space/newline 377..378 "\n"
+concrete
+  module_header
+    name/ident 139..186
+  module anchor 298..304
+    name/ident 305..306
+    binding explicit
+      name 308..309
+      type/ident 312..315
+    block postulate anchor 325..334
+      signature explicit anchor 335..336
+        name 335..336
+        type/ident 339..340
+  block postulate anchor 342..351
+    signature explicit anchor 352..353
+      name 352..353
+      type/ident 356..359
+  module_alias anchor 361..367
+    name 368..369
+    target/raw_app 372..377
+      argument/ident 372..373
+      argument/ident 374..375
+      argument/ident 376..377

@@ -1,0 +1,113 @@
+== features/ch31_prop/ex03_match_into_set.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..463
+    comment/pragma 0..22 "{-# OPTIONS --prop #-}"
+    space/newline 22..23 "\n"
+    comment/line_comment 23..45 "-- feature: prop/usage"
+    space/newline 45..46 "\n"
+    comment/line_comment 46..63 "-- expect: reject"
+    space/newline 63..64 "\n"
+    comment/line_comment 64..136 "-- agda-error: Cannot split on datatype in Prop unless target is in Prop"
+    space/newline 136..137 "\n"
+    comment/line_comment 137..211 "-- note: Matching on a Prop constructor to produce a Set would distinguish"
+    space/newline 211..212 "\n"
+    comment/line_comment 212..292 "-- note: proofs that are definitionally equal, so `true \xe2\x89\xa1 false` would follow."
+    space/newline 292..293 "\n"
+    text/keyword 293..299 "module"
+    space/whitespace 299..300 " "
+    text/name 300..309 "ch31_prop"
+    text/dot 309..310 "."
+    text/name 310..329 "ex03_match_into_set"
+    space/whitespace 329..330 " "
+    text/keyword 330..335 "where"
+    space/newline 335..336 "\n"
+    space/newline 336..337 "\n"
+    text/keyword 337..341 "open"
+    space/whitespace 341..342 " "
+    text/keyword 342..348 "import"
+    space/whitespace 348..349 " "
+    text/name 349..353 "Agda"
+    text/dot 353..354 "."
+    text/name 354..361 "Builtin"
+    text/dot 361..362 "."
+    text/name 362..366 "Bool"
+    space/newline 366..367 "\n"
+    space/newline 367..368 "\n"
+    text/keyword 368..372 "data"
+    space/whitespace 372..373 " "
+    text/name 373..376 "Two"
+    space/whitespace 376..377 " "
+    text/colon 377..378 ":"
+    space/whitespace 378..379 " "
+    text/name 379..383 "Prop"
+    space/whitespace 383..384 " "
+    text/keyword 384..389 "where"
+    space/newline 389..390 "\n"
+    space/whitespace 390..392 "  "
+    text/name 392..395 "one"
+    space/whitespace 395..396 " "
+    text/name 396..399 "two"
+    space/whitespace 399..400 " "
+    text/colon 400..401 ":"
+    space/whitespace 401..402 " "
+    text/name 402..405 "Two"
+    space/newline 405..406 "\n"
+    space/newline 406..407 "\n"
+    text/name 407..412 "which"
+    space/whitespace 412..413 " "
+    text/colon 413..414 ":"
+    space/whitespace 414..415 " "
+    text/name 415..418 "Two"
+    space/whitespace 418..419 " "
+    text/arrow 419..422 "\xe2\x86\x92"
+    space/whitespace 422..423 " "
+    text/name 423..427 "Bool"
+    space/newline 427..428 "\n"
+    text/name 428..433 "which"
+    space/whitespace 433..434 " "
+    text/name 434..437 "one"
+    space/whitespace 437..438 " "
+    text/equals 438..439 "="
+    space/whitespace 439..440 " "
+    text/name 440..444 "true"
+    space/newline 444..445 "\n"
+    text/name 445..450 "which"
+    space/whitespace 450..451 " "
+    text/name 451..454 "two"
+    space/whitespace 454..455 " "
+    text/equals 455..456 "="
+    space/whitespace 456..457 " "
+    text/name 457..462 "false"
+    space/newline 462..463 "\n"
+concrete
+  preamble
+    pragma anchor 0..22
+  module_header
+    name/ident 300..329
+  open_import anchor 337..341
+    module/ident 349..366
+  data anchor 368..372
+    name 373..376
+    type/ident 379..383
+    constructors
+      signature explicit anchor 392..395
+        name 392..395
+        name 396..399
+        type/ident 402..405
+  signature explicit anchor 407..412
+    name 407..412
+    type/arrow 415..427
+      domain/ident 415..418
+      codomain/ident 423..427
+  clause anchor 428..433
+    lhs/raw_app 428..437
+      argument/ident 428..433
+      argument/ident 434..437
+    rhs/ident 440..444
+  clause anchor 445..450
+    lhs/raw_app 445..454
+      argument/ident 445..450
+      argument/ident 451..454
+    rhs/ident 457..462

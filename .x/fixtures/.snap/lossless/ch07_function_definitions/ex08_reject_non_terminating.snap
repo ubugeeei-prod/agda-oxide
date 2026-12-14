@@ -1,0 +1,100 @@
+== features/ch07_function_definitions/ex08_reject_non_terminating.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..401
+    comment/line_comment 0..45 "-- feature: function_definitions/general form"
+    space/newline 45..46 "\n"
+    comment/line_comment 46..63 "-- expect: reject"
+    space/newline 63..64 "\n"
+    comment/line_comment 64..135 "-- agda-error: Termination checking failed for the following functions:"
+    space/newline 135..136 "\n"
+    text/keyword 136..142 "module"
+    space/whitespace 142..143 " "
+    text/name 143..168 "ch07_function_definitions"
+    text/dot 168..169 "."
+    text/name 169..196 "ex08_reject_non_terminating"
+    space/whitespace 196..197 " "
+    text/keyword 197..202 "where"
+    space/newline 202..203 "\n"
+    space/newline 203..204 "\n"
+    comment/line_comment 204..277 "-- The function must terminate on every input: here the recursive call is"
+    space/newline 277..278 "\n"
+    comment/line_comment 278..302 "-- on the same argument."
+    space/newline 302..303 "\n"
+    space/newline 303..304 "\n"
+    text/keyword 304..308 "open"
+    space/whitespace 308..309 " "
+    text/keyword 309..315 "import"
+    space/whitespace 315..316 " "
+    text/name 316..320 "Agda"
+    text/dot 320..321 "."
+    text/name 321..328 "Builtin"
+    text/dot 328..329 "."
+    text/name 329..332 "Nat"
+    space/newline 332..333 "\n"
+    space/newline 333..334 "\n"
+    text/name 334..338 "spin"
+    space/whitespace 338..339 " "
+    text/colon 339..340 ":"
+    space/whitespace 340..341 " "
+    text/name 341..344 "Nat"
+    space/whitespace 344..345 " "
+    text/arrow 345..348 "\xe2\x86\x92"
+    space/whitespace 348..349 " "
+    text/name 349..352 "Nat"
+    space/newline 352..353 "\n"
+    text/name 353..357 "spin"
+    space/whitespace 357..358 " "
+    text/name 358..362 "zero"
+    space/whitespace 362..366 "    "
+    text/equals 366..367 "="
+    space/whitespace 367..368 " "
+    text/name 368..372 "zero"
+    space/newline 372..373 "\n"
+    text/name 373..377 "spin"
+    space/whitespace 377..378 " "
+    text/left_paren 378..379 "("
+    text/name 379..382 "suc"
+    space/whitespace 382..383 " "
+    text/name 383..384 "n"
+    text/right_paren 384..385 ")"
+    space/whitespace 385..386 " "
+    text/equals 386..387 "="
+    space/whitespace 387..388 " "
+    text/name 388..392 "spin"
+    space/whitespace 392..393 " "
+    text/left_paren 393..394 "("
+    text/name 394..397 "suc"
+    space/whitespace 397..398 " "
+    text/name 398..399 "n"
+    text/right_paren 399..400 ")"
+    space/newline 400..401 "\n"
+concrete
+  module_header
+    name/ident 143..196
+  open_import anchor 304..308
+    module/ident 316..332
+  signature explicit anchor 334..338
+    name 334..338
+    type/arrow 341..352
+      domain/ident 341..344
+      codomain/ident 349..352
+  clause anchor 353..357
+    lhs/raw_app 353..362
+      argument/ident 353..357
+      argument/ident 358..362
+    rhs/ident 368..372
+  clause anchor 373..377
+    lhs/raw_app 373..385
+      argument/ident 373..377
+      argument/paren 378..385
+        body/raw_app 379..384
+          argument/ident 379..382
+          argument/ident 383..384
+    rhs/raw_app 388..400
+      argument/ident 388..392
+      argument/paren 393..400
+        body/raw_app 394..399
+          argument/ident 394..397
+          argument/ident 398..399

@@ -1,0 +1,182 @@
+== features/ch06_telescopes/ex16_letbinding_scope_over_body.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..512
+    comment/line_comment 0..49 "-- feature: telescopes/let bindings in telescopes"
+    space/newline 49..50 "\n"
+    comment/line_comment 50..67 "-- expect: accept"
+    space/newline 67..68 "\n"
+    comment/line_comment 68..146 "-- note: adapted from the Agda user manual (telescopes.lagda.rst), MIT license"
+    space/newline 146..147 "\n"
+    comment/line_comment 147..205 "-- note: Copyright (c) 2005-2025 remains with the authors."
+    space/newline 205..206 "\n"
+    text/keyword 206..212 "module"
+    space/whitespace 212..213 " "
+    text/name 213..228 "ch06_telescopes"
+    text/dot 228..229 "."
+    text/name 229..260 "ex16_letbinding_scope_over_body"
+    space/whitespace 260..261 " "
+    text/keyword 261..266 "where"
+    space/newline 266..267 "\n"
+    space/newline 267..268 "\n"
+    comment/line_comment 268..333 "-- A `let` in a module telescope is in scope in the whole module."
+    space/newline 333..334 "\n"
+    space/newline 334..335 "\n"
+    text/keyword 335..344 "postulate"
+    space/newline 344..345 "\n"
+    space/whitespace 345..347 "  "
+    text/name 347..351 "List"
+    space/whitespace 351..352 " "
+    text/colon 352..353 ":"
+    space/whitespace 353..354 " "
+    text/name 354..357 "Set"
+    space/whitespace 357..358 " "
+    text/arrow 358..361 "\xe2\x86\x92"
+    space/whitespace 361..362 " "
+    text/name 362..365 "Set"
+    space/newline 365..366 "\n"
+    space/whitespace 366..368 "  "
+    text/name 368..372 "_++_"
+    space/whitespace 372..373 " "
+    text/colon 373..374 ":"
+    space/whitespace 374..375 " "
+    text/left_brace 375..376 "{"
+    text/name 376..377 "A"
+    space/whitespace 377..378 " "
+    text/colon 378..379 ":"
+    space/whitespace 379..380 " "
+    text/name 380..383 "Set"
+    text/right_brace 383..384 "}"
+    space/whitespace 384..385 " "
+    text/arrow 385..388 "\xe2\x86\x92"
+    space/whitespace 388..389 " "
+    text/name 389..393 "List"
+    space/whitespace 393..394 " "
+    text/name 394..395 "A"
+    space/whitespace 395..396 " "
+    text/arrow 396..399 "\xe2\x86\x92"
+    space/whitespace 399..400 " "
+    text/name 400..404 "List"
+    space/whitespace 404..405 " "
+    text/name 405..406 "A"
+    space/whitespace 406..407 " "
+    text/arrow 407..410 "\xe2\x86\x92"
+    space/whitespace 410..411 " "
+    text/name 411..415 "List"
+    space/whitespace 415..416 " "
+    text/name 416..417 "A"
+    space/newline 417..418 "\n"
+    space/newline 418..419 "\n"
+    text/keyword 419..425 "module"
+    space/whitespace 425..426 " "
+    text/name 426..427 "O"
+    space/whitespace 427..428 " "
+    text/left_paren 428..429 "("
+    text/name 429..430 "X"
+    space/whitespace 430..431 " "
+    text/colon 431..432 ":"
+    space/whitespace 432..433 " "
+    text/name 433..436 "Set"
+    text/right_paren 436..437 ")"
+    space/whitespace 437..438 " "
+    text/left_paren 438..439 "("
+    text/keyword 439..442 "let"
+    space/whitespace 442..443 " "
+    text/name 443..445 "LX"
+    space/whitespace 445..446 " "
+    text/equals 446..447 "="
+    space/whitespace 447..448 " "
+    text/name 448..452 "List"
+    space/whitespace 452..453 " "
+    text/name 453..454 "X"
+    text/right_paren 454..455 ")"
+    space/whitespace 455..456 " "
+    text/left_paren 456..457 "("
+    text/name 457..458 "l"
+    space/whitespace 458..459 " "
+    text/colon 459..460 ":"
+    space/whitespace 460..461 " "
+    text/name 461..463 "LX"
+    text/right_paren 463..464 ")"
+    space/whitespace 464..465 " "
+    text/keyword 465..470 "where"
+    space/newline 470..471 "\n"
+    space/whitespace 471..473 "  "
+    text/name 473..479 "extend"
+    space/whitespace 479..480 " "
+    text/colon 480..481 ":"
+    space/whitespace 481..482 " "
+    text/name 482..484 "LX"
+    space/whitespace 484..485 " "
+    text/arrow 485..488 "\xe2\x86\x92"
+    space/whitespace 488..489 " "
+    text/name 489..491 "LX"
+    space/newline 491..492 "\n"
+    space/whitespace 492..494 "  "
+    text/name 494..500 "extend"
+    space/whitespace 500..501 " "
+    text/name 501..502 "m"
+    space/whitespace 502..503 " "
+    text/equals 503..504 "="
+    space/whitespace 504..505 " "
+    text/name 505..506 "l"
+    space/whitespace 506..507 " "
+    text/name 507..509 "++"
+    space/whitespace 509..510 " "
+    text/name 510..511 "m"
+    space/newline 511..512 "\n"
+concrete
+  module_header
+    name/ident 213..260
+  block postulate anchor 335..344
+    signature explicit anchor 347..351
+      name 347..351
+      type/arrow 354..365
+        domain/ident 354..357
+        codomain/ident 362..365
+    signature explicit anchor 368..372
+      name 368..372
+      type/pi 375..417
+        binding implicit
+          name 376..377
+          type/ident 380..383
+        body/arrow 389..417
+          domain/raw_app 389..395
+            argument/ident 389..393
+            argument/ident 394..395
+          codomain/arrow 400..417
+            domain/raw_app 400..406
+              argument/ident 400..404
+              argument/ident 405..406
+            codomain/raw_app 411..417
+              argument/ident 411..415
+              argument/ident 416..417
+  module anchor 419..425
+    name/ident 426..427
+    binding explicit
+      name 429..430
+      type/ident 433..436
+    binding explicit
+      let 439..442
+      clause anchor 443..445
+        lhs/ident 443..445
+        rhs/raw_app 448..454
+          argument/ident 448..452
+          argument/ident 453..454
+    binding explicit
+      name 457..458
+      type/ident 461..463
+    signature explicit anchor 473..479
+      name 473..479
+      type/arrow 482..491
+        domain/ident 482..484
+        codomain/ident 489..491
+    clause anchor 494..500
+      lhs/raw_app 494..502
+        argument/ident 494..500
+        argument/ident 501..502
+      rhs/raw_app 505..511
+        argument/ident 505..506
+        argument/ident 507..509
+        argument/ident 510..511

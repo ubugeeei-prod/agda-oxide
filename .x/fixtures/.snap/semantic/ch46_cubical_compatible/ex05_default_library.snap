@@ -1,0 +1,12 @@
+== features/ch46_cubical_compatible/ex05_default_library.agda
+exit 0
+agx-ir hir v2
+module ch46_cubical_compatible.ex05_default_library [bytes=221, own=3, checked=3]
+
+data @ch46_cubical_compatible.ex05_default_library.Shape : Set[@lzero] [params=0, indices=0, eta=false, defined=true] {
+  constructors [#ch46_cubical_compatible.ex05_default_library.circle, #ch46_cubical_compatible.ex05_default_library.square]
+}
+
+ctor #ch46_cubical_compatible.ex05_default_library.circle : @ch46_cubical_compatible.ex05_default_library.Shape [data=@ch46_cubical_compatible.ex05_default_library.Shape, ordinal=0, params=0, fields=0]
+
+ctor #ch46_cubical_compatible.ex05_default_library.square : @ch46_cubical_compatible.ex05_default_library.Shape [data=@ch46_cubical_compatible.ex05_default_library.Shape, ordinal=1, params=0, fields=0]

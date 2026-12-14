@@ -1,0 +1,103 @@
+== features/ch13_modulesystem/ex51_reject_child_scope_argument.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..388
+    comment/line_comment 0..47 "-- feature: module_system/parameterised_modules"
+    space/newline 47..48 "\n"
+    comment/line_comment 48..65 "-- expect: reject"
+    space/newline 65..66 "\n"
+    comment/line_comment 66..119 "-- agda-error: The module Parent is not parameterized"
+    space/newline 119..120 "\n"
+    text/keyword 120..126 "module"
+    space/whitespace 126..127 " "
+    text/name 127..144 "ch13_modulesystem"
+    text/dot 144..145 "."
+    text/name 145..177 "ex51_reject_child_scope_argument"
+    space/whitespace 177..178 " "
+    text/keyword 178..183 "where"
+    space/newline 183..184 "\n"
+    space/newline 184..185 "\n"
+    comment/line_comment 185..252 "-- Parameters of a nested module belong to that module's telescope."
+    space/newline 252..253 "\n"
+    space/newline 253..254 "\n"
+    text/keyword 254..258 "open"
+    space/whitespace 258..259 " "
+    text/keyword 259..265 "import"
+    space/whitespace 265..266 " "
+    text/name 266..270 "Agda"
+    text/dot 270..271 "."
+    text/name 271..278 "Builtin"
+    text/dot 278..279 "."
+    text/name 279..282 "Nat"
+    space/newline 282..283 "\n"
+    space/newline 283..284 "\n"
+    text/keyword 284..290 "module"
+    space/whitespace 290..291 " "
+    text/name 291..297 "Parent"
+    space/whitespace 297..298 " "
+    text/keyword 298..303 "where"
+    space/newline 303..304 "\n"
+    space/whitespace 304..306 "  "
+    text/keyword 306..312 "module"
+    space/whitespace 312..313 " "
+    text/name 313..318 "Child"
+    space/whitespace 318..319 " "
+    text/left_paren 319..320 "("
+    text/name 320..321 "n"
+    space/whitespace 321..322 " "
+    text/colon 322..323 ":"
+    space/whitespace 323..324 " "
+    text/name 324..327 "Nat"
+    text/right_paren 327..328 ")"
+    space/whitespace 328..329 " "
+    text/keyword 329..334 "where"
+    space/newline 334..335 "\n"
+    space/whitespace 335..339 "    "
+    text/name 339..344 "value"
+    space/whitespace 344..345 " "
+    text/colon 345..346 ":"
+    space/whitespace 346..347 " "
+    text/name 347..350 "Nat"
+    space/newline 350..351 "\n"
+    space/whitespace 351..355 "    "
+    text/name 355..360 "value"
+    space/whitespace 360..361 " "
+    text/equals 361..362 "="
+    space/whitespace 362..363 " "
+    text/name 363..364 "n"
+    space/newline 364..365 "\n"
+    space/newline 365..366 "\n"
+    text/keyword 366..372 "module"
+    space/whitespace 372..373 " "
+    text/name 373..376 "Bad"
+    space/whitespace 376..377 " "
+    text/equals 377..378 "="
+    space/whitespace 378..379 " "
+    text/name 379..385 "Parent"
+    space/whitespace 385..386 " "
+    text/decimal 386..387 "1"
+    space/newline 387..388 "\n"
+concrete
+  module_header
+    name/ident 127..177
+  open_import anchor 254..258
+    module/ident 266..282
+  module anchor 284..290
+    name/ident 291..297
+    module anchor 306..312
+      name/ident 313..318
+      binding explicit
+        name 320..321
+        type/ident 324..327
+      signature explicit anchor 339..344
+        name 339..344
+        type/ident 347..350
+      clause anchor 355..360
+        lhs/ident 355..360
+        rhs/ident 363..364
+  module_alias anchor 366..372
+    name 373..376
+    target/raw_app 379..387
+      argument/ident 379..385
+      argument/literal 386..387

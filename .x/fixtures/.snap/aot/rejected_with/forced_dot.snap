@@ -1,0 +1,3 @@
+== rejected/with/forced_dot.agda
+exit 1
+rejected/with/forced_dot.agda:44:12: typing: ill-typed dot pattern after with abstraction

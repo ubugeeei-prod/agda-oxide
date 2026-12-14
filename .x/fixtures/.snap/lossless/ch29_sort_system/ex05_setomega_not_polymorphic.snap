@@ -1,0 +1,95 @@
+== features/ch29_sort_system/ex05_setomega_not_polymorphic.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..320
+    comment/line_comment 0..32 "-- feature: sort_system/setomega"
+    space/newline 32..33 "\n"
+    comment/line_comment 33..50 "-- expect: reject"
+    space/newline 50..51 "\n"
+    comment/line_comment 51..90 "-- agda-error: [TooManyArgumentsToSort]"
+    space/newline 90..91 "\n"
+    comment/line_comment 91..167 "-- The `Set\xcf\x89\xe1\xb5\xa2` hierarchy has no universe polymorphism; `Set\xcf\x89 i` is not a"
+    space/newline 167..168 "\n"
+    comment/line_comment 168..176 "-- sort."
+    space/newline 176..177 "\n"
+    text/keyword 177..183 "module"
+    space/whitespace 183..184 " "
+    text/name 184..200 "ch29_sort_system"
+    text/dot 200..201 "."
+    text/name 201..230 "ex05_setomega_not_polymorphic"
+    space/whitespace 230..231 " "
+    text/keyword 231..236 "where"
+    space/newline 236..237 "\n"
+    space/newline 237..238 "\n"
+    text/keyword 238..242 "open"
+    space/whitespace 242..243 " "
+    text/keyword 243..249 "import"
+    space/whitespace 249..250 " "
+    text/name 250..254 "Agda"
+    text/dot 254..255 "."
+    text/name 255..264 "Primitive"
+    space/newline 264..265 "\n"
+    space/newline 265..266 "\n"
+    text/name 266..270 "id\xcf\x89"
+    space/whitespace 270..271 " "
+    text/colon 271..272 ":"
+    space/whitespace 272..273 " "
+    text/forall 273..276 "\xe2\x88\x80"
+    space/whitespace 276..277 " "
+    text/left_brace 277..278 "{"
+    text/name 278..279 "i"
+    text/right_brace 279..280 "}"
+    space/whitespace 280..281 " "
+    text/left_paren 281..282 "("
+    text/name 282..283 "A"
+    space/whitespace 283..284 " "
+    text/colon 284..285 ":"
+    space/whitespace 285..286 " "
+    text/name 286..291 "Set\xcf\x89"
+    space/whitespace 291..292 " "
+    text/name 292..293 "i"
+    text/right_paren 293..294 ")"
+    space/whitespace 294..295 " "
+    text/arrow 295..298 "\xe2\x86\x92"
+    space/whitespace 298..299 " "
+    text/name 299..300 "A"
+    space/whitespace 300..301 " "
+    text/arrow 301..304 "\xe2\x86\x92"
+    space/whitespace 304..305 " "
+    text/name 305..306 "A"
+    space/newline 306..307 "\n"
+    text/name 307..311 "id\xcf\x89"
+    space/whitespace 311..312 " "
+    text/name 312..313 "A"
+    space/whitespace 313..314 " "
+    text/name 314..315 "x"
+    space/whitespace 315..316 " "
+    text/equals 316..317 "="
+    space/whitespace 317..318 " "
+    text/name 318..319 "x"
+    space/newline 319..320 "\n"
+concrete
+  module_header
+    name/ident 184..230
+  open_import anchor 238..242
+    module/ident 250..264
+  signature explicit anchor 266..270
+    name 266..270
+    type/pi 273..306
+      binding implicit
+        name 278..279
+      binding explicit
+        name 282..283
+        type/raw_app 286..293
+          argument/ident 286..291
+          argument/ident 292..293
+      body/arrow 299..306
+        domain/ident 299..300
+        codomain/ident 305..306
+  clause anchor 307..311
+    lhs/raw_app 307..315
+      argument/ident 307..311
+      argument/ident 312..313
+      argument/ident 314..315
+    rhs/ident 318..319

@@ -1,0 +1,125 @@
+== features/ch40_rewriting/ex07_reducing_lhs.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..519
+    comment/pragma 0..43 "{-# OPTIONS --rewriting --warning=error #-}"
+    space/newline 43..44 "\n"
+    comment/line_comment 44..79 "-- feature: rewriting/general_shape"
+    space/newline 79..80 "\n"
+    comment/line_comment 80..97 "-- expect: reject"
+    space/newline 97..98 "\n"
+    comment/line_comment 98..130 "-- agda-error: RewriteLHSReduces"
+    space/newline 130..131 "\n"
+    comment/line_comment 131..197 "-- The left-hand side must be neutral; `zero + n` already reduces."
+    space/newline 197..198 "\n"
+    comment/line_comment 198..271 "-- note: Agda reports an illegal rule as a warning; --warning=error makes"
+    space/newline 271..272 "\n"
+    comment/line_comment 272..290 "-- note: it fatal."
+    space/newline 290..291 "\n"
+    text/keyword 291..297 "module"
+    space/whitespace 297..298 " "
+    text/name 298..312 "ch40_rewriting"
+    text/dot 312..313 "."
+    text/name 313..330 "ex07_reducing_lhs"
+    space/whitespace 330..331 " "
+    text/keyword 331..336 "where"
+    space/newline 336..337 "\n"
+    space/newline 337..338 "\n"
+    text/keyword 338..342 "open"
+    space/whitespace 342..343 " "
+    text/keyword 343..349 "import"
+    space/whitespace 349..350 " "
+    text/name 350..354 "Agda"
+    text/dot 354..355 "."
+    text/name 355..362 "Builtin"
+    text/dot 362..363 "."
+    text/name 363..371 "Equality"
+    space/newline 371..372 "\n"
+    text/keyword 372..376 "open"
+    space/whitespace 376..377 " "
+    text/keyword 377..383 "import"
+    space/whitespace 383..384 " "
+    text/name 384..388 "Agda"
+    text/dot 388..389 "."
+    text/name 389..396 "Builtin"
+    text/dot 396..397 "."
+    text/name 397..405 "Equality"
+    text/dot 405..406 "."
+    text/name 406..413 "Rewrite"
+    space/newline 413..414 "\n"
+    text/keyword 414..418 "open"
+    space/whitespace 418..419 " "
+    text/keyword 419..425 "import"
+    space/whitespace 425..426 " "
+    text/name 426..430 "Agda"
+    text/dot 430..431 "."
+    text/name 431..438 "Builtin"
+    text/dot 438..439 "."
+    text/name 439..442 "Nat"
+    space/newline 442..443 "\n"
+    space/newline 443..444 "\n"
+    text/name 444..449 "zero+"
+    space/whitespace 449..450 " "
+    text/colon 450..451 ":"
+    space/whitespace 451..452 " "
+    text/left_paren 452..453 "("
+    text/name 453..454 "n"
+    space/whitespace 454..455 " "
+    text/colon 455..456 ":"
+    space/whitespace 456..457 " "
+    text/name 457..460 "Nat"
+    text/right_paren 460..461 ")"
+    space/whitespace 461..462 " "
+    text/arrow 462..465 "\xe2\x86\x92"
+    space/whitespace 465..466 " "
+    text/name 466..470 "zero"
+    space/whitespace 470..471 " "
+    text/name 471..472 "+"
+    space/whitespace 472..473 " "
+    text/name 473..474 "n"
+    space/whitespace 474..475 " "
+    text/name 475..478 "\xe2\x89\xa1"
+    space/whitespace 478..479 " "
+    text/name 479..480 "n"
+    space/newline 480..481 "\n"
+    text/name 481..486 "zero+"
+    space/whitespace 486..487 " "
+    text/name 487..488 "n"
+    space/whitespace 488..489 " "
+    text/equals 489..490 "="
+    space/whitespace 490..491 " "
+    text/name 491..495 "refl"
+    space/newline 495..496 "\n"
+    space/newline 496..497 "\n"
+    comment/pragma 497..518 "{-# REWRITE zero+ #-}"
+    space/newline 518..519 "\n"
+concrete
+  preamble
+    pragma anchor 0..43
+  module_header
+    name/ident 298..330
+  open_import anchor 338..342
+    module/ident 350..371
+  open_import anchor 372..376
+    module/ident 384..413
+  open_import anchor 414..418
+    module/ident 426..442
+  signature explicit anchor 444..449
+    name 444..449
+    type/pi 452..480
+      binding explicit
+        name 453..454
+        type/ident 457..460
+      body/raw_app 466..480
+        argument/ident 466..470
+        argument/ident 471..472
+        argument/ident 473..474
+        argument/ident 475..478
+        argument/ident 479..480
+  clause anchor 481..486
+    lhs/raw_app 481..488
+      argument/ident 481..486
+      argument/ident 487..488
+    rhs/ident 491..495
+  pragma anchor 497..518

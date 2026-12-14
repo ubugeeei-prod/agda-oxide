@@ -1,0 +1,223 @@
+== features/ch13_modulesystem/ex25_constructors_take_implicit_parameters.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..609
+    comment/line_comment 0..47 "-- feature: module_system/parameterised_modules"
+    space/newline 47..48 "\n"
+    comment/line_comment 48..65 "-- expect: accept"
+    space/newline 65..66 "\n"
+    text/keyword 66..72 "module"
+    space/whitespace 72..73 " "
+    text/name 73..90 "ch13_modulesystem"
+    text/dot 90..91 "."
+    text/name 91..133 "ex25_constructors_take_implicit_parameters"
+    space/whitespace 133..134 " "
+    text/keyword 134..139 "where"
+    space/newline 139..140 "\n"
+    space/newline 140..141 "\n"
+    comment/line_comment 141..217 "-- Module parameters become data type parameters, so outside the module they"
+    space/newline 217..218 "\n"
+    comment/line_comment 218..281 "-- are explicit for the type but implicit for its constructors."
+    space/newline 281..282 "\n"
+    space/newline 282..283 "\n"
+    text/keyword 283..287 "open"
+    space/whitespace 287..288 " "
+    text/keyword 288..294 "import"
+    space/whitespace 294..295 " "
+    text/name 295..299 "Agda"
+    text/dot 299..300 "."
+    text/name 300..307 "Builtin"
+    text/dot 307..308 "."
+    text/name 308..311 "Nat"
+    space/newline 311..312 "\n"
+    space/newline 312..313 "\n"
+    text/keyword 313..319 "module"
+    space/whitespace 319..320 " "
+    text/name 320..325 "Boxes"
+    space/whitespace 325..326 " "
+    text/left_paren 326..327 "("
+    text/name 327..328 "A"
+    space/whitespace 328..329 " "
+    text/colon 329..330 ":"
+    space/whitespace 330..331 " "
+    text/name 331..334 "Set"
+    text/right_paren 334..335 ")"
+    space/whitespace 335..336 " "
+    text/keyword 336..341 "where"
+    space/newline 341..342 "\n"
+    space/whitespace 342..344 "  "
+    text/keyword 344..348 "data"
+    space/whitespace 348..349 " "
+    text/name 349..352 "Box"
+    space/whitespace 352..353 " "
+    text/colon 353..354 ":"
+    space/whitespace 354..355 " "
+    text/name 355..358 "Set"
+    space/whitespace 358..359 " "
+    text/keyword 359..364 "where"
+    space/newline 364..365 "\n"
+    space/whitespace 365..369 "    "
+    text/name 369..372 "box"
+    space/whitespace 372..373 " "
+    text/colon 373..374 ":"
+    space/whitespace 374..375 " "
+    text/name 375..376 "A"
+    space/whitespace 376..377 " "
+    text/arrow 377..380 "\xe2\x86\x92"
+    space/whitespace 380..381 " "
+    text/name 381..384 "Box"
+    space/newline 384..385 "\n"
+    space/newline 385..386 "\n"
+    space/whitespace 386..388 "  "
+    text/name 388..393 "unbox"
+    space/whitespace 393..394 " "
+    text/colon 394..395 ":"
+    space/whitespace 395..396 " "
+    text/name 396..399 "Box"
+    space/whitespace 399..400 " "
+    text/arrow 400..403 "\xe2\x86\x92"
+    space/whitespace 403..404 " "
+    text/name 404..405 "A"
+    space/newline 405..406 "\n"
+    space/whitespace 406..408 "  "
+    text/name 408..413 "unbox"
+    space/whitespace 413..414 " "
+    text/left_paren 414..415 "("
+    text/name 415..418 "box"
+    space/whitespace 418..419 " "
+    text/name 419..420 "a"
+    text/right_paren 420..421 ")"
+    space/whitespace 421..422 " "
+    text/equals 422..423 "="
+    space/whitespace 423..424 " "
+    text/name 424..425 "a"
+    space/newline 425..426 "\n"
+    space/newline 426..427 "\n"
+    text/name 427..432 "boxed"
+    space/whitespace 432..433 " "
+    text/colon 433..434 ":"
+    space/whitespace 434..435 " "
+    text/name 435..440 "Boxes"
+    text/dot 440..441 "."
+    text/name 441..444 "Box"
+    space/whitespace 444..445 " "
+    text/name 445..448 "Nat"
+    space/newline 448..449 "\n"
+    text/name 449..454 "boxed"
+    space/whitespace 454..455 " "
+    text/equals 455..456 "="
+    space/whitespace 456..457 " "
+    text/name 457..462 "Boxes"
+    text/dot 462..463 "."
+    text/name 463..466 "box"
+    space/whitespace 466..467 " "
+    text/decimal 467..468 "3"
+    space/newline 468..469 "\n"
+    space/newline 469..470 "\n"
+    text/name 470..487 "explicitParameter"
+    space/whitespace 487..488 " "
+    text/colon 488..489 ":"
+    space/whitespace 489..490 " "
+    text/name 490..493 "Nat"
+    space/newline 493..494 "\n"
+    text/name 494..511 "explicitParameter"
+    space/whitespace 511..512 " "
+    text/equals 512..513 "="
+    space/whitespace 513..514 " "
+    text/name 514..519 "Boxes"
+    text/dot 519..520 "."
+    text/name 520..525 "unbox"
+    space/whitespace 525..526 " "
+    text/name 526..529 "Nat"
+    space/whitespace 529..530 " "
+    text/name 530..535 "boxed"
+    space/newline 535..536 "\n"
+    space/newline 536..537 "\n"
+    text/name 537..554 "implicitParameter"
+    space/whitespace 554..555 " "
+    text/colon 555..556 ":"
+    space/whitespace 556..557 " "
+    text/name 557..562 "Boxes"
+    text/dot 562..563 "."
+    text/name 563..566 "Box"
+    space/whitespace 566..567 " "
+    text/name 567..570 "Nat"
+    space/newline 570..571 "\n"
+    text/name 571..588 "implicitParameter"
+    space/whitespace 588..589 " "
+    text/equals 589..590 "="
+    space/whitespace 590..591 " "
+    text/name 591..596 "Boxes"
+    text/dot 596..597 "."
+    text/name 597..600 "box"
+    space/whitespace 600..601 " "
+    text/left_brace 601..602 "{"
+    text/name 602..605 "Nat"
+    text/right_brace 605..606 "}"
+    space/whitespace 606..607 " "
+    text/decimal 607..608 "4"
+    space/newline 608..609 "\n"
+concrete
+  module_header
+    name/ident 73..133
+  open_import anchor 283..287
+    module/ident 295..311
+  module anchor 313..319
+    name/ident 320..325
+    binding explicit
+      name 327..328
+      type/ident 331..334
+    data anchor 344..348
+      name 349..352
+      type/ident 355..358
+      constructors
+        signature explicit anchor 369..372
+          name 369..372
+          type/arrow 375..384
+            domain/ident 375..376
+            codomain/ident 381..384
+    signature explicit anchor 388..393
+      name 388..393
+      type/arrow 396..405
+        domain/ident 396..399
+        codomain/ident 404..405
+    clause anchor 408..413
+      lhs/raw_app 408..421
+        argument/ident 408..413
+        argument/paren 414..421
+          body/raw_app 415..420
+            argument/ident 415..418
+            argument/ident 419..420
+      rhs/ident 424..425
+  signature explicit anchor 427..432
+    name 427..432
+    type/raw_app 435..448
+      argument/ident 435..444
+      argument/ident 445..448
+  clause anchor 449..454
+    lhs/ident 449..454
+    rhs/raw_app 457..468
+      argument/ident 457..466
+      argument/literal 467..468
+  signature explicit anchor 470..487
+    name 470..487
+    type/ident 490..493
+  clause anchor 494..511
+    lhs/ident 494..511
+    rhs/raw_app 514..535
+      argument/ident 514..525
+      argument/ident 526..529
+      argument/ident 530..535
+  signature explicit anchor 537..554
+    name 537..554
+    type/raw_app 557..570
+      argument/ident 557..566
+      argument/ident 567..570
+  clause anchor 571..588
+    lhs/ident 571..588
+    rhs/raw_app 591..608
+      argument/ident 591..600
+      argument/braces 601..606
+        body/ident 602..605
+      argument/literal 607..608

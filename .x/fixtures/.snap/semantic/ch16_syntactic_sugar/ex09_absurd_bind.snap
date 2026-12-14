@@ -1,0 +1,97 @@
+== features/ch16_syntactic_sugar/ex09_absurd_bind.agda
+exit 0
+agx-ir hir v2
+module ch16_syntactic_sugar.ex09_absurd_bind [bytes=636, own=13, checked=13]
+
+data @ch16_syntactic_sugar.ex09_absurd_bind.⊥ : Set[@lzero] [params=0, indices=0, eta=false, defined=true] {
+}
+
+record @ch16_syntactic_sugar.ex09_absurd_bind.Box : (A : Set[@lzero]) → Set[@lzero] [params=1, indices=0, eta=true, defined=true] {
+  constructors [#ch16_syntactic_sugar.ex09_absurd_bind.box]
+  projections [@ch16_syntactic_sugar.ex09_absurd_bind.Box.unbox]
+  irrelevant [false]
+  positive [true]
+}
+
+ctor #ch16_syntactic_sugar.ex09_absurd_bind.box : {A : Set[@lzero]} → (unbox : %0) → @ch16_syntactic_sugar.ex09_absurd_bind.Box %1 [data=@ch16_syntactic_sugar.ex09_absurd_bind.Box, ordinal=0, params=1, fields=1]
+
+fn @ch16_syntactic_sugar.ex09_absurd_bind.Box.unbox : {A : Set[@lzero]} → (r : @ch16_syntactic_sugar.ex09_absurd_bind.Box %0) → %1 {
+  bind
+  bind
+  return %0 .[@ch16_syntactic_sugar.ex09_absurd_bind.Box.unbox, 0]
+}
+
+fn @"ch16_syntactic_sugar.ex09_absurd_bind._>>=_" : {A : Set[@lzero]} → {B : Set[@lzero]} → (_ : @ch16_syntactic_sugar.ex09_absurd_bind.Box %1) → (_ : (_ : %2) → @ch16_syntactic_sugar.ex09_absurd_bind.Box %2) → @ch16_syntactic_sugar.ex09_absurd_bind.Box %2 {
+  bind
+  bind
+  bind
+  split $2 : @ch16_syntactic_sugar.ex09_absurd_bind.Box {
+    | #ch16_syntactic_sugar.ex09_absurd_bind.box [ordinal=0, fields=1] → {
+      bind = %0
+      bind
+      return %0 %1
+    }
+  }
+}
+
+fn @ch16_syntactic_sugar.ex09_absurd_bind.impossible : {B : Set[@lzero]} → (_ : @ch16_syntactic_sugar.ex09_absurd_bind.Box @ch16_syntactic_sugar.ex09_absurd_bind.⊥) → @ch16_syntactic_sugar.ex09_absurd_bind.Box %1 {
+  bind
+  bind
+  return @"ch16_syntactic_sugar.ex09_absurd_bind._>>=_" (?0 %1 %0) (?1 %1 %0) %0 (@"ch16_syntactic_sugar.ex09_absurd_bind.λ-1" %1)
+}
+
+fn @"ch16_syntactic_sugar.ex09_absurd_bind.λ-1" : {B : Set[@lzero]} → (_ : @ch16_syntactic_sugar.ex09_absurd_bind.⊥) → @ch16_syntactic_sugar.ex09_absurd_bind.Box %1 {
+  bind
+  bind
+  split $1 : @ch16_syntactic_sugar.ex09_absurd_bind.⊥ {
+  }
+}
+
+data @ch16_syntactic_sugar.ex09_absurd_bind.Trigger : Set[@lzero] [params=0, indices=0, eta=false, defined=true] {
+  constructors [#ch16_syntactic_sugar.ex09_absurd_bind.trigger]
+}
+
+ctor #ch16_syntactic_sugar.ex09_absurd_bind.trigger : @ch16_syntactic_sugar.ex09_absurd_bind.Trigger [data=@ch16_syntactic_sugar.ex09_absurd_bind.Trigger, ordinal=0, params=0, fields=0]
+
+fn @ch16_syntactic_sugar.ex09_absurd_bind.afterBind : {B : Set[@lzero]} → (_ : @ch16_syntactic_sugar.ex09_absurd_bind.Box @ch16_syntactic_sugar.ex09_absurd_bind.⊥) → @ch16_syntactic_sugar.ex09_absurd_bind.Box %1 {
+  bind
+  bind
+  return @"ch16_syntactic_sugar.ex09_absurd_bind._>>=_" (?2 %1 %0) (?3 %1 %0) (#ch16_syntactic_sugar.ex09_absurd_bind.box #ch16_syntactic_sugar.ex09_absurd_bind.trigger) (@"ch16_syntactic_sugar.ex09_absurd_bind.λ-2" %1 %0)
+}
+
+fn @"ch16_syntactic_sugar.ex09_absurd_bind.λ-2" : {B : Set[@lzero]} → (m : @ch16_syntactic_sugar.ex09_absurd_bind.Box @ch16_syntactic_sugar.ex09_absurd_bind.⊥) → (_ : @ch16_syntactic_sugar.ex09_absurd_bind.Trigger) → @ch16_syntactic_sugar.ex09_absurd_bind.Box %2 {
+  bind
+  bind
+  bind
+  split $2 : @ch16_syntactic_sugar.ex09_absurd_bind.Trigger {
+    | #ch16_syntactic_sugar.ex09_absurd_bind.trigger [ordinal=0, fields=0] → {
+      return @"ch16_syntactic_sugar.ex09_absurd_bind._>>=_" (?4 %2 %1) (?5 %2 %1) (@ch16_syntactic_sugar.ex09_absurd_bind.source %2 %1 %0) (@"ch16_syntactic_sugar.ex09_absurd_bind.λ-3" %2)
+    }
+  }
+}
+
+fn @ch16_syntactic_sugar.ex09_absurd_bind.source : {B : Set[@lzero]} → (m : @ch16_syntactic_sugar.ex09_absurd_bind.Box @ch16_syntactic_sugar.ex09_absurd_bind.⊥) → (_ : @ch16_syntactic_sugar.ex09_absurd_bind.Trigger) → @ch16_syntactic_sugar.ex09_absurd_bind.Box @ch16_syntactic_sugar.ex09_absurd_bind.⊥ {
+  bind
+  bind
+  bind
+  return %1
+}
+
+fn @"ch16_syntactic_sugar.ex09_absurd_bind.λ-3" : {B : Set[@lzero]} → (_ : @ch16_syntactic_sugar.ex09_absurd_bind.⊥) → @ch16_syntactic_sugar.ex09_absurd_bind.Box %1 {
+  bind
+  bind
+  split $1 : @ch16_syntactic_sugar.ex09_absurd_bind.⊥ {
+  }
+}
+
+?0 [token=146, frozen=false, kept=false] = λ (x) → ⟨λ (x) → @ch16_syntactic_sugar.ex09_absurd_bind.⊥ | []⟩
+
+?1 [token=146, frozen=false, kept=false] = λ (x) → ⟨λ (x) → %1 | []⟩
+
+?2 [token=205, frozen=false, kept=false] = λ (x) → ⟨λ (x) → @ch16_syntactic_sugar.ex09_absurd_bind.Trigger | []⟩
+
+?3 [token=205, frozen=false, kept=false] = λ (x) → ⟨λ (x) → %1 | []⟩
+
+?4 [token=217, frozen=false, kept=false] = λ (x) → ⟨λ (x) → @ch16_syntactic_sugar.ex09_absurd_bind.⊥ | []⟩
+
+?5 [token=217, frozen=false, kept=false] = λ (x) → ⟨λ (x) → %1 | []⟩

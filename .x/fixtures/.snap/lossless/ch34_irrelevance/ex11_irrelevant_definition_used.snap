@@ -1,0 +1,93 @@
+== features/ch34_irrelevance/ex11_irrelevant_definition_used.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..405
+    comment/line_comment 0..47 "-- feature: irrelevance/irrelevant_declarations"
+    space/newline 47..48 "\n"
+    comment/line_comment 48..65 "-- expect: reject"
+    space/newline 65..66 "\n"
+    comment/line_comment 66..105 "-- agda-error: [DefinitionIsIrrelevant]"
+    space/newline 105..106 "\n"
+    comment/line_comment 106..179 "-- note: An irrelevant postulate can assume anything, so it must never be"
+    space/newline 179..180 "\n"
+    comment/line_comment 180..235 "-- note: used relevantly; otherwise it would prove \xe2\x8a\xa5."
+    space/newline 235..236 "\n"
+    text/keyword 236..242 "module"
+    space/whitespace 242..243 " "
+    text/name 243..259 "ch34_irrelevance"
+    text/dot 259..260 "."
+    text/name 260..291 "ex11_irrelevant_definition_used"
+    space/whitespace 291..292 " "
+    text/keyword 292..297 "where"
+    space/newline 297..298 "\n"
+    space/newline 298..299 "\n"
+    text/keyword 299..303 "data"
+    space/whitespace 303..304 " "
+    text/name 304..307 "\xe2\x8a\xa5"
+    space/whitespace 307..308 " "
+    text/colon 308..309 ":"
+    space/whitespace 309..310 " "
+    text/name 310..313 "Set"
+    space/whitespace 313..314 " "
+    text/keyword 314..319 "where"
+    space/newline 319..320 "\n"
+    space/newline 320..321 "\n"
+    text/keyword 321..330 "postulate"
+    space/newline 330..331 "\n"
+    space/whitespace 331..333 "  "
+    text/dot 333..334 "."
+    text/name 334..346 "assume-false"
+    space/whitespace 346..347 " "
+    text/colon 347..348 ":"
+    space/whitespace 348..349 " "
+    text/left_paren 349..350 "("
+    text/name 350..351 "A"
+    space/whitespace 351..352 " "
+    text/colon 352..353 ":"
+    space/whitespace 353..354 " "
+    text/name 354..357 "Set"
+    text/right_paren 357..358 ")"
+    space/whitespace 358..359 " "
+    text/arrow 359..362 "\xe2\x86\x92"
+    space/whitespace 362..363 " "
+    text/name 363..364 "A"
+    space/newline 364..365 "\n"
+    space/newline 365..366 "\n"
+    text/name 366..372 "absurd"
+    space/whitespace 372..373 " "
+    text/colon 373..374 ":"
+    space/whitespace 374..375 " "
+    text/name 375..378 "\xe2\x8a\xa5"
+    space/newline 378..379 "\n"
+    text/name 379..385 "absurd"
+    space/whitespace 385..386 " "
+    text/equals 386..387 "="
+    space/whitespace 387..388 " "
+    text/name 388..400 "assume-false"
+    space/whitespace 400..401 " "
+    text/name 401..404 "\xe2\x8a\xa5"
+    space/newline 404..405 "\n"
+concrete
+  module_header
+    name/ident 243..291
+  data anchor 299..303
+    name 304..307
+    type/ident 310..313
+    constructors
+  block postulate anchor 321..330
+    signature explicit irrelevant anchor 333..334
+      name 334..346
+      type/pi 349..364
+        binding explicit
+          name 350..351
+          type/ident 354..357
+        body/ident 363..364
+  signature explicit anchor 366..372
+    name 366..372
+    type/ident 375..378
+  clause anchor 379..385
+    lhs/ident 379..385
+    rhs/raw_app 388..404
+      argument/ident 388..400
+      argument/ident 401..404

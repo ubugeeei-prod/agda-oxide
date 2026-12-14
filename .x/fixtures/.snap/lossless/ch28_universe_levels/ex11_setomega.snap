@@ -1,0 +1,175 @@
+== features/ch28_universe_levels/ex11_setomega.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..532
+    comment/line_comment 0..36 "-- feature: universe_levels/setomega"
+    space/newline 36..37 "\n"
+    comment/line_comment 37..54 "-- expect: accept"
+    space/newline 54..55 "\n"
+    comment/line_comment 55..130 "-- A type quantifying over all levels lives in `Set\xcf\x89`, the first sort of a"
+    space/newline 130..131 "\n"
+    comment/line_comment 131..179 "-- second hierarchy `Set\xcf\x89\xe1\xb5\xa2 : Set\xcf\x89\xe1\xb5\xa2\xe2\x82\x8a\xe2\x82\x81`."
+    space/newline 179..180 "\n"
+    comment/line_comment 180..253 "-- note: adapted from the Agda user manual (universe-levels), MIT license"
+    space/newline 253..254 "\n"
+    text/keyword 254..260 "module"
+    space/whitespace 260..261 " "
+    text/name 261..281 "ch28_universe_levels"
+    text/dot 281..282 "."
+    text/name 282..295 "ex11_setomega"
+    space/whitespace 295..296 " "
+    text/keyword 296..301 "where"
+    space/newline 301..302 "\n"
+    space/newline 302..303 "\n"
+    text/keyword 303..307 "open"
+    space/whitespace 307..308 " "
+    text/keyword 308..314 "import"
+    space/whitespace 314..315 " "
+    text/name 315..319 "Agda"
+    text/dot 319..320 "."
+    text/name 320..329 "Primitive"
+    space/newline 329..330 "\n"
+    space/newline 330..331 "\n"
+    text/keyword 331..335 "data"
+    space/whitespace 335..336 " "
+    text/name 336..340 "Unit"
+    space/whitespace 340..341 " "
+    text/left_paren 341..342 "("
+    text/name 342..343 "n"
+    space/whitespace 343..344 " "
+    text/colon 344..345 ":"
+    space/whitespace 345..346 " "
+    text/name 346..351 "Level"
+    text/right_paren 351..352 ")"
+    space/whitespace 352..353 " "
+    text/colon 353..354 ":"
+    space/whitespace 354..355 " "
+    text/name 355..358 "Set"
+    space/whitespace 358..359 " "
+    text/name 359..360 "n"
+    space/whitespace 360..361 " "
+    text/keyword 361..366 "where"
+    space/newline 366..367 "\n"
+    space/whitespace 367..369 "  "
+    text/name 369..371 "<>"
+    space/whitespace 371..372 " "
+    text/colon 372..373 ":"
+    space/whitespace 373..374 " "
+    text/name 374..378 "Unit"
+    space/whitespace 378..379 " "
+    text/name 379..380 "n"
+    space/newline 380..381 "\n"
+    space/newline 381..382 "\n"
+    text/name 382..390 "UnitType"
+    space/whitespace 390..391 " "
+    text/colon 391..392 ":"
+    space/whitespace 392..393 " "
+    text/name 393..398 "Set\xcf\x89"
+    space/newline 398..399 "\n"
+    text/name 399..407 "UnitType"
+    space/whitespace 407..408 " "
+    text/equals 408..409 "="
+    space/whitespace 409..410 " "
+    text/left_paren 410..411 "("
+    text/name 411..412 "n"
+    space/whitespace 412..413 " "
+    text/colon 413..414 ":"
+    space/whitespace 414..415 " "
+    text/name 415..420 "Level"
+    text/right_paren 420..421 ")"
+    space/whitespace 421..422 " "
+    text/arrow 422..425 "\xe2\x86\x92"
+    space/whitespace 425..426 " "
+    text/name 426..429 "Set"
+    space/whitespace 429..430 " "
+    text/name 430..431 "n"
+    space/newline 431..432 "\n"
+    space/newline 432..433 "\n"
+    text/name 433..442 "unit-type"
+    space/whitespace 442..443 " "
+    text/colon 443..444 ":"
+    space/whitespace 444..445 " "
+    text/name 445..453 "UnitType"
+    space/newline 453..454 "\n"
+    text/name 454..463 "unit-type"
+    space/whitespace 463..464 " "
+    text/equals 464..465 "="
+    space/whitespace 465..466 " "
+    text/name 466..470 "Unit"
+    space/newline 470..471 "\n"
+    space/newline 471..472 "\n"
+    text/name 472..474 "\xcf\x89"
+    space/whitespace 474..475 " "
+    text/colon 475..476 ":"
+    space/whitespace 476..477 " "
+    text/name 477..485 "Set\xcf\x89\xe2\x82\x81"
+    space/newline 485..486 "\n"
+    text/name 486..488 "\xcf\x89"
+    space/whitespace 488..489 " "
+    text/equals 489..490 "="
+    space/whitespace 490..491 " "
+    text/name 491..496 "Set\xcf\x89"
+    space/newline 496..497 "\n"
+    space/newline 497..498 "\n"
+    text/name 498..503 "\xcf\x89\xe2\x82\x81"
+    space/whitespace 503..504 " "
+    text/colon 504..505 ":"
+    space/whitespace 505..506 " "
+    text/name 506..514 "Set\xcf\x89\xe2\x82\x82"
+    space/newline 514..515 "\n"
+    text/name 515..520 "\xcf\x89\xe2\x82\x81"
+    space/whitespace 520..521 " "
+    text/equals 521..522 "="
+    space/whitespace 522..523 " "
+    text/name 523..531 "Set\xcf\x89\xe2\x82\x81"
+    space/newline 531..532 "\n"
+concrete
+  module_header
+    name/ident 261..295
+  open_import anchor 303..307
+    module/ident 315..329
+  data anchor 331..335
+    name 336..340
+    binding explicit
+      name 342..343
+      type/ident 346..351
+    type/raw_app 355..360
+      argument/ident 355..358
+      argument/ident 359..360
+    constructors
+      signature explicit anchor 369..371
+        name 369..371
+        type/raw_app 374..380
+          argument/ident 374..378
+          argument/ident 379..380
+  signature explicit anchor 382..390
+    name 382..390
+    type/ident 393..398
+  clause anchor 399..407
+    lhs/ident 399..407
+    rhs/pi 410..431
+      binding explicit
+        name 411..412
+        type/ident 415..420
+      body/raw_app 426..431
+        argument/ident 426..429
+        argument/ident 430..431
+  signature explicit anchor 433..442
+    name 433..442
+    type/ident 445..453
+  clause anchor 454..463
+    lhs/ident 454..463
+    rhs/ident 466..470
+  signature explicit anchor 472..474
+    name 472..474
+    type/ident 477..485
+  clause anchor 486..488
+    lhs/ident 486..488
+    rhs/ident 491..496
+  signature explicit anchor 498..503
+    name 498..503
+    type/ident 506..514
+  clause anchor 515..520
+    lhs/ident 515..520
+    rhs/ident 523..531

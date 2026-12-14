@@ -1,0 +1,70 @@
+== rejected/builtins/swapped_booleans.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..314
+    comment/line_comment 0..72 "-- Pinned Agda 2.8.0 rejects this module with [DuplicateBuiltinBinding]."
+    space/newline 72..73 "\n"
+    space/newline 73..74 "\n"
+    text/keyword 74..80 "module"
+    space/whitespace 80..81 " "
+    text/name 81..97 "swapped_booleans"
+    space/whitespace 97..98 " "
+    text/keyword 98..103 "where"
+    space/newline 103..104 "\n"
+    space/newline 104..105 "\n"
+    comment/line_comment 105..177 "-- Agda.Builtin.Nat imports Agda.Builtin.Bool, which already binds BOOL."
+    space/newline 177..178 "\n"
+    text/keyword 178..182 "open"
+    space/whitespace 182..183 " "
+    text/keyword 183..189 "import"
+    space/whitespace 189..190 " "
+    text/name 190..194 "Agda"
+    text/dot 194..195 "."
+    text/name 195..202 "Builtin"
+    text/dot 202..203 "."
+    text/name 203..206 "Nat"
+    space/newline 206..207 "\n"
+    space/newline 207..208 "\n"
+    text/keyword 208..212 "data"
+    space/whitespace 212..213 " "
+    text/name 213..214 "B"
+    space/whitespace 214..215 " "
+    text/colon 215..216 ":"
+    space/whitespace 216..217 " "
+    text/name 217..220 "Set"
+    space/whitespace 220..221 " "
+    text/keyword 221..226 "where"
+    space/newline 226..227 "\n"
+    space/whitespace 227..229 "  "
+    text/name 229..232 "yes"
+    space/whitespace 232..233 " "
+    text/name 233..235 "no"
+    space/whitespace 235..236 " "
+    text/colon 236..237 ":"
+    space/whitespace 237..238 " "
+    text/name 238..239 "B"
+    space/newline 239..240 "\n"
+    space/newline 240..241 "\n"
+    comment/pragma 241..263 "{-# BUILTIN BOOL B #-}"
+    space/newline 263..264 "\n"
+    comment/pragma 264..287 "{-# BUILTIN TRUE no #-}"
+    space/newline 287..288 "\n"
+    comment/pragma 288..313 "{-# BUILTIN FALSE yes #-}"
+    space/newline 313..314 "\n"
+concrete
+  module_header
+    name/ident 81..97
+  open_import anchor 178..182
+    module/ident 190..206
+  data anchor 208..212
+    name 213..214
+    type/ident 217..220
+    constructors
+      signature explicit anchor 229..232
+        name 229..232
+        name 233..235
+        type/ident 238..239
+  pragma anchor 241..263
+  pragma anchor 264..287
+  pragma anchor 288..313

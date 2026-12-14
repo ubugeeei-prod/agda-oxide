@@ -1,0 +1,36 @@
+== features/ch13_modulesystem/ex40_reject_missing_source_file.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..350
+    comment/line_comment 0..55 "-- feature: module_system/splitting_programs_over_files"
+    space/newline 55..56 "\n"
+    comment/line_comment 56..73 "-- expect: reject"
+    space/newline 73..74 "\n"
+    comment/line_comment 74..150 "-- agda-error: Failed to find source of module ch13_modulesystem.ex00_absent"
+    space/newline 150..151 "\n"
+    text/keyword 151..157 "module"
+    space/whitespace 157..158 " "
+    text/name 158..175 "ch13_modulesystem"
+    text/dot 175..176 "."
+    text/name 176..207 "ex40_reject_missing_source_file"
+    space/whitespace 207..208 " "
+    text/keyword 208..213 "where"
+    space/newline 213..214 "\n"
+    space/newline 214..215 "\n"
+    comment/line_comment 215..289 "-- Module `A.B.C` must live in `A/B/C.agda` under an include path; no file"
+    space/newline 289..290 "\n"
+    comment/line_comment 290..311 "-- provides this one."
+    space/newline 311..312 "\n"
+    space/newline 312..313 "\n"
+    text/keyword 313..319 "import"
+    space/whitespace 319..320 " "
+    text/name 320..337 "ch13_modulesystem"
+    text/dot 337..338 "."
+    text/name 338..349 "ex00_absent"
+    space/newline 349..350 "\n"
+concrete
+  module_header
+    name/ident 158..207
+  import anchor 313..319
+    module/ident 320..349

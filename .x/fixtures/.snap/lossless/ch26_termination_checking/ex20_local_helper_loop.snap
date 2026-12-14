@@ -1,0 +1,116 @@
+== features/ch26_termination_checking/ex20_local_helper_loop.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..375
+    comment/line_comment 0..45 "-- feature: termination_checking/where_blocks"
+    space/newline 45..46 "\n"
+    comment/line_comment 46..63 "-- expect: reject"
+    space/newline 63..64 "\n"
+    comment/line_comment 64..97 "-- agda-error: [TerminationIssue]"
+    space/newline 97..98 "\n"
+    comment/line_comment 98..170 "-- A call through a local `where` helper is checked like any other call."
+    space/newline 170..171 "\n"
+    text/keyword 171..177 "module"
+    space/whitespace 177..178 " "
+    text/name 178..203 "ch26_termination_checking"
+    text/dot 203..204 "."
+    text/name 204..226 "ex20_local_helper_loop"
+    space/whitespace 226..227 " "
+    text/keyword 227..232 "where"
+    space/newline 232..233 "\n"
+    space/newline 233..234 "\n"
+    text/keyword 234..238 "open"
+    space/whitespace 238..239 " "
+    text/keyword 239..245 "import"
+    space/whitespace 245..246 " "
+    text/name 246..250 "Agda"
+    text/dot 250..251 "."
+    text/name 251..258 "Builtin"
+    text/dot 258..259 "."
+    text/name 259..262 "Nat"
+    space/newline 262..263 "\n"
+    space/newline 263..264 "\n"
+    text/keyword 264..268 "data"
+    space/whitespace 268..269 " "
+    text/name 269..272 "\xe2\x8a\xa5"
+    space/whitespace 272..273 " "
+    text/colon 273..274 ":"
+    space/whitespace 274..275 " "
+    text/name 275..278 "Set"
+    space/whitespace 278..279 " "
+    text/keyword 279..284 "where"
+    space/newline 284..285 "\n"
+    space/newline 285..286 "\n"
+    text/name 286..291 "outer"
+    space/whitespace 291..292 " "
+    text/colon 292..293 ":"
+    space/whitespace 293..294 " "
+    text/name 294..297 "Nat"
+    space/whitespace 297..298 " "
+    text/arrow 298..301 "\xe2\x86\x92"
+    space/whitespace 301..302 " "
+    text/name 302..305 "\xe2\x8a\xa5"
+    space/newline 305..306 "\n"
+    text/name 306..311 "outer"
+    space/whitespace 311..312 " "
+    text/name 312..313 "n"
+    space/whitespace 313..314 " "
+    text/equals 314..315 "="
+    space/whitespace 315..316 " "
+    text/name 316..322 "helper"
+    space/newline 322..323 "\n"
+    space/whitespace 323..325 "  "
+    text/keyword 325..330 "where"
+    space/newline 330..331 "\n"
+    space/whitespace 331..335 "    "
+    text/name 335..341 "helper"
+    space/whitespace 341..342 " "
+    text/colon 342..343 ":"
+    space/whitespace 343..344 " "
+    text/name 344..347 "\xe2\x8a\xa5"
+    space/newline 347..348 "\n"
+    space/whitespace 348..352 "    "
+    text/name 352..358 "helper"
+    space/whitespace 358..359 " "
+    text/equals 359..360 "="
+    space/whitespace 360..361 " "
+    text/name 361..366 "outer"
+    space/whitespace 366..367 " "
+    text/left_paren 367..368 "("
+    text/name 368..371 "suc"
+    space/whitespace 371..372 " "
+    text/name 372..373 "n"
+    text/right_paren 373..374 ")"
+    space/newline 374..375 "\n"
+concrete
+  module_header
+    name/ident 178..226
+  open_import anchor 234..238
+    module/ident 246..262
+  data anchor 264..268
+    name 269..272
+    type/ident 275..278
+    constructors
+  signature explicit anchor 286..291
+    name 286..291
+    type/arrow 294..305
+      domain/ident 294..297
+      codomain/ident 302..305
+  clause anchor 306..311
+    lhs/raw_app 306..313
+      argument/ident 306..311
+      argument/ident 312..313
+    rhs/ident 316..322
+    where
+      signature explicit anchor 335..341
+        name 335..341
+        type/ident 344..347
+      clause anchor 352..358
+        lhs/ident 352..358
+        rhs/raw_app 361..374
+          argument/ident 361..366
+          argument/paren 367..374
+            body/raw_app 368..373
+              argument/ident 368..371
+              argument/ident 372..373

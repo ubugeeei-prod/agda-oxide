@@ -1,0 +1,3 @@
+== features/ch43_sized_types/ex10_size_lt_irreflexive.agda
+exit 1
+features/ch43_sized_types/ex10_size_lt_irreflexive.agda:13:11: typing: Size !=< Size< i

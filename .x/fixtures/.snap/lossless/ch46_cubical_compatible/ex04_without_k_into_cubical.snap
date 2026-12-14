@@ -1,0 +1,40 @@
+== features/ch46_cubical_compatible/ex04_without_k_into_cubical.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..358
+    comment/pragma 0..25 "{-# OPTIONS --cubical #-}"
+    space/newline 25..26 "\n"
+    comment/line_comment 26..63 "-- feature: cubical-compatible/import"
+    space/newline 63..64 "\n"
+    comment/line_comment 64..81 "-- expect: reject"
+    space/newline 81..82 "\n"
+    comment/line_comment 82..158 "-- agda-error: using the --cubical-compatible flag from a module which does."
+    space/newline 158..159 "\n"
+    text/keyword 159..165 "module"
+    space/whitespace 165..166 " "
+    text/name 166..189 "ch46_cubical_compatible"
+    text/dot 189..190 "."
+    text/name 190..217 "ex04_without_k_into_cubical"
+    space/whitespace 217..218 " "
+    text/keyword 218..223 "where"
+    space/newline 223..224 "\n"
+    space/newline 224..225 "\n"
+    comment/line_comment 225..297 "-- --without-K alone is not enough: a --cubical module cannot import it."
+    space/newline 297..298 "\n"
+    space/newline 298..299 "\n"
+    text/keyword 299..303 "open"
+    space/whitespace 303..304 " "
+    text/keyword 304..310 "import"
+    space/whitespace 310..311 " "
+    text/name 311..334 "ch46_cubical_compatible"
+    text/dot 334..335 "."
+    text/name 335..357 "ex03_without_k_library"
+    space/newline 357..358 "\n"
+concrete
+  preamble
+    pragma anchor 0..25
+  module_header
+    name/ident 166..217
+  open_import anchor 299..303
+    module/ident 311..357

@@ -1,0 +1,58 @@
+== features/ch08_datatypes/ex13_reject_argument_too_large.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..328
+    comment/line_comment 0..39 "-- feature: datatypes/indexed datatypes"
+    space/newline 39..40 "\n"
+    comment/line_comment 40..57 "-- expect: reject"
+    space/newline 57..58 "\n"
+    comment/line_comment 58..113 "-- agda-error: does not fit into data type of sort Set."
+    space/newline 113..114 "\n"
+    text/keyword 114..120 "module"
+    space/whitespace 120..121 " "
+    text/name 121..135 "ch08_datatypes"
+    text/dot 135..136 "."
+    text/name 136..166 "ex13_reject_argument_too_large"
+    space/whitespace 166..167 " "
+    text/keyword 167..172 "where"
+    space/newline 172..173 "\n"
+    space/newline 173..174 "\n"
+    comment/line_comment 174..243 "-- The constructor arguments must fit in the datatype's sort: a `Set`"
+    space/newline 243..244 "\n"
+    comment/line_comment 244..285 "-- argument needs a datatype in `Set\xe2\x82\x81`."
+    space/newline 285..286 "\n"
+    space/newline 286..287 "\n"
+    text/keyword 287..291 "data"
+    space/whitespace 291..292 " "
+    text/name 292..295 "Box"
+    space/whitespace 295..296 " "
+    text/colon 296..297 ":"
+    space/whitespace 297..298 " "
+    text/name 298..301 "Set"
+    space/whitespace 301..302 " "
+    text/keyword 302..307 "where"
+    space/newline 307..308 "\n"
+    space/whitespace 308..310 "  "
+    text/name 310..313 "box"
+    space/whitespace 313..314 " "
+    text/colon 314..315 ":"
+    space/whitespace 315..316 " "
+    text/name 316..319 "Set"
+    space/whitespace 319..320 " "
+    text/arrow 320..323 "\xe2\x86\x92"
+    space/whitespace 323..324 " "
+    text/name 324..327 "Box"
+    space/newline 327..328 "\n"
+concrete
+  module_header
+    name/ident 121..166
+  data anchor 287..291
+    name 292..295
+    type/ident 298..301
+    constructors
+      signature explicit anchor 310..313
+        name 310..313
+        type/arrow 316..327
+          domain/ident 316..319
+          codomain/ident 324..327

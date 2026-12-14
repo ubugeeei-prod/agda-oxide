@@ -1,0 +1,3 @@
+== features/ch28_universe_levels/ex17_typeintype.agda
+exit 1
+features/ch28_universe_levels/ex17_typeintype.agda:1:1: typing: unsupported: option --type-in-type

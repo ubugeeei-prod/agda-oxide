@@ -1,0 +1,350 @@
+== features/ch18_literal_overloading/ex03_constrained_literals.agda
+exit 0
+agx-ir hir v2
+module ch18_literal_overloading.ex03_constrained_literals [bytes=1186, own=14, checked=34]
+
+data @Agda.Builtin.Bool.Bool : Set[@lzero] [params=0, indices=0, eta=false, defined=true] {
+  constructors [#Agda.Builtin.Bool.false, #Agda.Builtin.Bool.true]
+}
+
+ctor #Agda.Builtin.Bool.false : @Agda.Builtin.Bool.Bool [data=@Agda.Builtin.Bool.Bool, ordinal=0, params=0, fields=0]
+
+ctor #Agda.Builtin.Bool.true : @Agda.Builtin.Bool.Bool [data=@Agda.Builtin.Bool.Bool, ordinal=1, params=0, fields=0]
+
+data @Agda.Builtin.Nat.Nat : Set[@lzero] [params=0, indices=0, eta=false, defined=true] {
+  constructors [#Agda.Builtin.Nat.zero, #Agda.Builtin.Nat.suc]
+}
+
+ctor #Agda.Builtin.Nat.zero : @Agda.Builtin.Nat.Nat [data=@Agda.Builtin.Nat.Nat, ordinal=0, params=0, fields=0]
+
+ctor #Agda.Builtin.Nat.suc : (n : @Agda.Builtin.Nat.Nat) → @Agda.Builtin.Nat.Nat [data=@Agda.Builtin.Nat.Nat, ordinal=1, params=0, fields=1]
+
+fn @"Agda.Builtin.Nat._+_" : (_ : @Agda.Builtin.Nat.Nat) → (_ : @Agda.Builtin.Nat.Nat) → @Agda.Builtin.Nat.Nat [builtin=nat-plus] {
+  bind
+  split $0 : @Agda.Builtin.Nat.Nat {
+    | #Agda.Builtin.Nat.zero [ordinal=0, fields=0] → {
+      bind
+      return %0
+    }
+    | #Agda.Builtin.Nat.suc [ordinal=1, fields=1] → {
+      bind = %0
+      bind
+      return #Agda.Builtin.Nat.suc (@"Agda.Builtin.Nat._+_" %1 %0)
+    }
+  }
+}
+
+fn @Agda.Builtin.Nat._-_ : (_ : @Agda.Builtin.Nat.Nat) → (_ : @Agda.Builtin.Nat.Nat) → @Agda.Builtin.Nat.Nat [builtin=nat-minus] {
+  bind
+  bind
+  split $1 : @Agda.Builtin.Nat.Nat {
+    | #Agda.Builtin.Nat.zero [ordinal=0, fields=0] → {
+      return %1
+    }
+    | #Agda.Builtin.Nat.suc [ordinal=1, fields=1] → {
+      bind = %0
+      split $0 : @Agda.Builtin.Nat.Nat {
+        | #Agda.Builtin.Nat.zero [ordinal=0, fields=0] → {
+          return #Agda.Builtin.Nat.zero
+        }
+        | #Agda.Builtin.Nat.suc [ordinal=1, fields=1] → {
+          bind = %0
+          return @Agda.Builtin.Nat._-_ %0 %2
+        }
+      }
+    }
+  }
+}
+
+fn @"Agda.Builtin.Nat._*_" : (_ : @Agda.Builtin.Nat.Nat) → (_ : @Agda.Builtin.Nat.Nat) → @Agda.Builtin.Nat.Nat [builtin=nat-times] {
+  bind
+  split $0 : @Agda.Builtin.Nat.Nat {
+    | #Agda.Builtin.Nat.zero [ordinal=0, fields=0] → {
+      bind
+      return #Agda.Builtin.Nat.zero
+    }
+    | #Agda.Builtin.Nat.suc [ordinal=1, fields=1] → {
+      bind = %0
+      bind
+      return @"Agda.Builtin.Nat._+_" %0 (@"Agda.Builtin.Nat._*_" %1 %0)
+    }
+  }
+}
+
+fn @"Agda.Builtin.Nat._==_" : (_ : @Agda.Builtin.Nat.Nat) → (_ : @Agda.Builtin.Nat.Nat) → @Agda.Builtin.Bool.Bool [builtin=nat-equal] {
+  bind
+  split $0 : @Agda.Builtin.Nat.Nat {
+    | #Agda.Builtin.Nat.zero [ordinal=0, fields=0] → {
+      bind
+      split $1 : @Agda.Builtin.Nat.Nat {
+        | #Agda.Builtin.Nat.zero [ordinal=0, fields=0] → {
+          return #Agda.Builtin.Bool.true
+        }
+        | #Agda.Builtin.Nat.suc [ordinal=1, fields=1] → {
+          bind = %0
+          return #Agda.Builtin.Bool.false
+        }
+      }
+    }
+    | #Agda.Builtin.Nat.suc [ordinal=1, fields=1] → {
+      bind = %0
+      bind
+      split $3 : @Agda.Builtin.Nat.Nat {
+        | #Agda.Builtin.Nat.zero [ordinal=0, fields=0] → {
+          return #Agda.Builtin.Bool.false
+        }
+        | #Agda.Builtin.Nat.suc [ordinal=1, fields=1] → {
+          bind = %0
+          return @"Agda.Builtin.Nat._==_" %3 %0
+        }
+      }
+    }
+  }
+}
+
+fn @"Agda.Builtin.Nat._<_" : (_ : @Agda.Builtin.Nat.Nat) → (_ : @Agda.Builtin.Nat.Nat) → @Agda.Builtin.Bool.Bool [builtin=nat-less] {
+  bind
+  bind
+  split $1 : @Agda.Builtin.Nat.Nat {
+    | #Agda.Builtin.Nat.zero [ordinal=0, fields=0] → {
+      return #Agda.Builtin.Bool.false
+    }
+    | #Agda.Builtin.Nat.suc [ordinal=1, fields=1] → {
+      bind = %0
+      split $0 : @Agda.Builtin.Nat.Nat {
+        | #Agda.Builtin.Nat.zero [ordinal=0, fields=0] → {
+          return #Agda.Builtin.Bool.true
+        }
+        | #Agda.Builtin.Nat.suc [ordinal=1, fields=1] → {
+          bind = %0
+          return @"Agda.Builtin.Nat._<_" %0 %2
+        }
+      }
+    }
+  }
+}
+
+fn @Agda.Builtin.Nat.div-helper : (k : @Agda.Builtin.Nat.Nat) → (m : @Agda.Builtin.Nat.Nat) → (n : @Agda.Builtin.Nat.Nat) → (j : @Agda.Builtin.Nat.Nat) → @Agda.Builtin.Nat.Nat [builtin=nat-div-helper] {
+  bind
+  bind
+  bind
+  split $2 : @Agda.Builtin.Nat.Nat {
+    | #Agda.Builtin.Nat.zero [ordinal=0, fields=0] → {
+      bind
+      return %3
+    }
+    | #Agda.Builtin.Nat.suc [ordinal=1, fields=1] → {
+      bind = %0
+      bind
+      split $5 : @Agda.Builtin.Nat.Nat {
+        | #Agda.Builtin.Nat.zero [ordinal=0, fields=0] → {
+          return @Agda.Builtin.Nat.div-helper (#Agda.Builtin.Nat.suc %5) %4 %1 %4
+        }
+        | #Agda.Builtin.Nat.suc [ordinal=1, fields=1] → {
+          bind = %0
+          return @Agda.Builtin.Nat.div-helper %7 %6 %3 %0
+        }
+      }
+    }
+  }
+}
+
+fn @Agda.Builtin.Nat.mod-helper : (k : @Agda.Builtin.Nat.Nat) → (m : @Agda.Builtin.Nat.Nat) → (n : @Agda.Builtin.Nat.Nat) → (j : @Agda.Builtin.Nat.Nat) → @Agda.Builtin.Nat.Nat [builtin=nat-mod-helper] {
+  bind
+  bind
+  bind
+  split $2 : @Agda.Builtin.Nat.Nat {
+    | #Agda.Builtin.Nat.zero [ordinal=0, fields=0] → {
+      bind
+      return %3
+    }
+    | #Agda.Builtin.Nat.suc [ordinal=1, fields=1] → {
+      bind = %0
+      bind
+      split $5 : @Agda.Builtin.Nat.Nat {
+        | #Agda.Builtin.Nat.zero [ordinal=0, fields=0] → {
+          return @Agda.Builtin.Nat.mod-helper 0 %4 %1 %4
+        }
+        | #Agda.Builtin.Nat.suc [ordinal=1, fields=1] → {
+          bind = %0
+          return @Agda.Builtin.Nat.mod-helper (#Agda.Builtin.Nat.suc %7) %6 %3 %0
+        }
+      }
+    }
+  }
+}
+
+record @Agda.Builtin.Unit.⊤ : Set[@lzero] [params=0, indices=0, eta=true, defined=true] {
+  constructors [#Agda.Builtin.Unit.tt]
+}
+
+ctor #Agda.Builtin.Unit.tt : @Agda.Builtin.Unit.⊤ [data=@Agda.Builtin.Unit.⊤, ordinal=0, params=0, fields=0]
+
+record @Agda.Builtin.FromNat.Number : {a : @Level} → (A : Set[%0]) → Set[@lsuc %1] [params=2, indices=0, eta=true, defined=true] {
+  constructors [#Agda.Builtin.FromNat.Number.constructor]
+  projections [@Agda.Builtin.FromNat.Number.Constraint, @Agda.Builtin.FromNat.Number.fromNat]
+  irrelevant [false, false]
+  positive [true, true]
+}
+
+ctor #Agda.Builtin.FromNat.Number.constructor : {a : @Level} → {A : Set[%0]} → (Constraint : (_ : @Agda.Builtin.Nat.Nat) → Set[%2]) → (fromNat : (n : ?0 %2 %1 %0) → {{_ : %1 %0}} → %3) → @Agda.Builtin.FromNat.Number %3 %2 [data=@Agda.Builtin.FromNat.Number, ordinal=0, params=2, fields=2]
+
+fn @Agda.Builtin.FromNat.Number.Constraint : {a : @Level} → {A : Set[%0]} → (r : @Agda.Builtin.FromNat.Number %1 %0) → (_ : @Agda.Builtin.Nat.Nat) → Set[%3] {
+  bind
+  bind
+  bind
+  return %0 .[@Agda.Builtin.FromNat.Number.Constraint, 0]
+}
+
+fn @Agda.Builtin.FromNat.Number.fromNat : {a : @Level} → {A : Set[%0]} → (r : @Agda.Builtin.FromNat.Number %1 %0) → (n : @Agda.Builtin.Nat.Nat) → {{_ : %1 .[@Agda.Builtin.FromNat.Number.Constraint, 0] %0}} → %3 {
+  bind
+  bind
+  bind
+  return %0 .[@Agda.Builtin.FromNat.Number.fromNat, 1]
+}
+
+fn @Agda.Builtin.FromNat.fromNat : {a : @Level} → {A : Set[%0]} → {{r : @Agda.Builtin.FromNat.Number %1 %0}} → (n : @Agda.Builtin.Nat.Nat) → {{_ : %1 .[@Agda.Builtin.FromNat.Number.Constraint, 0] %0}} → %3 {
+  return @Agda.Builtin.FromNat.Number.fromNat
+}
+
+data @ch18_literal_overloading.ex03_constrained_literals.⊥ : Set[@lzero] [params=0, indices=0, eta=false, defined=true] {
+}
+
+data @ch18_literal_overloading.ex03_constrained_literals.Fin : (_ : @Agda.Builtin.Nat.Nat) → Set[@lzero] [params=0, indices=1, eta=false, defined=true] {
+  constructors [#ch18_literal_overloading.ex03_constrained_literals.zero, #ch18_literal_overloading.ex03_constrained_literals.suc]
+}
+
+ctor #ch18_literal_overloading.ex03_constrained_literals.zero : {n : @Agda.Builtin.Nat.Nat} → @ch18_literal_overloading.ex03_constrained_literals.Fin (#Agda.Builtin.Nat.suc %0) [data=@ch18_literal_overloading.ex03_constrained_literals.Fin, ordinal=0, params=0, fields=1]
+
+ctor #ch18_literal_overloading.ex03_constrained_literals.suc : {n : @Agda.Builtin.Nat.Nat} → (_ : @ch18_literal_overloading.ex03_constrained_literals.Fin %0) → @ch18_literal_overloading.ex03_constrained_literals.Fin (#Agda.Builtin.Nat.suc %1) [data=@ch18_literal_overloading.ex03_constrained_literals.Fin, ordinal=1, params=0, fields=2]
+
+fn @ch18_literal_overloading.ex03_constrained_literals._≤_ : (m : @Agda.Builtin.Nat.Nat) → (n : @Agda.Builtin.Nat.Nat) → Set[@lzero] {
+  bind
+  split $0 : @Agda.Builtin.Nat.Nat {
+    | #Agda.Builtin.Nat.zero [ordinal=0, fields=0] → {
+      bind
+      return @Agda.Builtin.Unit.⊤
+    }
+    | #Agda.Builtin.Nat.suc [ordinal=1, fields=1] → {
+      bind = %0
+      bind
+      split $3 : @Agda.Builtin.Nat.Nat {
+        | #Agda.Builtin.Nat.zero [ordinal=0, fields=0] → {
+          return @ch18_literal_overloading.ex03_constrained_literals.⊥
+        }
+        | #Agda.Builtin.Nat.suc [ordinal=1, fields=1] → {
+          bind = %0
+          return @ch18_literal_overloading.ex03_constrained_literals._≤_ %3 %0
+        }
+      }
+    }
+  }
+}
+
+fn @ch18_literal_overloading.ex03_constrained_literals.fromN≤ : (m : ?1) → (n : ?2 %0) → (_ : @ch18_literal_overloading.ex03_constrained_literals._≤_ %1 %0) → @ch18_literal_overloading.ex03_constrained_literals.Fin (#Agda.Builtin.Nat.suc %1) {
+  bind
+  split $0 : @Agda.Builtin.Nat.Nat {
+    | #Agda.Builtin.Nat.zero [ordinal=0, fields=0] → {
+      bind
+      bind
+      return #ch18_literal_overloading.ex03_constrained_literals.zero (?3 %1 %0)
+    }
+    | #Agda.Builtin.Nat.suc [ordinal=1, fields=1] → {
+      bind = %0
+      bind
+      split $3 : @Agda.Builtin.Nat.Nat {
+        | #Agda.Builtin.Nat.zero [ordinal=0, fields=0] → {
+          bind
+          split $4 : @ch18_literal_overloading.ex03_constrained_literals.⊥ {
+          }
+        }
+        | #Agda.Builtin.Nat.suc [ordinal=1, fields=1] → {
+          bind = %0
+          bind
+          return #ch18_literal_overloading.ex03_constrained_literals.suc (?4 %5 %2 %0) (@ch18_literal_overloading.ex03_constrained_literals.fromN≤ %4 %1 %0)
+        }
+      }
+    }
+  }
+}
+
+fn @ch18_literal_overloading.ex03_constrained_literals.NumNat : @Agda.Builtin.FromNat.Number ?5 @Agda.Builtin.Nat.Nat {
+  return #Agda.Builtin.FromNat.Number.constructor @ch18_literal_overloading.ex03_constrained_literals.NumNat-Constraint @ch18_literal_overloading.ex03_constrained_literals.NumNat-fromNat
+}
+
+fn @ch18_literal_overloading.ex03_constrained_literals.NumNat-Constraint : (_ : @Agda.Builtin.Nat.Nat) → Set[@lzero] {
+  bind
+  return @Agda.Builtin.Unit.⊤
+}
+
+fn @ch18_literal_overloading.ex03_constrained_literals.NumNat-fromNat : (n : @Agda.Builtin.Nat.Nat) → {{_ : @ch18_literal_overloading.ex03_constrained_literals.NumNat .[@Agda.Builtin.FromNat.Number.Constraint, 0] %0}} → @Agda.Builtin.Nat.Nat {
+  bind
+  bind
+  return %1
+}
+
+fn @ch18_literal_overloading.ex03_constrained_literals.NumFin : {n : ?6} → @Agda.Builtin.FromNat.Number (?7 %0) (@ch18_literal_overloading.ex03_constrained_literals.Fin (#Agda.Builtin.Nat.suc %0)) {
+  bind
+  return #Agda.Builtin.FromNat.Number.constructor (@ch18_literal_overloading.ex03_constrained_literals.NumFin-Constraint %0) (@ch18_literal_overloading.ex03_constrained_literals.NumFin-fromNat %0)
+}
+
+fn @ch18_literal_overloading.ex03_constrained_literals.NumFin-Constraint : {n : @Agda.Builtin.Nat.Nat} → (_ : @Agda.Builtin.Nat.Nat) → Set[@lzero] {
+  bind
+  bind
+  return @ch18_literal_overloading.ex03_constrained_literals._≤_ %0 %1
+}
+
+fn @ch18_literal_overloading.ex03_constrained_literals.NumFin-fromNat : {n : @Agda.Builtin.Nat.Nat} → (n : @Agda.Builtin.Nat.Nat) → {{_ : (@ch18_literal_overloading.ex03_constrained_literals.NumFin %1) .[@Agda.Builtin.FromNat.Number.Constraint, 0] %0}} → @ch18_literal_overloading.ex03_constrained_literals.Fin (#Agda.Builtin.Nat.suc %2) {
+  bind
+  bind
+  bind
+  return @ch18_literal_overloading.ex03_constrained_literals.fromN≤ %1 %2 %0
+}
+
+fn @ch18_literal_overloading.ex03_constrained_literals.test : @ch18_literal_overloading.ex03_constrained_literals.Fin (@Agda.Builtin.FromNat.fromNat ?8 ?9 ?10 5 ?11) {
+  return @Agda.Builtin.FromNat.fromNat ?12 ?13 ?14 3 ?15
+}
+
+fn @ch18_literal_overloading.ex03_constrained_literals.plain : @Agda.Builtin.Nat.Nat {
+  return @Agda.Builtin.FromNat.fromNat ?16 ?17 ?18 3 ?19
+}
+
+?0 [token=86, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → @Agda.Builtin.Nat.Nat | []⟩
+
+?1 [token=192, frozen=false, kept=false] = @Agda.Builtin.Nat.Nat
+
+?2 [token=194, frozen=false, kept=false] = λ (x) → ⟨@Agda.Builtin.Nat.Nat | []⟩
+
+?3 [token=224, frozen=false, kept=false] = λ (x) → ⟨λ (x) → %1 | []⟩
+
+?4 [token=257, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → #Agda.Builtin.Nat.suc %1 | []⟩
+
+?5 [token=277, frozen=false, kept=false] = level[0]
+
+?6 [token=318, frozen=false, kept=false] = @Agda.Builtin.Nat.Nat
+
+?7 [token=323, frozen=false, kept=false] = λ (x) → ⟨@lzero | []⟩
+
+?8 [token=394, frozen=false, kept=false] = level[0]
+
+?9 [token=394, frozen=false, kept=false] = @Agda.Builtin.Nat.Nat
+
+?10 [token=394, frozen=false, kept=false] = #Agda.Builtin.FromNat.Number.constructor(@ch18_literal_overloading.ex03_constrained_literals.NumNat-fromNat, @ch18_literal_overloading.ex03_constrained_literals.NumNat-Constraint)
+
+?11 [token=394, frozen=false, kept=false] = #Agda.Builtin.Unit.tt()
+
+?12 [token=400, frozen=false, kept=false] = level[0]
+
+?13 [token=400, frozen=false, kept=false] = @ch18_literal_overloading.ex03_constrained_literals.Fin[5]
+
+?14 [token=400, frozen=false, kept=false] = #Agda.Builtin.FromNat.Number.constructor(@ch18_literal_overloading.ex03_constrained_literals.NumFin-fromNat[4], @ch18_literal_overloading.ex03_constrained_literals.NumFin-Constraint[4])
+
+?15 [token=400, frozen=false, kept=false] = #Agda.Builtin.Unit.tt()
+
+?16 [token=413, frozen=false, kept=false] = level[0]
+
+?17 [token=413, frozen=false, kept=false] = @Agda.Builtin.Nat.Nat
+
+?18 [token=413, frozen=false, kept=false] = #Agda.Builtin.FromNat.Number.constructor(@ch18_literal_overloading.ex03_constrained_literals.NumNat-fromNat, @ch18_literal_overloading.ex03_constrained_literals.NumNat-Constraint)
+
+?19 [token=413, frozen=false, kept=false] = #Agda.Builtin.Unit.tt()

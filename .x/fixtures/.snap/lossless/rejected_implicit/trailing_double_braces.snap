@@ -1,0 +1,94 @@
+== rejected/implicit/trailing_double_braces.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..295
+    comment/line_comment 0..61 "-- Pinned Agda 2.8.0 rejects this module with [UnequalTerms]."
+    space/newline 61..62 "\n"
+    space/newline 62..63 "\n"
+    comment/pragma 63..97 "{-# OPTIONS --safe --without-K #-}"
+    space/newline 97..98 "\n"
+    space/newline 98..99 "\n"
+    text/keyword 99..105 "module"
+    space/whitespace 105..106 " "
+    text/name 106..128 "trailing_double_braces"
+    space/whitespace 128..129 " "
+    text/keyword 129..134 "where"
+    space/newline 134..135 "\n"
+    space/newline 135..136 "\n"
+    comment/line_comment 136..208 "-- An instance binder after the last pattern is bound by the clause too."
+    space/newline 208..209 "\n"
+    space/newline 209..210 "\n"
+    text/keyword 210..214 "open"
+    space/whitespace 214..215 " "
+    text/keyword 215..221 "import"
+    space/whitespace 221..222 " "
+    text/name 222..226 "Agda"
+    text/dot 226..227 "."
+    text/name 227..234 "Builtin"
+    text/dot 234..235 "."
+    text/name 235..238 "Nat"
+    space/whitespace 238..239 " "
+    text/keyword 239..244 "using"
+    space/whitespace 244..245 " "
+    text/left_paren 245..246 "("
+    text/name 246..249 "Nat"
+    text/right_paren 249..250 ")"
+    space/newline 250..251 "\n"
+    space/newline 251..252 "\n"
+    text/name 252..253 "f"
+    space/whitespace 253..254 " "
+    text/colon 254..255 ":"
+    space/whitespace 255..256 " "
+    text/left_brace 256..257 "{"
+    text/left_brace 257..258 "{"
+    text/name 258..259 "n"
+    space/whitespace 259..260 " "
+    text/colon 260..261 ":"
+    space/whitespace 261..262 " "
+    text/name 262..265 "Nat"
+    text/right_brace 265..266 "}"
+    text/right_brace 266..267 "}"
+    space/whitespace 267..268 " "
+    text/arrow 268..271 "\xe2\x86\x92"
+    space/whitespace 271..272 " "
+    text/name 272..275 "Nat"
+    space/newline 275..276 "\n"
+    text/name 276..277 "f"
+    space/whitespace 277..278 " "
+    text/equals 278..279 "="
+    space/whitespace 279..280 " "
+    text/lambda 280..282 "\xce\xbb"
+    space/whitespace 282..283 " "
+    text/left_brace 283..284 "{"
+    text/left_brace 284..285 "{"
+    text/name 285..286 "n"
+    text/right_brace 286..287 "}"
+    text/right_brace 287..288 "}"
+    space/whitespace 288..289 " "
+    text/arrow 289..292 "\xe2\x86\x92"
+    space/whitespace 292..293 " "
+    text/name 293..294 "n"
+    space/newline 294..295 "\n"
+concrete
+  preamble
+    pragma anchor 63..97
+  module_header
+    name/ident 106..128
+  open_import anchor 210..214
+    module/ident 222..238
+    using
+      name 246..249
+  signature explicit anchor 252..253
+    name 252..253
+    type/pi 256..275
+      binding instance
+        name 258..259
+        type/ident 262..265
+      body/ident 272..275
+  clause anchor 276..277
+    lhs/ident 276..277
+    rhs/lambda 280..294
+      binding instance
+        name 285..286
+      body/ident 293..294

@@ -1,0 +1,121 @@
+== features/ch13_modulesystem/ex01_nested_modules.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..423
+    comment/line_comment 0..32 "-- feature: module_system/basics"
+    space/newline 32..33 "\n"
+    comment/line_comment 33..50 "-- expect: accept"
+    space/newline 50..51 "\n"
+    comment/line_comment 51..122 "-- note: adapted from the Agda user manual (module-system), MIT license"
+    space/newline 122..123 "\n"
+    text/keyword 123..129 "module"
+    space/whitespace 129..130 " "
+    text/name 130..147 "ch13_modulesystem"
+    text/dot 147..148 "."
+    text/name 148..167 "ex01_nested_modules"
+    space/whitespace 167..168 " "
+    text/keyword 168..173 "where"
+    space/newline 173..174 "\n"
+    space/newline 174..175 "\n"
+    comment/line_comment 175..248 "-- Modules nest by indentation. Inside `B`, names of the enclosing module"
+    space/newline 248..249 "\n"
+    comment/line_comment 249..309 "-- (such as `Nat` and `suc`) are used without qualification."
+    space/newline 309..310 "\n"
+    space/newline 310..311 "\n"
+    text/keyword 311..315 "open"
+    space/whitespace 315..316 " "
+    text/keyword 316..322 "import"
+    space/whitespace 322..323 " "
+    text/name 323..327 "Agda"
+    text/dot 327..328 "."
+    text/name 328..335 "Builtin"
+    text/dot 335..336 "."
+    text/name 336..339 "Nat"
+    space/newline 339..340 "\n"
+    space/newline 340..341 "\n"
+    text/keyword 341..347 "module"
+    space/whitespace 347..348 " "
+    text/name 348..349 "B"
+    space/whitespace 349..350 " "
+    text/keyword 350..355 "where"
+    space/newline 355..356 "\n"
+    space/whitespace 356..358 "  "
+    text/name 358..359 "f"
+    space/whitespace 359..360 " "
+    text/colon 360..361 ":"
+    space/whitespace 361..362 " "
+    text/name 362..365 "Nat"
+    space/whitespace 365..366 " "
+    text/arrow 366..369 "\xe2\x86\x92"
+    space/whitespace 369..370 " "
+    text/name 370..373 "Nat"
+    space/newline 373..374 "\n"
+    space/whitespace 374..376 "  "
+    text/name 376..377 "f"
+    space/whitespace 377..378 " "
+    text/name 378..379 "n"
+    space/whitespace 379..380 " "
+    text/equals 380..381 "="
+    space/whitespace 381..382 " "
+    text/name 382..385 "suc"
+    space/whitespace 385..386 " "
+    text/name 386..387 "n"
+    space/newline 387..388 "\n"
+    space/newline 388..389 "\n"
+    text/name 389..390 "g"
+    space/whitespace 390..391 " "
+    text/colon 391..392 ":"
+    space/whitespace 392..393 " "
+    text/name 393..396 "Nat"
+    space/whitespace 396..397 " "
+    text/arrow 397..400 "\xe2\x86\x92"
+    space/whitespace 400..401 " "
+    text/name 401..404 "Nat"
+    space/whitespace 404..405 " "
+    text/arrow 405..408 "\xe2\x86\x92"
+    space/whitespace 408..409 " "
+    text/name 409..412 "Nat"
+    space/newline 412..413 "\n"
+    text/name 413..414 "g"
+    space/whitespace 414..415 " "
+    text/name 415..416 "n"
+    space/whitespace 416..417 " "
+    text/name 417..418 "m"
+    space/whitespace 418..419 " "
+    text/equals 419..420 "="
+    space/whitespace 420..421 " "
+    text/name 421..422 "m"
+    space/newline 422..423 "\n"
+concrete
+  module_header
+    name/ident 130..167
+  open_import anchor 311..315
+    module/ident 323..339
+  module anchor 341..347
+    name/ident 348..349
+    signature explicit anchor 358..359
+      name 358..359
+      type/arrow 362..373
+        domain/ident 362..365
+        codomain/ident 370..373
+    clause anchor 376..377
+      lhs/raw_app 376..379
+        argument/ident 376..377
+        argument/ident 378..379
+      rhs/raw_app 382..387
+        argument/ident 382..385
+        argument/ident 386..387
+  signature explicit anchor 389..390
+    name 389..390
+    type/arrow 393..412
+      domain/ident 393..396
+      codomain/arrow 401..412
+        domain/ident 401..404
+        codomain/ident 409..412
+  clause anchor 413..414
+    lhs/raw_app 413..418
+      argument/ident 413..414
+      argument/ident 415..416
+      argument/ident 417..418
+    rhs/ident 421..422

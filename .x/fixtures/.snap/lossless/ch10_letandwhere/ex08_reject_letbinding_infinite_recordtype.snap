@@ -1,0 +1,146 @@
+== features/ch10_letandwhere/ex08_reject_letbinding_infinite_recordtype.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..502
+    comment/pragma 0..29 "{-# OPTIONS --guardedness #-}"
+    space/newline 29..30 "\n"
+    comment/line_comment 30..81 "-- feature: letandwhere/let binding record patterns"
+    space/newline 81..82 "\n"
+    comment/line_comment 82..99 "-- expect: reject"
+    space/newline 99..100 "\n"
+    comment/line_comment 100..167 "-- agda-error: Pattern matching on coinductive types is not allowed"
+    space/newline 167..168 "\n"
+    text/keyword 168..174 "module"
+    space/whitespace 174..175 " "
+    text/name 175..191 "ch10_letandwhere"
+    text/dot 191..192 "."
+    text/name 192..234 "ex08_reject_letbinding_infinite_recordtype"
+    space/whitespace 234..235 " "
+    text/keyword 235..240 "where"
+    space/newline 240..241 "\n"
+    space/newline 241..242 "\n"
+    comment/line_comment 242..311 "-- Let-bound record patterns are not allowed for coinductive records."
+    space/newline 311..312 "\n"
+    space/newline 312..313 "\n"
+    text/keyword 313..317 "open"
+    space/whitespace 317..318 " "
+    text/keyword 318..324 "import"
+    space/whitespace 324..325 " "
+    text/name 325..329 "Agda"
+    text/dot 329..330 "."
+    text/name 330..337 "Builtin"
+    text/dot 337..338 "."
+    text/name 338..341 "Nat"
+    space/newline 341..342 "\n"
+    space/newline 342..343 "\n"
+    text/keyword 343..349 "record"
+    space/whitespace 349..350 " "
+    text/name 350..356 "Stream"
+    space/whitespace 356..357 " "
+    text/colon 357..358 ":"
+    space/whitespace 358..359 " "
+    text/name 359..362 "Set"
+    space/whitespace 362..363 " "
+    text/keyword 363..368 "where"
+    space/newline 368..369 "\n"
+    space/whitespace 369..371 "  "
+    text/keyword 371..382 "coinductive"
+    space/newline 382..383 "\n"
+    space/whitespace 383..385 "  "
+    text/keyword 385..396 "constructor"
+    space/whitespace 396..397 " "
+    text/name 397..402 "_\xe2\x88\xb7_"
+    space/newline 402..403 "\n"
+    space/whitespace 403..405 "  "
+    text/keyword 405..410 "field"
+    space/newline 410..411 "\n"
+    space/whitespace 411..415 "    "
+    text/name 415..419 "head"
+    space/whitespace 419..420 " "
+    text/colon 420..421 ":"
+    space/whitespace 421..422 " "
+    text/name 422..425 "Nat"
+    space/newline 425..426 "\n"
+    space/whitespace 426..430 "    "
+    text/name 430..434 "tail"
+    space/whitespace 434..435 " "
+    text/colon 435..436 ":"
+    space/whitespace 436..437 " "
+    text/name 437..443 "Stream"
+    space/newline 443..444 "\n"
+    space/newline 444..445 "\n"
+    text/name 445..450 "first"
+    space/whitespace 450..451 " "
+    text/colon 451..452 ":"
+    space/whitespace 452..453 " "
+    text/name 453..459 "Stream"
+    space/whitespace 459..460 " "
+    text/arrow 460..463 "\xe2\x86\x92"
+    space/whitespace 463..464 " "
+    text/name 464..467 "Nat"
+    space/newline 467..468 "\n"
+    text/name 468..473 "first"
+    space/whitespace 473..474 " "
+    text/name 474..475 "s"
+    space/whitespace 475..476 " "
+    text/equals 476..477 "="
+    space/whitespace 477..478 " "
+    text/keyword 478..481 "let"
+    space/whitespace 481..482 " "
+    text/left_paren 482..483 "("
+    text/name 483..484 "x"
+    space/whitespace 484..485 " "
+    text/name 485..488 "\xe2\x88\xb7"
+    space/whitespace 488..489 " "
+    text/name 489..491 "xs"
+    text/right_paren 491..492 ")"
+    space/whitespace 492..493 " "
+    text/equals 493..494 "="
+    space/whitespace 494..495 " "
+    text/name 495..496 "s"
+    space/whitespace 496..497 " "
+    text/keyword 497..499 "in"
+    space/whitespace 499..500 " "
+    text/name 500..501 "x"
+    space/newline 501..502 "\n"
+concrete
+  preamble
+    pragma anchor 0..29
+  module_header
+    name/ident 175..234
+  open_import anchor 313..317
+    module/ident 325..341
+  record anchor 343..349
+    name 350..356
+    type/ident 359..362
+    record_body
+      record_directive anchor 371..382
+        name 371..382
+      record_constructor anchor 385..396
+        name 397..402
+      block field anchor 405..410
+        signature explicit anchor 415..419
+          name 415..419
+          type/ident 422..425
+        signature explicit anchor 430..434
+          name 430..434
+          type/ident 437..443
+  signature explicit anchor 445..450
+    name 445..450
+    type/arrow 453..467
+      domain/ident 453..459
+      codomain/ident 464..467
+  clause anchor 468..473
+    lhs/raw_app 468..475
+      argument/ident 468..473
+      argument/ident 474..475
+    rhs/let 478..501
+      clause anchor 482..483
+        lhs/paren 482..492
+          body/raw_app 483..491
+            argument/ident 483..484
+            argument/ident 485..488
+            argument/ident 489..491
+        rhs/ident 495..496
+      body/ident 500..501

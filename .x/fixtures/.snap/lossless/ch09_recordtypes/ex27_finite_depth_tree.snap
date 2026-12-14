@@ -1,0 +1,423 @@
+== features/ch09_recordtypes/ex27_finite_depth_tree.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..941
+    comment/line_comment 0..41 "-- feature: recordtypes/inductive records"
+    space/newline 41..42 "\n"
+    comment/line_comment 42..59 "-- expect: accept"
+    space/newline 59..60 "\n"
+    comment/line_comment 60..140 "-- note: adapted from the Agda user manual (record-types.lagda.rst), MIT license"
+    space/newline 140..141 "\n"
+    comment/line_comment 141..199 "-- note: Copyright (c) 2005-2025 remains with the authors."
+    space/newline 199..200 "\n"
+    text/keyword 200..206 "module"
+    space/whitespace 206..207 " "
+    text/name 207..223 "ch09_recordtypes"
+    text/dot 223..224 "."
+    text/name 224..246 "ex27_finite_depth_tree"
+    space/whitespace 246..247 " "
+    text/keyword 247..252 "where"
+    space/newline 252..253 "\n"
+    space/newline 253..254 "\n"
+    comment/line_comment 254..321 "-- An `inductive` record may mention itself in its fields. It keeps"
+    space/newline 321..322 "\n"
+    comment/line_comment 322..380 "-- \xce\xb7-equality, so it can be matched on and recursed over."
+    space/newline 380..381 "\n"
+    space/newline 381..382 "\n"
+    text/keyword 382..386 "open"
+    space/whitespace 386..387 " "
+    text/keyword 387..393 "import"
+    space/whitespace 393..394 " "
+    text/name 394..398 "Agda"
+    text/dot 398..399 "."
+    text/name 399..406 "Builtin"
+    text/dot 406..407 "."
+    text/name 407..415 "Equality"
+    space/newline 415..416 "\n"
+    text/keyword 416..420 "open"
+    space/whitespace 420..421 " "
+    text/keyword 421..427 "import"
+    space/whitespace 427..428 " "
+    text/name 428..432 "Agda"
+    text/dot 432..433 "."
+    text/name 433..440 "Builtin"
+    text/dot 440..441 "."
+    text/name 441..445 "List"
+    space/newline 445..446 "\n"
+    space/newline 446..447 "\n"
+    text/keyword 447..453 "record"
+    space/whitespace 453..454 " "
+    text/name 454..458 "Tree"
+    space/whitespace 458..459 " "
+    text/left_paren 459..460 "("
+    text/name 460..461 "A"
+    space/whitespace 461..462 " "
+    text/colon 462..463 ":"
+    space/whitespace 463..464 " "
+    text/name 464..467 "Set"
+    text/right_paren 467..468 ")"
+    space/whitespace 468..469 " "
+    text/colon 469..470 ":"
+    space/whitespace 470..471 " "
+    text/name 471..474 "Set"
+    space/whitespace 474..475 " "
+    text/keyword 475..480 "where"
+    space/newline 480..481 "\n"
+    space/whitespace 481..483 "  "
+    text/keyword 483..492 "inductive"
+    space/newline 492..493 "\n"
+    space/whitespace 493..495 "  "
+    text/keyword 495..506 "constructor"
+    space/whitespace 506..507 " "
+    text/name 507..511 "tree"
+    space/newline 511..512 "\n"
+    space/whitespace 512..514 "  "
+    text/keyword 514..519 "field"
+    space/newline 519..520 "\n"
+    space/whitespace 520..524 "    "
+    text/name 524..528 "elem"
+    space/whitespace 528..533 "     "
+    text/colon 533..534 ":"
+    space/whitespace 534..535 " "
+    text/name 535..536 "A"
+    space/newline 536..537 "\n"
+    space/whitespace 537..541 "    "
+    text/name 541..549 "subtrees"
+    space/whitespace 549..550 " "
+    text/colon 550..551 ":"
+    space/whitespace 551..552 " "
+    text/name 552..556 "List"
+    space/whitespace 556..557 " "
+    text/left_paren 557..558 "("
+    text/name 558..562 "Tree"
+    space/whitespace 562..563 " "
+    text/name 563..564 "A"
+    text/right_paren 564..565 ")"
+    space/newline 565..566 "\n"
+    text/keyword 566..570 "open"
+    space/whitespace 570..571 " "
+    text/name 571..575 "Tree"
+    space/newline 575..576 "\n"
+    space/newline 576..577 "\n"
+    text/name 577..585 "eta-Tree"
+    space/whitespace 585..586 " "
+    text/colon 586..587 ":"
+    space/whitespace 587..588 " "
+    text/left_brace 588..589 "{"
+    text/name 589..590 "A"
+    space/whitespace 590..591 " "
+    text/colon 591..592 ":"
+    space/whitespace 592..593 " "
+    text/name 593..596 "Set"
+    text/right_brace 596..597 "}"
+    space/whitespace 597..598 " "
+    text/left_paren 598..599 "("
+    text/name 599..600 "t"
+    space/whitespace 600..601 " "
+    text/colon 601..602 ":"
+    space/whitespace 602..603 " "
+    text/name 603..607 "Tree"
+    space/whitespace 607..608 " "
+    text/name 608..609 "A"
+    text/right_paren 609..610 ")"
+    space/whitespace 610..611 " "
+    text/arrow 611..614 "\xe2\x86\x92"
+    space/whitespace 614..615 " "
+    text/name 615..616 "t"
+    space/whitespace 616..617 " "
+    text/name 617..620 "\xe2\x89\xa1"
+    space/whitespace 620..621 " "
+    text/name 621..625 "tree"
+    space/whitespace 625..626 " "
+    text/left_paren 626..627 "("
+    text/name 627..631 "elem"
+    space/whitespace 631..632 " "
+    text/name 632..633 "t"
+    text/right_paren 633..634 ")"
+    space/whitespace 634..635 " "
+    text/left_paren 635..636 "("
+    text/name 636..644 "subtrees"
+    space/whitespace 644..645 " "
+    text/name 645..646 "t"
+    text/right_paren 646..647 ")"
+    space/newline 647..648 "\n"
+    text/name 648..656 "eta-Tree"
+    space/whitespace 656..657 " "
+    text/name 657..658 "t"
+    space/whitespace 658..659 " "
+    text/equals 659..660 "="
+    space/whitespace 660..661 " "
+    text/name 661..665 "refl"
+    space/newline 665..666 "\n"
+    space/newline 666..667 "\n"
+    text/name 667..675 "map-Tree"
+    space/whitespace 675..676 " "
+    text/colon 676..677 ":"
+    space/whitespace 677..678 " "
+    text/left_brace 678..679 "{"
+    text/name 679..680 "A"
+    space/whitespace 680..681 " "
+    text/name 681..682 "B"
+    space/whitespace 682..683 " "
+    text/colon 683..684 ":"
+    space/whitespace 684..685 " "
+    text/name 685..688 "Set"
+    text/right_brace 688..689 "}"
+    space/whitespace 689..690 " "
+    text/arrow 690..693 "\xe2\x86\x92"
+    space/whitespace 693..694 " "
+    text/left_paren 694..695 "("
+    text/name 695..696 "A"
+    space/whitespace 696..697 " "
+    text/arrow 697..700 "\xe2\x86\x92"
+    space/whitespace 700..701 " "
+    text/name 701..702 "B"
+    text/right_paren 702..703 ")"
+    space/whitespace 703..704 " "
+    text/arrow 704..707 "\xe2\x86\x92"
+    space/whitespace 707..708 " "
+    text/name 708..712 "Tree"
+    space/whitespace 712..713 " "
+    text/name 713..714 "A"
+    space/whitespace 714..715 " "
+    text/arrow 715..718 "\xe2\x86\x92"
+    space/whitespace 718..719 " "
+    text/name 719..723 "Tree"
+    space/whitespace 723..724 " "
+    text/name 724..725 "B"
+    space/newline 725..726 "\n"
+    text/name 726..734 "map-Tree"
+    space/whitespace 734..735 " "
+    text/left_brace 735..736 "{"
+    text/name 736..737 "A"
+    text/right_brace 737..738 "}"
+    space/whitespace 738..739 " "
+    text/left_brace 739..740 "{"
+    text/name 740..741 "B"
+    text/right_brace 741..742 "}"
+    space/whitespace 742..743 " "
+    text/name 743..744 "f"
+    space/whitespace 744..745 " "
+    text/left_paren 745..746 "("
+    text/name 746..750 "tree"
+    space/whitespace 750..751 " "
+    text/name 751..752 "x"
+    space/whitespace 752..753 " "
+    text/name 753..755 "ts"
+    text/right_paren 755..756 ")"
+    space/whitespace 756..757 " "
+    text/equals 757..758 "="
+    space/whitespace 758..759 " "
+    text/name 759..763 "tree"
+    space/whitespace 763..764 " "
+    text/left_paren 764..765 "("
+    text/name 765..766 "f"
+    space/whitespace 766..767 " "
+    text/name 767..768 "x"
+    text/right_paren 768..769 ")"
+    space/whitespace 769..770 " "
+    text/left_paren 770..771 "("
+    text/name 771..783 "map-subtrees"
+    space/whitespace 783..784 " "
+    text/name 784..786 "ts"
+    text/right_paren 786..787 ")"
+    space/newline 787..788 "\n"
+    space/whitespace 788..790 "  "
+    text/keyword 790..795 "where"
+    space/newline 795..796 "\n"
+    space/whitespace 796..800 "    "
+    text/name 800..812 "map-subtrees"
+    space/whitespace 812..813 " "
+    text/colon 813..814 ":"
+    space/whitespace 814..815 " "
+    text/name 815..819 "List"
+    space/whitespace 819..820 " "
+    text/left_paren 820..821 "("
+    text/name 821..825 "Tree"
+    space/whitespace 825..826 " "
+    text/name 826..827 "A"
+    text/right_paren 827..828 ")"
+    space/whitespace 828..829 " "
+    text/arrow 829..832 "\xe2\x86\x92"
+    space/whitespace 832..833 " "
+    text/name 833..837 "List"
+    space/whitespace 837..838 " "
+    text/left_paren 838..839 "("
+    text/name 839..843 "Tree"
+    space/whitespace 843..844 " "
+    text/name 844..845 "B"
+    text/right_paren 845..846 ")"
+    space/newline 846..847 "\n"
+    space/whitespace 847..851 "    "
+    text/name 851..863 "map-subtrees"
+    space/whitespace 863..864 " "
+    text/name 864..866 "[]"
+    space/whitespace 866..873 "       "
+    text/equals 873..874 "="
+    space/whitespace 874..875 " "
+    text/name 875..877 "[]"
+    space/newline 877..878 "\n"
+    space/whitespace 878..882 "    "
+    text/name 882..894 "map-subtrees"
+    space/whitespace 894..895 " "
+    text/left_paren 895..896 "("
+    text/name 896..897 "t"
+    space/whitespace 897..898 " "
+    text/name 898..901 "\xe2\x88\xb7"
+    space/whitespace 901..902 " "
+    text/name 902..904 "ts"
+    text/right_paren 904..905 ")"
+    space/whitespace 905..906 " "
+    text/equals 906..907 "="
+    space/whitespace 907..908 " "
+    text/name 908..916 "map-Tree"
+    space/whitespace 916..917 " "
+    text/name 917..918 "f"
+    space/whitespace 918..919 " "
+    text/name 919..920 "t"
+    space/whitespace 920..921 " "
+    text/name 921..924 "\xe2\x88\xb7"
+    space/whitespace 924..925 " "
+    text/name 925..937 "map-subtrees"
+    space/whitespace 937..938 " "
+    text/name 938..940 "ts"
+    space/newline 940..941 "\n"
+concrete
+  module_header
+    name/ident 207..246
+  open_import anchor 382..386
+    module/ident 394..415
+  open_import anchor 416..420
+    module/ident 428..445
+  record anchor 447..453
+    name 454..458
+    binding explicit
+      name 460..461
+      type/ident 464..467
+    type/ident 471..474
+    record_body
+      record_directive anchor 483..492
+        name 483..492
+      record_constructor anchor 495..506
+        name 507..511
+      block field anchor 514..519
+        signature explicit anchor 524..528
+          name 524..528
+          type/ident 535..536
+        signature explicit anchor 541..549
+          name 541..549
+          type/raw_app 552..565
+            argument/ident 552..556
+            argument/paren 557..565
+              body/raw_app 558..564
+                argument/ident 558..562
+                argument/ident 563..564
+  open anchor 566..570
+    module/ident 571..575
+  signature explicit anchor 577..585
+    name 577..585
+    type/pi 588..647
+      binding implicit
+        name 589..590
+        type/ident 593..596
+      binding explicit
+        name 599..600
+        type/raw_app 603..609
+          argument/ident 603..607
+          argument/ident 608..609
+      body/raw_app 615..647
+        argument/ident 615..616
+        argument/ident 617..620
+        argument/ident 621..625
+        argument/paren 626..634
+          body/raw_app 627..633
+            argument/ident 627..631
+            argument/ident 632..633
+        argument/paren 635..647
+          body/raw_app 636..646
+            argument/ident 636..644
+            argument/ident 645..646
+  clause anchor 648..656
+    lhs/raw_app 648..658
+      argument/ident 648..656
+      argument/ident 657..658
+    rhs/ident 661..665
+  signature explicit anchor 667..675
+    name 667..675
+    type/pi 678..725
+      binding implicit
+        name 679..680
+        name 681..682
+        type/ident 685..688
+      body/arrow 694..725
+        domain/paren 694..703
+          body/arrow 695..702
+            domain/ident 695..696
+            codomain/ident 701..702
+        codomain/arrow 708..725
+          domain/raw_app 708..714
+            argument/ident 708..712
+            argument/ident 713..714
+          codomain/raw_app 719..725
+            argument/ident 719..723
+            argument/ident 724..725
+  clause anchor 726..734
+    lhs/raw_app 726..756
+      argument/ident 726..734
+      argument/braces 735..738
+        body/ident 736..737
+      argument/braces 739..742
+        body/ident 740..741
+      argument/ident 743..744
+      argument/paren 745..756
+        body/raw_app 746..755
+          argument/ident 746..750
+          argument/ident 751..752
+          argument/ident 753..755
+    rhs/raw_app 759..787
+      argument/ident 759..763
+      argument/paren 764..769
+        body/raw_app 765..768
+          argument/ident 765..766
+          argument/ident 767..768
+      argument/paren 770..787
+        body/raw_app 771..786
+          argument/ident 771..783
+          argument/ident 784..786
+    where
+      signature explicit anchor 800..812
+        name 800..812
+        type/arrow 815..846
+          domain/raw_app 815..828
+            argument/ident 815..819
+            argument/paren 820..828
+              body/raw_app 821..827
+                argument/ident 821..825
+                argument/ident 826..827
+          codomain/raw_app 833..846
+            argument/ident 833..837
+            argument/paren 838..846
+              body/raw_app 839..845
+                argument/ident 839..843
+                argument/ident 844..845
+      clause anchor 851..863
+        lhs/raw_app 851..866
+          argument/ident 851..863
+          argument/ident 864..866
+        rhs/ident 875..877
+      clause anchor 882..894
+        lhs/raw_app 882..905
+          argument/ident 882..894
+          argument/paren 895..905
+            body/raw_app 896..904
+              argument/ident 896..897
+              argument/ident 898..901
+              argument/ident 902..904
+        rhs/raw_app 908..940
+          argument/ident 908..916
+          argument/ident 917..918
+          argument/ident 919..920
+          argument/ident 921..924
+          argument/ident 925..937
+          argument/ident 938..940

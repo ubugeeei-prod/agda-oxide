@@ -1,0 +1,3 @@
+== rejected/coverage/abstraction_gap.agda
+exit 1
+rejected/coverage/abstraction_gap.agda:9:1: typing: incomplete pattern matching: no clause covers (n) (b) (false)

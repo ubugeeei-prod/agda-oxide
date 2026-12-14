@@ -1,0 +1,254 @@
+== rejected/metas/inversion_depth_limit.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..794
+    comment/line_comment 0..68 "-- Pinned Agda 2.8.0 rejects this module with [UnsolvedConstraints]."
+    space/newline 68..69 "\n"
+    comment/pragma 69..109 "{-# OPTIONS --inversion-max-depth=10 #-}"
+    space/newline 109..110 "\n"
+    space/newline 110..111 "\n"
+    comment/line_comment 111..188 "-- It also warns [InversionDepthReached] and reports [UnsolvedMetaVariables]."
+    space/newline 188..189 "\n"
+    space/newline 189..190 "\n"
+    text/keyword 190..196 "module"
+    space/whitespace 196..197 " "
+    text/name 197..218 "inversion_depth_limit"
+    space/whitespace 218..219 " "
+    text/keyword 219..224 "where"
+    space/newline 224..225 "\n"
+    space/newline 225..226 "\n"
+    comment/line_comment 226..299 "-- twice ?m = suc (twice ?n) has no solution, and each inversion of twice"
+    space/newline 299..300 "\n"
+    comment/line_comment 300..374 "-- leaves another equation of the same shape. Past the inversion depth the"
+    space/newline 374..375 "\n"
+    comment/line_comment 375..448 "-- equation waits, so the metavariables are reported unsolved rather than"
+    space/newline 448..449 "\n"
+    comment/line_comment 449..482 "-- the checking budget exhausted."
+    space/newline 482..483 "\n"
+    space/newline 483..484 "\n"
+    text/keyword 484..488 "open"
+    space/whitespace 488..489 " "
+    text/keyword 489..495 "import"
+    space/whitespace 495..496 " "
+    text/name 496..500 "Agda"
+    text/dot 500..501 "."
+    text/name 501..508 "Builtin"
+    text/dot 508..509 "."
+    text/name 509..512 "Nat"
+    space/whitespace 512..513 " "
+    text/keyword 513..518 "using"
+    space/whitespace 518..519 " "
+    text/left_paren 519..520 "("
+    text/name 520..523 "Nat"
+    text/semicolon 523..524 ";"
+    space/whitespace 524..525 " "
+    text/name 525..529 "zero"
+    text/semicolon 529..530 ";"
+    space/whitespace 530..531 " "
+    text/name 531..534 "suc"
+    text/right_paren 534..535 ")"
+    space/newline 535..536 "\n"
+    text/keyword 536..540 "open"
+    space/whitespace 540..541 " "
+    text/keyword 541..547 "import"
+    space/whitespace 547..548 " "
+    text/name 548..552 "Agda"
+    text/dot 552..553 "."
+    text/name 553..560 "Builtin"
+    text/dot 560..561 "."
+    text/name 561..569 "Equality"
+    space/whitespace 569..570 " "
+    text/keyword 570..575 "using"
+    space/whitespace 575..576 " "
+    text/left_paren 576..577 "("
+    text/name 577..582 "_\xe2\x89\xa1_"
+    text/semicolon 582..583 ";"
+    space/whitespace 583..584 " "
+    text/name 584..588 "refl"
+    text/right_paren 588..589 ")"
+    space/newline 589..590 "\n"
+    space/newline 590..591 "\n"
+    text/keyword 591..595 "data"
+    space/whitespace 595..596 " "
+    text/name 596..601 "Empty"
+    space/whitespace 601..602 " "
+    text/colon 602..603 ":"
+    space/whitespace 603..604 " "
+    text/name 604..607 "Set"
+    space/whitespace 607..608 " "
+    text/keyword 608..613 "where"
+    space/newline 613..614 "\n"
+    space/newline 614..615 "\n"
+    text/name 615..620 "twice"
+    space/whitespace 620..621 " "
+    text/colon 621..622 ":"
+    space/whitespace 622..623 " "
+    text/name 623..626 "Nat"
+    space/whitespace 626..627 " "
+    text/arrow 627..630 "\xe2\x86\x92"
+    space/whitespace 630..631 " "
+    text/name 631..634 "Nat"
+    space/newline 634..635 "\n"
+    text/name 635..640 "twice"
+    space/whitespace 640..641 " "
+    text/name 641..645 "zero"
+    space/whitespace 645..646 " "
+    text/equals 646..647 "="
+    space/whitespace 647..648 " "
+    text/name 648..652 "zero"
+    space/newline 652..653 "\n"
+    text/name 653..658 "twice"
+    space/whitespace 658..659 " "
+    text/left_paren 659..660 "("
+    text/name 660..663 "suc"
+    space/whitespace 663..664 " "
+    text/name 664..665 "n"
+    text/right_paren 665..666 ")"
+    space/whitespace 666..667 " "
+    text/equals 667..668 "="
+    space/whitespace 668..669 " "
+    text/name 669..672 "suc"
+    space/whitespace 672..673 " "
+    text/left_paren 673..674 "("
+    text/name 674..677 "suc"
+    space/whitespace 677..678 " "
+    text/left_paren 678..679 "("
+    text/name 679..684 "twice"
+    space/whitespace 684..685 " "
+    text/name 685..686 "n"
+    text/right_paren 686..687 ")"
+    text/right_paren 687..688 ")"
+    space/newline 688..689 "\n"
+    space/newline 689..690 "\n"
+    text/keyword 690..699 "postulate"
+    space/newline 699..700 "\n"
+    space/whitespace 700..702 "  "
+    text/name 702..705 "odd"
+    space/whitespace 705..706 " "
+    text/colon 706..707 ":"
+    space/whitespace 707..708 " "
+    text/left_paren 708..709 "("
+    text/name 709..710 "m"
+    space/whitespace 710..711 " "
+    text/name 711..712 "n"
+    space/whitespace 712..713 " "
+    text/colon 713..714 ":"
+    space/whitespace 714..715 " "
+    text/name 715..718 "Nat"
+    text/right_paren 718..719 ")"
+    space/whitespace 719..720 " "
+    text/arrow 720..723 "\xe2\x86\x92"
+    space/whitespace 723..724 " "
+    text/name 724..729 "twice"
+    space/whitespace 729..730 " "
+    text/name 730..731 "m"
+    space/whitespace 731..732 " "
+    text/name 732..735 "\xe2\x89\xa1"
+    space/whitespace 735..736 " "
+    text/name 736..739 "suc"
+    space/whitespace 739..740 " "
+    text/left_paren 740..741 "("
+    text/name 741..746 "twice"
+    space/whitespace 746..747 " "
+    text/name 747..748 "n"
+    text/right_paren 748..749 ")"
+    space/whitespace 749..750 " "
+    text/arrow 750..753 "\xe2\x86\x92"
+    space/whitespace 753..754 " "
+    text/name 754..759 "Empty"
+    space/newline 759..760 "\n"
+    space/newline 760..761 "\n"
+    text/name 761..765 "loop"
+    space/whitespace 765..766 " "
+    text/colon 766..767 ":"
+    space/whitespace 767..768 " "
+    text/name 768..773 "Empty"
+    space/newline 773..774 "\n"
+    text/name 774..778 "loop"
+    space/whitespace 778..779 " "
+    text/equals 779..780 "="
+    space/whitespace 780..781 " "
+    text/name 781..784 "odd"
+    space/whitespace 784..785 " "
+    text/underscore 785..786 "_"
+    space/whitespace 786..787 " "
+    text/underscore 787..788 "_"
+    space/whitespace 788..789 " "
+    text/name 789..793 "refl"
+    space/newline 793..794 "\n"
+concrete
+  preamble
+    pragma anchor 69..109
+  module_header
+    name/ident 197..218
+  open_import anchor 484..488
+    module/ident 496..512
+    using
+      name 520..523
+      name 525..529
+      name 531..534
+  open_import anchor 536..540
+    module/ident 548..569
+    using
+      name 577..582
+      name 584..588
+  data anchor 591..595
+    name 596..601
+    type/ident 604..607
+    constructors
+  signature explicit anchor 615..620
+    name 615..620
+    type/arrow 623..634
+      domain/ident 623..626
+      codomain/ident 631..634
+  clause anchor 635..640
+    lhs/raw_app 635..645
+      argument/ident 635..640
+      argument/ident 641..645
+    rhs/ident 648..652
+  clause anchor 653..658
+    lhs/raw_app 653..666
+      argument/ident 653..658
+      argument/paren 659..666
+        body/raw_app 660..665
+          argument/ident 660..663
+          argument/ident 664..665
+    rhs/raw_app 669..688
+      argument/ident 669..672
+      argument/paren 673..688
+        body/raw_app 674..687
+          argument/ident 674..677
+          argument/paren 678..687
+            body/raw_app 679..686
+              argument/ident 679..684
+              argument/ident 685..686
+  block postulate anchor 690..699
+    signature explicit anchor 702..705
+      name 702..705
+      type/pi 708..759
+        binding explicit
+          name 709..710
+          name 711..712
+          type/ident 715..718
+        body/arrow 724..759
+          domain/raw_app 724..749
+            argument/ident 724..729
+            argument/ident 730..731
+            argument/ident 732..735
+            argument/ident 736..739
+            argument/paren 740..749
+              body/raw_app 741..748
+                argument/ident 741..746
+                argument/ident 747..748
+          codomain/ident 754..759
+  signature explicit anchor 761..765
+    name 761..765
+    type/ident 768..773
+  clause anchor 774..778
+    lhs/ident 774..778
+    rhs/raw_app 781..793
+      argument/ident 781..784
+      argument/underscore 785..786
+      argument/underscore 787..788
+      argument/ident 789..793

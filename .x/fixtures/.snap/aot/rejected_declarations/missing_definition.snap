@@ -1,0 +1,3 @@
+== rejected/declarations/missing_definition.agda
+exit 1
+rejected/declarations/missing_definition.agda:9:1: typing: missing definition of x

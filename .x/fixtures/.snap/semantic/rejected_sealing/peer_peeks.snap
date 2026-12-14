@@ -1,0 +1,3 @@
+== rejected/sealing/peer_peeks.agda
+exit 1
+rejected/sealing/peer_peeks.agda:11:10: typing: secret ≡ secret !=< secret ≡ 1

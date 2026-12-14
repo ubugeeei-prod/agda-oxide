@@ -1,0 +1,84 @@
+== features/ch10_letandwhere/ex17_reject_explicitly_hidden_local.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..542
+    comment/line_comment 0..55 "-- feature: letandwhere/scope of the local declarations"
+    space/newline 55..56 "\n"
+    comment/line_comment 56..73 "-- expect: reject"
+    space/newline 73..74 "\n"
+    comment/line_comment 74..102 "-- agda-error: Not in scope:"
+    space/newline 102..103 "\n"
+    comment/line_comment 103..184 "-- note: adapted from the Agda user manual (let-and-where.lagda.rst), MIT license"
+    space/newline 184..185 "\n"
+    comment/line_comment 185..243 "-- note: Copyright (c) 2005-2025 remains with the authors."
+    space/newline 243..244 "\n"
+    text/keyword 244..250 "module"
+    space/whitespace 250..251 " "
+    text/name 251..267 "ch10_letandwhere"
+    text/dot 267..268 "."
+    text/name 268..303 "ex17_reject_explicitly_hidden_local"
+    space/whitespace 303..304 " "
+    text/keyword 304..309 "where"
+    space/newline 309..310 "\n"
+    space/newline 310..311 "\n"
+    comment/line_comment 311..384 "-- Local definitions can be declared private explicitly, after which they"
+    space/newline 384..385 "\n"
+    comment/line_comment 385..424 "-- are not in scope outside the module."
+    space/newline 424..425 "\n"
+    space/newline 425..426 "\n"
+    text/keyword 426..432 "module"
+    space/whitespace 432..433 " "
+    text/name 433..442 "Parent\xe2\x82\x83"
+    space/whitespace 442..443 " "
+    text/keyword 443..448 "where"
+    space/newline 448..449 "\n"
+    space/whitespace 449..451 "  "
+    text/name 451..457 "parent"
+    space/whitespace 457..458 " "
+    text/equals 458..459 "="
+    space/whitespace 459..460 " "
+    text/name 460..465 "local"
+    space/newline 465..466 "\n"
+    space/whitespace 466..470 "    "
+    text/keyword 470..476 "module"
+    space/whitespace 476..477 " "
+    text/underscore 477..478 "_"
+    space/whitespace 478..479 " "
+    text/keyword 479..484 "where"
+    space/newline 484..485 "\n"
+    space/whitespace 485..489 "    "
+    text/keyword 489..496 "private"
+    space/newline 496..497 "\n"
+    space/whitespace 497..503 "      "
+    text/name 503..508 "local"
+    space/whitespace 508..509 " "
+    text/equals 509..510 "="
+    space/whitespace 510..511 " "
+    text/name 511..514 "Set"
+    space/newline 514..515 "\n"
+    space/newline 515..516 "\n"
+    text/name 516..523 "test\xe2\x82\x83"
+    space/whitespace 523..524 " "
+    text/equals 524..525 "="
+    space/whitespace 525..526 " "
+    text/name 526..535 "Parent\xe2\x82\x83"
+    text/dot 535..536 "."
+    text/name 536..541 "local"
+    space/newline 541..542 "\n"
+concrete
+  module_header
+    name/ident 251..303
+  module anchor 426..432
+    name/ident 433..442
+    clause anchor 451..457
+      lhs/ident 451..457
+      rhs/ident 460..465
+      where_module 470..476
+        block private anchor 489..496
+          clause anchor 503..508
+            lhs/ident 503..508
+            rhs/ident 511..514
+  clause anchor 516..523
+    lhs/ident 516..523
+    rhs/ident 526..541

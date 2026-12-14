@@ -1,0 +1,96 @@
+== features/ch29_sort_system/ex07_renamed_sort.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..294
+    comment/line_comment 0..29 "-- feature: sort_system/scope"
+    space/newline 29..30 "\n"
+    comment/line_comment 30..47 "-- expect: accept"
+    space/newline 47..48 "\n"
+    comment/line_comment 48..115 "-- Sorts are ordinary names in `Agda.Primitive` and can be renamed."
+    space/newline 115..116 "\n"
+    text/keyword 116..122 "module"
+    space/whitespace 122..123 " "
+    text/name 123..139 "ch29_sort_system"
+    text/dot 139..140 "."
+    text/name 140..157 "ex07_renamed_sort"
+    space/whitespace 157..158 " "
+    text/keyword 158..163 "where"
+    space/newline 163..164 "\n"
+    space/newline 164..165 "\n"
+    text/keyword 165..169 "open"
+    space/whitespace 169..170 " "
+    text/keyword 170..176 "import"
+    space/whitespace 176..177 " "
+    text/name 177..181 "Agda"
+    text/dot 181..182 "."
+    text/name 182..191 "Primitive"
+    space/whitespace 191..192 " "
+    text/keyword 192..200 "renaming"
+    space/whitespace 200..201 " "
+    text/left_paren 201..202 "("
+    text/name 202..205 "Set"
+    space/whitespace 205..206 " "
+    text/name 206..208 "to"
+    space/whitespace 208..209 " "
+    text/name 209..213 "Type"
+    text/right_paren 213..214 ")"
+    space/newline 214..215 "\n"
+    text/keyword 215..219 "open"
+    space/whitespace 219..220 " "
+    text/keyword 220..226 "import"
+    space/whitespace 226..227 " "
+    text/name 227..231 "Agda"
+    text/dot 231..232 "."
+    text/name 232..239 "Builtin"
+    text/dot 239..240 "."
+    text/name 240..243 "Nat"
+    space/newline 243..244 "\n"
+    space/newline 244..245 "\n"
+    text/name 245..248 "nat"
+    space/whitespace 248..249 " "
+    text/colon 249..250 ":"
+    space/whitespace 250..251 " "
+    text/name 251..255 "Type"
+    space/newline 255..256 "\n"
+    text/name 256..259 "nat"
+    space/whitespace 259..260 " "
+    text/equals 260..261 "="
+    space/whitespace 261..262 " "
+    text/name 262..265 "Nat"
+    space/newline 265..266 "\n"
+    space/newline 266..267 "\n"
+    text/name 267..271 "type"
+    space/whitespace 271..272 " "
+    text/colon 272..273 ":"
+    space/whitespace 273..274 " "
+    text/name 274..281 "Type\xe2\x82\x81"
+    space/newline 281..282 "\n"
+    text/name 282..286 "type"
+    space/whitespace 286..287 " "
+    text/equals 287..288 "="
+    space/whitespace 288..289 " "
+    text/name 289..293 "Type"
+    space/newline 293..294 "\n"
+concrete
+  module_header
+    name/ident 123..157
+  open_import anchor 165..169
+    module/ident 177..191
+    renaming
+      from 202..205
+      to 209..213
+  open_import anchor 215..219
+    module/ident 227..243
+  signature explicit anchor 245..248
+    name 245..248
+    type/ident 251..255
+  clause anchor 256..259
+    lhs/ident 256..259
+    rhs/ident 262..265
+  signature explicit anchor 267..271
+    name 267..271
+    type/ident 274..281
+  clause anchor 282..286
+    lhs/ident 282..286
+    rhs/ident 289..293

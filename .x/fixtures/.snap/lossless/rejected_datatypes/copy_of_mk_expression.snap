@@ -1,0 +1,127 @@
+== rejected/datatypes/copy_of_mk_expression.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..286
+    comment/line_comment 0..61 "-- Pinned Agda 2.8.0 rejects this module with [UnequalTerms]."
+    space/newline 61..62 "\n"
+    comment/line_comment 62..111 "-- The copy of mk that M 1 makes builds an M.T 1."
+    space/newline 111..112 "\n"
+    space/newline 112..113 "\n"
+    text/keyword 113..119 "module"
+    space/whitespace 119..120 " "
+    text/name 120..141 "copy_of_mk_expression"
+    space/whitespace 141..142 " "
+    text/keyword 142..147 "where"
+    space/newline 147..148 "\n"
+    text/keyword 148..152 "open"
+    space/whitespace 152..153 " "
+    text/keyword 153..159 "import"
+    space/whitespace 159..160 " "
+    text/name 160..164 "Agda"
+    text/dot 164..165 "."
+    text/name 165..172 "Builtin"
+    text/dot 172..173 "."
+    text/name 173..176 "Nat"
+    space/whitespace 176..177 " "
+    text/keyword 177..182 "using"
+    space/whitespace 182..183 " "
+    text/left_paren 183..184 "("
+    text/name 184..187 "Nat"
+    text/right_paren 187..188 ")"
+    space/newline 188..189 "\n"
+    space/newline 189..190 "\n"
+    text/keyword 190..196 "module"
+    space/whitespace 196..197 " "
+    text/name 197..198 "M"
+    space/whitespace 198..199 " "
+    text/left_paren 199..200 "("
+    text/name 200..201 "n"
+    space/whitespace 201..202 " "
+    text/colon 202..203 ":"
+    space/whitespace 203..204 " "
+    text/name 204..207 "Nat"
+    text/right_paren 207..208 ")"
+    space/whitespace 208..209 " "
+    text/keyword 209..214 "where"
+    space/newline 214..215 "\n"
+    space/whitespace 215..217 "  "
+    text/keyword 217..221 "data"
+    space/whitespace 221..222 " "
+    text/name 222..223 "T"
+    space/whitespace 223..224 " "
+    text/colon 224..225 ":"
+    space/whitespace 225..226 " "
+    text/name 226..229 "Set"
+    space/whitespace 229..230 " "
+    text/keyword 230..235 "where"
+    space/newline 235..236 "\n"
+    space/whitespace 236..240 "    "
+    text/name 240..242 "mk"
+    space/whitespace 242..243 " "
+    text/colon 243..244 ":"
+    space/whitespace 244..245 " "
+    text/name 245..246 "T"
+    space/newline 246..247 "\n"
+    space/newline 247..248 "\n"
+    text/keyword 248..252 "open"
+    space/whitespace 252..253 " "
+    text/name 253..254 "M"
+    space/whitespace 254..255 " "
+    text/decimal 255..256 "1"
+    space/whitespace 256..257 " "
+    text/keyword 257..262 "using"
+    space/whitespace 262..263 " "
+    text/left_paren 263..264 "("
+    text/name 264..266 "mk"
+    text/right_paren 266..267 ")"
+    space/newline 267..268 "\n"
+    space/newline 268..269 "\n"
+    text/name 269..270 "u"
+    space/whitespace 270..271 " "
+    text/colon 271..272 ":"
+    space/whitespace 272..273 " "
+    text/name 273..274 "M"
+    text/dot 274..275 "."
+    text/name 275..276 "T"
+    space/whitespace 276..277 " "
+    text/decimal 277..278 "3"
+    space/newline 278..279 "\n"
+    text/name 279..280 "u"
+    space/whitespace 280..281 " "
+    text/equals 281..282 "="
+    space/whitespace 282..283 " "
+    text/name 283..285 "mk"
+    space/newline 285..286 "\n"
+concrete
+  module_header
+    name/ident 120..141
+  open_import anchor 148..152
+    module/ident 160..176
+    using
+      name 184..187
+  module anchor 190..196
+    name/ident 197..198
+    binding explicit
+      name 200..201
+      type/ident 204..207
+    data anchor 217..221
+      name 222..223
+      type/ident 226..229
+      constructors
+        signature explicit anchor 240..242
+          name 240..242
+          type/ident 245..246
+  open anchor 248..252
+    module/ident 253..254
+    argument/literal 255..256
+    using
+      name 264..266
+  signature explicit anchor 269..270
+    name 269..270
+    type/raw_app 273..278
+      argument/ident 273..276
+      argument/literal 277..278
+  clause anchor 279..280
+    lhs/ident 279..280
+    rhs/ident 283..285

@@ -1,0 +1,3 @@
+== features/ch10_letandwhere/ex04_letbound_recordtype_match.agda
+exit 1
+features/ch10_letandwhere/ex04_letbound_recordtype_match.agda:1:1: native: expected a top-level main

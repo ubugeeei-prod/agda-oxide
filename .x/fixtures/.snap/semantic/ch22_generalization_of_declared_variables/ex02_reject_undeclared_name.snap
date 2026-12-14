@@ -1,0 +1,3 @@
+== features/ch22_generalization_of_declared_variables/ex02_reject_undeclared_name.agda
+exit 1
+features/ch22_generalization_of_declared_variables/ex02_reject_undeclared_name.agda:13:19: typing: not in scope: k

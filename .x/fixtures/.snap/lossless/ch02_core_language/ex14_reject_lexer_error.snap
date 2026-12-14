@@ -1,0 +1,27 @@
+== features/ch02_core_language/ex14_reject_lexer_error.agda
+exit 1
+agx-ir lossless v1
+tree
+  root 0..227
+    comment/line_comment 0..31 "-- feature: core_language/lexer"
+    space/newline 31..32 "\n"
+    comment/line_comment 32..49 "-- expect: reject"
+    space/newline 49..50 "\n"
+    comment/line_comment 50..82 "-- agda-error: Unterminated '{-'"
+    space/newline 82..83 "\n"
+    text/keyword 83..89 "module"
+    space/whitespace 89..90 " "
+    text/name 90..108 "ch02_core_language"
+    text/dot 108..109 "."
+    text/name 109..132 "ex14_reject_lexer_error"
+    space/whitespace 132..133 " "
+    text/keyword 133..138 "where"
+    space/newline 138..139 "\n"
+    space/newline 139..140 "\n"
+    comment/line_comment 140..198 "-- The lexer rejects a block comment that is never closed."
+    space/newline 198..199 "\n"
+    space/newline 199..200 "\n"
+    comment/block_comment 200..227 "{- this comment never ends\n"
+lexical unterminated_comment 200..227
+concrete unavailable
+features/ch02_core_language/ex14_reject_lexer_error.agda:8:1: lexical: unterminated block comment

@@ -1,0 +1,41 @@
+== features/ch31_prop/ex18_needs_flag.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..255
+    comment/line_comment 0..23 "-- feature: prop/option"
+    space/newline 23..24 "\n"
+    comment/line_comment 24..41 "-- expect: reject"
+    space/newline 41..42 "\n"
+    comment/line_comment 42..70 "-- agda-error: Not in scope:"
+    space/newline 70..71 "\n"
+    comment/line_comment 71..143 "-- `Prop` is only in scope with the --prop option; without it, Agda only"
+    space/newline 143..144 "\n"
+    comment/line_comment 144..192 "-- suggests the qualified `Agda.Primitive.Prop`."
+    space/newline 192..193 "\n"
+    text/keyword 193..199 "module"
+    space/whitespace 199..200 " "
+    text/name 200..209 "ch31_prop"
+    text/dot 209..210 "."
+    text/name 210..225 "ex18_needs_flag"
+    space/whitespace 225..226 " "
+    text/keyword 226..231 "where"
+    space/newline 231..232 "\n"
+    space/newline 232..233 "\n"
+    text/keyword 233..237 "data"
+    space/whitespace 237..238 " "
+    text/name 238..241 "\xe2\x8a\xa5"
+    space/whitespace 241..242 " "
+    text/colon 242..243 ":"
+    space/whitespace 243..244 " "
+    text/name 244..248 "Prop"
+    space/whitespace 248..249 " "
+    text/keyword 249..254 "where"
+    space/newline 254..255 "\n"
+concrete
+  module_header
+    name/ident 200..225
+  data anchor 233..237
+    name 238..241
+    type/ident 244..248
+    constructors

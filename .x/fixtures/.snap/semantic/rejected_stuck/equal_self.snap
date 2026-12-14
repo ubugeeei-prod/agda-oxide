@@ -1,0 +1,3 @@
+== rejected/stuck/equal_self.agda
+exit 1
+rejected/stuck/equal_self.agda:10:11: typing: (n == n) ≡ (n == n) !=< (n == n) ≡ true

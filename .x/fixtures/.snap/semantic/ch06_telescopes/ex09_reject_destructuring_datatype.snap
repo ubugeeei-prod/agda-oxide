@@ -1,0 +1,3 @@
+== features/ch06_telescopes/ex09_reject_destructuring_datatype.agda
+exit 1
+features/ch06_telescopes/ex09_reject_destructuring_datatype.agda:15:14: typing: a pattern binder needs the constructor of a record with eta

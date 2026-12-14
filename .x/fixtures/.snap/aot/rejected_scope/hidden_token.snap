@@ -1,0 +1,3 @@
+== rejected/scope/hidden_token.agda
+exit 1
+rejected/scope/hidden_token.agda:11:5: typing: only constructor signatures can appear in a datatype

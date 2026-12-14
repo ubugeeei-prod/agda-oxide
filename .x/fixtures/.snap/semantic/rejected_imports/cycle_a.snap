@@ -1,0 +1,3 @@
+== rejected/imports/cycle_a.agda
+exit 1
+rejected/imports/cycle_b.agda:4:1: typing: cyclic module dependency through cycle_a

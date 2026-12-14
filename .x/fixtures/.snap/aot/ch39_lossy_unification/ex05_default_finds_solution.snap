@@ -1,0 +1,3 @@
+== features/ch39_lossy_unification/ex05_default_finds_solution.agda
+exit 1
+features/ch39_lossy_unification/ex05_default_finds_solution.agda:1:1: native: expected a top-level main

@@ -1,0 +1,102 @@
+== features/ch29_sort_system/ex12_level_universe_sort.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..428
+    comment/pragma 0..32 "{-# OPTIONS --level-universe #-}"
+    space/newline 32..33 "\n"
+    comment/line_comment 33..70 "-- feature: sort_system/special_sorts"
+    space/newline 70..71 "\n"
+    comment/line_comment 71..88 "-- expect: accept"
+    space/newline 88..89 "\n"
+    comment/line_comment 89..161 "-- With --level-universe, `Level : LevelUniv`, and `LevelUniv : Set\xe2\x82\x81`;"
+    space/newline 161..162 "\n"
+    comment/line_comment 162..216 "-- a function from levels into `Set` lands in `Set\xcf\x89`."
+    space/newline 216..217 "\n"
+    text/keyword 217..223 "module"
+    space/whitespace 223..224 " "
+    text/name 224..240 "ch29_sort_system"
+    text/dot 240..241 "."
+    text/name 241..265 "ex12_level_universe_sort"
+    space/whitespace 265..266 " "
+    text/keyword 266..271 "where"
+    space/newline 271..272 "\n"
+    space/newline 272..273 "\n"
+    text/keyword 273..277 "open"
+    space/whitespace 277..278 " "
+    text/keyword 278..284 "import"
+    space/whitespace 284..285 " "
+    text/name 285..289 "Agda"
+    text/dot 289..290 "."
+    text/name 290..299 "Primitive"
+    space/newline 299..300 "\n"
+    space/newline 300..301 "\n"
+    text/name 301..306 "level"
+    space/whitespace 306..307 " "
+    text/colon 307..308 ":"
+    space/whitespace 308..309 " "
+    text/name 309..318 "LevelUniv"
+    space/newline 318..319 "\n"
+    text/name 319..324 "level"
+    space/whitespace 324..325 " "
+    text/equals 325..326 "="
+    space/whitespace 326..327 " "
+    text/name 327..332 "Level"
+    space/newline 332..333 "\n"
+    space/newline 333..334 "\n"
+    text/name 334..348 "level-universe"
+    space/whitespace 348..349 " "
+    text/colon 349..350 ":"
+    space/whitespace 350..351 " "
+    text/name 351..357 "Set\xe2\x82\x81"
+    space/newline 357..358 "\n"
+    text/name 358..372 "level-universe"
+    space/whitespace 372..373 " "
+    text/equals 373..374 "="
+    space/whitespace 374..375 " "
+    text/name 375..384 "LevelUniv"
+    space/newline 384..385 "\n"
+    space/newline 385..386 "\n"
+    text/name 386..394 "families"
+    space/whitespace 394..395 " "
+    text/colon 395..396 ":"
+    space/whitespace 396..397 " "
+    text/name 397..402 "Set\xcf\x89"
+    space/newline 402..403 "\n"
+    text/name 403..411 "families"
+    space/whitespace 411..412 " "
+    text/equals 412..413 "="
+    space/whitespace 413..414 " "
+    text/name 414..419 "Level"
+    space/whitespace 419..420 " "
+    text/arrow 420..423 "\xe2\x86\x92"
+    space/whitespace 423..424 " "
+    text/name 424..427 "Set"
+    space/newline 427..428 "\n"
+concrete
+  preamble
+    pragma anchor 0..32
+  module_header
+    name/ident 224..265
+  open_import anchor 273..277
+    module/ident 285..299
+  signature explicit anchor 301..306
+    name 301..306
+    type/ident 309..318
+  clause anchor 319..324
+    lhs/ident 319..324
+    rhs/ident 327..332
+  signature explicit anchor 334..348
+    name 334..348
+    type/ident 351..357
+  clause anchor 358..372
+    lhs/ident 358..372
+    rhs/ident 375..384
+  signature explicit anchor 386..394
+    name 386..394
+    type/ident 397..402
+  clause anchor 403..411
+    lhs/ident 403..411
+    rhs/arrow 414..427
+      domain/ident 414..419
+      codomain/ident 424..427

@@ -1,0 +1,155 @@
+== rejected/instances/unnamed_arrow_domain.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..496
+    comment/line_comment 0..68 "-- Pinned Agda 2.8.0 rejects this module with [InstanceNoCandidate]:"
+    space/newline 68..69 "\n"
+    comment/line_comment 69..115 "-- No instance of type C A was found in scope."
+    space/newline 115..116 "\n"
+    space/newline 116..117 "\n"
+    comment/pragma 117..144 "{-# OPTIONS --without-K #-}"
+    space/newline 144..145 "\n"
+    space/newline 145..146 "\n"
+    text/keyword 146..152 "module"
+    space/whitespace 152..153 " "
+    text/name 153..173 "unnamed_arrow_domain"
+    space/whitespace 173..174 " "
+    text/keyword 174..179 "where"
+    space/newline 179..180 "\n"
+    space/newline 180..181 "\n"
+    comment/line_comment 181..255 "-- Agda checks the non-dependent function type [{{C A}} \xe2\x86\x92 B] without its"
+    space/newline 255..256 "\n"
+    comment/line_comment 256..327 "-- domain in the context, so the domain is no candidate in [B]. Written"
+    space/newline 327..328 "\n"
+    comment/line_comment 328..376 "-- [{{_ : C A}} \xe2\x86\x92 B], the binder would be one."
+    space/newline 376..377 "\n"
+    space/newline 377..378 "\n"
+    text/keyword 378..387 "postulate"
+    space/newline 387..388 "\n"
+    space/whitespace 388..390 "  "
+    text/name 390..391 "C"
+    space/whitespace 391..392 " "
+    text/colon 392..393 ":"
+    space/whitespace 393..394 " "
+    text/name 394..397 "Set"
+    space/whitespace 397..398 " "
+    text/arrow 398..401 "\xe2\x86\x92"
+    space/whitespace 401..402 " "
+    text/name 402..405 "Set"
+    space/newline 405..406 "\n"
+    space/whitespace 406..408 "  "
+    text/name 408..409 "m"
+    space/whitespace 409..410 " "
+    text/colon 410..411 ":"
+    space/whitespace 411..412 " "
+    text/left_brace 412..413 "{"
+    text/name 413..414 "A"
+    space/whitespace 414..415 " "
+    text/colon 415..416 ":"
+    space/whitespace 416..417 " "
+    text/name 417..420 "Set"
+    text/right_brace 420..421 "}"
+    space/whitespace 421..422 " "
+    text/left_brace 422..423 "{"
+    text/left_brace 423..424 "{"
+    text/underscore 424..425 "_"
+    space/whitespace 425..426 " "
+    text/colon 426..427 ":"
+    space/whitespace 427..428 " "
+    text/name 428..429 "C"
+    space/whitespace 429..430 " "
+    text/name 430..431 "A"
+    text/right_brace 431..432 "}"
+    text/right_brace 432..433 "}"
+    space/whitespace 433..434 " "
+    text/arrow 434..437 "\xe2\x86\x92"
+    space/whitespace 437..438 " "
+    text/name 438..439 "A"
+    space/whitespace 439..440 " "
+    text/arrow 440..443 "\xe2\x86\x92"
+    space/whitespace 443..444 " "
+    text/name 444..447 "Set"
+    space/newline 447..448 "\n"
+    space/whitespace 448..450 "  "
+    text/name 450..451 "q"
+    space/whitespace 451..452 " "
+    text/colon 452..453 ":"
+    space/whitespace 453..454 " "
+    text/left_brace 454..455 "{"
+    text/name 455..456 "A"
+    space/whitespace 456..457 " "
+    text/colon 457..458 ":"
+    space/whitespace 458..459 " "
+    text/name 459..462 "Set"
+    text/right_brace 462..463 "}"
+    space/whitespace 463..464 " "
+    text/arrow 464..467 "\xe2\x86\x92"
+    space/whitespace 467..468 " "
+    text/left_brace 468..469 "{"
+    text/left_brace 469..470 "{"
+    text/name 470..471 "C"
+    space/whitespace 471..472 " "
+    text/name 472..473 "A"
+    text/right_brace 473..474 "}"
+    text/right_brace 474..475 "}"
+    space/whitespace 475..476 " "
+    text/arrow 476..479 "\xe2\x86\x92"
+    space/whitespace 479..480 " "
+    text/left_paren 480..481 "("
+    text/name 481..482 "x"
+    space/whitespace 482..483 " "
+    text/colon 483..484 ":"
+    space/whitespace 484..485 " "
+    text/name 485..486 "A"
+    text/right_paren 486..487 ")"
+    space/whitespace 487..488 " "
+    text/arrow 488..491 "\xe2\x86\x92"
+    space/whitespace 491..492 " "
+    text/name 492..493 "m"
+    space/whitespace 493..494 " "
+    text/name 494..495 "x"
+    space/newline 495..496 "\n"
+concrete
+  preamble
+    pragma anchor 117..144
+  module_header
+    name/ident 153..173
+  block postulate anchor 378..387
+    signature explicit anchor 390..391
+      name 390..391
+      type/arrow 394..405
+        domain/ident 394..397
+        codomain/ident 402..405
+    signature explicit anchor 408..409
+      name 408..409
+      type/pi 412..447
+        binding implicit
+          name 413..414
+          type/ident 417..420
+        binding instance
+          name 424..425
+          type/raw_app 428..431
+            argument/ident 428..429
+            argument/ident 430..431
+        body/arrow 438..447
+          domain/ident 438..439
+          codomain/ident 444..447
+    signature explicit anchor 450..451
+      name 450..451
+      type/pi 454..495
+        binding implicit
+          name 455..456
+          type/ident 459..462
+        body/arrow 468..495
+          domain/double_braces 468..475
+            body/raw_app 470..473
+              argument/ident 470..471
+              argument/ident 472..473
+          codomain/pi 480..495
+            binding explicit
+              name 481..482
+              type/ident 485..486
+            body/raw_app 492..495
+              argument/ident 492..493
+              argument/ident 494..495

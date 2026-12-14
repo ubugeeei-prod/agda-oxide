@@ -1,0 +1,154 @@
+== features/ch15_syntaxdeclarations/ex08_implicit_hole.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..490
+    comment/line_comment 0..50 "-- feature: syntax_declarations/implicit_arguments"
+    space/newline 50..51 "\n"
+    comment/line_comment 51..68 "-- expect: accept"
+    space/newline 68..69 "\n"
+    comment/line_comment 69..146 "-- note: adapted from the Agda user manual (syntax-declarations), MIT license"
+    space/newline 146..147 "\n"
+    text/keyword 147..153 "module"
+    space/whitespace 153..154 " "
+    text/name 154..177 "ch15_syntaxdeclarations"
+    text/dot 177..178 "."
+    text/name 178..196 "ex08_implicit_hole"
+    space/whitespace 196..197 " "
+    text/keyword 197..202 "where"
+    space/newline 202..203 "\n"
+    space/newline 203..204 "\n"
+    comment/line_comment 204..277 "-- A syntax declaration may mention an implicit argument, here making the"
+    space/newline 277..278 "\n"
+    comment/line_comment 278..315 "-- type of `id` visible as `x \xe2\x88\x88 A`."
+    space/newline 315..316 "\n"
+    space/newline 316..317 "\n"
+    text/keyword 317..321 "open"
+    space/whitespace 321..322 " "
+    text/keyword 322..328 "import"
+    space/whitespace 328..329 " "
+    text/name 329..333 "Agda"
+    text/dot 333..334 "."
+    text/name 334..341 "Builtin"
+    text/dot 341..342 "."
+    text/name 342..345 "Nat"
+    space/newline 345..346 "\n"
+    text/keyword 346..350 "open"
+    space/whitespace 350..351 " "
+    text/keyword 351..357 "import"
+    space/whitespace 357..358 " "
+    text/name 358..362 "Agda"
+    text/dot 362..363 "."
+    text/name 363..370 "Builtin"
+    text/dot 370..371 "."
+    text/name 371..379 "Equality"
+    space/newline 379..380 "\n"
+    space/newline 380..381 "\n"
+    text/name 381..383 "id"
+    space/whitespace 383..384 " "
+    text/colon 384..385 ":"
+    space/whitespace 385..386 " "
+    text/left_brace 386..387 "{"
+    text/name 387..388 "A"
+    space/whitespace 388..389 " "
+    text/colon 389..390 ":"
+    space/whitespace 390..391 " "
+    text/name 391..394 "Set"
+    text/right_brace 394..395 "}"
+    space/whitespace 395..396 " "
+    text/arrow 396..399 "\xe2\x86\x92"
+    space/whitespace 399..400 " "
+    text/name 400..401 "A"
+    space/whitespace 401..402 " "
+    text/arrow 402..405 "\xe2\x86\x92"
+    space/whitespace 405..406 " "
+    text/name 406..407 "A"
+    space/newline 407..408 "\n"
+    text/name 408..410 "id"
+    space/whitespace 410..411 " "
+    text/name 411..412 "x"
+    space/whitespace 412..413 " "
+    text/equals 413..414 "="
+    space/whitespace 414..415 " "
+    text/name 415..416 "x"
+    space/newline 416..417 "\n"
+    space/newline 417..418 "\n"
+    text/keyword 418..424 "syntax"
+    space/whitespace 424..425 " "
+    text/name 425..427 "id"
+    space/whitespace 427..428 " "
+    text/left_brace 428..429 "{"
+    text/name 429..430 "A"
+    text/right_brace 430..431 "}"
+    space/whitespace 431..432 " "
+    text/name 432..433 "x"
+    space/whitespace 433..434 " "
+    text/equals 434..435 "="
+    space/whitespace 435..436 " "
+    text/name 436..437 "x"
+    space/whitespace 437..438 " "
+    text/name 438..441 "\xe2\x88\x88"
+    space/whitespace 441..442 " "
+    text/name 442..443 "A"
+    space/newline 443..444 "\n"
+    space/newline 444..445 "\n"
+    text/name 445..454 "annotated"
+    space/whitespace 454..455 " "
+    text/colon 455..456 ":"
+    space/whitespace 456..457 " "
+    text/decimal 457..458 "3"
+    space/whitespace 458..459 " "
+    text/name 459..462 "\xe2\x88\x88"
+    space/whitespace 462..463 " "
+    text/name 463..466 "Nat"
+    space/whitespace 466..467 " "
+    text/name 467..470 "\xe2\x89\xa1"
+    space/whitespace 470..471 " "
+    text/decimal 471..472 "3"
+    space/newline 472..473 "\n"
+    text/name 473..482 "annotated"
+    space/whitespace 482..483 " "
+    text/equals 483..484 "="
+    space/whitespace 484..485 " "
+    text/name 485..489 "refl"
+    space/newline 489..490 "\n"
+concrete
+  module_header
+    name/ident 154..196
+  open_import anchor 317..321
+    module/ident 329..345
+  open_import anchor 346..350
+    module/ident 358..379
+  signature explicit anchor 381..383
+    name 381..383
+    type/pi 386..407
+      binding implicit
+        name 387..388
+        type/ident 391..394
+      body/arrow 400..407
+        domain/ident 400..401
+        codomain/ident 406..407
+  clause anchor 408..410
+    lhs/raw_app 408..412
+      argument/ident 408..410
+      argument/ident 411..412
+    rhs/ident 415..416
+  syntax anchor 418..424
+    name 425..427
+    syntax_argument implicit
+    hole 429..430
+    hole 432..433
+    notation 436..437
+    notation 438..441
+    notation 442..443
+  signature explicit anchor 445..454
+    name 445..454
+    type/raw_app 457..472
+      argument/literal 457..458
+      argument/ident 459..462
+      argument/ident 463..466
+      argument/ident 467..470
+      argument/literal 471..472
+  clause anchor 473..482
+    lhs/ident 473..482
+    rhs/ident 485..489

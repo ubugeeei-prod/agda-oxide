@@ -1,0 +1,151 @@
+== features/ch09_recordtypes/ex13_unknown_fieldname_warning.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..514
+    comment/line_comment 0..50 "-- feature: recordtypes/constructing record values"
+    space/newline 50..51 "\n"
+    comment/line_comment 51..68 "-- expect: accept"
+    space/newline 68..69 "\n"
+    comment/line_comment 69..156 "-- note: Agda 2.8.0 reports the TooManyFields warning and ignores the extra assignment."
+    space/newline 156..157 "\n"
+    text/keyword 157..163 "module"
+    space/whitespace 163..164 " "
+    text/name 164..180 "ch09_recordtypes"
+    text/dot 180..181 "."
+    text/name 181..211 "ex13_unknown_fieldname_warning"
+    space/whitespace 211..212 " "
+    text/keyword 212..217 "where"
+    space/newline 217..218 "\n"
+    space/newline 218..219 "\n"
+    comment/line_comment 219..291 "-- A record expression should only mention fields of the record type; an"
+    space/newline 291..292 "\n"
+    comment/line_comment 292..343 "-- unknown field produces a warning and is dropped."
+    space/newline 343..344 "\n"
+    space/newline 344..345 "\n"
+    text/keyword 345..349 "open"
+    space/whitespace 349..350 " "
+    text/keyword 350..356 "import"
+    space/whitespace 356..357 " "
+    text/name 357..361 "Agda"
+    text/dot 361..362 "."
+    text/name 362..369 "Builtin"
+    text/dot 369..370 "."
+    text/name 370..373 "Nat"
+    space/newline 373..374 "\n"
+    space/newline 374..375 "\n"
+    text/keyword 375..381 "record"
+    space/whitespace 381..382 " "
+    text/name 382..386 "Pair"
+    space/whitespace 386..387 " "
+    text/left_paren 387..388 "("
+    text/name 388..389 "A"
+    space/whitespace 389..390 " "
+    text/name 390..391 "B"
+    space/whitespace 391..392 " "
+    text/colon 392..393 ":"
+    space/whitespace 393..394 " "
+    text/name 394..397 "Set"
+    text/right_paren 397..398 ")"
+    space/whitespace 398..399 " "
+    text/colon 399..400 ":"
+    space/whitespace 400..401 " "
+    text/name 401..404 "Set"
+    space/whitespace 404..405 " "
+    text/keyword 405..410 "where"
+    space/newline 410..411 "\n"
+    space/whitespace 411..413 "  "
+    text/keyword 413..418 "field"
+    space/newline 418..419 "\n"
+    space/whitespace 419..423 "    "
+    text/name 423..426 "fst"
+    space/whitespace 426..427 " "
+    text/colon 427..428 ":"
+    space/whitespace 428..429 " "
+    text/name 429..430 "A"
+    space/newline 430..431 "\n"
+    space/whitespace 431..435 "    "
+    text/name 435..438 "snd"
+    space/whitespace 438..439 " "
+    text/colon 439..440 ":"
+    space/whitespace 440..441 " "
+    text/name 441..442 "B"
+    space/newline 442..443 "\n"
+    space/newline 443..444 "\n"
+    text/name 444..449 "extra"
+    space/whitespace 449..450 " "
+    text/colon 450..451 ":"
+    space/whitespace 451..452 " "
+    text/name 452..456 "Pair"
+    space/whitespace 456..457 " "
+    text/name 457..460 "Nat"
+    space/whitespace 460..461 " "
+    text/name 461..464 "Nat"
+    space/newline 464..465 "\n"
+    text/name 465..470 "extra"
+    space/whitespace 470..471 " "
+    text/equals 471..472 "="
+    space/whitespace 472..473 " "
+    text/keyword 473..479 "record"
+    space/whitespace 479..480 " "
+    text/left_brace 480..481 "{"
+    space/whitespace 481..482 " "
+    text/name 482..485 "fst"
+    space/whitespace 485..486 " "
+    text/equals 486..487 "="
+    space/whitespace 487..488 " "
+    text/decimal 488..489 "1"
+    space/whitespace 489..490 " "
+    text/semicolon 490..491 ";"
+    space/whitespace 491..492 " "
+    text/name 492..495 "snd"
+    space/whitespace 495..496 " "
+    text/equals 496..497 "="
+    space/whitespace 497..498 " "
+    text/decimal 498..499 "2"
+    space/whitespace 499..500 " "
+    text/semicolon 500..501 ";"
+    space/whitespace 501..502 " "
+    text/name 502..507 "third"
+    space/whitespace 507..508 " "
+    text/equals 508..509 "="
+    space/whitespace 509..510 " "
+    text/decimal 510..511 "3"
+    space/whitespace 511..512 " "
+    text/right_brace 512..513 "}"
+    space/newline 513..514 "\n"
+concrete
+  module_header
+    name/ident 164..211
+  open_import anchor 345..349
+    module/ident 357..373
+  record anchor 375..381
+    name 382..386
+    binding explicit
+      name 388..389
+      name 390..391
+      type/ident 394..397
+    type/ident 401..404
+    record_body
+      block field anchor 413..418
+        signature explicit anchor 423..426
+          name 423..426
+          type/ident 429..430
+        signature explicit anchor 435..438
+          name 435..438
+          type/ident 441..442
+  signature explicit anchor 444..449
+    name 444..449
+    type/raw_app 452..464
+      argument/ident 452..456
+      argument/ident 457..460
+      argument/ident 461..464
+  clause anchor 465..470
+    lhs/ident 465..470
+    rhs/record_expr 473..513
+      field 482..485
+        value/literal 488..489
+      field 492..495
+        value/literal 498..499
+      field 502..507
+        value/literal 510..511

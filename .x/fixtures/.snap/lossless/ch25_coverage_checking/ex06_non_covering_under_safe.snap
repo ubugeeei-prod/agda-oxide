@@ -1,0 +1,96 @@
+== features/ch25_coverage_checking/ex06_non_covering_under_safe.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..374
+    comment/pragma 0..22 "{-# OPTIONS --safe #-}"
+    space/newline 22..23 "\n"
+    comment/line_comment 23..72 "-- feature: coverage_checking/non_covering_pragma"
+    space/newline 72..73 "\n"
+    comment/line_comment 73..90 "-- expect: reject"
+    space/newline 90..91 "\n"
+    comment/line_comment 91..152 "-- agda-error: Cannot use NON_COVERING pragma with safe flag."
+    space/newline 152..153 "\n"
+    comment/line_comment 153..201 "-- NON_COVERING is unsafe, so --safe forbids it."
+    space/newline 201..202 "\n"
+    text/keyword 202..208 "module"
+    space/whitespace 208..209 " "
+    text/name 209..231 "ch25_coverage_checking"
+    text/dot 231..232 "."
+    text/name 232..260 "ex06_non_covering_under_safe"
+    space/whitespace 260..261 " "
+    text/keyword 261..266 "where"
+    space/newline 266..267 "\n"
+    space/newline 267..268 "\n"
+    text/keyword 268..272 "data"
+    space/whitespace 272..273 " "
+    text/name 273..276 "\xe2\x8a\xa5"
+    space/whitespace 276..277 " "
+    text/colon 277..278 ":"
+    space/whitespace 278..279 " "
+    text/name 279..282 "Set"
+    space/whitespace 282..283 " "
+    text/keyword 283..288 "where"
+    space/newline 288..289 "\n"
+    space/newline 289..290 "\n"
+    text/keyword 290..294 "data"
+    space/whitespace 294..295 " "
+    text/name 295..299 "Unit"
+    space/whitespace 299..300 " "
+    text/colon 300..301 ":"
+    space/whitespace 301..302 " "
+    text/name 302..305 "Set"
+    space/whitespace 305..306 " "
+    text/keyword 306..311 "where"
+    space/newline 311..312 "\n"
+    space/whitespace 312..314 "  "
+    text/name 314..318 "unit"
+    space/whitespace 318..319 " "
+    text/colon 319..320 ":"
+    space/whitespace 320..321 " "
+    text/name 321..325 "Unit"
+    space/newline 325..326 "\n"
+    space/newline 326..327 "\n"
+    comment/pragma 327..347 "{-# NON_COVERING #-}"
+    space/newline 347..348 "\n"
+    text/name 348..351 "bad"
+    space/whitespace 351..352 " "
+    text/colon 352..353 ":"
+    space/whitespace 353..354 " "
+    text/name 354..358 "Unit"
+    space/whitespace 358..359 " "
+    text/arrow 359..362 "\xe2\x86\x92"
+    space/whitespace 362..363 " "
+    text/name 363..366 "\xe2\x8a\xa5"
+    space/newline 366..367 "\n"
+    text/name 367..370 "bad"
+    space/whitespace 370..371 " "
+    text/left_paren 371..372 "("
+    text/right_paren 372..373 ")"
+    space/newline 373..374 "\n"
+concrete
+  preamble
+    pragma anchor 0..22
+  module_header
+    name/ident 209..260
+  data anchor 268..272
+    name 273..276
+    type/ident 279..282
+    constructors
+  data anchor 290..294
+    name 295..299
+    type/ident 302..305
+    constructors
+      signature explicit anchor 314..318
+        name 314..318
+        type/ident 321..325
+  pragma anchor 327..347
+  signature explicit anchor 348..351
+    name 348..351
+    type/arrow 354..366
+      domain/ident 354..358
+      codomain/ident 363..366
+  clause anchor 367..370
+    lhs/raw_app 367..373
+      argument/ident 367..370
+      argument/absurd 371..373

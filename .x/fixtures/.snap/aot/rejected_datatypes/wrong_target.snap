@@ -1,0 +1,3 @@
+== rejected/datatypes/wrong_target.agda
+exit 1
+rejected/datatypes/wrong_target.agda:10:7: typing: a constructor must build D, not Bool

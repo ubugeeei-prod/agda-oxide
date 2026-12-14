@@ -1,0 +1,304 @@
+== features/ch13_modulesystem/ex21_fixity_change_on_rename.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..653
+    comment/line_comment 0..40 "-- feature: module_system/name_modifiers"
+    space/newline 40..41 "\n"
+    comment/line_comment 41..58 "-- expect: accept"
+    space/newline 58..59 "\n"
+    comment/line_comment 59..130 "-- note: adapted from the Agda user manual (module-system), MIT license"
+    space/newline 130..131 "\n"
+    text/keyword 131..137 "module"
+    space/whitespace 137..138 " "
+    text/name 138..155 "ch13_modulesystem"
+    text/dot 155..156 "."
+    text/name 156..184 "ex21_fixity_change_on_rename"
+    space/whitespace 184..185 " "
+    text/keyword 185..190 "where"
+    space/newline 190..191 "\n"
+    space/newline 191..192 "\n"
+    comment/line_comment 192..262 "-- A renaming can assign a new fixity: `_&_` (infixr 10) becomes `_+_`"
+    space/newline 262..263 "\n"
+    comment/line_comment 263..304 "-- (infixl 8), and `_^_` gains infixl 10."
+    space/newline 304..305 "\n"
+    space/newline 305..306 "\n"
+    text/keyword 306..310 "open"
+    space/whitespace 310..311 " "
+    text/keyword 311..317 "import"
+    space/whitespace 317..318 " "
+    text/name 318..322 "Agda"
+    text/dot 322..323 "."
+    text/name 323..330 "Builtin"
+    text/dot 330..331 "."
+    text/name 331..339 "Equality"
+    space/newline 339..340 "\n"
+    space/newline 340..341 "\n"
+    text/keyword 341..347 "module"
+    space/whitespace 347..348 " "
+    text/name 348..356 "ArithFoo"
+    space/whitespace 356..357 " "
+    text/keyword 357..362 "where"
+    space/newline 362..363 "\n"
+    space/whitespace 363..365 "  "
+    text/keyword 365..374 "postulate"
+    space/newline 374..375 "\n"
+    space/whitespace 375..379 "    "
+    text/name 379..380 "A"
+    space/whitespace 380..381 " "
+    text/colon 381..382 ":"
+    space/whitespace 382..383 " "
+    text/name 383..386 "Set"
+    space/newline 386..387 "\n"
+    space/whitespace 387..391 "    "
+    text/name 391..394 "_&_"
+    space/whitespace 394..395 " "
+    text/name 395..398 "_^_"
+    space/whitespace 398..399 " "
+    text/colon 399..400 ":"
+    space/whitespace 400..401 " "
+    text/name 401..402 "A"
+    space/whitespace 402..403 " "
+    text/arrow 403..406 "\xe2\x86\x92"
+    space/whitespace 406..407 " "
+    text/name 407..408 "A"
+    space/whitespace 408..409 " "
+    text/arrow 409..412 "\xe2\x86\x92"
+    space/whitespace 412..413 " "
+    text/name 413..414 "A"
+    space/newline 414..415 "\n"
+    space/whitespace 415..417 "  "
+    text/keyword 417..423 "infixr"
+    space/whitespace 423..424 " "
+    text/decimal 424..426 "10"
+    space/whitespace 426..427 " "
+    text/name 427..430 "_&_"
+    space/newline 430..431 "\n"
+    space/newline 431..432 "\n"
+    text/keyword 432..436 "open"
+    space/whitespace 436..437 " "
+    text/name 437..445 "ArithFoo"
+    space/whitespace 445..446 " "
+    text/keyword 446..454 "renaming"
+    space/whitespace 454..455 " "
+    text/left_paren 455..456 "("
+    text/name 456..459 "_&_"
+    space/whitespace 459..460 " "
+    text/name 460..462 "to"
+    space/whitespace 462..463 " "
+    text/keyword 463..469 "infixl"
+    space/whitespace 469..470 " "
+    text/decimal 470..471 "8"
+    space/whitespace 471..472 " "
+    text/name 472..475 "_+_"
+    text/semicolon 475..476 ";"
+    space/whitespace 476..477 " "
+    text/name 477..480 "_^_"
+    space/whitespace 480..481 " "
+    text/name 481..483 "to"
+    space/whitespace 483..484 " "
+    text/keyword 484..490 "infixl"
+    space/whitespace 490..491 " "
+    text/decimal 491..493 "10"
+    space/whitespace 493..494 " "
+    text/name 494..497 "_^_"
+    text/right_paren 497..498 ")"
+    space/newline 498..499 "\n"
+    space/newline 499..500 "\n"
+    text/name 500..510 "leftNested"
+    space/whitespace 510..511 " "
+    text/colon 511..512 ":"
+    space/whitespace 512..513 " "
+    text/left_paren 513..514 "("
+    text/name 514..515 "a"
+    space/whitespace 515..516 " "
+    text/name 516..517 "b"
+    space/whitespace 517..518 " "
+    text/name 518..519 "c"
+    space/whitespace 519..520 " "
+    text/colon 520..521 ":"
+    space/whitespace 521..522 " "
+    text/name 522..523 "A"
+    text/right_paren 523..524 ")"
+    space/whitespace 524..525 " "
+    text/arrow 525..528 "\xe2\x86\x92"
+    space/whitespace 528..529 " "
+    text/name 529..530 "a"
+    space/whitespace 530..531 " "
+    text/name 531..532 "+"
+    space/whitespace 532..533 " "
+    text/name 533..534 "b"
+    space/whitespace 534..535 " "
+    text/name 535..536 "+"
+    space/whitespace 536..537 " "
+    text/name 537..538 "c"
+    space/whitespace 538..539 " "
+    text/name 539..542 "\xe2\x89\xa1"
+    space/whitespace 542..543 " "
+    text/left_paren 543..544 "("
+    text/name 544..545 "a"
+    space/whitespace 545..546 " "
+    text/name 546..547 "+"
+    space/whitespace 547..548 " "
+    text/name 548..549 "b"
+    text/right_paren 549..550 ")"
+    space/whitespace 550..551 " "
+    text/name 551..552 "+"
+    space/whitespace 552..553 " "
+    text/name 553..554 "c"
+    space/newline 554..555 "\n"
+    text/name 555..565 "leftNested"
+    space/whitespace 565..566 " "
+    text/name 566..567 "a"
+    space/whitespace 567..568 " "
+    text/name 568..569 "b"
+    space/whitespace 569..570 " "
+    text/name 570..571 "c"
+    space/whitespace 571..572 " "
+    text/equals 572..573 "="
+    space/whitespace 573..574 " "
+    text/name 574..578 "refl"
+    space/newline 578..579 "\n"
+    space/newline 579..580 "\n"
+    text/name 580..587 "tighter"
+    space/whitespace 587..588 " "
+    text/colon 588..589 ":"
+    space/whitespace 589..590 " "
+    text/left_paren 590..591 "("
+    text/name 591..592 "a"
+    space/whitespace 592..593 " "
+    text/name 593..594 "b"
+    space/whitespace 594..595 " "
+    text/name 595..596 "c"
+    space/whitespace 596..597 " "
+    text/colon 597..598 ":"
+    space/whitespace 598..599 " "
+    text/name 599..600 "A"
+    text/right_paren 600..601 ")"
+    space/whitespace 601..602 " "
+    text/arrow 602..605 "\xe2\x86\x92"
+    space/whitespace 605..606 " "
+    text/name 606..607 "a"
+    space/whitespace 607..608 " "
+    text/name 608..609 "+"
+    space/whitespace 609..610 " "
+    text/name 610..611 "b"
+    space/whitespace 611..612 " "
+    text/name 612..613 "^"
+    space/whitespace 613..614 " "
+    text/name 614..615 "c"
+    space/whitespace 615..616 " "
+    text/name 616..619 "\xe2\x89\xa1"
+    space/whitespace 619..620 " "
+    text/name 620..621 "a"
+    space/whitespace 621..622 " "
+    text/name 622..623 "+"
+    space/whitespace 623..624 " "
+    text/left_paren 624..625 "("
+    text/name 625..626 "b"
+    space/whitespace 626..627 " "
+    text/name 627..628 "^"
+    space/whitespace 628..629 " "
+    text/name 629..630 "c"
+    text/right_paren 630..631 ")"
+    space/newline 631..632 "\n"
+    text/name 632..639 "tighter"
+    space/whitespace 639..640 " "
+    text/name 640..641 "a"
+    space/whitespace 641..642 " "
+    text/name 642..643 "b"
+    space/whitespace 643..644 " "
+    text/name 644..645 "c"
+    space/whitespace 645..646 " "
+    text/equals 646..647 "="
+    space/whitespace 647..648 " "
+    text/name 648..652 "refl"
+    space/newline 652..653 "\n"
+concrete
+  module_header
+    name/ident 138..184
+  open_import anchor 306..310
+    module/ident 318..339
+  module anchor 341..347
+    name/ident 348..356
+    block postulate anchor 365..374
+      signature explicit anchor 379..380
+        name 379..380
+        type/ident 383..386
+      signature explicit anchor 391..394
+        name 391..394
+        name 395..398
+        type/arrow 401..414
+          domain/ident 401..402
+          codomain/arrow 407..414
+            domain/ident 407..408
+            codomain/ident 413..414
+    fixity right 10 anchor 417..423
+      name 427..430
+  open anchor 432..436
+    module/ident 437..445
+    renaming
+      from 456..459
+      fixity 8 463..469
+      to 472..475
+      from 477..480
+      fixity 10 484..490
+      to 494..497
+  signature explicit anchor 500..510
+    name 500..510
+    type/pi 513..554
+      binding explicit
+        name 514..515
+        name 516..517
+        name 518..519
+        type/ident 522..523
+      body/raw_app 529..554
+        argument/ident 529..530
+        argument/ident 531..532
+        argument/ident 533..534
+        argument/ident 535..536
+        argument/ident 537..538
+        argument/ident 539..542
+        argument/paren 543..550
+          body/raw_app 544..549
+            argument/ident 544..545
+            argument/ident 546..547
+            argument/ident 548..549
+        argument/ident 551..552
+        argument/ident 553..554
+  clause anchor 555..565
+    lhs/raw_app 555..571
+      argument/ident 555..565
+      argument/ident 566..567
+      argument/ident 568..569
+      argument/ident 570..571
+    rhs/ident 574..578
+  signature explicit anchor 580..587
+    name 580..587
+    type/pi 590..631
+      binding explicit
+        name 591..592
+        name 593..594
+        name 595..596
+        type/ident 599..600
+      body/raw_app 606..631
+        argument/ident 606..607
+        argument/ident 608..609
+        argument/ident 610..611
+        argument/ident 612..613
+        argument/ident 614..615
+        argument/ident 616..619
+        argument/ident 620..621
+        argument/ident 622..623
+        argument/paren 624..631
+          body/raw_app 625..630
+            argument/ident 625..626
+            argument/ident 627..628
+            argument/ident 629..630
+  clause anchor 632..639
+    lhs/raw_app 632..645
+      argument/ident 632..639
+      argument/ident 640..641
+      argument/ident 642..643
+      argument/ident 644..645
+    rhs/ident 648..652

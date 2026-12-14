@@ -1,0 +1,48 @@
+== features/ch17_patternsynonyms/ex01_synonyms_on_both_sides.agda
+exit 0
+agx-ir hir v2
+module ch17_patternsynonyms.ex01_synonyms_on_both_sides [bytes=553, own=5, checked=7]
+
+data @Agda.Builtin.Equality._≡_ : {a : @Level} → {A : Set[%0]} → (x : %0) → (_ : %1) → Set[%3] [params=3, indices=1, eta=false, defined=true] {
+  constructors [#Agda.Builtin.Equality.refl]
+  positive [true, true, false]
+}
+
+ctor #Agda.Builtin.Equality.refl : {a : @Level} → {A : Set[%0]} → {x : %0} → @Agda.Builtin.Equality._≡_ %2 %1 %0 %0 [data=@Agda.Builtin.Equality._≡_, ordinal=0, params=3, fields=0]
+
+data @ch17_patternsynonyms.ex01_synonyms_on_both_sides.Nat : Set[@lzero] [params=0, indices=0, eta=false, defined=true] {
+  constructors [#ch17_patternsynonyms.ex01_synonyms_on_both_sides.zero, #ch17_patternsynonyms.ex01_synonyms_on_both_sides.suc]
+}
+
+ctor #ch17_patternsynonyms.ex01_synonyms_on_both_sides.zero : @ch17_patternsynonyms.ex01_synonyms_on_both_sides.Nat [data=@ch17_patternsynonyms.ex01_synonyms_on_both_sides.Nat, ordinal=0, params=0, fields=0]
+
+ctor #ch17_patternsynonyms.ex01_synonyms_on_both_sides.suc : (_ : @ch17_patternsynonyms.ex01_synonyms_on_both_sides.Nat) → @ch17_patternsynonyms.ex01_synonyms_on_both_sides.Nat [data=@ch17_patternsynonyms.ex01_synonyms_on_both_sides.Nat, ordinal=1, params=0, fields=1]
+
+fn @ch17_patternsynonyms.ex01_synonyms_on_both_sides.f : (_ : @ch17_patternsynonyms.ex01_synonyms_on_both_sides.Nat) → @ch17_patternsynonyms.ex01_synonyms_on_both_sides.Nat {
+  bind
+  split $0 : @ch17_patternsynonyms.ex01_synonyms_on_both_sides.Nat {
+    | #ch17_patternsynonyms.ex01_synonyms_on_both_sides.zero [ordinal=0, fields=0] → {
+      return #ch17_patternsynonyms.ex01_synonyms_on_both_sides.zero
+    }
+    | #ch17_patternsynonyms.ex01_synonyms_on_both_sides.suc [ordinal=1, fields=1] → {
+      bind = %0
+      split $1 : @ch17_patternsynonyms.ex01_synonyms_on_both_sides.Nat {
+        | #ch17_patternsynonyms.ex01_synonyms_on_both_sides.zero [ordinal=0, fields=0] → {
+          return #ch17_patternsynonyms.ex01_synonyms_on_both_sides.suc (#ch17_patternsynonyms.ex01_synonyms_on_both_sides.suc #ch17_patternsynonyms.ex01_synonyms_on_both_sides.zero)
+        }
+        | #ch17_patternsynonyms.ex01_synonyms_on_both_sides.suc [ordinal=1, fields=1] → {
+          bind = %0
+          return %0
+        }
+      }
+    }
+  }
+}
+
+fn @ch17_patternsynonyms.ex01_synonyms_on_both_sides.three : @Agda.Builtin.Equality._≡_ ?0 ?1 (@ch17_patternsynonyms.ex01_synonyms_on_both_sides.f (#ch17_patternsynonyms.ex01_synonyms_on_both_sides.suc (#ch17_patternsynonyms.ex01_synonyms_on_both_sides.suc (#ch17_patternsynonyms.ex01_synonyms_on_both_sides.suc #ch17_patternsynonyms.ex01_synonyms_on_both_sides.zero)))) (#ch17_patternsynonyms.ex01_synonyms_on_both_sides.suc #ch17_patternsynonyms.ex01_synonyms_on_both_sides.zero) {
+  return #Agda.Builtin.Equality.refl
+}
+
+?0 [token=134, frozen=false, kept=false] = level[0]
+
+?1 [token=134, frozen=false, kept=false] = @ch17_patternsynonyms.ex01_synonyms_on_both_sides.Nat

@@ -1,0 +1,174 @@
+== features/ch49_reflection/ex17_recursive_metaprogram.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..485
+    comment/line_comment 0..29 "-- feature: reflection/macros"
+    space/newline 29..30 "\n"
+    comment/line_comment 30..47 "-- expect: reject"
+    space/newline 47..48 "\n"
+    comment/line_comment 48..117 "-- agda-error: Cannot unquote non-canonical type checking computation"
+    space/newline 117..118 "\n"
+    text/keyword 118..124 "module"
+    space/whitespace 124..125 " "
+    text/name 125..140 "ch49_reflection"
+    text/dot 140..141 "."
+    text/name 141..167 "ex17_recursive_metaprogram"
+    space/whitespace 167..168 " "
+    text/keyword 168..173 "where"
+    space/newline 173..174 "\n"
+    space/newline 174..175 "\n"
+    comment/line_comment 175..244 "-- Macros cannot be recursive. A recursive helper belongs outside the"
+    space/newline 244..245 "\n"
+    comment/line_comment 245..260 "-- macro block."
+    space/newline 260..261 "\n"
+    space/newline 261..262 "\n"
+    text/keyword 262..266 "open"
+    space/whitespace 266..267 " "
+    text/keyword 267..273 "import"
+    space/whitespace 273..274 " "
+    text/name 274..278 "Agda"
+    text/dot 278..279 "."
+    text/name 279..286 "Builtin"
+    text/dot 286..287 "."
+    text/name 287..291 "List"
+    space/newline 291..292 "\n"
+    text/keyword 292..296 "open"
+    space/whitespace 296..297 " "
+    text/keyword 297..303 "import"
+    space/whitespace 303..304 " "
+    text/name 304..308 "Agda"
+    text/dot 308..309 "."
+    text/name 309..316 "Builtin"
+    text/dot 316..317 "."
+    text/name 317..327 "Reflection"
+    space/newline 327..328 "\n"
+    text/keyword 328..332 "open"
+    space/whitespace 332..333 " "
+    text/keyword 333..339 "import"
+    space/whitespace 339..340 " "
+    text/name 340..344 "Agda"
+    text/dot 344..345 "."
+    text/name 345..352 "Builtin"
+    text/dot 352..353 "."
+    text/name 353..357 "Unit"
+    space/newline 357..358 "\n"
+    space/newline 358..359 "\n"
+    text/keyword 359..364 "macro"
+    space/newline 364..365 "\n"
+    space/whitespace 365..367 "  "
+    text/name 367..371 "peel"
+    space/whitespace 371..372 " "
+    text/colon 372..373 ":"
+    space/whitespace 373..374 " "
+    text/name 374..378 "Term"
+    space/whitespace 378..379 " "
+    text/arrow 379..382 "\xe2\x86\x92"
+    space/whitespace 382..383 " "
+    text/name 383..387 "Term"
+    space/whitespace 387..388 " "
+    text/arrow 388..391 "\xe2\x86\x92"
+    space/whitespace 391..392 " "
+    text/name 392..394 "TC"
+    space/whitespace 394..395 " "
+    text/name 395..398 "\xe2\x8a\xa4"
+    space/newline 398..399 "\n"
+    space/whitespace 399..401 "  "
+    text/name 401..405 "peel"
+    space/whitespace 405..406 " "
+    text/left_paren 406..407 "("
+    text/name 407..410 "con"
+    space/whitespace 410..411 " "
+    text/underscore 411..412 "_"
+    space/whitespace 412..413 " "
+    text/left_paren 413..414 "("
+    text/underscore 414..415 "_"
+    space/whitespace 415..416 " "
+    text/name 416..419 "\xe2\x88\xb7"
+    space/whitespace 419..420 " "
+    text/name 420..423 "arg"
+    space/whitespace 423..424 " "
+    text/underscore 424..425 "_"
+    space/whitespace 425..426 " "
+    text/name 426..427 "x"
+    space/whitespace 427..428 " "
+    text/name 428..431 "\xe2\x88\xb7"
+    space/whitespace 431..432 " "
+    text/name 432..434 "[]"
+    text/right_paren 434..435 ")"
+    text/right_paren 435..436 ")"
+    space/whitespace 436..437 " "
+    text/name 437..441 "hole"
+    space/whitespace 441..442 " "
+    text/equals 442..443 "="
+    space/whitespace 443..444 " "
+    text/name 444..448 "peel"
+    space/whitespace 448..449 " "
+    text/name 449..450 "x"
+    space/whitespace 450..451 " "
+    text/name 451..455 "hole"
+    space/newline 455..456 "\n"
+    space/whitespace 456..458 "  "
+    text/name 458..462 "peel"
+    space/whitespace 462..463 " "
+    text/name 463..464 "t"
+    space/whitespace 464..465 " "
+    text/name 465..469 "hole"
+    space/whitespace 469..470 " "
+    text/equals 470..471 "="
+    space/whitespace 471..472 " "
+    text/name 472..477 "unify"
+    space/whitespace 477..478 " "
+    text/name 478..482 "hole"
+    space/whitespace 482..483 " "
+    text/name 483..484 "t"
+    space/newline 484..485 "\n"
+concrete
+  module_header
+    name/ident 125..167
+  open_import anchor 262..266
+    module/ident 274..291
+  open_import anchor 292..296
+    module/ident 304..327
+  open_import anchor 328..332
+    module/ident 340..357
+  block macro anchor 359..364
+    signature explicit anchor 367..371
+      name 367..371
+      type/arrow 374..398
+        domain/ident 374..378
+        codomain/arrow 383..398
+          domain/ident 383..387
+          codomain/raw_app 392..398
+            argument/ident 392..394
+            argument/ident 395..398
+    clause anchor 401..405
+      lhs/raw_app 401..441
+        argument/ident 401..405
+        argument/paren 406..436
+          body/raw_app 407..435
+            argument/ident 407..410
+            argument/underscore 411..412
+            argument/paren 413..435
+              body/raw_app 414..434
+                argument/underscore 414..415
+                argument/ident 416..419
+                argument/ident 420..423
+                argument/underscore 424..425
+                argument/ident 426..427
+                argument/ident 428..431
+                argument/ident 432..434
+        argument/ident 437..441
+      rhs/raw_app 444..455
+        argument/ident 444..448
+        argument/ident 449..450
+        argument/ident 451..455
+    clause anchor 458..462
+      lhs/raw_app 458..469
+        argument/ident 458..462
+        argument/ident 463..464
+        argument/ident 465..469
+      rhs/raw_app 472..484
+        argument/ident 472..477
+        argument/ident 478..482
+        argument/ident 483..484

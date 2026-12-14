@@ -1,0 +1,3 @@
+== features/ch23_withabstraction/ex07_nested_ellipsis_inner.agda
+exit 1
+features/ch23_withabstraction/ex07_nested_ellipsis_inner.agda:16:1: typing: incomplete pattern matching: no clause covers (x) (y) (true)

@@ -1,0 +1,164 @@
+== features/ch38_instancearguments/ex03_no_candidates.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..402
+    comment/line_comment 0..36 "-- feature: instance_arguments/usage"
+    space/newline 36..37 "\n"
+    comment/line_comment 37..54 "-- expect: reject"
+    space/newline 54..55 "\n"
+    comment/line_comment 55..121 "-- agda-error: No instance of type Default Nat was found in scope."
+    space/newline 121..122 "\n"
+    comment/line_comment 122..171 "-- Without a declared instance, resolution fails."
+    space/newline 171..172 "\n"
+    text/keyword 172..178 "module"
+    space/whitespace 178..179 " "
+    text/name 179..201 "ch38_instancearguments"
+    text/dot 201..202 "."
+    text/name 202..220 "ex03_no_candidates"
+    space/whitespace 220..221 " "
+    text/keyword 221..226 "where"
+    space/newline 226..227 "\n"
+    space/newline 227..228 "\n"
+    text/keyword 228..232 "open"
+    space/whitespace 232..233 " "
+    text/keyword 233..239 "import"
+    space/whitespace 239..240 " "
+    text/name 240..244 "Agda"
+    text/dot 244..245 "."
+    text/name 245..252 "Builtin"
+    text/dot 252..253 "."
+    text/name 253..256 "Nat"
+    space/newline 256..257 "\n"
+    space/newline 257..258 "\n"
+    text/name 258..260 "it"
+    space/whitespace 260..261 " "
+    text/colon 261..262 ":"
+    space/whitespace 262..263 " "
+    text/forall 263..266 "\xe2\x88\x80"
+    space/whitespace 266..267 " "
+    text/left_brace 267..268 "{"
+    text/name 268..269 "a"
+    text/right_brace 269..270 "}"
+    space/whitespace 270..271 " "
+    text/left_brace 271..272 "{"
+    text/name 272..273 "A"
+    space/whitespace 273..274 " "
+    text/colon 274..275 ":"
+    space/whitespace 275..276 " "
+    text/name 276..279 "Set"
+    space/whitespace 279..280 " "
+    text/name 280..281 "a"
+    text/right_brace 281..282 "}"
+    space/whitespace 282..283 " "
+    text/arrow 283..286 "\xe2\x86\x92"
+    space/whitespace 286..287 " "
+    text/left_brace 287..288 "{"
+    text/left_brace 288..289 "{"
+    text/name 289..290 "A"
+    text/right_brace 290..291 "}"
+    text/right_brace 291..292 "}"
+    space/whitespace 292..293 " "
+    text/arrow 293..296 "\xe2\x86\x92"
+    space/whitespace 296..297 " "
+    text/name 297..298 "A"
+    space/newline 298..299 "\n"
+    text/name 299..301 "it"
+    space/whitespace 301..302 " "
+    text/left_brace 302..303 "{"
+    text/left_brace 303..304 "{"
+    text/name 304..305 "x"
+    text/right_brace 305..306 "}"
+    text/right_brace 306..307 "}"
+    space/whitespace 307..308 " "
+    text/equals 308..309 "="
+    space/whitespace 309..310 " "
+    text/name 310..311 "x"
+    space/newline 311..312 "\n"
+    space/newline 312..313 "\n"
+    text/keyword 313..319 "record"
+    space/whitespace 319..320 " "
+    text/name 320..327 "Default"
+    space/whitespace 327..328 " "
+    text/left_paren 328..329 "("
+    text/name 329..330 "A"
+    space/whitespace 330..331 " "
+    text/colon 331..332 ":"
+    space/whitespace 332..333 " "
+    text/name 333..336 "Set"
+    text/right_paren 336..337 ")"
+    space/whitespace 337..338 " "
+    text/colon 338..339 ":"
+    space/whitespace 339..340 " "
+    text/name 340..343 "Set"
+    space/whitespace 343..344 " "
+    text/keyword 344..349 "where"
+    space/newline 349..350 "\n"
+    space/whitespace 350..352 "  "
+    text/keyword 352..357 "field"
+    space/whitespace 357..358 " "
+    text/name 358..365 "default"
+    space/whitespace 365..366 " "
+    text/colon 366..367 ":"
+    space/whitespace 367..368 " "
+    text/name 368..369 "A"
+    space/newline 369..370 "\n"
+    space/newline 370..371 "\n"
+    text/name 371..376 "seven"
+    space/whitespace 376..377 " "
+    text/colon 377..378 ":"
+    space/whitespace 378..379 " "
+    text/name 379..386 "Default"
+    space/whitespace 386..387 " "
+    text/name 387..390 "Nat"
+    space/newline 390..391 "\n"
+    text/name 391..396 "seven"
+    space/whitespace 396..397 " "
+    text/equals 397..398 "="
+    space/whitespace 398..399 " "
+    text/name 399..401 "it"
+    space/newline 401..402 "\n"
+concrete
+  module_header
+    name/ident 179..220
+  open_import anchor 228..232
+    module/ident 240..256
+  signature explicit anchor 258..260
+    name 258..260
+    type/pi 263..298
+      binding implicit
+        name 268..269
+      binding implicit
+        name 272..273
+        type/raw_app 276..281
+          argument/ident 276..279
+          argument/ident 280..281
+      body/arrow 287..298
+        domain/double_braces 287..292
+          body/ident 289..290
+        codomain/ident 297..298
+  clause anchor 299..301
+    lhs/raw_app 299..307
+      argument/ident 299..301
+      argument/double_braces 302..307
+        body/ident 304..305
+    rhs/ident 310..311
+  record anchor 313..319
+    name 320..327
+    binding explicit
+      name 329..330
+      type/ident 333..336
+    type/ident 340..343
+    record_body
+      block field anchor 352..357
+        signature explicit anchor 358..365
+          name 358..365
+          type/ident 368..369
+  signature explicit anchor 371..376
+    name 371..376
+    type/raw_app 379..390
+      argument/ident 379..386
+      argument/ident 387..390
+  clause anchor 391..396
+    lhs/ident 391..396
+    rhs/ident 399..401

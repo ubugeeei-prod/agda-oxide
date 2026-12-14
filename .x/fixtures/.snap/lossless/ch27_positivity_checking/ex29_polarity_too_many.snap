@@ -1,0 +1,54 @@
+== features/ch27_positivity_checking/ex29_polarity_too_many.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..398
+    comment/pragma 0..31 "{-# OPTIONS --warning=error #-}"
+    space/newline 31..32 "\n"
+    comment/line_comment 32..79 "-- feature: positivity_checking/polarity_pragma"
+    space/newline 79..80 "\n"
+    comment/line_comment 80..97 "-- expect: reject"
+    space/newline 97..98 "\n"
+    comment/line_comment 98..130 "-- agda-error: TooManyPolarities"
+    space/newline 130..131 "\n"
+    comment/line_comment 131..204 "-- At most one polarity per argument of the postulate may be given. Extra"
+    space/newline 204..205 "\n"
+    comment/line_comment 205..281 "-- polarities are reported as a warning, made fatal here by --warning=error."
+    space/newline 281..282 "\n"
+    text/keyword 282..288 "module"
+    space/whitespace 288..289 " "
+    text/name 289..313 "ch27_positivity_checking"
+    text/dot 313..314 "."
+    text/name 314..336 "ex29_polarity_too_many"
+    space/whitespace 336..337 " "
+    text/keyword 337..342 "where"
+    space/newline 342..343 "\n"
+    space/newline 343..344 "\n"
+    text/keyword 344..353 "postulate"
+    space/newline 353..354 "\n"
+    space/whitespace 354..356 "  "
+    text/name 356..357 "F"
+    space/whitespace 357..358 " "
+    text/colon 358..359 ":"
+    space/whitespace 359..360 " "
+    text/name 360..363 "Set"
+    space/whitespace 363..364 " "
+    text/arrow 364..367 "\xe2\x86\x92"
+    space/whitespace 367..368 " "
+    text/name 368..371 "Set"
+    space/newline 371..372 "\n"
+    space/newline 372..373 "\n"
+    comment/pragma 373..397 "{-# POLARITY F ++ ++ #-}"
+    space/newline 397..398 "\n"
+concrete
+  preamble
+    pragma anchor 0..31
+  module_header
+    name/ident 289..336
+  block postulate anchor 344..353
+    signature explicit anchor 356..357
+      name 356..357
+      type/arrow 360..371
+        domain/ident 360..363
+        codomain/ident 368..371
+  pragma anchor 373..397

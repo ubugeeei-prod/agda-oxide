@@ -1,0 +1,56 @@
+== features/ch28_universe_levels/ex18_omegainomega.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..275
+    comment/pragma 0..32 "{-# OPTIONS --omega-in-omega #-}"
+    space/newline 32..33 "\n"
+    comment/line_comment 33..75 "-- feature: universe_levels/omega_in_omega"
+    space/newline 75..76 "\n"
+    comment/line_comment 76..93 "-- expect: accept"
+    space/newline 93..94 "\n"
+    comment/line_comment 94..171 "-- --omega-in-omega adds `Set\xcf\x89 : Set\xcf\x89` but leaves other universe checks on."
+    space/newline 171..172 "\n"
+    text/keyword 172..178 "module"
+    space/whitespace 178..179 " "
+    text/name 179..199 "ch28_universe_levels"
+    text/dot 199..200 "."
+    text/name 200..217 "ex18_omegainomega"
+    space/whitespace 217..218 " "
+    text/keyword 218..223 "where"
+    space/newline 223..224 "\n"
+    space/newline 224..225 "\n"
+    text/keyword 225..229 "open"
+    space/whitespace 229..230 " "
+    text/keyword 230..236 "import"
+    space/whitespace 236..237 " "
+    text/name 237..241 "Agda"
+    text/dot 241..242 "."
+    text/name 242..251 "Primitive"
+    space/newline 251..252 "\n"
+    space/newline 252..253 "\n"
+    text/name 253..255 "\xcf\x89"
+    space/whitespace 255..256 " "
+    text/colon 256..257 ":"
+    space/whitespace 257..258 " "
+    text/name 258..263 "Set\xcf\x89"
+    space/newline 263..264 "\n"
+    text/name 264..266 "\xcf\x89"
+    space/whitespace 266..267 " "
+    text/equals 267..268 "="
+    space/whitespace 268..269 " "
+    text/name 269..274 "Set\xcf\x89"
+    space/newline 274..275 "\n"
+concrete
+  preamble
+    pragma anchor 0..32
+  module_header
+    name/ident 179..217
+  open_import anchor 225..229
+    module/ident 237..251
+  signature explicit anchor 253..255
+    name 253..255
+    type/ident 258..263
+  clause anchor 264..266
+    lhs/ident 264..266
+    rhs/ident 269..274

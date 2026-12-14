@@ -1,0 +1,3 @@
+== features/ch32_without_k/ex18_clash_beside_reflexive_equation.agda
+exit 1
+features/ch32_without_k/ex18_clash_beside_reflexive_equation.agda:1:1: native: expected a top-level main

@@ -1,0 +1,3 @@
+== positivity_accepted.agda
+exit 1
+positivity_accepted.agda:1:1: native: expected a top-level main

@@ -1,0 +1,3 @@
+== features/ch25_coverage_checking/ex09_all_combinations.agda
+exit 1
+features/ch25_coverage_checking/ex09_all_combinations.agda:1:1: native: expected a top-level main

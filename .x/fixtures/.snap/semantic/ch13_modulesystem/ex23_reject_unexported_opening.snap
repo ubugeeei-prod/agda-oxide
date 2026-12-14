@@ -1,0 +1,3 @@
+== features/ch13_modulesystem/ex23_reject_unexported_opening.agda
+exit 1
+features/ch13_modulesystem/ex23_reject_unexported_opening.agda:17:7: typing: not in scope: Prelude.true

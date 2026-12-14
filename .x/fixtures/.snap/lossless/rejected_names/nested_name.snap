@@ -1,0 +1,19 @@
+== rejected/names/nested_name.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..110
+    comment/line_comment 0..78 "-- Pinned Agda 2.8.0 rejects this module with [ModuleNameDoesntMatchFileName]."
+    space/newline 78..79 "\n"
+    space/newline 79..80 "\n"
+    text/keyword 80..86 "module"
+    space/whitespace 86..87 " "
+    text/name 87..91 "Deep"
+    text/dot 91..92 "."
+    text/name 92..103 "nested_name"
+    space/whitespace 103..104 " "
+    text/keyword 104..109 "where"
+    space/newline 109..110 "\n"
+concrete
+  module_header
+    name/ident 87..103

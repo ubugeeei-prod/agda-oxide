@@ -1,0 +1,3 @@
+== features/ch20_abstractdefinitions/ex03_reject_hidden_datatype_constructors.agda
+exit 1
+features/ch20_abstractdefinitions/ex03_reject_hidden_datatype_constructors.agda:14:9: typing: Constructor c is abstract, thus, not in scope here

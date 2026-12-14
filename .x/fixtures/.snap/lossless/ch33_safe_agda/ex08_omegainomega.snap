@@ -1,0 +1,58 @@
+== features/ch33_safe_agda/ex08_omegainomega.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..279
+    comment/pragma 0..39 "{-# OPTIONS --safe --omega-in-omega #-}"
+    space/newline 39..40 "\n"
+    comment/line_comment 40..76 "-- feature: safe_agda/omega_in_omega"
+    space/newline 76..77 "\n"
+    comment/line_comment 77..94 "-- expect: reject"
+    space/newline 94..95 "\n"
+    comment/line_comment 95..126 "-- agda-error: --omega-in-omega"
+    space/newline 126..127 "\n"
+    comment/line_comment 127..183 "-- --omega-in-omega collapses the hierarchy above Set\xcf\x89."
+    space/newline 183..184 "\n"
+    text/keyword 184..190 "module"
+    space/whitespace 190..191 " "
+    text/name 191..205 "ch33_safe_agda"
+    text/dot 205..206 "."
+    text/name 206..223 "ex08_omegainomega"
+    space/whitespace 223..224 " "
+    text/keyword 224..229 "where"
+    space/newline 229..230 "\n"
+    space/newline 230..231 "\n"
+    text/keyword 231..235 "open"
+    space/whitespace 235..236 " "
+    text/keyword 236..242 "import"
+    space/whitespace 242..243 " "
+    text/name 243..247 "Agda"
+    text/dot 247..248 "."
+    text/name 248..257 "Primitive"
+    space/newline 257..258 "\n"
+    space/newline 258..259 "\n"
+    text/name 259..260 "U"
+    space/whitespace 260..261 " "
+    text/colon 261..262 ":"
+    space/whitespace 262..263 " "
+    text/name 263..268 "Set\xcf\x89"
+    space/newline 268..269 "\n"
+    text/name 269..270 "U"
+    space/whitespace 270..271 " "
+    text/equals 271..272 "="
+    space/whitespace 272..273 " "
+    text/name 273..278 "Set\xcf\x89"
+    space/newline 278..279 "\n"
+concrete
+  preamble
+    pragma anchor 0..39
+  module_header
+    name/ident 191..223
+  open_import anchor 231..235
+    module/ident 243..257
+  signature explicit anchor 259..260
+    name 259..260
+    type/ident 263..268
+  clause anchor 269..270
+    lhs/ident 269..270
+    rhs/ident 273..278

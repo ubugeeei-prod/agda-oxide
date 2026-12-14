@@ -1,0 +1,82 @@
+== features/ch22_generalization_of_declared_variables/ex09_unified_context_metas.agda
+exit 0
+agx-ir hir v2
+module ch22_generalization_of_declared_variables.ex09_unified_context_metas [bytes=906, own=6, checked=8]
+
+data @Agda.Builtin.Equality._≡_ : {a : @Level} → {A : Set[%0]} → (x : %0) → (_ : %1) → Set[%3] [params=3, indices=1, eta=false, defined=true] {
+  constructors [#Agda.Builtin.Equality.refl]
+  positive [true, true, false]
+}
+
+ctor #Agda.Builtin.Equality.refl : {a : @Level} → {A : Set[%0]} → {x : %0} → @Agda.Builtin.Equality._≡_ %2 %1 %0 %0 [data=@Agda.Builtin.Equality._≡_, ordinal=0, params=3, fields=0]
+
+axiom @ch22_generalization_of_declared_variables.ex09_unified_context_metas.Con : Set[@lzero]
+
+axiom @ch22_generalization_of_declared_variables.ex09_unified_context_metas.Sub : (_ : @ch22_generalization_of_declared_variables.ex09_unified_context_metas.Con) → (_ : @ch22_generalization_of_declared_variables.ex09_unified_context_metas.Con) → Set[@lzero]
+
+axiom @ch22_generalization_of_declared_variables.ex09_unified_context_metas.idS : {Γ : @ch22_generalization_of_declared_variables.ex09_unified_context_metas.Con} → @ch22_generalization_of_declared_variables.ex09_unified_context_metas.Sub %0 %0
+
+axiom @ch22_generalization_of_declared_variables.ex09_unified_context_metas._∘_ : {Γ : @ch22_generalization_of_declared_variables.ex09_unified_context_metas.Con} → {Δ : @ch22_generalization_of_declared_variables.ex09_unified_context_metas.Con} → {Θ : @ch22_generalization_of_declared_variables.ex09_unified_context_metas.Con} → (_ : @ch22_generalization_of_declared_variables.ex09_unified_context_metas.Sub %2 %1) → (_ : @ch22_generalization_of_declared_variables.ex09_unified_context_metas.Sub %2 %1) → @ch22_generalization_of_declared_variables.ex09_unified_context_metas.Sub %4 %2
+
+axiom @ch22_generalization_of_declared_variables.ex09_unified_context_metas.assoc : {δ.Γ : @ch22_generalization_of_declared_variables.ex09_unified_context_metas.Con} → {δ.Δ : @ch22_generalization_of_declared_variables.ex09_unified_context_metas.Con} → {δ : @ch22_generalization_of_declared_variables.ex09_unified_context_metas.Sub %1 %0} → {σ.Δ : @ch22_generalization_of_declared_variables.ex09_unified_context_metas.Con} → {σ : @ch22_generalization_of_declared_variables.ex09_unified_context_metas.Sub %2 %0} → {γ.Δ : @ch22_generalization_of_declared_variables.ex09_unified_context_metas.Con} → {γ : @ch22_generalization_of_declared_variables.ex09_unified_context_metas.Sub %2 %0} → @Agda.Builtin.Equality._≡_ @lzero (@ch22_generalization_of_declared_variables.ex09_unified_context_metas.Sub %6 %1) (@ch22_generalization_of_declared_variables.ex09_unified_context_metas._∘_ %6 %5 %1 %4 (@ch22_generalization_of_declared_variables.ex09_unified_context_metas._∘_ %5 %3 %1 %2 %0)) (@ch22_generalization_of_declared_variables.ex09_unified_context_metas._∘_ %6 %3 %1 (@ch22_generalization_of_declared_variables.ex09_unified_context_metas._∘_ %6 %5 %3 %4 %2) %0)
+
+fn @ch22_generalization_of_declared_variables.ex09_unified_context_metas.named : {a : ?0} → {b : ?1 %0} → {c : ?2 %1 %0} → {d : ?3 %2 %1 %0} → (f : @ch22_generalization_of_declared_variables.ex09_unified_context_metas.Sub %3 %2) → (g : @ch22_generalization_of_declared_variables.ex09_unified_context_metas.Sub %3 %2) → (h : @ch22_generalization_of_declared_variables.ex09_unified_context_metas.Sub %3 %2) → @Agda.Builtin.Equality._≡_ (?4 %6 %5 %4 %3 %2 %1 %0) (?5 %6 %5 %4 %3 %2 %1 %0) (@ch22_generalization_of_declared_variables.ex09_unified_context_metas._∘_ (?6 %6 %5 %4 %3 %2 %1 %0) (?7 %6 %5 %4 %3 %2 %1 %0) (?8 %6 %5 %4 %3 %2 %1 %0) %2 (@ch22_generalization_of_declared_variables.ex09_unified_context_metas._∘_ (?9 %6 %5 %4 %3 %2 %1 %0) (?10 %6 %5 %4 %3 %2 %1 %0) (?11 %6 %5 %4 %3 %2 %1 %0) %1 %0)) (@ch22_generalization_of_declared_variables.ex09_unified_context_metas._∘_ (?12 %6 %5 %4 %3 %2 %1 %0) (?13 %6 %5 %4 %3 %2 %1 %0) (?14 %6 %5 %4 %3 %2 %1 %0) (@ch22_generalization_of_declared_variables.ex09_unified_context_metas._∘_ (?15 %6 %5 %4 %3 %2 %1 %0) (?16 %6 %5 %4 %3 %2 %1 %0) (?17 %6 %5 %4 %3 %2 %1 %0) %2 %1) %0) {
+  bind
+  bind
+  bind
+  bind
+  bind
+  bind
+  bind
+  return @ch22_generalization_of_declared_variables.ex09_unified_context_metas.assoc (?18 %6 %5 %4 %3 %2 %1 %0) (?19 %6 %5 %4 %3 %2 %1 %0) (?20 %6 %5 %4 %3 %2 %1 %0) (?21 %6 %5 %4 %3 %2 %1 %0) (?22 %6 %5 %4 %3 %2 %1 %0) (?23 %6 %5 %4 %3 %2 %1 %0) (?24 %6 %5 %4 %3 %2 %1 %0)
+}
+
+?0 [token=173, frozen=false, kept=false] = @ch22_generalization_of_declared_variables.ex09_unified_context_metas.Con
+
+?1 [token=175, frozen=false, kept=false] = λ (x) → ⟨@ch22_generalization_of_declared_variables.ex09_unified_context_metas.Con | []⟩
+
+?2 [token=177, frozen=false, kept=false] = λ (x) → ⟨λ (x) → @ch22_generalization_of_declared_variables.ex09_unified_context_metas.Con | []⟩
+
+?3 [token=179, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → @ch22_generalization_of_declared_variables.ex09_unified_context_metas.Con | []⟩
+
+?4 [token=220, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → λ (x) → λ (x) → λ (x) → @lzero | []⟩
+
+?5 [token=220, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → λ (x) → λ (x) → λ (x) → @ch22_generalization_of_declared_variables.ex09_unified_context_metas.Sub (?6 %6 %5 %4 %3 %2 %1 %0) (?8 %6 %5 %4 %3 %2 %1 %0) | []⟩
+
+?6 [token=220, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → λ (x) → λ (x) → λ (x) → %6 | []⟩
+
+?7 [token=220, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → λ (x) → λ (x) → λ (x) → %5 | []⟩
+
+?8 [token=220, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → λ (x) → λ (x) → λ (x) → %3 | []⟩
+
+?9 [token=225, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → λ (x) → λ (x) → λ (x) → %5 | []⟩
+
+?10 [token=225, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → λ (x) → λ (x) → λ (x) → %4 | []⟩
+
+?11 [token=225, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → λ (x) → λ (x) → λ (x) → ?8 %6 %5 %4 %3 %2 %1 %0 | []⟩
+
+?12 [token=234, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → λ (x) → λ (x) → λ (x) → %6 | []⟩
+
+?13 [token=234, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → λ (x) → λ (x) → λ (x) → %4 | []⟩
+
+?14 [token=234, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → λ (x) → λ (x) → λ (x) → %3 | []⟩
+
+?15 [token=235, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → λ (x) → λ (x) → λ (x) → %6 | []⟩
+
+?16 [token=235, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → λ (x) → λ (x) → λ (x) → %5 | []⟩
+
+?17 [token=235, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → λ (x) → λ (x) → λ (x) → ?13 %6 %5 %4 %3 %2 %1 %0 | []⟩
+
+?18 [token=256, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → λ (x) → λ (x) → λ (x) → %6 | []⟩
+
+?19 [token=256, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → λ (x) → λ (x) → λ (x) → %5 | []⟩
+
+?20 [token=256, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → λ (x) → λ (x) → λ (x) → %2 | []⟩
+
+?21 [token=256, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → λ (x) → λ (x) → λ (x) → %4 | []⟩
+
+?22 [token=256, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → λ (x) → λ (x) → λ (x) → %1 | []⟩
+
+?23 [token=256, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → λ (x) → λ (x) → λ (x) → %3 | []⟩
+
+?24 [token=256, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → λ (x) → λ (x) → λ (x) → %0 | []⟩

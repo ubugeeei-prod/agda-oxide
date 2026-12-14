@@ -1,0 +1,3 @@
+== natural_limit.agda
+exit 3
+natural_limit.agda:1:1: resource: literal is outside the supported range

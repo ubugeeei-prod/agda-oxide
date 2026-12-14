@@ -1,0 +1,244 @@
+== features/ch35_runtime_irrelevance/ex09_erased_match_branching.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..658
+    comment/pragma 0..25 "{-# OPTIONS --erasure #-}"
+    space/newline 25..26 "\n"
+    comment/line_comment 26..63 "-- feature: runtime_irrelevance/rules"
+    space/newline 63..64 "\n"
+    comment/line_comment 64..81 "-- expect: reject"
+    space/newline 81..82 "\n"
+    comment/line_comment 82..159 "-- agda-error: the solution cannot be used at relevant, unrestricted modality"
+    space/newline 159..160 "\n"
+    comment/line_comment 160..230 "-- Without matching the length first, matching the erased vector would"
+    space/newline 230..231 "\n"
+    comment/line_comment 231..281 "-- determine the run-time length from erased data."
+    space/newline 281..282 "\n"
+    comment/line_comment 282..359 "-- note: adapted from the Agda user manual (runtime-irrelevance), MIT license"
+    space/newline 359..360 "\n"
+    text/keyword 360..366 "module"
+    space/whitespace 366..367 " "
+    text/name 367..391 "ch35_runtime_irrelevance"
+    text/dot 391..392 "."
+    text/name 392..419 "ex09_erased_match_branching"
+    space/whitespace 419..420 " "
+    text/keyword 420..425 "where"
+    space/newline 425..426 "\n"
+    space/newline 426..427 "\n"
+    text/keyword 427..431 "open"
+    space/whitespace 431..432 " "
+    text/keyword 432..438 "import"
+    space/whitespace 438..439 " "
+    text/name 439..443 "Agda"
+    text/dot 443..444 "."
+    text/name 444..451 "Builtin"
+    text/dot 451..452 "."
+    text/name 452..455 "Nat"
+    space/newline 455..456 "\n"
+    space/newline 456..457 "\n"
+    text/keyword 457..461 "data"
+    space/whitespace 461..462 " "
+    text/name 462..465 "Vec"
+    space/whitespace 465..466 " "
+    text/left_paren 466..467 "("
+    text/name 467..468 "A"
+    space/whitespace 468..469 " "
+    text/colon 469..470 ":"
+    space/whitespace 470..471 " "
+    text/name 471..474 "Set"
+    text/right_paren 474..475 ")"
+    space/whitespace 475..476 " "
+    text/colon 476..477 ":"
+    space/whitespace 477..478 " "
+    text/name 478..481 "Nat"
+    space/whitespace 481..482 " "
+    text/arrow 482..485 "\xe2\x86\x92"
+    space/whitespace 485..486 " "
+    text/name 486..489 "Set"
+    space/whitespace 489..490 " "
+    text/keyword 490..495 "where"
+    space/newline 495..496 "\n"
+    space/whitespace 496..498 "  "
+    text/name 498..500 "[]"
+    space/whitespace 500..502 "  "
+    text/colon 502..503 ":"
+    space/whitespace 503..504 " "
+    text/name 504..507 "Vec"
+    space/whitespace 507..508 " "
+    text/name 508..509 "A"
+    space/whitespace 509..510 " "
+    text/decimal 510..511 "0"
+    space/newline 511..512 "\n"
+    space/whitespace 512..514 "  "
+    text/name 514..519 "_\xe2\x88\xb7_"
+    space/whitespace 519..520 " "
+    text/colon 520..521 ":"
+    space/whitespace 521..522 " "
+    text/forall 522..525 "\xe2\x88\x80"
+    space/whitespace 525..526 " "
+    text/left_brace 526..527 "{"
+    text/name 527..528 "n"
+    text/right_brace 528..529 "}"
+    space/whitespace 529..530 " "
+    text/arrow 530..533 "\xe2\x86\x92"
+    space/whitespace 533..534 " "
+    text/name 534..535 "A"
+    space/whitespace 535..536 " "
+    text/arrow 536..539 "\xe2\x86\x92"
+    space/whitespace 539..540 " "
+    text/name 540..543 "Vec"
+    space/whitespace 543..544 " "
+    text/name 544..545 "A"
+    space/whitespace 545..546 " "
+    text/name 546..547 "n"
+    space/whitespace 547..548 " "
+    text/arrow 548..551 "\xe2\x86\x92"
+    space/whitespace 551..552 " "
+    text/name 552..555 "Vec"
+    space/whitespace 555..556 " "
+    text/name 556..557 "A"
+    space/whitespace 557..558 " "
+    text/left_paren 558..559 "("
+    text/name 559..562 "suc"
+    space/whitespace 562..563 " "
+    text/name 563..564 "n"
+    text/right_paren 564..565 ")"
+    space/newline 565..566 "\n"
+    space/newline 566..567 "\n"
+    text/name 567..570 "foo"
+    space/whitespace 570..571 " "
+    text/colon 571..572 ":"
+    space/whitespace 572..573 " "
+    text/left_paren 573..574 "("
+    text/name 574..575 "n"
+    space/whitespace 575..576 " "
+    text/colon 576..577 ":"
+    space/whitespace 577..578 " "
+    text/name 578..581 "Nat"
+    text/right_paren 581..582 ")"
+    space/whitespace 582..583 " "
+    text/left_paren 583..584 "("
+    text/at 584..585 "@"
+    text/decimal 585..586 "0"
+    space/whitespace 586..587 " "
+    text/name 587..589 "xs"
+    space/whitespace 589..590 " "
+    text/colon 590..591 ":"
+    space/whitespace 591..592 " "
+    text/name 592..595 "Vec"
+    space/whitespace 595..596 " "
+    text/name 596..599 "Nat"
+    space/whitespace 599..600 " "
+    text/name 600..601 "n"
+    text/right_paren 601..602 ")"
+    space/whitespace 602..603 " "
+    text/arrow 603..606 "\xe2\x86\x92"
+    space/whitespace 606..607 " "
+    text/name 607..610 "Nat"
+    space/newline 610..611 "\n"
+    text/name 611..614 "foo"
+    space/whitespace 614..615 " "
+    text/name 615..616 "n"
+    space/whitespace 616..617 " "
+    text/name 617..619 "[]"
+    space/whitespace 619..626 "       "
+    text/equals 626..627 "="
+    space/whitespace 627..628 " "
+    text/decimal 628..629 "0"
+    space/newline 629..630 "\n"
+    text/name 630..633 "foo"
+    space/whitespace 633..634 " "
+    text/name 634..635 "n"
+    space/whitespace 635..636 " "
+    text/left_paren 636..637 "("
+    text/name 637..638 "x"
+    space/whitespace 638..639 " "
+    text/name 639..642 "\xe2\x88\xb7"
+    space/whitespace 642..643 " "
+    text/name 643..645 "xs"
+    text/right_paren 645..646 ")"
+    space/whitespace 646..647 " "
+    text/equals 647..648 "="
+    space/whitespace 648..649 " "
+    text/name 649..652 "foo"
+    space/whitespace 652..653 " "
+    text/underscore 653..654 "_"
+    space/whitespace 654..655 " "
+    text/name 655..657 "xs"
+    space/newline 657..658 "\n"
+concrete
+  preamble
+    pragma anchor 0..25
+  module_header
+    name/ident 367..419
+  open_import anchor 427..431
+    module/ident 439..455
+  data anchor 457..461
+    name 462..465
+    binding explicit
+      name 467..468
+      type/ident 471..474
+    type/arrow 478..489
+      domain/ident 478..481
+      codomain/ident 486..489
+    constructors
+      signature explicit anchor 498..500
+        name 498..500
+        type/raw_app 504..511
+          argument/ident 504..507
+          argument/ident 508..509
+          argument/literal 510..511
+      signature explicit anchor 514..519
+        name 514..519
+        type/pi 522..565
+          binding implicit
+            name 527..528
+          body/arrow 534..565
+            domain/ident 534..535
+            codomain/arrow 540..565
+              domain/raw_app 540..547
+                argument/ident 540..543
+                argument/ident 544..545
+                argument/ident 546..547
+              codomain/raw_app 552..565
+                argument/ident 552..555
+                argument/ident 556..557
+                argument/paren 558..565
+                  body/raw_app 559..564
+                    argument/ident 559..562
+                    argument/ident 563..564
+  signature explicit anchor 567..570
+    name 567..570
+    type/pi 573..610
+      binding explicit
+        name 574..575
+        type/ident 578..581
+      binding explicit
+        erasure 584..585
+        quantity 585..586
+        name 587..589
+        type/raw_app 592..601
+          argument/ident 592..595
+          argument/ident 596..599
+          argument/ident 600..601
+      body/ident 607..610
+  clause anchor 611..614
+    lhs/raw_app 611..619
+      argument/ident 611..614
+      argument/ident 615..616
+      argument/ident 617..619
+    rhs/literal 628..629
+  clause anchor 630..633
+    lhs/raw_app 630..646
+      argument/ident 630..633
+      argument/ident 634..635
+      argument/paren 636..646
+        body/raw_app 637..645
+          argument/ident 637..638
+          argument/ident 639..642
+          argument/ident 643..645
+    rhs/raw_app 649..657
+      argument/ident 649..652
+      argument/underscore 653..654
+      argument/ident 655..657

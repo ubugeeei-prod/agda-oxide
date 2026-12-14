@@ -1,0 +1,10 @@
+== features/ch06_telescopes/ex10_hidden_and_instanceargument_bindings.agda
+exit 0
+agx-ir hir v2
+module ch06_telescopes.ex10_hidden_and_instanceargument_bindings [bytes=458, own=3, checked=3]
+
+axiom @ch06_telescopes.ex10_hidden_and_instanceargument_bindings.List : (_ : Set[@lzero]) → Set[@lzero]
+
+axiom @ch06_telescopes.ex10_hidden_and_instanceargument_bindings.Monoid : (_ : Set[@lzero]) → Set[@lzero]
+
+axiom @ch06_telescopes.ex10_hidden_and_instanceargument_bindings.mconcat : {A : Set[@lzero]} → {{monoidA : @ch06_telescopes.ex10_hidden_and_instanceargument_bindings.Monoid %0}} → (_ : @ch06_telescopes.ex10_hidden_and_instanceargument_bindings.List %1) → %2

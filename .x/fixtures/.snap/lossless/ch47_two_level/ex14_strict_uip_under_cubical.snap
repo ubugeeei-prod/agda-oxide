@@ -1,0 +1,171 @@
+== features/ch47_two_level/ex14_strict_uip_under_cubical.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..449
+    comment/pragma 0..37 "{-# OPTIONS --two-level --cubical #-}"
+    space/newline 37..38 "\n"
+    comment/line_comment 38..75 "-- feature: two-level/strict-equality"
+    space/newline 75..76 "\n"
+    comment/line_comment 76..93 "-- expect: accept"
+    space/newline 93..94 "\n"
+    text/keyword 94..100 "module"
+    space/whitespace 100..101 " "
+    text/name 101..115 "ch47_two_level"
+    text/dot 115..116 "."
+    text/name 116..145 "ex14_strict_uip_under_cubical"
+    space/whitespace 145..146 " "
+    text/keyword 146..151 "where"
+    space/newline 151..152 "\n"
+    space/newline 152..153 "\n"
+    comment/line_comment 153..222 "-- Even under --cubical the outer level is never homotopical, and the"
+    space/newline 222..223 "\n"
+    comment/line_comment 223..288 "-- strict equality still satisfies uniqueness of identity proofs."
+    space/newline 288..289 "\n"
+    space/newline 289..290 "\n"
+    text/keyword 290..294 "data"
+    space/whitespace 294..295 " "
+    text/name 295..302 "_\xe2\x89\xa1\xcb\xa2_"
+    space/whitespace 302..303 " "
+    text/left_brace 303..304 "{"
+    text/name 304..305 "A"
+    space/whitespace 305..306 " "
+    text/colon 306..307 ":"
+    space/whitespace 307..308 " "
+    text/name 308..312 "SSet"
+    text/right_brace 312..313 "}"
+    space/whitespace 313..314 " "
+    text/left_paren 314..315 "("
+    text/name 315..316 "x"
+    space/whitespace 316..317 " "
+    text/colon 317..318 ":"
+    space/whitespace 318..319 " "
+    text/name 319..320 "A"
+    text/right_paren 320..321 ")"
+    space/whitespace 321..322 " "
+    text/colon 322..323 ":"
+    space/whitespace 323..324 " "
+    text/name 324..325 "A"
+    space/whitespace 325..326 " "
+    text/arrow 326..329 "\xe2\x86\x92"
+    space/whitespace 329..330 " "
+    text/name 330..334 "SSet"
+    space/whitespace 334..335 " "
+    text/keyword 335..340 "where"
+    space/newline 340..341 "\n"
+    space/whitespace 341..343 "  "
+    text/name 343..349 "refl\xcb\xa2"
+    space/whitespace 349..350 " "
+    text/colon 350..351 ":"
+    space/whitespace 351..352 " "
+    text/name 352..353 "x"
+    space/whitespace 353..354 " "
+    text/name 354..359 "\xe2\x89\xa1\xcb\xa2"
+    space/whitespace 359..360 " "
+    text/name 360..361 "x"
+    space/newline 361..362 "\n"
+    space/newline 362..363 "\n"
+    text/name 363..366 "uip"
+    space/whitespace 366..367 " "
+    text/colon 367..368 ":"
+    space/whitespace 368..369 " "
+    text/left_brace 369..370 "{"
+    text/name 370..371 "A"
+    space/whitespace 371..372 " "
+    text/colon 372..373 ":"
+    space/whitespace 373..374 " "
+    text/name 374..378 "SSet"
+    text/right_brace 378..379 "}"
+    space/whitespace 379..380 " "
+    text/left_brace 380..381 "{"
+    text/name 381..382 "x"
+    space/whitespace 382..383 " "
+    text/name 383..384 "y"
+    space/whitespace 384..385 " "
+    text/colon 385..386 ":"
+    space/whitespace 386..387 " "
+    text/name 387..388 "A"
+    text/right_brace 388..389 "}"
+    space/whitespace 389..390 " "
+    text/left_paren 390..391 "("
+    text/name 391..392 "p"
+    space/whitespace 392..393 " "
+    text/name 393..394 "q"
+    space/whitespace 394..395 " "
+    text/colon 395..396 ":"
+    space/whitespace 396..397 " "
+    text/name 397..398 "x"
+    space/whitespace 398..399 " "
+    text/name 399..404 "\xe2\x89\xa1\xcb\xa2"
+    space/whitespace 404..405 " "
+    text/name 405..406 "y"
+    text/right_paren 406..407 ")"
+    space/whitespace 407..408 " "
+    text/arrow 408..411 "\xe2\x86\x92"
+    space/whitespace 411..412 " "
+    text/name 412..413 "p"
+    space/whitespace 413..414 " "
+    text/name 414..419 "\xe2\x89\xa1\xcb\xa2"
+    space/whitespace 419..420 " "
+    text/name 420..421 "q"
+    space/newline 421..422 "\n"
+    text/name 422..425 "uip"
+    space/whitespace 425..426 " "
+    text/name 426..432 "refl\xcb\xa2"
+    space/whitespace 432..433 " "
+    text/name 433..439 "refl\xcb\xa2"
+    space/whitespace 439..440 " "
+    text/equals 440..441 "="
+    space/whitespace 441..442 " "
+    text/name 442..448 "refl\xcb\xa2"
+    space/newline 448..449 "\n"
+concrete
+  preamble
+    pragma anchor 0..37
+  module_header
+    name/ident 101..145
+  data anchor 290..294
+    name 295..302
+    binding implicit
+      name 304..305
+      type/ident 308..312
+    binding explicit
+      name 315..316
+      type/ident 319..320
+    type/arrow 324..334
+      domain/ident 324..325
+      codomain/ident 330..334
+    constructors
+      signature explicit anchor 343..349
+        name 343..349
+        type/raw_app 352..361
+          argument/ident 352..353
+          argument/ident 354..359
+          argument/ident 360..361
+  signature explicit anchor 363..366
+    name 363..366
+    type/pi 369..421
+      binding implicit
+        name 370..371
+        type/ident 374..378
+      binding implicit
+        name 381..382
+        name 383..384
+        type/ident 387..388
+      binding explicit
+        name 391..392
+        name 393..394
+        type/raw_app 397..406
+          argument/ident 397..398
+          argument/ident 399..404
+          argument/ident 405..406
+      body/raw_app 412..421
+        argument/ident 412..413
+        argument/ident 414..419
+        argument/ident 420..421
+  clause anchor 422..425
+    lhs/raw_app 422..439
+      argument/ident 422..425
+      argument/ident 426..432
+      argument/ident 433..439
+    rhs/ident 442..448

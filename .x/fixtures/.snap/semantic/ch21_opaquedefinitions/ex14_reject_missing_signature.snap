@@ -1,0 +1,3 @@
+== features/ch21_opaquedefinitions/ex14_reject_missing_signature.agda
+exit 1
+features/ch21_opaquedefinitions/ex14_reject_missing_signature.agda:12:3: typing: Missing type signature for opaque definition x.

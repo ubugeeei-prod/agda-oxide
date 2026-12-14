@@ -1,0 +1,45 @@
+== features/ch42_coinduction/ex01_copattern_stream.agda
+exit 0
+agx-ir hir v2
+module ch42_coinduction.ex01_copattern_stream [bytes=473, own=7, checked=7]
+
+record @ch42_coinduction.ex01_copattern_stream.Stream : (A : Set[@lzero]) → Set[@lzero] [params=1, indices=0, eta=false, defined=true] {
+  constructors [#ch42_coinduction.ex01_copattern_stream.Stream.constructor]
+  projections [@ch42_coinduction.ex01_copattern_stream.Stream.hd, @ch42_coinduction.ex01_copattern_stream.Stream.tl]
+  irrelevant [false, false]
+  positive [true]
+}
+
+ctor #ch42_coinduction.ex01_copattern_stream.Stream.constructor : {A : Set[@lzero]} → (hd : %0) → (tl : @ch42_coinduction.ex01_copattern_stream.Stream %1) → @ch42_coinduction.ex01_copattern_stream.Stream %2 [data=@ch42_coinduction.ex01_copattern_stream.Stream, ordinal=0, params=1, fields=2]
+
+fn @ch42_coinduction.ex01_copattern_stream.Stream.hd : {A : Set[@lzero]} → (r : @ch42_coinduction.ex01_copattern_stream.Stream %0) → %1 {
+  bind
+  bind
+  return %0 .[@ch42_coinduction.ex01_copattern_stream.Stream.hd, 0]
+}
+
+fn @ch42_coinduction.ex01_copattern_stream.Stream.tl : {A : Set[@lzero]} → (r : @ch42_coinduction.ex01_copattern_stream.Stream %0) → @ch42_coinduction.ex01_copattern_stream.Stream %1 {
+  bind
+  bind
+  return %0 .[@ch42_coinduction.ex01_copattern_stream.Stream.tl, 1]
+}
+
+fn @ch42_coinduction.ex01_copattern_stream.repeat : {A : Set[@lzero]} → (_ : %0) → @ch42_coinduction.ex01_copattern_stream.Stream %1 {
+  bind
+  bind
+  copattern @ch42_coinduction.ex01_copattern_stream.Stream [@ch42_coinduction.ex01_copattern_stream.repeat-hd, @ch42_coinduction.ex01_copattern_stream.repeat-tl]
+}
+
+fn @ch42_coinduction.ex01_copattern_stream.repeat-hd : {A : Set[@lzero]} → (_ : %0) → %1 {
+  bind
+  bind
+  return %0
+}
+
+fn @ch42_coinduction.ex01_copattern_stream.repeat-tl : {A : Set[@lzero]} → (_ : %0) → @ch42_coinduction.ex01_copattern_stream.Stream %1 {
+  bind
+  bind
+  return @ch42_coinduction.ex01_copattern_stream.repeat (?0 %1 %0) %0
+}
+
+?0 [token=112, frozen=false, kept=false] = λ (x) → ⟨λ (x) → %1 | []⟩

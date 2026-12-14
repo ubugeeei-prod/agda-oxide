@@ -1,0 +1,3 @@
+== features/ch04_lambda_abstraction/ex19_reject_matching_lambda_withabstraction.agda
+exit 1
+features/ch04_lambda_abstraction/ex19_reject_matching_lambda_withabstraction.agda:11:14: syntax: expected a lambda clause arrow

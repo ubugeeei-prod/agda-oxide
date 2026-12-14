@@ -1,0 +1,117 @@
+== features/ch46_cubical_compatible/ex07_compatible_refutes_k.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..444
+    comment/pragma 0..36 "{-# OPTIONS --cubical-compatible #-}"
+    space/newline 36..37 "\n"
+    comment/line_comment 37..77 "-- feature: cubical-compatible/without-k"
+    space/newline 77..78 "\n"
+    comment/line_comment 78..95 "-- expect: reject"
+    space/newline 95..96 "\n"
+    comment/line_comment 96..175 "-- agda-error: I'm not sure if there should be a case for the constructor refl,"
+    space/newline 175..176 "\n"
+    text/keyword 176..182 "module"
+    space/whitespace 182..183 " "
+    text/name 183..206 "ch46_cubical_compatible"
+    text/dot 206..207 "."
+    text/name 207..232 "ex07_compatible_refutes_k"
+    space/whitespace 232..233 " "
+    text/keyword 233..238 "where"
+    space/newline 238..239 "\n"
+    space/newline 239..240 "\n"
+    comment/line_comment 240..311 "-- --cubical-compatible implies --without-K, so matching that relies on"
+    space/newline 311..312 "\n"
+    comment/line_comment 312..338 "-- the K rule is rejected."
+    space/newline 338..339 "\n"
+    space/newline 339..340 "\n"
+    text/keyword 340..344 "open"
+    space/whitespace 344..345 " "
+    text/keyword 345..351 "import"
+    space/whitespace 351..352 " "
+    text/name 352..356 "Agda"
+    text/dot 356..357 "."
+    text/name 357..364 "Builtin"
+    text/dot 364..365 "."
+    text/name 365..373 "Equality"
+    space/newline 373..374 "\n"
+    space/newline 374..375 "\n"
+    text/name 375..378 "uip"
+    space/whitespace 378..379 " "
+    text/colon 379..380 ":"
+    space/whitespace 380..381 " "
+    text/left_brace 381..382 "{"
+    text/name 382..383 "A"
+    space/whitespace 383..384 " "
+    text/colon 384..385 ":"
+    space/whitespace 385..386 " "
+    text/name 386..389 "Set"
+    text/right_brace 389..390 "}"
+    space/whitespace 390..391 " "
+    text/left_brace 391..392 "{"
+    text/name 392..393 "x"
+    space/whitespace 393..394 " "
+    text/colon 394..395 ":"
+    space/whitespace 395..396 " "
+    text/name 396..397 "A"
+    text/right_brace 397..398 "}"
+    space/whitespace 398..399 " "
+    text/left_paren 399..400 "("
+    text/name 400..401 "p"
+    space/whitespace 401..402 " "
+    text/colon 402..403 ":"
+    space/whitespace 403..404 " "
+    text/name 404..405 "x"
+    space/whitespace 405..406 " "
+    text/name 406..409 "\xe2\x89\xa1"
+    space/whitespace 409..410 " "
+    text/name 410..411 "x"
+    text/right_paren 411..412 ")"
+    space/whitespace 412..413 " "
+    text/arrow 413..416 "\xe2\x86\x92"
+    space/whitespace 416..417 " "
+    text/name 417..418 "p"
+    space/whitespace 418..419 " "
+    text/name 419..422 "\xe2\x89\xa1"
+    space/whitespace 422..423 " "
+    text/name 423..427 "refl"
+    space/newline 427..428 "\n"
+    text/name 428..431 "uip"
+    space/whitespace 431..432 " "
+    text/name 432..436 "refl"
+    space/whitespace 436..437 " "
+    text/equals 437..438 "="
+    space/whitespace 438..439 " "
+    text/name 439..443 "refl"
+    space/newline 443..444 "\n"
+concrete
+  preamble
+    pragma anchor 0..36
+  module_header
+    name/ident 183..232
+  open_import anchor 340..344
+    module/ident 352..373
+  signature explicit anchor 375..378
+    name 375..378
+    type/pi 381..427
+      binding implicit
+        name 382..383
+        type/ident 386..389
+      binding implicit
+        name 392..393
+        type/ident 396..397
+      binding explicit
+        name 400..401
+        type/raw_app 404..411
+          argument/ident 404..405
+          argument/ident 406..409
+          argument/ident 410..411
+      body/raw_app 417..427
+        argument/ident 417..418
+        argument/ident 419..422
+        argument/ident 423..427
+  clause anchor 428..431
+    lhs/raw_app 428..436
+      argument/ident 428..431
+      argument/ident 432..436
+    rhs/ident 439..443

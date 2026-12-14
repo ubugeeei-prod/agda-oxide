@@ -1,0 +1,172 @@
+== features/ch35_runtime_irrelevance/ex14_erased_modules.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..446
+    comment/pragma 0..25 "{-# OPTIONS --erasure #-}"
+    space/newline 25..26 "\n"
+    comment/line_comment 26..72 "-- feature: runtime_irrelevance/erased_modules"
+    space/newline 72..73 "\n"
+    comment/line_comment 73..90 "-- expect: accept"
+    space/newline 90..91 "\n"
+    comment/line_comment 91..150 "-- Marking a module `@0` erases every definition inside it."
+    space/newline 150..151 "\n"
+    comment/line_comment 151..228 "-- note: adapted from the Agda user manual (runtime-irrelevance), MIT license"
+    space/newline 228..229 "\n"
+    text/keyword 229..235 "module"
+    space/whitespace 235..236 " "
+    text/name 236..260 "ch35_runtime_irrelevance"
+    text/dot 260..261 "."
+    text/name 261..280 "ex14_erased_modules"
+    space/whitespace 280..281 " "
+    text/keyword 281..286 "where"
+    space/newline 286..287 "\n"
+    space/newline 287..288 "\n"
+    text/keyword 288..294 "module"
+    space/whitespace 294..295 " "
+    text/at 295..296 "@"
+    text/decimal 296..297 "0"
+    space/whitespace 297..298 " "
+    text/underscore 298..299 "_"
+    space/whitespace 299..300 " "
+    text/keyword 300..305 "where"
+    space/newline 305..306 "\n"
+    space/whitespace 306..308 "  "
+    text/name 308..309 "F"
+    space/whitespace 309..310 " "
+    text/colon 310..311 ":"
+    space/whitespace 311..312 " "
+    text/at 312..313 "@"
+    text/decimal 313..314 "0"
+    space/whitespace 314..315 " "
+    text/name 315..318 "Set"
+    space/whitespace 318..319 " "
+    text/arrow 319..322 "\xe2\x86\x92"
+    space/whitespace 322..323 " "
+    text/name 323..326 "Set"
+    space/newline 326..327 "\n"
+    space/whitespace 327..329 "  "
+    text/name 329..330 "F"
+    space/whitespace 330..331 " "
+    text/name 331..332 "A"
+    space/whitespace 332..333 " "
+    text/equals 333..334 "="
+    space/whitespace 334..335 " "
+    text/name 335..336 "A"
+    space/newline 336..337 "\n"
+    space/newline 337..338 "\n"
+    text/keyword 338..344 "module"
+    space/whitespace 344..345 " "
+    text/name 345..346 "M"
+    space/whitespace 346..347 " "
+    text/left_paren 347..348 "("
+    text/at 348..349 "@"
+    text/decimal 349..350 "0"
+    space/whitespace 350..351 " "
+    text/name 351..352 "A"
+    space/whitespace 352..353 " "
+    text/colon 353..354 ":"
+    space/whitespace 354..355 " "
+    text/name 355..358 "Set"
+    text/right_paren 358..359 ")"
+    space/whitespace 359..360 " "
+    text/keyword 360..365 "where"
+    space/newline 365..366 "\n"
+    space/whitespace 366..368 "  "
+    text/keyword 368..374 "record"
+    space/whitespace 374..375 " "
+    text/name 375..376 "R"
+    space/whitespace 376..377 " "
+    text/colon 377..378 ":"
+    space/whitespace 378..379 " "
+    text/name 379..382 "Set"
+    space/whitespace 382..383 " "
+    text/keyword 383..388 "where"
+    space/newline 388..389 "\n"
+    space/whitespace 389..393 "    "
+    text/keyword 393..398 "field"
+    space/newline 398..399 "\n"
+    space/whitespace 399..405 "      "
+    text/at 405..406 "@"
+    text/decimal 406..407 "0"
+    space/whitespace 407..408 " "
+    text/name 408..409 "x"
+    space/whitespace 409..410 " "
+    text/colon 410..411 ":"
+    space/whitespace 411..412 " "
+    text/name 412..413 "A"
+    space/newline 413..414 "\n"
+    space/newline 414..415 "\n"
+    text/keyword 415..421 "module"
+    space/whitespace 421..422 " "
+    text/at 422..423 "@"
+    text/decimal 423..424 "0"
+    space/whitespace 424..425 " "
+    text/name 425..426 "N"
+    space/whitespace 426..427 " "
+    text/left_paren 427..428 "("
+    text/at 428..429 "@"
+    text/decimal 429..430 "0"
+    space/whitespace 430..431 " "
+    text/name 431..432 "A"
+    space/whitespace 432..433 " "
+    text/colon 433..434 ":"
+    space/whitespace 434..435 " "
+    text/name 435..438 "Set"
+    text/right_paren 438..439 ")"
+    space/whitespace 439..440 " "
+    text/equals 440..441 "="
+    space/whitespace 441..442 " "
+    text/name 442..443 "M"
+    space/whitespace 443..444 " "
+    text/name 444..445 "A"
+    space/newline 445..446 "\n"
+concrete
+  preamble
+    pragma anchor 0..25
+  module_header
+    name/ident 236..280
+  module anchor 288..294
+    erasure 295..296
+    quantity 296..297
+    signature explicit anchor 308..309
+      name 308..309
+      type/erased_arrow 312..326
+        erasure 312..313
+        quantity 313..314
+        domain/ident 315..318
+        codomain/ident 323..326
+    clause anchor 329..330
+      lhs/raw_app 329..332
+        argument/ident 329..330
+        argument/ident 331..332
+      rhs/ident 335..336
+  module anchor 338..344
+    name/ident 345..346
+    binding explicit
+      erasure 348..349
+      quantity 349..350
+      name 351..352
+      type/ident 355..358
+    record anchor 368..374
+      name 375..376
+      type/ident 379..382
+      record_body
+        block field anchor 393..398
+          signature explicit anchor 405..406
+            erasure 405..406
+            quantity 406..407
+            name 408..409
+            type/ident 412..413
+  module_alias anchor 415..421
+    erasure 422..423
+    quantity 423..424
+    name 425..426
+    binding explicit
+      erasure 428..429
+      quantity 429..430
+      name 431..432
+      type/ident 435..438
+    target/raw_app 442..445
+      argument/ident 442..443
+      argument/ident 444..445

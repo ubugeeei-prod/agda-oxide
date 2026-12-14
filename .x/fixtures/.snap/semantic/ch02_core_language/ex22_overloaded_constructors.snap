@@ -1,0 +1,28 @@
+== features/ch02_core_language/ex22_overloaded_constructors.agda
+exit 0
+agx-ir hir v2
+module ch02_core_language.ex22_overloaded_constructors [bytes=360, own=8, checked=8]
+
+data @ch02_core_language.ex22_overloaded_constructors.Light : Set[@lzero] [params=0, indices=0, eta=false, defined=true] {
+  constructors [#ch02_core_language.ex22_overloaded_constructors.on, #ch02_core_language.ex22_overloaded_constructors.off]
+}
+
+ctor #ch02_core_language.ex22_overloaded_constructors.on : @ch02_core_language.ex22_overloaded_constructors.Light [data=@ch02_core_language.ex22_overloaded_constructors.Light, ordinal=0, params=0, fields=0]
+
+ctor #ch02_core_language.ex22_overloaded_constructors.off : @ch02_core_language.ex22_overloaded_constructors.Light [data=@ch02_core_language.ex22_overloaded_constructors.Light, ordinal=1, params=0, fields=0]
+
+data @ch02_core_language.ex22_overloaded_constructors.Switch : Set[@lzero] [params=0, indices=0, eta=false, defined=true] {
+  constructors [#ch02_core_language.ex22_overloaded_constructors.on#2, #ch02_core_language.ex22_overloaded_constructors.off#2]
+}
+
+ctor #ch02_core_language.ex22_overloaded_constructors.on#2 : @ch02_core_language.ex22_overloaded_constructors.Switch [data=@ch02_core_language.ex22_overloaded_constructors.Switch, ordinal=0, params=0, fields=0]
+
+ctor #ch02_core_language.ex22_overloaded_constructors.off#2 : @ch02_core_language.ex22_overloaded_constructors.Switch [data=@ch02_core_language.ex22_overloaded_constructors.Switch, ordinal=1, params=0, fields=0]
+
+fn @ch02_core_language.ex22_overloaded_constructors.lamp : @ch02_core_language.ex22_overloaded_constructors.Light {
+  return #ch02_core_language.ex22_overloaded_constructors.on
+}
+
+fn @ch02_core_language.ex22_overloaded_constructors.wall : @ch02_core_language.ex22_overloaded_constructors.Switch {
+  return #ch02_core_language.ex22_overloaded_constructors.on#2
+}

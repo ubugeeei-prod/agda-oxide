@@ -1,0 +1,125 @@
+== features/ch13_modulesystem/ex02_qualified_access.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..369
+    comment/line_comment 0..32 "-- feature: module_system/basics"
+    space/newline 32..33 "\n"
+    comment/line_comment 33..50 "-- expect: accept"
+    space/newline 50..51 "\n"
+    comment/line_comment 51..122 "-- note: adapted from the Agda user manual (module-system), MIT license"
+    space/newline 122..123 "\n"
+    text/keyword 123..129 "module"
+    space/whitespace 129..130 " "
+    text/name 130..147 "ch13_modulesystem"
+    text/dot 147..148 "."
+    text/name 148..169 "ex02_qualified_access"
+    space/whitespace 169..170 " "
+    text/keyword 170..175 "where"
+    space/newline 175..176 "\n"
+    space/newline 176..177 "\n"
+    comment/line_comment 177..253 "-- Outside its defining module, a definition is reached by a qualified name."
+    space/newline 253..254 "\n"
+    space/newline 254..255 "\n"
+    text/keyword 255..259 "open"
+    space/whitespace 259..260 " "
+    text/keyword 260..266 "import"
+    space/whitespace 266..267 " "
+    text/name 267..271 "Agda"
+    text/dot 271..272 "."
+    text/name 272..279 "Builtin"
+    text/dot 279..280 "."
+    text/name 280..283 "Nat"
+    space/newline 283..284 "\n"
+    space/newline 284..285 "\n"
+    text/keyword 285..291 "module"
+    space/whitespace 291..292 " "
+    text/name 292..293 "B"
+    space/whitespace 293..294 " "
+    text/keyword 294..299 "where"
+    space/newline 299..300 "\n"
+    space/whitespace 300..302 "  "
+    text/name 302..303 "f"
+    space/whitespace 303..304 " "
+    text/colon 304..305 ":"
+    space/whitespace 305..306 " "
+    text/name 306..309 "Nat"
+    space/whitespace 309..310 " "
+    text/arrow 310..313 "\xe2\x86\x92"
+    space/whitespace 313..314 " "
+    text/name 314..317 "Nat"
+    space/newline 317..318 "\n"
+    space/whitespace 318..320 "  "
+    text/name 320..321 "f"
+    space/whitespace 321..322 " "
+    text/name 322..323 "n"
+    space/whitespace 323..324 " "
+    text/equals 324..325 "="
+    space/whitespace 325..326 " "
+    text/name 326..329 "suc"
+    space/whitespace 329..330 " "
+    text/name 330..331 "n"
+    space/newline 331..332 "\n"
+    space/newline 332..333 "\n"
+    text/name 333..335 "ff"
+    space/whitespace 335..336 " "
+    text/colon 336..337 ":"
+    space/whitespace 337..338 " "
+    text/name 338..341 "Nat"
+    space/whitespace 341..342 " "
+    text/arrow 342..345 "\xe2\x86\x92"
+    space/whitespace 345..346 " "
+    text/name 346..349 "Nat"
+    space/newline 349..350 "\n"
+    text/name 350..352 "ff"
+    space/whitespace 352..353 " "
+    text/name 353..354 "x"
+    space/whitespace 354..355 " "
+    text/equals 355..356 "="
+    space/whitespace 356..357 " "
+    text/name 357..358 "B"
+    text/dot 358..359 "."
+    text/name 359..360 "f"
+    space/whitespace 360..361 " "
+    text/left_paren 361..362 "("
+    text/name 362..363 "B"
+    text/dot 363..364 "."
+    text/name 364..365 "f"
+    space/whitespace 365..366 " "
+    text/name 366..367 "x"
+    text/right_paren 367..368 ")"
+    space/newline 368..369 "\n"
+concrete
+  module_header
+    name/ident 130..169
+  open_import anchor 255..259
+    module/ident 267..283
+  module anchor 285..291
+    name/ident 292..293
+    signature explicit anchor 302..303
+      name 302..303
+      type/arrow 306..317
+        domain/ident 306..309
+        codomain/ident 314..317
+    clause anchor 320..321
+      lhs/raw_app 320..323
+        argument/ident 320..321
+        argument/ident 322..323
+      rhs/raw_app 326..331
+        argument/ident 326..329
+        argument/ident 330..331
+  signature explicit anchor 333..335
+    name 333..335
+    type/arrow 338..349
+      domain/ident 338..341
+      codomain/ident 346..349
+  clause anchor 350..352
+    lhs/raw_app 350..354
+      argument/ident 350..352
+      argument/ident 353..354
+    rhs/raw_app 357..368
+      argument/ident 357..360
+      argument/paren 361..368
+        body/raw_app 362..367
+          argument/ident 362..365
+          argument/ident 366..367

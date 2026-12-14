@@ -1,0 +1,3 @@
+== features/ch10_letandwhere/ex26_reject_letbound_as_argument.agda
+exit 1
+features/ch10_letandwhere/ex26_reject_letbound_as_argument.agda:19:15: typing: an as-pattern cannot name an argument of a let-bound function

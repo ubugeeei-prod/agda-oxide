@@ -1,0 +1,190 @@
+== rejected/stuck/max_split.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..316
+    comment/line_comment 0..61 "-- Pinned Agda 2.8.0 rejects this module with [UnequalTerms]."
+    space/newline 61..62 "\n"
+    space/newline 62..63 "\n"
+    text/keyword 63..69 "module"
+    space/whitespace 69..70 " "
+    text/name 70..79 "max_split"
+    space/whitespace 79..80 " "
+    text/keyword 80..85 "where"
+    space/newline 85..86 "\n"
+    space/newline 86..87 "\n"
+    text/keyword 87..91 "open"
+    space/whitespace 91..92 " "
+    text/keyword 92..98 "import"
+    space/whitespace 98..99 " "
+    text/name 99..103 "Agda"
+    text/dot 103..104 "."
+    text/name 104..111 "Builtin"
+    text/dot 111..112 "."
+    text/name 112..115 "Nat"
+    space/newline 115..116 "\n"
+    text/keyword 116..120 "open"
+    space/whitespace 120..121 " "
+    text/keyword 121..127 "import"
+    space/whitespace 127..128 " "
+    text/name 128..132 "Agda"
+    text/dot 132..133 "."
+    text/name 133..140 "Builtin"
+    text/dot 140..141 "."
+    text/name 141..149 "Equality"
+    space/newline 149..150 "\n"
+    space/newline 150..151 "\n"
+    text/name 151..154 "max"
+    space/whitespace 154..155 " "
+    text/colon 155..156 ":"
+    space/whitespace 156..157 " "
+    text/name 157..160 "Nat"
+    space/whitespace 160..161 " "
+    text/arrow 161..164 "\xe2\x86\x92"
+    space/whitespace 164..165 " "
+    text/name 165..168 "Nat"
+    space/whitespace 168..169 " "
+    text/arrow 169..172 "\xe2\x86\x92"
+    space/whitespace 172..173 " "
+    text/name 173..176 "Nat"
+    space/newline 176..177 "\n"
+    text/name 177..180 "max"
+    space/whitespace 180..181 " "
+    text/name 181..185 "zero"
+    space/whitespace 185..189 "    "
+    text/name 189..190 "n"
+    space/whitespace 190..197 "       "
+    text/equals 197..198 "="
+    space/whitespace 198..199 " "
+    text/name 199..200 "n"
+    space/newline 200..201 "\n"
+    text/name 201..204 "max"
+    space/whitespace 204..205 " "
+    text/name 205..206 "m"
+    space/whitespace 206..213 "       "
+    text/name 213..217 "zero"
+    space/whitespace 217..221 "    "
+    text/equals 221..222 "="
+    space/whitespace 222..223 " "
+    text/name 223..224 "m"
+    space/newline 224..225 "\n"
+    text/name 225..228 "max"
+    space/whitespace 228..229 " "
+    text/left_paren 229..230 "("
+    text/name 230..233 "suc"
+    space/whitespace 233..234 " "
+    text/name 234..235 "m"
+    text/right_paren 235..236 ")"
+    space/whitespace 236..237 " "
+    text/left_paren 237..238 "("
+    text/name 238..241 "suc"
+    space/whitespace 241..242 " "
+    text/name 242..243 "n"
+    text/right_paren 243..244 ")"
+    space/whitespace 244..245 " "
+    text/equals 245..246 "="
+    space/whitespace 246..247 " "
+    text/name 247..250 "suc"
+    space/whitespace 250..251 " "
+    text/left_paren 251..252 "("
+    text/name 252..255 "max"
+    space/whitespace 255..256 " "
+    text/name 256..257 "m"
+    space/whitespace 257..258 " "
+    text/name 258..259 "n"
+    text/right_paren 259..260 ")"
+    space/newline 260..261 "\n"
+    space/newline 261..262 "\n"
+    text/name 262..267 "stuck"
+    space/whitespace 267..268 " "
+    text/colon 268..269 ":"
+    space/whitespace 269..270 " "
+    text/left_paren 270..271 "("
+    text/name 271..272 "n"
+    space/whitespace 272..273 " "
+    text/colon 273..274 ":"
+    space/whitespace 274..275 " "
+    text/name 275..278 "Nat"
+    text/right_paren 278..279 ")"
+    space/whitespace 279..280 " "
+    text/arrow 280..283 "\xe2\x86\x92"
+    space/whitespace 283..284 " "
+    text/name 284..287 "max"
+    space/whitespace 287..288 " "
+    text/name 288..289 "n"
+    space/whitespace 289..290 " "
+    text/name 290..294 "zero"
+    space/whitespace 294..295 " "
+    text/name 295..298 "\xe2\x89\xa1"
+    space/whitespace 298..299 " "
+    text/name 299..300 "n"
+    space/newline 300..301 "\n"
+    text/name 301..306 "stuck"
+    space/whitespace 306..307 " "
+    text/name 307..308 "n"
+    space/whitespace 308..309 " "
+    text/equals 309..310 "="
+    space/whitespace 310..311 " "
+    text/name 311..315 "refl"
+    space/newline 315..316 "\n"
+concrete
+  module_header
+    name/ident 70..79
+  open_import anchor 87..91
+    module/ident 99..115
+  open_import anchor 116..120
+    module/ident 128..149
+  signature explicit anchor 151..154
+    name 151..154
+    type/arrow 157..176
+      domain/ident 157..160
+      codomain/arrow 165..176
+        domain/ident 165..168
+        codomain/ident 173..176
+  clause anchor 177..180
+    lhs/raw_app 177..190
+      argument/ident 177..180
+      argument/ident 181..185
+      argument/ident 189..190
+    rhs/ident 199..200
+  clause anchor 201..204
+    lhs/raw_app 201..217
+      argument/ident 201..204
+      argument/ident 205..206
+      argument/ident 213..217
+    rhs/ident 223..224
+  clause anchor 225..228
+    lhs/raw_app 225..244
+      argument/ident 225..228
+      argument/paren 229..236
+        body/raw_app 230..235
+          argument/ident 230..233
+          argument/ident 234..235
+      argument/paren 237..244
+        body/raw_app 238..243
+          argument/ident 238..241
+          argument/ident 242..243
+    rhs/raw_app 247..260
+      argument/ident 247..250
+      argument/paren 251..260
+        body/raw_app 252..259
+          argument/ident 252..255
+          argument/ident 256..257
+          argument/ident 258..259
+  signature explicit anchor 262..267
+    name 262..267
+    type/pi 270..300
+      binding explicit
+        name 271..272
+        type/ident 275..278
+      body/raw_app 284..300
+        argument/ident 284..287
+        argument/ident 288..289
+        argument/ident 290..294
+        argument/ident 295..298
+        argument/ident 299..300
+  clause anchor 301..306
+    lhs/raw_app 301..308
+      argument/ident 301..306
+      argument/ident 307..308
+    rhs/ident 311..315

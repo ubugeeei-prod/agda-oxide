@@ -1,0 +1,288 @@
+== rejected/unification/string_slice.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..673
+    comment/line_comment 0..62 "-- Pinned Agda 2.8.0 rejects this module with [ShouldBeEmpty]."
+    space/newline 62..63 "\n"
+    space/newline 63..64 "\n"
+    comment/pragma 64..86 "{-# OPTIONS --safe #-}"
+    space/newline 86..87 "\n"
+    space/newline 87..88 "\n"
+    text/keyword 88..94 "module"
+    space/whitespace 94..95 " "
+    text/name 95..107 "string_slice"
+    space/whitespace 107..108 " "
+    text/keyword 108..113 "where"
+    space/newline 113..114 "\n"
+    space/newline 114..115 "\n"
+    text/keyword 115..119 "open"
+    space/whitespace 119..120 " "
+    text/keyword 120..126 "import"
+    space/whitespace 126..127 " "
+    text/name 127..131 "Agda"
+    text/dot 131..132 "."
+    text/name 132..139 "Builtin"
+    text/dot 139..140 "."
+    text/name 140..144 "Char"
+    space/newline 144..145 "\n"
+    text/keyword 145..149 "open"
+    space/whitespace 149..150 " "
+    text/keyword 150..156 "import"
+    space/whitespace 156..157 " "
+    text/name 157..161 "Agda"
+    text/dot 161..162 "."
+    text/name 162..169 "Builtin"
+    text/dot 169..170 "."
+    text/name 170..176 "String"
+    space/newline 176..177 "\n"
+    text/keyword 177..181 "open"
+    space/whitespace 181..182 " "
+    text/keyword 182..188 "import"
+    space/whitespace 188..189 " "
+    text/name 189..193 "Agda"
+    text/dot 193..194 "."
+    text/name 194..201 "Builtin"
+    text/dot 201..202 "."
+    text/name 202..207 "Maybe"
+    space/newline 207..208 "\n"
+    text/keyword 208..212 "open"
+    space/whitespace 212..213 " "
+    text/keyword 213..219 "import"
+    space/whitespace 219..220 " "
+    text/name 220..224 "Agda"
+    text/dot 224..225 "."
+    text/name 225..232 "Builtin"
+    text/dot 232..233 "."
+    text/name 233..238 "Sigma"
+    space/newline 238..239 "\n"
+    text/keyword 239..243 "open"
+    space/whitespace 243..244 " "
+    text/keyword 244..250 "import"
+    space/whitespace 250..251 " "
+    text/name 251..255 "Agda"
+    text/dot 255..256 "."
+    text/name 256..263 "Builtin"
+    text/dot 263..264 "."
+    text/name 264..272 "Equality"
+    space/newline 272..273 "\n"
+    space/newline 273..274 "\n"
+    text/keyword 274..278 "data"
+    space/whitespace 278..279 " "
+    text/name 279..282 "\xe2\x8a\xa5"
+    space/whitespace 282..283 " "
+    text/colon 283..284 ":"
+    space/whitespace 284..285 " "
+    text/name 285..288 "Set"
+    space/whitespace 288..289 " "
+    text/keyword 289..294 "where"
+    space/newline 294..295 "\n"
+    space/newline 295..296 "\n"
+    text/name 296..300 "rest"
+    space/whitespace 300..301 " "
+    text/colon 301..302 ":"
+    space/whitespace 302..303 " "
+    text/name 303..308 "Maybe"
+    space/whitespace 308..309 " "
+    text/left_paren 309..310 "("
+    text/name 310..312 "\xce\xa3"
+    space/whitespace 312..313 " "
+    text/name 313..317 "Char"
+    space/whitespace 317..318 " "
+    text/left_paren 318..319 "("
+    text/lambda 319..321 "\xce\xbb"
+    space/whitespace 321..322 " "
+    text/underscore 322..323 "_"
+    space/whitespace 323..324 " "
+    text/arrow 324..327 "\xe2\x86\x92"
+    space/whitespace 327..328 " "
+    text/name 328..334 "String"
+    text/right_paren 334..335 ")"
+    text/right_paren 335..336 ")"
+    space/whitespace 336..337 " "
+    text/arrow 337..340 "\xe2\x86\x92"
+    space/whitespace 340..341 " "
+    text/name 341..347 "String"
+    space/newline 347..348 "\n"
+    text/name 348..352 "rest"
+    space/whitespace 352..353 " "
+    text/name 353..360 "nothing"
+    space/whitespace 360..361 " "
+    text/equals 361..362 "="
+    space/whitespace 362..363 " "
+    text/string 363..365 "\"\""
+    space/newline 365..366 "\n"
+    text/name 366..370 "rest"
+    space/whitespace 370..371 " "
+    text/left_paren 371..372 "("
+    text/name 372..376 "just"
+    space/whitespace 376..377 " "
+    text/left_paren 377..378 "("
+    text/underscore 378..379 "_"
+    space/whitespace 379..380 " "
+    text/name 380..381 ","
+    space/whitespace 381..382 " "
+    text/name 382..386 "tail"
+    text/right_paren 386..387 ")"
+    text/right_paren 387..388 ")"
+    space/whitespace 388..389 " "
+    text/equals 389..390 "="
+    space/whitespace 390..391 " "
+    text/name 391..395 "tail"
+    space/newline 395..396 "\n"
+    space/newline 396..397 "\n"
+    text/keyword 397..401 "data"
+    space/whitespace 401..402 " "
+    text/name 402..403 "D"
+    space/whitespace 403..404 " "
+    text/colon 404..405 ":"
+    space/whitespace 405..406 " "
+    text/name 406..412 "String"
+    space/whitespace 412..413 " "
+    text/arrow 413..416 "\xe2\x86\x92"
+    space/whitespace 416..417 " "
+    text/name 417..420 "Set"
+    space/whitespace 420..421 " "
+    text/keyword 421..426 "where"
+    space/newline 426..427 "\n"
+    space/whitespace 427..429 "  "
+    text/name 429..430 "d"
+    space/whitespace 430..431 " "
+    text/colon 431..432 ":"
+    space/whitespace 432..433 " "
+    text/name 433..434 "D"
+    space/whitespace 434..435 " "
+    text/string 435..439 "\"bc\""
+    space/newline 439..440 "\n"
+    space/newline 440..441 "\n"
+    comment/line_comment 441..513 "-- The tail of \"abc\" is the string \"bc\", even when it is kept as a slice"
+    space/newline 513..514 "\n"
+    comment/line_comment 514..588 "-- of the longer string. The constructor d applies, so this is not absurd."
+    space/newline 588..589 "\n"
+    text/name 589..592 "bad"
+    space/whitespace 592..593 " "
+    text/colon 593..594 ":"
+    space/whitespace 594..595 " "
+    text/name 595..596 "D"
+    space/whitespace 596..597 " "
+    text/left_paren 597..598 "("
+    text/name 598..602 "rest"
+    space/whitespace 602..603 " "
+    text/left_paren 603..604 "("
+    text/name 604..620 "primStringUncons"
+    space/whitespace 620..621 " "
+    text/string 621..626 "\"abc\""
+    text/right_paren 626..627 ")"
+    text/right_paren 627..628 ")"
+    space/whitespace 628..629 " "
+    text/arrow 629..632 "\xe2\x86\x92"
+    space/whitespace 632..633 " "
+    text/name 633..636 "\xe2\x8a\xa5"
+    space/newline 636..637 "\n"
+    text/name 637..640 "bad"
+    space/whitespace 640..641 " "
+    text/left_paren 641..642 "("
+    text/right_paren 642..643 ")"
+    space/newline 643..644 "\n"
+    space/newline 644..645 "\n"
+    text/name 645..651 "absurd"
+    space/whitespace 651..652 " "
+    text/colon 652..653 ":"
+    space/whitespace 653..654 " "
+    text/name 654..657 "\xe2\x8a\xa5"
+    space/newline 657..658 "\n"
+    text/name 658..664 "absurd"
+    space/whitespace 664..665 " "
+    text/equals 665..666 "="
+    space/whitespace 666..667 " "
+    text/name 667..670 "bad"
+    space/whitespace 670..671 " "
+    text/name 671..672 "d"
+    space/newline 672..673 "\n"
+concrete
+  preamble
+    pragma anchor 64..86
+  module_header
+    name/ident 95..107
+  open_import anchor 115..119
+    module/ident 127..144
+  open_import anchor 145..149
+    module/ident 157..176
+  open_import anchor 177..181
+    module/ident 189..207
+  open_import anchor 208..212
+    module/ident 220..238
+  open_import anchor 239..243
+    module/ident 251..272
+  data anchor 274..278
+    name 279..282
+    type/ident 285..288
+    constructors
+  signature explicit anchor 296..300
+    name 296..300
+    type/arrow 303..347
+      domain/raw_app 303..336
+        argument/ident 303..308
+        argument/paren 309..336
+          body/raw_app 310..335
+            argument/ident 310..312
+            argument/ident 313..317
+            argument/paren 318..335
+              body/lambda 319..334
+                binding explicit
+                  name 322..323
+                body/ident 328..334
+      codomain/ident 341..347
+  clause anchor 348..352
+    lhs/raw_app 348..360
+      argument/ident 348..352
+      argument/ident 353..360
+    rhs/literal 363..365
+  clause anchor 366..370
+    lhs/raw_app 366..388
+      argument/ident 366..370
+      argument/paren 371..388
+        body/raw_app 372..387
+          argument/ident 372..376
+          argument/paren 377..387
+            body/raw_app 378..386
+              argument/underscore 378..379
+              argument/ident 380..381
+              argument/ident 382..386
+    rhs/ident 391..395
+  data anchor 397..401
+    name 402..403
+    type/arrow 406..420
+      domain/ident 406..412
+      codomain/ident 417..420
+    constructors
+      signature explicit anchor 429..430
+        name 429..430
+        type/raw_app 433..439
+          argument/ident 433..434
+          argument/literal 435..439
+  signature explicit anchor 589..592
+    name 589..592
+    type/arrow 595..636
+      domain/raw_app 595..628
+        argument/ident 595..596
+        argument/paren 597..628
+          body/raw_app 598..627
+            argument/ident 598..602
+            argument/paren 603..627
+              body/raw_app 604..626
+                argument/ident 604..620
+                argument/literal 621..626
+      codomain/ident 633..636
+  clause anchor 637..640
+    lhs/raw_app 637..643
+      argument/ident 637..640
+      argument/absurd 641..643
+  signature explicit anchor 645..651
+    name 645..651
+    type/ident 654..657
+  clause anchor 658..664
+    lhs/ident 658..664
+    rhs/raw_app 667..672
+      argument/ident 667..670
+      argument/ident 671..672

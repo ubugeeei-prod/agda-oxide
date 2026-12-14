@@ -1,0 +1,165 @@
+== features/ch41_pragmas/ex09_non_covering_block.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..395
+    comment/line_comment 0..32 "-- feature: pragmas/non_covering"
+    space/newline 32..33 "\n"
+    comment/line_comment 33..50 "-- expect: accept"
+    space/newline 50..51 "\n"
+    comment/line_comment 51..125 "-- NON_COVERING may precede a block of mutually defined partial functions."
+    space/newline 125..126 "\n"
+    text/keyword 126..132 "module"
+    space/whitespace 132..133 " "
+    text/name 133..145 "ch41_pragmas"
+    text/dot 145..146 "."
+    text/name 146..169 "ex09_non_covering_block"
+    space/whitespace 169..170 " "
+    text/keyword 170..175 "where"
+    space/newline 175..176 "\n"
+    space/newline 176..177 "\n"
+    text/keyword 177..181 "open"
+    space/whitespace 181..182 " "
+    text/keyword 182..188 "import"
+    space/whitespace 188..189 " "
+    text/name 189..193 "Agda"
+    text/dot 193..194 "."
+    text/name 194..201 "Builtin"
+    text/dot 201..202 "."
+    text/name 202..206 "Bool"
+    space/newline 206..207 "\n"
+    text/keyword 207..211 "open"
+    space/whitespace 211..212 " "
+    text/keyword 212..218 "import"
+    space/whitespace 218..219 " "
+    text/name 219..223 "Agda"
+    text/dot 223..224 "."
+    text/name 224..231 "Builtin"
+    text/dot 231..232 "."
+    text/name 232..235 "Nat"
+    space/newline 235..236 "\n"
+    space/newline 236..237 "\n"
+    comment/pragma 237..257 "{-# NON_COVERING #-}"
+    space/newline 257..258 "\n"
+    text/keyword 258..264 "mutual"
+    space/newline 264..265 "\n"
+    space/whitespace 265..267 "  "
+    text/name 267..271 "even"
+    space/whitespace 271..272 " "
+    text/colon 272..273 ":"
+    space/whitespace 273..274 " "
+    text/name 274..277 "Nat"
+    space/whitespace 277..278 " "
+    text/arrow 278..281 "\xe2\x86\x92"
+    space/whitespace 281..282 " "
+    text/name 282..286 "Bool"
+    space/newline 286..287 "\n"
+    space/whitespace 287..289 "  "
+    text/name 289..293 "even"
+    space/whitespace 293..294 " "
+    text/name 294..298 "zero"
+    space/whitespace 298..308 "          "
+    text/equals 308..309 "="
+    space/whitespace 309..310 " "
+    text/name 310..314 "true"
+    space/newline 314..315 "\n"
+    space/whitespace 315..317 "  "
+    text/name 317..321 "even"
+    space/whitespace 321..322 " "
+    text/left_paren 322..323 "("
+    text/name 323..326 "suc"
+    space/whitespace 326..327 " "
+    text/left_paren 327..328 "("
+    text/name 328..331 "suc"
+    space/whitespace 331..332 " "
+    text/name 332..333 "n"
+    text/right_paren 333..334 ")"
+    text/right_paren 334..335 ")"
+    space/whitespace 335..336 " "
+    text/equals 336..337 "="
+    space/whitespace 337..338 " "
+    text/name 338..341 "odd"
+    space/whitespace 341..342 " "
+    text/left_paren 342..343 "("
+    text/name 343..346 "suc"
+    space/whitespace 346..347 " "
+    text/name 347..348 "n"
+    text/right_paren 348..349 ")"
+    space/newline 349..350 "\n"
+    space/newline 350..351 "\n"
+    space/whitespace 351..353 "  "
+    text/name 353..356 "odd"
+    space/whitespace 356..357 " "
+    text/colon 357..358 ":"
+    space/whitespace 358..359 " "
+    text/name 359..362 "Nat"
+    space/whitespace 362..363 " "
+    text/arrow 363..366 "\xe2\x86\x92"
+    space/whitespace 366..367 " "
+    text/name 367..371 "Bool"
+    space/newline 371..372 "\n"
+    space/whitespace 372..374 "  "
+    text/name 374..377 "odd"
+    space/whitespace 377..378 " "
+    text/left_paren 378..379 "("
+    text/name 379..382 "suc"
+    space/whitespace 382..383 " "
+    text/name 383..384 "n"
+    text/right_paren 384..385 ")"
+    space/whitespace 385..386 " "
+    text/equals 386..387 "="
+    space/whitespace 387..388 " "
+    text/name 388..392 "even"
+    space/whitespace 392..393 " "
+    text/name 393..394 "n"
+    space/newline 394..395 "\n"
+concrete
+  module_header
+    name/ident 133..169
+  open_import anchor 177..181
+    module/ident 189..206
+  open_import anchor 207..211
+    module/ident 219..235
+  pragma anchor 237..257
+  block mutual anchor 258..264
+    signature explicit anchor 267..271
+      name 267..271
+      type/arrow 274..286
+        domain/ident 274..277
+        codomain/ident 282..286
+    clause anchor 289..293
+      lhs/raw_app 289..298
+        argument/ident 289..293
+        argument/ident 294..298
+      rhs/ident 310..314
+    clause anchor 317..321
+      lhs/raw_app 317..335
+        argument/ident 317..321
+        argument/paren 322..335
+          body/raw_app 323..334
+            argument/ident 323..326
+            argument/paren 327..334
+              body/raw_app 328..333
+                argument/ident 328..331
+                argument/ident 332..333
+      rhs/raw_app 338..349
+        argument/ident 338..341
+        argument/paren 342..349
+          body/raw_app 343..348
+            argument/ident 343..346
+            argument/ident 347..348
+    signature explicit anchor 353..356
+      name 353..356
+      type/arrow 359..371
+        domain/ident 359..362
+        codomain/ident 367..371
+    clause anchor 374..377
+      lhs/raw_app 374..385
+        argument/ident 374..377
+        argument/paren 378..385
+          body/raw_app 379..384
+            argument/ident 379..382
+            argument/ident 383..384
+      rhs/raw_app 388..394
+        argument/ident 388..392
+        argument/ident 393..394

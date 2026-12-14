@@ -1,0 +1,3 @@
+== features/ch02_core_language/ex18_reject_type_mismatch.agda
+exit 1
+features/ch02_core_language/ex18_reject_type_mismatch.agda:12:9: typing: Bool !=< Nat

@@ -1,0 +1,108 @@
+== identity.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..194
+    comment/pragma 0..34 "{-# OPTIONS --safe --without-K #-}"
+    space/newline 34..35 "\n"
+    space/newline 35..36 "\n"
+    text/keyword 36..42 "module"
+    space/whitespace 42..43 " "
+    text/name 43..51 "identity"
+    space/whitespace 51..52 " "
+    text/keyword 52..57 "where"
+    space/newline 57..58 "\n"
+    space/newline 58..59 "\n"
+    text/name 59..67 "identity"
+    space/whitespace 67..68 " "
+    text/colon 68..69 ":"
+    space/whitespace 69..70 " "
+    text/left_brace 70..71 "{"
+    text/name 71..72 "A"
+    space/whitespace 72..73 " "
+    text/colon 73..74 ":"
+    space/whitespace 74..75 " "
+    text/name 75..78 "Set"
+    text/right_brace 78..79 "}"
+    space/whitespace 79..80 " "
+    text/arrow 80..83 "\xe2\x86\x92"
+    space/whitespace 83..84 " "
+    text/name 84..85 "A"
+    space/whitespace 85..86 " "
+    text/arrow 86..89 "\xe2\x86\x92"
+    space/whitespace 89..90 " "
+    text/name 90..91 "A"
+    space/newline 91..92 "\n"
+    text/name 92..100 "identity"
+    space/whitespace 100..101 " "
+    text/name 101..106 "value"
+    space/whitespace 106..107 " "
+    text/equals 107..108 "="
+    space/whitespace 108..109 " "
+    text/name 109..114 "value"
+    space/newline 114..115 "\n"
+    space/newline 115..116 "\n"
+    text/name 116..134 "dependent-identity"
+    space/whitespace 134..135 " "
+    text/colon 135..136 ":"
+    space/whitespace 136..137 " "
+    text/left_paren 137..138 "("
+    text/name 138..139 "A"
+    space/whitespace 139..140 " "
+    text/colon 140..141 ":"
+    space/whitespace 141..142 " "
+    text/name 142..145 "Set"
+    text/right_paren 145..146 ")"
+    space/whitespace 146..147 " "
+    text/arrow 147..150 "\xe2\x86\x92"
+    space/whitespace 150..151 " "
+    text/name 151..152 "A"
+    space/whitespace 152..153 " "
+    text/arrow 153..156 "\xe2\x86\x92"
+    space/whitespace 156..157 " "
+    text/name 157..158 "A"
+    space/newline 158..159 "\n"
+    text/name 159..177 "dependent-identity"
+    space/whitespace 177..178 " "
+    text/name 178..179 "A"
+    space/whitespace 179..180 " "
+    text/name 180..185 "value"
+    space/whitespace 185..186 " "
+    text/equals 186..187 "="
+    space/whitespace 187..188 " "
+    text/name 188..193 "value"
+    space/newline 193..194 "\n"
+concrete
+  preamble
+    pragma anchor 0..34
+  module_header
+    name/ident 43..51
+  signature explicit anchor 59..67
+    name 59..67
+    type/pi 70..91
+      binding implicit
+        name 71..72
+        type/ident 75..78
+      body/arrow 84..91
+        domain/ident 84..85
+        codomain/ident 90..91
+  clause anchor 92..100
+    lhs/raw_app 92..106
+      argument/ident 92..100
+      argument/ident 101..106
+    rhs/ident 109..114
+  signature explicit anchor 116..134
+    name 116..134
+    type/pi 137..158
+      binding explicit
+        name 138..139
+        type/ident 142..145
+      body/arrow 151..158
+        domain/ident 151..152
+        codomain/ident 157..158
+  clause anchor 159..177
+    lhs/raw_app 159..185
+      argument/ident 159..177
+      argument/ident 178..179
+      argument/ident 180..185
+    rhs/ident 188..193

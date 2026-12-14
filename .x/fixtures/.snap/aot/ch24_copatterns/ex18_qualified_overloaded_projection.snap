@@ -1,0 +1,3 @@
+== features/ch24_copatterns/ex18_qualified_overloaded_projection.agda
+exit 1
+features/ch24_copatterns/ex18_qualified_overloaded_projection.agda:1:1: native: expected a top-level main

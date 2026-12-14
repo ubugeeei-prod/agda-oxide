@@ -1,0 +1,110 @@
+== features/ch25_coverage_checking/ex02_missing_case.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..352
+    comment/line_comment 0..42 "-- feature: coverage_checking/single_match"
+    space/newline 42..43 "\n"
+    comment/line_comment 43..60 "-- expect: reject"
+    space/newline 60..61 "\n"
+    comment/line_comment 61..91 "-- agda-error: [CoverageIssue]"
+    space/newline 91..92 "\n"
+    comment/line_comment 92..162 "-- Leaving out the clause for `amber` makes the definition incomplete."
+    space/newline 162..163 "\n"
+    text/keyword 163..169 "module"
+    space/whitespace 169..170 " "
+    text/name 170..192 "ch25_coverage_checking"
+    text/dot 192..193 "."
+    text/name 193..210 "ex02_missing_case"
+    space/whitespace 210..211 " "
+    text/keyword 211..216 "where"
+    space/newline 216..217 "\n"
+    space/newline 217..218 "\n"
+    text/keyword 218..222 "open"
+    space/whitespace 222..223 " "
+    text/keyword 223..229 "import"
+    space/whitespace 229..230 " "
+    text/name 230..234 "Agda"
+    text/dot 234..235 "."
+    text/name 235..242 "Builtin"
+    text/dot 242..243 "."
+    text/name 243..247 "Bool"
+    space/newline 247..248 "\n"
+    space/newline 248..249 "\n"
+    text/keyword 249..253 "data"
+    space/whitespace 253..254 " "
+    text/name 254..259 "Light"
+    space/whitespace 259..260 " "
+    text/colon 260..261 ":"
+    space/whitespace 261..262 " "
+    text/name 262..265 "Set"
+    space/whitespace 265..266 " "
+    text/keyword 266..271 "where"
+    space/newline 271..272 "\n"
+    space/whitespace 272..274 "  "
+    text/name 274..277 "red"
+    space/whitespace 277..278 " "
+    text/name 278..283 "amber"
+    space/whitespace 283..284 " "
+    text/name 284..289 "green"
+    space/whitespace 289..290 " "
+    text/colon 290..291 ":"
+    space/whitespace 291..292 " "
+    text/name 292..297 "Light"
+    space/newline 297..298 "\n"
+    space/newline 298..299 "\n"
+    text/name 299..301 "go"
+    space/whitespace 301..302 " "
+    text/colon 302..303 ":"
+    space/whitespace 303..304 " "
+    text/name 304..309 "Light"
+    space/whitespace 309..310 " "
+    text/arrow 310..313 "\xe2\x86\x92"
+    space/whitespace 313..314 " "
+    text/name 314..318 "Bool"
+    space/newline 318..319 "\n"
+    text/name 319..321 "go"
+    space/whitespace 321..322 " "
+    text/name 322..325 "red"
+    space/whitespace 325..328 "   "
+    text/equals 328..329 "="
+    space/whitespace 329..330 " "
+    text/name 330..335 "false"
+    space/newline 335..336 "\n"
+    text/name 336..338 "go"
+    space/whitespace 338..339 " "
+    text/name 339..344 "green"
+    space/whitespace 344..345 " "
+    text/equals 345..346 "="
+    space/whitespace 346..347 " "
+    text/name 347..351 "true"
+    space/newline 351..352 "\n"
+concrete
+  module_header
+    name/ident 170..210
+  open_import anchor 218..222
+    module/ident 230..247
+  data anchor 249..253
+    name 254..259
+    type/ident 262..265
+    constructors
+      signature explicit anchor 274..277
+        name 274..277
+        name 278..283
+        name 284..289
+        type/ident 292..297
+  signature explicit anchor 299..301
+    name 299..301
+    type/arrow 304..318
+      domain/ident 304..309
+      codomain/ident 314..318
+  clause anchor 319..321
+    lhs/raw_app 319..325
+      argument/ident 319..321
+      argument/ident 322..325
+    rhs/ident 330..335
+  clause anchor 336..338
+    lhs/raw_app 336..344
+      argument/ident 336..338
+      argument/ident 339..344
+    rhs/ident 347..351

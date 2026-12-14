@@ -1,0 +1,28 @@
+== features/ch41_pragmas/ex18_unknown_pragma.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..189
+    comment/line_comment 0..25 "-- feature: pragmas/index"
+    space/newline 25..26 "\n"
+    comment/line_comment 26..43 "-- expect: reject"
+    space/newline 43..44 "\n"
+    comment/line_comment 44..71 "-- agda-error: [ParseError]"
+    space/newline 71..72 "\n"
+    comment/line_comment 72..120 "-- Only the pragmas in the index are recognised."
+    space/newline 120..121 "\n"
+    text/keyword 121..127 "module"
+    space/whitespace 127..128 " "
+    text/name 128..140 "ch41_pragmas"
+    text/dot 140..141 "."
+    text/name 141..160 "ex18_unknown_pragma"
+    space/whitespace 160..161 " "
+    text/keyword 161..166 "where"
+    space/newline 166..167 "\n"
+    space/newline 167..168 "\n"
+    comment/pragma 168..188 "{-# NOT_A_PRAGMA #-}"
+    space/newline 188..189 "\n"
+concrete
+  module_header
+    name/ident 128..160
+  pragma anchor 168..188

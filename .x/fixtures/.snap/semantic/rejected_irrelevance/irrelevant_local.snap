@@ -1,0 +1,3 @@
+== rejected/irrelevance/irrelevant_local.agda
+exit 1
+rejected/irrelevance/irrelevant_local.agda:11:15: typing: n is irrelevant, so it cannot be used in a relevant position

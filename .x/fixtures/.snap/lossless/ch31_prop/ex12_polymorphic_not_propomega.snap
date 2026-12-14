@@ -1,0 +1,80 @@
+== features/ch31_prop/ex12_polymorphic_not_propomega.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..310
+    comment/pragma 0..22 "{-# OPTIONS --prop #-}"
+    space/newline 22..23 "\n"
+    comment/line_comment 23..49 "-- feature: prop/hierarchy"
+    space/newline 49..50 "\n"
+    comment/line_comment 50..67 "-- expect: reject"
+    space/newline 67..68 "\n"
+    comment/line_comment 68..97 "-- agda-error: [UnequalSorts]"
+    space/newline 97..98 "\n"
+    comment/line_comment 98..167 "-- `\xe2\x88\x80 {\xe2\x84\x93} \xe2\x86\x92 Prop (lsuc \xe2\x84\x93)` lives in `Set\xcf\x89`, not in `Prop\xcf\x89`."
+    space/newline 167..168 "\n"
+    text/keyword 168..174 "module"
+    space/whitespace 174..175 " "
+    text/name 175..184 "ch31_prop"
+    text/dot 184..185 "."
+    text/name 185..215 "ex12_polymorphic_not_propomega"
+    space/whitespace 215..216 " "
+    text/keyword 216..221 "where"
+    space/newline 221..222 "\n"
+    space/newline 222..223 "\n"
+    text/keyword 223..227 "open"
+    space/whitespace 227..228 " "
+    text/keyword 228..234 "import"
+    space/whitespace 234..235 " "
+    text/name 235..239 "Agda"
+    text/dot 239..240 "."
+    text/name 240..249 "Primitive"
+    space/newline 249..250 "\n"
+    space/newline 250..251 "\n"
+    text/name 251..259 "TrueType"
+    space/whitespace 259..260 " "
+    text/colon 260..261 ":"
+    space/whitespace 261..262 " "
+    text/name 262..268 "Prop\xcf\x89"
+    space/newline 268..269 "\n"
+    text/name 269..277 "TrueType"
+    space/whitespace 277..278 " "
+    text/equals 278..279 "="
+    space/whitespace 279..280 " "
+    text/forall 280..283 "\xe2\x88\x80"
+    space/whitespace 283..284 " "
+    text/left_brace 284..285 "{"
+    text/name 285..288 "\xe2\x84\x93"
+    text/right_brace 288..289 "}"
+    space/whitespace 289..290 " "
+    text/arrow 290..293 "\xe2\x86\x92"
+    space/whitespace 293..294 " "
+    text/name 294..298 "Prop"
+    space/whitespace 298..299 " "
+    text/left_paren 299..300 "("
+    text/name 300..304 "lsuc"
+    space/whitespace 304..305 " "
+    text/name 305..308 "\xe2\x84\x93"
+    text/right_paren 308..309 ")"
+    space/newline 309..310 "\n"
+concrete
+  preamble
+    pragma anchor 0..22
+  module_header
+    name/ident 175..215
+  open_import anchor 223..227
+    module/ident 235..249
+  signature explicit anchor 251..259
+    name 251..259
+    type/ident 262..268
+  clause anchor 269..277
+    lhs/ident 269..277
+    rhs/pi 280..309
+      binding implicit
+        name 285..288
+      body/raw_app 294..309
+        argument/ident 294..298
+        argument/paren 299..309
+          body/raw_app 300..308
+            argument/ident 300..304
+            argument/ident 305..308

@@ -1,0 +1,101 @@
+== sibling_builtins.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..421
+    text/keyword 0..6 "module"
+    space/whitespace 6..7 " "
+    text/name 7..23 "sibling_builtins"
+    space/whitespace 23..24 " "
+    text/keyword 24..29 "where"
+    space/newline 29..30 "\n"
+    space/newline 30..31 "\n"
+    comment/line_comment 31..105 "-- A module that a session checks sees the builtins of the modules checked"
+    space/newline 105..106 "\n"
+    comment/line_comment 106..182 "-- before it, even those it does not import. Pinned Agda 2.8.0 accepts this,"
+    space/newline 182..183 "\n"
+    comment/line_comment 183..245 "-- and checks the literal of sibling_builtins.numeral as an N."
+    space/newline 245..246 "\n"
+    text/keyword 246..250 "open"
+    space/whitespace 250..251 " "
+    text/keyword 251..257 "import"
+    space/whitespace 257..258 " "
+    text/name 258..262 "Agda"
+    text/dot 262..263 "."
+    text/name 263..270 "Builtin"
+    text/dot 270..271 "."
+    text/name 271..279 "Equality"
+    space/newline 279..280 "\n"
+    text/keyword 280..284 "open"
+    space/whitespace 284..285 " "
+    text/keyword 285..291 "import"
+    space/whitespace 291..292 " "
+    text/name 292..308 "sibling_builtins"
+    text/dot 308..309 "."
+    text/name 309..316 "own_nat"
+    space/newline 316..317 "\n"
+    text/keyword 317..323 "import"
+    space/whitespace 323..324 " "
+    text/name 324..340 "sibling_builtins"
+    text/dot 340..341 "."
+    text/name 341..348 "numeral"
+    space/whitespace 348..349 " "
+    text/name 349..351 "as"
+    space/whitespace 351..352 " "
+    text/name 352..359 "Numeral"
+    space/newline 359..360 "\n"
+    space/newline 360..361 "\n"
+    text/name 361..366 "three"
+    space/whitespace 366..367 " "
+    text/colon 367..368 ":"
+    space/whitespace 368..369 " "
+    text/name 369..376 "Numeral"
+    text/dot 376..377 "."
+    text/name 377..382 "three"
+    space/whitespace 382..383 " "
+    text/name 383..386 "\xe2\x89\xa1"
+    space/whitespace 386..387 " "
+    text/name 387..390 "suc"
+    space/whitespace 390..391 " "
+    text/left_paren 391..392 "("
+    text/name 392..395 "suc"
+    space/whitespace 395..396 " "
+    text/left_paren 396..397 "("
+    text/name 397..400 "suc"
+    space/whitespace 400..401 " "
+    text/name 401..405 "zero"
+    text/right_paren 405..406 ")"
+    text/right_paren 406..407 ")"
+    space/newline 407..408 "\n"
+    text/name 408..413 "three"
+    space/whitespace 413..414 " "
+    text/equals 414..415 "="
+    space/whitespace 415..416 " "
+    text/name 416..420 "refl"
+    space/newline 420..421 "\n"
+concrete
+  module_header
+    name/ident 7..23
+  open_import anchor 246..250
+    module/ident 258..279
+  open_import anchor 280..284
+    module/ident 292..316
+  import anchor 317..323
+    module/ident 324..348
+    alias 352..359
+  signature explicit anchor 361..366
+    name 361..366
+    type/raw_app 369..407
+      argument/ident 369..382
+      argument/ident 383..386
+      argument/ident 387..390
+      argument/paren 391..407
+        body/raw_app 392..406
+          argument/ident 392..395
+          argument/paren 396..406
+            body/raw_app 397..405
+              argument/ident 397..400
+              argument/ident 401..405
+  clause anchor 408..413
+    lhs/ident 408..413
+    rhs/ident 416..420

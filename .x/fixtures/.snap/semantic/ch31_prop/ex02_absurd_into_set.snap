@@ -1,0 +1,14 @@
+== features/ch31_prop/ex02_absurd_into_set.agda
+exit 0
+agx-ir hir v2
+module ch31_prop.ex02_absurd_into_set [bytes=327, own=2, checked=2]
+
+data @ch31_prop.ex02_absurd_into_set.⊥ : Prop[@lzero] [params=0, indices=0, eta=false, defined=true] {
+}
+
+fn @ch31_prop.ex02_absurd_into_set.absurd : (A : Set[@lzero]) → (._ : @ch31_prop.ex02_absurd_into_set.⊥) → %1 {
+  bind
+  bind
+  split $1 : @ch31_prop.ex02_absurd_into_set.⊥ {
+  }
+}

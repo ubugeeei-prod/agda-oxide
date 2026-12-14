@@ -1,0 +1,68 @@
+== features/ch15_syntaxdeclarations/ex06_reject_nonlinear_notation.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..375
+    comment/line_comment 0..44 "-- feature: syntax_declarations/restrictions"
+    space/newline 44..45 "\n"
+    comment/line_comment 45..62 "-- expect: reject"
+    space/newline 62..63 "\n"
+    comment/line_comment 63..112 "-- agda-error: syntax must use holes exactly once"
+    space/newline 112..113 "\n"
+    comment/line_comment 113..190 "-- note: adapted from the Agda user manual (syntax-declarations), MIT license"
+    space/newline 190..191 "\n"
+    text/keyword 191..197 "module"
+    space/whitespace 197..198 " "
+    text/name 198..221 "ch15_syntaxdeclarations"
+    text/dot 221..222 "."
+    text/name 222..252 "ex06_reject_nonlinear_notation"
+    space/whitespace 252..253 " "
+    text/keyword 253..258 "where"
+    space/newline 258..259 "\n"
+    space/newline 259..260 "\n"
+    comment/line_comment 260..317 "-- Syntax must be linear: each hole is used exactly once."
+    space/newline 317..318 "\n"
+    space/newline 318..319 "\n"
+    text/keyword 319..328 "postulate"
+    space/newline 328..329 "\n"
+    space/whitespace 329..331 "  "
+    text/name 331..336 "wrong"
+    space/whitespace 336..337 " "
+    text/colon 337..338 ":"
+    space/whitespace 338..339 " "
+    text/name 339..342 "Set"
+    space/whitespace 342..343 " "
+    text/arrow 343..346 "\xe2\x86\x92"
+    space/whitespace 346..347 " "
+    text/name 347..350 "Set"
+    space/newline 350..351 "\n"
+    space/newline 351..352 "\n"
+    text/keyword 352..358 "syntax"
+    space/whitespace 358..359 " "
+    text/name 359..364 "wrong"
+    space/whitespace 364..365 " "
+    text/name 365..366 "x"
+    space/whitespace 366..367 " "
+    text/equals 367..368 "="
+    space/whitespace 368..369 " "
+    text/name 369..370 "x"
+    space/whitespace 370..371 " "
+    text/name 371..372 "+"
+    space/whitespace 372..373 " "
+    text/name 373..374 "x"
+    space/newline 374..375 "\n"
+concrete
+  module_header
+    name/ident 198..252
+  block postulate anchor 319..328
+    signature explicit anchor 331..336
+      name 331..336
+      type/arrow 339..350
+        domain/ident 339..342
+        codomain/ident 347..350
+  syntax anchor 352..358
+    name 359..364
+    hole 365..366
+    notation 369..370
+    notation 371..372
+    notation 373..374

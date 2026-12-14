@@ -1,0 +1,3 @@
+== features/ch06_telescopes/ex10_hidden_and_instanceargument_bindings.agda
+exit 1
+features/ch06_telescopes/ex10_hidden_and_instanceargument_bindings.agda:1:1: native: expected a top-level main

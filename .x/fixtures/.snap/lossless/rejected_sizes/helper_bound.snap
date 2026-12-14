@@ -1,0 +1,227 @@
+== rejected/sizes/helper_bound.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..448
+    comment/line_comment 0..65 "-- Pinned Agda 2.8.0 rejects this module with [TerminationIssue]."
+    space/newline 65..66 "\n"
+    space/newline 66..67 "\n"
+    comment/line_comment 67..131 "-- A where-function takes the size bounds of its parent as plain"
+    space/newline 131..132 "\n"
+    comment/line_comment 132..172 "-- arguments, which witness no decrease."
+    space/newline 172..173 "\n"
+    comment/pragma 173..202 "{-# OPTIONS --sized-types #-}"
+    space/newline 202..203 "\n"
+    text/keyword 203..209 "module"
+    space/whitespace 209..210 " "
+    text/name 210..222 "helper_bound"
+    space/whitespace 222..223 " "
+    text/keyword 223..228 "where"
+    space/newline 228..229 "\n"
+    space/newline 229..230 "\n"
+    text/keyword 230..234 "open"
+    space/whitespace 234..235 " "
+    text/keyword 235..241 "import"
+    space/whitespace 241..242 " "
+    text/name 242..246 "Agda"
+    text/dot 246..247 "."
+    text/name 247..254 "Builtin"
+    text/dot 254..255 "."
+    text/name 255..259 "Size"
+    space/newline 259..260 "\n"
+    space/newline 260..261 "\n"
+    text/keyword 261..265 "data"
+    space/whitespace 265..266 " "
+    text/name 266..269 "Acc"
+    space/whitespace 269..270 " "
+    text/left_paren 270..271 "("
+    text/name 271..272 "i"
+    space/whitespace 272..273 " "
+    text/colon 273..274 ":"
+    space/whitespace 274..275 " "
+    text/name 275..279 "Size"
+    text/right_paren 279..280 ")"
+    space/whitespace 280..281 " "
+    text/colon 281..282 ":"
+    space/whitespace 282..283 " "
+    text/name 283..286 "Set"
+    space/whitespace 286..287 " "
+    text/keyword 287..292 "where"
+    space/newline 292..293 "\n"
+    space/whitespace 293..295 "  "
+    text/name 295..298 "acc"
+    space/whitespace 298..299 " "
+    text/colon 299..300 ":"
+    space/whitespace 300..301 " "
+    text/left_paren 301..302 "("
+    text/left_paren 302..303 "("
+    text/name 303..304 "j"
+    space/whitespace 304..305 " "
+    text/colon 305..306 ":"
+    space/whitespace 306..307 " "
+    text/name 307..312 "Size<"
+    space/whitespace 312..313 " "
+    text/name 313..314 "i"
+    text/right_paren 314..315 ")"
+    space/whitespace 315..316 " "
+    text/arrow 316..319 "\xe2\x86\x92"
+    space/whitespace 319..320 " "
+    text/name 320..323 "Acc"
+    space/whitespace 323..324 " "
+    text/name 324..325 "j"
+    text/right_paren 325..326 ")"
+    space/whitespace 326..327 " "
+    text/arrow 327..330 "\xe2\x86\x92"
+    space/whitespace 330..331 " "
+    text/name 331..334 "Acc"
+    space/whitespace 334..335 " "
+    text/name 335..336 "i"
+    space/newline 336..337 "\n"
+    space/newline 337..338 "\n"
+    text/name 338..340 "wf"
+    space/whitespace 340..341 " "
+    text/colon 341..342 ":"
+    space/whitespace 342..343 " "
+    text/forall 343..346 "\xe2\x88\x80"
+    space/whitespace 346..347 " "
+    text/name 347..348 "i"
+    space/whitespace 348..349 " "
+    text/arrow 349..352 "\xe2\x86\x92"
+    space/whitespace 352..353 " "
+    text/left_paren 353..354 "("
+    text/name 354..355 "j"
+    space/whitespace 355..356 " "
+    text/colon 356..357 ":"
+    space/whitespace 357..358 " "
+    text/name 358..363 "Size<"
+    space/whitespace 363..364 " "
+    text/name 364..365 "i"
+    text/right_paren 365..366 ")"
+    space/whitespace 366..367 " "
+    text/arrow 367..370 "\xe2\x86\x92"
+    space/whitespace 370..371 " "
+    text/name 371..374 "Acc"
+    space/whitespace 374..375 " "
+    text/name 375..376 "j"
+    space/newline 376..377 "\n"
+    text/name 377..379 "wf"
+    space/whitespace 379..380 " "
+    text/name 380..381 "i"
+    space/whitespace 381..382 " "
+    text/name 382..383 "j"
+    space/whitespace 383..384 " "
+    text/equals 384..385 "="
+    space/whitespace 385..386 " "
+    text/name 386..389 "acc"
+    space/whitespace 389..390 " "
+    text/name 390..392 "go"
+    space/newline 392..393 "\n"
+    space/whitespace 393..395 "  "
+    text/keyword 395..400 "where"
+    space/newline 400..401 "\n"
+    space/whitespace 401..403 "  "
+    text/name 403..405 "go"
+    space/whitespace 405..406 " "
+    text/colon 406..407 ":"
+    space/whitespace 407..408 " "
+    text/left_paren 408..409 "("
+    text/name 409..410 "k"
+    space/whitespace 410..411 " "
+    text/colon 411..412 ":"
+    space/whitespace 412..413 " "
+    text/name 413..418 "Size<"
+    space/whitespace 418..419 " "
+    text/name 419..420 "j"
+    text/right_paren 420..421 ")"
+    space/whitespace 421..422 " "
+    text/arrow 422..425 "\xe2\x86\x92"
+    space/whitespace 425..426 " "
+    text/name 426..429 "Acc"
+    space/whitespace 429..430 " "
+    text/name 430..431 "k"
+    space/newline 431..432 "\n"
+    space/whitespace 432..434 "  "
+    text/name 434..436 "go"
+    space/whitespace 436..437 " "
+    text/name 437..438 "k"
+    space/whitespace 438..439 " "
+    text/equals 439..440 "="
+    space/whitespace 440..441 " "
+    text/name 441..443 "wf"
+    space/whitespace 443..444 " "
+    text/name 444..445 "j"
+    space/whitespace 445..446 " "
+    text/name 446..447 "k"
+    space/newline 447..448 "\n"
+concrete
+  preamble
+    pragma anchor 173..202
+  module_header
+    name/ident 210..222
+  open_import anchor 230..234
+    module/ident 242..259
+  data anchor 261..265
+    name 266..269
+    binding explicit
+      name 271..272
+      type/ident 275..279
+    type/ident 283..286
+    constructors
+      signature explicit anchor 295..298
+        name 295..298
+        type/arrow 301..336
+          domain/paren 301..326
+            body/pi 302..325
+              binding explicit
+                name 303..304
+                type/raw_app 307..314
+                  argument/ident 307..312
+                  argument/ident 313..314
+              body/raw_app 320..325
+                argument/ident 320..323
+                argument/ident 324..325
+          codomain/raw_app 331..336
+            argument/ident 331..334
+            argument/ident 335..336
+  signature explicit anchor 338..340
+    name 338..340
+    type/pi 343..376
+      binding explicit
+        name 347..348
+      body/pi 353..376
+        binding explicit
+          name 354..355
+          type/raw_app 358..365
+            argument/ident 358..363
+            argument/ident 364..365
+        body/raw_app 371..376
+          argument/ident 371..374
+          argument/ident 375..376
+  clause anchor 377..379
+    lhs/raw_app 377..383
+      argument/ident 377..379
+      argument/ident 380..381
+      argument/ident 382..383
+    rhs/raw_app 386..392
+      argument/ident 386..389
+      argument/ident 390..392
+    where
+      signature explicit anchor 403..405
+        name 403..405
+        type/pi 408..431
+          binding explicit
+            name 409..410
+            type/raw_app 413..420
+              argument/ident 413..418
+              argument/ident 419..420
+          body/raw_app 426..431
+            argument/ident 426..429
+            argument/ident 430..431
+      clause anchor 434..436
+        lhs/raw_app 434..438
+          argument/ident 434..436
+          argument/ident 437..438
+        rhs/raw_app 441..447
+          argument/ident 441..443
+          argument/ident 444..445
+          argument/ident 446..447

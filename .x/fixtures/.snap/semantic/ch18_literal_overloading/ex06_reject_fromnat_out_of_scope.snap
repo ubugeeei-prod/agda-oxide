@@ -1,0 +1,3 @@
+== features/ch18_literal_overloading/ex06_reject_fromnat_out_of_scope.agda
+exit 1
+features/ch18_literal_overloading/ex06_reject_fromnat_out_of_scope.agda:25:8: typing: Nat !=< Parity

@@ -1,0 +1,100 @@
+== rejected/termination/disjoint_loop.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..242
+    comment/line_comment 0..65 "-- Pinned Agda 2.8.0 rejects this module with [TerminationIssue]."
+    space/newline 65..66 "\n"
+    space/newline 66..67 "\n"
+    text/keyword 67..73 "module"
+    space/whitespace 73..74 " "
+    text/name 74..87 "disjoint_loop"
+    space/whitespace 87..88 " "
+    text/keyword 88..93 "where"
+    space/newline 93..94 "\n"
+    space/newline 94..95 "\n"
+    text/keyword 95..99 "open"
+    space/whitespace 99..100 " "
+    text/keyword 100..106 "import"
+    space/whitespace 106..107 " "
+    text/name 107..111 "Agda"
+    text/dot 111..112 "."
+    text/name 112..119 "Builtin"
+    text/dot 119..120 "."
+    text/name 120..123 "Nat"
+    space/newline 123..124 "\n"
+    text/keyword 124..128 "open"
+    space/whitespace 128..129 " "
+    text/keyword 129..135 "import"
+    space/whitespace 135..136 " "
+    text/name 136..140 "Agda"
+    text/dot 140..141 "."
+    text/name 141..148 "Builtin"
+    text/dot 148..149 "."
+    text/name 149..157 "Equality"
+    space/newline 157..158 "\n"
+    space/newline 158..159 "\n"
+    text/keyword 159..163 "data"
+    space/whitespace 163..164 " "
+    text/name 164..167 "\xe2\x8a\xa5"
+    space/whitespace 167..168 " "
+    text/colon 168..169 ":"
+    space/whitespace 169..170 " "
+    text/name 170..173 "Set"
+    space/whitespace 173..174 " "
+    text/keyword 174..179 "where"
+    space/newline 179..180 "\n"
+    space/newline 180..181 "\n"
+    text/name 181..189 "disjoint"
+    space/whitespace 189..190 " "
+    text/colon 190..191 ":"
+    space/whitespace 191..192 " "
+    text/name 192..196 "zero"
+    space/whitespace 196..197 " "
+    text/name 197..200 "\xe2\x89\xa1"
+    space/whitespace 200..201 " "
+    text/name 201..204 "suc"
+    space/whitespace 204..205 " "
+    text/name 205..209 "zero"
+    space/whitespace 209..210 " "
+    text/arrow 210..213 "\xe2\x86\x92"
+    space/whitespace 213..214 " "
+    text/name 214..217 "\xe2\x8a\xa5"
+    space/newline 217..218 "\n"
+    text/name 218..226 "disjoint"
+    space/whitespace 226..227 " "
+    text/name 227..228 "p"
+    space/whitespace 228..229 " "
+    text/equals 229..230 "="
+    space/whitespace 230..231 " "
+    text/name 231..239 "disjoint"
+    space/whitespace 239..240 " "
+    text/name 240..241 "p"
+    space/newline 241..242 "\n"
+concrete
+  module_header
+    name/ident 74..87
+  open_import anchor 95..99
+    module/ident 107..123
+  open_import anchor 124..128
+    module/ident 136..157
+  data anchor 159..163
+    name 164..167
+    type/ident 170..173
+    constructors
+  signature explicit anchor 181..189
+    name 181..189
+    type/arrow 192..217
+      domain/raw_app 192..209
+        argument/ident 192..196
+        argument/ident 197..200
+        argument/ident 201..204
+        argument/ident 205..209
+      codomain/ident 214..217
+  clause anchor 218..226
+    lhs/raw_app 218..228
+      argument/ident 218..226
+      argument/ident 227..228
+    rhs/raw_app 231..241
+      argument/ident 231..239
+      argument/ident 240..241

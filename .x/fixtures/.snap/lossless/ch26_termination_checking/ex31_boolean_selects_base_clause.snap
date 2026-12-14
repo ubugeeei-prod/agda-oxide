@@ -1,0 +1,94 @@
+== features/ch26_termination_checking/ex31_boolean_selects_base_clause.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..305
+    comment/line_comment 0..59 "-- feature: termination_checking/reduce_nonrecursive_clause"
+    space/newline 59..60 "\n"
+    comment/line_comment 60..77 "-- expect: accept"
+    space/newline 77..78 "\n"
+    comment/line_comment 78..124 "-- `g false` selects the clause `g false = 0`."
+    space/newline 124..125 "\n"
+    text/keyword 125..131 "module"
+    space/whitespace 131..132 " "
+    text/name 132..157 "ch26_termination_checking"
+    text/dot 157..158 "."
+    text/name 158..190 "ex31_boolean_selects_base_clause"
+    space/whitespace 190..191 " "
+    text/keyword 191..196 "where"
+    space/newline 196..197 "\n"
+    space/newline 197..198 "\n"
+    text/keyword 198..202 "open"
+    space/whitespace 202..203 " "
+    text/keyword 203..209 "import"
+    space/whitespace 209..210 " "
+    text/name 210..214 "Agda"
+    text/dot 214..215 "."
+    text/name 215..222 "Builtin"
+    text/dot 222..223 "."
+    text/name 223..226 "Nat"
+    space/newline 226..227 "\n"
+    space/newline 227..228 "\n"
+    text/keyword 228..232 "open"
+    space/whitespace 232..233 " "
+    text/keyword 233..239 "import"
+    space/whitespace 239..240 " "
+    text/name 240..244 "Agda"
+    text/dot 244..245 "."
+    text/name 245..252 "Builtin"
+    text/dot 252..253 "."
+    text/name 253..257 "Bool"
+    space/newline 257..258 "\n"
+    space/newline 258..259 "\n"
+    text/name 259..260 "g"
+    space/whitespace 260..261 " "
+    text/colon 261..262 ":"
+    space/whitespace 262..263 " "
+    text/name 263..267 "Bool"
+    space/whitespace 267..268 " "
+    text/arrow 268..271 "\xe2\x86\x92"
+    space/whitespace 271..272 " "
+    text/name 272..275 "Nat"
+    space/newline 275..276 "\n"
+    text/name 276..277 "g"
+    space/whitespace 277..278 " "
+    text/name 278..282 "true"
+    space/whitespace 282..283 " "
+    text/equals 283..284 "="
+    space/whitespace 284..285 " "
+    text/name 285..286 "g"
+    space/whitespace 286..287 " "
+    text/name 287..292 "false"
+    space/newline 292..293 "\n"
+    text/name 293..294 "g"
+    space/whitespace 294..295 " "
+    text/name 295..300 "false"
+    space/whitespace 300..301 " "
+    text/equals 301..302 "="
+    space/whitespace 302..303 " "
+    text/decimal 303..304 "0"
+    space/newline 304..305 "\n"
+concrete
+  module_header
+    name/ident 132..190
+  open_import anchor 198..202
+    module/ident 210..226
+  open_import anchor 228..232
+    module/ident 240..257
+  signature explicit anchor 259..260
+    name 259..260
+    type/arrow 263..275
+      domain/ident 263..267
+      codomain/ident 272..275
+  clause anchor 276..277
+    lhs/raw_app 276..282
+      argument/ident 276..277
+      argument/ident 278..282
+    rhs/raw_app 285..292
+      argument/ident 285..286
+      argument/ident 287..292
+  clause anchor 293..294
+    lhs/raw_app 293..300
+      argument/ident 293..294
+      argument/ident 295..300
+    rhs/literal 303..304

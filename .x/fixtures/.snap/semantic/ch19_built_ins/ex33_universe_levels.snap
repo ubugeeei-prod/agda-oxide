@@ -1,0 +1,43 @@
+== features/ch19_built_ins/ex33_universe_levels.agda
+exit 0
+agx-ir hir v2
+module ch19_built_ins.ex33_universe_levels [bytes=665, own=6, checked=6]
+
+data @ch19_built_ins.ex33_universe_levels._≡_ : {a : @Level} → {A : Set[%0]} → (x : %0) → (_ : %1) → Set[%3] [params=3, indices=1, eta=false, defined=true] {
+  constructors [#ch19_built_ins.ex33_universe_levels.refl]
+  positive [true, true, false]
+}
+
+ctor #ch19_built_ins.ex33_universe_levels.refl : {a : @Level} → {A : Set[%0]} → {x : %0} → @ch19_built_ins.ex33_universe_levels._≡_ %2 %1 %0 %0 [data=@ch19_built_ins.ex33_universe_levels._≡_, ordinal=0, params=3, fields=0]
+
+fn @ch19_built_ins.ex33_universe_levels.maxIdempotent : (ℓ : @Level) → @ch19_built_ins.ex33_universe_levels._≡_ (?0 %0) (?1 %0) (@_⊔_ %0 %0) %0 {
+  bind
+  return #ch19_built_ins.ex33_universe_levels.refl
+}
+
+fn @ch19_built_ins.ex33_universe_levels.maxZero : (ℓ : @Level) → @ch19_built_ins.ex33_universe_levels._≡_ (?2 %0) (?3 %0) (@_⊔_ @lzero %0) %0 {
+  bind
+  return #ch19_built_ins.ex33_universe_levels.refl
+}
+
+fn @ch19_built_ins.ex33_universe_levels.sucDistributes : (a : @Level) → (b : @Level) → @ch19_built_ins.ex33_universe_levels._≡_ (?4 %1 %0) (?5 %1 %0) (@lsuc (@_⊔_ %1 %0)) (@_⊔_ (@lsuc %1) (@lsuc %0)) {
+  bind
+  bind
+  return #ch19_built_ins.ex33_universe_levels.refl
+}
+
+fn @ch19_built_ins.ex33_universe_levels.LevelSort : LevelUniv {
+  return @Level
+}
+
+?0 [token=93, frozen=false, kept=false] = λ (x) → ⟨@lzero | []⟩
+
+?1 [token=93, frozen=false, kept=false] = λ (x) → ⟨@Level | []⟩
+
+?2 [token=128, frozen=false, kept=false] = λ (x) → ⟨@lzero | []⟩
+
+?3 [token=128, frozen=false, kept=false] = λ (x) → ⟨@Level | []⟩
+
+?4 [token=165, frozen=false, kept=false] = λ (x) → ⟨λ (x) → @lzero | []⟩
+
+?5 [token=165, frozen=false, kept=false] = λ (x) → ⟨λ (x) → @Level | []⟩

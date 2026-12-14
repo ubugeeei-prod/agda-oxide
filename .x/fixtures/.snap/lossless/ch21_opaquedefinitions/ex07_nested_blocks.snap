@@ -1,0 +1,188 @@
+== features/ch21_opaquedefinitions/ex07_nested_blocks.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..561
+    comment/line_comment 0..52 "-- feature: opaque_definitions/what_actually_unfolds"
+    space/newline 52..53 "\n"
+    comment/line_comment 53..70 "-- expect: accept"
+    space/newline 70..71 "\n"
+    comment/line_comment 71..147 "-- note: adapted from the Agda user manual (opaque-definitions), MIT license"
+    space/newline 147..148 "\n"
+    text/keyword 148..154 "module"
+    space/whitespace 154..155 " "
+    text/name 155..177 "ch21_opaquedefinitions"
+    text/dot 177..178 "."
+    text/name 178..196 "ex07_nested_blocks"
+    space/whitespace 196..197 " "
+    text/keyword 197..202 "where"
+    space/newline 202..203 "\n"
+    space/newline 203..204 "\n"
+    comment/line_comment 204..275 "-- A nested block unfolds the names of its parent block, and the nested"
+    space/newline 275..276 "\n"
+    comment/line_comment 276..342 "-- block does not split its parent: `x` and `z` stay in one block."
+    space/newline 342..343 "\n"
+    space/newline 343..344 "\n"
+    text/keyword 344..348 "open"
+    space/whitespace 348..349 " "
+    text/keyword 349..355 "import"
+    space/whitespace 355..356 " "
+    text/name 356..360 "Agda"
+    text/dot 360..361 "."
+    text/name 361..368 "Builtin"
+    text/dot 368..369 "."
+    text/name 369..372 "Nat"
+    space/newline 372..373 "\n"
+    text/keyword 373..377 "open"
+    space/whitespace 377..378 " "
+    text/keyword 378..384 "import"
+    space/whitespace 384..385 " "
+    text/name 385..389 "Agda"
+    text/dot 389..390 "."
+    text/name 390..397 "Builtin"
+    text/dot 397..398 "."
+    text/name 398..406 "Equality"
+    space/newline 406..407 "\n"
+    space/newline 407..408 "\n"
+    text/keyword 408..414 "opaque"
+    space/newline 414..415 "\n"
+    space/whitespace 415..417 "  "
+    text/name 417..418 "x"
+    space/whitespace 418..419 " "
+    text/colon 419..420 ":"
+    space/whitespace 420..421 " "
+    text/name 421..424 "Nat"
+    space/newline 424..425 "\n"
+    space/whitespace 425..427 "  "
+    text/name 427..428 "x"
+    space/whitespace 428..429 " "
+    text/equals 429..430 "="
+    space/whitespace 430..431 " "
+    text/decimal 431..432 "3"
+    space/newline 432..433 "\n"
+    space/newline 433..434 "\n"
+    space/whitespace 434..436 "  "
+    text/keyword 436..442 "opaque"
+    space/newline 442..443 "\n"
+    space/whitespace 443..447 "    "
+    text/name 447..448 "y"
+    space/whitespace 448..449 " "
+    text/colon 449..450 ":"
+    space/whitespace 450..451 " "
+    text/name 451..454 "Nat"
+    space/newline 454..455 "\n"
+    space/whitespace 455..459 "    "
+    text/name 459..460 "y"
+    space/whitespace 460..461 " "
+    text/equals 461..462 "="
+    space/whitespace 462..463 " "
+    text/decimal 463..464 "4"
+    space/newline 464..465 "\n"
+    space/newline 465..466 "\n"
+    space/whitespace 466..470 "    "
+    text/underscore 470..471 "_"
+    space/whitespace 471..472 " "
+    text/colon 472..473 ":"
+    space/whitespace 473..474 " "
+    text/name 474..475 "x"
+    space/whitespace 475..476 " "
+    text/name 476..479 "\xe2\x89\xa1"
+    space/whitespace 479..480 " "
+    text/decimal 480..481 "3"
+    space/newline 481..482 "\n"
+    space/whitespace 482..486 "    "
+    text/underscore 486..487 "_"
+    space/whitespace 487..488 " "
+    text/equals 488..489 "="
+    space/whitespace 489..490 " "
+    text/name 490..494 "refl"
+    space/newline 494..495 "\n"
+    space/newline 495..496 "\n"
+    space/whitespace 496..498 "  "
+    text/name 498..499 "z"
+    space/whitespace 499..500 " "
+    text/colon 500..501 ":"
+    space/whitespace 501..502 " "
+    text/name 502..505 "Nat"
+    space/newline 505..506 "\n"
+    space/whitespace 506..508 "  "
+    text/name 508..509 "z"
+    space/whitespace 509..510 " "
+    text/equals 510..511 "="
+    space/whitespace 511..512 " "
+    text/decimal 512..513 "5"
+    space/newline 513..514 "\n"
+    space/newline 514..515 "\n"
+    text/keyword 515..521 "opaque"
+    space/newline 521..522 "\n"
+    space/whitespace 522..524 "  "
+    text/keyword 524..533 "unfolding"
+    space/whitespace 533..534 " "
+    text/name 534..535 "y"
+    space/newline 535..536 "\n"
+    space/whitespace 536..538 "  "
+    text/underscore 538..539 "_"
+    space/whitespace 539..540 " "
+    text/colon 540..541 ":"
+    space/whitespace 541..542 " "
+    text/name 542..543 "z"
+    space/whitespace 543..544 " "
+    text/name 544..547 "\xe2\x89\xa1"
+    space/whitespace 547..548 " "
+    text/decimal 548..549 "5"
+    space/newline 549..550 "\n"
+    space/whitespace 550..552 "  "
+    text/underscore 552..553 "_"
+    space/whitespace 553..554 " "
+    text/equals 554..555 "="
+    space/whitespace 555..556 " "
+    text/name 556..560 "refl"
+    space/newline 560..561 "\n"
+concrete
+  module_header
+    name/ident 155..196
+  open_import anchor 344..348
+    module/ident 356..372
+  open_import anchor 373..377
+    module/ident 385..406
+  block opaque anchor 408..414
+    signature explicit anchor 417..418
+      name 417..418
+      type/ident 421..424
+    clause anchor 427..428
+      lhs/ident 427..428
+      rhs/literal 431..432
+    block opaque anchor 436..442
+      signature explicit anchor 447..448
+        name 447..448
+        type/ident 451..454
+      clause anchor 459..460
+        lhs/ident 459..460
+        rhs/literal 463..464
+      signature explicit anchor 470..471
+        name 470..471
+        type/raw_app 474..481
+          argument/ident 474..475
+          argument/ident 476..479
+          argument/literal 480..481
+      clause anchor 486..487
+        lhs/underscore 486..487
+        rhs/ident 490..494
+    signature explicit anchor 498..499
+      name 498..499
+      type/ident 502..505
+    clause anchor 508..509
+      lhs/ident 508..509
+      rhs/literal 512..513
+  block opaque anchor 515..521
+    unfolding anchor 524..533
+      name/ident 534..535
+    signature explicit anchor 538..539
+      name 538..539
+      type/raw_app 542..549
+        argument/ident 542..543
+        argument/ident 544..547
+        argument/literal 548..549
+    clause anchor 552..553
+      lhs/underscore 552..553
+      rhs/ident 556..560

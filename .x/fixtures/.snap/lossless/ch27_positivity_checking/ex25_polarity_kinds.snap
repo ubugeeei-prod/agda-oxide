@@ -1,0 +1,184 @@
+== features/ch27_positivity_checking/ex25_polarity_kinds.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..627
+    comment/line_comment 0..47 "-- feature: positivity_checking/polarity_pragma"
+    space/newline 47..48 "\n"
+    comment/line_comment 48..65 "-- expect: accept"
+    space/newline 65..66 "\n"
+    comment/line_comment 66..141 "-- Each of the five polarities `_ ++ + - *` may be given, one per argument,"
+    space/newline 141..142 "\n"
+    comment/line_comment 142..192 "-- and fewer polarities than arguments is allowed."
+    space/newline 192..193 "\n"
+    text/keyword 193..199 "module"
+    space/whitespace 199..200 " "
+    text/name 200..224 "ch27_positivity_checking"
+    text/dot 224..225 "."
+    text/name 225..244 "ex25_polarity_kinds"
+    space/whitespace 244..245 " "
+    text/keyword 245..250 "where"
+    space/newline 250..251 "\n"
+    space/newline 251..252 "\n"
+    text/keyword 252..256 "open"
+    space/whitespace 256..257 " "
+    text/keyword 257..263 "import"
+    space/whitespace 263..264 " "
+    text/name 264..268 "Agda"
+    text/dot 268..269 "."
+    text/name 269..276 "Builtin"
+    text/dot 276..277 "."
+    text/name 277..280 "Nat"
+    space/newline 280..281 "\n"
+    space/newline 281..282 "\n"
+    text/keyword 282..291 "postulate"
+    space/newline 291..292 "\n"
+    space/whitespace 292..294 "  "
+    text/name 294..295 "F"
+    space/whitespace 295..296 " "
+    text/colon 296..297 ":"
+    space/whitespace 297..298 " "
+    text/name 298..301 "Set"
+    space/whitespace 301..302 " "
+    text/arrow 302..305 "\xe2\x86\x92"
+    space/whitespace 305..306 " "
+    text/name 306..309 "Set"
+    space/whitespace 309..310 " "
+    text/arrow 310..313 "\xe2\x86\x92"
+    space/whitespace 313..314 " "
+    text/name 314..317 "Set"
+    space/whitespace 317..318 " "
+    text/arrow 318..321 "\xe2\x86\x92"
+    space/whitespace 321..322 " "
+    text/name 322..325 "Set"
+    space/whitespace 325..326 " "
+    text/arrow 326..329 "\xe2\x86\x92"
+    space/whitespace 329..330 " "
+    text/name 330..333 "Set"
+    space/whitespace 333..334 " "
+    text/arrow 334..337 "\xe2\x86\x92"
+    space/whitespace 337..338 " "
+    text/name 338..341 "Set"
+    space/newline 341..342 "\n"
+    space/whitespace 342..344 "  "
+    text/name 344..345 "G"
+    space/whitespace 345..346 " "
+    text/colon 346..347 ":"
+    space/whitespace 347..348 " "
+    text/name 348..351 "Set"
+    space/whitespace 351..352 " "
+    text/arrow 352..355 "\xe2\x86\x92"
+    space/whitespace 355..356 " "
+    text/name 356..359 "Set"
+    space/whitespace 359..360 " "
+    text/arrow 360..363 "\xe2\x86\x92"
+    space/whitespace 363..364 " "
+    text/name 364..367 "Set"
+    space/newline 367..368 "\n"
+    space/newline 368..369 "\n"
+    comment/pragma 369..398 "{-# POLARITY F _ ++ + - * #-}"
+    space/newline 398..399 "\n"
+    comment/pragma 399..420 "{-# POLARITY G ++ #-}"
+    space/newline 420..421 "\n"
+    space/newline 421..422 "\n"
+    comment/line_comment 422..494 "-- Recursive occurrences are allowed in the unused and strictly positive"
+    space/newline 494..495 "\n"
+    comment/line_comment 495..557 "-- positions; the other positions take an unrelated type here."
+    space/newline 557..558 "\n"
+    text/keyword 558..562 "data"
+    space/whitespace 562..563 " "
+    text/name 563..564 "D"
+    space/whitespace 564..565 " "
+    text/colon 565..566 ":"
+    space/whitespace 566..567 " "
+    text/name 567..570 "Set"
+    space/whitespace 570..571 " "
+    text/keyword 571..576 "where"
+    space/newline 576..577 "\n"
+    space/whitespace 577..579 "  "
+    text/name 579..580 "c"
+    space/whitespace 580..581 " "
+    text/colon 581..582 ":"
+    space/whitespace 582..583 " "
+    text/name 583..584 "F"
+    space/whitespace 584..585 " "
+    text/name 585..586 "D"
+    space/whitespace 586..587 " "
+    text/name 587..588 "D"
+    space/whitespace 588..589 " "
+    text/name 589..592 "Nat"
+    space/whitespace 592..593 " "
+    text/name 593..596 "Nat"
+    space/whitespace 596..597 " "
+    text/name 597..600 "Nat"
+    space/whitespace 600..601 " "
+    text/arrow 601..604 "\xe2\x86\x92"
+    space/whitespace 604..605 " "
+    text/name 605..606 "D"
+    space/newline 606..607 "\n"
+    space/whitespace 607..609 "  "
+    text/name 609..610 "d"
+    space/whitespace 610..611 " "
+    text/colon 611..612 ":"
+    space/whitespace 612..613 " "
+    text/name 613..614 "G"
+    space/whitespace 614..615 " "
+    text/name 615..616 "D"
+    space/whitespace 616..617 " "
+    text/name 617..620 "Nat"
+    space/whitespace 620..621 " "
+    text/arrow 621..624 "\xe2\x86\x92"
+    space/whitespace 624..625 " "
+    text/name 625..626 "D"
+    space/newline 626..627 "\n"
+concrete
+  module_header
+    name/ident 200..244
+  open_import anchor 252..256
+    module/ident 264..280
+  block postulate anchor 282..291
+    signature explicit anchor 294..295
+      name 294..295
+      type/arrow 298..341
+        domain/ident 298..301
+        codomain/arrow 306..341
+          domain/ident 306..309
+          codomain/arrow 314..341
+            domain/ident 314..317
+            codomain/arrow 322..341
+              domain/ident 322..325
+              codomain/arrow 330..341
+                domain/ident 330..333
+                codomain/ident 338..341
+    signature explicit anchor 344..345
+      name 344..345
+      type/arrow 348..367
+        domain/ident 348..351
+        codomain/arrow 356..367
+          domain/ident 356..359
+          codomain/ident 364..367
+  pragma anchor 369..398
+  pragma anchor 399..420
+  data anchor 558..562
+    name 563..564
+    type/ident 567..570
+    constructors
+      signature explicit anchor 579..580
+        name 579..580
+        type/arrow 583..606
+          domain/raw_app 583..600
+            argument/ident 583..584
+            argument/ident 585..586
+            argument/ident 587..588
+            argument/ident 589..592
+            argument/ident 593..596
+            argument/ident 597..600
+          codomain/ident 605..606
+      signature explicit anchor 609..610
+        name 609..610
+        type/arrow 613..626
+          domain/raw_app 613..620
+            argument/ident 613..614
+            argument/ident 615..616
+            argument/ident 617..620
+          codomain/ident 625..626

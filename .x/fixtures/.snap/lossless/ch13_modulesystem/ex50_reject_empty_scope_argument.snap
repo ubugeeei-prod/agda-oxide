@@ -1,0 +1,125 @@
+== features/ch13_modulesystem/ex50_reject_empty_scope_argument.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..475
+    comment/line_comment 0..47 "-- feature: module_system/parameterised_modules"
+    space/newline 47..48 "\n"
+    comment/line_comment 48..65 "-- expect: reject"
+    space/newline 65..66 "\n"
+    comment/line_comment 66..93 "-- agda-error: Bool !=< Nat"
+    space/newline 93..94 "\n"
+    text/keyword 94..100 "module"
+    space/whitespace 100..101 " "
+    text/name 101..118 "ch13_modulesystem"
+    text/dot 118..119 "."
+    text/name 119..151 "ex50_reject_empty_scope_argument"
+    space/whitespace 151..152 " "
+    text/keyword 152..157 "where"
+    space/newline 157..158 "\n"
+    space/newline 158..159 "\n"
+    comment/line_comment 159..231 "-- Even though the copied submodule exports no definitions, its argument"
+    space/newline 231..232 "\n"
+    comment/line_comment 232..293 "-- still has the dependent type fixed by applying the parent."
+    space/newline 293..294 "\n"
+    space/newline 294..295 "\n"
+    text/keyword 295..299 "open"
+    space/whitespace 299..300 " "
+    text/keyword 300..306 "import"
+    space/whitespace 306..307 " "
+    text/name 307..311 "Agda"
+    text/dot 311..312 "."
+    text/name 312..319 "Builtin"
+    text/dot 319..320 "."
+    text/name 320..324 "Bool"
+    space/newline 324..325 "\n"
+    text/keyword 325..329 "open"
+    space/whitespace 329..330 " "
+    text/keyword 330..336 "import"
+    space/whitespace 336..337 " "
+    text/name 337..341 "Agda"
+    text/dot 341..342 "."
+    text/name 342..349 "Builtin"
+    text/dot 349..350 "."
+    text/name 350..353 "Nat"
+    space/newline 353..354 "\n"
+    space/newline 354..355 "\n"
+    text/keyword 355..361 "module"
+    space/whitespace 361..362 " "
+    text/name 362..368 "Parent"
+    space/whitespace 368..369 " "
+    text/left_paren 369..370 "("
+    text/name 370..371 "A"
+    space/whitespace 371..372 " "
+    text/colon 372..373 ":"
+    space/whitespace 373..374 " "
+    text/name 374..377 "Set"
+    text/right_paren 377..378 ")"
+    space/whitespace 378..379 " "
+    text/keyword 379..384 "where"
+    space/newline 384..385 "\n"
+    space/whitespace 385..387 "  "
+    text/keyword 387..393 "module"
+    space/whitespace 393..394 " "
+    text/name 394..399 "Child"
+    space/whitespace 399..400 " "
+    text/left_paren 400..401 "("
+    text/name 401..402 "x"
+    space/whitespace 402..403 " "
+    text/colon 403..404 ":"
+    space/whitespace 404..405 " "
+    text/name 405..406 "A"
+    text/right_paren 406..407 ")"
+    space/whitespace 407..408 " "
+    text/keyword 408..413 "where"
+    space/newline 413..414 "\n"
+    space/newline 414..415 "\n"
+    text/keyword 415..421 "module"
+    space/whitespace 421..422 " "
+    text/name 422..429 "WithNat"
+    space/whitespace 429..430 " "
+    text/equals 430..431 "="
+    space/whitespace 431..432 " "
+    text/name 432..438 "Parent"
+    space/whitespace 438..439 " "
+    text/name 439..442 "Nat"
+    space/newline 442..443 "\n"
+    text/keyword 443..449 "module"
+    space/whitespace 449..450 " "
+    text/name 450..453 "Bad"
+    space/whitespace 453..454 " "
+    text/equals 454..455 "="
+    space/whitespace 455..456 " "
+    text/name 456..463 "WithNat"
+    text/dot 463..464 "."
+    text/name 464..469 "Child"
+    space/whitespace 469..470 " "
+    text/name 470..474 "true"
+    space/newline 474..475 "\n"
+concrete
+  module_header
+    name/ident 101..151
+  open_import anchor 295..299
+    module/ident 307..324
+  open_import anchor 325..329
+    module/ident 337..353
+  module anchor 355..361
+    name/ident 362..368
+    binding explicit
+      name 370..371
+      type/ident 374..377
+    module anchor 387..393
+      name/ident 394..399
+      binding explicit
+        name 401..402
+        type/ident 405..406
+  module_alias anchor 415..421
+    name 422..429
+    target/raw_app 432..442
+      argument/ident 432..438
+      argument/ident 439..442
+  module_alias anchor 443..449
+    name 450..453
+    target/raw_app 456..474
+      argument/ident 456..469
+      argument/ident 470..474

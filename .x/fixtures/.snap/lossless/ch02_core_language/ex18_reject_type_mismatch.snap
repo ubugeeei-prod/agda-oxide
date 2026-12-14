@@ -1,0 +1,69 @@
+== features/ch02_core_language/ex18_reject_type_mismatch.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..302
+    comment/line_comment 0..41 "-- feature: core_language/internal syntax"
+    space/newline 41..42 "\n"
+    comment/line_comment 42..59 "-- expect: reject"
+    space/newline 59..60 "\n"
+    comment/line_comment 60..87 "-- agda-error: Bool !=< Nat"
+    space/newline 87..88 "\n"
+    text/keyword 88..94 "module"
+    space/whitespace 94..95 " "
+    text/name 95..113 "ch02_core_language"
+    text/dot 113..114 "."
+    text/name 114..139 "ex18_reject_type_mismatch"
+    space/whitespace 139..140 " "
+    text/keyword 140..145 "where"
+    space/newline 145..146 "\n"
+    space/newline 146..147 "\n"
+    comment/line_comment 147..215 "-- Type checking produces internal syntax only for well-typed terms."
+    space/newline 215..216 "\n"
+    space/newline 216..217 "\n"
+    text/keyword 217..221 "open"
+    space/whitespace 221..222 " "
+    text/keyword 222..228 "import"
+    space/whitespace 228..229 " "
+    text/name 229..233 "Agda"
+    text/dot 233..234 "."
+    text/name 234..241 "Builtin"
+    text/dot 241..242 "."
+    text/name 242..246 "Bool"
+    space/newline 246..247 "\n"
+    text/keyword 247..251 "open"
+    space/whitespace 251..252 " "
+    text/keyword 252..258 "import"
+    space/whitespace 258..259 " "
+    text/name 259..263 "Agda"
+    text/dot 263..264 "."
+    text/name 264..271 "Builtin"
+    text/dot 271..272 "."
+    text/name 272..275 "Nat"
+    space/newline 275..276 "\n"
+    space/newline 276..277 "\n"
+    text/name 277..282 "wrong"
+    space/whitespace 282..283 " "
+    text/colon 283..284 ":"
+    space/whitespace 284..285 " "
+    text/name 285..288 "Nat"
+    space/newline 288..289 "\n"
+    text/name 289..294 "wrong"
+    space/whitespace 294..295 " "
+    text/equals 295..296 "="
+    space/whitespace 296..297 " "
+    text/name 297..301 "true"
+    space/newline 301..302 "\n"
+concrete
+  module_header
+    name/ident 95..139
+  open_import anchor 217..221
+    module/ident 229..246
+  open_import anchor 247..251
+    module/ident 259..275
+  signature explicit anchor 277..282
+    name 277..282
+    type/ident 285..288
+  clause anchor 289..294
+    lhs/ident 289..294
+    rhs/ident 297..301

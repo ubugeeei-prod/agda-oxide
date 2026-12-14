@@ -1,0 +1,211 @@
+== features/ch19_built_ins/ex12_nat_functions.agda
+exit 0
+agx-ir hir v2
+module ch19_built_ins.ex12_nat_functions [bytes=2066, own=20, checked=20]
+
+data @ch19_built_ins.ex12_nat_functions.Bool : Set[@lzero] [params=0, indices=0, eta=false, defined=true] {
+  constructors [#ch19_built_ins.ex12_nat_functions.false, #ch19_built_ins.ex12_nat_functions.true]
+}
+
+ctor #ch19_built_ins.ex12_nat_functions.false : @ch19_built_ins.ex12_nat_functions.Bool [data=@ch19_built_ins.ex12_nat_functions.Bool, ordinal=0, params=0, fields=0]
+
+ctor #ch19_built_ins.ex12_nat_functions.true : @ch19_built_ins.ex12_nat_functions.Bool [data=@ch19_built_ins.ex12_nat_functions.Bool, ordinal=1, params=0, fields=0]
+
+data @ch19_built_ins.ex12_nat_functions.Nat : Set[@lzero] [params=0, indices=0, eta=false, defined=true] {
+  constructors [#ch19_built_ins.ex12_nat_functions.zero, #ch19_built_ins.ex12_nat_functions.suc]
+}
+
+ctor #ch19_built_ins.ex12_nat_functions.zero : @ch19_built_ins.ex12_nat_functions.Nat [data=@ch19_built_ins.ex12_nat_functions.Nat, ordinal=0, params=0, fields=0]
+
+ctor #ch19_built_ins.ex12_nat_functions.suc : (_ : @ch19_built_ins.ex12_nat_functions.Nat) → @ch19_built_ins.ex12_nat_functions.Nat [data=@ch19_built_ins.ex12_nat_functions.Nat, ordinal=1, params=0, fields=1]
+
+fn @"ch19_built_ins.ex12_nat_functions._+_" : (_ : @ch19_built_ins.ex12_nat_functions.Nat) → (_ : @ch19_built_ins.ex12_nat_functions.Nat) → @ch19_built_ins.ex12_nat_functions.Nat [builtin=nat-plus] {
+  bind
+  bind
+  split $1 : @ch19_built_ins.ex12_nat_functions.Nat {
+    | #ch19_built_ins.ex12_nat_functions.zero [ordinal=0, fields=0] → {
+      return %1
+    }
+    | #ch19_built_ins.ex12_nat_functions.suc [ordinal=1, fields=1] → {
+      bind = %0
+      return #ch19_built_ins.ex12_nat_functions.suc (@"ch19_built_ins.ex12_nat_functions._+_" %3 %0)
+    }
+  }
+}
+
+fn @ch19_built_ins.ex12_nat_functions._-_ : (_ : @ch19_built_ins.ex12_nat_functions.Nat) → (_ : @ch19_built_ins.ex12_nat_functions.Nat) → @ch19_built_ins.ex12_nat_functions.Nat [builtin=nat-minus] {
+  bind
+  bind
+  split $1 : @ch19_built_ins.ex12_nat_functions.Nat {
+    | #ch19_built_ins.ex12_nat_functions.zero [ordinal=0, fields=0] → {
+      return %1
+    }
+    | #ch19_built_ins.ex12_nat_functions.suc [ordinal=1, fields=1] → {
+      bind = %0
+      split $0 : @ch19_built_ins.ex12_nat_functions.Nat {
+        | #ch19_built_ins.ex12_nat_functions.zero [ordinal=0, fields=0] → {
+          return #ch19_built_ins.ex12_nat_functions.zero
+        }
+        | #ch19_built_ins.ex12_nat_functions.suc [ordinal=1, fields=1] → {
+          bind = %0
+          return @ch19_built_ins.ex12_nat_functions._-_ %0 %2
+        }
+      }
+    }
+  }
+}
+
+fn @"ch19_built_ins.ex12_nat_functions._*_" : (_ : @ch19_built_ins.ex12_nat_functions.Nat) → (_ : @ch19_built_ins.ex12_nat_functions.Nat) → @ch19_built_ins.ex12_nat_functions.Nat [builtin=nat-times] {
+  bind
+  split $0 : @ch19_built_ins.ex12_nat_functions.Nat {
+    | #ch19_built_ins.ex12_nat_functions.zero [ordinal=0, fields=0] → {
+      bind
+      return #ch19_built_ins.ex12_nat_functions.zero
+    }
+    | #ch19_built_ins.ex12_nat_functions.suc [ordinal=1, fields=1] → {
+      bind = %0
+      bind
+      return @"ch19_built_ins.ex12_nat_functions._+_" %0 (@"ch19_built_ins.ex12_nat_functions._*_" %1 %0)
+    }
+  }
+}
+
+fn @"ch19_built_ins.ex12_nat_functions._==_" : (_ : @ch19_built_ins.ex12_nat_functions.Nat) → (_ : @ch19_built_ins.ex12_nat_functions.Nat) → @ch19_built_ins.ex12_nat_functions.Bool [builtin=nat-equal] {
+  bind
+  split $0 : @ch19_built_ins.ex12_nat_functions.Nat {
+    | #ch19_built_ins.ex12_nat_functions.zero [ordinal=0, fields=0] → {
+      bind
+      split $1 : @ch19_built_ins.ex12_nat_functions.Nat {
+        | #ch19_built_ins.ex12_nat_functions.zero [ordinal=0, fields=0] → {
+          return #ch19_built_ins.ex12_nat_functions.true
+        }
+        | #ch19_built_ins.ex12_nat_functions.suc [ordinal=1, fields=1] → {
+          bind = %0
+          return #ch19_built_ins.ex12_nat_functions.false
+        }
+      }
+    }
+    | #ch19_built_ins.ex12_nat_functions.suc [ordinal=1, fields=1] → {
+      bind = %0
+      bind
+      split $3 : @ch19_built_ins.ex12_nat_functions.Nat {
+        | #ch19_built_ins.ex12_nat_functions.zero [ordinal=0, fields=0] → {
+          return #ch19_built_ins.ex12_nat_functions.false
+        }
+        | #ch19_built_ins.ex12_nat_functions.suc [ordinal=1, fields=1] → {
+          bind = %0
+          return @"ch19_built_ins.ex12_nat_functions._==_" %3 %0
+        }
+      }
+    }
+  }
+}
+
+fn @"ch19_built_ins.ex12_nat_functions._<_" : (_ : @ch19_built_ins.ex12_nat_functions.Nat) → (_ : @ch19_built_ins.ex12_nat_functions.Nat) → @ch19_built_ins.ex12_nat_functions.Bool [builtin=nat-less] {
+  bind
+  bind
+  split $1 : @ch19_built_ins.ex12_nat_functions.Nat {
+    | #ch19_built_ins.ex12_nat_functions.zero [ordinal=0, fields=0] → {
+      return #ch19_built_ins.ex12_nat_functions.false
+    }
+    | #ch19_built_ins.ex12_nat_functions.suc [ordinal=1, fields=1] → {
+      bind = %0
+      split $0 : @ch19_built_ins.ex12_nat_functions.Nat {
+        | #ch19_built_ins.ex12_nat_functions.zero [ordinal=0, fields=0] → {
+          return #ch19_built_ins.ex12_nat_functions.true
+        }
+        | #ch19_built_ins.ex12_nat_functions.suc [ordinal=1, fields=1] → {
+          bind = %0
+          return @"ch19_built_ins.ex12_nat_functions._<_" %0 %2
+        }
+      }
+    }
+  }
+}
+
+fn @ch19_built_ins.ex12_nat_functions.div-helper : (_ : @ch19_built_ins.ex12_nat_functions.Nat) → (_ : @ch19_built_ins.ex12_nat_functions.Nat) → (_ : @ch19_built_ins.ex12_nat_functions.Nat) → (_ : @ch19_built_ins.ex12_nat_functions.Nat) → @ch19_built_ins.ex12_nat_functions.Nat [builtin=nat-div-helper] {
+  bind
+  bind
+  bind
+  split $2 : @ch19_built_ins.ex12_nat_functions.Nat {
+    | #ch19_built_ins.ex12_nat_functions.zero [ordinal=0, fields=0] → {
+      bind
+      return %3
+    }
+    | #ch19_built_ins.ex12_nat_functions.suc [ordinal=1, fields=1] → {
+      bind = %0
+      bind
+      split $5 : @ch19_built_ins.ex12_nat_functions.Nat {
+        | #ch19_built_ins.ex12_nat_functions.zero [ordinal=0, fields=0] → {
+          return @ch19_built_ins.ex12_nat_functions.div-helper (#ch19_built_ins.ex12_nat_functions.suc %5) %4 %1 %4
+        }
+        | #ch19_built_ins.ex12_nat_functions.suc [ordinal=1, fields=1] → {
+          bind = %0
+          return @ch19_built_ins.ex12_nat_functions.div-helper %7 %6 %3 %0
+        }
+      }
+    }
+  }
+}
+
+fn @ch19_built_ins.ex12_nat_functions.mod-helper : (_ : @ch19_built_ins.ex12_nat_functions.Nat) → (_ : @ch19_built_ins.ex12_nat_functions.Nat) → (_ : @ch19_built_ins.ex12_nat_functions.Nat) → (_ : @ch19_built_ins.ex12_nat_functions.Nat) → @ch19_built_ins.ex12_nat_functions.Nat [builtin=nat-mod-helper] {
+  bind
+  bind
+  bind
+  split $2 : @ch19_built_ins.ex12_nat_functions.Nat {
+    | #ch19_built_ins.ex12_nat_functions.zero [ordinal=0, fields=0] → {
+      bind
+      return %3
+    }
+    | #ch19_built_ins.ex12_nat_functions.suc [ordinal=1, fields=1] → {
+      bind = %0
+      bind
+      split $5 : @ch19_built_ins.ex12_nat_functions.Nat {
+        | #ch19_built_ins.ex12_nat_functions.zero [ordinal=0, fields=0] → {
+          return @ch19_built_ins.ex12_nat_functions.mod-helper 0 %4 %1 %4
+        }
+        | #ch19_built_ins.ex12_nat_functions.suc [ordinal=1, fields=1] → {
+          bind = %0
+          return @ch19_built_ins.ex12_nat_functions.mod-helper (#ch19_built_ins.ex12_nat_functions.suc %7) %6 %3 %0
+        }
+      }
+    }
+  }
+}
+
+data @ch19_built_ins.ex12_nat_functions._≡_ : {A : Set[@lzero]} → (x : %0) → (_ : %1) → Set[@lzero] [params=2, indices=1, eta=false, defined=true] {
+  constructors [#ch19_built_ins.ex12_nat_functions.refl]
+  positive [true, false]
+}
+
+ctor #ch19_built_ins.ex12_nat_functions.refl : {A : Set[@lzero]} → {x : %0} → @ch19_built_ins.ex12_nat_functions._≡_ %1 %0 %0 [data=@ch19_built_ins.ex12_nat_functions._≡_, ordinal=0, params=2, fields=0]
+
+fn @ch19_built_ins.ex12_nat_functions.big : @ch19_built_ins.ex12_nat_functions._≡_ ?0 (@"ch19_built_ins.ex12_nat_functions._*_" 123456789 987654321) 121932631112635269 {
+  return #ch19_built_ins.ex12_nat_functions.refl
+}
+
+fn @ch19_built_ins.ex12_nat_functions.difference : @ch19_built_ins.ex12_nat_functions._≡_ ?1 (@ch19_built_ins.ex12_nat_functions._-_ (@"ch19_built_ins.ex12_nat_functions._+_" (@ch19_built_ins.ex12_nat_functions._-_ 10 20) 1000000) 1) 999999 {
+  return #ch19_built_ins.ex12_nat_functions.refl
+}
+
+fn @ch19_built_ins.ex12_nat_functions.quotient : @ch19_built_ins.ex12_nat_functions._≡_ ?2 (@ch19_built_ins.ex12_nat_functions.div-helper 0 6 1000000 6) 142857 {
+  return #ch19_built_ins.ex12_nat_functions.refl
+}
+
+fn @ch19_built_ins.ex12_nat_functions.remainder : @ch19_built_ins.ex12_nat_functions._≡_ ?3 (@ch19_built_ins.ex12_nat_functions.mod-helper 0 6 1000000 6) 1 {
+  return #ch19_built_ins.ex12_nat_functions.refl
+}
+
+fn @ch19_built_ins.ex12_nat_functions.comparisons : @ch19_built_ins.ex12_nat_functions._≡_ ?4 (@"ch19_built_ins.ex12_nat_functions._<_" 1000000 1000001) #ch19_built_ins.ex12_nat_functions.true {
+  return #ch19_built_ins.ex12_nat_functions.refl
+}
+
+?0 [token=610, frozen=false, kept=false] = @ch19_built_ins.ex12_nat_functions.Nat
+
+?1 [token=631, frozen=false, kept=false] = @ch19_built_ins.ex12_nat_functions.Nat
+
+?2 [token=662, frozen=false, kept=false] = @ch19_built_ins.ex12_nat_functions.Nat
+
+?3 [token=687, frozen=false, kept=false] = @ch19_built_ins.ex12_nat_functions.Nat
+
+?4 [token=712, frozen=false, kept=false] = @ch19_built_ins.ex12_nat_functions.Bool

@@ -1,0 +1,134 @@
+== positivity_occurrences.agda
+exit 0
+agx-ir hir v2
+module positivity_occurrences [bytes=1763, own=30, checked=30]
+
+data @positivity_occurrences.⊥ : Set[@lzero] [params=0, indices=0, eta=false, defined=true] {
+}
+
+data @positivity_occurrences.Bool : Set[@lzero] [params=0, indices=0, eta=false, defined=true] {
+  constructors [#positivity_occurrences.true, #positivity_occurrences.false]
+}
+
+ctor #positivity_occurrences.true : @positivity_occurrences.Bool [data=@positivity_occurrences.Bool, ordinal=0, params=0, fields=0]
+
+ctor #positivity_occurrences.false : @positivity_occurrences.Bool [data=@positivity_occurrences.Bool, ordinal=1, params=0, fields=0]
+
+data @positivity_occurrences.Nat : Set[@lzero] [params=0, indices=0, eta=false, defined=true] {
+  constructors [#positivity_occurrences.zero, #positivity_occurrences.suc]
+}
+
+ctor #positivity_occurrences.zero : @positivity_occurrences.Nat [data=@positivity_occurrences.Nat, ordinal=0, params=0, fields=0]
+
+ctor #positivity_occurrences.suc : (_ : @positivity_occurrences.Nat) → @positivity_occurrences.Nat [data=@positivity_occurrences.Nat, ordinal=1, params=0, fields=1]
+
+data @positivity_occurrences.List : (A : Set[@lzero]) → Set[@lzero] [params=1, indices=0, eta=false, defined=true] {
+  constructors [#"positivity_occurrences.[]", #positivity_occurrences._∷_]
+  positive [true]
+}
+
+ctor #"positivity_occurrences.[]" : {A : Set[@lzero]} → @positivity_occurrences.List %0 [data=@positivity_occurrences.List, ordinal=0, params=1, fields=0]
+
+ctor #positivity_occurrences._∷_ : {A : Set[@lzero]} → (_ : %0) → (_ : @positivity_occurrences.List %1) → @positivity_occurrences.List %2 [data=@positivity_occurrences.List, ordinal=1, params=1, fields=2]
+
+data @positivity_occurrences.Box : (A : Set[@lzero]) → Set[@lzero] [params=1, indices=0, eta=false, defined=true] {
+  constructors [#positivity_occurrences.box]
+  positive [true]
+}
+
+ctor #positivity_occurrences.box : {A : Set[@lzero]} → (_ : %0) → @positivity_occurrences.Box %1 [data=@positivity_occurrences.Box, ordinal=0, params=1, fields=1]
+
+data @positivity_occurrences.Unused : (A : Set[@lzero]) → Set[@lzero] [params=1, indices=0, eta=false, defined=true] {
+  constructors [#positivity_occurrences.unused]
+  positive [true]
+}
+
+ctor #positivity_occurrences.unused : {A : Set[@lzero]} → (_ : @positivity_occurrences.Unused ((_ : @positivity_occurrences.Unused %0) → @positivity_occurrences.Nat)) → @positivity_occurrences.Unused %1 [data=@positivity_occurrences.Unused, ordinal=0, params=1, fields=1]
+
+fn @positivity_occurrences.Const : (_ : Set[@lzero]) → Set[@lzero] {
+  bind
+  return @positivity_occurrences.Nat
+}
+
+data @positivity_occurrences.Ignored : Set[@lzero] [params=0, indices=0, eta=false, defined=true] {
+  constructors [#positivity_occurrences.ignored]
+}
+
+fn @positivity_occurrences.Hidden : Set[@lzero] {
+  return @positivity_occurrences.Const (@positivity_occurrences.Box @positivity_occurrences.Ignored)
+}
+
+ctor #positivity_occurrences.ignored : (_ : @positivity_occurrences.List ((_ : @positivity_occurrences.Nat) → @positivity_occurrences.Hidden)) → @positivity_occurrences.Ignored [data=@positivity_occurrences.Ignored, ordinal=0, params=0, fields=1]
+
+data @positivity_occurrences.Discarded : Set[@lzero] [params=0, indices=0, eta=false, defined=true] {
+  constructors [#positivity_occurrences.discarded]
+}
+
+ctor #positivity_occurrences.discarded : (_ : @positivity_occurrences.Nat) → @positivity_occurrences.Discarded [data=@positivity_occurrences.Discarded, ordinal=0, params=0, fields=1]
+
+fn @positivity_occurrences.Reader : (_ : Set[@lzero]) → Set[@lzero] {
+  bind
+  return (_ : @positivity_occurrences.Nat) → %1
+}
+
+data @positivity_occurrences.Read : Set[@lzero] [params=0, indices=0, eta=false, defined=true] {
+  constructors [#positivity_occurrences.read]
+}
+
+ctor #positivity_occurrences.read : (_ : (_ : @positivity_occurrences.Nat) → @positivity_occurrences.Read) → @positivity_occurrences.Read [data=@positivity_occurrences.Read, ordinal=0, params=0, fields=1]
+
+fn @positivity_occurrences.Select : (_ : @positivity_occurrences.Bool) → (_ : Set[@lzero]) → Set[@lzero] {
+  bind
+  split $0 : @positivity_occurrences.Bool {
+    | #positivity_occurrences.true [ordinal=0, fields=0] → {
+      bind
+      return %0
+    }
+    | #positivity_occurrences.false [ordinal=1, fields=0] → {
+      bind
+      return (_ : %0) → @positivity_occurrences.Nat
+    }
+  }
+}
+
+data @positivity_occurrences.Selected : Set[@lzero] [params=0, indices=0, eta=false, defined=true] {
+  constructors [#positivity_occurrences.selected]
+}
+
+ctor #positivity_occurrences.selected : (_ : @positivity_occurrences.Selected) → @positivity_occurrences.Selected [data=@positivity_occurrences.Selected, ordinal=0, params=0, fields=1]
+
+fn @positivity_occurrences.Even : (_ : @positivity_occurrences.Nat) → (_ : Set[@lzero]) → Set[@lzero] {
+  bind
+  split $0 : @positivity_occurrences.Nat {
+    | #positivity_occurrences.zero [ordinal=0, fields=0] → {
+      bind
+      return %0
+    }
+    | #positivity_occurrences.suc [ordinal=1, fields=1] → {
+      bind = %0
+      bind
+      return @positivity_occurrences.Odd %1 %0
+    }
+  }
+}
+
+fn @positivity_occurrences.Odd : (_ : @positivity_occurrences.Nat) → (_ : Set[@lzero]) → Set[@lzero] {
+  bind
+  split $0 : @positivity_occurrences.Nat {
+    | #positivity_occurrences.zero [ordinal=0, fields=0] → {
+      bind
+      return (_ : @positivity_occurrences.Nat) → %1
+    }
+    | #positivity_occurrences.suc [ordinal=1, fields=1] → {
+      bind = %0
+      bind
+      return @positivity_occurrences.Even %1 %0
+    }
+  }
+}
+
+data @positivity_occurrences.Parity : Set[@lzero] [params=0, indices=0, eta=false, defined=true] {
+  constructors [#positivity_occurrences.parity]
+}
+
+ctor #positivity_occurrences.parity : (n : @positivity_occurrences.Nat) → (_ : @positivity_occurrences.Even %0 @positivity_occurrences.Parity) → @positivity_occurrences.Parity [data=@positivity_occurrences.Parity, ordinal=0, params=0, fields=2]

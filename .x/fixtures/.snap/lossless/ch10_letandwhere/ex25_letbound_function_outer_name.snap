@@ -1,0 +1,191 @@
+== features/ch10_letandwhere/ex25_letbound_function_outer_name.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..506
+    comment/line_comment 0..39 "-- feature: letandwhere/let-expressions"
+    space/newline 39..40 "\n"
+    comment/line_comment 40..57 "-- expect: accept"
+    space/newline 57..58 "\n"
+    text/keyword 58..64 "module"
+    space/whitespace 64..65 " "
+    text/name 65..81 "ch10_letandwhere"
+    text/dot 81..82 "."
+    text/name 82..115 "ex25_letbound_function_outer_name"
+    space/whitespace 115..116 " "
+    text/keyword 116..121 "where"
+    space/newline 121..122 "\n"
+    space/newline 122..123 "\n"
+    comment/line_comment 123..196 "-- A let is not recursive. Inside the clause of a let-bound function, its"
+    space/newline 196..197 "\n"
+    comment/line_comment 197..260 "-- own name still refers to what the name meant around the let."
+    space/newline 260..261 "\n"
+    space/newline 261..262 "\n"
+    text/keyword 262..266 "open"
+    space/whitespace 266..267 " "
+    text/keyword 267..273 "import"
+    space/whitespace 273..274 " "
+    text/name 274..278 "Agda"
+    text/dot 278..279 "."
+    text/name 279..286 "Builtin"
+    text/dot 286..287 "."
+    text/name 287..290 "Nat"
+    space/newline 290..291 "\n"
+    text/keyword 291..295 "open"
+    space/whitespace 295..296 " "
+    text/keyword 296..302 "import"
+    space/whitespace 302..303 " "
+    text/name 303..307 "Agda"
+    text/dot 307..308 "."
+    text/name 308..315 "Builtin"
+    text/dot 315..316 "."
+    text/name 316..324 "Equality"
+    space/newline 324..325 "\n"
+    space/newline 325..326 "\n"
+    text/name 326..330 "step"
+    space/whitespace 330..331 " "
+    text/colon 331..332 ":"
+    space/whitespace 332..333 " "
+    text/name 333..336 "Nat"
+    space/whitespace 336..337 " "
+    text/arrow 337..340 "\xe2\x86\x92"
+    space/whitespace 340..341 " "
+    text/name 341..344 "Nat"
+    space/newline 344..345 "\n"
+    text/name 345..349 "step"
+    space/whitespace 349..350 " "
+    text/name 350..351 "x"
+    space/whitespace 351..352 " "
+    text/equals 352..353 "="
+    space/whitespace 353..354 " "
+    text/name 354..357 "suc"
+    space/whitespace 357..358 " "
+    text/name 358..359 "x"
+    space/newline 359..360 "\n"
+    space/newline 360..361 "\n"
+    text/name 361..366 "twice"
+    space/whitespace 366..367 " "
+    text/colon 367..368 ":"
+    space/whitespace 368..369 " "
+    text/name 369..372 "Nat"
+    space/whitespace 372..373 " "
+    text/arrow 373..376 "\xe2\x86\x92"
+    space/whitespace 376..377 " "
+    text/name 377..380 "Nat"
+    space/newline 380..381 "\n"
+    text/name 381..386 "twice"
+    space/whitespace 386..387 " "
+    text/name 387..388 "y"
+    space/whitespace 388..389 " "
+    text/equals 389..390 "="
+    space/whitespace 390..391 " "
+    text/keyword 391..394 "let"
+    space/whitespace 394..395 " "
+    text/name 395..399 "step"
+    space/whitespace 399..400 " "
+    text/colon 400..401 ":"
+    space/whitespace 401..402 " "
+    text/name 402..405 "Nat"
+    space/whitespace 405..406 " "
+    text/arrow 406..409 "\xe2\x86\x92"
+    space/whitespace 409..410 " "
+    text/name 410..413 "Nat"
+    space/newline 413..414 "\n"
+    space/whitespace 414..428 "              "
+    text/name 428..432 "step"
+    space/whitespace 432..433 " "
+    text/name 433..434 "z"
+    space/whitespace 434..435 " "
+    text/equals 435..436 "="
+    space/whitespace 436..437 " "
+    text/name 437..441 "step"
+    space/whitespace 441..442 " "
+    text/left_paren 442..443 "("
+    text/name 443..447 "step"
+    space/whitespace 447..448 " "
+    text/name 448..449 "z"
+    text/right_paren 449..450 ")"
+    space/newline 450..451 "\n"
+    space/whitespace 451..461 "          "
+    text/keyword 461..463 "in"
+    space/whitespace 463..465 "  "
+    text/name 465..469 "step"
+    space/whitespace 469..470 " "
+    text/name 470..471 "y"
+    space/newline 471..472 "\n"
+    space/newline 472..473 "\n"
+    text/name 473..477 "test"
+    space/whitespace 477..478 " "
+    text/colon 478..479 ":"
+    space/whitespace 479..480 " "
+    text/name 480..485 "twice"
+    space/whitespace 485..486 " "
+    text/decimal 486..487 "1"
+    space/whitespace 487..488 " "
+    text/name 488..491 "\xe2\x89\xa1"
+    space/whitespace 491..492 " "
+    text/decimal 492..493 "3"
+    space/newline 493..494 "\n"
+    text/name 494..498 "test"
+    space/whitespace 498..499 " "
+    text/equals 499..500 "="
+    space/whitespace 500..501 " "
+    text/name 501..505 "refl"
+    space/newline 505..506 "\n"
+concrete
+  module_header
+    name/ident 65..115
+  open_import anchor 262..266
+    module/ident 274..290
+  open_import anchor 291..295
+    module/ident 303..324
+  signature explicit anchor 326..330
+    name 326..330
+    type/arrow 333..344
+      domain/ident 333..336
+      codomain/ident 341..344
+  clause anchor 345..349
+    lhs/raw_app 345..351
+      argument/ident 345..349
+      argument/ident 350..351
+    rhs/raw_app 354..359
+      argument/ident 354..357
+      argument/ident 358..359
+  signature explicit anchor 361..366
+    name 361..366
+    type/arrow 369..380
+      domain/ident 369..372
+      codomain/ident 377..380
+  clause anchor 381..386
+    lhs/raw_app 381..388
+      argument/ident 381..386
+      argument/ident 387..388
+    rhs/let 391..471
+      signature explicit anchor 395..399
+        name 395..399
+        type/arrow 402..413
+          domain/ident 402..405
+          codomain/ident 410..413
+      clause anchor 428..432
+        lhs/raw_app 428..434
+          argument/ident 428..432
+          argument/ident 433..434
+        rhs/raw_app 437..450
+          argument/ident 437..441
+          argument/paren 442..450
+            body/raw_app 443..449
+              argument/ident 443..447
+              argument/ident 448..449
+      body/raw_app 465..471
+        argument/ident 465..469
+        argument/ident 470..471
+  signature explicit anchor 473..477
+    name 473..477
+    type/raw_app 480..493
+      argument/ident 480..485
+      argument/literal 486..487
+      argument/ident 488..491
+      argument/literal 492..493
+  clause anchor 494..498
+    lhs/ident 494..498
+    rhs/ident 501..505

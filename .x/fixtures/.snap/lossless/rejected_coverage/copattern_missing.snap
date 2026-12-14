@@ -1,0 +1,92 @@
+== rejected/coverage/copattern_missing.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..220
+    comment/line_comment 0..62 "-- Pinned Agda 2.8.0 rejects this module with [CoverageIssue]."
+    space/newline 62..63 "\n"
+    space/newline 63..64 "\n"
+    text/keyword 64..70 "module"
+    space/whitespace 70..71 " "
+    text/name 71..88 "copattern_missing"
+    space/whitespace 88..89 " "
+    text/keyword 89..94 "where"
+    space/newline 94..95 "\n"
+    space/newline 95..96 "\n"
+    text/keyword 96..100 "open"
+    space/whitespace 100..101 " "
+    text/keyword 101..107 "import"
+    space/whitespace 107..108 " "
+    text/name 108..112 "Agda"
+    text/dot 112..113 "."
+    text/name 113..120 "Builtin"
+    text/dot 120..121 "."
+    text/name 121..124 "Nat"
+    space/newline 124..125 "\n"
+    space/newline 125..126 "\n"
+    text/keyword 126..132 "record"
+    space/whitespace 132..133 " "
+    text/name 133..137 "Pair"
+    space/whitespace 137..138 " "
+    text/colon 138..139 ":"
+    space/whitespace 139..140 " "
+    text/name 140..143 "Set"
+    space/whitespace 143..144 " "
+    text/keyword 144..149 "where"
+    space/newline 149..150 "\n"
+    space/whitespace 150..152 "  "
+    text/keyword 152..157 "field"
+    space/newline 157..158 "\n"
+    space/whitespace 158..162 "    "
+    text/name 162..167 "first"
+    space/whitespace 167..168 " "
+    text/name 168..174 "second"
+    space/whitespace 174..175 " "
+    text/colon 175..176 ":"
+    space/whitespace 176..177 " "
+    text/name 177..180 "Nat"
+    space/newline 180..181 "\n"
+    space/newline 181..182 "\n"
+    text/keyword 182..186 "open"
+    space/whitespace 186..187 " "
+    text/name 187..191 "Pair"
+    space/newline 191..192 "\n"
+    space/newline 192..193 "\n"
+    text/name 193..197 "half"
+    space/whitespace 197..198 " "
+    text/colon 198..199 ":"
+    space/whitespace 199..200 " "
+    text/name 200..204 "Pair"
+    space/newline 204..205 "\n"
+    text/name 205..210 "first"
+    space/whitespace 210..211 " "
+    text/name 211..215 "half"
+    space/whitespace 215..216 " "
+    text/equals 216..217 "="
+    space/whitespace 217..218 " "
+    text/decimal 218..219 "0"
+    space/newline 219..220 "\n"
+concrete
+  module_header
+    name/ident 71..88
+  open_import anchor 96..100
+    module/ident 108..124
+  record anchor 126..132
+    name 133..137
+    type/ident 140..143
+    record_body
+      block field anchor 152..157
+        signature explicit anchor 162..167
+          name 162..167
+          name 168..174
+          type/ident 177..180
+  open anchor 182..186
+    module/ident 187..191
+  signature explicit anchor 193..197
+    name 193..197
+    type/ident 200..204
+  clause anchor 205..210
+    lhs/raw_app 205..215
+      argument/ident 205..210
+      argument/ident 211..215
+    rhs/literal 218..219

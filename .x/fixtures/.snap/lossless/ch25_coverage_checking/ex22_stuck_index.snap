@@ -1,0 +1,123 @@
+== features/ch25_coverage_checking/ex22_stuck_index.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..445
+    comment/line_comment 0..41 "-- feature: coverage_checking/unification"
+    space/newline 41..42 "\n"
+    comment/line_comment 42..59 "-- expect: reject"
+    space/newline 59..60 "\n"
+    comment/line_comment 60..104 "-- agda-error: [SplitError.UnificationStuck]"
+    space/newline 104..105 "\n"
+    comment/line_comment 105..173 "-- Splitting needs the indices to unify; `n + m` is a stuck function"
+    space/newline 173..174 "\n"
+    comment/line_comment 174..242 "-- application, so matching on `refl` against `zero` cannot proceed."
+    space/newline 242..243 "\n"
+    text/keyword 243..249 "module"
+    space/whitespace 249..250 " "
+    text/name 250..272 "ch25_coverage_checking"
+    text/dot 272..273 "."
+    text/name 273..289 "ex22_stuck_index"
+    space/whitespace 289..290 " "
+    text/keyword 290..295 "where"
+    space/newline 295..296 "\n"
+    space/newline 296..297 "\n"
+    text/keyword 297..301 "open"
+    space/whitespace 301..302 " "
+    text/keyword 302..308 "import"
+    space/whitespace 308..309 " "
+    text/name 309..313 "Agda"
+    text/dot 313..314 "."
+    text/name 314..321 "Builtin"
+    text/dot 321..322 "."
+    text/name 322..325 "Nat"
+    space/newline 325..326 "\n"
+    text/keyword 326..330 "open"
+    space/whitespace 330..331 " "
+    text/keyword 331..337 "import"
+    space/whitespace 337..338 " "
+    text/name 338..342 "Agda"
+    text/dot 342..343 "."
+    text/name 343..350 "Builtin"
+    text/dot 350..351 "."
+    text/name 351..359 "Equality"
+    space/newline 359..360 "\n"
+    space/newline 360..361 "\n"
+    text/name 361..370 "plus-zero"
+    space/whitespace 370..371 " "
+    text/colon 371..372 ":"
+    space/whitespace 372..373 " "
+    text/left_paren 373..374 "("
+    text/name 374..375 "n"
+    space/whitespace 375..376 " "
+    text/name 376..377 "m"
+    space/whitespace 377..378 " "
+    text/colon 378..379 ":"
+    space/whitespace 379..380 " "
+    text/name 380..383 "Nat"
+    text/right_paren 383..384 ")"
+    space/whitespace 384..385 " "
+    text/arrow 385..388 "\xe2\x86\x92"
+    space/whitespace 388..389 " "
+    text/name 389..390 "n"
+    space/whitespace 390..391 " "
+    text/name 391..392 "+"
+    space/whitespace 392..393 " "
+    text/name 393..394 "m"
+    space/whitespace 394..395 " "
+    text/name 395..398 "\xe2\x89\xa1"
+    space/whitespace 398..399 " "
+    text/name 399..403 "zero"
+    space/whitespace 403..404 " "
+    text/arrow 404..407 "\xe2\x86\x92"
+    space/whitespace 407..408 " "
+    text/name 408..409 "m"
+    space/whitespace 409..410 " "
+    text/name 410..413 "\xe2\x89\xa1"
+    space/whitespace 413..414 " "
+    text/name 414..418 "zero"
+    space/newline 418..419 "\n"
+    text/name 419..428 "plus-zero"
+    space/whitespace 428..429 " "
+    text/name 429..430 "n"
+    space/whitespace 430..431 " "
+    text/name 431..432 "m"
+    space/whitespace 432..433 " "
+    text/name 433..437 "refl"
+    space/whitespace 437..438 " "
+    text/equals 438..439 "="
+    space/whitespace 439..440 " "
+    text/name 440..444 "refl"
+    space/newline 444..445 "\n"
+concrete
+  module_header
+    name/ident 250..289
+  open_import anchor 297..301
+    module/ident 309..325
+  open_import anchor 326..330
+    module/ident 338..359
+  signature explicit anchor 361..370
+    name 361..370
+    type/pi 373..418
+      binding explicit
+        name 374..375
+        name 376..377
+        type/ident 380..383
+      body/arrow 389..418
+        domain/raw_app 389..403
+          argument/ident 389..390
+          argument/ident 391..392
+          argument/ident 393..394
+          argument/ident 395..398
+          argument/ident 399..403
+        codomain/raw_app 408..418
+          argument/ident 408..409
+          argument/ident 410..413
+          argument/ident 414..418
+  clause anchor 419..428
+    lhs/raw_app 419..437
+      argument/ident 419..428
+      argument/ident 429..430
+      argument/ident 431..432
+      argument/ident 433..437
+    rhs/ident 440..444

@@ -1,0 +1,191 @@
+== features/ch08_datatypes/ex05_brouwer_ordinals.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..598
+    comment/line_comment 0..38 "-- feature: datatypes/simple datatypes"
+    space/newline 38..39 "\n"
+    comment/line_comment 39..56 "-- expect: accept"
+    space/newline 56..57 "\n"
+    comment/line_comment 57..135 "-- note: adapted from the Agda user manual (data-types.lagda.rst), MIT license"
+    space/newline 135..136 "\n"
+    comment/line_comment 136..194 "-- note: Copyright (c) 2005-2025 remains with the authors."
+    space/newline 194..195 "\n"
+    text/keyword 195..201 "module"
+    space/whitespace 201..202 " "
+    text/name 202..216 "ch08_datatypes"
+    text/dot 216..217 "."
+    text/name 217..238 "ex05_brouwer_ordinals"
+    space/whitespace 238..239 " "
+    text/keyword 239..244 "where"
+    space/newline 244..245 "\n"
+    space/newline 245..246 "\n"
+    comment/line_comment 246..319 "-- A constructor may take a function returning the datatype: the limit of"
+    space/newline 319..320 "\n"
+    comment/line_comment 320..354 "-- a sequence of Brouwer ordinals."
+    space/newline 354..355 "\n"
+    space/newline 355..356 "\n"
+    text/keyword 356..360 "open"
+    space/whitespace 360..361 " "
+    text/keyword 361..367 "import"
+    space/whitespace 367..368 " "
+    text/name 368..372 "Agda"
+    text/dot 372..373 "."
+    text/name 373..380 "Builtin"
+    text/dot 380..381 "."
+    text/name 381..384 "Nat"
+    space/newline 384..385 "\n"
+    space/newline 385..386 "\n"
+    text/keyword 386..390 "data"
+    space/whitespace 390..391 " "
+    text/name 391..394 "Ord"
+    space/whitespace 394..395 " "
+    text/colon 395..396 ":"
+    space/whitespace 396..397 " "
+    text/name 397..400 "Set"
+    space/whitespace 400..401 " "
+    text/keyword 401..406 "where"
+    space/newline 406..407 "\n"
+    space/whitespace 407..409 "  "
+    text/name 409..416 "zeroOrd"
+    space/whitespace 416..417 " "
+    text/colon 417..418 ":"
+    space/whitespace 418..419 " "
+    text/name 419..422 "Ord"
+    space/newline 422..423 "\n"
+    space/whitespace 423..425 "  "
+    text/name 425..431 "sucOrd"
+    space/whitespace 431..433 "  "
+    text/colon 433..434 ":"
+    space/whitespace 434..435 " "
+    text/name 435..438 "Ord"
+    space/whitespace 438..439 " "
+    text/arrow 439..442 "\xe2\x86\x92"
+    space/whitespace 442..443 " "
+    text/name 443..446 "Ord"
+    space/newline 446..447 "\n"
+    space/whitespace 447..449 "  "
+    text/name 449..455 "limOrd"
+    space/whitespace 455..457 "  "
+    text/colon 457..458 ":"
+    space/whitespace 458..459 " "
+    text/left_paren 459..460 "("
+    text/name 460..463 "Nat"
+    space/whitespace 463..464 " "
+    text/arrow 464..467 "\xe2\x86\x92"
+    space/whitespace 467..468 " "
+    text/name 468..471 "Ord"
+    text/right_paren 471..472 ")"
+    space/whitespace 472..473 " "
+    text/arrow 473..476 "\xe2\x86\x92"
+    space/whitespace 476..477 " "
+    text/name 477..480 "Ord"
+    space/newline 480..481 "\n"
+    space/newline 481..482 "\n"
+    text/name 482..488 "finite"
+    space/whitespace 488..489 " "
+    text/colon 489..490 ":"
+    space/whitespace 490..491 " "
+    text/name 491..494 "Nat"
+    space/whitespace 494..495 " "
+    text/arrow 495..498 "\xe2\x86\x92"
+    space/whitespace 498..499 " "
+    text/name 499..502 "Ord"
+    space/newline 502..503 "\n"
+    text/name 503..509 "finite"
+    space/whitespace 509..510 " "
+    text/name 510..514 "zero"
+    space/whitespace 514..518 "    "
+    text/equals 518..519 "="
+    space/whitespace 519..520 " "
+    text/name 520..527 "zeroOrd"
+    space/newline 527..528 "\n"
+    text/name 528..534 "finite"
+    space/whitespace 534..535 " "
+    text/left_paren 535..536 "("
+    text/name 536..539 "suc"
+    space/whitespace 539..540 " "
+    text/name 540..541 "n"
+    text/right_paren 541..542 ")"
+    space/whitespace 542..543 " "
+    text/equals 543..544 "="
+    space/whitespace 544..545 " "
+    text/name 545..551 "sucOrd"
+    space/whitespace 551..552 " "
+    text/left_paren 552..553 "("
+    text/name 553..559 "finite"
+    space/whitespace 559..560 " "
+    text/name 560..561 "n"
+    text/right_paren 561..562 ")"
+    space/newline 562..563 "\n"
+    space/newline 563..564 "\n"
+    text/name 564..569 "omega"
+    space/whitespace 569..570 " "
+    text/colon 570..571 ":"
+    space/whitespace 571..572 " "
+    text/name 572..575 "Ord"
+    space/newline 575..576 "\n"
+    text/name 576..581 "omega"
+    space/whitespace 581..582 " "
+    text/equals 582..583 "="
+    space/whitespace 583..584 " "
+    text/name 584..590 "limOrd"
+    space/whitespace 590..591 " "
+    text/name 591..597 "finite"
+    space/newline 597..598 "\n"
+concrete
+  module_header
+    name/ident 202..238
+  open_import anchor 356..360
+    module/ident 368..384
+  data anchor 386..390
+    name 391..394
+    type/ident 397..400
+    constructors
+      signature explicit anchor 409..416
+        name 409..416
+        type/ident 419..422
+      signature explicit anchor 425..431
+        name 425..431
+        type/arrow 435..446
+          domain/ident 435..438
+          codomain/ident 443..446
+      signature explicit anchor 449..455
+        name 449..455
+        type/arrow 459..480
+          domain/paren 459..472
+            body/arrow 460..471
+              domain/ident 460..463
+              codomain/ident 468..471
+          codomain/ident 477..480
+  signature explicit anchor 482..488
+    name 482..488
+    type/arrow 491..502
+      domain/ident 491..494
+      codomain/ident 499..502
+  clause anchor 503..509
+    lhs/raw_app 503..514
+      argument/ident 503..509
+      argument/ident 510..514
+    rhs/ident 520..527
+  clause anchor 528..534
+    lhs/raw_app 528..542
+      argument/ident 528..534
+      argument/paren 535..542
+        body/raw_app 536..541
+          argument/ident 536..539
+          argument/ident 540..541
+    rhs/raw_app 545..562
+      argument/ident 545..551
+      argument/paren 552..562
+        body/raw_app 553..561
+          argument/ident 553..559
+          argument/ident 560..561
+  signature explicit anchor 564..569
+    name 564..569
+    type/ident 572..575
+  clause anchor 576..581
+    lhs/ident 576..581
+    rhs/raw_app 584..597
+      argument/ident 584..590
+      argument/ident 591..597

@@ -1,0 +1,93 @@
+== features/ch33_safe_agda/ex04_incomplete_matches.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..377
+    comment/pragma 0..49 "{-# OPTIONS --safe --allow-incomplete-matches #-}"
+    space/newline 49..50 "\n"
+    comment/line_comment 50..96 "-- feature: safe_agda/allow_incomplete_matches"
+    space/newline 96..97 "\n"
+    comment/line_comment 97..114 "-- expect: reject"
+    space/newline 114..115 "\n"
+    comment/line_comment 115..156 "-- agda-error: --allow-incomplete-matches"
+    space/newline 156..157 "\n"
+    comment/line_comment 157..230 "-- --allow-incomplete-matches would allow \xe2\x8a\xa5 through a partial function."
+    space/newline 230..231 "\n"
+    text/keyword 231..237 "module"
+    space/whitespace 237..238 " "
+    text/name 238..252 "ch33_safe_agda"
+    text/dot 252..253 "."
+    text/name 253..276 "ex04_incomplete_matches"
+    space/whitespace 276..277 " "
+    text/keyword 277..282 "where"
+    space/newline 282..283 "\n"
+    space/newline 283..284 "\n"
+    text/keyword 284..288 "data"
+    space/whitespace 288..289 " "
+    text/name 289..292 "\xe2\x8a\xa5"
+    space/whitespace 292..293 " "
+    text/colon 293..294 ":"
+    space/whitespace 294..295 " "
+    text/name 295..298 "Set"
+    space/whitespace 298..299 " "
+    text/keyword 299..304 "where"
+    space/newline 304..305 "\n"
+    space/newline 305..306 "\n"
+    text/keyword 306..310 "data"
+    space/whitespace 310..311 " "
+    text/name 311..315 "Unit"
+    space/whitespace 315..316 " "
+    text/colon 316..317 ":"
+    space/whitespace 317..318 " "
+    text/name 318..321 "Set"
+    space/whitespace 321..322 " "
+    text/keyword 322..327 "where"
+    space/newline 327..328 "\n"
+    space/whitespace 328..330 "  "
+    text/name 330..334 "unit"
+    space/whitespace 334..335 " "
+    text/colon 335..336 ":"
+    space/whitespace 336..337 " "
+    text/name 337..341 "Unit"
+    space/newline 341..342 "\n"
+    space/newline 342..343 "\n"
+    text/name 343..350 "partial"
+    space/whitespace 350..351 " "
+    text/colon 351..352 ":"
+    space/whitespace 352..353 " "
+    text/name 353..357 "Unit"
+    space/whitespace 357..358 " "
+    text/arrow 358..361 "\xe2\x86\x92"
+    space/whitespace 361..362 " "
+    text/name 362..365 "\xe2\x8a\xa5"
+    space/newline 365..366 "\n"
+    text/name 366..373 "partial"
+    space/whitespace 373..374 " "
+    text/left_paren 374..375 "("
+    text/right_paren 375..376 ")"
+    space/newline 376..377 "\n"
+concrete
+  preamble
+    pragma anchor 0..49
+  module_header
+    name/ident 238..276
+  data anchor 284..288
+    name 289..292
+    type/ident 295..298
+    constructors
+  data anchor 306..310
+    name 311..315
+    type/ident 318..321
+    constructors
+      signature explicit anchor 330..334
+        name 330..334
+        type/ident 337..341
+  signature explicit anchor 343..350
+    name 343..350
+    type/arrow 353..365
+      domain/ident 353..357
+      codomain/ident 362..365
+  clause anchor 366..373
+    lhs/raw_app 366..376
+      argument/ident 366..373
+      argument/absurd 374..376

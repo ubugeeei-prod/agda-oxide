@@ -1,0 +1,123 @@
+== features/ch04_lambda_abstraction/ex07_reject_different_bodies.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..409
+    comment/line_comment 0..49 "-- feature: lambda_abstraction/lambda expressions"
+    space/newline 49..50 "\n"
+    comment/line_comment 50..67 "-- expect: reject"
+    space/newline 67..68 "\n"
+    comment/line_comment 68..101 "-- agda-error: 1 != 2 of type Nat"
+    space/newline 101..102 "\n"
+    text/keyword 102..108 "module"
+    space/whitespace 108..109 " "
+    text/name 109..132 "ch04_lambda_abstraction"
+    text/dot 132..133 "."
+    text/name 133..161 "ex07_reject_different_bodies"
+    space/whitespace 161..162 " "
+    text/keyword 162..167 "where"
+    space/newline 167..168 "\n"
+    space/newline 168..169 "\n"
+    comment/line_comment 169..243 "-- Renaming binders is harmless, but lambdas with different bodies are not"
+    space/newline 243..244 "\n"
+    comment/line_comment 244..268 "-- definitionally equal."
+    space/newline 268..269 "\n"
+    space/newline 269..270 "\n"
+    text/keyword 270..274 "open"
+    space/whitespace 274..275 " "
+    text/keyword 275..281 "import"
+    space/whitespace 281..282 " "
+    text/name 282..286 "Agda"
+    text/dot 286..287 "."
+    text/name 287..294 "Builtin"
+    text/dot 294..295 "."
+    text/name 295..303 "Equality"
+    space/newline 303..304 "\n"
+    text/keyword 304..308 "open"
+    space/whitespace 308..309 " "
+    text/keyword 309..315 "import"
+    space/whitespace 315..316 " "
+    text/name 316..320 "Agda"
+    text/dot 320..321 "."
+    text/name 321..328 "Builtin"
+    text/dot 328..329 "."
+    text/name 329..332 "Nat"
+    space/newline 332..333 "\n"
+    space/newline 333..334 "\n"
+    text/name 334..343 "different"
+    space/whitespace 343..344 " "
+    text/colon 344..345 ":"
+    space/whitespace 345..346 " "
+    text/left_paren 346..347 "("
+    text/lambda 347..349 "\xce\xbb"
+    space/whitespace 349..350 " "
+    text/left_paren 350..351 "("
+    text/name 351..352 "x"
+    space/whitespace 352..353 " "
+    text/colon 353..354 ":"
+    space/whitespace 354..355 " "
+    text/name 355..358 "Nat"
+    text/right_paren 358..359 ")"
+    space/whitespace 359..360 " "
+    text/arrow 360..363 "\xe2\x86\x92"
+    space/whitespace 363..364 " "
+    text/name 364..365 "x"
+    space/whitespace 365..366 " "
+    text/name 366..367 "+"
+    space/whitespace 367..368 " "
+    text/decimal 368..369 "1"
+    text/right_paren 369..370 ")"
+    space/whitespace 370..371 " "
+    text/name 371..374 "\xe2\x89\xa1"
+    space/whitespace 374..375 " "
+    text/left_paren 375..376 "("
+    text/lambda 376..378 "\xce\xbb"
+    space/whitespace 378..379 " "
+    text/name 379..380 "y"
+    space/whitespace 380..381 " "
+    text/arrow 381..384 "\xe2\x86\x92"
+    space/whitespace 384..385 " "
+    text/name 385..386 "y"
+    space/whitespace 386..387 " "
+    text/name 387..388 "+"
+    space/whitespace 388..389 " "
+    text/decimal 389..390 "2"
+    text/right_paren 390..391 ")"
+    space/newline 391..392 "\n"
+    text/name 392..401 "different"
+    space/whitespace 401..402 " "
+    text/equals 402..403 "="
+    space/whitespace 403..404 " "
+    text/name 404..408 "refl"
+    space/newline 408..409 "\n"
+concrete
+  module_header
+    name/ident 109..161
+  open_import anchor 270..274
+    module/ident 282..303
+  open_import anchor 304..308
+    module/ident 316..332
+  signature explicit anchor 334..343
+    name 334..343
+    type/raw_app 346..391
+      argument/paren 346..370
+        body/lambda 347..369
+          binding explicit
+            name 351..352
+            type/ident 355..358
+          body/raw_app 364..369
+            argument/ident 364..365
+            argument/ident 366..367
+            argument/literal 368..369
+      argument/ident 371..374
+      argument/paren 375..391
+        body/lambda 376..390
+          binding explicit
+            name 379..380
+          body/raw_app 385..390
+            argument/ident 385..386
+            argument/ident 387..388
+            argument/literal 389..390
+  clause anchor 392..401
+    lhs/ident 392..401
+    rhs/ident 404..408

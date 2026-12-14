@@ -1,0 +1,3 @@
+== features/ch10_letandwhere/ex02_reject_recursive_letbinding.agda
+exit 1
+features/ch10_letandwhere/ex02_reject_recursive_letbinding.agda:13:18: typing: not in scope: loop

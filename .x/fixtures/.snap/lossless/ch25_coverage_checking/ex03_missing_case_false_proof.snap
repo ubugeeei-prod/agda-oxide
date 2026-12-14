@@ -1,0 +1,117 @@
+== features/ch25_coverage_checking/ex03_missing_case_false_proof.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..453
+    comment/line_comment 0..42 "-- feature: coverage_checking/single_match"
+    space/newline 42..43 "\n"
+    comment/line_comment 43..60 "-- expect: reject"
+    space/newline 60..61 "\n"
+    comment/line_comment 61..91 "-- agda-error: [CoverageIssue]"
+    space/newline 91..92 "\n"
+    comment/line_comment 92..163 "-- note: A false proof by omission: skipping the `zero` case would turn"
+    space/newline 163..164 "\n"
+    comment/line_comment 164..239 "-- note: `nat-empty` into a proof that Nat is empty, and `absurd` into \xe2\x8a\xa5."
+    space/newline 239..240 "\n"
+    text/keyword 240..246 "module"
+    space/whitespace 246..247 " "
+    text/name 247..269 "ch25_coverage_checking"
+    text/dot 269..270 "."
+    text/name 270..299 "ex03_missing_case_false_proof"
+    space/whitespace 299..300 " "
+    text/keyword 300..305 "where"
+    space/newline 305..306 "\n"
+    space/newline 306..307 "\n"
+    text/keyword 307..311 "open"
+    space/whitespace 311..312 " "
+    text/keyword 312..318 "import"
+    space/whitespace 318..319 " "
+    text/name 319..323 "Agda"
+    text/dot 323..324 "."
+    text/name 324..331 "Builtin"
+    text/dot 331..332 "."
+    text/name 332..335 "Nat"
+    space/newline 335..336 "\n"
+    space/newline 336..337 "\n"
+    text/keyword 337..341 "data"
+    space/whitespace 341..342 " "
+    text/name 342..345 "\xe2\x8a\xa5"
+    space/whitespace 345..346 " "
+    text/colon 346..347 ":"
+    space/whitespace 347..348 " "
+    text/name 348..351 "Set"
+    space/whitespace 351..352 " "
+    text/keyword 352..357 "where"
+    space/newline 357..358 "\n"
+    space/newline 358..359 "\n"
+    text/name 359..368 "nat-empty"
+    space/whitespace 368..369 " "
+    text/colon 369..370 ":"
+    space/whitespace 370..371 " "
+    text/name 371..374 "Nat"
+    space/whitespace 374..375 " "
+    text/arrow 375..378 "\xe2\x86\x92"
+    space/whitespace 378..379 " "
+    text/name 379..382 "\xe2\x8a\xa5"
+    space/newline 382..383 "\n"
+    text/name 383..392 "nat-empty"
+    space/whitespace 392..393 " "
+    text/left_paren 393..394 "("
+    text/name 394..397 "suc"
+    space/whitespace 397..398 " "
+    text/name 398..399 "n"
+    text/right_paren 399..400 ")"
+    space/whitespace 400..401 " "
+    text/equals 401..402 "="
+    space/whitespace 402..403 " "
+    text/name 403..412 "nat-empty"
+    space/whitespace 412..413 " "
+    text/name 413..414 "n"
+    space/newline 414..415 "\n"
+    space/newline 415..416 "\n"
+    text/name 416..422 "absurd"
+    space/whitespace 422..423 " "
+    text/colon 423..424 ":"
+    space/whitespace 424..425 " "
+    text/name 425..428 "\xe2\x8a\xa5"
+    space/newline 428..429 "\n"
+    text/name 429..435 "absurd"
+    space/whitespace 435..436 " "
+    text/equals 436..437 "="
+    space/whitespace 437..438 " "
+    text/name 438..447 "nat-empty"
+    space/whitespace 447..448 " "
+    text/name 448..452 "zero"
+    space/newline 452..453 "\n"
+concrete
+  module_header
+    name/ident 247..299
+  open_import anchor 307..311
+    module/ident 319..335
+  data anchor 337..341
+    name 342..345
+    type/ident 348..351
+    constructors
+  signature explicit anchor 359..368
+    name 359..368
+    type/arrow 371..382
+      domain/ident 371..374
+      codomain/ident 379..382
+  clause anchor 383..392
+    lhs/raw_app 383..400
+      argument/ident 383..392
+      argument/paren 393..400
+        body/raw_app 394..399
+          argument/ident 394..397
+          argument/ident 398..399
+    rhs/raw_app 403..414
+      argument/ident 403..412
+      argument/ident 413..414
+  signature explicit anchor 416..422
+    name 416..422
+    type/ident 425..428
+  clause anchor 429..435
+    lhs/ident 429..435
+    rhs/raw_app 438..452
+      argument/ident 438..447
+      argument/ident 448..452

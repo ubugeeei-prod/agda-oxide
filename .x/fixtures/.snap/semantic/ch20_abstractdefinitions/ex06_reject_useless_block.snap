@@ -1,0 +1,3 @@
+== features/ch20_abstractdefinitions/ex06_reject_useless_block.agda
+exit 1
+features/ch20_abstractdefinitions/ex06_reject_useless_block.agda:10:1: typing: [UselessAbstract] Using abstract here has no effect. Abstract applies to only definitions like data definitions, record type definitions and function clauses.

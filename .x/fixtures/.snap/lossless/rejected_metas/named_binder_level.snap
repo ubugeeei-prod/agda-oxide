@@ -1,0 +1,154 @@
+== rejected/metas/named_binder_level.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..646
+    comment/line_comment 0..70 "-- Pinned Agda 2.8.0 rejects this module with [UnsolvedMetaVariables]."
+    space/newline 70..71 "\n"
+    space/newline 71..72 "\n"
+    text/keyword 72..78 "module"
+    space/whitespace 78..79 " "
+    text/name 79..97 "named_binder_level"
+    space/whitespace 97..98 " "
+    text/keyword 98..103 "where"
+    space/newline 103..104 "\n"
+    space/newline 104..105 "\n"
+    comment/line_comment 105..178 "-- The level of Set _ is created under the named binders b and \xe2\x84\x93. After"
+    space/newline 178..179 "\n"
+    comment/line_comment 179..251 "-- the clause matches b, the equation applies the level to true, which a"
+    space/newline 251..252 "\n"
+    comment/line_comment 252..322 "-- solution can match on. Pinned Agda 2.8.0 leaves the level unsolved."
+    space/newline 322..323 "\n"
+    comment/line_comment 323..397 "-- Under anonymous arrows, as in owned/solvable_metas.agda, the level does"
+    space/newline 397..398 "\n"
+    comment/line_comment 398..443 "-- not depend on the matched argument at all."
+    space/newline 443..444 "\n"
+    space/newline 444..445 "\n"
+    text/keyword 445..449 "open"
+    space/whitespace 449..450 " "
+    text/keyword 450..456 "import"
+    space/whitespace 456..457 " "
+    text/name 457..461 "Agda"
+    text/dot 461..462 "."
+    text/name 462..471 "Primitive"
+    space/whitespace 471..472 " "
+    text/keyword 472..477 "using"
+    space/whitespace 477..478 " "
+    text/left_paren 478..479 "("
+    text/name 479..484 "Level"
+    text/right_paren 484..485 ")"
+    space/newline 485..486 "\n"
+    text/keyword 486..490 "open"
+    space/whitespace 490..491 " "
+    text/keyword 491..497 "import"
+    space/whitespace 497..498 " "
+    text/name 498..502 "Agda"
+    text/dot 502..503 "."
+    text/name 503..510 "Builtin"
+    text/dot 510..511 "."
+    text/name 511..515 "Bool"
+    space/whitespace 515..516 " "
+    text/keyword 516..521 "using"
+    space/whitespace 521..522 " "
+    text/left_paren 522..523 "("
+    text/name 523..527 "Bool"
+    text/semicolon 527..528 ";"
+    space/whitespace 528..529 " "
+    text/name 529..533 "true"
+    text/semicolon 533..534 ";"
+    space/whitespace 534..535 " "
+    text/name 535..540 "false"
+    text/right_paren 540..541 ")"
+    space/newline 541..542 "\n"
+    space/newline 542..543 "\n"
+    text/name 543..551 "universe"
+    space/whitespace 551..552 " "
+    text/colon 552..553 ":"
+    space/whitespace 553..554 " "
+    text/left_paren 554..555 "("
+    text/name 555..556 "b"
+    space/whitespace 556..557 " "
+    text/colon 557..558 ":"
+    space/whitespace 558..559 " "
+    text/name 559..563 "Bool"
+    text/right_paren 563..564 ")"
+    space/whitespace 564..565 " "
+    text/left_paren 565..566 "("
+    text/name 566..569 "\xe2\x84\x93"
+    space/whitespace 569..570 " "
+    text/colon 570..571 ":"
+    space/whitespace 571..572 " "
+    text/name 572..577 "Level"
+    text/right_paren 577..578 ")"
+    space/whitespace 578..579 " "
+    text/arrow 579..582 "\xe2\x86\x92"
+    space/whitespace 582..583 " "
+    text/name 583..586 "Set"
+    space/whitespace 586..587 " "
+    text/underscore 587..588 "_"
+    space/newline 588..589 "\n"
+    text/name 589..597 "universe"
+    space/whitespace 597..598 " "
+    text/name 598..602 "true"
+    space/whitespace 602..603 " "
+    text/name 603..606 "\xe2\x84\x93"
+    space/whitespace 606..607 " "
+    text/equals 607..608 "="
+    space/whitespace 608..609 " "
+    text/name 609..612 "Set"
+    space/whitespace 612..613 " "
+    text/name 613..616 "\xe2\x84\x93"
+    space/newline 616..617 "\n"
+    text/name 617..625 "universe"
+    space/whitespace 625..626 " "
+    text/name 626..631 "false"
+    space/whitespace 631..632 " "
+    text/name 632..635 "\xe2\x84\x93"
+    space/whitespace 635..636 " "
+    text/equals 636..637 "="
+    space/whitespace 637..638 " "
+    text/name 638..641 "Set"
+    space/whitespace 641..642 " "
+    text/name 642..645 "\xe2\x84\x93"
+    space/newline 645..646 "\n"
+concrete
+  module_header
+    name/ident 79..97
+  open_import anchor 445..449
+    module/ident 457..471
+    using
+      name 479..484
+  open_import anchor 486..490
+    module/ident 498..515
+    using
+      name 523..527
+      name 529..533
+      name 535..540
+  signature explicit anchor 543..551
+    name 543..551
+    type/pi 554..588
+      binding explicit
+        name 555..556
+        type/ident 559..563
+      binding explicit
+        name 566..569
+        type/ident 572..577
+      body/raw_app 583..588
+        argument/ident 583..586
+        argument/underscore 587..588
+  clause anchor 589..597
+    lhs/raw_app 589..606
+      argument/ident 589..597
+      argument/ident 598..602
+      argument/ident 603..606
+    rhs/raw_app 609..616
+      argument/ident 609..612
+      argument/ident 613..616
+  clause anchor 617..625
+    lhs/raw_app 617..635
+      argument/ident 617..625
+      argument/ident 626..631
+      argument/ident 632..635
+    rhs/raw_app 638..645
+      argument/ident 638..641
+      argument/ident 642..645

@@ -1,0 +1,188 @@
+== features/ch22_generalization_of_declared_variables/ex08_independent_levels.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..567
+    comment/line_comment 0..70 "-- feature: generalization_of_declared_variables/nested_generalization"
+    space/newline 70..71 "\n"
+    comment/line_comment 71..88 "-- expect: accept"
+    space/newline 88..89 "\n"
+    comment/line_comment 89..183 "-- note: adapted from the Agda user manual (generalization-of-declared-variables), MIT license"
+    space/newline 183..184 "\n"
+    text/keyword 184..190 "module"
+    space/whitespace 190..191 " "
+    text/name 191..232 "ch22_generalization_of_declared_variables"
+    text/dot 232..233 "."
+    text/name 233..256 "ex08_independent_levels"
+    space/whitespace 256..257 " "
+    text/keyword 257..262 "where"
+    space/newline 262..263 "\n"
+    space/newline 263..264 "\n"
+    comment/line_comment 264..330 "-- Nested variables are local to each variable, so `A` and `B` are"
+    space/newline 330..331 "\n"
+    comment/line_comment 331..368 "-- generalized at independent levels."
+    space/newline 368..369 "\n"
+    space/newline 369..370 "\n"
+    text/keyword 370..374 "open"
+    space/whitespace 374..375 " "
+    text/keyword 375..381 "import"
+    space/whitespace 381..382 " "
+    text/name 382..386 "Agda"
+    text/dot 386..387 "."
+    text/name 387..396 "Primitive"
+    space/newline 396..397 "\n"
+    text/keyword 397..401 "open"
+    space/whitespace 401..402 " "
+    text/keyword 402..408 "import"
+    space/whitespace 408..409 " "
+    text/name 409..413 "Agda"
+    text/dot 413..414 "."
+    text/name 414..421 "Builtin"
+    text/dot 421..422 "."
+    text/name 422..425 "Nat"
+    space/newline 425..426 "\n"
+    space/newline 426..427 "\n"
+    text/keyword 427..435 "variable"
+    space/newline 435..436 "\n"
+    space/whitespace 436..438 "  "
+    text/name 438..441 "\xe2\x84\x93"
+    space/whitespace 441..442 " "
+    text/colon 442..443 ":"
+    space/whitespace 443..444 " "
+    text/name 444..449 "Level"
+    space/newline 449..450 "\n"
+    space/whitespace 450..452 "  "
+    text/name 452..453 "A"
+    space/whitespace 453..454 " "
+    text/colon 454..455 ":"
+    space/whitespace 455..456 " "
+    text/name 456..459 "Set"
+    space/whitespace 459..460 " "
+    text/name 460..463 "\xe2\x84\x93"
+    space/newline 463..464 "\n"
+    space/whitespace 464..466 "  "
+    text/name 466..467 "B"
+    space/whitespace 467..468 " "
+    text/colon 468..469 ":"
+    space/whitespace 469..470 " "
+    text/name 470..473 "Set"
+    space/whitespace 473..474 " "
+    text/name 474..477 "\xe2\x84\x93"
+    space/newline 477..478 "\n"
+    space/newline 478..479 "\n"
+    text/name 479..482 "_$_"
+    space/whitespace 482..483 " "
+    text/colon 483..484 ":"
+    space/whitespace 484..485 " "
+    text/left_paren 485..486 "("
+    text/name 486..487 "A"
+    space/whitespace 487..488 " "
+    text/arrow 488..491 "\xe2\x86\x92"
+    space/whitespace 491..492 " "
+    text/name 492..493 "B"
+    text/right_paren 493..494 ")"
+    space/whitespace 494..495 " "
+    text/arrow 495..498 "\xe2\x86\x92"
+    space/whitespace 498..499 " "
+    text/name 499..500 "A"
+    space/whitespace 500..501 " "
+    text/arrow 501..504 "\xe2\x86\x92"
+    space/whitespace 504..505 " "
+    text/name 505..506 "B"
+    space/newline 506..507 "\n"
+    text/name 507..508 "f"
+    space/whitespace 508..509 " "
+    text/name 509..510 "$"
+    space/whitespace 510..511 " "
+    text/name 511..512 "x"
+    space/whitespace 512..513 " "
+    text/equals 513..514 "="
+    space/whitespace 514..515 " "
+    text/name 515..516 "f"
+    space/whitespace 516..517 " "
+    text/name 517..518 "x"
+    space/newline 518..519 "\n"
+    space/newline 519..520 "\n"
+    text/name 520..525 "mixed"
+    space/whitespace 525..526 " "
+    text/colon 526..527 ":"
+    space/whitespace 527..528 " "
+    text/name 528..531 "Set"
+    space/newline 531..532 "\n"
+    text/name 532..537 "mixed"
+    space/whitespace 537..538 " "
+    text/equals 538..539 "="
+    space/whitespace 539..540 " "
+    text/left_paren 540..541 "("
+    text/lambda 541..543 "\xce\xbb"
+    space/whitespace 543..544 " "
+    text/left_paren 544..545 "("
+    text/underscore 545..546 "_"
+    space/whitespace 546..547 " "
+    text/colon 547..548 ":"
+    space/whitespace 548..549 " "
+    text/name 549..552 "Nat"
+    text/right_paren 552..553 ")"
+    space/whitespace 553..554 " "
+    text/arrow 554..557 "\xe2\x86\x92"
+    space/whitespace 557..558 " "
+    text/name 558..561 "Nat"
+    text/right_paren 561..562 ")"
+    space/whitespace 562..563 " "
+    text/name 563..564 "$"
+    space/whitespace 564..565 " "
+    text/decimal 565..566 "3"
+    space/newline 566..567 "\n"
+concrete
+  module_header
+    name/ident 191..256
+  open_import anchor 370..374
+    module/ident 382..396
+  open_import anchor 397..401
+    module/ident 409..425
+  block variable anchor 427..435
+    signature explicit anchor 438..441
+      name 438..441
+      type/ident 444..449
+    signature explicit anchor 452..453
+      name 452..453
+      type/raw_app 456..463
+        argument/ident 456..459
+        argument/ident 460..463
+    signature explicit anchor 466..467
+      name 466..467
+      type/raw_app 470..477
+        argument/ident 470..473
+        argument/ident 474..477
+  signature explicit anchor 479..482
+    name 479..482
+    type/arrow 485..506
+      domain/paren 485..494
+        body/arrow 486..493
+          domain/ident 486..487
+          codomain/ident 492..493
+      codomain/arrow 499..506
+        domain/ident 499..500
+        codomain/ident 505..506
+  clause anchor 507..508
+    lhs/raw_app 507..512
+      argument/ident 507..508
+      argument/ident 509..510
+      argument/ident 511..512
+    rhs/raw_app 515..518
+      argument/ident 515..516
+      argument/ident 517..518
+  signature explicit anchor 520..525
+    name 520..525
+    type/ident 528..531
+  clause anchor 532..537
+    lhs/ident 532..537
+    rhs/raw_app 540..566
+      argument/paren 540..562
+        body/lambda 541..561
+          binding explicit
+            name 545..546
+            type/ident 549..552
+          body/ident 558..561
+      argument/ident 563..564
+      argument/literal 565..566

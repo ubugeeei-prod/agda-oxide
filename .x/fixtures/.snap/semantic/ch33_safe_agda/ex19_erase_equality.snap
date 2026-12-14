@@ -1,0 +1,3 @@
+== features/ch33_safe_agda/ex19_erase_equality.agda
+exit 1
+features/ch33_safe_agda/ex19_erase_equality.agda:10:1: typing: [CoInfectiveImport] Importing module Agda.Builtin.Equality.Erase not using the --without-K flag from a module which does.

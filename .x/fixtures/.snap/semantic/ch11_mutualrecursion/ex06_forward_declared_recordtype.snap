@@ -1,0 +1,27 @@
+== features/ch11_mutualrecursion/ex06_forward_declared_recordtype.agda
+exit 0
+agx-ir hir v2
+module ch11_mutualrecursion.ex06_forward_declared_recordtype [bytes=526, own=4, checked=4]
+
+record @ch11_mutualrecursion.ex06_forward_declared_recordtype.Sigma : (A : Set[@lzero]) → (B : (_ : %0) → Set[@lzero]) → Set[@lzero] [params=2, indices=0, eta=true, defined=true] {
+  constructors [#"ch11_mutualrecursion.ex06_forward_declared_recordtype._,_"]
+  projections [@ch11_mutualrecursion.ex06_forward_declared_recordtype.Sigma.fst, @ch11_mutualrecursion.ex06_forward_declared_recordtype.Sigma.snd]
+  irrelevant [false, false]
+  positive [true, true]
+}
+
+ctor #"ch11_mutualrecursion.ex06_forward_declared_recordtype._,_" : {A : Set[@lzero]} → {B : (_ : %0) → Set[@lzero]} → (fst : %1) → (snd : %1 %0) → @ch11_mutualrecursion.ex06_forward_declared_recordtype.Sigma %3 %2 [data=@ch11_mutualrecursion.ex06_forward_declared_recordtype.Sigma, ordinal=0, params=2, fields=2]
+
+fn @ch11_mutualrecursion.ex06_forward_declared_recordtype.Sigma.fst : {A : Set[@lzero]} → {B : (_ : %0) → Set[@lzero]} → (r : @ch11_mutualrecursion.ex06_forward_declared_recordtype.Sigma %1 %0) → %2 {
+  bind
+  bind
+  bind
+  return %0 .[@ch11_mutualrecursion.ex06_forward_declared_recordtype.Sigma.fst, 0]
+}
+
+fn @ch11_mutualrecursion.ex06_forward_declared_recordtype.Sigma.snd : {A : Set[@lzero]} → {B : (_ : %0) → Set[@lzero]} → (r : @ch11_mutualrecursion.ex06_forward_declared_recordtype.Sigma %1 %0) → %1 %0 .[@ch11_mutualrecursion.ex06_forward_declared_recordtype.Sigma.fst, 0] {
+  bind
+  bind
+  bind
+  return %0 .[@ch11_mutualrecursion.ex06_forward_declared_recordtype.Sigma.snd, 1]
+}

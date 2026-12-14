@@ -1,0 +1,3 @@
+== features/ch20_abstractdefinitions/ex10_hidden_projection_aliases.agda
+exit 1
+features/ch20_abstractdefinitions/ex10_hidden_projection_aliases.agda:1:1: native: expected a top-level main

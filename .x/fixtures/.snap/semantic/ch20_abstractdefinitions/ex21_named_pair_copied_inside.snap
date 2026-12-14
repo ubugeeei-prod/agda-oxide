@@ -1,0 +1,27 @@
+== features/ch20_abstractdefinitions/ex21_named_pair_copied_inside.agda
+exit 0
+agx-ir hir v2
+module ch20_abstractdefinitions.ex21_named_pair_copied_inside [bytes=591, own=6, checked=6]
+
+record @ch20_abstractdefinitions.ex21_named_pair_copied_inside.Inner.Pair : Set[@lsuc @lzero] [params=0, indices=0, eta=true, defined=true] {
+  constructors [#ch20_abstractdefinitions.ex21_named_pair_copied_inside.Inner.pair]
+  projections [@ch20_abstractdefinitions.ex21_named_pair_copied_inside.Inner.Pair.fst]
+  irrelevant [false]
+}
+
+ctor #ch20_abstractdefinitions.ex21_named_pair_copied_inside.Inner.pair : (fst : Set[@lzero]) → @ch20_abstractdefinitions.ex21_named_pair_copied_inside.Inner.Pair [data=@ch20_abstractdefinitions.ex21_named_pair_copied_inside.Inner.Pair, ordinal=0, params=0, fields=1]
+
+fn @ch20_abstractdefinitions.ex21_named_pair_copied_inside.Inner.Pair.fst : (r : @ch20_abstractdefinitions.ex21_named_pair_copied_inside.Inner.Pair) → Set[@lzero] {
+  bind
+  return %0 .[@ch20_abstractdefinitions.ex21_named_pair_copied_inside.Inner.Pair.fst, 0]
+}
+
+data @ch20_abstractdefinitions.ex21_named_pair_copied_inside.Inner.Box : Set[@lsuc @lzero] [params=0, indices=0, eta=false, defined=true] {
+  constructors [#ch20_abstractdefinitions.ex21_named_pair_copied_inside.Inner.box]
+}
+
+ctor #ch20_abstractdefinitions.ex21_named_pair_copied_inside.Inner.box : (_ : Set[@lzero]) → @ch20_abstractdefinitions.ex21_named_pair_copied_inside.Inner.Box [data=@ch20_abstractdefinitions.ex21_named_pair_copied_inside.Inner.Box, ordinal=0, params=0, fields=1]
+
+fn @ch20_abstractdefinitions.ex21_named_pair_copied_inside.f : Set[@lsuc @lzero] {
+  return Set[@lzero]
+}

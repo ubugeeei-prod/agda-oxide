@@ -1,0 +1,131 @@
+== features/ch28_universe_levels/ex14_level_name_is_bound.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..451
+    comment/line_comment 0..38 "-- feature: universe_levels/level_type"
+    space/newline 38..39 "\n"
+    comment/line_comment 39..56 "-- expect: accept"
+    space/newline 56..57 "\n"
+    comment/line_comment 57..131 "-- `Level` has no constructors to match on: `lzero` in a pattern is just a"
+    space/newline 131..132 "\n"
+    comment/line_comment 132..191 "-- fresh variable, so the first clause matches every level."
+    space/newline 191..192 "\n"
+    text/keyword 192..198 "module"
+    space/whitespace 198..199 " "
+    text/name 199..219 "ch28_universe_levels"
+    text/dot 219..220 "."
+    text/name 220..244 "ex14_level_name_is_bound"
+    space/whitespace 244..245 " "
+    text/keyword 245..250 "where"
+    space/newline 250..251 "\n"
+    space/newline 251..252 "\n"
+    text/keyword 252..256 "open"
+    space/whitespace 256..257 " "
+    text/keyword 257..263 "import"
+    space/whitespace 263..264 " "
+    text/name 264..268 "Agda"
+    text/dot 268..269 "."
+    text/name 269..278 "Primitive"
+    space/newline 278..279 "\n"
+    text/keyword 279..283 "open"
+    space/whitespace 283..284 " "
+    text/keyword 284..290 "import"
+    space/whitespace 290..291 " "
+    text/name 291..295 "Agda"
+    text/dot 295..296 "."
+    text/name 296..303 "Builtin"
+    text/dot 303..304 "."
+    text/name 304..308 "Bool"
+    space/newline 308..309 "\n"
+    text/keyword 309..313 "open"
+    space/whitespace 313..314 " "
+    text/keyword 314..320 "import"
+    space/whitespace 320..321 " "
+    text/name 321..325 "Agda"
+    text/dot 325..326 "."
+    text/name 326..333 "Builtin"
+    text/dot 333..334 "."
+    text/name 334..342 "Equality"
+    space/newline 342..343 "\n"
+    space/newline 343..344 "\n"
+    text/name 344..351 "is-zero"
+    space/whitespace 351..352 " "
+    text/colon 352..353 ":"
+    space/whitespace 353..354 " "
+    text/name 354..359 "Level"
+    space/whitespace 359..360 " "
+    text/arrow 360..363 "\xe2\x86\x92"
+    space/whitespace 363..364 " "
+    text/name 364..368 "Bool"
+    space/newline 368..369 "\n"
+    text/name 369..376 "is-zero"
+    space/whitespace 376..377 " "
+    text/name 377..382 "lzero"
+    space/whitespace 382..383 " "
+    text/equals 383..384 "="
+    space/whitespace 384..385 " "
+    text/name 385..389 "true"
+    space/newline 389..390 "\n"
+    space/newline 390..391 "\n"
+    text/name 391..397 "always"
+    space/whitespace 397..398 " "
+    text/colon 398..399 ":"
+    space/whitespace 399..400 " "
+    text/name 400..407 "is-zero"
+    space/whitespace 407..408 " "
+    text/left_paren 408..409 "("
+    text/name 409..413 "lsuc"
+    space/whitespace 413..414 " "
+    text/left_paren 414..415 "("
+    text/name 415..419 "lsuc"
+    space/whitespace 419..420 " "
+    text/name 420..425 "lzero"
+    text/right_paren 425..426 ")"
+    text/right_paren 426..427 ")"
+    space/whitespace 427..428 " "
+    text/name 428..431 "\xe2\x89\xa1"
+    space/whitespace 431..432 " "
+    text/name 432..436 "true"
+    space/newline 436..437 "\n"
+    text/name 437..443 "always"
+    space/whitespace 443..444 " "
+    text/equals 444..445 "="
+    space/whitespace 445..446 " "
+    text/name 446..450 "refl"
+    space/newline 450..451 "\n"
+concrete
+  module_header
+    name/ident 199..244
+  open_import anchor 252..256
+    module/ident 264..278
+  open_import anchor 279..283
+    module/ident 291..308
+  open_import anchor 309..313
+    module/ident 321..342
+  signature explicit anchor 344..351
+    name 344..351
+    type/arrow 354..368
+      domain/ident 354..359
+      codomain/ident 364..368
+  clause anchor 369..376
+    lhs/raw_app 369..382
+      argument/ident 369..376
+      argument/ident 377..382
+    rhs/ident 385..389
+  signature explicit anchor 391..397
+    name 391..397
+    type/raw_app 400..436
+      argument/ident 400..407
+      argument/paren 408..427
+        body/raw_app 409..426
+          argument/ident 409..413
+          argument/paren 414..426
+            body/raw_app 415..425
+              argument/ident 415..419
+              argument/ident 420..425
+      argument/ident 428..431
+      argument/ident 432..436
+  clause anchor 437..443
+    lhs/ident 437..443
+    rhs/ident 446..450

@@ -1,0 +1,96 @@
+== features/ch04_lambda_abstraction/ex12_erased_binder.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..284
+    comment/pragma 0..25 "{-# OPTIONS --erasure #-}"
+    space/newline 25..26 "\n"
+    comment/line_comment 26..67 "-- feature: lambda_abstraction/modalities"
+    space/newline 67..68 "\n"
+    comment/line_comment 68..85 "-- expect: accept"
+    space/newline 85..86 "\n"
+    text/keyword 86..92 "module"
+    space/whitespace 92..93 " "
+    text/name 93..116 "ch04_lambda_abstraction"
+    text/dot 116..117 "."
+    text/name 117..135 "ex12_erased_binder"
+    space/whitespace 135..136 " "
+    text/keyword 136..141 "where"
+    space/newline 141..142 "\n"
+    space/newline 142..143 "\n"
+    comment/line_comment 143..211 "-- With --erasure, `@0` marks a lambda binder as erased at run time."
+    space/newline 211..212 "\n"
+    space/newline 212..213 "\n"
+    text/name 213..221 "identity"
+    space/whitespace 221..222 " "
+    text/colon 222..223 ":"
+    space/whitespace 223..224 " "
+    text/left_paren 224..225 "("
+    text/at 225..226 "@"
+    text/decimal 226..227 "0"
+    space/whitespace 227..228 " "
+    text/name 228..229 "A"
+    space/whitespace 229..230 " "
+    text/colon 230..231 ":"
+    space/whitespace 231..232 " "
+    text/name 232..235 "Set"
+    text/right_paren 235..236 ")"
+    space/whitespace 236..237 " "
+    text/arrow 237..240 "\xe2\x86\x92"
+    space/whitespace 240..241 " "
+    text/name 241..242 "A"
+    space/whitespace 242..243 " "
+    text/arrow 243..246 "\xe2\x86\x92"
+    space/whitespace 246..247 " "
+    text/name 247..248 "A"
+    space/newline 248..249 "\n"
+    text/name 249..257 "identity"
+    space/whitespace 257..258 " "
+    text/equals 258..259 "="
+    space/whitespace 259..260 " "
+    text/lambda 260..262 "\xce\xbb"
+    space/whitespace 262..263 " "
+    text/left_paren 263..264 "("
+    text/at 264..265 "@"
+    text/decimal 265..266 "0"
+    space/whitespace 266..267 " "
+    text/name 267..268 "A"
+    space/whitespace 268..269 " "
+    text/colon 269..270 ":"
+    space/whitespace 270..271 " "
+    text/name 271..274 "Set"
+    text/right_paren 274..275 ")"
+    space/whitespace 275..276 " "
+    text/name 276..277 "x"
+    space/whitespace 277..278 " "
+    text/arrow 278..281 "\xe2\x86\x92"
+    space/whitespace 281..282 " "
+    text/name 282..283 "x"
+    space/newline 283..284 "\n"
+concrete
+  preamble
+    pragma anchor 0..25
+  module_header
+    name/ident 93..135
+  signature explicit anchor 213..221
+    name 213..221
+    type/pi 224..248
+      binding explicit
+        erasure 225..226
+        quantity 226..227
+        name 228..229
+        type/ident 232..235
+      body/arrow 241..248
+        domain/ident 241..242
+        codomain/ident 247..248
+  clause anchor 249..257
+    lhs/ident 249..257
+    rhs/lambda 260..283
+      binding explicit
+        erasure 264..265
+        quantity 265..266
+        name 267..268
+        type/ident 271..274
+      binding explicit
+        name 276..277
+      body/ident 282..283

@@ -1,0 +1,138 @@
+== features/ch21_opaquedefinitions/ex16_lifted_type_alias.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..492
+    comment/line_comment 0..49 "-- feature: opaque_definitions/unfolding_in_types"
+    space/newline 49..50 "\n"
+    comment/line_comment 50..67 "-- expect: accept"
+    space/newline 67..68 "\n"
+    comment/line_comment 68..144 "-- note: adapted from the Agda user manual (opaque-definitions), MIT license"
+    space/newline 144..145 "\n"
+    text/keyword 145..151 "module"
+    space/whitespace 151..152 " "
+    text/name 152..174 "ch21_opaquedefinitions"
+    text/dot 174..175 "."
+    text/name 175..197 "ex16_lifted_type_alias"
+    space/whitespace 197..198 " "
+    text/keyword 198..203 "where"
+    space/newline 203..204 "\n"
+    space/newline 204..205 "\n"
+    comment/line_comment 205..279 "-- The workaround: an auxiliary definition whose type is manifestly a sort"
+    space/newline 279..280 "\n"
+    comment/line_comment 280..309 "-- can be used in signatures."
+    space/newline 309..310 "\n"
+    space/newline 310..311 "\n"
+    text/keyword 311..315 "open"
+    space/whitespace 315..316 " "
+    text/keyword 316..322 "import"
+    space/whitespace 322..323 " "
+    text/name 323..327 "Agda"
+    text/dot 327..328 "."
+    text/name 328..335 "Builtin"
+    text/dot 335..336 "."
+    text/name 336..339 "Nat"
+    space/newline 339..340 "\n"
+    space/newline 340..341 "\n"
+    text/keyword 341..347 "opaque"
+    space/newline 347..348 "\n"
+    space/whitespace 348..350 "  "
+    text/name 350..351 "S"
+    space/whitespace 351..352 " "
+    text/colon 352..353 ":"
+    space/whitespace 353..354 " "
+    text/name 354..360 "Set\xe2\x82\x81"
+    space/newline 360..361 "\n"
+    space/whitespace 361..363 "  "
+    text/name 363..364 "S"
+    space/whitespace 364..365 " "
+    text/equals 365..366 "="
+    space/whitespace 366..367 " "
+    text/name 367..370 "Set"
+    space/newline 370..371 "\n"
+    space/newline 371..372 "\n"
+    space/whitespace 372..374 "  "
+    text/name 374..380 "foo\xe2\x80\xb2"
+    space/whitespace 380..381 " "
+    text/colon 381..382 ":"
+    space/whitespace 382..383 " "
+    text/name 383..384 "S"
+    space/newline 384..385 "\n"
+    space/whitespace 385..387 "  "
+    text/name 387..393 "foo\xe2\x80\xb2"
+    space/whitespace 393..394 " "
+    text/equals 394..395 "="
+    space/whitespace 395..396 " "
+    text/name 396..399 "Nat"
+    space/newline 399..400 "\n"
+    space/newline 400..401 "\n"
+    text/keyword 401..407 "opaque"
+    space/newline 407..408 "\n"
+    space/whitespace 408..410 "  "
+    text/keyword 410..419 "unfolding"
+    space/whitespace 419..420 " "
+    text/name 420..426 "foo\xe2\x80\xb2"
+    space/newline 426..427 "\n"
+    space/newline 427..428 "\n"
+    space/whitespace 428..430 "  "
+    text/name 430..435 "ty\xe2\x80\xb2"
+    space/whitespace 435..436 " "
+    text/colon 436..437 ":"
+    space/whitespace 437..438 " "
+    text/name 438..441 "Set"
+    space/newline 441..442 "\n"
+    space/whitespace 442..444 "  "
+    text/name 444..449 "ty\xe2\x80\xb2"
+    space/whitespace 449..450 " "
+    text/equals 450..451 "="
+    space/whitespace 451..452 " "
+    text/name 452..458 "foo\xe2\x80\xb2"
+    space/newline 458..459 "\n"
+    space/newline 459..460 "\n"
+    space/whitespace 460..462 "  "
+    text/name 462..468 "bar\xe2\x80\xb2"
+    space/whitespace 468..469 " "
+    text/colon 469..470 ":"
+    space/whitespace 470..471 " "
+    text/name 471..476 "ty\xe2\x80\xb2"
+    space/newline 476..477 "\n"
+    space/whitespace 477..479 "  "
+    text/name 479..485 "bar\xe2\x80\xb2"
+    space/whitespace 485..486 " "
+    text/equals 486..487 "="
+    space/whitespace 487..488 " "
+    text/decimal 488..491 "123"
+    space/newline 491..492 "\n"
+concrete
+  module_header
+    name/ident 152..197
+  open_import anchor 311..315
+    module/ident 323..339
+  block opaque anchor 341..347
+    signature explicit anchor 350..351
+      name 350..351
+      type/ident 354..360
+    clause anchor 363..364
+      lhs/ident 363..364
+      rhs/ident 367..370
+    signature explicit anchor 374..380
+      name 374..380
+      type/ident 383..384
+    clause anchor 387..393
+      lhs/ident 387..393
+      rhs/ident 396..399
+  block opaque anchor 401..407
+    unfolding anchor 410..419
+      name/ident 420..426
+    signature explicit anchor 430..435
+      name 430..435
+      type/ident 438..441
+    clause anchor 444..449
+      lhs/ident 444..449
+      rhs/ident 452..458
+    signature explicit anchor 462..468
+      name 462..468
+      type/ident 471..476
+    clause anchor 479..485
+      lhs/ident 479..485
+      rhs/literal 488..491

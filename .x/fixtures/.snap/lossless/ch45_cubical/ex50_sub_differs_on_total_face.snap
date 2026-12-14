@@ -1,0 +1,145 @@
+== features/ch45_cubical/ex50_sub_differs_on_total_face.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..480
+    comment/pragma 0..25 "{-# OPTIONS --cubical #-}"
+    space/newline 25..26 "\n"
+    comment/line_comment 26..62 "-- feature: cubical/partial-elements"
+    space/newline 62..63 "\n"
+    comment/line_comment 63..80 "-- expect: reject"
+    space/newline 80..81 "\n"
+    comment/line_comment 81..119 "-- agda-error: zero != u _ of type Nat"
+    space/newline 119..120 "\n"
+    text/keyword 120..126 "module"
+    space/whitespace 126..127 " "
+    text/name 127..139 "ch45_cubical"
+    text/dot 139..140 "."
+    text/name 140..170 "ex50_sub_differs_on_total_face"
+    space/whitespace 170..171 " "
+    text/keyword 171..176 "where"
+    space/newline 176..177 "\n"
+    space/newline 177..178 "\n"
+    comment/line_comment 178..249 "-- On the total face, an element must equal the partial element applied"
+    space/newline 249..250 "\n"
+    comment/line_comment 250..280 "-- to the proof of `IsOne i1`."
+    space/newline 280..281 "\n"
+    space/newline 281..282 "\n"
+    text/keyword 282..286 "open"
+    space/whitespace 286..287 " "
+    text/keyword 287..293 "import"
+    space/whitespace 293..294 " "
+    text/name 294..298 "Agda"
+    text/dot 298..299 "."
+    text/name 299..306 "Builtin"
+    text/dot 306..307 "."
+    text/name 307..310 "Nat"
+    space/newline 310..311 "\n"
+    text/keyword 311..315 "open"
+    space/whitespace 315..316 " "
+    text/keyword 316..322 "import"
+    space/whitespace 322..323 " "
+    text/name 323..327 "Agda"
+    text/dot 327..328 "."
+    text/name 328..335 "Builtin"
+    text/dot 335..336 "."
+    text/name 336..343 "Cubical"
+    text/dot 343..344 "."
+    text/name 344..347 "Sub"
+    space/whitespace 347..348 " "
+    text/keyword 348..356 "renaming"
+    space/whitespace 356..357 " "
+    text/left_paren 357..358 "("
+    text/name 358..361 "Sub"
+    space/whitespace 361..362 " "
+    text/name 362..364 "to"
+    space/whitespace 364..365 " "
+    text/name 365..373 "_[_\xe2\x86\xa6_]"
+    text/right_paren 373..374 ")"
+    space/newline 374..375 "\n"
+    text/keyword 375..379 "open"
+    space/whitespace 379..380 " "
+    text/keyword 380..386 "import"
+    space/whitespace 386..387 " "
+    text/name 387..399 "ch45_cubical"
+    text/dot 399..400 "."
+    text/name 400..416 "ex01_path_basics"
+    space/newline 416..417 "\n"
+    space/newline 417..418 "\n"
+    text/name 418..421 "bad"
+    space/whitespace 421..422 " "
+    text/colon 422..423 ":"
+    space/whitespace 423..424 " "
+    text/left_paren 424..425 "("
+    text/name 425..426 "u"
+    space/whitespace 426..427 " "
+    text/colon 427..428 ":"
+    space/whitespace 428..429 " "
+    text/name 429..436 "Partial"
+    space/whitespace 436..437 " "
+    text/name 437..439 "i1"
+    space/whitespace 439..440 " "
+    text/name 440..443 "Nat"
+    text/right_paren 443..444 ")"
+    space/whitespace 444..445 " "
+    text/arrow 445..448 "\xe2\x86\x92"
+    space/whitespace 448..449 " "
+    text/name 449..452 "Nat"
+    space/whitespace 452..453 " "
+    text/name 453..454 "["
+    space/whitespace 454..455 " "
+    text/name 455..457 "i1"
+    space/whitespace 457..458 " "
+    text/name 458..461 "\xe2\x86\xa6"
+    space/whitespace 461..462 " "
+    text/name 462..463 "u"
+    space/whitespace 463..464 " "
+    text/name 464..465 "]"
+    space/newline 465..466 "\n"
+    text/name 466..469 "bad"
+    space/whitespace 469..470 " "
+    text/name 470..471 "u"
+    space/whitespace 471..472 " "
+    text/equals 472..473 "="
+    space/whitespace 473..474 " "
+    text/name 474..477 "inS"
+    space/whitespace 477..478 " "
+    text/decimal 478..479 "0"
+    space/newline 479..480 "\n"
+concrete
+  preamble
+    pragma anchor 0..25
+  module_header
+    name/ident 127..170
+  open_import anchor 282..286
+    module/ident 294..310
+  open_import anchor 311..315
+    module/ident 323..347
+    renaming
+      from 358..361
+      to 365..373
+  open_import anchor 375..379
+    module/ident 387..416
+  signature explicit anchor 418..421
+    name 418..421
+    type/pi 424..465
+      binding explicit
+        name 425..426
+        type/raw_app 429..443
+          argument/ident 429..436
+          argument/ident 437..439
+          argument/ident 440..443
+      body/raw_app 449..465
+        argument/ident 449..452
+        argument/ident 453..454
+        argument/ident 455..457
+        argument/ident 458..461
+        argument/ident 462..463
+        argument/ident 464..465
+  clause anchor 466..469
+    lhs/raw_app 466..471
+      argument/ident 466..469
+      argument/ident 470..471
+    rhs/raw_app 474..479
+      argument/ident 474..477
+      argument/literal 478..479

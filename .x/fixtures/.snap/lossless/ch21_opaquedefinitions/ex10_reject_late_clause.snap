@@ -1,0 +1,95 @@
+== features/ch21_opaquedefinitions/ex10_reject_late_clause.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..391
+    comment/line_comment 0..52 "-- feature: opaque_definitions/what_actually_unfolds"
+    space/newline 52..53 "\n"
+    comment/line_comment 53..70 "-- expect: reject"
+    space/newline 70..71 "\n"
+    comment/line_comment 71..149 "-- agda-error: Unfolding declarations can only appear as the first declaration"
+    space/newline 149..150 "\n"
+    text/keyword 150..156 "module"
+    space/whitespace 156..157 " "
+    text/name 157..179 "ch21_opaquedefinitions"
+    text/dot 179..180 "."
+    text/name 180..203 "ex10_reject_late_clause"
+    space/whitespace 203..204 " "
+    text/keyword 204..209 "where"
+    space/newline 209..210 "\n"
+    space/newline 210..211 "\n"
+    comment/line_comment 211..284 "-- An `unfolding` clause after other definitions in the block is a syntax"
+    space/newline 284..285 "\n"
+    comment/line_comment 285..294 "-- error."
+    space/newline 294..295 "\n"
+    space/newline 295..296 "\n"
+    text/keyword 296..300 "open"
+    space/whitespace 300..301 " "
+    text/keyword 301..307 "import"
+    space/whitespace 307..308 " "
+    text/name 308..312 "Agda"
+    text/dot 312..313 "."
+    text/name 313..320 "Builtin"
+    text/dot 320..321 "."
+    text/name 321..324 "Nat"
+    space/newline 324..325 "\n"
+    space/newline 325..326 "\n"
+    text/keyword 326..332 "opaque"
+    space/newline 332..333 "\n"
+    space/whitespace 333..335 "  "
+    text/name 335..336 "x"
+    space/whitespace 336..337 " "
+    text/colon 337..338 ":"
+    space/whitespace 338..339 " "
+    text/name 339..342 "Nat"
+    space/newline 342..343 "\n"
+    space/whitespace 343..345 "  "
+    text/name 345..346 "x"
+    space/whitespace 346..347 " "
+    text/equals 347..348 "="
+    space/whitespace 348..349 " "
+    text/decimal 349..350 "3"
+    space/newline 350..351 "\n"
+    space/newline 351..352 "\n"
+    text/keyword 352..358 "opaque"
+    space/newline 358..359 "\n"
+    space/whitespace 359..361 "  "
+    text/name 361..362 "y"
+    space/whitespace 362..363 " "
+    text/colon 363..364 ":"
+    space/whitespace 364..365 " "
+    text/name 365..368 "Nat"
+    space/newline 368..369 "\n"
+    space/whitespace 369..371 "  "
+    text/name 371..372 "y"
+    space/whitespace 372..373 " "
+    text/equals 373..374 "="
+    space/whitespace 374..375 " "
+    text/decimal 375..376 "4"
+    space/newline 376..377 "\n"
+    space/whitespace 377..379 "  "
+    text/keyword 379..388 "unfolding"
+    space/whitespace 388..389 " "
+    text/name 389..390 "x"
+    space/newline 390..391 "\n"
+concrete
+  module_header
+    name/ident 157..203
+  open_import anchor 296..300
+    module/ident 308..324
+  block opaque anchor 326..332
+    signature explicit anchor 335..336
+      name 335..336
+      type/ident 339..342
+    clause anchor 345..346
+      lhs/ident 345..346
+      rhs/literal 349..350
+  block opaque anchor 352..358
+    signature explicit anchor 361..362
+      name 361..362
+      type/ident 365..368
+    clause anchor 371..372
+      lhs/ident 371..372
+      rhs/literal 375..376
+    unfolding anchor 379..388
+      name/ident 389..390

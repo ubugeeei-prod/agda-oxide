@@ -1,0 +1,239 @@
+== features/ch49_reflection/ex18_exec_needs_flag.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..687
+    comment/line_comment 0..35 "-- feature: reflection/system-calls"
+    space/newline 35..36 "\n"
+    comment/line_comment 36..53 "-- expect: reject"
+    space/newline 53..54 "\n"
+    comment/line_comment 54..133 "-- agda-error: Option --allow-exec needed to call external commands from macros"
+    space/newline 133..134 "\n"
+    text/keyword 134..140 "module"
+    space/whitespace 140..141 " "
+    text/name 141..156 "ch49_reflection"
+    text/dot 156..157 "."
+    text/name 157..177 "ex18_exec_needs_flag"
+    space/whitespace 177..178 " "
+    text/keyword 178..183 "where"
+    space/newline 183..184 "\n"
+    space/newline 184..185 "\n"
+    comment/line_comment 185..257 "-- `execTC` runs an external program during type checking. It is refused"
+    space/newline 257..258 "\n"
+    comment/line_comment 258..290 "-- unless --allow-exec is given."
+    space/newline 290..291 "\n"
+    space/newline 291..292 "\n"
+    text/keyword 292..296 "open"
+    space/whitespace 296..297 " "
+    text/keyword 297..303 "import"
+    space/whitespace 303..304 " "
+    text/name 304..308 "Agda"
+    text/dot 308..309 "."
+    text/name 309..316 "Builtin"
+    text/dot 316..317 "."
+    text/name 317..321 "List"
+    space/newline 321..322 "\n"
+    text/keyword 322..326 "open"
+    space/whitespace 326..327 " "
+    text/keyword 327..333 "import"
+    space/whitespace 333..334 " "
+    text/name 334..338 "Agda"
+    text/dot 338..339 "."
+    text/name 339..346 "Builtin"
+    text/dot 346..347 "."
+    text/name 347..357 "Reflection"
+    space/newline 357..358 "\n"
+    text/keyword 358..362 "open"
+    space/whitespace 362..363 " "
+    text/keyword 363..369 "import"
+    space/whitespace 369..370 " "
+    text/name 370..374 "Agda"
+    text/dot 374..375 "."
+    text/name 375..382 "Builtin"
+    text/dot 382..383 "."
+    text/name 383..393 "Reflection"
+    text/dot 393..394 "."
+    text/name 394..402 "External"
+    space/newline 402..403 "\n"
+    text/keyword 403..407 "open"
+    space/whitespace 407..408 " "
+    text/keyword 408..414 "import"
+    space/whitespace 414..415 " "
+    text/name 415..419 "Agda"
+    text/dot 419..420 "."
+    text/name 420..427 "Builtin"
+    text/dot 427..428 "."
+    text/name 428..433 "Sigma"
+    space/newline 433..434 "\n"
+    text/keyword 434..438 "open"
+    space/whitespace 438..439 " "
+    text/keyword 439..445 "import"
+    space/whitespace 445..446 " "
+    text/name 446..450 "Agda"
+    text/dot 450..451 "."
+    text/name 451..458 "Builtin"
+    text/dot 458..459 "."
+    text/name 459..465 "String"
+    space/newline 465..466 "\n"
+    text/keyword 466..470 "open"
+    space/whitespace 470..471 " "
+    text/keyword 471..477 "import"
+    space/whitespace 477..478 " "
+    text/name 478..482 "Agda"
+    text/dot 482..483 "."
+    text/name 483..490 "Builtin"
+    text/dot 490..491 "."
+    text/name 491..495 "Unit"
+    space/newline 495..496 "\n"
+    space/newline 496..497 "\n"
+    text/keyword 497..502 "macro"
+    space/newline 502..503 "\n"
+    space/whitespace 503..505 "  "
+    text/name 505..509 "echo"
+    space/whitespace 509..510 " "
+    text/colon 510..511 ":"
+    space/whitespace 511..512 " "
+    text/name 512..516 "Term"
+    space/whitespace 516..517 " "
+    text/arrow 517..520 "\xe2\x86\x92"
+    space/whitespace 520..521 " "
+    text/name 521..523 "TC"
+    space/whitespace 523..524 " "
+    text/name 524..527 "\xe2\x8a\xa4"
+    space/newline 527..528 "\n"
+    space/whitespace 528..530 "  "
+    text/name 530..534 "echo"
+    space/whitespace 534..535 " "
+    text/name 535..539 "hole"
+    space/whitespace 539..540 " "
+    text/equals 540..541 "="
+    space/newline 541..542 "\n"
+    space/whitespace 542..546 "    "
+    text/name 546..552 "bindTC"
+    space/whitespace 552..553 " "
+    text/left_paren 553..554 "("
+    text/name 554..560 "execTC"
+    space/whitespace 560..561 " "
+    text/string 561..567 "\"echo\""
+    space/whitespace 567..568 " "
+    text/left_paren 568..569 "("
+    text/string 569..576 "\"hello\""
+    space/whitespace 576..577 " "
+    text/name 577..580 "\xe2\x88\xb7"
+    space/whitespace 580..581 " "
+    text/name 581..583 "[]"
+    text/right_paren 583..584 ")"
+    space/whitespace 584..585 " "
+    text/string 585..587 "\"\""
+    text/right_paren 587..588 ")"
+    space/whitespace 588..589 " "
+    text/lambda 589..591 "\xce\xbb"
+    space/whitespace 591..592 " "
+    text/keyword 592..597 "where"
+    space/newline 597..598 "\n"
+    space/whitespace 598..604 "      "
+    text/left_paren 604..605 "("
+    text/underscore 605..606 "_"
+    space/whitespace 606..607 " "
+    text/name 607..608 ","
+    space/whitespace 608..609 " "
+    text/name 609..612 "out"
+    space/whitespace 612..613 " "
+    text/name 613..614 ","
+    space/whitespace 614..615 " "
+    text/underscore 615..616 "_"
+    text/right_paren 616..617 ")"
+    space/whitespace 617..618 " "
+    text/arrow 618..621 "\xe2\x86\x92"
+    space/whitespace 621..622 " "
+    text/name 622..627 "unify"
+    space/whitespace 627..628 " "
+    text/name 628..632 "hole"
+    space/whitespace 632..633 " "
+    text/left_paren 633..634 "("
+    text/name 634..637 "lit"
+    space/whitespace 637..638 " "
+    text/left_paren 638..639 "("
+    text/name 639..645 "string"
+    space/whitespace 645..646 " "
+    text/name 646..649 "out"
+    text/right_paren 649..650 ")"
+    text/right_paren 650..651 ")"
+    space/newline 651..652 "\n"
+    space/newline 652..653 "\n"
+    text/name 653..661 "greeting"
+    space/whitespace 661..662 " "
+    text/colon 662..663 ":"
+    space/whitespace 663..664 " "
+    text/name 664..670 "String"
+    space/newline 670..671 "\n"
+    text/name 671..679 "greeting"
+    space/whitespace 679..680 " "
+    text/equals 680..681 "="
+    space/whitespace 681..682 " "
+    text/name 682..686 "echo"
+    space/newline 686..687 "\n"
+concrete
+  module_header
+    name/ident 141..177
+  open_import anchor 292..296
+    module/ident 304..321
+  open_import anchor 322..326
+    module/ident 334..357
+  open_import anchor 358..362
+    module/ident 370..402
+  open_import anchor 403..407
+    module/ident 415..433
+  open_import anchor 434..438
+    module/ident 446..465
+  open_import anchor 466..470
+    module/ident 478..495
+  block macro anchor 497..502
+    signature explicit anchor 505..509
+      name 505..509
+      type/arrow 512..527
+        domain/ident 512..516
+        codomain/raw_app 521..527
+          argument/ident 521..523
+          argument/ident 524..527
+    clause anchor 530..534
+      lhs/raw_app 530..539
+        argument/ident 530..534
+        argument/ident 535..539
+      rhs/raw_app 546..651
+        argument/ident 546..552
+        argument/paren 553..588
+          body/raw_app 554..587
+            argument/ident 554..560
+            argument/literal 561..567
+            argument/paren 568..584
+              body/raw_app 569..583
+                argument/literal 569..576
+                argument/ident 577..580
+                argument/ident 581..583
+            argument/literal 585..587
+        argument/ext_lambda 589..651
+          lambda_clause
+            pattern/paren 604..617
+              body/raw_app 605..616
+                argument/underscore 605..606
+                argument/ident 607..608
+                argument/ident 609..612
+                argument/ident 613..614
+                argument/underscore 615..616
+            body/raw_app 622..651
+              argument/ident 622..627
+              argument/ident 628..632
+              argument/paren 633..651
+                body/raw_app 634..650
+                  argument/ident 634..637
+                  argument/paren 638..650
+                    body/raw_app 639..649
+                      argument/ident 639..645
+                      argument/ident 646..649
+  signature explicit anchor 653..661
+    name 653..661
+    type/ident 664..670
+  clause anchor 671..679
+    lhs/ident 671..679
+    rhs/ident 682..686

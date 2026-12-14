@@ -1,0 +1,63 @@
+== sibling_builtins/own_nat.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..163
+    text/keyword 0..6 "module"
+    space/whitespace 6..7 " "
+    text/name 7..23 "sibling_builtins"
+    text/dot 23..24 "."
+    text/name 24..31 "own_nat"
+    space/whitespace 31..32 " "
+    text/keyword 32..37 "where"
+    space/newline 37..38 "\n"
+    space/newline 38..39 "\n"
+    comment/line_comment 39..89 "-- Binds NATURAL itself, with the successor first."
+    space/newline 89..90 "\n"
+    text/keyword 90..94 "data"
+    space/whitespace 94..95 " "
+    text/name 95..96 "N"
+    space/whitespace 96..97 " "
+    text/colon 97..98 ":"
+    space/whitespace 98..99 " "
+    text/name 99..102 "Set"
+    space/whitespace 102..103 " "
+    text/keyword 103..108 "where"
+    space/newline 108..109 "\n"
+    space/whitespace 109..111 "  "
+    text/name 111..114 "suc"
+    space/whitespace 114..115 " "
+    text/colon 115..116 ":"
+    space/whitespace 116..117 " "
+    text/name 117..118 "N"
+    space/whitespace 118..119 " "
+    text/arrow 119..122 "\xe2\x86\x92"
+    space/whitespace 122..123 " "
+    text/name 123..124 "N"
+    space/newline 124..125 "\n"
+    space/whitespace 125..127 "  "
+    text/name 127..131 "zero"
+    space/whitespace 131..132 " "
+    text/colon 132..133 ":"
+    space/whitespace 133..134 " "
+    text/name 134..135 "N"
+    space/newline 135..136 "\n"
+    space/newline 136..137 "\n"
+    comment/pragma 137..162 "{-# BUILTIN NATURAL N #-}"
+    space/newline 162..163 "\n"
+concrete
+  module_header
+    name/ident 7..31
+  data anchor 90..94
+    name 95..96
+    type/ident 99..102
+    constructors
+      signature explicit anchor 111..114
+        name 111..114
+        type/arrow 117..124
+          domain/ident 117..118
+          codomain/ident 123..124
+      signature explicit anchor 127..131
+        name 127..131
+        type/ident 134..135
+  pragma anchor 137..162

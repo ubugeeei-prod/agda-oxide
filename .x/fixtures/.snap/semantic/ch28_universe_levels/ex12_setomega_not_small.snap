@@ -1,0 +1,3 @@
+== features/ch28_universe_levels/ex12_setomega_not_small.agda
+exit 1
+features/ch28_universe_levels/ex12_setomega_not_small.agda:10:12: typing: Setω !=< Set₁

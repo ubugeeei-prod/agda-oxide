@@ -1,0 +1,3 @@
+== features/ch13_modulesystem/ex17_submodule_directives.agda
+exit 1
+features/ch13_modulesystem/ex17_submodule_directives.agda:1:1: native: expected a top-level main

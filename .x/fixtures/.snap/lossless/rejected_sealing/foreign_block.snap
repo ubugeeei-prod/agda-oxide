@@ -1,0 +1,108 @@
+== rejected/sealing/foreign_block.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..397
+    comment/line_comment 0..61 "-- Pinned Agda 2.8.0 rejects this module with [UnequalTerms]."
+    space/newline 61..62 "\n"
+    space/newline 62..63 "\n"
+    text/keyword 63..69 "module"
+    space/whitespace 69..70 " "
+    text/name 70..83 "foreign_block"
+    space/whitespace 83..84 " "
+    text/keyword 84..89 "where"
+    space/newline 89..90 "\n"
+    space/newline 90..91 "\n"
+    text/keyword 91..95 "open"
+    space/whitespace 95..96 " "
+    text/keyword 96..102 "import"
+    space/whitespace 102..103 " "
+    text/name 103..107 "Agda"
+    text/dot 107..108 "."
+    text/name 108..115 "Builtin"
+    text/dot 115..116 "."
+    text/name 116..124 "Equality"
+    space/newline 124..125 "\n"
+    text/keyword 125..129 "open"
+    space/whitespace 129..130 " "
+    text/keyword 130..136 "import"
+    space/whitespace 136..137 " "
+    text/name 137..141 "Agda"
+    text/dot 141..142 "."
+    text/name 142..149 "Builtin"
+    text/dot 149..150 "."
+    text/name 150..153 "Nat"
+    space/newline 153..154 "\n"
+    text/keyword 154..158 "open"
+    space/whitespace 158..159 " "
+    text/keyword 159..165 "import"
+    space/whitespace 165..166 " "
+    text/name 166..171 "seals"
+    text/dot 171..172 "."
+    text/name 172..178 "sealed"
+    space/newline 178..179 "\n"
+    space/newline 179..180 "\n"
+    comment/line_comment 180..255 "-- An opaque block of the importer unfolds only its own definitions, though"
+    space/newline 255..256 "\n"
+    comment/line_comment 256..328 "-- it is the importer's first block as hidden's is seals.sealed's first."
+    space/newline 328..329 "\n"
+    text/keyword 329..335 "opaque"
+    space/newline 335..336 "\n"
+    space/whitespace 336..338 "  "
+    text/name 338..342 "mine"
+    space/whitespace 342..343 " "
+    text/colon 343..344 ":"
+    space/whitespace 344..345 " "
+    text/name 345..348 "Nat"
+    space/newline 348..349 "\n"
+    space/whitespace 349..351 "  "
+    text/name 351..355 "mine"
+    space/whitespace 355..356 " "
+    text/equals 356..357 "="
+    space/whitespace 357..358 " "
+    text/decimal 358..359 "0"
+    space/newline 359..360 "\n"
+    space/newline 360..361 "\n"
+    space/whitespace 361..363 "  "
+    text/name 363..367 "leak"
+    space/whitespace 367..368 " "
+    text/colon 368..369 ":"
+    space/whitespace 369..370 " "
+    text/name 370..376 "hidden"
+    space/whitespace 376..377 " "
+    text/name 377..380 "\xe2\x89\xa1"
+    space/whitespace 380..381 " "
+    text/decimal 381..382 "2"
+    space/newline 382..383 "\n"
+    space/whitespace 383..385 "  "
+    text/name 385..389 "leak"
+    space/whitespace 389..390 " "
+    text/equals 390..391 "="
+    space/whitespace 391..392 " "
+    text/name 392..396 "refl"
+    space/newline 396..397 "\n"
+concrete
+  module_header
+    name/ident 70..83
+  open_import anchor 91..95
+    module/ident 103..124
+  open_import anchor 125..129
+    module/ident 137..153
+  open_import anchor 154..158
+    module/ident 166..178
+  block opaque anchor 329..335
+    signature explicit anchor 338..342
+      name 338..342
+      type/ident 345..348
+    clause anchor 351..355
+      lhs/ident 351..355
+      rhs/literal 358..359
+    signature explicit anchor 363..367
+      name 363..367
+      type/raw_app 370..382
+        argument/ident 370..376
+        argument/ident 377..380
+        argument/literal 381..382
+    clause anchor 385..389
+      lhs/ident 385..389
+      rhs/ident 392..396

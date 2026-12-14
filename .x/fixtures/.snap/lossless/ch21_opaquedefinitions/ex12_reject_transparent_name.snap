@@ -1,0 +1,115 @@
+== features/ch21_opaquedefinitions/ex12_reject_transparent_name.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..500
+    comment/pragma 0..23 "{-# OPTIONS -Werror #-}"
+    space/newline 23..24 "\n"
+    comment/line_comment 24..76 "-- feature: opaque_definitions/what_actually_unfolds"
+    space/newline 76..77 "\n"
+    comment/line_comment 77..94 "-- expect: reject"
+    space/newline 94..95 "\n"
+    comment/line_comment 95..176 "-- agda-error: The name double, mentioned by an unfolding clause, does not belong"
+    space/newline 176..177 "\n"
+    text/keyword 177..183 "module"
+    space/whitespace 183..184 " "
+    text/name 184..206 "ch21_opaquedefinitions"
+    text/dot 206..207 "."
+    text/name 207..235 "ex12_reject_transparent_name"
+    space/whitespace 235..236 " "
+    text/keyword 236..241 "where"
+    space/newline 241..242 "\n"
+    space/newline 242..243 "\n"
+    comment/line_comment 243..316 "-- Naming a definition that is not opaque in an `unfolding` clause has no"
+    space/newline 316..317 "\n"
+    comment/line_comment 317..372 "-- effect and warns; `-Werror` makes the warning fatal."
+    space/newline 372..373 "\n"
+    space/newline 373..374 "\n"
+    text/keyword 374..378 "open"
+    space/whitespace 378..379 " "
+    text/keyword 379..385 "import"
+    space/whitespace 385..386 " "
+    text/name 386..390 "Agda"
+    text/dot 390..391 "."
+    text/name 391..398 "Builtin"
+    text/dot 398..399 "."
+    text/name 399..402 "Nat"
+    space/newline 402..403 "\n"
+    space/newline 403..404 "\n"
+    text/name 404..410 "double"
+    space/whitespace 410..411 " "
+    text/colon 411..412 ":"
+    space/whitespace 412..413 " "
+    text/name 413..416 "Nat"
+    space/whitespace 416..417 " "
+    text/arrow 417..420 "\xe2\x86\x92"
+    space/whitespace 420..421 " "
+    text/name 421..424 "Nat"
+    space/newline 424..425 "\n"
+    text/name 425..431 "double"
+    space/whitespace 431..432 " "
+    text/name 432..433 "n"
+    space/whitespace 433..434 " "
+    text/equals 434..435 "="
+    space/whitespace 435..436 " "
+    text/name 436..437 "n"
+    space/whitespace 437..438 " "
+    text/name 438..439 "+"
+    space/whitespace 439..440 " "
+    text/name 440..441 "n"
+    space/newline 441..442 "\n"
+    space/newline 442..443 "\n"
+    text/keyword 443..449 "opaque"
+    space/newline 449..450 "\n"
+    space/whitespace 450..452 "  "
+    text/keyword 452..461 "unfolding"
+    space/whitespace 461..462 " "
+    text/name 462..468 "double"
+    space/newline 468..469 "\n"
+    space/whitespace 469..471 "  "
+    text/name 471..475 "four"
+    space/whitespace 475..476 " "
+    text/colon 476..477 ":"
+    space/whitespace 477..478 " "
+    text/name 478..481 "Nat"
+    space/newline 481..482 "\n"
+    space/whitespace 482..484 "  "
+    text/name 484..488 "four"
+    space/whitespace 488..489 " "
+    text/equals 489..490 "="
+    space/whitespace 490..491 " "
+    text/name 491..497 "double"
+    space/whitespace 497..498 " "
+    text/decimal 498..499 "2"
+    space/newline 499..500 "\n"
+concrete
+  preamble
+    pragma anchor 0..23
+  module_header
+    name/ident 184..235
+  open_import anchor 374..378
+    module/ident 386..402
+  signature explicit anchor 404..410
+    name 404..410
+    type/arrow 413..424
+      domain/ident 413..416
+      codomain/ident 421..424
+  clause anchor 425..431
+    lhs/raw_app 425..433
+      argument/ident 425..431
+      argument/ident 432..433
+    rhs/raw_app 436..441
+      argument/ident 436..437
+      argument/ident 438..439
+      argument/ident 440..441
+  block opaque anchor 443..449
+    unfolding anchor 452..461
+      name/ident 462..468
+    signature explicit anchor 471..475
+      name 471..475
+      type/ident 478..481
+    clause anchor 484..488
+      lhs/ident 484..488
+      rhs/raw_app 491..499
+        argument/ident 491..497
+        argument/literal 498..499

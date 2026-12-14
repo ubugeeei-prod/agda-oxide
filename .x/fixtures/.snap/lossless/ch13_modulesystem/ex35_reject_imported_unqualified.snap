@@ -1,0 +1,66 @@
+== features/ch13_modulesystem/ex35_reject_imported_unqualified.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..352
+    comment/line_comment 0..55 "-- feature: module_system/splitting_programs_over_files"
+    space/newline 55..56 "\n"
+    comment/line_comment 56..73 "-- expect: reject"
+    space/newline 73..74 "\n"
+    comment/line_comment 74..101 "-- agda-error: Not in scope"
+    space/newline 101..102 "\n"
+    text/keyword 102..108 "module"
+    space/whitespace 108..109 " "
+    text/name 109..126 "ch13_modulesystem"
+    text/dot 126..127 "."
+    text/name 127..159 "ex35_reject_imported_unqualified"
+    space/whitespace 159..160 " "
+    text/keyword 160..165 "where"
+    space/newline 165..166 "\n"
+    space/newline 166..167 "\n"
+    comment/line_comment 167..243 "-- A plain `import` does not open the module, so `answer` has no short name."
+    space/newline 243..244 "\n"
+    space/newline 244..245 "\n"
+    text/keyword 245..251 "import"
+    space/whitespace 251..252 " "
+    text/name 252..269 "ch13_modulesystem"
+    text/dot 269..270 "."
+    text/name 270..295 "ex33_exported_definitions"
+    space/newline 295..296 "\n"
+    space/newline 296..297 "\n"
+    text/keyword 297..301 "open"
+    space/whitespace 301..302 " "
+    text/keyword 302..308 "import"
+    space/whitespace 308..309 " "
+    text/name 309..313 "Agda"
+    text/dot 313..314 "."
+    text/name 314..321 "Builtin"
+    text/dot 321..322 "."
+    text/name 322..325 "Nat"
+    space/newline 325..326 "\n"
+    space/newline 326..327 "\n"
+    text/name 327..331 "copy"
+    space/whitespace 331..332 " "
+    text/colon 332..333 ":"
+    space/whitespace 333..334 " "
+    text/name 334..337 "Nat"
+    space/newline 337..338 "\n"
+    text/name 338..342 "copy"
+    space/whitespace 342..343 " "
+    text/equals 343..344 "="
+    space/whitespace 344..345 " "
+    text/name 345..351 "answer"
+    space/newline 351..352 "\n"
+concrete
+  module_header
+    name/ident 109..159
+  import anchor 245..251
+    module/ident 252..295
+  open_import anchor 297..301
+    module/ident 309..325
+  signature explicit anchor 327..331
+    name 327..331
+    type/ident 334..337
+  clause anchor 338..342
+    lhs/ident 338..342
+    rhs/ident 345..351

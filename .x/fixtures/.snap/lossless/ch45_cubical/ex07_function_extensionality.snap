@@ -1,0 +1,183 @@
+== features/ch45_cubical/ex07_function_extensionality.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..448
+    comment/pragma 0..25 "{-# OPTIONS --cubical #-}"
+    space/newline 25..26 "\n"
+    comment/line_comment 26..64 "-- feature: cubical/interval-and-paths"
+    space/newline 64..65 "\n"
+    comment/line_comment 65..82 "-- expect: accept"
+    space/newline 82..83 "\n"
+    comment/line_comment 83..148 "-- note: adapted from the Agda user manual (cubical), MIT license"
+    space/newline 148..149 "\n"
+    text/keyword 149..155 "module"
+    space/whitespace 155..156 " "
+    text/name 156..168 "ch45_cubical"
+    text/dot 168..169 "."
+    text/name 169..197 "ex07_function_extensionality"
+    space/whitespace 197..198 " "
+    text/keyword 198..203 "where"
+    space/newline 203..204 "\n"
+    space/newline 204..205 "\n"
+    comment/line_comment 205..272 "-- Function extensionality is a one-line proof: swap the arguments."
+    space/newline 272..273 "\n"
+    space/newline 273..274 "\n"
+    text/keyword 274..278 "open"
+    space/whitespace 278..279 " "
+    text/keyword 279..285 "import"
+    space/whitespace 285..286 " "
+    text/name 286..298 "ch45_cubical"
+    text/dot 298..299 "."
+    text/name 299..315 "ex01_path_basics"
+    space/newline 315..316 "\n"
+    space/newline 316..317 "\n"
+    text/name 317..323 "funExt"
+    space/whitespace 323..324 " "
+    text/colon 324..325 ":"
+    space/whitespace 325..326 " "
+    text/left_brace 326..327 "{"
+    text/name 327..328 "A"
+    space/whitespace 328..329 " "
+    text/colon 329..330 ":"
+    space/whitespace 330..331 " "
+    text/name 331..334 "Set"
+    text/right_brace 334..335 "}"
+    space/whitespace 335..336 " "
+    text/left_brace 336..337 "{"
+    text/name 337..338 "B"
+    space/whitespace 338..339 " "
+    text/colon 339..340 ":"
+    space/whitespace 340..341 " "
+    text/name 341..342 "A"
+    space/whitespace 342..343 " "
+    text/arrow 343..346 "\xe2\x86\x92"
+    space/whitespace 346..347 " "
+    text/name 347..350 "Set"
+    text/right_brace 350..351 "}"
+    space/whitespace 351..352 " "
+    text/left_brace 352..353 "{"
+    text/name 353..354 "f"
+    space/whitespace 354..355 " "
+    text/name 355..356 "g"
+    space/whitespace 356..357 " "
+    text/colon 357..358 ":"
+    space/whitespace 358..359 " "
+    text/left_paren 359..360 "("
+    text/name 360..361 "x"
+    space/whitespace 361..362 " "
+    text/colon 362..363 ":"
+    space/whitespace 363..364 " "
+    text/name 364..365 "A"
+    text/right_paren 365..366 ")"
+    space/whitespace 366..367 " "
+    text/arrow 367..370 "\xe2\x86\x92"
+    space/whitespace 370..371 " "
+    text/name 371..372 "B"
+    space/whitespace 372..373 " "
+    text/name 373..374 "x"
+    text/right_brace 374..375 "}"
+    space/whitespace 375..376 " "
+    text/arrow 376..379 "\xe2\x86\x92"
+    space/newline 379..380 "\n"
+    space/whitespace 380..389 "         "
+    text/left_paren 389..390 "("
+    text/left_paren 390..391 "("
+    text/name 391..392 "x"
+    space/whitespace 392..393 " "
+    text/colon 393..394 ":"
+    space/whitespace 394..395 " "
+    text/name 395..396 "A"
+    text/right_paren 396..397 ")"
+    space/whitespace 397..398 " "
+    text/arrow 398..401 "\xe2\x86\x92"
+    space/whitespace 401..402 " "
+    text/name 402..403 "f"
+    space/whitespace 403..404 " "
+    text/name 404..405 "x"
+    space/whitespace 405..406 " "
+    text/name 406..409 "\xe2\x89\xa1"
+    space/whitespace 409..410 " "
+    text/name 410..411 "g"
+    space/whitespace 411..412 " "
+    text/name 412..413 "x"
+    text/right_paren 413..414 ")"
+    space/whitespace 414..415 " "
+    text/arrow 415..418 "\xe2\x86\x92"
+    space/whitespace 418..419 " "
+    text/name 419..420 "f"
+    space/whitespace 420..421 " "
+    text/name 421..424 "\xe2\x89\xa1"
+    space/whitespace 424..425 " "
+    text/name 425..426 "g"
+    space/newline 426..427 "\n"
+    text/name 427..433 "funExt"
+    space/whitespace 433..434 " "
+    text/name 434..435 "p"
+    space/whitespace 435..436 " "
+    text/name 436..437 "i"
+    space/whitespace 437..438 " "
+    text/name 438..439 "x"
+    space/whitespace 439..440 " "
+    text/equals 440..441 "="
+    space/whitespace 441..442 " "
+    text/name 442..443 "p"
+    space/whitespace 443..444 " "
+    text/name 444..445 "x"
+    space/whitespace 445..446 " "
+    text/name 446..447 "i"
+    space/newline 447..448 "\n"
+concrete
+  preamble
+    pragma anchor 0..25
+  module_header
+    name/ident 156..197
+  open_import anchor 274..278
+    module/ident 286..315
+  signature explicit anchor 317..323
+    name 317..323
+    type/pi 326..426
+      binding implicit
+        name 327..328
+        type/ident 331..334
+      binding implicit
+        name 337..338
+        type/arrow 341..350
+          domain/ident 341..342
+          codomain/ident 347..350
+      binding implicit
+        name 353..354
+        name 355..356
+        type/pi 359..374
+          binding explicit
+            name 360..361
+            type/ident 364..365
+          body/raw_app 371..374
+            argument/ident 371..372
+            argument/ident 373..374
+      body/arrow 389..426
+        domain/paren 389..414
+          body/pi 390..413
+            binding explicit
+              name 391..392
+              type/ident 395..396
+            body/raw_app 402..413
+              argument/ident 402..403
+              argument/ident 404..405
+              argument/ident 406..409
+              argument/ident 410..411
+              argument/ident 412..413
+        codomain/raw_app 419..426
+          argument/ident 419..420
+          argument/ident 421..424
+          argument/ident 425..426
+  clause anchor 427..433
+    lhs/raw_app 427..439
+      argument/ident 427..433
+      argument/ident 434..435
+      argument/ident 436..437
+      argument/ident 438..439
+    rhs/raw_app 442..447
+      argument/ident 442..443
+      argument/ident 444..445
+      argument/ident 446..447

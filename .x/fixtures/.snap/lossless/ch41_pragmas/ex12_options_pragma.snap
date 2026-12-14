@@ -1,0 +1,115 @@
+== features/ch41_pragmas/ex12_options_pragma.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..396
+    comment/pragma 0..41 "{-# OPTIONS --without-K --exact-split #-}"
+    space/newline 41..42 "\n"
+    comment/pragma 42..74 "{-# OPTIONS --no-sized-types #-}"
+    space/newline 74..75 "\n"
+    comment/line_comment 75..102 "-- feature: pragmas/options"
+    space/newline 102..103 "\n"
+    comment/line_comment 103..120 "-- expect: accept"
+    space/newline 120..121 "\n"
+    comment/line_comment 121..192 "-- OPTIONS pragmas at the top of a file set file-local options; several"
+    space/newline 192..193 "\n"
+    comment/line_comment 193..247 "-- pragmas and several options per pragma are allowed."
+    space/newline 247..248 "\n"
+    text/keyword 248..254 "module"
+    space/whitespace 254..255 " "
+    text/name 255..267 "ch41_pragmas"
+    text/dot 267..268 "."
+    text/name 268..287 "ex12_options_pragma"
+    space/whitespace 287..288 " "
+    text/keyword 288..293 "where"
+    space/newline 293..294 "\n"
+    space/newline 294..295 "\n"
+    text/keyword 295..299 "open"
+    space/whitespace 299..300 " "
+    text/keyword 300..306 "import"
+    space/whitespace 306..307 " "
+    text/name 307..311 "Agda"
+    text/dot 311..312 "."
+    text/name 312..319 "Builtin"
+    text/dot 319..320 "."
+    text/name 320..328 "Equality"
+    space/newline 328..329 "\n"
+    space/newline 329..330 "\n"
+    text/name 330..333 "sym"
+    space/whitespace 333..334 " "
+    text/colon 334..335 ":"
+    space/whitespace 335..336 " "
+    text/left_brace 336..337 "{"
+    text/name 337..338 "A"
+    space/whitespace 338..339 " "
+    text/colon 339..340 ":"
+    space/whitespace 340..341 " "
+    text/name 341..344 "Set"
+    text/right_brace 344..345 "}"
+    space/whitespace 345..346 " "
+    text/left_brace 346..347 "{"
+    text/name 347..348 "x"
+    space/whitespace 348..349 " "
+    text/name 349..350 "y"
+    space/whitespace 350..351 " "
+    text/colon 351..352 ":"
+    space/whitespace 352..353 " "
+    text/name 353..354 "A"
+    text/right_brace 354..355 "}"
+    space/whitespace 355..356 " "
+    text/arrow 356..359 "\xe2\x86\x92"
+    space/whitespace 359..360 " "
+    text/name 360..361 "x"
+    space/whitespace 361..362 " "
+    text/name 362..365 "\xe2\x89\xa1"
+    space/whitespace 365..366 " "
+    text/name 366..367 "y"
+    space/whitespace 367..368 " "
+    text/arrow 368..371 "\xe2\x86\x92"
+    space/whitespace 371..372 " "
+    text/name 372..373 "y"
+    space/whitespace 373..374 " "
+    text/name 374..377 "\xe2\x89\xa1"
+    space/whitespace 377..378 " "
+    text/name 378..379 "x"
+    space/newline 379..380 "\n"
+    text/name 380..383 "sym"
+    space/whitespace 383..384 " "
+    text/name 384..388 "refl"
+    space/whitespace 388..389 " "
+    text/equals 389..390 "="
+    space/whitespace 390..391 " "
+    text/name 391..395 "refl"
+    space/newline 395..396 "\n"
+concrete
+  preamble
+    pragma anchor 0..41
+    pragma anchor 42..74
+  module_header
+    name/ident 255..287
+  open_import anchor 295..299
+    module/ident 307..328
+  signature explicit anchor 330..333
+    name 330..333
+    type/pi 336..379
+      binding implicit
+        name 337..338
+        type/ident 341..344
+      binding implicit
+        name 347..348
+        name 349..350
+        type/ident 353..354
+      body/arrow 360..379
+        domain/raw_app 360..367
+          argument/ident 360..361
+          argument/ident 362..365
+          argument/ident 366..367
+        codomain/raw_app 372..379
+          argument/ident 372..373
+          argument/ident 374..377
+          argument/ident 378..379
+  clause anchor 380..383
+    lhs/raw_app 380..388
+      argument/ident 380..383
+      argument/ident 384..388
+    rhs/ident 391..395

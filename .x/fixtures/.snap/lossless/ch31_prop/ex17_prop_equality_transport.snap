@@ -1,0 +1,191 @@
+== features/ch31_prop/ex17_prop_equality_transport.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..470
+    comment/pragma 0..22 "{-# OPTIONS --prop #-}"
+    space/newline 22..23 "\n"
+    comment/line_comment 23..51 "-- feature: prop/limitations"
+    space/newline 51..52 "\n"
+    comment/line_comment 52..69 "-- expect: reject"
+    space/newline 69..70 "\n"
+    comment/line_comment 70..142 "-- agda-error: Cannot split on datatype in Prop unless target is in Prop"
+    space/newline 142..143 "\n"
+    comment/line_comment 143..210 "-- Its eliminator into Set cannot be defined: matching on `refl` is"
+    space/newline 210..211 "\n"
+    comment/line_comment 211..251 "-- restricted when the target is in Set."
+    space/newline 251..252 "\n"
+    text/keyword 252..258 "module"
+    space/whitespace 258..259 " "
+    text/name 259..268 "ch31_prop"
+    text/dot 268..269 "."
+    text/name 269..297 "ex17_prop_equality_transport"
+    space/whitespace 297..298 " "
+    text/keyword 298..303 "where"
+    space/newline 303..304 "\n"
+    space/newline 304..305 "\n"
+    text/keyword 305..309 "data"
+    space/whitespace 309..310 " "
+    text/name 310..315 "_\xe2\x89\x90_"
+    space/whitespace 315..316 " "
+    text/left_brace 316..317 "{"
+    text/name 317..318 "A"
+    space/whitespace 318..319 " "
+    text/colon 319..320 ":"
+    space/whitespace 320..321 " "
+    text/name 321..324 "Set"
+    text/right_brace 324..325 "}"
+    space/whitespace 325..326 " "
+    text/left_paren 326..327 "("
+    text/name 327..328 "x"
+    space/whitespace 328..329 " "
+    text/colon 329..330 ":"
+    space/whitespace 330..331 " "
+    text/name 331..332 "A"
+    text/right_paren 332..333 ")"
+    space/whitespace 333..334 " "
+    text/colon 334..335 ":"
+    space/whitespace 335..336 " "
+    text/name 336..337 "A"
+    space/whitespace 337..338 " "
+    text/arrow 338..341 "\xe2\x86\x92"
+    space/whitespace 341..342 " "
+    text/name 342..346 "Prop"
+    space/whitespace 346..347 " "
+    text/keyword 347..352 "where"
+    space/newline 352..353 "\n"
+    space/whitespace 353..355 "  "
+    text/name 355..359 "refl"
+    space/whitespace 359..360 " "
+    text/colon 360..361 ":"
+    space/whitespace 361..362 " "
+    text/name 362..363 "x"
+    space/whitespace 363..364 " "
+    text/name 364..367 "\xe2\x89\x90"
+    space/whitespace 367..368 " "
+    text/name 368..369 "x"
+    space/newline 369..370 "\n"
+    space/newline 370..371 "\n"
+    text/name 371..380 "transport"
+    space/whitespace 380..381 " "
+    text/colon 381..382 ":"
+    space/whitespace 382..383 " "
+    text/left_brace 383..384 "{"
+    text/name 384..385 "A"
+    space/whitespace 385..386 " "
+    text/colon 386..387 ":"
+    space/whitespace 387..388 " "
+    text/name 388..391 "Set"
+    text/right_brace 391..392 "}"
+    space/whitespace 392..393 " "
+    text/left_paren 393..394 "("
+    text/name 394..395 "P"
+    space/whitespace 395..396 " "
+    text/colon 396..397 ":"
+    space/whitespace 397..398 " "
+    text/name 398..399 "A"
+    space/whitespace 399..400 " "
+    text/arrow 400..403 "\xe2\x86\x92"
+    space/whitespace 403..404 " "
+    text/name 404..407 "Set"
+    text/right_paren 407..408 ")"
+    space/whitespace 408..409 " "
+    text/left_brace 409..410 "{"
+    text/name 410..411 "x"
+    space/whitespace 411..412 " "
+    text/name 412..413 "y"
+    space/whitespace 413..414 " "
+    text/colon 414..415 ":"
+    space/whitespace 415..416 " "
+    text/name 416..417 "A"
+    text/right_brace 417..418 "}"
+    space/whitespace 418..419 " "
+    text/arrow 419..422 "\xe2\x86\x92"
+    space/whitespace 422..423 " "
+    text/name 423..424 "x"
+    space/whitespace 424..425 " "
+    text/name 425..428 "\xe2\x89\x90"
+    space/whitespace 428..429 " "
+    text/name 429..430 "y"
+    space/whitespace 430..431 " "
+    text/arrow 431..434 "\xe2\x86\x92"
+    space/whitespace 434..435 " "
+    text/name 435..436 "P"
+    space/whitespace 436..437 " "
+    text/name 437..438 "x"
+    space/whitespace 438..439 " "
+    text/arrow 439..442 "\xe2\x86\x92"
+    space/whitespace 442..443 " "
+    text/name 443..444 "P"
+    space/whitespace 444..445 " "
+    text/name 445..446 "y"
+    space/newline 446..447 "\n"
+    text/name 447..456 "transport"
+    space/whitespace 456..457 " "
+    text/name 457..458 "P"
+    space/whitespace 458..459 " "
+    text/name 459..463 "refl"
+    space/whitespace 463..464 " "
+    text/name 464..465 "p"
+    space/whitespace 465..466 " "
+    text/equals 466..467 "="
+    space/whitespace 467..468 " "
+    text/name 468..469 "p"
+    space/newline 469..470 "\n"
+concrete
+  preamble
+    pragma anchor 0..22
+  module_header
+    name/ident 259..297
+  data anchor 305..309
+    name 310..315
+    binding implicit
+      name 317..318
+      type/ident 321..324
+    binding explicit
+      name 327..328
+      type/ident 331..332
+    type/arrow 336..346
+      domain/ident 336..337
+      codomain/ident 342..346
+    constructors
+      signature explicit anchor 355..359
+        name 355..359
+        type/raw_app 362..369
+          argument/ident 362..363
+          argument/ident 364..367
+          argument/ident 368..369
+  signature explicit anchor 371..380
+    name 371..380
+    type/pi 383..446
+      binding implicit
+        name 384..385
+        type/ident 388..391
+      binding explicit
+        name 394..395
+        type/arrow 398..407
+          domain/ident 398..399
+          codomain/ident 404..407
+      binding implicit
+        name 410..411
+        name 412..413
+        type/ident 416..417
+      body/arrow 423..446
+        domain/raw_app 423..430
+          argument/ident 423..424
+          argument/ident 425..428
+          argument/ident 429..430
+        codomain/arrow 435..446
+          domain/raw_app 435..438
+            argument/ident 435..436
+            argument/ident 437..438
+          codomain/raw_app 443..446
+            argument/ident 443..444
+            argument/ident 445..446
+  clause anchor 447..456
+    lhs/raw_app 447..465
+      argument/ident 447..456
+      argument/ident 457..458
+      argument/ident 459..463
+      argument/ident 464..465
+    rhs/ident 468..469

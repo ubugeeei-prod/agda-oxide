@@ -1,0 +1,3 @@
+== features/ch13_modulesystem/ex52_reject_added_scope_argument.agda
+exit 1
+features/ch13_modulesystem/ex52_reject_added_scope_argument.agda:13:22: typing: Nat !=< Bool

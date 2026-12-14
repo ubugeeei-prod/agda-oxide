@@ -1,0 +1,3 @@
+== features/ch27_positivity_checking/ex09_through_wrapper.agda
+exit 1
+features/ch27_positivity_checking/ex09_through_wrapper.agda:15:9: typing: Bad is not strictly positive, because it occurs in the first argument of Reader in the type of the constructor bad in the definition of Bad

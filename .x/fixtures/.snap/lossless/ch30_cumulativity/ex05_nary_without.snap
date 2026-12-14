@@ -1,0 +1,265 @@
+== features/ch30_cumulativity/ex05_nary_without.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..661
+    comment/line_comment 0..39 "-- feature: cumulativity/nary_functions"
+    space/newline 39..40 "\n"
+    comment/line_comment 40..57 "-- expect: accept"
+    space/newline 57..58 "\n"
+    comment/line_comment 58..126 "-- Without cumulativity, the level of an N-ary function type must be"
+    space/newline 126..127 "\n"
+    comment/line_comment 127..157 "-- computed by recursion on N."
+    space/newline 157..158 "\n"
+    comment/line_comment 158..228 "-- note: adapted from the Agda user manual (cumulativity), MIT license"
+    space/newline 228..229 "\n"
+    text/keyword 229..235 "module"
+    space/whitespace 235..236 " "
+    text/name 236..253 "ch30_cumulativity"
+    text/dot 253..254 "."
+    text/name 254..271 "ex05_nary_without"
+    space/whitespace 271..272 " "
+    text/keyword 272..277 "where"
+    space/newline 277..278 "\n"
+    space/newline 278..279 "\n"
+    text/keyword 279..283 "open"
+    space/whitespace 283..284 " "
+    text/keyword 284..290 "import"
+    space/whitespace 290..291 " "
+    text/name 291..295 "Agda"
+    text/dot 295..296 "."
+    text/name 296..305 "Primitive"
+    space/newline 305..306 "\n"
+    text/keyword 306..310 "open"
+    space/whitespace 310..311 " "
+    text/keyword 311..317 "import"
+    space/whitespace 317..318 " "
+    text/name 318..322 "Agda"
+    text/dot 322..323 "."
+    text/name 323..330 "Builtin"
+    text/dot 330..331 "."
+    text/name 331..334 "Nat"
+    space/newline 334..335 "\n"
+    space/newline 335..336 "\n"
+    text/name 336..347 "N-ary-level"
+    space/whitespace 347..348 " "
+    text/colon 348..349 ":"
+    space/whitespace 349..350 " "
+    text/name 350..355 "Level"
+    space/whitespace 355..356 " "
+    text/arrow 356..359 "\xe2\x86\x92"
+    space/whitespace 359..360 " "
+    text/name 360..365 "Level"
+    space/whitespace 365..366 " "
+    text/arrow 366..369 "\xe2\x86\x92"
+    space/whitespace 369..370 " "
+    text/name 370..373 "Nat"
+    space/whitespace 373..374 " "
+    text/arrow 374..377 "\xe2\x86\x92"
+    space/whitespace 377..378 " "
+    text/name 378..383 "Level"
+    space/newline 383..384 "\n"
+    text/name 384..395 "N-ary-level"
+    space/whitespace 395..396 " "
+    text/name 396..402 "\xe2\x84\x93\xe2\x82\x81"
+    space/whitespace 402..403 " "
+    text/name 403..409 "\xe2\x84\x93\xe2\x82\x82"
+    space/whitespace 409..410 " "
+    text/name 410..414 "zero"
+    space/whitespace 414..418 "    "
+    text/equals 418..419 "="
+    space/whitespace 419..420 " "
+    text/name 420..426 "\xe2\x84\x93\xe2\x82\x82"
+    space/newline 426..427 "\n"
+    text/name 427..438 "N-ary-level"
+    space/whitespace 438..439 " "
+    text/name 439..445 "\xe2\x84\x93\xe2\x82\x81"
+    space/whitespace 445..446 " "
+    text/name 446..452 "\xe2\x84\x93\xe2\x82\x82"
+    space/whitespace 452..453 " "
+    text/left_paren 453..454 "("
+    text/name 454..457 "suc"
+    space/whitespace 457..458 " "
+    text/name 458..459 "n"
+    text/right_paren 459..460 ")"
+    space/whitespace 460..461 " "
+    text/equals 461..462 "="
+    space/whitespace 462..463 " "
+    text/name 463..469 "\xe2\x84\x93\xe2\x82\x81"
+    space/whitespace 469..470 " "
+    text/name 470..473 "\xe2\x8a\x94"
+    space/whitespace 473..474 " "
+    text/name 474..485 "N-ary-level"
+    space/whitespace 485..486 " "
+    text/name 486..492 "\xe2\x84\x93\xe2\x82\x81"
+    space/whitespace 492..493 " "
+    text/name 493..499 "\xe2\x84\x93\xe2\x82\x82"
+    space/whitespace 499..500 " "
+    text/name 500..501 "n"
+    space/newline 501..502 "\n"
+    space/newline 502..503 "\n"
+    text/name 503..508 "N-ary"
+    space/whitespace 508..509 " "
+    text/colon 509..510 ":"
+    space/whitespace 510..511 " "
+    text/forall 511..514 "\xe2\x88\x80"
+    space/whitespace 514..515 " "
+    text/left_brace 515..516 "{"
+    text/name 516..522 "\xe2\x84\x93\xe2\x82\x81"
+    space/whitespace 522..523 " "
+    text/name 523..529 "\xe2\x84\x93\xe2\x82\x82"
+    text/right_brace 529..530 "}"
+    space/whitespace 530..531 " "
+    text/name 531..532 "n"
+    space/whitespace 532..533 " "
+    text/arrow 533..536 "\xe2\x86\x92"
+    space/whitespace 536..537 " "
+    text/name 537..540 "Set"
+    space/whitespace 540..541 " "
+    text/name 541..547 "\xe2\x84\x93\xe2\x82\x81"
+    space/whitespace 547..548 " "
+    text/arrow 548..551 "\xe2\x86\x92"
+    space/whitespace 551..552 " "
+    text/name 552..555 "Set"
+    space/whitespace 555..556 " "
+    text/name 556..562 "\xe2\x84\x93\xe2\x82\x82"
+    space/whitespace 562..563 " "
+    text/arrow 563..566 "\xe2\x86\x92"
+    space/whitespace 566..567 " "
+    text/name 567..570 "Set"
+    space/whitespace 570..571 " "
+    text/left_paren 571..572 "("
+    text/name 572..583 "N-ary-level"
+    space/whitespace 583..584 " "
+    text/name 584..590 "\xe2\x84\x93\xe2\x82\x81"
+    space/whitespace 590..591 " "
+    text/name 591..597 "\xe2\x84\x93\xe2\x82\x82"
+    space/whitespace 597..598 " "
+    text/name 598..599 "n"
+    text/right_paren 599..600 ")"
+    space/newline 600..601 "\n"
+    text/name 601..606 "N-ary"
+    space/whitespace 606..607 " "
+    text/name 607..611 "zero"
+    space/whitespace 611..615 "    "
+    text/name 615..616 "A"
+    space/whitespace 616..617 " "
+    text/name 617..618 "B"
+    space/whitespace 618..619 " "
+    text/equals 619..620 "="
+    space/whitespace 620..621 " "
+    text/name 621..622 "B"
+    space/newline 622..623 "\n"
+    text/name 623..628 "N-ary"
+    space/whitespace 628..629 " "
+    text/left_paren 629..630 "("
+    text/name 630..633 "suc"
+    space/whitespace 633..634 " "
+    text/name 634..635 "n"
+    text/right_paren 635..636 ")"
+    space/whitespace 636..637 " "
+    text/name 637..638 "A"
+    space/whitespace 638..639 " "
+    text/name 639..640 "B"
+    space/whitespace 640..641 " "
+    text/equals 641..642 "="
+    space/whitespace 642..643 " "
+    text/name 643..644 "A"
+    space/whitespace 644..645 " "
+    text/arrow 645..648 "\xe2\x86\x92"
+    space/whitespace 648..649 " "
+    text/name 649..654 "N-ary"
+    space/whitespace 654..655 " "
+    text/name 655..656 "n"
+    space/whitespace 656..657 " "
+    text/name 657..658 "A"
+    space/whitespace 658..659 " "
+    text/name 659..660 "B"
+    space/newline 660..661 "\n"
+concrete
+  module_header
+    name/ident 236..271
+  open_import anchor 279..283
+    module/ident 291..305
+  open_import anchor 306..310
+    module/ident 318..334
+  signature explicit anchor 336..347
+    name 336..347
+    type/arrow 350..383
+      domain/ident 350..355
+      codomain/arrow 360..383
+        domain/ident 360..365
+        codomain/arrow 370..383
+          domain/ident 370..373
+          codomain/ident 378..383
+  clause anchor 384..395
+    lhs/raw_app 384..414
+      argument/ident 384..395
+      argument/ident 396..402
+      argument/ident 403..409
+      argument/ident 410..414
+    rhs/ident 420..426
+  clause anchor 427..438
+    lhs/raw_app 427..460
+      argument/ident 427..438
+      argument/ident 439..445
+      argument/ident 446..452
+      argument/paren 453..460
+        body/raw_app 454..459
+          argument/ident 454..457
+          argument/ident 458..459
+    rhs/raw_app 463..501
+      argument/ident 463..469
+      argument/ident 470..473
+      argument/ident 474..485
+      argument/ident 486..492
+      argument/ident 493..499
+      argument/ident 500..501
+  signature explicit anchor 503..508
+    name 503..508
+    type/pi 511..600
+      binding implicit
+        name 516..522
+      binding implicit
+        name 523..529
+      binding explicit
+        name 531..532
+      body/arrow 537..600
+        domain/raw_app 537..547
+          argument/ident 537..540
+          argument/ident 541..547
+        codomain/arrow 552..600
+          domain/raw_app 552..562
+            argument/ident 552..555
+            argument/ident 556..562
+          codomain/raw_app 567..600
+            argument/ident 567..570
+            argument/paren 571..600
+              body/raw_app 572..599
+                argument/ident 572..583
+                argument/ident 584..590
+                argument/ident 591..597
+                argument/ident 598..599
+  clause anchor 601..606
+    lhs/raw_app 601..618
+      argument/ident 601..606
+      argument/ident 607..611
+      argument/ident 615..616
+      argument/ident 617..618
+    rhs/ident 621..622
+  clause anchor 623..628
+    lhs/raw_app 623..640
+      argument/ident 623..628
+      argument/paren 629..636
+        body/raw_app 630..635
+          argument/ident 630..633
+          argument/ident 634..635
+      argument/ident 637..638
+      argument/ident 639..640
+    rhs/arrow 643..660
+      domain/ident 643..644
+      codomain/raw_app 649..660
+        argument/ident 649..654
+        argument/ident 655..656
+        argument/ident 657..658
+        argument/ident 659..660

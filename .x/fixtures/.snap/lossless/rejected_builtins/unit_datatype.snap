@@ -1,0 +1,46 @@
+== rejected/builtins/unit_datatype.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..145
+    comment/line_comment 0..63 "-- Pinned Agda 2.8.0 rejects this module with [InvalidBuiltin]."
+    space/newline 63..64 "\n"
+    space/newline 64..65 "\n"
+    text/keyword 65..71 "module"
+    space/whitespace 71..72 " "
+    text/name 72..85 "unit_datatype"
+    space/whitespace 85..86 " "
+    text/keyword 86..91 "where"
+    space/newline 91..92 "\n"
+    space/newline 92..93 "\n"
+    text/keyword 93..97 "data"
+    space/whitespace 97..98 " "
+    text/name 98..99 "T"
+    space/whitespace 99..100 " "
+    text/colon 100..101 ":"
+    space/whitespace 101..102 " "
+    text/name 102..105 "Set"
+    space/whitespace 105..106 " "
+    text/keyword 106..111 "where"
+    space/newline 111..112 "\n"
+    space/whitespace 112..114 "  "
+    text/name 114..116 "tt"
+    space/whitespace 116..117 " "
+    text/colon 117..118 ":"
+    space/whitespace 118..119 " "
+    text/name 119..120 "T"
+    space/newline 120..121 "\n"
+    space/newline 121..122 "\n"
+    comment/pragma 122..144 "{-# BUILTIN UNIT T #-}"
+    space/newline 144..145 "\n"
+concrete
+  module_header
+    name/ident 72..85
+  data anchor 93..97
+    name 98..99
+    type/ident 102..105
+    constructors
+      signature explicit anchor 114..116
+        name 114..116
+        type/ident 119..120
+  pragma anchor 122..144

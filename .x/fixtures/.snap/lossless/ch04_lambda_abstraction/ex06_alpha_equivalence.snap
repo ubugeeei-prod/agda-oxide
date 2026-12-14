@@ -1,0 +1,116 @@
+== features/ch04_lambda_abstraction/ex06_alpha_equivalence.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..468
+    comment/line_comment 0..49 "-- feature: lambda_abstraction/lambda expressions"
+    space/newline 49..50 "\n"
+    comment/line_comment 50..67 "-- expect: accept"
+    space/newline 67..68 "\n"
+    comment/line_comment 68..154 "-- note: adapted from the Agda user manual (lambda-abstraction.lagda.rst), MIT license"
+    space/newline 154..155 "\n"
+    comment/line_comment 155..213 "-- note: Copyright (c) 2005-2025 remains with the authors."
+    space/newline 213..214 "\n"
+    text/keyword 214..220 "module"
+    space/whitespace 220..221 " "
+    text/name 221..244 "ch04_lambda_abstraction"
+    text/dot 244..245 "."
+    text/name 245..267 "ex06_alpha_equivalence"
+    space/whitespace 267..268 " "
+    text/keyword 268..273 "where"
+    space/newline 273..274 "\n"
+    space/newline 274..275 "\n"
+    comment/line_comment 275..343 "-- Lambdas that differ only in the names of their binders are equal."
+    space/newline 343..344 "\n"
+    space/newline 344..345 "\n"
+    text/keyword 345..349 "open"
+    space/whitespace 349..350 " "
+    text/keyword 350..356 "import"
+    space/whitespace 356..357 " "
+    text/name 357..361 "Agda"
+    text/dot 361..362 "."
+    text/name 362..369 "Builtin"
+    text/dot 369..370 "."
+    text/name 370..378 "Equality"
+    space/newline 378..379 "\n"
+    text/keyword 379..383 "open"
+    space/whitespace 383..384 " "
+    text/keyword 384..390 "import"
+    space/whitespace 390..391 " "
+    text/name 391..395 "Agda"
+    text/dot 395..396 "."
+    text/name 396..403 "Builtin"
+    text/dot 403..404 "."
+    text/name 404..407 "Nat"
+    space/newline 407..408 "\n"
+    space/newline 408..409 "\n"
+    text/name 409..414 "alpha"
+    space/whitespace 414..415 " "
+    text/colon 415..416 ":"
+    space/whitespace 416..417 " "
+    text/left_paren 417..418 "("
+    text/lambda 418..420 "\xce\xbb"
+    space/whitespace 420..421 " "
+    text/name 421..422 "x"
+    space/whitespace 422..423 " "
+    text/arrow 423..426 "\xe2\x86\x92"
+    space/whitespace 426..427 " "
+    text/name 427..428 "x"
+    space/whitespace 428..429 " "
+    text/name 429..430 "+"
+    space/whitespace 430..431 " "
+    text/decimal 431..432 "1"
+    text/right_paren 432..433 ")"
+    space/whitespace 433..434 " "
+    text/name 434..437 "\xe2\x89\xa1"
+    space/whitespace 437..438 " "
+    text/left_paren 438..439 "("
+    text/lambda 439..441 "\xce\xbb"
+    space/whitespace 441..442 " "
+    text/name 442..443 "y"
+    space/whitespace 443..444 " "
+    text/arrow 444..447 "\xe2\x86\x92"
+    space/whitespace 447..448 " "
+    text/name 448..449 "y"
+    space/whitespace 449..450 " "
+    text/name 450..451 "+"
+    space/whitespace 451..452 " "
+    text/decimal 452..453 "1"
+    text/right_paren 453..454 ")"
+    space/newline 454..455 "\n"
+    text/name 455..460 "alpha"
+    space/whitespace 460..461 " "
+    text/equals 461..462 "="
+    space/whitespace 462..463 " "
+    text/name 463..467 "refl"
+    space/newline 467..468 "\n"
+concrete
+  module_header
+    name/ident 221..267
+  open_import anchor 345..349
+    module/ident 357..378
+  open_import anchor 379..383
+    module/ident 391..407
+  signature explicit anchor 409..414
+    name 409..414
+    type/raw_app 417..454
+      argument/paren 417..433
+        body/lambda 418..432
+          binding explicit
+            name 421..422
+          body/raw_app 427..432
+            argument/ident 427..428
+            argument/ident 429..430
+            argument/literal 431..432
+      argument/ident 434..437
+      argument/paren 438..454
+        body/lambda 439..453
+          binding explicit
+            name 442..443
+          body/raw_app 448..453
+            argument/ident 448..449
+            argument/ident 450..451
+            argument/literal 452..453
+  clause anchor 455..460
+    lhs/ident 455..460
+    rhs/ident 463..467

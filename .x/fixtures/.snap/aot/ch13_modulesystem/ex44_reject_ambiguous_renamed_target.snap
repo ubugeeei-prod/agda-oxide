@@ -1,0 +1,3 @@
+== features/ch13_modulesystem/ex44_reject_ambiguous_renamed_target.agda
+exit 1
+features/ch13_modulesystem/ex44_reject_ambiguous_renamed_target.agda:17:6: typing: ambiguous module name N: several modules go by this name

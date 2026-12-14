@@ -1,0 +1,235 @@
+== features/ch10_letandwhere/ex07_letbinding_recordpattern.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..515
+    comment/line_comment 0..51 "-- feature: letandwhere/let binding record patterns"
+    space/newline 51..52 "\n"
+    comment/line_comment 52..69 "-- expect: accept"
+    space/newline 69..70 "\n"
+    text/keyword 70..76 "module"
+    space/whitespace 76..77 " "
+    text/name 77..93 "ch10_letandwhere"
+    text/dot 93..94 "."
+    text/name 94..123 "ex07_letbinding_recordpattern"
+    space/whitespace 123..124 " "
+    text/keyword 124..129 "where"
+    space/newline 129..130 "\n"
+    space/newline 130..131 "\n"
+    comment/line_comment 131..205 "-- `let (c x y z) = t in u` binds each variable to the matching projection"
+    space/newline 205..206 "\n"
+    comment/line_comment 206..216 "-- of `t`."
+    space/newline 216..217 "\n"
+    space/newline 217..218 "\n"
+    text/keyword 218..222 "open"
+    space/whitespace 222..223 " "
+    text/keyword 223..229 "import"
+    space/whitespace 229..230 " "
+    text/name 230..234 "Agda"
+    text/dot 234..235 "."
+    text/name 235..242 "Builtin"
+    text/dot 242..243 "."
+    text/name 243..251 "Equality"
+    space/newline 251..252 "\n"
+    text/keyword 252..256 "open"
+    space/whitespace 256..257 " "
+    text/keyword 257..263 "import"
+    space/whitespace 263..264 " "
+    text/name 264..268 "Agda"
+    text/dot 268..269 "."
+    text/name 269..276 "Builtin"
+    text/dot 276..277 "."
+    text/name 277..280 "Nat"
+    space/newline 280..281 "\n"
+    space/newline 281..282 "\n"
+    text/keyword 282..288 "record"
+    space/whitespace 288..289 " "
+    text/name 289..295 "Triple"
+    space/whitespace 295..296 " "
+    text/colon 296..297 ":"
+    space/whitespace 297..298 " "
+    text/name 298..301 "Set"
+    space/whitespace 301..302 " "
+    text/keyword 302..307 "where"
+    space/newline 307..308 "\n"
+    space/whitespace 308..310 "  "
+    text/keyword 310..321 "constructor"
+    space/whitespace 321..322 " "
+    text/name 322..323 "c"
+    space/newline 323..324 "\n"
+    space/whitespace 324..326 "  "
+    text/keyword 326..331 "field"
+    space/newline 331..332 "\n"
+    space/whitespace 332..336 "    "
+    text/name 336..337 "f"
+    space/whitespace 337..338 " "
+    text/name 338..339 "g"
+    space/whitespace 339..340 " "
+    text/name 340..341 "h"
+    space/whitespace 341..342 " "
+    text/colon 342..343 ":"
+    space/whitespace 343..344 " "
+    text/name 344..347 "Nat"
+    space/newline 347..348 "\n"
+    space/newline 348..349 "\n"
+    text/name 349..352 "sum"
+    space/whitespace 352..353 " "
+    text/colon 353..354 ":"
+    space/whitespace 354..355 " "
+    text/name 355..361 "Triple"
+    space/whitespace 361..362 " "
+    text/arrow 362..365 "\xe2\x86\x92"
+    space/whitespace 365..366 " "
+    text/name 366..369 "Nat"
+    space/newline 369..370 "\n"
+    text/name 370..373 "sum"
+    space/whitespace 373..374 " "
+    text/name 374..375 "t"
+    space/whitespace 375..376 " "
+    text/equals 376..377 "="
+    space/whitespace 377..378 " "
+    text/keyword 378..381 "let"
+    space/whitespace 381..382 " "
+    text/left_paren 382..383 "("
+    text/name 383..384 "c"
+    space/whitespace 384..385 " "
+    text/name 385..386 "x"
+    space/whitespace 386..387 " "
+    text/name 387..388 "y"
+    space/whitespace 388..389 " "
+    text/name 389..390 "z"
+    text/right_paren 390..391 ")"
+    space/whitespace 391..392 " "
+    text/equals 392..393 "="
+    space/whitespace 393..394 " "
+    text/name 394..395 "t"
+    space/whitespace 395..396 " "
+    text/keyword 396..398 "in"
+    space/whitespace 398..399 " "
+    text/name 399..400 "x"
+    space/whitespace 400..401 " "
+    text/name 401..402 "+"
+    space/whitespace 402..403 " "
+    text/name 403..404 "y"
+    space/whitespace 404..405 " "
+    text/name 405..406 "+"
+    space/whitespace 406..407 " "
+    text/name 407..408 "z"
+    space/newline 408..409 "\n"
+    space/newline 409..410 "\n"
+    text/name 410..424 "by-projections"
+    space/whitespace 424..425 " "
+    text/colon 425..426 ":"
+    space/whitespace 426..427 " "
+    text/left_paren 427..428 "("
+    text/name 428..429 "t"
+    space/whitespace 429..430 " "
+    text/colon 430..431 ":"
+    space/whitespace 431..432 " "
+    text/name 432..438 "Triple"
+    text/right_paren 438..439 ")"
+    space/whitespace 439..440 " "
+    text/arrow 440..443 "\xe2\x86\x92"
+    space/whitespace 443..444 " "
+    text/name 444..447 "sum"
+    space/whitespace 447..448 " "
+    text/name 448..449 "t"
+    space/whitespace 449..450 " "
+    text/name 450..453 "\xe2\x89\xa1"
+    space/whitespace 453..454 " "
+    text/name 454..460 "Triple"
+    text/dot 460..461 "."
+    text/name 461..462 "f"
+    space/whitespace 462..463 " "
+    text/name 463..464 "t"
+    space/whitespace 464..465 " "
+    text/name 465..466 "+"
+    space/whitespace 466..467 " "
+    text/name 467..473 "Triple"
+    text/dot 473..474 "."
+    text/name 474..475 "g"
+    space/whitespace 475..476 " "
+    text/name 476..477 "t"
+    space/whitespace 477..478 " "
+    text/name 478..479 "+"
+    space/whitespace 479..480 " "
+    text/name 480..486 "Triple"
+    text/dot 486..487 "."
+    text/name 487..488 "h"
+    space/whitespace 488..489 " "
+    text/name 489..490 "t"
+    space/newline 490..491 "\n"
+    text/name 491..505 "by-projections"
+    space/whitespace 505..506 " "
+    text/name 506..507 "t"
+    space/whitespace 507..508 " "
+    text/equals 508..509 "="
+    space/whitespace 509..510 " "
+    text/name 510..514 "refl"
+    space/newline 514..515 "\n"
+concrete
+  module_header
+    name/ident 77..123
+  open_import anchor 218..222
+    module/ident 230..251
+  open_import anchor 252..256
+    module/ident 264..280
+  record anchor 282..288
+    name 289..295
+    type/ident 298..301
+    record_body
+      record_constructor anchor 310..321
+        name 322..323
+      block field anchor 326..331
+        signature explicit anchor 336..337
+          name 336..337
+          name 338..339
+          name 340..341
+          type/ident 344..347
+  signature explicit anchor 349..352
+    name 349..352
+    type/arrow 355..369
+      domain/ident 355..361
+      codomain/ident 366..369
+  clause anchor 370..373
+    lhs/raw_app 370..375
+      argument/ident 370..373
+      argument/ident 374..375
+    rhs/let 378..408
+      clause anchor 382..383
+        lhs/paren 382..391
+          body/raw_app 383..390
+            argument/ident 383..384
+            argument/ident 385..386
+            argument/ident 387..388
+            argument/ident 389..390
+        rhs/ident 394..395
+      body/raw_app 399..408
+        argument/ident 399..400
+        argument/ident 401..402
+        argument/ident 403..404
+        argument/ident 405..406
+        argument/ident 407..408
+  signature explicit anchor 410..424
+    name 410..424
+    type/pi 427..490
+      binding explicit
+        name 428..429
+        type/ident 432..438
+      body/raw_app 444..490
+        argument/ident 444..447
+        argument/ident 448..449
+        argument/ident 450..453
+        argument/ident 454..462
+        argument/ident 463..464
+        argument/ident 465..466
+        argument/ident 467..475
+        argument/ident 476..477
+        argument/ident 478..479
+        argument/ident 480..488
+        argument/ident 489..490
+  clause anchor 491..505
+    lhs/raw_app 491..507
+      argument/ident 491..505
+      argument/ident 506..507
+    rhs/ident 510..514

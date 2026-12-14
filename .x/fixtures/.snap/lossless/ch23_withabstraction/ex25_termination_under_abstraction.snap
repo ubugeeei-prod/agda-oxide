@@ -1,0 +1,170 @@
+== features/ch23_withabstraction/ex25_termination_under_abstraction.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..583
+    comment/line_comment 0..40 "-- feature: with_abstraction/termination"
+    space/newline 40..41 "\n"
+    comment/line_comment 41..58 "-- expect: reject"
+    space/newline 58..59 "\n"
+    comment/line_comment 59..92 "-- agda-error: [TerminationIssue]"
+    space/newline 92..93 "\n"
+    comment/line_comment 93..166 "-- The termination checker sees the generated helper, which receives only"
+    space/newline 166..167 "\n"
+    comment/line_comment 167..244 "-- `n`; the call `fails [ n ]` is not seen as smaller than `fails [ suc n ]`."
+    space/newline 244..245 "\n"
+    comment/line_comment 245..319 "-- note: adapted from the Agda user manual (with-abstraction), MIT license"
+    space/newline 319..320 "\n"
+    text/keyword 320..326 "module"
+    space/whitespace 326..327 " "
+    text/name 327..347 "ch23_withabstraction"
+    text/dot 347..348 "."
+    text/name 348..382 "ex25_termination_under_abstraction"
+    space/whitespace 382..383 " "
+    text/keyword 383..388 "where"
+    space/newline 388..389 "\n"
+    space/newline 389..390 "\n"
+    text/keyword 390..394 "open"
+    space/whitespace 394..395 " "
+    text/keyword 395..401 "import"
+    space/whitespace 401..402 " "
+    text/name 402..406 "Agda"
+    text/dot 406..407 "."
+    text/name 407..414 "Builtin"
+    text/dot 414..415 "."
+    text/name 415..418 "Nat"
+    space/newline 418..419 "\n"
+    space/newline 419..420 "\n"
+    text/keyword 420..429 "postulate"
+    space/newline 429..430 "\n"
+    space/whitespace 430..432 "  "
+    text/name 432..442 "some-stuff"
+    space/whitespace 442..443 " "
+    text/colon 443..444 ":"
+    space/whitespace 444..445 " "
+    text/name 445..448 "Nat"
+    space/newline 448..449 "\n"
+    space/newline 449..450 "\n"
+    text/keyword 450..454 "data"
+    space/whitespace 454..455 " "
+    text/name 455..456 "D"
+    space/whitespace 456..457 " "
+    text/colon 457..458 ":"
+    space/whitespace 458..459 " "
+    text/name 459..462 "Set"
+    space/whitespace 462..463 " "
+    text/keyword 463..468 "where"
+    space/newline 468..469 "\n"
+    space/whitespace 469..471 "  "
+    text/name 471..474 "[_]"
+    space/whitespace 474..475 " "
+    text/colon 475..476 ":"
+    space/whitespace 476..477 " "
+    text/name 477..480 "Nat"
+    space/whitespace 480..481 " "
+    text/arrow 481..484 "\xe2\x86\x92"
+    space/whitespace 484..485 " "
+    text/name 485..486 "D"
+    space/newline 486..487 "\n"
+    space/newline 487..488 "\n"
+    text/name 488..493 "fails"
+    space/whitespace 493..494 " "
+    text/colon 494..495 ":"
+    space/whitespace 495..496 " "
+    text/name 496..497 "D"
+    space/whitespace 497..498 " "
+    text/arrow 498..501 "\xe2\x86\x92"
+    space/whitespace 501..502 " "
+    text/name 502..505 "Nat"
+    space/newline 505..506 "\n"
+    text/name 506..511 "fails"
+    space/whitespace 511..512 " "
+    text/name 512..513 "["
+    space/whitespace 513..514 " "
+    text/name 514..518 "zero"
+    space/whitespace 518..520 "  "
+    text/name 520..521 "]"
+    space/whitespace 521..522 " "
+    text/equals 522..523 "="
+    space/whitespace 523..524 " "
+    text/name 524..528 "zero"
+    space/newline 528..529 "\n"
+    text/name 529..534 "fails"
+    space/whitespace 534..535 " "
+    text/name 535..536 "["
+    space/whitespace 536..537 " "
+    text/name 537..540 "suc"
+    space/whitespace 540..541 " "
+    text/name 541..542 "n"
+    space/whitespace 542..543 " "
+    text/name 543..544 "]"
+    space/whitespace 544..545 " "
+    text/keyword 545..549 "with"
+    space/whitespace 549..550 " "
+    text/name 550..560 "some-stuff"
+    space/newline 560..561 "\n"
+    text/dot 561..562 "."
+    text/dot 562..563 "."
+    text/dot 563..564 "."
+    space/whitespace 564..565 " "
+    text/bar 565..566 "|"
+    space/whitespace 566..567 " "
+    text/underscore 567..568 "_"
+    space/whitespace 568..569 " "
+    text/equals 569..570 "="
+    space/whitespace 570..571 " "
+    text/name 571..576 "fails"
+    space/whitespace 576..577 " "
+    text/name 577..578 "["
+    space/whitespace 578..579 " "
+    text/name 579..580 "n"
+    space/whitespace 580..581 " "
+    text/name 581..582 "]"
+    space/newline 582..583 "\n"
+concrete
+  module_header
+    name/ident 327..382
+  open_import anchor 390..394
+    module/ident 402..418
+  block postulate anchor 420..429
+    signature explicit anchor 432..442
+      name 432..442
+      type/ident 445..448
+  data anchor 450..454
+    name 455..456
+    type/ident 459..462
+    constructors
+      signature explicit anchor 471..474
+        name 471..474
+        type/arrow 477..486
+          domain/ident 477..480
+          codomain/ident 485..486
+  signature explicit anchor 488..493
+    name 488..493
+    type/arrow 496..505
+      domain/ident 496..497
+      codomain/ident 502..505
+  clause anchor 506..511
+    lhs/raw_app 506..521
+      argument/ident 506..511
+      argument/ident 512..513
+      argument/ident 514..518
+      argument/ident 520..521
+    rhs/ident 524..528
+  clause anchor 529..534
+    lhs/raw_app 529..544
+      argument/ident 529..534
+      argument/ident 535..536
+      argument/ident 537..540
+      argument/ident 541..542
+      argument/ident 543..544
+    with
+      expression/ident 550..560
+  clause anchor 561..562
+    lhs/ellipsis 561..564
+    with_pattern/underscore 567..568
+    rhs/raw_app 571..582
+      argument/ident 571..576
+      argument/ident 577..578
+      argument/ident 579..580
+      argument/ident 581..582

@@ -1,0 +1,85 @@
+== features/ch26_termination_checking/ex22_type_level_loop.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..347
+    comment/line_comment 0..43 "-- feature: termination_checking/type_level"
+    space/newline 43..44 "\n"
+    comment/line_comment 44..61 "-- expect: reject"
+    space/newline 61..62 "\n"
+    comment/line_comment 62..95 "-- agda-error: [TerminationIssue]"
+    space/newline 95..96 "\n"
+    comment/line_comment 96..170 "-- Type-level definitions are checked too; a looping type family would let"
+    space/newline 170..171 "\n"
+    comment/line_comment 171..203 "-- type checking itself diverge."
+    space/newline 203..204 "\n"
+    text/keyword 204..210 "module"
+    space/whitespace 210..211 " "
+    text/name 211..236 "ch26_termination_checking"
+    text/dot 236..237 "."
+    text/name 237..257 "ex22_type_level_loop"
+    space/whitespace 257..258 " "
+    text/keyword 258..263 "where"
+    space/newline 263..264 "\n"
+    space/newline 264..265 "\n"
+    text/keyword 265..269 "open"
+    space/whitespace 269..270 " "
+    text/keyword 270..276 "import"
+    space/whitespace 276..277 " "
+    text/name 277..281 "Agda"
+    text/dot 281..282 "."
+    text/name 282..289 "Builtin"
+    text/dot 289..290 "."
+    text/name 290..293 "Nat"
+    space/newline 293..294 "\n"
+    space/newline 294..295 "\n"
+    text/name 295..300 "Tower"
+    space/whitespace 300..301 " "
+    text/colon 301..302 ":"
+    space/whitespace 302..303 " "
+    text/name 303..306 "Nat"
+    space/whitespace 306..307 " "
+    text/arrow 307..310 "\xe2\x86\x92"
+    space/whitespace 310..311 " "
+    text/name 311..314 "Set"
+    space/newline 314..315 "\n"
+    text/name 315..320 "Tower"
+    space/whitespace 320..321 " "
+    text/name 321..322 "n"
+    space/whitespace 322..323 " "
+    text/equals 323..324 "="
+    space/whitespace 324..325 " "
+    text/name 325..330 "Tower"
+    space/whitespace 330..331 " "
+    text/left_paren 331..332 "("
+    text/name 332..335 "suc"
+    space/whitespace 335..336 " "
+    text/name 336..337 "n"
+    text/right_paren 337..338 ")"
+    space/whitespace 338..339 " "
+    text/arrow 339..342 "\xe2\x86\x92"
+    space/whitespace 342..343 " "
+    text/name 343..346 "Nat"
+    space/newline 346..347 "\n"
+concrete
+  module_header
+    name/ident 211..257
+  open_import anchor 265..269
+    module/ident 277..293
+  signature explicit anchor 295..300
+    name 295..300
+    type/arrow 303..314
+      domain/ident 303..306
+      codomain/ident 311..314
+  clause anchor 315..320
+    lhs/raw_app 315..322
+      argument/ident 315..320
+      argument/ident 321..322
+    rhs/arrow 325..346
+      domain/raw_app 325..338
+        argument/ident 325..330
+        argument/paren 331..338
+          body/raw_app 332..337
+            argument/ident 332..335
+            argument/ident 336..337
+      codomain/ident 343..346

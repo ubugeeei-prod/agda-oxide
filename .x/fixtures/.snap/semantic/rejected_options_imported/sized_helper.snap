@@ -1,0 +1,4 @@
+== rejected/options/imported/sized_helper.agda
+exit 0
+agx-ir hir v2
+module imported.sized_helper [bytes=66, own=0, checked=0]

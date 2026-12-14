@@ -1,0 +1,3 @@
+== features/ch26_termination_checking/ex20_local_helper_loop.agda
+exit 1
+features/ch26_termination_checking/ex20_local_helper_loop.agda:12:1: typing: termination checking failed for outer: a recursive call does not decrease any argument

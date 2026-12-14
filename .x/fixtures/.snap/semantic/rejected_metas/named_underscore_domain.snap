@@ -1,0 +1,3 @@
+== rejected/metas/named_underscore_domain.agda
+exit 1
+rejected/metas/named_underscore_domain.agda:10:10: typing: unsolved metavariable: this implicit argument cannot be inferred

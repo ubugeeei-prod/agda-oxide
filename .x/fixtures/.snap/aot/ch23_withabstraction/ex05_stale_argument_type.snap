@@ -1,0 +1,3 @@
+== features/ch23_withabstraction/ex05_stale_argument_type.agda
+exit 1
+features/ch23_withabstraction/ex05_stale_argument_type.agda:19:17: typing: w ≡ 0 !=< f n ≡ 0

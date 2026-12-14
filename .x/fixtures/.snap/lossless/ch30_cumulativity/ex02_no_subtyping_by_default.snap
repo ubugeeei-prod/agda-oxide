@@ -1,0 +1,56 @@
+== features/ch30_cumulativity/ex02_no_subtyping_by_default.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..266
+    comment/line_comment 0..31 "-- feature: cumulativity/basics"
+    space/newline 31..32 "\n"
+    comment/line_comment 32..49 "-- expect: reject"
+    space/newline 49..50 "\n"
+    comment/line_comment 50..78 "-- agda-error: Set != Set\xe2\x82\x81"
+    space/newline 78..79 "\n"
+    comment/line_comment 79..147 "-- Without the option, `Nat : Set` does not also have type `Set\xe2\x82\x81`."
+    space/newline 147..148 "\n"
+    text/keyword 148..154 "module"
+    space/whitespace 154..155 " "
+    text/name 155..172 "ch30_cumulativity"
+    text/dot 172..173 "."
+    text/name 173..201 "ex02_no_subtyping_by_default"
+    space/whitespace 201..202 " "
+    text/keyword 202..207 "where"
+    space/newline 207..208 "\n"
+    space/newline 208..209 "\n"
+    text/keyword 209..213 "open"
+    space/whitespace 213..214 " "
+    text/keyword 214..220 "import"
+    space/whitespace 220..221 " "
+    text/name 221..225 "Agda"
+    text/dot 225..226 "."
+    text/name 226..233 "Builtin"
+    text/dot 233..234 "."
+    text/name 234..237 "Nat"
+    space/newline 237..238 "\n"
+    space/newline 238..239 "\n"
+    text/name 239..244 "large"
+    space/whitespace 244..245 " "
+    text/colon 245..246 ":"
+    space/whitespace 246..247 " "
+    text/name 247..253 "Set\xe2\x82\x81"
+    space/newline 253..254 "\n"
+    text/name 254..259 "large"
+    space/whitespace 259..260 " "
+    text/equals 260..261 "="
+    space/whitespace 261..262 " "
+    text/name 262..265 "Nat"
+    space/newline 265..266 "\n"
+concrete
+  module_header
+    name/ident 155..201
+  open_import anchor 209..213
+    module/ident 221..237
+  signature explicit anchor 239..244
+    name 239..244
+    type/ident 247..253
+  clause anchor 254..259
+    lhs/ident 254..259
+    rhs/ident 262..265

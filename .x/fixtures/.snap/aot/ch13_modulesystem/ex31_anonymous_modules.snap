@@ -1,0 +1,3 @@
+== features/ch13_modulesystem/ex31_anonymous_modules.agda
+exit 1
+features/ch13_modulesystem/ex31_anonymous_modules.agda:1:1: native: expected a top-level main

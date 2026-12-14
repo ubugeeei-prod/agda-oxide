@@ -1,0 +1,3 @@
+== features/ch28_universe_levels/ex03_russell_universe.agda
+exit 1
+features/ch28_universe_levels/ex03_russell_universe.agda:9:9: typing: this constructor does not fit in the universe of its datatype

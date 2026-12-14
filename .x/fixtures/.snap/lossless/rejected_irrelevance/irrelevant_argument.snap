@@ -1,0 +1,94 @@
+== rejected/irrelevance/irrelevant_argument.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..202
+    comment/line_comment 0..69 "-- Pinned Agda 2.8.0 rejects this module with [VariableIsIrrelevant]."
+    space/newline 69..70 "\n"
+    space/newline 70..71 "\n"
+    text/keyword 71..77 "module"
+    space/whitespace 77..78 " "
+    text/name 78..97 "irrelevant_argument"
+    space/whitespace 97..98 " "
+    text/keyword 98..103 "where"
+    space/newline 103..104 "\n"
+    space/newline 104..105 "\n"
+    text/keyword 105..109 "open"
+    space/whitespace 109..110 " "
+    text/keyword 110..116 "import"
+    space/whitespace 116..117 " "
+    text/name 117..121 "Agda"
+    text/dot 121..122 "."
+    text/name 122..129 "Builtin"
+    text/dot 129..130 "."
+    text/name 130..133 "Nat"
+    space/newline 133..134 "\n"
+    space/newline 134..135 "\n"
+    text/name 135..139 "need"
+    space/whitespace 139..140 " "
+    text/colon 140..141 ":"
+    space/whitespace 141..142 " "
+    text/name 142..145 "Nat"
+    space/whitespace 145..146 " "
+    text/arrow 146..149 "\xe2\x86\x92"
+    space/whitespace 149..150 " "
+    text/name 150..153 "Nat"
+    space/newline 153..154 "\n"
+    text/name 154..158 "need"
+    space/whitespace 158..159 " "
+    text/name 159..160 "n"
+    space/whitespace 160..161 " "
+    text/equals 161..162 "="
+    space/whitespace 162..163 " "
+    text/name 163..164 "n"
+    space/newline 164..165 "\n"
+    space/newline 165..166 "\n"
+    text/name 166..170 "pass"
+    space/whitespace 170..171 " "
+    text/colon 171..172 ":"
+    space/whitespace 172..173 " "
+    text/dot 173..174 "."
+    text/name 174..177 "Nat"
+    space/whitespace 177..178 " "
+    text/arrow 178..181 "\xe2\x86\x92"
+    space/whitespace 181..182 " "
+    text/name 182..185 "Nat"
+    space/newline 185..186 "\n"
+    text/name 186..190 "pass"
+    space/whitespace 190..191 " "
+    text/name 191..192 "n"
+    space/whitespace 192..193 " "
+    text/equals 193..194 "="
+    space/whitespace 194..195 " "
+    text/name 195..199 "need"
+    space/whitespace 199..200 " "
+    text/name 200..201 "n"
+    space/newline 201..202 "\n"
+concrete
+  module_header
+    name/ident 78..97
+  open_import anchor 105..109
+    module/ident 117..133
+  signature explicit anchor 135..139
+    name 135..139
+    type/arrow 142..153
+      domain/ident 142..145
+      codomain/ident 150..153
+  clause anchor 154..158
+    lhs/raw_app 154..160
+      argument/ident 154..158
+      argument/ident 159..160
+    rhs/ident 163..164
+  signature explicit anchor 166..170
+    name 166..170
+    type/arrow 173..185
+      domain/dot 173..177
+        body/ident 174..177
+      codomain/ident 182..185
+  clause anchor 186..190
+    lhs/raw_app 186..192
+      argument/ident 186..190
+      argument/ident 191..192
+    rhs/raw_app 195..201
+      argument/ident 195..199
+      argument/ident 200..201

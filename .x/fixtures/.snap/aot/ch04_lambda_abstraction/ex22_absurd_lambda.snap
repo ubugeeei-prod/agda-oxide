@@ -1,0 +1,3 @@
+== features/ch04_lambda_abstraction/ex22_absurd_lambda.agda
+exit 1
+features/ch04_lambda_abstraction/ex22_absurd_lambda.agda:1:1: native: expected a top-level main

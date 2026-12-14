@@ -1,0 +1,35 @@
+== features/ch50_foreign_function_interface/ex01_foreign_ghc_code.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..567
+    comment/line_comment 0..53 "-- feature: foreign-function-interface/foreign-pragma"
+    space/newline 53..54 "\n"
+    comment/line_comment 54..71 "-- expect: accept"
+    space/newline 71..72 "\n"
+    comment/line_comment 72..156 "-- note: adapted from the Agda user manual (foreign-function-interface), MIT license"
+    space/newline 156..157 "\n"
+    text/keyword 157..163 "module"
+    space/whitespace 163..164 " "
+    text/name 164..195 "ch50_foreign_function_interface"
+    text/dot 195..196 "."
+    text/name 196..217 "ex01_foreign_ghc_code"
+    space/whitespace 217..218 " "
+    text/keyword 218..223 "where"
+    space/newline 223..224 "\n"
+    space/newline 224..225 "\n"
+    comment/line_comment 225..298 "-- A FOREIGN pragma attaches backend code to the current module. The type"
+    space/newline 298..299 "\n"
+    comment/line_comment 299..373 "-- checker stores the text, and the GHC backend copies it into the output."
+    space/newline 373..374 "\n"
+    space/newline 374..375 "\n"
+    comment/pragma 375..412 "{-# FOREIGN GHC import Data.Maybe #-}"
+    space/newline 412..413 "\n"
+    space/newline 413..414 "\n"
+    comment/pragma 414..566 "{-# FOREIGN GHC\n  data Beads = End | Bead Beads\n\n  countBeads :: Beads -> Integer\n  countBeads End      = 0\n  countBeads (Bead b) = 1 + countBeads b\n#-}"
+    space/newline 566..567 "\n"
+concrete
+  module_header
+    name/ident 164..217
+  pragma anchor 375..412
+  pragma anchor 414..566

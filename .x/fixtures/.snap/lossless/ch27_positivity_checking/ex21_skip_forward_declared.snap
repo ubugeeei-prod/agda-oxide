@@ -1,0 +1,116 @@
+== features/ch27_positivity_checking/ex21_skip_forward_declared.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..489
+    comment/line_comment 0..58 "-- feature: positivity_checking/no_positivity_check_pragma"
+    space/newline 58..59 "\n"
+    comment/line_comment 59..76 "-- expect: accept"
+    space/newline 76..77 "\n"
+    comment/line_comment 77..146 "-- In a block of forward declarations, the pragma may precede any one"
+    space/newline 146..147 "\n"
+    comment/line_comment 147..211 "-- declaration or definition of a data/record type in the block."
+    space/newline 211..212 "\n"
+    comment/line_comment 212..289 "-- note: adapted from the Agda user manual (positivity-checking), MIT license"
+    space/newline 289..290 "\n"
+    text/keyword 290..296 "module"
+    space/whitespace 296..297 " "
+    text/name 297..321 "ch27_positivity_checking"
+    text/dot 321..322 "."
+    text/name 322..348 "ex21_skip_forward_declared"
+    space/whitespace 348..349 " "
+    text/keyword 349..354 "where"
+    space/newline 354..355 "\n"
+    space/newline 355..356 "\n"
+    text/keyword 356..362 "record"
+    space/whitespace 362..363 " "
+    text/name 363..364 "U"
+    space/whitespace 364..365 " "
+    text/colon 365..366 ":"
+    space/whitespace 366..367 " "
+    text/name 367..370 "Set"
+    space/newline 370..371 "\n"
+    text/keyword 371..375 "data"
+    space/whitespace 375..376 " "
+    text/name 376..377 "D"
+    space/whitespace 377..380 "   "
+    text/colon 380..381 ":"
+    space/whitespace 381..382 " "
+    text/name 382..385 "Set"
+    space/newline 385..386 "\n"
+    space/newline 386..387 "\n"
+    text/keyword 387..393 "record"
+    space/whitespace 393..394 " "
+    text/name 394..395 "U"
+    space/whitespace 395..396 " "
+    text/keyword 396..401 "where"
+    space/newline 401..402 "\n"
+    space/whitespace 402..404 "  "
+    text/keyword 404..409 "field"
+    space/whitespace 409..410 " "
+    text/name 410..412 "ap"
+    space/whitespace 412..413 " "
+    text/colon 413..414 ":"
+    space/whitespace 414..415 " "
+    text/name 415..416 "U"
+    space/whitespace 416..417 " "
+    text/arrow 417..420 "\xe2\x86\x92"
+    space/whitespace 420..421 " "
+    text/name 421..422 "U"
+    space/newline 422..423 "\n"
+    space/newline 423..424 "\n"
+    comment/pragma 424..451 "{-# NO_POSITIVITY_CHECK #-}"
+    space/newline 451..452 "\n"
+    text/keyword 452..456 "data"
+    space/whitespace 456..457 " "
+    text/name 457..458 "D"
+    space/whitespace 458..459 " "
+    text/keyword 459..464 "where"
+    space/newline 464..465 "\n"
+    space/whitespace 465..467 "  "
+    text/name 467..470 "lam"
+    space/whitespace 470..471 " "
+    text/colon 471..472 ":"
+    space/whitespace 472..473 " "
+    text/left_paren 473..474 "("
+    text/name 474..475 "D"
+    space/whitespace 475..476 " "
+    text/arrow 476..479 "\xe2\x86\x92"
+    space/whitespace 479..480 " "
+    text/name 480..481 "D"
+    text/right_paren 481..482 ")"
+    space/whitespace 482..483 " "
+    text/arrow 483..486 "\xe2\x86\x92"
+    space/whitespace 486..487 " "
+    text/name 487..488 "D"
+    space/newline 488..489 "\n"
+concrete
+  module_header
+    name/ident 297..348
+  record anchor 356..362
+    name 363..364
+    type/ident 367..370
+  data anchor 371..375
+    name 376..377
+    type/ident 382..385
+  record anchor 387..393
+    name 394..395
+    record_body
+      block field anchor 404..409
+        signature explicit anchor 410..412
+          name 410..412
+          type/arrow 415..422
+            domain/ident 415..416
+            codomain/ident 421..422
+  pragma anchor 424..451
+  data anchor 452..456
+    name 457..458
+    constructors
+      signature explicit anchor 467..470
+        name 467..470
+        type/arrow 473..488
+          domain/paren 473..482
+            body/arrow 474..481
+              domain/ident 474..475
+              codomain/ident 480..481
+          codomain/ident 487..488

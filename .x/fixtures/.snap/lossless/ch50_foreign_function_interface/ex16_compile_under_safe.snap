@@ -1,0 +1,63 @@
+== features/ch50_foreign_function_interface/ex16_compile_under_safe.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..409
+    comment/pragma 0..22 "{-# OPTIONS --safe #-}"
+    space/newline 22..23 "\n"
+    comment/line_comment 23..66 "-- feature: foreign-function-interface/safe"
+    space/newline 66..67 "\n"
+    comment/line_comment 67..84 "-- expect: reject"
+    space/newline 84..85 "\n"
+    comment/line_comment 85..140 "-- agda-error: COMPILE pragma not allowed in safe mode."
+    space/newline 140..141 "\n"
+    text/keyword 141..147 "module"
+    space/whitespace 147..148 " "
+    text/name 148..179 "ch50_foreign_function_interface"
+    text/dot 179..180 "."
+    text/name 180..203 "ex16_compile_under_safe"
+    space/whitespace 203..204 " "
+    text/keyword 204..209 "where"
+    space/newline 209..210 "\n"
+    space/newline 210..211 "\n"
+    comment/line_comment 211..279 "-- A COMPILE pragma can make compiled code disagree with the checked"
+    space/newline 279..280 "\n"
+    comment/line_comment 280..317 "-- definitions, so --safe forbids it."
+    space/newline 317..318 "\n"
+    space/newline 318..319 "\n"
+    text/keyword 319..323 "data"
+    space/whitespace 323..324 " "
+    text/name 324..327 "Bit"
+    space/whitespace 327..328 " "
+    text/colon 328..329 ":"
+    space/whitespace 329..330 " "
+    text/name 330..333 "Set"
+    space/whitespace 333..334 " "
+    text/keyword 334..339 "where"
+    space/newline 339..340 "\n"
+    space/whitespace 340..342 "  "
+    text/name 342..346 "zero"
+    space/whitespace 346..347 " "
+    text/name 347..350 "one"
+    space/whitespace 350..351 " "
+    text/colon 351..352 ":"
+    space/whitespace 352..353 " "
+    text/name 353..356 "Bit"
+    space/newline 356..357 "\n"
+    space/newline 357..358 "\n"
+    comment/pragma 358..408 "{-# COMPILE GHC Bit = data Bool (False | True) #-}"
+    space/newline 408..409 "\n"
+concrete
+  preamble
+    pragma anchor 0..22
+  module_header
+    name/ident 148..203
+  data anchor 319..323
+    name 324..327
+    type/ident 330..333
+    constructors
+      signature explicit anchor 342..346
+        name 342..346
+        name 347..350
+        type/ident 353..356
+  pragma anchor 358..408

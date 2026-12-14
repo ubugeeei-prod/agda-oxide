@@ -1,0 +1,144 @@
+== features/ch13_modulesystem/ex38_directives_on_opening_imports.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..579
+    comment/line_comment 0..55 "-- feature: module_system/splitting_programs_over_files"
+    space/newline 55..56 "\n"
+    comment/line_comment 56..73 "-- expect: accept"
+    space/newline 73..74 "\n"
+    text/keyword 74..80 "module"
+    space/whitespace 80..81 " "
+    text/name 81..98 "ch13_modulesystem"
+    text/dot 98..99 "."
+    text/name 99..133 "ex38_directives_on_opening_imports"
+    space/whitespace 133..134 " "
+    text/keyword 134..139 "where"
+    space/newline 139..140 "\n"
+    space/newline 140..141 "\n"
+    comment/line_comment 141..213 "-- Modifiers on `open import` apply to the `open`, not the `import`: the"
+    space/newline 213..214 "\n"
+    comment/line_comment 214..278 "-- qualified name of an unselected definition remains available."
+    space/newline 278..279 "\n"
+    space/newline 279..280 "\n"
+    text/keyword 280..284 "open"
+    space/whitespace 284..285 " "
+    text/keyword 285..291 "import"
+    space/whitespace 291..292 " "
+    text/name 292..309 "ch13_modulesystem"
+    text/dot 309..310 "."
+    text/name 310..335 "ex33_exported_definitions"
+    space/whitespace 335..336 " "
+    text/keyword 336..341 "using"
+    space/whitespace 341..342 " "
+    text/left_paren 342..343 "("
+    text/name 343..349 "answer"
+    text/right_paren 349..350 ")"
+    space/whitespace 350..351 " "
+    text/keyword 351..359 "renaming"
+    space/whitespace 359..360 " "
+    text/left_paren 360..361 "("
+    text/name 361..367 "double"
+    space/whitespace 367..368 " "
+    text/name 368..370 "to"
+    space/whitespace 370..371 " "
+    text/name 371..376 "twice"
+    text/right_paren 376..377 ")"
+    space/newline 377..378 "\n"
+    space/newline 378..379 "\n"
+    text/keyword 379..383 "open"
+    space/whitespace 383..384 " "
+    text/keyword 384..390 "import"
+    space/whitespace 390..391 " "
+    text/name 391..395 "Agda"
+    text/dot 395..396 "."
+    text/name 396..403 "Builtin"
+    text/dot 403..404 "."
+    text/name 404..407 "Nat"
+    space/newline 407..408 "\n"
+    text/keyword 408..412 "open"
+    space/whitespace 412..413 " "
+    text/keyword 413..419 "import"
+    space/whitespace 419..420 " "
+    text/name 420..424 "Agda"
+    text/dot 424..425 "."
+    text/name 425..432 "Builtin"
+    text/dot 432..433 "."
+    text/name 433..441 "Equality"
+    space/newline 441..442 "\n"
+    space/newline 442..443 "\n"
+    text/name 443..451 "selected"
+    space/whitespace 451..452 " "
+    text/colon 452..453 ":"
+    space/whitespace 453..454 " "
+    text/name 454..459 "twice"
+    space/whitespace 459..460 " "
+    text/name 460..466 "answer"
+    space/whitespace 466..467 " "
+    text/name 467..470 "\xe2\x89\xa1"
+    space/whitespace 470..471 " "
+    text/decimal 471..473 "84"
+    space/newline 473..474 "\n"
+    text/name 474..482 "selected"
+    space/whitespace 482..483 " "
+    text/equals 483..484 "="
+    space/whitespace 484..485 " "
+    text/name 485..489 "refl"
+    space/newline 489..490 "\n"
+    space/newline 490..491 "\n"
+    text/name 491..500 "qualified"
+    space/whitespace 500..501 " "
+    text/colon 501..502 ":"
+    space/whitespace 502..503 " "
+    text/name 503..520 "ch13_modulesystem"
+    text/dot 520..521 "."
+    text/name 521..546 "ex33_exported_definitions"
+    text/dot 546..547 "."
+    text/name 547..553 "double"
+    space/whitespace 553..554 " "
+    text/decimal 554..555 "1"
+    space/whitespace 555..556 " "
+    text/name 556..559 "\xe2\x89\xa1"
+    space/whitespace 559..560 " "
+    text/decimal 560..561 "2"
+    space/newline 561..562 "\n"
+    text/name 562..571 "qualified"
+    space/whitespace 571..572 " "
+    text/equals 572..573 "="
+    space/whitespace 573..574 " "
+    text/name 574..578 "refl"
+    space/newline 578..579 "\n"
+concrete
+  module_header
+    name/ident 81..133
+  open_import anchor 280..284
+    module/ident 292..335
+    using
+      name 343..349
+    renaming
+      from 361..367
+      to 371..376
+  open_import anchor 379..383
+    module/ident 391..407
+  open_import anchor 408..412
+    module/ident 420..441
+  signature explicit anchor 443..451
+    name 443..451
+    type/raw_app 454..473
+      argument/ident 454..459
+      argument/ident 460..466
+      argument/ident 467..470
+      argument/literal 471..473
+  clause anchor 474..482
+    lhs/ident 474..482
+    rhs/ident 485..489
+  signature explicit anchor 491..500
+    name 491..500
+    type/raw_app 503..561
+      argument/ident 503..553
+      argument/literal 554..555
+      argument/ident 556..559
+      argument/literal 560..561
+  clause anchor 562..571
+    lhs/ident 562..571
+    rhs/ident 574..578

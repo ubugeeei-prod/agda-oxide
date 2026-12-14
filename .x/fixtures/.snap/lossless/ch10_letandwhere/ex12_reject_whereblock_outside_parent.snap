@@ -1,0 +1,137 @@
+== features/ch10_letandwhere/ex12_reject_whereblock_outside_parent.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..409
+    comment/line_comment 0..55 "-- feature: letandwhere/scope of the local declarations"
+    space/newline 55..56 "\n"
+    comment/line_comment 56..73 "-- expect: reject"
+    space/newline 73..74 "\n"
+    comment/line_comment 74..102 "-- agda-error: Not in scope:"
+    space/newline 102..103 "\n"
+    text/keyword 103..109 "module"
+    space/whitespace 109..110 " "
+    text/name 110..126 "ch10_letandwhere"
+    text/dot 126..127 "."
+    text/name 127..164 "ex12_reject_whereblock_outside_parent"
+    space/whitespace 164..165 " "
+    text/keyword 165..170 "where"
+    space/newline 170..171 "\n"
+    space/newline 171..172 "\n"
+    comment/line_comment 172..244 "-- Definitions in an anonymous where-block are not visible outside their"
+    space/newline 244..245 "\n"
+    comment/line_comment 245..262 "-- parent clause."
+    space/newline 262..263 "\n"
+    space/newline 263..264 "\n"
+    text/keyword 264..268 "open"
+    space/whitespace 268..269 " "
+    text/keyword 269..275 "import"
+    space/whitespace 275..276 " "
+    text/name 276..280 "Agda"
+    text/dot 280..281 "."
+    text/name 281..288 "Builtin"
+    text/dot 288..289 "."
+    text/name 289..292 "Nat"
+    space/newline 292..293 "\n"
+    space/newline 293..294 "\n"
+    text/name 294..300 "double"
+    space/whitespace 300..301 " "
+    text/colon 301..302 ":"
+    space/whitespace 302..303 " "
+    text/name 303..306 "Nat"
+    space/whitespace 306..307 " "
+    text/arrow 307..310 "\xe2\x86\x92"
+    space/whitespace 310..311 " "
+    text/name 311..314 "Nat"
+    space/newline 314..315 "\n"
+    text/name 315..321 "double"
+    space/whitespace 321..322 " "
+    text/name 322..323 "n"
+    space/whitespace 323..324 " "
+    text/equals 324..325 "="
+    space/whitespace 325..326 " "
+    text/name 326..331 "twice"
+    space/whitespace 331..332 " "
+    text/name 332..333 "n"
+    space/newline 333..334 "\n"
+    space/whitespace 334..336 "  "
+    text/keyword 336..341 "where"
+    space/newline 341..342 "\n"
+    space/whitespace 342..344 "  "
+    text/name 344..349 "twice"
+    space/whitespace 349..350 " "
+    text/colon 350..351 ":"
+    space/whitespace 351..352 " "
+    text/name 352..355 "Nat"
+    space/whitespace 355..356 " "
+    text/arrow 356..359 "\xe2\x86\x92"
+    space/whitespace 359..360 " "
+    text/name 360..363 "Nat"
+    space/newline 363..364 "\n"
+    space/whitespace 364..366 "  "
+    text/name 366..371 "twice"
+    space/whitespace 371..372 " "
+    text/name 372..373 "m"
+    space/whitespace 373..374 " "
+    text/equals 374..375 "="
+    space/whitespace 375..376 " "
+    text/name 376..377 "m"
+    space/whitespace 377..378 " "
+    text/name 378..379 "+"
+    space/whitespace 379..380 " "
+    text/name 380..381 "m"
+    space/newline 381..382 "\n"
+    space/newline 382..383 "\n"
+    text/name 383..387 "four"
+    space/whitespace 387..388 " "
+    text/colon 388..389 ":"
+    space/whitespace 389..390 " "
+    text/name 390..393 "Nat"
+    space/newline 393..394 "\n"
+    text/name 394..398 "four"
+    space/whitespace 398..399 " "
+    text/equals 399..400 "="
+    space/whitespace 400..401 " "
+    text/name 401..406 "twice"
+    space/whitespace 406..407 " "
+    text/decimal 407..408 "2"
+    space/newline 408..409 "\n"
+concrete
+  module_header
+    name/ident 110..164
+  open_import anchor 264..268
+    module/ident 276..292
+  signature explicit anchor 294..300
+    name 294..300
+    type/arrow 303..314
+      domain/ident 303..306
+      codomain/ident 311..314
+  clause anchor 315..321
+    lhs/raw_app 315..323
+      argument/ident 315..321
+      argument/ident 322..323
+    rhs/raw_app 326..333
+      argument/ident 326..331
+      argument/ident 332..333
+    where
+      signature explicit anchor 344..349
+        name 344..349
+        type/arrow 352..363
+          domain/ident 352..355
+          codomain/ident 360..363
+      clause anchor 366..371
+        lhs/raw_app 366..373
+          argument/ident 366..371
+          argument/ident 372..373
+        rhs/raw_app 376..381
+          argument/ident 376..377
+          argument/ident 378..379
+          argument/ident 380..381
+  signature explicit anchor 383..387
+    name 383..387
+    type/ident 390..393
+  clause anchor 394..398
+    lhs/ident 394..398
+    rhs/raw_app 401..408
+      argument/ident 401..406
+      argument/literal 407..408

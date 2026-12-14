@@ -1,0 +1,3 @@
+== rejected/declarations/nonassoc_chain.agda
+exit 1
+rejected/declarations/nonassoc_chain.agda:14:11: typing: could not parse this operator application

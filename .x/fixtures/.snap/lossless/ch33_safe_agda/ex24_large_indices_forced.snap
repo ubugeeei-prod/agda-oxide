@@ -1,0 +1,55 @@
+== features/ch33_safe_agda/ex24_large_indices_forced.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..359
+    comment/pragma 0..66 "{-# OPTIONS --safe --large-indices --forced-argument-recursion #-}"
+    space/newline 66..67 "\n"
+    comment/line_comment 67..102 "-- feature: safe_agda/large_indices"
+    space/newline 102..103 "\n"
+    comment/line_comment 103..120 "-- expect: reject"
+    space/newline 120..121 "\n"
+    comment/line_comment 121..183 "-- agda-error: --large-indices and --forced-argument-recursion"
+    space/newline 183..184 "\n"
+    comment/line_comment 184..250 "-- --large-indices with --forced-argument-recursion is known to be"
+    space/newline 250..251 "\n"
+    comment/line_comment 251..267 "-- inconsistent."
+    space/newline 267..268 "\n"
+    text/keyword 268..274 "module"
+    space/whitespace 274..275 " "
+    text/name 275..289 "ch33_safe_agda"
+    text/dot 289..290 "."
+    text/name 290..315 "ex24_large_indices_forced"
+    space/whitespace 315..316 " "
+    text/keyword 316..321 "where"
+    space/newline 321..322 "\n"
+    space/newline 322..323 "\n"
+    text/keyword 323..327 "data"
+    space/whitespace 327..328 " "
+    text/name 328..332 "Unit"
+    space/whitespace 332..333 " "
+    text/colon 333..334 ":"
+    space/whitespace 334..335 " "
+    text/name 335..338 "Set"
+    space/whitespace 338..339 " "
+    text/keyword 339..344 "where"
+    space/newline 344..345 "\n"
+    space/whitespace 345..347 "  "
+    text/name 347..351 "unit"
+    space/whitespace 351..352 " "
+    text/colon 352..353 ":"
+    space/whitespace 353..354 " "
+    text/name 354..358 "Unit"
+    space/newline 358..359 "\n"
+concrete
+  preamble
+    pragma anchor 0..66
+  module_header
+    name/ident 275..315
+  data anchor 323..327
+    name 328..332
+    type/ident 335..338
+    constructors
+      signature explicit anchor 347..351
+        name 347..351
+        type/ident 354..358

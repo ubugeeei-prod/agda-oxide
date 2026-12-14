@@ -1,0 +1,199 @@
+== features/ch26_termination_checking/ex23_recursion_under_withclause.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..443
+    comment/line_comment 0..47 "-- feature: termination_checking/with_functions"
+    space/newline 47..48 "\n"
+    comment/line_comment 48..65 "-- expect: accept"
+    space/newline 65..66 "\n"
+    comment/line_comment 66..141 "-- Recursion inside a with-clause is checked against the original patterns."
+    space/newline 141..142 "\n"
+    text/keyword 142..148 "module"
+    space/whitespace 148..149 " "
+    text/name 149..174 "ch26_termination_checking"
+    text/dot 174..175 "."
+    text/name 175..206 "ex23_recursion_under_withclause"
+    space/whitespace 206..207 " "
+    text/keyword 207..212 "where"
+    space/newline 212..213 "\n"
+    space/newline 213..214 "\n"
+    text/keyword 214..218 "open"
+    space/whitespace 218..219 " "
+    text/keyword 219..225 "import"
+    space/whitespace 225..226 " "
+    text/name 226..230 "Agda"
+    text/dot 230..231 "."
+    text/name 231..238 "Builtin"
+    text/dot 238..239 "."
+    text/name 239..243 "Bool"
+    space/newline 243..244 "\n"
+    text/keyword 244..248 "open"
+    space/whitespace 248..249 " "
+    text/keyword 249..255 "import"
+    space/whitespace 255..256 " "
+    text/name 256..260 "Agda"
+    text/dot 260..261 "."
+    text/name 261..268 "Builtin"
+    text/dot 268..269 "."
+    text/name 269..273 "List"
+    space/newline 273..274 "\n"
+    space/newline 274..275 "\n"
+    text/name 275..281 "filter"
+    space/whitespace 281..282 " "
+    text/colon 282..283 ":"
+    space/whitespace 283..284 " "
+    text/left_brace 284..285 "{"
+    text/name 285..286 "A"
+    space/whitespace 286..287 " "
+    text/colon 287..288 ":"
+    space/whitespace 288..289 " "
+    text/name 289..292 "Set"
+    text/right_brace 292..293 "}"
+    space/whitespace 293..294 " "
+    text/arrow 294..297 "\xe2\x86\x92"
+    space/whitespace 297..298 " "
+    text/left_paren 298..299 "("
+    text/name 299..300 "A"
+    space/whitespace 300..301 " "
+    text/arrow 301..304 "\xe2\x86\x92"
+    space/whitespace 304..305 " "
+    text/name 305..309 "Bool"
+    text/right_paren 309..310 ")"
+    space/whitespace 310..311 " "
+    text/arrow 311..314 "\xe2\x86\x92"
+    space/whitespace 314..315 " "
+    text/name 315..319 "List"
+    space/whitespace 319..320 " "
+    text/name 320..321 "A"
+    space/whitespace 321..322 " "
+    text/arrow 322..325 "\xe2\x86\x92"
+    space/whitespace 325..326 " "
+    text/name 326..330 "List"
+    space/whitespace 330..331 " "
+    text/name 331..332 "A"
+    space/newline 332..333 "\n"
+    text/name 333..339 "filter"
+    space/whitespace 339..340 " "
+    text/name 340..341 "p"
+    space/whitespace 341..342 " "
+    text/name 342..344 "[]"
+    space/whitespace 344..351 "       "
+    text/equals 351..352 "="
+    space/whitespace 352..353 " "
+    text/name 353..355 "[]"
+    space/newline 355..356 "\n"
+    text/name 356..362 "filter"
+    space/whitespace 362..363 " "
+    text/name 363..364 "p"
+    space/whitespace 364..365 " "
+    text/left_paren 365..366 "("
+    text/name 366..367 "x"
+    space/whitespace 367..368 " "
+    text/name 368..371 "\xe2\x88\xb7"
+    space/whitespace 371..372 " "
+    text/name 372..374 "xs"
+    text/right_paren 374..375 ")"
+    space/whitespace 375..376 " "
+    text/keyword 376..380 "with"
+    space/whitespace 380..381 " "
+    text/name 381..382 "p"
+    space/whitespace 382..383 " "
+    text/name 383..384 "x"
+    space/newline 384..385 "\n"
+    text/dot 385..386 "."
+    text/dot 386..387 "."
+    text/dot 387..388 "."
+    space/whitespace 388..389 " "
+    text/bar 389..390 "|"
+    space/whitespace 390..391 " "
+    text/name 391..395 "true"
+    space/whitespace 395..397 "  "
+    text/equals 397..398 "="
+    space/whitespace 398..399 " "
+    text/name 399..400 "x"
+    space/whitespace 400..401 " "
+    text/name 401..404 "\xe2\x88\xb7"
+    space/whitespace 404..405 " "
+    text/name 405..411 "filter"
+    space/whitespace 411..412 " "
+    text/name 412..413 "p"
+    space/whitespace 413..414 " "
+    text/name 414..416 "xs"
+    space/newline 416..417 "\n"
+    text/dot 417..418 "."
+    text/dot 418..419 "."
+    text/dot 419..420 "."
+    space/whitespace 420..421 " "
+    text/bar 421..422 "|"
+    space/whitespace 422..423 " "
+    text/name 423..428 "false"
+    space/whitespace 428..429 " "
+    text/equals 429..430 "="
+    space/whitespace 430..431 " "
+    text/name 431..437 "filter"
+    space/whitespace 437..438 " "
+    text/name 438..439 "p"
+    space/whitespace 439..440 " "
+    text/name 440..442 "xs"
+    space/newline 442..443 "\n"
+concrete
+  module_header
+    name/ident 149..206
+  open_import anchor 214..218
+    module/ident 226..243
+  open_import anchor 244..248
+    module/ident 256..273
+  signature explicit anchor 275..281
+    name 275..281
+    type/pi 284..332
+      binding implicit
+        name 285..286
+        type/ident 289..292
+      body/arrow 298..332
+        domain/paren 298..310
+          body/arrow 299..309
+            domain/ident 299..300
+            codomain/ident 305..309
+        codomain/arrow 315..332
+          domain/raw_app 315..321
+            argument/ident 315..319
+            argument/ident 320..321
+          codomain/raw_app 326..332
+            argument/ident 326..330
+            argument/ident 331..332
+  clause anchor 333..339
+    lhs/raw_app 333..344
+      argument/ident 333..339
+      argument/ident 340..341
+      argument/ident 342..344
+    rhs/ident 353..355
+  clause anchor 356..362
+    lhs/raw_app 356..375
+      argument/ident 356..362
+      argument/ident 363..364
+      argument/paren 365..375
+        body/raw_app 366..374
+          argument/ident 366..367
+          argument/ident 368..371
+          argument/ident 372..374
+    with
+      expression/raw_app 381..384
+        argument/ident 381..382
+        argument/ident 383..384
+  clause anchor 385..386
+    lhs/ellipsis 385..388
+    with_pattern/ident 391..395
+    rhs/raw_app 399..416
+      argument/ident 399..400
+      argument/ident 401..404
+      argument/ident 405..411
+      argument/ident 412..413
+      argument/ident 414..416
+  clause anchor 417..418
+    lhs/ellipsis 417..420
+    with_pattern/ident 423..428
+    rhs/raw_app 431..442
+      argument/ident 431..437
+      argument/ident 438..439
+      argument/ident 440..442

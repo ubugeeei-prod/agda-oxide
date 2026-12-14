@@ -1,0 +1,174 @@
+== features/ch04_lambda_abstraction/ex16_matching_lambda_copatterns.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..523
+    comment/line_comment 0..45 "-- feature: lambda_abstraction/pattern lambda"
+    space/newline 45..46 "\n"
+    comment/line_comment 46..63 "-- expect: accept"
+    space/newline 63..64 "\n"
+    comment/line_comment 64..150 "-- note: adapted from the Agda user manual (lambda-abstraction.lagda.rst), MIT license"
+    space/newline 150..151 "\n"
+    comment/line_comment 151..209 "-- note: Copyright (c) 2005-2025 remains with the authors."
+    space/newline 209..210 "\n"
+    text/keyword 210..216 "module"
+    space/whitespace 216..217 " "
+    text/name 217..240 "ch04_lambda_abstraction"
+    text/dot 240..241 "."
+    text/name 241..272 "ex16_matching_lambda_copatterns"
+    space/whitespace 272..273 " "
+    text/keyword 273..278 "where"
+    space/newline 278..279 "\n"
+    space/newline 279..280 "\n"
+    comment/line_comment 280..352 "-- Pattern lambdas can define a record by copatterns, written as postfix"
+    space/newline 352..353 "\n"
+    comment/line_comment 353..368 "-- projections."
+    space/newline 368..369 "\n"
+    space/newline 369..370 "\n"
+    text/keyword 370..374 "open"
+    space/whitespace 374..375 " "
+    text/keyword 375..381 "import"
+    space/whitespace 381..382 " "
+    text/name 382..386 "Agda"
+    text/dot 386..387 "."
+    text/name 387..394 "Builtin"
+    text/dot 394..395 "."
+    text/name 395..400 "Sigma"
+    space/newline 400..401 "\n"
+    space/newline 401..402 "\n"
+    text/name 402..406 "swap"
+    space/whitespace 406..407 " "
+    text/colon 407..408 ":"
+    space/whitespace 408..409 " "
+    text/left_brace 409..410 "{"
+    text/name 410..411 "A"
+    space/whitespace 411..412 " "
+    text/name 412..413 "B"
+    space/whitespace 413..414 " "
+    text/colon 414..415 ":"
+    space/whitespace 415..416 " "
+    text/name 416..419 "Set"
+    text/right_brace 419..420 "}"
+    space/whitespace 420..421 " "
+    text/arrow 421..424 "\xe2\x86\x92"
+    space/whitespace 424..425 " "
+    text/name 425..427 "\xce\xa3"
+    space/whitespace 427..428 " "
+    text/name 428..429 "A"
+    space/whitespace 429..430 " "
+    text/left_paren 430..431 "("
+    text/lambda 431..433 "\xce\xbb"
+    space/whitespace 433..434 " "
+    text/underscore 434..435 "_"
+    space/whitespace 435..436 " "
+    text/arrow 436..439 "\xe2\x86\x92"
+    space/whitespace 439..440 " "
+    text/name 440..441 "B"
+    text/right_paren 441..442 ")"
+    space/whitespace 442..443 " "
+    text/arrow 443..446 "\xe2\x86\x92"
+    space/whitespace 446..447 " "
+    text/name 447..449 "\xce\xa3"
+    space/whitespace 449..450 " "
+    text/name 450..451 "B"
+    space/whitespace 451..452 " "
+    text/left_paren 452..453 "("
+    text/lambda 453..455 "\xce\xbb"
+    space/whitespace 455..456 " "
+    text/underscore 456..457 "_"
+    space/whitespace 457..458 " "
+    text/arrow 458..461 "\xe2\x86\x92"
+    space/whitespace 461..462 " "
+    text/name 462..463 "A"
+    text/right_paren 463..464 ")"
+    space/newline 464..465 "\n"
+    text/name 465..469 "swap"
+    space/whitespace 469..470 " "
+    text/equals 470..471 "="
+    space/whitespace 471..472 " "
+    text/lambda 472..474 "\xce\xbb"
+    space/whitespace 474..475 " "
+    text/keyword 475..480 "where"
+    space/newline 480..481 "\n"
+    space/whitespace 481..483 "  "
+    text/left_paren 483..484 "("
+    text/name 484..485 "a"
+    space/whitespace 485..486 " "
+    text/name 486..487 ","
+    space/whitespace 487..488 " "
+    text/name 488..489 "b"
+    text/right_paren 489..490 ")"
+    space/whitespace 490..491 " "
+    text/dot 491..492 "."
+    text/name 492..495 "fst"
+    space/whitespace 495..496 " "
+    text/arrow 496..499 "\xe2\x86\x92"
+    space/whitespace 499..500 " "
+    text/name 500..501 "b"
+    space/newline 501..502 "\n"
+    space/whitespace 502..504 "  "
+    text/left_paren 504..505 "("
+    text/name 505..506 "a"
+    space/whitespace 506..507 " "
+    text/name 507..508 ","
+    space/whitespace 508..509 " "
+    text/name 509..510 "b"
+    text/right_paren 510..511 ")"
+    space/whitespace 511..512 " "
+    text/dot 512..513 "."
+    text/name 513..516 "snd"
+    space/whitespace 516..517 " "
+    text/arrow 517..520 "\xe2\x86\x92"
+    space/whitespace 520..521 " "
+    text/name 521..522 "a"
+    space/newline 522..523 "\n"
+concrete
+  module_header
+    name/ident 217..272
+  open_import anchor 370..374
+    module/ident 382..400
+  signature explicit anchor 402..406
+    name 402..406
+    type/pi 409..464
+      binding implicit
+        name 410..411
+        name 412..413
+        type/ident 416..419
+      body/arrow 425..464
+        domain/raw_app 425..442
+          argument/ident 425..427
+          argument/ident 428..429
+          argument/paren 430..442
+            body/lambda 431..441
+              binding explicit
+                name 434..435
+              body/ident 440..441
+        codomain/raw_app 447..464
+          argument/ident 447..449
+          argument/ident 450..451
+          argument/paren 452..464
+            body/lambda 453..463
+              binding explicit
+                name 456..457
+              body/ident 462..463
+  clause anchor 465..469
+    lhs/ident 465..469
+    rhs/ext_lambda 472..522
+      lambda_clause
+        pattern/paren 483..490
+          body/raw_app 484..489
+            argument/ident 484..485
+            argument/ident 486..487
+            argument/ident 488..489
+        pattern/dot 491..495
+          body/ident 492..495
+        body/ident 500..501
+      lambda_clause
+        pattern/paren 504..511
+          body/raw_app 505..510
+            argument/ident 505..506
+            argument/ident 507..508
+            argument/ident 509..510
+        pattern/dot 512..516
+          body/ident 513..516
+        body/ident 521..522

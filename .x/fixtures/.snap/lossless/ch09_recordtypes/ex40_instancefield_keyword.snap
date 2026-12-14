@@ -1,0 +1,120 @@
+== features/ch09_recordtypes/ex40_instancefield_keyword.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..501
+    comment/line_comment 0..39 "-- feature: recordtypes/instance fields"
+    space/newline 39..40 "\n"
+    comment/line_comment 40..57 "-- expect: accept"
+    space/newline 57..58 "\n"
+    comment/line_comment 58..138 "-- note: adapted from the Agda user manual (record-types.lagda.rst), MIT license"
+    space/newline 138..139 "\n"
+    comment/line_comment 139..197 "-- note: Copyright (c) 2005-2025 remains with the authors."
+    space/newline 197..198 "\n"
+    text/keyword 198..204 "module"
+    space/whitespace 204..205 " "
+    text/name 205..221 "ch09_recordtypes"
+    text/dot 221..222 "."
+    text/name 222..248 "ex40_instancefield_keyword"
+    space/whitespace 248..249 " "
+    text/keyword 249..254 "where"
+    space/newline 254..255 "\n"
+    space/newline 255..256 "\n"
+    comment/line_comment 256..323 "-- `field instance p : P` makes the projection a top-level instance"
+    space/newline 323..324 "\n"
+    comment/line_comment 324..392 "-- `{{Q}} \xe2\x86\x92 P` instead of an instance argument of the constructor."
+    space/newline 392..393 "\n"
+    space/newline 393..394 "\n"
+    text/keyword 394..403 "postulate"
+    space/newline 403..404 "\n"
+    space/whitespace 404..406 "  "
+    text/name 406..407 "P"
+    space/whitespace 407..408 " "
+    text/colon 408..409 ":"
+    space/whitespace 409..410 " "
+    text/name 410..413 "Set"
+    space/newline 413..414 "\n"
+    space/newline 414..415 "\n"
+    text/keyword 415..421 "record"
+    space/whitespace 421..422 " "
+    text/name 422..423 "Q"
+    space/whitespace 423..424 " "
+    text/colon 424..425 ":"
+    space/whitespace 425..426 " "
+    text/name 426..429 "Set"
+    space/whitespace 429..430 " "
+    text/keyword 430..435 "where"
+    space/newline 435..436 "\n"
+    space/whitespace 436..438 "  "
+    text/keyword 438..443 "field"
+    space/whitespace 443..444 " "
+    text/keyword 444..452 "instance"
+    space/whitespace 452..453 " "
+    text/name 453..454 "p"
+    space/whitespace 454..455 " "
+    text/colon 455..456 ":"
+    space/whitespace 456..457 " "
+    text/name 457..458 "P"
+    space/newline 458..459 "\n"
+    text/keyword 459..463 "open"
+    space/whitespace 463..464 " "
+    text/name 464..465 "Q"
+    space/whitespace 465..466 " "
+    text/left_brace 466..467 "{"
+    text/left_brace 467..468 "{"
+    text/dot 468..469 "."
+    text/dot 469..470 "."
+    text/dot 470..471 "."
+    text/right_brace 471..472 "}"
+    text/right_brace 472..473 "}"
+    space/newline 473..474 "\n"
+    space/newline 474..475 "\n"
+    text/name 475..478 "use"
+    space/whitespace 478..479 " "
+    text/colon 479..480 ":"
+    space/whitespace 480..481 " "
+    text/left_brace 481..482 "{"
+    text/left_brace 482..483 "{"
+    text/name 483..484 "Q"
+    text/right_brace 484..485 "}"
+    text/right_brace 485..486 "}"
+    space/whitespace 486..487 " "
+    text/arrow 487..490 "\xe2\x86\x92"
+    space/whitespace 490..491 " "
+    text/name 491..492 "P"
+    space/newline 492..493 "\n"
+    text/name 493..496 "use"
+    space/whitespace 496..497 " "
+    text/equals 497..498 "="
+    space/whitespace 498..499 " "
+    text/name 499..500 "p"
+    space/newline 500..501 "\n"
+concrete
+  module_header
+    name/ident 205..248
+  block postulate anchor 394..403
+    signature explicit anchor 406..407
+      name 406..407
+      type/ident 410..413
+  record anchor 415..421
+    name 422..423
+    type/ident 426..429
+    record_body
+      block field anchor 438..443
+        block instance anchor 444..452
+          signature explicit anchor 453..454
+            name 453..454
+            type/ident 457..458
+  open anchor 459..463
+    module/ident 464..465
+    argument/double_braces 466..473
+      body/ellipsis 468..471
+  signature explicit anchor 475..478
+    name 475..478
+    type/arrow 481..492
+      domain/double_braces 481..486
+        body/ident 483..484
+      codomain/ident 491..492
+  clause anchor 493..496
+    lhs/ident 493..496
+    rhs/ident 499..500

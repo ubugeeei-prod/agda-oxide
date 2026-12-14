@@ -1,0 +1,227 @@
+== features/ch43_sized_types/ex03_unsized_division.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..557
+    comment/line_comment 0..36 "-- feature: sized-types/size-indices"
+    space/newline 36..37 "\n"
+    comment/line_comment 37..54 "-- expect: reject"
+    space/newline 54..55 "\n"
+    comment/line_comment 55..126 "-- agda-error: Termination checking failed for the following functions:"
+    space/newline 126..127 "\n"
+    text/keyword 127..133 "module"
+    space/whitespace 133..134 " "
+    text/name 134..150 "ch43_sized_types"
+    text/dot 150..151 "."
+    text/name 151..172 "ex03_unsized_division"
+    space/whitespace 172..173 " "
+    text/keyword 173..178 "where"
+    space/newline 178..179 "\n"
+    space/newline 179..180 "\n"
+    comment/line_comment 180..252 "-- The same division without sizes fails: the termination checker cannot"
+    space/newline 252..253 "\n"
+    comment/line_comment 253..316 "-- see through `monus` that its result is smaller than `suc m`."
+    space/newline 316..317 "\n"
+    space/newline 317..318 "\n"
+    text/keyword 318..322 "open"
+    space/whitespace 322..323 " "
+    text/keyword 323..329 "import"
+    space/whitespace 329..330 " "
+    text/name 330..334 "Agda"
+    text/dot 334..335 "."
+    text/name 335..342 "Builtin"
+    text/dot 342..343 "."
+    text/name 343..346 "Nat"
+    space/newline 346..347 "\n"
+    space/newline 347..348 "\n"
+    text/name 348..353 "monus"
+    space/whitespace 353..354 " "
+    text/colon 354..355 ":"
+    space/whitespace 355..356 " "
+    text/name 356..359 "Nat"
+    space/whitespace 359..360 " "
+    text/arrow 360..363 "\xe2\x86\x92"
+    space/whitespace 363..364 " "
+    text/name 364..367 "Nat"
+    space/whitespace 367..368 " "
+    text/arrow 368..371 "\xe2\x86\x92"
+    space/whitespace 371..372 " "
+    text/name 372..375 "Nat"
+    space/newline 375..376 "\n"
+    text/name 376..381 "monus"
+    space/whitespace 381..382 " "
+    text/name 382..386 "zero"
+    space/whitespace 386..390 "    "
+    text/underscore 390..391 "_"
+    space/whitespace 391..398 "       "
+    text/equals 398..399 "="
+    space/whitespace 399..400 " "
+    text/name 400..404 "zero"
+    space/newline 404..405 "\n"
+    text/name 405..410 "monus"
+    space/whitespace 410..411 " "
+    text/left_paren 411..412 "("
+    text/name 412..415 "suc"
+    space/whitespace 415..416 " "
+    text/name 416..417 "m"
+    text/right_paren 417..418 ")"
+    space/whitespace 418..419 " "
+    text/name 419..423 "zero"
+    space/whitespace 423..427 "    "
+    text/equals 427..428 "="
+    space/whitespace 428..429 " "
+    text/name 429..432 "suc"
+    space/whitespace 432..433 " "
+    text/name 433..434 "m"
+    space/newline 434..435 "\n"
+    text/name 435..440 "monus"
+    space/whitespace 440..441 " "
+    text/left_paren 441..442 "("
+    text/name 442..445 "suc"
+    space/whitespace 445..446 " "
+    text/name 446..447 "m"
+    text/right_paren 447..448 ")"
+    space/whitespace 448..449 " "
+    text/left_paren 449..450 "("
+    text/name 450..453 "suc"
+    space/whitespace 453..454 " "
+    text/name 454..455 "n"
+    text/right_paren 455..456 ")"
+    space/whitespace 456..457 " "
+    text/equals 457..458 "="
+    space/whitespace 458..459 " "
+    text/name 459..464 "monus"
+    space/whitespace 464..465 " "
+    text/name 465..466 "m"
+    space/whitespace 466..467 " "
+    text/name 467..468 "n"
+    space/newline 468..469 "\n"
+    space/newline 469..470 "\n"
+    text/name 470..473 "div"
+    space/whitespace 473..474 " "
+    text/colon 474..475 ":"
+    space/whitespace 475..476 " "
+    text/name 476..479 "Nat"
+    space/whitespace 479..480 " "
+    text/arrow 480..483 "\xe2\x86\x92"
+    space/whitespace 483..484 " "
+    text/name 484..487 "Nat"
+    space/whitespace 487..488 " "
+    text/arrow 488..491 "\xe2\x86\x92"
+    space/whitespace 491..492 " "
+    text/name 492..495 "Nat"
+    space/newline 495..496 "\n"
+    text/name 496..499 "div"
+    space/whitespace 499..500 " "
+    text/name 500..504 "zero"
+    space/whitespace 504..508 "    "
+    text/underscore 508..509 "_"
+    space/whitespace 509..510 " "
+    text/equals 510..511 "="
+    space/whitespace 511..512 " "
+    text/name 512..516 "zero"
+    space/newline 516..517 "\n"
+    text/name 517..520 "div"
+    space/whitespace 520..521 " "
+    text/left_paren 521..522 "("
+    text/name 522..525 "suc"
+    space/whitespace 525..526 " "
+    text/name 526..527 "m"
+    text/right_paren 527..528 ")"
+    space/whitespace 528..529 " "
+    text/name 529..530 "n"
+    space/whitespace 530..531 " "
+    text/equals 531..532 "="
+    space/whitespace 532..533 " "
+    text/name 533..536 "suc"
+    space/whitespace 536..537 " "
+    text/left_paren 537..538 "("
+    text/name 538..541 "div"
+    space/whitespace 541..542 " "
+    text/left_paren 542..543 "("
+    text/name 543..548 "monus"
+    space/whitespace 548..549 " "
+    text/name 549..550 "m"
+    space/whitespace 550..551 " "
+    text/name 551..552 "n"
+    text/right_paren 552..553 ")"
+    space/whitespace 553..554 " "
+    text/name 554..555 "n"
+    text/right_paren 555..556 ")"
+    space/newline 556..557 "\n"
+concrete
+  module_header
+    name/ident 134..172
+  open_import anchor 318..322
+    module/ident 330..346
+  signature explicit anchor 348..353
+    name 348..353
+    type/arrow 356..375
+      domain/ident 356..359
+      codomain/arrow 364..375
+        domain/ident 364..367
+        codomain/ident 372..375
+  clause anchor 376..381
+    lhs/raw_app 376..391
+      argument/ident 376..381
+      argument/ident 382..386
+      argument/underscore 390..391
+    rhs/ident 400..404
+  clause anchor 405..410
+    lhs/raw_app 405..423
+      argument/ident 405..410
+      argument/paren 411..418
+        body/raw_app 412..417
+          argument/ident 412..415
+          argument/ident 416..417
+      argument/ident 419..423
+    rhs/raw_app 429..434
+      argument/ident 429..432
+      argument/ident 433..434
+  clause anchor 435..440
+    lhs/raw_app 435..456
+      argument/ident 435..440
+      argument/paren 441..448
+        body/raw_app 442..447
+          argument/ident 442..445
+          argument/ident 446..447
+      argument/paren 449..456
+        body/raw_app 450..455
+          argument/ident 450..453
+          argument/ident 454..455
+    rhs/raw_app 459..468
+      argument/ident 459..464
+      argument/ident 465..466
+      argument/ident 467..468
+  signature explicit anchor 470..473
+    name 470..473
+    type/arrow 476..495
+      domain/ident 476..479
+      codomain/arrow 484..495
+        domain/ident 484..487
+        codomain/ident 492..495
+  clause anchor 496..499
+    lhs/raw_app 496..509
+      argument/ident 496..499
+      argument/ident 500..504
+      argument/underscore 508..509
+    rhs/ident 512..516
+  clause anchor 517..520
+    lhs/raw_app 517..530
+      argument/ident 517..520
+      argument/paren 521..528
+        body/raw_app 522..527
+          argument/ident 522..525
+          argument/ident 526..527
+      argument/ident 529..530
+    rhs/raw_app 533..556
+      argument/ident 533..536
+      argument/paren 537..556
+        body/raw_app 538..555
+          argument/ident 538..541
+          argument/paren 542..553
+            body/raw_app 543..552
+              argument/ident 543..548
+              argument/ident 549..550
+              argument/ident 551..552
+          argument/ident 554..555

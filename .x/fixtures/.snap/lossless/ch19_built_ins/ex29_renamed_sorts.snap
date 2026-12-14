@@ -1,0 +1,226 @@
+== features/ch19_built_ins/ex29_renamed_sorts.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..578
+    comment/pragma 0..51 "{-# OPTIONS --prop --two-level --level-universe #-}"
+    space/newline 51..52 "\n"
+    comment/line_comment 52..79 "-- feature: built_ins/sorts"
+    space/newline 79..80 "\n"
+    comment/line_comment 80..97 "-- expect: accept"
+    space/newline 97..98 "\n"
+    text/keyword 98..104 "module"
+    space/whitespace 104..105 " "
+    text/name 105..119 "ch19_built_ins"
+    text/dot 119..120 "."
+    text/name 120..138 "ex29_renamed_sorts"
+    space/whitespace 138..139 " "
+    text/keyword 139..144 "where"
+    space/newline 144..145 "\n"
+    space/newline 145..146 "\n"
+    comment/line_comment 146..213 "-- The sort built-ins live in `Agda.Primitive`; importing it with a"
+    space/newline 213..214 "\n"
+    comment/line_comment 214..254 "-- renaming gives the sorts other names."
+    space/newline 254..255 "\n"
+    space/newline 255..256 "\n"
+    text/keyword 256..260 "open"
+    space/whitespace 260..261 " "
+    text/keyword 261..267 "import"
+    space/whitespace 267..268 " "
+    text/name 268..272 "Agda"
+    text/dot 272..273 "."
+    text/name 273..282 "Primitive"
+    space/whitespace 282..283 " "
+    text/keyword 283..291 "renaming"
+    space/whitespace 291..292 " "
+    text/left_paren 292..293 "("
+    text/name 293..296 "Set"
+    space/whitespace 296..297 " "
+    text/name 297..299 "to"
+    space/whitespace 299..300 " "
+    text/name 300..304 "Type"
+    text/semicolon 304..305 ";"
+    space/whitespace 305..306 " "
+    text/name 306..311 "Set\xcf\x89"
+    space/whitespace 311..312 " "
+    text/name 312..314 "to"
+    space/whitespace 314..315 " "
+    text/name 315..321 "Type\xcf\x89"
+    text/semicolon 321..322 ";"
+    space/whitespace 322..323 " "
+    text/name 323..327 "Prop"
+    space/whitespace 327..328 " "
+    text/name 328..330 "to"
+    space/whitespace 330..331 " "
+    text/name 331..342 "Proposition"
+    text/right_paren 342..343 ")"
+    space/newline 343..344 "\n"
+    space/newline 344..345 "\n"
+    text/name 345..347 "Id"
+    space/whitespace 347..348 " "
+    text/colon 348..349 ":"
+    space/whitespace 349..350 " "
+    text/name 350..354 "Type"
+    space/whitespace 354..355 " "
+    text/arrow 355..358 "\xe2\x86\x92"
+    space/whitespace 358..359 " "
+    text/name 359..363 "Type"
+    space/newline 363..364 "\n"
+    text/name 364..366 "Id"
+    space/whitespace 366..367 " "
+    text/name 367..368 "A"
+    space/whitespace 368..369 " "
+    text/equals 369..370 "="
+    space/whitespace 370..371 " "
+    text/name 371..372 "A"
+    space/newline 372..373 "\n"
+    space/newline 373..374 "\n"
+    text/name 374..385 "Polymorphic"
+    space/whitespace 385..386 " "
+    text/colon 386..387 ":"
+    space/whitespace 387..388 " "
+    text/name 388..394 "Type\xcf\x89"
+    space/newline 394..395 "\n"
+    text/name 395..406 "Polymorphic"
+    space/whitespace 406..407 " "
+    text/equals 407..408 "="
+    space/whitespace 408..409 " "
+    text/forall 409..412 "\xe2\x88\x80"
+    space/whitespace 412..413 " "
+    text/name 413..416 "\xe2\x84\x93"
+    space/whitespace 416..417 " "
+    text/arrow 417..420 "\xe2\x86\x92"
+    space/whitespace 420..421 " "
+    text/name 421..424 "Set"
+    space/whitespace 424..425 " "
+    text/name 425..428 "\xe2\x84\x93"
+    space/whitespace 428..429 " "
+    text/arrow 429..432 "\xe2\x86\x92"
+    space/whitespace 432..433 " "
+    text/name 433..436 "Set"
+    space/whitespace 436..437 " "
+    text/name 437..440 "\xe2\x84\x93"
+    space/newline 440..441 "\n"
+    space/newline 441..442 "\n"
+    text/keyword 442..446 "data"
+    space/whitespace 446..447 " "
+    text/name 447..453 "Squash"
+    space/whitespace 453..454 " "
+    text/left_paren 454..455 "("
+    text/name 455..456 "A"
+    space/whitespace 456..457 " "
+    text/colon 457..458 ":"
+    space/whitespace 458..459 " "
+    text/name 459..463 "Type"
+    text/right_paren 463..464 ")"
+    space/whitespace 464..465 " "
+    text/colon 465..466 ":"
+    space/whitespace 466..467 " "
+    text/name 467..478 "Proposition"
+    space/whitespace 478..479 " "
+    text/keyword 479..484 "where"
+    space/newline 484..485 "\n"
+    space/whitespace 485..487 "  "
+    text/name 487..493 "squash"
+    space/whitespace 493..494 " "
+    text/colon 494..495 ":"
+    space/whitespace 495..496 " "
+    text/name 496..497 "A"
+    space/whitespace 497..498 " "
+    text/arrow 498..501 "\xe2\x86\x92"
+    space/whitespace 501..502 " "
+    text/name 502..508 "Squash"
+    space/whitespace 508..509 " "
+    text/name 509..510 "A"
+    space/newline 510..511 "\n"
+    space/newline 511..512 "\n"
+    text/name 512..518 "Levels"
+    space/whitespace 518..519 " "
+    text/colon 519..520 ":"
+    space/whitespace 520..521 " "
+    text/name 521..530 "LevelUniv"
+    space/newline 530..531 "\n"
+    text/name 531..537 "Levels"
+    space/whitespace 537..538 " "
+    text/equals 538..539 "="
+    space/whitespace 539..540 " "
+    text/name 540..545 "Level"
+    space/newline 545..546 "\n"
+    space/newline 546..547 "\n"
+    text/name 547..553 "Strict"
+    space/whitespace 553..554 " "
+    text/colon 554..555 ":"
+    space/whitespace 555..556 " "
+    text/name 556..563 "SSet\xe2\x82\x81"
+    space/newline 563..564 "\n"
+    text/name 564..570 "Strict"
+    space/whitespace 570..571 " "
+    text/equals 571..572 "="
+    space/whitespace 572..573 " "
+    text/name 573..577 "SSet"
+    space/newline 577..578 "\n"
+concrete
+  preamble
+    pragma anchor 0..51
+  module_header
+    name/ident 105..138
+  open_import anchor 256..260
+    module/ident 268..282
+    renaming
+      from 293..296
+      to 300..304
+      from 306..311
+      to 315..321
+      from 323..327
+      to 331..342
+  signature explicit anchor 345..347
+    name 345..347
+    type/arrow 350..363
+      domain/ident 350..354
+      codomain/ident 359..363
+  clause anchor 364..366
+    lhs/raw_app 364..368
+      argument/ident 364..366
+      argument/ident 367..368
+    rhs/ident 371..372
+  signature explicit anchor 374..385
+    name 374..385
+    type/ident 388..394
+  clause anchor 395..406
+    lhs/ident 395..406
+    rhs/pi 409..440
+      binding explicit
+        name 413..416
+      body/arrow 421..440
+        domain/raw_app 421..428
+          argument/ident 421..424
+          argument/ident 425..428
+        codomain/raw_app 433..440
+          argument/ident 433..436
+          argument/ident 437..440
+  data anchor 442..446
+    name 447..453
+    binding explicit
+      name 455..456
+      type/ident 459..463
+    type/ident 467..478
+    constructors
+      signature explicit anchor 487..493
+        name 487..493
+        type/arrow 496..510
+          domain/ident 496..497
+          codomain/raw_app 502..510
+            argument/ident 502..508
+            argument/ident 509..510
+  signature explicit anchor 512..518
+    name 512..518
+    type/ident 521..530
+  clause anchor 531..537
+    lhs/ident 531..537
+    rhs/ident 540..545
+  signature explicit anchor 547..553
+    name 547..553
+    type/ident 556..563
+  clause anchor 564..570
+    lhs/ident 564..570
+    rhs/ident 573..577

@@ -1,0 +1,108 @@
+== features/ch26_termination_checking/ex28_letbound_without_descent.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..325
+    comment/line_comment 0..45 "-- feature: termination_checking/where_blocks"
+    space/newline 45..46 "\n"
+    comment/line_comment 46..63 "-- expect: reject"
+    space/newline 63..64 "\n"
+    comment/line_comment 64..97 "-- agda-error: [TerminationIssue]"
+    space/newline 97..98 "\n"
+    comment/line_comment 98..161 "-- Substituting the let binding shows a call on `suc n` itself."
+    space/newline 161..162 "\n"
+    text/keyword 162..168 "module"
+    space/whitespace 168..169 " "
+    text/name 169..194 "ch26_termination_checking"
+    text/dot 194..195 "."
+    text/name 195..224 "ex28_letbound_without_descent"
+    space/whitespace 224..225 " "
+    text/keyword 225..230 "where"
+    space/newline 230..231 "\n"
+    space/newline 231..232 "\n"
+    text/keyword 232..236 "open"
+    space/whitespace 236..237 " "
+    text/keyword 237..243 "import"
+    space/whitespace 243..244 " "
+    text/name 244..248 "Agda"
+    text/dot 248..249 "."
+    text/name 249..256 "Builtin"
+    text/dot 256..257 "."
+    text/name 257..260 "Nat"
+    space/newline 260..261 "\n"
+    space/newline 261..262 "\n"
+    text/name 262..263 "g"
+    space/whitespace 263..264 " "
+    text/colon 264..265 ":"
+    space/whitespace 265..266 " "
+    text/name 266..269 "Nat"
+    space/whitespace 269..270 " "
+    text/arrow 270..273 "\xe2\x86\x92"
+    space/whitespace 273..274 " "
+    text/name 274..277 "Nat"
+    space/newline 277..278 "\n"
+    text/name 278..279 "g"
+    space/whitespace 279..280 " "
+    text/name 280..284 "zero"
+    space/whitespace 284..285 " "
+    text/equals 285..286 "="
+    space/whitespace 286..287 " "
+    text/name 287..291 "zero"
+    space/newline 291..292 "\n"
+    text/name 292..293 "g"
+    space/whitespace 293..294 " "
+    text/left_paren 294..295 "("
+    text/name 295..298 "suc"
+    space/whitespace 298..299 " "
+    text/name 299..300 "n"
+    text/right_paren 300..301 ")"
+    space/whitespace 301..302 " "
+    text/equals 302..303 "="
+    space/whitespace 303..304 " "
+    text/keyword 304..307 "let"
+    space/whitespace 307..308 " "
+    text/name 308..309 "m"
+    space/whitespace 309..310 " "
+    text/equals 310..311 "="
+    space/whitespace 311..312 " "
+    text/name 312..315 "suc"
+    space/whitespace 315..316 " "
+    text/name 316..317 "n"
+    space/whitespace 317..318 " "
+    text/keyword 318..320 "in"
+    space/whitespace 320..321 " "
+    text/name 321..322 "g"
+    space/whitespace 322..323 " "
+    text/name 323..324 "m"
+    space/newline 324..325 "\n"
+concrete
+  module_header
+    name/ident 169..224
+  open_import anchor 232..236
+    module/ident 244..260
+  signature explicit anchor 262..263
+    name 262..263
+    type/arrow 266..277
+      domain/ident 266..269
+      codomain/ident 274..277
+  clause anchor 278..279
+    lhs/raw_app 278..284
+      argument/ident 278..279
+      argument/ident 280..284
+    rhs/ident 287..291
+  clause anchor 292..293
+    lhs/raw_app 292..301
+      argument/ident 292..293
+      argument/paren 294..301
+        body/raw_app 295..300
+          argument/ident 295..298
+          argument/ident 299..300
+    rhs/let 304..324
+      clause anchor 308..309
+        lhs/ident 308..309
+        rhs/raw_app 312..317
+          argument/ident 312..315
+          argument/ident 316..317
+      body/raw_app 321..324
+        argument/ident 321..322
+        argument/ident 323..324

@@ -1,0 +1,3 @@
+== features/ch18_literal_overloading/ex12_reject_overloaded_literal_match.agda
+exit 1
+features/ch18_literal_overloading/ex12_reject_overloaded_literal_match.agda:22:1: typing: this clause is unreachable and was not checked

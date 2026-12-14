@@ -1,0 +1,98 @@
+== features/ch28_universe_levels/ex16_member_level_fixed.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..304
+    comment/line_comment 0..40 "-- feature: universe_levels/polymorphism"
+    space/newline 40..41 "\n"
+    comment/line_comment 41..58 "-- expect: accept"
+    space/newline 58..59 "\n"
+    comment/line_comment 59..112 "-- The same record declared one level up is accepted."
+    space/newline 112..113 "\n"
+    text/keyword 113..119 "module"
+    space/whitespace 119..120 " "
+    text/name 120..140 "ch28_universe_levels"
+    text/dot 140..141 "."
+    text/name 141..164 "ex16_member_level_fixed"
+    space/whitespace 164..165 " "
+    text/keyword 165..170 "where"
+    space/newline 170..171 "\n"
+    space/newline 171..172 "\n"
+    text/keyword 172..176 "open"
+    space/whitespace 176..177 " "
+    text/keyword 177..183 "import"
+    space/whitespace 183..184 " "
+    text/name 184..188 "Agda"
+    text/dot 188..189 "."
+    text/name 189..198 "Primitive"
+    space/newline 198..199 "\n"
+    space/newline 199..200 "\n"
+    text/keyword 200..206 "record"
+    space/whitespace 206..207 " "
+    text/name 207..214 "Pointed"
+    space/whitespace 214..215 " "
+    text/left_paren 215..216 "("
+    text/name 216..219 "\xe2\x84\x93"
+    space/whitespace 219..220 " "
+    text/colon 220..221 ":"
+    space/whitespace 221..222 " "
+    text/name 222..227 "Level"
+    text/right_paren 227..228 ")"
+    space/whitespace 228..229 " "
+    text/colon 229..230 ":"
+    space/whitespace 230..231 " "
+    text/name 231..234 "Set"
+    space/whitespace 234..235 " "
+    text/left_paren 235..236 "("
+    text/name 236..240 "lsuc"
+    space/whitespace 240..241 " "
+    text/name 241..244 "\xe2\x84\x93"
+    text/right_paren 244..245 ")"
+    space/whitespace 245..246 " "
+    text/keyword 246..251 "where"
+    space/newline 251..252 "\n"
+    space/whitespace 252..254 "  "
+    text/keyword 254..259 "field"
+    space/newline 259..260 "\n"
+    space/whitespace 260..264 "    "
+    text/name 264..271 "Carrier"
+    space/whitespace 271..272 " "
+    text/colon 272..273 ":"
+    space/whitespace 273..274 " "
+    text/name 274..277 "Set"
+    space/whitespace 277..278 " "
+    text/name 278..281 "\xe2\x84\x93"
+    space/newline 281..282 "\n"
+    space/whitespace 282..286 "    "
+    text/name 286..291 "point"
+    space/whitespace 291..294 "   "
+    text/colon 294..295 ":"
+    space/whitespace 295..296 " "
+    text/name 296..303 "Carrier"
+    space/newline 303..304 "\n"
+concrete
+  module_header
+    name/ident 120..164
+  open_import anchor 172..176
+    module/ident 184..198
+  record anchor 200..206
+    name 207..214
+    binding explicit
+      name 216..219
+      type/ident 222..227
+    type/raw_app 231..245
+      argument/ident 231..234
+      argument/paren 235..245
+        body/raw_app 236..244
+          argument/ident 236..240
+          argument/ident 241..244
+    record_body
+      block field anchor 254..259
+        signature explicit anchor 264..271
+          name 264..271
+          type/raw_app 274..281
+            argument/ident 274..277
+            argument/ident 278..281
+        signature explicit anchor 286..291
+          name 286..291
+          type/ident 296..303

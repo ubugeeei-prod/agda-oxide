@@ -1,0 +1,62 @@
+== rejected/universes/large_sigma.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..164
+    comment/line_comment 0..76 "-- Pinned Agda 2.8.0 rejects this module with [ConstructorDoesNotFitInData]."
+    space/newline 76..77 "\n"
+    space/newline 77..78 "\n"
+    text/keyword 78..84 "module"
+    space/whitespace 84..85 " "
+    text/name 85..96 "large_sigma"
+    space/whitespace 96..97 " "
+    text/keyword 97..102 "where"
+    space/newline 102..103 "\n"
+    space/newline 103..104 "\n"
+    text/keyword 104..108 "data"
+    space/whitespace 108..109 " "
+    text/name 109..115 "Packed"
+    space/whitespace 115..116 " "
+    text/colon 116..117 ":"
+    space/whitespace 117..118 " "
+    text/name 118..121 "Set"
+    space/whitespace 121..122 " "
+    text/keyword 122..127 "where"
+    space/newline 127..128 "\n"
+    space/whitespace 128..130 "  "
+    text/name 130..134 "pack"
+    space/whitespace 134..135 " "
+    text/colon 135..136 ":"
+    space/whitespace 136..137 " "
+    text/left_paren 137..138 "("
+    text/name 138..139 "A"
+    space/whitespace 139..140 " "
+    text/colon 140..141 ":"
+    space/whitespace 141..142 " "
+    text/name 142..145 "Set"
+    text/right_paren 145..146 ")"
+    space/whitespace 146..147 " "
+    text/arrow 147..150 "\xe2\x86\x92"
+    space/whitespace 150..151 " "
+    text/name 151..152 "A"
+    space/whitespace 152..153 " "
+    text/arrow 153..156 "\xe2\x86\x92"
+    space/whitespace 156..157 " "
+    text/name 157..163 "Packed"
+    space/newline 163..164 "\n"
+concrete
+  module_header
+    name/ident 85..96
+  data anchor 104..108
+    name 109..115
+    type/ident 118..121
+    constructors
+      signature explicit anchor 130..134
+        name 130..134
+        type/pi 137..163
+          binding explicit
+            name 138..139
+            type/ident 142..145
+          body/arrow 151..163
+            domain/ident 151..152
+            codomain/ident 157..163

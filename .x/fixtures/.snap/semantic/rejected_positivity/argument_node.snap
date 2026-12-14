@@ -1,0 +1,3 @@
+== rejected/positivity/argument_node.agda
+exit 1
+rejected/positivity/argument_node.agda:18:7: typing: D is not strictly positive, because it occurs in the first argument of D (in the type of the constructor e in the definition of E), which occurs to the left of an arrow in the type of the constructor c in the definition of D

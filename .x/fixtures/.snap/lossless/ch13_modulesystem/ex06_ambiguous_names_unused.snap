@@ -1,0 +1,139 @@
+== features/ch13_modulesystem/ex06_ambiguous_names_unused.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..399
+    comment/line_comment 0..32 "-- feature: module_system/basics"
+    space/newline 32..33 "\n"
+    comment/line_comment 33..50 "-- expect: accept"
+    space/newline 50..51 "\n"
+    text/keyword 51..57 "module"
+    space/whitespace 57..58 " "
+    text/name 58..75 "ch13_modulesystem"
+    text/dot 75..76 "."
+    text/name 76..103 "ex06_ambiguous_names_unused"
+    space/whitespace 103..104 " "
+    text/keyword 104..109 "where"
+    space/newline 109..110 "\n"
+    space/newline 110..111 "\n"
+    comment/line_comment 111..182 "-- Opening two modules that both define `x` is allowed: ambiguity is an"
+    space/newline 182..183 "\n"
+    comment/line_comment 183..235 "-- error only when the ambiguous short name is used."
+    space/newline 235..236 "\n"
+    space/newline 236..237 "\n"
+    text/keyword 237..241 "open"
+    space/whitespace 241..242 " "
+    text/keyword 242..248 "import"
+    space/whitespace 248..249 " "
+    text/name 249..253 "Agda"
+    text/dot 253..254 "."
+    text/name 254..261 "Builtin"
+    text/dot 261..262 "."
+    text/name 262..265 "Nat"
+    space/newline 265..266 "\n"
+    space/newline 266..267 "\n"
+    text/keyword 267..273 "module"
+    space/whitespace 273..274 " "
+    text/name 274..278 "Left"
+    space/whitespace 278..279 " "
+    text/keyword 279..284 "where"
+    space/newline 284..285 "\n"
+    space/whitespace 285..287 "  "
+    text/name 287..288 "x"
+    space/whitespace 288..289 " "
+    text/colon 289..290 ":"
+    space/whitespace 290..291 " "
+    text/name 291..294 "Nat"
+    space/newline 294..295 "\n"
+    space/whitespace 295..297 "  "
+    text/name 297..298 "x"
+    space/whitespace 298..299 " "
+    text/equals 299..300 "="
+    space/whitespace 300..301 " "
+    text/decimal 301..302 "1"
+    space/newline 302..303 "\n"
+    space/newline 303..304 "\n"
+    text/keyword 304..310 "module"
+    space/whitespace 310..311 " "
+    text/name 311..316 "Right"
+    space/whitespace 316..317 " "
+    text/keyword 317..322 "where"
+    space/newline 322..323 "\n"
+    space/whitespace 323..325 "  "
+    text/name 325..326 "x"
+    space/whitespace 326..327 " "
+    text/colon 327..328 ":"
+    space/whitespace 328..329 " "
+    text/name 329..332 "Nat"
+    space/newline 332..333 "\n"
+    space/whitespace 333..335 "  "
+    text/name 335..336 "x"
+    space/whitespace 336..337 " "
+    text/equals 337..338 "="
+    space/whitespace 338..339 " "
+    text/decimal 339..340 "2"
+    space/newline 340..341 "\n"
+    space/newline 341..342 "\n"
+    text/keyword 342..346 "open"
+    space/whitespace 346..347 " "
+    text/name 347..351 "Left"
+    space/newline 351..352 "\n"
+    text/keyword 352..356 "open"
+    space/whitespace 356..357 " "
+    text/name 357..362 "Right"
+    space/newline 362..363 "\n"
+    space/newline 363..364 "\n"
+    text/name 364..368 "both"
+    space/whitespace 368..369 " "
+    text/colon 369..370 ":"
+    space/whitespace 370..371 " "
+    text/name 371..374 "Nat"
+    space/newline 374..375 "\n"
+    text/name 375..379 "both"
+    space/whitespace 379..380 " "
+    text/equals 380..381 "="
+    space/whitespace 381..382 " "
+    text/name 382..386 "Left"
+    text/dot 386..387 "."
+    text/name 387..388 "x"
+    space/whitespace 388..389 " "
+    text/name 389..390 "+"
+    space/whitespace 390..391 " "
+    text/name 391..396 "Right"
+    text/dot 396..397 "."
+    text/name 397..398 "x"
+    space/newline 398..399 "\n"
+concrete
+  module_header
+    name/ident 58..103
+  open_import anchor 237..241
+    module/ident 249..265
+  module anchor 267..273
+    name/ident 274..278
+    signature explicit anchor 287..288
+      name 287..288
+      type/ident 291..294
+    clause anchor 297..298
+      lhs/ident 297..298
+      rhs/literal 301..302
+  module anchor 304..310
+    name/ident 311..316
+    signature explicit anchor 325..326
+      name 325..326
+      type/ident 329..332
+    clause anchor 335..336
+      lhs/ident 335..336
+      rhs/literal 339..340
+  open anchor 342..346
+    module/ident 347..351
+  open anchor 352..356
+    module/ident 357..362
+  signature explicit anchor 364..368
+    name 364..368
+    type/ident 371..374
+  clause anchor 375..379
+    lhs/ident 375..379
+    rhs/raw_app 382..398
+      argument/ident 382..388
+      argument/ident 389..390
+      argument/ident 391..398

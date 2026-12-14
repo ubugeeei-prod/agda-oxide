@@ -1,0 +1,59 @@
+== features/ch19_built_ins/ex22_reject_surrogate_char_literal.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..386
+    comment/line_comment 0..29 "-- feature: built_ins/strings"
+    space/newline 29..30 "\n"
+    comment/line_comment 30..47 "-- expect: reject"
+    space/newline 47..48 "\n"
+    comment/line_comment 48..128 "-- agda-error: Invalid character literal '\\55296' (surrogate code points are not"
+    space/newline 128..129 "\n"
+    text/keyword 129..135 "module"
+    space/whitespace 135..136 " "
+    text/name 136..150 "ch19_built_ins"
+    text/dot 150..151 "."
+    text/name 151..185 "ex22_reject_surrogate_char_literal"
+    space/whitespace 185..186 " "
+    text/keyword 186..191 "where"
+    space/newline 191..192 "\n"
+    space/newline 192..193 "\n"
+    comment/line_comment 193..267 "-- Surrogate code points (U+D800 to U+DFFF) are not valid characters, so a"
+    space/newline 267..268 "\n"
+    comment/line_comment 268..307 "-- character literal cannot denote one."
+    space/newline 307..308 "\n"
+    space/newline 308..309 "\n"
+    text/keyword 309..313 "open"
+    space/whitespace 313..314 " "
+    text/keyword 314..320 "import"
+    space/whitespace 320..321 " "
+    text/name 321..325 "Agda"
+    text/dot 325..326 "."
+    text/name 326..333 "Builtin"
+    text/dot 333..334 "."
+    text/name 334..338 "Char"
+    space/newline 338..339 "\n"
+    space/newline 339..340 "\n"
+    text/name 340..353 "highSurrogate"
+    space/whitespace 353..354 " "
+    text/colon 354..355 ":"
+    space/whitespace 355..356 " "
+    text/name 356..360 "Char"
+    space/newline 360..361 "\n"
+    text/name 361..374 "highSurrogate"
+    space/whitespace 374..375 " "
+    text/equals 375..376 "="
+    space/whitespace 376..377 " "
+    text/character 377..385 "'\\xD800'"
+    space/newline 385..386 "\n"
+concrete
+  module_header
+    name/ident 136..185
+  open_import anchor 309..313
+    module/ident 321..338
+  signature explicit anchor 340..353
+    name 340..353
+    type/ident 356..360
+  clause anchor 361..374
+    lhs/ident 361..374
+    rhs/literal 377..385

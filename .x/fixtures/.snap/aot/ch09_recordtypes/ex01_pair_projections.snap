@@ -1,0 +1,3 @@
+== features/ch09_recordtypes/ex01_pair_projections.agda
+exit 1
+features/ch09_recordtypes/ex01_pair_projections.agda:1:1: native: expected a top-level main

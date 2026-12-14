@@ -1,0 +1,67 @@
+== rejected/datatypes/declared_fields_parameter_out_of_scope.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..308
+    comment/line_comment 0..59 "-- Pinned Agda 2.8.0 rejects this module with [NotInScope]."
+    space/newline 59..60 "\n"
+    text/keyword 60..66 "module"
+    space/whitespace 66..67 " "
+    text/name 67..105 "declared_fields_parameter_out_of_scope"
+    space/whitespace 105..106 " "
+    text/keyword 106..111 "where"
+    space/newline 111..112 "\n"
+    space/newline 112..113 "\n"
+    comment/line_comment 113..186 "-- The definition of a declared record binds only the parameters that its"
+    space/newline 186..187 "\n"
+    comment/line_comment 187..251 "-- own header names. Here it names none, so `A` is not in scope."
+    space/newline 251..252 "\n"
+    space/newline 252..253 "\n"
+    text/keyword 253..259 "record"
+    space/whitespace 259..260 " "
+    text/name 260..261 "R"
+    space/whitespace 261..262 " "
+    text/left_paren 262..263 "("
+    text/name 263..264 "A"
+    space/whitespace 264..265 " "
+    text/colon 265..266 ":"
+    space/whitespace 266..267 " "
+    text/name 267..270 "Set"
+    text/right_paren 270..271 ")"
+    space/whitespace 271..272 " "
+    text/colon 272..273 ":"
+    space/whitespace 273..274 " "
+    text/name 274..277 "Set"
+    space/newline 277..278 "\n"
+    space/newline 278..279 "\n"
+    text/keyword 279..285 "record"
+    space/whitespace 285..286 " "
+    text/name 286..287 "R"
+    space/whitespace 287..288 " "
+    text/keyword 288..293 "where"
+    space/newline 293..294 "\n"
+    space/whitespace 294..296 "  "
+    text/keyword 296..301 "field"
+    space/whitespace 301..302 " "
+    text/name 302..303 "x"
+    space/whitespace 303..304 " "
+    text/colon 304..305 ":"
+    space/whitespace 305..306 " "
+    text/name 306..307 "A"
+    space/newline 307..308 "\n"
+concrete
+  module_header
+    name/ident 67..105
+  record anchor 253..259
+    name 260..261
+    binding explicit
+      name 263..264
+      type/ident 267..270
+    type/ident 274..277
+  record anchor 279..285
+    name 286..287
+    record_body
+      block field anchor 296..301
+        signature explicit anchor 302..303
+          name 302..303
+          type/ident 306..307

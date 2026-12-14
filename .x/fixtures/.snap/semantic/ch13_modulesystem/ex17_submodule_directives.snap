@@ -1,0 +1,16 @@
+== features/ch13_modulesystem/ex17_submodule_directives.agda
+exit 0
+agx-ir hir v2
+module ch13_modulesystem.ex17_submodule_directives [bytes=407, own=4, checked=4]
+
+axiom @ch13_modulesystem.ex17_submodule_directives.A.Inner.y : Set[@lzero]
+
+axiom @ch13_modulesystem.ex17_submodule_directives.A.Other.z : Set[@lzero]
+
+fn @ch13_modulesystem.ex17_submodule_directives.Y : Set[@lzero] {
+  return @ch13_modulesystem.ex17_submodule_directives.A.Inner.y
+}
+
+fn @ch13_modulesystem.ex17_submodule_directives.Z : Set[@lzero] {
+  return @ch13_modulesystem.ex17_submodule_directives.A.Other.z
+}

@@ -1,0 +1,139 @@
+== features/ch45_cubical/ex32_transp_not_fully_applied.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..448
+    comment/pragma 0..25 "{-# OPTIONS --cubical #-}"
+    space/newline 25..26 "\n"
+    comment/line_comment 26..55 "-- feature: cubical/transport"
+    space/newline 55..56 "\n"
+    comment/line_comment 56..73 "-- expect: reject"
+    space/newline 73..74 "\n"
+    comment/line_comment 74..117 "-- agda-error: transp must be fully applied"
+    space/newline 117..118 "\n"
+    text/keyword 118..124 "module"
+    space/whitespace 124..125 " "
+    text/name 125..137 "ch45_cubical"
+    text/dot 137..138 "."
+    text/name 138..167 "ex32_transp_not_fully_applied"
+    space/whitespace 167..168 " "
+    text/keyword 168..173 "where"
+    space/newline 173..174 "\n"
+    space/newline 174..175 "\n"
+    comment/line_comment 175..246 "-- `transp` is checked at its applications, where its side condition is"
+    space/newline 246..247 "\n"
+    comment/line_comment 247..304 "-- known. It cannot be used without its line and formula."
+    space/newline 304..305 "\n"
+    space/newline 305..306 "\n"
+    text/keyword 306..310 "open"
+    space/whitespace 310..311 " "
+    text/keyword 311..317 "import"
+    space/whitespace 317..318 " "
+    text/name 318..330 "ch45_cubical"
+    text/dot 330..331 "."
+    text/name 331..347 "ex01_path_basics"
+    space/newline 347..348 "\n"
+    space/newline 348..349 "\n"
+    text/name 349..353 "move"
+    space/whitespace 353..354 " "
+    text/colon 354..355 ":"
+    space/whitespace 355..356 " "
+    text/forall 356..359 "\xe2\x88\x80"
+    space/whitespace 359..360 " "
+    text/left_brace 360..361 "{"
+    text/name 361..364 "\xe2\x84\x93"
+    space/whitespace 364..365 " "
+    text/colon 365..366 ":"
+    space/whitespace 366..367 " "
+    text/name 367..368 "I"
+    space/whitespace 368..369 " "
+    text/arrow 369..372 "\xe2\x86\x92"
+    space/whitespace 372..373 " "
+    text/name 373..378 "Level"
+    text/right_brace 378..379 "}"
+    space/whitespace 379..380 " "
+    text/left_paren 380..381 "("
+    text/name 381..382 "A"
+    space/whitespace 382..383 " "
+    text/colon 383..384 ":"
+    space/whitespace 384..385 " "
+    text/left_paren 385..386 "("
+    text/name 386..387 "i"
+    space/whitespace 387..388 " "
+    text/colon 388..389 ":"
+    space/whitespace 389..390 " "
+    text/name 390..391 "I"
+    text/right_paren 391..392 ")"
+    space/whitespace 392..393 " "
+    text/arrow 393..396 "\xe2\x86\x92"
+    space/whitespace 396..397 " "
+    text/name 397..400 "Set"
+    space/whitespace 400..401 " "
+    text/left_paren 401..402 "("
+    text/name 402..405 "\xe2\x84\x93"
+    space/whitespace 405..406 " "
+    text/name 406..407 "i"
+    text/right_paren 407..408 ")"
+    text/right_paren 408..409 ")"
+    space/whitespace 409..410 " "
+    text/arrow 410..413 "\xe2\x86\x92"
+    space/whitespace 413..414 " "
+    text/name 414..415 "I"
+    space/whitespace 415..416 " "
+    text/arrow 416..419 "\xe2\x86\x92"
+    space/whitespace 419..420 " "
+    text/name 420..421 "A"
+    space/whitespace 421..422 " "
+    text/name 422..424 "i0"
+    space/whitespace 424..425 " "
+    text/arrow 425..428 "\xe2\x86\x92"
+    space/whitespace 428..429 " "
+    text/name 429..430 "A"
+    space/whitespace 430..431 " "
+    text/name 431..433 "i1"
+    space/newline 433..434 "\n"
+    text/name 434..438 "move"
+    space/whitespace 438..439 " "
+    text/equals 439..440 "="
+    space/whitespace 440..441 " "
+    text/name 441..447 "transp"
+    space/newline 447..448 "\n"
+concrete
+  preamble
+    pragma anchor 0..25
+  module_header
+    name/ident 125..167
+  open_import anchor 306..310
+    module/ident 318..347
+  signature explicit anchor 349..353
+    name 349..353
+    type/pi 356..433
+      binding implicit
+        name 361..364
+        type/arrow 367..378
+          domain/ident 367..368
+          codomain/ident 373..378
+      binding explicit
+        name 381..382
+        type/pi 385..408
+          binding explicit
+            name 386..387
+            type/ident 390..391
+          body/raw_app 397..408
+            argument/ident 397..400
+            argument/paren 401..408
+              body/raw_app 402..407
+                argument/ident 402..405
+                argument/ident 406..407
+      body/arrow 414..433
+        domain/ident 414..415
+        codomain/arrow 420..433
+          domain/raw_app 420..424
+            argument/ident 420..421
+            argument/ident 422..424
+          codomain/raw_app 429..433
+            argument/ident 429..430
+            argument/ident 431..433
+  clause anchor 434..438
+    lhs/ident 434..438
+    rhs/ident 441..447

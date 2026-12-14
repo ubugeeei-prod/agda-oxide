@@ -1,0 +1,3 @@
+== features/ch39_lossy_unification/ex04_lossy_commits_early.agda
+exit 1
+features/ch39_lossy_unification/ex04_lossy_commits_early.agda:21:14: typing: 1 ≡ 1 !=< 1 ≡ 2

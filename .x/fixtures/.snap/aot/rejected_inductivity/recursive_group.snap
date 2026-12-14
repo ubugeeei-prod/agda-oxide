@@ -1,0 +1,3 @@
+== rejected/inductivity/recursive_group.agda
+exit 1
+rejected/inductivity/recursive_group.agda:13:1: typing: Recursive record Link needs to be declared as either inductive or coinductive

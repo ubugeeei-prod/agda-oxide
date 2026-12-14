@@ -1,0 +1,3 @@
+== rejected/options/imports_sized_types.agda
+exit 1
+rejected/options/imports_sized_types.agda:6:1: typing: [InfectiveImport] Importing module imported.sized_helper using the --sized-types flag from a module which does not.

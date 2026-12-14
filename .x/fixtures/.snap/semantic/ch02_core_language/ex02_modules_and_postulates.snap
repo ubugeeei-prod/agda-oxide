@@ -1,0 +1,18 @@
+== features/ch02_core_language/ex02_modules_and_postulates.agda
+exit 0
+agx-ir hir v2
+module ch02_core_language.ex02_modules_and_postulates [bytes=450, own=4, checked=4]
+
+axiom @ch02_core_language.ex02_modules_and_postulates.Atom : Set[@lzero]
+
+axiom @ch02_core_language.ex02_modules_and_postulates.hydrogen : @ch02_core_language.ex02_modules_and_postulates.Atom
+
+fn @ch02_core_language.ex02_modules_and_postulates.Chemistry.pair : (_ : @ch02_core_language.ex02_modules_and_postulates.Atom) → (_ : @ch02_core_language.ex02_modules_and_postulates.Atom) → @ch02_core_language.ex02_modules_and_postulates.Atom {
+  bind
+  bind
+  return %1
+}
+
+fn @ch02_core_language.ex02_modules_and_postulates.h₂ : @ch02_core_language.ex02_modules_and_postulates.Atom {
+  return @ch02_core_language.ex02_modules_and_postulates.Chemistry.pair @ch02_core_language.ex02_modules_and_postulates.hydrogen @ch02_core_language.ex02_modules_and_postulates.hydrogen
+}

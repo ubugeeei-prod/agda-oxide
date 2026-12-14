@@ -1,0 +1,25 @@
+== features/ch09_recordtypes/ex35_stream_eta_warning.agda
+exit 0
+agx-ir hir v2
+module ch09_recordtypes.ex35_stream_eta_warning [bytes=486, own=4, checked=4]
+
+record @ch09_recordtypes.ex35_stream_eta_warning.Stream : (A : Set[@lzero]) → Set[@lzero] [params=1, indices=0, eta=false, defined=true] {
+  constructors [#ch09_recordtypes.ex35_stream_eta_warning.Stream.constructor]
+  projections [@ch09_recordtypes.ex35_stream_eta_warning.Stream.head, @ch09_recordtypes.ex35_stream_eta_warning.Stream.tail]
+  irrelevant [false, false]
+  positive [true]
+}
+
+ctor #ch09_recordtypes.ex35_stream_eta_warning.Stream.constructor : {A : Set[@lzero]} → (head : %0) → (tail : @ch09_recordtypes.ex35_stream_eta_warning.Stream %1) → @ch09_recordtypes.ex35_stream_eta_warning.Stream %2 [data=@ch09_recordtypes.ex35_stream_eta_warning.Stream, ordinal=0, params=1, fields=2]
+
+fn @ch09_recordtypes.ex35_stream_eta_warning.Stream.head : {A : Set[@lzero]} → (r : @ch09_recordtypes.ex35_stream_eta_warning.Stream %0) → %1 {
+  bind
+  bind
+  return %0 .[@ch09_recordtypes.ex35_stream_eta_warning.Stream.head, 0]
+}
+
+fn @ch09_recordtypes.ex35_stream_eta_warning.Stream.tail : {A : Set[@lzero]} → (r : @ch09_recordtypes.ex35_stream_eta_warning.Stream %0) → @ch09_recordtypes.ex35_stream_eta_warning.Stream %1 {
+  bind
+  bind
+  return %0 .[@ch09_recordtypes.ex35_stream_eta_warning.Stream.tail, 1]
+}

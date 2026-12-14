@@ -1,0 +1,88 @@
+== features/ch27_positivity_checking/ex24_polarity_pragma.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..429
+    comment/line_comment 0..47 "-- feature: positivity_checking/polarity_pragma"
+    space/newline 47..48 "\n"
+    comment/line_comment 48..65 "-- expect: accept"
+    space/newline 65..66 "\n"
+    comment/line_comment 66..139 "-- A POLARITY pragma declares a postulated type former strictly positive,"
+    space/newline 139..140 "\n"
+    comment/line_comment 140..185 "-- which lets it wrap a recursive occurrence."
+    space/newline 185..186 "\n"
+    comment/line_comment 186..263 "-- note: adapted from the Agda user manual (positivity-checking), MIT license"
+    space/newline 263..264 "\n"
+    text/keyword 264..270 "module"
+    space/whitespace 270..271 " "
+    text/name 271..295 "ch27_positivity_checking"
+    text/dot 295..296 "."
+    text/name 296..316 "ex24_polarity_pragma"
+    space/whitespace 316..317 " "
+    text/keyword 317..322 "where"
+    space/newline 322..323 "\n"
+    space/newline 323..324 "\n"
+    text/keyword 324..333 "postulate"
+    space/newline 333..334 "\n"
+    space/whitespace 334..336 "  "
+    text/name 336..343 "\xe2\x88\xa5_\xe2\x88\xa5"
+    space/whitespace 343..344 " "
+    text/colon 344..345 ":"
+    space/whitespace 345..346 " "
+    text/name 346..349 "Set"
+    space/whitespace 349..350 " "
+    text/arrow 350..353 "\xe2\x86\x92"
+    space/whitespace 353..354 " "
+    text/name 354..357 "Set"
+    space/newline 357..358 "\n"
+    space/newline 358..359 "\n"
+    comment/pragma 359..386 "{-# POLARITY \xe2\x88\xa5_\xe2\x88\xa5 ++ #-}"
+    space/newline 386..387 "\n"
+    space/newline 387..388 "\n"
+    text/keyword 388..392 "data"
+    space/whitespace 392..393 " "
+    text/name 393..394 "D"
+    space/whitespace 394..395 " "
+    text/colon 395..396 ":"
+    space/whitespace 396..397 " "
+    text/name 397..400 "Set"
+    space/whitespace 400..401 " "
+    text/keyword 401..406 "where"
+    space/newline 406..407 "\n"
+    space/whitespace 407..409 "  "
+    text/name 409..410 "c"
+    space/whitespace 410..411 " "
+    text/colon 411..412 ":"
+    space/whitespace 412..413 " "
+    text/name 413..416 "\xe2\x88\xa5"
+    space/whitespace 416..417 " "
+    text/name 417..418 "D"
+    space/whitespace 418..419 " "
+    text/name 419..422 "\xe2\x88\xa5"
+    space/whitespace 422..423 " "
+    text/arrow 423..426 "\xe2\x86\x92"
+    space/whitespace 426..427 " "
+    text/name 427..428 "D"
+    space/newline 428..429 "\n"
+concrete
+  module_header
+    name/ident 271..316
+  block postulate anchor 324..333
+    signature explicit anchor 336..343
+      name 336..343
+      type/arrow 346..357
+        domain/ident 346..349
+        codomain/ident 354..357
+  pragma anchor 359..386
+  data anchor 388..392
+    name 393..394
+    type/ident 397..400
+    constructors
+      signature explicit anchor 409..410
+        name 409..410
+        type/arrow 413..428
+          domain/raw_app 413..422
+            argument/ident 413..416
+            argument/ident 417..418
+            argument/ident 419..422
+          codomain/ident 427..428

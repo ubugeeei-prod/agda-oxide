@@ -1,0 +1,3 @@
+== features/ch28_universe_levels/ex19_omegainomega_keeps_checks.agda
+exit 1
+features/ch28_universe_levels/ex19_omegainomega_keeps_checks.agda:1:1: typing: unsupported: option --omega-in-omega

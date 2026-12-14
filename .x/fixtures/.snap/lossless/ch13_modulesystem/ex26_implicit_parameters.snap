@@ -1,0 +1,144 @@
+== features/ch13_modulesystem/ex26_implicit_parameters.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..412
+    comment/line_comment 0..47 "-- feature: module_system/parameterised_modules"
+    space/newline 47..48 "\n"
+    comment/line_comment 48..65 "-- expect: accept"
+    space/newline 65..66 "\n"
+    text/keyword 66..72 "module"
+    space/whitespace 72..73 " "
+    text/name 73..90 "ch13_modulesystem"
+    text/dot 90..91 "."
+    text/name 91..115 "ex26_implicit_parameters"
+    space/whitespace 115..116 " "
+    text/keyword 116..121 "where"
+    space/newline 121..122 "\n"
+    space/newline 122..123 "\n"
+    comment/line_comment 123..191 "-- An implicit module parameter becomes an implicit argument of each"
+    space/newline 191..192 "\n"
+    comment/line_comment 192..226 "-- function defined in the module."
+    space/newline 226..227 "\n"
+    space/newline 227..228 "\n"
+    text/keyword 228..232 "open"
+    space/whitespace 232..233 " "
+    text/keyword 233..239 "import"
+    space/whitespace 239..240 " "
+    text/name 240..244 "Agda"
+    text/dot 244..245 "."
+    text/name 245..252 "Builtin"
+    text/dot 252..253 "."
+    text/name 253..256 "Nat"
+    space/newline 256..257 "\n"
+    space/newline 257..258 "\n"
+    text/keyword 258..264 "module"
+    space/whitespace 264..265 " "
+    text/name 265..273 "Identity"
+    space/whitespace 273..274 " "
+    text/left_brace 274..275 "{"
+    text/name 275..276 "A"
+    space/whitespace 276..277 " "
+    text/colon 277..278 ":"
+    space/whitespace 278..279 " "
+    text/name 279..282 "Set"
+    text/right_brace 282..283 "}"
+    space/whitespace 283..284 " "
+    text/keyword 284..289 "where"
+    space/newline 289..290 "\n"
+    space/whitespace 290..292 "  "
+    text/name 292..294 "id"
+    space/whitespace 294..295 " "
+    text/colon 295..296 ":"
+    space/whitespace 296..297 " "
+    text/name 297..298 "A"
+    space/whitespace 298..299 " "
+    text/arrow 299..302 "\xe2\x86\x92"
+    space/whitespace 302..303 " "
+    text/name 303..304 "A"
+    space/newline 304..305 "\n"
+    space/whitespace 305..307 "  "
+    text/name 307..309 "id"
+    space/whitespace 309..310 " "
+    text/name 310..311 "x"
+    space/whitespace 311..312 " "
+    text/equals 312..313 "="
+    space/whitespace 313..314 " "
+    text/name 314..315 "x"
+    space/newline 315..316 "\n"
+    space/newline 316..317 "\n"
+    text/name 317..322 "three"
+    space/whitespace 322..323 " "
+    text/colon 323..324 ":"
+    space/whitespace 324..325 " "
+    text/name 325..328 "Nat"
+    space/newline 328..329 "\n"
+    text/name 329..334 "three"
+    space/whitespace 334..335 " "
+    text/equals 335..336 "="
+    space/whitespace 336..337 " "
+    text/name 337..345 "Identity"
+    text/dot 345..346 "."
+    text/name 346..348 "id"
+    space/whitespace 348..349 " "
+    text/decimal 349..350 "3"
+    space/newline 350..351 "\n"
+    space/newline 351..352 "\n"
+    text/name 352..367 "explicitlyGiven"
+    space/whitespace 367..368 " "
+    text/colon 368..369 ":"
+    space/whitespace 369..370 " "
+    text/name 370..373 "Nat"
+    space/newline 373..374 "\n"
+    text/name 374..389 "explicitlyGiven"
+    space/whitespace 389..390 " "
+    text/equals 390..391 "="
+    space/whitespace 391..392 " "
+    text/name 392..400 "Identity"
+    text/dot 400..401 "."
+    text/name 401..403 "id"
+    space/whitespace 403..404 " "
+    text/left_brace 404..405 "{"
+    text/name 405..408 "Nat"
+    text/right_brace 408..409 "}"
+    space/whitespace 409..410 " "
+    text/decimal 410..411 "3"
+    space/newline 411..412 "\n"
+concrete
+  module_header
+    name/ident 73..115
+  open_import anchor 228..232
+    module/ident 240..256
+  module anchor 258..264
+    name/ident 265..273
+    binding implicit
+      name 275..276
+      type/ident 279..282
+    signature explicit anchor 292..294
+      name 292..294
+      type/arrow 297..304
+        domain/ident 297..298
+        codomain/ident 303..304
+    clause anchor 307..309
+      lhs/raw_app 307..311
+        argument/ident 307..309
+        argument/ident 310..311
+      rhs/ident 314..315
+  signature explicit anchor 317..322
+    name 317..322
+    type/ident 325..328
+  clause anchor 329..334
+    lhs/ident 329..334
+    rhs/raw_app 337..350
+      argument/ident 337..348
+      argument/literal 349..350
+  signature explicit anchor 352..367
+    name 352..367
+    type/ident 370..373
+  clause anchor 374..389
+    lhs/ident 374..389
+    rhs/raw_app 392..411
+      argument/ident 392..403
+      argument/braces 404..409
+        body/ident 405..408
+      argument/literal 410..411

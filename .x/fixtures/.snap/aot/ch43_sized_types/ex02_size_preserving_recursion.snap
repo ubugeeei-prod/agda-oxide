@@ -1,0 +1,3 @@
+== features/ch43_sized_types/ex02_size_preserving_recursion.agda
+exit 1
+features/ch43_sized_types/ex02_size_preserving_recursion.agda:1:1: native: expected a top-level main

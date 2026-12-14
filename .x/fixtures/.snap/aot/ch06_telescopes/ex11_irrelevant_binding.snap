@@ -1,0 +1,3 @@
+== features/ch06_telescopes/ex11_irrelevant_binding.agda
+exit 1
+features/ch06_telescopes/ex11_irrelevant_binding.agda:1:1: native: expected a top-level main

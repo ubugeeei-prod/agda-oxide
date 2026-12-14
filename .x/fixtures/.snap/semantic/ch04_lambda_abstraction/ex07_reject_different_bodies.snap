@@ -1,0 +1,3 @@
+== features/ch04_lambda_abstraction/ex07_reject_different_bodies.agda
+exit 1
+features/ch04_lambda_abstraction/ex07_reject_different_bodies.agda:13:13: typing: (λ x → x + 1) ≡ (λ x → x + 1) !=< (λ x → x + 1) ≡ (λ y → y + 2)

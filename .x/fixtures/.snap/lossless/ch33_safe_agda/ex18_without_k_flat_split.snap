@@ -1,0 +1,53 @@
+== features/ch33_safe_agda/ex18_without_k_flat_split.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..299
+    comment/pragma 0..47 "{-# OPTIONS --safe --without-K --flat-split #-}"
+    space/newline 47..48 "\n"
+    comment/line_comment 48..90 "-- feature: safe_agda/without_k_flat_split"
+    space/newline 90..91 "\n"
+    comment/line_comment 91..108 "-- expect: reject"
+    space/newline 108..109 "\n"
+    comment/line_comment 109..152 "-- agda-error: --without-K and --flat-split"
+    space/newline 152..153 "\n"
+    comment/line_comment 153..207 "-- --flat-split is not safe together with --without-K."
+    space/newline 207..208 "\n"
+    text/keyword 208..214 "module"
+    space/whitespace 214..215 " "
+    text/name 215..229 "ch33_safe_agda"
+    text/dot 229..230 "."
+    text/name 230..255 "ex18_without_k_flat_split"
+    space/whitespace 255..256 " "
+    text/keyword 256..261 "where"
+    space/newline 261..262 "\n"
+    space/newline 262..263 "\n"
+    text/keyword 263..267 "data"
+    space/whitespace 267..268 " "
+    text/name 268..272 "Unit"
+    space/whitespace 272..273 " "
+    text/colon 273..274 ":"
+    space/whitespace 274..275 " "
+    text/name 275..278 "Set"
+    space/whitespace 278..279 " "
+    text/keyword 279..284 "where"
+    space/newline 284..285 "\n"
+    space/whitespace 285..287 "  "
+    text/name 287..291 "unit"
+    space/whitespace 291..292 " "
+    text/colon 292..293 ":"
+    space/whitespace 293..294 " "
+    text/name 294..298 "Unit"
+    space/newline 298..299 "\n"
+concrete
+  preamble
+    pragma anchor 0..47
+  module_header
+    name/ident 215..255
+  data anchor 263..267
+    name 268..272
+    type/ident 275..278
+    constructors
+      signature explicit anchor 287..291
+        name 287..291
+        type/ident 294..298
