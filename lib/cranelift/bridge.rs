@@ -898,7 +898,7 @@ mod tests {
                 assert!(!compile(&countdown(fuel), mode).unwrap().is_empty());
             }
             for fuel in [i64::MIN, -1, 0, 4097, i64::MAX] {
-                assert!(Program::read(&countdown(fuel), mode).is_err());
+                assert!(Program::read(&countdown(fuel), mode, 0).is_err());
             }
             let words = countdown(7);
             for end in 0..words.len() {
@@ -906,7 +906,7 @@ mod tests {
                 if end >= 4 {
                     truncated[3] = end as i64;
                 }
-                assert!(Program::read(&truncated, mode).is_err());
+                assert!(Program::read(&truncated, mode, 0).is_err());
             }
         }
     }
@@ -937,7 +937,7 @@ mod tests {
                 guarded(4, 5, &jump, &done),
                 guarded(4, 5, &done, &jump),
             ] {
-                assert!(Program::read(&words, mode).is_err());
+                assert!(Program::read(&words, mode, 0).is_err());
             }
         }
     }
@@ -988,7 +988,7 @@ mod tests {
                             .is_empty()
                     );
                 }
-                assert!(Program::read(&countdowns(9, guarded), mode).is_err());
+                assert!(Program::read(&countdowns(9, guarded), mode, 0).is_err());
             }
         }
     }
@@ -1001,7 +1001,7 @@ mod tests {
         words.splice(start..start + before.len(), after.iter().copied());
         words[3] = words.len() as i64;
         for mode in UNARY {
-            assert!(Program::read(&words, mode).is_err(), "accepted {after:?}");
+            assert!(Program::read(&words, mode, 0).is_err(), "accepted {after:?}");
         }
     }
 
