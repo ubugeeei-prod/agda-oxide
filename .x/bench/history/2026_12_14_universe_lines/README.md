@@ -24,3 +24,18 @@ change, the reference evaluator checked all 33 definitions in 22.60 s
 wall time. Native evaluation took 22.51 s wall time, retired
 231,057,523,759 instructions and used 1,818,263,552 bytes maximum RSS.
 Agda 2.8.0 accepted the original file with the library flags.
+
+## Package coverage
+
+At [b6c5009c](https://github.com/ubugeeei-prod/agda-oxide/commit/b6c5009c)
+the [addition](additions.txt) to the [previous 811 files](../2026_12_14_iterative_sets_sum/checked.txt)
+brings the cumulative [inventory](checked.txt) to **812 of 1,257** files
+(64.60%) in [Cubical f92da774](https://github.com/agda/cubical/tree/f92da774dd687f717fd0db4e095768e1b73c7a8f).
+Reference, cached, native and projection evaluation printed identical
+results. The 75-second probe of `Pentagon.agda` was inconclusive and
+contributes no file to the count.
+
+```sh
+ag2o check --jobs 1 --diagnostics compact --include "$ROOT" \
+  "$ROOT/Cubical/HITs/SmashProduct/Hexagon.agda"
+```
