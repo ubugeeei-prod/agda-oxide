@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Inherited indices](history/2026_12_15_inherited_indices/README.md) unblock seven typed modules including weakening and inversion.
+
 [Paired contexts](history/2026_12_15_context_pairs/README.md) add Size, Well-formed and Definition.Primitive.
 
 [Qualified internal holes](history/2026_12_15_joined_sections/README.md) unblock Definition.Typed and six other files.

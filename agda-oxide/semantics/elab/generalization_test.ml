@@ -3,6 +3,33 @@ let accepts, rejects = Source_cases.(accepts, rejects)
 
 let () =
   describe "generalization" @@ fun it ->
+  it "should generalize an inherited index after a split defines a slot"
+    (fun () ->
+      let source arguments =
+        Printf.sprintf
+          {|{-# OPTIONS --safe --without-K #-}
+module Demo where
+open import Agda.Builtin.Nat using (Nat; zero; suc)
+open import Agda.Builtin.Equality using (_≡_; refl)
+data C : Nat → Set where
+  z : C zero
+  s : ∀ {n} → C n → C (suc n)
+variable
+  v : C _
+opaque
+  f : ∀ {n} → C n → Nat
+  f z = helper %s refl
+    where
+    helper : v ≡ v → Nat
+    helper _ = zero
+  f (s _) = zero
+|}
+          arguments
+      in
+      accepts ~bare:true (source "{zero} {z}");
+      accepts ~bare:true (source "{suc zero} {s z}");
+      rejects ~bare:true (source "{suc zero} {z}") "C 0 !=< C 1";
+      rejects ~bare:true (source "{zero} {s z}") "C 1 !=< C 0");
   it "should preserve the argument of a written family" (fun () ->
       let law goal =
         {|

@@ -471,6 +471,11 @@ let open_metas e term =
   in
   List.rev (go [] term)
 
+let bound_arity (ctx : Session.ctx) =
+  List.fold_left
+    (fun count bound -> if bound then count + 1 else count)
+    0 ctx.Context.bound
+
 (* A variable solved to a term with open metavariables passes them on, as
    in Agda: in [Any P ⊆ Any Q] with [Q : Pred V q], [V] becomes [Key × V′]
    for the implicit [V′] of [Any], which is generalized as well. Only a
@@ -525,6 +530,14 @@ let inherit_dependencies e (ctx : Session.ctx) (g : Session.generalization)
         | _ -> ())
     | _ -> ()
   in
+  (* A split can define some slots of the captured context. Accept a
+     shorter spine only for the same slots, outside any new binder. *)
+  let same_scope (origin : Session.ctx) spine =
+    let arity = List.length spine in
+    arity = ctx.level
+    || origin.level = ctx.level && origin.bound == ctx.bound
+       && arity = bound_arity ctx
+  in
   let type_of meta =
     List.find_map
       (fun obligation ->
@@ -532,7 +545,7 @@ let inherit_dependencies e (ctx : Session.ctx) (g : Session.generalization)
         match Core.force e.core obligation.obligation_meta with
         | Core.VFlex (found, spine)
           when Int.equal found meta && level >= ctx.Context.level
-               && List.length spine = ctx.level ->
+               && same_scope obligation.obligation_ctx spine ->
             if level > ctx.level then restrict_sort obligation.obligation_type;
             if
               not
@@ -573,28 +586,15 @@ let inherit_dependencies e (ctx : Session.ctx) (g : Session.generalization)
 
 let inherit_open_metas e (ctx : Session.ctx) (g : Session.generalization) =
   let created = g.Session.created in
-  let applied meta =
-    List.fold_left
-      (fun fn slot -> Core.App (fn, Core.Var (ctx.Context.level - 1 - slot)))
-      (Core.Meta meta)
-      (List.init ctx.level Fun.id)
-  in
   List.iter
     (fun (meta, name, _) ->
       if Core.meta_solved e.Session.core meta then
         inherit_dependencies e ctx g name
-          (open_metas e (zonk e ctx (applied meta))))
+          (open_metas e (zonk e ctx (Context.meta_term ctx meta))))
     (List.rev g.created);
   (* Knowing the inherited codomain's sort can now determine the level
      of the whole function type. Do this before freezing the variables. *)
   if g.created != created then Metas.settle e
-
-let applied_meta (ctx : Session.ctx) meta = Context.meta_term ctx meta
-
-let bound_arity (ctx : Session.ctx) =
-  List.fold_left
-    (fun count bound -> if bound then count + 1 else count)
-    0 ctx.Context.bound
 
 let binder_for g meta name =
   match List.assoc_opt meta g.Session.annotated_variables with
@@ -657,7 +657,8 @@ let signature_scope e (ctx : Session.ctx) (g : Session.generalization) =
   let arguments =
     List.map
       (fun meta ->
-        Session.quote e ctx (Session.eval e g.outer (applied_meta g.outer meta)))
+        Session.quote e ctx
+          (Session.eval e g.outer (Context.meta_term g.outer meta)))
       metas
   in
   (abstract, close_type, arguments)
@@ -690,7 +691,7 @@ let generalize_variables e (ctx : Session.ctx) (g : Session.generalization) term
                 &&
                 match
                   Core.force e.core
-                    (Session.eval e ctx (applied_meta ctx other))
+                    (Session.eval e ctx (Context.meta_term ctx other))
                 with
                 | Core.VFlex (found, _) -> Int.equal found meta
                 | _ -> false)

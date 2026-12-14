@@ -1,0 +1,7 @@
+.x/fixtures/git/graded_type_theory/Definition/Typed/Inversion/Primitive.agda
+.x/fixtures/git/graded_type_theory/Definition/Typed/Properties/Admissible/Level/Primitive.agda
+.x/fixtures/git/graded_type_theory/Definition/Typed/Properties/Admissible/U/Primitive.agda
+.x/fixtures/git/graded_type_theory/Definition/Typed/Reasoning/Level.agda
+.x/fixtures/git/graded_type_theory/Definition/Typed/Weakening.agda
+.x/fixtures/git/graded_type_theory/Definition/Typed/Weakening/Combined.agda
+.x/fixtures/git/graded_type_theory/Definition/Typed/Weakening/Definition.agda
