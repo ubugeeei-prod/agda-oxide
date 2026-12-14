@@ -106,11 +106,12 @@ let parse_case line =
 
 let fail message = raise (Failure message)
 
-let rec remove_tree path =
+(* Remove a previous run's tree, if there is one, without following links. *)
+let rec remove_previous path =
   match (Unix.lstat path).st_kind with
   | S_DIR ->
       Array.iter
-        (fun entry -> remove_tree (Filename.concat path entry))
+        (fun entry -> remove_previous (Filename.concat path entry))
         (Sys.readdir path);
       Unix.rmdir path
   | _ -> Sys.remove path
@@ -324,10 +325,64 @@ let show_agda = function
   | Decided decision -> show decision
   | Unknown reason -> reason
 
-(* Replay every selected generator from every seed, print one summary line
-   for each and a line for each disagreement, and return the number of wrong
-   acceptances and failed generators. The report is also written to
-   DIRECTORY/report.txt. *)
+(* Print a line of the report and keep it for report.txt. *)
+let report_line report format =
+  Printf.ksprintf
+    (fun text ->
+      print_endline text;
+      Buffer.add_string report text;
+      Buffer.add_char report '\n')
+    format
+
+(* Replay one generator from one seed into its own directory under [out].
+   Report a summary line and a line for each disagreement, and return the problems found: the failed generator, or its wrong acceptances. *)
+let replay_generator options ~report ~out seed generator =
+  let line format = report_line report format in
+  let directory =
+    Filename.concat out (Printf.sprintf "%s_%d" generator.name seed)
+  in
+  remove_previous directory;
+  make_directory directory;
+  match dump generator ~seed ~count:options.count directory with
+  | Error output ->
+      line "%s seed %d: the generator failed\n%s" generator.name seed output;
+      1
+  | Ok cases ->
+      let verdicts =
+        check_cases ~agda:options.agda ~jobs:options.jobs
+          ~timeout:options.timeout
+          (List.map (fun case -> (directory, case.case_name)) cases)
+      in
+      let outcomes =
+        List.mapi
+          (fun index case ->
+            ( case,
+              verdicts.(index),
+              classify ~agx:case.agx ~agda:verdicts.(index) ))
+          cases
+      in
+      let count outcome =
+        List.length
+          (List.filter (fun (_, _, found) -> found = outcome) outcomes)
+      in
+      line
+        "%s seed %d: %d cases, %d agree, %d wrong acceptances, %d refusals, %d \
+         undecided"
+        generator.name seed (List.length cases) (count Agree)
+        (count Wrong_acceptance) (count Refusal) (count Undecided);
+      List.iter
+        (fun (case, agda, outcome) ->
+          if outcome <> Agree then
+            line "  %s: %s (agx %s, Agda %s)%s" (label outcome)
+              (Filename.concat directory (case.case_name ^ ".agda"))
+              (show case.agx) (show_agda agda)
+              (if case.reason = "" then "" else ": " ^ case.reason))
+        outcomes;
+      count Wrong_acceptance
+
+(* Replay every selected generator from every seed and return the number of
+   wrong acceptances and failed generators. The report is printed and also
+   written to DIRECTORY/report.txt. *)
 let replay options =
   let found = version options.agda in
   if found <> pinned_agda then
@@ -339,61 +394,13 @@ let replay options =
   let out = Exec.absolute options.out in
   make_directory out;
   let report = Buffer.create 4096 in
-  let line format =
-    Printf.ksprintf
-      (fun text ->
-        print_endline text;
-        Buffer.add_string report text;
-        Buffer.add_char report '\n')
-      format
-  in
   let problems = ref 0 in
   List.iter
     (fun seed ->
       List.iter
         (fun generator ->
-          let directory =
-            Filename.concat out (Printf.sprintf "%s_%d" generator.name seed)
-          in
-          remove_tree directory;
-          make_directory directory;
-          match dump generator ~seed ~count:options.count directory with
-          | Error output ->
-              incr problems;
-              line "%s seed %d: the generator failed\n%s" generator.name seed
-                output
-          | Ok cases ->
-              let verdicts =
-                check_cases ~agda:options.agda ~jobs:options.jobs
-                  ~timeout:options.timeout
-                  (List.map (fun case -> (directory, case.case_name)) cases)
-              in
-              let outcomes =
-                List.mapi
-                  (fun index case ->
-                    ( case,
-                      verdicts.(index),
-                      classify ~agx:case.agx ~agda:verdicts.(index) ))
-                  cases
-              in
-              let count outcome =
-                List.length
-                  (List.filter (fun (_, _, found) -> found = outcome) outcomes)
-              in
-              problems := !problems + count Wrong_acceptance;
-              line
-                "%s seed %d: %d cases, %d agree, %d wrong acceptances, %d \
-                 refusals, %d undecided"
-                generator.name seed (List.length cases) (count Agree)
-                (count Wrong_acceptance) (count Refusal) (count Undecided);
-              List.iter
-                (fun (case, agda, outcome) ->
-                  if outcome <> Agree then
-                    line "  %s: %s (agx %s, Agda %s)%s" (label outcome)
-                      (Filename.concat directory (case.case_name ^ ".agda"))
-                      (show case.agx) (show_agda agda)
-                      (if case.reason = "" then "" else ": " ^ case.reason))
-                outcomes)
+          problems :=
+            !problems + replay_generator options ~report ~out seed generator)
         selected)
     seeds;
   Out_channel.with_open_bin (Filename.concat out "report.txt") (fun channel ->
