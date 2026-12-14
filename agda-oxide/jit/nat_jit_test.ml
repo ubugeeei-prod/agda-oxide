@@ -1,14 +1,161 @@
 let describe, assert_eq, require = Test.(describe, assert_eq, require)
 
+(* Stage 2 of decision 1354: every program these tests prepare also runs
+   through the erased front end. Where both front ends accept a program,
+   every call and batch must return the same result or error, in both
+   evaluators. Set AGX_FRONT_END_REPORT to list the programs only one front
+   end accepts. *)
+module Front_ends = struct
+  let case = ref ""
+
+  (* The sources of the most recently checked programs, by identity. *)
+  let sources = ref []
+
+  let remember checked body =
+    sources := (checked, body) :: List.filteri (fun i _ -> i < 7) !sources
+
+  type outcome = {
+    case : string;
+    hir : (unit, string) result;
+    erased : (unit, string) result;
+  }
+
+  let programs = Hashtbl.create 256
+
+  let reason = function
+    | Scalar.Unsupported_entry reason | Limit reason | Backend_error reason ->
+        reason
+
+  let refused error =
+    String.starts_with ~prefix:"erased front end: " (reason error)
+
+  let record checked hir erased =
+    let source = Option.value ~default:"" (List.assq_opt checked !sources) in
+    let status = function
+      | Ok _ -> Ok ()
+      | Error error -> Error (reason error)
+    in
+    if not (Hashtbl.mem programs source) then
+      Hashtbl.replace programs source
+        { case = !case; hir = status hir; erased = status erased }
+
+  let report () =
+    let all =
+      Hashtbl.fold (fun source o acc -> (source, o) :: acc) programs []
+    in
+    let count p = List.length (List.filter p all) in
+    let ok = Result.is_ok in
+    Printf.printf
+      "front ends: %d programs; HIR accepts %d; erased accepts %d; both %d\n"
+      (List.length all)
+      (count (fun (_, o) -> ok o.hir))
+      (count (fun (_, o) -> ok o.erased))
+      (count (fun (_, o) -> ok o.hir && ok o.erased));
+    let list title only =
+      let rows = List.filter (fun (_, o) -> only o) all in
+      Printf.printf "%s (%d):\n" title (List.length rows);
+      List.iter
+        (fun (source, o) ->
+          let why = function Error reason -> reason | Ok () -> "accepted" in
+          Printf.printf "- %s: %s\n  %s\n" o.case
+            (why (if ok o.hir then o.erased else o.hir))
+            (String.concat " / "
+               (List.filter (( <> ) "") (String.split_on_char '\n' source))))
+        (List.sort compare rows)
+    in
+    list "HIR only" (fun o -> ok o.hir && not (ok o.erased));
+    list "erased only" (fun o -> ok o.erased && not (ok o.hir))
+
+  let () = if Sys.getenv_opt "AGX_FRONT_END_REPORT" <> None then at_exit report
+end
+
+module Nat_jit = struct
+  type kind = Nat_jit.kind = Natural | Boolean
+  type t = { hir : Nat_jit.t; erased : Nat_jit.t option }
+
+  let kind = Nat_jit.kind
+  let front_end = Nat_erased.front_end
+
+  let prepare ?native ?arena checked ~entry =
+    let hir = Nat_jit.prepare ?native ?arena checked ~entry in
+    let erased = Nat_jit.prepare ~front_end ?native ?arena checked ~entry in
+    Front_ends.record checked hir erased;
+    Result.map (fun hir -> { hir; erased = Result.to_option erased }) hir
+
+  let agree what show hir erased =
+    if hir <> erased then
+      Test.failf "the front ends disagree on %s: HIR %s, erased %s" what
+        (show hir) (show erased)
+
+  let shown show = function
+    | Ok value -> show value
+    | Error error -> Front_ends.reason error
+
+  let call program input =
+    let result = Nat_jit.call program.hir input in
+    Option.iter
+      (fun erased ->
+        agree
+          (Printf.sprintf "input %d" input)
+          (shown string_of_int) result
+          (Nat_jit.call erased input))
+      program.erased;
+    result
+
+  let batch program inputs =
+    let result = Nat_jit.batch program.hir inputs in
+    Option.iter
+      (fun erased ->
+        agree "a batch"
+          (shown (fun outputs ->
+               String.concat ","
+                 (Array.to_list (Array.map string_of_int outputs))))
+          result
+          (Nat_jit.batch erased inputs))
+      program.erased;
+    result
+
+  let code_size program = Nat_jit.code_size program.hir
+
+  (* An artifact of an accepted erased plan must not fail where the HIR
+     one succeeds. Their bytes may differ until decision 1354's stage 4. *)
+  let artifact what make ?arena ~max_bytes checked ~entry =
+    let result = make ?front_end:None ?arena ~max_bytes checked ~entry in
+    (match
+       ( make ?front_end:None ?arena ~max_bytes:max_int checked ~entry,
+         make ?front_end:(Some front_end) ?arena ~max_bytes:max_int checked
+           ~entry )
+     with
+    | _, Ok _ -> ()
+    | _, Error error when Front_ends.refused error -> ()
+    | Ok _, Error error ->
+        Test.failf "the erased %s failed: %s" what (Front_ends.reason error)
+    | Error _, Error _ -> ());
+    result
+
+  let object_code ?arena ~max_bytes checked ~entry =
+    artifact "object" Nat_jit.object_code ?arena ~max_bytes checked ~entry
+
+  let dump ?arena ~max_bytes checked ~entry =
+    artifact "dump" Nat_jit.dump ?arena ~max_bytes checked ~entry
+end
+
 let () =
   describe "nat_jit" @@ fun it ->
+  let it name body =
+    it name (fun () ->
+        Front_ends.case := name;
+        body ())
+  in
   let check body =
     let source =
       Source.of_string
         ("module sample where\nimport Agda.Builtin.Nat as N\n" ^ body)
     in
     match Check.run ~path:"sample.agda" source with
-    | Ok checked -> checked
+    | Ok checked ->
+        Front_ends.remember checked body;
+        checked
     | Error diagnostic -> Test.fail diagnostic.message
   in
   let prepare native body =

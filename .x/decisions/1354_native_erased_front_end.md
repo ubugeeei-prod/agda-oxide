@@ -90,12 +90,81 @@ again at each call, as the HIR front end does. The eight-loop limit, the
 step budget and the arena bound are unchanged, because they belong to the
 plan.
 
+## Stages 1 and 2 as implemented
+
+[`Nat_erased`](../../agda-oxide/jit/nat_erased.ml) lowers `Erase.lift`ed
+programs to the plan. [`Nat_jit`](../../agda-oxide/jit/nat_jit.mli) gained
+one additive hook: it publishes the plan type as `Nat_jit.Plan` and takes
+an optional `?front_end` in `prepare`, `object_code`, `dump` and
+`uses_arena`. Without it every operation reads checked HIR, so existing
+objects and the CLIF snapshots stay byte-identical. The command line
+selects the erased front end with `--front-end erased`.
+
+Choices made while porting:
+
+- **A tail loop is compiled at its call.** The HIR front end compiles a
+  loop body after reading the whole caller. The erased one compiles it as
+  soon as it meets the call, after lifting the enclosing arms' prefixes
+  into the loop's setup exactly as the HIR front end does. The result
+  shape, a word or a record, is then known to the code after the call,
+  which a record result needs, without a second analysis of types.
+- **A selector evaluates both branches.** The eraser turns a saturated
+  selector such as `if_then_else_` into `If`, which evaluates only the
+  chosen branch. The HIR front end reads the same selector as a strict
+  call, and the command tests rely on an overflow in the discarded
+  argument rejecting the input. The first harness run found exactly this
+  divergence. The erased front end now evaluates the condition, the true
+  branch and then the false branch, and selects each word.
+- **`Return` costs no visit of its own.** Its expression is charged, as a
+  HIR body is through its term. Charging both doubled the cost of a chain
+  of aliases and refused programs the HIR front end admits.
+- **A tail call need not decrease.** The HIR front end requires one
+  argument to descend on every backedge. `Again` comes from a checked
+  definition, and the shared step budget bounds every loop, so the
+  erased front end does not repeat that check.
+- **`Field` uses its index.** Lane C added the position before this
+  stage, so no name lookup remains.
+- **A constructor whose fields are all erased is a word.** The HIR front
+  end would allocate a cell for it or refuse it. Only the representation
+  differs, and an entry still returns a natural or a Boolean.
+
+The harness wraps `Nat_jit` in
+[the backend tests](../../agda-oxide/jit/nat_jit_test.ml) and every
+`--nat` command in [the command tests](../../agda-oxide/bin/agx_test.ml).
+Each prepared program also goes through the erased front end. Where both
+accept, every call and batch, in both evaluators, and every `run` must
+agree on each result and error, and each object, dump and build must end
+the same way. `AGX_FRONT_END_REPORT=1` prints the counts and the
+programs only one front end accepts. On the commit that adds it:
+
+| Tests | Programs | HIR accepts | Erased accepts | Both |
+| --- | ---: | ---: | ---: | ---: |
+| Backend | 219 | 177 | 87 | 83 |
+| Command | 42 | 40 | 23 | 23 |
+
+No program that both accept disagrees on a result or an error, including
+overflow, the step budget and arena exhaustion. Every program only the
+HIR front end accepts (94 in the backend tests and 17 in
+the command tests) is refused with `… recurses other than by a tail
+call, which needs a fold schedule`: each is a primitive recursion for
+stage 3. The erased front end alone accepts a chain of 253 aliases and
+its untaken-arm variant (cheaper visits), a 65-argument helper (the HIR
+front end limits helpers to 64 arguments) and a record parameter of `Σ`
+under a type alias.
+
+Stage 3 ports the fold schedules, and the refused programs above are
+its acceptance list.
+
 ## Open questions
 
 - The eraser keeps an argument whose erasure it cannot decide
   syntactically. A native natural or Boolean must never be such a value, so
-  the erased front end refuses `Erased` in a word position. Whether this ever
-  rejects a program the HIR front end accepts is a question for the
-  differential harness.
-- `Field` currently names a record field. Lane C is adding the field index,
-  which removes the name lookup.
+  the erased front end refuses `Erased` in a word position. The harness
+  found no program that the HIR front end accepts and this refuses; the
+  question stays open for programs outside the tests.
+- `If` records which branch the source wrote first only through the
+  selector's parameter order, which the IR drops. The erased front end
+  evaluates the true branch first. Where both branches fail differently,
+  for example one overflows and the other exhausts the step budget, the
+  reported error could differ from the HIR front end's. No test exercises
+  this.
