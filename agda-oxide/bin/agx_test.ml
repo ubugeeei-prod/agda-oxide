@@ -1,11 +1,12 @@
 let describe, require, equal_int = Test.(describe, require, equal_int)
 let equal_string, fail, assert_eq = Test.(equal_string, fail, assert_eq)
 
-(* Stage 2 of decision 1354: every --nat command also runs with the erased
-   front end. Where both front ends accept a program, a run must print the
-   same output and errors with the same status, and a build or dump must end
-   with the same status. Set AGX_FRONT_END_REPORT to list the programs only
-   one front end accepts. *)
+(* Stage 2 of decision 1354: every --nat command, which uses the erased
+   front end by default, also runs with the HIR front end. Where both front
+   ends accept a program, a run must print the same output and errors with
+   the same status, and a build or dump must end with the same status and
+   bytes. Set AGX_FRONT_END_REPORT to list the programs only one front end
+   accepts. *)
 module Front_ends = struct
   let case = ref ""
 
@@ -25,10 +26,10 @@ module Front_ends = struct
       Hashtbl.replace programs key { case = !case; hir; erased }
 
   (* Insert the option before --nat, and give a build its own output. *)
-  let erased_arguments arguments =
+  let hir_arguments arguments =
     let rec rewrite = function
-      | "--nat" :: rest -> "--front-end" :: "erased" :: "--nat" :: rewrite rest
-      | "-o" :: path :: rest -> "-o" :: (path ^ ".erased") :: rewrite rest
+      | "--nat" :: rest -> "--front-end" :: "hir" :: "--nat" :: rewrite rest
+      | "-o" :: path :: rest -> "-o" :: (path ^ ".hir") :: rewrite rest
       | argument :: rest -> argument :: rewrite rest
       | [] -> []
     in
@@ -46,12 +47,12 @@ module Front_ends = struct
       "natural arena exhausted";
     ]
 
-  let follow ~run ?input code arguments (hir : Exec.result) =
-    match erased_arguments arguments with
-    | Some erased_arguments when code <> 2 ->
-        let erased : Exec.result = run erased_arguments in
+  let follow ~run ?input code arguments (erased : Exec.result) =
+    match hir_arguments arguments with
+    | Some hir_arguments when code <> 2 ->
+        let hir : Exec.result = run hir_arguments in
         let rec output = function
-          | "-o" :: path :: _ -> Some (path ^ ".erased")
+          | "-o" :: path :: _ -> Some (path ^ ".hir")
           | _ :: rest -> output rest
           | [] -> None
         in

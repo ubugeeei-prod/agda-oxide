@@ -639,9 +639,10 @@ running the same inner loop on every iteration costs one site.
 The [erased front end](nat_erased.mli) builds the same plan from the
 lifted [erased IR](../erase/erase.mli) that the JavaScript and Wasm
 backends use ([decision 1354](../../.x/decisions/1354_native_erased_front_end.md)).
-Pass `--front-end erased` with `--nat` to `run`, `build`, `build object`
-or `dump clif`, or pass `Nat_erased.front_end` to `Nat_jit.prepare`. The
-HIR front end stays the default.
+The command line uses it for `--nat` in `run`, `build`, `build object` and
+`dump clif`; `--front-end hir` selects the HIR front end, which emits
+byte-identical objects. A library caller passes `Nat_erased.front_end` to
+`Nat_jit.prepare`.
 
 It inlines straight code, flattens records into words, allocates data
 cells in the arena and turns each definition whose body contains `Again`

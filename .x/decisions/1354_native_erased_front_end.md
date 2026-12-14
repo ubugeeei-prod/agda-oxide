@@ -226,8 +226,21 @@ Lowering is slower. The [measurement](../bench/history/2026_12_14_erased_front_e
 puts it at 7 to 10 µs more per entry, three to six times the HIR front
 end's, or 2 to 4% of native preparation. Most of it is `Erase.lower`
 lowering the program twice to erase datatypes that no code inspects,
-which native code does not need. The default stays HIR until this is
-decided.
+which native code does not need.
+
+`Erase.lower` now records which datatypes each pass looks up when it
+decides erasure, and skips the later passes when the first looked up none
+of the datatypes they would erase, since they would repeat it. That holds
+for every target. For the native suite lowering then costs 2 to 4 µs more
+than the HIR front end, about twice as much, and native preparation is
+within the noise of the measuring host. The remaining gap is the single
+pass of `Erase.lower`.
+
+With equal objects and preparation within noise, the command line now
+uses the erased front end by default, and `--front-end hir` selects the
+HIR front end until stage 5 removes it. The command-test harness now
+compares each `--nat` command against the same command with
+`--front-end hir`.
 
 ## Open questions
 

@@ -5,8 +5,8 @@
     and primitive recursions with one seed, whose other parameters stay fixed or
     move by fixed strides, or with seeds for zero and one are lowered. Closures,
     strings, characters, floats, machine words, foreign code, lazy records and
-    other recursion are refused by name; nothing is replaced by a stub. The HIR
-    front end stays the default: a caller selects this one by passing
+    other recursion are refused by name; nothing is replaced by a stub. The
+    command line uses it by default. A library caller selects it by passing
     {!front_end} to {!Nat_jit.prepare}, {!Nat_jit.object_code}, {!Nat_jit.dump}
     or {!Nat_jit.uses_arena}. *)
 

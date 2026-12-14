@@ -752,7 +752,7 @@ let default_settings () =
     vector = None;
     naturals = None;
     unary = false;
-    front_end = None;
+    front_end = Some Nat_erased.front_end;
     arena = Nat_jit.default_arena;
     check_format = false;
     max_search = 4096;
@@ -890,8 +890,9 @@ let arena_option settings =
         settings.arena <- bytes),
     "N Arena bytes for each input of a --nat program (default 1048576)" )
 
-(* Decision 1354 keeps the HIR front end as the default until the erased
-   one accepts every program it accepts. *)
+(* The erased front end is the default (decision 1354, stage 4). Its
+   objects are byte-identical to the HIR front end's on every recorded
+   program, which stays selectable until stage 5 removes it. *)
 let front_end_option settings =
   ( "--front-end",
     Arg.Symbol
@@ -899,8 +900,8 @@ let front_end_option settings =
         fun name ->
           settings.front_end <-
             (if name = "erased" then Some Nat_erased.front_end else None) ),
-    "NAME Lower a --nat program from checked HIR (hir, the default) or the \
-     erased IR (erased)" )
+    "NAME Lower a --nat program from the erased IR (erased, the default) or \
+     checked HIR (hir)" )
 
 let mode_options settings = function
   | Proving ->
