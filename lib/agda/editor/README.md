@@ -14,6 +14,9 @@ design, the sources it follows, and the measurements that chose it.
 | `editor.rope` | The text: a persistent height-balanced tree of pieces of host strings, with its line index |
 | `editor.change` | The change algebra on the list model: edits, composition, inversion and position mapping |
 | `editor.edit` | Steps that replace a range of a rope, transactions of several steps, and their undo |
+| `editor.selection` | Ranges with an anchor and a head, offset mapping with a bias, sorting and merging |
+| `editor.document` | A document's text, selections and undo history, and the commands the host calls |
+| `editor.examples` | Editing sessions evaluated by both checkers: multi-cursor typing, grouping, undo, redo, deletion, movement |
 
 ## The text
 
@@ -60,6 +63,12 @@ The change algebra and its refinement by ropes:
 | `perform-refines` | A performed step is the edit of `editor.change` on the code units |
 | `undo-perform` | Undoing a performed step restores the text |
 | `undo-perform-all` | Undoing a transaction restores the text it started from |
+
+Commands keep the stack flat: every loop over cursors or steps is a self
+tail call, which the JavaScript backend turns into a loop, so a transaction
+of ten thousand cursors does not grow the JavaScript stack. Consecutive
+typing or deletion within 500 ms joins one undo entry. The host passes the
+time with each command.
 
 Balance is not proved: heights only steer the cost of operations, never
 their results. The measurements record the heights reached.

@@ -12,7 +12,7 @@ module editor.edit where
 open import Agda.Builtin.Equality using (_≡_; refl)
 open import prelude.bool using (Bool; true; false)
 open import prelude.equality using (sym; trans; cong; cong₂)
-open import prelude.list using (List; []; _∷_; _++_; take; drop; length; All)
+open import prelude.list using (List; []; _∷_; _++_; take; drop; length; reverse; All)
 open import prelude.logic using (_×_; _,_; fst; snd)
 open import prelude.maybe using (Maybe; just; nothing)
 open import prelude.nat using (ℕ; zero; suc; _+_; _∸_; _≤_; _<ᵇ_; _≟ℕ_; ≤-refl; ≤-trans)
@@ -58,33 +58,38 @@ redo-step (step i removed ins) r = fst (replace i (size removed) ins r)
 
 ----------------------------------------------------------------------
 -- Transactions: several replacements in one change
+--
+-- A transaction keeps its steps newest first. Every loop is a self tail
+-- call, which compiled code runs without growing the stack, so a
+-- transaction of ten thousand cursors is safe.
 
 private
-  prepend : Step → Rope × List Step → Rope × List Step
-  prepend s (r , ss) = r , (s ∷ ss)
+  record-next : Rope × Step → List Step → Rope × List Step
+  record-next (r , s) acc = r , (s ∷ acc)
 
-  perform-all′ : List (ℕ × ℕ × Rope) → Rope → Rope × List Step
-  continue : Rope × Step → List (ℕ × ℕ × Rope) → Rope × List Step
+-- Perform the replacements in order, after the steps already in `acc`.
+perform-onto : List (ℕ × ℕ × Rope) → Rope × List Step → Rope × List Step
+perform-onto [] done = done
+perform-onto ((i , n , ins) ∷ rest) (r , acc) = perform-onto rest (record-next (perform i n ins r) acc)
 
-  perform-all′ [] r = r , []
-  perform-all′ ((i , n , ins) ∷ rest) r = continue (perform i n ins r) rest
-
-  continue (r , s) rest = prepend s (perform-all′ rest r)
-
--- Perform the replacements in order and return the steps in that order. A
+-- Perform the replacements in order and return the steps, newest first. A
 -- multi-cursor edit lists its ranges from the last to the first, so each
 -- range keeps the coordinates of the original text.
 perform-all : List (ℕ × ℕ × Rope) → Rope → Rope × List Step
-perform-all = perform-all′
+perform-all ranges r = perform-onto ranges (r , [])
 
--- Undo the steps of a transaction, the last one first.
+-- Undo the steps of a transaction, newest first.
 undo-all : List Step → Rope → Rope
 undo-all [] r = r
-undo-all (s ∷ ss) r = undo-step s (undo-all ss r)
+undo-all (s ∷ ss) r = undo-all ss (undo-step s r)
 
+-- Redo the steps of a transaction, oldest first.
 redo-all : List Step → Rope → Rope
-redo-all [] r = r
-redo-all (s ∷ ss) r = redo-all ss (redo-step s r)
+redo-all ss r = redo-oldest (reverse ss) r
+  where
+  redo-oldest : List Step → Rope → Rope
+  redo-oldest [] r = r
+  redo-oldest (s ∷ ss) r = redo-oldest ss (redo-step s r)
 
 ----------------------------------------------------------------------
 -- Steps refine the change algebra
@@ -181,17 +186,39 @@ private
                     ++ drop (size (Step.inserted s)) (drop (Step.at s) x)) q
     ∙ sym (snd (undo-keeps s vb vm))
 
+-- The removed text of every step is a valid rope.
+Removals : List Step → Set
+Removals = All (λ s → Valid (Step.removed s))
+
+private
+  undo-all-valid : ∀ ss {a} → Valid a → Removals ss → Valid (undo-all ss a)
+  undo-all-valid [] va _ = va
+  undo-all-valid (s ∷ ss) va (All._∷_ vm vs) = undo-all-valid ss (fst (undo-keeps s va vm)) vs
+
+  undo-all-respects : ∀ ss {a b} → Valid a → Valid b → Removals ss → flatten a ≡ flatten b →
+    flatten (undo-all ss a) ≡ flatten (undo-all ss b)
+  undo-all-respects [] va vb _ q = q
+  undo-all-respects (s ∷ ss) va vb (All._∷_ vm vs) q =
+    undo-all-respects ss (fst (undo-keeps s va vm)) (fst (undo-keeps s vb vm)) vs
+      (undo-respects s va vb vm q)
+
+  onto-undo : ∀ ranges {r} acc → Valid r → All (λ x → Valid (snd (snd x))) ranges → Removals acc →
+    Valid (fst (perform-onto ranges (r , acc))) × Removals (snd (perform-onto ranges (r , acc))) ×
+    flatten (undo-all (snd (perform-onto ranges (r , acc))) (fst (perform-onto ranges (r , acc))))
+      ≡ flatten (undo-all acc r)
+  onto-undo [] acc vr _ va = vr , va , refl
+  onto-undo ((i , n , ins) ∷ rest) {r} acc vr (All._∷_ vi vs) va
+    with perform-keeps i n vr vi
+  ... | v₁ , vm
+    with onto-undo rest (snd (perform i n ins r) ∷ acc) v₁ vs (All._∷_ vm va)
+  ... | vf , vrs , p =
+    vf , vrs ,
+    (p ∙ undo-all-respects acc (fst (undo-keeps st v₁ vm)) vr va (undo-perform i n vr vi))
+    where
+    st = snd (perform i n ins r)
+
 -- Undoing a transaction restores the text it started from.
 undo-perform-all : ∀ ranges {r} → Valid r → All (λ x → Valid (snd (snd x))) ranges →
-  Valid (undo-all (snd (perform-all ranges r)) (fst (perform-all ranges r))) ×
   flatten (undo-all (snd (perform-all ranges r)) (fst (perform-all ranges r))) ≡ flatten r
-undo-perform-all [] vr _ = vr , refl
-undo-perform-all ((i , n , ins) ∷ rest) {r} vr (All._∷_ vi vs)
-  with perform-keeps i n vr vi
-... | v₁ , vm
-  with undo-perform-all rest v₁ vs
-... | vu , pu =
-  fst (undo-keeps st vu vm) ,
-  undo-respects st vu v₁ vm pu ∙ undo-perform i n vr vi
-  where
-  st = snd (perform i n ins r)
+undo-perform-all ranges vr vs with onto-undo ranges [] vr vs All.[]
+... | _ , _ , p = p
