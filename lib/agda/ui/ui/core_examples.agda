@@ -9,7 +9,7 @@ open import prelude.list using (List; []; _∷_)
 open import prelude.logic using (⊤; tt)
 open import prelude.nat using (ℕ; zero; suc; _*_)
 open import prelude.string using (String; _++ˢ_; from-list; show-ℕ)
-open import ui.availability using (ready; mayWait; server; client)
+open import ui.availability using (ready; mayWait; never; mayFail; server; client)
 open import ui.html using
   (flow; div; p; h1; button; section; main; a; class; href; click)
 
@@ -23,7 +23,7 @@ open import ui.wire using (serial-ℕ)
 open import ui.core Backend using
   ( Task; done; fetch; _>>=_; _>>_; return; signal; query; Remote; expose; UI
   ; Signal; observe; constant; computed; _<$>_; async; set; modify; call-remote
-  ; optimistic; call; on; attr; View; text; show; element; suspense; island
+  ; optimistic; call; on; attr; View; text; show; element; suspense; catch; island
   ; []; _∷_; Component; ClientView
   )
 
@@ -66,8 +66,9 @@ fetch-user n = do
   body ← fetch ("/users/" ++ˢ decimal n)
   done (record { name = body ; avatar = "/avatars/" ++ˢ decimal n })
 
--- Without `suspense`, the article has type `View R mayWait flow` and the
--- component would not check as a `ClientView`.
+-- Without `suspense`, the article has type `View R mayWait mayFail flow`;
+-- without `catch`, the boundary has type `View R ready mayFail flow`.
+-- Either way the component would not check as a `ClientView`.
 user-profile : ClientView
 user-profile = do
   user-id ← signal 1
@@ -76,16 +77,17 @@ user-profile = do
     (element div [] []
       ( element button [] (on click (λ _ → modify user-id suc) ∷ [])
           (text "Next User" ∷ [])
-      ∷ suspense (element p [] [] (text "Loading…" ∷ []))
-          (element section [] []
-            ( element a (attr href (User.avatar <$> user) ∷ []) []
-                (text "Avatar" ∷ [])
-            ∷ element h1 [] [] (show (User.name <$> user) ∷ [])
-            ∷ []))
+      ∷ catch (element p [] [] (text "Could not load the user." ∷ []))
+          (suspense (element p [] [] (text "Loading…" ∷ []))
+            (element section [] []
+              ( element a (attr href (User.avatar <$> user) ∷ []) []
+                  (text "Avatar" ∷ [])
+              ∷ element h1 [] [] (show (User.name <$> user) ∷ [])
+              ∷ [])))
       ∷ []))
 
 -- A component may leave the boundary to its caller.
-profile-body : Component client mayWait flow
+profile-body : Component client mayWait mayFail flow
 profile-body = do
   user-id ← signal 1
   return (element h1 [] [] (show (User.name <$> async (observe user-id) fetch-user) ∷ []))
@@ -121,7 +123,7 @@ optimistic-like-button id initial = do
     (element button [] (on click (λ _ → submit) ∷ [])
       (text "♥ " ∷ show (decimal <$> observe likes) ∷ []))
 
-article-page : ℕ → Component server ready flow
+article-page : ℕ → Component server ready never flow
 article-page id = do
   title ← query (λ db → Backend.title db id)
   likes ← query (λ db → Backend.likes db id)

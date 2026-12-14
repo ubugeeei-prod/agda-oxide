@@ -29,7 +29,7 @@ open import ui.html using (Kind; tag-name; attr-name; encode)
 open import ui.core Backend using
   ( Prog; return; step; Op; new-cell; read-backend; await-task; Signal
   ; observe; constant; map; combine; async; View; text; show; element; void
-  ; switch; each; suspense; island; nested; Children; Props; Prop; attr; []; _∷_
+  ; switch; each; suspense; catch; island; nested; Children; Props; Prop; attr; []; _∷_
   ; Component; Client; Server; Task
   )
 
@@ -73,7 +73,7 @@ both mayWait q x y = pair-status x (status q y)
 ------------------------------------------------------------------------
 -- The first render
 
-current : ∀ {p A} → Signal Id p A → Avail p A
+current : ∀ {p ε A} → Signal Id p ε A → Avail p A
 current (observe x) = x
 current (constant x) = x
 current {p} (map f s) = map-avail p f (current s)
@@ -82,18 +82,19 @@ current (combine {p} {q} f s t) =
 -- On the first load no result has arrived.
 current (async _ _) = waiting
 
-props : ∀ {p t} → Props Id p t → Avail p (List Attribute)
+props : ∀ {p ε t} → Props Id p ε t → Avail p (List Attribute)
 props [] = []
 props (_∷_ {p} {q} (attr k s) ps) =
   map-avail (p ⊔ q) (λ { (v , rest) → (attr-name k , encode k v) ∷ rest })
     (both p q (current s) (props ps))
 
-render : ∀ {p k} → View Id p k → Avail p (List Node)
+render : ∀ {p ε k} → View Id p ε k → Avail p (List Node)
 -- Client setup with every cell at its initial value, then the render.
-render-setup : ∀ {p k} → Client Id (View Id p k) → Avail p (List Node)
-children : ∀ {p k} → Children Id p k → Avail p (List Node)
-items : ∀ {q k A} → (A → View Id q k) → List A → Avail q (List Node)
-choose : ∀ {q r k} → Bool → View Id q k → View Id r k → Avail (q ⊔ r) (List Node)
+render-setup : ∀ {p ε k} → Client Id (View Id p ε k) → Avail p (List Node)
+children : ∀ {p ε k} → Children Id p ε k → Avail p (List Node)
+items : ∀ {q φ k A} → (A → View Id q φ k) → List A → Avail q (List Node)
+choose : ∀ {q r φ ψ k} → Bool → View Id q φ k → View Id r ψ k →
+  Avail (q ⊔ r) (List Node)
 
 render (text s) = ui.dom.text s ∷ []
 render {p} (show s) = map-avail p (λ str → ui.dom.text str ∷ []) (current s)
@@ -121,6 +122,8 @@ render (suspense fallback content) = settle (status mayWait (render content))
   settle : Status (List Node) → List Node
   settle (value ns) = ns
   settle waiting = render fallback
+-- The first render never fails: no task has run.
+render (catch _ content) = render content
 render (island c) = render-setup c
 render (nested c) = render-setup c
 
@@ -158,7 +161,8 @@ Host : Set₁
 Host = ∀ {A} → Task A → Status A
 
 -- Run a server page's setup against the backend, then render it.
-serve : ∀ {k} → Backend → Host → Server Id (View Id ready k) → Status (List Node)
+serve : ∀ {ε k} → Backend → Host → Server Id (View Id ready ε k) →
+  Status (List Node)
 serve db host (return v) = value (render v)
 serve db host (step (read-backend f) k) = serve db host (k (f db))
 serve db host (step (await-task {A} t) k) = continue (host t)
@@ -168,13 +172,13 @@ serve db host (step (await-task {A} t) k) = continue (host t)
   continue (value x) = serve db host (k x)
 
 -- The client's first render of a component.
-first-render : ∀ {p k} → Component client p k → Avail p (List Node)
+first-render : ∀ {p ε k} → Component client p ε k → Avail p (List Node)
 first-render c = render-setup c
 
 -- The server renders a client island exactly as the client's first render
 -- does: client setup cannot read the backend, so nothing about the server
 -- can make the two differ.
-island-agrees : ∀ {k} (c : Component client ready k) →
+island-agrees : ∀ {ε k} (c : Component client ready ε k) →
   render {k = k} (island c) ≡ first-render c
 island-agrees c = refl
 
@@ -193,21 +197,21 @@ size [] = zero
 size (ui.dom.text _ ∷ ns) = suc (size ns)
 size (ui.dom.element _ _ ms ∷ ns) = suc (size ms + size ns)
 
-mount : ∀ {k} → Component client ready k → Mounted
+mount : ∀ {ε k} → Component client ready ε k → Mounted
 mount c = mounted (first-render c) (size (first-render c))
 
 -- Adopt the server's tree when it is the expected one; otherwise mount.
-adopt : ∀ {k} (dom : List Node) (c : Component client ready k) →
+adopt : ∀ {ε k} (dom : List Node) (c : Component client ready ε k) →
   Dec (dom ≡ first-render c) → Mounted
 adopt dom c (yes _) = mounted dom zero
 adopt dom c (no _) = mount c
 
-hydrate : ∀ {k} → List Node → Component client ready k → Mounted
+hydrate : ∀ {ε k} → List Node → Component client ready ε k → Mounted
 hydrate dom c = adopt dom c (dom ≟ⁿˢ first-render c)
 
 -- `hydrate (ssr m) m ≈ mount m`: hydrating the server's tree gives the
 -- tree a client mount builds, and creates no node.
-hydration-correct : ∀ {k} (c : Component client ready k) →
+hydration-correct : ∀ {ε k} (c : Component client ready ε k) →
   (Mounted.tree (hydrate (render {k = k} (island c)) c) ≡ Mounted.tree (mount c)) ×
   (Mounted.created (hydrate (render {k = k} (island c)) c) ≡ zero)
 hydration-correct c = adopted (first-render c ≟ⁿˢ first-render c)

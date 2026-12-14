@@ -565,7 +565,12 @@ The libraries move to the design notes in small pushed increments:
 1. The typed core (`ui.core`, `ui.availability`, `ui.wire`) with the
    Suspense, environment and serialization type errors. Done.
 2. Error sets: `View : Availability → ErrorSet → Set`, with `suspense`
-   discharging waiting and an error boundary discharging errors.
+   discharging waiting and an error boundary discharging errors. Done as a
+   two-point `Faults` index (`never`, `mayFail`) with `_∪_` on signals,
+   props, children and views: `async` gives `mayFail`, and
+   `catch : View ready never → View p ε → View p never` is the error
+   boundary. Named error sets, such as `NetworkErrors`, refine `Faults`
+   later without changing the shape of the types.
 3. A server-rendering denotation of `ui.core` and `hydrationCorrect`
    against the DOM model of `ui.dom`. Done in `ui.ssr`: `render` gives a
    ready view a tree and a waiting view a status, `island-agrees` shows
@@ -785,9 +790,9 @@ attributes instead.
   `eval` does not define. `ui.generation` keeps the committed tree during
   a refetch at the boundary level; a node-level history specification is
   still open.
-* Error sets (plan step 2) and error boundaries are not in `ui.core` yet;
-  the first render shows a boundary's fallback for a waiting content and
-  has no failed state.
+* `Faults` has two points; named error sets and a failed state in the
+  server-rendering denotation (a boundary's fallback after a rejected
+  task on the server) are still open.
 * `ui.core` components and the `ui.view` update plans are separate models.
   A compilation of `ui.core` into a signal graph and a view, with a proof
   that it agrees with `ui.ssr`'s first render, would connect them inside

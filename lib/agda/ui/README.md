@@ -48,13 +48,15 @@ these, with the errors shown:
 
 | Code | Error |
 | --- | --- |
-| A `ClientView` that shows `async (observe n) fetch` outside `suspense` | `View R mayWait … !=< View R ready flow` |
+| A `ClientView` that shows `async (observe n) fetch` outside `suspense` | `View R mayWait … !=< View R ready never flow` |
+| The same view inside `suspense` but outside `catch` | `View R ready mayFail … !=< View R ready never flow` |
 | `query` in a `ClientView` | `Prog R (setup server) … !=< Prog R (setup client) …` |
 | `signal` in a `Component server ready flow` | `Prog R (setup client) … !=< Prog R (setup server) …` |
 | `expose "f" (λ f → return (f 1))` for a `Remote (ℕ → ℕ) ℕ` | No instance of `Serial (ℕ → ℕ)` |
 
-The same component with the heading inside `suspense fallback content`
-checks.
+A task may reject, so an asynchronous signal also has the fault index
+`mayFail`. `suspense` handles waiting and `catch` (the error boundary)
+handles failure; the same component with the heading inside both checks.
 
 ## agdax
 

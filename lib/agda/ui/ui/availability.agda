@@ -47,5 +47,15 @@ mayWait ⊔ _ = mayWait
 ⊔-idem ready = refl
 ⊔-idem mayWait = refl
 
+-- Whether a value may fail: an asynchronous task can reject.
+data Faults : Set where
+  never mayFail : Faults
+
+infixr 6 _∪_
+
+_∪_ : Faults → Faults → Faults
+never ∪ φ = φ
+mayFail ∪ _ = mayFail
+
 data Environment : Set where
   server client : Environment
