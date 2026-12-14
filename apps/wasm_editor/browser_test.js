@@ -104,8 +104,10 @@ test.describe("phone editing", () => {
     const editor = page.getByRole("textbox", { name: "Agda source" });
     await editor.press("Home");
     for (let i = 0; i < "[]       +".length; i++) await editor.press("ArrowRight");
+    await expect(page.locator("#cursor-position")).toHaveText("Ln 15, Col 11");
     await page.getByRole("button", { name: "Info", exact: true }).tap();
     const hover = page.locator("#editor-overlays .monaco-hover");
+    await expect(hover).toBeVisible();
     await expect(hover).toContainText("_++_ : {A : Set} → {m : Nat} → {n : Nat}");
     await expect(hover).toContainText("Appending adds the lengths");
     await editor.press("Escape");
