@@ -346,6 +346,34 @@ export const exampleLabels: Readonly<Record<string, Label>> = {
     description:
       "A solved subtraction game, the prisoner's dilemma, and the minimax theorem for game trees.",
   },
+  gcd_bezout: {
+    topic: "Number theory",
+    title: "Euclid's algorithm and Bézout",
+    description:
+      "Subtractive Euclid returns the greatest common divisor with Bézout coefficients, proved for all inputs.",
+  },
+  infinitude_of_primes: {
+    topic: "Number theory",
+    title: "Infinitely many primes",
+    description:
+      "For every n a prime above n, the least divisor of n! + 1, so no prime is the largest.",
+  },
+  prime_factorization: {
+    topic: "Number theory",
+    title: "Prime factorisation",
+    description:
+      "Every n ≥ 1 is a product of primes, unique up to order: the fundamental theorem of arithmetic.",
+  },
+  primality_testing: {
+    topic: "Number theory",
+    title: "Primality by trial division",
+    description: "Trial division up to the square root, proved to accept exactly the primes.",
+  },
+  fermat_little_theorem: {
+    topic: "Number theory",
+    title: "Fermat's little theorem",
+    description: "The congruence a^p ≡ a (mod p) for every a, decided for the primes up to 13.",
+  },
   regular_expressions: {
     topic: "Regular languages",
     title: "Regular expression derivatives",

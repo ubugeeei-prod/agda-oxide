@@ -582,6 +582,18 @@
     check
     --max-steps
     1000000
+    %{dep:05_mathematics/fermat_little_theorem.agda}))))
+
+(rule
+ (alias runtest)
+ (action
+  (with-stdout-to
+   %{null}
+   (run
+    %{exe:../../../agda-oxide/bin/ag2o.exe}
+    check
+    --max-steps
+    1000000
     %{dep:05_mathematics/game_theory.agda}))))
 
 (rule
@@ -594,7 +606,31 @@
     check
     --max-steps
     1000000
+    %{dep:05_mathematics/gcd_bezout.agda}))))
+
+(rule
+ (alias runtest)
+ (action
+  (with-stdout-to
+   %{null}
+   (run
+    %{exe:../../../agda-oxide/bin/ag2o.exe}
+    check
+    --max-steps
+    1000000
     %{dep:05_mathematics/group_theory.agda}))))
+
+(rule
+ (alias runtest)
+ (action
+  (with-stdout-to
+   %{null}
+   (run
+    %{exe:../../../agda-oxide/bin/ag2o.exe}
+    check
+    --max-steps
+    1000000
+    %{dep:05_mathematics/infinitude_of_primes.agda}))))
 
 (rule
  (alias runtest)
@@ -631,6 +667,30 @@
     --max-steps
     1000000
     %{dep:05_mathematics/matrices.agda}))))
+
+(rule
+ (alias runtest)
+ (action
+  (with-stdout-to
+   %{null}
+   (run
+    %{exe:../../../agda-oxide/bin/ag2o.exe}
+    check
+    --max-steps
+    1000000
+    %{dep:05_mathematics/primality_testing.agda}))))
+
+(rule
+ (alias runtest)
+ (action
+  (with-stdout-to
+   %{null}
+   (run
+    %{exe:../../../agda-oxide/bin/ag2o.exe}
+    check
+    --max-steps
+    1000000
+    %{dep:05_mathematics/prime_factorization.agda}))))
 
 (rule
  (alias runtest)
