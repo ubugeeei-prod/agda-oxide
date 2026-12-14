@@ -1,0 +1,327 @@
+diff --git a/agda-oxide/bin/trace_trial.ml b/agda-oxide/bin/trace_trial.ml
+--- a/agda-oxide/bin/trace_trial.ml
++++ b/agda-oxide/bin/trace_trial.ml
+@@ -58,7 +58,7 @@
+ (* The plugin writes a temporary table. Only the worker publishes the
+    verified append to the single suspended checker. *)
+ let linked = Atomic.make (None : Eval.runner iarray option)
+-let audit = List.mem selection ["audit";"fail2";"check_one"]
++let audit = selection = "audit" || selection = "fail2"
+ let residual = [4426;481;1544;484;1543;4368;4367;4451]
+ let visits = Iarray.init 8192 (fun _ -> Atomic.make 0)
+ let census () =
+@@ -597,11 +597,10 @@
+ module Demand = Eval_jit.Demand
+
+ module Sampling = Demand.Sampling
+-let pivotal = selection = "pivotal" || selection = "check_one"
+-let sampling = pivotal || List.mem selection ["sample";"audit";"fail2";"dry";"shortlist"]
++let sampling = List.mem selection ["sample";"audit";"fail2";"dry";"shortlist"]
+ let windows = match selection with
+   | "again" -> 1 | "pair" -> 2
+-  | "steady" | "audit" | "prior" | "sample" | "fail2" | "dry" | "shortlist" | "pivotal" | "check_one" -> 4
++  | "steady" | "audit" | "prior" | "sample" | "fail2" | "dry" | "shortlist" -> 4
+   | _ -> 0
+ let observing = windows > 0 || List.mem selection ["live";"fail";"watch"]
+ let read_prices path count =
+@@ -707,10 +706,8 @@
+   census ();
+   if watch.offset > 0 && sampling then (
+     let limit = if selection = "shortlist" then 4 else 8 in
+-    let scope = if pivotal then Sampling.Pivotal else Sampling.All in
+-    match Sampling.review watch.demand ~remaining ~scope ~limit ~max_entries:256 with
++    match Sampling.review watch.demand ~remaining ~limit ~max_entries:256 with
+     | Sampling.Defer -> ()
+-    | Sampling.Ready indices -> publish st watch (Demand.Compile indices)
+     | Sampling.Decline -> publish st watch Demand.Stop
+     | Sampling.Measure survey ->
+         Iarray.iteri (fun slot (id,p) ->
+diff --git a/counts.ml b/counts.ml
+--- a/counts.ml
++++ b/counts.ml
+@@ -61,14 +61,13 @@
+
+ let measure round cut variant =
+   let base = variant = "base" in
+-  let pivotal = variant = "pivotal" || variant = "check_one" in
+-  let verify = List.mem variant ["audit";"fail2";"check_one"] in
++  let verify = List.mem variant ["audit";"fail2"] in
+   let fail = List.mem variant ["fail";"fail2"] in
+-  let active = pivotal || List.mem variant ["steady";"prior";"sample";"audit";"fail2";"dry";"shortlist"] in
++  let active = List.mem variant ["steady";"prior";"sample";"audit";"fail2";"dry";"shortlist"] in
+   if not active then invalid_arg variant;
+   let mode = if base then "base" else "trusted_jit" in
+   let batch = if base then "0" else variant in
+-  let binary = "./focus.exe" in
++  let binary = "./sampling.exe" in
+   let root = Sys.getenv "UPSTREAM" in
+   let args =
+     [|
+@@ -179,10 +178,10 @@
+   let selected = "4620+363+377+4439+50+1020+4440+4473" in
+   let more = "4426+481+484+4368+4367" in
+   let again = not short && not (List.mem variant ["dry";"shortlist"]) in
+-  let sampled = not short && (pivotal || List.mem variant ["sample";"audit";"fail2";"dry"]) in
++  let sampled = not short && List.mem variant ["sample";"audit";"fail2";"dry"] in
+   let samples = get "sample," in
+   let n row i = int_of_string (List.nth (fields row) i) in
+-  require (List.length samples = if not sampled then 0 else if variant = "dry" then 1 else if pivotal then 3 else 15);
++  require (List.length samples = if not sampled then 0 else if variant = "dry" then 1 else 15);
+   if sampled && again then (
+     List.iter (fun id ->
+       let pairs = List.filter (fun r -> n r 1 = id) samples in
+@@ -190,7 +189,7 @@
+       List.iter (fun r ->
+         require (n r 3 > 0 && n r 4 > 0 && n r 5 >= n r 3 + n r 4 &&
+                  n r 7 > 0 && n r 7 <= 1024)) pairs)
+-      (if pivotal then [4426] else [4426;481;484;4368;4367]));
++      [4426;481;484;4368;4367]);
+   List.iter (Printf.eprintf "%d,%s,%s\n%!" round variant) samples;
+   let total = if short then 0 else if again && not fail then 13 else 8 in
+   let trigger = List.hd (fields (List.hd (List.rev (get "review,")))) in
+diff --git a/agda-oxide/semantics/jit/eval/demand.ml b/agda-oxide/semantics/jit/eval/demand.ml
+--- a/agda-oxide/semantics/jit/eval/demand.ml
++++ b/agda-oxide/semantics/jit/eval/demand.ml
+@@ -166,19 +166,10 @@
+         | Some tracker -> Some { slots; tracker })
+
+ module Sampling = struct
+-  type scope = All | Pivotal
+-
+-  type probe = {
+-    mutable count : int;
+-    mutable a : int;
+-    mutable b : int;
+-    mutable c : int;
+-  }
+-
+   type survey = {
+     batch : t;
+-    winners : int iarray;
+-    probes : probe option array;
++    samples : int array;
++    progress : int array;
+     mutable left : int;
+     mutable entries : int;
+     mutable missing : int;
+@@ -186,57 +177,28 @@
+     mutable fixed : int;
+   }
+
+-  type review = Defer | Decline | Ready of int iarray | Measure of survey
++  type review = Defer | Decline | Measure of survey
+   type action = Skip | Baseline_first | Active_first | Finish
+
+-  (* The selected widths fit together. A winner is individually pivotal
+-     exactly when removing its net gain leaves at most the common fee.
+-     Compare with one exact margin instead of solving the batch per slot. *)
+-  let nominate t entries winners scope probes =
+-    let count = ref 0 in
+-    let nominate i =
+-      probes.(i) <- Some { count = 0; a = 0; b = 0; c = 0 };
+-      incr count
+-    in
+-    (match scope with
+-    | All -> Iarray.iter nominate winners
+-    | Pivotal ->
+-        let net i =
+-          let body = Option.get (offer t entries i (Iarray.get t.prices i)) in
+-          body.offer.net
+-        in
+-        let gains = Iarray.map net winners in
+-        let rec margin j score =
+-          if j = Iarray.length gains then score
+-          else margin (j + 1) (Score.add score #(0, Iarray.get gains j))
+-        in
+-        let total = margin 0 (Score.charge t.fixed) in
+-        Iarray.iteri
+-          (fun j i ->
+-            if not (Score.beats total #(0, Iarray.get gains j)) then nominate i)
+-          winners);
+-    !count
+-
+-  let review t ~remaining ~scope ~limit ~max_entries =
++  let review t ~remaining ~limit ~max_entries =
+     match t.stage with
+     | First _ -> Decline
+     | Final _ -> (
+         match decide t ~remaining with
+         | Continue -> Defer
+         | Stop -> Decline
+-        | Compile winners ->
+-            let entries = horizon t remaining in
+-            let probes = Array.make (Iarray.length t.prices) None in
+-            let n = nominate t entries winners scope probes in
+-            if n > limit || max_entries < 3 * n then Decline
+-            else if n = 0 then Ready winners
+-            else if entries <= (3 * n) + 1 then Decline
++        | Compile slots ->
++            let n = Iarray.length slots and entries = horizon t remaining in
++            if n > limit || max_entries < 3 * n || entries <= (3 * n) + 1 then
++              Decline
+             else
++              let progress = Array.make (Iarray.length t.prices) 3 in
++              Iarray.iter (fun i -> progress.(i) <- 0) slots;
+               Measure
+                 {
+                   batch = t;
+-                  winners;
+-                  probes;
++                  samples = Array.make (3 * Array.length progress) 0;
++                  progress;
+                   left = max_entries;
+                   entries;
+                   missing = 3 * n;
+@@ -252,21 +214,18 @@
+      finishes the survey. Only completed pairs can contribute a price. *)
+   let[@inline] next s ~slot =
+     if s.pending >= 0 then abort s;
+-    if s.fixed < 0 || s.left < 0 then Finish
+-    else if slot < 0 || slot >= Array.length s.probes then Skip
++    if s.fixed < 0 || s.entries = 0 then Finish
++    else if slot < 0 || slot >= Array.length s.progress then Skip
+     else (
+       s.entries <- s.entries - 1;
+-      if s.left = 0 || s.missing = 0 || s.entries <= s.missing then (
+-        s.left <- -1;
+-        Finish)
++      if s.left = 0 || s.missing = 0 || s.entries <= s.missing then Finish
+       else (
+         s.left <- s.left - 1;
+-        match s.probes.(slot) with
+-        | None -> Skip
+-        | Some p when p.count = 3 -> Skip
+-        | Some p ->
+-            s.pending <- slot;
+-            if p.count = 1 then Active_first else Baseline_first))
++        let pair = s.progress.(slot) in
++        if pair = 3 then Skip
++        else (
++          s.pending <- slot;
++          if pair = 1 then Active_first else Baseline_first)))
+
+   let record s ~baseline ~active ~spent =
+     let i = s.pending in
+@@ -278,45 +237,39 @@
+     else (
+       s.pending <- -1;
+       s.fixed <- s.fixed + spent;
+-      let prior = Option.get (Iarray.get s.batch.prices i) in
+-      let gain = prior.saving_per_hit in
++      let p = Option.get (Iarray.get s.batch.prices i) in
++      let gain = p.saving_per_hit in
+       let adjusted =
+         if active >= baseline then gain
+         else if active > max_int / gain then 0
+         else gain * active / baseline
+       in
+-      let p = Option.get s.probes.(i) in
+-      (match p.count with
+-      | 0 -> p.a <- adjusted
+-      | 1 -> p.b <- adjusted
+-      | _ -> p.c <- adjusted);
+-      p.count <- p.count + 1;
++      let j = s.progress.(i) in
++      s.samples.((3 * i) + j) <- adjusted;
++      s.progress.(i) <- j + 1;
+       s.missing <- s.missing - 1)
+
+   let median a b c = max (min a b) (min (max a b) c)
+
+   let finish s ~remaining =
+     let fixed = s.fixed in
+-    abort s;
++    s.fixed <- -1;
+     if
+-      fixed < 0 || s.left >= 0 || s.missing > 0 || remaining <= 0
++      fixed < 0 || s.pending >= 0 || s.missing > 0 || remaining <= 0
+       || s.entries <= 0
+     then None
+     else
+       let batch = s.batch and entries = min s.entries remaining in
+-      let price i =
+-        let prior = Iarray.get batch.prices i in
+-        match s.probes.(i) with
+-        | None -> offer batch entries i prior
++      let price i = function
++        | None -> None
+         | Some p ->
+-            let saving_per_hit = median p.a p.b p.c in
++            let j = 3 * i in
++            let saving_per_hit =
++              median s.samples.(j) s.samples.(j + 1) s.samples.(j + 2)
++            in
+             if saving_per_hit <= 0 then None
+-            else
+-              offer batch entries i
+-                (Some { (Option.get prior) with saving_per_hit })
++            else offer batch entries i (Some { p with saving_per_hit })
+       in
+-      let offers = Iarray.map price s.winners in
+-      Option.map
+-        (fun indices -> Iarray.map (Iarray.get s.winners) indices)
+-        (Admission.select_bodies ~budget:batch.budget ~fixed offers)
++      Admission.select_bodies ~budget:batch.budget ~fixed
++        (Iarray.mapi price batch.prices)
+ end
+diff --git a/agda-oxide/semantics/jit/eval/demand.mli b/agda-oxide/semantics/jit/eval/demand.mli
+--- a/agda-oxide/semantics/jit/eval/demand.mli
++++ b/agda-oxide/semantics/jit/eval/demand.mli
+@@ -43,11 +43,10 @@
+   t -> fixed:int -> windows:int -> price option iarray -> follow_up option
+ (** After successful publication of the first [Compile], optionally start one
+     last observation. Supply marginal prices in the original order with the
+-    selected children active, or prior estimates for [Sampling.review]. Charge a
+-    new [fixed] fee. Only unselected, previously priced slots of unchanged width
+-    that fit the unused operation budget participate. A missing price drops that
+-    slot. The caller must check body identity and guards. Drop the original
+-    tracker on failure.
++    selected children active. Charge a new [fixed] fee. Only unselected,
++    previously priced slots of unchanged width that fit the unused operation
++    budget participate. A missing price drops that slot. The caller must check
++    body identity and guards. Drop the original tracker on failure.
+
+     Route only those remaining hits to [tracker] using dense indices. Map each
+     index [j] back to the original input through [Iarray.get slots j]. Start
+@@ -65,25 +64,17 @@
+ (** Width of one half of the current observation. *)
+
+ module Sampling : sig
+-  type scope = All | Pivotal
+   type survey
+-  type review = Defer | Decline | Ready of int iarray | Measure of survey
++  type review = Defer | Decline | Measure of survey
+   type action = Skip | Baseline_first | Active_first | Finish
+
+-  val review :
+-    t -> remaining:int -> scope:scope -> limit:int -> max_entries:int -> review
++  val review : t -> remaining:int -> limit:int -> max_entries:int -> review
+   (** Optional replacement for [decide] on a follow-up priced with prior
+       per-body estimates. [Defer] keeps observing. On [Measure], withhold all
+-      code. [All] nominates all provisional winners. [Pivotal] nominates only
+-      those whose individual loss would leave the selected set unable to cover
+-      the fee. Keep the other estimates unchanged. Several small errors can
+-      still combine to overturn the decision. [Ready] returns the winning slots
+-      immediately if none need measurement.
++      code and sample only provisional winners. Require at most [limit] winners,
++      enough entries for three pairs each and a positive horizon after the
++      finishing entry. [Decline] ends observation. First batches are ineligible. *)
+
+-      Require at most [limit] nominations, enough entries for three pairs each
+-      and a positive horizon after the finishing entry. [Decline] ends
+-      observation. First batches are ineligible and left unchanged. *)
+-
+   val next : survey -> slot:int -> action
+   [@@zero_alloc]
+   (** Call before every real guarded hit in the follow-up, including hits
+@@ -97,9 +88,7 @@
+       children interpreted and with the first publication active, respectively.
+       Include both intervals and all other sampling costs in [spent]. Use the
+       price unit throughout. Isolate and bound both trials. On exhaustion,
+-      failed validation or unusable counters, discard the survey. Each pair
+-      estimates a proportional discount to the prior price. It cannot measure
+-      the speed of code that has yet to be generated. *)
++      failed validation or unusable counters, discard the survey. *)
+
+   val finish : survey -> remaining:int -> int iarray option
+   (** After [Finish], consume the survey. Discount each prior saving by the

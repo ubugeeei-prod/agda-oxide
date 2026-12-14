@@ -1,0 +1,294 @@
+diff --git a/agda-oxide/bin/trace_trial.ml b/agda-oxide/bin/trace_trial.ml
+--- a/agda-oxide/bin/trace_trial.ml
++++ b/agda-oxide/bin/trace_trial.ml
+@@ -58,7 +58,7 @@
+ (* The plugin writes a temporary table. Only the worker publishes the
+    verified append to the single suspended checker. *)
+ let linked = Atomic.make (None : Eval.runner iarray option)
+-let audit = selection = "audit" || selection = "fail2"
++let audit = List.mem selection ["audit";"fail2";"check_one"]
+ let residual = [4426;481;1544;484;1543;4368;4367;4451]
+ let visits = Iarray.init 8192 (fun _ -> Atomic.make 0)
+ let census () =
+@@ -596,8 +596,12 @@
+
+ module Demand = Eval_jit.Demand
+
++module Sampling = Demand.Sampling
++let pivotal = selection = "pivotal" || selection = "check_one"
++let sampling = pivotal || List.mem selection ["sample";"audit";"fail2";"dry";"shortlist"]
+ let windows = match selection with
+-  | "again" -> 1 | "pair" | "fail2" -> 2 | "steady" | "audit" -> 4
++  | "again" -> 1 | "pair" -> 2
++  | "steady" | "audit" | "prior" | "sample" | "fail2" | "dry" | "shortlist" | "pivotal" | "check_one" -> 4
+   | _ -> 0
+ let observing = windows > 0 || List.mem selection ["live";"fail";"watch"]
+ let read_prices path count =
+@@ -611,7 +615,7 @@
+       if List.length rows <> count + 1 then failwith "missing prices";
+       Iarray.of_list (List.map read rows))
+ let prices = if observing then read_prices "prices.csv" 16 else [::]
+-let revised = if windows > 0 then read_prices "revised.csv" 8 else [::]
++let revised = if selection = "steady" then read_prices "revised.csv" 8 else [::]
+
+ type watch = {
+   demand : Demand.t;
+@@ -621,6 +625,7 @@
+ }
+
+ type trace += Pending of int * plan * watch
++type trace += Measuring of int * plan * watch * Sampling.survey
+
+ let begin_watch functions bodies record installed =
+   let entries = Iarray.of_list bodies in
+@@ -637,13 +642,21 @@
+   Iarray.iteri (fun slot (id,p) -> installed.(id) <- Some (Pending (slot,p,watch))) entries
+
+ let observe_rest st watch offset =
+-  let _,_,_,_,fixed = Iarray.get revised 0 in
+-  let charges = Iarray.map (fun (id,p) ->
+-      match Iarray.find_opt (fun (key,_,_,_,_) -> key = id) revised with
+-      | None -> None
+-      | Some (_,width,_,saving_per_hit,setup) ->
+-          if width <> Array.length p.code then failwith "stale price";
+-          Demand.price ~operations:width ~saving_per_hit ~setup) watch.entries in
++  let fixed = 548620552 in
++  let charges =
++    if selection = "steady" then
++      Iarray.map (fun (id,p) ->
++        match Iarray.find_opt (fun (key,_,_,_,_) -> key = id) revised with
++        | None -> None
++        | Some (_,width,_,saving_per_hit,setup) ->
++            if width <> Array.length p.code then failwith "stale price";
++            Demand.price ~operations:width ~saving_per_hit ~setup) watch.entries
++    else
++      Iarray.mapi (fun i (id,p) ->
++        let key,width,_,saving_per_hit,setup = Iarray.get prices (i + 1) in
++        if key <> id || width <> Array.length p.code then failwith "stale prior";
++        Demand.price ~operations:width ~saving_per_hit ~setup) watch.entries
++  in
+   let next = Option.get (Demand.follow_up watch.demand ~fixed ~windows charges) in
+   let entries = Iarray.map (Iarray.get watch.entries) next.slots in
+   if Iarray.to_list (Iarray.map fst entries) <> residual then failwith "wrong residual set";
+@@ -653,12 +666,8 @@
+
+ (* Change only subsequent entries. The triggering activation already
+    passed its plan guard. Publish no code on a failed materialization. *)
+-let promote st watch =
+-  let width = Demand.window watch.demand in
+-  let remaining = max 0 (st.fuel - 1) in
+-  let outcome = Demand.decide watch.demand ~remaining in
++let publish st watch outcome =
+   let count = Atomic.get hits in
+-  if watch.offset = 0 && count <> 2 * width then failwith "window drift";
+   let finish selected =
+     let next = ref 0 in
+     Iarray.iteri (fun slot (id,p) ->
+@@ -670,8 +679,6 @@
+       st.experiment.(id) <- Some (Installed (index,p))) watch.entries;
+     if !next <> Iarray.length selected then failwith "invalid selection"
+   in
+-  Printf.eprintf "review,%d,%d,%d,%d\n%!" count width st.fuel watch.offset;
+-  census ();
+   match outcome with
+   | Demand.Continue -> ()
+   | Demand.Stop -> finish [::]
+@@ -691,6 +698,25 @@
+        with Exit -> Atomic.incr rejected; finish [::]);
+       Printf.eprintf "publication,%d\n%!" (read () - before)
+
++let promote st watch =
++  let width = Demand.window watch.demand in
++  let remaining = max 0 (st.fuel - 1) in
++  let count = Atomic.get hits in
++  if watch.offset = 0 && count <> 2 * width then failwith "window drift";
++  Printf.eprintf "review,%d,%d,%d,%d\n%!" count width st.fuel watch.offset;
++  census ();
++  if watch.offset > 0 && sampling then (
++    let limit = if selection = "shortlist" then 4 else 8 in
++    let scope = if pivotal then Sampling.Pivotal else Sampling.All in
++    match Sampling.review watch.demand ~remaining ~scope ~limit ~max_entries:256 with
++    | Sampling.Defer -> ()
++    | Sampling.Ready indices -> publish st watch (Demand.Compile indices)
++    | Sampling.Decline -> publish st watch Demand.Stop
++    | Sampling.Measure survey ->
++        Iarray.iteri (fun slot (id,p) ->
++          st.experiment.(id) <- Some (Measuring (slot,p,watch,survey))) watch.entries)
++  else publish st watch (Demand.decide watch.demand ~remaining)
++
+ let audited = Atomic.make 0
+ let after_failure = Atomic.make 0
+
+@@ -1135,6 +1161,52 @@
+     if x <> y || i <> j || not (same_value a b) then failwith "probe mismatch"
+   done;
+   Atomic.set checking None
++
++(* Only the private checker can copy a state, meter isolated visits
++   and compare their values. Both outer bodies stay interpreted. *)
++let measure st id slot p env watch survey =
++  match Sampling.next survey ~slot with
++  | Sampling.Skip -> ()
++  | Sampling.Finish ->
++      let remaining = max 0 (st.fuel - 1) in
++      let result = Sampling.finish survey ~remaining in
++      Printf.eprintf "confirmed,%d,%d\n%!" (Atomic.get hits)
++        (Option.fold ~none:0 ~some:Iarray.length result);
++      publish st watch (match result with
++        | None -> Demand.Stop | Some indices -> Demand.Compile indices)
++  | (Sampling.Baseline_first | Sampling.Active_first) as order ->
++      let before = read () in
++      let bytes = Gc.allocated_bytes () in
++      let trial mode =
++        let scratch = copy st in
++        scratch.fuel <- min scratch.fuel (if selection = "dry" then 0 else 1024);
++        let fuel = scratch.fuel in
++        Atomic.set checking (Some mode);
++        let start = read () in
++        let value = run scratch (-1) p env Plan in
++        let work = read () - start in
++        if scratch.depth <> st.depth then failwith "probe depth";
++        value, fuel - scratch.fuel, work
++      in
++      let baseline, active, steps =
++        Fun.protect ~finally:(fun () -> Atomic.set checking None) (fun () ->
++          try
++            let a,b =
++              if order = Sampling.Baseline_first then (
++                let x = trial Plan in x,trial Native_code)
++              else (let y = trial Native_code in trial Plan,y)
++            in
++            let v,x,base = a and w,y,native = b in
++            if x <> y || not (same_value v w) then failwith "probe differential";
++            base,native,x
++          with Resource_exhausted _ -> 0,0,0)
++      in
++      let allocated = Gc.allocated_bytes () -. bytes in
++      let spent = read () - before in
++      Sampling.record survey ~baseline ~active ~spent;
++      Printf.eprintf "sample,%d,%d,%d,%d,%d,%d,%.0f,%d\n%!"
++        (Atomic.get hits) id (if order = Sampling.Baseline_first then 0 else 1)
++        baseline active spent allocated steps
+
+ let dispatch st id source env =
+   let config = Atomic.get mode in
+@@ -1151,7 +1223,7 @@
+             match installed with
+             | Some (Installed (idx, p)) when valid st id p source env ->
+                 This (run st idx p env eval_mode)
+-            | Some (Pending (_, p, _)) when valid st id p source env ->
++            | Some (Pending (_, p, _) | Measuring (_, p, _, _)) when valid st id p source env ->
+                 This (run st (-1) p env Plan)
+             | _ -> Null)
+         | None -> (
+@@ -1164,6 +1236,11 @@
+                       = "Cubical.Displayed.Subst.Subst→DUA-uaᴰ"
+                    && not (Atomic.exchange recorded true) ->
+                 This (prepare st config id source env)
++            | Some (Measuring (slot,p,watch,survey)) when valid st id p source env ->
++                Atomic.incr hits;
++                if audit then Atomic.incr (Iarray.get visits id);
++                measure st id slot p env watch survey;
++                This (run st (-1) p env Plan)
+             | Some (Pending (slot, p, watch)) when valid st id p source env ->
+                 Atomic.incr hits;
+                 if audit then Atomic.incr (Iarray.get visits id);
+diff --git a/counts.ml b/counts.ml
+--- a/counts.ml
++++ b/counts.ml
+@@ -61,13 +61,14 @@
+
+ let measure round cut variant =
+   let base = variant = "base" in
+-  let verify = List.mem variant ["audit";"fail2"] in
++  let pivotal = variant = "pivotal" || variant = "check_one" in
++  let verify = List.mem variant ["audit";"fail2";"check_one"] in
+   let fail = List.mem variant ["fail";"fail2"] in
+-  let active = List.mem variant ["live";"again";"pair";"steady";"audit";"fail";"fail2"] in
++  let active = pivotal || List.mem variant ["steady";"prior";"sample";"audit";"fail2";"dry";"shortlist"] in
+   if not active then invalid_arg variant;
+   let mode = if base then "base" else "trusted_jit" in
+   let batch = if base then "0" else variant in
+-  let binary = "./verified.exe" in
++  let binary = "./focus.exe" in
+   let root = Sys.getenv "UPSTREAM" in
+   let args =
+     [|
+@@ -164,11 +165,7 @@
+   expect "chosen," ["0,0"];
+   let short = cut = "guard" in
+   let initial = if short then 6 else 8 in
+-  let subsequent =
+-    if short then 0 else match variant with
+-    | "again" | "pair" | "fail2" -> 6
+-    | "steady" | "audit" -> 5
+-    | _ -> 0 in
++  let subsequent = if short then 0 else 5 in
+   let reviews = initial + subsequent in
+   require (List.length (get "review,") = reviews);
+   List.iteri (fun i line ->
+@@ -181,9 +178,31 @@
+     (get "review,");
+   let selected = "4620+363+377+4439+50+1020+4440+4473" in
+   let more = "4426+481+484+4368+4367" in
+-  let again = not short && List.mem variant ["steady";"audit";"fail2";"pair"] in
+-  let total = if short || variant = "fail" then 0 else if again && not fail then 13 else 8 in
+-  let extra = if again then List.hd (fields (List.hd (List.rev (get "review,")))) else "0" in
++  let again = not short && not (List.mem variant ["dry";"shortlist"]) in
++  let sampled = not short && (pivotal || List.mem variant ["sample";"audit";"fail2";"dry"]) in
++  let samples = get "sample," in
++  let n row i = int_of_string (List.nth (fields row) i) in
++  require (List.length samples = if not sampled then 0 else if variant = "dry" then 1 else if pivotal then 3 else 15);
++  if sampled && again then (
++    List.iter (fun id ->
++      let pairs = List.filter (fun r -> n r 1 = id) samples in
++      require (List.map (fun r -> n r 2) pairs = [0;1;0]);
++      List.iter (fun r ->
++        require (n r 3 > 0 && n r 4 > 0 && n r 5 >= n r 3 + n r 4 &&
++                 n r 7 > 0 && n r 7 <= 1024)) pairs)
++      (if pivotal then [4426] else [4426;481;484;4368;4367]));
++  List.iter (Printf.eprintf "%d,%s,%s\n%!" round variant) samples;
++  let total = if short then 0 else if again && not fail then 13 else 8 in
++  let trigger = List.hd (fields (List.hd (List.rev (get "review,")))) in
++  require (trigger = if short then "1048576" else "8567241");
++  let extra =
++    if sampled then (
++      let row = only (get "confirmed,") in
++      require (n row 1 = (if again then 5 else 0) && n row 0 = (if again then 8568404 else 8567243));
++      if again then List.hd (fields row) else "0")
++    else (
++      require (get "confirmed," = []);
++      if again then trigger else "0") in
+   let expected = if short then [] else
+     ["4194304,8," ^ selected] @ (if again then [extra ^ ",5," ^ more] else []) in
+   require (get "promotion," = expected);
+@@ -211,8 +230,9 @@
+   and digest = String.concat "/" digests in
+   let stages = String.concat "/" (List.rev (List.tl (List.rev instructions))) in
+   if verify then (
+-    require (List.length (get "census,") = reviews + 1);
+-    List.iter (Printf.eprintf "%s,%s\n%!" variant) (get "census,"));
++    require (List.length (get "census,") = reviews + 1 &&
++      List.hd (List.rev (get "census,")) =
++        "20637792,123343,251808,118514,367891,118514,683478,683478,123343"));
+   let start = int_of_string (field "begin" 0) in
+   let stop = int_of_string (only (get "end,")) in
+   require ((if base then start = 0 else start > 0) && stop > start);
+@@ -248,13 +268,15 @@
+          publication;
+          (if base then "" else string_of_int (stop - start));
+          (if base then "" else string_of_int (int_of_string allocated - int_of_string (field "begin" 1)));
+-       ] @ gc @ [stages]))
++       ] @ gc @ [stages; string_of_int (List.length samples); sum (numbers "sample," 5);
++                  sum (numbers "sample," 6)]))
+
+ let () =
+   let cut = Sys.argv.(1) in
+   let rounds = int_of_string Sys.argv.(2) in
+   print_endline
+-    "round,cut,variant,reviews,second_trigger,indices,bodies,source_bytes,steps,hits,verified,misses,compiler,emit,load,checker,allocated,digest,publication,execution,execution_bytes,minor_collections,major_collections,promoted_words,major_words,compactions,compiler_stages";
++    "round,cut,variant,reviews,second_trigger,indices,bodies,source_bytes,steps,hits,verified,misses,compiler,emit,load,checker,allocated,digest,publication,execution,execution_bytes,minor_collections,major_collections,promoted_words,major_words,compactions,compiler_stages,probes,probe_cost,probe_bytes";
++  prerr_endline "round,variant,entry,body,active_first,baseline,active,spent,bytes,steps";
+   let variants = fields Sys.argv.(3) in
+   for i = 1 to rounds do
+     List.iter (measure i cut)

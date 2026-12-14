@@ -1,0 +1,151 @@
+diff --git a/inspection/dune b/inspection/dune
+new file mode 100644
+--- /dev/null
++++ b/inspection/dune
+@@ -0,0 +1,8 @@
++(copy_files ../agda-oxide/bin/meter.c)
++
++(executable
++ (name work)
++ (modules work)
++ (foreign_stubs (language c) (names meter))
++ (libraries agx-semantics.eval_jit)
++ (ocamlopt_flags (:standard -O3)))
+diff --git a/inspection/work.ml b/inspection/work.ml
+new file mode 100644
+--- /dev/null
++++ b/inspection/work.ml
+@@ -0,0 +1,64 @@
++module D = Eval_jit.Demand
++module S = D.Sampling
++
++external counter : unit -> int = "trial_instructions" [@@noalloc]
++
++let run candidates active =
++  let prices = Iarray.init candidates (fun _ ->
++      D.price ~operations:1 ~saving_per_hit:10000 ~setup:0) in
++  let prepare windows =
++    let d = Option.get (D.create ~initial:512 ~limit:8388608
++       ~budget:512 ~fixed:0 prices) in
++    for _ = 1 to 1024 do ignore (D.record d ~slot:0) done;
++    if D.decide d ~remaining:max_int <> D.Compile [:0:] then failwith "initial";
++    let t = (Option.get (D.follow_up d ~windows ~fixed:1 prices)).tracker in
++    for i = 0 to 1023 do
++      ignore (D.record t ~slot:((i mod 512) mod active))
++    done;
++    t
++  in
++  let measure label n f =
++    let bytes = Gc.allocated_bytes () and start = counter () in
++    for _ = 1 to n do f () done;
++    let work = counter () - start and used = Gc.allocated_bytes () -. bytes in
++    if start <= 0 || work <= 0 then failwith "meter";
++    Printf.printf "%d,%d,%s,%d,%d,%.0f\n" candidates active label n work used
++  in
++  if active = 1 then (
++    let t = prepare 16384 in
++    match S.review t ~remaining:max_int ~scope:S.Pivotal ~limit:1
++            ~max_entries:4194304 with
++    | S.Measure s ->
++        measure "skip" 4194304 (fun () ->
++          if S.next s ~slot:1 <> S.Skip then failwith "skip")
++    | _ -> failwith "missing survey");
++  let complete scope () =
++    let t = prepare 8 in
++    match S.review t ~remaining:max_int ~scope ~limit:512 ~max_entries:1536 with
++    | S.Ready slots when scope = S.Pivotal && active > 1 ->
++        if Iarray.length slots <> active then failwith "ready"
++    | S.Measure s ->
++        if scope = S.Pivotal && active > 1 then failwith "unexpected probe";
++        for _ = 1 to 3 do
++          for slot = 0 to active-1 do
++            match S.next s ~slot with
++            | S.Baseline_first | S.Active_first ->
++                S.record s ~baseline:1 ~active:1 ~spent:2
++            | _ -> failwith "pair"
++          done
++        done;
++        if S.next s ~slot:0 <> S.Finish then failwith "unfinished";
++        let result = Option.get (S.finish s ~remaining:max_int) in
++        if Iarray.length result <> active then failwith "lost winners"
++    | _ -> failwith "unexpected selection"
++  in
++  measure "all" 512 (complete S.All);
++  measure "pivotal" 512 (complete S.Pivotal)
++
++let () =
++  print_endline "slots,winners,scope,iterations,instructions,bytes";
++  run 16 1;
++  run 512 1;
++  run 16 15;
++  run 512 15;
++  run 512 511
+diff --git a/compare.ml b/compare.ml
+new file mode 100644
+--- /dev/null
++++ b/compare.ml
+@@ -0,0 +1,64 @@
++(* Compare a shared Woset review before accounting for the later
++   publication point. This diagnostic has no role in the checker. *)
++let rows path = In_channel.with_open_bin path In_channel.input_lines
++  |> List.map (String.split_on_char ',')
++let n row i = int_of_string (List.nth row i)
++let prices = List.tl (rows "prices.csv")
++let revised = List.tl (rows "revised.csv")
++let fee = n (List.hd revised) 8
++let census = rows Sys.argv.(1)
++
++let hits entry slot =
++  let row = List.find (fun row -> List.hd row = "audit" && n row 1 = entry) census in
++  n row (slot + 2)
++
++let present round mode probes =
++  List.filter (fun row -> n row 0 = round && List.nth row 1 = mode) probes
++let sum col rows = List.fold_left (fun t row -> t + n row col) 0 rows
++
++let measure round mode probes =
++  let subset = present round mode probes in
++  let prior_margin = ref (-fee) and reference_margin = ref (-fee)
++  and estimated_margin = ref (-fee) and worst = ref (-fee)
++  and before = ref 0 and after = ref 0 in
++  let spent = sum 7 subset in
++  List.iteri (fun i row ->
++      let id = n row 0 and setup = n row 8 and reference = n row 7 in
++      let prior = List.find (fun x -> n x 0 = id) prices in
++      assert (n prior 8 = setup);
++      let price = n prior 7 in
++      let a = hits 4194304 i and b = hits 6380112 i and c = hits 8567241 i in
++      let count = min (b-a) (c-b) in
++      let projected = count * 4 in
++      let observed = List.filter (fun x -> n x 3 = id) subset in
++      let adjusted = match observed with
++        | [] -> price
++        | [_;_;_] ->
++            let estimate x = min price (price * n x 6 / n x 5) in
++            List.nth (List.sort Int.compare (List.map estimate observed)) 1
++        | _ -> failwith "unpaired observations" in
++      let value g = max 0 (projected * g - setup) in
++      if value price > 0 then (
++        assert (value reference > 0 && value adjusted > 0);
++        before := !before + projected * abs (price - reference);
++        after := !after + projected * abs (adjusted - reference);
++        prior_margin := !prior_margin + value price;
++        reference_margin := !reference_margin + value reference;
++        estimated_margin := !estimated_margin + value adjusted;
++        let least = count * (1048576 - 257) / 262144 in
++        worst := !worst + max 0 (least * adjusted - setup);
++        Printf.eprintf "%d,%s,%d,%d,%d,%d,%d,%d\n"
++          round mode id projected price reference adjusted (List.length observed)))
++    (List.tl revised);
++  assert (!reference_margin = 265438886 && !prior_margin = 363822190);
++  Printf.printf "%d,%s,%d,%d,%d,%d,%d,%d,%d,%d,%d\n"
++    round mode (List.length subset) spent (sum 8 subset) !before !after
++    !prior_margin !reference_margin !estimated_margin (!worst - spent)
++
++let () =
++  print_endline "round,scope,pairs,spent,bytes,prior_error,estimate_error,prior_margin,reference_margin,estimate_margin,min_after_cost";
++  prerr_endline "round,scope,body,forecast,prior,reference,estimate,pairs";
++  let probes = List.tl (rows "focus_probes.csv") in
++  for round = 1 to 2 do
++    List.iter (fun scope -> measure round scope probes) ["sample";"pivotal"]
++  done

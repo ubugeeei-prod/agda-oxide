@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Sampling a follow-up](history/2026_12_14_eval_jit_sampling/README.md) measured one pivotal Woset body in three pairs. Its forecast-weighted price discrepancy fell by 85.5% against the previous calibration. The five winners stayed the same even without sampling.
+
 [Irrelevant recursion](history/2026_12_14_irrelevant_recursion/README.md) lets recursive natural helpers take irrelevant arguments. Their objects match the same programs without them; carrying the placeholder had cost 4.32% more instructions.
 
 [A second EvalJIT publication](history/2026_12_14_eval_jit_rounds/README.md) added five Woset bodies after the first eight. The earlier of two promotion points saved 275 MB and 32 minor collections. Total instructions changed by −0.17% and +1.16% in opposite orders.
