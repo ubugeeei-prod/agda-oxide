@@ -10,7 +10,7 @@ open import prelude.equality using (subst; sym)
 open import prelude.list using (List; []; _∷_; length; map; All; All-map)
 open import prelude.nat using (ℕ; suc; _<_)
 open import markdown.position using
-  (Point; point; Located; Position; Span; span; locate; locate-points; forget)
+  (Point; point; Located; Position; Span; span; locate; forget)
 open import markdown.tree using
   (Document; document; map-document; document-points; document-natural;
    heading; paragraph; text; emphasis)
@@ -25,21 +25,16 @@ parse-located xs = document (blocks (suc (length xs)) (split-lines xs))
 parse-bounded : (cs : List Char) → Document (Position (length cs))
 parse-bounded cs = parse-located (locate cs)
 
--- The parser on plain points. It is the same polymorphic parser applied to
--- the same located characters (`locate-agrees`), so by parametricity it
--- reports the points of `parse-bounded`; the internal naturality proof of
--- the parser is still open. Evaluation uses this instance because Ag2O's
--- projection mode exhausts its budget on the bounded one.
+-- The bounded parse with its bounds forgotten.
 parse-chars : List Char → Document Point
-parse-chars cs = document (blocks (suc (length cs)) (split-lines (locate-points cs)))
+parse-chars cs = map-document forget (parse-bounded cs)
 
 parse : String → Document Point
 parse s = parse-chars (primStringToList s)
 
--- Every point of a bounded parse lies inside its input.
+-- Every point of a parsed document lies inside its input.
 offsets-bounded : ∀ cs →
-  All (λ p → Point.offset p < length cs)
-    (document-points (map-document forget (parse-bounded cs)))
+  All (λ p → Point.offset p < length cs) (document-points (parse-chars cs))
 offsets-bounded cs =
   subst (All (λ p → Point.offset p < length cs))
     (sym (document-natural forget (parse-bounded cs)))

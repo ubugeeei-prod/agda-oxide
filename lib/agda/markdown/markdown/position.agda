@@ -78,35 +78,3 @@ locate cs = locate-from (length cs) 1 1 0 cs ≤-refl
 
 forget : ∀ {n} → Position n → Point
 forget = Position.place
-
--- The same characters with plain points.
-locate-points-from : (line column offset : ℕ) → List Char → List (Located Point)
-locate-points-after : (line column offset : ℕ) → List Char → Bool →
-  List (Located Point)
-
-locate-points-from l c o [] = []
-locate-points-from l c o (x ∷ xs) =
-  located x (point l c o) ∷ locate-points-after l c (suc o) xs (x ==ᶜ '\n')
-
-locate-points-after l c o xs true = locate-points-from (suc l) 1 o xs
-locate-points-after l c o xs false = locate-points-from l (suc c) o xs
-
-locate-points : List Char → List (Located Point)
-locate-points = locate-points-from 1 1 0
-
-forget-located : ∀ {n} → Located (Position n) → Located Point
-forget-located (located c p) = located c (forget p)
-
--- Both locations give every character the same point.
-locate-agrees : ∀ cs → map forget-located (locate cs) ≡ locate-points cs
-locate-agrees cs = from (length cs) 1 1 0 cs ≤-refl
-  where
-  from : ∀ n l c o cs (p : o + length cs ≤ n) →
-    map forget-located (locate-from n l c o cs p) ≡ locate-points-from l c o cs
-  after : ∀ n l c o cs (p : o + length cs ≤ n) b →
-    map forget-located (locate-after n l c o cs p b) ≡ locate-points-after l c o cs b
-  from n l c o [] p = refl
-  from n l c o (x ∷ xs) p =
-    cong (located x (point l c o) ∷_) (after n l c (suc o) xs (next p) (x ==ᶜ '\n'))
-  after n l c o xs p true = from n (suc l) 1 o xs p
-  after n l c o xs p false = from n l (suc c) o xs p

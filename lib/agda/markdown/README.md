@@ -55,12 +55,11 @@ stay literal text, which the renderer escapes.
   names or escaped content, so all document text reaches the output
   escaped. `sanitize-safe` proves that link and image destinations never
   keep a `javascript:`, `vbscript:` or `data:` scheme.
-* `markdown.parse.offsets-bounded`: every point of `parse-bounded cs` has an
-  offset below `length cs`. `Position n` carries that bound, and the parser
-  is polymorphic in its position type, so it can only report positions it
-  was given. `locate-agrees` shows that the plain points `parse` uses are
-  the same points. That `parse` and `parse-bounded` agree follows from
-  parametricity; an internal naturality proof is still open.
+* `markdown.parse.offsets-bounded`: every point of `parse-chars cs`, which
+  `parse` uses, has an offset below `length cs`. `parse-chars` is the bounded
+  parse `parse-bounded` with its bounds forgotten: `Position n` carries each
+  bound, and the parser is polymorphic in its position type, so it can only
+  report positions it was given.
 * `markdown.front_matter.read-print`: reading printed front matter gives
   back its fields and the body, for keys that start with a lower-case letter
   and hold no `:`, and values without a line feed.

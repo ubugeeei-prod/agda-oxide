@@ -203,9 +203,6 @@ modules are covered in all four modes.
 
 * Ag2O should resolve `depend:` through a libraries file, as Agda does, so
   that the generated `--include` flags can go.
-* `markdown.parse` evaluates the polymorphic parser on plain points, and
-  `offsets-bounded` is stated for the bounded instance. An internal
-  naturality proof that both report the same points is open.
 * A Markdown printer for a normal form, with `parse ∘ print` proved, is
   open; the proved round trips are escaping, front matter and the file
   map stream.
