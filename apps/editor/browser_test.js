@@ -58,7 +58,8 @@ test("colours with highlights and shows the checker's diagnostics", async ({ pag
   await expect(page.locator("#check-status")).toHaveText("Checked", { timeout: 60_000 });
   // Colour comes from the Custom Highlight API, not from spans.
   expect(await page.locator(".agx-line span").count()).toBe(0);
-  expect(await page.evaluate(() => CSS.highlights.has("agx-keyword"))).toBe(true);
+  // Marks render on the next animation frame after the status and panel update.
+  await expect.poll(() => page.evaluate(() => CSS.highlights.has("agx-keyword"))).toBe(true);
   await page.evaluate(() => {
     const { view, Doc } = globalThis.agdaEditor;
     view.apply(Doc.open("module Main where\n\nx : Set\nx = undefined-name\n"));
@@ -66,7 +67,7 @@ test("colours with highlights and shows the checker's diagnostics", async ({ pag
   await expect(page.locator("#diagnostics li.error")).toContainText("undefined-name", {
     timeout: 60_000,
   });
-  expect(await page.evaluate(() => CSS.highlights.has("agx-error"))).toBe(true);
+  await expect.poll(() => page.evaluate(() => CSS.highlights.has("agx-error"))).toBe(true);
 });
 
 // The centre of a column of a rendered line, in page coordinates.
