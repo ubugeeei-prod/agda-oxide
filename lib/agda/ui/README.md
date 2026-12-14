@@ -12,7 +12,9 @@ describes the architecture.
 | `ui.availability` | `Availability` with `_⊔_`, and `Environment` |
 | `ui.wire` | JSON-like data and `Serial`, with a round-trip law per instance |
 | `ui.core` | The typed core: cells, signals, actions, tasks, server functions, components and views |
-| `ui.core_examples` | The components of the design notes, checked by both checkers |
+| `ui.core_examples` | The components of the design notes and their first renders, checked by both checkers |
+| `ui.ssr` | The first render, server pages, and hydration |
+| `ui.generation` | Generations of asynchronous work, boundary commits, and submissions |
 | `ui.dom` | The untyped DOM and structural patches |
 | `ui.html` | Tags with content models, attributes with value types, events with payloads |
 | `ui.view` | Views, `render`, update plans and the no-VDOM theorem |
@@ -89,6 +91,12 @@ element is written `⟨ input ∣ … /⟩`. Each of these is a type error:
 | `render-fixed` | A fixed view, such as a list item, renders the same tree in every environment |
 | `update-shown`, `dispatch-shown` | After any batch the mounted DOM is the view rendered afresh from the current values |
 | `boundary-consistent` | A mounted Suspense boundary shows its fallback exactly while its resource is pending |
+| `island-agrees` | The server renders a client island exactly as the client's first render does |
+| `hydration-correct` | Hydrating the server's tree gives the tree of a client mount and creates no node |
+| `no-stale-commit` | A result of an older generation changes nothing |
+| `no-mixed-commit` | A boundary commits the two results of one generation, never a new value with an old one |
+| `refetch-keeps`, `first-load` | A refetch keeps the committed tree; the first load shows the fallback |
+| `no-double-submit` | While a request is in flight, pressing again sends nothing |
 
 ## Checker gaps
 

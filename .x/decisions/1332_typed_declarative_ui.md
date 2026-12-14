@@ -551,11 +551,18 @@ The libraries move to the design notes in small pushed increments:
 2. Error sets: `View : Availability → ErrorSet → Set`, with `suspense`
    discharging waiting and an error boundary discharging errors.
 3. A server-rendering denotation of `ui.core` and `hydrationCorrect`
-   against the DOM model of `ui.dom`.
+   against the DOM model of `ui.dom`. Done in `ui.ssr`: `render` gives a
+   ready view a tree and a waiting view a status, `island-agrees` shows
+   that the server renders a client island as the client's first render
+   does, and `hydration-correct` that hydrating that tree equals a client
+   mount and creates no node.
 4. The generation model of Composed Async (RFC 822): only the latest
    generation commits (`noStaleCommit`), a boundary commits the writes of
    one generation together, a refetch keeps the committed tree, and a
-   submit cannot start twice (`noDoubleSubmit`).
+   submit cannot start twice (`noDoubleSubmit`). Done in `ui.generation`
+   as `no-stale-commit`, `no-mixed-commit`, `refetch-keeps` and
+   `no-double-submit`, over a boundary of two asynchronous reads and a
+   trace of events in any order.
 5. Optimistic layers as RFC 822 specifies them: layers in invocation order,
    folding at the earliest layer, removal of a rejected layer only, and
    replay over a new base.

@@ -27,6 +27,12 @@ open import ui.core Backend using
   ; []; _∷_; Component; ClientView
   )
 
+open import prelude.equality using (_≡_; refl)
+open import prelude.maybe using (nothing; just)
+open import prelude.logic using (_,_)
+open import ui.dom using (Node)
+open import ui.ssr Backend using (first-render; serve; value; waiting; Status; Host)
+
 decimal : ℕ → String
 decimal n = from-list (show-ℕ n)
 
@@ -124,3 +130,40 @@ article-page id = do
       ( element h1 [] [] (text title ∷ [])
       ∷ island (like-button id likes)
       ∷ []))
+
+------------------------------------------------------------------------
+-- The first render and the server's page
+
+counter-html : first-render counter ≡
+  ui.dom.element "div" (("class" , just "counter") ∷ [])
+    ( ui.dom.element "p" [] (ui.dom.text "Count: " ∷ ui.dom.text "0" ∷ [])
+    ∷ ui.dom.element "p" [] (ui.dom.text "Doubled: " ∷ ui.dom.text "0" ∷ [])
+    ∷ ui.dom.element "button" [] (ui.dom.text "Increment" ∷ [])
+    ∷ ui.dom.element "button" [] (ui.dom.text "Reset" ∷ [])
+    ∷ [])
+  ∷ []
+counter-html = refl
+
+-- On the first load the profile is still waiting, so the boundary shows
+-- its fallback.
+profile-html : first-render user-profile ≡
+  ui.dom.element "div" []
+    ( ui.dom.element "button" [] (ui.dom.text "Next User" ∷ [])
+    ∷ ui.dom.element "p" [] (ui.dom.text "Loading…" ∷ [])
+    ∷ [])
+  ∷ []
+profile-html = refl
+
+backend : Backend
+backend = record { title = λ _ → "Typed UIs" ; likes = λ _ → 3 }
+
+no-tasks : Host
+no-tasks _ = waiting
+
+article-html : serve backend no-tasks (article-page 7) ≡ value
+  ( ui.dom.element "main" []
+      ( ui.dom.element "h1" [] (ui.dom.text "Typed UIs" ∷ [])
+      ∷ ui.dom.element "button" [] (ui.dom.text "♥ " ∷ ui.dom.text "3" ∷ [])
+      ∷ [])
+  ∷ [])
+article-html = refl
