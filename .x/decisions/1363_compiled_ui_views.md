@@ -61,11 +61,9 @@ list after a write.
   cell, or shows its update while the task runs. `ui.ssr` has no result of
   an asynchronous signal, so neither does the compiled graph: an `async`
   hole stays waiting.
-- **Precision of dependencies.** A hole reads every cell. A write therefore
-  recomputes every hole, and the equality check stops the holes whose
-  fragment did not change. The DOM then changes only at holes whose bit is
-  set. Precise dependencies need references with positions, or dynamic
-  dependency tracking.
+- **Precision of dependencies.** In this record a hole read every cell.
+  [Decision 1370](1370_precise_compiled_holes.md) makes each hole a
+  `signals.dynamic` reader of the cells it needs.
 - **Handlers and patches.** Handlers are not dispatched from the DOM; any
   `Action (Ref Γ) ⊤`, such as a handler's body, may form a trace. The
   output is the template filled from the cache. A structural DOM patch

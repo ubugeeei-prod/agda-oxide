@@ -62,3 +62,8 @@ sweep reruns a node only when one of those nodes changed.
 | `sweep` | After a batch every node holds the value of evaluation from scratch, its recorded reads are those of that evaluation, and the change mask is exact |
 | `not-rerun` | A computed node none of whose last reads changes does not rerun and keeps its value |
 | `other-cells-quiet` | A batch that writes only cells the node did not read in its last evaluation never reruns it |
+| `log-demand`, `not-demanded` | A sweep's log lists exactly the nodes whose recorded reads meet the change mask, and a node none of whose reads changed is not among them |
+
+A reader may also `consult` a getter together with the mask of the nodes it
+depends on and a proof of that (`Local`), which is how a reference to a cell
+reads in `ui.compile`.

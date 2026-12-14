@@ -5,33 +5,41 @@
 -- every place that reads a signal becomes a hole that a computed node of
 -- the graph fills.
 --
--- The view's cells are the source signals of the graph. Each hole is a
--- computed node over the cells, and its value is the fragment the first
--- render gives that place: the text of a `show`, the encoded value of an
--- attribute, the condition of a `switch`, or the whole output of a list,
--- a keyed list or a nested component. An action writes the cells; one
--- sweep of `signals.graph` then brings every hole up to date, and the
--- template filled from the holes is the DOM.
+-- The view's cells are the source signals of a `signals.dynamic` graph.
+-- Each hole is a computed node whose reader reads exactly the cells the
+-- first render reads for that place: the text of a `show`, the encoded
+-- value of an attribute, the condition of a `switch`, or the whole output
+-- of a list, a keyed list or a nested component. An action writes the
+-- cells; one sweep then reruns only the holes that read a cell that
+-- changed, and the template filled from the holes is the DOM.
 --
 -- `start-agrees` shows that the compiled output first equals `ui.ssr`'s
 -- render of the view, and `trace-agrees` that it equals that render of the
--- current cells after every action of any trace. The sweep's change mask
--- is exact, so a hole whose bit is clear keeps its fragment
--- (`hole-kept`): a backend patches only the holes whose bits are set.
+-- current cells after every action of any trace. A hole none of whose
+-- reads changed is not rerun (`hole-not-rerun`), and one whose change bit
+-- is clear keeps its fragment (`hole-kept`): a backend patches only the
+-- holes whose bits are set.
 module ui.compile (Backend : Set) where
 
 open import prelude.bool using (Bool; true; false)
 open import prelude.decidable using (Dec; yes; no; DecEq; map′)
 open import prelude.equality using (_≡_; refl; trans; cong; cong₂)
-open import prelude.list using (List; []; _∷_)
+open import prelude.list using (List; []; _∷_; _++_)
 open import prelude.logic using (⊤; tt; _×_; _,_)
 open import prelude.maybe using (Maybe; nothing; just)
 open import prelude.string using (String; _≟ˢ_)
+open import prelude.nat using (ℕ)
 open import signals.graph using
-  ( Ctx; _∋_; here; there; Env; lookup; Deps; []; _∷_; select; Graph; ∅; signal
-  ; computed; Sources; eval; Patch; apply; propagate; values; changed; sweep
-  ; Step; Agrees; Changes; bit; unchanged-node
+  ( Ctx; _∋_; here; there; Env; lookup; Mask; mark; none; Changes; bit
+  ; unchanged-node; positions
   )
+open import signals.dynamic using
+  ( Reader; give; read; consult; _>>=ʳ_; value-bind; Same; Local; Agree
+  ; Graph; ∅; signal; computed; Sources; eval; Patch; apply; propagate; values
+  ; changed; deps; log; Step; sweep; Agrees; Reads; track; demand; log-demand
+  ; reads-of; not-demanded
+  )
+  renaming (value to result)
 open import ui.availability using
   (Availability; ready; mayWait; _⊔_; ErrorName; rejected; network; remote)
 open import ui.dom using (Node; Attribute; _≟ⁿˢ_)
@@ -44,7 +52,8 @@ open import ui.core Backend using
   )
 open import ui.ssr Backend using
   ( Id; Status; waiting; value; failed; Fault; fault; Avail; status; map-avail; both; current
-  ; props; render; render-setup; children; choose; pick; settle; text-node
+  ; props; render; render-setup; children; items; choose; pick; settle; text-node
+  ; listed; uncurried; map-status; pair-status
   ; element-node; void-node; attribute; concatenate; second; widen-left
   ; widen-right; Host
   )
@@ -59,25 +68,34 @@ data Cells : Ctx → Set₁ where
   _∷_ : ∀ {A Γ} → DecEq A → Cells Γ → Cells (A ∷ Γ)
 
 -- A reference reads and writes one cell of a store. The compiled view
--- instantiates `ui.core`'s abstract references with these.
+-- instantiates `ui.core`'s abstract references with these. A reference
+-- also names the cells its getter reads, so that a hole knows what it
+-- depends on.
 record Ref (Γ : Ctx) (A : Set) : Set where
   constructor reference
   field
     get : Env Γ → A
     put : A → Env Γ → Env Γ
+    cell : Mask Γ
+    local : Local cell get
 
 assign : ∀ {Γ A} → Γ ∋ A → A → Env Γ → Env Γ
 assign here w (_ , vs) = w , vs
 assign (there x) w (v , vs) = v , assign x w vs
 
+same-mark : ∀ {Γ A} (x : Γ ∋ A) {old new : Env Γ} → Same (mark x none) old new →
+  lookup new x ≡ lookup old x
+same-mark here {_ , _} {_ , _} (s , _) = s refl
+same-mark (there x) {_ , _} {_ , _} (_ , s) = same-mark x s
+
 -- The reference to a cell of the store.
 ref : ∀ {Γ A} → Γ ∋ A → Ref Γ A
-ref x = reference (λ vs → lookup vs x) (assign x)
+ref x = reference (λ vs → lookup vs x) (assign x) (mark x none) (same-mark x)
 
 -- A cell that a nested component creates keeps its initial value: only the
 -- store's cells are written in this model.
 fixed : ∀ {Γ A} → A → Ref Γ A
-fixed a = reference (λ _ → a) (λ _ vs → vs)
+fixed a = reference (λ _ → a) (λ _ vs → vs) none (λ _ → refl)
 
 ------------------------------------------------------------------------
 -- A view at the values of the cells
@@ -151,6 +169,222 @@ replay h [] vs = vs
 replay h (a ∷ as) vs = replay h as (run h a vs)
 
 ------------------------------------------------------------------------
+-- Readers: the first render, reading only the cells it needs
+
+-- These mirror `ui.ssr`'s first render step by step, but read a cell only
+-- when the render reaches it: a switch reads the branch it shows, and a
+-- list the items it has.
+module _ {Γ : Ctx} where
+
+  signal-reader : ∀ {p} {@0 ε} {A} → Signal (Ref Γ) p ε A → Reader Γ (Avail p A)
+  signal-reader (observe r) = consult (Ref.cell r) (Ref.get r) (Ref.local r) give
+  signal-reader (constant x) = give x
+  signal-reader {p} (map f s) = signal-reader s >>=ʳ λ x → give (map-avail p f x)
+  signal-reader (combine {p} {q} f s t) =
+    signal-reader s >>=ʳ λ x → signal-reader t >>=ʳ λ y →
+      give (map-avail (p ⊔ q) (uncurried f) (both p q x y))
+  -- On the first load no result has arrived, whatever the source holds.
+  signal-reader (async _ _) = give waiting
+
+  props-reader : ∀ {p} {@0 ε} {t} → Props (Ref Γ) p ε t → Reader Γ (Avail p (List Attribute))
+  props-reader [] = give []
+  props-reader (_∷_ {p} {q} (attr k s) ps) =
+    signal-reader s >>=ʳ λ x → props-reader ps >>=ʳ λ y →
+      give (map-avail (p ⊔ q) (attribute (attr-name k)) (both p q (map-avail p (encode k) x) y))
+
+  draw : ∀ {p} {@0 ε k} → View (Ref Γ) p ε k → Reader Γ (Avail p (List Node))
+  draw-setup : ∀ {p} {@0 ε k} → Client (Ref Γ) (View (Ref Γ) p ε k) →
+    Reader Γ (Avail p (List Node))
+  draw-children : ∀ {p} {@0 ε k} → Children (Ref Γ) p ε k → Reader Γ (Avail p (List Node))
+  draw-items : ∀ {q} {@0 φ k} {A} → (A → View (Ref Γ) q φ k) → List A →
+    Reader Γ (Avail q (List Node))
+  draw-choose : ∀ {q r} {@0 φ ψ k} → Bool → View (Ref Γ) q φ k → View (Ref Γ) r ψ k →
+    Reader Γ (Avail (q ⊔ r) (List Node))
+  draw-pick : ∀ {q r} {@0 φ ψ k} → View (Ref Γ) q φ k → View (Ref Γ) r ψ k → Status Bool →
+    Reader Γ (Avail (q ⊔ r) (List Node))
+  draw-settle : ∀ {@0 ε k} → View (Ref Γ) ready ε k → Status (List Node) →
+    Reader Γ (List Node)
+
+  draw (text s) = give (text-node s)
+  draw {p} (show s) = signal-reader s >>=ʳ λ x → give (map-avail p text-node x)
+  draw (element {p} {q} t ps _ cs) =
+    props-reader ps >>=ʳ λ x → draw-children cs >>=ʳ λ y →
+      give (map-avail (p ⊔ q) (element-node (tag-name t)) (both p q x y))
+  draw {p} (void t ps _) = props-reader ps >>=ʳ λ x → give (map-avail p (void-node (tag-name t)) x)
+  draw (switch {p} {q} {r} c a b) =
+    signal-reader c >>=ʳ λ x → draw-pick a b (status p x) >>=ʳ λ y →
+      give (map-avail (p ⊔ (q ⊔ r)) second (both p (q ⊔ r) x y))
+  draw (each {p} {q} s f) =
+    signal-reader s >>=ʳ λ x → draw-items f (listed (status p x)) >>=ʳ λ y →
+      give (map-avail (p ⊔ q) second (both p q x y))
+  draw (for {p} {q} _ _ s f) =
+    signal-reader s >>=ʳ λ x → draw-items f (listed (status p x)) >>=ʳ λ y →
+      give (map-avail (p ⊔ q) second (both p q x y))
+  draw (suspense f c) = draw c >>=ʳ λ x → draw-settle f (status mayWait x)
+  draw (catch _ c) = draw c
+  draw (island c) = give (render-setup c)
+  draw (nested c) = draw-setup c
+
+  draw-setup (return v) = draw v
+  draw-setup (step (new-cell x) k) = draw-setup (k (fixed x))
+
+  draw-children [] = give []
+  draw-children (_∷_ {p} {q} v cs) =
+    draw v >>=ʳ λ x → draw-children cs >>=ʳ λ y →
+      give (map-avail (p ⊔ q) concatenate (both p q x y))
+
+  draw-items {ready} f [] = give []
+  draw-items {mayWait} f [] = give (value [])
+  draw-items {ready} f (a ∷ as) =
+    draw (f a) >>=ʳ λ x → draw-items f as >>=ʳ λ y → give (x ++ y)
+  draw-items {mayWait} f (a ∷ as) =
+    draw (f a) >>=ʳ λ x → draw-items f as >>=ʳ λ y →
+      give (map-status concatenate (pair-status x y))
+
+  draw-choose {q} {r} true a b = draw a >>=ʳ λ x → give (widen-left q r x)
+  draw-choose {q} {r} false a b = draw b >>=ʳ λ x → give (widen-right q r x)
+
+  draw-pick a b (value β) = draw-choose β a b
+  draw-pick a b waiting = draw-choose true a b
+  draw-pick a b (failed _) = draw-choose true a b
+
+  draw-settle f (value ns) = give ns
+  draw-settle f waiting = draw f
+  draw-settle f (failed _) = draw f
+
+  -- Each reader gives what the first render gives.
+  then : ∀ {A B : Set} (r : Reader Γ A) (g : A → B) (vs : Env Γ) →
+    result (r >>=ʳ λ x → give (g x)) vs ≡ g (result r vs)
+  then r g vs = value-bind r (λ x → give (g x)) vs
+
+  then₂ : ∀ {A B C : Set} (r : Reader Γ A) (k : A → Reader Γ B) (g : A → B → C) (vs : Env Γ) →
+    result (r >>=ʳ λ x → k x >>=ʳ λ y → give (g x y)) vs ≡ g (result r vs) (result (k (result r vs)) vs)
+  then₂ r k g vs =
+    trans (value-bind r (λ x → k x >>=ʳ λ y → give (g x y)) vs)
+      (then (k (result r vs)) (g (result r vs)) vs)
+
+  signal-read : ∀ {p} {@0 ε} {A} (s : Signal (Ref Γ) p ε A) (vs : Env Γ) →
+    result (signal-reader s) vs ≡ current (signal-at vs s)
+  signal-read (observe r) vs = refl
+  signal-read (constant x) vs = refl
+  signal-read {p} (map f s) vs =
+    trans (then (signal-reader s) (map-avail p f) vs) (cong (map-avail p f) (signal-read s vs))
+  signal-read (combine {p} {q} f s t) vs =
+    trans (then₂ (signal-reader s) (λ _ → signal-reader t)
+        (λ x y → map-avail (p ⊔ q) (uncurried f) (both p q x y)) vs)
+      (cong₂ (λ x y → map-avail (p ⊔ q) (uncurried f) (both p q x y))
+        (signal-read s vs) (signal-read t vs))
+  signal-read (async _ _) vs = refl
+
+  props-read : ∀ {p} {@0 ε} {t} (ps : Props (Ref Γ) p ε t) (vs : Env Γ) →
+    result (props-reader ps) vs ≡ props (props-at vs ps)
+  props-read [] vs = refl
+  props-read (_∷_ {p} {q} (attr k s) ps) vs =
+    trans (then₂ (signal-reader s) (λ _ → props-reader ps)
+        (λ x y → map-avail (p ⊔ q) (attribute (attr-name k)) (both p q (map-avail p (encode k) x) y))
+        vs)
+      (cong₂ (λ x y → map-avail (p ⊔ q) (attribute (attr-name k)) (both p q (map-avail p (encode k) x) y))
+        (signal-read s vs) (props-read ps vs))
+
+  drawn : ∀ {p} {@0 ε k} (v : View (Ref Γ) p ε k) (vs : Env Γ) →
+    result (draw v) vs ≡ render (view-at vs v)
+  drawn-setup : ∀ {p} {@0 ε k} (c : Client (Ref Γ) (View (Ref Γ) p ε k)) (vs : Env Γ) →
+    result (draw-setup c) vs ≡ render-setup (setup-at vs c)
+  drawn-children : ∀ {p} {@0 ε k} (cs : Children (Ref Γ) p ε k) (vs : Env Γ) →
+    result (draw-children cs) vs ≡ children (children-at vs cs)
+  drawn-items : ∀ {q} {@0 φ k} {A} (f : A → View (Ref Γ) q φ k) (as : List A) (vs : Env Γ) →
+    result (draw-items f as) vs ≡ items (λ a → view-at vs (f a)) as
+  drawn-choose : ∀ {q r} {@0 φ ψ k} (β : Bool) (a : View (Ref Γ) q φ k)
+    (b : View (Ref Γ) r ψ k) (vs : Env Γ) →
+    result (draw-choose β a b) vs ≡ choose β (view-at vs a) (view-at vs b)
+  drawn-pick : ∀ {q r} {@0 φ ψ k} (a : View (Ref Γ) q φ k) (b : View (Ref Γ) r ψ k)
+    (x : Status Bool) (vs : Env Γ) →
+    result (draw-pick a b x) vs ≡ pick (view-at vs a) (view-at vs b) x
+  drawn-settle : ∀ {@0 ε k} (f : View (Ref Γ) ready ε k) (x : Status (List Node)) (vs : Env Γ) →
+    result (draw-settle f x) vs ≡ settle (view-at vs f) x
+
+  drawn (text s) vs = refl
+  drawn {p} (show s) vs =
+    trans (then (signal-reader s) (map-avail p text-node) vs)
+      (cong (map-avail p text-node) (signal-read s vs))
+  drawn (element {p} {q} t ps _ cs) vs =
+    trans (then₂ (props-reader ps) (λ _ → draw-children cs)
+        (λ x y → map-avail (p ⊔ q) (element-node (tag-name t)) (both p q x y)) vs)
+      (cong₂ (λ x y → map-avail (p ⊔ q) (element-node (tag-name t)) (both p q x y))
+        (props-read ps vs) (drawn-children cs vs))
+  drawn {p} (void t ps _) vs =
+    trans (then (props-reader ps) (map-avail p (void-node (tag-name t))) vs)
+      (cong (map-avail p (void-node (tag-name t))) (props-read ps vs))
+  drawn (switch {p} {q} {r} c a b) vs =
+    trans (then₂ (signal-reader c) (λ x → draw-pick a b (status p x))
+        (λ x y → map-avail (p ⊔ (q ⊔ r)) second (both p (q ⊔ r) x y)) vs)
+      (trans
+        (cong (λ x → map-avail (p ⊔ (q ⊔ r)) second
+            (both p (q ⊔ r) x (result (draw-pick a b (status p x)) vs)))
+          (signal-read c vs))
+        (cong (λ y → map-avail (p ⊔ (q ⊔ r)) second (both p (q ⊔ r) (current (signal-at vs c)) y))
+          (drawn-pick a b (status p (current (signal-at vs c))) vs)))
+  drawn (each {p} {q} s f) vs =
+    trans (then₂ (signal-reader s) (λ x → draw-items f (listed (status p x)))
+        (λ x y → map-avail (p ⊔ q) second (both p q x y)) vs)
+      (trans
+        (cong (λ x → map-avail (p ⊔ q) second
+            (both p q x (result (draw-items f (listed (status p x))) vs)))
+          (signal-read s vs))
+        (cong (λ y → map-avail (p ⊔ q) second (both p q (current (signal-at vs s)) y))
+          (drawn-items f (listed (status p (current (signal-at vs s)))) vs)))
+  drawn (for {p} {q} _ _ s f) vs =
+    trans (then₂ (signal-reader s) (λ x → draw-items f (listed (status p x)))
+        (λ x y → map-avail (p ⊔ q) second (both p q x y)) vs)
+      (trans
+        (cong (λ x → map-avail (p ⊔ q) second
+            (both p q x (result (draw-items f (listed (status p x))) vs)))
+          (signal-read s vs))
+        (cong (λ y → map-avail (p ⊔ q) second (both p q (current (signal-at vs s)) y))
+          (drawn-items f (listed (status p (current (signal-at vs s)))) vs)))
+  drawn (suspense f c) vs =
+    trans (value-bind (draw c) (λ x → draw-settle f (status mayWait x)) vs)
+      (trans (cong (λ x → result (draw-settle f x) vs) (drawn c vs))
+        (drawn-settle f (render (view-at vs c)) vs))
+  drawn (catch _ c) vs = drawn c vs
+  drawn (island c) vs = refl
+  drawn (nested c) vs = drawn-setup c vs
+
+  drawn-setup (return v) vs = drawn v vs
+  drawn-setup (step (new-cell x) k) vs = drawn-setup (k (fixed x)) vs
+
+  drawn-children [] vs = refl
+  drawn-children (_∷_ {p} {q} v cs) vs =
+    trans (then₂ (draw v) (λ _ → draw-children cs)
+        (λ x y → map-avail (p ⊔ q) concatenate (both p q x y)) vs)
+      (cong₂ (λ x y → map-avail (p ⊔ q) concatenate (both p q x y))
+        (drawn v vs) (drawn-children cs vs))
+
+  drawn-items {ready} f [] vs = refl
+  drawn-items {mayWait} f [] vs = refl
+  drawn-items {ready} f (a ∷ as) vs =
+    trans (then₂ (draw (f a)) (λ _ → draw-items f as) _++_ vs)
+      (cong₂ _++_ (drawn (f a) vs) (drawn-items f as vs))
+  drawn-items {mayWait} f (a ∷ as) vs =
+    trans (then₂ (draw (f a)) (λ _ → draw-items f as)
+        (λ x y → map-status concatenate (pair-status x y)) vs)
+      (cong₂ (λ x y → map-status concatenate (pair-status x y))
+        (drawn (f a) vs) (drawn-items f as vs))
+
+  drawn-choose {q} {r} true a b vs =
+    trans (then (draw a) (widen-left q r) vs) (cong (widen-left q r) (drawn a vs))
+  drawn-choose {q} {r} false a b vs =
+    trans (then (draw b) (widen-right q r) vs) (cong (widen-right q r) (drawn b vs))
+
+  drawn-pick a b (value β) vs = drawn-choose β a b vs
+  drawn-pick a b waiting vs = drawn-choose true a b vs
+  drawn-pick a b (failed _) vs = drawn-choose true a b vs
+
+  drawn-settle f (value ns) vs = refl
+  drawn-settle f waiting vs = drawn f vs
+  drawn-settle f (failed _) vs = drawn f vs
+
+------------------------------------------------------------------------
 -- Templates
 
 -- The newest value of an environment, and the rest.
@@ -160,13 +394,17 @@ top (x , _) = x
 pop : ∀ {X Δ} → Env (X ∷ Δ) → Env Δ
 pop (_ , vs) = vs
 
--- A value a hole holds, with its decision of equality and its value at
--- the cells.
-record Bind (Γ : Ctx) (X : Set) : Set where
+-- A value a hole holds, with its decision of equality and the reader that
+-- computes it from the cells.
+record Bind (Γ : Ctx) (X : Set) : Set₁ where
   constructor bind
   field
     eq : DecEq X
-    at : Env Γ → X
+    reader : Reader Γ X
+
+-- The value of a hole at the cells.
+at : ∀ {Γ X} → Bind Γ X → Env Γ → X
+at b vs = result (Bind.reader b) vs
 
 -- A template is the static structure of a view with holes. `branch` keeps
 -- both branches compiled and shows one; `region` is a hole whose whole
@@ -278,30 +516,25 @@ module _ {Γ : Ctx} where
   compile-children : ∀ {p} {@0 ε k} → Children (Ref Γ) p ε k → Templates Γ p
 
   compile (text s) = static (text-node s)
-  compile {p} (show s) =
-    bind-text (bind (avail-eq p _≟ˢ_) (λ vs → current (signal-at vs s)))
+  compile {p} (show s) = bind-text (bind (avail-eq p _≟ˢ_) (signal-reader s))
   compile (element t ps _ cs) =
     tag (tag-name t) (compile-props ps) (compile-children cs)
   compile (void t ps _) = void-tag (tag-name t) (compile-props ps)
   compile (switch {p} c a b) =
-    branch (bind (avail-eq p bool-eq) (λ vs → current (signal-at vs c)))
-      (compile a) (compile b)
-  compile (each {p} {q} s f) =
-    region (bind (avail-eq (p ⊔ q) _≟ⁿˢ_) (λ vs → render (view-at vs (each s f))))
+    branch (bind (avail-eq p bool-eq) (signal-reader c)) (compile a) (compile b)
+  compile (each {p} {q} s f) = region (bind (avail-eq (p ⊔ q) _≟ⁿˢ_) (draw (each s f)))
   compile (suspense f c) = boundary (compile f) (compile c)
   compile (catch _ c) = compile c
   compile (island c) = static (render-setup c)
-  compile {p} (nested c) =
-    region (bind (avail-eq p _≟ⁿˢ_) (λ vs → render-setup (setup-at vs c)))
+  compile {p} (nested c) = region (bind (avail-eq p _≟ⁿˢ_) (draw-setup c))
   compile (for {p} {q} eq key s f) =
-    region (bind (avail-eq (p ⊔ q) _≟ⁿˢ_)
-      (λ vs → render (view-at vs (for eq key s f))))
+    region (bind (avail-eq (p ⊔ q) _≟ⁿˢ_) (draw (for eq key s f)))
 
   compile-props [] = []
   compile-props (_∷_ {p} (attr k s) ps) =
     bind-attribute (attr-name k)
       (bind (avail-eq p maybe-eq)
-        (λ vs → map-avail p (encode k) (current (signal-at vs s))))
+        (signal-reader s >>=ʳ λ x → give (map-avail p (encode k) x)))
       (compile-props ps)
 
   compile-children [] = []
@@ -337,16 +570,16 @@ module _ {Γ : Ctx} where
     Env (holes-list ts Δ)
 
   fill-env (static _) e vs = vs
-  fill-env (bind-text b) e vs = Bind.at b e , vs
+  fill-env (bind-text b) e vs = at b e , vs
   fill-env (tag _ as ts) e vs = fill-env-list ts e (fill-env-attributes as e vs)
   fill-env (void-tag _ as) e vs = fill-env-attributes as e vs
-  fill-env (branch c a b) e vs = fill-env b e (fill-env a e (Bind.at c e , vs))
-  fill-env (region b) e vs = Bind.at b e , vs
+  fill-env (branch c a b) e vs = fill-env b e (fill-env a e (at c e , vs))
+  fill-env (region b) e vs = at b e , vs
   fill-env (boundary f c) e vs = fill-env c e (fill-env f e vs)
 
   fill-env-attributes [] e vs = vs
   fill-env-attributes (bind-attribute _ b as) e vs =
-    fill-env-attributes as e (Bind.at b e , vs)
+    fill-env-attributes as e (at b e , vs)
 
   fill-env-list [] e vs = vs
   fill-env-list (t ∷ ts) e vs = fill-env-list ts e (fill-env t e vs)
@@ -441,15 +674,15 @@ module _ {Γ : Ctx} where
   rest-fill (void-tag _ as) e vs = rest-fill-attributes as e vs
   rest-fill (branch c a b) e vs =
     cong pop
-      (trans (cong (rest a) (rest-fill b e (fill-env a e (Bind.at c e , vs))))
-        (rest-fill a e (Bind.at c e , vs)))
+      (trans (cong (rest a) (rest-fill b e (fill-env a e (at c e , vs))))
+        (rest-fill a e (at c e , vs)))
   rest-fill (region _) e vs = refl
   rest-fill (boundary f c) e vs =
     trans (cong (rest f) (rest-fill c e (fill-env f e vs))) (rest-fill f e vs)
 
   rest-fill-attributes [] e vs = refl
   rest-fill-attributes (bind-attribute _ b as) e vs =
-    cong pop (rest-fill-attributes as e (Bind.at b e , vs))
+    cong pop (rest-fill-attributes as e (at b e , vs))
 
   rest-fill-list [] e vs = refl
   rest-fill-list (t ∷ ts) e vs =
@@ -472,7 +705,7 @@ module _ {Γ : Ctx} where
       children (children-at e cs)
 
   compiled (text s) e vs = refl
-  compiled (show s) e vs = refl
+  compiled {p} (show s) e vs = cong (map-avail p text-node) (signal-read s e)
   compiled (element {p} {q} t ps _ cs) e vs =
     cong (map-avail (p ⊔ q) (element-node (tag-name t)))
       (cong₂ (both p q)
@@ -487,11 +720,11 @@ module _ {Γ : Ctx} where
     trans
       (cong (λ x → map-avail (p ⊔ (q ⊔ r)) second
           (both p (q ⊔ r) x (fill-pick ca cb W (status p x))))
-        cond)
-      (cong (λ z → map-avail (p ⊔ (q ⊔ r)) second (both p (q ⊔ r) C z))
-        (picked (status p C)))
+        (trans cond (signal-read c e)))
+      (cong (λ z → map-avail (p ⊔ (q ⊔ r)) second (both p (q ⊔ r) (current (signal-at e c)) z))
+        (picked (status p (current (signal-at e c)))))
     where
-    C = current (signal-at e c)
+    C = result (signal-reader c) e
     ca = compile a
     cb = compile b
     W = fill-env cb e (fill-env ca e (C , vs))
@@ -509,7 +742,7 @@ module _ {Γ : Ctx} where
     picked (value β) = branch-at β
     picked waiting = branch-at true
     picked (failed _) = branch-at true
-  compiled (each s f) e vs = refl
+  compiled (each s f) e vs = drawn (each s f) e
   compiled (suspense f c) e vs =
     trans
       (cong₂ fill-settle (compiled c e (fill-env (compile f) e vs))
@@ -523,17 +756,19 @@ module _ {Γ : Ctx} where
     settled (failed _) = refl
   compiled (catch _ c) e vs = compiled c e vs
   compiled (island c) e vs = refl
-  compiled (nested c) e vs = refl
-  compiled (for eq key s f) e vs = refl
+  compiled (nested c) e vs = drawn-setup c e
+  compiled (for eq key s f) e vs = drawn (for eq key s f) e
 
   compiled-props [] e vs = refl
   compiled-props (_∷_ {p} {q} (attr k s) ps) e vs =
     cong (map-avail (p ⊔ q) (attribute (attr-name k)))
       (cong₂ (both p q)
-        (cong top (head-fill (compile-props ps) X e vs))
+        (trans (cong top (head-fill (compile-props ps) X e vs))
+          (trans (then (signal-reader s) (map-avail p (encode k)) e)
+            (cong (map-avail p (encode k)) (signal-read s e))))
         (compiled-props ps e (X , vs)))
     where
-    X = map-avail p (encode k) (current (signal-at e s))
+    X = result (signal-reader s >>=ʳ λ x → give (map-avail p (encode k) x)) e
 
   compiled-children [] e vs = refl
   compiled-children (_∷_ {p} {q} v cs) e vs =
@@ -566,33 +801,31 @@ lookup-raise : ∀ {Γ Δ A} (a : Above Γ Δ) (x : Γ ∋ A) (vs : Env Δ) →
 lookup-raise base x vs = refl
 lookup-raise (up a) x (_ , vs) = lookup-raise a x vs
 
--- Every cell, read from above.
-down : ∀ {A Γ Δ} → Above (A ∷ Γ) Δ → Above Γ Δ
-down base = up base
-down (up a) = up (down a)
+-- A reader of the cells, read from above: it marks the same cells and
+-- reads them through `below`.
+pad : ∀ {Γ Δ} → Above Γ Δ → Mask Γ → Mask Δ
+pad base m = m
+pad (up a) m = false , pad a m
 
-below-down : ∀ {A Γ Δ} (a : Above (A ∷ Γ) Δ) (vs : Env Δ) →
-  below (down a) vs ≡ pop (below a vs)
-below-down base (_ , _) = refl
-below-down (up a) (_ , vs) = below-down a vs
+same-below : ∀ {Γ Δ} (a : Above Γ Δ) (m : Mask Γ) {old new : Env Δ} →
+  Same (pad a m) old new → Same m (below a old) (below a new)
+same-below base m s = s
+same-below (up a) m {_ , _} {_ , _} (_ , s) = same-below a m s
 
-cells : ∀ {Γ Δ} → Above Γ Δ → Deps Δ Γ
-cells {[]} a = []
-cells {_ ∷ Γ} a = raise a here ∷ cells (down a)
+lift-reader : ∀ {Γ Δ A} → Above Γ Δ → Reader Γ A → Reader Δ A
+lift-reader a (give x) = give x
+lift-reader a (read x k) = read (raise a x) (λ v → lift-reader a (k v))
+lift-reader a (consult m g l k) =
+  consult (pad a m) (λ vs → g (below a vs)) (λ s → l (same-below a m s))
+    (λ v → lift-reader a (k v))
 
-select-cells : ∀ {Γ Δ} (a : Above Γ Δ) (vs : Env Δ) → select (cells a) vs ≡ below a vs
-select-cells {[]} a vs = unit (below a vs)
-  where
-  unit : (u : ⊤) → tt ≡ u
-  unit tt = refl
-select-cells {_ ∷ Γ} a vs =
-  trans
-    (cong₂ _,_ (lookup-raise a here vs)
-      (trans (select-cells (down a) vs) (below-down a vs)))
-    (split (below a vs))
-  where
-  split : ∀ {X Δ} (ws : Env (X ∷ Δ)) → (top ws , pop ws) ≡ ws
-  split (_ , _) = refl
+result-lift : ∀ {Γ Δ A} (a : Above Γ Δ) (r : Reader Γ A) (vs : Env Δ) →
+  result (lift-reader a r) vs ≡ result r (below a vs)
+result-lift a (give x) vs = refl
+result-lift a (read x k) vs =
+  trans (cong (λ v → result (lift-reader a (k v)) vs) (lookup-raise a x vs))
+    (result-lift a (k (lookup (below a vs) x)) vs)
+result-lift a (consult m g l k) vs = result-lift a (k (g (below a vs))) vs
 
 -- The store: one source signal per cell.
 store : ∀ {Γ} → Cells Γ → Graph Γ
@@ -620,7 +853,7 @@ apply-all (_ ∷ cs) (v , vs) (_ , s) = cong (v ,_) (apply-all cs vs s)
 
 module _ {Γ : Ctx} where
 
-  -- One computed node per hole, reading every cell.
+  -- One computed node per hole, whose reader reads the cells it needs.
   wire : ∀ {p Δ} (t : Template Γ p) → Graph Δ → Above Γ Δ → Graph (holes t Δ)
   wire-attributes : ∀ {p Δ} (as : Attributes Γ p) → Graph Δ → Above Γ Δ →
     Graph (holes-attributes as Δ)
@@ -632,17 +865,17 @@ module _ {Γ : Ctx} where
   lift-list : ∀ {p Δ} (ts : Templates Γ p) → Above Γ Δ → Above Γ (holes-list ts Δ)
 
   wire (static _) G a = G
-  wire (bind-text b) G a = computed G (Bind.eq b) (cells a) (Bind.at b)
+  wire (bind-text b) G a = computed G (Bind.eq b) (lift-reader a (Bind.reader b))
   wire (tag _ as ts) G a = wire-list ts (wire-attributes as G a) (lift-attributes as a)
   wire (void-tag _ as) G a = wire-attributes as G a
   wire (branch c x y) G a =
-    wire y (wire x (computed G (Bind.eq c) (cells a) (Bind.at c)) (up a)) (lift x (up a))
-  wire (region b) G a = computed G (Bind.eq b) (cells a) (Bind.at b)
+    wire y (wire x (computed G (Bind.eq c) (lift-reader a (Bind.reader c))) (up a)) (lift x (up a))
+  wire (region b) G a = computed G (Bind.eq b) (lift-reader a (Bind.reader b))
   wire (boundary f c) G a = wire c (wire f G a) (lift f a)
 
   wire-attributes [] G a = G
   wire-attributes (bind-attribute _ b as) G a =
-    wire-attributes as (computed G (Bind.eq b) (cells a) (Bind.at b)) (up a)
+    wire-attributes as (computed G (Bind.eq b) (lift-reader a (Bind.reader b))) (up a)
 
   wire-list [] G a = G
   wire-list (t ∷ ts) G a = wire-list ts (wire t G a) (lift t a)
@@ -755,15 +988,15 @@ module _ {Γ : Ctx} where
       (below-lift-attributes as a e vs)
   below-lift (void-tag _ as) a e vs = below-lift-attributes as a e vs
   below-lift (branch c x y) a e vs =
-    trans (below-lift y (lift x (up a)) e (fill-env x e (Bind.at c e , vs)))
-      (below-lift x (up a) e (Bind.at c e , vs))
+    trans (below-lift y (lift x (up a)) e (fill-env x e (at c e , vs)))
+      (below-lift x (up a) e (at c e , vs))
   below-lift (region _) a e vs = refl
   below-lift (boundary f c) a e vs =
     trans (below-lift c (lift f a) e (fill-env f e vs)) (below-lift f a e vs)
 
   below-lift-attributes [] a e vs = refl
   below-lift-attributes (bind-attribute _ b as) a e vs =
-    below-lift-attributes as (up a) e (Bind.at b e , vs)
+    below-lift-attributes as (up a) e (at b e , vs)
 
   below-lift-list [] a e vs = refl
   below-lift-list (t ∷ ts) a e vs =
@@ -782,9 +1015,9 @@ module _ {Γ : Ctx} where
       fill-env-list ts (below a (eval G s)) (eval G s)
   -- A hole's node reads exactly the cells.
   node : ∀ {X Δ} (b : Bind Γ X) (G : Graph Δ) (a : Above Γ Δ) (s : Sources G) →
-    eval (computed G (Bind.eq b) (cells a) (Bind.at b)) s ≡
-      (Bind.at b (below a (eval G s)) , eval G s)
-  node b G a s = cong (λ ws → Bind.at b ws , eval G s) (select-cells a (eval G s))
+    eval (computed G (Bind.eq b) (lift-reader a (Bind.reader b))) s ≡
+      (at b (below a (eval G s)) , eval G s)
+  node b G a s = cong (_, eval G s) (result-lift a (Bind.reader b) (eval G s))
 
   eval-wire (static _) G a s = refl
   eval-wire (bind-text b) G a s = node b G a s
@@ -802,10 +1035,10 @@ module _ {Γ : Ctx} where
       (trans (cong (λ ws → fill-env y (below (lift x (up a)) ws) ws)
           (trans (eval-wire x G′ (up a) s) (cong (λ ws → fill-env x (below (up a) ws) ws)
             (node c G a s))))
-        (cong (λ e → fill-env y e (fill-env x (below a (eval G s)) (Bind.at c (below a (eval G s)) , eval G s)))
-          (below-lift x (up a) (below a (eval G s)) (Bind.at c (below a (eval G s)) , eval G s))))
+        (cong (λ e → fill-env y e (fill-env x (below a (eval G s)) (at c (below a (eval G s)) , eval G s)))
+          (below-lift x (up a) (below a (eval G s)) (at c (below a (eval G s)) , eval G s))))
     where
-    G′ = computed G (Bind.eq c) (cells a) (Bind.at c)
+    G′ = computed G (Bind.eq c) (lift-reader a (Bind.reader c))
   eval-wire (region b) G a s = node b G a s
   eval-wire (boundary f c) G a s =
     trans (eval-wire c (wire f G a) (lift f a) (src f a s))
@@ -815,7 +1048,7 @@ module _ {Γ : Ctx} where
 
   eval-wire-attributes [] G a s = refl
   eval-wire-attributes (bind-attribute _ b as) G a s =
-    trans (eval-wire-attributes as (computed G (Bind.eq b) (cells a) (Bind.at b)) (up a) s)
+    trans (eval-wire-attributes as (computed G (Bind.eq b) (lift-reader a (Bind.reader b))) (up a) s)
       (cong (λ ws → fill-env-attributes as (below (up a) ws) ws) (node b G a s))
 
   eval-wire-list [] G a s = refl
@@ -840,20 +1073,25 @@ module _ {Γ : Ctx} (cs : Cells Γ) {p : Availability} (t : Template Γ p) where
       written : Env Γ
       -- The value of every node of the graph.
       cache : Env (holes t Γ)
+      -- What each hole read in its last evaluation.
+      reads : Reads (holes t Γ)
 
-  open State public using (written; cache)
+  open State public using (written; cache; reads)
 
   start : Env Γ → State
-  start vs = state vs (eval wiring (src t base (sources cs vs)))
+  start vs =
+    state vs (eval wiring (src t base (sources cs vs))) (track wiring (src t base (sources cs vs)))
 
   -- The batch of an action: every cell gets its new value.
   sweep-after : Env Γ → State → Step (holes t Γ)
-  sweep-after vs st = propagate wiring (batch t base (write-all cs vs)) (cache st)
+  sweep-after vs st = propagate wiring (batch t base (write-all cs vs)) (cache st) (reads st)
 
   -- Run an action on the cells, then sweep the change through the graph
-  -- once.
+  -- once. Only the holes that read a changed cell rerun.
   act : Host → Action (Ref Γ) ⊤ → State → State
-  act h a st = state (run h a (written st)) (values (sweep-after (run h a (written st)) st))
+  act h a st =
+    state (run h a (written st)) (values (sweep-after (run h a (written st)) st))
+      (deps (sweep-after (run h a (written st)) st))
 
   play : Host → List (Action (Ref Γ) ⊤) → State → State
   play h [] st = st
@@ -863,30 +1101,36 @@ module _ {Γ : Ctx} (cs : Cells Γ) {p : Availability} (t : Template Γ p) where
   output : State → Avail p (List Node)
   output st = fill t (cache st)
 
-  -- The cache is the graph evaluated from scratch on the written cells.
+  -- The cache is the graph evaluated from scratch on the written cells, and
+  -- the reads are those of that evaluation.
   Consistent : State → Set
-  Consistent st = cache st ≡ eval wiring (src t base (sources cs (written st)))
+  Consistent st =
+    (cache st ≡ eval wiring (src t base (sources cs (written st)))) ×
+    (reads st ≡ track wiring (src t base (sources cs (written st))))
 
   start-consistent : ∀ vs → Consistent (start vs)
-  start-consistent vs = refl
+  start-consistent vs = refl , refl
 
-  -- Glitch freedom of the sweep keeps the cache consistent.
+  -- Glitch freedom of the sweep keeps the cache and the reads consistent.
   act-consistent : ∀ (h : Host) (a : Action (Ref Γ) ⊤) st → Consistent st → Consistent (act h a st)
-  act-consistent h a (state vs c) refl =
-    trans (Agrees.consistent (sweep wiring S P))
-      (trans (cong (eval wiring) (apply-batch t base (write-all cs vs′) (sources cs vs)))
-        (cong (λ s → eval wiring (src t base s)) (apply-all cs vs′ (sources cs vs))))
+  act-consistent h a (state vs c d) (refl , refl) =
+    trans (Agrees.consistent (sweep wiring S P)) (cong (eval wiring) new-sources) ,
+    trans (Agrees.tracked (sweep wiring S P)) (cong (track wiring) new-sources)
     where
     vs′ = run h a vs
     S = src t base (sources cs vs)
     P = batch t base (write-all cs vs′)
+    new-sources : apply wiring P S ≡ src t base (sources cs vs′)
+    new-sources =
+      trans (apply-batch t base (write-all cs vs′) (sources cs vs))
+        (cong (src t base) (apply-all cs vs′ (sources cs vs)))
 
   -- After an action, a hole whose change bit is clear keeps its value, and
   -- one whose bit is set changed.
   act-exact : ∀ (h : Host) (a : Action (Ref Γ) ⊤) st → Consistent st →
     Changes (changed (sweep-after (run h a (written st)) st)) (cache st)
       (values (sweep-after (run h a (written st)) st))
-  act-exact h a (state vs c) refl =
+  act-exact h a (state vs c d) (refl , refl) =
     Agrees.exact (sweep wiring (src t base (sources cs vs))
       (batch t base (write-all cs (run h a vs))))
 
@@ -894,6 +1138,21 @@ module _ {Γ : Ctx} (cs : Cells Γ) {p : Availability} (t : Template Γ p) where
     bit (changed (sweep-after (run h a (written st)) st)) x ≡ false →
     lookup (cache (act h a st)) x ≡ lookup (cache st) x
   hole-kept h a st ok x clear = unchanged-node x (act-exact h a st ok) clear
+
+  -- An action reruns exactly the holes whose last reads changed: the
+  -- sweep's log lists the positions `demand` selects ...
+  act-log : ∀ (h : Host) (a : Action (Ref Γ) ⊤) st →
+    log (sweep-after (run h a (written st)) st) ≡
+      positions (demand wiring (changed (sweep-after (run h a (written st)) st)) (reads st))
+  act-log h a st =
+    log-demand wiring (batch t base (write-all cs (run h a (written st)))) (cache st) (reads st)
+
+  -- ... and a hole none of whose last reads changed is not among them.
+  hole-not-rerun : ∀ (h : Host) (a : Action (Ref Γ) ⊤) st → Consistent st →
+    ∀ {X} (x : holes t Γ ∋ X) → Agree (reads-of (reads st) x) (cache st) (cache (act h a st)) →
+    bit (demand wiring (changed (sweep-after (run h a (written st)) st)) (reads st)) x ≡ false
+  hole-not-rerun h a st ok x same =
+    not-demanded wiring _ (reads st) x (act-exact h a st ok) same
 
   play-consistent : ∀ (h : Host) as st → Consistent st → Consistent (play h as st)
   play-consistent h [] st ok = ok
@@ -906,7 +1165,7 @@ module _ {Γ : Ctx} (cs : Cells Γ) {p : Availability} (t : Template Γ p) where
   -- A consistent state shows the template filled from its cells.
   consistent-output : ∀ st → Consistent st →
     output st ≡ fill t (fill-env t (written st) (written st))
-  consistent-output (state vs c) refl =
+  consistent-output (state vs c d) (refl , _) =
     cong (fill t)
       (trans (eval-wire t (store cs) base (sources cs vs))
         (cong (λ ws → fill-env t ws ws) (eval-store cs vs)))
@@ -919,7 +1178,7 @@ module _ {Γ : Ctx} (cs : Cells Γ) {p : Availability} (t : Template Γ p) where
 start-agrees : ∀ {Γ} (cs : Cells Γ) {p} {@0 ε k} (v : View (Ref Γ) p ε k) vs →
   output cs (compile v) (start cs (compile v) vs) ≡ render (view-at vs v)
 start-agrees cs v vs =
-  trans (consistent-output cs (compile v) (start cs (compile v) vs) refl)
+  trans (consistent-output cs (compile v) (start cs (compile v) vs) (refl , refl))
     (compiled v vs vs)
 
 -- After every action of a trace, the compiled view shows what `ui.ssr`
@@ -929,7 +1188,7 @@ trace-agrees : ∀ {Γ} (cs : Cells Γ) {p} {@0 ε k} (v : View (Ref Γ) p ε k)
     render (view-at (replay h as vs) v)
 trace-agrees cs v h as vs =
   trans (consistent-output cs (compile v) st
-      (play-consistent cs (compile v) h as (start cs (compile v) vs) refl))
+      (play-consistent cs (compile v) h as (start cs (compile v) vs) (refl , refl)))
     (trans (cong (λ ws → fill (compile v) (fill-env (compile v) ws ws))
         (play-written cs (compile v) h as (start cs (compile v) vs)))
       (compiled v (replay h as vs) (replay h as vs)))

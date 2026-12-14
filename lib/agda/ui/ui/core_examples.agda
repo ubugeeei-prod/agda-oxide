@@ -42,8 +42,9 @@ open import ui.ssr Backend using
   ; stream-setup; fetching
   )
 open import ui.compile Backend using
-  (Cells; []; _∷_; Ref; ref; compile; start; output; play; list-eq)
-open import signals.graph using (here)
+  (Cells; []; _∷_; Ref; ref; compile; start; output; play; list-eq; sweep-after; run)
+open import signals.graph using (here; there)
+open import signals.dynamic using (log)
 
 decimal : ℕ → String
 decimal n = from-list (show-ℕ n)
@@ -309,3 +310,21 @@ compiled-todos-write :
     ∷ [])
   ∷ []
 compiled-todos-write = refl
+
+-- Two counters side by side. Each text is a hole whose reader reads only
+-- its own cell, so incrementing the first counter reruns its hole alone.
+-- The cells sit at positions 0 (second) and 1 (first), and the holes of
+-- the two texts at 2 and 3.
+pair-view : ∀ {R} → Cell R ℕ → Cell R ℕ → View R ready never flow
+pair-view m n =
+  element div [] [] (show (decimal <$> observe m) ∷ show (decimal <$> observe n) ∷ [])
+
+pair-cells : Cells (ℕ ∷ ℕ ∷ [])
+pair-cells = _≟ℕ_ ∷ _≟ℕ_ ∷ []
+
+pair-only-a :
+  log (sweep-after pair-cells (compile (pair-view (ref here) (ref (there here))))
+    (run no-tasks (modify (ref here) suc) (0 , 0 , tt))
+    (start pair-cells (compile (pair-view (ref here) (ref (there here)))) (0 , 0 , tt))) ≡
+  2 ∷ []
+pair-only-a = refl

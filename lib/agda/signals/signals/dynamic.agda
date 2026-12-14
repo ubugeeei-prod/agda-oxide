@@ -29,16 +29,37 @@ open import prelude.nat using (ℕ)
 open import signals.graph using
   ( Ctx; _∋_; here; there; Env; lookup; Mask; bit; mark; mark-here; mark-keeps
   ; none; Flag; same; differs
-  ; flag-differs; Changes; unchanged-node; changed-node; length
+  ; flag-differs; Changes; unchanged-node; changed-node; length; positions
   )
 
 ------------------------------------------------------------------------
 -- Readers
 
--- A computation that reads earlier nodes one at a time.
+-- Two stores agree on the nodes a mask marks, as one small type.
+Same : ∀ {Γ} → Mask Γ → Env Γ → Env Γ → Set
+Same {[]} _ _ _ = ⊤
+Same {_ ∷ Γ} (b , m) (x , xs) (y , ys) = (b ≡ true → y ≡ x) × Same m xs ys
+
+-- A getter that depends only on the nodes a mask marks.
+Local : ∀ {Γ B} → Mask Γ → (Env Γ → B) → Set
+Local {Γ} m g = ∀ {old new : Env Γ} → Same m old new → g new ≡ g old
+
+-- A computation that reads earlier nodes one at a time. `consult` reads
+-- through a getter that depends only on the nodes its mask marks, such as
+-- a reference to a cell.
 data Reader (Γ : Ctx) (A : Set) : Set₁ where
   give : A → Reader Γ A
   read : ∀ {B} → Γ ∋ B → (B → Reader Γ A) → Reader Γ A
+  consult : ∀ {B} (m : Mask Γ) (g : Env Γ → B) → Local m g → (B → Reader Γ A) →
+    Reader Γ A
+
+-- The union of two masks.
+join : ∀ {Γ} → Mask Γ → Mask Γ → Mask Γ
+join {[]} _ _ = tt
+join {_ ∷ Γ} (a , m) (b , n) = (a ∨ b) , join m n
+
+joined : ∀ {Γ} {A : Set} → Mask Γ → A × Mask Γ → A × Mask Γ
+joined m wm = fst wm , join m (snd wm)
 
 marked : ∀ {Γ} {A B : Set} → Γ ∋ B → A × Mask Γ → A × Mask Γ
 marked x wm = fst wm , mark x (snd wm)
@@ -47,6 +68,7 @@ marked x wm = fst wm , mark x (snd wm)
 run : ∀ {Γ A} → Reader Γ A → Env Γ → A × Mask Γ
 run (give a) _ = a , none
 run (read x k) vs = marked x (run (k (lookup vs x)) vs)
+run (consult m g _ k) vs = joined m (run (k (g vs)) vs)
 
 value : ∀ {Γ A} → Reader Γ A → Env Γ → A
 value r vs = fst (run r vs)
@@ -57,6 +79,20 @@ reads r vs = snd (run r vs)
 -- Two stores agree on the nodes a mask marks.
 Agree : ∀ {Γ} → Mask Γ → Env Γ → Env Γ → Set₁
 Agree {Γ} m old new = ∀ {A} (x : Γ ∋ A) → bit m x ≡ true → lookup new x ≡ lookup old x
+
+join-left : ∀ {Γ A} (m n : Mask Γ) (x : Γ ∋ A) → bit m x ≡ true → bit (join m n) x ≡ true
+join-left (true , m) (b , n) here _ = refl
+join-left (_ , m) (_ , n) (there x) e = join-left m n x e
+
+join-right : ∀ {Γ A} (m n : Mask Γ) (x : Γ ∋ A) → bit n x ≡ true → bit (join m n) x ≡ true
+join-right (true , m) (_ , n) here _ = refl
+join-right (false , m) (_ , n) here e = e
+join-right (_ , m) (_ , n) (there x) e = join-right m n x e
+
+agree-same : ∀ {Γ} (m : Mask Γ) {old new : Env Γ} → Agree m old new → Same m old new
+agree-same {[]} _ _ = tt
+agree-same {_ ∷ Γ} (b , m) {_ , _} {_ , _} ag =
+  (λ e → ag here e) , agree-same m (λ y e → ag (there y) e)
 
 -- A reader depends only on the nodes it read: a store that agrees on them
 -- gives the same value and the same reads.
@@ -72,6 +108,28 @@ determined (read {B} x k) {old} {new} ag =
     cong (marked x)
       (determined (k (lookup old x))
         (λ y b → ag y (mark-keeps x y (reads (k (lookup old x)) old) b)))
+determined (consult {B} m g local k) {old} {new} ag =
+  continue (g new) (local (agree-same m (λ y b → ag y (join-left m _ y b))))
+  where
+  continue : (v : B) → v ≡ g old →
+    joined m (run (k v) new) ≡ joined m (run (k (g old)) old)
+  continue _ refl =
+    cong (joined m)
+      (determined (k (g old)) (λ y b → ag y (join-right m (reads (k (g old)) old) y b)))
+
+-- Readers compose.
+infixl 1 _>>=ʳ_
+
+_>>=ʳ_ : ∀ {Γ A B} → Reader Γ A → (A → Reader Γ B) → Reader Γ B
+give a >>=ʳ k = k a
+read x c >>=ʳ k = read x (λ b → c b >>=ʳ k)
+consult m g l c >>=ʳ k = consult m g l (λ b → c b >>=ʳ k)
+
+value-bind : ∀ {Γ A B} (r : Reader Γ A) (k : A → Reader Γ B) (vs : Env Γ) →
+  value (r >>=ʳ k) vs ≡ value (k (value r vs)) vs
+value-bind (give a) k vs = refl
+value-bind (read x c) k vs = value-bind (c (lookup vs x)) k vs
+value-bind (consult m g l c) k vs = value-bind (c (g vs)) k vs
 
 ------------------------------------------------------------------------
 -- Graphs
@@ -311,3 +369,71 @@ other-cells-quiet : ∀ {Γ A} (G : Graph Γ) (e : DecEq A) (r : Reader Γ A) (s
     (track (computed G e r) s))) ≡ value r (eval G s))
 other-cells-quiet G e r s p u =
   not-rerun G e r s p (unwritten-agree G p (reads r (eval G s)) s u)
+
+------------------------------------------------------------------------
+-- Exactly the nodes whose reads changed rerun
+
+-- The computed nodes that a change mask demands: those whose recorded
+-- reads meet the nodes that changed below them.
+demand : ∀ {Γ} → Graph Γ → Mask Γ → Reads Γ → Mask Γ
+demand ∅ _ _ = tt
+demand (signal G _) (_ , m) (_ , ds) = false , demand G m ds
+demand (computed G _ _) (_ , m) (d , ds) = meets m d , demand G m ds
+
+-- The sweep reruns exactly the demanded nodes: its log lists their
+-- positions.
+log-demand : ∀ {Γ} (G : Graph Γ) (p : Patch G) (vs : Env Γ) (ds : Reads Γ) →
+  log (propagate G p vs ds) ≡ positions {Γ} (demand G (changed (propagate G p vs ds)) ds)
+log-demand ∅ _ _ _ = refl
+log-demand {A ∷ Γ} (signal G e) (nothing , p) (v , vs) (d , ds) =
+  kept (propagate G p vs ds) (log-demand G p vs ds)
+  where
+  kept : ∀ st → log st ≡ positions {Γ} (demand G (changed st) ds) →
+    log (keep v d st) ≡ positions {A ∷ Γ} (demand (signal G e) (changed (keep v d st)) (d , ds))
+  kept (step _ _ _ _) ok = ok
+log-demand {A ∷ Γ} (signal G e) (just w , p) (v , vs) (d , ds) =
+  put (propagate G p vs ds) (log-demand G p vs ds)
+  where
+  put : ∀ st → log st ≡ positions {Γ} (demand G (changed st) ds) →
+    log (assign e v w st) ≡ positions {A ∷ Γ} (demand (signal G e) (changed (assign e v w st)) (d , ds))
+  put (step _ _ _ _) ok = ok
+log-demand {A ∷ Γ} (computed G e r) p (v , vs) (d , ds) =
+  visited (propagate G p vs ds) (log-demand G p vs ds)
+  where
+  visited : ∀ st → log st ≡ positions {Γ} (demand G (changed st) ds) →
+    log (visit e r v d st) ≡
+      positions {A ∷ Γ} (demand (computed G e r) (changed (visit e r v d st)) (d , ds))
+  visited (step vs′ ch ds′ l) ok = decide (meets ch d) refl
+    where
+    decide : ∀ β → meets ch d ≡ β →
+      log (rerun β e r v d (step vs′ ch ds′ l)) ≡
+        positions {A ∷ Γ} (demand (computed G e r) (changed (rerun β e r v d (step vs′ ch ds′ l))) (d , ds))
+    decide false q = trans ok (cong (λ b → positions {A ∷ Γ} (b , demand G ch ds)) (sym q))
+    decide true q =
+      trans (cong (length Γ ∷_) ok) (cong (λ b → positions {A ∷ Γ} (b , demand G ch ds)) (sym q))
+
+-- The reads a node recorded, as a mask of the whole context.
+reads-of : ∀ {Γ A} → Reads Γ → Γ ∋ A → Mask Γ
+reads-of (d , _) here = false , d
+reads-of (_ , ds) (there x) = false , reads-of ds x
+
+-- A node none of whose recorded reads changed is not demanded, so it does
+-- not rerun.
+not-demanded : ∀ {Γ A} (G : Graph Γ) (ch : Mask Γ) (ds : Reads Γ) {old new : Env Γ}
+  (x : Γ ∋ A) → Changes ch old new → Agree (reads-of ds x) old new →
+  bit (demand G ch ds) x ≡ false
+not-demanded ∅ _ _ () _ _
+not-demanded (signal G _) (_ , ch) (_ , ds) here _ _ = refl
+not-demanded (signal G _) (_ , ch) (_ , ds) {_ , _} {_ , _} (there x) (_ , c) ag =
+  not-demanded G ch ds x c (λ y b → ag (there y) b)
+not-demanded (computed G _ _) (_ , ch) (d , ds) {_ , old} {_ , new} here (_ , c) ag =
+  meets-clear ch d clear
+  where
+  clear : ∀ {B} (y : _ ∋ B) → bit d y ≡ true → bit ch y ≡ false
+  clear y b = decide (bit ch y) refl
+    where
+    decide : ∀ β → bit ch y ≡ β → bit ch y ≡ false
+    decide false q = q
+    decide true q = ⊥-elim (changed-node y c q (sym (ag (there y) b)))
+not-demanded (computed G _ _) (_ , ch) (_ , ds) {_ , _} {_ , _} (there x) (_ , c) ag =
+  not-demanded G ch ds x c (λ y b → ag (there y) b)

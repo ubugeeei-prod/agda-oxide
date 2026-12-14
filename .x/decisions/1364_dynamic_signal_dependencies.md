@@ -50,9 +50,8 @@ it and records `b`.
   is implicit: the recorded mask changes. Effects and disposal over dynamic
   links (`signals.runtime`) and the lazy pull of `signals.lazy` are not
   ported to readers.
-- **`ui.compile`.** Compiled holes still read every cell
-  ([decision 1363](1363_compiled_ui_views.md)). Moving them to readers
-  would make their dependencies precise.
+- **`ui.compile`.** Compiled holes now are readers
+  ([decision 1370](1370_precise_compiled_holes.md)).
 
 ## Evidence
 

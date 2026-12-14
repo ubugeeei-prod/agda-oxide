@@ -106,14 +106,16 @@ user and with one that is offline.
 `ui.compile` instantiates a view's references with references into a store
 of cells (`Ref Γ`) and compiles the view to a `Template`: its static
 structure, with a hole wherever it reads a signal. Each hole is a computed
-node of a `signals.graph` graph over the cells, so an action writes the
-cells and one sweep updates the holes. `branch` keeps both branches of a
-switch compiled; lists, keyed lists and nested components are regions whose
-whole fragment a hole holds. `start-agrees` and `trace-agrees` prove the
-output equal to `ui.ssr`'s render of the view at the current cells, initially
-and after every action of any trace. A hole reads every cell, and the
-graph's equality check stops a recomputed fragment that did not change.
-`ui.core_examples` runs the compiled counter and todo list.
+node of a `signals.dynamic` graph over the cells. Its reader follows the
+first render and reads a cell only when the render reaches it, so a switch
+reads the branch it shows and a list the items it has. An action writes
+the cells, and one sweep reruns only the holes that read a cell that
+changed. `branch` keeps both branches of a switch compiled; lists, keyed
+lists and nested components are regions whose whole fragment a hole
+holds. `start-agrees` and `trace-agrees` prove the output equal to
+`ui.ssr`'s render of the view at the current cells, initially and after
+every action of any trace. `ui.core_examples` runs the compiled counter
+and todo list, and two counters of which an increment reruns one hole.
 
 ## agdax
 
@@ -153,7 +155,9 @@ element is written `⟨ input ∣ … /⟩`. Each of these is a type error:
 | `boundary-consistent` | A mounted Suspense boundary shows its fallback exactly while its resource is pending |
 | `compiled` | A compiled template filled from its holes renders what `ui.ssr` renders for the view at the same cells |
 | `start-agrees`, `trace-agrees` | The compiled view first shows `ui.ssr`'s render of the initial cells, and after every action of any trace the render of the cells the actions wrote |
-| `act-consistent`, `hole-kept` | One sweep per action keeps the graph equal to evaluation from scratch, and a hole whose change bit is clear keeps its fragment |
+| `act-consistent`, `hole-kept` | One sweep per action keeps the graph and its recorded reads equal to evaluation from scratch, and a hole whose change bit is clear keeps its fragment |
+| `act-log`, `hole-not-rerun` | An action reruns exactly the holes whose last reads changed, and a hole none of whose reads changed is not rerun |
+| `drawn`, `signal-read` | A hole's reader gives what the first render gives |
 | `stream-first`, `stream-page-first` | The first render is the stream before any task answers; so is a served page |
 | `stream-named` | If the host fails tasks only with errors named in `E`, every failure in the stream is named in `E` |
 | `catch-fallback`, `suspense-fails`, `suspense-waits` | An error boundary whose content failed shows its fallback; a Suspense boundary passes a failure on and shows its fallback while its content waits |
