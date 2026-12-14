@@ -197,6 +197,30 @@ export const exampleLabels: Readonly<Record<string, Label>> = {
     title: "Backtracking search",
     description: "Subset sum and the n-queens puzzle, each search proved sound and complete.",
   },
+  graph_search: {
+    topic: "Graph algorithms",
+    title: "Breadth-first and depth-first search",
+    description:
+      "One worklist search with a queue or a stack, proved to visit exactly the reachable vertices.",
+  },
+  shortest_paths: {
+    topic: "Graph algorithms",
+    title: "Shortest paths by Bellman–Ford",
+    description:
+      "Edge relaxation whose estimates carry their paths, proved no worse than any path of at most k edges after k rounds.",
+  },
+  minimum_spanning_tree: {
+    topic: "Graph algorithms",
+    title: "Kruskal's minimum spanning forest",
+    description:
+      "Union–find over sorted edges, proved to give a spanning forest that meets the path optimality condition.",
+  },
+  maximum_flow: {
+    topic: "Graph algorithms",
+    title: "Maximum flow by Edmonds–Karp",
+    description:
+      "Augmenting paths proved to keep capacities and conservation, with a matching minimum cut computed.",
+  },
   mathematical_induction: {
     topic: "Induction principles",
     title: "Mathematical induction",
