@@ -360,6 +360,19 @@ pair = 3 , "three"
 
 reversed : String
 reversed = primStringFromList (foldr (λ c acc → foldr _∷_ (c ∷ []) acc) [] (primStringToList "héllo→"))
+
+open import Agda.Builtin.Char using (Char; primToLower; primToUpper; primIsAlpha; primIsPrint)
+open import Agda.Builtin.String using (primShowString)
+
+-- Simple case mappings and predicates from the checker's Unicode tables.
+cased : List Char
+cased = foldr (λ c acc → primToLower c ∷ primToUpper c ∷ acc) [] (primStringToList "İßǅΣ")
+
+classified : List Bool
+classified = foldr (λ c acc → primIsAlpha c ∷ primIsPrint c ∷ acc) [] (primStringToList "a1\x378\x1F6DC")
+
+escaped : String
+escaped = primShowString "tab\there\x7f\x378 1"
 |}
             in
             let checked =
@@ -369,11 +382,11 @@ reversed = primStringFromList (foldr (λ c acc → foldr _∷_ (c ∷ []) acc) [
             in
             let compiled = compile checked ~module_name:"sample" in
             assert_eq ~expected:[] compiled.refused;
-            assert_eq ~show:string_of_int ~expected:5 compiled.compared;
+            assert_eq ~show:string_of_int ~expected:8 compiled.compared;
             match run_modules compiled.module_texts with
             | [ lines; lifted ] ->
                 assert_eq ~expected:lines lifted;
-                assert_eq ~expected:5 (List.length lines);
+                assert_eq ~expected:8 (List.length lines);
                 List.iter
                   (fun line ->
                     match line with

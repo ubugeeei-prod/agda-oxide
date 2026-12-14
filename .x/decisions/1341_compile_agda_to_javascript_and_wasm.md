@@ -254,10 +254,13 @@ naturals.
 ## Open questions
 
 - Cubical primitives, higher inductive types, reflection and `primShowFloat`
-  are refused. Unicode predicates use the JavaScript engine's tables, which
-  may be newer than the checker's Unicode 15.1 tables for recently assigned
-  characters; generating the JavaScript tables from `lib/text/unicode` would
-  remove the difference.
+  are refused.
+- Character predicates, simple case mappings and `primShowChar`/`primShowString`
+  use the checker's Unicode 15.1 tables from `lib/text/unicode`, emitted as
+  sorted ranges and pairs into a module that uses them (about 51 KB, 20 KB
+  compressed). The engine's own tables gave different answers, for example
+  `toLowerCase` of `İ` is two code points where the simple mapping is `i`.
+  Emitting only the tables a module uses would shrink the cost.
 - Per-module output and incremental rebuilds for HMR.
 - Representing `Int` and `Nat` with small JavaScript numbers when a range
   analysis proves them bounded.

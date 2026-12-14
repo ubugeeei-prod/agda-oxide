@@ -162,42 +162,6 @@ function $divHelper(k, m, n, j) { return n > j ? k + 1n + (n - j - 1n) / (m + 1n
 function $modHelper(k, m, n, j) { return n > j ? (n - j - 1n) % (m + 1n) : k + n; }
 function $natToChar(n) { let c = Number(n % 1114112n); if (c >= 0xd800 && c <= 0xdfff) c = 0xfffd; return String.fromCodePoint(c); }
 function $charToNat(c) { return BigInt(c.codePointAt(0)); }
-const $props = {
-  isLower: /^\p{Ll}$/u, isAlpha: /^\p{L}$/u, isPrint: /^[^\p{Cc}\p{Cf}\p{Cs}\p{Co}\p{Cn}\p{Zl}\p{Zp}]$/u,
-};
-function $charProperty(name, c) {
-  const n = c.codePointAt(0);
-  switch (name) {
-    case "isDigit": return n >= 48 && n <= 57;
-    case "isHexDigit": return (n >= 48 && n <= 57) || ((n | 32) >= 97 && (n | 32) <= 102);
-    case "isAscii": return n < 128;
-    case "isLatin1": return n < 256;
-    case "isSpace": return n === 32 || (n >= 9 && n <= 13) || n === 0xa0 || (n > 0xff && /^\p{Zs}$/u.test(c));
-    default: return $props[name].test(c);
-  }
-}
-function $simpleCase(c, mapped) { return Array.from(mapped).length === 1 ? mapped : c; }
-const $controls = ["NUL","SOH","STX","ETX","EOT","ENQ","ACK","a","b","t","n","v","f","r","SO","SI","DLE","DC1","DC2","DC3","DC4","NAK","SYN","ETB","CAN","EM","SUB","ESC","FS","GS","RS","US"];
-function $escape(n) {
-  if (n === 34) return "\\\"";
-  if (n === 92) return "\\\\";
-  if (n === 127) return "\\DEL";
-  if (n < 32) return "\\" + $controls[n];
-  if (n > 127 && !$props.isPrint.test(String.fromCodePoint(n))) return "\\" + n;
-  return null;
-}
-function $showChar(c) { const e = $escape(c.codePointAt(0)); return "'" + (e === null ? c : e) + "'"; }
-function $showString(s) {
-  const cs = Array.from(s); let out = "\"";
-  for (let i = 0; i < cs.length; i++) {
-    const n = cs[i].codePointAt(0); const e = $escape(n);
-    if (e === null) { out += cs[i]; continue; }
-    out += e;
-    const next = i + 1 < cs.length ? cs[i + 1] : "";
-    if ((n === 14 && next === "H") || (n > 127 && next >= "0" && next <= "9" && next.length === 1)) out += "\\&";
-  }
-  return out + "\"";
-}
 function $toList(s, nil, cons) { const cs = Array.from(s); let r = { tag: nil }; for (let i = cs.length - 1; i >= 0; i--) r = { tag: cons, f0: cs[i], f1: r }; return r; }
 function $fromList(l, cons) { let s = ""; while (l.tag === cons) { s += l.f0; l = l.f1; } return s; }
 function $uncons(s, nothing, just, pair) { if (s === "") return { tag: nothing }; const c = String.fromCodePoint(s.codePointAt(0)); return { tag: just, f0: pair(c, s.slice(c.length)) }; }
@@ -212,12 +176,111 @@ function $lazyRecord(names, thunks) {
 }
 |}
 
+(* The character predicates and simple case mappings of the checker's
+   Unicode 15.1 tables, as sorted ranges and pairs, so compiled code answers
+   exactly as the evaluator does. They are emitted only into a module that
+   uses a character property, a case mapping or show. *)
+let unicode_tables =
+  lazy
+    (let buffer = Buffer.create 65536 in
+     let ranges name predicate =
+       Printf.bprintf buffer "const %s = [" name;
+       let first = ref true in
+       let emit start stop =
+         Printf.bprintf buffer "%s%d,%d" (if !first then "" else ",") start stop;
+         first := false
+       in
+       let start = ref (-1) in
+       for n = 0 to 0x10ffff do
+         if predicate n then (if !start < 0 then start := n)
+         else if !start >= 0 then (
+           emit !start (n - 1);
+           start := -1)
+       done;
+       if !start >= 0 then emit !start 0x10ffff;
+       Buffer.add_string buffer "];\n"
+     in
+     let pairs name mapping =
+       Printf.bprintf buffer "const %s = [" name;
+       let first = ref true in
+       for n = 0 to 0x10ffff do
+         let m = mapping n in
+         if m <> n then (
+           Printf.bprintf buffer "%s%d,%d" (if !first then "" else ",") n m;
+           first := false)
+       done;
+       Buffer.add_string buffer "];\n"
+     in
+     ranges "$ucLower" Unicode.is_lower;
+     ranges "$ucAlpha" Unicode.is_alpha;
+     ranges "$ucPrint" Unicode.is_print;
+     ranges "$ucSpace" Unicode.is_space;
+     pairs "$ucUpper" Unicode.to_upper;
+     pairs "$ucDown" Unicode.to_lower;
+     Buffer.contents buffer)
+
+let text_runtime =
+  {|function $inRanges(t, n) {
+  let lo = 0, hi = t.length / 2 - 1;
+  while (lo <= hi) {
+    const mid = (lo + hi) >> 1;
+    if (n < t[2 * mid]) hi = mid - 1; else if (n > t[2 * mid + 1]) lo = mid + 1; else return true;
+  }
+  return false;
+}
+function $mapped(t, n) {
+  let lo = 0, hi = t.length / 2 - 1;
+  while (lo <= hi) {
+    const mid = (lo + hi) >> 1;
+    if (n < t[2 * mid]) hi = mid - 1; else if (n > t[2 * mid]) lo = mid + 1; else return t[2 * mid + 1];
+  }
+  return n;
+}
+function $charProperty(name, c) {
+  const n = c.codePointAt(0);
+  switch (name) {
+    case "isDigit": return n >= 48 && n <= 57;
+    case "isHexDigit": return (n >= 48 && n <= 57) || ((n | 32) >= 97 && (n | 32) <= 102);
+    case "isAscii": return n < 128;
+    case "isLatin1": return n < 256;
+    case "isSpace": return $inRanges($ucSpace, n);
+    case "isLower": return $inRanges($ucLower, n);
+    case "isAlpha": return $inRanges($ucAlpha, n);
+    default: return $inRanges($ucPrint, n);
+  }
+}
+function $toUpper(c) { return String.fromCodePoint($mapped($ucUpper, c.codePointAt(0))); }
+function $toLower(c) { return String.fromCodePoint($mapped($ucDown, c.codePointAt(0))); }
+const $controls = ["NUL","SOH","STX","ETX","EOT","ENQ","ACK","a","b","t","n","v","f","r","SO","SI","DLE","DC1","DC2","DC3","DC4","NAK","SYN","ETB","CAN","EM","SUB","ESC","FS","GS","RS","US"];
+function $escape(n) {
+  if (n === 34) return "\\\"";
+  if (n === 92) return "\\\\";
+  if (n === 127) return "\\DEL";
+  if (n < 32) return "\\" + $controls[n];
+  if (n > 127 && !$inRanges($ucPrint, n)) return "\\" + n;
+  return null;
+}
+function $showChar(c) { const e = $escape(c.codePointAt(0)); return "'" + (e === null ? c : e) + "'"; }
+function $showString(s) {
+  const cs = Array.from(s); let out = "\"";
+  for (let i = 0; i < cs.length; i++) {
+    const n = cs[i].codePointAt(0); const e = $escape(n);
+    if (e === null) { out += cs[i]; continue; }
+    out += e;
+    const next = i + 1 < cs.length ? cs[i + 1] : "";
+    if ((n === 14 && next === "H") || (n > 127 && next >= "0" && next <= "9" && next.length === 1)) out += "\\&";
+  }
+  return out + "\"";
+}
+|}
+
 (* {1 Expressions} *)
 
 type names = {
   globals : (int, string) Hashtbl.t;
   nullary : (int, unit) Hashtbl.t;
   standalone : bool;
+  mutable text : bool;
 }
 
 let local index = "v" ^ string_of_int index
@@ -339,13 +402,20 @@ and primitive names op args =
   | Erase.Nat_to_char -> call "$natToChar"
   | Erase.Char_equal -> binary "==="
   | Erase.Char_property name ->
+      names.text <- true;
       unary (fun x -> "$charProperty(" ^ string_literal name ^ ", " ^ x ^ ")")
   | Erase.Char_upper ->
-      unary (fun x -> "$simpleCase(" ^ x ^ ", " ^ x ^ ".toUpperCase())")
+      names.text <- true;
+      call "$toUpper"
   | Erase.Char_lower ->
-      unary (fun x -> "$simpleCase(" ^ x ^ ", " ^ x ^ ".toLowerCase())")
-  | Erase.Show_char -> call "$showChar"
-  | Erase.Show_string -> call "$showString"
+      names.text <- true;
+      call "$toLower"
+  | Erase.Show_char ->
+      names.text <- true;
+      call "$showChar"
+  | Erase.Show_string ->
+      names.text <- true;
+      call "$showString"
   | Erase.Show_nat -> call "String"
   | Erase.Show_int { positive } ->
       unary (fun x ->
@@ -662,7 +732,9 @@ let declarations ~module_name program =
 
 let emit ~module_name program =
   let globals, exports = name_tables program in
-  let names = { globals; nullary = Hashtbl.create 8; standalone = false } in
+  let names =
+    { globals; nullary = Hashtbl.create 8; standalone = false; text = false }
+  in
   let body = Buffer.create 4096 in
   List.iter
     (fun (d : Erase.definition) ->
@@ -713,6 +785,9 @@ let emit ~module_name program =
   | trusted ->
       add ("// Trusted foreign bindings: " ^ String.concat ", " trusted ^ ".\n"));
   add runtime;
+  if names.text then (
+    add (Lazy.force unicode_tables);
+    add text_runtime);
   List.iter (fun block -> add (block ^ "\n")) (Erase.blocks program);
   Hashtbl.fold (fun tag () acc -> tag :: acc) names.nullary []
   |> List.sort compare
@@ -753,5 +828,6 @@ let expression value =
       globals = Hashtbl.create 1;
       nullary = Hashtbl.create 1;
       standalone = true;
+      text = false;
     }
     value

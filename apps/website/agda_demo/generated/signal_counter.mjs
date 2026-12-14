@@ -8,42 +8,6 @@ function $divHelper(k, m, n, j) { return n > j ? k + 1n + (n - j - 1n) / (m + 1n
 function $modHelper(k, m, n, j) { return n > j ? (n - j - 1n) % (m + 1n) : k + n; }
 function $natToChar(n) { let c = Number(n % 1114112n); if (c >= 0xd800 && c <= 0xdfff) c = 0xfffd; return String.fromCodePoint(c); }
 function $charToNat(c) { return BigInt(c.codePointAt(0)); }
-const $props = {
-  isLower: /^\p{Ll}$/u, isAlpha: /^\p{L}$/u, isPrint: /^[^\p{Cc}\p{Cf}\p{Cs}\p{Co}\p{Cn}\p{Zl}\p{Zp}]$/u,
-};
-function $charProperty(name, c) {
-  const n = c.codePointAt(0);
-  switch (name) {
-    case "isDigit": return n >= 48 && n <= 57;
-    case "isHexDigit": return (n >= 48 && n <= 57) || ((n | 32) >= 97 && (n | 32) <= 102);
-    case "isAscii": return n < 128;
-    case "isLatin1": return n < 256;
-    case "isSpace": return n === 32 || (n >= 9 && n <= 13) || n === 0xa0 || (n > 0xff && /^\p{Zs}$/u.test(c));
-    default: return $props[name].test(c);
-  }
-}
-function $simpleCase(c, mapped) { return Array.from(mapped).length === 1 ? mapped : c; }
-const $controls = ["NUL","SOH","STX","ETX","EOT","ENQ","ACK","a","b","t","n","v","f","r","SO","SI","DLE","DC1","DC2","DC3","DC4","NAK","SYN","ETB","CAN","EM","SUB","ESC","FS","GS","RS","US"];
-function $escape(n) {
-  if (n === 34) return "\\\"";
-  if (n === 92) return "\\\\";
-  if (n === 127) return "\\DEL";
-  if (n < 32) return "\\" + $controls[n];
-  if (n > 127 && !$props.isPrint.test(String.fromCodePoint(n))) return "\\" + n;
-  return null;
-}
-function $showChar(c) { const e = $escape(c.codePointAt(0)); return "'" + (e === null ? c : e) + "'"; }
-function $showString(s) {
-  const cs = Array.from(s); let out = "\"";
-  for (let i = 0; i < cs.length; i++) {
-    const n = cs[i].codePointAt(0); const e = $escape(n);
-    if (e === null) { out += cs[i]; continue; }
-    out += e;
-    const next = i + 1 < cs.length ? cs[i + 1] : "";
-    if ((n === 14 && next === "H") || (n > 127 && next >= "0" && next <= "9" && next.length === 1)) out += "\\&";
-  }
-  return out + "\"";
-}
 function $toList(s, nil, cons) { const cs = Array.from(s); let r = { tag: nil }; for (let i = cs.length - 1; i >= 0; i--) r = { tag: cons, f0: cs[i], f1: r }; return r; }
 function $fromList(l, cons) { let s = ""; while (l.tag === cons) { s += l.f0; l = l.f1; } return s; }
 function $uncons(s, nothing, just, pair) { if (s === "") return { tag: nothing }; const c = String.fromCodePoint(s.codePointAt(0)); return { tag: just, f0: pair(c, s.slice(c.length)) }; }
