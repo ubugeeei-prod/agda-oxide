@@ -471,7 +471,13 @@ opening one is a type error. The details live in the `ui.agdax` module.
 * `ag2o-router` derives routes from a file tree in the style of Next.js and
   SvelteKit file routes: `index`, static names, `[param]` and `[...rest]`.
   Each route has a type of parameters computed from its segments, and the
-  matcher returns a value of that type.
+  matcher returns a value of that type. A tree is well formed when no two
+  pages have the same shape (a route without its parameter names), which
+  is exactly the build error those routers report for `[id]` beside
+  `[slug]` or `about` beside `about/index`. Two pages of one shape match
+  the same paths, two pages of a well-formed tree never share a shape, and
+  the resolver prefers fixed segments to parameters and parameters to
+  catch-alls; it is sound and complete for the pages of the tree.
 
 ## Designs that wait for the backend
 

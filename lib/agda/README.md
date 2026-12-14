@@ -14,6 +14,7 @@ layout and the checks.
 | [`ui`](ui/README.md) | `ag2o-ui` | `ag2o-prelude`, `ag2o-signals` | Typed DOM, views without a virtual DOM, agdax, Suspense |
 | [`styles`](styles/README.md) | `ag2o-styles` | `ag2o-prelude` | Typed atomic styles after StyleX, merging and static extraction |
 | [`validation`](validation/README.md) | `ag2o-validation` | `ag2o-prelude` | Applicative validation that accumulates errors, with its laws |
+| [`router`](router/README.md) | `ag2o-router` | `ag2o-prelude` | File-system routes with typed parameters and an unambiguous resolver |
 
 ## Layout
 
