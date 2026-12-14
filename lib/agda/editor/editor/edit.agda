@@ -11,7 +11,7 @@ module editor.edit where
 
 open import Agda.Builtin.Equality using (_≡_; refl)
 open import prelude.bool using (Bool; true; false)
-open import prelude.equality using (sym; trans; cong; cong₂)
+open import prelude.equality using (sym; trans; cong; cong₂; subst)
 open import prelude.list using (List; []; _∷_; _++_; take; drop; length; reverse; All)
 open import prelude.logic using (_×_; _,_; fst; snd)
 open import prelude.maybe using (Maybe; just; nothing)
@@ -160,10 +160,13 @@ undo-perform i n {r} {ins} vr vi
   front-is = length-take i′ t (≤-size i′ vr (smaller-≤ʳ i (size r)))
   rest = flatten ins ++ drop (smaller n (size r ∸ i′)) (drop i′ t)
   inserted-back : take (size ins) (drop i′ (flatten r′)) ≡ flatten ins
-  inserted-back rewrite p′ | drop-front (take i′ t) rest i′ front-is | size-correct vi =
-    take-front (flatten ins) _ (length (flatten ins)) refl
+  inserted-back =
+    cong (λ u → take (size ins) (drop i′ u)) p′
+    ∙ cong (take (size ins)) (drop-front (take i′ t) rest i′ front-is)
+    ∙ cong (λ k → take k rest) (size-correct vi)
+    ∙ take-front (flatten ins) _ (length (flatten ins)) refl
   within : i′ ≤ length (flatten r′)
-  within rewrite p′ = front-length (take i′ t) rest i′ front-is
+  within = subst (λ u → i′ ≤ length u) (sym p′) (front-length (take i′ t) rest i′ front-is)
   undone : apply₁ (invert₁ (model st)) (flatten r′) ≡ just (flatten (undo-step st r′))
   undone =
     cong (λ x → apply₁ (edit i′ x (flatten (Step.removed st))) (flatten r′)) (sym inserted-back)
