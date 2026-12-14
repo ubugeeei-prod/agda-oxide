@@ -169,7 +169,7 @@ let meta_term ?(fresh = false) ctx id =
           (* After refining an eta pair, the first projection can be
              the only free part of this slot. Passing the computed
              second component would make the spine a non-pattern. This
-             includes an application headed by a local function, such
+             includes a constructor fixed by the split or a local call such
              as [f x] after matching a point-preservation proof on refl.
              Only choose arguments when creating a new meta. *)
           let argument =
@@ -180,6 +180,7 @@ let meta_term ?(fresh = false) ctx id =
                     {
                       Core.operand_raw =
                         ( Core.VBlocked _ | Core.VLit _ | Core.VDef _
+                        | Core.VCon _
                         | Core.VRigid (_, Core.EApp _ :: _) );
                     };
                     {

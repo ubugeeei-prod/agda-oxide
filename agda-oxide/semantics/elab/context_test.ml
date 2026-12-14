@@ -156,6 +156,17 @@ let () =
       in
       let whole = args (Core.Var 0) in
       let fresh ctx = Context.meta_term ~fresh:true ctx 7 in
+      List.iter
+        (fun fields ->
+          let value = Core.VCon (10, fields) in
+          require
+            (fresh (pair 2 value) = args (Core.Proj (Core.Var 0, 0, 8)))
+            "the constructor entered the fresh meta spine";
+          require
+            (Context.meta_term (pair 2 value) 7 = whole)
+            "changed an existing meta";
+          require (fresh (pair 0 value) = whole) "projected another slot")
+        [ []; [ { Core.operand_raw = Core.VRigid (1, []) } ] ];
       require
         (fresh (pair 2 application) = args (Core.Proj (Core.Var 0, 0, 8)))
         "the computed field entered the fresh meta spine";

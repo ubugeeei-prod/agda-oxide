@@ -3,6 +3,35 @@ let accepts, check, rejects = Source_cases.(accepts, check, rejects)
 
 let () =
   describe "indices" @@ fun it ->
+  it "should infer the free context after splitting its paired index" (fun () ->
+      let source result =
+        {|{-# OPTIONS --safe --without-K #-}
+module Demo where
+open import Agda.Builtin.Nat using (Nat; zero; suc)
+data C : Nat → Set where
+  z : C zero
+  s : {n : Nat} → C n → C (suc n)
+record Pair (m n : Nat) : Set where
+  constructor pair
+  field
+    left : C m
+    right : C n
+data OK : {m : Nat} → C m → Set where
+  unit : OK z
+data Both {m : Nat} (a : C m) : {n : Nat} → C n → Set where
+  base : OK a → Both a z
+  step : ∀ {n} {y : C n} → OK a → Both a (s y)
+valid : ∀ {m n} → Pair m n → Set
+valid (pair x y) = Both x y
+use : ∀ {m} {x : C m} → OK x → Nat
+use unit = zero
+test : ∀ {m n} {p : Pair m n} → valid p → Nat
+test (base ok) = use ok
+test (step ok) = |}
+        ^ result ^ "\n"
+      in
+      accepts ~bare:true (source "use ok");
+      rejects ~bare:true (source "use {zero} {z} ok") "!=<");
   it "should refine a nested point without solving its carrier" (fun () ->
       let source ?(inner = "") ?(outer = "") body =
         Printf.sprintf

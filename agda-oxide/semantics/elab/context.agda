@@ -487,6 +487,19 @@ module PointRefinement where
              f (point X) ≡ point Y → point Y ≡ point Y
   inferred {X} f refl = at-point (f (point X))
 
+-- Matching the second field on a constructor leaves the first field
+-- free. The split supplies the constructor arguments for reconstruction.
+module RightRefinement where
+  open import Agda.Builtin.Sigma using (Σ; fst; snd) renaming (_,_ to pair)
+
+  empty : ∀ {A : Set} (v : Σ A (λ _ → List ℕ)) →
+          snd v ≡ [] → pair (fst v) [] ≡ v
+  empty v refl = refl
+
+  cons : ∀ {A : Set} (v : Σ A (λ _ → List ℕ)) x xs →
+         snd v ≡ x ∷ xs → pair (fst v) (x ∷ xs) ≡ v
+  cons v x xs refl = refl
+
 -- A local application determines the first projection. The second
 -- projection is enough to reconstruct the pair at the refined index.
 module ApplicationRefinement where

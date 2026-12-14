@@ -1,0 +1,3 @@
+.x/fixtures/git/graded_type_theory/Definition/Typed/Properties/Definition/Primitive.agda
+.x/fixtures/git/graded_type_theory/Definition/Typed/Properties/Well-formed.agda
+.x/fixtures/git/graded_type_theory/Definition/Typed/Size.agda

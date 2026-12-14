@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Paired contexts](history/2026_12_15_context_pairs/README.md) add Size, Well-formed and Definition.Primitive.
+
 [Qualified internal holes](history/2026_12_15_joined_sections/README.md) unblock Definition.Typed and six other files.
 
 [Cubical profiles](history/2026_12_15_cubical_limits/README.md) locate outstanding work in sheaf and quiver checks at the default limits.
