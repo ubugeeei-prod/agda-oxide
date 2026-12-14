@@ -1694,17 +1694,52 @@ and waits_for_domain e ctx (clauses : Parse.lam_clause list) expected =
     | Mixfix.Leaf pattern :: _ -> matches pattern
     | _ :: _ -> true
   in
-  let clause_matches (clause : Parse.lam_clause) =
+  (* In a fold, a constructor can follow an accumulator variable.
+     The enclosing use may determine the element type. Follow aligned
+     explicit binders up to the first split, without guessing hidden
+     arguments or refining the context. *)
+  let rec later level type_ = function
+    | [] -> false
+    | pattern :: rest -> (
+        Core.tick e.core;
+        match Core.force e.core type_ with
+        | Core.VPi ({ visibility = Core.Explicit; _ }, domain, body) -> (
+            match pattern with
+            | Mixfix.Leaf
+                ({ Parse.form = Parse.Ident | Parse.Underscore; _ } as atom)
+              when not (matches atom) ->
+                rest <> []
+                && later (level + 1)
+                     (Core.instantiate e.core body (Core.VRigid (level, [])))
+                     rest
+            | Mixfix.Leaf { form = Braces _ | Double_braces _; _ } -> false
+            | _ -> (
+                level > ctx.Context.level
+                &&
+                match Core.force e.core domain with
+                | Core.VFlex _ -> true
+                | _ -> false))
+        | _ -> false)
+  in
+  let clause_matches blocked (clause : Parse.lam_clause) =
     match clause.patterns with
     | [] -> false
-    | [ pattern ] -> matches pattern
+    | [ pattern ] -> blocked && matches pattern
     (* The first atom of a mixfix constructor such as [ p ] can look
        like a variable. Use the same reading as the eventual split. *)
-    | atoms ->
+    | first :: _ as atoms ->
         (* A variable can precede a copattern. Its use determines whether
            the variable opens a path and which record the field projects. *)
-        Patterns.clause_projects e ctx clause
-        || first_match (Operators.resolve_pattern_arguments e ctx atoms)
+        (blocked
+        ||
+        match first.form with
+        | Parse.Ident | Parse.Underscore -> true
+        | _ -> false)
+        &&
+        if Patterns.clause_projects e ctx clause then blocked
+        else
+          let args = Operators.resolve_pattern_arguments e ctx atoms in
+          (blocked && first_match args) || later ctx.level expected args
   in
   (* A written hidden constructor can split before the first visible
      domain. Later operands may determine the hidden carrier. Follow only
@@ -1733,8 +1768,10 @@ and waits_for_domain e ctx (clauses : Parse.lam_clause list) expected =
   List.exists
     (fun (c : Parse.lam_clause) -> hidden ctx.Context.level expected c.patterns)
     clauses
-  || waits_for_telescope ~record_patterns:true e ctx expected
-     && List.exists clause_matches clauses
+  || List.exists
+       (clause_matches
+          (waits_for_telescope ~record_patterns:true e ctx expected))
+       clauses
 
 and postpone_lambda e ctx (expr : Parse.expr) expected =
   Core.set_origin e.Session.core expr.first;

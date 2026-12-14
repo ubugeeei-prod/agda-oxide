@@ -1,0 +1,2 @@
+.x/fixtures/git/agda_prelude/src/Text/Lex.agda
+.x/fixtures/git/club/lectures/stlc-typechecker/Term/Lex.agda

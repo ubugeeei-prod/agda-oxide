@@ -218,6 +218,17 @@ let qualified_notations ~constructors e scope name =
   |> fun notations ->
   if constructors then constructor_notations e scope notations else notations
 
+let add_tails e tails candidates =
+  List.fold_left
+    (fun tails (notation : Mixfix.notation) ->
+      let mutable found = tails in
+      for part = 1 to Array.length notation.parts - 1 do
+        Core.tick e.Session.core;
+        found <- Session.Spellings.add notation.parts.(part) found
+      done;
+      found)
+    tails candidates
+
 (* The first part can introduce plain delimiters from a module that was
    never opened. Limit them to this sequence of operands. *)
 let (qualified_tails @ portable) ?(constructors = false) e
@@ -229,15 +240,7 @@ let (qualified_tails @ portable) ?(constructors = false) e
         match Session.qualifier e atom with
         | None -> tails
         | Some scope ->
-            List.fold_left
-              (fun tails (notation : Mixfix.notation) ->
-                let mutable found = tails in
-                for part = 1 to Array.length notation.parts - 1 do
-                  Core.tick e.Session.core;
-                  found <- Session.Spellings.add notation.parts.(part) found
-                done;
-                found)
-              tails
+            add_tails e tails
               (qualified_notations ~constructors e scope
                  (Session.text e atom.last)))
     (Session.Spellings.of_list [])
@@ -274,7 +277,8 @@ let classify ?(retry = false) ?(parts = []) ?(constructors = false) ~tails
   match atom.form with
   | Parse.Ident when atom.first = atom.last -> (
       let name = Session.text e atom.first in
-      if Context.lookup ctx name >= 0 then Mixfix.Atom atom
+      if Context.lookup ctx name >= 0 && not (List.memq atom parts) then
+        Mixfix.Atom atom
       else if
         Scope.find e.Session.scope name <> None && not (List.memq atom parts)
       then Mixfix.Atom atom
@@ -341,15 +345,18 @@ let dual ~constructors ~tails e ctx (atom : Parse.expr) =
   match atom.form with
   | Parse.Ident when atom.first = atom.last ->
       let name = Session.text e atom.first in
-      Context.lookup ctx name < 0
-      && Scope.find e.Session.scope name <> None
-      && (Session.Spellings.mem name tails
-         ||
-         if constructors then
-           constructor_notations e e.scope (Scope.notations e.scope name) <> []
-         else
-           Scope.notations e.scope name <> []
-           || (e.field_notations <> [] && notations_of e ctx name <> []))
+      if Context.lookup ctx name >= 0 then
+        (not constructors) && Session.Spellings.mem name tails
+      else
+        Scope.find e.Session.scope name <> None
+        && (Session.Spellings.mem name tails
+           ||
+           if constructors then
+             constructor_notations e e.scope (Scope.notations e.scope name)
+             <> []
+           else
+             Scope.notations e.scope name <> []
+             || (e.field_notations <> [] && notations_of e ctx name <> []))
   | Parse.Ident -> (
       match Session.qualifier e atom with
       | None -> false
@@ -543,7 +550,21 @@ let (resolve_operators @ portable) ?(sections = true) ?(constructors = false) e
           Session.Spellings.is_empty tails
           && (constructors || not (Array.exists multipart tokens))
         then []
-        else readings ~tails ~constructors ~sections e ctx atoms
+        else
+          (* A binder can share the spelling of a delimiter, as in
+             [if then x then yes else no]. Retry only the delimiters
+             introduced by a visible operator in this sequence. *)
+          let tails =
+            if constructors then tails
+            else
+              Array.fold_left
+                (fun tails -> function
+                  | Mixfix.Part (_, _, candidates) ->
+                      add_tails e tails candidates
+                  | _ -> tails)
+                tails tokens
+          in
+          readings ~tails ~constructors ~sections e ctx atoms
       with
       | [ tree ] -> tree
       | [] ->

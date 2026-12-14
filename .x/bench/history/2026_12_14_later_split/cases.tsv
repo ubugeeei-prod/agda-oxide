@@ -1,0 +1,18 @@
+file	agda	before	reference	cached	native	projection	diagnostic
+test.agda	0	1	0	0	0	0	-
+Ignore.agda	0	1	0	0	0	0	-
+BadProof.agda	42	1	1	1	1	1	1 ≡ 1 !=< 1 ≡ 0
+WrongRange.agda	42	1	1	1	1	1	Bool !=< Nat
+WrongDomain.agda	42	1	1	1	1	1	incomplete pattern matching: no clause covers (_) (0)
+BadSplit.agda	42	1	1	1	1	1	incomplete pattern matching: no clause covers (_) (suc n , snd)
+Missing.agda	42	1	1	1	1	1	unsolved metavariable: this implicit argument cannot be inferred
+Unused.agda	42	1	1	1	1	1	cannot match on a value of type _15 xs: it is not a defined datatype
+op.agda	0	1	0	0	0	0	-
+FailProof.agda	42	1	1	1	1	1	1 ≡ 1 !=< 1 ≡ 0
+WithBoth.agda	0	1	0	0	0	0	-
+WrongType.agda	42	1	1	1	1	1	Bool !=< Nat
+MissingBranch.agda	42	1	1	1	1	1	could not parse this operator application
+Ambiguous.agda	42	1	1	1	1	1	ambiguous: a name here is also a part of an operator, and the sequence can be read either way
+TooMany.agda	42	1	1	1	1	1	too many names here are also parts of operators
+.x/fixtures/git/agda_prelude/src/Text/Lex.agda	0	1	0	0	0	0	-
+.x/fixtures/git/club/lectures/stlc-typechecker/Term/Lex.agda	0	1	0	0	0	0	-

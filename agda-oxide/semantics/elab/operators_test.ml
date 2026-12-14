@@ -147,6 +147,32 @@ proof = refl
       rejects
         (prefix ^ "bad : ℕ\nbad = from for for for for for\n")
         "too many names here are also parts of operators");
+  it "should distinguish a local operand from a later delimiter" (fun () ->
+      let options = "{-# OPTIONS --safe --without-K #-}\n" in
+      let source body =
+        {|
+open import Agda.Builtin.Nat using (Nat; zero; suc)
+open import Agda.Builtin.Bool using (Bool; true; false)
+open import Agda.Builtin.Equality using (_≡_; refl)
+infix 0 if_then_else_
+if_then_else_ : Bool → Nat → Nat → Nat
+if true then x else y = x
+if false then x else y = y
+choose : (Nat → Bool) → Nat → Nat
+choose then x = |}
+        ^ body ^ "\n"
+      in
+      let reject text = rejects ~bare:true ~options (source text) in
+      accepts ~bare:true ~options
+        (source "if then x then x else zero"
+        ^ {|proof : choose (λ _ → true) (suc zero) ≡ suc zero
+proof = refl
+|});
+      reject "if then x then true else zero" "Bool !=< Nat";
+      reject "if then x then x else" "could not parse this operator application";
+      reject "if then x then x then x else zero" "ambiguous";
+      reject "if then then then then then else zero"
+        "too many names here are also parts of operators");
   it "should ensure that a variable can be an operator" (fun () ->
       accepts
         {|

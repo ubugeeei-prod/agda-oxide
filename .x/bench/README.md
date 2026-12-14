@@ -1,5 +1,7 @@
 # Allocation and timing measurements
 
+[Later pattern splits](history/2026_12_14_later_split/README.md) check both lexer modules. The control used 0.20% more allocation and 0.46% more instructions.
+
 [Constant strides](history/2026_12_14_strides/README.md) expand unary JIT and AOT recursion. The unit-stride control allocates 448 more bytes per preparation.
 
 [Exact differences](history/2026_12_14_exact_difference/README.md) cut median reused JIT time by 40.8% on advancing parameters. The linked example retired 25.6% fewer instructions. Fixed portable time rose by 1.9%.

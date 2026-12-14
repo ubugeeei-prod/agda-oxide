@@ -2613,6 +2613,43 @@ g n = app step n
   where
   step = λ { zero → zero ; (suc m) → m }
 |});
+  it "should let an enclosing use determine a split after an accumulator"
+    (fun () ->
+      let options = "{-# OPTIONS --safe --without-K #-}\n" in
+      let source ?(element = "Pair") ?(result = "run xs") clause =
+        Printf.sprintf
+          {|
+open import Agda.Builtin.Nat using (Nat; zero; suc)
+open import Agda.Builtin.Bool using (Bool; true; false)
+open import Agda.Builtin.List using (List; []; _∷_)
+open import Agda.Builtin.Sigma using (Σ; _,_)
+open import Agda.Builtin.Equality using (_≡_; refl)
+fold : ∀ {A B : Set} → (B → A → B) → B → List A → B
+fold f z [] = z
+fold f z (x ∷ xs) = fold f (f z x) xs
+
+Pair : Set
+Pair = Σ Nat (λ _ → Bool)
+
+compute : List %s → Nat
+compute xs = %s
+  where run = fold (λ { %s }) zero
+|}
+          element result clause
+      in
+      let good = "n (d , _) → d" in
+      let reject text = rejects ~bare:true ~options text in
+      accepts ~bare:true ~options
+        (source good
+       ^ {|proof : compute ((suc zero , true) ∷ []) ≡ suc zero
+proof = refl
+|});
+      accepts ~bare:true ~options (source "_ (d , _) → d");
+      reject (source "n (d , p) → p") "Bool !=< Nat";
+      reject (source "n (zero , _) → n") "incomplete pattern matching";
+      reject (source ~element:"Nat" good) "incomplete pattern matching";
+      reject (source "n (d , _) → _") "unsolved metavariable";
+      reject (source ~result:"zero" good) "cannot match on a value");
   it "should wait for the domain of a mixfix constructor pattern" (fun () ->
       let program body =
         {|
