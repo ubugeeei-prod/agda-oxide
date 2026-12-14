@@ -65,23 +65,27 @@ let snapshot_store () =
       else directory
   | _ -> Filename.concat root ".tools/snap"
 
-let child_environment () =
+let child_environment ?(extra = []) () =
   (* Keep Cargo's cache outside Dune's cleaned action directories without
      mutating the environment of this process. Only snapshot collection and
-     review see the proposal store; other tests fail on a mismatch. *)
+     review see the proposal store; other tests fail on a mismatch. [extra]
+     adds replacements for one command. *)
   let cache = Filename.concat (Sys.getcwd ()) ".tools/cranelift" in
   let snapshots =
     if !use_snapshot_store then Some (snapshot_store ()) else None
   in
   environment_with
-    [
-      ("AGX_SNAP_DIR", snapshots);
-      ("AGX_CARGO_TARGET_DIR", Some cache);
-      ("AGX_DEV_OUTPUT", Some !output_mode);
-      ("AGX_DEV_COLOR", Some !color_mode);
-    ]
+    (extra
+    @ [
+        ("AGX_SNAP_DIR", snapshots);
+        ("AGX_CARGO_TARGET_DIR", Some cache);
+        ("AGX_DEV_OUTPUT", Some !output_mode);
+        ("AGX_DEV_COLOR", Some !color_mode);
+      ])
 
-let execute arguments =
+(* Runs a child with [extra] environment replacements on top of the usual
+   child environment, or prints it when planning. *)
+let execute_with extra arguments =
   match arguments with
   | [] -> invalid_arg "x: empty command"
   | program :: _ ->
@@ -92,9 +96,12 @@ let execute arguments =
       else
         let process =
           Unix.create_process_env program (Array.of_list arguments)
-            (child_environment ()) Unix.stdin Unix.stdout Unix.stderr
+            (child_environment ~extra ())
+            Unix.stdin Unix.stdout Unix.stderr
         in
         snd (Unix.waitpid [] process)
+
+let execute arguments = execute_with [] arguments
 
 let run arguments =
   match execute arguments with
@@ -153,15 +160,38 @@ let toolchain () =
     ];
   run [ "agda"; "--version" ]
 
+(* Setup fetches only public repositories, and always over anonymous HTTPS.
+   A user's global git configuration may rewrite https://github.com/ to SSH,
+   which fails wherever no key is loaded, so setup's git and opam commands
+   read no global or system git configuration and never prompt. *)
+let over_https =
+  [
+    ("GIT_CONFIG_GLOBAL", Some "/dev/null");
+    ("GIT_CONFIG_NOSYSTEM", Some "1");
+    ("GIT_TERMINAL_PROMPT", Some "0");
+  ]
+
+let run_over_https arguments =
+  match execute_with over_https arguments with
+  | Unix.WEXITED 0 -> ()
+  | Unix.WEXITED code -> raise (Child_failed code)
+  | Unix.WSIGNALED _ | Unix.WSTOPPED _ -> raise (Child_failed 1)
+
+(* The fixtures are pinned commits. Fetch only those commits, all at once,
+   instead of each upstream's full history. *)
+let fetch_fixtures () =
+  run_over_https
+    [ "git"; "submodule"; "update"; "--init"; "--depth"; "1"; "--jobs"; "8" ]
+
+(* The toolchain comes first, so that a fixture that cannot be fetched does
+   not leave the workspace without a compiler; setup still fails if the
+   fixtures are missing at the end. *)
 let setup () =
-  (* The fixtures are pinned commits. Fetch only those commits, all at once,
-     instead of the full history of every upstream repository. *)
-  run [ "git"; "submodule"; "update"; "--init"; "--depth"; "1"; "--jobs"; "8" ];
   (match execute [ "opam"; "switch"; "list"; "--short" ] with
   | Unix.WEXITED 0 -> ()
-  | _ -> run [ "opam"; "init"; "--bare"; "--no-setup"; "--yes" ]);
+  | _ -> run_over_https [ "opam"; "init"; "--bare"; "--no-setup"; "--yes" ]);
   if !dry_run || not (Sys.file_exists "_opam/.opam-switch/switch-config") then
-    run
+    run_over_https
       [
         "opam";
         "switch";
@@ -173,7 +203,7 @@ let setup () =
         "--packages=oxcaml-compiler.5.4.0-ox9";
         "--repos=ox=git+https://github.com/oxcaml/opam-repository.git,default";
       ];
-  run
+  run_over_https
     [
       "opam";
       "install";
@@ -186,7 +216,8 @@ let setup () =
       "qcheck-core.0.91";
     ];
   build [ ".x/x.exe" ];
-  toolchain ()
+  toolchain ();
+  fetch_fixtures ()
 
 let usage =
   "Usage: x [--system] [--plan] [--output rich|compact] [--color \
