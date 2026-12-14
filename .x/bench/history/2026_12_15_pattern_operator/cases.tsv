@@ -1,0 +1,16 @@
+clause	agda_exit	before_exit	after_exit	after_result
+f {t = _ op _ op _} op = z	42	1	1	11:8: typing: this pattern is not a constructor application
+f {t = _ missing _} op = z	42	1	1	10:8: typing: this pattern is not a constructor application
+f {t = _ op _} op = op	42	1	1	10:21: typing: P (_4 _ _ op _5 _ _) !=< T
+f {t = _ op _} op = z	0	1	0	checked source.agda (6 definitions)
+f {t = _ op .z} op = z	42	1	1	10:14: typing: this dot pattern is z, but the position is forced to be _
+f {t = _ op} op = z	42	1	1	10:8: typing: this pattern is not a constructor application
+f {t = _ op y} op = z	0	1	0	checked source.agda (6 definitions)
+f {t = (_ op _)} op = z	0	1	0	checked source.agda (6 definitions)
+f {t = _op_ _ _} op = z	0	0	0	checked source.agda (6 definitions)
+f {t = x op _} op = x	0	1	0	checked source.agda (6 definitions)
+f {t = _ T.op _} op = z	0	0	0	checked source.agda (6 definitions)
+f {t = x op x} op = z	42	1	1	10:13: typing: repeated pattern variable: x
+f {t = _ op _ _} op = z	42	1	1	10:13: typing: this pattern is not a constructor application
+f {t = x op y} op = z	0	1	0	checked source.agda (6 definitions)
+f {t = z op y} op = z	42	1	1	9:1: typing: incomplete pattern matching: no clause covers (_ op _) (_)

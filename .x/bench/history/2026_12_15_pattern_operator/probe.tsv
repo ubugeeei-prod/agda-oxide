@@ -1,0 +1,5 @@
+file	exit	seconds	result
+Definition/Untyped/Names-below.agda	0	1.87	checked Definition/Untyped/Names-below.agda (135 definitions)
+Graded/Heap/Untyped.agda	0	2.18	checked Graded/Heap/Untyped.agda (630 definitions)
+Graded/Heap/Reduction.agda	0	2.21	checked Graded/Heap/Reduction.agda (367 definitions)
+Graded/Heap/Reduction/Inversion.agda	0	4.77	checked Graded/Heap/Reduction/Inversion.agda (733 definitions)

@@ -65,7 +65,7 @@ let rec pattern_of e ctx (expr : Parse.expr) =
   | Parse.Raw_app atoms ->
       (* Only constructors and pattern synonyms are operators in a pattern:
          a part of any other operator is a variable here. *)
-      pattern_of_tree e ctx
+      resolved_pattern e ctx atoms
         (Operators.resolve_operators ~sections:false ~constructors:true e ctx
            atoms)
   | Parse.Literal -> (
@@ -181,7 +181,9 @@ and record_pattern e ctx (expr : Parse.expr) fields =
         fields,
       expr.first )
 
-and pattern_of_tree e ctx (tree : Parse.expr Mixfix.tree) =
+and pattern_of_tree e ctx tree = resolved_pattern e ctx [] tree
+
+and resolved_pattern e ctx atoms (tree : Parse.expr Mixfix.tree) =
   match tree with
   | Mixfix.Leaf atom -> pattern_of e ctx atom
   | Mixfix.Apply
@@ -213,8 +215,11 @@ and pattern_of_tree e ctx (tree : Parse.expr Mixfix.tree) =
           Synonyms.pattern e head.first synonym
             (List.map (argument_pattern e ctx) arguments)
       | _ ->
-          Session.fail e head.first
+          retry_operator e ctx atoms head.first
             "only a constructor can be applied to arguments in a pattern")
+  | Mixfix.Apply (Mixfix.Leaf { form = Parse.Underscore; first; _ }, _) ->
+      retry_operator e ctx atoms first
+        "this pattern is not a constructor application"
   | Mixfix.Apply (Mixfix.Leaf { form = Parse.Paren inner; _ }, arguments) -> (
       (* Agda's parser flattens an application in a parenthesised head, so
          [(c x) y] is [c x y]. *)
@@ -248,6 +253,21 @@ and pattern_of_tree e ctx (tree : Parse.expr Mixfix.tree) =
   | Mixfix.Section_operand (origin, _) ->
       (* Unreachable while patterns are resolved without sections. *)
       Session.fail e origin.first "an operator section is not a pattern"
+
+(* A constructor name can also spell a part of another constructor.
+   In [_ op _] or [x op y] the name-first reading can apply a wildcard
+   or variable. Only after that head has failed, try the same bounded
+   alternatives as for a clause head. Keep all constructor checks. *)
+and retry_operator e ctx atoms first message =
+  let tails = Operators.qualified_tails ~constructors:true e atoms in
+  match
+    Operators.readings ~tails ~constructors:true ~sections:false e ctx atoms
+  with
+  | [ Mixfix.Operator (name, origin, arguments) ] ->
+      operator_pattern e ctx name origin arguments []
+  | _ -> Session.fail e first message
+  | exception Mixfix.Resource_exhausted ->
+      raise (Core.Resource_exhausted Core.Steps)
 
 (* In [(x · y) a b] only x and y occupy the operator's holes. Trailing
    constructor arguments retain their written visibility and names. *)

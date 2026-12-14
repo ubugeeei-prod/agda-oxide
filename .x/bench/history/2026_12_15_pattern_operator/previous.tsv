@@ -1,0 +1,5 @@
+file	exit	first_error
+Definition/Untyped/Names-below.agda	1	Definition/Untyped/Names-below.agda:235:19: typing: this pattern is not a constructor application
+Graded/Heap/Untyped.agda	1	Definition/Untyped/Names-below.agda:235:19: typing: this pattern is not a constructor application
+Graded/Heap/Reduction.agda	1	Definition/Untyped/Names-below.agda:235:19: typing: this pattern is not a constructor application
+Graded/Heap/Reduction/Inversion.agda	1	Definition/Untyped/Names-below.agda:235:19: typing: this pattern is not a constructor application

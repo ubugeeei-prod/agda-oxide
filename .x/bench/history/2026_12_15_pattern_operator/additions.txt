@@ -1,0 +1,4 @@
+.x/fixtures/git/graded_type_theory/Definition/Untyped/Names-below.agda
+.x/fixtures/git/graded_type_theory/Graded/Heap/Untyped.agda
+.x/fixtures/git/graded_type_theory/Graded/Heap/Reduction.agda
+.x/fixtures/git/graded_type_theory/Graded/Heap/Reduction/Inversion.agda

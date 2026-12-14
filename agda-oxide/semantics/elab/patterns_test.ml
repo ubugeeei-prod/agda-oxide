@@ -107,6 +107,29 @@ proof = refl
       rejects
         (prefix ^ "select : ℕ → ℕ → ℕ → ℕ\nselect ⊆ ⊆ z = z\n")
         "repeated pattern variable");
+  it "should recover a constructor operator after an invalid pattern head"
+    (fun () ->
+      let options = "{-# OPTIONS --safe --without-K #-}\n" in
+      let source pattern result =
+        {|data T : Set where
+  _op_ : T → T → T
+  z : T
+data P : T → Set where
+  op : ∀ {x y} → P (x op y)
+f : {t : T} → P t → T
+f {t = z} ()
+f {t = |}
+        ^ pattern ^ "} op = " ^ result ^ "\n"
+      in
+      accepts ~options (source "_ op _" "z");
+      accepts ~options (source "x op _" "x");
+      accepts ~options (source "_op_ _ _" "z");
+      accepts ~options (source "_ T.op _" "z");
+      rejects ~options (source "_ op" "z") "not a constructor application";
+      rejects ~options (source "_ nope _" "z") "not a constructor application";
+      rejects ~options (source "x op x" "z") "repeated pattern variable";
+      rejects ~options (source "_ op .z" "z") "this dot pattern";
+      rejects ~options (source "_ op _" "op") "!=< T");
   it "should bind a final pattern matching the name part of a prefix operator"
     (fun () ->
       accepts

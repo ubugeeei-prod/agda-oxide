@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Constructor operators](history/2026_12_15_pattern_operator/README.md) add four checked modules and compare allocations on two matching inputs.
+
 [Qualified sections](history/2026_12_15_qualified_sections/README.md) unblock ten modules in Graded Type Theory.
 
 [EvalJIT transport comparisons](history/2026_12_15_eval_jit_consumers/README.md) reused 800,812 comparison prefixes on Woset Simulation. Retired instructions fell 3.50% against the previous private driver. Five other roots showed small increases.
