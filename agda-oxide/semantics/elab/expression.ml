@@ -764,13 +764,20 @@ let html_hint (diagnostic : Session.diagnostic) =
     in
     from 0
   in
+  (* An error row prints as [faults r n c]; [never] is the row of no error. *)
+  let fails =
+    (mentions "mayFail" && mentions "never")
+    || mentions "(faults false false false)"
+       && (mentions "(faults true" || mentions "(faults false true"
+          || mentions "(faults false false true")
+  in
   let hint =
     if not (mentions "!=<") then None
     else if mentions "mayWait" && mentions "ready" then
       Some
         "This expression depends on an asynchronous signal. Consider wrapping \
          it in <Suspense>."
-    else if mentions "mayFail" && mentions "never" then
+    else if fails then
       Some "This expression may fail. Consider wrapping it in <ErrorBoundary>."
     else None
   in
