@@ -1827,6 +1827,45 @@ bonus false = 0
       with
       | Error (Scalar.Unsupported_entry _) -> ()
       | _ -> Test.fail "compiled a dependent pair");
+  it "should split on a Boolean inside a primitive recursion" (fun () ->
+      let prelude =
+        "open import Agda.Builtin.Bool using (Bool; true; false)\n"
+      in
+      List.iter
+        (fun (body, reference) ->
+          both (prelude ^ body) (fun code ->
+              for n = 0 to 300 do
+                assert_eq ~expected:(Ok (reference n)) (Nat_jit.call code n)
+              done))
+        [
+          (* The step splits on the fixed Boolean. *)
+          ( "f : Bool → N.Nat → N.Nat\n\
+             f b N.zero = 0\n\
+             f true (N.suc k) = N._+_ (N.suc k) (f true k)\n\
+             f false (N.suc k) = N._+_ 2 (f false k)\n"
+            ^ main "N._+_ (f true x) (N._*_ (f false x) 1000000)",
+            fun n -> (n * (n + 1) / 2) + (2 * n * 1000000) );
+          (* The seed splits as well. *)
+          ( "g : Bool → N.Nat → N.Nat\n\
+             g true N.zero = 7\n\
+             g false N.zero = 9\n\
+             g true (N.suc k) = N.suc (g true k)\n\
+             g false (N.suc k) = N._+_ 3 (g false k)\n"
+            ^ main "N._+_ (g true x) (N._*_ (g false x) 100000)",
+            fun n -> 7 + n + ((9 + (3 * n)) * 100000) );
+        ];
+      (* A recursive call passing the other constructor changes the
+         parameter, which the fold does not support. *)
+      match
+        prepare true
+          (prelude
+         ^ "h : Bool → N.Nat → N.Nat\n\
+            h b N.zero = 0\n\
+            h true (N.suc k) = N.suc (h false k)\n\
+            h false (N.suc k) = h true k\n" ^ main "h true x")
+      with
+      | Error (Scalar.Unsupported_entry _) -> ()
+      | _ -> Test.fail "compiled a changing Boolean parameter");
   it "should divide by a fixed literal inside a fold" (fun () ->
       let body =
         {|digits : N.Nat → N.Nat → N.Nat

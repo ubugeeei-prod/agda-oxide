@@ -56,7 +56,8 @@ stage records its own result; missing stages fail the completion gate.
 - [x] Use [increasing and decreasing strides](jit/README.md#advancing-parameters) on non-tail calls
   and [one or both preceding answers](jit/README.md#two-preceding-answers) with fixed parameters.
 - [x] Carry [Booleans](jit/README.md#booleans) as words through natural helpers,
-  splits and comparisons, and return them from `Nat → Bool` entries.
+  splits and comparisons, including splits inside primitive recursion, and
+  return them from `Nat → Bool` entries.
 - [x] Lower [small records](jit/README.md#small-records) in inlined helpers to
   tuples of words, including `Σ` and products, carry record arguments through
   loops and return records from tail loops.

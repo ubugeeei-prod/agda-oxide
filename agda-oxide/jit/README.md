@@ -139,8 +139,10 @@ main n = pick (N._<_ n 10) (N._*_ n n) (N._+_ n 1)
 
 For inputs 0, 3, 9 and 10 both commands print 0, 9, 81 and 11. Both
 arguments of `pick` are computed, so an overflow in either rejects the
-batch. A split on a Boolean inside the step of a primitive recursion is
-refused. Calling a helper such as `pick` there is allowed.
+batch. A primitive recursion may split on a Boolean parameter in its
+step or seed, and recursive calls may pass the matched constructor. A
+split before the recursion position needs a literal argument at the
+call. [Boolean folds](../../.x/decisions/1334_boolean_fold_splits.md)
 [Representation](../../.x/decisions/1317_boolean_words.md) · [Measurements](../../.x/bench/history/2026_12_14_boolean_words/README.md)
 
 ### Small records

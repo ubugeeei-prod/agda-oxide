@@ -464,6 +464,17 @@ let build checked entry targets histories =
      argument against the same progression, including repeated uses of a
      recursive result. Operand identity also permits aliases from [Bound]. *)
   let previous = ref None in
+  (* Within an arm of a Boolean split on an operand, that operand equals
+     the arm's constructor. A recursive call may pass the constructor
+     for an unchanged parameter. *)
+  let known = ref [] in
+  let boolean_word c =
+    match Scalar.definition checked c with
+    | _, Core.Constructor info when is_boolean checked info.datatype ->
+        let bool = Scalar.boolean_layout checked info.datatype in
+        Some (if c = bool.true_ then 1 else 0)
+    | _ -> None
+  in
   let recurrence id env terms =
     match !previous with
     | Some (fn, expected, answer, progression) when id = fn ->
@@ -485,6 +496,13 @@ let build checked entry targets histories =
               let #(j, step) = update id visit fixed term in
               if step <> wanted || List.nth_opt env j <> Some expected.(i) then
                 mismatch ();
+              check (i + 1) result rest
+          | Core.Con c :: rest
+            when Option.is_some (boolean_word c)
+                 && (List.assoc_opt expected.(i) !known = boolean_word c
+                    || Option.map (fun w -> Literal w) (boolean_word c)
+                       = Some expected.(i)) ->
+              visit ();
               check (i + 1) result rest
           | Core.Var j :: rest when j >= 0 -> (
               visit ();
@@ -1004,6 +1022,9 @@ let build checked entry targets histories =
     | (Core.Bind body | Core.Bound (_, body)) when depth > 0 ->
         non_tail (depth - 1) id body
     | Core.Body term -> tail_arguments id term = None
+    | Core.Split { data; branches = [: Some (0, f); Some (0, t) :]; _ }
+      when data <> datatype && is_boolean checked data ->
+        non_tail depth id f && non_tail depth id t
     | _ -> false
   in
   (* The first split binds its predecessor at slot [bound]. Only a
@@ -1071,6 +1092,9 @@ let build checked entry targets histories =
               match arg with
               | Core.Var _ -> steps
               | _ when List.mem i skipped -> steps
+              (* The recurrence checker compares a Boolean literal with
+                 the parameter it leaves unchanged. *)
+              | Core.Con c when Option.is_some (boolean_word c) -> steps
               | _ when i = slot -> mismatch ()
               | _ ->
                   let #(_, step) =
@@ -1140,6 +1164,34 @@ let build checked entry targets histories =
               Option.iter (exact older) predecessor;
               bind (older :: env) i Plain s
           | Plain -> Scalar.unsupported "unexpected nested split")
+      | Core.Split
+          {
+            slot;
+            data;
+            branches = [: Some (0, f); Some (0, t) :];
+            index_refinements;
+          }
+        when data <> datatype && is_boolean checked data && refinement = Plain
+             && slot >= 0
+             && slot < List.length env
+             &&
+             match index_refinements with
+             | None -> true
+             | Some forced -> Iarray.for_all (fun shapes -> shapes = []) forced
+        ->
+          (* A Boolean split in a recursion clause selects its arm like an
+             inlined helper. Both arms see the same recursive answer. *)
+          let test = List.nth env (List.length env - slot - 1) in
+          let arm word body () =
+            let saved = !known in
+            known := (test, word) :: saved;
+            let result = bind env i refinement body in
+            known := saved;
+            result
+          in
+          let zero = branch test true (arm 0 f) in
+          let successor = branch test false (arm 1 t) in
+          merge test zero successor
       | Core.Body term when i = Array.length initial && refinement = Plain ->
           read id env term
       | _ -> Scalar.unsupported "expected a natural recursion clause"
@@ -1165,8 +1217,22 @@ let build checked entry targets histories =
   and compile_loop ~result active id initial resume =
     let arity = Array.length initial in
     if arity > 63 then Scalar.unsupported "expected at most 63 loop arguments";
+    (* A Boolean split before the recursion position, on an argument the
+       call fixes to a literal, selects its arm once. A primitive
+       recursion then passes the same literal on every call. *)
+    let rec settle bound = function
+      | Core.Bind rest when bound < arity -> Core.Bind (settle (bound + 1) rest)
+      | Core.Split { slot; data; branches = [: Some (0, f); Some (0, t) :]; _ }
+        when data <> datatype && is_boolean checked data && slot >= 0
+             && slot < bound
+             && (initial.(slot) = Literal 0 || initial.(slot) = Literal 1) ->
+          visit ();
+          settle bound (if initial.(slot) = Literal 0 then f else t)
+      | tree -> tree
+    in
     match
-      split id arity 0 (natural_tree ~records:true checked ~datatype ~arity id)
+      split id arity 0
+        (settle 0 (natural_tree ~records:true checked ~datatype ~arity id))
     with
     | Some _ when fields_of result <> None ->
         Scalar.unsupported "expected a natural or Boolean fold result"

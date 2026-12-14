@@ -1696,6 +1696,39 @@ int main(void) {
   return 0;
 }
 |});
+  it "should split on Booleans inside primitive recursion" (fun () ->
+      let input =
+        {|module sample where
+import Agda.Builtin.Nat as N
+open import Agda.Builtin.Bool using (Bool; true; false)
+
+f : Bool → N.Nat → N.Nat
+f b N.zero = 0
+f true (N.suc k) = N._+_ (N.suc k) (f true k)
+f false (N.suc k) = N._*_ 2 (f false k)
+
+g : Bool → N.Nat → N.Nat
+g true N.zero = 7
+g false N.zero = 9
+g true (N.suc k) = N.suc (g true k)
+g false (N.suc k) = N._+_ 3 (g false k)
+
+main : N.Nat → N.Nat
+main n = N._+_ (N._+_ (f true n) (f false n)) (N._*_ (g false n) 1000000)
+|}
+      in
+      check_series_batches input
+        (fun check ->
+          check 0 "0,1,10,1365" "9000000\n12000001\n39000055\n4104932295\n";
+          check 3 "1366" "")
+        {|#include <stdint.h>
+extern int64_t agx_entry_nat(int64_t);
+int main(void) {
+  for (int64_t n = 0; n <= 1365; ++n)
+    if (agx_entry_nat(n) != n * (n + 1) / 2 + (9 + 3 * n) * 1000000) return 1;
+  return agx_entry_nat(1366) != -2;
+}
+|});
   it "should share fuel between a recurrence and each sum in its step"
     (fun () ->
       let input =
