@@ -117,6 +117,13 @@ function folio(): Monaco.editor.IStandaloneThemeData {
       "editor.selectionHighlightBackground": "#7c252b14",
       "editor.wordHighlightBackground": none,
       "editor.wordHighlightStrongBackground": none,
+      "editor.wordHighlightTextBackground": none,
+      // Monaco's defaults for these are light blue; keep the warm stone tints.
+      "editor.hoverHighlightBackground": `${p.red}12`,
+      "editor.rangeHighlightBackground": `${p.red}14`,
+      "editor.symbolHighlightBackground": `${p.red}1f`,
+      "editor.findRangeHighlightBackground": `${p.red}0d`,
+      "editorLink.activeForeground": p.red,
       "editor.findMatchBackground": p.selection,
       "editor.findMatchHighlightBackground": `${p.selection}88`,
       "editorCursor.foreground": p.red,
