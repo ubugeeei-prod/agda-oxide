@@ -57,6 +57,8 @@ selected arm can consume steps or report overflow.
 A helper may [increase or decrease parameters by constant or runtime steps](../jit/README.md#advancing-parameters) while the input decreases.
 It can also [compute the initial value](../jit/README.md#computing-a-recursive-initial-value)
 of a primitive recursion or [run on each iteration](../jit/README.md#calling-a-helper-on-each-iteration).
+A helper with one base case may [return a small record](../jit/README.md#small-records)
+while the entry keeps its scalar ABI.
 Use `ag2o dump clif --nat cases.agda` to inspect the verified unary function.
 
 [Batch measurements](../../.x/bench/history/2026_12_14_unary_object/README.md)

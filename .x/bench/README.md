@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Record folds](history/2026_12_14_record_folds/README.md) returned both words in one loop. The linked program retired 28.5% fewer instructions than the equivalent tail program and used 16 KiB more peak RSS.
+
 [Nested projections](history/2026_12_14_nested_projection/README.md) added six agda-unimath modules. Allocation stayed at 92,760,112 bytes on the control.
 
 [Operand environments](history/2026_12_14_operand_environments/README.md) hold closure and context environments as operands. Interleaved checks moved by −0.34% to +0.19%, and 28 Cubical modules gave identical results.

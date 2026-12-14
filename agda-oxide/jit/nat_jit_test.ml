@@ -1659,13 +1659,13 @@ record Pair : Set where
   field
     fst : N.Nat
     snd : N.Nat
-open Pair public
+open Pair public using (fst; snd)
 record Tagged : Set where
   constructor tag
   field
     flag : Bool
     pair : Pair
-open Tagged public
+open Tagged public using (flag; pair)
 origin : Pair
 origin = 0 , 0
 divmod : N.Nat → Pair
@@ -1784,16 +1784,105 @@ sum (N.suc k) = N._+_ (snd (divmod k)) (sum k)
             (fun n -> n + (3 * n)),
             300 );
         ];
-      (* A recursive helper may not return a record yet. *)
+      both
+        (prelude
+       ^ "walk : N.Nat → Pair\n\
+          walk N.zero = 7 , 11\n\
+          walk (N.suc n) = swap (walk n)\n" ^ main "fst (walk x)")
+        (fun code ->
+          assert_eq
+            ~expected:(Ok [| 7; 11; 7; 11; 7 |])
+            (Nat_jit.batch code [| 0; 1; 2; 4095; 4096 |]);
+          assert_eq ~expected:exhausted (Nat_jit.call code 4097)));
+  let pair =
+    {|record Pair : Set where
+  constructor mk
+  field
+    lo hi : N.Nat
+
+encode : Pair → N.Nat
+encode p = N._+_ (N._*_ 10 (Pair.lo p)) (Pair.hi p)
+|}
+  in
+  it "should keep a nested Boolean and both previous words in a fold" (fun () ->
+      both
+        (pair
+       ^ {|import Agda.Builtin.Bool as B
+record State : Set where
+  constructor tagged
+  field
+    flip : B.Bool
+    item : Pair
+
+advance : State → State
+advance (tagged B.true (mk a b)) = tagged B.false (mk b (N.suc a))
+advance (tagged B.false (mk a b)) = tagged B.true (mk b a)
+
+step : N.Nat → State
+step N.zero = tagged B.true (mk 0 3)
+step (N.suc k) = advance (step k)
+|}
+        ^ main "encode (State.item (step x))")
+        (fun code ->
+          for n = 0 to 120 do
+            let expected =
+              if n mod 2 = 0 then (10 * (n / 2)) + 3 else 31 + (n / 2)
+            in
+            assert_eq ~expected:(Ok expected) (Nat_jit.call code n)
+          done));
+  it "should preserve the seed and step budgets of a guarded record fold"
+    (fun () ->
+      both
+        (pair ^ count
+       ^ {|walk : N.Nat → Pair
+walk N.zero = mk (count 1) 7
+walk (N.suc k) = mk (Pair.hi (walk k)) (Pair.lo (walk k))
+
+main : N.Nat → N.Nat
+main N.zero = 99
+main (N.suc k) = encode (walk k)
+|}
+        )
+        (fun code ->
+          assert_eq
+            ~expected:(Ok [| 71; 99; 17; 71 |])
+            (Nat_jit.batch code [| 4096; 0; 1; 2 |]);
+          assert_eq ~expected:exhausted (Nat_jit.call code 4097);
+          assert_eq ~expected:(Ok 99) (Nat_jit.call code 0)));
+  it "should skip a failing record seed only when the caller skips the fold"
+    (fun () ->
+      both
+        (pair
+        ^ Printf.sprintf
+            {|walk : N.Nat → Pair
+walk N.zero = mk 5 (N.suc %d)
+walk (N.suc k) = mk (Pair.hi (walk k)) 1
+
+main : N.Nat → N.Nat
+main N.zero = 19
+main (N.suc k) = Pair.lo (walk k)
+|}
+            max_int)
+        (fun code ->
+          assert_eq ~expected:(Ok 19) (Nat_jit.call code 0);
+          List.iter
+            (fun n ->
+              assert_eq ~expected:(Error Scalar.out_of_range)
+                (Nat_jit.call code n))
+            [ 1; 2; 3 ]));
+  it "should reject a rolling pair of record answers" (fun () ->
       match
         prepare true
-          (prelude
-         ^ "walk : N.Nat → Pair\n\
-            walk N.zero = origin\n\
-            walk (N.suc n) = swap (walk n)\n" ^ main "fst (walk x)")
+          (pair
+         ^ {|walk : N.Nat → Pair
+walk N.zero = mk 1 2
+walk (N.suc N.zero) = mk 3 4
+walk (N.suc (N.suc k)) = mk (Pair.lo (walk k)) (Pair.hi (walk (N.suc k)))
+|}
+         ^ main "encode (walk x)")
       with
       | Error (Scalar.Unsupported_entry _) -> ()
-      | _ -> Test.fail "compiled a recursive record result");
+      | _ -> Test.fail "compiled a two-seed record fold");
   it "should substitute record parameters in Σ and products" (fun () ->
       let prelude =
         {|open import Agda.Builtin.Sigma using (Σ; _,_; fst; snd)

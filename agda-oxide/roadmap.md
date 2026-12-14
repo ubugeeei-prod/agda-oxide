@@ -65,7 +65,7 @@ stage records its own result; missing stages fail the completion gate.
 - [ ] Fold over list spines with an explicit stack, and print data results.
 - [x] Lower [small records](jit/README.md#small-records) in inlined helpers to
   tuples of words, including `Σ` and products, carry record arguments through
-  loops and return records from tail loops.
+  loops and return records from tail loops and [one-seed folds](../.x/decisions/1377_record_folds.md).
 - [x] [Divide naturals](jit/README.md#division) through the checked
   `div-helper` and `mod-helper` builtins in both natural backends.
 - [ ] Support general nested recursive case trees and other non-tail argument updates.

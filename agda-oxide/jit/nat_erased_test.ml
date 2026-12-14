@@ -117,6 +117,46 @@ let () =
       (* The last step also computes fib (n + 1), which overflows at 90. *)
       agree body [ 0; 1; 10; 89; 90 ]
         [ Ok 1; Ok 2; Ok 56; Ok 1779979416004714190; Error Scalar.out_of_range ]);
+  it "should return the old fields together from a record fold" (fun () ->
+      let body =
+        {|record Pair : Set where
+  constructor mk
+  field left right : N.Nat
+
+walk : N.Nat → Pair
+walk N.zero = mk 0 1
+walk (N.suc k) = mk (Pair.right (walk k)) (N.suc (Pair.left (walk k)))
+
+encode : Pair → N.Nat
+encode p = N._+_ (N._*_ 4096 (Pair.left p)) (Pair.right p)
+|}
+        ^ main "encode (walk x)"
+      in
+      agree body
+        [ 0; 1; 2; 4095; 4096; 4097; 0 ]
+        [ Ok 1; Ok 4097; Ok 4098; Ok 8390656; Ok 8390657; exhausted; Ok 1 ]);
+  it "should count all words in a record fold before reserving state" (fun () ->
+      let program width =
+        let words f = String.concat " " (List.init width f) in
+        let field i = "w" ^ string_of_int i in
+        let read i =
+          "(N.suc (State." ^ field ((i + 1) mod width) ^ " (go k)))"
+        in
+        Printf.sprintf
+          {|record State : Set where
+  constructor mk
+  field %s : N.Nat
+
+go : N.Nat → State
+go N.zero = mk %s
+go (N.suc k) = mk %s
+|}
+          (words field) (words string_of_int) (words read)
+        ^ main "State.w0 (go x)"
+      in
+      agree (program 8) [ 0; 1; 7; 8; 4096; 4097 ]
+        [ Ok 0; Ok 2; Ok 14; Ok 8; Ok 4096; exhausted ];
+      refused (program 9) "at most eight fold result words");
   it "should allocate and read arena cells in loops" (fun () ->
       let body =
         "data List : Set where\n\

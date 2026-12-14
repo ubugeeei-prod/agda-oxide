@@ -1699,6 +1699,51 @@ int main(void) {
   return agx_entry_nat(2049) != -2;
 }
 |});
+  it "should update both fields of a record returned by primitive recursion"
+    (fun () ->
+      let input =
+        {|module sample where
+import Agda.Builtin.Nat as N
+
+record Pair : Set where
+  constructor pair
+  field
+    fst : N.Nat
+    snd : N.Nat
+
+next : Pair → Pair
+next p = pair (Pair.snd p) (N.suc (Pair.fst p))
+
+fold : N.Nat → Pair
+fold N.zero = pair 0 1
+fold (N.suc k) = next (fold k)
+
+encode : Pair → N.Nat
+encode p = N._+_ (N._*_ 4096 (Pair.fst p)) (Pair.snd p)
+
+main : N.Nat → N.Nat
+main n = encode (fold n)
+|}
+      in
+      let expected n = ((n + 1) / 2 * 4096) + (n / 2) + 1 in
+      check_series_batches input
+        (fun check ->
+          check_terms check 0 4096 expected;
+          check 0 "4096,0,4095" "8390657\n1\n8390656\n";
+          check 3 "4096,4097" "")
+        {|#include <stdint.h>
+extern int64_t agx_entry_nat(int64_t);
+int main(void) {
+  int64_t a = 0, b = 1;
+  for (int64_t n = 0; n <= 4096; ++n) {
+    if (agx_entry_nat(n) != 4096 * a + b) return 1;
+    int64_t next = a + 1;
+    a = b;
+    b = next;
+  }
+  return agx_entry_nat(4097) != -2 || agx_entry_nat(1) != 4097;
+}
+|});
   it "should lower Σ and products with substituted parameters" (fun () ->
       let input =
         {|module sample where

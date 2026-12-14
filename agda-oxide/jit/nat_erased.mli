@@ -19,6 +19,10 @@ val front_end : Nat_jit.front_end
     branch still rejects the input. At most eight tail loops and folds are
     admitted across the program, and a loop carries at most 63 words.
 
+    A fold with one seed may return a record. Each retained word occupies one
+    state slot. The result admits at most eight words and at most eight levels
+    of nonempty records. Two-seed folds require a scalar result.
+
     A fold recurses on a natural parameter. Each other parameter must stay fixed
     or move by the same stride at every recursive call: a positive literal or
     another fixed parameter, including zero. An increase checks the distance and

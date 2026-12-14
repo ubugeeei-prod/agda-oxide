@@ -1,8 +1,8 @@
 (* The erased front end of the unary compiler (decision 1354). It reads the
-   lifted erased IR of the JavaScript and Wasm backends and builds the same
-   plan as the HIR front end. Straight code is inlined, a definition whose
-   body contains [Again] becomes a tail loop, and every other recursive call
-   is refused until the fold schedules are ported. *)
+   lifted erased IR of the JavaScript and Wasm backends and builds the
+   native plan. Straight code is inlined, a definition whose
+   body contains [Again] becomes a tail loop, and a supported structural
+   recursion becomes a fold. *)
 
 type front_end = Nat_jit.front_end
 
@@ -32,7 +32,7 @@ type arm = {
   mutable prefix : Nat_jit.Plan.instruction list;
 }
 
-(* A compiled tail loop waiting for the code that follows it. [copies]
+(* A compiled loop waiting for the code that follows it. [copies]
    move the words of a record result into the registers its value names. *)
 type call = {
   setup : Nat_jit.Plan.instruction list;
@@ -59,7 +59,7 @@ type recurrence = {
   fold : int;
   expected : value array;
   strides : stride array;
-  answer : Nat_jit.Plan.operand;
+  answer : value;
   recent : (int * Nat_jit.Plan.operand * Nat_jit.Plan.operand) option;
       (** For two seeds: the split position, and the index and answer one step
           closer than [expected], which a call reaches by passing the first
@@ -156,6 +156,29 @@ let rec rebuild template next =
           fields
       in
       (Tuple rebuilt, !next)
+
+(* A record result leaves the body as its first word, which is the repeat
+   marker on a backedge. The continuation copies the final words into
+   the registers its value names. *)
+let loop_result st slot output leaves =
+  match output with
+  | Tuple _ ->
+      let start = st.count in
+      let value, next = rebuild output start in
+      st.count <- next;
+      ( value,
+        Array.of_list
+          (List.mapi
+             (fun i leaf ->
+               Nat_jit.Plan.Binary
+                 {
+                   dst = start + i;
+                   op = Index_sum;
+                   left = leaf;
+                   right = Nat_jit.Plan.Literal 0;
+                 })
+             leaves) )
+  | _ -> (Word (Nat_jit.Plan.Register slot), [||])
 
 (* The record [template] with [first] as its first word and 0 elsewhere. *)
 let shaped template first =
@@ -623,9 +646,9 @@ and primitive st env (op : Erase.primitive) args =
       | _ -> refuse ("a partial application of " ^ primitive_name op))
   | _ -> refuse (primitive_name op ^ " are not lowered to native code")
 
-(* A definition without [Again] is inlined, charging its body again at each
-   call. A definition with [Again] becomes a tail loop. Any other recursion
-   needs a fold schedule, which this front end does not yet have. *)
+(* Inline nonrecursive definitions, charging the body again at each call.
+   A definition with [Again] becomes a tail loop. Other recursion needs a
+   fold schedule. *)
 and call st env id values =
   match Hashtbl.find_opt st.definitions id with
   | None -> refuse ("no erased definition " ^ string_of_int id)
@@ -678,13 +701,13 @@ and recur st env r id args =
       | Unchanged, Local local, Some (position, index, recent)
         when i = position && List.assoc_opt local env.locals = Some (Word index)
         ->
-          answer := recent
+          answer := Word recent
       | ( Unchanged,
           Construct (Natural_suc, [ Local local ]),
           Some (position, _, recent) )
         when i = position && List.assoc_opt local env.locals = Some expected ->
           visit st;
-          answer := recent
+          answer := Word recent
       | _ -> (
           match (r.strides.(i), arg) with
           | ((Increase step | Decrease step) as wanted), _ ->
@@ -715,10 +738,10 @@ and recur st env r id args =
                 mismatch ()
           | Unchanged, _ -> mismatch ()))
     args;
-  Word !answer
+  !answer
 
 (* A primitive recursion on one natural parameter with every other
-   parameter unchanged, the HIR front end's one-seed schedule. The seed
+   parameter fixed or changed by a stride. The seed
    runs once before the loop, under the call's guard. The loop carries the
    remaining depth, the index and the answer f(index), and its step reads
    f(index) wherever the definition calls itself. *)
@@ -852,22 +875,52 @@ and one_seed st (d : Erase.definition) values position zero successor pred =
   in
   let outer_inlining = st.inlining in
   st.inlining <- d.id :: outer_inlining;
-  (* The seed's own loops become calls before this one. *)
-  let seed =
-    guarded st active (fun () ->
-        word
-          (statement st None
-             {
-               empty_env with
-               locals = formals (Nat_jit.Plan.Literal 0) terminal;
-             }
-             zero))
+  (* The seed's own loops become calls before this one. Its retained
+     fields determine the shape of the answer carried by the loop. *)
+  let initialize () =
+    let seed =
+      statement st None
+        { empty_env with locals = formals (Nat_jit.Plan.Literal 0) terminal }
+        zero
+    in
+    (* Bound the shape before duplicating or flattening
+       shared fields. *)
+    let rec check depth words = function
+      | Word _ | Any _ ->
+          if words = 8 then refuse "expected at most eight fold result words";
+          words + 1
+      | Tuple fields ->
+          if depth = 0 then
+            refuse "expected at most eight nested records in a fold result";
+          if Array.length fields = 0 then
+            refuse "expected a nonempty record in a fold result";
+          Array.fold_left (check (depth - 1)) words fields
+      | Absent -> refuse "an erased value in a fold result"
+    in
+    ignore (check 8 0 seed);
+    seed
   in
-  let state = [| n; Nat_jit.Plan.Literal 0; seed |] in
+  let seed =
+    match active with
+    | Nat_jit.Plan.Literal 1 -> initialize ()
+    | _ -> (
+        let ((steps, output) as selected) = branch st active false initialize in
+        match output with
+        | Tuple _ ->
+            merge st active
+              (empty, shaped output (Nat_jit.Plan.Literal 0))
+              selected
+        | _ -> Word (under st active false { steps; output = word output }))
+  in
+  let carry rest index = function
+    | Tuple _ as value -> Array.of_list (rest :: index :: flatten value)
+    | value -> [| rest; index; word value |]
+  in
+  let state = carry n (Nat_jit.Plan.Literal 0) seed in
   let setup = st.instructions in
   let slot = fresh st in
   let base = st.count in
-  st.count <- base + 6;
+  st.count <- base + (2 * Array.length state);
   let outer_pending = st.pending in
   st.instructions <- [];
   st.path <-
@@ -877,7 +930,8 @@ and one_seed st (d : Erase.definition) values position zero successor pred =
   st.pending <- None;
   let test = Nat_jit.Plan.Register base
   and index = Nat_jit.Plan.Register (base + 1)
-  and answer = Nat_jit.Plan.Register (base + 2) in
+  and first = Nat_jit.Plan.Register (base + 2) in
+  let answer = fst (rebuild seed (base + 2)) in
   let successor_steps, repeat =
     branch st test false (fun () ->
         let rest = emit st Difference test (Nat_jit.Plan.Literal 1) in
@@ -911,18 +965,19 @@ and one_seed st (d : Erase.definition) values position zero successor pred =
               recent = None;
             };
         let value =
-          word
-            (statement st None
-               {
-                 locals = (pred, Word index) :: formals next expected;
-                 successors = [ (index, next) ];
-                 known = [];
-               }
-               successor)
+          statement st None
+            {
+              locals = (pred, Word index) :: formals next expected;
+              successors = [ (index, next) ];
+              known = [];
+            }
+            successor
         in
         st.recurrence <- outer_recurrence;
-        assign st (fun dst ->
-            Nat_jit.Plan.Repeat { dst; base; args = [| rest; next; value |] }))
+        if not (same_shape seed value) then
+          refuse "a recursive call changed the shape of its fold result";
+        let args = carry rest next value in
+        assign st (fun dst -> Nat_jit.Plan.Repeat { dst; base; args }))
   in
   let output =
     assign st (fun dst ->
@@ -930,7 +985,7 @@ and one_seed st (d : Erase.definition) values position zero successor pred =
           {
             dst;
             test;
-            zero = { steps = empty; output = answer };
+            zero = { steps = empty; output = first };
             successor = { steps = successor_steps; output = repeat };
           })
   in
@@ -939,6 +994,7 @@ and one_seed st (d : Erase.definition) values position zero successor pred =
   st.instructions <- [];
   st.path <- outer_path;
   st.inlining <- outer_inlining;
+  let result, copies = loop_result st slot answer (flatten answer) in
   st.pending <-
     Some
       {
@@ -948,10 +1004,10 @@ and one_seed st (d : Erase.definition) values position zero successor pred =
         base;
         initial = state;
         body;
-        copies = empty;
+        copies;
         prior = outer_pending;
       };
-  Word (Nat_jit.Plan.Register slot)
+  result
 
 (* Compile the loop now, so its result shape is known to the code after
    the call. Its setup is everything before the call, with the enclosing
@@ -1006,29 +1062,7 @@ and tail_loop st (d : Erase.definition) values =
   let body = prepend (take_calls st) suffix in
   st.instructions <- [];
   st.path <- outer_path;
-  (* A record result leaves the body as its first word, which is the repeat
-     marker on a backedge. The continuation copies the final words into
-     the registers its value names. *)
-  let result, copies =
-    match output with
-    | Tuple _ ->
-        let start = st.count in
-        let value, next = rebuild output start in
-        st.count <- next;
-        ( value,
-          Array.of_list
-            (List.mapi
-               (fun i leaf ->
-                 Nat_jit.Plan.Binary
-                   {
-                     dst = start + i;
-                     op = Index_sum;
-                     left = leaf;
-                     right = Nat_jit.Plan.Literal 0;
-                   })
-               leaves) )
-    | _ -> (Word (Nat_jit.Plan.Register slot), empty)
-  in
+  let result, copies = loop_result st slot output leaves in
   st.pending <-
     Some
       {
@@ -1208,7 +1242,7 @@ and two_seeds st (d : Erase.definition) values position zero pred arms =
                   (fun i value -> if i = position then Word index else value)
                   initial;
               strides = Array.make (Array.length initial) Unchanged;
-              answer = older;
+              answer = Word older;
               recent = Some (position, next, answer);
             };
         let value =

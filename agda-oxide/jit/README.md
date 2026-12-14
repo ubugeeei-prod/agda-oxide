@@ -205,7 +205,7 @@ record Pair : Set where
   field
     fst : N.Nat
     snd : N.Nat
-open Pair public
+open Pair public using (fst; snd)
 
 divmod : N.Nat → Pair
 divmod n = N.div-helper 0 9 n 9 , N.mod-helper 0 9 n 9
@@ -217,9 +217,30 @@ main n = N._+_ (fst (divmod n)) (N._*_ (snd (divmod n)) 1000)
 For inputs 7 and 42 both commands print 7000 and 2004. When both arms
 of a split return records, each word is selected separately. A
 recursive helper may take records: a tail loop carries their words as
-loop state, and a primitive recursion may keep one fixed. A tail loop
-may also return a record. A primitive recursion cannot yet, and the
-entry still takes a natural.
+loop state, and a primitive recursion may keep one fixed. Both tail loops and primitive recursions
+with a single base case can return a record. The entry still takes a
+natural.
+
+For example, keep the two consecutive Fibonacci numbers together.
+Replace `divmod` and `main` above with these definitions.
+
+```agda
+advance : Pair → Pair
+advance p = snd p , N._+_ (fst p) (snd p)
+
+fibs : N.Nat → Pair
+fibs N.zero = 0 , 1
+fibs (N.suc k) = advance (fibs k)
+
+main : N.Nat → N.Nat
+main n = snd (fibs n)
+```
+
+Both fields read the previous pair. Input 10 returns 89 in ten steps.
+Input 90 overflows when computing the second field. A fold with two
+separate base cases still needs a scalar result.
+
+[Record folds](../../.x/decisions/1377_record_folds.md) ·
 [Record loops](../../.x/decisions/1324_record_loops.md) · [Parameters](../../.x/decisions/1331_parameterized_records.md)
 [Representation](../../.x/decisions/1322_small_records.md) · [Measurements](../../.x/bench/history/2026_12_14_small_records/README.md)
 

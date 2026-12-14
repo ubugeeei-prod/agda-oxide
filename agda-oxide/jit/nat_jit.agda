@@ -1956,3 +1956,177 @@ module Division (quotient remainder : N.Nat → N.Nat → N.Nat)
   quotient-fits r m =
     transport (AtMost (quotient r (N.suc m))) (euclid r m)
       (counted m (quotient r (N.suc m)) (remainder r (N.suc m)))
+
+-- A unary primitive recursion returns a record of two natural words.
+-- Each field reads the same previous answer. One backedge installs both.
+module RecordFold (base₀ base₁ : Trace)
+                  (field₀ field₁ : N.Nat → N.Nat → N.Nat → Trace) where
+  data Answer : Set where
+    fields : N.Nat → N.Nat → Answer
+    fault timeout-hit : Answer
+
+  combine : Outcome → Outcome → Answer
+  combine overflow _ = fault
+  combine (represented _) overflow = fault
+  combine (represented x) (represented y) = fields x y
+
+  step : N.Nat → Answer → Answer
+  step k (fields x y) =
+    combine (reference (field₀ k x y)) (reference (field₁ k x y))
+  step _ fault = fault
+  step _ timeout-hit = timeout-hit
+
+  source : N.Nat → Answer
+  source N.zero = combine (reference base₀) (reference base₁)
+  source (N.suc k) = step k (source k)
+
+  -- Both projections refer to the old words, even if the first
+  -- computation changes the word consumed by the second computation.
+  update : N.Nat → Answer → Answer
+  update k (fields x y) =
+    let old = push x (push y empty)
+        a = RecordWords.nth 0 old
+        b = RecordWords.nth 1 old
+    in combine (execute B.false (field₀ k a b)) (execute B.false (field₁ k a b))
+  update _ fault = fault
+  update _ timeout-hit = timeout-hit
+
+  simultaneous : (k : N.Nat) (old : Answer) → E._≡_ (update k old) (step k old)
+  simultaneous k (fields x y)
+    rewrite preservation (field₀ k x y) | preservation (field₁ k x y) = E.refl
+  simultaneous _ fault = E.refl
+  simultaneous _ timeout-hit = E.refl
+
+  -- The first slot carries the shared status and budget. The second
+  -- slot is observable only on successful return.
+  record SlotsOut (fuel : N.Nat) : Set where
+    constructor slots
+    field
+      first : Run fuel
+      second : N.Nat
+
+  encode : {fuel : N.Nat} → Answer → SlotsOut fuel
+  encode (fields x y) = slots (end (stopped (represented x))) y
+  encode fault = slots (end (stopped overflow)) 0
+  encode timeout-hit = slots (end exhausted) 0
+
+  decode : LoopOutcome → N.Nat → Answer
+  decode (stopped (represented x)) y = fields x y
+  decode (stopped overflow) _ = fault
+  decode exhausted _ = timeout-hit
+
+  read : {fuel : N.Nat} → SlotsOut fuel → Answer
+  read r = decode (outcome (SlotsOut.first r)) (SlotsOut.second r)
+
+  round-trip : (fuel : N.Nat) (s : Answer) → E._≡_ (read (encode {fuel} s)) s
+  round-trip _ (fields _ _) = E.refl
+  round-trip _ fault = E.refl
+  round-trip _ timeout-hit = E.refl
+
+  pay : {fuel : N.Nat} → SlotsOut fuel → SlotsOut (N.suc fuel)
+  pay r = slots (paid (SlotsOut.first r)) (SlotsOut.second r)
+
+  last : Answer → Answer
+  last fault = fault
+  last _ = timeout-hit
+
+  roll : (fuel left k : N.Nat) → Answer → SlotsOut fuel
+  roll _ N.zero _ old = encode old
+  roll N.zero (N.suc _) k old = encode (last (update k old))
+  roll (N.suc fuel) (N.suc left) k old with update k old
+  ... | fault = encode fault
+  ... | timeout-hit = encode timeout-hit
+  ... | fields x y = pay (roll fuel left (N.suc k) (fields x y))
+
+  seed : Answer
+  seed = combine (execute B.false base₀) (execute B.false base₁)
+
+  run : (fuel n : N.Nat) → SlotsOut fuel
+  run fuel n = roll fuel n N.zero seed
+
+  stopped-early : (fuel left k : N.Nat) (s : Answer) → E._≡_ (last s) s →
+    E._≡_ (read (roll fuel left k s)) s
+  stopped-early fuel N.zero _ s _ = round-trip fuel s
+  stopped-early _ (N.suc _) _ (fields _ _) ()
+  stopped-early N.zero (N.suc _) _ fault _ = E.refl
+  stopped-early (N.suc _) (N.suc _) _ fault _ = E.refl
+  stopped-early N.zero (N.suc _) _ timeout-hit _ = E.refl
+  stopped-early (N.suc _) (N.suc _) _ timeout-hit _ = E.refl
+
+  reenter : (fuel left k : N.Nat) (old : Answer) →
+    E._≡_ (read (roll (N.suc fuel) (N.suc left) k old))
+           (read (roll fuel left (N.suc k) (step k old)))
+  reenter fuel left k old rewrite simultaneous k old with step k old
+  ... | fault rewrite stopped-early fuel left (N.suc k) fault E.refl = E.refl
+  ... | timeout-hit
+    rewrite stopped-early fuel left (N.suc k) timeout-hit E.refl = E.refl
+  ... | fields x y = E.refl
+
+  agrees : (fuel left k : N.Nat) → AtMost left fuel →
+    E._≡_ (read (roll fuel left k (source k))) (source (N._+_ k left))
+  agrees fuel N.zero k none rewrite add-zero k = round-trip fuel (source k)
+  agrees (N.suc fuel) (N.suc left) k (more fits)
+    rewrite reenter fuel left k (source k) | shift k left =
+    agrees fuel left (N.suc k) fits
+
+  preserves : (fuel n : N.Nat) → AtMost n fuel →
+    E._≡_ (read (run fuel n)) (source n)
+  preserves fuel n fits rewrite preservation base₀ | preservation base₁ =
+    agrees fuel n N.zero fits
+
+  -- The attempt after the final paid step can still fail in either field.
+  short-at : (fuel left k : N.Nat) → AtMost (N.suc fuel) left →
+    E._≡_ (read (roll fuel left k (source k)))
+           (last (source (N._+_ k (N.suc fuel))))
+  short-at N.zero (N.suc _) k (more _)
+    rewrite round-trip 0 (last (update k (source k))) | simultaneous k (source k)
+          | shift k N.zero | add-zero k = E.refl
+  short-at (N.suc fuel) (N.suc left) k (more less)
+    rewrite reenter fuel left k (source k) | shift k (N.suc fuel) =
+    short-at fuel left (N.suc k) less
+
+  short : (fuel n : N.Nat) → AtMost (N.suc fuel) n →
+    E._≡_ (read (run fuel n)) (last (source (N.suc fuel)))
+  short fuel n less rewrite preservation base₀ | preservation base₁ =
+    short-at fuel n N.zero less
+
+  roll-cost : (fuel left k x y : N.Nat) (old : Answer) →
+    E._≡_ (read (roll fuel left k old)) (fields x y) →
+    E._≡_ (spent (SlotsOut.first (roll fuel left k old))) left
+  roll-cost _ N.zero _ _ _ (fields _ _) _ = E.refl
+  roll-cost _ N.zero _ _ _ fault ()
+  roll-cost _ N.zero _ _ _ timeout-hit ()
+  roll-cost N.zero (N.suc _) k _ _ old ok with update k old | ok
+  ... | fields _ _ | ()
+  ... | fault | ()
+  ... | timeout-hit | ()
+  roll-cost (N.suc fuel) (N.suc left) k x y old ok with update k old | ok
+  ... | fault | ()
+  ... | timeout-hit | ()
+  ... | fields a b | good
+    rewrite roll-cost fuel left (N.suc k) x y (fields a b) good = E.refl
+
+  cost : (fuel n x y : N.Nat) →
+    E._≡_ (read (run fuel n)) (fields x y) →
+    E._≡_ (spent (SlotsOut.first (run fuel n))) n
+  cost fuel n x y ok =
+    roll-cost fuel n N.zero x y seed ok
+
+  shared : (fuel n : N.Nat) →
+    let r = SlotsOut.first (run fuel n) in
+    E._≡_ (N._+_ (spent r) (remaining r)) fuel
+  shared fuel n = accounted (SlotsOut.first (run fuel n))
+
+-- An in-place update of the first word would incorrectly return (3, 3).
+swaps-once : E._≡_
+  (RecordFold.run (result 2) (result 3)
+    (λ _ x y → result y) (λ _ x y → result x) 1 1)
+  (RecordFold.slots (paid (end (stopped (represented 3)))) 2)
+swaps-once = E.refl
+
+-- A fault in only the second computation wins over a zero budget.
+second-overflows : E._≡_
+  (RecordFold.run (result 2) (result 3)
+    (λ _ x y → result y) (λ _ x y → bad-seed) 0 1)
+  (RecordFold.slots (end (stopped overflow)) 0)
+second-overflows = E.refl
