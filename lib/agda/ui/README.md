@@ -15,6 +15,7 @@ describes the architecture.
 | `ui.core_examples` | The components of the design notes and their first renders, checked by both checkers |
 | `ui.ssr` | The first render, server pages, and hydration |
 | `ui.generation` | Generations of asynchronous work, boundary commits, and submissions |
+| `ui.optimistic` | Optimistic layers: replay, folding, rejection and rebasing |
 | `ui.dom` | The untyped DOM and structural patches |
 | `ui.html` | Tags with content models, attributes with value types, events with payloads |
 | `ui.view` | Views, `render`, update plans and the no-VDOM theorem |
@@ -97,6 +98,8 @@ element is written `⟨ input ∣ … /⟩`. Each of these is a type error:
 | `no-mixed-commit` | A boundary commits the two results of one generation, never a new value with an old one |
 | `refetch-keeps`, `first-load` | A refetch keeps the committed tree; the first load shows the fallback |
 | `no-double-submit` | While a request is in flight, pressing again sends nothing |
+| `no-layers`, `fold-keeps`, `fold-earliest` | With no layers a target shows its base; folding never changes what it shows; a layer that settles early waits for the earlier ones |
+| `rollback` | Rejecting a layer right after it began restores what the target showed |
 
 ## Checker gaps
 

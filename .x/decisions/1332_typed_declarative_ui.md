@@ -565,7 +565,8 @@ The libraries move to the design notes in small pushed increments:
    trace of events in any order.
 5. Optimistic layers as RFC 822 specifies them: layers in invocation order,
    folding at the earliest layer, removal of a rejected layer only, and
-   replay over a new base.
+   replay over a new base. Done in `ui.optimistic` (`fold-keeps`,
+   `fold-earliest`, `rollback`).
 6. `html⟦ … ⟧` as an Ag2O syntax extension behind an explicit option. It
    keeps the lossless tree invariant and elaborates to ordinary terms of
    `ui.core`, so files without the option are unaffected.
