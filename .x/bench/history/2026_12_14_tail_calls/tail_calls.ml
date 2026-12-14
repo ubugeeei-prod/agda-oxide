@@ -134,6 +134,17 @@ main (N.suc (N.suc k)) =
   N._+_ (main (N.suc k)) (N.suc (N._-_ (main (N.suc k)) (main k)))
 |}
 
+let single_answer step =
+  Source.of_string
+    ({|module sample where
+import Agda.Builtin.Nat as N
+
+main : N.Nat → N.Nat
+main N.zero = 0
+main (N.suc N.zero) = 1
+main (N.suc (N.suc k)) = |}
+   ^ step ^ "\n")
+
 let primitive =
   Source.of_string
     {|module sample where
@@ -221,6 +232,10 @@ let () =
     | _ :: "--wrapped" :: args -> (wrapped, args)
     | _ :: "--partial" :: args -> (partial, args)
     | _ :: "--second-order" :: args -> (second_order, args)
+    | _ :: "--older" :: args ->
+        (single_answer "N._+_ (N._+_ (N._+_ k k) 3) (main k)", args)
+    | _ :: "--recent" :: args ->
+        (single_answer "N._+_ (N._+_ k 2) (main (N.suc k))", args)
     | _ :: "--primitive" :: args -> (primitive, args)
     | _ :: "--decreasing" :: args -> (decreasing, args)
     | _ :: "--runtime-stride" :: args -> (runtime_stride, args)
@@ -289,5 +304,5 @@ let () =
   | _ ->
       invalid_arg
         "usage: tail_calls \
-         [--primitive|--second-order|--fixed|--changing|--strided|--runtime-stride|--decreasing|--partial|--seed|--resume|--wrapped|--chain|--recursive-seed|--nested|--guarded] \
+         [--primitive|--second-order|--older|--recent|--fixed|--changing|--strided|--runtime-stride|--decreasing|--partial|--seed|--resume|--wrapped|--chain|--recursive-seed|--nested|--guarded] \
          [--check]"

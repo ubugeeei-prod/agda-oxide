@@ -19,12 +19,13 @@ val prepare : ?native:bool -> Check.t -> entry:int -> (t, Scalar.error) result
     including zero. An increase checks the distance and terminal sum before
     evaluating the seed. A decrease stops at zero even if the total distance
     exceeds a machine word. With separate zero and one seeds, all other
-    arguments must stay fixed and the step must use both preceding results. Only
-    the selected seed runs for zero or one. Larger inputs run both seeds in
-    order and take n − 1 steps. Seeds and the step may call earlier recursive
-    helpers. Nested calls share the same eight call sites and runtime step
-    limit. Loop state is limited to 63 arguments. Compilation failures are
-    errors. *)
+    arguments must stay fixed. A step using only the older result takes floor(n
+    / 2) steps from the seed selected by parity. A step using only the recent
+    result starts at one for positive n. Using both results requires both seeds
+    for n ≥ 2. The latter two forms take max(0, n − 1) steps. Seeds and the step
+    may call earlier recursive helpers. Nested calls share the same eight call
+    sites and runtime step limit. Loop state is limited to 63 arguments.
+    Compilation failures are errors. *)
 
 val call : t -> int -> (int, Scalar.error) result
 (** Evaluate at a nonnegative runtime argument. Overflow on the selected path

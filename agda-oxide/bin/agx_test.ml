@@ -1325,6 +1325,73 @@ int main(void) {
          agx_entry_nat(edge + 1) != 16 || agx_entry_nat(INT64_MAX / 2) != 16;
 }
 |});
+  let two_seeds zero argument =
+    Printf.sprintf
+      {|module sample where
+import Agda.Builtin.Nat as N
+
+f : N.Nat → N.Nat
+f N.zero = %s
+f (N.suc N.zero) = 7
+f (N.suc (N.suc k)) = N._+_ k (f %s)
+
+main : N.Nat → N.Nat
+main n = f n
+|}
+      zero argument
+  in
+  let check_terms check first count term =
+    let indices = List.init count (fun i -> first + i) in
+    check 0
+      (String.concat "," (List.map string_of_int indices))
+      (String.concat ""
+         (List.map (fun n -> Printf.sprintf "%d\n" (term n)) indices))
+  in
+  it "should charge one step per pair and select the seed by parity" (fun () ->
+      let input = two_seeds "3" "k" in
+      let term n =
+        let m = n / 2 in
+        if n mod 2 = 0 then 3 + (m * (m - 1)) else 7 + (m * m)
+      in
+      check_series_batches input
+        (fun check ->
+          check_terms check 0 4096 term;
+          check_terms check 4096 4096 term;
+          check_terms check 8192 2 term;
+          check 3 "8193,8194" "")
+        {|#include <stdint.h>
+extern int64_t agx_entry_nat(int64_t);
+int main(void) {
+  int64_t terms[2] = {3, 7};
+  for (int64_t n = 0; n <= 8193; ++n) {
+    if (n >= 2) terms[n % 2] += n - 2;
+    if (agx_entry_nat(n) != terms[n % 2]) return 1;
+  }
+  return agx_entry_nat(8194) != -2 || agx_entry_nat(8195) != -2 ||
+         agx_entry_nat(8193) != terms[1];
+}
+|});
+  it "should skip the overflowing zero seed for every positive index" (fun () ->
+      let input = two_seeds "N.suc 4611686018427387903" "(N.suc k)" in
+      let term n = 7 + ((n - 1) * (n - 2) / 2) in
+      check_series_batches input
+        (fun check ->
+          check_terms check 1 4096 term;
+          check_terms check 4097 1 term;
+          check 1 "1,0" "";
+          check 3 "4097,4098" "")
+        {|#include <stdint.h>
+extern int64_t agx_entry_nat(int64_t);
+int main(void) {
+  if (agx_entry_nat(0) != -1) return 1;
+  int64_t term = 7;
+  for (int64_t n = 1; n <= 4097; ++n) {
+    if (n >= 2) term += n - 2;
+    if (agx_entry_nat(n) != term) return 1;
+  }
+  return agx_entry_nat(4098) != -2 || agx_entry_nat(4097) != term;
+}
+|});
   it "should share fuel between a recurrence and each sum in its step"
     (fun () ->
       let input =

@@ -3,7 +3,7 @@
    discarding an argument changes its admission or overflow checks. *)
 type operand = Input | Literal of int | Register of int
 
-(* Difference and Bounded_product are internal operations proved to fit
+(* Difference, Index_sum and Bounded_product are internal operations that fit
    on the selected path. Capped_product computes an internal distance
    for repeated natural subtraction, capped at the backend's limit. Source
    arithmetic always uses Minus and Times. *)
@@ -11,9 +11,11 @@ type arithmetic =
   | Plus
   | Minus
   | Difference
+  | Index_sum
   | Times
   | Bounded_product
   | Capped_product
+  | Bit_and
 
 type instruction =
   | Binary of { dst : int; op : arithmetic; left : operand; right : operand }
@@ -55,9 +57,12 @@ type suspension = {
   prior : suspension option;
 }
 
-(* The two answers for a second-order recurrence correspond to k and
-   suc k. A step must actually use both, otherwise evaluating every
-   intermediate answer could reject an unused, overflowing predecessor. *)
+(* A two-seed step can read f(k), f(k+1) or both. Evaluating an
+   unused answer could reject an otherwise successful input. *)
+type history = Both | Recent | Older
+
+exception Single_answer of int * history
+
 type pair = {
   position : int;
   recent_index : operand;
@@ -106,7 +111,7 @@ let natural_tree checked ~datatype ~arity id =
 
 type t = Native of Cranelift.unary | Portable of plan
 
-let build checked entry targets =
+let build checked entry targets histories =
   let layout =
     match Scalar.definition checked entry with
     | Core.Pi (binder, Core.Def domain, Core.Def result), _
@@ -627,44 +632,67 @@ let build checked entry targets =
         let initialize () =
           clause id terminal bound slot (Literal 0) None Plain z
         in
+        (* A one-seed fold always uses its most recent answer. *)
+        let history =
+          if paired then
+            Option.value ~default:Both (List.assoc_opt id histories)
+          else Recent
+        in
         let state =
           if not paired then
             [| initial.(slot); Literal 0; guarded active initialize |]
           else
-            (* Inputs zero and one evaluate only their own seed. For
-               larger inputs compute both seeds in ascending order. *)
             let n = initial.(slot) in
-            let rest = emit Minus n (Literal 1) in
             let empty output = { steps = [||]; output } in
-            let need_zero =
-              assign (fun dst ->
-                  Split
-                    {
-                      dst;
-                      test = n;
-                      zero = empty (Literal 1);
-                      successor = empty rest;
-                    })
+            let one () =
+              clause id initial bound slot (Literal 1) (Some (Literal 0)) One s
             in
-            let older =
-              guarded active (fun () -> guarded need_zero initialize)
-            in
-            let recent =
-              guarded active (fun () ->
-                  let successor =
-                    branch n false (fun () ->
-                        clause id initial bound slot (Literal 1)
-                          (Some (Literal 0)) One s)
-                  in
+            match history with
+            | Both ->
+                (* Inputs zero and one evaluate only their own seed. For
+                   larger inputs compute both seeds in ascending order. *)
+                let rest = emit Minus n (Literal 1) in
+                let need_zero =
                   assign (fun dst ->
-                      Split { dst; test = n; zero = empty older; successor }))
-            in
-            [| rest; Literal 0; recent; older |]
+                      Split
+                        {
+                          dst;
+                          test = n;
+                          zero = empty (Literal 1);
+                          successor = empty rest;
+                        })
+                in
+                let older =
+                  guarded active (fun () -> guarded need_zero initialize)
+                in
+                let recent =
+                  guarded active (fun () ->
+                      let successor = branch n false one in
+                      assign (fun dst ->
+                          Split { dst; test = n; zero = empty older; successor }))
+                in
+                [| rest; Literal 0; recent; older |]
+            | Recent | Older ->
+                (* A single predecessor reaches only one seed. With stride two,
+                   start at the low bit and leave an even distance. *)
+                let start =
+                  if history = Older then emit Bit_and n (Literal 1) else n
+                in
+                let seed =
+                  guarded active (fun () ->
+                      let zero = branch start true initialize in
+                      let successor = branch start false one in
+                      assign (fun dst ->
+                          Split { dst; test = start; zero; successor }))
+                in
+                if history = Older then
+                  [| emit Difference n start; start; seed |]
+                else [| emit Minus n (Literal 1); Literal 0; seed |]
         in
         let seeds = take_calls () in
-        (* A single fold holds f(index). A pair holds f(index + 1)
-           and f(index) whenever another step remains. Both forms
-           reuse only checked occurrences of the corresponding call. *)
+        (* The answer holds f(index) for a one-seed fold or an older-only
+           step. For a recent or rolling step it holds f(index + 1) on
+           each live iteration. Only a rolling step also needs f(index). *)
         let code =
           loop active resume state (fun base ->
               let test = Register base
@@ -673,8 +701,14 @@ let build checked entry targets =
               let zero = { steps = [||]; output = answer } in
               let successor =
                 branch test false (fun () ->
-                    let rest = emit Difference test (Literal 1) in
-                    let next = emit Plus index (Literal 1) in
+                    let rest =
+                      emit Difference test
+                        (Literal (if history = Older then 2 else 1))
+                    in
+                    (* A live step computes at most the original input.
+                       Its source index is index + 1 for one seed, or
+                       index + 2 for two seeds. *)
+                    let next = emit Index_sum index (Literal 1) in
                     let expected = Array.copy initial in
                     expected.(slot) <- index;
                     let args =
@@ -688,16 +722,29 @@ let build checked entry targets =
                             uses_recent = false;
                           }
                         in
-                        previous :=
-                          Some (id, expected, Register (base + 3), Paired p);
-                        let current = emit Plus next (Literal 1) in
+                        let older =
+                          if history = Both then Register (base + 3) else answer
+                        in
+                        previous := Some (id, expected, older, Paired p);
+                        let current = emit Index_sum next (Literal 1) in
                         let value =
                           clause id initial bound slot current (Some next)
                             (Two index) s
                         in
-                        if not (p.uses_older && p.uses_recent) then
-                          Scalar.unsupported "expected both predecessor results";
-                        [| rest; next; value; answer |])
+                        let used =
+                          match (p.uses_older, p.uses_recent) with
+                          | true, true -> Both
+                          | true, false -> Older
+                          | false, true -> Recent
+                          | false, false -> mismatch ()
+                        in
+                        if used <> history then (
+                          if history <> Both then mismatch ();
+                          raise_notrace (Single_answer (id, used)));
+                        match history with
+                        | Both -> [| rest; next; value; answer |]
+                        | Recent -> [| rest; next; value |]
+                        | Older -> [| rest; current; value |])
                       else (
                         (* For an increase, k + 1 <= n bounds the product
                            by the checked distance. For a decrease, rest
@@ -768,16 +815,19 @@ let build checked entry targets =
   { slots = !count; code }
 
 let lower checked entry =
-  (* Every retry discovers a distinct recursive definition. Repeated
-     applications of the same definition need just one discovery pass.
-     The final pass charges every expanded call to the same visit budget. *)
-  let rec discover targets =
-    try build checked entry targets
-    with Recursive id ->
-      if List.length targets = max_loops then raise_notrace Too_many_loops;
-      discover (id :: targets)
+  (* Each of at most eight recursive definitions can require one
+     discovery pass and one refinement of its two-seed schedule.
+     Recheck all argument bindings and the step's actual dependencies
+     on the final pass, under the same expansion budget. *)
+  let rec discover targets histories =
+    try build checked entry targets histories with
+    | Recursive id ->
+        if List.length targets = max_loops then raise_notrace Too_many_loops;
+        discover (id :: targets) histories
+    | Single_answer (id, history) ->
+        discover targets ((id, history) :: histories)
   in
-  discover []
+  discover [] []
 
 let[@inline always] operand registers input = function
   | Input -> input
@@ -801,8 +851,11 @@ let rec evaluate registers input body =
         let x = get left and y = get right in
         registers.(dst) <-
           (match op with
+          | Bit_and -> x land y
           | Plus -> Core.checked_add x y
-          | Minus | Difference -> max 0 (x - y)
+          | Minus -> max 0 (x - y)
+          | Difference -> x - y
+          | Index_sum -> x + y
           | Times | Bounded_product | Capped_product ->
               if x <> 0 && y > max_int / x then
                 if op = Capped_product then max_int
@@ -814,6 +867,18 @@ let rec evaluate registers input body =
 let rec iterate registers input body base width remaining =
   let #(result, remaining) =
     match body with
+    (* A single split whose result is returned has no later reader
+       of its destination. Dispatch directly to the chosen arm. *)
+    | Straight
+        {
+          steps = [| Split { dst; test; zero; successor } |];
+          output = Register i;
+        }
+      when i = dst ->
+        let arm =
+          if operand registers input test = 0 then zero else successor
+        in
+        #(evaluate registers input arm, remaining)
     | Straight step -> #(evaluate registers input step, remaining)
     | Loop _ -> execute registers input remaining body
   in
@@ -822,7 +887,7 @@ let rec iterate registers input body base width remaining =
   else (
     (* The short tuples used for folds and accumulators fit a few
        register moves. Current and next state never overlap. *)
-    if width <= 3 then
+    if width <= 4 then
       for i = 0 to width - 1 do
         registers.(base + i) <- registers.(base + width + i)
       done
@@ -919,6 +984,8 @@ let emit ~check_input finish plan =
           let x = get left and y = get right in
           registers.(dst) <-
             (match op with
+            | Bit_and -> binary Cranelift.And x y
+            | Index_sum -> binary Cranelift.Add x y
             | Plus -> bounded (binary Cranelift.Add x y)
             | Times ->
                 let high = binary Cranelift.Unsigned_mul_high x y in

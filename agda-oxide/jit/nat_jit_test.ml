@@ -798,6 +798,93 @@ main (N.suc (N.suc k)) = N.suc (N._-_ (main (N.suc k)) (main k))
           assert_eq ~expected:(Ok 1) (Nat_jit.call code 4097);
           assert_eq ~expected:exhausted (Nat_jit.call code 4098);
           assert_eq ~expected:(Ok 2) (Nat_jit.call code 3)));
+  it "should start a two-step recurrence at the input parity" (fun () ->
+      both
+        {|main : N.Nat → N.Nat
+main N.zero = 3
+main (N.suc N.zero) = 7
+main (N.suc (N.suc k)) = N.suc (main k)
+|}
+        (fun code ->
+          assert_eq
+            ~expected:(Ok [| 3; 7; 4; 8; 4099; 4103 |])
+            (Nat_jit.batch code [| 0; 1; 2; 3; 8192; 8193 |]);
+          List.iter
+            (fun n -> assert_eq ~expected:exhausted (Nat_jit.call code n))
+            [ 8194; 8195; max_int - 1; max_int ]));
+  it "should keep the adjacent indices and fixed arguments in each step"
+    (fun () ->
+      let source input =
+        {|fold : N.Nat → N.Nat → N.Nat → N.Nat
+fold a N.zero b = a
+fold a (N.suc N.zero) b = b
+fold a n@(N.suc j@(N.suc k)) b =
+  N._+_ (N._*_ n (N._+_ j a)) (N._+_ b (fold a |}
+        ^ input ^ " b))\n" ^ main "fold 11 x 2"
+      in
+      List.iter
+        (fun (arg, delta) ->
+          both (source arg) (fun code ->
+              let rec fold = function
+                | 0 -> 11
+                | 1 -> 2
+                | n -> (n * (n - 1 + 11)) + 2 + fold (n - delta)
+              in
+              let inputs = Array.init 120 (fun i -> 43 * i mod 120) in
+              assert_eq
+                ~expected:(Ok (Array.map fold inputs))
+                (Nat_jit.batch code inputs)))
+        [ ("k", 2); ("j", 1); ("(N.suc k)", 1) ]);
+  it "should spend fuel only on the selected seed and its chain" (fun () ->
+      let source arg =
+        count
+        ^ {|main : N.Nat → N.Nat
+main N.zero = count 4097
+main (N.suc N.zero) = count 1
+main (N.suc (N.suc k)) = N.suc (main |}
+        ^ arg ^ ")\n"
+      in
+      both (source "k") (fun code ->
+          assert_eq ~expected:exhausted (Nat_jit.call code 2);
+          assert_eq ~expected:(Ok 4096) (Nat_jit.call code 8191);
+          assert_eq ~expected:exhausted (Nat_jit.call code 8193));
+      both (source "(N.suc k)") (fun code ->
+          assert_eq ~expected:exhausted (Nat_jit.call code 0);
+          assert_eq ~expected:(Ok 4096) (Nat_jit.call code 4096);
+          assert_eq ~expected:exhausted (Nat_jit.call code 4097)));
+  it "should skip a failing odd seed even on a long even chain" (fun () ->
+      let input =
+        Printf.sprintf
+          {|main : N.Nat → N.Nat
+main N.zero = 0
+main (N.suc N.zero) = N.suc %d
+main (N.suc (N.suc k)) = N._+_ (main k) (main k)
+|}
+          max_int
+      in
+      both input (fun code ->
+          assert_eq ~expected:(Ok 0) (Nat_jit.call code 8192);
+          assert_eq ~expected:(Error Scalar.out_of_range)
+            (Nat_jit.call code 8193);
+          assert_eq ~expected:exhausted (Nat_jit.call code 8194)));
+  it "should reuse different predecessor schedules in the same program"
+    (fun () ->
+      both
+        ({|skip : N.Nat → N.Nat
+skip N.zero = 0
+skip (N.suc N.zero) = 3
+skip (N.suc (N.suc k)) = N.suc (skip k)
+walk : N.Nat → N.Nat
+walk N.zero = 11
+walk (N.suc N.zero) = 1
+walk (N.suc (N.suc k)) = N.suc (walk (N.suc k))
+|}
+        ^ main "N._+_ (skip x) (N._+_ (walk x) (skip x))")
+        (fun code ->
+          assert_eq
+            ~expected:(Ok [| 11; 7; 4; 11; 4096 |])
+            (Nat_jit.batch code [| 0; 1; 2; 3; 2048 |]);
+          assert_eq ~expected:exhausted (Nat_jit.call code 2050)));
   it "should skip the other seed at zero and one" (fun () ->
       let source z s =
         count ^ "main : N.Nat → N.Nat\nmain N.zero = " ^ z
@@ -1252,11 +1339,6 @@ copy a b (N.suc k) = N.suc (copy (N.suc b) b k)
           "swap : N.Nat → N.Nat → N.Nat → N.Nat\n\
            swap a N.zero b = a\n\
            swap a (N.suc k) b = N.suc (swap b k a)\n" ^ main "swap 1 x 2";
-          {|main : N.Nat → N.Nat
-main N.zero = 3
-main (N.suc N.zero) = 7
-main (N.suc (N.suc k)) = N.suc (main k)
-|};
           {|shift : N.Nat → N.Nat → N.Nat
 shift a N.zero = a
 shift a (N.suc N.zero) = a

@@ -54,7 +54,7 @@ stage records its own result; missing stages fail the completion gate.
   over runtime natural inputs, including [fixed parameters](jit/README.md#fixed-parameters).
   Both backends check overflow on the selected path and enforce a per-input step limit.
 - [x] Use [increasing and decreasing strides](jit/README.md#advancing-parameters) on non-tail calls
-  and [two preceding answers](jit/README.md#two-preceding-answers) with fixed parameters.
+  and [one or both preceding answers](jit/README.md#two-preceding-answers) with fixed parameters.
 - [ ] Support general nested recursive case trees and other non-tail argument updates.
 - [ ] Lower general checked terms and case trees, define runtime representation and
   erasure, and enforce execution budgets before exposing user programs to JIT.

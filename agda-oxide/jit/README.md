@@ -219,11 +219,23 @@ ag2o build --nat -o fib sample.agda
 
 Both print 0, 55 and 2880067194370816120. Input 91 overflows.
 The loop keeps two answers, so computing the 90th takes 89 steps.
-Zero and one run only their own clauses. For larger inputs the
-compiler evaluates both seeds in order. Each step must use both
-preceding results and keep any other arguments fixed.
+Zero and one run only their own clauses. For larger inputs Fibonacci
+needs both seeds. Other functions may need just one. For example,
+replace the three clauses above with the following.
 
-[Measurements](../../.x/bench/history/2026_12_14_second_order/README.md)
+```agda
+fib N.zero = 3
+fib (N.suc N.zero) = 7
+fib (N.suc (N.suc k)) = N._+_ k (fib k)
+```
+
+Now input 4 reaches 2 and then 0, returning 5 in two steps. Input 5
+reaches 3 and then 1, returning 11. Even inputs never evaluate the
+odd seed. If the recursive call is instead `fib (N.suc k)`, every
+positive input reaches 1. Any other arguments must stay fixed.
+The 4,096 steps per input cover the selected chain and its helpers.
+
+[Rolling measurements](../../.x/bench/history/2026_12_14_second_order/README.md) · [Single predecessor measurements](../../.x/bench/history/2026_12_14_single_answer/README.md)
 
 ### Fixed parameters
 

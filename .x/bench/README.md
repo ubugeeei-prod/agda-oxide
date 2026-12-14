@@ -1,5 +1,7 @@
 # Allocation and timing measurements
 
+[One reachable predecessor](history/2026_12_14_single_answer/README.md) supports two more JIT and AOT schedules. The rolling control saved 36 native bytes and 13% of portable CPU on reuse.
+
 [Solved composition carriers](history/2026_12_14_composition_carrier/README.md) added KcompPrelims. Inferred carriers used 3.36% fewer instructions and explicit ones used 0.044% more.
 
 [Hidden lambda domains](history/2026_12_14_hidden_domains/README.md) added 35 agda-unimath modules. The control allocated 1.19% less.

@@ -28,6 +28,8 @@ let () =
           [ "--guarded"; "--check" ];
           [ "--primitive"; "--check" ];
           [ "--second-order"; "--check" ];
+          [ "--older"; "--check" ];
+          [ "--recent"; "--check" ];
           [ "--fixed"; "--check" ];
           [ "--changing"; "--check" ];
         ]);
