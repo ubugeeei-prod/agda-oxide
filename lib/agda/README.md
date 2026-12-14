@@ -10,6 +10,7 @@ layout and the checks.
 | Library | Name | Depends on | Contents |
 | --- | --- | --- | --- |
 | [`prelude`](prelude/prelude) | `ag2o-prelude` | | Equality, logic, Booleans, naturals, lists, `Maybe`, `Either`, decisions, characters, strings, ordering |
+| [`signals`](signals/README.md) | `ag2o-signals` | `ag2o-prelude` | A reactive graph after alien-signals: batches, effects, disposal, glitch freedom |
 
 ## Layout
 

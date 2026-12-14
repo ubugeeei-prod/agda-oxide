@@ -1,0 +1,39 @@
+# Signals
+
+`ag2o-signals` is an executable model of a fine-grained reactive graph after
+[alien-signals](https://github.com/stackblitz/alien-signals): source signals,
+computed nodes, effects, batched writes and disposal. The runtime state is
+an explicit value passed from operation to operation, so a backend can keep
+it in one mutable store. [Decision 1332](../../../.x/decisions/1332_typed_declarative_ui.md)
+describes the architecture.
+
+| Module | Contents |
+| --- | --- |
+| `signals.graph` | Graphs, from-scratch evaluation, batches, the propagation sweep and its theorems |
+| `signals.runtime` | Effects, the subscription table, commits, disposal and their theorems |
+| `signals.examples` | A counter graph whose runs both checkers evaluate |
+
+A graph lists its nodes oldest first, and a computed node can only name
+earlier nodes, so every graph is acyclic and its declaration order is a
+topological order. A commit applies one batch, sweeps it through the graph
+once, and runs each effect with a changed dependency once.
+
+## Theorems
+
+| Name | Statement |
+| --- | --- |
+| `sweep` | Glitch freedom: after a batch every node holds the value a fresh evaluation of the new sources gives, and the change mask is exact |
+| `ordered` | The sweep's log ascends strictly, so no node runs twice and each runs after the nodes it can read (`position-below`) |
+| `log-demand` | A computed node runs exactly when one of its dependencies changed (`demanded-moved`, `undemanded-same`) |
+| `quiet-changes`, `quiet-log` | An empty batch changes and recomputes nothing |
+| `read-after-write`, `last-write-wins` | Reading a written signal returns the last value written in the batch |
+| `batch-equivalent` | One sweep of two combined batches leaves the values of two sweeps in turn |
+| `commit-reads-fresh` | Effects run against the freshly evaluated values |
+| `commit-once` | An effect runs at most once per commit |
+| `*-well-formed` | Every operation keeps the cache consistent and the subscription table equal to the live effects' dependencies |
+| `dispose-gone`, `gone-forever`, `disposed-silent` | Disposal leaves no subscription and the effect never runs again |
+
+Every computed node in this model is eager: a commit recomputes every node
+with a changed dependency. Alien-signals also defers a computed node that
+no effect observes until it is read; the decision record lists that as the
+next refinement.
