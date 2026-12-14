@@ -130,295 +130,322 @@ let parse_and_run mode =
   | Profile ->
       run_profile ~iterations:!iterations ~sampling_rate:!sampling_rate !name
 
-(* The compared runs share source, encoded outputs and step budgets. *)
-let jit_trial workload iterations =
-  let header =
-    "module trial where\n\
-     open import Agda.Builtin.Bool\n\
-     open import Agda.Builtin.Nat\n"
-  in
-  let family =
-    "F : Bool → Set\n\
-     F false = Nat\n\
-     F true = Bool\n\
-     main : (b : Bool) → F b\n\
-     main false = 42\n\
-     main true = false\n"
-  in
-  let uses =
-    String.concat ""
-      (List.init 512 (fun i ->
-           Printf.sprintf "v%d : F %s\nv%d = %s\n" i
-             (if i mod 2 = 0 then "false" else "true")
-             i
-             (if i mod 2 = 0 then "42" else "true")))
-  in
-  let source body = Source.of_string (header ^ body) in
-  let check mode source =
-    match Check.run ~path:"trial.agda" ~eval_mode:mode source with
-    | Ok c -> c
-    | Error d -> failwith d.message
-  in
-  let entry checked = Check.Hir.global_count checked - 1 in
-  let expected = function true -> Jit.Bool false | false -> Jit.Nat 42 in
-  let measured_hits = ref (0, 0) in
-  let latest = ref None in
-  let projections = ref None in
-  let operation =
+(* The compared runs share source, encoded outputs and step budgets. Each
+   trial below prepares its program once and returns the operation measured
+   for one iteration. *)
+
+let trial_header =
+  "module trial where\n\
+   open import Agda.Builtin.Bool\n\
+   open import Agda.Builtin.Nat\n"
+
+(* A Boolean-indexed type family and the main that computes in it. *)
+let trial_family =
+  "F : Bool → Set\n\
+   F false = Nat\n\
+   F true = Bool\n\
+   main : (b : Bool) → F b\n\
+   main false = 42\n\
+   main true = false\n"
+
+(* 512 definitions whose types reduce through [F]. *)
+let trial_uses () =
+  String.concat ""
+    (List.init 512 (fun i ->
+         Printf.sprintf "v%d : F %s\nv%d = %s\n" i
+           (if i mod 2 = 0 then "false" else "true")
+           i
+           (if i mod 2 = 0 then "42" else "true")))
+
+let trial_source body = Source.of_string (trial_header ^ body)
+
+let trial_check mode source =
+  match Check.run ~path:"trial.agda" ~eval_mode:mode source with
+  | Ok c -> c
+  | Error d -> failwith d.message
+
+let trial_entry checked = Check.Hir.global_count checked - 1
+let family_result = function true -> Jit.Bool false | false -> Jit.Nat 42
+
+(* [multiply], [selector], [chain]: run a closed main. *)
+let closed_trial workload =
+  let body, expected =
     match workload with
-    | "multiply" | "selector" | "chain" ->
-        let body, expected =
-          match workload with
-          | "multiply" -> ("main : Nat\nmain = 6 * 7\n", Jit.Nat 42)
-          | "selector" ->
-              ( "f : Bool → Bool → Bool\n\
-                 f false x = x\n\
-                 f true x = false\n\
-                 main : Bool\n\
-                 main = f false true\n",
-                Jit.Bool true )
-          | _ ->
-              ( "a0 : Nat\na0 = 1\n"
-                ^ String.concat ""
-                    (List.init 254 (fun i ->
-                         Printf.sprintf "a%d : Nat\na%d = a%d\n" (i + 1) (i + 1)
-                           i))
-                ^ "main : Nat\nmain = a254\n",
-                Jit.Nat 1 )
-        in
-        let checked = check Core.Reference (source body) in
-        let entry = entry checked in
-        fun _ ->
-          if Jit.run (Sys.opaque_identity checked) ~entry <> Ok expected then
-            failwith "closed result"
-    | "prepare" | "reuse" | "interpret" | "lookup" | "known" ->
-        let checked = check Core.Reference (source family) in
-        let entry = entry checked in
-        let prepare session = Result.get_ok (Jit.prepare session ~entry) in
-        let session = Jit.session checked in
-        let code = prepare session in
-        let residual =
-          Result.get_ok (Jit.specialize checked ~entry ~argument:None)
-        in
-        let run =
-          match workload with
-          | "prepare" -> fun b -> Jit.call (prepare (Jit.session checked)) b
-          | "lookup" -> fun b -> Jit.call (prepare session) b
-          | "known" ->
-              fun b ->
-                Jit.interpret
-                  (Result.get_ok
-                     (Jit.specialize checked ~entry ~argument:(Some b)))
-                  b
-          | "interpret" -> Jit.interpret residual
-          | _ -> Jit.call code
-        in
-        fun i ->
-          let b = i land 1 = 1 in
-          if run b <> expected b then failwith "indexed result"
-    | "nat-shared" | "nat-literal" | "nat-split" | "nat-offsets"
-    | "nat-distinct" | "nat-branches" | "nat-frame" | "nat-frame-source" ->
-        let no, yes, equations =
-          match workload with
-          | "nat-offsets" ->
-              (43, 84, "main false = a95 + 1\nmain true = 2 * a95\n")
-          | "nat-frame" | "nat-frame-source" ->
-              ( 921654,
-                1843254,
-                "main false = frame + 54\nmain true = 54 + 2 * frame\n" )
-          | "nat-distinct" ->
-              (43, 84, "main false = a95 + 1\nmain true = 2 * a94\n")
-          | "nat-branches" -> (42, 7, "main false = 42\nmain true = 7\n")
-          | "nat-split" -> (42, 7, "main false = a95\nmain true = 7\n")
-          | "nat-literal" -> (42, 42, "main _ = 42\n")
-          | _ -> (42, 42, "main _ = a95\n")
-        in
-        let definitions =
-          match workload with
-          | "nat-literal" | "nat-branches" -> ""
-          | "nat-frame" | "nat-frame-source" ->
-              "width : Nat\n\
-               width = 640\n\
-               height : Nat\n\
-               height = 480\n\
-               row : Nat\n\
-               row = width * 3\n\
-               frame : Nat\n\
-               frame = row * height\n"
-          | _ ->
-              "a0 : Nat\na0 = 42\n"
-              ^ String.concat ""
-                  (List.init 95 (fun i ->
-                       Printf.sprintf "a%d : Nat\na%d = a%d\n" (i + 1) (i + 1) i))
-        in
-        let input = source (definitions ^ "main : Bool → Nat\n" ^ equations) in
-        let checked = check Core.Reference input in
-        let fresh = workload = "nat-frame-source" in
-        fun i ->
-          let checked = if fresh then check Core.Reference input else checked in
-          let b = i land 1 = 1 in
-          let expected = if b then yes else no in
-          if
-            Jit.specialize checked ~entry:(entry checked) ~argument:(Some b)
-            <> Ok (Jit.Constant (Nat expected))
-          then failwith "known natural result"
-    | "scalar-source" | "scalar-batch" ->
-        let input = source family in
-        let check_source () = check Core.Reference input in
-        let checked = check_source () in
-        let calls = if workload = "scalar-batch" then 64 else 1 in
-        fun i ->
-          let checked = if calls = 1 then check_source () else checked in
-          let code =
-            Result.get_ok
-              (Jit.prepare (Jit.session checked) ~entry:(entry checked))
-          in
-          for j = 0 to calls - 1 do
-            let b = (i + j) land 1 = 1 in
-            if Jit.call code b <> expected b then failwith "indexed result"
-          done
-    | "vector-prepare" | "vector-reuse" | "vector-tail" | "vector-head"
-    | "vector-source" ->
-        let body =
-          {|data Vec (A : Set) : Nat → Set where
+    | "multiply" -> ("main : Nat\nmain = 6 * 7\n", Jit.Nat 42)
+    | "selector" ->
+        ( "f : Bool → Bool → Bool\n\
+           f false x = x\n\
+           f true x = false\n\
+           main : Bool\n\
+           main = f false true\n",
+          Jit.Bool true )
+    | _ ->
+        ( "a0 : Nat\na0 = 1\n"
+          ^ String.concat ""
+              (List.init 254 (fun i ->
+                   Printf.sprintf "a%d : Nat\na%d = a%d\n" (i + 1) (i + 1) i))
+          ^ "main : Nat\nmain = a254\n",
+          Jit.Nat 1 )
+  in
+  let checked = trial_check Core.Reference (trial_source body) in
+  let entry = trial_entry checked in
+  fun _ ->
+    if Jit.run (Sys.opaque_identity checked) ~entry <> Ok expected then
+      failwith "closed result"
+
+(* [prepare], [reuse], [interpret], [lookup], [known]: call the indexed main
+   through prepared, cached, residual, or specialized code. *)
+let indexed_trial workload =
+  let checked = trial_check Core.Reference (trial_source trial_family) in
+  let entry = trial_entry checked in
+  let prepare session = Result.get_ok (Jit.prepare session ~entry) in
+  let session = Jit.session checked in
+  let code = prepare session in
+  let residual = Result.get_ok (Jit.specialize checked ~entry ~argument:None) in
+  let run =
+    match workload with
+    | "prepare" -> fun b -> Jit.call (prepare (Jit.session checked)) b
+    | "lookup" -> fun b -> Jit.call (prepare session) b
+    | "known" ->
+        fun b ->
+          Jit.interpret
+            (Result.get_ok (Jit.specialize checked ~entry ~argument:(Some b)))
+            b
+    | "interpret" -> Jit.interpret residual
+    | _ -> Jit.call code
+  in
+  fun i ->
+    let b = i land 1 = 1 in
+    if run b <> family_result b then failwith "indexed result"
+
+(* [nat-*]: specialize a Boolean-indexed natural main to a known constant. *)
+let known_natural_trial workload =
+  let no, yes, equations =
+    match workload with
+    | "nat-offsets" -> (43, 84, "main false = a95 + 1\nmain true = 2 * a95\n")
+    | "nat-frame" | "nat-frame-source" ->
+        ( 921654,
+          1843254,
+          "main false = frame + 54\nmain true = 54 + 2 * frame\n" )
+    | "nat-distinct" -> (43, 84, "main false = a95 + 1\nmain true = 2 * a94\n")
+    | "nat-branches" -> (42, 7, "main false = 42\nmain true = 7\n")
+    | "nat-split" -> (42, 7, "main false = a95\nmain true = 7\n")
+    | "nat-literal" -> (42, 42, "main _ = 42\n")
+    | _ -> (42, 42, "main _ = a95\n")
+  in
+  let definitions =
+    match workload with
+    | "nat-literal" | "nat-branches" -> ""
+    | "nat-frame" | "nat-frame-source" ->
+        "width : Nat\n\
+         width = 640\n\
+         height : Nat\n\
+         height = 480\n\
+         row : Nat\n\
+         row = width * 3\n\
+         frame : Nat\n\
+         frame = row * height\n"
+    | _ ->
+        "a0 : Nat\na0 = 42\n"
+        ^ String.concat ""
+            (List.init 95 (fun i ->
+                 Printf.sprintf "a%d : Nat\na%d = a%d\n" (i + 1) (i + 1) i))
+  in
+  let input = trial_source (definitions ^ "main : Bool → Nat\n" ^ equations) in
+  let checked = trial_check Core.Reference input in
+  let fresh = workload = "nat-frame-source" in
+  fun i ->
+    let checked = if fresh then trial_check Core.Reference input else checked in
+    let b = i land 1 = 1 in
+    let expected = if b then yes else no in
+    if
+      Jit.specialize checked ~entry:(trial_entry checked) ~argument:(Some b)
+      <> Ok (Jit.Constant (Nat expected))
+    then failwith "known natural result"
+
+(* [scalar-source] checks and prepares per call; [scalar-batch] prepares once
+   per 64 calls. *)
+let scalar_trial workload =
+  let input = trial_source trial_family in
+  let check_source () = trial_check Core.Reference input in
+  let checked = check_source () in
+  let calls = if workload = "scalar-batch" then 64 else 1 in
+  fun i ->
+    let checked = if calls = 1 then check_source () else checked in
+    let code =
+      Result.get_ok
+        (Jit.prepare (Jit.session checked) ~entry:(trial_entry checked))
+    in
+    for j = 0 to calls - 1 do
+      let b = (i + j) land 1 = 1 in
+      if Jit.call code b <> family_result b then failwith "indexed result"
+    done
+
+(* [vector-*]: project the head of a nonempty vector argument. *)
+let vector_trial workload =
+  let body =
+    {|data Vec (A : Set) : Nat → Set where
   nil : Vec A zero
   cons : {n : Nat} → A → Vec A n → Vec A (suc n)
 main : {n : Nat} → Bool → Vec Nat (suc n) → Nat
 main false _ = zero
 main true (cons x _) = x
 |}
-        in
-        let source = source body in
-        let checked = check Core.Reference source in
-        let entry = entry checked in
-        let vector = Option.get (Jit.nonempty_vector [: 7 :]) in
-        let other = Option.get (Jit.nonempty_vector [: 42; 9 :]) in
-        let long =
-          Option.get (Jit.nonempty_vector (Iarray.init 4096 (fun _ -> 7)))
-        in
-        let session = Jit.session checked in
-        let prepare session vector =
-          Result.get_ok (Jit.prepare ~vector session ~entry)
-        in
-        let code = prepare session vector in
-        let raw = Iarray.init 1024 (fun _ -> 7) in
-        fun i ->
-          let b = i land 1 = 1 in
-          let changed_head = workload = "vector-head" && i land 2 <> 0 in
-          let program =
-            match workload with
-            | "vector-source" ->
-                let checked = check Core.Reference source in
-                let xs = Option.get (Jit.nonempty_vector raw) in
-                Result.get_ok
-                  (Jit.prepare ~vector:xs (Jit.session checked) ~entry)
-            | "vector-head" ->
-                prepare session (if changed_head then other else vector)
-            | "vector-prepare" -> prepare (Jit.session checked) vector
-            | "vector-tail" -> prepare session (if b then long else vector)
-            | _ -> code
-          in
-          let expected = if not b then 0 else if changed_head then 42 else 7 in
-          if Jit.call program b <> Jit.Nat expected then
-            failwith "vector projection"
-    | "head-reference" | "head-cached" | "head-native" | "field-reference"
-    | "field-projection" -> (
-        let mode =
-          match workload with
-          | "head-native" -> Core.Native
-          | "head-cached" -> Core.Cached
-          | "field-projection" -> Core.Projection
-          | _ -> Core.Reference
-        in
-        let session = Elab.session ~eval_mode:mode () in
-        let core = session.core in
-        let fields = String.starts_with ~prefix:"field-" workload in
-        let definitions =
-          if fields then
-            {|data Choice : Set where
+  in
+  let source = trial_source body in
+  let checked = trial_check Core.Reference source in
+  let entry = trial_entry checked in
+  let vector = Option.get (Jit.nonempty_vector [: 7 :]) in
+  let other = Option.get (Jit.nonempty_vector [: 42; 9 :]) in
+  let long = Option.get (Jit.nonempty_vector (Iarray.init 4096 (fun _ -> 7))) in
+  let session = Jit.session checked in
+  let prepare session vector =
+    Result.get_ok (Jit.prepare ~vector session ~entry)
+  in
+  let code = prepare session vector in
+  let raw = Iarray.init 1024 (fun _ -> 7) in
+  fun i ->
+    let b = i land 1 = 1 in
+    let changed_head = workload = "vector-head" && i land 2 <> 0 in
+    let program =
+      match workload with
+      | "vector-source" ->
+          let checked = trial_check Core.Reference source in
+          let xs = Option.get (Jit.nonempty_vector raw) in
+          Result.get_ok (Jit.prepare ~vector:xs (Jit.session checked) ~entry)
+      | "vector-head" ->
+          prepare session (if changed_head then other else vector)
+      | "vector-prepare" -> prepare (Jit.session checked) vector
+      | "vector-tail" -> prepare session (if b then long else vector)
+      | _ -> code
+    in
+    let expected = if not b then 0 else if changed_head then 42 else 7 in
+    if Jit.call program b <> Jit.Nat expected then failwith "vector projection"
+
+(* [head-*] evaluate a type head and [field-*] a projected field with the
+   core evaluator. A field trial publishes its core so that the caller can
+   count projection hits. *)
+let evaluation_trial ~projections workload =
+  let mode =
+    match workload with
+    | "head-native" -> Core.Native
+    | "head-cached" -> Core.Cached
+    | "field-projection" -> Core.Projection
+    | _ -> Core.Reference
+  in
+  let session = Elab.session ~eval_mode:mode () in
+  let core = session.core in
+  let fields = String.starts_with ~prefix:"field-" workload in
+  let definitions =
+    if fields then
+      {|data Choice : Set where
   left right : Nat → Nat → Choice
 pick : Choice → Nat
 pick (left x _) = x
 pick (right _ y) = y
 |}
-          else family
-        in
-        let syntax =
-          Result.get_ok
-            (Result.bind (Check.scan (source definitions)) Check.parse)
-        in
-        let load name =
-          match Library.find name with
-          | None -> Elab.Missing
-          | Some bytes ->
-              Elab.Loaded
-                ("<builtin>/" ^ name, Source.of_string bytes, Elab.No_library)
-        in
-        ignore (Elab.check session ~path:"trial.agda" ~load syntax);
-        let global name =
-          let rec find i =
-            if i < 0 then failwith name
-            else if core.globals.(i).name = name then i
-            else find (i - 1)
-          in
-          find (core.global_count - 1)
-        in
-        if fields then (
-          let fn = Core.Def (global "trial.pick") in
-          let call name =
-            Core.App
-              ( fn,
-                Core.App
-                  ( Core.App (Core.Con (global name), Core.Lit (Core.Nat 17)),
-                    Core.Lit (Core.Nat 42) ) )
-          in
-          let left = call "trial.left" and right = call "trial.right" in
-          projections := Some core;
-          fun i ->
-            let term, expected =
-              if i land 1 = 0 then (left, 17) else (right, 42)
-            in
-            match Core.eval core [] term with
-            | Core.VLit (Core.Nat n) when n = expected -> ()
-            | _ -> failwith "projected field")
-        else
-          let fn = Core.Def (global "trial.F") in
-          let no = Core.App (fn, Core.Con core.bool_false)
-          and yes = Core.App (fn, Core.Con core.bool_true) in
-          let nat = global "Agda.Builtin.Nat.Nat"
-          and bool = global "Agda.Builtin.Bool.Bool" in
-          fun i ->
-            let term, expected =
-              if i land 1 = 0 then (no, nat) else (yes, bool)
-            in
-            match Core.eval core [] term with
-            | Core.VDef (id, []) when id = expected -> ()
-            | _ -> failwith "type head")
+    else trial_family
+  in
+  let syntax =
+    Result.get_ok
+      (Result.bind (Check.scan (trial_source definitions)) Check.parse)
+  in
+  let load name =
+    match Library.find name with
+    | None -> Elab.Missing
+    | Some bytes ->
+        Elab.Loaded
+          ("<builtin>/" ^ name, Source.of_string bytes, Elab.No_library)
+  in
+  ignore (Elab.check session ~path:"trial.agda" ~load syntax);
+  let global name =
+    let rec find i =
+      if i < 0 then failwith name
+      else if core.globals.(i).name = name then i
+      else find (i - 1)
+    in
+    find (core.global_count - 1)
+  in
+  if fields then (
+    let fn = Core.Def (global "trial.pick") in
+    let call name =
+      Core.App
+        ( fn,
+          Core.App
+            ( Core.App (Core.Con (global name), Core.Lit (Core.Nat 17)),
+              Core.Lit (Core.Nat 42) ) )
+    in
+    let left = call "trial.left" and right = call "trial.right" in
+    projections := Some core;
+    fun i ->
+      let term, expected = if i land 1 = 0 then (left, 17) else (right, 42) in
+      match Core.eval core [] term with
+      | Core.VLit (Core.Nat n) when n = expected -> ()
+      | _ -> failwith "projected field")
+  else
+    let fn = Core.Def (global "trial.F") in
+    let no = Core.App (fn, Core.Con core.bool_false)
+    and yes = Core.App (fn, Core.Con core.bool_true) in
+    let nat = global "Agda.Builtin.Nat.Nat"
+    and bool = global "Agda.Builtin.Bool.Bool" in
+    fun i ->
+      let term, expected = if i land 1 = 0 then (no, nat) else (yes, bool) in
+      match Core.eval core [] term with
+      | Core.VDef (id, []) when id = expected -> ()
+      | _ -> failwith "type head"
+
+(* [reference], [cached], [native]: check the family's uses, alternating with
+   an edited copy, in one evaluator mode. The latest result and its evaluator
+   hits are kept for the report. *)
+let checking_trial ~latest ~measured_hits workload =
+  let mode =
+    match workload with
+    | "native" -> Core.Native
+    | "cached" -> Core.Cached
+    | _ -> Core.Reference
+  in
+  let uses = trial_uses () in
+  let original = trial_source (trial_family ^ uses) in
+  let edited =
+    trial_source (trial_family ^ uses ^ "edit : F true\nedit = false\n")
+  in
+  let expected s =
+    let c = trial_check Core.Reference s in
+    (Check.declarations c, Check.remaining_steps c)
+  in
+  let original_counts = expected original and edited_counts = expected edited in
+  fun i ->
+    let s, counts =
+      if i land 1 = 0 then (original, original_counts)
+      else (edited, edited_counts)
+    in
+    let c = trial_check mode s in
+    latest := Some c;
+    if counts <> (Check.declarations c, Check.remaining_steps c) then
+      failwith "checking result";
+    measured_hits := Check.eval_hits c
+
+let jit_trial workload iterations =
+  let measured_hits = ref (0, 0) in
+  let latest = ref None in
+  let projections = ref None in
+  let operation =
+    match workload with
+    | "multiply" | "selector" | "chain" -> closed_trial workload
+    | "prepare" | "reuse" | "interpret" | "lookup" | "known" ->
+        indexed_trial workload
+    | "nat-shared" | "nat-literal" | "nat-split" | "nat-offsets"
+    | "nat-distinct" | "nat-branches" | "nat-frame" | "nat-frame-source" ->
+        known_natural_trial workload
+    | "scalar-source" | "scalar-batch" -> scalar_trial workload
+    | "vector-prepare" | "vector-reuse" | "vector-tail" | "vector-head"
+    | "vector-source" ->
+        vector_trial workload
+    | "head-reference" | "head-cached" | "head-native" | "field-reference"
+    | "field-projection" ->
+        evaluation_trial ~projections workload
     | "reference" | "cached" | "native" ->
-        let mode =
-          match workload with
-          | "native" -> Core.Native
-          | "cached" -> Core.Cached
-          | _ -> Core.Reference
-        in
-        let original = source (family ^ uses) in
-        let edited = source (family ^ uses ^ "edit : F true\nedit = false\n") in
-        let expected s =
-          let c = check Core.Reference s in
-          (Check.declarations c, Check.remaining_steps c)
-        in
-        let original_counts = expected original
-        and edited_counts = expected edited in
-        fun i ->
-          let s, counts =
-            if i land 1 = 0 then (original, original_counts)
-            else (edited, edited_counts)
-          in
-          let c = check mode s in
-          latest := Some c;
-          if counts <> (Check.declarations c, Check.remaining_steps c) then
-            failwith "checking result";
-          measured_hits := Check.eval_hits c
+        checking_trial ~latest ~measured_hits workload
     | _ -> raise (Arg.Bad "unknown JIT trial")
   in
   operation 0;
