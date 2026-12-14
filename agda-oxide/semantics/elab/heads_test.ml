@@ -3,6 +3,41 @@ let accepts, rejects = Source_cases.(accepts, rejects)
 
 let () =
   describe "heads" @@ fun it ->
+  it "should check inverse laws after the maps of a singleton record" (fun () ->
+      let source ?(carrier = "⊤") ?(proof = "refl") projection =
+        Printf.sprintf
+          {|{-# OPTIONS --without-K --safe #-}
+module test where
+open import Agda.Builtin.Unit using (⊤; tt)
+open import Agda.Builtin.Sigma using (Σ; _,_; fst; snd)
+open import Agda.Builtin.Equality using (_≡_; refl)
+open import Agda.Builtin.Bool using (Bool; false; true)
+
+record Iso (A B : Set) : Set where
+  field
+    to : A → B
+    from : B → A
+    section : ∀ y → to (from y) ≡ y
+    retraction : ∀ x → from (to x) ≡ x
+
+pack : {A B : Set} (f : A → B) (g : B → A) →
+  (∀ y → f (g y) ≡ y) → (∀ x → g (f x) ≡ x) → Iso A B
+pack f g p q = record { to = f ; from = g ; section = p ; retraction = q }
+
+record Opaque : Set where
+  no-eta-equality
+  constructor box
+
+sample : Iso (Σ %s (λ _ → %s)) %s
+sample = pack %s (λ x → x , x) (λ _ → refl) (λ _ → %s)
+|}
+          carrier carrier carrier projection proof
+      in
+      accepts ~bare:true (source "fst");
+      accepts ~bare:true (source "snd");
+      rejects ~bare:true (source ~carrier:"Bool" "fst") "!=<";
+      rejects ~bare:true (source ~carrier:"Opaque" "fst") "!=<";
+      rejects ~bare:true (source ~proof:"_" "fst") "unsolved metavariable");
   it "should learn a hidden lambda domain from the application result"
     (fun () ->
       let source ?(unit = "record Unit : Set where\n  constructor star")

@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Checking singleton inverse laws](history/2026_12_14_singleton_laws/README.md) brought agda-categories to 458 of 502 files.
+
 [Dependent pair transport](history/2026_12_14_pair_lines/README.md) cut Hexagon's native instruction count by 47%. Pentagon still reaches the step limit.
 
 [Universe line closure](history/2026_12_14_universe_lines/README.md) let the checker finish all 33 definitions in the Cubical smash product hexagon.

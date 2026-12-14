@@ -1332,12 +1332,33 @@ let check_application ~check ~apply e ctx token term type_
             Session.fail e token
               "constructor conflicts with the expected result")
   in
-  let rec mark_delayed (operands @ local) =
+  (* When a preceding map still has a placeholder, checking its inverse
+     law eagerly can postpone the equation between the two endpoints
+     without their common type. At a singleton record that loses eta
+     for the projected fields. Let the map settle before the lambda. *)
+  let singleton_lambda = function
+    | Waiting
+        ( { Operators.arg_tree = Mixfix.Leaf atom; arg_checker = None; _ },
+          domain,
+          false,
+          false )
+      when written_function atom -> (
+        match Core.force e.core domain with
+        | Core.VPi ({ Core.visibility = Core.Explicit; _ }, input, _) ->
+            Core.eta_unit_type e.core ctx.level input
+        | _ -> false)
+    | _ -> false
+  in
+  let rec mark_delayed constrained (operands @ local) =
     match operands with
     | End -> ()
     | Prepared entry ->
-        entry.delayed <- waits entry.operand;
-        mark_delayed entry.rest
+        entry.delayed <-
+          waits entry.operand || (constrained && singleton_lambda entry.operand);
+        let constrained =
+          match entry.operand with Constrained _ -> true | _ -> constrained
+        in
+        mark_delayed constrained entry.rest
   in
   let rec check_eager (operands @ local) =
     match operands with
@@ -1348,7 +1369,7 @@ let check_application ~check ~apply e ctx token term type_
   in
   let prepare operands = exclave_
     let prepared = prepare_operands operands End in
-    mark_delayed prepared;
+    mark_delayed false prepared;
     check_eager prepared;
     prepared
   in
