@@ -161,7 +161,10 @@ Agda + html⟦ ⟧  → lossless CST → scope and elaboration (checked arena)
 
 The first milestones run this pipeline by interpretation: the checked view
 is executed by the erased IR's JavaScript, and a small host applies the
-resulting DOM patches. Each later step replaces interpretation with
+resulting DOM patches. The
+[signal counter](../../apps/website/agda_demo/signal_counter.agda) does this
+with `ag2o-ui` today: Agda returns the patch of each batch's sweep and the host
+updates one text node per click. Each later step replaces interpretation with
 generated code, one IR at a time, and is measured.
 
 ## HMR and the test runner (sketches)
