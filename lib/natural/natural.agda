@@ -20,7 +20,7 @@ open import proof_prelude
         ; if_then_else_; if-true; if-false; decide; _≤_; z≤n; s≤s; _<_
         ; ≤-refl; ≤-trans; ≤-step; ≤-<-absurd; compare; +-identityʳ; +-suc
         ; +-assoc; +-comm; ≤-+ʳ; +-monoʳ; +-monoˡ; +-cancelˡ; *-zeroʳ; *-suc
-        ; *-distribˡ-+; *-monoʳ; length )
+        ; *-distribˡ-+; *-distribʳ-+; *-assoc; *-comm; *-monoʳ; length )
 
 decode : List ℕ → ℕ
 decode [] = 0
@@ -468,6 +468,193 @@ module Base (b : ℕ) where
       (canonical-published B _
         (add-loop-digits (suc (max (length xs) (length ys))) 0 xs ys))
 
+  ----------------------------------------------------------------------
+  -- mul: schoolbook rows with a carry below the base
+
+  *-monoˡ : ∀ {m n} c → m ≤ n → m * c ≤ n * c
+  *-monoˡ {m} {n} c le =
+    ≤-trans (≡-≤ (*-comm m c)) (≤-trans (*-monoʳ c le) (≡-≤ (*-comm c n)))
+
+  *-mono : ∀ {a b c d} → a ≤ b → c ≤ d → a * c ≤ b * d
+  *-mono {a} {b} {c} {d} ab cd = ≤-trans (*-monoˡ c ab) (*-monoʳ b cd)
+
+  -- (k - 1) + (k - 1)² + (k - 1) = k² - 1.
+  square : ∀ m → suc (m + m * m + m) ≡ suc m * suc m
+  square m = cong suc (trans (+-comm (m + m * m) m)
+    (cong (m +_) (sym (*-suc m m))))
+
+  -- One row writes a digit, a product of digits, and a carry below the
+  -- base, so the next carry stays below the base.
+  row-carry : ∀ a f y c → a < k → f < k → y < k → c < k →
+    high (a + f * y + c) < k
+  row-carry a f y c (s≤s a≤) (s≤s f≤) (s≤s y≤) (s≤s c≤) =
+    s≤s (high-below (a + f * y + c) (suc b)
+      (≤-trans (s≤s (+-mono (+-mono a≤ (*-mono f≤ y≤)) c≤))
+        (≡-≤ (square (suc b)))))
+    where
+    +-mono : ∀ {p q r s} → p ≤ q → r ≤ s → p + r ≤ q + s
+    +-mono {p} {q} {r} {s} pq rs = ≤-trans (+-monoˡ r pq) (+-monoʳ q rs)
+
+  -- Row i of `mul`: for each digit of y from the least significant, add
+  -- the window digit, factor · digit and the carry; the position after the
+  -- window, which no earlier row has reached, gets the final carry.
+  row : ℕ → ℕ → List ℕ → List ℕ → List ℕ
+  row f c ws [] = c ∷ []
+  row f c ws (y ∷ ys) =
+    low (head0 ws + f * y + c) ∷ row f (high (head0 ws + f * y + c)) (tail0 ws) ys
+
+  row-length : ∀ f c ws ys → length (row f c ws ys) ≡ suc (length ys)
+  row-length f c ws [] = refl
+  row-length f c ws (y ∷ ys) = cong suc (row-length f _ (tail0 ws) ys)
+
+  row-digits : ∀ f c ws ys → f < k → c < k → Digits ws → Digits ys →
+    Digits (row f c ws ys)
+  row-digits f c ws [] f< c< dw dy = c< ∷ []
+  row-digits f c ws (y ∷ ys) f< c< dw (y< ∷ dy) =
+    low-bound (head0 ws + f * y + c) ∷ row-digits f _ (tail0 ws) ys f<
+      (row-carry (head0 ws) f y c (head-digit dw) f< y< c<) (tail-digits dw) dy
+
+  f-k : ∀ f v → f * (k * v) ≡ k * (f * v)
+  f-k f v = trans (sym (*-assoc f k v))
+    (trans (cong (_* v) (*-comm f k)) (*-assoc k f v))
+
+  window-empty : ∀ {ws} → length ws ≤ 0 → value ws ≡ 0
+  window-empty {[]} z≤n = refl
+
+  -- A row adds factor · y to its window.
+  row-value : ∀ f c ws ys → f < k → c < k → Digits ws → Digits ys →
+    length ws ≤ length ys → value (row f c ws ys) ≡ c + value ws + f * value ys
+  row-value f c ws [] f< c< dw dy le =
+    trans (cong (c +_) (*-zeroʳ k))
+      (sym (trans (cong (λ w → c + w + f * 0) (window-empty le))
+        (trans (cong (λ p → c + 0 + p) (*-zeroʳ f)) (+-identityʳ (c + 0)))))
+  row-value f c ws (y ∷ ys) f< c< dw (y< ∷ dy) le =
+    trans (cong (λ r → low v + k * r)
+      (row-value f (high v) (tail0 ws) ys f<
+        (row-carry (head0 ws) f y c (head-digit dw) f< y< c<)
+        (tail-digits dw) dy (shorter ws le)))
+      (trans (cong (low v +_) (trans (*-distribˡ-+ k (high v + value (tail0 ws)) (f * value ys))
+        (cong (_+ k * (f * value ys)) (*-distribˡ-+ k (high v) (value (tail0 ws))))))
+        (trans (sym (+-assoc (low v) (k * high v + k * value (tail0 ws)) (k * (f * value ys))))
+          (trans (cong (_+ k * (f * value ys)) (sym (+-assoc (low v) (k * high v) (k * value (tail0 ws)))))
+            (trans (cong (λ w → w + k * value (tail0 ws) + k * (f * value ys)) (sym (low-high v)))
+              (trans (+-assoc v (k * value (tail0 ws)) (k * (f * value ys)))
+                (trans (rearrange (head0 ws) (f * y) c (k * value (tail0 ws)) (k * (f * value ys)))
+                  (cong₂ (λ p q → c + p + q) (sym (value-head ws))
+                    (trans (cong (f * y +_) (sym (f-k f (value ys))))
+                      (sym (*-distribˡ-+ f y (k * value ys)))))))))))
+    where
+    v = head0 ws + f * y + c
+    shorter : ∀ ws → length ws ≤ suc (length ys) → length (tail0 ws) ≤ length ys
+    shorter [] le = z≤n
+    shorter (w ∷ ws) (s≤s le) = le
+
+  -- The rows from the least significant digit of x: the row's lowest
+  -- position is final, and the rest becomes the next row's window.
+  mul-loop : List ℕ → List ℕ → List ℕ → List ℕ
+  mul-loop [] ys ws = ws
+  mul-loop (x ∷ xs) ys ws =
+    head0 (row x 0 ws ys) ∷ mul-loop xs ys (tail0 (row x 0 ws ys))
+
+  zeros : ℕ → List ℕ
+  zeros zero = []
+  zeros (suc n) = 0 ∷ zeros n
+
+  zeros-value : ∀ n → value (zeros n) ≡ 0
+  zeros-value zero = refl
+  zeros-value (suc n) = trans (cong (k *_) (zeros-value n)) (*-zeroʳ k)
+
+  zeros-digits : ∀ n → Digits (zeros n)
+  zeros-digits zero = []
+  zeros-digits (suc n) = s≤s z≤n ∷ zeros-digits n
+
+  zeros-length : ∀ n → length (zeros n) ≡ n
+  zeros-length zero = refl
+  zeros-length (suc n) = cong suc (zeros-length n)
+
+  row-split : ∀ f ws ys → value (row f 0 ws ys) ≡
+    head0 (row f 0 ws ys) + k * value (tail0 (row f 0 ws ys))
+  row-split f ws [] = refl
+  row-split f ws (y ∷ ys) = refl
+
+  tail-row-length : ∀ f ws ys → length (tail0 (row f 0 ws ys)) ≡ length ys
+  tail-row-length f ws [] = refl
+  tail-row-length f ws (y ∷ ys) = row-length f _ (tail0 ws) ys
+
+  mul-loop-digits : ∀ xs ys ws → Digits xs → Digits ys → Digits ws →
+    Digits (mul-loop xs ys ws)
+  mul-loop-digits [] ys ws dx dy dw = dw
+  mul-loop-digits (x ∷ xs) ys ws (x< ∷ dx) dy dw =
+    head-digit (row-digits x 0 ws ys x< (s≤s z≤n) dw dy) ∷
+    mul-loop-digits xs ys _ dx dy (tail-digits (row-digits x 0 ws ys x< (s≤s z≤n) dw dy))
+
+  -- The rows are exact: they add x · y to the window.
+  mul-loop-value : ∀ xs ys ws → Digits xs → Digits ys → Digits ws →
+    length ws ≡ length ys → value (mul-loop xs ys ws) ≡ value ws + value xs * value ys
+  mul-loop-value [] ys ws dx dy dw le = sym (+-identityʳ (value ws))
+  mul-loop-value (x ∷ xs) ys ws (x< ∷ dx) dy dw le =
+    trans (cong (λ r → head0 (row x 0 ws ys) + k * r)
+      (mul-loop-value xs ys (tail0 (row x 0 ws ys)) dx dy
+        (tail-digits (row-digits x 0 ws ys x< (s≤s z≤n) dw dy)) (tail-row-length x ws ys)))
+      (trans (cong (head0 (row x 0 ws ys) +_)
+          (*-distribˡ-+ k (value (tail0 (row x 0 ws ys))) (value xs * value ys)))
+        (trans (sym (+-assoc (head0 (row x 0 ws ys)) (k * value (tail0 (row x 0 ws ys)))
+            (k * (value xs * value ys))))
+          (trans (cong (_+ k * (value xs * value ys))
+              (trans (sym (row-split x ws ys))
+                (row-value x 0 ws ys x< (s≤s z≤n) dw dy (≡-≤ le))))
+            (trans (+-assoc (value ws) (x * value ys) (k * (value xs * value ys)))
+              (cong (value ws +_)
+                (trans (cong (x * value ys +_) (sym (*-assoc k (value xs) (value ys))))
+                  (sym (*-distribʳ-+ x (k * value xs) (value ys)))))))))
+
+  pow-+ : ∀ m n → pow (m + n) ≡ pow m * pow n
+  pow-+ zero n = sym (+-identityʳ (pow n))
+  pow-+ (suc m) n = trans (cong (k *_) (pow-+ m n)) (sym (*-assoc k (pow m) (pow n)))
+
+  pow-positive : ∀ n → 1 ≤ pow n
+  pow-positive n = pow-mono {zero} {n} z≤n
+
+  -- `mul` answers zero for an empty factor, refuses early when
+  -- lx + ly - 1 > B, and otherwise runs the rows and publishes the
+  -- canonical result. The early refusal loses nothing: x has at least
+  -- k^(lx - 1) and y at least k^(ly - 1), so their product needs more than
+  -- B digits.
+  mul : ℕ → List ℕ → List ℕ → Maybe (List ℕ)
+  mul B [] ys = just []
+  mul B (x ∷ xs) [] = just []
+  mul B (x ∷ xs) (y ∷ ys) =
+    if B <ᵇ (length xs + suc (length ys)) then nothing
+    else canonical B (mul-loop (x ∷ xs) (y ∷ ys) (zeros (suc (length ys))))
+
+  mul-published : ∀ B xs ys → Canonical xs → Canonical ys → Digits xs → Digits ys →
+    Published B (value xs * value ys) (mul B xs ys)
+  mul-published B [] ys cx cy dx dy =
+    exact [] nil [] refl (pow-positive B)
+  mul-published B (x ∷ xs) [] cx cy dx dy =
+    exact [] nil [] (sym (*-zeroʳ (value (x ∷ xs)))) (≤-trans (≡-≤ (cong suc (*-zeroʳ (value (x ∷ xs))))) (pow-positive B))
+  mul-published B (x ∷ xs) (y ∷ ys) cx cy dx dy =
+    decide (B <ᵇ (length xs + suc (length ys)))
+      (λ early → subst-mul (if-true early)
+        (beyond (≤-trans (pow-mono (shrink (<ᵇ-true _ _ early)))
+          (≤-trans (≡-≤ (pow-+ (length xs) (length ys)))
+            (*-mono (value-above cx) (value-above cy))))))
+      (λ within → subst-mul (if-false within)
+        (retarget (trans (mul-loop-value (x ∷ xs) (y ∷ ys) (zeros (suc (length ys))) dx dy
+              (zeros-digits (suc (length ys))) (zeros-length (suc (length ys))))
+            (cong (_+ value (x ∷ xs) * value (y ∷ ys)) (zeros-value (suc (length ys)))))
+          (canonical-published B _ (mul-loop-digits (x ∷ xs) (y ∷ ys) (zeros (suc (length ys))) dx dy
+            (zeros-digits (suc (length ys)))))))
+    where
+    subst-mul : ∀ {r s} → r ≡ s → Published B (value (x ∷ xs) * value (y ∷ ys)) s →
+      Published B (value (x ∷ xs) * value (y ∷ ys)) r
+    subst-mul refl p = p
+    shrink : B < length xs + suc (length ys) → B ≤ length xs + length ys
+    shrink lt = ≤-pred (≤-trans lt (≡-≤ (+-suc (length xs) (length ys))))
+      where
+      ≤-pred : ∀ {m n} → suc m ≤ suc n → m ≤ n
+      ≤-pred (s≤s le) = le
+
 ------------------------------------------------------------------------
 -- Bytes
 
@@ -488,3 +675,8 @@ carry-into-byte = refl
 
 carry-past-bound : Bytes.add 1 (255 ∷ []) (1 ∷ []) ≡ nothing
 carry-past-bound = refl
+
+-- A product that carries into a second byte: 16 · 16 = 256. The digit
+-- split counts up to its argument, so the examples stay small.
+product-carries : Bytes.mul max-bytes (16 ∷ []) (16 ∷ []) ≡ just (0 ∷ 1 ∷ [])
+product-carries = refl

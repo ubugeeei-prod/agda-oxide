@@ -124,6 +124,32 @@ let () =
       let top = Option.get (hex (String.make (2 * Natural.max_bytes) 'f')) in
       let below = Natural.sub top (Natural.of_int 1) in
       Test.assert_eq ~expected:(Some top) (Natural.add below (Natural.of_int 1)));
+  it "should multiply with full carries and refuse early only past the bound"
+    (fun () ->
+      (* natural.agda proves Base.mul-loop-value and Base.mul-published: the
+         rows are exact, and refusing when lx + ly - 1 > max_bytes loses no
+         product that fits. *)
+      let hex = Natural.of_digits ~radix:16 in
+      let get = Option.get in
+      for bytes = 1 to 30 do
+        (* (256^n - 1)^2 + 2 (256^n - 1) + 1 = 256^(2n). *)
+        let top = get (hex (String.make (2 * bytes) 'f')) in
+        let square = get (Natural.mul top top) in
+        Test.assert_eq
+          ~expected:(hex ("1" ^ String.make (4 * bytes) '0'))
+          (Natural.add
+             (get (Natural.add square top))
+             (get (Natural.add top (Natural.of_int 1))))
+      done;
+      let power bytes = get (hex ("1" ^ String.make (2 * (bytes - 1)) '0')) in
+      (* Factors of lx and ly bytes whose product has exactly
+         lx + ly - 1 = max_bytes bytes. *)
+      let lx = Natural.max_bytes / 2 in
+      let ly = Natural.max_bytes + 1 - lx in
+      Test.assert_eq
+        ~expected:(Some (power Natural.max_bytes))
+        (Natural.mul (power lx) (power ly));
+      Test.assert_eq ~expected:None (Natural.mul (power lx) (power (ly + 1))));
   it "should refuse results past the bound" (fun () ->
       let top =
         Option.get
