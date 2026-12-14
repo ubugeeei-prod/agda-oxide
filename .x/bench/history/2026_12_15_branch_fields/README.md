@@ -9,6 +9,26 @@ and the four Ag2O modes agree on the positive case and five negative
 controls. The controls change either payload, change the computation
 law's result, omit a clause or reverse the order of two fields.
 
+## Additional projects
+
+The [previous 3,077 files](../2026_12_14_pattern_binders/current.txt)
+and [six new files](additions.txt) give [3,083 distinct paths](current.txt)
+across 47 projects, at least 32.71% of 9,424. The agda-unimath count
+is 1,897 of 3,071. None of these six files depends on Cubical.
+The counts are 3,030 with v0.9, 3,033 with 2d159b4d and 3,081 with
+f92da774. The union counts each path once.
+
+All 13 files from the [original survey](../2026_12_14_map_domains/README.md#reproduce-the-source-checks)
+now pass [individual checks](direct.tsv) at `7c868855` with 254
+definitions. The six additions account for 75 definitions. The same
+sources passed the upstream Agda double check in that survey.
+For each path in the table run the following from the repository root.
+
+```sh
+/usr/bin/time -lp ag2o check --eval-mode reference --jobs 1 \
+  --diagnostics compact --include .x/fixtures/git/agda_unimath/src "$FILE"
+```
+
 ## Shared workloads
 
 Build both CLIs with OxCaml 5.4.0+ox on Apple M2 Max. Start

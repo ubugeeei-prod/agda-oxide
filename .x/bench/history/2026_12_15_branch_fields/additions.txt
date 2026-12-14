@@ -1,0 +1,6 @@
+.x/fixtures/git/agda_unimath/src/foundation/dependent-binomial-theorem.lagda.md
+.x/fixtures/git/agda_unimath/src/species/cauchy-exponentials-species-of-types-in-subuniverses.lagda.md
+.x/fixtures/git/agda_unimath/src/species/cauchy-exponentials-species-of-types.lagda.md
+.x/fixtures/git/agda_unimath/src/species/dirichlet-exponentials-species-of-types.lagda.md
+.x/fixtures/git/agda_unimath/src/species/exponentials-cauchy-series-of-types-in-subuniverses.lagda.md
+.x/fixtures/git/agda_unimath/src/species/exponentials-cauchy-series-of-types.lagda.md

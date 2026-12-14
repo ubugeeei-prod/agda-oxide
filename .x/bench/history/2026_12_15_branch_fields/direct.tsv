@@ -1,0 +1,14 @@
+path	mode	definitions	seconds	maximum_rss_bytes	instructions
+.x/fixtures/git/agda_unimath/src/foundation/coproduct-decompositions.lagda.md	reference	55	8.88	961134592	67813619133
+.x/fixtures/git/agda_unimath/src/foundation/arithmetic-law-coproduct-and-sigma-decompositions.lagda.md	reference	31	9.94	1008631808	76168954923
+.x/fixtures/git/agda_unimath/src/foundation/dependent-binomial-theorem.lagda.md	reference	21	15.62	1034141696	70423617055
+.x/fixtures/git/agda_unimath/src/species/dirichlet-exponentials-species-of-types.lagda.md	reference	10	45.16	1342308352	297434013916
+.x/fixtures/git/agda_unimath/src/species/cauchy-exponentials-species-of-types.lagda.md	reference	11	57.70	2023866368	394790707241
+.x/fixtures/git/agda_unimath/src/species/exponentials-cauchy-series-of-types.lagda.md	reference	3	57.74	2021244928	396569978705
+.x/fixtures/git/agda_unimath/src/species/cauchy-exponentials-species-of-types-in-subuniverses.lagda.md	reference	27	52.16	2011709440	396383149921
+.x/fixtures/git/agda_unimath/src/foundation/arithmetic-law-product-and-pi-decompositions.lagda.md	reference	29	8.98	1007960064	69115182513
+.x/fixtures/git/agda_unimath/src/species/cauchy-products-species-of-types.lagda.md	reference	1	10.77	664600576	68306793076
+.x/fixtures/git/agda_unimath/src/species/products-cauchy-series-species-of-types.lagda.md	reference	20	8.79	687308800	68180742554
+.x/fixtures/git/agda_unimath/src/species/cauchy-products-species-of-types-in-subuniverses.lagda.md	reference	40	8.84	901677056	68682012352
+.x/fixtures/git/agda_unimath/src/species/products-cauchy-series-species-of-types-in-subuniverses.lagda.md	reference	3	7.06	686456832	68444110510
+.x/fixtures/git/agda_unimath/src/species/exponentials-cauchy-series-of-types-in-subuniverses.lagda.md	reference	3	47.14	2024472576	397916503925
