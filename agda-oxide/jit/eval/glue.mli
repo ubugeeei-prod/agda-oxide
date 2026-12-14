@@ -44,5 +44,10 @@ val observe :
     this witness a hit requires at least the original depth headroom. No failed
     opening installs a plan. *)
 
+val endpoint_plans : t -> int
+(** Number of resident observations with a specialized fibre proof. An applied
+    record may also skip the left endpoint projections and transport dispatch.
+    Individual calls still check depth and fuel. *)
+
 val max_slots : int
 val max_nodes : int

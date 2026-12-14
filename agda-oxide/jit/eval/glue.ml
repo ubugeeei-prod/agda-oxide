@@ -9,6 +9,21 @@ type requirement =
 
 type bindings = Slots of int list | Spine of int
 
+(* Every retained operand is already guarded by the opening, either in a
+   source slot or in the observed path spine. Never retain a moved value. *)
+type record_transport = {
+  field : int;
+  forward : Term.operand;
+  level_cell : Term.operand;
+  type_cell : Term.operand;
+  centre : Glue_centre.t;
+}
+
+type endpoints =
+  | Ordinary
+  | Centre of Glue_centre.t
+  | Record of record_transport
+
 type plan = {
   scope : Term.evaluation_scope;
   solved : int;
@@ -25,6 +40,7 @@ type plan = {
   body : Term.term;
   required : requirement list;
   kit : Term.glue_names;
+  endpoints : endpoints;
   left : Term.term;
   right : Term.term;
   arguments : bindings;
@@ -44,6 +60,13 @@ let clear t =
   t.direct <- Null;
   t.last <- Null;
   t.previous <- Null
+
+let endpoint_plans t =
+  let count = function
+    | This { endpoints = Centre _ | Record _; _ } -> 1
+    | _ -> 0
+  in
+  count t.direct + count t.last + count t.previous
 
 let max_slots = 16
 let max_nodes = 48
@@ -255,6 +278,43 @@ let endpoints st size face =
       (point x && negative y) || (point y && negative x)
   | _ -> false
 
+(* The left branch builds a pair of variables. Its second component
+   supplies the checked forward projection. Both projections must be
+   immediate. A constant line at an applied record then leaves transport
+   neutral, without opening the family or reading the record cache. *)
+let endpoints_plan (st : Term.t) (names : Term.kan_names) field inputs
+    level_cell type_cell left right =
+  match Glue_centre.prepare st inputs right with
+  | Null -> Ordinary
+  | This centre -> (
+      let arity = List.length inputs + 2 in
+      let zero = names.endpoints.zero in
+      match left with
+      | Term.App (Term.App (Term.Con id, Term.Var other), Term.Var i)
+        when id >= 0 && id < st.global_count && id <> st.nat_zero
+             && id <> st.nat_suc && other >= 0 && other < arity && i >= 2
+             && i < arity
+             && (field = 0 || field = 1)
+             && zero >= 0 && zero < st.global_count
+             && st.globals.(zero).definition = Term.Primitive Term.Interval_zero
+        -> (
+          match
+            (st.globals.(id).definition, Eval.read_cell st inputs (i - 2))
+          with
+          | Term.Constructor { fields = 2; _ }, Term.VCon (_, [ snd; fst ])
+            when Eval.applied_record_family st
+                   (Eval.constant_line (Eval.force_operand st type_cell)) ->
+              Record
+                {
+                  field;
+                  forward = (if field = 0 then fst else snd);
+                  level_cell;
+                  type_cell;
+                  centre;
+                }
+          | _ -> Centre centre)
+      | _ -> Centre centre)
+
 let prepare st id names size family source cost depth_limit line =
   if id < 0 || id >= st.Term.global_count then raise Exit;
   let primitive = st.globals.(id).definition in
@@ -282,7 +342,7 @@ let prepare st id names size family source cost depth_limit line =
         when other = names && endpoints st size (Eval.force_operand st face)
         -> (
           match Eval.glue_image_field st kit.equiv_fun with
-          | Term.Field_call _ -> (
+          | Term.Field_call f -> (
               let equiv = Eval.force_operand st equiv in
               match Eval.glue_branches st names size family kit.snd equiv with
               | #(This left, This right, inputs)
@@ -305,6 +365,8 @@ let prepare st id names size family source cost depth_limit line =
                     body = source.body;
                     required;
                     kit;
+                    endpoints =
+                      endpoints_plan st names f.field inputs la a left right;
                     left;
                     right;
                     arguments;
@@ -356,34 +418,69 @@ let observe ?peak_depth t st ~transport ~names ~size ~family ~(stable @ local) =
   in
   #(installed, line)
 
-(* Rebuild only the selected bindings. Each occurrence owns a fresh list,
-   constant closures, endpoints and application spines. A failure after the
-   charge belongs to this call and must never restart the opening. *)
+let inputs p st env =
+  match p.arguments with
+  | Slots args -> List.map (Term.lookup env) args
+  | Spine slot -> (
+      match Eval.read_cell st env slot with
+      | Term.VDef (_, spine) ->
+          List.map (function Term.EApp a -> a | _ -> assert false) spine
+      | _ -> assert false)
+
+let finish st p inputs moved erased =
+  let one = Term.VDef (p.names.endpoints.one, []) in
+  let right = Eval.glue_select st p.kit.snd inputs p.right one erased in
+  Eval.glue_centre st p.kit moved right
+
+(* Rebuild both constant lines and the neutral application with fresh
+   spines. The current base can block, fail or be arbitrarily expensive. *)
+let fused st p env base zero e =
+  (* Selection ticks once. [glue_forward] and its field call each tick
+     once. Leave only the forward call's frame live across application. *)
+  Term.charge st 3;
+  Term.enter st;
+  let image = Eval.apply st (Eval.force_operand st e.forward) base in
+  st.depth <- st.depth - 1;
+  Term.tick st;
+  let levels = Eval.constant_line (Eval.force_operand st e.level_cell) in
+  let types = Eval.constant_line (Eval.force_operand st e.type_cell) in
+  let app operand_raw = Term.EApp { Term.operand_raw } in
+  let moved =
+    Term.VDef (p.id, [ app image; app zero; app types; app levels ])
+  in
+  if st.fuel < e.centre.ticks then
+    finish st p (inputs p st env) moved (Term.VDef (Term.erased, []))
+  else (
+    Term.charge st e.centre.ticks;
+    moved)
+
+(* After the opening charge never restart the opening. After applying the
+   forward map an insufficient budget resumes just the right endpoint. *)
 let resume st p env base field projection =
-  let kit = p.kit in
   Term.charge st p.cost;
   Term.enter st;
   let zero = Term.VDef (p.names.endpoints.zero, []) in
-  let one = Term.VDef (p.names.endpoints.one, []) in
-  let erased = Term.VDef (Term.erased, []) in
-  let inputs =
-    match p.arguments with
-    | Slots args -> List.map (Term.lookup env) args
-    | Spine slot -> (
-        match Eval.read_cell st env slot with
-        | Term.VDef (_, spine) ->
-            List.map (function Term.EApp a -> a | _ -> assert false) spine
-        | _ -> assert false)
+  let result =
+    match p.endpoints with
+    | Record e
+      when e.field = field && st.fuel >= 3
+           && st.max_depth - st.depth >= max 2 e.centre.entries ->
+        fused st p env base zero e
+    | _ -> (
+        let args = inputs p st env in
+        let erased = Term.VDef (Term.erased, []) in
+        let levels = Eval.constant_line (Eval.read_cell st args p.level) in
+        let types = Eval.constant_line (Eval.read_cell st args p.type_) in
+        let left = Eval.glue_select st p.kit.snd args p.left zero erased in
+        let image = Eval.glue_forward st field projection base left in
+        let moved = Eval.apply_global st p.id [ levels; types; zero; image ] in
+        match p.endpoints with
+        | Centre c
+          when st.fuel >= c.ticks && st.max_depth - st.depth >= c.entries ->
+            Term.charge st c.ticks;
+            moved
+        | _ -> finish st p args moved erased)
   in
-  let read = Eval.read_cell st inputs in
-  let select body point =
-    Eval.glue_select st kit.snd inputs body point erased
-  in
-  let levels = Eval.constant_line (read p.level) in
-  let types = Eval.constant_line (read p.type_) in
-  let image = Eval.glue_forward st field projection base (select p.left zero) in
-  let moved = Eval.apply_global st p.id [ levels; types; zero; image ] in
-  let result = Eval.glue_centre st kit moved (select p.right one) in
   st.depth <- st.depth - 1;
   result
 

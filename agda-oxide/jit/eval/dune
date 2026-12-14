@@ -7,11 +7,12 @@
   admission
   demand
   glue
+  glue_centre
   score
   schedule
   rigid_maximum
   rigid_level)
- (private_modules score schedule)
+ (private_modules score schedule glue_centre)
  (libraries agx-semantics.eval agx-semantics.term)
  (ocamlopt_flags
   (:standard -O3 -zero-alloc-check all -alert @unsafe_multidomain)))
@@ -68,9 +69,9 @@
  (modules demand_test)
  (libraries agx-jit.eval agx-test))
 
-(test
- (name glue_test)
- (modules glue_test)
+(tests
+ (names glue_test glue_centre_test)
+ (modules glue_fixture_test glue_test glue_centre_test)
  (libraries agx-jit.eval agx-semantics.eval agx-semantics.term agx-test))
 
 (test
@@ -106,6 +107,7 @@
   admission.agda
   demand.agda
   glue.agda
+  glue_centre.agda
   score.agda
   schedule.agda
   rigid_maximum.agda
