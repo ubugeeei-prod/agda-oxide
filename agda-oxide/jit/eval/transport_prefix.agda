@@ -58,3 +58,35 @@ preserves-prefix inspect old .old refl work r seen eq keep remaining k
   charged : ∀ (w n : Nat) (f : Nat → Outcome) → spend w (w + n) f ≡ f n
   charged zero n f = refl
   charged (suc w) n f = charged w n f
+
+-- Count the short ordinary comparisons still needed before the next
+-- candidate may start observation. No operand or read is saved here.
+data Sample : Set where
+  short outside : Sample
+
+advance : Sample → Nat → Nat
+advance _ zero = zero
+advance short (suc n) = n
+advance outside (suc n) = 32
+
+short-run : Nat → Nat → Nat
+short-run zero remaining = remaining
+short-run (suc n) remaining = short-run n (advance short remaining)
+
+-- An uninterrupted run consumes exactly its own length. A nonzero
+-- remainder still requires ordinary evaluation, even on the last sample.
+countdown : ∀ (n rest : Nat) → short-run n (n + rest) ≡ rest
+countdown zero rest = refl
+countdown (suc n) rest = countdown n rest
+
+restart : ∀ (n : Nat) → short-run 32 (advance outside (suc n)) ≡ zero
+restart n = countdown 32 zero
+
+-- Observation can still select the ordinary continuation on any miss.
+dispatch : Nat → Outcome → Outcome → Outcome
+dispatch zero ordinary observe = observe
+dispatch (suc _) ordinary observe = ordinary
+
+still-cold : ∀ (n rest : Nat) (ordinary observe : Outcome) →
+  dispatch (short-run n (n + suc rest)) ordinary observe ≡ ordinary
+still-cold n rest ordinary observe rewrite countdown n (suc rest) = refl

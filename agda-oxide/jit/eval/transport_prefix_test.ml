@@ -23,6 +23,32 @@ let observe st () =
 
 let () =
   describe "EvalJIT transport prefix inspections" @@ fun it ->
+  it "should start observing only after a full run of short comparisons"
+    (fun () ->
+      let module W = Prefix.Warmup in
+      let n = ref W.cold in
+      assert_eq ~expected:32 W.required;
+      for i = 1 to W.required do
+        assert_eq ~expected:false (W.ready !n);
+        let ticks = if i mod 2 = 0 then Prefix.max_ticks else 1 in
+        n := W.completed !n ~ticks
+      done;
+      assert_eq ~expected:true (W.ready !n);
+      List.iter
+        (fun ticks -> assert_eq ~expected:!n (W.completed !n ~ticks))
+        [ min_int; 0; 1; Prefix.max_ticks; max_int ];
+      assert_eq ~expected:false (W.ready W.cold));
+  it "should restart a cold run after a comparison outside the tick bound"
+    (fun () ->
+      let module W = Prefix.Warmup in
+      let n = ref W.cold in
+      for _ = 1 to W.required - 1 do
+        n := W.completed !n ~ticks:3
+      done;
+      assert_eq ~expected:true (W.ready (W.completed !n ~ticks:1));
+      List.iter
+        (fun ticks -> assert_eq ~expected:W.cold (W.completed !n ~ticks))
+        [ min_int; -1; 0; Prefix.max_ticks + 1; max_int ]);
   it "should skip a completed prefix and still reject a changed base" (fun () ->
       let st = Term.create ~eval_mode:Term.Native () in
       Eval.with_record_lines st (fun () ->
@@ -209,17 +235,35 @@ let () =
           st.solved <- st.solved + 1;
           st.scope.opening_at <- st.solved;
           miss ()));
-  it "should bound resident versions and isolate new inspections" (fun () ->
+  it "should isolate rotations by family shape and binder level parity"
+    (fun () ->
       let st = Term.create ~eval_mode:Term.Native () in
       Eval.with_record_lines st (fun () ->
           let t = Prefix.create st in
-          for i = 2 to Prefix.capacity + 2 do
-            assert_eq ~expected:false (run t st ~level:i (observe st))
+          let application =
+            Term.VLam (binder, { body = Term.App (body, body); env = [] })
+          in
+          let read level left_family right_family =
+            run t st ~level ~left_family ~right_family (observe st)
+          in
+          assert_eq ~expected:8 Prefix.probes;
+          assert_eq ~expected:(4 * Prefix.probes) Prefix.capacity;
+          for i = 0 to Prefix.probes - 1 do
+            List.iter
+              (fun level ->
+                assert_eq ~expected:false (read level left right);
+                assert_eq ~expected:false (read level application application))
+              [ 2 * i; (2 * i) + 1 ]
           done;
-          assert_eq ~expected:true (run t st ~level:3 (observe st));
-          assert_eq ~expected:false (run t st ~level:2 (observe st));
+          assert_eq ~expected:true (read 0 left right);
+          assert_eq ~expected:false (read (2 * Prefix.probes) left right);
+          assert_eq ~expected:true (read 2 left right);
+          assert_eq ~expected:true (read 1 left right);
+          assert_eq ~expected:true (read 0 application application);
+          assert_eq ~expected:true (read 1 application application);
+          assert_eq ~expected:false (read 0 left right);
           assert_eq ~expected:false
-            (run (Prefix.create st) st ~level:3 (observe st))));
+            (run (Prefix.create st) st ~level:1 (observe st))));
   it "should leave every other evaluator on its ordinary path" (fun () ->
       List.iter
         (fun eval_mode ->

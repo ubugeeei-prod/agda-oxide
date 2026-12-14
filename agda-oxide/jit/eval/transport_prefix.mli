@@ -6,6 +6,24 @@ type t
     carry an owner across rollback, solving, or a change of the shared replay
     flag's identity. *)
 
+(** Decide when a read-only inspection should start observing prefixes. Keep one
+    immediate counter per inspection. While cold, run the ordinary comparison of
+    levels and families without retaining any operands. A completed comparison
+    supplies its own fuel delta, excluding faces and bases. Reset to [cold] on
+    failure.
+
+    After [required] consecutive samples in [1 .. max_ticks], start a fresh
+    table on the next candidate. Readiness is sticky. It permits observation
+    only and supplies no evidence for a hit. *)
+module Warmup : sig
+  type t = private int
+
+  val cold : t
+  val ready : t -> bool [@@zero_alloc]
+  val completed : t -> ticks:int -> t [@@zero_alloc]
+  val required : int
+end
+
 val create : Term.t -> t
 
 val read :
@@ -33,4 +51,10 @@ val read :
     scope or solution state always invokes the ordinary prefix. *)
 
 val capacity : int
+(** Maximum number of versions in one inspection. *)
+
+val probes : int
+(** Maximum number of versions compared per lookup. *)
+
 val max_ticks : int
+(** Upper bound for both admission samples and completed reads. *)

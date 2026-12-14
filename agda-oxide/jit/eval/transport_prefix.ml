@@ -12,6 +12,8 @@ type version = {
   right_family : Term.value;
 }
 
+type bucket = { versions : version or_null array; mutable next : int }
+
 type t = {
   scope : Term.evaluation_scope;
   solved : int;
@@ -23,12 +25,26 @@ type t = {
   transp_proof : bool;
   level_universe : bool;
   omega_in_omega : bool;
-  versions : version or_null array;
-  mutable next : int;
+  buckets : bucket array;
 }
 
-let capacity = 4
+let probes = 8
+let level_groups = 2
+let capacity = 2 * level_groups * probes
 let max_ticks = 64
+
+module Warmup = struct
+  type t = int
+
+  let required = 32
+  let cold = 0
+  let[@inline] ready n = n = required
+
+  let[@inline] completed n ~ticks =
+    if ready n then n
+    else if ticks > 0 && ticks <= max_ticks then n + 1
+    else cold
+end
 
 let create (st : Term.t) =
   {
@@ -42,8 +58,9 @@ let create (st : Term.t) =
     transp_proof = st.transp_proof;
     level_universe = st.level_universe;
     omega_in_omega = st.omega_in_omega;
-    versions = Array.make capacity Null;
-    next = 0;
+    buckets =
+      Array.init (2 * level_groups) (fun _ ->
+          { versions = Array.make probes Null; next = 0 });
   }
 
 let eligible t (st : Term.t) =
@@ -105,14 +122,26 @@ let same_phase fuel threshold ticks active =
 
 let lambda = function Term.VLam _ -> true | _ -> false
 
+(* Variable lines and other families recur at adjacent binder levels.
+   Route them separately before comparing any environments. These two
+   bits affect eviction only. Every hit still checks the full key. *)
+let variable = function
+  | Term.VLam (_, { body = Term.Var _; _ }) -> true
+  | _ -> false
+
 let read t st ~level ~left_level ~right_level ~left_family ~right_family
     (ordinary @ local) =
   if not (lambda left_family && lambda right_family && eligible t st) then (
     ignore (ordinary () : int);
     false)
   else
+    let has_variable = variable left_family || variable right_family in
+    let group =
+      (level land (level_groups - 1) * 2) + Bool.to_int has_variable
+    in
+    let b = t.buckets.(group) in
     match
-      find t.versions (capacity - 1) level left_level right_level left_family
+      find b.versions (probes - 1) level left_level right_level left_family
         right_family
     with
     | This p
@@ -137,7 +166,7 @@ let read t st ~level ~left_level ~right_level ~left_family ~right_family
           && same_phase start threshold ticks captures
           && eligible t st
         then (
-          t.versions.(t.next) <-
+          b.versions.(b.next) <-
             This
               {
                 level;
@@ -149,5 +178,5 @@ let read t st ~level ~left_level ~right_level ~left_family ~right_family
                 left_family;
                 right_family;
               };
-          t.next <- (t.next + 1) mod capacity);
+          b.next <- (b.next + 1) mod probes);
         false

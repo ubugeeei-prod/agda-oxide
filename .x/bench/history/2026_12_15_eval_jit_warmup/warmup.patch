@@ -1,0 +1,72 @@
+diff --git a/agda-oxide/bin/eval_trial.ml b/agda-oxide/bin/eval_trial.ml
+index 40fd39f..5aa65c7 100644
+--- a/agda-oxide/bin/eval_trial.ml
++++ b/agda-oxide/bin/eval_trial.ml
+@@ -115,6 +115,9 @@ let setup () =
+       Atomic.set Eval.workload (Some { Eval.open_zero })
+   | _ -> invalid_arg "TRIAL");
+   at_exit (fun () ->
++      if count then
++        Printf.eprintf "gate %d %d\n%!"
++          (Atomic.get Unify.skipped) (Atomic.get Unify.owners);
+       if count then
+         Printf.eprintf "prefix %d %d %d %d\n%!"
+           (Atomic.get Unify.attempts) (Atomic.get Unify.reused)
+diff --git a/agda-oxide/semantics/core/unify.ml b/agda-oxide/semantics/core/unify.ml
+index b5b602d..01950c7 100644
+--- a/agda-oxide/semantics/core/unify.ml
++++ b/agda-oxide/semantics/core/unify.ml
+@@ -1660,6 +1660,8 @@ module Prefix = Eval_jit.Transport_prefix
+ let prefixes = Atomic.make false
+ let count_prefixes = Atomic.make false
+ let audit = Atomic.make false
++let owners = Atomic.make 0
++let skipped = Atomic.make 0
+ let attempts = Atomic.make 0
+ let reused = Atomic.make 0
+ let prefix_ticks = Atomic.make 0
+@@ -1685,6 +1687,7 @@ type comparison =
+       mutable after : int;
+       mutable lambdas : lambda_read option array;
+       mutable prefix : Prefix.t or_null;
++      mutable warmup : Prefix.Warmup.t;
+     }
+
+ (* Direct Glue reductions shorten repeated inspections. Admit a completed
+@@ -1692,7 +1695,8 @@ type comparison =
+    backoff independent of the admission cost. *)
+ let[@inline] inspect st @ local =
+   if st.Term.operand_capture = None && not (Eval.rewriting_active st) then
+-    exclave_ Inspect { replay = false; after = st.fuel - 4096; lambdas = [||]; prefix = Null }
++    exclave_ Inspect { replay = false; after = st.fuel - 4096; lambdas = [||];
++                       prefix = Null; warmup = Prefix.Warmup.cold }
+   else Read
+
+ let[@inline] can_solve (mode @ local) =
+@@ -2936,10 +2940,26 @@ and unify_transport st (mode @ local) level projections left right =
+                       && st.prefix_watch = Term.Idle && st.watch = Term.Idle
+                       && Atomic.get prefixes
+                       && Eval.can_reuse_opening st ->
++          if not (Prefix.Warmup.ready p.warmup) then (
++            let start = st.fuel in
++            (* Block nested prefix samples without watching depth, retaining
++               keys or changing the independent Glue observer. *)
++            st.prefix_watch <- Term.Tainted;
++            match ordinary () with
++            | () ->
++                st.prefix_watch <- Term.Idle;
++                p.warmup <- Prefix.Warmup.completed p.warmup ~ticks:(start - st.fuel);
++                if Atomic.get count_prefixes then Atomic.incr skipped
++            | exception error ->
++                st.prefix_watch <- Term.Idle;
++                p.warmup <- Prefix.Warmup.cold;
++                raise error)
++          else
+           let t =
+             match p.prefix with
+             | This t -> t
+             | Null ->
++                if Atomic.get count_prefixes then Atomic.incr owners;
+                 let t = Prefix.create st in
+                 p.prefix <- This t;
+                 t
