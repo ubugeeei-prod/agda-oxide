@@ -151,6 +151,19 @@ let () =
            "\"_build/default/.x/replay/replay_run.exe\" \"--seed\" \"7\" \
             \"--count\" \"10\"")
         "the arguments were not forwarded");
+  it "should ensure that docs plans build the site task and the checker"
+    (fun () ->
+      let result = invoke [ "--plan"; "docs" ] in
+      assert_eq ~expected:(Exec.Exited 0) result.status;
+      require
+        (contains result.stdout
+           "\"agda-oxide/bin/ag2o.exe\" \".x/docs/docs_run.exe\"")
+        "the site task and the checker are not built";
+      require
+        (contains result.stdout
+           "\"_build/default/.x/docs/docs_run.exe\" \
+            \"_build/default/agda-oxide/bin/ag2o.exe\" \"lib/agda\"")
+        "the site task does not run with the checker");
   it "should collect snapshots through native tests and forward review paths"
     (fun () ->
       let all = invoke [ "--plan"; "snap"; "test" ] in

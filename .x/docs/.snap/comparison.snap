@@ -1,0 +1,49 @@
+6 / 6 pages equal
+
+cli/index.html: equal
+  title: equal
+  description: equal
+  elements: equal (35)
+  headings: equal (4)
+  links: equal (2)
+  text words: equal (139)
+
+community/index.html: equal
+  title: equal
+  description: equal
+  elements: equal (12)
+  headings: equal (3)
+  links: equal (5)
+  text words: equal (41)
+
+compiler/index.html: equal
+  title: equal
+  description: equal
+  elements: equal (32)
+  headings: equal (4)
+  links: equal (9)
+  text words: equal (265)
+
+development/index.html: equal
+  title: equal
+  description: equal
+  elements: equal (9)
+  headings: equal (3)
+  links: equal (0)
+  text words: equal (151)
+
+index.html: equal
+  title: equal
+  description: equal
+  elements: equal (31)
+  headings: equal (3)
+  links: equal (6)
+  text words: equal (164)
+
+progress/index.html: equal
+  title: equal
+  description: equal
+  elements: equal (23)
+  headings: equal (4)
+  links: equal (2)
+  text words: equal (99)

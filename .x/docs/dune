@@ -1,0 +1,31 @@
+(data_only_dirs .snap)
+
+(executable
+ (name docs_run)
+ (modules docs_run)
+ (libraries agx-exec))
+
+(test
+ (name docs_run_test)
+ (modules docs_run_test)
+ (libraries agx-exec agx-snap agx-test)
+ (deps
+  docs_run.exe
+  .snap/comparison.snap
+  (glob_files_rec ../../lib/agda/*.agda)
+  (glob_files_rec ../../lib/agda/*.agda-lib)
+  (glob_files_rec ../../apps/docs/content/*.md)
+  ../../apps/docs/index.html
+  ../../apps/docs/cli/index.html
+  ../../apps/docs/compiler/index.html
+  ../../apps/docs/progress/index.html
+  ../../apps/docs/development/index.html
+  ../../apps/docs/community/index.html
+  (sandbox always))
+ (action
+  (run
+   %{test}
+   %{dep:docs_run.exe}
+   %{exe:../../agda-oxide/bin/ag2o.exe}
+   ../../lib/agda
+   ../../apps/docs)))

@@ -1,0 +1,4 @@
+name: ag2o-docs_site
+depend: ag2o-prelude ag2o-markdown
+include: .
+flags: --safe --without-K

@@ -11,6 +11,7 @@ layout and the checks.
 | --- | --- | --- | --- |
 | [`prelude`](prelude/prelude) | `ag2o-prelude` | | Equality, logic, Booleans, naturals, lists, `Maybe`, `Either`, decisions, characters, strings, ordering |
 | [`markdown`](markdown/README.md) | `ag2o-markdown` | `ag2o-prelude` | CommonMark and GFM parser with positions, HTML renderer with escaping proofs |
+| [`docs_site`](docs_site/README.md) | `ag2o-docs_site` | `ag2o-prelude`, `ag2o-markdown` | The documentation's page sources, built from Markdown by the site generator |
 | [`signals`](signals/README.md) | `ag2o-signals` | `ag2o-prelude` | A reactive graph after alien-signals: batches, effects, disposal, glitch freedom |
 | [`ui`](ui/README.md) | `ag2o-ui` | `ag2o-prelude`, `ag2o-signals` | Typed DOM, views without a virtual DOM, agdax, Suspense |
 | [`styles`](styles/README.md) | `ag2o-styles` | `ag2o-prelude` | Typed atomic styles after StyleX, merging and static extraction |

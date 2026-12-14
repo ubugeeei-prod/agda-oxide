@@ -121,6 +121,7 @@ let mutator = "_build/default/.x/mutate/mutate_run.exe"
 let coverage = "_build/default/.x/cover/cover_run.exe"
 let snapshots = "_build/default/.x/snap/snap_run.exe"
 let replayer = "_build/default/.x/replay/replay_run.exe"
+let documentation = "_build/default/.x/docs/docs_run.exe"
 
 let verify action arguments =
   if not !dry_run then heading "▶ Prepare verification runner";
@@ -222,10 +223,12 @@ let setup () =
 let usage =
   "Usage: x [--system] [--plan] [--output rich|compact] [--color \
    auto|always|never] \
-   <setup|build|test|check|fmt|fmt-check|oracle|feature-matrix|corpus|toolchain|bench|bench-agda|bench-lsp|profile|benchmark|dashboard|mutate|cover|snap|replay>\n\
+   <setup|build|test|check|fmt|fmt-check|oracle|feature-matrix|corpus|toolchain|bench|bench-agda|bench-lsp|profile|benchmark|dashboard|mutate|cover|snap|replay|docs>\n\
    Benchmark, profile, corpus, mutate, cover, snapshot, and replay arguments \
    are forwarded unchanged.\n\
    replay checks freshly seeded differential cases with pinned Agda.\n\
+   docs builds the documentation from Markdown with ag2o-markdown into\n\
+   _build/docs_agda and compares each page with apps/docs.\n\
    oracle accepts --features [FILTER] and --jobs N for the owned feature\n\
    cases. oracle --upstream-accepted and oracle --upstream-rejected select one \
    upstream suite. oracle --proof-controls checks only the proof controls.\n\
@@ -237,7 +240,10 @@ let usage =
    --system uses the current environment without invoking Nix."
 
 let valid = function
-  | [ ("setup" | "build" | "fmt" | "fmt-check" | "toolchain" | "dashboard") ] ->
+  | [
+      ( "setup" | "build" | "fmt" | "fmt-check" | "toolchain" | "dashboard"
+      | "docs" );
+    ] ->
       true
   | "oracle" :: _ -> true
   | ("check" | "test") :: flags ->
@@ -432,6 +438,17 @@ let dispatch = function
       (* The generators are the elaboration tests. *)
       build [ ".x/replay/replay_run.exe"; "@agda-oxide/semantics/elab/all" ];
       opam (replayer :: arguments)
+  | [ "docs" ] ->
+      build [ "--profile"; "release"; cli_target; ".x/docs/docs_run.exe" ];
+      opam
+        [
+          documentation;
+          agx;
+          "lib/agda";
+          "apps/docs/content";
+          "apps/docs";
+          "_build/docs_agda";
+        ]
   | "snap" :: "test" :: targets ->
       if not (List.for_all (String.starts_with ~prefix:"@") targets) then
         invalid_arg "x snap test: expected Dune aliases beginning with @";
