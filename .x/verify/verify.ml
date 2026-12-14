@@ -436,14 +436,17 @@ let replace_all text ~pattern ~by =
   copy 0;
   Buffer.contents buffer
 
-type oracle_selection =
+type oracle_selection = Invocation.oracle_selection =
   | All_cases
   | Features of string option
   | Upstream_accepted
   | Upstream_rejected
   | Proof_controls
 
-type oracle_scope = { selection : oracle_selection; jobs : int }
+type oracle_scope = Invocation.oracle_scope = {
+  selection : oracle_selection;
+  jobs : int;
+}
 
 let feature_timeout = 300.
 
@@ -1038,17 +1041,6 @@ let check_all ~mode progress agda =
       follow_native progress background;
       background.Native_build.base)
 
-let usage =
-  "Usage: verify \
-   <all|native|proofs|self|fixtures|oracle|naming|dependencies|io-boundaries|licenses> \
-   [--agda PATH]\n\
-   all, native, and proofs also accept [--full] [--no-cache].\n\
-   oracle also accepts [--features [FILTER]] [--jobs N]: check only the owned\n\
-   feature cases, optionally of one chapter (ch08, ch08_data_types, or\n\
-   data_types), with at most N concurrent Agda processes (default 4).\n\
-   oracle --upstream-accepted and oracle --upstream-rejected select one \
-   upstream suite. oracle --proof-controls checks only the proof controls."
-
 let record_verification ~native_log =
   let native_cases =
     Progress.count_cases
@@ -1098,73 +1090,32 @@ let record_verification ~native_log =
     (fun channel -> output_string channel (Json.render report))
 
 let print_logs () = Printf.printf "Logs  %s/\n%!" (log_directory ())
-let default_scope = { selection = All_cases; jobs = 4 }
 
-let parse_invocation () =
-  match Array.to_list Sys.argv with
-  | _ :: action :: arguments ->
-      let supports_mode = List.mem action [ "all"; "native"; "proofs" ] in
-      let oracle = action = "oracle" in
-      let rec options agda mode scope = function
-        | [] -> Some (action, agda, mode, scope)
-        | "--agda" :: path :: rest -> options path mode scope rest
-        | "--full" :: rest when supports_mode ->
-            options agda (if mode = Uncached then Uncached else Full) scope rest
-        | "--no-cache" :: rest when supports_mode ->
-            options agda Uncached scope rest
-        | "--features" :: filter :: rest
-          when oracle && not (String.starts_with ~prefix:"--" filter) ->
-            options agda mode
-              { scope with selection = Features (Some filter) }
-              rest
-        | "--features" :: rest when oracle ->
-            options agda mode { scope with selection = Features None } rest
-        | "--upstream-accepted" :: rest when oracle ->
-            options agda mode { scope with selection = Upstream_accepted } rest
-        | "--upstream-rejected" :: rest when oracle ->
-            options agda mode { scope with selection = Upstream_rejected } rest
-        | "--proof-controls" :: rest when oracle ->
-            options agda mode { scope with selection = Proof_controls } rest
-        | "--jobs" :: jobs :: rest when oracle -> (
-            match int_of_string_opt jobs with
-            | Some jobs when jobs > 0 && jobs <= 64 ->
-                options agda mode { scope with jobs } rest
-            | _ -> None)
-        | _ -> None
-      in
-      options "agda" Incremental default_scope arguments
-  | _ -> None
-
-let verification () =
-  let action, agda, mode, scope =
-    Option.value
-      ~default:("invalid", "agda", Incremental, default_scope)
-      (parse_invocation ())
-  in
+let verification ({ action; agda; mode; scope } : Invocation.t) =
   let progress = make_progress () in
   match action with
-  | "--help" | "help" ->
-      print_endline usage;
+  | Help ->
+      print_endline Invocation.usage;
       0
-  | "all" ->
+  | All ->
       let native_log = check_all ~mode progress agda in
       if mode <> Incremental then record_verification ~native_log;
       print_logs ();
       0
-  | "native" ->
+  | Native ->
       check_native progress ~mode ~format:false;
       print_logs ();
       0
-  | "proofs" ->
+  | Proofs ->
       check_proofs ~mode progress agda;
       print_logs ();
       0
-  | "self" ->
+  | Self ->
       audit ~announce:true progress "Check specifications with ag2o" (fun () ->
           ignore (run [ "dune"; "build"; "@@self" ]));
       print_logs ();
       0
-  | "check-rules" ->
+  | Check_rules ->
       let prelude =
         if Proof_stamp.has_prelude () then Some Proof_stamp.prelude else None
       in
@@ -1182,13 +1133,13 @@ let verification () =
              "(run %{exe:../.x/verify/verify.exe} import-audit %{sources})"
            (import_sources ()));
       0
-  | "feature-rules" ->
+  | Feature_rules ->
       feature_rules ();
       0
-  | "dump-rules" ->
+  | Dump_rules ->
       dump_rules ();
       0
-  | "upstream-accepted-rules" ->
+  | Upstream_accepted_rules ->
       Fixture_rules.upstream
         ~arguments:(fun warnings ->
           "\n   accept"
@@ -1200,52 +1151,52 @@ let verification () =
         (upstream_acceptances ())
       |> print_string;
       0
-  | "upstream-rejected-rules" ->
+  | Upstream_rejected_rules ->
       Fixture_rules.upstream
         ~arguments:(fun case ->
           Printf.sprintf "\n   reject %S" (Upstream_case.agx_reason case))
         (upstream_rejections ())
       |> print_string;
       0
-  | "feature-matrix" ->
+  | Feature_matrix ->
       feature_matrix ();
       0
-  | "fixtures" ->
+  | Fixtures ->
       phase progress "Check fixture revisions and notices" (fun () ->
           Printf.sprintf "%d pinned fixtures" (check_fixtures ()));
       0
-  | "oracle" ->
+  | Oracle ->
       check_oracle scope agda;
       0
-  | "naming" ->
+  | Naming ->
       audit progress "Check authored filenames" Workspace_audit.check_naming;
       0
-  | "dependencies" ->
+  | Dependencies ->
       audit progress "Check dependency boundaries"
         Workspace_audit.check_dependencies;
       0
-  | "io-boundaries" ->
+  | Io_boundaries ->
       audit progress "Check production I/O boundaries" (fun () ->
           Source_audit.check_io_boundaries (io_sources ()));
       0
-  | "licenses" ->
+  | Licenses ->
       phase progress "Check crate licenses" (fun () ->
           Printf.sprintf "%d locked packages"
             (Workspace_audit.check_licenses ()));
       0
-  | _ ->
-      prerr_endline usage;
-      2
 
 let main () =
-  match Array.to_list Sys.argv with
-  | _ :: "import-audit" :: (_ :: _ as paths) ->
+  match Invocation.parse (List.tl (Array.to_list Sys.argv)) with
+  | Some (Verify invocation) -> verification invocation
+  | Some (Import_audit paths) ->
       List.iter Source_audit.check_imports paths;
       0
-  | _ :: "io-audit" :: (_ :: _ as paths) ->
+  | Some (Io_audit paths) ->
       Source_audit.check_io_boundaries paths;
       0
-  | _ -> verification ()
+  | None ->
+      prerr_endline Invocation.usage;
+      2
 
 let () =
   let code =

@@ -12,6 +12,7 @@
   agx-dev.feature_case
   agx-dev.fixture_rules
   agx-dev.inventory
+  agx-dev.invocation
   agx-dev.manifest
   agx-dev.native_build
   agx-dev.proof_control
@@ -145,6 +146,17 @@
  (name check_rules_test)
  (modules check_rules_test)
  (libraries agx-dev.agda_library agx-dev.check_rules agx-test))
+
+(library
+ (name invocation)
+ (public_name agx-dev.invocation)
+ (modules invocation)
+ (libraries agx-dev.native_build))
+
+(test
+ (name invocation_test)
+ (modules invocation_test)
+ (libraries agx-dev.invocation agx-dev.native_build agx-test))
 
 (library
  (name dependency_policy)
