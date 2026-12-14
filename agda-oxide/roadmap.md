@@ -58,6 +58,8 @@ stage records its own result; missing stages fail the completion gate.
 - [x] Carry [Booleans](jit/README.md#booleans) as words through natural helpers,
   splits and comparisons, including splits inside primitive recursion, and
   return them from `Nat → Bool` entries.
+- [x] Lower [enumerations](jit/README.md#enumerations) to odd words, the first
+  slice of [inductive data](../.x/decisions/1338_native_inductive_data.md).
 - [x] Lower [small records](jit/README.md#small-records) in inlined helpers to
   tuples of words, including `Σ` and products, carry record arguments through
   loops and return records from tail loops.

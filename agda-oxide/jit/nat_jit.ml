@@ -115,6 +115,21 @@ let is_boolean checked d =
   | _ -> true
   | exception Scalar.Refused _ -> false
 
+(* A datatype without parameters or indices whose values are all nullary
+   constructors is a word (decision 1338): constructor o is 2o + 1. Only
+   nullary constructors build its values, and a split on it binds no
+   field, so the lowering refuses any other use. *)
+let is_enumeration checked ~datatype d =
+  d <> datatype
+  && (not (is_boolean checked d))
+  &&
+  match Scalar.definition checked d with
+  | _, Core.Datatype info ->
+      (not info.record) && info.parameters = 0 && info.indices = 0
+  | _ -> false
+
+let enumeration_word ordinal = (2 * ordinal) + 1
+
 (* Field types of a record are open over its parameters. Evaluate one
    under the parameter values of a closed type spine, reducing an applied
    lambda such as [B fst] for [B = λ _ → Nat]. A field variable has no
@@ -203,7 +218,9 @@ let record_layout checked d =
    levels of nesting. Return its word count and closed field types. *)
 let record_type checked ~datatype term =
   let scalar = function
-    | Core.Def d -> d = datatype || is_boolean checked d
+    | Core.Def d ->
+        d = datatype || is_boolean checked d
+        || is_enumeration checked ~datatype d
     | _ -> false
   in
   let rec words depth term =
@@ -271,7 +288,9 @@ let shape ?(records = false) ?(record_results = records) checked ~datatype
   | signature, Core.Function { tree = Some _; constant = None; builtin = None }
     ->
       let scalar = function
-        | Core.Def d -> d = datatype || is_boolean checked d
+        | Core.Def d ->
+            d = datatype || is_boolean checked d
+            || is_enumeration checked ~datatype d
         | _ -> false
       in
       let record allowed term =
@@ -883,6 +902,42 @@ let build checked entry targets histories =
               let env = Array.fold_left (fun env v -> v :: env) env values in
               bind env (size + fields) pending body
           | _ -> Scalar.unsupported "expected a record value")
+      | Core.Split { slot; data; branches; index_refinements }, _
+        when is_enumeration checked ~datatype data
+             && slot >= 0 && slot < size
+             && Iarray.for_all
+                  (function Some (0, _) | None -> true | Some _ -> false)
+                  branches
+             && Iarray.exists Option.is_some branches
+             &&
+             match index_refinements with
+             | None -> true
+             | Some forced -> Iarray.for_all (fun shapes -> shapes = []) forced
+        ->
+          (* Test each present arm's word in turn. The last present arm
+             takes every remaining word, since absurd arms never occur. *)
+          let scrutinee = List.nth env (size - slot - 1) in
+          let arms =
+            List.filter_map Fun.id
+              (List.mapi
+                 (fun ordinal arm ->
+                   Option.map (fun (_, tree) -> (ordinal, tree)) arm)
+                 (Iarray.to_list branches))
+          in
+          let rec chain = function
+            | [] -> unreachable ()
+            | [ (_, tree) ] -> bind env size pending tree
+            | (ordinal, tree) :: rest ->
+                let test =
+                  emit Equal scrutinee (Literal (enumeration_word ordinal))
+                in
+                let zero = branch test true (fun () -> chain rest) in
+                let successor =
+                  branch test false (fun () -> bind env size pending tree)
+                in
+                merge test zero successor
+          in
+          chain arms
       (* A tree without a clause for any constructor, such as an absurd
          irrelevant instance, cannot return. Reaching it on the selected
          path reports an out-of-range result rather than a value. *)
@@ -908,6 +963,12 @@ let build checked entry targets histories =
         | _, Core.Constructor info when is_boolean checked info.datatype ->
             let bool = Scalar.boolean_layout checked info.datatype in
             Literal (if id = bool.true_ then 1 else 0)
+        | _, Core.Constructor info
+          when info.fields = 0 && is_enumeration checked ~datatype info.datatype
+          ->
+            if Check.Hir.rewrites checked id then
+              Scalar.unsupported "constructor has active rewrite rules";
+            Literal (enumeration_word info.ordinal)
         | _ when record_constructor id = Some 0 -> handle [||]
         | _ -> Scalar.unsupported "unsupported runtime constructor")
     | Core.Proj (record, index, _) -> (
@@ -926,6 +987,7 @@ let build checked entry targets histories =
         if
           d <> datatype
           && (not (is_boolean checked d))
+          && (not (is_enumeration checked ~datatype d))
           && small_record checked ~datatype d = None
         then Scalar.unsupported "expected a closed natural definition";
         read id [] body

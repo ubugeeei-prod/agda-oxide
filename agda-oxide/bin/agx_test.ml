@@ -1729,6 +1729,48 @@ int main(void) {
   return agx_entry_nat(1366) != -2;
 }
 |});
+  it "should lower an enumeration in JIT and AOT" (fun () ->
+      let input =
+        {|module sample where
+import Agda.Builtin.Nat as N
+
+data Light : Set where
+  red amber green : Light
+
+next : Light → Light
+next red = green
+next green = amber
+next amber = red
+
+duration : Light → N.Nat
+duration red = 30
+duration amber = 5
+duration green = 25
+
+cycle : Light → N.Nat → N.Nat → N.Nat
+cycle l acc N.zero = N._+_ acc (duration l)
+cycle l acc (N.suc n) = cycle (next l) (N._+_ acc (duration l)) n
+
+main : N.Nat → N.Nat
+main n = cycle red 0 n
+|}
+      in
+      check_series_batches input
+        (fun check ->
+          check 0 "0,1,2,3,10" "30\n55\n60\n90\n235\n";
+          check 3 "4097" "")
+        {|#include <stdint.h>
+extern int64_t agx_entry_nat(int64_t);
+int main(void) {
+  const int64_t d[3] = {30, 25, 5};
+  int64_t total = 0;
+  for (int64_t n = 0; n <= 4096; ++n) {
+    if (agx_entry_nat(n) != total + d[n % 3]) return 1;
+    total += d[n % 3];
+  }
+  return agx_entry_nat(4097) != -2;
+}
+|});
   it "should share fuel between a recurrence and each sum in its step"
     (fun () ->
       let input =

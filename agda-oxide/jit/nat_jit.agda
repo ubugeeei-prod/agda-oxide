@@ -1790,6 +1790,32 @@ module RecordWords where
   ... | N.zero = E.refl
   ... | N.suc _ = E.refl
 
+-- An enumeration constructor with ordinal o is the odd word 2o + 1
+-- (decision 1338). The case chain tests one word at a time with the
+-- builtin equality, which holds exactly for the same ordinal. A heap
+-- offset is even, so it never equals a constructor word.
+module EnumerationWords where
+  enumeration-word : N.Nat → N.Nat
+  enumeration-word o = N.suc (N._+_ o o)
+
+  tests-ordinal : (a b : N.Nat) →
+    E._≡_ (N._==_ (enumeration-word a) (enumeration-word b)) (N._==_ a b)
+  tests-ordinal N.zero N.zero = E.refl
+  tests-ordinal N.zero (N.suc b) = E.refl
+  tests-ordinal (N.suc a) N.zero = E.refl
+  tests-ordinal (N.suc a) (N.suc b)
+    rewrite shift a a | shift b b = tests-ordinal a b
+
+  even-word : N.Nat → N.Nat
+  even-word k = N._+_ k k
+
+  odd-even : (o k : N.Nat) →
+    E._≡_ (N._==_ (enumeration-word o) (even-word k)) B.false
+  odd-even N.zero N.zero = E.refl
+  odd-even N.zero (N.suc k) rewrite shift k k = E.refl
+  odd-even (N.suc o) N.zero = E.refl
+  odd-even (N.suc o) (N.suc k) rewrite shift o o | shift k k = odd-even o k
+
 -- A successor arm binds k with suc k equal to its scrutinee. A live
 -- step binds its index with a successor at most the input. Reading
 -- that operand for a source suc k drops a check that cannot fail.

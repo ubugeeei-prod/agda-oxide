@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Enumerations](history/2026_12_14_enumerations/README.md) lower to odd words in native code. A three-constructor light retired 1.92% fewer instructions than its natural encoding.
+
 [Boolean fold splits](history/2026_12_14_boolean_fold_splits/README.md) let a primitive recursion split on a Boolean in its step. It retired 18.68% fewer instructions than selecting through a helper.
 
 [Parameterized records](history/2026_12_14_parameterized_records/README.md) let `Σ` and `_×_` lower to words. A `Σ` program emitted an object identical to an unparameterized pair.

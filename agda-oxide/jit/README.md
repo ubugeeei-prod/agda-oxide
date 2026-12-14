@@ -145,6 +145,16 @@ split before the recursion position needs a literal argument at the
 call. [Boolean folds](../../.x/decisions/1335_boolean_fold_splits.md)
 [Representation](../../.x/decisions/1317_boolean_words.md) · [Measurements](../../.x/bench/history/2026_12_14_boolean_words/README.md)
 
+### Enumerations
+
+A datatype whose constructors have no fields, such as
+`data Light : Set where red amber green : Light`, is a word: the
+constructor with ordinal o is 2o + 1. A case tests the words in turn.
+Helpers may take and return such values, and loops carry them. A
+constructor with fields needs the heap of
+[decision 1338](../../.x/decisions/1338_native_inductive_data.md) and is
+refused. [Measurements](../../.x/bench/history/2026_12_14_enumerations/README.md)
+
 ### Small records
 
 A helper may take and return a record with one constructor and fields

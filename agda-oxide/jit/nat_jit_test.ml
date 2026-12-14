@@ -1866,6 +1866,64 @@ bonus false = 0
       with
       | Error (Scalar.Unsupported_entry _) -> ()
       | _ -> Test.fail "compiled a changing Boolean parameter");
+  it "should lower enumerations to odd words" (fun () ->
+      let prelude =
+        {|data Light : Set where
+  red amber green : Light
+next : Light → Light
+next red = green
+next green = amber
+next amber = red
+duration : Light → N.Nat
+duration red = 30
+duration amber = 5
+duration green = 25
+-- The last arm takes the remaining word.
+data Two : Set where
+  one two : Two
+weight : Two → N.Nat
+weight one = 1
+weight two = 2
+pick : N.Nat → Two
+pick N.zero = one
+pick (N.suc _) = two
+cycle : Light → N.Nat → N.Nat → N.Nat
+cycle l acc N.zero = N._+_ acc (duration l)
+cycle l acc (N.suc n) = cycle (next l) (N._+_ acc (duration l)) n
+|}
+      in
+      let light n =
+        let durations = [| 30; 25; 5 |] in
+        let total = ref 0 in
+        for k = 0 to n - 1 do
+          total := !total + durations.(k mod 3)
+        done;
+        !total + durations.(n mod 3)
+      in
+      List.iter
+        (fun (body, reference) ->
+          both (prelude ^ body) (fun code ->
+              for n = 0 to 300 do
+                assert_eq ~expected:(Ok (reference n)) (Nat_jit.call code n)
+              done))
+        [
+          (main "cycle red 0 x", light);
+          ( main "N._+_ (weight (pick x)) (duration (next (next red)))",
+            fun n -> (if n = 0 then 1 else 2) + 5 );
+        ];
+      (* A constructor with a field still needs the heap (decision 1338). *)
+      match
+        prepare true
+          (prelude
+         ^ "data L : Set where\n\
+           \  nil : L\n\
+           \  cons : N.Nat → L → L\n\
+            size : L → N.Nat\n\
+            size nil = 0\n\
+            size (cons _ l) = N.suc (size l)\n" ^ main "size (cons x nil)")
+      with
+      | Error (Scalar.Unsupported_entry _) -> ()
+      | _ -> Test.fail "compiled a constructor with fields");
   it "should divide by a fixed literal inside a fold" (fun () ->
       let body =
         {|digits : N.Nat → N.Nat → N.Nat
