@@ -72,27 +72,22 @@ let operator_name scope (notation : Mixfix.notation) =
 
 (* [_∙] and [∙_] are a part of an operator written with the hole on that side
    left open: its first part for the former, its last for the latter. *)
-let opening ?scope e ctx name =
+let opening ~qualified scope (lookup @ local) name =
   let size = String.length name in
   let candidates side part =
-    let notations =
-      match scope with
-      | None -> notations_of e ctx part
-      | Some scope -> Scope.notations scope part
-    in
     List.filter
       (fun (notation : Mixfix.notation) ->
         let parts = notation.parts in
-        (Option.is_none scope || Array.length parts = 1)
-        && operator_name (Option.value scope ~default:e.Session.scope) notation
+        operator_name scope notation
         &&
         match side with
         | Mixfix.Before -> notation.leading && String.equal parts.(0) part
         | Mixfix.After ->
             notation.trailing
+            && ((not qualified) || Array.length parts = 1)
             && String.equal parts.(Array.length parts - 1) part
         | Mixfix.Within _ -> false)
-      notations
+      (lookup part)
   in
   let found side part =
     match candidates side part with
@@ -100,10 +95,14 @@ let opening ?scope e ctx name =
     | notations -> Some (side, part, notations)
   in
   if size < 2 then None
-  else if name.[0] = '_' then found Mixfix.Before (String.sub name 1 (size - 1))
+  else if name.[0] = '_' then
+    found Mixfix.Before (String.sub name 1 (size - 1)) [@nontail]
   else if name.[size - 1] = '_' then
-    found Mixfix.After (String.sub name 0 (size - 1))
+    found Mixfix.After (String.sub name 0 (size - 1)) [@nontail]
   else None
+
+let qualified_opening scope name =
+  opening ~qualified:true scope (Scope.notations scope) name
 
 (* [p_q] is two parts of an operator, one following the other, written with
    the hole between them left open: [,_]] of [[_,_]]. [[_≈_]] of [_[_≈_]]
@@ -240,9 +239,21 @@ let (qualified_tails @ portable) ?(constructors = false) e
         match Session.qualifier e atom with
         | None -> tails
         | Some scope ->
-            add_tails e tails
-              (qualified_notations ~constructors e scope
-                 (Session.text e atom.last)))
+            let name = Session.text e atom.last in
+            let candidates = qualified_notations ~constructors e scope name in
+            let candidates =
+              if
+                constructors || candidates <> []
+                || String.length name < 2
+                || name.[0] <> '_'
+                || Scope.find scope name <> None
+              then candidates
+              else
+                match qualified_opening scope name with
+                | Some (_, _, notations) -> notations
+                | None -> []
+            in
+            add_tails e tails candidates)
     (Session.Spellings.of_list [])
     atoms
 
@@ -299,7 +310,11 @@ let classify ?(retry = false) ?(parts = []) ?(constructors = false) ~tails
         | [] when Session.Spellings.mem name tails ->
             Mixfix.Part (atom, name, [])
         | [] -> (
-            match if sections then opening e ctx name else None with
+            match
+              if sections then
+                opening ~qualified:false e.scope (notations_of e ctx) name
+              else None
+            with
             | Some (side, part, notations) ->
                 Mixfix.Opening (side, atom, part, notations)
             | None -> (
@@ -318,7 +333,9 @@ let classify ?(retry = false) ?(parts = []) ?(constructors = false) ~tails
           else
             match qualified_notations ~constructors e scope part with
             | [] -> (
-                match if sections then opening ~scope e ctx part else None with
+                match
+                  if sections then qualified_opening scope part else None
+                with
                 | Some (side, part, notations) ->
                     List.iter
                       (fun (notation : Mixfix.notation) ->
@@ -326,7 +343,9 @@ let classify ?(retry = false) ?(parts = []) ?(constructors = false) ~tails
                           Session.fail e atom.first
                             "conflicting fixities for a qualified operator")
                       notations;
-                    Mixfix.Opening (side, atom, part, notations)
+                    if side = Mixfix.Before then
+                      Mixfix.Qualified_opening (atom, part, notations)
+                    else Mixfix.Opening (side, atom, part, notations)
                 | None -> Mixfix.Atom atom)
             | notations ->
                 List.iter
@@ -573,6 +592,7 @@ let (resolve_operators @ portable) ?(sections = true) ?(constructors = false) e
             | Mixfix.Atom atom
             | Mixfix.Part (atom, _, _)
             | Mixfix.Qualified_part (atom, _, _)
+            | Mixfix.Qualified_opening (atom, _, _)
             | Mixfix.Opening (_, atom, _, _)
             | Mixfix.Joined (atom, _, _) ->
                 atom

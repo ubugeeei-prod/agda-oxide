@@ -350,6 +350,29 @@ bad : ℕ → ℕ
 bad = Hidden._⊖ 2
 |}
         "not in scope: Hidden._⊖");
+  it "should keep plain delimiters after a qualified section opening" (fun () ->
+      let source expr =
+        {|{-# OPTIONS --safe #-}
+module Demo where
+open import Agda.Builtin.Nat using (Nat; _+_)
+open import Agda.Builtin.Equality using (_≡_; refl)
+module U where
+  _[_] : Nat → Nat → Nat
+  a [ b ] = a + b
+  _[_]′ : Nat → Nat → Nat
+  a [ b ]′ = b
+apply : (Nat → Nat) → Nat → Nat
+apply f a = f a
+ok : |}
+        ^ expr ^ "\nok = refl\n"
+      in
+      accepts ~bare:true (source "apply U._[ 2 ] 3 ≡ 5");
+      accepts ~bare:true (source "apply U._[ 2 ]′ 3 ≡ 2");
+      accepts ~bare:true (source "apply (U._[ 2 ]) 3 ≡ 5");
+      rejects ~bare:true (source "apply U._[ 2 ] 3 ≡ 2") "!=<";
+      rejects ~bare:true (source "apply U._[ 2 U.] 3 ≡ 5") "could not parse";
+      rejects ~bare:true (source "apply U._[ 2 3 ≡ 5") "could not parse";
+      rejects ~bare:true (source "apply _[ 2 ] 3 ≡ 5") "not in scope");
   it "should select a qualified operator when its closing parts leave holes"
     (fun () ->
       let operators =

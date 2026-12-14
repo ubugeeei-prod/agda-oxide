@@ -1,0 +1,10 @@
+.x/fixtures/git/graded_type_theory/Definition/Typed/Decidable/Internal/Substitution/Primitive.agda
+.x/fixtures/git/graded_type_theory/Definition/Untyped/Erased/Eta.agda
+.x/fixtures/git/graded_type_theory/Definition/Untyped/Erased/No-eta.agda
+.x/fixtures/git/graded_type_theory/Definition/Untyped/Identity.agda
+.x/fixtures/git/graded_type_theory/Definition/Untyped/QuantityTranslation.agda
+.x/fixtures/git/graded_type_theory/Definition/Untyped/QuantityTranslation/Identity.agda
+.x/fixtures/git/graded_type_theory/Definition/Untyped/Quotient.agda
+.x/fixtures/git/graded_type_theory/Definition/Untyped/Sigma.agda
+.x/fixtures/git/graded_type_theory/Definition/Untyped/Vec.agda
+.x/fixtures/git/graded_type_theory/Graded/Modality/Morphism/Type-configuration.agda
