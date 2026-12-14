@@ -56,6 +56,17 @@ val binary : block -> binary -> value -> value -> value
 val compare : block -> comparison -> value -> value -> value
 (** One when the comparison holds and zero otherwise. *)
 
+val load : block -> arena:value -> value -> value
+(** The word at [offset] in the arena (decision 1338). [arena] must be the
+    entry's second parameter. The bridge masks the offset to an aligned word
+    inside the arena, so a load never leaves it, whatever the offset. *)
+
+val store : block -> arena:value -> condition:value -> value -> value -> unit
+(** [store block ~arena ~condition offset stored] writes [stored] at the masked
+    [offset] when [condition] is nonzero and at the scratch word at offset 0
+    otherwise. An arm that a branch-free split does not select therefore writes
+    only the scratch word. *)
+
 val call : block -> func -> value array -> value
 val jump : block -> block -> value array -> unit
 
@@ -87,6 +98,14 @@ val unary_object : t -> entry:func -> string
 val unary_dump : t -> entry:func -> string
 (** Return verified CLIF for the same unary module as [unary_object]. *)
 
+val arena_object : t -> entry:func -> bytes:int -> string
+(** Emit [int64_t agx_entry_data(int64_t n, uint8_t *arena)] for an entry with
+    two parameters. The caller supplies an 8-byte aligned arena of [bytes]
+    bytes, a power of two from 16 to 2[{^30}]. *)
+
+val arena_dump : t -> entry:func -> bytes:int -> string
+(** Verified CLIF for the same function as [arena_object]. *)
+
 type unary : value mod contended portable
 
 val unary : t -> entry:func -> unary option
@@ -110,6 +129,18 @@ val invoke_unary : unary -> int -> int
 [@@zero_alloc strict]
 (** Pass a sign-extended machine integer and keep the low [Sys.int_size] result
     bits. The caller owns any range check required by its language. *)
+
+type arena =
+  (char, Bigarray.int8_unsigned_elt, Bigarray.c_layout) Bigarray.Array1.t
+
+val arena_unary : t -> entry:func -> bytes:int -> unary option
+(** Map an arena entry of [bytes] bytes as for [unary]. Only [invoke_arena]
+    calls it. *)
+
+val invoke_arena : unary -> int -> arena -> int
+[@@zero_alloc strict]
+(** Call an arena entry with a caller-owned arena. Return −4 without running the
+    code if the handle has no arena or the buffer is smaller than it. *)
 
 val code_size : unary -> int
 (** Size in bytes of the executable body, excluding page rounding. *)

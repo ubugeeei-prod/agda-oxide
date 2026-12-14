@@ -191,6 +191,65 @@ corrected {r = r} {k} twice
   rewrite gap r k (suc (r + k)) | up (suc (r + k)) k | restore r k
         | short r k = refl
 
+-- An arena of suc m words, a power of two, receives every load and store
+-- (decision 1338). The bridge masks a byte offset with 8(suc m) − 8, which
+-- for a power of two equals 8 times the word index modulo suc m. The model
+-- states the word index as that remainder. That the bitwise mask computes it
+-- is a fact about the hardware, not proved here.
+module ArenaAccess where
+  open import Agda.Builtin.Nat using (mod-helper; _==_)
+
+  data AtMost : Nat → Nat → Set where
+    none : ∀ {m} → AtMost zero m
+    more : ∀ {n m} → AtMost n m → AtMost (suc n) (suc m)
+
+  left : ∀ a b c → AtMost (a + b) c → AtMost a c
+  left zero b c fits = none
+  left (suc a) b (suc c) (more fits) = more (left a b c fits)
+
+  same : ∀ m → AtMost m m
+  same zero = none
+  same (suc m) = more (same m)
+
+  slide : ∀ k j m → AtMost (k + suc j) m → AtMost (suc k + j) m
+  slide zero j m fits = fits
+  slide (suc k) j (suc m) (more fits) = more (slide k j m fits)
+
+  -- The remainder stays below the word count while its accumulator and
+  -- countdown together stay within the divisor.
+  below : ∀ k m n j → AtMost (k + j) m → AtMost (mod-helper k m n j) m
+  below k m zero j fits = left k j m fits
+  below k m (suc n) zero fits = below 0 m n m (same m)
+  below k m (suc n) (suc j) fits = below (suc k) m n j (slide k j m fits)
+
+  -- Every masked word index lies inside the arena.
+  masked : Nat → Nat → Nat
+  masked m offset = mod-helper 0 m offset m
+
+  inside : ∀ m offset → AtMost (masked m offset) m
+  inside m offset = below 0 m offset m (same m)
+
+  -- A store under a false condition writes the scratch word 0, so every
+  -- allocated word, from index 1 on, keeps its value.
+  Memory : Set
+  Memory = Nat → Nat
+
+  write : Memory → Nat → Nat → Memory
+  write memory index stored at = choose (at == index) stored (memory at)
+
+  store-if : Bool → Memory → Nat → Nat → Memory
+  store-if true memory index stored = write memory index stored
+  store-if false memory index stored = write memory 0 stored
+
+  unselected : ∀ memory index stored at →
+    store-if false memory index stored (suc at) ≡ memory (suc at)
+  unselected memory index stored at = refl
+
+  -- The selected arm's value ignores any word the other arm loaded.
+  discarded : ∀ {A : Set} (selected : A) (loaded : A) →
+    choose true selected loaded ≡ selected
+  discarded selected loaded = refl
+
 -- The laws describe reservation, branching, fuel, snapshot publication and
 -- the integer correction of estimated division.
 -- Executable tests exercise the builder, verifier, linked object and snapshot

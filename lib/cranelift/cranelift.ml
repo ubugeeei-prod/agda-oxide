@@ -144,6 +144,21 @@ let compare block condition left right =
   in
   result block [ 7; code; operand block left; operand block right ]
 
+(* The arena base must be the entry's second parameter. The bridge checks
+   it and masks every offset to the arena (decision 1338). *)
+let load block ~arena offset =
+  result block [ 17; operand block arena; operand block offset ]
+
+let store block ~arena ~condition offset stored =
+  append block
+    [
+      18;
+      operand block arena;
+      operand block condition;
+      operand block offset;
+      operand block stored;
+    ]
+
 let call block callee arguments =
   if callee.owner != block.func.owner then
     fail "Cranelift callee belongs to another module";
@@ -185,8 +200,10 @@ let commands owner entry ~parameters =
   if entry.owner != owner then fail "Cranelift entry belongs to another module";
   if entry.parameters <> parameters then
     fail
-      (if parameters = 0 then "Cranelift entry must have no parameters"
-       else "Cranelift unary entry must have one parameter");
+      (match parameters with
+      | 0 -> "Cranelift entry must have no parameters"
+      | 1 -> "Cranelift unary entry must have one parameter"
+      | _ -> "Cranelift arena entry must have two parameters");
   let words = Array.make owner.words 0 in
   let cursor = ref 0 in
   let put word =
@@ -219,6 +236,20 @@ let dump owner ~entry = invoke 2 ~parameters:0 owner entry
 let unary_object owner ~entry = invoke 4 ~parameters:1 owner entry
 let unary_dump owner ~entry = invoke 5 ~parameters:1 owner entry
 
+(* An arena holds 16 bytes to 1 GiB, a power of two. The mode word carries
+   its log2 in bits 8 to 13. *)
+let arena_mode mode bytes =
+  if bytes < 16 || bytes > 1 lsl 30 || bytes land (bytes - 1) <> 0 then
+    invalid_arg "Cranelift arena size must be a power of two from 16 to 2^30";
+  let rec log n = if n = 1 then 0 else 1 + log (n lsr 1) in
+  mode lor (log bytes lsl 8)
+
+let arena_object owner ~entry ~bytes =
+  invoke (arena_mode 4 bytes) ~parameters:2 owner entry
+
+let arena_dump owner ~entry ~bytes =
+  invoke (arena_mode 5 bytes) ~parameters:2 owner entry
+
 type unary : value mod contended portable
 
 external materialize : int array -> unary option * string @@ portable
@@ -232,6 +263,23 @@ let unary owner ~entry =
 
 external invoke_unary : unary -> int -> int @@ portable
   = "agx_cranelift_unary_call"
+[@@noalloc]
+
+type arena =
+  (char, Bigarray.int8_unsigned_elt, Bigarray.c_layout) Bigarray.Array1.t
+
+external materialize_arena : int array -> int -> int -> unary option * string
+  @@ portable = "agx_cranelift_arena_unary"
+
+let arena_unary owner ~entry ~bytes =
+  if owner.words > 16_384 then fail "native unary command buffer limit exceeded";
+  let mode = arena_mode 3 bytes in
+  match materialize_arena (commands owner entry ~parameters:2) mode bytes with
+  | code, "" -> code
+  | _, message -> fail message
+
+external invoke_arena : unary -> int -> arena -> int @@ portable
+  = "agx_cranelift_arena_call"
 [@@noalloc]
 
 external code_size : unary -> int @@ portable = "agx_cranelift_unary_size"

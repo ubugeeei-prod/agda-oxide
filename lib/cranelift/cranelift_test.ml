@@ -469,6 +469,84 @@ let () =
           | _ -> ())
         near_powers;
       require (!pairs = 0 || !pairs > 30_000) "too few boundary pairs");
+  (* An arena entry stores n + 1 at offset 8, stores 99 under a false
+     condition and reads back offsets 8, 16 and two wrapped offsets. *)
+  let arena_entry ~bytes =
+    let owner = Cranelift.create () in
+    let entry = Cranelift.declare owner ~parameters:2 in
+    let block, args = Cranelift.block entry ~parameters:2 in
+    let input = args.(0) and arena = args.(1) in
+    let word n = Cranelift.iconst block n in
+    let next = Cranelift.binary block Cranelift.Add input (word 1) in
+    Cranelift.store block ~arena ~condition:(word 1) (word 8) next;
+    Cranelift.store block ~arena ~condition:(word 0) (word 16) (word 99);
+    let at offset = Cranelift.load block ~arena offset in
+    let sum =
+      List.fold_left
+        (fun total (offset, scale) ->
+          Cranelift.binary block Cranelift.Add total
+            (Cranelift.binary block Cranelift.Mul (at offset) (word scale)))
+        (word 0)
+        [
+          (word 8, 1);
+          (word 16, 1000);
+          (word (bytes + 8), 1_000_000);
+          (word 13, 1_000_000_000);
+        ]
+    in
+    Cranelift.return block sum;
+    (owner, entry)
+  in
+  it "should keep every arena access inside the arena" (fun () ->
+      let bytes = 64 in
+      let owner, entry = arena_entry ~bytes in
+      require
+        (String.length (Cranelift.arena_object owner ~entry ~bytes) > 64)
+        "empty arena object";
+      require
+        (let dump = Cranelift.arena_dump owner ~entry ~bytes in
+         Test.contains dump "band"
+         && Test.contains dump "load.i64 notrap aligned")
+        "missing address mask or trusted access";
+      match Cranelift.arena_unary owner ~entry ~bytes with
+      | None -> ()
+      | Some code ->
+          let arena =
+            Bigarray.Array1.create Bigarray.char Bigarray.c_layout bytes
+          in
+          Bigarray.Array1.fill arena '\000';
+          (* Offset bytes + 8 wraps to 8, and 13 rounds down to 8. *)
+          assert_eq
+            ~expected:(42 + (42 * 1_000_000) + (42 * 1_000_000_000))
+            (Cranelift.invoke_arena code 41 arena);
+          (* The false store reached only the scratch word at offset 0. *)
+          assert_eq ~expected:'c' (Bigarray.Array1.get arena 0);
+          assert_eq ~expected:'\000' (Bigarray.Array1.get arena 16);
+          let small =
+            Bigarray.Array1.create Bigarray.char Bigarray.c_layout 32
+          in
+          assert_eq ~expected:(-4) (Cranelift.invoke_arena code 41 small);
+          assert_eq ~expected:(-4) (Cranelift.invoke_unary code 41));
+  it "should refuse memory access outside an arena entry" (fun () ->
+      (* The base must be the entry's arena parameter. *)
+      let owner = Cranelift.create () in
+      let entry = Cranelift.declare owner ~parameters:2 in
+      let block, args = Cranelift.block entry ~parameters:2 in
+      Cranelift.return block (Cranelift.load block ~arena:args.(0) args.(1));
+      errors (fun () -> ignore (Cranelift.arena_object owner ~entry ~bytes:64));
+      (* An entry without an arena cannot access memory. *)
+      let owner = Cranelift.create () in
+      let entry = Cranelift.declare owner ~parameters:1 in
+      let block, args = Cranelift.block entry ~parameters:1 in
+      Cranelift.return block (Cranelift.load block ~arena:args.(0) args.(0));
+      errors (fun () -> ignore (Cranelift.unary_object owner ~entry));
+      List.iter
+        (fun bytes ->
+          let owner, entry = arena_entry ~bytes:64 in
+          raises ~expected:"Invalid_argument"
+            ~matches:(function Invalid_argument _ -> true | _ -> false)
+            (fun () -> ignore (Cranelift.arena_object owner ~entry ~bytes)))
+        [ 0; 8; 48; (1 lsl 30) + 1; 1 lsl 31 ]);
   it "should emit a host object file" (fun () ->
       let module_, entry = constant 42 in
       let bytes = Cranelift.object_code module_ ~entry in

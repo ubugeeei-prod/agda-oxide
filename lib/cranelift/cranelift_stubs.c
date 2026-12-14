@@ -9,6 +9,7 @@
 #include <caml/mlvalues.h>
 #include <caml/threads.h>
 #include <caml/custom.h>
+#include <caml/bigarray.h>
 #if (defined(__unix__) || defined(__APPLE__)) && (defined(__aarch64__) || defined(__x86_64__))
 #define AGX_UNARY_MAPPING
 #include <sys/mman.h>
@@ -84,7 +85,8 @@ CAMLprim value agx_cranelift_compile(value mode, value commands) {
 }
 
 #ifdef AGX_UNARY_MAPPING
-struct unary { void *address; size_t length; };
+/* [arena] is 0 for an entry without one, or the arena's byte size. */
+struct unary { void *address; size_t length; size_t arena; };
 
 static void release_unary(value handle) {
   struct unary *code = Data_custom_val(handle);
@@ -97,7 +99,7 @@ static const struct custom_operations unary_operations = {
 
 /* The only source of instructions is the verified unary compiler. Never
    expose an interface for mapping caller-supplied bytes. */
-static value publish(const struct agx_cranelift_output *output) {
+static value publish(const struct agx_cranelift_output *output, size_t arena) {
   CAMLparam0();
   CAMLlocal1(handle);
   const size_t length = output->length;
@@ -108,6 +110,7 @@ static value publish(const struct agx_cranelift_output *output) {
   struct unary *code = Data_custom_val(handle);
   code->address = NULL;
   code->length = length;
+  code->arena = arena;
   void *address = mmap(NULL, length, PROT_READ | PROT_WRITE,
                        MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
   if (address == MAP_FAILED) CAMLreturn(Val_none);
@@ -131,7 +134,7 @@ CAMLprim value agx_cranelift_unary(value commands) {
   struct agx_cranelift_output *output =
       *(struct agx_cranelift_output **)Data_custom_val(owner);
   if (output->status == 0) {
-    code = publish(output);
+    code = publish(output, 0);
     message = caml_copy_string("");
   } else {
     message = caml_alloc_initialized_string(output->length, (const char *)output->data);
@@ -150,9 +153,52 @@ CAMLprim value agx_cranelift_unary(value commands) {
 CAMLprim value agx_cranelift_unary_call(value handle, value input) {
 #ifdef AGX_UNARY_MAPPING
   struct unary *code = Data_custom_val(handle);
+  /* An arena entry takes a second argument. */
+  if (code->arena) return Val_long(-4);
   return Val_long(((int64_t (*)(int64_t))code->address)(Long_val(input)));
 #else
   return Val_long(0);
+#endif
+}
+
+CAMLprim value agx_cranelift_arena_unary(value commands, value mode, value bytes) {
+  CAMLparam3(commands, mode, bytes);
+  CAMLlocal4(result, owner, code, message);
+  code = Val_none;
+#ifdef AGX_UNARY_MAPPING
+  owner = build((int32_t)Long_val(mode), commands);
+  struct agx_cranelift_output *output =
+      *(struct agx_cranelift_output **)Data_custom_val(owner);
+  if (output->status == 0) {
+    code = publish(output, (size_t)Long_val(bytes));
+    message = caml_copy_string("");
+  } else {
+    message = caml_alloc_initialized_string(output->length, (const char *)output->data);
+  }
+  agx_aot_free_v2(*output);
+  output->data = NULL;
+#else
+  message = caml_copy_string("");
+#endif
+  result = caml_alloc_tuple(2);
+  Store_field(result, 0, code);
+  Store_field(result, 1, message);
+  CAMLreturn(result);
+}
+
+/* The compiled code masks every access to its own arena size, so a buffer
+   of at least that size, 8-byte aligned, keeps every access inside it. */
+CAMLprim value agx_cranelift_arena_call(value handle, value input, value arena) {
+#ifdef AGX_UNARY_MAPPING
+  struct unary *code = Data_custom_val(handle);
+  struct caml_ba_array *buffer = Caml_ba_array_val(arena);
+  uintptr_t data = (uintptr_t)buffer->data;
+  if (!code->arena || (size_t)buffer->dim[0] < code->arena || data % 8 != 0)
+    return Val_long(-4);
+  return Val_long(((int64_t (*)(int64_t, int64_t))code->address)(
+      Long_val(input), (int64_t)data));
+#else
+  return Val_long(-4);
 #endif
 }
 

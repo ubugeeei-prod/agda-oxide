@@ -5,7 +5,7 @@ mod dump;
 
 use cranelift_codegen::Context;
 use cranelift_codegen::ir::condcodes::IntCC;
-use cranelift_codegen::ir::{AbiParam, InstBuilder, UserFuncName, Value, types};
+use cranelift_codegen::ir::{AbiParam, InstBuilder, MemFlagsData, UserFuncName, Value, types};
 use cranelift_codegen::isa::OwnedTargetIsa;
 use cranelift_codegen::settings::{self, Configurable};
 use cranelift_codegen::write::write_function;
@@ -68,6 +68,11 @@ enum Instruction {
     Binary(i64, usize, usize, usize),
     Compare(usize, IntCC, usize, usize),
     Call(usize, usize, Vec<usize>),
+    // A word at a masked offset from the arena base (decision 1338).
+    Load(usize, usize, usize),
+    // A word written at a masked offset when the condition is nonzero, or
+    // at the reserved scratch word at offset 0 otherwise.
+    Store(usize, usize, usize, usize),
     Jump(usize, Vec<usize>),
     Branch(usize, usize, usize),
     Return(usize),
@@ -91,6 +96,7 @@ impl Block {
         self.instructions.iter().find(|op| match op {
             Instruction::Constant(id, _)
             | Instruction::Binary(_, id, ..)
+            | Instruction::Load(id, ..)
             | Instruction::Compare(id, ..) => *id == value,
             _ => false,
         })
@@ -227,7 +233,9 @@ impl Function {
 }
 
 impl Program {
-    fn read(words: &[i64], mode: Mode) -> Result<Self, String> {
+    // [arena] is the byte size of the arena a unary entry receives as its
+    // second argument, or 0 when it has none.
+    fn read(words: &[i64], mode: Mode, arena: usize) -> Result<Self, String> {
         if words.len() > MAX_WORDS {
             return Err("Cranelift command buffer limit exceeded".into());
         }
@@ -268,10 +276,15 @@ impl Program {
                     }
                     let opcode = r.word()?;
                     let instruction = match opcode {
-                        0..=8 | 12..=16 => {
+                        0..=8 | 12..=17 => {
                             let destination = r.count(values)?;
                             define(&mut defined, destination)?;
                             match opcode {
+                                17 => Instruction::Load(
+                                    destination,
+                                    r.count(values)?,
+                                    r.count(values)?,
+                                ),
                                 0 => Instruction::Constant(destination, r.word()?),
                                 1..=6 | 12..=16 => Instruction::Binary(
                                     opcode,
@@ -318,6 +331,12 @@ impl Program {
                             r.count(block_count)?,
                         ),
                         11 => Instruction::Return(r.count(values)?),
+                        18 => Instruction::Store(
+                            r.count(values)?,
+                            r.count(values)?,
+                            r.count(values)?,
+                            r.count(values)?,
+                        ),
                         _ => return Err("unknown Cranelift builder command".into()),
                     };
                     terminated = matches!(
@@ -343,8 +362,23 @@ impl Program {
                 blocks,
             });
         }
-        if r.at != words.len() || functions[entry].arity != usize::from(mode.unary()) {
+        let arity = usize::from(mode.unary()) + usize::from(arena > 0);
+        if r.at != words.len() || functions[entry].arity != arity {
             return Err("invalid Cranelift entry or trailing commands".into());
+        }
+        // Memory operations need an arena entry and must address it through
+        // the entry's second parameter, which no other value can replace.
+        for function in &functions {
+            let base = (arena > 0 && function.arity == 2).then(|| function.blocks[0].parameters[1]);
+            for block in &function.blocks {
+                for op in &block.instructions {
+                    if let Instruction::Load(_, address, _) | Instruction::Store(address, ..) = op {
+                        if base != Some(*address) {
+                            return Err("Cranelift memory access outside the arena".into());
+                        }
+                    }
+                }
+            }
         }
         if mode.unary() && (count != 1 || !functions[0].unary_shape()) {
             return Err(
@@ -372,6 +406,7 @@ fn arguments(r: &mut Reader<'_>, values: usize) -> Result<Vec<usize>, String> {
 fn build<M: Module>(
     module: &mut M,
     program: &Program,
+    arena_mask: i64,
     mut verified: impl FnMut(&mut M, FuncId, &mut Context) -> Result<(), String>,
 ) -> Result<Vec<FuncId>, String> {
     let mut ids = Vec::with_capacity(program.functions.len());
@@ -384,6 +419,8 @@ fn build<M: Module>(
         let name = if index == program.entry {
             if function.arity == 1 {
                 "agx_entry_nat".into()
+            } else if function.arity == 2 {
+                "agx_entry_data".into()
             } else {
                 "agx_entry".into()
             }
@@ -481,6 +518,38 @@ fn build<M: Module>(
                                 _ => unreachable!(),
                             };
                             Some((*id, value))
+                        }
+                        // Mask the offset to an aligned word inside the arena
+                        // before every access, so no access can leave it.
+                        Instruction::Load(id, base, offset) => {
+                            let (base, offset) = (get(*base)?, get(*offset)?);
+                            let masked = b.ins().band_imm_u(offset, arena_mask);
+                            let address = b.ins().iadd(base, masked);
+                            let flags = b
+                                .func
+                                .dfg
+                                .mem_flags
+                                .insert_unchecked(MemFlagsData::trusted());
+                            Some((
+                                *id,
+                                b.ins()
+                                    .load(types::I64, MemFlagsData::trusted(), address, 0),
+                            ))
+                        }
+                        Instruction::Store(base, condition, offset, stored) => {
+                            let (base, offset) = (get(*base)?, get(*offset)?);
+                            let (condition, stored) = (get(*condition)?, get(*stored)?);
+                            let masked = b.ins().band_imm_u(offset, arena_mask);
+                            let scratch = b.ins().iconst(types::I64, 0);
+                            let chosen = b.ins().select(condition, masked, scratch);
+                            let address = b.ins().iadd(base, chosen);
+                            let flags = b
+                                .func
+                                .dfg
+                                .mem_flags
+                                .insert_unchecked(MemFlagsData::trusted());
+                            b.ins().store(MemFlagsData::trusted(), stored, address, 0);
+                            None
                         }
                         Instruction::Compare(id, condition, left, right) => {
                             let comparison = b.ins().icmp(*condition, get(*left)?, get(*right)?);
@@ -623,10 +692,21 @@ fn object_module(isa: OwnedTargetIsa) -> Result<ObjectModule, String> {
 }
 
 fn compile(words: &[i64], mode: Mode) -> Result<Vec<u8>, String> {
+    compile_with(words, mode, 0)
+}
+
+// The arena holds 16 bytes to 1 GiB, a power of two.
+const MAX_ARENA_LOG: u32 = 30;
+
+fn compile_with(words: &[i64], mode: Mode, arena: usize) -> Result<Vec<u8>, String> {
     if mode.unary() && words.len() > 16_384 {
         return Err("native unary command buffer limit exceeded".into());
     }
-    let program = Program::read(words, mode)?;
+    if arena > 0 && (!mode.unary() || !arena.is_power_of_two() || arena < 16) {
+        return Err("invalid Cranelift arena".into());
+    }
+    let program = Program::read(words, mode, arena)?;
+    let arena_mask = arena as i64 - 8;
     let mut flags = settings::builder();
     flags.set("opt_level", "speed").map_err(|e| e.to_string())?;
     flags.set("is_pic", "true").map_err(|e| e.to_string())?;
@@ -643,7 +723,7 @@ fn compile(words: &[i64], mode: Mode) -> Result<Vec<u8>, String> {
             // Only publish a verified, self-contained leaf. No loader runs.
             let mut module = object_module(isa)?;
             let mut bytes = Vec::new();
-            build(&mut module, &program, |module, _, context| {
+            build(&mut module, &program, arena_mask, |module, _, context| {
                 let code = context
                     .compile(module.isa(), &mut Default::default())
                     .map_err(|error| error.inner.to_string())?;
@@ -660,13 +740,13 @@ fn compile(words: &[i64], mode: Mode) -> Result<Vec<u8>, String> {
         }
         Mode::Object | Mode::UnaryObject => {
             let mut module = object_module(isa)?;
-            build(&mut module, &program, define_function)?;
+            build(&mut module, &program, arena_mask, define_function)?;
             module.finish().emit().map_err(|e| e.to_string())
         }
         Mode::Dump | Mode::UnaryDump => {
             let mut module = object_module(isa)?;
             let mut dump = dump::Dump::default();
-            build(&mut module, &program, |_, _, context| {
+            build(&mut module, &program, arena_mask, |_, _, context| {
                 write_function(&mut dump, &context.func)
                     .map_err(|_| "Cranelift dump exceeds the byte limit".into())
             })?;
@@ -705,7 +785,10 @@ pub unsafe extern "C" fn agx_aot_build_v2(words: *const i64, length: usize, mode
         if words.is_null() || length > MAX_WORDS {
             return Err("invalid Cranelift FFI arguments".into());
         }
-        let mode = match mode {
+        // Bits 8 to 13 carry log2 of an arena size, or 0 for none.
+        let raw = mode;
+        let log = (raw >> 8) & 0x3f;
+        let mode = match raw & 0xff {
             1 => Mode::Object,
             2 => Mode::Dump,
             3 => Mode::Unary,
@@ -713,7 +796,15 @@ pub unsafe extern "C" fn agx_aot_build_v2(words: *const i64, length: usize, mode
             5 => Mode::UnaryDump,
             _ => return Err("invalid Cranelift FFI arguments".into()),
         };
-        compile(unsafe { std::slice::from_raw_parts(words, length) }, mode)
+        if !(0..0x4000).contains(&raw) || (log != 0 && !(4..=MAX_ARENA_LOG as i32).contains(&log)) {
+            return Err("invalid Cranelift FFI arguments".into());
+        }
+        let arena = if log == 0 { 0 } else { 1usize << log };
+        compile_with(
+            unsafe { std::slice::from_raw_parts(words, length) },
+            mode,
+            arena,
+        )
     }));
     match result {
         Ok(Ok(bytes)) => Output::new(0, bytes),

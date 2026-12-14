@@ -46,11 +46,20 @@ that same value before jumping back. The verifier checks these operands
 and edges across the entire function. All loops together can take at
 most 4,096 backedges per input.
 
+An [arena entry](../../.x/decisions/1338_native_inductive_data.md) takes
+a second argument, the base of an arena of 16 bytes to 1 GiB, a power of
+two. `load` and `store` must address that base. The bridge masks every
+offset to an aligned word inside the arena, so no access can leave it,
+and a `store` under a false condition writes only the scratch word at
+offset 0. `arena_object` exports `agx_entry_data(n, arena)`, and
+`invoke_arena` checks the caller's buffer against the handle's size
+before calling. The verifier refuses memory access anywhere else.
+
 The builder records a bounded command buffer. The C stub copies the buffer
 before releasing the domain lock. The Rust bridge builds and verifies each
 function through Cranelift's in-memory API. Cargo pins the five direct
 Cranelift crates to 0.134.0. [Cargo manifest](Cargo.toml) · [Third-party notices](notices.md)
 
-The Agda model covers buffer reservation, branching, loop fuel and bounded dump
-publication. The native suite builds functions directly, checks CLIF snapshots
+The Agda model covers buffer reservation, branching, loop fuel, bounded dump
+publication and the bounds of masked arena access. The native suite builds functions directly, checks CLIF snapshots
 and links and executes the emitted objects. [Model](cranelift.agda) · [Tests](cranelift_test.ml)
