@@ -54,7 +54,27 @@ The examples prove what their comments say and no more. Some state limits
 explicitly: the ε–N limits over the naturals are eventual equality, greedy
 change-making is proved optimal only for the coins 1, 2, and 5, and the
 Hindley–Milner example proves that a returned unifier unifies and that the
-inferred types are derivable, not that the unifier is most general.
+inferred types are derivable, not that the unifier is most general. The
+longest increasing subsequence is proved increasing and a subsequence for
+every input, and optimal only for two inputs, by comparison with an
+exhaustive search. The circle example proves that ℤ is a retract of the loop
+space, `winding (loop^ n) ≡ n`, but not the other half of ΩS¹ ≃ ℤ.
+
+## Checker differences found
+
+No example needed a rewrite because Ag2O rejected a correct construction.
+One clause cost Ag2O more than Agda. In the longest increasing subsequence,
+
+```agda
+longest (s ∷ ss) = select (increasing 0 s) (longer s (longest ss)) (longest ss)
+```
+
+names the recursive call twice. Agda accepted it. Ag2O reported "checking
+resource budget exhausted" after about eleven seconds on the closed eight-
+and twelve-element inputs, which suggests that the two occurrences of
+`longest ss` are evaluated separately. Passing the recursive result to a
+helper, `consider s rest = select … (longer s rest) rest`, checks in 0.04
+seconds. A minimal reproduction was not found.
 
 ## Open questions
 

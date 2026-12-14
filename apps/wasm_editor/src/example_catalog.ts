@@ -106,6 +106,12 @@ const groups: readonly Group[] = [
           "Bottom-up tables for Fibonacci and binomial numbers, equal to their recurrences.",
       },
       {
+        id: "longest_increasing_subsequence",
+        title: "Longest increasing subsequence",
+        description:
+          "A dynamic program over suffixes, proved to return a strictly increasing subsequence.",
+      },
+      {
         id: "greedy",
         title: "Greedy change-making",
         description:
@@ -115,6 +121,12 @@ const groups: readonly Group[] = [
         id: "backtracking",
         title: "Backtracking subset sum",
         description: "A search that tries each element and backtracks, proved sound and complete.",
+      },
+      {
+        id: "cryptography",
+        title: "Ciphers and checksums",
+        description:
+          "A stream cipher, the one-time pad, Feistel networks and a parity checksum, proved correct.",
       },
     ],
   },
@@ -130,6 +142,17 @@ const groups: readonly Group[] = [
         id: "mathematical_induction",
         title: "Mathematical induction",
         description: "The induction principle of the naturals, with sums and strong induction.",
+      },
+      {
+        id: "structural_induction",
+        title: "Structural induction",
+        description: "Induction on lists and trees, following their constructors.",
+      },
+      {
+        id: "well_founded_induction",
+        title: "Well-founded induction",
+        description:
+          "Accessibility, the well-foundedness of < on the naturals, and division by repeated subtraction.",
       },
     ],
   },
@@ -171,6 +194,12 @@ const groups: readonly Group[] = [
         title: "Categories and functors",
         description: "Categories, the category of types, and functors with their laws.",
       },
+      {
+        id: "game_theory",
+        title: "Games and equilibria",
+        description:
+          "A winning strategy for a subtraction game and the Nash equilibrium of the prisoner's dilemma.",
+      },
     ],
   },
   {
@@ -201,6 +230,17 @@ const groups: readonly Group[] = [
   {
     name: "Type theory and λ-calculus",
     entries: [
+      {
+        id: "lambda_calculus",
+        title: "Untyped λ-calculus",
+        description:
+          "De Bruijn terms with substitution, β-reduction and a normaliser that records its steps.",
+      },
+      {
+        id: "typed_lambda_calculus",
+        title: "Simply typed λ-calculus",
+        description: "Intrinsically typed terms with substitution and a total evaluator.",
+      },
       {
         id: "combinators",
         title: "SKI combinators",
@@ -240,6 +280,29 @@ const groups: readonly Group[] = [
         id: "compiler",
         title: "A verified compiler",
         description: "Arithmetic compiled to a stack machine, with a correctness proof.",
+      },
+    ],
+  },
+  {
+    name: "Cubical Agda and HoTT",
+    entries: [
+      {
+        id: "hott",
+        title: "Homotopy type theory",
+        description:
+          "Path induction, the groupoid laws, h-levels and Hedberg's theorem for the naturals.",
+      },
+      {
+        id: "cubical",
+        title: "Paths in Cubical Agda",
+        description:
+          "Paths as functions on the interval, with funExt, transport and a higher inductive interval.",
+      },
+      {
+        id: "algebraic_topology",
+        title: "The circle and its loops",
+        description:
+          "The circle's universal cover, built with univalence, counts how often a loop winds.",
       },
     ],
   },

@@ -29,10 +29,14 @@
     %{dep:binary_search/Example.agda}
     %{dep:divide_and_conquer/Example.agda}
     %{dep:dynamic_programming/Example.agda}
+    %{dep:longest_increasing_subsequence/Example.agda}
     %{dep:greedy/Example.agda}
     %{dep:backtracking/Example.agda}
+    %{dep:cryptography/Example.agda}
     %{dep:arithmetic/Example.agda}
     %{dep:mathematical_induction/Example.agda}
+    %{dep:structural_induction/Example.agda}
+    %{dep:well_founded_induction/Example.agda}
     %{dep:algebra/Example.agda}
     %{dep:group_theory/Example.agda}
     %{dep:linear_algebra/Example.agda}
@@ -40,10 +44,13 @@
     %{dep:analysis/Example.agda}
     %{dep:topology/Example.agda}
     %{dep:category_theory/Example.agda}
+    %{dep:game_theory/Example.agda}
     %{dep:regular_expressions/Example.agda}
     %{dep:pushdown_automata/Example.agda}
     %{dep:cellular_automata/Example.agda}
     %{dep:turing_machines/Example.agda}
+    %{dep:lambda_calculus/Example.agda}
+    %{dep:typed_lambda_calculus/Example.agda}
     %{dep:combinators/Example.agda}
     %{dep:type_theory/Example.agda}
     %{dep:hindley_milner/Example.agda}
@@ -51,6 +58,9 @@
     %{dep:evaluator/Example.agda}
     %{dep:denotational_semantics/Example.agda}
     %{dep:compiler/Example.agda}
+    %{dep:hott/Example.agda}
+    %{dep:cubical/Example.agda}
+    %{dep:algebraic_topology/Example.agda}
     %{dep:blank/Example.agda}))))
 
 ; The opening module keeps one deliberate index mistake, and the browser test
