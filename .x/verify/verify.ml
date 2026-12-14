@@ -91,23 +91,11 @@ let fixtures_from_manifest () =
   | Error message -> fail message
   | exception Failure message -> fail message
 
-let sorted_entries directory =
-  Sys.readdir directory |> Array.to_list |> List.sort String.compare
+let sorted_entries, files, with_extension, suffix =
+  Inventory.(sorted_entries, files, with_extension, suffix)
 
-let rec files path =
-  if path = ".x/fixtures" then []
-  else if Sys.is_directory path then
-    sorted_entries path
-    |> List.concat_map (fun name ->
-           if List.mem name [ ".git"; "_build"; "__pycache__" ] then []
-           else files (Filename.concat path name))
-  else [ path ]
-
-let with_extension extension path = Filename.remove_extension path ^ extension
-let suffix extension path = Filename.check_suffix path extension
-
-let implementation_roots =
-  [ "lib"; "agda-oxide"; ".x" ] |> List.filter Sys.file_exists
+let implementation_roots, implementations, tested =
+  Inventory.(implementation_roots, implementations, tested)
 
 (* The checkout of a fixture is the pinned revision, unchanged, with its
    reviewed notices, entrypoints, and compatibility roots. *)
@@ -161,20 +149,6 @@ let check_fixtures () =
   let fixtures = fixtures_from_manifest () in
   List.iter check_fixture fixtures;
   List.length fixtures
-
-let implementation path = suffix ".ml" path && not (suffix "_test.ml" path)
-
-(* A module is tested by [name_test.ml] or by a [name_test.sh] script. *)
-let tested implementation =
-  Sys.file_exists (with_extension "_test.ml" implementation)
-  || Sys.file_exists (with_extension "_test.sh" implementation)
-
-let implementations () =
-  let implementations =
-    List.concat_map files implementation_roots |> List.filter implementation
-  in
-  if implementations = [] then fail "no implementations discovered";
-  implementations
 
 (* The Agda libraries under lib/agda, in directory order. Each directory
    holds exactly the one library file that [Agda_library.file_of] names. *)
@@ -418,34 +392,12 @@ let check_proofs ?background ~mode progress agda =
       if reused = 0 then checked
       else Printf.sprintf "%s · %d unchanged" checked reused)
 
-let check_licenses () =
-  let metadata =
-    run_stdout
-      [
-        "cargo";
-        "metadata";
-        "--manifest-path";
-        "lib/cranelift/Cargo.toml";
-        "--locked";
-        "--format-version";
-        "1";
-      ]
-  in
-  let notices = read_file "lib/cranelift/notices.md" in
-  match
-    Cargo.check ~read:read_file
-      ~files:(fun directory -> Sys.readdir directory |> Array.to_list)
-      ~metadata ~notices
-  with
-  | Ok count -> count
-  | Error message -> fail ("Cranelift license audit: " ^ message)
-
 let check_toolchain progress =
   phase progress "Check toolchain and licenses" (fun () ->
       if not (contains (run [ "ocamlopt"; "-help" ]) "-extension-universe") then
         fail "native checks require OxCaml. Run nix run .#x -- setup.";
       let compiler = String.trim (run [ "ocamlopt"; "-version" ]) in
-      let packages = check_licenses () in
+      let packages = Workspace_audit.check_licenses () in
       ignore
         (run
            [
@@ -1244,33 +1196,6 @@ let check_oracle scope agda =
   | Upstream_rejected -> check_upstream_rejections agda ~version
   | Proof_controls -> check_proof_controls agda ~version
 
-let check_naming () =
-  let valid name =
-    name <> ""
-    && String.for_all
-         (function 'a' .. 'z' | '0' .. '9' | '_' | '.' -> true | _ -> false)
-         name
-  in
-  List.concat_map files (implementation_roots @ [ ".x/fixtures/owned" ])
-  |> List.iter (fun path ->
-         if not (String.starts_with ~prefix:".x/fixtures/git/" path) then (
-           let name = Filename.basename path in
-           let directory = Filename.dirname path in
-           if suffix ".snap" name && Filename.basename directory <> ".snap" then
-             fail ("snapshot must be in .snap/: " ^ path);
-           if
-             (not (List.mem name [ "README.md"; "dune"; "dune-project" ]))
-             && (not (suffix ".agdai" name))
-             (* Agda requires the extension of a library file. *)
-             && (not
-                   (suffix ".agda-lib" name
-                   && valid (Filename.remove_extension name)))
-             && (not
-                   (directory = "lib/cranelift"
-                   && List.mem name [ "Cargo.toml"; "Cargo.lock" ]))
-             && not (valid name)
-           then fail ("unaligned filename: " ^ path)))
-
 let io_sources () =
   List.concat_map files [ "agda-oxide"; "lib" ]
   |> List.filter (fun path ->
@@ -1315,18 +1240,6 @@ let import_sources () =
   @ List.map (with_extension ".agda") (implementations ())
   @ List.concat_map library_modules (agda_libraries ())
 
-let check_dependencies () =
-  let require = function Ok value -> value | Error message -> fail message in
-  let declarations =
-    List.concat_map files implementation_roots
-    |> List.filter (fun path -> Filename.basename path = "dune")
-    |> Dependency_policy.check_libraries ~read:read_file
-    |> require
-  in
-  run [ "dune"; "describe"; "external-lib-deps" ]
-  |> Dependency_policy.check_report declarations
-  |> require
-
 (* Run the full native build while the remaining audits and the Agda proofs
    use the time that the build spends compiling and testing. The dependency
    audit runs first because it asks Dune for a report and Dune serializes
@@ -1337,10 +1250,10 @@ let check_all ~mode progress agda =
     ~finally:(fun () -> Option.iter stop_background !native)
     (fun () ->
       phase ~announce:true progress "Audit workspace inputs" (fun () ->
-          check_dependencies ();
+          Workspace_audit.check_dependencies ();
           native :=
             Some (start_background ~mode (native_build ~mode ~format:true));
-          check_naming ();
+          Workspace_audit.check_naming ();
           check_feature_summary ();
           Printf.sprintf "%d pinned fixtures" (check_fixtures ()));
       let background = Option.get !native in
@@ -1367,7 +1280,7 @@ let record_verification ~native_log =
       ^ read_file (native_log ^ ".stderr.log"))
   in
   let sources = List.concat_map files implementation_roots in
-  let implementations = List.filter implementation sources in
+  let implementations = List.filter Inventory.implementation sources in
   let count = List.length implementations in
   let tests = List.length (List.filter tested implementations) in
   let hashed =
@@ -1519,10 +1432,11 @@ let verification () =
       check_oracle scope agda;
       0
   | "naming" ->
-      audit progress "Check authored filenames" check_naming;
+      audit progress "Check authored filenames" Workspace_audit.check_naming;
       0
   | "dependencies" ->
-      audit progress "Check dependency boundaries" check_dependencies;
+      audit progress "Check dependency boundaries"
+        Workspace_audit.check_dependencies;
       0
   | "io-boundaries" ->
       audit progress "Check production I/O boundaries" (fun () ->
@@ -1530,7 +1444,8 @@ let verification () =
       0
   | "licenses" ->
       phase progress "Check crate licenses" (fun () ->
-          Printf.sprintf "%d locked packages" (check_licenses ()));
+          Printf.sprintf "%d locked packages"
+            (Workspace_audit.check_licenses ()));
       0
   | _ ->
       prerr_endline usage;

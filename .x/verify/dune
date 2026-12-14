@@ -7,10 +7,10 @@
  (modules verify)
  (libraries
   agx-json
-  agx-dev.cargo
   agx-dev.dependency_policy
   agx-dev.feature_case
   agx-dev.fixture_rules
+  agx-dev.inventory
   agx-dev.manifest
   agx-dev.proof_control
   agx-dev.upstream_case
@@ -21,6 +21,7 @@
   agx-dev.proof_stamp
   agx-dev.source_audit
   agx-dev.agda_library
+  agx-dev.workspace_audit
   unix))
 
 (library
@@ -94,6 +95,32 @@
  (name logged_command_test)
  (modules logged_command_test)
  (libraries agx-dev.logged_command agx-exec agx-test))
+
+(library
+ (name inventory)
+ (public_name agx-dev.inventory)
+ (modules inventory)
+ (libraries agx-dev.logged_command))
+
+(test
+ (name inventory_test)
+ (modules inventory_test)
+ (libraries agx-dev.inventory agx-exec agx-test))
+
+(library
+ (name workspace_audit)
+ (public_name agx-dev.workspace_audit)
+ (modules workspace_audit)
+ (libraries
+  agx-dev.cargo
+  agx-dev.dependency_policy
+  agx-dev.inventory
+  agx-dev.logged_command))
+
+(test
+ (name workspace_audit_test)
+ (modules workspace_audit_test)
+ (libraries agx-dev.workspace_audit agx-test))
 
 (library
  (name dependency_policy)
