@@ -146,6 +146,7 @@ let with_source ~read_source ~max_bytes budget path use =
 (* The reads that checking a source performs: imported modules, and the
    directories and library files that decide which library owns a module. *)
 type files = {
+  canonical_directory : string -> (string option, Cli_io.read_error) result;
   read_import :
     string -> limit:int -> (Source.t option, Cli_io.read_error) result;
   list_directory :
@@ -163,6 +164,8 @@ type read = {
 
 let files_of_read ~use_libraries { read } =
   {
+    canonical_directory =
+      (fun path -> read (Cli_io.Canonical_directory path) ~limit:0);
     read_import = (fun path ~limit -> read (Cli_io.Import path) ~limit);
     list_directory = (fun path -> read (Cli_io.Directory path) ~limit:0);
     read_library = (fun path ~limit -> read (Cli_io.File path) ~limit);
@@ -364,12 +367,73 @@ let render_diagnostic ~mode ~color display (diagnostic : Check.diagnostic) =
   | Check.Import_error (Import_read message) ->
       (io_status, "ag2o: io: " ^ one_line message ^ "\n")
 
+(* An explicit include containing the input can supply its module root.
+   Includes outside the input tree remain import-only fallbacks. Preserve
+   library ownership and the implicit root for commands without includes. *)
+let check_module_root files ~includes ~path ~display syntax =
+  if files.use_libraries || includes = [] || Lex.source_suffix path = None then
+    Ok ()
+  else
+    let canonical path =
+      files.canonical_directory path |> Result.map_error (read_failure display)
+    in
+    let* directory = canonical (Filename.dirname path) in
+    match directory with
+    | None -> Error (Io_failure (display, "source directory no longer exists"))
+    | Some directory ->
+        let file = Filename.concat directory (Filename.basename path) in
+        let root =
+          List.hd (Check.import_roots ~path:file ~includes:[] syntax)
+        in
+        let rec search contained = function
+          | include_ :: rest -> (
+              let* candidate = canonical include_ in
+              match candidate with
+              | Some dir when String.equal dir root -> Ok ()
+              | Some dir ->
+                  search
+                    (contained
+                    || String.starts_with ~prefix:(Filename.concat dir "") file
+                    )
+                    rest
+              | None -> search contained rest)
+          | [] when not contained -> Ok ()
+          | [] ->
+              let tokens = Parse.tokens syntax in
+              let first =
+                match Parse.header syntax with
+                | Some (name, _) -> name.first
+                | None -> 0
+              in
+              let pos = Lex.token tokens first in
+              let message =
+                Printf.sprintf
+                  "[ModuleNameDoesntMatchFileName] The module name %s does not \
+                   match the file name under the supplied include directories"
+                  (Check.module_name ~path syntax)
+              in
+              Error
+                (diagnostic_failure display
+                   {
+                     Check.kind = Typing;
+                     source = Some (Lex.source tokens);
+                     file = None;
+                     start = pos.#start;
+                     length = pos.#length;
+                     line = pos.#line;
+                     column = pos.#column;
+                     message;
+                   })
+        in
+        search false includes
+
 let with_parsed_source ?observe ~files ~max_bytes ~includes budget ~path
     ~display source run =
   let* syntax =
     Result.bind (Check.scan ~path ~max_bytes source) Check.parse
     |> Result.map_error (diagnostic_failure display)
   in
+  let* () = check_module_root files ~includes ~path ~display syntax in
   let libraries = libraries files in
   let library, library_includes =
     library libraries ~module_name:(Check.module_name ~path syntax) path

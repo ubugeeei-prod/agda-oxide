@@ -182,6 +182,11 @@ let read : type a. a Cli_io.input -> limit:int -> (a, Cli_io.read_error) result
     | Cli_io.Stdin -> read_channel stdin limit
     | Cli_io.File path -> read_file path limit
     | Cli_io.Import path -> read_import path ~limit
+    | Cli_io.Canonical_directory path -> (
+        match Unix.realpath path with
+        | path -> Ok (Some path)
+        | exception Unix.Unix_error ((Unix.ENOENT | Unix.ENOTDIR), _, _) ->
+            Ok None)
     | Cli_io.Directory path -> list_directory path
     | Cli_io.Subdirectories path -> list_subdirectories path
   with

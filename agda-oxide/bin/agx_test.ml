@@ -2531,6 +2531,45 @@ main (N.suc n) = N._*_ n n
           equal_string
             ~expected:(Printf.sprintf "no goals %s\n" root)
             (run_with_exit 0 [ "prove"; root ]).stdout));
+  it "should check the module root under explicit includes without libraries"
+    (fun () ->
+      Exec.with_directory (fun directory ->
+          Exec.in_directory directory (fun () ->
+              List.iter
+                (fun path -> Unix.mkdir path 0o700)
+                [ "root"; "root/M"; "root-extra" ];
+              write "root/M/N.agda" "module M.N where\n";
+              write "root/M/Leaf.agda" "module Leaf where\n";
+              write "root-extra/Other.agda" "module Other where\n";
+              let run code flags =
+                run_with_exit code
+                  ([ "check"; "--no-libraries"; "--diagnostics"; "compact" ]
+                  @ flags)
+              in
+              let check roots file =
+                let args =
+                  List.concat_map (fun dir -> [ "--include"; dir ]) roots
+                in
+                ignore (run 0 (args @ [ file ]))
+              in
+              check [ "./root" ] "root/M/N.agda";
+              check [ "root/" ] "./root/M/N.agda";
+              check [ "root"; "root/M" ] "root/M/Leaf.agda";
+              check [ "root" ] "root-extra/Other.agda";
+              check [] "root/M/Leaf.agda";
+              ignore
+                (run_with_exit 0
+                   [ "check"; "--include"; "root"; "root/M/Leaf.agda" ]);
+              let reject path =
+                let failed = run 1 [ "--include"; "./root/"; path ] in
+                equal_string ~expected:"" failed.stdout;
+                containing failed.stderr "[ModuleNameDoesntMatchFileName]"
+              in
+              reject "root/M/Leaf.agda";
+              write "root/M/Leaf.agda" "module _ where\n";
+              reject "root/M/Leaf.agda";
+              write "root/M/Leaf.agda" "A : Set₁\nA = Set\n";
+              reject "root/M/Leaf.agda")));
   it "should use the file name for anonymous top-level modules" (fun () ->
       Exec.with_directory (fun directory ->
           let path file = Filename.concat directory file in

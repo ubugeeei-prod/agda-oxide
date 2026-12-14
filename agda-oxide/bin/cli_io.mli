@@ -9,6 +9,8 @@ type _ input =
   | File : string -> Source.t input
   | Import : string -> Source.t option input
       (** [None] means only that the candidate file is absent. *)
+  | Canonical_directory : string -> string option input
+      (** Resolve a directory without listing it. Missing paths return [None]. *)
   | Directory : string -> Agda_lib.directory option input
       (** The canonical directory, its parent, and its library files, for
           finding the library that owns a module. The limit does not apply.

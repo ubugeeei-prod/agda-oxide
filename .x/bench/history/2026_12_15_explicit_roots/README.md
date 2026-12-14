@@ -57,3 +57,38 @@ the same include paths and `--eval-mode` set to reference, cached,
 native and projection gave identical outputs across modes. HoTT-Agda
 reported four instance warnings, IAL none. This establishes source
 compatibility with explicit roots. Default project loading remains open.
+
+## Explicit include root check
+
+The comparison used two local Dune builds of `b2cff1a8`, before and after
+the explicit include root check. The host was a shared Apple M2 Max running
+Darwin arm64 with OxCaml 5.4.0+ox. Each invocation checked all accepted files
+for one project in the order listed in `definitions.tsv`, relative to a
+directory containing the two source archives.
+
+Both projects used `check --jobs 1 --diagnostics compact --no-libraries
+--eval-mode reference`. IAL used `--include source_ial` and paths starting
+with `source_ial/`. HoTT used `--rewriting --include source_hott_agda/core
+--include source_hott_agda/theorems` and paths starting with
+`source_hott_agda/`. No rejected inputs were timed.
+
+Each run started a fresh process under `/usr/bin/time -lp`. After one
+warm-up pair (pair 0), five pairs alternated the execution order. All runs
+exited successfully with byte-identical stdout and stderr within each
+project, including four HoTT warnings. The table gives medians over pairs
+1–5. CPU time sums the displayed user and system times for each run.
+
+| Project | Build | Wall (s) | CPU (s) | Peak RSS (bytes) | Retired instructions |
+| --- | --- | ---: | ---: | ---: | ---: |
+| IAL (66 files) | Before | 1.15 | 1.15 | 38,879,232 | 9,084,161,064 |
+| IAL (66 files) | After | 1.17 | 1.16 | 40,960,000 | 9,089,822,057 |
+| HoTT (21 files) | Before | 1.67 | 1.65 | 77,578,240 | 15,270,988,816 |
+| HoTT (21 files) | After | 1.66 | 1.64 | 78,544,896 | 15,278,876,069 |
+
+The guard increased median retired instructions by 0.062% for IAL and
+0.052% for HoTT. Median peak RSS increased by about 2.0 MiB and 0.9 MiB
+respectively. The timing ranges overlap for both projects.
+
+[Raw samples](pairs.csv) · [Decision 1406](../../../decisions/1406_explicit_module_roots.md)
+
+After this change the same explicit corpus command accepts 66 of 91 IAL files, 21 of 341 HoTT files and 0 of 50 Cedille files. The two excluded IAL files are rejected. The inventory is unchanged.

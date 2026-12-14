@@ -56,7 +56,8 @@ let () =
                 Ok (Some (Source.of_string text))
             | _ -> Ok None)
         | Agx_cli.Cli_io.Stdin | Agx_cli.Cli_io.Directory _
-        | Agx_cli.Cli_io.Subdirectories _ ->
+        | Agx_cli.Cli_io.Canonical_directory _ | Agx_cli.Cli_io.Subdirectories _
+          ->
             Error (Agx_cli.Cli_io.Io_error "unexpected read")
       in
       let build file =
@@ -145,6 +146,7 @@ let () =
             match List.assoc_opt path files with
             | Some text -> Result.map Option.some (source text)
             | None -> Ok None)
+        | Agx_cli.Cli_io.Canonical_directory path -> Ok (Some path)
         | Agx_cli.Cli_io.Directory _ -> Ok None
         | Agx_cli.Cli_io.Subdirectories _ -> Ok []
       in
@@ -251,6 +253,7 @@ let () =
             | None -> Error (Agx_cli.Cli_io.Io_error "missing in-memory file"))
         | Agx_cli.Cli_io.Import path ->
             Ok (Option.map Source.of_string (List.assoc_opt path files))
+        | Agx_cli.Cli_io.Canonical_directory path -> Ok (Some path)
         | Agx_cli.Cli_io.Directory _ -> Ok None
         | Agx_cli.Cli_io.Subdirectories _ -> Ok []
       in
@@ -341,6 +344,7 @@ let () =
             | None -> Error (Agx_cli.Cli_io.Io_error "missing in-memory file"))
         | Agx_cli.Cli_io.Import path ->
             Ok (Option.map Source.of_string (List.assoc_opt path files))
+        | Agx_cli.Cli_io.Canonical_directory path -> Ok (Some path)
         | Agx_cli.Cli_io.Directory _ -> Ok None
         | Agx_cli.Cli_io.Subdirectories _ -> Ok []
       in
@@ -450,6 +454,7 @@ test = refl
             | None -> Error (Agx_cli.Cli_io.Io_error "missing in-memory file"))
         | Agx_cli.Cli_io.Import path ->
             Ok (Option.map Source.of_string (List.assoc_opt path files))
+        | Agx_cli.Cli_io.Canonical_directory path -> Ok (Some path)
         | Agx_cli.Cli_io.Directory path ->
             Ok
               (Option.map
@@ -566,6 +571,7 @@ test = refl
               )
           | Agx_cli.Cli_io.Import path ->
               Ok (Option.map Source.of_string (List.assoc_opt path files))
+          | Agx_cli.Cli_io.Canonical_directory path -> Ok (Some path)
           | Agx_cli.Cli_io.Directory path ->
               Ok
                 (Option.map

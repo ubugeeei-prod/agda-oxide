@@ -9,6 +9,13 @@ executable. Unsupported syntax, unknown names, and goals fail explicitly. See
 [the elaborator](../semantics/elab/README.md) for the implemented language;
 this is not yet a full Agda compiler or package checker.
 
+With `--no-libraries`, an explicit include directory containing the input
+also constrains the top-level module name. For example, with `--include src`,
+`src/M/N.agda` must declare `module M.N where` unless `src/M` is also
+an include root. Directories outside the input tree remain available
+as import fallbacks. With no containing include, the checked file still
+supplies its own module root.
+
 Several files in one request are checked on several domains, up to `--jobs N`
 and by default as many as the runtime offers. What is printed, and the file at
 which a failing request stops, are the same for every number of domains. With
