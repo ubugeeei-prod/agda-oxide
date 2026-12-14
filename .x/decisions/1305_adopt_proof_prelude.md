@@ -45,8 +45,9 @@ On the full workspace, `verify proofs` with Agda 2.8.0 checked 155 files,
 the prelude included, in 207 s. `dune build --root . @@self` passed in all
 four modes.
 
-## Open questions
+## Installation
 
-Specifications are installed with their libraries, but the prelude is not
-installed. An installed specification that imports the prelude cannot be
-checked on its own outside the repository.
+The package `agx-proof-prelude` installs the prelude in its library
+directory, next to the specifications that the other packages install.
+An installed specification that imports it is checked with both directories
+on the include path, as the prelude README shows.

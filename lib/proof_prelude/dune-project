@@ -1,0 +1,3 @@
+(lang dune 3.20)
+(name agx-proof-prelude)
+(package (name agx-proof-prelude) (license MIT))

@@ -21,3 +21,13 @@ relative directory, so no symbolic link is involved.
 Keep the prelude small and general. A lemma belongs here only when several
 specifications use it in the same form. A specification may keep a local
 lemma that differs in strength or in its implicit arguments.
+
+The package `agx-proof-prelude` installs `proof_prelude.agda` in its library
+directory, next to the specifications the other packages install. To check
+an installed specification that imports it, add both directories:
+
+```sh
+agda --no-libraries --safe --without-K \
+  -i "$PREFIX/lib/agx-sexp" -i "$PREFIX/lib/agx-proof-prelude" \
+  "$PREFIX/lib/agx-sexp/sexp.agda"
+```

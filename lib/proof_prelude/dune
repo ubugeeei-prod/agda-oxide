@@ -1,0 +1,10 @@
+; The lemmas that installed specifications import. Install them beside
+; those specifications so that each stays checkable outside the workspace.
+
+(install
+ (section lib)
+ (files proof_prelude.agda))
+
+(install
+ (section share)
+ (files ../../LICENSE))
