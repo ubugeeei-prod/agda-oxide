@@ -143,9 +143,9 @@ the selected sum can overflow. Division takes no recursion steps.
 
 Any argument may be a runtime value. A literal `m` compiles to a
 multiplication by a precomputed reciprocal. Native code divides by
-a runtime `m + 1` in 64 trap-free steps, so a program may contain at
-most eight such divisions. A quotient and a remainder of the same
-operands count separately.
+a runtime `m + 1` from a corrected floating estimate, without a trap
+site. A program may contain at most eight such divisions. A quotient
+and a remainder of the same operands count separately.
 [Proof](nat_jit.agda) · [Literal measurements](../../.x/bench/history/2026_12_14_literal_division/README.md) · [Runtime measurements](../../.x/bench/history/2026_12_14_runtime_division/README.md)
 
 Use `Nat_jit.batch` to get a fresh array of results for up to 4,096

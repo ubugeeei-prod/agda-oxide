@@ -268,12 +268,12 @@ impl Program {
                     }
                     let opcode = r.word()?;
                     let instruction = match opcode {
-                        0..=8 | 12..=14 => {
+                        0..=8 | 12..=16 => {
                             let destination = r.count(values)?;
                             define(&mut defined, destination)?;
                             match opcode {
                                 0 => Instruction::Constant(destination, r.word()?),
-                                1..=6 | 12..=14 => Instruction::Binary(
+                                1..=6 | 12..=16 => Instruction::Binary(
                                     opcode,
                                     destination,
                                     r.count(values)?,
@@ -473,6 +473,11 @@ fn build<M: Module>(
                                         }
                                     }
                                 },
+                                // Exact for a natural dividend below 2^62
+                                // and a divisor from 1 to 2^62. No operand
+                                // can trap.
+                                15 => estimated(&mut b, left, right).0,
+                                16 => estimated(&mut b, left, right).1,
                                 _ => unreachable!(),
                             };
                             Some((*id, value))
@@ -563,6 +568,41 @@ fn restoring(b: &mut FunctionBuilder, dividend: Value, divisor: Value) -> (Value
         let digit = b.ins().ishl_imm_u(take, bit);
         quotient = b.ins().bor(quotient, digit);
     }
+    (quotient, remainder)
+}
+
+// Estimate the quotient in floating point, refine it once and correct the
+// remainder. Decision 1305 bounds each step for a dividend below 2^62 and
+// a divisor from 1 to 2^62. Conversions saturate, so no operand traps.
+fn estimated(b: &mut FunctionBuilder, dividend: Value, divisor: Value) -> (Value, Value) {
+    let real = |b: &mut FunctionBuilder, word| b.ins().fcvt_from_sint(types::F64, word);
+    let scale = real(b, divisor);
+    let first = real(b, dividend);
+    let first = b.ins().fdiv(first, scale);
+    let first = b.ins().fcvt_to_sint_sat(types::I64, first);
+    let product = b.ins().imul(first, divisor);
+    let remainder = b.ins().isub(dividend, product);
+    let second = real(b, remainder);
+    let second = b.ins().fdiv(second, scale);
+    let second = b.ins().fcvt_to_sint_sat(types::I64, second);
+    let mut quotient = b.ins().iadd(first, second);
+    let product = b.ins().imul(second, divisor);
+    let mut remainder = b.ins().isub(remainder, product);
+    let zero = b.ins().iconst(types::I64, 0);
+    for _ in 0..2 {
+        let below = b.ins().icmp(IntCC::SignedLessThan, remainder, zero);
+        let back = b.ins().select(below, divisor, zero);
+        remainder = b.ins().iadd(remainder, back);
+        let below = b.ins().uextend(types::I64, below);
+        quotient = b.ins().isub(quotient, below);
+    }
+    let above = b
+        .ins()
+        .icmp(IntCC::SignedGreaterThanOrEqual, remainder, divisor);
+    let back = b.ins().select(above, divisor, zero);
+    remainder = b.ins().isub(remainder, back);
+    let above = b.ins().uextend(types::I64, above);
+    quotient = b.ins().iadd(quotient, above);
     (quotient, remainder)
 }
 

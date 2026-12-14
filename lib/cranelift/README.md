@@ -18,7 +18,10 @@ are forbidden. Unsigned division and remainder are total: a zero divisor
 gives a zero quotient and keeps the dividend. A nonzero constant
 divisor uses the hardware instruction, which then has no trap site.
 Any other divisor uses [64 unrolled steps](../../.x/decisions/1297_runtime_division.md)
-of restoring division. An unavailable mapping returns
+of restoring division. `Natural_div` and `Natural_rem` divide a dividend
+below 2⁶² by a divisor from 1 to 2⁶² from a
+[corrected floating estimate](../../.x/decisions/1305_estimated_division.md).
+Other operands give unspecified words but never trap. An unavailable mapping returns
 `None`. Builder and verification errors raise `Cranelift.Error`.
 
 All three unary targets accept a single block ending in return or up to

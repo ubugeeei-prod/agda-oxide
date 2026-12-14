@@ -1035,11 +1035,13 @@ let emit ~check_input finish plan =
      in I64. For products the high half must also be zero. Every failure
      sticks to the result, including after multiplication by zero. *)
     (* A literal divisor stays a constant, so the bridge can use the
-       hardware instruction. A runtime m + 1 fits in a machine word. *)
-    let divisor operand value =
+       hardware instruction. A runtime m + 1 is at most 2^62, and on the
+       selected path the dividend is a natural, as the estimated
+       sequence requires. *)
+    let divide exact estimated x operand value =
       match operand with
-      | Literal m -> literal (m + 1)
-      | _ -> binary Cranelift.Add value one
+      | Literal m -> binary exact x (literal (m + 1))
+      | _ -> binary estimated x (binary Cranelift.Add value one)
     in
     let failed = ref incoming and next = ref None in
     let guard flag = failed := binary Cranelift.Or !failed flag in
@@ -1099,8 +1101,10 @@ let emit ~check_input finish plan =
                 let wide = compare Cranelift.Not_equal high zero in
                 binary Cranelift.Or low (binary Cranelift.Sub zero wide)
             | Bounded_product -> binary Cranelift.Mul x y
-            | Quotient -> binary Cranelift.Unsigned_div x (divisor right y)
-            | Remainder -> binary Cranelift.Unsigned_rem x (divisor right y)
+            | Quotient ->
+                divide Cranelift.Unsigned_div Cranelift.Natural_div x right y
+            | Remainder ->
+                divide Cranelift.Unsigned_rem Cranelift.Natural_rem x right y
             | Difference ->
                 (* An untaken successor may wrap. Its split discards the result. *)
                 binary Cranelift.Sub x y

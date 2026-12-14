@@ -308,6 +308,122 @@ let () =
           ( Cranelift.Unsigned_rem,
             fun x y -> if y = 0L then x else Int64.unsigned_rem x y );
         ]);
+  let range = 1 lsl 62 in
+  it "should divide naturals exactly from a floating estimate" (fun () ->
+      let dividends =
+        [
+          0;
+          1;
+          2;
+          7;
+          (1 lsl 53) - 1;
+          1 lsl 53;
+          (1 lsl 53) + 1;
+          max_int / 3;
+          max_int - 1;
+          max_int;
+        ]
+      in
+      let divisors =
+        [
+          1;
+          2;
+          3;
+          7;
+          1 lsl 31;
+          (1 lsl 53) + 1;
+          max_int / 3;
+          max_int - 1;
+          max_int;
+          range;
+        ]
+      in
+      List.iter
+        (fun (operation, reference) ->
+          let module_ = Cranelift.create () in
+          let divide = Cranelift.declare module_ ~parameters:2 in
+          let entry = Cranelift.declare module_ ~parameters:0 in
+          let body, args = Cranelift.block divide ~parameters:2 in
+          Cranelift.return body
+            (Cranelift.binary body operation args.(0) args.(1));
+          let body, _ = Cranelift.block entry ~parameters:0 in
+          (* The divisor 2^62 is one more than the largest command word. *)
+          let word n =
+            if n = range then
+              Cranelift.binary body Cranelift.Add
+                (Cranelift.iconst body max_int)
+                (Cranelift.iconst body 1)
+            else Cranelift.iconst body n
+          in
+          let pairs =
+            List.concat_map
+              (fun x ->
+                List.map (fun d -> (x, d)) (divisors @ [ x; x + 1; x - 1 ]))
+              dividends
+            |> List.filter (fun (_, d) -> d >= 1 && d <= range)
+          in
+          let mismatches =
+            List.fold_left
+              (fun count (x, d) ->
+                let actual = Cranelift.call body divide [| word x; word d |] in
+                let expected =
+                  if d = range then reference x None else reference x (Some d)
+                in
+                let differs =
+                  Cranelift.compare body Cranelift.Not_equal actual
+                    (Cranelift.iconst body expected)
+                in
+                Cranelift.binary body Cranelift.Add count differs)
+              (Cranelift.iconst body 0) pairs
+          in
+          Cranelift.return body mismatches;
+          equal_word ~expected:0 (run_object module_ ~entry))
+        [
+          ( Cranelift.Natural_div,
+            fun x -> function Some d -> x / d | None -> 0 );
+          ( Cranelift.Natural_rem,
+            fun x -> function Some d -> x mod d | None -> x );
+        ]);
+  it "should agree with integer division across pseudo-random naturals"
+    (fun () ->
+      (* The divisor is the high word of the dividend times a constant,
+         plus one. The third mapping returns that divisor itself. *)
+      let mapped operation =
+        let owner = Cranelift.create () in
+        let entry = Cranelift.declare owner ~parameters:1 in
+        let block, input = Cranelift.block entry ~parameters:1 in
+        let x = input.(0) in
+        let high =
+          Cranelift.binary block Cranelift.Unsigned_mul_high x
+            (Cranelift.iconst block 0x2e8b_a2e8_ba2e_8ba3)
+        in
+        let d =
+          Cranelift.binary block Cranelift.Add high (Cranelift.iconst block 1)
+        in
+        Cranelift.return block
+          (match operation with
+          | Some operation -> Cranelift.binary block operation x d
+          | None -> d);
+        Cranelift.unary owner ~entry
+      in
+      match
+        ( mapped (Some Cranelift.Natural_div),
+          mapped (Some Cranelift.Natural_rem),
+          mapped None )
+      with
+      | Some quotient, Some remainder, Some divisor ->
+          let state = ref 0x1234_5678_9abc in
+          for _ = 1 to 200_000 do
+            state := (!state * 0x5DEECE66D) + 11;
+            (* Vary the magnitude so every bit length occurs. *)
+            let x = (!state lsr 1) land max_int in
+            let x = x lsr ((!state lsr 7) land 63) in
+            let d = Cranelift.invoke_unary divisor x in
+            require (d >= 1 && d <= x + 1) "divisor out of range";
+            assert_eq ~expected:(x / d) (Cranelift.invoke_unary quotient x);
+            assert_eq ~expected:(x mod d) (Cranelift.invoke_unary remainder x)
+          done
+      | _ -> ());
   it "should emit a host object file" (fun () ->
       let module_, entry = constant 42 in
       let bytes = Cranelift.object_code module_ ~entry in

@@ -21,6 +21,11 @@ type binary =
           than a nonzero constant uses a longer sequence without a trap site. *)
   | Unsigned_rem
       (** Total unsigned remainder. A zero divisor returns the dividend. *)
+  | Natural_div
+      (** The quotient of a dividend below 2[{^62}] by a divisor from 1 to
+          2[{^62}], computed from a floating estimate. Other operands give an
+          unspecified word. No operand traps. *)
+  | Natural_rem  (** The remainder for the same operands as [Natural_div]. *)
 
 type comparison = Equal | Not_equal | Signed_less | Unsigned_less
 

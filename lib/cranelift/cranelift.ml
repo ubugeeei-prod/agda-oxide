@@ -8,6 +8,8 @@ type binary =
   | Unsigned_mul_high
   | Unsigned_div
   | Unsigned_rem
+  | Natural_div
+  | Natural_rem
 
 type comparison = Equal | Not_equal | Signed_less | Unsigned_less
 
@@ -127,6 +129,8 @@ let binary block operation left right =
     | Unsigned_mul_high -> 12
     | Unsigned_div -> 13
     | Unsigned_rem -> 14
+    | Natural_div -> 15
+    | Natural_rem -> 16
   in
   result block [ opcode; operand block left; operand block right ]
 
