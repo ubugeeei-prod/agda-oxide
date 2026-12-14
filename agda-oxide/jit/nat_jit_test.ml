@@ -1512,6 +1512,41 @@ m % N.suc n = N.mod-helper 0 n m n
               ~expected:(Ok ((n / 10 * 100) + (n mod ((n mod 7) + 1))))
               (Nat_jit.call code n)
           done));
+  it "should skip irrelevant arguments of recursive helpers" (fun () ->
+      let unit = "record ⊤ : Set where\n  constructor tt\n" in
+      List.iter
+        (fun (body, reference) ->
+          both (unit ^ body) (fun code ->
+              for n = 0 to 300 do
+                assert_eq ~expected:(Ok (reference n)) (Nat_jit.call code n)
+              done))
+        [
+          (* A tail call passing a new irrelevant term. *)
+          ( "count : N.Nat → .⊤ → N.Nat → N.Nat\n\
+             count a _ N.zero = a\n\
+             count a p (N.suc n) = count (N.suc a) tt n\n" ^ main "count 0 tt x",
+            Fun.id );
+          (* Primitive recursion passing the bound irrelevant variable. *)
+          ( "sum : .⊤ → N.Nat → N.Nat\n\
+             sum _ N.zero = 0\n\
+             sum p (N.suc k) = N._+_ (N.suc k) (sum p k)\n" ^ main "sum tt x",
+            fun n -> n * (n + 1) / 2 );
+          (* An advancing parameter beside an irrelevant one. *)
+          ( "series : N.Nat → .⊤ → N.Nat → N.Nat\n\
+             series a _ N.zero = a\n\
+             series a p (N.suc k) = N._+_ a (series (N._+_ a 3) tt k)\n"
+            ^ main "series 2 tt x",
+            fun n -> (2 * (n + 1)) + (3 * n * (n + 1) / 2) );
+          (* Two preceding answers with an irrelevant argument first. *)
+          ( "fib : .⊤ → N.Nat → N.Nat\n\
+             fib _ N.zero = 0\n\
+             fib _ (N.suc N.zero) = 1\n\
+             fib p (N.suc (N.suc n)) = N._+_ (fib p (N.suc n)) (fib tt n)\n"
+            ^ main "fib tt (N._-_ x 210)",
+            fun n ->
+              let rec go a b k = if k = 0 then a else go b (a + b) (k - 1) in
+              go 0 1 (max 0 (n - 210)) );
+        ]);
   it "should divide by a fixed literal inside a fold" (fun () ->
       let body =
         {|digits : N.Nat → N.Nat → N.Nat

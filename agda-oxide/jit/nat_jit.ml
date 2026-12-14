@@ -168,6 +168,13 @@ let build checked entry targets histories =
     assign (fun dst -> Binary { dst; op; left; right })
   in
   let unreachable () = emit Plus (Literal max_int) (Literal 1) in
+  (* Charge a visit for an irrelevant argument and pass a placeholder,
+     as the callee never reads it. *)
+  let erased id arity = irrelevant checked ~datatype ~arity id in
+  let placeholder () =
+    visit ();
+    Literal 0
+  in
   (* Each branch reads the preceding registers and writes its own slots.
      Both share the admission budget, even if the test is a literal. *)
   let pending = ref None in
@@ -279,9 +286,13 @@ let build checked entry targets histories =
   let recurrence id env terms =
     match !previous with
     | Some (fn, expected, answer, progression) when id = fn ->
+        let skipped = erased id (Array.length expected) in
         let rec check i result = function
           | [] when i = Array.length expected -> result
           | _ when i >= Array.length expected -> mismatch ()
+          | _ :: rest when List.mem i skipped ->
+              visit ();
+              check (i + 1) result rest
           | term :: rest when stride progression i <> Unchanged ->
               let wanted = stride progression i in
               let fixed j =
@@ -431,7 +442,19 @@ let build checked entry targets histories =
               | Some terms ->
                   if List.length terms <> arity then
                     Scalar.unsupported "recursive natural call changed arity";
-                  let args = Array.of_list (List.map (argument id env) terms) in
+                  (* The loop state omits irrelevant positions. *)
+                  let skipped = erased id arity in
+                  let args =
+                    Array.of_list
+                      (List.concat
+                         (List.mapi
+                            (fun i term ->
+                              if List.mem i skipped then (
+                                ignore (placeholder ());
+                                [])
+                              else [ argument id env term ])
+                            terms))
+                  in
                   (* A single formal must descend on every backedge. Only
                      predecessor bindings from successor splits count. *)
                   let rec smaller i x =
@@ -506,7 +529,9 @@ let build checked entry targets histories =
     | Core.App (Core.Def id, arg) when id = owner -> recurrence id env [ arg ]
     | Core.App (Core.Def id, argument) ->
         earlier ~owner id;
-        let arg = read owner env argument in
+        let arg =
+          if erased id 1 = [] then read owner env argument else placeholder ()
+        in
         call id [ arg ]
     | Core.App (Core.App (Core.Def id, x), y) when id = owner ->
         visit ();
@@ -514,8 +539,12 @@ let build checked entry targets histories =
     | Core.App (Core.App (Core.Def id, x), y) -> (
         earlier ~owner id;
         visit ();
-        let left = read owner env x in
-        let right = read owner env y in
+        let skipped = erased id 2 in
+        let get i term =
+          if List.mem i skipped then placeholder () else read owner env term
+        in
+        let left = get 0 x in
+        let right = get 1 y in
         match Scalar.definition checked id with
         | _, Core.Function { builtin = Some _; _ } ->
             let op =
@@ -607,6 +636,7 @@ let build checked entry targets histories =
      charges every application and verifies each binder at every call. *)
   let progression id initial slot tree =
     let arity = Array.length initial in
+    let skipped = erased id arity in
     if arity = 1 then Fixed
     else
       let budget = ref !remaining in
@@ -632,6 +662,7 @@ let build checked entry targets histories =
             let steps =
               match arg with
               | Core.Var _ -> steps
+              | _ when List.mem i skipped -> steps
               | _ when i = slot -> mismatch ()
               | _ ->
                   let #(_, step) =
@@ -914,10 +945,25 @@ let build checked entry targets histories =
         in
         prepend seeds code
     | None ->
-        loop active resume initial (fun base ->
-            let formals = List.init arity (fun i -> Register (base + i)) in
-            let state = (base, ref [], Array.make arity true) in
-            invoke ~loop:state id formals)
+        (* Carry only the relevant arguments. An irrelevant formal reads
+           the placeholder in every iteration. *)
+        let skipped = erased id arity in
+        let kept =
+          List.filter
+            (fun i -> not (List.mem i skipped))
+            (List.init arity Fun.id)
+        in
+        let carried = Array.of_list (List.map (fun i -> initial.(i)) kept) in
+        loop active resume carried (fun base ->
+            let rec formals slot i =
+              if i = arity then []
+              else if List.mem i skipped then Literal 0 :: formals slot (i + 1)
+              else Register (base + slot) :: formals (slot + 1) (i + 1)
+            in
+            let state =
+              (base, ref [], Array.make (Array.length carried) true)
+            in
+            invoke ~loop:state id (formals 0 0))
   and prepend pending suffix =
     match pending with
     | None -> suffix

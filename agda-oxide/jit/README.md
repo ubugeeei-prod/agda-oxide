@@ -162,7 +162,11 @@ main n = 1000 / suc n
 ag2o run --include STDLIB/src --nat 0,1,9,999 sample.agda
 ```
 
-This prints 1000, 500, 100 and 1.
+This prints 1000, 500, 100 and 1. Recursive helpers may take irrelevant
+arguments too. Loops do not carry them, so `sum tt 0 n` for
+`sum : .⊤ → N.Nat → N.Nat → N.Nat` compiles to the same object as the
+same function without its first argument.
+[Recursion through irrelevant arguments](../../.x/bench/history/2026_12_14_irrelevant_recursion/README.md)
 [Proof](nat_jit.agda) · [Literal measurements](../../.x/bench/history/2026_12_14_literal_division/README.md) · [Runtime measurements](../../.x/bench/history/2026_12_14_runtime_division/README.md)
 
 Use `Nat_jit.batch` to get a fresh array of results for up to 4,096

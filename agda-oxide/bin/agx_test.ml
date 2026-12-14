@@ -1484,6 +1484,34 @@ int main(void) {
          agx_entry_nat(INT64_MAX / 2) != -1;
 }
 |});
+  it "should recurse through irrelevant arguments" (fun () ->
+      let input =
+        {|module sample where
+import Agda.Builtin.Nat as N
+
+record ⊤ : Set where
+  constructor tt
+
+sum : .⊤ → N.Nat → N.Nat → N.Nat
+sum _ a N.zero = a
+sum p a (N.suc n) = sum tt (N._+_ a (N.suc n)) n
+
+main : N.Nat → N.Nat
+main n = sum tt 0 n
+|}
+      in
+      check_series_batches input
+        (fun check ->
+          check 0 "0,1,10,4096" "0\n1\n55\n8390656\n";
+          check 3 "4097" "")
+        {|#include <stdint.h>
+extern int64_t agx_entry_nat(int64_t);
+int main(void) {
+  for (int64_t n = 0; n <= 4096; ++n)
+    if (agx_entry_nat(n) != n * (n + 1) / 2) return 1;
+  return agx_entry_nat(4097) != -2;
+}
+|});
   it "should share fuel between a recurrence and each sum in its step"
     (fun () ->
       let input =
