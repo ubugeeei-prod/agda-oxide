@@ -105,4 +105,85 @@ let () =
         | _ -> fail "unexpected shape"
       in
       equal_int ~expected:deep
-        (depth_of 0 (Sexp.parse ~max_depth:deep (nested deep))))
+        (depth_of 0 (Sexp.parse ~max_depth:deep (nested deep))));
+  it "should ensure that the limits refuse exactly what goes past them"
+    (fun () ->
+      (* sexp.agda proves Exact.read-within and Exact.read-beyond: a written
+         sequence is read back when its nesting and count fit, and exhausted,
+         never malformed, when either does not. *)
+      let rec values_of_size size =
+        if size = 1 then [ Sexp.Atom "a"; Sexp.Group [] ]
+        else List.map (fun forest -> Sexp.Group forest) (forests (size - 1))
+      and forests size =
+        if size = 0 then [ [] ]
+        else
+          List.init size (fun index -> index + 1)
+          |> List.concat_map (fun first ->
+                 values_of_size first
+                 |> List.concat_map (fun value ->
+                        List.map
+                          (fun rest -> value :: rest)
+                          (forests (size - first))))
+      in
+      let rec write = function
+        | Sexp.Atom atom -> atom
+        | Sexp.Group values ->
+            "(" ^ String.concat " " (List.map write values) ^ ")"
+      in
+      let rec depth = function
+        | Sexp.Atom _ -> 0
+        | Sexp.Group values -> 1 + nesting values
+      and nesting values =
+        List.fold_left (fun m v -> max m (depth v)) 0 values
+      in
+      let rec size = function
+        | Sexp.Atom _ -> 1
+        | Sexp.Group values -> 1 + count values
+      and count values = List.fold_left (fun n v -> n + size v) 0 values in
+      List.concat_map forests [ 1; 2; 3; 4; 5 ]
+      |> List.filter (fun forest -> List.length forest <= 2)
+      |> List.iter (fun forest ->
+             let text = String.concat " " (List.map write forest) in
+             for max_depth = 0 to 4 do
+               for max_values = 0 to 6 do
+                 let fits =
+                   nesting forest <= max_depth && count forest <= max_values
+                 in
+                 match Sexp.parse_many ~max_depth ~max_values text with
+                 | values ->
+                     if not fits then fail ("read past a limit: " ^ text);
+                     assert_eq ~expected:forest values
+                 | exception Sexp.Resource_exhausted ->
+                     if fits then fail ("refused within the limits: " ^ text)
+               done
+             done));
+  it "should ensure that every byte string is the atom of its quoted form"
+    (fun () ->
+      (* sexp.agda proves read-quoted, unterminated-body, and incomplete-body
+         for a writer that escapes only quotes and backslashes. *)
+      let alphabet = [ 'a'; '"'; '\\'; ' '; '('; ';' ] in
+      let rec strings length =
+        if length = 0 then [ "" ]
+        else
+          strings (length - 1)
+          |> List.concat_map (fun rest ->
+                 List.map (fun byte -> String.make 1 byte ^ rest) alphabet)
+      in
+      let escape = function
+        | ('"' | '\\') as byte -> "\\" ^ String.make 1 byte
+        | byte -> String.make 1 byte
+      in
+      List.concat_map strings [ 0; 1; 2; 3 ]
+      |> List.iter (fun text ->
+             let opened =
+               "\""
+               ^ String.concat ""
+                   (List.map escape (List.of_seq (String.to_seq text)))
+             in
+             assert_eq ~expected:(Sexp.Atom text) (Sexp.parse (opened ^ "\""));
+             (* The reader stops at the closing quote. *)
+             assert_eq
+               ~expected:[ Sexp.Atom text; Sexp.Atom "b" ]
+               (Sexp.parse_many (opened ^ "\"b"));
+             failed "unterminated quoted atom" (fun () -> Sexp.parse opened);
+             failed "incomplete escape" (fun () -> Sexp.parse (opened ^ "\\"))))

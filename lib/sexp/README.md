@@ -13,5 +13,11 @@ malformed input. An unclosed group is reported at its opening parenthesis.
 The safe model is the same loop over a token list. It proves that a written
 sequence of values is read back unchanged, in any state and before any
 further input, and that a group left open or closed once too often is
-refused. It takes tokens as given: splitting text into atoms and comments and
-the resource bounds are covered by the named cases.
+refused. With the depth and value limits, the loop only refuses: it ends as
+the unbounded loop does or with `Resource_exhausted`. The limits are exact: a
+written sequence is read back when its nesting and count fit and is exhausted,
+never malformed, when either goes past. The quoted-atom scanner reads every
+byte string back from a form that escapes only quotes and backslashes, stops
+at the closing quote, and refuses a missing quote or a final backslash.
+Splitting text into tokens, bare atoms, and comments are covered by the named
+cases.
