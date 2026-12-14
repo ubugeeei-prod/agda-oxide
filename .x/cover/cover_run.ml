@@ -13,16 +13,9 @@ let usage =
 let mirror = "_build_cover/oxide"
 let results = ".tools/coverage"
 let fail message = raise (Mirror.Failed message)
-let read_file path = In_channel.with_open_bin path In_channel.input_all
 
-let write_file path text =
-  Out_channel.with_open_bin path (fun channel ->
-      Out_channel.output_string channel text)
-
-let rec make_directories path =
-  if path <> "" && path <> "." && not (Sys.file_exists path) then (
-    make_directories (Filename.dirname path);
-    Sys.mkdir path 0o755)
+let read_file, write_file, make_directories =
+  Exec.(read_file, write_file, make_directories)
 
 let under directory path =
   String.equal directory "."

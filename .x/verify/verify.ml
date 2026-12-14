@@ -59,7 +59,7 @@ let rec make_directory path =
     make_directory (Filename.dirname path);
     Unix.mkdir path 0o755)
 
-let read_file path = In_channel.with_open_bin path In_channel.input_all
+let read_file = Exec.read_file
 let log_directory () = Printf.sprintf ".tools/check_logs/%d" (Unix.getpid ())
 
 (* The path, without an extension, of the next command's logs. *)
@@ -758,15 +758,6 @@ let replace_all text ~pattern ~by =
   copy 0;
   Buffer.contents buffer
 
-(* Remove a directory tree without following symbolic links. *)
-let rec remove_tree path =
-  match (Unix.lstat path).Unix.st_kind with
-  | Unix.S_DIR ->
-      Sys.readdir path
-      |> Array.iter (fun name -> remove_tree (Filename.concat path name));
-      Unix.rmdir path
-  | _ -> Unix.unlink path
-
 type oracle_selection =
   | All_cases
   | Features of string option
@@ -889,7 +880,7 @@ let run_features agda ~jobs cases selected =
     Option.iter
       (fun problem -> problems := (run.case.path, problem) :: !problems)
       (judge_feature run status);
-    remove_tree run.directory
+    Exec.remove_tree run.directory
   in
   let rec loop () =
     while List.length !running < jobs && !pending <> [] do

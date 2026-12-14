@@ -13,7 +13,7 @@ let usage =
 
 let mirror = "_build_mut/oxide"
 let fail message = raise (Mirror.Failed message)
-let read_file path = In_channel.with_open_bin path In_channel.input_all
+let read_file = Exec.read_file
 
 (* Allocation tests measure the compiled code, which the wrappers change; they
    are not run against mutants. *)

@@ -2,11 +2,22 @@ type status = Exited of int | Signaled of int | Timed_out
 type result = { status : status; stdout : string; stderr : string }
 type stream = Stdout | Stderr
 
-let rec remove path =
+let read_file path = In_channel.with_open_bin path In_channel.input_all
+
+let write_file path text =
+  Out_channel.with_open_bin path (fun channel ->
+      Out_channel.output_string channel text)
+
+let rec make_directories path =
+  if path <> "" && path <> "." && not (Sys.file_exists path) then (
+    make_directories (Filename.dirname path);
+    Sys.mkdir path 0o755)
+
+let rec remove_tree path =
   match (Unix.lstat path).Unix.st_kind with
   | Unix.S_DIR ->
       Sys.readdir path
-      |> Array.iter (fun name -> remove (Filename.concat path name));
+      |> Array.iter (fun name -> remove_tree (Filename.concat path name));
       Unix.rmdir path
   | _ -> Unix.unlink path
 
@@ -14,7 +25,9 @@ let with_directory action =
   let directory = Filename.temp_file "agx_" "" in
   Sys.remove directory;
   Unix.mkdir directory 0o700;
-  Fun.protect ~finally:(fun () -> remove directory) (fun () -> action directory)
+  Fun.protect
+    ~finally:(fun () -> remove_tree directory)
+    (fun () -> action directory)
 
 let capture_limit_exceeded () = failwith "Exec.run: capture limit exceeded"
 

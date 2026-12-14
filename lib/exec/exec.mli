@@ -33,3 +33,22 @@ val in_directory : string -> (unit -> 'a) -> 'a
 val with_directory : (string -> 'a) -> 'a
 (** Own a private temporary directory and remove it, including on failure.
     Cleanup never follows symbolic links. *)
+
+(** {1 Files}
+
+    Whole-file operations shared by the development tools. Failures raise the
+    standard library's or [Unix]'s exception for the operation that failed. *)
+
+val read_file : string -> string
+(** The bytes of a file, read in binary mode. *)
+
+val write_file : string -> string -> unit
+(** Replace a file's contents with the given bytes, in binary mode. *)
+
+val make_directories : string -> unit
+(** Create a directory and its missing ancestors with mode [0o755]. An existing
+    path, [""], and ["."] are left alone. *)
+
+val remove_tree : string -> unit
+(** Remove a file, or a directory and everything below it. Symbolic links are
+    removed, never followed. *)

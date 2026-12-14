@@ -5,16 +5,9 @@ type file = { path : string; text : string; regions : region list }
 type location = { file : string; line : int; column : int }
 
 let fail message = raise (Failed message)
-let read_file path = In_channel.with_open_bin path In_channel.input_all
 
-let write_file path text =
-  Out_channel.with_open_bin path (fun channel ->
-      Out_channel.output_string channel text)
-
-let rec make_directories path =
-  if path <> "" && path <> "." && not (Sys.file_exists path) then (
-    make_directories (Filename.dirname path);
-    Sys.mkdir path 0o755)
+let read_file, write_file, make_directories =
+  Exec.(read_file, write_file, make_directories)
 
 let non_empty_lines text =
   String.split_on_char '\n' text |> List.filter (fun line -> line <> "")
