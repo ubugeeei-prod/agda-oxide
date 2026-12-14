@@ -11,9 +11,10 @@ open import prelude.list using (List; []; _∷_)
 open import prelude.logic using (tt; _,_)
 open import prelude.maybe using (nothing; just)
 open import prelude.nat using (ℕ; zero; suc; _+_; _≟ℕ_)
+open import signals.lazy using (Lazy; sweep; log; stale; values; read)
 open import signals.graph using
   ( Env; Graph; ∅; signal; computed; here; there; []; _∷_; Patch; unchanged
-  ; Source; write; this; past-computed; propagate; eval; values; changed; log
+  ; Mask; none; Source; write; this; past-computed; propagate; eval; values; changed; log
   )
 
 _≟ᵇ_ : DecEq Bool
@@ -73,3 +74,25 @@ same-log = refl
 
 same-changed : changed (propagate counter same start) ≡ (false , false , false , tt)
 same-changed = refl
+
+------------------------------------------------------------------------
+-- The same graph with only the parity observed
+
+-- Masks list the nodes newest first: shown, parity, count.
+observed : Mask (ℕ ∷ Bool ∷ ℕ ∷ [])
+observed = false , true , true , tt
+
+lazily : Lazy (ℕ ∷ Bool ∷ ℕ ∷ [])
+lazily = sweep counter observed (write count 3 (unchanged counter)) start
+  (none {ℕ ∷ Bool ∷ ℕ ∷ []})
+
+-- Only the parity recomputes; `shown` goes stale and keeps its old value.
+lazy-log : log lazily ≡ 1 ∷ []
+lazy-log = refl
+
+lazy-stale : stale lazily ≡ (true , false , false , tt)
+lazy-stale = refl
+
+-- A read refreshes it: parity of 3 is odd, so `shown` is 0.
+lazy-read : read counter (values lazily) (stale lazily) here ≡ 0
+lazy-read = refl

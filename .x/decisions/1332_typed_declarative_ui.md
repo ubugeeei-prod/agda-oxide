@@ -774,8 +774,10 @@ attributes instead.
 
 ## Open questions
 
-* Lazy computed nodes (alien-signals' pull phase) and dynamic dependency
-  tracking, where a computed node's dependency list changes between runs.
+* Dynamic dependency tracking, where a computed node's dependency list
+  changes between runs. Lazy computed nodes are in `signals.lazy`; its read
+  refreshes every stale node rather than only the ancestors of the node
+  read.
 * Keyed list reconciliation (Solid's `For`). The first model replaces a
   list's children when the list signal changes.
 * Transitions: showing the previous content while a new resource value is

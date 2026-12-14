@@ -11,6 +11,7 @@ describes the architecture.
 | --- | --- |
 | `signals.graph` | Graphs, from-scratch evaluation, batches, the propagation sweep and its theorems |
 | `signals.runtime` | Effects, the subscription table, commits, disposal and their theorems |
+| `signals.lazy` | Lazy computed nodes: observed nodes recompute, others go stale until read |
 | `signals.examples` | A counter graph whose runs both checkers evaluate |
 
 A graph lists its nodes oldest first, and a computed node can only name
@@ -33,7 +34,14 @@ once, and runs each effect with a changed dependency once.
 | `*-well-formed` | Every operation keeps the cache consistent and the subscription table equal to the live effects' dependencies |
 | `dispose-gone`, `gone-forever`, `disposed-silent` | Disposal leaves no subscription and the effect never runs again |
 
-Every computed node in this model is eager: a commit recomputes every node
-with a changed dependency. Alien-signals also defers a computed node that
-no effect observes until it is read; the decision record lists that as the
-next refinement.
+`signals.graph` is eager: a commit recomputes every node with a changed
+dependency. `signals.lazy` adds alien-signals' pull phase. Only observed
+nodes, a set closed under dependencies, recompute in a sweep; any other
+computed node whose inputs may have changed goes stale and keeps its old
+value, and a read refreshes the stale nodes.
+
+| Name | Statement |
+| --- | --- |
+| `lazy-sweep` | After a lazy sweep every clean node agrees with evaluation from scratch with an exact change bit, every observed node is clean, and the invariant holds for the next sweep |
+| `only-live` | Only observed nodes recompute |
+| `read-fresh` | A read after any lazy sweep returns the value of evaluation from scratch |
