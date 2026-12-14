@@ -1,0 +1,17 @@
+(library
+ (name erase)
+ (public_name agx-erase)
+ (modules erase)
+ (modes native)
+ (libraries
+  agx-natural
+  agx-syntax.lex
+  agx-text-source
+  agx-semantics.check
+  agx-semantics.core)
+ (ocamlopt_flags
+  (:standard -O3 -zero-alloc-check all -alert @unsafe_multidomain)))
+
+(install
+ (section lib)
+ (files erase.agda))
