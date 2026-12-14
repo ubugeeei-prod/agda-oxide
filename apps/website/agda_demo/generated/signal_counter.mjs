@@ -575,11 +575,11 @@ function prelude$string$go(v1442, v1443, v1444, v1445) {
     return v1445;
   } else {
     const v1446 = v1443 - 1n;
-    return prelude$string$go_with_5(v1442, v1444, $divHelper(0n, 9n, v1444, 9n), v1446, v1445);
+    return prelude$string$go_with_6(v1442, v1444, $divHelper(0n, 9n, v1444, 9n), v1446, v1445);
   }
 }
-// prelude.string.go-with-5
-function prelude$string$go_with_5(v1447, v1448, v1449, v1450, v1451) {
+// prelude.string.go-with-6
+function prelude$string$go_with_6(v1447, v1448, v1449, v1450, v1451) {
   const v1452 = (v1450 + 1n);
   if (v1449 === 0n) {
     return { tag: 1, f0: prelude$string$digit(v1447, $modHelper(0n, 9n, v1448, 9n)), f1: v1451 };
