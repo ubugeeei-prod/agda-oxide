@@ -357,3 +357,31 @@ is-empty-words bs p words stored =
       (trans (zero-word-++ (lanes bs) (padding p))
         (trans (cong (and (zero-word (lanes bs))) (padding-zero p))
           (trans (and-true (zero-word (lanes bs))) (lanes-zero bs)))))
+
+------------------------------------------------------------------------
+-- The storage limit of `create`
+
+-- `create` refuses a large set when words > Sys.max_string_length / 8 and
+-- otherwise allocates words * 8 bytes. With the limit written as
+-- q * 8 + r, r < 8, as division by 8 gives it, the test is exact: every
+-- accepted size fits the limit, so words * 8 never exceeds it, and every
+-- refused size would.
+scale8 : ∀ {m n} → m ≤ n → m * 8 ≤ n * 8
+scale8 z≤n = z≤n
+scale8 (s≤s p) = +-monoʳ 8 (scale8 p)
+
+storage-fits : ∀ words q r → words ≤ q → words * 8 ≤ q * 8 + r
+storage-fits words q r le = ≤-trans (scale8 le) (≤-+ʳ (q * 8) r)
+
+storage-exceeds : ∀ words q r → r < 8 → q < words → q * 8 + r < words * 8
+storage-exceeds words q r low over =
+  ≤-trans (≡-≤ (sym (+-suc (q * 8) r)))
+    (≤-trans (+-monoʳ (q * 8) low)
+      (≤-trans (≡-≤ (+-comm (q * 8) 8)) (scale8 over)))
+
+-- On 64-bit hosts Sys.max_string_length is 2^57 - 9.
+max-string-length : Nat
+max-string-length = 144115188075855863
+
+max-string-length-split : max-string-length ≡ 18014398509481982 * 8 + 7
+max-string-length-split = refl

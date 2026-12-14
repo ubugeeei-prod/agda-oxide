@@ -53,6 +53,19 @@ let () =
               "invalid write removed the last bit";
           require (Bitset.is_empty set) "invalid write installed a bit")
         [ 0; 63; 64; 65 ]);
+  it "should refuse exactly the sets whose words exceed the byte limit"
+    (fun () ->
+      (* bitset.agda proves storage-fits and storage-exceeds: the test
+         words > max_string_length / 8 refuses exactly the sizes whose
+         storage would not fit. One word past the limit is refused before
+         any allocation. *)
+      let words = Sys.max_string_length / 8 in
+      require (words * 8 <= Sys.max_string_length) "the limit does not fit";
+      require
+        ((words + 1) * 8 > Sys.max_string_length)
+        "one more word still fits";
+      invalid_argument (fun () ->
+          ignore (Bitset.create ~capacity:((words * 64) + 1))));
   it "should see a single bit in any word and lane as nonempty" (fun () ->
       (* bitset.agda proves is-empty-words: the word scan of is_empty is the
          lane test, wherever the word boundaries fall, because the padding
