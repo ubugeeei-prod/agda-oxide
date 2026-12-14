@@ -25,7 +25,7 @@ Each module must pass `ag2o check` with its imports. ≥ marks a lower bound.
 | Package | Checked | Coverage |
 | --- | ---: | ---: |
 | [Agda standard library v2.4](.x/bench/history/2026_12_13_two_sphere/README.md#whole-list-replays-at-41063155) | 1,187 / 1,187 | 100% |
-| [Cubical upstream `f92da774`](.x/bench/history/2026_12_14_composition_carrier/README.md) | ≥810 / 1,257 | 64.44% |
+| [Cubical upstream `f92da774`](.x/bench/history/2026_12_14_iterative_sets_sum/README.md) | ≥811 / 1,257 | 64.52% |
 | [agda2hs v1.4](.x/bench/history/2026_12_13_package_coverage_014ef8eb/cumulative_agda2hs.json) | 103 / 103 | 100% |
 | [agda-categories](.x/bench/history/2026_12_13_ag2o_replay/README.md#categories) | ≥457 / 502 | 91.04% |
 | [Owned Agda libraries](.x/bench/history/2026_12_14_agda_markdown/README.md) | 55 / 55 | 100% |
