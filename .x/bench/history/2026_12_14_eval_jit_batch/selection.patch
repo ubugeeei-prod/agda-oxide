@@ -1,0 +1,97 @@
+diff --git a/planning/dune b/planning/dune
+new file mode 100644
+--- /dev/null
++++ b/planning/dune
+@@ -0,0 +1,8 @@
++(copy_files ../agda-oxide/bin/meter.c)
++
++(executable
++ (name selection)
++ (modules selection)
++ (foreign_stubs (language c) (names meter))
++ (libraries agx-semantics.eval_jit)
++ (ocamlopt_flags (:standard -O3)))
+diff --git a/planning/selection.ml b/planning/selection.ml
+new file mode 100644
+--- /dev/null
++++ b/planning/selection.ml
+@@ -0,0 +1,79 @@
++module A = Eval_jit.Admission
++
++external counter : unit -> int = "trial_instructions" [@@noalloc]
++
++let read () =
++  let n = counter () in
++  if n <= 0 then failwith "missing instruction count";
++  n
++
++let measure name ~budget ~fixed trials inputs =
++  let build () =
++    Iarray.map
++      (fun (operations, hits, windows, saving_per_hit, setup) ->
++        Option.map
++          (fun offer -> A.{ operations; offer })
++          (A.estimate ~hits ~misses:0 ~windows ~saving_per_hit ~extra_per_miss:0
++             ~setup))
++      (Sys.opaque_identity inputs)
++  in
++  let offers = build () in
++  let choose = A.select_bodies ~budget ~fixed in
++  let expected = choose offers in
++  let count = Option.fold ~none:0 ~some:Iarray.length expected in
++  let indices =
++    Option.fold ~none:"-"
++      ~some:(fun a ->
++        String.concat "," (List.map string_of_int (Iarray.to_list a)))
++      expected
++  in
++  let digest = Digest.to_hex (Digest.string indices) in
++  let loop label f =
++    assert (f () = expected);
++    let allocated = Gc.allocated_bytes () in
++    let a = read () in
++    for _ = 1 to trials do
++      ignore (Sys.opaque_identity (f ()))
++    done;
++    let b = read () in
++    let bytes = Gc.allocated_bytes () -. allocated in
++    Printf.printf "%s,%s,%d,%d,%d,%d,%d,%.0f,%s\n%!" name label
++      (Iarray.length inputs) budget count trials (b - a) bytes digest
++  in
++  loop "select" (fun () -> choose (Sys.opaque_identity offers));
++  loop "estimate_and_select" (fun () -> choose (build ()));
++  if Iarray.for_all (fun (w, _, _, _, _) -> w = 1) inputs then
++    let sites =
++      Iarray.map (Option.map (fun (body : A.body) -> body.offer)) offers
++    in
++    loop "equal_sites" (fun () ->
++        A.select ~limit:budget ~fixed (Sys.opaque_identity sites))
++
++let () =
++  print_endline
++    "case,scope,candidates,budget,chosen,repeats,instructions,bytes,digest";
++  let prices n =
++    [:
++      (5, 253, n, 786, 138883754);
++      (11, 178, n, 2248, 312430936);
++      (3, 322, n, 522, 19893405);
++    :]
++  in
++  let batch name budget n =
++    measure name ~budget ~fixed:571087914 65536 (prices n)
++  in
++  batch "below" 19 1358;
++  batch "joint" 19 1359;
++  batch "small" 11 3000;
++  let offer w i = (w, 1, 1, 1 + (i mod 7), 0) in
++  let full = Iarray.init 512 (offer 1) in
++  measure "fit" ~budget:512 ~fixed:0 1024 full;
++  measure "sparse" ~budget:64 ~fixed:0 1024
++    (Iarray.init 512 (fun i -> (1, i mod 8, 1, 1, if i mod 8 = 1 then 0 else 8)));
++  measure "rank" ~budget:64 ~fixed:0 1024 full;
++  measure "one_over" ~budget:512 ~fixed:0 64
++    (Iarray.init 512 (fun i -> offer (if i = 0 then 2 else 1) i));
++  measure "wide" ~budget:512 ~fixed:0 64
++    (Iarray.init 512 (fun i -> offer (5 + (i mod 4)) i));
++  measure "conflict" ~budget:512 ~fixed:0 64
++    (Iarray.init 512 (fun i -> offer (1 + (i mod 2)) i))

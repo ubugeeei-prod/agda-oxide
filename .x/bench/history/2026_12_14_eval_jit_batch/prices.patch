@@ -1,0 +1,159 @@
+diff --git a/agda-oxide/bin/trace_trial.ml b/agda-oxide/bin/trace_trial.ml
+--- a/agda-oxide/bin/trace_trial.ml
++++ b/agda-oxide/bin/trace_trial.ml
+@@ -541,6 +541,48 @@
+   let entries = List.map install bodies in
+   (functions, entries)
+
++(* Prices from the three calibration processes. Keep all measurements and
++   the mask mapping in this replay of the fixed Cubical revision. *)
++let choose st spent record bodies =
++  let module A = Eval_jit.Admission in
++  let fixed = 571087914 in
++  let settings = match selection with
++    | "short" -> Some (837,19)
++    | "below" -> Some (1358,19)
++    | "split" | "joint" -> Some (1359,19)
++    | "small" -> Some (3000,11)
++    | "long" -> Some (12168,19)
++    | "tight" -> Some (12168,11)
++    | _ -> None
++  in
++  match settings with
++  | None -> if selection = "all" then 7 else if selection = "empty" then 0 else int_of_string selection
++  | Some (forecast,budget) ->
++      let windows = min forecast (st.fuel / spent) in
++      let candidates = Iarray.of_list bodies in
++      let offers = Iarray.map (fun (id,p) ->
++          let operations = Array.length p.code in
++          let price saving_per_hit setup =
++            let setup = if selection = "split" then setup + fixed else setup in
++            Option.map (fun offer -> A.{ operations; offer })
++              (A.estimate ~hits:record.counts.(id) ~misses:0 ~windows
++                 ~saving_per_hit ~extra_per_miss:0 ~setup)
++          in
++          match id,operations with
++          | 50,5 -> price 786 138883754
++          | 4620,11 -> price 2248 312430936
++          | 4439,3 -> price 522 19893405
++          | _ -> None) candidates in
++      let fixed = if selection = "split" then 0 else fixed in
++      match A.select_bodies ~budget ~fixed offers with
++      | None -> 0
++      | Some indices ->
++          Iarray.fold_left (fun mask i ->
++            mask lor member (fst (Iarray.get candidates i))) 0 indices
++
++let since = Atomic.make 0
++let baseline = Atomic.make 0
++
+ let prepare st config id source env =
+   let size = min st.global_count 8192 in
+   let record =
+@@ -629,7 +671,7 @@
+            total := !total + len))
+        ranked;
+      let functions, bodies = priced st spent record (List.rev !batch) in
+-     let mask = if selection = "all" then 7 else if selection = "empty" then 0 else int_of_string selection in
++     let mask = choose st spent record bodies in
+      let next = ref 0 in
+      let code =
+        List.filter_map
+@@ -711,7 +753,9 @@
+      (match config.mode with
+      | (Check | Native_code | Broken) when code <> [] || selection = "empty" -> get_code (functions, code)
+      | _ -> ());
+-     st.experiment <- installed
++     st.experiment <- installed;
++     Atomic.set baseline (int_of_float (Gc.allocated_bytes ()));
++     Atomic.set since (read ())
+    with Exit ->
+      Atomic.incr rejected;
+      st.experiment <- [| None |]);
+@@ -1072,6 +1116,7 @@
+       Mutex.protect mutex finish;
+       Thread.join worker;
+
++      Printf.eprintf "begin,%d,%d\n%!" (Atomic.get since) (Atomic.get baseline);
+       let cpu = Sys.time () in
+       Printf.eprintf "stats,%s,%d,%d,%d,%d,%d,%.6f,%.0f\n%!" variant
+         (Atomic.get calls) (Atomic.get hits) (Atomic.get comparisons)
+diff --git a/counts.ml b/counts.ml
+--- a/counts.ml
++++ b/counts.ml
+@@ -64,7 +64,7 @@
+   let mode = if verify then "verify" else "trusted_jit" in
+   let probe = variant = "probe" in
+   let batch = if verify || probe then "7" else variant in
+-  let binary = Option.value (Sys.getenv_opt "CHECKER") ~default:"./group.exe" in
++  let binary = Option.value (Sys.getenv_opt "CHECKER") ~default:"./priced.exe" in
+   let root = Sys.getenv "UPSTREAM" in
+   let args =
+     [|
+@@ -175,6 +175,24 @@
+     | _ -> failwith errors
+   in
+   require (get "catalog," = ["2,2"] && get "schedules," = ["14,1,402"]);
++  let expected_mask = match batch with
++    | "short" | "below" | "split" | "0" | "empty" -> "0"
++    | "long" | "joint" | "7" -> "7"
++    | "small" -> "5"
++    | "tight" -> "2"
++    | _ -> batch
++  in
++  require (mask = expected_mask);
++  let expected_code = match mask with
++    | "7" -> "66934bcb22a3c2b34f503f98f9367ca0"
++    | "2" -> "a1a3878ad17ded859b7ac37d4ced5655"
++    | "0" -> if emitted then "064e02597ff26213732af4a71534c375" else "none"
++    | _ -> digest
++  in
++  require (digest = expected_code);
++  let start = int_of_string (field "begin" 0) in
++  let stop = int_of_string (only (get "end,")) in
++  require (start > 0 && stop > start);
+   let steps =
+     650000000
+     - int_of_string
+@@ -202,13 +220,15 @@
+          checker;
+          allocated;
+          digest;
++         string_of_int (stop - start);
++         string_of_int (int_of_string allocated - int_of_string (field "begin" 1));
+        ] @ gc))
+
+ let () =
+   let cut = Sys.argv.(1) in
+   let rounds = int_of_string Sys.argv.(2) in
+   print_endline
+-    "round,cut,variant,mask,bodies,source_bytes,steps,hits,verified,misses,compiler,emit,load,checker,allocated,digest,minor_collections,major_collections,promoted_words,major_words,compactions";
++    "round,cut,variant,mask,bodies,source_bytes,steps,hits,verified,misses,compiler,emit,load,checker,allocated,digest,execution,execution_bytes,minor_collections,major_collections,promoted_words,major_words,compactions";
+   let variants = fields Sys.argv.(3) in
+   for i = 1 to rounds do
+     List.iter (measure i cut)
+diff --git a/agda-oxide/semantics/core/unify.ml b/agda-oxide/semantics/core/unify.ml
+--- a/agda-oxide/semantics/core/unify.ml
++++ b/agda-oxide/semantics/core/unify.ml
+@@ -5935,6 +5935,8 @@
+           p = m && projected 8 args
+       | _ -> false)
+   | _ -> false
++
++external counter : unit -> int @@ portable = "trial_instructions" [@@noalloc]
+
+ let visits = Atomic.make 0
+
+@@ -5942,10 +5944,12 @@
+   let pending = List.length st.Term.postponed and solved = st.solved in
+   equate_retried st eq;
+   let mark tag =
++    let instructions = counter () in
+     Printf.eprintf "MARK %s %d %d %d %d %d %.0f %.6f\n%!" tag st.fuel st.origin
+       st.solved st.meta_count (List.length st.postponed) (Gc.allocated_bytes ())
+       (Sys.time ());
+     if Sys.getenv_opt "CUT" = Some tag then (
++      Printf.eprintf "end,%d\n%!" instructions;
+       let gc = Gc.quick_stat () in
+       Printf.eprintf "collections,%d,%d,%.0f,%.0f,%d\n%!"
+         gc.minor_collections gc.major_collections gc.promoted_words

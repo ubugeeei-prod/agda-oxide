@@ -1,0 +1,81 @@
+diff --git a/agda-oxide/semantics/jit/eval/admission.ml b/agda-oxide/semantics/jit/eval/admission.ml
+--- a/agda-oxide/semantics/jit/eval/admission.ml
++++ b/agda-oxide/semantics/jit/eval/admission.ml
+@@ -67,36 +67,22 @@
+
+ let max_operations = 512
+
+-(* Each column stores the best total using at most k operations.
+-   After a prefix of width w, k above w is equivalent to w. Even taking
+-   the entire suffix leaves k >= w - (used - budget) for that prefix.
+-   Keep just those choice bits, even when only one body has to be dropped. *)
+-let pack ~budget ~fixed ~used bodies =
+-  let n = Iarray.length bodies and excess = used - budget in
+-  let first width = max 0 (width - excess) in
+-  let stride = 1 + min budget excess in
+-  let high = Array.make (budget + 1) 0 and low = Array.make (budget + 1) 0 in
++(* Each column stores the best total using at most that many operations.
++   Descend so a body cannot pay twice. A strict update keeps the earlier
++   subset on ties. Record one choice bit per body and capacity. *)
++let pack ~budget ~fixed bodies =
++  let n = Iarray.length bodies and stride = budget + 1 in
++  let high = Array.make stride 0 and low = Array.make stride 0 in
+   let score k = #(high.(k), low.(k)) in
+   let blocks = (n + Sys.int_size - 1) / Sys.int_size in
+   let choices = Array.make (stride * blocks) 0 in
+-  let row i width = (i / Sys.int_size * stride) - first width
++  let row i = i / Sys.int_size * stride
+   and bit i = 1 lsl (i mod Sys.int_size) in
+-  let seen = ref 0 in
+   Iarray.iteri
+     (fun i -> function
+       | Some { operations; offer } when operations <= budget ->
+-          let previous = !seen in
+-          seen := previous + operations;
+-          let last = min budget !seen in
+-          (* New columns inherit the unconstrained previous optimum.
+-             Each column is initialized at most once across all rows. *)
+-          for k = max (first !seen) (previous + 1) to last do
+-            high.(k) <- high.(previous);
+-            low.(k) <- low.(previous)
+-          done;
+-          let offset = row i !seen and flag = bit i in
+-          (* Descend so a body cannot pay twice. A tie keeps the old subset. *)
+-          for k = last downto max operations (first !seen) do
++          let offset = row i and flag = bit i in
++          for k = budget downto operations do
+             let total = Score.add (score (k - operations)) #(0, offer.net) in
+             if Score.beats total (score k) then (
+               let #(h, l) = total in
+@@ -108,18 +94,14 @@
+     bodies;
+   if not (Score.beats (score budget) #(0, fixed)) then None
+   else
+-    let rec recover i width k indices =
++    let rec recover i k indices =
+       if i < 0 || k = 0 then Some (Iarray.of_list indices)
++      else if choices.(row i + k) land bit i = 0 then recover (i - 1) k indices
+       else
+-        match Iarray.get bodies i with
+-        | Some b when b.operations <= budget ->
+-            let previous = width - b.operations in
+-            if choices.(row i width + k) land bit i = 0 then
+-              recover (i - 1) previous (min k previous) indices
+-            else recover (i - 1) previous (k - b.operations) (i :: indices)
+-        | _ -> recover (i - 1) width k indices
++        let body = Option.get (Iarray.get bodies i) in
++        recover (i - 1) (k - body.operations) (i :: indices)
+     in
+-    recover (n - 1) used budget []
++    recover (n - 1) budget []
+
+ let select_bodies ~budget ~fixed bodies =
+   let n = Iarray.length bodies in
+@@ -162,6 +144,6 @@
+             bodies
+         in
+         select ~limit:(budget / width) ~fixed offers
+-      else pack ~budget ~fixed ~used bodies
++      else pack ~budget ~fixed bodies
+     in
+     scan 0 0 0 0 fixed

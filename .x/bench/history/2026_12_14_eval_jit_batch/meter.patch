@@ -1,0 +1,394 @@
+diff --git a/agda-oxide/bin/trace_trial.ml b/agda-oxide/bin/trace_trial.ml
+--- a/agda-oxide/bin/trace_trial.ml
++++ b/agda-oxide/bin/trace_trial.ml
+@@ -2,6 +2,19 @@
+ open Term
+ module Level = Eval_jit.Rigid_level
+ let horizon = Option.fold ~none:0 ~some:int_of_string (Sys.getenv_opt "SUCCESSOR")
++
++external counter : unit -> int @@ portable = "trial_instructions" [@@noalloc]
++
++let read () =
++  let n = counter () in
++  if n <= 0 then failwith "instruction counter unavailable";
++  n
++
++(* Private experiments use three disjoint recorded bodies. *)
++
++let selection = Option.value ~default:"all" (Sys.getenv_opt "BATCH")
++let member k =
++  match k with 50 -> 1 | 4620 -> 2 | 4439 -> 4 | _ -> 0
+
+ let strategy = Option.value ~default:"shared" (Sys.getenv_opt "LEVELS")
+ let profile env = if strategy = "off" then [::] else Level.observe env
+@@ -311,6 +324,7 @@
+ (* Only numeric operands enter the plugin. All Agda
+    values, including the solution leaves, are supplied on every call. *)
+ let materialize (functions, operations) =
++  let emit_start = read () in
+   let started = Unix.gettimeofday () in
+   let buffer = Buffer.create 4096 in
+   let emit fmt = Printf.bprintf buffer fmt in
+@@ -410,6 +424,7 @@
+           artifact;
+         |]
+       in
++      let emit_end = read () in
+       let pid =
+         if Sys.getenv_opt "COUNT" = Some "1" then
+           Unix.create_process "/usr/bin/time"
+@@ -420,10 +435,13 @@
+       in
+       if snd (Unix.waitpid [] pid) <> Unix.WEXITED 0 then
+         failwith "trial compilation";
++      let load_start = read () in
+       let linked = Unix.gettimeofday () in
+       (try Dynlink.loadfile_private artifact
+        with Dynlink.Error err -> failwith (Dynlink.error_message err));
+       let ready = Unix.gettimeofday () in
++      let load_end = read () in
++      Printf.eprintf "phases,%d,%d\n%!" (emit_end - emit_start) (load_end - load_start);
+       Printf.eprintf "build,%.6f,%.6f,%d,%d\n%!" (linked -. started)
+         (ready -. linked) (Unix.stat artifact).st_size (Buffer.length buffer))
+
+@@ -431,7 +449,7 @@
+    their slots. Unselected leaves return to their original solved operation. *)
+ let policy = Option.value ~default:"all" (Sys.getenv_opt "POLICY")
+ let probe = Sys.getenv_opt "PROBE"
+-let probed = Atomic.make false
++let probed = Atomic.make 0
+ let focus = 4620
+
+ let priced st spent record bodies =
+@@ -611,9 +629,11 @@
+            total := !total + len))
+        ranked;
+      let functions, bodies = priced st spent record (List.rev !batch) in
++     let mask = if selection = "all" then 7 else if selection = "empty" then 0 else int_of_string selection in
++     let next = ref 0 in
+      let code =
+-       List.mapi
+-         (fun i (k, p) ->
++       List.filter_map
++         (fun (k, p) ->
+            let _, _, hints = Option.get record.bodies.(k) in
+            let admit ~uses =
+              match strategy with
+@@ -675,29 +695,21 @@
+                     plans);
+            if !shifted > 0 then Printf.eprintf "shift,%d,%d,%d\n%!" k !atoms !shifted;
+            if !uses > 0 then Printf.eprintf "reuse,%d,%d,%d\n%!" k !guards !uses;
+-           installed.(k) <- Some (Installed (i, p));
++           let selected = selection = "all" || member k land mask <> 0 in
++           let generated = if selected then !next else -1 in
++           if selected then incr next;
++           installed.(k) <- Some (Installed (generated, p));
+            admitted := !admitted + Array.length p.selected;
+-           (p.arity, Array.to_list p.code))
++           if selected then Some (p.arity, Array.to_list p.code) else None)
+          bodies
+      in
+-     let code =
+-       if Option.is_none probe then code
+-       else
+-         let p = List.assoc focus bodies in
+-         let shifts = Array.to_list p.code |> List.filter (function Rigid_suc _ -> true | _ -> false) in
+-         let ordinary = function
+-           | Rigid_suc (n, use) -> Level_suc_of (n, use.slot)
+-           | _ -> assert false
+-         in
+-         let pair ops = (p.arity, ops @ [ Neutral (focus, [0; 1]) ]) in
+-         assert (List.length code = 16 && List.length shifts = 2);
+-         code @ [ pair (List.map ordinary shifts); pair shifts ]
+-     in
++     let functions = if mask land 2 <> 0 then functions else "" in
++     Printf.eprintf "chosen,%d,%d\n%!" mask !next;
+      Printf.eprintf "catalog,%d,%d\n%!" declared !admitted;
+      Printf.eprintf "batch,%d,%d,%d,%d\n%!" spent (32768 - record.remaining)
+        !count !total;
+      (match config.mode with
+-     | Check | Native_code | Broken -> get_code (functions, code)
++     | (Check | Native_code | Broken) when code <> [] || selection = "empty" -> get_code (functions, code)
+      | _ -> ());
+      st.experiment <- installed
+    with Exit ->
+@@ -846,6 +858,7 @@
+   tick st;
+   match variant with
+   | Plan -> interpret st env p
++  | _ when index < 0 -> interpret st env p
+   | _ ->
+       (Iarray.get (Option.get (Atomic.get Eval.published)) index).run st p.terms
+         p.pools env
+@@ -927,42 +940,42 @@
+   Atomic.incr comparisons;
+   compare_entry st index p env
+
+-(* Recheck the native pair on the live input and changing shapes.
+-   The closure matcher observes identity of both the outer level and list. *)
+-let sample st p env mode =
+-  let batch = Option.get (Atomic.get Eval.published) in
+-  let run idx scratch env =
+-    (Iarray.get batch idx).run scratch p.terms p.pools env
+-  in
+-  let check env =
+-    let a = copy st and b = copy st in
+-    let x = run 16 a env and y = run 17 b env in
+-    if not (same_value x y && a.depth = b.depth && a.fuel = b.fuel) then
+-      failwith "probe disagreement";
+-    y
++(* Only the work loop lies between the two instruction reads. Perform
++   structural and budget comparisons on other states outside this interval. *)
++let sample : _ @ portable = fun st id index p env ->
++  let n = 65536 in
++  let expected = copy st in
++  ignore (compare_entry expected index p env);
++  Atomic.set checking (Some Base);
++  let trial round label mode =
++    let scratch = copy st in
++    let visit () =
++      if not (valid scratch id p p.source env) then failwith "stale probe";
++      run scratch index p env mode
++    in
++    let value = visit () in
++    let start_fuel = scratch.fuel in
++    let allocated = Gc.allocated_bytes () in
++    let before = read () in
++    for _ = 1 to n do
++      ignore (Sys.opaque_identity (visit ()))
++    done;
++    let after = read () in
++    let bytes = Gc.allocated_bytes () -. allocated in
++    if after <= before || scratch.depth <> st.depth then failwith "invalid interval";
++    let steps = start_fuel - scratch.fuel in
++    Printf.eprintf "interval,%d,%d,%s,%d,%d,%.0f,%d\n%!" id round label n
++      (after - before) bytes steps;
++    (value, steps, scratch.fuel)
+   in
+-  let distinct shared = function
+-    | VDef (_, [ EApp (VLevel (0, ([p] as xs)) as l);
+-                  EApp (VLevel (0, ([q] as ys)) as r) ])
+-      when l != r && xs != ys && (p == q) = shared -> ()
+-    | _ -> failwith "changed level identity"
+-  in
+-  let with_input x = List.mapi (fun i v -> if i = 2 then x else v) env in
+-  let a = copy st in
+-  distinct false (run 16 a env);
+-  distinct true (check env);
+-  distinct true (check (with_input (VRigid (77, []))));
+-  distinct false (check (with_input (VRigid (77, [EApp Term.zero_level]))));
+-  ignore (check (with_input (VLevel (17, []))));
+-  let idx = match mode with "base" -> 16 | "atom" -> 17 | _ -> invalid_arg "PROBE" in
+-  let scratch = copy st and n = 8388608 in
+-  let before = Gc.allocated_bytes () in
+-  for _ = 1 to n do
+-    ignore (Sys.opaque_identity (run idx scratch env))
++  let plan r = trial r "plan" Plan and native r = trial r "native" Native_code in
++  for r = 1 to 4 do
++    let first, second = if r land 1 = 1 then (plan,native) else (native,plan) in
++    let a,x,i = first r in
++    let b,y,j = second r in
++    if x <> y || i <> j || not (same_value a b) then failwith "probe mismatch"
+   done;
+-  let bytes = Gc.allocated_bytes () -. before in
+-  if scratch.depth <> st.depth || scratch.fuel <> st.fuel then failwith "probe budget";
+-  Printf.eprintf "probe,%s,%d,%.0f\n%!" mode n bytes
++  Atomic.set checking None
+
+ let dispatch st id source env =
+   let config = Atomic.get mode in
+@@ -992,14 +1005,15 @@
+                 This (prepare st config id source env)
+             | Some (Installed (idx, p)) when valid st id p source env -> (
+                 (match probe with
+-                | Some mode when id = focus && not (Atomic.exchange probed true)
+-                  ->
+-                    sample st p env mode
++                | Some _ when idx >= 0 && member id <> 0 &&
++                    Atomic.get probed land member id = 0 ->
++                    Atomic.set probed (Atomic.get probed lor member id);
++                    sample st id idx p env
+                 | _ -> ());
+                 Atomic.incr hits;
+                 match config.mode with
+                 | Record -> Null
+-                | Check when idx = 0 || n land 1023 = 0 ->
++                | Check when id = config.target || n land 1023 = 0 ->
+                     This (verify st idx p env)
+                 | Check -> Null
+                 | Plan | Native_code -> This (run st idx p env config.mode)
+diff --git a/counts.ml b/counts.ml
+--- a/counts.ml
++++ b/counts.ml
+@@ -60,27 +60,17 @@
+   ]
+
+ let measure round cut variant =
+-  let verify = List.mem variant ["verify_base";"verify_atom"] in
++  let verify = variant = "verify" in
+   let mode = if verify then "verify" else "trusted_jit" in
+-  let probe = match variant with
+-    | "probe_base" -> "base" | "probe_atom" -> "atom"
+-    | "verify_base" | "verify_atom" | "base" | "atom" | "below" | "above" -> ""
+-    | _ -> invalid_arg "variant"
+-  in
+-  let strategy = "shared" in
+-  let windows = match variant with
+-    | "base" | "verify_base" -> 837
+-    | "below" -> 2461
+-    | "above" -> 2462
+-    | _ -> 12168
+-  in
+-  let shifted = windows >= 2462 in
++  let probe = variant = "probe" in
++  let batch = if verify || probe then "7" else variant in
++  let binary = Option.value (Sys.getenv_opt "CHECKER") ~default:"./group.exe" in
+   let root = Sys.getenv "UPSTREAM" in
+   let args =
+     [|
+       "/usr/bin/time";
+       "-lp";
+-      "./accepted.exe";
++      binary;
+       "check";
+       "--jobs";
+       "1";
+@@ -97,21 +87,23 @@
+     Array.of_list
+       ([
+          "COUNT=1";
+-         "SUCCESSOR=" ^ string_of_int windows;
++         "BATCH=" ^ batch;
++         "SUCCESSOR=12168";
+          "RULES=2";
+          "SINGLE=0";
+          "TRIAL=" ^ mode;
+          "CUT=" ^ cut;
+          "POLICY=pair";
+-         "LEVELS=" ^ strategy;
++         "LEVELS=shared";
+        ]
+-      @ (if probe = "" then [] else ["PROBE=" ^ probe])
++      @ (if probe then ["PROBE=1"] else [])
+       @ (Array.to_list (Unix.environment ())
+         |> List.filter (fun line ->
+                not
+                  (List.exists
+                     (fun prefix -> String.starts_with ~prefix line)
+                     [
++                      "BATCH=";
+                       "SUCCESSOR=";
+                       "LEVELS=";
+                       "PROBE=";
+@@ -145,14 +137,10 @@
+     = if cut = "guard" then [] else List.init 8 (fun _ -> "273 259"));
+   require (get "limits," = if verify then [ "steps,steps,depth,miss" ] else []);
+   require (get "batch," = [ "11463,19726,16,218" ]);
+-  require (get "shift," = if shifted then ["4620,1,2"] else []);
+-  let pairs, bytes = match get "probe," with
+-    | [] when probe = "" -> ("0","0")
+-    | [s] -> (match fields s with
+-        | [m; n; bytes] when m = probe && n = "8388608" -> (n,bytes)
+-        | _ -> failwith errors)
+-    | _ -> failwith errors
+-  in
++  require (get "shift," = ["4620,1,2"]);
++  let intervals = get "interval," in
++  require (List.length intervals = if probe then 24 else 0);
++  List.iter prerr_endline intervals;
+   let gc = fields (only (get "collections,")) in
+   require (List.length gc = 5);
+   require
+@@ -175,18 +163,18 @@
+         else None)
+       lines
+   in
+-  let compiler, checker =
+-    match instructions with [ c; v ] -> (c, v) | _ -> failwith errors
++  let mask = field "chosen" 0 in
++  let count = field "chosen" 1 in
++  let emitted = count <> "0" || batch = "empty" in
++  let compiler, checker, emit, load, size, digest =
++    match instructions with
++    | [ c; v ] when emitted ->
++        (c,v,field "phases" 0,field "phases" 1,field "build" 3,only (get "source,"))
++    | [v] when not emitted && get "build," = [] && get "phases," = [] ->
++        ("0",v,"0","0","0","none")
++    | _ -> failwith errors
+   in
+-  let admitted = field "catalog" 1 and prices = field "schedules" 1 in
+-  require (field "schedules" 0 = "14");
+-  require (admitted = "2" && prices = "1");
+-  require
+-    (only (get "source,")
+-    =
+-    if probe <> "" then "acd1f71edec029d67091854073360f88"
+-    else if shifted then "f3d8c3fe8bd9ceab8c63fbcfb1a8b4bd"
+-    else "586293fa750e505be13720e7cb455faf");
++  require (get "catalog," = ["2,2"] && get "schedules," = ["14,1,402"]);
+   let steps =
+     650000000
+     - int_of_string
+@@ -201,26 +189,26 @@
+          string_of_int round;
+          cut;
+          variant;
+-         admitted;
+-         prices;
+-         field "schedules" 2;
+-         field "build" 2;
+-         field "build" 3;
++         mask;
++         count;
++         size;
+          string_of_int steps;
+          stats 2;
+          stats 3;
+          stats 4;
+          compiler;
++         emit;
++         load;
+          checker;
+          allocated;
+-         only (get "source,"); pairs; bytes;
++         digest;
+        ] @ gc))
+
+ let () =
+   let cut = Sys.argv.(1) in
+   let rounds = int_of_string Sys.argv.(2) in
+   print_endline
+-    "round,cut,variant,admitted,prices,shared_bytes,artifact_bytes,source_bytes,steps,hits,verified,misses,compiler_instructions,checker_instructions,allocated_at_cut,digest,pairs,loop_bytes,minor_collections,major_collections,promoted_words,major_words,compactions";
++    "round,cut,variant,mask,bodies,source_bytes,steps,hits,verified,misses,compiler,emit,load,checker,allocated,digest,minor_collections,major_collections,promoted_words,major_words,compactions";
+   let variants = fields Sys.argv.(3) in
+   for i = 1 to rounds do
+     List.iter (measure i cut)
+diff --git a/agda-oxide/bin/dune b/agda-oxide/bin/dune
+--- a/agda-oxide/bin/dune
++++ b/agda-oxide/bin/dune
+@@ -35,6 +35,7 @@
+  (public_name ag2o)
+  (package agx)
+  (modules ag2o agx trace_trial)
++ (foreign_stubs (language c) (names meter))
+  (modes native)
+  (libraries
+   agx_cli
+diff --git a/agda-oxide/bin/meter.c b/agda-oxide/bin/meter.c
+new file mode 100644
+--- /dev/null
++++ b/agda-oxide/bin/meter.c
+@@ -0,0 +1,13 @@
++/* Development-only binding for the current process's cumulative counter. */
++#include <caml/mlvalues.h>
++#include <libproc.h>
++#include <unistd.h>
++
++CAMLprim value trial_instructions(value unit)
++{
++  struct rusage_info_v4 usage = {0};
++  if (proc_pid_rusage(getpid(), RUSAGE_INFO_V4, (rusage_info_t *)&usage) != 0 ||
++      usage.ri_instructions == 0 || usage.ri_instructions > Max_long)
++    return Val_long(-1);
++  return Val_long(usage.ri_instructions);
++}
