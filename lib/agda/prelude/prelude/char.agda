@@ -12,13 +12,21 @@ open import Agda.Builtin.Nat using (_<_; _+_)
 open import prelude.bool using (_∧_; _∨_; not)
 open import prelude.decidable using (Dec; yes; no; DecEq)
 open import prelude.equality using (cong)
-open import prelude.nat using (_≟ℕ_)
+open import prelude.nat using (_≟ℕ_; _==ℕ_; ==ℕ-sound; ==ℕ-refl)
 
 infix 4 _==ᶜ_ _≟ᶜ_
 
--- Boolean equality, computed by the checker's primitive.
+-- Boolean equality of code points. Unlike `primCharEquality`, it comes
+-- with a soundness proof.
 _==ᶜ_ : Char → Char → Bool
-_==ᶜ_ = primCharEquality
+c ==ᶜ d = primCharToNat c ==ℕ primCharToNat d
+
+==ᶜ-sound : ∀ c d → (c ==ᶜ d) ≡ true → c ≡ d
+==ᶜ-sound c d p =
+  primCharToNatInjective c d (==ℕ-sound (primCharToNat c) (primCharToNat d) p)
+
+==ᶜ-refl : ∀ c → (c ==ᶜ c) ≡ true
+==ᶜ-refl c = ==ℕ-refl (primCharToNat c)
 
 _≟ᶜ_ : DecEq Char
 c ≟ᶜ d with primCharToNat c ≟ℕ primCharToNat d

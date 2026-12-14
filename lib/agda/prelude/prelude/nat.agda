@@ -123,3 +123,14 @@ suc m ≟ℕ zero = no (λ ())
 suc m ≟ℕ suc n with m ≟ℕ n
 ... | yes refl = yes refl
 ... | no ¬p = no (λ { refl → ¬p refl })
+
+-- The Boolean equality agrees with propositional equality.
+==ℕ-sound : ∀ m n → (m ==ℕ n) ≡ true → m ≡ n
+==ℕ-sound zero zero p = refl
+==ℕ-sound zero (suc n) ()
+==ℕ-sound (suc m) zero ()
+==ℕ-sound (suc m) (suc n) p = cong suc (==ℕ-sound m n p)
+
+==ℕ-refl : ∀ n → (n ==ℕ n) ≡ true
+==ℕ-refl zero = refl
+==ℕ-refl (suc n) = ==ℕ-refl n

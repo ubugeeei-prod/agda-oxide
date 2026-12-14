@@ -1,0 +1,83 @@
+# Markdown
+
+`ag2o-markdown` parses CommonMark with the GFM extensions into an
+mdast-compatible tree with source positions and renders it to HTML. It is
+inspired by [ox-content](https://github.com/ubugeeei-prod/ox-content):
+ox-content's parser borrows slices of one arena-allocated source, and this
+one passes located characters, so every node's span is made of positions
+the input supplied. Everything is total and checked under `--safe
+--without-K` by pinned Agda 2.8.0 and by `ag2o check` in all four evaluation
+modes.
+
+| Module | Contents |
+| --- | --- |
+| `markdown.position` | mdast points, located characters, bounded `Position n`, `locate` |
+| `markdown.tree` | The document tree over any position type, `map-document`, `document-points` |
+| `markdown.lines` | Line splitting and the scanning helpers |
+| `markdown.inline` | Inline parser |
+| `markdown.block` | Block parser |
+| `markdown.parse` | `parse : String → Document Point`, `parse-bounded` |
+| `markdown.escape` | HTML escaping, `Escaped`, `unescape` |
+| `markdown.html` | Typed HTML nodes, tokens, `serialize`, `sanitize` |
+| `markdown.render` | `document-nodes : Document P → List Node`, `render` |
+| `markdown.conformance` | Markdown to HTML cases checked by evaluation |
+
+## Supported syntax
+
+Blocks: ATX and setext headings, thematic breaks, fenced and indented code,
+block quotes, bullet and ordered lists (tight and loose), GFM task items,
+GFM tables with alignment, footnote definitions, and paragraphs.
+Inlines: backslash escapes, code spans, emphasis and strong emphasis with
+`*` and `_`, GFM strikethrough, links and images with inline destinations,
+autolinks, GFM extended `http://`, `https://` and `www.` autolinks, footnote
+references, and hard line breaks.
+
+Not implemented: CommonMark's full delimiter-run algorithm (a run of one,
+two or three delimiters closes at the next run of the same length), link
+reference definitions, entity references, raw HTML, lazy continuation lines
+in block quotes and list items, and link titles. Unsupported constructs
+stay literal text, which the renderer escapes.
+
+## What is proved
+
+* `markdown.escape.escape-escaped`: escaping yields `Escaped` text.
+  `escaped-safe` shows that such text holds no `<`, `>` or `"` and that
+  every `&` begins one of `&lt;`, `&gt;`, `&amp;` and `&quot;`; `no-lt`
+  states the `<` case alone. `unescape-escape` proves that `unescape`
+  inverts `escape`.
+* `markdown.html`: every text node and attribute value is `Safe`, which
+  only `escape` produces. `serialize` is defined as the concatenation of
+  tokens, each fixed markup from a closed vocabulary of tags and attribute
+  names or escaped content, so all document text reaches the output
+  escaped. `sanitize-safe` proves that link and image destinations never
+  keep a `javascript:`, `vbscript:` or `data:` scheme.
+* `markdown.parse.offsets-bounded`: every point of `parse-bounded cs` has an
+  offset below `length cs`. `Position n` carries that bound, and the parser
+  is polymorphic in its position type, so it can only report positions it
+  was given. `locate-agrees` shows that the plain points `parse` uses are
+  the same points. That `parse` and `parse-bounded` agree follows from
+  parametricity; an internal naturality proof is still open.
+* Totality: no postulates. The parsers take fuel of one more than the
+  number of characters, which every step and nesting level consumes.
+
+`markdown.conformance` holds executable conformance cases whose expected
+HTML is what the CommonMark and GFM reference renderers produce for the same
+input. They are tests, not proofs about all inputs.
+
+## Embedding the output
+
+`document-nodes` returns typed `Node`s rather than a string, so another
+library can embed rendered Markdown in its own HTML tree, for example in a
+server-rendered component. `serialize` and `markdown.html.node-tokens`
+produce the output in document order, one token at a time, so a caller can
+also stream it.
+
+## Checker notes
+
+Ag2O's `--eval-mode projection` evaluates both arms of a function such as
+`if_then_else_` whose selected clause returns one of its arguments. When both
+arms recurse this is exponential. The parsers therefore choose their next
+step by pattern matching (`with` or a helper that matches on a `Bool`),
+which both checkers evaluate lazily. Records are also avoided where a large
+value is compared: `Document` is a data type. See the
+[measurements](../../../.x/bench/history/2026_12_14_agda_markdown/README.md).
