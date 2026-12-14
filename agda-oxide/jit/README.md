@@ -145,9 +145,11 @@ refused. Calling a helper such as `pick` there is allowed.
 
 ### Small records
 
-A helper may take and return a record with one constructor, no
-parameters and fields of type `Nat`, `Bool` or another such record,
-up to eight words in all. The lowering keeps a record as a tuple of
+A helper may take and return a record with one constructor and fields
+of type `Nat`, `Bool` or another such record, up to eight words in all.
+Parameters are substituted into the field types, so `Σ N.Nat (λ _ → N.Nat)`
+and the standard library's `_×_` qualify. A field whose type depends on
+an earlier field does not. The lowering keeps a record as a tuple of
 words. Constructors and projections emit no code, and a split on a
 record binds its fields.
 
@@ -172,7 +174,7 @@ recursive helper may take records: a tail loop carries their words as
 loop state, and a primitive recursion may keep one fixed. A tail loop
 may also return a record. A primitive recursion cannot yet, and the
 entry still takes a natural.
-[Record loops](../../.x/decisions/1324_record_loops.md)
+[Record loops](../../.x/decisions/1324_record_loops.md) · [Parameters](../../.x/decisions/1331_parameterized_records.md)
 [Representation](../../.x/decisions/1322_small_records.md) · [Measurements](../../.x/bench/history/2026_12_14_small_records/README.md)
 
 ### Division

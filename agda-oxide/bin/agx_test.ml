@@ -1670,6 +1670,32 @@ int main(void) {
   return agx_entry_nat(2049) != -2;
 }
 |});
+  it "should lower Σ and products with substituted parameters" (fun () ->
+      let input =
+        {|module sample where
+import Agda.Builtin.Nat as N
+open import Agda.Builtin.Sigma using (Σ; _,_; fst; snd)
+
+_×_ : Set → Set → Set
+A × B = Σ A (λ _ → B)
+
+divmod : N.Nat → N.Nat × N.Nat
+divmod n = N.div-helper 0 9 n 9 , N.mod-helper 0 9 n 9
+
+main : N.Nat → N.Nat
+main n = N._+_ (fst (divmod n)) (N._*_ (snd (divmod n)) 1000)
+|}
+      in
+      check_series_batches input
+        (fun check -> check 0 "0,7,42,12345" "0\n7000\n2004\n6234\n")
+        {|#include <stdint.h>
+extern int64_t agx_entry_nat(int64_t);
+int main(void) {
+  for (int64_t n = 0; n <= 100000; ++n)
+    if (agx_entry_nat(n) != n / 10 + n % 10 * 1000) return 1;
+  return 0;
+}
+|});
   it "should share fuel between a recurrence and each sum in its step"
     (fun () ->
       let input =

@@ -115,44 +115,150 @@ let is_boolean checked d =
   | _ -> true
   | exception Scalar.Refused _ -> false
 
-(* A small record (decision 1322) has one constructor, no parameters or
-   indices and relevant fields of natural, Boolean or small record type,
-   with at most eight words after flattening and eight levels of nesting.
-   Return its field count. *)
-let small_record checked ~datatype d =
-  let rec words depth d =
+(* Field types of a record are open over its parameters. Evaluate one
+   under the parameter values of a closed type spine, reducing an applied
+   lambda such as [B fst] for [B = λ _ → Nat]. A field variable has no
+   value, so a type that depends on an earlier field does not evaluate. *)
+type type_value =
+  | Type_term of Core.term
+  | Type_function of
+      (unit -> Core.term option) * (type_value option -> type_value option)
+
+let rec closed depth = function
+  | Core.Var i -> i < depth
+  | Core.App (f, a) -> closed depth f && closed depth a
+  | Core.Lam (_, body) -> closed (depth + 1) body
+  | Core.Pi (_, a, b) -> closed depth a && closed (depth + 1) b
+  | Core.Proj (r, _, _) -> closed depth r
+  | Core.Def _ | Core.Con _ | Core.Meta _ | Core.Sort _ | Core.Lit _ -> true
+
+(* A type definition without a split, such as [A × B = Σ A (λ _ → B)],
+   unfolds to its body. The fuel bounds the unfolding. *)
+let rec evaluate checked fuel env term =
+  if fuel = 0 then None
+  else
+    let evaluate = evaluate checked (fuel - 1) in
+    match term with
+    | Core.Var i -> Option.join (List.nth_opt env i)
+    | Core.Lam (binder, body) ->
+        (* A non-dependent function reifies to a lambda over its closed
+           result, as [λ _ → Nat] after substituting [B]. *)
+        let reify () =
+          if closed 0 term then Some term
+          else
+            match evaluate (None :: env) body with
+            | Some (Type_term t) when closed 0 t -> Some (Core.Lam (binder, t))
+            | _ -> None
+        in
+        Some (Type_function (reify, fun arg -> evaluate (arg :: env) body))
+    | Core.App (f, a) -> (
+        match evaluate env f with
+        | Some (Type_function (_, apply)) -> apply (evaluate env a)
+        | Some (Type_term head) ->
+            let argument =
+              match evaluate env a with
+              | Some (Type_term t) -> Some t
+              | Some (Type_function (reify, _)) -> reify ()
+              | None -> None
+            in
+            Option.map (fun t -> Type_term (Core.App (head, t))) argument
+        | None -> None)
+    | Core.Def d -> (
+        match Scalar.definition checked d with
+        | _, Core.Function { tree = Some tree; builtin = None; _ } ->
+            let rec lambda env = function
+              | Core.Bind rest ->
+                  Some
+                    (Type_function
+                       ((fun () -> None), fun arg -> lambda (arg :: env) rest))
+              | Core.Body body -> evaluate env body
+              | _ -> None
+            in
+            lambda [] tree
+        | _ -> Some (Type_term term))
+    | Core.Meta _ | Core.Sort _ -> Some (Type_term term)
+    | _ -> None
+
+let rec spine args = function
+  | Core.App (f, a) -> spine (a :: args) f
+  | Core.Def d -> Some (d, args)
+  | _ -> None
+
+(* A record with one constructor and no indices. Return its field count. *)
+let record_layout checked d =
+  match Scalar.definition checked d with
+  | _, Core.Datatype info when info.record && info.indices = 0 -> (
+      match info.constructors with
+      | [| only |] -> (
+          match Scalar.definition checked only with
+          | _, Core.Constructor constructor -> Some (only, constructor.fields)
+          | _ -> None)
+      | _ -> None)
+  | _ -> None
+
+(* A small record type (decisions 1322 and 1331) is a closed application of
+   such a record to all its parameters. Each field is relevant and has a
+   natural, Boolean or small record type once the parameters are
+   substituted. It has at most eight words after flattening and eight
+   levels of nesting. Return its word count and closed field types. *)
+let record_type checked ~datatype term =
+  let scalar = function
+    | Core.Def d -> d = datatype || is_boolean checked d
+    | _ -> false
+  in
+  let rec words depth term =
     if depth = 0 then None
     else
-      match Scalar.definition checked d with
-      | _, Core.Datatype info
-        when info.record && info.parameters = 0 && info.indices = 0 -> (
-          (* An explicit field binder is relevant. *)
-          match info.constructors with
-          | [| only |] -> (
+      let term =
+        match evaluate checked 64 [] term with
+        | Some (Type_term t) -> t
+        | _ -> term
+      in
+      match spine [] term with
+      | None -> None
+      | Some (d, args) -> (
+          match (record_layout checked d, Scalar.definition checked d) with
+          | Some (only, _), (_, Core.Datatype info)
+            when info.parameters = List.length args -> (
               match Scalar.definition checked only with
-              | signature, Core.Constructor constructor ->
-                  let rec fields total = function
-                    | Core.Pi (binder, Core.Def field, rest)
-                      when Scalar.explicit binder -> (
-                        let width =
-                          if field = datatype || is_boolean checked field then
-                            Some 1
-                          else Option.map fst (words (depth - 1) field)
-                        in
-                        match width with
-                        | Some width when total + width <= 8 ->
-                            fields (total + width) rest
+              | signature, Core.Constructor _ ->
+                  let rec parameters env args = function
+                    | Core.Pi (_, _, rest) when args <> [] ->
+                        let value = evaluate checked 64 [] (List.hd args) in
+                        if Option.is_none value then None
+                        else parameters (value :: env) (List.tl args) rest
+                    | rest when args = [] -> fields env 0 [] rest
+                    | _ -> None
+                  and fields env total types = function
+                    | Core.Pi (binder, domain, rest) when Scalar.explicit binder
+                      -> (
+                        match evaluate checked 64 env domain with
+                        | Some (Type_term field) -> (
+                            let width =
+                              if scalar field then Some 1
+                              else Option.map fst (words (depth - 1) field)
+                            in
+                            match width with
+                            | Some width when total + width <= 8 ->
+                                fields (None :: env) (total + width)
+                                  (field :: types) rest
+                            | _ -> None)
                         | _ -> None)
-                    | Core.Def result when result = d ->
-                        Some (total, constructor.fields)
+                    | Core.Def _ | Core.App _ -> Some (total, List.rev types)
                     | _ -> None
                   in
-                  fields 0 signature
+                  parameters [] args signature
               | _ -> None)
           | _ -> None)
-      | _ -> None
   in
-  Option.map snd (words 8 d)
+  if scalar term then None else words 8 term
+
+(* An unparameterized small record, by its type id. Return its field
+   count. *)
+let small_record checked ~datatype d =
+  match record_type checked ~datatype (Core.Def d) with
+  | Some (_, types) -> Some (List.length types)
+  | None -> None
 
 (* A helper may take explicit natural or Boolean arguments and irrelevant
    arguments of any type, such as [.{{_ : NonZero d}}], and return a natural
@@ -164,20 +270,25 @@ let shape ?(records = false) ?(record_results = records) checked ~datatype
   match Scalar.definition checked id with
   | signature, Core.Function { tree = Some _; constant = None; builtin = None }
     ->
-      let scalar d = d = datatype || is_boolean checked d in
-      let record allowed d =
-        allowed && small_record checked ~datatype d <> None
+      let scalar = function
+        | Core.Def d -> d = datatype || is_boolean checked d
+        | _ -> false
       in
-      let word d = scalar d || record records d in
+      let record allowed term =
+        allowed && record_type checked ~datatype term <> None
+      in
+      let word term = scalar term || record records term in
       let rec scan i positions extended = function
-        | Core.Pi (binder, Core.Def domain, rest)
+        | Core.Pi (binder, domain, rest)
           when i < arity && Scalar.explicit binder && word domain ->
-            scan (i + 1) positions (extended || domain <> datatype) rest
+            scan (i + 1) positions
+              (extended || domain <> Core.Def datatype)
+              rest
         | Core.Pi (binder, _, rest) when i < arity && binder.Core.irrelevant ->
             scan (i + 1) (i :: positions) true rest
-        | Core.Def result
+        | result
           when i = arity && (scalar result || record record_results result) ->
-            Some (positions, extended || result <> datatype)
+            Some (positions, extended || result <> Core.Def datatype)
         | _ -> None
       in
       scan 0 [] false signature
@@ -510,11 +621,14 @@ let build checked entry targets histories =
         (handle rebuilt, !next)
     | None -> (Register next, next + 1)
   in
+  (* A record value exists only where its type was admitted, so a
+     constructor or a split needs just the layout. *)
   let record_constructor c =
     match Scalar.definition checked c with
-    | _, Core.Constructor info
-      when small_record checked ~datatype info.datatype <> None ->
-        Some info.fields
+    | _, Core.Constructor info -> (
+        match record_layout checked info.datatype with
+        | Some (only, fields) when only = c -> Some fields
+        | _ -> None)
     | _ -> None
   in
   (* A repeating arm of a loop body yields the repeat marker. Opposite a
@@ -569,39 +683,43 @@ let build checked entry targets histories =
     | _ -> Scalar.unsupported "expected record results in both arms"
   in
   (* Reserve one register per word of a record result. *)
-  let rec fresh d =
-    match Scalar.definition checked d with
-    | _, Core.Datatype info -> (
-        match info.constructors with
-        | [| only |] -> (
-            match Scalar.definition checked only with
-            | signature, Core.Constructor _ ->
-                let rec fields words = function
-                  | Core.Pi (_, Core.Def field, rest) ->
-                      let word =
-                        if small_record checked ~datatype field <> None then
-                          fresh field
-                        else
-                          let slot = !count in
-                          incr count;
-                          Register slot
-                      in
-                      fields (word :: words) rest
-                  | _ -> Array.of_list (List.rev words)
-                in
-                handle (fields [] signature)
-            | _ -> Scalar.unsupported "expected a record constructor")
-        | _ -> Scalar.unsupported "expected a record constructor")
-    | _ -> Scalar.unsupported "expected a record type"
+  let rec fresh ty =
+    match record_type checked ~datatype ty with
+    | Some (_, types) ->
+        handle
+          (Array.of_list
+             (List.map
+                (fun field ->
+                  if record_type checked ~datatype field <> None then
+                    fresh field
+                  else
+                    let slot = !count in
+                    incr count;
+                    Register slot)
+                types))
+    | None -> Scalar.unsupported "expected a small record type"
   in
   let record_result id =
     let rec last = function
       | Core.Pi (_, _, rest) -> last rest
-      | Core.Def result when small_record checked ~datatype result <> None ->
-          Some result
+      | result when record_type checked ~datatype result <> None -> Some result
       | _ -> None
     in
     match Scalar.definition checked id with signature, _ -> last signature
+  in
+  (* A function whose body projects its last argument, as the checker
+     generates for each record field. *)
+  let projection id arity =
+    match Scalar.definition checked id with
+    | _, Core.Function { tree = Some tree; builtin = None; _ } ->
+        let rec skip n = function
+          | Core.Bind rest when n > 0 -> skip (n - 1) rest
+          | Core.Body (Core.Proj (Core.Var 0, index, _)) when n = 0 ->
+              Some index
+          | _ -> None
+        in
+        skip arity tree
+    | _ -> None
   in
   let calls = ref 0 in
   let rec call id args =
@@ -735,7 +853,7 @@ let build checked entry targets histories =
             },
           _ )
         when data <> datatype && slot >= 0 && slot < size
-             && small_record checked ~datatype data = Some fields
+             && Option.map snd (record_layout checked data) = Some fields
              &&
              match index_refinements with
              | None -> true
@@ -840,6 +958,19 @@ let build checked entry targets histories =
               visit ();
               collect fn (arg :: args) (arity + 1)
           | Core.Def id when id = owner -> recurrence id env args
+          | Core.Def id when Option.is_some (projection id arity) -> (
+              (* A projection function of a parameterized record takes the
+                 parameters first. Only the record argument is read. *)
+              earlier ~owner id;
+              if Check.Hir.rewrites checked id then
+                Scalar.unsupported "projection has active rewrite rules";
+              let index = Option.get (projection id arity) in
+              List.iter (fun _ -> visit ()) args;
+              match fields_of (read owner env (List.nth args (arity - 1))) with
+              | Some fields when index >= 0 && index < Array.length fields ->
+                  fields.(index)
+              | _ ->
+                  Scalar.unsupported "expected a projection of a record value")
           | Core.Def id -> (
               earlier ~owner id;
               let erased =

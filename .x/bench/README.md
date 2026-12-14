@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Parameterized records](history/2026_12_14_parameterized_records/README.md) let `Σ` and `_×_` lower to words. A `Σ` program emitted an object identical to an unparameterized pair.
+
 [Record results](history/2026_12_14_record_results/README.md) let a tail loop return a record. One loop returning a pair retired 26.15% fewer instructions than two loops returning a word each.
 
 [Record loops](history/2026_12_14_record_loops/README.md) carry record arguments as loop-state words. A pair accumulator emitted an object identical to two natural accumulators.

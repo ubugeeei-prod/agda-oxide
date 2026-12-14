@@ -1776,6 +1776,57 @@ sum (N.suc k) = N._+_ (snd (divmod k)) (sum k)
       with
       | Error (Scalar.Unsupported_entry _) -> ()
       | _ -> Test.fail "compiled a recursive record result");
+  it "should substitute record parameters in Σ and products" (fun () ->
+      let prelude =
+        {|open import Agda.Builtin.Sigma using (Σ; _,_; fst; snd)
+open import Agda.Builtin.Bool using (Bool; true; false)
+_×_ : Set → Set → Set
+A × B = Σ A (λ _ → B)
+divmod : N.Nat → Σ N.Nat (λ _ → N.Nat)
+divmod n = N.div-helper 0 9 n 9 , N.mod-helper 0 9 n 9
+walk : N.Nat → N.Nat × (N.Nat × Bool) → N.Nat × (N.Nat × Bool)
+walk N.zero p = p
+walk (N.suc n) (a , (b , c)) = walk n (b , (N.suc a , c))
+bonus : Bool → N.Nat
+bonus true = 1000000
+bonus false = 0
+|}
+      in
+      List.iter
+        (fun (body, reference) ->
+          both (prelude ^ body) (fun code ->
+              for n = 0 to 300 do
+                assert_eq ~expected:(Ok (reference n)) (Nat_jit.call code n)
+              done))
+        [
+          ( main "N._+_ (fst (divmod x)) (N._*_ (snd (divmod x)) 1000)",
+            fun n -> (n / 10) + (n mod 10 * 1000) );
+          ( main
+              "N._+_ (fst (walk x (0 , (7 , true)))) (N._+_ (N._*_ (fst (snd \
+               (walk x (0 , (7 , true))))) 1000) (bonus (snd (snd (walk x (0 , \
+               (7 , true)))))))",
+            fun n ->
+              let a = ref 0 and b = ref 7 in
+              for _ = 1 to n do
+                let next = !b in
+                b := !a + 1;
+                a := next
+              done;
+              !a + (!b * 1000) + 1000000 );
+        ];
+      (* A second field whose type depends on the first is refused. *)
+      match
+        prepare true
+          (prelude
+         ^ "T : N.Nat → Set\n\
+            T N.zero = N.Nat\n\
+            T (N.suc _) = Bool\n\
+            pack : N.Nat → Σ N.Nat T\n\
+            pack N.zero = 0 , 1\n\
+            pack (N.suc n) = N.suc n , true\n" ^ main "fst (pack x)")
+      with
+      | Error (Scalar.Unsupported_entry _) -> ()
+      | _ -> Test.fail "compiled a dependent pair");
   it "should divide by a fixed literal inside a fold" (fun () ->
       let body =
         {|digits : N.Nat → N.Nat → N.Nat
