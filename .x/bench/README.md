@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Natural program suite](history/2026_12_14_natural_suite/README.md) records nine representative JIT and AOT programs. Native loops ran 6.7–17.9× faster than the portable evaluator, while runtime division ran 6.3× slower.
+
 [EvalJIT body selection](history/2026_12_14_eval_jit_batch/README.md) charged one compiler fee for three Woset bodies. Joint generation used 55.3–55.9% fewer instructions than separate builds. The long runs saved 1.70 GB of allocation against interpreted plans with opposite instruction changes.
 
 [Runtime divisors](history/2026_12_14_runtime_division/README.md) compile to a trap-free restoring sequence in JIT and AOT. A linked run over 1,365 inputs retired 88.4% fewer instructions than tail loops copying the division clauses.

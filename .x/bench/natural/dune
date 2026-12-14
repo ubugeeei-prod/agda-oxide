@@ -1,0 +1,12 @@
+(executable
+ (name natural)
+ (modules natural)
+ (modes native)
+ (libraries agx-jit.natural agx-semantics.check agx-text-source))
+
+(test
+ (name natural_test)
+ (modules natural_test)
+ (libraries agx-exec agx-test)
+ (action
+  (run %{test} ./%{exe:natural.exe})))
