@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Pattern binders in inverse maps](history/2026_12_14_pattern_binders/README.md) reduced instructions by 19.6% on the repeated inverse control.
+
 [Extensive setoids](history/2026_12_14_extensive_setoids/README.md) brought agda-categories to 459 files. The standard library and all 812 counted Cubical files passed again.
 
 [Binary map domains](history/2026_12_14_map_domains/README.md) added three agda-unimath files, bringing the 47 additional projects to 3,073 files.

@@ -3,6 +3,40 @@ let accepts, rejects = Source_cases.(accepts, rejects)
 
 let () =
   describe "heads" @@ fun it ->
+  it "should use the inverse target before projecting a pattern binder"
+    (fun () ->
+      let source body =
+        Printf.sprintf
+          {|{-# OPTIONS --safe --without-K #-}
+module test where
+open import Agda.Builtin.Sigma using (Σ; _,_; fst)
+open import Agda.Builtin.Equality using (_≡_; refl)
+
+record Inverse {A B : Set} (f : A → B) : Set where
+  field
+    from : B → A
+    law : ∀ y → f (from y) ≡ y
+
+pack : {A B : Set} {f : A → B} (g : B → A) →
+  (∀ y → f (g y) ≡ y) → Inverse f
+pack g p = record { from = g ; law = p }
+
+swap : {A : Set} {P : A → Set} →
+  Σ (Σ A (λ _ → A)) (λ z → P (fst z)) → Σ A (λ _ → Σ A P)
+swap ((x , y) , p) = y , x , p
+
+self : {A : Set} (x : A) → x ≡ x
+self _ = refl
+
+sample : {A : Set} {P : A → Set} → Inverse (swap {A} {P})
+sample = pack (λ (y , x , p) → %s) self
+|}
+          body
+      in
+      accepts ~bare:true (source "(x , y) , p");
+      accepts ~bare:true (source "(x , y) , _");
+      rejects ~bare:true (source "(y , x) , p") "!=<";
+      rejects ~bare:true (source "(x , x) , p") "!=<");
   it "should check inverse laws after the maps of a singleton record" (fun () ->
       let source ?(carrier = "⊤") ?(proof = "refl") projection =
         Printf.sprintf

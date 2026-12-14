@@ -1170,6 +1170,17 @@ let check_application ~check ~apply e ctx token term type_
   let rec operand_kind = function
     | Mixfix.Section _ | Mixfix.Section_ends _ | Mixfix.Section_holes _ ->
         `Section
+    (* A pattern binder projects its fields just like a clause. Let the
+       target fix the carrier before inferring families from those fields. *)
+    | Mixfix.Leaf
+        {
+          Parse.form =
+            Parse.Lambda
+              ( { pattern = Some _; visibility = Explicit; type_ = None; _ } :: _,
+                _ );
+          _;
+        } ->
+        `Clauses
     | Mixfix.Leaf { Parse.form = Parse.Lambda (_, body); _ }
       when clause_lambda body ->
         `Clauses
