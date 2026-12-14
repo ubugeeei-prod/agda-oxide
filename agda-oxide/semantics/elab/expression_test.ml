@@ -3,6 +3,33 @@ let accepts, rejects = Source_cases.(accepts, rejects)
 
 let () =
   describe "expression" @@ fun it ->
+  it "should infer pattern lambda holes from a later record field" (fun () ->
+      let source result branch =
+        Printf.sprintf
+          {|
+open import Agda.Builtin.Bool using (Bool; true; false)
+record R : Set₁ where
+  field
+    F : Bool → Set
+    f : {b : Bool} → F b → Bool
+
+r : R
+r = record
+  { F = λ where
+      true → %s
+      false → Bool
+  ; f = λ { {true} x → %s }
+  }
+|}
+          result branch
+      in
+      let both value = source value "x ; {false} x → x" in
+      accepts ~bare:true (both "_");
+      rejects ~bare:true
+        (source "_" "false ; {false} x → x")
+        "unsolved metavariable";
+      rejects ~bare:true (both "Set") "Set₁ !=< Set";
+      rejects ~bare:true (source "_" "x") "incomplete pattern matching");
   it "should desugar a do block whose bind is a constructor" (fun () ->
       let source body =
         {|module test where

@@ -2156,7 +2156,19 @@ let extended_lambda e ctx (expr : Parse.expr) expected =
         | _ -> raise (Core.Internal "not a pattern-matching lambda")
       in
       let before = Core.postponed e.core in
-      Definitions.define_function e ctx id expr.first nodes;
+      (* A branch placeholder can get its type from a later dependent
+         field. Check coverage now and leave its obligation to the enclosing
+         definition, whose metavariable range includes this helper. *)
+      let defer_metas =
+        e.nesting > 0
+        && List.exists
+             (fun (clause : Session.node) ->
+               match clause.body with
+               | Some { Parse.form = Parse.Underscore; _ } -> true
+               | _ -> false)
+             nodes
+      in
+      Definitions.define_function ~defer_metas e ctx id expr.first nodes;
       (match expr.form with
       | Parse.Absurd_lambda _ ->
           (Core.global e.core id).Core.absurd_lambda <- true
