@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Graded reasoning](history/2026_12_15_typed_reasoning/README.md) adds eleven modules across two batches.
+
 [Recursive instance trials](../decisions/1427_trial_fields.md) measure copied fields and replay 654 mutations.
 
 [Typed substitution](history/2026_12_15_typed_substitution/README.md) adds two Graded Type Theory checks.
