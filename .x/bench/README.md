@@ -1,6 +1,6 @@
 # Work, allocation and timing measurements
 
-[Clause bodies in their own context](history/2026_12_14_clause_bodies_own_context/README.md) checks clauses that earlier clauses may refine before building the case tree. Owned fixtures and 163 Cubical modules gave equal verdicts and output. Retired instructions rose 5.2% on `unify.agda`, 0.59% on two standard-library modules and 0.99% on the Cubical sample.
+[Clause bodies in their own context](history/2026_12_14_clause_bodies_own_context/README.md) checks clauses that earlier clauses may refine before building the case tree. Owned fixtures and 163 Cubical modules gave equal verdicts and output. Retired instructions rose 4.5% on `unify.agda`, 0.65% on two standard-library modules and 0.98% on the Cubical sample.
 
 [Projection-mode demand calls](history/2026_12_14_projection_demand/README.md) let `walk 30` through both arms of `if_then_else_` check in 50.9 M instructions instead of exhausting the budget. Interleaved Cubical checks changed by −0.05% and 0.00%.
 

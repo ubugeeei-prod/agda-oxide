@@ -44,8 +44,8 @@ because the leaf knows that `x` is `false`.
    clauses up to the last such clause are checked first, so that source
    order holds. Each clause is compiled alone in the `Own_context` mode,
    where a missing case is unreachable and the choice of split ignores
-   coverage (`precomputed_cover`). Its single leaf has the clause's own left-hand side context
-   Γ. That leaf checks the dot patterns and then the right-hand side:
+   coverage (`precomputed_cover`). Its single leaf has the clause's own
+   left-hand side context Γ. That leaf checks the dot patterns and then the right-hand side:
    rewrites, `using`, `with`, the `where` block and the body, once. The
    checked tree, Γ, the clause's arguments, target and pattern-variable
    slots are kept in `Session.checked_clauses` while the case tree is

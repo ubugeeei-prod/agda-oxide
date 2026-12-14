@@ -1,6 +1,6 @@
 # Checking clause bodies in their own context
 
-This compares `913c8eae` with the
+This compares `6f43a03c` with the
 [clause-context change](../../../decisions/1351_clause_bodies_in_their_own_context.md).
 Both binaries were built with the pinned OxCaml toolchain on macOS arm64.
 The host load average stayed between 35 and 100 because other builds were
@@ -19,7 +19,7 @@ are listed only for completeness.
   163 pass on both binaries, with byte-identical standard output and
   diagnostics. The other 180 `--lossy-unification` modules exhaust the
   checking budget on `main` and were left out. Total retired instructions
-  were 5.895 × 10¹² before and 5.954 × 10¹² after (+0.99%).
+  were 5.885 × 10¹² before and 5.942 × 10¹² after (+0.98%).
 - Standard library `Data.Nat.Properties` and `Function.Bundles` in one
   invocation: identical output, with 2,099 and 1,021 definitions.
 
@@ -30,11 +30,13 @@ Ten alternating pairs, `check --jobs 1`, with medians from
 
 | Workload | Instructions before | Instructions after | Change | Peak memory before | Peak memory after |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| `agda-oxide/semantics/core/unify.agda` | 538.4 M | 566.4 M | +5.2% | 21.3 MiB | 21.6 MiB |
-| Standard-library pair | 3.862 G | 3.884 G | +0.59% | 90.2 MiB | 90.3 MiB |
+| `agda-oxide/semantics/core/unify.agda` | 535.2 M | 559.3 M | +4.5% | 21.2 MiB | 21.5 MiB |
+| `agda-oxide/semantics/elab/warning_triggers.agda` | 262.1 M | 274.4 M | +4.7% | 13.7 MiB | 13.9 MiB |
+| Standard-library pair | 3.852 G | 3.877 G | +0.65% | 90.3 MiB | 90.6 MiB |
 
-Median wall times were 0.135 s and 0.12 s for `unify.agda`, and 1.28 s and
-1.24 s for the standard-library pair.
+Median wall times were 0.12 s and 0.125 s for `unify.agda`, 0.04 s for
+`warning_triggers.agda` on both, and 1.045 s and 1.015 s for the
+standard-library pair.
 
 The first version checked every clause on its own and kept the
 coverage-driven split choice (`precomputed_cover`). For a lone clause, that
@@ -43,4 +45,4 @@ choice tests whether every constructor of the split type is empty. It made
 instructions) and `unify.agda` 41% more expensive. The `Own_context` mode
 now skips that choice. Only clauses that an earlier clause may refine are
 checked first, together with the clauses before them. This gives
-275 M on `warning_triggers.agda` and the figures above.
+the figures above.
