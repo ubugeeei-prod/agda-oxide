@@ -144,6 +144,24 @@ and compare_arguments core (earlier : Session.arg_pattern list)
       | (Specialized | Disjoint) as result -> result)
   | _ -> More_patterns
 
+(* Abstraction has already assigned these patterns to telescope slots and
+   absorbed variables and wildcards. Compare the remaining patterns in slot
+   order, including a constructor in a position the later clause leaves free. *)
+let rec compare_active core earlier later =
+  Core.tick core;
+  match (earlier, later) with
+  | [], _ -> More_patterns
+  | (_, first) :: _, (_, second) :: rest when second < first ->
+      compare_active core earlier rest
+  | (left, first) :: earlier, (right, second) :: later when first = second -> (
+      match compare_patterns core left right with
+      | More_patterns -> compare_active core earlier later
+      | (Specialized | Disjoint) as result -> result)
+  | (left, _) :: earlier, _ -> (
+      match compare_patterns core left Session.P_wild with
+      | More_patterns -> compare_active core earlier later
+      | (Specialized | Disjoint) as result -> result)
+
 let rec copy_clause (node : Session.node) =
   let catchall =
     match node.Session.catchall with
@@ -172,6 +190,10 @@ let rec check_catchalls e id nodes =
 
 let rec wrap count tree =
   if count = 0 then tree else wrap (count - 1) (Core.Bind tree)
+
+let close_clause_tree ~parameters ~definitions tree =
+  wrap parameters
+    (List.fold_left (fun tree term -> Core.Bound (term, tree)) tree definitions)
 
 (* Agda.TypeChecking.Inlining checks the free variables of a single
    compiled Done body. Count the module parameters too, but not variables
@@ -270,7 +292,9 @@ let check_unreachable_clauses ~postpone e (p : Session.problem) =
 (* An earlier decision-tree split can specialize variables captured by a
    rewrite, a local where block, or an inferred pattern lambda. Check the
    source clause under its own patterns and call it from selected branches. *)
-let clause_helpers e (p : Session.problem) (global : Core.global) =
+let compile_clause_bodies ?(postpone = false) ~parameters ?(definitions = []) e
+    (p : Session.problem) =
+  let global = Core.global e.Session.core p.owner in
   let rec rewrites (node : Session.node) =
     node.Session.rewrites <> [] || List.exists rewrites node.children
   in
@@ -298,6 +322,13 @@ let clause_helpers e (p : Session.problem) (global : Core.global) =
         | Some (Parse.Named_where _) -> false)
     | _ -> false
   in
+  let specialized (earlier : Session.row) (later : Session.row) =
+    match compare_active e.core earlier.active later.active with
+    | Specialized -> true
+    | Disjoint -> false
+    | More_patterns ->
+        compare_arguments e.core earlier.rest later.rest = Specialized
+  in
   let rec scan prior helpers = function
     | [] -> helpers
     | row :: rest -> (
@@ -308,11 +339,7 @@ let clause_helpers e (p : Session.problem) (global : Core.global) =
             let helpers =
               if
                 needs_helper node
-                && List.exists
-                     (fun earlier ->
-                       compare_arguments e.Session.core earlier node.patterns
-                       = Specialized)
-                     prior
+                && List.exists (fun earlier -> specialized earlier row) prior
               then (
                 let cloned = copy_clause node in
                 let row =
@@ -351,19 +378,29 @@ let clause_helpers e (p : Session.problem) (global : Core.global) =
                     Session.fail e node.Session.token
                       "this clause is unreachable and was not checked"
                 | None -> ());
-                Session.install e helper (wrap p.Session.ctx.level tree);
+                Session.install e helper
+                  (close_clause_tree ~parameters ~definitions tree);
                 e.group <- (helper, node.token) :: e.group;
                 (node, helper) :: helpers)
               else helpers
             in
-            scan (node.patterns :: prior) helpers rest)
+            scan (row :: prior) helpers rest)
   in
-  match p.rows with
-  | [] | [ _ ] -> []
-  | _ :: later as rows ->
-      if List.exists (fun row -> needs_helper row.Session.rhs.node) later then
-        scan [] [] rows
-      else []
+  let helpers =
+    match p.rows with
+    | [] | [ _ ] -> []
+    | _ :: later as rows ->
+        if List.exists (fun row -> needs_helper row.Session.rhs.node) later then
+          scan [] [] rows
+        else []
+  in
+  match helpers with
+  | [] -> Clauses.compile ~postpone e p
+  | _ ->
+      compile_with_mode ~postpone e
+        (Session.Uses_clause_functions
+           { owner = p.owner; parameters; initial_level = p.ctx.level; helpers })
+        p
 
 (* The open metavariables of the signature of [id]. *)
 let signature_open_count e id =
@@ -653,14 +690,7 @@ let rec define_function ?(trailing = Session.As_written) ?written_in
     if pending_telescope then
       raise (Clauses.Stuck_split (token, "undetermined function type"));
     Clauses.check_absurd_clauses ~postpone e p;
-    let tree =
-      match clause_helpers e p global with
-      | [] -> Clauses.compile ~postpone e p
-      | helpers ->
-          compile_with_mode ~postpone e
-            (Session.Uses_clause_functions (id, helpers))
-            p
-    in
+    let tree = compile_clause_bodies ~postpone ~parameters:ctx.level e p in
     check_unreachable_clauses ~postpone e p;
     tree
   in

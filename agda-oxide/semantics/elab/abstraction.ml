@@ -687,7 +687,12 @@ let abstract ?(inline_count = 0) ?(captures = []) e (p : Session.problem) ctx
     }
   in
   e.nesting <- e.nesting + 1;
-  let tree = Clauses.compile e problem in
+  let tree =
+    if boundaries = [] then
+      Definitions.compile_clause_bodies ~parameters:total
+        ~definitions:!definitions e problem
+    else Clauses.compile e problem
+  in
   e.nesting <- e.nesting - 1;
   (* Branch bodies can solve an inferred result type. Validate the resolved
      telescope before publishing the auxiliary function. *)
@@ -698,12 +703,8 @@ let abstract ?(inline_count = 0) ?(captures = []) e (p : Session.problem) ctx
     let global = Core.global core auxiliary in
     global.Core.type_ <- Context.close outer type_;
     global.type_value <- Core.eval core [] global.type_);
-  let tree =
-    List.fold_left (fun tree term -> Core.Bound (term, tree)) tree !definitions
-  in
-  let rec wrap count tree =
-    if count = 0 then tree else wrap (count - 1) (Core.Bind tree)
-  in
-  Session.install e auxiliary (wrap total tree);
+  Session.install e auxiliary
+    (Definitions.close_clause_tree ~parameters:total ~definitions:!definitions
+       tree);
   e.group <- (auxiliary, token) :: e.group;
   Core.Body !call

@@ -1979,38 +1979,41 @@ and finish_clause e p (row : Session.row) =
                  (Session.show_term e ctx term)
                  (Session.show e ctx (Context.slot_value ctx slot)))))
     (List.rev row.Session.dots);
-  let helper =
-    match e.clause_mode with
-    | Session.Uses_clause_functions (owner, helpers)
-      when owner = p.Session.owner ->
-        List.assq_opt row.rhs.node helpers
-    | _ -> None
-  in
-  match helper with
-  | None -> finish_rhs e p ctx row
-  | Some _ when p.boundaries <> [] ->
-      Session.unsupported e row.rhs.node.token
-        "a clause function for a clause that binds an interval variable"
-  | Some helper ->
-      let rec used (node : Session.node) =
-        node.Session.used <- true;
-        List.iter used node.children
-      in
-      used row.rhs.node;
-      let add term slot = Core.App (term, Core.Var (ctx.level - 1 - slot)) in
-      let base = ref (Core.Def helper) in
-      for slot = 0 to p.flexible - 1 do
-        base := add !base slot
-      done;
-      let call =
-        List.fold_right
-          (fun exposed call -> add call exposed.Session.exposed_slot)
-          p.exposed !base
-      in
-      if not (Kernel.verify e ctx call p.target) then
-        Session.fail e row.rhs.node.token
-          "the checked clause does not have the branch's type";
-      Core.Body call
+  match e.clause_mode with
+  | Session.Uses_clause_functions { owner; parameters; initial_level; helpers }
+    when owner = p.owner -> (
+      match List.assq_opt row.rhs.node helpers with
+      | None -> finish_rhs e p ctx row
+      | Some _ when p.boundaries <> [] ->
+          Session.unsupported e row.rhs.node.token
+            "a clause function for a clause that binds an interval variable"
+      | Some helper ->
+          let rec used (node : Session.node) =
+            node.Session.used <- true;
+            List.iter used node.children
+          in
+          used row.rhs.node;
+          let add term slot =
+            Core.App (term, Core.Var (ctx.level - 1 - slot))
+          in
+          let base = ref (Core.Def helper) in
+          for slot = 0 to parameters - 1 do
+            base := add !base slot
+          done;
+          (* A with-function exposes parameters and aliases that already
+             existed before compilation. Only newly bound arguments remain. *)
+          let call =
+            List.fold_right
+              (fun exposed call ->
+                let slot = exposed.Session.exposed_slot in
+                if slot < initial_level then call else add call slot)
+              p.exposed !base
+          in
+          if not (Kernel.verify e ctx call p.target) then
+            Session.fail e row.rhs.node.token
+              "the checked clause does not have the branch's type";
+          Core.Body call)
+  | _ -> finish_rhs e p ctx row
 
 and finish_rhs e p ctx (row : Session.row) =
   match row.Session.trailing with

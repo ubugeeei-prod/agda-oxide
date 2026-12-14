@@ -1,0 +1,3 @@
+== features/ch23_withabstraction/ex32_reject_branch_equality.agda
+exit 1
+features/ch23_withabstraction/ex32_reject_branch_equality.agda:26:62: typing: x ≡ x !=< x ≡ y

@@ -4,7 +4,8 @@ Status: the general approach is proposed. Ordinary local `where` blocks
 use [clause functions](1350_local_where_clause_context.md) when earlier
 clauses can specialize their context. The same path now checks a pattern
 lambda in a direct right-hand side or inside applications, including grouped
-arguments. The clause can itself contain constructor patterns.
+arguments. The clause can itself contain constructor patterns, and
+ordinary `with` auxiliaries use the same clause compiler.
 
 Ag2O compiles all clauses of a definition into one case tree, then checks
 each body at the leaves that reach its clause. A leaf's context is refined
@@ -12,11 +13,7 @@ by the splits that earlier clauses caused. Agda 2.8.0 checks each clause
 in its own context first (`checkClause`), and only then builds the case
 tree for coverage (`coverageCheck`). The difference previously accepted
 [`ex24`](../fixtures/owned/features/ch07_function_definitions/ex24_reject_catchall_body_refinement.agda),
-which is now in the rejection snapshot. The context difference also
-rejects programs that Agda accepts:
-
-- A pattern lambda on `refl` after a `with` match in a decidable list
-  equality ([Markdown lane](../bench/history/2026_12_14_agda_markdown/README.md)).
+which is now in the rejection snapshot. It also led to false rejections.
 
 The fixed example is `pair (yes _) (no ne) = no (λ { refl → ne refl })`
 after `pair (yes refl) (yes refl)`. An earlier split equated the first
@@ -24,6 +21,21 @@ components, leaving the lambda with a reflexive equation that it could not
 drop without K. The [feature case](../fixtures/owned/features/ch32_without_k/ex19_pair_decision.agda)
 checks both branch results in Agda 2.8.0 and all four Ag2O evaluation modes.
 [Measurements](../bench/history/2026_12_14_constructor_pattern_lambdas/README.md)
+
+For a `with` auxiliary, compare rows by the telescope slots assigned to
+their patterns. Reuse the original clause compiler to check a specialized
+row by itself. The helper binds the auxiliary's parameters in telescope
+order, followed by the parent's captured definitions. A selected leaf
+passes the auxiliary parameters and any arguments introduced after the
+initial context. Kernel verification checks the call against that leaf's
+target.
+
+The [list decision](../fixtures/owned/features/ch23_withabstraction/ex31_list_decision.agda)
+checks the success branch and both failure branches in Agda 2.8.0 and the
+four Ag2O evaluators. The [rejection case](../fixtures/owned/features/ch23_withabstraction/ex32_reject_branch_equality.agda)
+checks that a lambda cannot prove equality using a refinement made by a
+different branch.
+[Measurements](../bench/history/2026_12_14_with_clause_context/README.md)
 
 ## Proposal
 
@@ -44,9 +56,8 @@ checks both branch results in Agda 2.8.0 and all four Ag2O evaluation modes.
    over Γ's variables, so they are instantiated rather than declared again.
    Confirm the instantiated body with `Kernel.verify` against the leaf's
    target, which also guards the substitution.
-4. Preserve the rejection of `ex24` and the acceptance of the pair decision.
-   Add a regression test for the `with` example and a case where a body
-   depends on an index refined only by its own patterns.
+4. Preserve the rejections and computation cases above. Add a case where
+   a body depends on an index refined only by its own patterns.
 
 ## Open questions
 

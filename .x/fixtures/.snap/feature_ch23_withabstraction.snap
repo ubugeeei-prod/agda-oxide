@@ -28,3 +28,5 @@ ex27_helper_translation	accept	accepted
 ex28_ill_typed_pair	reject	rejected	ch23_withabstraction/ex28_ill_typed_pair.agda:17:1: typing: the type of the generated with-function is not well-formed: B (p .fst) !=< B w
 ex29_ill_typed_index	reject	rejected	ch23_withabstraction/ex29_ill_typed_index.agda:16:11: typing: x ≡ x !=< x ≡ t m
 ex30_absurd_equation_after_split	accept	accepted
+ex31_list_decision	accept	accepted
+ex32_reject_branch_equality	reject	rejected	ch23_withabstraction/ex32_reject_branch_equality.agda:26:62: typing: x ≡ x !=< x ≡ y

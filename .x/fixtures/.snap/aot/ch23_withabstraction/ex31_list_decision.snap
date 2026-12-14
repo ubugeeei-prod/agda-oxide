@@ -1,0 +1,3 @@
+== features/ch23_withabstraction/ex31_list_decision.agda
+exit 1
+features/ch23_withabstraction/ex31_list_decision.agda:1:1: native: expected a top-level main

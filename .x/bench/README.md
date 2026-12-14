@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[With-clause context](history/2026_12_14_with_clause_context/README.md) checks two standard-library modules with identical output and a 0.02% increase in median retired instructions.
+
 [Editor latency](history/2026_12_14_editor_latency/README.md) measures keystroke-to-diagnostics time on `unify.agda` before incremental rechecks: 55–91 ms native and 173–189 ms in the Wasm worker per change.
 
 [Operand type](history/2026_12_14_operand_type/README.md) gives application arguments their own unboxed type. Instructions stayed within run-to-run variation, and the text segment kept its size.

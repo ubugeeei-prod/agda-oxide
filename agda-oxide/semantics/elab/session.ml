@@ -467,7 +467,12 @@ type clause_mode =
   | Absurd_rest of int
   (* Extended lambda clauses share a source token. The decision tree
      keeps each original node when it specializes a row. *)
-  | Uses_clause_functions of int * (node * int) list
+  | Uses_clause_functions of {
+      owner : int;
+      parameters : int;
+      initial_level : int;
+      helpers : (node * int) list;
+    }
 
 type eta_policy = Fixed_eta | Infer_eta | Infer_eta_with_pattern
 
