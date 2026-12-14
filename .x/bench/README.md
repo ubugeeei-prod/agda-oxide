@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[GroupPath lossy profile](history/2026_12_14_lossy_equal_spines/README.md) attributes the steps of `uaCompGroupEquiv` to seven lossy comparisons. Skipping the image check at equal spines saved 16% of them but changed one failing module, so it was withdrawn.
+
 [JavaScript backend](history/2026_12_14_javascript_backend/README.md) runs a structural recursion over naturals about nine times behind the AOT executable and about ten times ahead of the evaluator, in retired instructions per call. Naturals are `bigint`s.
 
 [Enumerations](history/2026_12_14_enumerations/README.md) lower to odd words in native code. A three-constructor light retired 1.92% fewer instructions than its natural encoding.
