@@ -570,6 +570,18 @@
     check
     --max-steps
     1000000
+    %{dep:05_mathematics/cantor_diagonal.agda}))))
+
+(rule
+ (alias runtest)
+ (action
+  (with-stdout-to
+   %{null}
+   (run
+    %{exe:../../../agda-oxide/bin/ag2o.exe}
+    check
+    --max-steps
+    1000000
     %{dep:05_mathematics/category_theory.agda}))))
 
 (rule
@@ -654,6 +666,18 @@
     check
     --max-steps
     1000000
+    %{dep:05_mathematics/knaster_tarski.agda}))))
+
+(rule
+ (alias runtest)
+ (action
+  (with-stdout-to
+   %{null}
+   (run
+    %{exe:../../../agda-oxide/bin/ag2o.exe}
+    check
+    --max-steps
+    1000000
     %{dep:05_mathematics/linear_algebra.agda}))))
 
 (rule
@@ -667,6 +691,18 @@
     --max-steps
     1000000
     %{dep:05_mathematics/matrices.agda}))))
+
+(rule
+ (alias runtest)
+ (action
+  (with-stdout-to
+   %{null}
+   (run
+    %{exe:../../../agda-oxide/bin/ag2o.exe}
+    check
+    --max-steps
+    1000000
+    %{dep:05_mathematics/pigeonhole.agda}))))
 
 (rule
  (alias runtest)

@@ -18,12 +18,14 @@ theory, combinatorics, order theory and category theory.
   examples passed `@runtest` and failed in the Wasm worker: the random
   forest and the coin-change table. Dune cannot read an OCaml constant, so
   [the unit test](../../apps/wasm_editor/src/examples_test.ts) reads
-  `default_max_steps` from `workspace.ml` and expects both `check` actions
+  `default_max_steps` from `workspace.ml` and expects every `check` action
   in [the Dune rules](../../apps/wasm_editor/examples/dune) to pass it.
 - The budget counts the whole module, not each definition. Examples keep
-  their theorems general and shrink only the closed instances they compute,
-  as the forest does by learning from bootstraps of six flowers. Their
-  comments name the instances.
+  their theorems general and shrink only the closed instances they compute:
+  the forest learns from bootstraps of six flowers, gcd is computed for
+  (84, 36) and (35, 64) rather than (252, 105), and 143 is factored rather
+  than 1001. Each of the larger instances alone took more than a million
+  steps. Their comments name the instances.
 - I/O cannot happen in the playground, whose Agda is pure. The file,
   stream, socket, and process examples are free monads with pure handlers
   over an explicit world, and their comments say what they model.
@@ -66,12 +68,20 @@ the lane started from (dd8dbf8c), unless noted.
   reports an unsolved implicit argument where Agda accepts. A small version
   checks, so no minimal reproduction was found. Matching the record by its
   constructor avoids it.
-- Repeated closed terms cost repeated work. A recursion that names the
-  previous table twice, `rows cs (suc a) = cell (rows cs a) a cs ∷ rows cs
-  a`, is exponential in Ag2O; a helper that receives the rows once is
-  linear. This is the pattern decision 1296 recorded. Classifying with a
-  learned forest named by a closed definition likewise learned it again at
-  each use.
+- Arguments are evaluated even where the callee discards them. With a
+  user-defined `if_then_else_` and `count (suc k) = if k < 3 then suc
+  (count k) else count k`, `count n ≡ 3` by `refl` costs time that doubles
+  with n: 1.7 s for n = 20, 5.3 s for 22 and 18.7 s for 24, and the budget
+  runs out at 30. Agda checks n = 30 in 0.4 s. Decision 1296's duplicated
+  recursive call has a related shape, a recursive result named twice and
+  evaluated twice, and so do two cases here: a coin-change table built by
+  `rows cs (suc a) = cell (rows cs a) a cs ∷ rows cs a`, and an exhaustive
+  spanning-tree search. The examples pass the recursive result once to a
+  helper, which matches on the Boolean where there is a choice.
+- A closed definition is evaluated again at each use. Classifying twelve
+  flowers with a forest learned by a closed definition exhausted the budget
+  after eleven seconds, where Agda took four; the example compares the
+  learned forest with a written-out one once and classifies with the latter.
 - One mismatch diagnostic printed generic names, `Result (x ∷ xs) !=<
   Result ((x ∷ xs) ∷ xs)`, where the source said `C ∷ φ`.
 

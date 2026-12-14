@@ -374,6 +374,23 @@ export const exampleLabels: Readonly<Record<string, Label>> = {
     title: "Fermat's little theorem",
     description: "The congruence a^p ≡ a (mod p) for every a, decided for the primes up to 13.",
   },
+  pigeonhole: {
+    topic: "Combinatorics",
+    title: "The pigeonhole principle",
+    description:
+      "Any map from n + 1 pigeons to n holes sends two different pigeons to the same hole.",
+  },
+  cantor_diagonal: {
+    topic: "Set theory",
+    title: "Cantor's diagonal argument",
+    description: "No surjection from a type to its predicates, via Lawvere's fixed-point theorem.",
+  },
+  knaster_tarski: {
+    topic: "Order theory",
+    title: "The Knaster–Tarski theorem",
+    description:
+      "Least fixed points of monotone maps on finite lattices and on predicate lattices.",
+  },
   regular_expressions: {
     topic: "Regular languages",
     title: "Regular expression derivatives",
