@@ -104,8 +104,37 @@ let tail_arguments id term =
 (* A top-level unary body is closed before its first binder. Applying
    that body to slot zero cannot capture an outer variable. Use the same
    tree on the discovery pass and when reconstructing a loop call. *)
+(* Positions of the irrelevant binders of a helper whose other arguments
+   and result are naturals, as for [.{{_ : NonZero d}}]. An irrelevant
+   argument cannot affect the result, so the caller passes a placeholder
+   instead of reading it. Other helpers have none. *)
+let irrelevant checked ~datatype ~arity id =
+  match Scalar.definition checked id with
+  | signature, Core.Function { tree = Some _; constant = None; builtin = None }
+    ->
+      let rec scan i positions = function
+        | Core.Pi (binder, Core.Def domain, rest)
+          when i < arity && domain = datatype && Scalar.explicit binder ->
+            scan (i + 1) positions rest
+        | Core.Pi (binder, _, rest) when i < arity && binder.Core.irrelevant ->
+            scan (i + 1) (i :: positions) rest
+        | Core.Def result when i = arity && result = datatype -> positions
+        | _ -> []
+      in
+      scan 0 [] signature
+  | _ -> []
+
 let natural_tree checked ~datatype ~arity id =
-  match Scalar.natural_function checked ~datatype ~arity id with
+  match
+    match irrelevant checked ~datatype ~arity id with
+    | [] -> Scalar.natural_function checked ~datatype ~arity id
+    | _ -> (
+        if Check.Hir.rewrites checked id then
+          Scalar.unsupported "natural definition has active rewrite rules";
+        match Scalar.definition checked id with
+        | _, Core.Function { tree = Some tree; _ } -> tree
+        | _ -> Scalar.unsupported "expected a natural function")
+  with
   | Core.Body (Core.Lam (binder, body)) when arity = 1 && Scalar.explicit binder
     ->
       Core.Bind (Core.Body body)
@@ -138,6 +167,7 @@ let build checked entry targets histories =
   let emit op left right =
     assign (fun dst -> Binary { dst; op; left; right })
   in
+  let unreachable () = emit Plus (Literal max_int) (Literal 1) in
   (* Each branch reads the preceding registers and writes its own slots.
      Both share the admission budget, even if the test is a literal. *)
   let pending = ref None in
@@ -442,6 +472,13 @@ let build checked entry targets histories =
                 bind (pred :: env) (size + 1) pending s)
           in
           assign (fun dst -> Split { dst; test; zero; successor })
+      (* A tree without a clause for any constructor, such as an absurd
+         irrelevant instance, cannot return. Reaching it on the selected
+         path reports an out-of-range result rather than a value. *)
+      | Core.Unreachable, _ -> unreachable ()
+      | Core.Split { branches; _ }, _
+        when not (Iarray.exists Option.is_some branches) ->
+          unreachable ()
       | _ -> Scalar.unsupported "expected an exhaustive natural function"
     in
     bind [] 0 arguments (natural_tree checked ~datatype ~arity id)
@@ -501,7 +538,18 @@ let build checked entry targets histories =
           | Core.Def id when id = owner -> recurrence id env args
           | Core.Def id -> (
               earlier ~owner id;
-              let args = List.map (read owner env) args in
+              let erased =
+                irrelevant checked ~datatype ~arity:(List.length args) id
+              in
+              let args =
+                List.mapi
+                  (fun i arg ->
+                    if List.mem i erased then (
+                      visit ();
+                      Literal 0)
+                    else read owner env arg)
+                  args
+              in
               match division id with
               | Some quotient -> divide quotient args
               | None -> call id args)

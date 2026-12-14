@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Division wrappers](history/2026_12_14_division_wrappers/README.md) let the standard library's `_/_` and `_%_` compile in JIT and AOT. Linked, they retired 0.60% more instructions than direct builtin calls.
+
 [Estimated division](history/2026_12_14_estimated_division/README.md) replaces the restoring sequence for natural runtime divisors. Native time per input fell from about 200 ns to 32–37 ns and the body from 3,176 to 220 bytes.
 
 [Observed EvalJIT demand](history/2026_12_14_eval_jit_demand/README.md) skips compilation on a short Woset prefix and selects eight of sixteen bodies on the longer one. It saves 2.30 GB and 1.22–2.32% of counted instructions on the long prefix against interpreting the plans. The comparison to compiling all bodies varies.

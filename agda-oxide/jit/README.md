@@ -146,6 +146,23 @@ multiplication by a precomputed reciprocal. Native code divides by
 a runtime `m + 1` from a corrected floating estimate, without a trap
 site. A program may contain at most eight such divisions. A quotient
 and a remainder of the same operands count separately.
+
+The standard library's `_/_` and `_%_` also compile, because a helper
+may take [irrelevant arguments](../../.x/decisions/1308_irrelevant_arguments.md)
+such as their `NonZero` instance. Pass the library to both commands.
+
+```agda
+open import Data.Nat.Base using (ℕ; suc; _/_)
+
+main : ℕ → ℕ
+main n = 1000 / suc n
+```
+
+```sh
+ag2o run --include STDLIB/src --nat 0,1,9,999 sample.agda
+```
+
+This prints 1000, 500, 100 and 1.
 [Proof](nat_jit.agda) · [Literal measurements](../../.x/bench/history/2026_12_14_literal_division/README.md) · [Runtime measurements](../../.x/bench/history/2026_12_14_runtime_division/README.md)
 
 Use `Nat_jit.batch` to get a fresh array of results for up to 4,096

@@ -1444,6 +1444,46 @@ int main(void) {
          agx_entry_nat(INT64_MAX / 2 + 1) != -1;
 }
 |});
+  it "should call division wrappers with an irrelevant instance" (fun () ->
+      let input =
+        {|module sample where
+import Agda.Builtin.Nat as N
+
+data ⊥ : Set where
+record ⊤ : Set where
+  constructor tt
+data Bool : Set where
+  false true : Bool
+T : Bool → Set
+T true = ⊤
+T false = ⊥
+positive : N.Nat → Bool
+positive N.zero = false
+positive (N.suc _) = true
+record NonZero (n : N.Nat) : Set where
+  field nonZero : T (positive n)
+instance
+  nonZero : {n : N.Nat} → NonZero (N.suc n)
+  nonZero = record { nonZero = tt }
+_/_ : (dividend divisor : N.Nat) → .{{_ : NonZero divisor}} → N.Nat
+m / N.suc n = N.div-helper 0 n m n
+
+main : N.Nat → N.Nat
+main n = 1000000 / N.suc n
+|}
+      in
+      check_series_batches input
+        (fun check -> check 0 "0,1,9,999999" "1000000\n500000\n100000\n1\n")
+        {|#include <stdint.h>
+extern int64_t agx_entry_nat(int64_t);
+int main(void) {
+  for (int64_t n = 0; n <= 100000; ++n)
+    if (agx_entry_nat(n) != 1000000 / (n + 1)) return 1;
+  /* The successor of the largest natural is out of range. */
+  return agx_entry_nat(INT64_MAX / 2 - 1) != 0 ||
+         agx_entry_nat(INT64_MAX / 2) != -1;
+}
+|});
   it "should share fuel between a recurrence and each sum in its step"
     (fun () ->
       let input =

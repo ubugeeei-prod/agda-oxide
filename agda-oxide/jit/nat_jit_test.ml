@@ -1480,6 +1480,38 @@ move a (N.suc k) = N.suc (move (N.suc a) k)
         ~expected:
           (Error (Scalar.Limit "expected at most 8 runtime natural divisions"))
         (prepare true (sum 9)));
+  it "should pass a placeholder for an irrelevant instance argument" (fun () ->
+      (* The standard library's NonZero, _/_ and _%_, transcribed. *)
+      let body =
+        {|data ⊥ : Set where
+record ⊤ : Set where
+  constructor tt
+data Bool : Set where
+  false true : Bool
+T : Bool → Set
+T true = ⊤
+T false = ⊥
+positive : N.Nat → Bool
+positive N.zero = false
+positive (N.suc _) = true
+record NonZero (n : N.Nat) : Set where
+  field nonZero : T (positive n)
+instance
+  nonZero : {n : N.Nat} → NonZero (N.suc n)
+  nonZero = record { nonZero = tt }
+_/_ : (dividend divisor : N.Nat) → .{{_ : NonZero divisor}} → N.Nat
+m / N.suc n = N.div-helper 0 n m n
+_%_ : (dividend divisor : N.Nat) → .{{_ : NonZero divisor}} → N.Nat
+m % N.suc n = N.mod-helper 0 n m n
+|}
+        ^ main "N._+_ (N._*_ (x / 10) 100) (x % N.suc (x % 7))"
+      in
+      both body (fun code ->
+          for n = 0 to 500 do
+            assert_eq
+              ~expected:(Ok ((n / 10 * 100) + (n mod ((n mod 7) + 1))))
+              (Nat_jit.call code n)
+          done));
   it "should divide by a fixed literal inside a fold" (fun () ->
       let body =
         {|digits : N.Nat → N.Nat → N.Nat
