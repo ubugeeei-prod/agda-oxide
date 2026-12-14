@@ -5,8 +5,8 @@
 -- least significant first, so the leading zeros of the implementation are
 -- the trailing zeros here. Trimming them keeps the value, yields the
 -- canonical form, and leaves a canonical list unchanged. Zero is the empty
--- list. Exactness of the arithmetic is tested against Nat128, whose
--- algorithms nat128.agda models.
+-- list. The Base module below models the arithmetic loops and proves them
+-- exact within the bound.
 module natural where
 
 open import Agda.Builtin.Nat using (zero; suc; _+_; _*_) renaming (Nat to ℕ)
