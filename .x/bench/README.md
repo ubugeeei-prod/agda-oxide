@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Boolean entries](history/2026_12_14_boolean_entries/README.md) let `ag2o run --nat` and linked executables return `true` or `false`. The object matched a natural entry returning 1 or 0 byte for byte.
+
 [Boolean words](history/2026_12_14_boolean_words/README.md) let natural JIT and AOT functions use `Bool` helpers and comparisons. The object was 32 bytes smaller than a natural-flag equivalent.
 
 [Sampling a follow-up](history/2026_12_14_eval_jit_sampling/README.md) measured one pivotal Woset body in three pairs. Its forecast-weighted price discrepancy fell by 85.5% against the previous calibration. The five winners stayed the same even without sampling.

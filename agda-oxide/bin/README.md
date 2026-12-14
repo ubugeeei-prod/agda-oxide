@@ -64,7 +64,8 @@ the [supported Bool and Nat subset](../jit/README.md). It prints `true`,
 returns status 0. Use `ag2o run --arg false FILE` or `--arg true` to specialize a unary Boolean main, including supported Boolean-indexed result types. For a successor-indexed Nat vector projection, pass the nonempty input with `--vector 7,8,9`.
 
 `ag2o run --nat 1,2,3 FILE` compiles a checked, explicit `Nat → Nat`
-`main` once and prints one decimal result per input. Supply 1 to 4,096
+`main` once and prints one decimal result per input. A `Nat → Bool`
+`main` prints `true` or `false` per input instead. Supply 1 to 4,096
 nonnegative decimal machine integers in at most 81,920 bytes. This mode
 excludes `--arg` and `--vector`. An overflow rejects the whole batch.
 Each input allows up to 4,096 steps shared by
@@ -93,7 +94,8 @@ returning a signed 64-bit integer. A Boolean result is encoded as zero or one.
 `cc` on `PATH`. The executable prints the same result as `ag2o run FILE`.
 Choose a new output path in an existing directory.
 
-`ag2o build --nat -o OUTPUT FILE` compiles a `Nat → Nat` main.
+`ag2o build --nat -o OUTPUT FILE` compiles a `Nat → Nat` or
+`Nat → Bool` main.
 Pass a single decimal list to the executable, for example `./cases 0,2,7`.
 The same input bounds and overflow behavior apply as for `run --nat`.
 `ag2o build object --nat FILE` emits the [unary C ABI](../aot/README.md#runtime-natural-inputs).

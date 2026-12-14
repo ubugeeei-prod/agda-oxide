@@ -35,7 +35,8 @@ status 3. All three errors leave standard output empty.
 `ag2o build object --nat cases.agda > cases.o` emits a host object with
 the C signature `int64_t agx_entry_nat(int64_t n)`. The accepted range
 is 0 through 2⁶² − 1. An invalid argument or overflow in a selected
-intermediate returns −1. The [JIT](../jit/README.md#compiling-a-natural-function-at-runtime)
+intermediate returns −1. A `Nat → Bool` main returns 1 for `true` and
+0 for `false`, and its linked executable prints those literals. The [JIT](../jit/README.md#compiling-a-natural-function-at-runtime)
 and unary AOT entry share the same lowering, including nested cases,
 [division](../jit/README.md#division)
 and [recurrences using one or both preceding results](../jit/README.md#two-preceding-answers).

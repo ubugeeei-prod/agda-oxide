@@ -166,9 +166,11 @@ let build checked entry targets histories =
   let layout =
     match Scalar.definition checked entry with
     | Core.Pi (binder, Core.Def domain, Core.Def result), _
-      when domain = result && Scalar.explicit binder ->
+      when Scalar.explicit binder
+           && (domain = result || is_boolean checked result) ->
         Scalar.natural_layout checked domain
-    | _ -> Scalar.unsupported "expected an explicit Nat → Nat entry"
+    | _ ->
+        Scalar.unsupported "expected an explicit Nat → Nat or Nat → Bool entry"
   in
   let datatype = layout.datatype in
   let remaining = ref 256 and instructions = ref [] and count = ref 0 in
@@ -1415,6 +1417,20 @@ let emit ~check_input finish plan =
       finish_result block result failed);
   finish builder ~entry
 
+type kind = Natural | Boolean
+
+(* A Nat → Bool entry returns the Boolean word, 0 or 1. *)
+let entry_result checked ~entry =
+  match Scalar.definition checked entry with
+  | Core.Pi (binder, Core.Def domain, Core.Def result), _
+    when Scalar.explicit binder ->
+      ignore (Scalar.natural_layout checked domain);
+      if result = domain then Natural
+      else if is_boolean checked result then Boolean
+      else
+        Scalar.unsupported "expected an explicit Nat → Nat or Nat → Bool entry"
+  | _ -> Scalar.unsupported "expected an explicit Nat → Nat or Nat → Bool entry"
+
 let with_plan checked ~entry use =
   try use (lower checked entry) with
   | Scalar.Refused (Scalar.Unsupported reason) ->
@@ -1425,6 +1441,12 @@ let with_plan checked ~entry use =
   | Too_many reason -> Error (Scalar.Limit reason)
   | Core.Resource_exhausted Core.Literal -> Error Scalar.out_of_range
   | Cranelift.Error reason -> Error (Scalar.Backend_error reason)
+
+let kind checked ~entry =
+  try Ok (entry_result checked ~entry) with
+  | Scalar.Refused (Scalar.Unsupported reason) ->
+      Error (Scalar.Unsupported_entry reason)
+  | Scalar.Refused Scalar.Resource_limit -> Error Scalar.visit_limit
 
 let prepare ?(native = true) checked ~entry =
   with_plan checked ~entry (fun plan ->

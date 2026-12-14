@@ -121,7 +121,10 @@ main (N.suc n) = square n
 Helpers may take and return the builtin `Bool`. Inside a natural
 function a Boolean is the word 0 or 1, so a split on it selects an arm
 like a natural split. `N._<_` and `N._==_` compare naturals. The entry
-still maps a natural to a natural.
+may return a Boolean, as in `main : N.Nat → Bool`. Then `ag2o run --nat`
+and the linked executable print `true` or `false` on each line, and
+`agx_entry_nat` returns 1 or 0. Errors keep their statuses and codes.
+[Entry results](../../.x/decisions/1320_boolean_entries.md)
 
 ```agda
 open import Agda.Builtin.Bool using (Bool; true; false)

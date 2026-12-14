@@ -1539,6 +1539,33 @@ int main(void) {
   return agx_entry_nat(INT64_C(2147483648)) != -1;
 }
 |});
+  it "should print and link a Nat → Bool entry" (fun () ->
+      let input =
+        {|module sample where
+import Agda.Builtin.Nat as N
+open import Agda.Builtin.Bool using (Bool; true; false)
+
+even : N.Nat → Bool
+even N.zero = true
+even (N.suc N.zero) = false
+even (N.suc (N.suc n)) = even n
+
+main : N.Nat → Bool
+main n = even n
+|}
+      in
+      check_series_batches input
+        (fun check ->
+          check 0 "0,1,10,8191,8192" "true\nfalse\ntrue\nfalse\ntrue\n";
+          check 3 "8194" "")
+        {|#include <stdint.h>
+extern int64_t agx_entry_nat(int64_t);
+int main(void) {
+  for (int64_t n = 0; n <= 8193; ++n)
+    if (agx_entry_nat(n) != (n % 2 == 0)) return 1;
+  return agx_entry_nat(8194) != -2 || agx_entry_nat(INT64_MAX / 2 + 1) != -1;
+}
+|});
   it "should share fuel between a recurrence and each sum in its step"
     (fun () ->
       let input =

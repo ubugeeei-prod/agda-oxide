@@ -1598,6 +1598,41 @@ flag = true
             ^ main "count true 0 x",
             fun n -> if n mod 2 = 0 then n else 0 );
         ]);
+  it "should return a Boolean word from a Nat → Bool entry" (fun () ->
+      let body =
+        {|open import Agda.Builtin.Bool using (Bool; true; false)
+even : N.Nat → Bool
+even N.zero = true
+even (N.suc N.zero) = false
+even (N.suc (N.suc n)) = even n
+main : N.Nat → Bool
+main n = even n
+|}
+      in
+      let checked = check body in
+      let entry = Check.Hir.global_count checked - 1 in
+      assert_eq ~expected:(Ok Nat_jit.Boolean) (Nat_jit.kind checked ~entry);
+      both body (fun code ->
+          assert_eq
+            ~expected:
+              (Ok (Array.init 64 (fun n -> if n mod 2 = 0 then 1 else 0)))
+            (Nat_jit.batch code (Array.init 64 Fun.id));
+          assert_eq ~expected:(Ok 0) (Nat_jit.call code 8193);
+          assert_eq
+            ~expected:
+              (Error (Scalar.Limit "natural recursion budget exhausted"))
+            (Nat_jit.call code 8194));
+      let natural = check (main "x") in
+      assert_eq ~expected:(Ok Nat_jit.Natural)
+        (Nat_jit.kind natural ~entry:(Check.Hir.global_count natural - 1));
+      let other =
+        check "data T : Set where\n  t : T\nmain : N.Nat → T\nmain _ = t\n"
+      in
+      let entry = Check.Hir.global_count other - 1 in
+      require (Result.is_error (Nat_jit.kind other ~entry)) "accepted Nat → T";
+      require
+        (Result.is_error (Nat_jit.prepare other ~entry))
+        "prepared Nat → T");
   it "should divide by a fixed literal inside a fold" (fun () ->
       let body =
         {|digits : N.Nat → N.Nat → N.Nat

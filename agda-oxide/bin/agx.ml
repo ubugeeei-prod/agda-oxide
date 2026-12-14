@@ -218,8 +218,9 @@ let remove_link_file path =
 
 (* Keep the same decimal and batch bounds as [ag2o run --nat]. All inputs
    and their results must succeed before the first line is published. *)
-let natural_driver =
-  {|
+let unary_driver ~print =
+  Printf.sprintf
+    {|
 #include <inttypes.h>
 #include <stdio.h>
 
@@ -260,10 +261,15 @@ int main(int argc, char **argv) {
     }
   }
   for (size_t i = 0; i < count; ++i)
-    if (printf("%" PRId64 "\n", values[i]) < 0) return 1;
+    if (%s < 0) return 1;
   return fflush(stdout) == EOF;
 }
 |}
+    print
+
+(* A Nat → Bool entry returns 0 or 1. Print the Boolean literals. *)
+let natural_driver = unary_driver ~print:{|printf("%" PRId64 "\n", values[i])|}
+let boolean_driver = unary_driver ~print:{|puts(values[i] ? "true" : "false")|}
 
 let write_entry_wrapper path (result : Lower.result_kind) =
   let closed print =
@@ -279,6 +285,7 @@ let write_entry_wrapper path (result : Lower.result_kind) =
     | Bool_result -> closed {|puts(agx_entry() ? "true" : "false")|}
     | Nat_result -> closed {|printf("%" PRId64 "\n", agx_entry())|}
     | Nat_function -> natural_driver
+    | Bool_function -> boolean_driver
   in
   Out_channel.with_open_bin path (fun channel ->
       Out_channel.output_string channel source)

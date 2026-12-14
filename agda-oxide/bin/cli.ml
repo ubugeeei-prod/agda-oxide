@@ -12,7 +12,8 @@ let usage =
 let dump_usage =
   "Usage: ag2o dump <lossless|hir|clif> [OPTIONS] FILE\n\n\
    Print a human-readable dump for inspection and snapshot review.\n\
-   CLIF lowers the checked module's main. Use clif --nat for a Nat → Nat entry."
+   CLIF lowers the checked module's main. Use clif --nat for a Nat → Nat or\n\
+   Nat → Bool entry."
 
 let run_usage =
   "Usage: ag2o run [OPTIONS] FILE\n\n\
@@ -22,12 +23,13 @@ let run_usage =
 let object_usage =
   "Usage: ag2o build object [OPTIONS] FILE\n\n\
    Emit a host object for the checked module's top-level Bool or Nat main.\n\
-   Use --nat for a Nat → Nat main. Write object bytes to standard output."
+   Use --nat for a Nat → Nat or Nat → Bool main. Write object bytes to\n\
+   standard output."
 
 let build_usage =
   "Usage: ag2o build [OPTIONS] -o OUTPUT FILE\n\
-   Link a checked Bool or Nat main using host cc. Use --nat for a Nat → Nat \
-   main."
+   Link a checked Bool or Nat main using host cc. Use --nat for a Nat → Nat or \
+   Nat → Bool main."
 
 type dump = Lossless | Hir | Clif
 type dump_request = { stage : dump; unary : bool; max_dump_bytes : int }
@@ -726,18 +728,32 @@ let run_main ~argument ~vector checked ~entry =
         (fun plan -> Jit.interpret plan input)
         (Jit.specialize ?vector checked ~entry ~argument:(Some input))
 
+let boolean_lines outputs =
+  String.concat ""
+    (Array.to_list
+       (Array.map (fun b -> if b = 0 then "false\n" else "true\n") outputs))
+
 let run_naturals inputs checked ~entry =
+  let* kind = Nat_jit.kind checked ~entry in
   let* program = Nat_jit.prepare checked ~entry in
   let+ outputs = Nat_jit.batch program inputs in
-  natural_lines outputs
+  match kind with
+  | Nat_jit.Natural -> natural_lines outputs
+  | Nat_jit.Boolean -> boolean_lines outputs
 
 let object_byte_limit = 1024 * 1024
 
 let host_object ~unary checked ~entry =
   let max_bytes = object_byte_limit in
   if unary then
+    let* kind = Nat_jit.kind checked ~entry in
     let+ bytes = Nat_jit.object_code ~max_bytes checked ~entry in
-    { Lower.bytes; result_kind = Lower.Nat_function }
+    let result_kind =
+      match kind with
+      | Nat_jit.Natural -> Lower.Nat_function
+      | Nat_jit.Boolean -> Lower.Bool_function
+    in
+    { Lower.bytes; result_kind }
   else
     let* program = Lower.lower checked ~entry in
     Lower.object_file ~max_bytes program
@@ -745,7 +761,7 @@ let host_object ~unary checked ~entry =
 let unary_option settings =
   ( "--nat",
     Arg.Unit (fun () -> settings.unary <- true),
-    " Use a Nat → Nat function with a runtime argument" )
+    " Use a Nat → Nat or Nat → Bool function with a runtime argument" )
 
 let mode_options settings = function
   | Proving ->
@@ -824,7 +840,8 @@ let mode_options settings = function
               if Option.is_some settings.naturals then
                 raise (Arg.Bad "run expects at most one --nat list");
               settings.naturals <- Some (natural_arguments text)),
-          "N,... Compile a Nat → Nat main once and run it on each input" );
+          "N,... Compile a Nat → Nat or Nat → Bool main once and run it on \
+           each input" );
         ( "--vector",
           Arg.String
             (fun value ->
