@@ -116,6 +116,30 @@ main N.zero = 7
 main (N.suc n) = square n
 ```
 
+### Booleans
+
+Helpers may take and return the builtin `Bool`. Inside a natural
+function a Boolean is the word 0 or 1, so a split on it selects an arm
+like a natural split. `N._<_` and `N._==_` compare naturals. The entry
+still maps a natural to a natural.
+
+```agda
+open import Agda.Builtin.Bool using (Bool; true; false)
+
+pick : Bool → N.Nat → N.Nat → N.Nat
+pick true a b = a
+pick false a b = b
+
+main : N.Nat → N.Nat
+main n = pick (N._<_ n 10) (N._*_ n n) (N._+_ n 1)
+```
+
+For inputs 0, 3, 9 and 10 both commands print 0, 9, 81 and 11. Both
+arguments of `pick` are computed, so an overflow in either rejects the
+batch. A split on a Boolean inside the step of a primitive recursion is
+refused. Calling a helper such as `pick` there is allowed.
+[Representation](../../.x/decisions/1317_boolean_words.md) · [Measurements](../../.x/bench/history/2026_12_14_boolean_words/README.md)
+
 ### Division
 
 The checked `div-helper` and `mod-helper` builtins from

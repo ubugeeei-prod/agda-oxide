@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Boolean words](history/2026_12_14_boolean_words/README.md) let natural JIT and AOT functions use `Bool` helpers and comparisons. The object was 32 bytes smaller than a natural-flag equivalent.
+
 [Sampling a follow-up](history/2026_12_14_eval_jit_sampling/README.md) measured one pivotal Woset body in three pairs. Its forecast-weighted price discrepancy fell by 85.5% against the previous calibration. The five winners stayed the same even without sampling.
 
 [Irrelevant recursion](history/2026_12_14_irrelevant_recursion/README.md) lets recursive natural helpers take irrelevant arguments. Their objects match the same programs without them; carrying the placeholder had cost 4.32% more instructions.

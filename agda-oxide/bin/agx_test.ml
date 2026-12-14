@@ -1512,6 +1512,33 @@ int main(void) {
   return agx_entry_nat(4097) != -2;
 }
 |});
+  it "should select with Booleans inside a natural function" (fun () ->
+      let input =
+        {|module sample where
+import Agda.Builtin.Nat as N
+open import Agda.Builtin.Bool using (Bool; true; false)
+
+pick : Bool → N.Nat → N.Nat → N.Nat
+pick true a b = a
+pick false a b = b
+
+main : N.Nat → N.Nat
+main n = pick (N._<_ n 10) (N._*_ n n) (pick (N._==_ n 77) 0 (N._+_ n 1))
+|}
+      in
+      check_series_batches input
+        (fun check ->
+          check 0 "0,3,9,10,77,2147483647" "0\n9\n81\n11\n0\n2147483648\n";
+          (* Both arguments of pick are computed, so n * n overflows. *)
+          check 1 "2147483648" "")
+        {|#include <stdint.h>
+extern int64_t agx_entry_nat(int64_t);
+int main(void) {
+  for (int64_t n = 0; n <= 100000; ++n)
+    if (agx_entry_nat(n) != (n < 10 ? n * n : n == 77 ? 0 : n + 1)) return 1;
+  return agx_entry_nat(INT64_C(2147483648)) != -1;
+}
+|});
   it "should share fuel between a recurrence and each sum in its step"
     (fun () ->
       let input =

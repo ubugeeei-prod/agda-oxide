@@ -9,26 +9,26 @@ val prepare : ?native:bool -> Check.t -> entry:int -> (t, Scalar.error) result
     evaluator if executable mappings are unavailable or [native] is false.
     Closed unary definitions can supply a lambda or a partial application.
     Helpers accept up to 64 explicit natural arguments. A helper, including a
-    recursive one, may also take irrelevant arguments. They are never read and
-    loops do not carry them. The checked [div-helper] and [mod-helper] builtins
-    divide naturals, with at most eight runtime divisors. Exhaustive zero and
-    successor cases share the visit limit across both arms. The entry may
-    recurse on a structural predecessor or reach up to eight recursive helper
-    applications across both arms of a split. Only selected calls spend fuel.
-    Results can feed subsequent calls and arithmetic. A zero/successor
-    recurrence may use its predecessor result in an expression. Each other
-    argument must stay fixed, increase or decrease by the same step at every
-    occurrence. The step can be a positive constant or another fixed argument,
-    including zero. An increase checks the distance and terminal sum before
-    evaluating the seed. A decrease stops at zero even if the total distance
-    exceeds a machine word. With separate zero and one seeds, all other
-    arguments must stay fixed. A step using only the older result takes floor(n
-    / 2) steps from the seed selected by parity. A step using only the recent
-    result starts at one for positive n. Using both results requires both seeds
-    for n ≥ 2. The latter two forms take max(0, n − 1) steps. Seeds and the step
-    may call earlier recursive helpers. Nested calls share the same eight call
-    sites and runtime step limit. Loop state is limited to 63 arguments.
-    Compilation failures are errors. *)
+    recursive one, may also take explicit Booleans, return a Boolean and take
+    irrelevant arguments. They are never read and loops do not carry them. The
+    checked [div-helper] and [mod-helper] builtins divide naturals, with at most
+    eight runtime divisors. Exhaustive zero and successor cases share the visit
+    limit across both arms. The entry may recurse on a structural predecessor or
+    reach up to eight recursive helper applications across both arms of a split.
+    Only selected calls spend fuel. Results can feed subsequent calls and
+    arithmetic. A zero/successor recurrence may use its predecessor result in an
+    expression. Each other argument must stay fixed, increase or decrease by the
+    same step at every occurrence. The step can be a positive constant or
+    another fixed argument, including zero. An increase checks the distance and
+    terminal sum before evaluating the seed. A decrease stops at zero even if
+    the total distance exceeds a machine word. With separate zero and one seeds,
+    all other arguments must stay fixed. A step using only the older result
+    takes floor(n / 2) steps from the seed selected by parity. A step using only
+    the recent result starts at one for positive n. Using both results requires
+    both seeds for n ≥ 2. The latter two forms take max(0, n − 1) steps. Seeds
+    and the step may call earlier recursive helpers. Nested calls share the same
+    eight call sites and runtime step limit. Loop state is limited to 63
+    arguments. Compilation failures are errors. *)
 
 val call : t -> int -> (int, Scalar.error) result
 (** Evaluate at a nonnegative runtime argument. Overflow on the selected path

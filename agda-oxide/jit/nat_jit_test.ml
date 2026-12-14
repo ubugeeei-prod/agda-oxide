@@ -1547,6 +1547,57 @@ m % N.suc n = N.mod-helper 0 n m n
               let rec go a b k = if k = 0 then a else go b (a + b) (k - 1) in
               go 0 1 (max 0 (n - 210)) );
         ]);
+  it "should carry Booleans as words through helpers and splits" (fun () ->
+      let prelude =
+        {|open import Agda.Builtin.Bool using (Bool; true; false)
+pick : Bool → N.Nat → N.Nat → N.Nat
+pick true a b = a
+pick false a b = b
+not : Bool → Bool
+not true = false
+not false = true
+even : N.Nat → Bool
+even N.zero = true
+even (N.suc N.zero) = false
+even (N.suc (N.suc n)) = even n
+flag : Bool
+flag = true
+|}
+      in
+      List.iter
+        (fun (body, reference) ->
+          (* Within the step budget even for the fold, whose step runs a
+             nested loop of about k / 2 steps. *)
+          both (prelude ^ body) (fun code ->
+              for n = 0 to 100 do
+                assert_eq ~expected:(Ok (reference n)) (Nat_jit.call code n)
+              done))
+        [
+          ( main
+              "N._+_ (pick (N._<_ x 10) (N._*_ x x) (N._+_ x 1)) (pick (not \
+               (even x)) 1000 0)",
+            fun n ->
+              (if n < 10 then n * n else n + 1)
+              + if n mod 2 = 1 then 1000 else 0 );
+          ( main "pick (N._==_ x 7) 1 (pick flag 2 3)",
+            fun n -> if n = 7 then 1 else 2 );
+          (* A fold whose step selects with a Boolean helper. *)
+          ( "sum : N.Nat → N.Nat\n\
+             sum N.zero = 0\n\
+             sum (N.suc k) = N._+_ (pick (even k) k 0) (sum k)\n" ^ main "sum x",
+            fun n ->
+              let total = ref 0 in
+              for k = 0 to n - 1 do
+                if k mod 2 = 0 then total := !total + k
+              done;
+              !total );
+          (* A tail loop carrying a Boolean argument. *)
+          ( "count : Bool → N.Nat → N.Nat → N.Nat\n\
+             count b a N.zero = pick b a 0\n\
+             count b a (N.suc n) = count (not b) (N.suc a) n\n"
+            ^ main "count true 0 x",
+            fun n -> if n mod 2 = 0 then n else 0 );
+        ]);
   it "should divide by a fixed literal inside a fold" (fun () ->
       let body =
         {|digits : N.Nat → N.Nat → N.Nat

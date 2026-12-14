@@ -1728,6 +1728,35 @@ module LiveIndex where
   neither-overflows (both-fit first second) fits
     rewrite no-overflow first fits | no-overflow second fits = E.refl
 
+-- Booleans are the words 0 and 1 (decision 1317). The split that tests
+-- a natural selects its first arm on 0, so on a Boolean word it takes the
+-- arm of false. Both words fit any range check.
+module BooleanWords where
+  boolean-word : B.Bool → N.Nat
+  boolean-word B.false = 0
+  boolean-word B.true = 1
+
+  chosen : {A : Set} → B.Bool → A → A → A
+  chosen B.false f _ = f
+  chosen B.true _ t = t
+
+  selects : {A : Set} (b : B.Bool) (f t : A) →
+    E._≡_ (select (boolean-word b) f t) (chosen b f t)
+  selects B.false _ _ = E.refl
+  selects B.true _ _ = E.refl
+
+  in-range : (b : B.Bool) (limit : N.Nat) →
+    E._≡_ (N._<_ (N.suc limit) (boolean-word b)) B.false
+  in-range B.false _ = E.refl
+  in-range B.true _ = E.refl
+
+  -- Merging two register pairs on a Boolean word keeps the selected
+  -- failure flag and value, as for a natural split.
+  merges : (b : B.Bool) (z s : Registers) →
+    E._≡_ (merge (boolean-word b) z s) (chosen b z s)
+  merges B.false z s = merge-zero z s
+  merges B.true z s = merge-suc 0 z s
+
 -- A successor arm binds k with suc k equal to its scrutinee. A live
 -- step binds its index with a successor at most the input. Reading
 -- that operand for a source suc k drops a check that cannot fail.

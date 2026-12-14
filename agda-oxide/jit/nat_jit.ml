@@ -19,6 +19,8 @@ type arithmetic =
   | Bit_and
   | Quotient
   | Remainder
+  | Equal
+  | Less
 
 type instruction =
   | Binary of { dst : int; op : arithmetic; left : operand; right : operand }
@@ -104,31 +106,47 @@ let tail_arguments id term =
 (* A top-level unary body is closed before its first binder. Applying
    that body to slot zero cannot capture an outer variable. Use the same
    tree on the discovery pass and when reconstructing a loop call. *)
-(* Positions of the irrelevant binders of a helper whose other arguments
-   and result are naturals, as for [.{{_ : NonZero d}}]. An irrelevant
-   argument cannot affect the result, so the caller passes a placeholder
-   instead of reading it. Other helpers have none. *)
-let irrelevant checked ~datatype ~arity id =
+(* A Boolean is the word 0 or 1 (decision 1317). The layout check
+   refuses Booleans with active constructor rewrites. *)
+let is_boolean checked d =
+  match Scalar.boolean_layout checked d with
+  | _ -> true
+  | exception Scalar.Refused _ -> false
+
+(* A helper may take explicit natural or Boolean arguments and irrelevant
+   arguments of any type, such as [.{{_ : NonZero d}}], and return a natural
+   or a Boolean. Return the irrelevant positions and whether the signature
+   leaves the all-natural shape. An irrelevant argument cannot affect the
+   result, so the caller passes a placeholder instead of reading it. *)
+let shape checked ~datatype ~arity id =
   match Scalar.definition checked id with
   | signature, Core.Function { tree = Some _; constant = None; builtin = None }
     ->
-      let rec scan i positions = function
+      let word d = d = datatype || is_boolean checked d in
+      let rec scan i positions extended = function
         | Core.Pi (binder, Core.Def domain, rest)
-          when i < arity && domain = datatype && Scalar.explicit binder ->
-            scan (i + 1) positions rest
+          when i < arity && Scalar.explicit binder && word domain ->
+            scan (i + 1) positions (extended || domain <> datatype) rest
         | Core.Pi (binder, _, rest) when i < arity && binder.Core.irrelevant ->
-            scan (i + 1) (i :: positions) rest
-        | Core.Def result when i = arity && result = datatype -> positions
-        | _ -> []
+            scan (i + 1) (i :: positions) true rest
+        | Core.Def result when i = arity && word result ->
+            Some (positions, extended || result <> datatype)
+        | _ -> None
       in
-      scan 0 [] signature
-  | _ -> []
+      scan 0 [] false signature
+  | _ -> None
+
+let irrelevant checked ~datatype ~arity id =
+  match shape checked ~datatype ~arity id with
+  | Some (positions, _) -> positions
+  | None -> []
 
 let natural_tree checked ~datatype ~arity id =
   match
-    match irrelevant checked ~datatype ~arity id with
-    | [] -> Scalar.natural_function checked ~datatype ~arity id
-    | _ -> (
+    match shape checked ~datatype ~arity id with
+    | None | Some (_, false) ->
+        Scalar.natural_function checked ~datatype ~arity id
+    | Some (_, true) -> (
         if Check.Hir.rewrites checked id then
           Scalar.unsupported "natural definition has active rewrite rules";
         match Scalar.definition checked id with
@@ -495,6 +513,28 @@ let build checked entry targets histories =
                 bind (pred :: env) (size + 1) pending s)
           in
           assign (fun dst -> Split { dst; test; zero; successor })
+      | ( Core.Split
+            {
+              slot;
+              data;
+              branches = [: Some (0, f); Some (0, t) :];
+              index_refinements;
+            },
+          _ )
+        when data <> datatype && is_boolean checked data && slot >= 0
+             && slot < size
+             &&
+             match index_refinements with
+             | None -> true
+             | Some forced -> Iarray.for_all (fun shapes -> shapes = []) forced
+        ->
+          (* Neither Boolean constructor has a field. False is the word 0. *)
+          let test = List.nth env (size - slot - 1) in
+          let zero = branch test true (fun () -> bind env size pending f) in
+          let successor =
+            branch test false (fun () -> bind env size pending t)
+          in
+          assign (fun dst -> Split { dst; test; zero; successor })
       (* A tree without a clause for any constructor, such as an absurd
          irrelevant instance, cannot return. Reaching it on the selected
          path reports an out-of-range result rather than a value. *)
@@ -515,6 +555,12 @@ let build checked entry targets histories =
     | Core.Lit (Core.Nat n) when n >= 0 -> Literal n
     | Core.Lit (Core.Wide_nat _) -> raise (Core.Resource_exhausted Core.Literal)
     | Core.Con id when id = layout.zero -> Literal 0
+    | Core.Con id -> (
+        match Scalar.definition checked id with
+        | _, Core.Constructor info when is_boolean checked info.datatype ->
+            let bool = Scalar.boolean_layout checked info.datatype in
+            Literal (if id = bool.true_ then 1 else 0)
+        | _ -> Scalar.unsupported "unsupported runtime constructor")
     | Core.App (Core.Con id, arg) when id = layout.suc -> (
         let pred = read owner env arg in
         match List.assoc_opt pred !successors with
@@ -523,7 +569,7 @@ let build checked entry targets histories =
     | Core.Def id ->
         earlier ~owner id;
         let d, body = Scalar.natural_body checked id in
-        if d <> datatype then
+        if d <> datatype && not (is_boolean checked d) then
           Scalar.unsupported "expected a closed natural definition";
         read id [] body
     | Core.App (Core.Def id, arg) when id = owner -> recurrence id env [ arg ]
@@ -546,6 +592,14 @@ let build checked entry targets histories =
         let left = get 0 x in
         let right = get 1 y in
         match Scalar.definition checked id with
+        | ( Core.Pi (a, Core.Def p, Core.Pi (b, Core.Def q, Core.Def r)),
+            Core.Function
+              { builtin = Some ((Core.Nat_equal | Core.Nat_less) as test); _ } )
+          when p = datatype && q = datatype && Scalar.explicit a
+               && Scalar.explicit b && is_boolean checked r ->
+            if Check.Hir.rewrites checked id then
+              Scalar.unsupported "natural comparison has active rewrite rules";
+            emit (if test = Core.Nat_equal then Equal else Less) left right
         | _, Core.Function { builtin = Some _; _ } ->
             let op =
               match Scalar.arithmetic checked datatype id with
@@ -1040,6 +1094,8 @@ let rec evaluate registers input body =
           | Index_sum -> x + y
           (* On the selected path both operands are naturals. The largest
              natural has the successor 2^62, which exceeds every dividend. *)
+          | Equal -> if x = y then 1 else 0
+          | Less -> if x < y then 1 else 0
           | Quotient -> if y = max_int then 0 else x / (y + 1)
           | Remainder -> if y = max_int then x else x mod (y + 1)
           | Times | Bounded_product | Capped_product ->
@@ -1195,6 +1251,9 @@ let emit ~check_input finish plan =
                 let wide = compare Cranelift.Not_equal high zero in
                 binary Cranelift.Or low (binary Cranelift.Sub zero wide)
             | Bounded_product -> binary Cranelift.Mul x y
+            (* Naturals are below 2^62, so unsigned order is their order. *)
+            | Equal -> compare Cranelift.Equal x y
+            | Less -> compare Cranelift.Unsigned_less x y
             | Quotient ->
                 divide Cranelift.Unsigned_div Cranelift.Natural_div x right y
             | Remainder ->
