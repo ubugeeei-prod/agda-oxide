@@ -16,6 +16,7 @@ design, the sources it follows, and the measurements that chose it.
 | `editor.edit` | Steps that replace a range of a rope, transactions of several steps, and their undo |
 | `editor.selection` | Ranges with an anchor and a head, offset mapping with a bias, sorting and merging |
 | `editor.document` | A document's text, selections and undo history, and the commands the host calls |
+| `editor.host` | The functions the host page calls, as top-level definitions that `ag2o build` exports |
 | `editor.examples` | Editing sessions evaluated by both checkers: multi-cursor typing, grouping, undo, redo, deletion, movement |
 
 ## The text
@@ -66,7 +67,9 @@ The change algebra and its refinement by ropes:
 
 Commands keep the stack flat: every loop over cursors or steps is a self
 tail call, which the JavaScript backend turns into a loop, so a transaction
-of ten thousand cursors does not grow the JavaScript stack. Consecutive
+of ten thousand cursors does not grow the JavaScript stack. A `with` compiles
+to a separate function, so a loop that used one would be mutual recursion;
+the loops make their decisions in non-recursive helpers instead. Consecutive
 typing or deletion within 500 ms joins one undo entry. The host passes the
 time with each command.
 

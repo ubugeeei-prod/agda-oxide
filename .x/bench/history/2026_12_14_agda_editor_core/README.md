@@ -64,6 +64,12 @@ compares with `_<ᵇ_` instead.
 - **Dead allocation from `with`.** A `with` on a constructor pattern
   rebuilds the matched node in the generated helper even when nothing reads
   it, as in `split-with-12`. That costs one object per level of `split`.
+- **Loops written with `with`.** The backend compiles a `with` to a separate
+  function, so a loop that recurses through one becomes mutual recursion.
+  Only self tail calls become loops, so the stack overflowed when the first
+  `normalize` merged 10,000 cursors. Through `editor.host`, 10,000 cursors
+  on a 10,000-line file now take 22 ms to select, 54 ms for typing, 63 ms for
+  a backspace, 33 ms for undo and 44 ms to move down.
 - **Unary unfolding of `literal + neutral`.** Ag2O unfolds `55296 + x` into
   unary form during conversion and exhausts its budget, where Agda does not.
   The surrogate encoding therefore writes `x + 55296`.

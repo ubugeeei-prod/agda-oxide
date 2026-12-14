@@ -71,17 +71,28 @@ private
   reverse-onto [] acc = acc
   reverse-onto (y ∷ ys) acc = reverse-onto ys (y ∷ acc)
 
+  -- Each loop is one function calling itself: the JavaScript backend
+  -- compiles a `with` to a separate function, which would turn the loop into
+  -- mutual recursion and grow the stack. The decisions are made by the
+  -- helpers below instead.
+  when : Bool → List Range → List Range → List Range
+  when true xs ys = xs
+  when false xs ys = ys
+
+  choose : Bool → Range → Range → Range
+  choose true x y = x
+  choose false x y = y
+
   -- The fuel is the number of ranges left in both lists.
   merge-into : ℕ → List Range → List Range → List Range → List Range
-  pick : ℕ → Bool → Range → List Range → Range → List Range → List Range → List Range
-
   merge-into fuel [] ys acc = reverse-onto ys acc
   merge-into fuel (x ∷ xs) [] acc = reverse-onto (x ∷ xs) acc
   merge-into zero (x ∷ xs) (y ∷ ys) acc = reverse-onto ys (reverse-onto xs (y ∷ x ∷ acc))
-  merge-into (suc fuel) (x ∷ xs) (y ∷ ys) acc = pick fuel (start y <ᵇ start x) x xs y ys acc
-
-  pick fuel true x xs y ys acc = merge-into fuel (x ∷ xs) ys (y ∷ acc)
-  pick fuel false x xs y ys acc = merge-into fuel xs (y ∷ ys) (x ∷ acc)
+  merge-into (suc fuel) (x ∷ xs) (y ∷ ys) acc =
+    merge-into fuel
+      (when (start y <ᵇ start x) (x ∷ xs) xs)
+      (when (start y <ᵇ start x) ys (y ∷ ys))
+      (choose (start y <ᵇ start x) y x ∷ acc)
 
   -- Merge two ascending lists.
   merge : List Range → List Range → List Range
@@ -116,9 +127,9 @@ private
 
   coalesce : Range → List Range → List Range → List Range
   coalesce acc [] out = reverse (acc ∷ out)
-  coalesce acc (b ∷ bs) out with start b ≤ᵇ end acc
-  ... | true = coalesce (join acc b) bs out
-  ... | false = coalesce b bs (acc ∷ out)
+  coalesce acc (b ∷ bs) out =
+    coalesce (choose (start b ≤ᵇ end acc) (join acc b) b) bs
+      (when (start b ≤ᵇ end acc) out (acc ∷ out))
 
 -- Ascending, with overlapping and touching ranges merged.
 normalize : List Range → List Range
