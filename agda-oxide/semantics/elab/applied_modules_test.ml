@@ -178,6 +178,46 @@ record T (ℓ : Level) : Set where
       rejects ~bare:true
         (source "  field negative : T ℓ → Nat\n" "zero")
         "not strictly positive");
+  it
+    "should rename hidden projection parameters without expanding record \
+     indices" (fun () ->
+      let source depth =
+        Printf.sprintf
+          {|{-# OPTIONS --safe --without-K #-}
+module Demo where
+open import Agda.Primitive using (Level)
+open import Agda.Builtin.Nat using (Nat; zero; suc)
+data Tree : Set where
+  leaf : Tree
+  pair : Tree → Tree → Tree
+build : Nat → Tree → Tree
+build zero x = x
+build (suc n) x = pair (build n x) (build n x)
+record Box : Set where
+  constructor box
+  field tree : Tree → Tree
+make : Level → Box
+make _ = box (λ x → build %d x)
+record Family (l : Level) (b : Box) : Set where
+  field value : Tree
+record Packed (ℓ : Level) : Set where
+  field payload : Family ℓ (make ℓ)
+module Use (k : Level) {ℓ} (p : Packed ℓ) where
+  open Packed p public using (payload)
+|}
+          depth
+      in
+      let input = Source.of_string (source 12) in
+      let check max_steps = Check.run ~max_steps input in
+      let steps = 3000 - Check.remaining_steps (Result.get_ok (check 3000)) in
+      ignore (Result.get_ok (check steps));
+      Test.assert_eq ~expected:Check.Resource
+        (Result.get_error (check (steps - 1))).kind;
+      let read index =
+        source 0 ^ "  read : Family " ^ index ^ " (make ℓ)\n  read = payload\n"
+      in
+      accepts ~bare:true (read "ℓ");
+      rejects ~bare:true (read "k") "!=<");
   let options = "{-# OPTIONS --erasure #-}\n" in
   it "should keep explicit and inferred members of erased modules erased"
     (fun () ->

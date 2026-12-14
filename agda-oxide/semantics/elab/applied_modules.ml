@@ -477,6 +477,29 @@ let specialized_member_type core ~shift arguments count type_ =
   in
   drop count type_
 
+(* A projection applied to plain variables needs only a renaming. Quoting
+   its result instead can unfold large, shared record indices. Use the
+   actual slots after hidden argument inference, never the unsolved syntax.
+   A nonzero prefix would require substituting the enclosing section too. *)
+let projection_renaming e ctx prefix values =
+  let rec collect acc = function
+    | [] -> Some (Array.of_list (List.rev acc))
+    | value :: rest -> (
+        Core.tick e.Session.core;
+        match Core.force e.core value with
+        | Core.VRigid (level, []) when level >= 0 && level < ctx.Context.level
+          ->
+            collect (Core.Var (ctx.level - 1 - level) :: acc) rest
+        | _ -> None)
+  in
+  if
+    prefix = 0 && ctx.level > 0 && (not e.defer_local_types)
+    && e.core.operand_capture = None
+    && (not (Core.rewriting_active e.core))
+    && List.for_all Fun.id ctx.bound
+  then collect [] values
+  else None
+
 (* A closed operator, such as [ n ], occupies one argument even when
    other arguments follow. An inert head keeps the module name out of
    operator resolution. Reject a reading that takes it as an operand. *)
@@ -726,6 +749,7 @@ let (apply @ portable) ~(apply_arguments @ local portable) ?namespace
           then Some (Array.of_list given)
           else None
         in
+        let renaming = lazy (projection_renaming e ctx prefix values) in
         let remaining = count - supplied in
         let datatype_copies = Hashtbl.create 4 in
 
@@ -786,9 +810,14 @@ let (apply @ portable) ~(apply_arguments @ local portable) ?namespace
                  before the record value, and all but the last slot when
                  that slot is the record value. Any other copy takes the
                  context as it is bound. *)
+              let substitutions =
+                match (written_arguments, site) with
+                | None, Some _ -> Lazy.force renaming
+                | _ -> written_arguments
+              in
               let type_ =
                 match
-                  Option.bind written_arguments (fun arguments ->
+                  Option.bind substitutions (fun arguments ->
                       specialized_member_type e.core ~shift:(ctx.level > 0)
                         arguments count (Core.global e.core member).Core.type_)
                 with
