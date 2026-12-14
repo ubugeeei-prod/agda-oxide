@@ -68,7 +68,7 @@ jobs:
       - name: Install Wasm_of_ocaml and build agx
         run: |
           nix develop -c nix shell "github:NixOS/nixpkgs/$BINARYEN_NIXPKGS#binaryen" -c wasm-opt --version
-          nix develop -c nix shell "github:NixOS/nixpkgs/$BINARYEN_NIXPKGS#binaryen" -c opam install --switch=. --yes --assume-depexts "$WASM_OF_OCAML_PACKAGE"
+          nix develop -c nix shell "github:NixOS/nixpkgs/$BINARYEN_NIXPKGS#binaryen" -c opam install --switch=. --yes --no-depexts "$WASM_OF_OCAML_PACKAGE"
           nix develop -c nix shell "github:NixOS/nixpkgs/$BINARYEN_NIXPKGS#binaryen" -c opam exec --switch=. -- dune build --profile wasm apps/playground/agx_worker.bc.wasm.js
       - name: Retain a freshly built local switch
         run: test -L _opam || cp -a _opam ~/.agx_opam/
