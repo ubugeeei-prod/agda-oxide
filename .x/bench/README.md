@@ -1,6 +1,7 @@
 # Work, allocation and timing measurements
 
 [JavaScript backend](history/2026_12_14_javascript_backend/README.md) runs a structural recursion over naturals about nine times behind the AOT executable and about ten times ahead of the evaluator, in retired instructions per call. Naturals are `bigint`s.
+
 [Enumerations](history/2026_12_14_enumerations/README.md) lower to odd words in native code. A three-constructor light retired 1.92% fewer instructions than its natural encoding.
 
 [Boolean fold splits](history/2026_12_14_boolean_fold_splits/README.md) let a primitive recursion split on a Boolean in its step. It retired 18.68% fewer instructions than selecting through a helper.
