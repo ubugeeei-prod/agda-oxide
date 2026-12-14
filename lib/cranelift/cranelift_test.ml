@@ -424,6 +424,51 @@ let () =
             assert_eq ~expected:(x mod d) (Cranelift.invoke_unary remainder x)
           done
       | _ -> ());
+  it "should divide every boundary class of natural operands exactly" (fun () ->
+      (* Divisors and quotients next to each power of two, with the
+         smallest, next and largest remainders. These bound the rounding
+         of the dividend, the divisor and their quotient. *)
+      let near_powers =
+        List.concat_map
+          (fun k -> [ (1 lsl k) - 1; 1 lsl k; (1 lsl k) + 1 ])
+          (List.init 62 Fun.id)
+        @ [ max_int - 1; max_int ]
+        |> List.filter (fun n -> n >= 1)
+        |> List.sort_uniq compare
+      in
+      let pairs = ref 0 in
+      List.iter
+        (fun d ->
+          let mapped operation =
+            let owner = Cranelift.create () in
+            let entry = Cranelift.declare owner ~parameters:1 in
+            let block, input = Cranelift.block entry ~parameters:1 in
+            Cranelift.return block
+              (Cranelift.binary block operation input.(0)
+                 (Cranelift.iconst block d));
+            Cranelift.unary owner ~entry
+          in
+          match
+            (mapped Cranelift.Natural_div, mapped Cranelift.Natural_rem)
+          with
+          | Some quotient, Some remainder ->
+              List.iter
+                (fun q ->
+                  List.iter
+                    (fun r ->
+                      (* Keep x = q * d + r below 2^62. *)
+                      if r < d && q <= (max_int - r) / d then (
+                        let x = (q * d) + r in
+                        incr pairs;
+                        assert_eq ~expected:q
+                          (Cranelift.invoke_unary quotient x);
+                        assert_eq ~expected:r
+                          (Cranelift.invoke_unary remainder x)))
+                    [ 0; 1; d - 1 ])
+                (0 :: near_powers)
+          | _ -> ())
+        near_powers;
+      require (!pairs = 0 || !pairs > 30_000) "too few boundary pairs");
   it "should emit a host object file" (fun () ->
       let module_, entry = constant 42 in
       let bytes = Cranelift.object_code module_ ~entry in

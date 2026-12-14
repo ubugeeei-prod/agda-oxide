@@ -6,6 +6,7 @@ open import Agda.Builtin.Nat using (Nat; zero; suc; _+_)
 open import Agda.Builtin.Bool using (Bool; true; false)
 open import Agda.Builtin.Equality using (_≡_; refl)
 open import Agda.Builtin.Maybe using (Maybe; just; nothing)
+open import Agda.Builtin.Int using (Int; pos; negsuc)
 
 -- The command buffer reserves space before publishing an instruction. The
 -- model records remaining capacity rather than assuming allocation succeeds.
@@ -76,6 +77,121 @@ loop-accounting fuel zero fuel (stop .fuel) = refl
 loop-accounting (suc fuel) (suc count) left (backedge .fuel .count .left loop) =
   loop-accounting fuel count left loop
 
--- The laws describe reservation, branching, fuel and snapshot publication.
+-- Estimated natural division (decision 1306). The bridge refines a
+-- floating estimate q₁ of the quotient of x by d and then corrects it
+-- with signed integer words: twice it adds d to a negative remainder,
+-- then once it subtracts d from a remainder of at least d. Model those
+-- words as unbounded integers. Below d ≤ 2⁶², every value the correction
+-- forms lies in [−2d, 2d) and fits a signed word.
+
+-- a ⊖ b is a − b.
+_⊖_ : Nat → Nat → Int
+a ⊖ zero = pos a
+zero ⊖ suc b = negsuc b
+suc a ⊖ suc b = a ⊖ b
+
+plus : Int → Nat → Int
+plus (pos a) b = pos (a + b)
+plus (negsuc a) b = b ⊖ suc a
+
+minus : Int → Nat → Int
+minus (pos a) b = a ⊖ b
+minus (negsuc a) b = negsuc (a + b)
+
+negative : Int → Bool
+negative (pos _) = false
+negative (negsuc _) = true
+
+at-least : Nat → Nat → Bool
+at-least _ zero = true
+at-least zero (suc _) = false
+at-least (suc a) (suc b) = at-least a b
+
+reaches : Int → Nat → Bool
+reaches (pos a) b = at-least a b
+reaches (negsuc _) _ = false
+
+record Words : Set where
+  constructor words
+  field
+    quotient : Int
+    remainder : Int
+
+raise : Nat → Words → Words
+raise d (words q r) = choose (negative r) (words (minus q 1) (plus r d)) (words q r)
+
+lower : Nat → Words → Words
+lower d (words q r) = choose (reaches r d) (words (plus q 1) (minus r d)) (words q r)
+
+correct : Nat → Words → Words
+correct d w = lower d (raise d (raise d w))
+
+-- The hypothesis about the floating refinement. Write the divisor as
+-- d = suc (r + k), so that the true remainder r is below it, and let q
+-- be the true quotient. The estimate lies between q − 1 and q + 2. Its
+-- remainder x − q₁d is then r + d, r, r − d or r − 2d.
+data Near (q r k : Nat) : Words → Set where
+  under : Near q r k (words (q ⊖ 1) (pos (r + suc (r + k))))
+  exact : Near q r k (words (pos q) (pos r))
+  over : Near q r k (words (pos (suc q)) (r ⊖ suc (r + k)))
+  twice : Near q r k
+    (words (pos (suc (suc q))) (r ⊖ (suc (r + k) + suc (r + k))))
+
+zero-right : (a : Nat) → a + zero ≡ a
+zero-right zero = refl
+zero-right (suc a) rewrite zero-right a = refl
+
+shift : (a b : Nat) → a + suc b ≡ suc (a + b)
+shift zero b = refl
+shift (suc a) b rewrite shift a b = refl
+
+short : (r k : Nat) → at-least r (suc (r + k)) ≡ false
+short zero k = refl
+short (suc r) k = short r k
+
+long : (r k : Nat) → at-least (r + k) k ≡ true
+long r zero = refl
+long r (suc k) rewrite shift r k = long r k
+
+cancel : (r k : Nat) → (r + k) ⊖ k ≡ pos r
+cancel r zero rewrite zero-right r = refl
+cancel r (suc k) rewrite shift r k = cancel r k
+
+gap : (r k c : Nat) → r ⊖ (suc (r + k) + c) ≡ negsuc (k + c)
+gap zero k c = refl
+gap (suc r) k c = gap r k c
+
+gap-one : (r k : Nat) → r ⊖ suc (r + k) ≡ negsuc k
+gap-one r k with gap r k zero
+... | same rewrite zero-right (r + k) | zero-right k = same
+
+-- Adding d to r − d, or to r − 2d, steps one divisor up.
+up : (d k : Nat) → d ⊖ suc (k + d) ≡ negsuc k
+up zero k rewrite zero-right k = refl
+up (suc d) k rewrite shift k d = up d k
+
+restore : (r k : Nat) → plus (negsuc k) (suc (r + k)) ≡ pos r
+restore r k = cancel r k
+
+predecessor : (q : Nat) → plus (q ⊖ 1) 1 ≡ pos q
+predecessor zero = refl
+predecessor (suc q) rewrite shift q zero | zero-right q = refl
+
+-- The correction returns the true quotient and remainder from each of
+-- the four estimates.
+corrected : ∀ {q r k w} → Near q r k w →
+  correct (suc (r + k)) w ≡ words (pos q) (pos r)
+corrected {q} {r} {k} under
+  rewrite long r (suc (r + k)) | cancel r (suc (r + k)) | predecessor q
+  = refl
+corrected {r = r} {k} exact rewrite short r k = refl
+corrected {r = r} {k} over
+  rewrite gap-one r k | restore r k | short r k = refl
+corrected {r = r} {k} twice
+  rewrite gap r k (suc (r + k)) | up (suc (r + k)) k | restore r k
+        | short r k = refl
+
+-- The laws describe reservation, branching, fuel, snapshot publication and
+-- the integer correction of estimated division.
 -- Executable tests exercise the builder, verifier, linked object and snapshot
 -- output, and domain ownership at the implementation boundary.
