@@ -49,7 +49,9 @@ tag and attribute names are `Name`s, and values are `String`s. A `{ … }`
 splice is ordinary Agda whose braces nest, and a `⟧` between tags closes
 the markup. `literal` reads text as JSX does. An unclosed block or splice is
 a diagnostic at its opening token. Without the option, `html⟦` is an ordinary
-name and no markup token exists.
+name and no markup token exists. Once the leading pragmas are past without
+the option, `scan` runs the Agda scanner alone, so ordinary sources pay no
+mode check.
 
 Later passes handle mixfix parsing and layout. Lexical success alone
 does not establish that the program checks. The safe model proves, for

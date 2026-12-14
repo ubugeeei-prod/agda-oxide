@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Specialised markup lexing](history/2026_12_14_markup_lexing_specialised/README.md) runs the Agda scanner alone once the leading pragmas have not enabled `--html-syntax`. In 120 interleaved rounds it was 0.1–0.6% from the lexer before markup, within noise, where the first markup lexer was 4.3–4.4% slower.
+
 [With-clause context](history/2026_12_14_with_clause_context/README.md) checks two standard-library modules with identical output and a 0.02% increase in median retired instructions.
 
 [Editor latency](history/2026_12_14_editor_latency/README.md) measures keystroke-to-diagnostics time on `unify.agda` before incremental rechecks: 55–91 ms native and 173–189 ms in the Wasm worker per change.

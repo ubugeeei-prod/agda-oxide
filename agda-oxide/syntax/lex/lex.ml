@@ -1187,9 +1187,19 @@ let scan ?max_bytes ?max_tokens ?max_depth ?max_diagnostics source =
   let tokens =
     create ?max_bytes ?max_tokens ?max_depth ?max_diagnostics source
   in
-  while not (at_end tokens) do
+  (* Only the leading pragmas can enable markup. After them, a source
+     without markup runs the Agda scanner alone, with no mode check. *)
+  while (not (at_end tokens)) && tokens.leading do
     scan_one tokens
   done;
+  if tokens.markup then
+    while not (at_end tokens) do
+      scan_one tokens
+    done
+  else
+    while not (at_end tokens) do
+      scan_agda tokens
+    done;
   finish_markup tokens;
   tokens
 
@@ -1512,7 +1522,8 @@ let scan_layers tokens classify =
      region, retaining its original byte offsets and multiline tokens. *)
   let code stop =
     while tokens.position < stop do
-      scan_one tokens
+      if tokens.leading || tokens.markup then scan_one tokens
+      else scan_agda tokens
     done
   in
   let rec lines layer opened start =

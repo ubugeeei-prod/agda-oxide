@@ -168,8 +168,11 @@ is unchanged.
   scope, and markup without the option.
 - `lex.agda` checks with pinned Agda 2.8.0.
 - [Markup lexing](../bench/history/2026_12_14_markup_lexing/README.md): on
-  ordinary sources the mode check costs about 3.5% of lexing time at the
-  median and 4.6% in the best batches, measured on a loaded host.
+  ordinary sources the first version's mode check cost about 3.5% of lexing
+  time at the median. The lexer now runs `scan_agda` alone once the leading
+  pragmas have not enabled markup. In interleaved rounds it is within noise
+  of the lexer before markup
+  ([specialised](../bench/history/2026_12_14_markup_lexing_specialised/README.md)).
 
 ## Open questions
 
