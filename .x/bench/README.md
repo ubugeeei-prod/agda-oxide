@@ -2067,3 +2067,5 @@ definitions. Ten alternating fresh-process pairs after two warm-up pairs
 on Darwin arm64 gave wall medians of 9.64 ms with the earlier code at
 `e1834bdd` and 9.595 ms with this change. Other builds ran concurrently.
 [Raw samples](history/2026_12_12_synonym_binders/control.csv).
+
+[Cubical blockers](history/2026_12_14_cubical_blockers/README.md) ranks six Cubical f92da774 blockers by importing modules, with repros for Nat.Root, KleinBottle and James Reduced.
