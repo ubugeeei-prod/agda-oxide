@@ -1,0 +1,178 @@
+diff --git a/agda-oxide/semantics/core/eval.ml b/agda-oxide/semantics/core/eval.ml
+index 84cdc86..f09b8a7 100644
+--- a/agda-oxide/semantics/core/eval.ml
++++ b/agda-oxide/semantics/core/eval.ml
+@@ -1128,15 +1128,18 @@ module Recent = struct
+         a == b && c.Term.body == d.Term.body && c.env == d.env
+     | _ -> false
+
+-  let find table bucket level value =
++  let[@inline] find_by (same @ local) table bucket level value =
+     let rec search slot remaining =
+       if remaining = 0 || table.levels.(slot) < 0 then Null
+       else if
+-        table.levels.(slot) = level && same_value table.values.(slot) value
++        table.levels.(slot) = level && same table.values.(slot) value
+       then This table.terms.(slot)
+       else search (slot + 1) (remaining - 1)
+     in
+-    search (bucket * ways) ways
++    search (bucket * ways) ways [@nontail]
++
++  let find table bucket level value =
++    find_by same_value table bucket level value
+
+   let remember table bucket level value term =
+     let cursor = table.cursors.(bucket) in
+@@ -1149,7 +1152,8 @@ module Recent = struct
+   (* The caller owns one read-only traversal and its budget. If the
+      first long branch starts the table, publish its ancestors too,
+      but only as each of them finishes. *)
+-  let[@inline] read table level value ~(hit @ local) (visit @ local) =
++  let[@inline] read table level value ~(same @ local) ~(hit @ local)
++      (visit @ local) =
+     match value with
+     | Term.VRigid (_, []) | Term.VLit _ | Term.VDef (_, []) | Term.VCon (_, [])
+       ->
+@@ -1163,7 +1167,7 @@ module Recent = struct
+     | _ -> (
+         if Array.length table.levels = 0 then start table;
+         let slot = bucket level value in
+-        match find table slot level value with
++        match find_by same table slot level value with
+         | This term ->
+             hit ();
+             term
+@@ -7553,7 +7557,7 @@ and quote_part st recent level value =
+     match recent with
+     | None -> quote_node st recent level value
+     | Some table ->
+-        Recent.read table level value
++        Recent.read table level value ~same:Recent.same_value
+           ~hit:(fun () -> ())
+           (fun () -> quote_node st recent level value)
+   in
+diff --git a/agda-oxide/semantics/core/rename.ml b/agda-oxide/semantics/core/rename.ml
+index 5aa7b06..24c6e00 100644
+--- a/agda-oxide/semantics/core/rename.ml
++++ b/agda-oxide/semantics/core/rename.ml
+@@ -346,6 +346,36 @@ let rec reject_occurrence st = function
+       Term.tick st;
+       reject_occurrence st rest
+
++let selection = Option.value ~default:"base" (Sys.getenv_opt "SHARE")
++let chain = selection = "chain"
++let app = selection = "app" || selection = "chain"
++let allow_atoms = selection = "all"
++let allow_value = selection = "env"
++let enabled = selection <> "base"
++let limit = int_of_string (Option.value ~default:"24" (Sys.getenv_opt "LIMIT"))
++
++let[@zero_alloc] rec fresh n a b =
++  a == b ||
++  (n > 0 &&
++   match a, b with
++   | x :: xs, y :: ys ->
++       let l = x.Term.operand_raw and r = y.Term.operand_raw in
++       (allow_value && l == r ||
++       match l, r with
++       | Term.VRigid (i,[]), Term.VRigid (j,[]) -> i = j
++       | _ -> false) && fresh (n-1) xs ys
++   | _ -> false)
++
++let[@zero_alloc] same_read x y =
++  x == y ||
++  match x,y with
++  | Term.VLam (a,c),Term.VLam (b,d) when a == b && c.Term.body == d.Term.body ->
++      c.env == d.env ||
++      (enabled && (match c.body with
++      | Term.App _ -> true | Term.Lam _ when chain -> true
++      | Term.Var _ -> allow_atoms | _ -> not app) && fresh limit c.env d.env)
++  | _ -> false
++
+ (* Quote [value] from a context of [codomain] variables into the body of a
+    solution with [domain] parameters. [Exit] asks the caller to wait. *)
+ let rec rename_with st meta domain codomain (inverse @ local) value =
+@@ -500,7 +530,8 @@ let rec rename_with st meta domain codomain (inverse @ local) value =
+         (* One sparse inverse has a fixed target. Its only extensions add
+            matching fresh binders, so the source level determines every
+            new slot. Publish only after scope and occurrence checks. *)
+-        Eval.Recent.read table codomain value ~hit:(fun () -> Term.tick st) read
++        Eval.Recent.read table codomain value ~same:same_read
++          ~hit:(fun () -> Term.tick st) read
+     | _ -> read ()
+   in
+   st.depth <- st.depth - 1;
+diff --git a/agda-oxide/semantics/core/unify.ml b/agda-oxide/semantics/core/unify.ml
+index 2adc5d6..551540e 100644
+--- a/agda-oxide/semantics/core/unify.ml
++++ b/agda-oxide/semantics/core/unify.ml
+@@ -1,3 +1,15 @@
++let reports = Atomic.make 0
++
++let watch_assignment (st : Term.t) =
++  st.meta_count = 68925 && st.solved >= 64486 && st.solved < 64495
++  && Atomic.get reports < 32
++
++let report_input (st : Term.t) start meta route value =
++  if watch_assignment st then (
++    Atomic.incr reports;
++    Printf.eprintf "input %d %d %d %s %d %d\n%!" st.solved st.origin meta route
++      (start - st.fuel) (Obj.reachable_words (Obj.repr value)))
++
+ let set_solution st meta value =
+   let cell = st.Term.metas.(meta) in
+   (match st.solution_trail with
+@@ -5749,6 +5761,7 @@ and narrow :
+ (* Solve [meta spine := value] when the spine is a pattern and the value stays
+    within the metavariable's scope. *)
+ and assign st level meta spine value =
++  let start = st.Term.fuel in
+   if st.Term.metas.(meta).Term.frozen then false
+   else
+     let depth = st.depth in
+@@ -5756,14 +5769,21 @@ and assign st level meta spine value =
+       if Rename.full_context level spine then
+         let body =
+           match Eval.quote_full_solution st meta level value with
+-          | This body -> body
+-          | Null -> Rename.rename_full st meta level value
++          | This body ->
++              report_input st start meta "quote" value;
++              body
++          | Null ->
++              let body = Rename.rename_full st meta level value in
++              report_input st start meta "full" value;
++              body
+         in
+         install st meta level body
+       else
+         match Rename.rename_pattern st meta level spine value with
+         | None -> project_kept_argument st meta spine value
+-        | Some { Rename.arity; Rename.body } -> install st meta arity body
++        | Some { Rename.arity; Rename.body } ->
++            report_input st start meta "pattern" value;
++            install st meta arity body
+     with Exit ->
+       st.depth <- depth;
+       false
+@@ -5812,7 +5832,18 @@ and install st meta domain body =
+     if count = 0 then term
+     else wrap (count - 1) (Term.Lam (solution_binder, term))
+   in
+-  set_solution st meta (Eval.eval st [] (wrap domain body));
++  let result = Eval.eval st [] (wrap domain body) in
++  if watch_assignment st then (
++    Atomic.incr reports;
++    let size = Obj.reachable_words (Obj.repr result) in
++    Printf.eprintf "solution %d %d %d %d %d %d %d %d\n%!" st.solved
++      st.origin meta st.metas.(meta).origin domain st.fuel size
++      (match result with Term.VLam (_, { env = []; _ }) -> 1 | _ -> 0));
++  set_solution st meta result;
++  if st.solved = 64495 && st.meta_count = 68925 && st.origin = 11459 then (
++    Printf.eprintf "stop %d %d %d %d %d\n%!" st.origin st.solved st.meta_count
++      (List.length st.postponed) st.fuel;
++    Term.charge st (st.fuel + 1));
+   true
+
+ let convertible st level left right = same st level left right

@@ -1,0 +1,122 @@
+diff --git a/agda-oxide/semantics/core/eval.ml b/agda-oxide/semantics/core/eval.ml
+index bdf4054..520944a 100644
+--- a/agda-oxide/semantics/core/eval.ml
++++ b/agda-oxide/semantics/core/eval.ml
+@@ -1099,6 +1099,7 @@ module Recent = struct
+     mutable values : Term.value array;
+     mutable terms : Term.term array;
+     mutable leaves : Term.term or_null array;
++    hist : int array;
+   }
+
+   let create ?(solution = -1) () =
+@@ -1110,6 +1111,7 @@ module Recent = struct
+       values = [||];
+       terms = [||];
+       leaves = [||];
++      hist = Array.make 33 0;
+     }
+
+   let start ?(buckets = buckets) table =
+@@ -1122,12 +1124,25 @@ module Recent = struct
+
+   (* Opening a shared term can rebuild the lambda wrapper without
+      changing the binder, code or environment. No capture is forced. *)
++  let mode = Option.value ~default:"base" (Sys.getenv_opt "SHARE")
++
++  let rec same_env n a b =
++    a == b || (n > 0 &&
++    match a,b with
++    | x::xs, y::ys ->
++      let l = x.Term.operand_raw and r = y.Term.operand_raw in
++      (l == r || match l,r with
++        | Term.VRigid (i,[]),Term.VRigid (j,[]) -> i=j
++        | _ -> false) && same_env (n-1) xs ys
++    | _ -> false)
++
+   let same_value x y =
+     x == y
+     ||
+     match (x, y) with
+     | Term.VLam (a, c), Term.VLam (b, d) ->
+-        a == b && c.Term.body == d.Term.body && c.env == d.env
++        a == b && c.Term.body == d.Term.body &&
++          (c.env == d.env || ((mode = "env" || mode = "env2") && same_env 24 c.env d.env))
+     | _ -> false
+
+   let find table bucket level value =
+diff --git a/agda-oxide/semantics/core/rename.ml b/agda-oxide/semantics/core/rename.ml
+index 200234d..52fae0b 100644
+--- a/agda-oxide/semantics/core/rename.ml
++++ b/agda-oxide/semantics/core/rename.ml
+@@ -309,6 +309,36 @@ let free_variables level term =
+   in
+   go 0 [] term
+
++let mode = Option.value ~default:"base" (Sys.getenv_opt "SHARE")
++let count = mode = "base" || mode = "broad" || mode = "env" || mode = "env2" || mode = "var"
++let selected = function 68897 | 68898 | 68865 | 68901 | 68902 -> true | _ -> false
++
++let shape = function
++  | Term.VRigid (_, []) -> 0 | Term.VRigid _ -> 1 | Term.VDef (_, []) -> 2
++  | Term.VDef _ -> 3 | Term.VCon (_, []) -> 4 | Term.VCon _ -> 5
++  | Term.VLam (_, {body = Term.Var _; _}) -> 6
++  | Term.VLam (_, {body = Term.Lam _; _}) -> 7
++  | Term.VLam (_, {body = Term.App _; _}) -> 8
++  | Term.VLam _ -> 9 | Term.VPi _ -> 10 | Term.VSort _ -> 11
++  | Term.VFlex _ -> 12 | Term.VLevel _ -> 13 | Term.VBlocked _ -> 14
++  | _ -> 15
++
++let note_visit (st:Term.t) meta level value (tab:Eval.Recent.t) hit =
++  if count && selected meta && st.meta_count = 68925 then (
++    let kind = shape value in
++    let t = tab.hist in
++    let pos = 1 + kind + if hit then 16 else 0 in
++    t.(pos) <- t.(pos) + 1;
++    if meta = 68865 && t.(0) < 600000 then Printf.eprintf "event %d %d %d %d %d %d\n"
++        t.(0) st.fuel level kind (if hit then 1 else 0) (Hashtbl.hash value);
++    t.(0) <- t.(0) + 1)
++
++let note_result (st:Term.t) meta (tab:Eval.Recent.t) =
++  if count && selected meta && st.meta_count = 68925 then (
++    Printf.eprintf "hist %d" meta;
++    Array.iter (Printf.eprintf " %d") tab.hist;
++    Printf.eprintf "\n%!")
++
+ type leaf = Parameter | Global | Constructor | Hole
+
+ let make_leaf kind i =
+@@ -320,7 +350,7 @@ let make_leaf kind i =
+
+ let leaf (inverse @ local) kind i =
+   match inverse with
+-  | Sparse (_, This t) when t.remaining = 0 ->
++  | Sparse (_, This t) when (mode = "broad" || (mode = "var" && kind = Parameter)) && t.remaining = 0 ->
+       if Array.length t.leaves = 0 then t.leaves <- Array.make 2048 Null;
+       let tag = match kind with Parameter -> 0 | Global -> 1 | Constructor -> 2 | Hole -> 3 in
+       let slot = ((i land 511) * 4) + tag in
+@@ -526,7 +556,9 @@ let rec rename_with st meta domain codomain (inverse @ local) value =
+         (* One sparse inverse has a fixed target. Its only extensions add
+            matching fresh binders, so the source level determines every
+            new slot. Publish only after scope and occurrence checks. *)
+-        Eval.Recent.read table codomain value ~hit:(fun () -> Term.tick st) read
++        Eval.Recent.read table codomain value ~hit:(fun () ->
++            note_visit st meta codomain value table true; Term.tick st) (fun () ->
++            note_visit st meta codomain value table false; read ())
+     | _ -> read ()
+   in
+   st.depth <- st.depth - 1;
+@@ -614,9 +646,11 @@ let rename st meta domain codomain (map @ local) value =
+   then
+     Eval.with_transport_bounds st (fun () ->
+         let recent = Eval.Recent.create () in
+-        rename_with st meta domain codomain
++        let result = rename_with st meta domain codomain
+           (stack_ Sparse (map, This recent))
+-          value [@nontail])
++          value [@nontail] in
++        note_result st meta recent;
++        result)
+     [@nontail]
+   else
+     rename_with st meta domain codomain

@@ -1,0 +1,98 @@
+diff --git a/agda-oxide/semantics/core/term.ml b/agda-oxide/semantics/core/term.ml
+index a2188f0..5ed3173 100644
+--- a/agda-oxide/semantics/core/term.ml
++++ b/agda-oxide/semantics/core/term.ml
+@@ -917,6 +917,7 @@ type t = {
+   max_metas : int;
+   mutable postponed : postponed list;
+   mutable solved : int;
++  mutable reopening : (int * term) list;
+   mutable solution_trail : (int * value option) list option;
+   mutable preserved_meta_scopes : int list;
+   mutable operand_capture : operand_capture option;
+@@ -1085,6 +1086,7 @@ let create ?(eval_mode = Reference) ?(max_steps = 100_000_000)
+       max_metas;
+       postponed = [];
+       solved = 0;
++      reopening = [];
+       solution_trail = None;
+       preserved_meta_scopes = [];
+       operand_capture = None;
+@@ -1191,6 +1193,7 @@ let fork st ~fuel =
+     max_metas = st.max_metas;
+     postponed = st.postponed;
+     solved = st.solved;
++    reopening = [];
+     solution_trail = st.solution_trail;
+     preserved_meta_scopes = st.preserved_meta_scopes;
+     operand_capture = None;
+diff --git a/agda-oxide/semantics/core/eval.ml b/agda-oxide/semantics/core/eval.ml
+index 84cdc86..299250c 100644
+--- a/agda-oxide/semantics/core/eval.ml
++++ b/agda-oxide/semantics/core/eval.ml
+@@ -1862,7 +1862,52 @@ type observer = {
+ }
+ let workload = Atomic.make (None : observer option)
+
++module Observe = struct
++  let serial = Atomic.make 0
++  let visits = Atomic.make 0
++  let current = Atomic.make (-1)
++  let shape = function
++    | Term.Lam _ -> "Lam" | Term.App _ -> "App" | Term.Pi _ -> "Pi"
++    | Term.Proj _ -> "Proj" | Term.Sort _ -> "Sort" | _ -> "leaf"
++  let rec head = function
++    | Term.App (f, _) | Term.Lam (_, f) | Term.Proj (f, _, _) -> head f
++    | Term.Def i | Term.Con i -> i
++    | _ -> -1
++  let install (st:Term.t) meta domain body =
++    if st.meta_count = 68925 && st.solved >= 64486 && st.fuel < 31000000 then (
++      Printf.eprintf "install %d %d %d %d %d %d %s %d %d\n%!" st.solved st.origin
++        meta domain st.fuel (Obj.reachable_words (Obj.repr body)) (shape body) (head body)
++        (Atomic.get visits);
++      if List.mem meta [68897;68898;68865;68901;68902] then
++        st.reopening <- (meta,body) :: st.reopening)
++  let rec select term = function
++    | [] -> -1
++    | (m,x)::more -> if term == x then m else select term more
++  let start (st : Term.t) env meta =
++    let id = Atomic.fetch_and_add serial 1 in
++    if id < 256 then Printf.eprintf "open %d %d %d %d %d %d %d %d\n%!" id meta
++        st.origin st.solved st.fuel (List.length env) st.depth (Atomic.get current);
++    id
++end
++
+ let rec eval st env term =
++  if st.Term.meta_count >= 68925 && st.solved >= 64487 then (
++    let prev = Atomic.get Observe.current in
++    if prev >= 0 then Atomic.incr Observe.visits;
++    let meta = Observe.select term st.reopening in
++    if meta < 0 then eval_inner st env term
++    else (
++      let id = Observe.start st env meta in
++      let fuel = st.fuel and start = Atomic.get Observe.visits in
++      Atomic.set Observe.current meta;
++      let result = eval_inner st env term in
++      Atomic.set Observe.current prev;
++      if id < 256 then Printf.eprintf "close %d %d %d %d %d\n%!" id meta
++        (fuel - st.fuel) (Atomic.get Observe.visits - start) (Obj.reachable_words (Obj.repr result));
++      result))
++  else eval_inner st env term
++
++and eval_inner st env term =
+   match term with
+   | Term.Var index -> read_cell st env index
+   | Term.Def id -> global_value st id
+diff --git a/agda-oxide/semantics/core/unify.ml b/agda-oxide/semantics/core/unify.ml
+index 2adc5d6..e8ba490 100644
+--- a/agda-oxide/semantics/core/unify.ml
++++ b/agda-oxide/semantics/core/unify.ml
+@@ -5812,7 +5812,8 @@ and install st meta domain body =
+     if count = 0 then term
+     else wrap (count - 1) (Term.Lam (solution_binder, term))
+   in
++  Eval.Observe.install st meta domain body;
+   set_solution st meta (Eval.eval st [] (wrap domain body));
+   true
+
+ let convertible st level left right = same st level left right

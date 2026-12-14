@@ -1,0 +1,194 @@
+diff --git a/agda-oxide/semantics/core/eval.ml b/agda-oxide/semantics/core/eval.ml
+index fc43f9b..0a82a8a 100644
+--- a/agda-oxide/semantics/core/eval.ml
++++ b/agda-oxide/semantics/core/eval.ml
+@@ -1098,6 +1098,7 @@ module Recent = struct
+     mutable levels : int array;
+     mutable values : Term.value array;
+     mutable terms : Term.term array;
++    mutable visits : int;
+   }
+
+   let create ?(solution = -1) () =
+@@ -1108,6 +1109,7 @@ module Recent = struct
+       levels = [||];
+       values = [||];
+       terms = [||];
++      visits = 0;
+     }
+
+   let start ?(buckets = buckets) table =
+@@ -1888,7 +1890,28 @@ type observer = {
+ }
+ let workload = Atomic.make (None : observer option)
+
++let rec reference_body term = function
++  | [] -> Null
++  | ((_, body, _) as entry) :: more ->
++      if term == body then This entry else reference_body term more
++
+ let rec eval st env term =
++  if st.Term.reopen = [] then eval_inner st env term
++  else
++    match reference_body term st.reopen with
++    | Null -> eval_inner st env term
++    | This (meta, _, original) ->
++        let fuel = st.fuel in
++        let shadow = Term.fork st ~fuel in
++        let expected = eval shadow env original in
++        let actual = eval_inner st env term in
++        if actual <> expected || st.fuel <> shadow.fuel || st.depth <> shadow.depth
++        then failwith "reopened solution differs";
++        Printf.eprintf "reopen %d %d %d %d %d %d\n%!" meta st.origin st.solved
++          (List.length env) (fuel - st.fuel) st.depth;
++        actual
++
++and eval_inner st env term =
+   match term with
+   | Term.Var index -> read_cell st env index
+   | Term.Def id -> global_value st id
+diff --git a/agda-oxide/semantics/core/term.ml b/agda-oxide/semantics/core/term.ml
+index a2188f0..46a9be3 100644
+--- a/agda-oxide/semantics/core/term.ml
++++ b/agda-oxide/semantics/core/term.ml
+@@ -917,6 +917,7 @@ type t = {
+   max_metas : int;
+   mutable postponed : postponed list;
+   mutable solved : int;
++  mutable reopen : (int * term * term) list;
+   mutable solution_trail : (int * value option) list option;
+   mutable preserved_meta_scopes : int list;
+   mutable operand_capture : operand_capture option;
+@@ -1085,6 +1086,7 @@ let create ?(eval_mode = Reference) ?(max_steps = 100_000_000)
+       max_metas;
+       postponed = [];
+       solved = 0;
++      reopen = [];
+       solution_trail = None;
+       preserved_meta_scopes = [];
+       operand_capture = None;
+@@ -1191,6 +1193,7 @@ let fork st ~fuel =
+     max_metas = st.max_metas;
+     postponed = st.postponed;
+     solved = st.solved;
++    reopen = [];
+     solution_trail = st.solution_trail;
+     preserved_meta_scopes = st.preserved_meta_scopes;
+     operand_capture = None;
+diff --git a/agda-oxide/semantics/core/rename.ml b/agda-oxide/semantics/core/rename.ml
+index 9e601b0..9ead9fa 100644
+--- a/agda-oxide/semantics/core/rename.ml
++++ b/agda-oxide/semantics/core/rename.ml
+@@ -500,8 +500,10 @@ let rec rename_with st meta domain codomain (inverse @ local) value =
+         (* One sparse inverse has a fixed target. Its only extensions add
+            matching fresh binders, so the source level determines every
+            new slot. Publish only after scope and occurrence checks. *)
++        table.visits <- table.visits + 1;
+         Eval.Recent.read table codomain value
+-          ~captures:Eval.Recent.Reopened_variables
++          ~captures:(if table.solution = -2 then Eval.Recent.Same_environment
++                     else Eval.Recent.Reopened_variables)
+           ~hit:(fun () -> Term.tick st)
+           read
+     | _ -> read ()
+@@ -590,10 +592,27 @@ let rename st meta domain codomain (map @ local) value =
+     && not (Eval.rewriting_active st)
+   then
+     Eval.with_transport_bounds st (fun () ->
+-        let recent = Eval.Recent.create () in
+-        rename_with st meta domain codomain
+-          (stack_ Sparse (map, This recent))
+-          value [@nontail])
++        let read st recent =
++          rename_with st meta domain codomain
++            (stack_ Sparse (map, This recent)) value [@nontail]
++        in
++        let fresh = Eval.Recent.create () in
++        if st.meta_count = 68925 && st.solved >= 64486 && st.solved < 64495 &&
++           List.mem meta [68897; 68898; 68865; 68901; 68902] then (
++          let fuel = st.fuel in
++          let shadow = Term.fork st ~fuel in
++          let original = Eval.Recent.create ~solution:(-2) () in
++          let expected = read shadow original in
++          let actual = read st fresh in
++          Printf.eprintf "read %d %d %d %d %d %d %d\n%!" meta
++            original.visits fresh.visits (fuel-shadow.fuel) (fuel-st.fuel)
++            (Obj.reachable_words (Obj.repr expected))
++            (Obj.reachable_words (Obj.repr actual));
++          if expected <> actual || st.depth <> shadow.depth then
++            failwith "sparse solution differs";
++          st.reopen <- (meta,actual,expected) :: st.reopen;
++          actual)
++        else read st fresh [@nontail])
+     [@nontail]
+   else
+     rename_with st meta domain codomain
+diff --git a/agda-oxide/semantics/core/unify.ml b/agda-oxide/semantics/core/unify.ml
+index 2adc5d6..6a1025e 100644
+--- a/agda-oxide/semantics/core/unify.ml
++++ b/agda-oxide/semantics/core/unify.ml
+@@ -1,3 +1,15 @@
++let reports = Atomic.make 0
++
++let watch_assignment (st : Term.t) =
++  st.meta_count = 68925 && st.solved >= 64486 && st.solved < 64495
++  && Atomic.get reports < 32
++
++let report_input (st : Term.t) start meta route value =
++  if watch_assignment st then (
++    Atomic.incr reports;
++    Printf.eprintf "input %d %d %d %s %d %d\n%!" st.solved st.origin meta route
++      (start - st.fuel) (Obj.reachable_words (Obj.repr value)))
++
+ let set_solution st meta value =
+   let cell = st.Term.metas.(meta) in
+   (match st.solution_trail with
+@@ -5749,6 +5761,7 @@ and narrow :
+ (* Solve [meta spine := value] when the spine is a pattern and the value stays
+    within the metavariable's scope. *)
+ and assign st level meta spine value =
++  let start = st.Term.fuel in
+   if st.Term.metas.(meta).Term.frozen then false
+   else
+     let depth = st.depth in
+@@ -5756,14 +5769,21 @@ and assign st level meta spine value =
+       if Rename.full_context level spine then
+         let body =
+           match Eval.quote_full_solution st meta level value with
+-          | This body -> body
+-          | Null -> Rename.rename_full st meta level value
++          | This body ->
++              report_input st start meta "quote" value;
++              body
++          | Null ->
++              let body = Rename.rename_full st meta level value in
++              report_input st start meta "full" value;
++              body
+         in
+         install st meta level body
+       else
+         match Rename.rename_pattern st meta level spine value with
+         | None -> project_kept_argument st meta spine value
+-        | Some { Rename.arity; Rename.body } -> install st meta arity body
++        | Some { Rename.arity; Rename.body } ->
++            report_input st start meta "pattern" value;
++            install st meta arity body
+     with Exit ->
+       st.depth <- depth;
+       false
+@@ -5812,7 +5832,14 @@ and install st meta domain body =
+     if count = 0 then term
+     else wrap (count - 1) (Term.Lam (solution_binder, term))
+   in
+-  set_solution st meta (Eval.eval st [] (wrap domain body));
++  let result = Eval.eval st [] (wrap domain body) in
++  if watch_assignment st then (
++    Atomic.incr reports;
++    let size = Obj.reachable_words (Obj.repr result) in
++    Printf.eprintf "solution %d %d %d %d %d %d %d %d\n%!" st.solved
++      st.origin meta st.metas.(meta).origin domain st.fuel size
++      (match result with Term.VLam (_, { env = []; _ }) -> 1 | _ -> 0));
++  set_solution st meta result;
+   true
+
+ let convertible st level left right = same st level left right

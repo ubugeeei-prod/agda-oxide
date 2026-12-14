@@ -1,0 +1,21 @@
+diff --git a/agda-oxide/semantics/core/unify.ml b/agda-oxide/semantics/core/unify.ml
+index 2adc5d6..d02f9dd 100644
+--- a/agda-oxide/semantics/core/unify.ml
++++ b/agda-oxide/semantics/core/unify.ml
+@@ -1,3 +1,5 @@
++let cutoff = int_of_string (Option.value ~default:"-1" (Sys.getenv_opt "CUT"))
++
+ let set_solution st meta value =
+   let cell = st.Term.metas.(meta) in
+   (match st.solution_trail with
+@@ -5813,6 +5815,10 @@ and install st meta domain body =
+     else wrap (count - 1) (Term.Lam (solution_binder, term))
+   in
+   set_solution st meta (Eval.eval st [] (wrap domain body));
++  if st.solved = cutoff && st.meta_count = 68925 && st.origin = 11459 then (
++    Printf.eprintf "stop %d %d %d %d %d %d\n%!" st.origin st.solved st.meta_count
++      (List.length st.postponed) st.fuel meta;
++    Term.charge st (st.fuel + 1));
+   true
+
+ let convertible st level left right = same st level left right

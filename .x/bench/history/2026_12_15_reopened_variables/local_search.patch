@@ -1,0 +1,29 @@
+diff --git a/agda-oxide/semantics/core/eval.ml b/agda-oxide/semantics/core/eval.ml
+index fc43f9b..12bdf88 100644
+--- a/agda-oxide/semantics/core/eval.ml
++++ b/agda-oxide/semantics/core/eval.ml
+@@ -1151,15 +1151,15 @@ module Recent = struct
+
+   let same_value x y = same Same_environment x y
+
+-  let[@zero_alloc] rec search captures table level value slot remaining =
+-    if remaining = 0 || table.levels.(slot) < 0 then Null
+-    else if
+-      table.levels.(slot) = level && same captures table.values.(slot) value
+-    then This table.terms.(slot)
+-    else search captures table level value (slot + 1) (remaining - 1)
+-
+-  let[@zero_alloc] find_matching captures table bucket level value =
+-    search captures table level value (bucket * ways) ways
++  let[@inline] find_matching captures table bucket level value =
++    let rec search slot remaining =
++      if remaining = 0 || table.levels.(slot) < 0 then Null
++      else if
++        table.levels.(slot) = level && same captures table.values.(slot) value
++      then This table.terms.(slot)
++      else search (slot + 1) (remaining - 1)
++    in
++    search (bucket * ways) ways
+
+   let find table bucket level value =
+     find_matching Same_environment table bucket level value
