@@ -758,17 +758,7 @@ let expand_projected e ctx left right =
    one that cannot mention it. *)
 let used_function_sort e ctx domain codomain =
   let core = e.Session.core in
-  (* Only a level that could mention the bound variable is in question: a
-     metavariable made outside the binder cannot. *)
-  let open_level = function
-    | Core.VUniverse level | Core.VProposition level | Core.VStrict level ->
-        let term = Core.quote core (ctx.Context.level + 1) level in
-        Session.term_has_meta e term && Core.free_in 0 term
-    | Core.VOmega _ | Core.VStrict_omega _ | Core.VProposition_omega _
-    | Core.VInterval_universe | Core.VLevel_universe | Core.VSize_universe ->
-        false
-  in
-  if open_level codomain then settle e;
+  if Session.open_codomain_level e ctx codomain then settle e;
   (* Agda's piSort' distinguishes rigid occurrences from those in a
      metavariable's arguments. A maximum containing the bound level as
      an atom cannot be strengthened, even if another atom is still open. *)
@@ -787,7 +777,8 @@ let used_function_sort e ctx domain codomain =
   let codomain =
     match codomain with
     | (Core.VUniverse level | Core.VProposition level)
-      when open_level codomain && not (rigid_summand level) -> (
+      when Session.open_codomain_level e ctx codomain
+           && not (rigid_summand level) -> (
         let outer = fresh_universe_level e ctx in
         (* The outer level replaces the codomain's. When that is the level
            of a sort left to be inferred, so is the outer one. *)

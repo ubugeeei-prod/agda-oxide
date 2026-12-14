@@ -2180,6 +2180,17 @@ let sort_has_meta e level = function
   | Core.VInterval_universe | Core.VLevel_universe | Core.VSize_universe ->
       false
 
+(* A level metavariable created outside a function binder cannot acquire
+   a dependency on it. Keep the level equation available to inference in
+   that case. A term mentioning the binder may still become independent. *)
+let open_codomain_level e ctx = function
+  | Core.VUniverse level | Core.VProposition level | Core.VStrict level ->
+      let term = Core.quote e.core (ctx.Context.level + 1) level in
+      term_has_meta e term && Core.free_in 0 term
+  | Core.VOmega _ | Core.VStrict_omega _ | Core.VProposition_omega _
+  | Core.VInterval_universe | Core.VLevel_universe | Core.VSize_universe ->
+      false
+
 (* The type of a neutral value, read from its head and eliminations. Lambdas
    and constructors have no inferable type here. *)
 let rec type_of e ctx value =
@@ -2226,7 +2237,7 @@ let rec type_of e ctx value =
           in
           match Option.map (Core.force e.core) (type_of e inner codomain) with
           | Some (Core.VSort codomain_sort)
-            when sort_has_meta e (ctx.level + 1) codomain_sort ->
+            when open_codomain_level e ctx codomain_sort ->
               None
           | Some (Core.VSort codomain_sort) -> (
               try

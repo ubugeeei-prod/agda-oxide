@@ -1241,6 +1241,37 @@ goal = {l : Level} (C : %s) → Σ (ℕ → C) (λ h → Pred h)
       rejects ~options (source "Set₁" "Set l") "!=<";
       rejects ~options (source "Setω" "Set") "!=<");
 
+  it "should infer a predicate universe from the sort of its domain" (fun () ->
+      (* The argument domain is Nat → Set ?b. Its sort supplies lsuc ?b
+         even while ?b itself is unknown. *)
+      let source sort value =
+        Printf.sprintf
+          {|
+open import Agda.Primitive using (Level; lsuc; _⊔_)
+open import Agda.Builtin.Nat using (Nat)
+open import Agda.Builtin.Sigma using (Σ)
+
+type : ∀ {a b} {A : Set a} → (A → Set b) → Set (a ⊔ b)
+type {A = A} P = Σ A P
+
+postulate
+  is-initial : {b : Level} → (Nat → Set b) → Set b
+
+initial : (b : Level) → %s
+initial b = %s
+|}
+          sort value
+      in
+      let small = source "Set (lsuc b)" in
+      accepts ~bare:true (small "type is-initial");
+      accepts ~bare:true (small "type (λ X → is-initial X)");
+      rejects ~bare:true (small "type (is-initial {lsuc b})") "!=<";
+      rejects ~bare:true (small "type {A = Nat} is-initial") "!=<";
+      rejects ~bare:true
+        (source "Set b" "type is-initial")
+        "unsolved metavariable";
+      rejects ~bare:true (small "type _") "unsolved metavariable");
+
   it "should fix the level of a function type once its codomain is known"
     (fun () ->
       (* The type [B → A] of [_≡_] is solved while the universe of [A] is
