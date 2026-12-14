@@ -113,16 +113,58 @@ let is_boolean checked d =
   | _ -> true
   | exception Scalar.Refused _ -> false
 
+(* A small record (decision 1322) has one constructor, no parameters or
+   indices and relevant fields of natural, Boolean or small record type,
+   with at most eight words after flattening and eight levels of nesting.
+   Return its field count. *)
+let small_record checked ~datatype d =
+  let rec words depth d =
+    if depth = 0 then None
+    else
+      match Scalar.definition checked d with
+      | _, Core.Datatype info
+        when info.record && info.parameters = 0 && info.indices = 0 -> (
+          (* An explicit field binder is relevant. *)
+          match info.constructors with
+          | [| only |] -> (
+              match Scalar.definition checked only with
+              | signature, Core.Constructor constructor ->
+                  let rec fields total = function
+                    | Core.Pi (binder, Core.Def field, rest)
+                      when Scalar.explicit binder -> (
+                        let width =
+                          if field = datatype || is_boolean checked field then
+                            Some 1
+                          else Option.map fst (words (depth - 1) field)
+                        in
+                        match width with
+                        | Some width when total + width <= 8 ->
+                            fields (total + width) rest
+                        | _ -> None)
+                    | Core.Def result when result = d ->
+                        Some (total, constructor.fields)
+                    | _ -> None
+                  in
+                  fields 0 signature
+              | _ -> None)
+          | _ -> None)
+      | _ -> None
+  in
+  Option.map snd (words 8 d)
+
 (* A helper may take explicit natural or Boolean arguments and irrelevant
    arguments of any type, such as [.{{_ : NonZero d}}], and return a natural
    or a Boolean. Return the irrelevant positions and whether the signature
    leaves the all-natural shape. An irrelevant argument cannot affect the
    result, so the caller passes a placeholder instead of reading it. *)
-let shape checked ~datatype ~arity id =
+let shape ?(records = false) checked ~datatype ~arity id =
   match Scalar.definition checked id with
   | signature, Core.Function { tree = Some _; constant = None; builtin = None }
     ->
-      let word d = d = datatype || is_boolean checked d in
+      let word d =
+        d = datatype || is_boolean checked d
+        || (records && small_record checked ~datatype d <> None)
+      in
       let rec scan i positions extended = function
         | Core.Pi (binder, Core.Def domain, rest)
           when i < arity && Scalar.explicit binder && word domain ->
@@ -137,13 +179,14 @@ let shape checked ~datatype ~arity id =
   | _ -> None
 
 let irrelevant checked ~datatype ~arity id =
-  match shape checked ~datatype ~arity id with
+  match shape ~records:true checked ~datatype ~arity id with
   | Some (positions, _) -> positions
   | None -> []
 
-let natural_tree checked ~datatype ~arity id =
+(* Only inlined helpers may take or return records. *)
+let natural_tree ?(records = false) checked ~datatype ~arity id =
   match
-    match shape checked ~datatype ~arity id with
+    match shape ~records checked ~datatype ~arity id with
     | None | Some (_, false) ->
         Scalar.natural_function checked ~datatype ~arity id
     | Some (_, true) -> (
@@ -426,6 +469,50 @@ let build checked entry targets histories =
      suc k then reuses that operand, which needs no range check. *)
   let successors = ref [] in
   let exact pred succ = successors := (pred, succ) :: !successors in
+  (* A record value is a tuple of operands. Its handle reserves a register
+     slot that no instruction reads, so the tuple can be found again. *)
+  let records = Hashtbl.create 8 in
+  let handle fields =
+    let slot = !count in
+    incr count;
+    Hashtbl.replace records slot fields;
+    Register slot
+  in
+  let fields_of = function
+    | Register slot -> Hashtbl.find_opt records slot
+    | _ -> None
+  in
+  let record_constructor c =
+    match Scalar.definition checked c with
+    | _, Core.Constructor info
+      when small_record checked ~datatype info.datatype <> None ->
+        Some info.fields
+    | _ -> None
+  in
+  (* When both arms return records, the first split carries the arms'
+     instructions. Each word then selects between registers the chosen
+     arm already wrote, with empty arms. *)
+  let rec merge test zero successor =
+    match (fields_of zero.output, fields_of successor.output) with
+    | None, None
+      when zero.steps = [||] && successor.steps = [||]
+           && zero.output = successor.output ->
+        zero.output
+    | None, None -> assign (fun dst -> Split { dst; test; zero; successor })
+    | Some zs, Some ss when Array.length zs = Array.length ss ->
+        let word output = { steps = [||]; output } in
+        ignore
+          (assign (fun dst ->
+               Split
+                 {
+                   dst;
+                   test;
+                   zero = { zero with output = Literal 0 };
+                   successor = { successor with output = Literal 0 };
+                 }));
+        handle (Array.map2 (fun z s -> merge test (word z) (word s)) zs ss)
+    | _ -> Scalar.unsupported "expected record results in both arms"
+  in
   let calls = ref 0 in
   let rec call id args =
     if not (List.mem id targets) then invoke id args
@@ -514,7 +601,7 @@ let build checked entry targets histories =
                 | None -> ());
                 bind (pred :: env) (size + 1) pending s)
           in
-          assign (fun dst -> Split { dst; test; zero; successor })
+          merge test zero successor
       | ( Core.Split
             {
               slot;
@@ -536,7 +623,28 @@ let build checked entry targets histories =
           let successor =
             branch test false (fun () -> bind env size pending t)
           in
-          assign (fun dst -> Split { dst; test; zero; successor })
+          merge test zero successor
+      | ( Core.Split
+            {
+              slot;
+              data;
+              branches = [: Some (fields, body) :];
+              index_refinements;
+            },
+          _ )
+        when data <> datatype && slot >= 0 && slot < size
+             && small_record checked ~datatype data = Some fields
+             &&
+             match index_refinements with
+             | None -> true
+             | Some forced -> Iarray.for_all (fun shapes -> shapes = []) forced
+        -> (
+          (* Bind the fields in order, as a successor binds its predecessor. *)
+          match fields_of (List.nth env (size - slot - 1)) with
+          | Some values when Array.length values = fields ->
+              let env = Array.fold_left (fun env v -> v :: env) env values in
+              bind env (size + fields) pending body
+          | _ -> Scalar.unsupported "expected a record value")
       (* A tree without a clause for any constructor, such as an absurd
          irrelevant instance, cannot return. Reaching it on the selected
          path reports an out-of-range result rather than a value. *)
@@ -546,7 +654,8 @@ let build checked entry targets histories =
           unreachable ()
       | _ -> Scalar.unsupported "expected an exhaustive natural function"
     in
-    bind [] 0 arguments (natural_tree checked ~datatype ~arity id)
+    bind [] 0 arguments
+      (natural_tree ~records:(Option.is_none loop) checked ~datatype ~arity id)
   and argument owner env term =
     visit ();
     read owner env term
@@ -562,7 +671,13 @@ let build checked entry targets histories =
         | _, Core.Constructor info when is_boolean checked info.datatype ->
             let bool = Scalar.boolean_layout checked info.datatype in
             Literal (if id = bool.true_ then 1 else 0)
+        | _ when record_constructor id = Some 0 -> handle [||]
         | _ -> Scalar.unsupported "unsupported runtime constructor")
+    | Core.Proj (record, index, _) -> (
+        match fields_of (read owner env record) with
+        | Some fields when index >= 0 && index < Array.length fields ->
+            fields.(index)
+        | _ -> Scalar.unsupported "expected a projection of a record value")
     | Core.App (Core.Con id, arg) when id = layout.suc -> (
         let pred = read owner env arg in
         match List.assoc_opt pred !successors with
@@ -571,8 +686,11 @@ let build checked entry targets histories =
     | Core.Def id ->
         earlier ~owner id;
         let d, body = Scalar.natural_body checked id in
-        if d <> datatype && not (is_boolean checked d) then
-          Scalar.unsupported "expected a closed natural definition";
+        if
+          d <> datatype
+          && (not (is_boolean checked d))
+          && small_record checked ~datatype d = None
+        then Scalar.unsupported "expected a closed natural definition";
         read id [] body
     | Core.App (Core.Def id, arg) when id = owner -> recurrence id env [ arg ]
     | Core.App (Core.Def id, argument) ->
@@ -638,6 +756,8 @@ let build checked entry targets histories =
               match division id with
               | Some quotient -> divide quotient args
               | None -> call id args)
+          | Core.Con c when record_constructor c = Some (List.length args) ->
+              handle (Array.of_list (List.map (read owner env) args))
           | _ ->
               Scalar.unsupported
                 "expected a first-order natural call with at most 64 arguments"

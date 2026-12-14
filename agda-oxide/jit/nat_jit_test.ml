@@ -1633,6 +1633,84 @@ main n = even n
       require
         (Result.is_error (Nat_jit.prepare other ~entry))
         "prepared Nat → T");
+  it "should lower small records to tuples of words" (fun () ->
+      let prelude =
+        {|open import Agda.Builtin.Bool using (Bool; true; false)
+record Pair : Set where
+  constructor _,_
+  field
+    fst : N.Nat
+    snd : N.Nat
+open Pair public
+record Tagged : Set where
+  constructor tag
+  field
+    flag : Bool
+    pair : Pair
+open Tagged public
+origin : Pair
+origin = 0 , 0
+divmod : N.Nat → Pair
+divmod n = N.div-helper 0 9 n 9 , N.mod-helper 0 9 n 9
+swap : Pair → Pair
+swap (a , b) = b , a
+-- Both arms return a record.
+order : N.Nat → Pair
+order N.zero = origin
+order (N.suc k) = swap (divmod (N.suc k))
+pick : Bool → Pair → Pair → Pair
+pick true p q = p
+pick false p q = q
+classify : N.Nat → Tagged
+classify n = tag (N._<_ n 50) (pick (N._<_ n 50) (n , 1) (swap (divmod n)))
+sum : N.Nat → N.Nat
+sum N.zero = 0
+sum (N.suc k) = N._+_ (snd (divmod k)) (sum k)
+|}
+      in
+      List.iter
+        (fun (body, reference) ->
+          both (prelude ^ body) (fun code ->
+              for n = 0 to 300 do
+                match Nat_jit.call code n with
+                | Ok v when v = reference n -> ()
+                | Ok v ->
+                    Test.failf "%s at %d (size %d): %d <> %d" body n
+                      (Nat_jit.code_size code) v (reference n)
+                | Error _ -> Test.failf "%s at %d: error" body n
+              done))
+        [
+          ( main "N._+_ (fst (swap (divmod x))) (N._*_ (snd (divmod x)) 100)",
+            fun n -> n mod 10 * 101 );
+          ( main "N._+_ (fst (order x)) (N._*_ (snd (order x)) 1000)",
+            fun n -> if n = 0 then 0 else (n mod 10) + (n / 10 * 1000) );
+          ( main
+              "N._+_ (fst (pair (classify x))) (N._*_ (snd (pair (classify \
+               x))) 1000)",
+            fun n -> if n < 50 then n + 1000 else (n mod 10) + (n / 10 * 1000)
+          );
+          ( main "sum x",
+            fun n ->
+              let t = ref 0 in
+              for k = 0 to n - 1 do
+                t := !t + (k mod 10)
+              done;
+              !t );
+        ];
+      (* A recursive helper may not take or return a record yet. *)
+      List.iter
+        (fun body ->
+          match prepare true (prelude ^ body) with
+          | Error (Scalar.Unsupported_entry _) -> ()
+          | _ -> Test.fail "compiled a recursive record helper")
+        [
+          "count : Pair → N.Nat → N.Nat\n\
+           count p N.zero = fst p\n\
+           count p (N.suc n) = count (swap p) n\n" ^ main "count (x , 1) x";
+          "walk : N.Nat → Pair\n\
+           walk N.zero = origin\n\
+           walk (N.suc n) = swap (walk n)\n" ^ main "fst (walk x)";
+        ]);
   it "should divide by a fixed literal inside a fold" (fun () ->
       let body =
         {|digits : N.Nat → N.Nat → N.Nat

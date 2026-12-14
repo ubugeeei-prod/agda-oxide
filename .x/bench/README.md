@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Small records](history/2026_12_14_small_records/README.md) lower to tuples of words in natural JIT and AOT helpers. A pair program emitted an object identical to its scalar formulation.
+
 [Boolean entries](history/2026_12_14_boolean_entries/README.md) let `ag2o run --nat` and linked executables return `true` or `false`. The object matched a natural entry returning 1 or 0 byte for byte.
 
 [Boolean words](history/2026_12_14_boolean_words/README.md) let natural JIT and AOT functions use `Bool` helpers and comparisons. The object was 32 bytes smaller than a natural-flag equivalent.

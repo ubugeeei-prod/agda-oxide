@@ -1566,6 +1566,42 @@ int main(void) {
   return agx_entry_nat(8194) != -2 || agx_entry_nat(INT64_MAX / 2 + 1) != -1;
 }
 |});
+  it "should lower small records in JIT and AOT" (fun () ->
+      let input =
+        {|module sample where
+import Agda.Builtin.Nat as N
+
+record Pair : Set where
+  constructor _,_
+  field
+    fst : N.Nat
+    snd : N.Nat
+open Pair public
+
+divmod : N.Nat → Pair
+divmod n = N.div-helper 0 9 n 9 , N.mod-helper 0 9 n 9
+
+swap : Pair → Pair
+swap (a , b) = b , a
+
+order : N.Nat → Pair
+order N.zero = 0 , 0
+order (N.suc k) = swap (divmod (N.suc k))
+
+main : N.Nat → N.Nat
+main n = N._+_ (fst (order n)) (N._*_ (snd (order n)) 1000)
+|}
+      in
+      check_series_batches input
+        (fun check -> check 0 "0,7,42,12345" "0\n7\n4002\n1234005\n")
+        {|#include <stdint.h>
+extern int64_t agx_entry_nat(int64_t);
+int main(void) {
+  for (int64_t n = 1; n <= 100000; ++n)
+    if (agx_entry_nat(n) != n % 10 + n / 10 * 1000) return 1;
+  return agx_entry_nat(0) != 0;
+}
+|});
   it "should share fuel between a recurrence and each sum in its step"
     (fun () ->
       let input =

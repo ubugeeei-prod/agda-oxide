@@ -56,7 +56,9 @@ stage records its own result; missing stages fail the completion gate.
 - [x] Use [increasing and decreasing strides](jit/README.md#advancing-parameters) on non-tail calls
   and [one or both preceding answers](jit/README.md#two-preceding-answers) with fixed parameters.
 - [x] Carry [Booleans](jit/README.md#booleans) as words through natural helpers,
-  splits and comparisons.
+  splits and comparisons, and return them from `Nat → Bool` entries.
+- [x] Lower [small records](jit/README.md#small-records) in inlined helpers to
+  tuples of words.
 - [x] [Divide naturals](jit/README.md#division) through the checked
   `div-helper` and `mod-helper` builtins in both natural backends.
 - [ ] Support general nested recursive case trees and other non-tail argument updates.

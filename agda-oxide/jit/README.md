@@ -143,6 +143,35 @@ batch. A split on a Boolean inside the step of a primitive recursion is
 refused. Calling a helper such as `pick` there is allowed.
 [Representation](../../.x/decisions/1317_boolean_words.md) · [Measurements](../../.x/bench/history/2026_12_14_boolean_words/README.md)
 
+### Small records
+
+A helper may take and return a record with one constructor, no
+parameters and fields of type `Nat`, `Bool` or another such record,
+up to eight words in all. The lowering keeps a record as a tuple of
+words. Constructors and projections emit no code, and a split on a
+record binds its fields.
+
+```agda
+record Pair : Set where
+  constructor _,_
+  field
+    fst : N.Nat
+    snd : N.Nat
+open Pair public
+
+divmod : N.Nat → Pair
+divmod n = N.div-helper 0 9 n 9 , N.mod-helper 0 9 n 9
+
+main : N.Nat → N.Nat
+main n = N._+_ (fst (divmod n)) (N._*_ (snd (divmod n)) 1000)
+```
+
+For inputs 7 and 42 both commands print 7000 and 2004. When both arms
+of a split return records, each word is selected separately. A
+recursive helper cannot take or return a record yet, and the entry
+still takes a natural.
+[Representation](../../.x/decisions/1322_small_records.md) · [Measurements](../../.x/bench/history/2026_12_14_small_records/README.md)
+
 ### Division
 
 The checked `div-helper` and `mod-helper` builtins from

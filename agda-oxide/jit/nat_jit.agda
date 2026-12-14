@@ -1757,6 +1757,39 @@ module BooleanWords where
   merges B.false z s = merge-zero z s
   merges B.true z s = merge-suc 0 z s
 
+-- A small record is a tuple of words during lowering (decision 1322).
+-- A split whose arms return records selects each word on the same test.
+-- That selects the whole tuple of the chosen arm.
+module RecordWords where
+  data SameLength : Args → Args → Set where
+    no-fields : SameLength empty empty
+    one-field : {x y : N.Nat} {xs ys : Args} →
+      SameLength xs ys → SameLength (push x xs) (push y ys)
+
+  fieldwise : N.Nat → Args → Args → Args
+  fieldwise n (push x xs) (push y ys) = push (select n x y) (fieldwise n xs ys)
+  fieldwise _ _ _ = empty
+
+  merged-fields : (n : N.Nat) {xs ys : Args} → SameLength xs ys →
+    E._≡_ (fieldwise n xs ys) (select n xs ys)
+  merged-fields N.zero no-fields = E.refl
+  merged-fields (N.suc _) no-fields = E.refl
+  merged-fields N.zero (one-field same) rewrite merged-fields N.zero same = E.refl
+  merged-fields (N.suc n) (one-field same)
+    rewrite merged-fields (N.suc n) same = E.refl
+
+  -- A projection of a constructed tuple reads the field without code.
+  nth : N.Nat → Args → N.Nat
+  nth _ empty = 0
+  nth N.zero (push x _) = x
+  nth (N.suc i) (push _ xs) = nth i xs
+
+  project : (n : N.Nat) {xs ys : Args} (i : N.Nat) → SameLength xs ys →
+    E._≡_ (nth i (fieldwise n xs ys)) (select n (nth i xs) (nth i ys))
+  project n i same rewrite merged-fields n same with n
+  ... | N.zero = E.refl
+  ... | N.suc _ = E.refl
+
 -- A successor arm binds k with suc k equal to its scrutinee. A live
 -- step binds its index with a successor at most the input. Reading
 -- that operand for a source suc k drops a check that cannot fail.
