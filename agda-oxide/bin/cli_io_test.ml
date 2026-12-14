@@ -21,6 +21,8 @@ let () =
           Agx_cli.Cli_io.serve_lsp =
             (fun _ -> failwith "unexpected LSP session");
           Agx_cli.Cli_io.link = (fun ~output:_ _ -> failwith "unexpected link");
+          Agx_cli.Cli_io.write_files =
+            (fun _ -> failwith "unexpected file write");
         }
       in
       Agx_cli.Cli_io.handle ~reader ~console (fun () ->

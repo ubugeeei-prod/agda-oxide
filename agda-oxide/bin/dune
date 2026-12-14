@@ -20,6 +20,8 @@
   agx-semantics.check
   agx-semantics.dump
   agx-aot.lower
+  agx-erase
+  agx-js.emit
   agx-jit
   agx-jit.natural
   agx-semantics.scalar

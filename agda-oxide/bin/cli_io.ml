@@ -28,6 +28,7 @@ type console = {
   use_binary_streams : unit -> unit;
   serve_lsp : string list -> int;
   link : output:string -> Lower.object_file -> (unit, string) result;
+  write_files : (string * string) list -> (unit, string) result;
 }
 
 type _ request =
@@ -38,6 +39,7 @@ type _ request =
   | Use_binary_streams : unit request
   | Serve_lsp : string list -> int request
   | Link : string * Lower.object_file -> (unit, string) result request
+  | Write_files : (string * string) list -> (unit, string) result request
 
 type _ Effect.t += Io : 'a request -> 'a Effect.t
 
@@ -51,6 +53,7 @@ let stderr_is_terminal () = perform Stderr_is_terminal
 let use_binary_streams () = perform Use_binary_streams
 let serve_lsp includes = perform (Serve_lsp includes)
 let link ~output object_file = perform (Link (output, object_file))
+let write_files files = perform (Write_files files)
 
 let handle ~reader ~console run =
   let interpret : type a. a request -> a = function
@@ -61,6 +64,7 @@ let handle ~reader ~console run =
     | Use_binary_streams -> console.use_binary_streams ()
     | Serve_lsp includes -> console.serve_lsp includes
     | Link (output, object_file) -> console.link ~output object_file
+    | Write_files files -> console.write_files files
   in
   Effect.Deep.try_with run ()
     {

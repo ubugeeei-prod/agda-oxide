@@ -12,8 +12,102 @@ let () =
       Agx_cli.Cli_io.use_binary_streams = (fun () -> ());
       Agx_cli.Cli_io.serve_lsp = (fun _ -> fail "unexpected LSP session");
       Agx_cli.Cli_io.link = (fun ~output:_ _ -> fail "unexpected link");
+      Agx_cli.Cli_io.write_files = (fun _ -> fail "unexpected file write");
     }
   in
+  it
+    "should write an ES module and its declarations, listing an imported \
+     foreign binding as trusted" (fun () ->
+      let files =
+        [
+          ( "app.agda",
+            "module app where\n\
+             open import Agda.Builtin.String using (String)\n\
+             open import ffi using (shout)\n\
+             greeting : String\n\
+             greeting = shout \"hi\"\n" );
+          ( "ffi.agda",
+            "module ffi where\n\
+             open import Agda.Builtin.String using (String)\n\
+             postulate shout : String → String\n\
+             {-# COMPILE JS shout = s => s.toUpperCase() #-}\n" );
+          ( "bad.agda",
+            "module bad where\n\
+             open import Agda.Builtin.Nat using (Nat)\n\
+             one : Nat\n\
+             one = 1\n\
+             {-# COMPILE JS one = 2 #-}\n" );
+        ]
+      in
+      let read : type a.
+          a Agx_cli.Cli_io.input ->
+          limit:int ->
+          (a, Agx_cli.Cli_io.read_error) result =
+       fun input ~limit:_ ->
+        match input with
+        | Agx_cli.Cli_io.File path -> (
+            match List.assoc_opt path files with
+            | Some text -> Ok (Source.of_string text)
+            | None -> Error (Agx_cli.Cli_io.Io_error "missing in-memory file"))
+        | Agx_cli.Cli_io.Import path -> (
+            (* Imports resolve below the root's directory, [.]. *)
+            match List.assoc_opt (Filename.basename path) files with
+            | Some text when Filename.dirname path = "." ->
+                Ok (Some (Source.of_string text))
+            | _ -> Ok None)
+        | Agx_cli.Cli_io.Stdin | Agx_cli.Cli_io.Directory _ ->
+            Error (Agx_cli.Cli_io.Io_error "unexpected read")
+      in
+      let build file =
+        let written = ref [] and err = Buffer.create 64 in
+        let console =
+          {
+            (console (fun stream text ->
+                 if stream = Agx_cli.Cli_io.Stderr then
+                   Buffer.add_string err text))
+            with
+            Agx_cli.Cli_io.write_files =
+              (fun files ->
+                written := files;
+                Ok ());
+          }
+        in
+        let status =
+          Agx_cli.Cli.run ~reader:{ Agx_cli.Cli_io.read } ~console
+            [|
+              "ag2o";
+              "build";
+              "--target";
+              "js";
+              "--no-libraries";
+              "-o";
+              "out.mjs";
+              file;
+            |]
+        in
+        (status, !written, Buffer.contents err)
+      in
+      let status, written, err = build "app.agda" in
+      if status <> 0 then fail err;
+      assert_eq ~expected:[ "out.mjs"; "out.d.mts" ] (List.map fst written);
+      let javascript = List.assoc "out.mjs" written in
+      require
+        (Test.contains javascript "// Trusted foreign bindings: ffi.shout.")
+        "the header lists the binding";
+      require
+        (Test.contains javascript "((s => s.toUpperCase()))(\"hi\")")
+        "the binding is applied";
+      require
+        (Test.contains
+           (List.assoc "out.d.mts" written)
+           "export declare const greeting: string;")
+        "the declaration types the export";
+      let status, written, err = build "bad.agda" in
+      equal_int ~expected:1 status;
+      assert_eq ~expected:[] written;
+      require
+        (Test.contains err "COMPILE JS may bind only a postulate, not bad.one")
+        err);
   it
     "should check an in-memory import with the same limits and order in \
      parallel" (fun () ->

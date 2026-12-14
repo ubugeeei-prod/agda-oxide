@@ -41,6 +41,10 @@ val serve_lsp : string list -> int
 val link : output:string -> Lower.object_file -> (unit, string) result
 (** Link a checked object into a host executable at [output]. *)
 
+val write_files : (string * string) list -> (unit, string) result
+(** Replace each named file with the given bytes, in order. A failure stops at
+    the first file that could not be written. *)
+
 type console = {
   write : stream -> string -> unit;
   flush : stream -> unit;
@@ -48,6 +52,7 @@ type console = {
   use_binary_streams : unit -> unit;
   serve_lsp : string list -> int;
   link : output:string -> Lower.object_file -> (unit, string) result;
+  write_files : (string * string) list -> (unit, string) result;
 }
 
 (** {1 Handling} *)

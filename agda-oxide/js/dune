@@ -1,0 +1,35 @@
+(dirs :standard .snap)
+
+(data_only_dirs .snap)
+
+(library
+ (name js_emit)
+ (public_name agx-js.emit)
+ (modules js_emit)
+ (modes native)
+ (libraries agx-erase agx-text.unicode)
+ (ocamlopt_flags
+  (:standard -O3 -zero-alloc-check all -alert @unsafe_multidomain)))
+
+(test
+ (name js_backend_test)
+ (modules js_backend_test)
+ (libraries
+  agx-erase
+  agx-js.emit
+  agx-semantics.check
+  agx-semantics.core
+  agx-text-source
+  agx-exec
+  agx-snap
+  agx-test)
+ (deps
+  .snap/js_backend.snap
+  (glob_files_rec ../../apps/website/playground/examples/*.agda)
+  (glob_files ../../.x/fixtures/owned/*.agda))
+ (action
+  (run %{test} %{deps})))
+
+(install
+ (section lib)
+ (files js_emit.agda))

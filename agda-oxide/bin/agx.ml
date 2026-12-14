@@ -331,6 +331,31 @@ let link ~output (object_file : Lower.object_file) =
       Error
         (Printf.sprintf "%s %s: %s" operation path (Unix.error_message error))
 
+(* Each file is written beside its final path and renamed into place, so a
+   reader never sees a partial module. *)
+let write_files files =
+  let write (path, bytes) =
+    let temporary =
+      Printf.sprintf "%s.agx-%d-%08x" path (Unix.getpid ()) (Random.bits ())
+    in
+    match
+      Out_channel.with_open_bin temporary (fun channel ->
+          Out_channel.output_string channel bytes);
+      Unix.rename temporary path
+    with
+    | () -> Ok ()
+    | exception Sys_error message ->
+        remove_link_file temporary;
+        Error message
+    | exception Unix.Unix_error (error, operation, _) ->
+        remove_link_file temporary;
+        Error
+          (Printf.sprintf "%s %s: %s" operation path (Unix.error_message error))
+  in
+  List.fold_left
+    (fun result file -> Result.bind result (fun () -> write file))
+    (Ok ()) files
+
 (* {1 The console and the runtime} *)
 
 let channel = function Cli_io.Stdout -> stdout | Cli_io.Stderr -> stderr
@@ -346,6 +371,7 @@ let console : Cli_io.console =
         set_binary_mode_out stdout true);
     serve_lsp;
     link;
+    write_files;
   }
 
 (* One-shot checks run with more major-heap headroom than long-lived

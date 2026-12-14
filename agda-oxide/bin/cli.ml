@@ -29,7 +29,9 @@ let object_usage =
 let build_usage =
   "Usage: ag2o build [OPTIONS] -o OUTPUT FILE\n\
    Link a checked Bool or Nat main using host cc. Use --nat for a Nat → Nat or \
-   Nat → Bool main."
+   Nat → Bool main. Use --target js to write OUTPUT as an ES module of the \
+   module's top-level definitions, or of each --export NAME, with its .d.ts \
+   beside it."
 
 type dump = Lossless | Hir | Clif
 type dump_request = { stage : dump; unary : bool; max_dump_bytes : int }
@@ -62,6 +64,7 @@ type command =
   | Run_naturals of string * int array
   | Build_object of { file : string; unary : bool }
   | Build of { file : string; output : string; unary : bool }
+  | Build_js of { file : string; output : string; roots : string list option }
   | Dump of dump_request * string
 
 type color = Auto | Always | Never
@@ -299,8 +302,8 @@ let render_diagnostic ~mode ~color display (diagnostic : Check.diagnostic) =
   | Check.Import_error (Import_read message) ->
       (io_status, "ag2o: io: " ^ one_line message ^ "\n")
 
-let with_parsed_source ~files ~max_bytes ~includes budget ~path ~display source
-    run =
+let with_parsed_source ?observe ~files ~max_bytes ~includes budget ~path
+    ~display source run =
   let* syntax =
     Result.bind (Check.scan ~path ~max_bytes source) Check.parse
     |> Result.map_error (diagnostic_failure display)
@@ -313,6 +316,17 @@ let with_parsed_source ~files ~max_bytes ~includes budget ~path ~display source
     loader ~libraries ~max_bytes
       ~includes:(library_includes @ includes)
       budget path syntax
+  in
+  let load =
+    match observe with
+    | None -> load
+    | Some observe ->
+        fun name ->
+          let reply = load name in
+          (match reply with
+          | Check.Loaded (path, text, _) -> observe ~module_name:name ~path text
+          | Check.Missing | Check.Conflicting_sources _ | Check.Refused _ -> ());
+          reply
   in
   Result.map_error (diagnostic_failure display) (run ~library ~load syntax)
 
@@ -348,10 +362,10 @@ type import_cache =
   | Concurrent of Check.import_cache
   | Sequential of Check.serial_import_cache
 
-let check_source ?eval_mode ?cache ?(safe = false) ?rewriting ~files ~max_bytes
-    ~includes budget ~path ~display source =
-  with_parsed_source ~files ~max_bytes ~includes budget ~path ~display source
-    (fun ~library ~load syntax ->
+let check_source ?observe ?eval_mode ?cache ?(safe = false) ?rewriting ~files
+    ~max_bytes ~includes budget ~path ~display source =
+  with_parsed_source ?observe ~files ~max_bytes ~includes budget ~path ~display
+    source (fun ~library ~load syntax ->
       match cache with
       | None ->
           Check.from_syntax ?eval_mode ~library ~max_steps:budget.steps ~safe
@@ -643,6 +657,8 @@ type settings = {
   mutable rewriting : bool;
   mutable max_dump_bytes : int;
   mutable output : string option;
+  mutable target_js : bool;
+  mutable roots : string list;
   mutable diagnostic_mode : Diag.mode;
   mutable color : color;
 }
@@ -666,6 +682,8 @@ let default_settings () =
     rewriting = false;
     max_dump_bytes = dump_byte_limit;
     output = None;
+    target_js = false;
+    roots = [];
     diagnostic_mode = Diag.Rich;
     color = Auto;
   }
@@ -743,6 +761,16 @@ let run_naturals inputs checked ~entry =
 
 let object_byte_limit = 1024 * 1024
 
+(* TypeScript looks for [x.d.mts] beside [x.mjs] and [x.d.ts] beside
+   [x.js]. *)
+let declaration_path output =
+  let strip suffix =
+    String.sub output 0 (String.length output - String.length suffix)
+  in
+  if String.ends_with ~suffix:".mjs" output then strip ".mjs" ^ ".d.mts"
+  else if String.ends_with ~suffix:".js" output then strip ".js" ^ ".d.ts"
+  else output ^ ".d.ts"
+
 let host_object ~unary checked ~entry =
   let max_bytes = object_byte_limit in
   if unary then
@@ -810,7 +838,15 @@ let mode_options settings = function
           natural;
           ( "-o",
             Arg.String (fun path -> settings.output <- Some path),
-            "PATH New executable" );
+            "PATH New executable, or the ES module with --target js" );
+          ( "--target",
+            Arg.Symbol
+              ( [ "native"; "js" ],
+                fun target -> settings.target_js <- target = "js" ),
+            "TARGET native (default) or js" );
+          ( "--export",
+            Arg.String (fun name -> settings.roots <- name :: settings.roots),
+            "NAME With --target js, export this top-level definition" );
         ]
   | Dumping stage ->
       (if stage = Clif then [ unary_option settings ] else [])
@@ -949,7 +985,18 @@ let mode_command mode settings files =
         | Some path when path <> "" && path <> "-" -> path
         | _ -> raise (Arg.Bad "build requires -o OUTPUT")
       in
-      Build { file; output; unary = settings.unary }
+      if settings.target_js then (
+        if settings.unary then
+          raise (Arg.Bad "--nat applies only to native builds");
+        let roots =
+          match settings.roots with
+          | [] -> None
+          | roots -> Some (List.rev roots)
+        in
+        Build_js { file; output; roots })
+      else if settings.roots <> [] then
+        raise (Arg.Bad "--export requires --target js")
+      else Build { file; output; unary = settings.unary }
   | Dumping stage ->
       Dump
         ( {
@@ -1105,6 +1152,50 @@ let execute ~reader
           |> Result.map_error (fun message ->
                  Io_failure (one_line output, message)))
         file
+  | Build_js { file; output; roots } ->
+      process
+        (fun ~path ~display source ->
+          let imports = ref [] in
+          let observe ~module_name ~path text =
+            imports := (module_name, path, text) :: !imports
+          in
+          let* checked =
+            check_source ~observe ~files:reads ~max_bytes ~includes budget ~path
+              ~display source
+          in
+          let module_name = Check.module_name ~path (Check.syntax checked) in
+          let rejection message =
+            Native_rejection
+              (display, "cannot compile to JavaScript: " ^ message)
+          in
+          let* foreign =
+            List.fold_left
+              (fun acc (module_name, path, text) ->
+                let* parts = acc in
+                let+ part =
+                  Erase.foreign_pragmas ~module_name ~path text
+                  |> Result.map_error rejection
+                in
+                part :: parts)
+              (Ok [])
+              ((module_name, path, source) :: !imports)
+          in
+          let* program =
+            Erase.lower ?roots
+              ~foreign:(Erase.merge_foreign foreign)
+              checked ~module_name
+            |> Result.map_error rejection
+          in
+          let emitted = Js_emit.emit ~module_name program in
+          Cli_io.write_files
+            [
+              (output, emitted.javascript);
+              (declaration_path output, emitted.declarations);
+            ]
+          |> Result.map_error (fun message ->
+                 Io_failure (one_line output, message)))
+        file
+      |> finish
   | Dump (request, file) ->
       process
         (fun ~path ~display source ->
