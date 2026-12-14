@@ -721,6 +721,23 @@ let generalize_variables e (ctx : Session.ctx) (g : Session.generalization) term
           held
       in
       List.iter (fun (meta, _, _) -> Core.freeze_meta e.core meta) held;
+      (* A written family P must remain a parameter. In [p : P a]
+         compared with [f x], solving [P] to [λ _ → f.P x] would
+         silently replace a family by one fixed fibre. Inspect only a
+         direct application at an outer argument. An eta expansion
+         [λ a → f.P a] still passes its own bound variable. *)
+      let fixed_fibre closure =
+        let st = e.core in
+        let arg = Core.VRigid (ctx.level, []) in
+        match Core.force st (Core.instantiate st closure arg) with
+        | Core.VFlex (h, Core.EApp index :: args)
+          when st.metas.(h).kept && Core.full_context ctx.level args -> (
+            match Core.force st index with
+            | Core.VFlex (n, spine) ->
+                st.metas.(n).kept && Core.full_context ctx.level spine
+            | _ -> false)
+        | _ -> false
+      in
       (* A written variable may be assigned to an implicit dependency.
          Two different written variables cannot use the same generalized
          argument. Check only assignments after settling the signature. *)
@@ -743,6 +760,11 @@ let generalize_variables e (ctx : Session.ctx) (g : Session.generalization) term
                                identified"
                         | _ -> ())
                     g.instances
+              | Core.VLam (binder, closure)
+                when (not (binder.erased || binder.irrelevant))
+                     && fixed_fibre closure ->
+                  Session.fail e g.token
+                    "a generalized family cannot be fixed at a single index"
               | _ -> ())
           | _ -> ())
         g.instances;

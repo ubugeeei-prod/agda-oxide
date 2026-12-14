@@ -1,5 +1,7 @@
 # Allocation and timing measurements
 
+[Written families](history/2026_12_14_fixed_fibre/README.md) reject 16 invalid generalizations. Median peak RSS increased by 32 KiB.
+
 [Distinct written variables](history/2026_12_14_distinct_variables/README.md) fixes nine false acceptances. The control used 0.22% more instructions.
 
 [Endpoint levels](history/2026_12_14_endpoint_levels/README.md) resolve a cyclic sort in equality. Median CPU time was unchanged on the common prefix.

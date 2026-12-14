@@ -3,6 +3,27 @@ let accepts, rejects = Source_cases.(accepts, rejects)
 
 let () =
   describe "generalization" @@ fun it ->
+  it "should preserve the argument of a written family" (fun () ->
+      let law goal =
+        {|
+{-# OPTIONS --safe --without-K #-}
+module test where
+open import Agda.Builtin.Equality using (_≡_)
+private
+  variable
+    A : Set
+    P : A → Set
+    x : A
+    f : (a : A) → P a
+
+test : (a : A) → (p : P a) → |}
+        ^ goal ^ " → " ^ goal ^ "\ntest _ _ proof = proof\n"
+      in
+      accepts ~bare:true (law "p ≡ f a");
+      accepts ~bare:true (law "f a ≡ p");
+      let fixed = "a generalized family cannot be fixed at a single index" in
+      rejects ~bare:true (law "p ≡ f x") fixed;
+      rejects ~bare:true (law "f x ≡ p") fixed);
   it "should generalize the domain shared by two composed maps" (fun () ->
       let source extra =
         Printf.sprintf
