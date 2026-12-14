@@ -12,11 +12,15 @@ on:
 permissions:
   contents: read
 
-# Each event has its own group: newer pushes cancel older pushes, while
-# scheduled and dispatched runs always finish.
+# Each event has its own group. A run on main always finishes: with several
+# lanes pushing, cancelling left no completed run. A newer push then waits as
+# the group's single pending run, replacing any older pending one, so each
+# completed run checks the latest head available when it started. Other
+# branches' pushes and pull requests still cancel older runs, and scheduled
+# and dispatched runs always finish.
 concurrency:
   group: ci-${{ github.event_name }}-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' || github.event_name == 'push' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' || (github.event_name == 'push' && github.ref != 'refs/heads/main') }}
 
 # Toolchain sticky disks are keyed by everything that defines them and are
 # committed once, by the first successful job that formats them. Pull requests
