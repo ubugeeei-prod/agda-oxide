@@ -2,6 +2,61 @@ let describe, require, failf = Test.(describe, require, failf)
 
 let () =
   describe "elab" @@ fun it ->
+  it "should compare a named substitution with its final constructor action"
+    (fun () ->
+      let source action =
+        Printf.sprintf
+          {|{-# OPTIONS --safe --without-K #-}
+module Demo where
+open import Agda.Builtin.Nat using (Nat; zero; suc)
+open import Agda.Builtin.Equality using (_≡_; refl)
+
+data Tree : Set where
+  var alt : Nat → Tree
+
+tail : (Nat → Tree) → Nat → Tree
+tail f x = f (suc x)
+
+cons : (Nat → Tree) → Tree → Nat → Tree
+cons f t zero = t
+cons f t (suc x) = f x
+
+opaque
+  use : Tree → (Nat → Tree) → Tree
+  use t f = f zero
+
+test : (t u : Tree) → use u (tail (cons var t)) ≡ use u %s
+test t u = refl
+|}
+          action
+      in
+      Source_cases.accepts ~bare:true (source "var");
+      Source_cases.rejects ~bare:true (source "alt") "!=<");
+  it "should prune a sealed application from a congruence witness" (fun () ->
+      let source value =
+        Printf.sprintf
+          {|{-# OPTIONS --safe --without-K #-}
+module Demo where
+open import Agda.Builtin.Nat using (Nat; zero; suc)
+open import Agda.Builtin.Equality using (_≡_; refl)
+
+opaque
+  wrap : Nat → Nat
+  wrap x = x
+
+data Pair : Set where
+  pair : Nat → Nat → Pair
+
+cong : (f : Nat → Pair) {x y : Nat} → x ≡ y → f x ≡ f y
+cong f refl = refl
+
+apply : (x n : Nat) → pair (wrap x) n ≡ pair (wrap x) %s
+apply x n = cong (λ y → pair y _) refl
+|}
+          value
+      in
+      Source_cases.accepts ~bare:true (source "n");
+      Source_cases.rejects ~bare:true (source "(suc n)") "!=<");
   it "should expose a solved carrier when splitting a composition" (fun () ->
       let source goal proof =
         {|{-# OPTIONS --safe --cubical #-}

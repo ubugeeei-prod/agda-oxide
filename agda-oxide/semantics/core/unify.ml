@@ -2748,8 +2748,8 @@ and unify st (mode @ local) level left right =
         else reuse_erased_evidence st mode level left_spine right_spine
     | Term.VDef (id, spine), (Term.VCon _ as constructor)
     | (Term.VCon _ as constructor), Term.VDef (id, spine)
-      when st.faces.path >= 0 && awaits_argument st id ->
-        unify_constructor_path st mode level id spine constructor
+      when id >= 0 && awaits_argument st id ->
+        unify_constructor_function st mode level id spine constructor
     | Term.VDef (id, _), (Term.VRigid _ | Term.VBlocked _)
     | (Term.VRigid _ | Term.VBlocked _), Term.VDef (id, _)
       when awaits_argument st id -> (
@@ -3985,12 +3985,39 @@ and awaits_argument st id =
   | Term.Function { Term.tree = Some _; _ } -> true
   | _ -> false
 
-(* A named path such as [cong f p] may reduce at a generic point to
-   a path constructor. Keep its boundary wrapper: applying a bare
-   constructor would append a field instead of opening the path. *)
-and unify_constructor_path st (mode @ local) level id spine constructor =
+and unify_constructor_function st (mode @ local) level id spine constructor =
   match applied_type st (Term.global st id) spine with
-  | Term.VDef (path, boundary) when path = st.Term.faces.path -> (
+  | Term.VPi (binder, _, codomain)
+    when binder.visibility = Term.Explicit
+         && (not (binder.irrelevant || binder.erased))
+         && st.operand_capture = None
+         && not (Eval.rewriting_active st) -> (
+      (* A constructor missing one field can be the function compared to
+         a substitution. Require the same visible result datatype before
+         comparing the two applications at a fresh variable. *)
+      match constructor with
+      | Term.VCon (c, fields) when c >= 0 && not (Term.global st c).sealed -> (
+          let info = Term.constructor_info st c in
+          if
+            info.fields = 0
+            || List.compare_length_with fields (info.fields - 1) <> 0
+          then raise Term.Mismatch;
+          let fresh = Term.VRigid (level, []) in
+          match Eval.force st (Eval.instantiate st codomain fresh) with
+          | Term.VDef (target, _)
+            when target = info.datatype
+                 && (not (Term.global st target).sealed)
+                 &&
+                 let data = Term.datatype_info st target in
+                 data.defined && not data.record ->
+              unify st mode (level + 1)
+                (Eval.apply st (Term.VDef (id, spine)) fresh)
+                (Eval.apply st constructor fresh)
+          | _ -> raise Term.Mismatch)
+      | _ -> raise Term.Mismatch)
+  (* A named path such as [cong f p] may reduce at a generic point to
+     a path constructor. Preserve its boundary wrapper. *)
+  | Term.VDef (path, boundary) when path >= 0 && path = st.Term.faces.path -> (
       let fresh = Term.VRigid (level, []) in
       match Eval.force st (Eval.apply st (Term.VDef (id, spine)) fresh) with
       | Term.VDef
@@ -5474,9 +5501,26 @@ and rigid_outside st level mentioned value =
   match value with
   | Term.VDef (head, spine) when head <> Term.erased ->
       forbidden_spine level spine
-  | Term.VBlocked (_, spine, blocker) when blocker = Term.rigid ->
+  | Term.VBlocked (head, spine, blocker)
+    when blocker = Term.rigid || sealed_call st head blocker ->
       forbidden_spine level spine
   | _ -> forbidden level value
+
+(* Under an opaque boundary, a completed function exposes no clauses.
+   Its own blocked application is neutral here. A forward declaration
+   can still acquire clauses and an ordinary match can still reduce. *)
+and sealed_call st head blocker =
+  head >= 0
+  && blocker = Term.undefined head
+  && st.Term.operand_capture = None
+  && (not (Eval.rewriting_active st))
+  &&
+  let g = Term.global st head in
+  g.Term.sealed
+  &&
+  match g.definition with
+  | Term.Function { tree = None; builtin = None; _ } -> true
+  | _ -> false
 
 and prune_neutral_arguments st level meta spine value =
   let mentioned = Rename.free_variables level (Eval.quote st level value) in
@@ -5546,7 +5590,8 @@ and prune_neutral_arguments st level meta spine value =
               result eliminations
           | Term.VRigid (head, _) -> This (contains st head mentioned)
           | Term.VBlocked (head, _, blocker)
-            when blocker = Term.rigid && clause_neutral st head ->
+            when (blocker = Term.rigid && clause_neutral st head)
+                 || sealed_call st head blocker ->
               This (not (rigid_outside st level mentioned argument))
           | Term.VDef (head, _) when head <> Term.erased && type_former st head
             ->

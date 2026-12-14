@@ -11,6 +11,47 @@ open import Agda.Builtin.Unit using (⊤)
 open import Agda.Builtin.Sigma using (Σ; _,_)
 open import Agda.Primitive using (Level; _⊔_)
 
+-- A substitution with an extra entry computes to the original
+-- constructor action under a consumer that is opaque at the use site.
+module SubstitutionConversion where
+  data Tree : Set where
+    var : ℕ → Tree
+
+  cons : (ℕ → Tree) → Tree → ℕ → Tree
+  cons f t zero = t
+  cons f t (suc n) = f n
+
+  tail : (ℕ → Tree) → ℕ → Tree
+  tail f n = f (suc n)
+
+  opaque
+    observe : ℕ → (ℕ → Tree) → Tree
+    observe n f = f n
+
+  drop : ∀ n t → observe n (tail (cons var t)) ≡ observe n var
+  drop n t = refl
+
+  -- The second component can be inferred from the outer context even
+  -- when a section is applied at two different sealed expressions.
+  opaque
+    wrap : ℕ → ℕ
+    wrap n = n
+
+    alternate : ℕ → ℕ
+    alternate n = n
+
+    same : ∀ n → wrap n ≡ alternate n
+    same n = refl
+
+  data Pair : Set where
+    pair : ℕ → ℕ → Pair
+
+  map : (f : ℕ → Pair) {x y : ℕ} → x ≡ y → f x ≡ f y
+  map f refl = refl
+
+  keep : ∀ x n → pair (wrap x) n ≡ pair (alternate x) n
+  keep x n = map (λ y → pair y _) (same x)
+
 -- A partial application first compares arguments without solving.
 -- A branch can sequence checks or try a fallback after a mismatch.
 -- Only a query can consult the mode or change the solution state.

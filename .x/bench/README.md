@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Graded substitutions](history/2026_12_15_substitution_conversion/README.md) Conversion fixes 32 failures and a four-mode replay verifies 33 additions.
+
 [Inline selectors](history/2026_12_15_inline_selectors/README.md) Two descent modules check with the library’s auto-inline option.
 
 [Explicit source roots](history/2026_12_15_explicit_roots/README.md) Agda confirmed 87 of 89 new candidates across HoTT-Agda and IAL.
