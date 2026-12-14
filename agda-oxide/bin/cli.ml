@@ -130,11 +130,17 @@ type files = {
   use_libraries : bool;
 }
 
-let files_of_reader ~use_libraries (reader : Cli_io.reader) =
+(* Any read operation, whether it performs [Cli_io.read] on the calling domain
+   or calls a worker's portable reader directly. *)
+type read = {
+  read : 'a. 'a Cli_io.input -> limit:int -> ('a, Cli_io.read_error) result;
+}
+
+let files_of_read ~use_libraries { read } =
   {
-    read_import = (fun path ~limit -> reader.read (Cli_io.Import path) ~limit);
-    list_directory = (fun path -> reader.read (Cli_io.Directory path) ~limit:0);
-    read_library = (fun path ~limit -> reader.read (Cli_io.File path) ~limit);
+    read_import = (fun path ~limit -> read (Cli_io.Import path) ~limit);
+    list_directory = (fun path -> read (Cli_io.Directory path) ~limit:0);
+    read_library = (fun path ~limit -> read (Cli_io.File path) ~limit);
     use_libraries;
   }
 
@@ -374,7 +380,7 @@ let check_file ~mode ~color ~cache ~reader ~use_libraries ~max_bytes ~includes
     budget path =
   with_source ~read_source:reader.Cli_io.read ~max_bytes budget path
     (fun ~display source ->
-      let files = files_of_reader ~use_libraries reader in
+      let files = files_of_read ~use_libraries { read = reader.read } in
       let+ result =
         check_source ~cache:(Concurrent cache) ~files ~max_bytes ~includes
           budget ~path ~display source
@@ -384,14 +390,14 @@ let check_file ~mode ~color ~cache ~reader ~use_libraries ~max_bytes ~includes
 let step_budget = 100_000_000
 let byte_budget = 64 * 1024 * 1024
 
-let write_stdout text =
-  Cli_io.write Cli_io.Stdout text;
-  Cli_io.flush Cli_io.Stdout
+let write_flushed stream text =
+  Cli_io.write stream text;
+  Cli_io.flush stream
+
+let write_stdout = write_flushed Cli_io.Stdout
 
 let write_checked (warnings, summary) =
-  if warnings <> "" then (
-    Cli_io.write Cli_io.Stderr warnings;
-    Cli_io.flush Cli_io.Stderr);
+  if warnings <> "" then write_flushed Cli_io.Stderr warnings;
   write_stdout summary
 
 let publish_stdout text =
@@ -429,9 +435,7 @@ let format_failure ~mode ~color failure =
 
 let write_failure { status; out; err } =
   if out <> "" then write_stdout out;
-  if err <> "" then (
-    Cli_io.write Cli_io.Stderr err;
-    Cli_io.flush Cli_io.Stderr);
+  if err <> "" then write_flushed Cli_io.Stderr err;
   status
 
 (* Keep source and budget ownership on each worker. Return bounded diagnostic
@@ -470,7 +474,6 @@ let rec process_files process = function
       | Error _ as failure -> failure)
 
 let dump_byte_limit = 1024 * 1024
-let object_byte_limit = 1024 * 1024
 
 let native_entry checked path =
   let module_name = Check.module_name ~path (Check.syntax checked) in
@@ -694,6 +697,33 @@ let natural_lines outputs =
       Buffer.add_char buffer '\n')
     outputs;
   Buffer.contents buffer
+
+(* The products of a checked native entry: a value, the result lines of a
+   batch, or a host object. *)
+
+let run_main ~argument ~vector checked ~entry =
+  match argument with
+  | None -> Jit.run checked ~entry
+  | Some input ->
+      Result.map
+        (fun plan -> Jit.interpret plan input)
+        (Jit.specialize ?vector checked ~entry ~argument:(Some input))
+
+let run_naturals inputs checked ~entry =
+  let* program = Nat_jit.prepare checked ~entry in
+  let+ outputs = Nat_jit.batch program inputs in
+  natural_lines outputs
+
+let object_byte_limit = 1024 * 1024
+
+let host_object ~unary checked ~entry =
+  let max_bytes = object_byte_limit in
+  if unary then
+    let+ bytes = Nat_jit.object_code ~max_bytes checked ~entry in
+    { Lower.bytes; result_kind = Lower.Nat_function }
+  else
+    let* program = Lower.lower checked ~entry in
+    Lower.object_file ~max_bytes program
 
 let unary_option settings =
   ( "--nat",
@@ -949,15 +979,7 @@ let execute ~reader
     } =
   let color = styled color in
   let budget = { steps = max_steps; bytes = byte_budget } in
-  let reads =
-    {
-      read_import = (fun path ~limit -> Cli_io.read (Cli_io.Import path) ~limit);
-      list_directory =
-        (fun path -> Cli_io.read (Cli_io.Directory path) ~limit:0);
-      read_library = (fun path ~limit -> Cli_io.read (Cli_io.File path) ~limit);
-      use_libraries;
-    }
-  in
+  let reads = files_of_read ~use_libraries { read = Cli_io.read } in
   let check ~path ~display =
     check_source ~files:reads ~max_bytes ~includes budget ~path ~display
   in
@@ -981,15 +1003,6 @@ let execute ~reader
     | Ok () -> 0
     | Error failure ->
         write_failure (format_failure ~mode:diagnostic_mode ~color failure)
-  in
-  let aot ~unary checked ~entry =
-    let max_bytes = object_byte_limit in
-    if unary then
-      let+ bytes = Nat_jit.object_code ~max_bytes checked ~entry in
-      { Lower.bytes; result_kind = Lower.Nat_function }
-    else
-      let* program = Lower.lower checked ~entry in
-      Lower.object_file ~max_bytes program
   in
   let process_native ~produce ~publish file =
     process
@@ -1046,30 +1059,18 @@ let execute ~reader
         files
       |> finish
   | Run_naturals (file, inputs) ->
-      let produce checked ~entry =
-        let* program = Nat_jit.prepare checked ~entry in
-        let+ outputs = Nat_jit.batch program inputs in
-        natural_lines outputs
-      in
-      process_native ~produce ~publish:publish_stdout file
+      process_native ~produce:(run_naturals inputs) ~publish:publish_stdout file
   | Run (file, argument, vector) ->
-      let produce checked ~entry =
-        match argument with
-        | None -> Jit.run checked ~entry
-        | Some input ->
-            Result.map
-              (fun plan -> Jit.interpret plan input)
-              (Jit.specialize ?vector checked ~entry ~argument:(Some input))
-      in
-      process_native ~produce
+      process_native
+        ~produce:(run_main ~argument ~vector)
         ~publish:(fun value -> publish_stdout (native_value_text value))
         file
   | Build_object { file; unary } ->
-      process_native ~produce:(aot ~unary)
+      process_native ~produce:(host_object ~unary)
         ~publish:(fun obj -> publish_stdout obj.Lower.bytes)
         file
   | Build { file; output; unary } ->
-      process_native ~produce:(aot ~unary)
+      process_native ~produce:(host_object ~unary)
         ~publish:(fun object_file ->
           Cli_io.link ~output object_file
           |> Result.map_error (fun message ->
