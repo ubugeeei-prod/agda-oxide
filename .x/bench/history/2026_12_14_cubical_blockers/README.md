@@ -81,7 +81,7 @@ under `--max-steps 100000000000`. It accepts the same code at
 
 ## HITs.KleinBottle.Properties
 
-The first failure is at 202:5, `windingKlein line1 ≡ (pos 0 , pos 1)`:
+The first failure is at 202:5, `windingKlein line2 ≡ (negsuc 0 , pos 0)`:
 a `primTransp` over a `primGlue` line stays stuck. A minimal repro
 needs only the builtin cubical modules:
 
@@ -117,16 +117,17 @@ _ = λ _ → moved
 Agda 2.8.0 accepts it. Ag2O reports `moved != λ _ → true`.
 
 - **Cause in Ag2O:** when it transports along a Glue line, `Eval.transport_line`
-  returns `` `Glue ``, and `transport_glue` covers only systems whose
+  returns `` `Stuck `` here. `transport_glue` covers only systems whose
   uniform part is empty: "On the two endpoint faces the uniform part of
   the system is empty". Here the Glue face mentions the outer variable
-  `i`. Its universal part over the line variable, `i ∨ ~ i`, is not
-  empty, so the transport is left stuck.
+  `i`. At `j = i0` the face is `i ∨ ~ i`. Its universal part over `j`
+  is `i`, so the transport is left stuck.
 - **Upstream:** `Agda.TypeChecking.Primitive.Cubical.Glue.doGlueKanOp`,
   case `TranspOp`. It computes `∀ i. φ` and uses it in the system for the
   transported base and for `equivProof`.
 - **Fix:** generalize `transport_glue` to a non-empty uniform part, in
-  the evaluator.
+  the evaluator. [Follow-up measurements](../2026_12_14_uniform_glue/README.md)
+  reach the next winding computation.
 
 ## HITs.James.Inductive.Reduced
 

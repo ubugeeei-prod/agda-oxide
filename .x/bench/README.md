@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Glue transport on a uniform face](history/2026_12_14_uniform_glue/README.md) checked the second Klein bottle winding proof. Median time on the shared prefix held at 6.53 s and peak RSS rose by 9.4 MiB.
+
 [Dependent witnesses](history/2026_12_14_application_refinement/README.md) added twelve agda-unimath modules. Allocation was unchanged and peak RSS rose by 32 KiB on the control.
 
 [Record folds](history/2026_12_14_record_folds/README.md) returned both words in one loop. The linked program retired 28.5% fewer instructions than the equivalent tail program and used 16 KiB more peak RSS.

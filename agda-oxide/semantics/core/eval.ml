@@ -3496,6 +3496,33 @@ and transport st id names level family face base rest arguments =
                   | `Moved value -> apply_all st value rest
                   | `Stuck reason -> stuck reason)
               | other -> stuck other)
+          | `Stuck when rest = [] -> (
+              match line with
+              | Term.VDef
+                  ( head,
+                    [
+                      Term.EApp { Term.unforced = equiv };
+                      Term.EApp { Term.unforced = side };
+                      Term.EApp { Term.unforced = phi };
+                      Term.EApp { Term.unforced = a };
+                      Term.EApp { Term.unforced = lt };
+                      Term.EApp { Term.unforced = la };
+                    ] )
+                when head >= 0 -> (
+                  match st.globals.(head).definition with
+                  | Term.Primitive (Term.Kan (Term.Glue_type kit, other))
+                    when other = names && st.operand_capture = None
+                         && (not (rewriting_active st))
+                         && path_transport_ready st names -> (
+                      Term.enter st;
+                      let result =
+                        transport_uniform_glue st names size kit la lt a phi
+                          side equiv face base
+                      in
+                      st.depth <- st.depth - 1;
+                      match result with Some v -> v | None -> stuck line)
+                  | _ -> stuck line)
+              | _ -> stuck line)
           | `Stuck when rest <> [] && path_transport_ready st names -> (
               match (line, rest) with
               | ( Term.VDef
@@ -3863,6 +3890,177 @@ and transport_universe st id names size la sides a base =
   let target = apply_global st id [ levels; line a; zero; source ] in
   transport_side st names id ~reverse:false (apply st levels one)
     (apply st system one) target
+
+(* A Glue system with a single common face across the transport
+   direction and a total final face. Both base and final side must be
+   closed datatypes. On the common face the equivalence stays fixed,
+   so gcomp has two constant walls. Project the fibre extension's
+   composition to its first field. *)
+and transport_uniform_glue st names size kit la lt a face side equiv extent base
+    =
+  let exception Unsupported in
+  let require b = if not b then raise Unsupported in
+  try
+    require (size < 4096);
+    Term.charge st size;
+    let zero = Term.VDef (names.Term.endpoints.zero, []) in
+    let one = Term.VDef (names.endpoints.one, []) in
+    let erased = Term.VDef (Term.erased, []) in
+    let line = abstract_line st size in
+    let finish value = force st (apply st (line value) one) in
+    let at value = force st (apply st value erased) in
+    let uniform =
+      match uniform_face st names size face with
+      | Some u -> force st u
+      | None -> raise Unsupported
+    in
+    let literal v =
+      match (interval_view st v, v) with
+      | _, Term.VRigid (slot, []) -> (slot, true)
+      | Interval_complement (Term.VRigid (slot, [])), _ -> (slot, false)
+      | _ -> raise Unsupported
+    in
+    let slot, positive = literal uniform in
+    require
+      (slot >= 0 && slot < size
+      && (interval_endpoint st extent = Some Term.Interval_zero
+         || literal extent = (slot, positive)));
+    require (interval_endpoint st (finish face) = Some Term.Interval_one);
+    let image =
+      match force st base with
+      | Term.VDef
+          (head, [ Term.EApp { Term.unforced = image }; _; _; _; _; _; _; _ ])
+        when head >= 0
+             &&
+             match st.globals.(head).definition with
+             | Term.Primitive (Term.Kan (Term.Glue f, other)) ->
+                 f = kit.Term.equiv_fun && other = names
+             | _ -> false ->
+          image
+      | _ -> raise Unsupported
+    in
+    let restrict v =
+      let depth = max size (rigid_bound st v) in
+      require (depth < 4096);
+      let env =
+        List.init depth (fun n ->
+            Term.tick st;
+            let i = depth - 1 - n in
+            {
+              Term.unforced =
+                (if i = slot then if positive then one else zero
+                 else Term.VRigid (i, []));
+            })
+      in
+      force st (eval st env (quote st depth v))
+    in
+    let data v =
+      match force st v with
+      | Term.VDef (head, []) when head >= 0 && not st.globals.(head).sealed -> (
+          match st.globals.(head).definition with
+          | Term.Datatype
+              {
+                defined = true;
+                parameters = 0;
+                indices = 0;
+                record = false;
+                constructors;
+                _;
+              } ->
+              (head, constructors)
+          | _ -> raise Unsupported)
+      | _ -> raise Unsupported
+    in
+    (* Only point constructors without arguments can discharge an entire
+       composition here. In particular, retain the walls of a HIT. *)
+    let discrete (head, constructors) =
+      Array.for_all
+        (fun con ->
+          Term.tick st;
+          match st.globals.(con).type_ with
+          | Term.Def h -> h = head
+          | _ -> false)
+        constructors
+    in
+    let a = force st a in
+    let initial = data a in
+    let target = at (finish side) in
+    let final = data target in
+    let fixed = restrict (at equiv) in
+    require
+      (rigid_bound st fixed <= size
+      && rigid_bound st la <= size
+      && rigid_bound st lt <= size
+      && fst (data (restrict (at side))) = fst final);
+    let opp = apply_global st names.negation [ uniform ] in
+    let boundary = apply_global st names.endpoints.max [ uniform; opp ] in
+    let hcomp level ty sides value =
+      apply_global st st.faces.hcomp [ level; ty; boundary; sides; value ]
+    in
+    let point v =
+      match force st v with Term.VCon (k, []) -> k | _ -> raise Unsupported
+    in
+    let partial =
+      Term.VLam
+        ( { (Term.explicit "o") with Term.irrelevant = true },
+          { Term.env = [ { Term.unforced = image } ]; body = Term.Var 1 } )
+    in
+    let moved =
+      if discrete initial then (
+        ignore (point image);
+        image)
+      else hcomp la a (constant_line partial) image
+    in
+    let final_equiv = at (finish equiv) in
+    let pair =
+      match final_equiv with
+      | Term.VCon (c, [ _; _ ]) -> c
+      | _ -> raise Unsupported
+    in
+    let contract value arg =
+      apply st (project st (project st value 1 kit.Term.snd) 0 kit.proof) arg
+    in
+    let centre =
+      project st (project st (contract final_equiv moved) 0 kit.fst) 0 kit.fst
+    in
+    (* On the common face, the transported side is the original element.
+       Contract towards its fibre with reflexive image path. *)
+    let fixed_image = restrict image in
+    let contraction = project st (contract fixed fixed_image) 1 kit.snd in
+    let path =
+      apply st contraction
+        (Term.VCon (pair, [ constant_line fixed_image; restrict base ]))
+    in
+    let level = max (rigid_bound st path) size in
+    require (level < 4096);
+    let wall =
+      match path_body st (force st path) (Term.VRigid (level, [])) with
+      | This p -> project st p 0 kit.fst
+      | Null -> raise Unsupported
+    in
+    (* The opposite wall stays at the centre of the final fibre. *)
+    if discrete final && point centre = point wall then Some centre
+    else
+      let b = Build.create () in
+      let cap = Build.capture b in
+      let branch x = Build.lambda ~irrelevant:true "o" (fun _ -> x) in
+      let body =
+        Build.lambda "k"
+          (fun k ->
+            Build.applied
+              (Build.global st.faces.union)
+              [
+                cap lt;
+                cap uniform;
+                cap opp;
+                branch (cap target);
+                branch (cap (abstract_line st level wall) <@> k);
+                branch (cap centre);
+              ])
+          0
+      in
+      Some (hcomp lt target (eval st (Build.environment b) body) centre)
+  with Unsupported -> None
 
 (* On the two endpoint faces the uniform part of the system is empty.
    At extent zero, Agda's gcomp is ordinary transport and equivProof

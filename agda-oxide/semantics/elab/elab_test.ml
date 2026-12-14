@@ -2441,6 +2441,131 @@ intro n j = n
 elim : ∀ n → unpack i1 n ≡ n
 elim n j = n
 |});
+  it "should transport a glued point on a uniform face" (fun () ->
+      let options = "{-# OPTIONS --safe --cubical #-}\n" in
+      let common =
+        {|open import Agda.Primitive.Cubical using (I; i0; i1; primHComp) renaming
+  (primINeg to ~_; primIMax to _∨_; primIMin to _∧_; primTransp to transp)
+open import Agda.Builtin.Cubical.Path using (_≡_)
+open import Agda.Builtin.Cubical.Glue using (primGlue; prim^glue; _≃_; isEquiv)
+open import Agda.Builtin.Sigma using (Σ; _,_; fst; snd)
+open import Agda.Builtin.Bool using (Bool; true; false)
+
+idEquiv : (A : Set) → A ≃ A
+idEquiv A .fst x = x
+idEquiv A .snd .isEquiv.equiv-proof y =
+  (y , λ _ → y) , λ z i → z .snd (~ i) , λ j → z .snd (~ i ∨ j)
+|}
+      in
+      let test ?(extent = "i0") ?(face = "(i ∨ j) ∨ (~ i ∧ ~ j)")
+          ?(side = "true") expected =
+        common
+        ^ Printf.sprintf
+            {|
+G : I → I → Set
+G i j = primGlue Bool {φ = %s} (λ _ → Bool) (λ _ → idEquiv Bool)
+
+start : (i : I) → G i i0
+start i = prim^glue {φ = i ∨ ~ i} (λ _ → %s) true
+
+moved : I → Bool
+moved i = transp (λ j → G i j) %s (start i)
+
+_ : moved ≡ (λ _ → %s)
+_ = λ _ → moved
+|}
+            face side extent expected
+      in
+      let check = Source_cases.accepts ~options ~bare:true in
+      let reject = Source_cases.rejects ~options ~bare:true in
+      check (test "true");
+      check (test ~extent:"i" "true");
+      check (test ~face:"(~ i ∨ j) ∨ (i ∧ ~ j)" "true");
+      reject (test "false") "moved != λ";
+      reject (test ~side:"false" "true") "on the glue face";
+      reject (test ~side:"_" "true") "unsolved";
+      let flipped expected =
+        common
+        ^ Printf.sprintf
+            {|
+flip : Bool → Bool
+flip true = false
+flip false = true
+
+twice : (x : Bool) → flip (flip x) ≡ x
+twice true i = true
+twice false i = false
+
+Fiber : Bool → Set
+Fiber y = Σ Bool (λ x → flip x ≡ y)
+
+first : (y : Bool) (z : Fiber y) → flip y ≡ z .fst
+first y (true , p) i = flip (p (~ i))
+first y (false , p) i = flip (p (~ i))
+
+open import Agda.Builtin.Cubical.Path using (PathP)
+Goal : (y : Bool) (z : Fiber y) → Set
+Goal y z = PathP (λ i → flip (first y z i) ≡ y) (twice y) (z .snd)
+
+proof : (y : Bool) (z : Fiber y) → Goal y z
+proof y (true , p) =
+  transp (λ i → Goal (p i) (true , λ j → p (i ∧ j))) i0 (λ _ _ → false)
+proof y (false , p) =
+  transp (λ i → Goal (p i) (false , λ j → p (i ∧ j))) i0 (λ _ _ → true)
+
+swap : Bool ≃ Bool
+swap .fst = flip
+swap .snd .isEquiv.equiv-proof y =
+  (flip y , twice y) , λ z i → first y z i , proof y z i
+
+G : I → I → Set
+G i j = primGlue Bool {φ = (i ∨ j) ∨ (~ i ∧ ~ j)} (λ _ → Bool)
+  (λ { (i = i1) → swap ; (j = i1) → swap ; (~ i ∧ ~ j = i1) → idEquiv Bool })
+
+start : (i : I) → G i i0
+start i = prim^glue {φ = i ∨ ~ i} (λ { (i = i1) → false ; (i = i0) → true }) true
+
+moved : I → Bool
+moved i = transp (λ j → G i j) i0 (start i)
+
+_ : moved ≡ (λ _ → %s)
+_ = λ _ → moved
+|}
+            expected
+      in
+      check (flipped "false");
+      reject (flipped "true") "moved != λ";
+      let circle expected =
+        common
+        ^ Printf.sprintf
+            {|
+data Circle : Set where
+  base : Circle
+  loop : base ≡ base
+
+G : I → I → Set
+G i j = primGlue Circle {φ = (i ∨ j) ∨ (~ i ∧ ~ j)} (λ _ → Circle) (λ _ → idEquiv Circle)
+
+start : (i : I) → G i i0
+start i = prim^glue {φ = i ∨ ~ i} (λ _ → base) base
+
+moved : I → Circle
+moved i = transp (λ j → G i j) i0 (start i)
+
+mid : I → Circle
+mid i = primHComp {φ = i ∨ ~ i} (λ _ _ → base) base
+
+end : I → Circle
+end i = primHComp {φ = i ∨ ~ i} (λ _ → λ { (i = i1) → base ; (i = i0) → mid i }) (mid i)
+
+_ : moved ≡ %s
+_ = λ _ → moved
+|}
+            expected
+      in
+      check (circle "end");
+      reject (circle "mid") "moved != mid";
+      reject (circle "(λ _ → base)") "moved != λ");
   it "should compare both projections of a Glue system on each face" (fun () ->
       let system right =
         interval
