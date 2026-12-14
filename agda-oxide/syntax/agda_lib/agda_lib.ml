@@ -19,16 +19,15 @@ let is_space = function
   | ' ' | '\t' | '\n' | '\r' | '\011' | '\012' -> true
   | _ -> false
 
+(* Haskell's [words]: the maximal runs of non-space bytes. *)
 let words text =
+  let word start stop acc =
+    if stop > start then String.sub text start (stop - start) :: acc else acc
+  in
   let rec go start index acc =
-    if index = String.length text then
-      List.rev
-        (if index > start then String.sub text start (index - start) :: acc
-         else acc)
+    if index = String.length text then List.rev (word start index acc)
     else if is_space text.[index] then
-      go (index + 1) (index + 1)
-        (if index > start then String.sub text start (index - start) :: acc
-         else acc)
+      go (index + 1) (index + 1) (word start index acc)
     else go start (index + 1) acc
   in
   go 0 0 []
@@ -92,9 +91,10 @@ let rec group = function
       let lines, rest = contents [] rest in
       Result.map (fun entries -> (field, lines) :: entries) (group rest)
 
-let generic text =
+(* The generic layer of the format: each field name with its content lines. *)
+let field_entries text =
   let rec lines number acc = function
-    | [] -> Result.bind (Ok (List.concat (List.rev acc))) group
+    | [] -> group (List.concat (List.rev acc))
     | line :: rest -> (
         match parse_line number (strip_comment line) with
         | Ok parsed -> lines (number + 1) (parsed :: acc) rest
@@ -144,9 +144,8 @@ let empty =
 let field library (header, lines) =
   match header with
   | "name" -> (
-      match lines with
-      | [ line ] when List.length (words line) = 1 ->
-          Ok { library with name = Some (List.hd (words line)) }
+      match List.map words lines with
+      | [ [ name ] ] -> Ok { library with name = Some name }
       | _ -> Error (Bad_library_name (String.concat " " lines)))
   | "include" -> Ok { library with includes = List.concat_map paths lines }
   | "depend" -> Ok { library with depends = List.concat_map split_commas lines }
@@ -155,7 +154,7 @@ let field library (header, lines) =
       Ok { library with unknown_fields = library.unknown_fields @ [ unknown ] }
 
 let parse text =
-  Result.bind (generic text) (fun entries ->
+  Result.bind (field_entries text) (fun entries ->
       match duplicates (List.map fst entries) with
       | _ :: _ as fields -> Error (Duplicate_fields fields)
       | [] ->

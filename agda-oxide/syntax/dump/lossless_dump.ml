@@ -221,6 +221,12 @@ let rec expression output depth role (value : Parse.expr) =
     token_ref output (depth + 1) "field" name;
     expression output (depth + 2) "value" body
   in
+  (* [p ← e] in a [do] block, as a statement or as the final one. *)
+  let pattern_match pattern arrow value =
+    nested "match" pattern;
+    token_ref output (depth + 2) "arrow" arrow;
+    expression output (depth + 2) "value" value
+  in
   match value.form with
   | Ident -> node "ident"
   | Literal -> node "literal"
@@ -315,17 +321,13 @@ let rec expression output depth role (value : Parse.expr) =
               token_ref output (depth + 2) "arrow" arrow;
               expression output (depth + 2) "value" value
           | Parse.Do_match { pattern; arrow; value; alternatives } ->
-              nested "match" pattern;
-              token_ref output (depth + 2) "arrow" arrow;
-              expression output (depth + 2) "value" value;
+              pattern_match pattern arrow value;
               lambda_clauses output (depth + 2) "alternative" alternatives)
         statements;
       match body with
       | Parse.Do_result result -> nested "result" result
       | Parse.Do_absurd { pattern; arrow; value } ->
-          nested "match" pattern;
-          token_ref output (depth + 2) "arrow" arrow;
-          expression output (depth + 2) "value" value)
+          pattern_match pattern arrow value)
 
 and lambda_clauses output depth role clauses =
   List.iter
