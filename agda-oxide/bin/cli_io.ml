@@ -3,6 +3,9 @@ type _ input =
   | File : string -> Source.t input
   | Import : string -> Source.t option input
   | Directory : string -> Agda_lib.directory option input
+  | Subdirectories : string -> string list input
+
+let subdirectory_limit = 256
 
 type read_error = Input_limit | Io_error of string
 

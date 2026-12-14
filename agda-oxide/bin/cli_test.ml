@@ -55,7 +55,8 @@ let () =
             | Some text when Filename.dirname path = "." ->
                 Ok (Some (Source.of_string text))
             | _ -> Ok None)
-        | Agx_cli.Cli_io.Stdin | Agx_cli.Cli_io.Directory _ ->
+        | Agx_cli.Cli_io.Stdin | Agx_cli.Cli_io.Directory _
+        | Agx_cli.Cli_io.Subdirectories _ ->
             Error (Agx_cli.Cli_io.Io_error "unexpected read")
       in
       let build file =
@@ -145,6 +146,7 @@ let () =
             | Some text -> Result.map Option.some (source text)
             | None -> Ok None)
         | Agx_cli.Cli_io.Directory _ -> Ok None
+        | Agx_cli.Cli_io.Subdirectories _ -> Ok []
       in
       let run jobs limit =
         let out = Buffer.create 128 and err = Buffer.create 128 in
@@ -250,6 +252,7 @@ let () =
         | Agx_cli.Cli_io.Import path ->
             Ok (Option.map Source.of_string (List.assoc_opt path files))
         | Agx_cli.Cli_io.Directory _ -> Ok None
+        | Agx_cli.Cli_io.Subdirectories _ -> Ok []
       in
       List.iter
         (fun jobs ->
@@ -339,6 +342,7 @@ let () =
         | Agx_cli.Cli_io.Import path ->
             Ok (Option.map Source.of_string (List.assoc_opt path files))
         | Agx_cli.Cli_io.Directory _ -> Ok None
+        | Agx_cli.Cli_io.Subdirectories _ -> Ok []
       in
       List.iter
         (fun jobs ->
@@ -403,6 +407,14 @@ test = refl
           );
           ("/w/w.agda-lib", "flags: --without-K --overlapping-instances\n");
           ("/w/W.agda", "module W where\n");
+          ("/ws/app/app.agda-lib", "name: app\ninclude: .\ndepend: base\n");
+          ( "/ws/app/App.agda",
+            "module App where\nopen import Base\nc : B\nc = b\n" );
+          ("/ws/base/base.agda-lib", "name: base-1.0\ninclude: src\n");
+          ( "/ws/base/src/Base.agda",
+            "module Base where\ndata B : Set where\n  b : B\n" );
+          ("/ws/bad/bad.agda-lib", "depend: missing\n");
+          ("/ws/bad/Bad.agda", "module Bad where\n");
         ]
       in
       let directories =
@@ -417,6 +429,11 @@ test = refl
           ("/u", (None, [ "u.agda-lib" ]));
           ("/v", (None, [ "v.agda-lib" ]));
           ("/w", (Some "/", [ "w.agda-lib" ]));
+          ("/ws", (None, []));
+          ("/ws/app", (Some "/ws", [ "app.agda-lib" ]));
+          ("/ws/base", (Some "/ws", [ "base.agda-lib" ]));
+          ("/ws/base/src", (Some "/ws/base", []));
+          ("/ws/bad", (Some "/ws", [ "bad.agda-lib" ]));
         ]
       in
       let read : type a.
@@ -439,6 +456,14 @@ test = refl
                  (fun (parent, library_files) ->
                    { Agda_lib.path; parent; library_files })
                  (List.assoc_opt path directories))
+        | Agx_cli.Cli_io.Subdirectories path ->
+            Ok
+              (List.filter_map
+                 (fun (directory, _) ->
+                   if String.equal (Filename.dirname directory) path then
+                     Some (Filename.basename directory)
+                   else None)
+                 directories)
       in
       let check arguments =
         let out = Buffer.create 128 and err = Buffer.create 128 in
@@ -492,6 +517,15 @@ test = refl
       require
         (Test.contains output "Option --overlapping-instances is deprecated")
         output;
+      (* A [depend] field names a library beside the importing one, here
+         by its unversioned name, and adds its include directories. *)
+      let status, output = check [ "/ws/app/App.agda" ] in
+      equal_int ~expected:0 status;
+      require (Test.contains output "checked /ws/app/App.agda") output;
+      (* A library that is not beside it is left to [--include], as Agda
+         may find it in its libraries file. *)
+      let status, _ = check [ "/ws/bad/Bad.agda" ] in
+      equal_int ~expected:0 status;
       (* The same library file is read once for several modules. *)
       let status, _ = check [ "--jobs"; "1"; "/w/W.agda"; "/w/W.agda" ] in
       equal_int ~expected:0 status);
@@ -538,6 +572,7 @@ test = refl
                    (fun (parent, library_files) ->
                      { Agda_lib.path; parent; library_files })
                    (List.assoc_opt path directories))
+          | Agx_cli.Cli_io.Subdirectories _ -> Ok []
         in
         let out = Buffer.create 128 in
         let console = console (fun _ text -> Buffer.add_string out text) in

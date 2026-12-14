@@ -71,3 +71,25 @@ val locate_error_message : locate_error -> string
 val too_far_down : owner -> module_name:string -> string option
 (** Agda's [LibTooFarDown] error: the library file of the module [A.B.C] in
     [dir/A/B] must be at least two directories above that directory. *)
+
+(** {1 Dependencies} *)
+
+type resolve_error =
+  | Library_not_found of string  (** No known library has the name. *)
+  | Ambiguous_library of string * string list
+      (** Several library files have the best matching name. *)
+
+val dependencies :
+  known:(string * t) list ->
+  t ->
+  ((string * t) list * string list, resolve_error) result
+(** The libraries that [depend] fields name, transitively, as Agda resolves
+    them: depth first in written order, each name once. [known] pairs library
+    files with their contents. A name [foo] matches [foo] and every [foo-x.y];
+    the unversioned name, then the highest version, is chosen, as Agda's
+    [findLib'] does. A name with a version must match it exactly. Each file
+    appears once in the result, in the order it was found. The names that match
+    no known library come second, in order: the caller decides whether they are
+    an error. Ambiguity is always one. *)
+
+val resolve_error_message : resolve_error -> string

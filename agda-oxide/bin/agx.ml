@@ -144,6 +144,36 @@ let list_directory path =
                  library_files = List.sort String.compare library_files;
                }))
 
+(* The subdirectories beside a library, where its dependencies may be. *)
+let list_subdirectories path =
+  match Unix.opendir path with
+  | exception
+      Unix.Unix_error
+        ((Unix.ENOENT | Unix.ENOTDIR | Unix.EACCES | Unix.EPERM), _, _) ->
+      Ok []
+  | handle ->
+      let is_directory name =
+        (not (String.equal name "." || String.equal name ".."))
+        &&
+        match Unix.stat (Filename.concat path name) with
+        | stat -> stat.st_kind = Unix.S_DIR
+        | exception Unix.Unix_error _ -> false
+      in
+      let rec entries count found =
+        if count >= Cli_io.subdirectory_limit then found
+        else
+          match Unix.readdir handle with
+          | exception End_of_file -> found
+          | name ->
+              if is_directory name then entries (count + 1) (name :: found)
+              else entries count found
+      in
+      Ok
+        (List.sort String.compare
+           (Fun.protect
+              ~finally:(fun () -> Unix.closedir handle)
+              (fun () -> entries 0 [])))
+
 let read : type a. a Cli_io.input -> limit:int -> (a, Cli_io.read_error) result
     =
  fun input ~limit ->
@@ -153,6 +183,7 @@ let read : type a. a Cli_io.input -> limit:int -> (a, Cli_io.read_error) result
     | Cli_io.File path -> read_file path limit
     | Cli_io.Import path -> read_import path ~limit
     | Cli_io.Directory path -> list_directory path
+    | Cli_io.Subdirectories path -> list_subdirectories path
   with
   | Sys_error message -> Error (Cli_io.Io_error message)
   | Unix.Unix_error (error, _, path) ->

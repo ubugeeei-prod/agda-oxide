@@ -145,6 +145,7 @@ type files = {
   list_directory :
     string -> (Agda_lib.directory option, Cli_io.read_error) result;
   read_library : string -> limit:int -> (Source.t, Cli_io.read_error) result;
+  list_subdirectories : string -> (string list, Cli_io.read_error) result;
   use_libraries : bool;
 }
 
@@ -159,6 +160,8 @@ let files_of_read ~use_libraries { read } =
     read_import = (fun path ~limit -> read (Cli_io.Import path) ~limit);
     list_directory = (fun path -> read (Cli_io.Directory path) ~limit:0);
     read_library = (fun path ~limit -> read (Cli_io.File path) ~limit);
+    list_subdirectories =
+      (fun path -> read (Cli_io.Subdirectories path) ~limit:0);
     use_libraries;
   }
 
@@ -176,9 +179,10 @@ type libraries = {
   files : files;
   mutable owners : (string * (Agda_lib.owner option, string) result) list;
   mutable parsed : (string * (Agda_lib.t, string) result) list;
+  mutable known : (string * (string * Agda_lib.t) list) list;
 }
 
-let libraries files = { files; owners = []; parsed = [] }
+let libraries files = { files; owners = []; parsed = []; known = [] }
 
 (* A check meets few directories and library files, so the memo is a list. *)
 let memo entries key compute =
@@ -216,8 +220,35 @@ let library_file libraries file =
   libraries.parsed <- files;
   parsed
 
+(* The libraries that a library in [directory] can depend on: those whose
+   directories are beside it, each with one library file. Agda reads them
+   from its libraries file instead. Files that cannot be read or parsed are
+   left out. *)
+let known_libraries libraries directory =
+  let root = Filename.dirname directory in
+  let known, entries =
+    memo libraries.known root (fun () ->
+        match libraries.files.list_subdirectories root with
+        | Error _ -> []
+        | Ok names ->
+            List.filter_map
+              (fun name ->
+                match
+                  libraries.files.list_directory (Filename.concat root name)
+                with
+                | Ok (Some { Agda_lib.path; library_files = [ file ]; _ }) -> (
+                    let file = Filename.concat path file in
+                    match library_file libraries file with
+                    | Ok library -> Some (file, library)
+                    | Error _ -> None)
+                | _ -> None)
+              names)
+  in
+  libraries.known <- entries;
+  known
+
 (* The library that owns the module [module_name] in the file [path], and the
-   include directories it names. *)
+   include directories it and the libraries it depends on name. *)
 let library libraries ~module_name path : Check.library * string list =
   if (not libraries.files.use_libraries) || path = "-" then (No_library, [])
   else
@@ -230,10 +261,29 @@ let library libraries ~module_name path : Check.library * string list =
         | None -> (
             match library_file libraries owner.file with
             | Error message -> (Library_error ("[LibraryError] " ^ message), [])
-            | Ok parsed ->
+            | Ok parsed -> (
                 let directory = Filename.dirname owner.file in
-                ( Library { file = owner.file; flags = parsed.flags },
-                  List.map (Filename.concat directory) parsed.includes )))
+                let includes (file, (library : Agda_lib.t)) =
+                  List.map
+                    (Filename.concat (Filename.dirname file))
+                    library.includes
+                in
+                let own = includes (owner.file, parsed) in
+                match parsed.depends with
+                | [] ->
+                    (Library { file = owner.file; flags = parsed.flags }, own)
+                | _ -> (
+                    let known = known_libraries libraries directory in
+                    (* The catalogue holds only the libraries beside this
+                       one. Agda may find the others in its libraries
+                       file, so they are left to [--include], as before. *)
+                    match Agda_lib.dependencies ~known parsed with
+                    | Ok (found, _missing) ->
+                        ( Library { file = owner.file; flags = parsed.flags },
+                          own @ List.concat_map includes found )
+                    | Error error ->
+                        ( Library_error (Agda_lib.resolve_error_message error),
+                          [] )))))
 
 (* Imported modules are files below the checked file's module root, an include
    directory of its library, or an explicit include directory. Their bytes

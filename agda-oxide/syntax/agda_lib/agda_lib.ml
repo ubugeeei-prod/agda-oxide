@@ -225,3 +225,101 @@ let too_far_down { file; above } ~module_name =
           must not be located in the directory %s"
          module_name (Filename.dirname file))
   else None
+
+(* Agda's [LibName]: a base and the version after its last dash, as in
+   [foo-1.2]. A missing version compares above every version. *)
+type name = { base : string; version : int list }
+
+let name_of text =
+  let length = String.length text in
+  let rec version_start index =
+    if index > 0 then
+      match text.[index - 1] with
+      | '0' .. '9' | '.' -> version_start (index - 1)
+      | _ -> index
+    else index
+  in
+  let start = version_start length in
+  if start = length || start < 2 || text.[start - 1] <> '-' then
+    { base = text; version = [] }
+  else
+    let parts =
+      String.split_on_char '.' (String.sub text start (length - start))
+    in
+    let numbers = List.map int_of_string_opt parts in
+    if List.exists (fun part -> part = "") parts || List.mem None numbers then
+      { base = text; version = [] }
+    else
+      {
+        base = String.sub text 0 (start - 1);
+        version = List.filter_map Fun.id numbers;
+      }
+
+let compare_names x y =
+  compare (x.base, x.version = [], x.version) (y.base, y.version = [], y.version)
+
+let has_match x y =
+  String.equal x.base y.base && (x.version = y.version || x.version = [])
+
+type resolve_error =
+  | Library_not_found of string
+  | Ambiguous_library of string * string list
+
+(* As Agda's [findLib']: the greatest matching names, all equal. *)
+let find_library known dependency =
+  let wanted = name_of dependency in
+  let named =
+    List.filter_map
+      (fun ((_, library) as entry) ->
+        match library.name with
+        | Some name when has_match wanted (name_of name) ->
+            Some (name_of name, entry)
+        | _ -> None)
+      known
+  in
+  match List.stable_sort (fun (x, _) (y, _) -> compare_names y x) named with
+  | [] -> Error (Library_not_found dependency)
+  | (best, entry) :: rest -> (
+      match
+        List.filter (fun (other, _) -> compare_names best other = 0) rest
+      with
+      | [] -> Ok entry
+      | others ->
+          Error
+            (Ambiguous_library
+               ( dependency,
+                 List.map (fun (_, (file, _)) -> file) ((best, entry) :: others)
+               )))
+
+let dependencies ~known library =
+  let rec find visited found missing = function
+    | [] -> Ok (List.rev found, List.rev missing)
+    | dependency :: rest -> (
+        if List.mem dependency visited then find visited found missing rest
+        else
+          let visited = dependency :: visited in
+          match find_library known dependency with
+          | Error (Library_not_found name) ->
+              find visited found (name :: missing) rest
+          | Error _ as error -> error
+          | Ok ((file, library) as entry) ->
+              let found =
+                if List.exists (fun (other, _) -> String.equal other file) found
+                then found
+                else entry :: found
+              in
+              find visited found missing (library.depends @ rest))
+  in
+  find [] [] [] library.depends
+
+let resolve_error_message = function
+  | Library_not_found name ->
+      Printf.sprintf
+        "[LibraryError] Library '%s' not found.\n\
+         Ag2O looks for it in the library files beside the importing library."
+        name
+  | Ambiguous_library (name, files) ->
+      String.concat "\n"
+        (Printf.sprintf "[LibraryError] Ambiguous library '%s'." name
+        :: "Could refer to any one of"
+        :: List.map (fun file -> "  " ^ file) files)

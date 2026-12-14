@@ -14,6 +14,12 @@ type _ input =
           finding the library that owns a module. The limit does not apply.
           [None] means that the directory cannot be listed for lack of
           permission or does not exist. *)
+  | Subdirectories : string -> string list input
+      (** The names of the directory's subdirectories, sorted, for finding the
+          libraries that a library file depends on. At most [subdirectory_limit]
+          are listed. A directory that cannot be listed has none. *)
+
+val subdirectory_limit : int
 
 type read_error =
   | Input_limit  (** The input has more bytes than [limit]. *)
