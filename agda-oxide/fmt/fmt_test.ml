@@ -62,3 +62,76 @@ let () =
            (fun (edit : Fmt.edit) ->
              (edit.token, edit.start, edit.removed, edit.inserted))
            edits))
+
+let () =
+  describe "fmt markup" @@ fun it ->
+  let scan text = Lex.scan (Source.of_string text) in
+  let fmt text = Fmt.render (scan text) in
+  let option = "{-# OPTIONS --html-syntax #-}\n" in
+  (* The texts JSX reads from every markup text token, in order. *)
+  let texts text =
+    let tokens = scan text in
+    List.filter_map
+      (fun index ->
+        if Lex.kind tokens index = Lex.Markup_text then
+          match Lex.literal tokens index with
+          | Ok (Lex.Text text) -> Some text
+          | _ -> None
+        else None)
+      (List.init (Lex.count tokens) Fun.id)
+  in
+  it "should indent markup by its structure" (fun () ->
+      let source =
+        option
+        ^ "x = do\n\
+          \  return html⟦\n\
+           <div class=\"a\"\n\
+          \        id=\"b\">\n\
+          \          <p>Count:   \n\
+          \      {f\n\
+          \   q}</p>\n\
+          \  <>\n\
+           <br/>\n\
+          \      </>\n\
+          \           </div>\n\
+          \      ⟧\n"
+      in
+      let expected =
+        option
+        ^ "x = do\n\
+          \  return html⟦\n\
+          \    <div class=\"a\"\n\
+          \      id=\"b\">\n\
+          \      <p>Count:\n\
+          \        {f\n\
+          \   q}</p>\n\
+          \      <>\n\
+          \        <br/>\n\
+          \      </>\n\
+          \    </div>\n\
+          \  ⟧\n"
+      in
+      let actual = fmt source in
+      equal_string ~expected actual;
+      equal_string ~expected:actual (fmt actual);
+      assert_eq ~expected:(texts source) (texts actual));
+  it "should keep text values, splices, and one-line markup" (fun () ->
+      List.iter
+        (fun source ->
+          let source = option ^ source in
+          let actual = fmt source in
+          assert_eq ~expected:(texts source) (texts actual);
+          equal_string ~expected:actual (fmt actual))
+        [
+          "x = html⟦<p>a  b {c}   d</p>⟧\n";
+          "x = html⟦\n<p>\n  one\n\n\n two  \n  three</p>\n⟧\n";
+          "x = html⟦\r\n  <p>\r\n a \r\n</p>\r\n⟧\r\n";
+          "x = html⟦\n<p>{do\n   a\n   b}</p>\n⟧\n";
+          "x = html⟦\n<p>{- c\n -}\n</p>\n⟧\n";
+        ];
+      equal_string
+        ~expected:(option ^ "x = html⟦<p>a  b {c}   d</p>⟧\n")
+        (fmt (option ^ "x = html⟦<p>a  b {c}   d</p>⟧\n")));
+  it "should leave html⟦ alone without the option" (fun () ->
+      let source = "x = html⟦\n<p>\n a</p>\n  ⟧\n" in
+      equal_string ~expected:source (fmt source))

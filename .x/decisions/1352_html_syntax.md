@@ -179,7 +179,6 @@ is unchanged.
   Each is a diagnostic or an ordinary scope error.
 - The boundary hints are chosen by the text of the type error. A typed
   check of the expected availability would be sturdier.
-- The formatter treats markup tokens as opaque text and symbols.
 
 ## Amended: handlers read their payload
 
@@ -259,4 +258,19 @@ keeping only the latest run. Both checkers accept the hand-written
 
 The accept case `fragments.agda` and the reject case `fragment_root.agda`
 in `.x/fixtures/html_syntax/` cover these.
+
+## Amended: the formatter indents markup
+
+`ag2o fmt` indents the lines of each `html⟦ … ⟧` by structure. A line starts
+two columns per level right of the line that holds `html⟦`: the root one
+level in, each child one more, a closing tag at its element's level, an
+attribute on a later line of its tag one level deeper than the tag, and `⟧`
+at the `html⟦` line's level. Only blanks after a line end change. Trailing
+blanks in markup text are removed. JSX drops the blanks around every line
+break inside text, so each text means the same before and after. The tests
+compare the `Lex.literal` value of every text token. Lines inside a splice and
+inside a comment keep their bytes, because a splice is Agda with its own layout.
+A block that a splice of another block holds keeps its layout. The safe
+formatter model in `fmt.agda` covers sources without markup only, because
+markup indentation can insert blanks.
 
