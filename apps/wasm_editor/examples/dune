@@ -84,6 +84,9 @@
     %{dep:13_machine_learning/02_classification/01_logistic_regression/Example.agda}
     %{dep:13_machine_learning/02_classification/02_random_forest/Example.agda}
     %{dep:13_machine_learning/02_classification/03_support_vector_machine/Example.agda}
+    %{dep:13_machine_learning/02_classification/04_k_nearest_neighbours/Example.agda}
+    %{dep:13_machine_learning/03_neural_networks/01_neural_networks/Example.agda}
+    %{dep:13_machine_learning/03_neural_networks/02_transformer/Example.agda}
     %{dep:blank/Example.agda}))))
 
 ; The opening module keeps one deliberate index mistake, and the browser test

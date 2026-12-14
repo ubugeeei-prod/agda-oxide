@@ -66,6 +66,7 @@ export const topicNames: Readonly<Record<string, string>> = {
   step_by_step: "Step by step",
   regression: "Regression",
   classification: "Classification",
+  neural_networks: "Neural networks",
 };
 
 export const exampleLabels: Readonly<Record<string, Label>> = {
@@ -408,6 +409,21 @@ export const exampleLabels: Readonly<Record<string, Label>> = {
     title: "Linear support vector machines",
     description:
       "A linear separator with every margin at least 1, zero and minimal hinge loss, and the dual form proved equal to the primal.",
+  },
+  k_nearest_neighbours: {
+    title: "k-nearest neighbours",
+    description:
+      "Neighbours chosen by sorting on distance, proved closest, with the answer proved to have the most votes.",
+  },
+  neural_networks: {
+    title: "Neural networks and backpropagation",
+    description:
+      "Dimension-typed layers, the chain rule and backpropagation for linear layers, and a ReLU network that computes exclusive or.",
+  },
+  transformer: {
+    title: "Transformer blocks",
+    description:
+      "A dimension-typed attention block, proved equivariant under permutations of its tokens.",
   },
   blank: {
     title: "Blank module",
