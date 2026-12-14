@@ -1,0 +1,74 @@
+diff --git a/agda-oxide/semantics/core/eval.ml b/agda-oxide/semantics/core/eval.ml
+index 84cdc86..bdf4054 100644
+--- a/agda-oxide/semantics/core/eval.ml
++++ b/agda-oxide/semantics/core/eval.ml
+@@ -1098,6 +1098,7 @@ module Recent = struct
+     mutable levels : int array;
+     mutable values : Term.value array;
+     mutable terms : Term.term array;
++    mutable leaves : Term.term or_null array;
+   }
+
+   let create ?(solution = -1) () =
+@@ -1108,6 +1109,7 @@ module Recent = struct
+       levels = [||];
+       values = [||];
+       terms = [||];
++      leaves = [||];
+     }
+
+   let start ?(buckets = buckets) table =
+diff --git a/agda-oxide/semantics/core/rename.ml b/agda-oxide/semantics/core/rename.ml
+index 5aa7b06..3cb67ce 100644
+--- a/agda-oxide/semantics/core/rename.ml
++++ b/agda-oxide/semantics/core/rename.ml
+@@ -309,6 +309,31 @@ let free_variables level term =
+   in
+   go 0 [] term
+
++(* A shadow trial confines sharing to atomic children of applications. *)
++let child table tag i (v : Term.term) =
++  let slot = ((i land 511) * 4) + tag in
++  match table.(slot), v with
++  | This (Term.Var j as x), Term.Var _
++  | This (Term.Def j as x), Term.Def _
++  | This (Term.Con j as x), Term.Con _
++  | This (Term.Meta j as x), Term.Meta _ when i = j -> x
++  | _ -> table.(slot) <- This v; v
++
++let share table = function
++  | Term.Var i as v -> child table 0 i v
++  | Term.Def i as v -> child table 1 i v
++  | Term.Con i as v -> child table 2 i v
++  | Term.Meta i as v -> child table 3 i v
++  | v -> v
++
++let application (inverse @ local) left right =
++  match inverse with
++  | Sparse (_, This t) when t.remaining = 0 ->
++      if Array.length t.leaves = 0 then t.leaves <- Array.make 2048 Null;
++      let left = share t.leaves left in
++      Term.App (left, share t.leaves right)
++  | _ -> Term.App (left, right)
++
+ (* The solution's term for an argument at [position]: its parameter, or
+    the projection of a field of a record constructor there. *)
+ let parameter st domain (inverse @ local) at =
+@@ -558,7 +583,7 @@ and rename_spine st meta domain codomain (inverse @ local) head spine =
+   | Term.EApp argument :: rest ->
+       let argument = Eval.force_operand st argument in
+       let fn = rename_spine st meta domain codomain inverse head rest in
+-      Term.App (fn, rename_with st meta domain codomain inverse argument)
++      application inverse fn (rename_with st meta domain codomain inverse argument)
+   | Term.EProj (field, projection) :: rest ->
+       Term.Proj
+         ( rename_spine st meta domain codomain inverse head rest,
+@@ -573,7 +598,7 @@ and rename_fields st meta domain codomain (inverse @ local) constructor =
+       let head =
+         rename_fields st meta domain codomain inverse constructor rest
+       in
+-      Term.App (head, rename_with st meta domain codomain inverse field)
++      application inverse head (rename_with st meta domain codomain inverse field)
+
+ and rename_atoms st meta domain codomain (inverse @ local) = function
+   | [] -> []

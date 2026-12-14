@@ -1,0 +1,44 @@
+diff --git a/agda-oxide/semantics/core/rename.ml b/agda-oxide/semantics/core/rename.ml
+index 3cb67ce..ed37f46 100644
+--- a/agda-oxide/semantics/core/rename.ml
++++ b/agda-oxide/semantics/core/rename.ml
+@@ -309,7 +309,7 @@ let free_variables level term =
+   in
+   go 0 [] term
+
+-(* A shadow trial confines sharing to atomic children of applications. *)
++(* A shadow trial confines sharing to children of applications. *)
+ let child table tag i (v : Term.term) =
+   let slot = ((i land 511) * 4) + tag in
+   match table.(slot), v with
+@@ -319,7 +319,21 @@ let child table tag i (v : Term.term) =
+   | This (Term.Meta j as x), Term.Meta _ when i = j -> x
+   | _ -> table.(slot) <- This v; v
+
++let pair table fn arg v =
++  let start = 2048 + ((Hashtbl.hash_param 6 12 v land 4095) * 4) in
++  let rec probe i =
++    if i = start + 4 then (
++      table.(start) <- This v;
++      v)
++    else
++      match table.(i) with
++      | This (Term.App (f, a) as old) when fn == f && arg == a -> old
++      | This _ -> probe (i + 1)
++      | Null -> table.(i) <- This v; v
++  in probe start
++
+ let share table = function
++  | Term.App (fn, arg) as v -> pair table fn arg v
+   | Term.Var i as v -> child table 0 i v
+   | Term.Def i as v -> child table 1 i v
+   | Term.Con i as v -> child table 2 i v
+@@ -329,7 +343,7 @@ let share table = function
+ let application (inverse @ local) left right =
+   match inverse with
+   | Sparse (_, This t) when t.remaining = 0 ->
+-      if Array.length t.leaves = 0 then t.leaves <- Array.make 2048 Null;
++      if Array.length t.leaves = 0 then t.leaves <- Array.make (2048 + 4096 * 4) Null;
+       let left = share t.leaves left in
+       Term.App (left, share t.leaves right)
+   | _ -> Term.App (left, right)

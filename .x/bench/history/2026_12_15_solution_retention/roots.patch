@@ -1,0 +1,30 @@
+diff --git a/agda-oxide/semantics/core/unify.ml b/agda-oxide/semantics/core/unify.ml
+index 2adc5d6..52f6050 100644
+--- a/agda-oxide/semantics/core/unify.ml
++++ b/agda-oxide/semantics/core/unify.ml
+@@ -2991,7 +2991,24 @@ and unify_transport st (mode @ local) level projections left right =
+               ~left_level:u ~right_level:u' observe
+           in
+           if Atomic.get count_prefixes then (
+-            Atomic.incr attempts;
++            let point = Atomic.fetch_and_add attempts 1 + 1 in
++            if point >= 1052672 && point <= 1118208 && point mod 4096 = 0 then (
++              Gc.full_major ();
++              let gc = Gc.stat () in
++              Printf.eprintf "heap %d %d %d %d %d %d %d %d %d %d %d\n%!"
++                 point st.fuel st.origin st.depth st.global_count st.meta_count
++                 st.solved (List.length st.postponed) gc.live_words gc.heap_words
++                 gc.top_heap_words;
++              if point = 1052672 || point = 1118208 then (
++                let stat name x =
++                  Printf.eprintf "root %d %s %d\n%!" point name (Obj.reachable_words (Obj.repr x)) in
++                stat "lambda" p.lambdas;
++                stat "scope" st.scope;
++                stat "evaluation" st.evaluation;
++                stat "trail" st.solution_trail;
++                stat "pending" st.postponed;
++                stat "metas" st.metas;
++                stat "globals" st.globals));
+             if hit then (
+               Atomic.incr reused;
+               ignore (Atomic.fetch_and_add prefix_ticks (start - st.fuel));

@@ -1,0 +1,69 @@
+diff --git a/agda-oxide/semantics/core/unify.ml b/agda-oxide/semantics/core/unify.ml
+index 2adc5d6..9476316 100644
+--- a/agda-oxide/semantics/core/unify.ml
++++ b/agda-oxide/semantics/core/unify.ml
+@@ -1,3 +1,15 @@
++let reports = Atomic.make 0
++
++let watch_assignment (st : Term.t) =
++  st.meta_count = 68925 && st.solved >= 64486 && st.fuel < 31000000
++  && Atomic.get reports < 32
++
++let report_input (st : Term.t) start meta route value =
++  if watch_assignment st then (
++    Atomic.incr reports;
++    Printf.eprintf "input %d %d %d %s %d %d\n%!" st.solved st.origin meta route
++      (start - st.fuel) (Obj.reachable_words (Obj.repr value)))
++
+ let set_solution st meta value =
+   let cell = st.Term.metas.(meta) in
+   (match st.solution_trail with
+@@ -5749,6 +5761,7 @@ and narrow :
+ (* Solve [meta spine := value] when the spine is a pattern and the value stays
+    within the metavariable's scope. *)
+ and assign st level meta spine value =
++  let start = st.Term.fuel in
+   if st.Term.metas.(meta).Term.frozen then false
+   else
+     let depth = st.depth in
+@@ -5756,14 +5769,21 @@ and assign st level meta spine value =
+       if Rename.full_context level spine then
+         let body =
+           match Eval.quote_full_solution st meta level value with
+-          | This body -> body
+-          | Null -> Rename.rename_full st meta level value
++          | This body ->
++              report_input st start meta "quote" value;
++              body
++          | Null ->
++              let body = Rename.rename_full st meta level value in
++              report_input st start meta "full" value;
++              body
+         in
+         install st meta level body
+       else
+         match Rename.rename_pattern st meta level spine value with
+         | None -> project_kept_argument st meta spine value
+-        | Some { Rename.arity; Rename.body } -> install st meta arity body
++        | Some { Rename.arity; Rename.body } ->
++            report_input st start meta "pattern" value;
++            install st meta arity body
+     with Exit ->
+       st.depth <- depth;
+       false
+@@ -5812,7 +5832,14 @@ and install st meta domain body =
+     if count = 0 then term
+     else wrap (count - 1) (Term.Lam (solution_binder, term))
+   in
+-  set_solution st meta (Eval.eval st [] (wrap domain body));
++  let result = Eval.eval st [] (wrap domain body) in
++  if watch_assignment st then (
++    Atomic.incr reports;
++    let size = Obj.reachable_words (Obj.repr result) in
++    Printf.eprintf "solution %d %d %d %d %d %d %d %d\n%!" st.solved
++      st.origin meta st.metas.(meta).origin domain st.fuel size
++      (match result with Term.VLam (_, { env = []; _ }) -> 1 | _ -> 0));
++  set_solution st meta result;
+   true
+
+ let convertible st level left right = same st level left right

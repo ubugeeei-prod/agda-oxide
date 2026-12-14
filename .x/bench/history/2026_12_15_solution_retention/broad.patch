@@ -1,0 +1,128 @@
+diff --git a/agda-oxide/semantics/core/eval.ml b/agda-oxide/semantics/core/eval.ml
+index 84cdc86..bdf4054 100644
+--- a/agda-oxide/semantics/core/eval.ml
++++ b/agda-oxide/semantics/core/eval.ml
+@@ -1098,6 +1098,7 @@ module Recent = struct
+     mutable levels : int array;
+     mutable values : Term.value array;
+     mutable terms : Term.term array;
++    mutable leaves : Term.term or_null array;
+   }
+
+   let create ?(solution = -1) () =
+@@ -1108,6 +1109,7 @@ module Recent = struct
+       levels = [||];
+       values = [||];
+       terms = [||];
++      leaves = [||];
+     }
+
+   let start ?(buckets = buckets) table =
+diff --git a/agda-oxide/semantics/core/rename.ml b/agda-oxide/semantics/core/rename.ml
+index 5aa7b06..200234d 100644
+--- a/agda-oxide/semantics/core/rename.ml
++++ b/agda-oxide/semantics/core/rename.ml
+@@ -309,10 +309,36 @@ let free_variables level term =
+   in
+   go 0 [] term
+
++type leaf = Parameter | Global | Constructor | Hole
++
++let make_leaf kind i =
++  match kind with
++  | Parameter -> Term.Var i
++  | Global -> Term.Def i
++  | Constructor -> Term.Con i
++  | Hole -> Term.Meta i
++
++let leaf (inverse @ local) kind i =
++  match inverse with
++  | Sparse (_, This t) when t.remaining = 0 ->
++      if Array.length t.leaves = 0 then t.leaves <- Array.make 2048 Null;
++      let tag = match kind with Parameter -> 0 | Global -> 1 | Constructor -> 2 | Hole -> 3 in
++      let slot = ((i land 511) * 4) + tag in
++      (match t.leaves.(slot), kind with
++       | This (Term.Var j as v), Parameter
++       | This (Term.Def j as v), Global
++       | This (Term.Con j as v), Constructor
++       | This (Term.Meta j as v), Hole when i = j -> v
++       | _ ->
++           let v = make_leaf kind i in
++           t.leaves.(slot) <- This v;
++           v)
++  | _ -> make_leaf kind i
++
+ (* The solution's term for an argument at [position]: its parameter, or
+    the projection of a field of a record constructor there. *)
+ let parameter st domain (inverse @ local) at =
+-  if at > repeated then Term.Var (domain - at - 1)
++  if at > repeated then leaf inverse Parameter (domain - at - 1)
+   else
+     let code = -at - 3 in
+     let slot = code / field_limit and field = code mod field_limit in
+@@ -322,7 +348,7 @@ let parameter st domain (inverse @ local) at =
+         | This constructor ->
+             let data = (Term.constructor_info st constructor).Term.datatype in
+             let projections = (Term.datatype_info st data).Term.projections in
+-            let root = Term.Var (domain - slot - 1) in
++            let root = leaf inverse Parameter (domain - slot - 1) in
+             if Array.length projections = 2 && field >= 2 then
+               let outer = (field - 2) / 2 and inner = field mod 2 in
+               Term.Proj
+@@ -374,7 +400,7 @@ let rec rename_with st meta domain codomain (inverse @ local) value =
+                    blocked call. Preserve all eliminations on the record. *)
+                 let field index =
+                   match position (projected_key source index) map with
+-                  | This slot when slot >= 0 -> Term.Var (domain - slot - 1)
++                  | This slot when slot >= 0 -> leaf inverse Parameter (domain - slot - 1)
+                   | _ -> raise Exit
+                 in
+                 let pair =
+@@ -408,16 +434,16 @@ let rec rename_with st meta domain codomain (inverse @ local) value =
+               position (frozen_key other) map
+           | _ -> Null
+         with
+-        | This position -> Term.Var (domain - position - 1)
++        | This position -> leaf inverse Parameter (domain - position - 1)
+         | Null ->
+-            flexible st meta domain codomain inverse (Term.Meta other) spine)
++            flexible st meta domain codomain inverse (leaf inverse Hole other) spine)
+     (* Pruning can remove parameters of a projection or the intermediate
+        type of a composite map. Preserve a call that still fits. Otherwise
+        check the entire reduced result against the same inverse, including
+        the indices of a pointwise equality and both map applications. *)
+     | Term.VCall (id, spine, result) -> (
+         let depth = st.depth in
+-        try flexible st meta domain codomain inverse (Term.Def id) spine
++        try flexible st meta domain codomain inverse (leaf inverse Global id) spine
+         with Exit ->
+           st.depth <- depth;
+           let retry =
+@@ -448,15 +474,15 @@ let rec rename_with st meta domain codomain (inverse @ local) value =
+           if not retry then raise Exit;
+           rename_with st meta domain codomain inverse result)
+     | Term.VBlocked (id, spine, _) ->
+-        flexible st meta domain codomain inverse (Term.Def id) spine
++        flexible st meta domain codomain inverse (leaf inverse Global id) spine
+     | Term.VDef (id, spine)
+       when st.faces.path >= 0 && id <> Term.erased
+            && Eval.awaits_arguments st id ->
+         (* A checked definition waiting for an interval can discard
+            arguments when eta comparison supplies the point. *)
+-        flexible st meta domain codomain inverse (Term.Def id) spine
++        flexible st meta domain codomain inverse (leaf inverse Global id) spine
+     | Term.VDef (id, spine) | Term.VField_transport (id, spine) ->
+-        rename_spine st meta domain codomain inverse (Term.Def id) spine
++        rename_spine st meta domain codomain inverse (leaf inverse Global id) spine
+     | Term.VCon (constructor, fields) ->
+         rename_fields st meta domain codomain inverse constructor fields
+     | Term.VLam (binder, closure) ->
+@@ -567,7 +593,7 @@ and rename_spine st meta domain codomain (inverse @ local) head spine =
+
+ and rename_fields st meta domain codomain (inverse @ local) constructor =
+   function
+-  | [] -> Term.Con constructor
++  | [] -> leaf inverse Constructor constructor
+   | field :: rest ->
+       let field = Eval.force_operand st field in
+       let head =

@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Woset pattern solutions](history/2026_12_15_solution_retention/README.md) trace a 322 MiB live heap increase to sparse readback. Sharing atomic children in a private trial reduced peak RSS by 12.31%.
+
 [EvalJIT transport retention](history/2026_12_15_eval_jit_retention/README.md) reduced operand references from 128 to 80 per inspection and slot visits by 27.37%. Peak RSS grew 0.37%.
 
 [Sealed matches](history/2026_12_15_sealed_matches/README.md) unblock eight files including Inversion and Stability.

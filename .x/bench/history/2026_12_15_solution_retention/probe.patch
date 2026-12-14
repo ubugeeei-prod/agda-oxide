@@ -1,0 +1,34 @@
+diff --git a/agda-oxide/semantics/core/rename.ml b/agda-oxide/semantics/core/rename.ml
+index ed37f46..08682f2 100644
+--- a/agda-oxide/semantics/core/rename.ml
++++ b/agda-oxide/semantics/core/rename.ml
+@@ -319,18 +319,19 @@ let child table tag i (v : Term.term) =
+   | This (Term.Meta j as x), Term.Meta _ when i = j -> x
+   | _ -> table.(slot) <- This v; v
+
++let[@zero_alloc] rec probe table fn arg v start i =
++  if i = start + 4 then (
++    table.(start) <- This v;
++    v)
++  else
++    match table.(i) with
++    | This (Term.App (f, a) as old) when fn == f && arg == a -> old
++    | This _ -> probe table fn arg v start (i + 1)
++    | Null -> table.(i) <- This v; v
++
+ let pair table fn arg v =
+   let start = 2048 + ((Hashtbl.hash_param 6 12 v land 4095) * 4) in
+-  let rec probe i =
+-    if i = start + 4 then (
+-      table.(start) <- This v;
+-      v)
+-    else
+-      match table.(i) with
+-      | This (Term.App (f, a) as old) when fn == f && arg == a -> old
+-      | This _ -> probe (i + 1)
+-      | Null -> table.(i) <- This v; v
+-  in probe start
++  probe table fn arg v start start
+
+ let share table = function
+   | Term.App (fn, arg) as v -> pair table fn arg v
