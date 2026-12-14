@@ -189,6 +189,25 @@ let () =
         when id = lifted.id && captured = k && k' = k && n' = n ->
           ()
       | _ -> fail "expected a closure capturing k");
+  it "should select one branch of if_then_else_ without computing the other"
+    (fun () ->
+      let program =
+        lower
+          (header
+         ^ "open import Agda.Builtin.Bool using (Bool; true; false)\n\
+            if_then_else_ : {A : Set} → Bool → A → A → A\n\
+            if true then x else _ = x\n\
+            if false then _ else y = y\n\
+            pick : Bool → Nat → Nat\n\
+            pick b n = if b then n + 1 else n\n")
+      in
+      match (definition program "pick").body with
+      | Erase.Return
+          (Erase.If
+            (Erase.Local _, Erase.Primitive (Erase.Nat_add, _), Erase.Local _))
+        ->
+          ()
+      | _ -> fail "expected a lazy conditional");
   it "should give constructors their datatype and retained fields" (fun () ->
       let program =
         lower

@@ -252,6 +252,9 @@ let rec expr names (e : Erase.expr) =
       in
       head
       ^ String.concat "" (List.map (fun a -> "(" ^ expr names a ^ ")") args)
+  | Erase.If (condition, yes, no) ->
+      "(" ^ atom names condition ^ " ? " ^ expr names yes ^ " : "
+      ^ expr names no ^ ")"
   | Erase.Closure (id, []) -> global names id
   | Erase.Closure (id, captured) ->
       "(($a) => " ^ global names id ^ "(" ^ arguments names captured ^ ", $a))"

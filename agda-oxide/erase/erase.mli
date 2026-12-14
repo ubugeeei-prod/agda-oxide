@@ -124,6 +124,10 @@ type expr =
   | Apply of expr * expr list  (** A curried call of an unknown function. *)
   | Lambda of int * expr
       (** A closure in place. [lift] turns each into a [Closure]. *)
+  | If of expr * expr * expr
+      (** [If (b, t, f)] is [t] when [b] is [true] and [f] otherwise; only the
+          chosen branch is evaluated. A saturated call of a function such as
+          [if_then_else_] becomes one. *)
   | Closure of int * expr list
       (** A lifted function and the values it captured. Applying the closure to
           one argument calls the function with the captured values followed by

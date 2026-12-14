@@ -257,12 +257,59 @@ let foreign it ~ag2o ~library =
             assert_eq ~expected:"hello from Agda\nline 1\nline 2\nline 3\n"
               run.stdout))
 
+(* The DOM bindings of ag2o-ffi_js come from webidl.generate, a safe Agda
+   program that this backend compiles. Regenerating them from the WebIDL
+   source must reproduce the committed module byte for byte. *)
+let bindings it ~ag2o ~library ~webidl =
+  it "should regenerate the DOM bindings from their WebIDL" (fun () ->
+      if not (Lazy.force node_available) then
+        print_endline "node is not available; skipping the run"
+      else
+        Exec.with_directory (fun directory ->
+            let output = Filename.concat directory "generate.mjs" in
+            let build =
+              Exec.run ~timeout:120.
+                [
+                  ag2o;
+                  "build";
+                  "--target";
+                  "js";
+                  "--export";
+                  "generate";
+                  "-o";
+                  output;
+                  Filename.concat webidl "webidl/generate.agda";
+                ]
+            in
+            (match build.status with
+            | Exec.Exited 0 -> ()
+            | _ -> fail build.stderr);
+            let source = Filename.concat library "ffi_js/dom.webidl" in
+            let run =
+              Exec.run ~timeout:60.
+                ~max_output:(4 * 1024 * 1024)
+                [
+                  "node";
+                  "-e";
+                  Printf.sprintf
+                    "import(%S).then(m => \
+                     process.stdout.write(m.generate(\"ffi_js.dom\", \
+                     require(\"node:fs\").readFileSync(%S, \"utf8\"))))"
+                    output source;
+                ]
+            in
+            assert_eq
+              ~expected:
+                (Exec.read_file (Filename.concat library "ffi_js/dom.agda"))
+              run.stdout))
+
 let () =
   describe "JavaScript backend" @@ fun it ->
   match Array.to_list Sys.argv with
   | [ _; "case"; path; case ] -> conformance it ~path ~case
-  | [ _; "sample"; ag2o; library ] ->
+  | [ _; "sample"; ag2o; library; webidl ] ->
       foreign it ~ag2o ~library;
+      bindings it ~ag2o ~library ~webidl;
       it
         "should compute the evaluator's values for a program with data, \
          records and strings" (fun () ->
@@ -334,4 +381,4 @@ reversed = primStringFromList (foldr (λ c acc → foldr _∷_ (c ∷ []) acc) [
                     | _ -> fail (String.concat " " line))
                   lines
             | _ -> fail "two modules")
-  | _ -> fail "expected sample AG2O FFI_JS, or case PATH GROUP/NAME"
+  | _ -> fail "expected sample AG2O FFI_JS WEBIDL, or case PATH GROUP/NAME"

@@ -70,11 +70,20 @@ take a callback (`then : Promise A → (A → JS ⊤) → JS ⊤`), so nothing b
 JavaScript objects are opaque postulated types: Agda can pass them on but
 cannot inspect or compare them unless a binding offers that.
 
-## WebIDL bindings (design)
+## WebIDL bindings
 
-`lib/agda/webidl/` will hold a generator, written in Agda and compiled by
-this backend, and the bindings it generates for the DOM from the WebIDL in
-the WHATWG and W3C specifications.
+[`ag2o-webidl`](../../lib/agda/webidl/README.md) holds the generator, a safe
+Agda program that this backend compiles and Node runs, and
+[`ffi_js.dom`](../../lib/agda/ffi_js/ffi_js/dom.agda) is its output for the DOM
+subset the UI libraries use, written as
+[WebIDL](../../lib/agda/ffi_js/ffi_js/dom.webidl). The first slice covers the
+interface, attribute, operation, nullable, `unsigned long` and
+`EventListener` rows below; dictionaries, enums, sequences, promises,
+overloads and variadic members come with their first user. Compiling the
+generator exposed a strictness cost: `if_then_else_` written as a function
+evaluated both branches, which made the recursive lexer exponential, so the
+erased IR now turns a saturated call of a Boolean selector into a lazy
+conditional (`If`).
 
 | WebIDL | Agda | Glue |
 | --- | --- | --- |

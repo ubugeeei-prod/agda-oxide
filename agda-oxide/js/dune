@@ -21,9 +21,17 @@
   agx-test)
  (deps
   (glob_files_rec ../../lib/agda/ffi_js/*.agda)
-  ../../lib/agda/ffi_js/ffi_js.agda-lib)
+  ../../lib/agda/ffi_js/ffi_js.agda-lib
+  ../../lib/agda/ffi_js/ffi_js/dom.webidl
+  (glob_files_rec ../../lib/agda/webidl/*.agda)
+  ../../lib/agda/webidl/webidl.agda-lib)
  (action
-  (run %{test} sample %{exe:../bin/ag2o.exe} ../../lib/agda/ffi_js)))
+  (run
+   %{test}
+   sample
+   %{exe:../bin/ag2o.exe}
+   ../../lib/agda/ffi_js
+   ../../lib/agda/webidl)))
 
 (install
  (section lib)

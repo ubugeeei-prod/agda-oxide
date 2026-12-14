@@ -73,6 +73,7 @@ type expr =
   | Call of int * expr list
   | Apply of expr * expr list
   | Lambda of int * expr
+  | If of expr * expr * expr
   | Closure of int * expr list
   | Construct of shape * expr list
   | Field of expr * string
@@ -224,6 +225,13 @@ let refuse message = raise_notrace (Refuse message)
 type classification =
   | Type_like
   | Function_def of { arity : int; mask : bool array }
+  | Selector of {
+      arity : int;
+      mask : bool array;
+      scrutinee : int;
+      on_false : int;
+      on_true : int;
+    }
   | Builtin_op of { arity : int; mask : bool array; op : primitive }
   | Constructor_def of { arity : int; mask : bool array; shape : shape }
   | Proof of { arity : int; refl : int }
@@ -580,6 +588,43 @@ let builtin_op = function
   | Core.Nat_div_helper -> Nat_div_helper
   | Core.Nat_mod_helper -> Nat_mod_helper
 
+(* A function that splits a Boolean argument and returns one of its other
+   arguments, such as [if_then_else_]. Evaluating both of those arguments
+   first, as a strict call would, can repeat the work of every recursive call
+   inside them, so a saturated call selects one lazily instead. Returns the
+   positions of the scrutinee and of the arguments chosen by [false] and
+   [true]. *)
+let boolean_selector ctx ~arity tree =
+  let rec binds count = function
+    | Core.Bind rest -> binds (count + 1) rest
+    | rest -> (count, rest)
+  in
+  (* A branch may bind the remaining arguments before returning one; the
+     split has no fields, so the environment then holds every argument. *)
+  let chosen = function
+    | Some (0, subtree) -> (
+        match binds 0 subtree with
+        | _, Core.Body (Core.Var index) when index < arity ->
+            Some (arity - 1 - index)
+        | _ -> None)
+    | _ -> None
+  in
+  match (binds 0 tree, ctx.boolean) with
+  | ( (count, Core.Split { slot; data; branches = [: first; second :]; _ }),
+      Some (false_, _) )
+    when slot < count && boolean_datatype ctx data -> (
+      let total branch =
+        match branch with
+        | Some (0, subtree) -> count + fst (binds 0 subtree)
+        | _ -> -1
+      in
+      match (chosen first, chosen second) with
+      | Some i, Some j when total first = arity && total second = arity ->
+          if constructor_tag ctx false_ = 0 then Some (slot, i, j)
+          else Some (slot, j, i)
+      | _ -> None)
+  | _ -> None
+
 let classify ctx id =
   match Hashtbl.find_opt ctx.classes id with
   | Some found -> found
@@ -607,13 +652,17 @@ let classify ctx id =
                   mask = telescope_mask ctx arity type_;
                   op = builtin_op builtin;
                 }
-          | Core.Function { tree = Some tree; _ } ->
+          | Core.Function { tree = Some tree; _ } -> (
               if Check.Hir.rewrites ctx.checked id then
                 refuse (full ^ " has active rewrite rules");
               (* Eta-expand to the type's arity, so an alias such as
                  [_++_ = primStringAppend] is a function of two arguments. *)
               let arity = max (tree_arity tree) (pi_count type_) in
-              Function_def { arity; mask = telescope_mask ctx arity type_ }
+              let mask = telescope_mask ctx arity type_ in
+              match boolean_selector ctx ~arity tree with
+              | Some (scrutinee, on_false, on_true) ->
+                  Selector { arity; mask; scrutinee; on_false; on_true }
+              | None -> Function_def { arity; mask })
           | Core.Function { tree = None; _ } ->
               refuse (full ^ " has no clauses to compile")
           | Core.Axiom -> (
@@ -749,7 +798,13 @@ and global ctx id args =
   match classify ctx id with
   | Type_like | Erased_def -> Erased
   | Foreign_def code -> apply_rest (Foreign code) args
-  | Function_def { arity; mask } ->
+  | Selector { arity; scrutinee; on_false; on_true; _ }
+    when List.length args >= arity ->
+      let nth index = (List.nth args index) () in
+      let condition = nth scrutinee in
+      let chosen = If (condition, nth on_true, nth on_false) in
+      apply_rest chosen (List.filteri (fun index _ -> index >= arity) args)
+  | Selector { arity; mask; _ } | Function_def { arity; mask } ->
       enqueue ctx id;
       if retained_count mask = 0 then
         saturate ctx ~arity ~mask args (fun _ -> Constant id)
@@ -964,7 +1019,7 @@ let rec lower_tree ctx scope env size next bound tree =
 
 let lower_definition ctx id =
   match classify ctx id with
-  | Function_def { arity; mask } -> (
+  | Function_def { arity; mask } | Selector { arity; mask; _ } -> (
       match definition ctx id with
       | _, Core.Function { tree = Some tree; _ } ->
           let parameters = Array.init arity (fun _ -> fresh ctx) in
@@ -1258,6 +1313,7 @@ let rec free (e : expr) =
   | Closure (_, args) ->
       free_list args
   | Apply (fn, args) -> Locals.union (free fn) (free_list args)
+  | If (c, t, f) -> free_list [ c; t; f ]
   | Lambda (bound, body) -> Locals.remove bound (free body)
   | Field (record, _) -> free record
   | Lazy_record (_, values) -> free_list (Array.to_list values)
@@ -1291,6 +1347,7 @@ let lift program =
       | Primitive (op, args) -> Primitive (op, List.map expr args)
       | Closure (id, args) -> Closure (id, List.map expr args)
       | Field (record, name) -> Field (expr record, name)
+      | If (c, t, f) -> If (expr c, expr t, expr f)
       | Lazy_record (names, values) -> Lazy_record (names, Array.map expr values)
       | Lambda (bound, body) ->
           let body = expr body in
@@ -1384,10 +1441,10 @@ let lower ?roots ?(foreign = no_foreign) checked ~module_name =
           (* A function whose arguments are all erased runs when the
              module is imported, so one that only refutes an absurd
              argument, such as [⊥-elim], is not exported. *)
-          | Function_def { arity; mask }
+          | (Function_def { arity; mask } | Selector { arity; mask; _ })
             when arity > 0 && retained_count mask = 0 ->
               None
-          | Function_def { arity; mask } ->
+          | Function_def { arity; mask } | Selector { arity; mask; _ } ->
               enqueue ctx id;
               let type_, _ = definition ctx id in
               let ty, generic = export_type ctx ~arity ~mask type_ in
