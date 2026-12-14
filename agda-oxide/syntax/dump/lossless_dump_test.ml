@@ -279,6 +279,82 @@ updated = record (make x) { first = y }
       Snap.check ~file:".snap/structured_syntax.snap"
         ~path:"agda-oxide/syntax/dump/.snap/structured_syntax.snap"
         (concrete source));
+  it "should spell every source byte in the tree rows of the token dump"
+    (fun () ->
+      (* lossless_dump.agda proves section-reads-back and lex.agda proves
+         scan-lossless: the leaf rows, read back in order, are the source,
+         and their ranges tile it. *)
+      let hex c =
+        match c with
+        | '0' .. '9' -> Char.code c - 48
+        | 'a' .. 'f' -> Char.code c - 87
+        | _ -> Test.fail "bad hex digit"
+      in
+      let unquote row =
+        let quote = String.index row '"' in
+        let output = Buffer.create 16 in
+        let rec read i =
+          match row.[i] with
+          | '"' -> ()
+          | '\\' -> (
+              match row.[i + 1] with
+              | 'x' ->
+                  Buffer.add_char output
+                    (Char.chr ((hex row.[i + 2] * 16) + hex row.[i + 3]));
+                  read (i + 4)
+              | 'n' ->
+                  Buffer.add_char output '\n';
+                  read (i + 2)
+              | 'r' ->
+                  Buffer.add_char output '\r';
+                  read (i + 2)
+              | 't' ->
+                  Buffer.add_char output '\t';
+                  read (i + 2)
+              | c ->
+                  Buffer.add_char output c;
+                  read (i + 2))
+          | c ->
+              Buffer.add_char output c;
+              read (i + 1)
+        in
+        read (quote + 1);
+        (String.sub row 0 quote, Buffer.contents output)
+      in
+      let range label =
+        match String.split_on_char ' ' (String.trim label) with
+        | [ _; span ] -> (
+            match String.split_on_char '.' span with
+            | [ first; _; stop ] -> (int_of_string first, int_of_string stop)
+            | _ -> Test.fail "bad range")
+        | _ -> Test.fail "bad row label"
+      in
+      let random = Random.State.make [| 0x6475_6d70 |] in
+      for _ = 1 to 500 do
+        let text =
+          String.init (Random.State.int random 64) (fun _ ->
+              Char.chr (Random.State.int random 256))
+        in
+        let rows =
+          Lossless_dump.render_tokens (scan text)
+          |> String.split_on_char '\n'
+          |> List.filter (fun row ->
+                 String.length row > 4 && String.sub row 0 4 = "    ")
+        in
+        let position = ref 0 in
+        let spelled = Buffer.create (String.length text) in
+        List.iter
+          (fun row ->
+            let label, bytes = unquote row in
+            let first, stop = range label in
+            assert_eq ~expected:!position first;
+            assert_eq ~expected:(String.length bytes) (stop - first);
+            Buffer.add_string spelled bytes;
+            position := stop)
+          rows;
+        assert_eq ~expected:(String.length text) !position;
+        equal_string ~expected:text (Buffer.contents spelled)
+      done);
   it "should snapshot original malformed bytes and lexical recovery" (fun () ->
       let tokens = scan "\239\187\191x = \255\000\t\r\n{- unfinished" in
       let dump = Lossless_dump.render_tokens tokens in

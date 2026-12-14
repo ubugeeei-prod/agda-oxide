@@ -59,5 +59,11 @@ a BOM is optional. Each source is scanned as `.lagda.md`, `.lagda.tex` and
 The existing case checks the same for `scan` on 2,000 random byte
 strings.
 
+A case in `lossless_dump_test.ml` renders the token dump of 500 random
+byte strings and decodes every leaf row. It checks that the rows' ranges
+tile the source and that their quoted bytes spell it, which joins
+`section-reads-back` of [`lossless_dump.agda`](../../agda-oxide/syntax/dump/lossless_dump.agda)
+to the tiling proved here.
+
 These are specification proofs about a model and executable conformance
 cases, not a refinement proof of the OCaml scanner.

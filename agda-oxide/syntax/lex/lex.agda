@@ -244,10 +244,10 @@ bytewise-lossless : ∀ bs → concat (spellings (bytewise bs) bs) ≡ bs
 bytewise-lossless = lossless (λ b → b) (λ s b → nothing)
 
 -- This model decides byte by byte from a state. The position-level model
--- below admits lookahead and UTF-8 widths. Neither models token kinds, keywords, line and column positions, UTF-8
--- decoding, diagnostics, or the token storage and budgets of the scanner,
--- and it does not show that the OxCaml lexer follows such a rule. It is not
--- a refinement proof.
+-- below admits lookahead and UTF-8 widths. Neither models token kinds,
+-- keywords, line and column positions, diagnostics, or the token storage
+-- and budgets of the scanner, and neither shows that the OxCaml lexer
+-- follows such a rule. It is not a refinement proof.
 
 ------------------------------------------------------------------------
 -- The cursor can count significant tokens from their kind flags. This count
