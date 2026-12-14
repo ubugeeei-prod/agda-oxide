@@ -1125,7 +1125,7 @@ let mentions e ctx slot value = Context.mentions e.core ctx slot value
 let arguments_of_spine spine =
   List.rev_map
     (function
-      | Core.EApp value -> value
+      | Core.EApp { Core.unforced = value } -> value
       | Core.EProj _ -> raise (Core.Internal "projection"))
     spine
 
@@ -1782,7 +1782,13 @@ let argument_value e ctx term =
 let path_type e value =
   match Core.force e.core value with
   | Core.VDef
-      (id, [ Core.EApp y; Core.EApp x; Core.EApp family; Core.EApp level ])
+      ( id,
+        [
+          Core.EApp { Core.unforced = y };
+          Core.EApp { Core.unforced = x };
+          Core.EApp { Core.unforced = family };
+          Core.EApp { Core.unforced = level };
+        ] )
     when builtin e "PATHP" = Some id ->
       Some (level, family, x, y)
   | _ -> None
@@ -2192,7 +2198,7 @@ let rec type_of e ctx value =
 
 and spine_type e type_ head = function
   | [] -> Some type_
-  | Core.EApp argument :: rest -> (
+  | Core.EApp { Core.unforced = argument } :: rest -> (
       match Core.force e.core type_ with
       | Core.VPi (_, _, closure) ->
           spine_type e

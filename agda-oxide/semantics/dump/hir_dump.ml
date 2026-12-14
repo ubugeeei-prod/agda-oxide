@@ -346,7 +346,7 @@ and eliminations out depth (spine : Core.spine) =
             (fun (elim : Core.elim) ->
               visit out depth;
               match elim with
-              | EApp argument -> value out (depth + 1) argument
+              | EApp { unforced = argument } -> value out (depth + 1) argument
               | EProj (index, id) -> projected out id index)
             spine)
 

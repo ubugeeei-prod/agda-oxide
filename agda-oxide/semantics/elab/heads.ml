@@ -1652,8 +1652,8 @@ let check_application ~check ~apply e ctx token term type_
           relation Core.Explicit level domain
       | Core.VFlex
           ( id,
-            Core.EApp (Core.VRigid (y, []))
-            :: Core.EApp (Core.VRigid (x, []))
+            Core.EApp { Core.unforced = Core.VRigid (y, []) }
+            :: Core.EApp { Core.unforced = Core.VRigid (x, []) }
             :: _ )
         when visibility = Core.Explicit
              && level = ctx.level + 2

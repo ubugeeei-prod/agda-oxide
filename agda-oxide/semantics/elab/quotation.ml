@@ -746,7 +746,7 @@ let reflect_normal_form e ctx kit value type_ =
   and supply level env type_ tree args =
     Core.tick core;
     match (tree, args) with
-    | Core.Bind next, Core.EApp x :: rest -> (
+    | Core.Bind next, Core.EApp { Core.unforced = x } :: rest -> (
         match Core.force core type_ with
         | Core.VPi (_, _, closure) ->
             supply level (x :: env) (Core.instantiate core closure x) next rest

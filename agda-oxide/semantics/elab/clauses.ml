@@ -652,7 +652,7 @@ let has_variable_index_transport e (p : Session.problem) variable data cases =
       Core.force e.Session.core (Context.slot_type p.Session.ctx variable) )
   with
   | ( Some { Core.record = false; Core.indices = 1; _ },
-      Core.VDef (_, Core.EApp index :: _) )
+      Core.VDef (_, Core.EApp { Core.unforced = index } :: _) )
     when Indices.datatype_sort_is e data (function
            | Core.VUniverse _ -> true
            | _ -> false) -> (
@@ -799,7 +799,8 @@ let index_refinements e (before : Session.ctx) split (after : Session.ctx) =
     Core.tick e.core;
     match Core.force e.core value with
     | Core.VLit (Core.Nat _ | Core.Wide_nat _) | Core.VRigid (_, []) -> true
-    | Core.VDef (id, [ Core.EApp inner ]) when id = successor ->
+    | Core.VDef (id, [ Core.EApp { Core.unforced = inner } ])
+      when id = successor ->
         structural inner
     | Core.VCon (id, args) -> (
         let constructor = Session.constructor_of e id in
@@ -989,7 +990,8 @@ let lazy_index e (p : Session.problem) slot =
         domain,
         _ ) -> (
       match Core.force e.core domain with
-      | Core.VDef (data, Core.EApp (Core.VRigid (index, [])) :: _)
+      | Core.VDef
+          (data, Core.EApp { Core.unforced = Core.VRigid (index, []) } :: _)
         when index = slot -> (
           match Session.datatype_of e data with
           | Some { Core.indices = 1; _ } -> (
@@ -1531,7 +1533,9 @@ and check_boundaries e (p : Session.problem) ctx token term =
     match (e.Session.point_split, value) with
     | ( Some { Session.owner_id; data_id; arity = 1; points },
         Core.VBlocked
-          (id, [ Core.EApp (Core.VCon (constructor, [ field ])) ], blocker) )
+          ( id,
+            [ Core.EApp { Core.unforced = Core.VCon (constructor, [ field ]) } ],
+            blocker ) )
       when id = owner_id && id = p.Session.owner
            && blocker = Core.undefined id
            && e.core.operand_capture = None

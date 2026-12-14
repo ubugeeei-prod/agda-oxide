@@ -720,11 +720,14 @@ let non_rigid_argument e goal =
     | _ -> false
   and elims spine =
     List.exists
-      (function Core.EApp value -> within value | Core.EProj _ -> false)
+      (function
+        | Core.EApp { Core.unforced = value } -> within value
+        | Core.EProj _ -> false)
       spine
   and arguments type_ spine =
     match (spine, Core.force e.core type_) with
-    | Core.EApp value :: rest, Core.VPi (_, domain, closure) ->
+    | Core.EApp { Core.unforced = value } :: rest, Core.VPi (_, domain, closure)
+      ->
         let level =
           match Core.force e.core domain with
           | Core.VDef (id, []) -> id = Core.level_type

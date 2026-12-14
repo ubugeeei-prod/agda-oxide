@@ -208,8 +208,13 @@ and vsort =
   | VSize_universe
 
 and spine = elim list
-and elim = EApp of value | EProj of int * int
+and elim = EApp of operand | EProj of int * int
 and closure = { env : value list; body : term }
+
+(* The argument of an application elimination. Today it always holds a
+   value. Every read is spelled [unforced], so a later representation that
+   defers the value can find each read. Decision 1353 records the plan. *)
+and operand = { unforced : value } [@@unboxed]
 
 type tree =
   | Body of term
@@ -1384,7 +1389,8 @@ let rec lookup env index =
         | [] -> raise (Internal "unbound variable"))
   | [] -> raise (Internal "unbound variable")
 
-let spine_of arguments = List.rev_map (fun value -> EApp value) arguments
+let spine_of arguments =
+  List.rev_map (fun value -> EApp { unforced = value }) arguments
 
 let constructor_info st id =
   match st.globals.(id).definition with

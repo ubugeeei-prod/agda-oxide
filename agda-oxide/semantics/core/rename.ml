@@ -64,7 +64,7 @@ let frozen_key meta = min_int + meta
    Recognize only raw variables; every other spine keeps the general path. *)
 let[@zero_alloc strict] rec full_context size = function
   | [] -> size = 0
-  | Term.EApp (Term.VRigid (variable, [])) :: rest
+  | Term.EApp { Term.unforced = Term.VRigid (variable, []) } :: rest
     when size > 0 && variable = size - 1 ->
       full_context (size - 1) rest
   | _ -> false
@@ -74,7 +74,7 @@ let[@zero_alloc strict] rec full_context size = function
 let rec invert_spine st spine = exclave_
   match spine with
   | [] -> Some (0, [])
-  | Term.EApp argument :: rest -> (
+  | Term.EApp { Term.unforced = argument } :: rest -> (
       match invert_spine st rest with
       | None -> None
       | Some (domain, map) -> (
@@ -224,7 +224,7 @@ let max_dense_width = 4096
    anything that needs reduction or uses a projected key takes the slow path. *)
 let[@zero_alloc strict] rec dense_width level width = function
   | [] -> if width >= min_dense_width && level <= 4 * width then width else 0
-  | Term.EApp (Term.VRigid (variable, [])) :: rest
+  | Term.EApp { Term.unforced = Term.VRigid (variable, []) } :: rest
     when width < max_dense_width && variable >= 0 && variable < level ->
       dense_width level (width + 1) rest
   | _ -> 0
@@ -235,7 +235,7 @@ external make_positions : int -> int -> int array @ local @@ portable
 let[@zero_alloc] rec fill_positions (positions : int array @ local) slot =
   function
   | [] -> ()
-  | Term.EApp (Term.VRigid (variable, [])) :: rest ->
+  | Term.EApp { Term.unforced = Term.VRigid (variable, []) } :: rest ->
       positions.(variable) <-
         (if positions.(variable) = absent then slot else repeated);
       fill_positions positions (slot - 1) rest
@@ -548,7 +548,7 @@ and flexible st meta domain codomain (inverse @ local) head spine =
 and rename_spine st meta domain codomain (inverse @ local) head spine =
   match spine with
   | [] -> head
-  | Term.EApp argument :: rest ->
+  | Term.EApp { Term.unforced = argument } :: rest ->
       let fn = rename_spine st meta domain codomain inverse head rest in
       Term.App (fn, rename_with st meta domain codomain inverse argument)
   | Term.EProj (field, projection) :: rest ->

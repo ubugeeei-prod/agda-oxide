@@ -110,7 +110,9 @@ let solution_erasure ~index e ctx position expected solution =
         check_spine ctx ~position
           (Core.VCon (id, []))
           type_
-          (List.rev_map (fun field -> Core.EApp field) fields)
+          (List.rev_map
+             (fun field -> Core.EApp { Core.unforced = field })
+             fields)
     | Core.VRigid (level, spine) ->
         let type_ =
           if level >= 0 && level < ctx.Context.level then (
@@ -174,7 +176,7 @@ let solution_erasure ~index e ctx position expected solution =
     Core.restore_depth core (Core.depth core - 1)
   and check_spine ctx ~position head type_ = function
     | [] -> ()
-    | Core.EApp argument :: rest -> (
+    | Core.EApp { Core.unforced = argument } :: rest -> (
         Core.tick core;
         match Option.map (Core.force core) type_ with
         | Some (Core.VPi (binder, domain, codomain)) ->
@@ -1044,7 +1046,7 @@ let refine_to_function ?(guard = false) e ctx token binder type_ =
       let arguments level =
         List.rev_map
           (function
-            | Core.EApp value -> Core.quote core level value
+            | Core.EApp { Core.unforced = value } -> Core.quote core level value
             | Core.EProj _ ->
                 raise (Core.Internal "projection in a metavariable spine"))
           spine
@@ -1060,7 +1062,7 @@ let refine_to_function ?(guard = false) e ctx token binder type_ =
       let pattern =
         let rec distinct seen = function
           | [] -> true
-          | Core.EApp value :: rest -> (
+          | Core.EApp { Core.unforced = value } :: rest -> (
               match Core.force core value with
               | Core.VRigid (level, []) when not (List.mem level seen) ->
                   distinct (level :: seen) rest

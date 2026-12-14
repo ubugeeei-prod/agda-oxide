@@ -16,7 +16,11 @@ let pattern ?(permuted = false) width =
     List.init width (fun variable -> Core.VRigid (variable, []))
   in
   let arguments = if permuted then List.rev arguments else arguments in
-  let spine = List.rev_map (fun argument -> Core.EApp argument) arguments in
+  let spine =
+    List.rev_map
+      (fun argument -> Core.EApp { Core.unforced = argument })
+      arguments
+  in
   let body =
     List.init width Fun.id
     |> List.fold_left

@@ -193,7 +193,9 @@ let () =
         Core.eval st [ variable ]
           (Core.Pi (Core.explicit "_", Core.Var 0, Core.Var 1))
       in
-      Core.equate st 1 (Core.VFlex (meta, [ Core.EApp variable ])) target;
+      Core.equate st 1
+        (Core.VFlex (meta, [ Core.EApp { Core.unforced = variable } ]))
+        target;
       require (Core.meta_solved st meta) "pattern equation was not solved";
       require
         (Core.quote st 0 (Core.eval st [] (Core.Meta meta))
@@ -228,7 +230,9 @@ let () =
       let st = Core.create () in
       let meta = Core.fresh_meta st in
       (* ?m Set =?= Set is not a pattern: both λ _. Set and λ x. x solve it. *)
-      Core.equate st 0 (Core.VFlex (meta, [ Core.EApp set_value ])) set_value;
+      Core.equate st 0
+        (Core.VFlex (meta, [ Core.EApp { Core.unforced = set_value } ]))
+        set_value;
       require
         (not (Core.meta_solved st meta))
         "a non-pattern equation was guessed";
@@ -272,7 +276,7 @@ let () =
         (not (Core.convertible st 2 a (suc a)))
         "a level equals its successor";
       let meta = Core.fresh_meta st in
-      let applied = Core.VFlex (meta, [ Core.EApp a ]) in
+      let applied = Core.VFlex (meta, [ Core.EApp { Core.unforced = a } ]) in
       Core.equate st 2 (suc applied) (suc (suc a));
       require
         (Core.convertible st 2 applied (suc a))

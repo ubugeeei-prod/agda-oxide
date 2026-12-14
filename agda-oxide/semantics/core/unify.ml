@@ -22,7 +22,7 @@ type argument_heads =
 let rec argument_heads st (heads @ local) arity pattern spine @ local =
   match spine with
   | [] -> exclave_ Variables (arity, heads, pattern)
-  | Term.EApp argument :: rest -> (
+  | Term.EApp { Term.unforced = argument } :: rest -> (
       Term.tick st;
       match Eval.force st argument with
       | Term.VRigid (variable, eliminations) ->
@@ -923,11 +923,11 @@ let trial ~commit st run =
 
 let applied_type st entry spine =
   let consume type_ = function
-    | Term.EApp argument -> (
+    | Term.EApp { Term.unforced = argument } -> (
         Term.tick st;
         match Eval.force st type_ with
         | Term.VPi (_, _, closure) -> Eval.instantiate st closure argument
-        | Term.VDef (id, [ _; _; Term.EApp family; _ ])
+        | Term.VDef (id, [ _; _; Term.EApp { Term.unforced = family }; _ ])
           when id = st.Term.faces.path ->
             Eval.apply st family argument
         | _ -> raise Term.Mismatch)
@@ -970,12 +970,19 @@ let force_record st value =
                    has consumed the eliminator. Recover the declared
                    boundary, never eta-expand a record without eta. *)
                 match spine with
-                | Term.EApp (Term.VDef (i, [])) :: prefix
+                | Term.EApp { Term.unforced = Term.VDef (i, []) } :: prefix
                   when i >= 0
                        && (i = st.faces.endpoints.zero
                           || i = st.faces.endpoints.one) -> (
                     match applied_type st (Term.global st id) prefix with
-                    | Term.VDef (p, [ Term.EApp r; Term.EApp l; _; _ ])
+                    | Term.VDef
+                        ( p,
+                          [
+                            Term.EApp { Term.unforced = r };
+                            Term.EApp { Term.unforced = l };
+                            _;
+                            _;
+                          ] )
                       when p = st.faces.path ->
                         Eval.force st
                           (if i = st.faces.endpoints.zero then l else r)
@@ -999,14 +1006,20 @@ let cancel_offsets st left right =
   | ( Term.VDef
         ( f,
           [
-            Term.EApp (Term.VRigid _ as x);
-            Term.EApp (Term.VLit ((Term.Nat _ | Term.Wide_nat _) as a));
+            Term.EApp { Term.unforced = Term.VRigid _ as x };
+            Term.EApp
+              {
+                Term.unforced = Term.VLit ((Term.Nat _ | Term.Wide_nat _) as a);
+              };
           ] ),
       Term.VDef
         ( g,
           [
-            Term.EApp (Term.VRigid _ as y);
-            Term.EApp (Term.VLit ((Term.Nat _ | Term.Wide_nat _) as b));
+            Term.EApp { Term.unforced = Term.VRigid _ as y };
+            Term.EApp
+              {
+                Term.unforced = Term.VLit ((Term.Nat _ | Term.Wide_nat _) as b);
+              };
           ] ) )
     when f = g && Eval.left_addition st f ->
       if not (Term.equal_literals a b) then raise Term.Mismatch;
@@ -1019,8 +1032,8 @@ let literal_predecessor st number argument =
   | Term.VDef
       ( id,
         [
-          Term.EApp (Term.VRigid _);
-          Term.EApp (Term.VLit (Term.Nat _ | Term.Wide_nat _));
+          Term.EApp { Term.unforced = Term.VRigid _ };
+          Term.EApp { Term.unforced = Term.VLit (Term.Nat _ | Term.Wide_nat _) };
         ] )
     when Eval.left_addition st id ->
       raise Term.Mismatch
@@ -1076,32 +1089,39 @@ let face_branch st names level map value =
       match (st.globals.(id).Term.definition, spine) with
       | ( Term.Primitive Term.Path_apply,
           [
-            Term.EApp (Term.VRigid (variable, []));
+            Term.EApp { Term.unforced = Term.VRigid (variable, []) };
             Term.EApp _;
-            Term.EApp right;
-            Term.EApp left;
+            Term.EApp { Term.unforced = right };
+            Term.EApp { Term.unforced = left };
             Term.EApp _;
             Term.EApp _;
           ] ) ->
           select variable left right
       | ( Term.Primitive (Term.Partial_union _),
           [
-            Term.EApp right;
-            Term.EApp left;
+            Term.EApp { Term.unforced = right };
+            Term.EApp { Term.unforced = left };
             Term.EApp _;
             Term.EApp _;
-            Term.EApp (Term.VRigid (variable, []));
+            Term.EApp { Term.unforced = Term.VRigid (variable, []) };
             Term.EApp _;
           ] ) ->
           select variable right left
       | ( Term.Primitive (Term.Partial_union _),
           [
-            Term.EApp right;
-            Term.EApp left;
+            Term.EApp { Term.unforced = right };
+            Term.EApp { Term.unforced = left };
             Term.EApp _;
             Term.EApp _;
             Term.EApp
-              (Term.VDef (neg, [ Term.EApp (Term.VRigid (variable, [])) ]));
+              {
+                Term.unforced =
+                  Term.VDef
+                    ( neg,
+                      [
+                        Term.EApp { Term.unforced = Term.VRigid (variable, []) };
+                      ] );
+              };
             Term.EApp _;
           ] )
         when neg >= 0 && neg < st.global_count
@@ -1231,9 +1251,9 @@ let restrict_face_operand st ~nested names level map value =
             if depth <= 0 then raise Full;
             let r =
               match e with
-              | Term.EApp x ->
+              | Term.EApp { Term.unforced = x } ->
                   let y = visit depth x in
-                  if x == y then e else Term.EApp y
+                  if x == y then e else Term.EApp { Term.unforced = y }
               | Term.EProj _ ->
                   step ();
                   e
@@ -1693,7 +1713,8 @@ let matching_captures st budget (left : Term.closure) (right : Term.closure) =
     xs == ys
     ||
     match (xs, ys) with
-    | Term.EApp x :: xs, Term.EApp y :: ys ->
+    | ( Term.EApp { Term.unforced = x } :: xs,
+        Term.EApp { Term.unforced = y } :: ys ) ->
         step () && same depth x y && spine depth xs ys
     | Term.EProj (i, j) :: xs, Term.EProj (k, l) :: ys ->
         i = k && j = l && step () && spine depth xs ys
@@ -2015,7 +2036,8 @@ let blocked_read st left right =
     if remaining = 0 then false
     else
       match (left, right) with
-      | Term.EApp x :: xs, Term.EApp y :: ys ->
+      | ( Term.EApp { Term.unforced = x } :: xs,
+          Term.EApp { Term.unforced = y } :: ys ) ->
           Term.tick st;
           different x y || different y x || check (remaining - 1) xs ys
       | _ -> false
@@ -2101,11 +2123,13 @@ let same_projected_relation st (l : Term.closure) (r : Term.closure) =
 let rec same_rigid_parameters remaining left right =
   match (left, right) with
   | [], [] -> true
-  | Term.EApp (Term.VRigid (i, [])) :: xs, Term.EApp (Term.VRigid (j, [])) :: ys
+  | ( Term.EApp { Term.unforced = Term.VRigid (i, []) } :: xs,
+      Term.EApp { Term.unforced = Term.VRigid (j, []) } :: ys )
     when remaining > 0 && i = j ->
       same_rigid_parameters (remaining - 1) xs ys
-  | ( Term.EApp (Term.VRigid (i, [ Term.EProj (a, p) ])) :: xs,
-      Term.EApp (Term.VRigid (j, [ Term.EProj (b, q) ])) :: ys )
+  | ( Term.EApp { Term.unforced = Term.VRigid (i, [ Term.EProj (a, p) ]) } :: xs,
+      Term.EApp { Term.unforced = Term.VRigid (j, [ Term.EProj (b, q) ]) } :: ys
+    )
     when remaining > 0 && i = j && a = b && p = q ->
       same_rigid_parameters (remaining - 1) xs ys
   | _ -> false
@@ -2113,8 +2137,8 @@ let rec same_rigid_parameters remaining left right =
 let projected_family st (mode @ local) left right =
   match (mode, left, right) with
   | ( Inspect _,
-      Term.EApp (Term.VLam (_, l)) :: xs,
-      Term.EApp (Term.VLam (_, r)) :: ys ) ->
+      Term.EApp { Term.unforced = Term.VLam (_, l) } :: xs,
+      Term.EApp { Term.unforced = Term.VLam (_, r) } :: ys ) ->
       same_projected_relation st l r && same_rigid_parameters 8 xs ys
   | _ -> false
 
@@ -2216,11 +2240,11 @@ and unify st (mode @ local) level left right =
            && (not (Eval.rewriting_active st))
            && (match blocked with
               | [
-               Term.EApp (Term.VRigid (i, []));
-               Term.EApp path;
+               Term.EApp { Term.unforced = Term.VRigid (i, []) };
+               Term.EApp { Term.unforced = path };
                _;
                _;
-               Term.EApp family;
+               Term.EApp { Term.unforced = family };
                _;
               ]
                 when i = level - 1 -> (
@@ -2343,12 +2367,14 @@ and unify st (mode @ local) level left right =
              instantiations replace z with matchable constructors. *)
           let restrict meta spine prefix other =
             match spine with
-            | Term.EApp arg :: rest
+            | Term.EApp { Term.unforced = arg } :: rest
               when (not st.metas.(meta).Term.kept)
                    && not st.metas.(meta).Term.frozen -> (
                 match Eval.force st arg with
                 | Term.VBlocked
-                    (fn, Term.EApp (Term.VRigid (z, [])) :: args, blocker)
+                    ( fn,
+                      Term.EApp { Term.unforced = Term.VRigid (z, []) } :: args,
+                      blocker )
                   when blocker = Term.rigid && clause_neutral st fn
                        && (not (Eval.rewriting_active st))
                        && z < max_polarity_arguments
@@ -2509,10 +2535,11 @@ and unify st (mode @ local) level left right =
             && (invert_successor_sum st level id spine other
                || use_injectivity st level id spine blocker other))
         then postpone st mode level left right
-    | ( Term.VBlocked (fn, Term.EApp arg :: prefix, blocker),
-        Term.VDef (comp, (Term.EApp base :: _ as result)) )
-    | ( Term.VDef (comp, (Term.EApp base :: _ as result)),
-        Term.VBlocked (fn, Term.EApp arg :: prefix, blocker) )
+    | ( Term.VBlocked (fn, Term.EApp { Term.unforced = arg } :: prefix, blocker),
+        Term.VDef (comp, (Term.EApp { Term.unforced = base } :: _ as result)) )
+    | ( Term.VDef (comp, (Term.EApp { Term.unforced = base } :: _ as result)),
+        Term.VBlocked (fn, Term.EApp { Term.unforced = arg } :: prefix, blocker)
+      )
       when blocker = Term.rigid && st.faces.path >= 0
            && (match (Term.global st comp).Term.definition with
               | Term.Primitive (Term.Kan (Term.Homogeneous_composition, _)) ->
@@ -2589,13 +2616,13 @@ and unify st (mode @ local) level left right =
               (* The first six arguments are exactly the Glue type. Only
                  the section lives on its face. Check the image everywhere. *)
               match (left_spine, right_spine) with
-              | ( Term.EApp image
-                  :: Term.EApp side
+              | ( Term.EApp { Term.unforced = image }
+                  :: Term.EApp { Term.unforced = side }
                   :: (Term.EApp _ :: Term.EApp _
-                      :: Term.EApp face
+                      :: Term.EApp { Term.unforced = face }
                       :: [ _; _; _ ] as prefix),
-                  Term.EApp other
-                  :: Term.EApp side'
+                  Term.EApp { Term.unforced = other }
+                  :: Term.EApp { Term.unforced = side' }
                   :: ([ _; _; _; _; _; _ ] as prefix') ) ->
                   unify_glue st mode level names.Term.endpoints prefix prefix';
                   let flexible value =
@@ -2615,8 +2642,10 @@ and unify st (mode @ local) level left right =
               | _ -> unify_spine st mode level left_spine right_spine)
           | Term.Primitive (Term.Kan (Term.Unglue _, names)) -> (
               match (left_spine, right_spine) with
-              | ( Term.EApp x :: ([ _; _; _; _; _; _ ] as prefix),
-                  Term.EApp y :: ([ _; _; _; _; _; _ ] as prefix') ) ->
+              | ( Term.EApp { Term.unforced = x }
+                  :: ([ _; _; _; _; _; _ ] as prefix),
+                  Term.EApp { Term.unforced = y }
+                  :: ([ _; _; _; _; _; _ ] as prefix') ) ->
                   unify_glue st mode level names.Term.endpoints prefix prefix';
                   unify st mode level x y
               | _ -> unify_spine st mode level left_spine right_spine)
@@ -2641,7 +2670,7 @@ and unify st (mode @ local) level left right =
            is checked at the two faces. *)
         let at_neutral fn args neutral applied =
           match Eval.force st applied with
-          | Term.VBlocked (op, Term.EApp point :: _, _)
+          | Term.VBlocked (op, Term.EApp { Term.unforced = point } :: _, _)
             when op = st.faces.path_elim && can_solve mode
                  &&
                  match Eval.interval_view st (Eval.force st point) with
@@ -2650,8 +2679,12 @@ and unify st (mode @ local) level left right =
               match applied_type st (Term.global st fn) args with
               | Term.VDef
                   ( p,
-                    [ Term.EApp y; Term.EApp x; Term.EApp family; Term.EApp l ]
-                  )
+                    [
+                      Term.EApp { Term.unforced = y };
+                      Term.EApp { Term.unforced = x };
+                      Term.EApp { Term.unforced = family };
+                      Term.EApp { Term.unforced = l };
+                    ] )
                 when p = st.faces.path ->
                   Eval.apply_global st op [ l; family; x; y; neutral; fresh ]
               | _ -> Eval.apply st neutral fresh)
@@ -2760,16 +2793,16 @@ and unify_transport st (mode @ local) level projections left right =
   | Term.EProj (i, _) :: ls, Term.EProj (j, _) :: rs when i = j ->
       unify_transport st mode level (projections + 1) ls rs
   | ( [
-        Term.EApp base;
-        Term.EApp face;
-        Term.EApp (Term.VLam (x, l) as family);
-        Term.EApp u;
+        Term.EApp { Term.unforced = base };
+        Term.EApp { Term.unforced = face };
+        Term.EApp { Term.unforced = Term.VLam (x, l) as family };
+        Term.EApp { Term.unforced = u };
       ],
       [
-        Term.EApp base';
-        Term.EApp face';
-        Term.EApp (Term.VLam (y, r) as family');
-        Term.EApp u';
+        Term.EApp { Term.unforced = base' };
+        Term.EApp { Term.unforced = face' };
+        Term.EApp { Term.unforced = Term.VLam (y, r) as family' };
+        Term.EApp { Term.unforced = u' };
       ] ) ->
       unify st mode level u u';
       if
@@ -2910,25 +2943,26 @@ and map_sides st map sides =
    a closed type when the same map is used on both sides. *)
 and same_split_images st (mode @ local) level fn left right =
   match (left, right) with
-  | Term.EApp arg :: prefix, Term.EApp arg' :: args -> (
+  | ( Term.EApp { Term.unforced = arg } :: prefix,
+      Term.EApp { Term.unforced = arg' } :: args ) -> (
       match (Eval.force st arg, Eval.force st arg') with
       | ( Term.VDef
             ( op,
               [
-                Term.EApp base;
-                Term.EApp sides;
-                Term.EApp face;
-                Term.EApp ty;
-                Term.EApp l;
+                Term.EApp { Term.unforced = base };
+                Term.EApp { Term.unforced = sides };
+                Term.EApp { Term.unforced = face };
+                Term.EApp { Term.unforced = ty };
+                Term.EApp { Term.unforced = l };
               ] ),
           Term.VDef
             ( op',
               [
-                Term.EApp other;
-                Term.EApp walls;
-                Term.EApp extent;
-                Term.EApp carrier;
-                Term.EApp u;
+                Term.EApp { Term.unforced = other };
+                Term.EApp { Term.unforced = walls };
+                Term.EApp { Term.unforced = extent };
+                Term.EApp { Term.unforced = carrier };
+                Term.EApp { Term.unforced = u };
               ] ) )
         when op = op' && st.Term.faces.hcomp = op && st.operand_capture = None
              && not (Eval.rewriting_active st) -> (
@@ -2985,10 +3019,10 @@ and compare_split_comp st (mode @ local) level fn prefix arg comp transport
     | Term.VDef
         ( op,
           [
-            Term.EApp base;
-            Term.EApp sides;
-            Term.EApp face;
-            Term.EApp (Term.VDef (source, _));
+            Term.EApp { Term.unforced = base };
+            Term.EApp { Term.unforced = sides };
+            Term.EApp { Term.unforced = face };
+            Term.EApp { Term.unforced = Term.VDef (source, _) };
             _;
           ] )
       when op = comp ->
@@ -3029,11 +3063,11 @@ and compare_split_comp st (mode @ local) level fn prefix arg comp transport
   with
   | Term.VDef (id, rhs) when id = comp -> (
       match (result, rhs) with
-      | ( Term.EApp base
-          :: Term.EApp sides
-          :: (Term.EApp face :: [ _; _ ] as prefix),
-          Term.EApp other
-          :: Term.EApp sides'
+      | ( Term.EApp { Term.unforced = base }
+          :: Term.EApp { Term.unforced = sides }
+          :: (Term.EApp { Term.unforced = face } :: [ _; _ ] as prefix),
+          Term.EApp { Term.unforced = other }
+          :: Term.EApp { Term.unforced = sides' }
           :: (Term.EApp _ :: [ _; _ ] as prefix') ) ->
           unify_spine st mode level prefix prefix';
           unify_composition_system st mode level names.Term.endpoints face sides
@@ -3050,12 +3084,15 @@ and compare_split_comp st (mode @ local) level fn prefix arg comp transport
    surrounding environment at every face. *)
 and unify_composition st (mode @ local) level names left right =
   match (left, right) with
-  | ( Term.EApp base
-      :: Term.EApp sides
-      :: (Term.EApp face :: [ Term.EApp (Term.VDef (id, [])); _ ] as prefix),
-      Term.EApp other
-      :: Term.EApp sides'
-      :: (Term.EApp _ :: [ Term.EApp (Term.VDef (id', [])); _ ] as prefix') )
+  | ( Term.EApp { Term.unforced = base }
+      :: Term.EApp { Term.unforced = sides }
+      :: (Term.EApp { Term.unforced = face }
+          :: [ Term.EApp { Term.unforced = Term.VDef (id, []) }; _ ] as prefix),
+      Term.EApp { Term.unforced = other }
+      :: Term.EApp { Term.unforced = sides' }
+      :: (Term.EApp _
+          :: [ Term.EApp { Term.unforced = Term.VDef (id', []) }; _ ] as prefix')
+    )
     when id = id'
          &&
          match (Term.global st id).Term.definition with
@@ -3065,12 +3102,14 @@ and unify_composition st (mode @ local) level names left right =
          | _ -> false ->
       unify_spine st mode level prefix prefix';
       unify_composition_system st mode level names face sides sides' base other
-  | ( Term.EApp base
-      :: Term.EApp sides
-      :: (Term.EApp face :: [ Term.EApp (Term.VDef (id, _)); _ ] as prefix),
-      Term.EApp other
-      :: Term.EApp sides'
-      :: (Term.EApp _ :: [ Term.EApp (Term.VDef (id', _)); _ ] as prefix') )
+  | ( Term.EApp { Term.unforced = base }
+      :: Term.EApp { Term.unforced = sides }
+      :: (Term.EApp { Term.unforced = face }
+          :: [ Term.EApp { Term.unforced = Term.VDef (id, _) }; _ ] as prefix),
+      Term.EApp { Term.unforced = other }
+      :: Term.EApp { Term.unforced = sides' }
+      :: (Term.EApp _ :: [ Term.EApp { Term.unforced = Term.VDef (id', _) }; _ ]
+          as prefix') )
     when id = st.Term.faces.path && id' = id ->
       unify_spine st mode level prefix prefix';
       unify_composition_system st mode level names face sides sides' base other
@@ -3097,11 +3136,11 @@ and unify_composition_system st (mode @ local) level names face sides sides'
    when the system itself is stuck at a generic point. *)
 and unify_glue st (mode @ local) level names left right =
   match (left, right) with
-  | ( Term.EApp equiv
-      :: Term.EApp side
-      :: (Term.EApp face :: [ _; _; _ ] as prefix),
-      Term.EApp equiv'
-      :: Term.EApp side'
+  | ( Term.EApp { Term.unforced = equiv }
+      :: Term.EApp { Term.unforced = side }
+      :: (Term.EApp { Term.unforced = face } :: [ _; _; _ ] as prefix),
+      Term.EApp { Term.unforced = equiv' }
+      :: Term.EApp { Term.unforced = side' }
       :: (Term.EApp _ :: [ _; _; _ ] as prefix') ) -> (
       unify_spine st mode level prefix prefix';
       (* A missing partial argument can be inferred as a whole. Applying
@@ -3147,14 +3186,15 @@ and unify_glue st (mode @ local) level names left right =
    the given side agrees with that element on the whole extent. *)
 and glue_eta st (mode @ local) level id spine other =
   match spine with
-  | Term.EApp image
-    :: Term.EApp side
-    :: (Term.EApp _ :: Term.EApp _ :: Term.EApp face :: [ _; _; _ ] as prefix)
-    -> (
+  | Term.EApp { Term.unforced = image }
+    :: Term.EApp { Term.unforced = side }
+    :: (Term.EApp _ :: Term.EApp _
+        :: Term.EApp { Term.unforced = face }
+        :: [ _; _; _ ] as prefix) -> (
       match (Term.global st id).Term.definition with
       | Term.Primitive (Term.Kan (Term.Glue _, names)) -> (
           match Eval.force st image with
-          | Term.VDef (head, Term.EApp element :: arguments)
+          | Term.VDef (head, Term.EApp { Term.unforced = element } :: arguments)
             when (match (Term.global st head).Term.definition with
                  | Term.Primitive (Term.Kan (Term.Unglue { glue; _ }, _)) ->
                      glue = id
@@ -3178,9 +3218,9 @@ and glue_eta st (mode @ local) level id spine other =
               | Term.VDef
                   ( transport,
                     [
-                      Term.EApp base;
-                      Term.EApp psi;
-                      Term.EApp family;
+                      Term.EApp { Term.unforced = base };
+                      Term.EApp { Term.unforced = psi };
+                      Term.EApp { Term.unforced = family };
                       Term.EApp _;
                     ] )
                 when (Term.global st transport).Term.definition
@@ -3223,12 +3263,12 @@ and compare_glue_transport st (mode @ local) level names transport composition
     | Term.VDef
         ( head,
           [
-            Term.EApp e;
-            Term.EApp t;
-            Term.EApp phi;
-            Term.EApp a;
-            Term.EApp lt;
-            Term.EApp la;
+            Term.EApp { Term.unforced = e };
+            Term.EApp { Term.unforced = t };
+            Term.EApp { Term.unforced = phi };
+            Term.EApp { Term.unforced = a };
+            Term.EApp { Term.unforced = lt };
+            Term.EApp { Term.unforced = la };
           ] ) -> (
         match (Term.global st head).Term.definition with
         | Term.Primitive (Term.Kan (Term.Glue_type kit, _)) ->
@@ -3249,7 +3289,9 @@ and compare_glue_transport st (mode @ local) level names transport composition
   in
   check (at true phi) boundary;
   let target =
-    List.map (fun v -> Term.EApp (at true v)) [ e; t; phi; a; lt; la ]
+    List.map
+      (fun v -> Term.EApp { Term.unforced = at true v })
+      [ e; t; phi; a; lt; la ]
   in
   unify_glue st Read level endpoints prefix target;
   let hcomp value =
@@ -3257,11 +3299,11 @@ and compare_glue_transport st (mode @ local) level names transport composition
     | Term.VDef
         ( id,
           [
-            Term.EApp x;
-            Term.EApp u;
-            Term.EApp face;
-            Term.EApp carrier;
-            Term.EApp l;
+            Term.EApp { Term.unforced = x };
+            Term.EApp { Term.unforced = u };
+            Term.EApp { Term.unforced = face };
+            Term.EApp { Term.unforced = carrier };
+            Term.EApp { Term.unforced = l };
           ] )
       when id = composition ->
         unify st mode level l (at true la);
@@ -3352,7 +3394,10 @@ and projected_line st x rhs =
     | _ -> false
   in
   match rhs with
-  | Term.VBlocked (fn, Term.EApp (Term.VRigid (k, []) as i) :: prefix, reason)
+  | Term.VBlocked
+      ( fn,
+        Term.EApp { Term.unforced = Term.VRigid (k, []) as i } :: prefix,
+        reason )
     when k = x && reason = Term.rigid && fn >= 0
          && st.Term.faces.path_elim >= 0
          && st.operand_capture = None
@@ -3365,8 +3410,9 @@ and projected_line st x rhs =
             ->
               Term.VDef
                 ( st.faces.path_elim,
-                  Term.EApp i :: Term.EApp (Term.VDef (fn, prefix)) :: boundary
-                )
+                  Term.EApp { Term.unforced = i }
+                  :: Term.EApp { Term.unforced = Term.VDef (fn, prefix) }
+                  :: boundary )
           | _ -> rhs
           | exception Term.Mismatch -> rhs)
       | _ -> rhs)
@@ -3403,7 +3449,7 @@ and path_pair st x = function
 
 and path_spine st x fresh seen = function
   | [] -> if seen then `Pairs else `Variables
-  | Term.EApp v :: rest -> (
+  | Term.EApp { Term.unforced = v } :: rest -> (
       match Eval.force st v with
       | Term.VRigid (k, []) when k < x -> path_spine st x fresh seen rest
       | v when fresh && path_pair st x v -> path_spine st x fresh true rest
@@ -3425,14 +3471,20 @@ and assign_path st level blocked rhs =
       right
   in
   let rec collect next points faces = function
-    | [ Term.EApp i; Term.EApp path; Term.EApp right; Term.EApp left; _; _ ]
-      -> (
+    | [
+        Term.EApp { Term.unforced = i };
+        Term.EApp { Term.unforced = path };
+        Term.EApp { Term.unforced = right };
+        Term.EApp { Term.unforced = left };
+        _;
+        _;
+      ] -> (
         Term.tick st;
         match Eval.force st i with
         (* Negation is its own inverse. Reflect the last coordinate
            of the candidate, check both endpoints and replay the
            original equation read-only before committing. *)
-        | Term.VDef (neg, [ Term.EApp inner ]) as reversed
+        | Term.VDef (neg, [ Term.EApp { Term.unforced = inner } ]) as reversed
           when points = [] && faces = [] && st.operand_capture = None
                && (not (Eval.rewriting_active st))
                &&
@@ -3445,7 +3497,7 @@ and assign_path st level blocked rhs =
               when x = next
                    && List.for_all
                         (function
-                          | Term.EApp v -> (
+                          | Term.EApp { Term.unforced = v } -> (
                               match Eval.force st v with
                               | Term.VRigid (k, []) -> k < x
                               | _ -> false)
@@ -3463,7 +3515,8 @@ and assign_path st level blocked rhs =
                     in
                     if
                       not
-                        (assign st level meta (Term.EApp point :: args)
+                        (assign st level meta
+                           (Term.EApp { Term.unforced = point } :: args)
                            candidate)
                     then raise Term.Mismatch;
                     check (path, left, right);
@@ -3486,7 +3539,10 @@ and assign_path st level blocked rhs =
                   | Term.VCon _ -> true
                   | Term.VRigid (k, ([] | [ Term.EProj _ ])) -> k < x
                   | Term.VDef (op, spine)
-                  | Term.VRigid (_, Term.EApp (Term.VDef (op, spine)) :: _)
+                  | Term.VRigid
+                      ( _,
+                        Term.EApp { Term.unforced = Term.VDef (op, spine) } :: _
+                      )
                     when op = st.faces.path_elim ->
                       (* A map applied to a path point, as in the fiber
                          family [λ i → Σ A (λ a → f a ≡ g (q i))].
@@ -3496,15 +3552,19 @@ and assign_path st level blocked rhs =
                         Term.tick st;
                         match spine with
                         | [
-                         Term.EApp (Term.VRigid (j, []));
-                         Term.EApp (Term.VRigid (k, _));
+                         Term.EApp { Term.unforced = Term.VRigid (j, []) };
+                         Term.EApp { Term.unforced = Term.VRigid (k, _) };
                          _;
                          _;
                          _;
                          _;
                         ] ->
                             j = x && k < x
-                        | Term.EApp (Term.VRigid (k, ([] | [ Term.EProj _ ])))
+                        | Term.EApp
+                            {
+                              Term.unforced =
+                                Term.VRigid (k, ([] | [ Term.EProj _ ]));
+                            }
                           :: rest
                           when k < x ->
                             at_point rest
@@ -3514,7 +3574,7 @@ and assign_path st level blocked rhs =
                       (match rhs with Term.VRigid (k, _) -> k < x | _ -> true)
                       && at_point spine
                   | _ -> false -> (
-            let points = Term.EApp point :: points in
+            let points = Term.EApp { Term.unforced = point } :: points in
             let faces = (path, left, right) :: faces in
             match Eval.force st path with
             | Term.VBlocked (id, args, _) when path_application st id ->
@@ -3561,14 +3621,21 @@ and assign_path st level blocked rhs =
   names.zero >= 0 && names.one >= 0
   &&
   match (blocked, rhs) with
-  | ( Term.EApp (Term.VRigid (a, []) as arg)
+  | ( Term.EApp { Term.unforced = Term.VRigid (a, []) as arg }
       :: ([
-            Term.EApp (Term.VRigid (i, []) as point); Term.EApp path; _; _; _; _;
+            Term.EApp { Term.unforced = Term.VRigid (i, []) as point };
+            Term.EApp { Term.unforced = path };
+            _;
+            _;
+            _;
+            _;
           ] as line),
       Term.VDef
         ( op,
-          Term.EApp (Term.VRigid (b, []))
-          :: ([ Term.EApp (Term.VRigid (j, [])); _; _; _; _; _ ] as other) ) )
+          Term.EApp { Term.unforced = Term.VRigid (b, []) }
+          :: ([
+                Term.EApp { Term.unforced = Term.VRigid (j, []) }; _; _; _; _; _;
+              ] as other) ) )
     when op = st.faces.path_elim && a = b
          && a = level - 1
          && i = j
@@ -3584,18 +3651,18 @@ and assign_path st level blocked rhs =
             rhs)
       = Fits
   | ( [
-        Term.EApp (Term.VRigid (i, []) as point);
-        Term.EApp path;
-        Term.EApp right;
-        Term.EApp left;
+        Term.EApp { Term.unforced = Term.VRigid (i, []) as point };
+        Term.EApp { Term.unforced = path };
+        Term.EApp { Term.unforced = right };
+        Term.EApp { Term.unforced = left };
         _;
         _;
       ],
       Term.VDef
         ( op,
           [
-            Term.EApp (Term.VRigid (j, []));
-            Term.EApp (Term.VBlocked (_, _, blocker));
+            Term.EApp { Term.unforced = Term.VRigid (j, []) };
+            Term.EApp { Term.unforced = Term.VBlocked (_, _, blocker) };
             _;
             _;
             _;
@@ -3609,15 +3676,23 @@ and assign_path st level blocked rhs =
          variables in application order. The intact path eliminator
          computes both endpoints when checking the candidate. *)
       match Eval.force st path with
-      | Term.VFlex (meta, (Term.EApp (Term.VRigid (x, [])) :: rest as args))
+      | Term.VFlex
+          ( meta,
+            (Term.EApp { Term.unforced = Term.VRigid (x, []) } :: rest as args)
+          )
         when x = level - 1
              && List.for_all
                   (function
-                    | Term.EApp (Term.VRigid (k, [])) -> k < i | _ -> false)
+                    | Term.EApp { Term.unforced = Term.VRigid (k, []) } -> k < i
+                    | _ -> false)
                   rest ->
           trial ~commit:true st (fun () ->
-              if not (assign st level meta (Term.EApp point :: args) rhs) then
-                raise Term.Mismatch;
+              if
+                not
+                  (assign st level meta
+                     (Term.EApp { Term.unforced = point } :: args)
+                     rhs)
+              then raise Term.Mismatch;
               check (path, left, right);
               unify st Read level (Eval.apply st (Eval.force st path) point) rhs)
           = Fits
@@ -3634,10 +3709,12 @@ and recover_function_line st level pending left right =
     match (Eval.force st flex, Eval.force st named) with
     | ( Term.VBlocked
           ( elim,
-            (Term.EApp (Term.VRigid (i, [])) :: Term.EApp path :: boundary as
-             line),
+            (Term.EApp { Term.unforced = Term.VRigid (i, []) }
+             :: Term.EApp { Term.unforced = path }
+             :: boundary as line),
             _ ),
-        Term.VDef (fn, Term.EApp (Term.VRigid (j, [])) :: prefix) )
+        Term.VDef
+          (fn, Term.EApp { Term.unforced = Term.VRigid (j, []) } :: prefix) )
       when elim = st.Term.faces.path_elim
            && i = j
            && i = level - 1
@@ -3645,11 +3722,14 @@ and recover_function_line st level pending left right =
            && fn >= 0 && awaits_argument st fn -> (
         let observes a b =
           match (a, b) with
-          | ( Term.VBlocked (id, Term.EApp (Term.VRigid (x, [])) :: args, _),
+          | ( Term.VBlocked
+                ( id,
+                  Term.EApp { Term.unforced = Term.VRigid (x, []) } :: args,
+                  _ ),
               Term.VBlocked
                 ( _,
-                  Term.EApp (Term.VRigid (y, []))
-                  :: Term.EApp (Term.VRigid (k, []))
+                  Term.EApp { Term.unforced = Term.VRigid (y, []) }
+                  :: Term.EApp { Term.unforced = Term.VRigid (k, []) }
                   :: _,
                   reason ) ) ->
               id = elim && args == line && x = level && y = level && k = i
@@ -3673,7 +3753,7 @@ and recover_function_line st level pending left right =
                  (fun arg ->
                    Term.tick st;
                    match arg with
-                   | Term.EApp (Term.VRigid (k, [])) -> k < i
+                   | Term.EApp { Term.unforced = Term.VRigid (k, []) } -> k < i
                    | _ -> false)
                  args ->
             ignore
@@ -3700,8 +3780,8 @@ and recover_function_line st level pending left right =
 and path_unfold st spine =
   match List.rev spine with
   | Term.EApp _ :: Term.EApp _ :: Term.EApp _ :: Term.EApp _
-    :: Term.EApp path
-    :: Term.EApp point
+    :: Term.EApp { Term.unforced = path }
+    :: Term.EApp { Term.unforced = point }
     :: rest ->
       List.fold_left (Eval.apply_elim st) (Eval.apply st path point) rest
   | _ -> raise Term.Mismatch
@@ -3731,8 +3811,8 @@ and unify_constructor_path st (mode @ local) level id spine constructor =
       match Eval.force st (Eval.apply st (Term.VDef (id, spine)) fresh) with
       | Term.VDef
           ( head,
-            Term.EApp (Term.VRigid (i, []))
-            :: Term.EApp (Term.VCon _ as actual)
+            Term.EApp { Term.unforced = Term.VRigid (i, []) }
+            :: Term.EApp { Term.unforced = Term.VCon _ as actual }
             :: faces )
         when path_application st head && i = level
              && List.compare_length_with faces 4 = 0 ->
@@ -3818,13 +3898,16 @@ and unify_partial_functions st (mode @ local) level left left_spine right
 and reuse_erased_evidence st (mode @ local) level left right =
   let rec evidence value =
     match Eval.force st value with
-    | Term.VDef (id, [ Term.EApp inner ]) when id = Term.erased ->
+    | Term.VDef (id, [ Term.EApp { Term.unforced = inner } ])
+      when id = Term.erased ->
         Term.tick st;
         evidence inner
     | other -> other
   in
   match (left, right) with
-  | [ Term.EApp left ], [ Term.EApp right ] when can_solve mode ->
+  | ( [ Term.EApp { Term.unforced = left } ],
+      [ Term.EApp { Term.unforced = right } ] )
+    when can_solve mode ->
       let left = evidence left and right = evidence right in
       let reuse proof = function
         | Term.VFlex (meta, spine)
@@ -3853,7 +3936,11 @@ and invert_successor_sum st level id spine result =
   (not (Term.rewrite_uninvertible st id))
   &&
   match (result, spine) with
-  | Term.VRigid (variable, []), [ Term.EApp right; Term.EApp unknown ] -> (
+  | ( Term.VRigid (variable, []),
+      [
+        Term.EApp { Term.unforced = right };
+        Term.EApp { Term.unforced = unknown };
+      ] ) -> (
       (* [_ + m ≟ m] for a variable [m]: only zero returns [m] unchanged,
          as a successor would return a constructor. Upstream solves this
          by inverting the clauses of addition; it leaves a sum with any
@@ -3871,7 +3958,10 @@ and invert_successor_sum st level id spine result =
           true
       | _ -> false)
   | ( Term.VCon (constructor, [ predecessor ]),
-      [ Term.EApp right; Term.EApp unknown ] )
+      [
+        Term.EApp { Term.unforced = right };
+        Term.EApp { Term.unforced = unknown };
+      ] )
     when constructor = st.Term.nat_suc -> (
       match (Term.global st id).Term.definition with
       | Term.Function { Term.builtin = Some Term.Nat_plus; _ } -> (
@@ -3893,7 +3983,12 @@ and invert_successor_sum st level id spine result =
                 | value when same st level value right ->
                     Some (count, Term.VLit (Term.Nat 0))
                 | Term.VBlocked
-                    (head, [ Term.EApp second; Term.EApp first ], blocker)
+                    ( head,
+                      [
+                        Term.EApp { Term.unforced = second };
+                        Term.EApp { Term.unforced = first };
+                      ],
+                      blocker )
                   when head = id && blocker = Term.rigid
                        && same st level second right ->
                     Some (count, first)
@@ -3955,7 +4050,8 @@ and use_injectivity st level id spine blocker other =
     | Some clauses -> (
         let rec arguments found = function
           | [] -> Some found
-          | Term.EApp argument :: rest -> arguments (argument :: found) rest
+          | Term.EApp { Term.unforced = argument } :: rest ->
+              arguments (argument :: found) rest
           | Term.EProj _ :: _ -> None
         in
         match arguments [] spine with
@@ -4135,7 +4231,9 @@ and invert_clause st level id spine blocker arguments clause other =
   let context =
     let rec go variable spine =
       if variable = level then spine
-      else go (variable + 1) (Term.EApp (Term.VRigid (variable, [])) :: spine)
+      else
+        go (variable + 1)
+          (Term.EApp { Term.unforced = Term.VRigid (variable, []) } :: spine)
     in
     go 0 []
   in
@@ -4200,7 +4298,7 @@ and invert_clause st level id spine blocker arguments clause other =
     | Term.VCon (constructor, fields), (Term.VDef (data, spine) as expected)
       when (Term.constructor_info st constructor).Term.datatype = data -> (
         let rec take count = function
-          | Term.EApp argument :: rest when count > 0 ->
+          | Term.EApp { Term.unforced = argument } :: rest when count > 0 ->
               argument :: take (count - 1) rest
           | _ -> []
         in
@@ -4416,7 +4514,8 @@ and unify_argument st (mode @ local) level left right =
 and unify_spine st (mode @ local) level left right =
   match (left, right) with
   | [], [] -> ()
-  | Term.EApp left :: left_rest, Term.EApp right :: right_rest ->
+  | ( Term.EApp { Term.unforced = left } :: left_rest,
+      Term.EApp { Term.unforced = right } :: right_rest ) ->
       unify_spine st mode level left_rest right_rest;
       unify_argument st mode level left right
   | Term.EProj (left, _) :: left_rest, Term.EProj (right, _) :: right_rest ->
@@ -4437,7 +4536,8 @@ and unify_stuck_spines st (mode @ local) level id left right =
       let rec go left right =
         match (left, right) with
         | [], [] -> 0
-        | Term.EApp left :: left_rest, Term.EApp right :: right_rest ->
+        | ( Term.EApp { Term.unforced = left } :: left_rest,
+            Term.EApp { Term.unforced = right } :: right_rest ) ->
             let position = go left_rest right_rest in
             (if
                position >= max_polarity_arguments
@@ -4489,7 +4589,7 @@ and level_equal st level (left_constant, left_atoms)
     let operand a b =
       Term.tick st;
       match (a, b) with
-      | Term.EApp a, Term.EApp b -> (
+      | Term.EApp { Term.unforced = a }, Term.EApp { Term.unforced = b } -> (
           match (Eval.force st a, Eval.force st b) with
           | Term.VRigid (x, []), Term.VRigid (y, [])
           | Term.VLevel (x, []), Term.VLevel (y, []) ->
@@ -4693,10 +4793,11 @@ and absorb_level_maximum st level left right =
           (fun x y ->
             Term.tick st;
             match (x, y) with
-            | Term.EApp (Term.VRigid (i, [])), Term.EApp (Term.VRigid (j, []))
-              ->
+            | ( Term.EApp { Term.unforced = Term.VRigid (i, []) },
+                Term.EApp { Term.unforced = Term.VRigid (j, []) } ) ->
                 i = j
-            | Term.EApp (Term.VFlex (i, [])), Term.EApp (Term.VFlex (j, [])) ->
+            | ( Term.EApp { Term.unforced = Term.VFlex (i, []) },
+                Term.EApp { Term.unforced = Term.VFlex (j, []) } ) ->
                 i = j && Term.meta_frozen st i
             | _ -> false)
           xs ys
@@ -4713,13 +4814,14 @@ and absorb_level_maximum st level left right =
            binders, and the level itself in the parameter prefix. *)
         let rec variables limit = function
           | [] -> true
-          | Term.EApp (Term.VRigid (i, [])) :: rest when i >= 0 && i < limit ->
+          | Term.EApp { Term.unforced = Term.VRigid (i, []) } :: rest
+            when i >= 0 && i < limit ->
               Term.tick st;
               variables i rest
           | _ -> false
         in
         let rec parameters limit found = function
-          | Term.EApp (Term.VFlex (i, [])) :: rest
+          | Term.EApp { Term.unforced = Term.VFlex (i, []) } :: rest
             when i < limit && Term.meta_frozen st i && st.metas.(i).Term.kept ->
               Term.tick st;
               parameters i (found || i = x) rest
@@ -4732,8 +4834,8 @@ and absorb_level_maximum st level left right =
         let rec aligned limit xs ys =
           match (xs, ys) with
           | [], [] -> true
-          | ( Term.EApp (Term.VRigid (i, [])) :: xs,
-              Term.EApp (Term.VRigid (j, [])) :: ys ) ->
+          | ( Term.EApp { Term.unforced = Term.VRigid (i, []) } :: xs,
+              Term.EApp { Term.unforced = Term.VRigid (j, []) } :: ys ) ->
               Term.tick st;
               i = j && i >= 0 && i < limit && aligned i xs ys
           | _ -> false
@@ -4748,24 +4850,27 @@ and absorb_level_maximum st level left right =
            for duplicates only when it encounters an inversion. *)
         let rec absent y = function
           | [] -> true
-          | Term.EApp (Term.VRigid (z, [])) :: tail ->
+          | Term.EApp { Term.unforced = Term.VRigid (z, []) } :: tail ->
               Term.tick st;
               y <> z && absent y tail
           | _ -> false
         in
         let rec permuted found = function
           | [] -> found
-          | Term.EApp (Term.VRigid (y, [])) :: rest when y >= 0 && y < level ->
+          | Term.EApp { Term.unforced = Term.VRigid (y, []) } :: rest
+            when y >= 0 && y < level ->
               Term.tick st;
               absent y rest && permuted (found || x = y) rest
           | _ -> false
         in
         let rec binds limit found = function
           | [] -> found
-          | Term.EApp (Term.VRigid (y, [])) :: rest when y >= 0 && y < limit ->
+          | Term.EApp { Term.unforced = Term.VRigid (y, []) } :: rest
+            when y >= 0 && y < limit ->
               Term.tick st;
               binds y (found || x = y) rest
-          | Term.EApp (Term.VRigid (y, [])) :: _ when y > limit && y < level ->
+          | Term.EApp { Term.unforced = Term.VRigid (y, []) } :: _
+            when y > limit && y < level ->
               permuted false args
           | _ -> false
         in
@@ -4945,7 +5050,7 @@ and restrict_datatype_arguments ?projection st level meta spine value =
        match ((Term.global st id).Term.definition, arguments) with
        | ( Term.Function
              { Term.builtin = Some (Term.Nat_plus | Term.Nat_times); _ },
-           [ Term.EApp _; Term.EApp left ] ) -> (
+           [ Term.EApp _; Term.EApp { Term.unforced = left } ] ) -> (
            match Eval.force st left with
            | Term.VRigid (_, []) -> true
            | _ -> false)
@@ -4984,7 +5089,7 @@ and restrict_datatype_arguments ?projection st level meta spine value =
                Generalization can move [i] past earlier arguments. Removing
                exactly that slot must recover the complete outer context. *)
             let rec extended size = function
-              | Term.EApp (Term.VRigid (i, [])) :: rest ->
+              | Term.EApp { Term.unforced = Term.VRigid (i, []) } :: rest ->
                   Term.tick st;
                   if i = level - 1 then Rename.full_context size rest
                   else size > 0 && i = size - 1 && extended (size - 1) rest
@@ -5054,7 +5159,7 @@ and restrict_datatype_arguments ?projection st level meta spine value =
               restrict_fields scope allowed rest
         and restrict_arguments scope (allowed @ local) = function
           | [] -> ()
-          | Term.EApp argument :: rest ->
+          | Term.EApp { Term.unforced = argument } :: rest ->
               restrict scope allowed argument;
               restrict_arguments scope allowed rest
           | Term.EProj _ :: _ -> ()
@@ -5156,7 +5261,7 @@ and rigid_outside st level mentioned value =
     forbidden (scope + 1) (Eval.instantiate st body (Term.VRigid (scope, [])))
   and forbidden_spine scope = function
     | [] -> false
-    | Term.EApp argument :: rest ->
+    | Term.EApp { Term.unforced = argument } :: rest ->
         forbidden scope argument || forbidden_spine scope rest
     | Term.EProj _ :: rest -> forbidden_spine scope rest
   in
@@ -5173,7 +5278,7 @@ and prune_neutral_arguments st level meta spine value =
   let rec collect (arguments @ local) arity spine @ local =
     match spine with
     | [] -> exclave_ Some (arity, arguments)
-    | Term.EApp argument :: rest -> (
+    | Term.EApp { Term.unforced = argument } :: rest -> (
         Term.tick st;
         let argument =
           match Eval.force st argument with
@@ -5186,7 +5291,14 @@ and prune_neutral_arguments st level meta spine value =
                 | Term.EProj _ :: rest ->
                     Term.tick st;
                     neutral rest
-                | [ Term.EApp point; Term.EApp path; _; _; _; _ ] as base -> (
+                | [
+                    Term.EApp { Term.unforced = point };
+                    Term.EApp { Term.unforced = path };
+                    _;
+                    _;
+                    _;
+                    _;
+                  ] as base -> (
                     match Eval.force st path with
                     | Term.VRigid _ as path -> path
                     | Term.VBlocked _ as path when base == spine ->
@@ -5205,7 +5317,14 @@ and prune_neutral_arguments st level meta spine value =
                 | Term.EProj _ :: rest ->
                     Term.tick st;
                     result rest
-                | [ Term.EApp point; Term.EApp path; _; _; _; _ ] -> (
+                | [
+                    Term.EApp { Term.unforced = point };
+                    Term.EApp { Term.unforced = path };
+                    _;
+                    _;
+                    _;
+                    _;
+                  ] -> (
                     (* A recursive or abstract path is neutral while its
                        clauses are unavailable. Reversing the interval
                        preserves the same rigid variable. The definition
@@ -5333,7 +5452,7 @@ and project_kept_argument st meta spine = function
             match position with
             | Null -> false
             | This slot -> install st meta arity (select slot projections))
-        | Term.EApp (Term.VFlex (argument, [])) :: rest
+        | Term.EApp { Term.unforced = Term.VFlex (argument, []) } :: rest
           when argument = parameter -> (
             Term.tick st;
             match position with
@@ -5374,7 +5493,7 @@ let rec applied st count = function
 let record_fields st constructor spine =
   let rec parameters type_ = function
     | [] -> type_
-    | Term.EApp value :: rest -> (
+    | Term.EApp { Term.unforced = value } :: rest -> (
         Term.tick st;
         match Eval.force st type_ with
         | Term.VPi (_, _, codomain) ->
@@ -5564,7 +5683,7 @@ let probe_equate st level left right =
 let proposition st ~(variable_type @ local) level type_ =
   let rec result type_ = function
     | [] -> Some type_
-    | Term.EApp argument :: rest -> (
+    | Term.EApp { Term.unforced = argument } :: rest -> (
         Term.tick st;
         match Eval.force st type_ with
         | Term.VPi (_, _, codomain) ->
@@ -5643,7 +5762,13 @@ let rec equate_argument ?(defer_faces = false) st ~(variable_type @ local) level
           (Eval.apply st left_value fresh)
           (Eval.apply st right_value fresh)
     | ( Term.VDef
-          (id, [ Term.EApp _; Term.EApp _; Term.EApp family; Term.EApp _ ]),
+          ( id,
+            [
+              Term.EApp _;
+              Term.EApp _;
+              Term.EApp { Term.unforced = family };
+              Term.EApp _;
+            ] ),
         (Term.VRigid _ | Term.VDef _ | Term.VBlocked _ | Term.VLam _),
         (Term.VRigid _ | Term.VDef _ | Term.VBlocked _ | Term.VLam _) )
       when id = st.faces.path && st.faces.endpoints.zero >= 0 ->
@@ -5690,7 +5815,8 @@ let rec equate_argument ?(defer_faces = false) st ~(variable_type @ local) level
 (* [Some φ] when [type_] is [IsOne φ], the domain of [Partial φ A]. *)
 and is_one_type st type_ =
   match Eval.force st type_ with
-  | Term.VDef (id, [ Term.EApp face ]) when id = st.Term.faces.is_one ->
+  | Term.VDef (id, [ Term.EApp { Term.unforced = face } ])
+    when id = st.Term.faces.is_one ->
       Some face
   | _ -> None
 
@@ -5738,7 +5864,9 @@ and equate_neutral st ~(variable_type @ local) level type_ left_value
       (* A proof may stand inside the evidence wrapper. *)
       let proof value =
         match Eval.force st value with
-        | Term.VDef (id, [ Term.EApp inner ]) when id = Term.erased -> inner
+        | Term.VDef (id, [ Term.EApp { Term.unforced = inner } ])
+          when id = Term.erased ->
+            inner
         | value -> value
       in
       ignore (try_equate st level (proof left_value) (proof right_value))
@@ -5787,7 +5915,7 @@ and equate_neutral st ~(variable_type @ local) level type_ left_value
             then raise Term.Mismatch;
             let rec parameters remaining type_ = function
               | _ when remaining = 0 -> type_
-              | Term.EApp value :: rest -> (
+              | Term.EApp { Term.unforced = value } :: rest -> (
                   match Eval.force st type_ with
                   | Term.VPi (_, _, codomain) ->
                       parameters (remaining - 1)
@@ -5831,7 +5959,8 @@ and equate_spine ?(defer_faces = false) st ~(variable_type @ local) level type_
     left right =
   match (left, right) with
   | [], [] -> type_
-  | Term.EApp a :: left, Term.EApp b :: right -> (
+  | ( Term.EApp { Term.unforced = a } :: left,
+      Term.EApp { Term.unforced = b } :: right ) -> (
       Term.tick st;
       Term.enter st;
       let type_ =
@@ -5923,7 +6052,9 @@ let equate_retried st (equation : Term.postponed) =
 let waits_on_path st (equation : Term.postponed) =
   let rec projected n = function
     | _ when n = 0 -> false
-    | Term.EProj _ :: _ | Term.EApp (Term.VRigid (_, _ :: _)) :: _ -> true
+    | Term.EProj _ :: _
+    | Term.EApp { Term.unforced = Term.VRigid (_, _ :: _) } :: _ ->
+        true
     | Term.EApp _ :: rest -> projected (n - 1) rest
     | [] -> false
   in
@@ -5937,8 +6068,8 @@ let waits_on_path st (equation : Term.postponed) =
       match spine with
       | _ :: _ :: _ :: _ :: _ :: _ :: _ :: _ -> true
       | [
-       Term.EApp (Term.VRigid (_, []));
-       Term.EApp (Term.VFlex (p, args));
+       Term.EApp { Term.unforced = Term.VRigid (_, []) };
+       Term.EApp { Term.unforced = Term.VFlex (p, args) };
        _;
        _;
        _;
@@ -6131,7 +6262,7 @@ let try_stuck_family ?(projection = fun _ -> None) st =
           | _ -> false
         in
         match rest with
-        | Term.EApp arg :: tail -> (
+        | Term.EApp { Term.unforced = arg } :: tail -> (
             match Eval.force st arg with
             | Term.VRigid
                 (other, [ Term.EProj (j, nested'); Term.EProj (i, id') ])
@@ -6150,7 +6281,8 @@ let try_stuck_family ?(projection = fun _ -> None) st =
        final argument, not to the rigid head of the result. *)
     let #(source, bare) =
       match (spine, value) with
-      | Term.EApp argument :: _, Term.VRigid (_, [ Term.EApp _ ]) -> (
+      | ( Term.EApp { Term.unforced = argument } :: _,
+          Term.VRigid (_, [ Term.EApp _ ]) ) -> (
           match Eval.force st argument with
           | Term.VRigid (record, [ Term.EProj _ ]) -> #(record, true)
           | _ -> #(source, false))
@@ -6182,7 +6314,7 @@ let try_stuck_family ?(projection = fun _ -> None) st =
     let rec collect arity (keep @ local) whole projected spine @ local =
       match spine with
       | [] -> if whole && projected then exclave_ Some (arity, keep) else None
-      | Term.EApp argument :: rest -> (
+      | Term.EApp { Term.unforced = argument } :: rest -> (
           Term.tick st;
           match Eval.force st argument with
           | Term.VRigid (variable, []) ->
@@ -6232,7 +6364,8 @@ let try_stuck_family ?(projection = fun _ -> None) st =
     let observation value =
       Term.tick st;
       match Eval.force st value with
-      | Term.VRigid (r, [ Term.EApp arg; Term.EProj _ ]) when r <> source -> (
+      | Term.VRigid (r, [ Term.EApp { Term.unforced = arg }; Term.EProj _ ])
+        when r <> source -> (
           match Eval.force st arg with
           | Term.VRigid (s, [ Term.EProj _ ]) -> s <> source
           | _ -> false)
@@ -6243,7 +6376,7 @@ let try_stuck_family ?(projection = fun _ -> None) st =
           seen && at >= 0
           && install st meta slot (Term.Proj (Term.Var at, field, id))
       | Term.EProj _ :: _ -> false
-      | Term.EApp arg :: rest -> (
+      | Term.EApp { Term.unforced = arg } :: rest -> (
           Term.tick st;
           match Eval.force st arg with
           | Term.VRigid (r, []) when r <> source ->
@@ -6300,7 +6433,8 @@ let try_stuck_family ?(projection = fun _ -> None) st =
         let same_arg a b =
           Term.tick st;
           match (a, b) with
-          | Term.EApp a, Term.EApp b -> (
+          | Term.EApp { Term.unforced = a }, Term.EApp { Term.unforced = b }
+            -> (
               match (Eval.force st a, Eval.force st b) with
               | Term.VRigid (x, []), Term.VRigid (y, []) -> x = y
               | _ -> false)
@@ -6367,11 +6501,17 @@ let try_stuck_family ?(projection = fun _ -> None) st =
      the full spine intact for the distinctness and scope checks. *)
   let rec reconstruct_pair level meta spine value = function
     | Term.EApp
-        ( Term.VRigid (a, [ Term.EProj (i, p) ])
-        | Term.VCall (_, _, Term.VRigid (a, [ Term.EProj (i, p) ])) )
+        {
+          Term.unforced =
+            ( Term.VRigid (a, [ Term.EProj (i, p) ])
+            | Term.VCall (_, _, Term.VRigid (a, [ Term.EProj (i, p) ])) );
+        }
       :: Term.EApp
-           ( Term.VRigid (b, [ Term.EProj (j, q) ])
-           | Term.VCall (_, _, Term.VRigid (b, [ Term.EProj (j, q) ])) )
+           {
+             Term.unforced =
+               ( Term.VRigid (b, [ Term.EProj (j, q) ])
+               | Term.VCall (_, _, Term.VRigid (b, [ Term.EProj (j, q) ])) );
+           }
       :: _
       when a = b
            &&
@@ -6397,7 +6537,7 @@ let try_stuck_family ?(projection = fun _ -> None) st =
           | _ -> false
         in
         if i = 1 && j = 0 then expand q p else i = 0 && j = 1 && expand p q
-    | Term.EApp (Term.VRigid (_, [])) :: rest
+    | Term.EApp { Term.unforced = Term.VRigid (_, []) } :: rest
       when match value with
            | Term.VDef _ | Term.VRigid (_, Term.EApp _ :: _) | Term.VPi _ ->
                true
@@ -6439,11 +6579,13 @@ let try_stuck_family ?(projection = fun _ -> None) st =
           (Term.VRigid (_, ([] | [ Term.EProj (0, _) ])) as x) ) ->
           complete_pair level meta args first x
       | _ when reconstruct_pair level meta spine value spine -> true
-      | ( Term.EApp (Term.VCon (constructor, [ second; first ])) :: _,
+      | ( Term.EApp
+            { Term.unforced = Term.VCon (constructor, [ second; first ]) }
+          :: _,
           Term.VRigid (source, []) )
         when unpack_pair level meta spine source constructor first second ->
           true
-      | ( Term.EApp arg :: rest,
+      | ( Term.EApp { Term.unforced = arg } :: rest,
           ( Term.VDef _ | Term.VCon _ | Term.VBlocked _ | Term.VRigid _
           | Term.VPi _ ) )
         when prune_nested level meta arg rest value ->
@@ -6459,7 +6601,7 @@ let try_stuck_family ?(projection = fun _ -> None) st =
           | [ Term.EProj (field, id) ] ->
               project_input meta spine source field id
           | _ -> false)
-      | ( Term.EApp argument :: rest,
+      | ( Term.EApp { Term.unforced = argument } :: rest,
           (Term.VDef _ | Term.VPi _ | Term.VRigid (_, [])) ) -> (
           match (Eval.force st argument, value) with
           (* A single-field eta projection can supply its whole record. *)
@@ -6488,7 +6630,7 @@ let try_stuck_family ?(projection = fun _ -> None) st =
           | Term.VRigid (last, []), Term.VRigid (source, []) when last <> source
             -> (
               match rest with
-              | Term.EApp record :: args -> (
+              | Term.EApp { Term.unforced = record } :: args -> (
                   match Eval.force st record with
                   | Term.VCon (constructor, (_ :: _ as fields)) ->
                       independent level meta value ~extra:2 constructor fields
@@ -6499,7 +6641,9 @@ let try_stuck_family ?(projection = fun _ -> None) st =
             when field < 4096
                  && List.exists
                       (function
-                        | Term.EApp (Term.VRigid (whole, [])) -> whole = source
+                        | Term.EApp { Term.unforced = Term.VRigid (whole, []) }
+                          ->
+                            whole = source
                         | _ -> false)
                       rest -> (
               (* Prefer the explicit field argument when the result can be

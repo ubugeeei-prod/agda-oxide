@@ -14,8 +14,8 @@ let relation_on_hidden_variables e ctx expected =
         match Core.force e.core domain with
         | Core.VFlex
             ( _,
-              Core.EApp (Core.VRigid (right, []))
-              :: Core.EApp (Core.VRigid (left, []))
+              Core.EApp { Core.unforced = Core.VRigid (right, []) }
+              :: Core.EApp { Core.unforced = Core.VRigid (left, []) }
               :: _ ) ->
             left >= ctx.Context.level && right >= ctx.level && left <> right
         | _ -> false)
@@ -47,8 +47,8 @@ let specialize_relation e ctx token term type_ expected =
         match Core.force e.core second with
         | Core.VFlex
             ( other,
-              Core.EApp (Core.VRigid (z, []))
-              :: Core.EApp (Core.VRigid (middle, []))
+              Core.EApp { Core.unforced = Core.VRigid (z, []) }
+              :: Core.EApp { Core.unforced = Core.VRigid (middle, []) }
               :: _ ) ->
             relation = other && y = middle && z >= ctx.level && z < level
             && z <> x && z <> y
@@ -61,8 +61,8 @@ let specialize_relation e ctx token term type_ expected =
         match Core.force e.core first with
         | Core.VFlex
             ( relation,
-              Core.EApp (Core.VRigid (y, []))
-              :: Core.EApp (Core.VRigid (x, []))
+              Core.EApp { Core.unforced = Core.VRigid (y, []) }
+              :: Core.EApp { Core.unforced = Core.VRigid (x, []) }
               :: _ )
           when follows relation x y body ->
             let #(stop, _) = open_hidden ctx.level type_ in
@@ -259,7 +259,7 @@ let projected_carrier e type_ =
   match Core.force e.Session.core type_ with
   | Core.VPi ({ Core.visibility = Core.Explicit; _ }, domain, _) -> (
       match Core.force e.core domain with
-      | Core.VDef (sigma, [ _; Core.EApp carrier; _; _ ])
+      | Core.VDef (sigma, [ _; Core.EApp { Core.unforced = carrier }; _; _ ])
         when Session.builtin e "SIGMA" = Some sigma -> (
           match Core.force e.core carrier with
           | Core.VFlex (_, Core.EProj _ :: _) -> true
@@ -665,10 +665,15 @@ let proof_middle e relation width ty ((_, value, _) as middle) =
   | Core.VDef
       ( sigma,
         Core.EApp
-          (Core.VLam
-            ( _,
-              { Core.body = Core.App (Core.App (rel, _), Core.Var i); Core.env }
-            ))
+          {
+            Core.unforced =
+              Core.VLam
+                ( _,
+                  {
+                    Core.body = Core.App (Core.App (rel, _), Core.Var i);
+                    Core.env;
+                  } );
+          }
         :: _ )
     when Session.builtin e "SIGMA" = Some sigma
          && i > 0 && i <= 32
@@ -1402,7 +1407,8 @@ and check_system e ctx token (clauses : Parse.lam_clause list) expected =
     | Core.VPi (binder, domain, closure)
       when binder.Core.irrelevant && binder.visibility = Core.Explicit -> (
         match Core.force core domain with
-        | Core.VDef (id, [ Core.EApp face ]) when id = is_one ->
+        | Core.VDef (id, [ Core.EApp { Core.unforced = face } ])
+          when id = is_one ->
             (binder, domain, face, closure)
         | _ ->
             Session.fail e token
@@ -1685,14 +1691,21 @@ and waits_for_telescope ?(record_patterns = false) e ctx expected =
               (Core.instantiate e.core closure (Core.VRigid (level, [])))
           with
           | Core.VFlex _ -> true
-          | Core.VDef (id, Core.EApp right :: Core.EApp left :: _)
+          | Core.VDef
+              ( id,
+                Core.EApp { Core.unforced = right }
+                :: Core.EApp { Core.unforced = left }
+                :: _ )
             when record_patterns && Session.builtin e "EQUALITY" = Some id ->
               (* In [(x : I) → f x ≡ ?g x], a later proof can determine
                  [g]. Splitting [x] first replaces the pattern variable
                  with a constructor in the unknown function's spine. *)
               let pointwise side =
                 match Core.force e.core side with
-                | Core.VFlex (_, Core.EApp (Core.VRigid (slot, [])) :: _) ->
+                | Core.VFlex
+                    ( _,
+                      Core.EApp { Core.unforced = Core.VRigid (slot, []) } :: _
+                    ) ->
                     slot = level
                 | _ -> false
               in
@@ -2686,7 +2699,8 @@ and delay e ctx token argument expected =
   let inf = Option.get (Session.builtin e "INFINITY") in
   let content =
     match Core.force e.Session.core expected with
-    | Core.VDef (head, [ Core.EApp content; Core.EApp _ ]) when head = inf ->
+    | Core.VDef (head, [ Core.EApp { Core.unforced = content }; Core.EApp _ ])
+      when head = inf ->
         content
     | _ -> Session.unsupported e token "♯ where the type ∞ A is not known yet"
   in
@@ -3566,12 +3580,12 @@ and check_application_head e ctx tree token head arguments expected =
             Core.VDef
               ( glue,
                 [
-                  Core.EApp equiv;
-                  Core.EApp family;
-                  Core.EApp face;
-                  Core.EApp base;
-                  Core.EApp lt;
-                  Core.EApp la;
+                  Core.EApp { Core.unforced = equiv };
+                  Core.EApp { Core.unforced = family };
+                  Core.EApp { Core.unforced = face };
+                  Core.EApp { Core.unforced = base };
+                  Core.EApp { Core.unforced = lt };
+                  Core.EApp { Core.unforced = la };
                 ] ) )
           when Options.cubical e.options <> `None
                && Session.builtin e "prim^glue" = Some id
@@ -3594,7 +3608,13 @@ and check_application_head e ctx tree token head arguments expected =
         | ( Core.Def id,
             [ { Operators.arg_visibility = Core.Explicit; _ } ],
             Core.VDef
-              (sub, [ _; Core.EApp face; Core.EApp carrier; Core.EApp level ]) )
+              ( sub,
+                [
+                  _;
+                  Core.EApp { Core.unforced = face };
+                  Core.EApp { Core.unforced = carrier };
+                  Core.EApp { Core.unforced = level };
+                ] ) )
           when Options.cubical e.options <> `None
                && Session.builtin e "SUBIN" = Some id
                && Session.builtin e "SUB" = Some sub

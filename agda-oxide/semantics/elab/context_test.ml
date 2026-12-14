@@ -133,7 +133,9 @@ let () =
         let first = Core.VRigid (owner, [ Core.EProj (0, 8) ]) in
         { ctx with env = Core.VCon (9, [ second; first ]) :: List.tl ctx.env }
       in
-      let application = Core.VRigid (1, [ Core.EApp (Core.VRigid (0, [])) ]) in
+      let application =
+        Core.VRigid (1, [ Core.EApp { Core.unforced = Core.VRigid (0, []) } ])
+      in
       let args last =
         Core.App
           (Core.App (Core.App (Core.Meta 7, Core.Var 2), Core.Var 1), last)

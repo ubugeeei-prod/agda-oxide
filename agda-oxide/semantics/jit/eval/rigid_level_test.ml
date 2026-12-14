@@ -188,7 +188,7 @@ let () =
           | Null -> ()
           | This _ -> fail "unexpected shifted atom")
         [
-          Term.VRigid (7, [ Term.EApp input ]);
+          Term.VRigid (7, [ Term.EApp { Term.unforced = input } ]);
           Term.VBlocked (0, [], id);
           Term.zero_level;
           Term.VCall (0, [], rigid 7);

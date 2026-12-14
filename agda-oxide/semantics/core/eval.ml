@@ -299,7 +299,7 @@ let path_composition st head spine =
         Term.EApp _;
         Term.EApp _;
         Term.EApp _;
-        Term.EApp (Term.VDef (p, [ _; _; _; _ ]));
+        Term.EApp { Term.unforced = Term.VDef (p, [ _; _; _; _ ]) };
         Term.EApp _;
       ] ) ->
       p = st.faces.path && st.faces.path_elim >= 0 && st.faces.union >= 0
@@ -326,22 +326,55 @@ type constructor_faces =
 
 let direct_path_constructor st = function
   | Term.VDef
-      (head, [ Term.EApp j; Term.EApp path; Term.EApp y; Term.EApp x; _; _ ])
+      ( head,
+        [
+          Term.EApp { Term.unforced = j };
+          Term.EApp { Term.unforced = path };
+          Term.EApp { Term.unforced = y };
+          Term.EApp { Term.unforced = x };
+          _;
+          _;
+        ] )
     when st.Term.globals.(head).Term.definition = Term.Primitive Term.Path_apply
     -> (
       match path with
       | Term.VCon (id, fields) -> Some (id, j :: fields, Line_faces (j, x, y))
       | Term.VDef
           ( inner,
-            [ Term.EApp i; Term.EApp (Term.VCon (id, fields)); _; _; _; _ ] )
+            [
+              Term.EApp { Term.unforced = i };
+              Term.EApp { Term.unforced = Term.VCon (id, fields) };
+              _;
+              _;
+              _;
+              _;
+            ] )
         when inner = head ->
           Some (id, j :: i :: fields, Square_faces (i, j))
-      | Term.VDef (inner, [ Term.EApp k; Term.EApp path; _; _; _; _ ])
+      | Term.VDef
+          ( inner,
+            [
+              Term.EApp { Term.unforced = k };
+              Term.EApp { Term.unforced = path };
+              _;
+              _;
+              _;
+              _;
+            ] )
         when inner = head ->
           (* Walk towards the constructor, collecting coordinates in source
              order. Only the branch environment stores them newest first. *)
           let rec collect coordinates = function
-            | Term.VDef (id, [ Term.EApp i; Term.EApp path; _; _; _; _ ])
+            | Term.VDef
+                ( id,
+                  [
+                    Term.EApp { Term.unforced = i };
+                    Term.EApp { Term.unforced = path };
+                    _;
+                    _;
+                    _;
+                    _;
+                  ] )
               when id = head ->
                 Term.tick st;
                 collect (i :: coordinates) path
@@ -689,7 +722,8 @@ let[@tail_mod_cons] rec slice_spine values tail =
   if values == tail then []
   else
     match values with
-    | value :: more -> Term.EApp value :: slice_spine more tail
+    | value :: more ->
+        Term.EApp { Term.unforced = value } :: slice_spine more tail
     | [] -> assert false
 
 (* Reconstruct the ordinary collector state at the first gap or other head.
@@ -746,7 +780,13 @@ let left_addition st id =
 
 let offset id count tail =
   if Term.natural_zero count then tail
-  else Term.VDef (id, [ Term.EApp tail; Term.EApp (Term.VLit count) ])
+  else
+    Term.VDef
+      ( id,
+        [
+          Term.EApp { Term.unforced = tail };
+          Term.EApp { Term.unforced = Term.VLit count };
+        ] )
 
 (* A set bit marks an environment slot read under [depth] binders,
    including arguments of unsolved metas. Bound both the walk and the
@@ -1125,7 +1165,9 @@ let projected_family st family =
       match captured_path st env receiver with
       | This
           (Term.VDef
-            (id, (Term.EApp (Term.VCon (_, [ snd; fst ])) :: _ as spine)))
+            ( id,
+              (Term.EApp { Term.unforced = Term.VCon (_, [ snd; fst ]) } :: _ as
+               spine) ))
         when id >= 0 && id < st.global_count && not st.globals.(id).sealed -> (
           match st.globals.(id).definition with
           | Term.Function { tree = Some tree; builtin = None; _ }
@@ -1180,7 +1222,8 @@ let glue_inputs family size inputs =
                ||
                match x with
                | Term.VCon (_, [ a; b ]) -> value == a || value == b
-               | Term.VDef (_, Term.EApp last :: _) -> value == last
+               | Term.VDef (_, Term.EApp { Term.unforced = last } :: _) ->
+                   value == last
                | _ -> false)
             || captured value (mask asr 1) (limit - 1) xs
         | _ -> false
@@ -1206,11 +1249,16 @@ let glue_branches st names size family snd equiv =
     | Term.VDef
         ( head,
           [
-            Term.EApp (Term.VLam (_, right));
-            Term.EApp (Term.VLam (_, left));
+            Term.EApp { Term.unforced = Term.VLam (_, right) };
+            Term.EApp { Term.unforced = Term.VLam (_, left) };
             Term.EApp _;
-            Term.EApp (Term.VRigid (j, []));
-            Term.EApp (Term.VDef (neg, [ Term.EApp (Term.VRigid (i, [])) ]));
+            Term.EApp { Term.unforced = Term.VRigid (j, []) };
+            Term.EApp
+              {
+                Term.unforced =
+                  Term.VDef
+                    (neg, [ Term.EApp { Term.unforced = Term.VRigid (i, []) } ]);
+              };
             Term.EApp _;
           ] )
       when head >= 0 && head = st.Term.faces.union && neg >= 0
@@ -1791,7 +1839,7 @@ and project_application st env fn arg i p j q =
   match fn with
   | Term.VDef (id, spine) | Term.VCall (_, _, Term.VDef (id, spine)) ->
       let select first =
-        let args = arguments_of (Term.EApp arg :: spine) in
+        let args = arguments_of (Term.EApp { Term.unforced = arg } :: spine) in
         let second = if j < 0 then -1 else pair_field st first spine j q in
         Term.enter st;
         Term.tick st;
@@ -2019,8 +2067,10 @@ and eval_application_from st env tail next head first rest =
           Term.VDef
             ( id,
               List.fold_left
-                (fun spine value -> Term.EApp value :: spine)
-                [ Term.EApp first ] rest )
+                (fun spine value ->
+                  Term.EApp { Term.unforced = value } :: spine)
+                [ Term.EApp { Term.unforced = first } ]
+                rest )
       | definition -> apply_definition st id definition (first :: rest))
   (* A plain constructor conses each operand onto its fields. Build
      the final field list directly, leaving numeral forcing to [apply]. *)
@@ -2316,7 +2366,10 @@ and apply_definition st id definition arguments =
                 rest
           | _ -> (
               match force st element with
-              | Term.VDef (head, [ Term.EApp base; _; _; _; _; _; _; _ ])
+              | Term.VDef
+                  ( head,
+                    [ Term.EApp { Term.unforced = base }; _; _; _; _; _; _; _ ]
+                  )
                 when head = glue ->
                   apply_all st base rest
               | element -> interval_stuck id arguments [ face; element ]))
@@ -2330,7 +2383,8 @@ and apply_definition st id definition arguments =
                 rest
           | _ -> (
               match force st element with
-              | Term.VDef (head, [ Term.EApp base; _; _; _; _; _ ])
+              | Term.VDef
+                  (head, [ Term.EApp { Term.unforced = base }; _; _; _; _; _ ])
                 when head = glue ->
                   apply_all st base rest
               | element -> interval_stuck id arguments [ face; element ]))
@@ -2432,7 +2486,7 @@ and match_rewrite st bound pattern value =
           when other = head ->
             let rec applied arguments = function
               | [] -> Some arguments
-              | Term.EApp argument :: rest ->
+              | Term.EApp { Term.unforced = argument } :: rest ->
                   applied (argument :: arguments) rest
               | Term.EProj _ :: _ -> None
             in
@@ -2523,7 +2577,8 @@ and same_value st first_order left right =
     let rec spines certain left right =
       match (left, right) with
       | [], [] -> Matched
-      | Term.EApp left :: lefts, Term.EApp right :: rights -> (
+      | ( Term.EApp { Term.unforced = left } :: lefts,
+          Term.EApp { Term.unforced = right } :: rights ) -> (
           match same_value st false left right with
           | Matched -> spines certain lefts rights
           | Unmatched when not certain -> Undecided
@@ -3199,7 +3254,8 @@ and sub_out st id inclusion face partial element rest arguments =
       apply_all st (apply st partial (Term.VDef (Term.erased, []))) rest
   | _ -> (
       match force st element with
-      | Term.VDef (head, [ Term.EApp inner; _; _; _ ]) when head = inclusion ->
+      | Term.VDef (head, [ Term.EApp { Term.unforced = inner }; _; _; _ ])
+        when head = inclusion ->
           apply_all st inner rest
       | element -> interval_stuck id arguments [ face; element ])
 
@@ -3240,7 +3296,12 @@ and path_transport_ready st names =
 and path_transport st head spine =
   match (st.Term.globals.(head).Term.definition, spine) with
   | ( Term.Primitive (Term.Kan (Term.Transport, names)),
-      [ Term.EApp _; Term.EApp _; Term.EApp family; Term.EApp _ ] )
+      [
+        Term.EApp _;
+        Term.EApp _;
+        Term.EApp { Term.unforced = family };
+        Term.EApp _;
+      ] )
     when path_transport_ready st names -> (
       match force st family with
       | Term.VLam _ as family -> (
@@ -3330,8 +3391,9 @@ and transport st id names level family face base rest arguments =
                 ( elim,
                   [
                     Term.EProj (field, projection);
-                    Term.EApp point;
-                    Term.EApp (Term.VDef (head, spine) as path);
+                    Term.EApp { Term.unforced = point };
+                    Term.EApp
+                      { Term.unforced = Term.VDef (head, spine) as path };
                     Term.EApp _;
                     Term.EApp _;
                     Term.EApp _;
@@ -3406,7 +3468,10 @@ and transport st id names level family face base rest arguments =
               | ( Term.VDef
                     ( p,
                       [
-                        Term.EApp y; Term.EApp x; Term.EApp family; Term.EApp _;
+                        Term.EApp { Term.unforced = y };
+                        Term.EApp { Term.unforced = x };
+                        Term.EApp { Term.unforced = family };
+                        Term.EApp _;
                       ] ),
                   j :: rest )
                 when p = st.faces.path ->
@@ -3569,10 +3634,11 @@ and transport_constructor st id names size face head parameters constructor
   let indexed_payload type_ =
     let rec fixed = function
       | [] -> true
-      | Term.EApp (Term.VRigid (i, [])) :: rest when i >= 0 && i < size ->
+      | Term.EApp { Term.unforced = Term.VRigid (i, []) } :: rest
+        when i >= 0 && i < size ->
           Term.tick st;
           fixed rest
-      | Term.EApp (Term.VLevel (_, [])) :: rest ->
+      | Term.EApp { Term.unforced = Term.VLevel (_, []) } :: rest ->
           Term.tick st;
           fixed rest
       | _ -> false
@@ -3648,7 +3714,7 @@ and transport_constructor st id names size face head parameters constructor
            && interval_endpoint st face = Some Term.Interval_zero
            && List.for_all
                 (function
-                  | Term.EApp (Term.VDef (_, [])) ->
+                  | Term.EApp { Term.unforced = Term.VDef (_, []) } ->
                       Term.tick st;
                       true
                   | _ -> false)
@@ -3898,7 +3964,13 @@ and composition st id names level type_ face sides base rest arguments =
                       Term.body = Term.App (Term.Var 1, Term.Var 0);
                     } ))
       | Term.VDef
-          (p, [ Term.EApp y; Term.EApp x; Term.EApp family; Term.EApp l ])
+          ( p,
+            [
+              Term.EApp { Term.unforced = y };
+              Term.EApp { Term.unforced = x };
+              Term.EApp { Term.unforced = family };
+              Term.EApp { Term.unforced = l };
+            ] )
         when p = st.Term.faces.path && st.faces.path_elim >= 0
              && st.faces.union >= 0 -> (
           match rest with
@@ -4011,8 +4083,8 @@ and nat_walls st literal peel size sides =
     match force st partial with
     | Term.VDef
         ( u,
-          Term.EApp rhs
-          :: Term.EApp lhs
+          Term.EApp { Term.unforced = rhs }
+          :: Term.EApp { Term.unforced = lhs }
           :: ([ Term.EApp _; Term.EApp _; Term.EApp _; Term.EApp _ ] as prefix)
         )
       when u = st.Term.faces.union -> (
@@ -4131,7 +4203,13 @@ and transport_line st names size line =
       `Data (head, parameters)
   | Term.VDef
       ( head,
-        [ Term.EApp a; Term.EApp sides; Term.EApp face; Term.EApp type_; _ ] )
+        [
+          Term.EApp { Term.unforced = a };
+          Term.EApp { Term.unforced = sides };
+          Term.EApp { Term.unforced = face };
+          Term.EApp { Term.unforced = type_ };
+          _;
+        ] )
     when st.Term.transp_proof
          && (match (Term.global st head).Term.definition with
             | Term.Primitive (Term.Kan (Term.Homogeneous_composition, system))
@@ -4153,12 +4231,12 @@ and transport_line st names size line =
   | Term.VDef
       ( head,
         [
-          Term.EApp equiv;
-          Term.EApp side;
-          Term.EApp face;
-          Term.EApp a;
-          Term.EApp lt;
-          Term.EApp la;
+          Term.EApp { Term.unforced = equiv };
+          Term.EApp { Term.unforced = side };
+          Term.EApp { Term.unforced = face };
+          Term.EApp { Term.unforced = a };
+          Term.EApp { Term.unforced = lt };
+          Term.EApp { Term.unforced = la };
         ] ) -> (
       match st.globals.(head).Term.definition with
       | Term.Primitive (Term.Kan (Term.Glue_type kit, _))
@@ -4239,11 +4317,11 @@ and type_in_universe st level value =
           (* [p r] for [p : PathP A x y] is in [A r]. *)
           match spine with
           | [
-           Term.EApp point;
+           Term.EApp { Term.unforced = point };
            Term.EApp _;
            Term.EApp _;
            Term.EApp _;
-           Term.EApp line;
+           Term.EApp { Term.unforced = line };
            Term.EApp _;
           ] -> (
               match force st (apply st line point) with
@@ -4499,7 +4577,7 @@ and variable_bound st live value =
   and spine_bound bound spine =
     List.fold_left
       (fun bound -> function
-        | Term.EApp value -> go bound value
+        | Term.EApp { Term.unforced = value } -> go bound value
         | Term.EProj _ -> bound)
       bound spine
   in
@@ -4534,11 +4612,20 @@ and interval_view st value =
       | ( Term.Primitive ((Term.Interval_zero | Term.Interval_one) as endpoint),
           [] ) ->
           Interval_endpoint endpoint
-      | Term.Primitive Term.Interval_min, [ Term.EApp right; Term.EApp left ] ->
+      | ( Term.Primitive Term.Interval_min,
+          [
+            Term.EApp { Term.unforced = right };
+            Term.EApp { Term.unforced = left };
+          ] ) ->
           Interval_meet (left, right)
-      | Term.Primitive Term.Interval_max, [ Term.EApp right; Term.EApp left ] ->
+      | ( Term.Primitive Term.Interval_max,
+          [
+            Term.EApp { Term.unforced = right };
+            Term.EApp { Term.unforced = left };
+          ] ) ->
           Interval_join (left, right)
-      | Term.Primitive (Term.Interval_negation _), [ Term.EApp operand ] ->
+      | ( Term.Primitive (Term.Interval_negation _),
+          [ Term.EApp { Term.unforced = operand } ] ) ->
           Interval_complement operand
       | _ -> Interval_atom)
   | _ -> Interval_atom
@@ -4799,7 +4886,7 @@ and split_path_composition st fn data comp face sides base rest codomain =
               Term.EApp _;
               Term.EApp _;
               Term.EApp _;
-              Term.EApp (Term.VLevel (_, []) as target);
+              Term.EApp { Term.unforced = Term.VLevel (_, []) as target };
             ] )
         when p = st.faces.path ->
           let b = Build.create () in
@@ -4955,11 +5042,11 @@ and split_composition st fn data comp face sides base rest slot env projection =
               (Term.VDef
                  ( comp,
                    [
-                     Term.EApp start;
-                     Term.EApp mapped;
-                     Term.EApp face;
-                     Term.EApp target;
-                     Term.EApp level;
+                     Term.EApp { Term.unforced = start };
+                     Term.EApp { Term.unforced = mapped };
+                     Term.EApp { Term.unforced = face };
+                     Term.EApp { Term.unforced = target };
+                     Term.EApp { Term.unforced = level };
                    ] ))
           in
           let result = force st (instantiate st codomain base) in
@@ -5075,10 +5162,10 @@ and identity_split st data fn =
             Term.VDef
               ( id,
                 [
-                  Term.EApp (Term.VRigid (y, []));
-                  Term.EApp (Term.VRigid (x, []));
-                  Term.EApp (Term.VRigid (a, []));
-                  Term.EApp l;
+                  Term.EApp { Term.unforced = Term.VRigid (y, []) };
+                  Term.EApp { Term.unforced = Term.VRigid (x, []) };
+                  Term.EApp { Term.unforced = Term.VRigid (a, []) };
+                  Term.EApp { Term.unforced = l };
                 ] ) )
           when i = slot && slot >= 3 && d = data && id = d
                && x + 1 = y
@@ -5162,9 +5249,9 @@ and identity_index st names data con endpoint proof =
     | Term.VDef
         ( d,
           [
-            Term.EApp (Term.VRigid (r, []));
-            Term.EApp (Term.VRigid (l, []));
-            Term.EApp (Term.VRigid (t, []));
+            Term.EApp { Term.unforced = Term.VRigid (r, []) };
+            Term.EApp { Term.unforced = Term.VRigid (l, []) };
+            Term.EApp { Term.unforced = Term.VRigid (t, []) };
             _;
           ] ) ->
         d = data && a = t && l = x && r = y
@@ -5177,7 +5264,12 @@ and identity_index st names data con endpoint proof =
       match force st v with
       | Term.VDef
           ( head,
-            [ Term.EApp base; Term.EApp face; Term.EApp family; Term.EApp _ ] )
+            [
+              Term.EApp { Term.unforced = base };
+              Term.EApp { Term.unforced = face };
+              Term.EApp { Term.unforced = family };
+              Term.EApp _;
+            ] )
         when head = st.Term.faces.transport
              && interval_endpoint st (force st face) = Some Term.Interval_zero
         -> (
@@ -5186,7 +5278,10 @@ and identity_index st names data con endpoint proof =
           | ( Term.VDef
                 ( id,
                   [
-                    Term.EApp y; Term.EApp x; Term.EApp carrier; Term.EApp level;
+                    Term.EApp { Term.unforced = y };
+                    Term.EApp { Term.unforced = x };
+                    Term.EApp { Term.unforced = carrier };
+                    Term.EApp { Term.unforced = level };
                   ] ),
               Term.VCon (c, []) )
             when id = data && c = con
@@ -5206,7 +5301,10 @@ and identity_index st names data con endpoint proof =
         -> (
           match (identity_split st data fn, spine) with
           | ( Some (n, x, a, _, result, Term.Body (Term.Con constructor)),
-              Term.EApp p :: Term.EApp r :: Term.EApp l :: rest )
+              Term.EApp { Term.unforced = p }
+              :: Term.EApp { Term.unforced = r }
+              :: Term.EApp { Term.unforced = l }
+              :: rest )
             when n = x + 2
                  && constructor = con
                  && eq a (x + 1) x result
@@ -5222,11 +5320,11 @@ and identity_index st names data con endpoint proof =
                   _,
                   Term.VPi (b, dom, c),
                   Term.Bind (Term.Body (Term.Var 0)) ),
-              Term.EApp q
-              :: Term.EApp p
-              :: Term.EApp z
-              :: Term.EApp r
-              :: Term.EApp l
+              Term.EApp { Term.unforced = q }
+              :: Term.EApp { Term.unforced = p }
+              :: Term.EApp { Term.unforced = z }
+              :: Term.EApp { Term.unforced = r }
+              :: Term.EApp { Term.unforced = l }
               :: rest )
             when n = x + 3
                  && (not (b.Term.erased || b.irrelevant))
@@ -5283,7 +5381,13 @@ and observed_tag st id data slot scrutinee =
               = 0 ->
         c
     | Term.VDef
-        (f, [ Term.EApp base; Term.EApp face; Term.EApp line; Term.EApp _ ])
+        ( f,
+          [
+            Term.EApp { Term.unforced = base };
+            Term.EApp { Term.unforced = face };
+            Term.EApp { Term.unforced = line };
+            Term.EApp _;
+          ] )
       when f = st.Term.faces.transport -> (
         Constructor_tag.require
           (interval_endpoint st (force st face) = Some Term.Interval_zero);
@@ -5298,7 +5402,9 @@ and observed_tag st id data slot scrutinee =
             Constructor_tag.require
               (List.for_all
                  (function
-                   | Term.EApp v -> not (mentions_parent st size v) | _ -> false)
+                   | Term.EApp { Term.unforced = v } ->
+                       not (mentions_parent st size v)
+                   | _ -> false)
                  params);
             c
         | _ -> raise Constructor_tag.Unknown)
@@ -5315,7 +5421,7 @@ and observed_tag st id data slot scrutinee =
         (* Spines store the latest argument first. *)
         let arg =
           match List.nth sp (n - count) with
-          | Term.EApp v -> v
+          | Term.EApp { Term.unforced = v } -> v
           | _ -> raise Constructor_tag.Unknown
         in
         let c = tag (depth - 1) moved src arg in
@@ -5462,9 +5568,9 @@ and eliminate_index st root fn slot a env args branch result codomain names make
         | Term.VDef
             ( p,
               [
-                Term.EApp (Term.VRigid (r, []));
-                Term.EApp (Term.VRigid (l, []));
-                Term.EApp fam;
+                Term.EApp { Term.unforced = Term.VRigid (r, []) };
+                Term.EApp { Term.unforced = Term.VRigid (l, []) };
+                Term.EApp { Term.unforced = fam };
                 _;
               ] )
           when p = st.faces.path && l = slot - 2 && r = slot - 1 -> (
@@ -5522,8 +5628,8 @@ and run st id tree env size arguments all =
         | Term.VDef
             ( elim,
               [
-                Term.EApp point;
-                Term.EApp (Term.VDef (head, spine) as path);
+                Term.EApp { Term.unforced = point };
+                Term.EApp { Term.unforced = Term.VDef (head, spine) as path };
                 _;
                 _;
                 _;
@@ -5650,10 +5756,10 @@ and run st id tree env size arguments all =
       | Term.VDef
           ( comp,
             [
-              Term.EApp base;
-              Term.EApp sides;
-              Term.EApp face;
-              Term.EApp carrier;
+              Term.EApp { Term.unforced = base };
+              Term.EApp { Term.unforced = sides };
+              Term.EApp { Term.unforced = face };
+              Term.EApp { Term.unforced = carrier };
               _;
             ] )
         when size = slot + 1 && matching_carrier comp carrier -> (
@@ -5773,11 +5879,11 @@ and path_constructor st = function
   | Term.VDef
       ( head,
         [
-          Term.EApp arg;
-          Term.EApp i;
-          Term.EApp (Term.VCon (id, fields));
-          Term.EApp y;
-          Term.EApp x;
+          Term.EApp { Term.unforced = arg };
+          Term.EApp { Term.unforced = i };
+          Term.EApp { Term.unforced = Term.VCon (id, fields) };
+          Term.EApp { Term.unforced = y };
+          Term.EApp { Term.unforced = x };
           _;
           _;
         ] )
@@ -5790,16 +5896,16 @@ and path_constructor st = function
 and apply st fn argument =
   match fn with
   | Term.VField_transport (id, spine) ->
-      Term.VField_transport (id, Term.EApp argument :: spine)
+      Term.VField_transport (id, Term.EApp { Term.unforced = argument } :: spine)
   | Term.VCall (_, _, result) when st.scope.reading_line ->
       apply st result argument
   | Term.VCall (id, spine, result) ->
       remember_call st id
-        (Term.EApp argument :: spine)
+        (Term.EApp { Term.unforced = argument } :: spine)
         (apply st result argument)
   | Term.VLam (_, closure) -> instantiate st closure argument
   | Term.VRigid (level, spine) ->
-      Term.VRigid (level, Term.EApp argument :: spine)
+      Term.VRigid (level, Term.EApp { Term.unforced = argument } :: spine)
   | Term.VCon (constructor, fields) ->
       if constructor = st.Term.nat_suc then
         match force st argument with
@@ -5813,29 +5919,32 @@ and apply st fn argument =
         when List.compare_length_with spine 6 >= 0 ->
           (* A neutral path at an interior point stays neutral under
              further eliminations, including a projected function. *)
-          Term.VDef (id, Term.EApp argument :: spine)
+          Term.VDef (id, Term.EApp { Term.unforced = argument } :: spine)
       | Term.Primitive (Term.Kan _ | Term.Partial_union _ | Term.Sub_out _)
         when List.exists
                (function Term.EProj _ -> true | Term.EApp _ -> false)
                spine ->
           (* The argument belongs to a field of the neutral result. Replaying
              it as an argument to the primitive would lose the projection. *)
-          Term.VDef (id, Term.EApp argument :: spine)
+          Term.VDef (id, Term.EApp { Term.unforced = argument } :: spine)
       | Term.Function _ | Term.Primitive _ ->
-          apply_global st id (arguments_of (Term.EApp argument :: spine))
+          apply_global st id
+            (arguments_of (Term.EApp { Term.unforced = argument } :: spine))
       | Term.Axiom
         when rewriting_active st
              && List.for_all
                   (function Term.EApp _ -> true | Term.EProj _ -> false)
                   spine ->
-          apply_global st id (arguments_of (Term.EApp argument :: spine))
-      | _ -> Term.VDef (id, Term.EApp argument :: spine))
+          apply_global st id
+            (arguments_of (Term.EApp { Term.unforced = argument } :: spine))
+      | _ -> Term.VDef (id, Term.EApp { Term.unforced = argument } :: spine))
   | Term.VFlex _ | Term.VBlocked _ -> (
       match force st fn with
       | Term.VFlex (meta, spine) ->
-          Term.VFlex (meta, Term.EApp argument :: spine)
+          Term.VFlex (meta, Term.EApp { Term.unforced = argument } :: spine)
       | Term.VBlocked (id, spine, blocker) ->
-          Term.VBlocked (id, Term.EApp argument :: spine, blocker)
+          Term.VBlocked
+            (id, Term.EApp { Term.unforced = argument } :: spine, blocker)
       | reduced -> apply st reduced argument)
   | Term.VPi _ | Term.VSort _ | Term.VLit _ | Term.VLevel _ ->
       raise (Term.Internal "applied a value that is not a function")
@@ -5866,7 +5975,7 @@ and apply_with_operand st fn argument operand =
 and arguments_of spine =
   List.rev_map
     (function
-      | Term.EApp value -> value
+      | Term.EApp { Term.unforced = value } -> value
       | Term.EProj _ -> raise (Term.Internal "projection in an argument spine"))
     spine
 
@@ -5877,15 +5986,31 @@ and arguments_of spine =
 and constructor_argument st id spine =
   let rec concrete remaining = function
     | Term.VCon _ -> true
-    | Term.VDef (op, [ Term.EApp base; Term.EApp _; Term.EApp _; Term.EApp _ ])
+    | Term.VDef
+        ( op,
+          [
+            Term.EApp { Term.unforced = base };
+            Term.EApp _;
+            Term.EApp _;
+            Term.EApp _;
+          ] )
     | Term.VBlocked
-        (op, [ Term.EApp base; Term.EApp _; Term.EApp _; Term.EApp _ ], _)
+        ( op,
+          [
+            Term.EApp { Term.unforced = base };
+            Term.EApp _;
+            Term.EApp _;
+            Term.EApp _;
+          ],
+          _ )
       when op = id && remaining > 0 ->
         Term.tick st;
         concrete (remaining - 1) base
     | _ -> false
   in
-  match spine with Term.EApp argument :: _ -> concrete 8 argument | _ -> false
+  match spine with
+  | Term.EApp { Term.unforced = argument } :: _ -> concrete 8 argument
+  | _ -> false
 
 (* The trX clause for a cast of transported reflexivity moves the
    input in the starting fiber and then along the corrected index.
@@ -5912,7 +6037,14 @@ and project_identity_cast st fn prefix con family motive arg projection =
   let fixed_parameters () =
     let #(size, line) = open_record_line st family in
     match line with
-    | Term.VDef (d, [ Term.EApp _; Term.EApp x; Term.EApp a; Term.EApp l ])
+    | Term.VDef
+        ( d,
+          [
+            Term.EApp _;
+            Term.EApp { Term.unforced = x };
+            Term.EApp { Term.unforced = a };
+            Term.EApp { Term.unforced = l };
+          ] )
       when d = data ->
         not
           (mentions_parent st size l || mentions_parent st size a
@@ -5920,7 +6052,7 @@ and project_identity_cast st fn prefix con family motive arg projection =
     | _ -> false
   in
   let constant = function
-    | Term.EApp (Term.VDef (ty, [])) when ty >= 0 -> (
+    | Term.EApp { Term.unforced = Term.VDef (ty, []) } when ty >= 0 -> (
         let d = Term.global st ty in
         match (d.Term.definition, d.type_value) with
         | ( Term.Datatype
@@ -5985,13 +6117,17 @@ and project st record field projection =
       ( id,
         (( [
              Term.EProj _;
-             Term.EApp base;
-             Term.EApp face;
-             Term.EApp family;
+             Term.EApp { Term.unforced = base };
+             Term.EApp { Term.unforced = face };
+             Term.EApp { Term.unforced = family };
              Term.EApp _;
            ]
-         | [ Term.EApp base; Term.EApp face; Term.EApp family; Term.EApp _ ] )
-         as spine) )
+         | [
+             Term.EApp { Term.unforced = base };
+             Term.EApp { Term.unforced = face };
+             Term.EApp { Term.unforced = family };
+             Term.EApp _;
+           ] ) as spine) )
     when match st.globals.(id).Term.definition with
          | Term.Primitive (Term.Kan (Term.Transport, _)) -> true
          | _ -> false ->
@@ -6005,10 +6141,10 @@ and project st record field projection =
   | Term.VDef
       ( id,
         ([
-           Term.EApp base;
-           Term.EApp sides;
-           Term.EApp face;
-           Term.EApp (Term.VDef (head, parameters));
+           Term.EApp { Term.unforced = base };
+           Term.EApp { Term.unforced = sides };
+           Term.EApp { Term.unforced = face };
+           Term.EApp { Term.unforced = Term.VDef (head, parameters) };
            Term.EApp _;
          ] as spine) )
     when id >= 0 && id = st.faces.hcomp && head >= 0
@@ -6031,18 +6167,21 @@ and project st record field projection =
       | Term.VBlocked (id, spine, blocker) -> (
           let mapped =
             match spine with
-            | Term.EApp arg
+            | Term.EApp { Term.unforced = arg }
               :: Term.EApp
-                   (Term.VDef
-                     ( transport,
-                       [
-                         Term.EApp (Term.VCon (con, []));
-                         Term.EApp face;
-                         Term.EApp family;
-                         Term.EApp _;
-                       ] ))
+                   {
+                     Term.unforced =
+                       Term.VDef
+                         ( transport,
+                           [
+                             Term.EApp { Term.unforced = Term.VCon (con, []) };
+                             Term.EApp { Term.unforced = face };
+                             Term.EApp { Term.unforced = family };
+                             Term.EApp _;
+                           ] );
+                   }
               :: Term.EApp _ :: Term.EApp _
-              :: Term.EApp motive
+              :: Term.EApp { Term.unforced = motive }
               :: prefix
               when blocker = Term.rigid && id >= 0 && field = 0
                    && transport >= 0
@@ -6068,15 +6207,18 @@ and project st record field projection =
                 result
             | [
              Term.EApp
-               (Term.VDef
-                 ( comp,
-                   [
-                     Term.EApp base;
-                     Term.EApp sides;
-                     Term.EApp face;
-                     Term.EApp (Term.VDef (data, _));
-                     Term.EApp _;
-                   ] ));
+               {
+                 Term.unforced =
+                   Term.VDef
+                     ( comp,
+                       [
+                         Term.EApp { Term.unforced = base };
+                         Term.EApp { Term.unforced = sides };
+                         Term.EApp { Term.unforced = face };
+                         Term.EApp { Term.unforced = Term.VDef (data, _) };
+                         Term.EApp _;
+                       ] );
+               };
             ]
               when blocker = Term.rigid && id >= 0 && comp >= 0 && data >= 0
                    && comp = st.faces.hcomp && st.operand_capture = None ->
@@ -6365,7 +6507,7 @@ and project_transport st ~defer id spine family face base field projection =
                 Term.VDef (Term.erased, [])
                 :: List.map
                      (function
-                       | Term.EApp arg -> arg
+                       | Term.EApp { Term.unforced = arg } -> arg
                        | _ -> raise (Term.Internal "record argument"))
                      parameters
               in
@@ -6403,7 +6545,7 @@ and project_copattern st id spine field =
   | _ -> None
 
 and apply_elim st value = function
-  | Term.EApp argument -> apply st value argument
+  | Term.EApp { Term.unforced = argument } -> apply st value argument
   | Term.EProj (field, projection) -> project st value field projection
 
 and apply_spine st value spine =
@@ -6414,7 +6556,8 @@ and apply_spine st value spine =
 and reapply st id spine =
   (* Run a stuck function again: leading applications, then the remainder. *)
   let rec split arguments = function
-    | Term.EApp value :: rest -> split (value :: arguments) rest
+    | Term.EApp { Term.unforced = value } :: rest ->
+        split (value :: arguments) rest
     | rest -> (List.rev arguments, rest)
   in
   let arguments, rest = split [] (List.rev spine) in
@@ -6426,8 +6569,12 @@ and reapply st id spine =
 and force_field_transport st id spine =
   let rec replay rest = function
     | Term.EProj (field, projection)
-      :: ([ Term.EApp base; Term.EApp face; Term.EApp family; Term.EApp _ ] as
-          prefix) ->
+      :: ([
+            Term.EApp { Term.unforced = base };
+            Term.EApp { Term.unforced = face };
+            Term.EApp { Term.unforced = family };
+            Term.EApp _;
+          ] as prefix) ->
         Term.enter st;
         let fn =
           project_transport st ~defer:false id prefix family face base field
@@ -6452,8 +6599,12 @@ and force st value =
   | Term.VDef
       ( id,
         [
-          Term.EApp (Term.VRigid _ as tail);
-          Term.EApp (Term.VLit ((Term.Nat _ | Term.Wide_nat _) as count));
+          Term.EApp { Term.unforced = Term.VRigid _ as tail };
+          Term.EApp
+            {
+              Term.unforced =
+                Term.VLit ((Term.Nat _ | Term.Wide_nat _) as count);
+            };
         ] )
     when left_addition st id ->
       Term.tick st;
@@ -6618,7 +6769,7 @@ and readback_occurs st query visit level value =
   Term.enter st;
   let occurs value = visit level value in
   let argument = function
-    | Term.EApp arg -> occurs arg
+    | Term.EApp { Term.unforced = arg } -> occurs arg
     | Term.EProj _ -> false
   in
   let body closure =
@@ -6764,7 +6915,7 @@ and quote_node st recent level value =
 and quote_spine st recent level head spine =
   match spine with
   | [] -> head
-  | Term.EApp argument :: rest ->
+  | Term.EApp { Term.unforced = argument } :: rest ->
       let fn = quote_spine st recent level head rest in
       Term.App (fn, quote_part st recent level argument)
   | Term.EProj (field, projection) :: rest ->
@@ -7099,7 +7250,7 @@ and read_back st quotation level value =
 and quote_elims st quotation level head spine =
   match spine with
   | [] -> head
-  | Term.EApp argument :: rest ->
+  | Term.EApp { Term.unforced = argument } :: rest ->
       let fn = quote_elims st quotation level head rest in
       Term.App (fn, quote_shared st quotation level argument)
   | Term.EProj (field, projection) :: rest ->
@@ -7196,7 +7347,9 @@ let apply_tactic st env source hole =
           | Some body ->
               let cells =
                 List.map
-                  (function Term.EApp x -> x | Term.EProj _ -> assert false)
+                  (function
+                    | Term.EApp { Term.unforced = x } -> x
+                    | Term.EProj _ -> assert false)
                   spine
               in
               remember source cells;

@@ -62,7 +62,8 @@ let shape context value =
   | Core.VLit ((Core.Nat _ | Core.Wide_nat _) as number)
     when context.suc >= 0 && not (Core.natural_zero number) ->
       Constructor (context.suc, [ Core.VLit (Core.natural_pred number) ])
-  | Core.VDef (id, [ Core.EApp inner ]) when id = context.sizes.successor ->
+  | Core.VDef (id, [ Core.EApp { Core.unforced = inner } ])
+    when id = context.sizes.successor ->
       Successor inner
   | _ -> Other
 
@@ -1071,7 +1072,10 @@ let check e group =
       | Core.VLit _ ->
           ()
     and elims spine =
-      List.iter (function Core.EApp v -> value v | Core.EProj _ -> ()) spine
+      List.iter
+        (function
+          | Core.EApp { Core.unforced = v } -> value v | Core.EProj _ -> ())
+        spine
     and closure_terms { Core.env; body } =
       List.iter value env;
       syntax body
@@ -1303,7 +1307,7 @@ let check e group =
         (* A path field [p : f a ≡ g b] applied to an interval still
            has head p. Only the surrounding constructor can justify a
            decrease. The call walk checks both endpoints and the index. *)
-        Core.VRigid (p, [ Core.EApp opaque ])
+        Core.VRigid (p, [ Core.EApp { Core.unforced = opaque } ])
     | ( Core.VCon (left, xs),
         Core.VCon (right, ys),
         Core.VRigid (p, (_ :: _ as spine)) )
@@ -1316,7 +1320,7 @@ let check e group =
         if
           List.compare_length_with xs arity = 0
           && List.compare_length_with ys arity = 0
-        then Core.VRigid (p, Core.EApp opaque :: spine)
+        then Core.VRigid (p, Core.EApp { Core.unforced = opaque } :: spine)
         else opaque
     | ( Core.VRigid (_, []),
         Core.VRigid (_, []),
@@ -1327,7 +1331,7 @@ let check e group =
            can pass [p s i] through without seeing the caller's split.
            The two applications add no descent. Only the caller's
            constructor pattern can make the field strictly smaller. *)
-        Core.VRigid (p, Core.EApp opaque :: spine)
+        Core.VRigid (p, Core.EApp { Core.unforced = opaque } :: spine)
     | Core.VRigid (a, []), Core.VRigid (b, []), Core.VRigid (p, spine)
       when List.for_all
              (fun elimination ->
@@ -1403,7 +1407,7 @@ let check e group =
       List.exists contains_fields env
       || (leaf != env && List.exists contains_fields leaf)
       || parameter ()
-    then Core.VRigid (p, Core.EApp opaque :: spine)
+    then Core.VRigid (p, Core.EApp { Core.unforced = opaque } :: spine)
     else opaque
   and solution_shape env bound body arguments =
     Core.tick core;
@@ -2376,7 +2380,8 @@ let check e group =
           in
           List.fold_left (visit ~counts flag) found fields
       (* A size column always counts, so it needs no test here. *)
-      | Core.VDef (id, [ Core.EApp inner ]) when id = sizes.successor ->
+      | Core.VDef (id, [ Core.EApp { Core.unforced = inner } ])
+        when id = sizes.successor ->
           visit ~counts true found inner
       | _ -> found
     in

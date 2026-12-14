@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Operand type](history/2026_12_14_operand_type/README.md) gives application arguments their own unboxed type. Instructions stayed within run-to-run variation, and the text segment kept its size.
+
 [Markup lexing](history/2026_12_14_markup_lexing/README.md) measures the cost of the `--html-syntax` mode check on ordinary sources. Across 12 paired runs on a loaded host, lexing 1.86 MB was 3.5% slower at the median and 4.6% slower in the best batches.
 
 [Local where clause context](history/2026_12_14_local_where_clause_context/README.md) checks two standard-library modules with equal output and a 0.33% increase in median retired instructions while checking catchalls in their own context.

@@ -32,7 +32,7 @@ let constructor_equations e ctx id left right rest =
    entire spine applies it to the fresh binders in their original order. *)
 let eta_index_variable e ctx value =
   let rec binders level = function
-    | Core.EApp (Core.VRigid (slot, [])) :: rest
+    | Core.EApp { Core.unforced = Core.VRigid (slot, []) } :: rest
       when level > ctx.Context.level && slot = level - 1 ->
         Core.tick e.Session.core;
         binders (level - 1) rest
@@ -652,7 +652,9 @@ let rec unify_indices ?domain ?fresh ~strict e ctx ~flexible equations =
              [↑ ∞ = ∞], [↑ u = ∞] is [u = ∞]. *)
           let successor value =
             match (Session.builtin e "SIZESUC", value) with
-            | Some suc, Core.VDef (id, [ Core.EApp argument ]) when id = suc ->
+            | ( Some suc,
+                Core.VDef (id, [ Core.EApp { Core.unforced = argument } ]) )
+              when id = suc ->
                 Some argument
             | _ -> None
           in
@@ -802,7 +804,10 @@ let open_constructor e (outer : Session.ctx) constructor parameters =
               let field =
                 Core.VDef
                   ( Core.erased,
-                    [ Core.EApp (Core.VRigid (ctx.Context.level, [])) ] )
+                    [
+                      Core.EApp
+                        { Core.unforced = Core.VRigid (ctx.Context.level, []) };
+                    ] )
               in
               (Session.bind e ctx "" binder domain, field)
             else
@@ -1139,8 +1144,8 @@ let cases_of_type e (outer : Session.ctx) ~flexible type_ =
    counts, since the algebra of the interval is not Boolean. *)
 let is_one_empty e type_ =
   match Core.force e.Session.core type_ with
-  | Core.VDef (id, [ Core.EApp face ]) when Session.builtin e "ISONE" = Some id
-    -> (
+  | Core.VDef (id, [ Core.EApp { Core.unforced = face } ])
+    when Session.builtin e "ISONE" = Some id -> (
       match Core.force e.core face with
       | Core.VDef (endpoint, []) -> Session.builtin e "IZERO" = Some endpoint
       | _ -> false)
@@ -1202,7 +1207,7 @@ let applied_field e ~corner ~first ~limit slot arg =
   | Core.VRigid (param, (_ :: _ as args)) when corner && param < first ->
       List.for_all
         (function
-          | Core.EApp v ->
+          | Core.EApp { Core.unforced = v } ->
               Core.tick e.Session.core;
               field v
           | Core.EProj _ -> false)
@@ -1297,10 +1302,11 @@ let path_cases e (outer : Session.ctx) token ~direct data spine =
               && (Session.constructor_of e id).Core.datatype = data
           (* A parameter mapping a field to a nullary constructor
              can specialize a previously checked square corner. *)
-          | Core.VRigid (slot, [ Core.EApp (Core.VCon (_, [])) ])
+          | Core.VRigid
+              (slot, [ Core.EApp { Core.unforced = Core.VCon (_, []) } ])
             when direct && corner ->
               outer.level <= slot && slot < ctx.level
-          | Core.VRigid (slot, Core.EApp arg :: projections)
+          | Core.VRigid (slot, Core.EApp { Core.unforced = arg } :: projections)
             when direct && field_access ~corner projections ->
               applied_field e ~corner ~first:outer.level ~limit:ctx.level slot
                 arg

@@ -631,7 +631,7 @@ let () =
             Term.body = Term.App (Term.Var 2, Term.Var 0);
           }
       in
-      let argument = Term.EApp (Term.VRigid (0, [])) in
+      let argument = Term.EApp { Term.unforced = Term.VRigid (0, []) } in
       let applied = Term.VFlex (m, [ argument ]) in
       assert_eq ~expected:true (needs applied);
       st.Term.metas.(m).Term.solution <-

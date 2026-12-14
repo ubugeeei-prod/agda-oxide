@@ -16,7 +16,8 @@ let size_type e value =
   else
     match Core.force e.Session.core value with
     | Core.VDef (id, []) when is_builtin e "SIZE" id -> Some None
-    | Core.VDef (id, [ Core.EApp bound ]) when is_builtin e "SIZELT" id ->
+    | Core.VDef (id, [ Core.EApp { Core.unforced = bound } ])
+      when is_builtin e "SIZELT" id ->
         Some (Some bound)
     | _ -> None
 
@@ -35,7 +36,7 @@ let infinity e =
 
 let successor e value =
   match Session.builtin e "SIZESUC" with
-  | Some id -> Core.VDef (id, [ Core.EApp value ])
+  | Some id -> Core.VDef (id, [ Core.EApp { Core.unforced = value } ])
   | None -> raise (Core.Internal "SIZESUC")
 
 let rec successors e count value =
@@ -102,9 +103,15 @@ let rec max_view e value =
   Core.tick e.Session.core;
   match Core.force e.core value with
   | Core.VDef (id, []) when is_builtin e "SIZEINF" id -> [ Infinite ]
-  | Core.VDef (id, [ Core.EApp inner ]) when is_builtin e "SIZESUC" id ->
+  | Core.VDef (id, [ Core.EApp { Core.unforced = inner } ])
+    when is_builtin e "SIZESUC" id ->
       List.map (view_successor e) (max_view e inner)
-  | Core.VDef (id, [ Core.EApp second; Core.EApp first ])
+  | Core.VDef
+      ( id,
+        [
+          Core.EApp { Core.unforced = second };
+          Core.EApp { Core.unforced = first };
+        ] )
     when is_builtin e "SIZEMAX" id ->
       max_max (max_view e first) (max_view e second)
   | Core.VRigid (level, []) -> [ Variable (level, 0) ]
@@ -119,7 +126,12 @@ let unview_max e views =
       | Some id ->
           List.fold_left
             (fun right left ->
-              Core.VDef (id, [ Core.EApp right; Core.EApp (unview e left) ]))
+              Core.VDef
+                ( id,
+                  [
+                    Core.EApp { Core.unforced = right };
+                    Core.EApp { Core.unforced = unview e left };
+                  ] ))
             (unview e last) rest
       | None -> raise (Core.Internal "SIZEMAX"))
 
@@ -155,14 +167,15 @@ let bound e ctx level =
    variables, plus an offset. *)
 let rec old_size_expression e value =
   match Core.force e.Session.core value with
-  | Core.VDef (id, [ Core.EApp inner ]) when is_builtin e "SIZESUC" id ->
+  | Core.VDef (id, [ Core.EApp { Core.unforced = inner } ])
+    when is_builtin e "SIZESUC" id ->
       Option.map (fun (head, n) -> (head, n + 1)) (old_size_expression e inner)
   | Core.VRigid (level, []) -> Some (`Rigid level, 0)
   | Core.VFlex (meta, spine) ->
       let variables =
         List.map
           (function
-            | Core.EApp value -> (
+            | Core.EApp { Core.unforced = value } -> (
                 match Core.force e.core value with
                 | Core.VRigid (level, []) -> Some level
                 | _ -> None)
@@ -701,7 +714,7 @@ let coerce_size e ctx token value inferred expected =
           | Some above -> (
               match Core.force e.core above with
               | Core.VDef (id, []) when is_builtin e "SIZEINF" id -> done_ ()
-              | Core.VDef (id, [ Core.EApp below ])
+              | Core.VDef (id, [ Core.EApp { Core.unforced = below } ])
                 when is_builtin e "SIZESUC" id ->
                   compare_sizes e ctx token ~assign:true Leq value below;
                   done_ ()
@@ -749,7 +762,8 @@ let rec solver_expression e value =
   match Core.force e.Session.core value with
   | Core.VDef (id, []) when is_builtin e "SIZEINF" id ->
       Some (Size_solver.Infinity, None)
-  | Core.VDef (id, [ Core.EApp inner ]) when is_builtin e "SIZESUC" id -> (
+  | Core.VDef (id, [ Core.EApp { Core.unforced = inner } ])
+    when is_builtin e "SIZESUC" id -> (
       match solver_expression e inner with
       | Some (Size_solver.Infinity, _) -> Some (Size_solver.Infinity, None)
       | Some (Size_solver.Rigid (r, n), meta) -> Some (Rigid (r, n + 1), meta)
@@ -792,7 +806,8 @@ let is_waiting e = function
 (* A context entry's upper bound may be blocked even under successors. *)
 let rec bound_waits e value =
   match Core.force e.Session.core value with
-  | Core.VDef (id, [ Core.EApp value ]) when is_builtin e "SIZESUC" id ->
+  | Core.VDef (id, [ Core.EApp { Core.unforced = value } ])
+    when is_builtin e "SIZESUC" id ->
       bound_waits e value
   | value -> is_waiting e value
 
@@ -813,8 +828,8 @@ let positive_variable e ctx target =
           let forced = Core.force e.core type_ in
           let waiting =
             match forced with
-            | Core.VDef (id, [ Core.EApp upper ]) when is_builtin e "SIZELT" id
-              -> (
+            | Core.VDef (id, [ Core.EApp { Core.unforced = upper } ])
+              when is_builtin e "SIZELT" id -> (
                 match solver_expression e upper with
                 | Some (Rigid (lower, offset), _)
                   when lower >= target && lower < level ->
@@ -836,7 +851,8 @@ let positive_variable e ctx target =
    context before the lambda binder is introduced. *)
 let domain_inhabitation e ctx domain =
   match Core.force e.Session.core domain with
-  | Core.VDef (id, [ Core.EApp upper ]) when is_builtin e "SIZELT" id -> (
+  | Core.VDef (id, [ Core.EApp { Core.unforced = upper } ])
+    when is_builtin e "SIZELT" id -> (
       match Core.force e.core upper with
       | Core.VDef (id, []) when is_builtin e "SIZEINF" id -> Inhabited
       | Core.VDef (id, [ Core.EApp _ ]) when is_builtin e "SIZESUC" id ->
@@ -945,7 +961,7 @@ let assign e (meta, spine) expression =
     let position level =
       let rec find index = function
         | [] -> None
-        | Core.EApp value :: rest -> (
+        | Core.EApp { Core.unforced = value } :: rest -> (
             match Core.force e.core value with
             | Core.VRigid (found, []) when found = level -> Some index
             | _ -> find (index + 1) rest)

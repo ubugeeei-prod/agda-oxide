@@ -876,7 +876,9 @@ let equality_problem e id (info : Core.datatype) =
         | Core.VDef (_, spine) when arguments_fit -> (
             (* A spine lists the last argument first. *)
             match spine with
-            | Core.EApp right :: Core.EApp left :: _
+            | Core.EApp { Core.unforced = right }
+              :: Core.EApp { Core.unforced = left }
+              :: _
               when variable (size - 1) left && variable (size - 1) right ->
                 None
             | _ -> Some "wrong type of constructor of EQUALITY")

@@ -693,7 +693,10 @@ let data e ctx token name params signature constructors =
                                 (* A projection of a datatype parameter is
                                    fixed before any path coordinate opens. *)
                                 next pending
-                            | Core.VRigid (slot, Core.EApp arg :: projections)
+                            | Core.VRigid
+                                ( slot,
+                                  Core.EApp { Core.unforced = arg }
+                                  :: projections )
                               when Indices.field_access ~corner projections ->
                                 Indices.applied_field e ~corner
                                   ~first:inner.level ~limit:level slot arg
@@ -835,7 +838,8 @@ let data e ctx token name params signature constructors =
                                          Core.tick e.core;
                                          match elim with
                                          | Core.EProj _ -> true
-                                         | Core.EApp field ->
+                                         | Core.EApp { Core.unforced = field }
+                                           ->
                                              field_endpoint
                                                (Core.force e.core field))
                                        spine

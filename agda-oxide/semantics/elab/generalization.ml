@@ -293,7 +293,9 @@ let rescope e (ctx : Session.ctx) ~mark generalized term =
     Core.eval core ctx.Context.env (Context.meta_term ctx meta)
   in
   let arguments =
-    List.rev_map (fun meta -> Core.EApp (outer meta)) generalized
+    List.rev_map
+      (fun meta -> Core.EApp { Core.unforced = outer meta })
+      generalized
   in
   let rec go seen term =
     let term = zonk ~quote:Core.quote_signature e ctx term in
@@ -730,7 +732,7 @@ let generalize_variables e (ctx : Session.ctx) (g : Session.generalization) term
         let st = e.core in
         let arg = Core.VRigid (ctx.level, []) in
         match Core.force st (Core.instantiate st closure arg) with
-        | Core.VFlex (h, Core.EApp index :: args)
+        | Core.VFlex (h, Core.EApp { Core.unforced = index } :: args)
           when st.metas.(h).kept && Core.full_context ctx.level args -> (
             match Core.force st index with
             | Core.VFlex (n, spine) ->
@@ -976,7 +978,10 @@ let constrain_path_carrier e (ctx : Session.ctx) g first id term =
               when meta >= first && not (written_variable e g meta) ->
                 let target =
                   Core.VDef
-                    (id, List.map (fun value -> Core.EApp value) ctx.Context.env)
+                    ( id,
+                      List.map
+                        (fun value -> Core.EApp { Core.unforced = value })
+                        ctx.Context.env )
                 in
                 ignore (Core.try_equate e.core (level + 1) carrier target)
             | _ -> ()))
@@ -1065,7 +1070,7 @@ let signature ?(sorts = false) ?(compile_time = true) ?variable ?constructor e
            match kept_type carrier with
            | Some (Core.VSort (Core.VUniverse level)) -> (
                match Core.force st level with
-               | Core.VFlex (h, Core.EApp arg :: rest)
+               | Core.VFlex (h, Core.EApp { Core.unforced = arg } :: rest)
                  when h = m && Core.full_context ctx.level rest ->
                    outer arg = Some endpoint
                | _ -> false)
@@ -1106,7 +1111,8 @@ let signature ?(sorts = false) ?(compile_time = true) ?variable ?constructor e
        (not q.guarded)
        &&
        match (Core.force st q.left, Core.force st q.right) with
-       | Core.VFlex (m, Core.EApp x :: xs), Core.VFlex (n, Core.EApp y :: ys)
+       | ( Core.VFlex (m, Core.EApp { Core.unforced = x } :: xs),
+           Core.VFlex (n, Core.EApp { Core.unforced = y } :: ys) )
          when m = n && m >= first
               && Core.meta_birth st m >= first
               && (not (st.metas.(m).kept || Core.meta_frozen st m))

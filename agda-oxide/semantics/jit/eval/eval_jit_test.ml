@@ -61,7 +61,9 @@ let () =
           let actual = run p st values in
           assert_eq ~expected actual;
           match actual with
-          | Term.VDef (_, [ _; _; Term.EApp (Term.VLam (_, c)); _ ]) ->
+          | Term.VDef
+              (_, [ _; _; Term.EApp { Term.unforced = Term.VLam (_, c) }; _ ])
+            ->
               require (c.env != values) "reused caller binding cells"
           | _ -> fail "unexpected neutral spine")
         [ env; List.rev env ];

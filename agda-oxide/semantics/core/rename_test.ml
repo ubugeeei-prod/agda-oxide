@@ -10,7 +10,9 @@ let () =
 
   (* A spine is kept with the last argument first. *)
   let spine arguments =
-    List.rev_map (fun argument -> Term.EApp argument) arguments
+    List.rev_map
+      (fun argument -> Term.EApp { Term.unforced = argument })
+      arguments
   in
 
   let escapes rename =
@@ -403,7 +405,9 @@ let () =
         Term.VRigid
           ( 2,
             [
-              Term.EProj (1, 101); Term.EApp (variable 4); Term.EProj (4095, 100);
+              Term.EProj (1, 101);
+              Term.EApp { Term.unforced = variable 4 };
+              Term.EProj (4095, 100);
             ] )
       in
       match
@@ -476,7 +480,7 @@ let () =
         "the last argument is the inner parameter";
       require
         (Rename.rename st meta 2 4 map
-           (Term.VRigid (3, [ Term.EApp (variable 1) ]))
+           (Term.VRigid (3, [ Term.EApp { Term.unforced = variable 1 } ]))
         = Term.App (Term.Var 1, Term.Var 0))
         "an application is renamed part by part";
       (* Under a binder the bound variable is the innermost. *)
@@ -534,13 +538,14 @@ let () =
       let self spine =
         Rename.rename st meta 1 4 [ (3, 0) ] (Term.VFlex (meta, spine))
       in
-      mismatch (fun () -> self [ Term.EApp (variable 3) ]);
+      mismatch (fun () -> self [ Term.EApp { Term.unforced = variable 3 } ]);
       escapes (fun () -> self [ Term.EProj (0, 100) ]);
-      escapes (fun () -> self [ Term.EApp (variable 3); Term.EProj (0, 100) ]);
+      escapes (fun () ->
+          self [ Term.EApp { Term.unforced = variable 3 }; Term.EProj (0, 100) ]);
       require
         (Rename.rename st meta 1 4
            [ (3, 0) ]
-           (Term.VFlex (other, [ Term.EApp (variable 3) ]))
+           (Term.VFlex (other, [ Term.EApp { Term.unforced = variable 3 } ]))
         = Term.App (Term.Meta other, Term.Var 0))
         "another metavariable is kept, with its arguments renamed";
       (* A projection of a variable that is an argument by that projection only. *)
@@ -676,7 +681,11 @@ let () =
               Term.VSort Term.VInterval_universe;
               variable 0;
               Term.VRigid
-                (0, [ Term.EApp (variable (size - 1)); Term.EProj (0, 100) ]);
+                ( 0,
+                  [
+                    Term.EApp { Term.unforced = variable (size - 1) };
+                    Term.EProj (0, 100);
+                  ] );
               Term.VLam
                 ( Term.explicit "x",
                   {

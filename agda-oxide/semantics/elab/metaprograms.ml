@@ -96,7 +96,9 @@ let withhold ?(inferred_hole = false) r (ctx : Session.ctx) value type_ =
       else if inferred_hole then Inferred_hole
       else Original_context );
   r.withheld := true;
-  Core.VDef (Core.erased, [ Core.EApp (Core.VLit (Core.Metavariable key)) ])
+  Core.VDef
+    ( Core.erased,
+      [ Core.EApp { Core.unforced = Core.VLit (Core.Metavariable key) } ] )
 
 (* A withheld value that is never unquoted, such as a function's clauses. *)
 let withheld_value r =
@@ -137,7 +139,7 @@ let non_canonical r ?value what =
 let arguments r spine =
   List.rev_map
     (function
-      | Core.EApp value -> value
+      | Core.EApp { Core.unforced = value } -> value
       | Core.EProj _ -> non_canonical r "type checking computation")
     spine
 
@@ -318,7 +320,8 @@ let rec unreflect ?(infer = false) r ctx value expected =
     term
   in
   match view r value with
-  | Core.VDef (id, [ Core.EApp key ]) when id = Core.erased -> (
+  | Core.VDef (id, [ Core.EApp { Core.unforced = key } ]) when id = Core.erased
+    -> (
       match view r key with
       | Core.VLit (Core.Metavariable key) when Option.is_some r.clause -> (
           (* A projection-only clause can replay a quotation in its
@@ -1171,7 +1174,7 @@ let wake_branch e =
                 | value -> value
               in
               Core.rigid_outside e.core level slots head
-          | Core.EApp (Core.VRigid (slot, [])) :: rest ->
+          | Core.EApp { Core.unforced = Core.VRigid (slot, []) } :: rest ->
               Core.tick e.core;
               collect (slot :: slots) rest
           | _ -> false
@@ -1559,7 +1562,9 @@ and mentions_stand_in r value =
     | Core.VDef (_, spine)
     | Core.VBlocked (_, spine, _) ->
         List.exists
-          (function Core.EApp value -> go value | Core.EProj _ -> false)
+          (function
+            | Core.EApp { Core.unforced = value } -> go value
+            | Core.EProj _ -> false)
           spine
     | Core.VCon (_, fields) -> List.exists go fields
     | Core.VLam (_, closure) -> List.exists go closure.Core.env
