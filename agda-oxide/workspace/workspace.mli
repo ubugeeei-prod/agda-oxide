@@ -51,6 +51,12 @@ val source : document -> Source.t
 val tokens : document -> (Lex.t, Check.diagnostic) result
 val syntax : document -> (Parse.t, Check.diagnostic) result
 val check : document -> (Check.t, Check.diagnostic) result
+
+val navigation : document -> Navigation.t
+(** What the names of the checked source refer to: those resolved before
+    checking stopped, from the same query as [check]. The index is printed on
+    the first request for a source and reused until the source changes. *)
+
 val fmt : document -> (Fmt.edit list, Check.diagnostic) result
 val lint : document -> (Lint.report, Check.diagnostic) result
 val prove : document -> (Prove.t, Check.diagnostic) result

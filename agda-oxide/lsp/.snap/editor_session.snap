@@ -9,6 +9,14 @@
       "documentFormattingProvider": true,
       "documentRangeFormattingProvider": true,
       "documentSymbolProvider": true,
+      "hoverProvider": true,
+      "definitionProvider": true,
+      "experimental": {
+        "virtualDocuments": {
+          "scheme": "agx-builtin",
+          "method": "agx/virtualDocument"
+        }
+      },
       "codeActionProvider": true
     },
     "serverInfo": {"name":"agx","version":"development"}

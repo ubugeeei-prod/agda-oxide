@@ -21,7 +21,8 @@ type document = {
   input : Source.t Incremental.input;
   tokens : (Lex.t, Check.diagnostic) result Incremental.query;
   syntax : (Parse.t, Check.diagnostic) result Incremental.query;
-  checked : (Check.t, Check.diagnostic) result Incremental.query;
+  checked :
+    ((Check.t, Check.diagnostic) result * Check.navigation) Incremental.query;
   formatted : (Fmt.edit list, Check.diagnostic) result Incremental.query;
   linted : (Lint.report, Check.diagnostic) result Incremental.query;
   proved : (Prove.t, Check.diagnostic) result Incremental.query;
@@ -121,9 +122,16 @@ let create_document workspace symbol ~version source =
   in
   let checked =
     derive (fun reader ->
-        Result.bind
-          (Incremental.read reader syntax)
-          (Check.from_syntax ~max_steps))
+        match Incremental.read reader syntax with
+        | Error _ as failure -> (failure, Check.no_navigation ())
+        | Ok syntax ->
+            let index = ref (Check.no_navigation ()) in
+            let result =
+              Check.from_syntax ~max_steps
+                ~navigate:(fun found -> index := found)
+                syntax
+            in
+            (result, !index))
   in
   let proved =
     derive (fun reader ->
@@ -221,7 +229,11 @@ let read document query =
 let source document = read document (Incremental.source document.input)
 let tokens document = read document document.tokens
 let syntax document = read document document.syntax
-let check document = read document document.checked
+let check document = fst (read document document.checked)
+
+let navigation document =
+  Check.navigation_index (snd (read document document.checked))
+
 let fmt document = read document document.formatted
 let lint document = read document document.linted
 let prove document = read document document.proved

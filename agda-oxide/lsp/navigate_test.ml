@@ -1,0 +1,202 @@
+let describe, require, equal_int = Test.(describe, require, equal_int)
+let equal_string, fail, assert_eq = Test.(equal_string, fail, assert_eq)
+
+let () =
+  describe "navigate" @@ fun it ->
+  let object_ = Json.object_ in
+  let field value name = Option.get (Json.member value name) in
+  let int_field value name = Option.get (Json.integer (field value name)) in
+  let only (step : Lsp.step) =
+    match step.messages with
+    | [ value ] -> value
+    | _ -> fail "expected one protocol message"
+  in
+  let result step = field (only step) "result" in
+  let error_code step = int_field (field (only step) "error") "code" in
+  let call session method_ params =
+    Lsp.handle session
+      (object_
+         [
+           ("jsonrpc", Json.string "2.0");
+           ("id", Json.int 7);
+           ("method", Json.string method_);
+           ("params", params);
+         ])
+  in
+  let notify session method_ params =
+    Lsp.handle session (Json_rpc.notification ~method_ params)
+  in
+  let initialize session =
+    ignore
+      (call session "initialize" (object_ [ ("capabilities", object_ []) ]))
+  in
+  let uri = "file:///identity.agda" in
+  let identifier = object_ [ ("uri", Json.string uri) ] in
+  let open_document session text =
+    notify session "textDocument/didOpen"
+      (object_
+         [
+           ( "textDocument",
+             object_
+               [
+                 ("uri", Json.string uri);
+                 ("languageId", Json.string "agda");
+                 ("version", Json.int 1);
+                 ("text", Json.string text);
+               ] );
+         ])
+  in
+  let replace session version text =
+    notify session "textDocument/didChange"
+      (object_
+         [
+           ( "textDocument",
+             object_ [ ("uri", Json.string uri); ("version", Json.int version) ]
+           );
+           ( "contentChanges",
+             Json.array [ object_ [ ("text", Json.string text) ] ] );
+         ])
+  in
+  let range first last =
+    let position (line, character) =
+      object_ [ ("line", Json.int line); ("character", Json.int character) ]
+    in
+    object_ [ ("start", position first); ("end", position last) ]
+  in
+  let navigation_source =
+    "open import Agda.Builtin.Nat\n\
+     -- | Two, by construction.\n\
+     two : Nat\n\
+     two = suc (suc zero)\n\
+     \u{1D538} : Nat\n\
+     \u{1D538} = two + 1\n"
+  in
+  let position line character =
+    object_
+      [
+        ("textDocument", identifier);
+        ( "position",
+          object_ [ ("line", Json.int line); ("character", Json.int character) ]
+        );
+      ]
+  in
+  let hover_text session line character =
+    match
+      result (call session "textDocument/hover" (position line character))
+    with
+    | Json.Null -> None
+    | reply ->
+        let contents = field reply "contents" in
+        equal_string ~expected:"\"markdown\""
+          (Json.render (field contents "kind"));
+        Some (Json.render (field contents "value"), field reply "range")
+  in
+  it "should hover with the checker's types, kinds, bindings, and comments"
+    (fun () ->
+      let session = Lsp.create () in
+      initialize session;
+      ignore (open_document session navigation_source);
+      (match hover_text session 3 7 with
+      | Some (text, range_value) ->
+          require (Test.contains text "suc : Nat → Nat") "constructor type";
+          require
+            (Test.contains text "Constructor `Agda.Builtin.Nat.suc`")
+            "constructor kind";
+          require (Test.contains text "BUILTIN SUC") "builtin binding";
+          assert_eq ~show:Json.render
+            ~expected:(range (3, 6) (3, 9))
+            range_value
+      | None -> fail "expected a hover for suc");
+      (match hover_text session 2 1 with
+      | Some (text, _) ->
+          require (Test.contains text "two : Nat") "declared type";
+          require (Test.contains text "Two, by construction.") "doc comment"
+      | None -> fail "expected a hover for two");
+      (* After a surrogate pair, columns count UTF-16 code units. *)
+      (match hover_text session 5 6 with
+      | Some (text, range_value) ->
+          require (Test.contains text "two : Nat") "use after a surrogate pair";
+          assert_eq ~show:Json.render
+            ~expected:(range (5, 5) (5, 8))
+            range_value
+      | None -> fail "expected a hover after a surrogate pair");
+      (match hover_text session 5 0 with
+      | Some (text, range_value) ->
+          require
+            (Test.contains text "Function `\u{1D538}`"
+            && not (Test.contains text "in module"))
+            "a name made of a surrogate pair";
+          assert_eq ~show:Json.render
+            ~expected:(range (5, 0) (5, 2))
+            range_value
+      | None -> fail "expected a hover for a surrogate pair name");
+      (match hover_text session 5 12 with
+      | Some (text, _) ->
+          require (Test.contains text "1 : Nat") "literal type";
+          require (Test.contains text "BUILTIN NATURAL") "literal binding"
+      | None -> fail "expected a hover for a literal");
+      assert_eq ~expected:None (hover_text session 1 0);
+      equal_int ~expected:(-32602)
+        (error_code (call session "textDocument/hover" (position 5 1))));
+  it "should go to declarations in the document and in builtin documents"
+    (fun () ->
+      let session = Lsp.create () in
+      initialize session;
+      ignore (open_document session navigation_source);
+      let definition line character =
+        result
+          (call session "textDocument/definition" (position line character))
+      in
+      let local = definition 5 6 in
+      equal_string
+        ~expected:(Json.render (Json.string uri))
+        (Json.render (field local "uri"));
+      assert_eq ~show:Json.render
+        ~expected:(range (2, 0) (2, 3))
+        (field local "range");
+      let builtin = definition 2 7 in
+      equal_string ~expected:"\"agx-builtin:/Agda.Builtin.Nat.agda\""
+        (Json.render (field builtin "uri"));
+      let text =
+        field
+          (result
+             (call session "agx/virtualDocument"
+                (object_ [ ("uri", field builtin "uri") ])))
+          "text"
+      in
+      let text =
+        match text with Json.String text -> text | _ -> fail "text"
+      in
+      let line_of n = List.nth (String.split_on_char '\n' text) n in
+      let start = field (field builtin "range") "start" in
+      let line = int_field start "line"
+      and character = int_field start "character" in
+      equal_string ~expected:"Nat" (String.sub (line_of line) character 3);
+      require
+        (Test.contains (line_of line) "data Nat")
+        "the datatype declaration";
+      let module_ = definition 0 20 in
+      equal_string ~expected:"\"agx-builtin:/Agda.Builtin.Nat.agda\""
+        (Json.render (field module_ "uri"));
+      assert_eq ~show:Json.render ~expected:Json.null (definition 1 3);
+      equal_int ~expected:(-32602)
+        (error_code
+           (call session "agx/virtualDocument"
+              (object_ [ ("uri", Json.string "agx-builtin:/Missing.agda") ]))));
+  it "should navigate names resolved before a failing declaration" (fun () ->
+      let session = Lsp.create () in
+      initialize session;
+      ignore
+        (open_document session
+           "open import Agda.Builtin.Nat\n\
+            one : Nat\n\
+            one = suc zero\n\
+            bad : Nat\n\
+            bad = Set\n");
+      (match hover_text session 2 7 with
+      | Some (text, _) -> require (Test.contains text "suc : Nat → Nat") "suc"
+      | None -> fail "expected a hover before the failure");
+      ignore (replace session 2 "open import Agda.Builtin.Nat\none : Nat\n");
+      match hover_text session 1 7 with
+      | Some (text, _) -> require (Test.contains text "Nat : Set") "Nat"
+      | None -> fail "expected a hover after the change")

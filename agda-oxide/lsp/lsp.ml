@@ -51,6 +51,8 @@ let supports_proof_actions capabilities =
   in
   versioned && literals
 
+let virtual_document_method = "agx/virtualDocument"
+
 (* Advertise only implemented features. Synchronization accepts incremental
    changes (kind 2) in UTF-16 positions. *)
 let server_capabilities ~proof_actions =
@@ -63,6 +65,20 @@ let server_capabilities ~proof_actions =
        ("documentFormattingProvider", Json.bool true);
        ("documentRangeFormattingProvider", Json.bool true);
        ("documentSymbolProvider", Json.bool true);
+       ("hoverProvider", Json.bool true);
+       ("definitionProvider", Json.bool true);
+       (* Embedded builtin modules are read-only documents under their own
+          URI scheme, read through [agx/virtualDocument]. *)
+       ( "experimental",
+         Wire.object_
+           [
+             ( "virtualDocuments",
+               Wire.object_
+                 [
+                   ("scheme", Json.string Navigation.builtin_scheme);
+                   ("method", Json.string virtual_document_method);
+                 ] );
+           ] );
      ]
     @ if proof_actions then [ ("codeActionProvider", Json.bool true) ] else [])
 
@@ -147,6 +163,9 @@ type method_kind =
   | Range_format
   | Symbols
   | Actions
+  | Hover
+  | Definition
+  | Virtual_document
   | Unknown
 
 let method_kind = function
@@ -163,12 +182,15 @@ let method_kind = function
   | "textDocument/rangeFormatting" -> Range_format
   | "textDocument/documentSymbol" -> Symbols
   | "textDocument/codeAction" -> Actions
+  | "textDocument/hover" -> Hover
+  | "textDocument/definition" -> Definition
+  | name when String.equal name virtual_document_method -> Virtual_document
   | _ -> Unknown
 
 let is_notification = function
   | Initialized | Exit | Ignore | Open | Change | Close | Watched_files -> true
   | Initialize | Shutdown_request | Format | Range_format | Symbols | Actions
-  | Unknown ->
+  | Hover | Definition | Virtual_document | Unknown ->
       false
 
 (* The response, or for a notification the log message, that reports a
@@ -234,6 +256,15 @@ let serve session (files @ local) (request : Json_rpc.request) method_ ~reply
            ~prove:(Sync.prove session.sync files)
            document
            (Edits.parse_code_actions value))
+  | (Hover | Definition) when not notification ->
+      let value = Wire.params request in
+      let document = open_document session value in
+      let index = Sync.navigation session.sync files document in
+      reply
+        (if method_ = Hover then Navigate.hover index document value
+         else Navigate.definition session.workspace index document value)
+  | Virtual_document when not notification ->
+      reply (Navigate.virtual_document (Wire.params request))
   | Initialize -> reject (-32600) "server is already initialized"
   | _ ->
       if notification then [] else reject (-32601) "method is not implemented"

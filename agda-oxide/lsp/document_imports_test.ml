@@ -63,6 +63,48 @@ let () =
             "/include/Lib.lagda.tex";
           ]
         (List.rev !paths));
+  it "should go to a definition in an imported file by its file URI" (fun () ->
+      let read path ~limit:_ =
+        if path = "/project files/Lib.agda" then
+          Ok (Some (Source.of_string "module Lib where\n\nU : Set₁\nU = Set\n"))
+        else Ok None
+      in
+      let uri = "file:///project%20files/Main.agda" in
+      let source = "module Main where\nopen import Lib\nx : Set₁\nx = U\n" in
+      let input =
+        ref
+          [
+            {|{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"capabilities":{}}}|};
+            Printf.sprintf
+              {|{"jsonrpc":"2.0","method":"textDocument/didOpen","params":{"textDocument":{"uri":%s,"languageId":"agda","text":%s,"version":1}}}|}
+              (Json.render (Json.string uri))
+              (Json.render (Json.string source));
+            Printf.sprintf
+              {|{"jsonrpc":"2.0","id":3,"method":"textDocument/definition","params":{"textDocument":{"uri":%s},"position":{"line":3,"character":4}}}|}
+              (Json.render (Json.string uri));
+            {|{"jsonrpc":"2.0","method":"exit"}|};
+          ]
+      in
+      let output = ref [] in
+      let files = { Lsp.includes = []; read } in
+      ignore
+        (Lsp.run ~files (Lsp.create ())
+           ~next:(fun () ->
+             match !input with
+             | [] -> None
+             | body :: rest ->
+                 input := rest;
+                 Some body)
+           ~send:(fun body -> output := Json.parse body :: !output));
+      let reply =
+        List.find
+          (fun value -> Json.member value "id" = Some (Json.int 3))
+          !output
+      in
+      equal_string
+        ~expected:
+          {|{"uri":"file:///project%20files/Lib.agda","range":{"start":{"line":2,"character":0},"end":{"line":2,"character":1}}}|}
+        (Json.render (Option.get (Json.member reply "result"))));
   it "should read literate modules from the document's include roots" (fun () ->
       let read path ~limit:_ =
         if path = "/include/Lib.lagda.md" then

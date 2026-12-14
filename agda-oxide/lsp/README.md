@@ -3,7 +3,8 @@
 Run `ag2o lsp [--include DIR]...` with a client's standard input/output
 transport. The serial session implements initialization, shutdown, incremental
 document synchronization, versioned check/lint diagnostics, document and range
-formatting, flat document symbols, and checked proof code actions for clients
+formatting, flat document symbols, hover, go to definition, and checked proof
+code actions for clients
 supporting versioned document edits. Every feature reads the shared document
 queries. UTF-16 ranges come from the owned text index. Protocol output
 contains framed JSON only.
@@ -14,6 +15,7 @@ contains framed JSON only.
 | `sync` | Document updates, watched file batches, and published diagnostics |
 | `document_imports` | Local file URI decoding, import lookup, and bounded dependency tracking |
 | `outline` | Flat document symbols in source order |
+| `navigate` | Hover, go to definition, and read-only builtin documents |
 | `edits` | Formatting edits and checked proof actions |
 | `lsp` | The session's phases, dispatch, and the serving loop |
 
@@ -57,6 +59,24 @@ Frames, JSON, document storage, semantic work, result count, diagnostic text,
 and response output have explicit limits. Invalid JSON can recover at the next
 frame; malformed framing cannot. Unsupported requests return method errors.
 
+Hover and go to definition read the
+[navigation index](../semantics/navigation/README.md) of the document's current
+check: the one with its imports for a local file the host reads, otherwise
+the standalone check. A position names the innermost resolved occurrence at
+it, or the one the cursor follows. Hover answers Markdown with the type the
+checker prints, the kind, the qualified name, the defining module, `BUILTIN`
+bindings, and the comment before the declaration. A variable shows its type
+in the context of the use. Definition answers the declaration's location: in
+the document, in another local file by its `file://` URI, or in an embedded
+builtin module by its `agx-builtin:/Agda.Builtin.Nat.agda` URI. Names that
+`Agda.Primitive` provides have no source and no location. The capabilities
+advertise the scheme under `experimental.virtualDocuments`; the
+`agx/virtualDocument` request with `{ "uri": … }` returns `{ uri, languageId,
+text }` for a builtin module. Ranges in another file come from the snapshot
+the checker read, or from the open document when its bytes are the same.
+A document that does not parse has no occurrences, and the replies are
+`null`.
+
 Proof actions reuse the document's proof query and return an edit for its exact
 version only after all proposed goal replacements pass ordinary type checking.
 The server never applies the edit itself. Clients must support code-action
@@ -65,7 +85,7 @@ Search and output limits apply even when no candidate is found.
 
 Only implemented capabilities are advertised. The server checks the same Agda
 subset as `ag2o check`; the [roadmap](../roadmap.md) tracks what is supported.
-Hover, completion, asynchronous scheduling, and preemptive cancellation are not
+Completion, asynchronous scheduling, and preemptive cancellation are not
 implemented. The serial loop completes one bounded request before the next; it
 does not advertise or claim asynchronous cancellation.
 
@@ -82,7 +102,9 @@ ordered search, and proves that re-checking only the documents whose
 recorded paths include an edited one leaves every document with a fresh
 check's result, and that those documents import the edited one. `wire` proves that bounded text stays within its budget, is a prefix of
 the text, and is the whole text when it fits. `outline` proves that the flat
-outline preserves source order and lists every declared name once. `edits`
+outline preserves source order and lists every declared name once.
+`navigate` proves that the cursor rule prefers the name under the cursor and
+that an embedded module always opens as its builtin document. `edits`
 proves that editor positions are strictly ordered and that overlap is
 symmetric and excludes ranges that only meet. The named cases and the
 entrypoint's subprocess test are further evidence; none of this is a proof of

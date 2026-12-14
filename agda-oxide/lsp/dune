@@ -21,6 +21,7 @@
   agx-text-utf8
   agx-text-index
   agx-semantics.check
+  agx-semantics.navigation
   agx-lint
   agx-prove
   agx-workspace
@@ -40,6 +41,22 @@
   agx-semantics.check
   agx-workspace
   agx-lsp.wire)
+ (ocamlopt_flags
+  (:standard -O3 -zero-alloc-check all -alert @unsafe_multidomain)))
+
+(library
+ (name navigate)
+ (public_name agx-lsp.navigate)
+ (modules navigate)
+ (libraries
+  agx-json
+  agx-text-source
+  agx-text-index
+  agx-semantics.check
+  agx-semantics.navigation
+  agx-workspace
+  agx-lsp.wire
+  agx-lsp.sync)
  (ocamlopt_flags
   (:standard -O3 -zero-alloc-check all -alert @unsafe_multidomain)))
 
@@ -66,6 +83,7 @@
  (modules lsp)
  (libraries
   agx-json
+  agx-semantics.navigation
   agx-syntax.lex
   agx-text-source
   agx-semantics.check
@@ -75,6 +93,7 @@
   agx-lsp.wire
   agx-lsp.sync
   agx-lsp.outline
+  agx-lsp.navigate
   agx-lsp.edits)
  (ocamlopt_flags
   (:standard -O3 -zero-alloc-check all -alert @unsafe_multidomain)))
@@ -137,6 +156,11 @@
  (libraries agx-lsp agx-snap agx-test))
 
 (test
+ (name navigate_test)
+ (modules navigate_test)
+ (libraries agx-lsp agx-json agx-json-rpc agx-test))
+
+(test
  (name document_imports_test)
  (modules document_imports_test)
  (libraries agx-lsp agx-json agx-semantics.check agx-text-source agx-test))
@@ -147,6 +171,7 @@
   document_imports.agda
   edits.agda
   lsp.agda
+  navigate.agda
   outline.agda
   sync.agda
   wire.agda))

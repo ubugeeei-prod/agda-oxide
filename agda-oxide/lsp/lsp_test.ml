@@ -102,7 +102,13 @@ let () =
       assert_eq
         ~expected:(Some (Json.bool true))
         (Json.member capabilities "documentRangeFormattingProvider");
-      assert_eq ~expected:None (Json.member capabilities "hoverProvider");
+      assert_eq
+        ~expected:(Some (Json.bool true))
+        (Json.member capabilities "hoverProvider");
+      assert_eq
+        ~expected:(Some (Json.bool true))
+        (Json.member capabilities "definitionProvider");
+      assert_eq ~expected:None (Json.member capabilities "completionProvider");
       equal_int ~expected:(-32600) (error_code (initialize session));
       assert_eq ~show:Json.render ~expected:Json.null
         (result (call session "shutdown" (object_ [])));
@@ -760,7 +766,7 @@ let () =
       record "stale version" (replace session 1 valid);
       record "notification with an id" (call session "initialized" (object_ []));
       record "unknown method"
-        (call session "textDocument/hover" document_params);
+        (call session "textDocument/completion" document_params);
       Snap.check ~file:".snap/failures.snap"
         ~path:"agda-oxide/lsp/.snap/failures.snap"
         (Buffer.contents transcript))

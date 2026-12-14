@@ -1,0 +1,93 @@
+(* Hover, go to definition, and the read-only builtin documents, from the
+   checker's navigation index of a document. *)
+
+(* The byte offset of a request's UTF-16 position in the document. *)
+let offset document value =
+  let position = Wire.require_object (Wire.required value "position") in
+  let line = Wire.integer (Wire.required position "line") in
+  let character = Wire.integer (Wire.required position "character") in
+  if line < 0 || character < 0 then Wire.invalid "negative editor position";
+  try Index.byte_offset_clamped (Workspace.positions document) ~line ~character
+  with Invalid_argument _ -> Wire.invalid "invalid UTF-16 position"
+
+let occurrence index document value =
+  Navigation.at_cursor index ~offset:(offset document value)
+
+let hover index document value =
+  match occurrence index document value with
+  | None -> Json.null
+  | Some occurrence ->
+      Wire.object_
+        [
+          ( "contents",
+            Wire.object_
+              [
+                ("kind", Json.string "markdown");
+                ("value", Json.string (Navigation.hover occurrence));
+              ] );
+          ("range", Wire.range document occurrence.start occurrence.length);
+        ]
+
+(* A range in a source snapshot that is not an open document. *)
+let source_range source start length =
+  let index = Index.create source in
+  let point offset =
+    let position = Index.position index ~offset in
+    Wire.point position.#line position.#character
+  in
+  Wire.object_ [ ("start", point start); ("end", point (start + length)) ]
+
+(* Where a site is, for the client: the document itself, an open document,
+   a local file, or an embedded builtin module. The range is computed from
+   the snapshot the checker read, unless the client has the same bytes open. *)
+let location workspace document (site : Navigation.site) =
+  let uri =
+    match Navigation.builtin_module ~path:site.path with
+    | Some name -> Some (Navigation.builtin_uri name)
+    | None ->
+        if
+          String.equal site.path "<source>"
+          || Sync.file_path (Workspace.uri document) = Some site.path
+        then Some (Workspace.uri document)
+        else Sync.file_uri site.path
+  in
+  Option.map
+    (fun uri ->
+      let range =
+        match Workspace.find workspace ~uri with
+        | Some target
+          when String.equal
+                 (Source.bytes (Workspace.source target))
+                 (Source.bytes site.source) ->
+            Wire.range target site.site_start site.site_length
+        | Some _ | None ->
+            source_range site.source site.site_start site.site_length
+      in
+      Wire.object_ [ ("uri", Json.string uri); ("range", range) ])
+    uri
+
+let definition workspace index document value =
+  match occurrence index document value with
+  | None -> Json.null
+  | Some occurrence -> (
+      match occurrence.symbol.site with
+      | None -> Json.null
+      | Some site -> (
+          match location workspace document site with
+          | Some location -> location
+          | None -> Json.null))
+
+(* The text of an embedded builtin module, by its [agx-builtin] URI. *)
+let virtual_document value =
+  let uri = Wire.text (Wire.required value "uri") in
+  match
+    Option.bind (Navigation.builtin_uri_module uri) Check.builtin_source
+  with
+  | Some text ->
+      Wire.object_
+        [
+          ("uri", Json.string uri);
+          ("languageId", Json.string "agda");
+          ("text", Json.string text);
+        ]
+  | None -> Wire.invalid "unknown builtin document"

@@ -13,7 +13,13 @@ type files = Document_imports.files = {
 
 (* A check either reports its warnings or fails with an error. *)
 type report = (Check.diagnostic list, Check.diagnostic) result
-type checked = { dependencies : Document_imports.dependencies; report : report }
+
+type checked = {
+  dependencies : Document_imports.dependencies;
+  report : report;
+  navigation : Check.navigation;
+}
+
 type entry = { document : Workspace.document; mutable checked : checked option }
 type t = { workspace : Workspace.t; mutable open_files : entry Files.t }
 
@@ -43,13 +49,28 @@ let report result : report =
 
 let check_file sync (files @ local) path entry =
   let max_steps = Workspace.max_steps sync.workspace in
+  let navigation = ref (Check.no_navigation ()) in
   let result, dependencies =
     with_syntax sync files path entry.document (fun ~load syntax ->
-        Check.from_syntax ~max_steps ~path ~load syntax)
+        Check.from_syntax ~max_steps ~path ~load
+          ~navigate:(fun index -> navigation := index)
+          syntax)
   in
   let report = report result in
-  entry.checked <- Some { dependencies; report };
+  entry.checked <- Some { dependencies; report; navigation = !navigation };
   report
+
+(* The navigation index of a document's current check: the one with its
+   imports for a local file checked with the host's files, else the
+   standalone check's. *)
+let navigation sync (files @ local) document =
+  match (files, Document_imports.file_path (Workspace.uri document)) with
+  | Some _, Some path -> (
+      match Files.find_opt path sync.open_files with
+      | Some { checked = Some checked; _ } ->
+          Check.navigation_index checked.navigation
+      | Some { checked = None; _ } | None -> Workspace.navigation document)
+  | _ -> Workspace.navigation document
 
 let prove sync (files @ local) document =
   match (files, Document_imports.file_path (Workspace.uri document)) with
@@ -354,3 +375,7 @@ let did_close sync (files @ local) document =
   let uri = Workspace.uri document in
   Workspace.close sync.workspace document;
   Wire.publish ~uri [] :: close_file sync files uri
+
+(* Local file URIs for the locations that navigation reports. *)
+let file_path = Document_imports.file_path
+let file_uri = Document_imports.file_uri

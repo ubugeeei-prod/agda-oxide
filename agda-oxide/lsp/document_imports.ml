@@ -81,6 +81,24 @@ let file_path uri =
     in
     decode start
 
+(* The local file URI of an absolute path, percent-encoding every byte other
+   than unreserved characters and slashes, so [file_path] reads it back. *)
+let file_uri path =
+  if String.length path = 0 || path.[0] <> '/' || not (names_file path) then
+    None
+  else
+    let uri = Buffer.create (String.length path + 8) in
+    Buffer.add_string uri "file://";
+    String.iter
+      (fun byte ->
+        match byte with
+        | 'A' .. 'Z' | 'a' .. 'z' | '0' .. '9' | '-' | '.' | '_' | '~' | '/' ->
+            Buffer.add_char uri byte
+        | byte ->
+            Buffer.add_string uri (Printf.sprintf "%%%02X" (Char.code byte)))
+      path;
+    Some (Buffer.contents uri)
+
 let with_loader ~(files @ local) ~overlay ~path ~source_bytes syntax check =
   let attempts = ref 4096 in
   let path_bytes = ref (128 * 1024) in
