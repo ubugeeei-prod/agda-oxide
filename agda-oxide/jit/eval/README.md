@@ -42,6 +42,7 @@ boundary. They do not implement CertificateEval.
 | Validate the solution and bind a schedule | [`prepare`, `interpret`](eval_jit.mli) | One original site, with fresh inputs on every call |
 | Observe how an argument is used | [`Edge`](#observe-the-producer-of-one-argument) | One bounded window per site, then at most one specialized alternative |
 | Skip repeated construction of a Glue line | [`Glue`](#skip-a-repeated-glue-opening) | Three openings per active evaluation or conversion |
+| Reuse a transport comparison prefix | [`Transport_prefix`](#specialize-repeated-transport-comparisons) | Four versions per read-only inspection |
 | Select sites, shared schedules and whole bodies | [`Admission`](admission.mli), [`Demand`](demand.mli) | Per-worker costs and budgets, separate from the evidence for a reduction |
 | Emit straight-line OxCaml | [`Batch`](eval_jit.mli) | A batch of functions paired with their plans by the driver |
 | Specialize rigid levels | [`Rigid_level`](rigid_level.mli), [`Rigid_maximum`](rigid_maximum.mli) | Observed input patterns, with bindings local to one activation |
@@ -242,6 +243,40 @@ step given the symbolic result. The [tests](glue_centre_test.ml) and
 [workload comparison](../../../.x/bench/history/2026_12_15_eval_jit_endpoints/README.md)
 exercise the recognizer and resource exits. The installed checker has
 no observation hook.
+
+## Specialize repeated transport comparisons
+
+A neutral record transport can survive several partial applications.
+Each comparison can open its universe and type families before it
+reaches the changing base. The [private driver](../../../.x/bench/history/2026_12_15_eval_jit_consumers/prefix.patch)
+calls [`Transport_prefix.read`](transport_prefix.mli) during a long
+read-only inspection of two unprojected transports with lambda
+families. The driver supplies the ordinary comparison of the two
+levels followed by the two families. A miss executes that comparison
+once. On either path, compare the current faces and bases afterwards.
+
+Create one owner per inspection. A successful prefix can specialize
+later visits at the same binder level with the same ordered operands.
+A closure can be rebuilt around the same binder, body and environment.
+A fresh singleton list must hold the original cell. The two sides must
+also preserve the physical equality shortcuts. The guard checks at
+most four versions and never traverses a captured graph. A version
+keeps four operand references whose reachable graphs can be large.
+
+Only a completed read of 1 to 64 ticks with a trusted depth bound can
+install. Count the headroom required by bounded syntax and capture
+walks too. A failed capture test temporarily suspends graph comparisons.
+Do not install across that transition or charge a prefix when the
+policy would change during the read. Reject stateful observations.
+A hit spends the recorded ticks. A tight budget takes the ordinary path.
+
+The read-only inspection retains any prior request for a solving
+replay. Discard all versions before leaving that inspection. Solving,
+standalone reads and other evaluator modes keep their ordinary paths.
+The [specification](transport_prefix.agda) assumes a stable key and
+a completed read. [Native tests](transport_prefix_test.ml) and
+[workload comparisons](../../../.x/bench/history/2026_12_15_eval_jit_consumers/README.md)
+exercise the guards. This remains a private TrustedEval experiment.
 
 ## Decide which sites to compile
 

@@ -1,0 +1,230 @@
+diff --git a/agda-oxide/bin/dune b/agda-oxide/bin/dune
+index 18f3479..f54c899 100644
+--- a/agda-oxide/bin/dune
++++ b/agda-oxide/bin/dune
+@@ -45,6 +45,7 @@
+   agx-semantics.term
+   agx-semantics.eval
+   agx-jit.eval
++  agx-semantics.unify
+   agx-text-build
+   agx-syntax.agda_lib
+   agx-text-source
+diff --git a/agda-oxide/bin/eval_trial.ml b/agda-oxide/bin/eval_trial.ml
+index b0866f6..40fd39f 100644
+--- a/agda-oxide/bin/eval_trial.ml
++++ b/agda-oxide/bin/eval_trial.ml
+@@ -102,13 +102,23 @@ let open_zero : _ @ portable =
+
+ let setup () =
+   let trial = Sys.getenv "TRIAL" in
+-  Atomic.set profile_depth (trial = "verify" || trial = "peak");
++  let verify_prefix = trial = "verify" || trial = "check" in
++  let count = verify_prefix || trial = "count" in
++  Atomic.set Unify.prefixes (trial = "peak" || count);
++  Atomic.set Unify.audit verify_prefix;
++  Atomic.set Unify.count_prefixes count;
++  Atomic.set profile_depth (trial = "peak" || trial = "glue" || count);
+   Atomic.set verify (trial = "verify");
+   (match trial with
+   | "off" -> ()
+-  | "verify" | "peak" | "plan" -> Atomic.set Eval.workload (Some { Eval.open_zero })
++  | "check" | "count" | "verify" | "peak" | "glue" | "plan" ->
++      Atomic.set Eval.workload (Some { Eval.open_zero })
+   | _ -> invalid_arg "TRIAL");
+   at_exit (fun () ->
++      if count then
++        Printf.eprintf "prefix %d %d %d %d\n%!"
++          (Atomic.get Unify.attempts) (Atomic.get Unify.reused)
++          (Atomic.get Unify.prefix_ticks) (Atomic.get Unify.compared);
+       Printf.eprintf "stats %s %d %d %d %d %d %d %d %.0f\n%!" trial
+         (Atomic.get calls) (Atomic.get installed) (Atomic.get hits)
+         (Atomic.get tainted) (Atomic.get steps) (Atomic.get checked)
+diff --git a/agda-oxide/semantics/core/dune b/agda-oxide/semantics/core/dune
+index 8aa5b9d..6ec4e07 100644
+--- a/agda-oxide/semantics/core/dune
++++ b/agda-oxide/semantics/core/dune
+@@ -34,7 +34,7 @@
+  (name unify)
+  (public_name agx-semantics.unify)
+  (modules unify)
+- (libraries agx-semantics.term agx-semantics.eval agx-semantics.rename)
++ (libraries agx-semantics.term agx-semantics.eval agx-semantics.rename agx-jit.eval)
+  (ocamlopt_flags
+   (:standard -O3 -zero-alloc-check all -alert @unsafe_multidomain)))
+
+diff --git a/agda-oxide/semantics/core/eval.ml b/agda-oxide/semantics/core/eval.ml
+index de13c46..84cdc86 100644
+--- a/agda-oxide/semantics/core/eval.ml
++++ b/agda-oxide/semantics/core/eval.ml
+@@ -453,7 +453,11 @@ let direct_path_constructor st = function
+       | _ -> None)
+   | _ -> None
+
++let taint_prefix st =
++  if st.Term.prefix_watch = Term.Watching then st.prefix_watch <- Term.Tainted
++
+ let taint st =
++  taint_prefix st;
+   if st.Term.watch == Term.Watching then st.watch <- Term.Tainted
+
+ (* Reinstalling the same immutable tree may produce a fresh call plan.
+diff --git a/agda-oxide/semantics/core/term.ml b/agda-oxide/semantics/core/term.ml
+index c9576b3..a2188f0 100644
+--- a/agda-oxide/semantics/core/term.ml
++++ b/agda-oxide/semantics/core/term.ml
+@@ -905,6 +905,7 @@ type watch = Idle | Watching | Tainted
+ type t = {
+   mutable trace : trace or_null;
+   mutable watch : watch;
++  mutable prefix_watch : watch;
+   mutable depth_mark : int;
+   evaluation : evaluation_cache;
+   scope : evaluation_scope;
+@@ -1073,6 +1074,7 @@ let create ?(eval_mode = Reference) ?(max_steps = 100_000_000)
+       evaluation = evaluation_cache eval_mode;
+       trace = Null;
+       watch = Idle;
++      prefix_watch = Idle;
+       depth_mark = max_depth;
+       scope = evaluation_scope ();
+       globals = [||];
+@@ -1178,6 +1180,7 @@ let fork st ~fuel =
+     evaluation = fresh_evaluation_cache st.evaluation;
+     trace = Null;
+     watch = Idle;
++    prefix_watch = Idle;
+     depth_mark = st.max_depth;
+     scope = evaluation_scope ();
+     globals;
+diff --git a/agda-oxide/semantics/core/unify.ml b/agda-oxide/semantics/core/unify.ml
+index cdedbc0..10e5441 100644
+--- a/agda-oxide/semantics/core/unify.ml
++++ b/agda-oxide/semantics/core/unify.ml
+@@ -1332,6 +1332,7 @@ let projected_face st names level map value =
+    than quoting the operand. Wait 8,192 further steps after the capture
+    threshold and retain the ordinary path outside conversion scopes. *)
+ let expensive_face st =
++  Eval.taint_prefix st;
+   st.Term.scope.opening_at >= 0 && st.fuel <= st.scope.capture_after - 8192
+
+ (* A quoted Glue side can expose the entire split as syntax. A literal
+@@ -1654,6 +1655,16 @@ let forwarded_path st arguments image =
+       | None -> false)
+   | _ -> false
+
++module Prefix = Eval_jit.Transport_prefix
++
++let prefixes = Atomic.make false
++let count_prefixes = Atomic.make false
++let audit = Atomic.make false
++let attempts = Atomic.make 0
++let reused = Atomic.make 0
++let prefix_ticks = Atomic.make 0
++let compared = Atomic.make 0
++
+ type lambda_read = {
+   left_binder : Term.binder;
+   left_closure : Term.closure;
+@@ -1673,6 +1684,7 @@ type comparison =
+       mutable replay : bool;
+       mutable after : int;
+       mutable lambdas : lambda_read option array;
++      mutable prefix : Prefix.t or_null;
+     }
+
+ (* Direct Glue reductions shorten repeated inspections. Admit a completed
+@@ -1680,7 +1692,7 @@ type comparison =
+    backoff independent of the admission cost. *)
+ let[@inline] inspect st @ local =
+   if st.Term.operand_capture = None && not (Eval.rewriting_active st) then
+-    exclave_ Inspect { replay = false; after = st.fuel - 4096; lambdas = [||] }
++    exclave_ Inspect { replay = false; after = st.fuel - 4096; lambdas = [||]; prefix = Null }
+   else Read
+
+ let[@inline] can_solve (mode @ local) =
+@@ -2907,16 +2919,74 @@ and unify_transport st (mode @ local) level projections left right =
+       let base' = Eval.force_operand st base' in
+       let face' = Eval.force_operand st face' in
+       let u' = Eval.force_operand st u' in
+-      unify st mode level u u';
+-      if
+-        not
+-          (family == family'
+-          || (not (x.Term.irrelevant || y.Term.irrelevant))
+-             && x.erased = y.erased
+-             && x.visibility = y.visibility
+-             && st.Term.depth < st.max_depth
+-             && same_transport_line st level ~nested:(projections >= 2) l r)
+-      then unify st mode level family family';
++      let ordinary () =
++        unify st mode level u u';
++        if
++          not
++            (family == family'
++            || (not (x.Term.irrelevant || y.Term.irrelevant))
++               && x.erased = y.erased
++               && x.visibility = y.visibility
++               && st.Term.depth < st.max_depth
++               && same_transport_line st level ~nested:(projections >= 2) l r)
++        then unify st mode level family family'
++      in
++      (match mode with
++      | Inspect p when projections = 0 && st.fuel <= p.after
++                      && st.prefix_watch = Term.Idle && st.watch = Term.Idle
++                      && Atomic.get prefixes
++                      && Eval.can_reuse_opening st ->
++          let t =
++            match p.prefix with
++            | This t -> t
++            | Null ->
++                let t = Prefix.create st in
++                p.prefix <- This t;
++                t
++          in
++          let observe () =
++            st.prefix_watch <- Term.Watching;
++            st.depth_mark <- st.depth;
++            match ordinary () with
++            | () ->
++                (* These three depth-limited walks can use up to 256
++                   recursive layers without calling Term.enter. *)
++                let peak =
++                  if st.prefix_watch = Term.Watching
++                     && st.max_depth - st.depth_mark >= 256
++                  then st.depth_mark + 256
++                  else -1
++                in
++                st.prefix_watch <- Term.Idle;
++                st.depth_mark <- st.max_depth;
++                peak
++            | exception error ->
++                st.prefix_watch <- Term.Idle;
++                st.depth_mark <- st.max_depth;
++                raise error
++          in
++          let start = st.fuel in
++          let hit =
++            Prefix.read t st ~level ~left_family:family ~right_family:family'
++              ~left_level:u ~right_level:u' observe
++          in
++          if Atomic.get count_prefixes then (
++            Atomic.incr attempts;
++            if hit then (
++              Atomic.incr reused;
++              ignore (Atomic.fetch_and_add prefix_ticks (start - st.fuel));
++              if Atomic.get audit then (
++                let fuel = st.fuel and depth = st.depth and replay = p.replay in
++                let solved = st.solved and pending = st.postponed in
++                let threshold = st.scope.capture_after in
++                st.fuel <- start;
++                let peak = observe () in
++                if st.fuel <> fuel || st.depth <> depth || p.replay <> replay
++                   || st.solved <> solved || st.postponed != pending
++                   || peak < depth || threshold <> st.scope.capture_after
++                then failwith "mismatch on transport prefix inspection";
++                Atomic.incr compared)))
++      | _ -> ordinary ());
+       unify st mode level face face';
+       unify st mode level base base'
+   | _ -> unify_spine st mode level left right

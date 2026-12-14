@@ -1,0 +1,130 @@
+diff --git a/agda-oxide/bin/eval_trial.ml b/agda-oxide/bin/eval_trial.ml
+index b0866f6..99770c2 100644
+--- a/agda-oxide/bin/eval_trial.ml
++++ b/agda-oxide/bin/eval_trial.ml
+@@ -67,6 +67,7 @@ let open_zero : _ @ portable =
+   match Glue.run plan st ~transport ~names ~size ~family ~base with
+   | This moved ->
+       Option.iter (compare st transport names size family base moved) before;
++      Term.track st moved;
+       increment hits;
+       ignore (Atomic.fetch_and_add steps (start - st.fuel));
+       #(true, moved)
+diff --git a/agda-oxide/semantics/core/eval.ml b/agda-oxide/semantics/core/eval.ml
+index de13c46..3337f73 100644
+--- a/agda-oxide/semantics/core/eval.ml
++++ b/agda-oxide/semantics/core/eval.ml
+@@ -2143,6 +2143,11 @@ and eval_path st env id level family left right path first rest =
+    variables in order. [tail] is [env] without its first [next] cells.
+    Read each ascending run in one pass, restarting for earlier slots. *)
+ and eval_application_from st env tail next head first rest =
++  (match head with
++  | Term.Def id when st.created > 0 ->
++      Term.destination st id first;
++      List.iter (Term.destination st id) rest
++  | _ -> ());
+   match head with
+   | Term.App (fn, Term.Var index) -> (
+       let cursor =
+@@ -7287,6 +7292,7 @@ and force_field_transport st id spine =
+   replay [] spine
+
+ and force st value =
++  if Term.find_tracked st value >= 0 then Printf.eprintf "force\n";
+   match value with
+   | Term.VField_transport (id, spine) ->
+       force st (force_field_transport st id spine)
+@@ -7891,6 +7897,7 @@ let rec quote_shared st quotation level value =
+         Fun.id
+
+ and read_back st quotation level value =
++  if Term.find_tracked st value >= 0 then Printf.eprintf "read_back\n";
+   Term.enter st;
+   let term =
+     match
+diff --git a/agda-oxide/semantics/core/term.ml b/agda-oxide/semantics/core/term.ml
+index c9576b3..928ca7d 100644
+--- a/agda-oxide/semantics/core/term.ml
++++ b/agda-oxide/semantics/core/term.ml
+@@ -904,6 +904,8 @@ type watch = Idle | Watching | Tainted
+
+ type t = {
+   mutable trace : trace or_null;
++  mutable tracked : (value * bool) array;
++  mutable created : int;
+   mutable watch : watch;
+   mutable depth_mark : int;
+   evaluation : evaluation_cache;
+@@ -1072,6 +1074,8 @@ let create ?(eval_mode = Reference) ?(max_steps = 100_000_000)
+     {
+       evaluation = evaluation_cache eval_mode;
+       trace = Null;
++      tracked = [||];
++      created = 0;
+       watch = Idle;
+       depth_mark = max_depth;
+       scope = evaluation_scope ();
+@@ -1177,6 +1181,8 @@ let fork st ~fuel =
+   {
+     evaluation = fresh_evaluation_cache st.evaluation;
+     trace = Null;
++    tracked = [||];
++    created = 0;
+     watch = Idle;
+     depth_mark = st.max_depth;
+     scope = evaluation_scope ();
+@@ -1321,6 +1327,30 @@ let projection_hits st =
+ let depth st = st.depth
+ let restore_depth st depth = st.depth <- depth
+
++(* Diagnostic only. Track one physical result for at most 128 hits. *)
++let track st value =
++  if st.created = 0 then st.tracked <- Array.make 128 (value, false);
++  st.tracked.(st.created land 127) <- (value, false);
++  st.created <- st.created + 1
++
++let find_tracked st x =
++  let rec loop i =
++    if i >= min 128 st.created then -1
++    else
++      let slot = (st.created - 1 - i) land 127 in
++      if fst st.tracked.(slot) == x then slot else loop (i + 1)
++  in
++  match x with
++  | VDef (_, [EApp _; EApp _; EApp {operand_raw=VLam (_, {body=Var 1; _})}; EApp _])
++    when st.created > 0 -> loop 0
++  | _ -> -1
++
++let destination st id value =
++  let slot = find_tracked st value in
++  if slot >= 0 && not (snd st.tracked.(slot)) then (
++    st.tracked.(slot) <- (value, true);
++    Printf.eprintf "parent %s\n" st.globals.(id).name)
++
+ let tick st =
+   if st.fuel = 0 then (
+     Printf.eprintf "end %d %d %d %d\n%!" st.origin st.solved st.meta_count
+diff --git a/agda-oxide/semantics/core/unify.ml b/agda-oxide/semantics/core/unify.ml
+index cdedbc0..9a0b626 100644
+--- a/agda-oxide/semantics/core/unify.ml
++++ b/agda-oxide/semantics/core/unify.ml
+@@ -2261,6 +2261,19 @@ and same_field_transport st level left right =
+   | _ -> false
+
+ and unify st (mode @ local) level left right =
++  if left != right &&
++     (Term.find_tracked st left >= 0 || Term.find_tracked st right >= 0)
++  then (
++    let start = st.fuel in
++    let kind = match mode with Inspect _ -> "inspect" | Read -> "read" | Solve -> "solve" in
++    match traced_unify st mode level left right with
++    | () -> Printf.eprintf "compare %s ok %d\n" kind (start - st.fuel)
++    | exception e ->
++        Printf.eprintf "compare %s failed %d\n" kind (start - st.fuel);
++        raise e)
++  else traced_unify st mode level left right
++
++and traced_unify st (mode @ local) level left right =
+   if
+     left != right
+     && (not (same_field_transport st level left right))
