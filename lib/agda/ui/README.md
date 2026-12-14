@@ -117,12 +117,18 @@ node of a `signals.dynamic` graph over the cells. Its reader follows the
 first render and reads a cell only when the render reaches it, so a switch
 reads the branch it shows and a list the items it has. An action writes
 the cells, and one sweep reruns only the holes that read a cell that
-changed. `branch` keeps both branches of a switch compiled; lists, keyed
-lists and nested components are regions whose whole fragment a hole
-holds. `start-agrees` and `trace-agrees` prove the output equal to
-`ui.ssr`'s render of the view at the current cells, initially and after
-every action of any trace. `ui.core_examples` runs the compiled counter
-and todo list, and two counters of which an increment reruns one hole.
+changed. `branch` keeps both branches of a switch compiled, and a nested
+component is a region whose whole fragment a hole holds. A list or a keyed
+list is a `listing`: the runtime keeps a table beside the graph, and each
+of its items mounts its own compiled template and graph under a key and a
+DOM node. The list reruns its reader only when a cell it read changed, and
+then reconciles its items with `ui.keyed.reconcile`, so a key that stays
+keeps its node. Otherwise each item sweeps its own graph. `start-agrees`
+and `trace-agrees` prove the output equal to `ui.ssr`'s render of the view
+at the current cells, initially and after every action of any trace.
+`ui.core_examples` runs the compiled counter, two counters of which an
+increment reruns one hole, and a keyed todo list in which editing a todo
+reruns only that item's hole and reordering keeps every node.
 
 ## agdax
 
@@ -160,10 +166,13 @@ element is written `⟨ input ∣ … /⟩`. Each of these is a type error:
 | `render-fixed` | A fixed view, such as a list item, renders the same tree in every environment |
 | `update-shown`, `dispatch-shown` | After any batch the mounted DOM is the view rendered afresh from the current values |
 | `boundary-consistent` | A mounted Suspense boundary shows its fallback exactly while its resource is pending |
-| `compiled` | A compiled template filled from its holes renders what `ui.ssr` renders for the view at the same cells |
+| `compiled` | A compiled template filled from its holes and its lists' items renders what `ui.ssr` renders for the view at the same cells, when every table agrees with the cells |
 | `start-agrees`, `trace-agrees` | The compiled view first shows `ui.ssr`'s render of the initial cells, and after every action of any trace the render of the cells the actions wrote |
 | `act-consistent`, `hole-kept` | One sweep per action keeps the graph and its recorded reads equal to evaluation from scratch, and a hole whose change bit is clear keeps its fragment |
 | `act-log`, `hole-not-rerun` | An action reruns exactly the holes whose last reads changed, and a hole none of whose reads changed is not rerun |
+| `refresh-live` | Refreshing the lists after an action keeps every table and every mounted item consistent with the new cells |
+| `list-quiet`, `item-reruns` | A list reruns its reader only if a cell it read changed; otherwise each item reruns exactly the holes whose reads changed |
+| `list-reconciled`, `list-keeps-nodes` | A list that reruns gives its items `reconcile`'s entries, so a key shown before and after keeps its node |
 | `drawn`, `signal-read` | A hole's reader gives what the first render gives |
 | `stream-first`, `stream-page-first` | The first render is the stream before any task answers; so is a served page |
 | `stream-named` | If the host fails tasks only with errors named in `E`, every failure in the stream is named in `E` |

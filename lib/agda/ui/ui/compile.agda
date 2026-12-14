@@ -9,9 +9,19 @@
 -- Each hole is a computed node whose reader reads exactly the cells the
 -- first render reads for that place: the text of a `show`, the encoded
 -- value of an attribute, the condition of a `switch`, or the whole output
--- of a list, a keyed list or a nested component. An action writes the
--- cells; one sweep then reruns only the holes that read a cell that
--- changed, and the template filled from the holes is the DOM.
+-- of a nested component. An action writes the cells; one sweep then reruns
+-- only the holes that read a cell that changed, and the template filled
+-- from the holes is the DOM.
+--
+-- A list or a keyed list is a `listing`. Its items are not holes of the
+-- graph: the runtime keeps a table beside it, with the list its reader
+-- last read, the cells that reader read, and one mounted item per element.
+-- Each item has a key, a DOM node and its own compiled template, graph and
+-- tables over the same cells. An action reruns the list's reader only if a
+-- cell it read changed (`list-quiet`), and then reconciles the items by key
+-- (`list-reconciled`), so a key that stays keeps its node
+-- (`list-keeps-nodes`). Otherwise every item sweeps its own graph and
+-- reruns only the holes whose reads changed (`item-reruns`).
 --
 -- `start-agrees` shows that the compiled output first equals `ui.ssr`'s
 -- render of the view, and `trace-agrees` that it equals that render of the
@@ -23,27 +33,28 @@ module ui.compile (Backend : Set) where
 
 open import prelude.bool using (Bool; true; false)
 open import prelude.decidable using (Dec; yes; no; DecEq; map′)
-open import prelude.equality using (_≡_; refl; trans; cong; cong₂)
-open import prelude.list using (List; []; _∷_; _++_)
-open import prelude.logic using (⊤; tt; _×_; _,_)
+open import prelude.equality using (_≡_; refl; sym; trans; cong; cong₂)
+open import prelude.list using (List; []; _∷_; _++_; length; _∈_)
+open import prelude.logic using (⊤; tt; ⊥; ⊥-elim; _×_; _,_; fst; snd)
 open import prelude.maybe using (Maybe; nothing; just)
 open import prelude.string using (String; _≟ˢ_)
-open import prelude.nat using (ℕ)
+open import prelude.nat using (ℕ; zero; suc; _+_; _≟ℕ_)
 open import signals.graph using
   ( Ctx; _∋_; here; there; Env; lookup; Mask; mark; none; Changes; bit
-  ; unchanged-node; positions
+  ; unchanged-node; changed-node; positions; differs; flag-differs
   )
 open import signals.dynamic using
   ( Reader; give; read; consult; _>>=ʳ_; value-bind; Same; Local; Agree
   ; Graph; ∅; signal; computed; Sources; eval; Patch; apply; propagate; values
   ; changed; deps; log; Step; sweep; Agrees; Reads; track; demand; log-demand
-  ; reads-of; not-demanded
+  ; reads-of; not-demanded; determined; meets; meets-false; meets-clear
   )
-  renaming (value to result)
+  renaming (value to result; run to evaluate; reads to footprint)
 open import ui.availability using
   (Availability; ready; mayWait; _⊔_; ErrorName; rejected; network; remote)
 open import ui.dom using (Node; Attribute; _≟ⁿˢ_)
 open import ui.html using (tag-name; attr-name; encode)
+open import ui.keyed using (Entry; _↦_; reconcile; keeps-nodes) renaming (lookup to node-of)
 open import ui.core Backend using
   ( Prog; return; step; new-cell; write; update; sample-now; perform-task
   ; layer; Signal; observe; constant; map; combine; async; View; text; show
@@ -408,8 +419,10 @@ at b vs = result (Bind.reader b) vs
 
 -- A template is the static structure of a view with holes. `branch` keeps
 -- both branches compiled and shows one; `region` is a hole whose whole
--- fragment is recomputed, used for lists and nested components; `boundary`
--- is a Suspense boundary.
+-- fragment is recomputed, used for nested components; `boundary` is a
+-- Suspense boundary. A `listing` is a list whose items each mount their
+-- own template: it adds no hole, and the runtime keeps its table beside
+-- the graph. It keys an element by its position and value.
 data Template (Γ : Ctx) : Availability → Set₁
 data Attributes (Γ : Ctx) : Availability → Set₁
 data Templates (Γ : Ctx) : Availability → Set₁
@@ -423,6 +436,8 @@ data Template Γ where
     Template Γ (p ⊔ (q ⊔ r))
   region : ∀ {p} → Bind Γ (Avail p (List Node)) → Template Γ p
   boundary : Template Γ ready → Template Γ mayWait → Template Γ ready
+  listing : ∀ {p q} {A K : Set} → (ℕ → A → K) → DecEq K → Reader Γ (Avail p (List A)) →
+    (A → Template Γ q) → Template Γ (p ⊔ q)
 
 data Attributes Γ where
   [] : Attributes Γ ready
@@ -432,6 +447,45 @@ data Attributes Γ where
 data Templates Γ where
   [] : Templates Γ ready
   _∷_ : ∀ {p q} → Template Γ p → Templates Γ q → Templates Γ (p ⊔ q)
+
+------------------------------------------------------------------------
+-- The tables of lists
+
+-- A mounted item of a list: the element, its key and DOM node, and the
+-- item's own state.
+record Item (A K : Set) (M : A → Set) : Set where
+  constructor item
+  field
+    datum : A
+    entry : Entry K
+    held : M datum
+
+-- The table of a list: the list its reader gave last, the cells that
+-- reader read, and the mounted items in order.
+record Table (Γ : Ctx) (p : Availability) (A K : Set) (M : A → Set) : Set where
+  constructor table
+  field
+    list : Avail p (List A)
+    seen : Mask Γ
+    members : List (Item A K M)
+
+-- A template mounted over the cells: the values and reads of its graph,
+-- and the tables of its lists.
+record Mounted (Δ : Ctx) (T : Set) : Set where
+  constructor mounted
+  field
+    cached : Env Δ
+    recorded : Reads Δ
+    inner : T
+
+-- The items' output in order, joined as `ui.ssr.items` joins them.
+fill-items : ∀ {q} {A K : Set} {M : A → Set} → (∀ x → M x → Avail q (List Node)) →
+  List (Item A K M) → Avail q (List Node)
+fill-items {ready} out [] = []
+fill-items {mayWait} out [] = value []
+fill-items {ready} out (item x _ m ∷ is) = out x m ++ fill-items out is
+fill-items {mayWait} out (item x _ m ∷ is) =
+  map-status concatenate (pair-status (out x m) (fill-items out is))
 
 ------------------------------------------------------------------------
 -- Decisions of equality for the holes
@@ -522,13 +576,14 @@ module _ {Γ : Ctx} where
   compile (void t ps _) = void-tag (tag-name t) (compile-props ps)
   compile (switch {p} c a b) =
     branch (bind (avail-eq p bool-eq) (signal-reader c)) (compile a) (compile b)
-  compile (each {p} {q} s f) = region (bind (avail-eq (p ⊔ q) _≟ⁿˢ_) (draw (each s f)))
+  -- A plain list keys its elements by position, a keyed list by its key.
+  compile (each s f) = listing (λ i _ → i) _≟ℕ_ (signal-reader s) (λ x → compile (f x))
   compile (suspense f c) = boundary (compile f) (compile c)
   compile (catch _ c) = compile c
   compile (island c) = static (render-setup c)
   compile {p} (nested c) = region (bind (avail-eq p _≟ⁿˢ_) (draw-setup c))
-  compile (for {p} {q} eq key s f) =
-    region (bind (avail-eq (p ⊔ q) _≟ⁿˢ_) (draw (for eq key s f)))
+  compile (for eq key s f) =
+    listing (λ _ x → key x) eq (signal-reader s) (λ x → compile (f x))
 
   compile-props [] = []
   compile-props (_∷_ {p} (attr k s) ps) =
@@ -554,6 +609,7 @@ module _ {Γ : Ctx} where
   holes (branch {p} _ a b) Δ = holes b (holes a (Avail p Bool ∷ Δ))
   holes (region {p} _) Δ = Avail p (List Node) ∷ Δ
   holes (boundary f c) Δ = holes c (holes f Δ)
+  holes (listing _ _ _ _) Δ = Δ
 
   holes-attributes [] Δ = Δ
   holes-attributes (bind-attribute {p} _ _ as) Δ =
@@ -576,6 +632,7 @@ module _ {Γ : Ctx} where
   fill-env (branch c a b) e vs = fill-env b e (fill-env a e (at c e , vs))
   fill-env (region b) e vs = at b e , vs
   fill-env (boundary f c) e vs = fill-env c e (fill-env f e vs)
+  fill-env (listing _ _ _ _) e vs = vs
 
   fill-env-attributes [] e vs = vs
   fill-env-attributes (bind-attribute _ b as) e vs =
@@ -597,6 +654,7 @@ module _ {Γ : Ctx} where
   rest (branch _ a b) vs = pop (rest a (rest b vs))
   rest (region _) (_ , vs) = vs
   rest (boundary f c) vs = rest f (rest c vs)
+  rest (listing _ _ _ _) vs = vs
 
   rest-attributes [] vs = vs
   rest-attributes (bind-attribute _ _ as) vs = pop (rest-attributes as vs)
@@ -605,50 +663,76 @@ module _ {Γ : Ctx} where
   rest-list (t ∷ ts) vs = rest t (rest-list ts vs)
 
 ------------------------------------------------------------------------
+-- The tables of a template's lists
+
+  -- One table per list, each item holding its own mounted template.
+  Tables : ∀ {p} → Template Γ p → Set
+  Tables-list : ∀ {p} → Templates Γ p → Set
+
+  Tables (static _) = ⊤
+  Tables (bind-text _) = ⊤
+  Tables (tag _ _ ts) = Tables-list ts
+  Tables (void-tag _ _) = ⊤
+  Tables (branch _ a b) = Tables a × Tables b
+  Tables (region _) = ⊤
+  Tables (boundary f c) = Tables f × Tables c
+  Tables (listing {p} {A = A} {K} _ _ _ g) =
+    Table Γ p A K (λ x → Mounted (holes (g x) Γ) (Tables (g x)))
+
+  Tables-list [] = ⊤
+  Tables-list (t ∷ ts) = Tables t × Tables-list ts
+
+------------------------------------------------------------------------
 -- The output of a template, read from its holes
 
-  fill : ∀ {p Δ} (t : Template Γ p) → Env (holes t Δ) → Avail p (List Node)
+  -- A list shows its items' templates filled from their own holes.
+  fill : ∀ {p Δ} (t : Template Γ p) → Tables t → Env (holes t Δ) → Avail p (List Node)
   fill-attributes : ∀ {p Δ} (as : Attributes Γ p) → Env (holes-attributes as Δ) →
     Avail p (List Attribute)
-  fill-list : ∀ {p Δ} (ts : Templates Γ p) → Env (holes-list ts Δ) →
+  fill-list : ∀ {p Δ} (ts : Templates Γ p) → Tables-list ts → Env (holes-list ts Δ) →
     Avail p (List Node)
   -- The two branches of a switch, read from the holes above its condition.
-  fill-branch : ∀ {q r Δ} (a : Template Γ q) (b : Template Γ r) →
+  fill-branch : ∀ {q r Δ} (a : Template Γ q) (b : Template Γ r) → Tables a → Tables b →
     Env (holes b (holes a Δ)) → Bool → Avail (q ⊔ r) (List Node)
-  fill-pick : ∀ {q r Δ} (a : Template Γ q) (b : Template Γ r) →
+  fill-pick : ∀ {q r Δ} (a : Template Γ q) (b : Template Γ r) → Tables a → Tables b →
     Env (holes b (holes a Δ)) → Status Bool → Avail (q ⊔ r) (List Node)
   condition : ∀ {p q r Δ} (a : Template Γ q) (b : Template Γ r) →
     Env (holes b (holes a (Avail p Bool ∷ Δ))) → Avail p Bool
   fill-settle : Status (List Node) → List Node → List Node
 
-  fill (static ns) _ = ns
-  fill (bind-text {p} _) (x , _) = map-avail p text-node x
-  fill (tag {p} {q} n as ts) vs =
+  fill (static ns) _ _ = ns
+  fill (bind-text {p} _) _ (x , _) = map-avail p text-node x
+  fill (tag {p} {q} n as ts) tb vs =
     map-avail (p ⊔ q) (element-node n)
-      (both p q (fill-attributes as (rest-list ts vs)) (fill-list ts vs))
-  fill (void-tag {p} n as) vs = map-avail p (void-node n) (fill-attributes as vs)
-  fill (branch {p} {q} {r} _ a b) vs =
+      (both p q (fill-attributes as (rest-list ts vs)) (fill-list ts tb vs))
+  fill (void-tag {p} n as) _ vs = map-avail p (void-node n) (fill-attributes as vs)
+  fill (branch {p} {q} {r} _ a b) tb vs =
     map-avail (p ⊔ (q ⊔ r)) second
       (both p (q ⊔ r) (condition a b vs)
-        (fill-pick a b vs (status p (condition a b vs))))
-  fill (region _) (x , _) = x
-  fill (boundary f c) vs = fill-settle (fill c vs) (fill f (rest c vs))
+        (fill-pick a b (fst tb) (snd tb) vs (status p (condition a b vs))))
+  fill (region _) _ (x , _) = x
+  fill (boundary f c) tb vs = fill-settle (fill c (snd tb) vs) (fill f (fst tb) (rest c vs))
+  fill (listing {p} {q} _ _ _ g) tb _ =
+    map-avail (p ⊔ q) second
+      (both p q (Table.list tb)
+        (fill-items (λ x m → fill (g x) (Mounted.inner m) (Mounted.cached m)) (Table.members tb)))
 
   fill-attributes [] _ = []
   fill-attributes (bind-attribute {p} {q} n _ as) vs =
     map-avail (p ⊔ q) (attribute n)
       (both p q (top (rest-attributes as vs)) (fill-attributes as vs))
 
-  fill-list [] _ = []
-  fill-list (_∷_ {p} {q} t ts) vs =
-    map-avail (p ⊔ q) concatenate (both p q (fill t (rest-list ts vs)) (fill-list ts vs))
+  fill-list [] _ _ = []
+  fill-list (_∷_ {p} {q} t ts) tb vs =
+    map-avail (p ⊔ q) concatenate
+      (both p q (fill t (fst tb) (rest-list ts vs)) (fill-list ts (snd tb) vs))
 
-  fill-branch {q} {r} a b vs true = widen-left q r (fill a (rest b vs))
-  fill-branch {q} {r} a b vs false = widen-right q r (fill b vs)
+  fill-branch {q} {r} a b ta tb vs true = widen-left q r (fill a ta (rest b vs))
+  fill-branch {q} {r} a b ta tb vs false = widen-right q r (fill b tb vs)
 
-  fill-pick a b vs (value β) = fill-branch a b vs β
-  fill-pick a b vs waiting = fill-branch a b vs true
-  fill-pick a b vs (failed _) = fill-branch a b vs true
+  fill-pick a b ta tb vs (value β) = fill-branch a b ta tb vs β
+  fill-pick a b ta tb vs waiting = fill-branch a b ta tb vs true
+  fill-pick a b ta tb vs (failed _) = fill-branch a b ta tb vs true
 
   condition a b vs = top (rest a (rest b vs))
 
@@ -657,7 +741,7 @@ module _ {Γ : Ctx} where
   fill-settle (failed _) fallback = fallback
 
 ------------------------------------------------------------------------
--- The compiled template renders what `ui.ssr` renders
+-- Holes filled from the cells
 
   rest-fill : ∀ {p Δ} (t : Template Γ p) (e : Env Γ) (vs : Env Δ) →
     rest t (fill-env t e vs) ≡ vs
@@ -679,6 +763,7 @@ module _ {Γ : Ctx} where
   rest-fill (region _) e vs = refl
   rest-fill (boundary f c) e vs =
     trans (cong (rest f) (rest-fill c e (fill-env f e vs))) (rest-fill f e vs)
+  rest-fill (listing _ _ _ _) e vs = refl
 
   rest-fill-attributes [] e vs = refl
   rest-fill-attributes (bind-attribute _ b as) e vs =
@@ -693,71 +778,11 @@ module _ {Γ : Ctx} where
     (vs : Env Δ) → rest-attributes as (fill-env-attributes as e (x , vs)) ≡ (x , vs)
   head-fill as x e vs = rest-fill-attributes as e (x , vs)
 
-  compiled : ∀ {p} {@0 ε k} {Δ} (v : View (Ref Γ) p ε k) (e : Env Γ) (vs : Env Δ) →
-    fill (compile v) (fill-env (compile v) e vs) ≡ render (view-at e v)
+  -- An attribute list compiles to holes that hold its encoded values.
   compiled-props : ∀ {p} {@0 ε} {t} {Δ} (ps : Props (Ref Γ) p ε t) (e : Env Γ)
     (vs : Env Δ) →
     fill-attributes (compile-props ps) (fill-env-attributes (compile-props ps) e vs) ≡
       props (props-at e ps)
-  compiled-children : ∀ {p} {@0 ε k} {Δ} (cs : Children (Ref Γ) p ε k) (e : Env Γ)
-    (vs : Env Δ) →
-    fill-list (compile-children cs) (fill-env-list (compile-children cs) e vs) ≡
-      children (children-at e cs)
-
-  compiled (text s) e vs = refl
-  compiled {p} (show s) e vs = cong (map-avail p text-node) (signal-read s e)
-  compiled (element {p} {q} t ps _ cs) e vs =
-    cong (map-avail (p ⊔ q) (element-node (tag-name t)))
-      (cong₂ (both p q)
-        (trans
-          (cong (fill-attributes (compile-props ps))
-            (rest-fill-list (compile-children cs) e
-              (fill-env-attributes (compile-props ps) e vs)))
-          (compiled-props ps e vs))
-        (compiled-children cs e (fill-env-attributes (compile-props ps) e vs)))
-  compiled (void t ps _) e vs = cong (map-avail _ (void-node (tag-name t))) (compiled-props ps e vs)
-  compiled (switch {p} {q} {r} c a b) e vs =
-    trans
-      (cong (λ x → map-avail (p ⊔ (q ⊔ r)) second
-          (both p (q ⊔ r) x (fill-pick ca cb W (status p x))))
-        (trans cond (signal-read c e)))
-      (cong (λ z → map-avail (p ⊔ (q ⊔ r)) second (both p (q ⊔ r) (current (signal-at e c)) z))
-        (picked (status p (current (signal-at e c)))))
-    where
-    C = result (signal-reader c) e
-    ca = compile a
-    cb = compile b
-    W = fill-env cb e (fill-env ca e (C , vs))
-    -- The branches' holes sit above the condition's.
-    below-b : rest cb W ≡ fill-env ca e (C , vs)
-    below-b = rest-fill cb e (fill-env ca e (C , vs))
-    cond : condition ca cb W ≡ C
-    cond = cong top (trans (cong (rest ca) below-b) (rest-fill ca e (C , vs)))
-    branch-at : ∀ β → fill-branch ca cb W β ≡ choose β (view-at e a) (view-at e b)
-    branch-at true =
-      cong (widen-left q r)
-        (trans (cong (fill ca) below-b) (compiled a e (C , vs)))
-    branch-at false = cong (widen-right q r) (compiled b e (fill-env ca e (C , vs)))
-    picked : ∀ s → fill-pick ca cb W s ≡ pick (view-at e a) (view-at e b) s
-    picked (value β) = branch-at β
-    picked waiting = branch-at true
-    picked (failed _) = branch-at true
-  compiled (each s f) e vs = drawn (each s f) e
-  compiled (suspense f c) e vs =
-    trans
-      (cong₂ fill-settle (compiled c e (fill-env (compile f) e vs))
-        (trans (cong (fill (compile f)) (rest-fill (compile c) e (fill-env (compile f) e vs)))
-          (compiled f e vs)))
-      (settled (render (view-at e c)))
-    where
-    settled : ∀ s → fill-settle s (render (view-at e f)) ≡ settle (view-at e f) s
-    settled (value ns) = refl
-    settled waiting = refl
-    settled (failed _) = refl
-  compiled (catch _ c) e vs = compiled c e vs
-  compiled (island c) e vs = refl
-  compiled (nested c) e vs = drawn-setup c e
-  compiled (for eq key s f) e vs = drawn (for eq key s f) e
 
   compiled-props [] e vs = refl
   compiled-props (_∷_ {p} {q} (attr k s) ps) e vs =
@@ -769,16 +794,6 @@ module _ {Γ : Ctx} where
         (compiled-props ps e (X , vs)))
     where
     X = result (signal-reader s >>=ʳ λ x → give (map-avail p (encode k) x)) e
-
-  compiled-children [] e vs = refl
-  compiled-children (_∷_ {p} {q} v cs) e vs =
-    cong (map-avail (p ⊔ q) concatenate)
-      (cong₂ (both p q)
-        (trans
-          (cong (fill (compile v))
-            (rest-fill-list (compile-children cs) e (fill-env (compile v) e vs)))
-          (compiled v e vs))
-        (compiled-children cs e (fill-env (compile v) e vs)))
 
 ------------------------------------------------------------------------
 -- The graph
@@ -872,6 +887,7 @@ module _ {Γ : Ctx} where
     wire y (wire x (computed G (Bind.eq c) (lift-reader a (Bind.reader c))) (up a)) (lift x (up a))
   wire (region b) G a = computed G (Bind.eq b) (lift-reader a (Bind.reader b))
   wire (boundary f c) G a = wire c (wire f G a) (lift f a)
+  wire (listing _ _ _ _) G a = G
 
   wire-attributes [] G a = G
   wire-attributes (bind-attribute _ b as) G a =
@@ -887,6 +903,7 @@ module _ {Γ : Ctx} where
   lift (branch _ x y) a = lift y (lift x (up a))
   lift (region _) a = up a
   lift (boundary f c) a = lift c (lift f a)
+  lift (listing _ _ _ _) a = a
 
   lift-attributes [] a = a
   lift-attributes (bind-attribute _ _ as) a = lift-attributes as (up a)
@@ -910,6 +927,7 @@ module _ {Γ : Ctx} where
   src (branch _ x y) a s = src y (lift x (up a)) (src x (up a) s)
   src (region _) a s = s
   src (boundary f c) a s = src c (lift f a) (src f a s)
+  src (listing _ _ _ _) a s = s
 
   src-attributes [] a s = s
   src-attributes (bind-attribute _ _ as) a s = src-attributes as (up a) s
@@ -931,6 +949,7 @@ module _ {Γ : Ctx} where
   batch (branch _ x y) a q = batch y (lift x (up a)) (batch x (up a) q)
   batch (region _) a q = q
   batch (boundary f c) a q = batch c (lift f a) (batch f a q)
+  batch (listing _ _ _ _) a q = q
 
   batch-attributes [] a q = q
   batch-attributes (bind-attribute _ _ as) a q = batch-attributes as (up a) q
@@ -964,6 +983,7 @@ module _ {Γ : Ctx} where
   apply-batch (boundary f c) a q s =
     trans (apply-batch c (lift f a) (batch f a q) (src f a s))
       (cong (src c (lift f a)) (apply-batch f a q s))
+  apply-batch (listing _ _ _ _) a q s = refl
 
   apply-batch-attributes [] a q s = refl
   apply-batch-attributes (bind-attribute _ _ as) a q s = apply-batch-attributes as (up a) q s
@@ -993,6 +1013,7 @@ module _ {Γ : Ctx} where
   below-lift (region _) a e vs = refl
   below-lift (boundary f c) a e vs =
     trans (below-lift c (lift f a) e (fill-env f e vs)) (below-lift f a e vs)
+  below-lift (listing _ _ _ _) a e vs = refl
 
   below-lift-attributes [] a e vs = refl
   below-lift-attributes (bind-attribute _ b as) a e vs =
@@ -1045,6 +1066,7 @@ module _ {Γ : Ctx} where
       (trans (cong (λ ws → fill-env c (below (lift f a) ws) ws) (eval-wire f G a s))
         (cong (λ e → fill-env c e (fill-env f (below a (eval G s)) (eval G s)))
           (below-lift f a (below a (eval G s)) (eval G s))))
+  eval-wire (listing _ _ _ _) G a s = refl
 
   eval-wire-attributes [] G a s = refl
   eval-wire-attributes (bind-attribute _ b as) G a s =
@@ -1059,12 +1081,647 @@ module _ {Γ : Ctx} where
           (below-lift t a (below a (eval G s)) (eval G s))))
 
 ------------------------------------------------------------------------
--- The compiled runtime
+-- A template's graph over the cells
 
 module _ {Γ : Ctx} (cs : Cells Γ) {p : Availability} (t : Template Γ p) where
 
   wiring : Graph (holes t Γ)
   wiring = wire t (store cs) base
+
+  -- The values and the reads of the graph evaluated from scratch.
+  cache-at : Env Γ → Env (holes t Γ)
+  cache-at vs = eval wiring (src t base (sources cs vs))
+
+  reads-at : Env Γ → Reads (holes t Γ)
+  reads-at vs = track wiring (src t base (sources cs vs))
+
+  -- One sweep of the graph once the cells hold `vs`, from the values `c`
+  -- and the reads `d` of the last one.
+  sweep-mount : Env Γ → Env (holes t Γ) → Reads (holes t Γ) → Step (holes t Γ)
+  sweep-mount vs c d = propagate wiring (batch t base (write-all cs vs)) c d
+
+  -- Evaluated from scratch, the graph holds the template's holes filled
+  -- from the cells.
+  cache-fill : ∀ vs → cache-at vs ≡ fill-env t vs vs
+  cache-fill vs =
+    trans (eval-wire t (store cs) base (sources cs vs))
+      (cong (λ ws → fill-env t ws ws) (eval-store cs vs))
+
+  -- Glitch freedom of the sweep: a graph consistent with the cells `vs` is
+  -- consistent with `vs′` after one sweep.
+  swept : ∀ vs vs′ {c d} → c ≡ cache-at vs → d ≡ reads-at vs →
+    (values (sweep-mount vs′ c d) ≡ cache-at vs′) ×
+    (deps (sweep-mount vs′ c d) ≡ reads-at vs′)
+  swept vs vs′ refl refl =
+    trans (Agrees.consistent (sweep wiring S P)) (cong (eval wiring) new-sources) ,
+    trans (Agrees.tracked (sweep wiring S P)) (cong (track wiring) new-sources)
+    where
+    S = src t base (sources cs vs)
+    P = batch t base (write-all cs vs′)
+    new-sources : apply wiring P S ≡ src t base (sources cs vs′)
+    new-sources =
+      trans (apply-batch t base (write-all cs vs′) (sources cs vs))
+        (cong (src t base) (apply-all cs vs′ (sources cs vs)))
+
+  -- The change mask of the sweep is exact.
+  swept-exact : ∀ vs vs′ {c d} → c ≡ cache-at vs → d ≡ reads-at vs →
+    Changes (changed (sweep-mount vs′ c d)) c (values (sweep-mount vs′ c d))
+  swept-exact vs vs′ refl refl =
+    Agrees.exact (sweep wiring (src t base (sources cs vs)) (batch t base (write-all cs vs′)))
+
+  -- A sweep reruns exactly the holes whose recorded reads meet the change
+  -- mask: its log lists the positions `demand` selects ...
+  sweep-log : ∀ vs c d →
+    log (sweep-mount vs c d) ≡ positions (demand wiring (changed (sweep-mount vs c d)) d)
+  sweep-log vs c d = log-demand wiring (batch t base (write-all cs vs)) c d
+
+  -- ... and a hole none of whose last reads changed is not among them.
+  sweep-quiet : ∀ vs vs′ {c d} → c ≡ cache-at vs → d ≡ reads-at vs →
+    ∀ {X} (x : holes t Γ ∋ X) → Agree (reads-of d x) c (values (sweep-mount vs′ c d)) →
+    bit (demand wiring (changed (sweep-mount vs′ c d)) d) x ≡ false
+  sweep-quiet vs vs′ c≡ d≡ x same = not-demanded wiring _ _ x (swept-exact vs vs′ c≡ d≡) same
+
+-- The cells whose values differ.
+cell-changes : ∀ {Γ} → Cells Γ → Env Γ → Env Γ → Mask Γ
+cell-changes [] _ _ = tt
+cell-changes (eq ∷ cs) (v , vs) (w , ws) = differs (eq v w) , cell-changes cs vs ws
+
+cell-changes-exact : ∀ {Γ} (cs : Cells Γ) old new → Changes (cell-changes cs old new) old new
+cell-changes-exact [] _ _ = tt
+cell-changes-exact (eq ∷ cs) (v , vs) (w , ws) = flag-differs (eq v w) , cell-changes-exact cs vs ws
+
+-- A mask that meets no changed cell marks only cells that kept their
+-- values, and conversely.
+quiet-agree : ∀ {Γ} (cm m : Mask Γ) {e e′ : Env Γ} → Changes cm e e′ →
+  meets cm m ≡ false → Agree m e e′
+quiet-agree cm m ch q x b = unchanged-node x ch (meets-false cm m x q b)
+
+agree-quiet : ∀ {Γ} (cm m : Mask Γ) {e e′ : Env Γ} → Changes cm e e′ → Agree m e e′ →
+  meets cm m ≡ false
+agree-quiet cm m ch ag = meets-clear cm m clear
+  where
+  clear : ∀ {B} (x : _ ∋ B) → bit m x ≡ true → bit cm x ≡ false
+  clear x b = decide (bit cm x) refl
+    where
+    decide : ∀ β → bit cm x ≡ β → bit cm x ≡ false
+    decide false q = q
+    decide true q = ⊥-elim (changed-node x ch q (sym (ag x b)))
+
+agree-along : ∀ {Γ} {m n : Mask Γ} {e e′ : Env Γ} → m ≡ n → Agree n e e′ →
+  Agree m e e′
+agree-along refl ag = ag
+
+------------------------------------------------------------------------
+-- Mounting and refreshing the items of a list
+
+-- What a pass over the tables reran.
+data Rerun : Set where
+  -- A list reran its reader and reconciled its items.
+  relisted : Rerun
+  -- The item at a node reran the holes at these positions of its graph.
+  item-reran : ℕ → List ℕ → Rerun
+
+rerun-of : ℕ → List ℕ → List Rerun
+rerun-of node [] = []
+rerun-of node (l ∷ ls) = item-reran node (l ∷ ls) ∷ []
+
+-- A pass over the tables gives the new tables, the next unused node and
+-- what it reran.
+record Pass (X : Set) : Set where
+  constructor pass
+  field
+    made : X
+    free : ℕ
+    reran : List Rerun
+
+pass-pair : ∀ {X Y : Set} → Pass X → (ℕ → Pass Y) → Pass (X × Y)
+pass-pair a k =
+  pass (Pass.made a , Pass.made (k (Pass.free a))) (Pass.free (k (Pass.free a)))
+    (Pass.reran a ++ Pass.reran (k (Pass.free a)))
+
+mount-pair : ∀ {X Y : Set} → X × ℕ → (ℕ → Y × ℕ) → (X × Y) × ℕ
+mount-pair a k = (fst a , fst (k (snd a))) , snd (k (snd a))
+
+-- The keys of a list's elements, from their positions and values.
+keys : ∀ {A K : Set} → (ℕ → A → K) → ℕ → List A → List K
+keys key i [] = []
+keys key i (x ∷ xs) = key i x ∷ keys key (suc i) xs
+
+-- The elements a list reader gives at the cells; a list that waits has none.
+elements : ∀ {Γ} p {A} → Reader Γ (Avail p (List A)) → Env Γ → List A
+elements p r e = listed (status p (result r e))
+
+-- The (key, node) entries of the items.
+entries : ∀ {A K : Set} {M : A → Set} → List (Item A K M) → List (Entry K)
+entries [] = []
+entries (i ∷ is) = Item.entry i ∷ entries is
+
+-- Mount each element at its entry. The nested lists of the items number
+-- their nodes from `n`.
+place : ∀ {A K : Set} {M : A → Set} → (∀ x → ℕ → M x × ℕ) → List A →
+  List (Entry K) → ℕ → List (Item A K M) × ℕ
+place start [] _ n = [] , n
+place start (_ ∷ _) [] n = [] , n
+place start (x ∷ xs) (en ∷ ens) n =
+  (item x en (fst (start x n)) ∷ fst (place start xs ens (snd (start x n)))) ,
+  snd (place start xs ens (snd (start x n)))
+
+-- Read the list again and reconcile its items with the old entries: an
+-- element whose key was shown keeps that key's node, and a new key takes
+-- a fresh one. Every item is mounted from scratch.
+relist : ∀ {Γ p} {A K : Set} {M : A → Set} → (ℕ → A → K) → DecEq K →
+  Reader Γ (Avail p (List A)) → (∀ x → ℕ → M x × ℕ) → Env Γ → List (Entry K) →
+  ℕ → Table Γ p A K M × ℕ
+relist {p = p} key eq r start e old n =
+  table (fst (evaluate r e)) (snd (evaluate r e))
+    (fst (place start (elements p r e) (reconcile eq old (keys key 0 (elements p r e)) n)
+      (n + length (elements p r e)))) ,
+  snd (place start (elements p r e) (reconcile eq old (keys key 0 (elements p r e)) n)
+    (n + length (elements p r e)))
+
+-- Sweep every item with its own state, keeping the list and its entries.
+cons-item : ∀ {A K : Set} {M : A → Set} (x : A) → Entry K → Pass (M x) →
+  (ℕ → Pass (List (Item A K M))) → Pass (List (Item A K M))
+cons-item x en s k =
+  pass (item x en (Pass.made s) ∷ Pass.made (k (Pass.free s))) (Pass.free (k (Pass.free s)))
+    (Pass.reran s ++ Pass.reran (k (Pass.free s)))
+
+sweep-items : ∀ {A K : Set} {M : A → Set} → (∀ x → ℕ → M x → ℕ → Pass (M x)) →
+  List (Item A K M) → ℕ → Pass (List (Item A K M))
+sweep-items go [] n = pass [] n []
+sweep-items go (item x en m ∷ is) n =
+  cons-item x en (go x (Entry.node en) m n) (sweep-items go is)
+
+sweep-table : ∀ {Γ p} {A K : Set} {M : A → Set} →
+  (∀ x → ℕ → M x → ℕ → Pass (M x)) → Table Γ p A K M → ℕ → Pass (Table Γ p A K M)
+sweep-table go tb n =
+  pass (table (Table.list tb) (Table.seen tb) (Pass.made (sweep-items go (Table.members tb) n)))
+    (Pass.free (sweep-items go (Table.members tb) n))
+    (Pass.reran (sweep-items go (Table.members tb) n))
+
+-- A list whose last reads met the changed cells reruns its reader and
+-- reconciles; any other list sweeps its items.
+revisit : ∀ {Γ p} {A K : Set} {M : A → Set} → Bool → (ℕ → A → K) → DecEq K →
+  Reader Γ (Avail p (List A)) → (∀ x → ℕ → M x × ℕ) →
+  (∀ x → ℕ → M x → ℕ → Pass (M x)) → Env Γ → Table Γ p A K M → ℕ →
+  Pass (Table Γ p A K M)
+revisit true key eq r start go e tb n =
+  pass (fst (relist key eq r start e (entries (Table.members tb)) n))
+    (snd (relist key eq r start e (entries (Table.members tb)) n)) (relisted ∷ [])
+revisit false key eq r start go e tb n = sweep-table go tb n
+
+-- Every element has an item, in order, and each item satisfies `P`.
+Items-live : ∀ {A K : Set} {M : A → Set} → (∀ x → M x → Set) → List A →
+  List (Item A K M) → Set
+Items-live P [] [] = ⊤
+Items-live P [] (_ ∷ _) = ⊥
+Items-live P (_ ∷ _) [] = ⊥
+Items-live P (x ∷ xs) (item y _ m ∷ is) = (y ≡ x) × P y m × Items-live P xs is
+
+-- A table read at the cells `e`: its list and reads are the reader's, and
+-- its items are the list's elements.
+Table-live : ∀ {Γ p} {A K : Set} {M : A → Set} → Env Γ → Reader Γ (Avail p (List A)) →
+  (∀ x → M x → Set) → Table Γ p A K M → Set
+Table-live {p = p} e r P tb =
+  (evaluate r e ≡ (Table.list tb , Table.seen tb)) ×
+  Items-live P (listed (status p (Table.list tb))) (Table.members tb)
+
+drop-suc : ∀ {m n} → suc m ≡ suc n → m ≡ n
+drop-suc refl = refl
+
+keys-length : ∀ {A K : Set} (key : ℕ → A → K) i xs → length (keys key i xs) ≡ length xs
+keys-length key i [] = refl
+keys-length key i (x ∷ xs) = cong suc (keys-length key (suc i) xs)
+
+reconcile-length : ∀ {K : Set} (eq : DecEq K) old ks n →
+  length (reconcile eq old ks n) ≡ length ks
+reconcile-length eq old [] n = refl
+reconcile-length eq old (k ∷ ks) n with node-of eq k old
+... | just _ = cong suc (reconcile-length eq old ks n)
+... | nothing = cong suc (reconcile-length eq old ks (suc n))
+
+place-live : ∀ {A K : Set} {M : A → Set} (P : ∀ x → M x → Set)
+  (start : ∀ x → ℕ → M x × ℕ) → (∀ x k → P x (fst (start x k))) →
+  ∀ xs (ens : List (Entry K)) n →
+  length ens ≡ length xs → Items-live P xs (fst (place start xs ens n))
+place-live P start ok [] [] n _ = tt
+place-live P start ok [] (_ ∷ _) n ()
+place-live P start ok (x ∷ xs) [] n ()
+place-live P start ok (x ∷ xs) (en ∷ ens) n same =
+  refl , ok x n , place-live P start ok xs ens (snd (start x n)) (drop-suc same)
+
+place-entries : ∀ {A K : Set} {M : A → Set} (start : ∀ x → ℕ → M x × ℕ) xs
+  (ens : List (Entry K)) n → length ens ≡ length xs → entries (fst (place start xs ens n)) ≡ ens
+place-entries start [] [] n _ = refl
+place-entries start [] (_ ∷ _) n ()
+place-entries start (x ∷ xs) [] n ()
+place-entries start (x ∷ xs) (en ∷ ens) n same =
+  cong (en ∷_) (place-entries start xs ens (snd (start x n)) (drop-suc same))
+
+relist-live : ∀ {Γ p} {A K : Set} {M : A → Set} (key : ℕ → A → K) (eq : DecEq K)
+  (r : Reader Γ (Avail p (List A))) (P : ∀ x → M x → Set)
+  (start : ∀ x → ℕ → M x × ℕ) → (∀ x k → P x (fst (start x k))) → ∀ e old n →
+  Table-live e r P (fst (relist key eq r start e old n))
+relist-live {p = p} key eq r P start ok e old n =
+  refl ,
+  place-live P start ok (elements p r e) (reconcile eq old (keys key 0 (elements p r e)) n)
+    (n + length (elements p r e))
+    (trans (reconcile-length eq old (keys key 0 (elements p r e)) n)
+      (keys-length key 0 (elements p r e)))
+
+relist-entries : ∀ {Γ p} {A K : Set} {M : A → Set} (key : ℕ → A → K) (eq : DecEq K)
+  (r : Reader Γ (Avail p (List A))) (start : ∀ x → ℕ → M x × ℕ) e old n →
+  entries (Table.members (fst (relist key eq r start e old n))) ≡
+    reconcile eq old (keys key 0 (elements p r e)) n
+relist-entries {p = p} key eq r start e old n =
+  place-entries start (elements p r e) (reconcile eq old (keys key 0 (elements p r e)) n)
+    (n + length (elements p r e))
+    (trans (reconcile-length eq old (keys key 0 (elements p r e)) n)
+      (keys-length key 0 (elements p r e)))
+
+sweep-live : ∀ {A K : Set} {M : A → Set} (P P′ : ∀ x → M x → Set)
+  (go : ∀ x → ℕ → M x → ℕ → Pass (M x)) →
+  (∀ x node m k → P x m → P′ x (Pass.made (go x node m k))) →
+  ∀ xs (is : List (Item A K M)) n → Items-live P xs is →
+  Items-live P′ xs (Pass.made (sweep-items go is n))
+sweep-live P P′ go ok [] [] n _ = tt
+sweep-live P P′ go ok [] (_ ∷ _) n ()
+sweep-live P P′ go ok (x ∷ xs) [] n ()
+sweep-live P P′ go ok (x ∷ xs) (item y en m ∷ is) n (same , l , ls) =
+  same , ok y (Entry.node en) m n l ,
+  sweep-live P P′ go ok xs is (Pass.free (go y (Entry.node en) m n)) ls
+
+sweep-entries : ∀ {A K : Set} {M : A → Set} (go : ∀ x → ℕ → M x → ℕ → Pass (M x))
+  (is : List (Item A K M)) n → entries (Pass.made (sweep-items go is n)) ≡ entries is
+sweep-entries go [] n = refl
+sweep-entries go (item x en m ∷ is) n =
+  cong (en ∷_) (sweep-entries go is (Pass.free (go x (Entry.node en) m n)))
+
+-- A pass keeps every table read at the new cells.
+revisit-live : ∀ {Γ p} {A K : Set} {M : A → Set} (key : ℕ → A → K) (eq : DecEq K)
+  (r : Reader Γ (Avail p (List A))) (P P′ : ∀ x → M x → Set)
+  (start : ∀ x → ℕ → M x × ℕ) (go : ∀ x → ℕ → M x → ℕ → Pass (M x)) →
+  (∀ x k → P′ x (fst (start x k))) →
+  (∀ x node m k → P x m → P′ x (Pass.made (go x node m k))) →
+  ∀ {cm e e′} → Changes cm e e′ → ∀ tb n → Table-live e r P tb →
+  Table-live e′ r P′ (Pass.made (revisit (meets cm (Table.seen tb)) key eq r start go e′ tb n))
+revisit-live {p = p} key eq r P P′ start go new kept {cm} {e} {e′} ch tb n (ok , live) =
+  decide (meets cm (Table.seen tb)) refl
+  where
+  decide : ∀ β → meets cm (Table.seen tb) ≡ β →
+    Table-live e′ r P′ (Pass.made (revisit β key eq r start go e′ tb n))
+  decide true _ = relist-live key eq r P′ start new e′ (entries (Table.members tb)) n
+  decide false q =
+    trans (determined r (agree-along (cong snd ok) (quiet-agree cm (Table.seen tb) ch q))) ok ,
+    sweep-live P P′ go kept (listed (status p (Table.list tb))) (Table.members tb) n live
+
+-- The items' outputs join to what `ui.ssr` renders for the elements.
+filled-items : ∀ {q} {@0 φ k} {A K : Set} {M : A → Set} (F : A → View Id q φ k)
+  (out : ∀ x → M x → Avail q (List Node)) (P : ∀ x → M x → Set) →
+  (∀ x m → P x m → out x m ≡ render (F x)) →
+  ∀ xs (is : List (Item A K M)) → Items-live P xs is → fill-items out is ≡ items F xs
+filled-items {ready} F out P ok [] [] _ = refl
+filled-items {mayWait} F out P ok [] [] _ = refl
+filled-items {ready} F out P ok [] (_ ∷ _) ()
+filled-items {mayWait} F out P ok [] (_ ∷ _) ()
+filled-items {ready} F out P ok (_ ∷ _) [] ()
+filled-items {mayWait} F out P ok (_ ∷ _) [] ()
+filled-items {ready} F out P ok (x ∷ xs) (item y en m ∷ is) (refl , l , ls) =
+  cong₂ _++_ (ok y m l) (filled-items F out P ok xs is ls)
+filled-items {mayWait} F out P ok (x ∷ xs) (item y en m ∷ is) (refl , l , ls) =
+  cong₂ (λ a b → map-status concatenate (pair-status a b)) (ok y m l)
+    (filled-items F out P ok xs is ls)
+
+------------------------------------------------------------------------
+-- Tables over the cells
+
+module _ {Γ : Ctx} (cells : Cells Γ) where
+
+  -- Mount a template from scratch at the cells `e`, numbering the nodes of
+  -- its lists' items from `n`.
+  mount : ∀ {p} (t : Template Γ p) → Env Γ → ℕ → Tables t × ℕ
+  mount-list : ∀ {p} (ts : Templates Γ p) → Env Γ → ℕ → Tables-list ts × ℕ
+  mount-item : ∀ {p} (t : Template Γ p) → Env Γ → ℕ → Mounted (holes t Γ) (Tables t) × ℕ
+
+  mount (static _) e n = tt , n
+  mount (bind-text _) e n = tt , n
+  mount (tag _ _ ts) e n = mount-list ts e n
+  mount (void-tag _ _) e n = tt , n
+  mount (branch _ a b) e n = mount-pair (mount a e n) (mount b e)
+  mount (region _) e n = tt , n
+  mount (boundary f c) e n = mount-pair (mount f e n) (mount c e)
+  mount (listing key eq r g) e n = relist key eq r (λ x → mount-item (g x) e) e [] n
+
+  mount-list [] e n = tt , n
+  mount-list (t ∷ ts) e n = mount-pair (mount t e n) (mount-list ts e)
+
+  mount-item t e n =
+    mounted (cache-at cells t e) (reads-at cells t e) (fst (mount t e n)) , snd (mount t e n)
+
+  -- The pass over the tables once the cells hold `e`; `cm` marks the cells
+  -- that changed. A list reruns its reader only if its last reads meet
+  -- `cm`; otherwise each item sweeps its own graph.
+  refresh : ∀ {p} (t : Template Γ p) → Mask Γ → Env Γ → Tables t → ℕ → Pass (Tables t)
+  refresh-list : ∀ {p} (ts : Templates Γ p) → Mask Γ → Env Γ → Tables-list ts → ℕ →
+    Pass (Tables-list ts)
+  refresh-item : ∀ {p} (t : Template Γ p) → Mask Γ → Env Γ → ℕ →
+    Mounted (holes t Γ) (Tables t) → ℕ → Pass (Mounted (holes t Γ) (Tables t))
+
+  refresh (static _) cm e tb n = pass tt n []
+  refresh (bind-text _) cm e tb n = pass tt n []
+  refresh (tag _ _ ts) cm e tb n = refresh-list ts cm e tb n
+  refresh (void-tag _ _) cm e tb n = pass tt n []
+  refresh (branch _ a b) cm e tb n = pass-pair (refresh a cm e (fst tb) n) (refresh b cm e (snd tb))
+  refresh (region _) cm e tb n = pass tt n []
+  refresh (boundary f c) cm e tb n =
+    pass-pair (refresh f cm e (fst tb) n) (refresh c cm e (snd tb))
+  refresh (listing key eq r g) cm e tb n =
+    revisit (meets cm (Table.seen tb)) key eq r (λ x → mount-item (g x) e)
+      (λ x node m k → refresh-item (g x) cm e node m k) e tb n
+
+  refresh-list [] cm e tb n = pass tt n []
+  refresh-list (t ∷ ts) cm e tb n =
+    pass-pair (refresh t cm e (fst tb) n) (refresh-list ts cm e (snd tb))
+
+  -- An item sweeps its graph, logging the holes it reran under its node,
+  -- then refreshes its own lists.
+  refresh-item t cm e node m k =
+    pass
+      (mounted (values (sweep-mount cells t e (Mounted.cached m) (Mounted.recorded m)))
+        (deps (sweep-mount cells t e (Mounted.cached m) (Mounted.recorded m)))
+        (Pass.made (refresh t cm e (Mounted.inner m) k)))
+      (Pass.free (refresh t cm e (Mounted.inner m) k))
+      (rerun-of node (log (sweep-mount cells t e (Mounted.cached m) (Mounted.recorded m))) ++
+        Pass.reran (refresh t cm e (Mounted.inner m) k))
+
+  -- Every table of a template agrees with the cells `e`, and every mounted
+  -- item's graph is the graph evaluated from scratch.
+  Live : ∀ {p} (t : Template Γ p) → Env Γ → Tables t → Set
+  Live-list : ∀ {p} (ts : Templates Γ p) → Env Γ → Tables-list ts → Set
+  Mount-live : ∀ {p} (t : Template Γ p) → Env Γ → Mounted (holes t Γ) (Tables t) → Set
+
+  Live (static _) _ _ = ⊤
+  Live (bind-text _) _ _ = ⊤
+  Live (tag _ _ ts) e tb = Live-list ts e tb
+  Live (void-tag _ _) _ _ = ⊤
+  Live (branch _ a b) e tb = Live a e (fst tb) × Live b e (snd tb)
+  Live (region _) _ _ = ⊤
+  Live (boundary f c) e tb = Live f e (fst tb) × Live c e (snd tb)
+  Live (listing _ _ r g) e tb = Table-live e r (λ x m → Mount-live (g x) e m) tb
+
+  Live-list [] _ _ = ⊤
+  Live-list (t ∷ ts) e tb = Live t e (fst tb) × Live-list ts e (snd tb)
+
+  Mount-live t e m =
+    (Mounted.cached m ≡ cache-at cells t e) × (Mounted.recorded m ≡ reads-at cells t e) ×
+    Live t e (Mounted.inner m)
+
+  mount-live : ∀ {p} (t : Template Γ p) e n → Live t e (fst (mount t e n))
+  mount-live-list : ∀ {p} (ts : Templates Γ p) e n → Live-list ts e (fst (mount-list ts e n))
+  mount-item-live : ∀ {p} (t : Template Γ p) e n → Mount-live t e (fst (mount-item t e n))
+
+  mount-live (static _) e n = tt
+  mount-live (bind-text _) e n = tt
+  mount-live (tag _ _ ts) e n = mount-live-list ts e n
+  mount-live (void-tag _ _) e n = tt
+  mount-live (branch _ a b) e n = mount-live a e n , mount-live b e (snd (mount a e n))
+  mount-live (region _) e n = tt
+  mount-live (boundary f c) e n = mount-live f e n , mount-live c e (snd (mount f e n))
+  mount-live (listing key eq r g) e n =
+    relist-live key eq r (λ x m → Mount-live (g x) e m) (λ x → mount-item (g x) e)
+      (λ x k → mount-item-live (g x) e k) e [] n
+
+  mount-live-list [] e n = tt
+  mount-live-list (t ∷ ts) e n = mount-live t e n , mount-live-list ts e (snd (mount t e n))
+
+  mount-item-live t e n = refl , refl , mount-live t e n
+
+  -- A pass keeps every table consistent with the new cells. Each item that
+  -- is swept stays consistent by glitch freedom of its own graph, and each
+  -- item that is mounted is consistent from scratch.
+  refresh-live : ∀ {p} (t : Template Γ p) {cm e e′} → Changes cm e e′ → ∀ tb n →
+    Live t e tb → Live t e′ (Pass.made (refresh t cm e′ tb n))
+  refresh-live-list : ∀ {p} (ts : Templates Γ p) {cm e e′} → Changes cm e e′ → ∀ tb n →
+    Live-list ts e tb → Live-list ts e′ (Pass.made (refresh-list ts cm e′ tb n))
+  refresh-item-live : ∀ {p} (t : Template Γ p) {cm e e′} → Changes cm e e′ → ∀ node m k →
+    Mount-live t e m → Mount-live t e′ (Pass.made (refresh-item t cm e′ node m k))
+
+  refresh-live (static _) ch tb n _ = tt
+  refresh-live (bind-text _) ch tb n _ = tt
+  refresh-live (tag _ _ ts) ch tb n live = refresh-live-list ts ch tb n live
+  refresh-live (void-tag _ _) ch tb n _ = tt
+  refresh-live (branch _ a b) {cm} {e} {e′} ch tb n (la , lb) =
+    refresh-live a ch (fst tb) n la ,
+    refresh-live b ch (snd tb) (Pass.free (refresh a cm e′ (fst tb) n)) lb
+  refresh-live (region _) ch tb n _ = tt
+  refresh-live (boundary f c) {cm} {e} {e′} ch tb n (lf , lc) =
+    refresh-live f ch (fst tb) n lf ,
+    refresh-live c ch (snd tb) (Pass.free (refresh f cm e′ (fst tb) n)) lc
+  refresh-live (listing key eq r g) {cm} {e} {e′} ch tb n live =
+    revisit-live key eq r (λ x m → Mount-live (g x) e m) (λ x m → Mount-live (g x) e′ m)
+      (λ x → mount-item (g x) e′) (λ x node m k → refresh-item (g x) cm e′ node m k)
+      (λ x k → mount-item-live (g x) e′ k)
+      (λ x node m k l → refresh-item-live (g x) ch node m k l) ch tb n live
+
+  refresh-live-list [] ch tb n _ = tt
+  refresh-live-list (t ∷ ts) {cm} {e} {e′} ch tb n (l , ls) =
+    refresh-live t ch (fst tb) n l ,
+    refresh-live-list ts ch (snd tb) (Pass.free (refresh t cm e′ (fst tb) n)) ls
+
+  refresh-item-live t {cm} {e} {e′} ch node m k (c≡ , d≡ , live) =
+    fst (swept cells t e e′ c≡ d≡) , snd (swept cells t e e′ c≡ d≡) ,
+    refresh-live t ch (Mounted.inner m) k live
+
+------------------------------------------------------------------------
+-- Precision and node identity of a list
+
+  -- A list reruns its reader only if a cell it read last time changed:
+  -- otherwise it keeps its list, its reads and its entries, and each item
+  -- sweeps its own graph.
+  list-quiet : ∀ {p q} {A K : Set} (key : ℕ → A → K) (eq : DecEq K)
+    (r : Reader Γ (Avail p (List A))) (g : A → Template Γ q) {cm e e′} →
+    Changes cm e e′ → ∀ tb n → Agree (Table.seen tb) e e′ →
+    refresh (listing key eq r g) cm e′ tb n ≡
+      sweep-table (λ x node m k → refresh-item (g x) cm e′ node m k) tb n
+  list-quiet key eq r g {cm} {e} {e′} ch tb n same =
+    quiet (meets cm (Table.seen tb)) (agree-quiet cm (Table.seen tb) ch same)
+    where
+    quiet : ∀ β → β ≡ false →
+      revisit β key eq r (λ x → mount-item (g x) e′)
+        (λ x node m k → refresh-item (g x) cm e′ node m k) e′ tb n ≡
+      sweep-table (λ x node m k → refresh-item (g x) cm e′ node m k) tb n
+    quiet false refl = refl
+
+  -- A list that reruns its reader gives its items the entries `reconcile`
+  -- gives for the new keys.
+  list-reconciled : ∀ {p q} {A K : Set} (key : ℕ → A → K) (eq : DecEq K)
+    (r : Reader Γ (Avail p (List A))) (g : A → Template Γ q) {cm} e tb n →
+    meets cm (Table.seen tb) ≡ true →
+    entries (Table.members (Pass.made (refresh (listing key eq r g) cm e tb n))) ≡
+      reconcile eq (entries (Table.members tb)) (keys key 0 (elements p r e)) n
+  list-reconciled key eq r g {cm} e tb n q = again (meets cm (Table.seen tb)) q
+    where
+    again : ∀ β → β ≡ true →
+      entries (Table.members (Pass.made (revisit β key eq r (λ x → mount-item (g x) e)
+        (λ x node m k → refresh-item (g x) cm e node m k) e tb n))) ≡
+      reconcile eq (entries (Table.members tb)) (keys key 0 (elements _ r e)) n
+    again true refl =
+      relist-entries key eq r (λ x → mount-item (g x) e) e (entries (Table.members tb)) n
+
+  -- A key that a list showed and still shows keeps its node, whether the
+  -- list reran or not.
+  list-keeps-nodes : ∀ {p q} {A K : Set} (key : ℕ → A → K) (eq : DecEq K)
+    (r : Reader Γ (Avail p (List A))) (g : A → Template Γ q) cm e tb n {k m} →
+    node-of eq k (entries (Table.members tb)) ≡ just m → k ∈ keys key 0 (elements p r e) →
+    node-of eq k (entries (Table.members (Pass.made (refresh (listing key eq r g) cm e tb n)))) ≡
+      just m
+  list-keeps-nodes {p} key eq r g cm e tb n {k} {m} shown kept = decide (meets cm (Table.seen tb))
+    where
+    decide : ∀ β →
+      node-of eq k (entries (Table.members (Pass.made (revisit β key eq r (λ x → mount-item (g x) e)
+        (λ x node m k → refresh-item (g x) cm e node m k) e tb n)))) ≡ just m
+    decide true =
+      trans
+        (cong (node-of eq k)
+          (relist-entries key eq r (λ x → mount-item (g x) e) e (entries (Table.members tb)) n))
+        (keeps-nodes eq (entries (Table.members tb)) (keys key 0 (elements p r e)) n shown kept)
+    decide false =
+      trans
+        (cong (node-of eq k)
+          (sweep-entries (λ x node m k → refresh-item (g x) cm e node m k) (Table.members tb) n))
+        shown
+
+  -- An item logs exactly the holes its sweep demanded: those whose
+  -- recorded reads met the change mask (`sweep-quiet`).
+  item-reruns : ∀ {p} (t : Template Γ p) cm e node m k →
+    Pass.reran (refresh-item t cm e node m k) ≡
+      rerun-of node (positions (demand (wiring cells t)
+        (changed (sweep-mount cells t e (Mounted.cached m) (Mounted.recorded m)))
+        (Mounted.recorded m))) ++
+      Pass.reran (refresh t cm e (Mounted.inner m) k)
+  item-reruns t cm e node m k =
+    cong (λ l → rerun-of node l ++ Pass.reran (refresh t cm e (Mounted.inner m) k))
+      (sweep-log cells t e (Mounted.cached m) (Mounted.recorded m))
+
+------------------------------------------------------------------------
+-- The compiled template renders what `ui.ssr` renders
+
+  compiled : ∀ {p} {@0 ε k} {Δ} (v : View (Ref Γ) p ε k) (e : Env Γ) (tb : Tables (compile v)) →
+    Live (compile v) e tb → (vs : Env Δ) →
+    fill (compile v) tb (fill-env (compile v) e vs) ≡ render (view-at e v)
+  compiled-children : ∀ {p} {@0 ε k} {Δ} (cs : Children (Ref Γ) p ε k) (e : Env Γ)
+    (tb : Tables-list (compile-children cs)) → Live-list (compile-children cs) e tb →
+    (vs : Env Δ) →
+    fill-list (compile-children cs) tb (fill-env-list (compile-children cs) e vs) ≡
+      children (children-at e cs)
+  -- A mounted item shows the render of its view.
+  item-output : ∀ {q} {@0 φ k} (v : View (Ref Γ) q φ k) (e : Env Γ)
+    (m : Mounted (holes (compile v) Γ) (Tables (compile v))) → Mount-live (compile v) e m →
+    fill (compile v) (Mounted.inner m) (Mounted.cached m) ≡ render (view-at e v)
+  -- A list shows its items' outputs.
+  listed-output : ∀ {p q} {@0 φ k} {A K : Set} (key : ℕ → A → K) (eq : DecEq K)
+    (s : Reader Γ (Avail p (List A))) (f : A → View (Ref Γ) q φ k) (e : Env Γ)
+    (tb : Tables (listing key eq s (λ x → compile (f x)))) →
+    Live (listing key eq s (λ x → compile (f x))) e tb →
+    fill-items (λ x m → fill (compile (f x)) (Mounted.inner m) (Mounted.cached m))
+      (Table.members tb) ≡
+      items (λ x → view-at e (f x)) (listed (status p (Table.list tb)))
+
+  compiled (text s) e tb _ vs = refl
+  compiled {p} (show s) e tb _ vs = cong (map-avail p text-node) (signal-read s e)
+  compiled (element {p} {q} t ps _ cs) e tb live vs =
+    cong (map-avail (p ⊔ q) (element-node (tag-name t)))
+      (cong₂ (both p q)
+        (trans
+          (cong (fill-attributes (compile-props ps))
+            (rest-fill-list (compile-children cs) e
+              (fill-env-attributes (compile-props ps) e vs)))
+          (compiled-props ps e vs))
+        (compiled-children cs e tb live (fill-env-attributes (compile-props ps) e vs)))
+  compiled (void t ps _) e tb _ vs =
+    cong (map-avail _ (void-node (tag-name t))) (compiled-props ps e vs)
+  compiled (switch {p} {q} {r} c a b) e tb (la , lb) vs =
+    trans
+      (cong (λ x → map-avail (p ⊔ (q ⊔ r)) second
+          (both p (q ⊔ r) x (fill-pick ca cb (fst tb) (snd tb) W (status p x))))
+        (trans cond (signal-read c e)))
+      (cong (λ z → map-avail (p ⊔ (q ⊔ r)) second (both p (q ⊔ r) (current (signal-at e c)) z))
+        (picked (status p (current (signal-at e c)))))
+    where
+    C = result (signal-reader c) e
+    ca = compile a
+    cb = compile b
+    W = fill-env cb e (fill-env ca e (C , vs))
+    -- The branches' holes sit above the condition's.
+    below-b : rest cb W ≡ fill-env ca e (C , vs)
+    below-b = rest-fill cb e (fill-env ca e (C , vs))
+    cond : condition ca cb W ≡ C
+    cond = cong top (trans (cong (rest ca) below-b) (rest-fill ca e (C , vs)))
+    branch-at : ∀ β →
+      fill-branch ca cb (fst tb) (snd tb) W β ≡ choose β (view-at e a) (view-at e b)
+    branch-at true =
+      cong (widen-left q r)
+        (trans (cong (fill ca (fst tb)) below-b) (compiled a e (fst tb) la (C , vs)))
+    branch-at false =
+      cong (widen-right q r) (compiled b e (snd tb) lb (fill-env ca e (C , vs)))
+    picked : ∀ s → fill-pick ca cb (fst tb) (snd tb) W s ≡ pick (view-at e a) (view-at e b) s
+    picked (value β) = branch-at β
+    picked waiting = branch-at true
+    picked (failed _) = branch-at true
+  compiled (each {p} {q} s f) e tb live vs =
+    trans
+      (cong (λ y → map-avail (p ⊔ q) second (both p q (Table.list tb) y))
+        (listed-output (λ i _ → i) _≟ℕ_ (signal-reader s) f e tb live))
+      (cong (λ x → map-avail (p ⊔ q) second
+          (both p q x (items (λ a → view-at e (f a)) (listed (status p x)))))
+        (trans (sym (cong fst (fst live))) (signal-read s e)))
+  compiled (suspense f c) e tb (lf , lc) vs =
+    trans
+      (cong₂ (fill-settle {Γ}) (compiled c e (snd tb) lc (fill-env (compile f) e vs))
+        (trans
+          (cong (fill (compile f) (fst tb)) (rest-fill (compile c) e (fill-env (compile f) e vs)))
+          (compiled f e (fst tb) lf vs)))
+      (settled (render (view-at e c)))
+    where
+    settled : ∀ s → fill-settle {Γ} s (render (view-at e f)) ≡ settle (view-at e f) s
+    settled (value ns) = refl
+    settled waiting = refl
+    settled (failed _) = refl
+  compiled (catch _ c) e tb live vs = compiled c e tb live vs
+  compiled (island c) e tb _ vs = refl
+  compiled (nested c) e tb _ vs = drawn-setup c e
+  compiled (for {p} {q} eq key s f) e tb live vs =
+    trans
+      (cong (λ y → map-avail (p ⊔ q) second (both p q (Table.list tb) y))
+        (listed-output (λ _ x → key x) eq (signal-reader s) f e tb live))
+      (cong (λ x → map-avail (p ⊔ q) second
+          (both p q x (items (λ a → view-at e (f a)) (listed (status p x)))))
+        (trans (sym (cong fst (fst live))) (signal-read s e)))
+
+  compiled-children [] e tb _ vs = refl
+  compiled-children (_∷_ {p} {q} v cs) e tb (lv , ls) vs =
+    cong (map-avail (p ⊔ q) concatenate)
+      (cong₂ (both p q)
+        (trans
+          (cong (fill (compile v) (fst tb))
+            (rest-fill-list (compile-children cs) e (fill-env (compile v) e vs)))
+          (compiled v e (fst tb) lv vs))
+        (compiled-children cs e (snd tb) ls (fill-env (compile v) e vs)))
+
+  item-output v e m (c≡ , _ , live) =
+    trans (cong (fill (compile v) (Mounted.inner m)) (trans c≡ (cache-fill cells (compile v) e)))
+      (compiled v e (Mounted.inner m) live e)
+
+  listed-output {p} key eq s f e tb (_ , live) =
+    filled-items (λ x → view-at e (f x))
+      (λ x m → fill (compile (f x)) (Mounted.inner m) (Mounted.cached m))
+      (λ x m → Mount-live (compile (f x)) e m) (λ x m l → item-output (f x) e m l)
+      (listed (status p (Table.list tb))) (Table.members tb) live
+
+------------------------------------------------------------------------
+-- The compiled runtime
+
+module _ {Γ : Ctx} (cs : Cells Γ) {p : Availability} (t : Template Γ p) where
 
   record State : Set where
     constructor state
@@ -1075,64 +1732,72 @@ module _ {Γ : Ctx} (cs : Cells Γ) {p : Availability} (t : Template Γ p) where
       cache : Env (holes t Γ)
       -- What each hole read in its last evaluation.
       reads : Reads (holes t Γ)
+      -- The tables of the template's lists.
+      tables : Tables t
+      -- The next unused DOM node of a list item.
+      unused : ℕ
 
-  open State public using (written; cache; reads)
+  open State public using (written; cache; reads; tables)
 
   start : Env Γ → State
   start vs =
-    state vs (eval wiring (src t base (sources cs vs))) (track wiring (src t base (sources cs vs)))
+    state vs (cache-at cs t vs) (reads-at cs t vs) (fst (mount cs t vs 0)) (snd (mount cs t vs 0))
 
   -- The batch of an action: every cell gets its new value.
   sweep-after : Env Γ → State → Step (holes t Γ)
-  sweep-after vs st = propagate wiring (batch t base (write-all cs vs)) (cache st) (reads st)
+  sweep-after vs st = sweep-mount cs t vs (cache st) (reads st)
+
+  -- The pass over the lists once the cells hold `vs`.
+  refresh-after : Env Γ → State → Pass (Tables t)
+  refresh-after vs st = refresh cs t (cell-changes cs (written st) vs) vs (tables st) (State.unused st)
 
   -- Run an action on the cells, then sweep the change through the graph
-  -- once. Only the holes that read a changed cell rerun.
+  -- once and refresh the lists. Only the holes that read a changed cell
+  -- rerun.
   act : Host → Action (Ref Γ) ⊤ → State → State
   act h a st =
     state (run h a (written st)) (values (sweep-after (run h a (written st)) st))
       (deps (sweep-after (run h a (written st)) st))
+      (Pass.made (refresh-after (run h a (written st)) st))
+      (Pass.free (refresh-after (run h a (written st)) st))
+
+  -- What an action reran inside the lists.
+  reruns : Host → Action (Ref Γ) ⊤ → State → List Rerun
+  reruns h a st = Pass.reran (refresh-after (run h a (written st)) st)
 
   play : Host → List (Action (Ref Γ) ⊤) → State → State
   play h [] st = st
   play h (a ∷ as) st = play h as (act h a st)
 
-  -- What the DOM shows: the template filled from the holes.
+  -- What the DOM shows: the template filled from the holes and the lists'
+  -- items.
   output : State → Avail p (List Node)
-  output st = fill t (cache st)
+  output st = fill t (tables st) (cache st)
 
-  -- The cache is the graph evaluated from scratch on the written cells, and
-  -- the reads are those of that evaluation.
+  -- The cache is the graph evaluated from scratch on the written cells, the
+  -- reads are those of that evaluation, and every table agrees with them.
   Consistent : State → Set
   Consistent st =
-    (cache st ≡ eval wiring (src t base (sources cs (written st)))) ×
-    (reads st ≡ track wiring (src t base (sources cs (written st))))
+    (cache st ≡ eval (wiring cs t) (src t base (sources cs (written st)))) ×
+    (reads st ≡ track (wiring cs t) (src t base (sources cs (written st)))) ×
+    Live cs t (written st) (tables st)
 
   start-consistent : ∀ vs → Consistent (start vs)
-  start-consistent vs = refl , refl
+  start-consistent vs = refl , refl , mount-live cs t vs 0
 
-  -- Glitch freedom of the sweep keeps the cache and the reads consistent.
+  -- Glitch freedom of the sweep keeps the cache and the reads consistent,
+  -- and the pass over the lists keeps every table consistent.
   act-consistent : ∀ (h : Host) (a : Action (Ref Γ) ⊤) st → Consistent st → Consistent (act h a st)
-  act-consistent h a (state vs c d) (refl , refl) =
-    trans (Agrees.consistent (sweep wiring S P)) (cong (eval wiring) new-sources) ,
-    trans (Agrees.tracked (sweep wiring S P)) (cong (track wiring) new-sources)
-    where
-    vs′ = run h a vs
-    S = src t base (sources cs vs)
-    P = batch t base (write-all cs vs′)
-    new-sources : apply wiring P S ≡ src t base (sources cs vs′)
-    new-sources =
-      trans (apply-batch t base (write-all cs vs′) (sources cs vs))
-        (cong (src t base) (apply-all cs vs′ (sources cs vs)))
+  act-consistent h a (state vs c d tb n) (c≡ , d≡ , live) =
+    fst (swept cs t vs (run h a vs) c≡ d≡) , snd (swept cs t vs (run h a vs) c≡ d≡) ,
+    refresh-live cs t (cell-changes-exact cs vs (run h a vs)) tb n live
 
   -- After an action, a hole whose change bit is clear keeps its value, and
   -- one whose bit is set changed.
   act-exact : ∀ (h : Host) (a : Action (Ref Γ) ⊤) st → Consistent st →
     Changes (changed (sweep-after (run h a (written st)) st)) (cache st)
       (values (sweep-after (run h a (written st)) st))
-  act-exact h a (state vs c d) (refl , refl) =
-    Agrees.exact (sweep wiring (src t base (sources cs vs))
-      (batch t base (write-all cs (run h a vs))))
+  act-exact h a st (c≡ , d≡ , _) = swept-exact cs t (written st) (run h a (written st)) c≡ d≡
 
   hole-kept : ∀ (h : Host) (a : Action (Ref Γ) ⊤) st → Consistent st → ∀ {X} (x : holes t Γ ∋ X) →
     bit (changed (sweep-after (run h a (written st)) st)) x ≡ false →
@@ -1143,16 +1808,15 @@ module _ {Γ : Ctx} (cs : Cells Γ) {p : Availability} (t : Template Γ p) where
   -- sweep's log lists the positions `demand` selects ...
   act-log : ∀ (h : Host) (a : Action (Ref Γ) ⊤) st →
     log (sweep-after (run h a (written st)) st) ≡
-      positions (demand wiring (changed (sweep-after (run h a (written st)) st)) (reads st))
-  act-log h a st =
-    log-demand wiring (batch t base (write-all cs (run h a (written st)))) (cache st) (reads st)
+      positions (demand (wiring cs t) (changed (sweep-after (run h a (written st)) st)) (reads st))
+  act-log h a st = sweep-log cs t (run h a (written st)) (cache st) (reads st)
 
   -- ... and a hole none of whose last reads changed is not among them.
   hole-not-rerun : ∀ (h : Host) (a : Action (Ref Γ) ⊤) st → Consistent st →
     ∀ {X} (x : holes t Γ ∋ X) → Agree (reads-of (reads st) x) (cache st) (cache (act h a st)) →
-    bit (demand wiring (changed (sweep-after (run h a (written st)) st)) (reads st)) x ≡ false
-  hole-not-rerun h a st ok x same =
-    not-demanded wiring _ (reads st) x (act-exact h a st ok) same
+    bit (demand (wiring cs t) (changed (sweep-after (run h a (written st)) st)) (reads st)) x ≡ false
+  hole-not-rerun h a st (c≡ , d≡ , _) x same =
+    sweep-quiet cs t (written st) (run h a (written st)) c≡ d≡ x same
 
   play-consistent : ∀ (h : Host) as st → Consistent st → Consistent (play h as st)
   play-consistent h [] st ok = ok
@@ -1162,13 +1826,11 @@ module _ {Γ : Ctx} (cs : Cells Γ) {p : Availability} (t : Template Γ p) where
   play-written h [] st = refl
   play-written h (a ∷ as) st = play-written h as (act h a st)
 
-  -- A consistent state shows the template filled from its cells.
+  -- A consistent state shows the template filled from its cells and its
+  -- tables.
   consistent-output : ∀ st → Consistent st →
-    output st ≡ fill t (fill-env t (written st) (written st))
-  consistent-output (state vs c d) (refl , _) =
-    cong (fill t)
-      (trans (eval-wire t (store cs) base (sources cs vs))
-        (cong (λ ws → fill-env t ws ws) (eval-store cs vs)))
+    output st ≡ fill t (tables st) (fill-env t (written st) (written st))
+  consistent-output (state vs c d tb n) (c≡ , _) = cong (fill t tb) (trans c≡ (cache-fill cs t vs))
 
 ------------------------------------------------------------------------
 -- Agreement with the first render
@@ -1178,8 +1840,9 @@ module _ {Γ : Ctx} (cs : Cells Γ) {p : Availability} (t : Template Γ p) where
 start-agrees : ∀ {Γ} (cs : Cells Γ) {p} {@0 ε k} (v : View (Ref Γ) p ε k) vs →
   output cs (compile v) (start cs (compile v) vs) ≡ render (view-at vs v)
 start-agrees cs v vs =
-  trans (consistent-output cs (compile v) (start cs (compile v) vs) (refl , refl))
-    (compiled v vs vs)
+  trans (consistent-output cs (compile v) (start cs (compile v) vs)
+      (start-consistent cs (compile v) vs))
+    (compiled cs v vs (fst (mount cs (compile v) vs 0)) (mount-live cs (compile v) vs 0) vs)
 
 -- After every action of a trace, the compiled view shows what `ui.ssr`
 -- renders for the cells the actions wrote.
@@ -1187,10 +1850,12 @@ trace-agrees : ∀ {Γ} (cs : Cells Γ) {p} {@0 ε k} (v : View (Ref Γ) p ε k)
   output cs (compile v) (play cs (compile v) h as (start cs (compile v) vs)) ≡
     render (view-at (replay h as vs) v)
 trace-agrees cs v h as vs =
-  trans (consistent-output cs (compile v) st
-      (play-consistent cs (compile v) h as (start cs (compile v) vs) (refl , refl)))
-    (trans (cong (λ ws → fill (compile v) (fill-env (compile v) ws ws))
-        (play-written cs (compile v) h as (start cs (compile v) vs)))
-      (compiled v (replay h as vs) (replay h as vs)))
+  trans (consistent-output cs (compile v) st ok)
+    (trans (compiled cs v (written st) (tables st) (snd (snd ok))
+        (written st))
+      (cong (λ ws → render (view-at ws v))
+        (play-written cs (compile v) h as (start cs (compile v) vs))))
   where
   st = play cs (compile v) h as (start cs (compile v) vs)
+  ok = play-consistent cs (compile v) h as (start cs (compile v) vs)
+    (start-consistent cs (compile v) vs)

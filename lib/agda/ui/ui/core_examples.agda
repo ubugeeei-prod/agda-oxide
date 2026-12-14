@@ -35,14 +35,17 @@ open import ui.core Backend using
 
 open import prelude.equality using (_≡_; refl)
 open import prelude.maybe using (nothing; just)
-open import prelude.logic using (_,_)
+open import prelude.logic using (_,_; fst)
 open import ui.dom using (Node)
 open import ui.ssr Backend using
   ( first-render; serve; value; waiting; failed; fault; Status; Host
   ; stream-setup; fetching
   )
 open import ui.compile Backend using
-  (Cells; []; _∷_; Ref; ref; compile; start; output; play; list-eq; sweep-after; run)
+  ( Cells; []; _∷_; Ref; ref; compile; start; output; play; list-eq; sweep-after; run
+  ; Template; State; act; reruns; tables; module Table; entries; relisted; item-reran
+  )
+open import ui.keyed using (Entry; _↦_)
 open import signals.graph using (here; there)
 open import signals.dynamic using (log)
 
@@ -360,3 +363,97 @@ pair-only-a :
     (start pair-cells (compile (pair-view (ref here) (ref (there here)))) (0 , 0 , tt))) ≡
   2 ∷ []
 pair-only-a = refl
+
+------------------------------------------------------------------------
+-- A keyed todo list whose items mount their own holes
+
+-- The order cell lists the todos' ids, and each todo's text is a cell of
+-- its own. A todo is keyed by its id.
+todo-items : ∀ {R} → Cell R (List ℕ) → (ℕ → Cell R String) → View R ready never flow
+todo-items order label =
+  element ul [] []
+    ( for _≟ℕ_ (λ i → i) (observe order)
+        (λ i → element li [] [] (show (observe (label i)) ∷ []))
+    ∷ [])
+
+-- The order sits at position 0 and the three texts at 1, 2 and 3.
+todo-text : ℕ → Ref (List ℕ ∷ String ∷ String ∷ String ∷ []) String
+todo-text 0 = ref (there here)
+todo-text 1 = ref (there (there here))
+todo-text _ = ref (there (there (there here)))
+
+todo-store : Cells (List ℕ ∷ String ∷ String ∷ String ∷ [])
+todo-store = list-eq _≟ℕ_ ∷ _≟ˢ_ ∷ _≟ˢ_ ∷ _≟ˢ_ ∷ []
+
+todo-template : Template (List ℕ ∷ String ∷ String ∷ String ∷ []) ready
+todo-template = compile (todo-items (ref here) todo-text)
+
+-- The first mount gives the todos 0, 1 and 2 the nodes 0, 1 and 2.
+todos-mounted : State todo-store todo-template
+todos-mounted =
+  start todo-store todo-template ((0 ∷ 1 ∷ 2 ∷ []) , "milk" , "eggs" , "bread" , tt)
+
+todo-node : State todo-store todo-template → List (Entry ℕ)
+todo-node st = entries (Table.members (fst (tables st)))
+
+todos-nodes : todo-node todos-mounted ≡ (0 ↦ 0) ∷ (1 ↦ 1) ∷ (2 ↦ 2) ∷ []
+todos-nodes = refl
+
+-- Editing the second todo writes its own cell. The list's reader did not
+-- read that cell, so it does not rerun; each item sweeps its own graph,
+-- and only the item at node 1 reruns a hole: its text, at position 4 of
+-- its graph. The list itself has no hole in the static graph.
+edit-second : Action (Ref (List ℕ ∷ String ∷ String ∷ String ∷ [])) ⊤
+edit-second = set (todo-text 1) "oat milk"
+
+todos-edit-reruns : reruns todo-store todo-template no-tasks edit-second todos-mounted ≡
+  item-reran 1 (4 ∷ []) ∷ []
+todos-edit-reruns = refl
+
+todos-edit-static :
+  log (sweep-after todo-store todo-template
+    (run no-tasks edit-second ((0 ∷ 1 ∷ 2 ∷ []) , "milk" , "eggs" , "bread" , tt))
+    todos-mounted) ≡ []
+todos-edit-static = refl
+
+todos-edited :
+  output todo-store todo-template (act todo-store todo-template no-tasks edit-second todos-mounted) ≡
+  ui.dom.element "ul" []
+    ( ui.dom.element "li" [] (ui.dom.text "milk" ∷ [])
+    ∷ ui.dom.element "li" [] (ui.dom.text "oat milk" ∷ [])
+    ∷ ui.dom.element "li" [] (ui.dom.text "bread" ∷ [])
+    ∷ [])
+  ∷ []
+todos-edited = refl
+
+-- Reordering writes the order cell, so the list reruns its reader and
+-- reconciles its items by key: every todo keeps its node.
+reorder : Action (Ref (List ℕ ∷ String ∷ String ∷ String ∷ [])) ⊤
+reorder = set (ref here) (2 ∷ 0 ∷ 1 ∷ [])
+
+todos-reorder-reruns : reruns todo-store todo-template no-tasks reorder todos-mounted ≡
+  relisted ∷ []
+todos-reorder-reruns = refl
+
+todos-reordered-nodes :
+  todo-node (act todo-store todo-template no-tasks reorder todos-mounted) ≡
+  (2 ↦ 2) ∷ (0 ↦ 0) ∷ (1 ↦ 1) ∷ []
+todos-reordered-nodes = refl
+
+todos-reordered :
+  output todo-store todo-template (act todo-store todo-template no-tasks reorder todos-mounted) ≡
+  ui.dom.element "ul" []
+    ( ui.dom.element "li" [] (ui.dom.text "bread" ∷ [])
+    ∷ ui.dom.element "li" [] (ui.dom.text "milk" ∷ [])
+    ∷ ui.dom.element "li" [] (ui.dom.text "eggs" ∷ [])
+    ∷ [])
+  ∷ []
+todos-reordered = refl
+
+-- After the reorder, an edit is local again: the second todo still owns
+-- node 1, now shown third.
+todos-reordered-edit :
+  reruns todo-store todo-template no-tasks edit-second
+    (act todo-store todo-template no-tasks reorder todos-mounted) ≡
+  item-reran 1 (4 ∷ []) ∷ []
+todos-reordered-edit = refl

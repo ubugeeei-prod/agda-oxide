@@ -46,7 +46,8 @@ first logs only the position of its own hole.
 
 - **Regions.** A list, a keyed list or a nested component is still one hole.
   Its reader is precise, but it rerenders the whole region when any cell it
-  read changes.
+  read changes. [Decision 1375](1375_per_item_list_holes.md) mounts every
+  list item with its own holes.
 - **Lawful setters.** `local` constrains a reference's getter, not its
   setter. The sweep compares every cell after an action, so the change mask
   stays exact whatever the setters do.
