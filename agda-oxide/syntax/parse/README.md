@@ -57,12 +57,13 @@ other than erasure. Reflection keywords, `unquoteDecl`, `unquoteDef`, and
 are bounded.
 
 Under `--html-syntax`, `html⟦ … ⟧` is an atom whose `Html` node holds one
-markup node: an element with its tag, attributes and children, text, an
-`{e}` splice of an ordinary expression, or an element in braces. Markup has
-no layout, so its tokens belong to it whatever their column. The parser drops
-text that JSX reads as empty. It reports a mismatched closing tag at its name,
-an element left open at its tag, and an empty splice, a valueless attribute,
-or more than one root node at the token concerned. The elaborator desugars
+markup node: an element with its tag, attributes and children, a fragment
+`<>…</>`, text, an `{e}` splice of an ordinary expression, or an element or
+fragment in braces. An attribute holds a string, a braced value, or nothing.
+Markup has no layout, so its tokens belong to it whatever their column. The
+parser drops text that JSX reads as empty. It reports a mismatched closing
+tag at its name, an element or fragment left open at its opening token, and
+an empty splice or more than one root node at the token concerned. The elaborator desugars
 the node next to idiom brackets.
 
 The safe models prove the layout column rule and the packed cursor entry round

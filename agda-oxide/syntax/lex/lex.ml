@@ -1097,12 +1097,12 @@ let scan_tag tokens ~closing =
         emit tokens Name start line column
 
 (* Agda between the braces of a splice. Its first token may instead start
-   the one element the splice holds. *)
+   the one element or fragment the splice holds. *)
 let scan_splice tokens ~start ~braces ~fresh rest =
   if
     fresh
     && String.unsafe_get tokens.bytes tokens.position = '<'
-    && ascii_letter (next_byte tokens)
+    && (ascii_letter (next_byte tokens) || next_byte tokens = '>')
   then (
     tokens.frames <- Splice { start; braces; fresh = false } :: rest;
     push tokens (Element { start = tokens.position; depth = 0 });
@@ -1363,11 +1363,73 @@ let decode_string bytes start stop =
     in
     decode escape (escape - start)
 
-(* JSX's reading of text between tags. *)
+(* The character references that JSX decodes in text: a few names, and
+   decimal and hexadecimal code points. Anything else, a lone [&] included,
+   stays as written. *)
+let markup_entities text =
+  if not (String.contains text '&') then text
+  else
+    let output = Buffer.create (String.length text) in
+    let length = String.length text in
+    let reference start =
+      match String.index_from_opt text start ';' with
+      | Some stop when stop - start <= 10 -> (
+          let name = String.sub text (start + 1) (stop - start - 1) in
+          let scalar =
+            match name with
+            | "amp" -> Some 0x26
+            | "lt" -> Some 0x3c
+            | "gt" -> Some 0x3e
+            | "quot" -> Some 0x22
+            | "apos" -> Some 0x27
+            | "nbsp" -> Some 0xa0
+            | _ when String.length name >= 2 && name.[0] = '#' ->
+                let digits, prefix =
+                  if name.[1] = 'x' || name.[1] = 'X' then
+                    (String.sub name 2 (String.length name - 2), "0x")
+                  else (String.sub name 1 (String.length name - 1), "")
+                in
+                if
+                  digits <> ""
+                  && String.for_all
+                       (function
+                         | '0' .. '9' -> true
+                         | 'a' .. 'f' | 'A' .. 'F' -> prefix = "0x"
+                         | _ -> false)
+                       digits
+                then int_of_string_opt (prefix ^ digits)
+                else None
+            | _ -> None
+          in
+          match scalar with
+          | Some scalar when Uchar.is_valid scalar && scalar <> 0 ->
+              Some (Uchar.of_int scalar, stop + 1)
+          | _ -> None)
+      | _ -> None
+    in
+    let rec copy index =
+      if index < length then
+        if text.[index] = '&' then (
+          match reference index with
+          | Some (scalar, next) ->
+              Buffer.add_utf_8_uchar output scalar;
+              copy next
+          | None ->
+              Buffer.add_char output '&';
+              copy (index + 1))
+        else (
+          Buffer.add_char output text.[index];
+          copy (index + 1))
+    in
+    copy 0;
+    Buffer.contents output
+
+(* JSX's reading of text between tags: references first, then blanks. *)
 let markup_text bytes start stop =
   let blank = function ' ' | '\t' | '\r' -> true | _ -> false in
   let lines =
-    String.split_on_char '\n' (String.sub bytes start (stop - start))
+    String.split_on_char '\n'
+      (markup_entities (String.sub bytes start (stop - start)))
   in
   let last = List.length lines - 1 in
   let trim index line =

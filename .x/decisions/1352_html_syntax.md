@@ -102,7 +102,6 @@ The parser reports, each at one token:
 | --- | --- |
 | `<p>…</span>` | `closing tag </span> does not match <p> at line L, column C`, at `span` |
 | `<div>…⟧` | `element <div> is not closed: expected </div>`, at `div` |
-| `<p hidden>` | `an attribute needs a value`, at `hidden` |
 | `{}` | `expected an expression between { and }` |
 | two roots | `html⟦ … ⟧ holds one element: wrap these nodes in one element` |
 | `html⟦⟧` | `html⟦ ⟧ needs an element between its brackets` |
@@ -176,13 +175,11 @@ is unchanged.
 
 ## Open questions
 
-- Fragments `<>…</>`, spread attributes, attributes without a value
-  (`<input disabled/>`), HTML entities, and qualified tags such as `<M.C/>`
-  are not supported. Each is a diagnostic or an ordinary scope error.
+- Spread attributes and qualified tags such as `<M.C/>` are not supported.
+  Each is a diagnostic or an ordinary scope error.
 - The boundary hints are chosen by the text of the type error. A typed
   check of the expected availability would be sturdier.
-- The formatter and the language server treat markup tokens as opaque text
-  and symbols. Semantic highlighting of tags is not done.
+- The formatter treats markup tokens as opaque text and symbols.
 
 ## Amended: handlers read their payload
 
@@ -230,4 +227,36 @@ cell bound to an attribute is written `value={observe query}`.
 keeping only the latest run. Both checkers accept the hand-written
 `search` in `ui.core_examples`, and Ag2O accepts its markup in
 `.x/fixtures/html_syntax/accept/search.agda`.
+
+## Amended: fragments, references and bare attributes
+
+- **Fragments.** `<>…</>` is an `Html_fragment` node. A fragment among
+  children spreads its children into the parent's list, and fragments nest.
+  Where one view is expected (the root, a boundary's child or fallback, or a
+  splice), a fragment must hold exactly one node after spreading: `ui.core`
+  has no view of several nodes without an element. Otherwise the elaborator
+  reports `this fragment needs exactly one child here` at its `<`. A splice
+  that starts with `<>` holds a fragment, as one that starts with `<t` holds
+  an element. An unclosed fragment is
+  `fragment <> is not closed: expected </>`, and `</p>` that closes `<>` is a
+  mismatched tag.
+- **Character references.** `Lex.literal` decodes `&amp;`, `&lt;`, `&gt;`,
+  `&quot;`, `&apos;`, `&nbsp;`, `&#N;` and `&#xH;` in text before it trims
+  blanks, as Babel does. Any other `&`, an unknown name, or an invalid code
+  point, including `&#0;`, stays as written. Attribute strings are Agda
+  string literals and keep Agda's escapes.
+- **Bare attributes.** `<button disabled>` elaborates to
+  `attr disabled (constant true)`, with `true` resolved in scope like the
+  other names. The attribute's type decides whether that checks:
+  `ui.html` gives `hidden`, `disabled` and `aria-*` flags the type `Bool`, and
+  `true` for any other type is a type error. In a component, a bare
+  attribute passes `true`. A bare handler is refused, because a handler needs
+  an expression.
+- **Highlighting.** The language server's semantic tokens color a tag name
+  after `<` or `</` as a type and an attribute name as a property. They read
+  only the tokens, so markup keeps its colors past a checking error. Names in
+  a splice inside a tag stay Agda names.
+
+The accept case `fragments.agda` and the reject case `fragment_root.agda`
+in `.x/fixtures/html_syntax/` cover these.
 

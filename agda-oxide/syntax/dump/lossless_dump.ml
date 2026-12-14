@@ -219,7 +219,8 @@ let rec markup output depth role (value : Parse.markup) =
           token_ref output (depth + 1) "attribute" attribute;
           match value with
           | Html_quoted token -> token_ref output (depth + 2) "string" token
-          | Html_braced braced -> markup output (depth + 2) "value" braced)
+          | Html_braced braced -> markup output (depth + 2) "value" braced
+          | Html_bare -> ())
         attributes;
       Option.iter (List.iter (markup output (depth + 1) "child")) children
   | Html_text _ -> node "text"
@@ -229,6 +230,9 @@ let rec markup output depth role (value : Parse.markup) =
   | Html_nested element ->
       node "nested";
       markup output (depth + 1) "body" element
+  | Html_fragment children ->
+      node "fragment";
+      List.iter (markup output (depth + 1) "child") children
 
 and expression output depth role (value : Parse.expr) =
   let node kind =

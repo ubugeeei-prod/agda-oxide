@@ -184,8 +184,34 @@ let spelling_roles tokens (highlights : Navigation.highlight list) =
     if Hashtbl.mem variables spelling then None
     else Option.join (Hashtbl.find_opt roles spelling)
 
+(* Under [--html-syntax], the names inside a tag: the tag after [<] or [</]
+   is a type, and an attribute is a property, whatever the checker resolves
+   them to. Names in a splice inside the tag are Agda again. Lexing alone
+   decides this, so markup keeps its colors past an error. *)
+type markup_frame = Tag of bool ref | Brace
+
+let markup_roles tokens =
+  let count = Lex.count tokens in
+  let roles = Array.make (if Lex.markup tokens then count else 0) None in
+  (if Lex.markup tokens then
+     let frames = ref [] in
+     for token = 0 to count - 1 do
+       match (Lex.kind tokens token, !frames) with
+       | (Lex.Tag_open | Lex.End_tag_open), _ ->
+           frames := Tag (ref true) :: !frames
+       | (Lex.Tag_close | Lex.Self_close), Tag _ :: rest -> frames := rest
+       | Lex.Left_brace, _ :: _ -> frames := Brace :: !frames
+       | Lex.Right_brace, Brace :: rest -> frames := rest
+       | Lex.Name, Tag expecting :: _ ->
+           roles.(token) <- Some (if !expecting then Datatype else Field);
+           expecting := false
+       | _ -> ()
+     done);
+  fun token -> if token < Array.length roles then roles.(token) else None
+
 let classify tokens (highlights : Navigation.highlight list) =
   let edge = frontier highlights in
+  let markup = markup_roles tokens in
   let spelled = spelling_roles tokens highlights in
   let count = Lex.count tokens in
   let rec walk token highlights roles =
@@ -229,9 +255,11 @@ let classify tokens (highlights : Navigation.highlight list) =
         | _ -> semantic
       in
       let role =
-        match semantic with
-        | Some _ -> semantic
-        | None -> Option.map (fun role -> (role, 0)) (lexical tokens token)
+        match (markup token, semantic) with
+        | Some role, _ -> Some (role, 0)
+        | None, Some _ -> semantic
+        | None, None ->
+            Option.map (fun role -> (role, 0)) (lexical tokens token)
       in
       let roles =
         match role with

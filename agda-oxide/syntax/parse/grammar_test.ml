@@ -801,7 +801,41 @@ let () =
       at "html⟦<div>a⟧" "element <div> is not closed" "div";
       at "html⟦<p>a</p><p>b</p>⟧" "html⟦ … ⟧ holds one element" "<";
       at "html⟦\n  ⟧" "html⟦ ⟧ needs an element" "html⟦";
-      at "html⟦<p hidden></p>⟧" "an attribute needs a value" "hidden";
       at "html⟦<p>{}</p>⟧" "expected an expression between" "}";
       at "html⟦<p x=y></p>⟧" "expected a string or {…}" "y";
-      at "html⟦</p>⟧" "a closing tag without its element" "</")
+      at "html⟦</p>⟧" "a closing tag without its element" "</";
+      at "html⟦<>a</p>⟧" "closing tag </p> does not match <>" "p";
+      at "html⟦<>a⟧" "fragment <> is not closed" "<");
+  it "should parse fragments and bare attributes" (fun () ->
+      match root "html⟦<>a<input disabled value=\"v\"/>{<>b</>}</>⟧" with
+      | ( tokens,
+          {
+            node =
+              Concrete.Html_fragment
+                [
+                  { node = Concrete.Html_text _; _ };
+                  {
+                    node =
+                      Concrete.Html_element
+                        {
+                          attributes =
+                            [
+                              { attribute; value = Concrete.Html_bare };
+                              { value = Concrete.Html_quoted _; _ };
+                            ];
+                          children = None;
+                          _;
+                        };
+                    _;
+                  };
+                  {
+                    node =
+                      Concrete.Html_nested
+                        { node = Concrete.Html_fragment [ _ ]; _ };
+                    _;
+                  };
+                ];
+            _;
+          } ) ->
+          equal_string ~expected:"disabled" (Lex.text tokens attribute)
+      | _ -> fail "unexpected markup tree")

@@ -65,11 +65,13 @@ and markup_node =
   | Html_splice of expr
   (* [{<t …>…</t>}]: an element in braces. *)
   | Html_nested of markup
+  (* [<>…</>]: children without an element of their own. *)
+  | Html_fragment of markup list
 
-(* [name="text"], whose value is the string token, or [name={…}], whose
-   value is an [Html_splice] or [Html_nested] node. *)
+(* [name="text"], whose value is the string token, [name={…}], whose
+   value is an [Html_splice] or [Html_nested] node, or a bare [name]. *)
 and markup_attribute = { attribute : int; value : markup_value }
-and markup_value = Html_quoted of int | Html_braced of markup
+and markup_value = Html_quoted of int | Html_braced of markup | Html_bare
 
 and do_statement =
   | Do_then of expr
@@ -316,12 +318,13 @@ let html_splices (root : markup) =
     | Html_text _ -> reversed
     | Html_splice body -> body :: reversed
     | Html_nested element -> node reversed element
+    | Html_fragment children -> List.fold_left node reversed children
     | Html_element { attributes; children; _ } ->
         let reversed =
           List.fold_left
             (fun reversed { value; _ } ->
               match value with
-              | Html_quoted _ -> reversed
+              | Html_quoted _ | Html_bare -> reversed
               | Html_braced braced -> node reversed braced)
             reversed attributes
         in

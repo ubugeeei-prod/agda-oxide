@@ -154,7 +154,9 @@ val literal : t -> int -> (literal, string) result
     and other token kinds return a message. A [Markup_text] token reads as the
     text JSX gives it: every line but the first loses its leading blanks, every
     line but the last loses its trailing blanks, lines left empty are dropped,
-    and the rest are joined by single spaces. The result can be empty. *)
+    and the rest are joined by single spaces. The references [&amp;], [&lt;],
+    [&gt;], [&quot;], [&apos;], [&nbsp;], [&#N;] and [&#xH;] are decoded first;
+    any other [&] stays. The result can be empty. *)
 
 val is_trivia : kind -> bool
 [@@zero_alloc]

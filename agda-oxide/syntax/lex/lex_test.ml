@@ -1079,6 +1079,39 @@ let () =
       equal_string ~expected:"" (text "\n   \n  ");
       equal_string ~expected:"one two" (text "\n  one\n\n   two  \n");
       equal_string ~expected:"  a b" (text "  a  \r\n  b"));
+  it "should decode character references in text before trimming" (fun () ->
+      let text source =
+        let tokens = scan (option ^ "html⟦<p>" ^ source ^ "</p>⟧") in
+        let index =
+          List.find
+            (fun index -> Lex.kind tokens index = Lex.Markup_text)
+            (List.init (Lex.count tokens) Fun.id)
+        in
+        match Lex.literal tokens index with
+        | Ok (Lex.Text text) -> text
+        | _ -> failf "no text in %S" source
+      in
+      equal_string ~expected:"a & b < c > \"d\" 'e'"
+        (text "a &amp; b &lt; c &gt; &quot;d&quot; &apos;e&apos;");
+      equal_string ~expected:"\xc2\xa0x\xc2\xa0" (text "&nbsp;x&nbsp;");
+      equal_string ~expected:"AB\xe2\x9f\xa6" (text "&#65;&#x42;&#x27e6;");
+      equal_string ~expected:"&bogus; & &#xZZ; &#0;"
+        (text "&bogus; & &#xZZ; &#0;"));
+  it "should read a fragment at the start of a splice as markup" (fun () ->
+      assert_eq
+        ~expected:
+          [
+            Lex.Markup_open;
+            Lex.Left_brace;
+            Lex.Tag_open;
+            Lex.Tag_close;
+            Lex.Markup_text;
+            Lex.End_tag_open;
+            Lex.Tag_close;
+            Lex.Right_brace;
+            Lex.Markup_close;
+          ]
+        (List.map fst (body "html⟦{<>a</>}⟧")));
   it "should enable markup only from a leading OPTIONS pragma" (fun () ->
       let enabled text = Lex.markup (scan text) in
       require (enabled "-- c\n{-# OPTIONS --html-syntax #-}") "after a comment";

@@ -221,6 +221,23 @@ let () =
       assert_eq ~expected:(Some ("string", [])) (at 1 8);
       assert_eq ~expected:(Some ("comment", [])) (at 1 16);
       assert_eq ~expected:(Some ("operator", [])) (at 0 2));
+  it "should color tags as types and attributes as properties in markup"
+    (fun () ->
+      let decoded =
+        tokens
+          "{-# OPTIONS --html-syntax #-}\n\
+           x = html⟦<div class=\"c\" hidden>a {f {A} y}<br/></div>⟧\n"
+      in
+      let at = role_at decoded in
+      assert_eq ~expected:(Some ("type", [])) (at 1 11);
+      assert_eq ~expected:(Some ("property", [])) (at 1 16);
+      assert_eq ~expected:(Some ("string", [])) (at 1 21);
+      assert_eq ~expected:(Some ("property", [])) (at 1 26);
+      assert_eq ~expected:(Some ("string", [])) (at 1 31);
+      assert_eq ~expected:None (at 1 37);
+      assert_eq ~expected:(Some ("type", [])) (at 1 43);
+      assert_eq ~expected:(Some ("operator", [])) (at 1 45);
+      assert_eq ~expected:(Some ("type", [])) (at 1 50));
   it "should resolve names after an error by checking past it" (fun () ->
       let decoded =
         tokens

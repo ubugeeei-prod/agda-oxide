@@ -939,6 +939,17 @@ let html e ctx (origin : Parse.expr) (root : Parse.markup) =
       items (call token "[]" [])
   in
   let spelling token = Session.text e token in
+  (* A fragment's children take its place among its parent's children. *)
+  let rec flatten (children : Parse.markup list) =
+    List.concat_map
+      (fun (child : Parse.markup) ->
+        match child.node with
+        | Parse.Html_fragment inner -> flatten inner
+        | _ -> [ child ])
+      children
+  in
+  (* A bare attribute stands for [true]. *)
+  let truth token = call token "true" [] in
   (* The braces stay in the term, so [{e}] checks as [(e)]. *)
   let spliced (markup : Parse.markup) body =
     leaf (atom markup.markup_first markup.markup_last (Parse.Paren body))
@@ -950,6 +961,14 @@ let html e ctx (origin : Parse.expr) (root : Parse.markup) =
     | Parse.Html_splice body ->
         call markup.markup_first "show" [ spliced markup body ]
     | Parse.Html_nested element -> node element
+    | Parse.Html_fragment children -> (
+        (* Where one view is expected, a fragment holds one node. *)
+        match flatten children with
+        | [ child ] -> node child
+        | _ ->
+            Session.fail e markup.markup_first
+              "this fragment needs exactly one child here: only an element can \
+               hold several")
     | Parse.Html_element { tag; attributes; children } -> (
         let name = spelling tag in
         match name with
@@ -980,7 +999,7 @@ let html e ctx (origin : Parse.expr) (root : Parse.markup) =
                 Either.Right
                   ( attribute,
                     call attribute "react" [ event; spliced handler body ] )
-            | _ ->
+            | Parse.Html_braced _ | Parse.Html_quoted _ | Parse.Html_bare ->
                 Session.fail e attribute
                   ("the handler " ^ written ^ " needs an expression in {…}")
           else
@@ -995,6 +1014,7 @@ let html e ctx (origin : Parse.expr) (root : Parse.markup) =
                   call literal "constant"
                     [ leaf (atom literal literal Parse.Literal) ]
               | Parse.Html_braced value -> braced value
+              | Parse.Html_bare -> call attribute "constant" [ truth attribute ]
             in
             Either.Left (attribute, call attribute "attr" [ key; signal ]))
         attributes
@@ -1013,7 +1033,7 @@ let html e ctx (origin : Parse.expr) (root : Parse.markup) =
               (List.map
                  (fun (child : Parse.markup) ->
                    (child.markup_first, node child))
-                 children);
+                 (flatten children));
           ]
   (* [<Suspense fallback={f}>c</Suspense>] is [suspense (f) (c)], and
      [ErrorBoundary] is [catch] in the same way. *)
@@ -1028,7 +1048,7 @@ let html e ctx (origin : Parse.expr) (root : Parse.markup) =
           Session.fail e tag
             ("<" ^ written ^ "> takes one attribute, fallback={…}")
     in
-    match children with
+    match Option.map flatten children with
     | Some [ child ] ->
         call markup.Parse.markup_first name [ fallback; node child ]
     | _ ->
@@ -1038,7 +1058,7 @@ let html e ctx (origin : Parse.expr) (root : Parse.markup) =
   (* [<C a={x} b="s"/>] is [nested (C (x) "s")], with the values in the
      order they are written. *)
   and component markup tag attributes children =
-    (match children with
+    (match Option.map flatten children with
     | None | Some [] -> ()
     | Some _ ->
         Session.fail e tag
@@ -1046,11 +1066,12 @@ let html e ctx (origin : Parse.expr) (root : Parse.markup) =
          ^ "> is a component: pass its arguments as attributes"));
     let arguments =
       List.map
-        (fun ({ value; _ } : Parse.markup_attribute) ->
+        (fun ({ attribute; value } : Parse.markup_attribute) ->
           match value with
           | Parse.Html_quoted literal ->
               leaf (atom literal literal Parse.Literal)
-          | Parse.Html_braced value -> braced value)
+          | Parse.Html_braced value -> braced value
+          | Parse.Html_bare -> truth attribute)
         attributes
     in
     let head = leaf (ident tag) in
