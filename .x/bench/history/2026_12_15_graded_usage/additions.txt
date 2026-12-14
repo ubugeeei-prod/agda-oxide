@@ -1,0 +1,5 @@
+.x/fixtures/git/graded_type_theory/Graded/Derived/Omega.agda
+.x/fixtures/git/graded_type_theory/Graded/Heap/Usage.agda
+.x/fixtures/git/graded_type_theory/Graded/Substitution.agda
+.x/fixtures/git/graded_type_theory/Graded/Usage.agda
+.x/fixtures/git/graded_type_theory/Graded/Usage/Weakening.agda

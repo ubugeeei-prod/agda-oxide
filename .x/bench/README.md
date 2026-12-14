@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Usage through applied record methods](history/2026_12_15_graded_usage/README.md) verifies 5 more modules.
+
 [Boolean bounds and modality morphisms](history/2026_12_15_boolean_bounds/README.md) verifies 3 more modules.
 
 [Record instances](../decisions/1434_record_instances.md) measures method registration and projection visibility.
