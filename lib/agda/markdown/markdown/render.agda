@@ -15,6 +15,8 @@ open import prelude.maybe using (Maybe; just; nothing)
 open import prelude.nat using (ℕ; zero; suc; _==ℕ_)
 open import prelude.string using (show-ℕ)
 open import markdown.text using (encode-url)
+open import markdown.options using (Raw-html; escaped; allowlisted)
+open import markdown.allowlist renaming (allowlisted to allowlisted-nodes) using ()
 open import markdown.tree using
   (Inline; text; emphasis; strong; delete; inline-code; hard-break; link; image;
    footnote-reference;
@@ -89,7 +91,14 @@ private
       (newline ∷ element ol [] (newline ∷ items) ∷ newline ∷ []) ∷
     newline ∷ []
 
-module _ {P : Set} where
+module _ {P : Set} (raw : Raw-html) where
+
+  raw-nodes : List Char → List Node
+  raw-nodes cs = choose raw
+    where
+    choose : Raw-html → List Node
+    choose escaped = text-node (text-of cs) ∷ []
+    choose allowlisted = allowlisted-nodes cs
 
   inline-nodes : Inline P → List Node
   inlines-nodes : List (Inline P) → List Node
@@ -105,7 +114,7 @@ module _ {P : Set} where
     element a (url href (encode-url u) ∷ titled t) (inlines-nodes xs) ∷ []
   inline-nodes (image _ u t description) =
     void img (url src (encode-url u) ∷ (alt ≔ text-of description) ∷ titled t) ∷ []
-  inline-nodes (html _ cs) = text-node (text-of cs) ∷ []
+  inline-nodes (html _ cs) = raw-nodes cs
   inline-nodes (footnote-reference _ label) =
     element sup []
       (element a ((href ≔ text-of ('#' ∷ fn label)) ∷ (id ≔ text-of (fnref label)) ∷ [])
@@ -157,7 +166,7 @@ module _ {P : Set} where
       (element code-tag (language lang) (text-node (text-of value) ∷ []) ∷ []) ∷
     newline ∷ []
   block-nodes (table _ als rows) = table-nodes als rows
-  block-nodes (html-block _ cs) = text-node (text-of cs) ∷ []
+  block-nodes (html-block _ cs) = raw-nodes cs
   block-nodes (definition _ _ _ _) = []
   block-nodes (footnote-definition _ label bs) =
     footnote-section (footnote-item label (blocks-nodes bs))
@@ -192,8 +201,15 @@ module _ {P : Set} where
     notes (_ ∷ bs) = notes bs
 
   -- The nodes of a document, its footnotes last.
-  document-nodes : Document P → List Node
-  document-nodes (document bs) = blocks-nodes (body bs) ++ footnote-section (notes bs)
+  document-nodes-with : Document P → List Node
+  document-nodes-with (document bs) = blocks-nodes (body bs) ++ footnote-section (notes bs)
 
-  render : Document P → List Char
-  render d = serialize (document-nodes d)
+  render-with : Document P → List Char
+  render-with d = serialize (document-nodes-with d)
+
+-- Raw HTML escaped, the default.
+document-nodes : ∀ {P} → Document P → List Node
+document-nodes = document-nodes-with escaped
+
+render : ∀ {P} → Document P → List Char
+render = render-with escaped

@@ -27,3 +27,8 @@ github = options true
 -- the title.
 Reference : Set
 Reference = List Char × List Char × Maybe (List Char)
+
+-- How raw HTML is rendered: escaped as text, or rebuilt from the
+-- allowlist of `markdown.allowlist`.
+data Raw-html : Set where
+  escaped allowlisted : Raw-html

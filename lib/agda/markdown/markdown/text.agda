@@ -146,6 +146,21 @@ unescape cs = go (suc (length cs)) cs
   amp f cs (just (v , rest)) = v ++ go f rest
   amp f cs nothing = '&' ∷ go f cs
 
+-- Character references resolved, as in the text of raw HTML.
+decode-references : List Char → List Char
+decode-references cs = go (suc (length cs)) cs
+  where
+  go : ℕ → List Char → List Char
+  step : ℕ → Char → List Char → Bool → List Char
+  amp : ℕ → List Char → Maybe (List Char × List Char) → List Char
+  go zero cs = cs
+  go (suc f) [] = []
+  go (suc f) (c ∷ cs) = step f c cs (c ==ᶜ '&')
+  step f c cs true = amp f cs (reference cs)
+  step f c cs false = c ∷ go f cs
+  amp f cs (just (v , rest)) = v ++ go f rest
+  amp f cs nothing = '&' ∷ go f cs
+
 ------------------------------------------------------------------------
 -- Link labels
 

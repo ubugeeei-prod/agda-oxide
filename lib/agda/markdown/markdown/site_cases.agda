@@ -9,6 +9,7 @@ open import Agda.Builtin.Equality using (_≡_; refl)
 open import Agda.Builtin.String using (String; primStringToList)
 open import prelude.list using (List; []; _∷_; map)
 open import prelude.logic using (_×_; _,_)
+open import markdown.options using (escaped)
 open import markdown.site using
   (File-map; Site; build; config; default-theme; Page; output; page-blocks;
    blocks-links; navigation-targets; broken; Broken; relative)
@@ -24,7 +25,7 @@ private
     (s "logo.svg" , s "<svg/>") ∷ []
 
   built : Site
-  built = build (config (s "Docs") default-theme) inputs
+  built = build (config (s "Docs") default-theme escaped) inputs
 
   first : ∀ {A B : Set} → A × B → A
   first (a , _) = a
@@ -39,7 +40,7 @@ page-order = refl
 
 rewritten-links :
   map (λ p → blocks-links (page-blocks (Site.outputs built) p)) (Site.pages built) ≡
-  (s "guide/intro.html#start" ∷ s "https://ox-content.dev" ∷ []) ∷ (s "../index.html" ∷ []) ∷ []
+  (s "guide/intro.html#start" ∷ s "https://ox-content.dev" ∷ []) ∷ (s "../" ∷ []) ∷ []
 rewritten-links = refl
 
 broken-links : Site.diagnostics built ≡ broken (s "index.md") (s "nope.md") ∷ []
@@ -47,7 +48,7 @@ broken-links = refl
 
 navigation-from-guide :
   navigation-targets (Site.pages built) (s "guide/intro.html") ≡
-  s "../index.html" ∷ s "intro.html" ∷ []
+  s "../" ∷ s "intro.html" ∷ []
 navigation-from-guide = refl
 
 private
@@ -60,5 +61,5 @@ private
 
 guide-html :
   guide-page (Site.files built) ≡ s
-    "<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\" />\n<title>Intro · Docs</title>\n<link rel=\"stylesheet\" href=\"../style.css\" />\n</head>\n<body>\n<header><a href=\"../index.html\">Docs</a></header>\n<nav>\n<ul>\n<li><a href=\"../index.html\">Home</a></li>\n<li><a href=\"intro.html\">Intro</a></li>\n</ul>\n</nav>\n<main>\n<h1 id=\"intro\">Intro</h1>\n<p>Back to <a href=\"../index.html\">home</a>.</p>\n</main>\n</body>\n</html>\n"
+    "<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\" />\n<title>Intro · Docs</title>\n<link rel=\"stylesheet\" href=\"../style.css\" />\n</head>\n<body>\n<header><a href=\"../\">Docs</a></header>\n<nav>\n<ul>\n<li><a href=\"../\">Home</a></li>\n<li><a href=\"intro.html\">Intro</a></li>\n</ul>\n</nav>\n<main>\n<h1 id=\"intro\">Intro</h1>\n<p>Back to <a href=\"../\">home</a>.</p>\n</main>\n</body>\n</html>\n"
 guide-html = refl

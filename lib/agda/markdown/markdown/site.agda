@@ -46,7 +46,8 @@ open import markdown.html using
   renaming (text to text-node; html to html-tag; head to head-tag; body to body-tag;
             title to title-tag; meta to meta-tag; nav to nav-tag; main to main-tag;
             header to header-tag)
-open import markdown.render using (document-nodes)
+open import markdown.render using (document-nodes-with)
+open import markdown.options using (Raw-html; escaped)
 open import markdown.escape using (unescape)
 open import markdown.file_map using (encode)
 
@@ -141,9 +142,23 @@ output-path p = choose (is-markdown p)
     drop-md rest = rest
   choose false = p
 
+-- A link to `…/index.html` names the directory, as servers resolve it.
+directory-url : Path → Path
+directory-url p = from (ends-with index p)
+  where
+  index : List Char
+  index = 'i' ∷ 'n' ∷ 'd' ∷ 'e' ∷ 'x' ∷ '.' ∷ 'h' ∷ 't' ∷ 'm' ∷ 'l' ∷ []
+  from : Bool → Path
+  from true = nonempty (reverse (prelude.list.drop 10 (reverse p)))
+    where
+    nonempty : Path → Path
+    nonempty [] = '.' ∷ '/' ∷ []
+    nonempty q@(_ ∷ _) = q
+  from false = p
+
 -- The path from the directory of `from` to `to`.
 relative : Path → Path → Path
-relative from to = join (strip (directory from) (segments to))
+relative from to = directory-url (join (strip (directory from) (segments to)))
   where
   ups : List Path → List Path
   ups ss = replicate (length ss) ('.' ∷ '.' ∷ [])
@@ -197,11 +212,29 @@ find t (o ∷ os) with t ≟ᶜˢ o
   later (just i) = just (there i)
   later nothing = nothing
 
+-- Whether a relative destination climbs above the root of the site from
+-- the directory of `from`, as `../playground/` does from `index.html`.
+-- The build cannot check such a target, so it keeps the link as written.
+leaves : Path → List Char → Bool
+leaves from u = climb (length (directory from)) (segments (first (split-fragment u)))
+  where
+  first : List Char × List Char → List Char
+  first (q , _) = q
+  climb : ℕ → List Path → Bool
+  climb depth [] = false
+  climb depth (('.' ∷ '.' ∷ []) ∷ ss) = up depth ss
+    where
+    up : ℕ → List Path → Bool
+    up zero _ = true
+    up (suc d) ss′ = climb d ss′
+  climb depth (_ ∷ ss) = climb (suc depth) ss
+
 -- A link destination in a page generated at `from`, given the generated
 -- files `outs`.
 data Good (outs : List Path) (from : Path) : List Char → Set where
   external : ∀ {u} → is-external u ≡ true → Good outs from u
   fragment : ∀ {u} → is-fragment u ≡ true → Good outs from u
+  outside : ∀ {u} → leaves from u ≡ true → Good outs from u
   internal : ∀ {t} f → t ∈ outs → Good outs from (relative from t ++ f)
 
 -- The page-relative destination of a link from the page generated at
@@ -209,7 +242,7 @@ data Good (outs : List Path) (from : Path) : List Char → Set where
 -- generated.
 resolve : (outs : List Path) (source from : Path) (u : List Char) →
   Maybe (Σ (List Char) (Good outs from))
-resolve outs source from u = choose (is-external u) refl (is-fragment u) refl
+resolve outs source from u = choose (is-external u) refl (is-fragment u) refl (leaves from u) refl
   where
   target : Path
   target = output-path (join (normalize (directory source ++ segments (fst (split-fragment u)))))
@@ -224,11 +257,12 @@ resolve outs source from u = choose (is-external u) refl (is-fragment u) refl
   inside : Maybe (target ∈ outs) → Maybe (Σ (List Char) (Good outs from))
   inside (just i) = just (relative from target ++ frag , internal frag i)
   inside nothing = nothing
-  choose : ∀ e → is-external u ≡ e → ∀ g → is-fragment u ≡ g →
+  choose : ∀ e → is-external u ≡ e → ∀ g → is-fragment u ≡ g → ∀ l → leaves from u ≡ l →
     Maybe (Σ (List Char) (Good outs from))
-  choose true p _ _ = just (u , external p)
-  choose false _ true q = just (u , fragment q)
-  choose false _ false _ = inside (find target outs)
+  choose true p _ _ _ _ = just (u , external p)
+  choose false _ true q _ _ = just (u , fragment q)
+  choose false _ false _ true r = just (u , outside r)
+  choose false _ false _ false _ = inside (find target outs)
 
 ------------------------------------------------------------------------
 -- Rewriting the links of a document
@@ -417,6 +451,8 @@ record Page : Set where
   field
     source : Path
     title : List Char
+    -- The front matter's `description`, empty without one.
+    description : List Char
     order : ℕ
     blocks : List (Block Point)
 
@@ -488,6 +524,7 @@ read-page path contents = from (read contents)
     page path
       (or-else (lookup ('t' ∷ 'i' ∷ 't' ∷ 'l' ∷ 'e' ∷ []) fields)
         (or-else (first-heading parsed) path))
+      (or-else (lookup ('d' ∷ 'e' ∷ 's' ∷ 'c' ∷ 'r' ∷ 'i' ∷ 'p' ∷ 't' ∷ 'i' ∷ 'o' ∷ 'n' ∷ []) fields) [])
       (or-else (lookup ('o' ∷ 'r' ∷ 'd' ∷ 'e' ∷ 'r' ∷ []) fields >>=′ read-number) 1000)
       parsed
     where
@@ -521,10 +558,40 @@ slug (c ∷ cs) with is-alphanumeric c | c ==ᶜ ' ' | (c ==ᶜ '-') ∨ (c ==�
 ... | false | false | true = c ∷ slug cs
 ... | false | false | false = slug cs
 
+-- A heading text that ends in `{#anchor}` names its anchor: the text
+-- before it and the anchor.
+explicit : List Char → Maybe (List Char × List Char)
+explicit cs = closing (reverse cs)
+  where
+  trim : List Char → List Char
+  trim [] = []
+  trim (c ∷ cs) with c ==ᶜ ' '
+  ... | true = trim cs
+  ... | false = c ∷ cs
+  anchor : List Char → List Char → Maybe (List Char × List Char)
+  anchor acc [] = nothing
+  anchor acc ('#' ∷ '{' ∷ rest) = choose acc
+    where
+    choose : List Char → Maybe (List Char × List Char)
+    choose [] = nothing
+    choose name@(_ ∷ _) = just (reverse (trim rest) , name)
+  anchor acc (c ∷ rest) = anchor (c ∷ acc) rest
+  closing : List Char → Maybe (List Char × List Char)
+  closing ('}' ∷ rest) = anchor [] rest
+  closing _ = nothing
+
+-- The text and anchor of a heading.
+anchored : List Char → List Char × List Char
+anchored cs = from (explicit cs)
+  where
+  from : Maybe (List Char × List Char) → List Char × List Char
+  from (just r) = r
+  from nothing = cs , slug cs
+
 -- The second-level headings of blocks: their text and anchor.
 outline-of : List (Block Point) → List (List Char × List Char)
 outline-of [] = []
-outline-of (heading _ 2 xs ∷ bs) = (plain-inlines xs , slug (plain-inlines xs)) ∷ outline-of bs
+outline-of (heading _ 2 xs ∷ bs) = anchored (plain-inlines xs) ∷ outline-of bs
 outline-of (_ ∷ bs) = outline-of bs
 
 private
@@ -547,7 +614,12 @@ private
   with-ids [] = []
   with-ids (n ∷ ns) = with-id n ∷ with-ids ns
   with-id (element t as cs) with heading-tag? t
-  ... | true = element t ((id ≔ text-of (slug (node-text cs))) ∷ as) cs
+  ... | true = from (explicit (node-text cs))
+    where
+    from : Maybe (List Char × List Char) → Node
+    from (just (label , anchor)) =
+      element t ((id ≔ text-of anchor) ∷ as) (text-node (text-of label) ∷ [])
+    from nothing = element t ((id ≔ text-of (slug (node-text cs))) ∷ as) cs
   ... | false = element t as cs
   with-id n = n
 
@@ -560,6 +632,7 @@ record Frame : Set where
   field
     site-name : List Char
     page-title : List Char
+    description : List Char
     -- The relative paths from this page to the stylesheet and the index.
     stylesheet : Path
     home : Path
@@ -584,7 +657,7 @@ default-theme = theme
   layout
   where
   layout : Frame → List Node
-  layout (frame site page-title style home navigation outline content) =
+  layout (frame site page-title description style home navigation outline content) =
     element html-tag ((lang ≔ text-of ('e' ∷ 'n' ∷ [])) ∷ [])
       (newline ∷
        element head-tag []
@@ -609,6 +682,8 @@ record Config : Set where
   field
     site-name : List Char
     site-theme : Theme
+    -- How raw HTML in the pages is rendered.
+    raw-html : Raw-html
 
 -- A link that the build could not resolve: the page and the destination.
 record Broken : Set where
@@ -703,16 +778,16 @@ private
     keep u us nothing = broken (Page.source p) u ∷ go us
 
   render-page : Config → List Page → List Path → Page → Path × List Char
-  render-page (config name th) ps outs p =
+  render-page (config name th raw) ps outs p =
     output p ,
     serialize-page
       (Theme.layout th
-        (frame name (Page.title p)
+        (frame name (Page.title p) (Page.description p)
           (relative (output p) (Theme.stylesheet-path th))
           (relative (output p) index-path)
           (navigation ps (output p))
           (outline-of (Page.blocks p))
-          (with-ids (document-nodes (document (page-blocks outs p))))))
+          (with-ids (document-nodes-with raw (document (page-blocks outs p))))))
 
   markdown-files : File-map → File-map
   markdown-files [] = []
@@ -735,7 +810,7 @@ private
 
 -- Build a site from its source files.
 build : Config → File-map → Site
-build cfg@(config name th) inputs =
+build cfg@(config name th raw) inputs =
   site pages outs
     (map (render-page cfg pages outs) pages ++
      other-files inputs ++

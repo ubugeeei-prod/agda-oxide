@@ -39,6 +39,7 @@ data Tag : Set where
     div span section aside article : Tag
   h1 h2 h3 h4 h5 h6 p blockquote ul ol li pre code em strong del a img hr
     br table thead tbody tr th td sup input : Tag
+  sub kbd dl dt dd details summary : Tag
 
 tag-name : Tag → List Char
 tag-name html = 'h' ∷ 't' ∷ 'm' ∷ 'l' ∷ []
@@ -85,10 +86,18 @@ tag-name th = 't' ∷ 'h' ∷ []
 tag-name td = 't' ∷ 'd' ∷ []
 tag-name sup = 's' ∷ 'u' ∷ 'p' ∷ []
 tag-name input = 'i' ∷ 'n' ∷ 'p' ∷ 'u' ∷ 't' ∷ []
+tag-name sub = 's' ∷ 'u' ∷ 'b' ∷ []
+tag-name kbd = 'k' ∷ 'b' ∷ 'd' ∷ []
+tag-name dl = 'd' ∷ 'l' ∷ []
+tag-name dt = 'd' ∷ 't' ∷ []
+tag-name dd = 'd' ∷ 'd' ∷ []
+tag-name details = 'd' ∷ 'e' ∷ 't' ∷ 'a' ∷ 'i' ∷ 'l' ∷ 's' ∷ []
+tag-name summary = 's' ∷ 'u' ∷ 'm' ∷ 'm' ∷ 'a' ∷ 'r' ∷ 'y' ∷ []
 
 data Name : Set where
   href src alt class id start type align checked disabled lang charset rel
     name content title-attribute : Name
+  scope aria-label : Name
 
 attribute-name : Name → List Char
 attribute-name href = 'h' ∷ 'r' ∷ 'e' ∷ 'f' ∷ []
@@ -107,6 +116,8 @@ attribute-name rel = 'r' ∷ 'e' ∷ 'l' ∷ []
 attribute-name name = 'n' ∷ 'a' ∷ 'm' ∷ 'e' ∷ []
 attribute-name content = 'c' ∷ 'o' ∷ 'n' ∷ 't' ∷ 'e' ∷ 'n' ∷ 't' ∷ []
 attribute-name title-attribute = 't' ∷ 'i' ∷ 't' ∷ 'l' ∷ 'e' ∷ []
+attribute-name scope = 's' ∷ 'c' ∷ 'o' ∷ 'p' ∷ 'e' ∷ []
+attribute-name aria-label = 'a' ∷ 'r' ∷ 'i' ∷ 'a' ∷ '-' ∷ 'l' ∷ 'a' ∷ 'b' ∷ 'e' ∷ 'l' ∷ []
 
 record Attribute : Set where
   constructor _≔_
@@ -120,6 +131,8 @@ data Node : Set where
   void : Tag → List Attribute → Node
   -- A start tag alone, written `<tag …>`, as HTML writes `input`.
   start-tag : Tag → List Attribute → Node
+  -- An end tag alone, for allowlisted raw HTML whose tags Markdown splits.
+  end-tag : Tag → Node
   text : Safe → Node
   newline : Node
 
@@ -171,6 +184,7 @@ node-tokens (void t as) =
   markup (open-tag t) ∷ attribute-tokens as ++ markup void-end ∷ []
 node-tokens (start-tag t as) =
   markup (open-tag t) ∷ attribute-tokens as ++ markup tag-end ∷ []
+node-tokens (end-tag t) = markup (close-tag t) ∷ []
 node-tokens (text s) = escaped-text s ∷ []
 node-tokens newline = markup line-end ∷ []
 

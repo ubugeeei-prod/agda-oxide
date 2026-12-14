@@ -25,6 +25,7 @@ modes.
 | `markdown.site` | The static site generator: pages, navigation, themes, search index, `build` |
 | `markdown.file_map` | The stream format of a built site, `decode-encode` round trip |
 | `markdown.site_cases` | A two-page site built by evaluation |
+| `markdown.allowlist` | Raw HTML rebuilt from allowlisted tags and attributes |
 | `markdown.batch` | `render-all`: many documents in one call, for compiled use |
 | `markdown.options` | `Options` (`commonmark`, `github`) and link references |
 | `markdown.text` | Unicode classes, character references, label folding, URL encoding |
@@ -43,7 +44,13 @@ strikethrough, extended `www.`, `http://`, `https://`, `ftp://` and email
 autolinks, and footnotes; `parse` uses it, `parse-with commonmark` does not.
 
 Raw HTML, inline or as a block, is parsed into `html` nodes and rendered
-escaped, never passed through. A tab counts as four columns wherever it
+escaped by default. `render-with allowlisted` instead rebuilds the tags of
+`markdown.allowlist` (such as `span`, `sub`, `kbd`, `dl`, `details` and
+`table`) with the attributes `class`, `id`, `scope`, `aria-label`, `lang`,
+`title` and a sanitized `href`, drops comments and escapes everything
+else. Rebuilt tags come from the `Tag` vocabulary and their values are
+escaped, so the serialization theorem of `markdown.html` covers the output
+unchanged. A tab counts as four columns wherever it
 occurs in indentation, rather than advancing to the next tab stop.
 
 The official examples run in [`.x/fixtures/commonmark`](../../../.x/fixtures/commonmark):
@@ -101,7 +108,12 @@ at the same path with `.html`; its front matter may set `title` and `order`,
 otherwise the first heading is the title. Pages are ordered by `order`, then
 by path, and every page shows the navigation of all pages. Other files are
 copied. The theme supplies the stylesheet and a layout, a function from the
-page's `Frame` to HTML nodes; `default-theme` is a minimal one. The build
+page's `Frame` (title, description, navigation, outline of second-level
+headings, content) to HTML nodes; `default-theme` is a minimal one. Links to
+`…/index.html` name the directory. Headings get the GitHub anchor of their
+text, or the one a trailing `{#anchor}` names. A relative link that climbs
+above the site root is kept as written and counted as `outside` by
+`links-resolve`, since the build cannot check it. The build
 adds `search.json` with each page's title, path and text. `stream` encodes
 the output for a build task to write.
 
