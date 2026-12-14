@@ -1116,7 +1116,7 @@ let () =
                (Term.App (Term.Def twice, Term.Lit (Term.Nat 60))));
           require (Term.remaining_steps st > 0) "spent the budget";
           equal_int ~expected:0 (Term.depth st))
-        [ Term.Reference; Term.Cached; Term.Native ]);
+        [ Term.Reference; Term.Cached; Term.Native; Term.Projection ]);
   it "should give the values of eager evaluation, including stuck calls"
     (fun () ->
       (* [outer b] runs [select b (1 + 2) (3 + 4)] from a function leaf,

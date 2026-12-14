@@ -1593,12 +1593,13 @@ let rec demand_costly st discards position = function
       || demand_costly st discards (position - 1) fn
   | _ -> false
 
-(* The evaluator state admits deferred operands. *)
+(* The evaluator state admits deferred operands. In the projection mode a
+   demand call bypasses the projection cache for that call only; any other
+   node falls back to [apply_definition], which consults the cache. *)
 let[@inline] demand_enabled st =
-  match (st.Term.evaluation, st.operand_capture, st.call_inference) with
-  | (Term.Uncached | Term.Families _), None, Term.Unique ->
-      not (rewriting_active st)
-  | (Term.Uncached | Term.Families _ | Term.Projections _), _, _ -> false
+  match (st.Term.operand_capture, st.call_inference) with
+  | None, Term.Unique -> not (rewriting_active st)
+  | (None | Some _), (Term.Unique | Term.Marked _ | Term.Lossy) -> false
 
 (* [extra] counts later operands that are already values. *)
 let rec demand_spine st whole extra count = function
