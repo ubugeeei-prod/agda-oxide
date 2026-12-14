@@ -1,0 +1,4 @@
+.x/fixtures/git/agda_prelude/src/Text/Lex.agda
+.x/fixtures/git/club/lectures/stlc-typechecker/Term/Lex.agda
+.x/fixtures/git/standard_library_meta/Tactic/Assumption.agda
+.x/fixtures/git/licata_hott/metatheory/functorlogic/ModesMulti.agda

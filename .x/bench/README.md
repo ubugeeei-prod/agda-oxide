@@ -1,5 +1,7 @@
 # Allocation and timing measurements
 
+[Project dependencies](history/2026_12_14_project_dependencies/README.md) distinguish 2,932 checked paths with the manifest dependency from 2,985 across three Cubical pins.
+
 [Projecting a tag](history/2026_12_14_tag_projection/README.md) checks 17 Categorical Logic files with its CI dependency. The repeated control retired 7.53% fewer instructions.
 
 [Reflected instance dispatch](history/2026_12_14_tc_instances/README.md) checks Tactic.Assumption. Median wall time for 3,000 macro invocations rose from 250 to 260 ms.
