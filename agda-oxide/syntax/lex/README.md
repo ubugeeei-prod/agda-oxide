@@ -41,10 +41,23 @@ adjacent tokens across a decimal point. For example, `-9.0E-9` has three
 tokens, `Negative`, `Dot`, and `Exponent`. Only the first token has an
 integer magnitude.
 
+Markup is an Ag2O extension. It is on only after a leading `OPTIONS` pragma
+names `--html-syntax`, and then a word that starts with `html⟦` opens it.
+Inside, a bounded stack of modes chooses the scanner for each token. Text
+between tags is `Markup_text`, `<`, `</`, `>` and `/>` are tag delimiters,
+tag and attribute names are `Name`s, and values are `String`s. A `{ … }`
+splice is ordinary Agda whose braces nest, and a `⟧` between tags closes
+the markup. `literal` reads text as JSX does. An unclosed block or splice is
+a diagnostic at its opening token. Without the option, `html⟦` is an ordinary
+name and no markup token exists.
+
 Later passes handle mixfix parsing and layout. Lexical success alone
 does not establish that the program checks. The safe model proves, for
 every scanning rule and input, that token lengths sum to the source length,
 that every token is non-empty, that cutting the source at the token lengths and
 concatenating reproduces it, and that recovery gives each byte its own token.
 It also proves that the number of significant tokens is the size of their
-projection. The byte-class table and buffers have native conformance cases.
+projection. The byte-class table and buffers have native conformance cases. The markup
+section of the model takes the scanner from a mode as well as the position.
+It proves that every markup branch moves forward within the source, and that
+the loop tiles every source whatever mode stack it keeps.
