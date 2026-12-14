@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Untyped booleans and lists](history/2026_12_15_untyped_lists/README.md) verifies 2 more modules.
+
 [Graded erasure and substitution](history/2026_12_15_typed_erasure/README.md) verifies 13 more modules.
 
 [Predicate universe inference](history/2026_12_15_codomain_levels/README.md) adds three agda-unimath checks.

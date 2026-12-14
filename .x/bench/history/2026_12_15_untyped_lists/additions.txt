@@ -1,0 +1,2 @@
+.x/fixtures/git/graded_type_theory/Definition/Untyped/Bool.agda
+.x/fixtures/git/graded_type_theory/Definition/Untyped/List.agda
