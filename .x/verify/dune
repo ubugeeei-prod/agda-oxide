@@ -10,6 +10,7 @@
   agx-dev.cargo
   agx-dev.dependency_policy
   agx-dev.feature_case
+  agx-dev.fixture_rules
   agx-dev.manifest
   agx-dev.proof_control
   agx-dev.upstream_case
@@ -35,6 +36,17 @@
  (name source_audit_test)
  (modules source_audit_test)
  (libraries agx-dev.source_audit agx-exec agx-test))
+
+(library
+ (name fixture_rules)
+ (public_name agx-dev.fixture_rules)
+ (modules fixture_rules)
+ (libraries agx-dev.feature_case agx-dev.upstream_case))
+
+(test
+ (name fixture_rules_test)
+ (modules fixture_rules_test)
+ (libraries agx-dev.feature_case agx-dev.fixture_rules agx-test))
 
 (library
  (name dependency_policy)

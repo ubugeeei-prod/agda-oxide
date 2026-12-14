@@ -1034,7 +1034,7 @@ let check_owned_oracle agda ~version =
   Printf.printf "oracle: %d owned modules rejected with the expected errors\n"
     !count
 
-let upstream_test_directory = "git/agda/test"
+let upstream_test_directory = Fixture_rules.upstream_test_directory
 let upstream_test_root = Filename.concat ".x/fixtures" upstream_test_directory
 
 let read_upstream file parse =
@@ -1051,27 +1051,6 @@ let upstream_acceptances () =
 
 let upstream_rejections () =
   read_upstream "upstream_rejected.tsv" Upstream_case.rejections
-
-let upstream_rules ~arguments cases =
-  let root = "../" ^ upstream_test_directory in
-  let path relative = root ^ "/" ^ relative in
-  let dep relative = "%{dep:" ^ path relative ^ "}" in
-  List.iter
-    (fun (case : _ Upstream_case.t) ->
-      let dependencies = String.concat " " (List.map path case.dependencies) in
-      let flags = Option.fold ~none:"-" ~some:dep case.flags in
-      Printf.printf
-        "(rule\n\
-        \ (alias runtest)\n\
-        \ (deps (sandbox always) %s)\n\
-        \ (action\n\
-        \  (run %%{exe:../check_outcome_test.exe} \
-         %%{exe:../../../agda-oxide/bin/ag2o.exe}\n\
-        \   %s\n\
-        \   %s\n\
-        \   %s%s)))\n\n"
-        dependencies root (dep case.source) flags (arguments case.expected))
-    cases
 
 let run_upstream agda (case : _ Upstream_case.t) =
   let original = Filename.concat upstream_test_root case.source in
@@ -1156,153 +1135,37 @@ let known_wrong cases =
   | Error message -> fail (known_wrong_acceptances ^ ": " ^ message));
   known
 
+(* Print generated rules, or fail on an inconsistent inventory. *)
+let print_rules = function
+  | Ok rules -> print_string rules
+  | Error message -> fail message
+
 (* Rules for .x/fixtures/features: one ag2o run per case, depending on the case
    and the siblings it imports, and one parity and snapshot check per chapter. *)
 let feature_rules () =
   let cases = feature_cases () in
   ignore (known_wrong cases);
-  let root = "../owned/features" in
-  let outcome (case : Feature_case.case) =
-    Filename.remove_extension
-      (String.map (function '/' -> '.' | c -> c) case.path)
-    ^ ".outcome"
-  in
-  List.iter
-    (fun (case : Feature_case.case) ->
-      let paths =
-        match Feature_case.dependencies cases case with
-        | Ok paths -> paths
-        | Error message -> fail message
-      in
-      Printf.printf "(rule\n (targets %s)\n (deps\n  (sandbox always)"
-        (outcome case);
-      List.iter (fun path -> Printf.printf "\n  %s/%s" root path) paths;
-      Printf.printf
-        ")\n\
-        \ (action\n\
-        \  (run\n\
-        \   %%{exe:../feature_test.exe}\n\
-        \   case\n\
-        \   %%{dep:../../../agda-oxide/bin/ag2o.exe}\n\
-        \   %s\n\
-        \   %s\n\
-        \   %%{targets})))\n\n"
-        root case.path)
-    cases;
-  List.iter
-    (fun chapter ->
-      match
-        List.filter
-          (fun (case : Feature_case.case) -> case.chapter == chapter)
-          cases
-      with
-      | [] -> ()
-      | chapter_cases ->
-          let directory = Feature_case.directory chapter in
-          Printf.printf
-            "(rule\n\
-            \ (alias %s)\n\
-            \ (deps\n\
-            \  (sandbox always)\n\
-            \  (glob_files ../.snap/feature_%s.snap))\n\
-            \ (action\n\
-            \  (run\n\
-            \   %%{exe:../feature_test.exe}\n\
-            \   chapter\n\
-            \   %s\n\
-            \   %%{dep:../feature_known_wrong_acceptances.txt}"
-            directory directory directory;
-          List.iter
-            (fun case -> Printf.printf "\n   %%{dep:%s}" (outcome case))
-            chapter_cases;
-          Printf.printf
-            ")))\n\n\
-             (rule\n\
-            \ (alias runtest)\n\
-            \ (deps (alias %s))\n\
-            \ (action (progn)))\n\n"
-            directory)
-    Feature_case.chapters
+  print_rules (Fixture_rules.feature cases)
 
 (* Rules for .x/fixtures/dumps: the lossless, semantic and AOT dumps of every
    owned fixture, one ag2o run and one snapshot per fixture and kind, below
    ../.snap/<kind>/<group>/, where a group is a feature chapter or an owned
    directory. A feature case depends on the siblings it imports; any other
    fixture on the sources of its directory, which it may import. *)
-let dump_kinds =
-  [ ("lossless", "lossless"); ("semantic", "hir"); ("aot", "clif") ]
-
 let dump_rules () =
-  let cases = feature_cases () in
-  let owned = ".x/fixtures/owned" and from_dumps = "../owned" in
-  let features =
-    List.map
-      (fun (case : Feature_case.case) ->
-        let paths =
-          match Feature_case.dependencies cases case with
-          | Ok paths -> paths
-          | Error message -> fail message
-        in
-        ( Feature_case.directory case.chapter,
-          "features/" ^ case.path,
-          [ "features" ],
-          `Files (List.map (fun path -> "features/" ^ path) paths) ))
-      cases
-  in
+  let features = feature_cases () in
+  let owned = ".x/fixtures/owned" in
   let others =
     files owned
     |> List.filter (fun path ->
            suffix ".agda" path
            && not (String.starts_with ~prefix:(owned ^ "/features/") path))
     |> List.map (fun path ->
-           let relative =
-             String.sub path
-               (String.length owned + 1)
-               (String.length path - String.length owned - 1)
-           in
-           let directory = Filename.dirname relative in
-           let group =
-             if directory = "." then "owned"
-             else String.map (function '/' -> '_' | c -> c) directory
-           in
-           ( group,
-             relative,
-             [ directory; "." ],
-             if directory = "." then `Flat else `Below directory ))
+           String.sub path
+             (String.length owned + 1)
+             (String.length path - String.length owned - 1))
   in
-  List.iter
-    (fun (group, relative, includes, dependencies) ->
-      let name = Filename.remove_extension (Filename.basename relative) in
-      List.iter
-        (fun (kind, dump) ->
-          let snapshot = Printf.sprintf "%s/%s/%s.snap" kind group name in
-          Printf.printf "(rule\n (alias runtest)\n (deps\n  (sandbox always)";
-          (match dependencies with
-          | `Flat -> Printf.printf "\n  (glob_files %s/*.agda)" from_dumps
-          | `Below directory ->
-              Printf.printf "\n  (glob_files_rec %s/%s/*.agda)" from_dumps
-                directory
-          | `Files paths ->
-              List.iter
-                (fun path -> Printf.printf "\n  %s/%s" from_dumps path)
-                paths);
-          Printf.printf
-            "\n\
-            \  (glob_files ../.snap/%s))\n\
-            \ (action\n\
-            \  (run\n\
-            \   %%{exe:../dump_test.exe}\n\
-            \   %s\n\
-            \   %%{dep:../../../agda-oxide/bin/ag2o.exe}\n\
-            \   %s\n\
-            \   %s\n\
-            \   %s\n\
-            \   %s)))\n\n"
-            snapshot dump from_dumps relative
-            (String.concat ":" includes)
-            snapshot)
-        dump_kinds)
-    (features @ others)
+  print_rules (Fixture_rules.dump ~features ~owned:others)
 
 (* The feature matrix and the chapter READMEs in the case directory, derived
    from the case headers and comments, the chapters' outcome snapshots, and
@@ -1687,7 +1550,7 @@ let verification () =
       dump_rules ();
       0
   | "upstream-accepted-rules" ->
-      upstream_rules
+      Fixture_rules.upstream
         ~arguments:(fun warnings ->
           "\n   accept"
           ^ String.concat ""
@@ -1695,13 +1558,15 @@ let verification () =
                  (fun warning ->
                    Printf.sprintf " %S" (Upstream_case.show_warning warning))
                  warnings))
-        (upstream_acceptances ());
+        (upstream_acceptances ())
+      |> print_string;
       0
   | "upstream-rejected-rules" ->
-      upstream_rules
+      Fixture_rules.upstream
         ~arguments:(fun case ->
           Printf.sprintf "\n   reject %S" (Upstream_case.agx_reason case))
-        (upstream_rejections ());
+        (upstream_rejections ())
+      |> print_string;
       0
   | "feature-matrix" ->
       feature_matrix ();
