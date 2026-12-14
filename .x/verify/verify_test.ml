@@ -845,6 +845,99 @@ module T (let open F using (value)) where
               write "{-# OPTIONS --safe --without-K #-}\n-- edited\n";
               proofs ();
               Test.assert_eq ~expected:all (sources (arguments ()))));
+      it "should check every Agda library module with both checkers" (fun () ->
+          with_specifications (fun directory ->
+              let write path text =
+                Out_channel.with_open_bin path (fun channel ->
+                    output_string channel text)
+              in
+              List.iter
+                (fun path -> Unix.mkdir path 0o700)
+                [
+                  "lib";
+                  "lib/agda";
+                  "lib/agda/prelude";
+                  "lib/agda/prelude/prelude";
+                  "lib/agda/markdown";
+                  "lib/agda/markdown/markdown";
+                ];
+              write "lib/agda/README.md" "";
+              write "lib/agda/prelude/prelude.agda-lib"
+                "name: ag2o-prelude\ninclude: .\nflags: --safe\n";
+              write "lib/agda/markdown/markdown.agda-lib"
+                "name: ag2o-markdown\n\
+                 depend: ag2o-prelude\n\
+                 include: .\n\
+                 flags: --safe\n";
+              let prelude = "lib/agda/prelude/prelude/list.agda" in
+              let markdown = "lib/agda/markdown/markdown/block.agda" in
+              write prelude "module prelude.list where\n";
+              write markdown "module markdown.block where\n";
+              let rules = (run_with_exit 0 [ "check-rules" ]).stdout in
+              List.iter
+                (fun expected ->
+                  require (contains rules expected) ("missing " ^ expected))
+                [
+                  "\"../" ^ markdown ^ "\"";
+                  "\"../lib/agda/markdown/markdown.agda-lib\"";
+                  "\"../lib/agda/prelude/prelude.agda-lib\"";
+                  "check --safe --include lib/agda/prelude --eval-mode \
+                   projection";
+                ];
+              let agda = Filename.concat directory "agda" in
+              Unix.symlink self agda;
+              let trace = Filename.concat directory "trace.log" in
+              let proofs () =
+                run_with_exit
+                  ~environment:(environment directory "allowed")
+                  0
+                  [ "proofs"; "--agda"; agda ]
+              in
+              let result = proofs () in
+              require
+                (contains result.stdout
+                   "2 safe specifications · 2 library modules")
+                result.stdout;
+              let arguments =
+                In_channel.with_open_bin trace In_channel.input_lines
+              in
+              Sys.remove trace;
+              List.iter
+                (fun expected ->
+                  require (List.mem expected arguments) ("missing " ^ expected))
+                [
+                  markdown;
+                  prelude;
+                  "--library=ag2o-markdown";
+                  "--library=ag2o-prelude";
+                  "--library-file=.tools/check_cache/agda_libraries";
+                ];
+              equal_string
+                ~expected:
+                  "lib/agda/markdown/markdown.agda-lib\n\
+                   lib/agda/prelude/prelude.agda-lib\n"
+                (Exec.read_file ".tools/check_cache/agda_libraries");
+              ignore (proofs ());
+              require
+                (not (Sys.file_exists trace))
+                "an unchanged library module was checked again";
+              (* Editing a dependency's library file checks its dependents
+                 again. *)
+              write "lib/agda/prelude/prelude.agda-lib"
+                "name: ag2o-prelude\ninclude: .\nflags: --safe --without-K\n";
+              ignore (proofs ());
+              let checked =
+                In_channel.with_open_bin trace In_channel.input_lines
+                |> List.filter (fun line -> Filename.check_suffix line ".agda")
+                |> List.sort String.compare
+              in
+              Test.assert_eq ~expected:[ markdown; prelude ] checked;
+              write "lib/agda/markdown/markdown.agda-lib"
+                "name: ag2o-markdown\ndepend: ag2o-missing\ninclude: .\n";
+              let result = run_with_exit 1 [ "check-rules" ] in
+              require
+                (contains result.stderr "flags must contain --safe")
+                result.stderr));
       it "should ensure that generic libraries cannot depend on the processor"
         (fun () ->
           Exec.with_directory (fun directory ->

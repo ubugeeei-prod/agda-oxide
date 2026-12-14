@@ -251,13 +251,62 @@ let proof_prelude = "lib/proof_prelude"
 let proof_prelude_source = "lib/proof_prelude/proof_prelude.agda"
 let has_proof_prelude () = Sys.file_exists proof_prelude_source
 
+(* The Agda libraries under lib/agda, in directory order. Each directory
+   holds exactly the one library file that [Agda_library.file_of] names. *)
+let agda_libraries () =
+  let root = Agda_library.root in
+  if not (Sys.file_exists root) then []
+  else
+    sorted_entries root
+    |> List.filter_map (fun entry ->
+           let directory = Filename.concat root entry in
+           if entry = "README.md" then None
+           else if not (Sys.is_directory directory) then
+             fail ("not an Agda library directory: " ^ directory)
+           else
+             let file = Agda_library.file_of directory in
+             match
+               List.filter (suffix ".agda-lib") (sorted_entries directory)
+             with
+             | [ name ] when Filename.concat directory name = file -> (
+                 match Agda_library.parse ~directory (read_file file) with
+                 | Ok library -> Some library
+                 | Error message -> fail message)
+             | _ -> fail ("expected exactly one library file: " ^ file))
+
+(* Each library with its transitive dependencies. *)
+let resolved_agda_libraries () =
+  match Agda_library.closure (agda_libraries ()) with
+  | Ok resolved -> resolved
+  | Error message -> fail message
+
+let library_modules (library : Agda_library.t) =
+  files library.directory |> List.filter (suffix ".agda")
+
+let library_owner libraries path =
+  List.find_opt
+    (fun ((library : Agda_library.t), _) ->
+      String.starts_with ~prefix:(library.directory ^ "/") path)
+    libraries
+
+(* Agda resolves [depend:] through this file. It lists every library file
+   relative to the repository root, where Agda runs. *)
+let agda_libraries_file = ".tools/check_cache/agda_libraries"
+
 (* The include directories of one specification: its own directory, then
-   the prelude. *)
-let proof_includes path =
-  let directory = Filename.dirname path in
-  if has_proof_prelude () && directory <> proof_prelude then
-    [ directory; proof_prelude ]
-  else [ directory ]
+   the prelude. A library module reads its own library and every library it
+   depends on. *)
+let proof_includes ?(libraries = []) path =
+  match library_owner libraries path with
+  | Some (library, dependencies) ->
+      List.map
+        (fun (library : Agda_library.t) -> library.directory)
+        (library :: dependencies)
+  | None ->
+      let directory = Filename.dirname path in
+      if has_proof_prelude () && directory <> proof_prelude then
+        [ directory; proof_prelude ]
+      else [ directory ]
 
 let proof_targets () =
   let prelude =
@@ -287,7 +336,8 @@ let proof_targets () =
 let proof_cache = ".tools/check_cache/agda"
 
 let agda_source path =
-  suffix ".agda" path || contains (Filename.basename path) ".lagda"
+  suffix ".agda" path || suffix ".agda-lib" path
+  || contains (Filename.basename path) ".lagda"
 
 let resolve_program program =
   if String.contains program '/' then Some program
@@ -320,20 +370,33 @@ let read_proof_inputs () =
         inputs
 
 (* The sources one specification check can read, through [proof_includes]. *)
-let specification_inputs inputs path =
-  List.concat_map inputs (proof_includes path)
+let specification_inputs ?libraries inputs path =
+  List.concat_map inputs (proof_includes ?libraries path)
 
-let agda_invocation agda path =
-  [
-    agda;
-    "--no-libraries";
-    "--ignore-interfaces";
-    "--safe";
-    "--without-K";
-    "--double-check";
-  ]
-  @ List.concat_map (fun directory -> [ "-i"; directory ]) (proof_includes path)
-  @ [ path ]
+let agda_invocation ?(libraries = []) agda path =
+  match library_owner libraries path with
+  | Some ((library : Agda_library.t), _) ->
+      [
+        agda;
+        "--library-file=" ^ agda_libraries_file;
+        "--library=" ^ library.name;
+        "--ignore-interfaces";
+        "--double-check";
+        path;
+      ]
+  | None ->
+      [
+        agda;
+        "--no-libraries";
+        "--ignore-interfaces";
+        "--safe";
+        "--without-K";
+        "--double-check";
+      ]
+      @ List.concat_map
+          (fun directory -> [ "-i"; directory ])
+          (proof_includes path)
+      @ [ path ]
 
 (* The paths of each directory in order, largest group first. *)
 let directory_groups paths =
@@ -476,10 +539,20 @@ let run_proof_groups ?background progress ~invocation ~completed ~total ~on_pass
 
 let check_proofs ?background ~mode progress agda =
   phase ~announce:true progress "Check specifications with Agda" (fun () ->
-      let targets = proof_targets () in
+      let specifications = proof_targets () in
+      let libraries = resolved_agda_libraries () in
+      let modules =
+        List.concat_map (fun (library, _) -> library_modules library) libraries
+      in
+      if libraries <> [] then (
+        Exec.make_directories (Filename.dirname agda_libraries_file);
+        Exec.write_file agda_libraries_file
+          (Agda_library.libraries_file (List.map fst libraries)));
+      let targets = specifications @ modules in
       let total = List.length targets in
       let checker = lazy (proof_checker agda) in
-      let invocation = agda_invocation agda in
+      let invocation = agda_invocation ~libraries agda in
+      let specification_inputs = specification_inputs ~libraries in
       let inputs = read_proof_inputs () in
       let stamp inputs path =
         Filename.concat proof_cache
@@ -520,8 +593,16 @@ let check_proofs ?background ~mode progress agda =
             ~total
             ~on_pass:(fun path -> passed := path :: !passed)
             (directory_groups changed));
-      if reused = 0 then Printf.sprintf "%d safe specifications" total
-      else Printf.sprintf "%d safe specifications · %d unchanged" total reused)
+      let checked =
+        if modules = [] then
+          Printf.sprintf "%d safe specifications" (List.length specifications)
+        else
+          Printf.sprintf "%d safe specifications · %d library modules"
+            (List.length specifications)
+            (List.length modules)
+      in
+      if reused = 0 then checked
+      else Printf.sprintf "%s · %d unchanged" checked reused)
 
 let check_licenses () =
   let metadata =
@@ -632,11 +713,13 @@ let check_native progress ~mode ~format =
   check_toolchain progress;
   run_native ~mode progress (native_build ~mode ~format)
 
-let emit_check_rule ~alias ~action sources =
+let emit_check_rule ?(extra = []) ~alias ~action sources =
   Printf.printf "(rule (alias %s)\n" alias;
   print_endline " (deps (sandbox always) (:sources";
   List.iter (fun path -> Printf.printf "  %S\n" ("../" ^ path)) sources;
-  print_endline " ))";
+  print_endline " )";
+  List.iter (fun path -> Printf.printf "  %S\n" ("../" ^ path)) extra;
+  print_endline " )";
   Printf.printf " (action (chdir %%{workspace_root}\n  %s)))\n" action
 
 let self_rule () =
@@ -659,6 +742,42 @@ let self_rule () =
     ~action:("(ignore-stdout (progn\n   " ^ checks ^ "))")
     ((if has_proof_prelude () then [ proof_prelude_source ] else [])
     @ List.map (with_extension ".agda") (implementations ()))
+
+(* Every module of each Agda library, checked by ag2o in every mode. The
+   checker applies the owning library file, which the rule therefore
+   depends on. It does not resolve [depend:], so each dependency's
+   directory is an explicit include. *)
+let library_rules () =
+  List.iter
+    (fun ((library : Agda_library.t), dependencies) ->
+      match library_modules library with
+      | [] -> ()
+      | modules ->
+          let includes =
+            dependencies
+            |> List.map (fun (dependency : Agda_library.t) ->
+                   "--include " ^ dependency.directory ^ " ")
+            |> String.concat ""
+          in
+          let checks =
+            [ "reference"; "cached"; "native"; "projection" ]
+            |> List.map (fun mode ->
+                   Printf.sprintf
+                     "(run %%{exe:../agda-oxide/bin/ag2o.exe} check --safe \
+                      %s--eval-mode %s %%{sources})"
+                     includes mode)
+            |> String.concat "\n   "
+          in
+          emit_check_rule ~alias:"self"
+            ~action:("(ignore-stdout (progn\n   " ^ checks ^ "))")
+            ~extra:
+              (library.file
+              :: List.concat_map
+                   (fun (dependency : Agda_library.t) ->
+                     dependency.file :: library_modules dependency)
+                   dependencies)
+            modules)
+    (resolved_agda_libraries ())
 
 (* Upstream Agda accepts each entrypoint of a fixture. *)
 let check_oracle_fixture agda ~version (fixture : Manifest.fixture) =
@@ -1379,6 +1498,7 @@ let import_sources () =
   ocaml
   @ (if has_proof_prelude () then [ proof_prelude_source ] else [])
   @ List.map (with_extension ".agda") (implementations ())
+  @ List.concat_map library_modules (agda_libraries ())
 
 let check_dependencies () =
   let require = function Ok value -> value | Error message -> fail message in
@@ -1542,6 +1662,7 @@ let verification () =
       0
   | "check-rules" ->
       self_rule ();
+      library_rules ();
       lint_rules "(run %{exe:../.x/verify/verify.exe} io-audit %{sources})"
         (io_sources ());
       lint_rules "(run %{exe:../.x/verify/verify.exe} import-audit %{sources})"

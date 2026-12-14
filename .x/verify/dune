@@ -18,7 +18,19 @@
   agx-exec
   agx-dev.progress
   agx-dev.source_audit
+  agx-dev.agda_library
   unix))
+
+(library
+ (name agda_library)
+ (public_name agx-dev.agda_library)
+ (modules agda_library)
+ (libraries agx-syntax.agda_lib))
+
+(test
+ (name agda_library_test)
+ (modules agda_library_test)
+ (libraries agx-dev.agda_library agx-test))
 
 (library
  (name source_audit)
@@ -157,6 +169,8 @@
    (glob_files_rec ../../../lib/*.ml)
    (glob_files_rec ../../../lib/*.mli)
    (glob_files ../../../lib/proof_prelude/*.agda)
+   (glob_files_rec ../../../lib/agda/*.agda)
+   (glob_files_rec ../../../lib/agda/*.agda-lib)
    (glob_files_rec ../../../agda-oxide/*.ml)
    (glob_files_rec ../../../agda-oxide/*.mli)
    (glob_files_rec ../../../apps/*.ml)
