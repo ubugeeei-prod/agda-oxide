@@ -797,7 +797,7 @@ attributes instead.
   server-rendering denotation (a boundary's fallback after a rejected
   task on the server) are still open.
 * `ui.core` components and the `ui.view` update plans are separate models.
-  [Decision 1362](1362_compiled_ui_views.md) compiles a view over a store
+  [Decision 1363](1363_compiled_ui_views.md) compiles a view over a store
   of cells to a signal graph and a template and proves that its output
   agrees with `ui.ssr` after every action. Compiling a component's own
   setup is still open.
