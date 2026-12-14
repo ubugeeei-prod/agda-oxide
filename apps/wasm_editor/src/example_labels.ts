@@ -20,6 +20,7 @@ export const fieldNames: Readonly<Record<string, string>> = {
   cubical_and_hott: "Cubical Agda and HoTT",
   cryptography: "Cryptography",
   effects_and_io: "Effects and I/O",
+  concurrency_and_resources: "Concurrency and resources",
 };
 
 export const topicNames: Readonly<Record<string, string>> = {
@@ -59,6 +60,8 @@ export const topicNames: Readonly<Record<string, string>> = {
   algebraic_topology: "Algebraic topology",
   ciphers_and_checksums: "Ciphers and checksums",
   io_models: "I/O models",
+  atomic_operations: "Atomic operations",
+  permissions: "Permissions",
 };
 
 export const exampleLabels: Readonly<Record<string, Label>> = {
@@ -336,6 +339,21 @@ export const exampleLabels: Readonly<Record<string, Label>> = {
     title: "Sockets and a key–value protocol",
     description:
       "Clients connect, send and receive over a modelled network of key–value servers, with remote calls and pipelining proved correct.",
+  },
+  process_operations: {
+    title: "Processes: spawn, wait and pipes",
+    description:
+      "Child processes as pure program images in a process table, with spawn, wait, kill and shell pipelines proved correct.",
+  },
+  atomic_registers: {
+    title: "Atomic registers and compare-and-swap",
+    description:
+      "Threads interleave atomic reads, writes and CAS on a shared register, and a CAS counter never loses an increment on any schedule.",
+  },
+  permission_calculus: {
+    title: "Fractional permissions and the frame rule",
+    description:
+      "Heap cells owned in fractions, with split and join laws, soundness, the frame rule, and commuting of separately owned commands.",
   },
   blank: {
     title: "Blank module",

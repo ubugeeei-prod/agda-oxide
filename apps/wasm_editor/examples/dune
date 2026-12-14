@@ -70,6 +70,9 @@
     %{dep:11_effects_and_io/01_io_models/01_file_operations/Example.agda}
     %{dep:11_effects_and_io/01_io_models/02_stdio_operations/Example.agda}
     %{dep:11_effects_and_io/01_io_models/03_network_operations/Example.agda}
+    %{dep:11_effects_and_io/01_io_models/04_process_operations/Example.agda}
+    %{dep:12_concurrency_and_resources/01_atomic_operations/01_atomic_registers/Example.agda}
+    %{dep:12_concurrency_and_resources/02_permissions/01_permission_calculus/Example.agda}
     %{dep:blank/Example.agda}))))
 
 ; The opening module keeps one deliberate index mistake, and the browser test
