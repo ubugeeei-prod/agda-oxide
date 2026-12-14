@@ -317,4 +317,29 @@ let () =
       let many n = Batch.emit (Iarray.init n (fun _ -> p)) in
       assert_eq ~expected:None (many 0);
       require (Option.is_some (many Batch.max_sites)) "rejected full table";
-      assert_eq ~expected:None (many (Batch.max_sites + 1)))
+      assert_eq ~expected:None (many (Batch.max_sites + 1)));
+  it "should emit only the selected plans with their original positions"
+    (fun () ->
+      let module Batch = Eval_jit.Batch in
+      let plan f =
+        let st, _, m, o = fixture f in
+        prepare st m o
+      in
+      let a = plan path in
+      let b =
+        plan (fun k ->
+            apply k [ Term.Var 0; Term.Var 1; Term.Var 1; Term.Var 0 ])
+      in
+      let price hits =
+        Eval_jit.Admission.estimate ~hits ~misses:0 ~windows:10
+          ~saving_per_hit:1 ~extra_per_miss:1 ~setup:10
+      in
+      let candidates = [: (b, price 1); (a, price 3); (b, price 2) :] in
+      let emit = Batch.emit_selected ~limit:1 in
+      assert_eq ~expected:None (emit ~fixed:20 candidates);
+      let sites, source = Option.get (emit ~fixed:19 candidates) in
+      assert_eq ~expected:[: 1 :] sites;
+      assert_eq ~expected:(Batch.emit [: a :]) (Some source);
+      assert_eq ~expected:None
+        (emit ~fixed:0
+           (Iarray.init (Batch.max_sites + 1) (fun _ -> (a, price 3)))))

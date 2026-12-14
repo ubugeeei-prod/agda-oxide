@@ -1,6 +1,7 @@
 @@ portable
 
 module Rules = Rules
+module Admission = Admission
 
 type t
 (** A compiled full application of a solved meta observed during checking. The
@@ -36,6 +37,9 @@ val emit : t -> string
 val operands : t -> Term.term iarray
 (** Pass this table to the function from [emit] for the same operation. *)
 
+val rule : t -> Rules.rule
+(** The admitted action, for choosing a measured cost profile. *)
+
 module Batch : sig
   type code = Term.t -> Term.value list -> int -> Term.term iarray -> Term.value
 
@@ -43,6 +47,15 @@ module Batch : sig
   (** Emit an OxCaml expression of type [code iarray] in input order. Each
       distinct operand schedule and operation has one function. An empty batch
       or one larger than [max_sites] declines. *)
+
+  val emit_selected :
+    limit:int ->
+    fixed:int ->
+    (t * Admission.offer option) iarray ->
+    (int iarray * string) option
+  (** Price the batch before emitting any functions. Result slot [j] belongs to
+      the input plan at index [Iarray.get sites j]. Install at the original
+      sites only. Unselected sites retain ordinary evaluation. *)
 
   val run : t -> code -> Term.t -> Term.value list -> Term.value or_null
   (** Pair a plan with code at the same index of its own compiled batch. Check

@@ -30,6 +30,41 @@ a private process and publishes no user program.
    leaving that evaluator. Direct adoption requires TrustedEval. A
    failed compilation or guard uses ordinary evaluation.
 
+## Decide which sites to compile
+
+Call `Admission.estimate` once per observed plan at preparation. Choose a
+bounded recording window and count eligible hits and failed guards on
+the same workload. Use measurements from the same evaluator, compiler
+settings and code shape. Supply all prices in one integer time unit.
+For a hit, subtract the guarded native time from ordinary time. For a
+miss, charge only the work added before or during ordinary fallback.
+For each candidate compute
+
+```text
+gain per window = hits × saving per hit − misses × extra cost per miss
+net saving = future windows × gain per window − marginal setup
+```
+
+A positive offer gives its net saving and the first profitable number
+of whole windows. No offer means the site stays on the ordinary path.
+Pass no offer when measurements or a forecast are unavailable. Prices
+and forecasts are local policy inputs. A bad forecast can waste work
+but cannot authorize an invalid reduction.
+
+For standalone compilation use `Batch.emit_selected ~limit ~fixed`.
+It takes at most 512 (plan, offer) pairs. Each site costs one slot.
+It picks the highest positive savings, using earlier sites to break
+ties. The selected savings must exceed the shared compilation and
+loading cost. Charge this common cost once and include only incremental
+work in each offer. When embedding a leaf in a body already chosen for
+compilation, the offer for that leaf alone can gate `emit`.
+
+A successful batch returns original site indices and a compact source
+table. Pair code slot `j` with the plan at `Iarray.get indices j`
+during installation. Leave skipped sites uninstalled. Discard the
+prices, ranking and indices after installation. Guards and the ordinary
+fallback still apply. See the [admission experiment](../../../../.x/bench/history/2026_12_14_eval_jit_admission/README.md).
+
 ## Share code across active sites
 
 For a standalone batch, pass an immutable array of 1 to 512 plans to

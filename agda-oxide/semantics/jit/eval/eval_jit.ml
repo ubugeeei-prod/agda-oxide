@@ -1,4 +1,5 @@
 module Rules = Rules
+module Admission = Admission
 
 type input = Variable of int | Evaluate of int
 
@@ -14,6 +15,7 @@ type t = {
 }
 
 let operands p = p.operands
+let rule p = p.rule
 
 let[@inline] native (st : Term.t) =
   match st.evaluation with
@@ -167,7 +169,7 @@ module Batch = struct
     if not (accepts p st env) then Null
     else This (code st env p.head p.operands)
 
-  let max_sites = 512
+  let max_sites = Admission.max_sites
 
   (* Sort bounded instructions once. Compare no syntax or evaluator values.
      Each site then gets a direct code slot in the original order. *)
@@ -197,4 +199,15 @@ module Batch = struct
       Array.iter (Printf.bprintf source " f%d;") ids;
       Buffer.add_string source " :]";
       Some (Buffer.contents source)
+
+  let emit_selected ~limit ~fixed candidates =
+    if Iarray.length candidates > max_sites then None
+    else
+      match Admission.select ~limit ~fixed (Iarray.map snd candidates) with
+      | None -> None
+      | Some sites ->
+          let plans =
+            Iarray.map (fun i -> fst (Iarray.get candidates i)) sites
+          in
+          Option.map (fun source -> (sites, source)) (emit plans)
 end
