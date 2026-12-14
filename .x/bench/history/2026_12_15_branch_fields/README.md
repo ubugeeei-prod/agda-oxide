@@ -29,6 +29,54 @@ For each path in the table run the following from the repository root.
   --diagnostics compact --include .x/fixtures/git/agda_unimath/src "$FILE"
 ```
 
+The [six additions](modes.tsv) also gave the same definition counts
+in cached, native and projection modes without diagnostics.
+
+## Combined checks at b73f4d3c
+
+The [owned libraries](owned.txt) contain **79 modules in 12 libraries**.
+`dune build -j 4 @@self` passed. The source lists of the generated
+library rules matched `git ls-files 'lib/agda/*.agda'` exactly. Every
+rule checks the library with reference, cached, native and projection
+evaluation. Ten libraries use safe mode. The two foreign libraries
+follow [decision 1328](../../../decisions/1328_agda_libraries.md).
+
+| Library | Modules | Safe |
+| --- | ---: | --- |
+| `docs_site` | 2 | Yes |
+| `editor` | 10 | Yes |
+| `ffi_js` | 5 | No |
+| `ffi_ui` | 1 | No |
+| `markdown` | 19 | Yes |
+| `prelude` | 11 | Yes |
+| `router` | 3 | Yes |
+| `signals` | 5 | Yes |
+| `styles` | 3 | Yes |
+| `ui` | 16 | Yes |
+| `validation` | 3 | Yes |
+| `webidl` | 1 | Yes |
+
+Agda 2.8.0 accepted two drivers in a scratch copy of `lib/agda`.
+Import all 73 safe modules in one driver with
+`{-# OPTIONS --safe --without-K --erasure #-}` and all six foreign
+modules in another with `{-# OPTIONS --without-K --erasure #-}`.
+Pass `--no-libraries -i .` and one `-i` per library directory.
+The first driver needs erasure to import `ui.compile`.
+
+The [combined Cubical replay](../2026_12_14_universe_lines/README.md#combined-replay-at-aa9be853)
+passed for 807 distinct modules, four further files and Hexagon.
+The [standard library replay](../2026_12_14_extensive_setoids/README.md#other-package-checks-at-the-same-revision)
+gave identical output on both streams for all 1,187 files. The 103
+agda2hs files passed in one two-job invocation with both library
+roots. Indexed multicategories and extensive setoids passed separate
+checks with 22 and 377 definitions.
+
+The [six nested projection files](../2026_12_14_nested_projection/additions.txt)
+and [twelve application files](../2026_12_14_application_refinement/additions.txt)
+passed together with two jobs and 623 definitions. Including the 13
+files above gives 31 agda-unimath files and 877 definitions. The wider
+47-project inventory remains cumulative.
+
 ## Shared workloads
 
 Build both CLIs with OxCaml 5.4.0+ox on Apple M2 Max. Start
