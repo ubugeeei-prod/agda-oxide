@@ -575,6 +575,22 @@ let integral_float ids x =
     if x < 0. then Term.VCon (ids.negsuc, [ Term.VLit (Term.natural_pred n) ])
     else Term.VCon (ids.pos, [ Term.VLit n ])
 
+(* [primFloatATan2 y x] is GHC's class default for [atan2] on Double, which
+   reaches [atan] through these cases rather than libm's [atan2]. *)
+let rec haskell_atan2 y x =
+  let negative_zero v = v = 0. && Float.sign_bit v in
+  if x > 0. then Float.atan (y /. x)
+  else if x = 0. && y > 0. then Float.pi /. 2.
+  else if x < 0. && y > 0. then Float.pi +. Float.atan (y /. x)
+  else if
+    (x <= 0. && y < 0.)
+    || (x < 0. && negative_zero y)
+    || (negative_zero x && negative_zero y)
+  then -.(haskell_atan2 (-.y) x)
+  else if y = 0. && (x < 0. || negative_zero x) then Float.pi
+  else if x = 0. && y = 0. then y
+  else x +. y
+
 let rounded_float mode x =
   match mode with
   | Term.Floor -> floor x
@@ -2906,6 +2922,36 @@ and apply_float st id operation arguments =
                   then nothing optional
                   else just optional (result (ldexp (float_of_int m) e))
               | _ -> nothing optional))
+  | Term.Float_binary operation, [ a; b ] -> (
+      match force st a with
+      | Term.VLit (Term.Float x) -> (
+          match force st b with
+          | Term.VLit (Term.Float y) -> (
+              match operation with
+              | Term.Pow -> result (Float.pow x y)
+              | Term.Atan2 -> result (haskell_atan2 x y))
+          | other -> blocked other)
+      | other -> blocked other)
+  | Term.Float_function operation, [ input ] -> (
+      match force st input with
+      | Term.VLit (Term.Float x) ->
+          result
+            (match operation with
+            | Term.Exp -> Float.exp x
+            | Term.Log -> Float.log x
+            | Term.Sin -> Float.sin x
+            | Term.Cos -> Float.cos x
+            | Term.Tan -> Float.tan x
+            | Term.Asin -> Float.asin x
+            | Term.Acos -> Float.acos x
+            | Term.Atan -> Float.atan x
+            | Term.Sinh -> Float.sinh x
+            | Term.Cosh -> Float.cosh x
+            | Term.Tanh -> Float.tanh x
+            | Term.Asinh -> Stdlib.Float.asinh x
+            | Term.Acosh -> Stdlib.Float.acosh x
+            | Term.Atanh -> Stdlib.Float.atanh x)
+      | other -> blocked other)
   | ( ( Term.Float_equal | Term.Float_less | Term.Float_le | Term.Float_add
       | Term.Float_sub | Term.Float_mul | Term.Float_div ),
       [ a; b ] ) -> (

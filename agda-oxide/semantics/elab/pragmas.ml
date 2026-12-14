@@ -585,6 +585,22 @@ let primitive e token name expected =
     | "primFloatDiv" -> reduce Core.Float_div
     | "primFloatNegate" -> reduce Core.Float_negate
     | "primFloatSqrt" -> reduce Core.Float_sqrt
+    | "primFloatExp" -> reduce (Core.Float_function Core.Exp)
+    | "primFloatLog" -> reduce (Core.Float_function Core.Log)
+    | "primFloatSin" -> reduce (Core.Float_function Core.Sin)
+    | "primFloatCos" -> reduce (Core.Float_function Core.Cos)
+    | "primFloatTan" -> reduce (Core.Float_function Core.Tan)
+    | "primFloatASin" -> reduce (Core.Float_function Core.Asin)
+    | "primFloatACos" -> reduce (Core.Float_function Core.Acos)
+    | "primFloatATan" -> reduce (Core.Float_function Core.Atan)
+    | "primFloatSinh" -> reduce (Core.Float_function Core.Sinh)
+    | "primFloatCosh" -> reduce (Core.Float_function Core.Cosh)
+    | "primFloatTanh" -> reduce (Core.Float_function Core.Tanh)
+    | "primFloatASinh" -> reduce (Core.Float_function Core.Asinh)
+    | "primFloatACosh" -> reduce (Core.Float_function Core.Acosh)
+    | "primFloatATanh" -> reduce (Core.Float_function Core.Atanh)
+    | "primFloatPow" -> reduce (Core.Float_binary Core.Pow)
+    | "primFloatATan2" -> reduce (Core.Float_binary Core.Atan2)
     | "primNatToFloat" -> reduce Core.Float_from_nat
     | "primIntToFloat" -> reduce (Core.Float_from_int (integers ()))
     | "primFloatToWord64" -> reduce (Core.Float_to_word (optional ()))

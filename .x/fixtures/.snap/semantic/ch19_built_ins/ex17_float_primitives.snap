@@ -346,41 +346,41 @@ primitive @Agda.Builtin.Float.primFloatTimes : (_ : @Agda.Builtin.Float.Float) �
 
 primitive @Agda.Builtin.Float.primFloatDiv : (_ : @Agda.Builtin.Float.Float) → (_ : @Agda.Builtin.Float.Float) → @Agda.Builtin.Float.Float = float-div
 
-primitive @Agda.Builtin.Float.primFloatPow : (_ : @Agda.Builtin.Float.Float) → (_ : @Agda.Builtin.Float.Float) → @Agda.Builtin.Float.Float = unevaluated
+primitive @Agda.Builtin.Float.primFloatPow : (_ : @Agda.Builtin.Float.Float) → (_ : @Agda.Builtin.Float.Float) → @Agda.Builtin.Float.Float = float-pow
 
 primitive @Agda.Builtin.Float.primFloatNegate : (_ : @Agda.Builtin.Float.Float) → @Agda.Builtin.Float.Float = float-negate
 
 primitive @Agda.Builtin.Float.primFloatSqrt : (_ : @Agda.Builtin.Float.Float) → @Agda.Builtin.Float.Float = float-sqrt
 
-primitive @Agda.Builtin.Float.primFloatExp : (_ : @Agda.Builtin.Float.Float) → @Agda.Builtin.Float.Float = unevaluated
+primitive @Agda.Builtin.Float.primFloatExp : (_ : @Agda.Builtin.Float.Float) → @Agda.Builtin.Float.Float = float-exp
 
-primitive @Agda.Builtin.Float.primFloatLog : (_ : @Agda.Builtin.Float.Float) → @Agda.Builtin.Float.Float = unevaluated
+primitive @Agda.Builtin.Float.primFloatLog : (_ : @Agda.Builtin.Float.Float) → @Agda.Builtin.Float.Float = float-log
 
-primitive @Agda.Builtin.Float.primFloatSin : (_ : @Agda.Builtin.Float.Float) → @Agda.Builtin.Float.Float = unevaluated
+primitive @Agda.Builtin.Float.primFloatSin : (_ : @Agda.Builtin.Float.Float) → @Agda.Builtin.Float.Float = float-sin
 
-primitive @Agda.Builtin.Float.primFloatCos : (_ : @Agda.Builtin.Float.Float) → @Agda.Builtin.Float.Float = unevaluated
+primitive @Agda.Builtin.Float.primFloatCos : (_ : @Agda.Builtin.Float.Float) → @Agda.Builtin.Float.Float = float-cos
 
-primitive @Agda.Builtin.Float.primFloatTan : (_ : @Agda.Builtin.Float.Float) → @Agda.Builtin.Float.Float = unevaluated
+primitive @Agda.Builtin.Float.primFloatTan : (_ : @Agda.Builtin.Float.Float) → @Agda.Builtin.Float.Float = float-tan
 
-primitive @Agda.Builtin.Float.primFloatASin : (_ : @Agda.Builtin.Float.Float) → @Agda.Builtin.Float.Float = unevaluated
+primitive @Agda.Builtin.Float.primFloatASin : (_ : @Agda.Builtin.Float.Float) → @Agda.Builtin.Float.Float = float-asin
 
-primitive @Agda.Builtin.Float.primFloatACos : (_ : @Agda.Builtin.Float.Float) → @Agda.Builtin.Float.Float = unevaluated
+primitive @Agda.Builtin.Float.primFloatACos : (_ : @Agda.Builtin.Float.Float) → @Agda.Builtin.Float.Float = float-acos
 
-primitive @Agda.Builtin.Float.primFloatATan : (_ : @Agda.Builtin.Float.Float) → @Agda.Builtin.Float.Float = unevaluated
+primitive @Agda.Builtin.Float.primFloatATan : (_ : @Agda.Builtin.Float.Float) → @Agda.Builtin.Float.Float = float-atan
 
-primitive @Agda.Builtin.Float.primFloatATan2 : (_ : @Agda.Builtin.Float.Float) → (_ : @Agda.Builtin.Float.Float) → @Agda.Builtin.Float.Float = unevaluated
+primitive @Agda.Builtin.Float.primFloatATan2 : (_ : @Agda.Builtin.Float.Float) → (_ : @Agda.Builtin.Float.Float) → @Agda.Builtin.Float.Float = float-atan2
 
-primitive @Agda.Builtin.Float.primFloatSinh : (_ : @Agda.Builtin.Float.Float) → @Agda.Builtin.Float.Float = unevaluated
+primitive @Agda.Builtin.Float.primFloatSinh : (_ : @Agda.Builtin.Float.Float) → @Agda.Builtin.Float.Float = float-sinh
 
-primitive @Agda.Builtin.Float.primFloatCosh : (_ : @Agda.Builtin.Float.Float) → @Agda.Builtin.Float.Float = unevaluated
+primitive @Agda.Builtin.Float.primFloatCosh : (_ : @Agda.Builtin.Float.Float) → @Agda.Builtin.Float.Float = float-cosh
 
-primitive @Agda.Builtin.Float.primFloatTanh : (_ : @Agda.Builtin.Float.Float) → @Agda.Builtin.Float.Float = unevaluated
+primitive @Agda.Builtin.Float.primFloatTanh : (_ : @Agda.Builtin.Float.Float) → @Agda.Builtin.Float.Float = float-tanh
 
-primitive @Agda.Builtin.Float.primFloatASinh : (_ : @Agda.Builtin.Float.Float) → @Agda.Builtin.Float.Float = unevaluated
+primitive @Agda.Builtin.Float.primFloatASinh : (_ : @Agda.Builtin.Float.Float) → @Agda.Builtin.Float.Float = float-asinh
 
-primitive @Agda.Builtin.Float.primFloatACosh : (_ : @Agda.Builtin.Float.Float) → @Agda.Builtin.Float.Float = unevaluated
+primitive @Agda.Builtin.Float.primFloatACosh : (_ : @Agda.Builtin.Float.Float) → @Agda.Builtin.Float.Float = float-acosh
 
-primitive @Agda.Builtin.Float.primFloatATanh : (_ : @Agda.Builtin.Float.Float) → @Agda.Builtin.Float.Float = unevaluated
+primitive @Agda.Builtin.Float.primFloatATanh : (_ : @Agda.Builtin.Float.Float) → @Agda.Builtin.Float.Float = float-atanh
 
 fn @Agda.Builtin.Float.primFloatNumericalEquality : (_ : @Agda.Builtin.Float.Float) → (_ : @Agda.Builtin.Float.Float) → @Agda.Builtin.Bool.Bool {
   return @Agda.Builtin.Float.primFloatEquality

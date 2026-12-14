@@ -248,6 +248,27 @@ type strict = Force | Force_lemma of int
 type text_kind = Character_type | String_type
 type word_operation = Word_to_nat | Word_from_nat
 type float_rounding = Nearest_even | Floor | Ceiling
+
+(* The elementary functions Agda's Float primitives take from GHC's Double
+   instances: libm for the unary ones and [**], and the class default of
+   [atan2]. *)
+type float_function =
+  | Exp
+  | Log
+  | Sin
+  | Cos
+  | Tan
+  | Asin
+  | Acos
+  | Atan
+  | Sinh
+  | Cosh
+  | Tanh
+  | Asinh
+  | Acosh
+  | Atanh
+
+type float_binary = Pow | Atan2
 type integer_constructors = { pos : int; negsuc : int }
 type optional_constructors = { none : int; some : int }
 
@@ -265,6 +286,8 @@ type float_operation =
   | Float_div
   | Float_negate
   | Float_sqrt
+  | Float_function of float_function
+  | Float_binary of float_binary
   | Float_from_nat
   | Float_from_int of integer_constructors
   | Float_to_word of optional_constructors
