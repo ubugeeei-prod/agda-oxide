@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Graded erasure and substitution](history/2026_12_15_typed_erasure/README.md) verifies 13 more modules.
+
 [Predicate universe inference](history/2026_12_15_codomain_levels/README.md) adds three agda-unimath checks.
 
 [Checking bicategories](history/2026_12_15_bicategory/README.md) brings agda-categories to 464 checks.

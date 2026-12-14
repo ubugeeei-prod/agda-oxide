@@ -1,0 +1,13 @@
+.x/fixtures/git/graded_type_theory/Definition/Typed/Properties/Admissible/Bool/OK.agda
+.x/fixtures/git/graded_type_theory/Definition/Typed/Properties/Admissible/Erased.agda
+.x/fixtures/git/graded_type_theory/Definition/Typed/Properties/Admissible/Erased/Eta.agda
+.x/fixtures/git/graded_type_theory/Definition/Typed/Properties/Admissible/Erased/No-eta.agda
+.x/fixtures/git/graded_type_theory/Definition/Typed/Properties/Admissible/Identity.agda
+.x/fixtures/git/graded_type_theory/Definition/Typed/Properties/Admissible/Nat.agda
+.x/fixtures/git/graded_type_theory/Definition/Typed/Properties/Admissible/Non-dependent.agda
+.x/fixtures/git/graded_type_theory/Definition/Typed/Properties/Admissible/Omega.agda
+.x/fixtures/git/graded_type_theory/Definition/Typed/Properties/Admissible/Pi.agda
+.x/fixtures/git/graded_type_theory/Definition/Typed/Properties/Admissible/Quotient.agda
+.x/fixtures/git/graded_type_theory/Definition/Typed/Properties/Admissible/Sigma.agda
+.x/fixtures/git/graded_type_theory/Definition/Typed/Substitution.agda
+.x/fixtures/git/graded_type_theory/Graded/Heap/Typed/Substitution.agda
