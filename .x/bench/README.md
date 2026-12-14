@@ -1,5 +1,7 @@
 # Allocation and timing measurements
 
+[Projections in abstract signatures](history/2026_12_14_binder_projections/README.md) added 28 agda-unimath files. Repeated signatures allocated 39% less on the control.
+
 [Hidden copatterns](history/2026_12_14_hidden_copatterns/README.md) added three agda-unimath files. The control allocated 1.71% more with unchanged median wall time.
 
 [Bounded products](history/2026_12_14_bounded_product/README.md) reduced median reused native CPU by 23.9% and 24.6% for constant and runtime series. Both loops shrank by 32 bytes. The linked runtime series retired 21.6% fewer instructions.

@@ -169,9 +169,19 @@ let scoped_pattern ?(lambda = false) e ctx pattern domain continue =
   e.defined <- [];
   if lambda then e.declared <- Session.Spellings.of_list [];
   let scoped_instances = e.scoped_instances in
-  bind_pattern ~lambda e ctx
-    (Operators.tree_of ~sections:false ~constructors:true e ctx pattern)
-    (Core.Var 0) domain;
+  (* A pattern binder introduces local projections of its argument. They
+     remain projections in the public type of an abstract declaration.
+     Restore the block before checking the remainder of the binder. *)
+  let tree =
+    Operators.tree_of ~sections:false ~constructors:true e ctx pattern
+  in
+  (match e.sealing with
+  | Session.Sealing_abstract ->
+      e.sealing <- Session.Transparent;
+      Fun.protect
+        ~finally:(fun () -> e.sealing <- Session.Sealing_abstract)
+        (fun () -> bind_pattern ~lambda e ctx tree (Core.Var 0) domain)
+  | _ -> bind_pattern ~lambda e ctx tree (Core.Var 0) domain);
   let result = continue (Context.hide e.defined ctx) in
   e.scoped_instances <- scoped_instances;
   e.scope <- scope;

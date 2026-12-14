@@ -30,6 +30,81 @@ leak : ∀ .{n} → .(p : At n) → ℕ
 leak {n} p = n
 |})
         "n is irrelevant");
+  it "should keep binder projections visible in an abstract signature"
+    (fun () ->
+      let options = "{-# OPTIONS --without-K #-}\n" in
+      let source block =
+        {|
+open import Agda.Builtin.Nat using (Nat; zero)
+open import Agda.Builtin.Equality using (_≡_; refl)
+record Pair : Set where
+  constructor pair
+  field first second : Nat
+open Pair using (first; second)
+data Tagged (f : Pair → Nat) : Set where
+  tag : Tagged f
+|}
+        ^ block ^ {|
+  original : Tagged (λ (pair x y) → x)
+  original = tag
+|}
+      in
+      let check body = accepts ~bare:true ~options body in
+      let reject body = rejects ~bare:true ~options body in
+      let abstract = source "abstract" in
+      let test = "test : Tagged first\ntest = original\n" in
+      let leak = "bad : original ≡ tag\nbad = refl\n" in
+      check (abstract ^ test);
+      check (source "opaque" ^ test);
+      reject (abstract ^ "test : Tagged second\ntest = original\n") "!=<";
+      reject (abstract ^ test ^ leak) "!=<";
+      reject (source "opaque" ^ test ^ leak) "!=<";
+      reject (abstract ^ "bad : Nat\nbad = x\n") "not in scope: x";
+      reject
+        (abstract
+       ^ "  hidden : Nat\n  hidden = zero\nbad : hidden ≡ zero\nbad = refl\n")
+        "!=<");
+  it
+    "should project nested patterns and dependent binders across abstract \
+     blocks" (fun () ->
+      let options = "{-# OPTIONS --without-K #-}\n" in
+      let source =
+        {|
+open import Agda.Builtin.Nat using (Nat)
+open import Agda.Builtin.Equality using (_≡_; refl)
+record Pair : Set where
+  constructor pair
+  field first second : Nat
+open Pair using (first; second)
+record Triple : Set where
+  constructor triple
+  field one : Nat
+        rest : Pair
+open Triple using (rest)
+data Apply (f : Triple → Nat) : Set where
+  make : Apply f
+abstract
+  original : Apply (λ (triple a (pair b c)) → c)
+  original = make
+  same : ((pair x y) : Pair) → x ≡ x
+  same p = refl
+|}
+      in
+      let result =
+        {|
+test : Apply (λ t → second (rest t))
+test = original
+use : (p : Pair) → first p ≡ first p
+use = same
+|}
+      in
+      accepts ~bare:true ~options (source ^ result);
+      rejects ~bare:true ~options
+        (source ^ "bad : (p : Pair) → second p ≡ second p\nbad = same\n")
+        "!=<";
+      rejects ~bare:true ~options
+        (source ^ "bad : Apply (λ t → first (rest t))\nbad = original\n")
+        "!=<");
   let sigma = "open import Agda.Builtin.Sigma using (Σ; _,_; fst; snd)\n" in
   it "should ensure that a binder may take a record apart" (fun () ->
       (* The names of the pattern stand for the projections in the rest of the
