@@ -1,0 +1,2 @@
+.x/fixtures/git/graded_type_theory/Definition/Typed/Decidable/Internal/Substitution.agda
+.x/fixtures/git/graded_type_theory/Definition/Typed/Properties/Admissible/Erased/Primitive.agda
