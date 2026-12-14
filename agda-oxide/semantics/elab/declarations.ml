@@ -1626,13 +1626,16 @@ let named_where e ~public ~defer_export ~outer ctx
   let public = Option.is_none name || public in
   let shadowing = e.shadowing in
   let defer_local_types = e.defer_local_types in
+  let where_prefix = e.where_prefix in
   e.shadowing <- false;
   e.defer_local_types <- true;
+  e.where_prefix <- ctx.Context.level;
   e.nesting <- e.nesting + 1;
   let result, contents =
     enclosed e ~outer ?qualifier:name ctx module_.body (fun inner _ ->
         e.shadowing <- shadowing;
         e.defer_local_types <- defer_local_types;
+        e.where_prefix <- where_prefix;
         let result = continue inner in
         let contents =
           export_clause_module e ~outer ctx module_.module_token e.exports
@@ -1651,8 +1654,11 @@ let local_block ~shadowing ~defer_types e ctx (list : Parse.declaration list)
     continue =
   let outer = e.Session.shadowing in
   let defer_local_types = e.defer_local_types in
+  let where_prefix = e.where_prefix in
+  let prefix = if shadowing then 0 else ctx.Context.level in
   e.shadowing <- shadowing;
   e.defer_local_types <- defer_local_types || defer_types;
+  e.where_prefix <- prefix;
   let scope = e.scope in
   let exports = e.exports in
   let pending = e.pending in
@@ -1679,8 +1685,10 @@ let local_block ~shadowing ~defer_types e ctx (list : Parse.declaration list)
       let before_retry inner =
         if Option.is_none !checked then (
           e.defer_local_types <- defer_local_types;
+          e.where_prefix <- where_prefix;
           checked := Some (continue inner);
-          e.defer_local_types <- true)
+          e.defer_local_types <- true;
+          e.where_prefix <- prefix)
       in
       let inner, _ =
         declarations_hiding ~before_retry e ctx list ignore_anonymous
@@ -1693,6 +1701,7 @@ let local_block ~shadowing ~defer_types e ctx (list : Parse.declaration list)
   | [] -> ());
   e.shadowing <- outer;
   e.defer_local_types <- defer_local_types;
+  e.where_prefix <- where_prefix;
   e.let_outer <- let_outer;
   let result =
     match checked with Some result -> result | None -> continue inner

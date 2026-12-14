@@ -3,5 +3,3 @@
 # <rule>, where the owner is the lane that tracks the fix. The parity gate
 # in feature_test.ml fails on any other wrong acceptance, and on a listed case
 # that agx no longer accepts: remove its entry with the fix.
-
-ch26_termination_checking/ex40_reject_helper_through_alias.agda: termination: agx relates a where helper's copies of as-pattern variables to the enclosing patterns, so it accepts a structurally decreasing split that Agda's call graph rejects (Markdown lane, 2026_12_14_agda_markdown).

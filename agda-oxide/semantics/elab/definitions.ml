@@ -19,6 +19,8 @@ let end_group e =
   if e.Session.pending = [] && e.nesting = 0 && e.group <> [] then (
     let group = e.group in
     e.group <- [];
+    let captures = e.termination_captures in
+    e.termination_captures <- [];
     (match group with
     | (first, _) :: (_ :: _ as rest) ->
         let marked id =
@@ -47,7 +49,7 @@ let end_group e =
     e.session.shown <- disclosed @ e.session.shown;
     Fun.protect
       ~finally:(fun () -> Session.conceal e)
-      (fun () -> Termination.check e group);
+      (fun () -> Termination.check ~captures e group);
     (* Agda's [checkProjectionLikeness_] examines only a completed
        singleton group. The kernel can then inspect its checked clauses. *)
     match group with
@@ -237,6 +239,26 @@ let auto_inline core owner tree =
       in
       linear 0 body && Bytes.contains seen '\000'
 
+let remember_captures e id (ctx : Session.ctx) =
+  if e.Session.where_prefix > 0 && e.where_prefix <= ctx.level then
+    let ctx = Context.truncate ctx e.where_prefix in
+    if List.exists not ctx.bound then (
+      Core.charge e.Session.core ctx.level;
+      let level = ref ctx.level in
+      let values =
+        List.rev_map2
+          (fun bound value ->
+            decr level;
+            match value with
+            | Core.VRigid (slot, []) when slot = !level -> None
+            | _ when bound -> None
+            | _ -> Some value)
+          ctx.bound ctx.env
+      in
+      if List.exists Option.is_some values then
+        e.termination_captures <-
+          (id, Iarray.of_list values) :: e.termination_captures)
+
 let install_function e id parameters tree =
   let tree = wrap parameters tree in
   Session.install e id tree;
@@ -380,6 +402,8 @@ let compile_clause_bodies ?(postpone = false) ~parameters ?(definitions = []) e
                 | None -> ());
                 Session.install e helper
                   (close_clause_tree ~parameters ~definitions tree);
+                if parameters = p.ctx.level then
+                  remember_captures e helper p.ctx;
                 e.group <- (helper, node.token) :: e.group;
                 (node, helper) :: helpers)
               else helpers
@@ -708,6 +732,8 @@ let rec define_function ?(trailing = Session.As_written) ?written_in
     let obligations = e.obligations
     and instances = e.instance_obligations
     and constructors = e.constructor_obligations
+    and captures = e.termination_captures
+    and where_prefix = e.where_prefix
     and sizes = !(e.size_constraints) in
     match Core.undo_on_error e.core compile with
     | tree -> finish tree
@@ -715,6 +741,8 @@ let rec define_function ?(trailing = Session.As_written) ?written_in
         e.obligations <- obligations;
         e.instance_obligations <- instances;
         e.constructor_obligations <- constructors;
+        e.termination_captures <- captures;
+        e.where_prefix <- where_prefix;
         e.size_constraints := sizes;
         e.clause_modules <- outer_modules;
         e.nesting <- e.nesting - 1;
@@ -1002,6 +1030,7 @@ let infer_definition ?(arguments = []) e ctx name token (clause : Parse.clause)
       let id = Session.add_function e ctx name (Session.quote e ctx type_) in
       register_definition e ctx token id;
       if e.compile_time > 0 then Session.Ids.replace e.session.erased id ();
+      if not e.shadowing then remember_captures e id ctx;
       install_function e id ctx.level (Core.Body term);
       Session.capture_let_value e id;
       if e.shadowing && name <> "_" then register_let e id;
@@ -1104,15 +1133,16 @@ let rec define_group ?(allow_named = true) ?(defer_metas = false)
          (function _, _, Patterns.Lhs_name _ -> true | _ -> false)
          mine
     || split_before_projection ()
-  then
+  then (
     let mine =
       if projected then Copatterns.mixed_branches e ctx mine else mine
     in
+    if not e.Session.shadowing then remember_captures e id ctx;
     define_function ?field_modules ~defer_metas
       ~trailing:
         (if e.Session.shadowing then Session.Let_binding else Session.As_written)
       e ctx id head
-      (Patterns.build_nodes ~allow_named e ctx name mine None)
+      (Patterns.build_nodes ~allow_named e ctx name mine None))
   else
     let mark = Core.meta_count e.core in
     let missing, boundaries, parts =

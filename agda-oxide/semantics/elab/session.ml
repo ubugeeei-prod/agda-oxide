@@ -701,6 +701,12 @@ type state = {
   (* Enclosing definitions while checking their copattern clauses. *)
   mutable active_copatterns : int list;
   mutable group : (int * int) list;
+  (* Defined slots in a lifted function's parameter prefix. These are
+     substitutions in Agda's clause telescope, so they supply no size-change
+     argument. Retain them only until this group is checked. *)
+  mutable termination_captures : (int * Core.value option Iarray.t) list;
+  (* The captured prefix of the current source where declarations. *)
+  mutable where_prefix : int;
   mutable coinductive_faces : (int * Record_boundary.t) list;
   mutable defined : string list;
   mutable declared : Spellings.t;

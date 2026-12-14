@@ -490,6 +490,8 @@ let rec check_source session ~load ~solve ~observe ~navigation ~root ~library
       Session.pending = [];
       Session.active_copatterns = [];
       Session.group = [];
+      termination_captures = [];
+      where_prefix = 0;
       Session.coinductive_faces = [];
       Session.defined = [];
       Session.declared = Session.Spellings.of_list [];

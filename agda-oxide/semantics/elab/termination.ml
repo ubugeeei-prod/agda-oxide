@@ -593,7 +593,7 @@ let ends_in_data e type_ =
 (* Check a group of mutually recursive functions. Each recursive call found in
    a case-tree leaf is compared with the caller's parameter patterns; the call
    graph is then closed and inspected by the size-change library. *)
-let check e group =
+let check ?(captures = []) e group =
   let core = e.Session.core in
   let functions =
     List.filter_map
@@ -879,6 +879,23 @@ let check e group =
         cell := Some known;
         known
   in
+  let captured_slot capture slot =
+    match capture with
+    | Some capture when slot < Iarray.length capture -> Iarray.get capture slot
+    | _ -> None
+  in
+  let structural_column caller =
+    let capture = List.assoc_opt caller captures in
+    let structural = structural_of caller in
+    fun column ->
+      Option.is_none (captured_slot capture column)
+      &&
+      match structural with
+      | Some structural ->
+          column < Array.length structural && structural.(column)
+      | None -> true
+  in
+  let opaque = Core.eval core [] (Core.Def Core.erased) in
   let graph = ref (Size_change.create ~cutoff ()) in
   (* The environment, its size, the types of the variables, and the
      variables usable for size decrease at the leaf whose calls are being
@@ -937,12 +954,16 @@ let check e group =
   and record_inside ~corner caller parameters size callee arguments =
     let arguments = Array.of_list arguments in
     let parameters = Array.of_list parameters in
-    let counts =
-      match structural_of caller with
-      | Some structural ->
-          fun column -> column < Array.length structural && structural.(column)
-      | None -> fun _ -> true
-    in
+    let counts = structural_column caller in
+    (match List.assoc_opt callee captures with
+    | None -> ()
+    | Some capture ->
+        for
+          row = 0 to min (Array.length arguments) (Iarray.length capture) - 1
+        do
+          if Option.is_some (Iarray.get capture row) then
+            arguments.(row) <- opaque
+        done);
     let rows = Array.length arguments + 1
     and columns = Array.length parameters + 1 in
     let base row column =
@@ -1161,7 +1182,6 @@ let check e group =
      [pred (suc n)] from contributing evidence about [n]. Forcing a
      coinductive value does not make it smaller, so the projections of a
      coinductive record are opaque too. *)
-  let opaque = Core.eval core [] (Core.Def Core.erased) in
   let canonical_projection id =
     match Session.Ids.find_opt e.session.fields id with
     | Some (record, field) -> (
@@ -2479,15 +2499,8 @@ let check e group =
             let parameters = patterns env size parameters in
             let usable =
               lazy
-                (let counts =
-                   match structural_of caller with
-                   | Some structural ->
-                       fun column ->
-                         column < Array.length structural && structural.(column)
-                   | None -> fun _ -> true
-                 in
-                 usable_variables ~after:(after caller) ~counts
-                   (Lazy.force parameters))
+                (usable_variables ~after:(after caller)
+                   ~counts:(structural_column caller) (Lazy.force parameters))
             in
             current := (env, size, types, usable);
             (* The newest definitions come first, so a definition used by
@@ -2639,6 +2652,43 @@ let check e group =
                         (size + count)))
           branches
   in
+  (* Keep the runtime prefix positions, but give each defined slot its
+     original value in the clause telescope. For example a captured [rest]
+     can be [z ∷ ys], whose fields are the remaining fresh parameters.
+     Its matrix row and column above are both unknown. *)
+  let start caller tree =
+    let remaining = Some (Core.global core caller).Core.type_value in
+    match List.assoc_opt caller captures with
+    | None -> walk ~remaining ~types:[] caller tree [] 0 [] []
+    | Some capture ->
+        let arity = Iarray.length capture in
+        let rec prefix ~remaining ~types tree env size parameters =
+          if size = arity then
+            let refined =
+              List.mapi
+                (fun index original ->
+                  Core.tick core;
+                  match Iarray.get capture (size - 1 - index) with
+                  | None -> original
+                  | Some value ->
+                      let term = Core.quote core size value in
+                      if Session.Ids.length e.session.higher_inductive = 0 then
+                        shape env term
+                      else forced_shape env term)
+                env
+            in
+            walk ~remaining ~types caller tree refined size parameters []
+          else
+            match tree with
+            | Core.Bind rest ->
+                let remaining, types = argument remaining types size in
+                prefix ~remaining ~types rest
+                  (Core.VRigid (size, []) :: env)
+                  (size + 1) (size :: parameters)
+            | _ -> raise (Core.Internal "termination capture prefix")
+        in
+        prefix ~remaining ~types:[] tree [] 0 []
+  in
   let failing = ref None in
   (try
      List.iter
@@ -2648,9 +2698,7 @@ let check e group =
            List.iter
              (fun (id, _, _, tree) ->
                if Hashtbl.find_opt component id = Some root && has_calls tree
-               then
-                 walk ~remaining:(Some (Core.global core id).Core.type_value)
-                   ~types:[] id tree [] 0 [] [])
+               then start id tree)
              functions;
            match Size_change.check !graph with
            | None -> Hashtbl.replace confirmed root ()

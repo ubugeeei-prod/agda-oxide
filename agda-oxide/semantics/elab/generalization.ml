@@ -99,6 +99,7 @@ let in_source e (variable : Session.generalizable) run =
   e.auxiliaries <- origin.auxiliaries;
   e.pending <- origin.pending;
   e.group <- origin.group;
+  e.termination_captures <- origin.termination_captures;
   e.coinductive_faces <- origin.coinductive_faces;
   e.deferred <- origin.deferred;
   e.instance_obligations <- origin.instance_obligations;

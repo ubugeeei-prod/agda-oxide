@@ -37,4 +37,4 @@ ex36_closed_argument_repeats	reject	rejected	ch26_termination_checking/ex36_clos
 ex37_closed_subterm_decreases	accept	accepted
 ex38_increase_then_decrease	accept	accepted
 ex39_eta_expanded_clause	accept	accepted
-ex40_reject_helper_through_alias	reject	accepted
+ex40_reject_helper_through_alias	reject	rejected	ch26_termination_checking/ex40_reject_helper_through_alias.agda:19:1: typing: termination checking failed for split: a recursive call does not decrease any argument

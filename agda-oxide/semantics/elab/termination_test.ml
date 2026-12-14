@@ -64,6 +64,28 @@ peek {n} _ = n
       accepts ~bare:true ~options (implicit "g n");
       rejects ~bare:true ~options (implicit "g (suc n)")
         "termination checking failed for g");
+  it "should compare a where helper over the variables of its enclosing pattern"
+    (fun () ->
+      let source pattern argument =
+        Printf.sprintf
+          {|
+f : ℕ → ℕ
+f zero = zero
+f (suc zero) = zero
+f (suc (%s)) = g true
+  where
+  g : Bool → ℕ
+  g false = zero
+  g true = f (%s)
+|}
+          pattern argument
+      in
+      accepts (source "whole@(suc n)" "n");
+      accepts (source "n" "n");
+      rejects (source "whole@(suc n)" "whole") "termination checking failed";
+      rejects (source "suc n" "suc n") "termination checking failed";
+      accepts ~options:"{-# OPTIONS --termination-depth=2 #-}\n"
+        (source "whole@(suc n)" "whole"));
   it "should preserve a guard through ordinary mutually recursive paths"
     (fun () ->
       let options = "{-# OPTIONS --safe --cubical --guardedness #-}\n" in
