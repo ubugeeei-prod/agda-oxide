@@ -11,6 +11,12 @@ documentation. `playground/` holds the playground page with its TypeScript
 sources in `src/`, its examples, its Wasm worker `agx_worker.ml` with the Dune
 rules that build it, and its browser tests. `public/` holds the static assets,
 including the worker's JavaScript adapter.
+
+The documentation's Agda code blocks, marked `class="language-agda"`, are
+colored at build time like the playground: `docs/code_blocks.ts` loads the
+same Wasm language server into the build, asks it for each block's semantic
+tokens, and renders them as spans with the playground's palette, so the build
+needs the Wasm worker first.
 [Landing page record](../../.x/decisions/0531_landing_page.md) ·
 [Design handoff record](../../.x/decisions/0537_site_design_handoff.md)
 

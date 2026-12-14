@@ -3,6 +3,7 @@ import { cpSync, mkdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { defineConfig } from "vite-plus";
+import { colorAgdaBlocks } from "./docs/code_blocks";
 
 const generated = new URL("../../_build/default/apps/website/playground/", import.meta.url);
 const opam =
@@ -88,7 +89,11 @@ export default defineConfig({
       transformIndexHtml: {
         order: "pre",
         handler(html) {
-          return renderProgress(html);
+          // Agda code blocks are colored by the checker the playground runs.
+          return colorAgdaBlocks(
+            renderProgress(html),
+            fileURLToPath(new URL("agx_worker.bc.wasm.js", generated)),
+          );
         },
       },
     },

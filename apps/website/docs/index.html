@@ -74,7 +74,7 @@
             Open the <a href="../playground/">playground</a> and replace the editor contents with
             this module. The checker runs in your browser.
           </p>
-          <pre><code>module Example where
+          <pre><code class="language-agda">module Example where
 
 identity : {A : Set} → A → A
 identity value = value</code></pre>
@@ -124,7 +124,7 @@ nix run .#x -- check</code></pre>
             Save this function as <code>cases.agda</code>. It returns 7 at zero and squares the
             predecessor of a positive input.
           </p>
-          <pre><code>module cases where
+          <pre><code class="language-agda">module cases where
 import Agda.Builtin.Nat as N
 
 main : N.Nat → N.Nat

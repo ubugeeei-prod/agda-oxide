@@ -186,3 +186,15 @@ test("publishes a large image and canonical sharing links on every page", async 
   expect(preview.ok()).toBe(true);
   expect(preview.headers()["content-type"]).toContain("image/jpeg");
 });
+
+test("colors the documentation's Agda code like the playground", async ({ page }) => {
+  await page.goto(documentation);
+  const first = page.locator("pre code.language-agda").first();
+  await expect(first.locator(".tok-keyword").first()).toHaveCSS("color", "rgb(154, 71, 0)");
+  await expect(first.locator(".tok-function").first()).toHaveText("identity");
+  await expect(first.locator(".tok-function").first()).toHaveCSS("color", "rgb(24, 89, 173)");
+  await expect(first.locator(".tok-sort")).toHaveCSS("color", "rgb(27, 63, 134)");
+  const cases = page.locator("pre code.language-agda").nth(1);
+  await expect(cases.locator(".tok-enumMember").first()).toHaveCSS("color", "rgb(26, 107, 49)");
+  await expect(cases.locator(".tok-number")).toHaveText("7");
+});
