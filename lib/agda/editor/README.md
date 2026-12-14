@@ -1,0 +1,51 @@
+# Editor
+
+`ag2o-editor` is the pure core of a code editor for the browser: the text of
+a document, its line index, and the edits applied to it. The host page owns
+input, rendering and the language server; it calls the core compiled by
+`ag2o build --target js` (and later Wasm GC).
+[Decision 1362](../../../.x/decisions/1362_agda_code_editor.md) records the
+design, the sources it follows, and the measurements that chose it.
+
+| Module | Contents |
+| --- | --- |
+| `editor.list_facts` | Facts about `take`, `drop`, lengths and the order of naturals |
+| `editor.units` | UTF-16 code units of a string, line breaks, measuring a string once, and searching its break offsets |
+| `editor.rope` | The text: a persistent height-balanced tree of pieces of host strings, with its line index |
+
+## The text
+
+A document is a `Rope`: an AVL tree whose leaves are pieces of host strings,
+as in a piece table, and whose nodes cache their length in UTF-16 code units
+and their number of line breaks. Concatenation is the join of Blelloch,
+Ferizovic and Sun without a middle key; `split` and `replace` are built from
+it. A piece never copies text: safe Agda can make strings but cannot relate
+the characters of a new string to old ones, so every byte the editor shows is
+a slice of a string the host supplied, which the host reads back with
+`String.prototype.slice`.
+
+The host passes a file as chunks of at most 1024 code units and 64 lines,
+cut at line ends and never inside a surrogate pair. Each chunk is measured
+once (its length and the offsets of its breaks); later operations only
+compare offsets.
+
+## Theorems
+
+`flatten` is the list of code units a rope stands for, and `Valid` says that
+every cache agrees with the children and every piece lies within its
+measured string.
+
+| Name | Statement |
+| --- | --- |
+| `size-correct`, `breaks-correct` | The caches are the length and the number of breaks of the text |
+| `concat-keeps` | `l ⊕ r` is valid and stands for `flatten l ++ flatten r` |
+| `split-splits` | `split i r` gives `take i` and `drop i` of the text, both valid |
+| `replace-keeps` | `replace i n ins r` gives `take i t ++ flatten ins ++ drop n (drop i t)` and the removed `take n (drop i t)` |
+| `of-string-keeps`, `of-strings-keeps` | A rope built from host strings stands for their code units |
+| `line-start-correct` | `line-start j r` is the offset just after the j-th break |
+| `line-of-correct` | `line-of i r` is the number of breaks before offset i |
+| `measure-correct` | Measuring a string gives the length and break offsets of its code units |
+| `count-range-correct`, `nth-end-correct` | Searching the break offsets of a string agrees with counting its units |
+
+Balance is not proved: heights only steer the cost of operations, never
+their results. The measurements record the heights reached.

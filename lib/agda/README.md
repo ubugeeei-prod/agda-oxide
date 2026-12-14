@@ -16,6 +16,7 @@ layout and the checks.
 | [`styles`](styles/README.md) | `ag2o-styles` | `ag2o-prelude` | Typed atomic styles after StyleX, merging and static extraction |
 | [`validation`](validation/README.md) | `ag2o-validation` | `ag2o-prelude` | Applicative validation that accumulates errors, with its laws |
 | [`router`](router/README.md) | `ag2o-router` | `ag2o-prelude` | File-system routes with typed parameters and an unambiguous resolver |
+| [`editor`](editor/README.md) | `ag2o-editor` | `ag2o-prelude` | A code editor core: a piece rope with a line index, edits, selections and undo |
 | [`webidl`](webidl/README.md) | `ag2o-webidl` | | WebIDL subset parser and binding generator, run by the JavaScript backend |
 
 ### Foreign libraries

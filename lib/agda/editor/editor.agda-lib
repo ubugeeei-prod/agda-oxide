@@ -1,0 +1,4 @@
+name: ag2o-editor
+include: .
+depend: ag2o-prelude
+flags: --safe --without-K
