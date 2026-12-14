@@ -1,5 +1,7 @@
 # Allocation and timing measurements
 
+[Shared signatures](history/2026_12_14_shared_signature/README.md) check agda-prelude’s Text.Parse. Allocations increased by 0.013% on the control.
+
 [Advancing parameters](history/2026_12_14_advancing/README.md) let a fold increment its arguments. The fixed control costs 184 more bytes per preparation.
 
 [Glue field captures](history/2026_12_14_face_slots/README.md) reduce CPU time by 2.34% and allocation by 4.70 GB through eight Woset retries. Median CPU time rose 0.54% on six completed roots.

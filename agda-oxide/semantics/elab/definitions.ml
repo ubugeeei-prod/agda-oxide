@@ -12,21 +12,32 @@ let function_of e name =
         Some id
     | _ -> None
 
-(* Termination sees through abstract and opaque blocks. A standalone
-   NON_TERMINATING function stays sealed, so it has no tree to traverse.
-   Reject larger groups until their entire unfolding policy is known. *)
+(* Termination sees through abstract and opaque blocks. Definitions
+   from a NON_TERMINATING signature stay sealed. Reject mixed groups
+   before disclosing any tree, including generated local helpers. *)
 let end_group e =
   if e.Session.pending = [] && e.nesting = 0 && e.group <> [] then (
     let group = e.group in
     e.group <- [];
+    (match group with
+    | (first, _) :: (_ :: _ as rest) ->
+        let marked id =
+          match Session.Ids.find_opt e.session.seals id with
+          | Some { Session.owner = Session.Non_terminating; _ } -> true
+          | _ -> false
+        in
+        let sealed = marked first in
+        List.iter
+          (fun (id, token) ->
+            if marked id <> sealed then
+              Session.unsupported e token "NON_TERMINATING in a mutual group")
+          rest
+    | _ -> ());
     let disclosed =
       List.filter_map
-        (fun (id, token) ->
+        (fun (id, _) ->
           match Session.Ids.find_opt e.session.seals id with
-          | Some { Session.owner = Session.Non_terminating; _ } ->
-              if List.compare_length_with group 1 <> 0 then
-                Session.unsupported e token "NON_TERMINATING in a mutual group";
-              None
+          | Some { Session.owner = Session.Non_terminating; _ } -> None
           | Some seal when (Core.global e.core id).Core.sealed ->
               Session.disclose e id seal;
               Some id

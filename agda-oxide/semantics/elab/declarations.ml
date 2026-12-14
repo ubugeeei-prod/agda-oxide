@@ -472,24 +472,29 @@ let rec declarations_hiding ?(keyword = false) ?(postulate_mode = `Ordinary)
         (match clauses with (token, _, _) :: _ -> step token | [] -> ());
         loop rest on_anonymous
     | { decl = Parse.Pragma; token }
-      :: ({ decl = Parse.Signature { names = [ name ]; _ }; _ } as signature)
+      :: ({ decl = Parse.Signature { names; _ }; _ } as signature)
       :: ({ decl = Parse.Clause clause; _ } :: _ as rest)
       when prefix = [ "NON_TERMINATING" ]
            && Pragmas.non_terminating_signature e
-           && String.equal (Session.text e name)
-                (Session.text e clause.lhs.first) ->
-        (* Seal before checking the clauses. Installation will retain the
-           checked tree for code generation without exposing it to conversion. *)
+           && List.exists
+                (fun name ->
+                  String.equal (Session.text e name)
+                    (Session.text e clause.lhs.first))
+                names ->
+        (* Seal the whole signature before any clause can expose the body
+           of a sibling to conversion. Pending names are in reverse order. *)
         declare_one ~postulate_mode e !ctx signature;
-        (match e.pending with
-        | [ (id, declared) ] when declared = name ->
+        if List.rev_map snd e.pending <> names then
+          Session.unsupported e token "NON_TERMINATING in a mutual group";
+        List.iter
+          (fun (id, _) ->
             Session.withhold e id
               {
                 Session.owner = Session.Non_terminating;
                 Session.withheld = None;
                 Session.eta = false;
-              }
-        | _ -> Session.unsupported e token "NON_TERMINATING in a mutual group");
+              })
+          e.pending;
         step signature.token;
         loop rest on_anonymous
     | ({ decl = Parse.Syntax _; _ } as declaration) :: rest

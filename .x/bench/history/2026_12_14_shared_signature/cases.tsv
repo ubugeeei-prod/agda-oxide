@@ -1,0 +1,53 @@
+file	agda	before	reference	cached	native	projection	diagnostic
+Mutual.agda	0	1	0	0	0	0	-
+Triple.agda	0	1	0	0	0	0	-
+Params.agda	0	1	0	0	0	0	-
+Indep.agda	0	1	0	0	0	0	-
+First.agda	42	1	1	1	1	1	First.agda:10:7: typing: f 0 ≡ f 0 !=< f 0 ≡ 0
+Second.agda	42	1	1	1	1	1	Second.agda:10:7: typing: g 0 ≡ g 0 !=< g 0 ≡ 0
+Cross.agda	42	1	1	1	1	1	Cross.agda:10:7: typing: f 0 ≡ f 0 !=< f 0 ≡ g 0
+Shadow.agda	42	1	1	1	1	1	Shadow.agda:12:9: typing: g 0 ≡ g 0 !=< g 0 ≡ 0
+Apart.agda	0	1	0	0	0	0	-
+Unmarked.agda	42	1	1	1	1	1	Unmarked.agda:6:1: typing: termination checking failed for f: a recursive call does not decrease any argument
+Plain.agda	0	0	0	0	0	0	-
+Later.agda	42	1	1	1	1	1	Later.agda:10:1: typing: termination checking failed for loop: a recursive call does not decrease any argument
+Hole.agda	42	1	1	1	1	1	Hole.agda:8:7: typing: unsolved metavariable: this implicit argument cannot be inferred
+Ill.agda	42	1	1	1	1	1	Ill.agda:8:7: typing: Bool !=< Nat
+BadCoverage.agda	42	1	1	1	1	1	BadCoverage.agda:8:1: typing: incomplete pattern matching: no clause covers (suc n)
+Missing.agda	42	1	1	1	1	1	Missing.agda:6:3: typing: missing definition of g
+Uncalled.agda	42	1	1	1	1	1	Uncalled.agda:6:3: typing: missing definition of g
+Helper.agda	0	1	1	1	1	1	Helper.agda:11:5: typing: unsupported: NON_TERMINATING in a mutual group
+Third.agda	0	1	1	1	1	1	Third.agda:5:1: typing: unsupported: pragma NON_TERMINATING
+Separate.agda	0	1	1	1	1	1	Separate.agda:5:1: typing: unsupported: pragma NON_TERMINATING
+Intrude.agda	0	1	1	1	1	1	Intrude.agda:9:1: typing: unsupported: NON_TERMINATING in a mutual group
+OtherFirst.agda	0	1	0	0	0	0	-
+Inner.agda	42	1	1	1	1	1	Inner.agda:10:7: typing: g 0 ≡ g 0 !=< g 0 ≡ f 0
+Safe.agda	42	1	1	1	1	1	Safe.agda:6:1: typing: [SafeFlagNonTerminating] Cannot use NON_TERMINATING pragma with safe flag.
+Self.agda	0	1	0	0	0	0	-
+MutualExplicit.agda	0	1	1	1	1	1	MutualExplicit.agda:6:3: typing: unsupported: pragma NON_TERMINATING
+MarkedBlock.agda	0	1	1	1	1	1	MarkedBlock.agda:5:1: typing: unsupported: pragma NON_TERMINATING
+Adjacent.agda	42	1	1	1	1	1	Adjacent.agda:5:1: typing: unsupported: pragma NON_TERMINATING
+AdjacentUse.agda	42	1	1	1	1	1	AdjacentUse.agda:5:1: typing: unsupported: pragma NON_TERMINATING
+Follow.agda	0	1	0	0	0	0	-
+EarlyHelper.agda	0	1	1	1	1	1	EarlyHelper.agda:10:5: typing: unsupported: NON_TERMINATING in a mutual group
+NonRec.agda	0	1	0	0	0	0	-
+ForeignName.agda	42	1	1	1	1	1	ForeignName.agda:5:1: typing: unsupported: pragma NON_TERMINATING
+Unknown.agda	42	1	1	1	1	1	Unknown.agda:7:7: typing: not in scope: notDefined
+Unused.agda	0	1	0	0	0	0	Unused.agda:9:1: warning: [UnreachableClauses] Unreachable clause
+HoleType.agda	42	1	1	1	1	1	HoleType.agda:6:13: typing: unsolved metavariable: this implicit argument cannot be inferred
+BadHelper.agda	42	1	1	1	1	1	BadHelper.agda:10:11: typing: Bool !=< Nat
+InPrivate.agda	0	1	0	0	0	0	-
+ExtraPragma.agda	0	1	1	1	1	1	ExtraPragma.agda:5:1: typing: unsupported: pragma NON_TERMINATING
+Diagnostic.agda	42	1	1	1	1	1	Diagnostic.agda:8:7: typing: Bool !=< Nat
+Transparent.agda	42	1	1	1	1	1	Transparent.agda:10:1: typing: termination checking failed for h: a recursive call does not decrease any argument
+Lone.agda	0	0	0	0	0	0	-
+SingleHelper.agda	0	1	1	1	1	1	SingleHelper.agda:10:5: typing: unsupported: NON_TERMINATING in a mutual group
+SingleIllegal.agda	42	1	1	1	1	1	SingleIllegal.agda:7:7: typing: unsolved metavariable: this implicit argument cannot be inferred
+Terminating.agda	0	1	1	1	1	1	Terminating.agda:5:1: typing: unsupported: pragma TERMINATING
+ThreeOrder.agda	0	1	0	0	0	0	-
+OrderedProof.agda	42	1	1	1	1	1	OrderedProof.agda:10:7: typing: g 0 ≡ g 0 !=< g 0 ≡ 0
+BadMissing.agda	42	1	1	1	1	1	BadMissing.agda:6:1: typing: missing definition of f
+Duplicate.agda	42	1	1	1	1	1	Duplicate.agda:6:3: typing: duplicate definition of f
+BadQuestion.agda	42	1	1	1	1	1	BadQuestion.agda:8:7: typing: unsolved goal
+Import.agda	42	1	1	1	1	1	Import.agda:6:7: typing: g 0 ≡ g 0 !=< g 0 ≡ 0
+test.agda	0	1	0	0	0	0	-

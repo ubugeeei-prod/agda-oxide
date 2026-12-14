@@ -130,6 +130,24 @@ main b = flip b
       in
       equal_string ~expected:"true\n" (run "false");
       equal_string ~expected:"false\n" (run "true"));
+  it "should execute both checked bodies from a marked signature" (fun () ->
+      let input =
+        {|module test where
+open import Agda.Builtin.Bool
+{-# NON_TERMINATING #-}
+first second : Bool → Bool
+first b = b
+second true = false
+second false = first true
+main : Bool → Bool
+main b = second b
+|}
+      in
+      let run arg =
+        (run_with_exit ~input 0 [ "run"; "--arg"; arg; "-" ]).stdout
+      in
+      equal_string ~expected:"true\n" (run "false");
+      equal_string ~expected:"false\n" (run "true"));
   it "should withhold scalar output when Boolean constructors can rewrite"
     (fun () ->
       let header =

@@ -877,7 +877,7 @@ identity-check = refl
         "!=<";
       let modules = [ ("Held", "module Held where\n" ^ prelude ^ marked) ] in
       rejects ~modules ("open import Held using (held)\n" ^ proof) "!=<");
-  it "should confine NON_TERMINATING to a single checked definition" (fun () ->
+  it "should confine NON_TERMINATING to the marked signature" (fun () ->
       let mark = "{-# NON_TERMINATING #-}\n" in
       let loop = "spin : ℕ → ℕ\nspin n = spin n\n" in
       accepts (mark ^ loop);
@@ -891,15 +891,48 @@ identity-check = refl
         "incomplete pattern matching";
       rejects (mark ^ "held : ℕ → ℕ\nheld n = _\n") "unsolved";
       rejects
-        (mark ^ "f g : ℕ → ℕ\nf n = g n\ng n = f n\n")
-        "unsupported: pragma NON_TERMINATING";
-      rejects
         (mark
        ^ "held : ℕ → ℕ\nheld n = aux\n  where\n    aux : ℕ\n    aux = n\n")
         "NON_TERMINATING in a mutual group";
       rejects
         (mark ^ "data Bad : Set where\n")
         "unsupported: pragma NON_TERMINATING");
+  it "should seal all names on a NON_TERMINATING signature together" (fun () ->
+      let mark = "{-# NON_TERMINATING #-}\n" in
+      let signature = "f g : ℕ → ℕ\n" in
+      let loop = signature ^ "f n = g n\ng n = f n\n" in
+      let marked = mark ^ signature in
+      accepts (mark ^ loop);
+      accepts (marked ^ "g n = f n\nf n = g n\n");
+      rejects loop "termination checking failed";
+      rejects ~options:"{-# OPTIONS --safe #-}\n" (mark ^ loop)
+        "[SafeFlagNonTerminating]";
+      rejects (marked ^ "f n = g n\n") "missing definition of g";
+      rejects (marked ^ "f n = g n\ng n = true\n") "Bool !=< Nat";
+      rejects
+        (marked ^ "f n = g n\ng zero = zero\n")
+        "incomplete pattern matching";
+      rejects (marked ^ "f n = g n\ng n = _\n") "unsolved";
+      rejects
+        (mark ^ loop ^ "later : ℕ → ℕ\nlater n = later n\n")
+        "termination checking failed for later";
+      rejects
+        (marked ^ "f n = g n\ng n = aux\n  where\n    aux : ℕ\n    aux = n\n")
+        "NON_TERMINATING in a mutual group";
+      rejects
+        ("mutual\n  " ^ mark ^ "  f g : ℕ → ℕ\n  f n = g n\n  g n = f n\n")
+        "unsupported: pragma NON_TERMINATING";
+      let held = signature ^ "f n = zero\ng n = zero\n" in
+      let proof name = "bad : " ^ name ^ " 0 ≡ 0\nbad = refl\n" in
+      accepts (held ^ proof "g");
+      accepts (mark ^ held ^ "same : g 0 ≡ g 0\nsame = refl\n");
+      rejects (mark ^ held ^ proof "f") "!=<";
+      rejects (mark ^ held ^ proof "g") "!=<";
+      rejects (mark ^ held ^ "bad : f 0 ≡ g 0\nbad = refl\n") "!=<";
+      let modules =
+        [ ("Held", "module Held where\n" ^ prelude ^ mark ^ held) ]
+      in
+      rejects ~modules ("open import Held using (g)\n" ^ proof "g") "!=<");
   it
     "should use projection eligibility from the defining module during lossy \
      comparison" (fun () ->
