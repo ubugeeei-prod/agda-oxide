@@ -133,6 +133,48 @@ takes linear work even for 512 competing bodies.
 See the [Woset batch experiment](../../../../.x/bench/history/2026_12_14_eval_jit_batch/README.md)
 for counter intervals, calibration and the limits of prediction.
 
+## Decide when to compile during evaluation
+
+Use [Demand](demand.mli) when the number of future entries is unknown.
+It observes the guarded plan interpreter. A price describes a complete
+body's width, saving per successful entry and marginal setup in the same
+units as the common fee. Keep the slot order fixed from plan installation
+to publication. Skip missing prices with `None`. Only use this policy
+when a miss does the same work in both tiers.
+
+1. Create one tracker per worker and candidate batch with `Demand.create`.
+   Choose the first window, the maximum window, the operation budget and
+   the common fee. Keep the mapping from dense slots to plans outside it.
+2. After a successful guard call `Demand.record` once, including for
+   unpriced slots. Count actual entries only. Exclude probes, comparisons
+   and replays. A false result needs no other work.
+3. On true, call `Demand.decide` before the next observation. Pass an
+   upper bound on further entries. The Woset driver uses remaining fuel
+   minus the triggering tick because every entry consumes at least one.
+4. On `Continue`, keep interpreting. On `Stop` detach the observer.
+   On `Compile indices`, detach it and generate one compact batch in the
+   given order. Finish the triggering activation using its original plan.
+   Publish only complete code behind the existing guards on later entries.
+   Retain the interpreter on failure. A new evaluator or a different batch
+   needs a fresh tracker.
+
+At each decision the first and second halves of the observed prefix
+have the same width `w`. The forecast for a slot with counts `a` and
+`b` is `min(a, b)` over the next `w` entries. If fewer than `w` entries
+remain possible, multiply by `remaining / w` and round down. Use the
+result once in `Admission.estimate`. The forecast is a heuristic. A
+workload may end or change immediately. Guards carry all semantic
+obligations independently of the forecast.
+
+After deferral, merge the two halves and clear the newer counters for
+a window twice as large. The tracker uses two fixed counter arrays,
+O(n) retained space for n slots and O(1) work with zero heap allocation
+per hit. Starting at width `s` and stopping at `L` permits at most
+`1 + floor(log₂(L / s))` decisions. Each costs one linear pass plus
+whole-body selection. After a terminal decision no monitoring is needed.
+See [the Woset replay](../../../../.x/bench/history/2026_12_14_eval_jit_demand/README.md)
+for measured costs and predictions compared with future visits.
+
 ## Share code across active sites
 
 For a standalone batch, pass an immutable array of 1 to 512 plans to

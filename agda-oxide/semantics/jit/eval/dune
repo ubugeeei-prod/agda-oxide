@@ -1,7 +1,15 @@
 (library
  (name eval_jit)
  (public_name agx-semantics.eval_jit)
- (modules eval_jit rules admission score schedule rigid_maximum rigid_level)
+ (modules
+  eval_jit
+  rules
+  admission
+  demand
+  score
+  schedule
+  rigid_maximum
+  rigid_level)
  (private_modules score schedule)
  (libraries agx-semantics.eval agx-semantics.term)
  (ocamlopt_flags
@@ -24,6 +32,11 @@
 (test
  (name admission_test)
  (modules admission_test)
+ (libraries agx-semantics.eval_jit agx-test))
+
+(test
+ (name demand_test)
+ (modules demand_test)
  (libraries agx-semantics.eval_jit agx-test))
 
 (test
@@ -65,6 +78,7 @@
   eval_jit.agda
   rules.agda
   admission.agda
+  demand.agda
   score.agda
   schedule.agda
   rigid_maximum.agda
