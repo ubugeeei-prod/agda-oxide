@@ -115,33 +115,38 @@ export const exampleLabels: Readonly<Record<string, Label>> = {
     description: "64-bit machine words and the naturals they encode.",
   },
   sorting: {
-    title: "Insertion sort",
-    description: "Sorting proved to return an ordered permutation of its input.",
+    title: "Sorting algorithms",
+    description:
+      "Insertion sort, merge sort and quicksort, each proved to return the unique sorted permutation of its input.",
   },
   binary_search: {
     title: "Binary search",
-    description: "Halving search on a sorted array, proved sound and complete.",
+    description:
+      "Exact search and the insertion point on a sorted array, with complete specifications.",
   },
   divide_and_conquer: {
-    title: "Exponentiation by squaring",
-    description: "A divide-and-conquer power function equal to repeated multiplication.",
+    title: "Divide and conquer",
+    description:
+      "Exponentiation by squaring and even–odd polynomial evaluation, each equal to its naive specification.",
   },
   dynamic_programming: {
     title: "Dynamic programming",
-    description: "Bottom-up tables for Fibonacci and binomial numbers, equal to their recurrences.",
+    description:
+      "Fibonacci, Pascal's triangle and longest common subsequence, each table proved equal to its recurrence.",
   },
   longest_increasing_subsequence: {
     title: "Longest increasing subsequence",
     description:
-      "A dynamic program over suffixes, proved to return a strictly increasing subsequence.",
+      "A quadratic dynamic program, proved to return an increasing subsequence of optimal length.",
   },
   greedy: {
-    title: "Greedy change-making",
-    description: "The largest coin first, proved feasible and optimal for the coins 1, 2 and 5.",
+    title: "Greedy algorithms",
+    description:
+      "Change-making for coins 1, 2 and 5 and interval scheduling, each proved feasible and optimal.",
   },
   backtracking: {
-    title: "Backtracking subset sum",
-    description: "A search that tries each element and backtracks, proved sound and complete.",
+    title: "Backtracking search",
+    description: "Subset sum and the n-queens puzzle, each search proved sound and complete.",
   },
   mathematical_induction: {
     title: "Mathematical induction",

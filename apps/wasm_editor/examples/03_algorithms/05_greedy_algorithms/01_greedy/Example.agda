@@ -4,10 +4,22 @@ open import Agda.Builtin.Nat using (Nat; zero; suc; _+_)
 open import Agda.Builtin.List using (List; []; _∷_)
 open import Agda.Builtin.Equality using (_≡_; refl)
 
--- Greedy change-making: always take the largest coin that fits. For the
--- coin system {1, 2, 5} this is proved feasible (the coins add up to the
--- amount) and optimal (no list of coins with the same total is shorter).
--- The proof covers this coin system only; greedy fails for others.
+-- Greedy algorithms commit to the locally best choice and never revisit
+-- it. They are correct only when the problem has the right structure, so
+-- each needs its own proof.
+--
+--   1. Change-making: always take the largest coin that fits. For the coin
+--      system {1, 2, 5} this is proved feasible (the coins add up to the
+--      amount) and optimal (no list of coins with the same total is
+--      shorter). The proof covers this coin system only; greedy fails for
+--      others, as the end of part 1 shows.
+--   2. Interval scheduling: from intervals sorted by finishing time, keep
+--      each one that starts after the last kept one finishes. The result is
+--      proved compatible, and no compatible selection is larger, by the
+--      classic exchange argument.
+
+------------------------------------------------------------------------
+-- Part 1. Change-making
 
 data _≤_ : Nat → Nat → Set where
   z≤n : ∀ {n} → zero ≤ n
@@ -107,3 +119,112 @@ not-optimal = refl
 
 example : change 18 ≡ five ∷ five ∷ five ∷ two ∷ one ∷ []
 example = refl
+
+------------------------------------------------------------------------
+-- Part 2. Interval scheduling
+
+data ⊥ : Set where
+
+¬_ : Set → Set
+¬ A = A → ⊥
+
+data Dec (A : Set) : Set where
+  yes : A → Dec A
+  no  : ¬ A → Dec A
+
+_≤?_ : ∀ m n → Dec (m ≤ n)
+zero  ≤? n     = yes z≤n
+suc m ≤? zero  = no (λ ())
+suc m ≤? suc n with m ≤? n
+... | yes p = yes (s≤s p)
+... | no ¬p = no (λ { (s≤s p) → ¬p p })
+
+-- An interval occupies [start, finish).
+record Interval : Set where
+  constructor [_,_⟩
+  field
+    start finish : Nat
+open Interval using (start; finish)
+
+data All (P : Interval → Set) : List Interval → Set where
+  []  : All P []
+  _∷_ : ∀ {i is} → P i → All P is → All P (i ∷ is)
+
+-- The input is sorted by finishing time.
+data ByFinish : List Interval → Set where
+  []  : ByFinish []
+  _∷_ : ∀ {i is} → All (λ j → finish i ≤ finish j) is → ByFinish is → ByFinish (i ∷ is)
+
+-- A selection keeps some of the intervals, in order.
+infix 4 _⊑_
+data _⊑_ : List Interval → List Interval → Set where
+  done : ∀ {is} → [] ⊑ is
+  skip : ∀ {js is i} → js ⊑ is → js ⊑ i ∷ is
+  keep : ∀ {js is i} → js ⊑ is → i ∷ js ⊑ i ∷ is
+
+-- Compatible from b: each interval starts after the previous one, or the
+-- time b, has finished.
+data Compatible (b : Nat) : List Interval → Set where
+  []  : Compatible b []
+  _∷_ : ∀ {i is} → b ≤ start i → Compatible (finish i) is → Compatible b (i ∷ is)
+
+intervals : List Interval → Nat
+intervals []       = 0
+intervals (_ ∷ is) = suc (intervals is)
+
+-- Keep each interval that starts no earlier than the last kept one ends.
+schedule : Nat → List Interval → List Interval
+schedule b []       = []
+schedule b (i ∷ is) with b ≤? start i
+... | yes _ = i ∷ schedule (finish i) is
+... | no  _ = schedule b is
+
+-- Feasibility: the schedule is a compatible selection of the input.
+schedule-selects : ∀ b is → schedule b is ⊑ is
+schedule-selects b []       = done
+schedule-selects b (i ∷ is) with b ≤? start i
+... | yes _ = keep (schedule-selects (finish i) is)
+... | no  _ = skip (schedule-selects b is)
+
+schedule-compatible : ∀ b is → Compatible b (schedule b is)
+schedule-compatible b []       = []
+schedule-compatible b (i ∷ is) with b ≤? start i
+... | yes p = p ∷ schedule-compatible (finish i) is
+... | no  _ = schedule-compatible b is
+
+-- An earlier bound admits everything a later one does.
+earlier : ∀ {b b′ is} → b ≤ b′ → Compatible b′ is → Compatible b is
+earlier p []       = []
+earlier p (q ∷ cs) = ≤-trans p q ∷ cs
+
+-- The first interval of a selection is one of the input's.
+first : ∀ {P j js is} → j ∷ js ⊑ is → All P is → P j
+first (skip s) (_ ∷ ps) = first s ps
+first (keep s) (p ∷ _)  = p
+
+drop-first : ∀ {j js is} → j ∷ js ⊑ is → js ⊑ is
+drop-first (skip s) = skip (drop-first s)
+drop-first (keep s) = skip s
+
+-- Optimality, by the exchange argument: an optimal selection that skips
+-- the greedy choice i can trade its first interval j for i, because i
+-- finishes no later than j. So some optimal selection starts with i.
+schedule-optimal : ∀ b is js → ByFinish is → js ⊑ is → Compatible b js →
+                   intervals js ≤ intervals (schedule b is)
+schedule-optimal b is       []       _          _        _ = z≤n
+schedule-optimal b (i ∷ is) (j ∷ js) (le ∷ srt) sel      (p ∷ cs) with b ≤? start i
+schedule-optimal b (i ∷ is) (j ∷ js) (le ∷ srt) (skip s) (p ∷ cs) | yes _ =
+  s≤s (schedule-optimal (finish i) is js srt (drop-first s) (earlier (first s le) cs))
+schedule-optimal b (i ∷ is) (i ∷ js) (le ∷ srt) (keep s) (p ∷ cs) | yes _ =
+  s≤s (schedule-optimal (finish i) is js srt s cs)
+schedule-optimal b (i ∷ is) (j ∷ js) (le ∷ srt) (skip s) (p ∷ cs) | no _ =
+  schedule-optimal b is (j ∷ js) srt s (p ∷ cs)
+schedule-optimal b (i ∷ is) (i ∷ js) (le ∷ srt) (keep s) (p ∷ cs) | no ¬p with ¬p p
+... | ()
+
+-- Lectures sorted by finishing time; three of them fit in one room.
+lectures : List Interval
+lectures = [ 1 , 4 ⟩ ∷ [ 3 , 5 ⟩ ∷ [ 0 , 6 ⟩ ∷ [ 5 , 7 ⟩ ∷ [ 3 , 9 ⟩ ∷ [ 6 , 10 ⟩ ∷ [ 8 , 11 ⟩ ∷ []
+
+room : schedule 0 lectures ≡ [ 1 , 4 ⟩ ∷ [ 5 , 7 ⟩ ∷ [ 8 , 11 ⟩ ∷ []
+room = refl

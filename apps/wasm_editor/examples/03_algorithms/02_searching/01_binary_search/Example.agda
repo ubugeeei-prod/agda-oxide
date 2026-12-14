@@ -5,6 +5,20 @@ open import Agda.Builtin.Maybe using (Maybe; just; nothing)
 open import Agda.Builtin.Sigma using (Σ; _,_)
 open import Agda.Builtin.Equality using (_≡_; refl)
 
+-- Binary search on a sorted array, given as a function from indices to
+-- values. The window [lo, lo + 2ᵏ) halves at each step, so the recursion
+-- is structural on k and needs no fuel.
+--
+--   1. Exact search: a returned index holds the key (soundness), and on a
+--      sorted array a key in the window is always found (completeness).
+--   2. Lower bound: the first index whose value is at least the key, the
+--      insertion point that keeps the array sorted. It is characterized
+--      completely: every earlier index holds a smaller value, and the
+--      index itself, if inside the window, holds a value at least the key.
+
+------------------------------------------------------------------------
+-- Preliminaries
+
 data ⊥ : Set where
 
 ¬_ : Set → Set
@@ -152,6 +166,109 @@ module Search (a : Nat → Nat) (key : Nat) where
   absent sorted k lo none d d< e with search k lo | complete sorted k lo d d< e
   absent sorted k lo () d d< e | just _ | found
 
+------------------------------------------------------------------------
+-- Part 2. The lower bound
+
+⊥-elim : ∀ {A : Set} → ⊥ → A
+⊥-elim ()
+
+≤-refl : ∀ {n} → n ≤ n
+≤-refl {zero}  = z≤n
+≤-refl {suc n} = s≤s ≤-refl
+
+≤-step : ∀ {m n} → m ≤ n → m ≤ suc n
+≤-step z≤n     = z≤n
+≤-step (s≤s p) = s≤s (≤-step p)
+
+≤-irrefl : ∀ {n} → n < n → ⊥
+≤-irrefl (s≤s p) = ≤-irrefl p
+
+-- A refuted comparison gives the strict opposite.
+≰⇒> : ∀ {m n} → ¬ (m ≤ n) → n < m
+≰⇒> {zero}  {n}     ¬p = ⊥-elim (¬p z≤n)
+≰⇒> {suc m} {zero}  ¬p = s≤s z≤n
+≰⇒> {suc m} {suc n} ¬p = s≤s (≰⇒> (λ p → ¬p (s≤s p)))
+
+-- A bound is reached or not yet reached.
+≤⇒<⊎≡ : ∀ {m n} → m ≤ n → (m < n) ⊎ (m ≡ n)
+≤⇒<⊎≡ {n = zero}  z≤n     = inj₂ refl
+≤⇒<⊎≡ {n = suc n} z≤n     = inj₁ (s≤s z≤n)
+≤⇒<⊎≡             (s≤s p) with ≤⇒<⊎≡ p
+... | inj₁ q = inj₁ (s≤s q)
+... | inj₂ q = inj₂ (cong suc q)
+
++-one : ∀ n → n + 1 ≡ suc n
++-one zero    = refl
++-one (suc n) = cong suc (+-one n)
+
+-- Both halves of the window [lo, lo + 2ᵏ⁺¹).
+halves : ∀ lo k → (lo + 2^ k) + 2^ k ≡ lo + 2^ suc k
+halves lo k = +-assoc lo (2^ k) (2^ k)
+
+module LowerBound (a : Nat → Nat) (key : Nat) where
+  -- The first index in [lo, lo + 2ᵏ] whose value is at least the key.
+  -- The middle element decides which half holds it.
+  lb : Nat → Nat → Nat
+  lb zero lo with key ≤? a lo
+  ... | yes _ = lo
+  ... | no  _ = suc lo
+  lb (suc k) lo with key ≤? a (lo + 2^ k)
+  ... | yes _ = lb k lo
+  ... | no  _ = lb k (lo + 2^ k)
+
+  -- The specification of the answer r for the window [lo, lo + 2ᵏ).
+  record IsLowerBound (k lo r : Nat) : Set where
+    field
+      from   : lo ≤ r
+      upto   : r ≤ lo + 2^ k
+      before : ∀ j → lo ≤ j → j < r → a j < key
+      at     : r < lo + 2^ k → key ≤ a r
+
+  lb-correct : (∀ {i j} → i ≤ j → a i ≤ a j) → ∀ k lo → IsLowerBound k lo (lb k lo)
+  lb-correct sorted zero lo with key ≤? a lo
+  ... | yes p = record
+    { from   = ≤-refl
+    ; upto   = m≤m+n lo 1
+    ; before = λ j lo≤j j<lo → ⊥-elim (≤-irrefl (≤-trans j<lo lo≤j))
+    ; at     = λ _ → p
+    }
+  ... | no ¬p = record
+    { from   = ≤-step ≤-refl
+    ; upto   = subst (suc lo ≤_) (sym (+-one lo)) ≤-refl
+    ; before = λ j lo≤j j<suc → subst (λ i → a i < key)
+                 (≤-antisym lo≤j (≤-pred j<suc)) (≰⇒> ¬p)
+    ; at     = λ r< → ⊥-elim (≤-irrefl (subst (suc lo <_) (+-one lo) r<))
+    }
+    where
+      ≤-pred : ∀ {m n} → suc m ≤ suc n → m ≤ n
+      ≤-pred (s≤s p) = p
+  lb-correct sorted (suc k) lo with key ≤? a (lo + 2^ k)
+  ... | yes p = record
+    { from   = IsLowerBound.from ih
+    ; upto   = ≤-trans (IsLowerBound.upto ih) (+-monoʳ lo (m≤m+n (2^ k) (2^ k)))
+    ; before = IsLowerBound.before ih
+    ; at     = λ _ → at′ (≤⇒<⊎≡ (IsLowerBound.upto ih))
+    }
+    where
+      ih = lb-correct sorted k lo
+      at′ : (lb k lo < lo + 2^ k) ⊎ (lb k lo ≡ lo + 2^ k) → key ≤ a (lb k lo)
+      at′ (inj₁ r<) = IsLowerBound.at ih r<
+      at′ (inj₂ r≡) = subst (λ i → key ≤ a i) (sym r≡) p
+  ... | no ¬p = record
+    { from   = ≤-trans (m≤m+n lo (2^ k)) (IsLowerBound.from ih)
+    ; upto   = subst (lb k mid ≤_) (halves lo k) (IsLowerBound.upto ih)
+    ; before = before′
+    ; at     = λ r< → IsLowerBound.at ih (subst (lb k mid <_) (sym (halves lo k)) r<)
+    }
+    where
+      mid = lo + 2^ k
+      ih  = lb-correct sorted k mid
+      -- Left of the middle, sortedness bounds every value by the middle one.
+      before′ : ∀ j → lo ≤ j → j < lb k mid → a j < key
+      before′ j lo≤j j<r with mid ≤? j
+      ... | yes mid≤j = IsLowerBound.before ih j mid≤j j<r
+      ... | no  j<mid = ≤-trans (s≤s (sorted (<⇒≤ (≰⇒> j<mid)))) (≰⇒> ¬p)
+
 -- The perfect squares, searched in the window [0, 16).
 square : Nat → Nat
 square i = i * i
@@ -161,3 +278,10 @@ root-of-49 = refl
 
 no-root-of-50 : Search.search square 50 4 0 ≡ nothing
 no-root-of-50 = refl
+
+-- 50 would be inserted at index 8, between 49 = 7² and 64 = 8².
+insert-50 : LowerBound.lb square 50 4 0 ≡ 8
+insert-50 = refl
+
+insert-49 : LowerBound.lb square 49 4 0 ≡ 7
+insert-49 = refl
