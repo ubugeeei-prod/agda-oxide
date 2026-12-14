@@ -133,6 +133,36 @@ export const exampleLabels: Readonly<Record<string, Label>> = {
     description:
       "Okasaki insertion and Kahrs deletion, typed by colour, black height and key bounds, proved correct.",
   },
+  b_trees: {
+    topic: "Search structures",
+    title: "B-trees of order 3",
+    description:
+      "2-3 trees balanced and ordered by their types, with insertion and search proved against a sorted list.",
+  },
+  hash_maps: {
+    topic: "Search structures",
+    title: "Hash maps with chaining",
+    description:
+      "Buckets chosen by any hash function, proved to answer lookups like an association list.",
+  },
+  priority_queues: {
+    topic: "Priority queues",
+    title: "Leftist heaps",
+    description:
+      "A mergeable priority queue proved heap-ordered and count-preserving, with heapsort proved correct.",
+  },
+  union_find: {
+    topic: "Disjoint sets",
+    title: "Union–find",
+    description:
+      "Quick-find classes proved to be exactly the connected components of an edge list.",
+  },
+  multi_precision_arithmetic: {
+    topic: "Machine numbers",
+    title: "Multi-precision arithmetic",
+    description:
+      "Limb lists in any base with carrying addition, schoolbook multiplication and short division, proved against the naturals.",
+  },
   sorting: {
     topic: "Sorting",
     title: "Sorting algorithms",
