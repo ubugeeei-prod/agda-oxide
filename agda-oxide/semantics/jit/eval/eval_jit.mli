@@ -2,6 +2,7 @@
 
 module Rules = Rules
 module Admission = Admission
+module Rigid_maximum = Rigid_maximum
 
 type t
 (** A compiled full application of a solved meta observed during checking. The
