@@ -197,6 +197,11 @@
           </div>
           <div id="inspector-body" role="tabpanel" aria-labelledby="tab-diagnostics" tabindex="0">
             <div id="diagnostics-panel">
+              <div id="error-steps" class="error-steps" hidden>
+                <span id="error-position" aria-live="polite"></span>
+                <button type="button" id="previous-error">Previous error</button>
+                <button type="button" id="next-error">Next error</button>
+              </div>
               <ul id="diagnostics" class="diagnostics" aria-label="Diagnostics" hidden></ul>
               <p id="diagnostics-note" class="empty-state">Waiting for the first check.</p>
             </div>

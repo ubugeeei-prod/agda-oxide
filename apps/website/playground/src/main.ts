@@ -1,6 +1,7 @@
 import "../playground.css";
 import { connectChecker, type NavigationReply, type NavigationRequest } from "./checker";
 import { renderDiagnostics } from "./diagnostics_view";
+import { connectErrorSteps } from "./error_steps";
 import { documentFile } from "./document_file";
 import { createAgdaEditor } from "./editor";
 import { examples, initial, type Example } from "./examples";
@@ -180,6 +181,15 @@ const panel = {
   count: element("#diagnostics-count"),
 };
 const source = { lineAt: (line: number) => model.getLineContent(line + 1) };
+const updateErrorSteps = connectErrorSteps(
+  {
+    bar: element("#error-steps"),
+    label: element("#error-position"),
+    previous: element<HTMLButtonElement>("#previous-error"),
+    next: element<HTMLButtonElement>("#next-error"),
+  },
+  ({ range }) => editor.reveal(range),
+);
 const readoutElement = element(".readout");
 const readout = createStatusReadout(readoutElement, element("#status-text"), element("#elapsed"));
 const narrow = window.matchMedia("(max-width: 820px)");
@@ -213,6 +223,9 @@ const checker = connectChecker(new Worker(workerUrl), model, (state) => {
     editor.updateOutline(state.kind === "checked" ? state.symbols : []);
   }
   renderDiagnostics(panel, state, source, ({ range }) => editor.reveal(range));
+  if (state.kind !== "checking") {
+    updateErrorSteps(state.kind === "checked" ? state.diagnostics : []);
+  }
 });
 model.onDidChangeContent(checker.documentChanged);
 navigate = checker.navigate;

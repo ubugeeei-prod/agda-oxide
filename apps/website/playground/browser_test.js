@@ -663,6 +663,20 @@ test("lists every error after checking past the first", async ({ page }) => {
   await expect(diagnostics.last()).toContainText("Nat !=< Bool");
   // Names after both errors are still resolved.
   await expectColor(page, "suc", "rgb(26, 107, 49)");
+  // The panel steps through the errors, wrapping around.
+  const position = page.locator("#error-position");
+  await expect(position).toHaveText("2 errors");
+  const next = page.getByRole("button", { name: "Next error" });
+  await next.click();
+  await expect(position).toHaveText("Error 1 of 2");
+  await expect(page.locator("#cursor-position")).toContainText("Ln 7,");
+  await next.click();
+  await expect(position).toHaveText("Error 2 of 2");
+  await expect(page.locator("#cursor-position")).toContainText("Ln 10,");
+  await next.click();
+  await expect(page.locator("#cursor-position")).toContainText("Ln 7,");
+  await page.getByRole("button", { name: "Previous error" }).click();
+  await expect(position).toHaveText("Error 2 of 2");
 });
 
 test("switches the inspector between diagnostics and the outline", async ({ page }) => {

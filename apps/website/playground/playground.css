@@ -314,6 +314,22 @@
 
 /* Diagnostics */
 
+.playground-page .error-steps {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0.5rem 0.75rem;
+  margin: 0 0 0.75rem;
+}
+
+.playground-page .error-steps[hidden] {
+  display: none;
+}
+
+.playground-page .error-steps span {
+  margin-right: auto;
+}
+
 .playground-page .diagnostics {
   margin: 0;
   padding: 0;

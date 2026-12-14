@@ -197,6 +197,9 @@ The TypeScript entrypoint `playground/src/main.ts` composes the page.
 - `playground/src/status_readout.ts` and `playground/src/diagnostics_view.ts` render the check
   state. The readout shows the time from a request to its reply as measured by
   the page. Selecting a diagnostic moves the editor to its range.
+- `playground/src/error_steps.ts` steps through a revision's errors from the
+  diagnostics panel: it counts them, then shows which one the editor is at.
+  [Unit tests](playground/src/error_steps_test.ts)
 - `playground/src/inspector_splitter.ts` resizes the inspector.
   [Unit tests](playground/src/inspector_splitter_test.ts)
 - `playground/src/share_link.ts` encodes and reads share links.
