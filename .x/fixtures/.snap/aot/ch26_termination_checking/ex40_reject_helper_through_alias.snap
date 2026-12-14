@@ -1,0 +1,3 @@
+== features/ch26_termination_checking/ex40_reject_helper_through_alias.agda
+exit 1
+features/ch26_termination_checking/ex40_reject_helper_through_alias.agda:1:1: native: expected a top-level main

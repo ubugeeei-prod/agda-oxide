@@ -37,3 +37,4 @@ ex36_closed_argument_repeats	reject	rejected	ch26_termination_checking/ex36_clos
 ex37_closed_subterm_decreases	accept	accepted
 ex38_increase_then_decrease	accept	accepted
 ex39_eta_expanded_clause	accept	accepted
+ex40_reject_helper_through_alias	reject	accepted

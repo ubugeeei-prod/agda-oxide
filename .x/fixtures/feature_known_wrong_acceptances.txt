@@ -5,3 +5,4 @@
 # that agx no longer accepts: remove its entry with the fix.
 
 ch07_function_definitions/ex24_reject_catchall_body_refinement.agda: core: Agda checks each clause body against its own patterns; agx checks it at the case-tree leaf refined by earlier clauses (decision 1296, gap 4).
+ch26_termination_checking/ex40_reject_helper_through_alias.agda: termination: agx relates a where helper's copies of as-pattern variables to the enclosing patterns, so it accepts a structurally decreasing split that Agda's call graph rejects (Markdown lane, 2026_12_14_agda_markdown).

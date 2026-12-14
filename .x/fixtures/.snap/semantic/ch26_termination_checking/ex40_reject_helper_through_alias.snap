@@ -1,0 +1,119 @@
+== features/ch26_termination_checking/ex40_reject_helper_through_alias.agda
+exit 0
+agx-ir hir v2
+module ch26_termination_checking.ex40_reject_helper_through_alias [bytes=1050, own=3, checked=9]
+
+data @Agda.Builtin.Bool.Bool : Set[@lzero] [params=0, indices=0, eta=false, defined=true] {
+  constructors [#Agda.Builtin.Bool.false, #Agda.Builtin.Bool.true]
+}
+
+ctor #Agda.Builtin.Bool.false : @Agda.Builtin.Bool.Bool [data=@Agda.Builtin.Bool.Bool, ordinal=0, params=0, fields=0]
+
+ctor #Agda.Builtin.Bool.true : @Agda.Builtin.Bool.Bool [data=@Agda.Builtin.Bool.Bool, ordinal=1, params=0, fields=0]
+
+data @Agda.Builtin.List.List : {a : @Level} → (A : Set[%0]) → Set[%1] [params=2, indices=0, eta=false, defined=true] {
+  constructors [#"Agda.Builtin.List.[]", #Agda.Builtin.List._∷_]
+  positive [true, true]
+}
+
+ctor #"Agda.Builtin.List.[]" : {a : @Level} → {A : Set[%0]} → @Agda.Builtin.List.List %1 %0 [data=@Agda.Builtin.List.List, ordinal=0, params=2, fields=0]
+
+ctor #Agda.Builtin.List._∷_ : {a : @Level} → {A : Set[%0]} → (x : %0) → (xs : @Agda.Builtin.List.List %2 %1) → @Agda.Builtin.List.List %3 %2 [data=@Agda.Builtin.List.List, ordinal=1, params=2, fields=2]
+
+fn @ch26_termination_checking.ex40_reject_helper_through_alias.reverse : {A : Set[@lzero]} → (_ : @Agda.Builtin.List.List (?0 %0) %0) → (_ : @Agda.Builtin.List.List (?1 %1) %1) → @Agda.Builtin.List.List (?2 %2) %2 {
+  bind
+  bind
+  split $1 : @Agda.Builtin.List.List {
+    | #"Agda.Builtin.List.[]" [ordinal=0, fields=0] → {
+      bind
+      return %0
+    }
+    | #Agda.Builtin.List._∷_ [ordinal=1, fields=2] → {
+      bind = %1
+      bind = %1
+      bind
+      return @ch26_termination_checking.ex40_reject_helper_through_alias.reverse (?3 %6 %4 %3 %0) %1 (#Agda.Builtin.List._∷_ %2 %0)
+    }
+  }
+}
+
+fn @ch26_termination_checking.ex40_reject_helper_through_alias.split : (_ : @Agda.Builtin.List.List ?4 @Agda.Builtin.Bool.Bool) → (_ : @Agda.Builtin.List.List ?5 @Agda.Builtin.Bool.Bool) → @Agda.Builtin.List.List ?6 (@Agda.Builtin.List.List ?7 @Agda.Builtin.Bool.Bool) {
+  bind
+  bind
+  split $1 : @Agda.Builtin.List.List {
+    | #"Agda.Builtin.List.[]" [ordinal=0, fields=0] → {
+      return #Agda.Builtin.List._∷_ (@ch26_termination_checking.ex40_reject_helper_through_alias.reverse (?8 %1) %1 #"Agda.Builtin.List.[]") #"Agda.Builtin.List.[]"
+    }
+    | #Agda.Builtin.List._∷_ [ordinal=1, fields=2] → {
+      bind = %1
+      bind = %1
+      split $3 : @Agda.Builtin.List.List {
+        | #"Agda.Builtin.List.[]" [ordinal=0, fields=0] → {
+          return #Agda.Builtin.List._∷_ (@ch26_termination_checking.ex40_reject_helper_through_alias.reverse (?9 %5 %3) (#Agda.Builtin.List._∷_ %1 %5) #"Agda.Builtin.List.[]") #"Agda.Builtin.List.[]"
+        }
+        | #Agda.Builtin.List._∷_ [ordinal=1, fields=2] → {
+          bind = %1
+          bind = %1
+          return @ch26_termination_checking.ex40_reject_helper_through_alias.cut %9 %8 %7 %6 %5 %4 %3 %2 %1 %0 %5 %1
+        }
+      }
+    }
+  }
+}
+
+fn @ch26_termination_checking.ex40_reject_helper_through_alias.cut : (acc : @Agda.Builtin.List.List @lzero @Agda.Builtin.Bool.Bool) → (_ : @Agda.Builtin.List.List @lzero @Agda.Builtin.Bool.Bool) → (y : @Agda.Builtin.Bool.Bool) → (xs : @Agda.Builtin.List.List @lzero @Agda.Builtin.Bool.Bool) → (y : @Agda.Builtin.Bool.Bool) → (rest : @Agda.Builtin.List.List @lzero @Agda.Builtin.Bool.Bool) → (z : @Agda.Builtin.Bool.Bool) → (ys : @Agda.Builtin.List.List @lzero @Agda.Builtin.Bool.Bool) → (z : @Agda.Builtin.Bool.Bool) → (ys : @Agda.Builtin.List.List @lzero @Agda.Builtin.Bool.Bool) → (_ : @Agda.Builtin.Bool.Bool) → (_ : @Agda.Builtin.Bool.Bool) → @Agda.Builtin.List.List (?10 %11 %9 %5 %4) (@Agda.Builtin.List.List (?11 %11 %9 %5 %4) @Agda.Builtin.Bool.Bool) {
+  bind
+  bind
+  bind
+  bind
+  bind
+  bind
+  bind
+  bind
+  bind
+  bind
+  bind
+  split $10 : @Agda.Builtin.Bool.Bool {
+    | #Agda.Builtin.Bool.false [ordinal=0, fields=0] → {
+      bind
+      split $11 : @Agda.Builtin.Bool.Bool {
+        | #Agda.Builtin.Bool.false [ordinal=0, fields=0] → {
+          return @ch26_termination_checking.ex40_reject_helper_through_alias.split (#Agda.Builtin.List._∷_ %7 %11) %6
+        }
+        | #Agda.Builtin.Bool.true [ordinal=1, fields=0] → {
+          return #Agda.Builtin.List._∷_ (@ch26_termination_checking.ex40_reject_helper_through_alias.reverse (?12 %11 %9 %5 %4) %11 #"Agda.Builtin.List.[]") (@ch26_termination_checking.ex40_reject_helper_through_alias.split #"Agda.Builtin.List.[]" %6)
+        }
+      }
+    }
+    | #Agda.Builtin.Bool.true [ordinal=1, fields=0] → {
+      bind
+      return @ch26_termination_checking.ex40_reject_helper_through_alias.split (#Agda.Builtin.List._∷_ %3 %11) %2
+    }
+  }
+}
+
+?0 [token=59, frozen=false, kept=false] = λ (x) → ⟨@lzero | []⟩
+
+?1 [token=65, frozen=false, kept=false] = λ (x) → ⟨@lzero | []⟩
+
+?2 [token=71, frozen=false, kept=false] = λ (x) → ⟨@lzero | []⟩
+
+?3 [token=99, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → %3 | []⟩
+
+?4 [token=116, frozen=false, kept=false] = level[0]
+
+?5 [token=122, frozen=false, kept=false] = level[0]
+
+?6 [token=128, frozen=false, kept=false] = level[0]
+
+?7 [token=131, frozen=false, kept=false] = ?6
+
+?8 [token=144, frozen=false, kept=false] = λ (x) → ⟨@Agda.Builtin.Bool.Bool | []⟩
+
+?9 [token=168, frozen=false, kept=false] = λ (x) → ⟨λ (x) → @Agda.Builtin.Bool.Bool | []⟩
+
+?10 [token=228, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → @lzero | []⟩
+
+?11 [token=231, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → ?10 %3 %2 %1 %0 | []⟩
+
+?12 [token=266, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → @Agda.Builtin.Bool.Bool | []⟩
