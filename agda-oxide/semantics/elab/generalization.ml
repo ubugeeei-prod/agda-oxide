@@ -945,6 +945,28 @@ let constrain_constructor e (ctx : Session.ctx) (g : Session.generalization) id
       g.Session.created
     && not (written_variable e g meta)
   in
+  (* A record parameter may have expanded to a constructor before
+     generalization. Its fields can include both inherited indices and
+     ordinary implicits. Do not solve the fields of a written variable. *)
+  let inferred_record level head value =
+    match
+      Session.datatype_of e (Session.constructor_of e head).Core.datatype
+    with
+    | Some { Core.record = true; eta = true; defined = true; _ } ->
+        let fields = open_metas e (Core.quote e.core level value) in
+        let written (_, variable, _) =
+          Core.tick e.core;
+          match Core.force e.core variable with
+          | Core.VFlex (meta, _) -> Core.contains e.core meta fields
+          | Core.VCon _ as record ->
+              List.exists
+                (fun h -> Core.contains e.core h fields)
+                (open_metas e (Session.quote e ctx record))
+          | _ -> false
+        in
+        List.exists dependency fields && not (List.exists written g.instances)
+    | _ -> false
+  in
   let rec result level value =
     Core.tick e.core;
     match Core.force e.core value with
@@ -955,12 +977,17 @@ let constrain_constructor e (ctx : Session.ctx) (g : Session.generalization) id
         List.iteri
           (fun slot argument ->
             if slot < ctx.Context.level then
-              match Core.force e.core argument with
-              | Core.VFlex (meta, _) when dependency meta ->
-                  ignore
-                    (Core.try_equate e.core level argument
-                       (Context.slot_value e.Session.core ctx slot))
-              | _ -> ())
+              let inferred =
+                match Core.force e.core argument with
+                | Core.VFlex (meta, _) -> dependency meta
+                | Core.VCon (head, _) as record ->
+                    inferred_record level head record
+                | _ -> false
+              in
+              if inferred then
+                ignore
+                  (Core.try_equate e.core level argument
+                     (Context.slot_value e.Session.core ctx slot)))
           (Session.arguments_of_spine e spine)
     | _ -> ()
   in

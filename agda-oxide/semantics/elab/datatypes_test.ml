@@ -1179,6 +1179,34 @@ module _ {A : Set} (equal : A → A → Set) where
   recover : {x y : A} {r : Related x y} → IsEquality r → equal x y
   recover (exact evidence) = evidence
 |});
+  it
+    "should fix the implicit fields of a record parameter before generalization"
+    (fun () ->
+      let source parameter =
+        {|{-# OPTIONS --safe --without-K #-}
+module Demo where
+data N : Set where z : N
+record R : Set where
+  field
+    a b : N
+data W (i j : N) : Set where
+data S (i : N) : Set where
+data T (c : R) : N → Set where
+  unit : ∀ {n} → S (R.a c) → T c n
+  wk : ∀ {m n} → W n m → T c m → T c n
+variable
+  d : R
+  l : T _ _
+  ρ : W _ _
+  s : S _
+data Good {c n} : T c n → Set where
+  item : Good (unit s)
+  weaken : Good l → Good |}
+        ^ parameter ^ " (wk ρ l)\n"
+      in
+      accepts ~bare:true (source "");
+      accepts ~bare:true (source "{c}");
+      rejects ~bare:true (source "{d}") "applied to the declared parameters");
   it "should type an untyped parameter from the constructors" (fun () ->
       (* As [i] in [Codata.Sized.Conat.Bisimilarity._⊢_≈_]. *)
       let positive = "data P : ℕ → Set where\n  p : P zero\n" in
