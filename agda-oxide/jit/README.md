@@ -1,8 +1,19 @@
-# Checked scalar execution and JIT experiments
+# RuntimeJIT and checked entry execution
 
-The [performance comparisons](../../.x/decisions/1014_jit_attribution.md)
-separate work saved by the checker, code generated during checking and
-execution of checked entries.
+Start with a checked module and an entry. The [CLI](../bin/cli.ml)
+selects a path according to the inputs.
+
+| Command | Implementation | What the caller gets |
+| --- | --- | --- |
+| `run`, `run --arg`, optional `--vector` with `--arg` | [`Jit.run` or `Jit.specialize`](jit.mli) | A scalar or the selected result of a Boolean residual. |
+| `run --nat` | [`Nat_erased.front_end`](nat_erased.mli) → [`Nat_jit.prepare` and `batch`](nat_jit.mli) | Results from one native or portable handle for the batch. |
+| `build --nat`, `build object --nat`, `dump clif --nat` | The same unary plan through `object_code` or `dump` | An [AOT artifact](../aot/README.md) or a diagnostic dump. |
+
+Among the `run` commands, only the native path of `run --nat` generates
+executable user code. Use `Nat_jit.code_size` to distinguish it from
+portable execution. Compare against `~native:false` on the same checked
+inputs. Account for preparation separately from repeated calls and
+keep [checker costs](../README.md#evaljit-and-runtimejit) separate.
 
 ## Running a checked entry
 
@@ -149,10 +160,10 @@ call. [Boolean folds](../../.x/decisions/1335_boolean_fold_splits.md)
 A datatype whose constructors have no fields, such as
 `data Light : Set where red amber green : Light`, is a word: the
 constructor with ordinal o is 2o + 1. A case tests the words in turn.
-Helpers may take and return such values, and loops carry them. A
-constructor with fields needs the heap of
-[decision 1338](../../.x/decisions/1338_native_inductive_data.md) and is
-refused. [Measurements](../../.x/bench/history/2026_12_14_enumerations/README.md)
+Helpers may take and return such values, and loops carry them.
+[Data constructors with fields](#lists-and-other-data) use an arena
+as described in [decision 1338](../../.x/decisions/1338_native_inductive_data.md).
+[Measurements](../../.x/bench/history/2026_12_14_enumerations/README.md)
 
 ### Lists and other data
 
@@ -699,27 +710,9 @@ and object.
 
 ## Generating code during checking
 
-`ag2o check --eval-mode reference|cached|native|projection FILE` selects an
-experiment inside type checking. The default is `reference`. The cached
-and native modes share evaluator and unifier optimizations, including
-[partial argument comparison](../../.x/decisions/1010_partial_spine_replay.md).
-Both recognize Boolean case trees returning a global type. On the eighth
-concrete call to an eligible plan, `native` attempts to generate a
-[word selector](../../lib/word_select/word_select.mli) for the two target
-ids. If generation fails, the cached selection remains available.
-When generation succeeds, the evaluator verifies each proposed id
-against the selected leaf and then evaluates the target in its
-current environment. Open, blocked, opaque and rewrite-sensitive applications
-follow the ordinary evaluator. Every accepted shortcut charges the reference
-body step. [Core evaluation](../semantics/core/eval.ml)
-
-Projection mode specializes an applied case tree that splits on a concrete
-constructor and returns a local variable. It resolves variable aliases when
-preparing the plan, then reads the selected value directly from the current
-arguments or constructor fields. Builtin Nat literals can supply the predecessor.
-Partial and extra applications, blocked heads, active constructor rewrites, and
-computed aliases use the reference evaluator. The same body step and depth
-check apply. This mode interprets the plan inside the kernel.
+The [checker modes](../semantics/core/README.md#evaluator-modes) and
+[EvalJIT experiments](../semantics/jit/eval/README.md) implement operations
+of the type checker. Their results stay inside the evaluator.
 
 ## Scalar checks
 

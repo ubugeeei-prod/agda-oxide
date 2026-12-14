@@ -35,10 +35,42 @@ stage records its own result; missing stages fail the completion gate.
 
 ### Native compilation
 
-- [x] Independent scalar JIT and programmatic Cranelift object output,
-  with verification enabled in release builds. Colocated tests execute native
-  calls and branches, link an object independently, and check resource and
-  ownership failures. See [the native adapter](aot/README.md).
+See [EvalJIT and RuntimeJIT](README.md#evaljit-and-runtimejit) for the
+two consumers of generated code. Track their acceptance separately.
+
+#### EvalJIT
+
+- [x] Generate Boolean type selectors in the [checker](semantics/core/README.md#evaluator-modes)
+  and check each proposed target against the current leaf.
+- [x] Compile and compare [solved applications](semantics/jit/eval/README.md)
+  in private experiments. The installed checker has no dependency on this library.
+- [ ] Measure transitions between evaluator operations and the checks or
+  constructions repeated across them. Bound visits independently of fuel.
+- [ ] Test propagation of guarded facts into one successor using interpreted
+  plans. Recheck blockers, rollback, depth, fuel and the generic continuation.
+- [ ] Compare a baseline compiler for profitable sequences with those same
+  plans interpreted. Include the costs of misses, generation and loading.
+- [ ] Revisit copy-and-patch if execution savings justify a cheaper generator.
+  See the [experiment criteria](../.x/decisions/1390_jit_responsibilities.md).
+
+#### RuntimeJIT
+
+- [x] Execute [checked unary entries](jit/README.md#compiling-a-natural-function-at-runtime)
+  through a reusable native handle or the portable version of the same plan.
+  The separate scalar path interprets Boolean residuals.
+- [ ] Measure retired instructions for preparation, first call, batches
+  and retained handles on the current [erased front end](jit/nat_erased.mli).
+  Compare all outputs and failures with portable execution.
+- [ ] For general publication, validate checked dependencies, guards,
+  layouts and ABI together. Pin the originating environment while an
+  entry is live and test calls across revisions.
+
+#### Program lowering and AOT
+
+- [x] Emit Cranelift objects with verification enabled in release builds.
+  Colocated tests execute native calls and branches, link an object
+  independently, and check resource and ownership failures.
+  See [the native adapter](aot/README.md).
 - [x] Exact direct Cranelift pins, a locked transitive dependency graph, retained
   license grants, and automated comparisons with source notices.
 - [x] Lower bounded, closed Boolean definitions and single-split selectors from
@@ -69,8 +101,9 @@ stage records its own result; missing stages fail the completion gate.
 - [x] [Divide naturals](jit/README.md#division) through the checked
   `div-helper` and `mod-helper` builtins in both natural backends.
 - [ ] Support general nested recursive case trees and other non-tail argument updates.
-- [ ] Lower general checked terms and case trees, define runtime representation and
-  erasure, and enforce execution budgets before exposing user programs to JIT.
+- [ ] Lower general checked terms and case trees with justified erasure,
+  runtime representation and execution budgets. Preserve exact natural
+  arithmetic beyond the current bounded subset.
 - [ ] Complete `ag2o build` and `ag2o run` for general programs, with upstream
   behavior comparisons. Backend tests alone do not establish these.
 

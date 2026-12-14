@@ -84,7 +84,9 @@ Rewriting is incompatible with `--safe`.
 The `native` mode also compiles hot selections and confirms the selected type
 in the evaluator. Use `--eval-mode projection` to specialize constructor splits
 whose selected arm returns a function argument or constructor field. The
-default is `reference`.
+default is `reference`. These [evaluator modes](../semantics/core/README.md#evaluator-modes)
+apply during checking. See [EvalJIT and RuntimeJIT](../README.md#evaljit-and-runtimejit)
+for how they relate to `run --nat`.
 
 `ag2o build object FILE` writes the verified host object for the same entry
 to standard output. The object exports `agx_entry`, a zero-argument function

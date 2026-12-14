@@ -63,6 +63,36 @@ retried until none makes progress, and a definite failure reports the equation.
 Evaluation steps, recursion depth, globals, and metavariables are bounded.
 Exhaustion raises `Resource_exhausted`, distinct from `Mismatch`.
 
+## Evaluator modes
+
+`ag2o check --eval-mode reference|cached|native|projection FILE` selects
+how the checker evaluates terms. The default is `reference`. The
+`cached` and `native` modes share evaluator and unifier optimizations,
+including [partial argument comparison](../../../.x/decisions/1010_partial_spine_replay.md).
+
+Both modes recognize Boolean case trees whose leaves
+return global types. On the eighth concrete call to an eligible cached
+plan, `native` attempts to generate a [word selector](../../../lib/word_select/word_select.mli)
+for the two IDs. If generation is unavailable, cached selection still
+works. [The evaluator](eval.ml) verifies the proposed ID against the
+current leaf before evaluating the target in its current environment.
+Open, blocked, opaque and rewrite-sensitive applications follow the
+ordinary evaluator. Every accepted shortcut charges the reference
+body step. See [the selector guards](../../../.x/decisions/0955_installed_family_calls.md).
+
+Projection mode specializes an applied case tree that splits on a concrete
+constructor and returns a local variable. It resolves variable aliases when
+preparing the plan, then reads the selected value directly from the current
+arguments or constructor fields. Builtin Nat literals can supply the predecessor.
+Partial and extra applications, blocked heads, active constructor rewrites, and
+computed aliases use the reference evaluator. The same body step and depth
+check apply. This mode interprets the plan inside the kernel.
+
+The [experimental EvalJIT compiler](../jit/eval/README.md) has its own
+driver. Selecting `native` in the installed checker does not load the
+experimental compiler. [RuntimeJIT](../../jit/README.md) runs checked
+programs after checking succeeds.
+
 ## Pattern inverse ownership
 
 The inverse of a metavariable's argument spine is borrowed scratch. `invert`

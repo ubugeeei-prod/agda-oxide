@@ -7,6 +7,18 @@ no dependency on this library. The [Woset driver](../../../../.x/bench/history/2
 owns profiling, batching, native loading and the trust choice. It uses
 a private process and publishes no user program.
 
+The [installed checker modes](../../core/README.md#evaluator-modes) include a
+separate native Boolean selector. This library compiles observed operations
+for the checker. The [runtime compiler](../../../jit/README.md) consumes a
+checked program and owns the caller's executable entry. See the
+[responsibility map](../../../README.md#evaljit-and-runtimejit).
+
+Use the reference evaluator to check reductions, including blocked
+outcomes and resource failures. Direct adoption of generated results
+in these trials uses TrustedEval. Its compiler and loader enter the
+logical trusted computing base. Differential tests exercise that trust
+boundary. They do not implement CertificateEval.
+
 ## From an observation to a call
 
 1. Create one `Eval_jit.Rules.cubical st` per compilation batch. This
@@ -170,8 +182,12 @@ when a miss does the same work in both tiers.
    unpriced slots. Count actual entries only. Exclude probes, comparisons
    and replays. A false result needs no other work.
 3. On true, call `Demand.decide` before the next observation. Pass an
-   upper bound on further entries. The Woset driver uses remaining fuel
-   minus the triggering tick because every entry consumes at least one.
+   upper bound on further entries. In the [whole-body trial](../../../../.x/bench/history/2026_12_14_eval_jit_demand/README.md)
+   every entry consumes a tick, so remaining fuel minus the triggering
+   tick bounds the next entries. [Slot calls](../../../../.x/bench/history/2026_12_15_eval_jit_contexts/README.md)
+   can cost zero ticks. Bound observation separately. Only use an entry
+   budget as `remaining` if it also bounds future uses of the candidate.
+   A cap on profiling alone cannot establish that bound.
 4. On `Continue`, keep interpreting. On `Stop` detach the observer.
    On `Compile indices`, detach it and generate one compact batch in the
    given order. Finish the triggering activation using its original plan.
