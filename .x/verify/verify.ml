@@ -11,8 +11,7 @@ let log_directory, next_log_base = Logged_command.(log_directory, next_log_base)
 let failed_with_logs, spawn_logged, command_output =
   Logged_command.(failed_with_logs, spawn_logged, command_output)
 
-let run, log_and_check, run_stdout =
-  Logged_command.(run, log_and_check, run_stdout)
+let run, log_and_check = Logged_command.(run, log_and_check)
 
 let compact_output, excerpt_limit =
   Logged_command.(compact_output, excerpt_limit)
