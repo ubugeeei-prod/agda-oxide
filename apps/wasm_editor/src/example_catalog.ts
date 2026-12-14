@@ -33,28 +33,31 @@ const groups: readonly Group[] = [
             id: "vector_laws",
             title: "Map and zip on vectors",
             description:
-              "Laws relating map, zipWith, replicate and lookup on length-indexed vectors.",
+              "Vectors as a functor, an applicative and a foldable structure, with every law proved.",
           },
           {
             id: "linked_lists",
             title: "Linked lists",
-            description: "Append and reverse on lists, with their algebraic laws.",
+            description:
+              "A list library: append, reverse, maps, folds, filters, splitting and membership, with their laws.",
           },
           {
             id: "arrays",
             title: "Arrays with safe indices",
             description:
-              "Fixed-size arrays read and written through indices that cannot be out of bounds.",
+              "Fin-indexed arrays with reads, writes, swaps and tabulation, and the laws that relate them.",
           },
           {
             id: "stacks_queues",
-            title: "Stacks and queues",
-            description: "A stack and a two-list queue, each proved to agree with a list model.",
+            title: "Stacks, queues and deques",
+            description:
+              "A stack, a two-list queue with a proved amortized bound, and a deque, each against a list model.",
           },
           {
             id: "tensors",
             title: "Shape-indexed tensors",
-            description: "Nested vectors indexed by their shape, with transposition and reshaping.",
+            description:
+              "Tensors indexed by their shape, with entrywise laws, transposition, traces and reshaping both ways.",
           },
         ],
       },
@@ -64,13 +67,13 @@ const groups: readonly Group[] = [
           {
             id: "binary_trees",
             title: "Binary trees",
-            description: "Mirroring, size, and in-order traversal of labelled binary trees.",
+            description: "Folds, mirroring, traversals and the size–height bounds of binary trees.",
           },
           {
             id: "tries",
             title: "Binary tries",
             description:
-              "A dictionary keyed by bit strings, with lookup and insert proved correct.",
+              "A dictionary keyed by bit strings, with insertion, deletion and the full set of map laws.",
           },
         ],
       },
@@ -80,17 +83,20 @@ const groups: readonly Group[] = [
           {
             id: "search_trees",
             title: "Binary search trees",
-            description: "Search trees whose ordering invariant is part of their type.",
+            description:
+              "Search trees ordered by their type, with insertion and deletion proved correct.",
           },
           {
             id: "balanced_trees",
             title: "AVL trees",
-            description: "Height-balanced trees indexed by their height, with insertion.",
+            description:
+              "Trees balanced and ordered by their type, with insertion and deletion proved against sorted lists.",
           },
           {
             id: "red_black_trees",
             title: "Red-black trees",
-            description: "Okasaki's insertion, typed by root colour and black height.",
+            description:
+              "Okasaki insertion and Kahrs deletion, typed by colour, black height and key bounds, proved correct.",
           },
         ],
       },
