@@ -1,5 +1,7 @@
 # Allocation and timing measurements
 
+[Projecting a tag](history/2026_12_14_tag_projection/README.md) checks 17 Categorical Logic files with its CI dependency. The repeated control retired 7.53% fewer instructions.
+
 [Reflected instance dispatch](history/2026_12_14_tc_instances/README.md) checks Tactic.Assumption. Median wall time for 3,000 macro invocations rose from 250 to 260 ms.
 
 [Later pattern splits](history/2026_12_14_later_split/README.md) check both lexer modules. The control used 0.20% more allocation and 0.46% more instructions.

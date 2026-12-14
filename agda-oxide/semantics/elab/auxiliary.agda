@@ -199,3 +199,27 @@ module ClauseContext where
 
   inline-result : inline-rewrite 3 ≡ refl
   inline-result = refl
+
+-- If each branch ignores the dependent witness, projecting the tag
+-- before splitting preserves the answer. The witnesses may even
+-- inhabit different families. No proof irrelevance is assumed.
+module TagProjection (A : Set) (yes no : A) where
+  import Agda.Builtin.Sigma as S
+
+  branch : Bool → A
+  branch true = yes
+  branch false = no
+
+  original : (W : Bool → Set) → S.Σ Bool W → A
+  original W (true S., _) = yes
+  original W (false S., _) = no
+
+  project : (W : Bool → Set) (p : S.Σ Bool W) →
+            original W p ≡ branch (S.fst p)
+  project W (true S., _) = refl
+  project W (false S., _) = refl
+
+  independent : (W V : Bool → Set) (b : Bool) (w : W b) (v : V b) →
+                original W (b S., w) ≡ original V (b S., v)
+  independent W V true w v = refl
+  independent W V false w v = refl

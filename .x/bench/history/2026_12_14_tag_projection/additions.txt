@@ -1,0 +1,3 @@
+.x/fixtures/git/cubical_categorical_logic/Cubical/Data/Sigma/More.agda
+.x/fixtures/git/cubical_categorical_logic/Cubical/Foundations/HLevels/More.agda
+.x/fixtures/git/cubical_categorical_logic/Cubical/Foundations/Isomorphism/More.agda

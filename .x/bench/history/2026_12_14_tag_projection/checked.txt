@@ -1,0 +1,17 @@
+Cubical/Categories/Displayed/Alt/LevelPoly.agda
+Cubical/Categories/DistributiveLaw/ComonadOverMonad/BiKleisli.agda
+Cubical/Categories/Instances/CoGraph.agda
+Cubical/Categories/Instances/Comma.agda
+Cubical/Categories/Instances/Graph.agda
+Cubical/Categories/Instances/Indiscrete.agda
+Cubical/Categories/Instances/Product/Fin.agda
+Cubical/Categories/Instances/Thin.agda
+Cubical/Categories/Isomorphism/More.agda
+Cubical/Categories/Limits/AsRepresentable/Cone.agda
+Cubical/Categories/LocallySmall/Variables/Base.agda
+Cubical/Categories/Monad/Strength/Cartesian.agda
+Cubical/Categories/More.agda
+Cubical/Data/Sigma/More.agda
+Cubical/Foundations/HLevels/More.agda
+Cubical/Foundations/Isomorphism/More.agda
+Multicategory/Planar.agda

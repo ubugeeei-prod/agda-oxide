@@ -175,6 +175,46 @@ module _ {A : Set}
       in
       accepts ~bare:true ~options (source "p ≡ q");
       rejects ~bare:true ~options (source "q ≡ p") "!=<");
+  it "should abstract a tag without changing a discarded witness" (fun () ->
+      let options = "{-# OPTIONS --safe --cubical #-}\n" in
+      let source =
+        {|
+open import Agda.Builtin.Bool using (Bool; true; false)
+open import Agda.Builtin.Cubical.Path using (_≡_)
+open import Agda.Builtin.Sigma using (Σ; _,_)
+
+pack : (b : Bool) → Σ Bool (λ x → b ≡ x)
+pack b = b , (λ _ → b)
+
+flip : Bool → Bool
+flip true = false
+flip false = true
+
+choose : Bool → Bool
+choose b with pack (flip b)
+... | true , _ = true
+... | false , _ = false
+
+law : (b : Bool) → choose b ≡ flip b
+law b with flip b
+... | true = λ _ → true
+... | false = λ _ → false
+|}
+      in
+      accepts ~bare:true ~options source;
+      rejects ~bare:true ~options
+        (source ^ "\nbad : choose true ≡ true\nbad = λ _ → true\n")
+        "true != false";
+      rejects ~bare:true ~options
+        (source
+       ^ {|
+bad : Bool → Bool
+bad b with pack (flip b)
+... | true , p = p
+... | false , _ = false
+|}
+        )
+        "!=<");
   it "should ensure that an abstraction that breaks a type is rejected"
     (fun () ->
       rejects

@@ -1,0 +1,15 @@
+control,agda,old_reference,old_native,old_cached,old_projection,reference,native,cached,projection
+Dot.agda,42,1,1,1,1,1,1,1,1
+First.agda,0,0,0,0,0,0,0,0,0
+Helper.agda,0,1,1,1,1,0,0,0,0
+Liar.agda,42,1,1,1,1,1,1,1,1
+Missing.agda,42,1,1,1,1,1,1,1,1
+Named.agda,0,0,0,0,0,0,0,0,0
+Observed.agda,0,0,0,0,0,0,0,0,0
+Reversed.agda,0,0,0,0,0,0,0,0,0
+Swapped.agda,0,1,1,1,1,0,0,0,0
+Tag.agda,0,1,1,1,1,0,0,0,0
+Witness.agda,42,1,1,1,1,1,1,1,1
+WrongBranch.agda,42,1,1,1,1,1,1,1,1
+WrongPack.agda,42,1,1,1,1,1,1,1,1
+WrongTag.agda,42,1,1,1,1,1,1,1,1
