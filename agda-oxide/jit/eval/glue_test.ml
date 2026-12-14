@@ -129,6 +129,52 @@ let measure st fuel depth f =
   let outcome = try Ok (f ()) with Term.Resource_exhausted r -> Error r in
   (outcome, st.Term.fuel, st.depth)
 
+let path_fixture () =
+  let st, transport, names, _, family = fixture () in
+  let add name definition =
+    Term.add_global st ~name ~type_:(Term.Def Term.level_type)
+      ~type_value:Term.set_zero definition
+  in
+  let function_ name tree =
+    add name
+      (Term.Function { tree = Some tree; builtin = None; constant = None })
+  in
+  let path_elim = add "apply" (Term.Primitive Term.Path_apply) in
+  let path = add "PathP" Term.Axiom in
+  st.faces <- { st.faces with path_elim; path };
+  let wrap fn path args =
+    let arg = Term.Var (1 + List.length args) in
+    let operand = app path_elim [ arg; lam arg; arg; arg; path; point ] in
+    Term.VLam
+      (binder, { env = fn :: args; body = Term.App (Term.Var 1, operand) })
+  in
+  match family with
+  | Term.VLam (_, { env = identity :: line :: [ ty; level ]; _ }) ->
+      (st, transport, names, function_, wrap, identity, line, ty, level)
+  | _ -> assert false
+
+let check_hit t st transport names size family =
+  let base = Term.VRigid (3, []) in
+  let expected =
+    measure st 128 0 (fun () -> ordinary st transport names size family base)
+  in
+  let actual =
+    measure st 128 0 (fun () ->
+        match Glue.run t st ~transport ~names ~size ~family ~base with
+        | This value -> value
+        | Null -> fail "missing selective guard hit")
+  in
+  assert_eq ~expected actual
+
+let check_miss t st transport names size family =
+  let start = (st.Term.fuel, st.depth) in
+  (match
+     Glue.run t st ~transport ~names ~size ~family ~base:Term.zero_level
+   with
+  | Null -> ()
+  | This _ -> fail "unguarded transport");
+  assert_eq ~expected:start (st.fuel, st.depth)
+
 let () =
   describe "EvalJIT Glue openings" @@ fun it ->
   it
@@ -193,7 +239,168 @@ let () =
           ~expected:(measure st 100 depth generic)
           (measure st 100 depth resumed)
       done);
-  it "should bound input discovery and evict the oldest of two openings"
+  it "should ignore unused cells and pin every residual input" (fun () ->
+      let st, transport, names, size, family = fixture () in
+      let t = Glue.create () in
+      match family with
+      | Term.VLam (p, ({ env = [ f; g; ty; level ]; _ } as c)) ->
+          let extend ty x =
+            Term.VLam (p, { c with env = [ f; g; ty; level; cell x ] })
+          in
+          install t st transport names size (extend ty Term.zero_level);
+          let fresh = Term.VFlex (Term.fresh_meta st, []) in
+          check_hit t st transport names size (extend ty fresh);
+          check_miss t st transport names size (extend (cell fresh) fresh)
+      | _ -> assert false);
+  it "should read branch arguments from the current direct path" (fun () ->
+      let st, transport, names, function_, wrap, identity, line, ty, level =
+        path_fixture ()
+      in
+      let body =
+        match Eval.force_operand st line with
+        | Term.VLam (_, c) -> c.body
+        | _ -> assert false
+      in
+      let tree = Term.Bind (Term.Bind (Term.Bind (Term.Body body))) in
+      let head = function_ "line" tree and other = function_ "other" tree in
+      let path fn id spine unused =
+        wrap fn (Term.Var 2)
+          [ cell (Term.VDef (id, spine)); level; cell unused ]
+      in
+      let args () = [ Term.EApp ty; Term.EApp level ] in
+      let first = path identity head (args ()) Term.zero_level in
+      let size = Eval.transport_bound st first in
+      let t = Glue.create () in
+      install t st transport names size first;
+      let id = cell (Eval.eval st [ line ] (lam point)) in
+      let fresh = Term.VFlex (Term.fresh_meta st, []) in
+      let next = path id head (args ()) fresh in
+      assert_eq ~expected:size (Eval.transport_bound st next);
+      check_hit t st transport names size next;
+      let miss fn head args =
+        check_miss t st transport names size (path fn head args fresh)
+      in
+      miss line head (args ());
+      miss id other (args ());
+      miss id head [ Term.EApp line; Term.EApp level ];
+      miss id head [ Term.EApp ty; Term.EApp line ];
+      miss id head (Term.EProj (0, other) :: args ());
+      miss id head [ Term.EApp ty ];
+      Glue.clear t;
+      check_miss t st transport names size next);
+  it "should guard a single copattern receiver through its rigid argument"
+    (fun () ->
+      let st, transport, names, function_, wrap, identity, line, ty, level =
+        path_fixture ()
+      in
+      let field = function_ "field" (Term.Bind (Term.Bind (Term.Body point))) in
+      let tree =
+        Term.Bind (Term.Copattern { record = field; fields = [: field :] })
+      in
+      let owner = function_ "record" tree and other = function_ "other" tree in
+      let path = Term.App (Term.Proj (Term.Var 2, 0, field), Term.Var 3) in
+      let source head arg blocker unused =
+        let record = cell (Term.VBlocked (head, [ Term.EApp arg ], blocker)) in
+        wrap identity path [ record; line; ty; level; cell unused ]
+      in
+      let t = Glue.create () in
+      let first = source owner level Term.rigid Term.zero_level in
+      let size = Eval.transport_bound st first in
+      install t st transport names size first;
+      let fresh = Term.fresh_meta st in
+      let make head arg blocker =
+        source head arg blocker (Term.VFlex (fresh, []))
+      in
+      let next = make owner level Term.rigid in
+      assert_eq ~expected:size (Eval.transport_bound st next);
+      check_hit t st transport names size next;
+      let miss family = check_miss t st transport names size family in
+      miss (make owner ty Term.rigid);
+      miss (make other level Term.rigid);
+      miss (make owner level fresh));
+  it "should keep the ordinary guard when the direct path is a closure"
+    (fun () ->
+      let st, transport, names, _, wrap, identity, line, ty, level =
+        path_fixture ()
+      in
+      let direct x = wrap identity (Term.Var 2) [ line; ty; level; x ] in
+      let other args =
+        Term.VLam
+          ( binder,
+            {
+              env = identity :: line :: ty :: level :: args;
+              body = Term.App (Term.Var 1, Term.App (Term.Var 2, point));
+            } )
+      in
+      let first = direct level in
+      let t = Glue.create () and size = Eval.transport_bound st first in
+      List.iter
+        (install t st transport names size)
+        [ other []; first; other [ line ] ];
+      List.iter
+        (check_hit t st transport names size)
+        [ first; other []; other [ line ] ];
+      check_miss t st transport names size (direct ty));
+  it "should retain a projected receiver read by a second operand" (fun () ->
+      let st, transport, names, function_, wrap, identity, line, ty, level =
+        path_fixture ()
+      in
+      let field = function_ "field" (Term.Bind (Term.Bind (Term.Body point))) in
+      let tree =
+        Term.Bind (Term.Copattern { record = field; fields = [: field :] })
+      in
+      let owner = function_ "record" tree in
+      let argument = Term.App (lam (Term.Var 4), Term.Var 2) in
+      let path = Term.App (Term.Proj (Term.Var 2, 0, field), argument) in
+      let source () =
+        let arg = Sys.opaque_identity level in
+        let record =
+          cell (Term.VBlocked (owner, [ Term.EApp arg ], Term.rigid))
+        in
+        wrap identity path [ record; line; ty; level ]
+      in
+      let t = Glue.create () and first = source () in
+      let size = Eval.transport_bound st first in
+      install t st transport names size first;
+      check_hit t st transport names size first;
+      check_miss t st transport names size (source ()));
+  it "should require headroom for every nested entry of the observed prefix"
+    (fun () ->
+      let st, transport, names, size, family = fixture () in
+      let t = Glue.create () in
+      let observe peak =
+        st.depth <- 3;
+        let #(ok, _) =
+          Glue.observe
+            ~peak_depth:(fun () -> peak)
+            t st ~transport ~names ~size ~family
+            ~stable:(fun () -> true)
+        in
+        require ok "missing depth observation"
+      in
+      observe 35;
+      st.depth <- st.max_depth - 31;
+      check_miss t st transport names size family;
+      let base = Term.VRigid (2, []) in
+      let depth = st.max_depth - 32 in
+      let expected =
+        measure st 128 depth (fun () ->
+            ordinary st transport names size family base)
+      in
+      let actual =
+        measure st 128 depth (fun () ->
+            match Glue.run t st ~transport ~names ~size ~family ~base with
+            | This value -> value
+            | Null -> fail "miss at observed peak")
+      in
+      assert_eq ~expected actual;
+      List.iter
+        (fun peak ->
+          observe peak;
+          st.depth <- 4;
+          check_miss t st transport names size family)
+        [ 3; st.max_depth + 1 ]);
+  it "should bound input discovery and evict the oldest of two computed paths"
     (fun () ->
       let st, transport, names, size, family = fixture () in
       let t = Glue.create () in
@@ -249,14 +456,8 @@ let () =
   it "should reject changed captures, stale scopes and incomplete observations"
     (fun () ->
       let st, transport, names, size, family = fixture () in
-      let t = Glue.create () and base = Term.VRigid (0, []) in
-      let miss st size family =
-        let start = (st.Term.fuel, st.depth) in
-        (match Glue.run t st ~transport ~names ~size ~family ~base with
-        | Null -> ()
-        | This _ -> fail "unguarded transport");
-        assert_eq ~expected:start (st.Term.fuel, st.depth)
-      in
+      let t = Glue.create () in
+      let miss st size family = check_miss t st transport names size family in
       let #(installed, _) =
         Glue.observe t st ~transport ~names ~size ~family ~stable:(fun () ->
             false)

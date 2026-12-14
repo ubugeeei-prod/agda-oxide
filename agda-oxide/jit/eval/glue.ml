@@ -1,5 +1,14 @@
-(* An activation owns two completed openings. The retained environment is
-   evidence for the guard. The residual program names its inputs by slot. *)
+(* Each opening records the inputs needed to repeat the same reduction
+   and to reconstruct the residual program. Ignore retains no operand. *)
+type requirement =
+  | Ignore
+  | Same of Term.operand
+  | Identity
+  | Project of int * Term.operand
+  | Applied of int * Term.spine
+
+type bindings = Slots of int list | Spine of int
+
 type plan = {
   scope : Term.evaluation_scope;
   solved : int;
@@ -7,26 +16,32 @@ type plan = {
   transp_proof : bool;
   demand_depth : int;
   level_universe : bool;
-  depth : int;
+  depth_limit : int;
   cost : int;
   id : int;
   primitive : Term.definition;
   names : Term.kan_names;
   size : int;
-  source : Term.closure;
+  body : Term.term;
+  required : requirement list;
   kit : Term.glue_names;
   left : Term.term;
   right : Term.term;
-  arguments : int list;
+  arguments : bindings;
   level : int;
   type_ : int;
 }
 
-type t = { mutable last : plan or_null; mutable previous : plan or_null }
+type t = {
+  mutable direct : plan or_null;
+  mutable last : plan or_null;
+  mutable previous : plan or_null;
+}
 
-let create () = { last = Null; previous = Null }
+let create () = { direct = Null; last = Null; previous = Null }
 
 let clear t =
+  t.direct <- Null;
   t.last <- Null;
   t.previous <- Null
 
@@ -61,12 +76,168 @@ let rec same_body a b =
   | Term.App (f, x), Term.App (g, y) -> same_body f g && same_body x y
   | _ -> false
 
-let rec same_cells a b =
-  a == b
-  ||
-  match (a, b) with
-  | x :: xs, y :: ys -> x == y && same_cells xs ys
+let identity st x =
+  match Eval.force_operand st x with
+  | Term.VLam (_, { body = Term.Var 0; _ }) -> true
   | _ -> false
+
+(* A direct path is applied once more by [path_body]. Its global receives
+   the operands in a fresh argument list. The wrapper and the spine cells
+   do not escape. The recorded spine contains at most eight applications. *)
+let[@zero_alloc] rec same_spine xs ys =
+  xs == ys
+  ||
+  match (xs, ys) with
+  | Term.EApp a :: xs, Term.EApp b :: ys -> a == b && same_spine xs ys
+  | _ -> false
+
+let rec matches st required actual =
+  match (required, actual) with
+  | [], [] -> true
+  | r :: rs, x :: xs ->
+      (match r with
+      | Ignore -> true
+      | Same y -> x == y
+      | Identity -> identity st x
+      | Applied (head, spine) -> (
+          match Eval.force_operand st x with
+          | Term.VDef (id, actual) -> id = head && same_spine spine actual
+          | _ -> false)
+      | Project (owner, argument) -> (
+          match Eval.force_operand st x with
+          | Term.VBlocked (id, [ Term.EApp y ], blocker) ->
+              id = owner && blocker = Term.rigid && y == argument
+          | _ -> false))
+      && matches st rs xs
+  | _ -> false
+
+let uses mask slot = mask land (1 lsl slot) <> 0
+
+(* Follow the head of an application. A receiver can change wrappers if it
+   occurs only in this projection. The other operands remain guarded. *)
+let rec receiver used = function
+  | Term.App (f, x) -> receiver (used lor Eval.closure_slots x) f
+  | Term.Proj (Term.Var k, field, _)
+    when k > 0 && k <= max_slots && not (uses used (k - 1)) ->
+      #(k - 1, field)
+  | Term.Proj (x, _, _) -> receiver used x
+  | _ -> #(-1, -1)
+
+(* In this case [project_copattern] calls the same auxiliary with the
+   identical argument. A bare rigid cannot trigger mapped composition. *)
+let projected st field cell =
+  match Eval.force_operand st cell with
+  | Term.VBlocked (head, [ Term.EApp argument ], blocker)
+    when blocker = Term.rigid && head >= 0 && head < st.global_count -> (
+      match (st.globals.(head).definition, Eval.force_operand st argument) with
+      | ( Term.Function
+            { tree = Some (Term.Bind (Term.Copattern { fields; _ })); _ },
+          Term.VRigid (_, []) )
+        when field >= 0 && field < Iarray.length fields ->
+          Project (head, argument)
+      | _ -> Same cell)
+  | _ -> Same cell
+
+(* Returning Glue through an identity requires [eval_path] to have reduced
+   the path at the fresh point. Its fallback retains the eliminator, so the
+   level, family and endpoints were never evaluated. Exclude variable 1,
+   which selects the evaluator's ascending variable run instead. *)
+let path_site (st : Term.t) source =
+  match source.Term.body with
+  | Term.App
+      ( Term.Var k,
+        Term.App
+          ( Term.App
+              ( Term.App
+                  (Term.App (Term.App (Term.App (Term.Def id, _), _), _), _),
+                path ),
+            Term.Var 0 ) )
+    when k > 0
+         && k <= List.length source.env
+         && st.faces.path >= 0 && id >= 0 && id = st.faces.path_elim
+         && id < st.global_count
+         && (not st.globals.(id).sealed)
+         && st.globals.(id).definition = Term.Primitive Term.Path_apply
+         && identity st (Term.lookup source.env (k - 1)) ->
+      #(k - 1, This path)
+  | _ -> #(-1, Null)
+
+let rec slot cell i = function
+  | [] -> raise Exit
+  | x :: xs -> if x == cell then i else slot cell (i + 1) xs
+
+let rec matches_inputs spine inputs =
+  match (spine, inputs) with
+  | [], [] -> true
+  | Term.EApp a :: xs, b :: ys -> a == b && matches_inputs xs ys
+  | _ -> false
+
+let slot_mask slots = List.fold_left (fun mask i -> mask lor (1 lsl i)) 0 slots
+
+(* Preserve the evidence used by [Eval.glue_inputs]. A syntactically live
+   slot holding this very cell suffices, even when evaluating the path
+   omitted that slot. Bare names passed the check independently. *)
+let witnessed st env live i =
+  uses live i
+  ||
+  match Eval.read_cell st env i with
+  | Term.VRigid (_, []) | Term.VDef (_, []) -> true
+  | _ -> false
+
+let captures st source inputs =
+  let live = Eval.closure_slots source.Term.body in
+  let env = source.env in
+  let index x = slot x 0 env in
+  let witnessed = witnessed st env live in
+  let #(fn, path) = path_site st source in
+  let from_slots () =
+    let arguments = List.map index inputs in
+    let retained = slot_mask arguments in
+    let #(needed, consumer, project, field) =
+      match path with
+      | This (Term.App _ as path) when List.for_all witnessed arguments ->
+          let #(project, field) = receiver retained path in
+          #(Eval.closure_slots path lor retained, fn, project, field)
+      | _ -> #(live lor retained, -1, -1, -1)
+    in
+    let required =
+      List.mapi
+        (fun i cell ->
+          if i = project then projected st field cell
+          else if uses needed i then Same cell
+          else if i = consumer then Identity
+          else Ignore)
+        env
+    in
+    (required, Slots arguments)
+  in
+  match (path, inputs) with
+  | This (Term.Var n), _ :: tail when n > 1 && n <= List.length env -> (
+      let i = n - 1 in
+      match Eval.read_cell st env i with
+      | Term.VDef (head, spine)
+        when head >= 0 && head < st.global_count
+             && Eval.awaits_arguments st head
+             && matches_inputs spine inputs ->
+          (* The first input is the last application, witnessed by the
+              path itself. Recheck the witnesses for all the others. *)
+          let slots = List.map index tail in
+          let pins = slot_mask slots in
+          if (not (List.for_all witnessed slots)) || uses pins i then
+            from_slots ()
+          else
+            let required =
+              List.mapi
+                (fun j cell ->
+                  if i = j then Applied (head, spine)
+                  else if uses pins j then Same cell
+                  else if j = fn then Identity
+                  else Ignore)
+                env
+            in
+            (required, Spine i)
+      | _ -> from_slots ())
+  | _ -> from_slots ()
 
 (* Only inspect literal endpoints. General endpoint recognition can force
    another reduction, which would need a separate observation. *)
@@ -84,13 +255,7 @@ let endpoints st size face =
       (point x && negative y) || (point y && negative x)
   | _ -> false
 
-(* Match cells by identity. Searching a capture list must never demand an
-   unrelated operand. *)
-let rec slot cell i = function
-  | [] -> raise Exit
-  | x :: xs -> if x == cell then i else slot cell (i + 1) xs
-
-let prepare st id names size family source cost line =
+let prepare st id names size family source cost depth_limit line =
   if id < 0 || id >= st.Term.global_count then raise Exit;
   let primitive = st.globals.(id).definition in
   (match primitive with
@@ -122,13 +287,8 @@ let prepare st id names size family source cost line =
               match Eval.glue_branches st names size family kit.snd equiv with
               | #(This left, This right, inputs)
                 when budget max_nodes source.body >= 0 ->
-                  let index x = slot x 0 source.env in
-                  let captured x =
-                    ignore (slot x 0 inputs);
-                    index x
-                  in
-                  let level = captured la and type_ = captured a in
-                  let arguments = List.map index inputs in
+                  let level = slot la 0 inputs and type_ = slot a 0 inputs in
+                  let required, arguments = captures st source inputs in
                   {
                     scope = st.scope;
                     solved = st.solved;
@@ -136,13 +296,14 @@ let prepare st id names size family source cost line =
                     transp_proof = st.transp_proof;
                     demand_depth = st.demand_depth;
                     level_universe = st.level_universe;
-                    depth = st.depth;
+                    depth_limit;
                     cost;
                     id;
                     primitive;
                     names;
                     size;
-                    source;
+                    body = source.body;
+                    required;
                     kit;
                     left;
                     right;
@@ -155,17 +316,40 @@ let prepare st id names size family source cost line =
       | _ -> raise Exit)
   | _ -> raise Exit
 
-let observe t st ~transport ~names ~size ~family ~(stable @ local) =
+(* Reserve one entry for a path passed in a variable. Two alternating
+   computed paths can then stay resident, with no third comparison. *)
+let direct_path = function
+  | Term.App (_, Term.App (Term.App (_, Term.Var _), Term.Var 0)) -> true
+  | _ -> false
+
+let observe ?peak_depth t st ~transport ~names ~size ~family ~(stable @ local) =
   let start = st.Term.fuel in
   let line = Eval.force st (Eval.apply st family (Term.VRigid (size, []))) in
   let cost = start - st.fuel in
   let installed =
     match family with
     | Term.VLam (_, source) when cost > 0 && stable () && eligible st -> (
-        match prepare st transport names size family source cost line with
+        let depth_limit =
+          match peak_depth with
+          | None -> st.depth
+          | Some peak_depth ->
+              let peak = peak_depth () in
+              if peak <= st.depth || peak > st.max_depth then st.depth
+              else st.max_depth - (peak - st.depth)
+        in
+        match
+          prepare st transport names size family source cost depth_limit line
+        with
         | plan ->
-            t.previous <- t.last;
-            t.last <- This plan;
+            if direct_path plan.body then t.direct <- This plan
+            else (
+              (match t.last with
+              | This last
+                when same_body last.body plan.body
+                     && List.compare_lengths last.required plan.required = 0 ->
+                  ()
+              | _ -> t.previous <- t.last);
+              t.last <- This plan);
             true
         | exception Exit -> false)
     | _ -> false
@@ -176,14 +360,22 @@ let observe t st ~transport ~names ~size ~family ~(stable @ local) =
    constant closures, endpoints and application spines. A failure after the
    charge belongs to this call and must never restart the opening. *)
 let resume st p env base field projection =
-  let read = Eval.read_cell st env in
   let kit = p.kit in
   Term.charge st p.cost;
   Term.enter st;
   let zero = Term.VDef (p.names.endpoints.zero, []) in
   let one = Term.VDef (p.names.endpoints.one, []) in
   let erased = Term.VDef (Term.erased, []) in
-  let inputs = List.map (Term.lookup env) p.arguments in
+  let inputs =
+    match p.arguments with
+    | Slots args -> List.map (Term.lookup env) args
+    | Spine slot -> (
+        match Eval.read_cell st env slot with
+        | Term.VDef (_, spine) ->
+            List.map (function Term.EApp a -> a | _ -> assert false) spine
+        | _ -> assert false)
+  in
+  let read = Eval.read_cell st inputs in
   let select body point =
     Eval.glue_select st kit.snd inputs body point erased
   in
@@ -207,15 +399,19 @@ let try_plan opt st ~transport ~names ~size ~family ~base =
          && p.transp_proof = st.transp_proof
          && p.demand_depth = st.demand_depth
          && p.level_universe = st.level_universe
-         && st.depth <= p.depth && st.fuel >= p.cost
-         && same_cells p.source.env c.env
-         && same_body p.source.body c.body -> (
+         && st.depth <= p.depth_limit && st.fuel >= p.cost
+         && matches st p.required c.env
+         && same_body p.body c.body -> (
       match Eval.glue_image_field st p.kit.equiv_fun with
       | Term.Field_call f -> This (resume st p c.env base f.field f.projection)
       | _ -> Null)
   | _ -> Null
 
 let run t st ~transport ~names ~size ~family ~base =
-  match try_plan t.last st ~transport ~names ~size ~family ~base with
-  | This _ as value -> value
-  | Null -> try_plan t.previous st ~transport ~names ~size ~family ~base
+  match family with
+  | Term.VLam (_, c) when direct_path c.body ->
+      try_plan t.direct st ~transport ~names ~size ~family ~base
+  | _ -> (
+      match try_plan t.last st ~transport ~names ~size ~family ~base with
+      | This _ as value -> value
+      | Null -> try_plan t.previous st ~transport ~names ~size ~family ~base)

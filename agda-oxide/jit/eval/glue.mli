@@ -1,8 +1,9 @@
 @@ portable
 
 type t
-(** Two guarded openings in a single [Eval.with_record_lines] activation. The
-    driver owns it exclusively. Clear or discard on both exits. The entry
+(** Three guarded openings in a single [Eval.with_record_lines] activation. A
+    path in a variable gets one entry, other openings share two. The driver owns
+    the activation exclusively. Clear or discard on both exits. The entry
     solution stamp and fixed globals follow [Eval.can_reuse_opening]. An
     activation cannot survive a rollback to another solution state. *)
 
@@ -25,6 +26,7 @@ val run :
     ordinary opening exactly once. *)
 
 val observe :
+  ?peak_depth:(unit -> int) @ local ->
   t ->
   Term.t ->
   transport:int ->
@@ -36,7 +38,10 @@ val observe :
 (** Perform the ordinary opening at a miss. Return the installation flag and the
     actual line. Continue ordinary classification with that line. The driver
     must veto installation via [stable] if the opening consulted a stateful
-    cache or produced an effect beyond fuel and balanced depth. No failed
+    cache or produced an effect beyond fuel and balanced depth. When supplied,
+    [peak_depth] must bound the maximum absolute depth reached during the
+    opening, including nested evaluation. An underestimate is unsound. Without
+    this witness a hit requires at least the original depth headroom. No failed
     opening installs a plan. *)
 
 val max_slots : int
