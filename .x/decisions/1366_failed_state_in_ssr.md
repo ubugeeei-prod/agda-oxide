@@ -45,7 +45,7 @@ name stay as they were.
 | `stream-named host E answers v` | If `∀ t → Named E (host t)`, then `Named E (stream host v)`: every failure in the stream has a name in `E` |
 | `catch-fallback host f c` | `stream host c ≡ failed e → stream host (catch f c) ≡ stream host f` |
 | `suspense-fails`, `suspense-waits` | A Suspense boundary passes its content's failure on, and shows its fallback while the content waits |
-| `never-fails host v` | `ε ≡ never → Named [] (stream host v)` for `v : View Id p ε k`, whatever the host answers |
+| `never-fails host v` | `ε ≡ never → Named [] (stream host v)` for `v : View Id p ε k`, whatever the host answers. Since decision 1369 it assumes an honest host. |
 | `catch-never-fails`, `client-never-fails` | An error boundary, and a client component of type `Component client ready never k`, never fail |
 
 `Named [] s` says that `s` is not a failure. `never-fails` and its
@@ -60,15 +60,9 @@ the user."
 
 ## Not claimed
 
-- **Named error sets in the types.** The failure carries a name, and
-  `stream-named` bounds the names by the host's. The fault index of views
-  still has two points, because a `Task` does not say how it can fail, so
-  `async` can only give `mayFail`. Typed error sets need typed tasks, for
-  example an erased error row on the `task` phase with each operation
-  requiring its error in the row. That changes the public types of
-  `Task`, `fetch`, `call`, `async` and `debounce`. It changes no runtime
-  layout, but it needs the coordinator's agreement, and the lanes that use
-  `ui.core` would have to follow.
+- **Named error sets in the types.** This record left the fault index
+  with two points. [Decision 1369](1369_typed_error_rows.md) gives tasks
+  an erased error row, and `never-fails` now assumes an honest host.
 - **Selective boundaries.** `catch` handles every error. A boundary for some
   names only would be a new View constructor and a layout change.
 - **Client recovery.** The stream is the server's denotation. Retrying,

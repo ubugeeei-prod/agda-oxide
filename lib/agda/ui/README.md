@@ -51,7 +51,9 @@ these, with the errors shown:
 | Code | Error |
 | --- | --- |
 | A `ClientView` that shows `async (observe n) fetch` outside `suspense` | `View R mayWait … !=< View R ready never flow` |
-| The same view inside `suspense` but outside `catch` | `View R ready mayFail … !=< View R ready never flow` |
+| The same view inside `suspense` but outside `catch` | `View R ready (faults false true false) … !=< View R ready (faults false false false) flow`: the row `only network` is not `never` |
+| `fetch` in a task of type `Task never String` | No instance of `network ∈ᶠ never` |
+| The profile body declared `Component client mayWait (only rejected) flow` | `… (faults false true false) … !=< … (faults true false false) …` |
 | `query` in a `ClientView` | `Prog R (setup server) … !=< Prog R (setup client) …` |
 | `signal` in a `Component server ready flow` | `Prog R (setup client) … !=< Prog R (setup server) …` |
 | `expose "f" (λ f → return (f 1))` for a `Remote (ℕ → ℕ) ℕ` | No instance of `Serial (ℕ → ℕ)` |
@@ -80,9 +82,15 @@ may still be waiting.
 [Decision 1356](../../../.x/decisions/1356_ui_core_erased_indices.md) lists
 the constructor layouts.
 
-A task may reject, so an asynchronous signal also has the fault index
-`mayFail`. `suspense` handles waiting and `catch` (the error boundary)
-handles failure; the same component with the heading inside both checks.
+A task's type names the errors it may fail with: `Task (only network)
+User` may fail only with a network error. Its row is erased. `fetch`,
+`call` and `failed` each need their error's name in the row (`network`,
+`remote`, `rejected`), so a task that fetches without saying so is a type
+error. An asynchronous signal fails with its task's errors, and so does
+every view built from it, through `_∪_` on the rows. `suspense` handles
+waiting and `catch` (the error boundary) handles failure; the same
+component with the heading inside both checks. `never` is the empty row,
+`only e` a single error, and `mayFail` every error.
 
 `ui.ssr` gives a failure a name (`rejected`, `network` or `remote`) and a
 message, and a `Status` may be `failed`. The first render never fails. The
@@ -149,7 +157,9 @@ element is written `⟨ input ∣ … /⟩`. Each of these is a type error:
 | `stream-first`, `stream-page-first` | The first render is the stream before any task answers; so is a served page |
 | `stream-named` | If the host fails tasks only with errors named in `E`, every failure in the stream is named in `E` |
 | `catch-fallback`, `suspense-fails`, `suspense-waits` | An error boundary whose content failed shows its fallback; a Suspense boundary passes a failure on and shows its fallback while its content waits |
-| `never-fails`, `catch-never-fails`, `client-never-fails` | Whatever the host answers, a view whose fault index is `never` never fails, so neither does an error boundary or a `ClientView` (erased proofs) |
+| `stream-within` | With an honest host, a view fails only with errors its row names (erased proof) |
+| `never-fails`, `catch-never-fails`, `client-never-fails` | With an honest host, a view of row `never` never fails, so neither does an error boundary or a `ClientView` (erased proofs) |
+| `fetching-honest` | `fetching net` fails a task only with a name in the task's row (erased proof) |
 | `island-agrees` | The server renders a client island exactly as the client's first render does |
 | `hydration-correct` | Hydrating the server's tree gives the tree of a client mount and creates no node |
 | `no-stale-commit` | A result of an older generation changes nothing |

@@ -32,7 +32,8 @@ open import signals.graph using
   ; computed; Sources; eval; Patch; apply; propagate; values; changed; sweep
   ; Step; Agrees; Changes; bit; unchanged-node
   )
-open import ui.availability using (Availability; ready; mayWait; _⊔_)
+open import ui.availability using
+  (Availability; ready; mayWait; _⊔_; ErrorName; rejected; network; remote)
 open import ui.dom using (Node; Attribute; _≟ⁿˢ_)
 open import ui.html using (tag-name; attr-name; encode)
 open import ui.core Backend using
@@ -42,8 +43,7 @@ open import ui.core Backend using
   ; Children; Props; attr; []; _∷_; Client; Action
   )
 open import ui.ssr Backend using
-  ( Id; Status; waiting; value; failed; ErrorName; rejected; network; remote; Fault
-  ; fault; Avail; status; map-avail; both; current
+  ( Id; Status; waiting; value; failed; Fault; fault; Avail; status; map-avail; both; current
   ; props; render; render-setup; children; choose; pick; settle; text-node
   ; element-node; void-node; attribute; concatenate; second; widen-left
   ; widen-right; Host
@@ -132,13 +132,13 @@ run h (return _) vs = vs
 run h (step (write r w) k) vs = run h (k tt) (Ref.put r w vs)
 run h (step (update r f) k) vs = run h (k tt) (Ref.put r (f (Ref.get r vs)) vs)
 run h (step (sample-now s) k) vs = run h (k (current (signal-at vs s))) vs
-run {Γ} h (step (perform-task {A} t) k) vs = resume (h t)
+run {Γ} h (step (perform-task {A = A} t) k) vs = resume (h t)
   where
   resume : Status A → Env Γ
   resume waiting = vs
   resume (value x) = run h (k x) vs
   resume (failed _) = vs
-run {Γ} h (step (layer {A} {B} r u t c) k) vs = resume (h t)
+run {Γ} h (step (layer {A = A} {B = B} r u t c) k) vs = resume (h t)
   where
   resume : Status B → Env Γ
   resume waiting = Ref.put r (u (Ref.get r vs)) vs

@@ -84,3 +84,6 @@ The keyed list `for` came after this record. It keeps its decision of
 equality `eq` and its key function at run time, because reconciliation needs
 both.
 
+
+The error rows of [decision 1369](1369_typed_error_rows.md) came later. They
+add only erased arguments, so the table above still holds.

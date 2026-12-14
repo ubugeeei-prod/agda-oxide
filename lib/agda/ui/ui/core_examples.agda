@@ -9,7 +9,8 @@ open import prelude.list using (List; []; _∷_)
 open import prelude.logic using (⊤; tt)
 open import prelude.nat using (ℕ; zero; suc; _*_; _≟ℕ_)
 open import prelude.string using (String; _++ˢ_; _≟ˢ_; from-list; show-ℕ)
-open import ui.availability using (ready; mayWait; never; mayFail; server; client)
+open import ui.availability using
+  (ready; mayWait; never; only; rejected; network; remote; _∪_; server; client)
 open import ui.html using
   ( flow; div; p; h1; button; section; main; a; input; ul; li; class; href
   ; placeholder
@@ -37,7 +38,7 @@ open import prelude.maybe using (nothing; just)
 open import prelude.logic using (_,_)
 open import ui.dom using (Node)
 open import ui.ssr Backend using
-  ( first-render; serve; value; waiting; failed; fault; network; Status; Host
+  ( first-render; serve; value; waiting; failed; fault; Status; Host
   ; stream-setup; fetching
   )
 open import ui.compile Backend using
@@ -77,13 +78,15 @@ record User : Set where
     name : String
     avatar : String
 
-fetch-user : ℕ → Task User
+-- A fetch may fail with a network error, so the task's row names it.
+fetch-user : ℕ → Task (only network) User
 fetch-user n = do
   body ← fetch ("/users/" ++ˢ decimal n)
   done (record { name = body ; avatar = "/avatars/" ++ˢ decimal n })
 
--- Without `suspense`, the article has type `View R mayWait mayFail flow`;
--- without `catch`, the boundary has type `View R ready mayFail flow`.
+-- Without `suspense`, the article has type
+-- `View R mayWait (only network) flow`; without `catch`, the boundary has
+-- type `View R ready (only network) flow`.
 -- Either way the component would not check as a `ClientView`.
 user-profile : ClientView
 user-profile = do
@@ -102,8 +105,9 @@ user-profile = do
               ∷ [])))
       ∷ []))
 
--- A component may leave the boundary to its caller.
-profile-body : Component client mayWait mayFail flow
+-- A component may leave the boundary to its caller, and its type names the
+-- errors it may fail with.
+profile-body : Component client mayWait (only network) flow
 profile-body = do
   user-id ← signal 1
   return (element h1 [] [] (show (User.name <$> async (observe user-id) fetch-user) ∷ []))
@@ -114,7 +118,7 @@ profile-body = do
 -- `react` takes an action for an event without a payload and a function
 -- of the payload otherwise: `set query` receives the text of the input.
 -- The results follow the query after 200 ms of quiet.
-search-for : String → Task String
+search-for : String → Task (only network) String
 search-for q = fetch ("/search?q=" ++ˢ q)
 
 search : ClientView
@@ -174,7 +178,7 @@ like-button id initial = do
 optimistic-like-button : ℕ → ℕ → ClientView
 optimistic-like-button id initial = do
   likes ← signal initial
-  let submit = optimistic likes suc (call like id) (λ _ n → n) >> return tt
+  let submit = optimistic {φ = only remote} likes suc (call like id) (λ _ n → n) >> return tt
   return
     (element button [] (on click (λ _ → submit) ∷ [])
       (text "♥ " ∷ show (decimal <$> observe likes) ∷ []))

@@ -13,9 +13,11 @@
 -- * `UI e A` is component setup in the environment `e`. Cells exist only
 --   on the client and backend queries only on the server, so using one in
 --   the other environment is a type error.
--- * An asynchronous signal may also fail. `catch` turns a view that may
---   fail into one that never fails, so a missing error boundary is a type
---   error too.
+-- * A task names the errors it may fail with in its error row, and each
+--   operation that can fail needs its error's name there. An asynchronous
+--   signal fails with its task's errors. `catch` turns a view that may
+--   fail into one that never fails, so a missing error boundary, or an
+--   error that a task's row does not name, is a type error too.
 -- * A `Remote A B` is a server function exposed to clients. Its argument
 --   and result need `Serial` instances.
 --
@@ -34,7 +36,8 @@ open import prelude.logic using (⊤)
 open import prelude.nat using (ℕ)
 open import prelude.string using (String)
 open import ui.availability using
-  ( Availability; ready; mayWait; _⊔_; Faults; never; mayFail; _∪_
+  ( Availability; ready; mayWait; _⊔_; Faults; never; _∪_; ErrorName; rejected
+  ; network; remote; only; _∈ᶠ_
   ; Environment; server; client
   )
 open import ui.html using
@@ -47,10 +50,12 @@ open import ui.wire using (Serial)
 -- Programs: setup, actions and tasks
 
 -- Component setup runs once in an environment; an action runs in an event
--- handler; a task is asynchronous work that the host runs.
+-- handler; a task is asynchronous work that the host runs, and its erased
+-- error row names the errors it may fail with.
 data Phase : Set where
   setup : Environment → Phase
-  action task : Phase
+  action : Phase
+  task : @0 Faults → Phase
 
 data Op (R : Set → Set) : Phase → Set → Set₁
 data Prog (R : Set → Set) (φ : Phase) {b} (B : Set b) : Set (lsuc lzero ⊔ˡ b)
@@ -58,23 +63,25 @@ record Remote (A B : Set) : Set₁
 data Signal (R : Set → Set) : Availability → @0 Faults → Set → Set₁
 
 -- A task does not touch cells, so it works for every representation.
-Task : Set → Set₁
-Task A = ∀ {R} → Prog R task A
+Task : @0 Faults → Set → Set₁
+Task φ A = ∀ {R} → Prog R (task φ) A
 
 -- The primitive operations of each phase.
 data Op R where
   new-cell : ∀ {A} → A → Op R (setup client) (R A)
   read-backend : ∀ {A} → (Backend → A) → Op R (setup server) A
-  await-task : ∀ {A} → Task A → Op R (setup server) A
+  await-task : ∀ {@0 φ} {A} → Task φ A → Op R (setup server) A
   write : ∀ {A} → R A → A → Op R action ⊤
   update : ∀ {A} → R A → (A → A) → Op R action ⊤
   sample-now : ∀ {@0 ε} {A} → Signal R ready ε A → Op R action A
-  perform-task : ∀ {A} → Task A → Op R action A
-  layer : ∀ {A B} → R A → (A → A) → Task B → (A → B → A) → Op R action B
-  fail-task : ∀ {A} → String → Op R task A
-  fetch-text : String → Op R task String
-  call-remote-task : ∀ {A B} → Remote A B → A → Op R task B
-  wait : ℕ → Op R task ⊤
+  perform-task : ∀ {@0 φ} {A} → Task φ A → Op R action A
+  layer : ∀ {@0 φ} {A B} → R A → (A → A) → Task φ B → (A → B → A) → Op R action B
+  -- An operation that can fail needs its error's name in the task's row.
+  fail-task : ∀ {@0 φ} {A} ⦃ @0 _ : rejected ∈ᶠ φ ⦄ → String → Op R (task φ) A
+  fetch-text : ∀ {@0 φ} ⦃ @0 _ : network ∈ᶠ φ ⦄ → String → Op R (task φ) String
+  call-remote-task : ∀ {@0 φ} {A B} ⦃ @0 _ : remote ∈ᶠ φ ⦄ → Remote A B → A →
+    Op R (task φ) B
+  wait : ∀ {@0 φ} → ℕ → Op R (task φ) ⊤
 
 data Prog R φ B where
   return : B → Prog R φ B
@@ -96,9 +103,9 @@ data Signal R where
   map : ∀ {p} {@0 ε} {A B} → (A → B) → Signal R p ε A → Signal R p ε B
   combine : ∀ {p q} {@0 ε φ} {A B C} → (A → B → C) → Signal R p ε A →
     Signal R q φ B → Signal R (p ⊔ q) (ε ∪ φ) C
-  -- A task may reject, so an asynchronous signal may also fail.
-  async : ∀ {p} {@0 ε} {A B} → Signal R p ε A → (A → Task B) →
-    Signal R mayWait mayFail B
+  -- An asynchronous signal fails with its task's errors and its source's.
+  async : ∀ {p} {@0 ε φ} {A B} → Signal R p ε A → (A → Task φ B) →
+    Signal R mayWait (φ ∪ ε) B
 
 module _ {R : Set → Set} {φ : Phase} where
 
@@ -142,7 +149,7 @@ module _ {R : Set → Set} where
   query f = step (read-backend f) return
 
   -- The server may wait for a task before it streams the result.
-  await : ∀ {A} → Task A → Server R A
+  await : ∀ {@0 φ} {A} → Task φ A → Server R A
   await t = step (await-task t) return
 
   set : ∀ {A} → Cell R A → A → Action R ⊤
@@ -154,12 +161,12 @@ module _ {R : Set → Set} where
   sample : ∀ {ε A} → Signal R ready ε A → Action R A
   sample s = step (sample-now s) return
 
-  perform : ∀ {A} → Task A → Action R A
+  perform : ∀ {@0 φ} {A} → Task φ A → Action R A
   perform t = step (perform-task t) return
 
   -- Show `update` at once, run the task, and replace the layer with
   -- `commit` of its result, or remove it if the task fails.
-  optimistic : ∀ {A B} → Cell R A → (A → A) → Task B → (A → B → A) →
+  optimistic : ∀ {@0 φ} {A B} → Cell R A → (A → A) → Task φ B → (A → B → A) →
     Action R B
   optimistic c u t k = step (layer c u t k) return
 
@@ -179,26 +186,27 @@ module _ {R : Set → Set} where
     Signal R (p ⊔ q) (ε ∪ φ) B
   f <*> x = combine (λ g a → g a) f x
 
-done : ∀ {A} → A → Task A
+done : ∀ {@0 φ} {A} → A → Task φ A
 done x = return x
 
-failed : ∀ {A} → String → Task A
+failed : ∀ {@0 φ} {A} ⦃ @0 _ : rejected ∈ᶠ φ ⦄ → String → Task φ A
 failed m = step (fail-task m) return
 
-fetch : String → Task String
+fetch : ∀ {@0 φ} ⦃ @0 _ : network ∈ᶠ φ ⦄ → String → Task φ String
 fetch url = step (fetch-text url) return
 
-call : ∀ {A B} → Remote A B → A → Task B
+call : ∀ {@0 φ} {A B} ⦃ @0 _ : remote ∈ᶠ φ ⦄ → Remote A B → A → Task φ B
 call f x = step (call-remote-task f x) return
 
-delay : ℕ → Task ⊤
+delay : ∀ {@0 φ} → ℕ → Task φ ⊤
 delay n = step (wait n) return
 
 -- A signal that follows `s` after `n` milliseconds of quiet. It is
 -- asynchronous like `async`, which keeps only the latest run, so a value
--- that is replaced within `n` never arrives.
-debounce : ∀ {R p ε A} → ℕ → Signal R p ε A → Signal R mayWait mayFail A
-debounce n s = async s (λ a → delay n >> done a)
+-- that is replaced within `n` never arrives. Waiting cannot fail, so it
+-- fails only as `s` does.
+debounce : ∀ {R p ε A} → ℕ → Signal R p ε A → Signal R mayWait ε A
+debounce n s = async {φ = never} s (λ a → delay n >> done a)
 
 expose : ∀ {A B} ⦃ _ : Serial A ⦄ ⦃ _ : Serial B ⦄ → String →
   (∀ {R} → A → Server R B) → Remote A B
@@ -206,7 +214,7 @@ expose ⦃ a ⦄ ⦃ b ⦄ n h = remote n a b h
 
 -- Call a server function from an event handler.
 call-remote : ∀ {R A B} → Remote A B → A → Action R B
-call-remote f x = perform (call f x)
+call-remote f x = perform {φ = only remote} (call f x)
 
 ------------------------------------------------------------------------
 -- Views

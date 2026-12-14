@@ -144,8 +144,10 @@ rather than as `constant`.
 
 When checking markup against an expected type fails with `… mayWait …
 !=< … ready …`, the message adds `This expression depends on an asynchronous
-signal. Consider wrapping it in <Suspense>.`. With `mayFail` and `never`, it
-adds `This expression may fail. Consider wrapping it in <ErrorBoundary>.`.
+signal. Consider wrapping it in <Suspense>.`. When an error row that names
+an error meets the empty row `(faults false false false)`, it adds `This
+expression may fail. Consider wrapping it in <ErrorBoundary>.`
+([decision 1369](1369_typed_error_rows.md)).
 The hint reads the message of the error that the check raises. The unifier
 is unchanged.
 

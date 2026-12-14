@@ -33,7 +33,9 @@ open import prelude.logic using (⊤; tt; _×_; _,_; ⊥-elim)
 open import prelude.nat using (ℕ; zero; suc; _+_)
 open import prelude.string using (String)
 open import ui.availability using
-  (Availability; ready; mayWait; _⊔_; Faults; never; mayFail; _∪_; server; client)
+  ( Availability; ready; mayWait; _⊔_; Faults; never; _∪_; ErrorName; rejected
+  ; network; remote; _∈ᶠ_; ∈-left; ∈-right; ∉-never; server; client
+  )
 open import ui.dom using (Node; Attribute; _≟ⁿˢ_)
 open import ui.html using (Kind; tag-name; attr-name; encode)
 open import ui.core Backend using
@@ -47,15 +49,6 @@ open import ui.core Backend using
 -- Every cell reference stands for the cell's initial value.
 Id : Set → Set
 Id A = A
-
--- The name of an error: the kind of task that failed.
-data ErrorName : Set where
-  -- A task that called `failed`.
-  rejected : ErrorName
-  -- A fetch that did not reach its resource.
-  network : ErrorName
-  -- A server function that failed.
-  remote : ErrorName
 
 -- A failure: the name of its error and a message.
 record Fault : Set where
@@ -239,7 +232,7 @@ settle fallback (failed _) = render fallback
 -- How the host answers a task the server awaits: with its result, a
 -- failure, or not yet.
 Host : Set₁
-Host = ∀ {A} → Task A → Status A
+Host = ∀ {@0 φ} {A} → Task φ A → Status A
 
 -- Run a server page's setup against the backend, then render it. A page
 -- that awaits a failed task fails.
@@ -384,18 +377,24 @@ module _ (host : Host) where
   stream-page db (step (read-backend f) k) = stream-page db (k (f db))
   stream-page db (step (await-task t) k) = bind-status (host t) (λ x → stream-page db (k x))
 
--- A host that runs a task: it fetches through `net`, a task that calls
--- `failed` fails with `rejected`, and a server function fails with
--- `remote`, since this host reaches no server.
-fetching : (String → Status String) → Host
-fetching net t = run t
+-- Run a task: fetch through `net`, whose failure is a `network` error; a
+-- task that calls `failed` fails with `rejected`; and a server function
+-- fails with `remote`, since this host reaches no server.
+run-task : (String → Status String) → ∀ {@0 φ} {A} → Prog Id (task φ) A → Status A
+run-task net (return x) = value x
+run-task net (step (fail-task m) k) = failed (fault rejected m)
+run-task net (step (fetch-text url) k) = fetched (net url)
   where
-  run : ∀ {A} → Prog Id task A → Status A
-  run (return x) = value x
-  run (step (fail-task m) k) = failed (fault rejected m)
-  run (step (fetch-text url) k) = bind-status (net url) (λ body → run (k body))
-  run (step (call-remote-task f x) k) = failed (fault remote (Remote.name f))
-  run (step (wait _) k) = run (k tt)
+  fetched : Status String → Status _
+  fetched waiting = waiting
+  fetched (value body) = run-task net (k body)
+  fetched (failed e) = failed (fault network (Fault.message e))
+run-task net (step (call-remote-task f x) k) = failed (fault remote (Remote.name f))
+run-task net (step (wait _) k) = run-task net (k tt)
+
+-- A host that runs tasks with `run-task`.
+fetching : (String → Status String) → Host
+fetching net t = run-task net t
 
 ------------------------------------------------------------------------
 -- Error boundaries and Suspense in the stream
@@ -444,7 +443,8 @@ named-pair E (value _) waiting _ _ = tt
 -- If the host fails tasks only with errors named in `E`, every failure of
 -- the stream is named in `E`: an error boundary sees only the errors of
 -- the tasks below it.
-module _ (host : Host) (E : List ErrorName) (answers : ∀ {A} (t : Task A) → Named E (host t))
+module _ (host : Host) (E : List ErrorName)
+  (answers : ∀ {@0 φ} {A} (t : Task φ A) → Named E (host t))
   where
 
   outcome-named : ∀ {p} {@0 ε} {A} (s : Signal Id p ε A) → Named E (outcome host s)
@@ -454,11 +454,11 @@ module _ (host : Host) (E : List ErrorName) (answers : ∀ {A} (t : Task A) → 
   outcome-named (combine f s t) =
     named-map E (uncurried f) _ (named-pair E (outcome host s) (outcome host t)
       (outcome-named s) (outcome-named t))
-  outcome-named (async s t) = answered (outcome host s) (outcome-named s)
+  outcome-named (async {φ = φ} s t) = answered (outcome host s) (outcome-named s)
     where
     answered : ∀ x → Named E x → Named E (bind-status x (λ y → host (t y)))
     answered waiting _ = tt
-    answered (value y) _ = answers (t y)
+    answered (value y) _ = answers {φ = φ} (t y)
     answered (failed _) n = n
 
   props-named : ∀ {p} {@0 ε} {t} (ps : Props Id p ε t) → Named E (stream-props host ps)
@@ -540,7 +540,7 @@ quiet : Host
 quiet _ = waiting
 
 -- With nothing answered, nothing fails.
-quiet-named : ∀ {A} (t : Task A) → Named [] (quiet t)
+quiet-named : ∀ {@0 φ} {A} (t : Task φ A) → Named [] (quiet t)
 quiet-named _ = tt
 
 status-map : ∀ p {A B} (f : A → B) (x : Avail p A) →
@@ -699,113 +699,176 @@ stream-page-first db (step (read-backend f) k) = stream-page-first db (k (f db))
 stream-page-first db (step (await-task t) k) = refl
 
 ------------------------------------------------------------------------
--- A view that never fails, never fails
+-- A view fails only with the errors its row names
 
--- These proofs read the erased fault index, so they are erased too.
+-- Every failure of a status is named in the error row `φ`.
+Within : ∀ {A} → Faults → Status A → Set
+Within φ waiting = ⊤
+Within φ (value _) = ⊤
+Within φ (failed e) = Fault.name e ∈ᶠ φ
 
-@0 ∪-never-left : ∀ ε φ → ε ∪ φ ≡ never → ε ≡ never
-∪-never-left never φ _ = refl
-∪-never-left mayFail φ ()
+-- A host is honest when a task fails only with an error its row names.
+Honest : Host → Set₁
+Honest host = ∀ {φ A} (t : Task φ A) → Within φ (host t)
 
-@0 ∪-never-right : ∀ ε φ → ε ∪ φ ≡ never → φ ≡ never
-∪-never-right never φ e = e
-∪-never-right mayFail φ ()
+quiet-honest : Honest quiet
+quiet-honest _ = tt
 
-module _ (host : Host) where
+-- `fetching` is honest: each operation that fails needs its error's name
+-- in the row. The proof reads the erased row, so it is erased too, as are
+-- the proofs below.
+@0 run-task-honest : ∀ net {φ A} (t : Prog Id (task φ) A) → Within φ (run-task net t)
+run-task-honest net (return x) = tt
+run-task-honest net (step (fail-task ⦃ i ⦄ m) k) = i
+run-task-honest net {φ} (step (fetch-text ⦃ i ⦄ url) k) with net url
+... | waiting = tt
+... | value body = run-task-honest net (k body)
+... | failed _ = i
+run-task-honest net (step (call-remote-task ⦃ i ⦄ f x) k) = i
+run-task-honest net (step (wait _) k) = run-task-honest net (k tt)
 
-  @0 outcome-never : ∀ {p ε A} (s : Signal Id p ε A) → ε ≡ never → Named [] (outcome host s)
-  outcome-never (observe x) _ = tt
-  outcome-never (constant x) _ = tt
-  outcome-never (map f s) e = named-map [] f (outcome host s) (outcome-never s e)
-  outcome-never (combine {ε = ε} {φ = φ} f s t) e =
-    named-map [] (uncurried f) _
-      (named-pair [] (outcome host s) (outcome host t)
-        (outcome-never s (∪-never-left ε φ e)) (outcome-never t (∪-never-right ε φ e)))
-  outcome-never (async s t) ()
+@0 fetching-honest : ∀ net → Honest (fetching net)
+fetching-honest net t = run-task-honest net t
 
-  @0 props-never : ∀ {p ε t} (ps : Props Id p ε t) → ε ≡ never → Named [] (stream-props host ps)
-  props-never [] _ = tt
-  props-never (_∷_ {ε = ε} {φ = φ} (attr k s) ps) e =
-    named-map [] (attribute (attr-name k)) _
-      (named-pair [] (map-status (encode k) (outcome host s)) (stream-props host ps)
-        (named-map [] (encode k) (outcome host s) (outcome-never s (∪-never-left ε φ e)))
-        (props-never ps (∪-never-right ε φ e)))
+@0 within-map : ∀ {A B} φ (f : A → B) (s : Status A) → Within φ s → Within φ (map-status f s)
+within-map φ f waiting w = w
+within-map φ f (value _) w = w
+within-map φ f (failed _) w = w
 
-  -- Whatever the host answers, a view whose fault index is `never` does
-  -- not fail.
-  @0 never-fails : ∀ {p ε k} (v : View Id p ε k) → ε ≡ never → Named [] (stream host v)
-  @0 setup-never : ∀ {p ε k} (c : Client Id (View Id p ε k)) → ε ≡ never →
-    Named [] (stream-setup host c)
-  @0 children-never : ∀ {p ε k} (cs : Children Id p ε k) → ε ≡ never →
-    Named [] (stream-children host cs)
-  @0 items-never : ∀ {q φ k A} (f : A → View Id q φ k) (xs : List A) → φ ≡ never →
-    Named [] (stream-items host f xs)
+@0 within-pair : ∀ {A B} ε φ (x : Status A) (y : Status B) → Within ε x → Within φ y →
+  Within (ε ∪ φ) (pair-status x y)
+within-pair ε φ (value _) (value _) _ _ = tt
+within-pair ε φ (failed _) _ w _ = ∈-left ε φ w
+within-pair ε φ (value _) (failed _) _ w = ∈-right ε φ w
+within-pair ε φ waiting (failed _) _ w = ∈-right ε φ w
+within-pair ε φ waiting waiting _ _ = tt
+within-pair ε φ waiting (value _) _ _ = tt
+within-pair ε φ (value _) waiting _ _ = tt
 
-  never-fails (text s) _ = tt
-  never-fails (show s) e = named-map [] text-node (outcome host s) (outcome-never s e)
-  never-fails (element {ε = ε} {φ = φ} t ps _ cs) e =
-    named-map [] (element-node (tag-name t)) _
-      (named-pair [] (stream-props host ps) (stream-children host cs)
-        (props-never ps (∪-never-left ε φ e)) (children-never cs (∪-never-right ε φ e)))
-  never-fails (void t ps _) e =
-    named-map [] (void-node (tag-name t)) (stream-props host ps) (props-never ps e)
-  never-fails (switch {ε = ε} {φ = φ} {ψ = ψ} c a b) e =
-    named-map [] second _
-      (named-pair [] (outcome host c) (stream-pick host a b (outcome host c))
-        (outcome-never c (∪-never-left ε (φ ∪ ψ) e)) (picked (outcome host c)))
+@0 within-both : ∀ {A B} φ (x : Status A) (y : Status B) → Within φ x → Within φ y →
+  Within φ (pair-status x y)
+within-both φ (value _) (value _) _ _ = tt
+within-both φ (failed _) _ w _ = w
+within-both φ (value _) (failed _) _ w = w
+within-both φ waiting (failed _) _ w = w
+within-both φ waiting waiting _ _ = tt
+within-both φ waiting (value _) _ _ = tt
+within-both φ (value _) waiting _ _ = tt
+
+@0 within-left : ∀ {A} ε φ (x : Status A) → Within ε x → Within (ε ∪ φ) x
+within-left ε φ waiting w = w
+within-left ε φ (value _) w = w
+within-left ε φ (failed _) w = ∈-left ε φ w
+
+@0 within-right : ∀ {A} ε φ (x : Status A) → Within φ x → Within (ε ∪ φ) x
+within-right ε φ waiting w = w
+within-right ε φ (value _) w = w
+within-right ε φ (failed _) w = ∈-right ε φ w
+
+module _ (host : Host) (honest : Honest host) where
+
+  @0 outcome-within : ∀ {p ε A} (s : Signal Id p ε A) → Within ε (outcome host s)
+  outcome-within (observe x) = tt
+  outcome-within (constant x) = tt
+  outcome-within {ε = ε} (map f s) = within-map ε f (outcome host s) (outcome-within s)
+  outcome-within (combine {ε = ε} {φ = φ} f s t) =
+    within-map (ε ∪ φ) (uncurried f) _
+      (within-pair ε φ (outcome host s) (outcome host t) (outcome-within s) (outcome-within t))
+  outcome-within (async {ε = ε} {φ = φ} s t) = answered (outcome host s) (outcome-within s)
     where
-    rest = ∪-never-right ε (φ ∪ ψ) e
-    picked : ∀ x → Named [] (stream-pick host a b x)
-    picked (value true) = never-fails a (∪-never-left φ ψ rest)
-    picked (value false) = never-fails b (∪-never-right φ ψ rest)
-    picked waiting = never-fails a (∪-never-left φ ψ rest)
-    picked (failed _) = never-fails a (∪-never-left φ ψ rest)
-  never-fails (each {ε = ε} {φ = φ} s f) e =
-    named-map [] second _
-      (named-pair [] (outcome host s) (stream-items host f (listed (outcome host s)))
-        (outcome-never s (∪-never-left ε φ e))
-        (items-never f (listed (outcome host s)) (∪-never-right ε φ e)))
-  never-fails (for {ε = ε} {φ = φ} _ _ s f) e =
-    named-map [] second _
-      (named-pair [] (outcome host s) (stream-items host f (listed (outcome host s)))
-        (outcome-never s (∪-never-left ε φ e))
-        (items-never f (listed (outcome host s)) (∪-never-right ε φ e)))
-  never-fails (suspense {ε = ε} {φ = φ} f c) e = settled (stream host c) (never-fails c (∪-never-right ε φ e))
+    answered : ∀ x → Within ε x → Within (φ ∪ ε) (bind-status x (λ y → host (t y)))
+    answered waiting _ = tt
+    answered (value y) _ = within-left φ ε (host (t y)) (honest {φ = φ} (t y))
+    answered (failed _) w = ∈-right φ ε w
+
+  @0 props-within : ∀ {p ε t} (ps : Props Id p ε t) → Within ε (stream-props host ps)
+  props-within [] = tt
+  props-within (_∷_ {ε = ε} {φ = φ} (attr k s) ps) =
+    within-map (ε ∪ φ) (attribute (attr-name k)) _
+      (within-pair ε φ (map-status (encode k) (outcome host s)) (stream-props host ps)
+        (within-map ε (encode k) (outcome host s) (outcome-within s)) (props-within ps))
+
+  -- With an honest host, a view fails only with an error its row names. So
+  -- a view whose row is `never` never fails, and a view typed with the
+  -- row `only network` fails only with network errors.
+  @0 stream-within : ∀ {p ε k} (v : View Id p ε k) → Within ε (stream host v)
+  @0 setup-within : ∀ {p ε k} (c : Client Id (View Id p ε k)) → Within ε (stream-setup host c)
+  @0 children-within : ∀ {p ε k} (cs : Children Id p ε k) → Within ε (stream-children host cs)
+  @0 items-within : ∀ {q φ k A} (f : A → View Id q φ k) (xs : List A) →
+    Within φ (stream-items host f xs)
+
+  stream-within (text s) = tt
+  stream-within {ε = ε} (show s) = within-map ε text-node (outcome host s) (outcome-within s)
+  stream-within (element {ε = ε} {φ = φ} t ps _ cs) =
+    within-map (ε ∪ φ) (element-node (tag-name t)) _
+      (within-pair ε φ (stream-props host ps) (stream-children host cs) (props-within ps)
+        (children-within cs))
+  stream-within {ε = ε} (void t ps _) =
+    within-map ε (void-node (tag-name t)) (stream-props host ps) (props-within ps)
+  stream-within (switch {ε = ε} {φ = φ} {ψ = ψ} c a b) =
+    within-map (ε ∪ φ ∪ ψ) second _
+      (within-pair ε (φ ∪ ψ) (outcome host c) (stream-pick host a b (outcome host c))
+        (outcome-within c) (picked (outcome host c)))
     where
-    settled : ∀ x → Named [] x → Named [] (stream-settle host f x)
-    settled waiting _ = never-fails f (∪-never-left ε φ e)
+    picked : ∀ x → Within (φ ∪ ψ) (stream-pick host a b x)
+    picked (value true) = within-left φ ψ (stream host a) (stream-within a)
+    picked (value false) = within-right φ ψ (stream host b) (stream-within b)
+    picked waiting = within-left φ ψ (stream host a) (stream-within a)
+    picked (failed _) = within-left φ ψ (stream host a) (stream-within a)
+  stream-within (each {ε = ε} {φ = φ} s f) =
+    within-map (ε ∪ φ) second _
+      (within-pair ε φ (outcome host s) (stream-items host f (listed (outcome host s)))
+        (outcome-within s) (items-within f (listed (outcome host s))))
+  stream-within (for {ε = ε} {φ = φ} _ _ s f) =
+    within-map (ε ∪ φ) second _
+      (within-pair ε φ (outcome host s) (stream-items host f (listed (outcome host s)))
+        (outcome-within s) (items-within f (listed (outcome host s))))
+  stream-within (suspense {ε = ε} {φ = φ} f c) = settled (stream host c) (stream-within c)
+    where
+    settled : ∀ x → Within φ x → Within (ε ∪ φ) (stream-settle host f x)
+    settled waiting _ = within-left ε φ (stream host f) (stream-within f)
     settled (value _) _ = tt
-    settled (failed _) n = n
-  never-fails (catch f c) _ = recovered (stream host c)
+    settled (failed _) w = ∈-right ε φ w
+  stream-within (catch f c) = recovered (stream host c)
     where
-    recovered : ∀ x → Named [] (recover host f x)
+    recovered : ∀ x → Within never (recover host f x)
     recovered waiting = tt
     recovered (value _) = tt
-    recovered (failed _) = never-fails f refl
-  never-fails (island c) e = setup-never c e
-  never-fails (nested c) e = setup-never c e
+    recovered (failed _) = stream-within f
+  stream-within (island c) = setup-within c
+  stream-within (nested c) = setup-within c
 
-  setup-never (return v) e = never-fails v e
-  setup-never (step (new-cell x) k) e = setup-never (k x) e
+  setup-within (return v) = stream-within v
+  setup-within (step (new-cell x) k) = setup-within (k x)
 
-  children-never [] _ = tt
-  children-never (_∷_ {ε = ε} {φ = φ} v cs) e =
-    named-map [] concatenate _
-      (named-pair [] (stream host v) (stream-children host cs)
-        (never-fails v (∪-never-left ε φ e)) (children-never cs (∪-never-right ε φ e)))
+  children-within [] = tt
+  children-within (_∷_ {ε = ε} {φ = φ} v cs) =
+    within-map (ε ∪ φ) concatenate _
+      (within-pair ε φ (stream host v) (stream-children host cs) (stream-within v)
+        (children-within cs))
 
-  items-never f [] _ = tt
-  items-never f (x ∷ xs) e =
-    named-map [] concatenate _
-      (named-pair [] (stream host (f x)) (stream-items host f xs) (never-fails (f x) e)
-        (items-never f xs e))
+  items-within f [] = tt
+  items-within {φ = φ} f (x ∷ xs) =
+    within-map φ concatenate _
+      (within-both φ (stream host (f x)) (stream-items host f xs) (stream-within (f x))
+        (items-within f xs))
 
-  -- An error boundary never fails, whatever its content does.
+  -- A status within `never` is not a failure.
+  @0 within-never : ∀ {A} (x : Status A) → Within never x → Named [] x
+  within-never waiting _ = tt
+  within-never (value _) _ = tt
+  within-never (failed _) w = ∉-never w
+
+  -- A view whose row is `never` never fails ...
+  @0 never-fails : ∀ {p k} (v : View Id p never k) → Named [] (stream host v)
+  never-fails v = within-never (stream host v) (stream-within v)
+
+  -- ... so neither does an error boundary ...
   @0 catch-never-fails : ∀ {p ε k} (f : View Id ready never k) (c : View Id p ε k) →
     Named [] (stream host (catch f c))
-  catch-never-fails f c = never-fails (catch f c) refl
+  catch-never-fails f c = never-fails (catch f c)
 
-  -- Nor does a client component that neither waits nor fails.
+  -- ... nor a client component that neither waits nor fails.
   @0 client-never-fails : ∀ {k} (c : Component client ready never k) →
     Named [] (stream-setup host c)
-  client-never-fails c = setup-never c refl
+  client-never-fails c = within-never (stream-setup host c) (setup-within c)

@@ -2,7 +2,7 @@
 
 -- expect: reject
 -- error: Consider wrapping it in <ErrorBoundary>.
--- at: 45:5
+-- at: 47:5
 -- An asynchronous profile inside `<ErrorBoundary>` and `<Suspense>`, whose
 -- fallbacks are elements in braces, and a child component.
 module missing_error_boundary where
@@ -11,6 +11,8 @@ open import prelude.list using (List; []; _∷_)
 open import prelude.nat using (ℕ; suc)
 open import prelude.string using (String; _++ˢ_; from-list; show-ℕ)
 open import ui.html using (div; p; h1; a; section; button; href; click)
+
+open import ui.availability using (only; network)
 
 record Backend : Set where
 
@@ -28,7 +30,7 @@ record User : Set where
     name : String
     avatar : String
 
-fetch-user : ℕ → Task User
+fetch-user : ℕ → Task (only network) User
 fetch-user n = do
   body ← fetch ("/users/" ++ˢ decimal n)
   done (record { name = body ; avatar = "/avatars/" ++ˢ decimal n })

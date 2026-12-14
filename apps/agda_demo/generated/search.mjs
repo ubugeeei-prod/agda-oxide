@@ -184,90 +184,90 @@ function ui$html$event_name(v4, v6) {
   }
 }
 // ui.core._>>=_
-function ui$core$_$3e$$3e$$3d$_(v154, v159, v160) {
-  switch (v159.tag) {
+function ui$core$_$3e$$3e$$3d$_(v160, v165, v166) {
+  switch (v165.tag) {
     case 0: {
-      const v161 = v159.f0;
-      return v160(v161);
+      const v167 = v165.f0;
+      return v166(v167);
     }
     case 1: {
-      const v162 = v159.f0;
-      const v163 = v159.f1;
-      return { tag: 1, f0: v162, f1: ((v164) => ui$core$_$3e$$3e$$3d$_(v154, v163(v164), v160)) };
+      const v168 = v165.f0;
+      const v169 = v165.f1;
+      return { tag: 1, f0: v168, f1: ((v170) => ui$core$_$3e$$3e$$3d$_(v160, v169(v170), v166)) };
     }
     default:
       return $unreachable();
   }
 }
 // ui.core._>>_
-function ui$core$_$3e$$3e$_(v144, v149, v150) {
-  return ui$core$_$3e$$3e$$3d$_(v144, v149, ((v151) => v150));
+function ui$core$_$3e$$3e$_(v150, v155, v156) {
+  return ui$core$_$3e$$3e$$3d$_(v150, v155, ((v157) => v156));
 }
 // ui.core.set
-function ui$core$set(v172, v173) {
-  return { tag: 1, f0: { tag: 3, f0: v172, f1: v173 }, f1: ((v174) => ({ tag: 0, f0: v174 })) };
+function ui$core$set(v178, v179) {
+  return { tag: 1, f0: { tag: 3, f0: v178, f1: v179 }, f1: ((v180) => ({ tag: 0, f0: v180 })) };
 }
 // ui.core.done
-function ui$core$done(v136, v137) {
-  return { tag: 0, f0: v136 };
+function ui$core$done(v141, v142) {
+  return { tag: 0, f0: v141 };
 }
 // ui.core.fetch
-function ui$core$fetch(v86, v87) {
-  return { tag: 1, f0: { tag: 9, f0: v86 }, f1: ((v88) => ({ tag: 0, f0: v88 })) };
+function ui$core$fetch(v90, v91) {
+  return { tag: 1, f0: { tag: 9, f0: v90 }, f1: ((v92) => ({ tag: 0, f0: v92 })) };
 }
 // ui.core.delay
-function ui$core$delay(v139, v140) {
-  return { tag: 1, f0: { tag: 11, f0: v139 }, f1: ((v141) => ({ tag: 0, f0: v141 })) };
+function ui$core$delay(v145, v146) {
+  return { tag: 1, f0: { tag: 11, f0: v145 }, f1: ((v147) => ({ tag: 0, f0: v147 })) };
 }
 // ui.core.debounce
-function ui$core$debounce(v97, v98, v100, v101) {
-  return { tag: 4, f0: ((v102) => ((v103) => ((v104) => ((v105) => ((v106) => ((v107) => v103))))))($E)(v97)(v98)($E)(v100)(v101), f1: v101, f2: ((v108) => ((v109) => ui$core$_$3e$$3e$_(((v110) => ((v111) => ((v112) => ((v113) => ((v114) => ((v115) => ((v116) => ((v117) => ($k2)))))))))($E)(v97)(v98)($E)(v100)(v101)(v108)(v109), ui$core$delay(v100, ((v118) => ((v119) => ((v120) => ((v121) => ((v122) => ((v123) => ((v124) => ((v125) => v125))))))))($E)(v97)(v98)($E)(v100)(v101)(v108)(v109)), ui$core$done(v108, ((v126) => ((v127) => ((v128) => ((v129) => ((v130) => ((v131) => ((v132) => ((v133) => v133))))))))($E)(v97)(v98)($E)(v100)(v101)(v108)(v109))))) };
+function ui$core$debounce(v101, v102, v104, v105) {
+  return { tag: 4, f0: ((v106) => ((v107) => ((v108) => ((v109) => ((v110) => ((v111) => v107))))))($E)(v101)(v102)($E)(v104)(v105), f1: v105, f2: ((v112) => ((v113) => ui$core$_$3e$$3e$_(((v114) => ((v115) => ((v116) => ((v117) => ((v118) => ((v119) => ((v120) => ((v121) => ($k2)))))))))($E)(v101)(v102)($E)(v104)(v105)(v112)(v113), ui$core$delay(v104, ((v122) => ((v123) => ((v124) => ((v125) => ((v126) => ((v127) => ((v128) => ((v129) => v129))))))))($E)(v101)(v102)($E)(v104)(v105)(v112)(v113)), ui$core$done(v112, ((v130) => ((v131) => ((v132) => ((v133) => ((v134) => ((v135) => ((v136) => ((v137) => v137))))))))($E)(v101)(v102)($E)(v104)(v105)(v112)(v113))))) };
 }
 // ui.core.react
-function ui$core$react(v182, v184, v185) {
-  switch (v184.tag) {
+function ui$core$react(v188, v190, v191) {
+  switch (v190.tag) {
     case 0: {
-      const v186 = v184.f0;
-      return { tag: 0, f0: { tag: 0, f0: ((v187) => ((v188) => ((v189) => v188)))($E)(v182)(v185) }, f1: ((v190) => v185) };
+      const v192 = v190.f0;
+      return { tag: 0, f0: { tag: 0, f0: ((v193) => ((v194) => ((v195) => v194)))($E)(v188)(v191) }, f1: ((v196) => v191) };
     }
     case 1: {
-      const v191 = v184.f0;
-      return { tag: 0, f0: { tag: 1, f0: ((v192) => ((v193) => ((v194) => v193)))($E)(v182)(v185) }, f1: v185 };
+      const v197 = v190.f0;
+      return { tag: 0, f0: { tag: 1, f0: ((v198) => ((v199) => ((v200) => v199)))($E)(v188)(v191) }, f1: v191 };
     }
     case 2: {
-      return { tag: 0, f0: $k2, f1: v185 };
+      return { tag: 0, f0: $k2, f1: v191 };
     }
     case 3: {
-      const v195 = v184.f0;
-      return { tag: 0, f0: { tag: 3, f0: ((v196) => ((v197) => ((v198) => v197)))($E)(v182)(v185) }, f1: ((v199) => v185) };
+      const v201 = v190.f0;
+      return { tag: 0, f0: { tag: 3, f0: ((v202) => ((v203) => ((v204) => v203)))($E)(v188)(v191) }, f1: ((v205) => v191) };
     }
     default:
       return $unreachable();
   }
 }
 // search._>>=_
-function search$_$3e$$3e$$3d$_(v209, v214, v215) {
-  return ui$core$_$3e$$3e$$3d$_(v209, v214, v215);
+function search$_$3e$$3e$$3d$_(v215, v220, v221) {
+  return ui$core$_$3e$$3e$$3d$_(v215, v220, v221);
 }
 // search.debounce
-function search$debounce(v90, v91, v93, v94) {
-  return ui$core$debounce(v90, v91, v93, v94);
+function search$debounce(v94, v95, v97, v98) {
+  return ui$core$debounce(v94, v95, v97, v98);
 }
 // search.react
-function search$react(v176, v178, v179) {
-  return ui$core$react(v176, v178, v179);
+function search$react(v182, v184, v185) {
+  return ui$core$react(v182, v184, v185);
 }
 // search.set
-function search$set(v167, v168) {
-  return ui$core$set(v167, v168);
+function search$set(v173, v174) {
+  return ui$core$set(v173, v174);
 }
 // search.search-for
 function search$search_for(v81, v82) {
-  return ((v83) => ui$core$fetch(v83, $E))(prelude$string$_$2b$$2b$ˢ_("/search?q=", v81));
+  return ((v85) => ui$core$fetch(v85, $E))(prelude$string$_$2b$$2b$ˢ_("/search?q=", v81));
 }
 // search.search
 function search$search(v32) {
-  return search$_$3e$$3e$$3d$_({ tag: 0, f0: $k1 }, ((v202) => ((v206) => ({ tag: 1, f0: { tag: 0, f0: v206 }, f1: ((v207) => ({ tag: 0, f0: v207 })) }))(v202))(""), ((v33) => ({ tag: 0, f0: { tag: 2, f0: ((v34) => ($k0))(v33), f1: ((v35) => ($k0))(v33), f2: $k0, f3: { tag: 0, f0: ((v36) => ($k0))(v33) }, f4: $k0, f5: { tag: 1, f0: ((v37) => ($k0))(v33), f1: ((v38) => ($k0))(v33), f2: { tag: 3, f0: ((v39) => ($k0))(v33), f1: $k17, f2: { tag: 1, f0: ((v40) => ($k0))(v33), f1: ((v41) => ($k0))(v33), f2: ((v42) => ($k17))(v33), f3: { tag: 0, f0: ((v43) => ($k0))(v33), f1: ((v44) => ($k17))(v33), f2: $k14, f3: { tag: 0, f0: v33 } }, f4: { tag: 1, f0: ((v45) => ($k0))(v33), f1: ((v46) => ($k0))(v33), f2: ((v47) => ($k17))(v33), f3: { tag: 0, f0: ((v48) => ($k0))(v33), f1: ((v49) => ($k17))(v33), f2: $k15, f3: { tag: 1, f0: "Search" } }, f4: { tag: 0, f0: ((v50) => ($k17))(v33) } } }, f3: { tag: 1, f0: search$react(((v51) => ($k17))(v33), $k2, ((v52) => search$set(v33, v52))), f1: $k0 } }, f3: { tag: 1, f0: ((v53) => ($k0))(v33), f1: ((v54) => ($k0))(v33), f2: { tag: 7, f0: ((v55) => ($k0))(v33), f1: { tag: 2, f0: ((v56) => ($k0))(v33), f1: ((v57) => ($k0))(v33), f2: $k1, f3: { tag: 0, f0: ((v58) => ($k1))(v33) }, f4: $k0, f5: { tag: 1, f0: ((v59) => ($k0))(v33), f1: ((v60) => ($k0))(v33), f2: { tag: 0, f0: "Search failed." }, f3: $k0 } }, f2: { tag: 6, f0: { tag: 2, f0: ((v61) => ($k0))(v33), f1: ((v62) => ($k0))(v33), f2: $k1, f3: { tag: 0, f0: ((v63) => ($k1))(v33) }, f4: $k0, f5: { tag: 1, f0: ((v64) => ($k0))(v33), f1: ((v65) => ($k0))(v33), f2: { tag: 0, f0: "Searching\u{2026}" }, f3: $k0 } }, f1: { tag: 2, f0: ((v66) => ($k0))(v33), f1: ((v67) => ($k1))(v33), f2: $k1, f3: { tag: 0, f0: ((v68) => ($k1))(v33) }, f4: $k0, f5: { tag: 1, f0: ((v69) => ($k0))(v33), f1: ((v70) => ($k1))(v33), f2: { tag: 0, f0: "Results: " }, f3: { tag: 1, f0: ((v71) => ($k1))(v33), f1: ((v72) => ($k0))(v33), f2: { tag: 1, f0: ((v73) => ($k1))(v33), f1: ((v75) => ({ tag: 4, f0: ((v76) => ($k1))(v75), f1: search$debounce(((v77) => ($k0))(v75), ((v78) => ($k0))(v75), 200n, { tag: 0, f0: v75 }), f2: ((v79) => ((v80) => search$search_for(v79, v80))) }))(v33) }, f3: $k0 } } } } }, f3: $k0 } } } })));
+  return search$_$3e$$3e$$3d$_({ tag: 0, f0: $k1 }, ((v208) => ((v212) => ({ tag: 1, f0: { tag: 0, f0: v212 }, f1: ((v213) => ({ tag: 0, f0: v213 })) }))(v208))(""), ((v33) => ({ tag: 0, f0: { tag: 2, f0: ((v34) => ($k0))(v33), f1: ((v35) => ($k0))(v33), f2: $k0, f3: { tag: 0, f0: ((v36) => ($k0))(v33) }, f4: $k0, f5: { tag: 1, f0: ((v37) => ($k0))(v33), f1: ((v38) => ($k0))(v33), f2: { tag: 3, f0: ((v39) => ($k0))(v33), f1: $k17, f2: { tag: 1, f0: ((v40) => ($k0))(v33), f1: ((v41) => ($k0))(v33), f2: ((v42) => ($k17))(v33), f3: { tag: 0, f0: ((v43) => ($k0))(v33), f1: ((v44) => ($k17))(v33), f2: $k14, f3: { tag: 0, f0: v33 } }, f4: { tag: 1, f0: ((v45) => ($k0))(v33), f1: ((v46) => ($k0))(v33), f2: ((v47) => ($k17))(v33), f3: { tag: 0, f0: ((v48) => ($k0))(v33), f1: ((v49) => ($k17))(v33), f2: $k15, f3: { tag: 1, f0: "Search" } }, f4: { tag: 0, f0: ((v50) => ($k17))(v33) } } }, f3: { tag: 1, f0: search$react(((v51) => ($k17))(v33), $k2, ((v52) => search$set(v33, v52))), f1: $k0 } }, f3: { tag: 1, f0: ((v53) => ($k0))(v33), f1: ((v54) => ($k0))(v33), f2: { tag: 7, f0: ((v55) => ($k0))(v33), f1: { tag: 2, f0: ((v56) => ($k0))(v33), f1: ((v57) => ($k0))(v33), f2: $k1, f3: { tag: 0, f0: ((v58) => ($k1))(v33) }, f4: $k0, f5: { tag: 1, f0: ((v59) => ($k0))(v33), f1: ((v60) => ($k0))(v33), f2: { tag: 0, f0: "Search failed." }, f3: $k0 } }, f2: { tag: 6, f0: { tag: 2, f0: ((v61) => ($k0))(v33), f1: ((v62) => ($k0))(v33), f2: $k1, f3: { tag: 0, f0: ((v63) => ($k1))(v33) }, f4: $k0, f5: { tag: 1, f0: ((v64) => ($k0))(v33), f1: ((v65) => ($k0))(v33), f2: { tag: 0, f0: "Searching\u{2026}" }, f3: $k0 } }, f1: { tag: 2, f0: ((v66) => ($k0))(v33), f1: ((v67) => ($k1))(v33), f2: $k1, f3: { tag: 0, f0: ((v68) => ($k1))(v33) }, f4: $k0, f5: { tag: 1, f0: ((v69) => ($k0))(v33), f1: ((v70) => ($k1))(v33), f2: { tag: 0, f0: "Results: " }, f3: { tag: 1, f0: ((v71) => ($k1))(v33), f1: ((v72) => ($k0))(v33), f2: { tag: 1, f0: ((v73) => ($k1))(v33), f1: ((v75) => ({ tag: 4, f0: ((v76) => ($k1))(v75), f1: search$debounce(((v77) => ($k0))(v75), ((v78) => ({ rejects: false, unreachable: false, remotes: false }))(v75), 200n, { tag: 0, f0: v75 }), f2: ((v79) => ((v80) => search$search_for(v79, v80))) }))(v33) }, f3: $k0 } } } } }, f3: $k0 } } } })));
 }
 // search.tag
 function search$tag(v30) {

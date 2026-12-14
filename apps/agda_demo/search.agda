@@ -10,6 +10,8 @@ open import prelude.string using (String; _++ˢ_)
 open import ui.html using
   (Tag; Attr; Event; tag-name; attr-name; event-name; div; p; input; value; placeholder; input-event)
 
+open import ui.availability using (only; network)
+
 record Backend : Set where
 
 open import ui.core Backend using
@@ -18,7 +20,7 @@ open import ui.core Backend using
   ; ClientView
   )
 
-search-for : String → Task String
+search-for : String → Task (only network) String
 search-for query = fetch ("/search?q=" ++ˢ query)
 
 search : ClientView
