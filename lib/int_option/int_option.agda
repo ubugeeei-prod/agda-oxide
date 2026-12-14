@@ -6,6 +6,7 @@ open import Agda.Builtin.Nat using (Nat; zero; suc; _==_; _<_)
 open import Agda.Builtin.Bool using (Bool; true; false)
 open import Agda.Builtin.Maybe using (Maybe; nothing; just)
 open import Agda.Builtin.Equality using (_≡_; refl)
+open import proof_prelude using (if_then_else_; sym; trans; cong)
 
 -- Model nonnegative identities below a reserved maximum. An integer is its
 -- offset from min_int, so the reserved max_int is the offset n and every
@@ -59,10 +60,6 @@ is-none n raw = raw == n
 matches : Nat → Nat → Bool
 matches optional value = optional == value
 
-if_then_else_ : ∀ {A : Set} → Bool → A → A → A
-if true then x else y = x
-if false then x else y = y
-
 -- [get] returns the integer, or raises Invalid_argument, here [nothing].
 get : (n : Nat) → Nat → Maybe Nat
 get n raw = if is-none n raw then nothing else just raw
@@ -113,15 +110,6 @@ matches-absent {n} value =
   ==-sym (suc m) (suc k) = ==-sym m k
   sym-false : (ordinal value == n) ≡ false → (n == ordinal value) ≡ false
   sym-false p rewrite ==-sym n (ordinal value) = p
-
-sym : ∀ {A : Set} {x y : A} → x ≡ y → y ≡ x
-sym refl = refl
-
-trans : ∀ {A : Set} {x y z : A} → x ≡ y → y ≡ z → x ≡ z
-trans refl q = q
-
-cong : ∀ {A B : Set} (f : A → B) {x y : A} → x ≡ y → f x ≡ f y
-cong f refl = refl
 
 matches-exact : ∀ {n} (entry : Maybe (Index n)) (value : Index n) →
   matches (encode entry) (ordinal value) ≡ true → entry ≡ just value
