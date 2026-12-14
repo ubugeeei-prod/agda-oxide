@@ -1,0 +1,11 @@
+case,agda,baseline,reference,cached,native,projection
+pair,0,1,0,0,0,0
+rev,0,1,0,0,0,0
+bare,0,0,0,0,0,0
+badleft,42,1,1,1,1,1
+badright,42,1,1,1,1,1
+uses,0,1,0,0,0,0
+dup,42,1,1,1,1,1
+mixed,42,1,1,1,1,1
+scope,42,1,1,1,1,1
+noeta,42,1,1,1,1,1

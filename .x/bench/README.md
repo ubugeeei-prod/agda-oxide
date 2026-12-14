@@ -1,5 +1,7 @@
 # Allocation and timing measurements
 
+[Inferring lines on pairs](history/2026_12_14_pair_path/README.md) added QuoQ.Properties. Instructions rose 0.10% on a control with bare variables.
+
 [Reflected reduction settings](history/2026_12_14_tc_reduction/README.md) ran 3,000 macro calls with unchanged CPU medians and 49,152 more peak RSS bytes.
 
 [PLFA Equality](history/2026_12_14_small_equality/README.md) reached 52 definitions in all four modes. The control retained equal allocation.

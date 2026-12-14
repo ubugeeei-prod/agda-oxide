@@ -1581,6 +1581,90 @@ module _ {A B : Set}{a : A}(f : A → B) where
       in
       Source_cases.accepts ~bare:true ~options source);
 
+  it "should infer a line on a reconstructed pair only after both faces agree"
+    (fun () ->
+      let options = "{-# OPTIONS --safe --cubical #-}\n" in
+      let accepts body = Source_cases.accepts ~options ~bare:true body in
+      let rejects body =
+        Source_cases.rejects ~options ~bare:true body "unsolved metavariable"
+      in
+      let prelude =
+        {|open import Agda.Builtin.Cubical.Path using (_≡_)
+open import Agda.Builtin.Sigma using (Σ; _,_; fst; snd)
+open import Agda.Primitive.Cubical using (I)
+
+data S : Set where
+  b c : S
+  l : b ≡ b
+  r : b ≡ c
+  t : c ≡ b
+
+Pair : Set
+Pair = Σ S (λ _ → S)
+
+refl : {A : Set} {x : A} → x ≡ x
+refl {x = x} i = x
+
+|}
+      in
+      let line equation =
+        prelude
+        ^ Printf.sprintf
+            {|image : (Pair → b ≡ b) → Pair → I → S
+image p x i = p (fst x , snd x) i
+
+check : (p : Pair → b ≡ b) → %s → S
+check p _ = b
+
+test : S
+test = check _ refl
+|}
+            equation
+      in
+      accepts (line "image p ≡ (λ x i → l i)");
+      accepts (line "(λ x i → l i) ≡ image p");
+      rejects (line "image p ≡ (λ x i → t i)");
+      rejects (line "image p ≡ (λ x i → r i)");
+      let fields argument rhs =
+        prelude
+        ^ Printf.sprintf
+            {|module _ (f : S → b ≡ b) where
+  image : (Pair → b ≡ b) → Pair → Pair → I → S
+  image p x y i = p (%s) i
+
+  check : (p : Pair → b ≡ b) → image p ≡ (λ x y i → f (%s) i) → S
+  check p _ = b
+
+  test : S
+  test = check _ refl
+|}
+            argument rhs
+      in
+      accepts (fields "fst x , snd x" "snd x");
+      rejects (fields "fst x , fst x" "snd x");
+      rejects (fields "fst x , snd y" "snd x");
+      rejects (fields "fst x , snd x" "snd y");
+      rejects
+        (prelude
+       ^ {|record No : Set where
+  no-eta-equality
+  constructor box
+  field
+    first second : S
+open No using (first; second)
+
+module _ (f : No → b ≡ b) where
+  image : (No → b ≡ b) → No → I → S
+  image p x i = p (box (first x) (second x)) i
+
+  check : (p : No → b ≡ b) → image p ≡ (λ x i → f x i) → S
+  check p _ = b
+
+  test : S
+  test = check _ refl
+|}
+        ));
+
   it "should compare two compositions after the same higher inductive split"
     (fun () ->
       let options = "{-# OPTIONS --safe --cubical #-}\n" in

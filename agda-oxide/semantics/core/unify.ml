@@ -3360,6 +3360,44 @@ and projected_line st x rhs =
       | _ -> rhs)
   | _ -> rhs
 
+(* A fresh line may also abstract over an explicit eta expansion.
+   Keep the two fields intact for Rename.invert_fields to check. *)
+and path_pair st x = function
+  | Term.VCon
+      ( con,
+        [
+          Term.VRigid (b, [ Term.EProj (1, snd) ]);
+          Term.VRigid (a, [ Term.EProj (0, fst) ]);
+        ] )
+    when a = b && a < x
+         && st.Term.call_inference = Term.Unique
+         && st.operand_capture = None
+         && not (Eval.rewriting_active st) ->
+      Term.tick st;
+      let data = (Term.constructor_info st con).Term.datatype in
+      let info = Term.datatype_info st data in
+      Term.eta_record st data && info.defined
+      && Array.length info.constructors = 1
+      && info.constructors.(0) = con
+      && Array.length info.projections = 2
+      && info.projections.(0) = fst
+      && info.projections.(1) = snd
+      && (not (Term.irrelevant_field info 0 || Term.irrelevant_field info 1))
+      && (not (Term.global st data).Term.sealed)
+      && (not (Term.global st con).Term.sealed)
+      && (not (Term.global st fst).Term.sealed)
+      && not (Term.global st snd).Term.sealed
+  | _ -> false
+
+and path_spine st x fresh seen = function
+  | [] -> if seen then `Pairs else `Variables
+  | Term.EApp v :: rest -> (
+      match Eval.force st v with
+      | Term.VRigid (k, []) when k < x -> path_spine st x fresh seen rest
+      | v when fresh && path_pair st x v -> path_spine st x fresh true rest
+      | _ -> `Invalid)
+  | _ -> `Invalid
+
 (* Solve [?p @ i @ j … = v] by abstracting the right side over
    consecutive fresh interval variables. Keep each path eliminator so
    both faces of each dimension compute after assignment. *)
@@ -3469,42 +3507,41 @@ and assign_path st level blocked rhs =
             match Eval.force st path with
             | Term.VBlocked (id, args, _) when path_application st id ->
                 collect (x - 1) points faces args
-            | Term.VFlex (meta, args)
-              when List.for_all
-                     (function
-                       | Term.EApp v -> (
-                           match Eval.force st v with
-                           | Term.VRigid (k, []) -> k < x
-                           | _ -> false)
-                       | _ -> false)
-                     args ->
-                (* Roll back the whole candidate if any face disagrees
-                 or would leave an equation pending. *)
-                trial ~commit:true st (fun () ->
-                    let candidate =
-                      match faces with
-                      | [ _ ] -> projected_line st x rhs
-                      | _ -> rhs
-                    in
-                    if
-                      not
-                        (assign st level meta
-                           (List.rev_append points args)
-                           candidate)
-                    then raise Term.Mismatch;
-                    List.iter check faces;
-                    if
-                      candidate != rhs
-                      || x < next
-                         &&
-                         match rhs with
-                         | Term.VRigid (_, Term.EApp _ :: _) -> true
-                         | _ -> false
-                    then
-                      unify st Read level
-                        (Eval.apply st (Eval.force st path) point)
-                        rhs)
-                = Fits
+            | Term.VFlex (meta, args) -> (
+                match
+                  path_spine st x
+                    (x = next && List.compare_length_with points 1 = 0)
+                    false args
+                with
+                | `Invalid -> false
+                | (`Pairs | `Variables) as spine ->
+                    (* Roll back the whole candidate if any face disagrees
+                       or would leave an equation pending. *)
+                    trial ~commit:true st (fun () ->
+                        let candidate =
+                          match faces with
+                          | [ _ ] -> projected_line st x rhs
+                          | _ -> rhs
+                        in
+                        if
+                          not
+                            (assign st level meta
+                               (List.rev_append points args)
+                               candidate)
+                        then raise Term.Mismatch;
+                        List.iter check faces;
+                        if
+                          spine = `Pairs || candidate != rhs
+                          || x < next
+                             &&
+                             match rhs with
+                             | Term.VRigid (_, Term.EApp _ :: _) -> true
+                             | _ -> false
+                        then
+                          unify st Read level
+                            (Eval.apply st (Eval.force st path) point)
+                            rhs)
+                    = Fits)
             | _ -> false)
         | _ -> false)
     | _ -> false

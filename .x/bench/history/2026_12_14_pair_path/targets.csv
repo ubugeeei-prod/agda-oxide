@@ -1,0 +1,6 @@
+root,build,mode,status,wall_s,user_s,rss_bytes,instructions
+Data/Rationals/MoreRationals/QuoQ/Properties,candidate,reference,0,9.48,8.70,727564288,82502232816
+Data/Rationals/MoreRationals/QuoQ/Properties,baseline,reference,1,8.61,8.35,720666624,81500791808
+Data/Rationals/MoreRationals/QuoQ/Properties,candidate,cached,0,8.44,8.29,726630400,82521422365
+Data/Rationals/MoreRationals/QuoQ/Properties,candidate,native,0,8.47,8.29,726204416,82521439509
+Data/Rationals/MoreRationals/QuoQ/Properties,candidate,projection,0,8.55,8.38,720011264,83565185644

@@ -267,6 +267,12 @@ module WrappedPair where
       fst snd : ℕ
   open Pair using (fst; snd)
 
+  -- Rebuilding an eta pair before observing a line preserves its value
+  -- at every coordinate, including the two endpoints.
+  replay : ∀ {I A : Set} (line : Pair → I → A) (x : Pair) (i : I) →
+           line (pair (fst x) (snd x)) i ≡ line x i
+  replay line x i = refl
+
   -- When both projected equations compare the same two pairs, eta
   -- determines the original value without a choice of new fields.
   projections : (p q : Pair) → fst p ≡ fst q → snd p ≡ snd q → p ≡ q
