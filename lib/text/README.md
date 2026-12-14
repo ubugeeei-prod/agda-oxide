@@ -44,6 +44,8 @@ Native tests cover every Unicode scalar, malformed encodings, all slice
 boundaries, parent retention, publication, quotas, and allocation-free reads.
 The colocated model proves that texts form a monoid under append, that folds
 traverse in order, that the one-byte boundary test accepts every cut between
-scalars and rejects every cut inside one, and that a view of a view is a view
-of the parent whose offsets add. It is a sequence model, not a refinement of
-the native implementation.
+scalars and rejects every cut inside one, that every offset is one of those
+two cuts, so the test is exact, that the cursor loop of `fold_slice` and
+`scalar_length` visits every scalar once and in order and ends within the byte
+length, and that a view of a view is a view of the parent whose offsets add.
+It is a sequence model, not a refinement of the native implementation.

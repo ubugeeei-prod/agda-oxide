@@ -143,6 +143,35 @@ let () =
         (Text.fold_scalars (fun count _ -> count + 1) 0 value);
       equal_int ~expected:0
         (Text.fold_scalars (fun count _ -> count + 1) 0 Text.empty));
+  it "should ensure that exactly the scalar starts are boundaries" (fun () ->
+      (* text.agda proves boundary-exact, fold-slice, and scalar-length: an
+         offset is accepted exactly when it lies between two scalars, and
+         the cursor loop visits every scalar once, in order. *)
+      let scalars = [ 0x61; 0xe9; 0x20ac; 0x1f600; 0x7f; 0x800; 0x10ffff ] in
+      let buffer = Buffer.create 32 in
+      let starts =
+        List.map
+          (fun scalar ->
+            let start = Buffer.length buffer in
+            Buffer.add_utf_8_uchar buffer (Uchar.of_int scalar);
+            start)
+          scalars
+      in
+      let value = text (Buffer.contents buffer) in
+      let length = Text.byte_length value in
+      for offset = 0 to length do
+        let aligned = offset = length || List.mem offset starts in
+        match Text.slice value ~byte_start:offset ~byte_length:0 with
+        | _ -> require aligned "a cut inside a scalar was accepted"
+        | exception Invalid_argument _ ->
+            require (not aligned) "a scalar start was refused"
+      done;
+      Test.assert_eq ~expected:scalars
+        (List.rev
+           (Text.fold_scalars
+              (fun visited scalar -> Uchar.to_int scalar :: visited)
+              [] value));
+      equal_int ~expected:(List.length scalars) (Text.scalar_length value));
   it "should ensure that equality preserves exact spelling" (fun () ->
       let composed = text "é" in
       let decomposed = text "é" in
