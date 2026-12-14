@@ -1453,22 +1453,17 @@ let plan checked ~entry =
   in
   { Nat_jit.Plan.slots = st.count; code; heap = st.heap }
 
-let prefix = "erased front end: "
-
 let lower checked ~entry =
   match Nat_jit.kind checked ~entry with
   | Error error -> Error error
   | Ok _ -> (
       match plan checked ~entry with
       | plan -> Ok plan
-      | exception Refuse reason ->
-          Error (Scalar.Unsupported_entry (prefix ^ reason))
-      | exception Visits ->
-          Error
-            (Scalar.Limit (prefix ^ "native lowering visit budget exhausted"))
+      | exception Refuse reason -> Error (Scalar.Unsupported_entry reason)
+      | exception Visits -> Error Scalar.visit_limit
       | exception Loops ->
-          Error (Scalar.Limit (prefix ^ "expected at most 8 tail loop calls"))
-      | exception Bound reason -> Error (Scalar.Limit (prefix ^ reason))
+          Error (Scalar.Limit "expected at most 8 recursive helper calls")
+      | exception Bound reason -> Error (Scalar.Limit reason)
       | exception Range -> Error Scalar.out_of_range)
 
 let front_end : front_end = lower

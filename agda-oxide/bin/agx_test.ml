@@ -1,142 +1,8 @@
 let describe, require, equal_int = Test.(describe, require, equal_int)
 let equal_string, fail, assert_eq = Test.(equal_string, fail, assert_eq)
 
-(* Stage 2 of decision 1354: every --nat command, which uses the erased
-   front end by default, also runs with the HIR front end. Where both front
-   ends accept a program, a run must print the same output and errors with
-   the same status, and a build or dump must end with the same status and
-   bytes. Set AGX_FRONT_END_REPORT to list the programs only one front end
-   accepts. *)
-module Front_ends = struct
-  let case = ref ""
-
-  type outcome = { case : string; hir : string option; erased : string option }
-  (** [None] for an accepted program, or the refusal. *)
-
-  let programs = Hashtbl.create 64
-  let artifacts = ref []
-
-  let first_line text =
-    match String.split_on_char '\n' (String.trim text) with
-    | line :: _ -> line
-    | [] -> ""
-
-  let record key hir erased =
-    if not (Hashtbl.mem programs key) then
-      Hashtbl.replace programs key { case = !case; hir; erased }
-
-  (* Insert the option before --nat, and give a build its own output. *)
-  let hir_arguments arguments =
-    let rec rewrite = function
-      | "--nat" :: rest -> "--front-end" :: "hir" :: "--nat" :: rewrite rest
-      | "-o" :: path :: rest -> "-o" :: (path ^ ".hir") :: rewrite rest
-      | argument :: rest -> argument :: rewrite rest
-      | [] -> []
-    in
-    match arguments with
-    | ("run" | "build" | "dump") :: _
-      when List.mem "--nat" arguments && not (List.mem "--front-end" arguments)
-      ->
-        Some (rewrite arguments)
-    | _ -> None
-
-  let runtime_errors =
-    [
-      "natural intermediate exceeds";
-      "natural recursion budget exhausted";
-      "natural arena exhausted";
-    ]
-
-  let follow ~run ?input code arguments (erased : Exec.result) =
-    match hir_arguments arguments with
-    | Some hir_arguments when code <> 2 ->
-        let hir : Exec.result = run hir_arguments in
-        let rec output = function
-          | "-o" :: path :: _ -> Some (path ^ ".hir")
-          | _ :: rest -> output rest
-          | [] -> None
-        in
-        (match output arguments with
-        | Some path when Sys.file_exists path -> Sys.remove path
-        | _ -> ());
-        let running = List.hd arguments = "run" in
-        (* A program is accepted when it runs, even if an input fails. *)
-        let accepted (result : Exec.result) =
-          result.status = Exec.Exited 0
-          || running
-             && List.exists (Test.contains result.stderr) runtime_errors
-        in
-        let hir_accepted = accepted hir in
-        let refused = Test.contains erased.stderr "erased front end: " in
-        let key = Option.value input ~default:(String.concat " " arguments) in
-        record key
-          (if hir_accepted then None else Some (first_line hir.stderr))
-          (if accepted erased then None else Some (first_line erased.stderr));
-        if hir_accepted && not refused then (
-          Test.require
-            (erased.status = hir.status)
-            (Printf.sprintf "the erased front end exits differently: %s%s"
-               erased.stdout erased.stderr);
-          if running then (
-            Test.equal_string ~expected:hir.stdout erased.stdout;
-            Test.equal_string ~expected:hir.stderr erased.stderr)
-          else if hir.status = Exec.Exited 0 && not (List.mem "-o" arguments)
-          then
-            (* An object or a CLIF dump, by bytes (decision 1354, stage 4). *)
-            artifacts :=
-              ( String.concat " " (List.filteri (fun i _ -> i < 2) arguments),
-                key,
-                String.equal hir.stdout erased.stdout,
-                String.length hir.stdout,
-                String.length erased.stdout )
-              :: !artifacts)
-    | _ -> ()
-
-  let report () =
-    let all = Hashtbl.fold (fun key o acc -> (key, o) :: acc) programs [] in
-    let count p = List.length (List.filter p all) in
-    Printf.printf
-      "front ends: %d programs; HIR accepts %d; erased accepts %d; both %d\n"
-      (List.length all)
-      (count (fun (_, o) -> o.hir = None))
-      (count (fun (_, o) -> o.erased = None))
-      (count (fun (_, o) -> o.hir = None && o.erased = None));
-    let list title only =
-      let rows = List.filter (fun (_, o) -> only o) all in
-      Printf.printf "%s (%d):\n" title (List.length rows);
-      List.iter
-        (fun (key, o) ->
-          let why = Option.value ~default:"accepted" in
-          Printf.printf "- %s: %s\n  %s\n" o.case
-            (why (if o.hir = None then o.erased else o.hir))
-            (String.concat " / "
-               (List.filter (( <> ) "") (String.split_on_char '\n' key))))
-        (List.sort compare rows)
-    in
-    list "HIR only" (fun o -> o.hir = None && o.erased <> None);
-    list "erased only" (fun o -> o.erased = None && o.hir <> None);
-    let unique = List.sort_uniq compare !artifacts in
-    Printf.printf "artifacts: %d compared; %d identical\n" (List.length unique)
-      (List.length (List.filter (fun (_, _, same, _, _) -> same) unique));
-    List.iter
-      (fun (command, key, same, hir, erased) ->
-        if not same then
-          Printf.printf "- %s: HIR %d bytes, erased %d bytes\n  %s\n" command
-            hir erased
-            (String.concat " / "
-               (List.filter (( <> ) "") (String.split_on_char '\n' key))))
-      unique
-
-  let () = if Sys.getenv_opt "AGX_FRONT_END_REPORT" <> None then at_exit report
-end
-
 let () =
   describe "ag2o" @@ fun it ->
-  let it name body =
-    it name (fun () ->
-        Front_ends.case := name;
-        body ())
-  in
   let absolute path =
     if Filename.is_relative path then Filename.concat (Sys.getcwd ()) path
     else path
@@ -152,10 +18,6 @@ let () =
     require
       (result.status = Exec.Exited code)
       (Printf.sprintf "expected exit %d: %s%s" code result.stdout result.stderr);
-    Front_ends.follow
-      ~run:(fun arguments ->
-        Exec.run ?environment ?input (executable :: arguments))
-      ?input code arguments result;
     result
   in
   let containing text fragment =
@@ -375,11 +237,11 @@ main n = N._-_ (square n) 2
         "cannot be combined";
       containing (run 2 [ "--nat"; "1"; "--vector"; "2" ]).stderr
         "cannot be combined");
-  it "should select the erased front end and name what it refuses" (fun () ->
+  it "should run a tail loop and name a recursion it refuses" (fun () ->
       let header = "module sample where\nimport Agda.Builtin.Nat as N\n" in
       let run input code arguments =
         run_with_exit ~input:(header ^ input) code
-          (("run" :: "--front-end" :: arguments) @ [ "-" ])
+          (("run" :: arguments) @ [ "-" ])
       in
       let loop =
         "count : N.Nat → N.Nat → N.Nat\n\
@@ -389,8 +251,8 @@ main n = N._-_ (square n) 2
          main x = N.suc (count 0 x)\n"
       in
       equal_string ~expected:"1\n7\n8193\n"
-        (run loop 0 [ "erased"; "--nat"; "0,3,4096" ]).stdout;
-      containing (run loop 3 [ "erased"; "--nat"; "4097" ]).stderr
+        (run loop 0 [ "--nat"; "0,3,4096" ]).stdout;
+      containing (run loop 3 [ "--nat"; "4097" ]).stderr
         "recursion budget exhausted";
       let length =
         "data List : Set where\n\
@@ -402,9 +264,8 @@ main n = N._-_ (square n) 2
          main : N.Nat → N.Nat\n\
          main x = length (x ∷ [])\n"
       in
-      containing (run length 1 [ "erased"; "--nat"; "1" ]).stderr
-        "erased front end: sample.length recurses without a split";
-      containing (run length 2 [ "other"; "--nat"; "1" ]).stderr "--front-end");
+      containing (run length 1 [ "--nat"; "1" ]).stderr
+        "sample.length recurses without a split");
   it "should parse and print both natural batch boundaries" (fun () ->
       let input =
         "import Agda.Builtin.Nat as N\nmain : N.Nat → N.Nat\nmain x = x\n"

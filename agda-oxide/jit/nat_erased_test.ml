@@ -19,8 +19,7 @@ let () =
     let checked, entry = check body in
     Nat_jit.prepare ~front_end ~native ?arena checked ~entry
   in
-  (* Run the erased plan in both evaluators. Where the HIR front end also
-     accepts the program, every result and error must agree with it. *)
+  (* Run the plan in both evaluators. *)
   let show = function
     | Ok n -> string_of_int n
     | Error
@@ -44,15 +43,9 @@ let () =
                 | Backend_error reason ->
                     reason)
         in
-        let hir = Nat_jit.prepare ~native ?arena checked ~entry in
         List.iter2
           (fun input expected ->
-            let result = Nat_jit.call erased input in
-            assert_eq ~show ~expected result;
-            match hir with
-            | Ok hir ->
-                assert_eq ~show ~expected:(Nat_jit.call hir input) result
-            | Error _ -> ())
+            assert_eq ~show ~expected (Nat_jit.call erased input))
           inputs expected)
       [ false; true ]
   in
@@ -60,10 +53,7 @@ let () =
     match prepare true body with
     | Ok _ -> fail "expected a refusal"
     | Error (Scalar.Unsupported_entry reason) ->
-        require
-          (String.starts_with ~prefix:"erased front end: " reason
-          && Test.contains reason fragment)
-          reason
+        require (Test.contains reason fragment) reason
     | Error _ -> fail "expected an unsupported entry"
   in
   let main expr = "main : N.Nat → N.Nat\nmain x = " ^ expr ^ "\n" in
@@ -159,7 +149,7 @@ let () =
         ]);
   it "should report the first failure in a selector's argument order" (fun () ->
       (* All three parts run, in the order the selector takes them, as in
-         the HIR front end's strict call, so the first failure is reported.
+         a strict call, so the first failure is reported.
          [pick] takes its true branch first, [flip] its false branch, and
          [last] takes its condition after both branches. *)
       let selectors =
@@ -342,18 +332,17 @@ let () =
         ^ main ("a" ^ string_of_int n)
       in
       require (Result.is_ok (prepare true (aliases 254))) "refused 254 aliases";
-      assert_eq
-        ~expected:
-          (Error
-             (Scalar.Limit
-                "erased front end: native lowering visit budget exhausted"))
+      assert_eq ~expected:(Error Scalar.visit_limit)
         (Result.map ignore (prepare true (aliases 255))));
-  it "should keep the HIR error for an entry that is not unary" (fun () ->
+  it "should refuse an entry that is not unary" (fun () ->
       let checked, entry =
         check "data T : Set where\n  t : T\nmain : N.Nat → T\nmain _ = t\n"
       in
       assert_eq
-        ~expected:(Result.map ignore (Nat_jit.prepare checked ~entry))
+        ~expected:
+          (Error
+             (Scalar.Unsupported_entry
+                "expected an explicit Nat → Nat or Nat → Bool entry"))
         (Result.map ignore (Nat_jit.prepare ~front_end checked ~entry)));
   it "should emit a verified object for an accepted plan" (fun () ->
       let checked, entry =

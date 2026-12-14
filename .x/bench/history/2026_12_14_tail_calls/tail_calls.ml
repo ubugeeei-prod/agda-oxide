@@ -251,7 +251,10 @@ let () =
     | Error d -> failwith d.message
   in
   let entry = Check.Hir.global_count checked - 1 in
-  let prepare native = Result.get_ok (Nat_jit.prepare ~native checked ~entry) in
+  let prepare native =
+    Result.get_ok
+      (Nat_jit.prepare ~front_end:Nat_erased.front_end ~native checked ~entry)
+  in
   let inputs = Array.init 4096 (fun i -> (i mod 256) + 1) in
   let stride n =
     if source == strided then 3

@@ -10,6 +10,7 @@ type program = {
 }
 
 let header = "module sample where\nimport Agda.Builtin.Nat as N\n"
+let front_end = Nat_erased.front_end
 let rec factorial n = if n = 0 then 1 else n * factorial (n - 1)
 
 let fibonacci n =
@@ -163,7 +164,9 @@ let measure rounds =
     (fun program ->
       let checked, entry, inputs, expected = prepare program in
       let object_bytes =
-        match Nat_jit.object_code ~max_bytes:max_int checked ~entry with
+        match
+          Nat_jit.object_code ~front_end ~max_bytes:max_int checked ~entry
+        with
         | Ok bytes -> String.length bytes
         | Error _ -> failwith (program.name ^ ": no object")
       in
@@ -182,7 +185,8 @@ let measure rounds =
           (fun native ->
             let code =
               time (native, `Prepare) (fun () ->
-                  Result.get_ok (Nat_jit.prepare ~native checked ~entry))
+                  Result.get_ok
+                    (Nat_jit.prepare ~front_end ~native checked ~entry))
             in
             Hashtbl.replace sizes native (Nat_jit.code_size code);
             run program code inputs expected;
@@ -214,74 +218,15 @@ let check () =
       List.iter
         (fun native ->
           run program
-            (Result.get_ok (Nat_jit.prepare ~native checked ~entry))
+            (Result.get_ok (Nat_jit.prepare ~front_end ~native checked ~entry))
             inputs expected)
         [ false; true ];
       Printf.printf "%s,%d\n" program.name (Array.fold_left max 0 expected))
     programs
 
-(* Compare the HIR and erased front ends (decision 1354): whether the host
-   objects are identical, the native body and object sizes, and the median
-   CPU time of one native preparation, alternating the front ends. *)
-let front_ends rounds =
-  print_endline
-    "program,front_end,lower_us,prepare_us,body_bytes,object_bytes,same_object";
-  List.iter
-    (fun program ->
-      let checked, entry, inputs, expected = prepare program in
-      let fronts = [ ("hir", None); ("erased", Some Nat_erased.front_end) ] in
-      let object_code front_end =
-        match
-          Nat_jit.object_code ?front_end ~max_bytes:max_int checked ~entry
-        with
-        | Ok bytes -> bytes
-        | Error _ -> failwith (program.name ^ ": no object")
-      in
-      let same =
-        String.equal (object_code None)
-          (object_code (Some Nat_erased.front_end))
-      in
-      let timings = Hashtbl.create 2 and sizes = Hashtbl.create 2 in
-      for round = 1 to rounds do
-        List.iter
-          (fun (name, front_end) ->
-            let start = Sys.time () in
-            for _ = 1 to 16 do
-              ignore (Nat_jit.uses_arena ?front_end checked ~entry)
-            done;
-            let lowered = (Sys.time () -. start) /. 16. in
-            Hashtbl.replace timings (name ^ "/lower")
-              (lowered
-              :: Option.value ~default:[]
-                   (Hashtbl.find_opt timings (name ^ "/lower")));
-            let start = Sys.time () in
-            let code =
-              Result.get_ok
-                (Nat_jit.prepare ?front_end ~native:true checked ~entry)
-            in
-            let elapsed = Sys.time () -. start in
-            Hashtbl.replace timings name
-              (elapsed
-              :: Option.value ~default:[] (Hashtbl.find_opt timings name));
-            Hashtbl.replace sizes name (Nat_jit.code_size code);
-            run program code inputs expected)
-          (if round mod 2 = 0 then List.rev fronts else fronts)
-      done;
-      List.iter
-        (fun (name, front_end) ->
-          Printf.printf "%s,%s,%.1f,%.1f,%d,%d,%b\n%!" program.name name
-            (median (Hashtbl.find timings (name ^ "/lower")) *. 1e6)
-            (median (Hashtbl.find timings name) *. 1e6)
-            (Hashtbl.find sizes name)
-            (String.length (object_code front_end))
-            same)
-        fronts)
-    programs
-
 let () =
   match List.tl (Array.to_list Sys.argv) with
   | [ "--check" ] -> check ()
-  | [ "--front-ends"; n ] -> front_ends (int_of_string n)
   | [] -> measure 15
   | [ "--rounds"; n ] -> measure (int_of_string n)
-  | _ -> invalid_arg "usage: natural [--check | --rounds N | --front-ends N]"
+  | _ -> invalid_arg "usage: natural [--check | --rounds N]"

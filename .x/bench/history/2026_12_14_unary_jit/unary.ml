@@ -23,7 +23,10 @@ let expected i = max 0 ((3 * i * (i + 1)) + (2 * (i + 1)) - 7)
 let () =
   let checked = check () in
   let entry = Check.Hir.global_count checked - 1 in
-  let prepare native = Result.get_ok (Nat_jit.prepare ~native checked ~entry) in
+  let prepare native =
+    Result.get_ok
+      (Nat_jit.prepare ~front_end:Nat_erased.front_end ~native checked ~entry)
+  in
   let test native =
     let code = prepare native in
     if native && Nat_jit.code_size code = 0 then

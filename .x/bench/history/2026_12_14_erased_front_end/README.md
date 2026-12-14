@@ -61,3 +61,6 @@ this host: the erased front end is faster on five programs and slower on
 three. A profile of one pass puts 2.5 µs in `Erase.lower` itself, against
 1.5 µs for the whole HIR lowering of the same program, so the remaining
 gap is the cost of building the shared IR.
+
+The `--front-ends` mode left the suite with the HIR front end in stage 5
+of decision 1354. Run it at `3c96139c8` to repeat the first measurement.

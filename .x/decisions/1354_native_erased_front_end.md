@@ -242,6 +242,22 @@ HIR front end until stage 5 removes it. The command-test harness now
 compares each `--nat` command against the same command with
 `--front-end hir`.
 
+## Stage 5: removing the HIR front end
+
+After a green CI run on the switched default, the HIR front end and the
+admission helpers only it used left `nat_jit.ml`: about 1,600 lines of case
+tree analysis, loop discovery and schedule refinement. `Nat_jit` keeps the
+plan, the portable evaluator, the Cranelift emitter and their budgets, and
+every operation takes its front end as `~front_end`, which callers pass as
+`Nat_erased.front_end`. The `--front-end` option and both harnesses went
+with it, since there is no longer a second front end to compare. Refusals
+no longer carry the `erased front end:` prefix that told the two apart.
+
+Tests that pinned a limit of the HIR front end now pin the erased one's:
+helpers take any number of arguments within the visit budget, a chain of
+254 aliases fits it, and a pair whose second field's type depends on the
+first is two words.
+
 ## Open questions
 
 - The eraser keeps an argument whose erasure it cannot decide

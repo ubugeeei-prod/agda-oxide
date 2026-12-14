@@ -1,202 +1,30 @@
 let describe, assert_eq, require = Test.(describe, assert_eq, require)
 
-(* Stage 2 of decision 1354: every program these tests prepare also runs
-   through the erased front end. Where both front ends accept a program,
-   every call and batch must return the same result or error, in both
-   evaluators. Set AGX_FRONT_END_REPORT to list the programs only one front
-   end accepts. *)
-module Front_ends = struct
-  let case = ref ""
-
-  (* The sources of the most recently checked programs, by identity. *)
-  let sources = ref []
-
-  let remember checked body =
-    sources := (checked, body) :: List.filteri (fun i _ -> i < 7) !sources
-
-  (* With the report, the object bytes and native code sizes of a program
-     both front ends accept (decision 1354, stage 4). *)
-  type objects = { same : bool; hir_bytes : int; erased_bytes : int }
-
-  type outcome = {
-    case : string;
-    hir : (unit, string) result;
-    erased : (unit, string) result;
-    objects : objects option;
-  }
-
-  let reporting = Sys.getenv_opt "AGX_FRONT_END_REPORT" <> None
-  let programs = Hashtbl.create 256
-
-  let reason = function
-    | Scalar.Unsupported_entry reason | Limit reason | Backend_error reason ->
-        reason
-
-  let refused error =
-    String.starts_with ~prefix:"erased front end: " (reason error)
-
-  let record ?arena checked ~entry hir erased =
-    let source = Option.value ~default:"" (List.assq_opt checked !sources) in
-    let status = function
-      | Ok _ -> Ok ()
-      | Error error -> Error (reason error)
-    in
-    if not (Hashtbl.mem programs source) then
-      let objects =
-        match (hir, erased) with
-        | Ok _, Ok _ when reporting -> (
-            let object_code front_end =
-              Nat_jit.object_code ?front_end ?arena ~max_bytes:max_int checked
-                ~entry
-            in
-            match
-              (object_code None, object_code (Some Nat_erased.front_end))
-            with
-            | Ok h, Ok e ->
-                Some
-                  {
-                    same = String.equal h e;
-                    hir_bytes = String.length h;
-                    erased_bytes = String.length e;
-                  }
-            | _ -> None)
-        | _ -> None
-      in
-      Hashtbl.replace programs source
-        { case = !case; hir = status hir; erased = status erased; objects }
-
-  let report () =
-    let all =
-      Hashtbl.fold (fun source o acc -> (source, o) :: acc) programs []
-    in
-    let count p = List.length (List.filter p all) in
-    let ok = Result.is_ok in
-    Printf.printf
-      "front ends: %d programs; HIR accepts %d; erased accepts %d; both %d\n"
-      (List.length all)
-      (count (fun (_, o) -> ok o.hir))
-      (count (fun (_, o) -> ok o.erased))
-      (count (fun (_, o) -> ok o.hir && ok o.erased));
-    let list title only =
-      let rows = List.filter (fun (_, o) -> only o) all in
-      Printf.printf "%s (%d):\n" title (List.length rows);
-      List.iter
-        (fun (source, o) ->
-          let why = function Error reason -> reason | Ok () -> "accepted" in
-          Printf.printf "- %s: %s\n  %s\n" o.case
-            (why (if ok o.hir then o.erased else o.hir))
-            (String.concat " / "
-               (List.filter (( <> ) "") (String.split_on_char '\n' source))))
-        (List.sort compare rows)
-    in
-    list "HIR only" (fun o -> ok o.hir && not (ok o.erased));
-    list "erased only" (fun o -> ok o.erased && not (ok o.hir));
-    let compared =
-      List.filter_map
-        (fun (source, o) -> Option.map (fun c -> (source, o, c)) o.objects)
-        all
-    in
-    Printf.printf "objects: %d compared; %d identical\n" (List.length compared)
-      (List.length (List.filter (fun (_, _, c) -> c.same) compared));
-    List.iter
-      (fun (source, o, c) ->
-        if not c.same then
-          Printf.printf "- %s: HIR %d bytes, erased %d bytes\n  %s\n" o.case
-            c.hir_bytes c.erased_bytes
-            (String.concat " / "
-               (List.filter (( <> ) "") (String.split_on_char '\n' source))))
-      (List.sort compare compared)
-
-  let () = if reporting then at_exit report
-end
-
+(* Every program goes through the erased front end (decision 1354). *)
 module Nat_jit = struct
-  type kind = Nat_jit.kind = Natural | Boolean
-  type t = { hir : Nat_jit.t; erased : Nat_jit.t option }
+  include Nat_jit
 
-  let kind = Nat_jit.kind
   let front_end = Nat_erased.front_end
 
   let prepare ?native ?arena checked ~entry =
-    let hir = Nat_jit.prepare ?native ?arena checked ~entry in
-    let erased = Nat_jit.prepare ~front_end ?native ?arena checked ~entry in
-    Front_ends.record ?arena checked ~entry hir erased;
-    Result.map (fun hir -> { hir; erased = Result.to_option erased }) hir
-
-  let agree what show hir erased =
-    if hir <> erased then
-      Test.failf "the front ends disagree on %s: HIR %s, erased %s" what
-        (show hir) (show erased)
-
-  let shown show = function
-    | Ok value -> show value
-    | Error error -> Front_ends.reason error
-
-  let call program input =
-    let result = Nat_jit.call program.hir input in
-    Option.iter
-      (fun erased ->
-        agree
-          (Printf.sprintf "input %d" input)
-          (shown string_of_int) result
-          (Nat_jit.call erased input))
-      program.erased;
-    result
-
-  let batch program inputs =
-    let result = Nat_jit.batch program.hir inputs in
-    Option.iter
-      (fun erased ->
-        agree "a batch"
-          (shown (fun outputs ->
-               String.concat ","
-                 (Array.to_list (Array.map string_of_int outputs))))
-          result
-          (Nat_jit.batch erased inputs))
-      program.erased;
-    result
-
-  let code_size program = Nat_jit.code_size program.hir
-
-  (* An artifact of an accepted erased plan must not fail where the HIR
-     one succeeds. Their bytes may differ until decision 1354's stage 4. *)
-  let artifact what make ?arena ~max_bytes checked ~entry =
-    let result = make ?front_end:None ?arena ~max_bytes checked ~entry in
-    (match
-       ( make ?front_end:None ?arena ~max_bytes:max_int checked ~entry,
-         make ?front_end:(Some front_end) ?arena ~max_bytes:max_int checked
-           ~entry )
-     with
-    | _, Ok _ -> ()
-    | _, Error error when Front_ends.refused error -> ()
-    | Ok _, Error error ->
-        Test.failf "the erased %s failed: %s" what (Front_ends.reason error)
-    | Error _, Error _ -> ());
-    result
+    prepare ~front_end ?native ?arena checked ~entry
 
   let object_code ?arena ~max_bytes checked ~entry =
-    artifact "object" Nat_jit.object_code ?arena ~max_bytes checked ~entry
+    object_code ~front_end ?arena ~max_bytes checked ~entry
 
   let dump ?arena ~max_bytes checked ~entry =
-    artifact "dump" Nat_jit.dump ?arena ~max_bytes checked ~entry
+    dump ~front_end ?arena ~max_bytes checked ~entry
 end
 
 let () =
   describe "nat_jit" @@ fun it ->
-  let it name body =
-    it name (fun () ->
-        Front_ends.case := name;
-        body ())
-  in
   let check body =
     let source =
       Source.of_string
         ("module sample where\nimport Agda.Builtin.Nat as N\n" ^ body)
     in
     match Check.run ~path:"sample.agda" source with
-    | Ok checked ->
-        Front_ends.remember checked body;
-        checked
+    | Ok checked -> checked
     | Error diagnostic -> Test.fail diagnostic.message
   in
   let prepare native body =
@@ -291,7 +119,7 @@ main (N.suc (N.suc n)) = N._*_ n n
       both (main "N._-_ 3 x") (fun code ->
           assert_eq ~expected:(Ok 0) (Nat_jit.call code max_int);
           assert_eq ~expected:(Ok 2) (Nat_jit.call code 1)));
-  it "should bind runtime helpers in order through the 64th argument" (fun () ->
+  it "should bind runtime helpers in order and bound their arguments" (fun () ->
       let many n =
         let names =
           List.init n (fun i -> Printf.sprintf "x%d" i) |> String.concat " "
@@ -304,9 +132,11 @@ main (N.suc (N.suc n)) = N._*_ n n
       both (many 64) (fun code ->
           assert_eq ~expected:(Ok 58) (Nat_jit.call code 5);
           assert_eq ~expected:(Ok 0) (Nat_jit.call code 64));
-      (match prepare true (many 65) with
-      | Error (Scalar.Unsupported_entry _) -> ()
-      | _ -> Test.fail "accepted a 65th parameter");
+      (* Each argument costs a visit, so the visit budget bounds a call. *)
+      both (many 65) (fun code ->
+          assert_eq ~expected:(Ok 59) (Nat_jit.call code 5));
+      assert_eq ~expected:(Error Scalar.visit_limit)
+        (Result.map ignore (prepare true (many 300)));
       let choose =
         "choose : N.Nat → N.Nat → N.Nat → N.Nat\nchoose _ y _ = y\n"
       in
@@ -376,10 +206,10 @@ main (N.suc (N.suc n)) = N._*_ n n
         ^ "main : N.Nat → N.Nat\nmain N.zero = 7\nmain (N.suc _) = a"
         ^ string_of_int n ^ "\n"
       in
-      both (program 248) (fun code ->
+      both (program 252) (fun code ->
           assert_eq ~expected:(Ok 7) (Nat_jit.call code 0));
       assert_eq ~expected:(Error Scalar.visit_limit)
-        (prepare true (program 249)));
+        (prepare true (program 253)));
   it "should update a recursive tuple in parallel and reuse its registers"
     (fun () ->
       let fib =
@@ -2002,19 +1832,18 @@ bonus false = 0
               done;
               !a + (!b * 1000) + 1000000 );
         ];
-      (* A second field whose type depends on the first is refused. *)
-      match
-        prepare true
-          (prelude
-         ^ "T : N.Nat → Set\n\
-            T N.zero = N.Nat\n\
-            T (N.suc _) = Bool\n\
-            pack : N.Nat → Σ N.Nat T\n\
-            pack N.zero = 0 , 1\n\
-            pack (N.suc n) = N.suc n , true\n" ^ main "fst (pack x)")
-      with
-      | Error (Scalar.Unsupported_entry _) -> ()
-      | _ -> Test.fail "compiled a dependent pair");
+      (* A second field whose type depends on the first is still a word,
+         a natural or a Boolean, so the pair is two words. *)
+      both
+        (prelude
+       ^ "T : N.Nat → Set\n\
+          T N.zero = N.Nat\n\
+          T (N.suc _) = Bool\n\
+          pack : N.Nat → Σ N.Nat T\n\
+          pack N.zero = 0 , 1\n\
+          pack (N.suc n) = N.suc n , true\n" ^ main "fst (pack x)")
+        (fun code ->
+          assert_eq ~expected:(Ok [| 0; 3 |]) (Nat_jit.batch code [| 0; 3 |])));
   it "should split on a Boolean inside a primitive recursion" (fun () ->
       let prelude =
         "open import Agda.Builtin.Bool using (Bool; true; false)\n"
@@ -2284,7 +2113,7 @@ shift a (N.suc (N.suc k)) = N._+_ (shift (N.suc a) k) (shift a (N.suc k))
                  Printf.sprintf "a%d : N.Nat\na%d = a%d\n" (i + 1) (i + 1) i))
         ^ main ("a" ^ string_of_int n)
       in
-      both (aliases 252) (fun code ->
+      both (aliases 254) (fun code ->
           assert_eq ~expected:(Ok 0) (Nat_jit.call code 77));
       assert_eq ~expected:(Error Scalar.visit_limit)
-        (prepare true (aliases 253)))
+        (prepare true (aliases 255)))

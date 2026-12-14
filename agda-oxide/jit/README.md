@@ -101,10 +101,9 @@ main n = N._-_ (square n) 2
 The [natural runtime](nat_jit.mli) lowers an explicit unary `Nat → Nat`
 entry once and passes each number as a runtime argument. It supports
 representable literals, zero, successor, addition, truncated subtraction,
-multiplication, division, closed definitions and earlier helpers with up to 64
-explicit natural arguments. Functions can split on zero and successor,
-including nested patterns. Both arms and helper bodies share a budget of
-256 visits. Active rewrite rules on those heads are refused.
+multiplication, division, closed definitions and helpers with any number of
+arguments. Functions can split on zero and successor, including nested
+patterns. Both arms and helper bodies share a budget of 256 visits. Active rewrite rules on those heads are refused.
 Overflow on the selected path rejects the batch before output.
 
 For example, replace `main` above with the following clauses.
@@ -639,10 +638,10 @@ running the same inner loop on every iteration costs one site.
 The [erased front end](nat_erased.mli) builds the same plan from the
 lifted [erased IR](../erase/erase.mli) that the JavaScript and Wasm
 backends use ([decision 1354](../../.x/decisions/1354_native_erased_front_end.md)).
-The command line uses it for `--nat` in `run`, `build`, `build object` and
-`dump clif`; `--front-end hir` selects the HIR front end, which emits
-byte-identical objects. A library caller passes `Nat_erased.front_end` to
-`Nat_jit.prepare`.
+It replaced the front end that read checked HIR, after emitting
+byte-identical objects for every recorded program. The command line uses it
+for `--nat` in `run`, `build`, `build object` and `dump clif`. A library
+caller passes `Nat_erased.front_end` to `Nat_jit.prepare`.
 
 It inlines straight code, flattens records into words, allocates data
 cells in the arena and turns each definition whose body contains `Again`
@@ -652,10 +651,10 @@ another loop's body. A primitive recursion on a natural parameter becomes the on
 [fixed](#fixed-parameters) or [advancing](#advancing-parameters) by a fixed
 stride, or the fold with [two preceding answers](#two-preceding-answers). A selector such as
 `if_then_else_` evaluates its condition and both branches in the order it
-takes them, as the HIR front end's strict call does, so an overflow in the
-discarded branch still rejects the input. Closures, strings, characters,
-floats, machine words, foreign code, lazy records and any other recursion
-are refused by name. Refusals start with `erased front end:`.
+takes them, as a strict call does, so an overflow in the discarded branch
+still rejects the input. Closures, strings, characters, floats, machine
+words, foreign code, lazy records and any other recursion are refused by
+name.
 
 ```agda
 count : N.Nat → N.Nat → N.Nat
@@ -667,12 +666,13 @@ main x = N.suc (count 0 x)
 ```
 
 ```sh
-ag2o run --front-end erased --nat 0,3,4096 count.agda
+ag2o run --nat 0,3,4096 count.agda
 ```
 
 This prints 1, 7 and 8193. Input 4097 exhausts the shared step budget.
-The backend and command tests run every program through both front ends
-and compare every result and error.
+Until the HIR front end was removed, the backend and command tests ran
+every program through both front ends and compared every result, error
+and object.
 
 [Representation and selection model](nat_erased.agda)
 

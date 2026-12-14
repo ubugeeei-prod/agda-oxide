@@ -23,14 +23,4 @@ let () =
             "digit_sum";
             "runtime_division";
           ]
-        names);
-  it "should emit identical objects from both front ends" (fun () ->
-      let result = Exec.run [ Sys.argv.(1); "--front-ends"; "1" ] in
-      require (result.status = Exec.Exited 0) result.stderr;
-      match String.split_on_char '\n' (String.trim result.stdout) with
-      | _ :: rows ->
-          assert_eq ~expected:18 (List.length rows);
-          List.iter
-            (fun row -> require (String.ends_with ~suffix:",true" row) row)
-            rows
-      | [] -> Test.fail "no output")
+        names)

@@ -73,46 +73,24 @@ module Plan : sig
 end
 
 type front_end = Check.t -> entry:int -> (Plan.t, Scalar.error) result
-(** Lower a checked entry to a plan. Every operation below reads checked HIR
-    when no front end is given. *)
+(** Lower a checked entry to a plan, as [Nat_erased.front_end] does from the
+    erased IR. *)
 
 val uses_arena :
-  ?front_end:front_end -> Check.t -> entry:int -> (bool, Scalar.error) result
+  front_end:front_end -> Check.t -> entry:int -> (bool, Scalar.error) result
 (** Whether the lowered program allocates, so its object takes an arena. *)
 
 val prepare :
-  ?front_end:front_end ->
+  front_end:front_end ->
   ?native:bool ->
   ?arena:int ->
   Check.t ->
   entry:int ->
   (t, Scalar.error) result
-(** Lower a checked, explicit Nat → Nat or Nat → Bool function once. Use the
-    portable evaluator if executable mappings are unavailable or [native] is
-    false. Closed unary definitions can supply a lambda or a partial
-    application. Helpers accept up to 64 explicit natural arguments. A helper,
-    including a recursive one, may also take explicit Booleans, return a Boolean
-    and take irrelevant arguments. They are never read and loops do not carry
-    them. Helpers may take small records, and loops carry their words. A
-    non-recursive helper or a tail loop may return one. The checked [div-helper]
-    and [mod-helper] builtins divide naturals, with at most eight runtime
-    divisors. Exhaustive zero and successor cases share the visit limit across
-    both arms. The entry may recurse on a structural predecessor or reach up to
-    eight recursive helper applications across both arms of a split. Only
-    selected calls spend fuel. Results can feed subsequent calls and arithmetic.
-    A zero/successor recurrence may use its predecessor result in an expression.
-    Each other argument must stay fixed, increase or decrease by the same step
-    at every occurrence. The step can be a positive constant or another fixed
-    argument, including zero. An increase checks the distance and terminal sum
-    before evaluating the seed. A decrease stops at zero even if the total
-    distance exceeds a machine word. With separate zero and one seeds, all other
-    arguments must stay fixed. A step using only the older result takes floor(n
-    / 2) steps from the seed selected by parity. A step using only the recent
-    result starts at one for positive n. Using both results requires both seeds
-    for n ≥ 2. The latter two forms take max(0, n − 1) steps. Seeds and the step
-    may call earlier recursive helpers. Nested calls share the same eight call
-    sites and runtime step limit. Loop state is limited to 63 arguments.
-    Compilation failures are errors. *)
+(** Lower a checked, explicit Nat → Nat or Nat → Bool function once through
+    [front_end]. Use the portable evaluator if executable mappings are
+    unavailable or [native] is false. Lowering and compilation failures are
+    errors. *)
 
 val call : t -> int -> (int, Scalar.error) result
 (** Evaluate at a nonnegative runtime argument, in a fresh arena when the
@@ -126,7 +104,7 @@ val batch : t -> int array -> (int array, Scalar.error) result
     unchanged during the call. *)
 
 val object_code :
-  ?front_end:front_end ->
+  front_end:front_end ->
   ?arena:int ->
   max_bytes:int ->
   Check.t ->
@@ -140,7 +118,7 @@ val object_code :
     returns -2, and exhausting the arena returns -3. *)
 
 val dump :
-  ?front_end:front_end ->
+  front_end:front_end ->
   ?arena:int ->
   max_bytes:int ->
   Check.t ->

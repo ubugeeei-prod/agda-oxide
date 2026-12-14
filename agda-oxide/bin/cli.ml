@@ -40,7 +40,6 @@ type dump_request = {
   stage : dump;
   unary : bool;
   arena : int;
-  front_end : Nat_jit.front_end option;
   max_dump_bytes : int;
 }
 
@@ -69,20 +68,9 @@ type command =
   | Lint of input_files
   | Prove of { files : input_files; max_search : int }
   | Run of string * bool option * Jit.vector option
-  | Run_naturals of string * int array * int * Nat_jit.front_end option
-  | Build_object of {
-      file : string;
-      unary : bool;
-      arena : int;
-      front_end : Nat_jit.front_end option;
-    }
-  | Build of {
-      file : string;
-      output : string;
-      unary : bool;
-      arena : int;
-      front_end : Nat_jit.front_end option;
-    }
+  | Run_naturals of string * int array * int
+  | Build_object of { file : string; unary : bool; arena : int }
+  | Build of { file : string; output : string; unary : bool; arena : int }
   | Build_js of {
       file : string;
       output : string;
@@ -628,7 +616,7 @@ let dump_lossless ~path ~display ~max_bytes ~max_dump_bytes source =
     Error (resource_failure display "lossless dump budget exhausted")
 
 let dump_ir ~path ~display ~max_bytes ~check
-    { stage; unary; arena; front_end; max_dump_bytes } source =
+    { stage; unary; arena; max_dump_bytes } source =
   let dump_resource message = Error (resource_failure display message) in
   match stage with
   | Lossless -> dump_lossless ~path ~display ~max_bytes ~max_dump_bytes source
@@ -639,7 +627,9 @@ let dump_ir ~path ~display ~max_bytes ~check
       | Error error -> dump_resource (Hir_dump.error_message error))
   | Clif ->
       with_native_entry ~path ~display ~check source
-        (if unary then Nat_jit.dump ?front_end ~arena ~max_bytes:max_dump_bytes
+        (if unary then
+           Nat_jit.dump ~front_end:Nat_erased.front_end ~arena
+             ~max_bytes:max_dump_bytes
          else Clif_dump.render ~max_bytes:max_dump_bytes)
 
 (* Proof search steps and solved goals are shared by every file of one
@@ -724,7 +714,6 @@ type settings = {
   mutable vector : Jit.vector option;
   mutable naturals : int array option;
   mutable unary : bool;
-  mutable front_end : Nat_jit.front_end option;
   mutable arena : int;
   mutable check_format : bool;
   mutable max_search : int;
@@ -752,7 +741,6 @@ let default_settings () =
     vector = None;
     naturals = None;
     unary = false;
-    front_end = Some Nat_erased.front_end;
     arena = Nat_jit.default_arena;
     check_format = false;
     max_search = 4096;
@@ -831,9 +819,11 @@ let boolean_lines outputs =
     (Array.to_list
        (Array.map (fun b -> if b = 0 then "false\n" else "true\n") outputs))
 
-let run_naturals inputs arena front_end checked ~entry =
+let run_naturals inputs arena checked ~entry =
   let* kind = Nat_jit.kind checked ~entry in
-  let* program = Nat_jit.prepare ?front_end ~arena checked ~entry in
+  let* program =
+    Nat_jit.prepare ~front_end:Nat_erased.front_end ~arena checked ~entry
+  in
   let+ outputs = Nat_jit.batch program inputs in
   match kind with
   | Nat_jit.Natural -> natural_lines outputs
@@ -851,13 +841,16 @@ let declaration_path output =
   else if String.ends_with ~suffix:".js" output then strip ".js" ^ ".d.ts"
   else output ^ ".d.ts"
 
-let host_object ~unary ~arena ~front_end checked ~entry =
+let host_object ~unary ~arena checked ~entry =
   let max_bytes = object_byte_limit in
   if unary then
     let* kind = Nat_jit.kind checked ~entry in
-    let* allocates = Nat_jit.uses_arena ?front_end checked ~entry in
+    let* allocates =
+      Nat_jit.uses_arena ~front_end:Nat_erased.front_end checked ~entry
+    in
     let+ bytes =
-      Nat_jit.object_code ?front_end ~arena ~max_bytes checked ~entry
+      Nat_jit.object_code ~front_end:Nat_erased.front_end ~arena ~max_bytes
+        checked ~entry
     in
     let result_kind =
       match kind with
@@ -889,19 +882,6 @@ let arena_option settings =
                "--arena-bytes must be a power of two from 16 to 1073741824");
         settings.arena <- bytes),
     "N Arena bytes for each input of a --nat program (default 1048576)" )
-
-(* The erased front end is the default (decision 1354, stage 4). Its
-   objects are byte-identical to the HIR front end's on every recorded
-   program, which stays selectable until stage 5 removes it. *)
-let front_end_option settings =
-  ( "--front-end",
-    Arg.Symbol
-      ( [ "hir"; "erased" ],
-        fun name ->
-          settings.front_end <-
-            (if name = "erased" then Some Nat_erased.front_end else None) ),
-    "NAME Lower a --nat program from the erased IR (erased, the default) or \
-     checked HIR (hir)" )
 
 let mode_options settings = function
   | Proving ->
@@ -944,13 +924,11 @@ let mode_options settings = function
       ]
   | (Building | Building_object) as mode ->
       let natural = unary_option settings in
-      if mode = Building_object then
-        [ natural; arena_option settings; front_end_option settings ]
+      if mode = Building_object then [ natural; arena_option settings ]
       else
         [
           natural;
           arena_option settings;
-          front_end_option settings;
           ( "-o",
             Arg.String (fun path -> settings.output <- Some path),
             "PATH New executable, or the ES module with --target js" );
@@ -966,12 +944,7 @@ let mode_options settings = function
             "NAME With --target js or wasm, export this top-level definition" );
         ]
   | Dumping stage ->
-      (if stage = Clif then
-         [
-           unary_option settings;
-           arena_option settings;
-           front_end_option settings;
-         ]
+      (if stage = Clif then [ unary_option settings; arena_option settings ]
        else [])
       @ [
           ( "--max-dump-bytes",
@@ -1002,7 +975,6 @@ let mode_options settings = function
           "N,... Compile a Nat → Nat or Nat → Bool main once and run it on \
            each input" );
         arena_option settings;
-        front_end_option settings;
         ( "--vector",
           Arg.String
             (fun value ->
@@ -1092,7 +1064,7 @@ let mode_command mode settings files =
       | Some inputs ->
           if Option.is_some settings.argument || Option.is_some settings.vector
           then raise (Arg.Bad "--nat cannot be combined with --arg or --vector");
-          Run_naturals (file, inputs, settings.arena, settings.front_end)
+          Run_naturals (file, inputs, settings.arena)
       | None ->
           if Option.is_some settings.vector && Option.is_none settings.argument
           then raise (Arg.Bad "--vector requires --arg");
@@ -1103,7 +1075,6 @@ let mode_command mode settings files =
           file = single_file "build object expects exactly one file";
           unary = settings.unary;
           arena = settings.arena;
-          front_end = settings.front_end;
         }
   | Building ->
       let file = single_file "build expects exactly one file" in
@@ -1126,21 +1097,13 @@ let mode_command mode settings files =
       else if settings.roots <> [] then
         raise (Arg.Bad "--export requires --target js")
       else
-        Build
-          {
-            file;
-            output;
-            unary = settings.unary;
-            arena = settings.arena;
-            front_end = settings.front_end;
-          }
+        Build { file; output; unary = settings.unary; arena = settings.arena }
   | Dumping stage ->
       Dump
         ( {
             stage;
             unary = settings.unary;
             arena = settings.arena;
-            front_end = settings.front_end;
             max_dump_bytes = settings.max_dump_bytes;
           },
           single_file "dump expects exactly one file" )
@@ -1273,23 +1236,23 @@ let execute ~reader
         (prove_source ~files:reads ~max_bytes ~includes budget search)
         files
       |> finish
-  | Run_naturals (file, inputs, arena, front_end) ->
+  | Run_naturals (file, inputs, arena) ->
       process_native
-        ~produce:(run_naturals inputs arena front_end)
+        ~produce:(run_naturals inputs arena)
         ~publish:publish_stdout file
   | Run (file, argument, vector) ->
       process_native
         ~produce:(run_main ~argument ~vector)
         ~publish:(fun value -> publish_stdout (native_value_text value))
         file
-  | Build_object { file; unary; arena; front_end } ->
+  | Build_object { file; unary; arena } ->
       process_native
-        ~produce:(host_object ~unary ~arena ~front_end)
+        ~produce:(host_object ~unary ~arena)
         ~publish:(fun obj -> publish_stdout obj.Lower.bytes)
         file
-  | Build { file; output; unary; arena; front_end } ->
+  | Build { file; output; unary; arena } ->
       process_native
-        ~produce:(host_object ~unary ~arena ~front_end)
+        ~produce:(host_object ~unary ~arena)
         ~publish:(fun object_file ->
           Cli_io.link ~output object_file
           |> Result.map_error (fun message ->

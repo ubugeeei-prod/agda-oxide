@@ -21,7 +21,10 @@ let check () =
 let scalar () =
   let checked = check () in
   let entry = Check.Hir.global_count checked - 1 in
-  let prepare native = Result.get_ok (Nat_jit.prepare ~native checked ~entry) in
+  let prepare native =
+    Result.get_ok
+      (Nat_jit.prepare ~front_end:Nat_erased.front_end ~native checked ~entry)
+  in
   let test native =
     let code = prepare native in
     if native && Nat_jit.code_size code = 0 then
@@ -75,7 +78,10 @@ let batches () =
   let entry = Check.Hir.global_count checked - 1 in
   let inputs = Array.init 4096 Fun.id in
   let expected = Array.map expected inputs in
-  let prepare native = Result.get_ok (Nat_jit.prepare ~native checked ~entry) in
+  let prepare native =
+    Result.get_ok
+      (Nat_jit.prepare ~front_end:Nat_erased.front_end ~native checked ~entry)
+  in
   let run native reuse bulk =
     let prepared = prepare native in
     if native && Nat_jit.code_size prepared = 0 then failwith "no native code";
