@@ -1,5 +1,6 @@
-(* Build the documentation site from its Markdown sources with ag2o-markdown
-   and compare it page by page with the pages that the Vite site serves.
+(* Build the documentation site from its Markdown sources with ag2o-docs_site
+   and compare it page by page with a reference, such as the page sources
+   that the site build wrote with its committed copy of the generator.
 
    The Agda program lib/agda/docs_site/docs_site/build.agda is compiled to
    JavaScript by ag2o and run by Node. It receives the sources and returns

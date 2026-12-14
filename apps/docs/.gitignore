@@ -1,0 +1,3 @@
+# The page sources, which the build writes from content/ with ag2o-docs_site.
+/index.html
+/*/index.html

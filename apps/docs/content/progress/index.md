@@ -18,9 +18,7 @@ lower bound. Each package links to its results.
       <th scope="col">Coverage</th>
     </tr>
   </thead>
-  <tbody>
-    <!-- package-results -->
-  </tbody>
+  <tbody id="package-results"></tbody>
 </table>
 
 For the additional projects, we count a file once if it passes with any of three Cubical
@@ -31,7 +29,7 @@ versions. The linked report gives results for each version.
 <details>
   <summary>How does Cubical v0.9 compare?</summary>
   <p>
-    Cubical v0.9 passed <strong><!-- cubical-release --></strong>. Every remaining check stops
+    Cubical v0.9 passed <strong id="cubical-release"></strong>. Every remaining check stops
     at the same
     <a href="https://github.com/ubugeeei-prod/agda-oxide/blob/main/.x/decisions/0705_square_endpoint_oracle.md">square endpoint</a>
     in <code>Equiv.Properties</code>. We track progress on the upstream revision that fixes

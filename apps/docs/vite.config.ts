@@ -5,14 +5,18 @@ import { colorAgdaBlocks, colorShellBlocks } from "@ag2o/brand/code_blocks";
 import { brandApp, buildCommit, checkerWorker } from "@ag2o/brand/site";
 import { defineConfig } from "vite-plus";
 import { docsPages, layoutDocsPage, pageIndex } from "./layout";
+import { writePages } from "./markdown_pages";
 
-// The documentation, mounted at docs/. Each page is a directory with an
-// index.html, listed in reading order in layout.ts.
+// The documentation, mounted at docs/. Each page is written in Markdown in
+// content/<path>index.md and listed in reading order in layout.ts. The build
+// first writes its source to <path>index.html with ag2o-docs_site.
 const root = fileURLToPath(new URL(".", import.meta.url));
+const content = join(root, "content");
 
 // Keep both the current results and the release comparison readable without JavaScript.
 function renderProgress(html: string) {
-  if (!html.includes("<!-- package-results -->")) return html;
+  const packages = /<tbody id="package-results"><\/tbody>/;
+  if (!packages.test(html)) return html;
   const readme = readFileSync(new URL("../../README.md", import.meta.url), "utf8").replaceAll(
     "\r\n",
     "\n",
@@ -40,8 +44,8 @@ function renderProgress(html: string) {
   );
   if (!release) throw new Error("Missing Cubical v0.9 comparison in README.md");
   return html
-    .replace("<!-- package-results -->", results)
-    .replace("<!-- cubical-release -->", release[1]);
+    .replace(packages, `<tbody>\n${results}\n</tbody>`)
+    .replace(`<strong id="cubical-release"></strong>`, `<strong>${release[1]}</strong>`);
 }
 
 export default defineConfig({
@@ -59,8 +63,30 @@ export default defineConfig({
     },
   },
   test: { include: ["*_test.ts"] },
-  lint: { options: { typeAware: true, typeCheck: true } },
+  // The page sources and the generator are built, not written by hand.
+  fmt: { ignorePatterns: ["generated/**", "index.html", "*/index.html"] },
+  lint: {
+    ignorePatterns: ["generated/**"],
+    options: { typeAware: true, typeCheck: true },
+  },
   plugins: [
+    {
+      name: "ag2o-documentation-sources",
+      async buildStart() {
+        await writePages(content, root);
+      },
+      configureServer(server) {
+        // Rebuild the page sources when their Markdown changes.
+        server.watcher.add(content);
+        server.watcher.on("all", (_, file) => {
+          if (!file.startsWith(content)) return;
+          void writePages(content, root).then(
+            () => server.ws.send({ type: "full-reload" }),
+            (error: unknown) => server.config.logger.error(String(error)),
+          );
+        });
+      },
+    },
     {
       name: "ag2o-documentation",
       transformIndexHtml: {

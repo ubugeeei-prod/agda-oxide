@@ -227,8 +227,9 @@ let usage =
    Benchmark, profile, corpus, mutate, cover, snapshot, and replay arguments \
    are forwarded unchanged.\n\
    replay checks freshly seeded differential cases with pinned Agda.\n\
-   docs builds the documentation from Markdown with ag2o-markdown into\n\
-   _build/docs_agda and compares each page with apps/docs.\n\
+   docs builds the documentation from Markdown with ag2o-docs_site into\n\
+   _build/docs_agda and compares each page with the source the site build\n\
+   last wrote to apps/docs.\n\
    oracle accepts --features [FILTER] and --jobs N for the owned feature\n\
    cases. oracle --upstream-accepted and oracle --upstream-rejected select one \
    upstream suite. oracle --proof-controls checks only the proof controls.\n\

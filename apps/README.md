@@ -39,13 +39,20 @@ bookmarked, and edits survive switching lessons until the page is reloaded.
 The browser test opens each exercise, observes the diagnostic, and checks
 the repaired source with the Wasm worker.
 
-`docs/` holds the documentation: one directory per page, listed in reading
-order in [`docs/layout.ts`](docs/layout.ts). A page's source is a title, a
-description and one `<article>` of plain HTML; the build frames it with the
-frontispiece and its contents, a folio number, "On this page" and the
-previous and next links. The single page's old anchors, such as
-`docs/#tools`, lead to their pages.
-[Documentation pages record](../.x/decisions/1357_documentation_pages.md)
+`docs/` holds the documentation: one Markdown file per page in
+[`docs/content/`](docs/content), listed in reading order in
+[`docs/layout.ts`](docs/layout.ts). The build first runs
+[`ag2o-docs_site`](../lib/agda/docs_site/README.md), a site generator written
+in Agda and committed compiled in `docs/generated/`, which writes each page's
+source to `docs/<path>index.html`: a title, a description and one
+`<article>`. The build then frames it with the frontispiece and its contents,
+a folio number, "On this page" and the previous and next links. The
+development server rebuilds the sources when a Markdown file changes; after a
+change to the Agda libraries, `dune build @apps/docs/runtest` reports the stale
+generator and `dune promote` updates it. The single page's old anchors, such
+as `docs/#tools`, lead to their pages.
+[Documentation pages record](../.x/decisions/1357_documentation_pages.md) ·
+[Markdown record](../.x/decisions/1372_docs_from_markdown.md)
 
 The Agda code blocks of the docs and the tutorial, marked
 `class="language-agda"`, are colored at build time like the playground:

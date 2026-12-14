@@ -16,6 +16,12 @@ those; the site's frame stays in TypeScript. Raw HTML in the Markdown is
 rebuilt from the allowlist of `markdown.allowlist`.
 
 `build-encoded` takes the Markdown files in the stream format of
-`markdown.file_map` and returns the built files in the same format.
-`./x docs` compiles it with `ag2o build --target js`, runs it under Node,
-writes the pages, and compares each one with the page the site serves.
+`markdown.file_map` and returns the built files in the same format. The
+layout drops the `<h1>`'s anchor and the final line feed of each code block,
+which the hand-written pages did not have.
+
+`apps/docs` runs a compiled copy of it, `apps/docs/generated/docs_site.mjs`,
+which `apps/docs/dune` keeps up to date: after changing this library or
+`ag2o-markdown`, run `dune build @apps/docs/runtest` and `dune promote`.
+`./x docs` compiles it with the current ag2o and compares the pages with
+those the site build last wrote.

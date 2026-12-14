@@ -3,8 +3,8 @@
 -- The sources of the Ag2O documentation pages, built from Markdown. Each
 -- page is what `apps/docs` expects of a page source: a title, a
 -- description and one `<article>`. The site's `layoutDocsPage` adds the
--- frame. The build task `./x docs` compiles `build-encoded` to JavaScript,
--- hands it the encoded Markdown files and writes the files it returns.
+-- frame. `apps/docs` runs `build-encoded` compiled to JavaScript: it hands
+-- it the encoded Markdown files and writes the pages it returns.
 module docs_site.build where
 
 open import Agda.Builtin.Char using (Char)
@@ -14,9 +14,10 @@ open import prelude.maybe using (Maybe; just; nothing)
 open import prelude.logic using (_×_; _,_)
 open import markdown.file_map using (encode; decode)
 open import markdown.options using (allowlisted)
+open import markdown.escape using (unescape)
 open import markdown.html using
-  (Node; element; void; newline; _≔_; text-of; head; body; title; meta; article;
-   lang; charset; name; content)
+  (Node; Attribute; Safe; element; void; newline; _≔_; text-of; head; body; title;
+   meta; article; h1; pre; code; lang; charset; name; content; id)
   renaming (html to html-tag; text to text-node)
 open import markdown.site using
   (Config; config; Theme; theme; Frame; frame; Site; build)
@@ -24,6 +25,29 @@ open import markdown.site using
 private
   s : String → List Char
   s = primStringToList
+
+  -- The site frames the article, so the page's `<h1>` carries no anchor of
+  -- its own, and a code block ends without the line feed CommonMark keeps.
+  without-id : List Attribute → List Attribute
+  without-id [] = []
+  without-id ((id ≔ _) ∷ as) = without-id as
+  without-id (a ∷ as) = a ∷ without-id as
+
+  chomp : List Char → List Char
+  chomp [] = []
+  chomp ('\n' ∷ []) = []
+  chomp (c ∷ cs) = c ∷ chomp cs
+
+  tidy-node : Node → Node
+  tidy-node (element h1 as cs) = element h1 (without-id as) cs
+  tidy-node (element pre as (element code bs (text-node t ∷ []) ∷ [])) =
+    element pre as
+      (element code bs (text-node (text-of (chomp (unescape (Safe.chars t)))) ∷ []) ∷ [])
+  tidy-node n = n
+
+  tidy : List Node → List Node
+  tidy [] = []
+  tidy (n ∷ ns) = tidy-node n ∷ tidy ns
 
   layout : Frame → List Node
   layout (frame site page-title description style home navigation outline body′) =
@@ -37,7 +61,7 @@ private
           element title [] (text-node (text-of (page-title ++ s " — " ++ site)) ∷ []) ∷ newline ∷
           void meta ((name ≔ text-of (s "description")) ∷ (content ≔ text-of description) ∷ []) ∷
           newline ∷ []) ∷ newline ∷
-       element body [] (newline ∷ element article [] (newline ∷ body′) ∷ newline ∷ []) ∷
+       element body [] (newline ∷ element article [] (newline ∷ tidy body′) ∷ newline ∷ []) ∷
        newline ∷ []) ∷
     newline ∷ []
 

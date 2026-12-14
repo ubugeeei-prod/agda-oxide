@@ -13,7 +13,7 @@ let write path text =
 let () =
   describe "docs" @@ fun it ->
   match Array.to_list Sys.argv with
-  | [ _; docs; ag2o; library; website ] ->
+  | [ _; docs; ag2o; library ] ->
       let docs = Exec.absolute docs in
       let run arguments = Exec.run ~timeout:600. (docs :: arguments) in
       it "should reject a wrong number of arguments" (fun () ->
@@ -64,25 +64,5 @@ let () =
                    the chrome that the reference lacks. *)
                 require
                   (contains result.stdout "index.html: differs")
-                  result.stdout));
-      it "should record how the Agda-built documentation compares with the site"
-        (fun () ->
-          if not node_available then
-            print_endline "node is not available; skipping the run"
-          else
-            Exec.with_directory (fun output ->
-                let result =
-                  run
-                    [
-                      ag2o;
-                      library;
-                      Filename.concat website "content";
-                      website;
-                      output;
-                    ]
-                in
-                require (result.status = Exec.Exited 0) result.stderr;
-                Snap.check ~file:".snap/comparison.snap"
-                  ~path:".x/docs/.snap/comparison.snap" result.stdout))
-  | _ ->
-      Test.fail "docs_run_test expects docs_run, ag2o, lib/agda and apps/docs"
+                  result.stdout))
+  | _ -> Test.fail "docs_run_test expects docs_run, ag2o and lib/agda"

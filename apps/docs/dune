@@ -1,3 +1,41 @@
 ; pnpm links the workspace packages into node_modules.
 
 (dirs :standard \ node_modules)
+
+; The site builds the page sources from content/ with the committed copy of
+; ag2o-docs_site in generated/, so it does not need ag2o. These rules
+; rebuild the generator and fail when the copy is stale; run `dune promote`
+; after reviewing the difference.
+
+(rule
+ (targets docs_site.mjs docs_site.d.mts)
+ (deps
+  (glob_files_rec ../../lib/agda/prelude/*.agda)
+  (glob_files_rec ../../lib/agda/markdown/*.agda)
+  (glob_files_rec ../../lib/agda/docs_site/*.agda)
+  (glob_files ../../lib/agda/*/*.agda-lib))
+ (action
+  (run
+   %{exe:../../agda-oxide/bin/ag2o.exe}
+   build
+   --target
+   js
+   --include
+   ../../lib/agda/prelude
+   --include
+   ../../lib/agda/markdown
+   --export
+   build-encoded
+   -o
+   docs_site.mjs
+   ../../lib/agda/docs_site/docs_site/build.agda)))
+
+(rule
+ (alias runtest)
+ (action
+  (diff generated/docs_site.mjs docs_site.mjs)))
+
+(rule
+ (alias runtest)
+ (action
+  (diff generated/docs_site.d.mts docs_site.d.mts)))

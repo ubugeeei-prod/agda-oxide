@@ -8,30 +8,64 @@ pages can come from Markdown through a site generator written in Agda.
 ## Decision
 
 - The six pages are Markdown files under `apps/docs/content/`, one per page
-  at the page's path (`index.md`, `cli/index.md`, …). Front matter gives
-  the title and the description; `{#anchor}` keeps each section's
-  existing anchor; links name the Markdown file they lead to and are
-  rewritten to the page's directory URL.
+  at the page's path (`index.md`, `cli/index.md`, …). They are the source
+  of truth; the hand-written HTML sources are gone. Front matter gives the
+  title and the description; `{#anchor}` keeps each section's existing
+  anchor; links name the Markdown file they lead to and are rewritten to
+  the page's directory URL.
 - `lib/agda/docs_site` (`ag2o-docs_site`, depending on `ag2o-prelude` and
   `ag2o-markdown`) configures `markdown.site.build` with a layout that
   writes only a page source: a `<title>`, a `<meta name="description">` and
   one `<article>`. `layoutDocsPage` in `apps/docs/layout.ts` stays the one
   frame. Raw HTML (the `<dl>` of commands, the coverage table, `<details>`,
-  `<kbd>`, the formula index) is rebuilt from the allowlist.
-- `./x docs` (`.x/docs/docs_run.ml`) compiles `docs_site.build` with
-  `ag2o build --target js`, runs it under Node with the Markdown files in
-  the stream format of `markdown.file_map`, writes the built files below
-  `_build/docs_agda`, and compares each page with the page source the site
-  serves: title, description, element sequence, headings, link targets and
-  text words. Its native test records the comparison in a snapshot.
+  `<kbd>`, the formula index) is rebuilt from the allowlist. The layout
+  drops the `<h1>`'s generated anchor and the line feed CommonMark keeps at
+  the end of a code block, which the hand-written pages did not have.
+- The allowlist drops comments, so the progress page marks the places the
+  build fills from `README.md` with ids: `<tbody id="package-results">` and
+  `<strong id="cubical-release">`. The build replaces both elements with
+  plain ones, as before.
+- The docs build runs the generator itself. `apps/docs/generated/` holds
+  `docs_site.mjs`, compiled by `ag2o build --target js`, as the editor and
+  the Agda demos hold theirs, so the site build needs Node but not ag2o.
+  The Vite plugin in `apps/docs/vite.config.ts` reads `content/`, runs the
+  generator in a worker thread with a 256 MB stack, because the compiled
+  code recurses once per character, and writes each page's source to
+  `apps/docs/<path>index.html` before the build resolves its inputs. Those
+  files are ignored by Git, the formatter and the linter. The development
+  server rebuilds them when a Markdown file changes.
+- `apps/docs/dune` recompiles the generator whenever a module of
+  `prelude`, `markdown` or `docs_site` changes, and `@runtest` fails while
+  the committed copy differs; `dune promote` updates it. Markdown edits need
+  no promotion.
+- `./x docs` (`.x/docs/docs_run.ml`) compiles `docs_site.build` with the
+  freshly built ag2o, builds the pages below `_build/docs_agda`, and
+  compares each with the source the site build last wrote to `apps/docs`:
+  title, description, element sequence, headings, link targets and text
+  words. It shows how a library change would alter the pages before the
+  generator is promoted. Its native test runs it on a two-page fixture.
+
+## Alternatives
+
+- Committing the built page sources and checking them with a Dune `diff`
+  would keep the site build free of the generator, but every Markdown edit
+  would need ag2o and a promotion before the development server showed it.
+- The migration's snapshot of the comparison with the hand-written pages
+  lost its reference when they were deleted, so it was removed with them.
 
 ## Evidence
 
 - Restored from the Markdown lane's work against the split layout of
-  [`1368_site_apps`](1368_site_apps.md): 6 / 6 pages equal
-  (`.x/docs/.snap/comparison.snap`). Building the six pages takes about
-  4.5 s, of which compiling the generator is 3 s.
+  [`1368_site_apps`](1368_site_apps.md): 6 / 6 pages equal to the
+  hand-written sources by the comparison above.
+- With the switch, the six pages of `apps/docs/dist` were built before and
+  after from the same commit. With all whitespace removed and the doctype's
+  case folded they are byte-identical; a tokenizer that sorts attributes,
+  decodes entities and keeps `<pre>` text exact also finds them equal. The
+  assets are identical.
+- Compiling the generator takes about 3 s; generating the six pages takes
+  about 1 s in the Vite build.
 
 ## Open questions
 
-- The site build still reads the hand-written HTML.
+- The tutorial's lesson prose is still HTML.
