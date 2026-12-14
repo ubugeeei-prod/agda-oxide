@@ -45,5 +45,23 @@ metavariables show (46c5bddb), raised the indexed runs to 664,727,499 and
 `clauses.agda`, against 561,003,790–561,390,183 and 485,946,403–489,469,166
 recorded. The first request now costs 20.9% and 14.5% of a plain check.
 
-A check without `~navigate` records nothing: only an option test runs at
-each recording point.
+A check without `~navigate` records nothing: each recording point tests
+the state's option once and builds its target only when recording.
+`ag2o check`, `build`, `run`, `prove`, `dump`, and the batch paths never pass
+`~navigate`; only the language server, and through it the playground worker,
+do. The CLI was measured with `ag2o check FILE`, three alternating runs per
+binary. Every run printed `checked … (1071 definitions)` and `checked …
+(591 definitions)`.
+
+| Binary | `core/unify.agda` instructions | `elab/clauses.agda` instructions |
+| --- | ---: | ---: |
+| f5b873f3, before the index | 504,217,692 · 488,475,572 · 489,264,078 | 446,293,691 · 445,860,130 · 442,031,392 |
+| 07646988, with recording hooks | 499,419,711 · 490,878,823 · 489,386,719 | 444,344,189 · 438,606,341 · 445,692,153 |
+| c488dfba, main | 503,673,020 · 488,135,727 · 489,182,053 | 445,403,482 · 443,853,189 · 443,025,152 |
+| c488dfba with allocation-free hooks | 502,656,016 · 490,287,718 · 486,103,272 | 443,768,602 · 443,467,029 · 444,377,256 |
+
+Peak RSS stayed within 25.7–27.5 MB for every binary. The differences are
+within the run-to-run spread of about 1.5%: the CLI pays nothing
+measurable for the hooks. The hooks now also build their targets, such as
+`Global id` or a literal's builtin, only on the recording branch, so a
+disabled hook allocates nothing.

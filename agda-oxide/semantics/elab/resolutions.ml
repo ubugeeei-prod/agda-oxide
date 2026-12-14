@@ -43,6 +43,7 @@ type t = {
   generalizable_sites : Navigation.site Ints.t;
   module_sites : (string, Navigation.site) Hashtbl.t;
   builtins : string list Ints.t;
+  binders : unit Ints.t;  (** Start bytes of the root's binding tokens. *)
   mutable truncated : bool;
   mutable root : (Lex.t * string * string) option;
       (** The root module's tokens, name, and path. *)
@@ -67,6 +68,7 @@ let create ?(max_uses = 65_536) ?(max_sites = 262_144) () =
     generalizable_sites = Ints.create 8;
     module_sites = Hashtbl.create 16;
     builtins = Ints.create 64;
+    binders = Ints.create 256;
     truncated = false;
     root = None;
   }
@@ -143,6 +145,12 @@ let add_use recorder (start, length) target =
 
 let use m ~first ~last target =
   if m.root_module then add_use m.recorder (span m.tokens ~first ~last) target
+
+let binder m token =
+  if m.root_module then
+    let recorder = m.recorder in
+    if Ints.length recorder.binders < recorder.max_uses then
+      Ints.replace recorder.binders (Lex.token m.tokens token).#start ()
 
 let fresh m name token = Hashtbl.replace m.pending name token
 
@@ -231,28 +239,35 @@ let operator_parts m ~origin name =
   | Some _ | None -> ()
 
 (* The tokens binding the variables used at [uses], ordered by start: for
-   each, the nearest earlier name of the same spelling that no resolution
-   claims. Binders are not recorded as occurrences, so this is the innermost
-   binder in source order. One pass over the root's tokens finds them all. *)
+   each, the nearest earlier recorded binder of the same spelling. When no
+   binder of that spelling was recorded, as for a variable that a
+   construct without recorded binders introduces, the nearest earlier name
+   of that spelling that no resolution claims stands in. One pass over the
+   root's tokens finds them all. *)
 let binder_sites recorder (uses : (int * string) list) =
   let found = Ints.create 64 in
   (match recorder.root with
   | None -> ()
   | Some (tokens, module_name, path) ->
       let count = Lex.count tokens in
-      let latest = Hashtbl.create 256 in
+      let bound = Hashtbl.create 256 and unclaimed = Hashtbl.create 256 in
       let rec sweep token = function
         | [] -> ()
         | (start, spelling) :: rest as pending ->
             let position = Lex.token tokens token in
             if token < count && position.#start < start then (
-              if
-                position.#kind = Lex.Name
-                && not (Ints.mem recorder.uses position.#start)
-              then Hashtbl.replace latest (Lex.text tokens token) token;
+              if position.#kind = Lex.Name then
+                if Ints.mem recorder.binders position.#start then
+                  Hashtbl.replace bound (Lex.text tokens token) token
+                else if not (Ints.mem recorder.uses position.#start) then
+                  Hashtbl.replace unclaimed (Lex.text tokens token) token;
               sweep (token + 1) pending)
             else (
-              (match Hashtbl.find_opt latest spelling with
+              (match
+                 match Hashtbl.find_opt bound spelling with
+                 | Some _ as binder -> binder
+                 | None -> Hashtbl.find_opt unclaimed spelling
+               with
               | Some binder ->
                   let binder = Lex.token tokens binder in
                   Ints.replace found start

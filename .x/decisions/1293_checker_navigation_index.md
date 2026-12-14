@@ -21,6 +21,9 @@ against the document's parser outline.
   check still yields the occurrences resolved before the failure.
 - A variable keeps only its type value, its context depth, and the binder
   names its type is printed with, not the whole context.
+- Without `~navigate` nothing is recorded: each hook tests the state's
+  option once and builds its target only on the recording branch. Only the
+  language server and the playground worker pass it.
 
 The recording points are few and named by responsibility:
 `Heads.head_of_entity` and `head_of_name` for names in expressions, the
@@ -58,9 +61,11 @@ of a check on the first request.
 - Each printed type is cut at 2 KiB, and all printed text at 4 MiB.
 - Doc comments read at most 4 KiB before a declaration.
 - Mixfix part search scans at most 4,096 tokens after the first part.
-- The binder of a local variable is the nearest earlier name token of the
-  same spelling that no resolution claims, found in one pass over the root's
-  tokens. This is an approximation: binders are not recorded.
+- Pattern variables and the names of lambdas, function types, and
+  telescopes are recorded as binders. The binder of a local variable is the
+  nearest earlier recorded binder of its spelling, found in one pass over the
+  root's tokens. A variable that another construct binds falls back to the
+  nearest earlier name of that spelling that no resolution claims.
 - Uses of one binder whose context and type are the same share their printed
   type; at most eight contexts are remembered per binder.
 
@@ -85,8 +90,11 @@ kernel and has no source, so its names (`Set`, `Level`, `lsuc`) have no site.
 
 ## Open questions
 
-- Record field names in `record { f = … }` expressions and copattern heads
-  are not recorded.
-- Binder sites of locals are found by spelling, not recorded by the binder.
+- Field names in `record { f = … }` expressions and prefix projections in
+  clause heads, as `fst p = …`, are recorded. Postfix copattern heads
+  (`p .fst = …`) and record pattern fields are not.
+- A binder site is the nearest recorded binder of the spelling, not the one
+  that scoping chose: a variable used after an inner scope closed can point
+  at that scope's binder.
 - A check that reuses an import snapshot (`from_syntax_cached`) does not
   record sites of the reused imports.

@@ -12,7 +12,7 @@ let pattern_head e (expr : Parse.expr) =
 (* The constructors a pattern names, remembering any copies. *)
 let constructor_pattern e token uses =
   Heads.remember_fixed_constructors e token uses;
-  Session.note_entity e token (Session.Constructors uses);
+  Session.note_constructors e token uses;
   Session.constructor_ids uses
 
 let matches_argument (binder : Core.binder) visibility argument =
@@ -51,7 +51,7 @@ let rec pattern_of e ctx (expr : Parse.expr) =
           let ids = constructor_pattern e expr.first uses in
           if expr.first <> expr.last then (
             Session.note_components e expr;
-            Session.note_entity e expr.last (Session.Constructors uses));
+            Session.note_constructors e expr.last uses);
           Session.P_con (ids, [], expr.first)
       | Some (Session.Synonym synonym) ->
           Synonyms.pattern e expr.first synonym []
@@ -59,7 +59,9 @@ let rec pattern_of e ctx (expr : Parse.expr) =
           if expr.first <> expr.last then
             Session.fail e expr.first
               "a qualified name in a pattern must be a constructor"
-          else Session.P_var (Session.text e expr.first, expr.first))
+          else (
+            Session.note_binder e expr.first;
+            Session.P_var (Session.text e expr.first, expr.first)))
   | Parse.Raw_app atoms ->
       (* Only constructors and pattern synonyms are operators in a pattern:
          a part of any other operator is a variable here. *)
@@ -297,7 +299,9 @@ and argument_pattern e ctx (tree : Parse.expr Mixfix.tree) =
         {
           Session.visibility;
           Session.argument = Some name;
-          Session.pattern = Session.P_var (name, inner.first);
+          Session.pattern =
+            (Session.note_binder e inner.first;
+             Session.P_var (name, inner.first));
           Session.origin = inner.first;
         }
     | _ ->

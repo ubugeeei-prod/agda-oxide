@@ -885,16 +885,31 @@ let text e token = Lex.text e.tokens token
 let unsupported e token feature = fail e token ("unsupported: " ^ feature)
 
 (* Editor navigation. Each resolution of a written name is recorded with
-   what it stands for; recording never changes what checking does. *)
-let navigating e = Option.is_some e.navigation
+   what it stands for; recording never changes what checking does. Only a
+   caller that asks for the index records anything. Without it, each hook
+   tests the state's option once and allocates nothing: a target is built
+   only inside the recording branch. *)
+let navigating e = match e.navigation with None -> false | Some _ -> true
 
-let note e ?last token target =
+let note e ~first ~last target =
   match e.navigation with
   | None -> ()
-  | Some m ->
-      Resolutions.use m ~first:token
-        ~last:(Option.value last ~default:token)
-        target
+  | Some m -> Resolutions.use m ~first ~last target
+
+let note_global e token id =
+  match e.navigation with
+  | None -> ()
+  | Some m -> Resolutions.use m ~first:token ~last:token (Resolutions.Global id)
+
+let note_module_name e ~first ~last name =
+  match e.navigation with
+  | None -> ()
+  | Some m -> Resolutions.use m ~first ~last (Resolutions.Module name)
+
+let note_literal e ~first ~last builtin id =
+  match e.navigation with
+  | None -> ()
+  | Some m -> Resolutions.use m ~first ~last (Resolutions.Literal (builtin, id))
 
 let rec navigation_target e = function
   | Global { id; _ } -> Some (Resolutions.Global id)
@@ -921,13 +936,33 @@ let note_entity e token entity =
             (Resolutions.Sort (text e token))
       | _, None -> ())
 
+(* A token that binds a variable: a pattern variable, or a name in a
+   lambda, function type, or telescope. *)
+let note_binder e token =
+  match e.navigation with None -> () | Some m -> Resolutions.binder m token
+
+let note_binders e (bindings : Parse.binding list) =
+  match e.navigation with
+  | None -> ()
+  | Some m ->
+      List.iter
+        (fun (binding : Parse.binding) ->
+          List.iter (Resolutions.binder m) binding.names)
+        bindings
+
+(* The constructors a pattern names at [token]. *)
+let note_constructors e token uses =
+  match e.navigation with
+  | None -> ()
+  | Some _ -> note_entity e token (Constructors uses)
+
 (* A definition put in scope without [declare], such as a record field:
    its site is the token [fresh] saw for it. *)
 let note_declaration e ~module_name name id =
-  Option.iter
-    (fun m ->
-      Resolutions.declared m ~module_name name [ id ] (Resolutions.Global id))
-    e.navigation
+  match e.navigation with
+  | None -> ()
+  | Some m ->
+      Resolutions.declared m ~module_name name [ id ] (Resolutions.Global id)
 
 (* The modules that the components of a qualified name select. *)
 let note_components e (expr : Parse.expr) =
@@ -955,7 +990,7 @@ let note_parts e token name =
 
 let note_module e (name : Parse.expr) (contents : _ Scope.t) =
   if contents.Scope.identity <> "" then
-    note e name.first ~last:name.last (Resolutions.Module contents.identity)
+    note_module_name e ~first:name.first ~last:name.last contents.identity
 
 let fail_warning e token warning message =
   fail e token ("[" ^ Warnings.name warning ^ "] " ^ message)
@@ -1595,7 +1630,9 @@ let fresh e token name naming =
   in
   if (not shared) && (taken || Spellings.mem name e.declared) then
     fail e token ("duplicate definition of " ^ name);
-  Option.iter (fun m -> Resolutions.fresh m name token) e.navigation
+  match e.navigation with
+  | None -> ()
+  | Some m -> Resolutions.fresh m name token
 
 let qualified e name =
   if e.qualifier = "" then name else e.qualifier ^ "." ^ name

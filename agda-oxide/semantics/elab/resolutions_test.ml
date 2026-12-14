@@ -271,6 +271,59 @@ unbox (box x) = x
       checked source;
       let unbox = symbol_at source "unbox (box" in
       assert_eq ~expected:(Some "{A : Set} → Box A → A") unbox.type_);
+  it "should resolve record expression fields and projection clause heads"
+    (fun () ->
+      let source =
+        index_of
+          {|module Main where
+
+open import Agda.Builtin.Nat
+
+record Pair : Set where
+  field
+    fst : Nat
+    snd : Nat
+open Pair
+
+made : Pair
+made = record { fst = 1 ; snd = 2 }
+
+defined : Pair
+fst defined = 3
+snd defined = 4
+|}
+      in
+      checked source;
+      let written = symbol_at source "fst = 1" in
+      equal_string ~expected:"Main.Pair.fst" written.qualified;
+      let second = symbol_at source "snd = 2" in
+      equal_string ~expected:"Main.Pair.snd" second.qualified;
+      let head = symbol_at source "fst defined" in
+      assert_eq ~expected:Navigation.Field head.kind;
+      equal_string ~expected:"Main.Pair.fst" head.qualified);
+  it "should locate a variable at the pattern or telescope that binds it"
+    (fun () ->
+      let source =
+        index_of
+          {|module Main where
+
+const : (A B : Set) → A → B → A
+const A B a b = a
+
+twice : (A : Set) → (A → A) → A → A
+twice A f = λ a → f (f a)
+|}
+      in
+      checked source;
+      let text, _, _ = source in
+      let site marker ~occurrence =
+        let symbol = symbol_at source marker ~occurrence in
+        assert_eq ~expected:Navigation.Variable symbol.kind;
+        (Option.get symbol.site).Navigation.site_start
+      in
+      assert_eq ~expected:(offset text "a b = a") (site "a\n" ~occurrence:1);
+      assert_eq ~expected:(offset text "a → f (f a)") (site "a)" ~occurrence:1);
+      assert_eq ~expected:(offset text "f = λ") (site "f (f" ~occurrence:1));
   it "should count bytes after multibyte UTF-8 names" (fun () ->
       let source =
         index_of

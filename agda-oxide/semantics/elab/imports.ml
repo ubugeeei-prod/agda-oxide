@@ -659,7 +659,7 @@ let note_directive e contents (directive : Parse.directive) =
     if item.module_ then
       match Scope.find_module contents [ spelling ] with
       | Some nested when nested.Scope.identity <> "" ->
-          Session.note e token (Resolutions.Module nested.identity)
+          Session.note_module_name e ~first:token ~last:token nested.identity
       | Some _ | None -> ()
     else
       match Scope.find contents spelling with

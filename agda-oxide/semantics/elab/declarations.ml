@@ -21,11 +21,11 @@ let fresh_module ?(occurrence = false) e token =
   | Some previous when previous.identity <> "" ->
       Session.fail e token ("duplicate definition of module " ^ name)
   | _ -> ());
-  Option.iter
-    (fun m ->
+  match e.navigation with
+  | None -> ()
+  | Some m ->
       Resolutions.module_declared m ~occurrence
-        ~qualified:(Session.qualified e name) token)
-    e.navigation
+        ~qualified:(Session.qualified e name) token
 
 let ignore_anonymous _ _ = ()
 
@@ -442,10 +442,20 @@ let rec declarations_hiding ?(keyword = false) ?(postulate_mode = `Ordinary)
         if Session.navigating e then
           List.iter
             (fun (_, _, lhs) ->
+              (* Projections in a clause head, as [fst (f x) = …]. *)
+              let rec fields = function
+                | Patterns.Lhs_field (inner, id :: _, (atom : Parse.expr), _) ->
+                    Session.note_components e atom;
+                    Session.note_global e atom.last id;
+                    fields inner
+                | Patterns.Lhs_field (inner, [], _, _) -> fields inner
+                | Patterns.Lhs_name _ | Patterns.Lhs_ellipsis -> ()
+              in
+              fields lhs;
               match Patterns.lhs_root lhs with
               | Some (name, head) ->
                   Option.iter
-                    (fun id -> Session.note e head (Resolutions.Global id))
+                    (fun id -> Session.note_global e head id)
                     (Definitions.function_of e name)
               | None -> ())
             clauses;
@@ -931,10 +941,11 @@ and declare_one ?(postulate_mode = `Ordinary) ?before_final_clauses e ctx
       let loaded =
         e.hooks.load e token ~warning_token:import_start module_name
       in
-      Session.note e name.first ~last:name.last (Resolutions.Module module_name);
-      Option.iter
-        (fun alias -> Session.note e alias (Resolutions.Module module_name))
-        alias;
+      Session.note_module_name e ~first:name.first ~last:name.last module_name;
+      (match alias with
+      | Some alias ->
+          Session.note_module_name e ~first:alias ~last:alias module_name
+      | None -> ());
       if arguments = [] then (
         let path =
           match alias with

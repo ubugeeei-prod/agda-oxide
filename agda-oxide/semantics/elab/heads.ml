@@ -296,7 +296,7 @@ let head_of_name e ctx token name =
   let index = Context.lookup ctx name in
   if index >= 0 then (
     if Session.navigating e then
-      Session.note e token
+      Session.note e ~first:token ~last:token
         (Resolutions.Local
            {
              name;
@@ -2331,7 +2331,7 @@ let check_constructor ~apply ~check e ctx token ~use ids arguments expected =
   in
   let check_id id parameters =
     (match use with
-    | Session.Written_use token -> Session.note e token (Resolutions.Global id)
+    | Session.Written_use token -> Session.note_global e token id
     | Session.Synonym_use _ -> ());
     Session.warn_constructor_use e use ids id;
     let fixed, arguments = written_parameters ~check e ctx token id arguments in
@@ -2776,6 +2776,19 @@ let check_record ?inherit_field ~check ~check_member e ctx (expr : Parse.expr)
                  (Core.global e.core constructor).Core.type_value parameters)
           in
           let term = ref (Core.Con constructor) in
+          (* The written field names stand for the record's projections. *)
+          if Session.navigating e then
+            Array.iter
+              (fun projection ->
+                let name =
+                  Core.short_name (Core.global e.core projection).Core.name
+                in
+                List.iter
+                  (fun (token, _) ->
+                    if Lex.matches e.Session.tokens token name then
+                      Session.note_global e token projection)
+                  fields)
+              info.projections;
           let fields = index_record_fields e fields in
           let missing = ref [] in
           Array.iter

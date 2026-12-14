@@ -137,6 +137,7 @@ let rec bind_generalized e ctx aliases bound index =
    signature. A name that an earlier parameter binds is that parameter. *)
 let bind_parameters ?(generalize = false) ?(infer_generalized = false)
     ?(patterns = false) ?local ?signature e ctx (params : Parse.binding list) =
+  Session.note_binders e params;
   let found =
     if not generalize then []
     else

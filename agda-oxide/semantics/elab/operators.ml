@@ -780,6 +780,7 @@ let closed_level level = Core.VLevel (level, [])
    visibility, its type when written, whether it is irrelevant, and for
    [((a , b) : T)] the pattern that takes the unnamed variable apart. *)
 let lambda_names e (bindings : Parse.binding list) =
+  Session.note_binders e bindings;
   List.concat_map
     (fun (binding : Parse.binding) ->
       (match binding.local with
