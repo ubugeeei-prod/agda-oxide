@@ -70,7 +70,8 @@ let context_binder (binder : Core.binder) =
 
 (* A variable: the new slot evaluates to itself. An inaccessible slot keeps
    its de Bruijn position but is excluded from the scope of new metavariables. *)
-let bind ?(accessible = true) ?(quote = Core.quote) core ctx name binder type_ =
+let bind ?written ?(accessible = true) ?(quote = Core.quote) core ctx name
+    binder type_ =
   let binder = context_binder binder in
   {
     level = ctx.level + 1;
@@ -79,7 +80,11 @@ let bind ?(accessible = true) ?(quote = Core.quote) core ctx name binder type_ =
     names = name :: ctx.names;
     name_indices = push_name ctx.level name ctx.names ctx.name_indices;
     binders = binder :: ctx.binders;
-    telescope = lazy (quote core ctx.level type_) :: ctx.telescope;
+    telescope =
+      (match written with
+      | Some term -> Lazy.from_val term
+      | None -> lazy (quote core ctx.level type_))
+      :: ctx.telescope;
     bound = accessible :: ctx.bound;
   }
 

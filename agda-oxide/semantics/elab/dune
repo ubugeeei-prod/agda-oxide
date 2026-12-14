@@ -650,6 +650,7 @@
  (public_name agx-semantics.applied_modules)
  (modules applied_modules)
  (libraries
+  agx-semantics.quotation
   agx-mixfix
   agx-syntax.lex
   agx-syntax.parse

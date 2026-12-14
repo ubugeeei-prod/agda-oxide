@@ -516,7 +516,7 @@ and definition e g owner ctx size at id arguments =
    the constructor telescope before it computes occurrences, so a field
    [Sel true D] is [D], and solved metavariables are replaced by their
    solutions. [type_] is the closed type to read, as [written] gives it. *)
-and telescope e constructor type_ =
+and telescope e g constructor type_ =
   let info = Session.constructor_of e constructor in
   let rec skip count term =
     if count = 0 then term
@@ -532,10 +532,77 @@ and telescope e constructor type_ =
       | Core.Pi (_, domain, rest) -> each (remaining - 1) rest (domain :: acc)
       | _ -> raise (Core.Internal "constructor field telescope")
   in
-  each info.Core.fields
-    (skip info.parameters
-       (Core.quote e.Session.core 0 (Core.eval e.core [] type_)))
-    []
+  (* A field indexed by a closed record builder over levels cannot hide
+     a recursive occurrence in that builder: the definition predates the
+     open block and the only arguments are variables. Keep this application
+     compact while normalising every other index and the rest of the type. *)
+  let compact domain level env =
+    match Core.spine_view [] domain with
+    | Core.Def head, args when head >= 0 && head < g.first_open -> (
+        match Core.eval e.core env domain with
+        | Core.VDef (id, spine)
+          when head = id
+               && List.length args = List.length spine
+               && List.exists
+                    (function
+                      | Core.EApp { Core.operand_raw = Core.VCon (_, _ :: _) }
+                        ->
+                          true
+                      | _ -> false)
+                    spine ->
+            let preserve arg =
+              match Core.spine_view [] arg with
+              | Core.Def fn, xs when fn >= 0 && fn < g.first_open ->
+                  List.for_all (function Core.Var _ -> true | _ -> false) xs
+              | _ -> false
+            in
+            Some
+              (List.fold_left
+                 (fun fn arg ->
+                   Core.tick e.core;
+                   Core.App
+                     ( fn,
+                       if preserve arg then arg
+                       else Core.quote e.core level (Core.eval e.core env arg)
+                     ))
+                 (Core.Def head) args)
+        | _ -> None)
+    | _ -> None
+  in
+  let rec first level env term =
+    match term with
+    | Core.Pi (_, domain, body) -> (
+        Core.tick e.core;
+        let env' = { Core.operand_raw = Core.VRigid (level, []) } :: env in
+        if level = info.parameters then
+          Option.map
+            (fun field ->
+              each (info.fields - 1)
+                (Core.quote e.core (level + 1) (Core.eval e.core env' body))
+                [ field ])
+            (compact domain level env)
+        else
+          match Core.eval e.core env domain with
+          | Core.VDef (id, []) when id = Core.level_type ->
+              first (level + 1) env' body
+          | _ -> None)
+    | _ -> None
+  in
+  let fields =
+    match Session.datatype_of e info.datatype with
+    | Some { Core.record = true; _ }
+      when info.fields > 0
+           && e.core.operand_capture = None
+           && not (Core.rewriting_active e.core) ->
+        first 0 [] type_
+    | _ -> None
+  in
+  match fields with
+  | Some result -> result
+  | None ->
+      each info.Core.fields
+        (skip info.parameters (Core.quote e.core 0 (Core.eval e.core [] type_)))
+        []
 
 (* The type of the first index of datatype [id]: [Size], [Size< j], or
    something else, as upstream's [isSizeType] tells them apart. *)
@@ -615,7 +682,8 @@ and scan_datatype e g id (info : Core.datatype) written =
         if info.record then at else keep at (Con_arg_type constructor)
       in
       let domains, target =
-        telescope e constructor (constructor_type e written ordinal constructor)
+        telescope e g constructor
+          (constructor_type e written ordinal constructor)
       in
       let ctx, size =
         List.fold_left

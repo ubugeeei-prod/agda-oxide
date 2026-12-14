@@ -419,10 +419,10 @@ let instance_application e namespace (ctx : Session.ctx) token
       in
       copy_scope entity filtered
 
-(* A closed argument can be shared under every remaining binder without
-   shifting. Substitute its checked syntax into the member signature
-   instead of quoting the normal form of a whole record at every use. *)
-let closed_member_type core arguments count type_ =
+(* Use the checked argument syntax instead of quoting the normal form of
+   a whole record for every member. Closed arguments can be shared, but
+   free variables in local arguments must cross the remaining binders. *)
+let specialized_member_type core ~shift arguments count type_ =
   let rec subst depth term =
     Core.tick core;
     Core.enter core;
@@ -430,7 +430,12 @@ let closed_member_type core arguments count type_ =
       match term with
       | Core.Var index when index >= depth ->
           (* Module parameters are supplied in telescope order. *)
-          arguments.(count - 1 - (index - depth))
+          let argument = arguments.(count - 1 - (index - depth)) in
+          if shift && depth > 0 then
+            Quotation.map_variables ~lambda_annotations:true core
+              (fun n i -> Core.Var (n + i + depth))
+              argument
+          else argument
       | Core.Var _ | Core.Def _ | Core.Con _ | Core.Meta _ | Core.Lit _
       | Core.Sort
           ( Core.Omega _ | Core.Strict_omega _ | Core.Proposition_omega _
@@ -542,6 +547,69 @@ let inherit_visibility e token ~skip ~remaining telescope member =
   in
   copy skip remaining telescope.Scope.closed_type member
 
+(* While checking a record, the receiver of an open can be a field in
+   the telescope or a projection of the record under construction. Its
+   checked type gives the hidden parameters directly. The ordinary
+   application checker still checks the explicit receiver. *)
+let record_parameters e ctx contents head count arguments =
+  match (contents.Scope.telescope, head, arguments) with
+  | ( None,
+      Core.Def projection,
+      [ Mixfix.Leaf ({ Parse.form = Parse.Ident; first; last; _ } as atom) ] )
+    when first = last && count > 1
+         && e.Session.core.operand_capture = None
+         && (not (Core.rewriting_active e.core))
+         && List.for_all Fun.id ctx.Context.bound -> (
+      let index = Context.lookup ctx (Session.text e first) in
+      let field_type () =
+        if index >= 0 then
+          let type_ = List.nth ctx.telescope index in
+          if Lazy.is_val type_ then Some (Lazy.force type_) else None
+        else
+          match Session.named_entity e ctx atom with
+          | Some (Session.Global { id; prefix; _ })
+            when prefix = ctx.level
+                 &&
+                 match
+                   (e.field_record, Session.Ids.find_opt e.session.fields id)
+                 with
+                 | Some (owner, level), Some (record, _) ->
+                     owner = record && level + 1 = prefix
+                 | _ -> false ->
+              let rec drop n term =
+                if n = 0 then Some term
+                else
+                  match term with
+                  | Core.Pi (_, _, body) ->
+                      Core.tick e.core;
+                      drop (n - 1) body
+                  | _ -> None
+              in
+              drop prefix (Core.global e.core id).Core.type_
+          | _ -> None
+      in
+      match Session.Ids.find_opt e.session.fields projection with
+      | Some (record, _) ->
+          Option.bind (field_type ()) (fun term ->
+              match Core.spine_view [] term with
+              | Core.Def id, params
+                when id = record
+                     && List.length params + 1 = count
+                     && List.exists
+                          (fun p ->
+                            match Core.spine_view [] p with
+                            | Core.Def _, _ -> true
+                            | _ -> false)
+                          params ->
+                  Some
+                    (List.map
+                       (Quotation.map_variables ~lambda_annotations:true e.core
+                          (fun n i -> Core.Var (n + i + index + 1)))
+                       params)
+              | _ -> None)
+      | _ -> None)
+  | _ -> None
+
 (* [filtered] is what of [contents] the application is to give names to; the
    arguments are read against all of [contents]. *)
 let (apply @ portable) ~(apply_arguments @ local portable) ?namespace
@@ -594,8 +662,37 @@ let (apply @ portable) ~(apply_arguments @ local portable) ?namespace
         check_arity (List.length arguments);
         (* Arguments are elaborated once and then shared by all copies. *)
         let mark = Core.meta_count e.Session.core in
+        let rec supply fn type_ = function
+          | [] -> Some (fn, type_)
+          | arg :: rest -> (
+              Core.tick e.core;
+              match Core.force e.core type_ with
+              | Core.VPi
+                  ( {
+                      Core.visibility = Core.Implicit;
+                      irrelevant = false;
+                      erased = false;
+                      tactic = None;
+                      _;
+                    },
+                    _,
+                    body ) ->
+                  supply
+                    (Core.App (fn, arg))
+                    (Core.instantiate e.core body (Session.eval e ctx arg))
+                    rest
+              | _ -> None)
+        in
+        let compact =
+          if prefix = 0 then
+            Option.bind
+              (record_parameters e ctx contents head count arguments)
+              (supply head head_type)
+          else None
+        in
+        let fn, type_ = Option.value compact ~default:(head, head_type) in
         let applied, _ =
-          apply_arguments e ctx token head head_type
+          apply_arguments e ctx token fn type_
             (List.map (Operators.argument_of e) arguments)
         in
         (* A local body's use of the opened members can fix these arguments.
@@ -612,7 +709,7 @@ let (apply @ portable) ~(apply_arguments @ local portable) ?namespace
         let supplied = List.length given in
         check_arity supplied;
         let values = List.map (Session.eval e ctx) given in
-        let closed_arguments =
+        let written_arguments =
           let record = function
             | Core.VCon (id, _ :: _) -> (
                 match
@@ -624,8 +721,8 @@ let (apply @ portable) ~(apply_arguments @ local portable) ?namespace
             | _ -> false
           in
           if
-            ctx.Context.level = 0 && (not e.defer_local_types)
-            && List.exists record values
+            (ctx.Context.level = 0 || Option.is_some compact)
+            && (not e.defer_local_types) && List.exists record values
           then Some (Array.of_list given)
           else None
         in
@@ -691,9 +788,9 @@ let (apply @ portable) ~(apply_arguments @ local portable) ?namespace
                  context as it is bound. *)
               let type_ =
                 match
-                  Option.bind closed_arguments (fun arguments ->
-                      closed_member_type e.core arguments count
-                        (Core.global e.core member).Core.type_)
+                  Option.bind written_arguments (fun arguments ->
+                      specialized_member_type e.core ~shift:(ctx.level > 0)
+                        arguments count (Core.global e.core member).Core.type_)
                 with
                 | Some type_ -> type_
                 | None -> Session.quote e ctx type_

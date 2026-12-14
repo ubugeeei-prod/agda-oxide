@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Record indices](../decisions/1429_compact_fields.md) let Bicategory finish and expose a synthetic step-count regression.
+
 [Graded reasoning](history/2026_12_15_typed_reasoning/README.md) adds eleven modules across two batches.
 
 [Recursive instance trials](../decisions/1427_trial_fields.md) measure copied fields and replay 654 mutations.

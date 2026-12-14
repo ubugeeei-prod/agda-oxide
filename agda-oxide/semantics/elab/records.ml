@@ -1,3 +1,24 @@
+(* Reuse the checked syntax for a first field indexed by a record value.
+   Expanding that value can duplicate an entire hierarchy of projections. *)
+let compact_record e term value =
+  e.Session.core.operand_capture = None
+  && (not (Core.rewriting_active e.core))
+  &&
+  match value with
+  | Core.VDef (id, spine)
+    when List.exists
+           (function
+             | Core.EApp { Core.operand_raw = Core.VCon (_, _ :: _) } -> true
+             | _ -> false)
+           spine -> (
+      match Core.spine_view [] term with
+      | Core.Def head, _ when head = id ->
+          Option.fold ~none:false
+            ~some:(fun info -> info.Core.record)
+            (Session.datatype_of e id)
+      | _ -> false)
+  | _ -> false
+
 let rec mentions_global id = function
   | Core.Def other | Core.Con other -> other = id
   | Core.Var _ | Core.Meta _ | Core.Lit _ -> false
@@ -318,9 +339,17 @@ let record ~body:elaborate ~between e ctx token name params signature body =
                               !fielded.Context.level,
                               !fielded.Context.env )
                             :: !sorts;
-                          fielded :=
-                            Session.bind e !fielded spelling binder
-                              (Session.eval e !fielded term);
+                          (fielded :=
+                             let value = Session.eval e !fielded term in
+                             let written =
+                               if
+                                 !fielded.level = inner.level
+                                 && compact_record e term value
+                               then Some term
+                               else None
+                             in
+                             Context.bind ?written e.core !fielded spelling
+                               binder value);
                           if String.contains spelling '_' then
                             Option.iter
                               (fun notation ->
@@ -457,7 +486,17 @@ let record ~body:elaborate ~between e ctx token name params signature body =
       List.iteri
         (fun index (spelling, (binder : Core.binder), term) ->
           let field_type = Core.eval e.core !projection_env term in
-          let field_term = Session.quote e with_record field_type in
+          let field_term =
+            if
+              index = 0
+              && compact_record e term field_type
+              && Array.length transport_parameters = 0
+            then
+              Quotation.map_variables ~lambda_annotations:true e.core
+                (fun n i -> Core.Var (n + i + 1))
+                term
+            else Session.quote e with_record field_type
+          in
           (match field_term with
           | Core.App (Core.Var slot, Core.Proj (Core.Var 0, 0, first))
             when index = 1
