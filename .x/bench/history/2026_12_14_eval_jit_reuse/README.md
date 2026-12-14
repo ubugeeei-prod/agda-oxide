@@ -1,6 +1,6 @@
 # EvalJIT input guards on Woset level maxima
 
-[Decision 1287](../../../decisions/1287_eval_jit_reuse.md) ·
+[Decision 1289](../../../decisions/1289_eval_jit_reuse.md) ·
 [Planner](../../../../agda-oxide/semantics/jit/eval/rigid_maximum.mli) ·
 [Schedule pricing](../2026_12_14_eval_jit_schedules/README.md)
 
