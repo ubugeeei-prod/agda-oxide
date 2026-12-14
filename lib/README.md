@@ -36,6 +36,10 @@ The [`proof_prelude`](proof_prelude/README.md) directory holds no OCaml. It
 contains Agda lemmas that colocated specifications share through the include
 path that verification adds to every specification check.
 
+The [`agda`](agda/README.md) directory holds libraries written in Agda for
+Agda users, such as the shared `prelude`. They model no OCaml code. Both
+pinned Agda and `ag2o check` check every module.
+
 Runtime libraries use the bundled OxCaml standard library and runtime. Interfaces
 that cross domains carry the corresponding portability guarantees. The root
 `dune-workspace` connects the packages. Tests and allocation checks stay beside

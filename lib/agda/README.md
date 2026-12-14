@@ -1,0 +1,49 @@
+# Agda libraries
+
+These are libraries written in Agda for Agda users. Unlike the colocated
+specifications elsewhere under `lib/`, they model no OCaml code. Each one
+proves its properties beside its definitions, under `--safe --without-K`,
+and every module is checked by both pinned Agda 2.8.0 and `ag2o check`.
+[Decision 1328](../../.x/decisions/1328_agda_libraries.md) records the
+layout and the checks.
+
+| Library | Name | Depends on | Contents |
+| --- | --- | --- | --- |
+| [`prelude`](prelude/prelude) | `ag2o-prelude` | | Equality, logic, Booleans, naturals, lists, `Maybe`, `Either`, decisions, characters, strings, ordering |
+
+## Layout
+
+Each library is one directory with one library file:
+
+```
+lib/agda/<library>/<library>.agda-lib
+lib/agda/<library>/<library>/<module>.agda   -- module <library>.<module>
+```
+
+The library file names the library `ag2o-<library>`, includes `.`, sets
+`flags: --safe --without-K`, and lists the libraries it uses with
+`depend:`. Module and file names are lowercase `snake_case`. No part between
+underscores may be an Agda keyword, so `data_set` is not a valid name, and
+no name starts with a digit. Every `open` and `open import` has an explicit
+`using` list.
+
+## Checking a library
+
+List the library files in a libraries file and name the library that owns
+the module:
+
+```sh
+ls "$PWD"/lib/agda/*/*.agda-lib > /tmp/agda_libraries
+agda --library-file=/tmp/agda_libraries -l ag2o-prelude \
+  lib/agda/prelude/prelude/list.agda
+```
+
+Ag2O applies the owning `.agda-lib` but does not resolve `depend:` yet.
+Pass each dependency's directory with `--include`:
+
+```sh
+ag2o check --safe --include lib/agda/prelude lib/agda/markdown/markdown/block.agda
+```
+
+`./x check` does both for every module: `verify proofs` runs Agda and the
+generated `@@self` rules run Ag2O in all four evaluation modes.

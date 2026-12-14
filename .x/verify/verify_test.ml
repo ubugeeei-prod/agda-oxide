@@ -891,6 +891,38 @@ module T (let open F using (value)) where
                   ignore (run_with_exit 0 [ "naming" ]);
                   write "lib/Cargo.toml";
                   ignore (run_with_exit 1 [ "naming" ]))));
+      it "should accept snake_case Agda library files and no other hyphens"
+        (fun () ->
+          Exec.with_directory (fun directory ->
+              Exec.in_directory directory (fun () ->
+                  List.iter
+                    (fun path -> Unix.mkdir path 0o700)
+                    [
+                      "lib";
+                      "lib/agda";
+                      "lib/agda/markdown";
+                      ".x";
+                      ".x/fixtures";
+                      ".x/fixtures/owned";
+                    ];
+                  let write path =
+                    Out_channel.with_open_bin path (fun _ -> ())
+                  in
+                  write "lib/agda/markdown/markdown.agda-lib";
+                  ignore (run_with_exit 0 [ "naming" ]);
+                  List.iter
+                    (fun path ->
+                      write path;
+                      let result = run_with_exit 1 [ "naming" ] in
+                      require
+                        (contains result.stderr ("unaligned filename: " ^ path))
+                        result.stderr;
+                      Sys.remove path)
+                    [
+                      "lib/agda/markdown/Markup.agda-lib";
+                      "lib/agda/markdown/mark-down.agda-lib";
+                      "lib/agda/markdown/mark-down.agda";
+                    ])));
       it "should require snapshot baselines directly inside .snap" (fun () ->
           Exec.with_directory (fun directory ->
               Exec.in_directory directory (fun () ->

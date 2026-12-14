@@ -1327,6 +1327,10 @@ let check_naming () =
            if
              (not (List.mem name [ "README.md"; "dune"; "dune-project" ]))
              && (not (suffix ".agdai" name))
+             (* Agda requires the extension of a library file. *)
+             && (not
+                   (suffix ".agda-lib" name
+                   && valid (Filename.remove_extension name)))
              && (not
                    (directory = "lib/cranelift"
                    && List.mem name [ "Cargo.toml"; "Cargo.lock" ]))
