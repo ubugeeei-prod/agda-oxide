@@ -227,28 +227,30 @@ export const exampleLabels: Readonly<Record<string, Label>> = {
   },
   lambda_calculus: {
     title: "Untyped λ-calculus",
-    description:
-      "De Bruijn terms with substitution, β-reduction and a normaliser that records its steps.",
+    description: "De Bruijn terms, the substitution lemma, and the Church–Rosser theorem.",
   },
   typed_lambda_calculus: {
     title: "Simply typed λ-calculus",
-    description: "Intrinsically typed terms with substitution and a total evaluator.",
+    description: "Intrinsically typed terms, normalised by evaluation and proved adequate.",
   },
   combinators: {
     title: "SKI combinators",
-    description: "Combinatory logic, its reduction, and bracket abstraction.",
+    description:
+      "Bracket abstraction, the translation from λ-terms, and the Church–Rosser theorem for combinatory logic.",
   },
   type_theory: {
-    title: "A type checker",
-    description: "Type inference for a small language, proved sound and complete.",
+    title: "A type checker with type safety",
+    description:
+      "Type inference for an annotated λ-calculus with products and sums, and proofs of type safety.",
   },
   hindley_milner: {
     title: "Hindley–Milner inference",
-    description: "Unification and let-polymorphic type inference for a small λ-calculus.",
+    description:
+      "First-order unification proved most general, and sound let-polymorphic inference.",
   },
   monads: {
-    title: "Monads",
-    description: "Maybe, List and State monads, with the monad laws proved.",
+    title: "Monads and transformers",
+    description: "Monads with their laws, transformers, and a small interpreter.",
   },
   evaluator: {
     title: "A typed evaluator",
