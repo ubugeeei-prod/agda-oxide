@@ -1271,7 +1271,7 @@ let execute ~reader
               checked ~module_name
             |> Result.map_error rejection
           in
-          let emitted = Js_emit.emit ~module_name program in
+          let emitted = Js_emit.emit ~module_name (Erase.lift program) in
           Cli_io.write_files
             [
               (output, emitted.javascript);

@@ -281,6 +281,9 @@ type names = {
   nullary : (int, unit) Hashtbl.t;
   standalone : bool;
   mutable text : bool;
+  inline : (int, int * Erase.expr) Hashtbl.t;
+      (** Lifted definitions to write back in place, by id: the bound local and
+          the body. *)
 }
 
 let local index = "v" ^ string_of_int index
@@ -305,6 +308,13 @@ let rec expr names (e : Erase.expr) =
   | Erase.Erased -> "$E"
   | Erase.Literal value -> literal value
   | Erase.Constant id -> global names id ^ "()"
+  | Erase.Call (id, args) when Hashtbl.mem names.inline id -> (
+      let bound, body = Hashtbl.find names.inline id in
+      match List.rev args with
+      | argument :: _ ->
+          "((" ^ local bound ^ ") => " ^ body_expr names body ^ ")("
+          ^ expr names argument ^ ")"
+      | [] -> failwith "Js_emit: inlined call without an argument")
   | Erase.Call (id, args) -> global names id ^ "(" ^ arguments names args ^ ")"
   | Erase.Apply (fn, args) ->
       let head =
@@ -318,6 +328,9 @@ let rec expr names (e : Erase.expr) =
   | Erase.If (condition, yes, no) ->
       "(" ^ atom names condition ^ " ? " ^ expr names yes ^ " : "
       ^ expr names no ^ ")"
+  | Erase.Closure (id, _) when Hashtbl.mem names.inline id ->
+      let bound, body = Hashtbl.find names.inline id in
+      "((" ^ local bound ^ ") => " ^ body_expr names body ^ ")"
   | Erase.Closure (id, []) -> global names id
   | Erase.Closure (id, captured) ->
       "(($a) => " ^ global names id ^ "(" ^ arguments names captured ^ ", $a))"
@@ -730,50 +743,129 @@ let declarations ~module_name program =
     (export_name_table program);
   Buffer.contents buffer
 
-let emit ~module_name program =
+(* A lifted definition that only one closure uses, over exactly the locals
+   it captured, is written back as an arrow function in place: lifting keeps
+   local numbers, so the body reads the same names there. JavaScript has
+   closures, and the definitions would otherwise roughly triple a module
+   such as ag2o-ui's. Native code keeps them lifted. *)
+let inlined program =
+  let uses = Hashtbl.create 64 in
+  let use id =
+    Hashtbl.replace uses id
+      (1 + Option.value ~default:0 (Hashtbl.find_opt uses id))
+  in
+  let closures = Hashtbl.create 64 in
+  let rec expr (e : Erase.expr) =
+    match e with
+    | Erase.Constant id -> use id
+    | Erase.Call (id, args) ->
+        use id;
+        (* A lambda applied on the spot: the captured locals, then the
+           argument. *)
+        (match List.rev args with
+        | _ :: reversed -> Hashtbl.replace closures id (List.rev reversed)
+        | [] -> ());
+        List.iter expr args
+    | Erase.Closure (id, captured) ->
+        use id;
+        Hashtbl.replace closures id captured;
+        List.iter expr captured
+    | Erase.Apply (fn, args) ->
+        expr fn;
+        List.iter expr args
+    | Erase.Construct (_, args) | Erase.Primitive (_, args) ->
+        List.iter expr args
+    | Erase.Lambda (_, body) -> expr body
+    | Erase.Field (record, _) -> expr record
+    | Erase.If (c, t, f) -> List.iter expr [ c; t; f ]
+    | Erase.Lazy_record (_, values) -> Array.iter expr values
+    | Erase.Local _ | Erase.Erased | Erase.Literal _ | Erase.Foreign _ -> ()
+  and stmt (s : Erase.stmt) =
+    match s with
+    | Erase.Return e -> expr e
+    | Erase.Let (_, e, rest) ->
+        expr e;
+        stmt rest
+    | Erase.Switch { arms; default; _ } ->
+        List.iter (fun (arm : Erase.arm) -> stmt arm.body) arms;
+        Option.iter stmt default
+    | Erase.Literal_switch { arms; default; _ } ->
+        List.iter (fun (_, body) -> stmt body) arms;
+        stmt default
+    | Erase.Again args -> List.iter expr args
+    | Erase.Unreachable -> ()
+  in
+  List.iter
+    (fun (d : Erase.definition) -> stmt d.body)
+    (Erase.definitions program);
+  List.iter
+    (fun (export : Erase.export) -> use export.target)
+    (Erase.exports program);
+  let table = Hashtbl.create 64 in
+  List.iter
+    (fun (d : Erase.definition) ->
+      match (d.body, Hashtbl.find_opt closures d.id, List.rev d.parameters) with
+      | Erase.Return body, Some captured, bound :: reversed
+        when Hashtbl.find_opt uses d.id = Some 1
+             && captured
+                = List.map (fun index -> Erase.Local index) (List.rev reversed)
+        ->
+          Hashtbl.replace table d.id (bound, body)
+      | _ -> ())
+    (Erase.definitions program);
+  table
+
+let emit ?(inline = true) ~module_name program =
   let globals, exports = name_tables program in
   let names =
-    { globals; nullary = Hashtbl.create 8; standalone = false; text = false }
+    {
+      globals;
+      nullary = Hashtbl.create 8;
+      standalone = false;
+      text = false;
+      inline = (if inline then inlined program else Hashtbl.create 1);
+    }
   in
   let body = Buffer.create 4096 in
   List.iter
     (fun (d : Erase.definition) ->
-      let name = global names d.id in
-      Buffer.add_string body
-        ("// "
-        ^ String.map (fun c -> if c = '\n' then ' ' else c) d.agda_name
-        ^ "\n");
-      match d.parameters with
-      | [] ->
-          Buffer.add_string body
-            ("let " ^ name ^ "$v = $U;\nfunction " ^ name ^ "() {\n");
-          Buffer.add_string body
-            ("  if (" ^ name ^ "$v === $U) " ^ name ^ "$v = " ^ name
-           ^ "$init();\n");
-          Buffer.add_string body
-            ("  return " ^ name ^ "$v;\n}\nfunction " ^ name ^ "$init() {\n");
-          stmt names body "  " d.body;
-          Buffer.add_string body "}\n"
-      | parameters when d.loops ->
-          Buffer.add_string body
-            ("function " ^ name ^ "("
-            ^ String.concat ", "
-                (List.mapi (fun i _ -> "a" ^ string_of_int i) parameters)
-            ^ ") {\n  for (;;) {\n");
-          List.iteri
-            (fun i p ->
-              Buffer.add_string body
-                ("    const " ^ local p ^ " = a" ^ string_of_int i ^ ";\n"))
-            parameters;
-          stmt names body "    " d.body;
-          Buffer.add_string body "  }\n}\n"
-      | parameters ->
-          Buffer.add_string body
-            ("function " ^ name ^ "("
-            ^ String.concat ", " (List.map local parameters)
-            ^ ") {\n");
-          stmt names body "  " d.body;
-          Buffer.add_string body "}\n")
+      if not (Hashtbl.mem names.inline d.id) then (
+        let name = global names d.id in
+        Buffer.add_string body
+          ("// "
+          ^ String.map (fun c -> if c = '\n' then ' ' else c) d.agda_name
+          ^ "\n");
+        match d.parameters with
+        | [] ->
+            Buffer.add_string body
+              ("let " ^ name ^ "$v = $U;\nfunction " ^ name ^ "() {\n");
+            Buffer.add_string body
+              ("  if (" ^ name ^ "$v === $U) " ^ name ^ "$v = " ^ name
+             ^ "$init();\n");
+            Buffer.add_string body
+              ("  return " ^ name ^ "$v;\n}\nfunction " ^ name ^ "$init() {\n");
+            stmt names body "  " d.body;
+            Buffer.add_string body "}\n"
+        | parameters when d.loops ->
+            Buffer.add_string body
+              ("function " ^ name ^ "("
+              ^ String.concat ", "
+                  (List.mapi (fun i _ -> "a" ^ string_of_int i) parameters)
+              ^ ") {\n  for (;;) {\n");
+            List.iteri
+              (fun i p ->
+                Buffer.add_string body
+                  ("    const " ^ local p ^ " = a" ^ string_of_int i ^ ";\n"))
+              parameters;
+            stmt names body "    " d.body;
+            Buffer.add_string body "  }\n}\n"
+        | parameters ->
+            Buffer.add_string body
+              ("function " ^ name ^ "("
+              ^ String.concat ", " (List.map local parameters)
+              ^ ") {\n");
+            stmt names body "  " d.body;
+            Buffer.add_string body "}\n"))
     (Erase.definitions program);
   let output = Buffer.create (Buffer.length body + 4096) in
   let add text = Buffer.add_string output text in
@@ -829,5 +921,6 @@ let expression value =
       nullary = Hashtbl.create 1;
       standalone = true;
       text = false;
+      inline = Hashtbl.create 1;
     }
     value

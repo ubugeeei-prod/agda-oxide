@@ -99,10 +99,15 @@ record asks for:
   each `Lambda` into a new definition whose parameters are the captured
   locals followed by its own, leaving a `Closure` of that definition and
   its captured values; a lambda applied on the spot becomes a direct `Call`.
-  Native code consumes the lifted program. The JavaScript emitter accepts
-  both and the CLI emits the unlifted one, which is about three times
-  smaller for `ag2o-ui`; the conformance runs execute both and require the
-  same results.
+  Native code consumes the lifted program, and so does the CLI. Written out
+  one definition per lambda, lifted JavaScript was 3.5 times the size of the
+  unlifted module for `ag2o-ui` (282 KB against 79 KB): nearly every lifted
+  definition is a small lambda that one closure or one immediate call uses,
+  and each became a named function plus a forwarding arrow. The emitter now
+  writes such a definition back in place as an arrow function, which is
+  sound because lifting keeps local numbers, and the lifted module is 79 KB.
+  The conformance runs execute the unlifted module and the lifted one with
+  every definition kept, and require the same results.
 - **Evaluation order is fixed.** Arguments are evaluated left to right
   before a call, `Let` before its body. Expressions have no effects other
   than resource exhaustion, so the order matters only for which failure is

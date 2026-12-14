@@ -96,10 +96,13 @@ let compile checked ~module_name =
       in
       {
         module_texts =
-          List.map
-            (fun program ->
-              (Js_emit.emit ~module_name program).javascript ^ expected)
-            [ program; Erase.lift program ];
+          [
+            (Js_emit.emit ~module_name program).javascript ^ expected;
+            (* Every lifted definition stays a definition, as native code
+               sees it. *)
+            (Js_emit.emit ~inline:false ~module_name (Erase.lift program))
+              .javascript ^ expected;
+          ];
         refused;
         compared;
       }

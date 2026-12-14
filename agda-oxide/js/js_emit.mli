@@ -6,9 +6,11 @@
 
 type output = { javascript : string; declarations : string }
 
-val emit : module_name:string -> Erase.program -> output
+val emit : ?inline:bool -> module_name:string -> Erase.program -> output
 (** A self-contained ES module that inlines its runtime, and the [.d.ts] that
-    describes its exports. *)
+    describes its exports. Unless [inline] is false, a lifted definition that
+    one closure or call uses is written back in place as an arrow function, so
+    lifted and unlifted programs give modules of the same size. *)
 
 val expression : Erase.expr -> string
 (** A standalone JavaScript expression for a value that calls no definition.

@@ -23,14 +23,6 @@ function $lazyRecord(names, thunks) {
 const $k0 = Object.freeze({ tag: 0 });
 const $k1 = Object.freeze({ tag: 1 });
 const $k2 = Object.freeze({ tag: 2 });
-// counter.Model.count
-function counter$Model$count(v6) {
-  return v6.count;
-}
-// counter.Model.clicks
-function counter$Model$clicks(v1) {
-  return v1.clicks;
-}
 // counter.init
 let counter$init$v = $U;
 function counter$init() {
@@ -72,7 +64,7 @@ function counter$button(v4, v5) {
 }
 // counter.view
 function counter$view(v0) {
-  return { tag: 1, f0: "section", f1: { tag: 1, f0: { tag: 0, f0: "counter" }, f1: $k0 }, f2: { tag: 1, f0: { tag: 1, f0: "output", f1: $k0, f2: { tag: 1, f0: { tag: 0, f0: String(counter$Model$count(v0)) }, f1: $k0 } }, f1: { tag: 1, f0: counter$button("\u{2212}", $k1), f1: { tag: 1, f0: counter$button("+", $k0), f1: { tag: 1, f0: counter$button("Reset", $k2), f1: { tag: 1, f0: { tag: 1, f0: "p", f1: $k0, f2: { tag: 1, f0: { tag: 0, f0: counter$_$2b$$2b$_("Rendered by Agda compiled to JavaScript after ", counter$_$2b$$2b$_(String(counter$Model$clicks(v0)), " clicks.")) }, f1: $k0 } }, f1: $k0 } } } } } };
+  return { tag: 1, f0: "section", f1: { tag: 1, f0: { tag: 0, f0: "counter" }, f1: $k0 }, f2: { tag: 1, f0: { tag: 1, f0: "output", f1: $k0, f2: { tag: 1, f0: { tag: 0, f0: String(((v6) => v6.count)(v0)) }, f1: $k0 } }, f1: { tag: 1, f0: counter$button("\u{2212}", $k1), f1: { tag: 1, f0: counter$button("+", $k0), f1: { tag: 1, f0: counter$button("Reset", $k2), f1: { tag: 1, f0: { tag: 1, f0: "p", f1: $k0, f2: { tag: 1, f0: { tag: 0, f0: counter$_$2b$$2b$_("Rendered by Agda compiled to JavaScript after ", counter$_$2b$$2b$_(String(((v1) => v1.clicks)(v0)), " clicks.")) }, f1: $k0 } }, f1: $k0 } } } } } };
 }
 export const init = counter$init();
 export { counter$update as update, counter$view as view };
