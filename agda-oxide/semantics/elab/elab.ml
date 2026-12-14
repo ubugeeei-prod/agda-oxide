@@ -961,7 +961,16 @@ let navigation (session : session) (recorder : Resolutions.t) =
             Navigation.name = Core.short_name entry.Core.name;
             qualified = shown entry.name;
             kind = kind id;
-            type_ = print [] entry.type_;
+            type_ =
+              (* Read back the value, so that solved metavariables of the
+                 signature show their solutions. *)
+              (match Core.quote core 0 entry.type_value with
+              | term -> print [] term
+              | exception
+                  ( Core.Resource_exhausted _ | Core.Internal _
+                  | Invalid_argument _ | Not_found | Failure _ | Stack_overflow
+                    ) ->
+                  print [] entry.type_);
             module_name =
               shown_module
                 (match site with

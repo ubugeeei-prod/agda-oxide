@@ -256,6 +256,21 @@ choose b = if b then first (1 , 2) else if b then 3 else 4
       equal_string ~expected:"Main.if_then_else_" outer_else.qualified;
       let local = symbol_at source "b then first" in
       assert_eq ~expected:(Some "Bool") local.type_);
+  it "should print signatures with their solved metavariables" (fun () ->
+      let source =
+        index_of
+          {|module Main where
+
+data Box (A : Set) : Set where
+  box : A → Box A
+
+unbox : ∀ {A} → Box A → A
+unbox (box x) = x
+|}
+      in
+      checked source;
+      let unbox = symbol_at source "unbox (box" in
+      assert_eq ~expected:(Some "{A : Set} → Box A → A") unbox.type_);
   it "should count bytes after multibyte UTF-8 names" (fun () ->
       let source =
         index_of
