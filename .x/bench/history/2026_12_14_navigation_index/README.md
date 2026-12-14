@@ -39,5 +39,11 @@ tokens instead of a backward search per use; and printing waits for the
 first request, keeping the session until then. Uses of one binder in one
 context share their printed type.
 
+Printing signatures from their read-back type values, so that solved
+metavariables show (46c5bddb), raised the indexed runs to 664,727,499 and
+665,410,630 instructions on `unify.agda` and 550,141,321 and 552,493,812 on
+`clauses.agda`, against 561,003,790–561,390,183 and 485,946,403–489,469,166
+recorded. The first request now costs 20.9% and 14.5% of a plain check.
+
 A check without `~navigate` records nothing: only an option test runs at
 each recording point.
