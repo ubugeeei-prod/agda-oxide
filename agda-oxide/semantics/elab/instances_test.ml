@@ -1327,6 +1327,34 @@ example = plain
       rejects ~modules (body ^ "bad : ℕ\nbad = get\n") "No instance of type";
       rejects ~modules "instance\n  v : ℕ\n  v = plain\n  open import Choices\n"
         "not in scope: plain");
+  it "should register opaque instances without revealing their bodies"
+    (fun () ->
+      let source unfolding target =
+        Printf.sprintf
+          {|
+open import Agda.Builtin.Bool using (Bool; true; false)
+open import Agda.Builtin.Equality using (_≡_; refl)
+instance opaque
+  choice : Bool
+  choice = true
+get : {{b : Bool}} → Bool
+get {{b}} = b
+same : get ≡ choice
+same = refl
+instance opaque
+  %s
+  proof : choice ≡ %s
+  proof = refl
+|}
+          unfolding target
+      in
+      let visible = source "unfolding choice" in
+      accepts ~bare:true (visible "true");
+      rejects ~bare:true (visible "false") "true ≡ true !=< true ≡ false";
+      rejects ~bare:true (source "" "true") "choice ≡ choice !=< choice ≡ true";
+      rejects ~bare:true
+        (visible "true" ^ "outside : get ≡ true\noutside = refl\n")
+        "choice ≡ choice !=< choice ≡ true");
   it "should name the forms of an instance block that are not supported"
     (fun () ->
       (* Pinned Agda accepts an anonymous instance with a signature, as

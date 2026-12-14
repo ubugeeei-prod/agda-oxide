@@ -1181,6 +1181,18 @@ and instances e ctx token (inner : Parse.declaration list) =
       match declaration.decl with
       | Parse.Signature _ | Parse.Clause _ | Parse.Open _ | Parse.Import _ -> ()
       | Parse.Module _ when not local -> ()
+      (* Sealing controls reduction. Signatures still register instances
+         at the enclosing nesting level, including during unfolding. *)
+      | Parse.Block (Parse.Opaque, body)
+        when (not local)
+             && List.for_all
+                  (fun (d : Parse.declaration) ->
+                    match d.decl with
+                    | Parse.Unfolding _ | Parse.Signature _ | Parse.Clause _ ->
+                        true
+                    | _ -> false)
+                  body ->
+          ()
       | Parse.Block (Parse.Private, modules)
         when (not local)
              && List.for_all
