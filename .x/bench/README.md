@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Record module visibility](history/2026_12_15_record_module_visibility/README.md) adds four Graded Type Theory checks and compares the common 765-definition prefix.
+
 [Graded substitutions](history/2026_12_15_substitution_conversion/README.md) Conversion fixes 32 failures and a four-mode replay verifies 33 additions.
 
 [Inline selectors](history/2026_12_15_inline_selectors/README.md) Two descent modules check with the library’s auto-inline option.

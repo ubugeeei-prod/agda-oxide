@@ -514,6 +514,34 @@ let module_arguments e ctx (atoms : Parse.expr list) =
       with Mixfix.Resource_exhausted ->
         raise (Core.Resource_exhausted Core.Steps))
 
+(* Projection calls hide the module parameters. When a partially applied
+   module copies a record module, the remaining parent parameters keep
+   their original visibility for [open]. The record's own parameters
+   remain hidden. Read only the binders, keeping the instantiated types
+   and the receiver of the copied projection. *)
+let inherit_visibility e token ~skip ~remaining telescope member =
+  let rec copy skip remaining parent member =
+    if remaining = 0 then member
+    else (
+      Core.tick e.Session.core;
+      match (parent, member) with
+      | Core.Pi (_, _, rest), _ when skip > 0 ->
+          copy (skip - 1) remaining rest member
+      | Core.Pi (binder, _, rest), Core.Pi (field, domain, body) ->
+          let depth = Core.depth e.core in
+          Core.enter e.core;
+          let inner = copy 0 (remaining - 1) rest body in
+          Core.restore_depth e.core depth;
+          if field.visibility = binder.visibility && body == inner then member
+          else
+            Core.Pi
+              ({ field with visibility = binder.visibility }, domain, inner)
+      | _ ->
+          Session.unsupported e token
+            "a projection with a reduced parent telescope")
+  in
+  copy skip remaining telescope.Scope.closed_type member
+
 (* [filtered] is what of [contents] the application is to give names to; the
    arguments are read against all of [contents]. *)
 let (apply @ portable) ~(apply_arguments @ local portable) ?namespace
@@ -601,6 +629,7 @@ let (apply @ portable) ~(apply_arguments @ local portable) ?namespace
           then Some (Array.of_list given)
           else None
         in
+        let remaining = count - supplied in
         let datatype_copies = Hashtbl.create 4 in
 
         let rec bound count tree =
@@ -681,8 +710,20 @@ let (apply @ portable) ~(apply_arguments @ local portable) ?namespace
               in
               let name = copy_name e namespace depth name member in
               let copy = Session.add_closed_function e name closed in
-              if closed != as_bound then
-                Session.Ids.replace e.session.section_types copy as_bound;
+              (match (contents.telescope, site) with
+              | Some parent, Some (_, position)
+                when remaining > 0 && (not reexported)
+                     && position >= consumed + remaining ->
+                  let section =
+                    inherit_visibility e token ~skip:consumed ~remaining parent
+                      type_
+                  in
+                  if section != type_ || closed != as_bound then
+                    Session.Ids.replace e.session.section_types copy
+                      (Context.close ctx section)
+              | _ ->
+                  if closed != as_bound then
+                    Session.Ids.replace e.session.section_types copy as_bound);
               Session.install e copy (bound ctx.level (Core.Body term));
               (* The copy can refer back to an open definition through its
                  module arguments. Keep it in the same termination group,
