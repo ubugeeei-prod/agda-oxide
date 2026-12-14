@@ -149,7 +149,11 @@ export function mount(root: Element, component: unknown, names: Names): void {
       bind(
         (v) => {
           if (v === false || v === null || v === undefined) el.removeAttribute(attribute);
-          else el.setAttribute(attribute, v === true ? "" : String(v));
+          else
+            el.setAttribute(
+              attribute,
+              typeof v === "string" ? v : typeof v === "bigint" ? v.toString() : "",
+            );
         },
         last(p, 1),
       );
