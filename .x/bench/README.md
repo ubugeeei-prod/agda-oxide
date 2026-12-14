@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Indexed transport between types](history/2026_12_14_indexed_type_transport/README.md) verifies two previously rejected Cubical cases. The equal-output evaluator and Cubical control retired 0.07% more instructions.
+
 [Specialised markup lexing](history/2026_12_14_markup_lexing_specialised/README.md) runs the Agda scanner alone once the leading pragmas have not enabled `--html-syntax`. In 120 interleaved rounds it was 0.1–0.6% from the lexer before markup, within noise, where the first markup lexer was 4.3–4.4% slower.
 
 [With-clause context](history/2026_12_14_with_clause_context/README.md) checks two standard-library modules with identical output and a 0.02% increase in median retired instructions.

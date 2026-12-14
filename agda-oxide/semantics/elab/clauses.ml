@@ -952,6 +952,52 @@ let refresh_target e ctx target =
   Core.eval e.Session.core ctx.Context.env
     (Core.quote_signature e.core ctx.level target)
 
+(* An indexed constructor split can generate a transport of the result.
+   A runtime transport cannot use an erased variable as its type family.
+   Check on both sides of refinement, which can replace an erased index
+   with a relevant one. *)
+let check_indexed_motive e (row : Session.row) token before target after result
+    =
+  if
+    Options.erasure e.Session.options
+    && e.compile_time = 0 && (not row.erased_pattern)
+    && (Options.without_k e.options || Options.cubical_compatible e.options)
+  then (
+    let rec erased_head ctx type_ =
+      Core.tick e.core;
+      match Core.force e.core type_ with
+      | (Core.VRigid (slot, []) | Core.VRigid (slot, Core.EApp _ :: _))
+        when slot >= 0 && slot < ctx.Context.level ->
+          (Context.slot_binder ctx slot).erased
+      | Core.VPi (binder, domain, _) ->
+          (not binder.erased) && erased_head ctx domain
+      | _ -> false
+    in
+    let rec check ctx type_ patterns =
+      Core.tick e.core;
+      match (patterns, Core.force e.core type_) with
+      | pattern :: rest, Core.VPi (binder, domain, body) ->
+          let patterns =
+            if
+              Patterns.matches_argument binder pattern.Session.visibility
+                pattern.argument
+            then rest
+            else patterns
+          in
+          let slot = ctx.Context.level in
+          let ctx = Session.bind e ctx binder.name binder domain in
+          check ctx
+            (Core.instantiate e.core body (Core.VRigid (slot, [])))
+            patterns
+      | [], _ when erased_head ctx type_ ->
+          Session.fail e token
+            ("This clause has target type " ^ Session.show e ctx type_
+           ^ " which is not usable at the required modality")
+      | _ -> ()
+    in
+    check after result row.rest;
+    check before target row.rest)
+
 (* Agda's coverage checker tries strict patterns before lazy ones. A
    constructor inferred by index unification in one row makes that
    column lazy across rows. Recognize a direct index followed by a
@@ -1832,6 +1878,8 @@ and split e p (row : Session.row) variable absurd token =
                   Session.refine e ctx ~flexible:p.flexible variable value
                 in
                 let target = refresh_target e ctx p.target in
+                if indexed then
+                  check_indexed_motive e row token p.ctx p.target ctx target;
                 (* Agda splits a record with eta lazily. *)
                 let rows =
                   match Session.datatype_of e data with

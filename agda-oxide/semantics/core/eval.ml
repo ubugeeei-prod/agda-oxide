@@ -5164,20 +5164,25 @@ and identity_split st data fn =
                 [
                   Term.EApp { Term.unforced = Term.VRigid (y, []) };
                   Term.EApp { Term.unforced = Term.VRigid (x, []) };
-                  Term.EApp { Term.unforced = Term.VRigid (a, []) };
+                  Term.EApp { Term.unforced = carrier };
                   Term.EApp { Term.unforced = l };
                 ] ) )
-          when i = slot && slot >= 3 && d = data && id = d
-               && x + 1 = y
-               && a < x
-               &&
-               match force st l with
-               | Term.VRigid (v, []) -> v < a
-               | Term.VLevel (_, []) -> true
-               | _ -> false -> (
-            match Iarray.get branches 0 with
-            | Some (0, body) ->
-                Some (slot, x, a, c.Term.body, force st result, body)
+          when i = slot && slot >= 3 && d = data && id = d && x + 1 = y -> (
+            let carrier =
+              match carrier with
+              | Term.VRigid (a, []) when a < x -> (
+                  match force st l with
+                  | Term.VRigid (v, []) when v < a -> Some (`Term a)
+                  | Term.VLevel (_, []) -> Some (`Term a)
+                  | _ -> None)
+              | _ -> (
+                  match force st carrier with
+                  | Term.VSort (Term.VUniverse _) -> Some `Type
+                  | _ -> None)
+            in
+            match (carrier, Iarray.get branches 0) with
+            | Some carrier, Some (0, body) ->
+                Some (slot, x, carrier, c.Term.body, force st result, body)
             | _ -> None)
         | _ -> walk (i + 1) next result)
     | _ -> None
@@ -5295,12 +5300,12 @@ and identity_index st names data con endpoint proof =
                  | _ -> false ->
               Term.charge st size;
               let make = identity_line st names level carrier x in
-              Some (make, make (`Correct (abstract_line st size y)), 0)
+              Some (make, make (`Correct (abstract_line st size y)), 0, carrier)
           | _ -> None)
       | Term.VBlocked (fn, spine, blocker) when blocker = Term.rigid && fn >= 0
         -> (
           match (identity_split st data fn, spine) with
-          | ( Some (n, x, a, _, result, Term.Body (Term.Con constructor)),
+          | ( Some (n, x, `Term a, _, result, Term.Body (Term.Con constructor)),
               Term.EApp { Term.unforced = p }
               :: Term.EApp { Term.unforced = r }
               :: Term.EApp { Term.unforced = l }
@@ -5311,12 +5316,13 @@ and identity_index st names data con endpoint proof =
                  && List.compare_length_with rest x = 0
                  && same r endpoint && same l endpoint -> (
               match view (fuel - 1) p with
-              | Some (make, k, 0) -> Some (make, make (`Reverse k), 0)
+              | Some (make, k, 0, carrier) ->
+                  Some (make, make (`Reverse k), 0, carrier)
               | _ -> None)
           | ( Some
                 ( n,
                   x,
-                  a,
+                  `Term a,
                   _,
                   Term.VPi (b, dom, c),
                   Term.Bind (Term.Body (Term.Var 0)) ),
@@ -5334,7 +5340,8 @@ and identity_index st names data con endpoint proof =
                  && List.compare_length_with rest x = 0
                  && same z endpoint && same l endpoint && same r endpoint -> (
               match (view (fuel - 1) p, view (fuel - 1) q) with
-              | Some (make, k, m), Some (_, h, n) when (3 * m) + n + 2 <= 16 ->
+              | Some (make, k, m, carrier), Some (_, h, n, _)
+                when (3 * m) + n + 2 <= 16 ->
                   let slide p = make (`Slide p) in
                   let shift p = make (`Correct (slide p)) in
                   let rec repeat n p =
@@ -5347,7 +5354,7 @@ and identity_index st names data con endpoint proof =
                       transports the result out and composes once. The
                       constructor clause itself adds two transports. *)
                   let combined = make (`Combine (k, slide (repeat m h))) in
-                  Some (make, repeat (m + 1) combined, (3 * m) + n + 2)
+                  Some (make, repeat (m + 1) combined, (3 * m) + n + 2, carrier)
               | _ -> None)
           | _ -> None)
       | _ -> None
@@ -5477,16 +5484,51 @@ and split_index_transport st fn data slot env args =
          && identity_family st data con
          && path_transport_ready st names -> (
       match identity_split st data fn with
-      | Some (n, i, a, result, codomain, branch)
+      | Some (n, i, carrier, result, codomain, branch)
         when n = slot && i = slot - 2 && same_endpoint st x y -> (
-          match identity_index st names data con x proof with
-          | Some (make, index, depth) ->
+          match (carrier, identity_index st names data con x proof) with
+          | `Term a, Some (make, index, depth, _) ->
               eliminate_index st root fn slot a env args branch result codomain
                 names make x index
                 (Term.VCon (con, []))
                 depth
-          | None -> Null)
+          | `Type, Some (_, index, 0, carrier) ->
+              eliminate_type_index st names slot branch result codomain carrier
+                x index args
+          | _ -> Null)
       | _ -> Null)
+  | _ -> Null
+
+(* The identity eliminator at Set takes a value from the starting type to
+   the final type. Its trX clause transports the argument in the fixed
+   starting fiber, then transports the result along the corrected index. *)
+and eliminate_type_index st names slot branch result codomain carrier x index
+    args =
+  match (branch, result, codomain, force st carrier) with
+  | ( Term.Bind (Term.Body (Term.Var 0)),
+      Term.Pi (_, Term.Var 2, Term.Var 2),
+      Term.VPi (binder, Term.VRigid (from, []), body),
+      Term.VSort (Term.VUniverse level) )
+    when from = slot - 2
+         && (not (binder.Term.erased || binder.irrelevant))
+         &&
+         match force st (instantiate st body (Term.VRigid (slot + 1, []))) with
+         | Term.VRigid (into, []) -> into = slot - 1
+         | _ -> false ->
+      let b = Build.create () in
+      let level = Build.capture b level in
+      let source = Build.capture b x and index = Build.capture b index in
+      let const value = Build.lambda "i" (fun _ -> value) in
+      let tr line value =
+        Build.applied
+          (Build.global st.Term.faces.transport)
+          [ const level; line; Build.global names.Term.endpoints.zero; value ]
+      in
+      let term = (tr index (tr (const source) (fun _ -> Term.Var 0))) 1 in
+      let cast =
+        Term.VLam (binder, { Term.env = Build.environment b; body = term })
+      in
+      This (apply_all st cast args)
   | _ -> Null
 
 (* Empty compositions disappear on concrete point constructors whose
@@ -6024,7 +6066,7 @@ and project_identity_cast st fn prefix con family motive arg projection =
     | Some
         ( n,
           x,
-          _,
+          `Term _,
           Term.Pi
             ( b,
               Term.App (Term.Var 3, Term.Var 2),

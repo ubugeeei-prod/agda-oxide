@@ -19,10 +19,10 @@ ex18_circle_and_torus	accept	accepted
 ex19_hit_boundary_mismatch	reject	rejected	ch45_cubical/ex19_hit_boundary_mismatch.agda:18:32: typing: line1 i != line2 i at the endpoint i0 of the path
 ex20_propositional_truncation	accept	accepted
 ex21_hit_missing_path_case	reject	rejected	ch45_cubical/ex21_hit_missing_path_case.agda:14:1: typing: incomplete pattern matching: no clause covers (loop )
-ex22_indexed_transport	accept	rejected	ch45_cubical/ex22_indexed_transport.agda:31:14: typing: PathP lzero (λ i → Bool → Bool) (transpEq lzero Bool Bool (primTransp (λ x → lsuc lzero) (λ i → Eq (lsuc lzero) Set Bool (primGlue lz
-ex23_unsupported_indexed_match	accept	rejected	ch45_cubical/ex22_indexed_transport.agda:31:14: typing: PathP lzero (λ i → Bool → Bool) (transpEq lzero Bool Bool (primTransp (λ x → lsuc lzero) (λ i → Eq (lsuc lzero) Set Bool (primGlue lz
-ex24_head_stuck_on_transport	reject	rejected	ch45_cubical/ex22_indexed_transport.agda:31:14: typing: PathP lzero (λ i → Bool → Bool) (transpEq lzero Bool Bool (primTransp (λ x → lsuc lzero) (λ i → Eq (lsuc lzero) Set Bool (primGlue lz
-ex25_erased_motive_match	reject	rejected	ch45_cubical/ex22_indexed_transport.agda:31:14: typing: PathP lzero (λ i → Bool → Bool) (transpEq lzero Bool Bool (primTransp (λ x → lsuc lzero) (λ i → Eq (lsuc lzero) Set Bool (primGlue lz
+ex22_indexed_transport	accept	accepted
+ex23_unsupported_indexed_match	accept	accepted
+ex24_head_stuck_on_transport	reject	rejected	ch45_cubical/ex24_head_stuck_on_transport.agda:24:11: typing: PathP lzero (λ i → Bool) (head 0 Bool (primTransp (λ x → lzero) (λ i → Vec Bool (p i)) i0 (primTransp (λ x → lzero) (λ i → 
+ex25_erased_motive_match	reject	rejected	ch45_cubical/ex25_erased_motive_match.agda:14:9: typing: This clause has target type P x which is not usable at the required modality
 ex26_erased_glue	accept	accepted
 ex27_glue_not_erased	reject	rejected	ch45_cubical/ex27_glue_not_erased.agda:15:18: typing: [DefinitionIsErased] Identifier primGlue is declared erased, so it cannot be used here
 ex28_cubical_k_unsafe	reject	rejected	ch45_cubical/ex28_cubical_k_unsafe.agda:1:1: typing: [SafeFlagPragma] The --safe mode does not allow OPTIONS pragmas --cubical-compatible and --with-K

@@ -2178,6 +2178,82 @@ compute = refl
       reject (path "index l");
       check (chain "true");
       reject (chain "false"));
+  it "should cast through the corrected index of a path of types" (fun () ->
+      let options = "{-# OPTIONS --cubical #-}\n" in
+      let setup =
+        {|open import Agda.Primitive.Cubical
+open import Agda.Primitive using (Level)
+open import Agda.Builtin.Cubical.Path renaming (_≡_ to _≡p_)
+open import Agda.Builtin.Equality
+open import Agda.Builtin.Bool
+open import Agda.Builtin.Cubical.Glue using (isEquiv; equiv-proof; primGlue)
+open import Agda.Builtin.Sigma using (_,_; snd)
+
+cast : {ℓ : Level} {A B : Set ℓ} → A ≡ B → A → B
+cast refl x = x
+toEq : {ℓ : Level} {A B : Set ℓ} → A ≡p B → A ≡ B
+toEq {A = A} p = primTransp (λ i → A ≡ p i) i0 refl
+index : Bool ≡p Bool → Bool ≡p Bool
+index p i = primHComp (λ j → λ { (i = i0) → Bool ; (i = i1) → p j }) Bool
+
+idIsEquiv : isEquiv (λ (x : Bool) → x)
+equiv-proof idIsEquiv y =
+  (y , (λ _ → y)) , λ z i → snd z (primINeg i) , λ j → snd z (primIMax (primINeg i) j)
+swap : Bool → Bool
+swap true = false
+swap false = true
+postulate swapIsEquiv : isEquiv swap
+
+swapPath : Bool ≡p Bool
+swapPath i = primGlue Bool (λ { (i = i0) → Bool ; (i = i1) → Bool })
+  (λ { (i = i0) → swap , swapIsEquiv ; (i = i1) → (λ x → x) , idIsEquiv })
+|}
+      in
+      let neutral line =
+        Printf.sprintf
+          {|
+compute : (p : Bool ≡p Bool) (x : Bool) →
+  cast (toEq p) x ≡ primTransp (λ i → %s i) i0 (primTransp (λ _ → Bool) i0 x)
+compute p x = refl
+|}
+          line
+      in
+      let concrete result =
+        Printf.sprintf
+          {|
+compute : cast (toEq swapPath) true ≡ %s
+compute = refl
+|} result
+      in
+      let check source =
+        Source_cases.accepts ~options ~bare:true (setup ^ source)
+      in
+      check (neutral "index p");
+      check (concrete "false");
+      Source_cases.rejects ~options ~bare:true (setup ^ concrete "true") "!=<");
+  it "should enforce the modality of a type transported by an indexed split"
+    (fun () ->
+      let source prefix motive clause =
+        Printf.sprintf
+          {|data Eq {A : Set} (x : A) : A → Set where
+  reflEq : Eq x x
+
+%scast : {A : Set} {x y : A} (%sP : A → Set) → Eq x y → P x → P y
+cast _ reflEq %s
+|}
+          prefix motive clause
+      in
+      let options = "{-# OPTIONS --cubical --erasure #-}\n" in
+      let reject clause =
+        Source_cases.rejects ~options ~bare:true (source "" "@0 " clause)
+          "not usable at the required modality"
+      in
+      reject "p = p";
+      reject "= λ p → p";
+      Source_cases.accepts ~options ~bare:true (source "" "" "p = p");
+      Source_cases.accepts ~options ~bare:true (source "@0 " "@0 " "p = p");
+      Source_cases.accepts ~options:"{-# OPTIONS --with-K --erasure #-}\n"
+        ~bare:true (source "" "@0 " "p = p"));
   it "should map independent projections over a higher inductive split"
     (fun () ->
       let options = "{-# OPTIONS --safe --cubical #-}\n" in
