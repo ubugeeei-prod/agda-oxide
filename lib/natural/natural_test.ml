@@ -150,6 +150,23 @@ let () =
         ~expected:(Some (power Natural.max_bytes))
         (Natural.mul (power lx) (power ly));
       Test.assert_eq ~expected:None (Natural.mul (power lx) (power (ly + 1))));
+  it "should borrow across every byte and saturate at zero" (fun () ->
+      (* natural.agda proves Base.order-agrees, sub-value, and sub-canonical:
+         compare is the numeric order, and sub is exact subtraction
+         saturated at zero, published canonically. *)
+      let hex = Natural.of_digits ~radix:16 in
+      let get = Option.get in
+      for bytes = 1 to 40 do
+        let power = get (hex ("1" ^ String.make (2 * bytes) '0')) in
+        let ones = get (hex (String.make (2 * bytes) 'f')) in
+        Test.assert_eq ~expected:ones (Natural.sub power (Natural.of_int 1));
+        Test.assert_eq ~expected:(Natural.of_int 1) (Natural.sub power ones);
+        Test.assert_eq ~expected:(Natural.of_int 0) (Natural.sub ones power);
+        Test.assert_eq ~expected:(Natural.of_int 0) (Natural.sub power power);
+        Test.require (Natural.compare ones power < 0) "compare disagrees";
+        Test.require (Natural.compare power ones > 0) "compare disagrees";
+        Test.require (Natural.compare power power = 0) "compare disagrees"
+      done);
   it "should refuse results past the bound" (fun () ->
       let top =
         Option.get

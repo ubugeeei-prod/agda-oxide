@@ -14,7 +14,7 @@ open import Agda.Builtin.Equality using (_≡_; refl)
 open import Agda.Builtin.List using (List; []; _∷_)
 open import Agda.Builtin.Bool using (Bool; true; false)
 open import Agda.Builtin.Maybe using (Maybe; just; nothing)
-open import Agda.Builtin.Nat using () renaming (_<_ to _<ᵇ_)
+open import Agda.Builtin.Nat using () renaming (_<_ to _<ᵇ_; _-_ to _∸_)
 open import proof_prelude
   using ( sym; trans; cong; cong₂; ⊥; ⊥-elim; _⊎_; inj₁; inj₂; _×_; _,_
         ; if_then_else_; if-true; if-false; decide; _≤_; z≤n; s≤s; _<_
@@ -655,6 +655,282 @@ module Base (b : ℕ) where
       ≤-pred : ∀ {m n} → suc m ≤ suc n → m ≤ n
       ≤-pred (s≤s le) = le
 
+  ----------------------------------------------------------------------
+  -- compare: lengths first, then digits from the most significant
+
+  data Order : Set where
+    less same greater : Order
+
+  compare-nat : ℕ → ℕ → Order
+  compare-nat zero zero = same
+  compare-nat zero (suc n) = less
+  compare-nat (suc m) zero = greater
+  compare-nat (suc m) (suc n) = compare-nat m n
+
+  -- String.compare on equal-length strings: the first differing byte from
+  -- the most significant decides, which is the last differing digit here.
+  decide-digit : ℕ → ℕ → Order → Order
+  decide-digit x y same = compare-nat x y
+  decide-digit x y less = less
+  decide-digit x y greater = greater
+
+  compare-digits : List ℕ → List ℕ → Order
+  compare-digits (x ∷ xs) (y ∷ ys) = decide-digit x y (compare-digits xs ys)
+  compare-digits xs ys = same
+
+  by-length : Order → List ℕ → List ℕ → Order
+  by-length same xs ys = compare-digits xs ys
+  by-length less xs ys = less
+  by-length greater xs ys = greater
+
+  order : List ℕ → List ℕ → Order
+  order xs ys = by-length (compare-nat (length xs) (length ys)) xs ys
+
+  -- What an order means for two numbers.
+  data Agrees (m n : ℕ) : Order → Set where
+    is-less : m < n → Agrees m n less
+    is-same : m ≡ n → Agrees m n same
+    is-greater : n < m → Agrees m n greater
+
+  compare-nat-agrees : ∀ m n → Agrees m n (compare-nat m n)
+  compare-nat-agrees zero zero = is-same refl
+  compare-nat-agrees zero (suc n) = is-less (s≤s z≤n)
+  compare-nat-agrees (suc m) zero = is-greater (s≤s z≤n)
+  compare-nat-agrees (suc m) (suc n) = lift (compare-nat-agrees m n)
+    where
+    lift : ∀ {o} → Agrees m n o → Agrees (suc m) (suc n) o
+    lift (is-less p) = is-less (s≤s p)
+    lift (is-same p) = is-same (cong suc p)
+    lift (is-greater p) = is-greater (s≤s p)
+
+  -- A smaller more significant part decides, whatever the low digits are.
+  dominate : ∀ {x y a c} → x < k → a < c → x + k * a < y + k * c
+  dominate {x} {y} {a} {c} x< a<c =
+    ≤-trans (+-monoˡ (k * a) x<)
+      (≤-trans (≡-≤ (sym (*-suc k a)))
+        (≤-trans (*-monoʳ k a<c) (≤-+ˡ y (k * c))))
+
+  digits-agree : ∀ xs ys → Digits xs → Digits ys → length xs ≡ length ys →
+    Agrees (value xs) (value ys) (compare-digits xs ys)
+  digits-agree [] [] dx dy eq = is-same refl
+  digits-agree (x ∷ xs) (y ∷ ys) (x< ∷ dx) (y< ∷ dy) eq =
+    combine (compare-digits xs ys) (digits-agree xs ys dx dy (suc-injective eq))
+    where
+    suc-injective : ∀ {m n} → suc m ≡ suc n → m ≡ n
+    suc-injective refl = refl
+    combine : ∀ o → Agrees (value xs) (value ys) o →
+      Agrees (value (x ∷ xs)) (value (y ∷ ys)) (decide-digit x y o)
+    combine less (is-less p) = is-less (dominate {x} {y} x< p)
+    combine greater (is-greater p) = is-greater (dominate {y} {x} y< p)
+    combine same (is-same p) = same-tail (compare-nat-agrees x y)
+      where
+      same-tail : ∀ {o} → Agrees x y o → Agrees (value (x ∷ xs)) (value (y ∷ ys)) o
+      same-tail (is-less q) = is-less (≤-trans (+-monoˡ (k * value xs) q)
+        (≡-≤ (cong (λ v → y + k * v) p)))
+      same-tail (is-same refl) = is-same (cong (λ v → x + k * v) p)
+      same-tail (is-greater q) = is-greater (≤-trans (+-monoˡ (k * value ys) q)
+        (≡-≤ (cong (λ v → x + k * v) (sym p))))
+
+  -- A canonical number with fewer digits is smaller.
+  shorter-less : ∀ xs ys → Digits xs → Canonical ys → length xs < length ys →
+    value xs < value ys
+  shorter-less xs (y ∷ ys) dx cy (s≤s le) =
+    ≤-trans (value-below dx) (≤-trans (pow-mono le) (value-above cy))
+
+  -- So `compare` is the numeric order on canonical encodings.
+  order-agrees : ∀ xs ys → Canonical xs → Canonical ys → Digits xs → Digits ys →
+    Agrees (value xs) (value ys) (order xs ys)
+  order-agrees xs ys cx cy dx dy =
+    from-length (compare-nat-agrees (length xs) (length ys))
+    where
+    from-length : ∀ {o} → Agrees (length xs) (length ys) o →
+      Agrees (value xs) (value ys) (by-length o xs ys)
+    from-length (is-less p) = is-less (shorter-less xs ys dx cy p)
+    from-length (is-same p) = digits-agree xs ys dx dy p
+    from-length (is-greater p) = is-greater (shorter-less ys xs dy cx p)
+
+  ----------------------------------------------------------------------
+  -- sub: saturating, one pass with a borrow
+
+  -- v = x - y - borrow; a negative v stores v + k and borrows one.
+  mutual
+    sub-loop : ℕ → List ℕ → List ℕ → List ℕ
+    sub-loop br [] ys = []
+    sub-loop br (x ∷ xs) ys =
+      borrow-step x (head0 ys + br) (x <ᵇ head0 ys + br) xs (tail0 ys)
+
+    borrow-step : ℕ → ℕ → Bool → List ℕ → List ℕ → List ℕ
+    borrow-step x t true xs ys = ((x + k) ∸ t) ∷ sub-loop 1 xs ys
+    borrow-step x t false xs ys = (x ∸ t) ∷ sub-loop 0 xs ys
+
+  -- `sub` answers zero unless x > y by `compare`.
+  sub-after : Order → List ℕ → List ℕ → List ℕ
+  sub-after greater xs ys = trim (sub-loop 0 xs ys)
+  sub-after less xs ys = []
+  sub-after same xs ys = []
+
+  sub : List ℕ → List ℕ → List ℕ
+  sub xs ys = sub-after (order xs ys) xs ys
+
+  ∸-+ : ∀ {t x} → t ≤ x → (x ∸ t) + t ≡ x
+  ∸-+ {zero} {x} z≤n = +-identityʳ x
+  ∸-+ {suc t} {suc x} (s≤s le) = trans (+-suc (x ∸ t) t) (cong suc (∸-+ le))
+
+  ∸-≤ : ∀ x t → x ∸ t ≤ x
+  ∸-≤ x zero = ≤-refl x
+  ∸-≤ zero (suc t) = z≤n
+  ∸-≤ (suc x) (suc t) = ≤-step (∸-≤ x t)
+
+  ∸-zero : ∀ {m n} → m ≤ n → m ∸ n ≡ 0
+  ∸-zero {zero} {zero} z≤n = refl
+  ∸-zero {zero} {suc n} z≤n = refl
+  ∸-zero (s≤s le) = ∸-zero le
+
+  +-∸ : ∀ r v x → r + v ≡ x → r ≡ x ∸ v
+  +-∸ r zero x eq = trans (sym (+-identityʳ r)) eq
+  +-∸ r (suc v) zero eq with trans (sym (+-suc r v)) eq
+  ... | ()
+  +-∸ r (suc v) (suc x) eq = +-∸ r v x (suc-injective (trans (sym (+-suc r v)) eq))
+    where
+    suc-injective : ∀ {m n} → suc m ≡ suc n → m ≡ n
+    suc-injective refl = refl
+
+  <-≤ : ∀ {m n} → m < n → m ≤ n
+  <-≤ {zero} lt = z≤n
+  <-≤ {suc m} (s≤s lt) = s≤s (<-≤ lt)
+
+  -- The digit stored after a borrow is below the base.
+  borrowed-digit : ∀ x t → x < t → t ≤ x + k → (x + k) ∸ t < k
+  borrowed-digit x t lt room = settle (compare k ((x + k) ∸ t))
+    where
+    settle : (k ≤ (x + k) ∸ t) ⊎ ((x + k) ∸ t < k) → (x + k) ∸ t < k
+    settle (inj₂ below) = below
+    settle (inj₁ above) = ⊥-elim (≤-<-absurd
+      (≤-trans (+-monoˡ t above) (≡-≤ (∸-+ room)))
+      (≤-trans (≡-≤ (trans (cong suc (+-comm x k)) (sym (+-suc k x)))) (+-monoʳ k lt)))
+
+  -- d + k·r + (h + k·a + c) = (d + (h + c)) + k·(r + a).
+  regroup : ∀ d r h a c → (d + k * r) + (h + k * a + c) ≡ (d + (h + c)) + k * (r + a)
+  regroup d r h a c =
+    trans (cong ((d + k * r) +_) (trans (+-assoc h (k * a) c)
+        (trans (cong (h +_) (+-comm (k * a) c)) (sym (+-assoc h c (k * a))))))
+      (trans (swap-middle d (k * r) (h + c) (k * a))
+        (cong ((d + (h + c)) +_) (sym (*-distribˡ-+ k r a))))
+
+  -- A borrow never reaches past the base: t = digit + borrow ≤ k.
+  step-room : ∀ {h br} → h < k → br ≤ 1 → h + br ≤ k
+  step-room {h} {br} (s≤s h≤) br≤ =
+    ≤-trans (+-monoʳ h br≤) (≤-trans (≡-≤ (+-comm h 1)) (s≤s h≤))
+
+  -- The loop is exact: with y + borrow ≤ x it writes x - y - borrow.
+  sub-loop-value : ∀ br xs ys → br ≤ 1 → Digits xs → Digits ys →
+    value ys + br ≤ value xs →
+    value (sub-loop br xs ys) + (value ys + br) ≡ value xs
+  sub-loop-value br [] ys br≤ dx dy le = nothing-left le
+    where
+    nothing-left : ∀ {m} → m ≤ 0 → 0 + m ≡ 0
+    nothing-left z≤n = refl
+  sub-loop-value br (x ∷ xs) ys br≤ (x< ∷ dx) dy le =
+    decide (x <ᵇ t) borrows fits
+    where
+    h = head0 ys
+    a = value (tail0 ys)
+    t = h + br
+    swap-br : h + k * a + br ≡ t + k * a
+    swap-br = trans (+-assoc h (k * a) br)
+      (trans (cong (h +_) (+-comm (k * a) br)) (sym (+-assoc h br (k * a))))
+    le′ : t + k * a ≤ x + k * value xs
+    le′ = ≤-trans (≡-≤ (sym (trans (cong (_+ br) (value-head ys)) swap-br))) le
+    goal-shape : ∀ d r → (d + k * r) + (value ys + br) ≡ (d + t) + k * (r + a)
+    goal-shape d r =
+      trans (cong (λ v → (d + k * r) + (v + br)) (value-head ys)) (regroup d r h a br)
+    borrows : (x <ᵇ t) ≡ true → value (sub-loop br (x ∷ xs) ys) + (value ys + br) ≡ value (x ∷ xs)
+    borrows b = trans (cong (λ l → value l + (value ys + br)) step)
+      (trans (goal-shape ((x + k) ∸ t) (value r))
+        (trans (cong (_+ k * (value r + a)) (∸-+ room))
+          (trans (+-assoc x k (k * (value r + a)))
+            (cong (x +_) (trans (sym (*-suc k (value r + a)))
+              (cong (k *_) (trans (sym (+-suc (value r) a))
+                (trans (cong (value r +_) (+-comm 1 a)) rest))))))))
+      where
+      lt : x < t
+      lt = <ᵇ-true x t b
+      room : t ≤ x + k
+      room = ≤-trans (step-room (head-digit dy) br≤) (≤-+ˡ x k)
+      tail-bound : a + 1 ≤ value xs
+      tail-bound = settle (compare (suc a) (value xs))
+        where
+        settle : (suc a ≤ value xs) ⊎ (value xs < suc a) → a + 1 ≤ value xs
+        settle (inj₁ ok) = ≤-trans (≡-≤ (+-comm a 1)) ok
+        settle (inj₂ (s≤s small)) = ⊥-elim (≤-<-absurd le′
+          (≤-trans (+-monoˡ (k * value xs) lt) (+-monoʳ t (*-monoʳ k small))))
+      r = sub-loop 1 xs (tail0 ys)
+      rest : value r + (a + 1) ≡ value xs
+      rest = sub-loop-value 1 xs (tail0 ys) (≤-refl 1) dx (tail-digits dy) tail-bound
+      step : sub-loop br (x ∷ xs) ys ≡ ((x + k) ∸ t) ∷ r
+      step = cong (λ c → borrow-step x t c xs (tail0 ys)) b
+    fits : (x <ᵇ t) ≡ false → value (sub-loop br (x ∷ xs) ys) + (value ys + br) ≡ value (x ∷ xs)
+    fits f = trans (cong (λ l → value l + (value ys + br)) step)
+      (trans (goal-shape (x ∸ t) (value r))
+        (trans (cong (_+ k * (value r + a)) (∸-+ enough))
+          (cong (λ v → x + k * v)
+            (trans (cong (value r +_) (sym (+-identityʳ a))) rest))))
+      where
+      enough : t ≤ x
+      enough = <ᵇ-false x t f
+      tail-bound : a + 0 ≤ value xs
+      tail-bound = settle (compare a (value xs))
+        where
+        settle : (a ≤ value xs) ⊎ (value xs < a) → a + 0 ≤ value xs
+        settle (inj₁ ok) = ≤-trans (≡-≤ (+-identityʳ a)) ok
+        settle (inj₂ small) = ⊥-elim (≤-<-absurd le′ (dominate {x} {t} x< small))
+      r = sub-loop 0 xs (tail0 ys)
+      rest : value r + (a + 0) ≡ value xs
+      rest = sub-loop-value 0 xs (tail0 ys) z≤n dx (tail-digits dy) tail-bound
+      step : sub-loop br (x ∷ xs) ys ≡ (x ∸ t) ∷ r
+      step = cong (λ c → borrow-step x t c xs (tail0 ys)) f
+
+  sub-loop-digits : ∀ br xs ys → br ≤ 1 → Digits xs → Digits ys →
+    Digits (sub-loop br xs ys)
+  sub-loop-digits br [] ys br≤ dx dy = []
+  sub-loop-digits br (x ∷ xs) ys br≤ (x< ∷ dx) dy =
+    decide (x <ᵇ head0 ys + br)
+      (λ b → subst-digits (cong (λ c → borrow-step x (head0 ys + br) c xs (tail0 ys)) b)
+        (borrowed-digit x _ (<ᵇ-true x _ b)
+            (≤-trans (step-room (head-digit dy) br≤) (≤-+ˡ x k))
+          ∷ sub-loop-digits 1 xs (tail0 ys) (≤-refl 1) dx (tail-digits dy)))
+      (λ f → subst-digits (cong (λ c → borrow-step x (head0 ys + br) c xs (tail0 ys)) f)
+        (≤-trans (s≤s (∸-≤ x (head0 ys + br))) x< ∷ sub-loop-digits 0 xs (tail0 ys) z≤n dx (tail-digits dy)))
+    where
+    subst-digits : ∀ {l l′} → l ≡ l′ → Digits l′ → Digits l
+    subst-digits refl d = d
+
+  -- So `sub` is exact subtraction saturated at zero, published
+  -- canonically.
+  sub-value : ∀ xs ys → Canonical xs → Canonical ys → Digits xs → Digits ys →
+    value (sub xs ys) ≡ value xs ∸ value ys
+  sub-value xs ys cx cy dx dy = by-order (order-agrees xs ys cx cy dx dy)
+    where
+    by-order : ∀ {o} → Agrees (value xs) (value ys) o →
+      value (sub-after o xs ys) ≡ value xs ∸ value ys
+    by-order (is-less p) = sym (∸-zero (<-≤ p))
+    by-order (is-same p) = sym (∸-zero (≡-≤ p))
+    by-order (is-greater p) =
+      trans (trim-value (sub-loop 0 xs ys))
+        (+-∸ (value (sub-loop 0 xs ys)) (value ys) (value xs)
+          (trans (cong (value (sub-loop 0 xs ys) +_) (sym (+-identityʳ (value ys))))
+            (sub-loop-value 0 xs ys z≤n dx dy
+              (≤-trans (≡-≤ (+-identityʳ (value ys))) (<-≤ p)))))
+
+  sub-canonical : ∀ xs ys → Canonical xs → Canonical ys → Digits xs → Digits ys →
+    Canonical (sub xs ys) × Digits (sub xs ys)
+  sub-canonical xs ys cx cy dx dy = by-order (order xs ys)
+    where
+    by-order : ∀ o → Canonical (sub-after o xs ys) × Digits (sub-after o xs ys)
+    by-order greater = trim-canonical (sub-loop 0 xs ys) , trim-digits (sub-loop-digits 0 xs ys z≤n dx dy)
+    by-order less = nil , []
+    by-order same = nil , []
+
 ------------------------------------------------------------------------
 -- Bytes
 
@@ -680,3 +956,10 @@ carry-past-bound = refl
 -- split counts up to its argument, so the examples stay small.
 product-carries : Bytes.mul max-bytes (16 ∷ []) (16 ∷ []) ≡ just (0 ∷ 1 ∷ [])
 product-carries = refl
+
+-- 256 - 1 borrows across a byte; 5 - 9 saturates at zero.
+borrow-across-byte : Bytes.sub (0 ∷ 1 ∷ []) (1 ∷ []) ≡ (255 ∷ [])
+borrow-across-byte = refl
+
+saturates : Bytes.sub (5 ∷ []) (9 ∷ []) ≡ []
+saturates = refl
