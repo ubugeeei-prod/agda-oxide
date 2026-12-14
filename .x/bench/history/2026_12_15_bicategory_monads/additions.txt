@@ -1,0 +1,8 @@
+.x/fixtures/git/agda_categories/src/Categories/Bicategory/Construction/LaxSlice.agda
+.x/fixtures/git/agda_categories/src/Categories/Bicategory/LocalCoequalizers.agda
+.x/fixtures/git/agda_categories/src/Categories/Bicategory/Monad.agda
+.x/fixtures/git/agda_categories/src/Categories/Bicategory/Monad/Bimodule.agda
+.x/fixtures/git/agda_categories/src/Categories/Bicategory/Monad/Bimodule/Homomorphism.agda
+.x/fixtures/git/agda_categories/src/Categories/Bicategory/Monad/Properties.agda
+.x/fixtures/git/agda_categories/src/Categories/Bicategory/Object/Product.agda
+.x/fixtures/git/agda_categories/src/Categories/Bicategory/Object/Terminal.agda
