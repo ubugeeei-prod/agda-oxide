@@ -164,3 +164,159 @@ let follow_up t ~fixed ~windows prices =
         with
         | None -> None
         | Some tracker -> Some { slots; tracker })
+
+module Sampling = struct
+  type scope = All | Pivotal
+
+  type probe = {
+    mutable count : int;
+    mutable a : int;
+    mutable b : int;
+    mutable c : int;
+  }
+
+  type survey = {
+    batch : t;
+    winners : int iarray;
+    probes : probe option array;
+    mutable left : int;
+    mutable entries : int;
+    mutable missing : int;
+    mutable pending : int;
+    mutable fixed : int;
+  }
+
+  type review = Defer | Decline | Ready of int iarray | Measure of survey
+  type action = Skip | Baseline_first | Active_first | Finish
+
+  (* The selected widths fit together. A winner is individually pivotal
+     exactly when removing its net gain leaves at most the common fee.
+     Compare with one exact margin instead of solving the batch per slot. *)
+  let nominate t entries winners scope probes =
+    let count = ref 0 in
+    let nominate i =
+      probes.(i) <- Some { count = 0; a = 0; b = 0; c = 0 };
+      incr count
+    in
+    (match scope with
+    | All -> Iarray.iter nominate winners
+    | Pivotal ->
+        let net i =
+          let body = Option.get (offer t entries i (Iarray.get t.prices i)) in
+          body.offer.net
+        in
+        let gains = Iarray.map net winners in
+        let rec margin j score =
+          if j = Iarray.length gains then score
+          else margin (j + 1) (Score.add score #(0, Iarray.get gains j))
+        in
+        let total = margin 0 (Score.charge t.fixed) in
+        Iarray.iteri
+          (fun j i ->
+            if not (Score.beats total #(0, Iarray.get gains j)) then nominate i)
+          winners);
+    !count
+
+  let review t ~remaining ~scope ~limit ~max_entries =
+    match t.stage with
+    | First _ -> Decline
+    | Final _ -> (
+        match decide t ~remaining with
+        | Continue -> Defer
+        | Stop -> Decline
+        | Compile winners ->
+            let entries = horizon t remaining in
+            let probes = Array.make (Iarray.length t.prices) None in
+            let n = nominate t entries winners scope probes in
+            if n > limit || max_entries < 3 * n then Decline
+            else if n = 0 then Ready winners
+            else if entries <= (3 * n) + 1 then Decline
+            else
+              Measure
+                {
+                  batch = t;
+                  winners;
+                  probes;
+                  left = max_entries;
+                  entries;
+                  missing = 3 * n;
+                  pending = -1;
+                  fixed = t.fixed;
+                })
+
+  let abort s =
+    s.fixed <- -1;
+    s.pending <- -1
+
+  (* Retire the triggering entry on every visit, even the one that
+     finishes the survey. Only completed pairs can contribute a price. *)
+  let[@inline] next s ~slot =
+    if s.pending >= 0 then abort s;
+    if s.fixed < 0 || s.left < 0 then Finish
+    else if slot < 0 || slot >= Array.length s.probes then Skip
+    else (
+      s.entries <- s.entries - 1;
+      if s.left = 0 || s.missing = 0 || s.entries <= s.missing then (
+        s.left <- -1;
+        Finish)
+      else (
+        s.left <- s.left - 1;
+        match s.probes.(slot) with
+        | None -> Skip
+        | Some p when p.count = 3 -> Skip
+        | Some p ->
+            s.pending <- slot;
+            if p.count = 1 then Active_first else Baseline_first))
+
+  let record s ~baseline ~active ~spent =
+    let i = s.pending in
+    if
+      i < 0 || baseline <= 0 || active <= 0 || spent < baseline
+      || spent - baseline < active
+      || spent > max_int - s.fixed
+    then abort s
+    else (
+      s.pending <- -1;
+      s.fixed <- s.fixed + spent;
+      let prior = Option.get (Iarray.get s.batch.prices i) in
+      let gain = prior.saving_per_hit in
+      let adjusted =
+        if active >= baseline then gain
+        else if active > max_int / gain then 0
+        else gain * active / baseline
+      in
+      let p = Option.get s.probes.(i) in
+      (match p.count with
+      | 0 -> p.a <- adjusted
+      | 1 -> p.b <- adjusted
+      | _ -> p.c <- adjusted);
+      p.count <- p.count + 1;
+      s.missing <- s.missing - 1)
+
+  let median a b c = max (min a b) (min (max a b) c)
+
+  let finish s ~remaining =
+    let fixed = s.fixed in
+    abort s;
+    if
+      fixed < 0 || s.left >= 0 || s.missing > 0 || remaining <= 0
+      || s.entries <= 0
+    then None
+    else
+      let batch = s.batch and entries = min s.entries remaining in
+      let price i =
+        let prior = Iarray.get batch.prices i in
+        match s.probes.(i) with
+        | None -> offer batch entries i prior
+        | Some p ->
+            let saving_per_hit = median p.a p.b p.c in
+            if saving_per_hit <= 0 then None
+            else
+              offer batch entries i
+                (Some { (Option.get prior) with saving_per_hit })
+      in
+      let offers = Iarray.map price s.winners in
+      Option.map
+        (fun indices -> Iarray.map (Iarray.get s.winners) indices)
+        (Admission.select_bodies ~budget:batch.budget ~fixed offers)
+end

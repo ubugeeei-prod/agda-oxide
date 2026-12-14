@@ -158,7 +158,7 @@ when a miss does the same work in both tiers.
    Retain the interpreter on failure. A new evaluator or a different batch
    needs a fresh tracker.
 5. After successful publication, optionally call `Demand.follow_up` once.
-   Supply new prices in the original order with the selected callees active.
+   Supply prices in the original order, accounting for selected callees.
    Use a new common fee for the additional publication. If the remaining
    candidates still require a shared artifact, account for it once. Drop
    the original tracker whether the call succeeds or fails.
@@ -197,6 +197,45 @@ onto `min(remaining, limit, windows * w)` entries and round down per
 body. A larger value risks compiling too early when demand falls.
 A second publication ends observation. The extra setup takes O(n)
 work and space once, with the same bounds on hit and decision work.
+
+### Confirm a follow-up with bounded sampling
+
+If only the original per-body prices are available, pass them to
+`Demand.follow_up` with the new fee. Use `Demand.Sampling.review` on
+the follow-up at every decision boundary. Keep the first publication
+active throughout. A provisional selection authorizes no generation.
+
+* `All` requests three pairs per provisional winner. `Pivotal` requests
+  them only when removing that winner alone would leave the selected
+  batch at or below the fee. To test all winners in O(n), compute the
+  exact total margin once and compare it to each net gain. This tests
+  the current selection. Several individually small errors can still
+  combine, and another subset might have done better.
+* `Defer` keeps counting. `Decline` ends the attempt. `Ready` authorizes
+  the unmodified selection when no probes are needed. On `Measure`
+  replace the counter with the returned survey. Call `Sampling.next`
+  on each real eligible hit. Keep every triggering activation on its
+  original plan. Skip hits outside the requested subset.
+* On a request, compare the same guarded plan on isolated inputs in
+  the indicated order. Interpret nested calls in one copy and use the
+  first publication in the other. Bound both evaluations, check result
+  and resource agreement, and exclude both from demand counters.
+  Discard incomplete or invalid trials. Supply the work of each path
+  and the full cost of the pair to `Sampling.record`.
+* On `Finish`, call `Sampling.finish` once with the remaining entry
+  bound. It subtracts elapsed hits, adds all measured costs to the fee,
+  and reprices only the provisional winners. The final indices are
+  still in the follow-up's dense order. A failed or incomplete survey
+  leaves the original plans and first publication in place.
+
+Each pair caps the prior by multiplying it by the smaller of one and
+the active-to-baseline cost ratio. The median of three rounded estimates
+limits a single outlier. This heuristic assumes that the opportunity
+for savings scales with total work. If a callee gets cheaper while
+the parent's dispatch cost stays constant, it can underprice the parent.
+The library owns only bounded counters and arithmetic. The caller owns
+isolation, validation and metering. No platform counter or evaluator
+copy is required on an ordinary hit.
 
 ## Share code across active sites
 

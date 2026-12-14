@@ -43,10 +43,11 @@ val follow_up :
   t -> fixed:int -> windows:int -> price option iarray -> follow_up option
 (** After successful publication of the first [Compile], optionally start one
     last observation. Supply marginal prices in the original order with the
-    selected children active. Charge a new [fixed] fee. Only unselected,
-    previously priced slots of unchanged width that fit the unused operation
-    budget participate. A missing price drops that slot. The caller must check
-    body identity and guards. Drop the original tracker on failure.
+    selected children active, or prior estimates for [Sampling.review]. Charge a
+    new [fixed] fee. Only unselected, previously priced slots of unchanged width
+    that fit the unused operation budget participate. A missing price drops that
+    slot. The caller must check body identity and guards. Drop the original
+    tracker on failure.
 
     Route only those remaining hits to [tracker] using dense indices. Map each
     index [j] back to the original input through [Iarray.get slots j]. Start
@@ -62,3 +63,49 @@ val follow_up :
 val window : t -> int
 [@@zero_alloc]
 (** Width of one half of the current observation. *)
+
+module Sampling : sig
+  type scope = All | Pivotal
+  type survey
+  type review = Defer | Decline | Ready of int iarray | Measure of survey
+  type action = Skip | Baseline_first | Active_first | Finish
+
+  val review :
+    t -> remaining:int -> scope:scope -> limit:int -> max_entries:int -> review
+  (** Optional replacement for [decide] on a follow-up priced with prior
+      per-body estimates. [Defer] keeps observing. On [Measure], withhold all
+      code. [All] nominates all provisional winners. [Pivotal] nominates only
+      those whose individual loss would leave the selected set unable to cover
+      the fee. Keep the other estimates unchanged. Several small errors can
+      still combine to overturn the decision. [Ready] returns the winning slots
+      immediately if none need measurement.
+
+      Require at most [limit] nominations, enough entries for three pairs each
+      and a positive horizon after the finishing entry. [Decline] ends
+      observation. First batches are ineligible and left unchanged. *)
+
+  val next : survey -> slot:int -> action
+  [@@zero_alloc]
+  (** Call before every real guarded hit in the follow-up, including hits
+      outside the provisional winners. Ignore invalid indices. After at most
+      [max_entries] visits the next valid hit requests [Finish]. On a sampling
+      request, supply exactly one [record] before proceeding. *)
+
+  val record : survey -> baseline:int -> active:int -> spent:int -> unit
+  [@@zero_alloc]
+  (** Pass positive costs of interpreting the same guarded body with its
+      children interpreted and with the first publication active, respectively.
+      Include both intervals and all other sampling costs in [spent]. Use the
+      price unit throughout. Isolate and bound both trials. On exhaustion,
+      failed validation or unusable counters, discard the survey. Each pair
+      estimates a proportional discount to the prior price. It cannot measure
+      the speed of code that has yet to be generated. *)
+
+  val finish : survey -> remaining:int -> int iarray option
+  (** After [Finish], consume the survey. Discount each prior saving by the
+      median of three active/baseline ratios capped at one, rounding down. A
+      product overflow contributes zero. Charge all probes to the common fee.
+      Subtract elapsed hits and cap by the new [remaining]. Return a subset of
+      provisional winners in follow-up slot order. Incomplete surveys, invalid
+      charges and repeat calls decline. *)
+end

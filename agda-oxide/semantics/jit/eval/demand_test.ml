@@ -1,6 +1,7 @@
 let describe, assert_eq = Test.(describe, assert_eq)
 
 module D = Eval_jit.Demand
+module S = D.Sampling
 module A = Eval_jit.Admission
 
 let record, decide, window = D.(record, decide, window)
@@ -16,6 +17,29 @@ let feed t slots =
   List.iteri
     (fun i slot -> assert_eq ~expected:(i = last) (record t ~slot))
     slots
+
+let residual ~fixed offers =
+  let prices = Iarray.of_list (cost 1 :: offers) in
+  let t = tracker ~limit:16 prices in
+  feed t [ 0; 0; 0; 0 ];
+  assert_eq ~expected:(D.Compile [: 0 :]) (decide t ~remaining:100);
+  (Option.get (D.follow_up t ~fixed ~windows:8 prices)).tracker
+
+let review ?(scope = S.All) ?(limit = 8) ?(max_entries = 32) ?(remaining = 16)
+    ?(fixed = 0) prices slots =
+  let t = residual ~fixed prices in
+  feed t slots;
+  S.review t ~remaining ~scope ~limit ~max_entries
+
+let measuring = function S.Measure s -> s | _ -> failwith "expected survey"
+let survey ?(fixed = 0) prices slots = measuring (review ~fixed prices slots)
+
+let observe_three s slot baseline active =
+  List.iter
+    (fun order ->
+      assert_eq ~expected:order (S.next s ~slot);
+      S.record s ~baseline ~active ~spent:(baseline + active))
+    [ S.Baseline_first; S.Active_first; S.Baseline_first ]
 
 let () =
   describe "EvalJIT observed demand" @@ fun it ->
@@ -256,6 +280,151 @@ let () =
             done
         done
       done);
+  it "should consume a survey once and deduct all pairs and elapsed visits"
+    (fun () ->
+      let decide fixed remaining =
+        let s = survey ~fixed [ cost 10 ] [ 0; 0; 0; 0 ] in
+        assert_eq ~expected:S.Skip (S.next s ~slot:(-1));
+        assert_eq ~expected:S.Skip (S.next s ~slot:1);
+        (* The median is 5. Each pair costs eight units. The three
+            observations and the finishing hit consume four of sixteen. *)
+        List.iter2
+          (fun order active ->
+            assert_eq ~expected:order (S.next s ~slot:0);
+            S.record s ~baseline:4 ~active ~spent:8)
+          [ S.Baseline_first; S.Active_first; S.Baseline_first ]
+          [ 1; 4; 2 ];
+        assert_eq ~expected:S.Finish (S.next s ~slot:0);
+        let chosen = S.finish s ~remaining in
+        assert_eq ~expected:None (S.finish s ~remaining);
+        assert_eq ~expected:S.Finish (S.next s ~slot:0);
+        chosen
+      in
+      assert_eq ~expected:None (decide 36 max_int);
+      assert_eq ~expected:(Some [: 0 :]) (decide 35 max_int);
+      assert_eq ~expected:None (decide 31 11);
+      assert_eq ~expected:(Some [: 0 :]) (decide 30 11);
+      assert_eq ~expected:None (decide 0 0));
+  it "should leave every unselected slot out and remap a smaller final batch"
+    (fun () ->
+      let s = survey [ cost 100; cost 1; cost 50 ] [ 1; 2; 1; 2 ] in
+      assert_eq ~expected:S.Skip (S.next s ~slot:0);
+      (* The first candidate's saving rounds down to zero. *)
+      observe_three s 1 2 1;
+      assert_eq ~expected:S.Skip (S.next s ~slot:1);
+      observe_three s 2 1 1;
+      assert_eq ~expected:S.Finish (S.next s ~slot:0);
+      assert_eq ~expected:(Some [: 2 :]) (S.finish s ~remaining:100));
+  it "should measure only the winners that individually cover a shortfall"
+    (fun () ->
+      let choose fixed =
+        review ~scope:S.Pivotal ~fixed [ cost 20; cost 100 ] [ 0; 1; 0; 1 ]
+      in
+      (* Removing slot one leaves 160. Equality with the fee is a loss. *)
+      assert_eq ~expected:(S.Ready [: 0; 1 :]) (choose 159);
+      let s = measuring (choose 160) in
+      assert_eq ~expected:S.Skip (S.next s ~slot:0);
+      observe_three s 1 1 1;
+      assert_eq ~expected:S.Finish (S.next s ~slot:0);
+      assert_eq ~expected:(Some [: 0; 1 :]) (S.finish s ~remaining:16);
+      let s = measuring (choose 160) in
+      observe_three s 1 10 1;
+      assert_eq ~expected:S.Finish (S.next s ~slot:0);
+      assert_eq ~expected:None (S.finish s ~remaining:16));
+  it "should match deletion from a selected pair at every fee boundary"
+    (fun () ->
+      for a = 1 to 6 do
+        for b = 1 to 6 do
+          for fixed = 0 to (8 * (a + b)) - 1 do
+            let outcome =
+              review ~scope:S.Pivotal ~fixed [ cost a; cost b ] [ 0; 1; 0; 1 ]
+            in
+            let first = 8 * b <= fixed and second = 8 * a <= fixed in
+            if not (first || second) then
+              assert_eq ~expected:(S.Ready [: 0; 1 :]) outcome
+            else
+              let s = measuring outcome in
+              if not first then assert_eq ~expected:S.Skip (S.next s ~slot:0);
+              if not second then assert_eq ~expected:S.Skip (S.next s ~slot:1);
+              if first then observe_three s 0 1 1;
+              if second then observe_three s 1 1 1;
+              assert_eq ~expected:S.Finish (S.next s ~slot:0)
+          done
+        done
+      done);
+  it "should compare exact margins even when the gross total overflows"
+    (fun () ->
+      let p = cost (max_int / 8) in
+      let choose fixed =
+        review ~scope:S.Pivotal ~fixed ~limit:1 [ p; p ] [ 0; 1; 0; 1 ]
+      in
+      assert_eq ~expected:(S.Ready [: 0; 1 :]) (choose (max_int - 8));
+      assert_eq ~expected:S.Decline (choose (max_int - 7));
+      assert_eq ~expected:S.Decline (choose max_int));
+  it "should bound nominations, visits and remaining demand" (fun () ->
+      let pair = [ cost 10; cost 10 ] and both = [ 0; 1; 0; 1 ] in
+      assert_eq ~expected:S.Decline (review ~limit:1 pair both);
+      assert_eq ~expected:S.Decline (review ~max_entries:5 pair both);
+      assert_eq ~expected:S.Decline (review ~remaining:7 pair both);
+      let s = measuring (review ~max_entries:3 pair [ 1; 1; 1; 1 ]) in
+      for _ = 1 to 3 do
+        assert_eq ~expected:S.Skip (S.next s ~slot:0)
+      done;
+      assert_eq ~expected:S.Finish (S.next s ~slot:1);
+      assert_eq ~expected:None (S.finish s ~remaining:100);
+      let s = survey [ cost 10 ] [ 0; 0; 0; 0 ] in
+      observe_three s 0 1 1;
+      assert_eq ~expected:None (S.finish s ~remaining:100));
+  it "should discard incomplete pairs, bad counters and overflowing fees"
+    (fun () ->
+      let start () =
+        let s = survey [ cost 100 ] [ 0; 0; 0; 0 ] in
+        assert_eq ~expected:S.Baseline_first (S.next s ~slot:0);
+        s
+      in
+      let discard s =
+        assert_eq ~expected:S.Finish (S.next s ~slot:0);
+        assert_eq ~expected:None (S.finish s ~remaining:100)
+      in
+      discard (start ());
+      List.iter
+        (fun (baseline, active, spent) ->
+          let s = start () in
+          S.record s ~baseline ~active ~spent;
+          discard s)
+        [
+          (0, 1, 3);
+          (1, 0, 3);
+          (-1, 1, 2);
+          (1, 1, 1);
+          (1, 1, 0);
+          (max_int, 1, max_int);
+        ];
+      let s = start () in
+      S.record s ~baseline:1 ~active:1 ~spent:max_int;
+      assert_eq ~expected:S.Active_first (S.next s ~slot:0);
+      S.record s ~baseline:1 ~active:1 ~spent:2;
+      discard s;
+      let s = start () in
+      S.record s ~baseline:1 ~active:1 ~spent:2;
+      S.record s ~baseline:1 ~active:1 ~spent:2;
+      discard s);
+  it "should never inflate a saving or authorize a repeated survey" (fun () ->
+      let t = residual ~fixed:111 [ cost 10 ] in
+      let check () =
+        S.review t ~remaining:16 ~scope:S.All ~limit:1 ~max_entries:3
+      in
+      assert_eq ~expected:S.Defer (check ());
+      feed t [ 0; 0; 0; 0 ];
+      let s = measuring (check ()) in
+      assert_eq ~expected:S.Decline (check ());
+      observe_three s 0 1 2;
+      assert_eq ~expected:S.Finish (S.next s ~slot:0);
+      assert_eq ~expected:None (S.finish s ~remaining:100);
+      let s = survey [ cost (max_int / 16) ] [ 0; 0; 0; 0 ] in
+      observe_three s 0 20 19;
+      assert_eq ~expected:S.Finish (S.next s ~slot:0);
+      assert_eq ~expected:None (S.finish s ~remaining:100));
   it "should match replay of every eight-entry stream across two decisions"
     (fun () ->
       (* A third unpriced slot advances the clock without a payoff. *)

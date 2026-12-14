@@ -5,8 +5,8 @@ module demand where
 open import Agda.Builtin.Nat using (Nat; zero; suc; _+_)
 open import Agda.Builtin.List using (List; []; _∷_)
 open import Agda.Builtin.Equality using (_≡_; refl)
-open import proof_prelude using (+-assoc; +-suc)
-open import admission using (_≤_; z≤n; s≤s; total; plus)
+open import proof_prelude using (+-assoc; +-suc; +-comm; cong₂; sym; trans)
+open import admission using (_≤_; z≤n; s≤s; total; plus; beats)
 
 -- One column per site. For a full future window only demand that
 -- appeared in both equally long halves can contribute to the forecast.
@@ -86,3 +86,34 @@ compose (keep {w} {a = a} p) (publish {a = b} q) rewrite exchange a w b =
 
 budget : ∀ {a b room limit} → a + room ≡ limit → b ≤ room → a + b ≤ limit
 budget {a} refl fit = plus a fit
+
+-- A provisional batch has already covered its fixed fee. Subtract
+-- it once. Comparing the remaining margin to each selected gain
+-- gives the same strict test as removing that winner individually.
+cancel : ∀ n x y → beats (n + x) (n + y) ≡ beats x y
+cancel zero x y = refl
+cancel (suc n) x y = cancel n x y
+
+pivotal : ∀ gain others fee margin →
+          gain + others ≡ fee + margin →
+          beats margin gain ≡ beats others fee
+pivotal gain others fee margin eq =
+  trans (sym (cancel fee margin gain))
+    (trans (cong₂ beats (sym eq) (+-comm fee gain))
+           (cancel gain others fee))
+
+-- After repricing, a winner may be discarded. A subsequence of a
+-- previously selected set fits whenever that set fit.
+data Retain : List Nat → List Nat → Set where
+  empty : Retain [] []
+  discard : ∀ {w xs ys} → Retain xs ys → Retain (w ∷ xs) ys
+  accept : ∀ {w xs ys} → Retain xs ys → Retain (w ∷ xs) (w ∷ ys)
+
+slack : ∀ {x y} w → x ≤ y → x ≤ w + y
+slack zero p = p
+slack (suc w) p = weaken (slack w p)
+
+width : ∀ {xs ys} → Retain xs ys → total ys ≤ total xs
+width empty = z≤n
+width (discard {w} p) = slack w (width p)
+width (accept {w} p) = plus w (width p)
