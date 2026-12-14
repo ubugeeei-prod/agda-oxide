@@ -1,6 +1,6 @@
 # Boolean splits inside primitive recursion
 
-[Decision 1334](../../../decisions/1334_boolean_fold_splits.md) · [Samples](samples.csv)
+[Decision 1335](../../../decisions/1335_boolean_fold_splits.md) · [Samples](samples.csv)
 
 Before this change both backends refused `fold.agda`, which splits on a
 Boolean inside the step. `foldpick.agda` selects with a helper instead,
