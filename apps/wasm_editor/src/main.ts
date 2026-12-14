@@ -34,7 +34,9 @@ const markCurrent = connectExamplesMenu(
     workbench: element("#workbench"),
     toggle: element<HTMLButtonElement>("#example-toggle"),
     panel: element("#examples-panel"),
+    filter: element<HTMLInputElement>("#examples-filter"),
     list: element("#examples-list"),
+    empty: element("#examples-empty"),
   },
   examples,
   (example) => {

@@ -1,0 +1,74 @@
+(dirs :standard .snap)
+
+(data_only_dirs .snap)
+
+; The native Ag2O checks every playground example. The browser test checks
+; them again in the Wasm worker; src/examples_test.ts keeps this list in step
+; with the catalog.
+
+(rule
+ (alias runtest)
+ (action
+  (with-stdout-to
+   %{null}
+   (run
+    %{exe:../../../agda-oxide/bin/ag2o.exe}
+    check
+    %{dep:vector_laws/Example.agda}
+    %{dep:linked_lists/Example.agda}
+    %{dep:arrays/Example.agda}
+    %{dep:tensors/Example.agda}
+    %{dep:stacks_queues/Example.agda}
+    %{dep:tries/Example.agda}
+    %{dep:binary_trees/Example.agda}
+    %{dep:search_trees/Example.agda}
+    %{dep:balanced_trees/Example.agda}
+    %{dep:red_black_trees/Example.agda}
+    %{dep:words/Example.agda}
+    %{dep:sorting/Example.agda}
+    %{dep:binary_search/Example.agda}
+    %{dep:divide_and_conquer/Example.agda}
+    %{dep:dynamic_programming/Example.agda}
+    %{dep:greedy/Example.agda}
+    %{dep:backtracking/Example.agda}
+    %{dep:arithmetic/Example.agda}
+    %{dep:mathematical_induction/Example.agda}
+    %{dep:algebra/Example.agda}
+    %{dep:group_theory/Example.agda}
+    %{dep:linear_algebra/Example.agda}
+    %{dep:matrices/Example.agda}
+    %{dep:analysis/Example.agda}
+    %{dep:topology/Example.agda}
+    %{dep:category_theory/Example.agda}
+    %{dep:regular_expressions/Example.agda}
+    %{dep:pushdown_automata/Example.agda}
+    %{dep:cellular_automata/Example.agda}
+    %{dep:turing_machines/Example.agda}
+    %{dep:combinators/Example.agda}
+    %{dep:type_theory/Example.agda}
+    %{dep:hindley_milner/Example.agda}
+    %{dep:monads/Example.agda}
+    %{dep:evaluator/Example.agda}
+    %{dep:denotational_semantics/Example.agda}
+    %{dep:compiler/Example.agda}
+    %{dep:blank/Example.agda}))))
+
+; The opening module keeps one deliberate index mistake, and the browser test
+; expects this diagnostic.
+
+(rule
+ (with-stderr-to
+  vectors.diagnostic
+  (with-accepted-exit-codes
+   1
+   (run
+    %{exe:../../../agda-oxide/bin/ag2o.exe}
+    check
+    --diagnostics
+    compact
+    %{dep:vectors/Example.agda}))))
+
+(rule
+ (alias runtest)
+ (action
+  (diff .snap/vectors.diagnostic vectors.diagnostic)))

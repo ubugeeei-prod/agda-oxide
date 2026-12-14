@@ -1,7 +1,7 @@
 import { devices, expect, test } from "@playwright/test";
-import { examples } from "./src/examples.ts";
+import { catalog } from "./src/example_catalog.ts";
 
-const [, ...correct] = examples;
+const [, ...correct] = catalog;
 
 async function replaceSource(page, text) {
   const editor = page.getByRole("textbox", { name: "Agda source" });
@@ -155,11 +155,13 @@ async function chooseExample(page, title) {
   await page.getByRole("button", { name: "Examples" }).click();
   await page
     .getByRole("complementary", { name: "Examples" })
-    .getByRole("button", { name: title })
+    .getByRole("button", { name: title, exact: true })
     .click();
 }
 
 test("checks every curated example from the menu", async ({ page }) => {
+  // Each example is a full check in the Wasm worker.
+  test.setTimeout(10 * 60_000);
   await page.goto("playground/");
   const status = page.getByRole("status");
   await expect(status).toHaveText("1 error");
@@ -170,6 +172,39 @@ test("checks every curated example from the menu", async ({ page }) => {
     await expect(status).toHaveText("Checked");
     await expect(page.getByRole("list", { name: "Diagnostics" })).toBeHidden();
   }
+});
+
+test("filters the examples and moves between matches with the keyboard", async ({ page }) => {
+  await page.goto("playground/");
+  await expect(page.getByRole("status")).toHaveText("1 error");
+  await page.getByRole("button", { name: "Examples" }).click();
+  const panel = page.getByRole("complementary", { name: "Examples" });
+  const filter = panel.getByRole("searchbox", { name: "Filter examples" });
+  await filter.fill("trees");
+  const matches = catalog.filter(({ id, title, description, group }) =>
+    [title, description, group ?? "", id].join(" ").toLowerCase().includes("trees"),
+  );
+  expect(matches.length).toBeGreaterThan(1);
+  const shown = panel.getByRole("button");
+  await expect(shown).toHaveText(matches.map(({ title, description }) => title + description));
+
+  await filter.press("ArrowDown");
+  await expect(shown.first()).toBeFocused();
+  await page.keyboard.press("ArrowDown");
+  await expect(shown.nth(1)).toBeFocused();
+  await page.keyboard.press("End");
+  await expect(shown.last()).toBeFocused();
+  await page.keyboard.press("Home");
+  await page.keyboard.press("ArrowUp");
+  await expect(filter).toBeFocused();
+  await filter.press("Enter");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(matches[0].title);
+  await expect(page.getByRole("status")).toHaveText("Checked");
+
+  await page.getByRole("button", { name: "Examples" }).click();
+  await filter.fill("no such topic");
+  await expect(shown).toHaveCount(0);
+  await expect(panel.getByText("No example matches this filter.")).toBeVisible();
 });
 
 test("closes the examples menu with Escape", async ({ page }) => {

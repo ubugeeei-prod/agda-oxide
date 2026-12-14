@@ -61,8 +61,22 @@ stone frame.
 
 The page opens on a module about length-indexed vectors with one deliberate
 index mistake, so the first check shows a diagnostic. The examples menu holds
-that module, three complete examples, and a blank module. Each is checked by Ag2O in the
-browser test and by the pinned upstream Agda.
+that module, the complete examples, and a blank module, in sections from data
+structures and algorithms to Cubical Agda and homotopy type theory. A filter
+narrows the list by title, description, or section. The arrow keys, Home, and
+End move between the shown examples, and Enter in the filter opens the first.
+
+Each example is one module, `examples/<id>/Example.agda`, named `Example` after
+the playground document. The modules use only Agda's builtin and primitive
+modules, because the worker has no library. [The catalog](src/example_catalog.ts)
+gives their order, sections, titles, and descriptions, and
+[its unit test](src/examples_test.ts) checks that it lists every module once
+and that each imports builtin names explicitly. `dune test` checks every
+complete example with the native Ag2O and compares the opening module's
+diagnostic with [a snapshot](examples/.snap/vectors.diagnostic).
+The browser test checks each one again in the Wasm worker. Each was also
+checked by the pinned upstream Agda 2.8.0 with `--no-libraries`.
+[Examples record](../../.x/decisions/1296_playground_examples.md)
 
 The page loads the handoff's `styles.css` and `playground-refinement.css`,
 then [`playground.css`](playground.css), which fits them to Monaco and to the
@@ -89,8 +103,9 @@ The TypeScript entrypoint `src/main.ts` composes the page.
 - `src/status_readout.ts` and `src/diagnostics_view.ts` render the check
   state. The readout shows the time from a request to its reply as measured by
   the page. Selecting a diagnostic moves the editor to its range.
-- `src/examples.ts` holds the curated modules, and `src/examples_menu.ts`
-  opens them from the running head. `src/inspector_tabs.ts` switches the
+- `src/example_catalog.ts` lists the curated modules, `src/examples.ts`
+  bundles their sources from `examples/`, and `src/examples_menu.ts` opens
+  them from the running head. `src/inspector_tabs.ts` switches the
   marginal panel between diagnostics and the input method.
 - `public/playground/backend/worker.js` adapts the browser worker to Ag2O's LSP entrypoint.
 
@@ -119,7 +134,8 @@ keep the JavaScript loader beside its generated Wasm assets in
 links, the illustration's description, self-hosted resources, and the layout
 at 320 pixels. [The playground test](browser_test.js) opens `playground/` and
 verifies the downloaded Wasm. It expects the opening module's diagnostic and error marker, corrects the index,
-and expects a clean check. It checks every other example from the menu, edits
+and expects a clean check. It checks every other example from the menu,
+filters the menu and moves through it with the keyboard, edits
 a Word64 proof from a false equality to a checked one, types input method
 abbreviations, switches the inspector's tabs, and follows the cursor. It
 checks the page at 320 pixels and exercises the phone toolbar with an

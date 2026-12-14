@@ -97,7 +97,17 @@
 
       <aside class="sample-sidebar" id="examples-panel" aria-label="Examples">
         <h2 class="sidebar-heading">Examples</h2>
+        <input
+          type="search"
+          id="examples-filter"
+          class="examples-filter"
+          aria-label="Filter examples"
+          placeholder="Filter by topic"
+          autocomplete="off"
+          spellcheck="false"
+        />
         <div id="examples-list"></div>
+        <p id="examples-empty" class="examples-empty" hidden>No example matches this filter.</p>
       </aside>
 
       <div class="workspace">
