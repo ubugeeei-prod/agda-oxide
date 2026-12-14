@@ -61,8 +61,6 @@ data Item P where
   -- `nothing` for an ordinary item, `just checked` for a task item.
   item : Span P → Maybe Bool → List (Block P) → Item P
 
--- A data type rather than a record: Ag2O's projection mode exhausts its
--- budget comparing an eta-expanded document (see the library README).
 data Document (P : Set) : Set where
   document : List (Block P) → Document P
 

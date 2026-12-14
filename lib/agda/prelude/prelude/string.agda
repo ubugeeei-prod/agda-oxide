@@ -31,24 +31,28 @@ _++ˢ_ = primStringAppend
 _==ˢ_ : String → String → Bool
 _==ˢ_ = primStringEquality
 
+-- Decidable equality of character lists.
+infix 4 _≟ᶜˢ_
+
+_≟ᶜˢ_ : DecEq (List Char)
+[] ≟ᶜˢ [] = yes refl
+[] ≟ᶜˢ (d ∷ ds) = no (λ ())
+(c ∷ cs) ≟ᶜˢ [] = no (λ ())
+(c ∷ cs) ≟ᶜˢ (d ∷ ds) with c ≟ᶜ d | cs ≟ᶜˢ ds
+... | yes refl | yes refl = yes refl
+... | no ¬p | _ = no (λ { refl → ¬p refl })
+... | yes _ | no ¬q = no (λ q → ¬q (tail-injective q))
+  where
+  tail-injective : ∀ {c d : Char} {cs ds} → c ∷ cs ≡ d ∷ ds → cs ≡ ds
+  tail-injective refl = refl
+
 -- Decidable equality through the character lists, which the builtin
 -- conversion determines.
 infix 4 _≟ˢ_
 
 _≟ˢ_ : DecEq String
 s ≟ˢ t = map′ (primStringToListInjective s t) (cong primStringToList)
-  (list-eq (primStringToList s) (primStringToList t))
-  where
-  tail-injective : ∀ {c d : Char} {cs ds} → c ∷ cs ≡ d ∷ ds → cs ≡ ds
-  tail-injective refl = refl
-  list-eq : DecEq (List Char)
-  list-eq [] [] = yes refl
-  list-eq [] (d ∷ ds) = no (λ ())
-  list-eq (c ∷ cs) [] = no (λ ())
-  list-eq (c ∷ cs) (d ∷ ds) with c ≟ᶜ d | list-eq cs ds
-  ... | yes refl | yes refl = yes refl
-  ... | no ¬p | _ = no (λ { refl → ¬p refl })
-  ... | yes _ | no ¬q = no (λ q → ¬q (tail-injective q))
+  (primStringToList s ≟ᶜˢ primStringToList t)
 
 -- Decimal digits of a natural number. The recursion is bounded by the
 -- number itself, which always exceeds its digit count.

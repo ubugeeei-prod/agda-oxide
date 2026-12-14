@@ -28,6 +28,7 @@ Each module must pass `ag2o check` with its imports. ≥ marks a lower bound.
 | [Cubical upstream `f92da774`](.x/bench/history/2026_12_14_composition_carrier/README.md) | ≥810 / 1,257 | 64.44% |
 | [agda2hs v1.4](.x/bench/history/2026_12_13_package_coverage_014ef8eb/cumulative_agda2hs.json) | 103 / 103 | 100% |
 | [agda-categories](.x/bench/history/2026_12_13_ag2o_replay/README.md#categories) | ≥457 / 502 | 91.04% |
+| [Owned Agda libraries](.x/bench/history/2026_12_14_agda_markdown/README.md) | 55 / 55 | 100% |
 | [47 additional projects](.x/bench/history/2026_12_14_hidden_domains/README.md) | ≥3,052 / 9,424 | 32.39% |
 
 The additional projects count each file once across [three Cubical versions](.x/bench/history/2026_12_14_hidden_domains/README.md#additional-projects).

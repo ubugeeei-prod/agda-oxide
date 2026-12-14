@@ -21,6 +21,10 @@ modes.
 | `markdown.html` | Typed HTML nodes, tokens, `serialize`, `sanitize` |
 | `markdown.render` | `document-nodes : Document P → List Node`, `render` |
 | `markdown.conformance` | Markdown to HTML cases checked by evaluation |
+| `markdown.front_matter` | `key: value` front matter, `read-print` round trip |
+| `markdown.site` | The static site generator: pages, navigation, themes, search index, `build` |
+| `markdown.file_map` | The stream format of a built site, `decode-encode` round trip |
+| `markdown.site_cases` | A two-page site built by evaluation |
 
 ## Supported syntax
 
@@ -57,12 +61,33 @@ stay literal text, which the renderer escapes.
   was given. `locate-agrees` shows that the plain points `parse` uses are
   the same points. That `parse` and `parse-bounded` agree follows from
   parametricity; an internal naturality proof is still open.
+* `markdown.front_matter.read-print`: reading printed front matter gives
+  back its fields and the body, for keys that start with a lower-case letter
+  and hold no `:`, and values without a line feed.
+* `markdown.site.links-resolve`: in every page of `build cfg inputs`, each
+  link destination is external, a fragment, or the relative path of a file
+  the build generates. Links whose target is not generated lose their link,
+  keep their text and appear in `Site.diagnostics`.
+  `navigation-resolves` proves the same of every navigation entry.
+* `markdown.file_map.decode-encode`: the stream of a built site decodes to
+  the same file map.
 * Totality: no postulates. The parsers take fuel of one more than the
   number of characters, which every step and nesting level consumes.
 
 `markdown.conformance` holds executable conformance cases whose expected
 HTML is what the CommonMark and GFM reference renderers produce for the same
 input. They are tests, not proofs about all inputs.
+
+## The site generator
+
+`build : Config → File-map → Site` is pure. Each `.md` file becomes a page
+at the same path with `.html`; its front matter may set `title` and `order`,
+otherwise the first heading is the title. Pages are ordered by `order`, then
+by path, and every page shows the navigation of all pages. Other files are
+copied. The theme supplies the stylesheet and a layout, a function from the
+page's `Frame` to HTML nodes; `default-theme` is a minimal one. The build
+adds `search.json` with each page's title, path and text. `stream` encodes
+the output for a build task to write.
 
 ## Embedding the output
 
@@ -78,6 +103,5 @@ Ag2O's `--eval-mode projection` evaluates both arms of a function such as
 `if_then_else_` whose selected clause returns one of its arguments. When both
 arms recurse this is exponential. The parsers therefore choose their next
 step by pattern matching (`with` or a helper that matches on a `Bool`),
-which both checkers evaluate lazily. Records are also avoided where a large
-value is compared: `Document` is a data type. See the
+which both checkers evaluate lazily. See the
 [measurements](../../../.x/bench/history/2026_12_14_agda_markdown/README.md).

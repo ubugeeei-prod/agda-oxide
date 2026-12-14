@@ -169,8 +169,10 @@ Agda. The migration is incremental:
 How the build step evaluates the SSG: until the JavaScript and Wasm backend
 exists, the checker is the only evaluator, and Ag2O cannot yet print a
 string or a file map from `ag2o run`. The SSG therefore defines its output
-encoding in Agda (`serialize : file map → String`, a length-prefixed list of
-paths and contents) so that any evaluator can emit it unchanged. The build
+encoding in Agda (`markdown.file_map.encode`: each path and each content
+ended by NUL, with `\` and NUL escaped; `decode-encode` proves the round
+trip) and `markdown.site.stream` emits a built site in it, so that any
+evaluator can hand the output over unchanged. The build
 task is OxCaml in `.x/`, as AGENTS.md requires: it invokes the evaluator
 (the compiled JavaScript or Wasm module, or a future `ag2o run` mode that
 prints a `String` main), reads the serialized file map from standard output,
@@ -178,9 +180,34 @@ and writes the files below `_build/`. No shell or JavaScript task logic is
 added. Until an evaluator exists, the checked fixtures in the Markdown
 library are the evidence that the SSG produces the expected pages.
 
+## Embedding rendered Markdown
+
+The UI libraries render Markdown inside server components and may stream
+the page. `markdown.render.document-nodes` therefore returns typed
+`markdown.html.Node` values, not a string, and serialization is a token list
+in document order (`markdown.html.node-tokens`) that can be emitted
+incrementally. A UI library embeds the nodes through a conversion into its
+own view type; the Markdown library depends on nothing but the prelude.
+
+## Checker gaps
+
+The [Markdown measurements](../bench/history/2026_12_14_agda_markdown/README.md)
+record each gap with a reproduction: projection mode evaluates both arms of
+`if_then_else_` (exponential when both recurse), a pattern-lambda `refl`
+after a `with` match is rejected, `syntax` with two `_` binders is rejected,
+`depend:` is ignored, and one terminating definition passes Ag2O's
+termination check but not Agda's. The libraries work around each, so all
+modules are covered in all four modes.
+
 ## Open questions
 
 * Ag2O should resolve `depend:` through a libraries file, as Agda does, so
   that the generated `--include` flags can go.
+* `markdown.parse` evaluates the polymorphic parser on plain points, and
+  `offsets-bounded` is stated for the bounded instance. An internal
+  naturality proof that both report the same points is open.
+* A Markdown printer for a normal form, with `parse ∘ print` proved, is
+  open; the proved round trips are escaping, front matter and the file
+  map stream.
 * Whether the libraries get installable packages, like the specifications'
   `agx-*` packages, is left until a user asks for it.

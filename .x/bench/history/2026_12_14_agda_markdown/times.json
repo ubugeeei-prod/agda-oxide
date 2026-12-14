@@ -1,0 +1,26 @@
+{
+ "prelude": {
+  "modules": 11,
+  "ag2o_reference": 0.05,
+  "ag2o_cached": 0.05,
+  "ag2o_native": 0.04,
+  "ag2o_projection": 0.05,
+  "agda_library": 4.22
+ },
+ "markdown": {
+  "modules": 14,
+  "ag2o_reference": 4.41,
+  "ag2o_cached": 3.35,
+  "ag2o_native": 6.68,
+  "ag2o_projection": 7.31,
+  "agda_library": 25.71
+ },
+ "signals": {
+  "modules": 3,
+  "ag2o_reference": 0.16,
+  "ag2o_cached": 0.1,
+  "ag2o_native": 0.1,
+  "ag2o_projection": 0.08,
+  "agda_library": 14.16
+ }
+}

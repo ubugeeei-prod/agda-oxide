@@ -5,6 +5,7 @@
 module prelude.list where
 
 open import Agda.Builtin.Bool using (Bool; true; false)
+open import prelude.bool using (_∧_; _∨_)
 open import Agda.Builtin.Equality using (_≡_; refl)
 open import Agda.Builtin.List public using (List; []; _∷_)
 open import Agda.Builtin.Nat using (zero; suc; _+_) renaming (Nat to ℕ)
@@ -72,15 +73,11 @@ replicate (suc n) x = x ∷ replicate n x
 
 all : ∀ {a} {A : Set a} → (A → Bool) → List A → Bool
 all p [] = true
-all p (x ∷ xs) with p x
-... | true = all p xs
-... | false = false
+all p (x ∷ xs) = p x ∧ all p xs
 
 any : ∀ {a} {A : Set a} → (A → Bool) → List A → Bool
 any p [] = false
-any p (x ∷ xs) with p x
-... | true = true
-... | false = any p xs
+any p (x ∷ xs) = p x ∨ any p xs
 
 -- Split a list at the first element that satisfies a test.
 break : ∀ {a} {A : Set a} → (A → Bool) → List A → List A × List A
@@ -110,6 +107,15 @@ All-++ : ∀ {a p} {A : Set a} {P : A → Set p} {xs ys : List A} →
   All P xs → All P ys → All P (xs ++ ys)
 All-++ [] q = q
 All-++ (p ∷ ps) q = p ∷ All-++ ps q
+
+-- The two halves of a property of a concatenation.
+All-++⁻ : ∀ {a p} {A : Set a} {P : A → Set p} xs {ys : List A} →
+  All P (xs ++ ys) → All P xs × All P ys
+All-++⁻ [] q = [] , q
+All-++⁻ {P = P} (x ∷ xs) {ys} (q ∷ qs) = split (All-++⁻ xs qs)
+  where
+  split : All P xs × All P ys → All P (x ∷ xs) × All P ys
+  split (l , r) = (q ∷ l) , r
 
 All-concat : ∀ {a p} {A : Set a} {P : A → Set p} {xss : List (List A)} →
   All (All P) xss → All P (concat xss)

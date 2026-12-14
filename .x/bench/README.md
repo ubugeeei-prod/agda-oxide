@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Agda Markdown and SSG](history/2026_12_14_agda_markdown/README.md) checks all 55 modules of the eight `lib/agda` libraries with both checkers. The 14 Markdown modules took 25.7 s in Agda 2.8.0 and 3.4–7.3 s in the four Ag2O modes. Projection mode was exponential on `if_then_else_` with recursive arms.
+
 [Lists in an arena](history/2026_12_14_list_arena/README.md) let native code build and walk data in a bounded arena per input. A list step cost 43 instructions against 21.6 for a natural loop step, and 45 non-allocating programs kept identical objects.
 
 [GroupPath lossy profile](history/2026_12_14_lossy_equal_spines/README.md) attributes the steps of `uaCompGroupEquiv` to seven lossy comparisons. Skipping the image check at equal, unsolved spines saves 16% of them without changing an outcome.
