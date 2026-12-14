@@ -3,7 +3,7 @@
 [Decision 1400](../../../decisions/1400_pointwise_law.md) adds
 `Categories/Category/Instance/Properties/Posets.agda` to the
 [previous 459 paths](../2026_12_14_extensive_setoids/categories.txt).
-The cumulative count is **460 of 502 (91.63%)**. The other 459 paths
+The [cumulative count](categories.txt) is **460 of 502 (91.63%)**. The other 459 paths
 are inherited. No module in the pinned project imports this file.
 
 Compare revision `32a613bd` with the application planner change on
