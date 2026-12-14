@@ -12,8 +12,8 @@ type t : immutable_data
 val default : t
 (** The options of a module without [OPTIONS] pragmas. *)
 
-val safe_defaults : t
-(** Initial options when safety was requested on the command line. *)
+val initial : safe:bool -> rewriting:bool -> t
+(** Defaults for the whole check, before library flags and source pragmas. *)
 
 val apply :
   t -> string list -> (t * (Warnings.name * string) list, string) result

@@ -64,6 +64,8 @@ val run :
   ?library:library ->
   ?max_bytes:int ->
   ?max_steps:int ->
+  ?safe:bool ->
+  ?rewriting:bool ->
   ?solve:(Elab.goal -> Parse.expr -> Core.term option) ->
   ?path:string ->
   ?load:loader ->
@@ -73,13 +75,15 @@ val run :
     Imports resolve through [load] first and then through the embedded builtin
     library; without a loader no file is read. Budgets default to 16 MiB of
     source and 100M kernel steps. Checker exhaustion produces [Resource];
-    refused import reads produce [Import_error]. *)
+    refused import reads produce [Import_error]. [safe] and [rewriting] apply
+    before library flags on every module. They cannot both be enabled. *)
 
 val from_syntax :
   ?eval_mode:Core.eval_mode ->
   ?library:library ->
   ?max_steps:int ->
   ?safe:bool ->
+  ?rewriting:bool ->
   ?solve:(Elab.goal -> Parse.expr -> Core.term option) ->
   ?path:string ->
   ?load:loader ->
@@ -90,7 +94,11 @@ val from_syntax :
 type import_cache : value mod contended portable
 
 val import_cache :
-  ?eval_mode:Core.eval_mode -> ?safe:bool -> unit -> import_cache
+  ?eval_mode:Core.eval_mode ->
+  ?safe:bool ->
+  ?rewriting:bool ->
+  unit ->
+  import_cache
 (** A bounded registry for one batch of source checks, with room for eight
     names. At capacity, a new name replaces the oldest one checked only once. *)
 
@@ -113,7 +121,11 @@ val from_syntax_cached :
 type serial_import_cache
 
 val serial_import_cache :
-  ?eval_mode:Core.eval_mode -> ?safe:bool -> unit -> serial_import_cache
+  ?eval_mode:Core.eval_mode ->
+  ?safe:bool ->
+  ?rewriting:bool ->
+  unit ->
+  serial_import_cache
 (** An owned cache for one sequential batch, with room for eight keys and one
     large prefix. At capacity, a new demand can replace the oldest key seen only
     once. *)

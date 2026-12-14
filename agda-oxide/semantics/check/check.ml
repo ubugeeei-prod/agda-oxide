@@ -337,9 +337,9 @@ let check_syntax ?library ~session ~load ?solve ?observe ~path syntax =
                 }))
 
 let from_syntax ?eval_mode ?library ?(max_steps = 100_000_000) ?(safe = false)
-    ?solve ?(path = "<source>") ?(load = fun _ -> Missing) syntax =
+    ?rewriting ?solve ?(path = "<source>") ?(load = fun _ -> Missing) syntax =
   check_syntax ?library
-    ~session:(fun () -> Elab.session ?eval_mode ~max_steps ~safe ())
+    ~session:(fun () -> Elab.session ?eval_mode ~max_steps ~safe ?rewriting ())
     ~load:(with_embedded load) ?solve ~path syntax
 
 type import_input = {
@@ -368,13 +368,15 @@ type flight = {
 type import_cache = {
   eval_mode : Core.eval_mode;
   safe : bool;
+  rewriting : bool;
   flights : (string * flight) list Atomic.t;
 }
 
 type claim = Produce of flight | Follow of flight | Bypass
 
-let import_cache ?(eval_mode = Core.Reference) ?(safe = false) () =
-  { eval_mode; safe; flights = Atomic.make [] }
+let import_cache ?(eval_mode = Core.Reference) ?(safe = false)
+    ?(rewriting = false) () =
+  { eval_mode; safe; rewriting; flights = Atomic.make [] }
 
 let new_flight demand =
   {
@@ -512,7 +514,8 @@ let record_import ?library ~session ~max_steps ~path ~load ~name ~demand
 let check_cached ?library cache ~max_steps ~path ~load ~speculate syntax =
   let load = with_embedded load in
   let session () =
-    Elab.session ~eval_mode:cache.eval_mode ~max_steps ~safe:cache.safe ()
+    Elab.session ~eval_mode:cache.eval_mode ~max_steps ~safe:cache.safe
+      ~rewriting:cache.rewriting ()
   in
   let fresh () = check_syntax ?library ~session ~load ~path syntax in
   match Elab.leading_import syntax with
@@ -551,12 +554,14 @@ type serial_entry =
 type serial_import_cache = {
   eval_mode : Core.eval_mode;
   safe : bool;
+  rewriting : bool;
   mutable entries : (string * serial_entry) list;
   mutable has_large : bool;
 }
 
-let serial_import_cache ?(eval_mode = Core.Reference) ?(safe = false) () =
-  { eval_mode; safe; entries = []; has_large = false }
+let serial_import_cache ?(eval_mode = Core.Reference) ?(safe = false)
+    ?(rewriting = false) () =
+  { eval_mode; safe; rewriting; entries = []; has_large = false }
 
 (* The list has at most eight entries, newest first. Keep finalized
    decisions and remove the oldest observation of a single demand. *)
@@ -572,7 +577,8 @@ let from_syntax_serial ?library cache ~max_steps ~path ~load ~speculate syntax =
   guard (fun () ->
       let load = with_embedded load in
       let session () =
-        Elab.session ~eval_mode:cache.eval_mode ~max_steps ~safe:cache.safe ()
+        Elab.session ~eval_mode:cache.eval_mode ~max_steps ~safe:cache.safe
+          ~rewriting:cache.rewriting ()
       in
       let fresh () = check_syntax ?library ~session ~load ~path syntax in
       match Elab.leading_import syntax with
@@ -613,10 +619,12 @@ let from_syntax_serial ?library cache ~max_steps ~path ~load ~speculate syntax =
               fresh ()
           | Some (Saved None) -> fresh ()))
 
-let run ?eval_mode ?library ?max_bytes ?max_steps ?solve ?path ?load source =
+let run ?eval_mode ?library ?max_bytes ?max_steps ?safe ?rewriting ?solve ?path
+    ?load source =
   Result.bind (scan ?path ?max_bytes source) (fun tokens ->
       Result.bind (parse tokens)
-        (from_syntax ?eval_mode ?library ?max_steps ?solve ?path ?load))
+        (from_syntax ?eval_mode ?library ?max_steps ?safe ?rewriting ?solve
+           ?path ?load))
 
 let eval_hits checked =
   match checked.session.core.evaluation with

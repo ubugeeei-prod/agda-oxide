@@ -185,6 +185,13 @@ let assign flag value options =
   }
 
 let safe_defaults = assign Safe true default
+let rewriting_defaults = assign Rewriting true default
+
+let initial ~safe ~rewriting =
+  if safe then
+    if rewriting then assign Rewriting true safe_defaults else safe_defaults
+  else if rewriting then rewriting_defaults
+  else default
 
 (* Flags are constant constructors, so comparing them is comparing integers.
    [List.assoc_opt] would call the runtime's polymorphic comparison for each

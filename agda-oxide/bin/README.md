@@ -75,6 +75,10 @@ For example, direct Fibonacci takes 89 steps at input 90.
 Exceeding that budget returns status 3 without partial output.
 See [supported expressions and fallback](../jit/README.md#compiling-a-natural-function-at-runtime).
 
+`ag2o check --rewriting FILE` enables rewriting by default in the input and
+its imports. A module can opt out with `{-# OPTIONS --no-rewriting #-}`.
+Rewriting is incompatible with `--safe`.
+
 `ag2o check --eval-mode cached FILE` enables the Boolean type-family cache.
 The `native` mode also compiles hot selections and confirms the selected type
 in the evaluator. Use `--eval-mode projection` to specialize constructor splits

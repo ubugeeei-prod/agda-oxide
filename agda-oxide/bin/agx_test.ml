@@ -334,6 +334,53 @@ main true (cons x _) = x
               .stdout
             (Printf.sprintf "(%d definitions)" declarations))
         fixtures [ 2; 6; 10 ]);
+  it "should apply rewriting before module options across import caches"
+    (fun () ->
+      Exec.with_directory (fun directory ->
+          let file name = Filename.concat directory (name ^ ".agda") in
+          let root = file "Root" and leaf = file "Leaf" in
+          let rules =
+            {|module Leaf where
+data Bit : Set where
+  old fresh : Bit
+data _==_ (x : Bit) : Bit → Set where
+  refl : x == x
+{-# BUILTIN REWRITE _==_ #-}
+postulate update : old == fresh
+{-# REWRITE update #-}
+|}
+          in
+          let source =
+            {|module Root where
+open import Leaf using (old; fresh; _==_; refl)
+converted : old == fresh
+converted = refl
+|}
+          in
+          write leaf rules;
+          write root source;
+          let check args = [ "check"; "--diagnostics"; "compact" ] @ args in
+          let rewriting args = check ("--rewriting" :: args) in
+          containing (run_with_exit 1 (check [ root ])).stderr
+            "[NeedOptionRewriting]";
+          ignore (run_with_exit 0 (rewriting [ root ]));
+          List.iter
+            (fun jobs ->
+              let args = [ "--jobs"; jobs; root; root; root ] in
+              ignore (run_with_exit 0 (rewriting args));
+              containing (run_with_exit 1 (rewriting ("--safe" :: args))).stderr
+                "[SafeFlagPragma]")
+            [ "1"; "2" ];
+          write root ("{-# OPTIONS --no-rewriting #-}\n" ^ source);
+          containing (run_with_exit 1 (rewriting [ root ])).stderr
+            "[InfectiveImport]";
+          write root source;
+          write leaf ("{-# OPTIONS --safe #-}\n" ^ rules);
+          containing (run_with_exit 1 (rewriting [ root ])).stderr
+            "[SafeFlagPragma]";
+          write leaf ("{-# OPTIONS --no-rewriting #-}\n" ^ rules);
+          containing (run_with_exit 1 (rewriting [ root ])).stderr
+            "[NeedOptionRewriting]"));
   it "should apply command-line safe mode to every checked module" (fun () ->
       Exec.with_directory (fun directory ->
           let file name = Filename.concat directory (name ^ ".agda") in

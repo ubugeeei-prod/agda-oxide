@@ -1,0 +1,4 @@
+.x/fixtures/git/cart_cube/agda/Cofibs.agda
+.x/fixtures/git/cart_cube/agda/Interval.agda
+.x/fixtures/git/cart_cube/agda/Lib.agda
+.x/fixtures/git/cart_cube/agda/Prop.agda

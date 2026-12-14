@@ -49,6 +49,7 @@ type command =
       files : input_files;
       jobs : int option;
       safe : bool;
+      rewriting : bool;
       eval_mode : Core.eval_mode;
     }
   | Format of string
@@ -331,14 +332,14 @@ type import_cache =
   | Concurrent of Check.import_cache
   | Sequential of Check.serial_import_cache
 
-let check_source ?eval_mode ?cache ?(safe = false) ~files ~max_bytes ~includes
-    budget ~path ~display source =
+let check_source ?eval_mode ?cache ?(safe = false) ?rewriting ~files ~max_bytes
+    ~includes budget ~path ~display source =
   with_parsed_source ~files ~max_bytes ~includes budget ~path ~display source
     (fun ~library ~load syntax ->
       match cache with
       | None ->
           Check.from_syntax ?eval_mode ~library ~max_steps:budget.steps ~safe
-            ~path ~load syntax
+            ?rewriting ~path ~load syntax
       | Some (Concurrent cache) ->
           Check.from_syntax_cached ~library cache ~max_steps:budget.steps ~path
             ~load
@@ -436,8 +437,8 @@ let write_failure { status; out; err } =
 (* Keep source and budget ownership on each worker. Return bounded diagnostic
    text and publish the results in input order on the calling domain. *)
 let check_files ~reader ~use_libraries ~mode ~color ~jobs ~max_bytes ~max_steps
-    ~includes ~safe ~eval_mode files =
-  let cache = Check.import_cache ~safe ~eval_mode () in
+    ~includes ~safe ~rewriting ~eval_mode files =
+  let cache = Check.import_cache ~safe ~rewriting ~eval_mode () in
   Parallel.map ~max_workers:jobs
     (fun path ->
       check_file ~mode ~color ~cache ~reader ~use_libraries ~max_bytes ~includes
@@ -454,10 +455,12 @@ let parallel_files ~jobs { first; rest } =
   else None
 
 (* An import's checked image can first help its third use. *)
-let serial_cache ~safe ~eval_mode files =
+let serial_cache ~safe ~rewriting ~eval_mode files =
   match files.rest with
   | [] | [ _ ] -> None
-  | _ -> Some (Sequential (Check.serial_import_cache ~safe ~eval_mode ()))
+  | _ ->
+      Some
+        (Sequential (Check.serial_import_cache ~safe ~rewriting ~eval_mode ()))
 
 let rec process_files process = function
   | [] -> Ok ()
@@ -615,6 +618,7 @@ type settings = {
   mutable max_search : int;
   mutable jobs : int option;
   mutable safe : bool;
+  mutable rewriting : bool;
   mutable max_dump_bytes : int;
   mutable output : string option;
   mutable diagnostic_mode : Diag.mode;
@@ -637,6 +641,7 @@ let default_settings () =
     max_search = 4096;
     jobs = None;
     safe = false;
+    rewriting = false;
     max_dump_bytes = dump_byte_limit;
     output = None;
     diagnostic_mode = Diag.Rich;
@@ -724,6 +729,9 @@ let mode_options settings = function
         ( "--safe",
           Arg.Unit (fun () -> settings.safe <- true),
           " Apply safe mode to every checked module" );
+        ( "--rewriting",
+          Arg.Unit (fun () -> settings.rewriting <- true),
+          " Enable rewrite rules by default in every checked module" );
       ]
   | Formatting ->
       [
@@ -843,6 +851,7 @@ let mode_command mode settings files =
           files;
           jobs = settings.jobs;
           safe = settings.safe;
+          rewriting = settings.rewriting;
           eval_mode = settings.eval_mode;
         }
   | Formatting when settings.check_format -> Check_format files
@@ -994,7 +1003,7 @@ let execute ~reader
     |> finish
   in
   match command with
-  | Check { files; jobs; safe; eval_mode } -> (
+  | Check { files; jobs; safe; rewriting; eval_mode } -> (
       let jobs =
         match jobs with Some value -> value | None -> Parallel.available ()
       in
@@ -1002,18 +1011,19 @@ let execute ~reader
       | Some paths -> (
           let results =
             check_files ~reader ~use_libraries ~mode:diagnostic_mode ~color
-              ~jobs ~max_bytes ~max_steps ~includes ~safe ~eval_mode paths
+              ~jobs ~max_bytes ~max_steps ~includes ~safe ~rewriting ~eval_mode
+              paths
           in
           match process_files (Result.map write_checked) results with
           | Ok () -> 0
           | Error failure -> write_failure failure)
       | None ->
-          let cache = serial_cache ~safe ~eval_mode files in
+          let cache = serial_cache ~safe ~rewriting ~eval_mode files in
           process_inputs
             (fun ~path ~display source ->
               let+ checked =
-                check_source ~eval_mode ?cache ~safe ~files:reads ~max_bytes
-                  ~includes budget ~path ~display source
+                check_source ~eval_mode ?cache ~safe ~rewriting ~files:reads
+                  ~max_bytes ~includes budget ~path ~display source
               in
               write_checked
                 (check_summary ~mode:diagnostic_mode ~color budget display

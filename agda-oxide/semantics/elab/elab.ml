@@ -86,7 +86,8 @@ let primitive_module set_id =
    the first definition from a source file. *)
 let first_definition = Core.erased + 2
 
-let session ?eval_mode ?max_steps ?max_depth ?(safe = false) () =
+let session ?eval_mode ?max_steps ?max_depth ?(safe = false)
+    ?(rewriting = false) () =
   let core = Core.create ?eval_mode ?max_steps ?max_depth () in
   (* Agda's PrimitiveSort has a stable QName and a type even though
      ordinary sort applications elaborate directly to Sort. *)
@@ -106,8 +107,7 @@ let session ?eval_mode ?max_steps ?max_depth ?(safe = false) () =
   {
     Session.core;
     Session.set_id;
-    Session.default_options =
-      (if safe then Options.safe_defaults else Options.default);
+    Session.default_options = Options.initial ~safe ~rewriting;
     Session.primitives = primitive_module set_id;
     Session.modules = Hashtbl.create 64;
     Session.loaded = Interface.view ();
@@ -542,6 +542,9 @@ let rec check_source session ~load ~solve ~observe ~root ~library ~path ~name
       Session.root;
     }
   in
+  (* Reject conflicting invocation flags before a file can override them. *)
+  if root && Options.rewriting e.options && Options.safe e.options then
+    Option.iter (Session.fail e 0) (Options.unsafe e.options);
   Pragmas.file_options e ~library
     (match Parse.header file with
     | Some _ -> Parse.preamble file
