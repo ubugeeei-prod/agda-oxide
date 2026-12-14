@@ -40,6 +40,9 @@ export function connectExamplesMenu(
     button.type = "button";
     button.className = "example-button";
     button.dataset.example = example.id;
+    const number = document.createElement("span");
+    number.className = "example-number";
+    number.textContent = example.number;
     const title = document.createElement("span");
     title.className = "example-title";
     title.id = `example-title-${example.id}`;
@@ -50,9 +53,18 @@ export function connectExamplesMenu(
     description.textContent = example.description;
     button.setAttribute("aria-labelledby", title.id);
     button.setAttribute("aria-describedby", description.id);
+    if (example.number) title.prepend(number, " ");
     button.append(title, description);
     button.addEventListener("click", () => pick(example));
-    const terms = [example.title, example.description, example.group, example.section, example.id]
+    const { group, section } = example;
+    const terms = [
+      example.number,
+      example.title,
+      example.description,
+      group && `${group.number} ${group.name}`,
+      section && `${section.number} ${section.name}`,
+      example.id,
+    ]
       .join(" ")
       .toLowerCase();
     return { example, button, terms };
@@ -88,20 +100,25 @@ export function connectExamplesMenu(
   let fieldName: string | undefined;
   let topicName: string | undefined;
   for (const { example, button } of entries) {
-    if (!field || example.group !== fieldName) {
-      fieldName = example.group;
+    const { group, section } = example;
+    if (!field || group?.number !== fieldName) {
+      fieldName = group?.number;
       field = container(
         "section",
         "example-group",
-        fieldName === undefined ? undefined : heading("h3", "example-group-heading", fieldName),
+        group && heading("h3", "example-group-heading", `${group.number} ${group.name}`),
       );
       fields.push(field.element);
       topic = undefined;
       topicName = undefined;
     }
-    if (example.section !== undefined && example.section !== topicName) {
-      topicName = example.section;
-      topic = container("div", "example-topic", heading("h4", "example-topic-heading", topicName));
+    if (section && section.number !== topicName) {
+      topicName = section.number;
+      topic = container(
+        "div",
+        "example-topic",
+        heading("h4", "example-topic-heading", `${section.number} ${section.name}`),
+      );
       topic.element.setAttribute("role", "group");
       field.element.append(topic.element);
     }

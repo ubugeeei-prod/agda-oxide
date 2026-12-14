@@ -4,7 +4,7 @@
 
 ; The native Ag2O checks every playground example. The browser test checks
 ; them again in the Wasm worker; src/examples_test.ts keeps this list in step
-; with the catalog.
+; with the directories, whose numbers order the menu.
 
 (rule
  (alias runtest)
@@ -14,53 +14,53 @@
    (run
     %{exe:../../../agda-oxide/bin/ag2o.exe}
     check
-    %{dep:vector_laws/Example.agda}
-    %{dep:linked_lists/Example.agda}
-    %{dep:arrays/Example.agda}
-    %{dep:tensors/Example.agda}
-    %{dep:stacks_queues/Example.agda}
-    %{dep:tries/Example.agda}
-    %{dep:binary_trees/Example.agda}
-    %{dep:search_trees/Example.agda}
-    %{dep:balanced_trees/Example.agda}
-    %{dep:red_black_trees/Example.agda}
-    %{dep:words/Example.agda}
-    %{dep:sorting/Example.agda}
-    %{dep:binary_search/Example.agda}
-    %{dep:divide_and_conquer/Example.agda}
-    %{dep:dynamic_programming/Example.agda}
-    %{dep:longest_increasing_subsequence/Example.agda}
-    %{dep:greedy/Example.agda}
-    %{dep:backtracking/Example.agda}
-    %{dep:cryptography/Example.agda}
-    %{dep:arithmetic/Example.agda}
-    %{dep:mathematical_induction/Example.agda}
-    %{dep:structural_induction/Example.agda}
-    %{dep:well_founded_induction/Example.agda}
-    %{dep:algebra/Example.agda}
-    %{dep:group_theory/Example.agda}
-    %{dep:linear_algebra/Example.agda}
-    %{dep:matrices/Example.agda}
-    %{dep:analysis/Example.agda}
-    %{dep:topology/Example.agda}
-    %{dep:category_theory/Example.agda}
-    %{dep:game_theory/Example.agda}
-    %{dep:regular_expressions/Example.agda}
-    %{dep:pushdown_automata/Example.agda}
-    %{dep:cellular_automata/Example.agda}
-    %{dep:turing_machines/Example.agda}
-    %{dep:lambda_calculus/Example.agda}
-    %{dep:typed_lambda_calculus/Example.agda}
-    %{dep:combinators/Example.agda}
-    %{dep:type_theory/Example.agda}
-    %{dep:hindley_milner/Example.agda}
-    %{dep:monads/Example.agda}
-    %{dep:evaluator/Example.agda}
-    %{dep:denotational_semantics/Example.agda}
-    %{dep:compiler/Example.agda}
-    %{dep:hott/Example.agda}
-    %{dep:cubical/Example.agda}
-    %{dep:algebraic_topology/Example.agda}
+    %{dep:01_foundations/01_agda_basics/02_words/Example.agda}
+    %{dep:02_data_structures/01_sequences/01_vector_laws/Example.agda}
+    %{dep:02_data_structures/01_sequences/02_linked_lists/Example.agda}
+    %{dep:02_data_structures/01_sequences/03_arrays/Example.agda}
+    %{dep:02_data_structures/01_sequences/04_stacks_queues/Example.agda}
+    %{dep:02_data_structures/01_sequences/05_tensors/Example.agda}
+    %{dep:02_data_structures/02_trees/01_binary_trees/Example.agda}
+    %{dep:02_data_structures/02_trees/02_tries/Example.agda}
+    %{dep:02_data_structures/03_search_structures/01_search_trees/Example.agda}
+    %{dep:02_data_structures/03_search_structures/02_balanced_trees/Example.agda}
+    %{dep:02_data_structures/03_search_structures/03_red_black_trees/Example.agda}
+    %{dep:03_algorithms/01_sorting/01_sorting/Example.agda}
+    %{dep:03_algorithms/02_searching/01_binary_search/Example.agda}
+    %{dep:03_algorithms/03_divide_and_conquer/01_divide_and_conquer/Example.agda}
+    %{dep:03_algorithms/04_dynamic_programming/01_dynamic_programming/Example.agda}
+    %{dep:03_algorithms/04_dynamic_programming/02_longest_increasing_subsequence/Example.agda}
+    %{dep:03_algorithms/05_greedy_algorithms/01_greedy/Example.agda}
+    %{dep:03_algorithms/06_backtracking/01_backtracking/Example.agda}
+    %{dep:04_logic_and_proof/01_induction_principles/01_mathematical_induction/Example.agda}
+    %{dep:04_logic_and_proof/01_induction_principles/02_structural_induction/Example.agda}
+    %{dep:04_logic_and_proof/01_induction_principles/03_well_founded_induction/Example.agda}
+    %{dep:04_logic_and_proof/02_equational_reasoning/01_arithmetic/Example.agda}
+    %{dep:05_mathematics/01_algebra/01_algebra/Example.agda}
+    %{dep:05_mathematics/02_group_theory/01_group_theory/Example.agda}
+    %{dep:05_mathematics/03_linear_algebra/01_linear_algebra/Example.agda}
+    %{dep:05_mathematics/03_linear_algebra/02_matrices/Example.agda}
+    %{dep:05_mathematics/04_analysis/01_analysis/Example.agda}
+    %{dep:05_mathematics/05_topology/01_topology/Example.agda}
+    %{dep:05_mathematics/06_category_theory/01_category_theory/Example.agda}
+    %{dep:05_mathematics/07_game_theory/01_game_theory/Example.agda}
+    %{dep:06_languages_and_automata/01_regular_languages/01_regular_expressions/Example.agda}
+    %{dep:06_languages_and_automata/02_context_free_languages/01_pushdown_automata/Example.agda}
+    %{dep:06_languages_and_automata/03_machines/01_turing_machines/Example.agda}
+    %{dep:06_languages_and_automata/04_cellular_automata/01_cellular_automata/Example.agda}
+    %{dep:07_type_theory_and_lambda_calculus/01_lambda_calculi/01_lambda_calculus/Example.agda}
+    %{dep:07_type_theory_and_lambda_calculus/01_lambda_calculi/02_typed_lambda_calculus/Example.agda}
+    %{dep:07_type_theory_and_lambda_calculus/02_combinatory_logic/01_combinators/Example.agda}
+    %{dep:07_type_theory_and_lambda_calculus/03_type_systems/01_type_theory/Example.agda}
+    %{dep:07_type_theory_and_lambda_calculus/03_type_systems/02_hindley_milner/Example.agda}
+    %{dep:07_type_theory_and_lambda_calculus/04_effects/01_monads/Example.agda}
+    %{dep:08_semantics_and_compilers/01_semantics/01_evaluator/Example.agda}
+    %{dep:08_semantics_and_compilers/01_semantics/02_denotational_semantics/Example.agda}
+    %{dep:08_semantics_and_compilers/02_compilers/01_compiler/Example.agda}
+    %{dep:09_cubical_and_hott/01_homotopy_type_theory/01_hott/Example.agda}
+    %{dep:09_cubical_and_hott/02_cubical_agda/01_cubical/Example.agda}
+    %{dep:09_cubical_and_hott/03_algebraic_topology/01_algebraic_topology/Example.agda}
+    %{dep:10_cryptography/01_ciphers_and_checksums/01_cryptography/Example.agda}
     %{dep:blank/Example.agda}))))
 
 ; The opening module keeps one deliberate index mistake, and the browser test
@@ -76,7 +76,7 @@
     check
     --diagnostics
     compact
-    %{dep:vectors/Example.agda}))))
+    %{dep:01_foundations/01_agda_basics/01_vectors/Example.agda}))))
 
 (rule
  (alias runtest)

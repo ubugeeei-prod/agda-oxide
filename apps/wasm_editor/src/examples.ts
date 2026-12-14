@@ -1,23 +1,32 @@
-// The curated modules of the examples menu, with their sources. The catalog
-// lists them; the sources are the Agda files under `examples/`.
+// The curated modules of the examples menu, with their sources. The layout
+// of `examples/` orders and numbers them; see `example_catalog.ts`.
 
-import { catalog, type ExampleEntry } from "./example_catalog";
+import { catalogOf, type ExampleEntry } from "./example_catalog";
+import { initialExample } from "./example_labels";
 
 export type Example = ExampleEntry & { source: string };
 
-/** Every example module, keyed by its path relative to this file. */
-export const sources = import.meta.glob<string>("../examples/*/Example.agda", {
-  query: "?raw",
-  import: "default",
-  eager: true,
-});
+const prefix = "../examples/";
 
-export function sourcePath(id: string) {
-  return `../examples/${id}/Example.agda`;
-}
+/** Every example module, keyed by its path relative to `examples/`. */
+export const sources: Readonly<Record<string, string>> = Object.fromEntries(
+  Object.entries(
+    import.meta.glob<string>("../examples/**/Example.agda", {
+      query: "?raw",
+      import: "default",
+      eager: true,
+    }),
+  ).map(([path, source]) => [path.slice(prefix.length), source]),
+);
 
-export const examples: readonly Example[] = catalog.map((entry) => {
-  const source = sources[sourcePath(entry.id)];
-  if (source === undefined) throw new Error(`Missing example module ${sourcePath(entry.id)}`);
-  return { ...entry, source };
-});
+export const examples: readonly Example[] = catalogOf(Object.keys(sources)).map((entry) => ({
+  ...entry,
+  source: sources[entry.path],
+}));
+
+/** The module the page opens on. */
+export const initial: Example = (() => {
+  const found = examples.find(({ id }) => id === initialExample);
+  if (!found) throw new Error(`Missing initial example ${initialExample}`);
+  return found;
+})();

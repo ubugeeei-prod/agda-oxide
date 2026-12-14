@@ -2,7 +2,7 @@ import "../playground.css";
 import { connectChecker, type NavigationReply, type NavigationRequest } from "./checker";
 import { renderDiagnostics } from "./diagnostics_view";
 import { createAgdaEditor } from "./editor";
-import { examples, type Example } from "./examples";
+import { examples, initial, type Example } from "./examples";
 import { connectExamplesMenu } from "./examples_menu";
 import { renderInputReference } from "./input_method_view";
 import { connectInspectorTabs } from "./inspector_tabs";
@@ -15,7 +15,6 @@ function element<T extends HTMLElement>(selector: string) {
   return found;
 }
 
-const [initial] = examples;
 const goBack = element<HTMLButtonElement>("#jump-back");
 // The checker starts after the editor, which owns the model it checks.
 let navigate: (request: NavigationRequest) => Promise<NavigationReply> = () =>

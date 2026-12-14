@@ -1,1 +1,1 @@
-vectors/Example.agda:15:18: typing: Vec A n !=< Vec A (n + 0)
+01_foundations/01_agda_basics/01_vectors/Example.agda:15:18: typing: Vec A n !=< Vec A (n + 0)

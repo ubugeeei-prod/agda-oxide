@@ -109,6 +109,13 @@
   padding-block: 7px;
 }
 
+.playground-page .example-number {
+  margin-inline-end: 0.15em;
+  color: var(--muted);
+  font: 13px/1 var(--font-ui);
+  font-variant-numeric: tabular-nums;
+}
+
 .playground-page .example-title {
   font-size: 18px;
 }

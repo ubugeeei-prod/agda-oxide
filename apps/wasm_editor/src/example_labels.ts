@@ -1,0 +1,284 @@
+// The names the examples menu shows. The directory layout under
+// `examples/` gives the order and the numbers; these tables give the words.
+// Fields, topics, and examples are keyed by their directory names without the
+// number, so renumbering a directory does not touch this file.
+
+export type Label = { title: string; description: string };
+
+/** The example the page opens on. It keeps one deliberate mistake. */
+export const initialExample = "vectors";
+
+export const fieldNames: Readonly<Record<string, string>> = {
+  foundations: "Foundations",
+  data_structures: "Data structures",
+  algorithms: "Algorithms",
+  logic_and_proof: "Logic and proof",
+  mathematics: "Mathematics",
+  languages_and_automata: "Languages and automata",
+  type_theory_and_lambda_calculus: "Type theory and λ-calculus",
+  semantics_and_compilers: "Semantics and compilers",
+  cubical_and_hott: "Cubical Agda and HoTT",
+  cryptography: "Cryptography",
+};
+
+export const topicNames: Readonly<Record<string, string>> = {
+  agda_basics: "Agda basics",
+  sequences: "Sequences",
+  trees: "Trees",
+  search_structures: "Search structures",
+  sorting: "Sorting",
+  searching: "Searching",
+  divide_and_conquer: "Divide and conquer",
+  dynamic_programming: "Dynamic programming",
+  greedy_algorithms: "Greedy algorithms",
+  backtracking: "Backtracking",
+  induction_principles: "Induction principles",
+  equational_reasoning: "Equational reasoning",
+  algebra: "Algebra",
+  group_theory: "Group theory",
+  linear_algebra: "Linear algebra",
+  analysis: "Analysis",
+  topology: "Topology",
+  category_theory: "Category theory",
+  game_theory: "Game theory",
+  regular_languages: "Regular languages",
+  context_free_languages: "Context-free languages",
+  machines: "Machines",
+  cellular_automata: "Cellular automata",
+  lambda_calculi: "λ-calculi",
+  combinatory_logic: "Combinatory logic",
+  type_systems: "Type systems",
+  effects: "Effects",
+  semantics: "Semantics",
+  compilers: "Compilers",
+  homotopy_type_theory: "Homotopy type theory",
+  cubical_agda: "Cubical Agda",
+  algebraic_topology: "Algebraic topology",
+  ciphers_and_checksums: "Ciphers and checksums",
+};
+
+export const exampleLabels: Readonly<Record<string, Label>> = {
+  vectors: {
+    title: "Vectors and their lengths",
+    description: "A list whose length is part of its type.",
+  },
+  vector_laws: {
+    title: "Map and zip on vectors",
+    description:
+      "Vectors as a functor, an applicative and a foldable structure, with every law proved.",
+  },
+  linked_lists: {
+    title: "Linked lists",
+    description:
+      "A list library: append, reverse, maps, folds, filters, splitting and membership, with their laws.",
+  },
+  arrays: {
+    title: "Arrays with safe indices",
+    description:
+      "Fin-indexed arrays with reads, writes, swaps and tabulation, and the laws that relate them.",
+  },
+  stacks_queues: {
+    title: "Stacks, queues and deques",
+    description:
+      "A stack, a two-list queue with a proved amortized bound, and a deque, each against a list model.",
+  },
+  tensors: {
+    title: "Shape-indexed tensors",
+    description:
+      "Tensors indexed by their shape, with entrywise laws, transposition, traces and reshaping both ways.",
+  },
+  binary_trees: {
+    title: "Binary trees",
+    description: "Folds, mirroring, traversals and the size–height bounds of binary trees.",
+  },
+  tries: {
+    title: "Binary tries",
+    description:
+      "A dictionary keyed by bit strings, with insertion, deletion and the full set of map laws.",
+  },
+  search_trees: {
+    title: "Binary search trees",
+    description: "Search trees ordered by their type, with insertion and deletion proved correct.",
+  },
+  balanced_trees: {
+    title: "AVL trees",
+    description:
+      "Trees balanced and ordered by their type, with insertion and deletion proved against sorted lists.",
+  },
+  red_black_trees: {
+    title: "Red-black trees",
+    description:
+      "Okasaki insertion and Kahrs deletion, typed by colour, black height and key bounds, proved correct.",
+  },
+  words: {
+    title: "Machine words",
+    description: "64-bit machine words and the naturals they encode.",
+  },
+  sorting: {
+    title: "Insertion sort",
+    description: "Sorting proved to return an ordered permutation of its input.",
+  },
+  binary_search: {
+    title: "Binary search",
+    description: "Halving search on a sorted array, proved sound and complete.",
+  },
+  divide_and_conquer: {
+    title: "Exponentiation by squaring",
+    description: "A divide-and-conquer power function equal to repeated multiplication.",
+  },
+  dynamic_programming: {
+    title: "Dynamic programming",
+    description: "Bottom-up tables for Fibonacci and binomial numbers, equal to their recurrences.",
+  },
+  longest_increasing_subsequence: {
+    title: "Longest increasing subsequence",
+    description:
+      "A dynamic program over suffixes, proved to return a strictly increasing subsequence.",
+  },
+  greedy: {
+    title: "Greedy change-making",
+    description: "The largest coin first, proved feasible and optimal for the coins 1, 2 and 5.",
+  },
+  backtracking: {
+    title: "Backtracking subset sum",
+    description: "A search that tries each element and backtracks, proved sound and complete.",
+  },
+  mathematical_induction: {
+    title: "Mathematical induction",
+    description: "The induction principle of the naturals, with sums and strong induction.",
+  },
+  structural_induction: {
+    title: "Structural induction",
+    description: "Induction on lists and trees, following their constructors.",
+  },
+  well_founded_induction: {
+    title: "Well-founded induction",
+    description:
+      "Accessibility, the well-foundedness of < on the naturals, and division by repeated subtraction.",
+  },
+  arithmetic: {
+    title: "Arithmetic by equational reasoning",
+    description:
+      "The commutative semiring and total order of the naturals, proved with reasoning chains.",
+  },
+  algebra: {
+    title: "Monoids, semirings and rings",
+    description:
+      "Algebraic structures as records, their derived laws, and lists as the free monoid.",
+  },
+  group_theory: {
+    title: "Groups, subgroups and morphisms",
+    description: "Group laws, subgroups and cosets, and homomorphisms with their kernels, on ℤ/4.",
+  },
+  linear_algebra: {
+    title: "Linear algebra",
+    description:
+      "Vectors over a commutative semiring, the dot product, and linear maps given by matrices.",
+  },
+  matrices: {
+    title: "Matrices over a semiring",
+    description:
+      "Matrix multiplication is associative, unital and distributive, and transposition reverses it.",
+  },
+  analysis: {
+    title: "Sequences, limits and sums",
+    description:
+      "Limits over the naturals, plateaus of bounded monotone sequences, and discrete calculus.",
+  },
+  topology: {
+    title: "Topological spaces",
+    description:
+      "Open sets, continuity, closed sets, subspaces, products and the Sierpiński space.",
+  },
+  category_theory: {
+    title: "Categories and functors",
+    description:
+      "Categories, functors and natural transformations, the category of types, and Yoneda.",
+  },
+  game_theory: {
+    title: "Games and equilibria",
+    description:
+      "A solved subtraction game, the prisoner's dilemma, and the minimax theorem for game trees.",
+  },
+  regular_expressions: {
+    title: "Regular expression derivatives",
+    description:
+      "Brzozowski's matcher, proved sound and complete for the language of an expression.",
+  },
+  pushdown_automata: {
+    title: "Pushdown and finite automata",
+    description:
+      "Deterministic pushdown and finite automata, with closure under intersection with regular languages.",
+  },
+  turing_machines: {
+    title: "Turing machines",
+    description:
+      "A tape, a step function, and unary and binary incrementers proved correct for all inputs.",
+  },
+  cellular_automata: {
+    title: "Cellular automata",
+    description:
+      "Wolfram's numbering, the linearity and symmetry of rule 90, and conservation of cars under rule 184.",
+  },
+  lambda_calculus: {
+    title: "Untyped λ-calculus",
+    description:
+      "De Bruijn terms with substitution, β-reduction and a normaliser that records its steps.",
+  },
+  typed_lambda_calculus: {
+    title: "Simply typed λ-calculus",
+    description: "Intrinsically typed terms with substitution and a total evaluator.",
+  },
+  combinators: {
+    title: "SKI combinators",
+    description: "Combinatory logic, its reduction, and bracket abstraction.",
+  },
+  type_theory: {
+    title: "A type checker",
+    description: "Type inference for a small language, proved sound and complete.",
+  },
+  hindley_milner: {
+    title: "Hindley–Milner inference",
+    description: "Unification and let-polymorphic type inference for a small λ-calculus.",
+  },
+  monads: {
+    title: "Monads",
+    description: "Maybe, List and State monads, with the monad laws proved.",
+  },
+  evaluator: {
+    title: "A typed evaluator",
+    description: "Typed terms evaluated to the values their types promise.",
+  },
+  denotational_semantics: {
+    title: "Denotational semantics",
+    description: "A small imperative language whose evaluation agrees with its denotation.",
+  },
+  compiler: {
+    title: "A verified compiler",
+    description: "Arithmetic compiled to a stack machine, with a correctness proof.",
+  },
+  hott: {
+    title: "Homotopy type theory",
+    description:
+      "Path induction, the groupoid laws, h-levels and Hedberg's theorem for the naturals.",
+  },
+  cubical: {
+    title: "Paths in Cubical Agda",
+    description:
+      "Paths as functions on the interval, with funExt, transport and a higher inductive interval.",
+  },
+  algebraic_topology: {
+    title: "The circle and its loops",
+    description:
+      "The circle's universal cover, built with univalence, counts how often a loop winds.",
+  },
+  cryptography: {
+    title: "Ciphers and checksums",
+    description:
+      "Stream, Caesar, Feistel and CBC ciphers that invert, a parity check and a rolling hash.",
+  },
+  blank: {
+    title: "Blank module",
+    description: "Start with an empty Agda module.",
+  },
+};

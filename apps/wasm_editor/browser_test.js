@@ -1,7 +1,15 @@
 import { devices, expect, test } from "@playwright/test";
-import { catalog } from "./src/example_catalog.ts";
+import { readdirSync } from "node:fs";
+import { catalogOf } from "./src/example_catalog.ts";
 
-const [, ...correct] = catalog;
+// The menu as the page derives it from the layout of examples/.
+const catalog = catalogOf(
+  readdirSync(new URL("examples/", import.meta.url), { recursive: true })
+    .map((path) => path.split("\\").join("/"))
+    .filter((path) => path.endsWith("/Example.agda")),
+);
+const correct = catalog.filter(({ id }) => id !== "vectors");
+const name = ({ number, title }) => (number ? `${number} ${title}` : title);
 
 async function replaceSource(page, text) {
   const editor = page.getByRole("textbox", { name: "Agda source" });
@@ -219,8 +227,9 @@ test("checks every curated example from the menu", async ({ page }) => {
   await page.goto("playground/");
   const status = page.getByRole("status");
   await expect(status).toHaveText("1 error");
-  for (const { title, description } of correct) {
-    await chooseExample(page, title);
+  for (const example of correct) {
+    const { title, description } = example;
+    await chooseExample(page, name(example));
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(title);
     await expect(page.locator("#sample-description")).toHaveText(description);
     await expect(status).toHaveText("Checked");
@@ -235,14 +244,25 @@ test("filters the examples and moves between matches with the keyboard", async (
   const panel = page.getByRole("complementary", { name: "Examples" });
   const filter = panel.getByRole("searchbox", { name: "Filter examples" });
   const matching = (word) =>
-    catalog.filter(({ id, title, description, group, section }) =>
-      [title, description, group, section, id].join(" ").toLowerCase().includes(word),
+    catalog.filter(({ id, number, title, description, group, section }) =>
+      [
+        number,
+        title,
+        description,
+        group && `${group.number} ${group.name}`,
+        section && `${section.number} ${section.name}`,
+        id,
+      ]
+        .join(" ")
+        .toLowerCase()
+        .includes(word),
     );
+  const text = (example) => `${name(example)}${example.description}`;
   await filter.fill("trees");
   const matches = matching("trees");
   expect(matches.length).toBeGreaterThan(1);
   const shown = panel.getByRole("button");
-  await expect(shown).toHaveText(matches.map(({ title, description }) => title + description));
+  await expect(shown).toHaveText(matches.map(text));
 
   await filter.press("ArrowDown");
   await expect(shown.first()).toBeFocused();
@@ -262,15 +282,23 @@ test("filters the examples and moves between matches with the keyboard", async (
   await filter.fill("dynamic programming");
   const topic = matching("dynamic programming");
   expect(topic.length).toBeGreaterThan(1);
-  await expect(shown).toHaveText(topic.map(({ title, description }) => title + description));
+  await expect(shown).toHaveText(topic.map(text));
   const unique = (names) => [...new Set(names)];
   await expect(panel.getByRole("heading", { level: 3 })).toHaveText(
-    unique(topic.map(({ group }) => group)),
+    unique(topic.map(({ group }) => `${group.number} ${group.name}`)),
   );
   await expect(panel.getByRole("heading", { level: 4 })).toHaveText(
-    unique(topic.map(({ section }) => section)),
+    unique(topic.map(({ section }) => `${section.number} ${section.name}`)),
   );
-  expect(topic.map(({ section }) => section)).toContain("Dynamic programming");
+  expect(topic.map(({ section }) => section.name)).toContain("Dynamic programming");
+
+  // So do the numbers that the menu shows.
+  await filter.fill("2.3.");
+  const numbered = matching("2.3.");
+  expect(numbered.map(({ number }) => number)).toEqual(
+    numbered.map((_, index) => `2.3.${index + 1}`),
+  );
+  await expect(shown).toHaveText(numbered.map(text));
 
   await filter.fill("no such topic");
   await expect(shown).toHaveCount(0);
