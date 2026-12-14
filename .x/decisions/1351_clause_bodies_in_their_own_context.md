@@ -1,16 +1,17 @@
 # Check each clause body in its own left-hand side (proposed)
 
-Status: proposed, not implemented.
+Status: the general approach is proposed. Ordinary local `where` blocks
+use [clause functions](1350_local_where_clause_context.md) when earlier
+clauses can specialize their context.
 
 Ag2O compiles all clauses of a definition into one case tree, then checks
 each body at the leaves that reach its clause. A leaf's context is refined
 by the splits that earlier clauses caused. Agda 2.8.0 checks each clause
 in its own context first (`checkClause`), and only then builds the case
-tree for coverage (`coverageCheck`). The difference accepts
+tree for coverage (`coverageCheck`). The difference previously accepted
 [`ex24`](../fixtures/owned/features/ch07_function_definitions/ex24_reject_catchall_body_refinement.agda),
-which Agda rejects. It is listed in
-`.x/fixtures/feature_known_wrong_acceptances.txt`. It also rejects
-programs that Agda accepts:
+which is now in the rejection snapshot. The context difference also
+rejects programs that Agda accepts:
 
 - `pair (yes _) (no ne) = no (λ { refl → ne refl })` after a clause
   `pair (yes refl) (yes refl)`: the leaf has unified `c` with `c′`, so the
@@ -38,9 +39,9 @@ programs that Agda accepts:
    over Γ's variables, so they are instantiated rather than declared again.
    Confirm the instantiated body with `Kernel.verify` against the leaf's
    target, which also guards the substitution.
-4. Remove `ex24` from the known wrong acceptances, and add regression tests
-   for ex24 and the two repros above, plus a case where a body depends on
-   an index refined only by its own patterns.
+4. Preserve the rejection of `ex24`. Add regression tests for the two
+   repros above and a case where a body depends on an index refined only
+   by its own patterns.
 
 ## Open questions
 

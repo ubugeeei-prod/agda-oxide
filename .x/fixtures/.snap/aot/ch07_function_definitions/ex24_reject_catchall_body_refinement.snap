@@ -1,3 +1,3 @@
 == features/ch07_function_definitions/ex24_reject_catchall_body_refinement.agda
 exit 1
-features/ch07_function_definitions/ex24_reject_catchall_body_refinement.agda:1:1: native: expected a top-level main
+features/ch07_function_definitions/ex24_reject_catchall_body_refinement.agda:22:9: typing: f x y ≡ f x y !=< f x y ≡ y

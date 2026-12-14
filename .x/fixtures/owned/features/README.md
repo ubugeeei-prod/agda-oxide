@@ -22,7 +22,7 @@ unlisted wrong acceptance fails the parity gate, so it never appears here.
 | [`ch04_lambda_abstraction`](ch04_lambda_abstraction/README.md) — Lambda Abstraction | 26 | 18 | 8 | 18 | 8 |  |  |  |  |  |
 | [`ch05_implicit_arguments`](ch05_implicit_arguments/README.md) — Implicit Arguments | 20 | 13 | 7 | 13 | 7 |  |  |  |  |  |
 | [`ch06_telescopes`](ch06_telescopes/README.md) — Telescopes | 20 | 16 | 4 | 16 | 4 |  |  |  |  |  |
-| [`ch07_function_definitions`](ch07_function_definitions/README.md) — Function Definitions | 24 | 15 | 9 | 15 | 8 |  |  | 1 |  |  |
+| [`ch07_function_definitions`](ch07_function_definitions/README.md) — Function Definitions | 24 | 15 | 9 | 15 | 9 |  |  |  |  |  |
 | [`ch08_datatypes`](ch08_datatypes/README.md) — Data Types | 18 | 11 | 7 | 10 | 7 | 1 |  |  |  |  |
 | [`ch09_recordtypes`](ch09_recordtypes/README.md) — Record Types | 40 | 28 | 12 | 28 | 12 |  |  |  |  |  |
 | [`ch10_letandwhere`](ch10_letandwhere/README.md) — Local Definitions: let and where | 26 | 18 | 8 | 18 | 8 |  |  |  |  |  |
@@ -66,11 +66,10 @@ unlisted wrong acceptance fails the parity gate, so it never appears here.
 | [`ch48_flat`](ch48_flat/README.md) — Flat Modality | 12 | 7 | 5 |  |  | 12 |  |  |  |  |
 | [`ch49_reflection`](ch49_reflection/README.md) — Reflection | 34 | 19 | 15 | 18 | 13 | 3 |  |  |  |  |
 | [`ch50_foreign_function_interface`](ch50_foreign_function_interface/README.md) — Foreign Function Interface | 16 | 14 | 2 | 14 | 2 |  |  |  |  |  |
-| **Total** | 1069 | 606 | 463 | 559 | 428 | 78 |  | 2 | 2 |  |
+| **Total** | 1069 | 606 | 463 | 559 | 429 | 78 |  | 1 | 2 |  |
 
 ## Wrongly accepted (known)
 
 Ag2O accepts these modules although pinned Agda rejects them. Each is a soundness or parity bug with a fix in progress, and none counts as a pass.
 
-- `.x/fixtures/owned/features/ch07_function_definitions/ex24_reject_catchall_body_refinement.agda`: core: Agda checks each clause body against its own patterns; agx checks it at the case-tree leaf refined by earlier clauses (decision 1296, gap 4).
 - `.x/fixtures/owned/features/ch26_termination_checking/ex40_reject_helper_through_alias.agda`: termination: agx relates a where helper's copies of as-pattern variables to the enclosing patterns, so it accepts a structurally decreasing split that Agda's call graph rejects (Markdown lane, 2026_12_14_agda_markdown).

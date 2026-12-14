@@ -530,6 +530,24 @@ k P f n a b rfl with f n
       rejects
         (clauses "again" ^ "again f x refl | true = 1\n")
         "this clause is unreachable");
+  it "should compute a catchall with local declarations in its own context"
+    (fun () ->
+      accepts
+        {|
+pick : Bool → ℕ → ℕ
+pick true n = 1
+pick b n = value b
+  where
+  value : Bool → ℕ
+  value true = 2
+  value false = n
+
+first-clause : pick true 3 ≡ 1
+first-clause = refl
+
+catchall : pick false 3 ≡ 3
+catchall = refl
+|});
   it "should scope a where block on a with clause over its expressions"
     (fun () ->
       accepts
