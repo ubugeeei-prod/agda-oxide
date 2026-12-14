@@ -2,17 +2,21 @@
 
    Checking stops at the first error, as Agda's does. An editor still wants
    the errors after it and the names it resolves. When an editor check
-   fails inside a top-level declaration of the checked source, that
-   declaration, with the other declarations of the names it declares, is
-   blanked out and the source is checked again. Blanking replaces every byte
+   fails inside a declaration of the checked source, the failed declaration
+   is blanked out and the source is checked again. Blanking replaces every byte
    except line breaks by a space, so positions, layout, and lines are those
    of the original source. Each further check is an ordinary check of a
    source without the failed declarations: nothing it reports is a fact
    about the original, and the original's result stays its first error.
 
-   A later error that only says a blanked name is not in scope means its
-   declaration depends on a failed one: it is blanked in turn without a
-   diagnostic of its own, as an error the editor already shows explains it. Recovery stops at the error
+   Recovery removes as little as it can. A failed clause goes alone, so
+   the other clauses of its function are still checked; a failed signature
+   goes with its clauses; a declaration inside a module, a mutual block, a
+   datatype, a record, or a [where] block goes without its enclosing
+   declaration. What that leaves can fail in turn without a new cause: a
+   signature whose clauses are gone, clauses that no longer cover, or a
+   use of a removed name. Such an error is not reported: its function, or
+   the declaration using the name, is removed in turn. Recovery stops at the error
    budget, when the step budget of the further checks is spent, at an error
    outside a top-level declaration of the source or in another file, and
    when a check succeeds. *)
@@ -31,6 +35,8 @@ let default_max_errors = 16
 
 (* A top-level declaration's bytes: from its first token to the next
    declaration's, or to the end of the source. *)
+type shape = Signature | Clause | Other
+
 type extent = {
   first : int;
   stop : int;
@@ -38,6 +44,9 @@ type extent = {
   recoverable : bool;
       (* Not an import or an opening: without their names nothing after
          them could be told apart from noise. *)
+  shape : shape;
+  depth : int;  (** 0 for a top-level declaration, one more per block. *)
+  parent : int;  (** The enclosing declaration's [first], or -1. *)
 }
 
 let significant tokens token =
@@ -62,69 +71,112 @@ let declared tokens (declaration : Parse.declaration) =
       | Some _ | None -> [])
   | _ -> []
 
+(* The declarations of a block, in source order, that a declaration holds:
+   a module's body, a mutual, private, or other block, a datatype's
+   constructors, a record's body, and a clause's [where] block. *)
+let nested (declaration : Parse.declaration) =
+  match declaration.decl with
+  | Parse.Module { body; _ } | Parse.Block (_, body) -> body
+  | Parse.Data { constructors = Some body; _ }
+  | Parse.Record { body = Some body; _ } ->
+      body
+  | Parse.Clause { where_ = Some (Parse.Local_where body); _ }
+  | Parse.Clause { where_ = Some (Parse.Named_where { body; _ }); _ } ->
+      body
+  | _ -> []
+
+(* Every declaration of the source, nested ones included, each up to the
+   next declaration of its block or the end of the declaration holding it. *)
 let extents syntax =
   let tokens = Parse.tokens syntax in
-  let length = Source.length (Lex.source tokens) in
-  let declarations = Parse.declarations syntax in
-  let signed =
-    List.concat_map
-      (fun (declaration : Parse.declaration) ->
-        match declaration.decl with
-        | Parse.Signature _ -> declared tokens declaration
-        | _ -> [])
-      declarations
-  in
   let start (declaration : Parse.declaration) =
     (Lex.token tokens declaration.token).#start
   in
-  (* Clauses that follow a signature define its names, also when they are
-     written with an operator and start with an operand. [group] holds the
-     names of the signature that the preceding run of clauses follows. *)
-  let rec build group = function
-    | [] -> []
-    | (declaration : Parse.declaration) :: rest ->
-        let stop = match rest with next :: _ -> start next | [] -> length in
-        let own =
-          List.filter
-            (fun name -> List.mem name signed)
-            (declared tokens declaration)
-        in
-        let group =
+  let rec block ~depth ~parent ~limit declarations =
+    let signed =
+      List.concat_map
+        (fun (declaration : Parse.declaration) ->
           match declaration.decl with
-          | Parse.Signature _ -> own
-          | Parse.Clause _ | Parse.Pragma -> group
-          | _ -> []
-        in
-        let names =
-          match declaration.decl with
-          | Parse.Clause _ ->
-              own @ List.filter (fun name -> not (List.mem name own)) group
-          | _ -> own
-        in
-        let recoverable =
-          match declaration.decl with
-          | Parse.Import _ | Parse.Open _ -> false
-          | _ -> true
-        in
-        { first = start declaration; stop; names; recoverable }
-        :: build group rest
+          | Parse.Signature _ -> declared tokens declaration
+          | _ -> [])
+        declarations
+    in
+    (* Clauses that follow a signature define its names, also when they are
+       written with an operator and start with an operand. [group] holds
+       the names of the signature that the preceding run of clauses
+       follows. *)
+    let rec build group = function
+      | [] -> []
+      | (declaration : Parse.declaration) :: rest ->
+          let first = start declaration in
+          let stop = match rest with next :: _ -> start next | [] -> limit in
+          let own =
+            List.filter
+              (fun name -> List.mem name signed)
+              (declared tokens declaration)
+          in
+          let group =
+            match declaration.decl with
+            | Parse.Signature _ -> own
+            | Parse.Clause _ | Parse.Pragma -> group
+            | _ -> []
+          in
+          let names =
+            match declaration.decl with
+            | Parse.Clause _ ->
+                own @ List.filter (fun name -> not (List.mem name own)) group
+            | _ -> own
+          in
+          let recoverable =
+            match declaration.decl with
+            | Parse.Import _ | Parse.Open _ -> false
+            | _ -> true
+          in
+          let shape =
+            match declaration.decl with
+            | Parse.Signature _ -> Signature
+            | Parse.Clause _ -> Clause
+            | _ -> Other
+          in
+          { first; stop; names; recoverable; shape; depth; parent }
+          :: block ~depth:(depth + 1) ~parent:first ~limit:stop
+               (nested declaration)
+          @ build group rest
+    in
+    build [] declarations
   in
-  build [] declarations
+  block ~depth:0 ~parent:(-1)
+    ~limit:(Source.length (Lex.source tokens))
+    (Parse.declarations syntax)
 
-(* The declarations to blank for an error at [offset]: the one containing
-   it, and those declaring or defining one of its names. *)
-let failed extents offset =
-  match
-    List.find_opt
-      (fun extent -> extent.first <= offset && offset < extent.stop)
-      extents
-  with
+type scope = Alone | Group
+
+(* The declarations to blank for an error at [offset]: the innermost one
+   containing it, alone if it is a clause and [scope] allows, else with the
+   declarations of its block that declare or define one of its names. *)
+let failed ?(scope = Alone) extents offset =
+  let containing =
+    List.fold_left
+      (fun found extent ->
+        if extent.first <= offset && offset < extent.stop then
+          match found with
+          | Some deepest when deepest.depth >= extent.depth -> found
+          | _ -> Some extent
+        else found)
+      None extents
+  in
+  match containing with
   | None -> None
   | Some containing when not containing.recoverable -> None
+  | Some containing when scope = Alone && containing.shape = Clause ->
+      Some ([ containing ], containing.names)
   | Some containing ->
       let shares extent =
         extent == containing
-        || List.exists (fun name -> List.mem name containing.names) extent.names
+        || extent.parent = containing.parent
+           && List.exists
+                (fun name -> List.mem name containing.names)
+                extent.names
       in
       Some (List.filter shares extents, containing.names)
 
@@ -182,6 +234,17 @@ let depends names (error : Check.diagnostic) =
   in
   List.mem last names
 
+(* What blanking part of a function leaves: a signature whose clauses are
+   gone, or clauses that no longer cover. The whole function goes next. *)
+let consequences = [ "missing definition of "; "incomplete pattern matching" ]
+
+let consequence (error : Check.diagnostic) =
+  List.exists
+    (fun prefix ->
+      String.length error.message >= String.length prefix
+      && String.sub error.message 0 (String.length prefix) = prefix)
+    consequences
+
 let in_source (error : Check.diagnostic) =
   error.kind = Check.Typing && Option.is_none error.file
 
@@ -217,12 +280,14 @@ let check ?(max_errors = default_max_errors) ~max_steps ~path ~run syntax =
         | None -> limit
       in
       (* [budget] counts the steps the further checks may still take. *)
-      let rec recover (error : Check.diagnostic) navigations errors blanked
-          names budget =
-        if List.length errors >= max_errors || budget <= 0 then
+      (* [scope] says how much an error removes, and [runs] bounds the
+         further checks, including those that report nothing new. *)
+      let rec recover ~scope ~runs (error : Check.diagnostic) navigations errors
+          blanked names budget =
+        if List.length errors >= max_errors || budget <= 0 || runs <= 0 then
           finish errors navigations
         else
-          match failed extents error.start with
+          match failed ~scope extents error.start with
           | None -> finish errors navigations
           | Some (failing, failed_names) -> (
               let blanked = failing @ blanked in
@@ -255,13 +320,19 @@ let check ?(max_errors = default_max_errors) ~max_steps ~path ~run syntax =
                       let inside extent =
                         extent.first <= next.start && next.start < extent.stop
                       in
+                      let runs = runs - 1 in
                       if List.exists inside blanked then
                         finish errors navigations
                       else if depends names next then
-                        recover next navigations errors blanked names budget
+                        recover ~scope:Alone ~runs next navigations errors
+                          blanked names budget
+                      else if consequence next then
+                        recover ~scope:Group ~runs next navigations errors
+                          blanked names budget
                       else
-                        recover next navigations (next :: errors) blanked names
-                          budget
+                        recover ~scope:Alone ~runs next navigations
+                          (next :: errors) blanked names budget
                   | Ok _ | Error _ -> finish errors navigations))
       in
-      recover error [ !first ] [ error ] [] [] max_steps
+      recover ~scope:Alone ~runs:(4 * max_errors) error [ !first ] [ error ] []
+        [] max_steps

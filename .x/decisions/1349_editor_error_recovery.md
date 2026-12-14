@@ -4,9 +4,21 @@
 
 An editor check that fails continues past its error to report later errors
 and to resolve later names. `Recovery.check` runs the ordinary check. When
-it fails inside a top-level declaration of the checked source, it blanks that
-declaration and the other declarations of the names it declares, and checks
-the blanked source again, until a check succeeds or a budget runs out.
+it fails inside a declaration of the checked source, it blanks the failed
+declaration and checks the blanked source again, until a check succeeds or a
+budget runs out.
+
+- Recovery removes as little as it can. Declarations nested in a module, a
+  `mutual` or other block, a datatype, a record, or a `where` block are
+  removed on their own. A failed clause is removed alone, so the other
+  clauses of its function are still checked; a failed signature goes with
+  its clauses.
+- What the removal leaves can fail without a new cause: a signature whose
+  clauses are gone (`missing definition`), clauses that no longer cover
+  (`incomplete pattern matching`), or a use of a removed name. These errors
+  are not reported; the function, or the declaration using the name, is
+  removed in turn. A function is therefore never used with a clause missing:
+  either all of its clauses check without the removed one, or it is removed.
 
 - Blanking replaces every byte of the failed declarations except line breaks
   by a space. Positions, lines, and layout of everything else are those of
@@ -17,15 +29,11 @@ the blanked source again, until a check succeeds or a budget runs out.
 - The result stays the first check's: the module checks only if the original
   does. The first error is reported exactly as before; later errors follow,
   all sorted by position.
-- A later error that only says that a blanked name is not in scope means that
-  the declaration depends on a failed one. It is blanked in turn without a
-  diagnostic of its own. Such errors would only repeat the cause the editor
-  already shows.
 - Imports and openings are not blanked: an error there ends recovery, as do
   errors in other files, resource failures, and an error inside a blanked
   declaration.
-- At most 16 errors are reported, and the further checks together take at
-  most the editor's step budget.
+- At most 16 errors are reported, at most 64 further checks run, and they
+  take at most the editor's step budget together.
 - Only the editor path recovers: `Workspace.check`, the language server, and
   the playground worker. `ag2o check` and the batch and CLI paths run one
   check and stop at the first error, as before.
@@ -54,10 +62,12 @@ check obeys the same rules and bounds as any check. Recovering inside the
 elaborator could leave its metavariables, postponed constraints, and partly
 declared definitions in states no ordinary check reaches.
 
-Blanking whole top-level declarations is coarse. An error inside a `where`
-block, a nested module, or a `mutual` block blanks the whole top-level
-declaration containing it, and the names it declares become unavailable for
-the rest of the file.
+Removing a failed clause alone finds the errors of a function's other
+clauses only when they still cover without it, as with a catch-all clause:
+the checker decides coverage before it checks the clauses' bodies, so a
+function that no longer covers is removed whole. Keeping it available with
+its other clauses would need the checker to accept an incomplete function in
+recovery checks, as a function stuck at the missing cases; that is not done.
 
 ## Evidence
 
@@ -65,7 +75,10 @@ the rest of the file.
   checked once; later errors are reported after an early one, with the first
   error unchanged and names after it resolved; a use of a failed declaration
   is skipped while later errors are still found; errors in `where`, module,
-  and `mutual` blocks; the error budget; an import error ends recovery.
+  and `mutual` blocks; a function's other clauses checked past a failed one
+  under a catch-all; a module's, a `where` block's, and a function's other
+  declarations kept past an inner error; operator clauses grouped with
+  their signature; the error budget; an import error ends recovery.
 - `agda-oxide/lsp/navigate_test.ml` publishes every error and answers hovers
   past them; `highlight_test.ml` classifies names after an error.
 - `recovery.agda` proves that blanking keeps the length and the line breaks.
@@ -78,7 +91,7 @@ the rest of the file.
 
 ## Open questions
 
-- Recovery inside a declaration, such as checking the other clauses of a
-  function whose first clause fails, is not attempted.
+- Checking the other clauses of a function that no longer covers, which
+  needs a recovery mode in the coverage checker.
 - A dependent declaration is silent. A related-information link from the
   primary error to the declarations it disabled could explain them.

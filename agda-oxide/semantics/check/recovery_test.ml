@@ -21,6 +21,13 @@ let () =
     in
     count 0 1
   in
+  let show found =
+    String.concat "; "
+      (List.map (fun (line, text) -> string_of_int line ^ " " ^ text) found)
+  in
+  let same_messages ~expected actual =
+    if expected <> actual then fail (show actual)
+  in
   let messages (text, (outcome : Recovery.outcome)) =
     List.map
       (fun (error : Check.diagnostic) -> (line text error, error.message))
@@ -45,7 +52,7 @@ let () =
           equal_string ~expected:plain.message first.message;
           assert_eq ~expected:plain.start first.start
       | _ -> fail "both checks fail");
-      assert_eq
+      same_messages
         ~expected:[ (4, "Bool !=< Nat"); (8, "Nat !=< Bool") ]
         (messages recovered);
       let offset =
@@ -69,7 +76,7 @@ let () =
       in
       (* [d] uses the failed [a]: the error at [a] explains it, and [e]
          is still checked. *)
-      assert_eq
+      same_messages
         ~expected:[ (4, "Bool !=< Nat"); (8, "Nat !=< Bool") ]
         (messages recovered));
   it "should continue after errors in where, module, and mutual blocks"
@@ -114,7 +121,50 @@ let () =
             after : Nat\n\
             after = zero\n")
       in
-      assert_eq ~expected:[ (7, "Bool !=< Nat") ] (messages recovered));
+      same_messages ~expected:[ (7, "Bool !=< Nat") ] (messages recovered));
+  it "should check the other clauses of a function past a failed one" (fun () ->
+      let recovered =
+        recover
+          (prelude
+         ^ "pick : Nat → Nat\n\
+            pick zero = true\n\
+            pick n = false\n\
+            later : Bool\n\
+            later = zero\n")
+      in
+      same_messages
+        ~expected:
+          [ (4, "Bool !=< Nat"); (5, "Bool !=< Nat"); (7, "Nat !=< Bool") ]
+        (messages recovered));
+  it "should keep a block's other declarations past an inner error" (fun () ->
+      let recovered =
+        recover
+          (prelude
+         ^ "start : Nat\n\
+            start = zero\n\
+            module M where\n\
+           \  x : Nat\n\
+           \  x = true\n\
+           \  y : Bool\n\
+           \  y = zero\n\
+            f : Nat\n\
+            f = g\n\
+           \  where\n\
+           \    g : Nat\n\
+           \    g = false\n\
+            h : Nat → Nat\n\
+            h zero = zero\n\
+            h (suc n) = true\n")
+      in
+      same_messages
+        ~expected:
+          [
+            (7, "Bool !=< Nat");
+            (9, "Nat !=< Bool");
+            (14, "Bool !=< Nat");
+            (17, "Bool !=< Nat");
+          ]
+        (messages recovered));
   it "should stop at the error budget" (fun () ->
       let recovered =
         recover ~max_errors:2

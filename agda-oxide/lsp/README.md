@@ -35,7 +35,8 @@ the final-newline insertion. Empty selections return no edits. Invalid lines,
 reversed ranges, and positions splitting a surrogate pair are rejected.
 
 A failed check continues past its error for the editor: the server blanks
-the failed top-level declaration and checks again, reporting every error it
+the failed declaration, a single clause or a declaration inside a block
+when it can, and checks again, reporting every error it
 finds, sorted by position, with the first exactly as before, and resolving
 the names after it. A declaration that only fails because it uses a failed
 one is blanked without a diagnostic of its own. See
