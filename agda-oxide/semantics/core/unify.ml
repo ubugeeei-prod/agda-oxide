@@ -5387,7 +5387,16 @@ and narrow :
   then (
     let origin = st.origin in
     st.origin <- st.metas.(meta).Term.origin;
-    let restricted = Term.fresh_meta_born st st.metas.(meta).Term.birth in
+    let original = st.metas.(meta) in
+    let restricted = Term.fresh_meta_born st original.Term.birth in
+    (if original.default_level_arity >= 0 then
+       let rec retained count (arguments @ local) =
+         match arguments with
+         | [] -> count
+         | argument :: rest ->
+             retained (if keep argument then count + 1 else count) rest
+       in
+       Term.mark_default_level st restricted (retained 0 arguments));
     (* The new head still represents the same evidence obligation.
        Assignment must use only the arguments retained below. *)
     if st.metas.(meta).Term.irrelevant_goal then
@@ -6698,18 +6707,53 @@ let try_stuck_family ?(projection = fun _ -> None) st =
 let level_leq st level left right =
   convertible st level (Eval.level_maximum st left right) right
 
+(* An inequality [a ≤ ?b] can be solved without fixing [?b] to its smallest
+   value. The remaining part of its level can still be solved by an equality
+   or another lower bound. The assignment uses the existing scope check. *)
+let constrain_level_leq st level left right =
+  let maximum = Eval.level_maximum st left right in
+  if not (convertible st level maximum right) then
+    let constant, atoms = Eval.level_view st right in
+    let flexible, rigid =
+      List.partition (function Term.VFlex _, _ -> true | _ -> false) atoms
+    in
+    let slack =
+      match flexible with
+      | [ (Term.VFlex (meta, spine), 0) ]
+        when (not (Term.meta_frozen st meta || st.Term.metas.(meta).kept))
+             && List.for_all (function Term.EApp _ -> true | _ -> false) spine
+             && ((constant = 0 && rigid = [])
+                ||
+                let pending id = not (Term.meta_frozen st id) in
+                not
+                  (Eval.readback_has_meta st level pending left
+                  || Eval.readback_has_meta st level pending
+                       (Eval.level_make constant rigid))) ->
+          let arity = List.length spine in
+          trial ~commit:true st (fun () ->
+              let lower = st.Term.metas.(meta).birth in
+              let tail =
+                Term.fresh_meta_born ~default_level_arity:arity st lower
+              in
+              let bound =
+                Eval.level_maximum st left (Term.VFlex (tail, spine))
+              in
+              if not (assign st level meta spine bound) then raise Term.Mismatch)
+      | _ -> Different
+    in
+    if slack <> Fits then equate st level maximum right
+
 (* Upstream's [leqSort]. The strict universes are above the fibrant ones
    at the same level, and [IUniv] is below the strict universes only.
    [Prop ℓ ≤ Set ℓ] and [Propω ≤ Setω], but no Set is below [Propω]. *)
-let sort_leq st level left right =
+let compare_sorts levels left right =
   match (left, right) with
   | (Term.VUniverse left | Term.VProposition left), Term.VUniverse right ->
-      level_leq st level left right
-  | Term.VProposition left, Term.VProposition right ->
-      level_leq st level left right
+      levels left right
+  | Term.VProposition left, Term.VProposition right -> levels left right
   | ( (Term.VUniverse left | Term.VProposition left | Term.VStrict left),
       Term.VStrict right ) ->
-      level_leq st level left right
+      levels left right
   | (Term.VOmega left | Term.VProposition_omega left), Term.VOmega right
   | Term.VProposition_omega left, Term.VProposition_omega right ->
       left <= right
@@ -6729,6 +6773,55 @@ let sort_leq st level left right =
   (* [SizeUniv] is related to no other sort. *)
   | Term.VSize_universe, Term.VSize_universe -> true
   | _ -> false
+
+let sort_leq st level left right = compare_sorts (level_leq st level) left right
+
+let constrain_sort_leq st level left right =
+  if
+    not
+      (compare_sorts
+         (fun left right ->
+           constrain_level_leq st level left right;
+           true)
+         left right)
+  then raise Term.Mismatch
+
+(* An equation encoding a level inequality is [a ⊔ b = b]. A missing
+   level mentioned only on the maximum side has zero as a solution of
+   that bound. Other kinds of pending constraints can determine it. *)
+let level_can_default st id =
+  let upper_bound level lower upper =
+    let is_level = function Term.VLevel _ -> true | _ -> false in
+    (not (Eval.readback_has_meta st level (( = ) id) upper))
+    && is_level (Eval.force st lower)
+    && level_leq st level upper lower
+  in
+  (not
+     (Term.meta_frozen st id || Term.meta_solved st id
+    || st.Term.metas.(id).kept))
+  && List.for_all
+       (fun (constraint_ : Term.postponed) ->
+         Term.tick st;
+         let { Term.level; left; right; guarded; _ } = constraint_ in
+         let mentions = Eval.readback_has_meta st level (( = ) id) in
+         (not (mentions left || mentions right))
+         || (not guarded)
+            && (upper_bound level left right || upper_bound level right left))
+       st.postponed
+
+let default_level_arity st id = st.Term.metas.(id).default_level_arity
+
+let default_level st id arity =
+  ignore (install st id arity (Term.Def Term.level_zero))
+
+let is_level_equation st (equation : Term.postponed) =
+  let level value =
+    match Eval.force st value with
+    | Term.VLevel _ -> true
+    | Term.VFlex (id, _) -> default_level_arity st id >= 0
+    | _ -> false
+  in
+  (not equation.guarded) && (level equation.left || level equation.right)
 
 let[@zero_alloc strict] outer_level_atom level (value @ local) =
   match value with

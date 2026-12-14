@@ -1,3 +1,15 @@
 == features/ch30_cumulativity/ex03_lift_identity.agda
-exit 1
-features/ch30_cumulativity/ex03_lift_identity.agda:1:1: typing: unsupported: option --cumulativity
+exit 0
+agx-ir hir v2
+module ch30_cumulativity.ex03_lift_identity [bytes=345, own=1, checked=1]
+
+fn @ch30_cumulativity.ex03_lift_identity.lift : {a : ?0} → {b : ?1 %0} → (_ : Set[%1]) → Set[@_⊔_ %2 %1] {
+  bind
+  bind
+  bind
+  return %0
+}
+
+?0 [token=35, frozen=false, kept=false] = @Level
+
+?1 [token=37, frozen=false, kept=false] = λ (x) → ⟨@Level | []⟩

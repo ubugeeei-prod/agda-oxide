@@ -137,6 +137,7 @@
   agx-semantics.context
   agx-semantics.session
   agx-semantics.operators
+  agx-semantics.sizes
   agx-semantics.metas)
  (ocamlopt_flags
   (:standard -O3 -zero-alloc-check all -alert @unsafe_multidomain)))

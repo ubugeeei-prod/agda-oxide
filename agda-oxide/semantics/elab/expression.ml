@@ -3650,7 +3650,7 @@ and check_application_head e ctx tree token head arguments expected =
       let term, type_ =
         Heads.sort_application ~check:check_tree e ctx token universe arguments
       in
-      Session.unify e ctx token type_ expected;
+      Sizes.subtype e ctx token type_ expected;
       term
   | Heads.Head_synonym (synonym, reference) ->
       Synonym_terms.check_synonym ~apply:apply_arguments ~check:check_argument

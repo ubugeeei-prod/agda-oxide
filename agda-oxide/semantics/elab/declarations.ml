@@ -1338,9 +1338,18 @@ and mutual e ctx (inner : Parse.declaration list) =
           { declaration with decl = Parse.Block (Parse.Instance_block, inner) }
     | _ -> Some declaration
   in
-  let rest = List.filter_map header inner in
-  e.fixities <- fixities;
-  ignore (declarations_in_block e (Context.hide e.defined ctx) rest)
+  let check () =
+    let rest = List.filter_map header inner in
+    e.fixities <- fixities;
+    ignore (declarations_in_block e (Context.hide e.defined ctx) rest)
+  in
+  if Options.cumulativity e.options then (
+    let start = Core.meta_count e.core in
+    let outer = e.cumulative_mutual in
+    e.cumulative_mutual <- Some start;
+    Fun.protect ~finally:(fun () -> e.cumulative_mutual <- outer) check;
+    Metas.finish_declaration e start)
+  else check ()
 
 (* Check a module and pass its local context and exports to [finish] before
    leaving its scope. Exports are seen from a context of [outer] slots. *)

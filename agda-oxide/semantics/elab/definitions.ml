@@ -17,6 +17,13 @@ let function_of e name =
    before disclosing any tree, including generated local helpers. *)
 let end_group e =
   if e.Session.pending = [] && e.nesting = 0 && e.group <> [] then (
+    (match e.cumulative_mutual with
+    | None -> ()
+    | Some mark as mutual ->
+        e.cumulative_mutual <- None;
+        Fun.protect
+          ~finally:(fun () -> e.cumulative_mutual <- mutual)
+          (fun () -> Metas.finish_declaration e mark));
     let group = e.group in
     e.group <- [];
     let captures = e.termination_captures in

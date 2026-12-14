@@ -618,17 +618,21 @@ let data e ctx token name params signature constructors =
                         ignore error;
                         higher_inductive ()
                   in
-                  let term, constructor_sort =
-                    match signature () with
-                    | term, sort, 0 -> (term, sort)
-                    | term, _, _ -> (
-                        (* The added hidden arguments are constructor fields.
-                           Include their domains in the universe check. *)
-                        try (term, Kernel.core_sort e inner term)
-                        with Kernel.Ill_typed reason ->
-                          Session.fail e constructor_name
-                            ("the constructor type is not well-formed after \
-                              generalization: " ^ reason))
+                  let term, inferred_sort, generalized = signature () in
+                  let constructor_sort () =
+                    if generalized = 0 then inferred_sort
+                    else
+                      (* The added hidden arguments are constructor fields.
+                         Include their domains in the universe check. *)
+                      try Kernel.core_sort e inner term
+                      with Kernel.Ill_typed reason ->
+                        Session.fail e constructor_name
+                          ("the constructor type is not well-formed after \
+                            generalization: " ^ reason)
+                  in
+                  let cumulative = Options.cumulativity e.options in
+                  let early_sort =
+                    if cumulative then None else Some (constructor_sort ())
                   in
                   let value = Session.eval e inner term in
                   let rec peel level fields type_ =
@@ -643,12 +647,21 @@ let data e ctx token name params signature constructors =
                           (fun slot argument ->
                             if slot < info.parameters then
                               let parameter = Context.slot_value inner slot in
+                              let fixes_parameter () =
+                                if cumulative then
+                                  try
+                                    Core.equate e.core level argument parameter;
+                                    true
+                                  with Core.Mismatch -> false
+                                else
+                                  Core.try_equate e.core level argument
+                                    parameter
+                              in
                               if
                                 not
                                   (Core.convertible e.core level argument
                                      parameter
-                                  || Core.try_equate e.core level argument
-                                       parameter)
+                                  || fixes_parameter ())
                               then
                                 Session.fail e type_position
                                   "a constructor must target its datatype \
@@ -867,6 +880,13 @@ let data e ctx token name params signature constructors =
                      may still occur in the type of an inferred field. *)
                   let fields = peel inner.level 0 value in
                   Metas.finish_declaration e mark;
+                  (* A level in a generalized constructor can still look
+                     dependent until the target fixes its parameters. *)
+                  let constructor_sort =
+                    match early_sort with
+                    | Some sort -> sort
+                    | None -> constructor_sort ()
+                  in
                   check_constructor_sort ~defer:true type_.first
                     constructor_sort;
                   let spelling = Session.text e constructor_name in

@@ -1,3 +1,9 @@
 == features/ch47_two_level/ex13_cumulative_coercion.agda
-exit 1
-features/ch47_two_level/ex13_cumulative_coercion.agda:1:1: typing: unsupported: option --cumulativity
+exit 0
+agx-ir hir v2
+module ch47_two_level.ex13_cumulative_coercion [bytes=370, own=1, checked=1]
+
+fn @ch47_two_level.ex13_cumulative_coercion.c′ : (_ : Set[@lzero]) → SSet[@lzero] {
+  bind
+  return %0
+}

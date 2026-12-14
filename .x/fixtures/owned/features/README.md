@@ -45,7 +45,7 @@ unlisted wrong acceptance fails the parity gate, so it never appears here.
 | [`ch27_positivity_checking`](ch27_positivity_checking/README.md) — Positivity Checking | 31 | 13 | 18 | 8 | 17 | 6 |  |  |  |  |
 | [`ch28_universe_levels`](ch28_universe_levels/README.md) — Universe Levels | 23 | 11 | 12 | 8 | 10 | 5 |  |  |  |  |
 | [`ch29_sort_system`](ch29_sort_system/README.md) — Sort System | 15 | 9 | 6 | 9 | 6 |  |  |  |  |  |
-| [`ch30_cumulativity`](ch30_cumulativity/README.md) — Cumulativity | 9 | 5 | 4 | 1 | 2 | 6 |  |  |  |  |
+| [`ch30_cumulativity`](ch30_cumulativity/README.md) — Cumulativity | 9 | 5 | 4 | 5 | 4 |  |  |  |  |  |
 | [`ch31_prop`](ch31_prop/README.md) — Prop | 18 | 10 | 8 | 10 | 8 |  |  |  |  |  |
 | [`ch32_without_k`](ch32_without_k/README.md) — Without K | 19 | 12 | 7 | 12 | 7 |  |  |  |  |  |
 | [`ch33_safe_agda`](ch33_safe_agda/README.md) — Safe Agda | 29 | 4 | 25 | 4 | 25 |  |  |  |  |  |
@@ -62,11 +62,11 @@ unlisted wrong acceptance fails the parity gate, so it never appears here.
 | [`ch44_guarded`](ch44_guarded/README.md) — Guarded Type Theory | 10 | 5 | 5 |  |  | 10 |  |  |  |  |
 | [`ch45_cubical`](ch45_cubical/README.md) — Cubical | 53 | 24 | 29 | 24 | 29 |  |  |  |  |  |
 | [`ch46_cubical_compatible`](ch46_cubical_compatible/README.md) — Cubical compatible | 9 | 5 | 4 | 5 | 4 |  |  |  |  |  |
-| [`ch47_two_level`](ch47_two_level/README.md) — Two-Level Type Theory | 14 | 8 | 6 | 7 | 6 | 1 |  |  |  |  |
+| [`ch47_two_level`](ch47_two_level/README.md) — Two-Level Type Theory | 14 | 8 | 6 | 8 | 6 |  |  |  |  |  |
 | [`ch48_flat`](ch48_flat/README.md) — Flat Modality | 12 | 7 | 5 |  |  | 12 |  |  |  |  |
 | [`ch49_reflection`](ch49_reflection/README.md) — Reflection | 34 | 19 | 15 | 18 | 13 | 3 |  |  |  |  |
 | [`ch50_foreign_function_interface`](ch50_foreign_function_interface/README.md) — Foreign Function Interface | 16 | 14 | 2 | 14 | 2 |  |  |  |  |  |
-| **Total** | 1072 | 608 | 464 | 563 | 431 | 78 |  |  |  |  |
+| **Total** | 1072 | 608 | 464 | 568 | 433 | 71 |  |  |  |  |
 
 ## Wrongly accepted (known)
 

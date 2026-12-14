@@ -1,3 +1,319 @@
 == features/ch30_cumulativity/ex06_nary_cumulative.agda
-exit 1
-features/ch30_cumulativity/ex06_nary_cumulative.agda:1:1: typing: unsupported: option --cumulativity
+exit 0
+agx-ir hir v2
+module ch30_cumulativity.ex06_nary_cumulative [bytes=1069, own=7, checked=20]
+
+data @Agda.Builtin.Bool.Bool : Set[@lzero] [params=0, indices=0, eta=false, defined=true] {
+  constructors [#Agda.Builtin.Bool.false, #Agda.Builtin.Bool.true]
+}
+
+ctor #Agda.Builtin.Bool.false : @Agda.Builtin.Bool.Bool [data=@Agda.Builtin.Bool.Bool, ordinal=0, params=0, fields=0]
+
+ctor #Agda.Builtin.Bool.true : @Agda.Builtin.Bool.Bool [data=@Agda.Builtin.Bool.Bool, ordinal=1, params=0, fields=0]
+
+data @Agda.Builtin.Nat.Nat : Set[@lzero] [params=0, indices=0, eta=false, defined=true] {
+  constructors [#Agda.Builtin.Nat.zero, #Agda.Builtin.Nat.suc]
+}
+
+ctor #Agda.Builtin.Nat.zero : @Agda.Builtin.Nat.Nat [data=@Agda.Builtin.Nat.Nat, ordinal=0, params=0, fields=0]
+
+ctor #Agda.Builtin.Nat.suc : (n : @Agda.Builtin.Nat.Nat) → @Agda.Builtin.Nat.Nat [data=@Agda.Builtin.Nat.Nat, ordinal=1, params=0, fields=1]
+
+fn @"Agda.Builtin.Nat._+_" : (_ : @Agda.Builtin.Nat.Nat) → (_ : @Agda.Builtin.Nat.Nat) → @Agda.Builtin.Nat.Nat [builtin=nat-plus] {
+  bind
+  split $0 : @Agda.Builtin.Nat.Nat {
+    | #Agda.Builtin.Nat.zero [ordinal=0, fields=0] → {
+      bind
+      return %0
+    }
+    | #Agda.Builtin.Nat.suc [ordinal=1, fields=1] → {
+      bind = %0
+      bind
+      return #Agda.Builtin.Nat.suc (@"Agda.Builtin.Nat._+_" %1 %0)
+    }
+  }
+}
+
+fn @Agda.Builtin.Nat._-_ : (_ : @Agda.Builtin.Nat.Nat) → (_ : @Agda.Builtin.Nat.Nat) → @Agda.Builtin.Nat.Nat [builtin=nat-minus] {
+  bind
+  bind
+  split $1 : @Agda.Builtin.Nat.Nat {
+    | #Agda.Builtin.Nat.zero [ordinal=0, fields=0] → {
+      return %1
+    }
+    | #Agda.Builtin.Nat.suc [ordinal=1, fields=1] → {
+      bind = %0
+      split $0 : @Agda.Builtin.Nat.Nat {
+        | #Agda.Builtin.Nat.zero [ordinal=0, fields=0] → {
+          return #Agda.Builtin.Nat.zero
+        }
+        | #Agda.Builtin.Nat.suc [ordinal=1, fields=1] → {
+          bind = %0
+          return @Agda.Builtin.Nat._-_ %0 %2
+        }
+      }
+    }
+  }
+}
+
+fn @"Agda.Builtin.Nat._*_" : (_ : @Agda.Builtin.Nat.Nat) → (_ : @Agda.Builtin.Nat.Nat) → @Agda.Builtin.Nat.Nat [builtin=nat-times] {
+  bind
+  split $0 : @Agda.Builtin.Nat.Nat {
+    | #Agda.Builtin.Nat.zero [ordinal=0, fields=0] → {
+      bind
+      return #Agda.Builtin.Nat.zero
+    }
+    | #Agda.Builtin.Nat.suc [ordinal=1, fields=1] → {
+      bind = %0
+      bind
+      return @"Agda.Builtin.Nat._+_" %0 (@"Agda.Builtin.Nat._*_" %1 %0)
+    }
+  }
+}
+
+fn @"Agda.Builtin.Nat._==_" : (_ : @Agda.Builtin.Nat.Nat) → (_ : @Agda.Builtin.Nat.Nat) → @Agda.Builtin.Bool.Bool [builtin=nat-equal] {
+  bind
+  split $0 : @Agda.Builtin.Nat.Nat {
+    | #Agda.Builtin.Nat.zero [ordinal=0, fields=0] → {
+      bind
+      split $1 : @Agda.Builtin.Nat.Nat {
+        | #Agda.Builtin.Nat.zero [ordinal=0, fields=0] → {
+          return #Agda.Builtin.Bool.true
+        }
+        | #Agda.Builtin.Nat.suc [ordinal=1, fields=1] → {
+          bind = %0
+          return #Agda.Builtin.Bool.false
+        }
+      }
+    }
+    | #Agda.Builtin.Nat.suc [ordinal=1, fields=1] → {
+      bind = %0
+      bind
+      split $3 : @Agda.Builtin.Nat.Nat {
+        | #Agda.Builtin.Nat.zero [ordinal=0, fields=0] → {
+          return #Agda.Builtin.Bool.false
+        }
+        | #Agda.Builtin.Nat.suc [ordinal=1, fields=1] → {
+          bind = %0
+          return @"Agda.Builtin.Nat._==_" %3 %0
+        }
+      }
+    }
+  }
+}
+
+fn @"Agda.Builtin.Nat._<_" : (_ : @Agda.Builtin.Nat.Nat) → (_ : @Agda.Builtin.Nat.Nat) → @Agda.Builtin.Bool.Bool [builtin=nat-less] {
+  bind
+  bind
+  split $1 : @Agda.Builtin.Nat.Nat {
+    | #Agda.Builtin.Nat.zero [ordinal=0, fields=0] → {
+      return #Agda.Builtin.Bool.false
+    }
+    | #Agda.Builtin.Nat.suc [ordinal=1, fields=1] → {
+      bind = %0
+      split $0 : @Agda.Builtin.Nat.Nat {
+        | #Agda.Builtin.Nat.zero [ordinal=0, fields=0] → {
+          return #Agda.Builtin.Bool.true
+        }
+        | #Agda.Builtin.Nat.suc [ordinal=1, fields=1] → {
+          bind = %0
+          return @"Agda.Builtin.Nat._<_" %0 %2
+        }
+      }
+    }
+  }
+}
+
+fn @Agda.Builtin.Nat.div-helper : (k : @Agda.Builtin.Nat.Nat) → (m : @Agda.Builtin.Nat.Nat) → (n : @Agda.Builtin.Nat.Nat) → (j : @Agda.Builtin.Nat.Nat) → @Agda.Builtin.Nat.Nat [builtin=nat-div-helper] {
+  bind
+  bind
+  bind
+  split $2 : @Agda.Builtin.Nat.Nat {
+    | #Agda.Builtin.Nat.zero [ordinal=0, fields=0] → {
+      bind
+      return %3
+    }
+    | #Agda.Builtin.Nat.suc [ordinal=1, fields=1] → {
+      bind = %0
+      bind
+      split $5 : @Agda.Builtin.Nat.Nat {
+        | #Agda.Builtin.Nat.zero [ordinal=0, fields=0] → {
+          return @Agda.Builtin.Nat.div-helper (#Agda.Builtin.Nat.suc %5) %4 %1 %4
+        }
+        | #Agda.Builtin.Nat.suc [ordinal=1, fields=1] → {
+          bind = %0
+          return @Agda.Builtin.Nat.div-helper %7 %6 %3 %0
+        }
+      }
+    }
+  }
+}
+
+fn @Agda.Builtin.Nat.mod-helper : (k : @Agda.Builtin.Nat.Nat) → (m : @Agda.Builtin.Nat.Nat) → (n : @Agda.Builtin.Nat.Nat) → (j : @Agda.Builtin.Nat.Nat) → @Agda.Builtin.Nat.Nat [builtin=nat-mod-helper] {
+  bind
+  bind
+  bind
+  split $2 : @Agda.Builtin.Nat.Nat {
+    | #Agda.Builtin.Nat.zero [ordinal=0, fields=0] → {
+      bind
+      return %3
+    }
+    | #Agda.Builtin.Nat.suc [ordinal=1, fields=1] → {
+      bind = %0
+      bind
+      split $5 : @Agda.Builtin.Nat.Nat {
+        | #Agda.Builtin.Nat.zero [ordinal=0, fields=0] → {
+          return @Agda.Builtin.Nat.mod-helper 0 %4 %1 %4
+        }
+        | #Agda.Builtin.Nat.suc [ordinal=1, fields=1] → {
+          bind = %0
+          return @Agda.Builtin.Nat.mod-helper (#Agda.Builtin.Nat.suc %7) %6 %3 %0
+        }
+      }
+    }
+  }
+}
+
+data @ch30_cumulativity.ex06_nary_cumulative.Vec : {ℓ : @Level} → (A : Set[%0]) → (_ : @Agda.Builtin.Nat.Nat) → Set[%2] [params=2, indices=1, eta=false, defined=true] {
+  constructors [#"ch30_cumulativity.ex06_nary_cumulative.[]", #ch30_cumulativity.ex06_nary_cumulative._∷_]
+  positive [true, true]
+}
+
+ctor #"ch30_cumulativity.ex06_nary_cumulative.[]" : {ℓ : @Level} → {A : Set[%0]} → @ch30_cumulativity.ex06_nary_cumulative.Vec %1 %0 0 [data=@ch30_cumulativity.ex06_nary_cumulative.Vec, ordinal=0, params=2, fields=0]
+
+ctor #ch30_cumulativity.ex06_nary_cumulative._∷_ : {ℓ : @Level} → {A : Set[%0]} → {n : @Agda.Builtin.Nat.Nat} → (_ : %1) → (_ : @ch30_cumulativity.ex06_nary_cumulative.Vec %3 %2 %1) → @ch30_cumulativity.ex06_nary_cumulative.Vec %4 %3 (#Agda.Builtin.Nat.suc %2) [data=@ch30_cumulativity.ex06_nary_cumulative.Vec, ordinal=1, params=2, fields=3]
+
+fn @ch30_cumulativity.ex06_nary_cumulative.N-ary : {ℓ₁ : @Level} → {ℓ₂ : @Level} → (_ : @Agda.Builtin.Nat.Nat) → (_ : Set[%2]) → (_ : Set[%2]) → Set[@_⊔_ %4 %3] {
+  bind
+  bind
+  bind
+  split $2 : @Agda.Builtin.Nat.Nat {
+    | #Agda.Builtin.Nat.zero [ordinal=0, fields=0] → {
+      bind
+      bind
+      return %0
+    }
+    | #Agda.Builtin.Nat.suc [ordinal=1, fields=1] → {
+      bind = %0
+      bind
+      bind
+      return (_ : %1) → @ch30_cumulativity.ex06_nary_cumulative.N-ary (?0 %7 %6 %4 %2 %1) (?1 %7 %6 %4 %2 %1) %3 %2 %1
+    }
+  }
+}
+
+fn @ch30_cumulativity.ex06_nary_cumulative.curryⁿ : {A.ℓ : @Level} → {A : Set[%0]} → {n : @Agda.Builtin.Nat.Nat} → {B.ℓ : @Level} → {B : Set[%0]} → (_ : (_ : @ch30_cumulativity.ex06_nary_cumulative.Vec (@_⊔_ %4 (?2 %4 %3 %2 %1 %0)) %3 %2) → %1) → @ch30_cumulativity.ex06_nary_cumulative.N-ary (@_⊔_ %5 (?3 %5 %4 %3 %2 %1)) (@_⊔_ %2 (?4 %5 %4 %3 %2 %1)) %3 %4 %1 {
+  bind
+  bind
+  bind
+  split $2 : @Agda.Builtin.Nat.Nat {
+    | #Agda.Builtin.Nat.zero [ordinal=0, fields=0] → {
+      bind
+      bind
+      bind
+      return %0 #"ch30_cumulativity.ex06_nary_cumulative.[]"
+    }
+    | #Agda.Builtin.Nat.suc [ordinal=1, fields=1] → {
+      bind = %0
+      bind
+      bind
+      bind
+      return λ (x) → @ch30_cumulativity.ex06_nary_cumulative.curryⁿ (?5 %8 %7 %5 %3 %2 %1 %0) (?6 %8 %7 %5 %3 %2 %1 %0) (?7 %8 %7 %5 %3 %2 %1 %0) (?8 %8 %7 %5 %3 %2 %1 %0) (?9 %8 %7 %5 %3 %2 %1 %0) (λ (xs) → %2 (#ch30_cumulativity.ex06_nary_cumulative._∷_ (?10 %9 %8 %6 %4 %3 %2 %1 %0) %1 %0))
+    }
+  }
+}
+
+fn @"ch30_cumulativity.ex06_nary_cumulative._$ⁿ_" : {n : @Agda.Builtin.Nat.Nat} → {A.ℓ : @Level} → {A : Set[%0]} → {B.ℓ : @Level} → {B : Set[%0]} → (_ : @ch30_cumulativity.ex06_nary_cumulative.N-ary (@_⊔_ %3 (?11 %4 %3 %2 %1 %0)) (@_⊔_ %1 (?12 %4 %3 %2 %1 %0)) %4 %2 %0) → (_ : @ch30_cumulativity.ex06_nary_cumulative.Vec (@_⊔_ %4 (?13 %5 %4 %3 %2 %1)) %3 %5) → %2 {
+  bind
+  bind
+  bind
+  bind
+  bind
+  bind
+  bind
+  split $6 : @ch30_cumulativity.ex06_nary_cumulative.Vec {
+    | #"ch30_cumulativity.ex06_nary_cumulative.[]" [ordinal=0, fields=0] → {
+      return %1
+    }
+    | #ch30_cumulativity.ex06_nary_cumulative._∷_ [ordinal=1, fields=3] → {
+      bind = %2
+      bind = %2
+      bind = %2
+      return @"ch30_cumulativity.ex06_nary_cumulative._$ⁿ_" (?14 %11 %10 %9 %8 %7 %5 %4 %3) (?15 %11 %10 %9 %8 %7 %5 %4 %3) (?16 %11 %10 %9 %8 %7 %5 %4 %3) (?17 %11 %10 %9 %8 %7 %5 %4 %3) (?18 %11 %10 %9 %8 %7 %5 %4 %3) (%7 %1) %0
+    }
+  }
+}
+
+fn @ch30_cumulativity.ex06_nary_cumulative.∀ⁿ : {ℓ₁ : @Level} → {ℓ₂ : @Level} → {A : Set[%1]} → (n : @Agda.Builtin.Nat.Nat) → (_ : @ch30_cumulativity.ex06_nary_cumulative.N-ary (@_⊔_ %3 (?19 %1 %0 %3 %2)) (@_⊔_ (@lsuc %2) (?20 %1 %0 %3 %2)) %0 %1 Set[%2]) → Set[@_⊔_ %4 %3] {
+  bind
+  bind
+  bind
+  bind
+  split $3 : @Agda.Builtin.Nat.Nat {
+    | #Agda.Builtin.Nat.zero [ordinal=0, fields=0] → {
+      bind
+      return %0
+    }
+    | #Agda.Builtin.Nat.suc [ordinal=1, fields=1] → {
+      bind = %0
+      bind
+      return (x : ?21 %6 %5 %4 %2 %0) → @ch30_cumulativity.ex06_nary_cumulative.∀ⁿ (?22 %7 %6 %5 %3 %1 %0) (?23 %7 %6 %5 %3 %1 %0) (?24 %7 %6 %5 %3 %1 %0) %2 (%1 %0)
+    }
+  }
+}
+
+?0 [token=199, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → λ (x) → @_⊔_ %4 (?25 %4 %3 %2 %1 %0) | []⟩
+
+?1 [token=199, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → λ (x) → @_⊔_ %3 (?26 %4 %3 %2 %1 %0) | []⟩
+
+?2 [token=215, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → λ (x) → @lzero | []⟩
+
+?3 [token=230, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → λ (x) → @lzero | []⟩
+
+?4 [token=232, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → λ (x) → @lzero | []⟩
+
+?5 [token=274, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → λ (x) → λ (x) → λ (x) → %6 | []⟩
+
+?6 [token=274, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → λ (x) → λ (x) → λ (x) → %5 | []⟩
+
+?7 [token=274, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → λ (x) → λ (x) → λ (x) → %4 | []⟩
+
+?8 [token=274, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → λ (x) → λ (x) → λ (x) → %3 | []⟩
+
+?9 [token=274, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → λ (x) → λ (x) → λ (x) → %2 | []⟩
+
+?10 [token=285, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → λ (x) → λ (x) → λ (x) → λ (x) → ?7 %7 %6 %5 %4 %3 %2 %1 | []⟩
+
+?11 [token=301, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → λ (x) → @lzero | []⟩
+
+?12 [token=303, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → λ (x) → @lzero | []⟩
+
+?13 [token=310, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → λ (x) → @lzero | []⟩
+
+?14 [token=343, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → λ (x) → λ (x) → λ (x) → λ (x) → %2 | []⟩
+
+?15 [token=343, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → λ (x) → λ (x) → λ (x) → λ (x) → %7 | []⟩
+
+?16 [token=343, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → λ (x) → λ (x) → λ (x) → λ (x) → %6 | []⟩
+
+?17 [token=343, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → λ (x) → λ (x) → λ (x) → λ (x) → @_⊔_ %5 (?27 %7 %6 %5 %4 %3 %2 %1 %0) | []⟩
+
+?18 [token=343, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → λ (x) → λ (x) → λ (x) → λ (x) → %4 | []⟩
+
+?19 [token=376, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → @lzero | []⟩
+
+?20 [token=379, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → @lzero | []⟩
+
+?21 [token=420, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → λ (x) → %2 | []⟩
+
+?22 [token=424, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → λ (x) → λ (x) → %5 | []⟩
+
+?23 [token=424, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → λ (x) → λ (x) → %4 | []⟩
+
+?24 [token=424, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → λ (x) → λ (x) → %3 | []⟩
+
+?25 [token=203, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → λ (x) → @lzero | []⟩
+
+?26 [token=205, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → λ (x) → @lzero | []⟩
+
+?27 [token=343, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → λ (x) → λ (x) → λ (x) → λ (x) → @lzero | []⟩

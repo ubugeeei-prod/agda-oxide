@@ -334,6 +334,7 @@ let () =
           ("projection-like", true);
           ("rewriting", false);
           ("two-level", false);
+          ("cumulativity", false);
         ]
       and refused =
         [
@@ -344,7 +345,6 @@ let () =
           ("termination-check", true);
           ("type-in-type", false);
           ("omega-in-omega", false);
-          ("cumulativity", false);
           ("cohesion", false);
           ("polarity", false);
           ("injective-type-constructors", false);

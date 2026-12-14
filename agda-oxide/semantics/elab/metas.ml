@@ -1,9 +1,16 @@
 (* In monomorphic modules an inferred universe level cannot depend on any
    local variable. Ordinary term metavariables keep their scope. *)
 let fresh_universe_level e ctx =
-  if Options.universe_polymorphism e.Session.options then
-    Session.eval e ctx (Session.fresh_meta e ctx)
-  else Core.VFlex (Core.fresh_meta e.core, [])
+  let level =
+    if Options.universe_polymorphism e.Session.options then
+      Session.eval e ctx (Session.fresh_meta e ctx)
+    else Core.VFlex (Core.fresh_meta e.core, [])
+  in
+  (match level with
+  | Core.VFlex (id, arguments) when Options.cumulativity e.options ->
+      Core.mark_default_level e.core id (List.length arguments)
+  | _ -> ());
+  level
 
 (* A metavariable inserted for an argument of a known type. Once it is solved,
    the type of its solution must agree with that type; this is what determines
@@ -37,8 +44,14 @@ let fresh_argument e ctx =
 
 let typed_meta ?unused_domain_sort e ctx token type_ =
   let term = fresh_argument e ctx in
-  expect_meta_type ?unused_domain_sort e ctx token (Session.eval e ctx term)
-    type_;
+  let meta = Session.eval e ctx term in
+  (if Options.cumulativity e.options then
+     match (meta, Core.force e.core type_) with
+     | Core.VFlex (id, spine), Core.VDef (level, [])
+       when level = Core.level_type ->
+         Core.mark_default_level e.core id (List.length spine)
+     | _ -> ());
+  expect_meta_type ?unused_domain_sort e ctx token meta type_;
   term
 
 let needs_erasure_check obligation =
@@ -374,7 +387,9 @@ let rec conform ?(unused_domain_sort = false) e ctx token solution expected =
               Session.unify e ctx token level Core.zero_level
           | _ ->
               if not (Sizes.size_sort e ctx inferred expected) then
-                Session.unify e ctx token inferred expected);
+                if Options.cumulativity e.options then
+                  Sizes.subtype e ctx token inferred expected
+                else Session.unify e ctx token inferred expected);
           true
       | None -> false)
 
@@ -813,6 +828,11 @@ let unsolved e first limit =
       not
         (Core.meta_solved e.Session.core meta
         || Core.meta_frozen e.core meta
+        || (match e.cumulative_mutual with
+           | Some start ->
+               Core.meta_birth e.core meta >= start
+               && Core.default_level_arity e.core meta >= 0
+           | None -> false)
         || (e.nesting > 0 && Core.meta_birth e.core meta < first))
     then unsolved_argument e (Core.meta_origin e.core meta)
   done
@@ -938,6 +958,45 @@ let settle_pending ~defer e =
   in
   settle_and_retry ()
 
+(* Cumulativity leaves the universe of an implicit argument underconstrained.
+   Default only level metas whose remaining constraints permit zero. A level
+   that still occurs in the type of an open term meta must wait for that
+   term, which can supply a higher lower bound. *)
+let default_levels e first due =
+  let core = e.Session.core in
+  let can_default id =
+    due (Core.meta_birth core id)
+    && Core.level_can_default core id
+    && not
+         (List.exists
+            (fun obligation ->
+              Core.tick core;
+              match Core.force core obligation.Session.obligation_meta with
+              | Core.VFlex _ ->
+                  Core.readback_has_meta core obligation.obligation_ctx.level
+                    (( = ) id) obligation.obligation_type
+              | _ -> false)
+            e.obligations)
+  in
+  for id = first to Core.meta_count core - 1 do
+    Core.tick core;
+    let arity = Core.default_level_arity core id in
+    if arity >= 0 && can_default id then Core.default_level core id arity
+  done;
+  List.iter
+    (fun obligation ->
+      match
+        ( Core.force core obligation.Session.obligation_type,
+          Core.force core obligation.obligation_meta )
+      with
+      | Core.VDef (level, []), Core.VFlex (id, spine)
+        when level = Core.level_type && can_default id
+             && List.for_all (function Core.EApp _ -> true | _ -> false) spine
+        ->
+          Core.default_level core id (List.length spine)
+      | _ -> ())
+    e.obligations
+
 (* Finish a declaration: settle type obligations, retry postponed equations,
    and require every metavariable created since [mark] to be solved. With
    [defer], unsolved ones are left for the definition that follows a
@@ -945,6 +1004,25 @@ let settle_pending ~defer e =
 let finish_declaration ?wait_for ?(defer = false) ?(also = []) e mark =
   let settle_and_retry () = settle_pending ~defer e in
   settle_and_retry ();
+  (if
+     Options.cumulativity e.Session.options
+     && Option.is_none e.cumulative_mutual
+   then
+     let first =
+       List.fold_left (fun first (other, _) -> min first other) mark also
+     in
+     let due meta =
+       meta >= mark
+       || List.exists (fun (first, limit) -> meta >= first && meta < limit) also
+     in
+     let rec default () =
+       let solved = Core.solved_count e.core in
+       default_levels e first due;
+       if Core.solved_count e.core <> solved then (
+         settle_and_retry ();
+         default ())
+     in
+     default ());
   if not defer then (
     (* Size metavariables are solved once the declaration is checked;
        outside a local block, those left unconstrained become ∞. *)
@@ -1019,7 +1097,9 @@ let finish_declaration ?wait_for ?(defer = false) ?(also = []) e mark =
           in
           let waits (eq : Core.postponed) =
             Core.tick e.core;
-            (not eq.Core.guarded) && (blocked eq.left || blocked eq.right)
+            ((not eq.Core.guarded) && (blocked eq.left || blocked eq.right))
+            || Option.is_some e.cumulative_mutual
+               && Core.is_level_equation e.core eq
           in
           if not (List.for_all waits pending) then
             Session.fail e equation.Core.origin "unsolved constraint"

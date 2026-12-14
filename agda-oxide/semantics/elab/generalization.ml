@@ -321,6 +321,9 @@ let rescope e (ctx : Session.ctx) ~mark generalized term =
             let origin = Core.origin core in
             Core.set_origin core (Core.meta_origin core meta);
             let wider = Core.fresh_meta core in
+            if Core.default_level_arity core meta >= 0 then
+              Core.mark_default_level core wider
+                (List.length arguments + List.length spine);
             Core.set_origin core origin;
             let saved = Core.depth core in
             try

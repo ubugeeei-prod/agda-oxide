@@ -3,6 +3,48 @@ let accepts, rejects = Source_cases.(accepts, rejects)
 
 let () =
   describe "metas" @@ fun it ->
+  it "should join universe lower bounds and allow a later larger level"
+    (fun () ->
+      let options = "{-# OPTIONS --cumulativity #-}\n" in
+      let source =
+        {|open import Agda.Primitive
+data At (ℓ : Level) : Set where
+  at : At ℓ
+
+choose : ∀ {ℓ} → Set ℓ → Set ℓ → At ℓ
+choose A B = at
+
+joined = λ {a b} (A : Set a) (B : Set b) → choose A B
+
+witness : ∀ {a b} (A : Set a) (B : Set b) → At (a ⊔ b)
+witness A B = joined A B
+
+higher : At (lsuc (lsuc (lsuc lzero)))
+higher = choose Set Set₁
+|}
+      in
+      accepts ~bare:true ~options source;
+      rejects ~bare:true ~options
+        (source ^ "tooSmall : At (lsuc lzero)\ntooSmall = choose Set Set₁\n")
+        "!=<");
+  it "should wait for the mutual block before defaulting a level" (fun () ->
+      accepts ~bare:true ~options:"{-# OPTIONS --cumulativity #-}\n"
+        {|open import Agda.Primitive
+
+module _ (a : Level) where
+  mutual
+    L : Level
+    L = _
+
+    widen : Set L → Set a
+    widen A = A
+
+    close : Set₁
+    close = Set
+      where
+      narrow : Set a → Set L
+      narrow A = A
+|});
   it
     "should compare repeated universe applications after inferring both indices"
     (fun () ->

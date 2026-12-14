@@ -240,6 +240,7 @@ let rec value options flag =
 
 let safe options = value options Safe
 let two_level options = value options Two_level
+let cumulativity options = value options Cumulativity
 
 let cubical options =
   match options.cubical with
@@ -657,7 +658,7 @@ let honoured = function
   | Print_pattern_synonyms | Caching | Main | Qualified_instances
   | Backtracking_instance_search | Prop | Erasure | Erased_matches
   | Projection_like | Rewriting | Two_level | Irrelevant_projections
-  | Infer_absurd_clauses ->
+  | Infer_absurd_clauses | Cumulativity ->
       true
   | Require_unique_meta_solutions ->
       (* In Agda 2.8.0, Conversion.compareAs consults this setting only for

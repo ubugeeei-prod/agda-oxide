@@ -134,9 +134,12 @@ and core_check e ctx term expected =
       let head, arguments = Core.spine_view [] term in
       let agree inferred =
         try
-          Core.equate_types e.core
-            ~variable_type:(stack_ fun slot -> Context.slot_type ctx slot)
-            ctx.level inferred expected
+          if Options.cumulativity e.options then
+            Sizes.leq_type e ctx (Core.origin e.core) inferred expected
+          else
+            Core.equate_types e.core
+              ~variable_type:(stack_ fun slot -> Context.slot_type ctx slot)
+              ctx.level inferred expected
         with Core.Mismatch ->
           raise
             (Ill_typed

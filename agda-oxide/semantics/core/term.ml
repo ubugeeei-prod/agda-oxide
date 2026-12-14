@@ -692,6 +692,9 @@ type meta = {
   (* An underscore checked in an irrelevant position can use evidence from
      the other side of a conversion. *)
   mutable irrelevant_goal : bool;
+  (* A level that can default to zero if nothing requires a larger value.
+     Its arity gives the number of variables over which zero is closed. *)
+  mutable default_level_arity : int;
 }
 
 (* The left-hand side of a rewrite rule, Agda's non-linear patterns
@@ -975,6 +978,7 @@ let dummy_meta () =
     frozen = false;
     kept = false;
     irrelevant_goal = false;
+    default_level_arity = -1;
   }
 
 let zero_level = VLevel (0, [])
@@ -1150,10 +1154,8 @@ let fork st ~fuel =
   done;
   let metas = Array.copy st.metas in
   for id = 0 to st.meta_count - 1 do
-    let { solution; origin; birth; frozen; kept; irrelevant_goal } =
-      metas.(id)
-    in
-    metas.(id) <- { solution; origin; birth; frozen; kept; irrelevant_goal }
+    let meta = metas.(id) in
+    metas.(id) <- { meta with solution = meta.solution }
   done;
   {
     evaluation = fresh_evaluation_cache st.evaluation;
@@ -1312,7 +1314,7 @@ let enter st =
   if st.depth >= st.max_depth then raise (Resource_exhausted Depth);
   st.depth <- st.depth + 1
 
-let fresh_meta_born st birth =
+let fresh_meta_born ?(default_level_arity = -1) st birth =
   if st.meta_count = st.max_metas then raise (Resource_exhausted Metas);
   if st.meta_count = Array.length st.metas then (
     let capacity = max 64 (2 * Array.length st.metas) in
@@ -1328,6 +1330,7 @@ let fresh_meta_born st birth =
       frozen = false;
       kept = false;
       irrelevant_goal = false;
+      default_level_arity;
     };
   st.meta_count <- id + 1;
   id
@@ -1346,6 +1349,7 @@ let adopt_metas st ~first meta =
 
 let meta_solved st id = st.metas.(id).solution <> None
 let meta_frozen st id = st.metas.(id).frozen
+let mark_default_level st id arity = st.metas.(id).default_level_arity <- arity
 let freeze_meta st id = st.metas.(id).frozen <- true
 let keep_meta st id = st.metas.(id).kept <- true
 let mark_irrelevant_goal st id = st.metas.(id).irrelevant_goal <- true

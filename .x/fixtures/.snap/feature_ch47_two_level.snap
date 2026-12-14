@@ -10,5 +10,5 @@ ex09_mixed_function_type	accept	accepted
 ex10_mixed_function_as_set	reject	rejected	ch47_two_level/ex10_mixed_function_as_set.agda:10:13: typing: SSet !=< Set
 ex11_outer_member_of_inner_type	reject	rejected	ch47_two_level/ex11_outer_member_of_inner_type.agda:11:1: typing: a field does not fit in the universe of its record
 ex12_sset_needs_two_level	reject	rejected	ch47_two_level/ex12_sset_needs_two_level.agda:10:14: typing: Universe SSet is disabled (use option --two-level to enable SSet)
-ex13_cumulative_coercion	accept	unsupported	ch47_two_level/ex13_cumulative_coercion.agda:1:1: typing: unsupported: option --cumulativity
+ex13_cumulative_coercion	accept	accepted
 ex14_strict_uip_under_cubical	accept	accepted

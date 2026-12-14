@@ -526,6 +526,7 @@ let rec check_source session ~load ~solve ~observe ~navigation ~root ~library
       Session.pending = [];
       Session.active_copatterns = [];
       Session.group = [];
+      cumulative_mutual = None;
       termination_captures = [];
       where_prefix = 0;
       Session.coinductive_faces = [];

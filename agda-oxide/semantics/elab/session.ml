@@ -698,6 +698,8 @@ type state = {
   (* During a record telescope, a field's notation belongs to its slot. *)
   mutable field_notations : (Core.term Lazy.t list * Mixfix.notation) list;
   mutable pending : (int * int) list;
+  (* Cumulative level constraints can be solved across a mutual block. *)
+  mutable cumulative_mutual : int option;
   (* Enclosing definitions while checking their copattern clauses. *)
   mutable active_copatterns : int list;
   mutable group : (int * int) list;

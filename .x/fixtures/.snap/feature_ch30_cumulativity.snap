@@ -1,9 +1,9 @@
-ex01_subtyping	accept	unsupported	ch30_cumulativity/ex01_subtyping.agda:1:1: typing: unsupported: option --cumulativity
+ex01_subtyping	accept	accepted
 ex02_no_subtyping_by_default	reject	rejected	ch30_cumulativity/ex02_no_subtyping_by_default.agda:10:9: typing: Set !=< Set₁
-ex03_lift_identity	accept	unsupported	ch30_cumulativity/ex03_lift_identity.agda:1:1: typing: unsupported: option --cumulativity
-ex04_no_lowering	reject	unsupported	ch30_cumulativity/ex04_no_lowering.agda:1:1: typing: unsupported: option --cumulativity
+ex03_lift_identity	accept	accepted
+ex04_no_lowering	reject	rejected	ch30_cumulativity/ex04_no_lowering.agda:9:9: typing: Set₁ !=< Set
 ex05_nary_without	accept	accepted
-ex06_nary_cumulative	accept	unsupported	ch30_cumulativity/ex06_nary_cumulative.agda:1:1: typing: unsupported: option --cumulativity
+ex06_nary_cumulative	accept	accepted
 ex07_nary_without_flag	reject	rejected	ch30_cumulativity/ex07_nary_without_flag.agda:12:21: typing: Set ℓ₂ !=< Set (ℓ₁ ⊔ ℓ₂)
-ex08_no_subtyping_under_formers	reject	unsupported	ch30_cumulativity/ex08_no_subtyping_under_formers.agda:1:1: typing: unsupported: option --cumulativity
-ex09_level_metas_upward	accept	unsupported	ch30_cumulativity/ex09_level_metas_upward.agda:1:1: typing: unsupported: option --cumulativity
+ex08_no_subtyping_under_formers	reject	rejected	ch30_cumulativity/ex08_no_subtyping_under_formers.agda:12:16: typing: List (lsuc lzero) Set !=< List (lsuc (lsuc lzero)) Set₁
+ex09_level_metas_upward	accept	accepted

@@ -596,10 +596,13 @@ let size_sort e ctx inferred expected =
 let rec leq_type e ctx token inferred expected =
   let core = e.Session.core in
   match (Core.force core inferred, Core.force core expected) with
+  | Core.VSort left, Core.VSort right when Options.cumulativity e.options ->
+      Core.constrain_sort_leq core ctx.Context.level left right
   | ( Core.VPi (left, left_domain, left_closure),
       Core.VPi (right, right_domain, right_closure) )
     when left.Core.visibility = right.Core.visibility
-         && left.irrelevant = right.irrelevant ->
+         && left.irrelevant = right.irrelevant
+         && left.erased = right.erased ->
       leq_type e ctx token right_domain left_domain;
       let inner = Session.bind e ctx "" right right_domain in
       let variable = Core.VRigid (ctx.Context.level, []) in
@@ -607,7 +610,7 @@ let rec leq_type e ctx token inferred expected =
         (Core.instantiate core left_closure variable)
         (Core.instantiate core right_closure variable)
   | (Core.VDef (left, left_spine) as a), (Core.VDef (right, right_spine) as b)
-    -> (
+    when active e -> (
       match (size_type e a, size_type e b) with
       | Some (Some u), Some (Some v) ->
           compare_sizes e ctx token ~assign:true Leq u v
@@ -724,16 +727,18 @@ let coerce_size e ctx token value inferred expected =
                   done_ ()))
 
 (* Check that a term of type [inferred] can be used at type [expected]
-   ([coerce]). [value], when given, is the term. Without --sized-types this
-   is an equation. *)
+   ([coerce]). [value], when given, is the term. The ordinary configuration
+   uses equality. *)
 let subtype ?value e ctx token inferred expected =
-  if not (active e) then Session.unify e ctx token inferred expected
+  let sized = active e in
+  if not (sized || Options.cumulativity e.Session.options) then
+    Session.unify e ctx token inferred expected
   else (
     Core.set_origin e.Session.core token;
     try
       match value with
-      | Some value -> coerce_size e ctx token value inferred expected
-      | None -> leq_type e ctx token inferred expected
+      | Some value when sized -> coerce_size e ctx token value inferred expected
+      | _ -> leq_type e ctx token inferred expected
     with Core.Mismatch ->
       Session.fail e token
         (Printf.sprintf "%s !=< %s"
