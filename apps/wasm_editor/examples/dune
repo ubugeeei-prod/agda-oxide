@@ -80,6 +80,10 @@
     %{dep:11_effects_and_io/01_io_models/04_process_operations/Example.agda}
     %{dep:12_concurrency_and_resources/01_atomic_operations/01_atomic_registers/Example.agda}
     %{dep:12_concurrency_and_resources/02_permissions/01_permission_calculus/Example.agda}
+    %{dep:13_machine_learning/01_regression/01_linear_regression/Example.agda}
+    %{dep:13_machine_learning/02_classification/01_logistic_regression/Example.agda}
+    %{dep:13_machine_learning/02_classification/02_random_forest/Example.agda}
+    %{dep:13_machine_learning/02_classification/03_support_vector_machine/Example.agda}
     %{dep:blank/Example.agda}))))
 
 ; The opening module keeps one deliberate index mistake, and the browser test

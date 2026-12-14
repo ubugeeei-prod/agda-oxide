@@ -21,6 +21,7 @@ export const fieldNames: Readonly<Record<string, string>> = {
   cryptography: "Cryptography",
   effects_and_io: "Effects and I/O",
   concurrency_and_resources: "Concurrency and resources",
+  machine_learning: "Machine learning",
 };
 
 export const topicNames: Readonly<Record<string, string>> = {
@@ -63,6 +64,8 @@ export const topicNames: Readonly<Record<string, string>> = {
   atomic_operations: "Atomic operations",
   permissions: "Permissions",
   step_by_step: "Step by step",
+  regression: "Regression",
+  classification: "Classification",
 };
 
 export const exampleLabels: Readonly<Record<string, Label>> = {
@@ -385,6 +388,26 @@ export const exampleLabels: Readonly<Record<string, Label>> = {
   universes_and_sigma: {
     title: "Lesson 7: universes and dependent pairs",
     description: "Universe levels, type families computed by recursion, and Σ types as existence.",
+  },
+  linear_regression: {
+    title: "Least-squares linear regression",
+    description:
+      "A closed-form line fit whose coefficients satisfy the normal equations for every data set.",
+  },
+  logistic_regression: {
+    title: "Logistic regression",
+    description:
+      "A sigmoid classifier trained by gradient descent, with the exact effect of one step on a score proved.",
+  },
+  random_forest: {
+    title: "Decision trees and random forests",
+    description:
+      "Decision trees with a proved path semantics, stumps chosen optimally, and a forest's majority vote.",
+  },
+  support_vector_machine: {
+    title: "Linear support vector machines",
+    description:
+      "A linear separator with every margin at least 1, zero and minimal hinge loss, and the dual form proved equal to the primal.",
   },
   blank: {
     title: "Blank module",
