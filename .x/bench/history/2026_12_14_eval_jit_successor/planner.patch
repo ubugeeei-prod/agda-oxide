@@ -1,0 +1,79 @@
+diff --git a/planning/dune b/planning/dune
+new file mode 100644
+--- /dev/null
++++ b/planning/dune
+@@ -0,0 +1,6 @@
++(executable
++ (name allocations)
++ (modules allocations previous)
++ (libraries agx-semantics.eval_jit agx-semantics.term)
++ (flags (:standard -open Eval_jit))
++ (ocamlopt_flags (:standard -O3)))
+diff --git a/planning/allocations.ml b/planning/allocations.ml
+new file mode 100644
+--- /dev/null
++++ b/planning/allocations.ml
+@@ -0,0 +1,63 @@
++(* Compare the maximum-only API at equal retained inputs and output. *)
++let hints = Iarray.init 32 (fun _ -> 9)
++let admit ~uses = uses >= 2
++
++let convert sites =
++  let mixed =
++    Iarray.map
++      (function
++        | None -> Rigid_level.Other | Some (x, y) -> Rigid_level.Maximum (x, y))
++      sites
++  in
++  let result =
++    Rigid_level.plan ~hints ~admit_maximum:admit
++      ~admit_successor:(fun ~uses:_ -> assert false)
++      mixed
++  in
++  match result with
++  | None -> None
++  | Some uses ->
++      Some
++        (Iarray.map (function Rigid_level.Fold u -> Some u | _ -> None) uses)
++
++let bytes run sites =
++  let n = 512 in
++  let start = Gc.allocated_bytes () in
++  for _ = 1 to n do
++    ignore (Sys.opaque_identity (run (Sys.opaque_identity sites)))
++  done;
++  (Gc.allocated_bytes () -. start) /. float_of_int n
++
++let measure n stride =
++  let sites =
++    Iarray.init n (fun i ->
++        if i mod stride <> 0 then None else Some (0, 1 + (i mod 31)))
++  in
++  let previous sites = Previous.plan ~hints ~admit sites in
++  let current sites = Rigid_maximum.plan ~hints ~admit sites in
++  let view f xs = Iarray.map (Option.map f) (Option.get xs) in
++  let old =
++    view
++      (fun (u : Previous.use) -> (u.left, u.right, u.guard, u.first))
++      (previous sites)
++  in
++  let adapter =
++    view
++      (fun (u : Rigid_level.maximum) -> (u.left, u.right, u.guard, u.first))
++      (convert sites)
++  in
++  let direct =
++    view
++      (fun (u : Rigid_maximum.use) -> (u.left, u.right, u.guard, u.first))
++      (current sites)
++  in
++  if old <> adapter || adapter <> direct then failwith "different plans";
++  Printf.printf "%d,%d,%.0f,%.0f,%.0f\n" n stride (bytes previous sites)
++    (bytes convert sites) (bytes current sites)
++
++let () =
++  print_endline
++    "instructions,stride,previous_bytes,converted_bytes,direct_bytes";
++  List.iter
++    (fun (n, stride) -> measure n stride)
++    [ (5, 1); (32, 1); (512, 8); (512, 1) ]

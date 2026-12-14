@@ -1,0 +1,148 @@
+diff --git a/agda-oxide/semantics/jit/eval/rigid_level.ml b/agda-oxide/semantics/jit/eval/rigid_level.ml
+--- a/agda-oxide/semantics/jit/eval/rigid_level.ml
++++ b/agda-oxide/semantics/jit/eval/rigid_level.ml
+@@ -14,7 +14,7 @@
+   if n > max_inputs then { hints = [::]; rows = [||]; next = 0 }
+   else { hints; rows = Array.make n [||]; next = 0 }
+
+-let select table counts ~left ~right =
++let select table ~left ~right =
+   let i = min left right and j = max left right in
+   let n = Array.length table.rows in
+   if
+@@ -31,25 +31,12 @@
+     if first then (
+       row.(j - i) <- table.next;
+       table.next <- table.next + 1);
+-    let guard = row.(j - i) in
+-    counts.(guard) <- counts.(guard) + 1;
+-    Some { left; right; guard; first })
++    Some { left; right; guard = row.(j - i); first })
+
+ type successor = { slot : int; bind : bool }
+ type operation = Other | Maximum of int * int | Successor of int
+ type use = Ordinary | Fold of maximum | Shift of successor
+
+-(* Zero marks a declined group. Visit every group even after a rejection. *)
+-let price counts limit (admit @ local) =
+-  let keep_all = ref true in
+-  for i = 0 to limit - 1 do
+-    let uses = counts.(i) in
+-    if uses <> 0 && not (admit ~uses) then (
+-      keep_all := false;
+-      counts.(i) <- 0)
+-  done;
+-  !keep_all
+-
+ (* Count uses before emitting any code. Keep the two namespaces distinct.
+    A diagonal maximum needs a boolean, while a successor needs a pair. *)
+ let plan ~hints ~(admit_maximum @ local) ~(admit_successor @ local) operations =
+@@ -63,9 +50,11 @@
+       Iarray.map
+         (function
+           | Maximum (left, right) -> (
+-              match select table maxima ~left ~right with
++              match select table ~left ~right with
+               | None -> Ordinary
+-              | Some u -> Fold u)
++              | Some u ->
++                  maxima.(u.guard) <- maxima.(u.guard) + 1;
++                  Fold u)
+           | Successor slot
+             when slot >= 0 && slot < width && Iarray.get hints slot >= 0 ->
+               let bind = shifts.(slot) = 0 in
+@@ -74,9 +63,18 @@
+           | Successor _ | Other -> Ordinary)
+         operations
+     in
+-    let keep_maxima = price maxima table.next admit_maximum in
+-    let keep_shifts = price shifts width admit_successor in
+-    if keep_maxima && keep_shifts then Some uses
++    let rejected = ref false in
++    let price counts limit (admit @ local) =
++      for i = 0 to limit - 1 do
++        let uses = counts.(i) in
++        if uses <> 0 && not (admit ~uses) then (
++          rejected := true;
++          counts.(i) <- 0)
++      done
++    in
++    price maxima table.next admit_maximum;
++    price shifts width admit_successor;
++    if not !rejected then Some uses
+     else
+       Some
+         (Iarray.map
+@@ -86,27 +84,6 @@
+              | site -> site)
+            uses)
+
+-(* Keep the original representation for callers with only binary sites.
+-   Converting through [operation] and [use] would copy the whole body twice. *)
+-let plan_maxima ~hints ~(admit @ local) operations =
+-  let n = Iarray.length operations in
+-  if n > Admission.max_sites then None
+-  else
+-    let table = create hints and counts = Array.make n 0 in
+-    let uses =
+-      Iarray.map
+-        (function
+-          | None -> None
+-          | Some (left, right) -> select table counts ~left ~right)
+-        operations
+-    in
+-    if price counts table.next admit then Some uses
+-    else
+-      Some
+-        (Iarray.map
+-           (function Some u when counts.(u.guard) = 0 -> None | site -> site)
+-           uses)
+-
+ (* Forcing is inert on a bare rigid. Both calls to [same_atom] take
+    their physical-identity branch, then [level_make] returns that input.
+    Distinct rigid blocks with the same identifier still cost two ticks. *)
+diff --git a/agda-oxide/semantics/jit/eval/rigid_level.mli b/agda-oxide/semantics/jit/eval/rigid_level.mli
+--- a/agda-oxide/semantics/jit/eval/rigid_level.mli
++++ b/agda-oxide/semantics/jit/eval/rigid_level.mli
+@@ -21,14 +21,6 @@
+     Invalid and unknown operands stay ordinary. Decline bodies longer than
+     [Admission.max_sites] before consulting either callback. *)
+
+-val plan_maxima :
+-  hints:int iarray ->
+-  admit:(uses:int -> bool) @ local ->
+-  (int * int) option iarray ->
+-  maximum option iarray option
+-(** Specialized input and output format for [Rigid_maximum.plan]. Avoids
+-    materializing either mixed instruction array for maximum-only callers. *)
+-
+ val holds : Term.value -> Term.value -> bool
+ [@@zero_alloc]
+ (** A successful maximum returns its original left operand without fuel. *)
+diff --git a/agda-oxide/semantics/jit/eval/rigid_maximum.ml b/agda-oxide/semantics/jit/eval/rigid_maximum.ml
+--- a/agda-oxide/semantics/jit/eval/rigid_maximum.ml
++++ b/agda-oxide/semantics/jit/eval/rigid_maximum.ml
+@@ -10,4 +10,22 @@
+ let observe = Rigid_level.observe
+ let[@zero_alloc] holds a b = Rigid_level.holds a b
+ let emit_guard = Rigid_level.emit_guard
+-let plan = Rigid_level.plan_maxima
++
++let plan ~hints ~(admit @ local) operations =
++  if Iarray.length operations > Admission.max_sites then None
++  else
++    let classify = function
++      | Some (x, y) -> Rigid_level.Maximum (x, y)
++      | None -> Rigid_level.Other
++    in
++    match
++      Rigid_level.plan ~hints ~admit_maximum:admit
++        ~admit_successor:(fun ~uses:_ -> false)
++        (Iarray.map classify operations)
++    with
++    | None -> None
++    | Some uses ->
++        Some
++          (Iarray.map
++             (function Rigid_level.Fold u -> Some u | _ -> None)
++             uses)

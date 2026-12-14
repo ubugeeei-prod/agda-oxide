@@ -1,0 +1,389 @@
+diff --git a/agda-oxide/bin/trace_trial.ml b/agda-oxide/bin/trace_trial.ml
+--- a/agda-oxide/bin/trace_trial.ml
++++ b/agda-oxide/bin/trace_trial.ml
+@@ -1,9 +1,10 @@
+ (* Checker-only experiment. Compile observed, saturated case bodies. *)
+ open Term
+-module Maximum = Eval_jit.Rigid_maximum
++module Level = Eval_jit.Rigid_level
++let horizon = Option.fold ~none:0 ~some:int_of_string (Sys.getenv_opt "SUCCESSOR")
+
+ let strategy = Option.value ~default:"shared" (Sys.getenv_opt "LEVELS")
+-let profile env = if strategy = "off" then [::] else Maximum.observe env
++let profile env = if strategy = "off" then [::] else Level.observe env
+
+ type op =
+   | Specialized of int * string
+@@ -14,7 +15,8 @@
+   | Projection of int * int * int * int
+   | Level_suc_of of int * int
+   | Level_max_of of int * int * int
+-  | Rigid_max of int * Maximum.use
++  | Rigid_max of int * Level.maximum
++  | Rigid_suc of int * Level.successor
+   | Neutral of int * int list
+   | Field of int * int * int
+
+@@ -258,9 +260,18 @@
+             let v = Eval.level_successor st (lookup env k) in
+             st.depth <- st.depth - n;
+             v
++        | Rigid_suc (n, use) -> (
++            let input = lookup env use.slot in
++            match Level.successor_atom input with
++            | This atom -> VLevel (0, [Sys.opaque_identity atom])
++            | Null ->
++                st.depth <- st.depth + n;
++                let v = Eval.level_successor st input in
++                st.depth <- st.depth - n;
++                v)
+         | Rigid_max (n, use) ->
+             let a = lookup env use.left and b = lookup env use.right in
+-            if Maximum.holds a b then a
++            if Level.holds a b then a
+             else (
+               st.depth <- st.depth + n;
+               let result = Eval.level_maximum st a b in
+@@ -310,22 +321,19 @@
+     emit "let run%d st terms _pools env = match env with\n| %s ->\n" index
+       (String.concat "::"
+          (List.init arity (fun i -> Printf.sprintf "_a%d" i) @ [ "[]" ]));
+-    let nested n fmt =
+-      Printf.ksprintf
+-        (fun expression ->
+-          if n = 0 then emit "%s" expression
+-          else
+-            emit
+-              "st.depth <- st.depth + %d; let x = %s in st.depth <- st.depth - \
+-               %d; x"
+-              n expression n)
+-        fmt
++    let nest n expression =
++      if n = 0 then expression
++      else Printf.sprintf
++        "st.depth <- st.depth + %d; let x = %s in st.depth <- st.depth - %d; x"
++        n expression n
+     in
++    let nested n fmt = Printf.ksprintf (fun expression -> emit "%s" (nest n expression)) fmt in
+     List.iteri
+       (fun i op ->
+         (match op with
++        | Rigid_suc (_, use) -> emit "%s" (Level.emit_binding use)
+         | Rigid_max (_, use) when use.first ->
+-            emit "let same%d = %s in\n" use.guard (Maximum.emit_guard use)
++            emit "let same%d = %s in\n" use.guard (Level.emit_guard use)
+         | _ -> ());
+         emit "let v%d = (" i;
+         (match op with
+@@ -336,6 +344,9 @@
+             emit "VDef (%d,[%s])" k
+               (String.concat ";" (List.rev_map (fun i -> "EApp " ^ name i) xs))
+         | Field (x, i, d) -> emit "Eval.project_field_call st v%d %d %d" x i d
++        | Rigid_suc (n, use) ->
++            let fallback = nest n (Printf.sprintf "Eval.level_successor st _a%d" use.slot) in
++            emit "%s" (Level.emit_successor use ~fallback)
+         | Level_suc_of (n, k) -> nested n "Eval.level_successor st _a%d" k
+         | Level_max_of (n, x, y) ->
+             nested n "Eval.level_maximum st _a%d _a%d" x y
+@@ -622,27 +633,47 @@
+              | _ -> invalid_arg "LEVELS"
+            in
+            let guards = ref 0 and uses = ref 0 in
++           let atoms = ref 0 and shifted = ref 0 in
+            (if Iarray.length hints > 0 then
+               let ops =
+                 Iarray.init (Array.length p.code) (fun j ->
+                     match p.code.(j) with
+-                    | Level_max_of (_, x, y) -> Some (x, y)
+-                    | _ -> None)
++                    | Level_max_of (_, x, y) -> Level.Maximum (x, y)
++                    | Level_suc_of (_, x) -> Level.Successor x
++                    | _ -> Level.Other)
+               in
+-              match Maximum.plan ~hints ~admit ops with
++              (* Only the two-use shape has a measured price. The savings
++                 include one guard and both fresh wrappers. *)
++              let admit_successor ~uses =
++                uses = 2 &&
++                Option.is_some
++                  (Eval_jit.Admission.estimate
++                     ~windows:(min horizon (st.fuel / spent))
++                     ~hits:record.counts.(k) ~misses:0
++                     ~saving_per_hit:94 ~extra_per_miss:0 ~setup:41179633)
++              in
++              match Level.plan ~hints ~admit_maximum:admit ~admit_successor ops with
+               | None -> ()
+               | Some plans ->
+                   Iarray.iteri
+                     (fun j -> function
+-                      | None -> ()
+-                      | Some (use : Maximum.use) -> (
++                      | Level.Ordinary -> ()
++                      | Level.Shift use -> (
+                           match p.code.(j) with
++                          | Level_suc_of (n, _) ->
++                              if use.bind then incr atoms;
++                              incr shifted;
++                              p.code.(j) <- Rigid_suc (n, use)
++                          | _ -> assert false)
++                      | Level.Fold use -> (
++                          match p.code.(j) with
+                           | Level_max_of (n, _, _) ->
+                               if use.first then incr guards;
+                               incr uses;
+                               p.code.(j) <- Rigid_max (n, use)
+                           | _ -> assert false))
+                     plans);
++           if !shifted > 0 then Printf.eprintf "shift,%d,%d,%d\n%!" k !atoms !shifted;
+            if !uses > 0 then Printf.eprintf "reuse,%d,%d,%d\n%!" k !guards !uses;
+            installed.(k) <- Some (Installed (i, p));
+            admitted := !admitted + Array.length p.selected;
+@@ -653,14 +684,14 @@
+        if Option.is_none probe then code
+        else
+          let p = List.assoc focus bodies in
+-         let extras =
+-           Array.to_list p.code
+-           |> List.filter_map (function
+-                | Specialized _ as op -> Some (p.arity, [ op ])
+-                | _ -> None)
++         let shifts = Array.to_list p.code |> List.filter (function Rigid_suc _ -> true | _ -> false) in
++         let ordinary = function
++           | Rigid_suc (n, use) -> Level_suc_of (n, use.slot)
++           | _ -> assert false
+          in
+-         assert (List.length code = 16 && List.length extras = 2);
+-         code @ extras
++         let pair ops = (p.arity, ops @ [ Neutral (focus, [0; 1]) ]) in
++         assert (List.length code = 16 && List.length shifts = 2);
++         code @ [ pair (List.map ordinary shifts); pair shifts ]
+      in
+      Printf.eprintf "catalog,%d,%d\n%!" declared !admitted;
+      Printf.eprintf "batch,%d,%d,%d,%d\n%!" spent (32768 - record.remaining)
+@@ -896,45 +927,42 @@
+   Atomic.incr comparisons;
+   compare_entry st index p env
+
+-(* Offline pricing for the most frequently visited additional schedule.
+-   Both runs exercise the same plugin and live checker input. *)
++(* Recheck the native pair on the live input and changing shapes.
++   The closure matcher observes identity of both the outer level and list. *)
+ let sample st p env mode =
+-  Atomic.set checking (Some Base);
+-  Array.iteri
+-    (fun i -> function
+-      | Specialized (j, _) ->
+-          let plan = p.selected.(j) and term = p.terms.(i) in
+-          let fn =
+-            Iarray.get (Option.get (Atomic.get Eval.published)) (16 + j)
+-          in
+-          let ordinary s = solved s env term 1 in
+-          let shared s =
+-            if Eval_jit.valid plan s ~arity:p.arity then
+-              fn.run s p.terms p.pools env
+-            else failwith "stale probe"
+-          in
+-          let a = copy st and b = copy st in
+-          let x = ordinary a and y = shared b in
+-          if not (same_value x y && a.depth = b.depth && a.fuel = b.fuel) then
+-            failwith "probe disagreement";
+-          let run =
+-            match mode with
+-            | "ordinary" -> ordinary
+-            | "shared" -> shared
+-            | _ -> invalid_arg "PROBE"
+-          in
+-          let scratch = copy st and n = 2097152 in
+-          for _ = 1 to n do
+-            ignore (Sys.opaque_identity (run scratch))
+-          done;
+-          if
+-            scratch.depth <> st.depth
+-            || st.fuel - scratch.fuel <> n * (st.fuel - a.fuel)
+-          then failwith "probe budget";
+-          Printf.eprintf "probe,%d,%d,%d\n%!" j n (st.fuel - scratch.fuel)
+-      | _ -> ())
+-    p.code;
+-  Atomic.set checking None
++  let batch = Option.get (Atomic.get Eval.published) in
++  let run idx scratch env =
++    (Iarray.get batch idx).run scratch p.terms p.pools env
++  in
++  let check env =
++    let a = copy st and b = copy st in
++    let x = run 16 a env and y = run 17 b env in
++    if not (same_value x y && a.depth = b.depth && a.fuel = b.fuel) then
++      failwith "probe disagreement";
++    y
++  in
++  let distinct shared = function
++    | VDef (_, [ EApp (VLevel (0, ([p] as xs)) as l);
++                  EApp (VLevel (0, ([q] as ys)) as r) ])
++      when l != r && xs != ys && (p == q) = shared -> ()
++    | _ -> failwith "changed level identity"
++  in
++  let with_input x = List.mapi (fun i v -> if i = 2 then x else v) env in
++  let a = copy st in
++  distinct false (run 16 a env);
++  distinct true (check env);
++  distinct true (check (with_input (VRigid (77, []))));
++  distinct false (check (with_input (VRigid (77, [EApp Term.zero_level]))));
++  ignore (check (with_input (VLevel (17, []))));
++  let idx = match mode with "base" -> 16 | "atom" -> 17 | _ -> invalid_arg "PROBE" in
++  let scratch = copy st and n = 8388608 in
++  let before = Gc.allocated_bytes () in
++  for _ = 1 to n do
++    ignore (Sys.opaque_identity (run idx scratch env))
++  done;
++  let bytes = Gc.allocated_bytes () -. before in
++  if scratch.depth <> st.depth || scratch.fuel <> st.fuel then failwith "probe budget";
++  Printf.eprintf "probe,%s,%d,%.0f\n%!" mode n bytes
+
+ let dispatch st id source env =
+   let config = Atomic.get mode in
+diff --git a/counts.ml b/counts.ml
+--- a/counts.ml
++++ b/counts.ml
+@@ -60,22 +60,27 @@
+   ]
+
+ let measure round cut variant =
+-  let verify = List.mem variant [ "verify"; "verify_off"; "verify_priced" ] in
++  let verify = List.mem variant ["verify_base";"verify_atom"] in
+   let mode = if verify then "verify" else "trusted_jit" in
+-  let strategy =
+-    match variant with
+-    | "verify_off" | "off" -> "off"
+-    | "verify" | "shared" -> "shared"
+-    | "verify_priced" | "priced" -> "priced"
+-    | "late" -> "late"
+-    | _ -> invalid_arg "levels"
++  let probe = match variant with
++    | "probe_base" -> "base" | "probe_atom" -> "atom"
++    | "verify_base" | "verify_atom" | "base" | "atom" | "below" | "above" -> ""
++    | _ -> invalid_arg "variant"
+   in
++  let strategy = "shared" in
++  let windows = match variant with
++    | "base" | "verify_base" -> 837
++    | "below" -> 2461
++    | "above" -> 2462
++    | _ -> 12168
++  in
++  let shifted = windows >= 2462 in
+   let root = Sys.getenv "UPSTREAM" in
+   let args =
+     [|
+       "/usr/bin/time";
+       "-lp";
+-      "./priced.exe";
++      "./accepted.exe";
+       "check";
+       "--jobs";
+       "1";
+@@ -92,6 +97,7 @@
+     Array.of_list
+       ([
+          "COUNT=1";
++         "SUCCESSOR=" ^ string_of_int windows;
+          "RULES=2";
+          "SINGLE=0";
+          "TRIAL=" ^ mode;
+@@ -99,12 +105,14 @@
+          "POLICY=pair";
+          "LEVELS=" ^ strategy;
+        ]
++      @ (if probe = "" then [] else ["PROBE=" ^ probe])
+       @ (Array.to_list (Unix.environment ())
+         |> List.filter (fun line ->
+                not
+                  (List.exists
+                     (fun prefix -> String.starts_with ~prefix line)
+                     [
++                      "SUCCESSOR=";
+                       "LEVELS=";
+                       "PROBE=";
+                       "TRIAL=";
+@@ -137,17 +145,26 @@
+     = if cut = "guard" then [] else List.init 8 (fun _ -> "273 259"));
+   require (get "limits," = if verify then [ "steps,steps,depth,miss" ] else []);
+   require (get "batch," = [ "11463,19726,16,218" ]);
+-  require (get "probe," = []);
++  require (get "shift," = if shifted then ["4620,1,2"] else []);
++  let pairs, bytes = match get "probe," with
++    | [] when probe = "" -> ("0","0")
++    | [s] -> (match fields s with
++        | [m; n; bytes] when m = probe && n = "8388608" -> (n,bytes)
++        | _ -> failwith errors)
++    | _ -> failwith errors
++  in
++  let gc = fields (only (get "collections,")) in
++  require (List.length gc = 5);
+   require
+     (get "reuse,"
+     =
+-    if strategy = "off" then []
+-    else if strategy = "priced" then [ "50,1,2" ]
+-    else [ "50,1,2"; "1544,2,3"; "1543,1,1" ]);
++    [ "50,1,2"; "1544,2,3"; "1543,1,1" ]);
+   let field name i = List.nth (fields (only (get (name ^ ",")))) i in
+   let stats = field "stats" in
+   require
+     (stats 0 = mode && stats 5 = "0" && int_of_string (stats 3) > 0 = verify);
++  require (stats 4 = "19");
++  if verify then require (stats 3 = "7123");
+   if not verify then
+     require (stats 2 = if cut = "guard" then "1420215" else "20637792");
+   let instructions =
+@@ -167,8 +184,8 @@
+   require
+     (only (get "source,")
+     =
+-    if strategy = "off" then "f55e21094f17ba1e750c76507f99408e"
+-    else if strategy = "priced" then "93ebf67429f6dcb392968c11ab453780"
++    if probe <> "" then "acd1f71edec029d67091854073360f88"
++    else if shifted then "f3d8c3fe8bd9ceab8c63fbcfb1a8b4bd"
+     else "586293fa750e505be13720e7cb455faf");
+   let steps =
+     650000000
+@@ -180,7 +197,7 @@
+   in
+   print_endline
+     (String.concat ","
+-       [
++       ([
+          string_of_int round;
+          cut;
+          variant;
+@@ -196,14 +213,14 @@
+          compiler;
+          checker;
+          allocated;
+-         only (get "source,");
+-       ])
++         only (get "source,"); pairs; bytes;
++       ] @ gc))
+
+ let () =
+   let cut = Sys.argv.(1) in
+   let rounds = int_of_string Sys.argv.(2) in
+   print_endline
+-    "round,cut,variant,admitted,prices,shared_bytes,artifact_bytes,source_bytes,steps,hits,verified,misses,compiler_instructions,checker_instructions,allocated_at_cut,digest";
++    "round,cut,variant,admitted,prices,shared_bytes,artifact_bytes,source_bytes,steps,hits,verified,misses,compiler_instructions,checker_instructions,allocated_at_cut,digest,pairs,loop_bytes,minor_collections,major_collections,promoted_words,major_words,compactions";
+   let variants = fields Sys.argv.(3) in
+   for i = 1 to rounds do
+     List.iter (measure i cut)
+diff --git a/agda-oxide/semantics/core/unify.ml b/agda-oxide/semantics/core/unify.ml
+--- a/agda-oxide/semantics/core/unify.ml
++++ b/agda-oxide/semantics/core/unify.ml
+@@ -5946,6 +5946,10 @@
+       st.solved st.meta_count (List.length st.postponed) (Gc.allocated_bytes ())
+       (Sys.time ());
+     if Sys.getenv_opt "CUT" = Some tag then (
++      let gc = Gc.quick_stat () in
++      Printf.eprintf "collections,%d,%d,%.0f,%.0f,%d\n%!"
++        gc.minor_collections gc.major_collections gc.promoted_words
++        gc.major_words gc.compactions;
+       Gc.full_major ();
+       Printf.eprintf "live %d\n%!"
+         ((Gc.stat ()).live_words * (Sys.word_size / 8));

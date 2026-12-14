@@ -1,0 +1,5 @@
+instructions,stride,previous_bytes,converted_bytes,direct_bytes
+5,1,1000,1496,1000
+32,1,3160,4736,3160
+512,8,12368,22392,12368
+512,1,37456,58232,37456

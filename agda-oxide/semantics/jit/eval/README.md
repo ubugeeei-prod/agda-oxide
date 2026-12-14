@@ -170,7 +170,8 @@ The [maximum model](rigid_maximum.agda) covers atom comparisons and
 intervening fuel changes. The [successor model](rigid_level.agda)
 covers the observable sharing boundaries and allocation count.
 Native tests check the evaluator, capture matcher, admission and
-bounds. The Woset trial checks emitted code and measures whole-checker work.
+bounds. The [Woset trial](../../../../.x/bench/history/2026_12_14_eval_jit_successor/README.md)
+checks emitted code and measures whole-checker work.
 
 ## Extending the compiler
 

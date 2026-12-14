@@ -1,0 +1,126 @@
+diff --git a/agda-oxide/bin/trace_trial.ml b/agda-oxide/bin/trace_trial.ml
+--- a/agda-oxide/bin/trace_trial.ml
++++ b/agda-oxide/bin/trace_trial.ml
+@@ -1,7 +1,7 @@
+ (* Checker-only experiment. Compile observed, saturated case bodies. *)
+ open Term
+ module Level = Eval_jit.Rigid_level
+-let horizon = Option.fold ~none:0 ~some:int_of_string (Sys.getenv_opt "SUCCESSOR")
++let successors = Sys.getenv_opt "SUCCESSOR" = Some "atom"
+
+ let strategy = Option.value ~default:"shared" (Sys.getenv_opt "LEVELS")
+ let profile env = if strategy = "off" then [::] else Level.observe env
+@@ -263,7 +263,7 @@
+         | Rigid_suc (n, use) -> (
+             let input = lookup env use.slot in
+             match Level.successor_atom input with
+-            | This atom -> VLevel (0, [Sys.opaque_identity atom])
++            | This atom -> VLevel (0, [atom])
+             | Null ->
+                 st.depth <- st.depth + n;
+                 let v = Eval.level_successor st input in
+@@ -639,19 +639,10 @@
+                 Iarray.init (Array.length p.code) (fun j ->
+                     match p.code.(j) with
+                     | Level_max_of (_, x, y) -> Level.Maximum (x, y)
+-                    | Level_suc_of (_, x) -> Level.Successor x
++                    | Level_suc_of (_, x) when successors -> Level.Successor x
+                     | _ -> Level.Other)
+               in
+-              (* Only the two-use shape has a measured price. The savings
+-                 include one guard and both fresh wrappers. *)
+-              let admit_successor ~uses =
+-                uses = 2 &&
+-                Option.is_some
+-                  (Eval_jit.Admission.estimate
+-                     ~windows:(min horizon (st.fuel / spent))
+-                     ~hits:record.counts.(k) ~misses:0
+-                     ~saving_per_hit:94 ~extra_per_miss:0 ~setup:41179633)
+-              in
++              let admit_successor ~uses = uses >= 2 in
+               match Level.plan ~hints ~admit_maximum:admit ~admit_successor ops with
+               | None -> ()
+               | Some plans ->
+diff --git a/counts.ml b/counts.ml
+--- a/counts.ml
++++ b/counts.ml
+@@ -64,23 +64,17 @@
+   let mode = if verify then "verify" else "trusted_jit" in
+   let probe = match variant with
+     | "probe_base" -> "base" | "probe_atom" -> "atom"
+-    | "verify_base" | "verify_atom" | "base" | "atom" | "below" | "above" -> ""
++    | "verify_base" | "verify_atom" | "base" | "atom" | "off" -> ""
+     | _ -> invalid_arg "variant"
+   in
+-  let strategy = "shared" in
+-  let windows = match variant with
+-    | "base" | "verify_base" -> 837
+-    | "below" -> 2461
+-    | "above" -> 2462
+-    | _ -> 12168
+-  in
+-  let shifted = windows >= 2462 in
++  let strategy = if variant = "off" then "off" else "shared" in
++  let shifted = probe <> "" || variant = "atom" || variant = "verify_atom" in
+   let root = Sys.getenv "UPSTREAM" in
+   let args =
+     [|
+       "/usr/bin/time";
+       "-lp";
+-      "./accepted.exe";
++      "./successor.exe";
+       "check";
+       "--jobs";
+       "1";
+@@ -97,7 +91,7 @@
+     Array.of_list
+       ([
+          "COUNT=1";
+-         "SUCCESSOR=" ^ string_of_int windows;
++         "SUCCESSOR=" ^ (if shifted then "atom" else "off");
+          "RULES=2";
+          "SINGLE=0";
+          "TRIAL=" ^ mode;
+@@ -158,7 +152,8 @@
+   require
+     (get "reuse,"
+     =
+-    [ "50,1,2"; "1544,2,3"; "1543,1,1" ]);
++    if strategy = "off" then []
++    else [ "50,1,2"; "1544,2,3"; "1543,1,1" ]);
+   let field name i = List.nth (fields (only (get (name ^ ",")))) i in
+   let stats = field "stats" in
+   require
+@@ -184,8 +179,9 @@
+   require
+     (only (get "source,")
+     =
+-    if probe <> "" then "acd1f71edec029d67091854073360f88"
+-    else if shifted then "f3d8c3fe8bd9ceab8c63fbcfb1a8b4bd"
++    if strategy = "off" then "f55e21094f17ba1e750c76507f99408e"
++    else if probe <> "" then "2d73377af28146be4db7f20b6fa815c0"
++    else if shifted then "3696de75e6d921f130cc0c9a628b32bb"
+     else "586293fa750e505be13720e7cb455faf");
+   let steps =
+     650000000
+diff --git a/agda-oxide/semantics/jit/eval/rigid_level.ml b/agda-oxide/semantics/jit/eval/rigid_level.ml
+--- a/agda-oxide/semantics/jit/eval/rigid_level.ml
++++ b/agda-oxide/semantics/jit/eval/rigid_level.ml
+@@ -104,15 +104,11 @@
+ let emit_binding use =
+   if use.bind then
+     Printf.sprintf
+-      "let inc%d = match _a%d with Term.VRigid (_,[]) as x -> This (x,1) | _ \
+-       -> Null in\n"
++      "let inc%d = match _a%d with Term.VRigid (_,[]) as x -> This (x,1) | _ -> Null in\n"
+       use.slot use.slot
+   else ""
+
+-(* Keep each fresh list tied to this use even under simplification of
+-   repeated constructors. [opaque_identity] leaves the pair itself intact. *)
+ let emit_successor use ~fallback =
+   Printf.sprintf
+-    "(match inc%d with This atom -> Term.VLevel (0,[Sys.opaque_identity atom]) \
+-     | Null -> (%s))"
++    "(match inc%d with This atom -> Term.VLevel (0,[atom]) | Null -> (%s))"
+     use.slot fallback
