@@ -371,15 +371,22 @@ let rec expression st env (e : Erase.expr) =
   | Lambda _ | Closure _ -> refuse "closures are not lowered to native code"
   | Foreign _ -> refuse "foreign code is not lowered to native code"
   | Lazy_record _ -> refuse "lazy records are not lowered to native code"
-  | If (condition, if_true, if_false) ->
+  | If (condition, if_true, if_false, written) ->
       (* The HIR front end reads a selector such as [if_then_else_] as a
          strict call, so an overflow in the discarded argument still
-         rejects the input. Evaluate both branches to keep that contract,
-         then select each word. *)
-      let test = word (expression st env condition) in
-      let if_true = expression st env if_true in
-      let if_false = expression st env if_false in
-      merge st test (empty, if_false) (empty, if_true)
+         rejects the input. Evaluate all three parts in the selector's
+         argument order, so the first failure is the same, then select
+         each word. *)
+      let parts = [| condition; if_true; if_false |] in
+      let values = Array.make 3 Absent in
+      List.iter
+        (fun (_, part) -> values.(part) <- expression st env parts.(part))
+        (List.sort compare
+           [
+             (written.condition, 0); (written.if_true, 1); (written.if_false, 2);
+           ]);
+      let test = word values.(0) in
+      merge st test (empty, values.(2)) (empty, values.(1))
   | Field (record, index, _) -> (
       match expression st env record with
       | Tuple fields when index >= 0 && index < Array.length fields ->

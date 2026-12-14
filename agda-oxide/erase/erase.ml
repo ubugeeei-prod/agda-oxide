@@ -73,13 +73,15 @@ type expr =
   | Call of int * expr list
   | Apply of expr * expr list
   | Lambda of int * expr
-  | If of expr * expr * expr
+  | If of expr * expr * expr * written
   | Closure of int * expr list
   | Construct of shape * expr list
   | Field of expr * int * string
   | Primitive of primitive * expr list
   | Foreign of string
   | Lazy_record of string array * expr array
+
+and written = { condition : int; if_true : int; if_false : int }
 
 type arm = { tag : int; binds : (int * string) list; body : stmt }
 
@@ -875,7 +877,10 @@ and global ctx id args =
     when List.length args >= arity ->
       let nth index = (List.nth args index) () in
       let condition = nth scrutinee in
-      let chosen = If (condition, nth on_true, nth on_false) in
+      let written =
+        { condition = scrutinee; if_true = on_true; if_false = on_false }
+      in
+      let chosen = If (condition, nth on_true, nth on_false, written) in
       apply_rest chosen (List.filteri (fun index _ -> index >= arity) args)
   | Selector { arity; mask; _ } | Function_def { arity; mask } ->
       enqueue ctx id;
@@ -1408,7 +1413,7 @@ let rec free (e : expr) =
   | Closure (_, args) ->
       free_list args
   | Apply (fn, args) -> Locals.union (free fn) (free_list args)
-  | If (c, t, f) -> free_list [ c; t; f ]
+  | If (c, t, f, _) -> free_list [ c; t; f ]
   | Lambda (bound, body) -> Locals.remove bound (free body)
   | Field (record, _, _) -> free record
   | Lazy_record (_, values) -> free_list (Array.to_list values)
@@ -1442,7 +1447,7 @@ let lift program =
       | Primitive (op, args) -> Primitive (op, List.map expr args)
       | Closure (id, args) -> Closure (id, List.map expr args)
       | Field (record, index, name) -> Field (expr record, index, name)
-      | If (c, t, f) -> If (expr c, expr t, expr f)
+      | If (c, t, f, written) -> If (expr c, expr t, expr f, written)
       | Lazy_record (names, values) -> Lazy_record (names, Array.map expr values)
       | Lambda (bound, body) ->
           let body = expr body in

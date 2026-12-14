@@ -237,9 +237,14 @@ let () =
       match (definition program "pick").body with
       | Erase.Return
           (Erase.If
-            (Erase.Local _, Erase.Primitive (Erase.Nat_add, _), Erase.Local _))
-        ->
-          ()
+            ( Erase.Local _,
+              Erase.Primitive (Erase.Nat_add, _),
+              Erase.Local _,
+              written )) ->
+          (* The type argument is the first of if_then_else_'s four. *)
+          assert_eq
+            ~expected:{ Erase.condition = 1; if_true = 2; if_false = 3 }
+            written
       | _ -> fail "expected a lazy conditional");
   it "should give constructors their datatype and retained fields" (fun () ->
       let program =

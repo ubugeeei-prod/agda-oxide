@@ -157,6 +157,69 @@ let () =
           Ok (((1 lsl 31) - 1) * ((1 lsl 31) - 1));
           Error Scalar.out_of_range;
         ]);
+  it "should report the first failure in a selector's argument order" (fun () ->
+      (* All three parts run, in the order the selector takes them, as in
+         the HIR front end's strict call, so the first failure is reported.
+         [pick] takes its true branch first, [flip] its false branch, and
+         [last] takes its condition after both branches. *)
+      let selectors =
+        "count : N.Nat → N.Nat → N.Nat\n\
+         count acc N.zero = acc\n\
+         count acc (N.suc n) = count (N.suc acc) n\n\
+         data List : Set where\n\
+        \  [] : List\n\
+        \  _∷_ : N.Nat → List → List\n\
+         build : List → N.Nat → List\n\
+         build acc N.zero = acc\n\
+         build acc (N.suc n) = build (n ∷ acc) n\n\
+         size : N.Nat → List → N.Nat\n\
+         size acc [] = acc\n\
+         size acc (_ ∷ xs) = size (N.suc acc) xs\n\
+         pick : Bool → N.Nat → N.Nat → N.Nat\n\
+         pick true a b = a\n\
+         pick false a b = b\n\
+         flip : Bool → N.Nat → N.Nat → N.Nat\n\
+         flip false a b = a\n\
+         flip true a b = b\n\
+         last : N.Nat → N.Nat → Bool → N.Nat\n\
+         last a b true = a\n\
+         last a b false = b\n"
+      in
+      let overflow = Error Scalar.out_of_range in
+      let failures =
+        [
+          ("N._*_ x x", overflow);
+          ("count 0 x", exhausted);
+          ("size 0 (build [] x)", Error (Scalar.Limit "natural arena exhausted"));
+        ]
+      in
+      let x = 1 lsl 32 in
+      let first_failure call expected =
+        agree ~arena:1024 (selectors ^ main call) [ x ] [ expected ]
+      in
+      List.iter
+        (fun (first, error) ->
+          List.iter
+            (fun (second, _) ->
+              if first <> second then (
+                first_failure
+                  (Printf.sprintf "pick (N._<_ x 1) (%s) (%s)" first second)
+                  error;
+                first_failure
+                  (Printf.sprintf "flip (N._<_ 1 x) (%s) (%s)" first second)
+                  error;
+                first_failure
+                  (Printf.sprintf "last (%s) (%s) (N._<_ x 1)" first second)
+                  error))
+            failures;
+          (* A failing condition comes after both branches of [last]. *)
+          first_failure
+            (Printf.sprintf "pick (N._<_ (N._*_ x x) 1) (%s) 0" first)
+            overflow;
+          first_failure
+            (Printf.sprintf "last (%s) 0 (N._<_ (N._*_ x x) 1)" first)
+            error)
+        failures);
   it "should divide with the checked helpers" (fun () ->
       agree
         (main "N._+_ (N.div-helper 0 6 x 6) (N.mod-helper 0 6 x 6)")

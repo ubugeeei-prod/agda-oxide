@@ -245,7 +245,7 @@ let rec expr ctx f b (e : Erase.expr) =
       i32_const b index;
       gc b 0x0b;
       unsigned b fields_type
-  | Erase.If (condition, yes, no) ->
+  | Erase.If (condition, yes, no, _) ->
       expr ctx f b condition;
       i32_of_bool b;
       if_ b (Some anyref);
@@ -701,7 +701,7 @@ let emit ~exports program =
       | Erase.Apply (fn, args) -> List.iter scan_expr (fn :: args)
       | Erase.Lambda (_, body) -> scan_expr body
       | Erase.Field (record, _, _) -> scan_expr record
-      | Erase.If (c, t, f) -> List.iter scan_expr [ c; t; f ]
+      | Erase.If (c, t, f, _) -> List.iter scan_expr [ c; t; f ]
       | Erase.Lazy_record (_, values) -> Array.iter scan_expr values
       | Erase.Local _ | Erase.Erased | Erase.Literal _ | Erase.Constant _
       | Erase.Foreign _ ->

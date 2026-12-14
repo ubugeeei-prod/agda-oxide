@@ -113,8 +113,8 @@ Choices made while porting:
   chosen branch. The HIR front end reads the same selector as a strict
   call, and the command tests rely on an overflow in the discarded
   argument rejecting the input. The first harness run found exactly this
-  divergence. The erased front end now evaluates the condition, the true
-  branch and then the false branch, and selects each word.
+  divergence. The erased front end now evaluates the condition and both
+  branches in the selector's argument order, and selects each word.
 - **`Return` costs no visit of its own.** Its expression is charged, as a
   HIR body is through its term. Charging both doubled the cost of a chain
   of aliases and refused programs the HIR front end admits.
@@ -162,9 +162,9 @@ its acceptance list.
   the erased front end refuses `Erased` in a word position. The harness
   found no program that the HIR front end accepts and this refuses; the
   question stays open for programs outside the tests.
-- `If` records which branch the source wrote first only through the
-  selector's parameter order, which the IR drops. The erased front end
-  evaluates the true branch first. Where both branches fail differently,
-  for example one overflows and the other exhausts the step budget, the
-  reported error could differ from the HIR front end's. No test exercises
-  this.
+- Resolved: `If` now carries `written`, the selector's argument positions of
+  the condition and the two branches. The erased front end evaluates them in
+  that order, so where several fail it reports the same first failure as the
+  HIR front end. [The native tests](../../agda-oxide/jit/nat_erased_test.ml)
+  pin every pair of overflow, step budget and arena exhaustion for selectors
+  that take their true branch, their false branch or their condition last.

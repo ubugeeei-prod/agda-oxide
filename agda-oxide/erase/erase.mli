@@ -124,10 +124,10 @@ type expr =
   | Apply of expr * expr list  (** A curried call of an unknown function. *)
   | Lambda of int * expr
       (** A closure in place. [lift] turns each into a [Closure]. *)
-  | If of expr * expr * expr
-      (** [If (b, t, f)] is [t] when [b] is [true] and [f] otherwise; only the
-          chosen branch is evaluated. A saturated call of a function such as
-          [if_then_else_] becomes one. *)
+  | If of expr * expr * expr * written
+      (** [If (b, t, f, written)] is [t] when [b] is [true] and [f] otherwise;
+          only the chosen branch is evaluated. A saturated call of a function
+          such as [if_then_else_] becomes one. *)
   | Closure of int * expr list
       (** A lifted function and the values it captured. Applying the closure to
           one argument calls the function with the captured values followed by
@@ -140,6 +140,11 @@ type expr =
   | Foreign of string  (** A trusted JavaScript expression. *)
   | Lazy_record of string array * expr array
       (** A record whose fields are computed on first projection. *)
+
+and written = { condition : int; if_true : int; if_false : int }
+(** Where the condition and the two branches of an [If] stood among the
+    selector's arguments. A backend that evaluates all three, as a strict call
+    does, evaluates them in this order. *)
 
 type arm = { tag : int; binds : (int * string) list; body : stmt }
 (** Each bind names a fresh local and the field it reads. A natural successor

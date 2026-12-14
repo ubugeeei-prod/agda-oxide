@@ -326,7 +326,7 @@ let rec expr names (e : Erase.expr) =
       in
       head
       ^ String.concat "" (List.map (fun a -> "(" ^ expr names a ^ ")") args)
-  | Erase.If (condition, yes, no) ->
+  | Erase.If (condition, yes, no, _) ->
       "(" ^ atom names condition ^ " ? " ^ expr names yes ^ " : "
       ^ expr names no ^ ")"
   | Erase.Closure (id, _) when Hashtbl.mem names.inline id ->
@@ -799,7 +799,7 @@ let inlined program =
         List.iter expr args
     | Erase.Lambda (_, body) -> expr body
     | Erase.Field (record, _, _) -> expr record
-    | Erase.If (c, t, f) -> List.iter expr [ c; t; f ]
+    | Erase.If (c, t, f, _) -> List.iter expr [ c; t; f ]
     | Erase.Lazy_record (_, values) -> Array.iter expr values
     | Erase.Local _ | Erase.Erased | Erase.Literal _ | Erase.Foreign _ -> ()
   and stmt (s : Erase.stmt) =

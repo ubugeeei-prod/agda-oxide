@@ -199,7 +199,10 @@ fastest for the UI code. Two places need laziness to keep termination:
 
 Strict evaluation can do more work than the checker's call-by-need evaluator
 when an argument is discarded, for example `if_then_else_` written as a
-function. That is a cost, never a different result. Self tail calls become
+function. That is a cost, never a different result. `If` also records where
+the selector took its condition and branches, so native code, which evaluates
+all three like a strict call, reports the same first failure
+([decision 1354](1354_native_erased_front_end.md)). Self tail calls become
 loops, because JavaScript engines do not eliminate tail calls; other deep
 recursion can still exhaust the JavaScript stack, which is a resource failure,
 distinct from a semantic error.
