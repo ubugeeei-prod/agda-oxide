@@ -37,6 +37,10 @@
     %{dep:03_algorithms/03_divide_and_conquer/01_divide_and_conquer/Example.agda}
     %{dep:03_algorithms/04_dynamic_programming/01_dynamic_programming/Example.agda}
     %{dep:03_algorithms/04_dynamic_programming/02_longest_increasing_subsequence/Example.agda}
+    %{dep:03_algorithms/04_dynamic_programming/03_knapsack/Example.agda}
+    %{dep:03_algorithms/04_dynamic_programming/04_subset_sum/Example.agda}
+    %{dep:03_algorithms/04_dynamic_programming/05_coin_change/Example.agda}
+    %{dep:03_algorithms/04_dynamic_programming/06_edit_distance/Example.agda}
     %{dep:03_algorithms/05_greedy_algorithms/01_greedy/Example.agda}
     %{dep:03_algorithms/06_backtracking/01_backtracking/Example.agda}
     %{dep:04_logic_and_proof/01_induction_principles/01_mathematical_induction/Example.agda}

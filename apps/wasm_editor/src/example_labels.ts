@@ -448,6 +448,25 @@ export const exampleLabels: Readonly<Record<string, Label>> = {
     description:
       "The cheapest assignment of workers to jobs, found by enumerating permutations and proved optimal.",
   },
+  knapsack: {
+    title: "The 0/1 knapsack problem",
+    description:
+      "A bottom-up table for the 0/1 knapsack, proved optimal against every choice of items.",
+  },
+  subset_sum: {
+    title: "Subset sum by dynamic programming",
+    description: "A table of reachable sums, proved sound and complete, that decides subset sum.",
+  },
+  coin_change: {
+    title: "Making change with fewest coins",
+    description:
+      "A table of least coin counts, proved optimal for every coin system, compared with the greedy method.",
+  },
+  edit_distance: {
+    title: "Levenshtein distance",
+    description:
+      "The Wagner–Fischer table, proved equal to the recurrence, with identity and symmetry of the distance.",
+  },
   blank: {
     title: "Blank module",
     description: "Start with an empty Agda module.",
