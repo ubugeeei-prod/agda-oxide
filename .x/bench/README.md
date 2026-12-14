@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Renaming projection signatures](history/2026_12_15_projection_renaming/README.md) brings agda-categories to 470 checks.
+
 [Graded modality instances](history/2026_12_15_graded_instances/README.md) verifies 4 more modules.
 
 [Indexed squares](history/2026_12_15_indexed_squares/README.md) brings Cubical to 816 modules.

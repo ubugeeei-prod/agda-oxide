@@ -1,0 +1,6 @@
+.x/fixtures/git/agda_categories/src/Categories/Bicategory/Extras.agda
+.x/fixtures/git/agda_categories/src/Categories/Pseudofunctor.agda
+.x/fixtures/git/agda_categories/src/Categories/Bicategory/Opposite.agda
+.x/fixtures/git/agda_categories/src/Categories/Category/Construction/Bimodules.agda
+.x/fixtures/git/agda_categories/src/Categories/Category/Construction/Bimodules/Properties.agda
+.x/fixtures/git/agda_categories/src/Categories/Pseudofunctor/Hom.agda
