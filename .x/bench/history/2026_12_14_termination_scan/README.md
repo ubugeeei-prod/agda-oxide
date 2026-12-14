@@ -58,3 +58,14 @@ but not evaluator steps: the whole file still exhausts budgets of
 150,000,000, 250,000,000, 400,000,000 and 600,000,000 steps. The steps
 are spent while elaborating `uaCompGroupEquiv`, whose single
 declaration consumed 116,726,023 steps before either change.
+
+## Corpus differential
+
+A binary built from `main` before these two changes and one built after
+them checked every one of the 1,257 Cubical f92da774 modules, ten at a
+time on the shared machine, comparing the first line of output. 1,240
+matched at once. In the other 17 the earlier binary printed nothing,
+having been stopped under memory pressure, while the later one reported
+the exhausted budget. Rerun alone, four at a time, the earlier binary
+reported the same exhausted budget for all 17, so every module gives the
+same result with both builds.
