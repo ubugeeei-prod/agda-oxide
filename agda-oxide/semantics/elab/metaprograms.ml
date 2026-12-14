@@ -1191,7 +1191,15 @@ let wake_branch e =
 let rec run r ctx computation continuations =
   let e = r.e in
   Core.tick e.Session.core;
-  match Core.force e.core computation with
+  (* An instance can decide which TC operation to perform. Resolve only
+     that blocker and only outside trials, where the instance term is
+     retained for termination checking. *)
+  let operation =
+    if Option.is_none e.core.solution_trail then
+      Heads.force_indexed_type e computation
+    else Core.force e.core computation
+  in
+  match operation with
   | Core.VDef (id, spine) -> (
       match (List.assoc_opt id r.operations, arguments r spine) with
       | Some "AGDATCMRETURN", [ _; _; value ] -> (

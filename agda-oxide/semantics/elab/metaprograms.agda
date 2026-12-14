@@ -735,3 +735,32 @@ module Commit where
   cannot-catch : (current old outer : ℕ) →
     rollback (checkpoint dirty current old) outer ≡ after-definition
   cannot-catch current old outer = refl
+
+-- The instance selects the operation after getContext for any local input.
+module InstanceAction where
+  open import Agda.Builtin.Bool using (Bool; true; false)
+  open import Agda.Builtin.Unit using (⊤)
+  import Agda.Builtin.Reflection as R
+
+  record Choice : Set where
+    constructor choice
+    field flag : Bool
+
+  choose : Bool → R.Term → R.TC ⊤
+  choose true h = R.unify h (R.lit (R.nat 7))
+  choose false h = R.unify h (R.lit (R.nat 3))
+
+  module _ ⦃ c : Choice ⦄ where
+    macro
+      pick : R.Term → R.TC ⊤
+      pick h = R.bindTC R.getContext λ _ → choose (Choice.flag c) h
+
+  instance
+    selected : Choice
+    selected = choice true
+
+  value : ℕ → ℕ
+  value x = pick
+
+  selected-branch : ∀ x → value x ≡ 7
+  selected-branch x = refl

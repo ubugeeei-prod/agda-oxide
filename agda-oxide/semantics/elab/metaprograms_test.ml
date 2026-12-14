@@ -15,6 +15,49 @@ let () =
       ]
   in
   let run tactic = header ^ "x : ℕ\nx = unquote (λ h → " ^ tactic ^ ")\n" in
+  it "should resolve the instance selecting the next TC action" (fun () ->
+      let source instances action =
+        header
+        ^ {|
+record Choice : Set where
+  constructor choice
+  field flag : Bool
+
+choose : Bool → Term → TC ⊤
+choose true h = unify h (lit (nat 7))
+choose false h = unify h (lit (nat 3))
+
+module _ ⦃ c : Choice ⦄ where
+  macro
+    pick : Term → TC ⊤
+    pick h = bindTC getContext λ _ → |}
+        ^ action ^ "\n" ^ instances
+        ^ {|
+f : ℕ → ℕ
+f x = pick
+law : f zero ≡ 7
+law = refl
+|}
+      in
+      let action = "choose (Choice.flag c) h" in
+      let selected =
+        "instance\n  selected : Choice\n  selected = choice true\n"
+      in
+      accepts (source selected action);
+      accepts
+        (source selected
+           ("catchTC (bindTC (unify h (lit (nat 9))) λ _ → typeError []) ("
+          ^ action ^ ")"));
+      rejects
+        (source "instance\n  other : Choice\n  other = choice false\n" action)
+        "3 ≡ 3 !=< 3 ≡ 7";
+      rejects (source "" action) "No instance of type Choice";
+      rejects
+        (source
+           (selected ^ "  other : Choice\n  other = choice false\n")
+           action)
+        "withheld reflection";
+      rejects (source selected "choose _ h") "unsolved metavariable");
   it "should normalise plain partial calls but keep blocked and sealed heads"
     (fun () ->
       let source =

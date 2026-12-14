@@ -1,5 +1,7 @@
 # Allocation and timing measurements
 
+[Reflected instance dispatch](history/2026_12_14_tc_instances/README.md) checks Tactic.Assumption. Median wall time for 3,000 macro invocations rose from 250 to 260 ms.
+
 [Later pattern splits](history/2026_12_14_later_split/README.md) check both lexer modules. The control used 0.20% more allocation and 0.46% more instructions.
 
 [Constant strides](history/2026_12_14_strides/README.md) expand unary JIT and AOT recursion. The unit-stride control allocates 448 more bytes per preparation.
