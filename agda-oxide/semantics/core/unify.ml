@@ -1625,6 +1625,35 @@ let same_transport_line st level ~nested (l : Term.closure) (r : Term.closure) =
     term depth (quote l) (quote r)
   else false
 
+(* The application has already compared the four operands. Its image
+   may be precisely the same level and endpoints, with the carrier
+   under a constant interval lambda. Check the actual images: neither
+   an identifier nor the function's type proves that it forwarded its
+   arguments. Restrict the environment lookup to the four call slots. *)
+let forwarded_path st arguments image =
+  match (arguments, image) with
+  | ( [ Term.EApp y; Term.EApp x; Term.EApp carrier; Term.EApp level ],
+      Term.VDef
+        ( path,
+          [
+            Term.EApp y';
+            Term.EApp x';
+            Term.EApp
+              {
+                Term.operand_raw =
+                  Term.VLam (binder, { Term.body = Term.Var k; env });
+              };
+            Term.EApp level';
+          ] ) )
+    when path = st.Term.faces.path && path >= 0 && k > 0 && k <= 4
+         && binder.visibility = Term.Explicit
+         && (not (binder.irrelevant || binder.erased))
+         && level == level' && x == x' && y == y' -> (
+      match List.nth_opt env (k - 1) with
+      | Some value -> value == carrier
+      | None -> false)
+  | _ -> false
+
 type lambda_read = {
   left_binder : Term.binder;
   left_closure : Term.closure;
@@ -2820,11 +2849,15 @@ and lossy_compare st level left right =
             (* Spines that were already equal, with every argument compared
                and nothing assigned, give equal images by congruence. Agda's
                first-order shortcut in [compareAs] stops there in every
-               case; keep the image check whenever the spines needed a
-               solution or skipped a nonvariant argument. *)
+               case. With assignments, require direct evidence that the
+               images merely forward these same arguments. *)
             if
-              st.solved = solved && st.meta_count = metas
-              && st.postponed == before
+              st.meta_count = metas && st.postponed == before
+              && (st.solved = solved
+                 || st.call_inference = Term.Lossy
+                    && st.operand_capture = None
+                    && (not (Eval.rewriting_active st))
+                    && forwarded_path st xs a && forwarded_path st ys b)
               && nonvariant_arguments st id = 0
             then ()
             else

@@ -4414,6 +4414,84 @@ let () =
       in
       check copies true;
       check changed false);
+  it "should recognize only the original four arguments of a constant path"
+    (fun () ->
+      let st = Term.create () in
+      let path =
+        Term.add_global st ~name:"PathP" ~type_:set ~type_value:set_value
+          Term.Axiom
+      in
+      st.faces <- { st.faces with path };
+      let l, a, x, y = (variable 0, variable 1, variable 2, variable 3) in
+      let arguments = Term.spine_of [ l; a; x; y ] in
+      let image ?(head = path) ?(index = 1) ?(env = [ a ]) ?(level = l)
+          ?(left = x) ?(right = y) () =
+        let family =
+          Term.VLam
+            (Term.explicit "i", { Term.body = Term.Var index; env = cells env })
+        in
+        Term.VDef (head, Term.spine_of [ level; family; left; right ])
+      in
+      let accepts = Unify.forwarded_path st arguments in
+      assert_eq ~expected:true (accepts (image ()));
+      assert_eq ~expected:true (accepts (image ~index:3 ~env:[ y; x; a; l ] ()));
+      List.iter
+        (fun other -> assert_eq ~expected:false (accepts other))
+        [
+          image ~index:0 ();
+          image ~index:2 ();
+          image ~env:[ x ] ();
+          image ~level:a ();
+          image ~left:y ();
+          image ~right:x ();
+          image ~head:(path + 1) ();
+        ]);
+  it "should roll back a solved argument if a path image changes its endpoint"
+    (fun () ->
+      let check eval_mode changed =
+        let st = Term.create ~eval_mode () in
+        st.call_inference <- Term.Lossy;
+        let path =
+          Term.add_global st ~name:"PathP" ~type_:set ~type_value:set_value
+            Term.Axiom
+        in
+        st.faces <- { st.faces with path };
+        let binder = Term.explicit "i" in
+        let body =
+          Term.App
+            (Term.App (Term.Def path, Term.Var 1), Term.Lam (binder, Term.Var 1))
+        in
+        let id =
+          function_of st "constantPath"
+            (Term.Pi (binder, set, Term.Pi (binder, set, set)))
+            (Term.Bind (Term.Bind (Term.Body body)))
+        in
+        let m = Term.fresh_meta st in
+        let hole = Term.VFlex (m, []) in
+        let x = Term.VLit (Term.Nat 1) and y = Term.VLit (Term.Nat 2) in
+        let call arg right =
+          let arguments = [ Term.zero_level; set_value; arg; y ] in
+          let family =
+            Term.VLam
+              (binder, { Term.body = Term.Var 1; env = cells [ set_value ] })
+          in
+          let image =
+            Term.VDef
+              (path, Term.spine_of [ Term.zero_level; family; arg; right ])
+          in
+          Term.VCall (id, Term.spine_of arguments, image)
+        in
+        let left = call hole y and right = call x (if changed then x else y) in
+        assert_eq ~expected:(not changed) (Unify.lossy_compare st 0 left right);
+        assert_eq ~expected:(not changed) (Term.meta_solved st m);
+        assert_eq ~expected:[] (Term.postponed st);
+        equal_int ~expected:0 (Term.depth st)
+      in
+      List.iter
+        (fun mode ->
+          check mode true;
+          check mode false)
+        [ Term.Reference; Term.Cached; Term.Projection; Term.Native ]);
   it "should accept already equal spines without reading the images" (fun () ->
       (* Agda's first-order shortcut in [compareAs] stops at equal spines.
          Images of one call on equal arguments are equal, so the deliberately

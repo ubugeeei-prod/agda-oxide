@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Forwarded paths](history/2026_12_15_forwarded_paths/README.md) OrderedPair retired 27.1% fewer instructions across five paired runs.
+
 [Currying](history/2026_12_15_curried_transport/README.md) Transport projections check 46 definitions in all four modes.
 
 [Pointed maps](history/2026_12_15_nested_point/README.md) Eight more agda-unimath modules check after preserving the nested carrier.

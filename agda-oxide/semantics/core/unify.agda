@@ -83,6 +83,20 @@ module SpineReplay (State : Set) where
   preserve-replay w yes no s (quiet ok) rewrite replay-unnecessary w s ok = refl
   preserve-replay w yes no s (requested ok) = refl
 
+-- Under the final solution store, comparing all four arguments
+-- suffices for a path image that forwards them in order. The checker
+-- separately establishes that the family closes over the carrier.
+module ForwardedPath (Value Interval : Set)
+                     (path : Value → (Interval → Value) → Value → Value → Value)
+                     where
+  image : Value → Value → Value → Value → Value
+  image l a x y = path l (λ _ → a) x y
+
+  congruent : ∀ {l m a b x y u v} →
+              l ≡ m → a ≡ b → x ≡ u → y ≡ v →
+              image l a x y ≡ image m b u v
+  congruent refl refl refl refl = refl
+
 -- Each element represents a pair of arguments at one solution state.
 -- Spines store the last argument first. A read visits the prefix first,
 -- while the bounded probe can notice a witness in the suffix.
