@@ -155,6 +155,34 @@ under a type alias.
 Stage 3 ports the fold schedules, and the refused programs above are
 its acceptance list.
 
+## Stage 3 progress
+
+Each schedule lands as its own increment. The harness counts after each
+one, as programs accepted by the erased front end (and by both) out of the
+programs the HIR front end accepts, 177 in the backend tests and 40 in the
+command tests:
+
+| Increment | Backend | Command | No divergence |
+| --- | ---: | ---: | --- |
+| Stages 1 and 2 | 87 (83) | 23 (23) | yes |
+| One seed, unchanged parameters | 140 (136) | 31 (31) | yes |
+
+**One seed, unchanged parameters.** A definition that calls itself other
+than by `Again` and whose body splits on a natural parameter becomes the
+one-seed loop of the HIR front end: the zero clause is the seed, computed
+once under the call's guard, and the loop carries the remaining depth,
+the index and the answer. Inside the successor clause a call of the
+definition with its predecessor and every other parameter unchanged reads
+the answer. As in the HIR front end, a Boolean split on a parameter the
+call fixes to a literal settles before the natural split, a Boolean
+literal may stand for a parameter an enclosing Boolean arm fixes to it,
+and a successor clause that splits again on anything but a Boolean is
+left to another schedule. Seeds and steps may call tail loops and other
+folds, which become loops before this one or inside its body. The
+remaining refusals are 25 backend and 6 command programs whose recursive
+call changes a parameter, and 16 backend and 3 command programs that
+split their predecessor again, the two-seed schedule.
+
 ## Open questions
 
 - The eraser keeps an argument whose erasure it cannot decide

@@ -118,3 +118,41 @@ marker-first : (template : Words) (marker : Nat) →
   first (shaped template marker) ≡ marker
 marker-first (one _) marker = refl
 marker-first (more _ _) marker = refl
+
+------------------------------------------------------------------------
+-- A one-seed fold computes the recursion bottom up
+
+-- A primitive recursion f 0 = z and f (suc k) = s k (f k), with every
+-- other parameter unchanged, becomes a loop over the remaining depth, the
+-- index and the answer f index. Each step computes the next answer from
+-- the index and the previous answer, so after n steps from the seed the
+-- answer is f n.
+
+recursion : Nat → (Nat → Nat → Nat) → Nat → Nat
+recursion z s zero = z
+recursion z s (suc k) = s k (recursion z s k)
+
+iterate : (Nat → Nat → Nat) → Nat → Nat → Nat → Nat
+iterate s zero index answer = answer
+iterate s (suc rest) index answer = iterate s rest (suc index) (s index answer)
+
+trans : {a b c : Nat} → a ≡ b → b ≡ c → a ≡ c
+trans refl q = q
+
+cong : {a b : Nat} (f : Nat → Nat) → a ≡ b → f a ≡ f b
+cong f refl = refl
+
+fold-step : (z : Nat) (s : Nat → Nat → Nat) (rest index : Nat) →
+  iterate s rest index (recursion z s index) ≡ recursion z s (rest + index)
+fold-step z s zero index = refl
+fold-step z s (suc rest) index =
+  trans (fold-step z s rest (suc index)) (cong (recursion z s) (+-suc rest index))
+
+right-zero : (m : Nat) → m + zero ≡ m
+right-zero zero = refl
+right-zero (suc m) = cong suc (right-zero m)
+
+fold-correct : (z : Nat) (s : Nat → Nat → Nat) (n : Nat) →
+  iterate s n zero z ≡ recursion z s n
+fold-correct z s n =
+  trans (fold-step z s n zero) (cong (recursion z s) (right-zero n))

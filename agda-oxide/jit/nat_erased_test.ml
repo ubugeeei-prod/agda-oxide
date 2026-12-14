@@ -220,6 +220,37 @@ let () =
             (Printf.sprintf "last (%s) 0 (N._<_ (N._*_ x x) 1)" first)
             error)
         failures);
+  it "should fold a primitive recursion with unchanged parameters" (fun () ->
+      (* One seed, then one step per predecessor, reading the previous
+         answer wherever the definition calls itself. *)
+      agree
+        "main : N.Nat → N.Nat\n\
+         main N.zero = 1\n\
+         main (N.suc k) = N._*_ (N.suc k) (main k)\n"
+        [ 0; 5; 20; 21 ]
+        [ Ok 1; Ok 120; Ok 2432902008176640000; Error Scalar.out_of_range ];
+      let pow =
+        "pow : N.Nat → N.Nat → N.Nat\n\
+         pow b N.zero = 1\n\
+         pow b (N.suc k) = N._*_ b (pow b k)\n"
+      in
+      agree
+        (pow ^ main "pow 3 x")
+        [ 0; 4; 39; 40 ]
+        [ Ok 1; Ok 81; Ok 4052555153018976267; Error Scalar.out_of_range ];
+      (* A fold in an untaken arm spends no fuel, and a Boolean split in the
+         step selects per iteration. *)
+      agree
+        (pow
+       ^ "parity : Bool → N.Nat → N.Nat\n\
+          parity b N.zero = 0\n\
+          parity true (N.suc k) = N.suc (parity true k)\n\
+          parity false (N.suc k) = N._*_ 2 (parity false k)\n\
+          pick : Bool → N.Nat → N.Nat\n\
+          pick true n = pow 2 n\n\
+          pick false n = parity true n\n" ^ main "pick (N._<_ x 10) x")
+        [ 3; 10; 4096; 4097 ]
+        [ Ok 8; Ok 10; Ok 4096; exhausted ]);
   it "should divide with the checked helpers" (fun () ->
       agree
         (main "N._+_ (N.div-helper 0 6 x 6) (N.mod-helper 0 6 x 6)")
@@ -229,10 +260,13 @@ let () =
         "choose : Bool → N.Nat → N.Nat\nchoose true _ = 1\nchoose false y = y\n"
       in
       refused
-        ("sum : N.Nat → N.Nat\n\
-          sum N.zero = 0\n\
-          sum (N.suc n) = N._+_ n (sum n)\n" ^ main "sum x")
-        "sample.sum recurses other than by a tail call";
+        ("data List : Set where\n\
+         \  [] : List\n\
+         \  _∷_ : N.Nat → List → List\n\
+          length : List → N.Nat\n\
+          length [] = 0\n\
+          length (_ ∷ xs) = N.suc (length xs)\n" ^ main "length (x ∷ [])")
+        "sample.length recurses without a split on a natural parameter";
       refused
         ("apply : (N.Nat → N.Nat) → N.Nat → N.Nat\napply f y = f y\n"
         ^ main "apply (λ y → N.suc y) x")

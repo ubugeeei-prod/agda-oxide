@@ -45,8 +45,19 @@ type call = {
   prior : call option;
 }
 
+(* The step of a fold reads the previous answer wherever the definition
+   calls itself with its predecessor and unchanged parameters. *)
+type recurrence = {
+  fold : int;
+  position : int;
+  arguments : value list;
+  index : Nat_jit.Plan.operand;
+  answer : Nat_jit.Plan.operand;
+}
+
 type state = {
   definitions : (int, Erase.definition) Hashtbl.t;
+  mutable recurrence : recurrence option;
   mutable remaining : int;
   mutable count : int;
   mutable instructions : Nat_jit.Plan.instruction list;
@@ -61,13 +72,16 @@ type state = {
 (* A loop body knows its state registers and the shape of its state. *)
 type loop = { base : int; template : value list }
 
-(* Locals and the predecessors bound by successor arms, whose successor is
-   the scrutinee itself. *)
+(* Locals, the predecessors bound by successor arms, whose successor is
+   the scrutinee itself, and the Boolean words that enclosing Boolean arms
+   establish for their scrutinees. *)
 type env = {
   locals : (int * value) list;
   successors : (Nat_jit.Plan.operand * Nat_jit.Plan.operand) list;
+  known : (Nat_jit.Plan.operand * int) list;
 }
 
+let empty_env = { locals = []; successors = []; known = [] }
 let max_loops = 8
 let max_state = 63
 
@@ -214,6 +228,43 @@ let suspend st =
       arm.prefix <- [];
       under st arm.test arm.on_zero body)
     (Nat_jit.Plan.Literal 1) st.path
+
+(* Compute only where [test] is nonzero, as an inactive call must skip its
+   seed. *)
+let guarded st test compute =
+  match test with
+  | Nat_jit.Plan.Literal 1 -> compute ()
+  | _ ->
+      let steps, output = branch st test false compute in
+      under st test false { steps; output }
+
+let rec expression_calls id (e : Erase.expr) =
+  match e with
+  | Call (callee, args) -> callee = id || List.exists (expression_calls id) args
+  | Constant callee -> callee = id
+  | Apply (fn, args) ->
+      expression_calls id fn || List.exists (expression_calls id) args
+  | Closure (_, args) | Construct (_, args) | Primitive (_, args) ->
+      List.exists (expression_calls id) args
+  | If (c, t, f, _) -> List.exists (expression_calls id) [ c; t; f ]
+  | Lambda (_, body) | Field (body, _, _) -> expression_calls id body
+  | Lazy_record (_, values) -> Array.exists (expression_calls id) values
+  | Local _ | Erased | Literal _ | Foreign _ -> false
+
+and statement_calls id (s : Erase.stmt) =
+  match s with
+  | Return e -> expression_calls id e
+  | Let (_, e, rest) -> expression_calls id e || statement_calls id rest
+  | Again args -> List.exists (expression_calls id) args
+  | Switch { arms; default; _ } ->
+      List.exists (fun (a : Erase.arm) -> statement_calls id a.body) arms
+      || Option.fold ~none:false ~some:(statement_calls id) default
+  | Literal_switch { arms; default; _ } ->
+      List.exists (fun (_, body) -> statement_calls id body) arms
+      || statement_calls id default
+  | Unreachable -> false
+
+let calls_itself (d : Erase.definition) = statement_calls d.id d.body
 
 let take_calls st =
   let calls = st.pending in
@@ -448,26 +499,217 @@ and primitive st env (op : Erase.primitive) args =
 and call st env id values =
   match Hashtbl.find_opt st.definitions id with
   | None -> refuse ("no erased definition " ^ string_of_int id)
-  | Some (d : Erase.definition) ->
-      if List.mem id st.inlining then
+  | Some (d : Erase.definition) -> (
+      match st.recurrence with
+      | Some r when r.fold = id -> previous env d r values
+      | _ ->
+          if List.mem id st.inlining then
+            refuse
+              (d.agda_name
+             ^ " recurses other than by a tail call, which needs a fold \
+                schedule");
+          if List.length d.parameters <> List.length values then
+            refuse
+              ("a call of " ^ d.agda_name ^ " with the wrong argument count");
+          if d.loops then (
+            if calls_itself d then
+              refuse
+                (d.agda_name ^ " mixes a tail call with another recursive call");
+            tail_loop st d values)
+          else if calls_itself d then fold st d values
+          else inline st env d values)
+
+and inline st env (d : Erase.definition) values =
+  let callee =
+    {
+      locals = List.combine d.parameters values;
+      successors = env.successors;
+      known = env.known;
+    }
+  in
+  let outer = st.inlining in
+  st.inlining <- d.id :: outer;
+  let result = statement st None callee d.body in
+  st.inlining <- outer;
+  result
+
+(* A recursive call inside a fold's step must pass the predecessor at the
+   split position and every other parameter unchanged. Its value is the
+   previous answer. *)
+and previous env (d : Erase.definition) r values =
+  (* Inside a Boolean arm, a Boolean literal may stand for a parameter the
+     arm has fixed to it, as in the HIR front end. *)
+  let same value argument =
+    value = argument
+    ||
+    match (value, argument) with
+    | Word (Nat_jit.Plan.Literal word), Word operand ->
+        List.assoc_opt operand env.known = Some word
+    | _ -> false
+  in
+  let matches =
+    List.length values = List.length r.arguments
+    && List.for_all2
+         (fun position (value, argument) ->
+           if position = r.position then value = Word r.index
+           else same value argument)
+         (List.init (List.length values) Fun.id)
+         (List.combine values r.arguments)
+  in
+  if not matches then
+    refuse
+      (d.agda_name
+     ^ " changes a parameter or skips a predecessor in its recursive call, \
+        which needs another fold schedule");
+  Word r.answer
+
+(* A primitive recursion on one natural parameter with every other
+   parameter unchanged, the HIR front end's one-seed schedule. The seed
+   runs once before the loop, under the call's guard. The loop carries the
+   remaining depth, the index and the answer f(index), and its step reads
+   f(index) wherever the definition calls itself. *)
+and fold st (d : Erase.definition) values =
+  (* A Boolean split on a parameter the call fixes to a literal selects its
+     arm once, so the recursion that passes the same literal sees one
+     clause per arm (the HIR front end's settling). *)
+  let rec settle (s : Erase.stmt) =
+    match s with
+    | Switch { scrutinee; kind = Boolean_switch; arms; _ } -> (
+        match List.assoc_opt scrutinee (List.combine d.parameters values) with
+        | Some (Word (Nat_jit.Plan.Literal word)) when word = 0 || word = 1 -> (
+            visit st;
+            match List.find_opt (fun (a : Erase.arm) -> a.tag = word) arms with
+            | Some arm -> settle arm.body
+            | None -> s)
+        | _ -> s)
+    | _ -> s
+  in
+  let position, zero, successor, pred =
+    match settle d.body with
+    | Switch { scrutinee; kind = Natural_switch; arms; default = None; _ } -> (
+        let rec find i = function
+          | [] ->
+              refuse (d.agda_name ^ " splits on a value other than a parameter")
+          | p :: _ when p = scrutinee -> i
+          | _ :: rest -> find (i + 1) rest
+        in
+        let position = find 0 d.parameters in
+        match
+          ( List.find_opt (fun (a : Erase.arm) -> a.tag = 0) arms,
+            List.find_opt (fun (a : Erase.arm) -> a.tag = 1) arms )
+        with
+        | Some zero, Some ({ binds = [ (pred, _) ]; _ } as successor) ->
+            (position, zero.body, successor.body, pred)
+        | _ -> refuse (d.agda_name ^ " lacks a zero or successor clause"))
+    | _ ->
         refuse
           (d.agda_name
-         ^ " recurses other than by a tail call, which needs a fold schedule");
-      if List.length d.parameters <> List.length values then
-        refuse ("a call of " ^ d.agda_name ^ " with the wrong argument count");
-      if d.loops then tail_loop st d values
-      else
-        let callee =
-          {
-            locals = List.combine d.parameters values;
-            successors = env.successors;
-          }
+         ^ " recurses without a split on a natural parameter, which needs \
+            another fold schedule")
+  in
+  if statement_calls d.id zero then
+    refuse (d.agda_name ^ " calls itself in its zero clause");
+  (* As in the HIR front end, a successor clause that splits again, other
+     than on a Boolean, needs another schedule: a second split on the
+     predecessor is the two-seed schedule. *)
+  let rec one_seed (s : Erase.stmt) =
+    match s with
+    | Return _ -> true
+    | Let (_, _, rest) -> one_seed rest
+    | Switch { kind = Boolean_switch; arms; default; _ } ->
+        List.for_all (fun (a : Erase.arm) -> one_seed a.body) arms
+        && Option.fold ~none:true ~some:one_seed default
+    | Switch _ | Literal_switch _ | Again _ | Unreachable -> false
+  in
+  if not (one_seed successor) then
+    refuse
+      (d.agda_name
+     ^ " splits again in its successor clause, which needs another fold \
+        schedule");
+  if st.loops = max_loops then raise_notrace Loops;
+  st.loops <- st.loops + 1;
+  let n = word (List.nth values position) in
+  let formals current =
+    List.mapi
+      (fun i parameter ->
+        (parameter, if i = position then Word current else List.nth values i))
+      d.parameters
+  in
+  let active = suspend st in
+  let outer_inlining = st.inlining in
+  st.inlining <- d.id :: outer_inlining;
+  (* The seed's own loops become calls before this one. *)
+  let seed =
+    guarded st active (fun () ->
+        word
+          (statement st None
+             { empty_env with locals = formals (Nat_jit.Plan.Literal 0) }
+             zero))
+  in
+  let initial = [| n; Nat_jit.Plan.Literal 0; seed |] in
+  let setup = st.instructions in
+  let slot = fresh st in
+  let base = st.count in
+  st.count <- base + 6;
+  let outer_path = st.path and outer_pending = st.pending in
+  st.instructions <- [];
+  st.path <-
+    (match active with
+    | Nat_jit.Plan.Literal 1 -> []
+    | _ -> [ { test = active; on_zero = false; prefix = [] } ]);
+  st.pending <- None;
+  let test = Nat_jit.Plan.Register base
+  and index = Nat_jit.Plan.Register (base + 1)
+  and answer = Nat_jit.Plan.Register (base + 2) in
+  let successor_steps, repeat =
+    branch st test false (fun () ->
+        let rest = emit st Difference test (Nat_jit.Plan.Literal 1) in
+        let next = emit st Index_sum index (Nat_jit.Plan.Literal 1) in
+        let outer_recurrence = st.recurrence in
+        st.recurrence <-
+          Some { fold = d.id; position; arguments = values; index; answer };
+        let value =
+          word
+            (statement st None
+               {
+                 locals = (pred, Word index) :: formals next;
+                 successors = [ (index, next) ];
+                 known = [];
+               }
+               successor)
         in
-        let outer = st.inlining in
-        st.inlining <- id :: outer;
-        let result = statement st None callee d.body in
-        st.inlining <- outer;
-        result
+        st.recurrence <- outer_recurrence;
+        assign st (fun dst ->
+            Nat_jit.Plan.Repeat { dst; base; args = [| rest; next; value |] }))
+  in
+  let output =
+    assign st (fun dst ->
+        Nat_jit.Plan.Split
+          {
+            dst;
+            test;
+            zero = { steps = empty; output = answer };
+            successor = { steps = successor_steps; output = repeat };
+          })
+  in
+  let suffix = Nat_jit.Plan.Straight (finish st output) in
+  let body = prepend (take_calls st) suffix in
+  st.instructions <- [];
+  st.path <- outer_path;
+  st.inlining <- outer_inlining;
+  st.pending <-
+    Some
+      {
+        setup;
+        active;
+        slot;
+        base;
+        initial;
+        body;
+        copies = empty;
+        prior = outer_pending;
+      };
+  Word (Nat_jit.Plan.Register slot)
 
 (* Compile the loop now, so its result shape is known to the code after
    the call. Its setup is everything before the call, with the enclosing
@@ -508,7 +750,7 @@ and tail_loop st (d : Erase.definition) values =
   let output =
     statement st
       (Some { base; template = values })
-      { locals = List.combine d.parameters formals; successors = [] }
+      { empty_env with locals = List.combine d.parameters formals }
       d.body
   in
   st.inlining <- outer_inlining;
@@ -624,6 +866,7 @@ and switch st loop env scrutinee (kind : Erase.switch_kind) arms default =
                   match a.binds with
                   | [ (local, _) ] ->
                       {
+                        env with
                         locals = (local, Word pred) :: env.locals;
                         successors = (pred, test) :: env.successors;
                       }
@@ -635,8 +878,11 @@ and switch st loop env scrutinee (kind : Erase.switch_kind) arms default =
       merge st test zero successor
   | Boolean_switch ->
       let test = word scrutinee in
-      let zero = branch st test true (fun () -> enter env (arm 0)) in
-      let successor = branch st test false (fun () -> enter env (arm 1)) in
+      let within word = { env with known = (test, word) :: env.known } in
+      let zero = branch st test true (fun () -> enter (within 0) (arm 0)) in
+      let successor =
+        branch st test false (fun () -> enter (within 1) (arm 1))
+      in
       merge st test zero successor
   | Record_split -> (
       match (scrutinee, arms) with
@@ -732,6 +978,7 @@ let plan checked ~entry =
       instructions = [];
       path = [];
       pending = None;
+      recurrence = None;
       loops = 0;
       divisions = 0;
       heap = false;
@@ -739,9 +986,7 @@ let plan checked ~entry =
     }
   in
   let output =
-    match
-      call st { locals = []; successors = [] } entry [ Word Nat_jit.Plan.Input ]
-    with
+    match call st empty_env entry [ Word Nat_jit.Plan.Input ] with
     | Word output | Any output -> output
     | Tuple _ | Absent -> refuse "expected a natural or Boolean result"
   in

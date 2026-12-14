@@ -369,16 +369,19 @@ main n = N._-_ (square n) 2
         (run loop 0 [ "erased"; "--nat"; "0,3,4096" ]).stdout;
       containing (run loop 3 [ "erased"; "--nat"; "4097" ]).stderr
         "recursion budget exhausted";
-      let fold =
-        "main : N.Nat → N.Nat\n\
-         main N.zero = 0\n\
-         main (N.suc n) = N._+_ n (main n)\n"
+      let length =
+        "data List : Set where\n\
+        \  [] : List\n\
+        \  _∷_ : N.Nat → List → List\n\
+         length : List → N.Nat\n\
+         length [] = 0\n\
+         length (_ ∷ xs) = N.suc (length xs)\n\
+         main : N.Nat → N.Nat\n\
+         main x = length (x ∷ [])\n"
       in
-      equal_string ~expected:"0\n1\n"
-        (run fold 0 [ "hir"; "--nat"; "1,2" ]).stdout;
-      containing (run fold 1 [ "erased"; "--nat"; "1" ]).stderr
-        "erased front end: sample.main recurses other than by a tail call";
-      containing (run fold 2 [ "other"; "--nat"; "1" ]).stderr "--front-end");
+      containing (run length 1 [ "erased"; "--nat"; "1" ]).stderr
+        "erased front end: sample.length recurses without a split";
+      containing (run length 2 [ "other"; "--nat"; "1" ]).stderr "--front-end");
   it "should parse and print both natural batch boundaries" (fun () ->
       let input =
         "import Agda.Builtin.Nat as N\nmain : N.Nat → N.Nat\nmain x = x\n"
