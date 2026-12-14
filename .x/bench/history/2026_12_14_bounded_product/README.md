@@ -54,3 +54,29 @@ Keep Checked. Reused native CPU fell 23.9% for the constant case and
 fewer OCaml bytes. Reused portable CPU rose 0.11% for the constant case
 and fell 0.15% for the runtime case. These small portable differences
 do not establish an improvement.
+
+## Linked executable
+
+Build the [runtime series](../../../../agda-oxide/jit/README.md#advancing-parameters)
+with `main n = series 2 n n` using `ag2o build --nat -o series runtime.agda`
+before and after the same code generation change. Pass a single
+comma-separated argument containing 0 through 4,095 in order. Every
+process printed the expected (n + 1)(4 + n²)/2 for all 4,096 inputs.
+A separate `ag2o run --nat` on each build gave identical output.
+The SHA-256 of the newline-terminated decimal output was
+`047e8dc56b9e2f8b3de5628825b8aedae0de9469da00f69af364e4a270477cd3`.
+
+On the same M2 Max, run before, after, after, before with
+`/usr/bin/time -lp` and redirect stdout to a regular file. Discard one
+warmup round and take medians over [five rounds](linked.csv), ten
+processes per build. This includes startup, parsing and printing.
+Compilation and linking are excluded.
+
+| Median | Before | After |
+| --- | ---: | ---: |
+| Retired instructions | 311,107,287.5 | 244,040,432.5 |
+| Cycles | 55,619,096.5 | 43,285,336.5 |
+| Peak RSS bytes | 1,409,024 | 1,392,640 |
+
+Retired instructions fell by 21.6%. The 10 ms timer resolution is too
+coarse to estimate a wall time speedup on this workload.
