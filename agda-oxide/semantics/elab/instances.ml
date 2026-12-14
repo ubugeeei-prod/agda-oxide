@@ -527,7 +527,7 @@ let collect e ctx ~relevant head =
           when Array.length info.Core.constructors = 1 ->
             let constructor = Core.global e.core info.constructors.(0) in
             let parameters =
-              Context.take info.parameters (Session.arguments_of_spine spine)
+              Context.take info.parameters (Session.arguments_of_spine e spine)
             in
             let rec walk index type_ =
               Core.tick e.core;
@@ -565,8 +565,9 @@ let collect e ctx ~relevant head =
     match (binders, types, env, bound) with
     | ( (binder : Core.binder) :: binders,
         type_ :: types,
-        { Core.unforced = value } :: env,
+        value :: env,
         b :: bound ) ->
+        let value = Core.force_operand e.Session.core value in
         Core.tick e.core;
         (* The domain of a non-dependent function type is no variable of
            the codomain's context in Agda: its slot is inaccessible. *)
@@ -716,18 +717,20 @@ let non_rigid_argument e goal =
     | Core.VDef (head, spine) ->
         arguments (Core.global e.core head).Core.type_value spine
     | Core.VRigid (_, spine) -> elims spine
-    | Core.VCon (_, values) -> Core.exists_value within values
+    | Core.VCon (_, values) -> Core.exists_value e.Session.core within values
     | _ -> false
   and elims spine =
     List.exists
       (function
-        | Core.EApp { Core.unforced = value } -> within value
+        | Core.EApp value ->
+            let value = Core.force_operand e.Session.core value in
+            within value
         | Core.EProj _ -> false)
       spine
   and arguments type_ spine =
     match (spine, Core.force e.core type_) with
-    | Core.EApp { Core.unforced = value } :: rest, Core.VPi (_, domain, closure)
-      ->
+    | Core.EApp value :: rest, Core.VPi (_, domain, closure) ->
+        let value = Core.force_operand e.Session.core value in
         let level =
           match Core.force e.core domain with
           | Core.VDef (id, []) -> id = Core.level_type
@@ -1019,7 +1022,8 @@ and over_bound e ctx term =
         else
           go (outer + depth) 0
             (Core.quote e.core ctx.level
-               (List.nth ctx.env (index - depth)).Core.unforced)
+               (Core.force_operand e.Session.core
+                  (List.nth ctx.env (index - depth))))
     | Core.Def _ | Core.Con _ | Core.Meta _ | Core.Lit _
     | Core.Sort
         ( Core.Omega _ | Core.Strict_omega _ | Core.Proposition_omega _

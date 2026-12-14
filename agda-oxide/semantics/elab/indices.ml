@@ -9,13 +9,15 @@ let constructor_equations e ctx id left right rest =
   let rec equations index pending left right =
     match (left, right) with
     | [], [] -> pending
-    | ( { Core.unforced = Core.VDef (l, _) } :: ls,
-        { Core.unforced = Core.VDef (r, _) } :: rs )
+    | ( { Core.operand_raw = Core.VDef (l, _) } :: ls,
+        { Core.operand_raw = Core.VDef (r, _) } :: rs )
       when l = Core.erased && r = Core.erased ->
         (* Irrelevant evidence contributes no index equation. Retain
            relevant fields even when they are definitionally equal. *)
         equations (index + 1) pending ls rs
-    | { Core.unforced = l } :: ls, { Core.unforced = r } :: rs ->
+    | l :: ls, r :: rs ->
+        let l = Core.force_operand e.Session.core l in
+        let r = Core.force_operand e.Session.core r in
         let pending =
           if
             certified && index_fields.(index)
@@ -33,7 +35,7 @@ let constructor_equations e ctx id left right rest =
    entire spine applies it to the fresh binders in their original order. *)
 let eta_index_variable e ctx value =
   let rec binders level = function
-    | Core.EApp { Core.unforced = Core.VRigid (slot, []) } :: rest
+    | Core.EApp { Core.operand_raw = Core.VRigid (slot, []) } :: rest
       when level > ctx.Context.level && slot = level - 1 ->
         Core.tick e.Session.core;
         binders (level - 1) rest
@@ -82,11 +84,11 @@ let occurs_strongly_rigid e slot value =
     | Core.VRigid (x, []) -> x = slot
     | value -> (
         match under_constructor value with
-        | Some fields -> Core.exists_value rigid fields
+        | Some fields -> Core.exists_value e.Session.core rigid fields
         | None -> false)
   in
   match under_constructor value with
-  | Some fields -> Core.exists_value rigid fields
+  | Some fields -> Core.exists_value e.Session.core rigid fields
   | None -> false
 
 (* A different projection can supply a field of a simple product. Check the
@@ -168,7 +170,7 @@ let same_first_field e ctx ~domain slot other projection left right =
          && not (Session.Ids.mem e.session.erased projection) -> (
       let field_type slot type_ =
         Session.spine_type e type_
-          (Context.slot_value ctx slot)
+          (Context.slot_value e.Session.core ctx slot)
           [ Core.EProj (0, projection) ]
       in
       match (field_type slot left, field_type other right) with
@@ -225,7 +227,7 @@ let bind_forced_fields e (ctx : Session.ctx) fresh slot solution =
       | Core.Pi (_, _, body), _ when skip > 0 -> fields (skip - 1) body values
       | Core.Pi (binder, _, body), value :: rest ->
           if not (binder.Core.erased || binder.irrelevant) then
-            visit value.Core.unforced;
+            visit (Core.force_operand e.Session.core value);
           fields 0 body rest
       | _ -> ()
     in
@@ -265,7 +267,7 @@ let rec unify_indices ?domain ?fresh ~strict e ctx ~flexible equations =
                && Core.eta_record e.core data
                && info.fields > 0
                && List.length fields = info.fields
-               && Core.for_all_values
+               && Core.for_all_values e.Session.core
                     (function
                       | Core.VRigid (slot, []) -> slot >= flexible | _ -> false)
                     fields ->
@@ -281,7 +283,7 @@ let rec unify_indices ?domain ?fresh ~strict e ctx ~flexible equations =
                 then neutral
                 else
                   let field = Core.project e.core neutral index projection in
-                  project (index + 1) ({ Core.unforced = field } :: values))
+                  project (index + 1) ({ Core.operand_raw = field } :: values))
             in
             if Array.length record.projections = info.fields then project 0 []
             else neutral
@@ -370,7 +372,7 @@ let rec unify_indices ?domain ?fresh ~strict e ctx ~flexible equations =
                    && projections.(field) = projection
                    && (not irrelevant.(field))
                    && compatible type_ ->
-                let value = Context.slot_value ctx slot in
+                let value = Context.slot_value e.Session.core ctx slot in
                 let rec fields index reversed =
                   if index = Array.length projections then reversed
                   else (
@@ -381,7 +383,7 @@ let rec unify_indices ?domain ?fresh ~strict e ctx ~flexible equations =
                       else Core.project e.core value index projections.(index)
                     in
                     fields (index + 1)
-                      ({ Core.unforced = field_value } :: reversed))
+                      ({ Core.operand_raw = field_value } :: reversed))
                 in
                 let constructor = constructors.(0) in
                 let rec replace remaining reversed = function
@@ -390,7 +392,7 @@ let rec unify_indices ?domain ?fresh ~strict e ctx ~flexible equations =
                       replace (remaining - 1) (head :: reversed) rest
                   | _ :: rest ->
                       List.rev_append reversed
-                        ({ Core.unforced = replacement } :: rest)
+                        ({ Core.operand_raw = replacement } :: rest)
                   | [] -> raise (Core.Internal "refined record field")
                 in
                 let values =
@@ -443,7 +445,7 @@ let rec unify_indices ?domain ?fresh ~strict e ctx ~flexible equations =
         | Some { Core.record = false; Core.indices = 0; _ } -> (
             match
               Session.spine_type e type_
-                (Context.slot_value ctx slot)
+                (Context.slot_value e.Session.core ctx slot)
                 [ Core.EProj (0, projection) ]
             with
             | Some field_type -> (
@@ -468,7 +470,7 @@ let rec unify_indices ?domain ?fresh ~strict e ctx ~flexible equations =
         &&
         match
           Session.spine_type e type_
-            (Context.slot_value ctx slot)
+            (Context.slot_value e.Session.core ctx slot)
             [ Core.EProj (field, projection) ]
         with
         | None -> false
@@ -485,13 +487,13 @@ let rec unify_indices ?domain ?fresh ~strict e ctx ~flexible equations =
                    &&
                    let arguments =
                      Context.take info.parameters
-                       (Session.arguments_of_spine spine)
+                       (Session.arguments_of_spine e spine)
                    in
                    List.length arguments = info.parameters
                    && agrees
                         (List.fold_left (Session.instantiate_pi e)
                            (Core.global e.core id).Core.type_value
-                           (arguments @ Core.rev_values fields []))
+                           (arguments @ Core.rev_values e.Session.core fields []))
                | _ ->
                    Option.fold ~none:false ~some:agrees
                      (Session.type_of e ctx replacement))
@@ -588,7 +590,7 @@ let rec unify_indices ?domain ?fresh ~strict e ctx ~flexible equations =
           else if strict || not (Options.without_k e.options) then
             unify_indices ~strict e ctx ~flexible
               (List.rev_append
-                 (Core.combine_values left_fields right_fields)
+                 (Core.combine_values e.Session.core left_fields right_fields)
                  rest)
           else
             let info = Session.constructor_of e left in
@@ -607,10 +609,11 @@ let rec unify_indices ?domain ?fresh ~strict e ctx ~flexible equations =
                    a smaller size cannot be solved at a larger one. *)
                 let parameters =
                   Context.take info.parameters
-                    (Session.arguments_of_spine spine)
+                    (Session.arguments_of_spine e spine)
                 in
                 let fields =
-                  List.rev (Core.combine_values left_fields right_fields)
+                  List.rev
+                    (Core.combine_values e.Session.core left_fields right_fields)
                 in
                 match
                   unify_telescope ?index_fields:info.index_fields ~strict e ctx
@@ -668,7 +671,8 @@ let rec unify_indices ?domain ?fresh ~strict e ctx ~flexible equations =
               if Core.natural_zero number then Session.Impossible
               else
                 unify_indices ~strict e ctx ~flexible
-                  ((Core.VLit (Core.natural_pred number), field.Core.unforced)
+                  (( Core.VLit (Core.natural_pred number),
+                     Core.force_operand e.Session.core field )
                   :: rest)
           | _ -> Session.Impossible)
       | _ -> (
@@ -680,9 +684,8 @@ let rec unify_indices ?domain ?fresh ~strict e ctx ~flexible equations =
              [↑ ∞ = ∞], [↑ u = ∞] is [u = ∞]. *)
           let successor value =
             match (Session.builtin e "SIZESUC", value) with
-            | ( Some suc,
-                Core.VDef (id, [ Core.EApp { Core.unforced = argument } ]) )
-              when id = suc ->
+            | Some suc, Core.VDef (id, [ Core.EApp argument ]) when id = suc ->
+                let argument = Core.force_operand e.Session.core argument in
                 Some argument
             | _ -> None
           in
@@ -834,7 +837,9 @@ let open_constructor e (outer : Session.ctx) constructor parameters =
                   ( Core.erased,
                     [
                       Core.EApp
-                        { Core.unforced = Core.VRigid (ctx.Context.level, []) };
+                        {
+                          Core.operand_raw = Core.VRigid (ctx.Context.level, []);
+                        };
                     ] )
               in
               (Session.bind e ctx "" binder domain, field)
@@ -843,7 +848,7 @@ let open_constructor e (outer : Session.ctx) constructor parameters =
           in
           let type_ = Core.instantiate e.core closure field in
           open_fields ctx
-            ({ Core.unforced = field } :: values)
+            ({ Core.operand_raw = field } :: values)
             type_ (remaining - 1)
       | _ -> raise (Core.Internal "constructor field telescope")
   in
@@ -869,7 +874,7 @@ let rec checks_symbolic e (ctx : Session.ctx) value expected =
         false
       else
         let parameters =
-          Context.take info.parameters (Session.arguments_of_spine spine)
+          Context.take info.parameters (Session.arguments_of_spine e spine)
         in
         let type_ =
           List.fold_left (Session.instantiate_pi e)
@@ -885,7 +890,7 @@ let rec checks_symbolic e (ctx : Session.ctx) value expected =
                   && check_fields (Core.instantiate e.core closure field) rest
               | _ -> false)
         in
-        check_fields type_ (Core.rev_values fields [])
+        check_fields type_ (Core.rev_values e.Session.core fields [])
   | _ -> false
 
 (* A symbolic index can be solved by substituting another index or by
@@ -937,7 +942,9 @@ let rec solve_symbolic e (ctx : Session.ctx) base = function
             when List.length lhs = info.fields && List.length rhs = info.fields
             ->
               solve_symbolic e ctx base
-                (List.rev_append (Core.combine_values lhs rhs) rest)
+                (List.rev_append
+                   (Core.combine_values e.Session.core lhs rhs)
+                   rest)
           | _ -> None)
       | _ -> None)
 
@@ -971,7 +978,9 @@ let dependent_equations e (original : Session.ctx) data parameters equations =
   let expand ctx { slot; left; right } =
     let ( let* ) = Option.bind in
     let read value = Core.force e.core (Session.refresh e original value) in
-    match (Context.slot_value ctx slot, read left, read right) with
+    match
+      (Context.slot_value e.Session.core ctx slot, read left, read right)
+    with
     | Core.VRigid (same, []), Core.VCon (id, lhs), Core.VCon (other, rhs)
       when same = slot && id = other ->
         let info = Session.constructor_of e id in
@@ -984,7 +993,7 @@ let dependent_equations e (original : Session.ctx) data parameters equations =
           let* data, arguments =
             match Core.force e.core (Context.slot_type ctx slot) with
             | Core.VDef (data, spine) when data = info.datatype ->
-                Some (data, Session.arguments_of_spine spine)
+                Some (data, Session.arguments_of_spine e spine)
             | _ -> None
           in
           let* parameters, indices =
@@ -1001,7 +1010,7 @@ let dependent_equations e (original : Session.ctx) data parameters equations =
             match Core.force e.core target with
             | Core.VDef (result, spine) when result = data ->
                 Some
-                  (Context.drop parameters (Session.arguments_of_spine spine))
+                  (Context.drop parameters (Session.arguments_of_spine e spine))
             | _ -> None
           in
           if List.length left <> indices || List.length right <> indices then
@@ -1012,8 +1021,9 @@ let dependent_equations e (original : Session.ctx) data parameters equations =
               Core.VCon
                 ( id,
                   List.map
-                    (fun { Core.unforced = value } ->
-                      { Core.unforced = Session.refresh e ctx value })
+                    (fun value ->
+                      let value = Core.force_operand e.Session.core value in
+                      { Core.operand_raw = Session.refresh e ctx value })
                     field_values )
             in
             if
@@ -1025,7 +1035,7 @@ let dependent_equations e (original : Session.ctx) data parameters equations =
                 List.mapi
                   (fun i (left, right) ->
                     { slot = ctx.Context.level - 1 - i; left; right })
-                  (Core.combine_values lhs rhs)
+                  (Core.combine_values e.Session.core lhs rhs)
               in
               Some (Session.refine e ctx ~flexible:base slot value, fields)
     | _ -> Some (ctx, [])
@@ -1054,17 +1064,20 @@ let dependent_equations e (original : Session.ctx) data parameters equations =
               (fun env -> function
                 | Some equation ->
                     {
-                      Core.unforced =
+                      Core.operand_raw =
                         (if right then equation.right else equation.left);
                     }
                     :: env
-                | None -> { Core.unforced = Core.VDef (Core.erased, []) } :: env)
+                | None ->
+                    { Core.operand_raw = Core.VDef (Core.erased, []) } :: env)
               original.env residual
           in
           let lhs = mapped false and rhs = mapped true in
           let reconstructs { slot; left; right } =
             Core.tick e.core;
-            let term = Session.quote e ctx (Context.slot_value ctx slot) in
+            let term =
+              Session.quote e ctx (Context.slot_value e.Session.core ctx slot)
+            in
             Core.convertible e.core original.level
               (Core.eval e.core lhs term)
               left
@@ -1110,7 +1123,7 @@ let cases_of_type e (outer : Session.ctx) ~flexible type_ =
   | Core.VDef (data, spine) -> (
       match Session.datatype_of e data with
       | Some info when info.Core.defined ->
-          let arguments = Session.arguments_of_spine spine in
+          let arguments = Session.arguments_of_spine e spine in
           let parameters = Context.take info.parameters arguments in
           let indices = Context.drop info.parameters arguments in
           (* Agda's envSplitOnStrict permits deleting reflexive equations
@@ -1132,7 +1145,7 @@ let cases_of_type e (outer : Session.ctx) ~flexible type_ =
               | Core.VDef (_, spine) -> (
                   let targets =
                     Context.drop info.parameters
-                      (Session.arguments_of_spine spine)
+                      (Session.arguments_of_spine e spine)
                   in
                   let equations = List.combine indices targets in
                   let outcome =
@@ -1168,7 +1181,7 @@ let cases_of_type e (outer : Session.ctx) ~flexible type_ =
                       let value =
                         List.fold_left (Core.apply e.core)
                           (Core.eval e.core [] (Core.Con constructor))
-                          (Core.rev_values values [])
+                          (Core.rev_values e.Session.core values [])
                       in
                       Refined (ctx, Session.refresh e ctx value))
               | _ -> raise (Core.Internal "constructor target")
@@ -1183,8 +1196,9 @@ let cases_of_type e (outer : Session.ctx) ~flexible type_ =
    counts, since the algebra of the interval is not Boolean. *)
 let is_one_empty e type_ =
   match Core.force e.Session.core type_ with
-  | Core.VDef (id, [ Core.EApp { Core.unforced = face } ])
-    when Session.builtin e "ISONE" = Some id -> (
+  | Core.VDef (id, [ Core.EApp face ]) when Session.builtin e "ISONE" = Some id
+    -> (
+      let face = Core.force_operand e.Session.core face in
       match Core.force e.core face with
       | Core.VDef (endpoint, []) -> Session.builtin e "IZERO" = Some endpoint
       | _ -> false)
@@ -1207,7 +1221,7 @@ let compatible_boundaries e (p : Session.problem) variable =
     Core.tick e.Session.core;
     arg.Session.exposed_slot = slot
     || Session.mentions e p.Session.ctx slot
-         (Context.slot_value p.ctx arg.exposed_slot)
+         (Context.slot_value e.Session.core p.ctx arg.exposed_slot)
   in
   match p.boundaries with
   | [] -> true
@@ -1246,7 +1260,8 @@ let applied_field e ~corner ~first ~limit slot arg =
   | Core.VRigid (param, (_ :: _ as args)) when corner && param < first ->
       List.for_all
         (function
-          | Core.EApp { Core.unforced = v } ->
+          | Core.EApp v ->
+              let v = Core.force_operand e.Session.core v in
               Core.tick e.Session.core;
               field v
           | Core.EProj _ -> false)
@@ -1256,7 +1271,7 @@ let applied_field e ~corner ~first ~limit slot arg =
 (* A corner inside a square family may only use the fields of the
    square itself, never applications, parameters or coordinates. *)
 let square_fields e ~first ~limit args =
-  Core.for_all_values
+  Core.for_all_values e.Session.core
     (fun arg ->
       Core.tick e.Session.core;
       match Core.force e.core arg with
@@ -1274,7 +1289,7 @@ let line_side e data ~first ~limit value =
       && List.compare_length_with args line.fields = 0
       && square_fields e ~first ~limit args
       &&
-      match Core.force e.core point.Core.unforced with
+      match Core.force e.core (Core.force_operand e.Session.core point) with
       | Core.VRigid (i, []) -> i = limit
       | point -> (
           match Core.interval_view e.core point with
@@ -1286,7 +1301,7 @@ let line_side e data ~first ~limit value =
    replay its branches at the boundary of a function-valued field. *)
 let path_cases e (outer : Session.ctx) token ~direct data spine =
   let info = Core.datatype_info e.Session.core data in
-  let arguments = Session.arguments_of_spine spine in
+  let arguments = Session.arguments_of_spine e spine in
   let parameters, indices =
     if info.Core.indices = 0 then (arguments, [])
     else
@@ -1303,7 +1318,7 @@ let path_cases e (outer : Session.ctx) token ~direct data spine =
         match Core.force e.core target with
         | Core.VDef (id, spine) when id = data -> (
             let targets =
-              Context.drop info.parameters (Session.arguments_of_spine spine)
+              Context.drop info.parameters (Session.arguments_of_spine e spine)
             in
             let equations = List.combine indices targets in
             match
@@ -1342,11 +1357,12 @@ let path_cases e (outer : Session.ctx) token ~direct data spine =
           (* A parameter mapping a field to a nullary constructor
              can specialize a previously checked square corner. *)
           | Core.VRigid
-              (slot, [ Core.EApp { Core.unforced = Core.VCon (_, []) } ])
+              (slot, [ Core.EApp { Core.operand_raw = Core.VCon (_, []) } ])
             when direct && corner ->
               outer.level <= slot && slot < ctx.level
-          | Core.VRigid (slot, Core.EApp { Core.unforced = arg } :: projections)
+          | Core.VRigid (slot, Core.EApp arg :: projections)
             when direct && field_access ~corner projections ->
+              let arg = Core.force_operand e.Session.core arg in
               applied_field e ~corner ~first:outer.level ~limit:ctx.level slot
                 arg
           | value ->
@@ -1459,7 +1475,9 @@ let recursive_path_cases e (p : Session.problem) variable token =
             ||
             match p.exposed with
             | latest :: _ when variable > latest.Session.exposed_slot -> (
-                match Context.slot_value p.ctx latest.exposed_slot with
+                match
+                  Context.slot_value e.Session.core p.ctx latest.exposed_slot
+                with
                 | Core.VCon _ as point ->
                     Session.mentions e p.ctx variable point
                 | value -> (

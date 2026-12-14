@@ -10,7 +10,7 @@ let rewrite e p ctx (equation : Parse.expr) rhs =
   if Core.postponed e.Session.core <> [] then Metas.settle_pending ~defer:true e;
   match Core.force e.core type_ with
   | Core.VDef (id, spine) when id = equality -> (
-      let spine = Session.arguments_of_spine spine in
+      let spine = Session.arguments_of_spine e spine in
       let spine =
         if (Core.datatype_info e.core equality).parameters = 2 then
           Core.zero_level :: spine
@@ -188,7 +188,7 @@ let project_first e pair id args fst =
   let fields =
     List.fold_left (Session.instantiate_pi e)
       (Core.global core id).Core.type_value
-      (Session.arguments_of_spine args)
+      (Session.arguments_of_spine e args)
   in
   match
     (Core.force core pair.Abstraction.item_value, Core.force core fields)

@@ -422,7 +422,8 @@ let record ~body:elaborate ~between e ctx token name params signature body =
           if slot = inner.level then value
           else
             apply
-              (Core.apply e.core value (Context.slot_value inner slot))
+              (Core.apply e.core value
+                 (Context.slot_value e.Session.core inner slot))
               (slot + 1)
         in
         apply (Core.eval e.core [] (Core.Def id)) 0
@@ -549,7 +550,8 @@ let record ~body:elaborate ~between e ctx token name params signature body =
                (Core.Body (Core.Proj (Core.Var 0, index, projection))));
           projection_env :=
             {
-              Core.unforced = Core.project e.core record_value index projection;
+              Core.operand_raw =
+                Core.project e.core record_value index projection;
             }
             :: !projection_env;
           space :=

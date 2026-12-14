@@ -18,7 +18,7 @@ let pattern ?(permuted = false) width =
   let arguments = if permuted then List.rev arguments else arguments in
   let spine =
     List.rev_map
-      (fun argument -> Core.EApp { Core.unforced = argument })
+      (fun argument -> Core.EApp { Core.operand_raw = argument })
       arguments
   in
   let body =

@@ -139,7 +139,7 @@ let () =
       let body = Term.Var 0 in
       let capture budget x y =
         st.fuel <- 10;
-        let close v = { Term.body; env = [ { Term.unforced = v } ] } in
+        let close v = { Term.body; env = [ { Term.operand_raw = v } ] } in
         let ok = Unify.matching_captures st budget (close x) (close y) in
         (ok, 10 - st.fuel)
       in
@@ -188,7 +188,7 @@ let () =
           | Null -> ()
           | This _ -> fail "unexpected shifted atom")
         [
-          Term.VRigid (7, [ Term.EApp { Term.unforced = input } ]);
+          Term.VRigid (7, [ Term.EApp { Term.operand_raw = input } ]);
           Term.VBlocked (0, [], id);
           Term.zero_level;
           Term.VCall (0, [], rigid 7);

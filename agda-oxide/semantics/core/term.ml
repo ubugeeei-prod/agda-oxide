@@ -212,10 +212,12 @@ and elim = EApp of operand | EProj of int * int
 and closure = { env : operand list; body : term }
 
 (* An application argument, a closure environment cell or a constructor
-   field. Today it always holds a value. Every read is spelled [unforced],
-   so a later representation that defers the value can find each read.
-   Decision 1353 records the plan. *)
-and operand = { unforced : value } [@@unboxed]
+   field. Today it always holds a value. Observe one through
+   [Eval.force_operand] or [Eval.read_cell]. Reading [operand_raw]
+   directly is reserved for code that keeps the operand unobserved, such
+   as moving it to another operand position, or that treats any value it
+   does not recognise conservatively. Decision 1353 records the plan. *)
+and operand = { operand_raw : value } [@@unboxed]
 
 type tree =
   | Body of term
@@ -1401,7 +1403,7 @@ let[@zero_alloc] rec lookup env index =
   | [] -> raise (Internal "unbound variable")
 
 let spine_of arguments =
-  List.rev_map (fun value -> EApp { unforced = value }) arguments
+  List.rev_map (fun value -> EApp { operand_raw = value }) arguments
 
 let constructor_info st id =
   match st.globals.(id).definition with
@@ -1654,7 +1656,8 @@ let codomain_needs_argument ?uses st (closure : closure) =
   in
   match closure.body with
   | App (Var i, Var 0) when i > 0 && i <= 32 && st.operand_capture = None -> (
-      match (lookup closure.env (i - 1)).unforced with
+      (* Conservative: an unrecognised cell counts as used. *)
+      match (lookup closure.env (i - 1)).operand_raw with
       | VFlex (id, spine) -> (
           match st.metas.(id).solution with
           | Some (VLam (_, family)) -> not (ignores_last 32 family.body spine)

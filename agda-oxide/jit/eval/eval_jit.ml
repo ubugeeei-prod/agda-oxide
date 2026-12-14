@@ -205,7 +205,7 @@ module Edge = struct
       let plan = p.plan in
       (if not (accepts plan st env) then p.misses <- p.misses + 1
        else
-         let outer = Eval.read_cell env plan.head in
+         let outer = Eval.read_cell st env plan.head in
          let consumer =
            match outer with
            | Term.VLam (_, { body = Term.Var 0; _ }) -> Identity
@@ -215,7 +215,7 @@ module Edge = struct
          let producer =
            if Iarray.length plan.inputs = 1 then Read
            else
-             let inner = Eval.read_cell env (slot plan 0) in
+             let inner = Eval.read_cell st env (slot plan 0) in
              if inner == outer then p.repeated <- p.repeated + 1;
              if extends st inner then Extend else Call
          in
@@ -246,11 +246,11 @@ end
    a slot read or a pure spine extension. An identity still needs the
    producer's exact outcome. On a guard miss run both operations once. *)
 let edge p st env =
-  let f = Eval.read_cell env p.head in
+  let f = Eval.read_cell st env p.head in
   let last = Iarray.length p.inputs - 1 in
   let produce () =
-    let x = Eval.read_cell env (slot p last) in
-    if last = 0 then x else Eval.apply st (Eval.read_cell env (slot p 0)) x
+    let x = Eval.read_cell st env (slot p last) in
+    if last = 0 then x else Eval.apply st (Eval.read_cell st env (slot p 0)) x
   in
   match (p.action, f) with
   | Forward, Term.VLam (_, { body = Term.Var 0; _ }) ->
@@ -259,9 +259,9 @@ let edge p st env =
       st.Term.depth <- st.depth - 1;
       value
   | Discard, Term.VLam (_, { body = Term.Var k; env = captured })
-    when k > 0 && (last = 0 || extends st (Eval.read_cell env (slot p 0))) ->
+    when k > 0 && (last = 0 || extends st (Eval.read_cell st env (slot p 0))) ->
       Term.enter st;
-      let value = Eval.read_cell captured (k - 1) in
+      let value = Eval.read_cell st captured (k - 1) in
       st.Term.depth <- st.depth - 1;
       value
   | _ -> Eval.apply st f (produce ())
@@ -280,7 +280,7 @@ let interpret p st env =
       else
         let arg =
           match Iarray.get p.inputs i with
-          | Variable slot -> Eval.read_cell env slot
+          | Variable slot -> Eval.read_cell st env slot
           | Evaluate k -> Eval.eval st bound (Iarray.get p.operands k)
         in
         collect (i - 1) (arg :: rest)
@@ -295,11 +295,11 @@ let interpret p st env =
       | Apply ->
           let read i =
             match Iarray.get p.inputs i with
-            | Variable k -> Eval.read_cell env k
+            | Variable k -> Eval.read_cell st env k
             | Evaluate _ -> assert false
           in
           let rec call i x =
-            if i < 0 then Eval.apply st (Eval.read_cell env p.head) x
+            if i < 0 then Eval.apply st (Eval.read_cell st env p.head) x
             else call (i - 1) (Eval.apply st (read i) x)
           in
           call (last - 1) (read last)
@@ -319,9 +319,9 @@ let emit_function source p ~shared =
   (match p.action with
   | Forward | Discard ->
       let last = Iarray.length p.inputs - 1 in
-      out "let f=Eval.read_cell env %s in\n" head;
-      if last = 1 then out "let g=Eval.read_cell env %d in\n" (slot p 0);
-      let x = Printf.sprintf "(Eval.read_cell env %d)" (slot p last) in
+      out "let f=Eval.read_cell st env %s in\n" head;
+      if last = 1 then out "let g=Eval.read_cell st env %d in\n" (slot p 0);
+      let x = Printf.sprintf "(Eval.read_cell st env %d)" (slot p last) in
       let producer = if last = 0 then x else "(Eval.apply st g " ^ x ^ ")" in
       out "let answer=match f with\n";
       (match p.action with
@@ -339,8 +339,8 @@ let emit_function source p ~shared =
                st.Term.globals.(i).definition with Term.Axiom | Term.Datatype \
                _ -> true | _ -> false) | _ -> false)";
           out
-            " -> Term.enter st; let v=Eval.read_cell c (k-1) in st.Term.depth \
-             <- st.Term.depth - 1; v\n");
+            " -> Term.enter st; let v=Eval.read_cell st c (k-1) in \
+             st.Term.depth <- st.Term.depth - 1; v\n");
       out "| _ -> Eval.apply st f %s in\n" producer
   | Neutral _ | Transport _ | Apply -> (
       let n = Iarray.length p.inputs in
@@ -348,8 +348,8 @@ let emit_function source p ~shared =
         out "let a%d=" i;
         (match Iarray.get p.inputs i with
         | Variable k when p.action = Apply && i < n - 1 ->
-            out "Eval.apply st (Eval.read_cell env %d) a%d" k (i + 1)
-        | Variable k -> out "Eval.read_cell env %d" k
+            out "Eval.apply st (Eval.read_cell st env %d) a%d" k (i + 1)
+        | Variable k -> out "Eval.read_cell st env %d" k
         | Evaluate k -> out "Eval.eval st bound (Iarray.get _operands %d)" k);
         out " in\n"
       done;
@@ -358,12 +358,12 @@ let emit_function source p ~shared =
       | Forward | Discard -> assert false
       | Neutral _ ->
           let spine =
-            let app name = "Term.EApp {Term.unforced=" ^ name ^ "}" in
+            let app name = "Term.EApp {Term.operand_raw=" ^ name ^ "}" in
             String.concat ";" (List.rev_map app (names ()))
           in
           out "let answer=Term.VDef (%s,[%s]) in\n" head spine
       | Apply ->
-          out "let answer=Eval.apply st (Eval.read_cell env %s) a0 in\n" head
+          out "let answer=Eval.apply st (Eval.read_cell st env %s) a0 in\n" head
       | Transport _ ->
           out
             "let answer=Eval.apply_definition st %s \

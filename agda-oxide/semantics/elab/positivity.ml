@@ -194,7 +194,7 @@ let arity e id =
     match term with
     | Core.Pi (_, _, body) ->
         syntactic (level + 1)
-          ({ Core.unforced = Core.VRigid (level, []) } :: env)
+          ({ Core.operand_raw = Core.VRigid (level, []) } :: env)
           body
     | _ -> semantic level (Core.eval core env term)
   in
@@ -401,7 +401,7 @@ and scan e g owner ctx size at term =
             let env =
               List.init size (fun i ->
                   Core.tick e.core;
-                  { Core.unforced = Core.VRigid (size - i - 1, []) })
+                  { Core.operand_raw = Core.VRigid (size - i - 1, []) })
             in
             let fn = Core.eval e.core env term in
             let body = Core.apply e.core fn (Core.VRigid (size, [])) in
@@ -639,7 +639,7 @@ and scan_datatype e g id (info : Core.datatype) written =
              the constructor target check does. *)
           let env =
             List.init size (fun i ->
-                { Core.unforced = Core.VRigid (size - i - 1, []) })
+                { Core.operand_raw = Core.VRigid (size - i - 1, []) })
           in
           let carrier =
             Core.apply e.core

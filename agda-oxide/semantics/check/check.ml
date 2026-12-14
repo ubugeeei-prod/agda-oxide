@@ -187,7 +187,10 @@ module Hir = struct
             ( id,
               List.map
                 (fun field ->
-                  { Core.unforced = deep (remaining - 1) field.Core.unforced })
+                  {
+                    Core.operand_raw =
+                      deep (remaining - 1) (Core.force_operand core field);
+                  })
                 fields )
       | other -> other
     in

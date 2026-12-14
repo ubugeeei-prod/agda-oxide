@@ -254,7 +254,8 @@ let remember_captures e id (ctx : Session.ctx) =
       let level = ref ctx.level in
       let values =
         List.rev_map2
-          (fun bound { Core.unforced = value } ->
+          (fun bound value ->
+            let value = Core.force_operand e.Session.core value in
             decr level;
             match value with
             | Core.VRigid (slot, []) when slot = !level -> None
@@ -575,7 +576,9 @@ let rec define_function ?(trailing = Session.As_written) ?written_in
   let global = Core.global e.core id in
   let target = ref global.Core.type_value in
   for slot = 0 to ctx.Context.level - 1 do
-    target := Session.instantiate_pi e !target (Context.slot_value ctx slot)
+    target :=
+      Session.instantiate_pi e !target
+        (Context.slot_value e.Session.core ctx slot)
   done;
   (* A local function with signature [_] can acquire its telescope
      from a later use. A constructor split on the unknown domain of
@@ -1117,7 +1120,8 @@ let rec define_group ?(allow_named = true) ?(defer_metas = false)
         let target = ref (Core.global e.Session.core id).Core.type_value in
         for slot = 0 to ctx.Context.level - 1 do
           target :=
-            Session.instantiate_pi e !target (Context.slot_value ctx slot)
+            Session.instantiate_pi e !target
+              (Context.slot_value e.Session.core ctx slot)
         done;
         match Copatterns.open_result e ctx !target with
         | _, Core.VDef (data, _) -> Copatterns.branch_fields e ctx data mine

@@ -1172,12 +1172,13 @@ let refine e ctx ~flexible slot value =
 
 let mentions e ctx slot value = Context.mentions e.core ctx slot value
 
-let arguments_of_spine spine =
-  List.rev_map
-    (function
-      | Core.EApp { Core.unforced = value } -> value
-      | Core.EProj _ -> raise (Core.Internal "projection"))
-    spine
+let rec reverse_arguments e values = function
+  | [] -> values
+  | Core.EApp value :: spine ->
+      reverse_arguments e (Core.force_operand e.core value :: values) spine
+  | Core.EProj _ :: _ -> raise (Core.Internal "projection")
+
+let arguments_of_spine e spine = reverse_arguments e [] spine
 
 let instantiate_pi e type_ argument =
   match Core.force e.core type_ with
@@ -1209,7 +1210,7 @@ let reference_with_type e ctx id prefix type_value =
   let type_ = ref type_value in
   for slot = 0 to prefix - 1 do
     term := Core.App (!term, Core.Var (ctx.level - 1 - slot));
-    type_ := instantiate_pi e !type_ (Context.slot_value ctx slot)
+    type_ := instantiate_pi e !type_ (Context.slot_value e.core ctx slot)
   done;
   let term =
     match e.generalizing with
@@ -1825,7 +1826,9 @@ let argument_value e ctx term =
           match point_leaf e data_id (Array.get points) (List.rev args) with
           | Some (env, body) ->
               Core.eval e.core
-                (List.map (fun term -> { Core.unforced = eval e ctx term }) env)
+                (List.map
+                   (fun term -> { Core.operand_raw = eval e ctx term })
+                   env)
                 body
           | None -> eval e ctx term)
       | _ -> eval e ctx term)
@@ -1834,14 +1837,12 @@ let argument_value e ctx term =
 let path_type e value =
   match Core.force e.core value with
   | Core.VDef
-      ( id,
-        [
-          Core.EApp { Core.unforced = y };
-          Core.EApp { Core.unforced = x };
-          Core.EApp { Core.unforced = family };
-          Core.EApp { Core.unforced = level };
-        ] )
+      (id, [ Core.EApp y; Core.EApp x; Core.EApp family; Core.EApp level ])
     when builtin e "PATHP" = Some id ->
+      let y = Core.force_operand e.core y in
+      let x = Core.force_operand e.core x in
+      let family = Core.force_operand e.core family in
+      let level = Core.force_operand e.core level in
       Some (level, family, x, y)
   | _ -> None
 
@@ -2192,7 +2193,7 @@ let rec type_of e ctx value =
         | Core.EProj _ :: _ as fields ->
             (* A partial record refinement keeps unsolved fields neutral.
                Their types still depend on the solved fields of this slot. *)
-            spine_type e type_ (Context.slot_value ctx variable) fields
+            spine_type e type_ (Context.slot_value e.core ctx variable) fields
         | arguments -> spine_type e type_ (Core.VRigid (variable, [])) arguments
       )
   | Core.VDef (id, _) when id = Core.erased -> None
@@ -2250,7 +2251,8 @@ let rec type_of e ctx value =
 
 and spine_type e type_ head = function
   | [] -> Some type_
-  | Core.EApp { Core.unforced = argument } :: rest -> (
+  | Core.EApp argument :: rest -> (
+      let argument = Core.force_operand e.core argument in
       match Core.force e.core type_ with
       | Core.VPi (_, _, closure) ->
           spine_type e
@@ -2264,7 +2266,7 @@ and spine_type e type_ head = function
           match datatype_of e data with
           | Some ({ Core.record = true; _ } as info) -> (
               let parameters =
-                Context.take info.Core.parameters (arguments_of_spine spine)
+                Context.take info.Core.parameters (arguments_of_spine e spine)
               in
               let constructor =
                 ref

@@ -349,7 +349,7 @@ let constructor_fields ~check ?(fixed = 0) e ctx id known
           let value, known =
             match known with
             | value :: known -> (value, known)
-            | [] -> (Context.slot_value ctx slot, [])
+            | [] -> (Context.slot_value e.Session.core ctx slot, [])
           in
           go (slot + 1)
             (Core.instantiate e.core closure value)
@@ -513,7 +513,8 @@ let written_parameters ?check e ctx token id
           in
           let term, arguments = insert parameters term type_ arguments in
           match Core.force e.core (Session.eval e ctx term) with
-          | Core.VDef (_, spine) -> (Session.arguments_of_spine spine, arguments)
+          | Core.VDef (_, spine) ->
+              (Session.arguments_of_spine e spine, arguments)
           | _ -> raise (Core.Internal "copied datatype"))
       | _ -> ([], arguments))
 
@@ -662,7 +663,8 @@ let postfix_projection e ctx token term type_ projection =
             match Core.force e.core record_type with
             | Core.VPi (_, domain, closure) ->
                 let argument =
-                  if slot < shared then Context.slot_value ctx slot
+                  if slot < shared then
+                    Context.slot_value e.Session.core ctx slot
                   else Session.eval e ctx (Metas.typed_meta e ctx token domain)
                 in
                 parameters (slot + 1)
@@ -689,7 +691,7 @@ let postfix_projection e ctx token term type_ projection =
         irrelevant_projection e token;
       let info = Option.get (Session.datatype_of e data) in
       let parameters =
-        Context.take info.Core.parameters (Session.arguments_of_spine spine)
+        Context.take info.Core.parameters (Session.arguments_of_spine e spine)
       in
       (* Evaluating an entire eta constructor in its own clauses would
          re-enter the field being checked. Only select a visible helper
@@ -830,7 +832,7 @@ let instance_projection ~check e ctx token chosen projection_type principal
           match Core.force e.core type_ with
           | Core.VDef (_, spine) when position = List.length spine ->
               let values =
-                Context.drop prefix (Session.arguments_of_spine spine)
+                Context.drop prefix (Session.arguments_of_spine e spine)
               in
               project_known_instance ~check e ctx token origin projection_type
                 principal type_ values before
@@ -1458,7 +1460,8 @@ let check_application ~check ~apply e ctx token term type_
                let supplied input field =
                  match Core.force e.core input with
                  | Core.VFlex _ ->
-                     Core.convertible e.core ctx.level input field.Core.unforced
+                     Core.convertible e.core ctx.level input
+                       (Core.force_operand e.Session.core field)
                  | _ -> false
                in
                supplied x a && supplied y b
@@ -1712,8 +1715,8 @@ let check_application ~check ~apply e ctx token term type_
           relation Core.Explicit level domain
       | Core.VFlex
           ( id,
-            Core.EApp { Core.unforced = Core.VRigid (y, []) }
-            :: Core.EApp { Core.unforced = Core.VRigid (x, []) }
+            Core.EApp { Core.operand_raw = Core.VRigid (y, []) }
+            :: Core.EApp { Core.operand_raw = Core.VRigid (x, []) }
             :: _ )
         when visibility = Core.Explicit
              && level = ctx.level + 2
@@ -1818,7 +1821,7 @@ let check_application ~check ~apply e ctx token term type_
            &&
            let path =
              Core.eval e.core
-               ({ Core.unforced = Core.VRigid (ctx.level, []) }
+               ({ Core.operand_raw = Core.VRigid (ctx.level, []) }
                :: closure.Core.env)
                input
            in
@@ -1836,7 +1839,7 @@ let check_application ~check ~apply e ctx token term type_
            the family. Check it first, but apply in source order. *)
         let input =
           Core.eval e.core
-            ({ Core.unforced = Core.VDef (Core.erased, []) } :: closure.env)
+            ({ Core.operand_raw = Core.VDef (Core.erased, []) } :: closure.env)
             input
         in
         let path = check e ctx proof input in
@@ -2488,7 +2491,7 @@ let check_constructor ~apply ~check e ctx token ~use ids arguments expected =
       let info = Session.constructor_of e id in
       let parameters =
         if info.Core.datatype = data then
-          Context.take info.parameters (Session.arguments_of_spine spine)
+          Context.take info.parameters (Session.arguments_of_spine e spine)
         else []
       in
       check_id id parameters
@@ -2855,7 +2858,7 @@ let check_record ?inherit_field ~check ~check_member e ctx (expr : Parse.expr)
               "[RecordIsErased] A record expression corresponding to an erased \
                record constructor must only be used in erased settings";
           let parameters =
-            Context.take info.parameters (Session.arguments_of_spine spine)
+            Context.take info.parameters (Session.arguments_of_spine e spine)
           in
           let type_ =
             ref

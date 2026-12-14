@@ -628,11 +628,14 @@ let () =
         Term.codomain_needs_argument st
           {
             Term.env =
-              [ { Term.unforced = Term.zero_level }; { Term.unforced = fn } ];
+              [
+                { Term.operand_raw = Term.zero_level };
+                { Term.operand_raw = fn };
+              ];
             Term.body = Term.App (Term.Var 2, Term.Var 0);
           }
       in
-      let argument = Term.EApp { Term.unforced = Term.VRigid (0, []) } in
+      let argument = Term.EApp { Term.operand_raw = Term.VRigid (0, []) } in
       let applied = Term.VFlex (m, [ argument ]) in
       assert_eq ~expected:true (needs applied);
       st.Term.metas.(m).Term.solution <-

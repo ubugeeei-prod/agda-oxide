@@ -15,7 +15,7 @@ let () =
            [
              rigid 9;
              Term.VFlex (9, []);
-             Term.VRigid (9, [ Term.EApp { Term.unforced = rigid 1 } ]);
+             Term.VRigid (9, [ Term.EApp { Term.operand_raw = rigid 1 } ]);
              Term.VLevel (0, [ (rigid 9, 1) ]);
              Term.VDef (9, []);
              rigid 0;
@@ -150,7 +150,7 @@ let () =
           require (not (Maximum.holds x x)) "folded a non-bare argument")
         [
           Term.VFlex (0, []);
-          Term.VRigid (0, [ Term.EApp { Term.unforced = rigid 1 } ]);
+          Term.VRigid (0, [ Term.EApp { Term.operand_raw = rigid 1 } ]);
           Term.VDef (0, []);
           Term.zero_level;
           Term.VLevel (0, [ (rigid 1, 1) ]);

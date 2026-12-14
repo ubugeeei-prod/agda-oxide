@@ -40,7 +40,7 @@ let () =
             match Eval_jit.rule plan with
             | Eval_jit.Rules.Apply ->
                 let id = Term.Lam (Term.explicit "x", Term.Var 0) in
-                let fn = { Term.unforced = Eval.eval st [] id } in
+                let fn = { Term.operand_raw = Eval.eval st [] id } in
                 [ fn; fn ] :: [ List.hd env; fn ] :: inputs
             | _ -> inputs
           in
@@ -73,7 +73,9 @@ let () =
           let blocker = Term.fresh_meta st in
           let blocked = Term.VBlocked (h, [], blocker) in
           let check inner f =
-            let input = [ { Term.unforced = inner }; { Term.unforced = f } ] in
+            let input =
+              [ { Term.operand_raw = inner }; { Term.operand_raw = f } ]
+            in
             let check_budget (fuel, depth) =
               let trial = outcome st fuel depth in
               let expected =

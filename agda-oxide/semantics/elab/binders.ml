@@ -68,7 +68,8 @@ and visit ~binder ~charge ~irrelevant_error e ctx pattern term type_
               let placed = Patterns.align e token binders arguments in
               let value = Session.eval e ctx term in
               let parameters =
-                Context.take info.parameters (Session.arguments_of_spine spine)
+                Context.take info.parameters
+                  (Session.arguments_of_spine e spine)
                 @ [ value ]
               in
               let rec fields field binders placed (variable @ local) =

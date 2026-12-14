@@ -876,10 +876,10 @@ let equality_problem e id (info : Core.datatype) =
         | Core.VDef (_, spine) when arguments_fit -> (
             (* A spine lists the last argument first. *)
             match spine with
-            | Core.EApp { Core.unforced = right }
-              :: Core.EApp { Core.unforced = left }
-              :: _
-              when variable (size - 1) left && variable (size - 1) right ->
+            | Core.EApp right :: Core.EApp left :: _
+              when let right = Core.force_operand e.Session.core right in
+                   let left = Core.force_operand e.Session.core left in
+                   variable (size - 1) left && variable (size - 1) right ->
                 None
             | _ -> Some "wrong type of constructor of EQUALITY")
         | _ -> Some "wrong type of constructor of EQUALITY")

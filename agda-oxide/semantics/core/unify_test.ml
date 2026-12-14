@@ -1,6 +1,6 @@
 let describe, require, equal_int = Test.(describe, require, equal_int)
 let raises, fail, assert_eq = Test.(raises, fail, assert_eq)
-let cells values = List.map (fun value -> { Term.unforced = value }) values
+let cells values = List.map (fun value -> { Term.operand_raw = value }) values
 
 let () =
   describe "unify" @@ fun it ->
@@ -117,14 +117,14 @@ let () =
                  assert_eq
                    ~expected:
                      (Term.VDef
-                        (record, [ Term.EApp { Term.unforced = set_value } ]))
+                        (record, [ Term.EApp { Term.operand_raw = set_value } ]))
                    (read st)));
           require (read st == first) "lost the entry state after rollback";
           assert_eq
             ~expected:
               (Term.VDef
                  ( record,
-                   [ Term.EApp { Term.unforced = Term.VFlex (meta, []) } ] ))
+                   [ Term.EApp { Term.operand_raw = Term.VFlex (meta, []) } ] ))
             first;
           for n = 1 to 4 do
             let other =
@@ -140,7 +140,8 @@ let () =
               ~expected:
                 (Term.VDef
                    ( record,
-                     [ Term.EApp { Term.unforced = Term.VLit (Term.Nat n) } ] ))
+                     [ Term.EApp { Term.operand_raw = Term.VLit (Term.Nat n) } ]
+                   ))
               opened
           done;
           let reopened = read st in
@@ -171,17 +172,17 @@ let () =
         Term.VCon
           ( Term.erased,
             [
-              { Term.unforced = variable 5 };
-              { Term.unforced = Term.VFlex (meta, []) };
+              { Term.operand_raw = variable 5 };
+              { Term.operand_raw = Term.VFlex (meta, []) };
             ] )
       in
       let family level =
         Term.VCon
           ( Term.erased,
-            { Term.unforced = variable level }
+            { Term.operand_raw = variable level }
             :: (List.init 254 (fun i ->
-                    { Term.unforced = Term.VLit (Term.Nat i) })
-               @ [ { Term.unforced = shared } ]) )
+                    { Term.operand_raw = Term.VLit (Term.Nat i) })
+               @ [ { Term.operand_raw = shared } ]) )
       in
       let empty st =
         require (Option.is_none st.Term.scope.bounds) "retained a bound"
@@ -233,7 +234,8 @@ let () =
       let st = Term.create () in
       let tree =
         Term.VCon
-          (Term.erased, List.init 512 (fun i -> { Term.unforced = variable i }))
+          ( Term.erased,
+            List.init 512 (fun i -> { Term.operand_raw = variable i }) )
       in
       let empty () =
         equal_int ~expected:(-1) st.scope.bounds_at;
@@ -279,10 +281,10 @@ let () =
   it "should keep four exact bounds for colliding transport subtrees" (fun () ->
       let st = Term.create () in
       let shared =
-        List.init 32 (fun i -> { Term.unforced = Term.VLit (Term.Nat i) })
+        List.init 32 (fun i -> { Term.operand_raw = Term.VLit (Term.Nat i) })
       in
       let tree i =
-        Term.VCon (Term.erased, shared @ [ { Term.unforced = variable i } ])
+        Term.VCon (Term.erased, shared @ [ { Term.operand_raw = variable i } ])
       in
       let trees = Array.init 5 tree in
       Array.iter
@@ -297,7 +299,7 @@ let () =
           let warm =
             Term.VCon
               ( Term.erased,
-                List.init 256 (fun i -> { Term.unforced = variable i }) )
+                List.init 256 (fun i -> { Term.operand_raw = variable i }) )
           in
           equal_int ~expected:256 (Eval.transport_bound st warm);
           for i = 0 to 3 do
@@ -325,13 +327,13 @@ let () =
               Term.VRigid
                 ( 0,
                   [
-                    Term.EApp { Term.unforced = child };
-                    Term.EApp { Term.unforced = child };
+                    Term.EApp { Term.operand_raw = child };
+                    Term.EApp { Term.operand_raw = child };
                   ] )
           in
           let close v =
             Term.VLam
-              (binder, { Term.body; Term.env = [ { Term.unforced = v } ] })
+              (binder, { Term.body; Term.env = [ { Term.operand_raw = v } ] })
           in
           let make slot = close (copy 22 (variable slot)) in
           let left = make 1 and right = make 1 in
@@ -392,9 +394,9 @@ let () =
           if n = 0 then value
           else
             copy (n - 1)
-              (Term.VRigid (n, [ Term.EApp { Term.unforced = value } ]))
+              (Term.VRigid (n, [ Term.EApp { Term.operand_raw = value } ]))
         in
-        { Term.body; env = [ { Term.unforced = copy 64 (variable leaf) } ] }
+        { Term.body; env = [ { Term.operand_raw = copy 64 (variable leaf) } ] }
       in
       Eval.with_record_lines st (fun () ->
           let check a b =
@@ -422,10 +424,10 @@ let () =
           Term.env =
             [
               {
-                Term.unforced =
+                Term.operand_raw =
                   Term.VCall
                     ( f,
-                      [ Term.EApp { Term.unforced = variable arg } ],
+                      [ Term.EApp { Term.operand_raw = variable arg } ],
                       variable result );
               };
             ];
@@ -448,7 +450,8 @@ let () =
       st.Term.faces <- { st.faces with Term.path = Term.erased };
       let binder = Term.explicit "x" and body = Term.Var 1 in
       let close v =
-        Term.VLam (binder, { Term.body; Term.env = [ { Term.unforced = v } ] })
+        Term.VLam
+          (binder, { Term.body; Term.env = [ { Term.operand_raw = v } ] })
       in
       let m = Term.fresh_meta st in
       let x = close (Term.VFlex (m, [])) and y = close (variable 0) in
@@ -751,9 +754,9 @@ let () =
         Term.VFlex
           ( hole,
             [
-              Term.EApp { Term.unforced = x };
-              Term.EApp { Term.unforced = y };
-              Term.EApp { Term.unforced = x };
+              Term.EApp { Term.operand_raw = x };
+              Term.EApp { Term.operand_raw = y };
+              Term.EApp { Term.operand_raw = x };
             ] )
       in
       require
@@ -772,9 +775,9 @@ let () =
         Term.VFlex
           ( hole,
             [
-              Term.EApp { Term.unforced = x };
-              Term.EApp { Term.unforced = y };
-              Term.EApp { Term.unforced = x };
+              Term.EApp { Term.operand_raw = x };
+              Term.EApp { Term.operand_raw = y };
+              Term.EApp { Term.operand_raw = x };
             ] )
       in
       let outer =
@@ -810,9 +813,9 @@ let () =
         Term.VFlex
           ( family,
             [
-              Term.EApp { Term.unforced = x };
-              Term.EApp { Term.unforced = y };
-              Term.EApp { Term.unforced = x };
+              Term.EApp { Term.operand_raw = x };
+              Term.EApp { Term.operand_raw = y };
+              Term.EApp { Term.operand_raw = x };
             ] )
       in
       let pi domain codomain =
@@ -820,7 +823,7 @@ let () =
           ( Term.explicit "_",
             domain,
             {
-              Term.env = [ { Term.unforced = codomain } ];
+              Term.env = [ { Term.operand_raw = codomain } ];
               Term.body = Term.Var 1;
             } )
       in
@@ -843,7 +846,7 @@ let () =
       let x = variable 0 in
       (* ?m x =?= x → x gives ?m := λ x. x → x *)
       Unify.equate st 1
-        (Term.VFlex (meta, [ Term.EApp { Term.unforced = x } ]))
+        (Term.VFlex (meta, [ Term.EApp { Term.operand_raw = x } ]))
         (eval st [ x ] (Term.Pi (Term.explicit "_", Term.Var 0, Term.Var 1)));
       require (Term.meta_solved st meta) "a pattern equation was not solved";
       require
@@ -864,14 +867,14 @@ let () =
         (Term.VFlex
            ( meta,
              [
-               Term.EApp { Term.unforced = projected 1 };
-               Term.EApp { Term.unforced = projected 0 };
+               Term.EApp { Term.operand_raw = projected 1 };
+               Term.EApp { Term.operand_raw = projected 0 };
              ] ))
         (Term.VPi
            ( Term.explicit "_",
              projected 1,
              {
-               Term.env = [ { Term.unforced = variable 0 } ];
+               Term.env = [ { Term.operand_raw = variable 0 } ];
                Term.body = Term.Proj (Term.Var 1, 0, 100);
              } ));
       require (Term.meta_solved st meta)
@@ -888,14 +891,14 @@ let () =
       let st = Term.create () in
       let meta = Term.fresh_meta st in
       Unify.equate st 1
-        (Term.VFlex (meta, [ Term.EApp { Term.unforced = projected 0 } ]))
+        (Term.VFlex (meta, [ Term.EApp { Term.operand_raw = projected 0 } ]))
         (projected 1);
       require (not (Term.meta_solved st meta)) "an absent projection escaped";
       (* Nor can the variable itself: it is more than the projections given. *)
       let st = Term.create () in
       let meta = Term.fresh_meta st in
       Unify.equate st 1
-        (Term.VFlex (meta, [ Term.EApp { Term.unforced = projected 0 } ]))
+        (Term.VFlex (meta, [ Term.EApp { Term.operand_raw = projected 0 } ]))
         (variable 0);
       require (not (Term.meta_solved st meta)) "the whole variable escaped";
       (* The same projection twice, or the variable beside its projection, is
@@ -906,8 +909,8 @@ let () =
         (Term.VFlex
            ( meta,
              [
-               Term.EApp { Term.unforced = projected 0 };
-               Term.EApp { Term.unforced = projected 0 };
+               Term.EApp { Term.operand_raw = projected 0 };
+               Term.EApp { Term.operand_raw = projected 0 };
              ] ))
         (projected 0);
       require
@@ -919,8 +922,8 @@ let () =
         (Term.VFlex
            ( meta,
              [
-               Term.EApp { Term.unforced = projected 0 };
-               Term.EApp { Term.unforced = variable 0 };
+               Term.EApp { Term.operand_raw = projected 0 };
+               Term.EApp { Term.operand_raw = variable 0 };
              ] ))
         (projected 0);
       require
@@ -945,7 +948,9 @@ let () =
         if frozen then Term.freeze_meta st meta;
         let head = if other then Term.fresh_meta st else meta in
         let applied id args =
-          List.rev_map (fun i -> Term.EApp { Term.unforced = variable i }) args
+          List.rev_map
+            (fun i -> Term.EApp { Term.operand_raw = variable i })
+            args
           |> fun spine -> Term.VFlex (id, spine)
         in
         let left = applied meta [ 0; 1 ] in
@@ -969,8 +974,8 @@ let () =
                 Term.VCon
                   ( constructor,
                     [
-                      { Term.unforced = variable 1 };
-                      { Term.unforced = variable 0 };
+                      { Term.operand_raw = variable 1 };
+                      { Term.operand_raw = variable 0 };
                     ] ) )
           | Some source ->
               ( Eval.apply_elim st (variable source) (Term.EProj (0, first)),
@@ -1042,10 +1047,12 @@ let () =
         let argument field =
           let source, id = if field = 0 then (0, first) else (other, second) in
           Term.EApp
-            { Term.unforced = Term.VRigid (source, [ Term.EProj (field, id) ]) }
+            {
+              Term.operand_raw = Term.VRigid (source, [ Term.EProj (field, id) ]);
+            }
         in
         let left = Term.VFlex (meta, List.rev_map argument fields) in
-        let right = Term.VCon (wrap, [ { Term.unforced = variable 0 } ]) in
+        let right = Term.VCon (wrap, [ { Term.operand_raw = variable 0 } ]) in
         (* Test the postponed equation before ordinary pruning can
            replace a mixed-source spine by a narrower metavariable. *)
         st.Term.postponed <-
@@ -1092,17 +1099,19 @@ let () =
         let fst =
           Term.EApp
             {
-              Term.unforced =
+              Term.operand_raw =
                 (if retained then
                    Term.VCall
-                     (first, [ Term.EApp { Term.unforced = variable 0 } ], field)
+                     ( first,
+                       [ Term.EApp { Term.operand_raw = variable 0 } ],
+                       field )
                  else field);
             }
         in
         let snd =
           Term.EApp
             {
-              Term.unforced =
+              Term.operand_raw =
                 Term.VRigid
                   ((if other then 1 else 0), [ Term.EProj (1, second) ]);
             }
@@ -1132,13 +1141,14 @@ let () =
             let argument =
               if retained then
                 Term.VCall
-                  (f, [ Term.EApp { Term.unforced = variable 1 } ], source)
+                  (f, [ Term.EApp { Term.operand_raw = variable 1 } ], source)
               else source
             in
             Term.VBlocked
               ( f,
                 [
-                  Term.EProj (0, first); Term.EApp { Term.unforced = argument };
+                  Term.EProj (0, first);
+                  Term.EApp { Term.operand_raw = argument };
                 ],
                 Term.undefined f )
         in
@@ -1185,22 +1195,22 @@ let () =
           Term.VFlex
             ( meta,
               [
-                Term.EApp { Term.unforced = later };
-                Term.EApp { Term.unforced = f };
+                Term.EApp { Term.operand_raw = later };
+                Term.EApp { Term.operand_raw = f };
               ] )
         in
         let left =
-          Term.VFlex (Term.fresh_meta st, [ Term.EApp { Term.unforced = f } ])
+          Term.VFlex (Term.fresh_meta st, [ Term.EApp { Term.operand_raw = f } ])
         in
         let field = Term.EProj (1, if wrong then first else second) in
         let args =
           if inside then
             [
-              Term.EApp { Term.unforced = f };
+              Term.EApp { Term.operand_raw = f };
               field;
-              Term.EApp { Term.unforced = argument };
+              Term.EApp { Term.operand_raw = argument };
             ]
-          else [ Term.EApp { Term.unforced = argument }; field ]
+          else [ Term.EApp { Term.operand_raw = argument }; field ]
         in
         let right = Term.VRigid ((if hidden then 1 else 0), args) in
         Unify.equate st 2 left right;
@@ -1250,27 +1260,27 @@ let () =
           Term.VFlex
             ( meta,
               [
-                Term.EApp { Term.unforced = later };
-                Term.EApp { Term.unforced = x };
-                Term.EApp { Term.unforced = receiver };
+                Term.EApp { Term.operand_raw = later };
+                Term.EApp { Term.operand_raw = x };
+                Term.EApp { Term.operand_raw = receiver };
               ] )
         in
         let left =
           Term.VFlex
             ( Term.fresh_meta st,
               [
-                Term.EApp { Term.unforced = x };
-                Term.EApp { Term.unforced = receiver };
+                Term.EApp { Term.operand_raw = x };
+                Term.EApp { Term.operand_raw = receiver };
               ] )
         in
         let rest = [ Term.EProj (0, id) ] in
         let right =
           Term.VRigid
             ( 0,
-              Term.EApp { Term.unforced = argument }
+              Term.EApp { Term.operand_raw = argument }
               ::
-              (if partial then rest else Term.EApp { Term.unforced = x } :: rest)
-            )
+              (if partial then rest
+               else Term.EApp { Term.operand_raw = x } :: rest) )
         in
         Unify.equate st 3 left right;
         assert_eq ~expected:false (Term.meta_solved st meta);
@@ -1301,18 +1311,18 @@ let () =
         let argument =
           Term.VRigid
             ( 0,
-              Term.EApp { Term.unforced = variable 1 }
+              Term.EApp { Term.operand_raw = variable 1 }
               :: Term.EProj (0, first)
               :: parent )
         in
         let inputs =
-          if whole then [ Term.EApp { Term.unforced = variable 0 } ] else []
+          if whole then [ Term.EApp { Term.operand_raw = variable 0 } ] else []
         in
         let left =
           Term.VFlex
             ( meta,
-              Term.EApp { Term.unforced = variable 1 }
-              :: Term.EApp { Term.unforced = argument }
+              Term.EApp { Term.operand_raw = variable 1 }
+              :: Term.EApp { Term.operand_raw = argument }
               :: inputs )
         in
         let field =
@@ -1323,7 +1333,7 @@ let () =
             [
               Term.EApp
                 {
-                  Term.unforced =
+                  Term.operand_raw =
                     eval st
                       [ variable 0 ]
                       (Term.Lam
@@ -1335,7 +1345,7 @@ let () =
         let right =
           Term.VRigid
             ( 0,
-              (Term.EApp { Term.unforced = variable 1 } :: extra)
+              (Term.EApp { Term.operand_raw = variable 1 } :: extra)
               @ (field :: parent) )
         in
         Unify.equate st 2 left right;
@@ -1370,13 +1380,13 @@ let () =
         let fst = Term.VRigid (0, [ Term.EProj (0, first) ]) in
         let snd = Term.VRigid (0, [ Term.EProj (1, second) ]) in
         let inputs =
-          if whole then [ Term.EApp { Term.unforced = variable 0 } ] else []
+          if whole then [ Term.EApp { Term.operand_raw = variable 0 } ] else []
         in
         let left =
           Term.VFlex
             ( meta,
-              Term.EApp { Term.unforced = snd }
-              :: Term.EApp { Term.unforced = variable 1 }
+              Term.EApp { Term.operand_raw = snd }
+              :: Term.EApp { Term.operand_raw = variable 1 }
               :: inputs )
         in
         let arg =
@@ -1385,7 +1395,7 @@ let () =
           | `Second -> snd
           | `Whole -> variable 0
         in
-        let right = Term.VRigid (1, [ Term.EApp { Term.unforced = arg } ]) in
+        let right = Term.VRigid (1, [ Term.EApp { Term.operand_raw = arg } ]) in
         if reverse then Unify.equate st 2 right left
         else Unify.equate st 2 left right;
         assert_eq ~expected:false (Term.meta_solved st meta);
@@ -1416,22 +1426,23 @@ let () =
         let observe field =
           let arg = Term.VRigid (source, [ field ]) in
           Term.VRigid
-            (2, [ Term.EApp { Term.unforced = arg }; Term.EProj (0, first) ])
+            (2, [ Term.EApp { Term.operand_raw = arg }; Term.EProj (0, first) ])
         in
         let fields =
           [
-            { Term.unforced = observe (Term.EProj (1, second)) };
-            { Term.unforced = observe (Term.EProj (0, first)) };
+            { Term.operand_raw = observe (Term.EProj (1, second)) };
+            { Term.operand_raw = observe (Term.EProj (0, first)) };
           ]
         in
         let inputs =
-          if duplicate then [ Term.EApp { Term.unforced = variable 0 } ] else []
+          if duplicate then [ Term.EApp { Term.operand_raw = variable 0 } ]
+          else []
         in
         let left =
           Term.VFlex
             ( meta,
-              Term.EApp { Term.unforced = Term.VCon (constructor, fields) }
-              :: Term.EApp { Term.unforced = variable 0 }
+              Term.EApp { Term.operand_raw = Term.VCon (constructor, fields) }
+              :: Term.EApp { Term.operand_raw = variable 0 }
               :: inputs )
         in
         let right = Term.VRigid (0, [ Term.EProj (0, first) ]) in
@@ -1456,8 +1467,10 @@ let () =
       let call a b =
         Term.VFlex
           ( meta,
-            [ Term.EApp { Term.unforced = b }; Term.EApp { Term.unforced = a } ]
-          )
+            [
+              Term.EApp { Term.operand_raw = b };
+              Term.EApp { Term.operand_raw = a };
+            ] )
       in
       Unify.equate st 3 (call x y) (call x z);
       Unify.equate st 3 (call x x) x;
@@ -1476,8 +1489,8 @@ let () =
           Term.VFlex
             ( meta,
               [
-                Term.EApp { Term.unforced = arg };
-                Term.EApp { Term.unforced = x };
+                Term.EApp { Term.operand_raw = arg };
+                Term.EApp { Term.operand_raw = x };
               ] )
         in
         Unify.equate st 3 (call second) (call z);
@@ -1500,15 +1513,15 @@ let () =
         let left =
           Term.VFlex
             ( meta,
-              (Term.EApp { Term.unforced = field } :: extra)
-              @ [ Term.EApp { Term.unforced = record } ] )
+              (Term.EApp { Term.operand_raw = field } :: extra)
+              @ [ Term.EApp { Term.operand_raw = record } ] )
         in
         let right =
           Term.VPi
             ( Term.explicit "_",
               domain,
               {
-                Term.env = [ { Term.unforced = record } ];
+                Term.env = [ { Term.operand_raw = record } ];
                 Term.body = Term.Proj (Term.Var 1, 0, 100);
               } )
         in
@@ -1531,7 +1544,7 @@ let () =
       assert_eq ~expected:false (Unify.try_stuck_family st);
       assert_eq ~expected:false (Term.meta_solved st meta);
       let st, meta, _, _ =
-        run ~extra:[ Term.EApp { Term.unforced = set_value } ] field
+        run ~extra:[ Term.EApp { Term.operand_raw = set_value } ] field
       in
       assert_eq ~expected:false (Unify.try_stuck_family st);
       assert_eq ~expected:false (Term.meta_solved st meta));
@@ -1546,23 +1559,23 @@ let () =
         let meta = Term.fresh_meta st in
         let record =
           Term.VCon
-            (constructor, [ { Term.unforced = y }; { Term.unforced = x } ])
+            (constructor, [ { Term.operand_raw = y }; { Term.operand_raw = x } ])
         in
         let family =
           Term.VFlex
             ( meta,
               [
-                Term.EApp { Term.unforced = record };
-                Term.EApp { Term.unforced = z };
-                Term.EApp { Term.unforced = x };
+                Term.EApp { Term.operand_raw = record };
+                Term.EApp { Term.operand_raw = z };
+                Term.EApp { Term.operand_raw = x };
               ] )
         in
         let result =
           Term.VDef
             ( carrier,
               [
-                Term.EApp { Term.unforced = z };
-                Term.EApp { Term.unforced = argument };
+                Term.EApp { Term.operand_raw = z };
+                Term.EApp { Term.operand_raw = argument };
               ] )
         in
         Unify.equate st 3 family result;
@@ -1586,15 +1599,15 @@ let () =
         if frozen then Term.freeze_meta st meta;
         let record =
           Term.VCon
-            (constructor, [ { Term.unforced = y }; { Term.unforced = x } ])
+            (constructor, [ { Term.operand_raw = y }; { Term.operand_raw = x } ])
         in
         let family =
           Term.VFlex
             ( meta,
-              Term.EApp { Term.unforced = record }
-              :: Term.EApp { Term.unforced = y }
-              :: Term.EApp { Term.unforced = x }
-              :: Term.EApp { Term.unforced = a }
+              Term.EApp { Term.operand_raw = record }
+              :: Term.EApp { Term.operand_raw = y }
+              :: Term.EApp { Term.operand_raw = x }
+              :: Term.EApp { Term.operand_raw = a }
               :: extra )
         in
         Unify.equate st 4 family result;
@@ -1608,7 +1621,7 @@ let () =
       check x false;
       check y false;
       check (variable 3) false;
-      check ~extra:[ Term.EApp { Term.unforced = a } ] a false;
+      check ~extra:[ Term.EApp { Term.operand_raw = a } ] a false;
       check ~frozen:true a false);
   it "should infer an independent parameter before a pair and a final variable"
     (fun () ->
@@ -1625,16 +1638,16 @@ let () =
         if frozen then Term.freeze_meta st meta;
         let record =
           Term.VCon
-            (constructor, [ { Term.unforced = y }; { Term.unforced = x } ])
+            (constructor, [ { Term.operand_raw = y }; { Term.operand_raw = x } ])
         in
         let family =
           Term.VFlex
             ( meta,
-              Term.EApp { Term.unforced = last }
-              :: Term.EApp { Term.unforced = record }
-              :: Term.EApp { Term.unforced = y }
-              :: Term.EApp { Term.unforced = x }
-              :: Term.EApp { Term.unforced = a }
+              Term.EApp { Term.operand_raw = last }
+              :: Term.EApp { Term.operand_raw = record }
+              :: Term.EApp { Term.operand_raw = y }
+              :: Term.EApp { Term.operand_raw = x }
+              :: Term.EApp { Term.operand_raw = a }
               :: extra )
         in
         Unify.equate st 5 family result;
@@ -1645,26 +1658,29 @@ let () =
         assert_eq ~expected:0 (Term.depth st)
       in
       check a true;
-      check ~extra:[ Term.EApp { Term.unforced = y } ] a true;
+      check ~extra:[ Term.EApp { Term.operand_raw = y } ] a true;
       check x false;
       check y false;
       check (variable 4) false;
       check ~last:a a false;
-      check ~extra:[ Term.EApp { Term.unforced = a } ] a false;
+      check ~extra:[ Term.EApp { Term.operand_raw = a } ] a false;
       check ~irrelevant:true a false;
       check ~frozen:true a false);
   it "should invert both levels of a nested eta pair" (fun () ->
       let st = Term.create () in
       let constructor, _, _ = pair st ~irrelevant:false in
       let pack a b =
-        Term.VCon (constructor, [ { Term.unforced = b }; { Term.unforced = a } ])
+        Term.VCon
+          (constructor, [ { Term.operand_raw = b }; { Term.operand_raw = a } ])
       in
       let x, y, z, w = (variable 0, variable 1, variable 2, variable 3) in
       let argument = pack (pack x y) (pack z w) in
       let solve ?(frozen = false) arg value =
         let meta = Term.fresh_meta st in
         if frozen then Term.freeze_meta st meta;
-        let left = Term.VFlex (meta, [ Term.EApp { Term.unforced = arg } ]) in
+        let left =
+          Term.VFlex (meta, [ Term.EApp { Term.operand_raw = arg } ])
+        in
         Unify.equate st 5 left value;
         (Term.meta_solved st meta, Unify.convertible st 5 left value)
       in
@@ -1679,15 +1695,15 @@ let () =
       blocked (solve (pack (pack x y) (pack z x)) x);
       blocked (solve (pack x (pack y (pack z w))) w);
       blocked
-        (solve (Term.VCon (constructor, [ { Term.unforced = pack x y } ])) x);
+        (solve (Term.VCon (constructor, [ { Term.operand_raw = pack x y } ])) x);
       blocked
         (solve
            (Term.VCon
               ( constructor,
                 [
-                  { Term.unforced = x };
-                  { Term.unforced = y };
-                  { Term.unforced = z };
+                  { Term.operand_raw = x };
+                  { Term.operand_raw = y };
+                  { Term.operand_raw = z };
                 ] ))
            x);
       let other, _, _ = pair st ~irrelevant:false in
@@ -1695,7 +1711,7 @@ let () =
         (solve
            (pack x
               (Term.VCon
-                 (other, [ { Term.unforced = z }; { Term.unforced = y } ])))
+                 (other, [ { Term.operand_raw = z }; { Term.operand_raw = y } ])))
            y);
       let data = (Term.constructor_info st constructor).Term.datatype in
       let info = Term.datatype_info st data in
@@ -1717,7 +1733,8 @@ let () =
         let argument =
           Term.VCon
             ( constructor,
-              List.map (fun field -> { Term.unforced = field }) (fields st) )
+              List.map (fun field -> { Term.operand_raw = field }) (fields st)
+            )
         in
         let meta = Term.fresh_meta st in
         protect st meta;
@@ -1725,8 +1742,8 @@ let () =
           Term.VFlex
             ( meta,
               [
-                Term.EApp { Term.unforced = argument };
-                Term.EApp { Term.unforced = variable 0 };
+                Term.EApp { Term.operand_raw = argument };
+                Term.EApp { Term.operand_raw = variable 0 };
               ] )
         in
         let result = Term.VDef (carrier data, []) in
@@ -1758,11 +1775,11 @@ let () =
               [
                 Term.EApp
                   {
-                    Term.unforced =
+                    Term.operand_raw =
                       Term.VCon
                         ( constructor,
                           List.map
-                            (fun field -> { Term.unforced = field })
+                            (fun field -> { Term.operand_raw = field })
                             fields );
                   };
               ] )
@@ -1815,12 +1832,12 @@ let () =
             [
               Term.EApp
                 {
-                  Term.unforced =
+                  Term.operand_raw =
                     Term.VCon
                       ( constructor,
                         [
-                          { Term.unforced = variable 2 };
-                          { Term.unforced = variable 1 };
+                          { Term.operand_raw = variable 2 };
+                          { Term.operand_raw = variable 1 };
                         ] );
                 };
             ] )
@@ -1839,15 +1856,15 @@ let () =
         let pair =
           Term.VCon
             ( constructor,
-              [ { Term.unforced = second }; { Term.unforced = first } ] )
+              [ { Term.operand_raw = second }; { Term.operand_raw = first } ] )
         in
         let meta = Term.fresh_meta st in
         let family =
           Term.VFlex
             ( meta,
-              Term.EApp { Term.unforced = pair }
+              Term.EApp { Term.operand_raw = pair }
               :: List.map
-                   (fun value -> Term.EApp { Term.unforced = value })
+                   (fun value -> Term.EApp { Term.operand_raw = value })
                    arguments )
         in
         Unify.equate st 2 family value;
@@ -1871,8 +1888,8 @@ let () =
         Term.VFlex
           ( meta,
             [
-              Term.EApp { Term.unforced = chosen };
-              Term.EApp { Term.unforced = variable 0 };
+              Term.EApp { Term.operand_raw = chosen };
+              Term.EApp { Term.operand_raw = variable 0 };
             ] )
       in
       Unify.equate st 1 family (Term.VDef (data, []));
@@ -1992,9 +2009,9 @@ let () =
         (Term.VFlex
            ( meta,
              [
-               Term.EApp { Term.unforced = y };
-               Term.EApp { Term.unforced = x };
-               Term.EApp { Term.unforced = x };
+               Term.EApp { Term.operand_raw = y };
+               Term.EApp { Term.operand_raw = x };
+               Term.EApp { Term.operand_raw = x };
              ] ))
         y;
       require (Term.meta_solved st meta)
@@ -2014,7 +2031,8 @@ let () =
         (Term.VFlex
            ( meta,
              [
-               Term.EApp { Term.unforced = x }; Term.EApp { Term.unforced = x };
+               Term.EApp { Term.operand_raw = x };
+               Term.EApp { Term.operand_raw = x };
              ] ))
         set_value;
       require (Term.meta_solved st meta) "a constant was not a solution";
@@ -2026,7 +2044,8 @@ let () =
         (Term.VFlex
            ( meta,
              [
-               Term.EApp { Term.unforced = x }; Term.EApp { Term.unforced = x };
+               Term.EApp { Term.operand_raw = x };
+               Term.EApp { Term.operand_raw = x };
              ] ))
         x;
       require
@@ -2042,14 +2061,14 @@ let () =
       let meta = Term.fresh_meta st in
       let f = variable 0 and x = variable 1 and y = variable 2 in
       let applied argument =
-        Term.VRigid (0, [ Term.EApp { Term.unforced = argument } ])
+        Term.VRigid (0, [ Term.EApp { Term.operand_raw = argument } ])
       in
       let spine last =
         [
-          Term.EApp { Term.unforced = last };
-          Term.EApp { Term.unforced = y };
-          Term.EApp { Term.unforced = x };
-          Term.EApp { Term.unforced = f };
+          Term.EApp { Term.operand_raw = last };
+          Term.EApp { Term.operand_raw = y };
+          Term.EApp { Term.operand_raw = x };
+          Term.EApp { Term.operand_raw = f };
         ]
       in
       Unify.equate st 3 (Term.VFlex (meta, spine x)) (applied x);
@@ -2076,9 +2095,9 @@ let () =
         (Term.VFlex
            ( meta,
              [
-               Term.EApp { Term.unforced = x };
-               Term.EApp { Term.unforced = x };
-               Term.EApp { Term.unforced = f };
+               Term.EApp { Term.operand_raw = x };
+               Term.EApp { Term.operand_raw = x };
+               Term.EApp { Term.operand_raw = f };
              ] ))
         (applied x);
       require
@@ -2092,11 +2111,14 @@ let () =
       let fn =
         Term.VFlex
           ( meta,
-            [ Term.EApp { Term.unforced = x }; Term.EApp { Term.unforced = f } ]
-          )
+            [
+              Term.EApp { Term.operand_raw = x };
+              Term.EApp { Term.operand_raw = f };
+            ] )
       in
       let application =
-        Eval.apply st fn (Term.VRigid (0, [ Term.EApp { Term.unforced = x } ]))
+        Eval.apply st fn
+          (Term.VRigid (0, [ Term.EApp { Term.operand_raw = x } ]))
       in
       Term.preserve_meta_scope st meta (fun () ->
           Unify.equate st 2 application x;
@@ -2118,11 +2140,11 @@ let () =
             [
               Term.EApp
                 {
-                  Term.unforced =
-                    Term.VRigid (0, [ Term.EApp { Term.unforced = x } ]);
+                  Term.operand_raw =
+                    Term.VRigid (0, [ Term.EApp { Term.operand_raw = x } ]);
                 };
-              Term.EApp { Term.unforced = x };
-              Term.EApp { Term.unforced = f };
+              Term.EApp { Term.operand_raw = x };
+              Term.EApp { Term.operand_raw = f };
             ] )
       in
       mismatch (fun () ->
@@ -2141,7 +2163,7 @@ let () =
         if not ordinary then Term.keep_meta st family;
         if frozen then Term.freeze_meta st family;
         if both then Term.keep_meta st hole;
-        let apply i = Term.EApp { Term.unforced = variable i } in
+        let apply i = Term.EApp { Term.operand_raw = variable i } in
         let left = Term.VFlex (family, [ apply 2; apply 0 ]) in
         let right =
           Term.VFlex
@@ -2180,17 +2202,17 @@ let () =
       let st = Term.create () in
       let meta = Term.fresh_meta st in
       let from = variable 0 and y = variable 1 and x = variable 2 in
-      let to_x = Term.VRigid (3, [ Term.EApp { Term.unforced = x } ]) in
+      let to_x = Term.VRigid (3, [ Term.EApp { Term.operand_raw = x } ]) in
       let inverse argument =
-        Term.VRigid (0, [ Term.EApp { Term.unforced = argument } ])
+        Term.VRigid (0, [ Term.EApp { Term.operand_raw = argument } ])
       in
       let unknown argument =
         Term.VFlex
           ( meta,
             [
-              Term.EApp { Term.unforced = argument };
-              Term.EApp { Term.unforced = y };
-              Term.EApp { Term.unforced = from };
+              Term.EApp { Term.operand_raw = argument };
+              Term.EApp { Term.operand_raw = y };
+              Term.EApp { Term.operand_raw = from };
             ] )
       in
       Unify.equate st 4 (unknown y) (inverse y);
@@ -2216,10 +2238,10 @@ let () =
         let other = Term.fresh_meta st in
         Term.keep_meta st kept;
         let kept_value =
-          Term.VFlex (kept, [ Term.EApp { Term.unforced = x } ])
+          Term.VFlex (kept, [ Term.EApp { Term.operand_raw = x } ])
         in
         let other_value =
-          Term.VFlex (other, [ Term.EApp { Term.unforced = x } ])
+          Term.VFlex (other, [ Term.EApp { Term.operand_raw = x } ])
         in
         if order then Unify.equate st 1 kept_value other_value
         else Unify.equate st 1 other_value kept_value;
@@ -2240,10 +2262,10 @@ let () =
         Term.keep_meta st older;
         Term.keep_meta st younger;
         let older_value =
-          Term.VFlex (older, [ Term.EApp { Term.unforced = x } ])
+          Term.VFlex (older, [ Term.EApp { Term.operand_raw = x } ])
         in
         let younger_value =
-          Term.VFlex (younger, [ Term.EApp { Term.unforced = x } ])
+          Term.VFlex (younger, [ Term.EApp { Term.operand_raw = x } ])
         in
         if order then Unify.equate st 1 older_value younger_value
         else Unify.equate st 1 younger_value older_value;
@@ -2261,7 +2283,7 @@ let () =
       let kept = Term.fresh_meta st in
       Term.keep_meta st kept;
       Unify.equate st 1
-        (Term.VFlex (kept, [ Term.EApp { Term.unforced = x } ]))
+        (Term.VFlex (kept, [ Term.EApp { Term.operand_raw = x } ]))
         set_value;
       require (Term.meta_solved st kept)
         "a kept metavariable was not solved to a value");
@@ -2276,8 +2298,8 @@ let () =
         Term.VFlex
           ( fresh,
             [
-              Term.EApp { Term.unforced = literal };
-              Term.EApp { Term.unforced = expected };
+              Term.EApp { Term.operand_raw = literal };
+              Term.EApp { Term.operand_raw = expected };
             ] )
       in
       Unify.equate st 0 term expected;
@@ -2292,8 +2314,8 @@ let () =
         Term.VFlex
           ( fresh,
             [
-              Term.EApp { Term.unforced = literal };
-              Term.EApp { Term.unforced = first_argument };
+              Term.EApp { Term.operand_raw = literal };
+              Term.EApp { Term.operand_raw = first_argument };
             ] )
       in
       require
@@ -2304,9 +2326,9 @@ let () =
         Term.VFlex
           ( duplicate,
             [
-              Term.EApp { Term.unforced = expected };
-              Term.EApp { Term.unforced = literal };
-              Term.EApp { Term.unforced = expected };
+              Term.EApp { Term.operand_raw = expected };
+              Term.EApp { Term.operand_raw = literal };
+              Term.EApp { Term.operand_raw = expected };
             ] )
       in
       (* The parameter occurs under the other metavariable, so the
@@ -2338,12 +2360,12 @@ let () =
           Term.VFlex
             ( family,
               [
-                Term.EApp { Term.unforced = Term.VLit (Term.Nat 2) };
-                Term.EApp { Term.unforced = arg };
+                Term.EApp { Term.operand_raw = Term.VLit (Term.Nat 2) };
+                Term.EApp { Term.operand_raw = arg };
               ] )
         in
         let box =
-          Term.VCon (constructor, [ { Term.unforced = call parameter } ])
+          Term.VCon (constructor, [ { Term.operand_raw = call parameter } ])
         in
         let left, right =
           if reverse then (box, parameter) else (parameter, box)
@@ -2370,8 +2392,8 @@ let () =
         Term.VFlex
           ( family,
             [
-              Term.EApp { Term.unforced = x };
-              Term.EApp { Term.unforced = parameter };
+              Term.EApp { Term.operand_raw = x };
+              Term.EApp { Term.operand_raw = parameter };
             ] )
       in
       let literal = Term.VLit (Term.Nat 0) in
@@ -2388,7 +2410,7 @@ let () =
         (Term.VFlex
            ( p,
              Term.EProj (1, 20)
-             :: Term.EApp { Term.unforced = literal }
+             :: Term.EApp { Term.operand_raw = literal }
              :: fields ));
       Unify.equate st 0 (call literal) target;
       assert_eq
@@ -2397,8 +2419,8 @@ let () =
            (Term.VFlex
               ( family,
                 [
-                  Term.EApp { Term.unforced = literal };
-                  Term.EApp { Term.unforced = variable 0 };
+                  Term.EApp { Term.operand_raw = literal };
+                  Term.EApp { Term.operand_raw = variable 0 };
                 ] ))));
   it "should bound field selection before installing a solution" (fun () ->
       let check st limit =
@@ -2407,8 +2429,8 @@ let () =
         Term.freeze_meta st p;
         let spine =
           [
-            Term.EApp { Term.unforced = Term.VLit (Term.Nat 2) };
-            Term.EApp { Term.unforced = Term.VFlex (p, []) };
+            Term.EApp { Term.operand_raw = Term.VLit (Term.Nat 2) };
+            Term.EApp { Term.operand_raw = Term.VFlex (p, []) };
           ]
         in
         let fields = List.init 32 (fun _ -> Term.EProj (0, 10)) in
@@ -2433,9 +2455,10 @@ let () =
         Term.freeze_meta st parameter;
         if kept_result then Term.keep_meta st family;
         let parameter = Term.VFlex (parameter, []) in
-        let literal = Term.EApp { Term.unforced = Term.VLit (Term.Nat 1) } in
+        let literal = Term.EApp { Term.operand_raw = Term.VLit (Term.Nat 1) } in
         let arguments =
-          if supplied then [ literal; Term.EApp { Term.unforced = parameter } ]
+          if supplied then
+            [ literal; Term.EApp { Term.operand_raw = parameter } ]
           else [ literal ]
         in
         let call = Term.VFlex (family, arguments) in
@@ -2456,7 +2479,7 @@ let () =
       Term.freeze_meta st meta;
       let x = variable 0 in
       Unify.equate st 1
-        (Term.VFlex (meta, [ Term.EApp { Term.unforced = x } ]))
+        (Term.VFlex (meta, [ Term.EApp { Term.operand_raw = x } ]))
         x;
       require
         (not (Term.meta_solved st meta))
@@ -2464,11 +2487,11 @@ let () =
       require (Term.postponed st <> []) "the equation was dropped";
       (* It is equal to itself, and another metavariable may be solved to it. *)
       Unify.equate st 1
-        (Term.VFlex (meta, [ Term.EApp { Term.unforced = x } ]))
-        (Term.VFlex (meta, [ Term.EApp { Term.unforced = x } ]));
+        (Term.VFlex (meta, [ Term.EApp { Term.operand_raw = x } ]))
+        (Term.VFlex (meta, [ Term.EApp { Term.operand_raw = x } ]));
       Unify.equate st 1
-        (Term.VFlex (other, [ Term.EApp { Term.unforced = x } ]))
-        (Term.VFlex (meta, [ Term.EApp { Term.unforced = x } ]));
+        (Term.VFlex (other, [ Term.EApp { Term.operand_raw = x } ]))
+        (Term.VFlex (meta, [ Term.EApp { Term.operand_raw = x } ]));
       require
         (Term.meta_solved st other)
         "nothing may be solved to a frozen one";
@@ -2481,13 +2504,13 @@ let () =
       let frozen = Term.fresh_meta st in
       let solvable = Term.fresh_meta st in
       Term.freeze_meta st frozen;
-      let fixed = Term.VFlex (frozen, [ Term.EApp { Term.unforced = x } ]) in
+      let fixed = Term.VFlex (frozen, [ Term.EApp { Term.operand_raw = x } ]) in
       Unify.equate st 1
         (Term.VFlex
            ( solvable,
              [
-               Term.EApp { Term.unforced = x };
-               Term.EApp { Term.unforced = fixed };
+               Term.EApp { Term.operand_raw = x };
+               Term.EApp { Term.operand_raw = fixed };
              ] ))
         fixed;
       require (Term.meta_solved st solvable) "a frozen argument was no pattern";
@@ -2502,10 +2525,10 @@ let () =
       let family = Term.fresh_meta st and index = Term.fresh_meta st in
       let variable = variable 0 in
       let hole =
-        Term.VFlex (index, [ Term.EApp { Term.unforced = variable } ])
+        Term.VFlex (index, [ Term.EApp { Term.operand_raw = variable } ])
       in
       let apply argument =
-        Term.VFlex (family, [ Term.EApp { Term.unforced = argument } ])
+        Term.VFlex (family, [ Term.EApp { Term.operand_raw = argument } ])
       in
       Unify.equate st 1 (apply hole) (apply variable);
       assert_eq ~expected:false (Term.meta_solved st index);
@@ -2531,15 +2554,15 @@ let () =
               (Term.VDef
                  ( head,
                    [
-                     Term.EApp { Term.unforced = v };
-                     Term.EApp { Term.unforced = v };
+                     Term.EApp { Term.operand_raw = v };
+                     Term.EApp { Term.operand_raw = v };
                    ] ))
         in
         let rhs = tower 18 (variable 0) in
         let meta = Term.fresh_meta st in
         let before = Gc.allocated_bytes () in
         Unify.equate st 1
-          (Term.VFlex (meta, [ Term.EApp { Term.unforced = variable 0 } ]))
+          (Term.VFlex (meta, [ Term.EApp { Term.operand_raw = variable 0 } ]))
           rhs;
         let value =
           Eval.apply st (Option.get st.metas.(meta).Term.solution) (variable 2)
@@ -2548,13 +2571,10 @@ let () =
           (Gc.allocated_bytes () -. before < 12_000_000.)
           "expanded a shared application";
         let rec check n = function
-          | Term.VDef
-              ( id,
-                [
-                  Term.EApp { Term.unforced = x };
-                  Term.EApp { Term.unforced = y };
-                ] )
-            when id = head && n > 0 ->
+          | Term.VDef (id, [ Term.EApp x; Term.EApp y ]) when id = head && n > 0
+            ->
+              let x = Eval.force_operand st x in
+              let y = Eval.force_operand st y in
               if n = 18 then
                 require (x == y) "evaluated the shared argument twice";
               check (n - 1) x
@@ -2575,11 +2595,11 @@ let () =
       in
       st.Term.faces <- { st.faces with Term.path = head };
       let meta = Term.fresh_meta st
-      and spine = [ Term.EApp { Term.unforced = variable 0 } ] in
+      and spine = [ Term.EApp { Term.operand_raw = variable 0 } ] in
       let test arg =
         Unify.probe_equate st 1
           (Term.VFlex (meta, spine))
-          (Term.VDef (head, [ Term.EApp { Term.unforced = arg } ]))
+          (Term.VDef (head, [ Term.EApp { Term.operand_raw = arg } ]))
       in
       assert_eq ~expected:Unify.Different (test (Term.VFlex (meta, spine)));
       assert_eq ~expected:Unify.Waits (test (variable 1));
@@ -2615,9 +2635,9 @@ let () =
             Term.VDef
               ( Term.erased,
                 [
-                  Term.EApp { Term.unforced = child };
-                  Term.EApp { Term.unforced = child };
-                  Term.EApp { Term.unforced = Term.VLit (Term.Nat n) };
+                  Term.EApp { Term.operand_raw = child };
+                  Term.EApp { Term.operand_raw = child };
+                  Term.EApp { Term.operand_raw = Term.VLit (Term.Nat n) };
                 ] )
         in
         let shared = graph 14 in
@@ -2625,7 +2645,7 @@ let () =
           Term.VLam
             ( Term.explicit "i",
               {
-                Term.env = [ { Term.unforced = shared } ];
+                Term.env = [ { Term.operand_raw = shared } ];
                 Term.body = Term.Var 1;
               } )
         in
@@ -2633,13 +2653,14 @@ let () =
           Term.VCon
             ( constructor,
               [
-                { Term.unforced = under };
+                { Term.operand_raw = under };
                 {
-                  Term.unforced =
+                  Term.operand_raw =
                     Term.VCon
                       ( constructor,
                         [
-                          { Term.unforced = shared }; { Term.unforced = shared };
+                          { Term.operand_raw = shared };
+                          { Term.operand_raw = shared };
                         ] );
                 };
               ] )
@@ -2648,7 +2669,7 @@ let () =
         let meta = Term.fresh_meta st in
         let solve () =
           Unify.equate st level
-            (Term.VFlex (meta, [ Term.EApp { Term.unforced = variable 0 } ]))
+            (Term.VFlex (meta, [ Term.EApp { Term.operand_raw = variable 0 } ]))
             rhs
         in
         if capture then
@@ -2688,14 +2709,16 @@ let () =
         let constructor, first, _ = pair st ~irrelevant:false in
         st.Term.faces <- { st.faces with Term.path = constructor };
         let meta = Term.fresh_meta st in
-        let spine = [ Term.EApp { Term.unforced = variable 0 } ] in
+        let spine = [ Term.EApp { Term.operand_raw = variable 0 } ] in
         let try_field field =
           Unify.probe_equate st 1
             (Term.VFlex (meta, spine))
             (Term.VCon
                ( constructor,
-                 [ { Term.unforced = field }; { Term.unforced = variable 0 } ]
-               ))
+                 [
+                   { Term.operand_raw = field };
+                   { Term.operand_raw = variable 0 };
+                 ] ))
         in
         assert_eq ~expected:Unify.Different
           (try_field (Term.VFlex (meta, spine)));
@@ -2731,9 +2754,10 @@ let () =
         (Term.VFlex (meta, []))
         (Term.VCon
            ( constructor,
-             [ { Term.unforced = family }; { Term.unforced = set_value } ] ));
+             [ { Term.operand_raw = family }; { Term.operand_raw = set_value } ]
+           ));
       match Eval.force st (Term.VFlex (meta, [])) with
-      | Term.VCon (_, { Term.unforced = Term.VPi (binder, _, _) } :: _) ->
+      | Term.VCon (_, { Term.operand_raw = Term.VPi (binder, _, _) } :: _) ->
           assert_eq ~expected:Term.Unknown_levels binder.Term.transport_levels
       | _ -> fail "missing function field");
   it "should propagate depth exhaustion during a constructor assignment"
@@ -2748,7 +2772,8 @@ let () =
           Term.VCon
             ( constructor,
               [
-                { Term.unforced = nest (n - 1) }; { Term.unforced = set_value };
+                { Term.operand_raw = nest (n - 1) };
+                { Term.operand_raw = set_value };
               ] )
       in
       let rhs = nest (st.max_depth + 1) in
@@ -2780,8 +2805,8 @@ let () =
         Term.VCon
           ( constructor,
             [
-              { Term.unforced = Term.VLam (b, { Term.env = []; Term.body }) };
-              { Term.unforced = set_value };
+              { Term.operand_raw = Term.VLam (b, { Term.env = []; Term.body }) };
+              { Term.operand_raw = set_value };
             ] )
       in
       st.fuel <- 1;
@@ -2803,10 +2828,10 @@ let () =
       (* ?m x =?= ?m x → Set mentions ?m itself. *)
       mismatch (fun () ->
           Unify.equate st 1
-            (Term.VFlex (meta, [ Term.EApp { Term.unforced = x } ]))
+            (Term.VFlex (meta, [ Term.EApp { Term.operand_raw = x } ]))
             (Term.VPi
                ( Term.explicit "_",
-                 Term.VFlex (meta, [ Term.EApp { Term.unforced = x } ]),
+                 Term.VFlex (meta, [ Term.EApp { Term.operand_raw = x } ]),
                  { Term.env = []; Term.body = set } ))));
   it "should ensure that undecided equations are postponed, not guessed"
     (fun () ->
@@ -2814,7 +2839,7 @@ let () =
       let meta = Term.fresh_meta st in
       (* ?m Set =?= Set: both λ _. Set and λ x. x are solutions. *)
       Unify.equate st 0
-        (Term.VFlex (meta, [ Term.EApp { Term.unforced = set_value } ]))
+        (Term.VFlex (meta, [ Term.EApp { Term.operand_raw = set_value } ]))
         set_value;
       require
         (not (Term.meta_solved st meta))
@@ -2829,7 +2854,7 @@ let () =
       let st = Term.create () in
       let meta = Term.fresh_meta st in
       Unify.equate st 0
-        (Term.VFlex (meta, [ Term.EApp { Term.unforced = set_value } ]))
+        (Term.VFlex (meta, [ Term.EApp { Term.operand_raw = set_value } ]))
         set_value;
       Unify.equate st 0
         (Term.VFlex (meta, []))
@@ -2843,8 +2868,8 @@ let () =
         Term.VRigid
           ( 0,
             [
-              Term.EApp { Term.unforced = child };
-              Term.EApp { Term.unforced = child };
+              Term.EApp { Term.operand_raw = child };
+              Term.EApp { Term.operand_raw = child };
             ] )
     in
     {
@@ -2911,7 +2936,7 @@ let () =
       let wait =
         {
           solve with
-          left = Term.VFlex (m, [ Term.EApp { Term.unforced = set_value } ]);
+          left = Term.VFlex (m, [ Term.EApp { Term.operand_raw = set_value } ]);
         }
       in
       require
@@ -2939,7 +2964,7 @@ let () =
       let driver = Term.VFlex (Term.fresh_meta st, []) in
       let family = Term.fresh_meta st and result = Term.fresh_meta st in
       let applied meta argument =
-        Term.VFlex (meta, [ Term.EApp { Term.unforced = argument } ])
+        Term.VFlex (meta, [ Term.EApp { Term.operand_raw = argument } ])
       in
       let first = applied result (select (applied family x) x) in
       Unify.equate st 1 first x;
@@ -2956,7 +2981,7 @@ let () =
       let st = Term.create () in
       let meta = Term.fresh_meta st in
       let left =
-        Term.VFlex (meta, [ Term.EApp { Term.unforced = set_value } ])
+        Term.VFlex (meta, [ Term.EApp { Term.operand_raw = set_value } ])
       in
       Term.set_origin st 17;
       Unify.equate st 0 left set_value;
@@ -2983,9 +3008,12 @@ let () =
       let st = Term.create () in
       let select, _ = selection st in
       let choice = variable 0 in
-      let result = Term.VRigid (1, [ Term.EApp { Term.unforced = choice } ]) in
+      let result =
+        Term.VRigid (1, [ Term.EApp { Term.operand_raw = choice } ])
+      in
       let hole =
-        Term.VFlex (Term.fresh_meta st, [ Term.EApp { Term.unforced = choice } ])
+        Term.VFlex
+          (Term.fresh_meta st, [ Term.EApp { Term.operand_raw = choice } ])
       in
       let blocked = select hole result and stuck = select choice result in
       require
@@ -3045,7 +3073,7 @@ let () =
         let choice = variable 0 and input = variable 1 in
         let hole =
           Term.VFlex
-            (Term.fresh_meta st, [ Term.EApp { Term.unforced = choice } ])
+            (Term.fresh_meta st, [ Term.EApp { Term.operand_raw = choice } ])
         in
         let flexible = select hole (other input (Term.VLit (Term.Nat 0))) in
         let rigid = select choice (other input (Term.VLit (Term.Nat 0))) in
@@ -3074,8 +3102,8 @@ let () =
         Term.VFlex
           ( suffix,
             [
-              Term.EApp { Term.unforced = input };
-              Term.EApp { Term.unforced = choice };
+              Term.EApp { Term.operand_raw = input };
+              Term.EApp { Term.operand_raw = choice };
             ] )
       in
       Unify.equate st 2 (select prefix_hole suffix_hole) goal;
@@ -3096,7 +3124,7 @@ let () =
         let choice = variable 0 in
         let hole =
           Term.VFlex
-            (Term.fresh_meta st, [ Term.EApp { Term.unforced = choice } ])
+            (Term.fresh_meta st, [ Term.EApp { Term.operand_raw = choice } ])
         in
         let blocked = select hole chosen and stuck = select choice chosen in
         if reversed then Unify.equate st 1 stuck blocked
@@ -3117,7 +3145,9 @@ let () =
       in
       (* [select chosen] is the identity, which no variable [g] equals:
          [select chosen x = x] differs from [g x]. *)
-      let partial = Term.VDef (id, [ Term.EApp { Term.unforced = chosen } ]) in
+      let partial =
+        Term.VDef (id, [ Term.EApp { Term.operand_raw = chosen } ])
+      in
       mismatch (fun () -> Unify.equate st 1 partial (variable 0));
       mismatch (fun () -> Unify.equate st 1 (variable 0) partial));
   it "should keep a reducing choice possible for an eta record result"
@@ -3131,7 +3161,9 @@ let () =
       let result =
         Term.VCon
           ( constructor,
-            [ { Term.unforced = set_value }; { Term.unforced = set_value } ] )
+            [
+              { Term.operand_raw = set_value }; { Term.operand_raw = set_value };
+            ] )
       in
       let hole = Term.VFlex (meta, []) in
       Unify.equate st 1 (select hole result) (select choice result);
@@ -3164,7 +3196,7 @@ let () =
         [ (0, 10); (1, 40); (7, 20); (10, 40); (11, 30); (12, 40) ];
       let x = variable 0 in
       let hole =
-        Term.VFlex (Term.fresh_meta st, [ Term.EApp { Term.unforced = x } ])
+        Term.VFlex (Term.fresh_meta st, [ Term.EApp { Term.operand_raw = x } ])
       in
       assert_eq ~expected:true
         (Unify.try_equate st 1 (call hole argument) (call x argument));
@@ -3258,7 +3290,8 @@ let () =
       let tail = variable 1 in
       let right = select (variable 0) tail in
       let input =
-        Term.VFlex (Term.fresh_meta st, [ Term.EApp { Term.unforced = tail } ])
+        Term.VFlex
+          (Term.fresh_meta st, [ Term.EApp { Term.operand_raw = tail } ])
       in
       let successor n = Eval.apply st (Term.VCon (suc, [])) n in
       let expected = successor (successor tail) in
@@ -3277,7 +3310,7 @@ let () =
       let x = variable 1 in
       let right = select (variable 0) x in
       let input =
-        Term.VFlex (Term.fresh_meta st, [ Term.EApp { Term.unforced = x } ])
+        Term.VFlex (Term.fresh_meta st, [ Term.EApp { Term.operand_raw = x } ])
       in
       assert_eq ~expected:true
         (Unify.try_equate st 2 (add input right) (add x right));
@@ -3393,7 +3426,7 @@ let () =
         let call x y =
           let args =
             List.init 128 (fun i ->
-                Term.EApp { Term.unforced = Term.VLit (Term.Nat i) })
+                Term.EApp { Term.operand_raw = Term.VLit (Term.Nat i) })
           in
           Eval.apply_global st pick [ Term.VRigid (0, args); x; y ]
         in
@@ -3439,14 +3472,16 @@ let () =
       let select, chosen = selection st in
       let alias = Term.fresh_meta st and m = Term.fresh_meta st in
       let hole = Term.VFlex (m, []) in
-      let apply x = Term.VFlex (alias, [ Term.EApp { Term.unforced = x } ]) in
+      let apply x =
+        Term.VFlex (alias, [ Term.EApp { Term.operand_raw = x } ])
+      in
       let input = apply hole in
       Unify.set_solution st alias
         (eval st [] (Term.Lam (Term.explicit "x", Term.Var 0)));
       let probe x n =
         let args y =
-          List.init n (fun _ -> Term.EApp { Term.unforced = chosen })
-          @ [ Term.EApp { Term.unforced = y } ]
+          List.init n (fun _ -> Term.EApp { Term.operand_raw = chosen })
+          @ [ Term.EApp { Term.operand_raw = y } ]
         in
         Unify.blocked_read st (args x) (args (variable 0))
       in
@@ -3512,10 +3547,10 @@ let () =
       let a = helper "λ-1" and b = helper "λ-2" in
       let left =
         Term.VBlocked
-          (a, [ Term.EApp { Term.unforced = variable 0 } ], Term.rigid)
+          (a, [ Term.EApp { Term.operand_raw = variable 0 } ], Term.rigid)
       and right =
         Term.VBlocked
-          (b, [ Term.EApp { Term.unforced = variable 1 } ], Term.rigid)
+          (b, [ Term.EApp { Term.operand_raw = variable 1 } ], Term.rigid)
       in
       let compare expected =
         assert_eq ~expected (Unify.convertible st 2 left right)
@@ -3926,7 +3961,10 @@ let () =
       in
       let pair_value =
         Term.VCon
-          (mk, [ { Term.unforced = set_value }; { Term.unforced = set_value } ])
+          ( mk,
+            [
+              { Term.operand_raw = set_value }; { Term.operand_raw = set_value };
+            ] )
       in
       probe Unify.Waits
         (eval st
@@ -3935,7 +3973,7 @@ let () =
               ( Term.App (Term.App (Term.Def over, Term.Var 2), Term.Var 1),
                 Term.Var 0 )))
         (Term.VDef
-           (axiom, [ Term.EApp { Term.unforced = Term.VLit (Term.Nat 1) } ]));
+           (axiom, [ Term.EApp { Term.operand_raw = Term.VLit (Term.Nat 1) } ]));
       (* A dot pattern is compared after the patterns it uses. *)
       let forced =
         function_of st "forced"
@@ -3985,7 +4023,7 @@ let () =
           (Term.Bind (on_nat nat unknown unknown))
       in
       let partial argument =
-        Term.VDef (f, [ Term.EApp { Term.unforced = argument } ])
+        Term.VDef (f, [ Term.EApp { Term.operand_raw = argument } ])
       in
       let meta = Term.fresh_meta st in
       assert_eq ~expected:Unify.Waits
@@ -3998,8 +4036,8 @@ let () =
       let pair = datatype_family st in
       assert_eq ~expected:Unify.Different
         (Unify.probe_equate st 2
-           (Term.VDef (pair, [ Term.EApp { Term.unforced = variable 1 } ]))
-           (Term.VDef (pair, [ Term.EApp { Term.unforced = variable 0 } ]))));
+           (Term.VDef (pair, [ Term.EApp { Term.operand_raw = variable 1 } ]))
+           (Term.VDef (pair, [ Term.EApp { Term.operand_raw = variable 0 } ]))));
   it "should compare nested partial applications once at each depth" (fun () ->
       let compare eval_mode solve ~max_steps ~max_depth =
         let st = Term.create ~eval_mode ~max_steps ~max_depth () in
@@ -4014,7 +4052,8 @@ let () =
         let leaf = variable 0 in
         let rec nest n =
           if n = 0 then leaf
-          else Term.VDef (wrap, [ Term.EApp { Term.unforced = nest (n - 1) } ])
+          else
+            Term.VDef (wrap, [ Term.EApp { Term.operand_raw = nest (n - 1) } ])
         in
         let left = nest 32 and right = nest 32 in
         if solve then Unify.equate st 1 left right
@@ -4053,7 +4092,8 @@ let () =
         in
         let rec nest n =
           if n = 0 then Term.VDef (Sys.opaque_identity Term.erased, [])
-          else Term.VDef (wrap, [ Term.EApp { Term.unforced = nest (n - 1) } ])
+          else
+            Term.VDef (wrap, [ Term.EApp { Term.operand_raw = nest (n - 1) } ])
         in
         Unify.equate st 0 (nest 32) (nest 32);
         equal_int ~expected:0 (Term.remaining_steps st);
@@ -4100,7 +4140,7 @@ let () =
       in
       {
         Term.env =
-          [ { Term.unforced = argument }; { Term.unforced = receiver } ];
+          [ { Term.operand_raw = argument }; { Term.operand_raw = receiver } ];
         body = body fn;
       }
     in
@@ -4108,7 +4148,7 @@ let () =
   in
   let inspect_relations st left right =
     let argument c =
-      [ Term.EApp { Term.unforced = Term.VLam (Term.explicit "x", c) } ]
+      [ Term.EApp { Term.operand_raw = Term.VLam (Term.explicit "x", c) } ]
     in
     Eval.with_record_lines st (fun () ->
         Unify.compare_partial_spine st Solve 3 (argument left) (argument right))
@@ -4135,9 +4175,10 @@ let () =
   let inspect_family st data l r xs ys =
     let args c prefix =
       let spine =
-        Term.EApp { Term.unforced = Term.VLam (Term.explicit "x", c) } :: prefix
+        Term.EApp { Term.operand_raw = Term.VLam (Term.explicit "x", c) }
+        :: prefix
       in
-      [ Term.EApp { Term.unforced = Term.VDef (data, spine) } ]
+      [ Term.EApp { Term.operand_raw = Term.VDef (data, spine) } ]
     in
     Eval.with_record_lines st (fun () ->
         Unify.compare_partial_spine st Solve 3 (args l xs) (args r ys))
@@ -4154,7 +4195,7 @@ let () =
           List.init n (fun i ->
               Term.EApp
                 {
-                  Term.unforced =
+                  Term.operand_raw =
                     (if i mod 2 = 0 then variable 2
                      else Term.VRigid (0, [ Term.EProj (0, field) ]));
                 })
@@ -4181,8 +4222,8 @@ let () =
       let data = (Term.constructor_info st mk).Term.datatype in
       let compare x y =
         inspect_family st data (direct ()) (lifted ())
-          [ Term.EApp { Term.unforced = x } ]
-          [ Term.EApp { Term.unforced = y } ]
+          [ Term.EApp { Term.operand_raw = x } ]
+          [ Term.EApp { Term.operand_raw = y } ]
       in
       let at i k name = Term.VRigid (i, [ Term.EProj (k, name) ]) in
       let x = at 0 0 field in
@@ -4191,15 +4232,15 @@ let () =
       assert_eq ~expected:false (compare x (at 0 1 other));
       assert_eq ~expected:false
         (Unify.same_rigid_parameters 8
-           [ Term.EApp { Term.unforced = x } ]
-           [ Term.EApp { Term.unforced = at 0 0 other } ]);
+           [ Term.EApp { Term.operand_raw = x } ]
+           [ Term.EApp { Term.operand_raw = at 0 0 other } ]);
       let m = Term.fresh_meta st in
       let hole = Term.VFlex (m, []) and value = Term.VLit (Term.Nat 4) in
       assert_eq ~expected:false (compare hole value);
       assert_eq ~expected:false (Term.meta_solved st m);
       Term.mark_irrelevant_goal st m;
       let erased v =
-        Term.VDef (Term.erased, [ Term.EApp { Term.unforced = v } ])
+        Term.VDef (Term.erased, [ Term.EApp { Term.operand_raw = v } ])
       in
       assert_eq ~expected:true (compare (erased hole) (erased value));
       assert_eq ~expected:value (Eval.force st hole);
@@ -4254,11 +4295,11 @@ let () =
       let hole = Term.VFlex (m, []) and value = Term.VLit (Term.Nat 4) in
       let args c v =
         [
-          Term.EApp { Term.unforced = Term.VLam (Term.explicit "x", c) };
+          Term.EApp { Term.operand_raw = Term.VLam (Term.explicit "x", c) };
           Term.EApp
             {
-              Term.unforced =
-                Term.VDef (Term.erased, [ Term.EApp { Term.unforced = v } ]);
+              Term.operand_raw =
+                Term.VDef (Term.erased, [ Term.EApp { Term.operand_raw = v } ]);
             };
         ]
       in
@@ -4283,31 +4324,34 @@ let () =
         let x = tree (n - 1) leaf in
         Term.VRigid
           ( 0,
-            [ Term.EApp { Term.unforced = x }; Term.EApp { Term.unforced = x } ]
-          )
+            [
+              Term.EApp { Term.operand_raw = x };
+              Term.EApp { Term.operand_raw = x };
+            ] )
     in
     let prefix () =
       let root = tree height (variable (Sys.opaque_identity 1)) in
-      List.init prefix_size (fun _ -> Term.EApp { Term.unforced = root })
+      List.init prefix_size (fun _ -> Term.EApp { Term.operand_raw = root })
     in
     let binder = Term.explicit "x" in
     let left v =
       Term.VLam
         ( binder,
-          { Term.body = Term.Var 1; Term.env = [ { Term.unforced = v } ] } )
+          { Term.body = Term.Var 1; Term.env = [ { Term.operand_raw = v } ] } )
     in
     let right v =
       Term.VLam
         ( binder,
           {
             Term.body = Term.Var 2;
-            Term.env = [ { Term.unforced = variable 1 }; { Term.unforced = v } ];
+            Term.env =
+              [ { Term.operand_raw = variable 1 }; { Term.operand_raw = v } ];
           } )
     in
     let x, y, z = build (tree height) in
     let arguments f a b =
-      Term.EApp { Term.unforced = wrap (f b) }
-      :: Term.EApp { Term.unforced = first (f a) }
+      Term.EApp { Term.operand_raw = wrap (f b) }
+      :: Term.EApp { Term.operand_raw = first (f a) }
       :: prefix ()
     in
     let ls = arguments left x x and rs = arguments right y z in
@@ -4327,7 +4371,7 @@ let () =
               (Term.Pi (binder, set, set))
               (Term.Bind (Term.Body (Term.Var 0)))
           in
-          let args = [ Term.EApp { Term.unforced = variable 0 } ] in
+          let args = [ Term.EApp { Term.operand_raw = variable 0 } ] in
           let left_args, right_args =
             match call_arguments st with
             | Some (left, right) -> (left, right)
@@ -4350,11 +4394,12 @@ let () =
       ( [
           Term.EApp
             {
-              Term.unforced =
-                Term.VFlex (meta, [ Term.EApp { Term.unforced = variable 0 } ]);
+              Term.operand_raw =
+                Term.VFlex
+                  (meta, [ Term.EApp { Term.operand_raw = variable 0 } ]);
             };
         ],
-        [ Term.EApp { Term.unforced = variable 0 } ] )
+        [ Term.EApp { Term.operand_raw = variable 0 } ] )
   in
   let changed tree =
     let x, y, _ = copies tree in
@@ -4393,7 +4438,7 @@ let () =
     (fun () ->
       let build last tree =
         let capture i =
-          Term.VRigid (0, [ Term.EApp { Term.unforced = tree (variable i) } ])
+          Term.VRigid (0, [ Term.EApp { Term.operand_raw = tree (variable i) } ])
         in
         let x = capture 1 in
         (x, capture 1, if last = 1 then x else capture last)
@@ -4420,7 +4465,9 @@ let () =
       assert_eq ~expected:false (inspect_lambdas st ~path:false changed);
       equal_int ~expected:0 (Term.depth st);
       let st = Term.create ~max_depth:15 () in
-      let wrap arg = Term.VRigid (0, [ Term.EApp { Term.unforced = arg } ]) in
+      let wrap arg =
+        Term.VRigid (0, [ Term.EApp { Term.operand_raw = arg } ])
+      in
       raises ~expected:"deeper second call"
         ~matches:(function
           | Term.Resource_exhausted Term.Depth -> true | _ -> false)
@@ -4429,12 +4476,16 @@ let () =
   it "should charge a fresh read under another binder at the same depth"
     (fun () ->
       let st = Term.create ~max_steps:170_000 () in
-      let first arg = Term.VRigid (0, [ Term.EApp { Term.unforced = arg } ]) in
+      let first arg =
+        Term.VRigid (0, [ Term.EApp { Term.operand_raw = arg } ])
+      in
       let wrap arg =
         Term.VLam
           ( Term.explicit "outer",
-            { Term.body = Term.Var 1; Term.env = [ { Term.unforced = arg } ] }
-          )
+            {
+              Term.body = Term.Var 1;
+              Term.env = [ { Term.operand_raw = arg } ];
+            } )
       in
       raises ~expected:"step budget"
         ~matches:(function
@@ -4455,11 +4506,11 @@ let () =
               [
                 Term.EApp
                   {
-                    Term.unforced =
+                    Term.operand_raw =
                       Term.VDef
-                        (Term.erased, [ Term.EApp { Term.unforced = v } ]);
+                        (Term.erased, [ Term.EApp { Term.operand_raw = v } ]);
                   };
-                Term.EApp { Term.unforced = graph };
+                Term.EApp { Term.operand_raw = graph };
               ] )
         in
         let x, y, _ = copies tree in
@@ -4486,8 +4537,8 @@ let () =
             [
               Term.EApp
                 {
-                  Term.unforced =
-                    Term.VDef (wrap, [ Term.EApp { Term.unforced = leaf } ]);
+                  Term.operand_raw =
+                    Term.VDef (wrap, [ Term.EApp { Term.operand_raw = leaf } ]);
                 };
             ] )
       in
@@ -4524,7 +4575,7 @@ let () =
           function_of st name binary (Term.Bind (Term.Bind (Term.Body body)))
         in
         let partial x =
-          Term.VDef (id, [ Term.EApp { Term.unforced = variable x } ])
+          Term.VDef (id, [ Term.EApp { Term.operand_raw = variable x } ])
         in
         Unify.convertible st 2 (partial 0) (partial 1)
       in
@@ -4545,16 +4596,16 @@ let () =
             [
               Term.EApp
                 {
-                  Term.unforced =
+                  Term.operand_raw =
                     Term.VDef
-                      (Term.erased, [ Term.EApp { Term.unforced = value } ]);
+                      (Term.erased, [ Term.EApp { Term.operand_raw = value } ]);
                 };
             ] )
       in
       let meta = Term.fresh_meta st in
       Term.mark_irrelevant_goal st meta;
       let x = variable 0 in
-      let hole = Term.VFlex (meta, [ Term.EApp { Term.unforced = x } ]) in
+      let hole = Term.VFlex (meta, [ Term.EApp { Term.operand_raw = x } ]) in
       let left = partial hole and right = partial x in
       assert_eq ~expected:true (Unify.convertible st 1 left right);
       assert_eq ~expected:false (Term.meta_solved st meta);
@@ -4580,22 +4631,22 @@ let () =
         in
         let partial proof argument =
           let evidence =
-            Term.VDef (Term.erased, [ Term.EApp { Term.unforced = proof } ])
+            Term.VDef (Term.erased, [ Term.EApp { Term.operand_raw = proof } ])
           in
           let inner =
             Term.VDef
               ( keep,
                 [
-                  Term.EApp { Term.unforced = argument };
-                  Term.EApp { Term.unforced = evidence };
+                  Term.EApp { Term.operand_raw = argument };
+                  Term.EApp { Term.operand_raw = evidence };
                 ] )
           in
-          Term.VDef (wrap, [ Term.EApp { Term.unforced = inner } ])
+          Term.VDef (wrap, [ Term.EApp { Term.operand_raw = inner } ])
         in
         let meta = Term.fresh_meta st in
         Term.mark_irrelevant_goal st meta;
         let x = variable 0 and y = variable 1 in
-        let hole = Term.VFlex (meta, [ Term.EApp { Term.unforced = x } ]) in
+        let hole = Term.VFlex (meta, [ Term.EApp { Term.operand_raw = x } ]) in
         let left = partial hole x and right = partial x x in
         (* Eta succeeds after the second argument disagrees. The first
            argument alone cannot license a speculative assignment. *)
@@ -4643,14 +4694,14 @@ let () =
       equal_int ~expected:1 (List.length (Term.postponed st)));
   it "should reuse scoped erased evidence in either orientation" (fun () ->
       let erase value =
-        Term.VDef (Term.erased, [ Term.EApp { Term.unforced = value } ])
+        Term.VDef (Term.erased, [ Term.EApp { Term.operand_raw = value } ])
       in
       let check reverse =
         let st = Term.create () in
         let x = variable 0 in
         let meta = Term.fresh_meta st in
         Term.mark_irrelevant_goal st meta;
-        let hole = Term.VFlex (meta, [ Term.EApp { Term.unforced = x } ]) in
+        let hole = Term.VFlex (meta, [ Term.EApp { Term.operand_raw = x } ]) in
         let left = erase (erase hole) and right = erase (erase (erase x)) in
         let left, right = if reverse then (right, left) else (left, right) in
         assert_eq ~expected:true (Unify.convertible st 1 left right);
@@ -4665,7 +4716,7 @@ let () =
     (fun () ->
       let st = Term.create () in
       let erase value =
-        Term.VDef (Term.erased, [ Term.EApp { Term.unforced = value } ])
+        Term.VDef (Term.erased, [ Term.EApp { Term.operand_raw = value } ])
       in
       let x = variable 0 and y = variable 1 in
       let narrow ~irrelevant =
@@ -4675,14 +4726,15 @@ let () =
           Term.VFlex
             ( meta,
               [
-                Term.EApp { Term.unforced = y }; Term.EApp { Term.unforced = x };
+                Term.EApp { Term.operand_raw = y };
+                Term.EApp { Term.operand_raw = x };
               ] )
         in
         let restricted = Term.meta_count st in
         Unify.narrow st meta 2 [ true; false ] (fun keep -> keep);
         assert_eq
           ~expected:
-            (Term.VFlex (restricted, [ Term.EApp { Term.unforced = x } ]))
+            (Term.VFlex (restricted, [ Term.EApp { Term.operand_raw = x } ]))
           (Eval.force st hole);
         (restricted, hole)
       in
@@ -4704,12 +4756,12 @@ let () =
       let st = Term.create () in
       let _, _, suc = naturals st in
       let erase value =
-        Term.VDef (Term.erased, [ Term.EApp { Term.unforced = value } ])
+        Term.VDef (Term.erased, [ Term.EApp { Term.operand_raw = value } ])
       in
       let meta = Term.fresh_meta st in
       Term.mark_irrelevant_goal st meta;
       let hole =
-        Term.VFlex (meta, [ Term.EApp { Term.unforced = variable 0 } ])
+        Term.VFlex (meta, [ Term.EApp { Term.operand_raw = variable 0 } ])
       in
       List.iter
         (fun (left, right) ->
@@ -4718,20 +4770,20 @@ let () =
                  Unify.equate st 1 left right)))
         [
           (erase (erase hole), erase hole);
-          (erase hole, erase (Term.VCon (suc, [ { Term.unforced = hole } ])));
+          (erase hole, erase (Term.VCon (suc, [ { Term.operand_raw = hole } ])));
         ];
       assert_eq ~expected:false (Term.meta_solved st meta));
   it "should keep an erased goal open when its witness cannot be reused"
     (fun () ->
       let st = Term.create () in
       let erase value =
-        Term.VDef (Term.erased, [ Term.EApp { Term.unforced = value } ])
+        Term.VDef (Term.erased, [ Term.EApp { Term.operand_raw = value } ])
       in
       let x = variable 0 and y = variable 1 in
       let check ~irrelevant witness =
         let meta = Term.fresh_meta st in
         if irrelevant then Term.mark_irrelevant_goal st meta;
-        let hole = Term.VFlex (meta, [ Term.EApp { Term.unforced = x } ]) in
+        let hole = Term.VFlex (meta, [ Term.EApp { Term.operand_raw = x } ]) in
         Unify.equate st 2 (erase hole) (erase witness);
         assert_eq ~expected:false (Term.meta_solved st meta)
       in
@@ -4749,8 +4801,8 @@ let () =
           (Term.VFlex
              ( meta,
                [
-                 Term.EApp { Term.unforced = argument };
-                 Term.EApp { Term.unforced = x };
+                 Term.EApp { Term.operand_raw = argument };
+                 Term.EApp { Term.operand_raw = x };
                ] ))
           chosen;
         require
@@ -4787,7 +4839,7 @@ let () =
         in
         let right =
           Term.VDef
-            (family, [ Term.EApp { Term.unforced = eval st [] (nested 24) } ])
+            (family, [ Term.EApp { Term.operand_raw = eval st [] (nested 24) } ])
         in
         let attempt () = Unify.equate st 0 left right in
         assert_eq ~expected:Unify.Waits (Unify.trial ~commit:false st attempt);
@@ -4803,7 +4855,7 @@ let () =
         | _ -> fail "missing projected equation");
         let field = if wrong then Term.VDef (a, []) else right in
         Unify.set_solution st hole
-          (Term.VCon (make, [ { Term.unforced = field } ]));
+          (Term.VCon (make, [ { Term.operand_raw = field } ]));
         assert_eq ~expected:wrong (Option.is_some (Unify.retry st));
         assert_eq ~expected:[] (Term.postponed st);
         equal_int ~expected:0 (Term.depth st)
@@ -4825,10 +4877,10 @@ let () =
         Term.VFlex
           ( meta,
             [
-              Term.EApp { Term.unforced = stuck };
-              Term.EApp { Term.unforced = result };
-              Term.EApp { Term.unforced = input };
-              Term.EApp { Term.unforced = choice };
+              Term.EApp { Term.operand_raw = stuck };
+              Term.EApp { Term.operand_raw = result };
+              Term.EApp { Term.operand_raw = input };
+              Term.EApp { Term.operand_raw = choice };
             ] )
       in
       require
@@ -4853,8 +4905,8 @@ let () =
         Term.VDef
           ( pair,
             [
-              Term.EApp { Term.unforced = variable 1 };
-              Term.EApp { Term.unforced = variable 1 };
+              Term.EApp { Term.operand_raw = variable 1 };
+              Term.EApp { Term.operand_raw = variable 1 };
             ] )
       in
       let check argument =
@@ -4863,8 +4915,8 @@ let () =
           Term.VFlex
             ( meta,
               [
-                Term.EApp { Term.unforced = argument };
-                Term.EApp { Term.unforced = variable 0 };
+                Term.EApp { Term.operand_raw = argument };
+                Term.EApp { Term.operand_raw = variable 0 };
               ] )
         in
         Unify.equate st 2 left (variable 0);
@@ -4882,14 +4934,14 @@ let () =
       let st = Term.create () in
       let pair = datatype_family st in
       let erase value =
-        Term.VDef (Term.erased, [ Term.EApp { Term.unforced = value } ])
+        Term.VDef (Term.erased, [ Term.EApp { Term.operand_raw = value } ])
       in
       let inner =
         Term.VDef
           ( pair,
             [
-              Term.EApp { Term.unforced = erase (variable 1) };
-              Term.EApp { Term.unforced = erase (variable 1) };
+              Term.EApp { Term.operand_raw = erase (variable 1) };
+              Term.EApp { Term.operand_raw = erase (variable 1) };
             ] )
       in
       let meta = Term.fresh_meta st in
@@ -4897,8 +4949,8 @@ let () =
         Term.VFlex
           ( meta,
             [
-              Term.EApp { Term.unforced = inner };
-              Term.EApp { Term.unforced = variable 0 };
+              Term.EApp { Term.operand_raw = inner };
+              Term.EApp { Term.operand_raw = variable 0 };
             ] )
       in
       Unify.equate st 2 left (variable 0);
@@ -4958,7 +5010,7 @@ let () =
          A variable bound only irrelevantly is not available to the
          solution. *)
       let erase value =
-        Term.VDef (Term.erased, [ Term.EApp { Term.unforced = value } ])
+        Term.VDef (Term.erased, [ Term.EApp { Term.operand_raw = value } ])
       in
       let check argument result ~expected =
         let st = Term.create () in
@@ -4967,15 +5019,16 @@ let () =
           Term.VFlex
             ( meta,
               [
-                Term.EApp { Term.unforced = variable 0 };
-                Term.EApp { Term.unforced = argument };
+                Term.EApp { Term.operand_raw = variable 0 };
+                Term.EApp { Term.operand_raw = argument };
               ] )
         in
         Unify.equate st 2 left result;
         assert_eq ~expected (Term.meta_solved st meta)
       in
       check
-        (erase (Term.VRigid (1, [ Term.EApp { Term.unforced = variable 0 } ])))
+        (erase
+           (Term.VRigid (1, [ Term.EApp { Term.operand_raw = variable 0 } ])))
         (variable 0) ~expected:true;
       check (Term.VDef (Term.erased, [])) (variable 0) ~expected:true;
       check (erase (variable 1)) (variable 1) ~expected:false);
@@ -4994,9 +5047,9 @@ let () =
         let meta = Term.fresh_meta st in
         let context =
           [
-            Term.EApp { Term.unforced = variable 2 };
-            Term.EApp { Term.unforced = variable 1 };
-            Term.EApp { Term.unforced = variable 0 };
+            Term.EApp { Term.operand_raw = variable 2 };
+            Term.EApp { Term.operand_raw = variable 1 };
+            Term.EApp { Term.operand_raw = variable 0 };
           ]
         in
         Unify.equate st 3
@@ -5022,18 +5075,18 @@ let () =
       let call id blocker argument =
         Term.VBlocked
           ( id,
-            [ Term.EApp { Term.unforced = argument } ],
+            [ Term.EApp { Term.operand_raw = argument } ],
             Term.undefined blocker )
       in
       let meta = Term.fresh_meta st in
       (* Upstream does not block on missing clauses: it compares arguments. *)
       Unify.equate st 1
         (call pending pending
-           (Term.VFlex (meta, [ Term.EApp { Term.unforced = variable 0 } ])))
+           (Term.VFlex (meta, [ Term.EApp { Term.operand_raw = variable 0 } ])))
         (call pending pending (variable 0));
       require
         (Unify.convertible st 1
-           (Term.VFlex (meta, [ Term.EApp { Term.unforced = variable 0 } ]))
+           (Term.VFlex (meta, [ Term.EApp { Term.operand_raw = variable 0 } ]))
            (variable 0))
         "the argument was not compared";
       mismatch (fun () ->
@@ -5045,7 +5098,8 @@ let () =
       let other_meta = Term.fresh_meta st in
       Unify.equate st 1
         (call pending other
-           (Term.VFlex (other_meta, [ Term.EApp { Term.unforced = variable 0 } ])))
+           (Term.VFlex
+              (other_meta, [ Term.EApp { Term.operand_raw = variable 0 } ])))
         (call pending other (variable 0));
       assert_eq ~expected:true (Term.meta_solved st other_meta);
       (* A call waiting for a metavariable is not compared by arguments. *)
@@ -5056,14 +5110,14 @@ let () =
              [
                Term.EApp
                  {
-                   Term.unforced =
+                   Term.operand_raw =
                      Term.VFlex
-                       (waiting, [ Term.EApp { Term.unforced = variable 0 } ]);
+                       (waiting, [ Term.EApp { Term.operand_raw = variable 0 } ]);
                  };
              ],
              blocker ))
         (Term.VBlocked
-           (pending, [ Term.EApp { Term.unforced = variable 0 } ], blocker));
+           (pending, [ Term.EApp { Term.operand_raw = variable 0 } ], blocker));
       assert_eq ~expected:false (Term.meta_solved st waiting));
   it "should count neither own recursive arguments nor solved metavariables"
     (fun () ->
@@ -5103,8 +5157,8 @@ let () =
         (Term.VFlex
            ( solved,
              [
-               Term.EApp { Term.unforced = variable 1 };
-               Term.EApp { Term.unforced = variable 0 };
+               Term.EApp { Term.operand_raw = variable 1 };
+               Term.EApp { Term.operand_raw = variable 0 };
              ] ))
         (Term.VLit (Term.Nat 0));
       let applied = call (Term.Meta solved) (Term.Var 1) (Term.Var 0) in
@@ -5572,7 +5626,7 @@ let () =
       Unify.equate st 1
         (plus
            (Term.VFlex (frozen, []))
-           (Term.VFlex (meta, [ Term.EApp { Term.unforced = variable 0 } ])))
+           (Term.VFlex (meta, [ Term.EApp { Term.operand_raw = variable 0 } ])))
         (plus (Term.VFlex (frozen, [])) (variable 0));
       require (Term.meta_solved st meta) "the blocked calls were not compared";
       assert_eq ~expected:[] (Term.postponed st));
@@ -5590,8 +5644,8 @@ let () =
           Term.VFlex
             ( meta,
               [
-                Term.EApp { Term.unforced = sum };
-                Term.EApp { Term.unforced = result };
+                Term.EApp { Term.operand_raw = sum };
+                Term.EApp { Term.operand_raw = result };
               ] )
         in
         Unify.equate st 3 left result;
@@ -5609,7 +5663,7 @@ let () =
       let stuck = select (variable 0) (variable 1) in
       let meta = Term.fresh_meta st in
       Unify.equate st 2
-        (Term.VFlex (meta, [ Term.EApp { Term.unforced = stuck } ]))
+        (Term.VFlex (meta, [ Term.EApp { Term.operand_raw = stuck } ]))
         stuck;
       require
         (not (Term.meta_solved st meta))
@@ -5627,9 +5681,9 @@ let () =
           Term.VFlex
             ( meta,
               [
-                Term.EApp { Term.unforced = stuck };
-                Term.EApp { Term.unforced = neighbour };
-                Term.EApp { Term.unforced = result };
+                Term.EApp { Term.operand_raw = stuck };
+                Term.EApp { Term.operand_raw = neighbour };
+                Term.EApp { Term.operand_raw = result };
               ] )
         in
         Unify.equate st 2 left result;
@@ -5655,8 +5709,8 @@ let () =
         (Term.VFlex
            ( meta,
              [
-               Term.EApp { Term.unforced = projected };
-               Term.EApp { Term.unforced = result };
+               Term.EApp { Term.operand_raw = projected };
+               Term.EApp { Term.operand_raw = result };
              ] ))
         result;
       assert_eq ~expected:None (Unify.retry st);
@@ -5667,22 +5721,23 @@ let () =
       let pair = datatype_family st in
       let scope = variable 0 and later = variable 1 in
       let inferred_type =
-        Term.VFlex (Term.fresh_meta st, [ Term.EApp { Term.unforced = scope } ])
+        Term.VFlex
+          (Term.fresh_meta st, [ Term.EApp { Term.operand_raw = scope } ])
       in
       let parameter =
         Term.VFlex
           ( Term.fresh_meta st,
             [
-              Term.EApp { Term.unforced = later };
-              Term.EApp { Term.unforced = scope };
+              Term.EApp { Term.operand_raw = later };
+              Term.EApp { Term.operand_raw = scope };
             ] )
       in
       let found =
         Term.VDef
           ( pair,
             [
-              Term.EApp { Term.unforced = scope };
-              Term.EApp { Term.unforced = parameter };
+              Term.EApp { Term.operand_raw = scope };
+              Term.EApp { Term.operand_raw = parameter };
             ] )
       in
       require
@@ -5694,8 +5749,8 @@ let () =
            (Term.VDef
               ( pair,
                 [
-                  Term.EApp { Term.unforced = scope };
-                  Term.EApp { Term.unforced = scope };
+                  Term.EApp { Term.operand_raw = scope };
+                  Term.EApp { Term.operand_raw = scope };
                 ] )))
         "the inferred type was not updated with its parameter");
   it "should restrict a successor under addition stuck on a variable" (fun () ->
@@ -5706,21 +5761,21 @@ let () =
       in
       let m = variable 0 and later = variable 1 in
       let inferred =
-        Term.VFlex (Term.fresh_meta st, [ Term.EApp { Term.unforced = m } ])
+        Term.VFlex (Term.fresh_meta st, [ Term.EApp { Term.operand_raw = m } ])
       in
       let argument =
         Term.VFlex
           ( Term.fresh_meta st,
             [
-              Term.EApp { Term.unforced = later };
-              Term.EApp { Term.unforced = m };
+              Term.EApp { Term.operand_raw = later };
+              Term.EApp { Term.operand_raw = m };
             ] )
       in
       let sum left value =
-        add left (Term.VCon (suc, [ { Term.unforced = value } ]))
+        add left (Term.VCon (suc, [ { Term.operand_raw = value } ]))
       in
       let prefix =
-        Term.VFlex (Term.fresh_meta st, [ Term.EApp { Term.unforced = m } ])
+        Term.VFlex (Term.fresh_meta st, [ Term.EApp { Term.operand_raw = m } ])
       in
       Unify.equate st 2 inferred (sum prefix argument);
       assert_eq ~expected:3 (Term.meta_count st);
@@ -5738,24 +5793,26 @@ let () =
       let inferred =
         Term.VFlex
           ( Term.fresh_meta st,
-            [ Term.EApp { Term.unforced = x }; Term.EApp { Term.unforced = f } ]
-          )
+            [
+              Term.EApp { Term.operand_raw = x };
+              Term.EApp { Term.operand_raw = f };
+            ] )
       in
       let argument =
         Term.VFlex
           ( Term.fresh_meta st,
             [
-              Term.EApp { Term.unforced = later };
-              Term.EApp { Term.unforced = x };
-              Term.EApp { Term.unforced = f };
+              Term.EApp { Term.operand_raw = later };
+              Term.EApp { Term.operand_raw = x };
+              Term.EApp { Term.operand_raw = f };
             ] )
       in
       let apply value =
         Term.VRigid
           ( 0,
             [
-              Term.EApp { Term.unforced = value };
-              Term.EApp { Term.unforced = x };
+              Term.EApp { Term.operand_raw = value };
+              Term.EApp { Term.operand_raw = x };
             ] )
       in
       assert_eq ~expected:true (Unify.try_equate st 3 inferred (apply argument));
@@ -5773,15 +5830,15 @@ let () =
           Term.VFlex
             ( meta,
               [
-                Term.EApp { Term.unforced = later };
-                Term.EApp { Term.unforced = f };
+                Term.EApp { Term.operand_raw = later };
+                Term.EApp { Term.operand_raw = f };
               ] )
         in
         let inferred =
-          Term.VFlex (Term.fresh_meta st, [ Term.EApp { Term.unforced = f } ])
+          Term.VFlex (Term.fresh_meta st, [ Term.EApp { Term.operand_raw = f } ])
         in
         Unify.equate st 2 inferred
-          (Term.VRigid (head, Term.EApp { Term.unforced = argument } :: spine));
+          (Term.VRigid (head, Term.EApp { Term.operand_raw = argument } :: spine));
         assert_eq ~expected:false (Term.meta_solved st meta);
         equal_int ~expected:2 (Term.meta_count st);
         equal_int ~expected:1 (List.length (Term.postponed st))
@@ -5800,13 +5857,14 @@ let () =
           Term.VFlex
             ( level,
               [
-                Term.EApp { Term.unforced = a }; Term.EApp { Term.unforced = x };
+                Term.EApp { Term.operand_raw = a };
+                Term.EApp { Term.operand_raw = x };
               ] )
         in
         let value = Term.VSort (sort inner) in
         let solved =
           Unify.try_equate st 2
-            (Term.VFlex (typed, [ Term.EApp { Term.unforced = x } ]))
+            (Term.VFlex (typed, [ Term.EApp { Term.operand_raw = x } ]))
             value
         in
         (solved, Term.meta_count st)
@@ -5831,11 +5889,13 @@ let () =
           Term.VFlex
             ( inside,
               [
-                Term.EApp { Term.unforced = variable 1 };
-                Term.EApp { Term.unforced = a };
+                Term.EApp { Term.operand_raw = variable 1 };
+                Term.EApp { Term.operand_raw = a };
               ] )
         in
-        let outer = Term.VFlex (outside, [ Term.EApp { Term.unforced = a } ]) in
+        let outer =
+          Term.VFlex (outside, [ Term.EApp { Term.operand_raw = a } ])
+        in
         let atoms = [ (variable rigid, 0); (level, shift) ] in
         let maximum =
           Term.VLevel (0, if reverse then List.rev atoms else atoms)
@@ -5879,7 +5939,7 @@ let () =
         let inferred = Term.fresh_meta st and family = Term.fresh_meta st in
         if frozen then Term.freeze_meta st family;
         let inferred =
-          Term.VFlex (inferred, [ Term.EApp { Term.unforced = x } ])
+          Term.VFlex (inferred, [ Term.EApp { Term.operand_raw = x } ])
         in
         let binder = Term.explicit "B" in
         let lambda =
@@ -5895,8 +5955,8 @@ let () =
           Term.VDef
             ( shape,
               [
-                Term.EApp { Term.unforced = lambda };
-                Term.EApp { Term.unforced = x };
+                Term.EApp { Term.operand_raw = lambda };
+                Term.EApp { Term.operand_raw = x };
               ] )
         in
         if frozen then (
@@ -5910,9 +5970,9 @@ let () =
             Term.VFlex
               ( family,
                 [
-                  Term.EApp { Term.unforced = variable 2 };
-                  Term.EApp { Term.unforced = outside };
-                  Term.EApp { Term.unforced = x };
+                  Term.EApp { Term.operand_raw = variable 2 };
+                  Term.EApp { Term.operand_raw = outside };
+                  Term.EApp { Term.operand_raw = x };
                 ] )
           in
           assert_eq ~expected:true (Unify.try_equate st 3 input (variable 2));
@@ -5921,8 +5981,8 @@ let () =
             Term.VDef
               ( shape,
                 [
-                  Term.EApp { Term.unforced = identity };
-                  Term.EApp { Term.unforced = x };
+                  Term.EApp { Term.operand_raw = identity };
+                  Term.EApp { Term.operand_raw = x };
                 ] )
           in
           assert_eq ~expected:true
@@ -5943,10 +6003,11 @@ let () =
             [
               Term.EApp
                 {
-                  Term.unforced =
-                    Term.VFlex (param, [ Term.EApp { Term.unforced = later } ]);
+                  Term.operand_raw =
+                    Term.VFlex
+                      (param, [ Term.EApp { Term.operand_raw = later } ]);
                 };
-              Term.EApp { Term.unforced = later };
+              Term.EApp { Term.operand_raw = later };
             ] )
       in
       require
@@ -5969,15 +6030,15 @@ let () =
             [
               Term.EApp
                 {
-                  Term.unforced =
+                  Term.operand_raw =
                     Term.VFlex
                       ( param,
                         [
-                          Term.EApp { Term.unforced = chosen };
-                          Term.EApp { Term.unforced = later };
+                          Term.EApp { Term.operand_raw = chosen };
+                          Term.EApp { Term.operand_raw = later };
                         ] );
                 };
-              Term.EApp { Term.unforced = set_value };
+              Term.EApp { Term.operand_raw = set_value };
             ] )
       in
       Unify.equate st 1 inferred_type found;
@@ -5994,11 +6055,12 @@ let () =
       let y = variable 1 in
       (* ?narrow y =?= ?wide x y: only ?wide can hold the other side. *)
       Unify.equate st 2
-        (Term.VFlex (narrow, [ Term.EApp { Term.unforced = y } ]))
+        (Term.VFlex (narrow, [ Term.EApp { Term.operand_raw = y } ]))
         (Term.VFlex
            ( wide,
              [
-               Term.EApp { Term.unforced = y }; Term.EApp { Term.unforced = x };
+               Term.EApp { Term.operand_raw = y };
+               Term.EApp { Term.operand_raw = x };
              ] ));
       require (Term.meta_solved st wide) "the wider metavariable was not solved";
       require
@@ -6011,9 +6073,10 @@ let () =
         (Term.VFlex
            ( wide,
              [
-               Term.EApp { Term.unforced = y }; Term.EApp { Term.unforced = x };
+               Term.EApp { Term.operand_raw = y };
+               Term.EApp { Term.operand_raw = x };
              ] ))
-        (Term.VFlex (narrow, [ Term.EApp { Term.unforced = y } ]));
+        (Term.VFlex (narrow, [ Term.EApp { Term.operand_raw = y } ]));
       require (Term.meta_solved st wide) "the order of the sides mattered");
   it "should ensure that conversion does not solve metavariables" (fun () ->
       let st = Term.create () in
@@ -6040,11 +6103,12 @@ let () =
           Term.VFlex
             ( wide,
               [
-                Term.EApp { Term.unforced = y }; Term.EApp { Term.unforced = x };
+                Term.EApp { Term.operand_raw = y };
+                Term.EApp { Term.operand_raw = x };
               ] )
         in
         let narrow_call =
-          Term.VFlex (narrow, [ Term.EApp { Term.unforced = y } ])
+          Term.VFlex (narrow, [ Term.EApp { Term.operand_raw = y } ])
         in
         if reverse then Unify.equate st 2 narrow_call wide_call
         else Unify.equate st 2 wide_call narrow_call;
@@ -6109,24 +6173,24 @@ let () =
         (Term.VCon
            ( constructor,
              [
-               { Term.unforced = projected 1 second };
-               { Term.unforced = projected 0 first };
+               { Term.operand_raw = projected 1 second };
+               { Term.operand_raw = projected 0 first };
              ] ))
         p;
       Unify.equate st 1 p
         (Term.VCon
            ( constructor,
              [
-               { Term.unforced = projected 1 second };
-               { Term.unforced = projected 0 first };
+               { Term.operand_raw = projected 1 second };
+               { Term.operand_raw = projected 0 first };
              ] ));
       mismatch (fun () ->
           Unify.equate st 1
             (Term.VCon
                ( constructor,
                  [
-                   { Term.unforced = set_value };
-                   { Term.unforced = projected 0 first };
+                   { Term.operand_raw = set_value };
+                   { Term.operand_raw = projected 0 first };
                  ] ))
             p);
       (* An irrelevant field is the same whatever it holds. *)
@@ -6136,24 +6200,24 @@ let () =
         (Term.VCon
            ( constructor,
              [
-               { Term.unforced = set_value };
-               { Term.unforced = projected 0 first };
+               { Term.operand_raw = set_value };
+               { Term.operand_raw = projected 0 first };
              ] ))
         p;
       Unify.equate st 1 p
         (Term.VCon
            ( constructor,
              [
-               { Term.unforced = Term.VDef (Term.erased, []) };
-               { Term.unforced = projected 0 first };
+               { Term.operand_raw = Term.VDef (Term.erased, []) };
+               { Term.operand_raw = projected 0 first };
              ] ));
       mismatch (fun () ->
           Unify.equate st 1
             (Term.VCon
                ( constructor,
                  [
-                   { Term.unforced = Term.VDef (Term.erased, []) };
-                   { Term.unforced = set_value };
+                   { Term.operand_raw = Term.VDef (Term.erased, []) };
+                   { Term.operand_raw = set_value };
                  ] ))
             p));
   it "should require a known argument type for unit eta" (fun () ->
@@ -6174,7 +6238,9 @@ let () =
              })
       in
       let x = variable 0 and y = variable 1 in
-      let at arg = Term.VDef (family, [ Term.EApp { Term.unforced = arg } ]) in
+      let at arg =
+        Term.VDef (family, [ Term.EApp { Term.operand_raw = arg } ])
+      in
       mismatch (fun () -> Unify.equate st 2 x y);
       mismatch (fun () ->
           Unify.equate_types st ~variable_type:no_variable_type 2 x y);
@@ -6223,9 +6289,9 @@ let () =
         Term.VRigid
           ( 0,
             [
-              Term.EApp { Term.unforced = n };
-              Term.EApp { Term.unforced = e };
-              Term.EApp { Term.unforced = u };
+              Term.EApp { Term.operand_raw = n };
+              Term.EApp { Term.operand_raw = e };
+              Term.EApp { Term.operand_raw = u };
             ] )
       in
       let zero = Term.VLit (Term.Nat 0) and one = Term.VLit (Term.Nat 1) in
@@ -6235,14 +6301,14 @@ let () =
           compare (g (variable 1) zero zero) (g (variable 2) zero one));
       mismatch (fun () ->
           compare
-            (Term.VRigid (0, [ Term.EApp { Term.unforced = variable 1 } ]))
+            (Term.VRigid (0, [ Term.EApp { Term.operand_raw = variable 1 } ]))
             (g (variable 2) zero one));
       mismatch (fun () ->
           Unify.equate_argument st
             ~variable_type:(fun _ -> nat_value)
             3 nat_value
-            (Term.VRigid (0, [ Term.EApp { Term.unforced = zero } ]))
-            (Term.VRigid (0, [ Term.EApp { Term.unforced = one } ])));
+            (Term.VRigid (0, [ Term.EApp { Term.operand_raw = zero } ]))
+            (Term.VRigid (0, [ Term.EApp { Term.operand_raw = one } ])));
       (* A definition's arguments are compared at its own type. *)
       let p =
         Term.add_global st ~name:"p"
@@ -6254,16 +6320,17 @@ let () =
       in
       let call blocker argument =
         if blocker = Term.rigid then
-          Term.VDef (p, [ Term.EApp { Term.unforced = argument } ])
+          Term.VDef (p, [ Term.EApp { Term.operand_raw = argument } ])
         else
-          Term.VBlocked (p, [ Term.EApp { Term.unforced = argument } ], blocker)
+          Term.VBlocked
+            (p, [ Term.EApp { Term.operand_raw = argument } ], blocker)
       in
       compare (call Term.rigid (variable 1)) (call Term.rigid (variable 2));
       compare
         (Term.VBlocked
-           (p, [ Term.EApp { Term.unforced = variable 1 } ], Term.rigid))
+           (p, [ Term.EApp { Term.operand_raw = variable 1 } ], Term.rigid))
         (Term.VBlocked
-           (p, [ Term.EApp { Term.unforced = variable 2 } ], Term.rigid));
+           (p, [ Term.EApp { Term.operand_raw = variable 2 } ], Term.rigid));
       (* A call blocked on a metavariable may still reduce. *)
       let blocker = Term.fresh_meta st in
       mismatch (fun () ->
@@ -6296,7 +6363,7 @@ let () =
           ]
       in
       let call head argument =
-        Term.VDef (head, [ Term.EApp { Term.unforced = argument } ])
+        Term.VDef (head, [ Term.EApp { Term.operand_raw = argument } ])
       in
       postpone (call p (variable 1)) (call p (variable 2));
       assert_eq ~expected:Unify.Fits
@@ -6304,9 +6371,9 @@ let () =
       assert_eq ~expected:None (Unify.retry st);
       postpone
         (Term.VBlocked
-           (p, [ Term.EApp { Term.unforced = variable 1 } ], Term.rigid))
+           (p, [ Term.EApp { Term.operand_raw = variable 1 } ], Term.rigid))
         (Term.VBlocked
-           (p, [ Term.EApp { Term.unforced = variable 2 } ], Term.rigid));
+           (p, [ Term.EApp { Term.operand_raw = variable 2 } ], Term.rigid));
       assert_eq ~expected:None (Unify.retry st);
       (* Arguments of a type with more than one value still differ. *)
       postpone
@@ -6355,7 +6422,7 @@ let () =
         Unify.equate_argument st ~variable_type 3 type_ left right
       in
       let at head =
-        Term.VDef (head, [ Term.EApp { Term.unforced = set_value } ])
+        Term.VDef (head, [ Term.EApp { Term.operand_raw = set_value } ])
       in
       compare (at p) (variable 1) (variable 2);
       compare (Term.VRigid (0, [])) (variable 1) (variable 2);
@@ -6365,8 +6432,8 @@ let () =
             (Term.VDef
                ( p,
                  [
-                   Term.EApp { Term.unforced = set_value };
-                   Term.EApp { Term.unforced = set_value };
+                   Term.EApp { Term.operand_raw = set_value };
+                   Term.EApp { Term.operand_raw = set_value };
                  ] ))
             (variable 1) (variable 2));
       (* A metavariable among the proofs is solved, also inside the
@@ -6375,7 +6442,8 @@ let () =
       let proof = at q in
       compare (at p)
         (Term.VDef
-           (Term.erased, [ Term.EApp { Term.unforced = Term.VFlex (meta, []) } ]))
+           ( Term.erased,
+             [ Term.EApp { Term.operand_raw = Term.VFlex (meta, []) } ] ))
         proof;
       assert_eq ~expected:true
         (Unify.convertible st 3 (Term.VFlex (meta, [])) proof));
@@ -6563,15 +6631,15 @@ let () =
             (Term.Datatype info)
         in
         let at value =
-          Term.VDef (predicate, [ Term.EApp { Term.unforced = value } ])
+          Term.VDef (predicate, [ Term.EApp { Term.operand_raw = value } ])
         in
         Unify.equate_types st ~variable_type:no_variable_type 2 (at left)
           (at right)
       in
       let partial = Term.App (Term.Def outcome, Term.Def hidden) in
       let carrier = Term.App (partial, Term.Def hidden) in
-      let left = Term.VCon (answer, [ { Term.unforced = variable 0 } ]) in
-      let right = Term.VCon (answer, [ { Term.unforced = variable 1 } ]) in
+      let left = Term.VCon (answer, [ { Term.operand_raw = variable 0 } ]) in
+      let right = Term.VCon (answer, [ { Term.operand_raw = variable 1 } ]) in
       compare carrier left right;
       mismatch (fun () -> compare partial left right);
       mismatch (fun () -> compare carrier left (Term.VCon (answer, [])));
@@ -6580,8 +6648,8 @@ let () =
             (Term.VCon
                ( answer,
                  [
-                   { Term.unforced = variable 1 };
-                   { Term.unforced = variable 1 };
+                   { Term.operand_raw = variable 1 };
+                   { Term.operand_raw = variable 1 };
                  ] ))));
   it "should compare dependent constructor fields at the computed index type"
     (fun () ->
@@ -6651,14 +6719,15 @@ let () =
         let carrier =
           Term.VDef
             ( packet,
-              [ Term.EApp { Term.unforced = Term.VLit (Term.Nat carrier) } ] )
+              [ Term.EApp { Term.operand_raw = Term.VLit (Term.Nat carrier) } ]
+            )
         in
         let instance value =
           Term.VCon
             ( make,
               [
-                { Term.unforced = value };
-                { Term.unforced = Term.VLit (Term.Nat index) };
+                { Term.operand_raw = value };
+                { Term.operand_raw = Term.VLit (Term.Nat index) };
               ] )
         in
         Unify.equate_argument st ~variable_type:no_variable_type 2 carrier
@@ -6674,7 +6743,7 @@ let () =
       let st = Term.create () in
       let _, zero, suc = naturals st in
       let zero = Term.VCon (zero, [])
-      and suc n = Term.VCon (suc, [ { Term.unforced = n } ]) in
+      and suc n = Term.VCon (suc, [ { Term.operand_raw = n } ]) in
       let check value n expected =
         let literal = Term.VLit (Term.Nat n) in
         assert_eq ~expected (Unify.convertible st 0 value literal);
@@ -6691,13 +6760,13 @@ let () =
       let a = variable 0 in
       let suc = Eval.level_successor st in
       let meta = Term.fresh_meta st in
-      let applied = Term.VFlex (meta, [ Term.EApp { Term.unforced = a } ]) in
+      let applied = Term.VFlex (meta, [ Term.EApp { Term.operand_raw = a } ]) in
       Unify.equate st 1 (suc applied) (suc (suc a));
       require
         (Unify.convertible st 1 applied (suc a))
         "a successor was not inverted";
       let meta = Term.fresh_meta st in
-      let applied = Term.VFlex (meta, [ Term.EApp { Term.unforced = a } ]) in
+      let applied = Term.VFlex (meta, [ Term.EApp { Term.operand_raw = a } ]) in
       (* ?m ⊔ a = lzero forces both to be lzero; a is a variable, so it fails. *)
       mismatch (fun () -> Unify.equate st 1 (suc a) Term.zero_level);
       Unify.equate st 1 applied Term.zero_level;
@@ -6717,8 +6786,8 @@ let () =
         Term.VFlex
           ( meta,
             [
-              Term.EApp { Term.unforced = a };
-              Term.EApp { Term.unforced = choice };
+              Term.EApp { Term.operand_raw = a };
+              Term.EApp { Term.operand_raw = choice };
             ] )
       in
       assert_eq ~expected:Unify.Waits
@@ -6732,8 +6801,10 @@ let () =
       let applied meta =
         Term.VFlex
           ( meta,
-            [ Term.EApp { Term.unforced = b }; Term.EApp { Term.unforced = a } ]
-          )
+            [
+              Term.EApp { Term.operand_raw = b };
+              Term.EApp { Term.operand_raw = a };
+            ] )
       in
       let expected = join a (suc b) in
       let rhs = join (suc a) (suc (suc b)) in
@@ -6761,7 +6832,8 @@ let () =
           Term.VFlex
             ( meta,
               [
-                Term.EApp { Term.unforced = j }; Term.EApp { Term.unforced = i };
+                Term.EApp { Term.operand_raw = j };
+                Term.EApp { Term.operand_raw = i };
               ] )
         in
         let family x =
@@ -6769,8 +6841,8 @@ let () =
             Term.VRigid
               ( 0,
                 [
-                  Term.EApp { Term.unforced = j };
-                  Term.EApp { Term.unforced = x };
+                  Term.EApp { Term.operand_raw = j };
+                  Term.EApp { Term.operand_raw = x };
                 ] )
           in
           let raised = Eval.level_successor st value in
@@ -6797,14 +6869,18 @@ let () =
       let hole =
         Term.VFlex
           ( meta,
-            [ Term.EApp { Term.unforced = j }; Term.EApp { Term.unforced = i } ]
-          )
+            [
+              Term.EApp { Term.operand_raw = j };
+              Term.EApp { Term.operand_raw = i };
+            ] )
       in
       let atom x =
         Term.VRigid
           ( 0,
-            [ Term.EApp { Term.unforced = x }; Term.EApp { Term.unforced = i } ]
-          )
+            [
+              Term.EApp { Term.operand_raw = x };
+              Term.EApp { Term.operand_raw = i };
+            ] )
       in
       let one = atom i in
       let joined = Eval.level_maximum st (atom hole) one in
@@ -6822,7 +6898,7 @@ let () =
   it "should charge the operands of each repeated level application" (fun () ->
       let st = Term.create ~max_steps:8 () in
       let args =
-        List.init 8 (fun i -> Term.EApp { Term.unforced = variable (i + 1) })
+        List.init 8 (fun i -> Term.EApp { Term.operand_raw = variable (i + 1) })
       in
       let atom = Term.VRigid (0, args) in
       let single = (0, [ (atom, 0) ]) in
@@ -6838,7 +6914,7 @@ let () =
       Term.freeze_meta st meta;
       let shifted arg =
         Eval.level_successor st
-          (Term.VRigid (0, [ Term.EApp { Term.unforced = arg } ]))
+          (Term.VRigid (0, [ Term.EApp { Term.operand_raw = arg } ]))
       in
       let lhs = shifted (Term.VFlex (meta, []))
       and rhs = shifted (variable 1) in
@@ -6871,8 +6947,10 @@ let () =
       let at x y =
         Term.VFlex
           ( meta,
-            [ Term.EApp { Term.unforced = y }; Term.EApp { Term.unforced = x } ]
-          )
+            [
+              Term.EApp { Term.operand_raw = y };
+              Term.EApp { Term.operand_raw = x };
+            ] )
       in
       let i = variable 0 and j = variable 1 in
       let join = Eval.level_maximum st in
@@ -6888,8 +6966,10 @@ let () =
       let at x y =
         Term.VFlex
           ( meta,
-            [ Term.EApp { Term.unforced = y }; Term.EApp { Term.unforced = x } ]
-          )
+            [
+              Term.EApp { Term.operand_raw = y };
+              Term.EApp { Term.operand_raw = x };
+            ] )
       in
       let i = variable 0 and j = variable 1 in
       let join = Eval.level_maximum st and suc = Eval.level_successor st in
@@ -6909,7 +6989,7 @@ let () =
         let meta = Term.fresh_meta st in
         let at args =
           Term.VFlex
-            (meta, List.map (fun x -> Term.EApp { Term.unforced = x }) args)
+            (meta, List.map (fun x -> Term.EApp { Term.operand_raw = x }) args)
         in
         let join = Eval.level_maximum st in
         let upper = upper st and lower = lower st in
@@ -6933,9 +7013,9 @@ let () =
         Term.VFlex
           ( meta,
             [
-              Term.EApp { Term.unforced = x };
-              Term.EApp { Term.unforced = y };
-              Term.EApp { Term.unforced = z };
+              Term.EApp { Term.operand_raw = x };
+              Term.EApp { Term.operand_raw = y };
+              Term.EApp { Term.operand_raw = z };
             ] )
       in
       let i = variable 0 and j = variable 1 and k = variable 2 in
@@ -6962,10 +7042,10 @@ let () =
         Term.VFlex
           ( meta,
             [
-              Term.EApp { Term.unforced = a };
-              Term.EApp { Term.unforced = b };
-              Term.EApp { Term.unforced = variable 1 };
-              Term.EApp { Term.unforced = variable 0 };
+              Term.EApp { Term.operand_raw = a };
+              Term.EApp { Term.operand_raw = b };
+              Term.EApp { Term.operand_raw = variable 1 };
+              Term.EApp { Term.operand_raw = variable 0 };
             ] )
       in
       let applied = at y x and join = Eval.level_maximum st in
@@ -6987,7 +7067,7 @@ let () =
         let meta = Term.fresh_meta st in
         let at xs =
           Term.VFlex
-            (meta, List.map (fun v -> Term.EApp { Term.unforced = v }) xs)
+            (meta, List.map (fun v -> Term.EApp { Term.operand_raw = v }) xs)
         in
         let first = at args
         and second = at (Option.value ~default:args other) in
@@ -7011,7 +7091,7 @@ let () =
         let meta = Term.fresh_meta st in
         let at xs =
           Term.VFlex
-            (meta, List.map (fun x -> Term.EApp { Term.unforced = x }) xs)
+            (meta, List.map (fun x -> Term.EApp { Term.operand_raw = x }) xs)
         in
         let join = Eval.level_maximum st in
         let first = at xs and second = at ys in
@@ -7035,7 +7115,8 @@ let () =
       let st = Term.create ~max_steps:8 () in
       let i = variable 0 in
       let args =
-        List.init 16 (fun slot -> Term.EApp { Term.unforced = variable slot })
+        List.init 16 (fun slot ->
+            Term.EApp { Term.operand_raw = variable slot })
       in
       let meta = Term.fresh_meta st in
       let maximum = Term.VLevel (0, [ (i, 0); (Term.VFlex (meta, args), 0) ]) in
@@ -7063,9 +7144,9 @@ let () =
       (* [?a x = ?a x ⊔ ?b x] bounds [?b] by [?a] without solving either. *)
       let st = Term.create () in
       let upper = Term.fresh_meta st and lower = Term.fresh_meta st in
-      let a = Term.VFlex (upper, [ Term.EApp { Term.unforced = variable 0 } ])
+      let a = Term.VFlex (upper, [ Term.EApp { Term.operand_raw = variable 0 } ])
       and b =
-        Term.VFlex (lower, [ Term.EApp { Term.unforced = variable 0 } ])
+        Term.VFlex (lower, [ Term.EApp { Term.operand_raw = variable 0 } ])
       in
       Unify.equate st 1 a (Eval.level_maximum st a b);
       equal_int ~expected:1 (List.length (Term.postponed st));
@@ -7079,7 +7160,7 @@ let () =
         let st = Term.create () in
         let applied () =
           Term.VFlex
-            (Term.fresh_meta st, [ Term.EApp { Term.unforced = variable 0 } ])
+            (Term.fresh_meta st, [ Term.EApp { Term.operand_raw = variable 0 } ])
         in
         let a = applied () and b = applied () and c = applied () in
         let join third = Term.VLevel (0, [ (a, 0); (b, 0); (third, 0) ]) in
@@ -7107,8 +7188,10 @@ let () =
       let at meta i j =
         Term.VFlex
           ( meta,
-            [ Term.EApp { Term.unforced = j }; Term.EApp { Term.unforced = i } ]
-          )
+            [
+              Term.EApp { Term.operand_raw = j };
+              Term.EApp { Term.operand_raw = i };
+            ] )
       in
       let i = variable 0 and j = variable 1 in
       let l = at a i j and r = at b i j in
@@ -7133,7 +7216,7 @@ let () =
         let applied xs =
           Term.VFlex
             ( Term.fresh_meta st,
-              List.map (fun x -> Term.EApp { Term.unforced = x }) xs )
+              List.map (fun x -> Term.EApp { Term.operand_raw = x }) xs )
         in
         let l = applied xs and r = applied ys in
         let join = Eval.level_maximum st in
@@ -7157,9 +7240,9 @@ let () =
         Term.VFlex
           ( Term.fresh_meta st,
             [
-              Term.EApp { Term.unforced = j };
-              Term.EApp { Term.unforced = i };
-              Term.EApp { Term.unforced = i };
+              Term.EApp { Term.operand_raw = j };
+              Term.EApp { Term.operand_raw = i };
+              Term.EApp { Term.operand_raw = i };
             ] )
       in
       let a = applied () and b = applied () in
@@ -7170,7 +7253,7 @@ let () =
   it "should charge both alignment and matching of applied level arguments"
     (fun () ->
       let prefix =
-        List.init 8 (fun i -> Term.EApp { Term.unforced = variable (9 - i) })
+        List.init 8 (fun i -> Term.EApp { Term.operand_raw = variable (9 - i) })
       in
       let exhaust xs ys =
         let st = Term.create ~max_steps:8 () in
@@ -7187,14 +7270,14 @@ let () =
       (* The shared prefix consumes the budget before either the last
          comparison or the separate match against the single operand. *)
       exhaust
-        (prefix @ [ Term.EApp { Term.unforced = variable 0 } ])
-        (prefix @ [ Term.EApp { Term.unforced = variable 1 } ]);
+        (prefix @ [ Term.EApp { Term.operand_raw = variable 0 } ])
+        (prefix @ [ Term.EApp { Term.operand_raw = variable 1 } ]);
       exhaust prefix prefix);
   it "should distinguish the same level functions at different arguments"
     (fun () ->
       let st = Term.create () in
       let a = Term.fresh_meta st and b = Term.fresh_meta st in
-      let at m x = Term.VFlex (m, [ Term.EApp { Term.unforced = x } ]) in
+      let at m x = Term.VFlex (m, [ Term.EApp { Term.operand_raw = x } ]) in
       let join x = Eval.level_maximum st (at a x) (at b x) in
       let i = variable 0 in
       Unify.equate st 1 (at a Term.zero_level) (join Term.zero_level);
@@ -7212,7 +7295,7 @@ let () =
         let st = Term.create () in
         let applied () =
           Term.VFlex
-            (Term.fresh_meta st, [ Term.EApp { Term.unforced = variable 0 } ])
+            (Term.fresh_meta st, [ Term.EApp { Term.operand_raw = variable 0 } ])
         in
         let a = applied () and b = applied () and c = applied () in
         let join = Eval.level_maximum st in
@@ -7236,7 +7319,7 @@ let () =
         let st = Term.create () in
         let applied () =
           Term.VFlex
-            (Term.fresh_meta st, [ Term.EApp { Term.unforced = variable 0 } ])
+            (Term.fresh_meta st, [ Term.EApp { Term.operand_raw = variable 0 } ])
         in
         let a = applied () and b = applied () in
         let join = Eval.level_maximum st a b in
@@ -7280,7 +7363,7 @@ let () =
       let suc = Eval.level_successor st and join = Eval.level_maximum st in
       let a = variable 0 in
       let hole =
-        Term.VFlex (Term.fresh_meta st, [ Term.EApp { Term.unforced = a } ])
+        Term.VFlex (Term.fresh_meta st, [ Term.EApp { Term.operand_raw = a } ])
       in
       let two = suc (suc Term.zero_level) in
       let target = join (suc two) (suc a) in
@@ -7359,8 +7442,8 @@ let () =
             (fun (x, y) ->
               let env =
                 [
-                  { Term.unforced = Term.VLevel (y, []) };
-                  { Term.unforced = Term.VLevel (x, []) };
+                  { Term.operand_raw = Term.VLevel (y, []) };
+                  { Term.operand_raw = Term.VLevel (x, []) };
                 ]
               in
               assert_eq
@@ -7481,7 +7564,7 @@ let () =
       | Term.VProposition result -> assert (Unify.convertible st 1 result outer)
       | _ -> fail "an outer level left its universe");
       let dependent =
-        Term.VFlex (meta, [ Term.EApp { Term.unforced = variable 1 } ])
+        Term.VFlex (meta, [ Term.EApp { Term.operand_raw = variable 1 } ])
       in
       assert (
         Unify.pi_sort st 1 domain (Term.VUniverse dependent) = Term.VOmega 0));
@@ -7490,10 +7573,10 @@ let () =
       let st = Term.create () in
       let domain = Term.VUniverse Term.zero_level in
       let outer =
-        Term.VRigid (0, [ Term.EApp { Term.unforced = variable 1 } ])
+        Term.VRigid (0, [ Term.EApp { Term.operand_raw = variable 1 } ])
       in
       let inner =
-        Term.VRigid (0, [ Term.EApp { Term.unforced = variable 2 } ])
+        Term.VRigid (0, [ Term.EApp { Term.operand_raw = variable 2 } ])
       in
       assert_eq ~expected:(Term.VUniverse outer)
         (Unify.pi_sort st 2 domain (Term.VUniverse outer));
@@ -7529,8 +7612,8 @@ let () =
         Term.VFlex
           ( meta,
             [
-              Term.EApp { Term.unforced = choice };
-              Term.EApp { Term.unforced = Term.VLit (Term.Nat 0) };
+              Term.EApp { Term.operand_raw = choice };
+              Term.EApp { Term.operand_raw = Term.VLit (Term.Nat 0) };
             ] )
       in
       Unify.equate st 0 family (Term.VDef (carrier, []));
@@ -7549,7 +7632,8 @@ let () =
       let st = Term.create () in
       let rigid = variable 0 in
       let hole =
-        Term.VFlex (Term.fresh_meta st, [ Term.EApp { Term.unforced = rigid } ])
+        Term.VFlex
+          (Term.fresh_meta st, [ Term.EApp { Term.operand_raw = rigid } ])
       in
       let maximum = Eval.level_maximum st rigid hole in
       assert_eq ~expected:Unify.Waits
@@ -7616,7 +7700,8 @@ let () =
           in
           if trailing then Eval.project st v 0 field else v
         in
-        let blocked = at (Term.VFlex (m, [ Term.EApp { Term.unforced = p } ]))
+        let blocked =
+          at (Term.VFlex (m, [ Term.EApp { Term.operand_raw = p } ]))
         and neutral = at p in
         if trailing then Unify.equate st 4 blocked neutral
         else Unify.equate st 4 neutral blocked;
@@ -7627,7 +7712,7 @@ let () =
              reconsidered even when the path itself remains unsolved. *)
            let arg = Term.VFlex (Term.fresh_meta st, []) in
            let open_path =
-             at (Term.VFlex (m, [ Term.EApp { Term.unforced = arg } ]))
+             at (Term.VFlex (m, [ Term.EApp { Term.operand_raw = arg } ]))
            in
            assert_eq ~expected:false
              (Unify.waits_on_path st { original with Term.right = open_path }));
@@ -7714,7 +7799,8 @@ let () =
       let line =
         Term.VLam
           ( Term.explicit "i",
-            { Term.env = [ { Term.unforced = variable level } ]; Term.body } )
+            { Term.env = [ { Term.operand_raw = variable level } ]; Term.body }
+          )
       in
       Term.VDef
         ( transp,
@@ -8111,7 +8197,8 @@ let () =
           Term.VRigid
             ( 0,
               [
-                Term.EApp { Term.unforced = v }; Term.EApp { Term.unforced = v };
+                Term.EApp { Term.operand_raw = v };
+                Term.EApp { Term.operand_raw = v };
               ] )
       in
       let graph = shared 20 in
@@ -8121,19 +8208,12 @@ let () =
         (fun p ->
           let map = [ (1, p) ] in
           match restrict map term with
-          | Some
-              (Term.VLam
-                 ( _,
-                   {
-                     Term.env =
-                       [
-                         { Term.unforced = a };
-                         { Term.unforced = x };
-                         { Term.unforced = y };
-                         { Term.unforced = b };
-                       ];
-                     _;
-                   } ) as restricted) ->
+          | Some (Term.VLam (_, { Term.env = [ a; x; y; b ]; _ }) as restricted)
+            ->
+              let a = Eval.force_operand st a in
+              let x = Eval.force_operand st x in
+              let y = Eval.force_operand st y in
+              let b = Eval.force_operand st b in
               let endpoint =
                 Term.VDef ((if p then names.Term.one else names.zero), [])
               in
@@ -8152,13 +8232,13 @@ let () =
           assert_eq ~expected:None (restrict [ (1, true) ] (close [ nested ])))
         [
           close [ i ];
-          Term.VFlex (meta, [ Term.EApp { Term.unforced = i } ]);
-          Term.VBlocked (42, [ Term.EApp { Term.unforced = i } ], meta);
+          Term.VFlex (meta, [ Term.EApp { Term.operand_raw = i } ]);
+          Term.VBlocked (42, [ Term.EApp { Term.operand_raw = i } ], meta);
           Term.VLevel (0, [ (i, 1) ]);
           Term.VSort (Term.VUniverse i);
           Term.VPi (binder, i, { Term.env = []; Term.body = set });
-          Term.VCon (9, [ { Term.unforced = i } ]);
-          Term.VRigid (1, [ Term.EApp { Term.unforced = j } ]);
+          Term.VCon (9, [ { Term.operand_raw = i } ]);
+          Term.VRigid (1, [ Term.EApp { Term.operand_raw = j } ]);
           shared 270;
         ];
       assert_eq ~expected:None (restrict [ (1, true); (2, false) ] term);
@@ -8192,10 +8272,10 @@ let () =
               Term.env =
                 [
                   {
-                    Term.unforced =
-                      Term.VFlex (meta, [ Term.EApp { Term.unforced = i } ]);
+                    Term.operand_raw =
+                      Term.VFlex (meta, [ Term.EApp { Term.operand_raw = i } ]);
                   };
-                  { Term.unforced = j };
+                  { Term.operand_raw = j };
                 ];
               Term.body = Term.Var 1;
             } )
@@ -8207,7 +8287,8 @@ let () =
           Term.VRigid
             ( 0,
               [
-                Term.EApp { Term.unforced = x }; Term.EApp { Term.unforced = x };
+                Term.EApp { Term.operand_raw = x };
+                Term.EApp { Term.operand_raw = x };
               ] )
       in
       let dag = share 22 in
@@ -8216,22 +8297,14 @@ let () =
       in
       let before = Term.remaining_steps st in
       (match restrict (close [ dag; dag; j ]) with
-      | Some
-          (Term.VLam
-            ( _,
-              {
-                Term.env =
-                  [
-                    { Term.unforced = x };
-                    { Term.unforced = y };
-                    { Term.unforced = z };
-                  ];
-                _;
-              } )) ->
+      | Some (Term.VLam (_, { Term.env = [ x; y; z ]; _ })) ->
+          let x = Eval.force_operand st x in
+          let y = Eval.force_operand st y in
+          let z = Eval.force_operand st z in
           require (x != dag && y != dag && z == j) "copied the wrong captures";
           let rec leaf = function
-            | Term.VRigid
-                (0, [ Term.EApp { Term.unforced = first }; Term.EApp _ ]) ->
+            | Term.VRigid (0, [ Term.EApp first; Term.EApp _ ]) ->
+                let first = Eval.force_operand st first in
                 leaf first
             | v -> v
           in
@@ -8247,11 +8320,12 @@ let () =
                          Term.env =
                            [
                              {
-                               Term.unforced =
+                               Term.operand_raw =
                                  Term.VFlex
-                                   (meta, [ Term.EApp { Term.unforced = one } ]);
+                                   ( meta,
+                                     [ Term.EApp { Term.operand_raw = one } ] );
                              };
-                             { Term.unforced = j };
+                             { Term.operand_raw = j };
                            ];
                          Term.body = Term.Var 1;
                        } );
@@ -8266,8 +8340,8 @@ let () =
       List.iter
         (fun v -> assert_eq ~expected:None (restrict (close [ v ])))
         [
-          Term.VRigid (1, [ Term.EApp { Term.unforced = j } ]);
-          Term.VBlocked (42, [ Term.EApp { Term.unforced = i } ], meta);
+          Term.VRigid (1, [ Term.EApp { Term.operand_raw = j } ]);
+          Term.VBlocked (42, [ Term.EApp { Term.operand_raw = i } ], meta);
           Term.VLevel (0, [ (i, 1) ]);
           Term.VSort (Term.VUniverse i);
           share 270;
@@ -8298,7 +8372,8 @@ let () =
       let wall x =
         Term.VLam
           ( Term.explicit "o",
-            { Term.env = [ { Term.unforced = x } ]; Term.body = Term.Var 1 } )
+            { Term.env = [ { Term.operand_raw = x } ]; Term.body = Term.Var 1 }
+          )
       in
       let point =
         Eval.apply_global st path
@@ -8397,7 +8472,7 @@ let () =
             Term.spine_of
               [
                 set_value;
-                Term.VDef (neg, [ Term.EApp { Term.unforced = i } ]);
+                Term.VDef (neg, [ Term.EApp { Term.operand_raw = i } ]);
                 i;
                 set_value;
                 left;
@@ -8467,14 +8542,14 @@ let () =
       Term.VLam
         ( binder,
           {
-            Term.env = [ { Term.unforced = x }; { Term.unforced = y } ];
+            Term.env = [ { Term.operand_raw = x }; { Term.operand_raw = y } ];
             body = Term.App (Term.App (Term.Con mk, Term.Var 1), Term.Var 2);
           } )
     in
     let system ?(invert = false) left right =
       let i = variable 0 in
       let face =
-        if invert then Term.VDef (neg, [ Term.EApp { Term.unforced = i } ])
+        if invert then Term.VDef (neg, [ Term.EApp { Term.operand_raw = i } ])
         else i
       in
       Term.VDef
@@ -8487,7 +8562,7 @@ let () =
       Term.VLam
         ( binder,
           {
-            Term.env = [ { Term.unforced = value } ];
+            Term.env = [ { Term.operand_raw = value } ];
             body = Term.Proj (call, field, if field = 0 then first else second);
           } )
     in
@@ -8537,7 +8612,7 @@ let () =
       let names, side, system, project = projected_system st in
       let rec deep n =
         if n = 0 then variable 1
-        else Term.VRigid (1, [ Term.EApp { Term.unforced = deep (n - 1) } ])
+        else Term.VRigid (1, [ Term.EApp { Term.operand_raw = deep (n - 1) } ])
       in
       let v =
         project 0
@@ -8636,7 +8711,7 @@ let () =
       Term.VLam
         ( binder,
           {
-            Term.env = { Term.unforced = variable 2 } :: cells tail;
+            Term.env = { Term.operand_raw = variable 2 } :: cells tail;
             body = Term.Proj (call, field, projection);
           } )
     in
@@ -8680,7 +8755,7 @@ let () =
       let meta = Term.fresh_meta st in
       let tail =
         [
-          Term.VFlex (meta, [ Term.EApp { Term.unforced = variable 2 } ]);
+          Term.VFlex (meta, [ Term.EApp { Term.operand_raw = variable 2 } ]);
           variable 1;
         ]
       in
@@ -8820,7 +8895,7 @@ let () =
           Term.VLam
             ( Term.explicit "o",
               {
-                Term.env = [ { Term.unforced = variable 0 } ];
+                Term.env = [ { Term.operand_raw = variable 0 } ];
                 Term.body =
                   Term.App
                     ( Term.App (Term.Def meet, Term.Var 1),
@@ -8860,7 +8935,7 @@ let () =
           Term.Axiom
       in
       let target =
-        Term.VDef (family, [ Term.EApp { Term.unforced = variable 0 } ])
+        Term.VDef (family, [ Term.EApp { Term.operand_raw = variable 0 } ])
       in
       let extent = join (variable 1) (negate (variable 1)) in
       let spine base =
@@ -8869,7 +8944,7 @@ let () =
           Term.VLam
             ( Term.explicit "i",
               {
-                Term.env = [ { Term.unforced = base } ];
+                Term.env = [ { Term.operand_raw = base } ];
                 Term.body = Term.Lam (proof, Term.Var 2);
               } )
         in
@@ -8910,14 +8985,17 @@ let () =
             ( proof,
               {
                 Term.body = Term.Var 1;
-                Term.env = [ { Term.unforced = value } ];
+                Term.env = [ { Term.operand_raw = value } ];
               } )
         in
         let argument face side equiv =
           let args =
             [ Term.zero_level; Term.zero_level; set_value; face; side; equiv ]
           in
-          [ Term.EApp { Term.unforced = Term.VDef (glue, Term.spine_of args) } ]
+          [
+            Term.EApp
+              { Term.operand_raw = Term.VDef (glue, Term.spine_of args) };
+          ]
         in
         let inspect mode l r =
           let before = Term.remaining_steps st in
@@ -8936,10 +9014,10 @@ let () =
         let meta = Term.fresh_meta st in
         Term.mark_irrelevant_goal st meta;
         let x = variable 0 in
-        let hole = Term.VFlex (meta, [ Term.EApp { Term.unforced = x } ]) in
+        let hole = Term.VFlex (meta, [ Term.EApp { Term.operand_raw = x } ]) in
         let witness value =
           on_face
-            (Term.VDef (Term.erased, [ Term.EApp { Term.unforced = value } ]))
+            (Term.VDef (Term.erased, [ Term.EApp { Term.operand_raw = value } ]))
         in
         ignore (inspect Read (witness hole) (witness x));
         assert_eq ~expected:false (Term.meta_solved st meta);
@@ -8976,7 +9054,7 @@ let () =
       let partial face =
         Term.VPi
           ( proof,
-            Term.VDef (is_one, [ Term.EApp { Term.unforced = face } ]),
+            Term.VDef (is_one, [ Term.EApp { Term.operand_raw = face } ]),
             { Term.env = []; Term.body = Term.Def carrier } )
       in
       let sub =
@@ -8998,7 +9076,8 @@ let () =
         Term.VLam
           ( proof,
             {
-              Term.env = [ { Term.unforced = point }; { Term.unforced = f } ];
+              Term.env =
+                [ { Term.operand_raw = point }; { Term.operand_raw = f } ];
               Term.body = Term.App (Term.Var 2, Term.Var 1);
             } )
       in
@@ -9021,8 +9100,8 @@ let () =
         Term.VDef
           ( sub,
             [
-              Term.EApp { Term.unforced = element };
-              Term.EApp { Term.unforced = face };
+              Term.EApp { Term.operand_raw = element };
+              Term.EApp { Term.operand_raw = face };
             ] )
       in
       (* Before [IsOne] is bound, partial elements are ordinary functions. *)

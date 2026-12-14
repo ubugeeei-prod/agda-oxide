@@ -1,7 +1,7 @@
 let describe, assert_eq = Test.(describe, assert_eq)
 let require, raises = Test.(require, raises)
 let measure_allocation, fail = Test.(measure_allocation, fail)
-let cells values = List.map (fun value -> { Term.unforced = value }) values
+let cells values = List.map (fun value -> { Term.operand_raw = value }) values
 
 let () =
   describe "rename" @@ fun it ->
@@ -12,7 +12,7 @@ let () =
   (* A spine is kept with the last argument first. *)
   let spine arguments =
     List.rev_map
-      (fun argument -> Term.EApp { Term.unforced = argument })
+      (fun argument -> Term.EApp { Term.operand_raw = argument })
       arguments
   in
 
@@ -118,7 +118,7 @@ let () =
         Term.VLam
           ( binder,
             {
-              Term.env = [ { Term.unforced = variable 31 } ];
+              Term.env = [ { Term.operand_raw = variable 31 } ];
               Term.body = Term.Lam (binder, Term.App (Term.Var 1, Term.Var 2));
             } )
       in
@@ -220,7 +220,8 @@ let () =
            (Term.VCon
               ( 7,
                 [
-                  { Term.unforced = variable 1 }; { Term.unforced = variable 3 };
+                  { Term.operand_raw = variable 1 };
+                  { Term.operand_raw = variable 3 };
                 ] )));
       let expected = Eval.level_term 2 [ (Term.Var 1, 3); (Term.Var 0, 1) ] in
       assert_eq ~expected
@@ -342,7 +343,8 @@ let () =
            (Term.VCon
               ( 7,
                 [
-                  { Term.unforced = nested 1 0 }; { Term.unforced = nested 0 1 };
+                  { Term.operand_raw = nested 1 0 };
+                  { Term.operand_raw = nested 0 1 };
                 ] )));
       (* An argument [fst p] also renames [snd (fst p)] through it. *)
       assert_eq
@@ -378,9 +380,9 @@ let () =
           Term.VCon
             ( 7,
               [
-                { Term.unforced = variable 4 };
-                { Term.unforced = next };
-                { Term.unforced = last };
+                { Term.operand_raw = variable 4 };
+                { Term.operand_raw = next };
+                { Term.operand_raw = last };
               ] )
         in
         let actual =
@@ -423,7 +425,7 @@ let () =
           ( 2,
             [
               Term.EProj (1, 101);
-              Term.EApp { Term.unforced = variable 4 };
+              Term.EApp { Term.operand_raw = variable 4 };
               Term.EProj (4095, 100);
             ] )
       in
@@ -497,7 +499,7 @@ let () =
         "the last argument is the inner parameter";
       require
         (Rename.rename st meta 2 4 map
-           (Term.VRigid (3, [ Term.EApp { Term.unforced = variable 1 } ]))
+           (Term.VRigid (3, [ Term.EApp { Term.operand_raw = variable 1 } ]))
         = Term.App (Term.Var 1, Term.Var 0))
         "an application is renamed part by part";
       (* Under a binder the bound variable is the innermost. *)
@@ -521,14 +523,15 @@ let () =
           let child = repeat (depth - 1) leaf in
           Term.VCon
             ( Term.erased,
-              [ { Term.unforced = child }; { Term.unforced = child } ] )
+              [ { Term.operand_raw = child }; { Term.operand_raw = child } ] )
       in
       let prefix = repeat 13 (variable 1) in
       let value =
         Term.VCon
           ( Term.erased,
             [
-              { Term.unforced = Term.VFlex (m, []) }; { Term.unforced = prefix };
+              { Term.operand_raw = Term.VFlex (m, []) };
+              { Term.operand_raw = prefix };
             ] )
       in
       let read meta slot =
@@ -563,14 +566,15 @@ let () =
       let self spine =
         Rename.rename st meta 1 4 [ (3, 0) ] (Term.VFlex (meta, spine))
       in
-      mismatch (fun () -> self [ Term.EApp { Term.unforced = variable 3 } ]);
+      mismatch (fun () -> self [ Term.EApp { Term.operand_raw = variable 3 } ]);
       escapes (fun () -> self [ Term.EProj (0, 100) ]);
       escapes (fun () ->
-          self [ Term.EApp { Term.unforced = variable 3 }; Term.EProj (0, 100) ]);
+          self
+            [ Term.EApp { Term.operand_raw = variable 3 }; Term.EProj (0, 100) ]);
       require
         (Rename.rename st meta 1 4
            [ (3, 0) ]
-           (Term.VFlex (other, [ Term.EApp { Term.unforced = variable 3 } ]))
+           (Term.VFlex (other, [ Term.EApp { Term.operand_raw = variable 3 } ]))
         = Term.App (Term.Meta other, Term.Var 0))
         "another metavariable is kept, with its arguments renamed";
       (* A projection of a variable that is an argument by that projection only. *)
@@ -602,7 +606,8 @@ let () =
             {
               Term.env =
                 [
-                  { Term.unforced = variable 3 }; { Term.unforced = variable 1 };
+                  { Term.operand_raw = variable 3 };
+                  { Term.operand_raw = variable 1 };
                 ];
               Term.body = Term.Var 0;
             } )
@@ -636,7 +641,7 @@ let () =
           ( binder 0,
             Term.VSort Term.VInterval_universe,
             {
-              Term.env = [ { Term.unforced = variable 3 } ];
+              Term.env = [ { Term.operand_raw = variable 3 } ];
               Term.body = Term.Var 0;
             } )
       in
@@ -717,7 +722,7 @@ let () =
               Term.VRigid
                 ( 0,
                   [
-                    Term.EApp { Term.unforced = variable (size - 1) };
+                    Term.EApp { Term.operand_raw = variable (size - 1) };
                     Term.EProj (0, 100);
                   ] );
               Term.VLam

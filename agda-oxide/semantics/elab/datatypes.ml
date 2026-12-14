@@ -192,7 +192,9 @@ let untyped_parameters e (params : Parse.binding list) =
 let instantiate_parameters e (ctx : Session.ctx) id =
   let type_ = ref (Core.global e.Session.core id).Core.type_value in
   for slot = 0 to ctx.Context.level - 1 do
-    type_ := Session.instantiate_pi e !type_ (Context.slot_value ctx slot)
+    type_ :=
+      Session.instantiate_pi e !type_
+        (Context.slot_value e.Session.core ctx slot)
   done;
   !type_
 
@@ -284,7 +286,7 @@ let data_sort e (inner : Session.ctx) id =
     let term = Core.quote e.Session.core !level sort in
     let rec dummies count env =
       if count = 0 then env
-      else dummies (count - 1) ({ Core.unforced = Core.zero_level } :: env)
+      else dummies (count - 1) ({ Core.operand_raw = Core.zero_level } :: env)
     in
     Core.eval e.core (dummies info.indices inner.env) term
   in
@@ -421,7 +423,8 @@ let rec fixed_natural e ~first ~limit value =
   Core.tick e.Session.core;
   match Core.force e.core value with
   | Core.VRigid (i, []) -> first <= i && i < limit
-  | Core.VCon (c, [ { Core.unforced = n } ]) when c = e.core.nat_suc ->
+  | Core.VCon (c, [ n ]) when c = e.core.nat_suc ->
+      let n = Core.force_operand e.Session.core n in
       fixed_natural e ~first ~limit n
   | _ -> false
 
@@ -463,11 +466,13 @@ let constructor_square e data ~first slot family left right x y =
     in
     let rec fields moving = function
       | [] -> Some moving
-      | { Core.unforced = arg } :: rest -> (
+      | arg :: rest -> (
+          let arg = Core.force_operand e.Session.core arg in
           Core.tick e.core;
           match Core.force e.core arg with
           | Core.VCon (id, args) when earlier id args ->
-              if Core.for_all_values fixed args then fields moving rest
+              if Core.for_all_values e.Session.core fixed args then
+                fields moving rest
               else None
           | arg when fixed arg -> fields moving rest
           | arg
@@ -505,7 +510,7 @@ let constructor_cube e data slot left right edge x y =
     let info = Session.constructor_of e id in
     info.Core.datatype = data
     && List.compare_length_with args info.fields = 0
-    && Core.for_all_values fixed args
+    && Core.for_all_values e.Session.core fixed args
   in
   let face value =
     match Core.force e.core value with
@@ -515,8 +520,9 @@ let constructor_cube e data slot left right edge x y =
   let side value =
     match Core.path_constructor e.core (Core.force e.core value) with
     | Some
-        (id, { Core.unforced = Core.VRigid (i, []) } :: args, Core.Line_faces _)
-      ->
+        ( id,
+          { Core.operand_raw = Core.VRigid (i, []) } :: args,
+          Core.Line_faces _ ) ->
         i = slot && earlier id args
     | _ -> face value
   in
@@ -675,11 +681,13 @@ let data e ctx token name params signature constructors =
                           (Core.instantiate e.core closure
                              (Core.VRigid (level, [])))
                     | Core.VDef (target, spine) when target = id ->
-                        let arguments = Session.arguments_of_spine spine in
+                        let arguments = Session.arguments_of_spine e spine in
                         List.iteri
                           (fun slot argument ->
                             if slot < info.parameters then
-                              let parameter = Context.slot_value inner slot in
+                              let parameter =
+                                Context.slot_value e.Session.core inner slot
+                              in
                               let fixes_parameter () =
                                 if cumulative then
                                   try
@@ -731,7 +739,10 @@ let data e ctx token name params signature constructors =
                                 && ((not corner)
                                    ||
                                    match fields with
-                                   | [ { Core.unforced = child } ] ->
+                                   | [ child ] ->
+                                       let child =
+                                         Core.force_operand e.Session.core child
+                                       in
                                        visit pending child
                                    | _ -> next (List.rev_append fields pending)
                                    )
@@ -740,18 +751,20 @@ let data e ctx token name params signature constructors =
                                 (* A projection of a datatype parameter is
                                    fixed before any path coordinate opens. *)
                                 next pending
-                            | Core.VRigid
-                                ( slot,
-                                  Core.EApp { Core.unforced = arg }
-                                  :: projections )
+                            | Core.VRigid (slot, Core.EApp arg :: projections)
                               when Indices.field_access ~corner projections ->
+                                let arg =
+                                  Core.force_operand e.Session.core arg
+                                in
                                 Indices.applied_field e ~corner
                                   ~first:inner.level ~limit:level slot arg
                                 && next pending
                             | value -> field_endpoint value && next pending
                           and next = function
                             | [] -> true
-                            | child :: rest -> visit rest child.Core.unforced
+                            | child :: rest ->
+                                visit rest
+                                  (Core.force_operand e.Session.core child)
                           in
                           visit [] value
                         in
@@ -872,7 +885,7 @@ let data e ctx token name params signature constructors =
                             (if info.indices > 0 then
                                let indices =
                                  Context.drop info.parameters
-                                   (Session.arguments_of_spine spine)
+                                   (Session.arguments_of_spine e spine)
                                in
                                (* Projections do not introduce a coordinate.
                                   Each application must still use a bare
@@ -885,8 +898,11 @@ let data e ctx token name params signature constructors =
                                          Core.tick e.core;
                                          match elim with
                                          | Core.EProj _ -> true
-                                         | Core.EApp { Core.unforced = field }
-                                           ->
+                                         | Core.EApp field ->
+                                             let field =
+                                               Core.force_operand e.Session.core
+                                                 field
+                                             in
                                              field_endpoint
                                                (Core.force e.core field))
                                        spine

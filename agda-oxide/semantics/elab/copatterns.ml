@@ -536,7 +536,9 @@ let plan ~path_field e (ctx : Session.ctx) id name head
     (clauses : (int * Parse.clause * Patterns.lhs) list) =
   let target = ref (Core.global e.Session.core id).Core.type_value in
   for slot = 0 to ctx.Context.level - 1 do
-    target := Session.instantiate_pi e !target (Context.slot_value ctx slot)
+    target :=
+      Session.instantiate_pi e !target
+        (Context.slot_value e.Session.core ctx slot)
   done;
   (* Each interval pattern opens a path before the projection selects a
      field. Retain both faces of each dimension for the completed body. *)
@@ -669,7 +671,7 @@ let plan ~path_field e (ctx : Session.ctx) id name head
   (* Only omitted clauses need the constructor binders. Supplied fields
      are checked against their instantiated projection types below. *)
   let parameters =
-    Context.take info.parameters (Session.arguments_of_spine spine)
+    Context.take info.parameters (Session.arguments_of_spine e spine)
   in
   let instance_fields = Array.make count false in
   let missing =
@@ -703,7 +705,10 @@ let plan ~path_field e (ctx : Session.ctx) id name head
     let rec go value slot =
       if slot = inner.level then value
       else
-        go (Core.apply e.core value (Context.slot_value inner slot)) (slot + 1)
+        go
+          (Core.apply e.core value
+             (Context.slot_value e.Session.core inner slot))
+          (slot + 1)
     in
     go (Core.eval e.core [] (Core.Def id)) 0
   in
@@ -810,7 +815,10 @@ let plan ~path_field e (ctx : Session.ctx) id name head
       let rec go value slot =
         if slot = inner.level then value
         else
-          go (Core.apply e.core value (Context.slot_value inner slot)) (slot + 1)
+          go
+            (Core.apply e.core value
+               (Context.slot_value e.Session.core inner slot))
+            (slot + 1)
       in
       go (Core.eval e.core [] (Core.Def id)) 0
     in
@@ -1036,7 +1044,7 @@ let rec refutation e size slot type_ =
                (List.fold_left (Session.instantiate_pi e)
                   (Core.global e.core constructor).Core.type_value
                   (Context.take info.parameters
-                     (Session.arguments_of_spine spine))))
+                     (Session.arguments_of_spine e spine))))
       | _ -> None)
   | _ -> None
 
@@ -1071,7 +1079,7 @@ let refine_natural e (ctx : Session.ctx) slot (check @ local) =
   let successor =
     Core.VCon
       ( e.Session.core.nat_suc,
-        [ { Core.unforced = Core.VRigid (ctx.Context.level, []) } ] )
+        [ { Core.operand_raw = Core.VRigid (ctx.Context.level, []) } ] )
   in
   check (Session.refine e scope ~flexible:slot slot successor)
 
@@ -1123,7 +1131,7 @@ let check_boundary e head
         let advance binder domain target =
           face
             (Session.bind e ctx "" binder domain)
-            ({ Core.unforced = fresh } :: env)
+            ({ Core.operand_raw = fresh } :: env)
             target
             (Core.apply e.core expected fresh)
             (remaining - 1)
@@ -1143,7 +1151,7 @@ let check_boundary e head
     in
     let ctx, env, result, expected =
       face ctx
-        ({ Core.unforced = point } :: ctx.Context.env)
+        ({ Core.operand_raw = point } :: ctx.Context.env)
         (Core.apply e.core family point)
         expected later
     in
@@ -1151,7 +1159,7 @@ let check_boundary e head
     let parameters =
       match Core.force e.core result with
       | Core.VDef (id, spine) when id = record ->
-          Context.take info.Core.parameters (Session.arguments_of_spine spine)
+          Context.take info.Core.parameters (Session.arguments_of_spine e spine)
       | _ ->
           Session.unsupported e head "a varying record head at a path endpoint"
     in
@@ -1200,7 +1208,7 @@ let check_boundary e head
                               Core.enter e.core;
                               let parameters =
                                 Context.take child.Core.parameters
-                                  (Session.arguments_of_spine spine)
+                                  (Session.arguments_of_spine e spine)
                               in
                               compare child helpers parameters field target;
                               Core.restore_depth e.core depth
@@ -1245,7 +1253,8 @@ let check_boundary e head
                               ( e.core.nat_suc,
                                 [
                                   {
-                                    Core.unforced = Core.VRigid (ctx.level, []);
+                                    Core.operand_raw =
+                                      Core.VRigid (ctx.level, []);
                                   };
                                 ] )
                           in

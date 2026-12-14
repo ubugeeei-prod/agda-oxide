@@ -231,14 +231,14 @@ let zonk ?(quote = Core.quote) e (ctx : Session.ctx) term =
         Core.Lam
           ( binder,
             go (level + 1)
-              ({ Core.unforced = Core.VRigid (level, []) } :: env)
+              ({ Core.operand_raw = Core.VRigid (level, []) } :: env)
               body )
     | Core.Pi (binder, domain, body) ->
         Core.Pi
           ( Core.map_binder_terms (go level env) binder,
             go level env domain,
             go (level + 1)
-              ({ Core.unforced = Core.VRigid (level, []) } :: env)
+              ({ Core.operand_raw = Core.VRigid (level, []) } :: env)
               body )
     | Core.Proj (record, field, projection) ->
         Core.Proj (go level env record, field, projection)
@@ -301,7 +301,7 @@ let rescope e (ctx : Session.ctx) ~mark generalized term =
   in
   let arguments =
     List.rev_map
-      (fun meta -> Core.EApp { Core.unforced = outer meta })
+      (fun meta -> Core.EApp { Core.operand_raw = outer meta })
       generalized
   in
   let rec go seen term =
@@ -320,7 +320,7 @@ let rescope e (ctx : Session.ctx) ~mark generalized term =
         let level = ctx.level + depth in
         let env =
           List.init depth (fun index ->
-              { Core.unforced = Core.VRigid (level - 1 - index, []) })
+              { Core.operand_raw = Core.VRigid (level - 1 - index, []) })
           @ ctx.env
         in
         match Core.eval core env occurrence with
@@ -647,7 +647,7 @@ let signature_scope e (ctx : Session.ctx) (g : Session.generalization) =
         Core.charge e.Session.core inner;
         let rec extend env i =
           if i = level then env
-          else extend ({ Core.unforced = Core.VRigid (i, []) } :: env) (i + 1)
+          else extend ({ Core.operand_raw = Core.VRigid (i, []) } :: env) (i + 1)
         in
         extend ctx.env ctx.level)
     in
@@ -744,8 +744,9 @@ let generalize_variables e (ctx : Session.ctx) (g : Session.generalization) term
         let st = e.core in
         let arg = Core.VRigid (ctx.level, []) in
         match Core.force st (Core.instantiate st closure arg) with
-        | Core.VFlex (h, Core.EApp { Core.unforced = index } :: args)
+        | Core.VFlex (h, Core.EApp index :: args)
           when st.metas.(h).kept && Core.full_context ctx.level args -> (
+            let index = Core.force_operand e.Session.core index in
             match Core.force st index with
             | Core.VFlex (n, spine) ->
                 st.metas.(n).kept && Core.full_context ctx.level spine
@@ -957,9 +958,9 @@ let constrain_constructor e (ctx : Session.ctx) (g : Session.generalization) id
               | Core.VFlex (meta, _) when dependency meta ->
                   ignore
                     (Core.try_equate e.core level argument
-                       (Context.slot_value ctx slot))
+                       (Context.slot_value e.Session.core ctx slot))
               | _ -> ())
-          (Session.arguments_of_spine spine)
+          (Session.arguments_of_spine e spine)
     | _ -> ()
   in
   (* Each named instance contributed one entry. Only dependencies can
@@ -1079,8 +1080,9 @@ let signature ?(sorts = false) ?(compile_time = true) ?variable ?constructor e
            match kept_type carrier with
            | Some (Core.VSort (Core.VUniverse level)) -> (
                match Core.force st level with
-               | Core.VFlex (h, Core.EApp { Core.unforced = arg } :: rest)
+               | Core.VFlex (h, Core.EApp arg :: rest)
                  when h = m && Core.full_context ctx.level rest ->
+                   let arg = Core.force_operand e.Session.core arg in
                    outer arg = Some endpoint
                | _ -> false)
            | _ -> false)
@@ -1120,14 +1122,15 @@ let signature ?(sorts = false) ?(compile_time = true) ?variable ?constructor e
        (not q.guarded)
        &&
        match (Core.force st q.left, Core.force st q.right) with
-       | ( Core.VFlex (m, Core.EApp { Core.unforced = x } :: xs),
-           Core.VFlex (n, Core.EApp { Core.unforced = y } :: ys) )
+       | Core.VFlex (m, Core.EApp x :: xs), Core.VFlex (n, Core.EApp y :: ys)
          when m = n && m >= first
               && Core.meta_birth st m >= first
               && (not (st.metas.(m).kept || Core.meta_frozen st m))
               && (not (Core.contains st m st.preserved_meta_scopes))
               && Core.full_context ctx.level xs
               && Core.full_context ctx.level ys ->
+           let x = Core.force_operand e.Session.core x in
+           let y = Core.force_operand e.Session.core y in
            restrict m x y || restrict m y x
        | _ -> false
      in

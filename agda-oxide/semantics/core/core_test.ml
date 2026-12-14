@@ -1,6 +1,6 @@
 let require, equal_int, equal_string = Test.(require, equal_int, equal_string)
 let raises, invalid_argument, fail = Test.(raises, invalid_argument, fail)
-let cells values = List.map (fun value -> { Core.unforced = value }) values
+let cells values = List.map (fun value -> { Core.operand_raw = value }) values
 
 let () =
   Test.describe "core" @@ fun it ->
@@ -144,7 +144,8 @@ let () =
         Core.eval st (cells [ variable ])
           (Core.App (Core.App (Core.Def plus, one), Core.Var 0))
       with
-      | Core.VCon (constructor, [ { Core.unforced = Core.VRigid (0, []) } ]) ->
+      | Core.VCon (constructor, [ { Core.operand_raw = Core.VRigid (0, []) } ])
+        ->
           equal_int ~expected:suc constructor
       | _ -> fail "a match on a constructor did not reduce");
   it "should ensure that literals and constructors are one representation"
@@ -183,7 +184,8 @@ let () =
       in
       require
         (Core.convertible st 0 promoted
-           (Core.VCon (suc, [ { Core.unforced = Core.VLit (Core.Nat max_int) } ])))
+           (Core.VCon
+              (suc, [ { Core.operand_raw = Core.VLit (Core.Nat max_int) } ])))
         "promotion lost the successor equation");
   it "should ensure that metavariables solve by pattern unification" (fun () ->
       let st = Core.create () in
@@ -195,7 +197,7 @@ let () =
           (Core.Pi (Core.explicit "_", Core.Var 0, Core.Var 1))
       in
       Core.equate st 1
-        (Core.VFlex (meta, [ Core.EApp { Core.unforced = variable } ]))
+        (Core.VFlex (meta, [ Core.EApp { Core.operand_raw = variable } ]))
         target;
       require (Core.meta_solved st meta) "pattern equation was not solved";
       require
@@ -232,7 +234,7 @@ let () =
       let meta = Core.fresh_meta st in
       (* ?m Set =?= Set is not a pattern: both λ _. Set and λ x. x solve it. *)
       Core.equate st 0
-        (Core.VFlex (meta, [ Core.EApp { Core.unforced = set_value } ]))
+        (Core.VFlex (meta, [ Core.EApp { Core.operand_raw = set_value } ]))
         set_value;
       require
         (not (Core.meta_solved st meta))
@@ -277,7 +279,7 @@ let () =
         (not (Core.convertible st 2 a (suc a)))
         "a level equals its successor";
       let meta = Core.fresh_meta st in
-      let applied = Core.VFlex (meta, [ Core.EApp { Core.unforced = a } ]) in
+      let applied = Core.VFlex (meta, [ Core.EApp { Core.operand_raw = a } ]) in
       Core.equate st 2 (suc applied) (suc (suc a));
       require
         (Core.convertible st 2 applied (suc a))

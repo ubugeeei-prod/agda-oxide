@@ -14,8 +14,8 @@ let relation_on_hidden_variables e ctx expected =
         match Core.force e.core domain with
         | Core.VFlex
             ( _,
-              Core.EApp { Core.unforced = Core.VRigid (right, []) }
-              :: Core.EApp { Core.unforced = Core.VRigid (left, []) }
+              Core.EApp { Core.operand_raw = Core.VRigid (right, []) }
+              :: Core.EApp { Core.operand_raw = Core.VRigid (left, []) }
               :: _ ) ->
             left >= ctx.Context.level && right >= ctx.level && left <> right
         | _ -> false)
@@ -47,8 +47,8 @@ let specialize_relation e ctx token term type_ expected =
         match Core.force e.core second with
         | Core.VFlex
             ( other,
-              Core.EApp { Core.unforced = Core.VRigid (z, []) }
-              :: Core.EApp { Core.unforced = Core.VRigid (middle, []) }
+              Core.EApp { Core.operand_raw = Core.VRigid (z, []) }
+              :: Core.EApp { Core.operand_raw = Core.VRigid (middle, []) }
               :: _ ) ->
             relation = other && y = middle && z >= ctx.level && z < level
             && z <> x && z <> y
@@ -61,8 +61,8 @@ let specialize_relation e ctx token term type_ expected =
         match Core.force e.core first with
         | Core.VFlex
             ( relation,
-              Core.EApp { Core.unforced = Core.VRigid (y, []) }
-              :: Core.EApp { Core.unforced = Core.VRigid (x, []) }
+              Core.EApp { Core.operand_raw = Core.VRigid (y, []) }
+              :: Core.EApp { Core.operand_raw = Core.VRigid (x, []) }
               :: _ )
           when follows relation x y body ->
             let #(stop, _) = open_hidden ctx.level type_ in
@@ -259,8 +259,9 @@ let projected_carrier e type_ =
   match Core.force e.Session.core type_ with
   | Core.VPi ({ Core.visibility = Core.Explicit; _ }, domain, _) -> (
       match Core.force e.core domain with
-      | Core.VDef (sigma, [ _; Core.EApp { Core.unforced = carrier }; _; _ ])
+      | Core.VDef (sigma, [ _; Core.EApp carrier; _; _ ])
         when Session.builtin e "SIGMA" = Some sigma -> (
+          let carrier = Core.force_operand e.Session.core carrier in
           match Core.force e.core carrier with
           | Core.VFlex (_, Core.EProj _ :: _) -> true
           | _ -> false)
@@ -446,12 +447,12 @@ let rigid_substitution ctx env =
      binders once. A reordered environment takes the ordinary path. *)
   let rec collect level values binders bound acc = function
     | [] -> Some (List.rev acc)
-    | { Core.unforced = Core.VRigid (slot, []) } :: rest as pending
+    | { Core.operand_raw = Core.VRigid (slot, []) } :: rest as pending
       when slot >= 0 && slot <= level -> (
         match (values, binders, bound) with
         | _ :: vs, _ :: bs, _ :: flags when slot < level ->
             collect (level - 1) vs bs flags acc pending
-        | ( { Core.unforced = Core.VRigid (i, []) } :: vs,
+        | ( { Core.operand_raw = Core.VRigid (i, []) } :: vs,
             (binder : Core.binder) :: bs,
             true :: flags )
           when i = slot && not (binder.Core.irrelevant || binder.erased) ->
@@ -546,10 +547,10 @@ let inverse_section e ctx ty =
                   let expected =
                     Core.eval e.core
                       [
-                        { Core.unforced = v 3 };
-                        { Core.unforced = v 2 };
-                        { Core.unforced = v 1 };
-                        { Core.unforced = v 0 };
+                        { Core.operand_raw = v 3 };
+                        { Core.operand_raw = v 2 };
+                        { Core.operand_raw = v 1 };
+                        { Core.operand_raw = v 0 };
                       ]
                       (Core.App
                          ( Core.App
@@ -636,7 +637,8 @@ let same_middle_levels e ctx env prefix levels =
         | Core.App (fn, argument) ->
             let actual =
               Core.eval e.Session.core
-                ({ Core.unforced = Core.VRigid (ctx.Context.level, []) } :: env)
+                ({ Core.operand_raw = Core.VRigid (ctx.Context.level, []) }
+                :: env)
                 argument
             in
             Core.convertible e.core (ctx.level + 1) actual level
@@ -673,7 +675,7 @@ let proof_middle e relation width ty ((_, value, _) as middle) =
       ( sigma,
         Core.EApp
           {
-            Core.unforced =
+            Core.operand_raw =
               Core.VLam
                 ( _,
                   {
@@ -686,7 +688,8 @@ let proof_middle e relation width ty ((_, value, _) as middle) =
          && i > 0 && i <= 32
          && prefix (2 * width) rel -> (
       match List.nth_opt env (i - 1) with
-      | Some x when x.Core.unforced == value -> Some (middle, env, rel)
+      | Some x when Core.force_operand e.Session.core x == value ->
+          Some (middle, env, rel)
       | _ -> None)
   | _ -> None
 
@@ -1178,7 +1181,7 @@ and path_boundary e ctx token family body x y =
       in
       let actual =
         Core.eval e.Session.core
-          ({ Core.unforced = endpoint } :: ctx.Context.env)
+          ({ Core.operand_raw = endpoint } :: ctx.Context.env)
           body
       in
       Core.set_origin e.core token;
@@ -1327,7 +1330,8 @@ and endpoint names positive =
 and refine_face e (ctx : Session.ctx) slot value =
   let rec earliest lower level = function
     | [] -> lower
-    | { Core.unforced = item } :: rest ->
+    | item :: rest ->
+        let item = Core.force_operand e.Session.core item in
         Core.tick e.Session.core;
         let lower =
           match item with
@@ -1466,8 +1470,8 @@ and check_system e ctx token (clauses : Parse.lam_clause list) expected =
     | Core.VPi (binder, domain, closure)
       when binder.Core.irrelevant && binder.visibility = Core.Explicit -> (
         match Core.force core domain with
-        | Core.VDef (id, [ Core.EApp { Core.unforced = face } ])
-          when id = is_one ->
+        | Core.VDef (id, [ Core.EApp face ]) when id = is_one ->
+            let face = Core.force_operand e.Session.core face in
             (binder, domain, face, closure)
         | _ ->
             Session.fail e token
@@ -1531,12 +1535,14 @@ and check_system e ctx token (clauses : Parse.lam_clause list) expected =
            alias. Restrict the original rigid coordinate, so every
            occurrence of it sees the same endpoint. *)
           let coordinate =
-            match (List.nth ctx.env index).Core.unforced with
+            match
+              Core.force_operand e.Session.core (List.nth ctx.env index)
+            with
             | Core.VRigid (level, [])
               when level >= 0 && level < slot
                    && Context.slot_bound ctx level
                    &&
-                   match Context.slot_value ctx level with
+                   match Context.slot_value e.Session.core ctx level with
                    | Core.VRigid (actual, []) -> actual = level
                    | _ -> false ->
                 level
@@ -1648,7 +1654,7 @@ and check_system e ctx token (clauses : Parse.lam_clause list) expected =
                 let shared = restrict both in
                 let at term =
                   Core.eval core
-                    ({ Core.unforced = Core.VDef (Core.erased, []) }
+                    ({ Core.operand_raw = Core.VDef (Core.erased, []) }
                     :: shared.Context.env)
                     term
                 in
@@ -1751,21 +1757,19 @@ and waits_for_telescope ?(record_patterns = false) e ctx expected =
               (Core.instantiate e.core closure (Core.VRigid (level, [])))
           with
           | Core.VFlex _ -> true
-          | Core.VDef
-              ( id,
-                Core.EApp { Core.unforced = right }
-                :: Core.EApp { Core.unforced = left }
-                :: _ )
+          | Core.VDef (id, Core.EApp right :: Core.EApp left :: _)
             when record_patterns && Session.builtin e "EQUALITY" = Some id ->
               (* In [(x : I) → f x ≡ ?g x], a later proof can determine
                  [g]. Splitting [x] first replaces the pattern variable
                  with a constructor in the unknown function's spine. *)
+              let right = Core.force_operand e.Session.core right in
+              let left = Core.force_operand e.Session.core left in
               let pointwise side =
                 match Core.force e.core side with
                 | Core.VFlex
                     ( _,
-                      Core.EApp { Core.unforced = Core.VRigid (slot, []) } :: _
-                    ) ->
+                      Core.EApp { Core.operand_raw = Core.VRigid (slot, []) }
+                      :: _ ) ->
                     slot = level
                 | _ -> false
               in
@@ -2767,8 +2771,8 @@ and delay e ctx token argument expected =
   let inf = Option.get (Session.builtin e "INFINITY") in
   let content =
     match Core.force e.Session.core expected with
-    | Core.VDef (head, [ Core.EApp { Core.unforced = content }; Core.EApp _ ])
-      when head = inf ->
+    | Core.VDef (head, [ Core.EApp content; Core.EApp _ ]) when head = inf ->
+        let content = Core.force_operand e.Session.core content in
         content
     | _ -> Session.unsupported e token "♯ where the type ∞ A is not known yet"
   in
@@ -3429,7 +3433,7 @@ and prepare_equivalence e ctx term type_ arguments =
             let term, type_, witness =
               match
                 supply_carriers e ctx term type_ raw
-                  ({ Core.unforced = value } :: closure.Core.env)
+                  ({ Core.operand_raw = value } :: closure.Core.env)
                   eq
                   (Session.builtin e "EQUIVFUN" <> Some id)
                   [ l; r; a; b ]
@@ -3648,12 +3652,12 @@ and check_application_head e ctx tree token head arguments expected =
             Core.VDef
               ( glue,
                 [
-                  Core.EApp { Core.unforced = equiv };
-                  Core.EApp { Core.unforced = family };
-                  Core.EApp { Core.unforced = face };
-                  Core.EApp { Core.unforced = base };
-                  Core.EApp { Core.unforced = lt };
-                  Core.EApp { Core.unforced = la };
+                  Core.EApp equiv;
+                  Core.EApp family;
+                  Core.EApp face;
+                  Core.EApp base;
+                  Core.EApp lt;
+                  Core.EApp la;
                 ] ) )
           when Options.cubical e.options <> `None
                && Session.builtin e "prim^glue" = Some id
@@ -3667,6 +3671,12 @@ and check_application_head e ctx tree token head arguments expected =
             (* A system or a typed side can determine its extent. A plain
                lambda may leave the face unsolved and needs ordinary
                inference, even with a known result type. *)
+            let equiv = Core.force_operand e.Session.core equiv in
+            let family = Core.force_operand e.Session.core family in
+            let face = Core.force_operand e.Session.core face in
+            let base = Core.force_operand e.Session.core base in
+            let lt = Core.force_operand e.Session.core lt in
+            let la = Core.force_operand e.Session.core la in
             List.fold_left
               (fun (term, type_) value ->
                 ( Core.App (term, Session.quote e ctx value),
@@ -3676,17 +3686,15 @@ and check_application_head e ctx tree token head arguments expected =
         | ( Core.Def id,
             [ { Operators.arg_visibility = Core.Explicit; _ } ],
             Core.VDef
-              ( sub,
-                [
-                  _;
-                  Core.EApp { Core.unforced = face };
-                  Core.EApp { Core.unforced = carrier };
-                  Core.EApp { Core.unforced = level };
-                ] ) )
-          when Options.cubical e.options <> `None
+              (sub, [ _; Core.EApp face; Core.EApp carrier; Core.EApp level ]) )
+          when let carrier = Core.force_operand e.Session.core carrier in
+               Options.cubical e.options <> `None
                && Session.builtin e "SUBIN" = Some id
                && Session.builtin e "SUB" = Some sub
                && Option.is_some (Session.path_type e carrier) ->
+            let face = Core.force_operand e.Session.core face in
+            let carrier = Core.force_operand e.Session.core carrier in
+            let level = Core.force_operand e.Session.core level in
             List.fold_left
               (fun (term, type_) value ->
                 ( Core.App (term, Session.quote e ctx value),

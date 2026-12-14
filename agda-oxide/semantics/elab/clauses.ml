@@ -97,7 +97,7 @@ let rec normalize e (p : Session.problem) bounds =
       let parameters =
         match Core.force e.core (Context.slot_type p.ctx slot) with
         | Core.VDef (_, spine) ->
-            Context.take info.parameters (Session.arguments_of_spine spine)
+            Context.take info.parameters (Session.arguments_of_spine e spine)
         | _ -> raise (Core.Internal "constructor value without a datatype type")
       in
       let type_ =
@@ -110,7 +110,8 @@ let rec normalize e (p : Session.problem) bounds =
       let intervals = ref [] in
       let slots =
         List.map
-          (fun { Core.unforced = field } ->
+          (fun field ->
+            let field = Core.force_operand e.Session.core field in
             match Core.force e.core !type_ with
             | Core.VPi (binder, domain, closure) ->
                 (* A function-valued line has one ordinary field after
@@ -226,7 +227,7 @@ let rec normalize e (p : Session.problem) bounds =
 
 let[@zero_alloc strict] rec bare_rigid_at index (env @ local) =
   match env with
-  | { Core.unforced = Core.VRigid (slot, []) } :: _ when index = 0 -> slot
+  | { Core.operand_raw = Core.VRigid (slot, []) } :: _ when index = 0 -> slot
   | _ :: rest when index > 0 -> bare_rigid_at (index - 1) rest
   | _ -> -1
 
@@ -248,7 +249,8 @@ let same_refinement e ctx left right =
   Core.convertible core level a b
   && settled a && settled b
   &&
-  let x = Context.slot_value ctx left and y = Context.slot_value ctx right in
+  let x = Context.slot_value core ctx left
+  and y = Context.slot_value core ctx right in
   (Core.convertible core level x y || Core.eta_unit_type core level a)
   && settled x && settled y
 
@@ -257,7 +259,7 @@ let same_refinement e ctx left right =
    field, so its binder takes the written name for display. Lookup still
    finds the pattern variable's own slot. Only slots that the split bound,
    from [flexible] on, are renamed. *)
-let fields_take_names ctx ~flexible (written : string or_null array) last =
+let fields_take_names core ctx ~flexible (written : string or_null array) last =
   let renamed = Array.make ctx.Context.level Null in
   let any = ref false in
   for index = 0 to last do
@@ -265,7 +267,7 @@ let fields_take_names ctx ~flexible (written : string or_null array) last =
     | Null -> ()
     | This name -> (
         let slot = ctx.level - 1 - index in
-        match Context.slot_value ctx slot with
+        match Context.slot_value core ctx slot with
         | Core.VRigid (target, []) when target <> slot && target >= flexible
           -> (
             let target_index = ctx.level - 1 - target in
@@ -380,7 +382,7 @@ let name_slots e (p : Session.problem) (row : Session.row) =
       in
       let ctx = Context.with_names ctx (names 0 ctx.names) in
       let ctx = { ctx with Context.binders = binders 0 ctx.Context.binders } in
-      fields_take_names ctx ~flexible:p.flexible written last
+      fields_take_names e.Session.core ctx ~flexible:p.flexible written last
 
 (* Agda's check in [bindLHSVars]: a variable written in the clause whose type
    is a datatype, or a record that allows matching, with a constructor of the
@@ -455,7 +457,9 @@ let absurd_shadowing e ctx (row : Session.row) token =
 let at_split e ctx variable slot =
   slot = variable
   ||
-  match Core.force e.Session.core (Context.slot_value ctx slot) with
+  match
+    Core.force e.Session.core (Context.slot_value e.Session.core ctx slot)
+  with
   | Core.VRigid (other, []) -> other = variable
   | _ -> false
 
@@ -652,10 +656,11 @@ let has_variable_index_transport e (p : Session.problem) variable data cases =
       Core.force e.Session.core (Context.slot_type p.Session.ctx variable) )
   with
   | ( Some { Core.record = false; Core.indices = 1; _ },
-      Core.VDef (_, Core.EApp { Core.unforced = index } :: _) )
+      Core.VDef (_, Core.EApp index :: _) )
     when Indices.datatype_sort_is e data (function
            | Core.VUniverse _ -> true
            | _ -> false) -> (
+      let index = Core.force_operand e.Session.core index in
       match Core.force e.core index with
       | Core.VRigid (index, [])
         when index < variable && Context.slot_bound p.ctx index ->
@@ -740,20 +745,20 @@ let check_prop_transport e (p : Session.problem) (row : Session.row) variable
 
 (* Whether [slot] is [variable] or an alias that a decomposed constructor
    introduced for it. *)
-let aliases (p : Session.problem) variable slot =
+let aliases e (p : Session.problem) variable slot =
   slot = variable
   ||
-  match Context.slot_value p.Session.ctx slot with
+  match Context.slot_value e.Session.core p.Session.ctx slot with
   | Core.VRigid (other, []) -> other = variable
   | _ -> false
 
 (* A decomposed irrelevant field can carry evidence for unification, but
    its erased alias is never a variable to split. *)
-let erased_field (p : Session.problem) slot =
+let erased_field e (p : Session.problem) slot =
   (not (Context.slot_bound p.Session.ctx slot))
   && (Context.slot_binder p.ctx slot).Core.irrelevant
   &&
-  match Context.slot_value p.ctx slot with
+  match Context.slot_value e.Session.core p.ctx slot with
   | Core.VDef (erased, _) -> erased = Core.erased
   | _ -> false
 
@@ -775,7 +780,7 @@ let empty_argument e (p : Session.problem) =
                  index_refinements = None;
                })
       | _ -> raise (Core.Internal "empty slot type")
-    else if erased_field p slot && Indices.uninhabited e p slot then
+    else if erased_field e p slot && Indices.uninhabited e p slot then
       (* An irrelevant field cannot be split, but its empty type still
          leaves no value for this case. *)
       Some Core.Unreachable
@@ -799,24 +804,23 @@ let index_refinements e (before : Session.ctx) split (after : Session.ctx) =
     Core.tick e.core;
     match Core.force e.core value with
     | Core.VLit (Core.Nat _ | Core.Wide_nat _) | Core.VRigid (_, []) -> true
-    | Core.VDef (id, [ Core.EApp { Core.unforced = inner } ])
-      when id = successor ->
+    | Core.VDef (id, [ Core.EApp inner ]) when id = successor ->
+        let inner = Core.force_operand e.Session.core inner in
         structural inner
     | Core.VCon (id, args) -> (
         let constructor = Session.constructor_of e id in
         match Session.datatype_of e constructor.Core.datatype with
         | Some { Core.record = false; _ } ->
             List.length args = constructor.fields
-            && Core.for_all_values structural args
+            && Core.for_all_values e.Session.core structural args
         | _ -> false)
     | _ -> false
   in
   let rec collect index found before_bound after_bound values =
     match (before_bound, after_bound, values) with
     | [], [], [] -> List.rev found
-    | ( was_bound :: before,
-        bound :: after_bound,
-        { Core.unforced = value } :: values ) ->
+    | was_bound :: before, bound :: after_bound, value :: values ->
+        let value = Core.force_operand e.Session.core value in
         Core.tick e.core;
         let found =
           if was_bound && (not bound) && index <> split then
@@ -848,15 +852,14 @@ let owner_arguments e (p : Session.problem) env =
         match exposed with
         | [] -> args
         | _ -> raise (Core.Internal "missing path owner argument"))
-    | ({ Core.unforced = value } as cell) :: rest -> (
+    | (value as cell) :: rest -> (
+        let value = Core.force_operand e.Session.core value in
         Core.tick e.Session.core;
         match exposed with
         | arg :: tail when arg.Session.exposed_slot = slot ->
             collect (slot - 1) tail (value :: args) rest
         | _ when slot < p.Session.flexible ->
-            List.fold_left
-              (fun args cell -> cell.Core.unforced :: args)
-              args (cell :: rest)
+            Core.rev_values e.Session.core (cell :: rest) args
         | _ -> collect (slot - 1) exposed args rest)
   in
   collect (p.ctx.level - 1) p.exposed [] env
@@ -876,7 +879,10 @@ let boundary_call e (p : Session.problem) token data points variable env =
           (p.ctx.level + count) [] args
     | _ -> Session.unsupported e token "a forward path endpoint"
   in
-  match (List.nth env (p.ctx.level - 1 - variable)).Core.unforced with
+  match
+    Core.force_operand e.Session.core
+      (List.nth env (p.ctx.level - 1 - variable))
+  with
   | Core.VCon (id, fields) -> earlier id fields
   | value -> (
       match Core.path_constructor e.core value with
@@ -902,7 +908,8 @@ let apply_endpoint e p ctx boundary endpoint =
         Core.tick e.Session.core;
         let slot = arg.Session.exposed_slot in
         later
-          (if slot >= first then Context.slot_value ctx slot :: reversed
+          (if slot >= first then
+             Context.slot_value e.Session.core ctx slot :: reversed
            else reversed)
           rest
   in
@@ -1042,7 +1049,7 @@ let lazy_index e (p : Session.problem) slot =
         _ ) -> (
       match Core.force e.core domain with
       | Core.VDef
-          (data, Core.EApp { Core.unforced = Core.VRigid (index, []) } :: _)
+          (data, Core.EApp { Core.operand_raw = Core.VRigid (index, []) } :: _)
         when index = slot -> (
           match Session.datatype_of e data with
           | Some { Core.indices = 1; _ } -> (
@@ -1065,13 +1072,14 @@ let check_dots e ctx (row : Session.row) =
           Core.set_origin e.Session.core expr.first;
           try
             Core.equate e.core ctx.Context.level (Session.eval e ctx term)
-              (Context.slot_value ctx slot)
+              (Context.slot_value e.Session.core ctx slot)
           with Core.Mismatch ->
             Session.fail e expr.first
               (Printf.sprintf
                  "this dot pattern is %s, but the position is forced to be %s"
                  (Session.show_term e ctx term)
-                 (Session.show e ctx (Context.slot_value ctx slot)))))
+                 (Session.show e ctx
+                    (Context.slot_value e.Session.core ctx slot)))))
     (List.rev row.Session.dots)
 
 (* A leaf that cannot reuse a clause's checked body. It checks the body
@@ -1179,12 +1187,10 @@ let instantiate_checked e (p : Session.problem) (leaf : Session.ctx) ~expected
   let base = checked.checked_base in
   if level < base || own_level < base then raise Unmatched;
   let own_values =
-    Array.of_list
-      (List.rev_map (fun cell -> cell.Core.unforced) own.Context.env)
+    Array.of_list (Core.rev_values e.Session.core own.Context.env [])
   and own_bound = Array.of_list (List.rev own.Context.bound)
   and values =
-    Array.of_list
-      (List.rev_map (fun cell -> cell.Core.unforced) leaf.Context.env)
+    Array.of_list (Core.rev_values e.Session.core leaf.Context.env [])
   in
   let bound_image = Array.make own_level Null in
   let var slot = Core.Var (level - 1 - slot) in
@@ -1230,7 +1236,9 @@ let instantiate_checked e (p : Session.problem) (leaf : Session.ctx) ~expected
           when other = constructor && List.compare_lengths own_fields fields = 0
           ->
             List.iter2
-              (fun { Core.unforced = own } { Core.unforced = value } ->
+              (fun own value ->
+                let own = Core.force_operand e.Session.core own in
+                let value = Core.force_operand e.Session.core value in
                 match_value own value)
               own_fields fields
         | _ -> ())
@@ -1376,7 +1384,8 @@ and cover_missing e p (patterns : Session.arg_pattern list) =
           List.rev_map
             (fun exposed ->
               Session.show e p.ctx
-                (Context.slot_value p.ctx exposed.Session.exposed_slot))
+                (Context.slot_value e.Session.core p.ctx
+                   exposed.Session.exposed_slot))
             p.exposed
         in
         Session.fail e p.owner_token
@@ -1484,7 +1493,9 @@ and compile_normal ~before_index e p row =
               | _ -> (row.rhs.node.token, false)
             in
             if absurd then absurd_shadowing e p.ctx row token;
-            match Core.force e.core (Context.slot_value p.ctx slot) with
+            match
+              Core.force e.core (Context.slot_value e.Session.core p.ctx slot)
+            with
             | Core.VRigid (variable, [])
               when checked
                    && (match pattern with
@@ -1522,7 +1533,7 @@ and compile_normal ~before_index e p row =
               ->
                 compile e
                   { p with Session.rows = select_literal e p slot literal }
-            | Core.VDef _ when absurd && erased_field p slot -> (
+            | Core.VDef _ when absurd && erased_field e p slot -> (
                 (* An irrelevant constructor field has no variable to split,
                    but an absurd pattern only needs its type to be empty.
                    Another split may still refine that type. *)
@@ -1576,7 +1587,7 @@ and blocks_later e (row : Session.row) rest =
    empty type. Its missing cases are reported rather than shown empty by
    deeper splits, so the choice of variable decides coverage. *)
 and precomputed_cover e p variable =
-  let owns = aliases p variable in
+  let owns = aliases e p variable in
   let rec constructors = function
     | Session.P_con (ids, _, _) | Session.P_forced (ids, _, _) -> Some ids
     | Session.P_as (_, _, pattern) -> constructors pattern
@@ -1657,7 +1668,7 @@ and split_literal e p variable token =
     (Context.slot_binder p.ctx variable).Core.erased && e.compile_time = 0
     && not (erased_split e p variable)
   then Session.unsupported e token "a match on an erased argument";
-  let owns = aliases p variable in
+  let owns = aliases e p variable in
   let rec key = function
     | [] -> None
     | (Session.P_literal (literal, token), slot) :: rest ->
@@ -1859,10 +1870,7 @@ and check_boundaries e (p : Session.problem) ctx token term =
           ( id,
             [
               Core.EApp
-                {
-                  Core.unforced =
-                    Core.VCon (constructor, [ { Core.unforced = field } ]);
-                };
+                { Core.operand_raw = Core.VCon (constructor, [ field ]) };
             ],
             blocker ) )
       when id = owner_id && id = p.Session.owner
@@ -1870,6 +1878,7 @@ and check_boundaries e (p : Session.problem) ctx token term =
            && e.core.operand_capture = None
            && (not (Core.rewriting_active e.core))
            && not (Session.Ids.mem e.session.seals id) ->
+        let field = Core.force_operand e.Session.core field in
         let rec descend constructor field =
           Core.tick e.core;
           let info = Session.constructor_of e constructor in
@@ -1884,7 +1893,8 @@ and check_boundaries e (p : Session.problem) ctx token term =
               when callee = id -> (
                 match field with
                 | Core.VRigid (_, []) -> Core.apply_global e.core id [ field ]
-                | Core.VCon (next, [ { Core.unforced = arg } ]) ->
+                | Core.VCon (next, [ arg ]) ->
+                    let arg = Core.force_operand e.Session.core arg in
                     descend next arg
                 | _ -> value)
             | _ -> value
@@ -2189,7 +2199,7 @@ and split e p (row : Session.row) variable absurd token =
                       in
                       List.fold_left
                         (fun boundaries -> function
-                          | { Core.unforced = Core.VRigid (slot, []) } ->
+                          | { Core.operand_raw = Core.VRigid (slot, []) } ->
                               boundary slot :: boundaries
                           | _ ->
                               raise
@@ -2218,7 +2228,7 @@ and split e p (row : Session.row) variable absurd token =
                   | Some (_, _, Core.Line_faces (Core.VRigid (slot, []), x, y))
                     ->
                       let endpoint point =
-                        call ({ Core.unforced = point } :: List.tl p.ctx.env)
+                        call ({ Core.operand_raw = point } :: List.tl p.ctx.env)
                       in
                       path_boundary slot (endpoint x) (endpoint y)
                       :: p.boundaries

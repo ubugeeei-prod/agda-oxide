@@ -811,7 +811,9 @@ let absorb row (pattern, slot) =
   go row pattern
 
 let canonical e ctx slot =
-  match Core.force e.Session.core (Context.slot_value ctx slot) with
+  match
+    Core.force e.Session.core (Context.slot_value e.Session.core ctx slot)
+  with
   | Core.VCon (constructor, fields) -> Some (constructor, List.rev fields)
   | Core.VDef _ as value -> (
       match Core.path_constructor e.core value with
@@ -823,6 +825,8 @@ let canonical e ctx slot =
           if Core.natural_zero number then Some (zero, [])
           else
             Some
-              (suc, [ { Core.unforced = Core.VLit (Core.natural_pred number) } ])
+              ( suc,
+                [ { Core.operand_raw = Core.VLit (Core.natural_pred number) } ]
+              )
       | _ -> None)
   | _ -> None

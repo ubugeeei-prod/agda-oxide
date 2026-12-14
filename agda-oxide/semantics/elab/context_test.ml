@@ -96,10 +96,10 @@ let () =
       let ctx = three core in
       equal_int ~expected:3 ctx.level;
       require
-        (Context.slot_value ctx 0 = Core.VRigid (0, []))
+        (Context.slot_value core ctx 0 = Core.VRigid (0, []))
         "the outermost slot";
       require
-        (Context.slot_value ctx 2 = Core.VRigid (2, []))
+        (Context.slot_value core ctx 2 = Core.VRigid (2, []))
         "the innermost slot";
       equal_string ~expected:"y" (Context.slot_binder ctx 1).Core.name;
       require (Context.slot_bound ctx 1) "a variable is not bound";
@@ -111,7 +111,8 @@ let () =
       let core = state () in
       let ctx = three core in
       let defined =
-        Context.define core ctx "w" (binder "w") set (Context.slot_value ctx 0)
+        Context.define core ctx "w" (binder "w") set
+          (Context.slot_value core ctx 0)
       in
       equal_int ~expected:4 defined.level;
       require (not (Context.slot_bound defined 3)) "a definition is a variable";
@@ -135,15 +136,19 @@ let () =
           ctx with
           env =
             {
-              Core.unforced =
+              Core.operand_raw =
                 Core.VCon
-                  (9, [ { Core.unforced = second }; { Core.unforced = first } ]);
+                  ( 9,
+                    [
+                      { Core.operand_raw = second };
+                      { Core.operand_raw = first };
+                    ] );
             }
             :: List.tl ctx.env;
         }
       in
       let application =
-        Core.VRigid (1, [ Core.EApp { Core.unforced = Core.VRigid (0, []) } ])
+        Core.VRigid (1, [ Core.EApp { Core.operand_raw = Core.VRigid (0, []) } ])
       in
       let args last =
         Core.App
@@ -171,9 +176,13 @@ let () =
           ctx with
           env =
             {
-              Core.unforced =
+              Core.operand_raw =
                 Core.VCon
-                  (8, [ { Core.unforced = second }; { Core.unforced = first } ]);
+                  ( 8,
+                    [
+                      { Core.operand_raw = second };
+                      { Core.operand_raw = first };
+                    ] );
             }
             :: List.tl ctx.env;
         }
@@ -186,8 +195,8 @@ let () =
       let pair owner fields = pair_with owner (Core.VCon (10, fields)) in
       let fields =
         [
-          { Core.unforced = Core.VRigid (1, []) };
-          { Core.unforced = Core.VRigid (0, []) };
+          { Core.operand_raw = Core.VRigid (1, []) };
+          { Core.operand_raw = Core.VRigid (0, []) };
         ]
       in
       let fresh ctx = Context.meta_term ~fresh:true ctx 7 in
@@ -200,7 +209,7 @@ let () =
       require (fresh (pair 0 fields) = whole) "projected a different slot";
       require (fresh (pair 2 []) = whole) "changed a nullary constructor";
       let application =
-        Core.VRigid (1, [ Core.EApp { Core.unforced = Core.VRigid (0, []) } ])
+        Core.VRigid (1, [ Core.EApp { Core.operand_raw = Core.VRigid (0, []) } ])
       in
       require
         (fresh (pair_with 2 application) = args (Core.Proj (Core.Var 0, 1, 9)))
@@ -219,44 +228,46 @@ let () =
       let ctx = three core in
       (* w is defined as y, then y is refined to x. *)
       let ctx =
-        Context.define core ctx "w" (binder "w") set (Context.slot_value ctx 1)
+        Context.define core ctx "w" (binder "w") set
+          (Context.slot_value core ctx 1)
       in
       let refined =
-        Context.refine core ctx ~flexible:0 1 (Context.slot_value ctx 0)
+        Context.refine core ctx ~flexible:0 1 (Context.slot_value core ctx 0)
       in
       equal_int ~expected:ctx.level refined.level;
       require
         (not (Context.slot_bound refined 1))
         "the refined slot is still a variable";
       require
-        (Context.slot_value refined 1 = Core.VRigid (0, []))
+        (Context.slot_value core refined 1 = Core.VRigid (0, []))
         "the slot's own value";
       require
-        (Context.slot_value refined 3 = Core.VRigid (0, []))
+        (Context.slot_value core refined 3 = Core.VRigid (0, []))
         "a dependent definition";
       require
-        (Context.slot_value refined 2 = Core.VRigid (2, []))
+        (Context.slot_value core refined 2 = Core.VRigid (2, []))
         "an unrelated slot";
       require
         (Context.refresh core refined (Core.VRigid (1, []))
         = Core.VRigid (0, []))
         "a stale value was not refreshed";
       require
-        (Context.mentions core ctx 1 (Context.slot_value ctx 3))
+        (Context.mentions core ctx 1 (Context.slot_value core ctx 3))
         "an occurrence";
       require
-        (not (Context.mentions core refined 1 (Context.slot_value refined 3)))
+        (not
+           (Context.mentions core refined 1 (Context.slot_value core refined 3)))
         "a refined variable still occurs");
   it "should ensure that slots below the flexible ones are not touched"
     (fun () ->
       let core = state () in
       let ctx = three core in
-      let outer = Context.slot_value ctx 0 in
+      let outer = Context.slot_value core ctx 0 in
       let refined =
-        Context.refine core ctx ~flexible:2 2 (Context.slot_value ctx 0)
+        Context.refine core ctx ~flexible:2 2 (Context.slot_value core ctx 0)
       in
       require
-        (Context.slot_value refined 0 == outer)
+        (Context.slot_value core refined 0 == outer)
         "an outer slot was rebuilt");
   it "should ensure that hiding and truncation keep levels" (fun () ->
       let core = state () in

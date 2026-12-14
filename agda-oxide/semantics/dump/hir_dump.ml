@@ -289,11 +289,12 @@ let rec value out depth (node : Core.value) =
           add out ", ";
           def out id;
           eliminations out child spine)
+  (* The dump prints operands as they are stored, without forcing them. *)
   | VCon (id, arguments) ->
       con out id;
       enclosed out "(" ")" (fun () ->
           separated out
-            (fun argument -> value out child argument.Core.unforced)
+            (fun argument -> value out child argument.Core.operand_raw)
             arguments)
   | VLam (binder, body) ->
       add out "λ ";
@@ -339,7 +340,7 @@ and closure out depth (body : Core.closure) =
       term out (depth + 1) Arrow body.body;
       enclosed out " | [" "]" (fun () ->
           separated out
-            (fun cell -> value out (depth + 1) cell.Core.unforced)
+            (fun cell -> value out (depth + 1) cell.Core.operand_raw)
             body.env))
 
 and eliminations out depth (spine : Core.spine) =
@@ -351,7 +352,9 @@ and eliminations out depth (spine : Core.spine) =
             (fun (elim : Core.elim) ->
               visit out depth;
               match elim with
-              | EApp { unforced = argument } -> value out (depth + 1) argument
+              | EApp argument ->
+                  let argument = argument.Core.operand_raw in
+                  value out (depth + 1) argument
               | EProj (index, id) -> projected out id index)
             spine)
 

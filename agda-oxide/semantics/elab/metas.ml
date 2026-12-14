@@ -117,7 +117,7 @@ let solution_erasure ~index e ctx position expected solution =
                 Some
                   (List.fold_left (Session.instantiate_pi e) signature
                      (Context.take info.parameters
-                        (Session.arguments_of_spine spine)))
+                        (Session.arguments_of_spine e spine)))
             | _ -> None
         in
         check_spine ctx ~position
@@ -187,7 +187,8 @@ let solution_erasure ~index e ctx position expected solution =
     Core.restore_depth core (Core.depth core - 1)
   and check_spine ctx ~position head type_ = function
     | [] -> ()
-    | Core.EApp { Core.unforced = argument } :: rest -> (
+    | Core.EApp argument :: rest -> (
+        let argument = Core.force_operand e.Session.core argument in
         Core.tick core;
         match Option.map (Core.force core) type_ with
         | Some (Core.VPi (binder, domain, codomain)) ->
@@ -418,7 +419,7 @@ let expand_eta e meta obligation =
       ref
         (List.fold_left (Session.instantiate_pi e)
            (Core.global e.core constructor).Core.type_value
-           (Context.take info.parameters (Session.arguments_of_spine spine)))
+           (Context.take info.parameters (Session.arguments_of_spine e spine)))
     in
     let term = ref (Core.Con constructor) in
     for _ = 1 to (Session.constructor_of e constructor).Core.fields do
@@ -545,7 +546,7 @@ let adopt_record_fields e ~covered obligation solution =
                 (List.fold_left (Session.instantiate_pi e)
                    (Core.global e.core constructor).Core.type_value
                    (Context.take info.Core.parameters
-                      (Session.arguments_of_spine spine)))
+                      (Session.arguments_of_spine e spine)))
             in
             List.iter
               (fun field ->
@@ -554,7 +555,7 @@ let adopt_record_fields e ~covered obligation solution =
                     adopt field domain;
                     type_ := Core.instantiate e.core closure field
                 | _ -> raise (Core.Internal "record constructor arity"))
-              (Core.rev_values fields [])
+              (Core.rev_values e.Session.core fields [])
         | _ -> ())
     | Core.VFlex (meta, _), _ -> (
         (* A metavariable with an obligation already has a type, such as
@@ -1131,7 +1132,9 @@ let refine_to_function ?(guard = false) e ctx token binder type_ =
       let arguments level =
         List.rev_map
           (function
-            | Core.EApp { Core.unforced = value } -> Core.quote core level value
+            | Core.EApp value ->
+                let value = Core.force_operand e.Session.core value in
+                Core.quote core level value
             | Core.EProj _ ->
                 raise (Core.Internal "projection in a metavariable spine"))
           spine
@@ -1147,7 +1150,8 @@ let refine_to_function ?(guard = false) e ctx token binder type_ =
       let pattern =
         let rec distinct seen = function
           | [] -> true
-          | Core.EApp { Core.unforced = value } :: rest -> (
+          | Core.EApp value :: rest -> (
+              let value = Core.force_operand e.Session.core value in
               match Core.force core value with
               | Core.VRigid (level, []) when not (List.mem level seen) ->
                   distinct (level :: seen) rest

@@ -57,14 +57,14 @@ let shape context value =
          is [x], and an applied variable is the variable. *)
       Variable (level, value)
   | Core.VCon (constructor, fields) ->
-      Constructor (constructor, Core.rev_values fields [])
+      Constructor (constructor, Core.rev_values context.store fields [])
   | Core.VLit (Core.Nat 0) when context.zero >= 0 ->
       Constructor (context.zero, [])
   | Core.VLit ((Core.Nat _ | Core.Wide_nat _) as number)
     when context.suc >= 0 && not (Core.natural_zero number) ->
       Constructor (context.suc, [ Core.VLit (Core.natural_pred number) ])
-  | Core.VDef (id, [ Core.EApp { Core.unforced = inner } ])
-    when id = context.sizes.successor ->
+  | Core.VDef (id, [ Core.EApp inner ]) when id = context.sizes.successor ->
+      let inner = Core.force_operand context.store inner in
       Successor inner
   | _ -> Other
 
@@ -430,11 +430,12 @@ let[@zero_alloc strict] rec may_call (functions @ local) (term @ local) =
 external make_slots : int -> Core.value -> Core.value array @ local @@ portable
   = "%makearray_dynamic"
 
-let environment_slots size env = exclave_
+let environment_slots core size env = exclave_
   let slots = make_slots size (Core.VDef (Core.erased, [])) in
   let rec fill (slots @ local) index = function
     | [] -> ()
-    | { Core.unforced = value } :: rest ->
+    | value :: rest ->
+        let value = Core.force_operand core value in
         slots.(index) <- value;
         fill slots (index + 1) rest
   in
@@ -442,10 +443,11 @@ let environment_slots size env = exclave_
   slots
 
 let refresh_environment core size env =
-  let slots = environment_slots size env in
+  let slots = environment_slots core size env in
   let[@tail_mod_cons] rec refresh (slots @ local) = function
     | [] -> []
-    | { Core.unforced = value } :: rest ->
+    | value :: rest ->
+        let value = Core.force_operand core value in
         let value =
           match value with
           | Core.VRigid (level, []) ->
@@ -453,7 +455,7 @@ let refresh_environment core size env =
               slots.(size - 1 - level)
           | _ -> Core.eval core env (Core.quote core size value)
         in
-        { Core.unforced = value } :: refresh slots rest
+        { Core.operand_raw = value } :: refresh slots rest
   in
   refresh slots env [@nontail]
 
@@ -594,6 +596,12 @@ let ends_in_data e type_ =
 (* Check a group of mutually recursive functions. Each recursive call found in
    a case-tree leaf is compared with the caller's parameter patterns; the call
    graph is then closed and inspected by the size-change library. *)
+(* Forced constructor fields as already evaluated lazy values. *)
+let[@tail_mod_cons] rec lazy_fields core = function
+  | [] -> []
+  | field :: more ->
+      Lazy.from_val (Core.force_operand core field) :: lazy_fields core more
+
 let check ?(captures = []) e group =
   let core = e.Session.core in
   let functions =
@@ -1035,7 +1043,7 @@ let check ?(captures = []) e group =
   in
   let rec identity size =
     if size = 0 then []
-    else { Core.unforced = Core.VRigid (size - 1, []) } :: identity (size - 1)
+    else { Core.operand_raw = Core.VRigid (size - 1, []) } :: identity (size - 1)
   in
   (* Only the group or a definition that can inline can introduce a call.
      Read back the full syntax on any possible hit, including a flexible
@@ -1075,7 +1083,7 @@ let check ?(captures = []) e group =
           elims spine
       | Core.VCon (_, fields) ->
           step ();
-          Core.iter_values value fields
+          Core.iter_values core value fields
       | Core.VLam (binder, closure) ->
           step ();
           binder_terms binder;
@@ -1097,10 +1105,13 @@ let check ?(captures = []) e group =
     and elims spine =
       List.iter
         (function
-          | Core.EApp { Core.unforced = v } -> value v | Core.EProj _ -> ())
+          | Core.EApp v ->
+              let v = Core.force_operand core v in
+              value v
+          | Core.EProj _ -> ())
         spine
     and closure_terms { Core.env; body } =
-      List.iter (fun cell -> value cell.Core.unforced) env;
+      List.iter (fun cell -> value (Core.force_operand core cell)) env;
       syntax body
     and binder_terms (binder : Core.binder) =
       Option.iter syntax binder.tactic;
@@ -1141,7 +1152,7 @@ let check ?(captures = []) e group =
           syntax l
     in
     match
-      List.iter (fun cell -> value cell.Core.unforced) env;
+      List.iter (fun cell -> value (Core.force_operand core cell)) env;
       syntax term
     with
     | () -> false
@@ -1217,7 +1228,7 @@ let check ?(captures = []) e group =
   in
   let rec shape env term =
     match term with
-    | Core.Var index -> (List.nth env index).Core.unforced
+    | Core.Var index -> Core.force_operand core (List.nth env index)
     | Core.Con _ | Core.Lit _ | Core.Meta _ -> Core.eval core env term
     | Core.App _ -> (
         let head, arguments = Core.spine_view [] term in
@@ -1235,7 +1246,7 @@ let check ?(captures = []) e group =
                 Core.enter core;
                 let result =
                   solution_shape env
-                    ({ Core.unforced = shape env first } :: closure.Core.env)
+                    ({ Core.operand_raw = shape env first } :: closure.Core.env)
                     closure.body rest
                 in
                 Core.restore_depth core depth;
@@ -1284,14 +1295,14 @@ let check ?(captures = []) e group =
   and line_shape env path point constructor fields =
     match (Core.spine_view [] path, point) with
     | (Core.Con id, _), Core.Var index when id = constructor -> (
-        match (List.nth env index).Core.unforced with
+        match Core.force_operand core (List.nth env index) with
         | Core.VRigid (slot, []) as coordinate ->
             let info = Core.constructor_info core id in
             let same_line value =
               Core.tick core;
               match value with
               | Core.VCon
-                  (other, { Core.unforced = Core.VRigid (i, []) } :: args)
+                  (other, { Core.operand_raw = Core.VRigid (i, []) } :: args)
                 when other = id && i = slot ->
                   Core.charge core info.Core.fields;
                   List.compare_length_with args info.fields = 0
@@ -1302,8 +1313,10 @@ let check ?(captures = []) e group =
             if
               Session.Ids.mem e.session.higher_inductive info.datatype
               && List.compare_length_with fields info.fields = 0
-              && List.exists (fun cell -> same_line cell.Core.unforced) leaf
-            then Core.VCon (id, { Core.unforced = coordinate } :: fields)
+              && List.exists
+                   (fun cell -> same_line (Core.force_operand core cell))
+                   leaf
+            then Core.VCon (id, { Core.operand_raw = coordinate } :: fields)
             else opaque
         | _ -> opaque)
     | _ -> opaque
@@ -1317,7 +1330,7 @@ let check ?(captures = []) e group =
       match (syntax, spine) with
       | Core.App (fn, _), Core.EApp _ :: rest -> direct p fn rest
       | Core.Var index, [] -> (
-          match (List.nth env index).Core.unforced with
+          match Core.force_operand core (List.nth env index) with
           | Core.VRigid (k, []) -> k = p
           | _ -> false)
       | _ -> false
@@ -1330,7 +1343,7 @@ let check ?(captures = []) e group =
         (* A path field [p : f a ≡ g b] applied to an interval still
            has head p. Only the surrounding constructor can justify a
            decrease. The call walk checks both endpoints and the index. *)
-        Core.VRigid (p, [ Core.EApp { Core.unforced = opaque } ])
+        Core.VRigid (p, [ Core.EApp { Core.operand_raw = opaque } ])
     | ( Core.VCon (left, xs),
         Core.VCon (right, ys),
         Core.VRigid (p, (_ :: _ as spine)) )
@@ -1343,7 +1356,7 @@ let check ?(captures = []) e group =
         if
           List.compare_length_with xs arity = 0
           && List.compare_length_with ys arity = 0
-        then Core.VRigid (p, Core.EApp { Core.unforced = opaque } :: spine)
+        then Core.VRigid (p, Core.EApp { Core.operand_raw = opaque } :: spine)
         else opaque
     | ( Core.VRigid (_, []),
         Core.VRigid (_, []),
@@ -1354,7 +1367,7 @@ let check ?(captures = []) e group =
            can pass [p s i] through without seeing the caller's split.
            The two applications add no descent. Only the caller's
            constructor pattern can make the field strictly smaller. *)
-        Core.VRigid (p, Core.EApp { Core.unforced = opaque } :: spine)
+        Core.VRigid (p, Core.EApp { Core.operand_raw = opaque } :: spine)
     | Core.VRigid (a, []), Core.VRigid (b, []), Core.VRigid (p, spine)
       when List.for_all
              (fun elimination ->
@@ -1372,7 +1385,7 @@ let check ?(captures = []) e group =
     | _ -> opaque
   and smaller_face env ~applied a b p spine =
     let member slot fields =
-      Core.exists_value
+      Core.exists_value core
         (fun field ->
           Core.tick core;
           match field with Core.VRigid (k, []) -> k = slot | _ -> false)
@@ -1427,18 +1440,22 @@ let check ?(captures = []) e group =
       | _ -> false
     in
     if
-      List.exists (fun cell -> contains_fields cell.Core.unforced) env
+      List.exists
+        (fun cell -> contains_fields (Core.force_operand core cell))
+        env
       || leaf != env
-         && List.exists (fun cell -> contains_fields cell.Core.unforced) leaf
+         && List.exists
+              (fun cell -> contains_fields (Core.force_operand core cell))
+              leaf
       || parameter ()
-    then Core.VRigid (p, Core.EApp { Core.unforced = opaque } :: spine)
+    then Core.VRigid (p, Core.EApp { Core.operand_raw = opaque } :: spine)
     else opaque
   and solution_shape env bound body arguments =
     Core.tick core;
     match (body, arguments) with
     | Core.Lam (_, body), arg :: rest ->
         solution_shape env
-          ({ Core.unforced = shape env arg } :: bound)
+          ({ Core.operand_raw = shape env arg } :: bound)
           body rest
     | _, [] -> shape bound body
     | _ -> apply_shapes env (shape bound body) arguments
@@ -1505,14 +1522,14 @@ let check ?(captures = []) e group =
         Core.Lam
           ( binder,
             solved (level + 1)
-              ({ Core.unforced = Core.VRigid (level, []) } :: env)
+              ({ Core.operand_raw = Core.VRigid (level, []) } :: env)
               body )
     | Core.Pi (binder, domain, body) ->
         Core.Pi
           ( Core.map_binder_terms (solved level env) binder,
             solved level env domain,
             solved (level + 1)
-              ({ Core.unforced = Core.VRigid (level, []) } :: env)
+              ({ Core.operand_raw = Core.VRigid (level, []) } :: env)
               body )
     | Core.Proj (record, field, projection) ->
         Core.Proj (solved level env record, field, projection)
@@ -1532,7 +1549,7 @@ let check ?(captures = []) e group =
           if count = depth then env
           else
             rigid (count + 1)
-              ({ Core.unforced = Core.VRigid (size + count, []) } :: env)
+              ({ Core.operand_raw = Core.VRigid (size + count, []) } :: env)
         in
         may_call functions (solved (size + depth) (rigid 0 env) argument))
       16 term
@@ -1771,7 +1788,8 @@ let check ?(captures = []) e group =
                   (lazy
                      (Core.eval core
                         (List.map
-                           (fun value -> { Core.unforced = Lazy.force value })
+                           (fun value ->
+                             { Core.operand_raw = Lazy.force value })
                            values)
                         term)
                   :: values)
@@ -1883,10 +1901,7 @@ let check ?(captures = []) e group =
                 | Some (fields_count, subtree)
                   when List.length fields = fields_count ->
                     select subtree
-                      (List.map
-                         (fun { Core.unforced = field } -> Lazy.from_val field)
-                         fields
-                      @ values)
+                      (lazy_fields core fields @ values)
                       (count + fields_count)
                       (List.map (fun _ -> source) fields @ sources)
                       bound arguments
@@ -1904,7 +1919,8 @@ let check ?(captures = []) e group =
                       branch (Core.constructor_info core suc).Core.ordinal
                         [
                           {
-                            Core.unforced = Core.VLit (Core.natural_pred number);
+                            Core.operand_raw =
+                              Core.VLit (Core.natural_pred number);
                           };
                         ]
                   | _ -> None)
@@ -1926,7 +1942,7 @@ let check ?(captures = []) e group =
                     (fun field projection ->
                       fields :=
                         {
-                          Core.unforced =
+                          Core.operand_raw =
                             Core.project core scrutinee field projection;
                         }
                         :: !fields)
@@ -2049,7 +2065,7 @@ let check ?(captures = []) e group =
               calls ~guarded:false caller parameters env (size + n) argument
             else
               extend (n + 1)
-                ({ Core.unforced = Core.VRigid (size + n, []) } :: env)
+                ({ Core.operand_raw = Core.VRigid (size + n, []) } :: env)
           in
           extend 0 env
         in
@@ -2246,12 +2262,12 @@ let check ?(captures = []) e group =
               arguments)
     | Core.Lam (_, body) ->
         calls ~guarded caller parameters
-          ({ Core.unforced = Core.VRigid (size, []) } :: env)
+          ({ Core.operand_raw = Core.VRigid (size, []) } :: env)
           (size + 1) body
     | Core.Pi (_, domain, body) ->
         calls ~guarded caller parameters env size domain;
         calls ~guarded caller parameters
-          ({ Core.unforced = Core.VRigid (size, []) } :: env)
+          ({ Core.operand_raw = Core.VRigid (size, []) } :: env)
           (size + 1) body
     | Core.Proj (record, _, id) -> projected_receiver id record
     | Core.Sort
@@ -2270,11 +2286,12 @@ let check ?(captures = []) e group =
     | parameters when size < 64 ->
         Lazy.from_val
           (List.rev_map
-             (fun level -> (List.nth env (size - 1 - level)).Core.unforced)
+             (fun level ->
+               Core.force_operand core (List.nth env (size - 1 - level)))
              parameters)
     | parameters ->
         lazy
-          (let slots = environment_slots size env in
+          (let slots = environment_slots core size env in
            let rec collect (slots @ local) found = function
              | [] -> found
              | level :: rest ->
@@ -2342,7 +2359,7 @@ let check ?(captures = []) e group =
       types =
     match Core.force core (Core.eval core env (Core.quote core size type_)) with
     | Core.VDef (id, spine) when id = data ->
-        let arguments = Session.arguments_of_spine spine in
+        let arguments = Session.arguments_of_spine e spine in
         let parameters =
           List.filteri (fun i _ -> i < info.Core.parameters) arguments
         and indices =
@@ -2368,7 +2385,7 @@ let check ?(captures = []) e group =
           | Core.VDef (_, spine) ->
               List.filteri
                 (fun i _ -> i >= info.parameters)
-                (Session.arguments_of_spine spine)
+                (Session.arguments_of_spine e spine)
           | _ -> raise (Core.Internal "constructor target")
         in
         let aliases =
@@ -2430,12 +2447,13 @@ let check ?(captures = []) e group =
             | _ -> true
           in
           List.fold_left
-            (fun found { Core.unforced = field } ->
+            (fun found field ->
+              let field = Core.force_operand core field in
               visit ~counts flag found field)
             found fields
       (* A size column always counts, so it needs no test here. *)
-      | Core.VDef (id, [ Core.EApp { Core.unforced = inner } ])
-        when id = sizes.successor ->
+      | Core.VDef (id, [ Core.EApp inner ]) when id = sizes.successor ->
+          let inner = Core.force_operand core inner in
           visit ~counts true found inner
       | _ -> found
     in
@@ -2474,7 +2492,7 @@ let check ?(captures = []) e group =
           go (count + 1)
             (Core.instantiate core closure (Core.VRigid (size, [])))
             ((size, domain) :: types)
-            ({ Core.unforced = Core.VRigid (size, []) } :: env)
+            ({ Core.operand_raw = Core.VRigid (size, []) } :: env)
             (size + 1) (size :: parameters)
       | _ ->
           let rec apply term index =
@@ -2512,11 +2530,11 @@ let check ?(captures = []) e group =
     | Core.Bind rest ->
         let remaining, types = argument remaining types size in
         walk ~remaining ~types caller rest
-          ({ Core.unforced = Core.VRigid (size, []) } :: env)
+          ({ Core.operand_raw = Core.VRigid (size, []) } :: env)
           (size + 1) (size :: parameters) lets
     | Core.Bound (term, rest) ->
         walk ~remaining ~types caller rest
-          ({ Core.unforced = shape env term } :: env)
+          ({ Core.operand_raw = shape env term } :: env)
           (size + 1) parameters ((term, size) :: lets)
     | Core.Unreachable | Core.Copattern _ -> ()
     | Core.Body term -> (
@@ -2525,7 +2543,7 @@ let check ?(captures = []) e group =
             (* A lambda at the start of the body is one more parameter. *)
             let remaining, types = argument remaining types size in
             walk ~remaining ~types caller (Core.Body body)
-              ({ Core.unforced = Core.VRigid (size, []) } :: env)
+              ({ Core.operand_raw = Core.VRigid (size, []) } :: env)
               (size + 1) (size :: parameters) lets
         | term ->
             let term, types, env, size, parameters =
@@ -2592,7 +2610,7 @@ let check ?(captures = []) e group =
                         then shape env term
                         else forced_shape env term
                       in
-                      { Core.unforced = value }
+                      { Core.operand_raw = value }
                       :: update (index + 1) tail remaining
                     else value :: update (index + 1) tail refinements
                 | [] -> raise (Core.Internal "termination index refinement"))
@@ -2612,7 +2630,8 @@ let check ?(captures = []) e group =
             | Some (count, subtree) -> (
                 let constructor = info.Core.constructors.(ordinal) in
                 match
-                  Core.force core (List.nth env (size - 1 - slot)).Core.unforced
+                  Core.force core
+                    (Core.force_operand core (List.nth env (size - 1 - slot)))
                 with
                 | Core.VRigid (variable, []) ->
                     let types, aliases =
@@ -2645,7 +2664,7 @@ let check ?(captures = []) e group =
                     in
                     let extended =
                       List.fold_left
-                        (fun env field -> { Core.unforced = field } :: env)
+                        (fun env field -> { Core.operand_raw = field } :: env)
                         env fields
                     in
                     let total = size + count in
@@ -2653,12 +2672,12 @@ let check ?(captures = []) e group =
                     let substituted =
                       List.mapi
                         (fun position current ->
-                          if position = index then { Core.unforced = value }
+                          if position = index then { Core.operand_raw = value }
                           else if sized then
                             match
                               List.assoc_opt (total - 1 - position) aliases
                             with
-                            | Some alias -> { Core.unforced = alias }
+                            | Some alias -> { Core.operand_raw = alias }
                             | None -> current
                           else current)
                         extended
@@ -2681,7 +2700,7 @@ let check ?(captures = []) e group =
                       ->
                         descend ordinal subtree ~refresh:false
                           ({
-                             Core.unforced =
+                             Core.operand_raw =
                                Core.VLit (Core.natural_pred number);
                            }
                           :: env)
@@ -2690,14 +2709,14 @@ let check ?(captures = []) e group =
                 | _ ->
                     (* An eta-record split on a neutral value projects. *)
                     let scrutinee =
-                      (List.nth env (size - 1 - slot)).Core.unforced
+                      Core.force_operand core (List.nth env (size - 1 - slot))
                     in
                     let fields = ref [] in
                     Array.iteri
                       (fun field projection ->
                         fields :=
                           {
-                            Core.unforced =
+                            Core.operand_raw =
                               Core.project core scrutinee field projection;
                           }
                           :: !fields)
@@ -2729,7 +2748,7 @@ let check ?(captures = []) e group =
                   | Some value ->
                       let term = Core.quote core size value in
                       {
-                        Core.unforced =
+                        Core.operand_raw =
                           (if Session.Ids.length e.session.higher_inductive = 0
                            then shape env term
                            else forced_shape env term);
@@ -2742,7 +2761,7 @@ let check ?(captures = []) e group =
             | Core.Bind rest ->
                 let remaining, types = argument remaining types size in
                 prefix ~remaining ~types rest
-                  ({ Core.unforced = Core.VRigid (size, []) } :: env)
+                  ({ Core.operand_raw = Core.VRigid (size, []) } :: env)
                   (size + 1) (size :: parameters)
             | _ -> raise (Core.Internal "termination capture prefix")
         in

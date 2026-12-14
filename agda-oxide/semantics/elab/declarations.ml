@@ -348,7 +348,9 @@ let rec declarations_hiding ?(keyword = false) ?(postulate_mode = `Ordinary)
   let local_path (ctx : Session.ctx) id =
     let target = ref (Core.global e.core id).Core.type_value in
     for slot = 0 to ctx.Context.level - 1 do
-      target := Session.instantiate_pi e !target (Context.slot_value ctx slot)
+      target :=
+        Session.instantiate_pi e !target
+          (Context.slot_value e.Session.core ctx slot)
     done;
     match Core.force e.core !target with
     | Core.VPi ({ Core.visibility = Core.Explicit; _ }, domain, body) ->
@@ -1546,7 +1548,8 @@ let export_clause_module e ~outer original token contents =
     in
     let rec visit = function
       | [] -> ()
-      | { Core.unforced = value } :: rest -> (
+      | value :: rest -> (
+          let value = Core.force_operand e.Session.core value in
           Core.tick e.core;
           match value with
           | Core.VRigid (slot, []) ->
@@ -1559,14 +1562,14 @@ let export_clause_module e ~outer original token contents =
       Core.tick e.core;
       if Context.slot_bound original slot then bind_slot slot
       else
-        match Context.slot_value original slot with
+        match Context.slot_value e.Session.core original slot with
         | Core.VCon (_, fields) -> visit (List.rev fields)
         | _ -> ()
     done;
     let selected = !selected in
     let arguments =
       List.init (original.level - outer) (fun offset ->
-          rename (Context.slot_value original (outer + offset)))
+          rename (Context.slot_value e.Session.core original (outer + offset)))
     in
     let rec wrap count body =
       if count = 0 then body else wrap (count - 1) (Core.Bind body)
@@ -1886,7 +1889,7 @@ let lambda_reference e (ctx : Session.ctx) id =
       let zonk inner term =
         let env =
           List.init inner (fun index ->
-              { Core.unforced = Core.VRigid (inner - 1 - index, []) })
+              { Core.operand_raw = Core.VRigid (inner - 1 - index, []) })
         in
         Generalization.zonk e
           { ctx with Context.level = inner; Context.env }

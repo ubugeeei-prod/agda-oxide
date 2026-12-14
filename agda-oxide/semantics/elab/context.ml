@@ -74,7 +74,7 @@ let bind ?(accessible = true) ?(quote = Core.quote) core ctx name binder type_ =
   let binder = context_binder binder in
   {
     level = ctx.level + 1;
-    env = { Core.unforced = Core.VRigid (ctx.level, []) } :: ctx.env;
+    env = { Core.operand_raw = Core.VRigid (ctx.level, []) } :: ctx.env;
     types = type_ :: ctx.types;
     names = name :: ctx.names;
     name_indices = push_name ctx.level name ctx.names ctx.name_indices;
@@ -88,7 +88,7 @@ let define core ctx name binder type_ value =
   let binder = context_binder binder in
   {
     level = ctx.level + 1;
-    env = { Core.unforced = value } :: ctx.env;
+    env = { Core.operand_raw = value } :: ctx.env;
     types = type_ :: ctx.types;
     names = name :: ctx.names;
     name_indices = push_name ctx.level name ctx.names ctx.name_indices;
@@ -120,8 +120,9 @@ let display ctx =
   in
   let rec assign level binders env =
     match (binders, env) with
-    | (binder : Core.binder) :: binders, { Core.unforced = value } :: env
-      when level >= 0 ->
+    | (binder : Core.binder) :: binders, value :: env when level >= 0 ->
+        (* Display only: a cell that is not a plain variable takes no name. *)
+        let value = value.Core.operand_raw in
         assign (level - 1) binders env;
         shown.(level) <-
           (match value with
@@ -145,8 +146,8 @@ let display ctx =
 let show core ctx value = Core.print core (display ctx) (quote core ctx value)
 let show_term core ctx term = Core.print core (display ctx) term
 
-let slot_value ctx slot =
-  (List.nth ctx.env (ctx.level - 1 - slot)).Core.unforced
+let slot_value core ctx slot =
+  Core.force_operand core (List.nth ctx.env (ctx.level - 1 - slot))
 
 let slot_type ctx slot = List.nth ctx.types (ctx.level - 1 - slot)
 let slot_binder ctx slot = List.nth ctx.binders (ctx.level - 1 - slot)
@@ -158,7 +159,9 @@ let meta_term ?(fresh = false) ctx id =
   let rec go index bound env =
     match (bound, env) with
     | [], [] -> Core.Meta id
-    | accessible :: rest, { Core.unforced = value } :: values ->
+    | accessible :: rest, value :: values ->
+        (* Conservative: a cell of any other shape passes the variable. *)
+        let value = value.Core.operand_raw in
         let fn = go (index + 1) rest values in
         if not accessible then fn
         else
@@ -175,12 +178,12 @@ let meta_term ?(fresh = false) ctx id =
                 ( _,
                   [
                     {
-                      Core.unforced =
+                      Core.operand_raw =
                         ( Core.VBlocked _ | Core.VLit _ | Core.VDef _
                         | Core.VRigid (_, Core.EApp _ :: _) );
                     };
                     {
-                      Core.unforced =
+                      Core.operand_raw =
                         Core.VRigid (owner, [ Core.EProj (0, projection) ]);
                     };
                   ] )
@@ -193,11 +196,11 @@ let meta_term ?(fresh = false) ctx id =
                 ( _,
                   [
                     {
-                      Core.unforced =
+                      Core.operand_raw =
                         Core.VRigid (owner, [ Core.EProj (1, projection) ]);
                     };
                     {
-                      Core.unforced =
+                      Core.operand_raw =
                         Core.VCon (_, _ :: _) | Core.VRigid (_, Core.EApp _ :: _);
                     };
                   ] )
@@ -271,7 +274,7 @@ let refine core ctx ?(keep_bound = false) ~flexible slot value =
   let index = ctx.level - 1 - slot in
   let env =
     List.mapi
-      (fun i v -> if i = index then { Core.unforced = value } else v)
+      (fun i v -> if i = index then { Core.operand_raw = value } else v)
       ctx.env
   in
   let bound =
@@ -297,9 +300,9 @@ let refine core ctx ?(keep_bound = false) ~flexible slot value =
         (fun i cell ->
           if i < recent && i <> keep then
             {
-              Core.unforced =
+              Core.operand_raw =
                 Core.eval core env
-                  (Core.quote core ctx.level cell.Core.unforced);
+                  (Core.quote core ctx.level (Core.force_operand core cell));
             }
           else cell)
         env;

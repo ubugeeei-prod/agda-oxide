@@ -21,8 +21,8 @@ let fixture ?(captured = []) ?(definition = Term.Axiom) make =
 
 let env =
   [
-    { Term.unforced = Term.VRigid (0, []) };
-    { Term.unforced = Term.VRigid (1, []) };
+    { Term.operand_raw = Term.VRigid (0, []) };
+    { Term.operand_raw = Term.VRigid (1, []) };
   ]
 
 let path h =
@@ -87,7 +87,7 @@ let make_edge ~nested ~capture =
   let profile = Option.get (Edge.create ~limit:1 base) in
   let outer = Eval.eval st env (Term.Lam (binder, Term.Var capture)) in
   let input =
-    [ { Term.unforced = Term.VDef (h, []) }; { Term.unforced = outer } ]
+    [ { Term.operand_raw = Term.VDef (h, []) }; { Term.operand_raw = outer } ]
   in
   if not (Edge.record profile st input) then failwith "open window";
   match

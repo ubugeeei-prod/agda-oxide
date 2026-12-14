@@ -1,4 +1,4 @@
-let cells values = List.map (fun value -> { Term.unforced = value }) values
+let cells values = List.map (fun value -> { Term.operand_raw = value }) values
 
 let describe, assert_eq, require, fail =
   Test.(describe, assert_eq, require, fail)
@@ -37,7 +37,7 @@ let () =
           assert_eq ~expected actual;
           match actual with
           | Term.VDef
-              (_, [ _; _; Term.EApp { Term.unforced = Term.VLam (_, c) }; _ ])
+              (_, [ _; _; Term.EApp { Term.operand_raw = Term.VLam (_, c) }; _ ])
             ->
               require (c.env != values) "reused caller binding cells"
           | _ -> fail "unexpected neutral spine")
@@ -70,7 +70,7 @@ let () =
       let bare = { st with global_count = 0 } in
       assert_eq
         ~expected:
-          (Eval.apply bare (Eval.read_cell env 1) (Eval.read_cell env 0))
+          (Eval.apply bare (Eval.read_cell st env 1) (Eval.read_cell st env 0))
         (run p bare env);
       miss p st (List.tl env);
       miss p { st with call_inference = Term.Lossy } env;

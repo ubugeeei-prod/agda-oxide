@@ -128,7 +128,7 @@ and core_check e ctx term expected =
         (fun (name, endpoint) ->
           let actual =
             Core.eval e.core
-              ({ Core.unforced = builtin_value name } :: ctx.env)
+              ({ Core.operand_raw = builtin_value name } :: ctx.env)
               body
           in
           if not (Core.convertible e.core ctx.level actual endpoint) then
@@ -156,7 +156,8 @@ and core_check e ctx term expected =
         when (Session.constructor_of e constructor).Core.datatype = data ->
           let info = Session.constructor_of e constructor in
           let parameters =
-            Context.take info.Core.parameters (Session.arguments_of_spine spine)
+            Context.take info.Core.parameters
+              (Session.arguments_of_spine e spine)
           in
           let type_ =
             List.fold_left (Session.instantiate_pi e)
@@ -185,7 +186,7 @@ and core_check e ctx term expected =
             | Core.VDef (data, spine) when data = info.Core.datatype ->
                 Some
                   (Context.take info.parameters
-                     (Session.arguments_of_spine spine))
+                     (Session.arguments_of_spine e spine))
             | path when Session.Ids.mem e.session.higher_inductive info.datatype
               -> (
                 match Session.path_type e path with

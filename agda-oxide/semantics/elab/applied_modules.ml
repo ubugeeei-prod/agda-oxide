@@ -269,7 +269,9 @@ let section_parameters (ctx : Session.ctx) (telescope : Scope.telescope) =
 let section_type e ctx prefix (telescope : Scope.telescope) =
   let type_ = ref (Core.eval e.Session.core [] telescope.closed_type) in
   for slot = 0 to prefix - 1 do
-    type_ := Session.instantiate_pi e !type_ (Context.slot_value ctx slot)
+    type_ :=
+      Session.instantiate_pi e !type_
+        (Context.slot_value e.Session.core ctx slot)
   done;
   !type_
 

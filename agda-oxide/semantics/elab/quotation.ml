@@ -119,17 +119,18 @@ let construct constructor fields =
    that a clause defines, such as an argument that a constructor pattern
    takes apart; such a slot evaluates to its value. A slot is a variable
    when it evaluates to itself. *)
-let variable_slot level env index =
-  match (List.nth env index).Core.unforced with
+let variable_slot core level env index =
+  match Core.force_operand core (List.nth env index) with
   | Core.VRigid (slot, []) -> slot = level - 1 - index
   | _ -> false
 
 (* The de Bruijn index among variables only, as Agda counts it, of the
    variable at index [index]. *)
-let agda_index level env index =
+let agda_index core level env index =
   let rec count found position = function
     | _ when position = index -> found
-    | { Core.unforced = value } :: rest ->
+    | value :: rest ->
+        let value = Core.force_operand core value in
         let found =
           match value with
           | Core.VRigid (slot, []) when slot = level - 1 - position -> found + 1
@@ -141,10 +142,11 @@ let agda_index level env index =
   count 0 0 env
 
 (* The index of the variable that Agda numbers [index], if there is one. *)
-let agx_index level env index =
+let agx_index core level env index =
   let rec find remaining position = function
     | [] -> None
-    | { Core.unforced = value } :: rest -> (
+    | value :: rest -> (
+        let value = Core.force_operand core value in
         match value with
         | Core.VRigid (slot, []) when slot = level - 1 - position ->
             if remaining = 0 then Some position
@@ -275,7 +277,7 @@ let rec instantiate ~read_back e token level env term =
         (fun () ->
           instantiate ~read_back e token level env
             (let_body e token id arguments))
-  | Core.Var index when not (variable_slot level env index) ->
+  | Core.Var index when not (variable_slot e.Session.core level env index) ->
       (* Agda substitutes the pattern for the variable, as [con zero []] for
          [n@zero]; agx has only its value, in which [zero] is the literal
          [0]. *)
@@ -339,7 +341,7 @@ let rec instantiate ~read_back e token level env term =
 
 and under ~read_back e token level env body =
   instantiate ~read_back e token (level + 1)
-    ({ Core.unforced = Core.VRigid (level, []) } :: env)
+    ({ Core.operand_raw = Core.VRigid (level, []) } :: env)
     body
 
 (* Whether de Bruijn index [index] occurs in [term]. *)
@@ -477,7 +479,7 @@ let rec reflect e kit level env types term expected =
   | Core.Var index ->
       construct kit.var
         [
-          Core.Lit (Core.Nat (agda_index level env index));
+          Core.Lit (Core.Nat (agda_index e.Session.core level env index));
           list kit
             (spine e kit level env types (List.nth types index) arguments);
         ]
@@ -542,7 +544,7 @@ let rec reflect e kit level env types term expected =
             | Core.Instance -> kit.instance);
           abstraction kit binder
             (reflect e kit (level + 1)
-               ({ Core.unforced = Core.VRigid (level, []) } :: env)
+               ({ Core.operand_raw = Core.VRigid (level, []) } :: env)
                (domain :: types) body codomain);
         ]
   | Core.Pi (binder, domain, codomain) when arguments = [] ->
@@ -552,7 +554,7 @@ let rec reflect e kit level env types term expected =
           arg kit binder (reflect e kit level env types domain None);
           abstraction kit binder
             (reflect e kit (level + 1)
-               ({ Core.unforced = Core.VRigid (level, []) } :: env)
+               ({ Core.operand_raw = Core.VRigid (level, []) } :: env)
                (Some domain_value :: types)
                codomain None);
         ]
@@ -750,7 +752,8 @@ let reflect_normal_form e ctx kit value type_ =
         match Core.force core type_ with
         | Core.VPi (_, _, closure) ->
             supply level (x :: env)
-              (Core.instantiate core closure x.Core.unforced)
+              (Core.instantiate core closure
+                 (Core.force_operand e.Session.core x))
               next rest
         | _ -> None)
     | Core.Bind _, [] -> expand level env type_ tree
@@ -764,7 +767,7 @@ let reflect_normal_form e ctx kit value type_ =
             let x = Core.VRigid (level, []) in
             let body =
               expand (level + 1)
-                ({ Core.unforced = x } :: env)
+                ({ Core.operand_raw = x } :: env)
                 (Core.instantiate core closure x)
                 next
             in
@@ -830,7 +833,7 @@ let reflect_fields e ctx kit token ~withhold source type_ =
               in
               let args =
                 parameters 0 (Core.global core id).Core.type_value
-                  (Session.arguments_of_spine spine)
+                  (Session.arguments_of_spine e spine)
                   []
               in
               construct kit.con

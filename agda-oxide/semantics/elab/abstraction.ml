@@ -522,7 +522,9 @@ let abstract ?(inline_count = 0) ?(captures = []) e (p : Session.problem) ctx
   let inner = ref outer in
   let type_ = ref (Core.global core auxiliary).Core.type_value in
   for slot = 0 to prefix - 1 do
-    type_ := Session.instantiate_pi e !type_ (Context.slot_value outer slot)
+    type_ :=
+      Session.instantiate_pi e !type_
+        (Context.slot_value e.Session.core outer slot)
   done;
   for _ = prefix to total - 1 do
     match Core.force core !type_ with
@@ -539,8 +541,8 @@ let abstract ?(inline_count = 0) ?(captures = []) e (p : Session.problem) ctx
         let level = size - 1 - index in
         if level < prefix then value
         else if of_parent.(level) >= 0 then
-          { Core.unforced = Core.VRigid (of_parent.(level), []) }
-        else { Core.unforced = Core.zero_level })
+          { Core.operand_raw = Core.VRigid (of_parent.(level), []) }
+        else { Core.operand_raw = Core.zero_level })
       ctx.env
   in
   let transport value = Core.eval core transport_env (quote_here value) in
@@ -552,7 +554,7 @@ let abstract ?(inline_count = 0) ?(captures = []) e (p : Session.problem) ctx
   List.iter
     (fun level ->
       if not (is_bound level) then (
-        let value = transport (Context.slot_value ctx level) in
+        let value = transport (Context.slot_value e.Session.core ctx level) in
         let position = transport (Context.slot_type ctx level) in
         (* A constructor field that is a pattern variable stands for that
            variable at its abstracted type. Any other position keeps the
@@ -560,7 +562,9 @@ let abstract ?(inline_count = 0) ?(captures = []) e (p : Session.problem) ctx
            do. If the parent named it while its variable's abstracted type
            differs, the name is ill-typed after the abstraction. *)
         let type_ =
-          match Core.force core (Context.slot_value ctx level) with
+          match
+            Core.force core (Context.slot_value e.Session.core ctx level)
+          with
           | Core.VRigid (variable, [])
             when variable >= prefix && is_bound variable ->
               let own = Context.slot_type !inner of_parent.(variable) in
@@ -583,7 +587,7 @@ let abstract ?(inline_count = 0) ?(captures = []) e (p : Session.problem) ctx
         let _, args = Core.spine_view [] !call in
         let actual =
           List.rev_map
-            (fun arg -> { Core.unforced = Session.eval e ctx arg })
+            (fun arg -> { Core.operand_raw = Session.eval e ctx arg })
             args
         in
         let endpoint (original, abstracted) =

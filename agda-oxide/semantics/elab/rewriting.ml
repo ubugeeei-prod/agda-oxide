@@ -112,7 +112,7 @@ let rec instantiate_metas e depth term =
       | Core.Meta meta, _ when Core.meta_solved e.Session.core meta ->
           let env =
             List.init depth (fun index ->
-                { Core.unforced = Core.VRigid (depth - 1 - index, []) })
+                { Core.operand_raw = Core.VRigid (depth - 1 - index, []) })
           in
           Core.quote e.core depth (Core.eval e.core env term)
       | _ -> (
@@ -194,7 +194,7 @@ let constructor_parameters core (info : Core.constructor) relation
   in
   match
     lhs_type (Core.global core relation).Core.type_value
-      (Core.arguments_of relation_spine)
+      (Core.arguments_of core relation_spine)
   with
   | Some (Core.VDef (data, spine))
     when data = info.Core.datatype
@@ -204,7 +204,7 @@ let constructor_parameters core (info : Core.constructor) relation
       let parameters =
         List.filteri
           (fun index _ -> index < info.parameters)
-          (Core.arguments_of spine)
+          (Core.arguments_of core spine)
       in
       if List.length parameters = info.parameters then Some parameters else None
   | _ -> None
@@ -253,7 +253,7 @@ let patterns e token ~bound head_type arguments =
           | Core.VDef (data, spine) when data = info.Core.datatype ->
               List.filteri
                 (fun index _ -> index < info.parameters)
-                (Core.arguments_of spine)
+                (Core.arguments_of core spine)
           | _ -> refuse "that matches a constructor at another type"
         in
         let constructor_type =
@@ -261,7 +261,9 @@ let patterns e token ~bound head_type arguments =
               refuse "that matches a constructor with missing parameters")
         in
         Core.Rewrite_application
-          (constructor, applied constructor_type (Core.rev_values fields []))
+          ( constructor,
+            applied constructor_type (Core.rev_values e.Session.core fields [])
+          )
     | ( Core.VDef (data, _),
         (Core.VDef (other, spine) | Core.VBlocked (other, spine, _)) )
       when Core.eta_record core data && other <> Core.erased ->
@@ -275,7 +277,7 @@ let patterns e token ~bound head_type arguments =
         Core.Rewrite_application
           ( other,
             applied (Core.global core other).Core.type_value
-              (Core.arguments_of spine) )
+              (Core.arguments_of core spine) )
     | _ -> refuse "with this left-hand side pattern"
   and applied type_ arguments =
     match arguments with
@@ -456,10 +458,10 @@ let check_rule e token written id =
             spine
         then
           Session.unsupported e token "a rewrite rule that matches a projection";
-        Core.arguments_of spine
+        Core.arguments_of e.Session.core spine
     | Core.VCon (other, fields) when Option.is_some constructor && other = head
       ->
-        Core.rev_values fields []
+        Core.rev_values e.Session.core fields []
     | reduct -> reduces reduct
   in
   let written = List.map (Session.eval e ctx) written_arguments in
