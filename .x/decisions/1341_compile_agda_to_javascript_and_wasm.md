@@ -241,11 +241,13 @@ struct type with datatype, tag and a field array, closures a struct of a
 table slot and captured values applied through `call_indirect` and
 trampolines, and erased values `null`. Constants are cached in globals and
 self tail calls are loops. Every conformance module also runs as Wasm under
-Node with the same comparison against the evaluator: 151 values in 111
-modules agree and 11 modules are refused, all for strings or characters.
-Next: strings as JS strings through the host (or `array i8`), naturals as
-`i31ref` with a bignum fallback, `return_call` for mutual tail calls, and
-measuring the signal graph in Wasm against JavaScript, as the UI design asks.
+Node with the same comparison against the evaluator. Strings, characters,
+floats and words followed in [decision 1365](1365_wasm_strings.md):
+JavaScript strings through the `wasm:js-string` builtins in the browser,
+owned UTF-16 arrays for WASI. All 122 modules now compile in both modes and
+175 values agree. Next: naturals as `i31ref` with a bignum fallback,
+`return_call` for mutual tail calls, and measuring the signal graph in Wasm
+against JavaScript, as the UI design asks.
 
 ## Trust and soundness
 

@@ -3,7 +3,7 @@
  (public_name agx-wasm.emit)
  (modules wasm_emit)
  (modes native)
- (libraries agx-erase)
+ (libraries agx-erase agx-text.unicode)
  (ocamlopt_flags
   (:standard -O3 -zero-alloc-check all -alert @unsafe_multidomain)))
 

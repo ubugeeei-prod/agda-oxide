@@ -1,25 +1,53 @@
 (** Emit a WebAssembly GC module from the lifted erased IR.
 
-    This first slice covers first-order programs over builtin naturals,
-    Booleans, data types and records: every value is an [anyref], a natural is a
-    struct holding an [i64], a Boolean an [i31ref], a constructor a struct of
-    its datatype, tag and field array, and an erased value [null]. A natural
-    that leaves the range of [i64] traps, which is resource exhaustion, not a
-    semantic result. Closures, strings, characters, floats, words and foreign
-    bindings are refused with the construct named. Decision 1341 records the
+    Every value is an [anyref]: a natural is a struct holding an [i64], a
+    Boolean an [i31ref] of 0 or 1, a character an [i31ref] of its code point
+    with bit 30 set, a float or a word a struct of one [f64] or [i64], a
+    constructor or record a struct of its datatype, tag and field array, a
+    closure a struct of its table slot and captured values, and an erased value
+    [null]. A natural that leaves the range of [i64] traps, which is resource
+    exhaustion, not a semantic result. Foreign bindings and coinductive records
+    are refused with the construct named. Decisions 1341 and 1358 record the
     plan. *)
+
+(** How strings are represented. Both are UTF-16, so the runtime above the five
+    core string operations is shared. *)
+type strings =
+  | Js_strings
+      (** JavaScript strings through the [wasm:js-string] builtins, with
+          literals imported as constants from the module ["'"]. A host
+          instantiates with
+          [{ builtins: ["js-string"], importedStringConstants: "'" }], or
+          supplies the same imports itself where the engine lacks the builtins. *)
+  | Owned_strings
+      (** [(array (mut i16))] values that no code mutates once built, for hosts
+          without JavaScript, such as WASI. *)
 
 type output = {
   bytes : string;  (** The binary module. *)
   records : (int * string array) list;
       (** The field names of each record datatype the module builds, by datatype
-          id, so a host can read records back by name. *)
+          id, so a host can read records back by name. The pair that
+          [primStringUncons] builds has the id [-1]. *)
+  strings : strings;
+  uses_strings : bool;
+      (** Whether the module handles strings, so it imports the builtins under
+          [Js_strings] and exports [__string_length] and [__string_unit]. *)
+  glue : string;
+      (** An ES module for the host: [imports exports] builds the import object
+          of the module's foreign bindings, and [instantiate bytes] instantiates
+          the module with the string builtins or their polyfill and returns its
+          exports. *)
 }
 
 val emit :
-  exports:(string * int) list -> Erase.program -> (output, string) result
-(** Emit [program], which must be lifted. Each export pairs a name with a
-    definition; a constant is exported as a function of no arguments. The module
-    also exports [__kind], [__nat], [__bool], [__datatype], [__tag], [__size]
-    and [__field] to read values back: [__kind] is 0 for a natural, 1 for a
-    Boolean, 2 for a constructor and 3 for an erased value. *)
+  ?strings:strings ->
+  exports:(string * int) list ->
+  Erase.program ->
+  (output, string) result
+(** Emit [program], which must be lifted; [strings] defaults to [Js_strings].
+    Each export pairs a name with a definition; a constant is exported as a
+    function of no arguments. The module also exports readers for a host:
+    [__kind] (0 natural, 1 Boolean, 2 constructor, 3 erased, 4 character, 5
+    string, 6 float, 7 word, 8 closure), [__nat], [__bool], [__char], [__float],
+    [__word], [__datatype], [__tag], [__size] and [__field]. *)

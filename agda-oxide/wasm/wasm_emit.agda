@@ -70,3 +70,64 @@ round-trip-example = refl
 
 round-trip-large : decode (leb 2097151) ≡ 2097151
 round-trip-large = refl
+
+------------------------------------------------------------------------
+-- UTF-16 code units
+
+-- Both string representations hold UTF-16 code units. A code point above
+-- U+FFFF is written as a high surrogate, 0xD800 plus the top ten bits of
+-- c - 0x10000, followed by a low surrogate, 0xDC00 plus the bottom ten
+-- bits. Decoding a high surrogate followed by a low one, as [decode] in
+-- the emitter does, combines them. The checks below cover the first and
+-- last code point of each width and an example from the tests; they are
+-- checked examples, not a proof for every code point.
+
+_div1024 : Nat → Nat
+n div1024 = div-helper 0 1023 n 1023
+
+_mod1024 : Nat → Nat
+n mod1024 = mod-helper 0 1023 n 1023
+
+surrogates : Nat → List Nat
+surrogates c = (55296 + ((c ∸ 65536) div1024))
+             ∷ (56320 + ((c ∸ 65536) mod1024)) ∷ []
+
+pick : Bool → Nat → List Nat
+pick true c = c ∷ []
+pick false c = surrogates c
+
+units : Nat → List Nat
+units c = pick (c < 65536) c
+
+combine : Nat → Nat → Nat
+combine high low = (high ∸ 55296) * 1024 + (low ∸ 56320) + 65536
+
+-- Reads the code point back from its units.
+code-point : List Nat → Nat
+code-point (c ∷ []) = c
+code-point (high ∷ low ∷ _) = combine high low
+code-point [] = 0
+
+basic-last : units 65535 ≡ 65535 ∷ []
+basic-last = refl
+
+astral-first : units 65536 ≡ 55296 ∷ 56320 ∷ []
+astral-first = refl
+
+astral-last : units 1114111 ≡ 56319 ∷ 57343 ∷ []
+astral-last = refl
+
+double-struck-a : units 120120 ≡ 55349 ∷ 56632 ∷ []
+double-struck-a = refl
+
+reads-back-first : code-point (units 65536) ≡ 65536
+reads-back-first = refl
+
+reads-back-last : code-point (units 1114111) ≡ 1114111
+reads-back-last = refl
+
+reads-back-example : code-point (units 120120) ≡ 120120
+reads-back-example = refl
+
+reads-back-basic : code-point (units 233) ≡ 233
+reads-back-basic = refl

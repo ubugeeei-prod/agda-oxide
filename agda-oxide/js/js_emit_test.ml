@@ -31,8 +31,9 @@ let rec value_term checked (value : Core.value) =
    consumes: both must agree with the evaluator. *)
 type compiled = {
   module_texts : string list;
-  wasm : (Wasm_emit.output, string) result;
-      (** The lifted program as a Wasm GC module exporting its constants. *)
+  wasm : (Wasm_emit.output * Wasm_emit.output, string) result;
+      (** The lifted program as Wasm GC modules exporting its constants, with
+          JavaScript strings and with owned strings. *)
   refused : (string * string) list;
   compared : int;
 }
@@ -118,7 +119,15 @@ let compile checked ~module_name =
             (Js_emit.emit ~inline:false ~module_name (Erase.lift program))
               .javascript ^ expected;
           ];
-        wasm = Wasm_emit.emit ~exports:constants (Erase.lift program);
+        wasm =
+          (let lifted = Erase.lift program in
+           match
+             ( Wasm_emit.emit ~exports:constants lifted,
+               Wasm_emit.emit ~strings:Wasm_emit.Owned_strings
+                 ~exports:constants lifted )
+           with
+           | Ok js, Ok owned -> Ok (js, owned)
+           | Error message, _ | _, Error message -> Error message);
         refused;
         compared;
       }
@@ -141,28 +150,41 @@ for (const file of process.argv.slice(2)) {
     const actual = m[name], wanted = expected();
     console.log(`${file}\t${equal(actual, wanted) ? "ok" : "mismatch"}\t${name}\t${equal(actual, wanted) ? "" : show(actual) + " vs " + show(wanted)}`);
   }
-  // The same values from the Wasm GC module, read back through its readers.
-  const wasm = file.replace(/\.mjs$/, ".wasm");
-  if (!fs.existsSync(wasm)) continue;
-  const records = JSON.parse(fs.readFileSync(wasm + ".json", "utf8"));
-  const { instance } = await WebAssembly.instantiate(fs.readFileSync(wasm));
-  const x = instance.exports;
-  const decode = (v) => {
-    switch (x.__kind(v)) {
-      case 0: return x.__nat(v);
-      case 1: return x.__bool(v) === 1;
-      case 3: return null;
+  // The same values from the Wasm GC modules, read back through their
+  // readers: JavaScript strings through the builtins, then owned strings.
+  for (const [suffix, prefix] of [[".wasm", "wasm"], [".owned.wasm", "owned"]]) {
+    const wasm = file.replace(/\.mjs$/, suffix);
+    if (!fs.existsSync(wasm)) continue;
+    const records = JSON.parse(fs.readFileSync(wasm + ".json", "utf8"));
+    const options = { builtins: ["js-string"], importedStringConstants: "'" };
+    const { instance } = await WebAssembly.instantiate(fs.readFileSync(wasm), {}, options);
+    const x = instance.exports;
+    const decode = (v) => {
+      switch (x.__kind(v)) {
+        case 0: return x.__nat(v);
+        case 1: return x.__bool(v) === 1;
+        case 3: return null;
+        case 4: return String.fromCodePoint(x.__char(v));
+        case 5: {
+          let s = "";
+          for (let i = 0, n = x.__string_length(v); i < n; i++) s += String.fromCharCode(x.__string_unit(v, i));
+          return s;
+        }
+        case 6: return x.__float(v);
+        case 7: return BigInt.asUintN(64, x.__word(v));
+        case 8: return "<function>";
+      }
+      const names = records[x.__datatype(v)];
+      const out = names ? {} : { tag: x.__tag(v) };
+      for (let i = 0; i < x.__size(v); i++) out[names ? names[i] : "f" + i] = decode(x.__field(v, i));
+      return out;
+    };
+    for (const [name, expected] of m.$$expected) {
+      let actual;
+      try { actual = decode(x[name]()); } catch (e) { console.log(`${file}\t${prefix}-trap\t${name}\t${String(e).split("\n")[0]}`); continue; }
+      const wanted = expected();
+      console.log(`${file}\t${equal(actual, wanted) ? prefix + "-ok" : prefix + "-mismatch"}\t${name}\t${equal(actual, wanted) ? "" : show(actual) + " vs " + show(wanted)}`);
     }
-    const names = records[x.__datatype(v)];
-    const out = names ? {} : { tag: x.__tag(v) };
-    for (let i = 0; i < x.__size(v); i++) out[names ? names[i] : "f" + i] = decode(x.__field(v, i));
-    return out;
-  };
-  for (const [name, expected] of m.$$expected) {
-    let actual;
-    try { actual = decode(x[name]()); } catch (e) { console.log(`${file}\twasm-trap\t${name}\t${String(e).split("\n")[0]}`); continue; }
-    const wanted = expected();
-    console.log(`${file}\t${equal(actual, wanted) ? "wasm-ok" : "wasm-mismatch"}\t${name}\t${equal(actual, wanted) ? "" : show(actual) + " vs " + show(wanted)}`);
   }
 }
 |}
@@ -187,24 +209,28 @@ let run_modules ?(timeout = 600.) ?wasm modules =
             file)
           modules
       in
+      let write name (output : Wasm_emit.output) =
+        let file = Filename.concat directory name in
+        Exec.write_file file output.bytes;
+        let quote text =
+          "\"" ^ String.concat "\\\"" (String.split_on_char '"' text) ^ "\""
+        in
+        Exec.write_file (file ^ ".json")
+          ("{"
+          ^ String.concat ","
+              (List.map
+                 (fun (id, names) ->
+                   quote (string_of_int id)
+                   ^ ":["
+                   ^ String.concat "," (Array.to_list (Array.map quote names))
+                   ^ "]")
+                 output.records)
+          ^ "}")
+      in
       (match wasm with
-      | Some (output : Wasm_emit.output) ->
-          let file = Filename.concat directory "m000.wasm" in
-          Exec.write_file file output.bytes;
-          let quote text =
-            "\"" ^ String.concat "\\\"" (String.split_on_char '"' text) ^ "\""
-          in
-          Exec.write_file (file ^ ".json")
-            ("{"
-            ^ String.concat ","
-                (List.map
-                   (fun (id, names) ->
-                     quote (string_of_int id)
-                     ^ ":["
-                     ^ String.concat "," (Array.to_list (Array.map quote names))
-                     ^ "]")
-                   output.records)
-            ^ "}")
+      | Some (js, owned) ->
+          write "m000.wasm" js;
+          write "m000.owned.wasm" owned
       | None -> ());
       let script = Filename.concat directory "driver.mjs" in
       Exec.write_file script driver;
@@ -253,7 +279,10 @@ let conformance it ~path ~case =
                 let wasm_lines, lines =
                   List.partition
                     (function
-                      | ("wasm-ok" | "wasm-mismatch" | "wasm-trap") :: _ -> true
+                      | ( "wasm-ok" | "wasm-mismatch" | "wasm-trap" | "owned-ok"
+                        | "owned-mismatch" | "owned-trap" )
+                        :: _ ->
+                          true
                       | _ -> false)
                     all
                 in
@@ -286,7 +315,9 @@ let conformance it ~path ~case =
                     in
                     (match
                        List.filter
-                         (function "wasm-mismatch" :: _ -> true | _ -> false)
+                         (function
+                           | ("wasm-mismatch" | "owned-mismatch") :: _ -> true
+                           | _ -> false)
                          wasm_lines
                      with
                     | [] -> ()
@@ -294,6 +325,10 @@ let conformance it ~path ~case =
                         fail
                           (String.concat "\n"
                              (List.map (String.concat " ") lines)));
+                    if
+                      count "owned-ok" <> count "wasm-ok"
+                      || count "owned-trap" <> count "wasm-trap"
+                    then fail "owned strings and JavaScript strings disagree";
                     Printf.bprintf report "wasm: %d values agree, %d trapped\n"
                       (count "wasm-ok") (count "wasm-trap"));
                 List.iter

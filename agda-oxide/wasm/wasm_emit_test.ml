@@ -34,17 +34,28 @@ const expected = JSON.parse(fs.readFileSync(expectedFile, "utf8"));
 const records = JSON.parse(fs.readFileSync(recordsFile, "utf8"));
 const equal = (a, b) => {
   if (typeof a !== typeof b) return false;
+  if (typeof a === "number") return Object.is(a, b);
   if (typeof a !== "object" || a === null) return a === b;
   const ka = Object.keys(a), kb = Object.keys(b);
   return ka.length === kb.length && ka.every((k, i) => k === kb[i] && equal(a[k], b[k]));
 };
-WebAssembly.instantiate(fs.readFileSync(wasm)).then(({ instance }) => {
+const options = { builtins: ["js-string"], importedStringConstants: "'" };
+WebAssembly.instantiate(fs.readFileSync(wasm), {}, options).then(({ instance }) => {
   const x = instance.exports;
   const decode = (v) => {
     switch (x.__kind(v)) {
       case 0: return x.__nat(v);
       case 1: return x.__bool(v) === 1;
       case 3: return null;
+      case 4: return String.fromCodePoint(x.__char(v));
+      case 5: {
+        let s = "";
+        for (let i = 0, n = x.__string_length(v); i < n; i++) s += String.fromCharCode(x.__string_unit(v, i));
+        return s;
+      }
+      case 6: return x.__float(v);
+      case 7: return BigInt.asUintN(64, x.__word(v));
+      case 8: return "<function>";
     }
     const names = records[x.__datatype(v)];
     const out = names ? {} : { tag: x.__tag(v) };
@@ -61,7 +72,7 @@ WebAssembly.instantiate(fs.readFileSync(wasm)).then(({ instance }) => {
 |}
 
 (* Lower, lift and emit a module, then run every closed value under Node. *)
-let run source =
+let run ?strings source =
   let checked =
     match Check.run ~path:"sample.agda" (Source.of_string source) with
     | Ok checked -> checked
@@ -101,7 +112,7 @@ let run source =
                 | Error message -> fail message)))
       constants
   in
-  match Wasm_emit.emit ~exports:constants program with
+  match Wasm_emit.emit ?strings ~exports:constants program with
   | Error message -> Error message
   | Ok output ->
       Ok
@@ -110,7 +121,17 @@ let run source =
              Exec.write_file (file "m.wasm") output.bytes;
              Exec.write_file (file "driver.js") driver;
              let json_string s =
-               "\"" ^ String.concat "\\\"" (String.split_on_char '"' s) ^ "\""
+               let b = Buffer.create (String.length s + 2) in
+               Buffer.add_char b '"';
+               String.iter
+                 (function
+                   | ('"' | '\\') as c ->
+                       Buffer.add_char b '\\';
+                       Buffer.add_char b c
+                   | c -> Buffer.add_char b c)
+                 s;
+               Buffer.add_char b '"';
+               Buffer.contents b
              in
              Exec.write_file (file "expected.json")
                ("["
@@ -154,11 +175,12 @@ let () =
      _==_; div-helper; mod-helper)\n\
      open import Agda.Builtin.Bool using (Bool; true; false)\n\
      open import Agda.Builtin.List using (List; []; _∷_)\n\
-     open import Agda.Builtin.Sigma using (Σ; _,_)\n"
+     open import Agda.Builtin.Sigma using (Σ; _,_)\n\
+     open import Agda.Builtin.Equality using (_≡_; refl)\n"
   in
   it
-    "should compute the evaluator's values for naturals, data, records and \
-     closures" (fun () ->
+    "should compute the evaluator's values for naturals, data, records, \
+     closures, erased splits and applied proofs" (fun () ->
       if not (Lazy.force node_available) then
         print_endline "node is not available; skipping the run"
       else
@@ -201,7 +223,28 @@ let () =
              total : Nat\n\
              total = foldr (λ x acc → x + acc) 0 sorted\n\
              shifted : List Nat\n\
-             shifted = map (_+_ total) (map (λ n → n * n) sorted)\n"
+             shifted = map (_+_ total) (map (λ n → n * n) sorted)\n\
+             data Dec (A : Set) : Set where\n\
+            \  yes : A → Dec A\n\
+            \  no : Dec A\n\
+             eqNat : (m n : Nat) → Dec (m ≡ n)\n\
+             eqNat zero zero = yes refl\n\
+             eqNat zero (suc n) = no\n\
+             eqNat (suc m) zero = no\n\
+             eqNat (suc m) (suc n) with eqNat m n\n\
+             ... | yes refl = yes refl\n\
+             ... | no = no\n\
+             cong-suc : {m n : Nat} → m ≡ n → suc m ≡ suc n\n\
+             cong-suc refl = refl\n\
+             mapDec : {A B : Set} → (A → B) → Dec A → Dec B\n\
+             mapDec f (yes x) = yes (f x)\n\
+             mapDec f no = no\n\
+             isYes : {A : Set} → Dec A → Bool\n\
+             isYes (yes _) = true\n\
+             isYes no = false\n\
+             decided : List Bool\n\
+             decided = isYes (mapDec cong-suc (eqNat 3 3)) ∷ isYes (eqNat 2 5) \
+             ∷ []\n"
         in
         match run source with
         | Error message -> fail message
@@ -216,17 +259,122 @@ let () =
                   "pair\tok";
                   "total\tok";
                   "shifted\tok";
+                  "decided\tok";
                 ]
               lines);
-  it "should refuse what this slice does not compile, naming it" (fun () ->
-      match
-        run
-          (header
-         ^ "open import Agda.Builtin.String using (String)\n\
-            greeting : String\n\
-            greeting = \"hi\"\n")
-      with
+  let text_cases =
+    [
+      "greeting";
+      "joined";
+      "same";
+      "different";
+      "chars";
+      "rebuilt";
+      "astral";
+      "first";
+      "empty";
+      "shown";
+      "quoted";
+      "escaped";
+      "classes";
+      "cases";
+      "codes";
+      "wrapped";
+      "matched";
+      "floats";
+      "tests";
+      "word";
+    ]
+  in
+  let text_source =
+    header
+    ^ "open import Agda.Builtin.String using (String; primStringAppend; \
+       primStringEquality; primStringToList; primStringFromList; \
+       primStringUncons; primShowNat; primShowChar; primShowString)\n\
+       open import Agda.Builtin.Char using (Char; primIsDigit; primIsAlpha; \
+       primIsSpace; primIsLower; primToUpper; primToLower; primCharToNat; \
+       primNatToChar)\n\
+       open import Agda.Builtin.Maybe using (Maybe)\n\
+       open import Agda.Builtin.Float using (Float; primFloatPlus; \
+       primFloatTimes; primNatToFloat; primFloatLess; primFloatSqrt)\n\
+       open import Agda.Builtin.Word using (Word64; primWord64FromNat; \
+       primWord64ToNat)\n\
+       greeting : String\n\
+       greeting = \"héllo, wörld\"\n\
+       joined : String\n\
+       joined = primStringAppend greeting \" and 𝔸gda\"\n\
+       same : Bool\n\
+       same = primStringEquality joined (primStringAppend \"héllo, wörld\" \" \
+       and 𝔸gda\")\n\
+       different : Bool\n\
+       different = primStringEquality greeting joined\n\
+       chars : List Char\n\
+       chars = primStringToList \"a𝔸b\"\n\
+       rebuilt : String\n\
+       rebuilt = primStringFromList ('x' ∷ '𝔹' ∷ 'y' ∷ [])\n\
+       astral : Nat\n\
+       astral = primCharToNat '𝔸'\n\
+       first : Maybe (Σ Char (λ _ → String))\n\
+       first = primStringUncons \"𝔸bc\"\n\
+       empty : Maybe (Σ Char (λ _ → String))\n\
+       empty = primStringUncons \"\"\n\
+       shown : String\n\
+       shown = primStringAppend (primShowNat 1234567890) (primShowNat 0)\n\
+       quoted : List String\n\
+       quoted = primShowChar 'a' ∷ primShowChar '\\n' ∷ primShowChar '\\'' ∷ []\n\
+       escaped : String\n\
+       escaped = primShowString \"tab\\there \\\"q\\\" \\SO\\&H \\1234\\&5 ok\"\n\
+       classes : List Bool\n\
+       classes = primIsDigit '7' ∷ primIsAlpha 'é' ∷ primIsSpace ' ' ∷ \
+       primIsLower 'A' ∷ primIsAlpha '1' ∷ []\n\
+       cases : List Char\n\
+       cases = primToUpper 'é' ∷ primToLower 'Ω' ∷ primToUpper '1' ∷ []\n\
+       codes : List Char\n\
+       codes = primNatToChar 65 ∷ primNatToChar 55296 ∷ primNatToChar 1114177 \
+       ∷ []\n\
+       wrapped : Nat\n\
+       wrapped = primCharToNat (primNatToChar 1114177)\n\
+       kind : String → Nat\n\
+       kind \"one\" = 1\n\
+       kind \"two\" = 2\n\
+       kind _ = 0\n\
+       letter : Char → Nat\n\
+       letter 'a' = 1\n\
+       letter _ = 0\n\
+       matched : List Nat\n\
+       matched = kind \"two\" ∷ kind \"three\" ∷ letter 'a' ∷ letter 'b' ∷ []\n\
+       floats : List Float\n\
+       floats = primFloatPlus 0.5 1.25 ∷ primFloatTimes 3.0 (primNatToFloat 7) \
+       ∷ primFloatSqrt 2.0 ∷ []\n\
+       tests : List Bool\n\
+       tests = primFloatLess 1.0 2.0 ∷ primFloatLess 2.0 1.0 ∷ []\n\
+       word : Nat\n\
+       word = primWord64ToNat (primWord64FromNat 12345678901234)\n"
+  in
+  it
+    "should compute strings, characters, floats and words with JavaScript \
+     strings" (fun () ->
+      if not (Lazy.force node_available) then
+        print_endline "node is not available; skipping the run"
+      else
+        match run text_source with
+        | Error message -> fail message
+        | Ok lines ->
+            assert_eq
+              ~expected:(List.map (fun name -> name ^ "\tok") text_cases)
+              lines);
+  it "should compute the same values with owned strings" (fun () ->
+      if not (Lazy.force node_available) then
+        print_endline "node is not available; skipping the run"
+      else
+        match run ~strings:Wasm_emit.Owned_strings text_source with
+        | Error message -> fail message
+        | Ok lines ->
+            assert_eq
+              ~expected:(List.map (fun name -> name ^ "\tok") text_cases)
+              lines);
+  it "should refuse what it does not compile, naming it" (fun () ->
+      match run (header ^ "huge : Nat\nhuge = 99999999999999999999\n") with
       | Error message ->
-          assert_eq ~expected:"a string, character, float or word literal"
-            message
-      | Ok _ -> fail "a string compiled")
+          assert_eq ~expected:"a natural literal beyond 2⁶³" message
+      | Ok _ -> fail "a natural beyond 2⁶³ compiled")

@@ -1,8 +1,22 @@
-type output = { bytes : string; records : (int * string array) list }
+type strings = Js_strings | Owned_strings
+
+type output = {
+  bytes : string;
+  records : (int * string array) list;
+  strings : strings;
+  uses_strings : bool;
+  glue : string;
+}
 
 exception Refuse of string
 
 let refuse message = raise_notrace (Refuse message)
+
+(* The datatype field of values that a primitive builds without knowing the
+   datatype: the pair of [primStringUncons] is read back as a record, and the
+   [Maybe] and [List] it returns as tagged constructors. *)
+let pair_datatype = -1
+let primitive_datatype = -2
 
 (* {1 Binary encoding} *)
 
@@ -30,7 +44,8 @@ let signed64 buffer (n : int64) =
   in
   go n
 
-let signed32 buffer n = signed64 buffer (Int64.of_int n)
+(* An [i32] immediate: [n] wraps to 32 bits, as [i32.const] reads it. *)
+let signed32 buffer n = signed64 buffer (Int64.of_int32 (Int32.of_int n))
 let byte buffer n = Buffer.add_char buffer (Char.chr n)
 
 let name buffer text =
@@ -46,28 +61,202 @@ let vector buffer items write =
   unsigned buffer (List.length items);
   List.iter (write buffer) items
 
-(* Value types and type indices. *)
-let anyref = 0x6e
-let i32 = 0x7f
-let i64 = 0x7e
-let fields_type = 0
-let data_type = 1
-let nat_type = 2
-let closure_type = 3
+(* {1 Types}
 
-(* Function types after the three data types: one per arity of anyref
-   parameters, then the readers' types. *)
-let arity_type arity = 4 + arity
+   Type 0 is [(array (mut i16))] in a group of its own, the exact type that
+   the [wasm:js-string] builtins name. The other data types share one
+   recursion group, so the two structs of one [i64] stay distinct types.
+   Function types follow, one group each, interned by signature. *)
+
+type valtype =
+  | Any
+  | Extern
+  | Ref_extern
+  | I32
+  | I64
+  | F64
+  | Ref of int
+  | Ref_null of int
+
+let units_type = 0
+let fields_type = 1
+let data_type = 2
+let nat_type = 3
+let closure_type = 4
+let float_type = 5
+let word_type = 6
+let table_type = 7
+let fixed_types = 8
+
+let valtype b = function
+  | Any -> byte b 0x6e
+  | Extern -> byte b 0x6f
+  | Ref_extern ->
+      byte b 0x64;
+      byte b 0x6f
+  | I32 -> byte b 0x7f
+  | I64 -> byte b 0x7e
+  | F64 -> byte b 0x7c
+  | Ref t ->
+      byte b 0x64;
+      signed32 b t
+  | Ref_null t ->
+      byte b 0x63;
+      signed32 b t
+
+let fixed_type_section b =
+  (* (array (mut i16)) *)
+  byte b 0x5e;
+  byte b 0x77;
+  byte b 0x01;
+  byte b 0x4e;
+  unsigned b (fixed_types - 1);
+  (* fields: (array (mut anyref)) *)
+  byte b 0x5e;
+  valtype b Any;
+  byte b 0x01;
+  (* data: datatype, tag, fields *)
+  byte b 0x5f;
+  unsigned b 3;
+  valtype b I32;
+  byte b 0x00;
+  valtype b I32;
+  byte b 0x00;
+  valtype b (Ref fields_type);
+  byte b 0x00;
+  (* nat *)
+  byte b 0x5f;
+  unsigned b 1;
+  valtype b I64;
+  byte b 0x00;
+  (* closure: table slot, captured values *)
+  byte b 0x5f;
+  unsigned b 2;
+  valtype b I32;
+  byte b 0x00;
+  valtype b (Ref fields_type);
+  byte b 0x00;
+  (* float *)
+  byte b 0x5f;
+  unsigned b 1;
+  valtype b F64;
+  byte b 0x00;
+  (* word *)
+  byte b 0x5f;
+  unsigned b 1;
+  valtype b I64;
+  byte b 0x00;
+  (* table: (array i32) *)
+  byte b 0x5e;
+  valtype b I32;
+  byte b 0x00
+
+(* {1 Modules under construction} *)
+
+type import = Import_function of int | Import_global of valtype
+
+type module_ = {
+  strings : strings;
+  signatures : (valtype list * valtype list, int) Hashtbl.t;
+  mutable signature_list : (valtype list * valtype list) list;
+  mutable imports : (string * string * import) list;
+  mutable imported_functions : int;
+  mutable imported_globals : int;
+  bodies : (int, int * string) Hashtbl.t;  (** Defined function by index. *)
+  mutable function_count : int;  (** Defined functions. *)
+  mutable globals : (valtype * string) list;  (** Mutable, with init. *)
+  mutable global_count : int;
+  mutable data : string list;
+  mutable data_count : int;
+  start : Buffer.t;
+  helpers : (string, int) Hashtbl.t;
+  named_globals : (string, int) Hashtbl.t;
+  mutable exports : (string * int * int) list;
+  mutable elements : int list;  (** Table slots' functions, reversed. *)
+  mutable element_count : int;
+  mutable apply : int;  (** The function that applies a closure. *)
+  names : (int, string) Hashtbl.t;
+      (** Function names for the name section, so traps show where. *)
+}
+
+let signature m params results =
+  match Hashtbl.find_opt m.signatures (params, results) with
+  | Some index -> index
+  | None ->
+      let index = fixed_types + Hashtbl.length m.signatures in
+      Hashtbl.replace m.signatures (params, results) index;
+      m.signature_list <- (params, results) :: m.signature_list;
+      index
+
+let import_function m ~module_name ~field params results =
+  if m.function_count > 0 then
+    invalid_arg "Wasm_emit: an import after a defined function";
+  let index = m.imported_functions in
+  m.imports <-
+    (module_name, field, Import_function (signature m params results))
+    :: m.imports;
+  m.imported_functions <- index + 1;
+  index
+
+let import_global m ~module_name ~field t =
+  if m.global_count > 0 then
+    invalid_arg "Wasm_emit: an import after a defined global";
+  let index = m.imported_globals in
+  m.imports <- (module_name, field, Import_global t) :: m.imports;
+  m.imported_globals <- index + 1;
+  index
+
+let reserve m params results =
+  let index = m.imported_functions + m.function_count in
+  m.function_count <- m.function_count + 1;
+  Hashtbl.replace m.bodies index (signature m params results, "");
+  index
+
+let define m index body =
+  let t, _ = Hashtbl.find m.bodies index in
+  Hashtbl.replace m.bodies index (t, body)
+
+(* A mutable global with its initializer expression, without the [end]. *)
+let global m t init =
+  let index = m.imported_globals + m.global_count in
+  m.global_count <- m.global_count + 1;
+  let b = Buffer.create 8 in
+  valtype b t;
+  byte b 0x01;
+  init b;
+  byte b 0x0b;
+  m.globals <- (t, Buffer.contents b) :: m.globals;
+  index
+
+let passive m bytes =
+  let index = m.data_count in
+  m.data_count <- index + 1;
+  m.data <- bytes :: m.data;
+  index
+
+let export m name kind index = m.exports <- (name, kind, index) :: m.exports
+
+(* A table slot for [call_indirect] through a closure. *)
+let add_slot m index =
+  let slot = m.element_count in
+  m.element_count <- slot + 1;
+  m.elements <- index :: m.elements;
+  slot
 
 (* {1 Instructions} *)
 
-let gc buffer op =
-  byte buffer 0xfb;
-  unsigned buffer op
+let gc b op =
+  byte b 0xfb;
+  unsigned b op
 
-let ref_null_any b =
+let any_heap = 0x6e - 0x80
+let i31_heap = 0x6c - 0x80
+
+let ref_null b heap =
   byte b 0xd0;
-  byte b anyref
+  signed32 b heap
+
+let ref_null_any b = ref_null b any_heap
 
 let i32_const b n =
   byte b 0x41;
@@ -76,6 +265,15 @@ let i32_const b n =
 let i64_const b n =
   byte b 0x42;
   signed64 b n
+
+let f64_const b x =
+  byte b 0x44;
+  let bits = Int64.bits_of_float x in
+  for i = 0 to 7 do
+    byte b
+      (Int64.to_int
+         (Int64.logand (Int64.shift_right_logical bits (8 * i)) 0xffL))
+  done
 
 let local_get b n =
   byte b 0x20;
@@ -105,72 +303,1678 @@ let cast b heap =
   gc b 0x16;
   signed32 b heap
 
-let cast_nat b = cast b nat_type
-let cast_data b = cast b data_type
-let i31_heap = 0x6c - 0x80 (* the abstract heap type i31, as a signed byte *)
+let test b heap =
+  gc b 0x14;
+  signed32 b heap
 
-let unbox_nat b =
-  cast_nat b;
-  gc b 0x02;
-  unsigned b nat_type;
-  unsigned b 0
-
-let box_nat b =
+let struct_new b t =
   gc b 0x00;
-  unsigned b nat_type
+  unsigned b t
 
-let bool_of_i32 b = gc b 0x1c
+let struct_get b t field =
+  gc b 0x02;
+  unsigned b t;
+  unsigned b field
 
-let i32_of_bool b =
-  cast b i31_heap;
-  gc b 0x1e
+let array_new_default b t =
+  gc b 0x07;
+  unsigned b t
+
+let array_new_fixed b t n =
+  gc b 0x08;
+  unsigned b t;
+  unsigned b n
+
+let array_get b t =
+  gc b 0x0b;
+  unsigned b t
+
+let array_get_u b t =
+  gc b 0x0d;
+  unsigned b t
+
+let array_set b t =
+  gc b 0x0e;
+  unsigned b t
+
+let array_len b = gc b 0x0f
+
+let array_copy b t =
+  gc b 0x11;
+  unsigned b t;
+  unsigned b t
+
+let any_of_extern b = gc b 0x1a
+let extern_of_any b = gc b 0x1b
+let ref_i31 b = gc b 0x1c
+let i31_get_u b = gc b 0x1e
+let block_type b = function None -> byte b 0x40 | Some t -> valtype b t
 
 let if_ b result =
   byte b 0x04;
-  match result with Some t -> byte b t | None -> byte b 0x40
+  block_type b result
+
+let block b =
+  byte b 0x02;
+  byte b 0x40
+
+let loop b =
+  byte b 0x03;
+  byte b 0x40
+
+let br b depth =
+  byte b 0x0c;
+  unsigned b depth
+
+let br_if b depth =
+  byte b 0x0d;
+  unsigned b depth
 
 let else_ b = byte b 0x05
 let end_ b = byte b 0x0b
 let unreachable b = byte b 0x00
 let return_ b = byte b 0x0f
 
-(* {1 Functions} *)
+(* Numeric instructions by name, for readability in the runtime below. *)
+let i32_eqz b = byte b 0x45
+let i32_eq b = byte b 0x46
+let i32_ne b = byte b 0x47
+let i32_lt_u b = byte b 0x49
+let i32_gt_s b = byte b 0x4a
+let i32_gt_u b = byte b 0x4b
+let i32_ge_s b = byte b 0x4e
+let i32_ge_u b = byte b 0x4f
+let i32_add b = byte b 0x6a
+let i32_sub b = byte b 0x6b
+let i32_mul b = byte b 0x6c
+let i32_and b = byte b 0x71
+let i32_or b = byte b 0x72
+let i32_shl b = byte b 0x74
+let i32_shr_s b = byte b 0x75
+let i32_shr_u b = byte b 0x76
+let i64_eqz b = byte b 0x50
+let i64_eq b = byte b 0x51
+let i64_ne b = byte b 0x52
+let i64_lt_s b = byte b 0x53
+let i64_lt_u b = byte b 0x54
+let i64_gt_u b = byte b 0x56
+let i64_add b = byte b 0x7c
+let i64_sub b = byte b 0x7d
+let i64_mul b = byte b 0x7e
+let i64_div_u b = byte b 0x80
+let i64_rem_u b = byte b 0x82
+let i32_wrap_i64 b = byte b 0xa7
+let i64_extend_i32_u b = byte b 0xad
 
-type function_ = {
+(* {1 Function bodies} *)
+
+type fn = {
   code : Buffer.t;
-  locals : (int, int) Hashtbl.t;  (** IR local to Wasm local. *)
+  ir : (int, int) Hashtbl.t;  (** IR local to Wasm local. *)
   mutable count : int;  (** Wasm locals so far, parameters included. *)
-  mutable i64s : int list;  (** Scratch i64 locals, by Wasm index. *)
-  mutable anyrefs : int list;  (** Extra anyref locals. *)
+  mutable extra : valtype list;  (** Locals after the parameters, reversed. *)
 }
 
-let local_index f index =
-  match Hashtbl.find_opt f.locals index with
+let new_fn parameters =
+  {
+    code = Buffer.create 64;
+    ir = Hashtbl.create 8;
+    count = List.length parameters;
+    extra = [];
+  }
+
+let local f t =
+  let n = f.count in
+  f.count <- n + 1;
+  f.extra <- t :: f.extra;
+  n
+
+let ir_local f index =
+  match Hashtbl.find_opt f.ir index with
   | Some n -> n
   | None ->
-      let n = f.count in
-      f.count <- n + 1;
-      f.anyrefs <- n :: f.anyrefs;
-      Hashtbl.replace f.locals index n;
+      let n = local f Any in
+      Hashtbl.replace f.ir index n;
       n
 
-let scratch f =
-  let n = f.count in
-  f.count <- n + 1;
-  f.i64s <- n :: f.i64s;
-  n
+(* The body as the code section stores it: grouped locals, code, [end]. *)
+let finish f =
+  let groups =
+    List.fold_left
+      (fun acc t ->
+        match acc with
+        | (count, t') :: rest when t' = t -> (count + 1, t) :: rest
+        | _ -> (1, t) :: acc)
+      [] (List.rev f.extra)
+    |> List.rev
+  in
+  let out = Buffer.create (Buffer.length f.code + 16) in
+  vector out groups (fun out (count, t) ->
+      unsigned out count;
+      valtype out t);
+  Buffer.add_buffer out f.code;
+  end_ out;
+  Buffer.contents out
 
-let scratch_any f =
-  let n = f.count in
-  f.count <- n + 1;
-  f.anyrefs <- n :: f.anyrefs;
-  n
+(* A runtime function, emitted once per module on first use. [body] may ask
+   for other helpers, including this one. *)
+let helper m key params results body =
+  match Hashtbl.find_opt m.helpers key with
+  | Some index -> index
+  | None ->
+      let index = reserve m params results in
+      Hashtbl.replace m.helpers key index;
+      Hashtbl.replace m.names index key;
+      let f = new_fn params in
+      body f f.code;
+      define m index (finish f);
+      index
+
+let named_global m key t init =
+  match Hashtbl.find_opt m.named_globals key with
+  | Some index -> index
+  | None ->
+      let index = global m t init in
+      Hashtbl.replace m.named_globals key index;
+      index
+
+(* {1 Boxing} *)
+
+let box_nat b = struct_new b nat_type
+
+let unbox_nat b =
+  cast b nat_type;
+  struct_get b nat_type 0
+
+let nat_const b n =
+  i64_const b n;
+  box_nat b
+
+let bool_of_i32 b = ref_i31 b
+
+let i32_of_bool b =
+  cast b i31_heap;
+  i31_get_u b
+
+let bool_const b value =
+  i32_const b (if value then 1 else 0);
+  bool_of_i32 b
+
+(* A character is an [i31ref] of its code point with bit 30 set, so a host
+   can tell it from a Boolean. *)
+let char_mark = 0x40000000
+
+let box_char b =
+  i32_const b char_mark;
+  i32_or b;
+  ref_i31 b
+
+let unbox_char b =
+  cast b i31_heap;
+  i31_get_u b;
+  i32_const b 0x1fffff;
+  i32_and b
+
+let box_float b = struct_new b float_type
+
+let unbox_float b =
+  cast b float_type;
+  struct_get b float_type 0
+
+let box_word b = struct_new b word_type
+
+let unbox_word b =
+  cast b word_type;
+  struct_get b word_type 0
+
+(* A constructor of [datatype] from the values on the stack. *)
+let construct_fields b ~datatype ~tag ~arity push =
+  i32_const b datatype;
+  i32_const b tag;
+  push ();
+  array_new_fixed b fields_type arity;
+  struct_new b data_type
+
+let data_field b index =
+  cast b data_type;
+  struct_get b data_type 2;
+  i32_const b index;
+  array_get b fields_type
+
+let data_tag b =
+  cast b data_type;
+  struct_get b data_type 1
+
+(* {1 Strings}
+
+   Under [Js_strings] a string is a JavaScript string reached through
+   [any.convert_extern] and handled by the [wasm:js-string] builtins; under
+   [Owned_strings] it is an [(array (mut i16))] of UTF-16 code units that no
+   code mutates after it is built. Both are UTF-16, so everything else below
+   is written once over five operations: length, code unit, concatenation,
+   slice and conversion from a fresh array of code units. *)
+
+let builtin m field =
+  match Hashtbl.find_opt m.helpers ("wasm:js-string " ^ field) with
+  | Some index -> index
+  | None -> invalid_arg ("Wasm_emit: builtin not imported: " ^ field)
+
+let js_builtins =
+  [
+    ("length", [ Extern ], [ I32 ]);
+    ("charCodeAt", [ Extern; I32 ], [ I32 ]);
+    ("concat", [ Extern; Extern ], [ Ref_extern ]);
+    ("substring", [ Extern; I32; I32 ], [ Ref_extern ]);
+    ("equals", [ Extern; Extern ], [ I32 ]);
+    ("fromCharCodeArray", [ Ref_null units_type; I32; I32 ], [ Ref_extern ]);
+  ]
+
+let import_builtins m =
+  List.iter
+    (fun (field, params, results) ->
+      let index =
+        import_function m ~module_name:"wasm:js-string" ~field params results
+      in
+      Hashtbl.replace m.helpers ("wasm:js-string " ^ field) index)
+    js_builtins
+
+let js m field = builtin m field
+
+let string_length m =
+  helper m "string length" [ Any ] [ I32 ] (fun _ b ->
+      local_get b 0;
+      match m.strings with
+      | Js_strings ->
+          extern_of_any b;
+          call b (js m "length")
+      | Owned_strings ->
+          cast b units_type;
+          array_len b)
+
+let string_unit m =
+  helper m "string unit" [ Any; I32 ] [ I32 ] (fun _ b ->
+      local_get b 0;
+      match m.strings with
+      | Js_strings ->
+          extern_of_any b;
+          local_get b 1;
+          call b (js m "charCodeAt")
+      | Owned_strings ->
+          cast b units_type;
+          local_get b 1;
+          array_get_u b units_type)
+
+(* A copy of [length] units of [source] from [offset] in a new array. *)
+let copy_units b ~source ~offset ~length ~into =
+  length ();
+  array_new_default b units_type;
+  local_tee b into;
+  i32_const b 0;
+  source ();
+  offset ();
+  length ();
+  array_copy b units_type
+
+let string_slice m =
+  helper m "string slice" [ Any; I32; I32 ] [ Any ] (fun f b ->
+      match m.strings with
+      | Js_strings ->
+          local_get b 0;
+          extern_of_any b;
+          local_get b 1;
+          local_get b 2;
+          call b (js m "substring");
+          any_of_extern b
+      | Owned_strings ->
+          let copy = local f (Ref_null units_type) in
+          local_get b 1;
+          i32_eqz b;
+          local_get b 2;
+          local_get b 0;
+          call b (string_length m);
+          i32_eq b;
+          i32_and b;
+          if_ b None;
+          local_get b 0;
+          return_ b;
+          end_ b;
+          copy_units b
+            ~source:(fun () ->
+              local_get b 0;
+              cast b units_type)
+            ~offset:(fun () -> local_get b 1)
+            ~length:(fun () ->
+              local_get b 2;
+              local_get b 1;
+              i32_sub b)
+            ~into:copy;
+          local_get b copy)
+
+(* A string of the first [n] units of a fresh array, which the caller no
+   longer changes. *)
+let string_of_units m =
+  helper m "string of units" [ Ref_null units_type; I32 ] [ Any ] (fun f b ->
+      match m.strings with
+      | Js_strings ->
+          local_get b 0;
+          i32_const b 0;
+          local_get b 1;
+          call b (js m "fromCharCodeArray");
+          any_of_extern b
+      | Owned_strings ->
+          let copy = local f (Ref_null units_type) in
+          local_get b 1;
+          local_get b 0;
+          array_len b;
+          i32_eq b;
+          if_ b None;
+          local_get b 0;
+          return_ b;
+          end_ b;
+          copy_units b
+            ~source:(fun () -> local_get b 0)
+            ~offset:(fun () -> i32_const b 0)
+            ~length:(fun () -> local_get b 1)
+            ~into:copy;
+          local_get b copy)
+
+let string_append m =
+  helper m "string append" [ Any; Any ] [ Any ] (fun f b ->
+      match m.strings with
+      | Js_strings ->
+          local_get b 0;
+          extern_of_any b;
+          local_get b 1;
+          extern_of_any b;
+          call b (js m "concat");
+          any_of_extern b
+      | Owned_strings ->
+          let left = local f I32 and right = local f I32 in
+          let result = local f (Ref_null units_type) in
+          let length = string_length m in
+          local_get b 0;
+          call b length;
+          local_tee b left;
+          i32_eqz b;
+          if_ b None;
+          local_get b 1;
+          return_ b;
+          end_ b;
+          local_get b 1;
+          call b length;
+          local_tee b right;
+          i32_eqz b;
+          if_ b None;
+          local_get b 0;
+          return_ b;
+          end_ b;
+          local_get b left;
+          local_get b right;
+          i32_add b;
+          array_new_default b units_type;
+          local_tee b result;
+          i32_const b 0;
+          local_get b 0;
+          cast b units_type;
+          i32_const b 0;
+          local_get b left;
+          array_copy b units_type;
+          local_get b result;
+          local_get b left;
+          local_get b 1;
+          cast b units_type;
+          i32_const b 0;
+          local_get b right;
+          array_copy b units_type;
+          local_get b result)
+
+let string_equal m =
+  helper m "string equal" [ Any; Any ] [ I32 ] (fun f b ->
+      match m.strings with
+      | Js_strings ->
+          local_get b 0;
+          extern_of_any b;
+          local_get b 1;
+          extern_of_any b;
+          call b (js m "equals")
+      | Owned_strings ->
+          let n = local f I32 and i = local f I32 in
+          let x = local f (Ref_null units_type)
+          and y = local f (Ref_null units_type) in
+          local_get b 0;
+          cast b units_type;
+          local_tee b x;
+          array_len b;
+          local_tee b n;
+          local_get b 1;
+          cast b units_type;
+          local_tee b y;
+          array_len b;
+          i32_ne b;
+          if_ b None;
+          i32_const b 0;
+          return_ b;
+          end_ b;
+          block b;
+          loop b;
+          local_get b i;
+          local_get b n;
+          i32_ge_u b;
+          br_if b 1;
+          local_get b x;
+          local_get b i;
+          array_get_u b units_type;
+          local_get b y;
+          local_get b i;
+          array_get_u b units_type;
+          i32_ne b;
+          if_ b None;
+          i32_const b 0;
+          return_ b;
+          end_ b;
+          local_get b i;
+          i32_const b 1;
+          i32_add b;
+          local_set b i;
+          br b 0;
+          end_ b;
+          end_ b;
+          i32_const b 1)
+
+(* The code point at [index] of a string and its width in units, which
+   [decode] leaves in the two locals. A high surrogate followed by a low one
+   is one code point. *)
+let decode m b ~string ~index ~length ~code ~width =
+  local_get b string;
+  local_get b index;
+  call b (string_unit m);
+  local_set b code;
+  i32_const b 1;
+  local_set b width;
+  local_get b code;
+  i32_const b 0xfc00;
+  i32_and b;
+  i32_const b 0xd800;
+  i32_eq b;
+  local_get b index;
+  i32_const b 1;
+  i32_add b;
+  local_get b length;
+  i32_lt_u b;
+  i32_and b;
+  if_ b None;
+  let low = width in
+  local_get b string;
+  local_get b index;
+  i32_const b 1;
+  i32_add b;
+  call b (string_unit m);
+  local_set b low;
+  local_get b low;
+  i32_const b 0xfc00;
+  i32_and b;
+  i32_const b 0xdc00;
+  i32_eq b;
+  if_ b None;
+  local_get b code;
+  i32_const b 0xd800;
+  i32_sub b;
+  i32_const b 10;
+  i32_shl b;
+  local_get b low;
+  i32_const b 0xdc00;
+  i32_sub b;
+  i32_add b;
+  i32_const b 0x10000;
+  i32_add b;
+  local_set b code;
+  i32_const b 2;
+  local_set b width;
+  else_ b;
+  i32_const b 1;
+  local_set b width;
+  end_ b;
+  end_ b
+
+(* {2 A growable buffer of code units}
+
+   [show] and its relatives write into one module-wide array. They call no
+   compiled code while they write, so the buffer is never shared. *)
+
+let buffer_global m =
+  named_global m "buffer" (Ref_null units_type) (fun b -> ref_null b units_type)
+
+let buffer_length m =
+  named_global m "buffer length" I32 (fun b -> i32_const b 0)
+
+let buffer_reset m =
+  helper m "buffer reset" [] [] (fun _ b ->
+      let buffer = buffer_global m and length = buffer_length m in
+      global_get b buffer;
+      byte b 0xd1 (* ref.is_null *);
+      if_ b None;
+      i32_const b 64;
+      array_new_default b units_type;
+      global_set b buffer;
+      end_ b;
+      i32_const b 0;
+      global_set b length)
+
+let buffer_push m =
+  helper m "buffer push" [ I32 ] [] (fun f b ->
+      let buffer = buffer_global m and length = buffer_length m in
+      let grown = local f (Ref_null units_type) in
+      global_get b length;
+      global_get b buffer;
+      array_len b;
+      i32_ge_u b;
+      if_ b None;
+      global_get b length;
+      i32_const b 2;
+      i32_mul b;
+      array_new_default b units_type;
+      local_tee b grown;
+      i32_const b 0;
+      global_get b buffer;
+      i32_const b 0;
+      global_get b length;
+      array_copy b units_type;
+      local_get b grown;
+      global_set b buffer;
+      end_ b;
+      global_get b buffer;
+      global_get b length;
+      local_get b 0;
+      array_set b units_type;
+      global_get b length;
+      i32_const b 1;
+      i32_add b;
+      global_set b length)
+
+let buffer_push_code m =
+  helper m "buffer push code" [ I32 ] [] (fun _ b ->
+      let push = buffer_push m in
+      local_get b 0;
+      i32_const b 0xffff;
+      i32_gt_u b;
+      if_ b None;
+      local_get b 0;
+      i32_const b 0x10000;
+      i32_sub b;
+      i32_const b 10;
+      i32_shr_u b;
+      i32_const b 0xd800;
+      i32_or b;
+      call b push;
+      local_get b 0;
+      i32_const b 0x3ff;
+      i32_and b;
+      i32_const b 0xdc00;
+      i32_or b;
+      call b push;
+      else_ b;
+      local_get b 0;
+      call b push;
+      end_ b)
+
+let buffer_take m =
+  helper m "buffer take" [] [ Any ] (fun f b ->
+      let buffer = buffer_global m and length = buffer_length m in
+      match m.strings with
+      | Js_strings ->
+          global_get b buffer;
+          i32_const b 0;
+          global_get b length;
+          call b (js m "fromCharCodeArray");
+          any_of_extern b
+      | Owned_strings ->
+          let copy = local f (Ref_null units_type) in
+          copy_units b
+            ~source:(fun () -> global_get b buffer)
+            ~offset:(fun () -> i32_const b 0)
+            ~length:(fun () -> global_get b length)
+            ~into:copy;
+          local_get b copy)
+
+(* The decimal digits of an unsigned [i64]. *)
+let buffer_push_decimal m =
+  helper m "buffer push decimal" [ I64 ] [] (fun f b ->
+      let buffer = buffer_global m and length = buffer_length m in
+      let start = local f I32 and i = local f I32 and j = local f I32 in
+      let t = local f I32 in
+      global_get b length;
+      local_set b start;
+      loop b;
+      local_get b 0;
+      i64_const b 10L;
+      i64_rem_u b;
+      i32_wrap_i64 b;
+      i32_const b 48;
+      i32_add b;
+      call b (buffer_push m);
+      local_get b 0;
+      i64_const b 10L;
+      i64_div_u b;
+      local_tee b 0;
+      i64_const b 0L;
+      i64_ne b;
+      br_if b 0;
+      end_ b;
+      (* Reverse the digits in place. *)
+      local_get b start;
+      local_set b i;
+      global_get b length;
+      i32_const b 1;
+      i32_sub b;
+      local_set b j;
+      block b;
+      loop b;
+      local_get b i;
+      local_get b j;
+      i32_ge_s b;
+      br_if b 1;
+      global_get b buffer;
+      local_get b i;
+      array_get_u b units_type;
+      local_set b t;
+      global_get b buffer;
+      local_get b i;
+      global_get b buffer;
+      local_get b j;
+      array_get_u b units_type;
+      array_set b units_type;
+      global_get b buffer;
+      local_get b j;
+      local_get b t;
+      array_set b units_type;
+      local_get b i;
+      i32_const b 1;
+      i32_add b;
+      local_set b i;
+      local_get b j;
+      i32_const b 1;
+      i32_sub b;
+      local_set b j;
+      br b 0;
+      end_ b;
+      end_ b)
+
+let push_ascii m b text =
+  String.iter
+    (fun c ->
+      i32_const b (Char.code c);
+      call b (buffer_push m))
+    text
+
+(* {2 Tables}
+
+   Unicode tables and the names of control characters are [(array i32)]
+   globals that the start function fills from passive data segments. *)
+
+let table m key values =
+  match Hashtbl.find_opt m.named_globals key with
+  | Some index -> index
+  | None ->
+      let index =
+        named_global m key (Ref_null table_type) (fun b ->
+            ref_null b table_type)
+      in
+      let bytes = Buffer.create (4 * Array.length values) in
+      Array.iter (fun v -> Buffer.add_int32_le bytes (Int32.of_int v)) values;
+      let segment = passive m (Buffer.contents bytes) in
+      i32_const m.start 0;
+      i32_const m.start (Array.length values);
+      gc m.start 0x09 (* array.new_data *);
+      unsigned m.start table_type;
+      unsigned m.start segment;
+      global_set m.start index;
+      index
+
+let ranges predicate =
+  let out = ref [] and start = ref (-1) in
+  for n = 0 to 0x10ffff do
+    if predicate n then (if !start < 0 then start := n)
+    else if !start >= 0 then (
+      out := (n - 1) :: !start :: !out;
+      start := -1)
+  done;
+  if !start >= 0 then out := 0x10ffff :: !start :: !out;
+  Array.of_list (List.rev !out)
+
+let pairs mapping =
+  let out = ref [] in
+  for n = 0 to 0x10ffff do
+    let m = mapping n in
+    if m <> n then out := m :: n :: !out
+  done;
+  Array.of_list (List.rev !out)
+
+let unicode_tables =
+  lazy
+    [
+      ("isLower", ranges Unicode.is_lower);
+      ("isAlpha", ranges Unicode.is_alpha);
+      ("isPrint", ranges Unicode.is_print);
+      ("isSpace", ranges Unicode.is_space);
+      ("toUpper", pairs Unicode.to_upper);
+      ("toLower", pairs Unicode.to_lower);
+    ]
+
+let unicode_table m key =
+  table m key (List.assoc key (Lazy.force unicode_tables))
+
+(* Whether a code point lies in one of the sorted ranges of a table. *)
+let in_ranges m key =
+  helper m ("in ranges " ^ key) [ I32 ] [ I32 ] (fun f b ->
+      let t = local f (Ref_null table_type) in
+      let lo = local f I32 and hi = local f I32 and mid = local f I32 in
+      global_get b (unicode_table m key);
+      local_tee b t;
+      array_len b;
+      i32_const b 1;
+      i32_shr_u b;
+      i32_const b 1;
+      i32_sub b;
+      local_set b hi;
+      let entry offset =
+        local_get b t;
+        local_get b mid;
+        i32_const b 1;
+        i32_shl b;
+        if offset > 0 then (
+          i32_const b offset;
+          i32_add b);
+        array_get b table_type
+      in
+      block b;
+      loop b;
+      local_get b lo;
+      local_get b hi;
+      i32_gt_s b;
+      br_if b 1;
+      local_get b lo;
+      local_get b hi;
+      i32_add b;
+      i32_const b 1;
+      i32_shr_s b;
+      local_set b mid;
+      local_get b 0;
+      entry 0;
+      i32_lt_u b;
+      if_ b None;
+      local_get b mid;
+      i32_const b 1;
+      i32_sub b;
+      local_set b hi;
+      br b 1;
+      end_ b;
+      local_get b 0;
+      entry 1;
+      i32_gt_u b;
+      if_ b None;
+      local_get b mid;
+      i32_const b 1;
+      i32_add b;
+      local_set b lo;
+      br b 1;
+      end_ b;
+      i32_const b 1;
+      return_ b;
+      end_ b;
+      end_ b;
+      i32_const b 0)
+
+(* A simple case mapping: the code point's pair in a sorted table, or the
+   code point itself. *)
+let mapped m key =
+  helper m ("mapped " ^ key) [ I32 ] [ I32 ] (fun f b ->
+      let t = local f (Ref_null table_type) in
+      let lo = local f I32 and hi = local f I32 and mid = local f I32 in
+      let key_at = local f I32 in
+      global_get b (unicode_table m key);
+      local_tee b t;
+      array_len b;
+      i32_const b 1;
+      i32_shr_u b;
+      i32_const b 1;
+      i32_sub b;
+      local_set b hi;
+      block b;
+      loop b;
+      local_get b lo;
+      local_get b hi;
+      i32_gt_s b;
+      br_if b 1;
+      local_get b lo;
+      local_get b hi;
+      i32_add b;
+      i32_const b 1;
+      i32_shr_s b;
+      local_set b mid;
+      local_get b t;
+      local_get b mid;
+      i32_const b 1;
+      i32_shl b;
+      array_get b table_type;
+      local_set b key_at;
+      local_get b 0;
+      local_get b key_at;
+      i32_lt_u b;
+      if_ b None;
+      local_get b mid;
+      i32_const b 1;
+      i32_sub b;
+      local_set b hi;
+      br b 1;
+      end_ b;
+      local_get b 0;
+      local_get b key_at;
+      i32_gt_u b;
+      if_ b None;
+      local_get b mid;
+      i32_const b 1;
+      i32_add b;
+      local_set b lo;
+      br b 1;
+      end_ b;
+      local_get b t;
+      local_get b mid;
+      i32_const b 1;
+      i32_shl b;
+      i32_const b 1;
+      i32_add b;
+      array_get b table_type;
+      return_ b;
+      end_ b;
+      end_ b;
+      local_get b 0)
+
+let char_property m b name =
+  (* The code point is on the stack; leave an i32 Boolean. *)
+  let in_range low count =
+    if low <> 0 then (
+      i32_const b low;
+      i32_sub b);
+    i32_const b count;
+    i32_lt_u b
+  in
+  match name with
+  | "isDigit" -> in_range 48 10
+  | "isAscii" -> in_range 0 128
+  | "isLatin1" -> in_range 0 256
+  | "isHexDigit" ->
+      call b
+        (helper m "is hex digit" [ I32 ] [ I32 ] (fun _ b ->
+             local_get b 0;
+             in_range 48 10;
+             local_get b 0;
+             i32_const b 32;
+             i32_or b;
+             in_range 97 6;
+             i32_or b))
+  | "isSpace" | "isLower" | "isAlpha" -> call b (in_ranges m name)
+  | _ -> call b (in_ranges m "isPrint")
+
+let control_names =
+  [|
+    "NUL";
+    "SOH";
+    "STX";
+    "ETX";
+    "EOT";
+    "ENQ";
+    "ACK";
+    "a";
+    "b";
+    "t";
+    "n";
+    "v";
+    "f";
+    "r";
+    "SO";
+    "SI";
+    "DLE";
+    "DC1";
+    "DC2";
+    "DC3";
+    "DC4";
+    "NAK";
+    "SYN";
+    "ETB";
+    "CAN";
+    "EM";
+    "SUB";
+    "ESC";
+    "FS";
+    "GS";
+    "RS";
+    "US";
+  |]
+
+(* 33 offsets into the names that follow them. *)
+let control_table =
+  lazy
+    (let offsets = Array.make 33 0 and text = Buffer.create 96 in
+     Array.iteri
+       (fun i name ->
+         offsets.(i) <- 33 + Buffer.length text;
+         Buffer.add_string text name)
+       control_names;
+     offsets.(32) <- 33 + Buffer.length text;
+     Array.append offsets
+       (Array.init (Buffer.length text) (fun i -> Char.code (Buffer.nth text i))))
+
+(* Push Haskell's escape of a code point and answer 1, or push nothing and
+   answer 0 when it shows as itself. *)
+let escape m =
+  helper m "escape" [ I32 ] [ I32 ] (fun f b ->
+      let push = buffer_push m in
+      let k = local f I32 and stop = local f I32 in
+      let when_code n text =
+        local_get b 0;
+        i32_const b n;
+        i32_eq b;
+        if_ b None;
+        push_ascii m b text;
+        i32_const b 1;
+        return_ b;
+        end_ b
+      in
+      when_code 34 "\\\"";
+      when_code 92 "\\\\";
+      when_code 127 "\\DEL";
+      local_get b 0;
+      i32_const b 32;
+      i32_lt_u b;
+      if_ b None;
+      i32_const b 92;
+      call b push;
+      let controls = table m "controls" (Lazy.force control_table) in
+      global_get b controls;
+      local_get b 0;
+      array_get b table_type;
+      local_set b k;
+      global_get b controls;
+      local_get b 0;
+      i32_const b 1;
+      i32_add b;
+      array_get b table_type;
+      local_set b stop;
+      block b;
+      loop b;
+      local_get b k;
+      local_get b stop;
+      i32_ge_u b;
+      br_if b 1;
+      global_get b controls;
+      local_get b k;
+      array_get b table_type;
+      call b push;
+      local_get b k;
+      i32_const b 1;
+      i32_add b;
+      local_set b k;
+      br b 0;
+      end_ b;
+      end_ b;
+      i32_const b 1;
+      return_ b;
+      end_ b;
+      local_get b 0;
+      i32_const b 127;
+      i32_gt_u b;
+      if_ b None;
+      local_get b 0;
+      char_property m b "isPrint";
+      i32_eqz b;
+      if_ b None;
+      i32_const b 92;
+      call b push;
+      local_get b 0;
+      i64_extend_i32_u b;
+      call b (buffer_push_decimal m);
+      i32_const b 1;
+      return_ b;
+      end_ b;
+      end_ b;
+      i32_const b 0)
+
+let show_char m =
+  helper m "show char" [ Any ] [ Any ] (fun f b ->
+      let code = local f I32 in
+      local_get b 0;
+      unbox_char b;
+      local_set b code;
+      call b (buffer_reset m);
+      push_ascii m b "'";
+      local_get b code;
+      call b (escape m);
+      i32_eqz b;
+      if_ b None;
+      local_get b code;
+      call b (buffer_push_code m);
+      end_ b;
+      push_ascii m b "'";
+      call b (buffer_take m))
+
+let show_string m =
+  helper m "show string" [ Any ] [ Any ] (fun f b ->
+      let n = local f I32 and i = local f I32 in
+      let code = local f I32 and width = local f I32 and next = local f I32 in
+      local_get b 0;
+      call b (string_length m);
+      local_set b n;
+      call b (buffer_reset m);
+      push_ascii m b "\"";
+      block b;
+      loop b;
+      local_get b i;
+      local_get b n;
+      i32_ge_u b;
+      br_if b 1;
+      decode m b ~string:0 ~index:i ~length:n ~code ~width;
+      local_get b i;
+      local_get b width;
+      i32_add b;
+      local_set b i;
+      local_get b code;
+      call b (escape m);
+      if_ b None;
+      (* "\SO" before "H" and a numeric escape before a digit need "\&". *)
+      local_get b i;
+      local_get b n;
+      i32_lt_u b;
+      if_ b None;
+      local_get b 0;
+      local_get b i;
+      call b (string_unit m);
+      local_set b next;
+      local_get b code;
+      i32_const b 14;
+      i32_eq b;
+      local_get b next;
+      i32_const b 72;
+      i32_eq b;
+      i32_and b;
+      local_get b code;
+      i32_const b 127;
+      i32_gt_u b;
+      local_get b next;
+      i32_const b 48;
+      i32_sub b;
+      i32_const b 10;
+      i32_lt_u b;
+      i32_and b;
+      i32_or b;
+      if_ b None;
+      push_ascii m b "\\&";
+      end_ b;
+      end_ b;
+      else_ b;
+      local_get b code;
+      call b (buffer_push_code m);
+      end_ b;
+      br b 0;
+      end_ b;
+      end_ b;
+      push_ascii m b "\"";
+      call b (buffer_take m))
+
+let show_nat m =
+  helper m "show nat" [ I64 ] [ Any ] (fun _ b ->
+      call b (buffer_reset m);
+      local_get b 0;
+      call b (buffer_push_decimal m);
+      call b (buffer_take m))
+
+let show_int m ~positive =
+  helper m
+    ("show int " ^ string_of_int positive)
+    [ Any ] [ Any ]
+    (fun f b ->
+      let n = local f I64 in
+      call b (buffer_reset m);
+      local_get b 0;
+      data_field b 0;
+      unbox_nat b;
+      local_set b n;
+      local_get b 0;
+      data_tag b;
+      i32_const b positive;
+      i32_ne b;
+      if_ b None;
+      push_ascii m b "-";
+      local_get b n;
+      i64_const b 1L;
+      i64_add b;
+      local_set b n;
+      end_ b;
+      local_get b n;
+      call b (buffer_push_decimal m);
+      call b (buffer_take m))
+
+let uncons m ~nothing ~just =
+  helper m (Printf.sprintf "uncons %d %d" nothing just) [ Any ] [ Any ]
+    (fun f b ->
+      let n = local f I32 and code = local f I32 and width = local f I32 in
+      let zero = local f I32 in
+      local_get b 0;
+      call b (string_length m);
+      local_tee b n;
+      i32_eqz b;
+      if_ b None;
+      construct_fields b ~datatype:primitive_datatype ~tag:nothing ~arity:0
+        ignore;
+      return_ b;
+      end_ b;
+      decode m b ~string:0 ~index:zero ~length:n ~code ~width;
+      construct_fields b ~datatype:primitive_datatype ~tag:just ~arity:1
+        (fun () ->
+          construct_fields b ~datatype:pair_datatype ~tag:0 ~arity:2 (fun () ->
+              local_get b code;
+              box_char b;
+              local_get b 0;
+              local_get b width;
+              local_get b n;
+              call b (string_slice m))))
+
+let to_list m ~nil ~cons =
+  helper m (Printf.sprintf "to list %d %d" nil cons) [ Any ] [ Any ] (fun f b ->
+      let i = local f I32 and code = local f I32 and high = local f I32 in
+      let list = local f Any in
+      local_get b 0;
+      call b (string_length m);
+      local_set b i;
+      construct_fields b ~datatype:primitive_datatype ~tag:nil ~arity:0 ignore;
+      local_set b list;
+      block b;
+      loop b;
+      local_get b i;
+      i32_eqz b;
+      br_if b 1;
+      local_get b i;
+      i32_const b 1;
+      i32_sub b;
+      local_set b i;
+      local_get b 0;
+      local_get b i;
+      call b (string_unit m);
+      local_set b code;
+      local_get b code;
+      i32_const b 0xfc00;
+      i32_and b;
+      i32_const b 0xdc00;
+      i32_eq b;
+      local_get b i;
+      i32_const b 0;
+      i32_gt_u b;
+      i32_and b;
+      if_ b None;
+      local_get b 0;
+      local_get b i;
+      i32_const b 1;
+      i32_sub b;
+      call b (string_unit m);
+      local_tee b high;
+      i32_const b 0xfc00;
+      i32_and b;
+      i32_const b 0xd800;
+      i32_eq b;
+      if_ b None;
+      local_get b high;
+      i32_const b 0xd800;
+      i32_sub b;
+      i32_const b 10;
+      i32_shl b;
+      local_get b code;
+      i32_const b 0xdc00;
+      i32_sub b;
+      i32_add b;
+      i32_const b 0x10000;
+      i32_add b;
+      local_set b code;
+      local_get b i;
+      i32_const b 1;
+      i32_sub b;
+      local_set b i;
+      end_ b;
+      end_ b;
+      construct_fields b ~datatype:primitive_datatype ~tag:cons ~arity:2
+        (fun () ->
+          local_get b code;
+          box_char b;
+          local_get b list);
+      local_set b list;
+      br b 0;
+      end_ b;
+      end_ b;
+      local_get b list)
+
+let from_list m ~cons =
+  helper m (Printf.sprintf "from list %d" cons) [ Any ] [ Any ] (fun f b ->
+      let n = local f I32 and code = local f I32 and list = local f Any in
+      let units = local f (Ref_null units_type) in
+      let walk each =
+        local_get b 0;
+        local_set b list;
+        block b;
+        loop b;
+        local_get b list;
+        data_tag b;
+        i32_const b cons;
+        i32_ne b;
+        br_if b 1;
+        local_get b list;
+        data_field b 0;
+        unbox_char b;
+        local_set b code;
+        each ();
+        local_get b list;
+        data_field b 1;
+        local_set b list;
+        br b 0;
+        end_ b;
+        end_ b
+      in
+      walk (fun () ->
+          local_get b n;
+          i32_const b 1;
+          local_get b code;
+          i32_const b 0xffff;
+          i32_gt_u b;
+          i32_add b;
+          i32_add b;
+          local_set b n);
+      local_get b n;
+      array_new_default b units_type;
+      local_set b units;
+      i32_const b 0;
+      local_set b n;
+      let set value =
+        local_get b units;
+        local_get b n;
+        value ();
+        array_set b units_type;
+        local_get b n;
+        i32_const b 1;
+        i32_add b;
+        local_set b n
+      in
+      walk (fun () ->
+          local_get b code;
+          i32_const b 0xffff;
+          i32_gt_u b;
+          if_ b None;
+          set (fun () ->
+              local_get b code;
+              i32_const b 0x10000;
+              i32_sub b;
+              i32_const b 10;
+              i32_shr_u b;
+              i32_const b 0xd800;
+              i32_or b);
+          set (fun () ->
+              local_get b code;
+              i32_const b 0x3ff;
+              i32_and b;
+              i32_const b 0xdc00;
+              i32_or b);
+          else_ b;
+          set (fun () -> local_get b code);
+          end_ b);
+      local_get b units;
+      local_get b n;
+      call b (string_of_units m))
+
+(* {1 Foreign bindings}
+
+   A postulate's [{-# COMPILE WASM name = binding #-}] is one of:
+
+   - [identity], an upcast of one argument;
+   - [pure] and [bind] of the host effect [JS A];
+   - [erased], a value no code inspects;
+   - [new-ref], [get-ref] and [set-ref], effects over a mutable cell of one
+     value, after one erased type argument, kept in Wasm;
+   - [action KINDS -> RESULT | CODE] or [call KINDS -> RESULT | CODE], a
+     JavaScript function [CODE] imported from the module [ffi], over the
+     arguments that are not [erased]. An [action] returns an effect that
+     calls it when it runs; a [call] calls it when the postulate is
+     saturated.
+
+   An effect [JS A] is a closure that runs when it is applied to one
+   ignored argument, as the JavaScript backend's thunks run when called.
+   Every argument arrives curried, types as [erased]. The kinds say how a
+   value crosses: [any] as it is (strings under [Js_strings], host
+   objects), [nat] as an [i64] (a [bigint]), [bool] as an [i32], [float] as
+   an [f64], [maybe] as [null] or the value, [callback] as a closure the
+   host runs through the exports [__apply] and [__run]. The result [unit]
+   returns nothing. *)
+
+type kind =
+  | K_erased
+  | K_any
+  | K_nat
+  | K_bool
+  | K_float
+  | K_maybe
+  | K_callback
+  | K_unit
+
+type binding =
+  | Identity
+  | Pure
+  | Bind
+  | Erased_binding
+  | Ref_new
+  | Ref_get
+  | Ref_set
+  | Host of {
+      action : bool;
+      params : kind list;
+      result : kind;
+      code : string;
+      import : int;
+    }
+
+let kind_of_word ~result word =
+  match word with
+  | "erased" when not result -> K_erased
+  | "any" -> K_any
+  | "nat" -> K_nat
+  | "bool" -> K_bool
+  | "float" -> K_float
+  | "maybe" -> K_maybe
+  | "callback" when not result -> K_callback
+  | "unit" when result -> K_unit
+  | _ -> refuse ("the COMPILE WASM kind " ^ word)
+
+let words text = String.split_on_char ' ' text |> List.filter (fun w -> w <> "")
+
+(* The binding's form, and for a host function its signature and code. *)
+let parse_binding code =
+  match String.trim code with
+  | "identity" -> `Identity
+  | "pure" -> `Pure
+  | "bind" -> `Bind
+  | "erased" -> `Erased
+  | "new-ref" -> `Ref_new
+  | "get-ref" -> `Ref_get
+  | "set-ref" -> `Ref_set
+  | text -> (
+      let refused () = refuse ("the COMPILE WASM binding " ^ text) in
+      let split_at separator text =
+        let n = String.length separator in
+        let rec find i =
+          if i + n > String.length text then refused ()
+          else if String.sub text i n = separator then
+            ( String.sub text 0 i,
+              String.sub text (i + n) (String.length text - i - n) )
+          else find (i + 1)
+        in
+        find 0
+      in
+      let signature, js = split_at " | " text in
+      let before, after = split_at "->" signature in
+      match (words before, words after) with
+      | (("action" | "call") as form) :: params, [ result ] ->
+          `Host
+            ( form = "action",
+              List.map (kind_of_word ~result:false) params,
+              kind_of_word ~result:true result,
+              String.trim js )
+      | _ -> refused ())
+
+let kind_type = function
+  | K_nat -> Some I64
+  | K_bool -> Some I32
+  | K_float -> Some F64
+  | K_unit | K_erased -> None
+  | K_any | K_maybe | K_callback -> Some Any
+
+let host_signature params result =
+  ( List.filter_map kind_type params,
+    match kind_type result with Some t -> [ t ] | None -> [] )
+
+let arity = function
+  | Identity -> 1
+  | Pure -> 2
+  | Bind -> 4
+  | Erased_binding -> 0
+  | Ref_new | Ref_get -> 2
+  | Ref_set -> 3
+  | Host { params; _ } -> List.length params
+
+(* A closure of a slot function over values that [push] leaves. *)
+let closure_of b ~slot ~count push =
+  i32_const b slot;
+  push ();
+  array_new_fixed b fields_type count;
+  struct_new b closure_type
+
+let captured b index =
+  local_get b 0;
+  cast b fields_type;
+  i32_const b index;
+  array_get b fields_type
+
+(* A function of a closure's captured values and its argument, with a table
+   slot, emitted once per key. *)
+let slot_function m key body =
+  let index = helper m key [ Any; Any ] [ Any ] (fun f b -> body f b) in
+  match Hashtbl.find_opt m.named_globals ("slot " ^ key) with
+  | Some slot -> slot
+  | None ->
+      let slot = add_slot m index in
+      Hashtbl.replace m.named_globals ("slot " ^ key) slot;
+      slot
+
+(* Call the host function with the arguments [arg] leaves, converted by
+   their kinds, and convert its result. *)
+let invoke f b ~params ~result ~import ~arg =
+  List.iteri
+    (fun i kind ->
+      match kind with
+      | K_erased | K_unit -> ()
+      | K_any | K_callback -> arg i
+      | K_nat ->
+          arg i;
+          unbox_nat b
+      | K_bool ->
+          arg i;
+          i32_of_bool b
+      | K_float ->
+          arg i;
+          unbox_float b
+      | K_maybe ->
+          (* [just] is constructor 0 of the builtin [Maybe]. *)
+          let value = local f Any in
+          arg i;
+          local_tee b value;
+          data_tag b;
+          i32_eqz b;
+          if_ b (Some Any);
+          local_get b value;
+          data_field b 0;
+          else_ b;
+          ref_null_any b;
+          end_ b)
+    params;
+  call b import;
+  match result with
+  | K_any | K_callback | K_erased -> ()
+  | K_unit -> ref_null_any b
+  | K_nat -> box_nat b
+  | K_bool -> bool_of_i32 b
+  | K_float -> box_float b
+  | K_maybe ->
+      let value = local f Any in
+      local_tee b value;
+      byte b 0xd1 (* ref.is_null *);
+      if_ b (Some Any);
+      construct_fields b ~datatype:primitive_datatype ~tag:1 ~arity:0 ignore;
+      else_ b;
+      construct_fields b ~datatype:primitive_datatype ~tag:0 ~arity:1 (fun () ->
+          local_get b value);
+      end_ b
+
+(* The value of a saturated binding over the arguments [arg] leaves. *)
+let saturated m f b ~key binding ~arg =
+  match binding with
+  | Identity -> arg 0
+  | Erased_binding -> ref_null_any b
+  | Pure ->
+      let slot = slot_function m "run pure" (fun _ b -> captured b 0) in
+      closure_of b ~slot ~count:1 (fun () -> arg 1)
+  | Bind ->
+      let slot =
+        slot_function m "run bind" (fun _ b ->
+            captured b 1;
+            captured b 0;
+            ref_null_any b;
+            call b m.apply;
+            call b m.apply;
+            ref_null_any b;
+            call b m.apply)
+      in
+      closure_of b ~slot ~count:2 (fun () ->
+          arg 2;
+          arg 3)
+  | Ref_new ->
+      (* A cell is a one-element field array. *)
+      let slot =
+        slot_function m "run new-ref" (fun _ b ->
+            captured b 0;
+            array_new_fixed b fields_type 1)
+      in
+      closure_of b ~slot ~count:1 (fun () -> arg 1)
+  | Ref_get ->
+      let slot =
+        slot_function m "run get-ref" (fun _ b ->
+            captured b 0;
+            cast b fields_type;
+            i32_const b 0;
+            array_get b fields_type)
+      in
+      closure_of b ~slot ~count:1 (fun () -> arg 1)
+  | Ref_set ->
+      let slot =
+        slot_function m "run set-ref" (fun _ b ->
+            captured b 0;
+            cast b fields_type;
+            i32_const b 0;
+            captured b 1;
+            array_set b fields_type;
+            ref_null_any b)
+      in
+      closure_of b ~slot ~count:2 (fun () ->
+          arg 1;
+          arg 2)
+  | Host { action = false; params; result; import; _ } ->
+      invoke f b ~params ~result ~import ~arg
+  | Host { action = true; params; result; import; _ } ->
+      let count = List.length params in
+      let slot =
+        slot_function m ("run " ^ key) (fun f b ->
+            invoke f b ~params ~result ~import ~arg:(captured b))
+      in
+      closure_of b ~slot ~count (fun () ->
+          for i = 0 to count - 1 do
+            arg i
+          done)
+
+(* A binding's value: curried closures that collect its arguments, or the
+   saturated value when it takes none. *)
+let foreign_value m f b ~key binding =
+  let n = arity binding in
+  let rec partial k =
+    slot_function m (Printf.sprintf "partial %d %s" k key) (fun f b ->
+        let arg i = if i < k then captured b i else local_get b 1 in
+        if k + 1 < n then
+          closure_of b
+            ~slot:(partial (k + 1))
+            ~count:(k + 1)
+            (fun () ->
+              for i = 0 to k do
+                arg i
+              done)
+        else saturated m f b ~key binding ~arg)
+  in
+  if n = 0 then saturated m f b ~key binding ~arg:(fun _ -> ())
+  else closure_of b ~slot:(partial 0) ~count:0 ignore
+
+(* Instantiate with the [wasm:js-string] builtins, or, on an engine without
+   them, with the same functions and string constants as ordinary imports,
+   which the builtins proposal defines as their polyfill. *)
+let instantiate =
+  {|const $strings = (exports) => ({
+  length: (s) => s.length,
+  charCodeAt: (s, i) => s.charCodeAt(i),
+  concat: (a, b) => a + b,
+  substring: (s, start, end) => s.substring(start, end),
+  equals: (a, b) => a === b,
+  fromCharCodeArray: (array, start, end) => {
+    let s = "";
+    for (let i = start; i < end; i++) s += String.fromCharCode(exports().__unit_at(array, i));
+    return s;
+  },
+});
+export async function instantiate(bytes) {
+  let instance;
+  const exports = () => instance.exports;
+  const base = imports(exports);
+  try {
+    ({ instance } = await WebAssembly.instantiate(bytes, base, { builtins: ["js-string"], importedStringConstants: "'" }));
+  } catch (error) {
+    if (!(error instanceof WebAssembly.LinkError)) throw error;
+    const module = await WebAssembly.compile(bytes);
+    const constants = {};
+    for (const { module: from, name } of WebAssembly.Module.imports(module)) if (from === "'") constants[name] = name;
+    instance = await WebAssembly.instantiate(module, { ...base, "wasm:js-string": $strings(exports), "'": constants });
+  }
+  return instance.exports;
+}
+|}
+
+(* The host side of the bindings: an ES module function from the instance's
+   exports to the import object. A callback becomes a JavaScript function
+   that runs the effect the closure returns. *)
+let glue bindings =
+  let b = Buffer.create 1024 in
+  Buffer.add_string b
+    "export function imports(exports) {\n\
+    \  const $callback = (f) => (x) => { const e = exports(); \
+     e.__run(e.__apply(f, x)); };\n\
+    \  return { ffi: {\n";
+  List.iter
+    (fun (import_field, params, code) ->
+      let retained = List.filter (fun k -> k <> K_erased) params in
+      let names = List.mapi (fun i _ -> "a" ^ string_of_int i) retained in
+      let passed =
+        List.map2
+          (fun name kind ->
+            if kind = K_callback then "$callback(" ^ name ^ ")" else name)
+          names retained
+      in
+      Printf.bprintf b "    %S: ((f) => (%s) => f(%s))(%s),\n" import_field
+        (String.concat ", " names)
+        (String.concat ", " passed)
+        code)
+    bindings;
+  Buffer.add_string b "  } };\n}\n";
+  Buffer.add_string b instantiate;
+  Buffer.contents b
+
+(* {1 Expressions} *)
 
 type context = {
+  m : module_;
   indices : (int, int) Hashtbl.t;  (** Definition id to function index. *)
   constants : (int, int) Hashtbl.t;  (** Constant id to its cache global. *)
-  records : (int, string array) Hashtbl.t;
   slots : (int, int) Hashtbl.t;  (** Closure target to its table slot. *)
+  literals : (string, int) Hashtbl.t;  (** Text literal to its global. *)
+  records : (int, string array) Hashtbl.t;
+  foreign : (string, string * binding) Hashtbl.t;
+      (** A binding's code to its key and form. *)
   mutable apply : int;  (** The function that applies a closure. *)
 }
 
@@ -181,159 +1985,176 @@ let function_index ctx id =
 
 (* A natural from two unboxed operands, trapping when it leaves i64. *)
 let checked_add f b =
-  let left = scratch f and sum = scratch f in
+  let left = local f I64 and sum = local f I64 in
   local_set b sum;
   local_tee b left;
   local_get b sum;
-  byte b 0x7c (* i64.add *);
+  i64_add b;
   local_tee b sum;
   local_get b left;
-  byte b 0x54 (* i64.lt_u *);
+  i64_lt_u b;
   if_ b None;
   unreachable b;
   end_ b;
   local_get b sum;
   i64_const b 0L;
-  byte b 0x53 (* i64.lt_s *);
+  i64_lt_s b;
   if_ b None;
   unreachable b;
   end_ b;
   local_get b sum
 
-let rec expr ctx f b (e : Erase.expr) =
+let natural_literal digits =
+  match Int64.of_string_opt digits with
+  | Some n when n >= 0L -> n
+  | _ -> refuse "a natural literal beyond 2⁶³"
+
+let word_literal digits =
+  match Int64.of_string_opt ("0u" ^ digits) with
+  | Some n -> n
+  | None -> refuse "a word literal beyond 2⁶⁴"
+
+let text_literal ctx b text =
+  match Hashtbl.find_opt ctx.literals text with
+  | None -> refuse "a text literal outside the program"
+  | Some global -> (
+      global_get b global;
+      match ctx.m.strings with
+      | Js_strings -> any_of_extern b
+      | Owned_strings -> ())
+
+let literal ctx b (value : Erase.literal) =
+  match value with
+  | Erase.Natural digits -> nat_const b (natural_literal digits)
+  | Erase.Boolean value -> bool_const b value
+  | Erase.Character scalar ->
+      i32_const b scalar;
+      box_char b
+  | Erase.Text text -> text_literal ctx b text
+  | Erase.Float x ->
+      f64_const b x;
+      box_float b
+  | Erase.Word digits ->
+      i64_const b (word_literal digits);
+      box_word b
+
+let rec expr ctx f (e : Erase.expr) =
+  let b = f.code in
   match e with
-  | Erase.Local index -> local_get b (local_index f index)
+  | Erase.Local index -> local_get b (ir_local f index)
   | Erase.Erased -> ref_null_any b
-  | Erase.Literal (Erase.Natural digits) -> (
-      match Int64.of_string_opt digits with
-      | Some n when n >= 0L ->
-          i64_const b n;
-          box_nat b
-      | _ -> refuse "a natural literal beyond 2⁶³")
-  | Erase.Literal (Erase.Boolean value) ->
-      i32_const b (if value then 1 else 0);
-      bool_of_i32 b
-  | Erase.Literal _ -> refuse "a string, character, float or word literal"
+  | Erase.Literal value -> literal ctx b value
   | Erase.Constant id | Erase.Call (id, []) -> call b (function_index ctx id)
   | Erase.Call (id, args) ->
-      List.iter (expr ctx f b) args;
+      List.iter (expr ctx f) args;
       call b (function_index ctx id)
-  | Erase.Construct (Erase.Natural_zero, _) ->
-      i64_const b 0L;
-      box_nat b
+  | Erase.Construct (Erase.Natural_zero, _) -> nat_const b 0L
   | Erase.Construct (Erase.Natural_suc, [ x ]) ->
-      expr ctx f b x;
+      expr ctx f x;
       unbox_nat b;
       i64_const b 1L;
       checked_add f b;
       box_nat b
-  | Erase.Construct (Erase.Boolean_constructor value, _) ->
-      i32_const b (if value then 1 else 0);
-      bool_of_i32 b
+  | Erase.Construct (Erase.Boolean_constructor value, _) -> bool_const b value
   | Erase.Construct (Erase.Tagged { datatype; tag; _ }, args) ->
-      construct ctx f b ~datatype ~tag args
+      construct_fields b ~datatype ~tag ~arity:(List.length args) (fun () ->
+          List.iter (expr ctx f) args)
   | Erase.Construct (Erase.Record { datatype; names }, args) ->
       Hashtbl.replace ctx.records datatype names;
-      construct ctx f b ~datatype ~tag:0 args
+      construct_fields b ~datatype ~tag:0 ~arity:(List.length args) (fun () ->
+          List.iter (expr ctx f) args)
   | Erase.Construct (Erase.Natural_suc, _) -> refuse "a successor arity"
   | Erase.Field (record, index, _) ->
-      expr ctx f b record;
-      cast_data b;
-      gc b 0x02;
-      unsigned b data_type;
-      unsigned b 2;
-      i32_const b index;
-      gc b 0x0b;
-      unsigned b fields_type
+      expr ctx f record;
+      data_field b index
   | Erase.If (condition, yes, no, _) ->
-      expr ctx f b condition;
+      expr ctx f condition;
       i32_of_bool b;
-      if_ b (Some anyref);
-      expr ctx f b yes;
+      if_ b (Some Any);
+      expr ctx f yes;
       else_ b;
-      expr ctx f b no;
+      expr ctx f no;
       end_ b
-  | Erase.Primitive (op, args) -> primitive ctx f b op args
+  | Erase.Primitive (op, args) -> primitive ctx f op args
   | Erase.Closure (id, captured) ->
       (* A closure is its table slot and the values it captured. *)
       (match Hashtbl.find_opt ctx.slots id with
       | Some slot -> i32_const b slot
       | None -> refuse "a closure outside the program");
-      List.iter (expr ctx f b) captured;
-      gc b 0x08;
-      unsigned b fields_type;
-      unsigned b (List.length captured);
-      gc b 0x00;
-      unsigned b closure_type
+      List.iter (expr ctx f) captured;
+      array_new_fixed b fields_type (List.length captured);
+      struct_new b closure_type
   | Erase.Apply (fn, args) ->
-      expr ctx f b fn;
+      expr ctx f fn;
       List.iter
         (fun argument ->
-          expr ctx f b argument;
+          expr ctx f argument;
           call b ctx.apply)
         args
   | Erase.Lambda _ -> refuse "an unlifted lambda"
-  | Erase.Foreign _ -> refuse "a foreign binding"
+  | Erase.Foreign code -> (
+      match Hashtbl.find_opt ctx.foreign code with
+      | Some (key, binding) -> foreign_value ctx.m f b ~key binding
+      | None -> refuse "a foreign binding outside the program")
   | Erase.Lazy_record _ -> refuse "a coinductive record"
 
-and construct ctx f b ~datatype ~tag args =
-  i32_const b datatype;
-  i32_const b tag;
-  List.iter (expr ctx f b) args;
-  gc b 0x08;
-  unsigned b fields_type;
-  unsigned b (List.length args);
-  gc b 0x00;
-  unsigned b data_type
-
-and primitive ctx f b op args =
-  let operands () =
+and primitive ctx f op args =
+  let b = f.code and m = ctx.m in
+  let each unbox =
     List.iter
       (fun a ->
-        expr ctx f b a;
-        unbox_nat b)
+        expr ctx f a;
+        unbox b)
       args
+  in
+  let naturals () = each unbox_nat in
+  let floats () = each unbox_float in
+  let strings () = each ignore in
+  let one () =
+    match args with [ a ] -> expr ctx f a | _ -> refuse "a primitive arity"
   in
   match (op : Erase.primitive) with
   | Erase.Nat_add ->
-      operands ();
+      naturals ();
       checked_add f b;
       box_nat b
   | Erase.Nat_sub ->
-      let left = scratch f and right = scratch f in
-      operands ();
+      let left = local f I64 and right = local f I64 in
+      naturals ();
       local_set b right;
       local_tee b left;
       local_get b right;
-      byte b 0x7d (* i64.sub *);
+      i64_sub b;
       i64_const b 0L;
       local_get b left;
       local_get b right;
-      byte b 0x56 (* i64.gt_u *);
+      i64_gt_u b;
       byte b 0x1b (* select *);
       box_nat b
   | Erase.Nat_mul ->
-      let left = scratch f and right = scratch f and product = scratch f in
-      operands ();
+      let left = local f I64
+      and right = local f I64
+      and product = local f I64 in
+      naturals ();
       local_set b right;
       local_tee b left;
       local_get b right;
-      byte b 0x7e (* i64.mul *);
+      i64_mul b;
       local_set b product;
       (* Overflow when the product is negative or does not divide back. *)
       local_get b left;
-      byte b 0x50 (* i64.eqz *);
+      i64_eqz b;
       if_ b None;
       else_ b;
       local_get b product;
       local_get b left;
-      byte b 0x80 (* i64.div_u *);
+      i64_div_u b;
       local_get b right;
-      byte b 0x52 (* i64.ne *);
+      i64_ne b;
       local_get b product;
       i64_const b 0L;
-      byte b 0x53 (* i64.lt_s *);
-      byte b 0x72 (* i32.or *);
+      i64_lt_s b;
+      i32_or b;
       if_ b None;
       unreachable b;
       end_ b;
@@ -341,41 +2162,42 @@ and primitive ctx f b op args =
       local_get b product;
       box_nat b
   | Erase.Nat_equal ->
-      operands ();
-      byte b 0x51 (* i64.eq *);
+      naturals ();
+      i64_eq b;
       bool_of_i32 b
   | Erase.Nat_less ->
-      operands ();
-      byte b 0x54 (* i64.lt_u *);
+      naturals ();
+      i64_lt_u b;
       bool_of_i32 b
   | Erase.Nat_div_helper | Erase.Nat_mod_helper ->
       (* n > j ? k + 1 + (n - j - 1) / (m + 1) : k for the quotient, and
          n > j ? (n - j - 1) mod (m + 1) : k + n for the remainder. *)
-      let k = scratch f and m = scratch f and n = scratch f and j = scratch f in
-      operands ();
+      let k = local f I64 and m' = local f I64 and n = local f I64 in
+      let j = local f I64 in
+      naturals ();
       local_set b j;
       local_set b n;
-      local_set b m;
+      local_set b m';
       local_set b k;
       local_get b n;
       local_get b j;
-      byte b 0x56 (* i64.gt_u *);
-      if_ b (Some i64);
+      i64_gt_u b;
+      if_ b (Some I64);
       local_get b n;
       local_get b j;
-      byte b 0x7d;
+      i64_sub b;
       i64_const b 1L;
-      byte b 0x7d;
-      local_get b m;
+      i64_sub b;
+      local_get b m';
       i64_const b 1L;
       checked_add f b;
       if op = Erase.Nat_div_helper then (
-        byte b 0x80 (* i64.div_u *);
+        i64_div_u b;
         local_get b k;
         checked_add f b;
         i64_const b 1L;
         checked_add f b)
-      else byte b 0x82 (* i64.rem_u *);
+      else i64_rem_u b;
       else_ b;
       local_get b k;
       if op = Erase.Nat_mod_helper then (
@@ -383,26 +2205,195 @@ and primitive ctx f b op args =
         checked_add f b);
       end_ b;
       box_nat b
-  | _ -> refuse "a string, character, float or word primitive"
+  | Erase.Char_to_nat ->
+      one ();
+      unbox_char b;
+      i64_extend_i32_u b;
+      box_nat b
+  | Erase.Nat_to_char ->
+      (* Code points beyond U+10FFFF wrap and surrogates become U+FFFD. *)
+      let code = local f I32 in
+      one ();
+      unbox_nat b;
+      i64_const b 1114112L;
+      i64_rem_u b;
+      i32_wrap_i64 b;
+      local_set b code;
+      local_get b code;
+      i32_const b 0xfffff800;
+      i32_and b;
+      i32_const b 0xd800;
+      i32_eq b;
+      if_ b (Some I32);
+      i32_const b 0xfffd;
+      else_ b;
+      local_get b code;
+      end_ b;
+      box_char b
+  | Erase.Char_equal ->
+      each unbox_char;
+      i32_eq b;
+      bool_of_i32 b
+  | Erase.Char_property name ->
+      one ();
+      unbox_char b;
+      char_property m b name;
+      bool_of_i32 b
+  | Erase.Char_upper | Erase.Char_lower ->
+      one ();
+      unbox_char b;
+      call b (mapped m (if op = Erase.Char_upper then "toUpper" else "toLower"));
+      box_char b
+  | Erase.Show_char ->
+      one ();
+      call b (show_char m)
+  | Erase.Show_string ->
+      one ();
+      call b (show_string m)
+  | Erase.Show_nat ->
+      one ();
+      unbox_nat b;
+      call b (show_nat m)
+  | Erase.Show_int { positive } ->
+      one ();
+      call b (show_int m ~positive)
+  | Erase.String_to_list { nil; cons } ->
+      one ();
+      call b (to_list m ~nil ~cons)
+  | Erase.String_from_list { cons; _ } ->
+      one ();
+      call b (from_list m ~cons)
+  | Erase.String_uncons { nothing; just; pair } ->
+      Hashtbl.replace ctx.records pair_datatype pair;
+      one ();
+      call b (uncons m ~nothing ~just)
+  | Erase.String_append ->
+      strings ();
+      call b (string_append m)
+  | Erase.String_equal ->
+      strings ();
+      call b (string_equal m);
+      bool_of_i32 b
+  | Erase.Float_equal | Erase.Float_less | Erase.Float_le ->
+      floats ();
+      byte b
+        (match op with
+        | Erase.Float_equal -> 0x61
+        | Erase.Float_less -> 0x63
+        | _ -> 0x65);
+      bool_of_i32 b
+  | Erase.Float_infinite ->
+      one ();
+      unbox_float b;
+      byte b 0x99 (* f64.abs *);
+      f64_const b Float.infinity;
+      byte b 0x61;
+      bool_of_i32 b
+  | Erase.Float_nan ->
+      let x = local f F64 in
+      one ();
+      unbox_float b;
+      local_tee b x;
+      local_get b x;
+      byte b 0x62 (* f64.ne *);
+      bool_of_i32 b
+  | Erase.Float_negative_zero ->
+      let x = local f F64 in
+      one ();
+      unbox_float b;
+      local_tee b x;
+      f64_const b 0.;
+      byte b 0x61;
+      local_get b x;
+      byte b 0xbd (* i64.reinterpret_f64 *);
+      i64_const b 0L;
+      i64_lt_s b;
+      i32_and b;
+      bool_of_i32 b
+  | Erase.Float_safe_integer ->
+      (* Number.isSafeInteger: integral and at most 2⁵³ - 1 in magnitude. *)
+      let x = local f F64 in
+      one ();
+      unbox_float b;
+      local_tee b x;
+      local_get b x;
+      byte b 0x9d (* f64.trunc *);
+      byte b 0x61;
+      local_get b x;
+      byte b 0x99;
+      f64_const b 9007199254740991.;
+      byte b 0x65 (* f64.le *);
+      i32_and b;
+      bool_of_i32 b
+  | Erase.Float_add | Erase.Float_sub | Erase.Float_mul | Erase.Float_div ->
+      floats ();
+      byte b
+        (match op with
+        | Erase.Float_add -> 0xa0
+        | Erase.Float_sub -> 0xa1
+        | Erase.Float_mul -> 0xa2
+        | _ -> 0xa3);
+      box_float b
+  | Erase.Float_negate | Erase.Float_sqrt ->
+      one ();
+      unbox_float b;
+      byte b (if op = Erase.Float_negate then 0x9a else 0x9f);
+      box_float b
+  | Erase.Float_from_nat ->
+      one ();
+      unbox_nat b;
+      byte b 0xba (* f64.convert_i64_u *);
+      box_float b
+  | Erase.Word_to_nat ->
+      (* A word of 2⁶³ or more leaves the naturals' i64 range. *)
+      let w = local f I64 in
+      one ();
+      unbox_word b;
+      local_tee b w;
+      i64_const b 0L;
+      i64_lt_s b;
+      if_ b None;
+      unreachable b;
+      end_ b;
+      local_get b w;
+      box_nat b
+  | Erase.Word_from_nat ->
+      one ();
+      unbox_nat b;
+      box_word b
+  | Erase.Force -> (
+      match args with
+      | [ x; fn ] ->
+          let value = local f Any in
+          expr ctx f x;
+          local_set b value;
+          expr ctx f fn;
+          local_get b value;
+          call b ctx.apply
+      | _ -> refuse "a force arity")
 
-(* Statements leave a function by [return], so every arm ends there and a
+(* {1 Statements}
+
+   Statements leave a function by [return], so every arm ends there and a
    fall-through is unreachable. [depth] counts the blocks between the
    statement and the loop of a self tail call. *)
-let rec stmt ctx f b ~parameters ~depth (s : Erase.stmt) =
+
+let rec stmt ctx f ~parameters ~depth (s : Erase.stmt) =
+  let b = f.code in
   match s with
   | Erase.Return e ->
-      expr ctx f b e;
+      expr ctx f e;
       return_ b
   | Erase.Let (index, e, rest) ->
-      expr ctx f b e;
-      local_set b (local_index f index);
-      stmt ctx f b ~parameters ~depth rest
+      expr ctx f e;
+      local_set b (ir_local f index);
+      stmt ctx f ~parameters ~depth rest
   | Erase.Unreachable -> unreachable b
   | Erase.Again args ->
-      let temporaries = List.map (fun _ -> scratch_any f) args in
+      let temporaries = List.map (fun _ -> local f Any) args in
       List.iter2
         (fun a t ->
-          expr ctx f b a;
+          expr ctx f a;
           local_set b t)
         args temporaries;
       List.iter2
@@ -410,40 +2401,51 @@ let rec stmt ctx f b ~parameters ~depth (s : Erase.stmt) =
           local_get b t;
           local_set b p)
         temporaries parameters;
-      byte b 0x0c (* br *);
-      unsigned b depth
+      br b depth
   | Erase.Literal_switch { scrutinee; arms; default } ->
+      let s = ir_local f scrutinee in
       List.iter
         (fun (value, body) ->
-          (match value with
-          | Erase.Natural digits -> (
-              match Int64.of_string_opt digits with
-              | Some n when n >= 0L ->
-                  local_get b (local_index f scrutinee);
-                  unbox_nat b;
-                  i64_const b n;
-                  byte b 0x51
-              | _ -> refuse "a natural literal beyond 2⁶³")
+          (match (value : Erase.literal) with
+          | Erase.Natural digits ->
+              local_get b s;
+              unbox_nat b;
+              i64_const b (natural_literal digits);
+              i64_eq b
           | Erase.Boolean value ->
-              local_get b (local_index f scrutinee);
+              local_get b s;
               i32_of_bool b;
               i32_const b (if value then 1 else 0);
-              byte b 0x46
-          | _ -> refuse "a literal pattern other than a natural");
+              i32_eq b
+          | Erase.Character scalar ->
+              local_get b s;
+              unbox_char b;
+              i32_const b scalar;
+              i32_eq b
+          | Erase.Word digits ->
+              local_get b s;
+              unbox_word b;
+              i64_const b (word_literal digits);
+              i64_eq b
+          | Erase.Text text ->
+              local_get b s;
+              text_literal ctx b text;
+              call b (string_equal ctx.m)
+          | Erase.Float _ -> refuse "a float literal pattern");
           if_ b None;
-          stmt ctx f b ~parameters ~depth:(depth + 1) body;
+          stmt ctx f ~parameters ~depth:(depth + 1) body;
           end_ b)
         arms;
-      stmt ctx f b ~parameters ~depth default
+      stmt ctx f ~parameters ~depth default
   | Erase.Switch { scrutinee; kind; arms; default; _ } -> (
-      let s = local_index f scrutinee in
+      let s = ir_local f scrutinee in
       let find tag =
         List.find_opt (fun (arm : Erase.arm) -> arm.tag = tag) arms
       in
       let fallback = Option.value default ~default:Erase.Unreachable in
       let body depth = function
-        | Some (arm : Erase.arm) -> stmt ctx f b ~parameters ~depth arm.body
-        | None -> stmt ctx f b ~parameters ~depth fallback
+        | Some (arm : Erase.arm) -> stmt ctx f ~parameters ~depth arm.body
+        | None -> stmt ctx f ~parameters ~depth fallback
       in
       let bind_fields (arm : Erase.arm) =
         (* A record split binds every retained field in order; a constructor's
@@ -451,25 +2453,19 @@ let rec stmt ctx f b ~parameters ~depth (s : Erase.stmt) =
         List.iteri
           (fun position (index, field) ->
             local_get b s;
-            cast_data b;
-            gc b 0x02;
-            unsigned b data_type;
-            unsigned b 2;
-            i32_const b
+            data_field b
               (match kind with
               | Erase.Record_split -> position
               | _ ->
                   int_of_string (String.sub field 1 (String.length field - 1)));
-            gc b 0x0b;
-            unsigned b fields_type;
-            local_set b (local_index f index))
+            local_set b (ir_local f index))
           arm.binds
       in
       match kind with
       | Erase.Natural_switch ->
           local_get b s;
           unbox_nat b;
-          byte b 0x50 (* i64.eqz *);
+          i64_eqz b;
           if_ b None;
           body (depth + 1) (find 0);
           else_ b;
@@ -480,9 +2476,9 @@ let rec stmt ctx f b ~parameters ~depth (s : Erase.stmt) =
                   local_get b s;
                   unbox_nat b;
                   i64_const b 1L;
-                  byte b 0x7d;
+                  i64_sub b;
                   box_nat b;
-                  local_set b (local_index f index))
+                  local_set b (ir_local f index))
                 arm.binds
           | None -> ());
           body (depth + 1) (find 1);
@@ -501,444 +2497,597 @@ let rec stmt ctx f b ~parameters ~depth (s : Erase.stmt) =
           match arms with
           | [ arm ] ->
               bind_fields arm;
-              stmt ctx f b ~parameters ~depth arm.body
-          | _ -> stmt ctx f b ~parameters ~depth fallback)
+              stmt ctx f ~parameters ~depth arm.body
+          | _ -> stmt ctx f ~parameters ~depth fallback)
+      | Erase.Tagged_switch when default = None && List.length arms = 1 ->
+          (* The only possible constructor, as in a split on an erased
+             proof such as [refl]: no test, and a field of an erased value
+             is erased. *)
+          let arm = List.hd arms in
+          List.iter
+            (fun (index, field) ->
+              local_get b s;
+              test b data_type;
+              if_ b (Some Any);
+              local_get b s;
+              data_field b
+                (int_of_string (String.sub field 1 (String.length field - 1)));
+              else_ b;
+              ref_null_any b;
+              end_ b;
+              local_set b (ir_local f index))
+            arm.binds;
+          stmt ctx f ~parameters ~depth arm.body
       | Erase.Tagged_switch ->
           List.iter
             (fun (arm : Erase.arm) ->
               local_get b s;
-              cast_data b;
-              gc b 0x02;
-              unsigned b data_type;
-              unsigned b 1;
+              data_tag b;
               i32_const b arm.tag;
-              byte b 0x46 (* i32.eq *);
+              i32_eq b;
               if_ b None;
               bind_fields arm;
-              stmt ctx f b ~parameters ~depth:(depth + 1) arm.body;
+              stmt ctx f ~parameters ~depth:(depth + 1) arm.body;
               end_ b)
             arms;
-          stmt ctx f b ~parameters ~depth fallback)
+          stmt ctx f ~parameters ~depth fallback)
 
-(* Every Return leaves the function, so the end of a body is unreachable. *)
-let definition ctx (d : Erase.definition) ~cache =
-  let f =
-    {
-      code = Buffer.create 256;
-      locals = Hashtbl.create 16;
-      count = 0;
-      i64s = [];
-      anyrefs = [];
-    }
-  in
+let definition ctx (d : Erase.definition) =
+  let params = List.map (fun _ -> Any) d.parameters in
+  let f = new_fn params in
   let parameters =
-    List.map
-      (fun index ->
-        let n = f.count in
-        f.count <- n + 1;
-        Hashtbl.replace f.locals index n;
+    List.mapi
+      (fun n index ->
+        Hashtbl.replace f.ir index n;
         n)
       d.parameters
   in
   let b = f.code in
-  (match cache with
-  | Some (global, _) ->
-      (* A constant is computed once: the cache holds a one-element array
-         after the first call. *)
-      global_get b global;
-      byte b 0xd1 (* ref.is_null *);
-      byte b 0x45 (* i32.eqz *);
-      if_ b None;
-      global_get b global;
-      i32_const b 0;
-      gc b 0x0b;
-      unsigned b fields_type;
-      return_ b;
-      end_ b
-  | None -> ());
-  (* Constants compute their value into a block and store it. *)
-  (match cache with
-  | Some (global, init) ->
-      call b init;
-      let result = scratch_any f in
-      local_tee b result;
-      gc b 0x08;
-      unsigned b fields_type;
-      unsigned b 1;
-      global_set b global;
-      local_get b result;
-      return_ b
-  | None ->
-      if d.loops then (
-        byte b 0x03 (* loop *);
-        byte b 0x40;
-        stmt ctx f b ~parameters ~depth:0 d.body;
-        end_ b)
-      else stmt ctx f b ~parameters ~depth:0 d.body;
-      unreachable b);
+  if d.loops then (
+    loop b;
+    stmt ctx f ~parameters ~depth:0 d.body;
+    end_ b)
+  else stmt ctx f ~parameters ~depth:0 d.body;
+  unreachable b;
+  finish f
+
+(* A constant is computed once: its cache holds a one-element array after
+   the first call, since the value itself may be [null]. *)
+let cached ~global ~init =
+  let f = new_fn [] in
+  let b = f.code in
+  let result = local f Any in
+  global_get b global;
+  byte b 0xd1 (* ref.is_null *);
+  i32_eqz b;
+  if_ b None;
+  global_get b global;
+  i32_const b 0;
+  array_get b fields_type;
+  return_ b;
   end_ b;
-  (* Locals after the parameters, grouped by type in index order. *)
-  let declared = List.length d.parameters in
-  let types =
-    List.init (f.count - declared) (fun offset ->
-        let n = declared + offset in
-        if List.mem n f.i64s then i64 else anyref)
-  in
-  let groups =
-    List.fold_left
-      (fun acc t ->
-        match acc with
-        | (count, t') :: rest when t' = t -> (count + 1, t) :: rest
-        | _ -> (1, t) :: acc)
-      [] types
-    |> List.rev
-  in
-  let out = Buffer.create (Buffer.length b + 16) in
-  vector out groups (fun out (count, t) ->
-      unsigned out count;
-      byte out t);
-  Buffer.add_buffer out b;
-  out
+  call b init;
+  local_tee b result;
+  array_new_fixed b fields_type 1;
+  global_set b global;
+  local_get b result;
+  finish f
 
 (* {1 Readers for the host} *)
 
-let readers =
-  let kind =
-    let b = Buffer.create 32 in
-    byte b 0x00 (* no locals *);
-    local_get b 0;
-    byte b 0xd1;
-    if_ b (Some i32);
-    i32_const b 3;
-    else_ b;
-    local_get b 0;
-    gc b 0x14 (* ref.test *);
-    signed32 b nat_type;
-    if_ b (Some i32);
-    i32_const b 0;
-    else_ b;
-    local_get b 0;
-    gc b 0x14;
-    signed32 b i31_heap;
-    if_ b (Some i32);
-    i32_const b 1;
-    else_ b;
-    i32_const b 2;
-    end_ b;
-    end_ b;
-    end_ b;
-    end_ b;
-    b
+let readers m ~strings =
+  let reader name params results body =
+    let index = reserve m params results in
+    let f = new_fn params in
+    body f.code;
+    define m index (finish f);
+    export m name 0x00 index
   in
-  let simple f =
-    let b = Buffer.create 16 in
-    byte b 0x00;
-    f b;
-    end_ b;
-    b
-  in
-  let data_field n b =
-    local_get b 0;
-    cast_data b;
-    gc b 0x02;
-    unsigned b data_type;
-    unsigned b n
-  in
-  [
-    ("__kind", 1, kind);
-    ( "__nat",
-      2,
-      simple (fun b ->
+  (* 0 natural, 1 Boolean, 2 constructor, 3 erased, 4 character, 5 string,
+     6 float, 7 word, 8 closure. *)
+  reader "__kind" [ Any ] [ I32 ] (fun b ->
+      local_get b 0;
+      byte b 0xd1;
+      if_ b (Some I32);
+      i32_const b 3;
+      else_ b;
+      let tests =
+        [
+          (nat_type, fun () -> i32_const b 0);
+          ( i31_heap,
+            fun () ->
+              local_get b 0;
+              cast b i31_heap;
+              i31_get_u b;
+              i32_const b char_mark;
+              i32_and b;
+              if_ b (Some I32);
+              i32_const b 4;
+              else_ b;
+              i32_const b 1;
+              end_ b );
+          (data_type, fun () -> i32_const b 2);
+          (float_type, fun () -> i32_const b 6);
+          (word_type, fun () -> i32_const b 7);
+          (closure_type, fun () -> i32_const b 8);
+        ]
+      in
+      List.iter
+        (fun (heap, answer) ->
           local_get b 0;
-          unbox_nat b) );
-    ( "__bool",
-      1,
-      simple (fun b ->
-          local_get b 0;
-          i32_of_bool b) );
-    ("__datatype", 1, simple (data_field 0));
-    ("__tag", 1, simple (data_field 1));
-    ( "__size",
-      1,
-      simple (fun b ->
-          data_field 2 b;
-          gc b 0x0f (* array.len *)) );
-    ( "__field",
-      3,
-      simple (fun b ->
-          data_field 2 b;
-          local_get b 1;
-          gc b 0x0b;
-          unsigned b fields_type) );
-  ]
+          test b heap;
+          if_ b (Some I32);
+          answer ();
+          else_ b)
+        tests;
+      i32_const b 5;
+      List.iter (fun _ -> end_ b) tests;
+      end_ b);
+  reader "__nat" [ Any ] [ I64 ] (fun b ->
+      local_get b 0;
+      unbox_nat b);
+  reader "__bool" [ Any ] [ I32 ] (fun b ->
+      local_get b 0;
+      i32_of_bool b);
+  reader "__char" [ Any ] [ I32 ] (fun b ->
+      local_get b 0;
+      unbox_char b);
+  reader "__float" [ Any ] [ F64 ] (fun b ->
+      local_get b 0;
+      unbox_float b);
+  reader "__word" [ Any ] [ I64 ] (fun b ->
+      local_get b 0;
+      unbox_word b);
+  reader "__datatype" [ Any ] [ I32 ] (fun b ->
+      local_get b 0;
+      cast b data_type;
+      struct_get b data_type 0);
+  reader "__tag" [ Any ] [ I32 ] (fun b ->
+      local_get b 0;
+      data_tag b);
+  reader "__size" [ Any ] [ I32 ] (fun b ->
+      local_get b 0;
+      cast b data_type;
+      struct_get b data_type 2;
+      array_len b);
+  reader "__field" [ Any; I32 ] [ Any ] (fun b ->
+      local_get b 0;
+      cast b data_type;
+      struct_get b data_type 2;
+      local_get b 1;
+      array_get b fields_type);
+  if strings then (
+    export m "__string_length" 0x00 (string_length m);
+    export m "__string_unit" 0x00 (string_unit m))
 
 (* {1 Modules} *)
 
-let emit ~exports program =
+type scan = {
+  mutable closures : int list;  (** Closure targets, newest first. *)
+  slots : (int, int) Hashtbl.t;
+  texts : (string, unit) Hashtbl.t;
+  mutable text_order : string list;
+  mutable uses_strings : bool;
+  mutable foreign_order : string list;  (** Binding codes, newest first. *)
+}
+
+let string_primitive (op : Erase.primitive) =
+  match op with
+  | Erase.Show_char | Erase.Show_string | Erase.Show_nat | Erase.Show_int _
+  | Erase.String_to_list _ | Erase.String_from_list _ | Erase.String_uncons _
+  | Erase.String_append | Erase.String_equal ->
+      true
+  | _ -> false
+
+let scan definitions =
+  let s =
+    {
+      closures = [];
+      slots = Hashtbl.create 16;
+      texts = Hashtbl.create 16;
+      text_order = [];
+      uses_strings = false;
+      foreign_order = [];
+    }
+  in
+  let text value =
+    s.uses_strings <- true;
+    if not (Hashtbl.mem s.texts value) then (
+      Hashtbl.replace s.texts value ();
+      s.text_order <- value :: s.text_order)
+  in
+  let rec scan_expr (e : Erase.expr) =
+    match e with
+    | Erase.Closure (id, args) ->
+        if not (Hashtbl.mem s.slots id) then (
+          Hashtbl.replace s.slots id (Hashtbl.length s.slots);
+          s.closures <- id :: s.closures);
+        List.iter scan_expr args
+    | Erase.Primitive (op, args) ->
+        if string_primitive op then s.uses_strings <- true;
+        List.iter scan_expr args
+    | Erase.Construct (_, args) | Erase.Call (_, args) ->
+        List.iter scan_expr args
+    | Erase.Apply (fn, args) -> List.iter scan_expr (fn :: args)
+    | Erase.Lambda (_, body) -> scan_expr body
+    | Erase.Field (record, _, _) -> scan_expr record
+    | Erase.If (c, t, f, _) -> List.iter scan_expr [ c; t; f ]
+    | Erase.Lazy_record (_, values) -> Array.iter scan_expr values
+    | Erase.Literal (Erase.Text value) -> text value
+    | Erase.Foreign code ->
+        if not (List.mem code s.foreign_order) then
+          s.foreign_order <- code :: s.foreign_order
+    | Erase.Local _ | Erase.Erased | Erase.Literal _ | Erase.Constant _ -> ()
+  and scan_stmt (st : Erase.stmt) =
+    match st with
+    | Erase.Return e -> scan_expr e
+    | Erase.Let (_, e, rest) ->
+        scan_expr e;
+        scan_stmt rest
+    | Erase.Switch { arms; default; _ } ->
+        List.iter (fun (arm : Erase.arm) -> scan_stmt arm.body) arms;
+        Option.iter scan_stmt default
+    | Erase.Literal_switch { arms; default; _ } ->
+        List.iter
+          (fun (value, body) ->
+            (match (value : Erase.literal) with
+            | Erase.Text value -> text value
+            | _ -> ());
+            scan_stmt body)
+          arms;
+        scan_stmt default
+    | Erase.Again args -> List.iter scan_expr args
+    | Erase.Unreachable -> ()
+  in
+  List.iter (fun (d : Erase.definition) -> scan_stmt d.body) definitions;
+  s
+
+let utf16 text =
+  let out = Buffer.create (2 * String.length text) in
+  let length = String.length text in
+  let rec go index =
+    if index < length then (
+      let decoded = String.get_utf_8_uchar text index in
+      Buffer.add_utf_16le_uchar out (Uchar.utf_decode_uchar decoded);
+      go (index + Uchar.utf_decode_length decoded))
+  in
+  go 0;
+  Buffer.contents out
+
+let encode m ~table_size ~elements ~start =
+  let output = Buffer.create 4096 in
+  Buffer.add_string output "\x00asm\x01\x00\x00\x00";
+  let types = Buffer.create 256 in
+  let signatures = List.rev m.signature_list in
+  unsigned types (2 + List.length signatures);
+  fixed_type_section types;
+  List.iter
+    (fun (params, results) ->
+      byte types 0x60;
+      vector types params valtype;
+      vector types results valtype)
+    signatures;
+  section output 1 types;
+  let imports = List.rev m.imports in
+  if imports <> [] then (
+    let b = Buffer.create 256 in
+    vector b imports (fun b (module_name, field, desc) ->
+        name b module_name;
+        name b field;
+        match desc with
+        | Import_function t ->
+            byte b 0x00;
+            unsigned b t
+        | Import_global t ->
+            byte b 0x03;
+            valtype b t;
+            byte b 0x00);
+    section output 2 b);
+  let functions = Buffer.create 256 in
+  unsigned functions m.function_count;
+  for i = 0 to m.function_count - 1 do
+    unsigned functions (fst (Hashtbl.find m.bodies (m.imported_functions + i)))
+  done;
+  section output 3 functions;
+  let table = Buffer.create 16 in
+  unsigned table 1;
+  byte table 0x70 (* funcref *);
+  byte table 0x00;
+  unsigned table table_size;
+  section output 4 table;
+  if m.globals <> [] then (
+    let b = Buffer.create 64 in
+    vector b (List.rev m.globals) (fun b (_, text) -> Buffer.add_string b text);
+    section output 6 b);
+  let exports = Buffer.create 256 in
+  vector exports (List.rev m.exports) (fun b (exported, kind, index) ->
+      name b exported;
+      byte b kind;
+      unsigned b index);
+  section output 7 exports;
+  (match start with
+  | Some index ->
+      let b = Buffer.create 4 in
+      unsigned b index;
+      section output 8 b
+  | None -> ());
+  let element = Buffer.create 64 in
+  unsigned element 1;
+  byte element 0x00 (* active, table 0, function indices *);
+  i32_const element 0;
+  end_ element;
+  vector element elements unsigned;
+  section output 9 element;
+  if m.data_count > 0 then (
+    let b = Buffer.create 4 in
+    unsigned b m.data_count;
+    section output 12 b);
+  let code = Buffer.create 4096 in
+  unsigned code m.function_count;
+  for i = 0 to m.function_count - 1 do
+    let body = snd (Hashtbl.find m.bodies (m.imported_functions + i)) in
+    unsigned code (String.length body);
+    Buffer.add_string code body
+  done;
+  section output 10 code;
+  if m.data_count > 0 then (
+    let b = Buffer.create 4096 in
+    vector b (List.rev m.data) (fun b bytes ->
+        byte b 0x01 (* passive *);
+        name b bytes);
+    section output 11 b);
+  (* The name section: function names by index, for stack traces. *)
+  let names =
+    Hashtbl.fold (fun index text acc -> (index, text) :: acc) m.names []
+    |> List.sort compare
+  in
+  if names <> [] then (
+    let entries = Buffer.create 1024 in
+    vector entries names (fun b (index, text) ->
+        unsigned b index;
+        name b text);
+    let body = Buffer.create (Buffer.length entries + 16) in
+    name body "name";
+    byte body 0x01;
+    unsigned body (Buffer.length entries);
+    Buffer.add_buffer body entries;
+    section output 0 body);
+  Buffer.contents output
+
+let emit ?(strings = Js_strings) ~exports program =
   try
     let definitions = Erase.definitions program in
-    let ctx =
+    let found = scan definitions in
+    let m =
       {
-        indices = Hashtbl.create 64;
-        constants = Hashtbl.create 16;
-        records = Hashtbl.create 8;
-        slots = Hashtbl.create 16;
+        strings;
+        signatures = Hashtbl.create 32;
+        signature_list = [];
+        imports = [];
+        imported_functions = 0;
+        imported_globals = 0;
+        bodies = Hashtbl.create 64;
+        function_count = 0;
+        globals = [];
+        global_count = 0;
+        data = [];
+        data_count = 0;
+        start = Buffer.create 64;
+        helpers = Hashtbl.create 32;
+        named_globals = Hashtbl.create 16;
+        exports = [];
+        elements = [];
+        names = Hashtbl.create 64;
+        element_count = 0;
         apply = 0;
       }
     in
-    let closures = ref [] in
-    let rec scan_expr (e : Erase.expr) =
-      match e with
-      | Erase.Closure (id, args) ->
-          if not (Hashtbl.mem ctx.slots id) then (
-            Hashtbl.replace ctx.slots id (Hashtbl.length ctx.slots);
-            closures := id :: !closures);
-          List.iter scan_expr args
-      | Erase.Construct (_, args)
-      | Erase.Call (_, args)
-      | Erase.Primitive (_, args) ->
-          List.iter scan_expr args
-      | Erase.Apply (fn, args) -> List.iter scan_expr (fn :: args)
-      | Erase.Lambda (_, body) -> scan_expr body
-      | Erase.Field (record, _, _) -> scan_expr record
-      | Erase.If (c, t, f, _) -> List.iter scan_expr [ c; t; f ]
-      | Erase.Lazy_record (_, values) -> Array.iter scan_expr values
-      | Erase.Local _ | Erase.Erased | Erase.Literal _ | Erase.Constant _
-      | Erase.Foreign _ ->
-          ()
-    and scan_stmt (s : Erase.stmt) =
-      match s with
-      | Erase.Return e -> scan_expr e
-      | Erase.Let (_, e, rest) ->
-          scan_expr e;
-          scan_stmt rest
-      | Erase.Switch { arms; default; _ } ->
-          List.iter (fun (arm : Erase.arm) -> scan_stmt arm.body) arms;
-          Option.iter scan_stmt default
-      | Erase.Literal_switch { arms; default; _ } ->
-          List.iter (fun (_, body) -> scan_stmt body) arms;
-          scan_stmt default
-      | Erase.Again args -> List.iter scan_expr args
-      | Erase.Unreachable -> ()
+    let ctx =
+      {
+        m;
+        indices = Hashtbl.create 64;
+        constants = Hashtbl.create 16;
+        slots = found.slots;
+        literals = Hashtbl.create 16;
+        records = Hashtbl.create 8;
+        foreign = Hashtbl.create 8;
+        apply = 0;
+      }
     in
-    List.iter (fun (d : Erase.definition) -> scan_stmt d.body) definitions;
-    (* Functions: the readers, [apply], one trampoline per closure target,
-       the definitions, then one initializer per constant. *)
-    let closures = List.rev !closures in
-    let reader_count = List.length readers in
-    ctx.apply <- reader_count;
-    let first_definition = reader_count + 1 + List.length closures in
-    List.iteri
-      (fun i (d : Erase.definition) ->
-        Hashtbl.replace ctx.indices d.id (first_definition + i);
-        if d.parameters = [] then
-          Hashtbl.replace ctx.constants d.id (Hashtbl.length ctx.constants))
-      definitions;
-    let first_init = first_definition + List.length definitions in
-    let constants =
-      List.filter (fun (d : Erase.definition) -> d.parameters = []) definitions
-    in
-    let bodies =
-      List.map
-        (fun (d : Erase.definition) ->
-          let cache =
-            match Hashtbl.find_opt ctx.constants d.id with
-            | Some global -> Some (global, first_init + global)
-            | None -> None
+    let texts = List.rev found.text_order in
+    (* Imports come first in their index spaces. *)
+    (match strings with
+    | Js_strings when found.uses_strings ->
+        import_builtins m;
+        List.iter
+          (fun text ->
+            Hashtbl.replace ctx.literals text
+              (import_global m ~module_name:"'" ~field:text Ref_extern))
+          texts
+    | _ -> ());
+    (* Host functions of the foreign bindings, imported from [ffi]. *)
+    let host =
+      List.mapi
+        (fun position code ->
+          let key = string_of_int position in
+          let binding, entry =
+            match parse_binding code with
+            | `Identity -> (Identity, None)
+            | `Pure -> (Pure, None)
+            | `Bind -> (Bind, None)
+            | `Erased -> (Erased_binding, None)
+            | `Ref_new -> (Ref_new, None)
+            | `Ref_get -> (Ref_get, None)
+            | `Ref_set -> (Ref_set, None)
+            | `Host (action, params, result, js) ->
+                let parameter_types, result_types =
+                  host_signature params result
+                in
+                let import =
+                  import_function m ~module_name:"ffi" ~field:key
+                    parameter_types result_types
+                in
+                ( Host { action; params; result; code = js; import },
+                  Some (key, params, js) )
           in
-          (d, definition ctx d ~cache))
-        definitions
+          Hashtbl.replace ctx.foreign code (key, binding);
+          entry)
+        (List.rev found.foreign_order)
+      |> List.filter_map Fun.id
     in
-    let inits =
-      List.map
-        (fun (d : Erase.definition) -> definition ctx d ~cache:None)
-        constants
-    in
-    (* [apply closure argument] calls the closure's trampoline with its
-       captured values and the argument. *)
-    let apply =
-      let b = Buffer.create 32 in
-      byte b 0x00;
-      local_get b 0;
-      cast b closure_type;
-      gc b 0x02;
-      unsigned b closure_type;
-      unsigned b 1;
-      local_get b 1;
-      local_get b 0;
-      cast b closure_type;
-      gc b 0x02;
-      unsigned b closure_type;
-      unsigned b 0;
-      byte b 0x11 (* call_indirect *);
-      unsigned b (arity_type 2);
-      unsigned b 0;
-      end_ b;
-      b
-    in
-    (* A trampoline unpacks the captured values and calls the target. *)
+    (match strings with
+    | Owned_strings ->
+        List.iter
+          (fun text ->
+            let units = utf16 text in
+            let global =
+              global m (Ref_null units_type) (fun b -> ref_null b units_type)
+            in
+            let segment = passive m units in
+            i32_const m.start 0;
+            i32_const m.start (String.length units / 2);
+            gc m.start 0x09 (* array.new_data *);
+            unsigned m.start units_type;
+            unsigned m.start segment;
+            global_set m.start global;
+            Hashtbl.replace ctx.literals text global)
+          texts
+    | Js_strings -> ());
+    (* Functions: [apply], one trampoline per closure target, the
+       definitions, the constants' caches, then the runtime as it is asked
+       for. *)
+    let closures = List.rev found.closures in
+    ctx.apply <- reserve m [ Any; Any ] [ Any ];
+    m.apply <- ctx.apply;
+    (* Closure targets take the first slots, in the order [scan] numbered
+       them; the runtime's slot functions follow. *)
     let trampolines =
       List.map
         (fun id ->
-          let d =
-            List.find (fun (d : Erase.definition) -> d.id = id) definitions
-          in
-          let captured = List.length d.parameters - 1 in
-          if captured < 0 then refuse "a closure of a constant";
-          let b = Buffer.create 32 in
-          byte b 0x00;
-          for i = 0 to captured - 1 do
-            local_get b 0;
-            cast b fields_type;
-            i32_const b i;
-            gc b 0x0b;
-            unsigned b fields_type
-          done;
-          local_get b 1;
-          call b (Hashtbl.find ctx.indices id);
-          end_ b;
-          b)
+          let index = reserve m [ Any; Any ] [ Any ] in
+          ignore (add_slot m index);
+          (id, index))
         closures
     in
-    let max_arity =
-      List.fold_left
-        (fun acc (d : Erase.definition) -> max acc (List.length d.parameters))
-        2 definitions
+    let constants =
+      List.filter (fun (d : Erase.definition) -> d.parameters = []) definitions
     in
-    let reader_type = function
-      | "__kind" | "__bool" | "__datatype" | "__tag" | "__size" -> `Int
-      | "__nat" -> `Long
-      | _ -> `Field
+    let indices =
+      List.map
+        (fun (d : Erase.definition) ->
+          let index =
+            reserve m (List.map (fun _ -> Any) d.parameters) [ Any ]
+          in
+          Hashtbl.replace ctx.indices d.id index;
+          Hashtbl.replace m.names index d.agda_name;
+          (d, index))
+        definitions
     in
-    let base = arity_type (max_arity + 1) in
-    let int_type = base and long_type = base + 1 and field_type = base + 2 in
-    let output = Buffer.create 4096 in
-    Buffer.add_string output "\x00asm\x01\x00\x00\x00";
-    (* Types: the field array, constructors, naturals, then functions. *)
-    let types = Buffer.create 256 in
-    unsigned types (4 + max_arity + 1 + 3);
-    byte types 0x5e;
-    byte types anyref;
-    byte types 0x01;
-    byte types 0x5f;
-    unsigned types 3;
-    byte types i32;
-    byte types 0x00;
-    byte types i32;
-    byte types 0x00;
-    byte types 0x64;
-    signed32 types fields_type;
-    byte types 0x00;
-    byte types 0x5f;
-    unsigned types 1;
-    byte types i64;
-    byte types 0x00;
-    byte types 0x5f;
-    unsigned types 2;
-    byte types i32;
-    byte types 0x00;
-    byte types 0x64;
-    signed32 types fields_type;
-    byte types 0x00;
-    for arity = 0 to max_arity do
-      byte types 0x60;
-      unsigned types arity;
-      for _ = 1 to arity do
-        byte types anyref
-      done;
-      unsigned types 1;
-      byte types anyref
-    done;
-    let function_type params results =
-      byte types 0x60;
-      vector types params (fun b t -> byte b t);
-      vector types results (fun b t -> byte b t)
+    let initializers =
+      List.map
+        (fun (d : Erase.definition) ->
+          let global =
+            global m (Ref_null fields_type) (fun b -> ref_null b fields_type)
+          in
+          Hashtbl.replace ctx.constants d.id global;
+          (d, global, reserve m [] [ Any ]))
+        constants
     in
-    function_type [ anyref ] [ i32 ];
-    function_type [ anyref ] [ i64 ];
-    function_type [ anyref; i32 ] [ anyref ];
-    section output 1 types;
-    let total =
-      reader_count + 1 + List.length closures + List.length definitions
-      + List.length constants
-    in
-    let functions = Buffer.create 256 in
-    unsigned functions total;
+    (* A constant's function reads the cache; its initializer computes the
+       value. *)
     List.iter
-      (fun (reader, _, _) ->
-        unsigned functions
-          (match reader_type reader with
-          | `Int -> int_type
-          | `Long -> long_type
-          | `Field -> field_type))
-      readers;
-    unsigned functions (arity_type 2);
-    List.iter (fun _ -> unsigned functions (arity_type 2)) closures;
+      (fun ((d : Erase.definition), index) ->
+        match
+          List.find_opt
+            (fun ((c : Erase.definition), _, _) -> c.id = d.id)
+            initializers
+        with
+        | Some (_, global, init) ->
+            define m index (cached ~global ~init);
+            define m init (definition ctx d)
+        | None -> define m index (definition ctx d))
+      indices;
+    (* [apply closure argument] calls the closure's trampoline with its
+       captured values and the argument. *)
+    (let f = new_fn [ Any; Any ] in
+     let b = f.code in
+     (* An erased value, such as a proof applied to an argument, applies
+        to itself, as the JavaScript sentinel does. *)
+     local_get b 0;
+     byte b 0xd1 (* ref.is_null *);
+     if_ b None;
+     ref_null_any b;
+     return_ b;
+     end_ b;
+     local_get b 0;
+     cast b closure_type;
+     struct_get b closure_type 1;
+     local_get b 1;
+     local_get b 0;
+     cast b closure_type;
+     struct_get b closure_type 0;
+     byte b 0x11 (* call_indirect *);
+     unsigned b (signature m [ Any; Any ] [ Any ]);
+     unsigned b 0;
+     define m ctx.apply (finish f));
+    (* A trampoline unpacks the captured values and calls the target. *)
     List.iter
-      (fun (d : Erase.definition) ->
-        unsigned functions (arity_type (List.length d.parameters)))
-      definitions;
-    List.iter (fun _ -> unsigned functions (arity_type 0)) constants;
-    section output 3 functions;
-    (* One table of the trampolines, for [call_indirect]. *)
-    let table = Buffer.create 16 in
-    unsigned table 1;
-    byte table 0x70 (* funcref *);
-    byte table 0x00;
-    unsigned table (List.length closures);
-    section output 4 table;
-    (* Globals: one cache per constant, a nullable field array. *)
-    let globals = Buffer.create 64 in
-    unsigned globals (Hashtbl.length ctx.constants);
-    for _ = 1 to Hashtbl.length ctx.constants do
-      byte globals 0x63;
-      signed32 globals fields_type;
-      byte globals 0x01;
-      byte globals 0xd0;
-      signed32 globals fields_type;
-      end_ globals
-    done;
-    section output 6 globals;
-    (* Exports. *)
-    let export_section = Buffer.create 256 in
-    let entries =
-      List.mapi (fun i (reader, _, _) -> (reader, i)) readers
-      @ List.map
-          (fun (exported, id) -> (exported, Hashtbl.find ctx.indices id))
-          exports
+      (fun (id, index) ->
+        let d =
+          List.find (fun (d : Erase.definition) -> d.id = id) definitions
+        in
+        let captured = List.length d.parameters - 1 in
+        if captured < 0 then refuse "a closure of a constant";
+        let f = new_fn [ Any; Any ] in
+        let b = f.code in
+        for i = 0 to captured - 1 do
+          local_get b 0;
+          cast b fields_type;
+          i32_const b i;
+          array_get b fields_type
+        done;
+        local_get b 1;
+        call b (Hashtbl.find ctx.indices id);
+        define m index (finish f))
+      trampolines;
+    readers m ~strings:found.uses_strings;
+    export m "__apply" 0x00 ctx.apply;
+    export m "__run" 0x00
+      (helper m "run" [ Any ] [ Any ] (fun _ b ->
+           local_get b 0;
+           ref_null_any b;
+           call b ctx.apply));
+    if found.uses_strings && strings = Js_strings then
+      export m "__unit_at" 0x00
+        (helper m "unit at" [ Any; I32 ] [ I32 ] (fun _ b ->
+             local_get b 0;
+             cast b units_type;
+             local_get b 1;
+             array_get_u b units_type));
+    List.iter
+      (fun (exported, id) -> export m exported 0x00 (function_index ctx id))
+      exports;
+    let start =
+      if Buffer.length m.start = 0 then None
+      else
+        let index = reserve m [] [] in
+        let f = new_fn [] in
+        Buffer.add_buffer f.code m.start;
+        define m index (finish f);
+        Some index
     in
-    vector export_section entries (fun b (exported, index) ->
-        name b exported;
-        byte b 0x00;
-        unsigned b index);
-    section output 7 export_section;
-    let elements = Buffer.create 64 in
-    unsigned elements 1;
-    byte elements 0x00 (* active, table 0, function indices *);
-    i32_const elements 0;
-    end_ elements;
-    vector elements
-      (List.mapi (fun i _ -> reader_count + 1 + i) closures)
-      (fun b index -> unsigned b index);
-    section output 9 elements;
-    (* Code. *)
-    let code = Buffer.create 4096 in
-    unsigned code total;
-    let add body =
-      unsigned code (Buffer.length body);
-      Buffer.add_buffer code body
+    let bytes =
+      encode m ~table_size:m.element_count ~elements:(List.rev m.elements)
+        ~start
     in
-    List.iter (fun (_, _, body) -> add body) readers;
-    add apply;
-    List.iter add trampolines;
-    List.iter (fun (_, body) -> add body) bodies;
-    List.iter add inits;
-    section output 10 code;
     Ok
       {
-        bytes = Buffer.contents output;
+        bytes;
         records =
           Hashtbl.fold (fun id names acc -> (id, names) :: acc) ctx.records []
           |> List.sort compare;
+        strings;
+        uses_strings = found.uses_strings;
+        glue = glue host;
       }
   with Refuse message -> Error message
