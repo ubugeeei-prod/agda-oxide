@@ -87,6 +87,10 @@
     %{dep:13_machine_learning/02_classification/04_k_nearest_neighbours/Example.agda}
     %{dep:13_machine_learning/03_neural_networks/01_neural_networks/Example.agda}
     %{dep:13_machine_learning/03_neural_networks/02_transformer/Example.agda}
+    %{dep:14_solvers_and_optimization/01_satisfiability/01_sat_solver/Example.agda}
+    %{dep:14_solvers_and_optimization/01_satisfiability/02_smt_solver/Example.agda}
+    %{dep:14_solvers_and_optimization/02_optimization/01_linear_programming/Example.agda}
+    %{dep:14_solvers_and_optimization/02_optimization/02_assignment_problem/Example.agda}
     %{dep:blank/Example.agda}))))
 
 ; The opening module keeps one deliberate index mistake, and the browser test

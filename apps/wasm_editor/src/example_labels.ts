@@ -22,6 +22,7 @@ export const fieldNames: Readonly<Record<string, string>> = {
   effects_and_io: "Effects and I/O",
   concurrency_and_resources: "Concurrency and resources",
   machine_learning: "Machine learning",
+  solvers_and_optimization: "Solvers and optimization",
 };
 
 export const topicNames: Readonly<Record<string, string>> = {
@@ -67,6 +68,8 @@ export const topicNames: Readonly<Record<string, string>> = {
   regression: "Regression",
   classification: "Classification",
   neural_networks: "Neural networks",
+  satisfiability: "Satisfiability",
+  optimization: "Optimization",
 };
 
 export const exampleLabels: Readonly<Record<string, Label>> = {
@@ -424,6 +427,26 @@ export const exampleLabels: Readonly<Record<string, Label>> = {
     title: "Transformer blocks",
     description:
       "A dimension-typed attention block, proved equivariant under permutations of its tokens.",
+  },
+  sat_solver: {
+    title: "A DPLL SAT solver",
+    description:
+      "DPLL with unit propagation, whose satisfiable and unsatisfiable answers carry their proofs.",
+  },
+  smt_solver: {
+    title: "An SMT solver for equality",
+    description:
+      "Congruence closure for uninterpreted functions inside a DPLL(T) loop with blocking clauses, with both answers proved.",
+  },
+  linear_programming: {
+    title: "Linear programming with certificates",
+    description:
+      "A simplex method whose answer is accepted only by a checker proved sound by weak duality.",
+  },
+  assignment_problem: {
+    title: "The assignment problem",
+    description:
+      "The cheapest assignment of workers to jobs, found by enumerating permutations and proved optimal.",
   },
   blank: {
     title: "Blank module",
