@@ -480,7 +480,10 @@ let specialized_member_type core ~shift arguments count type_ =
 (* A projection applied to plain variables needs only a renaming. Quoting
    its result instead can unfold large, shared record indices. Use the
    actual slots after hidden argument inference, never the unsolved syntax.
-   A nonzero prefix would require substituting the enclosing section too. *)
+   A nonzero prefix would require substituting the enclosing section too.
+   Inside a where block, type checking can be deferred. Use only the
+   original clause telescope and still require every argument to force
+   to a plain variable. Deferred metas continue through normal readback. *)
 let projection_renaming e ctx prefix values =
   let rec collect acc = function
     | [] -> Some (Array.of_list (List.rev acc))
@@ -493,7 +496,9 @@ let projection_renaming e ctx prefix values =
         | _ -> None)
   in
   if
-    prefix = 0 && ctx.level > 0 && (not e.defer_local_types)
+    prefix = 0 && ctx.level > 0
+    && ((not e.defer_local_types)
+       || (e.where_prefix = ctx.level && not e.shadowing))
     && e.core.operand_capture = None
     && (not (Core.rewriting_active e.core))
     && List.for_all Fun.id ctx.bound

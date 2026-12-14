@@ -207,7 +207,17 @@ module Use (k : Level) {ℓ} (p : Packed ℓ) where
 |}
           depth
       in
-      let input = Source.of_string (source 12) in
+      let local receiver result =
+        Printf.sprintf
+          {|
+view : ∀ {ℓ} → Packed ℓ → Tree
+view p = %s
+  where
+  open Packed %s using (payload)
+|}
+          result receiver
+      in
+      let input = Source.of_string (source 12 ^ local "p" "leaf") in
       let check max_steps = Check.run ~max_steps input in
       let steps = 3000 - Check.remaining_steps (Result.get_ok (check 3000)) in
       ignore (Result.get_ok (check steps));
@@ -217,7 +227,9 @@ module Use (k : Level) {ℓ} (p : Packed ℓ) where
         source 0 ^ "  read : Family " ^ index ^ " (make ℓ)\n  read = payload\n"
       in
       accepts ~bare:true (read "ℓ");
-      rejects ~bare:true (read "k") "!=<");
+      rejects ~bare:true (read "k") "!=<";
+      rejects ~bare:true (source 0 ^ local "p" "payload") "!=< Tree";
+      rejects ~bare:true (source 0 ^ local "_" "leaf") "unsolved metavariable");
   let options = "{-# OPTIONS --erasure #-}\n" in
   it "should keep explicit and inferred members of erased modules erased"
     (fun () ->
