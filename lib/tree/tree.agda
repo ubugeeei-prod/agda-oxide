@@ -198,8 +198,8 @@ query-sound : ∀ p root {g} → query p root ≡ just g → p g ≡ true
 query-sound p root = find-sound p (preorder root)
 
 -- Children are a list here and an array with cached starts in the
--- implementation. Hash consing, node identity, the explicit traversal
--- stack, and the bound on interned nodes are not modelled. One step of the
+-- implementation. Hash consing and the bound on interned nodes are modelled
+-- at the end; the explicit traversal stack is not. One step of the
 -- binary search for a byte is modelled below. This is not a refinement
 -- proof of the OxCaml code.
 
