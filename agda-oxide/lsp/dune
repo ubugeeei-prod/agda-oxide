@@ -47,9 +47,10 @@
 (library
  (name navigate)
  (public_name agx-lsp.navigate)
- (modules navigate)
+ (modules navigate highlight)
  (libraries
   agx-json
+  agx-syntax.lex
   agx-text-source
   agx-text-index
   agx-semantics.check
@@ -156,6 +157,11 @@
  (libraries agx-lsp agx-snap agx-test))
 
 (test
+ (name highlight_test)
+ (modules highlight_test)
+ (libraries agx-lsp agx-lsp.navigate agx-json agx-json-rpc agx-test))
+
+(test
  (name navigate_test)
  (modules navigate_test)
  (libraries agx-lsp agx-json agx-json-rpc agx-test))
@@ -172,6 +178,7 @@
   edits.agda
   lsp.agda
   navigate.agda
+  highlight.agda
   outline.agda
   sync.agda
   wire.agda))

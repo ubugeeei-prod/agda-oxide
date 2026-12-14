@@ -10,6 +10,32 @@
       "documentRangeFormattingProvider": true,
       "documentSymbolProvider": true,
       "hoverProvider": true,
+      "semanticTokensProvider": {
+        "legend": {
+          "tokenTypes": [
+            "keyword",
+            "operator",
+            "comment",
+            "pragma",
+            "hole",
+            "string",
+            "number",
+            "namespace",
+            "type",
+            "struct",
+            "enumMember",
+            "function",
+            "property",
+            "variable",
+            "postulate",
+            "primitive",
+            "sort",
+            "macro"
+          ],
+          "tokenModifiers": ["declaration","defaultLibrary"]
+        },
+        "full": true
+      },
       "definitionProvider": true,
       "experimental": {
         "virtualDocuments": {

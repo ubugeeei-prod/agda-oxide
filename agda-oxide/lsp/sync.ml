@@ -60,17 +60,19 @@ let check_file sync (files @ local) path entry =
   entry.checked <- Some { dependencies; report; navigation = !navigation };
   report
 
-(* The navigation index of a document's current check: the one with its
+(* What the current check of a document resolved: the check with its
    imports for a local file checked with the host's files, else the
-   standalone check's. *)
-let navigation sync (files @ local) document =
+   standalone check. *)
+let resolutions sync (files @ local) document =
   match (files, Document_imports.file_path (Workspace.uri document)) with
   | Some _, Some path -> (
       match Files.find_opt path sync.open_files with
-      | Some { checked = Some checked; _ } ->
-          Check.navigation_index checked.navigation
-      | Some { checked = None; _ } | None -> Workspace.navigation document)
-  | _ -> Workspace.navigation document
+      | Some { checked = Some checked; _ } -> checked.navigation
+      | Some { checked = None; _ } | None -> Workspace.resolutions document)
+  | _ -> Workspace.resolutions document
+
+let navigation sync (files @ local) document =
+  Check.navigation_index (resolutions sync files document)
 
 let prove sync (files @ local) document =
   match (files, Document_imports.file_path (Workspace.uri document)) with

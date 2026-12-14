@@ -48,6 +48,15 @@ and site = {
   site_length : int;
 }
 
+type highlight = {
+  offset : int;  (** Start byte of the occurrence. *)
+  width : int;  (** Its length in bytes. *)
+  role : kind;
+  library : bool;  (** Declared by an embedded builtin module or the kernel. *)
+  declaration : bool;  (** The name's own declaration in the checked source. *)
+}
+(** What a highlighter needs of an occurrence, without its type or site. *)
+
 type t : immutable_data
 
 val find : t -> offset:int -> occurrence option

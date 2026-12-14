@@ -57,6 +57,10 @@ val tokens : document -> (Lex.t, Check.diagnostic) result
 val syntax : document -> (Parse.t, Check.diagnostic) result
 val check : document -> (Check.t, Check.diagnostic) result
 
+val resolutions : document -> Check.navigation
+(** What the check of the current source resolved, from the same query as
+    [check]. *)
+
 val navigation : document -> Navigation.t
 (** What the names of the checked source refer to: those resolved before
     checking stopped, from the same query as [check]. The index is printed on

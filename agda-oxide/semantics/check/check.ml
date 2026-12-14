@@ -282,39 +282,55 @@ let with_embedded load name =
 
 (* What a check resolved, printed into an index the first time it is asked
    for. Until then it keeps the session that the recorded values belong to. *)
-type navigation = { mutable state : navigation_state }
-
-and navigation_state =
-  | Recorded of Elab.session * Resolutions.t
-  | Indexed of Navigation.t
+type navigation = {
+  recorded : (Elab.session * Resolutions.t) option;
+  mutable index : Navigation.t option;
+  mutable highlights : Navigation.highlight list option;
+}
 
 let navigation_index navigation =
-  match navigation.state with
-  | Indexed index -> index
-  | Recorded (session, recorder) ->
+  match (navigation.index, navigation.recorded) with
+  | Some index, _ -> index
+  | None, None -> Navigation.empty
+  | None, Some (session, recorder) ->
       let index =
         try Elab.navigation session recorder
         with Core.Internal _ | Invalid_argument _ | Failure _ | Not_found ->
           Navigation.empty
       in
-      navigation.state <- Indexed index;
+      navigation.index <- Some index;
       index
 
-let no_navigation () = { state = Indexed Navigation.empty }
+let navigation_highlights navigation =
+  match (navigation.highlights, navigation.recorded) with
+  | Some highlights, _ -> highlights
+  | None, None -> []
+  | None, Some (session, recorder) ->
+      let highlights =
+        try Elab.highlights session recorder
+        with Core.Internal _ | Invalid_argument _ | Failure _ | Not_found ->
+          []
+      in
+      navigation.highlights <- Some highlights;
+      highlights
+
+let no_navigation () = { recorded = None; index = None; highlights = None }
+
+let recorded session recorder =
+  { recorded = Some (session, recorder); index = None; highlights = None }
 
 (* The navigation index covers what was resolved before checking stopped,
    whatever stopped it. *)
 let navigated navigate session recorder outcome =
   match (navigate, recorder, outcome) with
-  | Some navigate, Some recorder, Ok _ ->
-      navigate { state = Recorded (session, recorder) }
+  | Some navigate, Some recorder, Ok _ -> navigate (recorded session recorder)
   | ( Some navigate,
       Some recorder,
       Error
         ( Elab.Error _ | Elab.Import_failed _ | Core.Internal _
         | Core.Resource_exhausted _ | Lex.Resource_exhausted _
         | Parse.Resource_exhausted ) ) ->
-      navigate { state = Recorded (session, recorder) }
+      navigate (recorded session recorder)
   | Some navigate, _, _ -> navigate (no_navigation ())
   | None, _, _ -> ()
 

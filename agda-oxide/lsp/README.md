@@ -3,8 +3,8 @@
 Run `ag2o lsp [--include DIR]...` with a client's standard input/output
 transport. The serial session implements initialization, shutdown, incremental
 document synchronization, versioned check/lint diagnostics, document and range
-formatting, flat document symbols, hover, go to definition, and checked proof
-code actions for clients
+formatting, flat document symbols, hover, go to definition, semantic tokens,
+and checked proof code actions for clients
 supporting versioned document edits. Every feature reads the shared document
 queries. UTF-16 ranges come from the owned text index. Protocol output
 contains framed JSON only.
@@ -16,6 +16,7 @@ contains framed JSON only.
 | `document_imports` | Local file URI decoding, import lookup, and bounded dependency tracking |
 | `outline` | Flat document symbols in source order |
 | `navigate` | Hover, go to definition, and read-only builtin documents |
+| `highlight` | Semantic tokens from lexing and the checker's resolutions |
 | `edits` | Formatting edits and checked proof actions |
 | `lsp` | The session's phases, dispatch, and the serving loop |
 
@@ -77,6 +78,20 @@ the checker read, or from the open document when its bytes are the same.
 A document that does not parse has no occurrences, and the replies are
 `null`.
 
+`textDocument/semanticTokens/full` classifies every token of the document.
+Keywords, symbols, comments, pragmas, holes, strings, and numbers come from
+lexing, so an unparsed document still gets them. A name takes the kind its
+resolution in the current check has: `namespace`, `type` for a datatype,
+`struct` for a record, `enumMember` for a constructor or pattern synonym,
+`function`, `property` for a field, `variable`, `postulate`, `primitive`,
+`sort`, or `macro`, with the `declaration` modifier at its own declaration
+and `defaultLibrary` when an embedded builtin module or the kernel declares
+it. A name that did not resolve, for example after the first error, has no
+token. Positions are UTF-16 units; a token spanning lines is split at each
+line break; at most 262,144 tokens are sent. The legend is advertised with
+the capability, and `/delta` and `/range` are not implemented. The
+classification reads the recorded resolutions without printing any type.
+
 Proof actions reuse the document's proof query and return an edit for its exact
 version only after all proposed goal replacements pass ordinary type checking.
 The server never applies the edit itself. Clients must support code-action
@@ -104,7 +119,9 @@ check's result, and that those documents import the edited one. `wire` proves th
 the text, and is the whole text when it fits. `outline` proves that the flat
 outline preserves source order and lists every declared name once.
 `navigate` proves that the cursor rule prefers the name under the cursor and
-that an embedded module always opens as its builtin document. `edits`
+that an embedded module always opens as its builtin document. `highlight`
+proves that decoding the relative encoding of tokens in source order gives
+back every position. `edits`
 proves that editor positions are strictly ordered and that overlap is
 symmetric and excludes ranges that only meet. The named cases and the
 entrypoint's subprocess test are further evidence; none of this is a proof of

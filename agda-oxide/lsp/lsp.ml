@@ -66,6 +66,10 @@ let server_capabilities ~proof_actions =
        ("documentRangeFormattingProvider", Json.bool true);
        ("documentSymbolProvider", Json.bool true);
        ("hoverProvider", Json.bool true);
+       ( "semanticTokensProvider",
+         Wire.object_
+           [ ("legend", Navigate.Highlight.legend); ("full", Json.bool true) ]
+       );
        ("definitionProvider", Json.bool true);
        (* Embedded builtin modules are read-only documents under their own
           URI scheme, read through [agx/virtualDocument]. *)
@@ -166,6 +170,7 @@ type method_kind =
   | Hover
   | Definition
   | Virtual_document
+  | Semantic_tokens
   | Unknown
 
 let method_kind = function
@@ -184,13 +189,14 @@ let method_kind = function
   | "textDocument/codeAction" -> Actions
   | "textDocument/hover" -> Hover
   | "textDocument/definition" -> Definition
+  | "textDocument/semanticTokens/full" -> Semantic_tokens
   | name when String.equal name virtual_document_method -> Virtual_document
   | _ -> Unknown
 
 let is_notification = function
   | Initialized | Exit | Ignore | Open | Change | Close | Watched_files -> true
   | Initialize | Shutdown_request | Format | Range_format | Symbols | Actions
-  | Hover | Definition | Virtual_document | Unknown ->
+  | Hover | Definition | Virtual_document | Semantic_tokens | Unknown ->
       false
 
 (* The response, or for a notification the log message, that reports a
@@ -263,6 +269,12 @@ let serve session (files @ local) (request : Json_rpc.request) method_ ~reply
       reply
         (if method_ = Hover then Navigate.hover index document value
          else Navigate.definition session.workspace index document value)
+  | Semantic_tokens when not notification ->
+      let document = open_document session (Wire.params request) in
+      reply
+        (Navigate.Highlight.tokens document
+           (Check.navigation_highlights
+              (Sync.resolutions session.sync files document)))
   | Virtual_document when not notification ->
       reply (Navigate.virtual_document (Wire.params request))
   | Initialize -> reject (-32600) "server is already initialized"

@@ -34,6 +34,14 @@ and site = {
   site_length : int;
 }
 
+type highlight = {
+  offset : int;  (** Start byte of the occurrence. *)
+  width : int;  (** Its length in bytes. *)
+  role : kind;
+  library : bool;
+  declaration : bool;
+}
+
 (* Occurrences sorted by start, outer spans first. The spans nest, and
    [parents.(i)] is the innermost kept span containing span [i], or -1. *)
 type t = {

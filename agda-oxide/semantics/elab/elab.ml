@@ -872,6 +872,79 @@ let check session ~load ?solve ?observe ?navigation ?(library = No_library)
     Options.inversion_max_depth interface.options;
   interface.warnings
 
+(* What kind of definition a global is, for navigation and highlighting. *)
+let global_kind (session : session) id =
+  let global = Core.global session.Session.core id in
+  if id = session.set_id then Navigation.Sort
+  else if Session.Ids.mem session.macros id then Navigation.Macro
+  else if
+    Session.Ids.mem session.fields id || Session.Ids.mem session.field_names id
+  then Navigation.Field
+  else
+    match global.Core.definition with
+    | Core.Axiom -> Navigation.Postulate
+    | Core.Function _ -> Navigation.Function
+    | Core.Datatype info ->
+        if info.Core.record then Navigation.Record else Navigation.Datatype
+    | Core.Constructor _ -> Navigation.Constructor
+    | Core.Primitive _ -> Navigation.Primitive
+
+(* The kind of each recorded occurrence, without printing anything: what a
+   highlighter needs after every check. A name is from the library when an
+   embedded builtin module or the kernel declares it, and an occurrence is a
+   declaration when it is the name's own site in the root module. *)
+let highlights (session : session) (recorder : Resolutions.t) =
+  let root_path =
+    match recorder.Resolutions.root with
+    | Some (_, _, path) -> path
+    | None -> ""
+  in
+  let library (site : Navigation.site option) =
+    match site with
+    | Some site -> Option.is_some (Navigation.builtin_module ~path:site.path)
+    | None -> true
+  in
+  let declaration start (site : Navigation.site option) =
+    match site with
+    | Some site -> site.site_start = start && String.equal site.path root_path
+    | None -> false
+  in
+  let global start id =
+    let site = Resolutions.Ints.find_opt recorder.sites id in
+    (global_kind session id, library site, declaration start site)
+  in
+  Resolutions.Ints.fold
+    (fun start (length, target) highlights ->
+      let kind, library, declaration =
+        match target with
+        | Resolutions.Global id -> global start id
+        | Resolutions.Constructors (id :: _) -> global start id
+        | Resolutions.Constructors [] -> (Navigation.Constructor, false, false)
+        | Resolutions.Local _ -> (Navigation.Variable, false, false)
+        | Resolutions.Generalizable index ->
+            ( Navigation.Generalizable,
+              false,
+              declaration start
+                (Resolutions.Ints.find_opt recorder.generalizable_sites index)
+            )
+        | Resolutions.Module name ->
+            let site = Hashtbl.find_opt recorder.module_sites name in
+            (Navigation.Module, library site, declaration start site)
+        | Resolutions.Sort _ -> (Navigation.Sort, true, false)
+        | Resolutions.Literal _ -> (Navigation.Literal, false, false)
+      in
+      {
+        Navigation.offset = start;
+        width = length;
+        role = kind;
+        library;
+        declaration;
+      }
+      :: highlights)
+    recorder.uses []
+  |> List.sort (fun (left : Navigation.highlight) right ->
+         Int.compare left.offset right.offset)
+
 (* The index of what the root module's names resolved to, with every symbol
    printed now: the index keeps no part of the session. Printing has its own
    step allowance, after which the checker's counters are restored, so
@@ -911,23 +984,7 @@ let navigation (session : session) (recorder : Resolutions.t) =
     | Some dot when dot > 0 -> Some (String.sub qualified 0 dot)
     | _ -> None
   in
-  let kind id =
-    let global = Core.global core id in
-    if id = session.set_id then Navigation.Sort
-    else if Session.Ids.mem session.macros id then Navigation.Macro
-    else if
-      Session.Ids.mem session.fields id
-      || Session.Ids.mem session.field_names id
-    then Navigation.Field
-    else
-      match global.Core.definition with
-      | Core.Axiom -> Navigation.Postulate
-      | Core.Function _ -> Navigation.Function
-      | Core.Datatype info ->
-          if info.Core.record then Navigation.Record else Navigation.Datatype
-      | Core.Constructor _ -> Navigation.Constructor
-      | Core.Primitive _ -> Navigation.Primitive
-  in
+  let kind = global_kind session in
   (* A source without a header or a file has no module name of its own:
      its names are shown unqualified. *)
   let anonymous =

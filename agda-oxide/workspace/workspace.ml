@@ -232,10 +232,8 @@ let source document = read document (Incremental.source document.input)
 let tokens document = read document document.tokens
 let syntax document = read document document.syntax
 let check document = fst (read document document.checked)
-
-let navigation document =
-  Check.navigation_index (snd (read document document.checked))
-
+let resolutions document = snd (read document document.checked)
+let navigation document = Check.navigation_index (resolutions document)
 let fmt document = read document document.formatted
 let lint document = read document document.linted
 let prove document = read document document.proved

@@ -23,12 +23,15 @@ double n = n + n
         Check.Loaded (name ^ ".agda", Source.of_string text, Check.No_library)
     | None -> Check.Missing
   in
+  let recorded = ref (Check.no_navigation ()) in
   let index_of ?(options = "") text =
     let text = options ^ text in
     let index = ref None in
     let result =
       Check.run ~path:"Main.agda" ~load
-        ~navigate:(fun found -> index := Some (Check.navigation_index found))
+        ~navigate:(fun found ->
+          recorded := found;
+          index := Some (Check.navigation_index found))
         (Source.of_string text)
     in
     match !index with
@@ -324,6 +327,41 @@ twice A f = λ a → f (f a)
       assert_eq ~expected:(offset text "a b = a") (site "a\n" ~occurrence:1);
       assert_eq ~expected:(offset text "a → f (f a)") (site "a)" ~occurrence:1);
       assert_eq ~expected:(offset text "f = λ") (site "f (f" ~occurrence:1));
+  it "should classify occurrences for highlighting without printing" (fun () ->
+      let source =
+        index_of
+          {|module Main where
+
+open import Agda.Builtin.Nat
+
+postulate Thing : Set
+
+pick : Nat → Nat
+pick n = suc n
+|}
+      in
+      checked source;
+      let text, _, _ = source in
+      let role marker =
+        let start = offset text marker in
+        match
+          List.find_opt
+            (fun (highlight : Navigation.highlight) -> highlight.offset = start)
+            (Check.navigation_highlights !recorded)
+        with
+        | Some highlight ->
+            (highlight.role, highlight.library, highlight.declaration)
+        | None -> fail ("no highlight at " ^ marker)
+      in
+      assert_eq
+        ~expected:(Navigation.Module, true, false)
+        (role "Agda.Builtin.Nat");
+      assert_eq ~expected:(Navigation.Postulate, false, true) (role "Thing");
+      assert_eq ~expected:(Navigation.Sort, true, false) (role "Set\n");
+      assert_eq ~expected:(Navigation.Function, false, true) (role "pick :");
+      assert_eq ~expected:(Navigation.Datatype, true, false) (role "Nat →");
+      assert_eq ~expected:(Navigation.Constructor, true, false) (role "suc n");
+      assert_eq ~expected:(Navigation.Variable, false, false) (role "n\n"));
   it "should count bytes after multibyte UTF-8 names" (fun () ->
       let source =
         index_of

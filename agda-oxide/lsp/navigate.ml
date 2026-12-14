@@ -1,5 +1,7 @@
-(* Hover, go to definition, and the read-only builtin documents, from the
-   checker's navigation index of a document. *)
+(* Hover, go to definition, semantic tokens, and the read-only builtin
+   documents, from what the checker resolved in a document. *)
+
+module Highlight = Highlight
 
 (* The byte offset of a request's UTF-16 position in the document. *)
 let offset document value =

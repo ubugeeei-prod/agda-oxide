@@ -68,6 +68,10 @@ val navigation_index : navigation -> Navigation.t
     return the same index afterwards. Printing has its own step allowance and
     restores the session's counters, so the check's results are unchanged. *)
 
+val navigation_highlights : navigation -> Navigation.highlight list
+(** The kind of each recorded occurrence in source order, computed on the first
+    call without printing any type. *)
+
 val no_navigation : unit -> navigation
 (** Nothing resolved, as for a source that did not parse. *)
 

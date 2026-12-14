@@ -45,6 +45,14 @@ metavariables show (46c5bddb), raised the indexed runs to 664,727,499 and
 `clauses.agda`, against 561,003,790–561,390,183 and 485,946,403–489,469,166
 recorded. The first request now costs 20.9% and 14.5% of a plain check.
 
+Semantic tokens classify the recorded occurrences without printing.
+Asking for the classification after a recorded check, with the same
+driver, retired 603,041,829–610,019,526 instructions on `unify.agda`
+against 570,429,582–585,903,413 recorded only, and 506,619,238–511,515,751
+on `clauses.agda` against 488,789,757–493,899,447. That is 4–6% of a plain
+check, for 14,811 and 9,349 highlighted occurrences, with equal output.
+These recorded runs include binder recording, added after the first table.
+
 A check without `~navigate` records nothing: each recording point tests
 the state's option once and builds its target only when recording.
 `ag2o check`, `build`, `run`, `prove`, `dump`, and the batch paths never pass
