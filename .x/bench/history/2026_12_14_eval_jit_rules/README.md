@@ -1,7 +1,7 @@
 # Scaling an EvalJIT rule index
 
 [Decision](../../../decisions/1283_eval_jit_rules.md) ·
-[Library](../../../../agda-oxide/semantics/eval_jit/README.md)
+[Library](../../../../agda-oxide/semantics/jit/eval/README.md)
 
 Use Darwin arm64 and OxCaml 5.4.0+ox in release mode. Compare a compiler
 with two Cubical registrations against the same compiler with another

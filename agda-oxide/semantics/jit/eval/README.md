@@ -3,7 +3,7 @@
 This compiler specializes an operation of the type checker. It consumes
 a solution observed by the current evaluator and emits an OxCaml
 expression over the current open environment. The ordinary checker has
-no dependency on this library. The [Woset driver](../../../.x/bench/history/2026_12_14_eval_jit_rules/README.md)
+no dependency on this library. The [Woset driver](../../../../.x/bench/history/2026_12_14_eval_jit_rules/README.md)
 owns profiling, batching, native loading and the trust choice. It uses
 a private process and publishes no user program.
 
