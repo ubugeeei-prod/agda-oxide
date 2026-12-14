@@ -42,7 +42,7 @@ boundary. They do not implement CertificateEval.
 | Validate the solution and bind a schedule | [`prepare`, `interpret`](eval_jit.mli) | One original site, with fresh inputs on every call |
 | Observe how an argument is used | [`Edge`](#observe-the-producer-of-one-argument) | One bounded window per site, then at most one specialized alternative |
 | Skip repeated construction of a Glue line | [`Glue`](#skip-a-repeated-glue-opening) | Three openings per active evaluation or conversion |
-| Reuse a transport comparison prefix | [`Transport_prefix`](#specialize-repeated-transport-comparisons) | One counter per inspection, up to 32 versions after admission |
+| Reuse a transport comparison prefix | [`Transport_prefix`](#specialize-repeated-transport-comparisons) | One counter per inspection, up to 20 versions after admission |
 | Select sites, shared schedules and whole bodies | [`Admission`](admission.mli), [`Demand`](demand.mli) | Per-worker costs and budgets, separate from the evidence for a reduction |
 | Emit straight-line OxCaml | [`Batch`](eval_jit.mli) | A batch of functions paired with their plans by the driver |
 | Specialize rigid levels | [`Rigid_level`](rigid_level.mli), [`Rigid_maximum`](rigid_maximum.mli) | Observed input patterns, with bindings local to one activation |
@@ -266,12 +266,19 @@ compare the current faces and bases in order. A completed prefix can
 specialize later visits at the same level with the same ordered operands.
 A closure can be rebuilt around the same binder, body and environment.
 A fresh singleton list must hold the original cell. The two sides must
-also preserve the physical equality shortcuts. Route each pair to one of
-four independent rings by binder level parity and whether either
-family's lambda body is a variable. These selectors limit lookup to
-eight versions. A hit still requires the full key. A full ring replaces
-its oldest installation. Each version keeps four operand references
-whose reachable graphs may be large. Lookup never traverses them.
+also preserve the physical equality shortcuts.
+
+If either lambda body is a variable, use the same four-entry ring at
+every binder level. Otherwise select one of two eight-entry rings by
+level parity. These selectors only choose where to look. Check the full
+key, including the exact level, on every hit. Each version keeps four
+operand references whose reachable graphs may be large. Lookup never
+traverses those graphs.
+
+Start at the newest installation and stop at the first empty slot or
+after a full turn. A miss can replace the oldest entry only after a
+successful observation. Hits never move entries. This keeps at most
+80 direct operand references per admitted inspection.
 
 Only a completed read of 1 to 64 ticks with a trusted depth bound can
 install. Count the headroom required by bounded syntax and capture
@@ -284,7 +291,8 @@ The read-only inspection retains any prior request for a solving
 replay. Discard all versions before leaving that inspection. Solving,
 standalone reads and other evaluator modes keep their ordinary paths.
 The [specification](transport_prefix.agda) assumes a stable key and
-a completed read. It also models the remaining warmup samples.
+a completed read. It also models the remaining warmup samples and
+fallback at any search limit.
 [Native tests](transport_prefix_test.ml) and
 [workload comparisons](../../../.x/bench/history/2026_12_15_eval_jit_warmup/README.md)
 exercise the guards. This remains a private TrustedEval experiment.

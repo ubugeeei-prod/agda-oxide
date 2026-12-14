@@ -28,9 +28,11 @@ type t = {
   buckets : bucket array;
 }
 
+(* The wrap masks below require power-of-two ring sizes and group count. *)
 let probes = 8
 let level_groups = 2
-let capacity = 2 * level_groups * probes
+let variable_probes = 4
+let capacity = (level_groups * probes) + variable_probes
 let max_ticks = 64
 
 module Warmup = struct
@@ -59,8 +61,11 @@ let create (st : Term.t) =
     level_universe = st.level_universe;
     omega_in_omega = st.omega_in_omega;
     buckets =
-      Array.init (2 * level_groups) (fun _ ->
-          { versions = Array.make probes Null; next = 0 });
+      Array.init (level_groups + 1) (fun group ->
+          let count =
+            if group = level_groups then variable_probes else probes
+          in
+          { versions = Array.make count Null; next = 0 });
   }
 
 let eligible t (st : Term.t) =
@@ -96,10 +101,14 @@ let[@zero_alloc] same x y =
 (* Preserve the two reflexivity shortcuts as well as operand order. *)
 let[@inline] same_alias a b x y = Bool.equal (a == b) (x == y)
 
-let[@zero_alloc] rec find versions i level left_level right_level left_family
-    right_family =
-  if i < 0 then Null
+(* Only a successful installation moves [next]. Walk back from the
+   newest entry. Until the first wrap, a null slot ends the populated
+   prefix. After that, the ring is full and its length bounds the walk. *)
+let[@zero_alloc] rec find versions next distance level left_level right_level
+    left_family right_family =
+  if distance > Array.length versions then Null
   else
+    let i = (next - distance) land (Array.length versions - 1) in
     match versions.(i) with
     | This p
       when p.level = level
@@ -110,9 +119,10 @@ let[@zero_alloc] rec find versions i level left_level right_level left_family
            && same_alias left_family right_family p.left_family p.right_family
            && same_alias left_level right_level p.left_level p.right_level ->
         This p
-    | _ ->
-        find versions (i - 1) level left_level right_level left_family
-          right_family
+    | Null -> Null
+    | This _ ->
+        find versions next (distance + 1) level left_level right_level
+          left_family right_family
 
 (* A failed capture comparison temporarily disables graph comparisons.
    Never publish across that transition or move a charge across the point
@@ -122,9 +132,9 @@ let same_phase fuel threshold ticks active =
 
 let lambda = function Term.VLam _ -> true | _ -> false
 
-(* Variable lines and other families recur at adjacent binder levels.
-   Route them separately before comparing any environments. These two
-   bits affect eviction only. Every hit still checks the full key. *)
+(* Variable lines usually recur within four installations across all
+   levels. Give them one short ring. The other families need the full
+   window at each parity. Routing never replaces a key comparison. *)
 let variable = function
   | Term.VLam (_, { body = Term.Var _; _ }) -> true
   | _ -> false
@@ -137,11 +147,12 @@ let read t st ~level ~left_level ~right_level ~left_family ~right_family
   else
     let has_variable = variable left_family || variable right_family in
     let group =
-      (level land (level_groups - 1) * 2) + Bool.to_int has_variable
+      if has_variable then level_groups else level land (level_groups - 1)
     in
     let b = t.buckets.(group) in
+    let mask = Array.length b.versions - 1 in
     match
-      find b.versions (probes - 1) level left_level right_level left_family
+      find b.versions b.next 1 level left_level right_level left_family
         right_family
     with
     | This p
@@ -178,5 +189,5 @@ let read t st ~level ~left_level ~right_level ~left_family ~right_family
                 left_family;
                 right_family;
               };
-          b.next <- (b.next + 1) mod probes);
+          b.next <- (b.next + 1) land mask);
         false

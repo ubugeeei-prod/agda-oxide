@@ -54,7 +54,12 @@ val capacity : int
 (** Maximum number of versions in one inspection. *)
 
 val probes : int
-(** Maximum number of versions compared per lookup. *)
+(** Maximum number of versions compared per lookup. Search newest first. Hits do
+    not move entries. *)
+
+val variable_probes : int
+(** Capacity of the ring shared by all levels when either lambda body is a
+    variable. Each version still requires the exact binder level. *)
 
 val max_ticks : int
 (** Upper bound for both admission samples and completed reads. *)

@@ -59,6 +59,36 @@ preserves-prefix inspect old .old refl work r seen eq keep remaining k
   charged zero n f = refl
   charged (suc w) n f = charged w n f
 
+-- A ring exposes its populated entries newest first. A successful
+-- guard supplies the same evidence as a single completed read. We can
+-- stop at any point, including the first empty slot or a shorter limit.
+data Search (inspect : Key → Read) (target : Key) (seen : Replay) (fuel : Nat) : Set where
+  miss : Search inspect target seen fuel
+  skip : Search inspect target seen fuel → Search inspect target seen fuel
+  hit : (old : Key) (w : Nat) (r : Replay) (rest : Nat) →
+    old ≡ target → inspect old ≡ read w r →
+    Retained r seen → fuel ≡ w + rest →
+    Search inspect target seen fuel
+
+lookup : ∀ {inspect target seen fuel} → Nat →
+  Search inspect target seen fuel → Continue → Outcome
+lookup {inspect} {target} {seen} {fuel} zero _ k =
+  resume (inspect target) seen fuel k
+lookup {inspect} {target} {seen} {fuel} (suc n) miss k =
+  resume (inspect target) seen fuel k
+lookup (suc n) (skip more) k = lookup n more k
+lookup {seen = seen} (suc n) (hit _ _ _ rest _ _ _ _) k = k seen rest
+
+preserves-limit : ∀ {inspect target seen fuel} (limit : Nat)
+  (entries : Search inspect target seen fuel) (k : Continue) →
+  resume (inspect target) seen fuel k ≡ lookup limit entries k
+preserves-limit zero entries k = refl
+preserves-limit (suc n) miss k = refl
+preserves-limit (suc n) (skip more) k = preserves-limit n more k
+preserves-limit {inspect} {target} {seen} (suc n)
+  (hit old w r rest eq done keep enough) k rewrite enough =
+  preserves-prefix inspect old target eq w r seen done keep rest k
+
 -- Count the short ordinary comparisons still needed before the next
 -- candidate may start observation. No operand or read is saved here.
 data Sample : Set where

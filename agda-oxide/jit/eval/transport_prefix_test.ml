@@ -235,7 +235,7 @@ let () =
           st.solved <- st.solved + 1;
           st.scope.opening_at <- st.solved;
           miss ()));
-  it "should isolate rotations by family shape and binder level parity"
+  it "should share the short ring across levels and both variable positions"
     (fun () ->
       let st = Term.create ~eval_mode:Term.Native () in
       Eval.with_record_lines st (fun () ->
@@ -243,27 +243,49 @@ let () =
           let application =
             Term.VLam (binder, { body = Term.App (body, body); env = [] })
           in
-          let read level left_family right_family =
+          let read level =
+            let left_family, right_family =
+              if level mod 2 = 0 then (left, application)
+              else (application, right)
+            in
             run t st ~level ~left_family ~right_family (observe st)
           in
-          assert_eq ~expected:8 Prefix.probes;
-          assert_eq ~expected:(4 * Prefix.probes) Prefix.capacity;
-          for i = 0 to Prefix.probes - 1 do
-            List.iter
-              (fun level ->
-                assert_eq ~expected:false (read level left right);
-                assert_eq ~expected:false (read level application application))
-              [ 2 * i; (2 * i) + 1 ]
+          assert_eq ~expected:4 Prefix.variable_probes;
+          for i = 0 to Prefix.variable_probes - 1 do
+            assert_eq ~expected:false (read i);
+            assert_eq ~expected:true (read 0)
           done;
-          assert_eq ~expected:true (read 0 left right);
-          assert_eq ~expected:false (read (2 * Prefix.probes) left right);
-          assert_eq ~expected:true (read 2 left right);
-          assert_eq ~expected:true (read 1 left right);
-          assert_eq ~expected:true (read 0 application application);
-          assert_eq ~expected:true (read 1 application application);
-          assert_eq ~expected:false (read 0 left right);
-          assert_eq ~expected:false
-            (run (Prefix.create st) st ~level:1 (observe st))));
+          assert_eq ~expected:false (read Prefix.variable_probes);
+          for i = 1 to Prefix.variable_probes do
+            assert_eq ~expected:true (read i)
+          done;
+          assert_eq ~expected:false (read 0)));
+  it "should preserve both full rings across short ring replacements" (fun () ->
+      let st = Term.create ~eval_mode:Term.Native () in
+      Eval.with_record_lines st (fun () ->
+          let t = Prefix.create st in
+          let application =
+            Term.VLam (binder, { body = Term.App (body, body); env = [] })
+          in
+          let read t level =
+            run t st ~level ~left_family:application ~right_family:application
+              (observe st)
+          in
+          assert_eq ~expected:8 Prefix.probes;
+          let both = 2 * Prefix.probes in
+          assert_eq ~expected:(both + Prefix.variable_probes) Prefix.capacity;
+          for level = 0 to both - 1 do
+            assert_eq ~expected:false (read t level);
+            assert_eq ~expected:false (run t st ~level (observe st))
+          done;
+          for level = 0 to both - 1 do
+            assert_eq ~expected:true (read t level)
+          done;
+          assert_eq ~expected:false (read t both);
+          assert_eq ~expected:true (read t 1);
+          assert_eq ~expected:true (read t 2);
+          assert_eq ~expected:false (read t 0);
+          assert_eq ~expected:false (read (Prefix.create st) 1)));
   it "should leave every other evaluator on its ordinary path" (fun () ->
       List.iter
         (fun eval_mode ->
