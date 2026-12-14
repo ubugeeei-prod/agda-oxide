@@ -699,6 +699,36 @@ bad = helper
   helper = _
 |}
         "unsolved metavariable");
+  it "should split a local signature's hole after the enclosing use fixes it"
+    (fun () ->
+      let source list body =
+        Printf.sprintf
+          {|
+{-# OPTIONS --safe --without-K #-}
+module test where
+data List (A : Set) : Set where
+  []  : List A
+  _∷_ : A → List A → List A
+infixr 5 _∷_
+data _∈_ {A : Set} (x : A) : List A → Set where
+  here  : ∀ {xs} → x ∈ (x ∷ xs)
+  there : ∀ {y xs} → x ∈ xs → x ∈ (y ∷ xs)
+infix 4 _∈_
+first : {A : Set} {x y z : A} → x ∈ %s → x ∈ %s
+first {y = y} {z = z} m = %s
+  where
+    go : _ ∈ %s → _ ∈ %s
+    go here = here
+    go (there ())
+|}
+          list list body list list
+      in
+      accepts ~bare:true (source "y ∷ []" "go m");
+      rejects ~bare:true
+        (source "y ∷ z ∷ []" "go m")
+        "this pattern is not absurd: the constructor here applies";
+      rejects ~bare:true (source "y ∷ []" "m")
+        "cannot decide whether the constructor here applies");
   it "should ensure that a recursive call under applied lemmas is checked"
     (fun () ->
       (* While a function is being defined its own calls are stuck. A lemma

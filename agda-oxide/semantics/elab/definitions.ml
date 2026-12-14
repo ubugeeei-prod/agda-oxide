@@ -487,14 +487,19 @@ let rec define_function ?(trailing = Session.As_written) ?written_in
     nodes =
   let written = Option.value written_in ~default:(current_scope e) in
   let postpone =
-    e.Session.nesting = 0
-    && signature_open_count e id > 0
+    signature_open_count e id > 0
     &&
-    match e.postponed_definitions with
+    match e.Session.postponed_definitions with
     | None -> false
     | Some waiting ->
-        mutual_block_open e
-          (id :: List.map (fun waiting -> waiting.Session.definition) waiting)
+        e.nesting = 0
+        && mutual_block_open e
+             (id :: List.map (fun waiting -> waiting.Session.definition) waiting)
+        (* As upstream's [CheckFunDef] constraint, a where helper whose
+           split is stuck on a metavariable of its signature waits for
+           the enclosing clause's use, as [go m] fixes [_ ∈ y ∷ []]. *)
+        || e.defer_local_types && (not e.shadowing) && e.compile_time = 0
+           && Option.is_none field_modules
   in
   let mark = Core.meta_count e.core in
   let global = Core.global e.core id in
@@ -645,7 +650,7 @@ let rec define_function ?(trailing = Session.As_written) ?written_in
   let compile_here () =
     if pending_telescope then
       raise (Clauses.Stuck_split (token, "undetermined function type"));
-    Clauses.check_absurd_clauses e p;
+    Clauses.check_absurd_clauses ~postpone e p;
     let tree =
       match clause_helpers e p global with
       | [] -> Clauses.compile ~postpone e p

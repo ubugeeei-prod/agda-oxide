@@ -2132,8 +2132,9 @@ let compile ?(postpone = false) e p =
 (* Check each absurd clause alone from the root of the definition, as
    upstream checks a clause's left-hand side before its coverage (decision
    0599). The clause must reach its end along some case, and the flags
-   that mark clauses used by the case tree are kept. *)
-let check_absurd_clauses e (p : Session.problem) =
+   that mark clauses used by the case tree are kept. A split stuck on a
+   metavariable escapes as for [compile ~postpone]. *)
+let check_absurd_clauses ?postpone e (p : Session.problem) =
   let rec absurd = function
     | Session.P_absurd _ -> true
     | Session.P_con (_, arguments, _) | Session.P_forced (_, arguments, _) ->
@@ -2161,7 +2162,8 @@ let check_absurd_clauses e (p : Session.problem) =
         e.clause_mode <- Session.Absurd_rest p.Session.owner;
         Fun.protect
           ~finally:(fun () -> e.clause_mode <- outer)
-          (fun () -> ignore (compile e { p with Session.rows = [ row ] }));
+          (fun () ->
+            ignore (compile ?postpone e { p with Session.rows = [ row ] }));
         if not node.used then
           Session.fail e node.token
             "this absurd clause has no case: one of its constructor patterns \
