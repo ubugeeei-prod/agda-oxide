@@ -5,7 +5,7 @@
 
 | Agda | Wasm |
 | --- | --- |
-| `Nat` (builtin) | a struct holding an `i64`; leaving the `i64` range traps |
+| `Nat` (builtin) | an `i31ref` of n + 2 below 2³⁰ − 2, a struct of an `i64` below 2⁶³, else a struct of base-2³² limbs |
 | `Bool` (builtin) | an `i31ref` of 0 or 1 |
 | `Char` | an `i31ref` of the code point with bit 30 set |
 | `String` | a JavaScript string (`Js_strings`) or an owned `(array (mut i16))` of UTF-16 units (`Owned_strings`) |
@@ -19,10 +19,13 @@ computed once and cached in a global; a self tail call is a `loop`. Applying
 a closure goes through one `apply` function and `call_indirect` into a table
 of trampolines that unpack the captured values. The runtime (strings,
 `show`, Unicode tables) is emitted on first use. The module exports its
-constants and readers (`__kind`, `__nat`, `__bool`, `__char`, `__float`,
-`__word`, `__datatype`, `__tag`, `__size`, `__field`, and
-`__string_length`/`__string_unit` when it uses strings) for a host to read
-values back.
+constants and readers (`__kind`, `__nat`, `__nat_limbs`, `__nat_limb`,
+`__bool`, `__char`, `__float`, `__word`, `__datatype`, `__tag`, `__size`,
+`__field`, and `__string_length`/`__string_unit`/`__nat_digits` when it uses
+strings) for a host to read values back. Each natural has one
+representation, the smallest that holds it; small naturals take inline fast
+paths and larger ones the runtime's limb arithmetic
+([decision 1365](../../.x/decisions/1365_wasm_strings.md#naturals-amended)).
 
 With `Js_strings` a host instantiates with
 `{ builtins: ["js-string"], importedStringConstants: "'" }`.

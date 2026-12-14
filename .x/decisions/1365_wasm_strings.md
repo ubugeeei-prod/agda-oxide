@@ -47,7 +47,8 @@ filled from passive data segments by the start function, emitted only into
 a module that uses them, and searched by binary search. `show` follows the
 JavaScript runtime's Haskell escapes, including `\&` after `\SO` before `H`
 and after a numeric escape before a digit. A word of 2⁶³ or more converted
-to a natural traps, as a natural beyond `i64` does.
+to a natural trapped, as a natural beyond `i64` did, until naturals gained
+limbs (below).
 
 ## Support and flags (checked 2026-12-14)
 
@@ -84,12 +85,66 @@ Locally, Node 26.13.1 runs both modes without flags.
   checks surrogate encoding and decoding at the boundaries. These are
   checked examples, not a proof over every code point.
 
+## Naturals (amended)
+
+Naturals used to be a struct of one `i64` that trapped past 2⁶³ − 1. Each
+natural now has exactly one representation, the smallest that holds it:
+
+| Natural | Wasm |
+| --- | --- |
+| below 2³⁰ − 2 | `i31ref` of n + 2 |
+| below 2⁶³ | a struct of one `i64` |
+| 2⁶³ or more | a struct of an `(array (mut i32))` of base-2³² limbs, least significant first, with no leading zero limb |
+
+- **The free tag.** Booleans take the `i31ref` payloads 0 and 1, and
+  characters set bit 30. Small naturals take the payloads from 2 to
+  2³⁰ − 1, so the three ranges are disjoint.
+- **Equality and zero.** Because each natural has one representation, two
+  naturals in different representations are different. Zero is always the
+  payload 2.
+- **Fast paths.** Successor, predecessor, addition, equality and less-than
+  are emitted inline with a test for two small naturals.
+- **Runtime helpers.** Every other case calls a helper. When both operands
+  are below 2⁶³, the helper works in `u64` with overflow checks. Otherwise
+  it works on limbs:
+  - addition, monus, schoolbook multiplication and comparison;
+  - bit-by-bit long division for `div-helper` and `mod-helper`;
+  - in-place division by a small divisor, for `show` (nine digits at a
+    time) and `primNatToChar`;
+  - the correctly rounded `primNatToFloat`: the top 64 bits with a sticky
+    bit, scaled by a power of two;
+  - the low 64 bits for `primWord64FromNat`.
+
+  No operation traps any more. `primWord64ToNat` of a word of 2⁶³ or more
+  is a bignum.
+- **Literals and limbs.** A literal is emitted in its smallest
+  representation. The runtime mutates limbs only while it builds them, and
+  copies them before dividing in place.
+- **Host readers.**
+  - `__kind` answers 0 for a natural below 2⁶³ and 9 for a larger one.
+  - `__nat` reads a natural of kind 0 as an `i64`.
+  - `__nat_limbs` and `__nat_limb` read a natural of kind 9 without strings.
+  - A module with strings also exports `__nat_digits`, its decimal string.
+  - A `nat` foreign argument still crosses as an `i64`. A natural of 2⁶³ or
+    more traps there, since it would read as negative.
+
+Every helper call is bounded by the sizes of its operands, as the
+JavaScript backend's `bigint` operations are. Decision 1341's
+conformance modules still agree in both string modes. The Wasm test adds
+cases on both sides of 2³⁰ − 2, 2⁶³ and 2⁶⁴. They cover each operation, a
+split on the successor of a bignum, `show` of naturals and integers, floats,
+words and characters, and they check `__nat_digits` against the limbs. The
+[emitter model](../../agda-oxide/wasm/wasm_emit.agda) proves that the
+payload decodes back and that the inline successor, predecessor and sum are
+right for every n. It checks the representation boundaries and limb carries
+and borrows on examples.
+
+[Measured](../bench/history/2026_12_15_wasm_small_naturals/README.md) on
+the editor rope's 10 MB load, the Wasm build is 6% faster and retains 26%
+less heap. A first version called a helper for every operation and was 6%
+slower, so the inline fast paths stay.
+
 ## Open questions
 
-- Naturals stay a struct of an `i64` that traps beyond 2⁶³ − 1. Small
-  naturals as `i31ref` with a limb-array bignum fallback need a free tag in
-  `i31ref` (characters and Booleans use it now) and Wasm bignum division and
-  decimal conversion. That is the next step for naturals, measured against
-  the current representation.
 - `Js_strings` uses `substring` for uncons; V8 shares the slice, other
   engines may copy.

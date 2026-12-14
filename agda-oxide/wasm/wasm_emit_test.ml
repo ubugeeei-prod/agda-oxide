@@ -66,16 +66,26 @@ const $load = async (bytes) => {
 };
 $load(fs.readFileSync(wasm)).then((instance) => {
   const x = instance.exports;
+  const text = (s) => {
+    let out = "";
+    for (let i = 0, n = x.__string_length(s); i < n; i++) out += String.fromCharCode(x.__string_unit(s, i));
+    return out;
+  };
   const decode = (v) => {
     switch (x.__kind(v)) {
       case 0: return x.__nat(v);
       case 1: return x.__bool(v) === 1;
       case 3: return null;
       case 4: return String.fromCodePoint(x.__char(v));
-      case 5: {
-        let s = "";
-        for (let i = 0, n = x.__string_length(v); i < n; i++) s += String.fromCharCode(x.__string_unit(v, i));
-        return s;
+      case 5: return text(v);
+      case 9: {
+        // A natural of 2⁶³ or more: its limbs, and its digits where the
+        // module has strings.
+        let n = 0n;
+        for (let i = x.__nat_limbs(v) - 1; i >= 0; i--) n = (n << 32n) | BigInt(x.__nat_limb(v, i) >>> 0);
+        if (x.__nat_digits && text(x.__nat_digits(v)) !== String(n)) throw new Error("digits disagree with limbs");
+        if (n < 1n << 63n) throw new Error("a natural below 2^63 in limbs");
+        return n;
       }
       case 6: return x.__float(v);
       case 7: return BigInt.asUintN(64, x.__word(v));
@@ -410,8 +420,111 @@ let () =
             assert_eq
               ~expected:(List.map (fun name -> name ^ "\tok") text_cases)
               lines);
-  it "should refuse what it does not compile, naming it" (fun () ->
-      match run (header ^ "huge : Nat\nhuge = 99999999999999999999\n") with
-      | Error message ->
-          assert_eq ~expected:"a natural literal beyond 2⁶³" message
-      | Ok _ -> fail "a natural beyond 2⁶³ compiled")
+  let natural_cases =
+    [
+      "two30";
+      "two63";
+      "two64";
+      "smalls";
+      "limits";
+      "words";
+      "bigs";
+      "products";
+      "differences";
+      "quotients";
+      "remainders";
+      "comparisons";
+      "predecessors";
+      "patterns";
+      "shown";
+      "integers";
+      "floats";
+      "codes";
+    ]
+  in
+  (* Each representation boundary: 2³⁰ − 2 leaves [i31ref], 2⁶³ leaves
+     [i64], and 2⁶⁴ needs a third limb. *)
+  let natural_source =
+    header
+    ^ "open import Agda.Builtin.String using (String; primShowNat)\n\
+       open import Agda.Builtin.Int using (Int; pos; negsuc; primShowInteger)\n\
+       open import Agda.Builtin.Char using (Char; primNatToChar)\n\
+       open import Agda.Builtin.Float using (Float; primNatToFloat)\n\
+       open import Agda.Builtin.Word using (Word64; primWord64FromNat; \
+       primWord64ToNat)\n\
+       pred : Nat → Nat\n\
+       pred zero = zero\n\
+       pred (suc n) = n\n\
+       _/_ : Nat → Nat → Nat\n\
+       n / m = div-helper 0 (m - 1) n (m - 1)\n\
+       _%_ : Nat → Nat → Nat\n\
+       n % m = mod-helper 0 (m - 1) n (m - 1)\n\
+       two30 two63 two64 : Nat\n\
+       two30 = 1073741824\n\
+       two63 = 9223372036854775808\n\
+       two64 = 18446744073709551616\n\
+       smalls : List Nat\n\
+       smalls = 1073741821 ∷ suc 1073741821 ∷ 1073741821 + 1 ∷ (two30 - 2) ∷ \
+       pred (two30 - 2) ∷ (two30 - 3) * 1 ∷ 32768 * 32768 ∷ []\n\
+       limits : List Nat\n\
+       limits = 9223372036854775807 ∷ suc 9223372036854775807 ∷ \
+       9223372036854775807 + 9223372036854775807 ∷ two63 - 1 ∷ two64 - 1 ∷ suc \
+       (two64 - 1) ∷ []\n\
+       words : List Nat\n\
+       words = primWord64ToNat (primWord64FromNat (two64 - 1)) ∷ \
+       primWord64ToNat (primWord64FromNat (two64 + 5)) ∷ primWord64ToNat \
+       (primWord64FromNat two63) ∷ []\n\
+       bigs : List Nat\n\
+       bigs = two64 ∷ two64 + 1 ∷ two64 + two64 ∷ \
+       340282366920938463463374607431768211457 ∷ []\n\
+       products : List Nat\n\
+       products = two30 * two30 ∷ two30 * two30 * 8 ∷ 4294967296 * 4294967296 \
+       ∷ two64 * two64 ∷ two64 * 0 ∷ 0 * two64 ∷ []\n\
+       differences : List Nat\n\
+       differences = two64 - 1 ∷ two64 - two63 ∷ (two64 * two64) - two64 ∷ \
+       two63 - two64 ∷ (two64 + 7) - two64 ∷ two64 - two64 ∷ []\n\
+       quotients : List Nat\n\
+       quotients = (two64 * two64 + 12345) / two64 ∷ two64 / 3 ∷ (two64 * 10) \
+       / 10 ∷ 100 / two64 ∷ two63 / 7 ∷ div-helper two64 5 3 7 ∷ []\n\
+       remainders : List Nat\n\
+       remainders = (two64 * two64 + 12345) % two64 ∷ two64 % 3 ∷ 100 % two64 \
+       ∷ (two64 * 3 + 2) % (two64 + 1) ∷ mod-helper two64 5 3 7 ∷ []\n\
+       comparisons : List Bool\n\
+       comparisons = (two64 < two64 + 1) ∷ (two64 + 1 < two64) ∷ (two63 < \
+       two64) ∷ (5 < two64) ∷ (two64 < 5) ∷ (two64 == two64) ∷ (two64 == \
+       two63) ∷ (two63 == suc 9223372036854775807) ∷ ((two30 - 2) == \
+       1073741822) ∷ []\n\
+       predecessors : List Nat\n\
+       predecessors = pred two64 ∷ pred two63 ∷ pred (two64 * two64) ∷ []\n\
+       big? : Nat → Bool\n\
+       big? 3 = true\n\
+       big? _ = false\n\
+       patterns : List Bool\n\
+       patterns = big? two64 ∷ big? (two30 - 2) ∷ big? (two64 - two64 + 3) ∷ \
+       big? 7 ∷ []\n\
+       shown : List String\n\
+       shown = primShowNat two64 ∷ primShowNat (two64 * two64 * two64) ∷ \
+       primShowNat 1000000000000000000000000000 ∷ primShowNat two63 ∷ []\n\
+       integers : List String\n\
+       integers = primShowInteger (negsuc (two64 - 1)) ∷ primShowInteger \
+       (negsuc 9223372036854775807) ∷ primShowInteger (pos two64) ∷ []\n\
+       floats : List Float\n\
+       floats = primNatToFloat two64 ∷ primNatToFloat (two64 * 16 + 1) ∷ \
+       primNatToFloat (two64 * 2048 + 1024) ∷ primNatToFloat (two64 * 2048 + \
+       1025) ∷ primNatToFloat (two64 * two64 * two64 + 1) ∷ []\n\
+       codes : List Char\n\
+       codes = primNatToChar (two64 + 65) ∷ primNatToChar (two63 + 66) ∷ []\n"
+  in
+  it "should compute naturals across each representation boundary" (fun () ->
+      if not (Lazy.force node_available) then
+        print_endline "node is not available; skipping the run"
+      else
+        List.iter
+          (fun strings ->
+            match run ~strings natural_source with
+            | Error message -> fail message
+            | Ok lines ->
+                assert_eq
+                  ~expected:(List.map (fun name -> name ^ "\tok") natural_cases)
+                  lines)
+          [ Wasm_emit.Js_strings; Wasm_emit.Owned_strings ])

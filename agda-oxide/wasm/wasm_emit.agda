@@ -131,3 +131,140 @@ reads-back-example = refl
 
 reads-back-basic : code-point (units 233) ≡ 233
 reads-back-basic = refl
+
+------------------------------------------------------------------------
+-- Naturals
+
+-- A natural below [small-limit] is an i31ref of its [payload] n + 2, a
+-- natural below 2⁶³ a struct of one i64, and a larger one a struct of
+-- base-2³² limbs, least significant first. Booleans take the payloads 0
+-- and 1 and characters set bit 30, so a small natural meets neither, and
+-- the payload decodes back for every n. The fast paths of the runtime
+-- compute on payloads directly; the proofs below show the successor,
+-- predecessor and sum they use. The representation the runtime picks and
+-- the limb operations are checked on examples at each boundary, not
+-- proved for every natural.
+
+data Representation : Set where
+  small word big : Representation
+
+two30 two32 two63 : Nat
+two30 = 1073741824
+two32 = 4294967296
+two63 = 9223372036854775808
+
+small-limit : Nat
+small-limit = two30 ∸ 2
+
+payload : Nat → Nat
+payload n = suc (suc n)
+
+of-payload : Nat → Nat
+of-payload e = e ∸ 2
+
+of-payload-payload : (n : Nat) → of-payload (payload n) ≡ n
+of-payload-payload n = refl
+
+payload-not-boolean : (n : Nat) → (payload n < 2) ≡ false
+payload-not-boolean n = refl
+
+-- The largest small natural's payload is below bit 30, the character mark.
+largest-payload-unmarked : (payload (small-limit ∸ 1) < two30) ≡ true
+largest-payload-unmarked = refl
+
+cong : {A B : Set} (f : A → B) {x y : A} → x ≡ y → f x ≡ f y
+cong f refl = refl
+
+trans : {A : Set} {x y z : A} → x ≡ y → y ≡ z → x ≡ z
+trans refl q = q
+
++-suc : (m n : Nat) → m + suc n ≡ suc (m + n)
++-suc zero n = refl
++-suc (suc m) n = cong suc (+-suc m n)
+
+payload-suc : (n : Nat) → suc (payload n) ≡ payload (suc n)
+payload-suc n = refl
+
+payload-pred : (n : Nat) → payload (suc n) ∸ 1 ≡ payload n
+payload-pred n = refl
+
+-- The sum of two small naturals' payloads, less 2, is the sum's payload.
+payload-add : (x y : Nat) → (payload x + payload y) ∸ 2 ≡ payload (x + y)
+payload-add x y = trans (+-suc x (suc y)) (cong suc (+-suc x y))
+
+pick-representation : Bool → Bool → Representation
+pick-representation true _ = small
+pick-representation false true = word
+pick-representation false false = big
+
+representation : Nat → Representation
+representation n = pick-representation (n < small-limit) (n < two63)
+
+last-small : representation (small-limit ∸ 1) ≡ small
+last-small = refl
+
+first-word : representation small-limit ≡ word
+first-word = refl
+
+last-word : representation (two63 ∸ 1) ≡ word
+last-word = refl
+
+first-big : representation two63 ≡ big
+first-big = refl
+
+-- Limbs, least significant first.
+value : List Nat → Nat
+value [] = 0
+value (l ∷ ls) = l + two32 * value ls
+
+low : Nat → Nat
+low n = mod-helper 0 4294967295 n 4294967295
+
+high : Nat → Nat
+high n = div-helper 0 4294967295 n 4294967295
+
+head0 : List Nat → Nat
+head0 [] = 0
+head0 (x ∷ _) = x
+
+tail0 : List Nat → List Nat
+tail0 [] = []
+tail0 (_ ∷ xs) = xs
+
+-- [limbs add]: [k] limbs of the sum with carry [c], reading missing limbs
+-- as 0.
+add-limbs : Nat → Nat → List Nat → List Nat → List Nat
+add-limbs zero _ _ _ = []
+add-limbs (suc k) c xs ys =
+  low t ∷ add-limbs k (high t) (tail0 xs) (tail0 ys)
+  where
+  t = head0 xs + head0 ys + c
+
+-- [limbs sub]: [k] limbs of the difference with borrow [b].
+sub-limbs : Nat → Nat → List Nat → List Nat → List Nat
+sub-step : Nat → Bool → Nat → Nat → List Nat → List Nat → List Nat
+
+sub-limbs zero _ _ _ = []
+sub-limbs (suc k) b xs ys =
+  sub-step k (head0 xs < head0 ys + b) (head0 xs) (head0 ys + b) xs ys
+
+sub-step k true x y xs ys = (x + two32 ∸ y) ∷ sub-limbs k 1 (tail0 xs) (tail0 ys)
+sub-step k false x y xs ys = (x ∸ y) ∷ sub-limbs k 0 (tail0 xs) (tail0 ys)
+
+two64-limbs : List Nat
+two64-limbs = 0 ∷ 0 ∷ 1 ∷ []
+
+two64-value : value two64-limbs ≡ 18446744073709551616
+two64-value = refl
+
+carries-into-a-third-limb :
+  add-limbs 3 0 (4294967295 ∷ 4294967295 ∷ []) (1 ∷ []) ≡ two64-limbs
+carries-into-a-third-limb = refl
+
+borrows-across-two-limbs :
+  sub-limbs 3 0 two64-limbs (1 ∷ []) ≡ 4294967295 ∷ 4294967295 ∷ 0 ∷ []
+borrows-across-two-limbs = refl
+
+difference-value :
+  value (sub-limbs 3 0 two64-limbs (1 ∷ [])) ≡ 18446744073709551615
+difference-value = refl

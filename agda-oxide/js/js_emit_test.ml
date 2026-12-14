@@ -186,6 +186,11 @@ for (const file of process.argv.slice(2)) {
     const decode = (v) => {
       switch (x.__kind(v)) {
         case 0: return x.__nat(v);
+        case 9: {
+          let n = 0n;
+          for (let i = x.__nat_limbs(v) - 1; i >= 0; i--) n = (n << 32n) | BigInt(x.__nat_limb(v, i) >>> 0);
+          return n;
+        }
         case 1: return x.__bool(v) === 1;
         case 3: return null;
         case 4: return String.fromCodePoint(x.__char(v));

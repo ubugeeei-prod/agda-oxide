@@ -86,7 +86,9 @@ let closure_type = 4
 let float_type = 5
 let word_type = 6
 let table_type = 7
-let fixed_types = 8
+let limbs_type = 8
+let big_type = 9
+let fixed_types = 10
 
 let valtype b = function
   | Any -> byte b 0x6e
@@ -149,6 +151,15 @@ let fixed_type_section b =
   (* table: (array i32) *)
   byte b 0x5e;
   valtype b I32;
+  byte b 0x00;
+  (* limbs: (array (mut i32)), base 2³² from the least significant *)
+  byte b 0x5e;
+  valtype b I32;
+  byte b 0x01;
+  (* a natural of 2⁶³ or more: its limbs *)
+  byte b 0x5f;
+  unsigned b 1;
+  valtype b (Ref_null limbs_type);
   byte b 0x00
 
 (* {1 Modules under construction} *)
@@ -379,9 +390,11 @@ let return_ b = byte b 0x0f
 let i32_eqz b = byte b 0x45
 let i32_eq b = byte b 0x46
 let i32_ne b = byte b 0x47
+let i32_lt_s b = byte b 0x48
 let i32_lt_u b = byte b 0x49
 let i32_gt_s b = byte b 0x4a
 let i32_gt_u b = byte b 0x4b
+let i32_le_u b = byte b 0x4d
 let i32_ge_s b = byte b 0x4e
 let i32_ge_u b = byte b 0x4f
 let i32_add b = byte b 0x6a
@@ -392,19 +405,26 @@ let i32_or b = byte b 0x72
 let i32_shl b = byte b 0x74
 let i32_shr_s b = byte b 0x75
 let i32_shr_u b = byte b 0x76
+let i32_clz b = byte b 0x67
 let i64_eqz b = byte b 0x50
 let i64_eq b = byte b 0x51
 let i64_ne b = byte b 0x52
 let i64_lt_s b = byte b 0x53
 let i64_lt_u b = byte b 0x54
 let i64_gt_u b = byte b 0x56
+let i64_ge_s b = byte b 0x59
 let i64_add b = byte b 0x7c
 let i64_sub b = byte b 0x7d
 let i64_mul b = byte b 0x7e
 let i64_div_u b = byte b 0x80
 let i64_rem_u b = byte b 0x82
+let i64_and b = byte b 0x83
+let i64_or b = byte b 0x84
+let i64_shl b = byte b 0x86
+let i64_shr_u b = byte b 0x88
 let i32_wrap_i64 b = byte b 0xa7
 let i64_extend_i32_u b = byte b 0xad
+let select b = byte b 0x1b
 
 (* {1 Function bodies} *)
 
@@ -483,16 +503,6 @@ let named_global m key t init =
       index
 
 (* {1 Boxing} *)
-
-let box_nat b = struct_new b nat_type
-
-let unbox_nat b =
-  cast b nat_type;
-  struct_get b nat_type 0
-
-let nat_const b n =
-  i64_const b n;
-  box_nat b
 
 let bool_of_i32 b = ref_i31 b
 
@@ -940,32 +950,12 @@ let buffer_take m =
             ~into:copy;
           local_get b copy)
 
-(* The decimal digits of an unsigned [i64]. *)
-let buffer_push_decimal m =
-  helper m "buffer push decimal" [ I64 ] [] (fun f b ->
+(* Reverse the units of the buffer from [start] to its end. *)
+let buffer_reverse m =
+  helper m "buffer reverse" [ I32 ] [] (fun f b ->
       let buffer = buffer_global m and length = buffer_length m in
-      let start = local f I32 and i = local f I32 and j = local f I32 in
-      let t = local f I32 in
-      global_get b length;
-      local_set b start;
-      loop b;
+      let i = local f I32 and j = local f I32 and t = local f I32 in
       local_get b 0;
-      i64_const b 10L;
-      i64_rem_u b;
-      i32_wrap_i64 b;
-      i32_const b 48;
-      i32_add b;
-      call b (buffer_push m);
-      local_get b 0;
-      i64_const b 10L;
-      i64_div_u b;
-      local_tee b 0;
-      i64_const b 0L;
-      i64_ne b;
-      br_if b 0;
-      end_ b;
-      (* Reverse the digits in place. *)
-      local_get b start;
       local_set b i;
       global_get b length;
       i32_const b 1;
@@ -1003,12 +993,1317 @@ let buffer_push_decimal m =
       end_ b;
       end_ b)
 
+(* The decimal digits of an unsigned [i64]. *)
+let buffer_push_decimal m =
+  helper m "buffer push decimal" [ I64 ] [] (fun f b ->
+      let start = local f I32 in
+      global_get b (buffer_length m);
+      local_set b start;
+      loop b;
+      local_get b 0;
+      i64_const b 10L;
+      i64_rem_u b;
+      i32_wrap_i64 b;
+      i32_const b 48;
+      i32_add b;
+      call b (buffer_push m);
+      local_get b 0;
+      i64_const b 10L;
+      i64_div_u b;
+      local_tee b 0;
+      i64_const b 0L;
+      i64_ne b;
+      br_if b 0;
+      end_ b;
+      local_get b start;
+      call b (buffer_reverse m))
+
 let push_ascii m b text =
   String.iter
     (fun c ->
       i32_const b (Char.code c);
       call b (buffer_push m))
     text
+
+(* {2 Naturals}
+
+   A natural below [small_limit] is an [i31ref] of n + 2: Booleans take 0
+   and 1 and characters set bit 30, so the three never meet. A natural below
+   2⁶³ is a struct of one [i64], and a larger one a struct of its base-2³²
+   limbs, least significant first, with no leading zero limb. Every natural
+   has exactly one representation, the smallest that holds it, so equal
+   naturals have equal representations. Each operation takes a fast path
+   over the two smaller representations and falls back to the limbs, which
+   only the runtime below mutates, and only while it builds them. *)
+
+let small_limit = 0x3fff_fffe
+
+(* The [i31ref] payload n + 2 of a small natural in local [x]. *)
+let encoded b x =
+  local_get b x;
+  cast b i31_heap;
+  i31_get_u b
+
+(* Whether the naturals in locals [x] and [y] are both small. *)
+let both_small b x y =
+  local_get b x;
+  test b i31_heap;
+  local_get b y;
+  test b i31_heap;
+  i32_and b
+
+let nat_of_u64 m =
+  helper m "nat of u64" [ I64 ] [ Any ] (fun _ b ->
+      local_get b 0;
+      i64_const b (Int64.of_int small_limit);
+      i64_lt_u b;
+      if_ b None;
+      local_get b 0;
+      i32_wrap_i64 b;
+      i32_const b 2;
+      i32_add b;
+      ref_i31 b;
+      return_ b;
+      end_ b;
+      local_get b 0;
+      i64_const b 0L;
+      i64_ge_s b;
+      if_ b None;
+      local_get b 0;
+      struct_new b nat_type;
+      return_ b;
+      end_ b;
+      local_get b 0;
+      i32_wrap_i64 b;
+      local_get b 0;
+      i64_const b 32L;
+      i64_shr_u b;
+      i32_wrap_i64 b;
+      array_new_fixed b limbs_type 2;
+      struct_new b big_type)
+
+(* The value of a natural below 2⁶³, or -1 for a larger one. *)
+let nat_value m =
+  helper m "nat value" [ Any ] [ I64 ] (fun _ b ->
+      local_get b 0;
+      test b i31_heap;
+      if_ b (Some I64);
+      encoded b 0;
+      i32_const b 2;
+      i32_sub b;
+      i64_extend_i32_u b;
+      else_ b;
+      local_get b 0;
+      test b nat_type;
+      if_ b (Some I64);
+      local_get b 0;
+      cast b nat_type;
+      struct_get b nat_type 0;
+      else_ b;
+      i64_const b (-1L);
+      end_ b;
+      end_ b)
+
+(* The limbs of any natural; a natural below 2⁶³ gets two fresh ones. *)
+let nat_limbs m =
+  helper m "nat limbs" [ Any ] [ Ref_null limbs_type ] (fun f b ->
+      let x = local f I64 in
+      local_get b 0;
+      test b big_type;
+      if_ b (Some (Ref_null limbs_type));
+      local_get b 0;
+      cast b big_type;
+      struct_get b big_type 0;
+      else_ b;
+      local_get b 0;
+      call b (nat_value m);
+      local_tee b x;
+      i32_wrap_i64 b;
+      local_get b x;
+      i64_const b 32L;
+      i64_shr_u b;
+      i32_wrap_i64 b;
+      array_new_fixed b limbs_type 2;
+      end_ b)
+
+(* The number of limbs without leading zeros. *)
+let limbs_size m =
+  helper m "limbs size" [ Ref_null limbs_type ] [ I32 ] (fun f b ->
+      let n = local f I32 in
+      local_get b 0;
+      array_len b;
+      local_set b n;
+      block b;
+      loop b;
+      local_get b n;
+      i32_eqz b;
+      br_if b 1;
+      local_get b 0;
+      local_get b n;
+      i32_const b 1;
+      i32_sub b;
+      array_get b limbs_type;
+      br_if b 1;
+      local_get b n;
+      i32_const b 1;
+      i32_sub b;
+      local_set b n;
+      br b 0;
+      end_ b;
+      end_ b;
+      local_get b n)
+
+(* Limb [i] as an unsigned [i64], or 0 past the end. *)
+let limb m =
+  helper m "limb" [ Ref_null limbs_type; I32 ] [ I64 ] (fun _ b ->
+      local_get b 1;
+      local_get b 0;
+      array_len b;
+      i32_lt_u b;
+      if_ b (Some I64);
+      local_get b 0;
+      local_get b 1;
+      array_get b limbs_type;
+      i64_extend_i32_u b;
+      else_ b;
+      i64_const b 0L;
+      end_ b)
+
+let limbs_copy m =
+  helper m "limbs copy" [ Ref_null limbs_type ] [ Ref_null limbs_type ]
+    (fun f b ->
+      let copy = local f (Ref_null limbs_type) in
+      local_get b 0;
+      array_len b;
+      array_new_default b limbs_type;
+      local_tee b copy;
+      i32_const b 0;
+      local_get b 0;
+      i32_const b 0;
+      local_get b 0;
+      array_len b;
+      array_copy b limbs_type;
+      local_get b copy)
+
+(* The natural that fresh limbs denote, in its smallest representation. *)
+let nat_of_limbs m =
+  helper m "nat of limbs" [ Ref_null limbs_type ] [ Any ] (fun f b ->
+      let n = local f I32 and copy = local f (Ref_null limbs_type) in
+      local_get b 0;
+      call b (limbs_size m);
+      local_tee b n;
+      i32_const b 2;
+      i32_le_u b;
+      if_ b None;
+      local_get b 0;
+      i32_const b 0;
+      call b (limb m);
+      local_get b 0;
+      i32_const b 1;
+      call b (limb m);
+      i64_const b 32L;
+      i64_shl b;
+      i64_or b;
+      call b (nat_of_u64 m);
+      return_ b;
+      end_ b;
+      local_get b n;
+      local_get b 0;
+      array_len b;
+      i32_eq b;
+      if_ b None;
+      local_get b 0;
+      struct_new b big_type;
+      return_ b;
+      end_ b;
+      local_get b n;
+      array_new_default b limbs_type;
+      local_tee b copy;
+      i32_const b 0;
+      local_get b 0;
+      i32_const b 0;
+      local_get b n;
+      array_copy b limbs_type;
+      local_get b copy;
+      struct_new b big_type)
+
+(* A loop over limb indices [i] from 0 below the length of [dest]. *)
+let each_limb b ~i ~dest body =
+  i32_const b 0;
+  local_set b i;
+  block b;
+  loop b;
+  local_get b i;
+  local_get b dest;
+  array_len b;
+  i32_ge_u b;
+  br_if b 1;
+  body ();
+  local_get b i;
+  i32_const b 1;
+  i32_add b;
+  local_set b i;
+  br b 0;
+  end_ b;
+  end_ b
+
+(* [dest] := [a] + [b]; [dest] has room for the carry. *)
+let limbs_add m =
+  let l = Ref_null limbs_type in
+  helper m "limbs add" [ l; l; l ] [] (fun f b ->
+      let i = local f I32 and t = local f I64 in
+      each_limb b ~i ~dest:0 (fun () ->
+          local_get b 1;
+          local_get b i;
+          call b (limb m);
+          local_get b 2;
+          local_get b i;
+          call b (limb m);
+          i64_add b;
+          local_get b t;
+          i64_const b 32L;
+          i64_shr_u b;
+          i64_add b;
+          local_set b t;
+          local_get b 0;
+          local_get b i;
+          local_get b t;
+          i32_wrap_i64 b;
+          array_set b limbs_type))
+
+(* [dest] := [a] - [b] for [a] at least [b]; [dest] may be [a]. *)
+let limbs_sub m =
+  let l = Ref_null limbs_type in
+  helper m "limbs sub" [ l; l; l ] [] (fun f b ->
+      let i = local f I32 and t = local f I64 and borrow = local f I64 in
+      each_limb b ~i ~dest:0 (fun () ->
+          local_get b 1;
+          local_get b i;
+          call b (limb m);
+          local_get b 2;
+          local_get b i;
+          call b (limb m);
+          i64_sub b;
+          local_get b borrow;
+          i64_sub b;
+          local_tee b t;
+          i64_const b 0L;
+          i64_lt_s b;
+          i64_extend_i32_u b;
+          local_set b borrow;
+          local_get b 0;
+          local_get b i;
+          local_get b t;
+          i32_wrap_i64 b;
+          array_set b limbs_type))
+
+let big_add m =
+  let l = Ref_null limbs_type in
+  helper m "big add" [ l; l ] [ Any ] (fun f b ->
+      let dest = local f l in
+      local_get b 0;
+      array_len b;
+      local_get b 1;
+      array_len b;
+      local_get b 0;
+      array_len b;
+      local_get b 1;
+      array_len b;
+      i32_gt_u b;
+      select b;
+      i32_const b 1;
+      i32_add b;
+      array_new_default b limbs_type;
+      local_tee b dest;
+      local_get b 0;
+      local_get b 1;
+      call b (limbs_add m);
+      local_get b dest;
+      call b (nat_of_limbs m))
+
+let big_sub m =
+  let l = Ref_null limbs_type in
+  helper m "big sub" [ l; l ] [ Any ] (fun f b ->
+      let dest = local f l in
+      local_get b 0;
+      array_len b;
+      array_new_default b limbs_type;
+      local_tee b dest;
+      local_get b 0;
+      local_get b 1;
+      call b (limbs_sub m);
+      local_get b dest;
+      call b (nat_of_limbs m))
+
+(* -1, 0 or 1 as [a] is below, equal to or above [b]. *)
+let big_compare m =
+  let l = Ref_null limbs_type in
+  helper m "big compare" [ l; l ] [ I32 ] (fun f b ->
+      let n = local f I32 and other = local f I32 in
+      let x = local f I32 and y = local f I32 in
+      let answer below above =
+        i32_const b (-1);
+        i32_const b 1;
+        local_get b below;
+        local_get b above;
+        i32_lt_u b;
+        select b;
+        return_ b
+      in
+      local_get b 0;
+      call b (limbs_size m);
+      local_tee b n;
+      local_get b 1;
+      call b (limbs_size m);
+      local_tee b other;
+      i32_ne b;
+      if_ b None;
+      answer n other;
+      end_ b;
+      block b;
+      loop b;
+      local_get b n;
+      i32_eqz b;
+      br_if b 1;
+      local_get b n;
+      i32_const b 1;
+      i32_sub b;
+      local_set b n;
+      local_get b 0;
+      local_get b n;
+      array_get b limbs_type;
+      local_set b x;
+      local_get b 1;
+      local_get b n;
+      array_get b limbs_type;
+      local_set b y;
+      local_get b x;
+      local_get b y;
+      i32_ne b;
+      if_ b None;
+      answer x y;
+      end_ b;
+      br b 0;
+      end_ b;
+      end_ b;
+      i32_const b 0)
+
+let big_mul m =
+  let l = Ref_null limbs_type in
+  helper m "big mul" [ l; l ] [ Any ] (fun f b ->
+      let na = local f I32 and nb = local f I32 in
+      let i = local f I32 and j = local f I32 in
+      let ai = local f I64 and t = local f I64 and r = local f l in
+      local_get b 0;
+      call b (limbs_size m);
+      local_set b na;
+      local_get b 1;
+      call b (limbs_size m);
+      local_tee b nb;
+      local_get b na;
+      i32_add b;
+      array_new_default b limbs_type;
+      local_set b r;
+      block b;
+      loop b;
+      local_get b i;
+      local_get b na;
+      i32_ge_u b;
+      br_if b 1;
+      local_get b 0;
+      local_get b i;
+      call b (limb m);
+      local_set b ai;
+      i64_const b 0L;
+      local_set b t;
+      i32_const b 0;
+      local_set b j;
+      block b;
+      loop b;
+      local_get b j;
+      local_get b nb;
+      i32_ge_u b;
+      br_if b 1;
+      (* t = ai × b[j] + r[i + j] + carry, which stays below 2⁶⁴. *)
+      local_get b ai;
+      local_get b 1;
+      local_get b j;
+      call b (limb m);
+      i64_mul b;
+      local_get b r;
+      local_get b i;
+      local_get b j;
+      i32_add b;
+      call b (limb m);
+      i64_add b;
+      local_get b t;
+      i64_const b 32L;
+      i64_shr_u b;
+      i64_add b;
+      local_set b t;
+      local_get b r;
+      local_get b i;
+      local_get b j;
+      i32_add b;
+      local_get b t;
+      i32_wrap_i64 b;
+      array_set b limbs_type;
+      local_get b j;
+      i32_const b 1;
+      i32_add b;
+      local_set b j;
+      br b 0;
+      end_ b;
+      end_ b;
+      local_get b r;
+      local_get b i;
+      local_get b nb;
+      i32_add b;
+      local_get b t;
+      i64_const b 32L;
+      i64_shr_u b;
+      i32_wrap_i64 b;
+      array_set b limbs_type;
+      local_get b i;
+      i32_const b 1;
+      i32_add b;
+      local_set b i;
+      br b 0;
+      end_ b;
+      end_ b;
+      local_get b r;
+      call b (nat_of_limbs m))
+
+(* Divide the limbs in place by a nonzero [d] below 2³², and answer the
+   remainder. *)
+let limbs_div_small m =
+  helper m "limbs div small" [ Ref_null limbs_type; I32 ] [ I32 ] (fun f b ->
+      let i = local f I32 and r = local f I64 and t = local f I64 in
+      let d = local f I64 in
+      local_get b 1;
+      i64_extend_i32_u b;
+      local_set b d;
+      local_get b 0;
+      array_len b;
+      local_set b i;
+      block b;
+      loop b;
+      local_get b i;
+      i32_eqz b;
+      br_if b 1;
+      local_get b i;
+      i32_const b 1;
+      i32_sub b;
+      local_set b i;
+      local_get b r;
+      i64_const b 32L;
+      i64_shl b;
+      local_get b 0;
+      local_get b i;
+      call b (limb m);
+      i64_or b;
+      local_set b t;
+      local_get b 0;
+      local_get b i;
+      local_get b t;
+      local_get b d;
+      i64_div_u b;
+      i32_wrap_i64 b;
+      array_set b limbs_type;
+      local_get b t;
+      local_get b d;
+      i64_rem_u b;
+      local_set b r;
+      br b 0;
+      end_ b;
+      end_ b;
+      local_get b r;
+      i32_wrap_i64 b)
+
+(* The quotient and remainder of [n] by a nonzero [d], one bit at a time:
+   bounded by the bits of [n] times the limbs of [d]. *)
+let big_divmod m =
+  let l = Ref_null limbs_type in
+  helper m "big divmod" [ l; l ] [ Any; Any ] (fun f b ->
+      let q = local f l and r = local f l in
+      let i = local f I32 and k = local f I32 in
+      let carry = local f I32 and v = local f I32 in
+      local_get b 0;
+      call b (limbs_size m);
+      local_tee b i;
+      array_new_default b limbs_type;
+      local_set b q;
+      local_get b 1;
+      call b (limbs_size m);
+      i32_const b 1;
+      i32_add b;
+      array_new_default b limbs_type;
+      local_set b r;
+      local_get b i;
+      i32_const b 5;
+      i32_shl b;
+      local_set b i;
+      block b;
+      loop b;
+      local_get b i;
+      i32_eqz b;
+      br_if b 1;
+      local_get b i;
+      i32_const b 1;
+      i32_sub b;
+      local_set b i;
+      (* r := 2r + bit i of n *)
+      local_get b 0;
+      local_get b i;
+      i32_const b 5;
+      i32_shr_u b;
+      array_get b limbs_type;
+      local_get b i;
+      i32_shr_u b;
+      i32_const b 1;
+      i32_and b;
+      local_set b carry;
+      each_limb b ~i:k ~dest:r (fun () ->
+          local_get b r;
+          local_get b k;
+          array_get b limbs_type;
+          local_set b v;
+          local_get b r;
+          local_get b k;
+          local_get b v;
+          i32_const b 1;
+          i32_shl b;
+          local_get b carry;
+          i32_or b;
+          array_set b limbs_type;
+          local_get b v;
+          i32_const b 31;
+          i32_shr_u b;
+          local_set b carry);
+      local_get b r;
+      local_get b 1;
+      call b (big_compare m);
+      i32_const b 0;
+      i32_ge_s b;
+      if_ b None;
+      local_get b r;
+      local_get b r;
+      local_get b 1;
+      call b (limbs_sub m);
+      local_get b q;
+      local_get b i;
+      i32_const b 5;
+      i32_shr_u b;
+      local_get b q;
+      local_get b i;
+      i32_const b 5;
+      i32_shr_u b;
+      array_get b limbs_type;
+      i32_const b 1;
+      local_get b i;
+      i32_shl b;
+      i32_or b;
+      array_set b limbs_type;
+      end_ b;
+      br b 0;
+      end_ b;
+      end_ b;
+      local_get b q;
+      call b (nat_of_limbs m);
+      local_get b r;
+      call b (nat_of_limbs m))
+
+(* The nearest [f64] to the limbs of a natural of 2⁶³ or more: the top 64
+   bits with a sticky bit for the rest, scaled by a power of two. *)
+let big_to_float m =
+  helper m "big to float" [ Ref_null limbs_type ] [ F64 ] (fun f b ->
+      let n = local f I32 and s = local f I32 and k = local f I32 in
+      let off = local f I32 and t = local f I64 and x = local f F64 in
+      let step = local f I32 and j = local f I32 in
+      let limb_at index =
+        local_get b 0;
+        index ();
+        call b (limb m)
+      in
+      local_get b 0;
+      call b (limbs_size m);
+      local_tee b n;
+      (* s = bit length - 64 *)
+      i32_const b 5;
+      i32_shl b;
+      local_get b 0;
+      local_get b n;
+      i32_const b 1;
+      i32_sub b;
+      array_get b limbs_type;
+      i32_clz b;
+      i32_sub b;
+      i32_const b 64;
+      i32_sub b;
+      local_tee b s;
+      i32_const b 5;
+      i32_shr_u b;
+      local_set b k;
+      local_get b s;
+      i32_const b 31;
+      i32_and b;
+      local_set b off;
+      limb_at (fun () -> local_get b k);
+      limb_at (fun () ->
+          local_get b k;
+          i32_const b 1;
+          i32_add b);
+      i64_const b 32L;
+      i64_shl b;
+      i64_or b;
+      local_get b off;
+      i64_extend_i32_u b;
+      i64_shr_u b;
+      local_set b t;
+      local_get b off;
+      if_ b None;
+      local_get b t;
+      limb_at (fun () ->
+          local_get b k;
+          i32_const b 2;
+          i32_add b);
+      i64_const b 64L;
+      local_get b off;
+      i64_extend_i32_u b;
+      i64_sub b;
+      i64_shl b;
+      i64_or b;
+      local_set b t;
+      (* The bits of limb k below the offset are sticky. *)
+      limb_at (fun () -> local_get b k);
+      i64_const b 1L;
+      local_get b off;
+      i64_extend_i32_u b;
+      i64_shl b;
+      i64_const b 1L;
+      i64_sub b;
+      i64_and b;
+      i64_eqz b;
+      i32_eqz b;
+      if_ b None;
+      local_get b t;
+      i64_const b 1L;
+      i64_or b;
+      local_set b t;
+      end_ b;
+      end_ b;
+      (* So are the limbs below k. *)
+      block b;
+      loop b;
+      local_get b j;
+      local_get b k;
+      i32_ge_u b;
+      br_if b 1;
+      local_get b 0;
+      local_get b j;
+      array_get b limbs_type;
+      if_ b None;
+      local_get b t;
+      i64_const b 1L;
+      i64_or b;
+      local_set b t;
+      br b 2;
+      end_ b;
+      local_get b j;
+      i32_const b 1;
+      i32_add b;
+      local_set b j;
+      br b 0;
+      end_ b;
+      end_ b;
+      local_get b t;
+      byte b 0xba (* f64.convert_i64_u *);
+      local_set b x;
+      (* x × 2^s, at most 2¹⁰⁰⁰ at a time, which is exact until infinity. *)
+      block b;
+      loop b;
+      local_get b s;
+      i32_eqz b;
+      br_if b 1;
+      i32_const b 1000;
+      local_get b s;
+      local_get b s;
+      i32_const b 1000;
+      i32_gt_u b;
+      select b;
+      local_set b step;
+      local_get b x;
+      local_get b step;
+      i32_const b 1023;
+      i32_add b;
+      i64_extend_i32_u b;
+      i64_const b 52L;
+      i64_shl b;
+      byte b 0xbf (* f64.reinterpret_i64 *);
+      byte b 0xa2 (* f64.mul *);
+      local_set b x;
+      local_get b s;
+      local_get b step;
+      i32_sub b;
+      local_set b s;
+      br b 0;
+      end_ b;
+      end_ b;
+      local_get b x)
+
+(* The decimal digits of limbs, nine at a time from the least significant. *)
+let buffer_push_big m =
+  helper m "buffer push big" [ Ref_null limbs_type ] [] (fun f b ->
+      let start = local f I32 and copy = local f (Ref_null limbs_type) in
+      let chunk = local f I32 and k = local f I32 in
+      let digit () =
+        local_get b chunk;
+        i32_const b 10;
+        byte b 0x70 (* i32.rem_u *);
+        i32_const b 48;
+        i32_add b;
+        call b (buffer_push m);
+        local_get b chunk;
+        i32_const b 10;
+        byte b 0x6e (* i32.div_u *);
+        local_set b chunk
+      in
+      global_get b (buffer_length m);
+      local_set b start;
+      local_get b 0;
+      call b (limbs_copy m);
+      local_set b copy;
+      block b;
+      loop b;
+      local_get b copy;
+      i32_const b 1_000_000_000;
+      call b (limbs_div_small m);
+      local_set b chunk;
+      local_get b copy;
+      call b (limbs_size m);
+      i32_eqz b;
+      if_ b None;
+      loop b;
+      digit ();
+      local_get b chunk;
+      br_if b 0;
+      end_ b;
+      br b 2;
+      end_ b;
+      i32_const b 9;
+      local_set b k;
+      loop b;
+      digit ();
+      local_get b k;
+      i32_const b 1;
+      i32_sub b;
+      local_tee b k;
+      br_if b 0;
+      end_ b;
+      br b 0;
+      end_ b;
+      end_ b;
+      local_get b start;
+      call b (buffer_reverse m))
+
+let buffer_push_nat m =
+  helper m "buffer push nat" [ Any ] [] (fun f b ->
+      let x = local f I64 in
+      local_get b 0;
+      call b (nat_value m);
+      local_tee b x;
+      i64_const b 0L;
+      i64_ge_s b;
+      if_ b None;
+      local_get b x;
+      call b (buffer_push_decimal m);
+      else_ b;
+      local_get b 0;
+      cast b big_type;
+      struct_get b big_type 0;
+      call b (buffer_push_big m);
+      end_ b)
+
+(* The values of two naturals below 2⁶³, in locals, or neither: [fast]
+   leaves its answer and returns when both fit. *)
+let values m b ~x ~y fast =
+  local_get b 0;
+  call b (nat_value m);
+  local_tee b x;
+  local_get b 1;
+  call b (nat_value m);
+  local_tee b y;
+  i64_or b;
+  i64_const b 0L;
+  i64_ge_s b;
+  if_ b None;
+  fast ();
+  return_ b;
+  end_ b
+
+let limbs_of_both m b =
+  local_get b 0;
+  call b (nat_limbs m);
+  local_get b 1;
+  call b (nat_limbs m)
+
+let nat_suc m =
+  helper m "nat suc" [ Any ] [ Any ] (fun f b ->
+      let v = local f I32 and x = local f I64 in
+      local_get b 0;
+      test b i31_heap;
+      if_ b None;
+      encoded b 0;
+      i32_const b 1;
+      i32_add b;
+      local_tee b v;
+      i32_const b 0x40000000;
+      i32_lt_u b;
+      if_ b None;
+      local_get b v;
+      ref_i31 b;
+      return_ b;
+      end_ b;
+      local_get b v;
+      i32_const b 2;
+      i32_sub b;
+      i64_extend_i32_u b;
+      struct_new b nat_type;
+      return_ b;
+      end_ b;
+      local_get b 0;
+      call b (nat_value m);
+      local_tee b x;
+      i64_const b 0L;
+      i64_ge_s b;
+      if_ b None;
+      local_get b x;
+      i64_const b 1L;
+      i64_add b;
+      call b (nat_of_u64 m);
+      return_ b;
+      end_ b;
+      local_get b 0;
+      call b (nat_limbs m);
+      i32_const b 1;
+      array_new_fixed b limbs_type 1;
+      call b (big_add m))
+
+(* The predecessor of a nonzero natural. *)
+let nat_pred m =
+  helper m "nat pred" [ Any ] [ Any ] (fun f b ->
+      let x = local f I64 in
+      local_get b 0;
+      test b i31_heap;
+      if_ b None;
+      encoded b 0;
+      i32_const b 1;
+      i32_sub b;
+      ref_i31 b;
+      return_ b;
+      end_ b;
+      local_get b 0;
+      call b (nat_value m);
+      local_tee b x;
+      i64_const b 0L;
+      i64_ge_s b;
+      if_ b None;
+      local_get b x;
+      i64_const b 1L;
+      i64_sub b;
+      call b (nat_of_u64 m);
+      return_ b;
+      end_ b;
+      local_get b 0;
+      call b (nat_limbs m);
+      i32_const b 1;
+      array_new_fixed b limbs_type 1;
+      call b (big_sub m))
+
+let nat_add m =
+  helper m "nat add" [ Any; Any ] [ Any ] (fun f b ->
+      let v = local f I32 and x = local f I64 and y = local f I64 in
+      both_small b 0 1;
+      if_ b None;
+      encoded b 0;
+      encoded b 1;
+      i32_add b;
+      i32_const b 2;
+      i32_sub b;
+      local_tee b v;
+      i32_const b 0x40000000;
+      i32_lt_u b;
+      if_ b None;
+      local_get b v;
+      ref_i31 b;
+      return_ b;
+      end_ b;
+      local_get b v;
+      i32_const b 2;
+      i32_sub b;
+      i64_extend_i32_u b;
+      struct_new b nat_type;
+      return_ b;
+      end_ b;
+      (* Two values below 2⁶³ sum below 2⁶⁴. *)
+      values m b ~x ~y (fun () ->
+          local_get b x;
+          local_get b y;
+          i64_add b;
+          call b (nat_of_u64 m));
+      limbs_of_both m b;
+      call b (big_add m))
+
+let nat_zero b =
+  i32_const b 2;
+  ref_i31 b
+
+let nat_monus m =
+  helper m "nat monus" [ Any; Any ] [ Any ] (fun f b ->
+      let x = local f I64 and y = local f I64 in
+      let ex = local f I32 and ey = local f I32 in
+      both_small b 0 1;
+      if_ b None;
+      encoded b 0;
+      local_tee b ex;
+      encoded b 1;
+      local_tee b ey;
+      i32_sub b;
+      i32_const b 2;
+      i32_add b;
+      i32_const b 2;
+      local_get b ex;
+      local_get b ey;
+      i32_gt_u b;
+      select b;
+      ref_i31 b;
+      return_ b;
+      end_ b;
+      values m b ~x ~y (fun () ->
+          local_get b x;
+          local_get b y;
+          i64_sub b;
+          i64_const b 0L;
+          local_get b x;
+          local_get b y;
+          i64_gt_u b;
+          select b;
+          call b (nat_of_u64 m));
+      limbs_of_both m b;
+      call b (big_compare m);
+      i32_const b 1;
+      i32_lt_s b;
+      if_ b None;
+      nat_zero b;
+      return_ b;
+      end_ b;
+      limbs_of_both m b;
+      call b (big_sub m))
+
+let nat_mul m =
+  helper m "nat mul" [ Any; Any ] [ Any ] (fun f b ->
+      let x = local f I64 and y = local f I64 and p = local f I64 in
+      both_small b 0 1;
+      if_ b None;
+      (* Below 2⁶⁰. *)
+      encoded b 0;
+      i32_const b 2;
+      i32_sub b;
+      i64_extend_i32_u b;
+      encoded b 1;
+      i32_const b 2;
+      i32_sub b;
+      i64_extend_i32_u b;
+      i64_mul b;
+      call b (nat_of_u64 m);
+      return_ b;
+      end_ b;
+      local_get b 0;
+      call b (nat_value m);
+      local_tee b x;
+      local_get b 1;
+      call b (nat_value m);
+      local_tee b y;
+      i64_or b;
+      i64_const b 0L;
+      i64_ge_s b;
+      if_ b None;
+      local_get b x;
+      local_get b y;
+      i64_mul b;
+      local_set b p;
+      (* No overflow when x is 0 or the product divides back to y. *)
+      local_get b x;
+      i64_eqz b;
+      if_ b (Some I32);
+      i32_const b 1;
+      else_ b;
+      local_get b p;
+      local_get b x;
+      i64_div_u b;
+      local_get b y;
+      i64_eq b;
+      end_ b;
+      if_ b None;
+      local_get b p;
+      call b (nat_of_u64 m);
+      return_ b;
+      end_ b;
+      end_ b;
+      limbs_of_both m b;
+      call b (big_mul m))
+
+let nat_equal m =
+  helper m "nat equal" [ Any; Any ] [ I32 ] (fun f b ->
+      let x = local f I64 and y = local f I64 in
+      both_small b 0 1;
+      if_ b None;
+      encoded b 0;
+      encoded b 1;
+      i32_eq b;
+      return_ b;
+      end_ b;
+      values m b ~x ~y (fun () ->
+          local_get b x;
+          local_get b y;
+          i64_eq b);
+      (* One of them is below 2⁶³ and the other is not. *)
+      local_get b x;
+      local_get b y;
+      i64_and b;
+      i64_const b 0L;
+      i64_ge_s b;
+      if_ b None;
+      i32_const b 0;
+      return_ b;
+      end_ b;
+      limbs_of_both m b;
+      call b (big_compare m);
+      i32_eqz b)
+
+let nat_less m =
+  helper m "nat less" [ Any; Any ] [ I32 ] (fun f b ->
+      let x = local f I64 and y = local f I64 in
+      both_small b 0 1;
+      if_ b None;
+      encoded b 0;
+      encoded b 1;
+      i32_lt_u b;
+      return_ b;
+      end_ b;
+      values m b ~x ~y (fun () ->
+          local_get b x;
+          local_get b y;
+          i64_lt_u b);
+      limbs_of_both m b;
+      call b (big_compare m);
+      i32_const b (-1);
+      i32_eq b)
+
+(* [div-helper k m n j] is k + 1 + (n - j - 1) / (m + 1) when n > j, else k;
+   [mod-helper k m n j] is (n - j - 1) mod (m + 1) when n > j, else k + n.
+   Below 2⁶³ every intermediate value stays below 2⁶⁴. *)
+let nat_div_mod m ~div =
+  helper m
+    (if div then "nat div helper" else "nat mod helper")
+    [ Any; Any; Any; Any ] [ Any ]
+    (fun f b ->
+      let k = local f I64 and m' = local f I64 and n = local f I64 in
+      let j = local f I64 and q = local f Any and r = local f Any in
+      let value param into =
+        local_get b param;
+        call b (nat_value m);
+        local_tee b into
+      in
+      value 0 k;
+      value 1 m';
+      i64_or b;
+      value 2 n;
+      i64_or b;
+      value 3 j;
+      i64_or b;
+      i64_const b 0L;
+      i64_ge_s b;
+      if_ b None;
+      local_get b n;
+      local_get b j;
+      i64_gt_u b;
+      if_ b None;
+      local_get b n;
+      local_get b j;
+      i64_sub b;
+      i64_const b 1L;
+      i64_sub b;
+      local_get b m';
+      i64_const b 1L;
+      i64_add b;
+      if div then (
+        i64_div_u b;
+        local_get b k;
+        i64_add b;
+        i64_const b 1L;
+        i64_add b)
+      else i64_rem_u b;
+      call b (nat_of_u64 m);
+      return_ b;
+      end_ b;
+      if div then local_get b 0
+      else (
+        local_get b k;
+        local_get b n;
+        i64_add b;
+        call b (nat_of_u64 m));
+      return_ b;
+      end_ b;
+      local_get b 3;
+      local_get b 2;
+      call b (nat_less m);
+      if_ b None;
+      local_get b 2;
+      local_get b 3;
+      call b (nat_monus m);
+      call b (nat_pred m);
+      call b (nat_limbs m);
+      local_get b 1;
+      call b (nat_suc m);
+      call b (nat_limbs m);
+      call b (big_divmod m);
+      local_set b r;
+      local_set b q;
+      if div then (
+        local_get b 0;
+        call b (nat_suc m);
+        local_get b q;
+        call b (nat_add m))
+      else local_get b r;
+      return_ b;
+      end_ b;
+      local_get b 0;
+      if not div then (
+        local_get b 2;
+        call b (nat_add m)))
+
+(* A natural modulo [d], which is below 2³¹. *)
+let nat_mod_small m d =
+  helper m
+    ("nat mod " ^ string_of_int d)
+    [ Any ] [ I32 ]
+    (fun f b ->
+      let x = local f I64 in
+      local_get b 0;
+      call b (nat_value m);
+      local_tee b x;
+      i64_const b 0L;
+      i64_ge_s b;
+      if_ b (Some I32);
+      local_get b x;
+      i64_const b (Int64.of_int d);
+      i64_rem_u b;
+      i32_wrap_i64 b;
+      else_ b;
+      local_get b 0;
+      cast b big_type;
+      struct_get b big_type 0;
+      call b (limbs_copy m);
+      i32_const b d;
+      call b (limbs_div_small m);
+      end_ b)
+
+let nat_to_float m =
+  helper m "nat to float" [ Any ] [ F64 ] (fun f b ->
+      let x = local f I64 in
+      local_get b 0;
+      call b (nat_value m);
+      local_tee b x;
+      i64_const b 0L;
+      i64_ge_s b;
+      if_ b (Some F64);
+      local_get b x;
+      byte b 0xba (* f64.convert_i64_u *);
+      else_ b;
+      local_get b 0;
+      cast b big_type;
+      struct_get b big_type 0;
+      call b (big_to_float m);
+      end_ b)
+
+(* A natural modulo 2⁶⁴. *)
+let nat_to_word m =
+  helper m "nat to word" [ Any ] [ I64 ] (fun f b ->
+      let x = local f I64 and l = local f (Ref_null limbs_type) in
+      local_get b 0;
+      call b (nat_value m);
+      local_tee b x;
+      i64_const b 0L;
+      i64_ge_s b;
+      if_ b (Some I64);
+      local_get b x;
+      else_ b;
+      local_get b 0;
+      cast b big_type;
+      struct_get b big_type 0;
+      local_tee b l;
+      i32_const b 0;
+      call b (limb m);
+      local_get b l;
+      i32_const b 1;
+      call b (limb m);
+      i64_const b 32L;
+      i64_shl b;
+      i64_or b;
+      end_ b)
+
+(* A natural that crosses to the host as an [i64]: one of 2⁶³ or more would
+   read as negative, so it traps, which is resource exhaustion. *)
+let nat_to_host m =
+  helper m "nat to host" [ Any ] [ I64 ] (fun f b ->
+      let x = local f I64 in
+      local_get b 0;
+      call b (nat_value m);
+      local_tee b x;
+      i64_const b 0L;
+      i64_lt_s b;
+      if_ b None;
+      unreachable b;
+      end_ b;
+      local_get b x)
+
+(* Little-endian base-2³² limbs of a decimal literal, without leading zero
+   limbs. *)
+let limbs_of_digits digits =
+  String.fold_left
+    (fun limbs c ->
+      let carry = ref (Char.code c - Char.code '0') in
+      let next =
+        Array.map
+          (fun l ->
+            let t = (l * 10) + !carry in
+            carry := t lsr 32;
+            t land 0xffff_ffff)
+          limbs
+      in
+      if !carry > 0 then Array.append next [| !carry |] else next)
+    [||] digits
+
+(* A natural literal in its smallest representation. *)
+let nat_literal b digits =
+  let limbs = limbs_of_digits digits in
+  let value =
+    Array.fold_right
+      (fun l acc -> Int64.logor (Int64.shift_left acc 32) (Int64.of_int l))
+      limbs 0L
+  in
+  if Array.length limbs <= 2 && value >= 0L then
+    if value < Int64.of_int small_limit then (
+      i32_const b (Int64.to_int value + 2);
+      ref_i31 b)
+    else (
+      i64_const b value;
+      struct_new b nat_type)
+  else (
+    Array.iter (i32_const b) limbs;
+    array_new_fixed b limbs_type (Array.length limbs);
+    struct_new b big_type)
 
 (* {2 Tables}
 
@@ -1425,22 +2720,22 @@ let show_string m =
       call b (buffer_take m))
 
 let show_nat m =
-  helper m "show nat" [ I64 ] [ Any ] (fun _ b ->
+  helper m "show nat" [ Any ] [ Any ] (fun _ b ->
       call b (buffer_reset m);
       local_get b 0;
-      call b (buffer_push_decimal m);
+      call b (buffer_push_nat m);
       call b (buffer_take m))
 
+(* [pos n] shows n and [negsuc n] shows -(n + 1). *)
 let show_int m ~positive =
   helper m
     ("show int " ^ string_of_int positive)
     [ Any ] [ Any ]
     (fun f b ->
-      let n = local f I64 in
+      let n = local f Any in
       call b (buffer_reset m);
       local_get b 0;
       data_field b 0;
-      unbox_nat b;
       local_set b n;
       local_get b 0;
       data_tag b;
@@ -1449,12 +2744,11 @@ let show_int m ~positive =
       if_ b None;
       push_ascii m b "-";
       local_get b n;
-      i64_const b 1L;
-      i64_add b;
+      call b (nat_suc m);
       local_set b n;
       end_ b;
       local_get b n;
-      call b (buffer_push_decimal m);
+      call b (buffer_push_nat m);
       call b (buffer_take m))
 
 let uncons m ~nothing ~just =
@@ -1774,7 +3068,7 @@ let slot_function m key body =
 
 (* Call the host function with the arguments [arg] leaves, converted by
    their kinds, and convert its result. *)
-let invoke f b ~params ~result ~import ~arg =
+let invoke m f b ~params ~result ~import ~arg =
   List.iteri
     (fun i kind ->
       match kind with
@@ -1782,7 +3076,7 @@ let invoke f b ~params ~result ~import ~arg =
       | K_any | K_callback -> arg i
       | K_nat ->
           arg i;
-          unbox_nat b
+          call b (nat_to_host m)
       | K_bool ->
           arg i;
           i32_of_bool b
@@ -1807,7 +3101,7 @@ let invoke f b ~params ~result ~import ~arg =
   match result with
   | K_any | K_callback | K_erased -> ()
   | K_unit -> ref_null_any b
-  | K_nat -> box_nat b
+  | K_nat -> call b (nat_of_u64 m)
   | K_bool -> bool_of_i32 b
   | K_float -> box_float b
   | K_maybe ->
@@ -1874,12 +3168,12 @@ let saturated m f b ~key binding ~arg =
           arg 1;
           arg 2)
   | Host { action = false; params; result; import; _ } ->
-      invoke f b ~params ~result ~import ~arg
+      invoke m f b ~params ~result ~import ~arg
   | Host { action = true; params; result; import; _ } ->
       let count = List.length params in
       let slot =
         slot_function m ("run " ^ key) (fun f b ->
-            invoke f b ~params ~result ~import ~arg:(captured b))
+            invoke m f b ~params ~result ~import ~arg:(captured b))
       in
       closure_of b ~slot ~count (fun () ->
           for i = 0 to count - 1 do
@@ -1992,32 +3286,6 @@ let function_index ctx id =
   | Some n -> n
   | None -> refuse "a call outside the program"
 
-(* A natural from two unboxed operands, trapping when it leaves i64. *)
-let checked_add f b =
-  let left = local f I64 and sum = local f I64 in
-  local_set b sum;
-  local_tee b left;
-  local_get b sum;
-  i64_add b;
-  local_tee b sum;
-  local_get b left;
-  i64_lt_u b;
-  if_ b None;
-  unreachable b;
-  end_ b;
-  local_get b sum;
-  i64_const b 0L;
-  i64_lt_s b;
-  if_ b None;
-  unreachable b;
-  end_ b;
-  local_get b sum
-
-let natural_literal digits =
-  match Int64.of_string_opt digits with
-  | Some n when n >= 0L -> n
-  | _ -> refuse "a natural literal beyond 2⁶³"
-
 let word_literal digits =
   match Int64.of_string_opt ("0u" ^ digits) with
   | Some n -> n
@@ -2034,7 +3302,7 @@ let text_literal ctx b text =
 
 let literal ctx b (value : Erase.literal) =
   match value with
-  | Erase.Natural digits -> nat_const b (natural_literal digits)
+  | Erase.Natural digits -> nat_literal b digits
   | Erase.Boolean value -> bool_const b value
   | Erase.Character scalar ->
       i32_const b scalar;
@@ -2046,6 +3314,73 @@ let literal ctx b (value : Erase.literal) =
   | Erase.Word digits ->
       i64_const b (word_literal digits);
       box_word b
+
+(* Inline fast paths over small naturals, so the common case makes no call;
+   [slow] is the runtime helper for every other case. The successor of the
+   value on the stack: *)
+let inline_suc f b ~slow =
+  let x = local f Any and v = local f I32 in
+  local_tee b x;
+  test b i31_heap;
+  if_ b (Some Any);
+  encoded b x;
+  i32_const b 1;
+  i32_add b;
+  local_tee b v;
+  i32_const b 0x40000000;
+  i32_lt_u b;
+  if_ b (Some Any);
+  local_get b v;
+  ref_i31 b;
+  else_ b;
+  local_get b x;
+  call b slow;
+  end_ b;
+  else_ b;
+  local_get b x;
+  call b slow;
+  end_ b
+
+(* A binary operation on the two values on the stack: [fast] when both are
+   small, which may fall back to [slow] itself. *)
+let inline_binary f b ~result ~slow fast =
+  let x = local f Any and y = local f Any in
+  local_set b y;
+  local_set b x;
+  both_small b x y;
+  if_ b (Some result);
+  fast x y;
+  else_ b;
+  local_get b x;
+  local_get b y;
+  call b slow;
+  end_ b
+
+let inline_add f b ~slow =
+  inline_binary f b ~result:Any ~slow (fun x y ->
+      let v = local f I32 in
+      encoded b x;
+      encoded b y;
+      i32_add b;
+      i32_const b 2;
+      i32_sub b;
+      local_tee b v;
+      i32_const b 0x40000000;
+      i32_lt_u b;
+      if_ b (Some Any);
+      local_get b v;
+      ref_i31 b;
+      else_ b;
+      local_get b x;
+      local_get b y;
+      call b slow;
+      end_ b)
+
+let inline_compare f b ~slow compare =
+  inline_binary f b ~result:I32 ~slow (fun x y ->
+      encoded b x;
+      encoded b y;
+      compare b)
 
 let rec expr ctx f (e : Erase.expr) =
   let b = f.code in
@@ -2068,13 +3403,10 @@ let rec expr ctx f (e : Erase.expr) =
   | Erase.Call (id, args) ->
       List.iter (expr ctx f) args;
       call b (function_index ctx id)
-  | Erase.Construct (Erase.Natural_zero, _) -> nat_const b 0L
+  | Erase.Construct (Erase.Natural_zero, _) -> nat_zero b
   | Erase.Construct (Erase.Natural_suc, [ x ]) ->
       expr ctx f x;
-      unbox_nat b;
-      i64_const b 1L;
-      checked_add f b;
-      box_nat b
+      inline_suc f b ~slow:(nat_suc ctx.m)
   | Erase.Construct (Erase.Boolean_constructor value, _) -> bool_const b value
   | Erase.Construct (Erase.Tagged { datatype; tag; _ }, args) ->
       construct_fields b ~datatype ~tag ~arity:(List.length args) (fun () ->
@@ -2127,7 +3459,7 @@ and primitive ctx f op args =
         unbox b)
       args
   in
-  let naturals () = each unbox_nat in
+  let naturals () = each ignore in
   let floats () = each unbox_float in
   let strings () = each ignore in
   let one () =
@@ -2136,108 +3468,36 @@ and primitive ctx f op args =
   match (op : Erase.primitive) with
   | Erase.Nat_add ->
       naturals ();
-      checked_add f b;
-      box_nat b
+      inline_add f b ~slow:(nat_add m)
   | Erase.Nat_sub ->
-      let left = local f I64 and right = local f I64 in
       naturals ();
-      local_set b right;
-      local_tee b left;
-      local_get b right;
-      i64_sub b;
-      i64_const b 0L;
-      local_get b left;
-      local_get b right;
-      i64_gt_u b;
-      byte b 0x1b (* select *);
-      box_nat b
+      call b (nat_monus m)
   | Erase.Nat_mul ->
-      let left = local f I64
-      and right = local f I64
-      and product = local f I64 in
       naturals ();
-      local_set b right;
-      local_tee b left;
-      local_get b right;
-      i64_mul b;
-      local_set b product;
-      (* Overflow when the product is negative or does not divide back. *)
-      local_get b left;
-      i64_eqz b;
-      if_ b None;
-      else_ b;
-      local_get b product;
-      local_get b left;
-      i64_div_u b;
-      local_get b right;
-      i64_ne b;
-      local_get b product;
-      i64_const b 0L;
-      i64_lt_s b;
-      i32_or b;
-      if_ b None;
-      unreachable b;
-      end_ b;
-      end_ b;
-      local_get b product;
-      box_nat b
+      call b (nat_mul m)
   | Erase.Nat_equal ->
       naturals ();
-      i64_eq b;
+      inline_compare f b ~slow:(nat_equal m) i32_eq;
       bool_of_i32 b
   | Erase.Nat_less ->
       naturals ();
-      i64_lt_u b;
+      inline_compare f b ~slow:(nat_less m) i32_lt_u;
       bool_of_i32 b
   | Erase.Nat_div_helper | Erase.Nat_mod_helper ->
-      (* n > j ? k + 1 + (n - j - 1) / (m + 1) : k for the quotient, and
-         n > j ? (n - j - 1) mod (m + 1) : k + n for the remainder. *)
-      let k = local f I64 and m' = local f I64 and n = local f I64 in
-      let j = local f I64 in
       naturals ();
-      local_set b j;
-      local_set b n;
-      local_set b m';
-      local_set b k;
-      local_get b n;
-      local_get b j;
-      i64_gt_u b;
-      if_ b (Some I64);
-      local_get b n;
-      local_get b j;
-      i64_sub b;
-      i64_const b 1L;
-      i64_sub b;
-      local_get b m';
-      i64_const b 1L;
-      checked_add f b;
-      if op = Erase.Nat_div_helper then (
-        i64_div_u b;
-        local_get b k;
-        checked_add f b;
-        i64_const b 1L;
-        checked_add f b)
-      else i64_rem_u b;
-      else_ b;
-      local_get b k;
-      if op = Erase.Nat_mod_helper then (
-        local_get b n;
-        checked_add f b);
-      end_ b;
-      box_nat b
+      call b (nat_div_mod m ~div:(op = Erase.Nat_div_helper))
   | Erase.Char_to_nat ->
+      (* A code point is always a small natural. *)
       one ();
       unbox_char b;
-      i64_extend_i32_u b;
-      box_nat b
+      i32_const b 2;
+      i32_add b;
+      ref_i31 b
   | Erase.Nat_to_char ->
       (* Code points beyond U+10FFFF wrap and surrogates become U+FFFD. *)
       let code = local f I32 in
       one ();
-      unbox_nat b;
-      i64_const b 1114112L;
-      i64_rem_u b;
-      i32_wrap_i64 b;
+      call b (nat_mod_small m 1114112);
       local_set b code;
       local_get b code;
       i32_const b 0xfffff800;
@@ -2272,7 +3532,6 @@ and primitive ctx f op args =
       call b (show_string m)
   | Erase.Show_nat ->
       one ();
-      unbox_nat b;
       call b (show_nat m)
   | Erase.Show_int { positive } ->
       one ();
@@ -2361,25 +3620,15 @@ and primitive ctx f op args =
       box_float b
   | Erase.Float_from_nat ->
       one ();
-      unbox_nat b;
-      byte b 0xba (* f64.convert_i64_u *);
+      call b (nat_to_float m);
       box_float b
   | Erase.Word_to_nat ->
-      (* A word of 2⁶³ or more leaves the naturals' i64 range. *)
-      let w = local f I64 in
       one ();
       unbox_word b;
-      local_tee b w;
-      i64_const b 0L;
-      i64_lt_s b;
-      if_ b None;
-      unreachable b;
-      end_ b;
-      local_get b w;
-      box_nat b
+      call b (nat_of_u64 m)
   | Erase.Word_from_nat ->
       one ();
-      unbox_nat b;
+      call b (nat_to_word m);
       box_word b
   | Erase.Force -> (
       match args with
@@ -2448,11 +3697,23 @@ and stmt ctx f ~parameters ~depth (s : Erase.stmt) =
       List.iter
         (fun (value, body) ->
           (match (value : Erase.literal) with
-          | Erase.Natural digits ->
-              local_get b s;
-              unbox_nat b;
-              i64_const b (natural_literal digits);
-              i64_eq b
+          | Erase.Natural digits -> (
+              match int_of_string_opt digits with
+              | Some n when n < small_limit ->
+                  (* Only a small natural equals a small literal. *)
+                  local_get b s;
+                  test b i31_heap;
+                  if_ b (Some I32);
+                  encoded b s;
+                  i32_const b (n + 2);
+                  i32_eq b;
+                  else_ b;
+                  i32_const b 0;
+                  end_ b
+              | _ ->
+                  local_get b s;
+                  nat_literal b digits;
+                  call b (nat_equal ctx.m))
           | Erase.Boolean value ->
               local_get b s;
               i32_of_bool b;
@@ -2504,9 +3765,16 @@ and stmt ctx f ~parameters ~depth (s : Erase.stmt) =
       in
       match kind with
       | Erase.Natural_switch ->
+          (* Zero is only ever the small natural 0. *)
           local_get b s;
-          unbox_nat b;
-          i64_eqz b;
+          test b i31_heap;
+          if_ b (Some I32);
+          encoded b s;
+          i32_const b 2;
+          i32_eq b;
+          else_ b;
+          i32_const b 0;
+          end_ b;
           if_ b None;
           body (depth + 1) (find 0);
           else_ b;
@@ -2515,10 +3783,16 @@ and stmt ctx f ~parameters ~depth (s : Erase.stmt) =
               List.iter
                 (fun (index, _) ->
                   local_get b s;
-                  unbox_nat b;
-                  i64_const b 1L;
-                  i64_sub b;
-                  box_nat b;
+                  test b i31_heap;
+                  if_ b (Some Any);
+                  encoded b s;
+                  i32_const b 1;
+                  i32_sub b;
+                  ref_i31 b;
+                  else_ b;
+                  local_get b s;
+                  call b (nat_pred ctx.m);
+                  end_ b;
                   local_set b (ir_local f index))
                 arm.binds
           | None -> ());
@@ -2680,8 +3954,8 @@ let readers m ~strings =
     define m index (finish f);
     export m name 0x00 index
   in
-  (* 0 natural, 1 Boolean, 2 constructor, 3 erased, 4 character, 5 string,
-     6 float, 7 word, 8 closure. *)
+  (* 0 natural below 2⁶³, 1 Boolean, 2 constructor, 3 erased, 4 character,
+     5 string, 6 float, 7 word, 8 closure, 9 natural of 2⁶³ or more. *)
   reader "__kind" [ Any ] [ I32 ] (fun b ->
       local_get b 0;
       byte b 0xd1;
@@ -2701,8 +3975,17 @@ let readers m ~strings =
               if_ b (Some I32);
               i32_const b 4;
               else_ b;
+              (* A small natural is n + 2. *)
+              i32_const b 0;
               i32_const b 1;
+              local_get b 0;
+              cast b i31_heap;
+              i31_get_u b;
+              i32_const b 2;
+              i32_ge_u b;
+              select b;
               end_ b );
+          (big_type, fun () -> i32_const b 9);
           (data_type, fun () -> i32_const b 2);
           (float_type, fun () -> i32_const b 6);
           (word_type, fun () -> i32_const b 7);
@@ -2722,7 +4005,19 @@ let readers m ~strings =
       end_ b);
   reader "__nat" [ Any ] [ I64 ] (fun b ->
       local_get b 0;
-      unbox_nat b);
+      call b (nat_to_host m));
+  (* A natural of kind 9 as its limbs, least significant first. *)
+  reader "__nat_limbs" [ Any ] [ I32 ] (fun b ->
+      local_get b 0;
+      cast b big_type;
+      struct_get b big_type 0;
+      array_len b);
+  reader "__nat_limb" [ Any; I32 ] [ I32 ] (fun b ->
+      local_get b 0;
+      cast b big_type;
+      struct_get b big_type 0;
+      local_get b 1;
+      array_get b limbs_type);
   reader "__bool" [ Any ] [ I32 ] (fun b ->
       local_get b 0;
       i32_of_bool b);
@@ -2755,7 +4050,8 @@ let readers m ~strings =
       array_get b fields_type);
   if strings then (
     export m "__string_length" 0x00 (string_length m);
-    export m "__string_unit" 0x00 (string_unit m))
+    export m "__string_unit" 0x00 (string_unit m);
+    export m "__nat_digits" 0x00 (show_nat m))
 
 (* {1 Modules} *)
 

@@ -245,7 +245,9 @@ Node with the same comparison against the evaluator. Strings, characters,
 floats and words followed in [decision 1365](1365_wasm_strings.md):
 JavaScript strings through the `wasm:js-string` builtins in the browser,
 owned UTF-16 arrays for WASI. All 122 modules now compile in both modes and
-175 values agree. Next: naturals as `i31ref` with a bignum fallback,
+175 values agree. Naturals are now `i31ref` below 2³⁰ − 2, `i64` structs
+below 2⁶³ and limb arrays above, with no trap
+([decision 1365](1365_wasm_strings.md#naturals-amended)). Next:
 `return_call` for mutual tail calls, and measuring the signal graph in Wasm
 against JavaScript, as the UI design asks.
 

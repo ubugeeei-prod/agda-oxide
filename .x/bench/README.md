@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Small naturals in Wasm](history/2026_12_15_wasm_small_naturals/README.md) hold naturals below 2³⁰ − 2 as `i31ref`, below 2⁶³ as `i64` structs, and above as limbs, with no trap. Loading 10 MB into the Wasm build of the editor rope took 182 ms instead of 194 ms at the median and retained 15.1 MB instead of 20.5 MB.
+
 [RuntimeJIT preparation and reuse](history/2026_12_15_runtime_jit_calls/README.md) reached parity near 3,328 inputs for arithmetic. For one split program, the branch mix changed the number of full batches needed to cover compilation from one to about five.
 
 [EvalJIT argument use](history/2026_12_15_eval_jit_edges/README.md) saved 74 instructions per sampled direct call. The Woset prefix moved by +0.02% with interpreted versions and another +0.23% with online compilation.
