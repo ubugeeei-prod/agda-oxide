@@ -8,307 +8,491 @@ export type ExampleEntry = {
   id: string;
   title: string;
   description: string;
-  /** The menu section. The blank module has none and closes the list. */
+  /** The menu's two levels: a field and a topic within it. The blank module
+      has neither and closes the list. */
   group?: string;
+  section?: string;
 };
 
-type Group = { name: string; entries: readonly Omit<ExampleEntry, "group">[] };
+type Entry = Pick<ExampleEntry, "id" | "title" | "description">;
+type Group = { name: string; sections: readonly { name: string; entries: readonly Entry[] }[] };
 
 const groups: readonly Group[] = [
   {
     name: "Data structures",
-    entries: [
+    sections: [
       {
-        id: "vectors",
-        title: "Vectors and their lengths",
-        description: "A list whose length is part of its type.",
+        name: "Sequences",
+        entries: [
+          {
+            id: "vectors",
+            title: "Vectors and their lengths",
+            description: "A list whose length is part of its type.",
+          },
+          {
+            id: "vector_laws",
+            title: "Map and zip on vectors",
+            description:
+              "Laws relating map, zipWith, replicate and lookup on length-indexed vectors.",
+          },
+          {
+            id: "linked_lists",
+            title: "Linked lists",
+            description: "Append and reverse on lists, with their algebraic laws.",
+          },
+          {
+            id: "arrays",
+            title: "Arrays with safe indices",
+            description:
+              "Fixed-size arrays read and written through indices that cannot be out of bounds.",
+          },
+          {
+            id: "stacks_queues",
+            title: "Stacks and queues",
+            description: "A stack and a two-list queue, each proved to agree with a list model.",
+          },
+          {
+            id: "tensors",
+            title: "Shape-indexed tensors",
+            description: "Nested vectors indexed by their shape, with transposition and reshaping.",
+          },
+        ],
       },
       {
-        id: "vector_laws",
-        title: "Map and zip on vectors",
-        description: "Laws relating map, zipWith, replicate and lookup on length-indexed vectors.",
+        name: "Trees",
+        entries: [
+          {
+            id: "binary_trees",
+            title: "Binary trees",
+            description: "Mirroring, size, and in-order traversal of labelled binary trees.",
+          },
+          {
+            id: "tries",
+            title: "Binary tries",
+            description:
+              "A dictionary keyed by bit strings, with lookup and insert proved correct.",
+          },
+        ],
       },
       {
-        id: "linked_lists",
-        title: "Linked lists",
-        description: "Append and reverse on lists, with their algebraic laws.",
+        name: "Search structures",
+        entries: [
+          {
+            id: "search_trees",
+            title: "Binary search trees",
+            description: "Search trees whose ordering invariant is part of their type.",
+          },
+          {
+            id: "balanced_trees",
+            title: "AVL trees",
+            description: "Height-balanced trees indexed by their height, with insertion.",
+          },
+          {
+            id: "red_black_trees",
+            title: "Red-black trees",
+            description: "Okasaki's insertion, typed by root colour and black height.",
+          },
+        ],
       },
       {
-        id: "arrays",
-        title: "Arrays with safe indices",
-        description:
-          "Fixed-size arrays read and written through indices that cannot be out of bounds.",
-      },
-      {
-        id: "tensors",
-        title: "Shape-indexed tensors",
-        description: "Nested vectors indexed by their shape, with transposition and reshaping.",
-      },
-      {
-        id: "stacks_queues",
-        title: "Stacks and queues",
-        description: "A stack and a two-list queue, each proved to agree with a list model.",
-      },
-      {
-        id: "tries",
-        title: "Binary tries",
-        description: "A dictionary keyed by bit strings, with lookup and insert proved correct.",
-      },
-      {
-        id: "binary_trees",
-        title: "Binary trees",
-        description: "Mirroring, size, and in-order traversal of labelled binary trees.",
-      },
-      {
-        id: "search_trees",
-        title: "Binary search trees",
-        description: "Search trees whose ordering invariant is part of their type.",
-      },
-      {
-        id: "balanced_trees",
-        title: "AVL trees",
-        description: "Height-balanced trees indexed by their height, with insertion.",
-      },
-      {
-        id: "red_black_trees",
-        title: "Red-black trees",
-        description: "Okasaki's insertion, typed by root colour and black height.",
-      },
-      {
-        id: "words",
-        title: "Machine words",
-        description: "64-bit machine words and the naturals they encode.",
+        name: "Machine numbers",
+        entries: [
+          {
+            id: "words",
+            title: "Machine words",
+            description: "64-bit machine words and the naturals they encode.",
+          },
+        ],
       },
     ],
   },
   {
     name: "Algorithms",
-    entries: [
+    sections: [
       {
-        id: "sorting",
-        title: "Insertion sort",
-        description: "Sorting proved to return an ordered permutation of its input.",
+        name: "Sorting",
+        entries: [
+          {
+            id: "sorting",
+            title: "Insertion sort",
+            description: "Sorting proved to return an ordered permutation of its input.",
+          },
+        ],
       },
       {
-        id: "binary_search",
-        title: "Binary search",
-        description: "Halving search on a sorted array, proved sound and complete.",
+        name: "Searching",
+        entries: [
+          {
+            id: "binary_search",
+            title: "Binary search",
+            description: "Halving search on a sorted array, proved sound and complete.",
+          },
+        ],
       },
       {
-        id: "divide_and_conquer",
-        title: "Exponentiation by squaring",
-        description: "A divide-and-conquer power function equal to repeated multiplication.",
+        name: "Divide and conquer",
+        entries: [
+          {
+            id: "divide_and_conquer",
+            title: "Exponentiation by squaring",
+            description: "A divide-and-conquer power function equal to repeated multiplication.",
+          },
+        ],
       },
       {
-        id: "dynamic_programming",
-        title: "Dynamic programming",
-        description:
-          "Bottom-up tables for Fibonacci and binomial numbers, equal to their recurrences.",
+        name: "Dynamic programming",
+        entries: [
+          {
+            id: "dynamic_programming",
+            title: "Dynamic programming",
+            description:
+              "Bottom-up tables for Fibonacci and binomial numbers, equal to their recurrences.",
+          },
+          {
+            id: "longest_increasing_subsequence",
+            title: "Longest increasing subsequence",
+            description:
+              "A dynamic program over suffixes, proved to return a strictly increasing subsequence.",
+          },
+        ],
       },
       {
-        id: "longest_increasing_subsequence",
-        title: "Longest increasing subsequence",
-        description:
-          "A dynamic program over suffixes, proved to return a strictly increasing subsequence.",
+        name: "Greedy algorithms",
+        entries: [
+          {
+            id: "greedy",
+            title: "Greedy change-making",
+            description:
+              "The largest coin first, proved feasible and optimal for the coins 1, 2 and 5.",
+          },
+        ],
       },
       {
-        id: "greedy",
-        title: "Greedy change-making",
-        description:
-          "The largest coin first, proved feasible and optimal for the coins 1, 2 and 5.",
-      },
-      {
-        id: "backtracking",
-        title: "Backtracking subset sum",
-        description: "A search that tries each element and backtracks, proved sound and complete.",
-      },
-      {
-        id: "cryptography",
-        title: "Ciphers and checksums",
-        description:
-          "A stream cipher, the one-time pad, Feistel networks and a parity checksum, proved correct.",
+        name: "Backtracking",
+        entries: [
+          {
+            id: "backtracking",
+            title: "Backtracking subset sum",
+            description:
+              "A search that tries each element and backtracks, proved sound and complete.",
+          },
+        ],
       },
     ],
   },
   {
-    name: "Induction and proof",
-    entries: [
+    name: "Logic and proof",
+    sections: [
       {
-        id: "arithmetic",
-        title: "Arithmetic by induction",
-        description: "Laws of addition, proved by induction on the naturals.",
+        name: "Induction principles",
+        entries: [
+          {
+            id: "mathematical_induction",
+            title: "Mathematical induction",
+            description: "The induction principle of the naturals, with sums and strong induction.",
+          },
+          {
+            id: "structural_induction",
+            title: "Structural induction",
+            description: "Induction on lists and trees, following their constructors.",
+          },
+          {
+            id: "well_founded_induction",
+            title: "Well-founded induction",
+            description:
+              "Accessibility, the well-foundedness of < on the naturals, and division by repeated subtraction.",
+          },
+        ],
       },
       {
-        id: "mathematical_induction",
-        title: "Mathematical induction",
-        description: "The induction principle of the naturals, with sums and strong induction.",
-      },
-      {
-        id: "structural_induction",
-        title: "Structural induction",
-        description: "Induction on lists and trees, following their constructors.",
-      },
-      {
-        id: "well_founded_induction",
-        title: "Well-founded induction",
-        description:
-          "Accessibility, the well-foundedness of < on the naturals, and division by repeated subtraction.",
+        name: "Equational reasoning",
+        entries: [
+          {
+            id: "arithmetic",
+            title: "Arithmetic by induction",
+            description: "Laws of addition, proved by induction on the naturals.",
+          },
+        ],
       },
     ],
   },
   {
     name: "Mathematics",
-    entries: [
+    sections: [
       {
-        id: "algebra",
-        title: "Monoids",
-        description: "Monoids, their homomorphisms, and lists as the free monoid.",
+        name: "Algebra",
+        entries: [
+          {
+            id: "algebra",
+            title: "Monoids",
+            description: "Monoids, their homomorphisms, and lists as the free monoid.",
+          },
+        ],
       },
       {
-        id: "group_theory",
-        title: "Group theory",
-        description: "Theorems that hold in every group, applied to the integers modulo 3.",
+        name: "Group theory",
+        entries: [
+          {
+            id: "group_theory",
+            title: "Group theory",
+            description: "Theorems that hold in every group, applied to the integers modulo 3.",
+          },
+        ],
       },
       {
-        id: "linear_algebra",
-        title: "Linear algebra",
-        description: "Vectors and matrices over the naturals, with linearity of the product.",
+        name: "Linear algebra",
+        entries: [
+          {
+            id: "linear_algebra",
+            title: "Linear algebra",
+            description: "Vectors and matrices over the naturals, with linearity of the product.",
+          },
+          {
+            id: "matrices",
+            title: "Matrices over a semiring",
+            description:
+              "Transposition as an involution and matrix multiplication over a semiring.",
+          },
+        ],
       },
       {
-        id: "matrices",
-        title: "Matrices over a semiring",
-        description: "Transposition as an involution and matrix multiplication over a semiring.",
+        name: "Analysis",
+        entries: [
+          {
+            id: "analysis",
+            title: "Limits and differences",
+            description:
+              "Limits of sequences in the ε–N style and the fundamental theorem of sums.",
+          },
+        ],
       },
       {
-        id: "analysis",
-        title: "Limits and differences",
-        description: "Limits of sequences in the ε–N style and the fundamental theorem of sums.",
+        name: "Topology",
+        entries: [
+          {
+            id: "topology",
+            title: "Topological spaces",
+            description: "Open sets, continuous maps, and the Sierpiński space.",
+          },
+        ],
       },
       {
-        id: "topology",
-        title: "Topological spaces",
-        description: "Open sets, continuous maps, and the Sierpiński space.",
+        name: "Category theory",
+        entries: [
+          {
+            id: "category_theory",
+            title: "Categories and functors",
+            description: "Categories, the category of types, and functors with their laws.",
+          },
+        ],
       },
       {
-        id: "category_theory",
-        title: "Categories and functors",
-        description: "Categories, the category of types, and functors with their laws.",
-      },
-      {
-        id: "game_theory",
-        title: "Games and equilibria",
-        description:
-          "A winning strategy for a subtraction game and the Nash equilibrium of the prisoner's dilemma.",
+        name: "Game theory",
+        entries: [
+          {
+            id: "game_theory",
+            title: "Games and equilibria",
+            description:
+              "A winning strategy for a subtraction game and the Nash equilibrium of the prisoner's dilemma.",
+          },
+        ],
       },
     ],
   },
   {
-    name: "Automata and languages",
-    entries: [
+    name: "Languages and automata",
+    sections: [
       {
-        id: "regular_expressions",
-        title: "Regular expression derivatives",
-        description: "Brzozowski's matcher, proved sound against the language of an expression.",
+        name: "Regular languages",
+        entries: [
+          {
+            id: "regular_expressions",
+            title: "Regular expression derivatives",
+            description:
+              "Brzozowski's matcher, proved sound against the language of an expression.",
+          },
+        ],
       },
       {
-        id: "pushdown_automata",
-        title: "A pushdown automaton",
-        description: "A bracket-matching automaton, proved correct against a grammar.",
+        name: "Context-free languages",
+        entries: [
+          {
+            id: "pushdown_automata",
+            title: "A pushdown automaton",
+            description: "A bracket-matching automaton, proved correct against a grammar.",
+          },
+        ],
       },
       {
-        id: "cellular_automata",
-        title: "Cellular automata",
-        description: "Elementary cellular automata and the linearity of rule 90.",
+        name: "Machines",
+        entries: [
+          {
+            id: "turing_machines",
+            title: "Turing machines",
+            description:
+              "A tape, a step function, and an incrementer proved correct for all inputs.",
+          },
+        ],
       },
       {
-        id: "turing_machines",
-        title: "Turing machines",
-        description: "A tape, a step function, and an incrementer proved correct for all inputs.",
+        name: "Cellular automata",
+        entries: [
+          {
+            id: "cellular_automata",
+            title: "Cellular automata",
+            description: "Elementary cellular automata and the linearity of rule 90.",
+          },
+        ],
       },
     ],
   },
   {
     name: "Type theory and λ-calculus",
-    entries: [
+    sections: [
       {
-        id: "lambda_calculus",
-        title: "Untyped λ-calculus",
-        description:
-          "De Bruijn terms with substitution, β-reduction and a normaliser that records its steps.",
+        name: "λ-calculi",
+        entries: [
+          {
+            id: "lambda_calculus",
+            title: "Untyped λ-calculus",
+            description:
+              "De Bruijn terms with substitution, β-reduction and a normaliser that records its steps.",
+          },
+          {
+            id: "typed_lambda_calculus",
+            title: "Simply typed λ-calculus",
+            description: "Intrinsically typed terms with substitution and a total evaluator.",
+          },
+        ],
       },
       {
-        id: "typed_lambda_calculus",
-        title: "Simply typed λ-calculus",
-        description: "Intrinsically typed terms with substitution and a total evaluator.",
+        name: "Combinatory logic",
+        entries: [
+          {
+            id: "combinators",
+            title: "SKI combinators",
+            description: "Combinatory logic, its reduction, and bracket abstraction.",
+          },
+        ],
       },
       {
-        id: "combinators",
-        title: "SKI combinators",
-        description: "Combinatory logic, its reduction, and bracket abstraction.",
+        name: "Type systems",
+        entries: [
+          {
+            id: "type_theory",
+            title: "A type checker",
+            description: "Type inference for a small language, proved sound and complete.",
+          },
+          {
+            id: "hindley_milner",
+            title: "Hindley–Milner inference",
+            description: "Unification and let-polymorphic type inference for a small λ-calculus.",
+          },
+        ],
       },
       {
-        id: "type_theory",
-        title: "A type checker",
-        description: "Type inference for a small language, proved sound and complete.",
-      },
-      {
-        id: "hindley_milner",
-        title: "Hindley–Milner inference",
-        description: "Unification and let-polymorphic type inference for a small λ-calculus.",
-      },
-      {
-        id: "monads",
-        title: "Monads",
-        description: "Maybe, List and State monads, with the monad laws proved.",
+        name: "Effects",
+        entries: [
+          {
+            id: "monads",
+            title: "Monads",
+            description: "Maybe, List and State monads, with the monad laws proved.",
+          },
+        ],
       },
     ],
   },
   {
-    name: "Semantics",
-    entries: [
+    name: "Semantics and compilers",
+    sections: [
       {
-        id: "evaluator",
-        title: "A typed evaluator",
-        description: "Typed terms evaluated to the values their types promise.",
+        name: "Semantics",
+        entries: [
+          {
+            id: "evaluator",
+            title: "A typed evaluator",
+            description: "Typed terms evaluated to the values their types promise.",
+          },
+          {
+            id: "denotational_semantics",
+            title: "Denotational semantics",
+            description: "A small imperative language whose evaluation agrees with its denotation.",
+          },
+        ],
       },
       {
-        id: "denotational_semantics",
-        title: "Denotational semantics",
-        description: "A small imperative language whose evaluation agrees with its denotation.",
-      },
-      {
-        id: "compiler",
-        title: "A verified compiler",
-        description: "Arithmetic compiled to a stack machine, with a correctness proof.",
+        name: "Compilers",
+        entries: [
+          {
+            id: "compiler",
+            title: "A verified compiler",
+            description: "Arithmetic compiled to a stack machine, with a correctness proof.",
+          },
+        ],
       },
     ],
   },
   {
     name: "Cubical Agda and HoTT",
-    entries: [
+    sections: [
       {
-        id: "hott",
-        title: "Homotopy type theory",
-        description:
-          "Path induction, the groupoid laws, h-levels and Hedberg's theorem for the naturals.",
+        name: "Homotopy type theory",
+        entries: [
+          {
+            id: "hott",
+            title: "Homotopy type theory",
+            description:
+              "Path induction, the groupoid laws, h-levels and Hedberg's theorem for the naturals.",
+          },
+        ],
       },
       {
-        id: "cubical",
-        title: "Paths in Cubical Agda",
-        description:
-          "Paths as functions on the interval, with funExt, transport and a higher inductive interval.",
+        name: "Cubical Agda",
+        entries: [
+          {
+            id: "cubical",
+            title: "Paths in Cubical Agda",
+            description:
+              "Paths as functions on the interval, with funExt, transport and a higher inductive interval.",
+          },
+        ],
       },
       {
-        id: "algebraic_topology",
-        title: "The circle and its loops",
-        description:
-          "The circle's universal cover, built with univalence, counts how often a loop winds.",
+        name: "Algebraic topology",
+        entries: [
+          {
+            id: "algebraic_topology",
+            title: "The circle and its loops",
+            description:
+              "The circle's universal cover, built with univalence, counts how often a loop winds.",
+          },
+        ],
+      },
+    ],
+  },
+  {
+    name: "Cryptography",
+    sections: [
+      {
+        name: "Ciphers and checksums",
+        entries: [
+          {
+            id: "cryptography",
+            title: "Ciphers and checksums",
+            description:
+              "A stream cipher, the one-time pad, Feistel networks and a parity checksum, proved correct.",
+          },
+        ],
       },
     ],
   },
 ];
 
 export const catalog: readonly ExampleEntry[] = [
-  ...groups.flatMap(({ name, entries }) => entries.map((entry) => ({ ...entry, group: name }))),
+  ...groups.flatMap(({ name: group, sections }) =>
+    sections.flatMap(({ name: section, entries }) =>
+      entries.map((entry) => ({ ...entry, group, section })),
+    ),
+  ),
   { id: "blank", title: "Blank module", description: "Start with an empty Agda module." },
 ];

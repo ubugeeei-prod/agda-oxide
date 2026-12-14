@@ -210,10 +210,12 @@ test("filters the examples and moves between matches with the keyboard", async (
   await page.getByRole("button", { name: "Examples" }).click();
   const panel = page.getByRole("complementary", { name: "Examples" });
   const filter = panel.getByRole("searchbox", { name: "Filter examples" });
+  const matching = (word) =>
+    catalog.filter(({ id, title, description, group, section }) =>
+      [title, description, group, section, id].join(" ").toLowerCase().includes(word),
+    );
   await filter.fill("trees");
-  const matches = catalog.filter(({ id, title, description, group }) =>
-    [title, description, group ?? "", id].join(" ").toLowerCase().includes("trees"),
-  );
+  const matches = matching("trees");
   expect(matches.length).toBeGreaterThan(1);
   const shown = panel.getByRole("button");
   await expect(shown).toHaveText(matches.map(({ title, description }) => title + description));
@@ -231,7 +233,21 @@ test("filters the examples and moves between matches with the keyboard", async (
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(matches[0].title);
   await expect(page.getByRole("status")).toHaveText("Checked");
 
+  // Field and topic names match too, and their headings show above the matches.
   await page.getByRole("button", { name: "Examples" }).click();
+  await filter.fill("dynamic programming");
+  const topic = matching("dynamic programming");
+  expect(topic.length).toBeGreaterThan(1);
+  await expect(shown).toHaveText(topic.map(({ title, description }) => title + description));
+  const unique = (names) => [...new Set(names)];
+  await expect(panel.getByRole("heading", { level: 3 })).toHaveText(
+    unique(topic.map(({ group }) => group)),
+  );
+  await expect(panel.getByRole("heading", { level: 4 })).toHaveText(
+    unique(topic.map(({ section }) => section)),
+  );
+  expect(topic.map(({ section }) => section)).toContain("Dynamic programming");
+
   await filter.fill("no such topic");
   await expect(shown).toHaveCount(0);
   await expect(panel.getByText("No example matches this filter.")).toBeVisible();

@@ -13,7 +13,8 @@ export type ExamplesMenu = {
 
 /**
  * Opens the examples list from its toggle and reports the chosen example.
- * The list is grouped by section and narrowed by the filter. The arrow keys,
+ * The list is grouped by field and topic and narrowed by the filter, which
+ * also matches field and topic names. The arrow keys,
  * Home, and End move between the visible examples, and Enter in the filter
  * opens the first match. Escape and a click elsewhere close the list; Escape
  * returns focus to the toggle.
@@ -51,44 +52,72 @@ export function connectExamplesMenu(
     button.setAttribute("aria-describedby", description.id);
     button.append(title, description);
     button.addEventListener("click", () => pick(example));
-    const terms = [example.title, example.description, example.group ?? "", example.id]
+    const terms = [example.title, example.description, example.group, example.section, example.id]
       .join(" ")
       .toLowerCase();
     return { example, button, terms };
   });
   const buttons = entries.map(({ button }) => button);
 
-  // Consecutive examples of one group share a section headed by its name.
-  const sections: { section: HTMLElement; buttons: HTMLButtonElement[] }[] = [];
-  let previous: string | undefined;
-  for (const { example, button } of entries) {
-    if (sections.length === 0 || example.group !== previous) {
-      const section = document.createElement("section");
-      section.className = "example-group";
-      if (example.group !== undefined) {
-        const heading = document.createElement("h3");
-        heading.className = "example-group-heading";
-        heading.id = `example-group-${sections.length}`;
-        heading.textContent = example.group;
-        section.setAttribute("aria-labelledby", heading.id);
-        section.append(heading);
-      }
-      sections.push({ section, buttons: [] });
-      previous = example.group;
+  // Consecutive examples of one field share a section headed by its name,
+  // and those of one topic within it share a group headed by the topic.
+  // A heading hides with its last shown example.
+  const containers: { element: HTMLElement; buttons: HTMLButtonElement[] }[] = [];
+  function container(tag: "section" | "div", className: string, heading?: HTMLElement) {
+    const element = document.createElement(tag);
+    element.className = className;
+    if (heading) {
+      heading.id = `example-heading-${containers.length}`;
+      element.setAttribute("aria-labelledby", heading.id);
+      element.append(heading);
     }
-    const current = sections[sections.length - 1];
-    current.section.append(button);
-    current.buttons.push(button);
+    const created = { element, buttons: [] as HTMLButtonElement[] };
+    containers.push(created);
+    return created;
   }
-  list.replaceChildren(...sections.map(({ section }) => section));
+  function heading(tag: "h3" | "h4", className: string, text: string) {
+    const element = document.createElement(tag);
+    element.className = className;
+    element.textContent = text;
+    return element;
+  }
+
+  const fields: HTMLElement[] = [];
+  let field: (typeof containers)[number] | undefined;
+  let topic: (typeof containers)[number] | undefined;
+  let fieldName: string | undefined;
+  let topicName: string | undefined;
+  for (const { example, button } of entries) {
+    if (!field || example.group !== fieldName) {
+      fieldName = example.group;
+      field = container(
+        "section",
+        "example-group",
+        fieldName === undefined ? undefined : heading("h3", "example-group-heading", fieldName),
+      );
+      fields.push(field.element);
+      topic = undefined;
+      topicName = undefined;
+    }
+    if (example.section !== undefined && example.section !== topicName) {
+      topicName = example.section;
+      topic = container("div", "example-topic", heading("h4", "example-topic-heading", topicName));
+      topic.element.setAttribute("role", "group");
+      field.element.append(topic.element);
+    }
+    (topic ?? field).element.append(button);
+    field.buttons.push(button);
+    topic?.buttons.push(button);
+  }
+  list.replaceChildren(...fields);
 
   function applyFilter() {
     const words = filter.value.toLowerCase().split(/\s+/).filter(Boolean);
     for (const { button, terms } of entries) {
       button.hidden = !words.every((word) => terms.includes(word));
     }
-    for (const { section, buttons } of sections) {
-      section.hidden = buttons.every((button) => button.hidden);
+    for (const { element, buttons } of containers) {
+      element.hidden = buttons.every((button) => button.hidden);
     }
     empty.hidden = buttons.some((button) => !button.hidden);
   }

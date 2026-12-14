@@ -18,7 +18,7 @@ describe("Playground examples", () => {
   it("should open on the vectors module and close with the blank module", () => {
     expect(examples[0]?.id).toBe("vectors");
     expect([examples.at(-1)?.id, examples.at(-1)?.group]).toEqual(["blank", undefined]);
-    expect(examples.slice(0, -1).every(({ group }) => group !== undefined)).toBe(true);
+    expect(examples.slice(0, -1).filter(({ group, section }) => !group || !section)).toEqual([]);
   });
 
   it("should give each example a distinct title and a sentence of description", () => {

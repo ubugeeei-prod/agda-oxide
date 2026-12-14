@@ -28,9 +28,13 @@ checked them with Ag2O, and the upstream checks were done by hand.
 - The browser test still opens every example from the menu and expects a clean
   check in the Wasm worker. That test now allows ten minutes, since it checks
   every module in turn.
-- The menu groups the examples in titled sections, with the opening module
-  first and the blank module last. A filter narrows the list by title,
-  description, section, or identifier. The arrow keys, Home, and End move
+- The menu classifies the examples in two levels, a field and a topic within
+  it, with the opening module first and the blank module last. The fields are
+  data structures, algorithms, logic and proof, mathematics, languages and
+  automata, type theory and λ-calculus, semantics and compilers, Cubical Agda
+  and HoTT, and cryptography. A filter narrows the list by title,
+  description, field, topic, or identifier, and hides a heading with its last
+  shown example. The arrow keys, Home, and End move
   between the shown examples, Up from the first returns to the filter, and
   Enter in the filter opens the first match. Escape and a click elsewhere
   still close the menu. Each button is labelled by its title and described by

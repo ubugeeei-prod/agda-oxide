@@ -69,15 +69,16 @@ stone frame.
 
 The page opens on a module about length-indexed vectors with one deliberate
 index mistake, so the first check shows a diagnostic. The examples menu holds
-that module, the complete examples, and a blank module, in sections from data
-structures and algorithms to Cubical Agda and homotopy type theory. A filter
-narrows the list by title, description, or section. The arrow keys, Home, and
+that module, the complete examples, and a blank module. They are classified in
+two levels, a field such as Algorithms and a topic within it such as Dynamic
+programming, from data structures to Cubical Agda, homotopy type theory, and
+cryptography. A filter narrows the list by title, description, field, or topic. The arrow keys, Home, and
 End move between the shown examples, and Enter in the filter opens the first.
 
 Each example is one module, `examples/<id>/Example.agda`, named `Example` after
 the playground document. The modules use only Agda's builtin and primitive
 modules, because the worker has no library. [The catalog](src/example_catalog.ts)
-gives their order, sections, titles, and descriptions, and
+gives their order, fields, topics, titles, and descriptions, and
 [its unit test](src/examples_test.ts) checks that it lists every module once
 and that each imports builtin names explicitly. `dune test` checks every
 complete example with the native Ag2O and compares the opening module's
