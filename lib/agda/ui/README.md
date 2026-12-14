@@ -92,6 +92,13 @@ waiting and `catch` (the error boundary) handles failure; the same
 component with the heading inside both checks. `never` is the empty row,
 `only e` a single error, and `mayFail` every error.
 
+`try e t` handles the error `e` inside a task: a failure named `e` becomes
+`left message`, and the task's row loses `e` and nothing else
+(`∖-removes`, `∖-keeps`, `∖-within`). `handled s on-error on-value` shows
+the message or the result with `switch` and `each`. `ui.core_examples`
+has a profile that handles its network error this way and needs no
+`catch`.
+
 `ui.ssr` gives a failure a name (`rejected`, `network` or `remote`) and a
 message, and a `Status` may be `failed`. The first render never fails. The
 server's stream (`stream`) takes a host's answers for the tasks of
@@ -163,7 +170,8 @@ element is written `⟨ input ∣ … /⟩`. Each of these is a type error:
 | `catch-fallback`, `suspense-fails`, `suspense-waits` | An error boundary whose content failed shows its fallback; a Suspense boundary passes a failure on and shows its fallback while its content waits |
 | `stream-within` | With an honest host, a view fails only with errors its row names (erased proof) |
 | `never-fails`, `catch-never-fails`, `client-never-fails` | With an honest host, a view of row `never` never fails, so neither does an error boundary or a `ClientView` (erased proofs) |
-| `fetching-honest` | `fetching net` fails a task only with a name in the task's row (erased proof) |
+| `fetching-honest` | `fetching net` fails a task only with a name in the task's row, including handled tasks (erased proof) |
+| `∖-removes`, `∖-keeps`, `∖-within` | Handling `e` removes `e` from a row, keeps every other name, and adds none |
 | `island-agrees` | The server renders a client island exactly as the client's first render does |
 | `hydration-correct` | Hydrating the server's tree gives the tree of a client mount and creates no node |
 | `no-stale-commit` | A result of an older generation changes nothing |

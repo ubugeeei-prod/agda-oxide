@@ -10,7 +10,9 @@
 module ui.availability where
 
 open import prelude.bool using (Bool; true; false; _∨_)
+open import prelude.decidable using (yes; no; DecEq)
 open import prelude.equality using (_≡_; refl)
+open import prelude.logic using (¬_; ⊥-elim)
 
 data Availability : Set where
   ready mayWait : Availability
@@ -111,6 +113,53 @@ data _∈ᶠ_ : ErrorName → Faults → Set where
 ∈-right (faults _ false _) _ unreachable-in = unreachable-in
 ∈-right (faults _ _ true) _ remotes-in = remotes-in
 ∈-right (faults _ _ false) _ remotes-in = remotes-in
+
+-- Decide whether two error names are the same.
+same-name : DecEq ErrorName
+same-name rejected rejected = yes refl
+same-name rejected network = no (λ ())
+same-name rejected remote = no (λ ())
+same-name network rejected = no (λ ())
+same-name network network = yes refl
+same-name network remote = no (λ ())
+same-name remote rejected = no (λ ())
+same-name remote network = no (λ ())
+same-name remote remote = yes refl
+
+infixl 7 _∖_
+
+-- A row without one error: what remains once a task handles it.
+_∖_ : Faults → ErrorName → Faults
+φ ∖ rejected = faults false (Faults.unreachable φ) (Faults.remotes φ)
+φ ∖ network = faults (Faults.rejects φ) false (Faults.remotes φ)
+φ ∖ remote = faults (Faults.rejects φ) (Faults.unreachable φ) false
+
+-- Removing `e` removes `e` ...
+∖-removes : ∀ φ e → e ∈ᶠ φ ∖ e → ∀ {a} {X : Set a} → X
+∖-removes φ rejected ()
+∖-removes φ network ()
+∖-removes φ remote ()
+
+-- ... keeps every other name ...
+∖-keeps : ∀ φ {e n} → ¬ (n ≡ e) → n ∈ᶠ φ → n ∈ᶠ φ ∖ e
+∖-keeps _ {rejected} ne rejects-in = ⊥-elim (ne refl)
+∖-keeps _ {network} ne rejects-in = rejects-in
+∖-keeps _ {remote} ne rejects-in = rejects-in
+∖-keeps _ {rejected} ne unreachable-in = unreachable-in
+∖-keeps _ {network} ne unreachable-in = ⊥-elim (ne refl)
+∖-keeps _ {remote} ne unreachable-in = unreachable-in
+∖-keeps _ {rejected} ne remotes-in = remotes-in
+∖-keeps _ {network} ne remotes-in = remotes-in
+∖-keeps _ {remote} ne remotes-in = ⊥-elim (ne refl)
+
+-- ... and adds none.
+∖-within : ∀ φ e {n} → n ∈ᶠ φ ∖ e → n ∈ᶠ φ
+∖-within (faults _ _ _) rejected unreachable-in = unreachable-in
+∖-within (faults _ _ _) rejected remotes-in = remotes-in
+∖-within (faults _ _ _) network rejects-in = rejects-in
+∖-within (faults _ _ _) network remotes-in = remotes-in
+∖-within (faults _ _ _) remote rejects-in = rejects-in
+∖-within (faults _ _ _) remote unreachable-in = unreachable-in
 
 -- `never` names no error.
 ∉-never : ∀ {e} → e ∈ᶠ never → ∀ {a} {X : Set a} → X

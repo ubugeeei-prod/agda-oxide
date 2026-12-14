@@ -30,7 +30,7 @@ open import ui.core Backend using
   ; Signal; observe; constant; computed; _<$>_; async; set; modify; call-remote
   ; optimistic; call; on; react; debounce; attr; View; text; show; element
   ; void; suspense; catch; island; for; []; _∷_; Component; ClientView; Cell
-  ; Action
+  ; Action; try; handled
   )
 
 open import prelude.equality using (_≡_; refl)
@@ -247,6 +247,38 @@ profile-offline : stream-setup offline user-profile ≡ value
       ∷ [])
   ∷ [])
 profile-offline = refl
+
+------------------------------------------------------------------------
+-- A profile that handles its own network error
+
+-- `try network` turns a network failure into `left message` and leaves
+-- the row `never`, so the profile needs a Suspense boundary but no error
+-- boundary. `handled` shows the message or the user.
+tried-profile : ClientView
+tried-profile = do
+  user-id ← signal 1
+  let user = async (observe user-id) (λ n → try network (fetch-user n))
+  return
+    (element div [] []
+      ( suspense (element p [] [] (text "Loading…" ∷ []))
+          (handled user
+            (λ m → element p [] [] (text "Offline: " ∷ show (constant m) ∷ []))
+            (λ u → element h1 [] [] (text (User.name u) ∷ [])))
+      ∷ []))
+
+tried-first : first-render tried-profile ≡
+  ui.dom.element "div" [] (ui.dom.element "p" [] (ui.dom.text "Loading…" ∷ []) ∷ []) ∷ []
+tried-first = refl
+
+tried-fetched : stream-setup fetched tried-profile ≡ value
+  (ui.dom.element "div" [] (ui.dom.element "h1" [] (ui.dom.text "Ada" ∷ []) ∷ []) ∷ [])
+tried-fetched = refl
+
+tried-offline : stream-setup offline tried-profile ≡ value
+  ( ui.dom.element "div" []
+      (ui.dom.element "p" [] (ui.dom.text "Offline: " ∷ ui.dom.text "offline" ∷ []) ∷ [])
+  ∷ [])
+tried-offline = refl
 
 backend : Backend
 backend = record { title = λ _ → "Typed UIs" ; likes = λ _ → 3 }

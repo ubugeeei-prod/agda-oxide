@@ -1,12 +1,13 @@
-# Design: selective error handling without a View layout change
+# Selective error handling without a View layout change
 
-Status: proposed, not implemented.
+Status: implemented, except the markup form and `catching`, as below.
 
 `catch` handles every error name. The owner's design asks for typed error
 sets, so a component should also be able to handle the network errors of a
 profile and let a `remote` error reach an outer boundary. The coordinator
 asked for a design that keeps the View layout of
-[decision 1356](1356_ui_core_erased_indices.md). Error rows are those of
+[decision 1356](1356_ui_core_erased_indices.md). It approved this design
+and the new `Op` constructor. Error rows are those of
 [decision 1369](1369_typed_error_rows.md).
 
 ## Why `catch` alone cannot select
@@ -19,66 +20,75 @@ never sees the failure. Selecting by name therefore needs either a new
 field or constructor in `View`, which is a layout change, or handling the
 error where it arises: in the task.
 
-## Proposal
+## Decision
 
 Handle a named error inside the task, turn it into data, and show that data
 with views that already exist. `catch` stays the catch-all for whatever
 remains.
 
-1. **Row arithmetic** (erased, `ui.availability`): `φ ∖ e` clears the flag
-   of `e`. It computes field by field, like `_∪_`.
-2. **A task operation** (`ui.core`, a new `Op` constructor at the end):
+- **Row arithmetic** (`ui.availability`). `φ ∖ e` clears the flag of `e`,
+  field by field. `same-name` decides equality of names.
+- **The operation** (`ui.core`). The new `Op` constructor comes after the
+  existing ones:
 
-   ```agda
-   attempt-task : ∀ {@0 ψ} {A} (e : ErrorName) → Task (only e ∪ ψ) A →
-     Op R (task ψ) (Either String A)
-   try : ∀ {@0 ψ} {A} (e : ErrorName) → Task (only e ∪ ψ) A → Task ψ (Either String A)
-   ```
+  ```agda
+  attempt-task : ∀ {@0 φ ψ} {A} (e : ErrorName) → @0 (∀ {n} → n ∈ᶠ φ ∖ e → n ∈ᶠ ψ) →
+    Task φ A → Op R (task ψ) (Either String A)
+  try : ∀ {@0 φ} {A} (e : ErrorName) → Task φ A → Task (φ ∖ e) (Either String A)
+  ```
 
-   `try network (fetch-user n)` has row `never`: a network failure becomes
-   `left message`, and any other name still fails the task. The run-time
-   fields are `{A} e task`. `View`, `Signal` and every row-free constructor
-   keep their layouts. `Op` gains one tag after the existing ones. The table
-   of 1356 does not list `Op`, but a lane that runs tasks must interpret
-   the new operation.
-3. **A view combinator** (a library function, no constructor):
+  Its run-time fields are `{A} e task`. The rows and the inclusion proof
+  are erased, so a later `widen` of a task's row can reuse the
+  constructor. `try e` fixes the remaining row to exactly `φ ∖ e`.
+  `try network (fetch-user n)` has row `never`.
+- **The view combinator** (`ui.core`, a function, no constructor).
+  `handled s on-error on-value` is `switch (map is-left s) (each (map lefts
+  s) on-error) (each (map rights s) on-value)`.
+- **Semantics** (`ui.ssr`). `run-task` runs `attempt-task e t`. A result
+  becomes `right x`, a failure named `e` becomes `left message`, any other
+  failure stays a failure, and waiting waits (`attempt`).
 
-   ```agda
-   handled : ∀ {R p q r ε φ ψ k A} → Signal R p ε (Either String A) →
-     (String → View R q φ k) → (A → View R r ψ k) → View R … k
-   ```
+## Theorems
 
-   It is built from `switch` on whether the signal holds `left`, and two
-   `each` over the zero or one values on either side. Markup could spell
-   it `<Handle error={…} value={…}>` and desugar to the function, as
-   `<Suspense>` desugars to `suspense`.
-4. **Semantics.** `ui.ssr`'s `run-task` runs `attempt-task e t`. A failure
-   named `e` gives `value (left message)`, and any other failure stays a
-   failure. `fetching-honest` extends: after `try`, the remaining failures
-   are named in `ψ`. `stream-within` needs no change, because the row of
-   `async` already reflects the task's narrower row.
+| Name | Statement |
+| --- | --- |
+| `∖-removes φ e` | `e ∈ᶠ φ ∖ e` is empty: handling `e` removes it |
+| `∖-keeps φ` | `¬ (n ≡ e) → n ∈ᶠ φ → n ∈ᶠ φ ∖ e`: every other name stays |
+| `∖-within φ e` | `n ∈ᶠ φ ∖ e → n ∈ᶠ φ`: no name is added |
+| `run-task-honest`, `fetching-honest` | Extended to `attempt-task`: a host running a handled task still fails only with names in the remaining row |
 
-Example: `async (observe user-id) (λ n → try network (fetch-user n))` has
-row `never`. The profile needs a Suspense boundary but no error boundary.
-`handled` shows "offline" for a `left` and the profile for a `right`.
+`stream-within` needed no change: the row of `async` is the row of its
+task, `φ ∖ e` after `try`.
 
-## What this does not give
+`ui.core_examples` has `tried-profile`. It handles the network error with
+`try network` and uses `handled` with no `catch`, and still type-checks as
+a `ClientView`. Its first render shows "Loading…". With a host that fetches
+the user it shows the name. With the offline host it shows "Offline:
+offline".
 
-- **A boundary at a distance.** The proposal does not catch the network
-  errors of a whole subtree while passing on its other errors. That needs
-  the handled names at the boundary at run time: a new View constructor
-  `catching : ErrorName → …`, or a fallback that takes the failure as an
-  argument. Both change the View layout. If the coordinator accepts a
-  layout change later, `catching e f c : View R p (ε ∖ e) k` is the
-  natural form.
+## Not done
+
+- **Markup.** `<Handle error={…} value={…}>` would need an elaborator change,
+  and `agda-oxide/semantics/elab` is frozen for the evaluator lane. The
+  function form works today.
+- **Demos.** The website demos still use `catch`. Their TypeScript host
+  interprets task operations by tag and does not yet know `attempt-task`.
+  The coordinator is asking the Wasm lane to interpret it. The demos'
+  generated code is unchanged.
+- **A boundary at a distance.** Catching the network errors of a whole
+  subtree while passing on its other errors needs the handled names at the
+  boundary at run time: a View constructor `catching : ErrorName → …`. The
+  coordinator deferred it. Its natural type is `catching e f c : View R p
+  (ε ∖ e) k`.
+- **Widening a task's row.** A do block that mixes `try` with other failing
+  operations needs a task in the row `φ ∖ e` to run in a larger row. The
+  erased inclusion argument of `attempt-task` allows a `widen` over `Prog`
+  later. It is not written.
 - **User-defined names.** Rows still range over `rejected`, `network` and
   `remote`.
 
-## Checks when implemented
+## Evidence
 
-- `try`'s row: a task that handles `network` but still fetches inside the
-  handled part checks; one that fetches outside `try` without `network` in
-  its row fails with `No instance of network ∈ᶠ …`.
-- `run-task-honest` for `attempt-task`, and an example in `ui.core_examples`
-  whose profile streams `left "offline"` with the offline host and needs
-  no `catch`.
+Pinned Agda 2.8.0 and Ag2O in all four evaluation modes check every module
+of `lib/agda/ui`. The 14 `html_syntax` cases pass, and the demos' generated
+code is unchanged.

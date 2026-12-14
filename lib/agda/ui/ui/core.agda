@@ -29,15 +29,16 @@
 module ui.core (Backend : Set) where
 
 open import Agda.Primitive using (lsuc; lzero) renaming (_⊔_ to _⊔ˡ_)
-open import prelude.bool using (Bool)
+open import prelude.bool using (Bool; true; false)
 open import prelude.decidable using (DecEq)
-open import prelude.list using (List)
+open import prelude.either using (Either; left; right)
+open import prelude.list using (List; []; _∷_)
 open import prelude.logic using (⊤)
 open import prelude.nat using (ℕ)
 open import prelude.string using (String)
 open import ui.availability using
   ( Availability; ready; mayWait; _⊔_; Faults; never; _∪_; ErrorName; rejected
-  ; network; remote; only; _∈ᶠ_
+  ; network; remote; only; _∈ᶠ_; _∖_
   ; Environment; server; client
   )
 open import ui.html using
@@ -82,6 +83,10 @@ data Op R where
   call-remote-task : ∀ {@0 φ} {A B} ⦃ @0 _ : remote ∈ᶠ φ ⦄ → Remote A B → A →
     Op R (task φ) B
   wait : ∀ {@0 φ} → ℕ → Op R (task φ) ⊤
+  -- Run a task and turn a failure named `e` into `left message`. What
+  -- remains of its row is `φ ∖ e`, inside the row of the enclosing task.
+  attempt-task : ∀ {@0 φ ψ} {A} (e : ErrorName) → @0 (∀ {n} → n ∈ᶠ φ ∖ e → n ∈ᶠ ψ) →
+    Task φ A → Op R (task ψ) (Either String A)
 
 data Prog R φ B where
   return : B → Prog R φ B
@@ -201,6 +206,13 @@ call f x = step (call-remote-task f x) return
 delay : ∀ {@0 φ} → ℕ → Task φ ⊤
 delay n = step (wait n) return
 
+-- Handle the error `e` of a task: a failure named `e` becomes
+-- `left message`, a result `right x`, and every other failure still fails.
+-- The row loses `e` and nothing else (`ui.availability.∖-removes`,
+-- `∖-keeps`, `∖-within`).
+try : ∀ {@0 φ} {A} (e : ErrorName) → Task φ A → Task (φ ∖ e) (Either String A)
+try e t = step (attempt-task e (λ n → n) t) return
+
 -- A signal that follows `s` after `n` milliseconds of quiet. It is
 -- asynchronous like `async`, which keeps only the latest run, so a value
 -- that is replaced within `n` never arrives. Waiting cannot fail, so it
@@ -286,6 +298,29 @@ data Children R where
   [] : ∀ {@0 k} → Children R ready never k
   _∷_ : ∀ {p q} {@0 ε φ k} → View R p ε k → Children R q φ k →
     Children R (p ⊔ q) (ε ∪ φ) k
+
+------------------------------------------------------------------------
+-- Handled errors
+
+lefts : ∀ {A : Set} → Either String A → List String
+lefts (left m) = m ∷ []
+lefts (right _) = []
+
+rights : ∀ {A : Set} → Either String A → List A
+rights (left _) = []
+rights (right x) = x ∷ []
+
+is-left : ∀ {A : Set} → Either String A → Bool
+is-left (left _) = true
+is-left (right _) = false
+
+-- Show an error that a task handled with `try`, or its result. It is
+-- built from `switch` and `each`, so it adds no constructor.
+handled : ∀ {R p q r} {@0 ε φ ψ k} {A} → Signal R p ε (Either String A) →
+  (String → View R q φ k) → (A → View R r ψ k) →
+  View R (p ⊔ (p ⊔ q) ⊔ (p ⊔ r)) (ε ∪ (ε ∪ φ) ∪ (ε ∪ ψ)) k
+handled s on-error on-value =
+  switch (map is-left s) (each (map lefts s) on-error) (each (map rights s) on-value)
 
 ------------------------------------------------------------------------
 -- Components

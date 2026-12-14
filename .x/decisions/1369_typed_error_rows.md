@@ -72,8 +72,8 @@ fetch in a `Task never`, and the profile without its error boundary.
   backend's host must report a failure under the name of the operation that
   failed, as `fetching` does.
 - **Selective boundaries.** `catch` still handles every name.
-  [Decision 1371](1371_selective_error_boundaries.md) proposes handling a
-  named error in the task instead.
+  [Decision 1371](1371_selective_error_boundaries.md) handles a named
+  error in the task with `try` instead.
 
 ## Evidence
 

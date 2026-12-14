@@ -26,6 +26,7 @@ module ui.ssr (Backend : Set) where
 
 open import prelude.bool using (Bool; true; false)
 open import prelude.decidable using (Dec; yes; no)
+open import prelude.either using (Either; left; right)
 open import prelude.equality using (_≡_; refl; sym; trans; cong; cong₂; subst)
 open import prelude.list using (List; []; _∷_; _++_; _∈_)
 open import prelude.maybe using (Maybe)
@@ -34,7 +35,8 @@ open import prelude.nat using (ℕ; zero; suc; _+_)
 open import prelude.string using (String)
 open import ui.availability using
   ( Availability; ready; mayWait; _⊔_; Faults; never; _∪_; ErrorName; rejected
-  ; network; remote; _∈ᶠ_; ∈-left; ∈-right; ∉-never; server; client
+  ; network; remote; _∈ᶠ_; ∈-left; ∈-right; ∉-never; _∖_; ∖-keeps; same-name
+  ; server; client
   )
 open import ui.dom using (Node; Attribute; _≟ⁿˢ_)
 open import ui.html using (Kind; tag-name; attr-name; encode)
@@ -43,7 +45,7 @@ open import ui.core Backend using
   ; observe; constant; map; combine; async; View; text; show; element; void
   ; switch; each; suspense; catch; island; nested; for; Children; Props; Prop; attr; []; _∷_
   ; Component; Client; Server; Task; Remote; fail-task; fetch-text
-  ; call-remote-task; wait; task
+  ; call-remote-task; wait; task; attempt-task
   )
 
 -- Every cell reference stands for the cell's initial value.
@@ -377,6 +379,14 @@ module _ (host : Host) where
   stream-page db (step (read-backend f) k) = stream-page db (k (f db))
   stream-page db (step (await-task t) k) = bind-status (host t) (λ x → stream-page db (k x))
 
+-- A handled task: a failure named `e` becomes `left message`.
+attempt : ∀ {A : Set} → ErrorName → Status A → Status (Either String A)
+attempt e waiting = waiting
+attempt e (value x) = value (right x)
+attempt e (failed f) with same-name (Fault.name f) e
+... | yes _ = value (left (Fault.message f))
+... | no _ = failed f
+
 -- Run a task: fetch through `net`, whose failure is a `network` error; a
 -- task that calls `failed` fails with `rejected`; and a server function
 -- fails with `remote`, since this host reaches no server.
@@ -391,6 +401,8 @@ run-task net (step (fetch-text url) k) = fetched (net url)
   fetched (failed e) = failed (fault network (Fault.message e))
 run-task net (step (call-remote-task f x) k) = failed (fault remote (Remote.name f))
 run-task net (step (wait _) k) = run-task net (k tt)
+run-task net (step (attempt-task e _ t) k) =
+  bind-status (attempt e (run-task net t)) (λ r → run-task net (k r))
 
 -- A host that runs tasks with `run-task`.
 fetching : (String → Status String) → Host
@@ -726,6 +738,15 @@ run-task-honest net {φ} (step (fetch-text ⦃ i ⦄ url) k) with net url
 ... | failed _ = i
 run-task-honest net (step (call-remote-task ⦃ i ⦄ f x) k) = i
 run-task-honest net (step (wait _) k) = run-task-honest net (k tt)
+run-task-honest net {ψ} (step (attempt-task {φ = φ} e inside t) k) =
+  through (run-task net t) (run-task-honest net t)
+  where
+  through : ∀ x → Within φ x → Within ψ (bind-status (attempt e x) (λ r → run-task net (k r)))
+  through waiting _ = tt
+  through (value a) _ = run-task-honest net (k (right a))
+  through (failed f) w with same-name (Fault.name f) e
+  ... | yes _ = run-task-honest net (k (left (Fault.message f)))
+  ... | no ne = inside (∖-keeps φ ne w)
 
 @0 fetching-honest : ∀ net → Honest (fetching net)
 fetching-honest net t = run-task-honest net t
