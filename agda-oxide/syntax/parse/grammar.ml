@@ -211,21 +211,14 @@ let at_typed_binding cursor =
 let qualified_name cursor =
   let first = Cursor.take cursor in
   while
-    Cursor.raw_kind cursor cursor.Cursor.position = Lex.Dot
-    && Cursor.adjacent cursor (cursor.position - 1)
-    && Cursor.adjacent cursor cursor.position
-    &&
-    match Cursor.raw_kind cursor (cursor.position + 1) with
-    | Lex.Name -> true
-    | _ -> false
+    Cursor.joining_dot cursor
+    && Cursor.raw_kind cursor (cursor.Cursor.position + 1) = Lex.Name
   do
     cursor.position <- cursor.position + 2
   done;
   (* [R.constructor]: a record's constructor by the keyword, last. *)
   if
-    Cursor.raw_kind cursor cursor.position = Lex.Dot
-    && Cursor.adjacent cursor (cursor.position - 1)
-    && Cursor.adjacent cursor cursor.position
+    Cursor.joining_dot cursor
     && Cursor.raw_kind cursor (cursor.position + 1) = Lex.Keyword
     && Cursor.matches cursor (cursor.position + 1) "constructor"
   then cursor.position <- cursor.position + 2;
@@ -974,21 +967,7 @@ and atom cursor =
         ignore (Cursor.take cursor);
         Cursor.node cursor first Concrete.Float
     | Lex.Decimal | Lex.Natural | Lex.Negative | Lex.String | Lex.Character ->
-        let kind = Cursor.kind cursor in
-        ignore (Cursor.take cursor);
-        if
-          Cursor.fraction_follows cursor
-          && (kind = Lex.Decimal
-             || kind = Lex.Negative
-                && String.for_all
-                     (function '-' | '0' .. '9' -> true | _ -> false)
-                     (Lex.text cursor.tokens first))
-        then (
-          (* [0.5]: the digits, the point, and the fraction. *)
-          ignore (Cursor.take cursor);
-          ignore (Cursor.take cursor);
-          Cursor.node cursor first Concrete.Float)
-        else Cursor.node cursor first Concrete.Literal
+        literal cursor first
     | Lex.Left_paren when starts_ascii_idiom cursor ->
         ignore (Cursor.take cursor);
         ignore (Cursor.take cursor);
@@ -997,25 +976,7 @@ and atom cursor =
           && Cursor.accept cursor Lex.Right_paren
         then Cursor.node cursor first (Concrete.Idiom [])
         else idiom_branches cursor first ~ascii:true
-    | Lex.Left_paren ->
-        ignore (Cursor.take cursor);
-        if Cursor.accept cursor Lex.Right_paren then
-          Cursor.node cursor first Concrete.Absurd
-        else
-          let inner = expression cursor in
-          let inner =
-            if Cursor.accept cursor Lex.Equals then (
-              let value = expression cursor in
-              Cursor.spend cursor;
-              {
-                Concrete.first = inner.Concrete.first;
-                Concrete.last = value.Concrete.last;
-                Concrete.form = Concrete.Equal (inner, value);
-              })
-            else inner
-          in
-          Cursor.expect cursor Lex.Right_paren;
-          Cursor.node cursor first (Concrete.Paren inner)
+    | Lex.Left_paren -> parenthesized cursor first
     | Lex.Left_brace | Lex.Left_instance ->
         let visibility = hidden_open cursor in
         let inner =
@@ -1033,21 +994,7 @@ and atom cursor =
           else Concrete.Braces inner
         in
         Cursor.node cursor first form
-    | Lex.Dot ->
-        if
-          Cursor.raw_kind cursor (cursor.position + 1) = Lex.Dot
-          && Cursor.raw_kind cursor (cursor.position + 2) = Lex.Dot
-          && Cursor.adjacent cursor cursor.position
-          && Cursor.adjacent cursor (cursor.position + 1)
-        then (
-          cursor.position <- cursor.position + 3;
-          Cursor.node cursor first Concrete.Ellipsis)
-        else (
-          ignore (Cursor.take cursor);
-          if not (starts_atom cursor) then
-            Cursor.fail cursor "expected a dotted term";
-          let inner = atom cursor in
-          Cursor.node cursor first (Concrete.Dot inner))
+    | Lex.Dot -> dotted cursor first
     | Lex.Keyword when Cursor.word cursor "record" -> record cursor first
     | Lex.Keyword when reflection_keyword cursor ->
         ignore (Cursor.take cursor);
@@ -1056,6 +1003,61 @@ and atom cursor =
   in
   Cursor.leave cursor;
   result
+
+(* A numeral or a string or character literal. [0.5] is a float: the digits,
+   the point, and the fraction. *)
+and literal cursor first =
+  let kind = Cursor.kind cursor in
+  ignore (Cursor.take cursor);
+  if
+    Cursor.fraction_follows cursor
+    && (kind = Lex.Decimal
+       || kind = Lex.Negative
+          && String.for_all
+               (function '-' | '0' .. '9' -> true | _ -> false)
+               (Lex.text cursor.Cursor.tokens first))
+  then (
+    ignore (Cursor.take cursor);
+    ignore (Cursor.take cursor);
+    Cursor.node cursor first Concrete.Float)
+  else Cursor.node cursor first Concrete.Literal
+
+(* [()], [(e)], or the face constraint [(i = j)]. *)
+and parenthesized cursor first =
+  ignore (Cursor.take cursor);
+  if Cursor.accept cursor Lex.Right_paren then
+    Cursor.node cursor first Concrete.Absurd
+  else
+    let inner = expression cursor in
+    let inner =
+      if Cursor.accept cursor Lex.Equals then (
+        let value = expression cursor in
+        Cursor.spend cursor;
+        {
+          Concrete.first = inner.Concrete.first;
+          Concrete.last = value.Concrete.last;
+          Concrete.form = Concrete.Equal (inner, value);
+        })
+      else inner
+    in
+    Cursor.expect cursor Lex.Right_paren;
+    Cursor.node cursor first (Concrete.Paren inner)
+
+(* The ellipsis [...] written as three adjacent dots, or a dotted term [.e]. *)
+and dotted cursor first =
+  if
+    Cursor.raw_kind cursor (cursor.Cursor.position + 1) = Lex.Dot
+    && Cursor.raw_kind cursor (cursor.position + 2) = Lex.Dot
+    && Cursor.adjacent cursor cursor.position
+    && Cursor.adjacent cursor (cursor.position + 1)
+  then (
+    cursor.position <- cursor.position + 3;
+    Cursor.node cursor first Concrete.Ellipsis)
+  else (
+    ignore (Cursor.take cursor);
+    if not (starts_atom cursor) then Cursor.fail cursor "expected a dotted term";
+    let inner = atom cursor in
+    Cursor.node cursor first (Concrete.Dot inner))
 
 and idiom_branches cursor first ~ascii =
   let closes = if ascii then closes_ascii_idiom else closes_idiom in

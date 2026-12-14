@@ -105,10 +105,15 @@ let adjacent cursor position =
   && Entries.token cursor.significant (position + 1)
      = Entries.token cursor.significant position + 1
 
-let fraction_follows cursor =
+(* A dot at the cursor written with no space on either side, as in [M.x] or
+   [0.5]. *)
+let[@inline] joining_dot cursor =
   raw_kind cursor cursor.position = Lex.Dot
   && adjacent cursor (cursor.position - 1)
   && adjacent cursor cursor.position
+
+let fraction_follows cursor =
+  joining_dot cursor
   &&
   match raw_kind cursor (cursor.position + 1) with
   | Lex.Decimal -> true
