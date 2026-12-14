@@ -118,6 +118,31 @@ the invariant `offset + length rest ≤ n`, spent most of 55 s in
 `prelude.list.length`, `≤-trans` and `m≤m+n` for a 7 KB page. Delaying both
 behind `⊤ →` brought it to 2.4 s.
 
+### An as-pattern that shadows a constructor
+
+Ag2O accepts this module; Agda 2.8.0 warns that the name bound by the
+as-pattern is ignored because `a` is a constructor, then rejects the body,
+which refers to that constructor (`Tag !=< List Nat`). Ag2O binds the name
+instead, so it accepts a program Agda rejects.
+
+```agda
+{-# OPTIONS --safe --without-K #-}
+module as_shadow where
+
+open import Agda.Builtin.List using (List; []; _∷_)
+open import Agda.Builtin.Nat using (Nat)
+
+data Tag : Set where
+  a : Tag
+
+first : List Nat → List Nat
+first [] = []
+first a@(_ ∷ _) = a
+```
+
+`markdown.site` met this through the `a` tag of `markdown.html`; it now
+names the pattern differently.
+
 ### `depend:` is not resolved
 
 Ag2O applies the `include:` and `flags:` of the library file that owns a
