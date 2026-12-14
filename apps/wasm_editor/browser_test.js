@@ -105,6 +105,25 @@ test.describe("phone editing", () => {
     await editor.press("Home");
     for (let i = 0; i < "[]       +".length; i++) await editor.press("ArrowRight");
     await expect(page.locator("#cursor-position")).toHaveText("Ln 15, Col 11");
+    // The worker answers from the checker's index of the failing revision.
+    const [worker] = page.workers();
+    const reply = await worker.evaluate(
+      () =>
+        new Promise((resolve) => {
+          const post = self.postMessage.bind(self);
+          self.postMessage = (message) => {
+            if (message?.id !== -1) return post(message);
+            self.postMessage = post;
+            resolve(message);
+          };
+          const position = { line: 14, character: 10 };
+          const data = { kind: "navigate", id: -1, method: "textDocument/hover", position };
+          self.dispatchEvent(new MessageEvent("message", { data }));
+        }),
+    );
+    console.log(`worker hover reply: ${JSON.stringify(reply)}`);
+    expect(reply.available).toBe(true);
+    expect(reply.result.contents.value).toContain("_++_ : {A : Set}");
     await page.getByRole("button", { name: "Info", exact: true }).tap();
     const hover = page.locator("#editor-overlays .monaco-hover");
     await expect(hover).toBeVisible();
