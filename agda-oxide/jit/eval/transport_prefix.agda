@@ -1,0 +1,60 @@
+{-# OPTIONS --safe --without-K #-}
+
+module transport_prefix where
+
+open import Agda.Builtin.Nat using (Nat; zero; suc; _+_)
+open import Agda.Builtin.Equality using (_≡_; refl)
+open import glue using (Outcome; spend)
+
+-- Each name denotes one guarded operand in a fixed solution state.
+-- Neither the face nor the base is part of the observed prefix.
+data Key : Set where
+  prefix : Nat → Nat → Nat → Nat → Nat → Key
+
+data Replay : Set where
+  clean requested : Replay
+
+merge : Replay → Replay → Replay
+merge clean r = r
+merge requested _ = requested
+
+-- The surrounding inspection retains the request of every completed
+-- child, even when it later takes a different branch.
+data Retained : Replay → Replay → Set where
+  quiet : ∀ {r} → Retained clean r
+  sticky : Retained requested requested
+
+stable : ∀ {request current} → Retained request current →
+  merge request current ≡ current
+stable quiet = refl
+stable sticky = refl
+
+-- A completed read supplies its cost and possible replay request.
+-- The guard also assumes adequate depth and no other required effects.
+-- The live continuation compares the two faces, then the two bases.
+record Read : Set where
+  constructor read
+  field
+    ticks : Nat
+    request : Replay
+
+Continue : Set
+Continue = Replay → Nat → Outcome
+
+resume : Read → Replay → Nat → Continue → Outcome
+resume (read work r) current fuel k =
+  spend work fuel (k (merge r current))
+
+preserves-prefix :
+  ∀ (inspect : Key → Read) (old current : Key) →
+  old ≡ current →
+  ∀ (work : Nat) (r seen : Replay) →
+  inspect old ≡ read work r → Retained r seen →
+  ∀ (remaining : Nat) (k : Continue) →
+  resume (inspect current) seen (work + remaining) k ≡ k seen remaining
+preserves-prefix inspect old .old refl work r seen eq keep remaining k
+  rewrite eq | stable keep = charged work remaining (k seen)
+  where
+  charged : ∀ (w n : Nat) (f : Nat → Outcome) → spend w (w + n) f ≡ f n
+  charged zero n f = refl
+  charged (suc w) n f = charged w n f

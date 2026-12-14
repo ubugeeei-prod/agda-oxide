@@ -8,6 +8,7 @@
   demand
   glue
   glue_centre
+  transport_prefix
   score
   schedule
   rigid_maximum
@@ -75,6 +76,16 @@
  (libraries agx-jit.eval agx-semantics.eval agx-semantics.term agx-test))
 
 (test
+ (name transport_prefix_test)
+ (modules transport_prefix_test)
+ (libraries
+  agx-jit.eval
+  agx-semantics.term
+  agx-semantics.eval
+  agx-semantics.unify
+  agx-test))
+
+(test
  (name score_test)
  (modules score_test)
  (libraries agx-jit.eval agx-test))
@@ -108,6 +119,7 @@
   demand.agda
   glue.agda
   glue_centre.agda
+  transport_prefix.agda
   score.agda
   schedule.agda
   rigid_maximum.agda

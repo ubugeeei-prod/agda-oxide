@@ -2,6 +2,7 @@ module Rules = Rules
 module Admission = Admission
 module Demand = Demand
 module Glue = Glue
+module Transport_prefix = Transport_prefix
 module Rigid_level = Rigid_level
 module Rigid_maximum = Rigid_maximum
 
