@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Reflected pattern lambdas](history/2026_12_15_reflected_clauses/README.md) checks ByEq and compares the ring control.
+
 [Record indices](../decisions/1429_compact_fields.md) let Bicategory finish and expose a synthetic step-count regression.
 
 [Graded reasoning](history/2026_12_15_typed_reasoning/README.md) adds eleven modules across two batches.
