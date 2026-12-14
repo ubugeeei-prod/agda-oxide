@@ -27,6 +27,7 @@ let () =
           [ "--nested"; "--check" ];
           [ "--guarded"; "--check" ];
           [ "--primitive"; "--check" ];
+          [ "--second-order"; "--check" ];
           [ "--fixed"; "--check" ];
         ]);
   let rows file =

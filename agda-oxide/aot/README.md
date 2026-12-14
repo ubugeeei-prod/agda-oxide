@@ -36,7 +36,8 @@ status 3. All three errors leave standard output empty.
 the C signature `int64_t agx_entry_nat(int64_t n)`. The accepted range
 is 0 through 2⁶² − 1. An invalid argument or overflow in a selected
 intermediate returns −1. The [JIT](../jit/README.md#compiling-a-natural-function-at-runtime)
-and unary AOT entry share the same lowering, including nested cases.
+and unary AOT entry share the same lowering, including nested cases
+and [direct Fibonacci](../jit/README.md#two-preceding-answers).
 Exceeding the per-input recursion limit returns −2. See the
 [Fibonacci](../jit/README.md#runtime-tail-calls),
 [factorial](../jit/README.md#primitive-recursion) and

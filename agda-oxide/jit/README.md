@@ -194,6 +194,37 @@ starting at zero. The same 4,096-step limit applies per input.
 
 [Loop invariant](nat_jit.agda) · [Measurements](../../.x/bench/history/2026_12_14_primitive_recursion/README.md)
 
+### Two preceding answers
+
+Save this direct Fibonacci definition as `sample.agda`.
+
+```agda
+module sample where
+import Agda.Builtin.Nat as N
+
+fib : N.Nat → N.Nat
+fib N.zero = 0
+fib (N.suc N.zero) = 1
+fib (N.suc (N.suc n)) = N._+_ (fib (N.suc n)) (fib n)
+
+main : N.Nat → N.Nat
+main n = fib n
+```
+
+```sh
+ag2o run --nat 0,10,90 sample.agda
+ag2o build --nat -o fib sample.agda
+./fib 0,10,90
+```
+
+Both print 0, 55 and 2880067194370816120. Input 91 overflows.
+The loop keeps two answers, so computing the 90th takes 89 steps.
+Zero and one run only their own clauses. For larger inputs the
+compiler evaluates both seeds in order. Each step must use both
+preceding results and keep any other arguments fixed.
+
+[Measurements](../../.x/bench/history/2026_12_14_second_order/README.md)
+
 ### Fixed parameters
 
 A directly called helper can take extra natural arguments if they stay

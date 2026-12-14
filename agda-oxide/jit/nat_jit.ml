@@ -48,6 +48,19 @@ type suspension = {
   prior : suspension option;
 }
 
+(* The two answers for a second-order recurrence correspond to k and
+   suc k. A step must actually use both, otherwise evaluating every
+   intermediate answer could reject an unused, overflowing predecessor. *)
+type pair = {
+  position : int;
+  recent_index : operand;
+  recent_answer : operand;
+  mutable uses_older : bool;
+  mutable uses_recent : bool;
+}
+
+type refinement = Plain | One | Two of operand
+
 exception Recursive of int
 
 (* Only a saturated call at the root of a clause can replace the state.
@@ -147,21 +160,41 @@ let build checked entry targets =
   let previous = ref None in
   let recurrence id env terms =
     match !previous with
-    | Some (fn, expected, answer) when id = fn ->
-        let rec check i = function
-          | [] when i = Array.length expected -> answer
+    | Some (fn, expected, answer, pair) when id = fn ->
+        let mismatch () =
+          Scalar.unsupported
+            "expected fixed parameters and a checked predecessor"
+        in
+        let rec check i result = function
+          | [] when i = Array.length expected -> result
           | Core.Var j :: rest when j >= 0 && i < Array.length expected -> (
               visit ();
               match List.nth_opt env j with
-              | Some arg when arg = expected.(i) -> check (i + 1) rest
-              | _ ->
-                  Scalar.unsupported
-                    "expected fixed parameters and the immediate predecessor")
-          | _ ->
-              Scalar.unsupported
-                "expected recursive arguments to be bound variables"
+              | Some arg when arg = expected.(i) ->
+                  (match pair with
+                  | Some p when i = p.position -> p.uses_older <- true
+                  | _ -> ());
+                  check (i + 1) result rest
+              | Some arg -> (
+                  match pair with
+                  | Some p when i = p.position && arg = p.recent_index ->
+                      p.uses_recent <- true;
+                      check (i + 1) p.recent_answer rest
+                  | _ -> mismatch ())
+              | None -> mismatch ())
+          | Core.App (Core.Con c, Core.Var j) :: rest
+            when c = layout.suc && j >= 0 -> (
+              visit ();
+              visit ();
+              match pair with
+              | Some p
+                when i = p.position && List.nth_opt env j = Some expected.(i) ->
+                  p.uses_recent <- true;
+                  check (i + 1) p.recent_answer rest
+              | _ -> mismatch ())
+          | _ -> mismatch ()
         in
-        check 0 terms
+        check 0 answer terms
     | _ ->
         if not (List.mem id targets) then raise_notrace (Recursive id);
         Scalar.unsupported "expected recursion in the successor clause"
@@ -309,6 +342,22 @@ let build checked entry targets =
     | Core.Body term -> tail_arguments id term = None
     | _ -> false
   in
+  (* The first split binds its predecessor at slot [bound]. Only a
+     second split on that precise binder can build a rolling pair. *)
+  let rec second depth id bound = function
+    | (Core.Bind body | Core.Bound (_, body)) when depth > 0 ->
+        second (depth - 1) id bound body
+    | Core.Split
+        {
+          slot;
+          data;
+          branches = [: Some (0, z); Some (1, s) :];
+          index_refinements = None;
+        }
+      when slot = bound && data = datatype ->
+        non_tail depth id z && non_tail depth id s
+    | _ -> false
+  in
   let rec split id arity bound = function
     | Core.Bind tree when bound < arity -> split id arity (bound + 1) tree
     | Core.Split
@@ -318,29 +367,44 @@ let build checked entry targets =
           branches = [: Some (0, z); Some (1, s) :];
           index_refinements = None;
         }
-      when slot >= 0 && slot < bound && data = datatype
-           && non_tail !remaining id s ->
-        Some (bound, slot, z, s)
+      when slot >= 0 && slot < bound && data = datatype ->
+        if non_tail !remaining id s then Some (bound, slot, z, s, false)
+        else if non_tail !remaining id z && second !remaining id bound s then
+          Some (bound, slot, z, s, true)
+        else None
     | _ -> None
   in
-  let clause id initial bound slot current predecessor tree =
+  let clause id initial bound slot current predecessor refinement tree =
     let formal i = if i = slot then current else initial.(i) in
     let rec prefix i env =
       if i = bound then env else prefix (i + 1) (formal i :: env)
     in
     let env = prefix 0 [] in
     let env = match predecessor with None -> env | Some k -> k :: env in
-    let rec bind env i tree =
+    let rec bind env i refinement tree =
       visit ();
       match tree with
       | Core.Bind body when i < Array.length initial ->
-          bind (formal i :: env) (i + 1) body
+          bind (formal i :: env) (i + 1) refinement body
       | Core.Bound (Core.Var j, body) when j >= 0 && j < List.length env ->
-          bind (List.nth env j :: env) i body
-      | Core.Body term when i = Array.length initial -> read id env term
+          bind (List.nth env j :: env) i refinement body
+      | Core.Split
+          {
+            slot;
+            data;
+            branches = [: Some (0, z); Some (1, s) :];
+            index_refinements = None;
+          }
+        when slot = bound && data = datatype -> (
+          match refinement with
+          | One -> bind env i Plain z
+          | Two older -> bind (older :: env) i Plain s
+          | Plain -> Scalar.unsupported "unexpected nested split")
+      | Core.Body term when i = Array.length initial && refinement = Plain ->
+          read id env term
       | _ -> Scalar.unsupported "expected a natural recursion clause"
     in
-    bind env bound tree
+    bind env bound refinement tree
   in
   let rec loop active resume initial compile =
     let base = !count in
@@ -362,27 +426,61 @@ let build checked entry targets =
     let arity = Array.length initial in
     if arity > 63 then Scalar.unsupported "expected at most 63 loop arguments";
     match split id arity 0 (natural_tree checked ~datatype ~arity id) with
-    | Some (bound, slot, z, s) ->
+    | Some (bound, slot, z, s, paired) ->
         for _ = 1 to bound + 1 do
           visit ()
         done;
         (* The base clause runs once, before the loop, and can itself
            suspend. Keep its own calls between the caller's prefix and
            this header. Inactive arms must skip the entire seed chain. *)
-        let initialize () = clause id initial bound slot (Literal 0) None z in
-        let seed =
-          match active with
-          | Literal 1 -> initialize ()
-          | _ -> under active false (branch active false initialize)
+        let initialize () =
+          clause id initial bound slot (Literal 0) None Plain z
+        in
+        let guarded test compute =
+          match test with
+          | Literal 1 -> compute ()
+          | _ -> under test false (branch test false compute)
+        in
+        let state =
+          if not paired then
+            [| initial.(slot); Literal 0; guarded active initialize |]
+          else
+            (* Inputs zero and one evaluate only their own seed. For
+               larger inputs compute both seeds in ascending order. *)
+            let n = initial.(slot) in
+            let rest = emit Scalar.Minus n (Literal 1) in
+            let empty output = { steps = [||]; output } in
+            let need_zero =
+              assign (fun dst ->
+                  Split
+                    {
+                      dst;
+                      test = n;
+                      zero = empty (Literal 1);
+                      successor = empty rest;
+                    })
+            in
+            let older =
+              guarded active (fun () -> guarded need_zero initialize)
+            in
+            let recent =
+              guarded active (fun () ->
+                  let successor =
+                    branch n false (fun () ->
+                        clause id initial bound slot (Literal 1)
+                          (Some (Literal 0)) One s)
+                  in
+                  assign (fun dst ->
+                      Split { dst; test = n; zero = empty older; successor }))
+            in
+            [| rest; Literal 0; recent; older |]
         in
         let seeds = take_calls () in
-        (* At the header the answer is f(index), with index + remaining
-             equal to the initial argument. Only a checked occurrence of
-             f(index) may reuse it. No runtime call stack is needed. *)
+        (* A single fold holds f(index). A pair holds f(index + 1)
+           and f(index) whenever another step remains. Both forms
+           reuse only checked occurrences of the corresponding call. *)
         let code =
-          loop active resume
-            [| initial.(slot); Literal 0; seed |]
-            (fun base ->
+          loop active resume state (fun base ->
               let test = Register base
               and index = Register (base + 1)
               and answer = Register (base + 2) in
@@ -393,12 +491,35 @@ let build checked entry targets =
                     let next = emit Scalar.Plus index (Literal 1) in
                     let expected = Array.copy initial in
                     expected.(slot) <- index;
-                    previous := Some (id, expected, answer);
-                    let value =
-                      clause id initial bound slot next (Some index) s
+                    let args =
+                      if paired then (
+                        let p =
+                          {
+                            position = slot;
+                            recent_index = next;
+                            recent_answer = answer;
+                            uses_older = false;
+                            uses_recent = false;
+                          }
+                        in
+                        previous :=
+                          Some (id, expected, Register (base + 3), Some p);
+                        let current = emit Scalar.Plus next (Literal 1) in
+                        let value =
+                          clause id initial bound slot current (Some next)
+                            (Two index) s
+                        in
+                        if not (p.uses_older && p.uses_recent) then
+                          Scalar.unsupported "expected both predecessor results";
+                        [| rest; next; value; answer |])
+                      else (
+                        previous := Some (id, expected, answer, None);
+                        let value =
+                          clause id initial bound slot next (Some index) Plain s
+                        in
+                        [| rest; next; value |])
                     in
                     previous := None;
-                    let args = [| rest; next; value |] in
                     assign (fun dst -> Repeat { dst; base; args }))
               in
               assign (fun dst -> Split { dst; test; zero; successor }))

@@ -773,6 +773,72 @@ main (N.suc k) = count k
       both (body overflow long) (fun code ->
           assert_eq ~expected:(Ok 9) (Nat_jit.call code 0);
           assert_eq ~expected:(Error Scalar.out_of_range) (Nat_jit.call code 1)));
+  it "should keep the two predecessor answers in order with fixed parameters"
+    (fun () ->
+      both
+        ({|series : N.Nat → N.Nat → N.Nat → N.Nat
+series a N.zero b = a
+series a (N.suc N.zero) b = b
+series a (N.suc j@(N.suc k)) b =
+  N._+_ (series a k b) (N._*_ 2 (series a j b))
+|}
+       ^ main "series 2 x 5")
+        (fun code ->
+          assert_eq
+            ~expected:(Ok [| 70; 2; 5; 12; 29; 70 |])
+            (Nat_jit.batch code [| 4; 0; 1; 2; 3; 4 |])));
+  it "should charge one backedge per answer after the first two" (fun () ->
+      both
+        {|main : N.Nat → N.Nat
+main N.zero = 0
+main (N.suc N.zero) = 1
+main (N.suc (N.suc k)) = N.suc (N._-_ (main (N.suc k)) (main k))
+|}
+        (fun code ->
+          assert_eq ~expected:(Ok 1) (Nat_jit.call code 4097);
+          assert_eq ~expected:exhausted (Nat_jit.call code 4098);
+          assert_eq ~expected:(Ok 2) (Nat_jit.call code 3)));
+  it "should skip the other seed at zero and one" (fun () ->
+      let source z s =
+        count ^ "main : N.Nat → N.Nat\nmain N.zero = " ^ z
+        ^ "\nmain (N.suc N.zero) = " ^ s
+        ^ "\nmain (N.suc (N.suc k)) = N._+_ (main k) (main (N.suc k))\n"
+      in
+      both (source "count 4097" "count 5") (fun code ->
+          assert_eq ~expected:exhausted (Nat_jit.call code 0);
+          assert_eq ~expected:(Ok 5) (Nat_jit.call code 1);
+          assert_eq ~expected:exhausted (Nat_jit.call code 2));
+      both
+        (source "count 7" ("N.suc " ^ string_of_int max_int))
+        (fun code ->
+          assert_eq ~expected:(Ok 7) (Nat_jit.call code 0);
+          List.iter
+            (fun i ->
+              assert_eq ~expected:(Error Scalar.out_of_range)
+                (Nat_jit.call code i))
+            [ 1; 2 ]));
+  it "should charge nested work against the same pair budget" (fun () ->
+      both
+        (count
+       ^ {|main : N.Nat → N.Nat
+main N.zero = 0
+main (N.suc N.zero) = 0
+main (N.suc (N.suc k)) = N._+_ (count 1) (N._-_ (main k) (main (N.suc k)))
+|}
+        ) (fun code ->
+          assert_eq ~expected:(Ok 1) (Nat_jit.call code 2049);
+          assert_eq ~expected:exhausted (Nat_jit.call code 2050)));
+  it "should preserve a tail call from the second base case" (fun () ->
+      both
+        {|main : N.Nat → N.Nat
+main N.zero = 19
+main (N.suc k@N.zero) = main k
+main (N.suc (N.suc n)) = n
+|}
+        (fun code ->
+          assert_eq
+            ~expected:(Ok [| 19; 19; 0; 1 |])
+            (Nat_jit.batch code [| 0; 1; 2; 3 |])));
   it "should reject unrepresented functions before publishing code" (fun () ->
       List.iter
         (fun body ->
@@ -786,6 +852,17 @@ main (N.suc k) = count k
           "swap : N.Nat → N.Nat → N.Nat → N.Nat\n\
            swap a N.zero b = a\n\
            swap a (N.suc k) b = N.suc (swap b k a)\n" ^ main "swap 1 x 2";
+          {|main : N.Nat → N.Nat
+main N.zero = 3
+main (N.suc N.zero) = 7
+main (N.suc (N.suc k)) = N.suc (main k)
+|};
+          {|shift : N.Nat → N.Nat → N.Nat
+shift a N.zero = a
+shift a (N.suc N.zero) = a
+shift a (N.suc (N.suc k)) = N._+_ (shift (N.suc a) k) (shift a (N.suc k))
+|}
+          ^ main "shift 0 x";
           "postulate main : N.Nat → N.Nat\n";
           "postulate op : N.Nat → N.Nat → N.Nat\n\
            main : N.Nat → N.Nat\n\

@@ -14,8 +14,10 @@ val prepare : ?native:bool -> Check.t -> entry:int -> (t, Scalar.error) result
     applications across both arms of a split. Only selected calls spend fuel.
     Results can feed subsequent calls and arithmetic. A zero/successor
     recurrence may use its predecessor result in an expression when every other
-    argument is fixed across recursive calls. Both the initializer and the loop
-    body may call earlier recursive helpers. Nested calls share the same eight
+    argument is fixed across recursive calls. With separate zero and one seeds,
+    the step must use both preceding results. Only the selected seed runs for
+    zero or one. Larger inputs run both seeds in order and take n − 1 steps.
+    Seeds and the step may call earlier recursive helpers. Nested calls share the same eight
     call sites and runtime step limit. Loop state is limited to 63 arguments.
     Compilation failures are errors. *)
 

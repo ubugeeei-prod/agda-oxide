@@ -122,6 +122,18 @@ main : N.Nat → N.Nat
 main = sum 0
 |}
 
+let second_order =
+  Source.of_string
+    {|module sample where
+import Agda.Builtin.Nat as N
+
+main : N.Nat → N.Nat
+main N.zero = 0
+main (N.suc N.zero) = 1
+main (N.suc (N.suc k)) =
+  N._+_ (main (N.suc k)) (N.suc (N._-_ (main (N.suc k)) (main k)))
+|}
+
 let primitive =
   Source.of_string
     {|module sample where
@@ -156,6 +168,7 @@ let () =
     | _ :: "--guarded" :: args -> (guarded, args)
     | _ :: "--wrapped" :: args -> (wrapped, args)
     | _ :: "--partial" :: args -> (partial, args)
+    | _ :: "--second-order" :: args -> (second_order, args)
     | _ :: "--primitive" :: args -> (primitive, args)
     | _ :: "--fixed" :: args -> (fixed, args)
     | _ :: args -> (source, args)
@@ -215,5 +228,5 @@ let () =
   | _ ->
       invalid_arg
         "usage: tail_calls \
-         [--primitive|--fixed|--partial|--seed|--resume|--wrapped|--chain|--recursive-seed|--nested|--guarded] \
+         [--primitive|--second-order|--fixed|--partial|--seed|--resume|--wrapped|--chain|--recursive-seed|--nested|--guarded] \
          [--check]"

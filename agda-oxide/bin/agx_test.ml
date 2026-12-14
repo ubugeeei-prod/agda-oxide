@@ -927,6 +927,62 @@ int main(void) {
   return agx_entry_nat(21) != -1 || agx_entry_nat(-1) != -1;
 }
 |});
+  it "should compile Fibonacci through the last representable term" (fun () ->
+      let input =
+        {|module sample where
+import Agda.Builtin.Nat as N
+
+fib : N.Nat → N.Nat
+fib N.zero = 0
+fib (N.suc N.zero) = 1
+fib (N.suc (N.suc n)) = N._+_ (fib (N.suc n)) (fib n)
+
+main : N.Nat → N.Nat
+main n = fib n
+|}
+      in
+      let fib = Array.make 91 0 in
+      fib.(1) <- 1;
+      for n = 2 to 90 do
+        fib.(n) <- fib.(n - 1) + fib.(n - 2)
+      done;
+      let args = String.concat "," (List.init 91 string_of_int) in
+      let expected =
+        String.concat "" (List.init 91 (fun i -> Printf.sprintf "%d\n" fib.(i)))
+      in
+      Exec.with_directory (fun directory ->
+          let program = Filename.concat directory "fib" in
+          ignore
+            (run_with_exit ~input 0 [ "build"; "--nat"; "-o"; program; "-" ]);
+          let check code args expected =
+            let jit = run_with_exit ~input code [ "run"; "--nat"; args; "-" ] in
+            let aot = Exec.run [ program; args ] in
+            require (aot.status = Exec.Exited code) aot.stderr;
+            equal_string ~expected jit.stdout;
+            equal_string ~expected aot.stdout;
+            if code = 1 then (
+              containing jit.stderr "natural intermediate exceeds";
+              containing aot.stderr "natural intermediate exceeds")
+          in
+          check 0 args expected;
+          check 1 "90,91,0" "");
+      let obj = run_with_exit ~input 0 [ "build"; "object"; "--nat"; "-" ] in
+      check_object obj.stdout
+        {|#include <stdint.h>
+extern int64_t agx_entry_nat(int64_t);
+int main(void) {
+  if (agx_entry_nat(0) != 0) return 1;
+  int64_t prev = 0, current = 1;
+  for (int64_t n = 1; n <= 90; ++n) {
+    if (agx_entry_nat(n) != current) return 1;
+    int64_t next = prev + current;
+    prev = current;
+    current = next;
+  }
+  return current <= INT64_MAX / 2 || agx_entry_nat(91) != -1 ||
+         agx_entry_nat(90) != prev;
+}
+|});
   it "should compile a power with a runtime base and exponent" (fun () ->
       let input =
         {|module sample where
