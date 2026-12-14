@@ -108,7 +108,8 @@ let session ?eval_mode ?max_steps ?max_depth ?(safe = false)
     Session.core;
     Session.set_id;
     Session.default_options = Options.initial ~safe ~rewriting;
-    Session.primitives = primitive_module set_id;
+    Session.primitives =
+      Scope.identify (primitive_module set_id) "Agda.Primitive";
     Session.modules = Hashtbl.create 64;
     Session.loaded = Interface.view ();
     Session.view = Interface.view ();

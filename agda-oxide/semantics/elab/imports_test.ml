@@ -335,6 +335,107 @@ module _ (P : Pointed) where
       rejects ~modules "import Lib as L\nc : Lib.Colour\nc = Lib.red\n"
         "not in scope");
 
+  it "should reject a new module that hides a visible module" (fun () ->
+      let modules =
+        [
+          ( "Library",
+            {|module Library where
+module M (A : Set) where
+  T : Set
+  T = A
+module N where
+  t : Set₁
+  t = Set
+private
+  module P where
+value : Set₁
+value = Set
+|}
+          );
+        ]
+      in
+      let accept = accepts ~modules in
+      let reject text name =
+        rejects ~modules text ("duplicate definition of module " ^ name)
+      in
+      let opened = "open import Library\n" in
+      List.iter
+        (fun body -> reject (opened ^ body ^ "\n") "M")
+        [
+          "module M {A : Set} (B : Set) where";
+          "private\n  module M where";
+          "module Child where\n  module M where";
+          "module M = N";
+          "open module M = N";
+          "module M (A : Set) = N";
+          "data M : Set where";
+          "record M : Set where";
+        ];
+      reject "import Library as M\nmodule M where\n" "M";
+      reject "open import Library renaming (module M to R)\nmodule R where\n"
+        "R";
+      reject "module M where\nmodule M where\n" "M";
+      reject "data M : Set where\nmodule M where\n" "M";
+      reject "record M : Set where\nmodule M where\n" "M";
+      reject "data M : Set\nmodule M where\ndata M where\n" "M";
+      rejects "module A.M where\n" "local modules cannot have qualified names";
+      accept (opened ^ "open Library\nopen N\nopen N\nmodule S = N\n");
+      accept (opened ^ "module P where\nmodule value where\n");
+      accept "import Library\nmodule M where\n";
+      accept
+        "open import Library hiding (module M)\n\
+         module M (A : Set) = Library.M A\n";
+      accept
+        "open import Library renaming (module M to Z)\n\
+         module M (A : Set) = Z A\n";
+      accept "module M where\n  module M where\n";
+      accept "module M where\nopen import Library\n");
+  it "should keep the identity of a primitive or filtered module" (fun () ->
+      let modules = [ ("Other", "module Other where\nmodule M where\n") ] in
+      List.iter
+        (fun options ->
+          let source body = "module test where\n" ^ body in
+          let accept text =
+            accepts ~modules ~bare:true ~options (source text)
+          in
+          let reject text message =
+            rejects ~modules ~bare:true ~options (source text) message
+          in
+          List.iter
+            (fun declaration ->
+              reject
+                (declaration ^ "\nmodule L where\n")
+                "duplicate definition of module L")
+            [
+              "import Agda.Primitive as L";
+              "open import Agda.Primitive as L";
+              "import Agda.Primitive as L using ()";
+              "import Other as L using ()";
+              "import Other as L using (module M)";
+            ];
+          accept "import Agda.Primitive as L\nopen L\nmodule Agda where\n";
+          accept
+            "import Agda.Primitive as L using ()\n\
+             import Agda.Primitive as L using (Level)\n\
+             open L\n";
+          accept "import Other as L using ()\nmodule Fresh = L\n";
+          reject
+            "import Agda.Primitive as L using (Level)\n\
+             import Other as L using (module M)\n\
+             open L\n"
+            "ambiguous module name L")
+        [ ""; "{-# OPTIONS --no-import-sorts #-}\n" ]);
+  it "should keep a qualified import alongside a newly named prefix" (fun () ->
+      let modules =
+        [ ("Pkg.File", "module Pkg.File where\nmodule M where\n") ]
+      in
+      let prefix = "import Pkg.File\n" in
+      let use = "module Surface = Pkg.File\n" in
+      accepts ~modules (prefix ^ "module Pkg where\n" ^ use);
+      accepts ~modules (prefix ^ "module Pkg = Pkg.File.M\n" ^ use);
+      rejects ~modules
+        (prefix ^ "module Pkg where\nopen Pkg\nmodule Surface = File\n")
+        "no module File in scope");
   it "should retain independent child imports when opening their parent"
     (fun () ->
       let modules =

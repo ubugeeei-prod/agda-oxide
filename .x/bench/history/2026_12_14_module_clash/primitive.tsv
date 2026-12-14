@@ -1,0 +1,59 @@
+file	agda	before	reference	cached	native	projection	diagnostic	source
+PUserEmpty.agda	42	0	1	1	1	1	duplicate definition of module L	module PUserEmpty where\nimport Library as L using ()\nmodule L where
+PUserEmptyNoSorts.agda	42	0	1	1	1	1	duplicate definition of module L	{-# OPTIONS --no-import-sorts #-}\nmodule PUserEmptyNoSorts where\nimport Library as L using ()\nmodule L where
+PUserUsing.agda	42	0	1	1	1	1	duplicate definition of module L	module PUserUsing where\nimport Library as L using (module N)\nmodule L where
+PUserUsingNoSorts.agda	42	0	1	1	1	1	duplicate definition of module L	{-# OPTIONS --no-import-sorts #-}\nmodule PUserUsingNoSorts where\nimport Library as L using (module N)\nmodule L where
+PUserRename.agda	42	0	1	1	1	1	duplicate definition of module L	module PUserRename where\nimport Library as L using () renaming (module M to K)\nmodule L where
+PUserRenameNoSorts.agda	42	0	1	1	1	1	duplicate definition of module L	{-# OPTIONS --no-import-sorts #-}\nmodule PUserRenameNoSorts where\nimport Library as L using () renaming (module M to K)\nmodule L where
+PExplicitDuplicate.agda	0	0	0	0	0	0	-	module PExplicitDuplicate where\nimport Library as L using ()\nimport Library as L using (module M)\nmodule T = L.M
+PExplicitDuplicateNoSorts.agda	0	0	0	0	0	0	-	{-# OPTIONS --no-import-sorts #-}\nmodule PExplicitDuplicateNoSorts where\nimport Library as L using ()\nimport Library as L using (module M)\nmodule T = L.M
+PExplicitConflicting.agda	42	0	1	1	1	1	ambiguous module name L: several modules go by this name	module PExplicitConflicting where\nimport Library as L using ()\nimport Other as L using ()\nopen L
+PExplicitConflictingNoSorts.agda	42	0	1	1	1	1	ambiguous module name L: several modules go by this name	{-# OPTIONS --no-import-sorts #-}\nmodule PExplicitConflictingNoSorts where\nimport Library as L using ()\nimport Other as L using ()\nopen L
+PExplicitConflictingNamed.agda	42	0	1	1	1	1	ambiguous module name L: several modules go by this name	module PExplicitConflictingNamed where\nimport Library as L using ()\nimport Other as L using ()\nmodule X = L
+PExplicitConflictingNamedNoSorts.agda	42	0	1	1	1	1	ambiguous module name L: several modules go by this name	{-# OPTIONS --no-import-sorts #-}\nmodule PExplicitConflictingNamedNoSorts where\nimport Library as L using ()\nimport Other as L using ()\nmodule X = L
+PExplicitPair.agda	0	0	0	0	0	0	-	module PExplicitPair where\nimport Library as L using (module N)\nimport Other as L using (module M)\nmodule X = L.M
+PExplicitPairNoSorts.agda	0	0	0	0	0	0	-	{-# OPTIONS --no-import-sorts #-}\nmodule PExplicitPairNoSorts where\nimport Library as L using (module N)\nimport Other as L using (module M)\nmodule X = L.M
+PExplicitFresh.agda	0	0	0	0	0	0	-	module PExplicitFresh where\nimport Library as L using ()\nmodule L1 = L
+PExplicitFreshNoSorts.agda	0	0	0	0	0	0	-	{-# OPTIONS --no-import-sorts #-}\nmodule PExplicitFreshNoSorts where\nimport Library as L using ()\nmodule L1 = L
+PExplicitHide.agda	42	1	1	1	1	1	duplicate definition of module L	module PExplicitHide where\nimport Library as L hiding (module M)\nmodule L where
+PExplicitHideNoSorts.agda	42	1	1	1	1	1	duplicate definition of module L	{-# OPTIONS --no-import-sorts #-}\nmodule PExplicitHideNoSorts where\nimport Library as L hiding (module M)\nmodule L where
+PRepeatedAlias.agda	0	0	0	0	0	0	-	module PRepeatedAlias where\nimport Agda.Primitive as L using ()\nimport Agda.Primitive as L using (Level)\nopen L
+PRepeatedAliasNoSorts.agda	0	0	0	0	0	0	-	{-# OPTIONS --no-import-sorts #-}\nmodule PRepeatedAliasNoSorts where\nimport Agda.Primitive as L using ()\nimport Agda.Primitive as L using (Level)\nopen L
+PPrimitiveUsing.agda	42	0	1	1	1	1	duplicate definition of module L	module PPrimitiveUsing where\nimport Agda.Primitive as L using (Level)\nmodule L where
+PPrimitiveUsingNoSorts.agda	42	0	1	1	1	1	duplicate definition of module L	{-# OPTIONS --no-import-sorts #-}\nmodule PPrimitiveUsingNoSorts where\nimport Agda.Primitive as L using (Level)\nmodule L where
+PPrimitiveOpenTerm.agda	0	0	0	0	0	0	-	module PPrimitiveOpenTerm where\nimport Agda.Primitive as L\nmodule E where\n  open L\n  TV : Set₁\n  TV = Set
+PPrimitiveOpenTermNoSorts.agda	0	0	0	0	0	0	-	{-# OPTIONS --no-import-sorts #-}\nmodule PPrimitiveOpenTermNoSorts where\nimport Agda.Primitive as L\nmodule E where\n  open L\n  TV : Set₁\n  TV = Set
+PPrimitiveTwin.agda	42	0	1	1	1	1	ambiguous module name L: several modules go by this name	module PPrimitiveTwin where\nimport Agda.Primitive as L using (Level)\nimport Library as L using (module N)\nopen L
+PPrimitiveTwinNoSorts.agda	42	0	1	1	1	1	ambiguous module name L: several modules go by this name	{-# OPTIONS --no-import-sorts #-}\nmodule PPrimitiveTwinNoSorts where\nimport Agda.Primitive as L using (Level)\nimport Library as L using (module N)\nopen L
+PDirect.agda	42	0	1	1	1	1	duplicate definition of module L	module PDirect where\nimport Agda.Primitive as L\nmodule L where
+PDirectNoSorts.agda	42	0	1	1	1	1	duplicate definition of module L	{-# OPTIONS --no-import-sorts #-}\nmodule PDirectNoSorts where\nimport Agda.Primitive as L\nmodule L where
+POpen.agda	42	0	1	1	1	1	duplicate definition of module L	module POpen where\nopen import Agda.Primitive as L\nmodule L where
+POpenNoSorts.agda	42	0	1	1	1	1	duplicate definition of module L	{-# OPTIONS --no-import-sorts #-}\nmodule POpenNoSorts where\nopen import Agda.Primitive as L\nmodule L where
+PEmpty.agda	42	0	1	1	1	1	duplicate definition of module L	module PEmpty where\nimport Agda.Primitive as L using ()\nmodule L where
+PEmptyNoSorts.agda	42	0	1	1	1	1	duplicate definition of module L	{-# OPTIONS --no-import-sorts #-}\nmodule PEmptyNoSorts where\nimport Agda.Primitive as L using ()\nmodule L where
+PApplied.agda	42	0	1	1	1	1	duplicate definition of module L	module PApplied where\nimport Agda.Primitive as L\nmodule M = L\nmodule L = M
+PAppliedNoSorts.agda	42	0	1	1	1	1	duplicate definition of module L	{-# OPTIONS --no-import-sorts #-}\nmodule PAppliedNoSorts where\nimport Agda.Primitive as L\nmodule M = L\nmodule L = M
+PAppliedFresh.agda	0	0	0	0	0	0	-	module PAppliedFresh where\nimport Agda.Primitive as L\nmodule M = L\nopen M
+PAppliedFreshNoSorts.agda	0	0	0	0	0	0	-	{-# OPTIONS --no-import-sorts #-}\nmodule PAppliedFreshNoSorts where\nimport Agda.Primitive as L\nmodule M = L\nopen M
+POpenedFresh.agda	0	0	0	0	0	0	-	module POpenedFresh where\nimport Agda.Primitive as L\nopen L\nmodule Agda where
+POpenedFreshNoSorts.agda	0	0	0	0	0	0	-	{-# OPTIONS --no-import-sorts #-}\nmodule POpenedFreshNoSorts where\nimport Agda.Primitive as L\nopen L\nmodule Agda where
+PHide.agda	0	0	0	0	0	0	-	module PHide where\nopen import Agda.Primitive as L using (Level)\nmodule Level where
+PHideNoSorts.agda	0	0	0	0	0	0	-	{-# OPTIONS --no-import-sorts #-}\nmodule PHideNoSorts where\nopen import Agda.Primitive as L using (Level)\nmodule Level where
+PSingle.agda	0	0	0	0	0	0	-	module PSingle where\nimport Agda.Primitive\nmodule Primitive where
+PSingleNoSorts.agda	0	0	0	0	0	0	-	{-# OPTIONS --no-import-sorts #-}\nmodule PSingleNoSorts where\nimport Agda.Primitive\nmodule Primitive where
+PExplicit.agda	42	0	1	1	1	1	ambiguous module name L: several modules go by this name	module PExplicit where\nmodule L where\n  module X where\nimport Agda.Primitive as L\nopen L
+PExplicitNoSorts.agda	42	0	1	1	1	1	ambiguous module name L: several modules go by this name	{-# OPTIONS --no-import-sorts #-}\nmodule PExplicitNoSorts where\nmodule L where\n  module X where\nimport Agda.Primitive as L\nopen L
+PRepeat.agda	0	0	0	0	0	0	-	module PRepeat where\nimport Agda.Primitive as L\nimport Agda.Primitive as L\nopen L
+PRepeatNoSorts.agda	0	0	0	0	0	0	-	{-# OPTIONS --no-import-sorts #-}\nmodule PRepeatNoSorts where\nimport Agda.Primitive as L\nimport Agda.Primitive as L\nopen L
+PAliasPath.agda	42	0	1	1	1	1	duplicate definition of module L	module PAliasPath where\nimport Agda.Primitive as L\nmodule M = L\nmodule L where
+PAliasPathNoSorts.agda	42	0	1	1	1	1	duplicate definition of module L	{-# OPTIONS --no-import-sorts #-}\nmodule PAliasPathNoSorts where\nimport Agda.Primitive as L\nmodule M = L\nmodule L where
+PQualifiedName.agda	0	0	0	0	0	0	-	module PQualifiedName where\nmodule M = Agda.Primitive\nmodule L where
+PQualifiedNameNoSorts.agda	42	1	1	1	1	1	no module Agda.Primitive in scope	{-# OPTIONS --no-import-sorts #-}\nmodule PQualifiedNameNoSorts where\nmodule M = Agda.Primitive\nmodule L where
+PPrivate.agda	42	0	1	1	1	1	duplicate definition of module L	module PPrivate where\nprivate\n  import Agda.Primitive as L\nmodule L where
+PPrivateNoSorts.agda	42	0	1	1	1	1	duplicate definition of module L	{-# OPTIONS --no-import-sorts #-}\nmodule PPrivateNoSorts where\nprivate\n  import Agda.Primitive as L\nmodule L where
+PExplicitName.agda	42	0	1	1	1	1	ambiguous module name L: several modules go by this name	module PExplicitName where\nmodule L where\nimport Agda.Primitive as L\nmodule T = L
+PExplicitNameNoSorts.agda	42	0	1	1	1	1	ambiguous module name L: several modules go by this name	{-# OPTIONS --no-import-sorts #-}\nmodule PExplicitNameNoSorts where\nmodule L where\nimport Agda.Primitive as L\nmodule T = L
+POrdinary.agda	42	0	1	1	1	1	duplicate definition of module L	module POrdinary where\nimport Agda.Primitive as L\nmodule M where\n  module L where
+POrdinaryNoSorts.agda	42	0	1	1	1	1	duplicate definition of module L	{-# OPTIONS --no-import-sorts #-}\nmodule POrdinaryNoSorts where\nimport Agda.Primitive as L\nmodule M where\n  module L where
+PTerm.agda	0	0	0	0	0	0	-	module PTerm where\nimport Agda.Primitive as L\nL : L.Set₁\nL = L.Set
+PTermNoSorts.agda	0	0	0	0	0	0	-	{-# OPTIONS --no-import-sorts #-}\nmodule PTermNoSorts where\nimport Agda.Primitive as L\nL : L.Set₁\nL = L.Set

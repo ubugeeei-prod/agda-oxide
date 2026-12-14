@@ -12,6 +12,16 @@ let apply_module ?namespace ?(new_section = false) e ctx token contents filtered
     Scope.reidentify applied
       (Printf.sprintf "%s:%d" (Session.qualified e "_") token)
 
+(* Agda's [NewModuleName] checks the module namespace before entering
+   a section or applying a module, even if the new name is private. A
+   path prefix introduced by a qualified import has no module identity. *)
+let fresh_module e token =
+  let name = Session.text e token in
+  match Scope.find_module e.Session.scope [ name ] with
+  | Some previous when previous.identity <> "" ->
+      Session.fail e token ("duplicate definition of module " ^ name)
+  | _ -> ()
+
 let ignore_anonymous _ _ = ()
 
 (* A [syntax] declaration can precede its target in the same block, like a
@@ -763,8 +773,10 @@ and declare_one ?(postulate_mode = `Ordinary) ?before_final_clauses e ctx
       (* A separate body inherits its header's quantity. *)
       Session.erased_position e true (fun () -> declare_one e ctx declaration)
   | Parse.Data { name; params; signature; constructors; _ } ->
+      if Option.is_some constructors then fresh_module e name;
       Datatypes.data e ctx token name params signature constructors
   | Parse.Record { name; params; signature; body; _ } ->
+      if Option.is_some body then fresh_module e name;
       Records.record
         ~body:(fun over ~prepare qualifier list ->
           enclosed e ~outer:ctx.level ~qualifier ~prepare over list
@@ -792,6 +804,11 @@ and declare_one ?(postulate_mode = `Ordinary) ?before_final_clauses e ctx
     when e.compile_time = 0 ->
       Session.erased_position e true (fun () -> declare_one e ctx declaration)
   | Parse.Module { name; params; body; _ } -> (
+      (match name with
+      | Some name when name.first <> name.last ->
+          Session.fail e name.first "local modules cannot have qualified names"
+      | Some name -> fresh_module e name.first
+      | None -> ());
       (* Agda's mkInstance stops at module boundaries. Only an explicit
          instance block inside the module marks its own signatures. *)
       match e.instance_block with
@@ -802,6 +819,7 @@ and declare_one ?(postulate_mode = `Ordinary) ?before_final_clauses e ctx
             ~finally:(fun () -> e.instance_block <- block)
             (fun () -> module_ e ctx token name params body))
   | Parse.Module_alias { opened; name; params; target; directive; _ } -> (
+      fresh_module e name;
       (* A plain alias is filtered by its directive. An opened alias names
          the full application and uses the directive on the opening. *)
       let target, arguments =
@@ -856,7 +874,7 @@ and declare_one ?(postulate_mode = `Ordinary) ?before_final_clauses e ctx
           let applied =
             Scope.reidentify applied (Session.qualified e namespace)
           in
-          e.scope <- Scope.add_module e.scope path applied;
+          Imports.install_file e path applied;
           if not e.private_ then
             e.exports <- Scope.add_module e.exports path applied;
           if opened then
@@ -1424,7 +1442,7 @@ and module_ e ctx token name params body =
   | Some name ->
       let path = Session.components e name in
       let contents = Scope.name_module contents (Session.text e name.last) in
-      e.scope <- Scope.add_module e.scope path contents;
+      Imports.install_file e path contents;
       if not e.private_ then
         e.exports <- Scope.add_module e.exports path contents
   | None -> Imports.merge_scope e token ~public:(not e.private_) contents

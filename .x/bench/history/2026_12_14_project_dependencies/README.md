@@ -57,3 +57,5 @@ Two runs exhausted a 720 MiB Agda heap and passed on retry with
 1,800 MiB. Ag2O kept its default limits throughout. Exclude
 Cubical/Categories/Presheaf/More.agda, where Agda reported ShadowedModule
 and the initial Ag2O build accepted the duplicate PresheafNotation.
+The [module scope fix](../2026_12_14_module_clash/README.md) now rejects
+that declaration at the same location as Agda.

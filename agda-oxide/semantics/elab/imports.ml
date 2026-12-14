@@ -622,13 +622,21 @@ let select e (contents : Session.entity Scope.t) (directive : Parse.directive) =
             items
           @ List.map fst renamed
         in
+        (* A using list can discard every export without removing the module
+           itself from the scope of a subsequent declaration. *)
+        let selection =
+          {
+            (Scope.empty ()) with
+            identity = contents.Scope.identity;
+            telescope = contents.telescope;
+          }
+        in
         notations_of
           (fun target -> List.mem target chosen)
           (List.fold_left
              (fun result (item : Parse.item) ->
                add result item (Session.text e item.name) None)
-             (Scope.with_telescope (Scope.empty ()) contents.Scope.telescope)
-             items)
+             selection items)
     | None ->
         Scope.filter contents
           ~names:(fun name (entry : Session.entity Scope.entry) ->

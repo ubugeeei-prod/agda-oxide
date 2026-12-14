@@ -1,0 +1,62 @@
+target	agda	before	reference	cached	native	projection	diagnostic	source
+QualifiedPrefixUse.agda	0	1	0	0	0	0	-	module QualifiedPrefixUse where\nimport Pkg.File\nmodule Pkg where\nmodule Surface = Pkg.File
+QualifiedPrefixAlias.agda	0	1	0	0	0	0	-	module QualifiedPrefixAlias where\nimport Pkg.File\nimport Library\nmodule Pkg = Library.N\nmodule Surface = Pkg.File
+QualifiedPrefixOpen.agda	42	1	1	1	1	1	no module File in scope	module QualifiedPrefixOpen where\nimport Pkg.File\nmodule Pkg where\nopen Pkg\nmodule Surface = File
+NestedApplication.agda	0	0	0	0	0	0	-	module NestedApplication where\nimport Library\nmodule R (A : Set) = Library.M A\nmodule X (A : Set) where\n  open R A
+Reopened.agda	0	0	0	0	0	0	-	module Reopened where\nopen import Library\nopen Library\nopen N\nopen N\nmodule S = N
+SameApplication.agda	42	0	1	1	1	1	duplicate definition of module X	module SameApplication where\nimport Library\nmodule X = Library.N\nmodule X = Library.N
+ReopenType.agda	0	0	0	0	0	0	-	module ReopenType where\nopen import Library\nopen N public\nopen N\nmodule R = N\nx : Set₁\nx = R.t
+SplitData.agda	0	0	0	0	0	0	-	module SplitData where\ndata D : Set\ndata D where\n  c : D
+SplitRecord.agda	0	0	0	0	0	0	-	module SplitRecord where\nrecord R : Set₁\nrecord R where\n  field A : Set
+SplitClash.agda	42	0	1	1	1	1	duplicate definition of module M	module SplitClash where\ndata M : Set\nmodule M where\ndata M where
+QualifiedOnly.agda	42	1	1	1	1	1	no module Pkg in scope	module QualifiedOnly where\nimport Pkg.File\nmodule R = Pkg
+LocalEq.agda	42	0	1	1	1	1	duplicate definition of module M	module LocalEq where\nmodule M where\nprivate\n  module N where\n    module M where
+Visible.agda	42	0	1	1	1	1	duplicate definition of module M	module Visible where\nimport Pkg.File\nopen import Library using (module M)\nmodule M where
+HideData.agda	0	0	0	0	0	0	-	module HideData where\nopen import Agda.Builtin.Nat hiding (module Nat)\nmodule Nat where
+AliasHide.agda	0	0	0	0	0	0	-	module AliasHide where\nopen import Library hiding (module M)\nmodule M (A : Set) = Library.M A
+AliasRename.agda	0	0	0	0	0	0	-	module AliasRename where\nopen import Library renaming (module M to Z)\nmodule M (A : Set) = Z A
+AnonReopen.agda	0	0	0	0	0	0	-	module AnonReopen where\nopen import Library\nmodule _ (A : Set) where\n  open M A\nmodule _ (A : Set) where\n  open M A
+DataMutual.agda	0	0	0	0	0	0	-	module DataMutual where\nmutual\n  data D : Set where\n    a : E → D\n  data E : Set where\n    b : D → E
+MixedConflict.agda	42	0	1	1	1	1	duplicate definition of module M	module MixedConflict where\nimport Library\nmodule X where\n  module M = Library.N\nmodule Y where\n  module M = Library.N\nopen X\nopen Y\nmodule M = Library.N
+InlineTerm.agda	0	0	0	0	0	0	-	module InlineTerm where\nmodule M where\n  T : Set₁\n  T = Set\nM : Set₁\nM = M.T
+Local.agda	42	0	1	1	1	1	duplicate definition of module M	module Local where\nmodule M where\nmodule M where\n  XX : Set₁\n  XX = Set
+Public.agda	42	0	1	1	1	1	duplicate definition of module M	module Public where\nopen import Library public\nmodule M where\n  XX : Set₁\n  XX = Set
+Opened.agda	42	0	1	1	1	1	duplicate definition of module M	module Opened where\nopen import Library\nmodule M where\n  XX : Set₁\n  XX = Set
+Parameterized.agda	42	0	1	1	1	1	duplicate definition of module M	module Parameterized where\nopen import Library\nmodule M {A : Set} (B : Set) where
+Alias.agda	42	0	1	1	1	1	duplicate definition of module M	module Alias where\nopen import Library\nmodule M = N
+OpenAlias.agda	42	0	1	1	1	1	duplicate definition of module M	module OpenAlias where\nopen import Library\nopen module M = N
+AliasParam.agda	42	0	1	1	1	1	duplicate definition of module M	module AliasParam where\nopen import Library\nmodule M (A : Set) = N
+AnonAlias.agda	42	1	1	1	1	1	a module alias needs an unqualified name	module AnonAlias where\nopen import Library\nmodule _ = N\nmodule _ = N
+Qualified.agda	0	0	0	0	0	0	-	module Qualified where\nimport Library\nmodule M where\n  XX : Set₁\n  XX = Set
+Hidden.agda	0	0	0	0	0	0	-	module Hidden where\nopen import Library hiding (module M)\nmodule M where\n  XX : Set₁\n  XX = Set
+Renamed.agda	0	0	0	0	0	0	-	module Renamed where\nopen import Library renaming (module M to R)\nmodule M where\n  XX : Set₁\n  XX = Set
+RenamedClash.agda	42	0	1	1	1	1	duplicate definition of module R	module RenamedClash where\nopen import Library renaming (module M to R)\nmodule R where
+Private.agda	0	0	0	0	0	0	-	module Private where\nopen import Library\nmodule P where
+PrivateClash.agda	42	0	1	1	1	1	duplicate definition of module M	module PrivateClash where\nopen import Library\nprivate\n  module M where
+Only.agda	0	0	0	0	0	0	-	module Only where\nopen import Library using (value)\nmodule M where\n  XX : Set₁\n  XX = Set
+PrivateLocal.agda	42	0	1	1	1	1	duplicate definition of module M	module PrivateLocal where\nprivate\n  module M where\nmodule M where\n  XX : Set₁\n  XX = Set
+OrdinaryName.agda	0	0	0	0	0	0	-	module OrdinaryName where\nopen import Library\nmodule value where
+Nested.agda	42	0	1	1	1	1	duplicate definition of module M	module Nested where\nopen import Library\nmodule Child where\n  module M where
+NestedDistinct.agda	0	0	0	0	0	0	-	module NestedDistinct where\nmodule Outer where\n  module M where\nmodule M where\n  XX : Set₁\n  XX = Set
+NestedOuter.agda	0	0	0	0	0	0	-	module NestedOuter where\nmodule M where\n  module M where
+Anonymous.agda	42	0	1	1	1	1	duplicate definition of module M	module Anonymous where\nopen import Library\nmodule _ where\n  module M where
+AnonymousBase.agda	42	0	1	1	1	1	duplicate definition of module M	module AnonymousBase where\nmodule _ where\n  module M where\nmodule M where\n  XX : Set₁\n  XX = Set
+Repeated.agda	0	0	0	0	0	0	-	module Repeated where\nopen import Library\nopen import Other
+RepeatedClash.agda	42	0	1	1	1	1	duplicate definition of module M	module RepeatedClash where\nopen import Library\nopen import Other\nmodule M where\n  XX : Set₁\n  XX = Set
+PlainImport.agda	42	0	1	1	1	1	duplicate definition of module Library	module PlainImport where\nimport Library\nmodule Library where
+OpenImport.agda	42	0	1	1	1	1	duplicate definition of module Library	module OpenImport where\nopen import Library\nmodule Library where
+ImportAs.agda	42	0	1	1	1	1	duplicate definition of module M	module ImportAs where\nimport Library as M\nmodule M where\n  XX : Set₁\n  XX = Set
+Prefix.agda	0	0	0	0	0	0	-	module Prefix where\nimport Pkg.File\nmodule Pkg where
+QualifiedImport.agda	0	0	0	0	0	0	-	module QualifiedImport where\nimport Pkg.File\nmodule File where
+BuiltinPrefix.agda	0	0	0	0	0	0	-	module BuiltinPrefix where\nopen import Agda.Builtin.Nat\nmodule Agda where
+BuiltinNat.agda	42	0	1	1	1	1	duplicate definition of module Nat	module BuiltinNat where\nopen import Agda.Builtin.Nat\nmodule Nat where
+DataFirst.agda	42	0	1	1	1	1	duplicate definition of module M	module DataFirst where\ndata M : Set where\nmodule M where\n  XX : Set₁\n  XX = Set
+RecordFirst.agda	42	0	1	1	1	1	duplicate definition of module M	module RecordFirst where\nrecord M : Set where\nmodule M where\n  XX : Set₁\n  XX = Set
+DataSecond.agda	42	0	1	1	1	1	duplicate definition of module M	module DataSecond where\nmodule M where\n  XX : Set₁\n  XX = Set\ndata M : Set where
+RecordSecond.agda	42	0	1	1	1	1	duplicate definition of module M	module RecordSecond where\nmodule M where\n  XX : Set₁\n  XX = Set\nrecord M : Set where
+FunctionFirst.agda	0	0	0	0	0	0	-	module FunctionFirst where\nM : Set₁\nM = Set\nmodule M where\n  XX : Set₁\n  XX = Set
+ModuleThenOpen.agda	0	0	0	0	0	0	-	module ModuleThenOpen where\nmodule M where\n  XX : Set₁\n  XX = Set\nopen import Library
+ModuleInside.agda	42	0	1	1	1	1	duplicate definition of module M	module ModuleInside where\nmodule N where\n  module M where\nopen N\nmodule M where\n  XX : Set₁\n  XX = Set
+HiddenThenQualified.agda	0	0	0	0	0	0	-	module HiddenThenQualified where\nopen import Library hiding (module M)\nmodule M = Library.N
+QualifiedLocal.agda	42	0	1	1	1	1	local modules cannot have qualified names	module QualifiedLocal where\nmodule A.M where
+SingleLocal.agda	0	0	0	0	0	0	-	module SingleLocal where\nmodule M where
