@@ -157,6 +157,11 @@ when a miss does the same work in both tiers.
    Publish only complete code behind the existing guards on later entries.
    Retain the interpreter on failure. A new evaluator or a different batch
    needs a fresh tracker.
+5. After successful publication, optionally call `Demand.follow_up` once.
+   Supply new prices in the original order with the selected callees active.
+   Use a new common fee for the additional publication. If the remaining
+   candidates still require a shared artifact, account for it once. Drop
+   the original tracker whether the call succeeds or fails.
 
 At each decision the first and second halves of the observed prefix
 have the same width `w`. The forecast for a slot with counts `a` and
@@ -174,6 +179,24 @@ per hit. Starting at width `s` and stopping at `L` permits at most
 whole-body selection. After a terminal decision no monitoring is needed.
 See [the Woset replay](../../../../.x/bench/history/2026_12_14_eval_jit_demand/README.md)
 for measured costs and predictions compared with future visits.
+
+### Observe the remaining plans
+
+The follow-up subtracts the selected widths from the operation budget.
+It keeps only previously priced, unselected bodies of unchanged width
+with a new price that fits. Confirm the identity of each plan externally.
+For each dense index `j`, route the original slot `Iarray.get slots j`
+to this tracker and map a winning `j` back the same way. Already
+published bodies do no further counting. Keep the earlier code active
+even if a later compilation fails.
+
+Both counters restart at zero with the original initial width. All
+windows now count only remaining eligible hits. Set `windows` to 1 for
+the original forecast. With a longer horizon, project the common rate
+onto `min(remaining, limit, windows * w)` entries and round down per
+body. A larger value risks compiling too early when demand falls.
+A second publication ends observation. The extra setup takes O(n)
+work and space once, with the same bounds on hit and decision work.
 
 ## Share code across active sites
 

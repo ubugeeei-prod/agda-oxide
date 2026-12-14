@@ -5,6 +5,7 @@ module demand where
 open import Agda.Builtin.Nat using (Nat; zero; suc; _+_)
 open import Agda.Builtin.List using (List; []; _∷_)
 open import Agda.Builtin.Equality using (_≡_; refl)
+open import proof_prelude using (+-assoc; +-suc)
 open import admission using (_≤_; z≤n; s≤s; total; plus)
 
 -- One column per site. For a full future window only demand that
@@ -57,3 +58,31 @@ recent-bound (x ∷ xs) (y ∷ ys) = add (newer x y) (recent-bound xs ys)
 -- the doubled width, even if every entry went to the same site.
 advance : ∀ {x y width} → x ≤ width → y ≤ width → x + y ≤ width + width
 advance p q = add p q
+
+-- Each input position is published, retained at its original width,
+-- or dropped. The result lists the remaining positions in order and
+-- charges exactly the published widths.
+data Batch : List Nat → List Nat → Nat → Set where
+  done : Batch [] [] zero
+  drop : ∀ {w xs ys a} → Batch xs ys a → Batch (w ∷ xs) ys a
+  keep : ∀ {w xs ys a} → Batch xs ys a → Batch (w ∷ xs) (w ∷ ys) a
+  publish : ∀ {w xs ys a} → Batch xs ys a → Batch (w ∷ xs) ys (w + a)
+
+exchange : ∀ x y z → x + (y + z) ≡ y + (x + z)
+exchange x zero z = refl
+exchange x (suc y) z rewrite +-suc x (y + z) | exchange x y z = refl
+
+-- Two selections from successively compacted slots can be realized by
+-- a single pass through the original positions, each used at most once.
+compose : ∀ {xs ys zs a b} → Batch xs ys a → Batch ys zs b → Batch xs zs (a + b)
+compose done done = done
+compose (drop p) q = drop (compose p q)
+compose {b = b} (publish {w} {a = a} p) q rewrite +-assoc w a b =
+  publish (compose p q)
+compose (keep p) (drop q) = drop (compose p q)
+compose (keep p) (keep q) = keep (compose p q)
+compose (keep {w} {a = a} p) (publish {a = b} q) rewrite exchange a w b =
+  publish (compose p q)
+
+budget : ∀ {a b room limit} → a + room ≡ limit → b ≤ room → a + b ≤ limit
+budget {a} refl fit = plus a fit
