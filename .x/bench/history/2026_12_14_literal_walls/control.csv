@@ -1,0 +1,17 @@
+control,build,run,instructions,peak_rss_bytes,status
+Stuck,before,1,194930584,16236952,checked Stuck.agda (388 definitions)
+Stuck,after,1,202973786,16056728,checked Stuck.agda (388 definitions)
+Stuck,before,2,194175240,16236952,checked Stuck.agda (388 definitions)
+Stuck,after,2,202461080,16056728,checked Stuck.agda (388 definitions)
+Stuck,before,3,194419682,16220520,checked Stuck.agda (388 definitions)
+Stuck,after,3,203126295,16007528,checked Stuck.agda (388 definitions)
+Stuck,before,4,194571411,16253336,checked Stuck.agda (388 definitions)
+Stuck,after,4,202557631,16056728,checked Stuck.agda (388 definitions)
+Reduced,before,1,83323656,7487872,
+Reduced,after,1,152963833,15040920,checked Reduced.agda (388 definitions)
+Reduced,before,2,83321302,7520664,
+Reduced,after,2,153156350,15057304,checked Reduced.agda (388 definitions)
+Reduced,before,3,83532034,7487872,
+Reduced,after,3,153046772,15057304,checked Reduced.agda (388 definitions)
+Reduced,before,4,83223230,7504280,
+Reduced,after,4,152963520,15040920,checked Reduced.agda (388 definitions)

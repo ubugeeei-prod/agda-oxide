@@ -1,0 +1,17 @@
+control,build,run,instructions,peak_rss_bytes,status
+Stuck,before,1,194261944,16253336,checked Stuck.agda (
+Stuck,after,1,226700835,16335256,checked Stuck.agda (
+Stuck,before,2,194190638,16286104,checked Stuck.agda (
+Stuck,after,2,226329100,16318872,checked Stuck.agda (
+Stuck,before,3,194156834,16269720,checked Stuck.agda (
+Stuck,after,3,226380737,16351616,checked Stuck.agda (
+Stuck,before,4,194068440,16236952,checked Stuck.agda (
+Stuck,after,4,227294505,16302464,checked Stuck.agda (
+Reduced,before,1,83282590,7504280,
+Reduced,after,1,162113407,15106456,checked Reduced.agda
+Reduced,before,2,83530516,7504256,
+Reduced,after,2,162106978,15040872,checked Reduced.agda
+Reduced,before,3,83524698,7487872,
+Reduced,after,3,164630248,15057304,checked Reduced.agda
+Reduced,before,4,83481609,7504256,
+Reduced,after,4,162489450,15040896,checked Reduced.agda

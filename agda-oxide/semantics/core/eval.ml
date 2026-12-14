@@ -312,6 +312,10 @@ type interval_view =
   | Interval_complement of Term.value
   | Interval_atom
 
+(* The walls of a composition at Nat: every leaf reads the base literal,
+   every leaf exposes a successor, or neither. *)
+type nat_walls = Same_literal | Peeled of Term.term | Mixed_walls
+
 (* Retain the interval arguments in the same order as ordinary fields,
    newest first. At a face, path application has already selected the
    specified endpoint instead of leaving this constructor in the interior. *)
@@ -3604,44 +3608,42 @@ and composition st id names level type_ face sides base rest arguments =
    the face constraint has the same head on each component. *)
 and compose_successors st id level type_ face sides base arguments =
   let stuck () = interval_stuck id arguments [ face; type_; base ] in
-  match base with
-  | Term.VLit ((Term.Nat _ | Term.Wide_nat _) as number)
-    when literal_walls st number sides ->
-      base
-  | _ -> (
-      let predecessor =
-        match base with
-        | Term.VCon (c, [ pred ]) when c = st.Term.nat_suc -> Some pred
-        | Term.VLit ((Term.Nat _ | Term.Wide_nat _) as number)
-          when not (Term.natural_zero number) ->
-            Some (Term.VLit (Term.natural_pred number))
-        | _ -> None
-      in
-      match predecessor with
-      | None -> stuck ()
-      | Some pred -> (
-          let size = max (rigid_bound st face) (transport_bound st sides) in
-          match peel_successors st size sides with
-          | None -> stuck ()
-          | Some body ->
-              Term.charge st size;
-              let env =
-                List.init size (fun i -> Term.VRigid (size - i - 1, []))
-              in
-              let walls = Term.VLam (Term.explicit "j", { Term.env; Term.body }) in
-              Term.VCon
-                ( st.nat_suc,
-                  [ apply_global st id [ level; type_; face; walls; pred ] ] )))
+  let literal, predecessor =
+    match base with
+    | Term.VCon (c, [ pred ]) when c = st.Term.nat_suc -> (None, Some pred)
+    | Term.VLit ((Term.Nat _ | Term.Wide_nat _) as number) ->
+        ( Some number,
+          if Term.natural_zero number then None
+          else Some (Term.VLit (Term.natural_pred number)) )
+    | _ -> (None, None)
+  in
+  if literal = None && predecessor = None then stuck ()
+  else
+    let size = max (rigid_bound st face) (transport_bound st sides) in
+    match (nat_walls st literal (predecessor <> None) size sides, predecessor) with
+    | Same_literal, _ -> base
+    | Peeled body, Some pred ->
+        Term.charge st size;
+        let env = List.init size (fun i -> Term.VRigid (size - i - 1, [])) in
+        let walls = Term.VLam (Term.explicit "j", { Term.env; Term.body }) in
+        Term.VCon
+          (st.nat_suc, [ apply_global st id [ level; type_; face; walls; pred ] ])
+    | (Peeled _ | Mixed_walls), _ -> stuck ()
 
-(* The wall at coordinate [size] with every leaf replaced by its
-   predecessor, quoted under the coordinate. Each leaf binds its proof
-   at [size + 1]. *)
-and peel_successors st size sides =
+(* One walk over the wall at coordinate [size], reading each leaf of its
+   partial unions at a fresh proof [size + 1]. [Same_literal] means every
+   leaf reads [literal]. [Peeled] is the wall with every leaf replaced by
+   its predecessor, quoted under the coordinate, when [peel] is requested
+   and every leaf exposes suc or a nonzero literal. The walk stops at the
+   first leaf that rules out both. *)
+and nat_walls st literal peel size sides =
   let proof = Term.VRigid (size + 1, []) in
+  let same = ref (literal <> None) in
   let leaf body =
     Some (Term.Lam ({ (Term.explicit "o") with Term.irrelevant = true }, body))
   in
-  let rec peel partial =
+  (* [walk] returns the peeled partial while peeling is still possible. *)
+  let rec walk peeling partial =
     Term.tick st;
     match force st partial with
     | Term.VDef
@@ -3652,52 +3654,37 @@ and peel_successors st size sides =
         )
       when u = st.Term.faces.union ->
         Term.enter st;
-        let peeled =
-          match peel lhs with
-          | None -> None
-          | Some l -> (
-              match peel rhs with
-              | None -> None
-              | Some r ->
-                  let head = quote_line st (size + 1) (Term.VDef (u, prefix)) in
-                  Some (Term.App (Term.App (head, l), r)))
+        let left = walk peeling lhs in
+        let right =
+          if left = None && not !same then None
+          else walk (peeling && left <> None) rhs
         in
         st.depth <- st.depth - 1;
-        peeled
-    | partial -> (
-        match force st (apply st partial proof) with
-        | Term.VCon (s, [ n ]) when s = st.nat_suc ->
-            leaf (quote_line st (size + 2) n)
-        | Term.VLit ((Term.Nat _ | Term.Wide_nat _) as number)
-          when not (Term.natural_zero number) ->
-            leaf (Term.Lit (Term.natural_pred number))
+        (match (left, right) with
+        | Some l, Some r ->
+            let head = quote_line st (size + 1) (Term.VDef (u, prefix)) in
+            Some (Term.App (Term.App (head, l), r))
         | _ -> None)
-  in
-  peel (apply st sides (Term.VRigid (size, [])))
-
-(* Every leaf of the wall's partial unions reads [number] at a fresh
-   coordinate and proof. A literal read without the face constraint is
-   that literal on each component. *)
-and literal_walls st number sides =
-  let size = transport_bound st sides in
-  let proof = Term.VRigid (size + 1, []) in
-  let rec walls partial =
-    Term.tick st;
-    match force st partial with
-    | Term.VDef
-        (u, [ Term.EApp rhs; Term.EApp lhs; Term.EApp _; Term.EApp _;
-              Term.EApp _; Term.EApp _ ])
-      when u = st.Term.faces.union ->
-        Term.enter st;
-        let agrees = walls lhs && walls rhs in
-        st.depth <- st.depth - 1;
-        agrees
     | partial -> (
         match force st (apply st partial proof) with
-        | Term.VLit other -> Term.equal_literals number other
-        | _ -> false)
+        | Term.VLit ((Term.Nat _ | Term.Wide_nat _) as number) ->
+            (match literal with
+            | Some expected when !same ->
+                same := Term.equal_literals expected number
+            | _ -> same := false);
+            if peeling && not (Term.natural_zero number) then
+              leaf (Term.Lit (Term.natural_pred number))
+            else None
+        | Term.VCon (s, [ n ]) when peeling && s = st.nat_suc ->
+            same := false;
+            leaf (quote_line st (size + 2) n)
+        | _ ->
+            same := false;
+            None)
   in
-  walls (apply st sides (Term.VRigid (size, [])))
+  let peeled = walk peel (apply st sides (Term.VRigid (size, []))) in
+  if !same then Same_literal
+  else match peeled with Some body -> Peeled body | None -> Mixed_walls
 
 (* [primComp {ℓ} A {φ} u a] is [u i1 1=1] where [φ] is [i1]. Otherwise it is
    upstream's [mkComp]:
