@@ -1,0 +1,74 @@
+diff --git a/agda-oxide/bin/trace_trial.ml b/agda-oxide/bin/trace_trial.ml
+--- a/agda-oxide/bin/trace_trial.ml
++++ b/agda-oxide/bin/trace_trial.ml
+@@ -873,6 +873,42 @@
+       | _ -> ())
+     p.code;
+   Atomic.set checking None
++
++(* Offline counts at accepted entries, before the generated body runs. *)
++let counts =
++  Iarray.init 16 (fun _ ->
++      Iarray.init 256 (fun _ -> Iarray.init 7 (fun _ -> Atomic.make 0)))
++
++let labels = Iarray.init 16 (fun _ -> Iarray.init 256 (fun _ -> Atomic.make ""))
++
++let levels id idx p env =
++  Array.iteri
++    (fun i op ->
++      let record key x y tag =
++        let counters = Iarray.get (Iarray.get counts idx) i in
++        let label = Iarray.get (Iarray.get labels idx) i in
++        if Atomic.get label = "" then
++          Atomic.set label (Printf.sprintf "%d,%d,%s,%d,%d" id i key x y);
++        Atomic.incr (Iarray.get counters tag)
++      in
++      match op with
++      | Level_max_of (_, x, y) ->
++          let a = Term.lookup env x and b = Term.lookup env y in
++          let tag =
++            match (a, b) with
++            | VRigid (k, []), VRigid (l, []) ->
++                if a == b then 0 else if k = l then 1 else 2
++            | VLevel (_, []), VLevel (_, []) -> 3
++            | VLevel (_, [ (VRigid (_, []), _) ]), VRigid (_, []) -> 4
++            | VRigid (_, []), VLevel (_, [ (VRigid (_, []), _) ]) -> 5
++            | _ -> 6
++          in
++          record "max" x y tag
++      | Level_suc_of (_, x) ->
++          let a = Term.lookup env x in
++          record "suc" x x (match a with VRigid (_, []) -> 0 | _ -> 6)
++      | _ -> ())
++    p.code
+
+ let dispatch st id source env =
+   let config = Atomic.get mode in
+@@ -906,6 +942,7 @@
+                   ->
+                     sample st p env mode
+                 | _ -> ());
++                levels id idx p env;
+                 Atomic.incr hits;
+                 match config.mode with
+                 | Record -> Null
+@@ -968,6 +1005,19 @@
+       Mutex.protect mutex finish;
+       Thread.join worker;
+
++      Iarray.iteri
++        (fun idx row ->
++          Iarray.iteri
++            (fun i x ->
++              let label = Atomic.get x in
++              if label <> "" then (
++                Printf.eprintf "levels,%s" label;
++                Iarray.iter
++                  (fun n -> Printf.eprintf ",%d" (Atomic.get n))
++                  (Iarray.get (Iarray.get counts idx) i);
++                prerr_newline ()))
++            row)
++        labels;
+       let cpu = Sys.time () in
+       Printf.eprintf "stats,%s,%d,%d,%d,%d,%d,%.6f,%.0f\n%!" variant
+         (Atomic.get calls) (Atomic.get hits) (Atomic.get comparisons)

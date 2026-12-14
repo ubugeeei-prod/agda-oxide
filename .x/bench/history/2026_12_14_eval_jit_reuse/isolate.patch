@@ -1,0 +1,193 @@
+diff --git a/agda-oxide/bin/trace_trial.ml b/agda-oxide/bin/trace_trial.ml
+--- a/agda-oxide/bin/trace_trial.ml
++++ b/agda-oxide/bin/trace_trial.ml
+@@ -652,15 +652,19 @@
+      let code =
+        if Option.is_none probe then code
+        else
+-         let p = List.assoc focus bodies in
+-         let extras =
++         let p = List.assoc 50 bodies in
++         let maxima =
+            Array.to_list p.code
+-           |> List.filter_map (function
+-                | Specialized _ as op -> Some (p.arity, [ op ])
+-                | _ -> None)
++           |> List.filter (function Rigid_max _ -> true | _ -> false)
+          in
+-         assert (List.length code = 16 && List.length extras = 2);
+-         code @ extras
++         let original = function
++           | Rigid_max (n, use) -> Level_max_of (n, use.left, use.right)
++           | _ -> assert false
++         in
++         (* Keep both results live with the same two-argument neutral. *)
++         let pair ops = (p.arity, ops @ [ Neutral (50, [ 0; 1 ]) ]) in
++         assert (List.length code = 16 && List.length maxima = 2);
++         code @ [ pair (List.map original maxima); pair maxima ]
+      in
+      Printf.eprintf "catalog,%d,%d\n%!" declared !admitted;
+      Printf.eprintf "batch,%d,%d,%d,%d\n%!" spent (32768 - record.remaining)
+@@ -896,45 +900,33 @@
+   Atomic.incr comparisons;
+   compare_entry st index p env
+
+-(* Offline pricing for the most frequently visited additional schedule.
+-   Both runs exercise the same plugin and live checker input. *)
++(* Isolate both emitted maxima on actual inputs. Compare both paths on
++   fresh evaluator state before the loop. Keep the live state untouched. *)
+ let sample st p env mode =
+-  Atomic.set checking (Some Base);
+-  Array.iteri
+-    (fun i -> function
+-      | Specialized (j, _) ->
+-          let plan = p.selected.(j) and term = p.terms.(i) in
+-          let fn =
+-            Iarray.get (Option.get (Atomic.get Eval.published)) (16 + j)
+-          in
+-          let ordinary s = solved s env term 1 in
+-          let shared s =
+-            if Eval_jit.valid plan s ~arity:p.arity then
+-              fn.run s p.terms p.pools env
+-            else failwith "stale probe"
+-          in
+-          let a = copy st and b = copy st in
+-          let x = ordinary a and y = shared b in
+-          if not (same_value x y && a.depth = b.depth && a.fuel = b.fuel) then
+-            failwith "probe disagreement";
+-          let run =
+-            match mode with
+-            | "ordinary" -> ordinary
+-            | "shared" -> shared
+-            | _ -> invalid_arg "PROBE"
+-          in
+-          let scratch = copy st and n = 2097152 in
+-          for _ = 1 to n do
+-            ignore (Sys.opaque_identity (run scratch))
+-          done;
+-          if
+-            scratch.depth <> st.depth
+-            || st.fuel - scratch.fuel <> n * (st.fuel - a.fuel)
+-          then failwith "probe budget";
+-          Printf.eprintf "probe,%d,%d,%d\n%!" j n (st.fuel - scratch.fuel)
+-      | _ -> ())
+-    p.code;
+-  Atomic.set checking None
++  let hits = Maximum.holds (Term.lookup env 3) (Term.lookup env 2) in
++  if hits = String.starts_with ~prefix:"hit_" mode
++     && not (Atomic.exchange probed true)
++  then (
++    let batch = Option.get (Atomic.get Eval.published) in
++    let run idx s =
++      (Iarray.get batch idx).run s p.terms p.pools env
++    in
++    let a = copy st and b = copy st in
++    let x = run 16 a and y = run 17 b in
++    if not (same_value x y && a.depth = b.depth && a.fuel = b.fuel) then
++      failwith "probe disagreement";
++    let idx = if String.ends_with ~suffix:"_fold" mode then 17 else 16 in
++    let scratch = copy st and n = 8388608 in
++    let before = Gc.allocated_bytes () in
++    for _ = 1 to n do
++      ignore (Sys.opaque_identity (run idx scratch))
++    done;
++    let allocated = Gc.allocated_bytes () -. before in
++    if scratch.depth <> st.depth
++       || st.fuel - scratch.fuel <> n * (st.fuel - a.fuel)
++    then failwith "probe budget";
++    Printf.eprintf "probe,%s,%d,%d,%.0f\n%!" mode n (st.fuel - scratch.fuel)
++      allocated)
+
+ let dispatch st id source env =
+   let config = Atomic.get mode in
+@@ -964,8 +956,7 @@
+                 This (prepare st config id source env)
+             | Some (Installed (idx, p)) when valid st id p source env -> (
+                 (match probe with
+-                | Some mode when id = focus && not (Atomic.exchange probed true)
+-                  ->
++                | Some mode when id = 50 && not (Atomic.get probed) ->
+                     sample st p env mode
+                 | _ -> ());
+                 Atomic.incr hits;
+diff --git a/counts.ml b/counts.ml
+--- a/counts.ml
++++ b/counts.ml
+@@ -60,22 +60,15 @@
+   ]
+
+ let measure round cut variant =
+-  let verify = List.mem variant [ "verify"; "verify_off"; "verify_priced" ] in
+-  let mode = if verify then "verify" else "trusted_jit" in
+-  let strategy =
+-    match variant with
+-    | "verify_off" | "off" -> "off"
+-    | "verify" | "shared" -> "shared"
+-    | "verify_priced" | "priced" -> "priced"
+-    | "late" -> "late"
+-    | _ -> invalid_arg "levels"
+-  in
++  let verify = false and mode = "trusted_jit" and strategy = "priced" in
++  if not (List.mem variant [ "hit_base"; "hit_fold"; "miss_base"; "miss_fold" ]) then
++    invalid_arg "variant";
+   let root = Sys.getenv "UPSTREAM" in
+   let args =
+     [|
+       "/usr/bin/time";
+       "-lp";
+-      "./priced.exe";
++      "./isolate.exe";
+       "check";
+       "--jobs";
+       "1";
+@@ -92,6 +85,7 @@
+     Array.of_list
+       ([
+          "COUNT=1";
++         "PROBE=" ^ variant;
+          "RULES=2";
+          "SINGLE=0";
+          "TRIAL=" ^ mode;
+@@ -137,7 +131,9 @@
+     = if cut = "guard" then [] else List.init 8 (fun _ -> "273 259"));
+   require (get "limits," = if verify then [ "steps,steps,depth,miss" ] else []);
+   require (get "batch," = [ "11463,19726,16,218" ]);
+-  require (get "probe," = []);
++  let probe = fields (only (get "probe,")) in
++  require (List.length probe = 4 && List.hd probe = variant
++           && List.nth probe 1 = "8388608");
+   require
+     (get "reuse,"
+     =
+@@ -164,12 +160,7 @@
+   let admitted = field "catalog" 1 and prices = field "schedules" 1 in
+   require (field "schedules" 0 = "14");
+   require (admitted = "2" && prices = "1");
+-  require
+-    (only (get "source,")
+-    =
+-    if strategy = "off" then "f55e21094f17ba1e750c76507f99408e"
+-    else if strategy = "priced" then "93ebf67429f6dcb392968c11ab453780"
+-    else "586293fa750e505be13720e7cb455faf");
++  require (only (get "source,") = "0c17148ad7df5407721500875d1fc080");
+   let steps =
+     650000000
+     - int_of_string
+@@ -197,13 +188,16 @@
+          checker;
+          allocated;
+          only (get "source,");
++         List.nth probe 1;
++         List.nth probe 2;
++         List.nth probe 3;
+        ])
+
+ let () =
+   let cut = Sys.argv.(1) in
+   let rounds = int_of_string Sys.argv.(2) in
+   print_endline
+-    "round,cut,variant,admitted,prices,shared_bytes,artifact_bytes,source_bytes,steps,hits,verified,misses,compiler_instructions,checker_instructions,allocated_at_cut,digest";
++    "round,cut,variant,admitted,prices,shared_bytes,artifact_bytes,source_bytes,steps,hits,verified,misses,compiler_instructions,checker_instructions,allocated_at_cut,digest,pairs,fuel,loop_bytes";
+   let variants = fields Sys.argv.(3) in
+   for i = 1 to rounds do
+     List.iter (measure i cut)

@@ -1,0 +1,109 @@
+diff --git a/agda-oxide/bin/trace_trial.ml b/agda-oxide/bin/trace_trial.ml
+--- a/agda-oxide/bin/trace_trial.ml
++++ b/agda-oxide/bin/trace_trial.ml
+@@ -604,19 +604,45 @@
+        List.mapi
+          (fun i (k, p) ->
+            let _, _, hints = Option.get record.bodies.(k) in
+-           let table = Maximum.create hints in
++           let admit ~uses =
++             match strategy with
++             | "off" -> false
++             | "shared" -> true
++             | "priced" | "late" ->
++                 (* The net per-use estimate already includes guard misses. *)
++                 let windows =
++                   min (st.fuel / spent)
++                     (if strategy = "priced" then 837 else 12168)
++                 in
++                 Eval_jit.Admission.estimate ~windows
++                   ~hits:(uses * record.counts.(k))
++                   ~saving_per_hit:314 ~misses:0 ~extra_per_miss:0
++                   ~setup:21270575
++                 |> Option.is_some
++             | _ -> invalid_arg "LEVELS"
++           in
+            let guards = ref 0 and uses = ref 0 in
+-           Array.iteri
+-             (fun j -> function
+-               | Level_max_of (n, x, y) -> (
+-                   match Maximum.select table ~left:x ~right:y with
+-                   | None -> ()
+-                   | Some use ->
+-                       if use.first then incr guards;
+-                       incr uses;
+-                       p.code.(j) <- Rigid_max (n, use))
+-               | _ -> ())
+-             p.code;
++           (if Iarray.length hints > 0 then
++              let ops =
++                Iarray.init (Array.length p.code) (fun j ->
++                    match p.code.(j) with
++                    | Level_max_of (_, x, y) -> Some (x, y)
++                    | _ -> None)
++              in
++              match Maximum.plan ~hints ~admit ops with
++              | None -> ()
++              | Some plans ->
++                  Iarray.iteri
++                    (fun j -> function
++                      | None -> ()
++                      | Some (use : Maximum.use) -> (
++                          match p.code.(j) with
++                          | Level_max_of (n, _, _) ->
++                              if use.first then incr guards;
++                              incr uses;
++                              p.code.(j) <- Rigid_max (n, use)
++                          | _ -> assert false))
++                    plans);
+            if !uses > 0 then Printf.eprintf "reuse,%d,%d,%d\n%!" k !guards !uses;
+            installed.(k) <- Some (Installed (i, p));
+            admitted := !admitted + Array.length p.selected;
+diff --git a/counts.ml b/counts.ml
+--- a/counts.ml
++++ b/counts.ml
+@@ -60,12 +60,14 @@
+   ]
+
+ let measure round cut variant =
+-  let verify = variant = "verify" || variant = "verify_off" in
++  let verify = List.mem variant [ "verify"; "verify_off"; "verify_priced" ] in
+   let mode = if verify then "verify" else "trusted_jit" in
+   let strategy =
+     match variant with
+     | "verify_off" | "off" -> "off"
+     | "verify" | "shared" -> "shared"
++    | "verify_priced" | "priced" -> "priced"
++    | "late" -> "late"
+     | _ -> invalid_arg "levels"
+   in
+   let root = Sys.getenv "UPSTREAM" in
+@@ -73,7 +75,7 @@
+     [|
+       "/usr/bin/time";
+       "-lp";
+-      "./study.exe";
++      "./priced.exe";
+       "check";
+       "--jobs";
+       "1";
+@@ -138,7 +140,10 @@
+   require (get "probe," = []);
+   require
+     (get "reuse,"
+-    = if strategy = "off" then [] else [ "50,1,2"; "1544,2,3"; "1543,1,1" ]);
++    =
++    if strategy = "off" then []
++    else if strategy = "priced" then [ "50,1,2" ]
++    else [ "50,1,2"; "1544,2,3"; "1543,1,1" ]);
+   let field name i = List.nth (fields (only (get (name ^ ",")))) i in
+   let stats = field "stats" in
+   require
+@@ -163,6 +168,7 @@
+     (only (get "source,")
+     =
+     if strategy = "off" then "f55e21094f17ba1e750c76507f99408e"
++    else if strategy = "priced" then "93ebf67429f6dcb392968c11ab453780"
+     else "586293fa750e505be13720e7cb455faf");
+   let steps =
+     650000000

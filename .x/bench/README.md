@@ -5,6 +5,8 @@
 
 [Numerals in Nat compositions](history/2026_12_14_literal_walls/README.md) keep all 810 checked Cubical paths. One wall walk cut the stuck-control overhead from 16.67% to 4.25% more instructions.
 
+[EvalJIT input guards](history/2026_12_14_eval_jit_reuse/README.md) cover six level maxima with four live tests. The Woset prefix allocated 1.27 GB less over 523,636,858 evaluator steps. Combined instructions changed by +1.22% and −1.30% in opposite orders.
+
 [EvalJIT schedule pricing](history/2026_12_14_eval_jit_schedules/README.md) found seven functions for 14 Woset sites. The selected pair saved 291 MB over 523,636,858 evaluator steps. Combined checker and compiler instructions fell by 0.05–0.14% on that prefix and rose by 0.016% at the early stop.
 
 [EvalJIT admission](history/2026_12_14_eval_jit_admission/README.md) selected two of 14 Woset operations and saved 291 MB against zero additional leaves. Whole-process timing varied. Selecting 64 sparse sites from 512 took 0.625 µs per batch.

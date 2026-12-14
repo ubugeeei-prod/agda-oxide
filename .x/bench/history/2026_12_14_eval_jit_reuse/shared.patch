@@ -1,0 +1,218 @@
+diff --git a/agda-oxide/semantics/core/term.ml b/agda-oxide/semantics/core/term.ml
+--- a/agda-oxide/semantics/core/term.ml
++++ b/agda-oxide/semantics/core/term.ml
+@@ -723,6 +723,6 @@
+ type recording = {
+   mutable remaining : int;
+   sites : (int * value option) option array;
+-  bodies : (term * int) option array;
++  bodies : (term * int * int iarray) option array;
+   counts : int array;
+ }
+diff --git a/agda-oxide/semantics/core/eval.ml b/agda-oxide/semantics/core/eval.ml
+--- a/agda-oxide/semantics/core/eval.ml
++++ b/agda-oxide/semantics/core/eval.ml
+@@ -1504,6 +1504,7 @@
+ }
+
+ type observer = {
++  profile : Term.value list -> int iarray @@ portable;
+   dispatch : Term.t -> int -> Term.term -> Term.value list -> Term.value or_null
+   @@ portable;
+ }
+@@ -4368,7 +4369,11 @@
+     when r.remaining > 0 && arguments = [] && id >= 0
+          && id < Array.length r.bodies ->
+       r.remaining <- r.remaining - 1;
+-      if r.bodies.(id) = None then r.bodies.(id) <- Some (body, List.length env);
++      (if r.bodies.(id) = None then
++         let hints = match Atomic.get observer with
++           | None -> [::]
++           | Some hook -> hook.profile env
++         in r.bodies.(id) <- Some (body, List.length env, hints));
+       r.counts.(id) <- r.counts.(id) + 1
+   | _ -> ());
+   let plans = st.experiment in
+diff --git a/agda-oxide/bin/trace_trial.ml b/agda-oxide/bin/trace_trial.ml
+--- a/agda-oxide/bin/trace_trial.ml
++++ b/agda-oxide/bin/trace_trial.ml
+@@ -1,6 +1,10 @@
+ (* Checker-only experiment. Compile observed, saturated case bodies. *)
+ open Term
++module Maximum = Eval_jit.Rigid_maximum
+
++let strategy = Option.value ~default:"shared" (Sys.getenv_opt "LEVELS")
++let profile env = if strategy = "off" then [::] else Maximum.observe env
++
+ type op =
+   | Specialized of int * string
+   | Slot of int
+@@ -10,6 +14,7 @@
+   | Projection of int * int * int * int
+   | Level_suc_of of int * int
+   | Level_max_of of int * int * int
++  | Rigid_max of int * Maximum.use
+   | Neutral of int * int list
+   | Field of int * int * int
+
+@@ -253,6 +258,14 @@
+             let v = Eval.level_successor st (lookup env k) in
+             st.depth <- st.depth - n;
+             v
++        | Rigid_max (n, use) ->
++            let a = lookup env use.left and b = lookup env use.right in
++            if Maximum.holds a b then a
++            else (
++              st.depth <- st.depth + n;
++              let result = Eval.level_maximum st a b in
++              st.depth <- st.depth - n;
++              result)
+         | Level_max_of (n, x, y) ->
+             st.depth <- st.depth + n;
+             let v = Eval.level_maximum st (lookup env x) (lookup env y) in
+@@ -310,6 +323,10 @@
+     in
+     List.iteri
+       (fun i op ->
++        (match op with
++        | Rigid_max (_, use) when use.first ->
++            emit "let same%d = %s in\n" use.guard (Maximum.emit_guard use)
++        | _ -> ());
+         emit "let v%d = (" i;
+         (match op with
+         | Specialized (j, code) -> emit "%s _pools.(%d)" code j
+@@ -322,6 +339,10 @@
+         | Level_suc_of (n, k) -> nested n "Eval.level_successor st _a%d" k
+         | Level_max_of (n, x, y) ->
+             nested n "Eval.level_maximum st _a%d _a%d" x y
++        | Rigid_max (n, use) ->
++            emit "if same%d then _a%d else (" use.guard use.left;
++            nested n "Eval.level_maximum st _a%d _a%d" use.left use.right;
++            emit ")"
+         | Projection (n, k, i, d) -> nested n "Eval.project st _a%d %d %d" k i d
+         | Solved (n, k) ->
+             nested n "Eval.eval st (Eval.bind_slice env [] []) terms.(%d)" k
+@@ -501,7 +522,7 @@
+       counts = Array.make size 0;
+     }
+   in
+-  record.bodies.(id) <- Some (source, List.length env);
++  record.bodies.(id) <- Some (source, List.length env, profile env);
+   record.counts.(id) <- 1;
+   st.recording <- Some record;
+   let before = st.fuel in
+@@ -530,7 +551,7 @@
+      let candidates = ref [] in
+      Array.iteri
+        (fun k -> function
+-         | Some (body, n) when k = id || record.counts.(k) >= 2 -> (
++         | Some (body, n, _) when k = id || record.counts.(k) >= 2 -> (
+              try
+                let p = lower rules st k body n record in
+                let score =
+@@ -582,6 +603,21 @@
+      let code =
+        List.mapi
+          (fun i (k, p) ->
++           let _, _, hints = Option.get record.bodies.(k) in
++           let table = Maximum.create hints in
++           let guards = ref 0 and uses = ref 0 in
++           Array.iteri
++             (fun j -> function
++               | Level_max_of (n, x, y) -> (
++                   match Maximum.select table ~left:x ~right:y with
++                   | None -> ()
++                   | Some use ->
++                       if use.first then incr guards;
++                       incr uses;
++                       p.code.(j) <- Rigid_max (n, use))
++               | _ -> ())
++             p.code;
++           if !uses > 0 then Printf.eprintf "reuse,%d,%d,%d\n%!" k !guards !uses;
+            installed.(k) <- Some (Installed (i, p));
+            admitted := !admitted + Array.length p.selected;
+            (p.arity, Array.to_list p.code))
+@@ -941,7 +977,7 @@
+   in
+   Atomic.set mode config;
+   if config.mode <> Base then (
+-    Atomic.set Eval.observer (Some { Eval.dispatch });
++    Atomic.set Eval.observer (Some { Eval.dispatch; profile });
+     Atomic.set Eval.site target);
+   let finish () =
+     Atomic.set done_ true;
+diff --git a/counts.ml b/counts.ml
+--- a/counts.ml
++++ b/counts.ml
+@@ -60,15 +60,13 @@
+   ]
+
+ let measure round cut variant =
+-  let probe = variant = "ordinary" || variant = "shared" in
+-  let verify = variant = "verify" || variant = "verify_group" in
++  let verify = variant = "verify" || variant = "verify_off" in
+   let mode = if verify then "verify" else "trusted_jit" in
+-  let policy =
++  let strategy =
+     match variant with
+-    | "ordinary" | "shared" -> "pair"
+-    | "verify" -> "all"
+-    | "verify_group" -> "group"
+-    | other -> other
++    | "verify_off" | "off" -> "off"
++    | "verify" | "shared" -> "shared"
++    | _ -> invalid_arg "levels"
+   in
+   let root = Sys.getenv "UPSTREAM" in
+   let args =
+@@ -96,15 +94,16 @@
+          "SINGLE=0";
+          "TRIAL=" ^ mode;
+          "CUT=" ^ cut;
+-         "POLICY=" ^ policy;
++         "POLICY=pair";
++         "LEVELS=" ^ strategy;
+        ]
+-      @ (if probe then [ "PROBE=" ^ variant ] else [])
+       @ (Array.to_list (Unix.environment ())
+         |> List.filter (fun line ->
+                not
+                  (List.exists
+                     (fun prefix -> String.starts_with ~prefix line)
+                     [
++                      "LEVELS=";
+                       "PROBE=";
+                       "TRIAL=";
+                       "CUT=";
+@@ -136,7 +135,10 @@
+     = if cut = "guard" then [] else List.init 8 (fun _ -> "273 259"));
+   require (get "limits," = if verify then [ "steps,steps,depth,miss" ] else []);
+   require (get "batch," = [ "11463,19726,16,218" ]);
+-  require (get "probe," = if probe then [ "0,2097152,0"; "1,2097152,0" ] else []);
++  require (get "probe," = []);
++  require
++    (get "reuse,"
++    = if strategy = "off" then [] else [ "50,1,2"; "1544,2,3"; "1543,1,1" ]);
+   let field name i = List.nth (fields (only (get (name ^ ",")))) i in
+   let stats = field "stats" in
+   require
+@@ -156,13 +158,12 @@
+   in
+   let admitted = field "catalog" 1 and prices = field "schedules" 1 in
+   require (field "schedules" 0 = "14");
+-  (match policy with
+-  | "none" -> require (admitted = "0")
+-  | "all" -> require (admitted = "14" && prices = "7")
+-  | "inline" -> require (admitted = "14")
+-  | "pair" -> require (admitted = "2" && prices = "1")
+-  | "one" -> require (admitted = "1" && prices = "1")
+-  | _ -> ());
++  require (admitted = "2" && prices = "1");
++  require
++    (only (get "source,")
++    =
++    if strategy = "off" then "f55e21094f17ba1e750c76507f99408e"
++    else "586293fa750e505be13720e7cb455faf");
+   let steps =
+     650000000
+     - int_of_string

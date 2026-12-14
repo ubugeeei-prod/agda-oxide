@@ -1,0 +1,5 @@
+round,cut,module,mode,wall_s,cpu_s,allocated_bytes,live_bytes,calls,hits,comparisons,misses,rejected,compile_s,load_s,code_bytes,source_bytes,rules,selected,source_digest
+1,guard,Cubical/Relation/Binary/Order/Woset/Simulation,reference,15.919607,6.204766,12468018112,103108848,0,0,0,0,0,0,0,0,0,0,0,
+1,guard,Cubical/Relation/Binary/Order/Woset/Simulation,stale,18.075389,6.486962,12469251848,103179504,1420235,0,0,1420234,0,0,0,0,0,2,14,
+1,guard,Cubical/Relation/Binary/Order/Woset/Simulation,broken,37.841643,7.807889,12469585744,103127560,20,0,0,19,1,0,0,0,0,2,14,
+1,guard,Cubical/Relation/Binary/Order/Woset/Simulation,trusted_plan,40.773007,8.044609,12439908552,103179512,1420235,1420215,0,19,0,0,0,0,0,2,14,

@@ -1,0 +1,78 @@
+diff --git a/agda-oxide/semantics/jit/eval/rigid_maximum.ml b/agda-oxide/semantics/jit/eval/rigid_maximum.ml
+--- a/agda-oxide/semantics/jit/eval/rigid_maximum.ml
++++ b/agda-oxide/semantics/jit/eval/rigid_maximum.ml
+@@ -33,39 +33,6 @@
+       table.next <- table.next + 1);
+     Some { left; right; guard = row.(j - i); first })
+
+-(* Group before emitting any code. A later use can pay for an earlier
+-   one. Retain neither the recording nor the pricing callback. *)
+-let plan ~hints ~(admit @ local) operations =
+-  let n = Iarray.length operations in
+-  if n > Admission.max_sites then None
+-  else
+-    let table = create hints in
+-    let counts = Array.make n 0 in
+-    let uses =
+-      Iarray.map
+-        (function
+-          | None -> None
+-          | Some (left, right) ->
+-              let site = select table ~left ~right in
+-              (match site with
+-              | None -> ()
+-              | Some u -> counts.(u.guard) <- counts.(u.guard) + 1);
+-              site)
+-        operations
+-    in
+-    let rejected = ref false in
+-    for i = 0 to table.next - 1 do
+-      if not (admit ~uses:counts.(i)) then (
+-        rejected := true;
+-        counts.(i) <- 0)
+-    done;
+-    if not !rejected then Some uses
+-    else
+-      Some
+-        (Iarray.map
+-           (function Some u when counts.(u.guard) = 0 -> None | site -> site)
+-           uses)
+-
+ (* Forcing is inert on a bare rigid. Both calls to [same_atom] take
+    their physical-identity branch, then [level_make] returns that input.
+    Distinct rigid blocks with the same identifier still cost two ticks. *)
+diff --git a/agda-oxide/semantics/jit/eval/rigid_maximum.mli b/agda-oxide/semantics/jit/eval/rigid_maximum.mli
+--- a/agda-oxide/semantics/jit/eval/rigid_maximum.mli
++++ b/agda-oxide/semantics/jit/eval/rigid_maximum.mli
+@@ -4,21 +4,19 @@
+ (** Capture only bare rigid identifiers in de Bruijn order. Negative entries are
+     unknown. Ignore environments longer than 32. Never retain the values. *)
+
++type t
+ type use = private { left : int; right : int; guard : int; first : bool }
+
+-val plan :
+-  hints:int iarray ->
+-  admit:(uses:int -> bool) @ local ->
+-  (int * int) option iarray ->
+-  use option iarray option
+-(** Plan one straight-line body of at most [Admission.max_sites] instructions
+-    with immutable input slots. Pass the ordered slot pair for each already
+-    resolved [Level_max], and [None] for other operations. Equal observed bare
+-    rigid IDs suggest a guard. Call [admit] once per such unordered pair with
+-    its number of uses. Admit all or none together, preserving fallback order.
+-    Invalid slots and rejected groups stay ordinary. Decline an oversized body
+-    before inspecting instructions or calling [admit]. *)
++val create : int iarray -> t
++(** One compiler table per straight-line body with fixed input slots.
++    Observations guide code generation only. *)
+
++val select : t -> left:int -> right:int -> use option
++(** Register an already resolved [Level_max] operation in execution order. Equal
++    observed bare rigid IDs suggest a guard. Uses of the same unordered pair
++    share one guard. Decline missing observations and invalid indices. Keep the
++    original operand order for fallback. *)
++
+ val holds : Term.value -> Term.value -> bool
+ [@@zero_alloc]
+ (** On success [Eval.level_maximum] returns its left input without consuming
