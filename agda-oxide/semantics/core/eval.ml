@@ -3593,66 +3593,111 @@ and composition st id names level type_ face sides base rest arguments =
           value
       | _ -> stuck ())
 
-(* A two-sided composition of successors at Nat has a common constructor
-   only when the base and both walls expose suc at a generic coordinate.
-   Keep both branches of the partial union and the original extent. *)
+(* Agda's compData pushes a composition at Nat through a common
+   constructor. A closed numeral is a literal here, so read a nonzero
+   literal base or wall as the successor of its predecessor. Return a
+   literal base when every wall reads the same literal. Otherwise open
+   the wall at a fresh coordinate, above every live capture and the face,
+   and read each leaf of its partial unions at a fresh proof. When every
+   leaf exposes suc, keep the unions and the original extent and compose
+   the predecessors over the predecessor of the base. A leaf read without
+   the face constraint has the same head on each component. *)
 and compose_successors st id level type_ face sides base arguments =
   let stuck () = interval_stuck id arguments [ face; type_; base ] in
-  let positive v = match force st v with Term.VRigid (i, []) -> i | _ -> -1 in
-  let negative v =
-    match interval_view st (force st v) with
-    | Interval_complement i -> positive i
-    | _ -> -1
+  match base with
+  | Term.VLit ((Term.Nat _ | Term.Wide_nat _) as number)
+    when literal_walls st number sides ->
+      base
+  | _ -> (
+      let predecessor =
+        match base with
+        | Term.VCon (c, [ pred ]) when c = st.Term.nat_suc -> Some pred
+        | Term.VLit ((Term.Nat _ | Term.Wide_nat _) as number)
+          when not (Term.natural_zero number) ->
+            Some (Term.VLit (Term.natural_pred number))
+        | _ -> None
+      in
+      match predecessor with
+      | None -> stuck ()
+      | Some pred -> (
+          let size = max (rigid_bound st face) (transport_bound st sides) in
+          match peel_successors st size sides with
+          | None -> stuck ()
+          | Some body ->
+              Term.charge st size;
+              let env =
+                List.init size (fun i -> Term.VRigid (size - i - 1, []))
+              in
+              let walls = Term.VLam (Term.explicit "j", { Term.env; Term.body }) in
+              Term.VCon
+                ( st.nat_suc,
+                  [ apply_global st id [ level; type_; face; walls; pred ] ] )))
+
+(* The wall at coordinate [size] with every leaf replaced by its
+   predecessor, quoted under the coordinate. Each leaf binds its proof
+   at [size + 1]. *)
+and peel_successors st size sides =
+  let proof = Term.VRigid (size + 1, []) in
+  let leaf body =
+    Some (Term.Lam ({ (Term.explicit "o") with Term.irrelevant = true }, body))
   in
-  let endpoints x y =
-    let i = positive x in
-    if i >= 0 && negative y = i then i
-    else
-      let j = positive y in
-      if j >= 0 && negative x = j then j else -1
+  let rec peel partial =
+    Term.tick st;
+    match force st partial with
+    | Term.VDef
+        ( u,
+          Term.EApp rhs
+          :: Term.EApp lhs
+          :: ([ Term.EApp _; Term.EApp _; Term.EApp _; Term.EApp _ ] as prefix)
+        )
+      when u = st.Term.faces.union ->
+        Term.enter st;
+        let peeled =
+          match peel lhs with
+          | None -> None
+          | Some l -> (
+              match peel rhs with
+              | None -> None
+              | Some r ->
+                  let head = quote_line st (size + 1) (Term.VDef (u, prefix)) in
+                  Some (Term.App (Term.App (head, l), r)))
+        in
+        st.depth <- st.depth - 1;
+        peeled
+    | partial -> (
+        match force st (apply st partial proof) with
+        | Term.VCon (s, [ n ]) when s = st.nat_suc ->
+            leaf (quote_line st (size + 2) n)
+        | Term.VLit ((Term.Nat _ | Term.Wide_nat _) as number)
+          when not (Term.natural_zero number) ->
+            leaf (Term.Lit (Term.natural_pred number))
+        | _ -> None)
   in
-  match (interval_view st face, base) with
-  | Interval_join (x, y), Term.VCon (c, [ pred ]) when c = st.Term.nat_suc -> (
-      let index = endpoints x y in
-      if index < 0 then stuck ()
-      else
-        (* Open the wall above every live capture and the extent. The
-           proof binder sits one level above the wall's coordinate. *)
-        let size = max (index + 1) (transport_bound st sides) in
-        let wall = force st (apply st sides (Term.VRigid (size, []))) in
-        match wall with
-        | Term.VDef
-            ( u,
-              Term.EApp rhs
-              :: Term.EApp lhs
-              :: ([ Term.EApp _; Term.EApp b; Term.EApp a; Term.EApp _ ] as
-                  prefix) )
-          when u = st.faces.union && endpoints a b = index -> (
-            let decrease v =
-              match force st (apply st v (Term.VRigid (size + 1, []))) with
-              | Term.VCon (s, [ n ]) when s = st.nat_suc ->
-                  Some
-                    (Term.Lam
-                       ( { (Term.explicit "o") with Term.irrelevant = true },
-                         quote_line st (size + 2) n ))
-              | _ -> None
-            in
-            match (decrease lhs, decrease rhs) with
-            | Some l, Some r ->
-                let head = quote_line st (size + 1) (Term.VDef (u, prefix)) in
-                let body = Term.App (Term.App (head, l), r) in
-                Term.charge st size;
-                let env =
-                  List.init size (fun i -> Term.VRigid (size - i - 1, []))
-                in
-                let walls =
-                  Term.VLam (Term.explicit "j", { Term.env; Term.body })
-                in
-                Term.VCon
-                  (c, [ apply_global st id [ level; type_; face; walls; pred ] ])
-            | _ -> stuck ())
-        | _ -> stuck ())
-  | _ -> stuck ()
+  peel (apply st sides (Term.VRigid (size, [])))
+
+(* Every leaf of the wall's partial unions reads [number] at a fresh
+   coordinate and proof. A literal read without the face constraint is
+   that literal on each component. *)
+and literal_walls st number sides =
+  let size = transport_bound st sides in
+  let proof = Term.VRigid (size + 1, []) in
+  let rec walls partial =
+    Term.tick st;
+    match force st partial with
+    | Term.VDef
+        (u, [ Term.EApp rhs; Term.EApp lhs; Term.EApp _; Term.EApp _;
+              Term.EApp _; Term.EApp _ ])
+      when u = st.Term.faces.union ->
+        Term.enter st;
+        let agrees = walls lhs && walls rhs in
+        st.depth <- st.depth - 1;
+        agrees
+    | partial -> (
+        match force st (apply st partial proof) with
+        | Term.VLit other -> Term.equal_literals number other
+        | _ -> false)
+  in
+  walls (apply st sides (Term.VRigid (size, [])))
 
 (* [primComp {ℓ} A {φ} u a] is [u i1 1=1] where [φ] is [i1]. Otherwise it is
    upstream's [mkComp]:

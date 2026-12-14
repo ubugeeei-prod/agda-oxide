@@ -15,8 +15,8 @@ base and a primitive partial union on the same two faces. Both branches
 must expose a successor under a fresh wall coordinate and a fresh proof
 argument. Retain the union in its original order with both predecessors
 and compose them over the predecessor of the base. Endpoint evaluation
-still takes precedence. Other systems and literal prefixes remain
-outside this new rule.
+still takes precedence. [Decision 1285](1285_literal_walls.md) later
+extended the rule to any system and to numerals.
 
 Open the wall above its live captures and the variable of the extent.
 Quote the union prefix under the coordinate and each predecessor under

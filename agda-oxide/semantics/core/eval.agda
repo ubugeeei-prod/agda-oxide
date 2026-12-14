@@ -2971,13 +2971,14 @@ module GlueEndpoints (V Pair E : Set) (project : Pair → E)
 
 -- A composition wall opens a coordinate and then a proof argument.
 -- At quotation depth size + 2, a level x has index suc size - x.
--- The two new slots occupy 0 and 1, even when the extent variable
--- was absent from the captured environment.
+-- The face bound f is one more than the largest level in the face.
+-- The two new slots occupy 0 and 1, even when a face variable was
+-- absent from the captured environment.
 module SuccessorWall where
   open TransportScope using (larger; first; second; bound; Live; fresh)
 
   size : ℕ → List (Maybe ℕ) → ℕ
-  size i xs = larger (suc i) (bound xs)
+  size f xs = larger f (bound xs)
 
   proof-slot : ∀ n → suc n - suc n ≡ 0
   proof-slot zero = refl
@@ -2991,12 +2992,12 @@ module SuccessorWall where
   older zero (suc n) _ = s≤s (s≤s z≤n)
   older (suc x) (suc n) (s≤s p) = older x n p
 
-  extent : ∀ i xs → 2 ≤ suc (size i xs) - i
-  extent i xs = older i (size i xs) (first (suc i) (bound xs))
+  face : ∀ f x xs → suc x ≤ f → 2 ≤ suc (size f xs) - x
+  face f x xs below = older x (size f xs) (≤-trans below (first f (bound xs)))
 
-  captured : ∀ i x xs → Live x xs → 2 ≤ suc (size i xs) - x
-  captured i x xs live = older x (size i xs)
-    (≤-trans (fresh live) (second (suc i) (bound xs)))
+  captured : ∀ f x xs → Live x xs → 2 ≤ suc (size f xs) - x
+  captured f x xs live = older x (size f xs)
+    (≤-trans (fresh live) (second f (bound xs)))
 
   -- Removing the shared head preserves the compatibility required
   -- of each wall with the base of the smaller composition.
@@ -3007,6 +3008,67 @@ module SuccessorWall where
              → (∀ side → suc (wall side) ≡ suc base)
              → ∀ side → wall side ≡ base
   compatible base wall agrees side = peel (agrees side)
+
+-- Agda's compData returns a literal base when every component of the
+-- system reads that literal. The evaluator reads each leaf of nested
+-- partial unions at a fresh coordinate and proof. A component selects
+-- one leaf, so the leaf check holds exactly when every component reads
+-- the base. A nonzero literal wall read in constructor form is the
+-- successor of its predecessor.
+module LiteralWalls where
+  open import Agda.Builtin.Nat using (_==_)
+
+  data System : Set where
+    leaf : ℕ → System
+    union : System → System → System
+
+  data Component : System → Set where
+    here : ∀ {n} → Component (leaf n)
+    left : ∀ {l r} → Component l → Component (union l r)
+    right : ∀ {l r} → Component r → Component (union l r)
+
+  read : ∀ {s} → Component s → ℕ
+  read (here {n}) = n
+  read (left c) = read c
+  read (right c) = read c
+
+  both : Bool → Bool → Bool
+  both true b = b
+  both false _ = false
+
+  walls : ℕ → System → Bool
+  walls n (leaf m) = n == m
+  walls n (union l r) = both (walls n l) (walls n r)
+
+  same : ∀ n m → (n == m) ≡ true → m ≡ n
+  same zero zero _ = refl
+  same (suc n) (suc m) p with same n m p
+  ... | refl = refl
+
+  reflexive : ∀ n → (n == n) ≡ true
+  reflexive zero = refl
+  reflexive (suc n) = reflexive n
+
+  first : ∀ a b → both a b ≡ true → a ≡ true
+  first true _ _ = refl
+
+  second : ∀ a b → both a b ≡ true → b ≡ true
+  second true _ p = p
+
+  sound : ∀ n s → walls n s ≡ true → (c : Component s) → read c ≡ n
+  sound n (leaf m) p here = same n m p
+  sound n (union l r) p (left c) = sound n l (first (walls n l) _ p) c
+  sound n (union l r) p (right c) = sound n r (second (walls n l) _ p) c
+
+  complete : ∀ n s → ((c : Component s) → read c ≡ n) → walls n s ≡ true
+  complete n (leaf m) every with every here
+  ... | refl = reflexive n
+  complete n (union l r) every
+    rewrite complete n l (λ c → every (left c)) =
+      complete n r (λ c → every (right c))
+
+  constructor-form : ∀ n → suc (suc n - 1) ≡ suc n
+  constructor-form n = refl
 
 -- For a body known to produce an applied record, transport keeps its
 -- original arguments and any face blocker. Show that the supplied spine

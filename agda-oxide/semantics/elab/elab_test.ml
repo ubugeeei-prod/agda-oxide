@@ -3579,6 +3579,83 @@ test p q r s i j = suc (join p q r i)
       wrong "s" q r;
       wrong p "s" r;
       wrong p q "s");
+  it "should return a literal base only when every wall reads it" (fun () ->
+      let options = "{-# OPTIONS --safe --cubical #-}\n" in
+      let source left base right =
+        {|
+open import Agda.Primitive.Cubical renaming (primHComp to hcomp)
+open import Agda.Builtin.Cubical.Path
+open import Agda.Builtin.Nat
+join : {x : Nat} → x ≡ x → x ≡ x → x ≡ x → x ≡ x
+join p q r i = hcomp (λ { j (i = i0) → p j ; j (i = i1) → r j }) (q i)
+four : 4 ≡ 4
+four _ = 4
+data T : Nat → Set where
+  t : (n : Nat) → T (suc n)
+test : (s : 4 ≡ 4) (q : 3 ≡ 3) (i : I) → T (join |}
+        ^ left ^ " " ^ base ^ " " ^ right
+        ^ {| i)
+test s q i = t _
+|}
+      in
+      Source_cases.accepts ~bare:true ~options (source "four" "four" "four");
+      (* A successor base reads each literal wall as a successor. *)
+      Source_cases.accepts ~bare:true ~options
+        (source "four" "(λ i → suc (q i))" "four");
+      let wrong left base right =
+        Source_cases.rejects ~bare:true ~options (source left base right)
+          "T (suc"
+      in
+      wrong "s" "four" "four";
+      wrong "four" "s" "four";
+      wrong "four" "four" "s";
+      let nested wall =
+        {|
+open import Agda.Primitive.Cubical renaming (primHComp to hcomp)
+open import Agda.Builtin.Cubical.Path
+open import Agda.Builtin.Nat
+test : (s : 4 ≡ 4) (i k : I)
+     → hcomp (λ { j (i = i0) → 4 ; j (i = i1) → 4 ; j (k = i0) → |}
+        ^ wall ^ {| }) 4 ≡ 4
+test s i k _ = 4
+|}
+      in
+      Source_cases.accepts ~bare:true ~options (nested "4");
+      Source_cases.rejects ~bare:true ~options (nested "s j") "4 != ");
+  it "should peel a successor from every component of any system" (fun () ->
+      let options = "{-# OPTIONS --safe --cubical #-}\n" in
+      let header =
+        {|
+open import Agda.Primitive.Cubical renaming (primHComp to hcomp)
+open import Agda.Builtin.Cubical.Path
+open import Agda.Builtin.Nat
+|}
+      in
+      let single wall =
+        header
+        ^ {|test : {x : Nat} (p q : x ≡ x) (s : suc x ≡ suc x) (i : I)
+     → hcomp (λ { j (i = i0) → |}
+        ^ wall
+        ^ {| }) (suc (q i))
+     ≡ suc (hcomp (λ { j (i = i0) → p j }) (q i))
+test p q s i j = suc (hcomp (λ { j (i = i0) → p j }) (q i))
+|}
+      in
+      Source_cases.accepts ~bare:true ~options (single "suc (p j)");
+      Source_cases.rejects ~bare:true ~options (single "s j") "suc (primHComp";
+      let three wall =
+        header
+        ^ {|test : {x : Nat} (s : suc x ≡ suc x) (i k : I)
+     → hcomp (λ { j (i = i0) → suc x ; j (i = i1) → |}
+        ^ wall
+        ^ {| ; j (k = i0) → suc x }) (suc x)
+     ≡ suc (hcomp (λ { j (i = i0) → x ; j (i = i1) → x ; j (k = i0) → x }) x)
+test {x} s i k j =
+  suc (hcomp (λ { j (i = i0) → x ; j (i = i1) → x ; j (k = i0) → x }) x)
+|}
+      in
+      Source_cases.accepts ~bare:true ~options (three "suc x");
+      Source_cases.rejects ~bare:true ~options (three "s j") "s j");
   it "should transport a dependent field along its recursive predecessor"
     (fun () ->
       let options = "{-# OPTIONS --safe --cubical #-}\n" in
