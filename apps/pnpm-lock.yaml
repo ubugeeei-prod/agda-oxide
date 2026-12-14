@@ -225,6 +225,10 @@ importers:
       monaco-editor:
         specifier: 0.58.0
         version: 0.58.0
+    devDependencies:
+      '@ag2o/docs':
+        specifier: workspace:*
+        version: link:../docs
 
   site:
     dependencies:

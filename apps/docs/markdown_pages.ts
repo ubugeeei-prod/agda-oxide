@@ -23,26 +23,54 @@ export async function writePages(content: string, root: string) {
   return pages.map(([path]) => path);
 }
 
-/** The built files for the source files. The generator recurses once per
-    character, so it runs in a worker with a large stack. */
-export function buildSite(sources: readonly SiteFile[]) {
+/** The built files for the source files. */
+export async function buildSite(sources: readonly SiteFile[]) {
+  const files = groups(decodeFields(await generate("build_encoded", encodeFiles(sources))), 2);
+  if (files === undefined) throw new Error("ag2o-docs_site returned a malformed file map");
+  return files.map(([path, contents]) => [path, contents] as const);
+}
+
+/** An entry of a Markdown catalogue; see `docs_site.catalogue`. An empty
+    destination marks an item that is not a link and a description. */
+export type CatalogueEntry = {
+  section: string;
+  topic: string;
+  destination: string;
+  title: string;
+  description: string;
+};
+
+/** The entries of a Markdown catalogue, in document order. */
+export async function readCatalogue(markdown: string): Promise<CatalogueEntry[]> {
+  const entries = groups(decodeFields(await generate("catalogue_stream", markdown)), 5);
+  if (entries === undefined) throw new Error("ag2o-docs_site returned a malformed catalogue");
+  return entries.map(([section, topic, destination, title, description]) => ({
+    section,
+    topic,
+    destination,
+    title,
+    description,
+  }));
+}
+
+/** Run an export of generated/docs_site.mjs. The generator recurses once
+    per character, so it runs in a worker with a large stack. */
+function generate(name: "build_encoded" | "catalogue_stream", input: string) {
   const generator = new URL("./generated/docs_site.mjs", import.meta.url).href;
   const worker = new Worker(
     `const { parentPort, workerData } = require("node:worker_threads");
-import(workerData.generator).then(({ build_encoded }) =>
-  parentPort.postMessage(build_encoded(workerData.input)));`,
+import(workerData.generator).then((generator) =>
+  parentPort.postMessage(generator[workerData.name](workerData.input)));`,
     {
       eval: true,
-      workerData: { generator, input: encodeFiles(sources) },
+      workerData: { generator, name, input },
       resourceLimits: { stackSizeMb: 256 },
     },
   );
-  return new Promise<SiteFile[]>((resolve, reject) => {
+  return new Promise<string>((resolve, reject) => {
     worker.once("message", (output: string) => {
       void worker.terminate();
-      const files = decodeFiles(output);
-      if (files === undefined) reject(new Error("ag2o-docs_site returned a malformed file map"));
-      else resolve(files);
+      resolve(output);
     });
     worker.once("error", reject);
     worker.once("exit", (code) => reject(new Error(`ag2o-docs_site exited with ${code}`)));
@@ -80,6 +108,11 @@ export function encodeFiles(files: readonly SiteFile[]) {
 
 /** The files of a stream, or undefined when the stream is malformed. */
 export function decodeFiles(stream: string): SiteFile[] | undefined {
+  return groups(decodeFields(stream), 2)?.map(([path, contents]) => [path, contents] as const);
+}
+
+/** The fields of a stream, or undefined when the stream is malformed. */
+export function decodeFields(stream: string): string[] | undefined {
   const fields: string[] = [];
   let field = "";
   for (let index = 0; index < stream.length; index++) {
@@ -96,9 +129,14 @@ export function decodeFiles(stream: string): SiteFile[] | undefined {
       else return undefined;
     }
   }
-  if (field !== "" || fields.length % 2 !== 0) return undefined;
-  const files: SiteFile[] = [];
-  for (let index = 0; index < fields.length; index += 2)
-    files.push([fields[index], fields[index + 1]]);
-  return files;
+  return field === "" ? fields : undefined;
+}
+
+/** The fields in groups of `size`, or undefined when they do not divide. */
+function groups(fields: string[] | undefined, size: number) {
+  if (fields === undefined || fields.length % size !== 0) return undefined;
+  const groups: string[][] = [];
+  for (let index = 0; index < fields.length; index += size)
+    groups.push(fields.slice(index, index + size));
+  return groups;
 }

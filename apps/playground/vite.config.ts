@@ -1,13 +1,23 @@
-import { cpSync, createReadStream, existsSync } from "node:fs";
+import { cpSync, createReadStream, existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { brandApp, buildCommit } from "@ag2o/brand/site";
 import { defineConfig } from "vite-plus";
+import { labelsModule, readLabels } from "./src/example_index";
 
 // The playground, mounted at playground/. Its checker runs in a worker whose
 // adapter, backend/worker.js, loads the Wasm language server that Dune builds
 // from agx_worker.ml; both sit in backend/ beside the page.
 const root = fileURLToPath(new URL(".", import.meta.url));
+// The examples menu's labels are read from examples/index.md.
+const index = join(root, "examples", "index.md");
+const labels = join(root, "src", "generated", "example_labels.ts");
+
+async function writeLabels() {
+  const source = labelsModule(await readLabels(readFileSync(index, "utf8")));
+  if (!existsSync(labels) || readFileSync(labels, "utf8") !== source) writeFileSync(labels, source);
+}
+
 const generated = fileURLToPath(new URL("../../_build/default/apps/playground/", import.meta.url));
 const backend = [
   [join(root, "backend", "worker.js"), "worker.js"],
@@ -20,8 +30,22 @@ export default defineConfig({
   root,
   define: { "import.meta.env.AGX_COMMIT": JSON.stringify(buildCommit()) },
   test: { include: ["src/**/*_test.ts"] },
+  fmt: { ignorePatterns: ["src/generated/**"] },
   lint: { options: { typeAware: true, typeCheck: true } },
   plugins: [
+    {
+      name: "agx-example-labels",
+      async buildStart() {
+        await writeLabels();
+      },
+      configureServer(server) {
+        server.watcher.add(index);
+        server.watcher.on("change", (file) => {
+          if (file === index)
+            void writeLabels().catch((error: unknown) => server.config.logger.error(String(error)));
+        });
+      },
+    },
     {
       name: "agx-wasm-backend",
       // The development server serves the worker from the source and the

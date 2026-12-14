@@ -21,6 +21,7 @@ open import markdown.html using
   renaming (html to html-tag; text to text-node)
 open import markdown.site using
   (Config; config; Theme; theme; Frame; frame; Site; build)
+open import docs_site.catalogue using (catalogue-encoded)
 
 private
   s : String → List Char
@@ -80,3 +81,8 @@ build-encoded input = primStringFromList (from (decode (primStringToList input))
   from : Maybe (List (List Char × List Char)) → List Char
   from (just sources) = encode (Site.files (build docs-config sources))
   from nothing = []
+
+-- The entries of a Markdown catalogue, from the same compiled module; see
+-- `docs_site.catalogue`.
+catalogue-stream : String → String
+catalogue-stream = catalogue-encoded

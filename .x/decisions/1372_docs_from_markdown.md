@@ -64,6 +64,20 @@ pages can come from Markdown through a site generator written in Agda.
   `ui.core` server renderer has no tags for `figure`, `picture` or `source`
   and no serializer to text, so the Markdown path fits better.
 
+- The playground's example menu labels come from a Markdown index,
+  `apps/playground/examples/index.md`: second-level headings name the
+  fields, third-level headings the topics, and each item is
+  `[title](NN_field/<module>.agda): description`. `docs_site.catalogue`
+  reads it into entries and `catalogue-stream`, compiled into the same
+  `docs_site.mjs`, streams them. `apps/playground/src/example_index.ts`
+  turns them into the labels, rejecting items of another shape, a module
+  listed twice, and a field under two sections. The build writes
+  `src/generated/example_labels.ts`, committed because the browser bundle,
+  the type check and the Node browser tests import it before any build runs;
+  a unit test fails while the copy differs from the index. Headers in the
+  example modules were not used, because the playground shows those
+  sources and its tests depend on their line numbers.
+
 ## Alternatives
 
 - Committing the built page sources and checking them with a Dune `diff`
@@ -87,9 +101,12 @@ pages can come from Markdown through a site generator written in Agda.
   identical.
 - The landing page's `dist/index.html` is equal before and after by the same
   two comparisons, and its assets are identical.
+- The generated labels deep-equal the hand-written table they replace,
+  with the same key order: 14 fields and 104 modules.
 - Compiling the generator takes about 3 s; generating the six pages takes
   about 1 s in the Vite build.
 
 ## Open questions
 
-- The playground's example catalogue is still written in TypeScript.
+- The playground's example sources and the rest of its page are still
+  TypeScript and HTML.

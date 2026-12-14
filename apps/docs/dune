@@ -26,6 +26,8 @@
    ../../lib/agda/markdown
    --export
    build-encoded
+   --export
+   catalogue-stream
    -o
    docs_site.mjs
    ../../lib/agda/docs_site/docs_site/build.agda)))

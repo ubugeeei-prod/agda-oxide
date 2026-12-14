@@ -145,11 +145,15 @@ move between the shown examples, and Enter in the filter opens the first.
 
 Each example is the module `playground/examples/NN_field/<name>.agda`, named `<name>`
 after its file as Agda requires, in lowercase snake case. Module names cannot
-start with a digit, so the numbers live in the field directories and in
-[`example_labels.ts`](playground/src/example_labels.ts): the directories' two-digit
-numbers order the fields, and within a field examples follow the order of the
-label table, which also gives each one's topic, title, and description, and
-names the module the page opens on. Names are stable when examples are
+start with a digit, so the numbers live in the field directories and in the
+Markdown index [`examples/index.md`](playground/examples/index.md): the directories'
+two-digit numbers order the fields, and within a field examples follow the order
+of the index, whose headings name the fields and topics and whose items give
+each example's title and description. The build reads the index with
+`ag2o-docs_site` and writes `playground/src/generated/example_labels.ts`; a unit
+test fails while the committed copy differs.
+[`example_labels.ts`](playground/src/example_labels.ts) names the module the page
+opens on. Names are stable when examples are
 renumbered. The blank module is `playground/examples/blank.agda` and closes the list. The
 modules use only Agda's builtin and primitive modules, because the worker has
 no library. [The catalog](playground/src/example_catalog.ts) derives the menu from the
@@ -253,7 +257,7 @@ The TypeScript entrypoint `playground/src/main.ts` composes the page.
 - `playground/src/share_link.ts` encodes and reads share links.
   [Unit tests](playground/src/share_link_test.ts)
 - `playground/src/example_catalog.ts` orders and numbers the curated modules from their
-  paths, `playground/src/example_labels.ts` names them, `playground/src/examples.ts` bundles their
+  paths, `playground/examples/index.md` names them, `playground/src/examples.ts` bundles their
   sources from `playground/examples/`, and `playground/src/examples_menu.ts` opens them from the
   running head. `playground/src/inspector_tabs.ts` switches the
   marginal panel between diagnostics and the outline, and

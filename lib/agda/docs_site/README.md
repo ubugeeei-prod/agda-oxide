@@ -8,7 +8,8 @@ the migration.
 
 | Module | Contents |
 | --- | --- |
-| `docs_site.build` | The site configuration, its layout, and `build-encoded`, the entry point compiled to JavaScript |
+| `docs_site.build` | The site configuration, its layout, and the entry points compiled to JavaScript: `build-encoded` and `catalogue-stream` |
+| `docs_site.catalogue` | A catalogue written as Markdown: sections, topics, and items that link to a target and describe it |
 
 A page source is what `apps/docs` frames with `layoutDocsPage`: a `<title>`,
 a `<meta name="description">` and one `<article>`. The layout emits only
@@ -25,3 +26,10 @@ which `apps/docs/dune` keeps up to date: after changing this library or
 `ag2o-markdown`, run `dune build @apps/docs/runtest` and `dune promote`.
 `./x docs` compiles it with the current ag2o and compares the pages with
 those the site build last wrote.
+
+`docs_site.catalogue` reads the playground's example index,
+`apps/playground/examples/index.md`. Second-level headings name sections,
+third-level headings name topics, and each list item is
+`[title](target): description`. An item of another shape becomes an entry
+with an empty target, so the caller rejects it instead of losing it.
+`sections-and-topics` checks a small catalogue by evaluation.
