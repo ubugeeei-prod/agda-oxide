@@ -19,6 +19,7 @@ export const fieldNames: Readonly<Record<string, string>> = {
   semantics_and_compilers: "Semantics and compilers",
   cubical_and_hott: "Cubical Agda and HoTT",
   cryptography: "Cryptography",
+  effects_and_io: "Effects and I/O",
 };
 
 export const topicNames: Readonly<Record<string, string>> = {
@@ -52,10 +53,12 @@ export const topicNames: Readonly<Record<string, string>> = {
   effects: "Effects",
   semantics: "Semantics",
   compilers: "Compilers",
+  interpreters: "Interpreters",
   homotopy_type_theory: "Homotopy type theory",
   cubical_agda: "Cubical Agda",
   algebraic_topology: "Algebraic topology",
   ciphers_and_checksums: "Ciphers and checksums",
+  io_models: "I/O models",
 };
 
 export const exampleLabels: Readonly<Record<string, Label>> = {
@@ -223,6 +226,11 @@ export const exampleLabels: Readonly<Record<string, Label>> = {
     description:
       "A tape, a step function, and unary and binary incrementers proved correct for all inputs.",
   },
+  virtual_machine: {
+    title: "A register machine",
+    description:
+      "A four-register machine whose step function matches its step relation, with a multiplication program verified for all inputs.",
+  },
   cellular_automata: {
     title: "Cellular automata",
     description:
@@ -289,6 +297,11 @@ export const exampleLabels: Readonly<Record<string, Label>> = {
     description:
       "A C subset with assignment, if and while, compiled to a jump-based stack machine, with every terminating run proved preserved.",
   },
+  js_interpreter: {
+    title: "A JavaScript interpreter",
+    description:
+      "A JavaScript subset with heap objects and closures, whose interpreter is proved stable under more fuel and never to shrink the heap.",
+  },
   hott: {
     title: "Homotopy type theory",
     description:
@@ -308,6 +321,21 @@ export const exampleLabels: Readonly<Record<string, Label>> = {
     title: "Ciphers and checksums",
     description:
       "Stream, Caesar, Feistel and CBC ciphers that invert, a parity check and a rolling hash.",
+  },
+  file_operations: {
+    title: "File operations as effects",
+    description:
+      "A free monad of file commands with a pure handler over a file system and descriptor table, proved to read back what it writes.",
+  },
+  stdio_operations: {
+    title: "Standard input and output",
+    description:
+      "Programs that read and write lines, run by a pure handler over an input stream, with cat, interact and wc proved correct.",
+  },
+  network_operations: {
+    title: "Sockets and a key–value protocol",
+    description:
+      "Clients connect, send and receive over a modelled network of key–value servers, with remote calls and pipelining proved correct.",
   },
   blank: {
     title: "Blank module",

@@ -47,6 +47,7 @@
     %{dep:06_languages_and_automata/01_regular_languages/01_regular_expressions/Example.agda}
     %{dep:06_languages_and_automata/02_context_free_languages/01_pushdown_automata/Example.agda}
     %{dep:06_languages_and_automata/03_machines/01_turing_machines/Example.agda}
+    %{dep:06_languages_and_automata/03_machines/02_virtual_machine/Example.agda}
     %{dep:06_languages_and_automata/04_cellular_automata/01_cellular_automata/Example.agda}
     %{dep:06_languages_and_automata/05_parsing/01_parser_combinators/Example.agda}
     %{dep:06_languages_and_automata/05_parsing/02_monadic_parser_combinators/Example.agda}
@@ -61,10 +62,14 @@
     %{dep:08_semantics_and_compilers/01_semantics/02_denotational_semantics/Example.agda}
     %{dep:08_semantics_and_compilers/02_compilers/01_compiler/Example.agda}
     %{dep:08_semantics_and_compilers/02_compilers/02_c_compiler/Example.agda}
+    %{dep:08_semantics_and_compilers/03_interpreters/01_js_interpreter/Example.agda}
     %{dep:09_cubical_and_hott/01_homotopy_type_theory/01_hott/Example.agda}
     %{dep:09_cubical_and_hott/02_cubical_agda/01_cubical/Example.agda}
     %{dep:09_cubical_and_hott/03_algebraic_topology/01_algebraic_topology/Example.agda}
     %{dep:10_cryptography/01_ciphers_and_checksums/01_cryptography/Example.agda}
+    %{dep:11_effects_and_io/01_io_models/01_file_operations/Example.agda}
+    %{dep:11_effects_and_io/01_io_models/02_stdio_operations/Example.agda}
+    %{dep:11_effects_and_io/01_io_models/03_network_operations/Example.agda}
     %{dep:blank/Example.agda}))))
 
 ; The opening module keeps one deliberate index mistake, and the browser test
