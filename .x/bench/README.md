@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Projection-mode demand calls](history/2026_12_14_projection_demand/README.md) let `walk 30` through both arms of `if_then_else_` check in 50.9 M instructions instead of exhausting the budget. Interleaved Cubical checks changed by −0.05% and 0.00%.
+
 [The editor core](history/2026_12_14_agda_editor_core/README.md) compiles `ag2o-editor`'s rope to JavaScript. With measured buffers, a one-unit insert took 4.6–9.1 µs and a line lookup 0.7–4.8 µs, from Agda sources to a 1M-line file. A 1M-line file kept 77 MB of `bigint` break offsets.
 
 [Editor import reuse](history/2026_12_14_editor_imports/README.md) restores the checked leading imports on each editor recheck. On `site.agda`, whose 31 imported modules dominate its check, a keystroke took 27–88 ms instead of 1.2–6.0 s natively on a shared host, with a third less peak memory. The playground's builtin-only imports were within noise.
