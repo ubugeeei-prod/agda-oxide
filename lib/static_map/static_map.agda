@@ -870,3 +870,311 @@ unmix-mix {n} h x wide =
 mix-injective : ∀ {n} h (a b : Word n) → n ≤ (h + h) + h → mix h a ≡ mix h b → a ≡ b
 mix-injective h a b wide equal =
   trans (sym (unmix-mix h a wide)) (trans (cong (unmix h) equal) (unmix-mix h b wide))
+
+------------------------------------------------------------------------
+-- Admission: the key limits and the duplicate scan of `build`
+
+-- `build` refuses an input before placing anything: more than max_keys
+-- keys, then, key by key in input order, a key longer than max_key_bytes
+-- or one that would bring the total past max_total_bytes, and finally, over
+-- the keys sorted by String.compare, a key equal to its predecessor. The
+-- model reads keys through their lengths in input order and their
+-- identities in sorted order. It does not model the sort itself.
+
+open import Agda.Builtin.Nat using () renaming (_<_ to _<ᵇ_)
+
+data Refusal : Set where
+  too-many-keys key-too-long too-many-key-bytes : Refusal
+  duplicate : Nat → Refusal
+
+data Admitted : Set where
+  admitted : Admitted
+  refused : Refusal → Admitted
+
+if_then_else_ : ∀ {A : Set} → Bool → A → A → A
+if true then x else y = x
+if false then x else y = y
+
+if-true : ∀ {A : Set} {b} {x y : A} → b ≡ true → (if b then x else y) ≡ x
+if-true refl = refl
+
+if-false : ∀ {A : Set} {b} {x y : A} → b ≡ false → (if b then x else y) ≡ y
+if-false refl = refl
+
+decide : ∀ {A : Set} (b : Bool) → (b ≡ true → A) → (b ≡ false → A) → A
+decide true t f = t refl
+decide false t f = f refl
+
+refused≢admitted : ∀ {r} → refused r ≡ admitted → ⊥
+refused≢admitted ()
+
+count-keys : List Nat → Nat
+count-keys [] = zero
+count-keys (_ ∷ xs) = suc (count-keys xs)
+
+total : List Nat → Nat
+total [] = zero
+total (l ∷ ls) = l + total ls
+
+-- The Bool comparison against the inductive order.
+<ᵇ-false : ∀ m n → (m <ᵇ n) ≡ false → n ≤ m
+<ᵇ-false m zero p = z≤n
+<ᵇ-false zero (suc n) ()
+<ᵇ-false (suc m) (suc n) p = s≤s (<ᵇ-false m n p)
+
+≤-<ᵇ : ∀ {m n} → n ≤ m → (m <ᵇ n) ≡ false
+≤-<ᵇ {m} {zero} z≤n = refl
+≤-<ᵇ (s≤s p) = ≤-<ᵇ p
+
+-- What remains below a limit: l fits in max - t exactly when t + l fits
+-- in max, for t ≤ max.
+remaining : ∀ {t max} l → t ≤ max → l ≤ max ∸ t → t + l ≤ max
+remaining {zero} {max} l z≤n le = le
+remaining {suc t} {suc max} l (s≤s tm) le = s≤s (remaining l tm le)
+
+remaining⁻¹ : ∀ t {max} l → t + l ≤ max → l ≤ max ∸ t
+remaining⁻¹ zero l le = le
+remaining⁻¹ (suc t) {suc max} l (s≤s le) = remaining⁻¹ t l le
+
++-assoc : ∀ a b c → (a + b) + c ≡ a + (b + c)
++-assoc zero b c = refl
++-assoc (suc a) b c = cong suc (+-assoc a b c)
+
+≤-+ : ∀ a b → a ≤ a + b
+≤-+ zero b = z≤n
+≤-+ (suc a) b = s≤s (≤-+ a b)
+
+subst-≤ : ∀ {a b c} → a ≡ b → a ≤ c → b ≤ c
+subst-≤ refl le = le
+
+data All (P : Nat → Set) : List Nat → Set where
+  [] : All P []
+  _∷_ : ∀ {x xs} → P x → All P xs → All P (x ∷ xs)
+
+infixr 2 _×_
+
+_×_ : Set → Set → Set
+A × B = Σ A (λ _ → B)
+
+module Admission (max-keys max-key-bytes max-total-bytes : Nat) where
+
+  -- The length pass. [t] is the byte count so far. Comparing a length
+  -- with what remains, max_total_bytes - t, keeps the running total within
+  -- the limit before every comparison.
+  lengths : Nat → List Nat → Admitted
+  lengths t [] = admitted
+  lengths t (l ∷ ls) =
+    if max-key-bytes <ᵇ l then refused key-too-long
+    else (if (max-total-bytes ∸ t) <ᵇ l then refused too-many-key-bytes
+          else lengths (t + l) ls)
+
+  Fits : Nat → Set
+  Fits l = l ≤ max-key-bytes
+
+  -- Every key within its limit and the total within its limit pass.
+  lengths-admit : ∀ t ls → All Fits ls → t + total ls ≤ max-total-bytes →
+    lengths t ls ≡ admitted
+  lengths-admit t [] fits le = refl
+  lengths-admit t (l ∷ ls) (fit ∷ rest) le =
+    trans (if-false (≤-<ᵇ fit))
+      (trans (if-false (≤-<ᵇ (remaining⁻¹ t l (≤-trans (≤-+ (t + l) (total ls)) le′))))
+        (lengths-admit (t + l) ls rest le′))
+    where
+    le′ : (t + l) + total ls ≤ max-total-bytes
+    le′ = subst-≤ (sym (+-assoc t l (total ls))) le
+
+  -- And nothing else passes: an admitted input has every key within its
+  -- limit and the total within its limit.
+  lengths-sound : ∀ t ls → t ≤ max-total-bytes → lengths t ls ≡ admitted →
+    All Fits ls × (t + total ls ≤ max-total-bytes)
+  lengths-sound t [] tm p = [] , subst-≤ (sym (+-zero t)) tm
+  lengths-sound t (l ∷ ls) tm p =
+    decide (max-key-bytes <ᵇ l)
+      (λ long → ⊥-elim (refused≢admitted (trans (sym (if-true long)) p)))
+      λ short → decide ((max-total-bytes ∸ t) <ᵇ l)
+        (λ over → ⊥-elim (refused≢admitted
+          (trans (sym (trans (if-false short) (if-true over))) p)))
+        λ within → step short within
+          (lengths-sound (t + l) ls
+            (remaining l tm (<ᵇ-false _ _ within))
+            (trans (sym (trans (if-false short) (if-false within))) p))
+    where
+    step : (max-key-bytes <ᵇ l) ≡ false → ((max-total-bytes ∸ t) <ᵇ l) ≡ false →
+      All Fits ls × ((t + l) + total ls ≤ max-total-bytes) →
+      All Fits (l ∷ ls) × (t + total (l ∷ ls) ≤ max-total-bytes)
+    step short within (fits , le) =
+      (<ᵇ-false _ _ short ∷ fits) , subst-≤ (+-assoc t l (total ls)) le
+
+  -- The scan after sorting: the first key equal to its predecessor.
+  repeated : List Nat → Maybe Nat
+  repeated [] = nothing
+  repeated (x ∷ []) = nothing
+  repeated (x ∷ y ∷ ys) = if y == x then just y else repeated (y ∷ ys)
+
+  -- `build` checks the count, then the lengths, then duplicates.
+  after-lengths : Admitted → Maybe Nat → Admitted
+  after-lengths admitted nothing = admitted
+  after-lengths admitted (just key) = refused (duplicate key)
+  after-lengths (refused r) found = refused r
+
+  admit : List Nat → List Nat → Admitted
+  admit ls sorted =
+    if max-keys <ᵇ count-keys ls then refused too-many-keys
+    else after-lengths (lengths 0 ls) (repeated sorted)
+
+  -- Sorted keys, keys that are pairwise distinct, and a key that occurs at
+  -- least twice.
+  data Sorted : List Nat → Set where
+    none : Sorted []
+    one : ∀ x → Sorted (x ∷ [])
+    more : ∀ {x y ys} → x ≤ y → Sorted (y ∷ ys) → Sorted (x ∷ y ∷ ys)
+
+  data Strict : List Nat → Set where
+    none : Strict []
+    one : ∀ x → Strict (x ∷ [])
+    more : ∀ {x y ys} → x < y → Strict (y ∷ ys) → Strict (x ∷ y ∷ ys)
+
+  data Fresh (x : Nat) : List Nat → Set where
+    [] : Fresh x []
+    _∷_ : ∀ {y ys} → (x ≡ y → ⊥) → Fresh x ys → Fresh x (y ∷ ys)
+
+  data Distinct : List Nat → Set where
+    [] : Distinct []
+    _∷_ : ∀ {x xs} → Fresh x xs → Distinct xs → Distinct (x ∷ xs)
+
+  data _∈ⁿ_ (k : Nat) : List Nat → Set where
+    here : ∀ {xs} → k ∈ⁿ (k ∷ xs)
+    there : ∀ {x xs} → k ∈ⁿ xs → k ∈ⁿ (x ∷ xs)
+
+  data Twice (k : Nat) : List Nat → Set where
+    here : ∀ {xs} → k ∈ⁿ xs → Twice k (k ∷ xs)
+    there : ∀ {x xs} → Twice k xs → Twice k (x ∷ xs)
+
+  -- A reported duplicate occurs at least twice, sorted or not.
+  repeated-sound : ∀ xs {k} → repeated xs ≡ just k → Twice k xs
+  repeated-sound [] ()
+  repeated-sound (x ∷ []) ()
+  repeated-sound (x ∷ y ∷ ys) p =
+    decide (y == x)
+      (λ same → adjacent (==-sound y x same)
+        (trans (sym (if-true same)) p))
+      λ differ → there (repeated-sound (y ∷ ys)
+        (trans (sym (if-false differ)) p))
+    where
+    adjacent : ∀ {k} → y ≡ x → just y ≡ just k → Twice k (x ∷ y ∷ ys)
+    adjacent refl refl = here here
+
+  fresh-absent : ∀ {k xs} → Fresh k xs → k ∈ⁿ xs → ⊥
+  fresh-absent (differ ∷ rest) here = differ refl
+  fresh-absent (differ ∷ rest) (there p) = fresh-absent rest p
+
+  twice-not-distinct : ∀ {k xs} → Twice k xs → Distinct xs → ⊥
+  twice-not-distinct (here p) (fresh ∷ rest) = fresh-absent fresh p
+  twice-not-distinct (there p) (fresh ∷ rest) = twice-not-distinct p rest
+
+  -- So distinct keys never report a duplicate.
+  distinct-unrepeated : ∀ xs → Distinct xs → repeated xs ≡ nothing
+  distinct-unrepeated xs d = settle (repeated xs) refl
+    where
+    settle : (m : Maybe Nat) → repeated xs ≡ m → m ≡ nothing
+    settle nothing p = refl
+    settle (just k) p = ⊥-elim (twice-not-distinct (repeated-sound xs p) d)
+
+  -- On sorted keys the adjacent scan is complete: when it reports nothing,
+  -- the keys increase strictly and so are distinct.
+  ≤-differ : ∀ {x y} → x ≤ y → (y == x) ≡ false → x < y
+  ≤-differ {zero} {zero} z≤n ()
+  ≤-differ {zero} {suc y} z≤n p = s≤s z≤n
+  ≤-differ (s≤s le) p = s≤s (≤-differ le p)
+
+  increasing : ∀ xs → Sorted xs → repeated xs ≡ nothing → Strict xs
+  increasing [] none p = none
+  increasing (x ∷ []) (one x) p = one x
+  increasing (x ∷ y ∷ ys) (more le sorted) p =
+    decide (y == x)
+      (λ same → ⊥-elim (nothing≢just (trans (sym p) (if-true same))))
+      λ differ → more (≤-differ le differ)
+        (increasing (y ∷ ys) sorted (trans (sym (if-false differ)) p))
+
+  <-irrefl : ∀ {x y} → x < y → x ≡ y → ⊥
+  <-irrefl {suc x} (s≤s lt) refl = <-irrefl lt refl
+
+  -- Below every later key, so different from each.
+  below-fresh : ∀ {x y ys} → x < y → Strict (y ∷ ys) → Fresh x (y ∷ ys)
+  below-fresh {x} {y} {[]} lt (one y) = (<-irrefl lt) ∷ []
+  below-fresh {x} {y} {z ∷ zs} lt (more yz rest) =
+    (<-irrefl lt) ∷ below-fresh (≤-trans lt (≤-step′ yz)) rest
+    where
+    ≤-step′ : ∀ {m n} → m < n → m ≤ n
+    ≤-step′ (s≤s z≤n) = z≤n
+    ≤-step′ (s≤s (s≤s le)) = s≤s (≤-step′ (s≤s le))
+
+  strict-distinct : ∀ xs → Strict xs → Distinct xs
+  strict-distinct [] none = []
+  strict-distinct (x ∷ []) (one x) = [] ∷ []
+  strict-distinct (x ∷ y ∷ ys) (more lt rest) =
+    below-fresh lt rest ∷ strict-distinct (y ∷ ys) rest
+
+  sorted-unrepeated : ∀ xs → Sorted xs → repeated xs ≡ nothing → Distinct xs
+  sorted-unrepeated xs sorted p = strict-distinct xs (increasing xs sorted p)
+
+  -- `build` admits exactly the inputs within all three limits whose sorted
+  -- keys are distinct.
+  Within : List Nat → List Nat → Set
+  Within ls sorted =
+    (count-keys ls ≤ max-keys) × (All Fits ls ×
+      ((total ls ≤ max-total-bytes) × Distinct sorted))
+
+  admit-complete : ∀ ls sorted → Within ls sorted → admit ls sorted ≡ admitted
+  admit-complete ls sorted (few , (fits , (small , distinct))) =
+    trans (if-false (≤-<ᵇ few))
+      (trans (cong (λ a → after-lengths a (repeated sorted))
+                (lengths-admit 0 ls fits small))
+        (cong (after-lengths admitted) (distinct-unrepeated sorted distinct)))
+
+  admit-sound : ∀ ls sorted → Sorted sorted → admit ls sorted ≡ admitted →
+    Within ls sorted
+  admit-sound ls sorted ordered p =
+    decide (max-keys <ᵇ count-keys ls)
+      (λ many → ⊥-elim (refused≢admitted (trans (sym (if-true many)) p)))
+      λ few → passed few (lengths 0 ls) refl (repeated sorted) refl
+        (trans (sym (if-false few)) p)
+    where
+    passed : (max-keys <ᵇ count-keys ls) ≡ false →
+      (a : Admitted) → lengths 0 ls ≡ a → (m : Maybe Nat) → repeated sorted ≡ m →
+      after-lengths (lengths 0 ls) (repeated sorted) ≡ admitted → Within ls sorted
+    passed few admitted la nothing rm q =
+      pack (lengths-sound 0 ls z≤n la)
+      where
+      pack : All Fits ls × (0 + total ls ≤ max-total-bytes) → Within ls sorted
+      pack (fits , small) =
+        <ᵇ-false _ _ few , (fits , (small , sorted-unrepeated sorted ordered rm))
+    passed few admitted la (just k) rm q
+      rewrite la | rm = ⊥-elim (refused≢admitted q)
+    passed few (refused r) la m rm q
+      rewrite la = ⊥-elim (refused≢admitted q)
+
+-- The documented limits: 4,096 bytes per key and 1 MiB in total. 256 keys
+-- of 4,096 bytes fill the total exactly; one more byte is refused.
+module Documented = Admission 32768 4096 1048576
+
+replicate-n : Nat → Nat → List Nat
+replicate-n zero x = []
+replicate-n (suc n) x = x ∷ replicate-n n x
+
+_++ⁿ_ : List Nat → List Nat → List Nat
+[] ++ⁿ ys = ys
+(x ∷ xs) ++ⁿ ys = x ∷ (xs ++ⁿ ys)
+
+longest-key : Documented.lengths 0 (4096 ∷ []) ≡ admitted
+longest-key = refl
+
+key-past-limit : Documented.lengths 0 (4097 ∷ []) ≡ refused key-too-long
+key-past-limit = refl
+
+full-total : Documented.lengths 0 (replicate-n 256 4096) ≡ admitted
+full-total = refl
+
+past-total : Documented.lengths 0 (replicate-n 256 4096 ++ⁿ (1 ∷ [])) ≡
+  refused too-many-key-bytes
+past-total = refl

@@ -174,6 +174,24 @@ let () =
       Test.require
         (not (Static_map.mem table keys.(last)))
         "the extra byte was ignored");
+  it "should report refusals in the order of the admission checks" (fun () ->
+      (* static_map.agda models admit: the key count first, then each key in
+         input order against its own limit and then the total, and the
+         duplicate scan last. *)
+      let longest = String.make 4096 'x' in
+      Test.assert_eq ~expected:(Error Static_map.Too_many_keys)
+        (Static_map.build_set (Array.make 32_769 (longest ^ "y")));
+      Test.assert_eq ~expected:(Error Static_map.Key_too_long)
+        (Static_map.build_set [| "same"; "same"; longest ^ "y" |]);
+      (* A long key after the total is reached is still a long key. *)
+      Test.assert_eq ~expected:(Error Static_map.Key_too_long)
+        (Static_map.build_set
+           (Array.append (Array.make 256 longest) [| longest ^ "y" |]));
+      Test.assert_eq ~expected:(Error Static_map.Too_many_key_bytes)
+        (Static_map.build_set
+           (Array.append (Array.make 256 longest) [| "a"; longest ^ "y" |]));
+      Test.assert_eq ~expected:(Error (Static_map.Duplicate "same"))
+        (Static_map.build_set [| "same"; longest; "same" |]));
   it "should charge every placement probe in a two-key bucket" (fun () ->
       (* Both keys share the only bucket. A displacement must fit both. *)
       Test.assert_eq ~expected:(Error Static_map.Search_exhausted)
