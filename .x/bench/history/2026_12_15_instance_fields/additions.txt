@@ -1,0 +1,3 @@
+.x/fixtures/git/graded_type_theory/Graded/Modality/Instances/Affine/Examples/Bad/No-nr.agda
+.x/fixtures/git/graded_type_theory/Graded/Modality/Instances/Erasure/Combined/Properties.agda
+.x/fixtures/git/graded_type_theory/Graded/Usage/Decidable/Assumptions.agda
