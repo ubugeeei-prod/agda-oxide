@@ -2101,6 +2101,7 @@ and infer e ctx (expr : Parse.expr) =
       | Lex.Decimal | Lex.Natural | Lex.Negative -> (
           match Session.builtin e "NATURAL" with
           | Some nat ->
+              Session.note e expr.first (Resolutions.Literal ("NATURAL", nat));
               let magnitude = Operators.nat_literal e expr.first in
               let negative =
                 kind = Lex.Negative && not (Core.natural_zero magnitude)
@@ -2128,6 +2129,7 @@ and infer e ctx (expr : Parse.expr) =
               in
               match Session.builtin e name with
               | Some id ->
+                  Session.note e expr.first (Resolutions.Literal (name, id));
                   if name = "STRING" then
                     literal_application e ctx expr Interface.From_string
                       (Core.Lit term)
@@ -2178,6 +2180,8 @@ and infer e ctx (expr : Parse.expr) =
           Session.fail e expr.first
             "a floating-point literal needs the FLOAT builtin"
       | Some id -> (
+          Session.note e expr.first ~last:expr.last
+            (Resolutions.Literal ("FLOAT", id));
           let first = Lex.token e.tokens expr.first
           and last = Lex.token e.tokens expr.last in
           let length = last.#start + last.#length - first.#start in
@@ -2574,6 +2578,7 @@ and head_of_tree e ctx (tree : Parse.expr Mixfix.tree) =
           | None -> Session.fail e origin.first ("not in scope: " ^ name)
         else Heads.head_of_name e ctx origin.first name
       in
+      Session.note_parts e origin.first name;
       ( head,
         List.map
           (fun tree ->
@@ -2689,6 +2694,7 @@ and infer_tree_now e ctx tree =
       in
       match choice with
       | Some id ->
+          Session.note e reference (Resolutions.Global id);
           Session.warn_constructor_use e (Session.Written_use reference) ids id;
           let type_, arguments =
             Heads.constructor_fields ~check:check_argument e ctx id [] arguments
@@ -2800,6 +2806,7 @@ and apply_with_instances e ctx token uses pending term type_ arguments =
         Heads.projection_for_record e field.first candidates record
       in
       Session.warn_entity_use e field.first chosen;
+      Session.note_entity e field.last chosen;
       let term, type_ =
         match chosen with
         | Session.Global { id; _ }
@@ -2846,6 +2853,7 @@ and apply_with_instances e ctx token uses pending term type_ arguments =
       (* [r .π] is the field [π] of [r]. *)
       let term, type_ = Heads.insert_implicit e ctx term type_ in
       let projection, entity = Option.get (Session.field_of e ctx field) in
+      Session.note e field.last (Resolutions.Global projection);
       Heads.check_alias_use ~last:field.last e field.first entity;
       Session.warn_named_use e field.first projection;
       let term, type_ =

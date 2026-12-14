@@ -441,8 +441,8 @@ let check_inferred_module_name path tokens name =
 (* Check one module in a fresh state. The state carries the stages that
    earlier stages reach indirectly: local blocks, pattern-matching lambdas,
    with and rewrite, and loading of imported modules. *)
-let rec check_source session ~load ~solve ~observe ~root ~library ~path ~name
-    tokens (file : Parse.t) =
+let rec check_source session ~load ~solve ~observe ~navigation ~root ~library
+    ~path ~name tokens (file : Parse.t) =
   let hooks =
     {
       Session.local_block_term =
@@ -460,7 +460,7 @@ let rec check_source session ~load ~solve ~observe ~root ~library ~path ~name
       Session.macro = Metaprograms.macro;
       Session.with_abstraction = Auxiliary.with_;
       Session.rewriting = Auxiliary.rewrite;
-      Session.load = load_module ~load ~solve ~observe;
+      Session.load = load_module ~load ~solve ~observe ~navigation;
       Session.solve;
       Session.generalize = Generalization.instance;
       Session.capture_signature = Generalization.capture_signature;
@@ -541,6 +541,16 @@ let rec check_source session ~load ~solve ~observe ~root ~library ~path ~name
       Session.sealing = Session.Transparent;
       Session.unfolding = Session.concrete;
       Session.root;
+      Session.navigation =
+        Option.map
+          (fun recorder ->
+            let header =
+              Option.map
+                (fun ((name : Parse.expr), _) -> (name.first, name.last))
+                (Parse.header file)
+            in
+            Resolutions.module_ recorder ~root ~path ~name ~header tokens)
+          navigation;
     }
   in
   (* Reject conflicting invocation flags before a file can override them. *)
@@ -642,8 +652,8 @@ let rec check_source session ~load ~solve ~observe ~root ~library ~path ~name
 
 (* A module is checked with a view of its own, which starts with nothing and
    receives what its imports bring. *)
-and check_module session ~load ~solve ~observe ~root ~library ~path ~name tokens
-    file =
+and check_module session ~load ~solve ~observe ~navigation ~root ~library ~path
+    ~name tokens file =
   let outer = session.Session.view in
   let first = Core.global_count session.core in
   let view = Interface.view () in
@@ -665,8 +675,8 @@ and check_module session ~load ~solve ~observe ~root ~library ~path ~name tokens
     Fun.protect
       (fun () ->
         let checked =
-          check_source session ~load ~solve ~observe ~root ~library ~path ~name
-            tokens file
+          check_source session ~load ~solve ~observe ~navigation ~root ~library
+            ~path ~name tokens file
         in
         (match Core.postponed core with
         | [] -> ()
@@ -695,7 +705,7 @@ and check_module session ~load ~solve ~observe ~root ~library ~path ~name tokens
   Interface.finish ~loaded:session.loaded view ~id ~path
     ~source:(Lex.source tokens) ~scope ~options ~warnings ~steps
 
-and load_module ~load ~solve ~observe e token ~warning_token name =
+and load_module ~load ~solve ~observe ~navigation e token ~warning_token name =
   let session = e.Session.session in
   let import (interface : Session.entity Scope.t Interface.t) =
     (* Upstream skips this check for its always-available primitive
@@ -770,8 +780,8 @@ and load_module ~load ~solve ~observe e token ~warning_token name =
             | None -> ());
             let interface =
               try
-                check_module session ~load ~solve ~observe:None ~root:false
-                  ~library ~path ~name tokens file
+                check_module session ~load ~solve ~observe:None ~navigation
+                  ~root:false ~library ~path ~name tokens file
               with
               | Session.Duplicate_builtin builtin
               when e.root || not (Session.library_module e)
@@ -837,8 +847,8 @@ let matches_file_name ~path name =
         (Filename.chop_suffix path suffix)
         (List.rev (String.split_on_char '.' name))
 
-let check session ~load ?solve ?observe ?(library = No_library) ~path
-    (file : Parse.t) =
+let check session ~load ?solve ?observe ?navigation ?(library = No_library)
+    ~path (file : Parse.t) =
   let tokens = Parse.tokens file in
   let name = root_name ~path file in
   session.Session.debug_trace <- ([], 0);
@@ -853,11 +863,210 @@ let check session ~load ?solve ?observe ?(library = No_library) ~path
   | Some _ | None -> ());
   Hashtbl.replace session.Session.modules name Session.Checking;
   let interface =
-    check_module session ~load ~solve ~observe ~root:true ~library ~path ~name
-      tokens file
+    check_module session ~load ~solve ~observe ~navigation ~root:true ~library
+      ~path ~name tokens file
   in
   Hashtbl.replace session.modules name (Session.Checked interface);
   session.core.level_universe <- Options.level_universe interface.options;
   session.core.max_inversion_depth <-
     Options.inversion_max_depth interface.options;
   interface.warnings
+
+(* The index of what the root module's names resolved to, with every symbol
+   printed now: the index keeps no part of the session. Printing has its own
+   step allowance, after which the checker's counters are restored, so
+   building the index leaves the check's results as they were. Printed text
+   is bounded per symbol and in all. *)
+let navigation (session : session) (recorder : Resolutions.t) =
+  let core = session.Session.core in
+  let fuel = core.Core.fuel and depth = core.depth in
+  let remaining = ref (4 * 1024 * 1024) in
+  let truncated = ref recorder.Resolutions.truncated in
+  let bounded text =
+    let text =
+      let limit = Utf8.prefix_length text ~limit:2048 in
+      if limit = String.length text then text else String.sub text 0 limit ^ "…"
+    in
+    if String.length text > !remaining then (
+      truncated := true;
+      None)
+    else (
+      remaining := !remaining - String.length text;
+      Some text)
+  in
+  let print names term =
+    match
+      Core.print
+        ~meta_name:(fun meta -> Session.Ids.find_opt session.meta_names meta)
+        core names term
+    with
+    | text -> bounded text
+    | exception
+        ( Core.Resource_exhausted _ | Core.Internal _ | Invalid_argument _
+        | Not_found | Failure _ | Stack_overflow ) ->
+        None
+  in
+  let module_of qualified =
+    match String.rindex_opt qualified '.' with
+    | Some dot when dot > 0 -> Some (String.sub qualified 0 dot)
+    | _ -> None
+  in
+  let kind id =
+    let global = Core.global core id in
+    if id = session.set_id then Navigation.Sort
+    else if Session.Ids.mem session.macros id then Navigation.Macro
+    else if
+      Session.Ids.mem session.fields id
+      || Session.Ids.mem session.field_names id
+    then Navigation.Field
+    else
+      match global.Core.definition with
+      | Core.Axiom -> Navigation.Postulate
+      | Core.Function _ -> Navigation.Function
+      | Core.Datatype info ->
+          if info.Core.record then Navigation.Record else Navigation.Datatype
+      | Core.Constructor _ -> Navigation.Constructor
+      | Core.Primitive _ -> Navigation.Primitive
+  in
+  let globals = Hashtbl.create 64 in
+  let global id =
+    match Hashtbl.find_opt globals id with
+    | Some symbol -> symbol
+    | None ->
+        let entry = Core.global core id in
+        let site = Hashtbl.find_opt recorder.sites id in
+        let symbol =
+          {
+            Navigation.name = Core.short_name entry.Core.name;
+            qualified = entry.name;
+            kind = kind id;
+            type_ = print [] entry.type_;
+            module_name =
+              (match site with
+              | Some site -> Some site.Navigation.site_module
+              | None -> module_of entry.name);
+            builtins =
+              Option.value (Hashtbl.find_opt recorder.builtins id) ~default:[];
+            site;
+          }
+        in
+        Hashtbl.replace globals id symbol;
+        symbol
+  in
+  let root_module =
+    match recorder.root with Some (_, name, _) -> Some name | None -> None
+  in
+  let written start length =
+    match recorder.root with
+    | Some (tokens, _, _) ->
+        Option.value ~default:""
+          (Source.slice (Lex.source tokens) ~start ~length)
+    | None -> ""
+  in
+  let symbol start length = function
+    | Resolutions.Global id -> global id
+    | Resolutions.Constructors ids ->
+        let candidates = List.map global ids in
+        let first = List.hd candidates in
+        {
+          first with
+          Navigation.type_ = None;
+          qualified =
+            String.concat " or "
+              (List.map
+                 (fun (symbol : Navigation.symbol) -> symbol.qualified)
+                 candidates);
+        }
+    | Resolutions.Local (ctx, index) ->
+        let name = List.nth ctx.Context.names index in
+        {
+          Navigation.name;
+          qualified = name;
+          kind = Navigation.Variable;
+          type_ =
+            (match
+               Context.quote core ctx (List.nth ctx.Context.types index)
+             with
+            | term -> print (Context.display ctx) term
+            | exception
+                ( Core.Resource_exhausted _ | Core.Internal _
+                | Invalid_argument _ | Not_found | Failure _ | Stack_overflow )
+              ->
+                None);
+          module_name = root_module;
+          builtins = [];
+          site = Resolutions.binder_site recorder start name;
+        }
+    | Resolutions.Generalizable index ->
+        let variable = session.Session.generalizables.(index) in
+        let type_ =
+          let tokens = variable.Session.variable_tokens in
+          let first = Lex.token tokens variable.variable_type.first
+          and last = Lex.token tokens variable.variable_type.last in
+          Option.bind
+            (Source.slice (Lex.source tokens) ~start:first.#start
+               ~length:(last.#start + last.#length - first.#start))
+            bounded
+        in
+        let site = Hashtbl.find_opt recorder.generalizable_sites index in
+        {
+          Navigation.name = variable.variable;
+          qualified = variable.variable;
+          kind = Navigation.Generalizable;
+          type_;
+          module_name =
+            Option.map (fun site -> site.Navigation.site_module) site;
+          builtins = [];
+          site;
+        }
+    | Resolutions.Module name ->
+        {
+          Navigation.name = Core.short_name name;
+          qualified = name;
+          kind = Navigation.Module;
+          type_ = None;
+          module_name = Some name;
+          builtins = [];
+          site = Hashtbl.find_opt recorder.module_sites name;
+        }
+    | Resolutions.Sort name ->
+        {
+          Navigation.name;
+          qualified = "Agda.Primitive." ^ name;
+          kind = Navigation.Sort;
+          type_ = None;
+          module_name = Some "Agda.Primitive";
+          builtins = [];
+          site = None;
+        }
+    | Resolutions.Literal (builtin, id) ->
+        let type_symbol = global id in
+        {
+          Navigation.name = written start length;
+          qualified = "";
+          kind = Navigation.Literal;
+          type_ = Some type_symbol.name;
+          module_name = type_symbol.module_name;
+          builtins = [ builtin ];
+          site = type_symbol.site;
+        }
+  in
+  core.fuel <- 1_000_000;
+  let occurrences =
+    Fun.protect
+      ~finally:(fun () ->
+        core.fuel <- fuel;
+        core.depth <- depth)
+      (fun () ->
+        Hashtbl.fold
+          (fun start (length, target) occurrences ->
+            { Navigation.start; length; symbol = symbol start length target }
+            :: occurrences)
+          recorder.uses [])
+  in
+  let source_length =
+    match recorder.root with
+    | Some (tokens, _, _) -> Source.length (Lex.source tokens)
+    | None -> 0
+  in
+  Navigation.build ~source_length ~truncated:!truncated occurrences

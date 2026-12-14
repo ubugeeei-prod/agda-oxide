@@ -278,16 +278,60 @@ let with_embedded load name =
   | Missing -> embedded name
   | (Loaded _ | Conflicting_sources _ | Refused _) as reply -> reply
 
-let check_syntax ?library ~session ~load ?solve ?observe ~path syntax =
+(* The navigation index covers what was resolved before checking stopped,
+   whatever stopped it. It is built after the outcome is decided. *)
+let navigated navigate session recorder outcome =
+  let index recorder =
+    try Elab.navigation session recorder
+    with Core.Internal _ | Invalid_argument _ | Failure _ | Not_found ->
+      Navigation.empty
+  in
+  match (navigate, recorder, outcome) with
+  | Some navigate, Some recorder, Ok _ -> navigate (index recorder)
+  | ( Some navigate,
+      Some recorder,
+      Error
+        ( Elab.Error _ | Elab.Import_failed _ | Core.Internal _
+        | Core.Resource_exhausted _ | Lex.Resource_exhausted _
+        | Parse.Resource_exhausted ) ) ->
+      navigate (index recorder)
+  | Some navigate, _, _ -> navigate Navigation.empty
+  | None, _, _ -> ()
+
+let check_syntax ?library ~session ~load ?solve ?observe ?navigate ~path syntax
+    =
   let tokens = Parse.tokens syntax in
+  let navigate_empty () =
+    Option.iter (fun navigate -> navigate Navigation.empty) navigate
+  in
   guard (fun () ->
       match lexical_diagnostic tokens with
-      | Some diagnostic -> Error diagnostic
+      | Some diagnostic ->
+          navigate_empty ();
+          Error diagnostic
       | None -> (
-          let session = session () in
+          let session =
+            try session ()
+            with error ->
+              navigate_empty ();
+              raise error
+          in
+          let navigation =
+            Option.map (fun _ -> Resolutions.create ()) navigate
+          in
           try
+            let outcome =
+              try
+                Ok
+                  (Elab.check session ~load ?solve ?observe ?navigation ?library
+                     ~path syntax)
+              with error -> Error error
+            in
+            navigated navigate session navigation outcome;
             let warnings =
-              Elab.check session ~load ?solve ?observe ?library ~path syntax
+              match outcome with
+              | Ok warnings -> warnings
+              | Error error -> raise error
             in
             Ok { syntax; session; warnings }
           with
@@ -337,10 +381,11 @@ let check_syntax ?library ~session ~load ?solve ?observe ~path syntax =
                 }))
 
 let from_syntax ?eval_mode ?library ?(max_steps = 100_000_000) ?(safe = false)
-    ?rewriting ?solve ?(path = "<source>") ?(load = fun _ -> Missing) syntax =
+    ?rewriting ?solve ?navigate ?(path = "<source>") ?(load = fun _ -> Missing)
+    syntax =
   check_syntax ?library
     ~session:(fun () -> Elab.session ?eval_mode ~max_steps ~safe ?rewriting ())
-    ~load:(with_embedded load) ?solve ~path syntax
+    ~load:(with_embedded load) ?solve ?navigate ~path syntax
 
 type import_input = {
   name : string;
@@ -619,12 +664,15 @@ let from_syntax_serial ?library cache ~max_steps ~path ~load ~speculate syntax =
               fresh ()
           | Some (Saved None) -> fresh ()))
 
-let run ?eval_mode ?library ?max_bytes ?max_steps ?safe ?rewriting ?solve ?path
-    ?load source =
-  Result.bind (scan ?path ?max_bytes source) (fun tokens ->
-      Result.bind (parse tokens)
-        (from_syntax ?eval_mode ?library ?max_steps ?safe ?rewriting ?solve
-           ?path ?load))
+let run ?eval_mode ?library ?max_bytes ?max_steps ?safe ?rewriting ?solve
+    ?navigate ?path ?load source =
+  match Result.bind (scan ?path ?max_bytes source) parse with
+  | Ok syntax ->
+      from_syntax ?eval_mode ?library ?max_steps ?safe ?rewriting ?solve
+        ?navigate ?path ?load syntax
+  | Error _ as failure ->
+      Option.iter (fun navigate -> navigate Navigation.empty) navigate;
+      failure
 
 let eval_hits checked =
   match checked.session.core.evaluation with

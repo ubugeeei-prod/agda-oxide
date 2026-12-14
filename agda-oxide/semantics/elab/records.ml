@@ -507,6 +507,9 @@ let record ~body:elaborate ~between e ctx token name params signature body =
                  { Core.tree = None; Core.constant = None; Core.builtin = None })
           in
           if e.root then e.session.definitions <- e.session.definitions + 1;
+          Session.note_declaration e
+            ~module_name:(Session.qualified e (Session.text e name))
+            spelling projection;
           (Core.global e.core projection).Core.declared_fixity <-
             Option.map Session.reflected_fixity
               (Session.Names.find_opt spelling record_fixities);

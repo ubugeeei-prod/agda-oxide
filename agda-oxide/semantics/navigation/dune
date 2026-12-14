@@ -1,0 +1,16 @@
+(library
+ (name navigation)
+ (public_name agx-semantics.navigation)
+ (modules navigation)
+ (libraries agx-text-source)
+ (ocamlopt_flags
+  (:standard -O3 -zero-alloc-check all -alert @unsafe_multidomain)))
+
+(test
+ (name navigation_test)
+ (modules navigation_test)
+ (libraries agx-semantics.navigation agx-text-source agx-test))
+
+(install
+ (section lib)
+ (files navigation.agda))

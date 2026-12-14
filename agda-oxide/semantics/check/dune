@@ -10,6 +10,8 @@
   agx-semantics.core
   agx-semantics.warnings
   agx-semantics.elab
+  agx-semantics.resolutions
+  agx-semantics.navigation
   agx-semantics.library)
  (ocamlopt_flags
   (:standard -O3 -zero-alloc-check all -alert @unsafe_multidomain)))

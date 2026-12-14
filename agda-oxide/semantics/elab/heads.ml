@@ -165,7 +165,9 @@ let remember_fixed_constructors e token uses =
         "cannot resolve overloaded constructors targeting the same datatype";
     Hashtbl.replace e.Session.fixed_constructors token uses)
 
-let rec head_of_entity ?last e ctx token = function
+let rec head_of_entity ?last e ctx token entity =
+  Session.note_entity e (Option.value last ~default:token) entity;
+  match entity with
   | Session.Erased_alias original as alias ->
       check_alias_use ?last e token alias;
       head_of_entity ?last e ctx token original
@@ -292,7 +294,9 @@ let scoped_head ?last e ctx scope token name =
 
 let head_of_name e ctx token name =
   let index = Context.lookup ctx name in
-  if index >= 0 then head_of_local e ctx token index
+  if index >= 0 then (
+    Session.note e token (Resolutions.Local (ctx, index));
+    head_of_local e ctx token index)
   else
     match scoped_head e ctx e.Session.scope token name with
     | Some head -> head
@@ -303,6 +307,7 @@ let head_of_atom e ctx (atom : Parse.expr) =
   | Parse.Ident when atom.first = atom.last ->
       Some (head_of_name e ctx atom.first (Session.text e atom.first))
   | Parse.Ident -> (
+      Session.note_components e atom;
       let head =
         match Session.qualifier e atom with
         | Some scope ->
@@ -2317,6 +2322,9 @@ let check_constructor ~apply ~check e ctx token ~use ids arguments expected =
     | _ -> false
   in
   let check_id id parameters =
+    (match use with
+    | Session.Written_use token -> Session.note e token (Resolutions.Global id)
+    | Session.Synonym_use _ -> ());
     Session.warn_constructor_use e use ids id;
     let fixed, arguments = written_parameters ~check e ctx token id arguments in
     let parameters =

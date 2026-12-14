@@ -15,12 +15,17 @@ let apply_module ?namespace ?(new_section = false) e ctx token contents filtered
 (* Agda's [NewModuleName] checks the module namespace before entering
    a section or applying a module, even if the new name is private. A
    path prefix introduced by a qualified import has no module identity. *)
-let fresh_module e token =
+let fresh_module ?(occurrence = false) e token =
   let name = Session.text e token in
-  match Scope.find_module e.Session.scope [ name ] with
+  (match Scope.find_module e.Session.scope [ name ] with
   | Some previous when previous.identity <> "" ->
       Session.fail e token ("duplicate definition of module " ^ name)
-  | _ -> ()
+  | _ -> ());
+  Option.iter
+    (fun m ->
+      Resolutions.module_declared m ~occurrence
+        ~qualified:(Session.qualified e name) token)
+    e.navigation
 
 let ignore_anonymous _ _ = ()
 
@@ -434,6 +439,16 @@ let rec declarations_hiding ?(keyword = false) ?(postulate_mode = `Ordinary)
             (fun (token, clause) -> (token, clause, Patterns.lhs e !ctx clause))
             (face_systems e clauses)
         in
+        if Session.navigating e then
+          List.iter
+            (fun (_, _, lhs) ->
+              match Patterns.lhs_root lhs with
+              | Some (name, head) ->
+                  Option.iter
+                    (fun id -> Session.note e head (Resolutions.Global id))
+                    (Definitions.function_of e name)
+              | None -> ())
+            clauses;
         (match (before_final_clauses, rest, e.pending) with
         | Some use, [], [ (id, _) ]
           when clauses <> []
@@ -807,7 +822,7 @@ and declare_one ?(postulate_mode = `Ordinary) ?before_final_clauses e ctx
       (match name with
       | Some name when name.first <> name.last ->
           Session.fail e name.first "local modules cannot have qualified names"
-      | Some name -> fresh_module e name.first
+      | Some name -> fresh_module ~occurrence:true e name.first
       | None -> ());
       (* Agda's mkInstance stops at module boundaries. Only an explicit
          instance block inside the module marks its own signatures. *)
@@ -819,7 +834,7 @@ and declare_one ?(postulate_mode = `Ordinary) ?before_final_clauses e ctx
             ~finally:(fun () -> e.instance_block <- block)
             (fun () -> module_ e ctx token name params body))
   | Parse.Module_alias { opened; name; params; target; directive; _ } -> (
-      fresh_module e name;
+      fresh_module ~occurrence:true e name;
       (* A plain alias is filtered by its directive. An opened alias names
          the full application and uses the directive on the opening. *)
       let target, arguments =
@@ -916,6 +931,10 @@ and declare_one ?(postulate_mode = `Ordinary) ?before_final_clauses e ctx
       let loaded =
         e.hooks.load e token ~warning_token:import_start module_name
       in
+      Session.note e name.first ~last:name.last (Resolutions.Module module_name);
+      Option.iter
+        (fun alias -> Session.note e alias (Resolutions.Module module_name))
+        alias;
       if arguments = [] then (
         let path =
           match alias with

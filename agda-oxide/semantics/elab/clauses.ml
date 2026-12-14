@@ -190,6 +190,7 @@ let rec normalize e (p : Session.problem) bounds =
                        ( Session.P_con (ids, arguments, token)
                        | Session.P_forced (ids, arguments, token) ) ) ->
                        if List.exists (Int.equal constructor) ids then (
+                         Session.note e token (Resolutions.Global constructor);
                          Session.warn_overloaded_constructor e token ids
                            constructor;
                          (* A copy of the constructor fixes parameters. *)

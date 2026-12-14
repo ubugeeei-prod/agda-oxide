@@ -17,6 +17,7 @@ reads or writes shared mutable state cannot satisfy.
 | --- | --- |
 | `context` | Slots, their names and values, refinement, hiding, closing |
 | `interface` | What a checked module gives its importers, and whether its check saw anything else |
+| `resolutions` | What written names resolve to, recorded for editor navigation |
 | `session` | Elaboration state, scope entities, diagnostics, declaring names |
 | `operators` | Mixfix resolution of raw applications, literals, sort subscripts |
 | `indices` | Index unification for one constructor of a split |

@@ -1471,6 +1471,9 @@ let bind_builtin e token builtin name =
     once builtin
       ~own:(Interface.bound e.session.view builtin <> None)
       ~session:(Session.builtin e builtin <> None);
+    Option.iter
+      (fun m -> Resolutions.pragma_name m token name (Resolutions.Global id))
+      e.Session.navigation;
     Session.happened e (Interface.Bound (builtin, id))
   in
   let set_zero = Core.Sort (Core.Universe (Core.Def Core.level_zero)) in

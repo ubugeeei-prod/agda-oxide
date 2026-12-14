@@ -652,7 +652,31 @@ let select e (contents : Session.entity Scope.t) (directive : Parse.directive) =
       add result rename.from (Session.text e rename.to_) rename.fixity)
     base renamed
 
+(* The names a directive lists stand for what the module binds them to. *)
+let note_directive e contents (directive : Parse.directive) =
+  let item (item : Parse.item) token =
+    let spelling = Session.text e item.name in
+    if item.module_ then
+      match Scope.find_module contents [ spelling ] with
+      | Some nested when nested.Scope.identity <> "" ->
+          Session.note e token (Resolutions.Module nested.identity)
+      | Some _ | None -> ()
+    else
+      match Scope.find contents spelling with
+      | Some entry -> Session.note_entity e token entry.Scope.entity
+      | None -> ()
+  in
+  List.iter
+    (fun (listed : Parse.item) -> item listed listed.name)
+    (Option.value directive.using ~default:[] @ directive.hiding);
+  List.iter
+    (fun (rename : Parse.rename) ->
+      item rename.from rename.from.name;
+      item rename.from rename.to_)
+    directive.renaming
+
 let apply_directive e _token contents (directive : Parse.directive) =
+  if Session.navigating e then note_directive e contents directive;
   match (directive.using, directive.hiding, directive.renaming) with
   | None, [], [] -> contents
   | _ -> select e contents directive

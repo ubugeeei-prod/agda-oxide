@@ -62,6 +62,7 @@ and visit ~binder ~charge ~irrelevant_error e ctx pattern term type_
           | Some ({ Core.record = true; Core.eta = true; _ } as info)
             when List.mem info.Core.constructors.(0) ids ->
               let constructor = info.constructors.(0) in
+              Session.note e token (Resolutions.Global constructor);
               Session.warn_overloaded_constructor e token ids constructor;
               let binders = Patterns.field_binders e constructor in
               let placed = Patterns.align e token binders arguments in

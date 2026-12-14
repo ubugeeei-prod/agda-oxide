@@ -12,6 +12,7 @@ let pattern_head e (expr : Parse.expr) =
 (* The constructors a pattern names, remembering any copies. *)
 let constructor_pattern e token uses =
   Heads.remember_fixed_constructors e token uses;
+  Session.note_entity e token (Session.Constructors uses);
   Session.constructor_ids uses
 
 let matches_argument (binder : Core.binder) visibility argument =
@@ -47,7 +48,11 @@ let rec pattern_of e ctx (expr : Parse.expr) =
         Session.pattern_entity e expr.first (Session.find_entity e expr)
       with
       | Some (Session.Constructors uses) ->
-          Session.P_con (constructor_pattern e expr.first uses, [], expr.first)
+          let ids = constructor_pattern e expr.first uses in
+          if expr.first <> expr.last then (
+            Session.note_components e expr;
+            Session.note_entity e expr.last (Session.Constructors uses));
+          Session.P_con (ids, [], expr.first)
       | Some (Session.Synonym synonym) ->
           Synonyms.pattern e expr.first synonym []
       | _ ->
@@ -245,8 +250,9 @@ and operator_pattern e ctx name origin arguments trailing =
         Scope.find scope name)
   with
   | Some { entity = Session.Constructors uses; _ } ->
-      Session.P_con
-        (constructor_pattern e origin.first uses, operands (), origin.first)
+      let ids = constructor_pattern e origin.first uses in
+      Session.note_parts e origin.first name;
+      Session.P_con (ids, operands (), origin.first)
   | Some { entity = Session.Synonym synonym; _ } ->
       Synonyms.pattern e origin.first synonym (operands ())
   | _ ->

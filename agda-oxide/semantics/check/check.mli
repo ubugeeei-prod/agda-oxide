@@ -67,14 +67,18 @@ val run :
   ?safe:bool ->
   ?rewriting:bool ->
   ?solve:(Elab.goal -> Parse.expr -> Core.term option) ->
+  ?navigate:(Navigation.t -> unit) ->
   ?path:string ->
   ?load:loader ->
   Source.t ->
   (t, diagnostic) result
 (** Scan, parse, and check one source, owned by [library] (none by default).
-    Imports resolve through [load] first and then through the embedded builtin
-    library; without a loader no file is read. Budgets default to 16 MiB of
-    source and 100M kernel steps. Checker exhaustion produces [Resource];
+    [navigate] receives the navigation index once, before the result is
+    returned: every name resolved before checking stopped, or an empty index
+    when the source did not scan or parse. Recording it does not change the
+    result. Imports resolve through [load] first and then through the embedded
+    builtin library; without a loader no file is read. Budgets default to 16 MiB
+    of source and 100M kernel steps. Checker exhaustion produces [Resource];
     refused import reads produce [Import_error]. [safe] and [rewriting] apply
     before library flags on every module. They cannot both be enabled. *)
 
@@ -85,11 +89,13 @@ val from_syntax :
   ?safe:bool ->
   ?rewriting:bool ->
   ?solve:(Elab.goal -> Parse.expr -> Core.term option) ->
+  ?navigate:(Navigation.t -> unit) ->
   ?path:string ->
   ?load:loader ->
   Parse.t ->
   (t, diagnostic) result
-(** Check an existing source-owned syntax tree without lexing or parsing again. *)
+(** Check an existing source-owned syntax tree without lexing or parsing again.
+    [navigate] is as for [run]. *)
 
 type import_cache : value mod contended portable
 

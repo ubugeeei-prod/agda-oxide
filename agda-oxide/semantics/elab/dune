@@ -10,6 +10,18 @@
   (:standard -O3 -zero-alloc-check all -alert @unsafe_multidomain)))
 
 (library
+ (name resolutions)
+ (public_name agx-semantics.resolutions)
+ (modules resolutions)
+ (libraries
+  agx-syntax.lex
+  agx-semantics.core
+  agx-semantics.context
+  agx-semantics.navigation)
+ (ocamlopt_flags
+  (:standard -O3 -zero-alloc-check all -alert @unsafe_multidomain)))
+
+(library
  (name warnings)
  (public_name agx-semantics.warnings)
  (modules warnings)
@@ -57,7 +69,8 @@
   agx-semantics.interface
   agx-semantics.core
   agx-semantics.scope
-  agx-semantics.context)
+  agx-semantics.context
+  agx-semantics.resolutions)
  (ocamlopt_flags
   (:standard -O3 -zero-alloc-check all -alert @unsafe_multidomain)))
 
@@ -738,7 +751,10 @@
   agx-semantics.abstraction
   agx-semantics.auxiliary
   agx-semantics.declarations
-  agx-text-source)
+  agx-semantics.resolutions
+  agx-semantics.navigation
+  agx-text-source
+  agx-text-utf8)
  (ocamlopt_flags
   (:standard -O3 -zero-alloc-check all -alert @unsafe_multidomain)))
 
@@ -929,6 +945,15 @@
  (name rewriting_test)
  (modules rewriting_test)
  (libraries agx-source-cases agx-semantics.check agx-test))
+
+(test
+ (name resolutions_test)
+ (modules resolutions_test)
+ (libraries
+  agx-semantics.check
+  agx-semantics.navigation
+  agx-text-source
+  agx-test))
 
 (test
  (name imports_test)

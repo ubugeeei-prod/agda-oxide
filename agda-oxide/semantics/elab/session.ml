@@ -793,6 +793,8 @@ type state = {
   mutable sealing : sealing;
   mutable unfolding : unfolding;
   root : bool;
+  (* Where editor navigation records what names resolve to, when asked. *)
+  navigation : Resolutions.module_ option;
 }
 
 (* Elaboration stages that depend on later ones call through the state, so no
@@ -881,6 +883,79 @@ let fail e token message =
 
 let text e token = Lex.text e.tokens token
 let unsupported e token feature = fail e token ("unsupported: " ^ feature)
+
+(* Editor navigation. Each resolution of a written name is recorded with
+   what it stands for; recording never changes what checking does. *)
+let navigating e = Option.is_some e.navigation
+
+let note e ?last token target =
+  match e.navigation with
+  | None -> ()
+  | Some m ->
+      Resolutions.use m ~first:token
+        ~last:(Option.value last ~default:token)
+        target
+
+let rec navigation_target e = function
+  | Global { id; _ } -> Some (Resolutions.Global id)
+  | Constructors [ { constructor; _ } ] -> Some (Resolutions.Global constructor)
+  | Constructors uses ->
+      Some
+        (Resolutions.Constructors (List.map (fun use -> use.constructor) uses))
+  | Generalizable index -> Some (Resolutions.Generalizable index)
+  | Sort_name Set_name -> Some (Resolutions.Global e.session.set_id)
+  | Sort_name _ -> None
+  | Notation notation -> navigation_target e notation.target
+  | Ambiguous (entity :: _) | Erased_alias entity -> navigation_target e entity
+  | Ambiguous [] | Synonym _ -> None
+
+(* The name written at [token], the last component of a qualified one. *)
+let note_entity e token entity =
+  match e.navigation with
+  | None -> ()
+  | Some m -> (
+      match (entity, navigation_target e entity) with
+      | _, Some target -> Resolutions.use m ~first:token ~last:token target
+      | Sort_name _, None ->
+          Resolutions.use m ~first:token ~last:token
+            (Resolutions.Sort (text e token))
+      | _, None -> ())
+
+(* A definition put in scope without [declare], such as a record field:
+   its site is the token [fresh] saw for it. *)
+let note_declaration e ~module_name name id =
+  Option.iter
+    (fun m ->
+      Resolutions.declared m ~module_name name [ id ] (Resolutions.Global id))
+    e.navigation
+
+(* The modules that the components of a qualified name select. *)
+let note_components e (expr : Parse.expr) =
+  match e.navigation with
+  | None -> ()
+  | Some m ->
+      let rec follow scope token =
+        if token < expr.last then
+          match Scope.find_module scope [ text e token ] with
+          | Some nested ->
+              if nested.Scope.identity <> "" then
+                Resolutions.use m ~first:token ~last:token
+                  (Resolutions.Module nested.identity);
+              follow nested (token + 2)
+          | None -> ()
+      in
+      follow e.scope expr.first
+
+(* The other parts of a mixfix operator written with its first part at
+   [token]. *)
+let note_parts e token name =
+  match e.navigation with
+  | None -> ()
+  | Some m -> Resolutions.operator_parts m ~origin:token name
+
+let note_module e (name : Parse.expr) (contents : _ Scope.t) =
+  if contents.Scope.identity <> "" then
+    note e name.first ~last:name.last (Resolutions.Module contents.identity)
 
 let fail_warning e token warning message =
   fail e token ("[" ^ Warnings.name warning ^ "] " ^ message)
@@ -1142,7 +1217,10 @@ let opened_module e (name : Parse.expr) =
         ("ambiguous module name "
         ^ Parse.name_text e.tokens name
         ^ ": several modules go by this name")
-  | Some contents -> Scope.direct contents
+  | Some contents ->
+      let direct = Scope.direct contents in
+      Option.iter (note_module e name) direct;
+      direct
   | None -> None
 
 let find_entry e (expr : Parse.expr) =
@@ -1424,6 +1502,20 @@ let declare ?(hide = true) e name entity =
       if not e.private_ then e.exports <- Scope.add e.exports name entry);
   if hide then e.defined <- name :: e.defined;
   e.declared <- Spellings.add name e.declared;
+  (match e.navigation with
+  | None -> ()
+  | Some m -> (
+      let module_name = e.qualifier in
+      match (entity, navigation_target e entity) with
+      | Generalizable index, _ ->
+          Resolutions.generalizable m ~module_name name index
+      | Global { id; _ }, Some target ->
+          Resolutions.declared m ~module_name name [ id ] target
+      | Constructors uses, Some target ->
+          Resolutions.declared m ~module_name name
+            (List.map (fun use -> use.constructor) uses)
+            target
+      | _ -> ()));
   if e.delayed_syntax <> [] then
     let ready, waiting =
       List.partition
@@ -1502,7 +1594,8 @@ let fresh e token name naming =
     | Some _ -> not e.shadowing
   in
   if (not shared) && (taken || Spellings.mem name e.declared) then
-    fail e token ("duplicate definition of " ^ name)
+    fail e token ("duplicate definition of " ^ name);
+  Option.iter (fun m -> Resolutions.fresh m name token) e.navigation
 
 let qualified e name =
   if e.qualifier = "" then name else e.qualifier ^ "." ^ name
@@ -1756,6 +1849,10 @@ let update_call_inference e =
      else Core.Marked ids)
 
 let happened e event =
+  (match (event, e.navigation) with
+  | Interface.Bound (builtin, id), Some m ->
+      Resolutions.bound_builtin m.Resolutions.recorder builtin id
+  | _ -> ());
   let view = e.session.view in
   let before = Interface.rewrite_rules view in
   let marks = Interface.inference_marks view in
