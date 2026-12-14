@@ -1,0 +1,3 @@
+file	before_exit	before_details	after_exit	after_details
+synthetic-homotopy-theory/descent-circle-function-types.lagda.md	1	synthetic-homotopy-theory/descent-circle-function-types.lagda.md:93:7: typing: termination checking failed for eq-descent-data-circle-function-type: a recursive call does not decrease any argument	0	checked synthetic-homotopy-theory/descent-circle-function-types.lagda.md (14 definitions)
+synthetic-homotopy-theory/descent-circle-equivalence-types.lagda.md	1	synthetic-homotopy-theory/descent-circle-function-types.lagda.md:93:7: typing: termination checking failed for eq-descent-data-circle-function-type: a recursive call does not decrease any argument	0	checked synthetic-homotopy-theory/descent-circle-equivalence-types.lagda.md (14 definitions)

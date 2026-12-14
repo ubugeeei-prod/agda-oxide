@@ -1,0 +1,2 @@
+.x/fixtures/git/agda_unimath/src/synthetic-homotopy-theory/descent-circle-equivalence-types.lagda.md
+.x/fixtures/git/agda_unimath/src/synthetic-homotopy-theory/descent-circle-function-types.lagda.md

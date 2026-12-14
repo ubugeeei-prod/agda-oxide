@@ -1,0 +1,11 @@
+case	agda_exit	before_exit	after_exit	details
+applied	0	1	0	checked source.agda (11 definitions)
+partial	0	1	0	checked source.agda (11 definitions)
+disabled	42	1	1	source.agda:18:10: typing: termination checking failed for test: a recursive call does not decrease any argument
+noinline	42	1	1	source.agda:19:10: typing: termination checking failed for test: a recursive call does not decrease any argument
+monomorphic	42	1	1	source.agda:18:10: typing: termination checking failed for test: a recursive call does not decrease any argument
+cycle	42	1	1	source.agda:18:10: typing: termination checking failed for test: a recursive call does not decrease any argument
+projection_like_disabled	0	1	0	checked source.agda (11 definitions)
+direct_alias	0	1	0	checked source.agda (11 definitions)
+direct_nested	0	1	0	checked source.agda (11 definitions)
+direct_projection	0	0	0	checked source.agda (11 definitions)

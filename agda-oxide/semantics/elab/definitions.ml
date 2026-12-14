@@ -267,12 +267,70 @@ let remember_captures e id (ctx : Session.ctx) =
         e.termination_captures <-
           (id, Iarray.of_list values) :: e.termination_captures)
 
+(* Agda counts variables after reducing projections and unfolding earlier
+   inline definitions. Our clauses still apply fields to inferred record
+   parameters, which can mention the whole telescope. Recognize only a
+   chain of projections selecting the final binder or waiting for that one
+   argument. All other binders are then unused. Keep the original clause
+   for checking any calls in discarded arguments during inlining. *)
+let forwards_projection e owner tree =
+  let core = e.Session.core in
+  let remaining = ref 64 in
+  let step () =
+    if !remaining = 0 then false
+    else (
+      decr remaining;
+      Core.tick core;
+      true)
+  in
+  let rec selector owner count tree =
+    if not (step ()) then None
+    else
+      match tree with
+      | Core.Bind rest -> selector owner (count + 1) rest
+      | Core.Body body when count > 0 -> (
+          match receiver owner body with
+          | Some `Applied when count > 1 -> Some count
+          | Some `Missing -> Some (count + 1)
+          | _ -> None)
+      | _ -> None
+  and receiver owner term =
+    let rec call given fn =
+      if not (step ()) then None
+      else
+        match fn with
+        | Core.App (fn, _) -> call (given + 1) fn
+        | Core.Def id when id >= 0 && id < owner -> (
+            let arity =
+              match Session.projection_site e id with
+              | Some (origin, position) when origin = id -> Some (position + 1)
+              | _ when Session.Ids.mem e.session.inline id -> (
+                  match (Core.global core id).definition with
+                  | Core.Function { tree = Some tree; _ } -> selector id 0 tree
+                  | _ -> None)
+              | _ -> None
+            in
+            match (arity, term) with
+            | Some needed, _ when needed = given + 1 -> Some `Missing
+            | Some needed, Core.App (_, arg) when needed = given -> (
+                match arg with
+                | Core.Var 0 -> Some `Applied
+                | _ when receiver owner arg = Some `Applied -> Some `Applied
+                | _ -> None)
+            | _ -> None)
+        | _ -> None
+    in
+    call 0 term
+  in
+  Option.is_some (selector owner 0 tree)
+
 let install_function e id parameters tree =
   let tree = wrap parameters tree in
   Session.install e id tree;
   if
     Options.auto_inline e.Session.options
-    && (not e.shadowing) && auto_inline e.core id tree
+    && (not e.shadowing)
+    && (auto_inline e.core id tree || forwards_projection e id tree)
   then Session.Ids.replace e.session.inline id ()
 
 let compile_with_mode ?postpone e mode problem =

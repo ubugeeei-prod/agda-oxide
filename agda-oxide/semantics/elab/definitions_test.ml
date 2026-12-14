@@ -175,6 +175,39 @@ T = Σ ℕ (λ n → |} ^ family
             (List.map
                (fun line -> "  " ^ line)
                (String.split_on_char '\n' (monomorphic ^ down)))));
+  it "should follow auto-inlined field selectors through earlier copatterns"
+    (fun () ->
+      let options = "{-# OPTIONS --safe --without-K --auto-inline #-}\n" in
+      let source ?(pragma = "") ?(first = "zero") selector =
+        {|module Selectors where
+open import Agda.Builtin.Nat using (Nat; zero)
+open import Agda.Builtin.Sigma using (Σ; fst; snd)
+W : Set → Set
+W A = Σ A (λ _ → Nat)
+F : Set → Set
+F A = W (W A)
+get : {A : Set} → W A → A
+get x = fst x
+step : {A : Set} → F A → W A
+step x = fst x
+both : {A : Set} → F A → A
+both x = get (step x)
+|}
+        ^ pragma ^ selector ^ "\ntest : F Nat\nfst (fst test) = " ^ first
+        ^ "\nsnd (fst test) = zero\nsnd test = use test\n"
+      in
+      let poly = "use : {A : Set} → F A → A\n" in
+      let applied = poly ^ "use x = both x" in
+      let fail ?(options = options) text =
+        rejects ~bare:true ~options text "termination checking failed for test"
+      in
+      accepts ~bare:true ~options (source applied);
+      accepts ~bare:true ~options (source (poly ^ "use = both"));
+      fail ~options:"{-# OPTIONS --safe --without-K --no-auto-inline #-}\n"
+        (source applied);
+      fail (source ~pragma:"{-# NOINLINE both #-}\n" applied);
+      fail (source "use : F Nat → Nat\nuse x = both x");
+      fail (source ~first:"use test" applied));
   it "should still inspect discarded arguments and recursive bodies" (fun () ->
       let options = "{-# OPTIONS --auto-inline #-}\n" in
       rejects ~options
