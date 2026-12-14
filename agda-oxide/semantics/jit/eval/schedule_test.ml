@@ -11,6 +11,7 @@ let plan ?(residual = 0) ?(rule = Rules.Neutral) slot =
   in
   let definition =
     match rule with
+    | Rules.Apply -> fail "slot call has no global head"
     | Rules.Neutral -> Term.Axiom
     | Rules.Transport -> Term.Primitive (Term.Kan (Term.Transport, names))
   in
@@ -71,7 +72,10 @@ let () =
       let calls = ref 0 in
       let schedule_cost rule _ =
         incr calls;
-        match rule with Rules.Transport -> 4 | Rules.Neutral -> 7
+        match rule with
+        | Rules.Transport -> 4
+        | Rules.Neutral -> 7
+        | Rules.Apply -> fail "unexpected slot call"
       in
       let indices, source =
         Option.get

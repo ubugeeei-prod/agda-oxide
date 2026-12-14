@@ -36,6 +36,8 @@ let () =
         ];
       assert_eq ~expected:Rules.Out_of_range
         (register t ~head:0 ~arguments:3 Rules.Transport);
+      assert_eq ~expected:Rules.Out_of_range
+        (register t ~head:0 ~arguments:3 Rules.Apply);
       assert_eq ~expected:None (find t ~head:0 ~arguments:3));
   it "should address every head without an eviction chain" (fun () ->
       let t = create () in

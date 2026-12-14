@@ -36,10 +36,20 @@ let () =
             assert_eq ~expected
               (outcome (fun s -> Eval_jit.Batch.run plan shared s env))
           in
+          let inputs = [ env; List.rev env ] in
+          let inputs =
+            match Eval_jit.rule plan with
+            | Eval_jit.Rules.Apply ->
+                let id = Term.Lam (Term.explicit "x", Term.Var 0) in
+                let fn = { Term.unforced = Eval.eval st [] id } in
+                [ fn; fn ] :: [ List.hd env; fn ] :: inputs
+            | _ -> inputs
+          in
           List.iter
             (fun input ->
-              List.iter (check input) [ (100, 0); (0, 0); (100, st.max_depth) ])
-            [ env; List.rev env ];
+              List.iter (check input)
+                [ (100, 0); (1, 0); (0, 0); (100, st.max_depth) ])
+            inputs;
           let before = (st.fuel, st.depth) in
           st.metas.(meta).solution <- None;
           (match Eval_jit.Batch.run plan shared st env with

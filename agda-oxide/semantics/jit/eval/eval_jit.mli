@@ -12,6 +12,7 @@ type t
     witnesses and operands. It never retains the index or a call result. *)
 
 val prepare :
+  ?slot_calls:bool ->
   Rules.t ->
   Term.t ->
   meta:int ->
@@ -20,7 +21,9 @@ val prepare :
   t option
 (** The input site must apply the meta to all variables of the environment in
     descending de Bruijn order. Only a closed solution with exactly this many
-    available binders and a supported application can match. *)
+    available binders and a supported application can match. With [slot_calls]
+    enabled also accept [f (g x)] and similar right-nested applications of up to
+    [Rules.max_arguments] functions, all read from live slots. *)
 
 val interpret : t -> Term.t -> Term.operand list -> Term.value or_null
 (** A miss leaves the state unchanged. A hit has the resource behavior of
@@ -44,7 +47,9 @@ val rule : t -> Rules.rule
 (** The admitted action, for choosing a measured cost profile. *)
 
 (** Read an environment slot or evaluate a residual operand. The array is in
-    argument order. Shared code executes these instructions right to left. *)
+    argument order. For [Rules.Apply] the outer function slot is the site
+    parameter and the remaining slots list the inner functions followed by the
+    operand. Shared code executes these instructions right to left. *)
 type input = private Variable of int | Evaluate of int
 
 module Batch : sig

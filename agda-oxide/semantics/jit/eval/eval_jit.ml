@@ -6,19 +6,30 @@ module Rigid_maximum = Rigid_maximum
 
 type input = Variable of int | Evaluate of int
 
+(* A slot call depends only on the observed solution. Global actions
+   additionally depend on the current definition of the head. *)
+type action =
+  | Neutral of Term.definition
+  | Transport of Term.definition
+  | Apply
+
 type t = {
   meta : int;
   solution : Term.value option;
   arity : int;
   head : int;
-  definition : Term.definition;
-  rule : Rules.rule;
+  action : action;
   inputs : input iarray;
   operands : Term.term iarray;
 }
 
 let operands p = p.operands
-let rule p = p.rule
+
+let rule p =
+  match p.action with
+  | Neutral _ -> Rules.Neutral
+  | Transport _ -> Rules.Transport
+  | Apply -> Rules.Apply
 
 let[@inline] native (st : Term.t) =
   match st.evaluation with
@@ -30,10 +41,14 @@ let[@zero_alloc] valid p (st : Term.t) ~arity =
   && st.call_inference = Term.Unique
   && Eval.can_reuse_opening st && p.meta < st.meta_count
   && st.metas.(p.meta).solution == p.solution
-  && p.head < st.global_count
   &&
-  let g = st.globals.(p.head) in
-  (not g.sealed) && g.definition == p.definition
+  match p.action with
+  | Apply -> true
+  | Neutral definition | Transport definition ->
+      p.head < st.global_count
+      &&
+      let g = st.globals.(p.head) in
+      (not g.sealed) && g.definition == definition
 
 (* The generic application collector is strict and visits operands from
    right to left. Decline cases with a separate evaluation order. *)
@@ -53,10 +68,13 @@ let compile rules (st : Term.t) meta solution arity leaf =
   if head >= st.global_count then raise Exit;
   let g = st.globals.(head) in
   if g.sealed then raise Exit;
-  (match (rule, g.definition) with
-  | Rules.Neutral, (Term.Axiom | Term.Datatype _) -> ()
-  | Rules.Transport, Term.Primitive (Term.Kan (Term.Transport, _)) -> ()
-  | _ -> raise Exit);
+  let action =
+    match (rule, g.definition) with
+    | Rules.Neutral, (Term.Axiom | Term.Datatype _) -> Neutral g.definition
+    | Rules.Transport, Term.Primitive (Term.Kan (Term.Transport, _)) ->
+        Transport g.definition
+    | _ -> raise Exit
+  in
   (match args with
   | [ (Term.App _ as a); b ] when a == b -> raise Exit
   | [ _; _; Term.App _ ] -> raise Exit
@@ -76,13 +94,33 @@ let compile rules (st : Term.t) meta solution arity leaf =
     solution;
     arity;
     head;
-    definition = g.definition;
-    rule;
+    action;
     inputs;
     operands = Iarray.of_list (List.rev !residual);
   }
 
-let prepare rules (st : Term.t) ~meta ~observed ~arity =
+(* For f (g x), the shared code reads x, calls g, then calls f. Only
+   variables may occur in this grammar, so no closure can capture the
+   freshly bound slice. The outer function's slot is a site parameter. *)
+let compile_slots meta solution arity head operand =
+  let slot k = if k < 0 || k >= arity then raise Exit else k in
+  let rec inputs n = function
+    | Term.Var k -> [ Variable (slot k) ]
+    | Term.App (Term.Var k, x) when n < Rules.max_arguments ->
+        Variable (slot k) :: inputs (n + 1) x
+    | _ -> raise Exit
+  in
+  {
+    meta;
+    solution;
+    arity;
+    head = slot head;
+    action = Apply;
+    inputs = Iarray.of_list (inputs 1 operand);
+    operands = [::];
+  }
+
+let prepare ?(slot_calls = false) rules (st : Term.t) ~meta ~observed ~arity =
   if
     (not (native st))
     || meta < 0 || meta >= st.meta_count || arity < 2 || arity > 32
@@ -94,7 +132,11 @@ let prepare rules (st : Term.t) ~meta ~observed ~arity =
         match Eval.applied_leaf body (arity - 1) with
         | Null -> None
         | This leaf -> (
-            try Some (compile rules st meta observed arity leaf)
+            try
+              match leaf with
+              | Term.App (Term.Var k, x) when slot_calls ->
+                  Some (compile_slots meta observed arity k x)
+              | _ -> Some (compile rules st meta observed arity leaf)
             with Exit -> None))
     | _ -> None
 
@@ -120,11 +162,23 @@ let interpret p st env =
         in
         collect (i - 1) (arg :: rest)
     in
-    let args = collect (Iarray.length p.inputs - 1) [] in
+    let last = Iarray.length p.inputs - 1 in
     let result =
-      match p.rule with
-      | Rules.Neutral -> Term.VDef (p.head, Term.spine_of args)
-      | Rules.Transport -> Eval.apply_definition st p.head p.definition args
+      match p.action with
+      | Neutral _ -> Term.VDef (p.head, Term.spine_of (collect last []))
+      | Transport definition ->
+          Eval.apply_definition st p.head definition (collect last [])
+      | Apply ->
+          let read i =
+            match Iarray.get p.inputs i with
+            | Variable k -> Eval.read_cell env k
+            | Evaluate _ -> assert false
+          in
+          let rec call i x =
+            if i < 0 then Eval.apply st (Eval.read_cell env p.head) x
+            else call (i - 1) (Eval.apply st (read i) x)
+          in
+          call (last - 1) (read last)
     in
     st.depth <- st.depth - 1;
     This result)
@@ -141,24 +195,28 @@ let emit_function source p ~shared =
   for i = n - 1 downto 0 do
     out "let a%d=" i;
     (match Iarray.get p.inputs i with
+    | Variable k when p.action = Apply && i < n - 1 ->
+        out "Eval.apply st (Eval.read_cell env %d) a%d" k (i + 1)
     | Variable k -> out "Eval.read_cell env %d" k
     | Evaluate k -> out "Eval.eval st bound (Iarray.get _operands %d)" k);
     out " in\n"
   done;
-  let names = List.init n (Printf.sprintf "a%d") in
+  let names () = List.init n (Printf.sprintf "a%d") in
   let head = if shared then "head" else string_of_int p.head in
-  (match p.rule with
-  | Rules.Neutral ->
+  (match p.action with
+  | Neutral _ ->
       let spine =
         let app name = "Term.EApp {Term.unforced=" ^ name ^ "}" in
-        String.concat ";" (List.rev_map app names)
+        String.concat ";" (List.rev_map app (names ()))
       in
       out "let answer=Term.VDef (%s,[%s]) in\n" head spine
-  | Rules.Transport ->
+  | Apply -> out "let answer=Eval.apply st (Eval.read_cell env %s) a0 in\n" head
+  | Transport _ ->
       out
         "let answer=Eval.apply_definition st %s \
          st.Term.globals.(%s).definition [%s] in\n"
-        head head (String.concat ";" names));
+        head head
+        (String.concat ";" (names ())));
   out "st.Term.depth <- st.Term.depth - 1; answer)"
 
 let emit p =
@@ -179,22 +237,21 @@ module Batch = struct
   (* Sort bounded instructions once. Compare no syntax or evaluator values.
      Each site then gets a direct code slot in the original order. *)
   let compare_shape p q =
-    match (p.rule, q.rule) with
-    | Rules.Neutral, Rules.Transport -> -1
-    | Rules.Transport, Rules.Neutral -> 1
-    | Rules.Neutral, Rules.Neutral | Rules.Transport, Rules.Transport ->
-        let n = Iarray.length p.inputs in
-        let by_length = Int.compare n (Iarray.length q.inputs) in
-        let rec loop i =
-          if i = n then 0
-          else
-            match (Iarray.get p.inputs i, Iarray.get q.inputs i) with
-            | Variable a, Variable b | Evaluate a, Evaluate b ->
-                if a = b then loop (i + 1) else Int.compare a b
-            | Variable _, Evaluate _ -> -1
-            | Evaluate _, Variable _ -> 1
-        in
-        if by_length <> 0 then by_length else loop 0
+    let by_action = compare (rule p) (rule q) in
+    if by_action <> 0 then by_action
+    else
+      let n = Iarray.length p.inputs in
+      let by_length = Int.compare n (Iarray.length q.inputs) in
+      let rec loop i =
+        if i = n then 0
+        else
+          match (Iarray.get p.inputs i, Iarray.get q.inputs i) with
+          | Variable a, Variable b | Evaluate a, Evaluate b ->
+              if a = b then loop (i + 1) else Int.compare a b
+          | Variable _, Evaluate _ -> -1
+          | Evaluate _, Variable _ -> 1
+      in
+      if by_length <> 0 then by_length else loop 0
 
   let render plan order ids =
     let source = Buffer.create 512 in
@@ -252,7 +309,7 @@ module Batch = struct
       Array.stable_sort compare order;
       let price i =
         let p = plan i in
-        schedule_cost p.rule p.inputs
+        schedule_cost (rule p) p.inputs
       in
       match
         Schedule.select ~limit ~fixed ~order ~gains

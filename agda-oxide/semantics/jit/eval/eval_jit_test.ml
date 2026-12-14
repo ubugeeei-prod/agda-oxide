@@ -42,6 +42,69 @@ let () =
           | _ -> fail "unexpected neutral spine")
         [ env; List.rev env ];
       assert_eq ~expected:0 st.depth);
+  it "should bound slot calls and reject any non-variable input" (fun () ->
+      let plan ?(enabled = true) body =
+        let st, _, meta, observed = fixture (fun _ -> body) in
+        Eval_jit.prepare ~slot_calls:enabled (Rules.create ()) st ~meta ~arity:2
+          ~observed
+      in
+      let rec chain n x =
+        if n = 0 then x else Term.App (Term.Var 1, chain (n - 1) x)
+      in
+      let call n = chain n (Term.Var 0) in
+      assert_eq ~expected:None (plan ~enabled:false (call 1));
+      assert_eq ~expected:None (plan (call 0));
+      assert_eq ~expected:None (plan (call (Rules.max_arguments + 1)));
+      assert_eq ~expected:None (plan (chain 2 (Term.Lam (binder, Term.Var 0))));
+      assert_eq ~expected:None (plan (chain 2 (Term.Var 2)));
+      assert_eq ~expected:None (plan (Term.App (Term.Var (-1), Term.Var 1)));
+      assert_eq ~expected:None (plan (Term.App (Term.Var 2, Term.Var 0)));
+      let p = Option.get (plan (call Rules.max_arguments)) in
+      assert_eq ~expected:Rules.Apply (Eval_jit.rule p);
+      assert_eq ~expected:0 (Iarray.length (Eval_jit.operands p)));
+  it "should guard the solution and read live functions without a global"
+    (fun () ->
+      let st, _, m, o = fixture (fun _ -> Term.App (Term.Var 1, Term.Var 0)) in
+      let p = prepare ~slot_calls:true st m o in
+      let bare = { st with global_count = 0 } in
+      assert_eq
+        ~expected:
+          (Eval.apply bare (Eval.read_cell env 1) (Eval.read_cell env 0))
+        (run p bare env);
+      miss p st (List.tl env);
+      miss p { st with call_inference = Term.Lossy } env;
+      st.scope.opening_at <- -1;
+      miss p st env;
+      st.scope.opening_at <- st.solved;
+      st.metas.(m).solution <- None;
+      miss p st env);
+  it "should price one slot schedule for different outer functions" (fun () ->
+      let make k =
+        let st, _, m, o =
+          fixture (fun _ -> Term.App (Term.Var k, Term.Var 0))
+        in
+        prepare ~slot_calls:true st m o
+      in
+      let offer =
+        Eval_jit.Admission.estimate ~hits:2 ~misses:0 ~windows:1
+          ~saving_per_hit:3 ~extra_per_miss:0 ~setup:0
+      in
+      let prices = ref 0 in
+      let schedule_cost rule inputs =
+        assert_eq ~expected:Rules.Apply rule;
+        (match Iarray.get inputs 0 with
+        | Eval_jit.Variable 0 -> ()
+        | _ -> fail "wrong slot");
+        incr prices;
+        10
+      in
+      let chosen, _ =
+        Option.get
+          (Eval_jit.Batch.emit_selected ~schedule_cost ~fixed:1 ~limit:2
+             [: (make 0, offer); (make 1, offer) :])
+      in
+      assert_eq ~expected:[: 0; 1 :] chosen;
+      assert_eq ~expected:1 !prices);
   it "should reject changed evidence before evaluation" (fun () ->
       let st, h, m, observed = fixture path in
       let p = prepare st m observed in

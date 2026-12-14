@@ -1,6 +1,6 @@
 (* The compiler owns one index while building a batch. A directory entry
    covers 64 global IDs. Only registration allocates the second level. *)
-type rule = Neutral | Transport
+type rule = Neutral | Transport | Apply
 type registration = Added | Duplicate | Out_of_range
 type t = bytes array
 
@@ -17,11 +17,14 @@ let[@inline] position head arguments =
   let row = head land (page_size - 1) in
   (row * max_arguments) + arguments - 1
 
-let encode = function Neutral -> '\001' | Transport -> '\002'
-
 let register t ~head ~arguments rule =
-  if (not (available head arguments)) || (rule = Transport && arguments <> 4)
-  then Out_of_range
+  let code =
+    match rule with
+    | Neutral -> '\001'
+    | Transport when arguments = 4 -> '\002'
+    | Transport | Apply -> '\000'
+  in
+  if code = '\000' || not (available head arguments) then Out_of_range
   else
     let page = head lsr page_bits in
     if Bytes.length t.(page) = 0 then
@@ -29,7 +32,7 @@ let register t ~head ~arguments rule =
     let row = t.(page) and key = position head arguments in
     if Bytes.get row key <> '\000' then Duplicate
     else (
-      Bytes.set row key (encode rule);
+      Bytes.set row key code;
       Added)
 
 let[@zero_alloc] find t ~head ~arguments =

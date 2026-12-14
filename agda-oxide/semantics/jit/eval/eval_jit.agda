@@ -87,3 +87,39 @@ module Application (Value Syntax State Failure : Set) where
              finish (collect (resolve table code) (ok [] s))
     shared table code s rewrite commute table code []
                               | order (resolve table code) [] (ok [] s) = refl
+
+  -- In a slot-only chain the fresh environment copies the values read
+  -- from the caller. No body can capture the copied cells. Application
+  -- receives the same state and may fail before the next function runs.
+  module Slots (lookup copied : Nat → Value)
+               (same : ∀ i → lookup i ≡ copied i)
+               (apply : Value → Value → State → Result Value) where
+    invoke : Value → Result Value → Result Value
+    invoke f (stop why s) = stop why s
+    invoke f (ok x s) = apply f x s
+
+    ordinary : List Nat → Nat → State → Result Value
+    ordinary [] x s = ok (copied x) s
+    ordinary (f ∷ fs) x s = invoke (copied f) (ordinary fs x s)
+
+    -- Function slots in the source are outermost first. Execute the
+    -- generated bindings in the other direction, then the site's head.
+    reverse : List Nat → List Nat → List Nat
+    reverse [] tail = tail
+    reverse (f ∷ fs) tail = reverse fs (f ∷ tail)
+
+    run : List Nat → Result Value → Result Value
+    run [] r = r
+    run (f ∷ fs) r = run fs (invoke (lookup f) r)
+
+    order : ∀ fs tail x s →
+            run (reverse fs tail) (ok (lookup x) s) ≡
+            run tail (ordinary fs x s)
+    order [] tail x s rewrite same x = refl
+    order (f ∷ fs) tail x s
+      rewrite order fs (f ∷ tail) x s | same f = refl
+
+    site : ∀ f fs x s →
+           run (reverse fs (f ∷ [])) (ok (lookup x) s) ≡
+           ordinary (f ∷ fs) x s
+    site f fs x s = order (f ∷ fs) [] x s

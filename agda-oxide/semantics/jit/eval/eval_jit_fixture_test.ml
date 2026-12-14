@@ -28,9 +28,11 @@ let env =
 let path h =
   apply h [ Term.Var 1; Term.Lam (binder, Term.Var 2); Term.Var 0; Term.Var 1 ]
 
-let prepare st meta observed =
+let prepare ?(slot_calls = false) st meta observed =
   match
-    Eval_jit.prepare (Eval_jit.Rules.cubical st) st ~meta ~arity:2 ~observed
+    Eval_jit.prepare ~slot_calls
+      (Eval_jit.Rules.cubical st)
+      st ~meta ~arity:2 ~observed
   with
   | None -> failwith "missing specializable solution"
   | Some p -> p
@@ -47,6 +49,13 @@ let cases =
     ("neutral expression", Term.Axiom, path);
     ("transport variables", transport, plain);
     ("transport expression", transport, path);
+    ("direct slot calls", Term.Axiom, fun _ -> Term.App (Term.Var 1, Term.Var 0));
+    ( "aliased slot calls",
+      Term.Axiom,
+      fun _ -> Term.App (Term.Var 0, Term.Var 0) );
+    ( "nested slot calls",
+      Term.Axiom,
+      fun _ -> Term.App (Term.Var 0, Term.App (Term.Var 1, Term.Var 0)) );
   :]
 
 let make (_, definition, body) =
@@ -55,4 +64,4 @@ let make (_, definition, body) =
   | Term.Primitive _ ->
       st.faces <- { st.faces with path = -1; transport = head }
   | _ -> ());
-  (st, meta, prepare st meta observed)
+  (st, meta, prepare ~slot_calls:true st meta observed)
