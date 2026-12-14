@@ -696,8 +696,8 @@ let explicit_operand a =
 
 (* Only direct references to a closed signature. Leave notation,
    aliases, macros and local shadowing to ordinary elaboration. *)
-let global_application e ctx expr =
-  match Operators.tree_of e ctx expr with
+let global_application_tree e ctx (tree : Parse.expr Mixfix.tree) =
+  match tree with
   | Mixfix.Apply
       ( Mixfix.Leaf ({ form = Parse.Ident; first; last } as atom),
         (([ _; _ ] | [ _; _; _ ]) as args) )
@@ -712,16 +712,48 @@ let global_application e ctx expr =
       | _ -> None)
   | _ -> None
 
-(* [(c x) i] may apply an overloaded path constructor. Keep the
-   application together so its expected datatype can select the
-   constructor before checking the interval. Only regroup a resolved
-   prefix application, preserving the grouping of every operand. *)
-let grouped_constructor e ctx (tree : Parse.expr Mixfix.tree) expected =
-  let rec prefix (expr : Parse.expr) =
+let global_application e ctx expr =
+  global_application_tree e ctx (Operators.tree_of e ctx expr)
+
+(* A parenthesized partial map can need its last argument to infer
+   the two function domains. Only regroup a closed prefix application
+   whose source and target use the same binary datatype. *)
+let binary_map e data id =
+  let rec head = function
+    | Core.App (fn, _) ->
+        Core.tick e.Session.core;
+        head fn
+    | Core.Def owner -> owner = data
+    | _ -> false
+  in
+  let rec signature = function
+    | Core.Pi ({ visibility = Core.Implicit; _ }, _, body) ->
+        Core.tick e.core;
+        signature body
+    | Core.Pi
+        ( { visibility = Core.Explicit; _ },
+          Core.Pi _,
+          Core.Pi
+            ( { visibility = Core.Explicit; _ },
+              Core.Pi _,
+              Core.Pi
+                ( { visibility = Core.Explicit; _ },
+                  Core.App (Core.App (input, _), _),
+                  Core.App (Core.App (output, _), _) ) ) ) ->
+        head input && head output
+    | _ -> false
+  in
+  signature (Core.global e.core id).Core.type_
+
+(* A parenthesized map needs its source argument and an overloaded
+   path constructor needs the expected datatype. Keep a resolved
+   prefix together with its last argument, preserving each operand. *)
+let grouped_application e ctx (tree : Parse.expr Mixfix.tree) expected =
+  let rec constructor (expr : Parse.expr) =
     match expr.form with
     | Parse.Paren inner ->
         Core.tick e.Session.core;
-        prefix inner
+        constructor inner
     | Parse.Raw_app (({ form = Parse.Ident; first; last } as head) :: _)
       when first = last && Context.lookup ctx (Session.text e first) < 0 -> (
         match Session.find_entity e head with
@@ -733,18 +765,28 @@ let grouped_constructor e ctx (tree : Parse.expr Mixfix.tree) expected =
         | _ -> None)
     | _ -> None
   in
-  match tree with
-  | Mixfix.Apply
-      ( Mixfix.Leaf { Parse.form = Parse.Paren inner; _ },
-        ([ Mixfix.Leaf { form = Parse.Ident | Parse.Paren _; _ } ] as args) )
-    when Options.cubical e.options <> `None
-         &&
-         match expected with
-         | Core.VDef (id, _) -> Option.is_some (Session.datatype_of e id)
-         | _ -> false -> (
-      match prefix inner with
-      | Some head -> Mixfix.Apply (head, args)
-      | None -> tree)
+  match (tree, expected) with
+  | ( Mixfix.Apply
+        ( Mixfix.Leaf { Parse.form = Parse.Paren inner; _ },
+          ([ Mixfix.Leaf { form = (Parse.Ident | Parse.Paren _) as arg; _ } ] as
+           args) ),
+      Core.VDef (data, _) )
+    when Option.is_some (Session.datatype_of e data) -> (
+      let fallback () =
+        if Options.cubical e.options = `None then tree
+        else
+          match constructor inner with
+          | Some head -> Mixfix.Apply (head, args)
+          | None -> tree
+      in
+      match (inner.form, arg) with
+      | Parse.Raw_app [ _; _; _ ], Parse.Paren _ -> (
+          let prefix = Operators.tree_of e ctx inner in
+          match global_application_tree e ctx prefix with
+          | Some (_, id, [ _; _ ]) when binary_map e data id ->
+              Mixfix.Apply (prefix, args)
+          | _ -> fallback ())
+      | _ -> fallback ())
   | _ -> tree
 
 (* An instance may compute the very first binder of a lambda. Inside
@@ -3321,7 +3363,7 @@ and check_tree ?(as_operand = false) e ctx (tree : Parse.expr Mixfix.tree)
                        (Core.VRigid (ctx.level, []))) )
           | _ -> raise (Core.Internal "not a section"))
       | reduced ->
-          let tree = grouped_constructor e ctx tree reduced in
+          let tree = grouped_application e ctx tree reduced in
           let token = Operators.tree_token e tree in
           let head, arguments = head_of_tree e ctx tree in
           let expected =

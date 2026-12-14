@@ -1430,6 +1430,34 @@ let check_application ~check ~apply e ctx token term type_
     | _ -> false
   in
   let rec build term = function
+    (* In [map f g x], let x supply the two unresolved domains before
+       a partial function specializes either domain from the goal. *)
+    | (Waiting
+         (_, Core.VDef (source, Core.EApp b :: Core.EApp a :: _), false, false)
+       as last)
+      :: (Waiting
+            (_, Core.VPi ({ visibility = Core.Explicit; _ }, y, _), false, false)
+          as second)
+      :: (Waiting
+            (_, Core.VPi ({ visibility = Core.Explicit; _ }, x, _), false, false)
+          as first)
+      :: earlier
+      when (match Core.force e.core expected with
+           | Core.VDef (target, _) when target = source ->
+               let supplied input field =
+                 match Core.force e.core input with
+                 | Core.VFlex _ ->
+                     Core.convertible e.core ctx.level input field.Core.unforced
+                 | _ -> false
+               in
+               supplied x a && supplied y b
+           | _ -> false)
+           && List.for_all (function Ready _ -> true | _ -> false) earlier ->
+        let term = build term earlier in
+        let arg = checked last in
+        let left = checked first in
+        let right = checked second in
+        Core.App (Core.App (Core.App (term, left), right), arg)
     | [] -> term
     | (Waiting (_, _, false, false) as tail)
       :: (Waiting (argument, _, false, false) as step)

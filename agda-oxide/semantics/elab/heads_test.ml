@@ -38,6 +38,44 @@ sample = pack %s (λ x → x , x) (λ _ → refl) (λ _ → %s)
       rejects ~bare:true (source ~carrier:"Bool" "fst") "!=<";
       rejects ~bare:true (source ~carrier:"Opaque" "fst") "!=<";
       rejects ~bare:true (source ~proof:"_" "fst") "unsolved metavariable");
+  it "should check both map domains before specializing a family over unit"
+    (fun () ->
+      let source goal =
+        {|{-# OPTIONS --safe --without-K #-}
+module Demo where
+open import Agda.Builtin.Equality using (_≡_; refl)
+open import Agda.Builtin.Sigma using (Σ; _,_; snd)
+open import Agda.Builtin.Nat using (Nat; zero)
+open import Agda.Builtin.Unit using (⊤; tt)
+
+data Sum (A B : Set) : Set where
+  left : A → Sum A B
+  right : B → Sum A B
+
+map : {A B X Y : Set} → (A → X) → (B → Y) → Sum A B → Sum X Y
+map f g (left x) = left (f x)
+map f g (right y) = right (g y)
+
+id : {A : Set} → A → A
+id x = x
+
+get : {B : ⊤ → Set} (x : ⊤) → Σ ⊤ B → B x
+get tt p = snd p
+
+goal : (B : ⊤ → Set) → Sum Nat (Σ ⊤ B) → Set
+goal B s = |}
+        ^ goal ^ "\n"
+      in
+      accepts ~bare:true (source "left zero ≡ (map id (get tt)) (id s)");
+      accepts ~bare:true (source "left zero ≡ map id (get tt) (id s)");
+      rejects ~bare:true
+        (source "left zero ≡ (map id (get zero)) (id s)")
+        "Nat !=< ⊤";
+      rejects ~bare:true (source "left tt ≡ (map id (get tt)) (id s)") "!=<";
+      rejects ~bare:true (source "left zero ≡ (map id (get tt)) (id tt)") "!=<";
+      rejects ~bare:true
+        (source "left _ ≡ (map id (get tt)) (id s)")
+        "unsolved metavariable");
   it "should learn a hidden lambda domain from the application result"
     (fun () ->
       let source ?(unit = "record Unit : Set where\n  constructor star")

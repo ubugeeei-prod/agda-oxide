@@ -1,0 +1,3 @@
+.x/fixtures/git/agda_unimath/src/foundation/coproduct-decompositions.lagda.md
+.x/fixtures/git/agda_unimath/src/species/cauchy-products-species-of-types.lagda.md
+.x/fixtures/git/agda_unimath/src/species/products-cauchy-series-species-of-types.lagda.md

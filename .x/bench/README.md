@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Binary map domains](history/2026_12_14_map_domains/README.md) added three agda-unimath files, bringing the 47 additional projects to 3,073 files.
+
 [Checking singleton inverse laws](history/2026_12_14_singleton_laws/README.md) brought agda-categories to 458 of 502 files.
 
 [Dependent pair transport](history/2026_12_14_pair_lines/README.md) cut Hexagon's native instruction count by 47%. Pentagon still reaches the step limit.
