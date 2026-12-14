@@ -53,6 +53,20 @@ let () =
               "invalid write removed the last bit";
           require (Bitset.is_empty set) "invalid write installed a bit")
         [ 0; 63; 64; 65 ]);
+  it "should see a single bit in any word and lane as nonempty" (fun () ->
+      (* bitset.agda proves is-empty-words: the word scan of is_empty is the
+         lane test, wherever the word boundaries fall, because the padding
+         after the last lane stays zero. *)
+      List.iter
+        (fun capacity ->
+          let set = Bitset.create ~capacity in
+          for index = 0 to capacity - 1 do
+            Bitset.insert set index;
+            require (not (Bitset.is_empty set)) "a set bit was not seen";
+            require (Bitset.remove set index) "the bit was not set";
+            require (Bitset.is_empty set) "a removed bit was seen"
+          done)
+        [ 1; 63; 64; 65; 127; 128; 129; 200 ]);
   it "should agree with a boolean array through mixed updates and clears"
     (fun () ->
       let random = Random.State.make [| 0x63; 0x64 |] in

@@ -236,3 +236,124 @@ lanes-unique k {bit} {bit′} (suc word) (suc word′) low low′ equal
     (+-cancel k (trans (sym (interchange bit k (word * k)))
       (trans equal (interchange bit′ k (word′ * k)))))
 ... | same-bit , same-word = same-bit , cong suc same-word
+
+------------------------------------------------------------------------
+-- The word count of `create`
+
+-- Above 64 lanes `create` allocates ((capacity - 1) lsr 6) + 1 words. With
+-- capacity - 1 written as last-bit + last-word * 64, last-bit < 64, that
+-- is suc last-word: the words cover every lane, and the last word holds
+-- at least the last lane, so no word is wasted.
+words-cover : ∀ {last-bit} last-word → last-bit < 64 →
+  suc (last-bit + last-word * 64) ≤ suc last-word * 64
+words-cover {last-bit} last-word low = +-mono low (≤-refl (last-word * 64))
+  where
+  +-mono : ∀ {a b c d} → a ≤ b → c ≤ d → a + c ≤ b + d
+  +-mono {a} {b} {c} {d} ab cd =
+    ≤-trans (+-monoˡ ab c) (+-monoʳ b cd)
+    where
+    +-monoˡ : ∀ {a b} → a ≤ b → ∀ c → a + c ≤ b + c
+    +-monoˡ z≤n c = ≤-+ˡ c
+      where
+      ≤-+ˡ : ∀ c {b} → c ≤ b + c
+      ≤-+ˡ c {zero} = ≤-refl c
+      ≤-+ˡ c {suc b} = ≤-step (≤-+ˡ c {b})
+        where
+        ≤-step : ∀ {m n} → m ≤ n → m ≤ suc n
+        ≤-step z≤n = z≤n
+        ≤-step (s≤s p) = s≤s (≤-step p)
+    +-monoˡ (s≤s p) c = s≤s (+-monoˡ p c)
+
+words-needed : ∀ last-bit last-word →
+  last-word * 64 < suc (last-bit + last-word * 64)
+words-needed last-bit last-word =
+  s≤s (≤-trans (≡-≤ (sym (+-zero (last-word * 64))))
+    (≤-trans (≡-≤ (+-comm (last-word * 64) zero))
+      (+-monoˡ′ last-bit (last-word * 64))))
+  where
+  +-monoˡ′ : ∀ l m → zero + m ≤ l + m
+  +-monoˡ′ zero m = ≤-refl m
+  +-monoˡ′ (suc l) m = ≤-trans (+-monoˡ′ l m) (≤-suc (l + m))
+    where
+    ≤-suc : ∀ n → n ≤ suc n
+    ≤-suc zero = z≤n
+    ≤-suc (suc n) = s≤s (≤-suc n)
+
+------------------------------------------------------------------------
+-- The word scan of `is_empty`
+
+-- A large set stores its lanes followed by zero padding up to a whole
+-- number of words, and `is_empty` scans word by word while each word is
+-- zero. The small set compares its one word with zero, which is the same
+-- scan over one word. Insertion and removal address only lanes below the
+-- capacity, so the padding stays zero; `Bits` holds only those lanes.
+open import Agda.Builtin.List using (List; []) renaming (_∷_ to _,-_)
+
+infixr 5 _++_
+
+_++_ : List Bool → List Bool → List Bool
+[] ++ ys = ys
+(x ,- xs) ++ ys = x ,- (xs ++ ys)
+
+lanes : Bits n → List Bool
+lanes empty = []
+lanes (b ∷ bs) = b ,- lanes bs
+
+padding : Nat → List Bool
+padding zero = []
+padding (suc p) = false ,- padding p
+
+concat : List (List Bool) → List Bool
+concat [] = []
+concat (word ,- words) = word ++ concat words
+
+-- `load bits offset = 0L` for one word, and the loop over words.
+zero-word : List Bool → Bool
+zero-word [] = true
+zero-word (true ,- lanes) = false
+zero-word (false ,- lanes) = zero-word lanes
+
+-- Continue past a zero word; stop at the first nonzero one.
+and : Bool → Bool → Bool
+and true b = b
+and false b = false
+
+scan : List (List Bool) → Bool
+scan [] = true
+scan (word ,- words) = and (zero-word word) (scan words)
+
+zero-word-++ : ∀ xs ys → zero-word (xs ++ ys) ≡ and (zero-word xs) (zero-word ys)
+zero-word-++ [] ys = refl
+zero-word-++ (true ,- xs) ys = refl
+zero-word-++ (false ,- xs) ys = zero-word-++ xs ys
+
+-- Scanning words is testing all their lanes, however they are cut.
+scan-concat : ∀ words → scan words ≡ zero-word (concat words)
+scan-concat [] = refl
+scan-concat (word ,- words) =
+  trans (cong (and (zero-word word)) (scan-concat words))
+    (sym (zero-word-++ word (concat words)))
+
+padding-zero : ∀ p → zero-word (padding p) ≡ true
+padding-zero zero = refl
+padding-zero (suc p) = padding-zero p
+
+lanes-zero : ∀ (bs : Bits n) → zero-word (lanes bs) ≡ isEmpty bs
+lanes-zero empty = refl
+lanes-zero (true ∷ bs) = refl
+lanes-zero (false ∷ bs) = lanes-zero bs
+
+and-true : ∀ b → and b true ≡ b
+and-true true = refl
+and-true false = refl
+
+-- Whatever the word boundaries, scanning the stored words of a set is
+-- `isEmpty` of its lanes, because the padding is zero.
+is-empty-words : ∀ (bs : Bits n) p words →
+  concat words ≡ lanes bs ++ padding p → scan words ≡ isEmpty bs
+is-empty-words bs p words stored =
+  trans (scan-concat words)
+    (trans (cong zero-word stored)
+      (trans (zero-word-++ (lanes bs) (padding p))
+        (trans (cong (and (zero-word (lanes bs))) (padding-zero p))
+          (trans (and-true (zero-word (lanes bs))) (lanes-zero bs)))))
