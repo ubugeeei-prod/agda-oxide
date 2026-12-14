@@ -61,20 +61,6 @@ a:focus-visible {
   background: var(--red);
 }
 
-/* Red stone: a texture made for this design, laid in soft light over the
-   red and the figure, so the engraving reads as printed on the stone. The
-   name, painted after it at the same level, stays clear. */
-.brand-canvas::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: 2;
-  background: url("/design/agda-oxide/assets/red-stone.png") center / 100% auto;
-  filter: grayscale(1) brightness(1.9);
-  mix-blend-mode: soft-light;
-  opacity: 0.7;
-}
-
 .masthead {
   position: relative;
   z-index: 3;

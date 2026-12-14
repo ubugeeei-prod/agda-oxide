@@ -168,7 +168,9 @@ fits 320 pixels. [The help dialog](playground/src/help_dialog.ts)
 The page loads the handoff's `styles.css` and `playground-refinement.css`,
 then [`playground.css`](playground/playground.css), which fits them to Monaco and to the
 checker's panels. The body carries `class="playground-page"` and
-`data-texture="subtle"`. The design is light only.
+`data-texture="subtle"`, which sets how strongly the stone slab under the
+workbench shows; the red around it is a flat colour with no texture over it.
+The design is light only.
 
 ### Modules
 
