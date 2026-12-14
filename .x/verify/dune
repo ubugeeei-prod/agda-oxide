@@ -7,6 +7,7 @@
  (modules verify)
  (libraries
   agx-json
+  agx-dev.check_rules
   agx-dev.dependency_policy
   agx-dev.feature_case
   agx-dev.fixture_rules
@@ -133,6 +134,17 @@
  (name native_build_test)
  (modules native_build_test)
  (libraries agx-dev.native_build agx-dev.progress agx-exec agx-test unix))
+
+(library
+ (name check_rules)
+ (public_name agx-dev.check_rules)
+ (modules check_rules)
+ (libraries agx-dev.agda_library))
+
+(test
+ (name check_rules_test)
+ (modules check_rules_test)
+ (libraries agx-dev.agda_library agx-dev.check_rules agx-test))
 
 (library
  (name dependency_policy)

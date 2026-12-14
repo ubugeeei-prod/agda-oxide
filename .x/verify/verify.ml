@@ -331,72 +331,12 @@ let check_native progress ~mode ~format =
   check_toolchain progress;
   run_native ~mode progress (native_build ~mode ~format)
 
-let emit_check_rule ?(extra = []) ~alias ~action sources =
-  Printf.printf "(rule (alias %s)\n" alias;
-  print_endline " (deps (sandbox always) (:sources";
-  List.iter (fun path -> Printf.printf "  %S\n" ("../" ^ path)) sources;
-  print_endline " )";
-  List.iter (fun path -> Printf.printf "  %S\n" ("../" ^ path)) extra;
-  print_endline " )";
-  Printf.printf " (action (chdir %%{workspace_root}\n  %s)))\n" action
-
-let self_rule () =
-  (* Each checker already parallelizes across sources. Run the modes in
-     sequence so that they do not compete for the same domains. The prelude
-     is both a source and the include directory of every other one. *)
-  let prelude_include =
-    if Proof_stamp.has_prelude () then "--include " ^ Proof_stamp.prelude ^ " "
-    else ""
-  in
-  let checks =
-    [ "reference"; "cached"; "native"; "projection" ]
-    |> List.map (fun mode ->
-           Printf.sprintf
-             "(run %%{exe:../agda-oxide/bin/ag2o.exe} check --safe \
-              %s--eval-mode %s %%{sources})"
-             prelude_include mode)
-    |> String.concat "\n   "
-  in
-  emit_check_rule ~alias:"self"
-    ~action:("(ignore-stdout (progn\n   " ^ checks ^ "))")
-    ((if Proof_stamp.has_prelude () then [ Proof_stamp.prelude_source ] else [])
-    @ List.map (with_extension ".agda") (implementations ()))
-
-(* Every module of each Agda library, checked by ag2o in every mode. The
-   checker applies the owning library file, which the rule therefore
-   depends on. It does not resolve [depend:], so each dependency's
-   directory is an explicit include. *)
-let library_rules () =
-  List.iter
-    (fun ((library : Agda_library.t), dependencies) ->
-      match library_modules library with
-      | [] -> ()
-      | modules ->
-          let includes =
-            dependencies
-            |> List.map (fun (dependency : Agda_library.t) ->
-                   "--include " ^ dependency.directory ^ " ")
-            |> String.concat ""
-          in
-          let checks =
-            [ "reference"; "cached"; "native"; "projection" ]
-            |> List.map (fun mode ->
-                   Printf.sprintf
-                     "(run %%{exe:../agda-oxide/bin/ag2o.exe} check --safe \
-                      %s--eval-mode %s %%{sources})"
-                     includes mode)
-            |> String.concat "\n   "
-          in
-          emit_check_rule ~alias:"self"
-            ~action:("(ignore-stdout (progn\n   " ^ checks ^ "))")
-            ~extra:
-              (library.file
-              :: List.concat_map
-                   (fun (dependency : Agda_library.t) ->
-                     dependency.file :: library_modules dependency)
-                   dependencies)
-            modules)
-    (resolved_agda_libraries ())
+(* The colocated specifications, with the prelude first when the workspace
+   has one: it is both a source and the include directory of every other
+   one. *)
+let specifications () =
+  (if Proof_stamp.has_prelude () then [ Proof_stamp.prelude_source ] else [])
+  @ List.map (with_extension ".agda") (implementations ())
 
 (* Upstream Agda accepts each entrypoint of a fixture. *)
 let check_oracle_fixture agda ~version (fixture : Manifest.fixture) =
@@ -1056,20 +996,6 @@ let io_sources () =
          && (suffix ".ml" path || suffix ".mli" path)
          && not (suffix "_test.ml" path || suffix "_test.mli" path))
 
-let lint_rules action sources =
-  let module Directories = Map.Make (String) in
-  let groups =
-    List.fold_right
-      (fun path groups ->
-        Directories.update (Filename.dirname path)
-          (fun group -> Some (path :: Option.value ~default:[] group))
-          groups)
-      sources Directories.empty
-  in
-  Directories.iter
-    (fun _ paths -> emit_check_rule ~alias:"lint" ~action paths)
-    groups
-
 let import_sources () =
   let roots =
     if Sys.file_exists "apps" then "apps" :: implementation_roots
@@ -1085,11 +1011,9 @@ let import_sources () =
       (fun path -> suffix ".ml" path || suffix ".mli" path)
       (List.concat_map files roots @ tests)
   in
-  (* Use the same colocated proof inventory as [self_rule]. The rule
+  (* Use the same colocated proof inventory as the self rule. The rule
      generator never needs to glob Agda inputs under .x/fixtures. *)
-  ocaml
-  @ (if Proof_stamp.has_prelude () then [ Proof_stamp.prelude_source ] else [])
-  @ List.map (with_extension ".agda") (implementations ())
+  ocaml @ specifications ()
   @ List.concat_map library_modules (agda_libraries ())
 
 (* Run the full native build while the remaining audits and the Agda proofs
@@ -1241,12 +1165,22 @@ let verification () =
       print_logs ();
       0
   | "check-rules" ->
-      self_rule ();
-      library_rules ();
-      lint_rules "(run %{exe:../.x/verify/verify.exe} io-audit %{sources})"
-        (io_sources ());
-      lint_rules "(run %{exe:../.x/verify/verify.exe} import-audit %{sources})"
-        (import_sources ());
+      let prelude =
+        if Proof_stamp.has_prelude () then Some Proof_stamp.prelude else None
+      in
+      print_string (Check_rules.self ~prelude (specifications ()));
+      print_string
+        (Check_rules.libraries ~modules:library_modules
+           (resolved_agda_libraries ()));
+      print_string
+        (Check_rules.lint
+           ~action:"(run %{exe:../.x/verify/verify.exe} io-audit %{sources})"
+           (io_sources ()));
+      print_string
+        (Check_rules.lint
+           ~action:
+             "(run %{exe:../.x/verify/verify.exe} import-audit %{sources})"
+           (import_sources ()));
       0
   | "feature-rules" ->
       feature_rules ();

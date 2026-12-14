@@ -1,0 +1,20 @@
+(** The Dune rules that [verify check-rules] generates for the [@@self] and
+    [@lint] aliases, as text. Paths are relative to the workspace root; the
+    rules depend on them from the generated file's directory. *)
+
+val self : prelude:string option -> string list -> string
+(** One rule that checks the specifications with ag2o in every evaluation mode,
+    in sequence, with the prelude directory as an include when the workspace has
+    one. *)
+
+val libraries :
+  modules:(Agda_library.t -> string list) ->
+  (Agda_library.t * Agda_library.t list) list ->
+  string
+(** One rule per library with modules that checks them with ag2o in every
+    evaluation mode. ag2o applies the owning library file, which the rule
+    depends on, but does not resolve [depend:], so each dependency's directory
+    is an explicit include and its files are dependencies. *)
+
+val lint : action:string -> string list -> string
+(** One [@lint] rule per directory that runs [action] on its sources. *)

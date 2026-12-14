@@ -1,0 +1,78 @@
+let describe, assert_eq, require = Test.(describe, assert_eq, require)
+
+let () =
+  describe "check rules" @@ fun it ->
+  let count text fragment =
+    let length = String.length fragment in
+    let rec go position found =
+      if position + length > String.length text then found
+      else
+        go (position + 1)
+          (if String.sub text position length = fragment then found + 1
+           else found)
+    in
+    go 0 0
+  in
+  it "should check the specifications in every mode with the prelude" (fun () ->
+      let text =
+        Check_rules.self ~prelude:(Some "lib/proof_prelude")
+          [ "lib/proof_prelude/proof_prelude.agda"; "lib/a/a.agda" ]
+      in
+      require
+        (String.starts_with
+           ~prefix:
+             "(rule (alias self)\n\
+             \ (deps (sandbox always) (:sources\n\
+             \  \"../lib/proof_prelude/proof_prelude.agda\"\n\
+             \  \"../lib/a/a.agda\"\n\
+             \ )\n\
+             \ )\n"
+           text)
+        text;
+      assert_eq ~expected:4
+        (count text "--include lib/proof_prelude --eval-mode");
+      assert_eq ~expected:0
+        (count (Check_rules.self ~prelude:None [ "lib/a/a.agda" ]) "--include"));
+  it "should give each directory one lint rule" (fun () ->
+      let text =
+        Check_rules.lint ~action:"(run audit %{sources})"
+          [ "lib/b/b.ml"; "lib/a/a.ml"; "lib/a/a.mli" ]
+      in
+      assert_eq ~expected:2 (count text "(rule (alias lint)");
+      require
+        (Test.contains text "  \"../lib/a/a.ml\"\n  \"../lib/a/a.mli\"\n")
+        "a directory's sources stay together in order";
+      assert_eq ~expected:"" (Check_rules.lint ~action:"x" []));
+  it "should include each library dependency and depend on its files" (fun () ->
+      let library ?(depends = []) base =
+        match
+          Agda_library.parse ~directory:("lib/agda/" ^ base)
+            (Printf.sprintf "name: ag2o-%s\ninclude: .\nflags: --safe\n%s" base
+               (if depends = [] then ""
+                else "depend: " ^ String.concat " " depends ^ "\n"))
+        with
+        | Ok library -> library
+        | Error message -> Test.fail message
+      in
+      let resolved =
+        match
+          Agda_library.closure
+            [ library "base"; library ~depends:[ "ag2o-base" ] "data" ]
+        with
+        | Ok resolved -> resolved
+        | Error message -> Test.fail message
+      in
+      let modules (library : Agda_library.t) =
+        [ library.directory ^ "/M.agda" ]
+      in
+      let text = Check_rules.libraries ~modules resolved in
+      assert_eq ~expected:2 (count text "(rule (alias self)");
+      assert_eq ~expected:4 (count text "--include lib/agda/base --eval-mode");
+      require
+        (Test.contains text
+           "  \"../lib/agda/data/data.agda-lib\"\n\
+           \  \"../lib/agda/base/base.agda-lib\"\n\
+           \  \"../lib/agda/base/M.agda\"\n")
+        text;
+      assert_eq ~expected:""
+        (Check_rules.libraries ~modules:(fun _ -> []) resolved))
