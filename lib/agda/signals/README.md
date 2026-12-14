@@ -12,6 +12,7 @@ describes the architecture.
 | `signals.graph` | Graphs, from-scratch evaluation, batches, the propagation sweep and its theorems |
 | `signals.runtime` | Effects, the subscription table, commits, disposal and their theorems |
 | `signals.lazy` | Lazy computed nodes: observed nodes recompute, others go stale until read |
+| `signals.dynamic` | Dynamic dependencies: a computed node reruns only when a node it read last time changed |
 | `signals.examples` | A counter graph whose runs both checkers evaluate |
 
 A graph lists its nodes oldest first, and a computed node can only name
@@ -45,3 +46,16 @@ value, and a read refreshes the stale nodes.
 | `lazy-sweep` | After a lazy sweep every clean node agrees with evaluation from scratch with an exact change bit, every observed node is clean, and the invariant holds for the next sweep |
 | `only-live` | Only observed nodes recompute |
 | `read-fresh` | A read after any lazy sweep returns the value of evaluation from scratch |
+
+`signals.dynamic` replaces a computed node's fixed dependency list with a
+`Reader`, a program that reads earlier nodes one at a time, so the nodes it
+reads may depend on the values it read, as in `if flag then a else b`. The
+store records each computed node's reads from its last evaluation, and a
+sweep reruns a node only when one of those nodes changed.
+
+| Name | Statement |
+| --- | --- |
+| `determined` | A reader's value and reads depend only on the nodes it read: `Agree (reads r old) old new → run r new ≡ run r old` |
+| `sweep` | After a batch every node holds the value of evaluation from scratch, its recorded reads are those of that evaluation, and the change mask is exact |
+| `not-rerun` | A computed node none of whose last reads changes does not rerun and keeps its value |
+| `other-cells-quiet` | A batch that writes only cells the node did not read in its last evaluation never reruns it |

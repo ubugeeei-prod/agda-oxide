@@ -8,10 +8,16 @@ open import prelude.bool using (Bool; true; false)
 open import prelude.decidable using (Dec; yes; no; DecEq)
 open import prelude.equality using (_≡_; refl)
 open import prelude.list using (List; []; _∷_)
-open import prelude.logic using (tt; _,_)
+open import prelude.logic using (tt; _,_; _×_)
 open import prelude.maybe using (nothing; just)
 open import prelude.nat using (ℕ; zero; suc; _+_; _≟ℕ_)
 open import signals.lazy using (Lazy; sweep; log; stale; values; read)
+open import signals.dynamic using (Reader; give; Reads; track; deps)
+  renaming
+  ( Graph to Dynamic; ∅ to ∅ᵈ; signal to signalᵈ; computed to computedᵈ
+  ; read to readᵈ; eval to evalᵈ; propagate to propagateᵈ; log to logᵈ
+  ; values to valuesᵈ; Patch to Patchᵈ
+  )
 open import signals.graph using
   ( Env; Graph; ∅; signal; computed; here; there; []; _∷_; Patch; unchanged
   ; Mask; none; Source; write; this; past-computed; propagate; eval; values; changed; log
@@ -96,3 +102,47 @@ lazy-stale = refl
 -- A read refreshes it: parity of 3 is odd, so `shown` is 0.
 lazy-read : read counter (values lazily) (stale lazily) here ≡ 0
 lazy-read = refl
+
+------------------------------------------------------------------------
+-- Dynamic dependencies
+
+-- flag (position 0), a (1), b (2), and `pick = if flag then a else b` (3),
+-- which reads `flag` and then only the branch it takes.
+pick : Reader (ℕ ∷ ℕ ∷ Bool ∷ []) ℕ
+pick = readᵈ (there (there here)) branch
+  where
+  branch : Bool → Reader (ℕ ∷ ℕ ∷ Bool ∷ []) ℕ
+  branch true = readᵈ (there here) give
+  branch false = readᵈ here give
+
+choice : Dynamic (ℕ ∷ ℕ ∷ ℕ ∷ Bool ∷ [])
+choice = computedᵈ (signalᵈ (signalᵈ (signalᵈ ∅ᵈ _≟ᵇ_) _≟ℕ_) _≟ℕ_) _≟ℕ_ pick
+
+-- flag true, a = 1, b = 2.
+initially : Reads (ℕ ∷ ℕ ∷ ℕ ∷ Bool ∷ [])
+initially = track choice (2 , 1 , true , tt)
+
+-- The node read the flag and `a`, not `b`.
+initial-reads : initially ≡
+  ((false , true , true , tt) , (false , false , tt) , (false , tt) , tt , tt)
+initial-reads = refl
+
+-- Writing `b` does not rerun `pick`.
+write-b : Patchᵈ choice
+write-b = just 5 , nothing , nothing , tt
+
+write-b-log :
+  logᵈ (propagateᵈ choice write-b (evalᵈ choice (2 , 1 , true , tt)) initially) ≡ []
+write-b-log = refl
+
+-- Turning the flag off reruns it; it now reads `b`.
+flag-off : Patchᵈ choice
+flag-off = nothing , nothing , just false , tt
+
+flag-off-step :
+  (valuesᵈ (propagateᵈ choice flag-off (evalᵈ choice (2 , 1 , true , tt)) initially) ≡
+    (2 , 2 , 1 , false , tt)) ×
+  (deps (propagateᵈ choice flag-off (evalᵈ choice (2 , 1 , true , tt)) initially) ≡
+    ((true , false , true , tt) , (false , false , tt) , (false , tt) , tt , tt)) ×
+  (logᵈ (propagateᵈ choice flag-off (evalᵈ choice (2 , 1 , true , tt)) initially) ≡ 3 ∷ [])
+flag-off-step = refl , refl , refl
