@@ -5462,8 +5462,9 @@ and rigid_outside st level mentioned value =
           || forbidden_spine scope spine
       | Term.VDef (head, _) when head = Term.erased -> false
       | Term.VDef (_, spine) -> forbidden_spine scope spine
-      | Term.VBlocked (_, spine, blocker) ->
-          blocker = Term.rigid && forbidden_spine scope spine
+      | Term.VBlocked (head, spine, blocker) ->
+          (blocker = Term.rigid || sealed_blocker st head blocker)
+          && forbidden_spine scope spine
       | Term.VCon (_, fields) ->
           List.exists
             (fun field ->
@@ -5502,20 +5503,20 @@ and rigid_outside st level mentioned value =
   | Term.VDef (head, spine) when head <> Term.erased ->
       forbidden_spine level spine
   | Term.VBlocked (head, spine, blocker)
-    when blocker = Term.rigid || sealed_call st head blocker ->
+    when blocker = Term.rigid || sealed_blocker st head blocker ->
       forbidden_spine level spine
   | _ -> forbidden level value
 
-(* Under an opaque boundary, a completed function exposes no clauses.
-   Its own blocked application is neutral here. A forward declaration
-   can still acquire clauses and an ordinary match can still reduce. *)
-and sealed_call st head blocker =
-  head >= 0
-  && blocker = Term.undefined head
+(* A clause can be stuck on a sealed call in its scrutinee. Follow
+   the blocker recorded by evaluation, including under another such
+   call. An ordinary forward declaration can still acquire clauses. *)
+and sealed_blocker st head blocker =
+  Term.is_undefined blocker && head >= 0
   && st.Term.operand_capture = None
   && (not (Eval.rewriting_active st))
+  && clause_neutral st head
   &&
-  let g = Term.global st head in
+  let g = Term.global st (Term.undefined_function blocker) in
   g.Term.sealed
   &&
   match g.definition with
@@ -5591,7 +5592,7 @@ and prune_neutral_arguments st level meta spine value =
           | Term.VRigid (head, _) -> This (contains st head mentioned)
           | Term.VBlocked (head, _, blocker)
             when (blocker = Term.rigid && clause_neutral st head)
-                 || sealed_call st head blocker ->
+                 || sealed_blocker st head blocker ->
               This (not (rigid_outside st level mentioned argument))
           | Term.VDef (head, _) when head <> Term.erased && type_former st head
             ->

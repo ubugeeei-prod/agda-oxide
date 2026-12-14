@@ -1,0 +1,8 @@
+.x/fixtures/git/graded_type_theory/Definition/Typed/Inversion.agda
+.x/fixtures/git/graded_type_theory/Definition/Typed/Properties/Admissible/Equality.agda
+.x/fixtures/git/graded_type_theory/Definition/Typed/Properties/Admissible/Identity/Primitive.agda
+.x/fixtures/git/graded_type_theory/Definition/Typed/Properties/Admissible/Quotient/Primitive.agda
+.x/fixtures/git/graded_type_theory/Definition/Typed/Properties/Admissible/U.agda
+.x/fixtures/git/graded_type_theory/Definition/Typed/Stability.agda
+.x/fixtures/git/graded_type_theory/Definition/Typed/Substitution/Primitive.agda
+.x/fixtures/git/graded_type_theory/Definition/Typed/Well-formed.agda

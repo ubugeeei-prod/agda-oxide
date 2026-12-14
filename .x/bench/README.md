@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Sealed matches](history/2026_12_15_sealed_matches/README.md) unblock eight files including Inversion and Stability.
+
 [EvalJIT transport admission](history/2026_12_15_eval_jit_warmup/README.md) kept seven roots cold and reused 1,034,610 Woset comparisons. Instructions fell 0.67% and peak RSS rose 3.20% against the preceding private driver.
 
 [Constructor instances](history/2026_12_15_constructor_instances/README.md) let nested evidence determine an open field in Substitution.Primitive.Primitive.

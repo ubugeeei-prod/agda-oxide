@@ -57,6 +57,42 @@ apply x n = cong (λ y → pair y _) refl
       in
       Source_cases.accepts ~bare:true (source "n");
       Source_cases.rejects ~bare:true (source "(suc n)") "!=<");
+  it "should infer a constructor through a match on a sealed application"
+    (fun () ->
+      let source result argument =
+        Printf.sprintf
+          {|{-# OPTIONS --safe --without-K #-}
+module Demo where
+data A : Set where
+  z : A
+  s : A → A
+data B : Set where
+  c : A → B
+data C : Set where
+  c : A → C
+infixr -1 _$_
+_$_ : ∀ {A : Set} {B : A → Set} → ((x : A) → B x) → ((x : A) → B x)
+f $ x = f x
+opaque
+  hide : A → A
+  hide x = x
+step : A → A
+step z = z
+step (s x) = x
+test : A → %s
+test x = c $ %s
+|}
+          result argument
+      in
+      let blocked = "step (hide x)" in
+      Source_cases.accepts ~bare:true (source "B" blocked);
+      Source_cases.accepts ~bare:true (source "C" ("step (" ^ blocked ^ ")"));
+      Source_cases.rejects ~bare:true (source "A" blocked)
+        "no constructor of this name";
+      Source_cases.rejects ~bare:true (source "B" "s x") "ambiguous constructor";
+      Source_cases.rejects ~bare:true
+        (source "B" "step (hide z)")
+        "ambiguous constructor");
   it "should expose a solved carrier when splitting a composition" (fun () ->
       let source goal proof =
         {|{-# OPTIONS --safe --cubical #-}
