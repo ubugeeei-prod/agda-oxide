@@ -15,10 +15,38 @@
  (ocamlopt_flags
   (:standard -O3 -zero-alloc-check all -alert @unsafe_multidomain)))
 
+(library
+ (name eval_jit_fixture_test)
+ (modules eval_jit_fixture_test)
+ (libraries agx-semantics.eval_jit agx-semantics.term agx-semantics.eval))
+
+(executable
+ (name generate_eval_test)
+ (modules generate_eval_test)
+ (libraries eval_jit_fixture_test agx-semantics.eval_jit))
+
+(rule
+ (target emitted_test.ml)
+ (action
+  (with-stdout-to
+   %{target}
+   (run %{exe:generate_eval_test.exe}))))
+
+(test
+ (name compiled_test)
+ (modules emitted_test compiled_test)
+ (libraries
+  eval_jit_fixture_test
+  agx-semantics.eval_jit
+  agx-semantics.term
+  agx-semantics.eval
+  agx-test))
+
 (test
  (name eval_jit_test)
  (modules eval_jit_test)
  (libraries
+  eval_jit_fixture_test
   agx-semantics.eval_jit
   agx-semantics.term
   agx-semantics.eval

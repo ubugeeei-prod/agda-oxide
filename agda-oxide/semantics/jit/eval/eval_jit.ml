@@ -115,7 +115,7 @@ let interpret p st env =
       else
         let arg =
           match Iarray.get p.inputs i with
-          | Variable slot -> (Term.lookup env slot).Term.unforced
+          | Variable slot -> Eval.read_cell env slot
           | Evaluate k -> Eval.eval st bound (Iarray.get p.operands k)
         in
         collect (i - 1) (arg :: rest)
@@ -141,7 +141,7 @@ let emit_function source p ~shared =
   for i = n - 1 downto 0 do
     out "let a%d=" i;
     (match Iarray.get p.inputs i with
-    | Variable k -> out "Term.lookup env %d" k
+    | Variable k -> out "Eval.read_cell env %d" k
     | Evaluate k -> out "Eval.eval st bound (Iarray.get _operands %d)" k);
     out " in\n"
   done;
@@ -150,7 +150,8 @@ let emit_function source p ~shared =
   (match p.rule with
   | Rules.Neutral ->
       let spine =
-        String.concat ";" (List.rev_map (fun name -> "Term.EApp " ^ name) names)
+        let app name = "Term.EApp {Term.unforced=" ^ name ^ "}" in
+        String.concat ";" (List.rev_map app names)
       in
       out "let answer=Term.VDef (%s,[%s]) in\n" head spine
   | Rules.Transport ->

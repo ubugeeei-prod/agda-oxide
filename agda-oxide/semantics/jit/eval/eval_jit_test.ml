@@ -5,40 +5,8 @@ let describe, assert_eq, require, fail =
 
 module Rules = Eval_jit.Rules
 
-let apply k args =
-  List.fold_left (fun fn x -> Term.App (fn, x)) (Term.Def k) args
-
-let binder = Term.explicit "x"
-
-let fixture ?(captured = []) ?(definition = Term.Axiom) make =
-  let st = Term.create ~eval_mode:Term.Native () in
-  let head =
-    Term.add_global st ~name:"candidate" ~type_:(Term.Def Term.level_zero)
-      ~type_value:Term.zero_level definition
-  in
-  let meta = Term.fresh_meta st in
-  let observed =
-    Some
-      (Eval.eval st captured (Term.Lam (binder, Term.Lam (binder, make head))))
-  in
-  st.metas.(meta).solution <- observed;
-  st.scope.opening_at <- st.solved;
-  st.faces <- { st.faces with path = head };
-  (st, head, meta, observed)
-
-let env =
-  [
-    { Term.unforced = Term.VRigid (0, []) };
-    { Term.unforced = Term.VRigid (1, []) };
-  ]
-
-let path h =
-  apply h [ Term.Var 1; Term.Lam (binder, Term.Var 2); Term.Var 0; Term.Var 1 ]
-
-let prepare st meta observed =
-  match Eval_jit.prepare (Rules.cubical st) st ~meta ~arity:2 ~observed with
-  | None -> fail "missing specializable solution"
-  | Some p -> p
+let apply, binder, fixture, env, path, prepare =
+  Eval_jit_fixture_test.(apply, binder, fixture, env, path, prepare)
 
 let miss p st env =
   let before = (st.Term.depth, st.fuel) in
