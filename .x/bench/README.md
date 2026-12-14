@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Operand observation](history/2026_12_15_operand_observation/README.md) matches every pattern through an operand on an observed value. Interleaved checks moved by −0.10% to +0.16%, and by +0.09% on `Int.Properties` at a fixed space overhead. 28 Cubical modules gave identical results.
+
 [Parameter domains](history/2026_12_15_parameter_domains/README.md) verifies ten Graded Type Theory files and the agda-unimath type-checking monad.
 
 [Simultaneous with-expressions](history/2026_12_15_with_order/README.md) measures the right-to-left substitution order.

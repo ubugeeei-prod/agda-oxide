@@ -132,3 +132,81 @@ The remaining steps, each measured on its own:
    Memoize only outside unification trials, and charge the forcing steps
    once.
 
+
+## Stage 4, step 2: observe before looking through an operand
+
+Every constructor pattern that looks through an operand now matches a
+value, spine or field list returned by an `observed` function, or matches
+after `force_operand` of the one operand it reads. The patterns sat in 99
+match cases: 21 in `eval.ml`, 53 in `unify.ml`, 4 in `rename.ml` and 21
+in the elaborator. The grep above still lists them, now beside their
+observations.
+
+- Most scrutinees are wrapped where they are matched, as in
+  `match Eval.observed st (Eval.force st ty) with`. A local function that
+  matches its parameter is wrapped at its call, or observes its parameter
+  on entry, as `path_constructor`, `assign_path` and the candidate search
+  of `Unify` do.
+- `observed` leaves closure environments alone. A pattern on an
+  environment cell forces that cell or observes the cell list with
+  `observed_fields`.
+- A pattern that reaches through two operands, as in `glue_branches`,
+  `Unify.face_branch` and the projection of a blocked cast, now matches
+  the outer value and observes the inner one in a nested match. Each
+  nested arm was the last arm that could match its shape, so its failure
+  returns the old fallback.
+- Three evaluator sites force only the operand they read, because
+  observing the whole value would force every field of a constructor
+  there once operands can be suspended: `force` on a left addition, the
+  higher inductive scrutinee in `run`, and the composition arm of
+  `project`, which forces only the carrier.
+- `Rename.full_context` documents that its spine is observed. Its callers
+  in `unify.ml`, `generalization.ml` and `expression.ml` decide by the
+  answer, so they observe the spine they pass. Observing inside it would
+  allocate in a `[@zero_alloc strict]` function. `Clauses.name_slots`
+  likewise observes the context before its zero-alloc check.
+- Two patterns stay raw, each with a comment. `Rename.dense_width` sends
+  any other argument to the general inversion, which forces it and builds
+  the same substitution. `Rename.fill_positions` runs only after
+  `dense_width` accepted the same spine.
+- `Context.meta_term` no longer reads a cell raw. A new metavariable gets
+  the store through `Context.fresh_meta_term`, which observes the refined
+  slot before choosing a projection. An existing metavariable reads no
+  cell. `Context.fresh_meta` is no longer inlined, which keeps the
+  `__TEXT` segment at its previous size.
+
+The observing functions still return their argument. See the
+[measurements](../bench/history/2026_12_15_operand_observation/README.md).
+
+Notes for step 4:
+
+- `observed` must return its argument physically when no operand is
+  suspended. `recover_function_line` and `Unify.forwarded_path` compare
+  operands of an observed value with `==`.
+- Some sites observe a whole value to read one or two operands. Once
+  observation costs work, they should observe less: the composition and
+  transport arms of unification, `cancel_offsets`, `literal_predecessor`
+  and the forced types in transport.
+- `waits_on_path` and `absorb_level_maximum` observe a spine that an
+  enclosing match already observed. That costs nothing now and a second
+  walk then.
+
+Notes for step 3, from reading the evaluator during step 2. Step 1 forces
+an operand only to pass it on in these places, which an operand list
+would let move unforced:
+
+- `eval_application_from` forces each environment cell that a variable
+  argument reads, then passes it on as `first`.
+- `collect_slice` forces each cell of a supplied environment slice, and
+  `slice_variable` reads one with `read_cell`.
+- `demand_branch` wraps each constructor field as
+  `Evaluated (force_operand st field)`, and `demand_call` reads variable
+  operands with `read_cell` into `Evaluated`.
+- `apply_global`, `apply_definition` and `remember_call` take a value
+  list. `remember_call` rebuilds a spine from it with `Term.spine_of`,
+  which wraps each value again.
+
+`apply_all` has 43 callers outside tests and `apply_global` more, so the
+change of their argument type is the bulk of the step. A build of this
+tree takes 10 to 15 minutes on a loaded machine, which bounds how many
+layouts can be measured in one session.
