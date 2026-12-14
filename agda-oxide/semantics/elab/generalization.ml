@@ -988,7 +988,7 @@ let constrain_constructor e (ctx : Session.ctx) (g : Session.generalization) id
                Core.tick e.core;
                true
            | _ -> false)
-         spine
+         (Core.observed_spine e.core spine)
   in
   (* Even without local fields an omitted parameter can block a family
      such as [T (allowed ?v)]. Fix it before the index in a generalized
@@ -996,7 +996,8 @@ let constrain_constructor e (ctx : Session.ctx) (g : Session.generalization) id
   let fresh_parameter meta spine =
     Core.postponed e.core <> []
     && Core.meta_birth e.core meta >= g.mark
-    && (Core.full_context ctx.level spine || weakened spine)
+    && (Core.full_context ctx.level (Core.observed_spine e.core spine)
+       || weakened spine)
     && not (written_variable e g meta)
   in
   let rec result level value =

@@ -539,7 +539,7 @@ and telescope e g constructor type_ =
   let compact domain level env =
     match Core.spine_view [] domain with
     | Core.Def head, args when head >= 0 && head < g.first_open -> (
-        match Core.eval e.core env domain with
+        match Core.observed e.core (Core.eval e.core env domain) with
         | Core.VDef (id, spine)
           when head = id
                && List.length args = List.length spine

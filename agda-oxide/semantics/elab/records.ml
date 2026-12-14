@@ -4,7 +4,7 @@ let compact_record e term value =
   e.Session.core.operand_capture = None
   && (not (Core.rewriting_active e.core))
   &&
-  match value with
+  match Core.observed e.Session.core value with
   | Core.VDef (id, spine)
     when List.exists
            (function

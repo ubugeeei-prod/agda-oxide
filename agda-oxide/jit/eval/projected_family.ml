@@ -39,7 +39,9 @@ let[@inline] agrees v head field projection parameter receiver =
   && v.parameter = parameter && v.receiver = receiver
 
 (* Count only observed, normally completed comparisons. An enclosing
-   call may return after a child has finished the same profile. *)
+   call may return after a child has finished the same profile. The
+   operands stay unobserved: an unevaluated one is not counted, which
+   only delays the profile and never changes a result. *)
 let record t head field projection x y =
   if not (ready t) then
     match (x, y) with
@@ -79,7 +81,7 @@ let resume st v parameter fresh (right : Term.closure) binder body left
     (relation @ local) (compare @ local) =
   let x = Eval.instantiate st left fresh in
   let family = { Term.body; env = { Term.operand_raw = fresh } :: right.env } in
-  match x with
+  match Eval.observed st x with
   | Term.VDef
       ( h,
         [

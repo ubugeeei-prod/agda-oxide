@@ -137,9 +137,9 @@ The remaining steps, each measured on its own:
 
 Every constructor pattern that looks through an operand now matches a
 value, spine or field list returned by an `observed` function, or matches
-after `force_operand` of the one operand it reads. The patterns sat in 99
-match cases: 21 in `eval.ml`, 53 in `unify.ml`, 4 in `rename.ml` and 21
-in the elaborator. The grep above still lists them, now beside their
+after `force_operand` of the one operand it reads. The patterns sat in 107
+match cases: 22 in `eval.ml`, 54 in `unify.ml`, 4 in `rename.ml`, 25 in
+the elaborator and 2 in the JIT. The grep above still lists them, now beside their
 observations.
 
 - Most scrutinees are wrapped where they are matched, as in
@@ -165,10 +165,13 @@ observations.
   answer, so they observe the spine they pass. Observing inside it would
   allocate in a `[@zero_alloc strict]` function. `Clauses.name_slots`
   likewise observes the context before its zero-alloc check.
-- Two patterns stay raw, each with a comment. `Rename.dense_width` sends
-  any other argument to the general inversion, which forces it and builds
-  the same substitution. `Rename.fill_positions` runs only after
-  `dense_width` accepted the same spine.
+- Four patterns stay raw, each with a comment. `Rename.dense_width`
+  sends any other argument to the general inversion, which forces it and
+  builds the same substitution. `Rename.fill_positions` runs only after
+  `dense_width` accepted the same spine. The opening cache's
+  `same_variables` treats any other cell as a miss, and the fresh read
+  computes the same result. The JIT's projected family profile does not
+  count an unevaluated operand, which only delays the profile.
 - `Context.meta_term` no longer reads a cell raw. A new metavariable gets
   the store through `Context.fresh_meta_term`, which observes the refined
   slot before choosing a projection. An existing metavariable reads no

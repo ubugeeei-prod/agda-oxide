@@ -1114,7 +1114,9 @@ module Recent = struct
 
   (* Opening the same nested lambdas twice can rebuild a prefix of
      fresh variables above a shared environment. Compare at most eight
-     bare levels. A different tail or any elimination needs a fresh read. *)
+     bare levels. A different tail or any elimination needs a fresh read.
+     So does an unevaluated cell, which is not a bare level: the cells stay
+     unobserved, and the fresh read computes the same result. *)
   let[@zero_alloc strict] rec same_variables remaining left right =
     left == right
     || remaining > 0

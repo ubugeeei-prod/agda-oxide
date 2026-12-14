@@ -1743,7 +1743,7 @@ let matching_graph st ~project budget (pair @ local) =
       match (args, term) with
       | Term.EApp _ :: rest, Term.Lam (_, inner) -> body (arity + 1) rest inner
       | [ Term.EApp _ ], Term.Var index when index >= 0 && index < arity -> (
-          match List.nth spine index with
+          match List.nth (Eval.observed_spine st spine) index with
           | Term.EApp { Term.operand_raw = Term.VRigid (slot, []) }
             when slot = level ->
               incr projections;

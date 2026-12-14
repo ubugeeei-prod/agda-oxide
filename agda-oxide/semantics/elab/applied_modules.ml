@@ -855,7 +855,7 @@ let (apply @ portable) ~(apply_arguments @ local portable) ?namespace
                    duplicates work. Reserve it for projections with a
                    constructed index, where quoting expands that index. *)
                 | Some _, _ when ctx.level > 0 && Option.is_none compact -> (
-                    match (site, type_) with
+                    match (site, Core.observed e.core type_) with
                     | Some _, Core.VDef (_, spine)
                       when List.exists
                              (function
