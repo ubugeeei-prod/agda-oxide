@@ -588,7 +588,7 @@ function editor$rope$whole(v767, v768) {
 }
 // editor.rope.of-string
 function editor$rope$of_string(v745) {
-  return editor$rope$_$2295$_(editor$rope$whole(v745, ((v746) => ({ fst: editor$units$size_of($toList(v746, 0, 1), 0n), snd: editor$units$feeds_of($toList(v746, 0, 1), 0n) }))(v745)), editor$rope$empty());
+  return editor$rope$_$2295$_(editor$rope$whole(v745, ((v746) => ({ fst: editor$units$size_of$chars0_1(v746, 0n), snd: editor$units$feeds_of($toList(v746, 0, 1), 0n) }))(v745)), editor$rope$empty());
 }
 // editor.rope.push
 function editor$rope$push(v743, v744) {
@@ -1910,5 +1910,23 @@ function editor$host$line_of(v65, v66) {
 // editor.host.segments
 function editor$host$segments(v0, v1, v2) {
   return editor$rope$segments(v0, v1, editor$document$Document$text(v2));
+}
+function editor$units$size_of$chars0_1($s, a1) {
+  let $i = 0;
+  for (;;) {
+    const v764 = a1;
+    if ($i >= $s.length) {
+      return v764;
+    }
+    const $cp = $s.codePointAt($i);
+    const $next = $i + ($cp > 0xffff ? 2 : 1);
+    const v765 = String.fromCodePoint($cp);
+    {
+      const t1 = editor$units$advance($charToNat(v765), v764);
+      a1 = t1;
+      $i = $next;
+      continue;
+    }
+  }
 }
 export { editor$host$open_text as open_text, editor$host$type_text as type_text, editor$host$type_apart as type_apart, editor$host$paste as paste, editor$host$backspace as backspace, editor$host$delete_forward as delete_forward, editor$host$undo as undo, editor$host$redo as redo, editor$host$select as select, editor$host$move_horizontal as move_horizontal, editor$host$move_vertical as move_vertical, editor$host$selections as selections, editor$host$version as version, editor$host$text_size as text_size, editor$host$line_count as line_count, editor$host$line_start as line_start, editor$host$line_of as line_of, editor$host$segments as segments };
