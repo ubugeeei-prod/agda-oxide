@@ -1,0 +1,4 @@
+name: ag2o-styles
+include: .
+depend: ag2o-prelude
+flags: --safe --without-K
