@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Explicit source roots](history/2026_12_15_explicit_roots/README.md) Agda confirmed 87 of 89 new candidates across HoTT-Agda and IAL.
+
 [Monoidal relations](history/2026_12_15_projected_equalities/README.md) All 75 definitions pass in four modes after splitting pairs in equality indices.
 
 [Reflection solvers](history/2026_12_15_tc_projections/README.md) The category and functor examples now check in all four evaluators.
