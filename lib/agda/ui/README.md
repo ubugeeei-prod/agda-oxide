@@ -9,6 +9,10 @@ describes the architecture.
 
 | Module | Contents |
 | --- | --- |
+| `ui.availability` | `Availability` with `_⊔_`, and `Environment` |
+| `ui.wire` | JSON-like data and `Serial`, with a round-trip law per instance |
+| `ui.core` | The typed core: cells, signals, actions, tasks, server functions, components and views |
+| `ui.core_examples` | The components of the design notes, checked by both checkers |
 | `ui.dom` | The untyped DOM and structural patches |
 | `ui.html` | Tags with content models, attributes with value types, events with payloads |
 | `ui.view` | Views, `render`, update plans and the no-VDOM theorem |
@@ -16,6 +20,38 @@ describes the architecture.
 | `ui.mount` | A runtime and its DOM, updated batch by batch |
 | `ui.resource` | Resources and Suspense boundaries |
 | `ui.examples` | A counter and a Suspense boundary, run by both checkers |
+
+## The typed core
+
+`ui.core` follows the owner's design in
+[decision 1332](../../../.x/decisions/1332_typed_declarative_ui.md):
+
+```agda
+counter : ClientView
+counter = do
+  count ← signal 0
+  let doubled = computed count (λ n → n * 2)
+  return
+    (element div (attr class (constant "counter") ∷ []) []
+      ( element p [] [] (text "Count: " ∷ show (decimal <$> observe count) ∷ [])
+      ∷ element p [] [] (text "Doubled: " ∷ show (decimal <$> doubled) ∷ [])
+      ∷ element button [] (on click (λ _ → modify count suc) ∷ [])
+          (text "Increment" ∷ [])
+      ∷ []))
+```
+
+The module takes the type of the server's backend. Both checkers reject
+these, with the errors shown:
+
+| Code | Error |
+| --- | --- |
+| A `ClientView` that shows `async (observe n) fetch` outside `suspense` | `View R mayWait … !=< View R ready flow` |
+| `query` in a `ClientView` | `Prog R (setup server) … !=< Prog R (setup client) …` |
+| `signal` in a `Component server ready flow` | `Prog R (setup client) … !=< Prog R (setup server) …` |
+| `expose "f" (λ f → return (f 1))` for a `Remote (ℕ → ℕ) ℕ` | No instance of `Serial (ℕ → ℕ)` |
+
+The same component with the heading inside `suspense fallback content`
+checks.
 
 ## agdax
 

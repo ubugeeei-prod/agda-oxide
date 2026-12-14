@@ -15,6 +15,314 @@ The libraries follow [decision 1328](1328_agda_libraries.md): one
 directory per library under `lib/agda/`, `--safe --without-K`, and both
 checkers on every module.
 
+## Motivation: the owner's design
+
+The owner's design notes are the baseline for this lane. The text below is
+an English summary of the notes; every code block is the owner's, unchanged.
+
+Integrate Solid's fine-grained reactivity, Vue Vapor's compilation strategy, React Server Components and the owner's Composed Async RFC (https://github.com/vuejs/rfcs/pull/822) on top of Agda's dependent types. The Elm Architecture is optional; the default style is signal-based.
+
+### 1. Counter
+
+```jsx
+Counter : Client View
+Counter = do
+  count ← signal 0
+
+  let doubled = computed count λ n → n * 2
+
+  html⟦
+    <div class="counter">
+      <p>Count: {count}</p>
+      <p>Doubled: {doubled}</p>
+
+      <button onClick={modify count suc}>
+        Increment
+      </button>
+
+      <button onClick={set count 0}>
+        Reset
+      </button>
+    </div>
+  ⟧
+```
+
+- Component initialisation runs once at mount.
+- Updates follow signal dependencies.
+- No virtual DOM; individual DOM nodes update without re-rendering.
+- Subscriptions are disposed automatically on unmount.
+Execution model close to Solid.
+
+### 2. Signal types: separate reading and writing
+
+```agda
+Signal : Set → Set
+Cell   : Set → Set
+Action : Set → Set
+Client : Set → Set
+
+signal   : A → Client (Cell A)
+observe  : Cell A → Signal A
+set      : Cell A → A → Action ⊤
+modify   : Cell A → (A → A) → Action ⊤
+map      : (A → B) → Signal A → Signal B
+combine  : (A → B → C) → Signal A → Signal B → Signal C
+```
+
+`Cell` is the writable source; inside JSX `observe` is inserted automatically.
+Idiom brackets compose reactive values: `let total = ⦇ _*_ price quantity ⦈`.
+Do NOT expose `read : Signal A → A` as a pure function (time-varying reads break equational reasoning). Current-value reads live in an effect: `sample : Signal A → Action A`.
+
+### 3. Async signals (Composed Async)
+
+```jsx
+UserProfile : Client View
+UserProfile = do
+  userId ← signal 1
+  let user    = async userId fetchUser
+      name    = User.name <$> user
+      avatar  = User.avatar <$> user
+      heading = formatName <$> name
+  html⟦
+    <button onClick={modify userId suc}>Next User</button>
+    <Suspense fallback={<Skeleton />}>
+      <article>
+        <img src={avatar} />
+        <h1>{heading}</h1>
+      </article>
+    </Suspense>
+  ⟧
+```
+
+`fetchUser : ℕ → Task User`. If `user` is pending, `name`, `avatar` and `heading` are pending too; async joins the reactive graph and propagates state to the leaf consumers (no manual loading/error/Maybe cells). References: Composed Async RFC #822, Solid's Loading.
+
+### 4. Type-checked Suspense
+
+```agda
+data Availability : Set where
+  ready   : Availability
+  mayWait : Availability
+
+Signal : Availability → Set → Set
+map     : ∀ {p A B} → (A → B) → Signal p A → Signal p B
+async   : ∀ {p A B} → Signal p A → (A → Task B) → Signal mayWait B
+_⊔_     : Availability → Availability → Availability   -- ready ⊔ ready = ready, otherwise mayWait
+combine : ∀ {p q A B C} → (A → B → C) → Signal p A → Signal q B → Signal (p ⊔ q) C
+View    : Availability → Set
+suspense : View ready → View mayWait → View ready
+```
+
+Rendering an async signal outside Suspense in a `Client (View ready)` component is a type error:
+
+```text
+Expected: View ready
+Actual:   View mayWait
+
+This expression depends on an asynchronous signal.
+Consider wrapping it in <Suspense>.
+```
+
+A component may instead have type `Client (View mayWait)` and leave the boundary to the caller. Suspense acts like an effect handler for asynchrony. Extend with errors: `View : Availability → ErrorSet → Set`, `Suspense` handles pending, `ErrorBoundary` handles errors.
+
+### 5. Server components — execution location in the type
+
+```agda
+data Environment : Set where
+  server client : Environment
+UI : Environment → Set → Set
+Server = UI server
+Client = UI client
+queryDB : Query → Server Result
+signal  : A → Client (Cell A)
+focus   : Element → Action ⊤
+```
+
+```jsx
+ArticlePage : ArticleId → Server Html
+ArticlePage id = do
+  article ← DB.findArticle id
+  author  ← DB.findUser (authorId article)
+  html⟦
+    <main>
+      <h1>{title article}</h1>
+      <AuthorCard author={author} />
+      <Markdown source={body article} />
+      <LikeButton articleId={id} initial={likes article} />
+    </main>
+  ⟧
+
+LikeButton : ArticleId → ℕ → Client View
+LikeButton articleId initial = do
+  likes ← signal initial
+  html⟦ <button onClick={modify likes suc}>♥ {likes}</button> ⟧
+```
+
+Server-only code (e.g. the Markdown parser) is never shipped to the client; like RSC, server results plus client-component references are transferred. Using `DB.findUsers` inside `Client` is a type error (`Expected: Client (List User) / Actual: Server (List User)`); no `"use client"` string directives. The compiler also guarantees server-only dependencies are excluded from client artifacts.
+
+### 6. Server functions
+
+```agda
+likeArticle : ArticleId → Server ℕ
+like : Remote ArticleId ℕ
+like = expose likeArticle
+```
+
+```jsx
+LikeButton id initial = do
+  likes ← signal initial
+  let submit = do
+        result ← call like id
+        set likes result
+  html⟦ <button onClick={submit}>♥ {likes}</button> ⟧
+```
+
+Compiler generates RPC for explicitly exposed server functions. Optimistic updates:
+
+```agda
+let submit = optimistic likes λ where
+      .update → suc
+      .run    → call like id
+      .commit → identity
+```
+
+Immediate display update, commit on success, rollback on failure, multiple pending mutations rebased in order (Composed Async optimistic API). RPC boundaries require serialisable types; the server validates input and authorises.
+
+### 7. Server components × async × Suspense
+
+Server-side Suspense is a streaming SSR boundary (shell + skeletons first, then each boundary's HTML + client refs as data arrives; parallel DB queries). On the client the same Suspense manages async updates of the reactive graph:
+
+| Situation | Behaviour |
+|---|---|
+| First load | show fallback |
+| Refetch | keep current display |
+| Several async dependencies | commit together once results of the same generation are ready |
+| Stale request completes | discard |
+| Error | propagate to ErrorBoundary |
+| Nested Suspense | inner boundary handles independently |
+| SSR | stream HTML progressively |
+
+### 8. Suspense without a VDOM
+
+From `<Suspense fallback={<Skeleton />}><h1>{name}</h1><img src={avatar} /></Suspense>` generate (conceptually) a boundary with direct DOM references and bindings (`bind(boundary, name, v => heading.textContent = v)`). When an async dependency is pending, the boundary holds that generation's DOM writes, so mixed states (new name + old avatar) never appear. Needs: DOM node references, reactive dependency graph, pending DOM writes, async generation tracking, lifecycle of dynamic regions. No VNode tree; `For` uses keyed reconciliation for reordering.
+
+### 9. Compiler architecture in agda-oxide
+
+```text
+Agda + JSX → Lossless CST → Scope / Elaboration → Typed UI IR → Server / Client Partition
+  → Server IR → Native / Wasm, Streaming HTML
+  → Client IR → Reactive Graph IR → Wasm logic + DOM codegen → Browser
+```
+
+Typed UI IR (positioned like Vize's Disegno):
+
+```ocaml
+type operation =
+  | Template of template
+  | BindText of node_id * signal_id
+  | BindAttribute of node_id * string * signal_id
+  | Event of node_id * event * action_id
+  | Branch of signal_id * block * block
+  | For of signal_id * block
+  | Suspense of block * block
+  | ServerComponent of component_id
+  | ClientComponent of component_id
+  | ServerFunction of function_id
+
+type reactive_node =
+  | Source of value
+  | Computed of expression
+  | Async of task
+  | Optimistic of mutation
+  | Binding of dom_operation
+```
+
+Statically known dependencies are wired at compile time; only runtime-varying parts are tracked dynamically. Responsibilities: type checking/proofs — agx; server components — native/Wasm; state & computation — Wasm; signal graph — Wasm first (measure); DOM operations — generated JS; event delegation — JS; async IO — JS/host; Suspense scheduling — runtime; hydration — generated JS.
+
+### 10. What only this framework can do
+
+```agda
+Component : Environment → Availability → ErrorSet → Set → Set
+UserProfile : Component client mayWait NetworkErrors UserId
+```
+
+Properties to formalise (requires DOM/scheduler semantics and correspondence proofs to really guarantee):
+
+```agda
+noDoubleSubmit : ∀ (s : State) → Submitting s → ¬ CanSubmit s
+noStaleCommit  : ∀ (g₁ g₂ : Generation) → g₁ < g₂ → Active g₂ → ¬ CanCommit g₁
+hydrationCorrect : ∀ (m : Model) → hydrate (ssr m) m ≈ mount m
+```
+
+### References
+
+Solid (fine-grained reactivity), Vue Vapor (no VDOM, compilation), Composed Async RFC #822 (async graph, optimistic updates), Server-Side Features RFC #825 (server/client separation), React Server Components, React Server Functions (typed RPC), Solid Loading, Agda Declarative GUIs (PPDP'18, https://eric.walkingshaw.net/files/pubs/2018/ppdp18-declarative-guis.pdf).
+
+### Core types
+
+```agda
+Signal   : Availability → Set → Set
+View     : Availability → Set
+UI       : Environment → Set → Set
+Task     : Set → Set
+Remote   : Set → Set → Set
+```
+
+Everyday code should stay this small (`Client View` abbreviates `Client (View ready)`):
+
+```jsx
+Search : Client View
+Search = do
+  query ← signal ""
+  let results = async (debounce 200 query) search
+  html⟦
+    <input value={query} onInput={set query} />
+    <Suspense fallback={<Spinner />}>
+      <Results items={results} />
+    </Suspense>
+  ⟧
+```
+
+"Looks like SolidJS, executes like Vapor, async like Composed Async, typed by Agda — with Wasm and Server Components on top."
+
+## The typed core
+
+`ui.core` implements the core types of the design notes. It is a deep
+embedding, so a component is a value that interpreters can render, compile
+or check.
+
+* `Availability` (`ready`, `mayWait`) and `_⊔_` index signals, views and
+  children. `async` produces a `Signal mayWait`, everything derived from it
+  inherits `mayWait` through `_⊔_`, and only `suspense : View ready →
+  View mayWait → View ready` turns a waiting view back into a ready one. A
+  `ClientView` that renders an asynchronous signal outside a boundary
+  fails with `View R mayWait … !=< View R ready flow` in both checkers.
+* `Environment` (`server`, `client`) indexes setup. `signal` exists only in
+  client setup and `query` and `await` only in server setup, so each is a
+  type error in the other environment. A server page places client
+  components with `island`.
+* `Cell`, `Signal`, `Action` and `Task` keep reading and writing apart.
+  There is no `read : Signal A → A`; `sample : Signal ready A → Action A`
+  reads the current value in a handler. Idiom brackets work through `pure`
+  and `_<*>_` on signals, whose result availability is `p ⊔ q`.
+* `Remote A B` is built only by `expose`, which needs `Serial` instances
+  for the argument and the result. `Serial` includes a round-trip law, and
+  functions have no instance, so exposing a function-typed argument is a
+  type error.
+* Cell references are abstract: every type takes the representation `R` of
+  references, and `Component e p k = ∀ {R} → UI R (View R p k) e`. This is
+  parametric higher-order abstract syntax. An interpreter chooses `R`; a
+  component can neither inspect nor forge a reference.
+* Setup, handlers and tasks are one free monad, `Prog R φ B`, indexed by a
+  phase. A single `_>>=_` function then serves `do` blocks of all three.
+  Ag2O desugars `do` only when `_>>=_` is a function, not a constructor
+  (gap below), and one function also avoids overloading the name.
+
+The dynamic semantics that the proofs need are separate, typed models: the
+signal graph of `signals.graph`, the update plans of `ui.view`, and the
+generation and optimistic-update models that follow. Proving that a
+compiled `ui.core` component refines those models is the end-to-end claim
+for lane C's backend, and it is not made here.
+
 ## One executable model per layer
 
 Every layer is an Agda program that both checkers evaluate, with its
@@ -233,6 +541,126 @@ current figures.
 | --- | --- | --- |
 | `signals.graph` | 1.9 s | 0.05 s |
 | `signals.runtime` | 3.8 s with its imports | 0.14 s with its imports |
+
+## Plan for the owner's design
+
+The libraries move to the design notes in small pushed increments:
+
+1. The typed core (`ui.core`, `ui.availability`, `ui.wire`) with the
+   Suspense, environment and serialization type errors. Done.
+2. Error sets: `View : Availability → ErrorSet → Set`, with `suspense`
+   discharging waiting and an error boundary discharging errors.
+3. A server-rendering denotation of `ui.core` and `hydrationCorrect`
+   against the DOM model of `ui.dom`.
+4. The generation model of Composed Async (RFC 822): only the latest
+   generation commits (`noStaleCommit`), a boundary commits the writes of
+   one generation together, a refetch keeps the committed tree, and a
+   submit cannot start twice (`noDoubleSubmit`).
+5. Optimistic layers as RFC 822 specifies them: layers in invocation order,
+   folding at the earliest layer, removal of a rejected layer only, and
+   replay over a new base.
+6. `html⟦ … ⟧` as an Ag2O syntax extension behind an explicit option. It
+   keeps the lossless tree invariant and elaborates to ordinary terms of
+   `ui.core`, so files without the option are unaffected.
+7. The typed UI IR and reactive graph IR of section 9 are lane C's. This
+   lane supplies the `ui.core` terms that the IR is generated from and the
+   models that its correctness is stated against.
+
+## Checker gaps
+
+Each reproduction is accepted by pinned Agda 2.8.0 and rejected by Ag2O.
+The libraries avoid the construct; none of them changes the checker.
+
+An overloaded constructor is not resolved when one candidate has an
+instance argument and the expected type is not yet known. Agda postpones
+the choice until the goal fixes the type of the lambda. `ui.view` qualifies
+`ui.dom.text` and `ui.dom.element` where this arises.
+
+```agda
+module ambiguous_lambda_body where
+
+open import Agda.Builtin.Equality using (_≡_; refl)
+
+data A : Set where
+  c : A → A
+  z : A
+
+data Ok : Set where
+  instance ok : Ok
+
+data B : Set where
+  c : ⦃ _ : Ok ⦄ → B → B
+  z : B
+
+cong : {X Y : Set} (f : X → Y) {x y : X} → x ≡ y → f x ≡ f y
+cong f refl = refl
+
+-- Agda resolves the overloaded `c` once the goal fixes the type of the
+-- lambda to A → A.
+test : (x : A) → c x ≡ c x
+test x = cong (λ v → c v) refl
+```
+
+Ag2O checks a clause's right-hand side in the context of the case tree, not
+of the clause. After an earlier clause matched `refl : c ≡ c′`, a pattern
+lambda that matches `refl` on a pair equation in a later clause meets the
+reflexive equation `c = c` and is rejected without K. `styles.atomic` uses
+`cong fst` and `cong snd` instead.
+
+```agda
+{-# OPTIONS --without-K #-}
+module pair_injectivity where
+
+open import Agda.Builtin.Equality using (_≡_; refl)
+open import Agda.Builtin.Sigma using (Σ; _,_)
+
+data ⊥ : Set where
+
+data Dec (P : Set) : Set where
+  yes : P → Dec P
+  no : (P → ⊥) → Dec P
+
+data C : Set where
+  a b : C
+
+_×_ : Set → Set → Set
+A × B = Σ A (λ _ → B)
+
+-- The second clause is checked on its own: `c` and `c′` stay distinct, and
+-- the pattern lambda decomposes the pair equation into c ≡ c′ and p ≡ p′.
+pair : ∀ {c c′ p p′ : C} → Dec (c ≡ c′) → Dec (p ≡ p′) →
+  Dec (_≡_ {A = C × C} (c , p) (c′ , p′))
+pair (yes refl) (yes refl) = yes refl
+pair (yes _) (no ne) = no (λ { refl → ne refl })
+pair (no ne) _ = no (λ { refl → ne refl })
+```
+
+`do` notation needs `_>>=_` to be a function. Agda also accepts a
+constructor named `_>>=_`, overloaded by the expected type, which would
+have let setup, actions and tasks be three data types. `ui.core` uses one
+free monad with a `_>>=_` function instead.
+
+```agda
+module bind_as_operator where
+
+data M (A : Set) : Set₁ where
+  ret : A → M A
+  _>>=_ : ∀ {B : Set} → M B → (B → M A) → M A
+
+-- Ag2O: unsupported: non-function operator in do notation.
+twice : ∀ {A : Set} → A → M A
+twice x = do
+  y ← ret x
+  ret y
+```
+
+Instance search in Ag2O fails in one case where Agda prunes the candidates
+by unifying with the argument's type. In `ui.agdax`, `⟨ p ∣ [] ⟩ … ⟨/ p ⟩`
+leaves the type of the empty attribute list for the instance to decide;
+Ag2O reports both `one-field` and `field-list` as candidates and gives up.
+A standalone reproduction with the same shape is accepted, so the trigger
+is not yet isolated. agdax offers `⟨ p ⟩ … ⟨/ p ⟩` for an element without
+attributes instead.
 
 ## Open questions
 

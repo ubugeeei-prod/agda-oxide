@@ -1,0 +1,126 @@
+{-# OPTIONS --safe --without-K #-}
+
+-- The components of the design notes, written against `ui.core`. Each
+-- definition is checked by both checkers; the README lists the variants
+-- that must fail and the errors they give.
+module ui.core_examples where
+
+open import prelude.list using (List; []; _∷_)
+open import prelude.logic using (⊤; tt)
+open import prelude.nat using (ℕ; zero; suc; _*_)
+open import prelude.string using (String; _++ˢ_; from-list; show-ℕ)
+open import ui.availability using (ready; mayWait; server; client)
+open import ui.html using
+  (flow; div; p; h1; button; section; main; a; class; href; click)
+
+-- What the server's backend holds for these examples.
+record Backend : Set where
+  field
+    title : ℕ → String
+    likes : ℕ → ℕ
+
+open import ui.wire using (serial-ℕ)
+open import ui.core Backend using
+  ( Task; done; fetch; _>>=_; _>>_; return; signal; query; Remote; expose; UI
+  ; Signal; observe; constant; computed; _<$>_; async; set; modify; call-remote
+  ; optimistic; call; on; attr; View; text; show; element; suspense; island
+  ; []; _∷_; Component; ClientView
+  )
+
+decimal : ℕ → String
+decimal n = from-list (show-ℕ n)
+
+------------------------------------------------------------------------
+-- 1. A counter
+
+counter : ClientView
+counter = do
+  count ← signal 0
+  let doubled = computed count (λ n → n * 2)
+  return
+    (element div (attr class (constant "counter") ∷ []) []
+      ( element p [] [] (text "Count: " ∷ show (decimal <$> observe count) ∷ [])
+      ∷ element p [] [] (text "Doubled: " ∷ show (decimal <$> doubled) ∷ [])
+      ∷ element button [] (on click (λ _ → modify count suc) ∷ [])
+          (text "Increment" ∷ [])
+      ∷ element button [] (on click (λ _ → set count 0) ∷ [])
+          (text "Reset" ∷ [])
+      ∷ []))
+
+------------------------------------------------------------------------
+-- 3 and 4. An asynchronous profile inside a Suspense boundary
+
+record User : Set where
+  field
+    name : String
+    avatar : String
+
+fetch-user : ℕ → Task User
+fetch-user n = do
+  body ← fetch ("/users/" ++ˢ decimal n)
+  done (record { name = body ; avatar = "/avatars/" ++ˢ decimal n })
+
+-- Without `suspense`, the article has type `View R mayWait flow` and the
+-- component would not check as a `ClientView`.
+user-profile : ClientView
+user-profile = do
+  user-id ← signal 1
+  let user = async (observe user-id) fetch-user
+  return
+    (element div [] []
+      ( element button [] (on click (λ _ → modify user-id suc) ∷ [])
+          (text "Next User" ∷ [])
+      ∷ suspense (element p [] [] (text "Loading…" ∷ []))
+          (element section [] []
+            ( element a (attr href (User.avatar <$> user) ∷ []) []
+                (text "Avatar" ∷ [])
+            ∷ element h1 [] [] (show (User.name <$> user) ∷ [])
+            ∷ []))
+      ∷ []))
+
+-- A component may leave the boundary to its caller.
+profile-body : Component client mayWait flow
+profile-body = do
+  user-id ← signal 1
+  return (element h1 [] [] (show (User.name <$> async (observe user-id) fetch-user) ∷ []))
+
+------------------------------------------------------------------------
+-- 5 and 6. A server page with a client island and a server function
+
+-- Runs on the server only: it reads the backend.
+like-article : ∀ {R} → ℕ → UI R ℕ server
+like-article id = do
+  n ← query (λ db → Backend.likes db id)
+  return (suc n)
+
+like : Remote ℕ ℕ
+like = expose "like" like-article
+
+like-button : ℕ → ℕ → ClientView
+like-button id initial = do
+  likes ← signal initial
+  let submit = do
+        n ← call-remote like id
+        set likes n
+  return
+    (element button [] (on click (λ _ → submit) ∷ [])
+      (text "♥ " ∷ show (decimal <$> observe likes) ∷ []))
+
+-- The same button, showing the new count before the server answers.
+optimistic-like-button : ℕ → ℕ → ClientView
+optimistic-like-button id initial = do
+  likes ← signal initial
+  let submit = optimistic likes suc (call like id) (λ _ n → n) >> return tt
+  return
+    (element button [] (on click (λ _ → submit) ∷ [])
+      (text "♥ " ∷ show (decimal <$> observe likes) ∷ []))
+
+article-page : ℕ → Component server ready flow
+article-page id = do
+  title ← query (λ db → Backend.title db id)
+  likes ← query (λ db → Backend.likes db id)
+  return
+    (element main [] []
+      ( element h1 [] [] (text title ∷ [])
+      ∷ island (like-button id likes)
+      ∷ []))
