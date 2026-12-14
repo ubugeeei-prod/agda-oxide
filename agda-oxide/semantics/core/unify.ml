@@ -2699,6 +2699,7 @@ and lossy_compare st level left right =
            && not (may_be_projection_like st id) ->
         trial ~commit:true st (fun () ->
             let before = st.postponed and solved = st.solved in
+            let metas = st.meta_count in
             unify_stuck_spines st Solve level id xs ys;
             (* Pruning an argument can solve its head but leave that same
                equation pending. Retry that single direct argument once
@@ -2719,9 +2720,20 @@ and lossy_compare st level left right =
                 st.postponed <- before;
                 unify_argument st Solve level q.left q.right
             | _ -> ());
-            (* This check cannot solve. Keep completed lambda reads local to
-               the trial, including any mode-dependent comparison. *)
-            unify st (inspect st) level a b [@nontail])
+            (* Spines that were already equal, with every argument compared
+               and nothing assigned, give equal images by congruence. Agda's
+               first-order shortcut in [compareAs] stops there in every
+               case; keep the image check whenever the spines needed a
+               solution or skipped a nonvariant argument. *)
+            if
+              st.solved = solved && st.meta_count = metas
+              && st.postponed == before
+              && nonvariant_arguments st id = 0
+            then ()
+            else
+              (* This check cannot solve. Keep completed lambda reads local
+                 to the trial, including any mode-dependent comparison. *)
+              unify st (inspect st) level a b [@nontail])
         = Fits
     | Term.VFlex (m, sp), (Term.VCall _ as v)
     | (Term.VCall _ as v), Term.VFlex (m, sp) ->

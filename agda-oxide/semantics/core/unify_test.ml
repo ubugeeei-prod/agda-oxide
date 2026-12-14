@@ -3749,8 +3749,9 @@ let () =
   (* A partial call with a large prefix followed by two copies of a
      lambda pair. The sides have different code, and each copy has a
      newly constructed environment. *)
-  let inspect_lambdas st ?(lossy = false) ?(path = true) ?(first = Fun.id)
-      ?(wrap = Fun.id) ?(height = 13) ?(prefix_size = 9) build =
+  let inspect_lambdas st ?(lossy = false) ?(call_arguments = fun _ -> None)
+      ?(path = true) ?(first = Fun.id) ?(wrap = Fun.id) ?(height = 13)
+      ?(prefix_size = 9) build =
     let rec tree n leaf =
       if n = 0 then leaf
       else
@@ -3791,8 +3792,13 @@ let () =
               (Term.Bind (Term.Body (Term.Var 0)))
           in
           let args = [ Term.EApp (variable 0) ] in
-          let call sp = Term.VCall (id, args, Term.VRigid (0, sp)) in
-          Unify.lossy_compare st 3 (call ls) (call rs))
+          let left_args, right_args =
+            match call_arguments st with
+            | Some (left, right) -> (left, right)
+            | None -> (args, args)
+          in
+          let call args sp = Term.VCall (id, args, Term.VRigid (0, sp)) in
+          Unify.lossy_compare st 3 (call left_args ls) (call right_args rs))
         else Unify.compare_partial_spine st Solve 3 ls rs)
   in
   let copies tree =
@@ -3800,18 +3806,36 @@ let () =
     let right = fresh () in
     (fresh (), right, right)
   in
+  (* A spine that needs a solution is checked against both images; the
+     unsolved argument [?m x] meets [x]. *)
+  let solving st =
+    let meta = Term.fresh_meta st in
+    Some
+      ( [ Term.EApp (Term.VFlex (meta, [ Term.EApp (variable 0) ])) ],
+        [ Term.EApp (variable 0) ] )
+  in
+  let changed tree =
+    let x, y, _ = copies tree in
+    (x, y, tree (variable 2))
+  in
   it "should check both images in a lossy comparison without solving" (fun () ->
       let check build expected =
-        let st = Term.create ~max_steps:170_000 () in
-        assert_eq ~expected (inspect_lambdas st ~lossy:true build);
+        let st = Term.create ~max_steps:400_000 () in
+        assert_eq ~expected
+          (inspect_lambdas st ~lossy:true ~call_arguments:solving build);
         equal_int ~expected:0 (Term.depth st)
       in
       check copies true;
-      let changed tree =
-        let x, y, _ = copies tree in
-        (x, y, tree (variable 2))
-      in
       check changed false);
+  it "should accept already equal spines without reading the images" (fun () ->
+      (* Agda's first-order shortcut in [compareAs] stops at equal spines.
+         Images of one call on equal arguments are equal, so the deliberately
+         inconsistent pair here is never read. *)
+      let st = Term.create ~max_steps:170_000 () in
+      let before = Term.remaining_steps st in
+      assert_eq ~expected:true (inspect_lambdas st ~lossy:true changed);
+      require (before - Term.remaining_steps st < 64) "read the images";
+      equal_int ~expected:0 (Term.depth st));
   it "should inspect repeated lambda pairs once at a stable depth" (fun () ->
       List.iter
         (fun eval_mode ->
