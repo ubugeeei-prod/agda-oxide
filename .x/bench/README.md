@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Record pattern binders](../decisions/1435_matchable_binders.md) compares projection and reconstruction in usage inversion.
+
 [Bicategory monads and objects](history/2026_12_15_bicategory_monads/README.md) brings agda-categories to 478 checks.
 
 [Usage through applied record methods](history/2026_12_15_graded_usage/README.md) verifies 5 more modules.

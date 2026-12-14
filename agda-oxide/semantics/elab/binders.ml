@@ -59,8 +59,15 @@ and visit ~binder ~charge ~irrelevant_error e ctx pattern term type_
       match record_pattern_type e ctx token entity type_ with
       | Core.VDef (data, spine) -> (
           match Session.datatype_of e data with
-          | Some ({ Core.record = true; Core.eta = true; _ } as info)
-            when List.mem info.Core.constructors.(0) ids ->
+          | Some ({ Core.record = true; _ } as info)
+            when (info.eta
+                 || info.defined
+                    && (not (Session.Ids.mem e.session.inductive_records data))
+                    && not (Session.Ids.mem e.session.unmatchable data))
+                 && List.mem info.Core.constructors.(0) ids ->
+              (* A nonrecursive record can allow patterns without eta.
+                 Bind the projections and keep the original scrutinee.
+                 Never equate it with its constructor reconstruction. *)
               let constructor = info.constructors.(0) in
               Session.note_global e token constructor;
               Session.warn_overloaded_constructor e token ids constructor;

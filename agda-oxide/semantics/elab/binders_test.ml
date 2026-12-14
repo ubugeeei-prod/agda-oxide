@@ -3,6 +3,39 @@ let accepts, rejects = Source_cases.(accepts, rejects)
 
 let () =
   describe "binders" @@ fun it ->
+  it "should project a matchable record without assuming eta" (fun () ->
+      let source directive =
+        Printf.sprintf
+          {|
+open import Agda.Builtin.Bool using (Bool)
+open import Agda.Builtin.Equality using (_≡_; refl)
+record R : Set where
+  no-eta-equality
+  %s
+  constructor mk
+  field b : Bool
+get : R → Bool
+get = λ (mk x) → x
+|}
+          directive
+      in
+      let matching = source "pattern" in
+      accepts ~bare:true
+        (matching
+       ^ {|
+project : (r : R) → get r ≡ R.b r
+project r = refl
+local : R → Bool
+local r = let mk x = r in x
+|}
+        );
+      rejects ~bare:true (source "") "a pattern binder needs";
+      rejects ~bare:true
+        (matching ^ {|
+rebuild : (r : R) → mk (get r) ≡ r
+rebuild r = refl
+|})
+        "!=<");
   it "should infer the types of untyped irrelevant binders" (fun () ->
       let declarations = {|
 At : .(n : ℕ) → Set
