@@ -73,6 +73,7 @@ type expr =
   | Call of int * expr list
   | Apply of expr * expr list
   | Lambda of int * expr
+  | Closure of int * expr list
   | Construct of shape * expr list
   | Field of expr * string
   | Primitive of primitive * expr list
@@ -1236,6 +1237,100 @@ let closed_value checked term =
   | value ->
       if ctx.queue = [] then Ok value else Error "the value calls a definition"
   | exception Refuse message -> Error message
+
+(* {1 Lambda lifting} *)
+
+module Locals = Set.Make (Int)
+
+let rec free (e : expr) =
+  match e with
+  | Local index -> Locals.singleton index
+  | Erased | Literal _ | Constant _ | Foreign _ -> Locals.empty
+  | Call (_, args)
+  | Construct (_, args)
+  | Primitive (_, args)
+  | Closure (_, args) ->
+      free_list args
+  | Apply (fn, args) -> Locals.union (free fn) (free_list args)
+  | Lambda (bound, body) -> Locals.remove bound (free body)
+  | Field (record, _) -> free record
+  | Lazy_record (_, values) -> free_list (Array.to_list values)
+
+and free_list args =
+  List.fold_left (fun acc e -> Locals.union acc (free e)) Locals.empty args
+
+let lift program =
+  let next =
+    ref
+      (1
+      + List.fold_left
+          (fun acc (d : definition) -> max acc d.id)
+          (-1) program.definitions)
+  in
+  let lifted = ref [] in
+  let lift_definition (d : definition) =
+    let count = ref 0 in
+    let rec expr (e : expr) =
+      match e with
+      | Local _ | Erased | Literal _ | Constant _ | Foreign _ -> e
+      | Call (id, args) -> Call (id, List.map expr args)
+      | Apply (fn, args) -> (
+          (* A lambda applied on the spot becomes a direct call. *)
+          match (expr fn, List.map expr args) with
+          | Closure (id, captured), first :: rest ->
+              let call = Call (id, captured @ [ first ]) in
+              if rest = [] then call else Apply (call, rest)
+          | fn, args -> Apply (fn, args))
+      | Construct (shape, args) -> Construct (shape, List.map expr args)
+      | Primitive (op, args) -> Primitive (op, List.map expr args)
+      | Closure (id, args) -> Closure (id, List.map expr args)
+      | Field (record, name) -> Field (expr record, name)
+      | Lazy_record (names, values) -> Lazy_record (names, Array.map expr values)
+      | Lambda (bound, body) ->
+          let body = expr body in
+          let captured = Locals.elements (Locals.remove bound (free body)) in
+          let id = !next in
+          incr next;
+          incr count;
+          lifted :=
+            {
+              id;
+              agda_name = d.agda_name ^ "-λ" ^ string_of_int !count;
+              parameters = captured @ [ bound ];
+              body = Return body;
+              loops = false;
+            }
+            :: !lifted;
+          Closure (id, List.map (fun index -> Local index) captured)
+    and stmt (s : stmt) =
+      match s with
+      | Return e -> Return (expr e)
+      | Let (index, e, rest) -> Let (index, expr e, stmt rest)
+      | Switch switch ->
+          Switch
+            {
+              switch with
+              arms =
+                List.map
+                  (fun (arm : arm) -> { arm with body = stmt arm.body })
+                  switch.arms;
+              default = Option.map stmt switch.default;
+            }
+      | Literal_switch switch ->
+          Literal_switch
+            {
+              switch with
+              arms =
+                List.map (fun (value, body) -> (value, stmt body)) switch.arms;
+              default = stmt switch.default;
+            }
+      | Again args -> Again (List.map expr args)
+      | Unreachable -> Unreachable
+    in
+    { d with body = stmt d.body }
+  in
+  let definitions = List.map lift_definition program.definitions in
+  { program with definitions = definitions @ List.rev !lifted }
 
 let lower ?roots ?(foreign = no_foreign) checked ~module_name =
   let ctx = context checked foreign in

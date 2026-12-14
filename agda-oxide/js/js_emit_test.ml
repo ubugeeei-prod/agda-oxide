@@ -27,8 +27,10 @@ let rec value_term checked (value : Core.value) =
   | Core.VPi _ | Core.VSort _ | Core.VLevel _ -> Some (Core.Def Core.erased)
   | _ -> None
 
+(* The module as emitted and again after lambda lifting, which native code
+   consumes: both must agree with the evaluator. *)
 type compiled = {
-  module_text : string;
+  module_texts : string list;
   refused : (string * string) list;
   compared : int;
 }
@@ -56,7 +58,6 @@ let compile checked ~module_name =
   match Erase.lower ~roots:accepted checked ~module_name with
   | Error message -> fail ("combined roots refused: " ^ message)
   | Ok program ->
-      let emitted = Js_emit.emit ~module_name program in
       let exported = Js_emit.export_names program in
       let expected =
         List.filter_map
@@ -89,12 +90,18 @@ let compile checked ~module_name =
                                  (Js_emit.expression literal))))))
           (Erase.exports program)
       in
+      let compared = List.length expected in
+      let expected =
+        "export const $$expected = [\n" ^ String.concat "" expected ^ "];\n"
+      in
       {
-        module_text =
-          emitted.javascript ^ "export const $$expected = [\n"
-          ^ String.concat "" expected ^ "];\n";
+        module_texts =
+          List.map
+            (fun program ->
+              (Js_emit.emit ~module_name program).javascript ^ expected)
+            [ program; Erase.lift program ];
         refused;
-        compared = List.length expected;
+        compared;
       }
 
 let driver =
@@ -178,8 +185,13 @@ let conformance it ~path ~case =
         | Ok checked -> (
             let module_name = Check.module_name ~path (Check.syntax checked) in
             let compiled = compile checked ~module_name in
-            match run_modules ~timeout:60. [ compiled.module_text ] with
-            | [ lines ] ->
+            match run_modules ~timeout:60. compiled.module_texts with
+            | [ lines; lifted ] ->
+                if lifted <> lines then
+                  fail
+                    ("the lifted module disagrees: "
+                    ^ String.concat " | " (List.map (String.concat " ") lifted)
+                    );
                 let failures =
                   List.filter (function "ok" :: _ -> false | _ -> true) lines
                 in
@@ -196,7 +208,7 @@ let conformance it ~path ~case =
                   (fun (root, reason) ->
                     Printf.bprintf report "refused %s: %s\n" root reason)
                   compiled.refused
-            | _ -> fail "one module"));
+            | _ -> fail "two modules"));
         let logical = ".x/fixtures/.snap/javascript/" ^ case ^ ".snap" in
         Snap.check
           ~file:("../.snap/javascript/" ^ case ^ ".snap")
@@ -267,8 +279,9 @@ reversed = primStringFromList (foldr (λ c acc → foldr _∷_ (c ∷ []) acc) [
             let compiled = compile checked ~module_name:"sample" in
             assert_eq ~expected:[] compiled.refused;
             assert_eq ~show:string_of_int ~expected:5 compiled.compared;
-            match run_modules [ compiled.module_text ] with
-            | [ lines ] ->
+            match run_modules compiled.module_texts with
+            | [ lines; lifted ] ->
+                assert_eq ~expected:lines lifted;
                 assert_eq ~expected:5 (List.length lines);
                 List.iter
                   (fun line ->
@@ -276,5 +289,5 @@ reversed = primStringFromList (foldr (λ c acc → foldr _∷_ (c ∷ []) acc) [
                     | "ok" :: _ -> ()
                     | _ -> fail (String.concat " " line))
                   lines
-            | _ -> fail "one module")
+            | _ -> fail "two modules")
   | _ -> fail "expected no arguments, or case PATH GROUP/NAME"

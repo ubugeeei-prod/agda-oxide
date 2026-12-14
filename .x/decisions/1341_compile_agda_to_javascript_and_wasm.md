@@ -95,10 +95,14 @@ record asks for:
   flatten it.
 - **Known calls are first-order.** `Call (f, args)` passes exactly the
   retained parameters of a definition; a constant is `Constant f`.
-  Closures are the explicit forms `Lambda` and `Apply`. They are not yet
-  lambda-lifted; a lifting pass that turns each `Lambda` into a definition
-  and a capture list is the next IR change, and native code can refuse the
-  two forms until then.
+  Closures are the explicit forms `Lambda` and `Apply`. `Erase.lift` turns
+  each `Lambda` into a new definition whose parameters are the captured
+  locals followed by its own, leaving a `Closure` of that definition and
+  its captured values; a lambda applied on the spot becomes a direct `Call`.
+  Native code consumes the lifted program. The JavaScript emitter accepts
+  both and the CLI emits the unlifted one, which is about three times
+  smaller for `ag2o-ui`; the conformance runs execute both and require the
+  same results.
 - **Evaluation order is fixed.** Arguments are evaluated left to right
   before a call, `Let` before its body. Expressions have no effects other
   than resource exhaustion, so the order matters only for which failure is

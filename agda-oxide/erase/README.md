@@ -11,7 +11,9 @@ into a statement that tests constructors in the evaluator's order:
 - builtin naturals are their own shapes and their arithmetic, comparisons and
   division helpers are `Primitive` operations;
 - `Call (f, args)` passes exactly a definition's retained parameters, and
-  closures are the explicit `Lambda` and `Apply` forms;
+  closures are the explicit `Lambda` and `Apply` forms; `Erase.lift` turns
+  every `Lambda` into a first-order definition and a `Closure` of its
+  captured locals;
 - a self tail call is `Again`, so a backend can emit a loop;
 - arguments are evaluated left to right.
 

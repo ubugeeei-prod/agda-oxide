@@ -17,7 +17,10 @@ open import Agda.Builtin.Nat using (Nat; zero; suc; _+_; _-_; _==_)
 -- environment. Code below shows that when the body reads only retained
 -- positions, renumbering those reads into the retained list computes the
 -- same value. Keeping an argument is always allowed: an all-false mask
--- keeps every position.
+-- keeps every position. Lambda lifting is the same renumbering: the
+-- lifted definition's parameters keep the captured positions of the
+-- enclosing environment and the bound one, so a body that reads only those
+-- computes the same value.
 
 Mask : Set
 Mask = List Bool

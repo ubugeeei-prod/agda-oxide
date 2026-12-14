@@ -47,6 +47,13 @@ val lower :
     postulate without a binding or an unsupported primitive, is an error naming
     it; nothing is replaced by a stub. *)
 
+val lift : program -> program
+(** Lift every [Lambda] to a new definition whose parameters are the locals it
+    captured, in increasing order, followed by its own. The lambda becomes a
+    [Closure] of that definition, and a lambda applied on the spot a direct
+    [Call]. Afterwards every function is first-order, as native code needs; the
+    JavaScript emitter accepts both forms. *)
+
 (** {1 Reading a program} *)
 
 type literal =
@@ -116,6 +123,11 @@ type expr =
   | Call of int * expr list  (** A function with exactly its parameters. *)
   | Apply of expr * expr list  (** A curried call of an unknown function. *)
   | Lambda of int * expr
+      (** A closure in place. [lift] turns each into a [Closure]. *)
+  | Closure of int * expr list
+      (** A lifted function and the values it captured. Applying the closure to
+          one argument calls the function with the captured values followed by
+          that argument. *)
   | Construct of shape * expr list
   | Field of expr * string
   | Primitive of primitive * expr list

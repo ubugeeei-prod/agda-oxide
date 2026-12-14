@@ -252,6 +252,9 @@ let rec expr names (e : Erase.expr) =
       in
       head
       ^ String.concat "" (List.map (fun a -> "(" ^ expr names a ^ ")") args)
+  | Erase.Closure (id, []) -> global names id
+  | Erase.Closure (id, captured) ->
+      "(($a) => " ^ global names id ^ "(" ^ arguments names captured ^ ", $a))"
   | Erase.Lambda (index, body) ->
       "((" ^ local index ^ ") => " ^ body_expr names body ^ ")"
   | Erase.Construct (shape, args) -> construct names shape args
