@@ -1,0 +1,3 @@
+== features/ch28_universe_levels/ex24_argument_level_from_sort.agda
+exit 1
+features/ch28_universe_levels/ex24_argument_level_from_sort.agda:1:1: native: expected a top-level main

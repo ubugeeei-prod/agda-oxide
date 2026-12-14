@@ -564,13 +564,61 @@ and size_constructor e id (info : Core.datatype) candidate constructor =
   in
   check 0 fields
 
-(* The sort of a type left to be inferred. *)
+(* The sort of a type left to be inferred. Its level is recorded even
+   without sized types: a universe check must not solve it ([fitsIn]). *)
 let open_sort e level =
   (match level with
-  | Core.VFlex (meta, _) when active e ->
+  | Core.VFlex (meta, _) ->
       Session.Ids.replace e.Session.session.open_sorts meta ()
   | _ -> ());
   Core.VUniverse level
+
+(* Whether [meta] is the level of a sort left to be inferred, or stands in
+   for one that pruning replaced. *)
+let is_open_sort e meta =
+  let open_sorts = e.Session.session.open_sorts in
+  Session.Ids.mem open_sorts meta
+  || Session.Ids.mem open_sorts (Core.meta_birth e.core meta)
+
+(* Whether a universe check must leave the level [meta] to other
+   constraints: upstream's sort metavariable, which [leqSort] does not
+   solve. Unification can solve a written level made since [first], such
+   as the implicit argument of [P : ∀ {a} → Set a → Set a], to the open
+   one, where upstream solves the sort to [Set a] instead. The level is
+   then the written one. *)
+let open_sort_level e ~first meta =
+  let core = e.Session.core in
+  let rec body level value =
+    match Core.force core value with
+    | Core.VLam (_, closure) ->
+        body (level + 1)
+          (Core.instantiate core closure (Core.VRigid (level, [])))
+    | value -> value
+  in
+  let names atom =
+    match Core.force core atom with
+    | Core.VFlex (other, _) -> other = meta
+    | _ -> false
+  in
+  let written other =
+    other <> meta
+    && (not (is_open_sort e other))
+    &&
+    match core.Core.metas.(other).Core.solution with
+    | None -> false
+    | Some solution -> (
+        match body 0 solution with
+        | Core.VLevel (_, atoms) ->
+            List.exists (fun (atom, _) -> names atom) atoms
+        | atom -> names atom)
+  in
+  let rec written_since other =
+    other < Core.meta_count core
+    &&
+    (Core.tick core;
+     written other || written_since (other + 1))
+  in
+  is_open_sort e meta && not (written_since first)
 
 (* Whether [inferred] is SizeUniv where [expected] is the open sort of a
    type left to be inferred; its level is then settled to zero. *)

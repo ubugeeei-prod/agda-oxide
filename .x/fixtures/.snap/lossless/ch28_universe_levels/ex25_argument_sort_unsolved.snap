@@ -1,0 +1,133 @@
+== features/ch28_universe_levels/ex25_argument_sort_unsolved.agda
+exit 0
+agx-ir lossless v1
+tree
+  root 0..465
+    comment/line_comment 0..40 "-- feature: universe_levels/polymorphism"
+    space/newline 40..41 "\n"
+    comment/line_comment 41..58 "-- expect: reject"
+    space/newline 58..59 "\n"
+    comment/line_comment 59..95 "-- agda-error: [UnsolvedConstraints]"
+    space/newline 95..96 "\n"
+    comment/line_comment 96..164 "-- Without `P K`, the type of `K` is only known to be some sort. The"
+    space/newline 164..165 "\n"
+    comment/line_comment 165..233 "-- universe check of the constructor waits on that sort and does not"
+    space/newline 233..234 "\n"
+    comment/line_comment 234..285 "-- choose `Set` for it, so the sort stays unsolved."
+    space/newline 285..286 "\n"
+    text/keyword 286..292 "module"
+    space/whitespace 292..293 " "
+    text/name 293..313 "ch28_universe_levels"
+    text/dot 313..314 "."
+    text/name 314..341 "ex25_argument_sort_unsolved"
+    space/whitespace 341..342 " "
+    text/keyword 342..347 "where"
+    space/newline 347..348 "\n"
+    space/newline 348..349 "\n"
+    text/keyword 349..353 "data"
+    space/whitespace 353..354 " "
+    text/name 354..358 "List"
+    space/whitespace 358..359 " "
+    text/left_paren 359..360 "("
+    text/name 360..361 "A"
+    space/whitespace 361..362 " "
+    text/colon 362..363 ":"
+    space/whitespace 363..364 " "
+    text/name 364..367 "Set"
+    text/right_paren 367..368 ")"
+    space/whitespace 368..369 " "
+    text/colon 369..370 ":"
+    space/whitespace 370..371 " "
+    text/name 371..374 "Set"
+    space/whitespace 374..375 " "
+    text/keyword 375..380 "where"
+    space/newline 380..381 "\n"
+    space/whitespace 381..383 "  "
+    text/name 383..385 "[]"
+    space/whitespace 385..386 " "
+    text/colon 386..387 ":"
+    space/whitespace 387..388 " "
+    text/name 388..392 "List"
+    space/whitespace 392..393 " "
+    text/name 393..394 "A"
+    space/newline 394..395 "\n"
+    space/newline 395..396 "\n"
+    text/keyword 396..400 "data"
+    space/whitespace 400..401 " "
+    text/name 401..402 "T"
+    space/whitespace 402..403 " "
+    text/colon 403..404 ":"
+    space/whitespace 404..405 " "
+    text/name 405..411 "Set\xe2\x82\x81"
+    space/whitespace 411..412 " "
+    text/keyword 412..417 "where"
+    space/newline 417..418 "\n"
+    space/whitespace 418..420 "  "
+    text/name 420..421 "t"
+    space/whitespace 421..422 " "
+    text/colon 422..423 ":"
+    space/whitespace 423..424 " "
+    text/forall 424..427 "\xe2\x88\x80"
+    space/whitespace 427..428 " "
+    text/left_brace 428..429 "{"
+    text/name 429..430 "A"
+    space/whitespace 430..431 " "
+    text/name 431..432 "K"
+    text/right_brace 432..433 "}"
+    space/whitespace 433..434 " "
+    text/arrow 434..437 "\xe2\x86\x92"
+    space/whitespace 437..438 " "
+    text/left_paren 438..439 "("
+    text/name 439..440 "A"
+    space/whitespace 440..441 " "
+    text/arrow 441..444 "\xe2\x86\x92"
+    space/whitespace 444..445 " "
+    text/name 445..446 "K"
+    text/right_paren 446..447 ")"
+    space/whitespace 447..448 " "
+    text/arrow 448..451 "\xe2\x86\x92"
+    space/whitespace 451..452 " "
+    text/name 452..456 "List"
+    space/whitespace 456..457 " "
+    text/name 457..458 "A"
+    space/whitespace 458..459 " "
+    text/arrow 459..462 "\xe2\x86\x92"
+    space/whitespace 462..463 " "
+    text/name 463..464 "T"
+    space/newline 464..465 "\n"
+concrete
+  module_header
+    name/ident 293..341
+  data anchor 349..353
+    name 354..358
+    binding explicit
+      name 360..361
+      type/ident 364..367
+    type/ident 371..374
+    constructors
+      signature explicit anchor 383..385
+        name 383..385
+        type/raw_app 388..394
+          argument/ident 388..392
+          argument/ident 393..394
+  data anchor 396..400
+    name 401..402
+    type/ident 405..411
+    constructors
+      signature explicit anchor 420..421
+        name 420..421
+        type/pi 424..464
+          binding implicit
+            name 429..430
+          binding implicit
+            name 431..432
+          body/arrow 438..464
+            domain/paren 438..447
+              body/arrow 439..446
+                domain/ident 439..440
+                codomain/ident 445..446
+            codomain/arrow 452..464
+              domain/raw_app 452..458
+                argument/ident 452..456
+                argument/ident 457..458
+              codomain/ident 463..464

@@ -1,0 +1,3 @@
+== features/ch28_universe_levels/ex25_argument_sort_unsolved.agda
+exit 1
+features/ch28_universe_levels/ex25_argument_sort_unsolved.agda:13:22: typing: unsolved metavariable: this implicit argument cannot be inferred

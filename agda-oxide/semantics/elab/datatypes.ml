@@ -528,6 +528,35 @@ let constructor_cube e data slot left right edge x y =
     | _ -> None
   else None
 
+(* Upstream checks that each argument of a constructor fits in the
+   datatype's sort while it checks the constructor's type ([fitsIn]), so
+   that check may solve the level of an argument's type before unsolved
+   metavariables are reported. The combined sort of a dependent type can
+   hide such a level behind a postponed equation, so compare the sort of
+   each argument in its own context. Only a sort that does not yet fit
+   and still has a metavariable needs this. *)
+let solve_constructor_levels e ~first (inner : Session.ctx) type_
+    constructor_sort sort =
+  let core = e.Session.core in
+  let rec visit (ctx : Session.ctx) type_ =
+    match Core.force core type_ with
+    | Core.VPi (binder, domain, closure) ->
+        (match Kernel.infer_sort e ctx (Core.quote core ctx.level domain) with
+        | domain_sort ->
+            Core.solve_sort_leq
+              ~open_sort:(Sizes.open_sort_level e ~first)
+              core ctx.level domain_sort sort
+        | exception (Kernel.Ill_typed _ | Kernel.Unsolved_metavariable) -> ());
+        visit
+          (Session.bind e ctx "" binder domain)
+          (Core.instantiate core closure (Core.VRigid (ctx.level, [])))
+    | _ -> ()
+  in
+  if
+    Session.sort_has_meta e inner.level constructor_sort
+    && not (Core.sort_leq core inner.level constructor_sort sort)
+  then visit inner type_
+
 let data e ctx token name params signature constructors =
   let id, inner =
     match (signature, existing_datatype e name) with
@@ -879,6 +908,11 @@ let data e ctx token name params signature constructors =
                   (* The result fixes any omitted datatype parameters, which
                      may still occur in the type of an inferred field. *)
                   let fields = peel inner.level 0 value in
+                  Option.iter
+                    (fun constructor_sort ->
+                      solve_constructor_levels e ~first:mark inner value
+                        constructor_sort sort)
+                    early_sort;
                   Metas.finish_declaration e mark;
                   (* A level in a generalized constructor can still look
                      dependent until the target fixes its parameters. *)

@@ -1,0 +1,44 @@
+== features/ch28_universe_levels/ex24_argument_level_from_sort.agda
+exit 0
+agx-ir hir v2
+module ch28_universe_levels.ex24_argument_level_from_sort [bytes=599, own=8, checked=8]
+
+fn @ch28_universe_levels.ex24_argument_level_from_sort.P : {a : ?0} → (_ : Set[%0]) → Set[%1] {
+  bind
+  bind
+  return (_ : %0) → %1
+}
+
+data @ch28_universe_levels.ex24_argument_level_from_sort.List : (A : Set[@lzero]) → Set[@lzero] [params=1, indices=0, eta=false, defined=true] {
+  constructors [#"ch28_universe_levels.ex24_argument_level_from_sort.[]"]
+  positive [true]
+}
+
+ctor #"ch28_universe_levels.ex24_argument_level_from_sort.[]" : {A : Set[@lzero]} → @ch28_universe_levels.ex24_argument_level_from_sort.List %0 [data=@ch28_universe_levels.ex24_argument_level_from_sort.List, ordinal=0, params=1, fields=0]
+
+data @ch28_universe_levels.ex24_argument_level_from_sort.T : Set[@lsuc @lzero] [params=0, indices=0, eta=false, defined=true] {
+  constructors [#ch28_universe_levels.ex24_argument_level_from_sort.t]
+}
+
+ctor #ch28_universe_levels.ex24_argument_level_from_sort.t : {A : Set[@lzero]} → {K : Set[@lzero]} → (_ : (_ : %0) → %1) → (_ : (_ : %2) → %2) → (_ : @ch28_universe_levels.ex24_argument_level_from_sort.List %3) → @ch28_universe_levels.ex24_argument_level_from_sort.T [data=@ch28_universe_levels.ex24_argument_level_from_sort.T, ordinal=0, params=0, fields=5]
+
+record @ch28_universe_levels.ex24_argument_level_from_sort.R : Set[@lsuc @lzero] [params=0, indices=0, eta=true, defined=true] {
+  constructors [#ch28_universe_levels.ex24_argument_level_from_sort.R.constructor]
+  projections [@ch28_universe_levels.ex24_argument_level_from_sort.R.r]
+  irrelevant [false]
+}
+
+ctor #ch28_universe_levels.ex24_argument_level_from_sort.R.constructor : (r : {K : ?1} → (_ : @ch28_universe_levels.ex24_argument_level_from_sort.P (?2 %0) %0) → Set[@lzero]) → @ch28_universe_levels.ex24_argument_level_from_sort.R [data=@ch28_universe_levels.ex24_argument_level_from_sort.R, ordinal=0, params=0, fields=1]
+
+fn @ch28_universe_levels.ex24_argument_level_from_sort.R.r : (r : @ch28_universe_levels.ex24_argument_level_from_sort.R) → {K : Set[@lzero]} → (_ : (_ : %0) → %1) → Set[@lzero] {
+  bind
+  return %0 .[@ch28_universe_levels.ex24_argument_level_from_sort.R.r, 0]
+}
+
+?0 [token=41, frozen=false, kept=false] = @Level
+
+?1 [token=168, frozen=false, kept=false] = Set[?3]
+
+?2 [token=173, frozen=false, kept=false] = λ (x) → ⟨?3 | []⟩
+
+?3 [token=173, frozen=false, kept=false] = level[0]

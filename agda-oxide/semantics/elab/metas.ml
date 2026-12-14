@@ -790,6 +790,13 @@ let used_function_sort e ctx domain codomain =
     | (Core.VUniverse level | Core.VProposition level)
       when open_level codomain && not (rigid_summand level) -> (
         let outer = fresh_universe_level e ctx in
+        (* The outer level replaces the codomain's. When that is the level
+           of a sort left to be inferred, so is the outer one. *)
+        (match (Core.force core level, outer) with
+        | Core.VFlex (meta, _), Core.VFlex (replacement, _)
+          when Sizes.is_open_sort e meta ->
+            Session.Ids.replace e.session.open_sorts replacement ()
+        | _ -> ());
         let depth = Core.depth core in
         match Core.equate core (ctx.level + 1) level outer with
         | () -> (

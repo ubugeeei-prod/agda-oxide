@@ -341,7 +341,8 @@ type session = {
      occurrence first passes through them. *)
   occurrences : occurrence array Ids.t;
   (* Level metavariables of the sorts of types left to be inferred, such as
-     the type of an unannotated binder. Such a type may turn out to be a
+     the type of an unannotated binder: upstream's sort metavariables, which
+     a universe check does not solve. Such a type may turn out to be a
      size type, whose sort SizeUniv is no [Set ℓ]; the level is then that of
      a function from sizes, zero ([funSort SizeUniv b = b]). *)
   open_sorts : unit Ids.t;

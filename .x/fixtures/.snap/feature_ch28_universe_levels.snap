@@ -21,3 +21,5 @@ ex20_level_universe	accept	accepted
 ex21_level_universe_from_nat	reject	rejected	ch28_universe_levels/ex21_level_universe_from_nat.agda:13:11: typing: funSort Set LevelUniv is not a valid sort
 ex22_no_universe_check	accept	unsupported	ch28_universe_levels/ex22_no_universe_check.agda:8:1: typing: unsupported: pragma NO_UNIVERSE_CHECK
 ex23_no_universe_check_other_checks	reject	unsupported	ch28_universe_levels/ex23_no_universe_check_other_checks.agda:7:1: typing: unsupported: pragma NO_UNIVERSE_CHECK
+ex24_argument_level_from_sort	accept	accepted
+ex25_argument_sort_unsolved	reject	rejected	ch28_universe_levels/ex25_argument_sort_unsolved.agda:13:22: typing: unsolved metavariable: this implicit argument cannot be inferred

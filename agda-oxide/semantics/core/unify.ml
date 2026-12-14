@@ -6825,6 +6825,92 @@ let is_level_equation st (equation : Term.postponed) =
   in
   (not equation.guarded) && (level equation.left || level equation.right)
 
+(* The solving steps of upstream's [leqLevel], applied before a universe
+   check. A comparison [a ≤ b] is split and shifted down as upstream does:
+   a maximum below a single component compares each of its components,
+   and a common offset is subtracted from both sides. A component below
+   [0] must be [0], so a metavariable there is solved, unless [open_sort]
+   holds of it: such a level stands for an unknown sort, upstream's sort
+   metavariable, whose universe check waits. The comparison itself is
+   still decided by [level_leq], which this never weakens: every step
+   only assigns a metavariable a value the order forces. *)
+let rec solve_level_leq ~open_sort st level left right =
+  Term.tick st;
+  let ((left_constant, left_atoms) as left_view) = Eval.level_view st left in
+  let ((_, right_atoms) as right_view) = Eval.level_view st right in
+  (* Upstream's [levelMaxView]: a closed component appears only when it is
+     positive or the level has no atoms. *)
+  let components (constant, atoms) =
+    List.length atoms + if constant > 0 || atoms = [] then 1 else 0
+  in
+  let lower_bound (constant, atoms) =
+    List.fold_left (fun bound (_, offset) -> max bound offset) constant atoms
+  in
+  (* Upstream's [levelPlusView]: the offset every component shares. *)
+  let shared (constant, atoms) =
+    match atoms with
+    | [] -> constant
+    | _ ->
+        let least =
+          List.fold_left
+            (fun least (_, offset) -> min least offset)
+            max_int atoms
+        in
+        if constant > 0 then min constant least else least
+  in
+  let neutral (atom, _) =
+    match Eval.force st atom with Term.VRigid _ -> true | _ -> false
+  in
+  match (left_view, right_view) with
+  | (0, []), _ -> ()
+  | _, (0, []) ->
+      List.iter
+        (fun (atom, offset) ->
+          let open_atom =
+            match Eval.force st atom with
+            | Term.VFlex (meta, _) -> open_sort meta
+            | _ -> false
+          in
+          if offset = 0 && not open_atom then
+            ignore (try_equate st level atom Term.zero_level))
+        left_atoms
+  | (_, []), _ when left_constant <= lower_bound right_view -> ()
+  | _
+    when List.for_all neutral right_atoms
+         && lower_bound left_view > lower_bound right_view ->
+      ()
+  | _ when components left_view > 1 && components right_view = 1 ->
+      if left_constant > 0 then
+        solve_level_leq ~open_sort st level
+          (Term.VLevel (left_constant, []))
+          right;
+      List.iter
+        (fun (atom, offset) ->
+          solve_level_leq ~open_sort st level
+            (Eval.level_shift st atom offset)
+            right)
+        left_atoms
+  | _ ->
+      let shift = min (shared left_view) (shared right_view) in
+      if shift > 0 then
+        let lower (constant, atoms) =
+          Eval.level_make
+            (max 0 (constant - shift))
+            (List.map (fun (atom, offset) -> (atom, offset - shift)) atoms)
+        in
+        solve_level_leq ~open_sort st level (lower left_view) (lower right_view)
+
+(* Solve what [sort_leq] would require of the levels of two sorts. *)
+let solve_sort_leq ~open_sort st level left right =
+  let (_ : bool) =
+    compare_sorts ~omega_in_omega:st.Term.omega_in_omega
+      (fun left right ->
+        solve_level_leq ~open_sort st level left right;
+        true)
+      left right
+  in
+  ()
+
 let[@zero_alloc strict] outer_level_atom level (value @ local) =
   match value with
   | Term.VRigid (slot, []) -> slot < level

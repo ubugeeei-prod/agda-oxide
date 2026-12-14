@@ -282,6 +282,12 @@ let record ~body:elaborate ~between e ctx token name params signature body =
                                       well-formed after generalization: "
                                    ^ reason))
                           in
+                          (* Upstream checks the universe while it checks
+                             the field's type, so the check may solve
+                             levels. *)
+                          Core.solve_sort_leq
+                            ~open_sort:(Sizes.open_sort_level e ~first:mark)
+                            e.core !fielded.Context.level field_sort sort;
                           Metas.finish_declaration e mark;
                           let spelling = Session.text e field_name in
                           (* A field in Prop is irrelevant: all its values are
