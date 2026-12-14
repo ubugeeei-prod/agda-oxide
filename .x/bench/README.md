@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Exact successors](history/2026_12_14_exact_successor/README.md) drop the range check on `suc k` for a matched predecessor. Linked one-seed and older-only folds retired 11.26% and 22.98% fewer instructions. The control object was identical.
+
 [Termination mentions](history/2026_12_14_termination_members/README.md) collect only group members. Cubical.Algebra.AbGroup.Base retired 6.46% fewer instructions.
 
 [Division by a literal](history/2026_12_14_literal_division/README.md) lets JIT and AOT natural functions call the checked division helpers. A linked run over 2,048 inputs retired 92.5% fewer instructions than tail loops copying their clauses.

@@ -1728,6 +1728,33 @@ module LiveIndex where
   neither-overflows (both-fit first second) fits
     rewrite no-overflow first fits | no-overflow second fits = E.refl
 
+-- A successor arm binds k with suc k equal to its scrutinee. A live
+-- step binds its index with a successor at most the input. Reading
+-- that operand for a source suc k drops a check that cannot fail.
+module ExactSuccessor where
+  checked : N.Nat → N.Nat → Trace
+  checked limit k = guard B.false (N._<_ limit (N.suc k)) (result (N.suc k))
+
+  reuse : {k n limit : N.Nat} → AtMost (N.suc k) n → AtMost n limit →
+    E._≡_ (reference (checked limit k)) (represented (N.suc k))
+  reuse fits bound rewrite LiveIndex.no-overflow fits bound = E.refl
+
+  exact : (n : N.Nat) → AtMost n n
+  exact N.zero = none
+  exact (N.suc n) = more (exact n)
+
+  scrutinee : (k limit : N.Nat) → AtMost (N.suc k) limit →
+    E._≡_ (reference (checked limit (predecessor (N.suc k))))
+          (represented (N.suc k))
+  scrutinee k _ bound = reuse (exact (N.suc k)) bound
+
+  -- The rolling step reads suc k and suc (suc k) from its two indices.
+  rolling : (left k limit : N.Nat) →
+    AtMost (N.suc (N._+_ (N.suc left) k)) limit →
+    E._≡_ (reference (checked limit (N.suc k))) (represented (N.suc (N.suc k)))
+  rolling left k limit bound with LiveIndex.rolling-recent left k
+  ... | LiveIndex.both-fit _ second = reuse second bound
+
 -- Division by a literal. The checker verifies the defining equations of
 -- div-helper and mod-helper. The machine divides by suc m and returns a
 -- Euclidean quotient and remainder. With n ∸ j = suc r both helpers run

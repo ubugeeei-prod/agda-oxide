@@ -354,6 +354,11 @@ let build checked entry targets histories =
             assign (fun dst -> Split { dst; test = t; zero; successor }))
     | _ -> Scalar.unsupported "expected a saturated natural division"
   in
+  (* A successor split binds k with suc k equal to its scrutinee. A live
+     loop step binds its index with a successor below the input. Reading
+     suc k then reuses that operand, which needs no range check. *)
+  let successors = ref [] in
+  let exact pred succ = successors := (pred, succ) :: !successors in
   let calls = ref 0 in
   let rec call id args =
     if not (List.mem id targets) then invoke id args
@@ -424,6 +429,7 @@ let build checked entry targets histories =
           let successor =
             branch test false (fun () ->
                 let pred = emit Difference test (Literal 1) in
+                exact pred test;
                 (match loop with
                 | Some (_, parents, _) -> parents := (pred, test) :: !parents
                 | None -> ());
@@ -443,8 +449,11 @@ let build checked entry targets histories =
     | Core.Lit (Core.Nat n) when n >= 0 -> Literal n
     | Core.Lit (Core.Wide_nat _) -> raise (Core.Resource_exhausted Core.Literal)
     | Core.Con id when id = layout.zero -> Literal 0
-    | Core.App (Core.Con id, arg) when id = layout.suc ->
-        emit Plus (read owner env arg) (Literal 1)
+    | Core.App (Core.Con id, arg) when id = layout.suc -> (
+        let pred = read owner env arg in
+        match List.assoc_opt pred !successors with
+        | Some succ -> succ
+        | None -> emit Plus pred (Literal 1))
     | Core.Def id ->
         earlier ~owner id;
         let d, body = Scalar.natural_body checked id in
@@ -610,7 +619,13 @@ let build checked entry targets histories =
       if i = bound then env else prefix (i + 1) (formal i :: env)
     in
     let env = prefix 0 [] in
-    let env = match predecessor with None -> env | Some k -> k :: env in
+    let env =
+      match predecessor with
+      | None -> env
+      | Some k ->
+          exact k current;
+          k :: env
+    in
     let rec bind env i refinement tree =
       visit ();
       match tree with
@@ -628,7 +643,9 @@ let build checked entry targets histories =
         when slot = bound && data = datatype -> (
           match refinement with
           | One -> bind env i Plain z
-          | Two older -> bind (older :: env) i Plain s
+          | Two older ->
+              Option.iter (exact older) predecessor;
+              bind (older :: env) i Plain s
           | Plain -> Scalar.unsupported "unexpected nested split")
       | Core.Body term when i = Array.length initial && refinement = Plain ->
           read id env term

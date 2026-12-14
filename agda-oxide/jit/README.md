@@ -220,6 +220,8 @@ Adding 21 to the batch causes overflow and leaves standard output empty.
 The successor clause may use the result at the immediate predecessor
 inside a larger expression. The compiler computes each result once,
 starting at zero. The same 4,096-step limit applies per input.
+Each `N.suc k` for a matched predecessor `k` reuses the value that
+was matched, or the loop's next index. It needs no range check.
 
 [Loop invariant](nat_jit.agda) · [Measurements](../../.x/bench/history/2026_12_14_primitive_recursion/README.md)
 

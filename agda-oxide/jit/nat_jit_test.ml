@@ -1297,6 +1297,56 @@ move a (N.suc k) = N.suc (move (N.suc a) k)
             ~expected:(Ok [| 4096; 0; 2; 4096 |])
             (Nat_jit.batch code [| 2048; 0; 1; 2048 |]);
           assert_eq ~expected:exhausted (Nat_jit.call code 2049)));
+  (* Each pair computes the same function. The first spells the successor
+     of a bound predecessor, the second a checked addition. *)
+  let successor_pairs =
+    [
+      ( "main : N.Nat → N.Nat\nmain N.zero = 0\nmain (N.suc k) = N.suc k\n",
+        "main : N.Nat → N.Nat\nmain N.zero = 0\nmain (N.suc k) = N._+_ k 1\n",
+        [ (0, Ok 0); (1, Ok 1); (max_int, Ok max_int) ] );
+      ( "main : N.Nat → N.Nat\n\
+         main N.zero = 1\n\
+         main (N.suc k) = N._*_ (N.suc k) (main k)\n",
+        "main : N.Nat → N.Nat\n\
+         main N.zero = 1\n\
+         main (N.suc k) = N._*_ (N._+_ k 1) (main k)\n",
+        [
+          (0, Ok 1);
+          (5, Ok 120);
+          (20, Ok 2432902008176640000);
+          (21, Error Scalar.out_of_range);
+        ] );
+      ( "fib : N.Nat → N.Nat\n\
+         fib N.zero = 0\n\
+         fib (N.suc N.zero) = 1\n\
+         fib (N.suc (N.suc n)) = N._+_ (N.suc (N.suc n)) (N._+_ (fib (N.suc \
+         n)) (fib n))\n" ^ main "fib x",
+        "fib : N.Nat → N.Nat\n\
+         fib N.zero = 0\n\
+         fib (N.suc N.zero) = 1\n\
+         fib (N.suc (N.suc n)) = N._+_ (N._+_ n 2) (N._+_ (fib (N.suc n)) (fib \
+         n))\n" ^ main "fib x",
+        [ (0, Ok 0); (1, Ok 1); (2, Ok 3); (3, Ok 7) ] );
+    ]
+  in
+  it "should read the successor of a bound predecessor without a check"
+    (fun () ->
+      List.iter
+        (fun (reused, checked, cases) ->
+          List.iter
+            (fun body ->
+              both body (fun code ->
+                  List.iter
+                    (fun (n, expected) ->
+                      assert_eq ~expected (Nat_jit.call code n))
+                    cases))
+            [ reused; checked ];
+          let size body =
+            Nat_jit.code_size (Result.get_ok (prepare true body))
+          in
+          if size checked > 0 then
+            require (size reused < size checked) "kept the successor check")
+        successor_pairs);
   (* The defining equations of both builtins, followed literally. *)
   let rec div_helper k m n j =
     if n = 0 then k
