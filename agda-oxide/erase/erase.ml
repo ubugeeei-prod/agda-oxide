@@ -260,6 +260,8 @@ type context = {
       (** Datatypes whose values the lowered code splits or projects. *)
   uninspected : (int, unit) Hashtbl.t;
       (** Datatypes that the first pass never inspected, erased in the second. *)
+  consulted : (int, unit) Hashtbl.t;
+      (** Datatypes whose erasure the pass looked up in [uninspected]. *)
 }
 
 let fresh ctx =
@@ -341,7 +343,7 @@ and proof_datatype ctx id =
     | None -> false
   in
   (not builtin)
-  && (Hashtbl.mem ctx.uninspected (canonical ctx id)
+  && (uninspected ctx id
      ||
      match Check.Hir.compiled_definition ctx.checked id with
      (* A datatype in Prop: its values are definitionally irrelevant. *)
@@ -402,6 +404,11 @@ and canonical ctx id =
   | _, Core.Datatype { constructors = [||]; _ } -> id
   | _, Core.Datatype info -> datatype_of ctx info.constructors.(0)
   | _ -> id
+
+and uninspected ctx id =
+  let id = canonical ctx id in
+  Hashtbl.replace ctx.consulted id ();
+  Hashtbl.mem ctx.uninspected id
 
 and datatype_of ctx constructor =
   match Check.Hir.compiled_definition ctx.checked constructor with
@@ -1394,6 +1401,7 @@ let context checked foreign =
     proofs = Hashtbl.create 16;
     inspected = Hashtbl.create 64;
     uninspected = Hashtbl.create 1;
+    consulted = Hashtbl.create 16;
   }
 
 let closed_value checked term =
@@ -1646,4 +1654,8 @@ let lower ?roots ?(foreign = no_foreign) checked ~module_name =
             List.iter (Hashtbl.remove erased) kept;
             iterate (rounds - 1)
       in
-      iterate 64
+      (* A pass differs from the first only where it looks up a datatype it
+         erases. When the first pass looked up none of them, every later
+         pass repeats it, so its program is the result. *)
+      let consulted id () found = found || Hashtbl.mem first.consulted id in
+      if Hashtbl.fold consulted erased false then iterate 64 else Ok program
