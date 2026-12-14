@@ -26,3 +26,9 @@ Agda modules so that each exercise can stand on its own in the browser.
 The website browser test follows all four starter errors through repair and
 checks step navigation, reset, and the phone layout under the deployment
 base path.
+
+Diagnostics have a reserved area below the editor. The last result remains
+visible while the checker runs, with its jump controls inactive until the
+next result. Keeping the back button in place also preserves the header
+height on phones. The hover portal shares the Playground's Monaco class so
+diagnostic hovers receive the editor's theme, including an opaque background.

@@ -186,11 +186,10 @@ second-example = refl</code></pre>
             <h2 id="editor-title">Agda エディター</h2>
             <div class="controls">
               <button type="button" id="reset">初期コードに戻す</button>
-              <button type="button" id="editor-back" hidden>編集画面に戻る</button>
+              <button type="button" id="editor-back" disabled>移動前に戻る</button>
             </div>
           </header>
           <div id="editor"></div>
-          <div id="editor-overlays"></div>
           <div class="symbols" aria-label="Agda の記号">
             <button type="button" aria-label="→ を挿入">→</button>
             <button type="button" aria-label="≡ を挿入">≡</button>
@@ -199,7 +198,9 @@ second-example = refl</code></pre>
           <section class="feedback" aria-labelledby="feedback-title">
             <h3 id="feedback-title">型チェック</h3>
             <p id="check-status" role="status" data-state="checking">チェック中…</p>
-            <ul id="diagnostics" aria-label="診断" hidden></ul>
+            <div id="diagnostics-panel" aria-busy="true">
+              <ul id="diagnostics" aria-label="診断" hidden></ul>
+            </div>
           </section>
         </section>
       </div>
@@ -207,6 +208,7 @@ second-example = refl</code></pre>
         ><p>コードを編集して型チェックするには JavaScript を有効にしてください。</p></noscript
       >
     </main>
+    <div id="editor-overlays" class="monaco-editor"></div>
     <script type="module" src="./main.ts"></script>
   </body>
 </html>

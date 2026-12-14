@@ -40,7 +40,7 @@ const editor = createAgdaEditor(
   element("#editor-overlays"),
   lessons[current].starter,
   (canGoBack) => {
-    back.hidden = !canGoBack;
+    back.disabled = !canGoBack;
   },
   (request) => navigate(request),
   { ariaLabel: "Agda ソースコード", wrap: true },
@@ -48,6 +48,7 @@ const editor = createAgdaEditor(
 back.addEventListener("click", editor.goBack);
 
 const status = element("#check-status");
+const diagnosticsPanel = element("#diagnostics-panel");
 const diagnostics = element<HTMLUListElement>("#diagnostics");
 const statusText = {
   checking: "チェック中…",
@@ -63,9 +64,13 @@ function render(state: CheckState) {
   if (entries.length) result = entries.some(({ severity }) => severity === 1) ? "error" : "notes";
   status.textContent = statusText[result];
   status.dataset.state = result;
+  const checking = state.kind === "checking";
+  diagnosticsPanel.setAttribute("aria-busy", String(checking));
+  diagnosticsPanel.inert = checking;
+  if (checking) return;
+
   editor.showMarkers(entries);
-  if (state.kind !== "checking")
-    editor.updateOutline(state.kind === "checked" ? state.symbols : []);
+  editor.updateOutline(state.kind === "checked" ? state.symbols : []);
 
   const items = entries.map(({ range, message }) => {
     const item = document.createElement("li");
@@ -119,6 +124,8 @@ window.addEventListener("hashchange", () => {
   drafts.set(lessons[current].id, editor.model.getValue());
   current = index;
   const lesson = lessons[current];
+  diagnostics.hidden = true;
+  editor.showMarkers([]);
   editor.updateOutline([]);
   editor.replaceSource(drafts.get(lesson.id) ?? lesson.starter, { resetUndo: true });
   showLesson(true);
