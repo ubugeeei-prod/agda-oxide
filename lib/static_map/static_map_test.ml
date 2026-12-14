@@ -192,6 +192,31 @@ let () =
            (Array.append (Array.make 256 longest) [| "a"; longest ^ "y" |]));
       Test.assert_eq ~expected:(Error (Static_map.Duplicate "same"))
         (Static_map.build_set [| "same"; longest; "same" |]));
+  it "should succeed exactly from the probe count the search needs" (fun () ->
+      (* static_map.agda proves Probes.run-exact: the outcome depends only on
+         whether the budget covers the tests the unbounded search makes, and
+         every sufficient budget yields a table holding every member. *)
+      let keys = Array.init 40 (Printf.sprintf "key-%d") in
+      let attempt max_probes = Static_map.build_set ~max_probes keys in
+      let rec least budget =
+        match attempt budget with
+        | Ok _ -> budget
+        | Error Static_map.Search_exhausted -> least (budget + 1)
+        | Error _ -> Test.fail "unexpected refusal"
+      in
+      let needed = least 0 in
+      Test.require (needed > 0) "a shared bucket needed no probe";
+      for budget = 0 to needed - 1 do
+        Test.assert_eq ~expected:(Error Static_map.Search_exhausted)
+          (Result.map ignore (attempt budget))
+      done;
+      for budget = needed to needed + 64 do
+        let table = attempt budget |> built in
+        Array.iter
+          (fun key ->
+            Test.require (Static_map.mem table key) "a member was lost")
+          keys
+      done);
   it "should charge every placement probe in a two-key bucket" (fun () ->
       (* Both keys share the only bucket. A displacement must fit both. *)
       Test.assert_eq ~expected:(Error Static_map.Search_exhausted)

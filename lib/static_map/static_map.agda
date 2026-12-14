@@ -1178,3 +1178,175 @@ full-total = refl
 past-total : Documented.lengths 0 (replicate-n 256 4096 ++ⁿ (1 ∷ [])) ≡
   refused too-many-key-bytes
 past-total = refl
+
+------------------------------------------------------------------------
+-- The placement-probe budget
+
+-- `layout` keeps one counter, [probes], for the whole build. `fits` checks
+-- `!probes = 0` and raises Search_exhausted before each slot test, then
+-- decrements it. Every seed and every displacement share the counter. The
+-- model writes the search once, as a program of slot tests, and gives it
+-- two meanings: `run`, which threads the counter as `layout` does, and
+-- `cost`, which counts the tests with no limit. Slot-test outcomes are
+-- taken as given; the hash functions and the slot state are not modelled.
+module Probes where
+
+  data Probe (A : Set) : Set where
+    done : A → Nat → Probe A
+    exhausted : Probe A
+
+  data Prog : Set → Set₁ where
+    ret : ∀ {A} → A → Prog A
+    -- One slot test, charged before it is made.
+    probe : ∀ {A} → Prog A → Prog A
+    bind : ∀ {A B} → Prog B → (B → Prog A) → Prog A
+
+  mutual
+    run : ∀ {A} → Prog A → Nat → Probe A
+    run (ret a) p = done a p
+    run (probe m) zero = exhausted
+    run (probe m) (suc p) = run m p
+    run (bind m k) p = continue (run m p) k
+
+    continue : ∀ {A B} → Probe B → (B → Prog A) → Probe A
+    continue (done b q) k = run (k b) q
+    continue exhausted k = exhausted
+
+  value : ∀ {A} → Prog A → A
+  value (ret a) = a
+  value (probe m) = value m
+  value (bind m k) = value (k (value m))
+
+  cost : ∀ {A} → Prog A → Nat
+  cost (ret a) = zero
+  cost (probe m) = suc (cost m)
+  cost (bind m k) = cost m + cost (k (value m))
+
+  -- The answer of a budget of p for a search that needs c tests.
+  charge : ∀ {A} → Nat → Nat → A → Probe A
+  charge c p a = if p <ᵇ c then exhausted else done a (p ∸ c)
+
+  continue-charge : ∀ {A B} c₁ c₂ p (b : B) (a : A) (k : B → Prog A) →
+    (∀ q → run (k b) q ≡ charge c₂ q a) →
+    continue (charge c₁ p b) k ≡ charge (c₁ + c₂) p a
+  continue-charge zero c₂ p b a k rest = rest p
+  continue-charge (suc c₁) c₂ zero b a k rest = refl
+  continue-charge (suc c₁) c₂ (suc p) b a k rest =
+    continue-charge c₁ c₂ p b a k rest
+
+  -- The budget is exact: with p probes the search returns the unbounded
+  -- result and p - c probes left when it needs c ≤ p tests, and stops with
+  -- Search_exhausted exactly when it needs more.
+  run-exact : ∀ {A} (m : Prog A) p → run m p ≡ charge (cost m) p (value m)
+  run-exact (ret a) p = refl
+  run-exact (probe m) zero = refl
+  run-exact (probe m) (suc p) = run-exact m p
+  run-exact (bind m k) p =
+    trans (cong (λ r → continue r k) (run-exact m p))
+      (continue-charge (cost m) (cost (k (value m))) p (value m)
+        (value (k (value m))) k (run-exact (k (value m))))
+
+  within-budget : ∀ {A} (m : Prog A) p → (p <ᵇ cost m) ≡ false →
+    run m p ≡ done (value m) (p ∸ cost m)
+  within-budget m p fits = trans (run-exact m p) (if-false fits)
+
+  past-budget : ∀ {A} (m : Prog A) p → (p <ᵇ cost m) ≡ true →
+    run m p ≡ exhausted
+  past-budget m p over = trans (run-exact m p) (if-true over)
+
+  -- `fits` for one displacement: one test per key of the bucket, in link
+  -- order, stopping at the first slot that is taken or proposed. A test
+  -- outcome `true` means the slot is free.
+  try-displacement : List Bool → Prog Bool
+  try-displacement [] = ret true
+  try-displacement (true ∷ rest) = probe (try-displacement rest)
+  try-displacement (false ∷ rest) = probe (ret false)
+
+  -- `seek` tries displacements 0, 1, … in order up to displacement_limit;
+  -- running out raises Retry, here [nothing].
+  mutual
+    seek-displacement : Nat → List (List Bool) → Prog (Maybe Nat)
+    seek-displacement d [] = ret nothing
+    seek-displacement d (tests ∷ later) =
+      bind (try-displacement tests) (found d later)
+
+    found : Nat → List (List Bool) → Bool → Prog (Maybe Nat)
+    found d later true = ret (just d)
+    found d later false = seek-displacement (suc d) later
+
+  -- A bucket of one key takes the next empty slot without a slot test.
+  data Bucket : Set where
+    single : Bucket
+    group : List (List Bool) → Bucket
+
+  -- `place`: the buckets in order; a Retry abandons the seed.
+  mutual
+    place : List Bucket → Prog Bool
+    place [] = ret true
+    place (single ∷ buckets) = place buckets
+    place (group attempts ∷ buckets) =
+      bind (seek-displacement 0 attempts) (after-bucket buckets)
+
+    after-bucket : List Bucket → Maybe Nat → Prog Bool
+    after-bucket buckets (just d) = place buckets
+    after-bucket buckets nothing = ret false
+
+  -- `try_seed`: the seeds in order, up to seed_limit; running out is
+  -- Search_exhausted, here [false].
+  mutual
+    try-seeds : List (List Bucket) → Prog Bool
+    try-seeds [] = ret false
+    try-seeds (buckets ∷ seeds) = bind (place buckets) (after-seed seeds)
+
+    after-seed : List (List Bucket) → Bool → Prog Bool
+    after-seed seeds true = ret true
+    after-seed seeds false = try-seeds seeds
+
+  -- So a build succeeds exactly when the seeds yield a placement within
+  -- the probe budget, and every refusal is Search_exhausted: from the
+  -- counter, or from running out of seeds.
+  data Outcome : Set where
+    placed : Outcome
+    search-exhausted : Outcome
+
+  build : Nat → List (List Bucket) → Outcome
+  build max-probes seeds = outcome (run (try-seeds seeds) max-probes)
+    where
+    outcome : Probe Bool → Outcome
+    outcome (done true remaining) = placed
+    outcome (done false remaining) = search-exhausted
+    outcome exhausted = search-exhausted
+
+  build-placed : ∀ max-probes seeds →
+    (max-probes <ᵇ cost (try-seeds seeds)) ≡ false →
+    value (try-seeds seeds) ≡ true → build max-probes seeds ≡ placed
+  build-placed max-probes seeds fits found
+    rewrite within-budget (try-seeds seeds) max-probes fits | found = refl
+
+  build-over-budget : ∀ max-probes seeds →
+    (max-probes <ᵇ cost (try-seeds seeds)) ≡ true →
+    build max-probes seeds ≡ search-exhausted
+  build-over-budget max-probes seeds over
+    rewrite past-budget (try-seeds seeds) max-probes over = refl
+
+  -- Buckets of one key need no slot test, so a budget of zero places them,
+  -- as the native case with max_probes 0 checks.
+  singles : Nat → List Bucket
+  singles zero = []
+  singles (suc n) = single ∷ singles n
+
+  singles-free : ∀ n → cost (place (singles n)) ≡ zero
+  singles-free zero = refl
+  singles-free (suc n) = singles-free n
+
+  singles-fit : ∀ n → value (place (singles n)) ≡ true
+  singles-fit zero = refl
+  singles-fit (suc n) = singles-fit n
+
+  singles-placed : ∀ n → build 0 (singles n ∷ []) ≡ placed
+  singles-placed n = build-placed 0 (singles n ∷ [])
+    (cong (λ c → 0 <ᵇ c)
+      (trans (cong (λ c → c + cost (after-seed [] (value (place (singles n)))))
+                (singles-free n))
+        (cong (λ v → cost (after-seed [] v)) (singles-fit n))))
+    (cong (λ v → value (after-seed [] v)) (singles-fit n))
