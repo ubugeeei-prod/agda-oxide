@@ -20,5 +20,22 @@ distinct from an unsolvable problem.
 The safe model proves the algebra of edge comparisons, the equality of
 normalized weights for two forms of a finite bound, and agreement between
 forward and reversed collection of simplified comparisons. The collection
-proof covers both output order and rejection. The graph and the solver's
-solution strategy remain outside the model.
+proof covers both output order and rejection.
+
+`Labels` gives each edge label its meaning between finite sizes, with
+integer weights modelled as differences of naturals. Against that
+meaning it proves that `weight` is the non-strict bound of a label,
+that `label_leq` decides entailment between labels (sound, with a
+counterexample when it answers `false`), that `meet` is conjunction
+and that `compose` is sound. `Graphs` models a graph as a list of
+edges: `insert` adds exactly the constraint of its edge,
+`transitive_closure` keeps exactly the models of the graph for any
+list of intermediate nodes, and a negative self-loop after the closure
+rules out every assignment of finite sizes.
+
+These are specification proofs over a model, not a refinement of the
+compiled code. The model has no machine-integer overflow and no budget,
+and it does not give ∞ a meaning, so edges into or out of the `Top`
+node are covered only as edges between numbered nodes. `simplify1`,
+the reflexive closure, `implies` and the solution strategy remain
+outside the model.

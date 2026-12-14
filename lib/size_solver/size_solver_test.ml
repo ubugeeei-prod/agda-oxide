@@ -250,6 +250,21 @@ let () =
               ~hypotheses:[ lt (Size_solver.Rigid (0, 1)) i ]
               []))
         "a contradictory hypothesis");
+  it "should lose one size per strict edge when composing a cycle" (fun () ->
+      (* Labels.compose-sound in size_solver.agda: X < Y and Y < Z give
+         X + 2 ≤ Z, so Z ≤ X + 1 closes a negative loop and Z ≤ X + 2 does
+         not. *)
+      let x = Size_solver.Flex (0, 0) and y = Size_solver.Flex (1, 0) in
+      let z = Size_solver.Flex (2, 0) in
+      let cycle offset =
+        [ lt x y; lt y z; le z (Size_solver.Flex (0, offset)) ]
+      in
+      require
+        (Result.is_error (Size_solver.solve ~hypotheses:[] (cycle 1)))
+        "Z ≤ X + 1";
+      require
+        (Result.is_ok (Size_solver.solve ~hypotheses:[] (cycle 2)))
+        "Z ≤ X + 2");
   it "should simplify every form of constraint as upstream does" (fun () ->
       let x = Size_solver.Flex (1, 0) and y = Size_solver.Flex (2, 0) in
       List.iter
