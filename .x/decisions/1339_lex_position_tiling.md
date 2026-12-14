@@ -65,5 +65,12 @@ tile the source and that their quoted bytes spell it, which joins
 `section-reads-back` of [`lossless_dump.agda`](../../agda-oxide/syntax/dump/lossless_dump.agda)
 to the tiling proved here.
 
+`Parse.parse` stores token intervals over the lexer's owner and keeps it
+as its `tokens` field, so parsing cannot drop a byte. A further case in
+`lossless_dump_test.ml` parses 300 generated programs that mix
+declarations, comments, blank lines, tabs and CRLF. It requires the
+concrete tree to keep the same `Lex.t` and the full `render` dump's tree
+rows to spell the source.
+
 These are specification proofs about a model and executable conformance
 cases, not a refinement proof of the OCaml scanner.

@@ -355,6 +355,65 @@ updated = record (make x) { first = y }
         assert_eq ~expected:(String.length text) !position;
         equal_string ~expected:text (Buffer.contents spelled)
       done);
+  it "should keep the lexer's tokens and every byte through parsing" (fun () ->
+      (* Parsing stores token intervals over the lexer's owner: the concrete
+         tree keeps the same Lex.t, and the full dump spells every byte of
+         generated programs, trivia and comments included. *)
+      let random = Random.State.make [| 0x7061_7273 |] in
+      let pick items =
+        List.nth items (Random.State.int random (List.length items))
+      in
+      let declaration () =
+        pick
+          [
+            "x : Set";
+            "x = y";
+            "f : A -> B";
+            "f a = a";
+            "postulate\n  A : Set";
+            "data N : Set where\n  z : N";
+            "{- note -}";
+            "-- line";
+            "g : {A : Set} -> A -> A";
+            "g a = a";
+          ]
+      in
+      let program () =
+        "module M where\n"
+        ^ String.concat ""
+            (List.init (Random.State.int random 8) (fun _ ->
+                 declaration () ^ pick [ "\n"; "\r\n"; "\n\n"; " \t\n" ]))
+      in
+      let parsed = ref 0 in
+      for _ = 1 to 300 do
+        let text = program () in
+        let tokens = scan text in
+        match Parse.parse tokens with
+        | exception Parse.Error _ -> ()
+        | tree ->
+            incr parsed;
+            Test.same tokens tree.tokens;
+            let rows =
+              Lossless_dump.render tree |> String.split_on_char '\n'
+              |> List.filter (fun row ->
+                     String.length row > 4
+                     && String.sub row 0 4 = "    "
+                     && String.contains row '"')
+            in
+            let spelled =
+              String.concat ""
+                (List.map
+                   (fun row ->
+                     let quote = String.index row '"' in
+                     let body =
+                       String.sub row (quote + 1) (String.length row - quote - 2)
+                     in
+                     Scanf.unescaped body)
+                   rows)
+            in
+            equal_string ~expected:text spelled
+      done;
+      Test.require (!parsed > 100) "too few generated programs parsed");
   it "should snapshot original malformed bytes and lexical recovery" (fun () ->
       let tokens = scan "\239\187\191x = \255\000\t\r\n{- unfinished" in
       let dump = Lossless_dump.render_tokens tokens in
