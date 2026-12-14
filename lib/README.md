@@ -32,6 +32,10 @@ model, and tests together. Each package exposes a specific contract.
 | [`tree`](tree/README.md) | Lossless green/red storage and structural queries | `agx-tree` |
 | [`word_select`](word_select/word_select.mli) | Immutable native Boolean selection between two integer words | `agx-word-select` |
 
+The [`proof_prelude`](proof_prelude/README.md) directory holds no OCaml. It
+contains Agda lemmas that colocated specifications share through the include
+path that verification adds to every specification check.
+
 Runtime libraries use the bundled OxCaml standard library and runtime. Interfaces
 that cross domains carry the corresponding portability guarantees. The root
 `dune-workspace` connects the packages. Tests and allocation checks stay beside

@@ -243,22 +243,46 @@ let implementations () =
   if implementations = [] then fail "no implementations discovered";
   implementations
 
+(* Lemmas that specifications share. Every specification check can import
+   them through one extra include directory, and every proof stamp covers
+   them. The library is optional so that a workspace without it still
+   checks. *)
+let proof_prelude = "lib/proof_prelude"
+let proof_prelude_source = "lib/proof_prelude/proof_prelude.agda"
+let has_proof_prelude () = Sys.file_exists proof_prelude_source
+
+(* The include directories of one specification: its own directory, then
+   the prelude. *)
+let proof_includes path =
+  let directory = Filename.dirname path in
+  if has_proof_prelude () && directory <> proof_prelude then
+    [ directory; proof_prelude ]
+  else [ directory ]
+
 let proof_targets () =
-  List.map
-    (fun implementation ->
-      let specification = with_extension ".agda" implementation in
-      if not (Sys.file_exists specification) then
-        fail ("missing colocated proof: " ^ implementation);
-      if not (tested implementation) then
-        fail ("missing module tests: " ^ implementation);
-      if not (contains (read_file specification) "--safe") then
-        fail ("specification does not declare --safe: " ^ specification);
-      specification)
-    (implementations ())
+  let prelude =
+    if has_proof_prelude () then (
+      if not (contains (read_file proof_prelude_source) "--safe") then
+        fail ("specification does not declare --safe: " ^ proof_prelude_source);
+      [ proof_prelude_source ])
+    else []
+  in
+  prelude
+  @ List.map
+      (fun implementation ->
+        let specification = with_extension ".agda" implementation in
+        if not (Sys.file_exists specification) then
+          fail ("missing colocated proof: " ^ implementation);
+        if not (tested implementation) then
+          fail ("missing module tests: " ^ implementation);
+        if not (contains (read_file specification) "--safe") then
+          fail ("specification does not declare --safe: " ^ specification);
+        specification)
+      (implementations ())
 
 (* A proof result is reused only when every input its invocation can read is
    unchanged: the resolved checker, the argument vector, and each Agda source
-   under the include directory. A stamp is written only after Agda exits 0, so
+   under its include directories, the prelude included. A stamp is written only after Agda exits 0, so
    failed, interrupted, and unfinished checks always run again. *)
 let proof_cache = ".tools/check_cache/agda"
 
@@ -295,6 +319,10 @@ let read_proof_inputs () =
         Hashtbl.add observed directory inputs;
         inputs
 
+(* The sources one specification check can read, through [proof_includes]. *)
+let specification_inputs inputs path =
+  List.concat_map inputs (proof_includes path)
+
 let agda_invocation agda path =
   [
     agda;
@@ -303,10 +331,9 @@ let agda_invocation agda path =
     "--safe";
     "--without-K";
     "--double-check";
-    "-i";
-    Filename.dirname path;
-    path;
   ]
+  @ List.concat_map (fun directory -> [ "-i"; directory ]) (proof_includes path)
+  @ [ path ]
 
 (* The paths of each directory in order, largest group first. *)
 let directory_groups paths =
@@ -465,7 +492,7 @@ let check_proofs ?background ~mode progress agda =
         else
           List.partition
             (fun path ->
-              let key = stamp (inputs (Filename.dirname path)) path in
+              let key = stamp (specification_inputs inputs path) path in
               mode = Incremental && Sys.file_exists key)
             targets
       in
@@ -477,9 +504,8 @@ let check_proofs ?background ~mode progress agda =
         let current = read_proof_inputs () in
         List.iter
           (fun path ->
-            let directory = Filename.dirname path in
-            let now = current directory in
-            if now = inputs directory then
+            let now = specification_inputs current path in
+            if now = specification_inputs inputs path then
               Out_channel.with_open_bin (stamp now path) ignore)
           !passed
       in
@@ -615,19 +641,24 @@ let emit_check_rule ~alias ~action sources =
 
 let self_rule () =
   (* Each checker already parallelizes across sources. Run the modes in
-     sequence so that they do not compete for the same domains. *)
+     sequence so that they do not compete for the same domains. The prelude
+     is both a source and the include directory of every other one. *)
+  let prelude_include =
+    if has_proof_prelude () then "--include " ^ proof_prelude ^ " " else ""
+  in
   let checks =
     [ "reference"; "cached"; "native"; "projection" ]
     |> List.map (fun mode ->
            Printf.sprintf
-             "(run %%{exe:../agda-oxide/bin/ag2o.exe} check --safe --eval-mode \
-              %s %%{sources})"
-             mode)
+             "(run %%{exe:../agda-oxide/bin/ag2o.exe} check --safe \
+              %s--eval-mode %s %%{sources})"
+             prelude_include mode)
     |> String.concat "\n   "
   in
   emit_check_rule ~alias:"self"
     ~action:("(ignore-stdout (progn\n   " ^ checks ^ "))")
-    (List.map (with_extension ".agda") (implementations ()))
+    ((if has_proof_prelude () then [ proof_prelude_source ] else [])
+    @ List.map (with_extension ".agda") (implementations ()))
 
 (* Upstream Agda accepts each entrypoint of a fixture. *)
 let check_oracle_fixture agda ~version (fixture : Manifest.fixture) =
@@ -1831,7 +1862,9 @@ let import_sources () =
   in
   (* Use the same colocated proof inventory as [self_rule]. The rule
      generator never needs to glob Agda inputs under .x/fixtures. *)
-  ocaml @ List.map (with_extension ".agda") (implementations ())
+  ocaml
+  @ (if has_proof_prelude () then [ proof_prelude_source ] else [])
+  @ List.map (with_extension ".agda") (implementations ())
 
 let check_dependencies () =
   let require = function Ok value -> value | Error message -> fail message in

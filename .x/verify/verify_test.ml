@@ -786,6 +786,65 @@ module T (let open F using (value)) where
               require
                 (checked () = [ "agda-oxide/syntax/lex/lex.agda" ])
                 "only the edited directory should be checked again"));
+      it "should check the proof prelude and cover it in every stamp" (fun () ->
+          with_specifications (fun directory ->
+              let prelude = "lib/proof_prelude/proof_prelude.agda" in
+              let write text =
+                Out_channel.with_open_bin prelude (fun channel ->
+                    output_string channel text)
+              in
+              Unix.mkdir "lib" 0o700;
+              Unix.mkdir "lib/proof_prelude" 0o700;
+              write "{-# OPTIONS --safe --without-K #-}\n";
+              let rules = (run_with_exit 0 [ "check-rules" ]).stdout in
+              require
+                (contains rules ("../" ^ prelude))
+                "missing prelude source";
+              require
+                (contains rules
+                   "check --safe --include lib/proof_prelude --eval-mode \
+                    reference")
+                "missing prelude include";
+              let agda = Filename.concat directory "agda" in
+              Unix.symlink self agda;
+              let trace = Filename.concat directory "trace.log" in
+              let arguments () =
+                let lines =
+                  In_channel.with_open_bin trace In_channel.input_lines
+                in
+                Sys.remove trace;
+                lines
+              in
+              let proofs () =
+                ignore
+                  (run_with_exit
+                     ~environment:(environment directory "allowed")
+                     0
+                     [ "proofs"; "--agda"; agda ])
+              in
+              let sources lines =
+                List.filter
+                  (fun line -> Filename.check_suffix line ".agda")
+                  lines
+                |> List.sort String.compare
+              in
+              let all =
+                [ ".x/x.agda"; "agda-oxide/syntax/lex/lex.agda"; prelude ]
+              in
+              proofs ();
+              let first = arguments () in
+              Test.assert_eq ~expected:all (sources first);
+              (* Each of the three checks reads the prelude directory. *)
+              Test.equal_int ~expected:3
+                (List.length
+                   (List.filter (String.equal "lib/proof_prelude") first));
+              proofs ();
+              require
+                (not (Sys.file_exists trace))
+                "an unchanged proof was checked again";
+              write "{-# OPTIONS --safe --without-K #-}\n-- edited\n";
+              proofs ();
+              Test.assert_eq ~expected:all (sources (arguments ()))));
       it "should ensure that generic libraries cannot depend on the processor"
         (fun () ->
           Exec.with_directory (fun directory ->

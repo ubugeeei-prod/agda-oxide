@@ -1,7 +1,7 @@
 # Proposal: share helper lemmas between specifications
 
-Status: proposed. Nothing here changes the verification tooling. The
-project owner decides whether to adopt it.
+Status: accepted and implemented in
+[`1305`](1305_adopt_proof_prelude.md).
 
 ## The duplication
 

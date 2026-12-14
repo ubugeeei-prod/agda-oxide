@@ -120,6 +120,7 @@
   (deps
    (glob_files_rec ../../../lib/*.ml)
    (glob_files_rec ../../../lib/*.mli)
+   (glob_files ../../../lib/proof_prelude/*.agda)
    (glob_files_rec ../../../agda-oxide/*.ml)
    (glob_files_rec ../../../agda-oxide/*.mli)
    (glob_files_rec ../../../apps/*.ml)
