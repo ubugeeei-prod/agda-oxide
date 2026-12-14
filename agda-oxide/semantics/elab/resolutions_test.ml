@@ -297,6 +297,13 @@ made = record { fst = 1 ; snd = 2 }
 defined : Pair
 fst defined = 3
 snd defined = 4
+
+postfixed : Pair
+postfixed .fst = 5
+postfixed .snd = 6
+
+sum : Pair → Nat
+sum record { fst = a ; snd = b } = a
 |}
       in
       checked source;
@@ -306,7 +313,11 @@ snd defined = 4
       equal_string ~expected:"Main.Pair.snd" second.qualified;
       let head = symbol_at source "fst defined" in
       assert_eq ~expected:Navigation.Field head.kind;
-      equal_string ~expected:"Main.Pair.fst" head.qualified);
+      equal_string ~expected:"Main.Pair.fst" head.qualified;
+      let postfix = symbol_at source "snd = 6" in
+      equal_string ~expected:"Main.Pair.snd" postfix.qualified;
+      let pattern = symbol_at source "fst = a" in
+      equal_string ~expected:"Main.Pair.fst" pattern.qualified);
   it "should locate a variable at the pattern or telescope that binds it"
     (fun () ->
       let source =

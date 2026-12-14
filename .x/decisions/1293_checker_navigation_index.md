@@ -119,9 +119,10 @@ semantic tokens correct.
 - Semantic tokens are sent in full; `/delta` and `/range` are not
   implemented.
 
-- Field names in `record { f = … }` expressions and prefix projections in
-  clause heads, as `fst p = …`, are recorded. Postfix copattern heads
-  (`p .fst = …`) and record pattern fields are not.
+- Field names in `record { f = … }` expressions, record patterns with one
+  candidate record, and prefix and postfix projections in clause heads
+  (`fst p = …`, `p .fst = …`) are recorded. A record pattern whose fields fit
+  several records names none of them.
 - A binder site is the nearest recorded binder of the spelling, not the one
   that scoping chose: a variable used after an inner scope closed can point
   at that scope's binder.

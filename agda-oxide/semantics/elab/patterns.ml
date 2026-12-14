@@ -135,6 +135,27 @@ and record_pattern e ctx (expr : Parse.expr) fields =
   in
   if constructors = [] then
     Session.fail e expr.first "no record in scope has the written fields";
+  (* With one candidate record, its projections name the written fields. *)
+  (match (Session.navigating e, constructors) with
+  | true, [ constructor ] -> (
+      match
+        Session.datatype_of e (Session.constructor_of e constructor).datatype
+      with
+      | Some info ->
+          Array.iter
+            (fun projection ->
+              let name =
+                Core.short_name
+                  (Core.global e.Session.core projection).Core.name
+              in
+              List.iter
+                (fun (token, _) ->
+                  if Lex.matches e.Session.tokens token name then
+                    Session.note_global e token projection)
+                fields)
+            info.Core.projections
+      | None -> ())
+  | _ -> ());
   List.iteri
     (fun index (name, _) ->
       List.iteri

@@ -441,7 +441,7 @@ let rec declarations_hiding ?(keyword = false) ?(postulate_mode = `Ordinary)
         in
         if Session.navigating e then
           List.iter
-            (fun (_, _, lhs) ->
+            (fun (_, (source : Parse.clause), lhs) ->
               (* Projections in a clause head, as [fst (f x) = …]. *)
               let rec fields = function
                 | Patterns.Lhs_field (inner, id :: _, (atom : Parse.expr), _) ->
@@ -452,6 +452,19 @@ let rec declarations_hiding ?(keyword = false) ?(postulate_mode = `Ordinary)
                 | Patterns.Lhs_name _ | Patterns.Lhs_ellipsis -> ()
               in
               fields lhs;
+              (* Postfix projections in a clause head, as [p .fst = …]. *)
+              let rec postfix (expr : Parse.expr) =
+                match expr.form with
+                | Parse.Raw_app atoms -> List.iter postfix atoms
+                | Parse.Paren inner -> postfix inner
+                | Parse.Dot ({ form = Parse.Ident; _ } as field) -> (
+                    match Session.field_of e !ctx field with
+                    | Some (projection, _) ->
+                        Session.note_global e field.last projection
+                    | None -> ())
+                | _ -> ()
+              in
+              postfix source.lhs;
               match Patterns.lhs_root lhs with
               | Some (name, head) ->
                   Option.iter
