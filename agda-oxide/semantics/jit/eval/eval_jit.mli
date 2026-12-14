@@ -2,6 +2,7 @@
 
 module Rules = Rules
 module Admission = Admission
+module Rigid_level = Rigid_level
 module Rigid_maximum = Rigid_maximum
 
 type t

@@ -118,39 +118,59 @@ solution identities and terms. If a new action embeds another constant
 in shared code, include that constant in the comparison key or pass it
 through the guarded plan.
 
-## Eliminate repeated maxima on observed rigid inputs
+## Specialize level primitives on live rigid inputs
 
-A compiler for straight-line checker bodies can specialize already
-resolved applications of the primitive `Level_max`. Keep its existing
-checks on the operation, the solution chain, definition visibility,
-available depth, evaluation mode and immutable environment layout.
+Use `Rigid_level.plan` for one straight-line checker body with up to
+512 instructions. Pass the ordered input slots of each already
+resolved `Level_max` or `Level_suc`, and `Other` elsewhere. The
+enclosing compiler guards the solution chain, primitive, definition
+visibility, available depth, evaluation mode and immutable input
+layout. `Rigid_level.observe` retains only bare rigid identifiers in
+de Bruijn order from at most 32 slots. Neither the observations nor
+a previous guard outcome authorize a reduction on a later invocation.
 
-1. Sample the current environment with `Rigid_maximum.observe`. Keep
-   one integer per slot for at most 32 slots. The profile retains
-   no semantic values. Matching bare rigid identifiers suggest a
-   runtime test. They cannot establish the result of that test.
-2. Supply `Rigid_maximum.plan` with the hints and an array parallel to
-   the body. Write `Some (i, j)` for a maximum over two input slots,
-   `None` for everything else. The planner prices the unordered pair
-   once via `admit ~uses`, including reversed and nonadjacent uses.
-   Include the costs of branches and fallback when estimating savings.
-3. Keep ordinary instructions where there is no accepted use. For
-   each accepted pair, bind `Rigid_maximum.emit_guard use` once at its
-   first occurrence, in the scope of the current `_aN` inputs. Reuse
-   the boolean for subsequent uses of that guard in this activation.
-   The interpreter can use `Rigid_maximum.holds` on the live operands.
-4. On success return the original left input. The maximum of the
-   very same bare rigid block forces nothing, compares by identity
-   and returns that block. On a miss execute the original maximum with
-   its original order and nesting at **each** use. Two separate bare
-   rigid blocks with equal identifiers cost two comparisons with fuel.
-   A solved or blocked meta may do additional work. No previous
-   result or step count is replayed.
+Group both operations in one traversal. Price each candidate maximum
+once per unordered slot pair and each successor once per slot. A
+diagonal maximum has a different result and fee from a successor on
+the same slot. Both callbacks receive the group's use count. Charge
+for all branches and fallbacks. A rejected group stays ordinary.
+`Rigid_maximum.plan` still accepts the original maximum-only format
+without intermediate instruction conversions.
 
-The [Agda model](rigid_maximum.agda) describes the two comparisons
-for equal bare identifiers and repeated uses with intervening fuel
-changes. The implementation tests also cover live shape changes,
-planner limits, shared fees and exhaustion.
+### Maximum
+
+Use `Rigid_level.emit_guard` to bind the boolean at `first` and
+read that binding by `guard` for the rest of the activation. On
+success return the left input. For the very same bare rigid block,
+forcing is inert and both atom comparisons take the identity branch.
+Even two separate blocks with equal identifiers cost two comparisons
+with fuel. The interpreter checks the live operands with
+`Rigid_level.holds`.
+
+### Successor
+
+Write `Rigid_level.emit_binding` immediately before each selected
+instruction. It emits a binding only at the first use. Call
+`Rigid_level.emit_successor` with the ordinary expression, including
+its nesting, for every use. For a live bare rigid `x` a shift by one
+constructs `VLevel (0, [(x, 1)])` without forcing another value or
+spending fuel. Only the immutable pair can be shared. Each occurrence
+needs a fresh singleton list and outer value because
+`Unify.matching_captures` skips a charged comparison at either shared
+boundary. The emitted expression uses `Sys.opaque_identity` on the
+pair at each construction. Interpreters can obtain the same guarded
+element from `Rigid_level.successor_atom`.
+
+For either primitive, execute **every** missed instruction in its
+original order and nesting. A meta can be solved between uses. No
+earlier result or fuel count is replayed. Bindings last for one
+activation only.
+
+The [maximum model](rigid_maximum.agda) covers atom comparisons and
+intervening fuel changes. The [successor model](rigid_level.agda)
+covers the observable sharing boundaries and allocation count.
+Native tests check the evaluator, capture matcher, admission and
+bounds. The Woset trial checks emitted code and measures whole-checker work.
 
 ## Extending the compiler
 
