@@ -17,8 +17,8 @@ a private process and publishes no user program.
    object, the meta ID and the actual environment length. The compiler
    rechecks that object and follows the lambda binders. It accepts
    lengths 2 through 32 and requires an empty closure environment.
-   A head and operand count select at most one action. The current
-   definition must independently justify the action.
+   For a global head, its ID and operand count select at most one action.
+   The current definition must independently justify that action.
 3. Keep the returned plan with that exact site. Drop the rule index
    after preparing the batch. `interpret` guards and executes the plan.
    `Null` requests ordinary evaluation with untouched state.
@@ -29,6 +29,27 @@ a private process and publishes no user program.
    Keep code and its operand table paired. Invalidate the pair when
    leaving that evaluator. Direct adoption requires TrustedEval. A
    failed compilation or guard uses ordinary evaluation.
+
+## Apply functions from the current environment
+
+Pass `~slot_calls:true` to `prepare` to also consider solved bodies like
+`f x` and `f (g x)`. Every function and the final argument must be a
+variable in the applied slice. Reject captures, projections, other
+residual syntax and chains longer than eight applications. This rule
+is separate from the directory of global heads.
+
+For `f (g x)` a plan keeps the slot of `f` as its site parameter. Its
+shared instructions contain the slots of `g` and `x`. The evaluator
+reads `x`, calls the current `g`, then calls the current `f`. All
+applications go through `Eval.apply`, including any blocking or resource
+failure. No expression can capture the copied slice, so both execution
+paths read the caller's cells directly. The solution identity and
+scope guards still apply. A change of function value needs no new code.
+
+Price `Rules.Apply` separately from global applications. Two sites with
+different outer functions and equal remaining instructions can pay for
+one shared function. The [Woset measurements](../../../../.x/bench/history/2026_12_15_eval_jit_slot_calls/README.md)
+separate these savings from recording, dispatch, compilation and loading.
 
 ## Decide which sites to compile
 
@@ -320,7 +341,7 @@ Lookup uses two bounded indices. Keys outside these bounds decline.
 The table belongs to preparation. Repeated evaluation reads neither
 the table nor other sites' guards.
 
-For a new semantic operation, add an action and its encoding in
+For a new global operation, add an action and its encoding in
 `rules.ml`, the admission evidence in `prepare` and matching interpreted
 and emitted behavior. Keep the shared operand schedule. It evaluates
 right to left and constructs application arguments in source order.
@@ -331,5 +352,8 @@ still runs the kernel's primitive implementation. No result is reused.
 Add negative guard tests and compare live results, blockers, fuel and
 depth with ordinary evaluation. The Agda models cover slot separation,
 duplicate registration, operand order with failure and resolving a
-shared schedule with each site's own operand table. They do not prove
+shared schedule with each site's own operand table. The slot-call model
+assumes the original and copied environments agree at every read. Under
+this assumption the inside-out order preserves both success and failure,
+including the final state. The models do not prove
 the OCaml compiler or the native loader correct.

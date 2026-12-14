@@ -1,0 +1,452 @@
+diff --git a/agda-oxide/semantics/core/term.ml b/agda-oxide/semantics/core/term.ml
+index e40126be..501dee19 100644
+--- a/agda-oxide/semantics/core/term.ml
++++ b/agda-oxide/semantics/core/term.ml
+@@ -896,7 +896,10 @@ let infer_arguments mode id =
+   | Marked ids -> Inference_ids.mem id ids
+   | Lossy -> true
+
++type sample = ..
+ type t = {
++  mutable events : int;
++  mutable samples : sample option array;
+   evaluation : evaluation_cache;
+   scope : evaluation_scope;
+   mutable globals : global array;
+@@ -1061,6 +1064,8 @@ let create ?(eval_mode = Reference) ?(max_steps = 100_000_000)
+     invalid_arg "Core.create: invalid resource limit";
+   let st =
+     {
++      events = 0;
++      samples = [||];
+       evaluation = evaluation_cache eval_mode;
+       scope = evaluation_scope ();
+       globals = [||];
+@@ -1163,6 +1168,8 @@ let fork st ~fuel =
+     metas.(id) <- { meta with solution = meta.solution }
+   done;
+   {
++    events = 0;
++    samples = [||];
+     evaluation = fresh_evaluation_cache st.evaluation;
+     scope = evaluation_scope ();
+     globals;
+@@ -1307,7 +1314,9 @@ let depth st = st.depth
+ let restore_depth st depth = st.depth <- depth
+
+ let tick st =
+-  if st.fuel = 0 then raise (Resource_exhausted Steps);
++  if st.fuel = 0 then (
++    Printf.eprintf "end %d %d %d %d\n%!" st.origin st.solved st.meta_count (List.length st.postponed);
++    raise (Resource_exhausted Steps));
+   st.fuel <- st.fuel - 1
+
+ let charge st steps =
+diff --git a/agda-oxide/semantics/core/eval.ml b/agda-oxide/semantics/core/eval.ml
+index 7a2d9a36..caf9912d 100644
+--- a/agda-oxide/semantics/core/eval.ml
++++ b/agda-oxide/semantics/core/eval.ml
+@@ -1748,6 +1748,16 @@ let[@inline] demand_leaf st id =
+   | Term.Sites_present -> true
+   | Term.Sites_unknown -> find_demand_sites st global
+
++type observer = {
++  observe : Term.t -> int -> Term.operand list -> int -> Term.value or_null @@ portable;
++}
++type product = {
++  code : (Term.t -> Term.operand list -> int -> Term.term iarray -> Term.value) iarray @@ portable;
++}
++let observation_window = 65536
++let workload = Atomic.make (None : observer option)
++let product = Atomic.make (None : product option)
++
+ let rec eval st env term =
+   match term with
+   | Term.Var index -> read_cell env index
+@@ -1937,6 +1947,18 @@ and eval_variable_call st env supplied tail index head =
+       eval_application_from st env tail next head first rest
+
+ and eval_meta_slice st id supplied tail count =
++  if st.Term.origin <> 11452 || tail != [] || id < 0 || id >= 131072
++     || (st.events = observation_window && st.samples.(id) = None)
++  then
++    ordinary_slice st id supplied tail count
++  else match Atomic.get workload with
++  | None -> ordinary_slice st id supplied tail count
++  | Some hook -> (
++      match hook.observe st id supplied count with
++      | This _ as result -> result
++      | Null -> ordinary_slice st id supplied tail count)
++
++and ordinary_slice st id supplied tail count =
+   match st.Term.metas.(id).Term.solution with
+   | None -> This (Term.VFlex (id, slice_spine supplied tail))
+   | Some (Term.VLam (_, closure)) -> (
+diff --git a/agda-oxide/bin/dune b/agda-oxide/bin/dune
+index e4564c9b..5cb6eff4 100644
+--- a/agda-oxide/bin/dune
++++ b/agda-oxide/bin/dune
+@@ -38,10 +38,16 @@
+  (name ag2o)
+  (public_name ag2o)
+  (package agx)
+- (modules ag2o agx)
++ (modules ag2o agx eval_trial)
++ (foreign_stubs (language c) (names meter))
+  (modes native)
+  (libraries
+   agx_cli
++  threads.posix
++  dynlink
++  agx-semantics.term
++  agx-semantics.eval
++  agx-semantics.eval_jit
+   agx-text-build
+   agx-syntax.agda_lib
+   agx-text-source
+diff --git a/agda-oxide/bin/ag2o.ml b/agda-oxide/bin/ag2o.ml
+index a1e6799e..e9e30f21 100644
+--- a/agda-oxide/bin/ag2o.ml
++++ b/agda-oxide/bin/ag2o.ml
+@@ -1 +1,3 @@
+-let () = Agx.main ()
++let () =
++  Eval_trial.setup ();
++  Agx.main ()
+diff --git a/agda-oxide/bin/eval_trial.ml b/agda-oxide/bin/eval_trial.ml
+new file mode 100644
+index 00000000..25367502
+--- /dev/null
++++ b/agda-oxide/bin/eval_trial.ml
+@@ -0,0 +1,282 @@
++(* Single-worker experiment in a disposable checker, outside the installed CLI. *)
++open Term
++module Batch = Eval_jit.Batch
++
++type Term.sample += Seen of int * value option * int | Live of int * Eval_jit.t
++
++let window = Eval.observation_window
++let max_sites = 32
++let slot_calls = Sys.getenv_opt "SLOTS" = Some "1"
++
++let minimum =
++  int_of_string (Option.value ~default:"32" (Sys.getenv_opt "MIN_HITS"))
++
++external instructions : unit -> int @@ portable = "trial_instructions"
++[@@noalloc]
++
++let mode = Option.value ~default:"observe" (Sys.getenv_opt "TRIAL")
++let hits = Atomic.make 0
++let misses = Atomic.make 0
++let checked = Atomic.make 0
++let compiled = Atomic.make false
++let per_site = Iarray.init max_sites (fun _ -> Atomic.make 0)
++let verified = Iarray.init max_sites (fun _ -> Atomic.make 0)
++let request = Atomic.make (None : string option)
++let done_ = Atomic.make false
++let mutex = Mutex.create ()
++let changed = Condition.create ()
++
++let load source =
++  Mutex.protect mutex (fun () ->
++      Atomic.set request (Some source);
++      Condition.broadcast changed;
++      while not (Atomic.get done_) do
++        Condition.wait changed mutex
++      done;
++      if Option.is_none (Atomic.get Eval.product) then failwith "no code")
++
++let compile source =
++  let dir = Filename.temp_dir ~perms:0o700 "applications" "" in
++  let file = Filename.concat dir in
++  Fun.protect
++    ~finally:(fun () ->
++      Array.iter (fun name -> Sys.remove (file name)) (Sys.readdir dir);
++      Unix.rmdir dir)
++    (fun () ->
++      let input = file "observed.ml" and output = file "observed.cmxs" in
++      Out_channel.with_open_bin input (fun ch ->
++          Printf.fprintf ch
++            "let () = Atomic.set Eval.product (Some { Eval.code = %s })\n"
++            source);
++      let root =
++        Filename.concat
++          (Filename.dirname Sys.executable_name)
++          "_build/default/agda-oxide/semantics/core/"
++      in
++      let compiler =
++        Filename.concat (Sys.getenv "OPAM_SWITCH_PREFIX") "bin/ocamlopt"
++      in
++      let args =
++        [|
++          compiler;
++          "-O3";
++          "-shared";
++          "-I";
++          root ^ ".term.objs/byte";
++          "-I";
++          root ^ ".term.objs/native";
++          "-I";
++          root ^ ".eval.objs/byte";
++          "-I";
++          root ^ ".eval.objs/native";
++          input;
++          "-o";
++          output;
++        |]
++      in
++      let args =
++        if Sys.getenv_opt "METER" = Some "1" then
++          Array.append [| "/usr/bin/time"; "-lp" |] args
++        else args
++      in
++      let pid =
++        Unix.create_process args.(0) args Unix.stdin Unix.stdout Unix.stderr
++      in
++      if snd (Unix.waitpid [] pid) <> Unix.WEXITED 0 then
++        failwith "compilation failed";
++      try Dynlink.loadfile_private output
++      with Dynlink.Error e -> failwith (Dynlink.error_message e))
++
++let rec shape depth term =
++  if depth = 0 then "..."
++  else
++    let next = shape (depth - 1) in
++    match term with
++    | Var i -> Printf.sprintf "v%d" i
++    | Def i -> Printf.sprintf "d%d" i
++    | Meta i -> Printf.sprintf "m%d" i
++    | Proj (x, _, _) -> "proj(" ^ next x ^ ")"
++    | App (f, x) -> "(" ^ next f ^ " " ^ next x ^ ")"
++    | Lam _ -> "lam"
++    | Sort _ -> "sort"
++    | _ -> "_"
++
++let choose : _ @ portable =
++ fun st ->
++  let rules = Eval_jit.Rules.cubical st in
++  let candidates = ref [] in
++  Array.iteri
++    (fun meta -> function
++      | Some (Seen (arity, observed, count)) when count >= minimum ->
++          candidates := (count, meta, arity, observed) :: !candidates
++      | _ -> ())
++    st.samples;
++  Array.fill st.samples 0 (Array.length st.samples) None;
++  let rows =
++    List.sort
++      (fun (a, i, _, _) (b, j, _, _) ->
++        if a = b then compare i j else compare b a)
++      !candidates
++  in
++  let plans = ref [] and accepted = ref 0 in
++  List.iteri
++    (fun i (n, meta, arity, observed) ->
++      (if i < 96 && mode = "observe" then
++         match observed with
++         | Some (VLam (_, cl)) -> (
++             match Eval.applied_leaf cl.body (arity - 1) with
++             | This leaf ->
++                 Printf.eprintf "profile %d %d %d %s\n" meta n arity
++                   (shape 6 leaf)
++             | Null -> ())
++         | _ -> ());
++      if !accepted < max_sites then
++        match Eval_jit.prepare ~slot_calls rules st ~meta ~arity ~observed with
++        | None -> ()
++        | Some p ->
++            plans := (meta, n, p) :: !plans;
++            incr accepted)
++    rows;
++  let plans = List.rev !plans in
++  Printf.eprintf "selected %d fuel %d solved %d metas %d\n%!" !accepted st.fuel
++    st.solved st.meta_count;
++  if plans <> [] && mode <> "observe" then (
++    if mode <> "plan" then (
++      let source =
++        Option.get
++          (Batch.emit (Iarray.of_list (List.map (fun (_, _, p) -> p) plans)))
++      in
++      Printf.eprintf "source %d %s\n%!" (String.length source)
++        (Digest.to_hex (Digest.string source));
++      load source);
++    List.iteri
++      (fun index (meta, count, p) ->
++        Printf.eprintf "site %d %d %d %s\n" index meta count
++          (match Eval_jit.rule p with
++          | Apply -> "slot"
++          | Neutral -> "neutral"
++          | Transport -> "transport");
++        st.samples.(meta) <- Some (Live (index, p)))
++      plans)
++
++let verify st id env count index plan code =
++  let sample = Atomic.fetch_and_add (Iarray.get verified index) 1 in
++  let fresh () =
++    let copy = Term.fork st ~fuel:st.fuel in
++    copy.scope.opening_at <- copy.solved;
++    copy.demand_depth <- st.demand_depth;
++    copy.events <- -1;
++    copy
++  in
++  let trial f =
++    let s = fresh () in
++    let result =
++      match f s with Null -> failwith "unexpected miss" | This v -> v
++    in
++    (result, s.depth, s.fuel)
++  in
++  let expected = trial (fun s -> Eval.ordinary_slice s id env [] count) in
++  if
++    expected <> trial (fun s -> Eval_jit.interpret plan s env)
++    || expected <> trial (fun s -> Batch.run plan code s env)
++  then failwith (Printf.sprintf "mismatch at slot %d" index);
++  let loop kind f =
++    let s = fresh () in
++    let n = 256 in
++    let bytes = Gc.allocated_bytes () in
++    let before = instructions () in
++    for _ = 1 to n do
++      match Sys.opaque_identity (f s) with
++      | Null -> failwith "miss"
++      | This _ -> ()
++    done;
++    let diff = instructions () - before in
++    if before < 0 || diff <= 0 then failwith "no counter";
++    Printf.eprintf "loop %d %d %s %d %.0f %d\n" id sample kind diff
++      (Gc.allocated_bytes () -. bytes)
++      (st.fuel - s.fuel)
++  in
++  let generic () =
++    loop "ordinary" (fun s -> Eval.ordinary_slice s id env [] count)
++  in
++  let native () = loop "native" (fun s -> Batch.run plan code s env) in
++  if sample = 0 then (
++    generic ();
++    native ())
++  else (
++    native ();
++    generic ());
++  Atomic.incr checked
++
++let observe : _ @ portable =
++ fun st id env count ->
++  if st.events < 0 then Null
++  else if st.events < window then (
++    if (not (Atomic.get compiled)) && Eval.can_reuse_opening st then (
++      if st.events = 0 then st.samples <- Array.make 131072 None;
++      let value = st.metas.(id).solution in
++      let n =
++        match st.samples.(id) with
++        | Some (Seen (k, v, n)) when k = count && v == value -> n + 1
++        | _ -> 1
++      in
++      st.samples.(id) <- Some (Seen (count, value, n));
++      st.events <- st.events + 1;
++      if st.events = window then (
++        Atomic.set compiled true;
++        choose st));
++    Null)
++  else
++    match st.samples.(id) with
++    | Some (Live (index, plan)) ->
++        let answer =
++          if mode = "plan" then Eval_jit.interpret plan st env
++          else
++            let code =
++              Iarray.get (Option.get (Atomic.get Eval.product)).code index
++            in
++            if
++              mode = "verify"
++              && Atomic.get (Iarray.get verified index) < 2
++              && Eval_jit.valid plan st ~arity:count
++            then verify st id env count index plan code;
++            Batch.run plan code st env
++        in
++        (match answer with
++        | Null -> Atomic.incr misses
++        | This _ ->
++            Atomic.incr hits;
++            Atomic.incr (Iarray.get per_site index));
++        answer
++    | _ -> Null
++
++let setup () =
++  let finish () =
++    Atomic.set done_ true;
++    Condition.broadcast changed
++  in
++  let worker =
++    Thread.create
++      (fun () ->
++        Mutex.protect mutex (fun () ->
++            while
++              Option.is_none (Atomic.get request) && not (Atomic.get done_)
++            do
++              Condition.wait changed mutex
++            done;
++            Fun.protect ~finally:finish (fun () ->
++                Option.iter compile (Atomic.get request))))
++      ()
++  in
++  at_exit (fun () ->
++      Mutex.protect mutex finish;
++      Thread.join worker);
++  if mode <> "off" then Atomic.set Eval.workload (Some { Eval.observe });
++  at_exit (fun () ->
++      Printf.eprintf "stats %s %d %d %d %.0f\n" mode (Atomic.get hits)
++        (Atomic.get misses) (Atomic.get checked) (Gc.allocated_bytes ());
++      Iarray.iteri
++        (fun i n ->
++          let n = Atomic.get n in
++          if n > 0 then Printf.eprintf "slot %d %d\n" i n)
++        per_site)
+diff --git a/agda-oxide/bin/meter.c b/agda-oxide/bin/meter.c
+new file mode 100644
+index 00000000..3e04f83e
+--- /dev/null
++++ b/agda-oxide/bin/meter.c
+@@ -0,0 +1,13 @@
++/* Development-only binding for the current process's cumulative counter. */
++#include <caml/mlvalues.h>
++#include <libproc.h>
++#include <unistd.h>
++
++CAMLprim value trial_instructions(value unit)
++{
++  struct rusage_info_v4 usage = {0};
++  if (proc_pid_rusage(getpid(), RUSAGE_INFO_V4, (rusage_info_t *)&usage) != 0 ||
++      usage.ri_instructions == 0 || usage.ri_instructions > Max_long)
++    return Val_long(-1);
++  return Val_long(usage.ri_instructions);
++}
+diff --git a/measure.ml b/measure.ml
+new file mode 100644
+index 00000000..70484edc
+--- /dev/null
++++ b/measure.ml
+@@ -0,0 +1,24 @@
++let roots = [
++  "w","Relation/Binary/Order/Woset/Simulation";
++  "g","Algebra/Group/GroupPath";
++  "h","HITs/SmashProduct/Hexagon";
++  "p","HITs/SmashProduct/Pentagon";
++  "b","Relation/Binary/Order/Woset";
++  "s","Displayed/Subst"
++]
++let root = Sys.getenv "UPSTREAM"
++let measure exe prefix steps mode key =
++  let path = root ^ "/Cubical/" ^ List.assoc key roots ^ ".agda" in
++  let invoke = [|exe;"check";"--jobs";"1";"--eval-mode";mode;"--diagnostics";"compact";"--max-steps";steps;"--include";root;path|] in
++  let args = if Sys.getenv_opt "METER" = Some "1" then Array.append [|"/usr/bin/time";"-lp"|] invoke else invoke in
++  let with_file name f =
++    let fd = Unix.openfile (prefix ^ "." ^ key ^ "." ^ name) [O_WRONLY;O_TRUNC;O_CREAT] 0o600 in
++    Fun.protect ~finally:(fun () -> Unix.close fd) (fun () -> f fd)
++  in
++  let pid = with_file "out" (fun stdout -> with_file "err" (fun stderr ->
++    Unix.create_process args.(0) args Unix.stdin stdout stderr)) in
++  match snd (Unix.waitpid [] pid) with
++  | Unix.WEXITED status -> Printf.printf "%s %s %s %d\n%!" key mode steps status
++  | _ -> failwith "abnormal exit"
++let () = String.split_on_char ',' Sys.argv.(5)
++         |> List.iter (measure Sys.argv.(1) Sys.argv.(2) Sys.argv.(3) Sys.argv.(4))

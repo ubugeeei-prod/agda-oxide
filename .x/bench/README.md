@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[EvalJIT slot calls](history/2026_12_15_eval_jit_slot_calls/README.md) on a Woset Simulation prefix saved 0.33% of median instructions with five interpreted plans. Native generation cost 0.20% more than the control.
+
 [Operand constructor fields](history/2026_12_15_operand_fields/README.md) hold constructor fields as operands. Interleaved checks moved by −0.01% to +0.48%, and 28 Cubical modules gave identical results.
 
 [Transport line bounds](history/2026_12_15_line_bounds/README.md) reduced steps by 73.0% and instructions by 31.3% to a common Pentagon checkpoint. The fixed-budget run still exhausted and used more peak memory.
