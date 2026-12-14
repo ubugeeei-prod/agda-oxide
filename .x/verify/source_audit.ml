@@ -340,6 +340,8 @@ let check_io_boundary path =
                             "agx_cranelift_unary";
                             "agx_cranelift_unary_call";
                             "agx_cranelift_unary_size";
+                            "agx_cranelift_arena_unary";
+                            "agx_cranelift_arena_call";
                           ]
                   || path = "lib/word_select/word_select.ml"
                      && List.mem name
