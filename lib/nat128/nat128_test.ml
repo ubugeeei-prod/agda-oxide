@@ -28,7 +28,17 @@ let () =
         (Nat128.of_digits ~radix:2 "10_10");
       Test.assert_eq
         ~expected:(Some (Nat128.of_int 0))
-        (Nat128.of_digits ~radix:10 (String.make 10000 '0')));
+        (Nat128.of_digits ~radix:10 (String.make 10000 '0'));
+      (* ByteScaling.word in nat128.agda: a carry out of the top byte in
+         any prefix means the numeral is at least 2^128. *)
+      let hex zeros =
+        Nat128.of_digits ~radix:16 ("1" ^ String.make zeros '0')
+      in
+      Test.assert_eq ~expected:None (hex 32);
+      Test.assert_eq ~expected:None (hex 33);
+      Test.assert_eq ~expected:(Some (Nat128.of_int (1 lsl 60))) (hex 15);
+      Test.assert_eq ~expected:"21267647932558653966460912964485513216"
+        (decimal (hex 31)));
   it "should preserve the int boundary and both unsigned word halves" (fun () ->
       Test.assert_eq ~expected:(Some max_int)
         (Nat128.to_int (Nat128.of_int max_int));
@@ -66,6 +76,10 @@ let () =
       Test.assert_eq ~expected:largest
         (decimal (Nat128.add (Nat128.sub top one) one));
       Test.assert_eq ~expected:None (Nat128.add top one);
+      (* ByteAddition.across in nat128.agda: the low byte carries one. *)
+      Test.assert_eq
+        ~expected:(Some (Nat128.of_int 256))
+        (Nat128.add (Nat128.of_int 255) one);
       Test.assert_eq ~expected:None (Nat128.mul top (Nat128.of_int 2));
       Test.assert_eq ~expected:None (Nat128.mul base base);
       let top_byte = parse "1329227995784915872903807060280344576" in

@@ -27,6 +27,19 @@ higher byte. For example, shifting `00 FF` and appending one gives
 * `Limbs.checked-pass` proves that the carry reports overflow exactly.
   `Limbs.division-pass` proves the carry can be ignored when the buffer
   holds the current remainder and can fit the next input prefix.
+* `Addition.add-correct` proves that the right-to-left addition pass
+  returns `checked (limit n) (x + y)`: the exact sum below the
+  capacity and `nothing` exactly on overflow, for any base and width.
+  `ByteAddition.temporary` bounds each temporary by 511, so the carry
+  `v lsr 8` is a single bit, and `ByteAddition.write-back` identifies
+  `v land 255` and `v lsr 8` with the modelled digit and carry.
+* `Scaling.fits-checked` proves that `multiply_add` with any radix and
+  incoming digit returns `carry = 0` exactly when the product and digit
+  fit the buffer, which then holds them. `Scaling.of-digits-correct`
+  proves that the digit loop of `of_digits` agrees with checked Horner
+  evaluation: a carry out of any prefix means the whole numeral is at
+  least the capacity. Character decoding, underscores and the radix
+  range check are not modelled.
 
 The specification models fixed-width registers with Boolean bits and
 buffers with bounded digits. The [native tests](nat128_test.ml)

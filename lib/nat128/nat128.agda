@@ -867,3 +867,266 @@ module ByteSubtraction where
     value (land w (mask 8 (8 + n))) ≡ raw (Difference.low (subtract-digit x y b))
   negative-write-back n w x y b stored rewrite wrap-weight n =
     write-back w (power n) x y b stored
+
+-- Add big-endian digits from right to left, as in add. The incoming
+-- carry, both digits, and the outgoing carry satisfy the same balance
+-- equation as in subtraction with the roles of the two sides swapped.
+module Addition (base : Nat) where
+  open Limbs base using
+    (Digit; digit; Buffer; empty; _▹_; decode; limit; spill; reverse; chain;
+     extend; widen; Pass; pass; result; checked-pass)
+  open Digit using (raw; bounded)
+  open Bytes using (bit)
+  open Subtraction base using (comm; propagate)
+  open Division using (restore; subtract-once; +-suc)
+
+  -- A carry below two bases: the incoming carry is a single bit.
+  carry-bound : ∀ b x y k → (x < k) ≡ true → (y < k) ≡ true →
+    ((bit b + x) + y < k + k) ≡ true
+  carry-bound false x zero k hx hy rewrite Register.+-zero x = widen x k k hx
+  carry-bound true x zero (suc k) hx hy
+    rewrite Register.+-zero x | comm k (suc k) = widen x (suc k) k hx
+  carry-bound false zero (suc y) k hx hy = widen (suc y) k k hy
+  carry-bound true zero (suc y) (suc k) hx hy
+    rewrite comm k (suc k) = widen (suc y) (suc k) k hy
+  carry-bound false (suc x) (suc y) (suc k) hx hy
+    rewrite +-suc x y | +-suc k k = carry-bound false x y k hx hy
+  carry-bound true (suc x) (suc y) (suc k) hx hy
+    rewrite +-suc (suc x) y | +-suc k k = carry-bound true x y k hx hy
+
+  record Sum (v : Nat) : Set where
+    constructor sum
+    field
+      carry : Bool
+      low : Digit
+      equation : spill carry base + raw low ≡ v
+
+  -- Subtract one base exactly when the temporary does not fit a digit.
+  add-digit : ∀ x y b → Sum ((bit b + raw x) + raw y)
+  add-digit (digit x hx) (digit y hy) b with (bit b + x) + y < base in cmp
+  ... | true = sum false (digit ((bit b + x) + y) cmp) refl
+  ... | false = sum true
+    (digit ((bit b + x) + y - base)
+      (subtract-once _ base base cmp (carry-bound b x y base hx hy)))
+    (restore _ base cmp)
+
+  -- Low-digit carry c becomes the incoming bit of the prefix. The final
+  -- carry t is weighted by the entire buffer capacity.
+  add : ∀ {n} (xs ys : Buffer n) b → Pass n ((bit b + decode xs) + decode ys)
+  add empty empty false = pass false empty refl
+  add empty empty true = pass true empty refl
+  add {suc n} (xs ▹ x) (ys ▹ y) b with add-digit x y b
+  ... | sum c z low with add xs ys c
+  ...   | pass t zs high = pass t (zs ▹ z) (chain
+    (reverse (propagate c b (decode xs) (decode ys) (raw z) (raw x) (raw y) low))
+    (extend n t ((bit c + decode xs) + decode ys) (decode zs) (raw z) high))
+
+  -- add returns Some exactly for a sum below the capacity, and then the
+  -- output encodes the exact sum.
+  add-correct : ∀ {n} (xs ys : Buffer n) →
+    result (add xs ys false) ≡ checked (limit n) (decode xs + decode ys)
+  add-correct xs ys = checked-pass (add xs ys false)
+
+module ByteAddition where
+  open Limbs 256 using (Digit; digit; empty; _▹_; decode; limit; spill; chain; result)
+  open Addition 256 using (Sum; sum; add-digit; carry-bound; add; add-correct)
+  open Digit using (raw; bounded)
+  open Register using (Word; value; land; mask; lsr; partition; low-fits; unique; Same; carry-weight)
+  open Bytes using (bit)
+
+  -- Both operands in nat128.ml occupy sixteen bytes and the first carry
+  -- is clear, so Nat128.add agrees with checked addition below 2^128.
+  word : ∀ (xs ys : Bytes.Word) →
+    result (add xs ys false) ≡ checked (limit 16) (decode xs + decode ys)
+  word xs ys = add-correct xs ys
+
+  -- The temporary v = digit x + digit y + carry is at most 511, so
+  -- carry <- v lsr 8 is a single bit.
+  temporary : ∀ x y b → ((bit b + raw x) + raw y < 512) ≡ true
+  temporary x y b = carry-bound b (raw x) (raw y) 256 (bounded x) (bounded y)
+
+  -- put writes v land 255 and the loop keeps v lsr 8. In any register
+  -- holding v, these are the low digit and carry of add-digit.
+  write-back : ∀ {n} (w : Word n) x y b → value w ≡ (bit b + raw x) + raw y →
+    Same (value (lsr 8 w)) (value (land w (mask 8 n)))
+      (bit (Sum.carry (add-digit x y b))) (raw (Sum.low (add-digit x y b)))
+  write-back {n} w x y b stored with add-digit x y b
+  ... | sum c z eq = unique 256 (value (lsr 8 w)) (value (land w (mask 8 n)))
+    (bit c) (raw z) (low-fits 8 w) (bounded z)
+    (chain (partition 8 w) (chain stored arithmetic))
+    where
+    arithmetic : (bit b + raw x) + raw y ≡ bit c * 256 + raw z
+    arithmetic rewrite Limbs.reverse 256 (carry-weight c) = Limbs.reverse 256 eq
+
+  -- 0x00ff + 0x0001 carries into the high byte; 0xff + 0x01 overflows.
+  across : result (add (empty ▹ digit 0 refl ▹ digit 255 refl)
+                       (empty ▹ digit 0 refl ▹ digit 1 refl) false) ≡ just 256
+  across = refl
+
+  overflows : result (add (empty ▹ digit 255 refl) (empty ▹ digit 1 refl) false) ≡ nothing
+  overflows = refl
+
+-- Multiply by a radix and add a digit, as multiply_add does for any
+-- radix, with a natural-number carry. of_digits applies it once per
+-- digit and returns None when the final carry is not zero.
+module Scaling (b : Nat) where
+  open import Agda.Builtin.List using (List; []; _∷_)
+  open Limbs (suc b) using
+    (Digit; digit; Buffer; empty; _▹_; decode; limit; reverse; chain;
+     bounded-buffer; beyond)
+  open Digit using (raw)
+  open Division using (assoc; swap; distribute; restore; loosen; +-suc)
+  open Register using (+-zero; *-one)
+
+  base : Nat
+  base = suc b
+
+  flip : {A : Set} {x y : A} → x ≡ y → y ≡ x
+  flip refl = refl
+
+  *-zero : ∀ x → x * 0 ≡ 0
+  *-zero zero = refl
+  *-zero (suc x) = *-zero x
+
+  *-suc : ∀ x y → x * suc y ≡ x + x * y
+  *-suc zero y = refl
+  *-suc (suc x) y rewrite *-suc x y | swap y x (x * y) = refl
+
+  *-comm : ∀ x y → x * y ≡ y * x
+  *-comm zero y = reverse (*-zero y)
+  *-comm (suc x) y rewrite *-suc y x | *-comm x y = refl
+
+  *-assoc : ∀ x y z → (x * y) * z ≡ x * (y * z)
+  *-assoc zero y z = refl
+  *-assoc (suc x) y z rewrite distribute y (x * y) z | *-assoc x y z = refl
+
+  -- (x * k) * r ≡ (x * r) * k
+  *-right : ∀ x k r → (x * k) * r ≡ (x * r) * k
+  *-right x k r rewrite *-assoc x k r | *-comm k r | reverse (*-assoc x r k) = refl
+
+  -- Divide by the base with repeated subtraction. The fuel bounds the
+  -- number of subtractions by the value itself.
+  record Quotient (v : Nat) : Set where
+    constructor quotient
+    field
+      high : Nat
+      low : Digit
+      equation : v ≡ high * base + raw low
+
+  self : ∀ v → (v < suc v) ≡ true
+  self zero = refl
+  self (suc v) = self v
+
+  quot : ∀ fuel v → (v < fuel) ≡ true → Quotient v
+  quot (suc fuel) v h with v < base in cmp
+  ... | true = quotient 0 (digit v cmp) refl
+  ... | false with quot fuel (v - base) (shrink v b fuel h cmp)
+    where
+    shrink : ∀ v b f → (v < suc f) ≡ true → (v < suc b) ≡ false → (v - suc b < f) ≡ true
+    shrink (suc v) zero f h c = h
+    shrink (suc v) (suc b) f h c = shrink v b f (loosen v f h) c
+  ...   | quotient q z eq = quotient (suc q) z
+    (chain (reverse (restore v base cmp))
+      (chain (Limbs.chain (suc b) refl (cong-base eq)) (reverse (assoc base (q * base) (raw z)))))
+    where
+    cong-base : ∀ {x y} → x ≡ y → base + x ≡ base + y
+    cong-base refl = refl
+
+  split : ∀ v → Quotient v
+  split v = quot (suc v) v (self v)
+
+  record Scaled (n v : Nat) : Set where
+    constructor scaled
+    field
+      carry : Nat
+      output : Buffer n
+      conservation : v ≡ carry * limit n + decode output
+
+  -- One iteration keeps v land 255 and passes v lsr 8 to the next digit.
+  scale : ∀ {n} (xs : Buffer n) r c → Scaled n (decode xs * r + c)
+  scale empty r c = scaled c empty (reverse (chain (+-zero (c * 1)) (*-one c)))
+  scale {suc n} (xs ▹ x) r c with split (raw x * r + c)
+  ... | quotient q z eq with scale xs r q
+  ...   | scaled t zs p = scaled t (zs ▹ z) step
+    where
+    step : (decode xs * base + raw x) * r + c ≡ t * (limit n * base) + (decode zs * base + raw z)
+    step rewrite distribute (decode xs * base) (raw x) r
+               | assoc ((decode xs * base) * r) (raw x * r) c
+               | eq
+               | *-right (decode xs) base r
+               | reverse (assoc ((decode xs * r) * base) (q * base) (raw z))
+               | reverse (distribute (decode xs * r) q base)
+               | p
+               | distribute (t * limit n) (decode zs) base
+               | *-assoc t (limit n) base
+               | assoc (t * (limit n * base)) (decode zs * base) (raw z) = refl
+
+  -- multiply_add returns carry = 0. That answer is exactly whether the
+  -- product and digit fit the buffer.
+  fits : ∀ {n v} → Scaled n v → Maybe Nat
+  fits (scaled zero ys _) = just (decode ys)
+  fits (scaled (suc t) ys _) = nothing
+
+  fits-checked : ∀ {n v} (s : Scaled n v) → fits s ≡ checked (limit n) v
+  fits-checked {n} (scaled zero ys refl)
+    rewrite exact (limit n) (decode ys) (bounded-buffer ys) = refl
+  fits-checked {n} (scaled (suc t) ys refl)
+    rewrite assoc (limit n) (t * limit n) (decode ys)
+          | overflow (limit n) (limit n + (t * limit n + decode ys))
+              (beyond (limit n) (t * limit n + decode ys)) = refl
+
+  -- of_digits over the digit values, most significant first. Character
+  -- decoding, underscores and the radix range check come before this.
+  horner : Nat → Nat → List Nat → Nat
+  horner r acc [] = acc
+  horner r acc (d ∷ ds) = horner r (acc * r + d) ds
+
+  of-digits : ∀ {n} → Buffer n → Nat → List Nat → Maybe Nat
+  of-digits acc r [] = just (decode acc)
+  of-digits acc r (d ∷ ds) with scale acc r d
+  ... | scaled zero ys _ = of-digits ys r ds
+  ... | scaled (suc t) ys _ = nothing
+
+  -- With a positive radix the accumulator never shrinks, so an overflow
+  -- in a prefix means the whole numeral overflows.
+  stays-above : ∀ v k L → (v < L) ≡ false → (v + k < L) ≡ false
+  stays-above v k zero h = refl
+  stays-above (suc v) k (suc L) h = stays-above v k L h
+
+  grows : ∀ r v d ds L → (v < L) ≡ false → (horner (suc r) v (d ∷ ds) < L) ≡ false
+  grows r v d [] L h rewrite *-suc v r | assoc v (v * r) d = stays-above v (v * r + d) L h
+  grows r v d (d' ∷ ds) L h =
+    grows r (v * suc r + d) d' ds L (grows r v d [] L h)
+
+  of-digits-correct : ∀ {n} (acc : Buffer n) r ds →
+    of-digits acc (suc r) ds ≡ checked (limit n) (horner (suc r) (decode acc) ds)
+  of-digits-correct {n} acc r [] = flip (exact (limit n) (decode acc) (bounded-buffer acc))
+  of-digits-correct {n} acc r (d ∷ ds) with scale acc (suc r) d
+  ... | scaled zero ys p rewrite p = of-digits-correct ys r ds
+  ... | scaled (suc t) ys p = flip (overflow (limit n) _ (above ds))
+    where
+    total : (decode acc * suc r + d < limit n) ≡ false
+    total rewrite p | assoc (limit n) (t * limit n) (decode ys) =
+      beyond (limit n) (t * limit n + decode ys)
+    above : ∀ ds → (horner (suc r) (decode acc * suc r + d) ds < limit n) ≡ false
+    above [] = total
+    above (d' ∷ ds') = grows r (decode acc * suc r + d) d' ds' (limit n) total
+
+module ByteScaling where
+  open import Agda.Builtin.List using (List; []; _∷_)
+  open Limbs 256 using (Buffer; digit; empty; _▹_; decode; limit)
+  open Scaling 255 using (of-digits; horner; of-digits-correct)
+
+  -- Every radix that of_digits admits is positive, so parsing into
+  -- sixteen bytes agrees with checked Horner evaluation below 2^128.
+  word : ∀ (acc : Buffer 16) r ds →
+    of-digits acc (suc r) ds ≡ checked (limit 16) (horner (suc r) (decode acc) ds)
+  word acc r ds = of-digits-correct acc r ds
+
+  -- Decimal 256 in two bytes carries out of the low byte; in one byte
+  -- the final carry is set and of_digits returns None.
+  two-bytes : of-digits (empty ▹ digit 0 refl ▹ digit 0 refl) 10 (2 ∷ 5 ∷ 6 ∷ []) ≡ just 256
+  two-bytes = refl
+
+  one-byte : of-digits (empty ▹ digit 0 refl) 10 (2 ∷ 5 ∷ 6 ∷ []) ≡ nothing
+  one-byte = refl
