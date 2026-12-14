@@ -474,169 +474,9 @@ let scan_quoted tokens quote start =
   if not !closed then
     report tokens Unterminated_literal start (tokens.position - start)
 
-type literal = Text of string | Scalar of int
-type decoded_literal = #{ scalar : int; next : int }
-
-exception Literal_error of string
-
-let invalid_decoding message =
-  #{ scalar = raise (Literal_error message); next = 0 }
-
-let digit = function
-  | '0' .. '9' as c -> Char.code c - Char.code '0'
-  | 'a' .. 'f' as c -> Char.code c - Char.code 'a' + 10
-  | 'A' .. 'F' as c -> Char.code c - Char.code 'A' + 10
-  | _ -> 16
-
-let literal_number bytes stop radix first =
-  let rec read position value =
-    if position = stop then #{ scalar = value; next = position }
-    else
-      let next = digit bytes.[position] in
-      if next >= radix then #{ scalar = value; next = position }
-      else if value > (0x10ffff - next) / radix then
-        invalid_decoding "character code out of bounds"
-      else read (position + 1) ((radix * value) + next)
-  in
-  if first = stop || digit bytes.[first] >= radix then
-    raise (Literal_error "missing digit in character escape");
-  read first 0
-
-let literal_name bytes stop start spelling =
-  let length = String.length spelling in
-  let rec matches index =
-    index = length
-    || (bytes.[start + index] = spelling.[index] && matches (index + 1))
-  in
-  stop - start >= length && matches 0
-
-let literal_escape bytes stop position =
-  if position = stop then raise (Literal_error "incomplete escape");
-  let next = position + 1 in
-  let single scalar = #{ scalar; next } in
-  match bytes.[position] with
-  | '&' -> single (-1)
-  | 'a' -> single 7
-  | 'b' -> single 8
-  | 't' -> single 9
-  | 'n' -> single 10
-  | 'v' -> single 11
-  | 'f' -> single 12
-  | 'r' -> single 13
-  | ('\\' | '"' | '\'') as c -> single (Char.code c)
-  | '^' when next < stop && bytes.[next] >= '@' && bytes.[next] <= '_' ->
-      #{ scalar = Char.code bytes.[next] - Char.code '@'; next = next + 1 }
-  | 'x' -> literal_number bytes stop 16 next
-  | 'o' -> literal_number bytes stop 8 next
-  | '0' .. '9' -> literal_number bytes stop 10 position
-  | _ ->
-      let decoded = Utf8.decode bytes ~offset:position in
-      if literal_space decoded.#scalar then
-        let rec gap at =
-          if at = stop then invalid_decoding "unterminated string gap"
-          else if bytes.[at] = '\\' then #{ scalar = -1; next = at + 1 }
-          else
-            let decoded = Utf8.decode bytes ~offset:at in
-            if literal_space decoded.#scalar then gap (at + decoded.#width)
-            else invalid_decoding "expected whitespace in string gap"
-        in
-        gap (position + decoded.#width)
-      else if literal_name bytes stop position "DEL" then
-        #{ scalar = 127; next = position + 3 }
-      else if literal_name bytes stop position "SP" then
-        #{ scalar = 32; next = position + 2 }
-      else
-        let rec name code =
-          if code = Iarray.length Unicode.ascii_control_names then
-            invalid_decoding "unrecognized escape"
-          else
-            let spelling = Iarray.get Unicode.ascii_control_names code in
-            let length = String.length spelling in
-            if literal_name bytes stop position spelling then
-              #{ scalar = code; next = position + length }
-            else name (code + 1)
-        in
-        name 0
-
-let literal tokens index =
-  let bounds = token tokens index in
-  let start = bounds.#start + 1 in
-  let stop = bounds.#start + bounds.#length - 1 in
-  let bytes = tokens.bytes in
-  let read position =
-    if bytes.[position] = '\\' then literal_escape bytes stop (position + 1)
-    else
-      let decoded = Utf8.decode bytes ~offset:position in
-      if decoded.#scalar < 0 || position + decoded.#width > stop then
-        raise (Literal_error "invalid UTF-8 in literal");
-      #{ scalar = decoded.#scalar; next = position + decoded.#width }
-  in
-  try
-    if start > stop then raise (Literal_error "unterminated literal");
-    match bounds.#kind with
-    | Character when bytes.[stop] = '\'' ->
-        let rec character position found =
-          if position = stop then
-            if found >= 0 then Ok (Scalar found)
-            else Error "expected one character"
-          else
-            let decoded = read position in
-            if decoded.#scalar < 0 then character decoded.#next found
-            else if found >= 0 then Error "expected one character"
-            else character decoded.#next decoded.#scalar
-        in
-        character start (-1)
-    | String when bytes.[stop] = '"' ->
-        let rec find_escape position =
-          if position = stop || bytes.[position] = '\\' then position
-          else if Char.code bytes.[position] < 0x80 then
-            let width =
-              if position <= stop - 8 then
-                let word = load64 bytes position in
-                if
-                  Int64.logand word 0x8080_8080_8080_8080L = 0L
-                  && not (contains_byte word 0x5c5c_5c5c_5c5c_5c5cL)
-                then 8
-                else 1
-              else 1
-            in
-            find_escape (position + width)
-          else find_escape (read position).#next
-        in
-        let escape = find_escape start in
-        if escape = stop then Ok (Text (String.sub bytes start (stop - start)))
-        else
-          let output = Bytes.create (stop - start) in
-          Bytes.blit_string bytes start output 0 (escape - start);
-          let rec decode escape offset =
-            let value = literal_escape bytes stop (escape + 1) in
-            let offset =
-              if value.#scalar < 0 then offset
-              else
-                let scalar =
-                  if value.#scalar >= 0xd800 && value.#scalar <= 0xdfff then
-                    0xfffd
-                  else value.#scalar
-                in
-                offset + Utf8.encode_into output ~offset scalar
-            in
-            let plain = value.#next in
-            let escape = find_escape plain in
-            let count = escape - plain in
-            if count <> 0 then Bytes.blit_string bytes plain output offset count;
-            let offset = offset + count in
-            if escape = stop then Ok (Text (Bytes.sub_string output 0 offset))
-            else decode escape offset
-          in
-          decode escape (escape - start)
-    | Character | String -> Error "unterminated literal"
-    | _ -> Error "expected a string or character token"
-  with Literal_error message -> Error message
-
-(* A run of ASCII bytes with [mask] set, then any scalars from 0x80 that
-   [accept] admits, repeated. No byte with [word_flag] or [space_flag] is a
-   tab... except that a tab is horizontal space, so spaces take the slower
-   path for it. *)
+(* A run of ASCII bytes with [word_flag], then one decoded non-space scalar
+   from 0x80, repeated. No word byte is a tab or a line end, so each one is
+   one column wide and the column moves with the position. *)
 let scan_word tokens =
   let bytes = tokens.bytes in
   let size = String.length bytes in
@@ -1033,6 +873,180 @@ let scan ?max_bytes ?max_tokens ?max_depth ?max_diagnostics source =
   done;
   tokens
 
+(* Literal decoding reads a token back after scanning; the scanner only finds
+   where a literal ends. *)
+
+type literal = Text of string | Scalar of int
+type decoded_literal = #{ scalar : int; next : int }
+
+exception Literal_error of string
+
+let invalid_decoding message =
+  #{ scalar = raise (Literal_error message); next = 0 }
+
+let escape_digit = function
+  | '0' .. '9' as c -> Char.code c - Char.code '0'
+  | 'a' .. 'f' as c -> Char.code c - Char.code 'a' + 10
+  | 'A' .. 'F' as c -> Char.code c - Char.code 'A' + 10
+  | _ -> 16
+
+let literal_number bytes stop radix first =
+  let rec read position value =
+    if position = stop then #{ scalar = value; next = position }
+    else
+      let next = escape_digit bytes.[position] in
+      if next >= radix then #{ scalar = value; next = position }
+      else if value > (0x10ffff - next) / radix then
+        invalid_decoding "character code out of bounds"
+      else read (position + 1) ((radix * value) + next)
+  in
+  if first = stop || escape_digit bytes.[first] >= radix then
+    raise (Literal_error "missing digit in character escape");
+  read first 0
+
+(* Whether [spelling] occurs at [start] and ends at or before [stop]. *)
+let spells_at bytes stop start spelling =
+  let length = String.length spelling in
+  let rec matches index =
+    index = length
+    || (bytes.[start + index] = spelling.[index] && matches (index + 1))
+  in
+  stop - start >= length && matches 0
+
+let literal_escape bytes stop position =
+  if position = stop then raise (Literal_error "incomplete escape");
+  let next = position + 1 in
+  let single scalar = #{ scalar; next } in
+  match bytes.[position] with
+  | '&' -> single (-1)
+  | 'a' -> single 7
+  | 'b' -> single 8
+  | 't' -> single 9
+  | 'n' -> single 10
+  | 'v' -> single 11
+  | 'f' -> single 12
+  | 'r' -> single 13
+  | ('\\' | '"' | '\'') as c -> single (Char.code c)
+  | '^' when next < stop && bytes.[next] >= '@' && bytes.[next] <= '_' ->
+      #{ scalar = Char.code bytes.[next] - Char.code '@'; next = next + 1 }
+  | 'x' -> literal_number bytes stop 16 next
+  | 'o' -> literal_number bytes stop 8 next
+  | '0' .. '9' -> literal_number bytes stop 10 position
+  | _ ->
+      let decoded = Utf8.decode bytes ~offset:position in
+      if literal_space decoded.#scalar then
+        let rec gap at =
+          if at = stop then invalid_decoding "unterminated string gap"
+          else if bytes.[at] = '\\' then #{ scalar = -1; next = at + 1 }
+          else
+            let decoded = Utf8.decode bytes ~offset:at in
+            if literal_space decoded.#scalar then gap (at + decoded.#width)
+            else invalid_decoding "expected whitespace in string gap"
+        in
+        gap (position + decoded.#width)
+      else if spells_at bytes stop position "DEL" then
+        #{ scalar = 127; next = position + 3 }
+      else if spells_at bytes stop position "SP" then
+        #{ scalar = 32; next = position + 2 }
+      else
+        let rec name code =
+          if code = Iarray.length Unicode.ascii_control_names then
+            invalid_decoding "unrecognized escape"
+          else
+            let spelling = Iarray.get Unicode.ascii_control_names code in
+            let length = String.length spelling in
+            if spells_at bytes stop position spelling then
+              #{ scalar = code; next = position + length }
+            else name (code + 1)
+        in
+        name 0
+
+(* One scalar of a literal body that ends before [stop]: an escape or a
+   UTF-8 sequence. A zero-width escape decodes to a negative scalar. *)
+let decode_scalar bytes stop position =
+  if bytes.[position] = '\\' then literal_escape bytes stop (position + 1)
+  else
+    let decoded = Utf8.decode bytes ~offset:position in
+    if decoded.#scalar < 0 || position + decoded.#width > stop then
+      raise (Literal_error "invalid UTF-8 in literal");
+    #{ scalar = decoded.#scalar; next = position + decoded.#width }
+
+(* A character literal holds exactly one scalar; zero-width escapes such as
+   [\&] do not count. *)
+let decode_character bytes start stop =
+  let rec character position found =
+    if position = stop then
+      if found >= 0 then Ok (Scalar found) else Error "expected one character"
+    else
+      let decoded = decode_scalar bytes stop position in
+      if decoded.#scalar < 0 then character decoded.#next found
+      else if found >= 0 then Error "expected one character"
+      else character decoded.#next decoded.#scalar
+  in
+  character start (-1)
+
+(* The next backslash of a string body at or after [position], or [stop].
+   Eight ASCII bytes without a backslash are skipped at once. *)
+let rec next_escape bytes stop position =
+  if position = stop || bytes.[position] = '\\' then position
+  else if Char.code bytes.[position] < 0x80 then
+    let width =
+      if position <= stop - 8 then
+        let word = load64 bytes position in
+        if
+          Int64.logand word 0x8080_8080_8080_8080L = 0L
+          && not (contains_byte word 0x5c5c_5c5c_5c5c_5c5cL)
+        then 8
+        else 1
+      else 1
+    in
+    next_escape bytes stop (position + width)
+  else next_escape bytes stop (decode_scalar bytes stop position).#next
+
+(* A string without escapes is one copy of its body. Otherwise the decoded
+   text is never longer than the body, so one buffer of that size holds it.
+   An escaped surrogate becomes U+FFFD. *)
+let decode_string bytes start stop =
+  let escape = next_escape bytes stop start in
+  if escape = stop then Ok (Text (String.sub bytes start (stop - start)))
+  else
+    let output = Bytes.create (stop - start) in
+    Bytes.blit_string bytes start output 0 (escape - start);
+    let rec decode escape offset =
+      let value = literal_escape bytes stop (escape + 1) in
+      let offset =
+        if value.#scalar < 0 then offset
+        else
+          let scalar =
+            if value.#scalar >= 0xd800 && value.#scalar <= 0xdfff then 0xfffd
+            else value.#scalar
+          in
+          offset + Utf8.encode_into output ~offset scalar
+      in
+      let plain = value.#next in
+      let escape = next_escape bytes stop plain in
+      let count = escape - plain in
+      if count <> 0 then Bytes.blit_string bytes plain output offset count;
+      let offset = offset + count in
+      if escape = stop then Ok (Text (Bytes.sub_string output 0 offset))
+      else decode escape offset
+    in
+    decode escape (escape - start)
+
+let literal tokens index =
+  let bounds = token tokens index in
+  let start = bounds.#start + 1 in
+  let stop = bounds.#start + bounds.#length - 1 in
+  let bytes = tokens.bytes in
+  try
+    if start > stop then raise (Literal_error "unterminated literal");
+    match bounds.#kind with
+    | Character when bytes.[stop] = '\'' -> decode_character bytes start stop
+    | String when bytes.[stop] = '"' -> decode_string bytes start stop
+    | Character | String -> Error "unterminated literal"
+    | _ -> Error "expected a string or character token"
+  with Literal_error message -> Error message
+
 let source_suffixes = [ ".agda"; ".lagda"; ".lagda.md"; ".lagda.tex" ]
 
 let source_suffix path =
@@ -1057,10 +1071,10 @@ let markdown bytes layer start stop =
   in
   let stop = trim stop in
   let first = skip_blanks bytes start stop in
-  let begins marker = literal_name bytes stop first marker in
+  let begins marker = spells_at bytes stop first marker in
   let ends marker =
     let index = stop - String.length marker in
-    index >= first && literal_name bytes stop index marker
+    index >= first && spells_at bytes stop index marker
   in
   let rec language index =
     index = stop
@@ -1086,7 +1100,7 @@ let latex bytes layer start stop =
     else
       match bytes.[index] with
       | '%' -> Prose
-      | '\\' when literal_name bytes stop index "\\begin{code}" -> Code
+      | '\\' when spells_at bytes stop index "\\begin{code}" -> Code
       | '\\' -> prose (index + 2)
       | _ -> prose (index + 1)
   in
@@ -1094,8 +1108,8 @@ let latex bytes layer start stop =
   | Prose -> prose start
   | Code ->
       let first = skip_blanks bytes start stop in
-      if literal_name bytes stop first "\\end{code}" then Prose
-      else if literal_name bytes stop first "\\begin{code}" then
+      if spells_at bytes stop first "\\end{code}" then Prose
+      else if spells_at bytes stop first "\\begin{code}" then
         raise Malformed_literate
       else Code
   | Foreign -> assert false
@@ -1111,11 +1125,11 @@ let scan_layers tokens classify =
       (* Reject uncommon whitespace and additional line separators that
          could hide a delimiter from the ordinary scanner. *)
       | '\012' | '\011' -> raise Malformed_literate
-      | '\xc2' when literal_name bytes length index "\xc2\x85" ->
+      | '\xc2' when spells_at bytes length index "\xc2\x85" ->
           raise Malformed_literate
       | '\xe2'
-        when literal_name bytes length index "\xe2\x80\xa8"
-             || literal_name bytes length index "\xe2\x80\xa9" ->
+        when spells_at bytes length index "\xe2\x80\xa8"
+             || spells_at bytes length index "\xe2\x80\xa9" ->
           raise Malformed_literate
       | _ -> line_end (index + 1)
   in
@@ -1136,7 +1150,7 @@ let scan_layers tokens classify =
   let prose stop =
     (* The formatter recognizes a final newline by its token kind. *)
     let newline =
-      if stop >= 2 && literal_name bytes stop (stop - 2) "\r\n" then stop - 2
+      if stop >= 2 && spells_at bytes stop (stop - 2) "\r\n" then stop - 2
       else if stop > 0 && (bytes.[stop - 1] = '\n' || bytes.[stop - 1] = '\r')
       then stop - 1
       else stop
@@ -1165,7 +1179,7 @@ let scan_layers tokens classify =
         let stop = line_end start in
         let next =
           if stop = length then stop
-          else if literal_name bytes length stop "\r\n" then stop + 2
+          else if spells_at bytes length stop "\r\n" then stop + 2
           else stop + 1
         in
         #(classify bytes layer start stop, next)

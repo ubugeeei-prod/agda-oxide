@@ -9,6 +9,8 @@
 type t
 (** The kinds, byte ranges, positions, and diagnostics of one scanned source. *)
 
+(** {1 Scanning} *)
+
 val scan :
   ?max_bytes:int ->
   ?max_tokens:int ->
@@ -21,11 +23,6 @@ val scan :
     Exceeding a source, token, or nesting bound raises [Resource_exhausted];
     diagnostics past their bound are only counted. Sources of 2 GiB or more are
     refused. A negative limit raises [Invalid_argument]. *)
-
-val source_suffixes : string list
-
-val source_suffix : string -> string option
-(** The supported source extension including the leading dot. *)
 
 val scan_literate :
   path:string ->
@@ -40,6 +37,19 @@ val scan_literate :
     extend to the end of the file. Missing code, unsupported literate formats
     and malformed blocks are errors. Limits cover the entire original source,
     including prose. *)
+
+val source_suffixes : string list
+(** The supported source extensions, each with its leading dot. *)
+
+val source_suffix : string -> string option
+(** The supported source extension including the leading dot. *)
+
+type resource = Source_bytes | Tokens | Nesting
+
+exception Resource_exhausted of resource
+(** A scan exceeded the named bound. No partial token array is returned. *)
+
+(** {1 Tokens} *)
 
 type kind =
   | Name
@@ -68,11 +78,11 @@ type kind =
   | Lambda
   | Forall
   | Bar
-  | Invalid
-  | End
+  | Invalid  (** Bytes that start no token; a diagnostic names the reason. *)
+  | End  (** The virtual zero-width token at index [count]. *)
   | Left_instance
   | Right_instance
-  | Natural
+  | Natural  (** A whole number with underscores or a binary or hex radix. *)
   | Negative
   | Exponent
 
@@ -83,23 +93,11 @@ type token = private #{
   line : int;
   column : int;
 }
+(** A byte range with the one-based line and column of its first byte. Tabs
+    advance the column to the next multiple of eight plus one. *)
 
-type error =
-  | Invalid_literate
-  | Invalid_utf8
-  | Control_character
-  | Invalid_name
-  | Unterminated_comment
-  | Unterminated_literal
-  | Unterminated_hole
-
-type diagnostic = { error : error; start : int; length : int }
-type resource = Source_bytes | Tokens | Nesting
-
-exception Resource_exhausted of resource
-
-val source : t -> Source.t
 val count : t -> int
+(** Number of concrete tokens, trivia included. *)
 
 val significant_count : t -> int
 [@@zero_alloc strict]
@@ -117,6 +115,11 @@ val column : t -> int -> int
 (** Read a single field, with the same bounds and EOF behavior as [token]. *)
 
 val text : t -> int -> string
+(** Copy the spelling of a token. *)
+
+val matches : t -> int -> string -> bool
+[@@zero_alloc]
+(** Whether a token is spelled exactly as the given word, without copying. *)
 
 val natural : t -> int -> int
 [@@zero_alloc]
@@ -129,15 +132,38 @@ val literal : t -> int -> (literal, string) result
 (** Decode the escapes of a string or character literal token. Rejected escapes
     and other token kinds return a message. *)
 
-val matches : t -> int -> string -> bool [@@zero_alloc]
-val diagnostics : t -> diagnostic list
-val has_errors : t -> bool
+val is_trivia : kind -> bool
+[@@zero_alloc]
+(** Whitespace, line ends, a byte-order mark, and comments. Pragmas and holes
+    are significant. *)
 
-val omitted_diagnostics : t -> int
-(** Count the diagnostics dropped after [max_diagnostics] were retained. *)
-
-val is_trivia : kind -> bool [@@zero_alloc]
 val kind_name : kind -> string
+(** The lowercase [snake_case] name of a kind, as dumps and diagnostics print
+    it. *)
+
+val source : t -> Source.t
 
 val tree : Tree.store -> t -> Tree.green
 (** Materialize green leaves borrowing the same immutable source. *)
+
+(** {1 Diagnostics} *)
+
+type error =
+  | Invalid_literate
+  | Invalid_utf8
+  | Control_character
+  | Invalid_name
+  | Unterminated_comment
+  | Unterminated_literal
+  | Unterminated_hole
+
+type diagnostic = { error : error; start : int; length : int }
+
+val diagnostics : t -> diagnostic list
+(** The retained diagnostics in the order the scanner reported them. *)
+
+val has_errors : t -> bool
+(** Whether any diagnostic was reported, retained or not. *)
+
+val omitted_diagnostics : t -> int
+(** Count the diagnostics dropped after [max_diagnostics] were retained. *)
