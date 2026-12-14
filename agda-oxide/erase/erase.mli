@@ -13,19 +13,24 @@
 (** {1 Lowering a program} *)
 
 type binding = { agda_name : string; code : string }
-(** A trusted [{-# COMPILE JS name = code #-}] binding of a postulate, by the
-    qualified Agda name it binds. *)
+(** A trusted [{-# COMPILE JS name = code #-}] binding of a postulate, or a
+    [COMPILE WASM] one, by the qualified Agda name it binds. *)
 
 type foreign = { bindings : binding list; blocks : string list }
-(** The JavaScript bindings and [{-# FOREIGN JS … #-}] blocks of the checked
+(** The bindings and [{-# FOREIGN … #-}] blocks of one backend in the checked
     module and its imports. *)
 
 val no_foreign : foreign
 
 val foreign_pragmas :
-  module_name:string -> path:string -> Source.t -> (foreign, string) result
-(** Read the JavaScript pragmas of one module's source. Other backends' pragmas
-    are ignored. *)
+  ?backend:string ->
+  module_name:string ->
+  path:string ->
+  Source.t ->
+  (foreign, string) result
+(** Read the [COMPILE] and [FOREIGN] pragmas of one module's source for
+    [backend], ["JS"] by default; the Wasm backend reads ["WASM"]. Other
+    backends' pragmas are ignored. *)
 
 val merge_foreign : foreign list -> foreign
 

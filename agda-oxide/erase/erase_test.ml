@@ -306,6 +306,21 @@ let () =
                foreign.bindings);
           assert_eq ~expected:[ "import { x } from \"y\";" ] foreign.blocks
       | Error message -> fail message);
+  it "should read the pragmas of the backend it is asked for" (fun () ->
+      match
+        Erase.foreign_pragmas ~backend:"WASM" ~module_name:"m" ~path:"m.agda"
+          (Source.of_string
+             "module m where\n\
+              {-# COMPILE JS f = a => a #-}\n\
+              {-# COMPILE WASM f = identity #-}\n")
+      with
+      | Ok foreign ->
+          assert_eq
+            ~expected:[ ("m.f", "identity") ]
+            (List.map
+               (fun (b : Erase.binding) -> (b.agda_name, b.code))
+               foreign.bindings)
+      | Error message -> fail message);
   it "should export top-level definitions but not with-functions" (fun () ->
       let source =
         header

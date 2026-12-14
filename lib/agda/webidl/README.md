@@ -19,6 +19,12 @@ the lexer, the parser and the emitted glue by evaluation.
 | `T?` | `Maybe T` | `null` ↔ `nothing` |
 | `EventListener` | `Event → JS ⊤` | the action runs per event |
 
+Each postulate also gets a `{-# COMPILE WASM #-}` binding for the Wasm GC
+backend: an `action` over the kinds of its arguments and result (`nat`,
+`bool`, `float`, `maybe`, `callback`, `unit` or `any`) and the JavaScript
+function the host module imports for it
+([decision 1366](../../../.x/decisions/1366_wasm_foreign_imports.md)).
+
 An interface named `Window` also gives `window : JS Window`. Variadic,
 overloaded and union members, dictionaries, enums and promises are outside
 the subset; the generator reports that instead of guessing.

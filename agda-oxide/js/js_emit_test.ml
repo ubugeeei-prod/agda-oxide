@@ -384,6 +384,128 @@ let foreign it ~ag2o ~library =
             assert_eq ~expected:"hello from Agda\nline 1\nline 2\nline 3\n"
               run.stdout))
 
+(* The same bindings compiled to Wasm GC: [COMPILE WASM] pragmas become
+   imports from the host module beside the binary, and an event listener
+   re-enters the module through [__apply] and [__run]. Node has no DOM, so
+   the driver lends the program a document of plain objects. *)
+let foreign_wasm it ~ag2o ~library =
+  let build ?file directory name source =
+    let file =
+      match file with
+      | Some file -> file
+      | None ->
+          let file = Filename.concat directory (name ^ ".agda") in
+          Exec.write_file file source;
+          file
+    in
+    let output = Filename.concat directory (name ^ ".wasm") in
+    let build =
+      Exec.run ~timeout:120.
+        [
+          ag2o;
+          "build";
+          "--target";
+          "wasm";
+          "--include";
+          library;
+          "-o";
+          output;
+          file;
+        ]
+    in
+    (match build.status with Exec.Exited 0 -> () | _ -> fail build.stderr);
+    output
+  in
+  let run directory script =
+    let file = Filename.concat directory "run.mjs" in
+    Exec.write_file file script;
+    let result = Exec.run ~timeout:60. [ "node"; file ] in
+    (match result.status with
+    | Exec.Exited 0 -> ()
+    | _ -> fail ("node failed: " ^ result.stderr));
+    result.stdout
+  in
+  it "should run a program with trusted bindings as Wasm and list them"
+    (fun () ->
+      if not (Lazy.force node_available) then
+        print_endline "node is not available; skipping the run"
+      else
+        Exec.with_directory (fun directory ->
+            let output =
+              build
+                ~file:(Filename.concat library "ffi_js/hello.agda")
+                directory "hello" ""
+            in
+            let host = Filename.remove_extension output ^ ".mjs" in
+            assert_eq
+              ~expected:
+                "// Trusted bindings: ffi_js.console.log, ffi_js.effect._>>=_, \
+                 ffi_js.effect.pure"
+              (List.hd (String.split_on_char '\n' (Exec.read_file host)));
+            assert_eq ~expected:"hello from Agda\nline 1\nline 2\nline 3\n"
+              (run directory
+                 (Printf.sprintf
+                    "import * as fs from \"node:fs\";\n\
+                     import { instantiate } from %S;\n\
+                     const x = await instantiate(fs.readFileSync(%S));\n\
+                     x.__run(x.main());\n"
+                    host output))));
+  it "should call the DOM through imports and run listeners from the host"
+    (fun () ->
+      if not (Lazy.force node_available) then
+        print_endline "node is not available; skipping the run"
+      else
+        Exec.with_directory (fun directory ->
+            let output =
+              build directory "clicks"
+                {|module clicks where
+open import Agda.Builtin.Unit using (⊤)
+open import Agda.Builtin.Maybe using (Maybe; just; nothing)
+open import Agda.Builtin.String using (String; primStringAppend)
+open import ffi_js.effect using (JS; pure; _>>=_; _>>_)
+open import ffi_js.dom using (window; Window-document; Document-createElement;
+  Element-as-Node; Node-as-EventTarget; EventTarget-addEventListener;
+  Event-type; Element-setAttribute; Element-getAttribute; Node-appendChild;
+  Document-as-Node; set-Node-textContent)
+
+main : JS ⊤
+main =
+  window >>= λ w → Window-document w >>= λ d →
+  Document-createElement d "button" >>= λ b →
+  Element-setAttribute b "class" "counter" >>
+  EventTarget-addEventListener (Node-as-EventTarget (Element-as-Node b)) "click"
+    (λ e → Event-type e >>= λ t → Element-getAttribute b "class" >>= λ c →
+      set-Node-textContent (Element-as-Node b) (shown t c)) >>
+  Node-appendChild (Document-as-Node d) (Element-as-Node b) >> pure _
+  where
+  shown : String → Maybe String → Maybe String
+  shown t (just c) = just (primStringAppend t (primStringAppend " on " c))
+  shown t nothing = nothing
+|}
+            in
+            let host = Filename.remove_extension output ^ ".mjs" in
+            assert_eq ~expected:"click on counter\n"
+              (run directory
+                 (Printf.sprintf
+                    "import * as fs from \"node:fs\";\n\
+                     import { instantiate } from %S;\n\
+                     const node = () => ({ attributes: {}, listeners: {}, \
+                     children: [],\n\
+                    \  setAttribute(k, v) { this.attributes[k] = v; },\n\
+                    \  getAttribute(k) { return k in this.attributes ? \
+                     this.attributes[k] : null; },\n\
+                    \  addEventListener(t, f) { this.listeners[t] = f; },\n\
+                    \  appendChild(c) { this.children.push(c); return c; } });\n\
+                     const document = Object.assign(node(), { createElement: \
+                     (tag) => Object.assign(node(), { tag }) });\n\
+                     globalThis.document = document;\n\
+                     const x = await instantiate(fs.readFileSync(%S));\n\
+                     x.__run(x.main());\n\
+                     const button = document.children[0];\n\
+                     button.listeners.click({ type: \"click\" });\n\
+                     console.log(button.textContent);\n"
+                    host output))))
+
 (* The DOM bindings of ag2o-ffi_js come from webidl.generate, a safe Agda
    program that this backend compiles. Regenerating them from the WebIDL
    source must reproduce the committed module byte for byte. *)
@@ -436,6 +558,7 @@ let () =
   | [ _; "case"; path; case ] -> conformance it ~path ~case
   | [ _; "sample"; ag2o; library; webidl ] ->
       foreign it ~ag2o ~library;
+      foreign_wasm it ~ag2o ~library;
       bindings it ~ag2o ~library ~webidl;
       it
         "should compute the evaluator's values for a program with data, \

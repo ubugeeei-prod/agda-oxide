@@ -14,3 +14,5 @@ postulate
 
 {-# COMPILE JS log = s => () => { console.log(s); } #-}
 {-# COMPILE JS error = s => () => { console.error(s); } #-}
+{-# COMPILE WASM log = action any -> unit | (s) => { console.log(s); } #-}
+{-# COMPILE WASM error = action any -> unit | (s) => { console.error(s); } #-}

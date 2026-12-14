@@ -22,107 +22,151 @@ postulate Document : Set
 postulate Window : Set
 postulate window : JS Window
 {-# COMPILE JS window = () => globalThis #-}
+{-# COMPILE WASM window = action -> any | () => globalThis #-}
 
 -- EventTarget
 postulate EventTarget-addEventListener : EventTarget → String → (Event → JS ⊤) → JS ⊤
 {-# COMPILE JS EventTarget-addEventListener = self => a0 => a1 => () => void (self.addEventListener(a0, ((e) => a1(e)()))) #-}
+{-# COMPILE WASM EventTarget-addEventListener = action any any callback -> unit | (self, a0, a1) => void (self.addEventListener(a0, a1)) #-}
 
 -- Event
 postulate Event-type : Event → JS String
 {-# COMPILE JS Event-type = self => () => self.type #-}
+{-# COMPILE WASM Event-type = action any -> any | (self) => self.type #-}
 postulate Event-target : Event → JS (Maybe EventTarget)
 {-# COMPILE JS Event-target = self => () => ((v) => v === null ? { tag: 1 } : { tag: 0, f0: v })(self.target) #-}
+{-# COMPILE WASM Event-target = action any -> maybe | (self) => self.target #-}
 postulate Event-preventDefault : Event → JS ⊤
 {-# COMPILE JS Event-preventDefault = self => () => void (self.preventDefault()) #-}
+{-# COMPILE WASM Event-preventDefault = action any -> unit | (self) => void (self.preventDefault()) #-}
 
 -- Node
 postulate Node-as-EventTarget : Node → EventTarget
 {-# COMPILE JS Node-as-EventTarget = x => x #-}
+{-# COMPILE WASM Node-as-EventTarget = identity #-}
 postulate Node-textContent : Node → JS (Maybe String)
 {-# COMPILE JS Node-textContent = self => () => ((v) => v === null ? { tag: 1 } : { tag: 0, f0: v })(self.textContent) #-}
+{-# COMPILE WASM Node-textContent = action any -> maybe | (self) => self.textContent #-}
 postulate set-Node-textContent : Node → (Maybe String) → JS ⊤
 {-# COMPILE JS set-Node-textContent = self => v => () => { self.textContent = (v.tag === 0 ? v.f0 : null); } #-}
+{-# COMPILE WASM set-Node-textContent = action any maybe -> unit | (self, v) => { self.textContent = v; } #-}
 postulate Node-parentNode : Node → JS (Maybe Node)
 {-# COMPILE JS Node-parentNode = self => () => ((v) => v === null ? { tag: 1 } : { tag: 0, f0: v })(self.parentNode) #-}
+{-# COMPILE WASM Node-parentNode = action any -> maybe | (self) => self.parentNode #-}
 postulate Node-firstChild : Node → JS (Maybe Node)
 {-# COMPILE JS Node-firstChild = self => () => ((v) => v === null ? { tag: 1 } : { tag: 0, f0: v })(self.firstChild) #-}
+{-# COMPILE WASM Node-firstChild = action any -> maybe | (self) => self.firstChild #-}
 postulate Node-nextSibling : Node → JS (Maybe Node)
 {-# COMPILE JS Node-nextSibling = self => () => ((v) => v === null ? { tag: 1 } : { tag: 0, f0: v })(self.nextSibling) #-}
+{-# COMPILE WASM Node-nextSibling = action any -> maybe | (self) => self.nextSibling #-}
 postulate Node-appendChild : Node → Node → JS Node
 {-# COMPILE JS Node-appendChild = self => a0 => () => self.appendChild(a0) #-}
+{-# COMPILE WASM Node-appendChild = action any any -> any | (self, a0) => self.appendChild(a0) #-}
 postulate Node-insertBefore : Node → Node → (Maybe Node) → JS Node
 {-# COMPILE JS Node-insertBefore = self => a0 => a1 => () => self.insertBefore(a0, (a1.tag === 0 ? a1.f0 : null)) #-}
+{-# COMPILE WASM Node-insertBefore = action any any maybe -> any | (self, a0, a1) => self.insertBefore(a0, a1) #-}
 postulate Node-removeChild : Node → Node → JS Node
 {-# COMPILE JS Node-removeChild = self => a0 => () => self.removeChild(a0) #-}
+{-# COMPILE WASM Node-removeChild = action any any -> any | (self, a0) => self.removeChild(a0) #-}
 postulate Node-replaceChild : Node → Node → Node → JS Node
 {-# COMPILE JS Node-replaceChild = self => a0 => a1 => () => self.replaceChild(a0, a1) #-}
+{-# COMPILE WASM Node-replaceChild = action any any any -> any | (self, a0, a1) => self.replaceChild(a0, a1) #-}
 
 -- Element
 postulate Element-as-Node : Element → Node
 {-# COMPILE JS Element-as-Node = x => x #-}
+{-# COMPILE WASM Element-as-Node = identity #-}
 postulate Element-tagName : Element → JS String
 {-# COMPILE JS Element-tagName = self => () => self.tagName #-}
+{-# COMPILE WASM Element-tagName = action any -> any | (self) => self.tagName #-}
 postulate Element-id : Element → JS String
 {-# COMPILE JS Element-id = self => () => self.id #-}
+{-# COMPILE WASM Element-id = action any -> any | (self) => self.id #-}
 postulate set-Element-id : Element → String → JS ⊤
 {-# COMPILE JS set-Element-id = self => v => () => { self.id = v; } #-}
+{-# COMPILE WASM set-Element-id = action any any -> unit | (self, v) => { self.id = v; } #-}
 postulate Element-className : Element → JS String
 {-# COMPILE JS Element-className = self => () => self.className #-}
+{-# COMPILE WASM Element-className = action any -> any | (self) => self.className #-}
 postulate set-Element-className : Element → String → JS ⊤
 {-# COMPILE JS set-Element-className = self => v => () => { self.className = v; } #-}
+{-# COMPILE WASM set-Element-className = action any any -> unit | (self, v) => { self.className = v; } #-}
 postulate Element-getAttribute : Element → String → JS (Maybe String)
 {-# COMPILE JS Element-getAttribute = self => a0 => () => ((v) => v === null ? { tag: 1 } : { tag: 0, f0: v })(self.getAttribute(a0)) #-}
+{-# COMPILE WASM Element-getAttribute = action any any -> maybe | (self, a0) => self.getAttribute(a0) #-}
 postulate Element-setAttribute : Element → String → String → JS ⊤
 {-# COMPILE JS Element-setAttribute = self => a0 => a1 => () => void (self.setAttribute(a0, a1)) #-}
+{-# COMPILE WASM Element-setAttribute = action any any any -> unit | (self, a0, a1) => void (self.setAttribute(a0, a1)) #-}
 postulate Element-removeAttribute : Element → String → JS ⊤
 {-# COMPILE JS Element-removeAttribute = self => a0 => () => void (self.removeAttribute(a0)) #-}
+{-# COMPILE WASM Element-removeAttribute = action any any -> unit | (self, a0) => void (self.removeAttribute(a0)) #-}
 
 -- HTMLElement
 postulate HTMLElement-as-Element : HTMLElement → Element
 {-# COMPILE JS HTMLElement-as-Element = x => x #-}
+{-# COMPILE WASM HTMLElement-as-Element = identity #-}
 postulate HTMLElement-hidden : HTMLElement → JS Bool
 {-# COMPILE JS HTMLElement-hidden = self => () => self.hidden #-}
+{-# COMPILE WASM HTMLElement-hidden = action any -> bool | (self) => self.hidden #-}
 postulate set-HTMLElement-hidden : HTMLElement → Bool → JS ⊤
 {-# COMPILE JS set-HTMLElement-hidden = self => v => () => { self.hidden = v; } #-}
+{-# COMPILE WASM set-HTMLElement-hidden = action any bool -> unit | (self, v) => { self.hidden = (v !== 0); } #-}
 postulate HTMLElement-focus : HTMLElement → JS ⊤
 {-# COMPILE JS HTMLElement-focus = self => () => void (self.focus()) #-}
+{-# COMPILE WASM HTMLElement-focus = action any -> unit | (self) => void (self.focus()) #-}
 
 -- HTMLInputElement
 postulate HTMLInputElement-as-HTMLElement : HTMLInputElement → HTMLElement
 {-# COMPILE JS HTMLInputElement-as-HTMLElement = x => x #-}
+{-# COMPILE WASM HTMLInputElement-as-HTMLElement = identity #-}
 postulate HTMLInputElement-value : HTMLInputElement → JS String
 {-# COMPILE JS HTMLInputElement-value = self => () => self.value #-}
+{-# COMPILE WASM HTMLInputElement-value = action any -> any | (self) => self.value #-}
 postulate set-HTMLInputElement-value : HTMLInputElement → String → JS ⊤
 {-# COMPILE JS set-HTMLInputElement-value = self => v => () => { self.value = v; } #-}
+{-# COMPILE WASM set-HTMLInputElement-value = action any any -> unit | (self, v) => { self.value = v; } #-}
 postulate HTMLInputElement-disabled : HTMLInputElement → JS Bool
 {-# COMPILE JS HTMLInputElement-disabled = self => () => self.disabled #-}
+{-# COMPILE WASM HTMLInputElement-disabled = action any -> bool | (self) => self.disabled #-}
 postulate set-HTMLInputElement-disabled : HTMLInputElement → Bool → JS ⊤
 {-# COMPILE JS set-HTMLInputElement-disabled = self => v => () => { self.disabled = v; } #-}
+{-# COMPILE WASM set-HTMLInputElement-disabled = action any bool -> unit | (self, v) => { self.disabled = (v !== 0); } #-}
 
 -- Text
 postulate Text-as-Node : Text → Node
 {-# COMPILE JS Text-as-Node = x => x #-}
+{-# COMPILE WASM Text-as-Node = identity #-}
 postulate Text-data : Text → JS String
 {-# COMPILE JS Text-data = self => () => self.data #-}
+{-# COMPILE WASM Text-data = action any -> any | (self) => self.data #-}
 postulate set-Text-data : Text → String → JS ⊤
 {-# COMPILE JS set-Text-data = self => v => () => { self.data = v; } #-}
+{-# COMPILE WASM set-Text-data = action any any -> unit | (self, v) => { self.data = v; } #-}
 
 -- Document
 postulate Document-as-Node : Document → Node
 {-# COMPILE JS Document-as-Node = x => x #-}
+{-# COMPILE WASM Document-as-Node = identity #-}
 postulate Document-createElement : Document → String → JS Element
 {-# COMPILE JS Document-createElement = self => a0 => () => self.createElement(a0) #-}
+{-# COMPILE WASM Document-createElement = action any any -> any | (self, a0) => self.createElement(a0) #-}
 postulate Document-createTextNode : Document → String → JS Text
 {-# COMPILE JS Document-createTextNode = self => a0 => () => self.createTextNode(a0) #-}
+{-# COMPILE WASM Document-createTextNode = action any any -> any | (self, a0) => self.createTextNode(a0) #-}
 postulate Document-getElementById : Document → String → JS (Maybe Element)
 {-# COMPILE JS Document-getElementById = self => a0 => () => ((v) => v === null ? { tag: 1 } : { tag: 0, f0: v })(self.getElementById(a0)) #-}
+{-# COMPILE WASM Document-getElementById = action any any -> maybe | (self, a0) => self.getElementById(a0) #-}
 postulate Document-querySelector : Document → String → JS (Maybe Element)
 {-# COMPILE JS Document-querySelector = self => a0 => () => ((v) => v === null ? { tag: 1 } : { tag: 0, f0: v })(self.querySelector(a0)) #-}
+{-# COMPILE WASM Document-querySelector = action any any -> maybe | (self, a0) => self.querySelector(a0) #-}
 
 -- Window
 postulate Window-as-EventTarget : Window → EventTarget
 {-# COMPILE JS Window-as-EventTarget = x => x #-}
+{-# COMPILE WASM Window-as-EventTarget = identity #-}
 postulate Window-document : Window → JS Document
 {-# COMPILE JS Window-document = self => () => self.document #-}
+{-# COMPILE WASM Window-document = action any -> any | (self) => self.document #-}
 postulate Window-setTimeout : Window → (Event → JS ⊤) → Nat → JS Nat
 {-# COMPILE JS Window-setTimeout = self => a0 => a1 => () => BigInt(self.setTimeout(((e) => a0(e)()), Number(a1))) #-}
+{-# COMPILE WASM Window-setTimeout = action any callback nat -> nat | (self, a0, a1) => BigInt(self.setTimeout(a0, Number(a1))) #-}

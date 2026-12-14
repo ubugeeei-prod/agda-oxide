@@ -20,6 +20,12 @@ postulate
 {-# COMPILE JS pure = _ => a => () => a #-}
 {-# COMPILE JS _>>=_ = _ => _ => m => k => () => k(m())() #-}
 
+-- The same effects compiled to WebAssembly: an action is a closure that
+-- runs when it is applied (decision 1366).
+{-# COMPILE WASM JS = erased #-}
+{-# COMPILE WASM pure = pure #-}
+{-# COMPILE WASM _>>=_ = bind #-}
+
 _>>_ : {A B : Set} → JS A → JS B → JS B
 m >> n = m >>= λ _ → n
 

@@ -22,6 +22,7 @@
   agx-aot.lower
   agx-erase
   agx-js.emit
+  agx-wasm.emit
   agx-jit
   agx-jit.natural
   agx-jit.erased

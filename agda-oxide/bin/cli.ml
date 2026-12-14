@@ -31,7 +31,8 @@ let build_usage =
    Link a checked Bool or Nat main using host cc. Use --nat for a Nat → Nat or \
    Nat → Bool main. Use --target js to write OUTPUT as an ES module of the \
    module's top-level definitions, or of each --export NAME, with its .d.ts \
-   beside it."
+   beside it. Use --target wasm to write OUTPUT.wasm as a Wasm GC module and \
+   its host module OUTPUT.mjs beside it."
 
 type dump = Lossless | Hir | Clif
 
@@ -82,7 +83,12 @@ type command =
       arena : int;
       front_end : Nat_jit.front_end option;
     }
-  | Build_js of { file : string; output : string; roots : string list option }
+  | Build_js of {
+      file : string;
+      output : string;
+      roots : string list option;
+      wasm : bool;
+    }
   | Dump of dump_request * string
 
 type color = Auto | Always | Never
@@ -728,6 +734,7 @@ type settings = {
   mutable max_dump_bytes : int;
   mutable output : string option;
   mutable target_js : bool;
+  mutable target_wasm : bool;
   mutable roots : string list;
   mutable diagnostic_mode : Diag.mode;
   mutable color : color;
@@ -755,6 +762,7 @@ let default_settings () =
     max_dump_bytes = dump_byte_limit;
     output = None;
     target_js = false;
+    target_wasm = false;
     roots = [];
     diagnostic_mode = Diag.Rich;
     color = Auto;
@@ -947,12 +955,14 @@ let mode_options settings = function
             "PATH New executable, or the ES module with --target js" );
           ( "--target",
             Arg.Symbol
-              ( [ "native"; "js" ],
-                fun target -> settings.target_js <- target = "js" ),
-            "TARGET native (default) or js" );
+              ( [ "native"; "js"; "wasm" ],
+                fun target ->
+                  settings.target_js <- target = "js" || target = "wasm";
+                  settings.target_wasm <- target = "wasm" ),
+            "TARGET native (default), js or wasm" );
           ( "--export",
             Arg.String (fun name -> settings.roots <- name :: settings.roots),
-            "NAME With --target js, export this top-level definition" );
+            "NAME With --target js or wasm, export this top-level definition" );
         ]
   | Dumping stage ->
       (if stage = Clif then
@@ -1109,7 +1119,9 @@ let mode_command mode settings files =
           | [] -> None
           | roots -> Some (List.rev roots)
         in
-        Build_js { file; output; roots })
+        if settings.target_wasm && not (Filename.check_suffix output ".wasm")
+        then raise (Arg.Bad "--target wasm writes an OUTPUT ending in .wasm");
+        Build_js { file; output; roots; wasm = settings.target_wasm })
       else if settings.roots <> [] then
         raise (Arg.Bad "--export requires --target js")
       else
@@ -1282,7 +1294,7 @@ let execute ~reader
           |> Result.map_error (fun message ->
                  Io_failure (one_line output, message)))
         file
-  | Build_js { file; output; roots } ->
+  | Build_js { file; output; roots; wasm } ->
       process
         (fun ~path ~display source ->
           let imports = ref [] in
@@ -1296,14 +1308,19 @@ let execute ~reader
           let module_name = Check.module_name ~path (Check.syntax checked) in
           let rejection message =
             Native_rejection
-              (display, "cannot compile to JavaScript: " ^ message)
+              ( display,
+                "cannot compile to "
+                ^ (if wasm then "WebAssembly" else "JavaScript")
+                ^ ": " ^ message )
           in
           let* foreign =
             List.fold_left
               (fun acc (module_name, path, text) ->
                 let* parts = acc in
                 let+ part =
-                  Erase.foreign_pragmas ~module_name ~path text
+                  Erase.foreign_pragmas
+                    ~backend:(if wasm then "WASM" else "JS")
+                    ~module_name ~path text
                   |> Result.map_error rejection
                 in
                 part :: parts)
@@ -1316,12 +1333,42 @@ let execute ~reader
               checked ~module_name
             |> Result.map_error rejection
           in
-          let emitted = Js_emit.emit ~module_name (Erase.lift program) in
-          Cli_io.write_files
-            [
-              (output, emitted.javascript);
-              (declaration_path output, emitted.declarations);
-            ]
+          let* files =
+            if wasm then
+              let lifted = Erase.lift program in
+              let names = Js_emit.export_names lifted in
+              let exports =
+                List.filter_map
+                  (fun (export : Erase.export) ->
+                    List.find_opt
+                      (fun (_, agda) -> String.equal agda export.name)
+                      names
+                    |> Option.map (fun (name, _) -> (name, export.target)))
+                  (Erase.exports lifted)
+              in
+              let+ emitted =
+                Wasm_emit.emit ~exports lifted |> Result.map_error rejection
+              in
+              let trusted =
+                match Erase.trusted program with
+                | [] -> ""
+                | names ->
+                    "// Trusted bindings: " ^ String.concat ", " names ^ "\n"
+              in
+              [
+                (output, emitted.bytes);
+                ( Filename.remove_extension output ^ ".mjs",
+                  trusted ^ emitted.glue );
+              ]
+            else
+              let emitted = Js_emit.emit ~module_name (Erase.lift program) in
+              Ok
+                [
+                  (output, emitted.javascript);
+                  (declaration_path output, emitted.declarations);
+                ]
+          in
+          Cli_io.write_files files
           |> Result.map_error (fun message ->
                  Io_failure (one_line output, message)))
         file

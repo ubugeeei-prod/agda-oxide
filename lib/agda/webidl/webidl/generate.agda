@@ -281,6 +281,39 @@ to-js (ty n nullable) v = wrap nullable (convert n)
   wrap false f = f v
 
 ------------------------------------------------------------------------
+-- WebAssembly kinds
+
+-- How a value crosses into a `{-# COMPILE WASM #-}` host function: the
+-- Wasm backend passes naturals as bigint, Booleans as 0 or 1, floats as
+-- numbers, nullable values as null or the value, and listeners as
+-- functions (decision 1366).
+wasm-kind : Ty → String
+wasm-kind (ty n true) = "maybe"
+wasm-kind (ty n false) =
+  if is n "unsigned long" then "nat"
+  else if is n "boolean" then "bool"
+  else if is n "double" then "float"
+  else if is n "EventListener" then "callback"
+  else if is n "undefined" then "unit"
+  else "any"
+
+-- A host value returned to Wasm.
+wasm-from : Ty → String → String
+wasm-from (ty n false) x =
+  if is n "unsigned long" then "BigInt(" ++ x ++ ")"
+  else if is n "undefined" then "void (" ++ x ++ ")"
+  else x
+wasm-from (ty n true) x = x
+
+-- A Wasm value passed to the host.
+wasm-to : Ty → String → String
+wasm-to (ty n false) x =
+  if is n "unsigned long" then "Number(" ++ x ++ ")"
+  else if is n "boolean" then "(" ++ x ++ " !== 0)"
+  else x
+wasm-to (ty n true) x = x
+
+------------------------------------------------------------------------
 -- Output
 
 arg-name : Nat → String
@@ -300,21 +333,41 @@ call-args k (arg t _ ∷ []) = to-js t (arg-name k)
 call-args k (arg t _ ∷ a ∷ as) =
   to-js t (arg-name k) ++ ", " ++ call-args (suc k) (a ∷ as)
 
-binding : String → String → String → String
-binding name type glue =
+wasm-kinds : List Arg → String
+wasm-kinds [] = ""
+wasm-kinds (arg t _ ∷ as) = " " ++ wasm-kind t ++ wasm-kinds as
+
+wasm-params : Nat → List Arg → String
+wasm-params _ [] = ""
+wasm-params k (_ ∷ as) = ", " ++ arg-name k ++ wasm-params (suc k) as
+
+wasm-args : Nat → List Arg → String
+wasm-args _ [] = ""
+wasm-args k (arg t _ ∷ []) = wasm-to t (arg-name k)
+wasm-args k (arg t _ ∷ a ∷ as) =
+  wasm-to t (arg-name k) ++ ", " ++ wasm-args (suc k) (a ∷ as)
+
+binding : String → String → String → String → String
+binding name type glue wasm =
   "postulate " ++ name ++ " : " ++ type ++ "\n{-# COMPILE JS " ++ name ++ " = " ++ glue ++ " #-}\n"
+  ++ "{-# COMPILE WASM " ++ name ++ " = " ++ wasm ++ " #-}\n"
 
 member : String → Member → String
 member i (attribute readonly t n) =
   binding (i ++ "-" ++ n) (i ++ " → JS " ++ agda-type t)
     ("self => () => " ++ from-js t ("self." ++ n))
+    ("action any -> " ++ wasm-kind t ++ " | (self) => " ++ wasm-from t ("self." ++ n))
   ++ (if readonly then ""
       else binding ("set-" ++ i ++ "-" ++ n) (i ++ " → " ++ agda-type t ++ " → JS ⊤")
-             ("self => v => () => { self." ++ n ++ " = " ++ to-js t "v" ++ "; }"))
+             ("self => v => () => { self." ++ n ++ " = " ++ to-js t "v" ++ "; }")
+             ("action any " ++ wasm-kind t ++ " -> unit | (self, v) => { self." ++ n
+              ++ " = " ++ wasm-to t "v" ++ "; }"))
 member i (operation t n as) =
   binding (i ++ "-" ++ n) (i ++ " → " ++ arrows as ++ "JS " ++ agda-type t)
     ("self => " ++ lambdas 0 as ++ "() => "
      ++ from-js t ("self." ++ n ++ "(" ++ call-args 0 as ++ ")"))
+    ("action any" ++ wasm-kinds as ++ " -> " ++ wasm-kind t ++ " | (self" ++ wasm-params 0 as
+     ++ ") => " ++ wasm-from t ("self." ++ n ++ "(" ++ wasm-args 0 as ++ ")"))
 
 members : String → List Member → String
 members i [] = ""
@@ -328,7 +381,7 @@ define (interface n parent ms) = "\n-- " ++ n ++ "\n" ++ upcast parent ++ member
   where
   upcast : Maybe String → String
   upcast nothing = ""
-  upcast (just p) = binding (n ++ "-as-" ++ p) (n ++ " → " ++ p) "x => x"
+  upcast (just p) = binding (n ++ "-as-" ++ p) (n ++ " → " ++ p) "x => x" "identity"
 
 has-window : List Interface → Bool
 has-window [] = false
@@ -358,7 +411,7 @@ emit _ nothing = "-- webidl.generate: the input is outside the supported subset\
 emit module-name (just found) =
   header module-name ++ map-concat declare found
   ++ (if has-window found
-      then binding "window" "JS Window" "() => globalThis"
+      then binding "window" "JS Window" "() => globalThis" "action -> any | () => globalThis"
       else "")
   ++ map-concat define found
 
@@ -380,12 +433,12 @@ parses : parse "interface Text : Node { attribute DOMString data; unsigned long 
 parses = refl
 
 nullable-result : member "Document" (operation (ty "Element" true) "getElementById" (arg (ty "DOMString" false) "id" ∷ [])) ≡
-  "postulate Document-getElementById : Document → String → JS (Maybe Element)\n{-# COMPILE JS Document-getElementById = self => a0 => () => ((v) => v === null ? { tag: 1 } : { tag: 0, f0: v })(self.getElementById(a0)) #-}\n"
+  "postulate Document-getElementById : Document → String → JS (Maybe Element)\n{-# COMPILE JS Document-getElementById = self => a0 => () => ((v) => v === null ? { tag: 1 } : { tag: 0, f0: v })(self.getElementById(a0)) #-}\n{-# COMPILE WASM Document-getElementById = action any any -> maybe | (self, a0) => self.getElementById(a0) #-}\n"
 nullable-result = refl
 
 rejects : parse "interface { };" ≡ nothing
 rejects = refl
 
 undefined-result : member "Node" (operation (ty "undefined" false) "normalize" []) ≡
-  "postulate Node-normalize : Node → JS ⊤\n{-# COMPILE JS Node-normalize = self => () => void (self.normalize()) #-}\n"
+  "postulate Node-normalize : Node → JS ⊤\n{-# COMPILE JS Node-normalize = self => () => void (self.normalize()) #-}\n{-# COMPILE WASM Node-normalize = action any -> unit | (self) => void (self.normalize()) #-}\n"
 undefined-result = refl

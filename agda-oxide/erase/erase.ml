@@ -182,7 +182,7 @@ let pragma_words text =
   let backend, rest = split rest in
   (keyword, backend, rest)
 
-let foreign_pragmas ~module_name ~path source =
+let foreign_pragmas ?(backend = "JS") ~module_name ~path source =
   let tokens = Lex.scan_literate ~path source in
   if Lex.has_errors tokens then Error (path ^ ": lexical error in pragmas")
   else
@@ -190,7 +190,7 @@ let foreign_pragmas ~module_name ~path source =
     for index = 0 to Lex.count tokens - 1 do
       if Lex.kind tokens index = Lex.Pragma then
         match pragma_words (Lex.text tokens index) with
-        | "COMPILE", "JS", rest -> (
+        | "COMPILE", target, rest when String.equal target backend -> (
             (* The name is one word, and may itself contain [=], as in
                [_>>=_]. *)
             let name, after =
@@ -204,14 +204,18 @@ let foreign_pragmas ~module_name ~path source =
             | length when length > 1 && after.[0] = '=' ->
                 let code = trim (String.sub after 1 (length - 1)) in
                 if name = "" || code = "" then
-                  failure := Some (path ^ ": empty COMPILE JS pragma")
+                  failure :=
+                    Some (path ^ ": empty COMPILE " ^ backend ^ " pragma")
                 else
                   bindings :=
                     { agda_name = module_name ^ "." ^ name; code } :: !bindings
             | _ ->
                 failure :=
-                  Some (path ^ ": expected {-# COMPILE JS name = code #-}"))
-        | "FOREIGN", "JS", code -> blocks := code :: !blocks
+                  Some
+                    (path ^ ": expected {-# COMPILE " ^ backend
+                   ^ " name = code #-}"))
+        | "FOREIGN", target, code when String.equal target backend ->
+            blocks := code :: !blocks
         | _ -> ()
     done;
     match !failure with
