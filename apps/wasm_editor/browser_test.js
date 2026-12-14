@@ -11,6 +11,17 @@ const catalog = catalogOf(
 const correct = catalog.filter(({ id }) => id !== "vectors");
 const name = ({ number, title }) => (number ? `${number} ${title}` : title);
 
+// Open the Info hover and wait for its content. Monaco can drop a hover that
+// is opening while the page moves; ask again, within a bounded time.
+async function showInfo(page, ...expected) {
+  const hover = page.locator("#editor-overlays .monaco-hover");
+  const info = page.getByRole("button", { name: "Info", exact: true });
+  await expect(async () => {
+    await info.tap();
+    for (const text of expected) await expect(hover).toContainText(text, { timeout: 2_000 });
+  }).toPass({ timeout: 20_000 });
+}
+
 async function replaceSource(page, text) {
   const editor = page.getByRole("textbox", { name: "Agda source" });
   await editor.press("ControlOrMeta+A");
@@ -70,10 +81,7 @@ test.describe("phone editing", () => {
     await expect(page.getByRole("status")).toHaveText("Checked");
     await editor.press("End");
     await editor.press("ArrowLeft");
-    await page.getByRole("button", { name: "Info", exact: true }).tap();
-    const hover = page.locator("#editor-overlays .monaco-hover");
-    await expect(hover).toBeVisible();
-    await expect(hover).toContainText("Widget : Set");
+    await showInfo(page, "Widget : Set");
     await editor.press("Escape");
     await page.getByRole("button", { name: "Jump", exact: true }).tap();
     await expect(page.locator("#cursor-position")).toContainText("Ln 3,");
@@ -131,11 +139,7 @@ test.describe("phone editing", () => {
     );
     expect(reply.available).toBe(true);
     expect(reply.result.contents.value).toContain("_++_ : {A : Set}");
-    await page.getByRole("button", { name: "Info", exact: true }).tap();
-    const hover = page.locator("#editor-overlays .monaco-hover");
-    await expect(hover).toBeVisible();
-    await expect(hover).toContainText("_++_ : {A : Set} → {m : Nat} → {n : Nat}");
-    await expect(hover).toContainText("Appending adds the lengths");
+    await showInfo(page, "_++_ : {A : Set} → {m : Nat} → {n : Nat}", "Appending adds the lengths");
     await editor.press("Escape");
     await page.getByRole("button", { name: "Jump", exact: true }).tap();
     await expect(page.locator("#cursor-position")).toContainText("Ln 14,");
@@ -160,10 +164,7 @@ test.describe("phone editing", () => {
       await editor.press("ArrowRight");
     }
     await expect(page.locator("#cursor-position")).toHaveText("Ln 3, Col 37");
-    await page.getByRole("button", { name: "Info", exact: true }).tap();
-    const hover = page.locator("#editor-overlays .monaco-hover");
-    await expect(hover).toContainText("Nat : Set");
-    await expect(hover).toContainText("BUILTIN NATURAL");
+    await showInfo(page, "Nat : Set", "BUILTIN NATURAL");
     await editor.press("Escape");
     await page.getByRole("button", { name: "Jump", exact: true }).tap();
     await expect(page.locator(".view-lines")).toContainText("module Agda.Builtin.Nat where");
