@@ -205,6 +205,26 @@ module Hir : sig
   val definition : t -> int -> Core.term * Core.definition @ shared
   (** Inspect the read-only checked arena in declaration order. *)
 
+  val compiled_definition : t -> int -> Core.term * Core.definition
+  (** As [definition], but with the clauses of abstract and opaque definitions.
+      A compiler runs them; only conversion must not unfold them. *)
+
+  val natural_constructors : t -> (int * int) option
+  (** The constructors bound to [BUILTIN ZERO] and [BUILTIN SUC], which natural
+      literals inhabit. *)
+
+  val boolean_constructors : t -> (int * int) option
+  (** The constructors bound to [BUILTIN FALSE] and [BUILTIN TRUE]. *)
+
+  val meta_term : t -> int -> Core.term option
+  (** The closed solution of a metavariable read back as a term, or [None] when
+      it is unsolved or reading it back exhausts its budget. *)
+
+  val normal_form : t -> steps:int -> Core.term -> Core.value option
+  (** Evaluate a closed term with the reference evaluator and force every
+      constructor field, within [steps] kernel steps. [None] means the budget
+      ran out. Used to compare compiled programs with the checker. *)
+
   val meta : t -> int -> int * bool * bool * Core.value option
   (** Origin token, frozen flag, kept flag, and current solution. *)
 end

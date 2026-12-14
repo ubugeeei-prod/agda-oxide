@@ -148,6 +148,52 @@ module Hir = struct
     let entry = Core.global (core result) id in
     (entry.type_, Elab.withheld_definition result.session id)
 
+  let compiled_definition result id =
+    let entry = Core.global (core result) id in
+    (entry.type_, entry.definition)
+
+  let natural_constructors result =
+    let core = core result in
+    if core.Core.nat_zero >= 0 && core.nat_suc >= 0 then
+      Some (core.nat_zero, core.nat_suc)
+    else None
+
+  let boolean_constructors result =
+    let core = core result in
+    if core.Core.bool_false >= 0 && core.bool_true >= 0 then
+      Some (core.bool_false, core.bool_true)
+    else None
+
+  let meta_term result id =
+    let core = core result in
+    if id < 0 || id >= Core.meta_count core then None
+    else
+      match core.Core.metas.(id).solution with
+      | None -> None
+      | Some solution -> (
+          match Core.quote core 0 solution with
+          | term -> Some term
+          | exception Core.Resource_exhausted _ -> None)
+
+  let normal_form result ~steps term =
+    let core = core result in
+    let saved = core.Core.fuel in
+    core.fuel <- steps;
+    let rec deep remaining value =
+      if remaining = 0 then raise (Core.Resource_exhausted Core.Depth);
+      match Core.force core value with
+      | Core.VCon (id, fields) ->
+          Core.VCon (id, List.map (deep (remaining - 1)) fields)
+      | other -> other
+    in
+    let finish result =
+      core.fuel <- saved;
+      result
+    in
+    match deep 100_000 (Core.eval core [] term) with
+    | value -> finish (Some value)
+    | exception Core.Resource_exhausted _ -> finish None
+
   let meta result id =
     let core = core result in
     if id < 0 || id >= Core.meta_count core then
