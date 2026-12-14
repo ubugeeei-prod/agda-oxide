@@ -6,6 +6,9 @@ open import Agda.Builtin.Nat using (zero; suc; _+_) renaming (Nat to ℕ)
 open import Agda.Builtin.Bool using (Bool; true; false)
 open import Agda.Builtin.List using (List; []; _∷_)
 open import Agda.Builtin.Equality using (_≡_; refl)
+open import proof_prelude
+  using ( _++_; length; ++-identityʳ; ++-assoc; length-++; +-suc; _≤_; z≤n
+        ; s≤s; _<_; ⊥; _⊎_; inj₁; inj₂; sym; trans; cong )
 
 -- A text is a sequence of scalars stored as well-formed UTF-8. The model
 -- keeps of a scalar only what the laws depend on: how many continuation
@@ -21,16 +24,6 @@ Scalar = ℕ
 Text : Set
 Text = List Scalar
 
-infixr 5 _++_
-
-_++_ : List A → List A → List A
-[] ++ ys = ys
-(x ∷ xs) ++ ys = x ∷ (xs ++ ys)
-
-length : List A → ℕ
-length [] = zero
-length (_ ∷ xs) = suc (length xs)
-
 drop : ℕ → List A → List A
 drop zero xs = xs
 drop (suc n) [] = []
@@ -39,17 +32,7 @@ drop (suc n) (x ∷ xs) = drop n xs
 ------------------------------------------------------------------------
 -- Appending: texts form a monoid, so chunked construction is well defined
 
-++-identityʳ : ∀ (xs : List A) → xs ++ [] ≡ xs
-++-identityʳ [] = refl
-++-identityʳ (x ∷ xs) rewrite ++-identityʳ xs = refl
-
-++-assoc : ∀ (xs ys zs : List A) → (xs ++ ys) ++ zs ≡ xs ++ (ys ++ zs)
-++-assoc [] ys zs = refl
-++-assoc (x ∷ xs) ys zs rewrite ++-assoc xs ys zs = refl
-
-length-++ : ∀ (xs ys : List A) → length (xs ++ ys) ≡ length xs + length ys
-length-++ [] ys = refl
-length-++ (x ∷ xs) ys rewrite length-++ xs ys = refl
+-- `++-assoc`, `++-identityʳ`, and `length-++` come from the prelude.
 
 ------------------------------------------------------------------------
 -- Traversal: folds visit scalars in order, without intermediate lists
@@ -63,10 +46,6 @@ foldl-++ : ∀ (f : B → A → B) z xs ys →
   foldl f z (xs ++ ys) ≡ foldl f (foldl f z xs) ys
 foldl-++ f z [] ys = refl
 foldl-++ f z (x ∷ xs) ys = foldl-++ f (f z x) xs ys
-
-+-suc : ∀ m n → m + suc n ≡ suc (m + n)
-+-suc zero n = refl
-+-suc (suc m) n rewrite +-suc m n = refl
 
 -- Counting with a fold is the scalar count, from any starting count.
 foldl-count : ∀ n (xs : List A) → foldl (λ c _ → suc c) n xs ≡ length xs + n
@@ -103,15 +82,6 @@ boundary : List Byte → Bool
 boundary [] = true
 boundary (lead ∷ _) = true
 boundary (cont ∷ _) = false
-
-infix 4 _≤_ _<_
-
-data _≤_ : ℕ → ℕ → Set where
-  z≤n : ∀ {n} → zero ≤ n
-  s≤s : ∀ {m n} → m ≤ n → suc m ≤ suc n
-
-_<_ : ℕ → ℕ → Set
-m < n = suc m ≤ n
 
 drop-length-++ : ∀ (xs ys : List A) → drop (length xs) (xs ++ ys) ≡ ys
 drop-length-++ [] ys = refl
@@ -187,14 +157,6 @@ subslice-offset (view b .(b′ ++ s ++ a′) a refl) (view b′ s a′ refl)
 ------------------------------------------------------------------------
 -- Every offset is one of the two kinds of cut
 
-data ⊥ : Set where
-
-infixr 1 _⊎_
-
-data _⊎_ (A B : Set) : Set where
-  inj₁ : A → A ⊎ B
-  inj₂ : B → A ⊎ B
-
 record Σ (A : Set) (B : A → Set) : Set where
   constructor _,_
   field
@@ -205,15 +167,6 @@ infixr 2 _×_
 
 _×_ : Set → Set → Set
 A × B = Σ A (λ _ → B)
-
-sym : ∀ {x y : A} → x ≡ y → y ≡ x
-sym refl = refl
-
-trans : ∀ {x y z : A} → x ≡ y → y ≡ z → x ≡ z
-trans refl q = q
-
-cong : ∀ (f : A → B) {x y : A} → x ≡ y → f x ≡ f y
-cong f refl = refl
 
 length-replicate : ∀ n (x : A) → length (replicate n x) ≡ n
 length-replicate zero x = refl
