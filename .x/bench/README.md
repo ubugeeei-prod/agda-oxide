@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[RuntimeJIT preparation and reuse](history/2026_12_15_runtime_jit_calls/README.md) reached parity near 3,328 inputs for arithmetic. For one split program, the branch mix changed the number of full batches needed to cover compilation from one to about five.
+
 [EvalJIT argument use](history/2026_12_15_eval_jit_edges/README.md) saved 74 instructions per sampled direct call. The Woset prefix moved by +0.02% with interpreted versions and another +0.23% with online compilation.
 
 [EvalJIT execution choices](history/2026_12_15_eval_jit_contexts/README.md) compared five Woset sites. Native generation added 0.55% over interpreting plans. Linking in advance and testing closure shapes changed rank across runs.

@@ -1,0 +1,238 @@
+diff --git a/.x/bench/history/2026_12_14_unary_jit/dune b/.x/bench/history/2026_12_14_unary_jit/dune
+index c898f23..788ed52 100644
+--- a/.x/bench/history/2026_12_14_unary_jit/dune
++++ b/.x/bench/history/2026_12_14_unary_jit/dune
+@@ -2,6 +2,7 @@
+  (name unary)
+  (modules unary)
+  (modes native)
++ (foreign_stubs (language c) (names meter))
+  (libraries
+   agx-jit.natural
+   agx-jit.erased
+diff --git a/.x/bench/history/2026_12_14_unary_jit/unary.ml b/.x/bench/history/2026_12_14_unary_jit/unary.ml
+index ef85b2f..a889f3c 100644
+--- a/.x/bench/history/2026_12_14_unary_jit/unary.ml
++++ b/.x/bench/history/2026_12_14_unary_jit/unary.ml
+@@ -1,6 +1,6 @@
+-let source =
++let source split =
+   Source.of_string
+-    {|module sample where
++    ({|module sample where
+ import Agda.Builtin.Nat as N
+
+ triangle : N.Nat → N.Nat
+@@ -10,66 +10,147 @@ cost : N.Nat → N.Nat → N.Nat
+ cost x y = N._+_ (N._*_ 3 x) (N._*_ 2 y)
+
+ main : N.Nat → N.Nat
+-main n = N._-_ (cost (triangle n) (N.suc n)) 7
+ |}
++    ^
++    if split then
++      "main N.zero = 7\n\
++       main (N.suc n) = N._-_ (cost (triangle n) (N.suc n)) 7\n"
++    else "main n = N._-_ (cost (triangle n) (N.suc n)) 7\n")
+
+-let check () =
+-  match Check.run ~path:"sample.agda" source with
++let check split =
++  match Check.run ~path:"sample.agda" (source split) with
+   | Ok checked -> checked
+   | Error d -> failwith d.message
+
+ let expected i = max 0 ((3 * i * (i + 1)) + (2 * (i + 1)) - 7)
+
++external instructions : unit -> int = "trial_instructions" [@@noalloc]
++
++let sizes = [ 1; 64; 256; 1024; 2048; 3072; 3200; 3328; 3456; 3584; 4096 ]
++
+ let () =
+-  let checked = check () in
++  let split, inputs, sizes =
++    match Sys.argv.(1) with
++    | "arithmetic" -> (false, Fun.id, sizes)
++    | "zero" -> (true, (fun _ -> 0), [ 1; 1024; 4096 ])
++    | "successor" -> (true, (fun i -> i + 1), [ 1; 1024; 4096 ])
++    | "mixed" ->
++        (true, (fun i -> if i land 1 = 0 then 0 else i + 1), [ 1; 1024; 4096 ])
++    | _ -> failwith "expected arithmetic, zero, successor or mixed"
++  in
++  let checked = check split in
++  let expected i =
++    if split then if i = 0 then 7 else expected (i - 1) else expected i
++  in
+   let entry = Check.Hir.global_count checked - 1 in
+   let prepare native =
+     Result.get_ok
+       (Nat_jit.prepare ~front_end:Nat_erased.front_end ~native checked ~entry)
+   in
+-  let test native =
+-    let code = prepare native in
+-    if native && Nat_jit.code_size code = 0 then
+-      failwith "native code unavailable";
+-    for i = 0 to 4095 do
+-      if Nat_jit.call code i <> Ok (expected i) then failwith "wrong value"
+-    done;
+-    if Result.is_ok (Nat_jit.call code max_int) then failwith "missed overflow"
++  let portable = prepare false and native = prepare true in
++  let validate native code =
++    let bytes = Nat_jit.code_size code in
++    if (native && bytes = 0) || ((not native) && bytes <> 0) then
++      failwith "wrong backend"
+   in
+-  test true;
+-  test false;
+-  Printf.printf
+-    "pair,native,scope,iterations,inputs,body_bytes,seconds,ocaml_bytes,checksum\n";
+-  let measure pair native scope iterations inputs =
+-    let prepared = prepare native in
+-    let result = ref 0 in
+-    Gc.full_major ();
+-    let bytes = Gc.allocated_bytes () in
+-    let start = Sys.time () in
+-    for _ = 1 to iterations do
+-      let code = if scope = "reuse" then prepared else prepare native in
+-      for i = 0 to inputs - 1 do
+-        result := !result + Result.get_ok (Nat_jit.call code i)
+-      done
+-    done;
+-    let elapsed = Sys.time () -. start in
+-    let allocated = Gc.allocated_bytes () -. bytes in
+-    let sum = ref 0 in
+-    for i = 0 to inputs - 1 do
+-      sum := !sum + expected i
+-    done;
+-    if !result <> iterations * !sum then failwith "wrong checksum";
+-    Printf.printf "%d,%b,%s,%d,%d,%d,%.6f,%.0f,%d\n%!" pair native scope
+-      iterations inputs
+-      (Nat_jit.code_size prepared)
+-      elapsed allocated !result
++  validate false portable;
++  validate true native;
++  let reject call input =
++    let reference = call portable input in
++    if Result.is_ok reference || reference <> call native input then
++      failwith "failure mismatch"
+   in
+-  for pair = 1 to 5 do
+-    let alternate scope count n =
+-      measure pair (pair mod 2 = 0) scope count n;
+-      measure pair (pair mod 2 = 1) scope count n
++  List.iter (reject Nat_jit.call) [ -1; max_int ];
++  List.iter (reject Nat_jit.batch)
++    [
++      [||];
++      Array.make 4097 0;
++      [| 1; -1 |];
++      [| 0; max_int; 1 |];
++      [| max_int; -1 |];
++    ];
++  for i = 0 to 4095 do
++    let reference = Ok (expected i) in
++    if
++      Nat_jit.call portable i <> reference || Nat_jit.call native i <> reference
++    then failwith "call mismatch"
++  done;
++  Printf.printf
++    "round,native,scope,iterations,width,code_bytes,instructions,managed_bytes\n";
++  for round = 1 to 5 do
++    let alternate action =
++      action (round mod 2 = 0);
++      action (round mod 2 <> 0)
++    in
++    let measure compiled scope iterations width run =
++      let code = if compiled then native else portable in
++      Gc.full_major ();
++      let bytes = Gc.allocated_bytes () in
++      let before = instructions () in
++      let results = Sys.opaque_identity (Array.init iterations run) in
++      let after = instructions () in
++      let allocated = Gc.allocated_bytes () -. bytes in
++      if before <= 0 || after <= before then failwith "no instruction counter";
++      Printf.printf "%d,%b,%s,%d,%d,%d,%d,%.0f\n%!" round compiled scope
++        iterations width (Nat_jit.code_size code) (after - before) allocated;
++      results
++    in
++    let verify i result =
++      if result <> Ok (expected i) then failwith "wrong individual result"
+     in
+-    alternate "prepare" 128 1;
+-    alternate "batch" 64 4096;
+-    alternate "reuse" 512 4096
++    alternate (fun compiled ->
++        let handles =
++          measure compiled "prepare" 128 0 (fun _ -> prepare compiled)
++        in
++        Array.iter (validate compiled) handles;
++        measure compiled "first" 128 1 (fun i ->
++            Nat_jit.call handles.(i) (inputs i))
++        |> Array.iteri (fun i -> verify (inputs i));
++        let handle = if compiled then native else portable in
++        measure compiled "scalar" 65536 1 (fun i ->
++            Nat_jit.call handle (inputs (i land 4095)))
++        |> Array.iteri (fun i -> verify (inputs (i land 4095))));
++    List.iter
++      (fun width ->
++        let original = Array.init width inputs in
++        let inputs = Array.copy original in
++        let reference = Ok (Array.map expected inputs) in
++        let verify_batch result =
++          if result <> reference || inputs <> original then
++            failwith "wrong batch"
++        in
++        alternate (fun compiled ->
++            let fresh _ =
++              let handle = prepare compiled in
++              (handle, Nat_jit.batch handle inputs)
++            in
++            measure compiled "fresh" 32 width fresh
++            |> Array.iter (fun (handle, r) ->
++                   validate compiled handle;
++                   verify_batch r));
++        alternate (fun compiled ->
++            let handle = if compiled then native else portable in
++            measure compiled "retained"
++              (max 32 (65536 / width))
++              width
++              (fun _ -> Nat_jit.batch handle inputs)
++            |> Array.iter verify_batch);
++        if width = 4096 && split then
++          List.iter
++            (fun repeats ->
++              alternate (fun compiled ->
++                  let run _ =
++                    let handle = prepare compiled in
++                    ( handle,
++                      Array.init repeats (fun _ -> Nat_jit.batch handle inputs)
++                    )
++                  in
++                  measure compiled
++                    ("repeat_" ^ string_of_int repeats)
++                    16 width run
++                  |> Array.iter (fun (handle, results) ->
++                         validate compiled handle;
++                         Array.iter verify_batch results)))
++            [ 2; 4; 5; 6 ])
++      sizes
+   done
+diff --git a/.x/bench/history/2026_12_14_unary_jit/meter.c b/.x/bench/history/2026_12_14_unary_jit/meter.c
+new file mode 100644
+index 0000000..3e04f83
+--- /dev/null
++++ b/.x/bench/history/2026_12_14_unary_jit/meter.c
+@@ -0,0 +1,13 @@
++/* Development-only binding for the current process's cumulative counter. */
++#include <caml/mlvalues.h>
++#include <libproc.h>
++#include <unistd.h>
++
++CAMLprim value trial_instructions(value unit)
++{
++  struct rusage_info_v4 usage = {0};
++  if (proc_pid_rusage(getpid(), RUSAGE_INFO_V4, (rusage_info_t *)&usage) != 0 ||
++      usage.ri_instructions == 0 || usage.ri_instructions > Max_long)
++    return Val_long(-1);
++  return Val_long(usage.ri_instructions);
++}

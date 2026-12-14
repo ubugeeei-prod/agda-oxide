@@ -37,6 +37,35 @@ let () =
       (fun native -> action (Result.get_ok (prepare native body)))
       [ false; true ]
   in
+  it "should keep a prepared entry bound to its checked helper across edits"
+    (fun () ->
+      let revision delta =
+        let checked =
+          check
+            (Printf.sprintf "helper : N.Nat → N.Nat\nhelper n = N._+_ n %d\n%s"
+               delta (main "helper x"))
+        in
+        let entry = Check.Hir.global_count checked - 1 in
+        let compile native =
+          Result.get_ok (Nat_jit.prepare ~native checked ~entry)
+        in
+        (entry, [ compile false; compile true ])
+      in
+      let entry, original = revision 1 in
+      let same_slot, edited = revision 2 in
+      assert_eq ~expected:entry same_slot;
+      let check_handles expected handles =
+        List.iter
+          (fun code ->
+            assert_eq ~expected:(Ok expected) (Nat_jit.batch code [| 0; 9 |]);
+            assert_eq ~expected:(Error Scalar.out_of_range)
+              (Nat_jit.batch code [| 0; max_int; 9 |]);
+            assert_eq ~expected:(Ok expected.(1)) (Nat_jit.call code 9))
+          handles
+      in
+      check_handles [| 1; 10 |] original;
+      check_handles [| 2; 11 |] edited;
+      check_handles [| 1; 10 |] original);
   it "should keep batch registers private across nested cases and errors"
     (fun () ->
       let body =

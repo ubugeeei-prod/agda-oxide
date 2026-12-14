@@ -321,8 +321,17 @@ run through a portable evaluator. `Nat_jit.code_size` reports the generated
 byte count, or zero on that fallback. Both paths take the same input and
 return the same scalar errors. The [failure model](nat_jit.agda) shows how
 one overflow flag represents the first failed bound check.
-See the [preparation and invocation measurements](../../../../.x/bench/history/2026_12_14_unary_jit/README.md)
-before choosing a backend for small inputs.
+The [retired instruction measurements](../../../../.x/bench/history/2026_12_15_runtime_jit_calls/README.md)
+separate preparation, first use and reuse. The same batch size can favor
+different backends depending on which branch executes. The earlier
+[CPU timings](../../../../.x/bench/history/2026_12_14_unary_jit/README.md)
+measure repeated individual calls.
+
+Keep a prepared handle paired with its checked revision. The erased
+unary path resolves helper calls during lowering. A new snapshot can
+assign the same entry number to a different computation. The
+[revision test](nat_jit_test.ml) alternates calls on two retained handles
+after changing a helper and checks recovery after a failed batch.
 
 ### Runtime tail calls
 
