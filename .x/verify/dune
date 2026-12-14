@@ -12,6 +12,7 @@
   agx-dev.fixture_rules
   agx-dev.inventory
   agx-dev.manifest
+  agx-dev.native_build
   agx-dev.proof_control
   agx-dev.upstream_case
   agx-dev.upstream_flags
@@ -121,6 +122,17 @@
  (name workspace_audit_test)
  (modules workspace_audit_test)
  (libraries agx-dev.workspace_audit agx-test))
+
+(library
+ (name native_build)
+ (public_name agx-dev.native_build)
+ (modules native_build)
+ (libraries agx-dev.logged_command agx-dev.progress agx-exec unix))
+
+(test
+ (name native_build_test)
+ (modules native_build_test)
+ (libraries agx-dev.native_build agx-dev.progress agx-exec agx-test unix))
 
 (library
  (name dependency_policy)
