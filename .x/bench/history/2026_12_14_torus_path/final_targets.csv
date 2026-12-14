@@ -1,0 +1,17 @@
+root,build,mode,status,wall_s,user_s,rss_bytes,instructions
+HITs/Torus/Base,candidate,cached,0,9.07,8.34,482852864,63555804076
+HITs/Torus,candidate,cached,0,8.70,8.16,485048320,63544178321
+Papers/Synthetic,candidate,cached,0,10.29,9.72,512720896,78409986721
+HITs/Torus/Base,candidate,native,0,8.30,7.84,481263616,63512216168
+HITs/Torus,candidate,native,0,7.88,7.54,486735872,63526961376
+Papers/Synthetic,candidate,native,0,10.70,9.94,513425408,78439788380
+HITs/Torus/Base,candidate,projection,0,9.30,7.67,506789888,64756823258
+HITs/Torus,candidate,projection,0,9.20,8.22,506691584,64789377576
+Papers/Synthetic,candidate,projection,0,9.97,9.46,545292288,79517615011
+HITs/Torus/Base,candidate,reference,0,8.93,8.17,482344960,63502659091
+HITs/Torus,candidate,reference,0,8.05,7.64,485720064,63482006555
+Papers/Synthetic,candidate,reference,0,9.80,9.36,512884736,78325961975
+HITs/James/Inductive/Coherence,candidate,reference,0,0.13,0.11,28835840,886418643
+HITs/James/Inductive/Coherence,candidate,cached,0,0.13,0.11,28622848,885688290
+HITs/James/Inductive/Coherence,candidate,native,0,0.12,0.11,28573696,885567453
+HITs/James/Inductive/Coherence,candidate,projection,0,0.12,0.10,28491776,886768560

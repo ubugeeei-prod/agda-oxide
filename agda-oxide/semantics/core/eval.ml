@@ -4373,6 +4373,92 @@ and field_parameters st env = function
       field_parameters st env fn
   | _ -> ()
 
+(* A first split returning a dependent path has a generated hcomp
+   clause. The result type follows the filler of the input box. *)
+and split_path_composition st fn data comp face sides base rest codomain =
+  let transport = st.Term.faces.transport in
+  match
+    ( (Term.global st comp).Term.definition,
+      (Term.global st data).Term.type_value )
+  with
+  | ( Term.Primitive (Term.Kan (Term.Homogeneous_composition, names)),
+      Term.VSort (Term.VUniverse level) )
+    when transport >= 0 && comp = st.faces.hcomp
+         && path_transport_ready st names
+         && st.operand_capture = None
+         && (not (Term.global st transport).Term.sealed)
+         && (not (Term.global st comp).Term.sealed)
+         && (match (Term.global st st.faces.union).Term.definition with
+            | Term.Primitive (Term.Partial_union ep) -> ep = names.endpoints
+            | _ -> false)
+         &&
+         match (Term.global st transport).Term.definition with
+         | Term.Primitive (Term.Kan (Term.Transport, ns)) -> ns = names
+         | _ -> false -> (
+      let motive = Term.VLam (Term.explicit "x", codomain) in
+      let x = Term.VRigid (rigid_bound st motive, []) in
+      match force st (instantiate st codomain x) with
+      | Term.VDef
+          ( p,
+            [
+              Term.EApp _;
+              Term.EApp _;
+              Term.EApp _;
+              Term.EApp (Term.VLevel (_, []) as target);
+            ] )
+        when p = st.faces.path ->
+          let b = Build.create () in
+          let cap = Build.capture b in
+          let l = cap level
+          and ty = Build.global data
+          and phi = cap face
+          and u = cap sides
+          and a = cap base
+          and family = cap motive in
+          let side = Build.lambda ~irrelevant:true "o" in
+          let fill i =
+            let neg = Build.global names.negation <@> i in
+            let wall j =
+              let ij = Build.global names.endpoints.min <@> i <@> j in
+              Build.applied
+                (Build.global st.faces.union)
+                [
+                  l;
+                  phi;
+                  neg;
+                  side (fun _ -> ty);
+                  side (fun o -> u <@> ij <@> o);
+                  side (fun _ -> a);
+                ]
+            in
+            Build.applied (Build.global comp)
+              [
+                l;
+                ty;
+                Build.global names.endpoints.max <@> phi <@> neg;
+                Build.lambda "j" wall;
+                a;
+              ]
+          in
+          let line = Build.lambda "i" (fun i -> family <@> fill i) in
+          let walls =
+            Build.lambda "i" (fun i ->
+                side (fun o -> Build.global fn <@> (u <@> i <@> o)))
+          in
+          let env = Build.environment b in
+          let run term = eval st env (term 0) in
+          Term.enter st;
+          let result =
+            heterogeneous_composition st ~transport ~composition:comp names
+              (constant_line target) (run line) face (run walls)
+              (apply_global st fn [ base ])
+              rest
+          in
+          st.depth <- st.depth - 1;
+          This result
+      | _ -> Null)
+  | _ -> Null
+
 and has_path_branch st constructors branches i =
   if i = Array.length constructors then false
   else (
@@ -4428,13 +4514,19 @@ and split_composition st fn data comp face sides base rest slot env projection =
             Term.VPi (_, Term.VDef (input, _), codomain),
             [] )
           when split = slot && owner = data && input = data
-               && (not (Term.free_in 0 codomain.Term.body))
                && has_path_branch st constructors branches 0 ->
             This codomain
         | _ -> Null
       in
       match locate tree root.type_value prefix with
       | Null -> Null
+      | This codomain when Term.free_in 0 codomain.Term.body ->
+          if
+            slot = 0 && projection = None
+            && List.compare_length_with rest 1 <= 0
+          then
+            split_path_composition st fn data comp face sides base rest codomain
+          else Null
       | This codomain -> (
           let map level target =
             let builder = Build.create () in

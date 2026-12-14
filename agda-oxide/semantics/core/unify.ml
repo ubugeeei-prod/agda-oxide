@@ -2203,7 +2203,9 @@ and unify st (mode @ local) level left right =
     | Term.VDef (id, spine), Term.VLam _ when partial_element st id spine ->
         unify_on_faces st mode level id spine right
     (* Extending the context for function eta would put a fresh argument
-       after the interval. Solve the line while the point is still newest.
+       after the interval. A path-valued line likewise loses the original
+       six arguments of path application when eta adds a coordinate.
+       Solve the whole line while the point is still newest.
        Assignment checks both faces and rolls back a blocked candidate. *)
     | Term.VBlocked (id, blocked, _), (Term.VLam (binder, _) as rhs)
     | (Term.VLam (binder, _) as rhs), Term.VBlocked (id, blocked, _)
@@ -2228,6 +2230,14 @@ and unify st (mode @ local) level left right =
                         Eval.force st
                           (Eval.apply st family (Term.VRigid (i, [])))
                       with
+                      | Term.VDef
+                          ( p,
+                            [
+                              Term.EApp _; Term.EApp _; Term.EApp _; Term.EApp _;
+                            ] )
+                        when p = st.faces.path
+                             && st.call_inference = Term.Unique ->
+                          true
                       | Term.VPi (b, _, _) ->
                           b.Term.visibility = Term.Explicit
                           && not (b.irrelevant || b.erased)

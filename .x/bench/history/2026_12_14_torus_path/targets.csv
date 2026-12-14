@@ -1,0 +1,16 @@
+root,build,mode,status,wall_s,user_s,rss_bytes,instructions
+HITs/Torus/Base,candidate,reference,0,6.63,6.51,483672064,63461436677
+HITs/Torus/Base,baseline,reference,1,7.07,6.62,485359616,63483908196
+HITs/Torus,candidate,reference,0,6.64,6.52,484294656,63472856473
+HITs/Torus,baseline,reference,1,6.60,6.49,483262464,63475032258
+Papers/Synthetic,candidate,reference,0,8.15,8.03,512835584,78320738228
+Papers/Synthetic,baseline,reference,1,6.49,6.38,476528640,61868463123
+HITs/Torus/Base,candidate,cached,0,6.62,6.50,480870400,63476089669
+HITs/Torus,candidate,cached,0,6.53,6.43,485572608,63481485417
+Papers/Synthetic,candidate,cached,0,8.17,8.03,514523136,78351519599
+HITs/Torus/Base,candidate,native,0,7.26,7.02,481378304,63496585049
+HITs/Torus,candidate,native,0,9.19,8.37,484245504,63562743890
+Papers/Synthetic,candidate,native,0,12.09,10.73,513130496,78557199389
+HITs/Torus/Base,candidate,projection,0,10.12,8.43,506085376,64824578971
+HITs/Torus,candidate,projection,0,8.59,7.93,506724352,64787381776
+Papers/Synthetic,candidate,projection,0,11.53,10.27,521846784,79485197910

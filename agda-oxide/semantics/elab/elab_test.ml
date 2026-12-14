@@ -1431,6 +1431,156 @@ module _ {l m : Level} {X : Set l} {Y : Set m} (f g : X → Y) (a : X) (i : I) w
       in
       Source_cases.accepts ~options ~bare:true (source "f");
       Source_cases.rejects ~options ~bare:true (source "g") "at the endpoint i0");
+  it "should follow the filler when a higher inductive split returns a path"
+    (fun () ->
+      let options = "{-# OPTIONS --safe --cubical #-}\n" in
+      let prelude =
+        {|module Demo where
+open import Agda.Primitive.Cubical using (I; i0; i1; primComp; primHComp; primIMin; primIMax; primINeg; primPOr)
+open import Agda.Builtin.Cubical.Path using (_≡_; PathP)
+data S : Set where
+  b : S
+  l : b ≡ b
+follow : (x : S) → x ≡ x
+follow b = λ _ → b
+follow (l i) = λ _ → l i
+box : I → S
+box i = primHComp {φ = i} (λ j o → l j) b
+fill : I → I → S
+fill i k = primHComp {φ = primIMax i (primINeg k)}
+  (λ j → primPOr i (primINeg k) (λ o → l (primIMin k j)) (λ o → b)) b
+step : (i : I) → box i ≡ box i
+step i = primComp (λ k → fill i k ≡ fill i k) {φ = i} (λ j o → follow (fill i j)) (follow b)
+|}
+      in
+      let accept body =
+        Source_cases.accepts ~bare:true ~options (prelude ^ body)
+      in
+      accept {|
+test : (i : I) → follow (box i) ≡ step i
+test i j = step i
+|};
+      accept
+        {|
+test : (i k : I) → follow (box i) k ≡ step i k
+test i k j = step i k
+|};
+      Source_cases.rejects ~bare:true ~options
+        (prelude
+       ^ {|
+test : (i : I) → follow (box i) ≡ (λ _ → box i)
+test i j = λ _ → box i
+|}
+        )
+        "at the endpoint i0";
+      Source_cases.rejects ~bare:true ~options
+        (prelude
+       ^ {|
+empty : (i : I) → box i ≡ box i
+empty i = primComp (λ k → fill i k ≡ fill i k) {φ = i0} (λ j o → follow (fill i j)) (follow b)
+test : (i : I) → follow (box i) ≡ empty i
+test i j = empty i
+|}
+        )
+        "!=");
+
+  it
+    "should infer a square before eta adds another interval and check both \
+     edges" (fun () ->
+      let options = "{-# OPTIONS --safe --cubical #-}\n" in
+      let source left right result equation =
+        Printf.sprintf
+          {|module Demo where
+open import Agda.Primitive.Cubical using (I)
+open import Agda.Builtin.Cubical.Path using (_≡_; PathP)
+data S : Set where
+  b : S
+  l : b ≡ b
+refl : {A : Set} {x : A} → x ≡ x
+refl {x = x} i = x
+family : I → Set
+family i = l i ≡ l i
+side : b ≡ b
+side i = b
+extend : PathP family %s %s → %s
+extend p i = p i
+check : (p : PathP family %s %s) → %s → S
+check p q = b
+test : S
+test = check _ refl
+|}
+          left right result left right equation
+      in
+      let path = "PathP family side side" and fn = "(i : I) → family i" in
+      let eq = "extend p ≡ (λ i k → l i)" in
+      let accept ty equation =
+        Source_cases.accepts ~bare:true ~options
+          (source "side" "side" ty equation)
+      in
+      accept path eq;
+      accept path "(λ i k → l i) ≡ extend p";
+      accept fn eq;
+      let reject left right =
+        Source_cases.rejects ~bare:true ~options (source left right fn eq)
+          "unsolved metavariable"
+      in
+      reject "l" "side";
+      reject "side" "l");
+
+  it "should preserve lossy inference of the first edge of a reoriented cube"
+    (fun () ->
+      let options = "{-# OPTIONS --safe --cubical --lossy-unification #-}\n" in
+      let source =
+        {|module Demo where
+open import Agda.Primitive.Cubical using (I; i0; i1)
+open import Agda.Builtin.Cubical.Path using (_≡_; PathP)
+cong : {X Y : Set} (f : X → Y) {x y : X} → x ≡ y → f x ≡ f y
+cong f p i = f (p i)
+SquareP :
+  (A : I → I → Set)
+  {a₀₀ : A i0 i0} {a₀₁ : A i0 i1} (a₀₋ : PathP (λ j → A i0 j) a₀₀ a₀₁)
+  {a₁₀ : A i1 i0} {a₁₁ : A i1 i1} (a₁₋ : PathP (λ j → A i1 j) a₁₀ a₁₁)
+  (a₋₀ : PathP (λ i → A i i0) a₀₀ a₁₀) (a₋₁ : PathP (λ i → A i i1) a₀₁ a₁₁)
+  → Set
+SquareP A a₀₋ a₁₋ a₋₀ a₋₁ = PathP (λ i → PathP (λ j → A i j) (a₋₀ i) (a₋₁ i)) a₀₋ a₁₋
+module _ {A B : Set}{a : A}(f : A → B) where
+  goal : {b c : A}{a' b' c' : B}
+    (pa : f a ≡ a')(pb : f b ≡ b')(pc : f c ≡ c')
+    {p  : a  ≡ b }(q  r  : b  ≡ c )
+    {p' : a' ≡ b'}{q' r' : b' ≡ c'}
+    (h   : PathP (λ i → pa i ≡ pb i) (cong f p) p')
+    (h'  : PathP (λ i → pb i ≡ pc i) (cong f q) q')
+    (h'' : PathP (λ i → pb i ≡ pc i) (cong f r) r')
+    (sqr  : PathP (λ i → p  i ≡ q  i) p  r)
+    (sqr' : PathP (λ i → p' i ≡ q' i) p' r')
+    → Set
+  goal pa pb pc q r h h' h'' sqr sqr' = B
+  make :
+    (b : A)(p : a ≡ b)
+    (c : A)(q : b ≡ c)
+    (a' : B)(pa : f a ≡ a')
+    (b' : B)(pb : f b ≡ b')
+    (c' : B)(pc : f c ≡ c')
+    (r : b ≡ c)(sqr  : PathP (λ i → p  i ≡ q  i) p r)
+    (p' : a' ≡ b')(h   : PathP (λ i → pa i ≡ pb i) (cong f p) p')
+    (q' : b' ≡ c')(h'  : PathP (λ i → pb i ≡ pc i) (cong f q) q')
+    (r' : b' ≡ c')(h'' : PathP (λ i → pb i ≡ pc i) (cong f r) r')
+    (sqr' : PathP (λ i → p' i ≡ q' i) p' r')
+    (hsqr : SquareP (λ i j → h i j ≡ h' i j) (λ i j → f (sqr i j)) sqr' h h'')
+    → goal pa pb pc q r h h' h'' sqr sqr'
+  make b p c q a' pa b' pb c' pc r sqr p' h q' h' r' h'' sqr' hsqr = a'
+  use :
+    ∀ {b c a' b' c' pa pb pc} p q r {p' q' r' h h' h''} sqr {sqr'}
+    (hsqr : SquareP (λ i j → f (sqr i j) ≡ sqr' i j)
+      (λ i j → h j i) (λ i j → h'' j i) (λ i j → h j i) (λ i j → h' j i))
+    → goal {b = b} {c = c} {a' = a'} {b' = b'} {c' = c'}
+        pa pb pc q r {p' = p'} {q' = q'} {r' = r'} h h' h'' sqr sqr'
+  use {b} {c} {a'} {b'} {c'} {pa} {pb} {pc} p q r {p'} {q'} {r'} {h} {h'} {h''} sqr {sqr'} hsqr =
+    make b p c q a' _ b' pb c' pc r sqr p' _ q' h' r' h'' sqr' (λ i j k → hsqr j k i)
+|}
+      in
+      Source_cases.accepts ~bare:true ~options source);
+
   it "should compare two compositions after the same higher inductive split"
     (fun () ->
       let options = "{-# OPTIONS --safe --cubical #-}\n" in

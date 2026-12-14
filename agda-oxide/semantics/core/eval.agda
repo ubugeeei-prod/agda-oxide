@@ -3240,6 +3240,31 @@ module ProjectedTransport
     project (L p at1) (back (cong₁ R (checked-constant φ L ext ok p h at1)) x)
   checked-face φ L ext ok = on-face φ L (checked-constant φ L ext ok)
 
+-- The motive of a unary higher inductive split follows the filler.
+-- Its mapped base and walls must agree at the start of the box.
+module SplitPathBox {a b : Level} (A : Set a) (B : A → Set b)
+  (f : (x : A) → B x) where
+  open FaceSystems using (Position; at0; at1; T)
+  open TransportCasts using (back; cong₁)
+
+  image : ∀ {x y} (e : x ≡ y) → back (cong₁ B e) (f y) ≡ f x
+  image refl = refl
+
+  module Box (φ : Bool) (u : Position → T φ → A) (base : A)
+    (fill : Position → A) (start : fill at0 ≡ base)
+    (on : ∀ i (o : T φ) → fill i ≡ u i o) where
+    wall : (i : Position) → T φ → B (fill i)
+    wall i o = back (cong₁ B (on i o)) (f (u i o))
+
+    bottom : B (fill at0)
+    bottom = back (cong₁ B start) (f base)
+
+    agrees : (o : T φ) → wall at0 o ≡ bottom
+    agrees o rewrite image (on at0 o) | image start = refl
+
+    lid : (o : T φ) → wall at1 o ≡ f (fill at1)
+    lid o = image (on at1 o)
+
 -- Agda's trX clause for a cast has an inner move in the starting
 -- fiber, an identity branch at refl and an outer move along the
 -- corrected index. A direct field with identity transport can

@@ -1,5 +1,7 @@
 # Allocation and timing measurements
 
+[Dependent splits in Torus](history/2026_12_14_torus_path/README.md) added three Cubical files. Instructions rose 0.004% on the shared prefix and 54.6% on 128 repeated splits.
+
 [Project dependencies](history/2026_12_14_project_dependencies/README.md) distinguish 2,932 checked paths with the manifest dependency from 2,985 across three Cubical pins.
 
 [Projecting a tag](history/2026_12_14_tag_projection/README.md) checks 17 Categorical Logic files with its CI dependency. The repeated control retired 7.53% fewer instructions.
