@@ -67,7 +67,7 @@
 (executable
  (name dump_test)
  (modules dump_test)
- (libraries agx-exec agx-snap agx-test))
+ (libraries agx-dev.fixture_run agx-snap agx-test))
 
 (rule
  (targets dump_rules.inc)
@@ -84,7 +84,7 @@
 (executable
  (name feature_test)
  (modules feature_test)
- (libraries agx-dev.feature_case agx-exec agx-snap agx-test))
+ (libraries agx-dev.feature_case agx-dev.fixture_run agx-snap agx-test))
 
 (rule
  (targets feature_rules.inc)

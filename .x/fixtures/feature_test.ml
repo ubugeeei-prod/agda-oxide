@@ -17,28 +17,15 @@ let () =
             ok (Feature_case.parse ~path (read (Filename.concat root path)))
           in
           let file = Filename.concat root path in
-          let timeout = 60. in
           let result =
-            Exec.run ~timeout ~max_output:1_048_576
-              [
-                Exec.absolute agx;
-                "check";
-                "--diagnostics";
-                "compact";
-                "--color";
-                "never";
-                "--include";
-                root;
-                file;
-              ]
+            Fixture_run.run ~ag2o:agx
+              (("check" :: Fixture_run.plain_diagnostics)
+              @ [ "--include"; root; file ])
           in
           let exit =
-            match result.status with
-            | Exec.Exited code -> code
-            | Exec.Timed_out ->
-                failf "%s: agx timed out after %.0f s" file timeout
-            | Exec.Signaled signal ->
-                failf "%s: agx stopped by signal %d" file signal
+            match Fixture_run.exit_code result with
+            | Ok code -> code
+            | Error reason -> failf "%s: agx %s" file reason
           in
           let diagnostics =
             Feature_case.first_line ~prefix:(root ^ "/") result.stderr

@@ -49,6 +49,17 @@
  (libraries agx-dev.feature_case agx-dev.fixture_rules agx-test))
 
 (library
+ (name fixture_run)
+ (public_name agx-dev.fixture_run)
+ (modules fixture_run)
+ (libraries agx-exec))
+
+(test
+ (name fixture_run_test)
+ (modules fixture_run_test)
+ (libraries agx-dev.fixture_run agx-exec agx-test))
+
+(library
  (name dependency_policy)
  (public_name agx-dev.dependency_policy)
  (modules dependency_policy)

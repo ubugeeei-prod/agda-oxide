@@ -18,46 +18,19 @@ let () =
             |> List.concat_map (fun directory ->
                    [ "--include"; Filename.concat root directory ])
           in
-          let timeout = 60. in
           let result =
-            Exec.run ~timeout ~max_output:1_048_576
-              ([
-                 Exec.absolute agx;
-                 "dump";
-                 dump;
-                 "--diagnostics";
-                 "compact";
-                 "--color";
-                 "never";
-               ]
+            Fixture_run.run ~ag2o:agx
+              (("dump" :: dump :: Fixture_run.plain_diagnostics)
               @ includes @ [ file ])
           in
           let exit =
-            match result.status with
-            | Exec.Exited code -> code
-            | Exec.Timed_out ->
-                failf "%s: ag2o dump %s timed out after %.0f s" file dump
-                  timeout
-            | Exec.Signaled signal ->
-                failf "%s: ag2o dump %s stopped by signal %d" file dump signal
+            match Fixture_run.exit_code result with
+            | Ok code -> code
+            | Error reason -> failf "%s: ag2o dump %s %s" file dump reason
           in
           (* Diagnostics name the fixture through the sandbox's root. *)
-          let prefix = root ^ "/" in
-          let relative_paths text =
-            let buffer = Buffer.create (String.length text) in
-            let length = String.length prefix in
-            let rec copy from =
-              if from >= String.length text then ()
-              else if
-                from + length <= String.length text
-                && String.sub text from length = prefix
-              then copy (from + length)
-              else (
-                Buffer.add_char buffer text.[from];
-                copy (from + 1))
-            in
-            copy 0;
-            Buffer.contents buffer
+          let relative_paths =
+            Fixture_run.without_prefix ~prefix:(root ^ "/")
           in
           let record =
             Printf.sprintf "== %s\nexit %d\n%s%s" relative exit
