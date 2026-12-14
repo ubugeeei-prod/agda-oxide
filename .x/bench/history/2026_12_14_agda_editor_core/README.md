@@ -95,6 +95,22 @@ below.
 - **Heap after edits** is smaller than Monaco's for every input. The
   multi-cursor edit's undo entry shares the removed text with the tree.
 
+### After feature parity
+
+On a busier host (load average 37), with hover, completion, wrapping and
+measured carets in the view, the shape held. `unify.agda`: open 37 ms
+against 46, a keystroke at 10,000 cursors 36 ms against 150, and a paste
+9.5 ms against 18.5. 10 MB: open 528 ms against 190, which is the remaining
+loss. 1M lines: open 239 ms against 451, and a paste 13.6 ms against 133.
+
+### Measuring without materialising characters
+
+Under Node, measuring the 10 MB input took 811 ms in the compiled
+`open-text`. The same steps fused into a loop over each chunk took 147 ms
+with `bigint` offsets, and 34 ms with number offsets in a `Uint32Array`.
+Decision 1362 specifies the string-fold fusion that would give the first,
+and small naturals the second.
+
 ## Backend observations
 
 - **Dead allocation from `with`.** A `with` on a constructor pattern

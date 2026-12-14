@@ -364,6 +364,76 @@ Before Monaco is replaced, the editor still needs:
 - a WebKit run (EditContext is absent there, so the textarea path needs a
   test).
 
+### Feature parity (amended)
+
+The page in `apps/editor` now covers the features listed above. Each has a
+Playwright case, run in Chromium with EditContext and in WebKit (Desktop
+Safari) through the textarea fallback.
+
+- **Hover and definition** ask the playground's worker
+  (`textDocument/hover`, `textDocument/definition`) for the revision it
+  checked. Definition is bound to Ctrl/Cmd+click and F12. A definition in
+  another document (a builtin module) is ignored for now.
+- **Completion** offers the document symbols of the last check, then
+  keywords. It opens as a name is typed or with Ctrl+Space, and accepts
+  with Enter or Tab.
+- **The input method** reuses the playground's `input_method.ts` table, now
+  exported. Space or Tab after `\abbreviation` translates it. A
+  translation, like an accepted completion, is committed by the core's
+  `insert-apart` as a history entry of its own, so undo restores the
+  abbreviation. `editor.examples` checks this by evaluation.
+- **Word movement and deletion** use Alt or Ctrl with the arrow keys and
+  Backspace. They split words where Agda splits names: at whitespace and
+  `.;{}()@"⦃⦄`. They are host functions over the line's text, because
+  word classes need characters that the core does not read.
+- **Wrapping** is toggled with Alt+Z or the page's button. It gives each
+  line `ceil(length / columns)` rows of a monospaced width and keeps a
+  prefix sum of rows. Lines wrap by CSS (`pre-wrap`, `break-all`) at exactly
+  that width. Cursors and selections are measured from the text with
+  `Range.getClientRects`, so they stay on the right row.
+  - The prefix sum is rebuilt on every change, so wrapping is refused above
+    20,000 lines.
+  - A rows summary inside the rope, like Zed's SumTree dimensions, would
+    remove the limit. That is the open question on visual lines below.
+
+### Measuring without a list of characters: a backend primitive
+
+Opening 10 MB is the remaining loss against Monaco. `measure` reads a chunk
+through `primStringToList`, so the compiled code builds a list cell per
+character and then walks it. The same work fused into a loop over the string
+measured as follows, on the 10 MB input under Node on a loaded host:
+
+| Measuring 10 MB | Time |
+| --- | ---: |
+| Compiled `open-text` today (a list of characters per chunk) | 811 ms |
+| The same steps fused into a loop over the string, `bigint` offsets | 147 ms |
+| Fused, with offsets as JavaScript numbers in a packed array | 34 ms |
+
+Monaco's whole open of that file took 141–190 ms. No foreign binding is
+needed, and none is allowed, since `ag2o-editor` is `--safe`. The fix is an
+optimization in the backend that keeps the program's meaning:
+
+- **String-fold fusion.** Consider a definition `g` whose first argument
+  has type `List Char`. Its clauses match that argument only as `[]` and
+  `c ∷ cs`, and it calls itself only as `g cs …` in tail position, with
+  `cs` and nothing built from it. A call `g (primStringToList s) a…` then
+  compiles to a loop over the code points of `s`, with
+  `codePointAt` and an index advanced by one or two units. The loop binds
+  `c` to each code point as a one-character string, and `[]` is the end of
+  the string. The list is never built.
+  - The result is the same, because `primStringToList s` is exactly the list
+    of `s`'s code points and `g` only consumes it once, front to back.
+  - The Wasm backend can do the same over a host string with the JS String
+    Builtins of Wasm 3.0.
+- **Small naturals.** The same loop with offsets as numbers is another four
+  times faster. The Wasm lane's small naturals with a `bigint` fallback
+  give that, and pack the break offsets for the heap row.
+
+When fusion lands, `editor.units` will compute the break offsets as a left
+fold with an accumulator, so that both of its scans have this shape. Today
+they are a structural right fold. `measure-correct` will be re-proved for
+that form.
+
 ## Open questions
 
 - **Packed break offsets.** The break offsets of a buffer are a list of
