@@ -20,6 +20,14 @@ registers for these reads keep parameters separate even when two
 entry arguments coincide. The portable evaluator, native JIT, object
 and executable retain the existing loop state width and fuel policy.
 
+The [Reversed model](../../agda-oxide/jit/nat_jit.agda) proves exact
+subtraction, agreement with the source recurrence, overflow priority
+and the cost of successful and exhausted runs for one advancing
+parameter without nested work. Agda 2.8 and all four Ag2O modes
+checked 364 definitions. All five rejected mutations to the index,
+seed, overflow check and iteration count. This models a loop and
+does not establish end-to-end machine code refinement.
+
 [Tests](../../agda-oxide/jit/nat_jit_test.ml) cover simultaneous updates,
 repeated calls, ignored arguments, guards and a recursive seed.
 [CLI checks](../../agda-oxide/bin/agx_test.ml) compare 4,097 valid inputs

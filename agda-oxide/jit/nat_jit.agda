@@ -1010,3 +1010,120 @@ module Fibonacci = Rolling (result 0) (result 1) (λ _ x y → result (N._+_ x y
 
 fib-six : E._≡_ (outcome (Fibonacci.run 5 6)) (stopped (represented 8))
 fib-six = E.refl
+
+-- A timed-out fold has paid for every available backedge.
+fold-exhausted : (step : Step) (fuel left k : N.Nat) (acc : Registers) →
+  E._≡_ (outcome (meter-fold step fuel left k acc)) exhausted →
+  E._≡_ (spent (meter-fold step fuel left k acc)) fuel
+fold-exhausted _ _ N.zero _ _ ()
+fold-exhausted _ N.zero (N.suc _) _ _ _ = E.refl
+fold-exhausted step (N.suc fuel) (N.suc left) k acc out
+  with advance step k acc | out
+... | pair B.true _ | ()
+... | pair B.false x | rest
+  rewrite fold-exhausted step fuel left (N.suc k) (pair B.false x) rest = E.refl
+
+-- Reversing a non-tail call that increments a parameter. The descent
+-- reaches seed (a + n). During the return, k rises from zero while the
+-- parameter falls from a + n - 1 to a. Seed and body have no inner calls.
+module Reversed (limit : N.Nat) (seed : N.Nat → Trace) (body : N.Nat → Step) where
+  source : N.Nat → N.Nat → Outcome
+  source a N.zero = reference (seed a)
+  source a (N.suc k) = apply-step (body a) k (source (N.suc a) k)
+
+  update : N.Nat → Step
+  update top k = body (N._-_ top (N.suc k)) k
+
+  -- At each reachable step the subtraction is exact.
+  recover : (a n : N.Nat) → E._≡_ (N._-_ (N._+_ a n) n) a
+  recover a N.zero rewrite add-zero a = E.refl
+  recover a (N.suc n) rewrite shift a n = recover a n
+
+  unwind : (a k : N.Nat) (x : Outcome) →
+    E._≡_ (apply-step (update (N._+_ (N.suc a) k)) k x)
+           (apply-step (body a) k x)
+  unwind _ _ overflow = E.refl
+  unwind a k (represented _) rewrite recover a k = E.refl
+
+  reversal : (a n : N.Nat) →
+    E._≡_ (recursive (seed (N._+_ a n)) (update (N._+_ a n)) n) (source a n)
+  reversal a N.zero rewrite add-zero a = E.refl
+  reversal a (N.suc k) rewrite shift a k | reversal (N.suc a) k =
+    unwind a k (source (N.suc a) k)
+
+  -- Model checked addition by comparing the mathematical sum with the
+  -- largest representable value before entering the fold.
+  start : (fuel n top : N.Nat) → B.Bool → Run fuel
+  start _ _ _ B.true = end (stopped overflow)
+  start fuel n top B.false =
+    meter-fold (update top) fuel n N.zero (collect B.false (seed top))
+
+  run : (fuel a n : N.Nat) → Run fuel
+  run fuel a n = let top = N._+_ a n in start fuel n top (N._<_ limit top)
+
+  in-range : (x y : N.Nat) → AtMost x y → E._≡_ (N._<_ y x) B.false
+  in-range N.zero _ none = E.refl
+  in-range (N.suc x) (N.suc y) (more le) = in-range x y le
+
+  too-high : (x y : N.Nat) → AtMost (N.suc y) x → E._≡_ (N._<_ y x) B.true
+  too-high (N.suc _) N.zero (more _) = E.refl
+  too-high (N.suc x) (N.suc y) (more gt) = too-high x y gt
+
+  overflow-first : (fuel a n : N.Nat) → AtMost (N.suc limit) (N._+_ a n) →
+    E._≡_ (run fuel a n) (end (stopped overflow))
+  overflow-first fuel a n gt rewrite too-high (N._+_ a n) limit gt = E.refl
+
+  initialized : (fuel a n : N.Nat) → AtMost (N._+_ a n) limit →
+    E._≡_ (outcome (run fuel a n))
+           (bottom-up (seed (N._+_ a n)) (update (N._+_ a n)) fuel n)
+  initialized fuel a n fits rewrite in-range (N._+_ a n) limit fits =
+    fold-outcome (update (N._+_ a n)) fuel n N.zero
+                 (collect B.false (seed (N._+_ a n)))
+
+  preserves : (fuel a n : N.Nat) → AtMost (N._+_ a n) limit → AtMost n fuel →
+    E._≡_ (outcome (run fuel a n)) (stopped (source a n))
+  preserves fuel a n fits enough
+    rewrite initialized fuel a n fits
+          | bottom-up-preserves (seed (N._+_ a n)) (update (N._+_ a n)) fuel n enough
+          | reversal a n = E.refl
+
+  cost : (fuel a n y : N.Nat) →
+    E._≡_ (outcome (run fuel a n)) (stopped (represented y)) →
+    E._≡_ (spent (run fuel a n)) n
+  cost fuel a n y ok with N._<_ limit (N._+_ a n) | ok
+  ... | B.true | ()
+  ... | B.false | good =
+    fold-cost (update (N._+_ a n)) fuel n N.zero
+              (collect B.false (seed (N._+_ a n))) y good
+
+  -- With short fuel the last attempted body is at k = fuel. Its
+  -- overflow takes priority over exhaustion, just as in a plain fold.
+  split : (a n k : N.Nat) → AtMost k n →
+    E._≡_ (N._+_ (N._+_ a (N._-_ n k)) k) (N._+_ a n)
+  split a n N.zero none = add-zero (N._+_ a n)
+  split a (N.suc n) (N.suc k) (more le)
+    rewrite shift (N._+_ a (N._-_ n k)) k | split a n k le | shift a n = E.refl
+
+  prefix : (a n k : N.Nat) → AtMost k n →
+    E._≡_ (recursive (seed (N._+_ a n)) (update (N._+_ a n)) k)
+           (source (N._+_ a (N._-_ n k)) k)
+  prefix a n k le with reversal (N._+_ a (N._-_ n k)) k
+  ... | agrees rewrite split a n k le = agrees
+
+  short : (fuel a n : N.Nat) → AtMost (N._+_ a n) limit →
+    AtMost (N.suc fuel) n →
+    E._≡_ (outcome (run fuel a n))
+           (timeout (source (N._+_ a (N._-_ n (N.suc fuel))) (N.suc fuel)))
+  short fuel a n fits less
+    rewrite initialized fuel a n fits
+          | bottom-up-short (seed (N._+_ a n)) (update (N._+_ a n)) fuel n less
+          | prefix a n (N.suc fuel) less = E.refl
+
+  exhausted-cost : (fuel a n : N.Nat) →
+    E._≡_ (outcome (run fuel a n)) exhausted →
+    E._≡_ (spent (run fuel a n)) fuel
+  exhausted-cost fuel a n bad with N._<_ limit (N._+_ a n) | bad
+  ... | B.true | ()
+  ... | B.false | timed-out =
+    fold-exhausted (update (N._+_ a n)) fuel n N.zero
+                   (collect B.false (seed (N._+_ a n))) timed-out
