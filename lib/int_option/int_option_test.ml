@@ -23,6 +23,23 @@ let () =
             (not (Int_option.matches Int_option.none value))
             "sentinel matched a value")
         [ min_int; -1; 0; 1; max_int - 1 ]);
+  it "should match only the value an entry stores" (fun () ->
+      (* int_option.agda proves matches-exact and matches-absent: a match
+         identifies the stored entry, and the sentinel matches no value. *)
+      let integers = [ min_int; -1; 0; 1; max_int - 1; max_int ] in
+      List.iter
+        (fun stored ->
+          let entry = Int_option.of_int stored in
+          List.iter
+            (fun candidate ->
+              let optional = Int_option.of_int candidate in
+              if not (Int_option.is_none optional) then
+                let value = Int_option.get optional in
+                require
+                  (Int_option.matches entry value = (stored = candidate))
+                  "a match did not identify the entry")
+            integers)
+        integers);
   it "should test presence without per-operation allocation" (fun () ->
       let iterations = 100000 in
       let value = Int_option.get (Int_option.of_int (Sys.opaque_identity 32)) in
