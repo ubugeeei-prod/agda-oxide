@@ -274,6 +274,72 @@ let () =
           "\"a\\  \\b\"";
           "\xe2\x80\xa8";
         ]);
+  it "should place every token at the line and column of its first byte"
+    (fun () ->
+      (* lex.agda proves walk-++, walk-plains, walk-line, tab-stop-next and
+         crlf-once: a token's place is the walk over the scalars before it,
+         a tab moves to the next column 8k + 1, CRLF ends one line, and the
+         bulk paths agree with one scalar at a time. *)
+      let pieces =
+        [|
+          "a";
+          "x1";
+          " ";
+          "-";
+          "--";
+          "{-";
+          "-}";
+          "(";
+          "\"";
+          "\t";
+          "\n";
+          "\r";
+          "\r\n";
+          "\xc3\xa9";
+          "\xce\xbb";
+          "\xe2\x86\x92";
+          "\xf0\x9f\x98\x80";
+          "\xff";
+          "\x80";
+        |]
+      in
+      let width byte =
+        if byte = '\xc3' || byte = '\xce' then 2
+        else if byte = '\xe2' then 3
+        else if byte = '\xf0' then 4
+        else 1
+      in
+      let place text stop =
+        let rec walk position line column =
+          if position >= stop then (line, column)
+          else
+            match text.[position] with
+            | '\r'
+              when position + 1 < String.length text
+                   && text.[position + 1] = '\n' ->
+                walk (position + 2) (line + 1) 1
+            | '\n' | '\r' -> walk (position + 1) (line + 1) 1
+            | '\t' ->
+                walk (position + 1) line (column + (8 - ((column - 1) land 7)))
+            | byte -> walk (position + width byte) line (column + 1)
+        in
+        walk 0 1 1
+      in
+      let random = Random.State.make [| 0x706c_6163 |] in
+      for _ = 1 to 1500 do
+        let text =
+          String.concat ""
+            (List.init (Random.State.int random 40) (fun _ ->
+                 pieces.(Random.State.int random (Array.length pieces))))
+        in
+        let tokens = scan text in
+        for index = 0 to Lex.count tokens - 1 do
+          let token = Lex.token tokens index in
+          let line, column = place text token.#start in
+          equal_int ~expected:line token.#line;
+          equal_int ~expected:column token.#column
+        done
+      done);
   it "should tile every literate source built from random lines" (fun () ->
       (* lex.agda proves Layers.layers-tiles and layers-lossless: prose,
          delimiters, foreign blocks and code regions are consumed in order
