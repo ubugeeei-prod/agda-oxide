@@ -872,6 +872,29 @@ diff a b (N.suc k) = N._+_ (N._-_ a b) (diff (N.suc a) b k)
             ~expected:(Ok [| 10; 0; 1; 8390656 |])
             (Nat_jit.batch code [| 4; 0; 1; 4096 |]);
           assert_eq ~expected:exhausted (Nat_jit.call code 4097)));
+  it "should truncate source subtraction inside a reversed loop" (fun () ->
+      both
+        ({|count : N.Nat → N.Nat
+count N.zero = 0
+count (N.suc k) = N.suc (count k)
+
+series : N.Nat → N.Nat → N.Nat
+series a N.zero = a
+series a (N.suc k) =
+  N._+_ (count (N._-_ a 5)) (series (N.suc a) k)
+|}
+       ^ main "series 0 x")
+        (fun code ->
+          let inputs = Array.init 95 Fun.id in
+          let expected n =
+            let m = max 0 (n - 6) in
+            n + (m * (m + 1) / 2)
+          in
+          assert_eq
+            ~expected:(Ok (Array.map expected inputs))
+            (Nat_jit.batch code inputs);
+          assert_eq ~expected:exhausted (Nat_jit.call code 95);
+          assert_eq ~expected:(Ok 0) (Nat_jit.call code 0)));
   it "should share all occurrences of the same advancing call" (fun () ->
       both
         ({|twice : N.Nat → N.Nat → N.Nat

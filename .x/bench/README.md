@@ -1,5 +1,7 @@
 # Allocation and timing measurements
 
+[Exact differences](history/2026_12_14_exact_difference/README.md) cut median reused JIT time by 40.8% on advancing parameters. The linked example retired 25.6% fewer instructions. Fixed portable time rose by 1.9%.
+
 [Cast projection](history/2026_12_14_cast_projection/README.md) checks Cubical.Experiments.HoTT-UF. The repeated control used 0.67% more instructions.
 
 [Rewriting defaults](history/2026_12_14_cart_cube/README.md) add cart-cube to the inventory. Median peak RSS grew by 264 KiB on the default control.

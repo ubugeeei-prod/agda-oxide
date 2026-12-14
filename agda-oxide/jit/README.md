@@ -293,7 +293,7 @@ Each parameter of a single-predecessor recurrence can stay fixed
 or increase by one. Every use of the recursive result must make
 the same updates. The two-predecessor form requires fixed parameters.
 
-[Measurements](../../.x/bench/history/2026_12_14_advancing/README.md)
+[Measurements](../../.x/bench/history/2026_12_14_advancing/README.md) · [Native subtraction and linked execution](../../.x/bench/history/2026_12_14_exact_difference/README.md)
 
 ### Using a recursive result
 

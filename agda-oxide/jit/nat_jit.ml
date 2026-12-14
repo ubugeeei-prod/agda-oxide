@@ -3,13 +3,12 @@
    discarding an argument changes its admission or overflow checks. *)
 type operand = Input | Literal of int | Register of int
 
+(* Difference is reserved for internal subtractions with left >= right
+   on the selected path. Source subtraction always uses Minus. *)
+type arithmetic = Plus | Minus | Difference | Times
+
 type instruction =
-  | Binary of {
-      dst : int;
-      op : Scalar.arithmetic;
-      left : operand;
-      right : operand;
-    }
+  | Binary of { dst : int; op : arithmetic; left : operand; right : operand }
   | Repeat of { dst : int; base : int; args : operand array }
   | Split of { dst : int; test : operand; zero : block; successor : block }
 
@@ -280,7 +279,7 @@ let build checked entry targets =
           let zero = branch test true (fun () -> bind env size pending z) in
           let successor =
             branch test false (fun () ->
-                let pred = emit Scalar.Minus test (Literal 1) in
+                let pred = emit Difference test (Literal 1) in
                 (match loop with
                 | Some (_, parents, _) -> parents := (pred, test) :: !parents
                 | None -> ());
@@ -301,7 +300,7 @@ let build checked entry targets =
     | Core.Lit (Core.Wide_nat _) -> raise (Core.Resource_exhausted Core.Literal)
     | Core.Con id when id = layout.zero -> Literal 0
     | Core.App (Core.Con id, arg) when id = layout.suc ->
-        emit Scalar.Plus (read owner env arg) (Literal 1)
+        emit Plus (read owner env arg) (Literal 1)
     | Core.Def id ->
         earlier ~owner id;
         let d, body = Scalar.natural_body checked id in
@@ -323,7 +322,13 @@ let build checked entry targets =
         let right = read owner env y in
         match Scalar.definition checked id with
         | _, Core.Function { builtin = Some _; _ } ->
-            emit (Scalar.arithmetic checked datatype id) left right
+            let op =
+              match Scalar.arithmetic checked datatype id with
+              | Scalar.Plus -> Plus
+              | Scalar.Minus -> Minus
+              | Scalar.Times -> Times
+            in
+            emit op left right
         | _ -> call id [ left; right ])
     | Core.App (head, last) ->
         (* The unary and binary cases avoid building an argument spine.
@@ -500,8 +505,7 @@ let build checked entry targets =
               Array.mapi
                 (fun i arg ->
                   if advances change i then
-                    guarded active (fun () ->
-                        emit Scalar.Plus arg initial.(slot))
+                    guarded active (fun () -> emit Plus arg initial.(slot))
                   else arg)
                 initial
           | Fixed | Paired _ -> initial
@@ -516,7 +520,7 @@ let build checked entry targets =
             (* Inputs zero and one evaluate only their own seed. For
                larger inputs compute both seeds in ascending order. *)
             let n = initial.(slot) in
-            let rest = emit Scalar.Minus n (Literal 1) in
+            let rest = emit Minus n (Literal 1) in
             let empty output = { steps = [||]; output } in
             let need_zero =
               assign (fun dst ->
@@ -555,8 +559,8 @@ let build checked entry targets =
               let zero = { steps = [||]; output = answer } in
               let successor =
                 branch test false (fun () ->
-                    let rest = emit Scalar.Minus test (Literal 1) in
-                    let next = emit Scalar.Plus index (Literal 1) in
+                    let rest = emit Difference test (Literal 1) in
+                    let next = emit Plus index (Literal 1) in
                     let expected = Array.copy initial in
                     expected.(slot) <- index;
                     let args =
@@ -572,7 +576,7 @@ let build checked entry targets =
                         in
                         previous :=
                           Some (id, expected, Register (base + 3), Paired p);
-                        let current = emit Scalar.Plus next (Literal 1) in
+                        let current = emit Plus next (Literal 1) in
                         let value =
                           clause id initial bound slot current (Some next)
                             (Two index) s
@@ -589,7 +593,7 @@ let build checked entry targets =
                             Array.iteri
                               (fun i last ->
                                 if advances change i then
-                                  expected.(i) <- emit Scalar.Minus last next)
+                                  expected.(i) <- emit Difference last next)
                               terminal
                         | Fixed | Paired _ -> ());
                         previous := Some (id, expected, answer, change);
@@ -676,9 +680,9 @@ let rec evaluate registers input body =
         let x = get left and y = get right in
         registers.(dst) <-
           (match op with
-          | Scalar.Plus -> Core.checked_add x y
-          | Scalar.Minus -> max 0 (x - y)
-          | Scalar.Times -> Core.checked_mul x y)
+          | Plus -> Core.checked_add x y
+          | Minus | Difference -> max 0 (x - y)
+          | Times -> Core.checked_mul x y)
   done;
   get body.output
 
@@ -790,12 +794,15 @@ let emit ~check_input finish plan =
           let x = get left and y = get right in
           registers.(dst) <-
             (match op with
-            | Scalar.Plus -> bounded (binary Cranelift.Add x y)
-            | Scalar.Times ->
+            | Plus -> bounded (binary Cranelift.Add x y)
+            | Times ->
                 let high = binary Cranelift.Unsigned_mul_high x y in
                 guard (compare Cranelift.Not_equal high zero);
                 bounded (binary Cranelift.Mul x y)
-            | Scalar.Minus ->
+            | Difference ->
+                (* An untaken successor may wrap. Its split discards the result. *)
+                binary Cranelift.Sub x y
+            | Minus ->
                 let borrow = compare Cranelift.Unsigned_less x y in
                 binary Cranelift.And (binary Cranelift.Sub x y)
                   (binary Cranelift.Sub borrow one))
