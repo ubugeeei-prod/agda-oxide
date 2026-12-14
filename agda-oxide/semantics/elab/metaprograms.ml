@@ -587,8 +587,7 @@ let rec unreflect ?(infer = false) r ctx value expected =
       pattern_lambda r ctx (items r clauses) (items r spine) expected
   | value -> non_canonical r ~value "term"
 
-(* Reuse the ordinary copattern planner for projection-only lambdas.
-   A field may depend on another or belong to a record without eta. *)
+(* Unapplied reflected lambdas use the same clause checks as written ones. *)
 and pattern_lambda r ctx clauses spine expected =
   let e = r.e in
   let absurd_clause = need e r.token "AGDACLAUSEABSURD"
@@ -632,7 +631,51 @@ and pattern_lambda r ctx clauses spine expected =
                 "unquoting a pattern-matching lambda")
       | _ -> Session.unsupported e r.token "unquoting a pattern-matching lambda"
       )
+  | Core.VCon (clause, [ _; patterns; _ ]) :: _, []
+    when clause = need e r.token "AGDACLAUSECLAUSE"
+         && ctx.Context.env == r.origin.env
+         && Option.is_none r.clause
+         && (match Core.force e.core expected with
+            | Core.VPi _ -> true
+            | _ -> false)
+         &&
+         match items r (Core.force_operand e.core patterns) with
+         | [] -> false
+         | first :: _ ->
+             Option.is_none (projection r (need e r.token "AGDAPATPROJ") first)
+    ->
+      (* Reconstruct ordinary clauses in the tactic's original context.
+         The compiler owns coverage, index refinement and dot checks.
+         It must consume the generated callbacks before we leave scope. *)
+      if !(r.catching) > 0 then
+        Session.unsupported e r.token "a pattern lambda inside catchTC";
+      let saved = e.Session.generated in
+      Fun.protect ~finally:(fun () -> e.generated <- saved) @@ fun () ->
+      let generation = Lazy.force r.generation in
+      let node value =
+        match clause_node r generation value with
+        | ([], []), node when node.Session.patterns <> [] -> node
+        | _ ->
+            Session.unsupported e r.token "unquoting a pattern-matching lambda"
+      in
+      let nodes = List.map node clauses in
+      e.auxiliaries <- e.auxiliaries + 1;
+      let name = Printf.sprintf "λ-%d" e.auxiliaries in
+      let id =
+        Session.add_function e ctx name
+          (Core.quote_signature e.core ctx.level expected)
+      in
+      (* The enclosing declaration owns the tactic's hole. It is still
+         open until [unify] receives the compiled function. *)
+      Definitions.define_function ~defer_metas:true e ctx id r.token nodes;
+      (match (Core.global e.core id).Core.definition with
+      | Core.Function { Core.tree = Some _; _ } -> ()
+      | _ ->
+          Session.unsupported e r.token "a postponed reflected pattern lambda");
+      fst (Session.global_reference e ctx id ctx.level)
   | (_ :: _ as clauses), [] ->
+      (* Projection-only lambdas need the copattern planner. A field may
+         depend on another or belong to a record without eta. *)
       let refuse () =
         Session.unsupported e r.token "unquoting a pattern-matching lambda"
       in
@@ -785,91 +828,9 @@ and apply ~infer r ctx term type_ spine expected =
       ~apply:Expression.apply_arguments r.e ctx r.token term type_ arguments
       expected
 
-let new_generation ~tactic =
-  {
-    reserved = Hashtbl.create 4;
-    definable = Hashtbl.create 4;
-    told = [];
-    dirty = false;
-    scoped = [];
-    next_key = 0;
-    tactic;
-  }
-
-(* A failed catchTC branch cannot undo a new global. *)
-let generating r what =
-  if !(r.catching) > 0 then
-    Session.unsupported r.e r.token (what ^ " inside catchTC");
-  Lazy.force r.generation
-
-(* A name for a definition that is not declared yet. Agda's [freshName] and
-   the names of [unquoteDecl] are names without a definition; agx reserves
-   a global for each, which only a declaration of the metaprogram gives a
-   type, and [name] refuses until then. *)
-let reserve e spelling =
-  Core.add_global e.Session.core
-    ~name:(Session.qualified e spelling)
-    ~type_:(Core.Def Core.erased)
-    ~type_value:(Core.VDef (Core.erased, []))
-    Core.Axiom
-
-let spelling_of r id = short_name (Core.global r.e.core id).Core.name
-
-(* Agda's [declareDef] and [declarePostulate]: the reflected type is checked
-   in the context the declaration runs in, as a written signature is. A
-   declared function must then be defined by [defineFun]. *)
-let declare_definition r ~postulate argument type_ =
-  let e = r.e in
-  let generation =
-    generating r (if postulate then "declarePostulate" else "declareDef")
-  in
-  match view r argument with
-  | Core.VCon (arg, [ info; name_value ]) when arg = r.kit.arg ->
-      let info = Core.force_operand r.e.Session.core info in
-      let name_value = Core.force_operand r.e.Session.core name_value in
-      let visibility = argument_info r info in
-      let id = declared_or_reserved r name_value in
-      let spelling = spelling_of r id in
-      let token =
-        match Hashtbl.find_opt generation.reserved id with
-        | Some token -> Option.value token ~default:r.token
-        | None -> raise (Failed ("Multiple definitions of " ^ spelling ^ "."))
-      in
-      if visibility = Core.Implicit then
-        raise (Failed ("Cannot declare hidden function " ^ spelling));
-      if visibility = Core.Instance then
-        Session.unsupported e r.token "declaring an instance";
-      if postulate && Options.safe e.Session.options then
-        Session.fail e r.token
-          ("Cannot postulate " ^ spelling ^ " with safe flag");
-      let ctx = r.origin in
-      let mark = Core.meta_count e.core in
-      let term, _ = type_of r ctx type_ in
-      Metas.finish_declaration ~defer:(not postulate) e mark;
-      let limit = Core.meta_count e.core in
-      let global = Core.global e.core id in
-      let closed = Context.close ctx term in
-      global.Core.type_ <- closed;
-      global.type_value <- Core.eval e.core [] closed;
-      if ctx.Context.level > 0 then
-        Session.Ids.replace e.session.module_parameters id ctx.level;
-      if e.root then e.session.definitions <- e.session.definitions + 1;
-      generation.dirty <- true;
-      Hashtbl.remove generation.reserved id;
-      generation.told <- id :: generation.told;
-      if not postulate then (
-        global.definition <-
-          Core.Function
-            { Core.tree = None; Core.constant = None; Core.builtin = None };
-        Session.seal e id;
-        Hashtbl.replace generation.definable id ();
-        e.pending <- (id, token) :: e.pending;
-        if limit > mark then e.deferred <- (id, mark, limit) :: e.deferred)
-  | value -> non_canonical r ~value "argument"
-
 (* The names of a reflected clause telescope, outermost first, made
    distinct: a written clause binds each variable by its name. *)
-let telescope_names r telescope =
+and telescope_names r telescope =
   let used = Hashtbl.create 8 in
   List.map
     (fun entry ->
@@ -896,7 +857,7 @@ let telescope_names r telescope =
    [QNamed Clause] makes it: its patterns bind the telescope's variables by
    name, and its dot patterns and body are the reflected terms, checked
    where the clause compiler checks written ones. *)
-let clause_node r generation value =
+and clause_node r generation value =
   let e = r.e in
   let clause = need e r.token "AGDACLAUSECLAUSE"
   and absurd_clause = need e r.token "AGDACLAUSEABSURD" in
@@ -1075,6 +1036,88 @@ let clause_node r generation value =
       Session.children = [];
       Session.used = false;
     } )
+
+let new_generation ~tactic =
+  {
+    reserved = Hashtbl.create 4;
+    definable = Hashtbl.create 4;
+    told = [];
+    dirty = false;
+    scoped = [];
+    next_key = 0;
+    tactic;
+  }
+
+(* A failed catchTC branch cannot undo a new global. *)
+let generating r what =
+  if !(r.catching) > 0 then
+    Session.unsupported r.e r.token (what ^ " inside catchTC");
+  Lazy.force r.generation
+
+(* A name for a definition that is not declared yet. Agda's [freshName] and
+   the names of [unquoteDecl] are names without a definition; agx reserves
+   a global for each, which only a declaration of the metaprogram gives a
+   type, and [name] refuses until then. *)
+let reserve e spelling =
+  Core.add_global e.Session.core
+    ~name:(Session.qualified e spelling)
+    ~type_:(Core.Def Core.erased)
+    ~type_value:(Core.VDef (Core.erased, []))
+    Core.Axiom
+
+let spelling_of r id = short_name (Core.global r.e.core id).Core.name
+
+(* Agda's [declareDef] and [declarePostulate]: the reflected type is checked
+   in the context the declaration runs in, as a written signature is. A
+   declared function must then be defined by [defineFun]. *)
+let declare_definition r ~postulate argument type_ =
+  let e = r.e in
+  let generation =
+    generating r (if postulate then "declarePostulate" else "declareDef")
+  in
+  match view r argument with
+  | Core.VCon (arg, [ info; name_value ]) when arg = r.kit.arg ->
+      let info = Core.force_operand r.e.Session.core info in
+      let name_value = Core.force_operand r.e.Session.core name_value in
+      let visibility = argument_info r info in
+      let id = declared_or_reserved r name_value in
+      let spelling = spelling_of r id in
+      let token =
+        match Hashtbl.find_opt generation.reserved id with
+        | Some token -> Option.value token ~default:r.token
+        | None -> raise (Failed ("Multiple definitions of " ^ spelling ^ "."))
+      in
+      if visibility = Core.Implicit then
+        raise (Failed ("Cannot declare hidden function " ^ spelling));
+      if visibility = Core.Instance then
+        Session.unsupported e r.token "declaring an instance";
+      if postulate && Options.safe e.Session.options then
+        Session.fail e r.token
+          ("Cannot postulate " ^ spelling ^ " with safe flag");
+      let ctx = r.origin in
+      let mark = Core.meta_count e.core in
+      let term, _ = type_of r ctx type_ in
+      Metas.finish_declaration ~defer:(not postulate) e mark;
+      let limit = Core.meta_count e.core in
+      let global = Core.global e.core id in
+      let closed = Context.close ctx term in
+      global.Core.type_ <- closed;
+      global.type_value <- Core.eval e.core [] closed;
+      if ctx.Context.level > 0 then
+        Session.Ids.replace e.session.module_parameters id ctx.level;
+      if e.root then e.session.definitions <- e.session.definitions + 1;
+      generation.dirty <- true;
+      Hashtbl.remove generation.reserved id;
+      generation.told <- id :: generation.told;
+      if not postulate then (
+        global.definition <-
+          Core.Function
+            { Core.tree = None; Core.constant = None; Core.builtin = None };
+        Session.seal e id;
+        Hashtbl.replace generation.definable id ();
+        e.pending <- (id, token) :: e.pending;
+        if limit > mark then e.deferred <- (id, mark, limit) :: e.deferred)
+  | value -> non_canonical r ~value "argument"
 
 type continuation =
   | Done

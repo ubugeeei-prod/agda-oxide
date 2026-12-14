@@ -1488,6 +1488,59 @@ both {A} {B} n f g =
     ∷ [])
 |}
         "unquoteDecl swap = both swap");
+  it "should compile a reflected equality split for an omitted tactic argument"
+    (fun () ->
+      let source body result =
+        header
+        ^ {|
+supply : Term → TC ⊤
+supply h = unify h (pat-lam (clause []
+  (vArg (con (quote refl) []) ∷ []) |}
+        ^ body
+        ^ {| ∷ []) [])
+macro
+  proof = supply
+Sym = ∀ {n m : ℕ} → n ≡ m → |}
+        ^ result
+        ^ {|
+direct : Sym
+direct = proof
+f : {@(tactic supply) _ : Sym} → Bool → Bool
+f b = b
+good : f true ≡ true
+good = refl
+|}
+      in
+      let refl = "(con (quote refl) [])" in
+      accepts (source refl "m ≡ n");
+      rejects (source refl "suc m ≡ n") "!=<";
+      rejects (source "unknown" "m ≡ n") "unsolved metavariable");
+  it "should check coverage and both branches of a reflected function"
+    (fun () ->
+      let source value clauses answer =
+        header
+        ^ {|
+one : Clause
+one = clause [] (vArg (con (quote true) []) ∷ []) |}
+        ^ value
+        ^ {|
+two : Clause
+two = clause [] (vArg (con (quote false) []) ∷ []) (con (quote true) [])
+neg : Bool → Bool
+neg = unquote λ h → unify h (pat-lam (|}
+        ^ clauses
+        ^ {| ∷ []) [])
+yes : neg false ≡ true
+yes = refl
+no : neg true ≡ |}
+        ^ answer ^ "\nno = refl\n"
+      in
+      let false_term = "(con (quote false) [])" in
+      accepts (source false_term "one ∷ two" "false");
+      rejects (source false_term "one" "false") "incomplete pattern matching";
+      rejects (source false_term "one ∷ two" "true") "!=<";
+      rejects (source "(con (quote zero) [])" "one ∷ two" "false") "!=<";
+      rejects (source "(var 0 [])" "one ∷ two" "false") "out of scope");
   it "should check every field of a reflected copattern lambda" (fun () ->
       let record tail =
         header
