@@ -8,7 +8,20 @@ let rec files path =
   else if Sys.is_directory path then
     sorted_entries path
     |> List.concat_map (fun name ->
-           if List.mem name [ ".git"; "_build"; "__pycache__" ] then []
+           (* Installed packages and the site's build and test output are
+              not authored. *)
+           if
+             List.mem name
+               [
+                 ".git";
+                 "_build";
+                 "__pycache__";
+                 "node_modules";
+                 "dist";
+                 "playwright-report";
+                 "test-results";
+               ]
+           then []
            else files (Filename.concat path name))
   else [ path ]
 

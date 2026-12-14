@@ -38,7 +38,7 @@ Naturals are `bigint`, `Bool` is `boolean`, `String` and `Char` are
 objects with their field names. [Decision 1341](../../.x/decisions/1341_compile_agda_to_javascript_and_wasm.md)
 records the representation, the evaluation order and the trust boundary;
 [decision 1342](../../.x/decisions/1342_javascript_foreign_interface.md) the
-foreign interface. The [browser demo](../../apps/website/agda_demo/README.md)
+foreign interface. The [browser demo](../../apps/agda_demo/README.md)
 renders a `--safe` Agda counter.
 
 [Erasure model](../erase/erase.agda) · [Object model](js_emit.agda) ·

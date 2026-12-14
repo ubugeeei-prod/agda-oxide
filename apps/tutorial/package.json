@@ -1,0 +1,14 @@
+{
+  "name": "@ag2o/tutorial",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "vp build",
+    "check": "vp check",
+    "dev": "vp dev"
+  },
+  "dependencies": {
+    "@ag2o/brand": "workspace:*",
+    "@ag2o/playground": "workspace:*"
+  }
+}

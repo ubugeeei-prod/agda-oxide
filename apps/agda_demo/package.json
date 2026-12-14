@@ -1,0 +1,10 @@
+{
+  "name": "@ag2o/agda_demo",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "vp build",
+    "check": "vp check",
+    "dev": "vp dev"
+  }
+}

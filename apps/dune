@@ -1,0 +1,4 @@
+; pnpm links the workspace packages into node_modules; Dune must not read
+; their dune files a second time through those links.
+
+(dirs :standard \ node_modules)

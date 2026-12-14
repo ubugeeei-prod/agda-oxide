@@ -1,0 +1,17 @@
+{
+  "name": "@ag2o/brand",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./code_blocks": "./src/code_blocks.ts",
+    "./code_copy": "./src/code_copy.ts",
+    "./code_html": "./src/code_html.ts",
+    "./code_palette": "./src/code_palette.ts",
+    "./shell_code": "./src/shell_code.ts",
+    "./site": "./src/site.ts"
+  },
+  "scripts": {
+    "check": "vp check",
+    "unit": "vp test run"
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "name": "@ag2o/playground",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./agda_language": "./src/agda_language.ts",
+    "./checker": "./src/checker.ts",
+    "./editor": "./src/editor.ts",
+    "./examples": "./src/examples.ts"
+  },
+  "scripts": {
+    "build": "vp build",
+    "check": "vp check",
+    "dev": "vp dev",
+    "unit": "vp test run"
+  },
+  "dependencies": {
+    "@ag2o/brand": "workspace:*",
+    "monaco-editor": "0.58.0"
+  }
+}

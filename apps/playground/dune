@@ -1,0 +1,14 @@
+; pnpm links the workspace packages into node_modules.
+
+(dirs :standard \ node_modules)
+
+(executable
+ (name agx_worker)
+ (libraries agx-lsp)
+ (modes wasm)
+ (enabled_if
+  (= %{profile} wasm))
+ (wasm_of_ocaml
+  (flags
+   (:standard --enable=portable-int --effects=cps))
+  (wasm_files array_local.wat)))

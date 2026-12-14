@@ -1,0 +1,17 @@
+{
+  "name": "ag2o-apps",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "pnpm -r build",
+    "check": "pnpm -r check",
+    "test": "playwright test",
+    "unit": "pnpm -r --if-present unit"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.65.2",
+    "@types/node": "24.19.4",
+    "vite-plus": "1.10.0"
+  },
+  "packageManager": "pnpm@12.25.1"
+}

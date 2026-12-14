@@ -862,7 +862,7 @@ let dump_rules () =
    playground example and every owned fixture at the top of the owned
    directory, in path order. *)
 let javascript_cases () =
-  let examples = "apps/website/playground/examples" in
+  let examples = "apps/playground/examples" in
   let owned = ".x/fixtures/owned" in
   (files examples |> List.filter (suffix ".agda"))
   @ (files owned

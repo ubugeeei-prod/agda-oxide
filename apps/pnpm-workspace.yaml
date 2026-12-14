@@ -1,0 +1,9 @@
+packages:
+  - brand
+  - site
+  - docs
+  - tutorial
+  - playground
+  - editor
+  - agda_demo
+allowBuilds: {}

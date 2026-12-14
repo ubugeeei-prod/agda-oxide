@@ -1,0 +1,21 @@
+{
+  "name": "@ag2o/site",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "vp build",
+    "check": "vp check",
+    "dev": "vp dev",
+    "preview": "vp preview"
+  },
+  "dependencies": {
+    "@ag2o/brand": "workspace:*"
+  },
+  "devDependencies": {
+    "@ag2o/agda_demo": "workspace:*",
+    "@ag2o/docs": "workspace:*",
+    "@ag2o/editor": "workspace:*",
+    "@ag2o/playground": "workspace:*",
+    "@ag2o/tutorial": "workspace:*"
+  }
+}

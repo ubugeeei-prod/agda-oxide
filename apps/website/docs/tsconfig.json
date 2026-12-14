@@ -1,4 +1,0 @@
-{
-  "extends": "../playground/src/tsconfig.json",
-  "include": ["docs.ts", "layout.ts", "shell_code.ts", "*_test.ts"]
-}

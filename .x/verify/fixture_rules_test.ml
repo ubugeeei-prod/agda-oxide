@@ -87,7 +87,7 @@ let () =
       let text =
         Fixture_rules.javascript
           [
-            "apps/website/playground/examples/03_algorithms/sorting.agda";
+            "apps/playground/examples/03_algorithms/sorting.agda";
             ".x/fixtures/owned/nat.agda";
           ]
       in
@@ -99,7 +99,7 @@ let () =
         "an example's snapshot is grouped by its chapter";
       require
         (Test.contains text
-           "%{dep:../../../apps/website/playground/examples/03_algorithms/sorting.agda}\n\
+           "%{dep:../../../apps/playground/examples/03_algorithms/sorting.agda}\n\
            \   playground_03_algorithms/sorting)")
         "the run names its source and its case";
       require
