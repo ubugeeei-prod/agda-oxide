@@ -1,5 +1,7 @@
 # Allocation and timing measurements
 
+[Distinct written variables](history/2026_12_14_distinct_variables/README.md) fixes nine false acceptances. The control used 0.22% more instructions.
+
 [Endpoint levels](history/2026_12_14_endpoint_levels/README.md) resolve a cyclic sort in equality. Median CPU time was unchanged on the common prefix.
 
 [Distinct metavariables](history/2026_12_14_distinct_heads/README.md) let a composition law generalize. The reverse law allocated 2.53% fewer bytes.

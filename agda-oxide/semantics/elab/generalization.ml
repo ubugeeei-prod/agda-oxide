@@ -721,6 +721,31 @@ let generalize_variables e (ctx : Session.ctx) (g : Session.generalization) term
           held
       in
       List.iter (fun (meta, _, _) -> Core.freeze_meta e.core meta) held;
+      (* A written variable may be assigned to an implicit dependency.
+         Two different written variables cannot use the same generalized
+         argument. Check only assignments after settling the signature. *)
+      List.iter
+        (fun (index, value, _) ->
+          Core.tick e.core;
+          match value with
+          | Core.VFlex (m, _) when Core.meta_solved e.core m -> (
+              match Core.force e.core value with
+              | Core.VFlex (h, args) when Core.full_context ctx.level args ->
+                  List.iter
+                    (fun (other, alias, _) ->
+                      Core.tick e.core;
+                      if index <> other then
+                        match Core.force e.core alias with
+                        | Core.VFlex (n, args)
+                          when h = n && Core.full_context ctx.level args ->
+                            Session.fail e g.token
+                              "distinct generalized variables cannot be \
+                               identified"
+                        | _ -> ())
+                    g.instances
+              | _ -> ())
+          | _ -> ())
+        g.instances;
       let variables = order_variables e ctx g.token (variables @ held) in
       let metas = List.map (fun (meta, _, _) -> meta) variables in
       (* A relevant instance argument that waited for the variables is

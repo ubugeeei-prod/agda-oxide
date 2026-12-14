@@ -88,12 +88,14 @@ test : |}
   it "should restrict a local level shared by a binder and an outer endpoint"
     (fun () ->
       let options = "{-# OPTIONS --safe --without-K #-}\n" in
-      let law lhs endpoint clause =
+      let law ?(sort = "Set a") lhs endpoint clause =
         {|
 open import Agda.Primitive using (Level)
 variable
   a b : Level
-  A : Set a
+  A : |}
+        ^ sort
+        ^ {|
   x y : A
   xy : x ≡ y
 id : A → A
@@ -112,10 +114,47 @@ opaque
       rejects ~options (law "sym xy" "x" "") "!=<";
       rejects ~options (law "xy" "x" pattern) "without K";
       accepts (law "xy" "x" pattern);
+      accepts ~options (law ~sort:"Set" "sym xy" "x" pattern);
+      rejects ~options
+        (law ~sort:"Set" "sym xy" "y" pattern)
+        "distinct generalized variables cannot be identified";
       Test.require
         (Result.is_error
            (Source_cases.check ~options (law "sym xy" "y" pattern)))
         "distinct written endpoints were identified");
+  it
+    "should keep different written variables distinct when solving dependencies"
+    (fun () ->
+      let options = "{-# OPTIONS --without-K #-}\n" in
+      let law declarations left right =
+        declarations
+        ^ {|
+id : ∀ {ℓ} {B : Set ℓ} → B → B
+id v = v
+lemma : id {B = |} ^ left
+        ^ "} ≡ id {B = " ^ right ^ "}\nlemma = refl\n"
+      in
+      let variables = "variable\n  A : Set\n  x y : A\n" in
+      let collision = "distinct generalized variables cannot be identified" in
+      rejects ~options (law variables "x ≡ x" "y ≡ y") collision;
+      rejects ~options (law variables "y ≡ y" "x ≡ x") collision;
+      accepts ~options (law variables "x ≡ x" "x ≡ x");
+      accepts ~options
+        (law
+           {|
+module M where
+  variable
+    A : Set
+    x : A
+open M using (A; x)
+open M using () renaming (x to y)
+|}
+           "x ≡ x" "y ≡ y");
+      accepts ~options
+        (law "postulate F : .ℕ → Set\nvariable x y : ℕ\n" "F x" "F y");
+      accepts ~options:"{-# OPTIONS --without-K --prop #-}\n"
+        (law "postulate P : Prop\npostulate F : P → Set\nvariable x y : P\n"
+           "F x" "F y"));
   it "should generalize a pruned codomain together with its universe level"
     (fun () ->
       let options = "{-# OPTIONS --without-K #-}\n" in
