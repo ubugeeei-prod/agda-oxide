@@ -167,8 +167,14 @@ ag2o build --nat -o cases cases.agda
             <a
               href="https://github.com/ubugeeei-prod/agda-oxide/blob/main/agda-oxide/jit/README.md#fixed-parameters"
               >a fixed base while the exponent decreases</a
-            >. Each input allows up to 4,096 recursive steps. If any input exceeds the limit, the
-            program exits with status 3 before printing any results.
+            >. It can also
+            <a
+              href="https://github.com/ubugeeei-prod/agda-oxide/blob/main/agda-oxide/jit/README.md#advancing-parameters"
+              >sum a progression such as 2, 5, 8, …</a
+            >
+            by increasing one argument by three while counting down another. Each input allows up to
+            4,096 recursive steps. If any input exceeds the limit, the program exits with status 3
+            before printing any results.
           </p>
           <p>
             Individual components have colocated Agda specifications and proofs.
@@ -200,6 +206,10 @@ ag2o build --nat -o cases cases.agda
               <!-- package-results -->
             </tbody>
           </table>
+          <p>
+            For the additional projects, we count a file once if it passes with any of three Cubical
+            versions. The linked report gives results for each version.
+          </p>
           <details>
             <summary>How does Cubical v0.9 compare?</summary>
             <p>

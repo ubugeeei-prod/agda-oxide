@@ -39,3 +39,15 @@ and Ag2O in reference, cached, projection and native modes checked
 
 The [execution checks](../bench/history/2026_12_14_strides/README.md#end-to-end-checks)
 exercise a 35-argument function with strides three and six in both backends.
+
+A second check at c0352421 generated 72 safe modules. Each placed the
+decreasing argument in one of four positions among a, b and c. The base
+returned b × c. At successor k the body added k and max(0, a + b − c)
+to the recursive result. Initial arguments ranged from 0 through 29.
+Independent strides ranged from 1 through 9, 0 through 7 and 0 through
+10, respectively. Zero left a parameter fixed. Positive updates used
+successors or addition with the literal on either side.
+
+Agda 2.8.0 double checked each input. For 0 through 124, 512, 2,048
+and 4,096 the CLI JIT and linked AOT each agreed with direct source
+recursion in OxCaml on all 9,216 answers.
