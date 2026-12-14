@@ -971,6 +971,46 @@ needed = it
 |}
         )
         "instance search depth exhausted");
+  it "should charge fields duplicated by recursive instance trials" (fun () ->
+      let check max_steps child =
+        let source =
+          Printf.sprintf
+            {|{-# OPTIONS --backtracking-instance-search --instance-search-depth=12 #-}
+module Demo where
+
+data Tree : Set where
+  leaf : Tree
+  wrap : Tree → Tree
+  fork : Tree → Tree → Tree
+
+data C (t : Tree) : Set where
+  witness : C t
+
+instance
+  loop : ∀ {t} → {{_ : C (wrap %s)}} → C (wrap t)
+  loop = witness
+
+run : ∀ {t} → {{_ : C t}} → Tree
+run {t} = t
+
+test : Tree
+test = run {wrap _}
+|}
+            child
+        in
+        Result.get_error
+          (Check.run ~max_steps ~path:"Demo.agda" (Source.of_string source))
+      in
+      let depth diagnostic =
+        assert_eq ~expected:Check.Typing diagnostic.Check.kind;
+        Test.require
+          (String.starts_with ~prefix:"instance search depth exhausted"
+             diagnostic.message)
+          diagnostic.message
+      in
+      depth (check 1_000 "t");
+      assert_eq ~expected:Check.Resource (check 1_000 "(fork t t)").kind;
+      depth (check 100_000 "(fork t t)"));
   it "should never use an instance that takes an explicit argument" (fun () ->
       rejects
         (classes

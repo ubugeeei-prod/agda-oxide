@@ -572,6 +572,9 @@ and rename_fields st meta domain codomain (inverse @ local) constructor =
   function
   | [] -> Term.Con constructor
   | field :: rest ->
+      (* A recursive instance trial can duplicate a subtree at each level.
+         Charge each field as it is copied, even if the trial rolls back. *)
+      if st.Term.solution_trail <> None then Term.tick st;
       let field = Eval.force_operand st field in
       let head =
         rename_fields st meta domain codomain inverse constructor rest
