@@ -13,7 +13,9 @@ test("types, deletes and undoes through the Agda core", async ({ page }) => {
     const { view, Doc } = globalThis.agdaEditor;
     view.open(Doc.open("module Main where\n"));
   });
-  await editor.click();
+  // Click the text, as a user does: in WebKit the focused element is a
+  // 1-pixel textarea that a pointer never reaches.
+  await page.locator(".agx-line").first().click();
   await page.keyboard.press("ControlOrMeta+a");
   await page.keyboard.press("ArrowRight");
   await page.keyboard.type("x = 1");

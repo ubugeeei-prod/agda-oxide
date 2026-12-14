@@ -116,21 +116,28 @@ private
   size-of [] i = i
   size-of (c ∷ cs) i = size-of cs (advance (primCharToNat c) i)
 
-  feeds-step : ℕ → ℕ → List Char → List ℕ
-  feeds-of : List Char → ℕ → List ℕ
+  -- The break offsets, newest first: a left fold over the characters that
+  -- calls only itself, so the backend compiles it to a loop over the
+  -- string without building a list of characters. The decision is made by
+  -- `push`, not by a `with`, which would compile to a separate function.
+  push : Bool → ℕ → List ℕ → List ℕ
+  push true i acc = i ∷ acc
+  push false i acc = acc
 
-  feeds-of [] i = []
-  feeds-of (c ∷ cs) i = feeds-step (primCharToNat c) i cs
+  feeds-onto : List Char → ℕ → List ℕ → List ℕ
+  feeds-onto [] i acc = acc
+  feeds-onto (c ∷ cs) i acc =
+    feeds-onto cs (advance (primCharToNat c) i) (push (primCharToNat c ==ℕ 10) i acc)
 
-  feeds-step n i cs with n ==ℕ 10
-  ... | true = i ∷ feeds-of cs (suc i)
-  ... | false = feeds-of cs (advance n i)
+  -- `xs` reversed onto `acc`, in a loop.
+  reverse-onto : List ℕ → List ℕ → List ℕ
+  reverse-onto [] acc = acc
+  reverse-onto (x ∷ xs) acc = reverse-onto xs (x ∷ acc)
 
--- The length in code units and the offsets of the line breaks. The host
--- passes strings of a bounded size, since `feeds-of` recurses once per
--- character.
+-- The length in code units and the offsets of the line breaks. Both scans
+-- are loops over the string.
 measure : String → ℕ × List ℕ
-measure s = size-of (primStringToList s) 0 , feeds-of (primStringToList s) 0
+measure s = size-of (primStringToList s) 0 , reverse-onto (feeds-onto (primStringToList s) 0 []) []
 
 ----------------------------------------------------------------------
 -- Searching the offsets of the breaks
@@ -221,20 +228,35 @@ private
     rewrite far (div-helper 0 1023 (n ∸ 65536) 1023) 55296 10 refl
           | far (mod-helper 0 1023 (n ∸ 65536) 1023) 56320 10 refl = refl
 
-  step : ∀ n i cs → (∀ j → feeds-of cs j ≡ positions-from j (units-of cs)) →
-    feeds-step n i cs ≡ positions-from i (encode n ++ units-of cs)
-  step n i cs ih with n ==ℕ 10 in eq
-  ... | true rewrite ==-true n 10 eq = cong (i ∷_) (ih (suc i))
-  ... | false = trans (ih (advance n i)) (shift n i cs eq)
+  step : ∀ n i cs acc → (∀ j acc → feeds-onto cs j acc ≡ reverse-onto (positions-from j (units-of cs)) acc) →
+    feeds-onto cs (advance n i) (push (n ==ℕ 10) i acc) ≡
+    reverse-onto (positions-from i (encode n ++ units-of cs)) acc
+  step n i cs acc ih with n ==ℕ 10 in eq
+  ... | true rewrite ==-true n 10 eq = ih (suc i) (i ∷ acc)
+  ... | false = ih (advance n i) acc ∙ cong (λ ps → reverse-onto ps acc) (shift n i cs eq)
 
-  feeds-units : ∀ cs i → feeds-of cs i ≡ positions-from i (units-of cs)
-  feeds-units [] i = refl
-  feeds-units (c ∷ cs) i = step (primCharToNat c) i cs (feeds-units cs)
+  feeds-units : ∀ cs i acc → feeds-onto cs i acc ≡ reverse-onto (positions-from i (units-of cs)) acc
+  feeds-units [] i acc = refl
+  feeds-units (c ∷ cs) i acc = step (primCharToNat c) i cs acc (feeds-units cs)
+
+  ++-[]′ : ∀ (xs : List ℕ) → xs ++ [] ≡ xs
+  ++-[]′ [] = refl
+  ++-[]′ (x ∷ xs) = cong (x ∷_) (++-[]′ xs)
+
+  reverse-twice : ∀ xs acc zs → reverse-onto (reverse-onto xs acc) zs ≡ reverse-onto acc (xs ++ zs)
+  reverse-twice [] acc zs = refl
+  reverse-twice (x ∷ xs) acc zs = reverse-twice xs (x ∷ acc) zs
+
+  feeds-positions : ∀ cs → reverse-onto (feeds-onto cs 0 []) [] ≡ positions-from 0 (units-of cs)
+  feeds-positions cs =
+    cong (λ r → reverse-onto r []) (feeds-units cs 0 [])
+    ∙ reverse-twice (positions-from 0 (units-of cs)) [] []
+    ∙ ++-[]′ (positions-from 0 (units-of cs))
 
 -- `measure` computes the length and the break offsets of `units s`.
 measure-correct : ∀ s → measure s ≡ (length (units s) , positions (units s))
 measure-correct s =
-  cong₂ _,_ (size-of-units (primStringToList s) 0) (feeds-units (primStringToList s) 0)
+  cong₂ _,_ (size-of-units (primStringToList s) 0) (feeds-positions (primStringToList s))
 
 ----------------------------------------------------------------------
 -- Searching agrees with the model

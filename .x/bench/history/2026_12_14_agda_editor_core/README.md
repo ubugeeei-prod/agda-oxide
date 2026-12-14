@@ -111,6 +111,24 @@ with `bigint` offsets, and 34 ms with number offsets in a `Uint32Array`.
 Decision 1362 specifies the string-fold fusion that would give the first,
 and small naturals the second.
 
+### With string-fold fusion
+
+With string-fold fusion (`ab87c73ea`) and the break scan written as a left
+fold, both scans of `measure` compile to loops over the string
+(`size_of$chars0_1` and `feeds_onto$chars0_1`), and no list of characters
+is built. On a quieter host (load average 4), loading with `core_bench.mjs`
+compared as follows. The build before fusion was the one measured above.
+
+| Input | Before fusion | Fused |
+| --- | ---: | ---: |
+| 10 MB, long lines | 336 ms | 161–215 ms |
+| 2 MB, 1M lines | 106 ms | 79–80 ms |
+| `unify.agda` | 4.2 ms | 2.6 ms |
+
+The hand-fused loop above took 147 ms with `bigint` offsets. The remaining
+cost is the `String.fromCodePoint` and `bigint` conversion of each code
+point, which small naturals address.
+
 ## Backend observations
 
 - **Dead allocation from `with`.** A `with` on a constructor pattern
