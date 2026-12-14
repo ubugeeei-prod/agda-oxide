@@ -6,6 +6,7 @@
   rules
   admission
   demand
+  glue
   score
   schedule
   rigid_maximum
@@ -68,6 +69,11 @@
  (libraries agx-jit.eval agx-test))
 
 (test
+ (name glue_test)
+ (modules glue_test)
+ (libraries agx-jit.eval agx-semantics.eval agx-semantics.term agx-test))
+
+(test
  (name score_test)
  (modules score_test)
  (libraries agx-jit.eval agx-test))
@@ -99,6 +105,7 @@
   rules.agda
   admission.agda
   demand.agda
+  glue.agda
   score.agda
   schedule.agda
   rigid_maximum.agda
