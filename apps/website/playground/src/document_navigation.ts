@@ -5,6 +5,32 @@ type Navigate = (request: NavigationRequest) => Promise<NavigationReply>;
 
 type Location = { uri: monaco.Uri; range: monaco.Range };
 
+/** The token types and modifiers of the language server's semantic tokens,
+ * in the order of the legend it advertises. */
+export const semanticLegend: monaco.languages.SemanticTokensLegend = {
+  tokenTypes: [
+    "keyword",
+    "operator",
+    "comment",
+    "pragma",
+    "hole",
+    "string",
+    "number",
+    "namespace",
+    "type",
+    "struct",
+    "enumMember",
+    "function",
+    "property",
+    "variable",
+    "postulate",
+    "primitive",
+    "sort",
+    "macro",
+  ],
+  tokenModifiers: ["declaration", "defaultLibrary"],
+};
+
 /** The read-only documents of the embedded builtin modules. */
 export const builtinScheme = "agx-builtin";
 
@@ -18,6 +44,7 @@ export function connectDocumentNavigation(model: monaco.editor.ITextModel, navig
   let version = -1;
 
   function update(symbols: readonly DocumentSymbol[]) {
+    semanticChanged.fire();
     names.clear();
     operators.clear();
     version = model.getVersionId();
@@ -138,6 +165,26 @@ export function connectDocumentNavigation(model: monaco.editor.ITextModel, navig
       }
       return hoverAt(position);
     },
+  });
+
+  // Semantic tokens of the revision the checker last indexed. The editor asks
+  // again whenever a check of a new revision arrives; until then, or when the
+  // checker has no index, the lexical grammar colors the text.
+  const semanticChanged = new monaco.Emitter<void>();
+  monaco.languages.registerDocumentSemanticTokensProvider("agda", {
+    onDidChange: semanticChanged.event,
+    getLegend: () => semanticLegend,
+    async provideDocumentSemanticTokens(document) {
+      if (document !== model) return null;
+      const reply = await navigate({
+        method: "textDocument/semanticTokens/full",
+        version: model.getVersionId(),
+      });
+      const data = (reply.result as { data?: unknown } | null)?.data;
+      if (!reply.available || !Array.isArray(data)) return null;
+      return { data: Uint32Array.from(data as number[]) };
+    },
+    releaseDocumentSemanticTokens() {},
   });
 
   monaco.languages.registerCompletionItemProvider("agda", {

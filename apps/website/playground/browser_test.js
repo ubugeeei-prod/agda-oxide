@@ -237,6 +237,46 @@ test.describe("phone editing", () => {
   });
 });
 
+// Names take the color of what the checker resolved them to; keywords and
+// comments keep their lexical colors.
+const resolvedColors = {
+  open: "rgb(154, 71, 0)",
+  Agda: "rgb(90, 62, 158)",
+  zero: "rgb(26, 107, 49)",
+  _: "rgb(24, 89, 173)",
+  Vec: "rgb(27, 63, 134)",
+  "-- Vectors": "rgb(95, 90, 81)",
+};
+
+async function expectResolvedColors(page) {
+  const colorOf = (text) =>
+    page.evaluate((text) => {
+      for (const span of document.querySelectorAll("#editor .view-line span span")) {
+        // Monaco renders spaces as no-break spaces.
+        // A wrapped comment can be split, so it is found by its start.
+        const shown = span.textContent.replaceAll("\u00a0", " ");
+        if (shown === text || (text.startsWith("--") && shown.startsWith(text))) {
+          return getComputedStyle(span).color;
+        }
+      }
+      return null;
+    }, text);
+  for (const [text, color] of Object.entries(resolvedColors)) {
+    if (text === "_") continue;
+    await expect.poll(() => colorOf(text), { message: text, timeout: 20_000 }).toBe(color);
+  }
+  await expect.poll(() => colorOf("_+_"), { timeout: 20_000 }).toBe(resolvedColors._);
+}
+
+for (const width of [1280, 320]) {
+  test(`colors resolved names on a ${width} pixel page`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto("playground/");
+    await expect(page.getByRole("status")).toHaveText("1 error");
+    await expectResolvedColors(page);
+  });
+}
+
 test("shows the example's mistake on first load and checks its correction", async ({ page }) => {
   const wasm = page.waitForResponse(
     (response) =>

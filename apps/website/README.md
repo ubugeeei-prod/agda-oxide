@@ -143,15 +143,21 @@ The TypeScript entrypoint `playground/src/main.ts` composes the page.
 - `playground/src/editor.ts` owns the Monaco configuration, markers, and the input
   method binding. `playground/src/agda_language.ts` holds the lexical grammar.
 - `playground/src/document_navigation.ts` connects Monaco hover and definition to the
-  checker's navigation index, with the outline as the textual fallback, and
-  completion to the current document outline.
+  checker's navigation index, with the outline as the textual fallback,
+  semantic highlighting to the server's semantic tokens, and completion to the
+  current document outline.
 - `playground/src/input_method.ts` translates `\abbreviation` to its symbol with a
   subset of Agda's Emacs input method. Space keeps the space and Tab is
   consumed. Undo restores the abbreviation.
   [Unit tests](playground/src/input_method_test.ts)
-- `playground/src/themes.ts` sets the design's code palette in Monaco. Names, keywords,
-  and numbers share one ink; sorts take the type color, and `≡` and `refl` the
-  proof color. The grammar is lexical, so declared type names stay in ink.
+- `playground/src/themes.ts` sets the code palette in Monaco, after Agda's
+  highlighting faces. The lexical grammar colors keywords, symbols, numbers,
+  strings, comments, pragmas, and holes. Once the checker has indexed the
+  current revision, the server's semantic tokens color each resolved name by
+  its kind: modules, datatypes and records, constructors, functions, fields,
+  postulates, primitives, and sorts; variables keep the ink. Names after the
+  first error keep the lexical colors. Every color keeps WCAG AA contrast on
+  the stone. [Contrast tests](playground/src/themes_test.ts)
 - `playground/src/status_readout.ts` and `playground/src/diagnostics_view.ts` render the check
   state. The readout shows the time from a request to its reply as measured by
   the page. Selecting a diagnostic moves the editor to its range.

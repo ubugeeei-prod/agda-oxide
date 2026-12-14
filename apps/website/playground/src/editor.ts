@@ -2,6 +2,7 @@ import * as monaco from "monaco-editor/editor/editor.api.js";
 import "monaco-editor/editor/contrib/gotoSymbol/browser/goToCommands.js";
 import "monaco-editor/editor/contrib/gotoSymbol/browser/link/goToDefinitionAtPosition.js";
 import "monaco-editor/editor/contrib/hover/browser/hoverContribution.js";
+import "monaco-editor/editor/contrib/semanticTokens/browser/documentSemanticTokens.js";
 import "monaco-editor/editor/contrib/suggest/browser/suggestController.js";
 import EditorWorker from "monaco-editor/editor/editor.worker.js?worker";
 import { registerAgda } from "./agda_language";
@@ -67,6 +68,8 @@ export function createAgdaEditor(
     overviewRulerLanes: 0,
     padding: { top: 14, bottom: 42 },
     quickSuggestions: { other: true, comments: false, strings: false },
+    // The checker's semantic tokens color names by what they resolved to.
+    "semanticHighlighting.enabled": true,
     wordBasedSuggestions: "off",
     // The current line shows in its number, not as a band over the stone.
     renderLineHighlight: "none",

@@ -1,7 +1,10 @@
 import type * as Monaco from "monaco-editor/editor/editor.api.js";
 
-// Lexical highlighting only: the checker owns scope and meaning, so names are
-// not classified as types or constructors here.
+// Lexical highlighting, shown until the checker's semantic tokens arrive and
+// whenever the document does not check: keywords, symbols, numbers, strings,
+// comments, pragmas, and holes. The checker owns scope and meaning, so names
+// are not classified as types, constructors, or proofs here. The universe
+// names are only a guess, since a module can bind them to anything.
 
 const keywords = [
   "abstract",
@@ -54,9 +57,6 @@ const keywords = [
 
 const sorts = ["Set", "Prop", "Setω", "SSet"];
 
-// Equality and its proof, which the palette sets apart from other names.
-const proofs = ["≡", "_≡_", "refl"];
-
 const reserved = ["→", "->", "∀", "λ", "\\", "=", ":", "|", "..."];
 
 // Agda splits names only at whitespace and these characters.
@@ -66,7 +66,6 @@ export const agdaLanguage: Monaco.languages.IMonarchLanguage = {
   defaultToken: "",
   keywords,
   sorts,
-  proofs,
   reserved,
   tokenizer: {
     root: [
@@ -85,7 +84,6 @@ export const agdaLanguage: Monaco.languages.IMonarchLanguage = {
           cases: {
             "@keywords": "keyword",
             "@sorts": "keyword.sort",
-            "@proofs": "proof",
             "@reserved": "operator.reserved",
             "==?": "hole",
             "~(?:0x[0-9a-fA-F]+|[0-9]+)": "number",

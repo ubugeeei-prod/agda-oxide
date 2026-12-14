@@ -135,6 +135,9 @@ Small = Nat
       assert_eq ~expected:Navigation.Sort set.kind;
       assert_eq ~expected:(Some "Set₁") set.type_;
       equal_string ~expected:"Agda.Primitive.Set" set.qualified;
+      let header = symbol_at builtins "Main where" in
+      assert_eq ~expected:Navigation.Module header.kind;
+      equal_string ~expected:"Main" header.qualified;
       let imported = symbol_at builtins ~shift:2 "Agda.Builtin.Nat" in
       assert_eq ~expected:Navigation.Module imported.kind;
       equal_string ~expected:"Agda.Builtin.Nat" imported.qualified;

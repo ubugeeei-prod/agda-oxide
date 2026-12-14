@@ -35,6 +35,7 @@ export type NavigationRequest =
       version: number;
       position: Position;
     }
+  | { method: "textDocument/semanticTokens/full"; version: number }
   | { method: "agx/virtualDocument"; params: { uri: string } };
 
 /** A reply from the checker's navigation index. `available` is false when the

@@ -114,7 +114,12 @@ let module_ recorder ~root ~path ~name ~header tokens =
   if root then recorder.root <- Some (tokens, name, path);
   let header =
     match header with
-    | Some (first, last) -> span tokens ~first ~last
+    | Some (first, last) ->
+        let place = span tokens ~first ~last in
+        (* The root's header names the module being checked. *)
+        if root then
+          Ints.replace recorder.uses (fst place) (snd place, Module name);
+        place
     | None -> (0, 0)
   in
   if Hashtbl.length recorder.module_sites < recorder.max_sites then
