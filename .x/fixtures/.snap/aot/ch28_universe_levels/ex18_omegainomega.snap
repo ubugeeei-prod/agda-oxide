@@ -1,3 +1,3 @@
 == features/ch28_universe_levels/ex18_omegainomega.agda
 exit 1
-features/ch28_universe_levels/ex18_omegainomega.agda:1:1: typing: unsupported: option --omega-in-omega
+features/ch28_universe_levels/ex18_omegainomega.agda:1:1: native: expected a top-level main

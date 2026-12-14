@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[`--omega-in-omega`](history/2026_12_14_omega_in_omega/README.md) supports conversion between infinite sort indices. The equal-output standard-library control stayed within 0.11% of the baseline in median retired instructions.
+
 [Universe cumulativity](history/2026_12_14_universe_cumulativity/README.md) advances seven owned cases. Median retired instructions rose by 0.38% in the standard-library control and 0.18% in the Cubical control.
 
 [Captures in where-helper termination](history/2026_12_14_where_capture_termination/README.md) pass the same tests as Agda 2.8.0 for recursion on a captured subterm. The equal-output controls stayed within 0.04% of the baseline in median retired instructions.

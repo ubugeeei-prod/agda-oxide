@@ -916,6 +916,7 @@ type t = {
   mutable bool_true : int;
   mutable bool_false : int;
   mutable level_universe : bool;
+  mutable omega_in_omega : bool;
   mutable call_inference : call_inference;
   mutable faces : faces;
   mutable transp_proof : bool;
@@ -1079,6 +1080,7 @@ let create ?(eval_mode = Reference) ?(max_steps = 100_000_000)
       bool_true = -1;
       bool_false = -1;
       level_universe = false;
+      omega_in_omega = false;
       call_inference = Unique;
       faces = no_faces;
       transp_proof = false;
@@ -1180,6 +1182,7 @@ let fork st ~fuel =
     bool_true = st.bool_true;
     bool_false = st.bool_false;
     level_universe = st.level_universe;
+    omega_in_omega = st.omega_in_omega;
     call_inference = st.call_inference;
     faces = st.faces;
     transp_proof = st.transp_proof;

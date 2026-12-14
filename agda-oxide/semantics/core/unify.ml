@@ -4566,7 +4566,7 @@ and unify_sort st (mode @ local) level left right =
   | Term.VOmega left, Term.VOmega right
   | Term.VStrict_omega left, Term.VStrict_omega right
   | Term.VProposition_omega left, Term.VProposition_omega right ->
-      if left <> right then raise Term.Mismatch
+      if left <> right && not st.Term.omega_in_omega then raise Term.Mismatch
   | Term.VStrict left, Term.VStrict right -> unify st mode level left right
   | Term.VInterval_universe, Term.VInterval_universe
   | Term.VLevel_universe, Term.VLevel_universe
@@ -6746,7 +6746,7 @@ let constrain_level_leq st level left right =
 (* Upstream's [leqSort]. The strict universes are above the fibrant ones
    at the same level, and [IUniv] is below the strict universes only.
    [Prop ℓ ≤ Set ℓ] and [Propω ≤ Setω], but no Set is below [Propω]. *)
-let compare_sorts levels left right =
+let compare_sorts ~omega_in_omega levels left right =
   match (left, right) with
   | (Term.VUniverse left | Term.VProposition left), Term.VUniverse right ->
       levels left right
@@ -6756,10 +6756,10 @@ let compare_sorts levels left right =
       levels left right
   | (Term.VOmega left | Term.VProposition_omega left), Term.VOmega right
   | Term.VProposition_omega left, Term.VProposition_omega right ->
-      left <= right
+      left <= right || omega_in_omega
   | ( (Term.VOmega left | Term.VStrict_omega left | Term.VProposition_omega left),
       Term.VStrict_omega right ) ->
-      left <= right
+      left <= right || omega_in_omega
   | (Term.VUniverse _ | Term.VProposition _), Term.VOmega _
   | Term.VProposition _, Term.VProposition_omega _ ->
       true
@@ -6774,12 +6774,14 @@ let compare_sorts levels left right =
   | Term.VSize_universe, Term.VSize_universe -> true
   | _ -> false
 
-let sort_leq st level left right = compare_sorts (level_leq st level) left right
+let sort_leq st level left right =
+  compare_sorts ~omega_in_omega:st.Term.omega_in_omega (level_leq st level) left
+    right
 
 let constrain_sort_leq st level left right =
   if
     not
-      (compare_sorts
+      (compare_sorts ~omega_in_omega:st.Term.omega_in_omega
          (fun left right ->
            constrain_level_leq st level left right;
            true)

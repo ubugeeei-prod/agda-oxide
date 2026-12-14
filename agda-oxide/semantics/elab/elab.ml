@@ -600,6 +600,7 @@ let rec check_source session ~load ~solve ~observe ~navigation ~root ~library
     | Some _ -> Parse.preamble file
     | None -> Parse.declarations file);
   e.Session.core.level_universe <- Options.level_universe e.options;
+  e.core.omega_in_omega <- Options.omega_in_omega e.options;
   Session.update_call_inference e;
   e.core.max_inversion_depth <- Options.inversion_max_depth e.options;
   (if Options.import_sorts e.options then
@@ -703,6 +704,7 @@ and check_module session ~load ~solve ~observe ~navigation ~root ~library ~path
   let origin = Core.origin core in
   (* The imported module shares the core but reduces sorts in its own mode. *)
   let level_universe = core.Core.level_universe in
+  let omega_in_omega = core.omega_in_omega in
   let call_inference = core.call_inference in
   let rewriting = core.rewriting in
   core.rewriting <- Core.no_rewriting;
@@ -728,6 +730,7 @@ and check_module session ~load ~solve ~observe ~navigation ~root ~library ~path
         session.view <- outer;
         core.postponed <- pending;
         core.level_universe <- level_universe;
+        core.omega_in_omega <- omega_in_omega;
         (* After the check, the root module's rules stay in use. *)
         if not root then (
           core.call_inference <- call_inference;
@@ -963,6 +966,7 @@ let check session ~load ?solve ?observe ?navigation ?(library = No_library)
   in
   Hashtbl.replace session.modules name (Session.Checked interface);
   session.core.level_universe <- Options.level_universe interface.options;
+  session.core.omega_in_omega <- Options.omega_in_omega interface.options;
   session.core.max_inversion_depth <-
     Options.inversion_max_depth interface.options;
   interface.warnings

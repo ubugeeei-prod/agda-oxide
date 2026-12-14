@@ -1,3 +1,8 @@
 == features/ch28_universe_levels/ex18_omegainomega.agda
-exit 1
-features/ch28_universe_levels/ex18_omegainomega.agda:1:1: typing: unsupported: option --omega-in-omega
+exit 0
+agx-ir hir v2
+module ch28_universe_levels.ex18_omegainomega [bytes=275, own=1, checked=1]
+
+fn @ch28_universe_levels.ex18_omegainomega.ω : Setω[0] {
+  return Setω[0]
+}

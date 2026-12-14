@@ -51,8 +51,9 @@ val verbose : t -> string -> int -> bool
     bytes each are supported. *)
 
 val two_level : t -> bool
-
 val cumulativity : t -> bool
+
+val omega_in_omega : t -> bool
 (** Whether the strict universes [SSet] and [SSetω] are enabled. *)
 
 val cubical : t -> [ `None | `Full | `Erased ]

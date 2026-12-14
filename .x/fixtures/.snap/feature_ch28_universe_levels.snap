@@ -15,8 +15,8 @@ ex14_level_name_is_bound	accept	accepted
 ex15_member_level_too_big	reject	rejected	ch28_universe_levels/ex15_member_level_too_big.agda:9:1: typing: a field does not fit in the universe of its record
 ex16_member_level_fixed	accept	accepted
 ex17_typeintype	accept	unsupported	ch28_universe_levels/ex17_typeintype.agda:1:1: typing: unsupported: option --type-in-type
-ex18_omegainomega	accept	unsupported	ch28_universe_levels/ex18_omegainomega.agda:1:1: typing: unsupported: option --omega-in-omega
-ex19_omegainomega_keeps_checks	reject	unsupported	ch28_universe_levels/ex19_omegainomega_keeps_checks.agda:1:1: typing: unsupported: option --omega-in-omega
+ex18_omegainomega	accept	accepted
+ex19_omegainomega_keeps_checks	reject	rejected	ch28_universe_levels/ex19_omegainomega_keeps_checks.agda:9:5: typing: Set₁ !=< Set
 ex20_level_universe	accept	accepted
 ex21_level_universe_from_nat	reject	rejected	ch28_universe_levels/ex21_level_universe_from_nat.agda:13:11: typing: funSort Set LevelUniv is not a valid sort
 ex22_no_universe_check	accept	unsupported	ch28_universe_levels/ex22_no_universe_check.agda:8:1: typing: unsupported: pragma NO_UNIVERSE_CHECK

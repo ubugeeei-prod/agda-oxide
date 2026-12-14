@@ -2482,6 +2482,29 @@ Family = (ℓ : Level) → SSet ℓ
         ~options:"{-# OPTIONS --two-level --no-universe-polymorphism #-}\n"
         "module test where\nopen import Agda.Primitive\nX = SSet lzero\n"
         "Universe polymorphism is disabled");
+  it "should compare omega indices under the importing module's options"
+    (fun () ->
+      let omega = "{-# OPTIONS --omega-in-omega #-}\n" in
+      let import = "open import Agda.Primitive\n" in
+      let big = "Big : Setω\nBig = Setω₁\n" in
+      let small = "Small : Set\nSmall = Set\n" in
+      let enabled = ("Enabled", omega ^ "module Enabled where\n" ^ import ^ big)
+      and ordinary = ("Ordinary", "module Ordinary where\n" ^ import) in
+      accepts ~bare:true ~options:omega ~modules:[ ordinary ]
+        (import ^ "import Ordinary\n" ^ big);
+      rejects ~bare:true ~modules:[ enabled ]
+        (import ^ "import Enabled\n" ^ big)
+        "!=<";
+      rejects ~bare:true ~options:omega (import ^ small) "!=<";
+      rejects ~bare:true ~options:"{-# OPTIONS --omega-in-omega --prop #-}\n"
+        (import ^ "NotAProp : Propω\nNotAProp = Setω\n") "!=<";
+      rejects ~bare:true ~options:"{-# OPTIONS --omega-in-omega --safe #-}\n"
+        (import ^ big) "SafeFlagPragma";
+      accepts ~bare:true
+        ~options:
+          "{-# OPTIONS --omega-in-omega --two-level --prop --cumulativity #-}\n"
+        (import ^ big ^ "Strict : SSetω\nStrict = SSetω₁\n"
+       ^ "Proofs : Setω\nProofs = Propω₁\n" ^ "up : Setω₁ → SSetω\nup A = A\n"));
   it "should refuse sorts and record values that the scope withholds" (fun () ->
       (* Pinned Agda 2.8.0 rejects both modules. *)
       rejects "open import Agda.Primitive\nX : SSet₁\nX = SSet\n"
