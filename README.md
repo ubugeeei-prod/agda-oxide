@@ -32,9 +32,9 @@ Each module must pass `ag2o check` with its imports. ≥ marks a lower bound.
 | [agda2hs v1.4](.x/bench/history/2026_12_13_package_coverage_014ef8eb/cumulative_agda2hs.json) | 103 / 103 | 100% |
 | [agda-categories](.x/bench/history/2026_12_15_pointwise_law/README.md) | ≥460 / 502 | 91.63% |
 | [Owned Agda libraries](.x/bench/history/2026_12_15_branch_fields/README.md#combined-checks-at-b73f4d3c) | 79 / 79 | 100% |
-| [47 additional projects](.x/bench/history/2026_12_15_dirichlet_products/README.md) | ≥3,086 / 9,424 | 32.75% |
+| [47 additional projects](.x/bench/history/2026_12_15_nested_point/README.md) | ≥3,094 / 9,424 | 32.83% |
 
-The additional projects count each file once across [three Cubical versions](.x/bench/history/2026_12_15_dirichlet_products/README.md#additional-projects).
+The additional projects count each file once across [three Cubical versions](.x/bench/history/2026_12_15_nested_point/README.md#additional-projects).
 
 <details>
 <summary>How does Cubical v0.9 compare?</summary>
