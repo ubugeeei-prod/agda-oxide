@@ -500,7 +500,10 @@ let rec rename_with st meta domain codomain (inverse @ local) value =
         (* One sparse inverse has a fixed target. Its only extensions add
            matching fresh binders, so the source level determines every
            new slot. Publish only after scope and occurrence checks. *)
-        Eval.Recent.read table codomain value ~hit:(fun () -> Term.tick st) read
+        Eval.Recent.read table codomain value
+          ~captures:Eval.Recent.Reopened_variables
+          ~hit:(fun () -> Term.tick st)
+          read
     | _ -> read ()
   in
   st.depth <- st.depth - 1;

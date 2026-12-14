@@ -337,6 +337,33 @@ module SparseRead (source width : ℕ) (initial : List Argument) where
   reuse read m n v body same done with +-cancelˡ source m n same
   ... | refl = done
 
+  -- One binder and one application body fix the opening operation.
+  -- Compare rebuilt bare variables only up to the shared tail. Physical
+  -- identity of that tail supplies the equality in the first case.
+  module Reopening (Value : Set) (bare : ℕ → Value) where
+    data Captures : ℕ → List Value → List Value → Set where
+      shared : ∀ {k xs} → Captures k xs xs
+      rebuilt : ∀ {k xs ys} (i j : ℕ) → (i == j) ≡ true →
+                Captures k xs ys →
+                Captures (suc k) (bare i ∷ xs) (bare j ∷ ys)
+
+    same-env : ∀ {k xs ys} → Captures k xs ys → xs ≡ ys
+    same-env shared = refl
+    same-env (rebuilt i j eq rest) rewrite ==-sound i j eq | same-env rest = refl
+
+    -- The argument is the same fresh level for both reads. A hit
+    -- requires a completed result at that level in the same inverse.
+    reopen : ∀ {Body : Set} {xs ys : List Value}
+             (instantiate : List Value → Value → Value)
+             (read : List Argument → ℕ → Value → Maybe Body)
+             (m n : ℕ) (body : Body) →
+             Captures 8 xs ys → source + m ≡ source + n →
+             read (under m) (width + m) (instantiate xs (bare (source + m))) ≡ just body →
+             read (under n) (width + n) (instantiate ys (bare (source + n))) ≡ just body
+    reopen instantiate read m n body matching level done
+      with +-cancelˡ source m n level | same-env matching
+    ... | refl | refl = done
+
 -- A functional view of the array after each write. For any in-bounds key,
 -- the write changes precisely the addressed cell.
 Table : Set

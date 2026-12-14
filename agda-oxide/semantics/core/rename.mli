@@ -25,8 +25,10 @@ val rename :
   Term.value ->
   Term.term
 (** In Cubical, a large sparse read can share completed subterms under the same
-    binders. The table belongs to this inverse and target alone. No table or
-    borrowed mapping is retained by the solution. *)
+    binders. Reopening an identical lambda with an application body may rebuild
+    up to eight bare variables at the same levels above a shared environment. A
+    hit costs one step. The table belongs to this inverse and target alone. No
+    table or borrowed mapping is retained by the solution. *)
 
 val rename_pair :
   Term.t ->

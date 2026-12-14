@@ -549,6 +549,102 @@ let () =
       st.fuel <- 100_000;
       assert_eq ~expected:body (read n 1);
       assert_eq ~expected:0 st.depth);
+  (* The root and 4,095 constructor nodes bring one sparse read to
+     the threshold before it visits the two closures, in source order. *)
+  let warmed_pair left right =
+    let rec warm n =
+      if n = 0 then variable 1
+      else
+        let child = warm (n - 1) in
+        Term.VCon (Term.erased, cells [ child; child ])
+    in
+    Term.VCon (Term.erased, cells [ right; left; warm 12 ])
+  in
+  let read_pair st meta left right =
+    st.Term.depth <- 0;
+    let body = Rename.rename st meta 1 2 [ (1, 0) ] (warmed_pair left right) in
+    match body with
+    | Term.App (Term.App (_, x), y) -> (body, x == y)
+    | _ -> fail "missing solution fields"
+  in
+  it "should reopen a shared application under the actual solution argument"
+    (fun () ->
+      let st = Term.create () in
+      st.faces <- { st.faces with Term.path = Term.erased };
+      let meta = Term.fresh_meta st in
+      let binder = Term.explicit "i" in
+      let body = Term.App (Term.Var 1, Term.Var 0) in
+      let line () =
+        Term.VLam (binder, { Term.env = cells [ variable 1 ]; body })
+      in
+      let left = line () and right = line () in
+      let read () = read_pair st meta left right in
+      let expected, reused =
+        Eval.with_operand_capture st ~quotation:Term.erased ~return:None read
+      in
+      assert_eq ~expected:false reused;
+      st.fuel <- 0;
+      raises ~expected:"step budget"
+        ~matches:(function
+          | Term.Resource_exhausted Term.Steps -> true | _ -> false)
+        (fun () -> ignore (read ()));
+      st.fuel <- 1;
+      let actual, reused = read () in
+      assert_eq ~expected:true reused;
+      assert_eq ~expected actual;
+      assert_eq ~expected:0 st.fuel;
+      assert_eq ~expected:0 st.depth;
+      let check level =
+        match Eval.eval st (cells [ variable level ]) actual with
+        | Term.VCon (_, y :: x :: _) ->
+            let arg = variable 7 in
+            List.iter
+              (fun cell ->
+                let fn = Eval.force_operand st cell in
+                assert_eq
+                  ~expected:(Term.VRigid (level, spine [ arg ]))
+                  (Eval.apply st fn arg))
+              [ x; y ]
+        | _ -> fail "missing reopened fields"
+      in
+      check 4;
+      check 6);
+  it "should limit rebuilt environments to eight matching bare levels"
+    (fun () ->
+      let st = Term.create () in
+      st.faces <- { st.faces with Term.path = Term.erased };
+      let meta = Term.fresh_meta st in
+      let binder = Term.explicit "i" in
+      let code = Term.App (Term.Var 1, Term.Var 0) in
+      let line body env = Term.VLam (binder, { Term.env; body }) in
+      let tail = cells [ Term.VFlex (meta, []) ] in
+      let rebuild n tail =
+        List.init n (fun _ -> { Term.operand_raw = variable 1 }) @ tail
+      in
+      let shared body n other =
+        let left = line body (rebuild n tail) in
+        let right = line body (rebuild n other) in
+        snd (read_pair st meta left right)
+      in
+      assert_eq ~expected:true (shared code 8 tail);
+      assert_eq ~expected:false (shared code 9 tail);
+      assert_eq ~expected:false
+        (shared code 1 (cells [ Term.VFlex (meta, []) ]));
+      assert_eq ~expected:false (shared (Term.Var 1) 1 tail);
+      let read value =
+        fst
+          (read_pair st meta
+             (line code (rebuild 1 tail))
+             (line code ({ Term.operand_raw = value } :: tail)))
+      in
+      escapes (fun () -> read (variable 0));
+      mismatch (fun () -> read (Term.VFlex (meta, [])));
+      let projected = Term.VRigid (1, [ Term.EProj (0, 33) ]) in
+      match read projected with
+      | Term.App (_, Term.Lam (_, Term.App (Term.Proj (Term.Var 1, 0, 33), _)))
+        ->
+          ()
+      | _ -> fail "lost a captured projection");
   it "should ensure that what a solution cannot say is refused" (fun () ->
       let st = Term.create () in
       let meta = Term.fresh_meta st in

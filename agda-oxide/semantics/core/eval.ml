@@ -1110,25 +1110,51 @@ module Recent = struct
 
   let bucket level value = Hashtbl.hash value lxor level land (buckets - 1)
 
-  (* Opening a shared term can rebuild the lambda wrapper without
-     changing the binder, code or environment. No capture is forced. *)
-  let same_value x y =
+  type captures = Same_environment | Reopened_variables
+
+  (* Opening the same nested lambdas twice can rebuild a prefix of
+     fresh variables above a shared environment. Compare at most eight
+     bare levels. A different tail or any elimination needs a fresh read. *)
+  let[@zero_alloc strict] rec same_variables remaining left right =
+    left == right
+    || remaining > 0
+       &&
+       match (left, right) with
+       | ( { Term.operand_raw = Term.VRigid (i, []) } :: xs,
+           { Term.operand_raw = Term.VRigid (j, []) } :: ys ) ->
+           i >= 0 && i = j && same_variables (remaining - 1) xs ys
+       | _ -> false
+
+  (* Keep the same binder and code in both modes. Only a sparse
+     solution read can reuse an opening across rebuilt variables.
+     A variable body itself may cost less to open than a charged hit. *)
+  let[@zero_alloc strict] same captures x y =
     x == y
     ||
     match (x, y) with
     | Term.VLam (a, c), Term.VLam (b, d) ->
-        a == b && c.Term.body == d.Term.body && c.env == d.env
+        a == b && c.Term.body == d.Term.body
+        && (c.env == d.env
+           ||
+           match (captures, c.body) with
+           | Reopened_variables, Term.App _ -> same_variables 8 c.env d.env
+           | _ -> false)
     | _ -> false
 
+  let same_value x y = same Same_environment x y
+
+  let[@zero_alloc] rec search captures table level value slot remaining =
+    if remaining = 0 || table.levels.(slot) < 0 then Null
+    else if
+      table.levels.(slot) = level && same captures table.values.(slot) value
+    then This table.terms.(slot)
+    else search captures table level value (slot + 1) (remaining - 1)
+
+  let[@zero_alloc] find_matching captures table bucket level value =
+    search captures table level value (bucket * ways) ways
+
   let find table bucket level value =
-    let rec search slot remaining =
-      if remaining = 0 || table.levels.(slot) < 0 then Null
-      else if
-        table.levels.(slot) = level && same_value table.values.(slot) value
-      then This table.terms.(slot)
-      else search (slot + 1) (remaining - 1)
-    in
-    search (bucket * ways) ways
+    find_matching Same_environment table bucket level value
 
   let remember table bucket level value term =
     let cursor = table.cursors.(bucket) in
@@ -1141,7 +1167,7 @@ module Recent = struct
   (* The caller owns one read-only traversal and its budget. If the
      first long branch starts the table, publish its ancestors too,
      but only as each of them finishes. *)
-  let[@inline] read table level value ~(hit @ local) (visit @ local) =
+  let[@inline] read table level value ~captures ~(hit @ local) (visit @ local) =
     match value with
     | Term.VRigid (_, []) | Term.VLit _ | Term.VDef (_, []) | Term.VCon (_, [])
       ->
@@ -1155,7 +1181,7 @@ module Recent = struct
     | _ -> (
         if Array.length table.levels = 0 then start table;
         let slot = bucket level value in
-        match find table slot level value with
+        match find_matching captures table slot level value with
         | This term ->
             hit ();
             term
@@ -7510,7 +7536,7 @@ and quote_part st recent level value =
     match recent with
     | None -> quote_node st recent level value
     | Some table ->
-        Recent.read table level value
+        Recent.read table level value ~captures:Recent.Same_environment
           ~hit:(fun () -> ())
           (fun () -> quote_node st recent level value)
   in

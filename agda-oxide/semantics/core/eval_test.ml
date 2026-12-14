@@ -3559,6 +3559,33 @@ let () =
         ~matches:(function
           | Term.Resource_exhausted Term.Depth -> true | _ -> false)
         (fun () -> ignore (Eval.quote_line limited 1 input)));
+  it "should guard rebuilt variables even at a forced bucket collision"
+    (fun () ->
+      let table = Eval.Recent.create () in
+      Eval.Recent.start table;
+      let binder = Term.explicit "i" in
+      let code = Term.App (Term.Var 1, Term.Var 0) in
+      let close binder body value =
+        Term.VLam (binder, { Term.env = [ { Term.operand_raw = value } ]; body })
+      in
+      let line i = close binder code (Term.VRigid (i, [])) in
+      let first = line 2 and second = line 2 in
+      let saved = Term.Lam (binder, code) in
+      Eval.Recent.remember table 0 3 first saved;
+      let lookup =
+        Eval.Recent.find_matching Eval.Recent.Reopened_variables table 0
+      in
+      let result = function Null -> None | This term -> Some term in
+      assert_eq ~expected:None (result (Eval.Recent.find table 0 3 second));
+      assert_eq ~expected:(Some saved) (result (lookup 3 second));
+      assert_eq ~expected:None (result (lookup 4 second));
+      let miss x = assert_eq ~expected:None (result (lookup 3 x)) in
+      miss (line 1);
+      miss (close (Term.explicit "j") code (Term.VRigid (2, [])));
+      miss
+        (close binder (Term.App (Term.Var 0, Term.Var 1)) (Term.VRigid (2, [])));
+      miss (close binder code (Term.VRigid (2, [ Term.EProj (0, 4) ])));
+      miss (close binder code (Term.VFlex (2, []))));
   it "should reuse rebuilt lambdas only with the same captures and code"
     (fun () ->
       let binder = Term.explicit "i" and body = Term.Var 1 in
