@@ -45,6 +45,82 @@ raise (tip n) (_ , h) .snd m = %s
            (first
           ^ "raise (fork t) (k , h) .snd m = snd (raise (fork t) (k , h)) m\n"))
         "termination checking failed");
+  let computed_cell =
+    {|
+open import Agda.Builtin.Nat using (Nat; zero; suc)
+open import Agda.Builtin.Equality using (_≡_; refl)
+record Pair : Set where
+  constructor pair
+  field first second : Nat
+open Pair using (first; second)
+|}
+  in
+  it "should split hidden and instance patterns before projecting" (fun () ->
+      let options = "{-# OPTIONS --safe --without-K #-}\n" in
+      let source ?(binder = "{k : Nat}") ?(leaf = "k") ?(zero = "Empty")
+          ?(base = "") pattern proof =
+        computed_cell
+        ^ Printf.sprintf
+            {|
+data Empty : Set where
+Index : Nat → Set
+Index zero = %s
+Index (suc n) = Nat
+Cell : (k : Nat) → Index k → Set
+%sCell (suc k) x = Pair
+tab : %s → (x : Index k) → Cell k x
+first (tab %s x) = %s
+second (tab %s x) = x
+%s|}
+            zero base binder pattern leaf pattern proof
+      in
+      let proof arg =
+        "red : tab " ^ arg ^ " (suc zero) ≡ pair zero (suc zero)\nred = refl\n"
+      in
+      let arg = "{suc k}" and instance = "{{suc k}}" in
+      let check = accepts ~bare:true ~options in
+      let reject source = rejects ~bare:true ~options source in
+      check (source arg (proof "{suc zero}"));
+      check (source "{k = suc k}" (proof "{suc zero}"));
+      check (source ~binder:"{{k : Nat}}" instance (proof "{{suc zero}}"));
+      reject (source "{j = suc k}" "") "unexpected hidden argument pattern";
+      reject (source instance "") "unexpected hidden argument pattern";
+      reject
+        (source ~zero:"Nat" ~base:"Cell zero x = Pair\n" arg "")
+        "no clause covers";
+      reject
+        (source ~leaf:"first (tab {suc k} x)" arg "")
+        "termination checking failed for tab");
+  it "should find a proper split beneath an eta record pattern" (fun () ->
+      let options = "{-# OPTIONS --safe --without-K #-}\n" in
+      let source ?(pat = "refl") second =
+        computed_cell
+        ^ Printf.sprintf
+            {|
+record Witness : Set where
+  constructor pack
+  field value : Nat
+        proof : value ≡ zero
+Cell : Witness → Set
+Cell (pack x refl) = Pair
+tab : (x : Witness) → Cell x
+first (tab (pack x %s)) = x
+%s|}
+            pat second
+      in
+      let field = "second (tab (pack x refl)) = suc x\n" in
+      let proof =
+        "red : tab (pack zero refl) ≡ pair zero (suc zero)\nred = refl\n"
+      in
+      accepts ~bare:true ~options (source (field ^ proof));
+      rejects ~bare:true ~options (source "")
+        "no clause defines the field second";
+      rejects ~bare:true ~options
+        (source ~pat:"p" "second (tab (pack x p)) = suc x\n")
+        "is not a record type";
+      rejects ~bare:true ~options
+        (source "second (tab (pack x refl)) = suc _\n")
+        "unsolved metavariable");
   it "should group mixed copatterns on matching operator patterns" (fun () ->
       let options = "{-# OPTIONS --safe --without-K #-}\n" in
       let source ?(extra = "") second =

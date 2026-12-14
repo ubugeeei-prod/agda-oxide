@@ -51,7 +51,7 @@ Start `control.agda` with these lines.
 ```agda
 {-# OPTIONS --safe --without-K #-}
 module control where
-open import Agda.Builtin.Equality
+open import Agda.Builtin.Equality using (_≡_; refl)
 data B : Set where
   t f : B
 ```
@@ -63,7 +63,10 @@ trN : (x y : B) → x ≡ y → x ≡ y
 trN x y p rewrite p = refl
 ```
 
-Agda double checked the control. Warm up each binary once and run
+Agda 2.8.0 double checked the explicit import above. The before and
+after builds both checked all 323 definitions. The original timing input
+omitted the `using` clause. The two hashes below distinguish these inputs.
+Warm up each binary once and run
 `/usr/bin/time -lp ag2o check --jobs 1 --diagnostics compact` with
 eight copies of `control.agda`. Repeat the order before, after, after,
 before four times. Every process printed 323 definitions eight times
@@ -83,7 +86,8 @@ Median elapsed time and allocation were unchanged. Peak RSS rose
 | Input | SHA-256 |
 | --- | --- |
 | Equality chapter | `12e0d1c9c62550296e7ca6e633f1a9f2ebd3572830deac9f5799164e416305a9` |
-| Control | `a0baa03f56ed63c700d1e19f4fef4a4145d6a7b6489f183e19dedd79e8099bad` |
+| Explicit import | `03b87ac2294353e70ef684a654d2f50caed367f60b59c73d405f875f64c2fd3a` |
+| Timed control | `a0baa03f56ed63c700d1e19f4fef4a4145d6a7b6489f183e19dedd79e8099bad` |
 | Paired baseline | `446cf17586ca1005e489128fa0ff322a4ee6f3a8e84c24f13079d175536cbed0` |
 | Paired change | `fd22a6616811582079d9fe1d6fb1bbf10923636894ac675075814b1d87b64534` |
 | Differential baseline | `7452d882b07b54bb7a313cd6d8a69bb64c52324460bf9e3e3ad22c8204eb2aaa` |

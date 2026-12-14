@@ -1023,13 +1023,24 @@ let rec define_group ?(allow_named = true) ?(defer_metas = false)
      only after a constructor split. Require a written split so checking
      the resulting projection lambda cannot repeat the same problem. *)
   let split_before_projection () =
-    let parenthesized = function
-      | Mixfix.Leaf { Parse.form = Paren _; _ } -> true
+    let rec splits = function
+      | Session.P_con ([ id ], children, _) ->
+          Core.tick e.Session.core;
+          (not
+             (Core.eta_record e.core (Session.constructor_of e id).Core.datatype))
+          || List.exists
+               (fun (child : Session.arg_pattern) -> splits child.pattern)
+               children
+      | _ -> false
+    in
+    let possible_split = function
+      | Mixfix.Leaf { Parse.form = Paren _ | Braces _ | Double_braces _; _ } ->
+          true
       | _ -> false
     in
     match mine with
     | (_, _, Patterns.Lhs_field (Patterns.Lhs_name (_, _, args), _, _, _)) :: _
-      when List.exists parenthesized args -> (
+      when List.exists possible_split args -> (
         let target = ref (Core.global e.Session.core id).Core.type_value in
         for slot = 0 to ctx.Context.level - 1 do
           target :=
@@ -1042,14 +1053,9 @@ let rec define_group ?(allow_named = true) ?(defer_metas = false)
             | { Core.definition = Core.Function _; sealed = false; _ } ->
                 List.exists
                   (fun arg ->
-                    parenthesized arg
-                    &&
-                    match Patterns.pattern_of_tree e ctx arg with
-                    | Session.P_con ([ id ], _, _) ->
-                        not
-                          (Core.eta_record e.core
-                             (Session.constructor_of e id).Core.datatype)
-                    | _ -> false)
+                    possible_split arg
+                    && splits
+                         (Patterns.argument_pattern e ctx arg).Session.pattern)
                   args
             | _ -> false)
         | _ -> false)
