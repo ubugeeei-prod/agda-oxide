@@ -227,7 +227,7 @@ the constructor and its fields. Both check with pinned Agda 2.8.0 and with
 Ag2O in all four evaluation modes; they are specification proofs about
 models, not a refinement proof of the OCaml code.
 
-The [end-to-end test](../../agda-oxide/js/js_backend_test.ml) is the
+The [end-to-end test](../../agda-oxide/js/js_emit_test.ml) is the
 executable conformance check. For every playground example and owned
 fixture it lowers each top-level definition, runs the emitted module under
 Node, and compares every closed first-order value with the checker's

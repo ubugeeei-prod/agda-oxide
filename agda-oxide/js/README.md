@@ -42,5 +42,5 @@ foreign interface. The [browser demo](../../apps/website/agda_demo/README.md)
 renders a `--safe` Agda counter.
 
 [Erasure model](../erase/erase.agda) · [Object model](js_emit.agda) ·
-[Conformance test](js_backend_test.ml) ·
+[Conformance test](js_emit_test.ml) ·
 [Measurements](../../.x/bench/history/2026_12_14_javascript_backend/README.md)

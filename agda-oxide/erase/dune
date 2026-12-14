@@ -12,6 +12,11 @@
  (ocamlopt_flags
   (:standard -O3 -zero-alloc-check all -alert @unsafe_multidomain)))
 
+(test
+ (name erase_test)
+ (modules erase_test)
+ (libraries agx-erase agx-semantics.check agx-text-source agx-test))
+
 (install
  (section lib)
  (files erase.agda))

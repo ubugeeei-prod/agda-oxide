@@ -1,0 +1,206 @@
+let describe, assert_eq, require, fail =
+  Test.(describe, assert_eq, require, fail)
+
+let () =
+  describe "Erase" @@ fun it ->
+  let checked source =
+    match Check.run ~path:"sample.agda" (Source.of_string source) with
+    | Ok checked -> checked
+    | Error (error : Check.diagnostic) -> fail error.message
+  in
+  let lower ?roots ?foreign source =
+    match
+      Erase.lower ?roots ?foreign (checked source) ~module_name:"sample"
+    with
+    | Ok program -> program
+    | Error message -> fail message
+  in
+  let refused ?foreign source =
+    match Erase.lower ?foreign (checked source) ~module_name:"sample" with
+    | Ok _ -> fail "expected a refusal"
+    | Error message -> message
+  in
+  let definition program name =
+    match
+      List.find_opt
+        (fun (d : Erase.definition) ->
+          String.equal d.agda_name ("sample." ^ name))
+        (Erase.definitions program)
+    with
+    | Some d -> d
+    | None -> fail ("no definition " ^ name)
+  in
+  let header =
+    "module sample where\n\
+     open import Agda.Builtin.Nat using (Nat; zero; suc; _+_)\n"
+  in
+  it "should drop type arguments from definitions and calls" (fun () ->
+      let program =
+        lower
+          (header
+         ^ "id : {A : Set} → A → A\nid x = x\nuse : Nat → Nat\nuse n = id n\n")
+      in
+      assert_eq ~expected:1 (List.length (definition program "id").parameters);
+      match (definition program "use").body with
+      | Erase.Return (Erase.Call (_, [ Erase.Local _ ])) -> ()
+      | _ -> fail "expected a call with the natural argument only");
+  it "should not compile a function whose result is a proof" (fun () ->
+      let program =
+        lower ~roots:[ "use" ]
+          (header
+         ^ "open import Agda.Builtin.Equality using (_≡_; refl)\n\
+            lemma : (n : Nat) → n + 0 ≡ n + 0\n\
+            lemma n = refl\n\
+            use : Nat → Nat\n\
+            use n with lemma n\n\
+            ... | refl = n\n")
+      in
+      require
+        (List.for_all
+           (fun (d : Erase.definition) -> d.agda_name <> "sample.lemma")
+           (Erase.definitions program))
+        "the proof is not compiled");
+  it "should keep a natural split with its datatype and bind the predecessor"
+    (fun () ->
+      let program =
+        lower (header ^ "pred : Nat → Nat\npred zero = zero\npred (suc n) = n\n")
+      in
+      match (definition program "pred").body with
+      | Erase.Switch
+          {
+            kind = Erase.Natural_switch;
+            arms =
+              [
+                { tag = 0; binds = []; _ };
+                { tag = 1; binds = [ (_, "pred") ]; _ };
+              ];
+            default = None;
+            _;
+          } ->
+          ()
+      | _ -> fail "expected a two-armed natural switch");
+  it "should mark absent constructors and absurd leaves unreachable" (fun () ->
+      let program =
+        lower
+          (header
+         ^ "data Three : Set where\n\
+           \  one two three : Three\n\
+            data Is-one : Three → Set where\n\
+           \  yes : Nat → Is-one one\n\
+            pick : Is-one one → Nat\n\
+            pick (yes n) = n\n\
+            never : Is-one two → Nat\n\
+            never ()\n")
+      in
+      let rec switches = function
+        | Erase.Switch { kind = Erase.Tagged_switch; arms; default; _ } ->
+            (List.map (fun (arm : Erase.arm) -> arm.tag) arms, default)
+            :: List.concat_map (fun (arm : Erase.arm) -> switches arm.body) arms
+        | Erase.Let (_, _, rest) -> switches rest
+        | _ -> []
+      in
+      (* A family with one constructor tests nothing; an absurd clause has
+         no arm at all. *)
+      assert_eq
+        ~expected:[ ([ 0 ], None) ]
+        (switches (definition program "pick").body);
+      assert_eq
+        ~expected:[ ([], Some Erase.Unreachable) ]
+        (switches (definition program "never").body));
+  it
+    "should lower builtin addition to a primitive and a self tail call to a \
+     loop" (fun () ->
+      let program =
+        lower
+          (header
+         ^ "sum : Nat → Nat → Nat\n\
+            sum zero acc = acc\n\
+            sum (suc n) acc = sum n (acc + suc n)\n")
+      in
+      let d = definition program "sum" in
+      require d.loops "the definition loops";
+      match d.body with
+      | Erase.Switch
+          {
+            arms =
+              [
+                _;
+                {
+                  body = Erase.Again [ _; Erase.Primitive (Erase.Nat_add, _) ];
+                  _;
+                };
+              ];
+            _;
+          } ->
+          ()
+      | _ -> fail "expected Again with an addition");
+  it "should give constructors their datatype and retained fields" (fun () ->
+      let program =
+        lower
+          "module sample where\n\
+           open import Agda.Builtin.Equality using (_≡_; refl)\n\
+           data Box (A : Set) : Set where\n\
+          \  box : (x : A) → x ≡ x → Box A\n\
+           wrap : {A : Set} → A → Box A\n\
+           wrap x = box x refl\n"
+      in
+      match (definition program "wrap").body with
+      | Erase.Return
+          (Erase.Construct
+            (Erase.Tagged { tag = 0; fields = 1; _ }, [ Erase.Local _ ])) ->
+          ()
+      | _ -> fail "expected a constructor with one retained field");
+  it "should refuse a postulate without a binding and accept one with it"
+    (fun () ->
+      let source =
+        header ^ "postulate shout : Nat → Nat\nloud : Nat\nloud = shout 1\n"
+      in
+      assert_eq
+        ~expected:"the postulate sample.shout has no {-# COMPILE JS #-} binding"
+        (refused source);
+      let foreign =
+        {
+          Erase.bindings = [ { agda_name = "sample.shout"; code = "n => n" } ];
+          blocks = [];
+        }
+      in
+      assert_eq ~expected:[ "sample.shout" ]
+        (Erase.trusted (lower ~foreign source)));
+  it "should refuse a binding that would replace a checked definition"
+    (fun () ->
+      let foreign =
+        {
+          Erase.bindings = [ { agda_name = "sample.one"; code = "2n" } ];
+          blocks = [];
+        }
+      in
+      assert_eq ~expected:"COMPILE JS may bind only a postulate, not sample.one"
+        (refused ~foreign (header ^ "one : Nat\none = 1\n")));
+  it "should read JavaScript pragmas and ignore other backends" (fun () ->
+      match
+        Erase.foreign_pragmas ~module_name:"m" ~path:"m.agda"
+          (Source.of_string
+             "module m where\n\
+              {-# FOREIGN JS import { x } from \"y\"; #-}\n\
+              {-# COMPILE GHC f = id #-}\n\
+              {-# COMPILE JS f = a => a #-}\n")
+      with
+      | Ok foreign ->
+          assert_eq
+            ~expected:[ ("m.f", "a => a") ]
+            (List.map
+               (fun (b : Erase.binding) -> (b.agda_name, b.code))
+               foreign.bindings);
+          assert_eq ~expected:[ "import { x } from \"y\";" ] foreign.blocks
+      | Error message -> fail message);
+  it "should export top-level definitions but not with-functions" (fun () ->
+      let source =
+        header
+        ^ "open import Agda.Builtin.Bool using (Bool; true; false)\n\
+           f : Bool → Nat\n\
+           f b with b\n\
+           ... | true = 1\n\
+           ... | false = 0\n"
+      in
+      assert_eq ~expected:[ "f" ]
+        (Erase.top_level_names (checked source) ~module_name:"sample"))
