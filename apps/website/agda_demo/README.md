@@ -13,6 +13,16 @@ ag2o build --target js --export init --export update --export view \
   -o generated/counter.mjs counter.agda
 ```
 
+The second counter is signal-based. [`signal_counter.agda`](signal_counter.agda)
+drives the `ui.examples` counter of [`ag2o-ui`](../../../lib/agda/ui/README.md):
+the page renders the mounted DOM once, and each click asks Agda for the next
+screen and the DOM patch of that batch's sweep, which
+[`signal_host.ts`](signal_host.ts) applies to the live nodes. The module
+checks by evaluation that the patch turns the shown DOM into the next one,
+and reuses the library's theorem that the patched DOM is the view rendered
+afresh. The host attaches the one click handler itself; generated event
+delegation belongs to the UI IR of decision 1342.
+
 The generated files are committed so the website build needs only Vite.
 `dune build @apps/website/agda_demo/runtest` rebuilds them and fails when the
 committed copy is stale.

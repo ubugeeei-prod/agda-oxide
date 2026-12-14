@@ -31,3 +31,46 @@
  (alias runtest)
  (action
   (diff generated/counter.d.mts counter.d.mts)))
+
+; The signal counter uses lane B's libraries. Ag2O does not resolve
+; depend: yet, so each library directory is an include.
+
+(rule
+ (targets signal_counter.mjs signal_counter.d.mts)
+ (deps
+  signal_counter.agda
+  (glob_files_rec ../../../lib/agda/prelude/*.agda)
+  (glob_files_rec ../../../lib/agda/signals/*.agda)
+  (glob_files_rec ../../../lib/agda/ui/*.agda)
+  (glob_files ../../../lib/agda/*/*.agda-lib))
+ (action
+  (run
+   %{exe:../../../agda-oxide/bin/ag2o.exe}
+   build
+   --target
+   js
+   --include
+   ../../../lib/agda/prelude
+   --include
+   ../../../lib/agda/signals
+   --include
+   ../../../lib/agda/ui
+   --export
+   start
+   --export
+   click
+   --export
+   current
+   -o
+   signal_counter.mjs
+   signal_counter.agda)))
+
+(rule
+ (alias runtest)
+ (action
+  (diff generated/signal_counter.mjs signal_counter.mjs)))
+
+(rule
+ (alias runtest)
+ (action
+  (diff generated/signal_counter.d.mts signal_counter.d.mts)))
