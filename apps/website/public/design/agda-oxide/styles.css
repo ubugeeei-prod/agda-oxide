@@ -7,6 +7,7 @@
 [hidden]{display:none!important}
 html{background:var(--red);color:var(--ink);font-family:var(--font-ui);font-size:16px;font-synthesis:none}
 body{margin:0;min-width:320px;min-height:100svh;display:flow-root;background:var(--red);position:relative;isolation:isolate}
+body:before{content:'';position:fixed;inset:0;z-index:0;pointer-events:none;background:url('assets/red-stone.png') center/cover;filter:grayscale(1) brightness(1.9);mix-blend-mode:soft-light;opacity:.7}
 button,input,select,textarea{font:inherit}
 button,a,input,select,textarea{touch-action:manipulation}
 button{color:inherit;cursor:pointer}
