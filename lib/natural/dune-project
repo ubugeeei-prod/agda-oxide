@@ -1,0 +1,3 @@
+(lang dune 3.20)
+(name agx-natural)
+(package (name agx-natural) (license MIT))

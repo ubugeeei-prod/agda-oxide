@@ -146,8 +146,11 @@ finished within 30 seconds each.
   literals, display, conversions, and literal patterns. See decisions 0258,
   0259, 0261 to 0265, 0289, and 0348.
 - [x] Check natural arithmetic through 128 bits, including the 2⁶⁴ modulus
-  and every product of two Word64 values. Larger results still exhaust the
-  literal budget. See [decision 0768](../.x/decisions/0768_bounded_naturals.md).
+  and every product of two Word64 values. See
+  [decision 0768](../.x/decisions/0768_bounded_naturals.md).
+- [x] Check natural literals and arithmetic up to 2³²⁷⁶⁸ with
+  arbitrary-precision naturals. Larger results exhaust the literal budget.
+  See [decision 1303](../.x/decisions/1303_arbitrary_precision_naturals.md).
 - [x] Ordinary record updates and record patterns matched by field name. In
   `do` blocks, pattern binds, `where` alternatives, and `let` statements.
   See decisions 0358, 0378, 0382, and 0407.

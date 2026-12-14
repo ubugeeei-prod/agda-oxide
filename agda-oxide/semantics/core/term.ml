@@ -33,7 +33,7 @@ let[@zero_alloc strict] compare_names left right =
    stored as tagged integers so checked import snapshots can serialize them.
    A name literal, Agda's [quote x], identifies a global or a copy. A metavariable
    literal names a metavariable to a running metaprogram. *)
-module Wide = Nat128
+module Wide = Natural
 
 type literal =
   | Nat of int

@@ -1953,8 +1953,23 @@ let () =
                 Term.Lit (Term.Nat 1_000_000) ))
         = Term.Lit (Term.Nat 2_000_000))
         "the literal fast path disagrees";
-      let largest =
+      (* 2^128 - 1 plus one leaves the old 128-bit range exactly. *)
+      let past_128 =
         Term.natural_result (Term.Wide.of_digits ~radix:16 (String.make 32 'f'))
+      in
+      require
+        (normal st
+           (Term.App
+              ( Term.App (Term.Def plus, Term.Lit past_128),
+                Term.Lit (Term.Nat 1) ))
+        = Term.Lit
+            (Term.natural_result
+               (Term.Wide.of_digits ~radix:16 ("1" ^ String.make 32 '0'))))
+        "a sum past 2^128 is not exact";
+      let largest =
+        Term.natural_result
+          (Term.Wide.of_digits ~radix:16
+             (String.make (2 * Term.Wide.max_bytes) 'f'))
       in
       raises ~expected:"literal overflow"
         ~matches:(function

@@ -5,7 +5,7 @@
  (name term)
  (public_name agx-semantics.term)
  (modules term)
- (libraries agx-nat128 agx-text-source agx-word-select)
+ (libraries agx-natural agx-text-source agx-word-select)
  (ocamlopt_flags
   (:standard -O3 -zero-alloc-check all -alert @unsafe_multidomain)))
 

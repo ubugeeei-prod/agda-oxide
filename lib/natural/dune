@@ -1,0 +1,19 @@
+(library
+ (name natural)
+ (public_name agx-natural)
+ (modules natural)
+ (ocamlopt_flags
+  (:standard -O3 -zero-alloc-check all)))
+
+(test
+ (name natural_test)
+ (modules natural_test)
+ (libraries agx-natural agx-nat128 agx-test))
+
+(install
+ (section lib)
+ (files natural.agda))
+
+(install
+ (section share)
+ (files ../../LICENSE))

@@ -1,0 +1,121 @@
+let parse s = Option.get (Natural.of_digits ~radix:10 s)
+let decimal = Natural.to_string
+let wide s = Option.get (Nat128.of_digits ~radix:10 s)
+
+let () =
+  Test.describe "arbitrary-precision naturals" @@ fun it ->
+  it "should parse the digits Nat128 parses and reject malformed ones"
+    (fun () ->
+      List.iter
+        (fun s -> Test.assert_eq ~expected:None (Natural.of_digits ~radix:10 s))
+        [ ""; "_"; "1_"; "_1"; "1__2"; "a"; "!" ];
+      List.iter
+        (fun radix ->
+          Test.assert_eq ~expected:None (Natural.of_digits ~radix "2"))
+        [ 1; 2; 17 ];
+      Test.assert_eq ~expected:(Some "255")
+        (Option.map decimal (Natural.of_digits ~radix:16 "f_F"));
+      Test.assert_eq ~expected:(Some "10")
+        (Option.map decimal (Natural.of_digits ~radix:2 "10_10"));
+      Test.assert_eq ~expected:(Some "0")
+        (Option.map decimal
+           (Natural.of_digits ~radix:10 (String.make 10000 '0'))));
+  it "should keep values past 2^128 that Nat128 refuses" (fun () ->
+      let beyond = "340282366920938463463374607431768211456" in
+      Test.assert_eq ~expected:None (Nat128.of_digits ~radix:10 beyond);
+      Test.assert_eq ~expected:beyond (decimal (parse beyond));
+      let square = Option.get (Natural.mul (parse beyond) (parse beyond)) in
+      Test.assert_eq
+        ~expected:
+          "115792089237316195423570985008687907853269984665640564039457584007913129639936"
+        (decimal square);
+      Test.assert_eq
+        ~expected:(Some (parse beyond, Natural.of_int 0))
+        (Natural.div_mod square (parse beyond)));
+  it "should agree with Nat128 on every operation below 2^128" (fun () ->
+      let samples =
+        [
+          "0";
+          "1";
+          "255";
+          "256";
+          "4611686018427387903";
+          "4611686018427387904";
+          "18446744073709551615";
+          "18446744073709551616";
+          "123456789012345678901234567890";
+          "340282366920938463463374607431768211455";
+        ]
+      in
+      let narrow n = Nat128.to_string n and broad n = Natural.to_string n in
+      List.iter
+        (fun a ->
+          List.iter
+            (fun b ->
+              let x = parse a and y = parse b in
+              let p = wide a and q = wide b in
+              Test.assert_eq
+                ~expected:(compare (Nat128.compare p q) 0)
+                (compare (Natural.compare x y) 0);
+              Test.assert_eq
+                ~expected:(narrow (Nat128.sub p q))
+                (broad (Natural.sub x y));
+              (match Nat128.add p q with
+              | Some sum ->
+                  Test.assert_eq ~expected:(narrow sum)
+                    (broad (Option.get (Natural.add x y)))
+              | None -> ());
+              (match Nat128.mul p q with
+              | Some product ->
+                  Test.assert_eq ~expected:(narrow product)
+                    (broad (Option.get (Natural.mul x y)))
+              | None -> ());
+              match (Nat128.div_mod p q, Natural.div_mod x y) with
+              | None, None -> ()
+              | Some (q1, r1), Some (q2, r2) ->
+                  Test.assert_eq ~expected:(narrow q1) (broad q2);
+                  Test.assert_eq ~expected:(narrow r1) (broad r2)
+              | _ -> Test.failf "division by %s disagrees" b)
+            samples;
+          Test.assert_eq
+            ~expected:(Nat128.to_int (wide a))
+            (Natural.to_int (parse a));
+          Test.assert_eq
+            ~expected:(Nat128.low_word (wide a))
+            (Natural.low_word (parse a)))
+        samples);
+  it "should satisfy the division equation for large operands" (fun () ->
+      let x = parse (String.concat "" (List.init 12 (fun _ -> "9876543210")))
+      and y = parse "12345678901234567890123" in
+      match Natural.div_mod x y with
+      | None -> Test.failf "unexpected zero divisor"
+      | Some (q, r) ->
+          Test.require (Natural.compare r y < 0) "remainder below divisor";
+          let back =
+            Option.get (Natural.add (Option.get (Natural.mul q y)) r)
+          in
+          Test.assert_eq ~expected:0 (Natural.compare back x));
+  it "should keep one representation per number" (fun () ->
+      let a = Option.get (Natural.add (parse "1") (parse "255")) in
+      Test.assert_eq ~expected:(Natural.of_int 256) a;
+      Test.assert_eq ~expected:(Natural.of_int 0)
+        (Natural.sub (parse "5") (parse "9"));
+      Test.assert_eq
+        ~expected:(Natural.of_word ~high:1 ~low:0)
+        (Natural.of_int (1 lsl 32));
+      Test.assert_eq ~expected:(Natural.of_int 0)
+        (Natural.of_word ~high:0 ~low:0));
+  it "should refuse results past the bound" (fun () ->
+      let top =
+        Option.get
+          (Natural.of_digits ~radix:16
+             (String.make (2 * Natural.max_bytes) 'f'))
+      in
+      Test.assert_eq ~expected:None (Natural.add top (Natural.of_int 1));
+      Test.assert_eq ~expected:None (Natural.mul top (Natural.of_int 2));
+      Test.assert_eq ~expected:None
+        (Natural.of_digits ~radix:16
+           ("1" ^ String.make (2 * Natural.max_bytes) '0'));
+      Test.assert_eq
+        ~expected:(Some (Natural.of_int 1, Natural.of_int 0))
+        (Natural.div_mod top top))

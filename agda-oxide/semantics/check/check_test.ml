@@ -275,10 +275,8 @@ bad = '\xd800'
   it "should report an out-of-range Nat before converting it to Word64"
     (fun () ->
       let source =
-        {|open import Agda.Builtin.Word
-w : Word64
-w = primWord64FromNat 340282366920938463463374607431768211456
-|}
+        "open import Agda.Builtin.Word\nw : Word64\nw = primWord64FromNat 0x1"
+        ^ String.make 8192 '0' ^ "\n"
       in
       match check source with
       | Error { kind = Check.Resource; message; _ } ->
@@ -301,11 +299,29 @@ w = primWord64FromNat 340282366920938463463374607431768211456
               equal_string ~expected:"literal is outside the supported range"
                 diagnostic.message
           | Ok _ -> fail ("a wrapped natural proved " ^ claim))
+        (let top = "0x" ^ String.make 8192 'F'
+         and half = "0x1" ^ String.make 4096 '0' in
+         [
+           top ^ " + 1 ≡ 0"; "suc " ^ top ^ " ≡ 0"; half ^ " * " ^ half ^ " ≡ 0";
+         ]);
+      (* Past 2^128 the sums are exact, so a wrapped claim is a mismatch. *)
+      List.iter
+        (fun (claim, kind) ->
+          match check (prelude ^ "claim : " ^ claim ^ "\nclaim = refl\n") with
+          | Error diagnostic when kind = `Rejected ->
+              Test.assert_eq ~expected:Check.Typing diagnostic.kind
+          | Ok _ when kind = `Accepted -> ()
+          | Error diagnostic -> fail diagnostic.message
+          | Ok _ -> fail ("a wrapped natural proved " ^ claim))
         [
-          "340282366920938463463374607431768211455 + 1 ≡ 0";
-          "suc 340282366920938463463374607431768211455 ≡ 0";
-          "18446744073709551616 * 18446744073709551616 ≡ 0";
-          "(340282366920938463463374607431768211456 < 1) ≡ true";
+          ("340282366920938463463374607431768211455 + 1 ≡ 0", `Rejected);
+          ( "340282366920938463463374607431768211455 + 1 ≡ \
+             340282366920938463463374607431768211456",
+            `Accepted );
+          ( "18446744073709551616 * 18446744073709551616 ≡ \
+             340282366920938463463374607431768211456",
+            `Accepted );
+          ("(340282366920938463463374607431768211456 < 1) ≡ false", `Accepted);
         ];
       match check (prelude ^ "floor : 0 - 1 ≡ 0\nfloor = refl\n") with
       | Ok _ -> ()
