@@ -12,6 +12,7 @@ open import prelude.char using (_==ᶜ_)
 open import prelude.list using (List; []; _∷_; length; map)
 open import prelude.nat using (ℕ; zero; suc; _+_; _<_; _≤_; s≤s; ≤-trans; ≤-refl; m≤m+n; +-suc)
 open import prelude.equality using (subst; cong)
+open import prelude.logic using (⊤; tt)
 open import Agda.Builtin.Equality using (_≡_; refl)
 
 -- An mdast point: one-based line and column, zero-based offset, all
@@ -46,7 +47,9 @@ record Position (n : ℕ) : Set where
   constructor position
   field
     place : Point
-    bound : Point.offset place < n
+    -- Delayed behind `⊤`, so that compiled code, which evaluates eagerly,
+    -- never builds the proof.
+    bound : ⊤ → Point.offset place < n
 
 ------------------------------------------------------------------------
 -- Locating the characters of an input
@@ -58,23 +61,24 @@ private
   next : ∀ {o k n} → o + suc k ≤ n → suc o + k ≤ n
   next {o} {k} {n} p = subst (_≤ n) (+-suc o k) p
 
+-- The invariant is delayed as the bound is.
 locate-from : (n line column offset : ℕ) (cs : List Char) →
-  offset + length cs ≤ n → List (Located (Position n))
+  (⊤ → offset + length cs ≤ n) → List (Located (Position n))
 -- The characters after one, on a new line when it is a line feed.
 locate-after : (n line column offset : ℕ) (cs : List Char) →
-  offset + length cs ≤ n → Bool → List (Located (Position n))
+  (⊤ → offset + length cs ≤ n) → Bool → List (Located (Position n))
 
 locate-from n l c o [] p = []
 locate-from n l c o (x ∷ xs) p =
-  located x (position (point l c o) (here p)) ∷
-  locate-after n l c (suc o) xs (next p) (x ==ᶜ '\n')
+  located x (position (point l c o) (λ u → here (p u))) ∷
+  locate-after n l c (suc o) xs (λ u → next (p u)) (x ==ᶜ '\n')
 
 locate-after n l c o xs p true = locate-from n (suc l) 1 o xs p
 locate-after n l c o xs p false = locate-from n l (suc c) o xs p
 
 -- Each character of the input with its bounded position.
 locate : (cs : List Char) → List (Located (Position (length cs)))
-locate cs = locate-from (length cs) 1 1 0 cs ≤-refl
+locate cs = locate-from (length cs) 1 1 0 cs (λ _ → ≤-refl)
 
 forget : ∀ {n} → Position n → Point
 forget = Position.place

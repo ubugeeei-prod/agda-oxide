@@ -7,6 +7,7 @@ open import Agda.Builtin.Char using (Char)
 open import Agda.Builtin.Equality using (_≡_; refl)
 open import Agda.Builtin.String using (String; primStringToList)
 open import prelude.equality using (subst; sym)
+open import prelude.logic using (tt)
 open import prelude.list using (List; []; _∷_; length; map; All; All-map)
 open import prelude.nat using (ℕ; suc; _<_)
 open import markdown.position using
@@ -71,4 +72,4 @@ offsets-bounded opts cs =
   where
   bounded : ∀ ps → All (λ p → Point.offset (forget p) < length cs) ps
   bounded [] = []
-  bounded (p ∷ ps) = Position.bound p ∷ bounded ps
+  bounded (p ∷ ps) = Position.bound p tt ∷ bounded ps

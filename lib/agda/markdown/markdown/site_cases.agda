@@ -60,5 +60,5 @@ private
 
 guide-html :
   guide-page (Site.files built) ≡ s
-    "<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\" />\n<title>Intro · Docs</title>\n<link rel=\"stylesheet\" href=\"../style.css\" />\n</head>\n<body>\n<header><a href=\"../index.html\">Docs</a></header>\n<nav>\n<ul>\n<li><a href=\"../index.html\">Home</a></li>\n<li><a href=\"intro.html\">Intro</a></li>\n</ul>\n</nav>\n<main>\n<h1>Intro</h1>\n<p>Back to <a href=\"../index.html\">home</a>.</p>\n</main>\n</body>\n</html>\n"
+    "<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\" />\n<title>Intro · Docs</title>\n<link rel=\"stylesheet\" href=\"../style.css\" />\n</head>\n<body>\n<header><a href=\"../index.html\">Docs</a></header>\n<nav>\n<ul>\n<li><a href=\"../index.html\">Home</a></li>\n<li><a href=\"intro.html\">Intro</a></li>\n</ul>\n</nav>\n<main>\n<h1 id=\"intro\">Intro</h1>\n<p>Back to <a href=\"../index.html\">home</a>.</p>\n</main>\n</body>\n</html>\n"
 guide-html = refl

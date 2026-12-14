@@ -19,7 +19,7 @@ open import Agda.Builtin.Char using (Char)
 open import Agda.Builtin.Equality using (_≡_; refl)
 open import prelude.equality using (subst)
 open import prelude.bool using (Bool; true; false; not; _∧_; _∨_; if_then_else_)
-open import prelude.char using (_==ᶜ_; is-alpha; is-alphanumeric; is-digit; primCharToNat; primNatToChar)
+open import prelude.char using (_==ᶜ_; is-alpha; is-alphanumeric; is-digit; primCharToNat; primNatToChar; to-lower)
 open import prelude.decidable using (Dec; yes; no)
 open import prelude.list using
   (List; []; _∷_; _++_; map; concat-map; length; reverse; replicate; foldl;
@@ -41,11 +41,13 @@ open import markdown.tree using
 open import markdown.parse using (parse-chars)
 open import markdown.html using
   (Node; element; void; newline; _≔_; text-of; url; serialize-page;
-   link-element; ul; li; a; href; rel; charset; class; lang)
+   link-element; ul; li; a; href; rel; charset; class; lang; id;
+   Tag; Safe; h1; h2; h3; h4; h5; h6)
   renaming (text to text-node; html to html-tag; head to head-tag; body to body-tag;
             title to title-tag; meta to meta-tag; nav to nav-tag; main to main-tag;
             header to header-tag)
 open import markdown.render using (document-nodes)
+open import markdown.escape using (unescape)
 open import markdown.file_map using (encode)
 
 Path : Set
@@ -507,6 +509,49 @@ compare-pages p q = then (compare-ℕ (Page.order p) (Page.order q))
   then other = other
 
 ------------------------------------------------------------------------
+-- Heading anchors
+
+-- The anchor of a heading as GitHub derives it: lower case, spaces as
+-- hyphens, other punctuation removed.
+slug : List Char → List Char
+slug [] = []
+slug (c ∷ cs) with is-alphanumeric c | c ==ᶜ ' ' | (c ==ᶜ '-') ∨ (c ==ᶜ '_')
+... | true | _ | _ = to-lower c ∷ slug cs
+... | false | true | _ = '-' ∷ slug cs
+... | false | false | true = c ∷ slug cs
+... | false | false | false = slug cs
+
+-- The second-level headings of blocks: their text and anchor.
+outline-of : List (Block Point) → List (List Char × List Char)
+outline-of [] = []
+outline-of (heading _ 2 xs ∷ bs) = (plain-inlines xs , slug (plain-inlines xs)) ∷ outline-of bs
+outline-of (_ ∷ bs) = outline-of bs
+
+private
+  -- Heading elements get the anchor of their text as `id`.
+  with-ids : List Node → List Node
+  with-id : Node → Node
+  heading-tag? : Tag → Bool
+  heading-tag? h1 = true
+  heading-tag? h2 = true
+  heading-tag? h3 = true
+  heading-tag? h4 = true
+  heading-tag? h5 = true
+  heading-tag? h6 = true
+  heading-tag? _ = false
+  node-text : List Node → List Char
+  node-text [] = []
+  node-text (text-node s ∷ ns) = unescape (Safe.chars s) ++ node-text ns
+  node-text (element _ _ cs ∷ ns) = node-text cs ++ node-text ns
+  node-text (_ ∷ ns) = node-text ns
+  with-ids [] = []
+  with-ids (n ∷ ns) = with-id n ∷ with-ids ns
+  with-id (element t as cs) with heading-tag? t
+  ... | true = element t ((id ≔ text-of (slug (node-text cs))) ∷ as) cs
+  ... | false = element t as cs
+  with-id n = n
+
+------------------------------------------------------------------------
 -- Themes
 
 -- What a theme's layout receives for one page.
@@ -519,6 +564,8 @@ record Frame : Set where
     stylesheet : Path
     home : Path
     navigation : List Node
+    -- The page's second-level headings: their text and anchor.
+    outline : List (List Char × List Char)
     content : List Node
 
 record Theme : Set where
@@ -537,7 +584,7 @@ default-theme = theme
   layout
   where
   layout : Frame → List Node
-  layout (frame site page-title style home navigation content) =
+  layout (frame site page-title style home navigation outline content) =
     element html-tag ((lang ≔ text-of ('e' ∷ 'n' ∷ [])) ∷ [])
       (newline ∷
        element head-tag []
@@ -664,7 +711,8 @@ private
           (relative (output p) (Theme.stylesheet-path th))
           (relative (output p) index-path)
           (navigation ps (output p))
-          (document-nodes (document (page-blocks outs p)))))
+          (outline-of (Page.blocks p))
+          (with-ids (document-nodes (document (page-blocks outs p))))))
 
   markdown-files : File-map → File-map
   markdown-files [] = []
