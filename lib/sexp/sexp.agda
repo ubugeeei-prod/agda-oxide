@@ -7,6 +7,12 @@ open import Agda.Builtin.Bool using (Bool; true; false)
 open import Agda.Builtin.List using (List; []; _∷_)
 open import Agda.Builtin.Maybe using (Maybe; just; nothing)
 open import Agda.Builtin.Equality using (_≡_; refl)
+open import proof_prelude
+  using ( _++_; _ʳ++_; reverse; ++-assoc; ++-identityʳ; reverse-involutive
+        ; sym; trans; cong; cong₂; subst; if_then_else_; if-true; if-false
+        ; decide; ⊥; ⊥-elim; _⊎_; inj₁; inj₂; _≤_; z≤n; s≤s; _<_; ≤-trans
+        ; ≤-<-absurd; compare; +-identityʳ; +-suc; +-assoc; ≤-refl; ≤-+ʳ
+        ; +-monoʳ )
 
 -- The reader is a loop over tokens with an explicit stack: one frame of
 -- children read so far, in reverse, for every group that is still open. This
@@ -19,22 +25,6 @@ data Token : Set where
 data Value : Set where
   leaf : ℕ → Value
   node : List Value → Value
-
-infixr 5 _++_
-
-_++_ : ∀ {A : Set} → List A → List A → List A
-[] ++ ys = ys
-(x ∷ xs) ++ ys = x ∷ (xs ++ ys)
-
--- Reverse xs onto ys.
-infixr 5 _ʳ++_
-
-_ʳ++_ : ∀ {A : Set} → List A → List A → List A
-[] ʳ++ ys = ys
-(x ∷ xs) ʳ++ ys = xs ʳ++ (x ∷ ys)
-
-reverse : ∀ {A : Set} → List A → List A
-reverse xs = xs ʳ++ []
 
 ------------------------------------------------------------------------
 -- Writing and reading
@@ -63,24 +53,6 @@ read : List Token → Maybe (List Value)
 read = run [] []
 
 ------------------------------------------------------------------------
--- Lists
-
-++-assoc : ∀ {A : Set} (xs ys zs : List A) → (xs ++ ys) ++ zs ≡ xs ++ (ys ++ zs)
-++-assoc [] ys zs = refl
-++-assoc (x ∷ xs) ys zs rewrite ++-assoc xs ys zs = refl
-
-++-identityʳ : ∀ {A : Set} (xs : List A) → xs ++ [] ≡ xs
-++-identityʳ [] = refl
-++-identityʳ (x ∷ xs) rewrite ++-identityʳ xs = refl
-
-ʳ++-ʳ++ : ∀ {A : Set} (xs ys zs : List A) → (xs ʳ++ ys) ʳ++ zs ≡ ys ʳ++ (xs ++ zs)
-ʳ++-ʳ++ [] ys zs = refl
-ʳ++-ʳ++ (x ∷ xs) ys zs = ʳ++-ʳ++ xs (x ∷ ys) zs
-
-reverse-involutive : ∀ {A : Set} (xs : List A) → reverse (reverse xs) ≡ xs
-reverse-involutive xs rewrite ʳ++-ʳ++ xs [] [] = ++-identityʳ xs
-
-------------------------------------------------------------------------
 -- Reading what was written
 
 -- Reading the tokens of a value, in any state and before any further input,
@@ -102,15 +74,6 @@ mutual
     rewrite ++-assoc (write v) (writes vs) ts
           | run-write v stack current (writes vs ++ ts)
           | run-writes vs stack (v ∷ current) ts = refl
-
-sym : ∀ {A : Set} {x y : A} → x ≡ y → y ≡ x
-sym refl = refl
-
-trans : ∀ {A : Set} {x y z : A} → x ≡ y → y ≡ z → x ≡ z
-trans refl q = q
-
-cong : ∀ {A B : Set} (f : A → B) {x y : A} → x ≡ y → f x ≡ f y
-cong f refl = refl
 
 -- The same with no input to follow.
 run-writes-end : ∀ vs stack current →
@@ -157,21 +120,6 @@ data Result : Set where
 lift : Maybe (List Value) → Result
 lift (just vs) = values vs
 lift nothing = malformed
-
-if_then_else_ : ∀ {A : Set} → Bool → A → A → A
-if true then x else y = x
-if false then x else y = y
-
-if-true : ∀ {A : Set} {b} {x y : A} → b ≡ true → (if b then x else y) ≡ x
-if-true refl = refl
-
-if-false : ∀ {A : Set} {b} {x y : A} → b ≡ false → (if b then x else y) ≡ y
-if-false refl = refl
-
--- Case analysis on a test whose outcome a proof needs.
-decide : ∀ {A : Set} (b : Bool) → (b ≡ true → A) → (b ≡ false → A) → A
-decide true t f = t refl
-decide false t f = f refl
 
 -- How deeply a value nests, and how many values parse_many counts for it:
 -- one for every atom and one for every group.
@@ -252,49 +200,6 @@ module Bounded (max-depth max-values : ℕ) where
 ------------------------------------------------------------------------
 -- Order on counts
 
-data ⊥ : Set where
-
-⊥-elim : ∀ {A : Set} → ⊥ → A
-⊥-elim ()
-
-infixr 1 _⊎_
-
-data _⊎_ (A B : Set) : Set where
-  inj₁ : A → A ⊎ B
-  inj₂ : B → A ⊎ B
-
-infix 4 _≤_ _<_
-
-data _≤_ : ℕ → ℕ → Set where
-  z≤n : ∀ {n} → zero ≤ n
-  s≤s : ∀ {m n} → m ≤ n → suc m ≤ suc n
-
-_<_ : ℕ → ℕ → Set
-m < n = suc m ≤ n
-
-subst : ∀ {A : Set} (P : A → Set) {x y : A} → x ≡ y → P x → P y
-subst P refl p = p
-
-cong₂ : ∀ {A B C : Set} (f : A → B → C) {x y : A} {u v : B} →
-  x ≡ y → u ≡ v → f x u ≡ f y v
-cong₂ f refl refl = refl
-
-≤-trans : ∀ {l m n} → l ≤ m → m ≤ n → l ≤ n
-≤-trans z≤n q = z≤n
-≤-trans (s≤s p) (s≤s q) = s≤s (≤-trans p q)
-
--- A count cannot be both within a limit and beyond it.
-≤-<-absurd : ∀ {m n} → m ≤ n → n < m → ⊥
-≤-<-absurd z≤n ()
-≤-<-absurd (s≤s p) (s≤s q) = ≤-<-absurd p q
-
-compare : ∀ m n → (m ≤ n) ⊎ (n < m)
-compare zero n = inj₁ z≤n
-compare (suc m) zero = inj₂ (s≤s z≤n)
-compare (suc m) (suc n) with compare m n
-... | inj₁ p = inj₁ (s≤s p)
-... | inj₂ q = inj₂ (s≤s q)
-
 -- The tests the loop makes against its limits.
 differs : ∀ {m n} → m < n → (m == n) ≡ false
 differs {zero} (s≤s z≤n) = refl
@@ -305,32 +210,8 @@ below {zero} {zero} z≤n ()
 below {zero} {suc n} z≤n eq = s≤s z≤n
 below (s≤s p) eq = s≤s (below p eq)
 
-+-identityʳ : ∀ n → n + zero ≡ n
-+-identityʳ zero = refl
-+-identityʳ (suc n) = cong suc (+-identityʳ n)
-
-+-suc : ∀ m n → m + suc n ≡ suc (m + n)
-+-suc zero n = refl
-+-suc (suc m) n = cong suc (+-suc m n)
-
 +-one : ∀ n → n + 1 ≡ suc n
 +-one n = trans (+-suc n zero) (cong suc (+-identityʳ n))
-
-+-assoc : ∀ l m n → (l + m) + n ≡ l + (m + n)
-+-assoc zero m n = refl
-+-assoc (suc l) m n = cong suc (+-assoc l m n)
-
-≤-refl : ∀ n → n ≤ n
-≤-refl zero = z≤n
-≤-refl (suc n) = s≤s (≤-refl n)
-
-≤-+ʳ : ∀ m n → m ≤ m + n
-≤-+ʳ zero n = z≤n
-≤-+ʳ (suc m) n = s≤s (≤-+ʳ m n)
-
-+-monoʳ : ∀ l {m n} → m ≤ n → l + m ≤ l + n
-+-monoʳ zero p = p
-+-monoʳ (suc l) p = s≤s (+-monoʳ l p)
 
 max-left : ∀ m n → m ≤ max m n
 max-left zero n = z≤n
