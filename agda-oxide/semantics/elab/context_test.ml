@@ -32,6 +32,27 @@ let () =
       equal_int ~expected:(-1) (lookup hidden "x");
       equal_int ~expected:(-1) (lookup (Context.truncate hidden 40) "x"));
 
+  it "should display a later variable of a shared name with a subscript"
+    (fun () ->
+      let core = Core.create () in
+      let bind ctx name = Context.bind core ctx name (binder name) set in
+      let ctx = bind (bind (bind (Context.empty ()) "A") "x") "A" in
+      equal_string ~expected:"A₁ x A" (String.concat " " (Context.display ctx));
+      (* A taken subscript is skipped, and lookup keeps the written names. *)
+      let ctx = bind (bind ctx "A₂") "A" in
+      equal_string ~expected:"A₃ A₂ A₁ x A"
+        (String.concat " " (Context.display ctx));
+      equal_int ~expected:0 (Context.lookup ctx "A");
+      (* A slot defined as a variable shows that variable. Another
+         definition keeps its own name and reserves none. *)
+      let alias =
+        Context.define core ctx "y" (binder "y") set (Core.VRigid (1, []))
+      in
+      let refined = Context.define core alias "x" (binder "x") set set in
+      let fresh = bind refined "x" in
+      equal_string ~expected:"x₁ x x A₃ A₂ A₁ x A"
+        (String.concat " " (Context.display fresh)));
+
   it "should agree with the innermost-first scan below and above the index"
     (fun () ->
       (* Conformance with `indexed-local`, `bind-valid`, and

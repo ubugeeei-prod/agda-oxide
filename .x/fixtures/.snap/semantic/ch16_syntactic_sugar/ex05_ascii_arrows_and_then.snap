@@ -216,7 +216,7 @@ fn @"ch16_syntactic_sugar.ex05_ascii_arrows_and_then._>>=_" : {A : Set[@lzero]} 
   }
 }
 
-fn @ch16_syntactic_sugar.ex05_ascii_arrows_and_then.let-1 : {A : Set[@lzero]} → {B : Set[@lzero]} → (_ : @ch16_syntactic_sugar.ex05_ascii_arrows_and_then.Counted %1) → (value : %2) → (steps : @Agda.Builtin.Nat.Nat) → (a : %4) → (m : @Agda.Builtin.Nat.Nat) → (f : (_ : %6) → @ch16_syntactic_sugar.ex05_ascii_arrows_and_then.Counted %6) → @ch16_syntactic_sugar.ex05_ascii_arrows_and_then.Counted %6 {
+fn @ch16_syntactic_sugar.ex05_ascii_arrows_and_then.let-1 : {A : Set[@lzero]} → {B : Set[@lzero]} → (_ : @ch16_syntactic_sugar.ex05_ascii_arrows_and_then.Counted %1) → (a : %2) → (m : @Agda.Builtin.Nat.Nat) → (a : %4) → (m : @Agda.Builtin.Nat.Nat) → (f : (_ : %6) → @ch16_syntactic_sugar.ex05_ascii_arrows_and_then.Counted %6) → @ch16_syntactic_sugar.ex05_ascii_arrows_and_then.Counted %6 {
   bind
   bind
   bind
@@ -228,7 +228,7 @@ fn @ch16_syntactic_sugar.ex05_ascii_arrows_and_then.let-1 : {A : Set[@lzero]} �
   return %0 %2
 }
 
-fn @ch16_syntactic_sugar.ex05_ascii_arrows_and_then.b : {A : Set[@lzero]} → {B : Set[@lzero]} → (_ : @ch16_syntactic_sugar.ex05_ascii_arrows_and_then.Counted %1) → (value : %2) → (steps : @Agda.Builtin.Nat.Nat) → (a : %4) → (m : @Agda.Builtin.Nat.Nat) → (f : (_ : %6) → @ch16_syntactic_sugar.ex05_ascii_arrows_and_then.Counted %6) → %6 {
+fn @ch16_syntactic_sugar.ex05_ascii_arrows_and_then.b : {A : Set[@lzero]} → {B : Set[@lzero]} → (_ : @ch16_syntactic_sugar.ex05_ascii_arrows_and_then.Counted %1) → (a : %2) → (m : @Agda.Builtin.Nat.Nat) → (a : %4) → (m : @Agda.Builtin.Nat.Nat) → (f : (_ : %6) → @ch16_syntactic_sugar.ex05_ascii_arrows_and_then.Counted %6) → %6 {
   bind
   bind
   bind
@@ -240,7 +240,7 @@ fn @ch16_syntactic_sugar.ex05_ascii_arrows_and_then.b : {A : Set[@lzero]} → {B
   return (@ch16_syntactic_sugar.ex05_ascii_arrows_and_then.let-1 %7 %6 %5 %4 %3 %2 %1 %0) .[@ch16_syntactic_sugar.ex05_ascii_arrows_and_then.Counted.value, 0]
 }
 
-fn @ch16_syntactic_sugar.ex05_ascii_arrows_and_then.n : {A : Set[@lzero]} → {B : Set[@lzero]} → (_ : @ch16_syntactic_sugar.ex05_ascii_arrows_and_then.Counted %1) → (value : %2) → (steps : @Agda.Builtin.Nat.Nat) → (a : %4) → (m : @Agda.Builtin.Nat.Nat) → (f : (_ : %6) → @ch16_syntactic_sugar.ex05_ascii_arrows_and_then.Counted %6) → @Agda.Builtin.Nat.Nat {
+fn @ch16_syntactic_sugar.ex05_ascii_arrows_and_then.n : {A : Set[@lzero]} → {B : Set[@lzero]} → (_ : @ch16_syntactic_sugar.ex05_ascii_arrows_and_then.Counted %1) → (a : %2) → (m : @Agda.Builtin.Nat.Nat) → (a : %4) → (m : @Agda.Builtin.Nat.Nat) → (f : (_ : %6) → @ch16_syntactic_sugar.ex05_ascii_arrows_and_then.Counted %6) → @Agda.Builtin.Nat.Nat {
   bind
   bind
   bind

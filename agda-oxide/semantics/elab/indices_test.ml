@@ -179,7 +179,7 @@ data D : ℕ → Set where
 bad : (n : ℕ) → D n → ℕ
 bad n (c m) = n
 |}
-        "cannot use f n as a run-time solution for n";
+        "cannot use f n₁ as a run-time solution for n";
       rejects ~options
         "bad : (@0 n : ℕ) (m : ℕ) → suc n ≡ m → ℕ\nbad n m refl = m\n"
         "cannot use suc n as a run-time solution for m");

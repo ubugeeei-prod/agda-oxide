@@ -207,7 +207,7 @@ fn @ch13_modulesystem.ex27_moduleapplication.Sort.insert : (A : Set[@lzero]) →
   }
 }
 
-fn @ch13_modulesystem.ex27_moduleapplication.Sort.insert-with-1 : (A : Set[@lzero]) → (_≤_ : (_ : %0) → (_ : %1) → @Agda.Builtin.Bool.Bool) → (x : %1) → (x : %2) → (w : @Agda.Builtin.Bool.Bool) → (xs : @Agda.Builtin.List.List @lzero %4) → @Agda.Builtin.List.List @lzero %5 {
+fn @ch13_modulesystem.ex27_moduleapplication.Sort.insert-with-1 : (A : Set[@lzero]) → (_≤_ : (_ : %0) → (_ : %1) → @Agda.Builtin.Bool.Bool) → (x : %1) → (y : %2) → (w : @Agda.Builtin.Bool.Bool) → (ys : @Agda.Builtin.List.List @lzero %4) → @Agda.Builtin.List.List @lzero %5 {
   bind
   bind
   bind

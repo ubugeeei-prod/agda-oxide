@@ -3530,7 +3530,8 @@ module _ (d c : Level) (A : Set d) (B : Set c) (f : A → A → B) (u : A) where
         "postulate f : Bool → I\n\
          move : {A B : Set} → A ≡p B → (i : I) → A → B\n\
          move p i = transp (λ j → p j) (f true ∨ (i ∧ ~ i))\n"
-        "p i != A of type Set";
+        (* As Agda 2.8.0, the line's binder is told apart from [i]. *)
+        "p i₁ != A of type Set";
       (* A repeated literal is one constraint, and a contradiction ends a
          conjunction. *)
       accepts_reduced

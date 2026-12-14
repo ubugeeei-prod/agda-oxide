@@ -2445,10 +2445,9 @@ and head_of_tree e ctx (tree : Parse.expr Mixfix.tree) =
       let head, earlier = head_of_tree e ctx head in
       (head, earlier @ List.map (Operators.argument_of e) arguments)
   | Mixfix.Section_ends (name, left, right, arguments) ->
-      let left_name = Session.text e left.last
-      and right_name = Session.text e right.last in
-      let left_binder = Core.explicit left_name
-      and right_binder = Core.explicit right_name in
+      (* Agda names the binders of a section [section]. *)
+      let left_binder = Core.explicit "section"
+      and right_binder = Core.explicit "section" in
       let left_type = Session.eval e ctx (Session.fresh_meta e ctx) in
       let left_ctx = Session.bind e ctx "" left_binder left_type in
       let right_type =
@@ -2477,8 +2476,7 @@ and head_of_tree e ctx (tree : Parse.expr Mixfix.tree) =
         [] )
   | Mixfix.Section_holes (name, origin, holes, arguments) ->
       (* [C [_≈_]]: bind the open holes from left to right. *)
-      let spelling = Session.text e origin.last in
-      let binder = Core.explicit spelling in
+      let binder = Core.explicit "section" in
       let domain = Session.eval e ctx (Session.fresh_meta e ctx) in
       let inner = Session.bind e ctx "" binder domain in
       let body, body_type =
@@ -2498,9 +2496,8 @@ and head_of_tree e ctx (tree : Parse.expr Mixfix.tree) =
   | Mixfix.Section
       (((Mixfix.Before | Mixfix.Within _) as side), name, origin, arguments) ->
       (* [(_∙ e)] and [[ e ,_]]: bind the missing operand without bringing
-         a source name into scope. *)
-      let spelling = Session.text e origin.last in
-      let binder = Core.explicit spelling in
+         a source name into scope. As Agda, the binder is named [section]. *)
+      let binder = Core.explicit "section" in
       let domain = Session.eval e ctx (Session.fresh_meta e ctx) in
       let inner = Session.bind e ctx "" binder domain in
       let body, body_type =
@@ -3161,9 +3158,7 @@ and check_tree ?(as_operand = false) e ctx (tree : Parse.expr Mixfix.tree)
         when match tree with Mixfix.Section_ends _ -> true | _ -> false -> (
           match tree with
           | Mixfix.Section_ends (name, left, right, arguments) -> (
-              let left_name = Session.text e left.last in
-              let right_name = Session.text e right.last in
-              let left_binder = { left_binder with Core.name = left_name } in
+              let left_binder = { left_binder with Core.name = "section" } in
               let left_ctx = Session.bind e ctx "" left_binder left_type in
               let target =
                 Core.instantiate e.core left_body (Core.VRigid (ctx.level, []))
@@ -3172,7 +3167,7 @@ and check_tree ?(as_operand = false) e ctx (tree : Parse.expr Mixfix.tree)
               | Core.VPi (right_binder, right_type, right_body)
                 when right_binder.Core.visibility = Core.Explicit ->
                   let right_binder =
-                    { right_binder with Core.name = right_name }
+                    { right_binder with Core.name = "section" }
                   in
                   let inner =
                     Session.bind e left_ctx "" right_binder right_type
@@ -3200,9 +3195,7 @@ and check_tree ?(as_operand = false) e ctx (tree : Parse.expr Mixfix.tree)
         when match tree with Mixfix.Section_holes _ -> true | _ -> false -> (
           match tree with
           | Mixfix.Section_holes (name, origin, holes, arguments) ->
-              let binder =
-                { binder with Core.name = Session.text e origin.last }
-              in
+              let binder = { binder with Core.name = "section" } in
               let inner = Session.bind e ctx "" binder domain in
               Core.Lam
                 ( binder,
@@ -3220,8 +3213,7 @@ and check_tree ?(as_operand = false) e ctx (tree : Parse.expr Mixfix.tree)
              application of the missing operand as well. *)
           match tree with
           | Mixfix.Section (side, name, origin, arguments) ->
-              let spelling = Session.text e origin.last in
-              let binder = { binder with Core.name = spelling } in
+              let binder = { binder with Core.name = "section" } in
               let inner = Session.bind e ctx "" binder domain in
               Core.Lam
                 ( binder,

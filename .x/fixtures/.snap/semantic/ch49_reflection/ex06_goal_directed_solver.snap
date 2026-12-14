@@ -803,7 +803,7 @@ fn @Agda.Builtin.Reflection._∈_ : (_ : @Agda.Builtin.Reflection.Name) → (_ :
   }
 }
 
-fn @Agda.Builtin.Reflection._∈_-with-2 : (n : @Agda.Builtin.Reflection.Name) → (x : @Agda.Builtin.Reflection.Name) → (w : @Agda.Builtin.Bool.Bool) → (xs : @Agda.Builtin.List.List @lzero @Agda.Builtin.Reflection.Name) → @Agda.Builtin.Bool.Bool {
+fn @Agda.Builtin.Reflection._∈_-with-2 : (n : @Agda.Builtin.Reflection.Name) → (n' : @Agda.Builtin.Reflection.Name) → (w : @Agda.Builtin.Bool.Bool) → (l : @Agda.Builtin.List.List @lzero @Agda.Builtin.Reflection.Name) → @Agda.Builtin.Bool.Bool {
   bind
   bind
   bind
@@ -877,7 +877,7 @@ fn @Agda.Builtin.Reflection.combineReduceDefs : (_ : @Agda.Builtin.Sigma.Σ ?124
                   return #"Agda.Builtin.Sigma._,_" #Agda.Builtin.Bool.false (@"Agda.Builtin.Reflection._++_" %5 %0)
                 }
                 | #Agda.Builtin.Bool.true [ordinal=1, fields=0] → {
-                  return #"Agda.Builtin.Sigma._,_" #Agda.Builtin.Bool.true (@Agda.Builtin.Reflection.filter (λ (_∉) → @Agda.Builtin.Reflection._∉_ %0 %6) %0)
+                  return #"Agda.Builtin.Sigma._,_" #Agda.Builtin.Bool.true (@Agda.Builtin.Reflection.filter (λ (section) → @Agda.Builtin.Reflection._∉_ %0 %6) %0)
                 }
               }
             }
@@ -891,10 +891,10 @@ fn @Agda.Builtin.Reflection.combineReduceDefs : (_ : @Agda.Builtin.Sigma.Σ ?124
               bind = %1
               split $6 : @Agda.Builtin.Bool.Bool {
                 | #Agda.Builtin.Bool.false [ordinal=0, fields=0] → {
-                  return #"Agda.Builtin.Sigma._,_" #Agda.Builtin.Bool.true (@Agda.Builtin.Reflection.filter (λ (_∉) → @Agda.Builtin.Reflection._∉_ %0 %1) %5)
+                  return #"Agda.Builtin.Sigma._,_" #Agda.Builtin.Bool.true (@Agda.Builtin.Reflection.filter (λ (section) → @Agda.Builtin.Reflection._∉_ %0 %1) %5)
                 }
                 | #Agda.Builtin.Bool.true [ordinal=1, fields=0] → {
-                  return #"Agda.Builtin.Sigma._,_" #Agda.Builtin.Bool.true (@Agda.Builtin.Reflection.filter (λ (_∈) → @Agda.Builtin.Reflection._∈_ %0 %6) %0)
+                  return #"Agda.Builtin.Sigma._,_" #Agda.Builtin.Bool.true (@Agda.Builtin.Reflection.filter (λ (section) → @Agda.Builtin.Reflection._∈_ %0 %6) %0)
                 }
               }
             }

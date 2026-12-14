@@ -105,8 +105,41 @@ let eval core ctx term =
 
 let quote core ctx value = Core.quote core ctx.level value
 
+(* The names that terms in [ctx] are shown with, newest first. As Agda
+   does, an older variable keeps its name and a later one with the same
+   name takes the first free subscript, so two different [A]s show as [A]
+   and [A₁]. A slot defined as another variable shows that variable. Any
+   other definition, such as a variable that a split refined, is not a
+   variable of Agda's context and takes no name from the others. *)
 let display ctx =
-  List.map (fun (binder : Core.binder) -> binder.Core.name) ctx.binders
+  let shown = Array.make ctx.level "" in
+  let used = Hashtbl.create 16 in
+  let rec choose name suffix =
+    let candidate = name ^ Core.subscript suffix in
+    if Hashtbl.mem used candidate then choose name (suffix + 1) else candidate
+  in
+  let rec assign level binders env =
+    match (binders, env) with
+    | (binder : Core.binder) :: binders, value :: env when level >= 0 ->
+        assign (level - 1) binders env;
+        shown.(level) <-
+          (match value with
+          | Core.VRigid (target, []) when target = level ->
+              let name = binder.Core.name in
+              let name =
+                if name = "" || name = "_" || not (Hashtbl.mem used name) then
+                  name
+                else choose name 1
+              in
+              Hashtbl.replace used name ();
+              name
+          | Core.VRigid (target, []) when target < level && target >= 0 ->
+              shown.(target)
+          | _ -> binder.Core.name)
+    | _ -> ()
+  in
+  assign (ctx.level - 1) ctx.binders ctx.env;
+  List.init ctx.level (fun index -> shown.(ctx.level - 1 - index))
 
 let show core ctx value = Core.print core (display ctx) (quote core ctx value)
 let show_term core ctx term = Core.print core (display ctx) term

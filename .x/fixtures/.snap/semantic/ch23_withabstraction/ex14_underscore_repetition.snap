@@ -231,7 +231,7 @@ fn @ch23_withabstraction.ex14_underscore_repetition.test : (r : @ch23_withabstra
   }
 }
 
-fn @ch23_withabstraction.ex14_underscore_repetition.test-with-1 : (r : @ch23_withabstraction.ex14_underscore_repetition.R) → (w : @Agda.Builtin.Bool.Bool) → (_ : @Agda.Builtin.Equality._≡_ @lzero @Agda.Builtin.Bool.Bool %0 #Agda.Builtin.Bool.true) → @ch23_withabstraction.ex14_underscore_repetition.Q %1 0 {
+fn @ch23_withabstraction.ex14_underscore_repetition.test-with-1 : (r : @ch23_withabstraction.ex14_underscore_repetition.R) → (w : @Agda.Builtin.Bool.Bool) → (p : @Agda.Builtin.Equality._≡_ @lzero @Agda.Builtin.Bool.Bool %0 #Agda.Builtin.Bool.true) → @ch23_withabstraction.ex14_underscore_repetition.Q %1 0 {
   bind
   bind
   bind

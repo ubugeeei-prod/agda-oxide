@@ -256,7 +256,7 @@ fn @ch20_abstractdefinitions.ex10_hidden_projection_aliases.shape-of-0ℤ : (x :
   }
 }
 
-fn @ch20_abstractdefinitions.ex10_hidden_projection_aliases.shape-of-0ℤ-with-1 : (proj₁ : @Agda.Builtin.Nat.Nat) → (w : @Agda.Builtin.Nat.Nat) → (eq : @Agda.Builtin.Equality._≡_ @lzero @Agda.Builtin.Nat.Nat %0 %1) → @Agda.Builtin.Equality._≡_ @lzero @Agda.Builtin.Nat.Nat %2 %1 {
+fn @ch20_abstractdefinitions.ex10_hidden_projection_aliases.shape-of-0ℤ-with-1 : (p : @Agda.Builtin.Nat.Nat) → (w : @Agda.Builtin.Nat.Nat) → (eq : @Agda.Builtin.Equality._≡_ @lzero @Agda.Builtin.Nat.Nat %0 %1) → @Agda.Builtin.Equality._≡_ @lzero @Agda.Builtin.Nat.Nat %2 %1 {
   bind
   bind
   bind

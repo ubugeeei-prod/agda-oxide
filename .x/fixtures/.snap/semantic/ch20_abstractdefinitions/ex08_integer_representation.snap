@@ -272,7 +272,7 @@ fn @ch20_abstractdefinitions.ex08_integer_representation.Integer.invℤ : (x : ?
   }
 }
 
-fn @ch20_abstractdefinitions.ex08_integer_representation.Integer.invℤ-with-1 : (proj₁ : @Agda.Builtin.Nat.Nat) → (proj₂ : @Agda.Builtin.Nat.Nat) → (w : @Agda.Builtin.Nat.Nat) → (eq : @Agda.Builtin.Equality._≡_ @lzero @Agda.Builtin.Nat.Nat %0 (@"Agda.Builtin.Nat._+_" %2 %1)) → @Agda.Builtin.Equality._≡_ @lzero @Agda.Builtin.Nat.Nat %1 (@"Agda.Builtin.Nat._+_" %2 %3) {
+fn @ch20_abstractdefinitions.ex08_integer_representation.Integer.invℤ-with-1 : (p : @Agda.Builtin.Nat.Nat) → (n : @Agda.Builtin.Nat.Nat) → (w : @Agda.Builtin.Nat.Nat) → (eq : @Agda.Builtin.Equality._≡_ @lzero @Agda.Builtin.Nat.Nat %0 (@"Agda.Builtin.Nat._+_" %2 %1)) → @Agda.Builtin.Equality._≡_ @lzero @Agda.Builtin.Nat.Nat %1 (@"Agda.Builtin.Nat._+_" %2 %3) {
   bind
   bind
   bind
@@ -287,7 +287,7 @@ fn @ch20_abstractdefinitions.ex08_integer_representation.Integer.invℤ-with-1 :
   }
 }
 
-fn @ch20_abstractdefinitions.ex08_integer_representation.Integer.invℤ-with-1-with-2 : (proj₁ : @Agda.Builtin.Nat.Nat) → (proj₂ : @Agda.Builtin.Nat.Nat) → (w : @Agda.Builtin.Nat.Nat) → (eq : @Agda.Builtin.Equality._≡_ @lzero @Agda.Builtin.Nat.Nat %0 (@"Agda.Builtin.Nat._+_" %1 %2)) → @Agda.Builtin.Equality._≡_ @lzero @Agda.Builtin.Nat.Nat %1 (@"Agda.Builtin.Nat._+_" %2 %3) {
+fn @ch20_abstractdefinitions.ex08_integer_representation.Integer.invℤ-with-1-with-2 : (p : @Agda.Builtin.Nat.Nat) → (n : @Agda.Builtin.Nat.Nat) → (w : @Agda.Builtin.Nat.Nat) → (eq : @Agda.Builtin.Equality._≡_ @lzero @Agda.Builtin.Nat.Nat %0 (@"Agda.Builtin.Nat._+_" %1 %2)) → @Agda.Builtin.Equality._≡_ @lzero @Agda.Builtin.Nat.Nat %1 (@"Agda.Builtin.Nat._+_" %2 %3) {
   bind
   bind
   bind

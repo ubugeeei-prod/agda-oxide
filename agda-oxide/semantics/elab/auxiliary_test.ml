@@ -494,7 +494,8 @@ g P {f} (x ∷ xs) (px ∷ pxs) with f x
 ... | nothing = 0
 |}
            ^ clause)
-            "MAll P (just _) !=< MAll P (f ")
+            (* As Agda 2.8.0, the field shows its pattern variable. *)
+            "MAll P (just v) !=< MAll P (f ")
         [
           "... | just v = stale P {f} x px\n";
           "g P {f} (y ∷ ys) (py ∷ pys) | just v = stale P {f} y py\n";

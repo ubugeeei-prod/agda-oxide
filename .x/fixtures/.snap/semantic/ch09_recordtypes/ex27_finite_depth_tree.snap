@@ -60,7 +60,7 @@ fn @ch09_recordtypes.ex27_finite_depth_tree.map-Tree : {A : Set[@lzero]} → {B 
   }
 }
 
-fn @ch09_recordtypes.ex27_finite_depth_tree.map-subtrees : {A : Set[@lzero]} → {B : Set[@lzero]} → (f : (_ : %1) → %1) → (_ : @ch09_recordtypes.ex27_finite_depth_tree.Tree %2) → (elem : %3) → (subtrees : @Agda.Builtin.List.List @lzero (@ch09_recordtypes.ex27_finite_depth_tree.Tree %4)) → (x : %5) → (ts : @Agda.Builtin.List.List @lzero (@ch09_recordtypes.ex27_finite_depth_tree.Tree %6)) → (_ : @Agda.Builtin.List.List (?5 %7 %6 %5 %3 %2) (@ch09_recordtypes.ex27_finite_depth_tree.Tree %7)) → @Agda.Builtin.List.List (?6 %8 %7 %6 %4 %3) (@ch09_recordtypes.ex27_finite_depth_tree.Tree %7) {
+fn @ch09_recordtypes.ex27_finite_depth_tree.map-subtrees : {A : Set[@lzero]} → {B : Set[@lzero]} → (f : (_ : %1) → %1) → (_ : @ch09_recordtypes.ex27_finite_depth_tree.Tree %2) → (x : %3) → (ts : @Agda.Builtin.List.List @lzero (@ch09_recordtypes.ex27_finite_depth_tree.Tree %4)) → (x : %5) → (ts : @Agda.Builtin.List.List @lzero (@ch09_recordtypes.ex27_finite_depth_tree.Tree %6)) → (_ : @Agda.Builtin.List.List (?5 %7 %6 %5 %3 %2) (@ch09_recordtypes.ex27_finite_depth_tree.Tree %7)) → @Agda.Builtin.List.List (?6 %8 %7 %6 %4 %3) (@ch09_recordtypes.ex27_finite_depth_tree.Tree %7) {
   bind
   bind
   bind

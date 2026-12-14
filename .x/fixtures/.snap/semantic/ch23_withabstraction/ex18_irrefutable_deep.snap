@@ -307,7 +307,7 @@ fn @"ch23_withabstraction.ex18_irrefutable_deep.suc-+" : {A : Set[@lzero]} → (
   }
 }
 
-fn @"ch23_withabstraction.ex18_irrefutable_deep.suc-+-with-2" : {A : Set[@lzero]} → (n : @Agda.Builtin.Nat.Nat) → (n : @Agda.Builtin.Nat.Nat) → (w : @Agda.Builtin.Nat.Nat) → (eq : @Agda.Builtin.Equality._≡_ @lzero @Agda.Builtin.Nat.Nat %0 (@"Agda.Builtin.Nat._+_" %2 (#Agda.Builtin.Nat.suc %1))) → @Agda.Builtin.Equality._≡_ @lzero @Agda.Builtin.Nat.Nat (#Agda.Builtin.Nat.suc %1) (#Agda.Builtin.Nat.suc (@"Agda.Builtin.Nat._+_" %3 (#Agda.Builtin.Nat.suc %2))) {
+fn @"ch23_withabstraction.ex18_irrefutable_deep.suc-+-with-2" : {A : Set[@lzero]} → (m : @Agda.Builtin.Nat.Nat) → (n : @Agda.Builtin.Nat.Nat) → (w : @Agda.Builtin.Nat.Nat) → (eq : @Agda.Builtin.Equality._≡_ @lzero @Agda.Builtin.Nat.Nat %0 (@"Agda.Builtin.Nat._+_" %2 (#Agda.Builtin.Nat.suc %1))) → @Agda.Builtin.Equality._≡_ @lzero @Agda.Builtin.Nat.Nat (#Agda.Builtin.Nat.suc %1) (#Agda.Builtin.Nat.suc (@"Agda.Builtin.Nat._+_" %3 (#Agda.Builtin.Nat.suc %2))) {
   bind
   bind
   bind
@@ -355,7 +355,7 @@ fn @ch23_withabstraction.ex18_irrefutable_deep.splitAt : {A : Set[@lzero]} → (
   }
 }
 
-fn @ch23_withabstraction.ex18_irrefutable_deep.splitAt-with-3 : {A : Set[@lzero]} → (n : @Agda.Builtin.Nat.Nat) → (n : @Agda.Builtin.Nat.Nat) → (_ : @ch23_withabstraction.ex18_irrefutable_deep.Vec %2 (@"Agda.Builtin.Nat._+_" %1 %0)) → (w : @Agda.Builtin.Sigma.Σ @lzero @lzero (@ch23_withabstraction.ex18_irrefutable_deep.Vec %3 %2) (λ (_) → @ch23_withabstraction.ex18_irrefutable_deep.Vec %4 %2)) → (_ : %4) → @Agda.Builtin.Sigma.Σ @lzero @lzero (@ch23_withabstraction.ex18_irrefutable_deep.Vec %5 (#Agda.Builtin.Nat.suc %4)) (λ (_) → @ch23_withabstraction.ex18_irrefutable_deep.Vec %6 %4) {
+fn @ch23_withabstraction.ex18_irrefutable_deep.splitAt-with-3 : {A : Set[@lzero]} → (m : @Agda.Builtin.Nat.Nat) → (n : @Agda.Builtin.Nat.Nat) → (xs : @ch23_withabstraction.ex18_irrefutable_deep.Vec %2 (@"Agda.Builtin.Nat._+_" %1 %0)) → (w : @Agda.Builtin.Sigma.Σ @lzero @lzero (@ch23_withabstraction.ex18_irrefutable_deep.Vec %3 %2) (λ (_) → @ch23_withabstraction.ex18_irrefutable_deep.Vec %4 %2)) → (x : %4) → @Agda.Builtin.Sigma.Σ @lzero @lzero (@ch23_withabstraction.ex18_irrefutable_deep.Vec %5 (#Agda.Builtin.Nat.suc %4)) (λ (_) → @ch23_withabstraction.ex18_irrefutable_deep.Vec %6 %4) {
   bind
   bind
   bind

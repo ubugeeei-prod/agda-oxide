@@ -57,6 +57,34 @@ let () =
       equal_string ~expected:"_+_ x"
         (show (Term.App (Term.Def plus, Term.Var 1)));
       equal_string ~expected:"_+_" (show (Term.Def plus)));
+  it "should show the visible arguments of an operator by its telescope"
+    (fun () ->
+      let st, _, _, _, _, f = state () in
+      let hidden =
+        { (Term.explicit "A") with Term.visibility = Term.Implicit }
+      in
+      (* [_•_ : {A : Set} → A → A → A] *)
+      let type_ =
+        Term.Pi
+          ( hidden,
+            set,
+            Term.Pi
+              ( Term.explicit "",
+                Term.Var 0,
+                Term.Pi (Term.explicit "", Term.Var 1, Term.Var 2) ) )
+      in
+      let op =
+        Term.add_global st ~name:"_•_" ~type_ ~type_value:set_value Term.Axiom
+      in
+      let show = Print.print st [ "y"; "x" ] in
+      equal_string ~expected:"x • y"
+        (show (app (Term.Def op) [ set; Term.Var 1; Term.Var 0 ]));
+      (* A partial application is not read as [Set • x]. *)
+      equal_string ~expected:"_•_ x"
+        (show (app (Term.Def op) [ set; Term.Var 1 ]));
+      equal_string ~expected:"f (_•_ x)"
+        (show (Term.App (Term.Def f, app (Term.Def op) [ set; Term.Var 1 ])));
+      equal_string ~expected:"_•_" (show (Term.App (Term.Def op, set))));
   it "should ensure that binders show their visibility and relevance" (fun () ->
       let st, _, _, _, _, _ = state () in
       let show = Print.print st [] in

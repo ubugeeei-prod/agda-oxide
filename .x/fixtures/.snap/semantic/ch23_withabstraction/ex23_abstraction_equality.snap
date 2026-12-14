@@ -334,7 +334,7 @@ fn @ch23_withabstraction.ex23_abstraction_equality.filter-filter-with-3-with-4 :
   bind = %5
   split $5 : @Agda.Builtin.Equality._≡_ {
     | #Agda.Builtin.Equality.refl [ordinal=0, fields=0] → {
-      return @ch23_withabstraction.ex23_abstraction_equality.cong (?25 %12 %11 %10 %9 %6) (?26 %12 %11 %10 %9 %6) (λ (∷_) → #Agda.Builtin.List._∷_ %2 %0) (?27 %12 %11 %10 %9 %6) (?28 %12 %11 %10 %9 %6) (@ch23_withabstraction.ex23_abstraction_equality.filter-filter (?29 %12 %11 %10 %9 %6) %11 %0)
+      return @ch23_withabstraction.ex23_abstraction_equality.cong (?25 %12 %11 %10 %9 %6) (?26 %12 %11 %10 %9 %6) (λ (section) → #Agda.Builtin.List._∷_ %2 %0) (?27 %12 %11 %10 %9 %6) (?28 %12 %11 %10 %9 %6) (@ch23_withabstraction.ex23_abstraction_equality.filter-filter (?29 %12 %11 %10 %9 %6) %11 %0)
     }
   }
 }

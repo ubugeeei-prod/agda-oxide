@@ -511,12 +511,12 @@ f (pos (suc m)) (pos (suc n)) (pos (suc o)) _ = 0
            "f (pos (suc _)) (pos zero) (pos (suc o)) (pp ())\n");
       (* The case [pos (suc _)], [pos zero] has a value. *)
       rejects (source ~proof:"" "")
-        "no clause covers (pos (suc n)) (pos 0) (pos (suc n)) (_) (_)";
+        "no clause covers (pos (suc n)) (pos 0) (pos (suc n₁)) (_) (_)";
       (* It is empty here, but only through a split of the indexed proof
          after the splits of [k] and its field. Agda 2.8.0 rejects it. *)
       rejects
         (source ~proof:"m ≤′ n → " "")
-        "no clause covers (pos (suc n)) (pos 0) (pos (suc n)) (_) (_)");
+        "no clause covers (pos (suc n)) (pos 0) (pos (suc n₁)) (_) (_)");
   (* Upstream's [split'] skips the first clause's variable when a later
      position blocks, every clause has a constructor there, and an unused
      constructor leaves a case with no empty argument. Splitting [Q t]

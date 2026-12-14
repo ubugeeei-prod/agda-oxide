@@ -1,3 +1,3 @@
 == features/ch45_cubical/ex19_hit_boundary_mismatch.agda
 exit 1
-features/ch45_cubical/ex19_hit_boundary_mismatch.agda:18:32: typing: line1  != line2  at the endpoint i0 of the path
+features/ch45_cubical/ex19_hit_boundary_mismatch.agda:18:32: typing: line1 i != line2 i at the endpoint i0 of the path

@@ -252,6 +252,43 @@ let same_refinement e ctx left right =
   (Core.convertible core level x y || Core.eta_unit_type core level a)
   && settled x && settled y
 
+(* A pattern variable can be a slot defined as a constructor field, as [a]
+   in [f (a ∷ b)] stands for the field [x] of [_∷_]. Values mention the
+   field, so its binder takes the written name for display. Lookup still
+   finds the pattern variable's own slot. Only slots that the split bound,
+   from [flexible] on, are renamed. *)
+let fields_take_names ctx ~flexible (written : string or_null array) last =
+  let renamed = Array.make ctx.Context.level Null in
+  let any = ref false in
+  for index = 0 to last do
+    match written.(index) with
+    | Null -> ()
+    | This name -> (
+        let slot = ctx.level - 1 - index in
+        match Context.slot_value ctx slot with
+        | Core.VRigid (target, []) when target <> slot && target >= flexible
+          -> (
+            let target_index = ctx.level - 1 - target in
+            match (written.(target_index), renamed.(target_index)) with
+            | Null, Null ->
+                renamed.(target_index) <- This name;
+                any := true
+            | _ -> ())
+        | _ -> ())
+  done;
+  if not !any then ctx
+  else
+    {
+      ctx with
+      Context.binders =
+        List.mapi
+          (fun index (binder : Core.binder) ->
+            match renamed.(index) with
+            | This name -> { binder with Core.name }
+            | Null -> binder)
+          ctx.binders;
+    }
+
 (* Ellipses retain the source tokens of the inherited patterns. Names
    written in the clause take precedence over those inherited from earlier
    clauses, regardless of how the auxiliary telescope orders their slots.
@@ -342,7 +379,8 @@ let name_slots e (p : Session.problem) (row : Session.row) =
               binder :: binders (index + 1) rest
       in
       let ctx = Context.with_names ctx (names 0 ctx.names) in
-      { ctx with Context.binders = binders 0 ctx.Context.binders }
+      let ctx = { ctx with Context.binders = binders 0 ctx.Context.binders } in
+      fields_take_names ctx ~flexible:p.flexible written last
 
 (* Agda's check in [bindLHSVars]: a variable written in the clause whose type
    is a datatype, or a record that allows matching, with a constructor of the

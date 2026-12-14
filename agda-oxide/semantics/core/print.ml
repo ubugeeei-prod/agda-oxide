@@ -153,19 +153,34 @@ let print ?(projections = Prefix) ?(meta_name = fun _ -> None) st names term =
                 Some (Term.short_name (Term.global st id).Term.name)
             | _ -> None
           in
+          let prefix = function
+            | [] -> go names precedence head
+            | arguments ->
+                parenthesize precedence Application (fun () ->
+                    go names Application head;
+                    List.iter
+                      (fun argument ->
+                        add " ";
+                        go names Atom argument)
+                      arguments)
+          in
           match name with
-          | Some name
-            when String.contains name '_' && name <> "_"
-                 && operator names precedence name arguments ->
-              ()
-          | _ ->
-              parenthesize precedence Application (fun () ->
-                  go names Application head;
-                  List.iter
-                    (fun argument ->
-                      add " ";
-                      go names Atom argument)
-                    arguments))
+          | Some name when String.contains name '_' && name <> "_" -> (
+              let holes = List.length (String.split_on_char '_' name) - 1 in
+              match visible_arguments head arguments with
+              | `Visible shown when List.length shown < holes ->
+                  (* As Agda, a partial application shows its visible
+                     arguments after the operator's name. *)
+                  prefix shown
+              | `Visible shown when List.length shown = holes ->
+                  if not (operator names precedence name (`Visible shown)) then
+                    prefix arguments
+              | _ ->
+                  (* Extra leading arguments, such as a record that a
+                     field projects from, are taken to be parameters. *)
+                  if not (operator names precedence name (`Unknown arguments))
+                  then prefix arguments)
+          | _ -> prefix arguments)
   and sort names precedence name level =
     match closed_level level with
     | Some 0 -> add name
@@ -175,32 +190,80 @@ let print ?(projections = Prefix) ?(meta_name = fun _ -> None) st names term =
             add name;
             add " ";
             go names Atom level)
+  (* The arguments shown in an operator's holes. The head's type tells
+     which arguments are hidden, so a partial application such as
+     [_•_ {A} xs] is not shown as [A • xs]. A type that is not a written
+     telescope cannot tell. Then the leading extra arguments are taken
+     to be hidden. *)
+  and visible_arguments head arguments =
+    let rec visible type_ arguments =
+      match (type_, arguments) with
+      | _, [] -> Some []
+      | Term.Pi (binder, _, codomain), argument :: rest ->
+          Option.map
+            (fun shown ->
+              if binder.Term.visibility = Term.Explicit then argument :: shown
+              else shown)
+            (visible codomain rest)
+      | _ -> None
+    in
+    (* A constructor value omits its datatype's parameters, which its
+       type still binds. An elaborated application can still have them. *)
+    let rec skip count type_ =
+      match type_ with
+      | Term.Pi (_, _, codomain) when count > 0 -> skip (count - 1) codomain
+      | _ -> type_
+    in
+    let telescope id =
+      let global = Term.global st id in
+      match global.Term.definition with
+      | Term.Constructor { parameters; fields; _ }
+        when List.length arguments <= fields ->
+          skip parameters global.type_
+      | _ -> global.type_
+    in
+    match head with
+    | Term.Def id | Term.Con id -> (
+        match visible (telescope id) arguments with
+        | Some shown -> `Visible shown
+        | None -> `Unknown arguments)
+    | _ -> `Unknown arguments
   and operator names precedence name arguments =
-    (* Fill the trailing holes; implicit leading arguments are not shown. *)
+    (* Fill the holes with the visible arguments. *)
     let parts = String.split_on_char '_' name in
     let holes = List.length parts - 1 in
-    let count = List.length arguments in
-    if count < holes then false
-    else
-      let rec drop count list =
-        if count = 0 then list else drop (count - 1) (List.tl list)
-      in
-      let arguments = ref (drop (count - holes) arguments) in
-      parenthesize precedence Operator (fun () ->
-          let first = ref true in
-          List.iteri
-            (fun index part ->
-              if part <> "" then (
-                if not !first then add " ";
-                add part;
-                first := false);
-              if index < holes then (
-                if not !first then add " ";
-                go names Application (List.hd !arguments);
-                arguments := List.tl !arguments;
-                first := false))
-            parts);
-      true
+    let arguments =
+      match arguments with
+      | `Visible shown when List.length shown = holes -> Some shown
+      | `Visible _ -> None
+      | `Unknown arguments ->
+          let count = List.length arguments in
+          if count < holes then None
+          else
+            let rec drop count list =
+              if count = 0 then list else drop (count - 1) (List.tl list)
+            in
+            Some (drop (count - holes) arguments)
+    in
+    match arguments with
+    | None -> false
+    | Some arguments ->
+        let arguments = ref arguments in
+        parenthesize precedence Operator (fun () ->
+            let first = ref true in
+            List.iteri
+              (fun index part ->
+                if part <> "" then (
+                  if not !first then add " ";
+                  add part;
+                  first := false);
+                if index < holes then (
+                  if not !first then add " ";
+                  go names Application (List.hd !arguments);
+                  arguments := List.tl !arguments;
+                  first := false))
+              parts);
+        true
   and parenthesize precedence level body =
     if precedence > level then (
       add "(";

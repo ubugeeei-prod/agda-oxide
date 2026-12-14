@@ -16,7 +16,7 @@ ex15_homogeneous_composition	accept	accepted
 ex16_hcomp_base_mismatch	reject	rejected	ch45_cubical/ex16_hcomp_base_mismatch.agda:13:25: typing: y != x of type A
 ex17_glue_univalence	accept	accepted
 ex18_circle_and_torus	accept	accepted
-ex19_hit_boundary_mismatch	reject	rejected	ch45_cubical/ex19_hit_boundary_mismatch.agda:18:32: typing: line1  != line2  at the endpoint i0 of the path
+ex19_hit_boundary_mismatch	reject	rejected	ch45_cubical/ex19_hit_boundary_mismatch.agda:18:32: typing: line1 i != line2 i at the endpoint i0 of the path
 ex20_propositional_truncation	accept	accepted
 ex21_hit_missing_path_case	reject	rejected	ch45_cubical/ex21_hit_missing_path_case.agda:14:1: typing: incomplete pattern matching: no clause covers (loop )
 ex22_indexed_transport	accept	rejected	ch45_cubical/ex22_indexed_transport.agda:31:14: typing: PathP lzero (λ i → Bool → Bool) (transpEq lzero Bool Bool (primTransp (λ x → lsuc lzero) (λ i → Eq (lsuc lzero) Set Bool (primGlue lz

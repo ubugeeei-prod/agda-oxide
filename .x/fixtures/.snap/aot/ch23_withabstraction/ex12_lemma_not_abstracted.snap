@@ -1,3 +1,3 @@
 == features/ch23_withabstraction/ex12_lemma_not_abstracted.agda
 exit 1
-features/ch23_withabstraction/ex12_lemma_not_abstracted.agda:25:33: typing: P (suc n) !=< P (f n)
+features/ch23_withabstraction/ex12_lemma_not_abstracted.agda:25:33: typing: P (suc fn) !=< P (f n)

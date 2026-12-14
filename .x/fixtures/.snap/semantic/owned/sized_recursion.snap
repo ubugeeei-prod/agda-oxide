@@ -284,7 +284,7 @@ fn @sized_recursion.coinductive-projection.map : {A : ?26} → {B : ?27 %0} → 
   }
 }
 
-fn @"sized_recursion.coinductive-projection.λ-2" : {A : Set[@lzero]} → {B : Set[@lzero]} → {i : @Agda.Builtin.Size.Size} → (f : (_ : %2) → %2) → (_ : @sized_recursion.coinductive-projection.Delay %3 %1) → (_ : @sized_recursion.coinductive-projection.Thunk (@sized_recursion.coinductive-projection.Delay %4) %2) → (d : @sized_recursion.coinductive-projection.Thunk (@sized_recursion.coinductive-projection.Delay %5) %3) → @sized_recursion.coinductive-projection.Thunk (@sized_recursion.coinductive-projection.Delay %5) %4 {
+fn @"sized_recursion.coinductive-projection.λ-2" : {A : Set[@lzero]} → {B : Set[@lzero]} → {i : @Agda.Builtin.Size.Size} → (f : (_ : %2) → %2) → (_ : @sized_recursion.coinductive-projection.Delay %3 %1) → (d : @sized_recursion.coinductive-projection.Thunk (@sized_recursion.coinductive-projection.Delay %4) %2) → (d : @sized_recursion.coinductive-projection.Thunk (@sized_recursion.coinductive-projection.Delay %5) %3) → @sized_recursion.coinductive-projection.Thunk (@sized_recursion.coinductive-projection.Delay %5) %4 {
   bind
   bind
   bind
@@ -295,7 +295,7 @@ fn @"sized_recursion.coinductive-projection.λ-2" : {A : Set[@lzero]} → {B : S
   copattern @sized_recursion.coinductive-projection.Thunk [@"sized_recursion.coinductive-projection.λ-2-force"]
 }
 
-fn @"sized_recursion.coinductive-projection.λ-2-force" : {A : Set[@lzero]} → {B : Set[@lzero]} → {i : @Agda.Builtin.Size.Size} → (f : (_ : %2) → %2) → (_ : @sized_recursion.coinductive-projection.Delay %3 %1) → (_ : @sized_recursion.coinductive-projection.Thunk (@sized_recursion.coinductive-projection.Delay %4) %2) → (d : @sized_recursion.coinductive-projection.Thunk (@sized_recursion.coinductive-projection.Delay %5) %3) → {j : @"Agda.Builtin.Size.Size<_" %4} → @sized_recursion.coinductive-projection.Delay %6 %0 {
+fn @"sized_recursion.coinductive-projection.λ-2-force" : {A : Set[@lzero]} → {B : Set[@lzero]} → {i : @Agda.Builtin.Size.Size} → (f : (_ : %2) → %2) → (_ : @sized_recursion.coinductive-projection.Delay %3 %1) → (d : @sized_recursion.coinductive-projection.Thunk (@sized_recursion.coinductive-projection.Delay %4) %2) → (d : @sized_recursion.coinductive-projection.Thunk (@sized_recursion.coinductive-projection.Delay %5) %3) → {j : @"Agda.Builtin.Size.Size<_" %4} → @sized_recursion.coinductive-projection.Delay %6 %0 {
   bind
   bind
   bind

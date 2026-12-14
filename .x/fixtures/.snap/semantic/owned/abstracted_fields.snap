@@ -301,7 +301,7 @@ fn @abstracted_fields.inverted : (P : (_ : @Agda.Builtin.Nat.Nat) → Set[@lzero
   }
 }
 
-fn @abstracted_fields.inverted-with-1 : (f : (_ : @Agda.Builtin.Nat.Nat) → @abstracted_fields.Maybe @Agda.Builtin.Nat.Nat) → (_ : @Agda.Builtin.Nat.Nat) → (w : @abstracted_fields.Maybe @Agda.Builtin.Nat.Nat) → (P : (_ : @Agda.Builtin.Nat.Nat) → Set[@lzero]) → (_ : @abstracted_fields.List @Agda.Builtin.Nat.Nat) → (_ : @abstracted_fields.MAll %1 %2) → (_ : @abstracted_fields.All (@abstracted_fields.MAll %2) (@abstracted_fields.map @Agda.Builtin.Nat.Nat (@abstracted_fields.Maybe @Agda.Builtin.Nat.Nat) %5 %1)) → @Agda.Builtin.Nat.Nat {
+fn @abstracted_fields.inverted-with-1 : (f : (_ : @Agda.Builtin.Nat.Nat) → @abstracted_fields.Maybe @Agda.Builtin.Nat.Nat) → (x : @Agda.Builtin.Nat.Nat) → (w : @abstracted_fields.Maybe @Agda.Builtin.Nat.Nat) → (P : (_ : @Agda.Builtin.Nat.Nat) → Set[@lzero]) → (xs : @abstracted_fields.List @Agda.Builtin.Nat.Nat) → (px : @abstracted_fields.MAll %1 %2) → (pxs : @abstracted_fields.All (@abstracted_fields.MAll %2) (@abstracted_fields.map @Agda.Builtin.Nat.Nat (@abstracted_fields.Maybe @Agda.Builtin.Nat.Nat) %5 %1)) → @Agda.Builtin.Nat.Nat {
   bind
   bind
   bind
@@ -336,7 +336,7 @@ fn @abstracted_fields.inverted-with-1 : (f : (_ : @Agda.Builtin.Nat.Nat) → @ab
   }
 }
 
-fn @abstracted_fields.inverted-with-1-with-2 : (P : (_ : @Agda.Builtin.Nat.Nat) → Set[@lzero]) → (_ : @Agda.Builtin.Nat.Nat) → (_ : @abstracted_fields.MAll %1 (#abstracted_fields.just %0)) → (w : @abstracted_fields.MAll %2 (#abstracted_fields.just %1)) → (f : (_ : @Agda.Builtin.Nat.Nat) → @abstracted_fields.Maybe @Agda.Builtin.Nat.Nat) → (_ : @Agda.Builtin.Nat.Nat) → (_ : @abstracted_fields.List @Agda.Builtin.Nat.Nat) → (_ : @abstracted_fields.All (@abstracted_fields.MAll %6) (@abstracted_fields.map @Agda.Builtin.Nat.Nat (@abstracted_fields.Maybe @Agda.Builtin.Nat.Nat) %2 %0)) → @Agda.Builtin.Nat.Nat {
+fn @abstracted_fields.inverted-with-1-with-2 : (P : (_ : @Agda.Builtin.Nat.Nat) → Set[@lzero]) → (v : @Agda.Builtin.Nat.Nat) → (px : @abstracted_fields.MAll %1 (#abstracted_fields.just %0)) → (w : @abstracted_fields.MAll %2 (#abstracted_fields.just %1)) → (f : (_ : @Agda.Builtin.Nat.Nat) → @abstracted_fields.Maybe @Agda.Builtin.Nat.Nat) → (x : @Agda.Builtin.Nat.Nat) → (xs : @abstracted_fields.List @Agda.Builtin.Nat.Nat) → (pxs : @abstracted_fields.All (@abstracted_fields.MAll %6) (@abstracted_fields.map @Agda.Builtin.Nat.Nat (@abstracted_fields.Maybe @Agda.Builtin.Nat.Nat) %2 %0)) → @Agda.Builtin.Nat.Nat {
   bind
   bind
   bind
@@ -407,7 +407,7 @@ fn @abstracted_fields.nested : (P : (_ : @Agda.Builtin.Nat.Nat) → Set[@lzero])
   }
 }
 
-fn @abstracted_fields.nested-with-3 : (f : (_ : @Agda.Builtin.Nat.Nat) → @abstracted_fields.Maybe @Agda.Builtin.Nat.Nat) → (_ : @Agda.Builtin.Nat.Nat) → (w : @abstracted_fields.Maybe @Agda.Builtin.Nat.Nat) → (P : (_ : @Agda.Builtin.Nat.Nat) → Set[@lzero]) → (_ : @abstracted_fields.List @Agda.Builtin.Nat.Nat) → (_ : @abstracted_fields.MAll %1 %2) → (_ : @abstracted_fields.All (@abstracted_fields.MAll %2) (@abstracted_fields.map @Agda.Builtin.Nat.Nat (@abstracted_fields.Maybe @Agda.Builtin.Nat.Nat) %5 %1)) → (n : @Agda.Builtin.Nat.Nat) → @Agda.Builtin.Nat.Nat {
+fn @abstracted_fields.nested-with-3 : (f : (_ : @Agda.Builtin.Nat.Nat) → @abstracted_fields.Maybe @Agda.Builtin.Nat.Nat) → (x : @Agda.Builtin.Nat.Nat) → (w : @abstracted_fields.Maybe @Agda.Builtin.Nat.Nat) → (P : (_ : @Agda.Builtin.Nat.Nat) → Set[@lzero]) → (xs : @abstracted_fields.List @Agda.Builtin.Nat.Nat) → (px : @abstracted_fields.MAll %1 %2) → (pxs : @abstracted_fields.All (@abstracted_fields.MAll %2) (@abstracted_fields.map @Agda.Builtin.Nat.Nat (@abstracted_fields.Maybe @Agda.Builtin.Nat.Nat) %5 %1)) → (n : @Agda.Builtin.Nat.Nat) → @Agda.Builtin.Nat.Nat {
   bind
   bind
   bind
@@ -443,7 +443,7 @@ fn @abstracted_fields.nested-with-3 : (f : (_ : @Agda.Builtin.Nat.Nat) → @abst
   }
 }
 
-fn @abstracted_fields.nested-with-3-with-4 : (P : (_ : @Agda.Builtin.Nat.Nat) → Set[@lzero]) → (_ : @Agda.Builtin.Nat.Nat) → (_ : @abstracted_fields.MAll %1 (#abstracted_fields.just %0)) → (w : %2 %1) → (f : (_ : @Agda.Builtin.Nat.Nat) → @abstracted_fields.Maybe @Agda.Builtin.Nat.Nat) → (_ : @Agda.Builtin.Nat.Nat) → (_ : @abstracted_fields.List @Agda.Builtin.Nat.Nat) → (_ : @abstracted_fields.All (@abstracted_fields.MAll %6) (@abstracted_fields.map @Agda.Builtin.Nat.Nat (@abstracted_fields.Maybe @Agda.Builtin.Nat.Nat) %2 %0)) → (n : @Agda.Builtin.Nat.Nat) → @Agda.Builtin.Nat.Nat {
+fn @abstracted_fields.nested-with-3-with-4 : (P : (_ : @Agda.Builtin.Nat.Nat) → Set[@lzero]) → (v : @Agda.Builtin.Nat.Nat) → (px : @abstracted_fields.MAll %1 (#abstracted_fields.just %0)) → (w : %2 %1) → (f : (_ : @Agda.Builtin.Nat.Nat) → @abstracted_fields.Maybe @Agda.Builtin.Nat.Nat) → (x : @Agda.Builtin.Nat.Nat) → (xs : @abstracted_fields.List @Agda.Builtin.Nat.Nat) → (pxs : @abstracted_fields.All (@abstracted_fields.MAll %6) (@abstracted_fields.map @Agda.Builtin.Nat.Nat (@abstracted_fields.Maybe @Agda.Builtin.Nat.Nat) %2 %0)) → (n : @Agda.Builtin.Nat.Nat) → @Agda.Builtin.Nat.Nat {
   bind
   bind
   bind
@@ -481,7 +481,7 @@ fn @abstracted_fields.nested-with-3-with-4 : (P : (_ : @Agda.Builtin.Nat.Nat) �
   return @abstracted_fields.nested-with-3-with-4-with-5 %25 %25 %33 %32 %31 %30 %29 %28 %27 %26
 }
 
-fn @abstracted_fields.nested-with-3-with-4-with-5 : (n : @Agda.Builtin.Nat.Nat) → (w : @Agda.Builtin.Nat.Nat) → (P : (_ : @Agda.Builtin.Nat.Nat) → Set[@lzero]) → (_ : @Agda.Builtin.Nat.Nat) → (_ : @abstracted_fields.MAll %1 (#abstracted_fields.just %0)) → (q : %2 %1) → (f : (_ : @Agda.Builtin.Nat.Nat) → @abstracted_fields.Maybe @Agda.Builtin.Nat.Nat) → (_ : @Agda.Builtin.Nat.Nat) → (_ : @abstracted_fields.List @Agda.Builtin.Nat.Nat) → (_ : @abstracted_fields.All (@abstracted_fields.MAll %6) (@abstracted_fields.map @Agda.Builtin.Nat.Nat (@abstracted_fields.Maybe @Agda.Builtin.Nat.Nat) %2 %0)) → @Agda.Builtin.Nat.Nat {
+fn @abstracted_fields.nested-with-3-with-4-with-5 : (n : @Agda.Builtin.Nat.Nat) → (w : @Agda.Builtin.Nat.Nat) → (P : (_ : @Agda.Builtin.Nat.Nat) → Set[@lzero]) → (v : @Agda.Builtin.Nat.Nat) → (px : @abstracted_fields.MAll %1 (#abstracted_fields.just %0)) → (q : %2 %1) → (f : (_ : @Agda.Builtin.Nat.Nat) → @abstracted_fields.Maybe @Agda.Builtin.Nat.Nat) → (x : @Agda.Builtin.Nat.Nat) → (xs : @abstracted_fields.List @Agda.Builtin.Nat.Nat) → (pxs : @abstracted_fields.All (@abstracted_fields.MAll %6) (@abstracted_fields.map @Agda.Builtin.Nat.Nat (@abstracted_fields.Maybe @Agda.Builtin.Nat.Nat) %2 %0)) → @Agda.Builtin.Nat.Nat {
   bind
   bind
   bind
@@ -567,7 +567,7 @@ fn @abstracted_fields.renamed : (P : (_ : @Agda.Builtin.Nat.Nat) → Set[@lzero]
   }
 }
 
-fn @abstracted_fields.renamed-with-6 : (f : (_ : @Agda.Builtin.Nat.Nat) → @abstracted_fields.Maybe @Agda.Builtin.Nat.Nat) → (_ : @Agda.Builtin.Nat.Nat) → (w : @abstracted_fields.Maybe @Agda.Builtin.Nat.Nat) → (P : (_ : @Agda.Builtin.Nat.Nat) → Set[@lzero]) → (_ : @abstracted_fields.List @Agda.Builtin.Nat.Nat) → (_ : @abstracted_fields.MAll %1 %2) → (_ : @abstracted_fields.All (@abstracted_fields.MAll %2) (@abstracted_fields.map @Agda.Builtin.Nat.Nat (@abstracted_fields.Maybe @Agda.Builtin.Nat.Nat) %5 %1)) → @Agda.Builtin.Nat.Nat {
+fn @abstracted_fields.renamed-with-6 : (f : (_ : @Agda.Builtin.Nat.Nat) → @abstracted_fields.Maybe @Agda.Builtin.Nat.Nat) → (x : @Agda.Builtin.Nat.Nat) → (w : @abstracted_fields.Maybe @Agda.Builtin.Nat.Nat) → (P : (_ : @Agda.Builtin.Nat.Nat) → Set[@lzero]) → (xs : @abstracted_fields.List @Agda.Builtin.Nat.Nat) → (px : @abstracted_fields.MAll %1 %2) → (pxs : @abstracted_fields.All (@abstracted_fields.MAll %2) (@abstracted_fields.map @Agda.Builtin.Nat.Nat (@abstracted_fields.Maybe @Agda.Builtin.Nat.Nat) %5 %1)) → @Agda.Builtin.Nat.Nat {
   bind
   bind
   bind
@@ -621,7 +621,7 @@ fn @abstracted_fields.rewritten : (P : (_ : @Agda.Builtin.Nat.Nat) → Set[@lzer
   }
 }
 
-fn @abstracted_fields.rewritten-with-7 : (f : (_ : @Agda.Builtin.Nat.Nat) → @abstracted_fields.Maybe @Agda.Builtin.Nat.Nat) → (x : @Agda.Builtin.Nat.Nat) → (v : @Agda.Builtin.Nat.Nat) → (eq : @Agda.Builtin.Equality._≡_ @lzero (@abstracted_fields.Maybe @Agda.Builtin.Nat.Nat) (%2 %1) (#abstracted_fields.just %0)) → (w : @abstracted_fields.Maybe @Agda.Builtin.Nat.Nat) → (eq : @Agda.Builtin.Equality._≡_ @lzero (@abstracted_fields.Maybe @Agda.Builtin.Nat.Nat) %0 (#abstracted_fields.just %2)) → (P : (_ : @Agda.Builtin.Nat.Nat) → Set[@lzero]) → (_ : @abstracted_fields.MAll %0 %2) → (_ : @abstracted_fields.All (@abstracted_fields.MAll %1) #"abstracted_fields.[]") → @Agda.Builtin.Nat.Nat {
+fn @abstracted_fields.rewritten-with-7 : (f : (_ : @Agda.Builtin.Nat.Nat) → @abstracted_fields.Maybe @Agda.Builtin.Nat.Nat) → (x : @Agda.Builtin.Nat.Nat) → (v : @Agda.Builtin.Nat.Nat) → (eq : @Agda.Builtin.Equality._≡_ @lzero (@abstracted_fields.Maybe @Agda.Builtin.Nat.Nat) (%2 %1) (#abstracted_fields.just %0)) → (w : @abstracted_fields.Maybe @Agda.Builtin.Nat.Nat) → (eq : @Agda.Builtin.Equality._≡_ @lzero (@abstracted_fields.Maybe @Agda.Builtin.Nat.Nat) %0 (#abstracted_fields.just %2)) → (P : (_ : @Agda.Builtin.Nat.Nat) → Set[@lzero]) → (px : @abstracted_fields.MAll %0 %2) → (pxs : @abstracted_fields.All (@abstracted_fields.MAll %1) #"abstracted_fields.[]") → @Agda.Builtin.Nat.Nat {
   bind
   bind
   bind
@@ -745,7 +745,7 @@ fn @abstracted_fields.inline : (P : (_ : @Agda.Builtin.Nat.Nat) → Set[@lzero])
   }
 }
 
-fn @abstracted_fields.inline-with-9 : (f : (_ : @Agda.Builtin.Nat.Nat) → @abstracted_fields.Box) → (_ : @Agda.Builtin.Nat.Nat) → (w : @abstracted_fields.Box) → (P : (_ : @Agda.Builtin.Nat.Nat) → Set[@lzero]) → (_ : @abstracted_fields.List @Agda.Builtin.Nat.Nat) → (_ : @abstracted_fields.BAll %1 %2) → (_ : @abstracted_fields.BoxAll (@abstracted_fields.BAll %2) (@abstracted_fields.map @Agda.Builtin.Nat.Nat @abstracted_fields.Box %5 %1)) → @Agda.Builtin.Nat.Nat {
+fn @abstracted_fields.inline-with-9 : (f : (_ : @Agda.Builtin.Nat.Nat) → @abstracted_fields.Box) → (x : @Agda.Builtin.Nat.Nat) → (w : @abstracted_fields.Box) → (P : (_ : @Agda.Builtin.Nat.Nat) → Set[@lzero]) → (xs : @abstracted_fields.List @Agda.Builtin.Nat.Nat) → (px : @abstracted_fields.BAll %1 %2) → (pxs : @abstracted_fields.BoxAll (@abstracted_fields.BAll %2) (@abstracted_fields.map @Agda.Builtin.Nat.Nat @abstracted_fields.Box %5 %1)) → @Agda.Builtin.Nat.Nat {
   bind
   bind
   bind
@@ -803,7 +803,7 @@ fn @abstracted_fields.inline-twice : (P : (_ : @Agda.Builtin.Nat.Nat) → Set[@l
   }
 }
 
-fn @abstracted_fields.inline-twice-with-10 : (f : (_ : @Agda.Builtin.Nat.Nat) → @abstracted_fields.Box) → (_ : @Agda.Builtin.Nat.Nat) → (w : @abstracted_fields.Box) → (P : (_ : @Agda.Builtin.Nat.Nat) → Set[@lzero]) → (_ : @abstracted_fields.List @Agda.Builtin.Nat.Nat) → (_ : @abstracted_fields.BAll %1 %2) → (_ : @abstracted_fields.BoxAll (@abstracted_fields.BAll %2) (@abstracted_fields.map @Agda.Builtin.Nat.Nat @abstracted_fields.Box %5 %1)) → @Agda.Builtin.Nat.Nat {
+fn @abstracted_fields.inline-twice-with-10 : (f : (_ : @Agda.Builtin.Nat.Nat) → @abstracted_fields.Box) → (x : @Agda.Builtin.Nat.Nat) → (w : @abstracted_fields.Box) → (P : (_ : @Agda.Builtin.Nat.Nat) → Set[@lzero]) → (xs : @abstracted_fields.List @Agda.Builtin.Nat.Nat) → (px : @abstracted_fields.BAll %1 %2) → (pxs : @abstracted_fields.BoxAll (@abstracted_fields.BAll %2) (@abstracted_fields.map @Agda.Builtin.Nat.Nat @abstracted_fields.Box %5 %1)) → @Agda.Builtin.Nat.Nat {
   bind
   bind
   bind
@@ -829,7 +829,7 @@ fn @abstracted_fields.inline-twice-with-10 : (f : (_ : @Agda.Builtin.Nat.Nat) �
   }
 }
 
-fn @abstracted_fields.inline-twice-with-10-with-11 : (P : (_ : @Agda.Builtin.Nat.Nat) → Set[@lzero]) → (_ : @Agda.Builtin.Nat.Nat) → (_ : @abstracted_fields.BAll %1 (#abstracted_fields.box %0)) → (w : @abstracted_fields.BAll %2 (#abstracted_fields.box %1)) → (f : (_ : @Agda.Builtin.Nat.Nat) → @abstracted_fields.Box) → (_ : @Agda.Builtin.Nat.Nat) → (_ : @abstracted_fields.List @Agda.Builtin.Nat.Nat) → (_ : @abstracted_fields.BoxAll (@abstracted_fields.BAll %6) (@abstracted_fields.map @Agda.Builtin.Nat.Nat @abstracted_fields.Box %2 %0)) → @Agda.Builtin.Nat.Nat {
+fn @abstracted_fields.inline-twice-with-10-with-11 : (P : (_ : @Agda.Builtin.Nat.Nat) → Set[@lzero]) → (v : @Agda.Builtin.Nat.Nat) → (px : @abstracted_fields.BAll %1 (#abstracted_fields.box %0)) → (w : @abstracted_fields.BAll %2 (#abstracted_fields.box %1)) → (f : (_ : @Agda.Builtin.Nat.Nat) → @abstracted_fields.Box) → (x : @Agda.Builtin.Nat.Nat) → (xs : @abstracted_fields.List @Agda.Builtin.Nat.Nat) → (pxs : @abstracted_fields.BoxAll (@abstracted_fields.BAll %6) (@abstracted_fields.map @Agda.Builtin.Nat.Nat @abstracted_fields.Box %2 %0)) → @Agda.Builtin.Nat.Nat {
   bind
   bind
   bind

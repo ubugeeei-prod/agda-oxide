@@ -3,6 +3,45 @@ let accepts, rejects = Source_cases.(accepts, rejects)
 
 let () =
   describe "expression" @@ fun it ->
+  it "should name variables in diagnostics as pinned Agda does" (fun () ->
+      let source body =
+        {|
+{-# OPTIONS --safe --without-K #-}
+module test where
+open import Agda.Builtin.Nat using (Nat; zero)
+open import Agda.Builtin.Equality using (_≡_; refl)
+data List (A : Set) : Set where
+  []  : List A
+  _∷_ : (x : A) (xs : List A) → List A
+_•_ : {A : Set} → List A → List A → List A
+xs • [] = xs
+xs • (y ∷ ys) = y ∷ (xs • ys)
+data P {A : Set} (a : A) : Set where
+|}
+        ^ body
+      in
+      (* Two different [A]s: the inserted binder is [A₁]. *)
+      let shadow body =
+        source ("f : {A : Set} → A → ({A : Set} → A → A)\nf x = " ^ body ^ "\n")
+      in
+      accepts ~bare:true (shadow "λ y → y");
+      rejects ~bare:true (shadow "λ y → x") "A !=< A₁";
+      (* A field shows the pattern variable written for it, not the
+         constructor's binder name. *)
+      let fields body =
+        source
+          ("g : (l : List Nat) → Nat → l ≡ l\ng [] n = refl\ng (a ∷ b) n = "
+         ^ body ^ "\n")
+      in
+      accepts ~bare:true (fields "refl");
+      rejects ~bare:true (fields "n") "(a ∷ b) ≡ (a ∷ b)";
+      (* A section binds [section], and a partial application of an
+         operator does not show its hidden argument as an operand. *)
+      let section term = source ("q : P " ^ term ^ " → Nat\nq p = p\n") in
+      rejects ~bare:true
+        (section "(_• (zero ∷ []))")
+        "(λ section → 0 ∷ section) !=< Nat";
+      rejects ~bare:true (section "(_•_ {Nat} [])") "(_•_ []) !=< Nat");
   it "should expose a completed point for a dependent argument of a path clause"
     (fun () ->
       let options = "{-# OPTIONS --safe --cubical #-}\n" in

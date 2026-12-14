@@ -73,14 +73,14 @@ fn @ch42_coinduction.ex19_bisimilar_conats.≈-refl : (n : @ch42_coinduction.ex1
   }
 }
 
-fn @ch42_coinduction.ex19_bisimilar_conats.♯-1-♭ : (n : @ch42_coinduction.ex16_musical_conat.Coℕ) → (_ : @Agda.Builtin.Coinduction.∞ @lzero @ch42_coinduction.ex16_musical_conat.Coℕ) → (n : @Agda.Builtin.Coinduction.∞ @lzero @ch42_coinduction.ex16_musical_conat.Coℕ) → @ch42_coinduction.ex19_bisimilar_conats._≈_ (?7 %1) .[@Agda.Builtin.Coinduction.♭, 0] (?8 %1) .[@Agda.Builtin.Coinduction.♭, 0] {
+fn @ch42_coinduction.ex19_bisimilar_conats.♯-1-♭ : (n : @ch42_coinduction.ex16_musical_conat.Coℕ) → (n : @Agda.Builtin.Coinduction.∞ @lzero @ch42_coinduction.ex16_musical_conat.Coℕ) → (n : @Agda.Builtin.Coinduction.∞ @lzero @ch42_coinduction.ex16_musical_conat.Coℕ) → @ch42_coinduction.ex19_bisimilar_conats._≈_ (?7 %1) .[@Agda.Builtin.Coinduction.♭, 0] (?8 %1) .[@Agda.Builtin.Coinduction.♭, 0] {
   bind
   bind
   bind
   return @ch42_coinduction.ex19_bisimilar_conats.≈-refl (@Agda.Builtin.Coinduction.♭ (?9 %1) (?10 %1) %0)
 }
 
-fn @ch42_coinduction.ex19_bisimilar_conats.♯-1 : (n : @ch42_coinduction.ex16_musical_conat.Coℕ) → (_ : @Agda.Builtin.Coinduction.∞ @lzero @ch42_coinduction.ex16_musical_conat.Coℕ) → (n : @Agda.Builtin.Coinduction.∞ @lzero @ch42_coinduction.ex16_musical_conat.Coℕ) → @Agda.Builtin.Coinduction.∞ @lzero (@ch42_coinduction.ex19_bisimilar_conats._≈_ (?7 %1) .[@Agda.Builtin.Coinduction.♭, 0] (?8 %1) .[@Agda.Builtin.Coinduction.♭, 0]) {
+fn @ch42_coinduction.ex19_bisimilar_conats.♯-1 : (n : @ch42_coinduction.ex16_musical_conat.Coℕ) → (n : @Agda.Builtin.Coinduction.∞ @lzero @ch42_coinduction.ex16_musical_conat.Coℕ) → (n : @Agda.Builtin.Coinduction.∞ @lzero @ch42_coinduction.ex16_musical_conat.Coℕ) → @Agda.Builtin.Coinduction.∞ @lzero (@ch42_coinduction.ex19_bisimilar_conats._≈_ (?7 %1) .[@Agda.Builtin.Coinduction.♭, 0] (?8 %1) .[@Agda.Builtin.Coinduction.♭, 0]) {
   bind
   bind
   bind

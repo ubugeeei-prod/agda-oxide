@@ -1,5 +1,5 @@
 owned/rejected/coverage/abstraction_gap.agda:9:1: typing: incomplete pattern matching: no clause covers (n) (b) (false)
-owned/rejected/coverage/abstraction_missing.agda:11:1: typing: incomplete pattern matching: no clause covers (n) (p) (suc n)
+owned/rejected/coverage/abstraction_missing.agda:11:1: typing: incomplete pattern matching: no clause covers (n) (p) (suc n₁)
 owned/rejected/coverage/char_gap.agda:9:1: typing: incomplete pattern matching: no clause covers (_)
 owned/rejected/coverage/copattern_missing.agda:14:7: typing: incomplete pattern matching: no clause defines the field second of half
 owned/rejected/coverage/fin_coverage.agda:12:1: typing: incomplete pattern matching: no clause covers (suc n) (fzero (suc n))

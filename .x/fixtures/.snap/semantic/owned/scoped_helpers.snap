@@ -270,7 +270,7 @@ fn @scoped_helpers.both-with-3 : (n : @Agda.Builtin.Nat.Nat) → (k : @Agda.Buil
   }
 }
 
-fn @scoped_helpers.total : (n : @Agda.Builtin.Nat.Nat) → (k : @Agda.Builtin.Nat.Nat) → (w : @Agda.Builtin.Nat.Nat) → (b : @Agda.Builtin.Nat.Nat) → (n : @Agda.Builtin.Nat.Nat) → (a : @Agda.Builtin.Nat.Nat) → @Agda.Builtin.Nat.Nat {
+fn @scoped_helpers.total : (n : @Agda.Builtin.Nat.Nat) → (k : @Agda.Builtin.Nat.Nat) → (w : @Agda.Builtin.Nat.Nat) → (b : @Agda.Builtin.Nat.Nat) → (a : @Agda.Builtin.Nat.Nat) → (a : @Agda.Builtin.Nat.Nat) → @Agda.Builtin.Nat.Nat {
   bind
   bind
   bind

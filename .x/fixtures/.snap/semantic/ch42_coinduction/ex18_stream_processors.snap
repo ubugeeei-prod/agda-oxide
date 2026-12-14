@@ -60,7 +60,7 @@ fn @ch42_coinduction.ex18_stream_processors.eat : {A : Set[@lzero]} → {B : Set
   }
 }
 
-fn @ch42_coinduction.ex18_stream_processors.♯-1-♭ : {A : Set[@lzero]} → {B : Set[@lzero]} → (_ : @ch42_coinduction.ex18_stream_processors.SP %1 %0) → (_ : %1) → (_ : @Agda.Builtin.Coinduction.∞ @lzero (@ch42_coinduction.ex18_stream_processors.SP %3 %2)) → (b : %3) → (sp : @Agda.Builtin.Coinduction.∞ @lzero (@ch42_coinduction.ex18_stream_processors.SP %5 %4)) → (as : @ch42_coinduction.ex18_stream_processors.Stream %6) → @ch42_coinduction.ex18_stream_processors.Stream %6 {
+fn @ch42_coinduction.ex18_stream_processors.♯-1-♭ : {A : Set[@lzero]} → {B : Set[@lzero]} → (_ : @ch42_coinduction.ex18_stream_processors.SP %1 %0) → (b : %1) → (sp : @Agda.Builtin.Coinduction.∞ @lzero (@ch42_coinduction.ex18_stream_processors.SP %3 %2)) → (b : %3) → (sp : @Agda.Builtin.Coinduction.∞ @lzero (@ch42_coinduction.ex18_stream_processors.SP %5 %4)) → (as : @ch42_coinduction.ex18_stream_processors.Stream %6) → @ch42_coinduction.ex18_stream_processors.Stream %6 {
   bind
   bind
   bind
@@ -72,7 +72,7 @@ fn @ch42_coinduction.ex18_stream_processors.♯-1-♭ : {A : Set[@lzero]} → {B
   return @ch42_coinduction.ex18_stream_processors.eat (?9 %7 %6 %4 %3 %0) (?10 %7 %6 %4 %3 %0) (@Agda.Builtin.Coinduction.♭ (?11 %7 %6 %4 %3 %0) (?12 %7 %6 %4 %3 %0) %1) %0
 }
 
-fn @ch42_coinduction.ex18_stream_processors.♯-1 : {A : Set[@lzero]} → {B : Set[@lzero]} → (_ : @ch42_coinduction.ex18_stream_processors.SP %1 %0) → (_ : %1) → (_ : @Agda.Builtin.Coinduction.∞ @lzero (@ch42_coinduction.ex18_stream_processors.SP %3 %2)) → (b : %3) → (sp : @Agda.Builtin.Coinduction.∞ @lzero (@ch42_coinduction.ex18_stream_processors.SP %5 %4)) → (as : @ch42_coinduction.ex18_stream_processors.Stream %6) → @Agda.Builtin.Coinduction.∞ @lzero (@ch42_coinduction.ex18_stream_processors.Stream %6) {
+fn @ch42_coinduction.ex18_stream_processors.♯-1 : {A : Set[@lzero]} → {B : Set[@lzero]} → (_ : @ch42_coinduction.ex18_stream_processors.SP %1 %0) → (b : %1) → (sp : @Agda.Builtin.Coinduction.∞ @lzero (@ch42_coinduction.ex18_stream_processors.SP %3 %2)) → (b : %3) → (sp : @Agda.Builtin.Coinduction.∞ @lzero (@ch42_coinduction.ex18_stream_processors.SP %5 %4)) → (as : @ch42_coinduction.ex18_stream_processors.Stream %6) → @Agda.Builtin.Coinduction.∞ @lzero (@ch42_coinduction.ex18_stream_processors.Stream %6) {
   bind
   bind
   bind
@@ -114,7 +114,7 @@ fn @ch42_coinduction.ex18_stream_processors._∘_ : {A : Set[@lzero]} → {B : S
   }
 }
 
-fn @ch42_coinduction.ex18_stream_processors.♯-2-♭ : {A : Set[@lzero]} → {B : Set[@lzero]} → {C : Set[@lzero]} → (_ : @ch42_coinduction.ex18_stream_processors.SP %1 %0) → (_ : %1) → (_ : @Agda.Builtin.Coinduction.∞ @lzero (@ch42_coinduction.ex18_stream_processors.SP %3 %2)) → (x : %3) → (sp₁ : @Agda.Builtin.Coinduction.∞ @lzero (@ch42_coinduction.ex18_stream_processors.SP %5 %4)) → (sp₂ : @ch42_coinduction.ex18_stream_processors.SP %7 %6) → @ch42_coinduction.ex18_stream_processors.SP %8 %6 {
+fn @ch42_coinduction.ex18_stream_processors.♯-2-♭ : {A : Set[@lzero]} → {B : Set[@lzero]} → {C : Set[@lzero]} → (_ : @ch42_coinduction.ex18_stream_processors.SP %1 %0) → (x : %1) → (sp₁ : @Agda.Builtin.Coinduction.∞ @lzero (@ch42_coinduction.ex18_stream_processors.SP %3 %2)) → (x : %3) → (sp₁ : @Agda.Builtin.Coinduction.∞ @lzero (@ch42_coinduction.ex18_stream_processors.SP %5 %4)) → (sp₂ : @ch42_coinduction.ex18_stream_processors.SP %7 %6) → @ch42_coinduction.ex18_stream_processors.SP %8 %6 {
   bind
   bind
   bind
@@ -127,7 +127,7 @@ fn @ch42_coinduction.ex18_stream_processors.♯-2-♭ : {A : Set[@lzero]} → {B
   return @ch42_coinduction.ex18_stream_processors._∘_ (?21 %8 %7 %6 %4 %3 %0) (?22 %8 %7 %6 %4 %3 %0) (?23 %8 %7 %6 %4 %3 %0) (@Agda.Builtin.Coinduction.♭ (?24 %8 %7 %6 %4 %3 %0) (?25 %8 %7 %6 %4 %3 %0) %1) %0
 }
 
-fn @ch42_coinduction.ex18_stream_processors.♯-2 : {A : Set[@lzero]} → {B : Set[@lzero]} → {C : Set[@lzero]} → (_ : @ch42_coinduction.ex18_stream_processors.SP %1 %0) → (_ : %1) → (_ : @Agda.Builtin.Coinduction.∞ @lzero (@ch42_coinduction.ex18_stream_processors.SP %3 %2)) → (x : %3) → (sp₁ : @Agda.Builtin.Coinduction.∞ @lzero (@ch42_coinduction.ex18_stream_processors.SP %5 %4)) → (sp₂ : @ch42_coinduction.ex18_stream_processors.SP %7 %6) → @Agda.Builtin.Coinduction.∞ @lzero (@ch42_coinduction.ex18_stream_processors.SP %8 %6) {
+fn @ch42_coinduction.ex18_stream_processors.♯-2 : {A : Set[@lzero]} → {B : Set[@lzero]} → {C : Set[@lzero]} → (_ : @ch42_coinduction.ex18_stream_processors.SP %1 %0) → (x : %1) → (sp₁ : @Agda.Builtin.Coinduction.∞ @lzero (@ch42_coinduction.ex18_stream_processors.SP %3 %2)) → (x : %3) → (sp₁ : @Agda.Builtin.Coinduction.∞ @lzero (@ch42_coinduction.ex18_stream_processors.SP %5 %4)) → (sp₂ : @ch42_coinduction.ex18_stream_processors.SP %7 %6) → @Agda.Builtin.Coinduction.∞ @lzero (@ch42_coinduction.ex18_stream_processors.SP %8 %6) {
   bind
   bind
   bind

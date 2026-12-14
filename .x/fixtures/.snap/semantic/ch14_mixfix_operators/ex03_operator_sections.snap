@@ -198,11 +198,11 @@ fn @ch14_mixfix_operators.ex03_operator_sections.if_then_else_ : {A : Set[@lzero
   }
 }
 
-fn @ch14_mixfix_operators.ex03_operator_sections.s1 : @Agda.Builtin.Equality._≡_ ?0 ?1 ((λ (if_then) → @ch14_mixfix_operators.ex03_operator_sections.if_then_else_ (?2 %0) %0 1 2) #Agda.Builtin.Bool.true) 1 {
+fn @ch14_mixfix_operators.ex03_operator_sections.s1 : @Agda.Builtin.Equality._≡_ ?0 ?1 ((λ (section) → @ch14_mixfix_operators.ex03_operator_sections.if_then_else_ (?2 %0) %0 1 2) #Agda.Builtin.Bool.true) 1 {
   return #Agda.Builtin.Equality.refl
 }
 
-fn @ch14_mixfix_operators.ex03_operator_sections.s2 : @Agda.Builtin.Equality._≡_ ?3 ?4 ((λ (if) → @ch14_mixfix_operators.ex03_operator_sections.if_then_else_ (?5 %0) #Agda.Builtin.Bool.true %0 2) 1) 1 {
+fn @ch14_mixfix_operators.ex03_operator_sections.s2 : @Agda.Builtin.Equality._≡_ ?3 ?4 ((λ (section) → @ch14_mixfix_operators.ex03_operator_sections.if_then_else_ (?5 %0) #Agda.Builtin.Bool.true %0 2) 1) 1 {
   return #Agda.Builtin.Equality.refl
 }
 
@@ -210,19 +210,19 @@ fn @ch14_mixfix_operators.ex03_operator_sections.s3 : @Agda.Builtin.Equality._�
   return #Agda.Builtin.Equality.refl
 }
 
-fn @ch14_mixfix_operators.ex03_operator_sections.s4 : @Agda.Builtin.Equality._≡_ ?9 ?10 ((λ (if) → λ (if) → @ch14_mixfix_operators.ex03_operator_sections.if_then_else_ (?11 %1 %0) #Agda.Builtin.Bool.true %1 %0) 1 2) 1 {
+fn @ch14_mixfix_operators.ex03_operator_sections.s4 : @Agda.Builtin.Equality._≡_ ?9 ?10 ((λ (section) → λ (section) → @ch14_mixfix_operators.ex03_operator_sections.if_then_else_ (?11 %1 %0) #Agda.Builtin.Bool.true %1 %0) 1 2) 1 {
   return #Agda.Builtin.Equality.refl
 }
 
-fn @ch14_mixfix_operators.ex03_operator_sections.s5 : @Agda.Builtin.Equality._≡_ ?12 ?13 ((λ (if_then) → λ (if_then) → @ch14_mixfix_operators.ex03_operator_sections.if_then_else_ (?14 %1 %0) %1 1 %0) #Agda.Builtin.Bool.false 2) 2 {
+fn @ch14_mixfix_operators.ex03_operator_sections.s5 : @Agda.Builtin.Equality._≡_ ?12 ?13 ((λ (section) → λ (section) → @ch14_mixfix_operators.ex03_operator_sections.if_then_else_ (?14 %1 %0) %1 1 %0) #Agda.Builtin.Bool.false 2) 2 {
   return #Agda.Builtin.Equality.refl
 }
 
-fn @ch14_mixfix_operators.ex03_operator_sections.s6 : @Agda.Builtin.Equality._≡_ ?15 ?16 ((λ (if_then_else) → λ (if_then_else) → @ch14_mixfix_operators.ex03_operator_sections.if_then_else_ (?17 %1 %0) %1 %0 2) #Agda.Builtin.Bool.true 1) 1 {
+fn @ch14_mixfix_operators.ex03_operator_sections.s6 : @Agda.Builtin.Equality._≡_ ?15 ?16 ((λ (section) → λ (section) → @ch14_mixfix_operators.ex03_operator_sections.if_then_else_ (?17 %1 %0) %1 %0 2) #Agda.Builtin.Bool.true 1) 1 {
   return #Agda.Builtin.Equality.refl
 }
 
-fn @ch14_mixfix_operators.ex03_operator_sections.binarySection : @Agda.Builtin.Equality._≡_ ?18 ?19 ((λ ("_+") → @"Agda.Builtin.Nat._+_" %0 1) 4) (@"Agda.Builtin.Nat._+_" 4 1) {
+fn @ch14_mixfix_operators.ex03_operator_sections.binarySection : @Agda.Builtin.Equality._≡_ ?18 ?19 ((λ (section) → @"Agda.Builtin.Nat._+_" %0 1) 4) (@"Agda.Builtin.Nat._+_" 4 1) {
   return #Agda.Builtin.Equality.refl
 }
 

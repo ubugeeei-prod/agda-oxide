@@ -9,7 +9,7 @@ ex08_simultaneous	accept	accepted
 ex09_simultaneous_order	accept	accepted
 ex10_simultaneous_wrong_order	reject	rejected	ch23_withabstraction/ex10_simultaneous_wrong_order.agda:17:7: typing: cannot decide whether the constructor refl applies: b + a ≟ a + b
 ex11_lemma_abstracted	accept	accepted
-ex12_lemma_not_abstracted	reject	rejected	ch23_withabstraction/ex12_lemma_not_abstracted.agda:25:33: typing: P (suc n) !=< P (f n)
+ex12_lemma_not_abstracted	reject	rejected	ch23_withabstraction/ex12_lemma_not_abstracted.agda:25:33: typing: P (suc fn) !=< P (f n)
 ex13_hidden_irrelevant	accept	accepted
 ex14_underscore_repetition	accept	accepted
 ex15_name_repetition	accept	accepted
