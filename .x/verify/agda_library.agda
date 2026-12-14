@@ -134,3 +134,34 @@ cycle-fails = refl
 
 missing-fails : visit 3 loop [] [] 5 ≡ unknown
 missing-fails = refl
+
+------------------------------------------------------------------------
+-- Foreign libraries stay out of safe closures
+
+-- After resolution, a safe library whose resolved dependencies contain a
+-- foreign one is rejected. The check below scans the dependencies once;
+-- when it succeeds, every dependency of a safe library is safe.
+
+first-foreign : List Bool → Bool
+first-foreign [] = false
+first-foreign (foreign ∷ rest) with foreign
+... | true = true
+... | false = first-foreign rest
+
+admitted : Bool → List Bool → Bool
+admitted true _ = true
+admitted false dependencies with first-foreign dependencies
+... | true = false
+... | false = true
+
+data AllSafe : List Bool → Set where
+  [] : AllSafe []
+  _∷_ : ∀ {rest} → ⊤ → AllSafe rest → AllSafe (false ∷ rest)
+
+admitted-safe : ∀ dependencies → admitted false dependencies ≡ true → AllSafe dependencies
+admitted-safe [] refl = []
+admitted-safe (true ∷ rest) ()
+admitted-safe (false ∷ rest) ok = tt ∷ admitted-safe rest ok
+
+foreign-may-depend : ∀ dependencies → admitted true dependencies ≡ true
+foreign-may-depend dependencies = refl

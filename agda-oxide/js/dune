@@ -19,8 +19,11 @@
   agx-exec
   agx-snap
   agx-test)
+ (deps
+  (glob_files_rec ../../lib/agda/ffi_js/*.agda)
+  ../../lib/agda/ffi_js/ffi_js.agda-lib)
  (action
-  (run %{test})))
+  (run %{test} sample %{exe:../bin/ag2o.exe} ../../lib/agda/ffi_js)))
 
 (install
  (section lib)

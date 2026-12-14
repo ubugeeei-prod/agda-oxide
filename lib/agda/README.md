@@ -17,6 +17,17 @@ layout and the checks.
 | [`validation`](validation/README.md) | `ag2o-validation` | `ag2o-prelude` | Applicative validation that accumulates errors, with its laws |
 | [`router`](router/README.md) | `ag2o-router` | `ag2o-prelude` | File-system routes with typed parameters and an unambiguous resolver |
 
+### Foreign libraries
+
+These hold trusted bindings to a host. They omit `--safe`, no safe library
+may depend on them, and their modules are counted apart from the safe ones.
+[Decision 1328](../../.x/decisions/1328_agda_libraries.md#foreign-libraries-amended)
+states the rules.
+
+| Library | Name | Depends on | Contents |
+| --- | --- | --- | --- |
+| [`ffi_js`](ffi_js/README.md) | `ag2o-ffi_js` | | JavaScript actions (`JS A`) and the console |
+
 ## Layout
 
 Each library is one directory with one library file:

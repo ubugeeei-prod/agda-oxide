@@ -14,13 +14,14 @@ let modes = [ "reference"; "cached"; "native"; "projection" ]
 
 (* Each checker already parallelizes across sources. Run the modes in
    sequence so that they do not compete for the same domains. *)
-let ag2o_checks includes =
+let ag2o_checks ?(safe = true) includes =
   let checks =
     modes
     |> List.map (fun mode ->
            Printf.sprintf
-             "(run %%{exe:../agda-oxide/bin/ag2o.exe} check --safe \
-              %s--eval-mode %s %%{sources})"
+             "(run %%{exe:../agda-oxide/bin/ag2o.exe} check %s%s--eval-mode %s \
+              %%{sources})"
+             (if safe then "--safe " else "")
              includes mode)
     |> String.concat "\n   "
   in
@@ -49,7 +50,8 @@ let libraries ~modules resolved =
                    "--include " ^ dependency.directory ^ " ")
             |> String.concat ""
           in
-          rule buffer ~alias:"self" ~action:(ag2o_checks includes)
+          rule buffer ~alias:"self"
+            ~action:(ag2o_checks ~safe:(not library.foreign) includes)
             ~extra:
               (library.file
               :: List.concat_map

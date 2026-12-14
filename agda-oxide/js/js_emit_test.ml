@@ -214,11 +214,55 @@ let conformance it ~path ~case =
           ~file:("../.snap/javascript/" ^ case ^ ".snap")
           ~path:logical (Buffer.contents report))
 
+(* The trusted bindings of ag2o-ffi_js, through the command line: the output
+   names each binding it uses, and the host runs [main]. *)
+let foreign it ~ag2o ~library =
+  it "should run a program with trusted bindings and list them" (fun () ->
+      if not (Lazy.force node_available) then
+        print_endline "node is not available; skipping the run"
+      else
+        Exec.with_directory (fun directory ->
+            let output = Filename.concat directory "hello.mjs" in
+            let build =
+              Exec.run ~timeout:120.
+                [
+                  ag2o;
+                  "build";
+                  "--target";
+                  "js";
+                  "--include";
+                  library;
+                  "-o";
+                  output;
+                  Filename.concat library "ffi_js/hello.agda";
+                ]
+            in
+            (match build.status with
+            | Exec.Exited 0 -> ()
+            | _ -> fail build.stderr);
+            let javascript = Exec.read_file output in
+            assert_eq
+              ~expected:
+                "// Trusted foreign bindings: ffi_js.console.log, \
+                 ffi_js.effect._>>=_, ffi_js.effect.pure."
+              (List.nth (String.split_on_char '\n' javascript) 1);
+            let run =
+              Exec.run ~timeout:60.
+                [
+                  "node";
+                  "-e";
+                  Printf.sprintf "import(%S).then(m => m.main())" output;
+                ]
+            in
+            assert_eq ~expected:"hello from Agda\nline 1\nline 2\nline 3\n"
+              run.stdout))
+
 let () =
   describe "JavaScript backend" @@ fun it ->
   match Array.to_list Sys.argv with
   | [ _; "case"; path; case ] -> conformance it ~path ~case
-  | [ _ ] ->
+  | [ _; "sample"; ag2o; library ] ->
+      foreign it ~ag2o ~library;
       it
         "should compute the evaluator's values for a program with data, \
          records and strings" (fun () ->
@@ -290,4 +334,4 @@ reversed = primStringFromList (foldr (λ c acc → foldr _∷_ (c ∷ []) acc) [
                     | _ -> fail (String.concat " " line))
                   lines
             | _ -> fail "two modules")
-  | _ -> fail "expected no arguments, or case PATH GROUP/NAME"
+  | _ -> fail "expected sample AG2O FFI_JS, or case PATH GROUP/NAME"

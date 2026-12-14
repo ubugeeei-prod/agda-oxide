@@ -59,7 +59,10 @@ postulate
   opaque types, postulates and their bindings, with no proofs. Their
   `.agda-lib` omits `--safe` and says so in its README; Ag2O and Agda still
   check every module. The rest of `lib/agda` stays `--safe` as
-  [decision 1328](1328_agda_libraries.md) requires.
+  [decision 1328](1328_agda_libraries.md#foreign-libraries-amended) requires,
+  and `verify` rejects a safe library that depends on a foreign one. The
+  first is [`ag2o-ffi_js`](../../lib/agda/ffi_js/README.md): `JS A` actions
+  and the console, with a program the backend's tests run under Node.
 
 `JS A` is an effect: a JavaScript thunk `() => a`. `pure`, `_>>=_` and
 `run` at the root are the only ways to sequence it. Asynchronous operations

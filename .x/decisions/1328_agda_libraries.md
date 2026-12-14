@@ -76,6 +76,28 @@ with `--no-libraries`. No library currently needs `--cubical`,
 Postulates are therefore impossible, and every function passes the
 termination and coverage checkers of both Agda and Ag2O.
 
+### Foreign libraries (amended)
+
+The JavaScript backend needs bindings to the host
+([decision 1342](1342_javascript_foreign_interface.md)). They live in foreign
+libraries, the only exception to the rule above:
+
+* A foreign library is `lib/agda/ffi_<name>`, named `ag2o-ffi_<name>`. Its
+  flags omit `--safe` (`--without-K` stays), and the inventory rejects one
+  that claims `--safe`. Its modules hold opaque types, postulates with
+  `{-# COMPILE JS #-}` bindings and thin definitions over them, and no
+  proofs that the rest of `lib/agda` could rely on.
+* No safe library may depend on a foreign library, directly or through
+  another library: `verify` rejects such a `depend:` before any module is
+  read, and Agda would reject the import anyway. A foreign library may
+  depend on safe ones and on other foreign ones.
+* Both checkers still check every module: Agda through the library file and
+  Ag2O without `--safe`. The proof phase counts foreign modules apart from
+  the safe library modules, and the [library table](../../lib/agda/README.md)
+  lists foreign libraries in their own section.
+* Every binding a compiled program uses is named in the header of the
+  emitted module, so trust is visible per program.
+
 ## The prelude
 
 `lib/agda/prelude` (`ag2o-prelude`) is small and depends only on Agda's

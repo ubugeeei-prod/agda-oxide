@@ -73,6 +73,48 @@ let () =
         message;
       let message = failure [ library "a"; library "a" ] in
       require (Test.contains message "duplicate library name: ag2o-a") message);
+  it
+    "should admit a foreign library only without --safe and never below a safe \
+     one" (fun () ->
+      let foreign =
+        match
+          Agda_library.parse ~directory:"lib/agda/ffi_js"
+            "name: ag2o-ffi_js\ninclude: .\nflags: --without-K\n"
+        with
+        | Ok library -> library
+        | Error message -> Test.fail message
+      in
+      require foreign.foreign "ffi_js is foreign";
+      require (not (library "prelude").foreign) "prelude is safe";
+      (match
+         Agda_library.parse ~directory:"lib/agda/ffi_js"
+           "name: ag2o-ffi_js\ninclude: .\nflags: --safe\n"
+       with
+      | Ok _ -> Test.fail "a foreign library claimed --safe"
+      | Error message ->
+          require
+            (Test.contains message "a foreign library must not claim --safe")
+            message);
+      let ui = library ~depends:[ "ag2o-ffi_js" ] "ui" in
+      let message = failure [ foreign; ui ] in
+      require
+        (Test.contains message
+           "safe library ag2o-ui depends on foreign library ag2o-ffi_js")
+        message;
+      let dom =
+        match
+          Agda_library.parse ~directory:"lib/agda/ffi_dom"
+            "name: ag2o-ffi_dom\n\
+             include: .\n\
+             flags: --without-K\n\
+             depend: ag2o-ffi_js\n"
+        with
+        | Ok library -> library
+        | Error message -> Test.fail message
+      in
+      match Agda_library.closure [ foreign; dom ] with
+      | Ok _ -> ()
+      | Error message -> Test.fail message);
   it "should list every library file in a libraries file" (fun () ->
       assert_eq
         ~expected:

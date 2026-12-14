@@ -238,11 +238,12 @@ let () =
              "module m where\n\
               {-# FOREIGN JS import { x } from \"y\"; #-}\n\
               {-# COMPILE GHC f = id #-}\n\
-              {-# COMPILE JS f = a => a #-}\n")
+              {-# COMPILE JS f = a => a #-}\n\
+              {-# COMPILE JS _>>=_ = m => k => k(m) #-}\n")
       with
       | Ok foreign ->
           assert_eq
-            ~expected:[ ("m.f", "a => a") ]
+            ~expected:[ ("m.f", "a => a"); ("m._>>=_", "m => k => k(m)") ]
             (List.map
                (fun (b : Erase.binding) -> (b.agda_name, b.code))
                foreign.bindings);

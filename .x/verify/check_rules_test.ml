@@ -75,4 +75,20 @@ let () =
            \  \"../lib/agda/base/M.agda\"\n")
         text;
       assert_eq ~expected:""
-        (Check_rules.libraries ~modules:(fun _ -> []) resolved))
+        (Check_rules.libraries ~modules:(fun _ -> []) resolved));
+  it "should check a foreign library without --safe" (fun () ->
+      let foreign =
+        match
+          Agda_library.parse ~directory:"lib/agda/ffi_js"
+            "name: ag2o-ffi_js\ninclude: .\nflags: --without-K\n"
+        with
+        | Ok library -> library
+        | Error message -> Test.fail message
+      in
+      let text =
+        Check_rules.libraries
+          ~modules:(fun library -> [ library.directory ^ "/M.agda" ])
+          [ (foreign, []) ]
+      in
+      assert_eq ~expected:4 (count text "ag2o.exe} check --eval-mode");
+      assert_eq ~expected:0 (count text "--safe"))

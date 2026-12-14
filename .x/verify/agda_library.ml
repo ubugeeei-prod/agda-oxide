@@ -3,8 +3,10 @@ type t = {
   file : string;
   name : string;
   depends : string list;
+  foreign : bool;
 }
 
+let foreign_prefix = "ffi_"
 let root = "lib/agda"
 
 let file_of directory =
@@ -22,12 +24,19 @@ let parse ~directory text =
       | Some name when name <> expected ->
           fail (Printf.sprintf "name %s; expected %s" name expected)
       | Some name ->
+          let foreign =
+            String.starts_with ~prefix:foreign_prefix
+              (Filename.basename directory)
+          in
+          let safe = List.mem "--safe" library.flags in
           if library.includes <> [ "." ] then fail "the only include must be ."
-          else if not (List.mem "--safe" library.flags) then
+          else if foreign && safe then
+            fail "a foreign library must not claim --safe"
+          else if (not foreign) && not safe then
             fail "flags must contain --safe"
           else if library.unknown_fields <> [] then
             fail ("unknown fields: " ^ String.concat ", " library.unknown_fields)
-          else Ok { directory; file; name; depends = library.depends })
+          else Ok { directory; file; name; depends = library.depends; foreign })
 
 let ( let* ) = Result.bind
 
@@ -82,8 +91,24 @@ let closure libraries =
         let* rest = resolve rest in
         Ok ((library, dependencies) :: rest)
   in
+  (* A safe library's dependencies must all be safe: Agda would reject the
+     import anyway, and the inventory says so before any module is read. *)
+  let rec safe_closure = function
+    | [] -> Ok ()
+    | (library, dependencies) :: rest -> (
+        match
+          List.find_opt (fun dependency -> dependency.foreign) dependencies
+        with
+        | Some dependency when not library.foreign ->
+            Error
+              (Printf.sprintf "safe library %s depends on foreign library %s"
+                 library.name dependency.name)
+        | _ -> safe_closure rest)
+  in
   let* () = distinct libraries in
-  resolve libraries
+  let* resolved = resolve libraries in
+  let* () = safe_closure resolved in
+  Ok resolved
 
 let libraries_file libraries =
   String.concat "" (List.map (fun library -> library.file ^ "\n") libraries)

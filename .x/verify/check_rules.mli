@@ -14,7 +14,8 @@ val libraries :
 (** One rule per library with modules that checks them with ag2o in every
     evaluation mode. ag2o applies the owning library file, which the rule
     depends on, but does not resolve [depend:], so each dependency's directory
-    is an explicit include and its files are dependencies. *)
+    is an explicit include and its files are dependencies. A foreign library is
+    checked without [--safe]; its own flags omit it. *)
 
 val lint : action:string -> string list -> string
 (** One [@lint] rule per directory that runs [action] on its sources. *)

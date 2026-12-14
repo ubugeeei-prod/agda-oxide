@@ -188,12 +188,18 @@ let foreign_pragmas ~module_name ~path source =
       if Lex.kind tokens index = Lex.Pragma then
         match pragma_words (Lex.text tokens index) with
         | "COMPILE", "JS", rest -> (
-            match String.index_opt rest '=' with
-            | Some at when at > 0 ->
-                let name = trim (String.sub rest 0 at) in
-                let code =
-                  trim (String.sub rest (at + 1) (String.length rest - at - 1))
-                in
+            (* The name is one word, and may itself contain [=], as in
+               [_>>=_]. *)
+            let name, after =
+              match String.index_from_opt rest 0 ' ' with
+              | Some at ->
+                  ( String.sub rest 0 at,
+                    trim (String.sub rest at (String.length rest - at)) )
+              | None -> (rest, "")
+            in
+            match String.length after with
+            | length when length > 1 && after.[0] = '=' ->
+                let code = trim (String.sub after 1 (length - 1)) in
                 if name = "" || code = "" then
                   failure := Some (path ^ ": empty COMPILE JS pragma")
                 else

@@ -299,13 +299,23 @@ let check_proofs ?background ~mode progress agda =
             ~total
             ~on_pass:(fun path -> passed := path :: !passed)
             (Proof_stamp.groups changed));
+      (* Foreign libraries hold trusted bindings, so they are counted apart
+         from the safe library modules. *)
+      let foreign =
+        List.concat_map
+          (fun ((library : Agda_library.t), _) ->
+            if library.foreign then library_modules library else [])
+          libraries
+      in
       let checked =
         if modules = [] then
           Printf.sprintf "%d safe specifications" (List.length specifications)
         else
-          Printf.sprintf "%d safe specifications · %d library modules"
+          Printf.sprintf "%d safe specifications · %d library modules%s"
             (List.length specifications)
-            (List.length modules)
+            (List.length modules - List.length foreign)
+            (if foreign = [] then ""
+             else Printf.sprintf " · %d foreign modules" (List.length foreign))
       in
       if reused = 0 then checked
       else Printf.sprintf "%s · %d unchanged" checked reused)
