@@ -441,7 +441,7 @@ type definition =
    [Eval.run] passes without evaluating a term or observing more than a
    constructor. [reads] is a mask by de Bruijn index, or [-1] for every
    cell. [Demand_stop] stands for any other node, where every argument is
-   evaluated as before. Decision 1321 records the scheme. *)
+   evaluated as before. Decision 1323 records the scheme. *)
 type demand =
   | Demand_body of { body : term; reads : int }
   | Demand_bind of demand
