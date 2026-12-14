@@ -130,6 +130,38 @@ no-fields ρ = refl
 
 -- A unary point branch binds slot zero, then calls the owner on the
 -- newest slot. A nested constructor has its own field and environment.
+-- Each clause is checked under its own patterns before the case tree is
+-- built. An earlier clause's split does not refine a later clause's body.
+module OwnContext where
+  data Empty : Set where
+
+  data Dec (P : Set) : Set where
+    yes : P → Dec P
+    no : (P → Empty) → Dec P
+
+  record Two : Set where
+    constructor _,_
+    field
+      first second : ℕ
+
+  -- In the shared branch the first clause unified c with c′. The second
+  -- clause keeps them apart, so its pattern lambda needs no K.
+  decide-two : ∀ {c c′ p p′ : ℕ} → Dec (c ≡ c′) → Dec (p ≡ p′) →
+    Dec (_≡_ {A = Two} (c , p) (c′ , p′))
+  decide-two (yes refl) (yes refl) = yes refl
+  decide-two (yes _) (no ne) = no (λ { refl → ne refl })
+  decide-two (no ne) _ = no (λ { refl → ne refl })
+
+  -- The clauses of a with-function are checked the same way.
+  decide-lists : ((x y : ℕ) → Dec (x ≡ y)) → (xs ys : List ℕ) → Dec (xs ≡ ys)
+  decide-lists eq [] [] = yes refl
+  decide-lists eq [] (d ∷ ds) = no (λ ())
+  decide-lists eq (c ∷ cs) [] = no (λ ())
+  decide-lists eq (c ∷ cs) (d ∷ ds) with eq c d | decide-lists eq cs ds
+  ... | yes refl | yes refl = yes refl
+  ... | no ¬p | _ = no (λ { refl → ¬p refl })
+  ... | yes p | no ¬q = no (λ { refl → ¬q refl })
+
 module UnaryPoint (V R : Set) (owner : V → R) where
   call : List V → Maybe R
   call ρ with ρ ⟨ zero ⟩

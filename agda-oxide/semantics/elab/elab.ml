@@ -565,6 +565,7 @@ let rec check_source session ~load ~solve ~observe ~navigation ~root ~library
       Session.postponed_definitions = None;
       Session.clause_modules = [];
       Session.clause_mode = Session.Complete;
+      Session.checked_clauses = [];
       Session.defer_local_types = false;
       Session.headers = [];
       Session.positivity_start = Core.global_count session.core;

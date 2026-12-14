@@ -96,7 +96,7 @@ fn @ch42_coinduction.ex18_stream_processors._∘_ : {A : Set[@lzero]} → {B : S
       split $6 : @ch42_coinduction.ex18_stream_processors.SP {
         | #ch42_coinduction.ex18_stream_processors.get [ordinal=0, fields=1] → {
           bind = %0
-          return #ch42_coinduction.ex18_stream_processors.get (λ (x) → @ch42_coinduction.ex18_stream_processors._∘_ (?13 %9 %8 %7 %5 %2 %0) (?14 %9 %8 %7 %5 %2 %0) (?15 %9 %8 %7 %5 %2 %0) %6 (%1 %0))
+          return #ch42_coinduction.ex18_stream_processors.get (λ (x) → @ch42_coinduction.ex18_stream_processors._∘_ (?13 %9 %8 %7 %6 %2 %0) (?14 %9 %8 %7 %6 %2 %0) (?15 %9 %8 %7 %6 %2 %0) %6 (%1 %0))
         }
         | #ch42_coinduction.ex18_stream_processors.put [ordinal=1, fields=2] → {
           bind = %1

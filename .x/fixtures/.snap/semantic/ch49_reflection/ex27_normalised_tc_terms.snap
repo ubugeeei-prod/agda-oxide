@@ -948,13 +948,13 @@ fn @ch49_reflection.ex27_normalised_tc_terms.inspectNeutral : (_ : @Agda.Builtin
       bind = %1
       bind = %1
       bind
-      return @Agda.Builtin.Reflection.typeError (?158 %4 %3 %0) (?159 %4 %3 %0) (#Agda.Builtin.List._∷_ (#Agda.Builtin.Reflection.strErr "expected a neutral applied to a numeral") #"Agda.Builtin.List.[]")
+      return @Agda.Builtin.Reflection.typeError (?158 %5 %0) (?159 %5 %0) (#Agda.Builtin.List._∷_ (#Agda.Builtin.Reflection.strErr "expected a neutral applied to a numeral") #"Agda.Builtin.List.[]")
     }
     | #Agda.Builtin.Reflection.con [ordinal=1, fields=2] → {
       bind = %1
       bind = %1
       bind
-      return @Agda.Builtin.Reflection.typeError (?160 %4 %3 %0) (?161 %4 %3 %0) (#Agda.Builtin.List._∷_ (#Agda.Builtin.Reflection.strErr "expected a neutral applied to a numeral") #"Agda.Builtin.List.[]")
+      return @Agda.Builtin.Reflection.typeError (?158 %5 %0) (?159 %5 %0) (#Agda.Builtin.List._∷_ (#Agda.Builtin.Reflection.strErr "expected a neutral applied to a numeral") #"Agda.Builtin.List.[]")
     }
     | #Agda.Builtin.Reflection.def [ordinal=2, fields=2] → {
       bind = %1
@@ -964,7 +964,7 @@ fn @ch49_reflection.ex27_normalised_tc_terms.inspectNeutral : (_ : @Agda.Builtin
           split $2 : @Agda.Builtin.List.List {
             | #"Agda.Builtin.List.[]" [ordinal=0, fields=0] → {
               bind
-              return @Agda.Builtin.Reflection.typeError (?162 %0) (?163 %0) (#Agda.Builtin.List._∷_ (#Agda.Builtin.Reflection.strErr "expected a neutral applied to a numeral") #"Agda.Builtin.List.[]")
+              return @Agda.Builtin.Reflection.typeError (?158 %5 %0) (?159 %5 %0) (#Agda.Builtin.List._∷_ (#Agda.Builtin.Reflection.strErr "expected a neutral applied to a numeral") #"Agda.Builtin.List.[]")
             }
             | #Agda.Builtin.List._∷_ [ordinal=1, fields=2] → {
               bind = %1
@@ -988,7 +988,7 @@ fn @ch49_reflection.ex27_normalised_tc_terms.inspectNeutral : (_ : @Agda.Builtin
                                   split $18 : @Agda.Builtin.Reflection.Quantity {
                                     | #Agda.Builtin.Reflection.quantity-0 [ordinal=0, fields=0] → {
                                       bind
-                                      return @Agda.Builtin.Reflection.typeError (?164 %15 %11 %0) (?165 %15 %11 %0) (#Agda.Builtin.List._∷_ (#Agda.Builtin.Reflection.strErr "expected a neutral applied to a numeral") #"Agda.Builtin.List.[]")
+                                      return @Agda.Builtin.Reflection.typeError (?158 %21 %0) (?159 %21 %0) (#Agda.Builtin.List._∷_ (#Agda.Builtin.Reflection.strErr "expected a neutral applied to a numeral") #"Agda.Builtin.List.[]")
                                     }
                                     | #Agda.Builtin.Reflection.quantity-ω [ordinal=1, fields=0] → {
                                       split $10 : @Agda.Builtin.Reflection.Term {
@@ -996,42 +996,42 @@ fn @ch49_reflection.ex27_normalised_tc_terms.inspectNeutral : (_ : @Agda.Builtin
                                           bind = %1
                                           bind = %1
                                           bind
-                                          return @Agda.Builtin.Reflection.typeError (?166 %19 %4 %3 %0) (?167 %19 %4 %3 %0) (#Agda.Builtin.List._∷_ (#Agda.Builtin.Reflection.strErr "expected a neutral applied to a numeral") #"Agda.Builtin.List.[]")
+                                          return @Agda.Builtin.Reflection.typeError (?158 %25 %0) (?159 %25 %0) (#Agda.Builtin.List._∷_ (#Agda.Builtin.Reflection.strErr "expected a neutral applied to a numeral") #"Agda.Builtin.List.[]")
                                         }
                                         | #Agda.Builtin.Reflection.con [ordinal=1, fields=2] → {
                                           bind = %1
                                           bind = %1
                                           bind
-                                          return @Agda.Builtin.Reflection.typeError (?168 %19 %4 %3 %0) (?169 %19 %4 %3 %0) (#Agda.Builtin.List._∷_ (#Agda.Builtin.Reflection.strErr "expected a neutral applied to a numeral") #"Agda.Builtin.List.[]")
+                                          return @Agda.Builtin.Reflection.typeError (?158 %25 %0) (?159 %25 %0) (#Agda.Builtin.List._∷_ (#Agda.Builtin.Reflection.strErr "expected a neutral applied to a numeral") #"Agda.Builtin.List.[]")
                                         }
                                         | #Agda.Builtin.Reflection.def [ordinal=2, fields=2] → {
                                           bind = %1
                                           bind = %1
                                           bind
-                                          return @Agda.Builtin.Reflection.typeError (?170 %19 %4 %3 %0) (?171 %19 %4 %3 %0) (#Agda.Builtin.List._∷_ (#Agda.Builtin.Reflection.strErr "expected a neutral applied to a numeral") #"Agda.Builtin.List.[]")
+                                          return @Agda.Builtin.Reflection.typeError (?158 %25 %0) (?159 %25 %0) (#Agda.Builtin.List._∷_ (#Agda.Builtin.Reflection.strErr "expected a neutral applied to a numeral") #"Agda.Builtin.List.[]")
                                         }
                                         | #Agda.Builtin.Reflection.lam [ordinal=3, fields=2] → {
                                           bind = %1
                                           bind = %1
                                           bind
-                                          return @Agda.Builtin.Reflection.typeError (?172 %19 %4 %3 %0) (?173 %19 %4 %3 %0) (#Agda.Builtin.List._∷_ (#Agda.Builtin.Reflection.strErr "expected a neutral applied to a numeral") #"Agda.Builtin.List.[]")
+                                          return @Agda.Builtin.Reflection.typeError (?158 %25 %0) (?159 %25 %0) (#Agda.Builtin.List._∷_ (#Agda.Builtin.Reflection.strErr "expected a neutral applied to a numeral") #"Agda.Builtin.List.[]")
                                         }
                                         | #Agda.Builtin.Reflection.pat-lam [ordinal=4, fields=2] → {
                                           bind = %1
                                           bind = %1
                                           bind
-                                          return @Agda.Builtin.Reflection.typeError (?174 %19 %4 %3 %0) (?175 %19 %4 %3 %0) (#Agda.Builtin.List._∷_ (#Agda.Builtin.Reflection.strErr "expected a neutral applied to a numeral") #"Agda.Builtin.List.[]")
+                                          return @Agda.Builtin.Reflection.typeError (?158 %25 %0) (?159 %25 %0) (#Agda.Builtin.List._∷_ (#Agda.Builtin.Reflection.strErr "expected a neutral applied to a numeral") #"Agda.Builtin.List.[]")
                                         }
                                         | #Agda.Builtin.Reflection.pi [ordinal=5, fields=2] → {
                                           bind = %1
                                           bind = %1
                                           bind
-                                          return @Agda.Builtin.Reflection.typeError (?176 %19 %4 %3 %0) (?177 %19 %4 %3 %0) (#Agda.Builtin.List._∷_ (#Agda.Builtin.Reflection.strErr "expected a neutral applied to a numeral") #"Agda.Builtin.List.[]")
+                                          return @Agda.Builtin.Reflection.typeError (?158 %25 %0) (?159 %25 %0) (#Agda.Builtin.List._∷_ (#Agda.Builtin.Reflection.strErr "expected a neutral applied to a numeral") #"Agda.Builtin.List.[]")
                                         }
                                         | #Agda.Builtin.Reflection.agda-sort [ordinal=6, fields=1] → {
                                           bind = %0
                                           bind
-                                          return @Agda.Builtin.Reflection.typeError (?178 %17 %2 %0) (?179 %17 %2 %0) (#Agda.Builtin.List._∷_ (#Agda.Builtin.Reflection.strErr "expected a neutral applied to a numeral") #"Agda.Builtin.List.[]")
+                                          return @Agda.Builtin.Reflection.typeError (?158 %23 %0) (?159 %23 %0) (#Agda.Builtin.List._∷_ (#Agda.Builtin.Reflection.strErr "expected a neutral applied to a numeral") #"Agda.Builtin.List.[]")
                                         }
                                         | #Agda.Builtin.Reflection.lit [ordinal=7, fields=1] → {
                                           bind = %0
@@ -1047,39 +1047,39 @@ fn @ch49_reflection.ex27_normalised_tc_terms.inspectNeutral : (_ : @Agda.Builtin
                                                   bind = %1
                                                   bind = %1
                                                   bind
-                                                  return @Agda.Builtin.Reflection.typeError (?180 %6 %4 %3 %0) (?181 %6 %4 %3 %0) (#Agda.Builtin.List._∷_ (#Agda.Builtin.Reflection.strErr "expected a neutral applied to a numeral") #"Agda.Builtin.List.[]")
+                                                  return @Agda.Builtin.Reflection.typeError (?158 %29 %0) (?159 %29 %0) (#Agda.Builtin.List._∷_ (#Agda.Builtin.Reflection.strErr "expected a neutral applied to a numeral") #"Agda.Builtin.List.[]")
                                                 }
                                               }
                                             }
                                             | #Agda.Builtin.Reflection.word64 [ordinal=1, fields=1] → {
                                               bind = %0
                                               bind
-                                              return @Agda.Builtin.Reflection.typeError (?182 %19 %2 %0) (?183 %19 %2 %0) (#Agda.Builtin.List._∷_ (#Agda.Builtin.Reflection.strErr "expected a neutral applied to a numeral") #"Agda.Builtin.List.[]")
+                                              return @Agda.Builtin.Reflection.typeError (?158 %25 %0) (?159 %25 %0) (#Agda.Builtin.List._∷_ (#Agda.Builtin.Reflection.strErr "expected a neutral applied to a numeral") #"Agda.Builtin.List.[]")
                                             }
                                             | #Agda.Builtin.Reflection.float [ordinal=2, fields=1] → {
                                               bind = %0
                                               bind
-                                              return @Agda.Builtin.Reflection.typeError (?184 %19 %2 %0) (?185 %19 %2 %0) (#Agda.Builtin.List._∷_ (#Agda.Builtin.Reflection.strErr "expected a neutral applied to a numeral") #"Agda.Builtin.List.[]")
+                                              return @Agda.Builtin.Reflection.typeError (?158 %25 %0) (?159 %25 %0) (#Agda.Builtin.List._∷_ (#Agda.Builtin.Reflection.strErr "expected a neutral applied to a numeral") #"Agda.Builtin.List.[]")
                                             }
                                             | #Agda.Builtin.Reflection.char [ordinal=3, fields=1] → {
                                               bind = %0
                                               bind
-                                              return @Agda.Builtin.Reflection.typeError (?186 %19 %2 %0) (?187 %19 %2 %0) (#Agda.Builtin.List._∷_ (#Agda.Builtin.Reflection.strErr "expected a neutral applied to a numeral") #"Agda.Builtin.List.[]")
+                                              return @Agda.Builtin.Reflection.typeError (?158 %25 %0) (?159 %25 %0) (#Agda.Builtin.List._∷_ (#Agda.Builtin.Reflection.strErr "expected a neutral applied to a numeral") #"Agda.Builtin.List.[]")
                                             }
                                             | #Agda.Builtin.Reflection.string [ordinal=4, fields=1] → {
                                               bind = %0
                                               bind
-                                              return @Agda.Builtin.Reflection.typeError (?188 %19 %2 %0) (?189 %19 %2 %0) (#Agda.Builtin.List._∷_ (#Agda.Builtin.Reflection.strErr "expected a neutral applied to a numeral") #"Agda.Builtin.List.[]")
+                                              return @Agda.Builtin.Reflection.typeError (?158 %25 %0) (?159 %25 %0) (#Agda.Builtin.List._∷_ (#Agda.Builtin.Reflection.strErr "expected a neutral applied to a numeral") #"Agda.Builtin.List.[]")
                                             }
                                             | #Agda.Builtin.Reflection.name [ordinal=5, fields=1] → {
                                               bind = %0
                                               bind
-                                              return @Agda.Builtin.Reflection.typeError (?190 %19 %2 %0) (?191 %19 %2 %0) (#Agda.Builtin.List._∷_ (#Agda.Builtin.Reflection.strErr "expected a neutral applied to a numeral") #"Agda.Builtin.List.[]")
+                                              return @Agda.Builtin.Reflection.typeError (?158 %25 %0) (?159 %25 %0) (#Agda.Builtin.List._∷_ (#Agda.Builtin.Reflection.strErr "expected a neutral applied to a numeral") #"Agda.Builtin.List.[]")
                                             }
                                             | #Agda.Builtin.Reflection.meta [ordinal=6, fields=1] → {
                                               bind = %0
                                               bind
-                                              return @Agda.Builtin.Reflection.typeError (?192 %19 %2 %0) (?193 %19 %2 %0) (#Agda.Builtin.List._∷_ (#Agda.Builtin.Reflection.strErr "expected a neutral applied to a numeral") #"Agda.Builtin.List.[]")
+                                              return @Agda.Builtin.Reflection.typeError (?158 %25 %0) (?159 %25 %0) (#Agda.Builtin.List._∷_ (#Agda.Builtin.Reflection.strErr "expected a neutral applied to a numeral") #"Agda.Builtin.List.[]")
                                             }
                                           }
                                         }
@@ -1087,11 +1087,11 @@ fn @ch49_reflection.ex27_normalised_tc_terms.inspectNeutral : (_ : @Agda.Builtin
                                           bind = %1
                                           bind = %1
                                           bind
-                                          return @Agda.Builtin.Reflection.typeError (?194 %19 %4 %3 %0) (?195 %19 %4 %3 %0) (#Agda.Builtin.List._∷_ (#Agda.Builtin.Reflection.strErr "expected a neutral applied to a numeral") #"Agda.Builtin.List.[]")
+                                          return @Agda.Builtin.Reflection.typeError (?158 %25 %0) (?159 %25 %0) (#Agda.Builtin.List._∷_ (#Agda.Builtin.Reflection.strErr "expected a neutral applied to a numeral") #"Agda.Builtin.List.[]")
                                         }
                                         | #Agda.Builtin.Reflection.unknown [ordinal=9, fields=0] → {
                                           bind
-                                          return @Agda.Builtin.Reflection.typeError (?196 %15 %0) (?197 %15 %0) (#Agda.Builtin.List._∷_ (#Agda.Builtin.Reflection.strErr "expected a neutral applied to a numeral") #"Agda.Builtin.List.[]")
+                                          return @Agda.Builtin.Reflection.typeError (?158 %21 %0) (?159 %21 %0) (#Agda.Builtin.List._∷_ (#Agda.Builtin.Reflection.strErr "expected a neutral applied to a numeral") #"Agda.Builtin.List.[]")
                                         }
                                       }
                                     }
@@ -1099,7 +1099,7 @@ fn @ch49_reflection.ex27_normalised_tc_terms.inspectNeutral : (_ : @Agda.Builtin
                                 }
                                 | #Agda.Builtin.Reflection.irrelevant [ordinal=1, fields=0] → {
                                   bind
-                                  return @Agda.Builtin.Reflection.typeError (?198 %15 %11 %3 %0) (?199 %15 %11 %3 %0) (#Agda.Builtin.List._∷_ (#Agda.Builtin.Reflection.strErr "expected a neutral applied to a numeral") #"Agda.Builtin.List.[]")
+                                  return @Agda.Builtin.Reflection.typeError (?158 %21 %0) (?159 %21 %0) (#Agda.Builtin.List._∷_ (#Agda.Builtin.Reflection.strErr "expected a neutral applied to a numeral") #"Agda.Builtin.List.[]")
                                 }
                               }
                             }
@@ -1107,11 +1107,11 @@ fn @ch49_reflection.ex27_normalised_tc_terms.inspectNeutral : (_ : @Agda.Builtin
                         }
                         | #Agda.Builtin.Reflection.hidden [ordinal=1, fields=0] → {
                           bind
-                          return @Agda.Builtin.Reflection.typeError (?200 %11 %7 %3 %0) (?201 %11 %7 %3 %0) (#Agda.Builtin.List._∷_ (#Agda.Builtin.Reflection.strErr "expected a neutral applied to a numeral") #"Agda.Builtin.List.[]")
+                          return @Agda.Builtin.Reflection.typeError (?158 %17 %0) (?159 %17 %0) (#Agda.Builtin.List._∷_ (#Agda.Builtin.Reflection.strErr "expected a neutral applied to a numeral") #"Agda.Builtin.List.[]")
                         }
                         | #Agda.Builtin.Reflection.instance′ [ordinal=2, fields=0] → {
                           bind
-                          return @Agda.Builtin.Reflection.typeError (?202 %11 %7 %3 %0) (?203 %11 %7 %3 %0) (#Agda.Builtin.List._∷_ (#Agda.Builtin.Reflection.strErr "expected a neutral applied to a numeral") #"Agda.Builtin.List.[]")
+                          return @Agda.Builtin.Reflection.typeError (?158 %17 %0) (?159 %17 %0) (#Agda.Builtin.List._∷_ (#Agda.Builtin.Reflection.strErr "expected a neutral applied to a numeral") #"Agda.Builtin.List.[]")
                         }
                       }
                     }
@@ -1123,7 +1123,7 @@ fn @ch49_reflection.ex27_normalised_tc_terms.inspectNeutral : (_ : @Agda.Builtin
         }
         | _ → {
           bind
-          return @Agda.Builtin.Reflection.typeError (?204 %4 %3 %0) (?205 %4 %3 %0) (#Agda.Builtin.List._∷_ (#Agda.Builtin.Reflection.strErr "expected a neutral applied to a numeral") #"Agda.Builtin.List.[]")
+          return @Agda.Builtin.Reflection.typeError (?158 %5 %0) (?159 %5 %0) (#Agda.Builtin.List._∷_ (#Agda.Builtin.Reflection.strErr "expected a neutral applied to a numeral") #"Agda.Builtin.List.[]")
         }
       }
     }
@@ -1131,58 +1131,58 @@ fn @ch49_reflection.ex27_normalised_tc_terms.inspectNeutral : (_ : @Agda.Builtin
       bind = %1
       bind = %1
       bind
-      return @Agda.Builtin.Reflection.typeError (?206 %4 %3 %0) (?207 %4 %3 %0) (#Agda.Builtin.List._∷_ (#Agda.Builtin.Reflection.strErr "expected a neutral applied to a numeral") #"Agda.Builtin.List.[]")
+      return @Agda.Builtin.Reflection.typeError (?158 %5 %0) (?159 %5 %0) (#Agda.Builtin.List._∷_ (#Agda.Builtin.Reflection.strErr "expected a neutral applied to a numeral") #"Agda.Builtin.List.[]")
     }
     | #Agda.Builtin.Reflection.pat-lam [ordinal=4, fields=2] → {
       bind = %1
       bind = %1
       bind
-      return @Agda.Builtin.Reflection.typeError (?208 %4 %3 %0) (?209 %4 %3 %0) (#Agda.Builtin.List._∷_ (#Agda.Builtin.Reflection.strErr "expected a neutral applied to a numeral") #"Agda.Builtin.List.[]")
+      return @Agda.Builtin.Reflection.typeError (?158 %5 %0) (?159 %5 %0) (#Agda.Builtin.List._∷_ (#Agda.Builtin.Reflection.strErr "expected a neutral applied to a numeral") #"Agda.Builtin.List.[]")
     }
     | #Agda.Builtin.Reflection.pi [ordinal=5, fields=2] → {
       bind = %1
       bind = %1
       bind
-      return @Agda.Builtin.Reflection.typeError (?210 %4 %3 %0) (?211 %4 %3 %0) (#Agda.Builtin.List._∷_ (#Agda.Builtin.Reflection.strErr "expected a neutral applied to a numeral") #"Agda.Builtin.List.[]")
+      return @Agda.Builtin.Reflection.typeError (?158 %5 %0) (?159 %5 %0) (#Agda.Builtin.List._∷_ (#Agda.Builtin.Reflection.strErr "expected a neutral applied to a numeral") #"Agda.Builtin.List.[]")
     }
     | #Agda.Builtin.Reflection.agda-sort [ordinal=6, fields=1] → {
       bind = %0
       bind
-      return @Agda.Builtin.Reflection.typeError (?212 %2 %0) (?213 %2 %0) (#Agda.Builtin.List._∷_ (#Agda.Builtin.Reflection.strErr "expected a neutral applied to a numeral") #"Agda.Builtin.List.[]")
+      return @Agda.Builtin.Reflection.typeError (?158 %3 %0) (?159 %3 %0) (#Agda.Builtin.List._∷_ (#Agda.Builtin.Reflection.strErr "expected a neutral applied to a numeral") #"Agda.Builtin.List.[]")
     }
     | #Agda.Builtin.Reflection.lit [ordinal=7, fields=1] → {
       bind = %0
       bind
-      return @Agda.Builtin.Reflection.typeError (?214 %2 %0) (?215 %2 %0) (#Agda.Builtin.List._∷_ (#Agda.Builtin.Reflection.strErr "expected a neutral applied to a numeral") #"Agda.Builtin.List.[]")
+      return @Agda.Builtin.Reflection.typeError (?158 %3 %0) (?159 %3 %0) (#Agda.Builtin.List._∷_ (#Agda.Builtin.Reflection.strErr "expected a neutral applied to a numeral") #"Agda.Builtin.List.[]")
     }
     | #Agda.Builtin.Reflection.meta#2 [ordinal=8, fields=2] → {
       bind = %1
       bind = %1
       bind
-      return @Agda.Builtin.Reflection.typeError (?216 %4 %3 %0) (?217 %4 %3 %0) (#Agda.Builtin.List._∷_ (#Agda.Builtin.Reflection.strErr "expected a neutral applied to a numeral") #"Agda.Builtin.List.[]")
+      return @Agda.Builtin.Reflection.typeError (?158 %5 %0) (?159 %5 %0) (#Agda.Builtin.List._∷_ (#Agda.Builtin.Reflection.strErr "expected a neutral applied to a numeral") #"Agda.Builtin.List.[]")
     }
     | #Agda.Builtin.Reflection.unknown [ordinal=9, fields=0] → {
       bind
-      return @Agda.Builtin.Reflection.typeError (?218 %0) (?219 %0) (#Agda.Builtin.List._∷_ (#Agda.Builtin.Reflection.strErr "expected a neutral applied to a numeral") #"Agda.Builtin.List.[]")
+      return @Agda.Builtin.Reflection.typeError (?158 %1 %0) (?159 %1 %0) (#Agda.Builtin.List._∷_ (#Agda.Builtin.Reflection.strErr "expected a neutral applied to a numeral") #"Agda.Builtin.List.[]")
     }
   }
 }
 
-fn @ch49_reflection.ex27_normalised_tc_terms.fromNormalise : (_ : @Agda.Builtin.Reflection.Term) → @Agda.Builtin.Reflection.TC ?220 @Agda.Builtin.Unit.⊤ {
+fn @ch49_reflection.ex27_normalised_tc_terms.fromNormalise : (_ : @Agda.Builtin.Reflection.Term) → @Agda.Builtin.Reflection.TC ?160 @Agda.Builtin.Unit.⊤ {
   bind
-  return @Agda.Builtin.Reflection.bindTC (?221 %0) (?222 %0) (?223 %0) (?224 %0) (@Agda.Builtin.Reflection.normalise (#Agda.Builtin.Reflection.def name[269] (#Agda.Builtin.List._∷_ (#Agda.Builtin.Reflection.arg (#Agda.Builtin.Reflection.arg-info #Agda.Builtin.Reflection.visible (#Agda.Builtin.Reflection.modality #Agda.Builtin.Reflection.relevant #Agda.Builtin.Reflection.quantity-ω)) @ch49_reflection.ex27_normalised_tc_terms.addition) #"Agda.Builtin.List.[]"))) (λ (t) → @ch49_reflection.ex27_normalised_tc_terms.inspectNeutral %0 %1)
+  return @Agda.Builtin.Reflection.bindTC (?161 %0) (?162 %0) (?163 %0) (?164 %0) (@Agda.Builtin.Reflection.normalise (#Agda.Builtin.Reflection.def name[269] (#Agda.Builtin.List._∷_ (#Agda.Builtin.Reflection.arg (#Agda.Builtin.Reflection.arg-info #Agda.Builtin.Reflection.visible (#Agda.Builtin.Reflection.modality #Agda.Builtin.Reflection.relevant #Agda.Builtin.Reflection.quantity-ω)) @ch49_reflection.ex27_normalised_tc_terms.addition) #"Agda.Builtin.List.[]"))) (λ (t) → @ch49_reflection.ex27_normalised_tc_terms.inspectNeutral %0 %1)
 }
 
-fn @ch49_reflection.ex27_normalised_tc_terms.normalised : @Agda.Builtin.Equality._≡_ ?225 ?226 ?227 5 {
+fn @ch49_reflection.ex27_normalised_tc_terms.normalised : @Agda.Builtin.Equality._≡_ ?165 ?166 ?167 5 {
   return #Agda.Builtin.Equality.refl
 }
 
-fn @ch49_reflection.ex27_normalised_tc_terms.fromQuote : (_ : @Agda.Builtin.Reflection.Term) → @Agda.Builtin.Reflection.TC ?228 @Agda.Builtin.Unit.⊤ {
+fn @ch49_reflection.ex27_normalised_tc_terms.fromQuote : (_ : @Agda.Builtin.Reflection.Term) → @Agda.Builtin.Reflection.TC ?168 @Agda.Builtin.Unit.⊤ {
   bind
-  return @Agda.Builtin.Reflection.bindTC (?229 %0) (?230 %0) (?231 %0) (?232 %0) (@Agda.Builtin.Reflection.unquoteTC (?233 %0) @Agda.Builtin.Nat.Nat @ch49_reflection.ex27_normalised_tc_terms.addition) (λ (n) → @Agda.Builtin.Reflection.bindTC (?234 %1 %0) (?235 %1 %0) (?236 %1 %0) (?237 %1 %0) (@Agda.Builtin.Reflection.withNormalisation (?238 %1 %0) (?239 %1 %0) #Agda.Builtin.Bool.true (@Agda.Builtin.Reflection.quoteTC (?240 %1 %0) (?241 %1 %0) (@ch49_reflection.ex27_normalised_tc_terms.neutral (#Agda.Builtin.Nat.suc %0)))) (λ (t) → @ch49_reflection.ex27_normalised_tc_terms.inspectNeutral %0 %2))
+  return @Agda.Builtin.Reflection.bindTC (?169 %0) (?170 %0) (?171 %0) (?172 %0) (@Agda.Builtin.Reflection.unquoteTC (?173 %0) @Agda.Builtin.Nat.Nat @ch49_reflection.ex27_normalised_tc_terms.addition) (λ (n) → @Agda.Builtin.Reflection.bindTC (?174 %1 %0) (?175 %1 %0) (?176 %1 %0) (?177 %1 %0) (@Agda.Builtin.Reflection.withNormalisation (?178 %1 %0) (?179 %1 %0) #Agda.Builtin.Bool.true (@Agda.Builtin.Reflection.quoteTC (?180 %1 %0) (?181 %1 %0) (@ch49_reflection.ex27_normalised_tc_terms.neutral (#Agda.Builtin.Nat.suc %0)))) (λ (t) → @ch49_reflection.ex27_normalised_tc_terms.inspectNeutral %0 %2))
 }
 
-fn @ch49_reflection.ex27_normalised_tc_terms.quoted : @Agda.Builtin.Equality._≡_ ?242 ?243 ?244 6 {
+fn @ch49_reflection.ex27_normalised_tc_terms.quoted : @Agda.Builtin.Equality._≡_ ?182 ?183 ?184 6 {
   return #Agda.Builtin.Equality.refl
 }
 
@@ -1192,20 +1192,20 @@ fn @ch49_reflection.ex27_normalised_tc_terms.NatAlias : Set[@lzero] {
 
 axiom @ch49_reflection.ex27_normalised_tc_terms.value : @ch49_reflection.ex27_normalised_tc_terms.NatAlias
 
-fn @ch49_reflection.ex27_normalised_tc_terms.expectNat : (_ : @Agda.Builtin.Reflection.Term) → (_ : @Agda.Builtin.Reflection.Term) → @Agda.Builtin.Reflection.TC ?245 @Agda.Builtin.Unit.⊤ {
+fn @ch49_reflection.ex27_normalised_tc_terms.expectNat : (_ : @Agda.Builtin.Reflection.Term) → (_ : @Agda.Builtin.Reflection.Term) → @Agda.Builtin.Reflection.TC ?185 @Agda.Builtin.Unit.⊤ {
   bind
   split $0 : @Agda.Builtin.Reflection.Term {
     | #Agda.Builtin.Reflection.var [ordinal=0, fields=2] → {
       bind = %1
       bind = %1
       bind
-      return @Agda.Builtin.Reflection.typeError (?246 %4 %3 %0) (?247 %4 %3 %0) (#Agda.Builtin.List._∷_ (#Agda.Builtin.Reflection.strErr "expected the normalised type Nat") #"Agda.Builtin.List.[]")
+      return @Agda.Builtin.Reflection.typeError (?186 %5 %0) (?187 %5 %0) (#Agda.Builtin.List._∷_ (#Agda.Builtin.Reflection.strErr "expected the normalised type Nat") #"Agda.Builtin.List.[]")
     }
     | #Agda.Builtin.Reflection.con [ordinal=1, fields=2] → {
       bind = %1
       bind = %1
       bind
-      return @Agda.Builtin.Reflection.typeError (?248 %4 %3 %0) (?249 %4 %3 %0) (#Agda.Builtin.List._∷_ (#Agda.Builtin.Reflection.strErr "expected the normalised type Nat") #"Agda.Builtin.List.[]")
+      return @Agda.Builtin.Reflection.typeError (?186 %5 %0) (?187 %5 %0) (#Agda.Builtin.List._∷_ (#Agda.Builtin.Reflection.strErr "expected the normalised type Nat") #"Agda.Builtin.List.[]")
     }
     | #Agda.Builtin.Reflection.def [ordinal=2, fields=2] → {
       bind = %1
@@ -1221,13 +1221,13 @@ fn @ch49_reflection.ex27_normalised_tc_terms.expectNat : (_ : @Agda.Builtin.Refl
               bind = %1
               bind = %1
               bind
-              return @Agda.Builtin.Reflection.typeError (?250 %4 %3 %0) (?251 %4 %3 %0) (#Agda.Builtin.List._∷_ (#Agda.Builtin.Reflection.strErr "expected the normalised type Nat") #"Agda.Builtin.List.[]")
+              return @Agda.Builtin.Reflection.typeError (?186 %9 %0) (?187 %9 %0) (#Agda.Builtin.List._∷_ (#Agda.Builtin.Reflection.strErr "expected the normalised type Nat") #"Agda.Builtin.List.[]")
             }
           }
         }
         | _ → {
           bind
-          return @Agda.Builtin.Reflection.typeError (?252 %4 %3 %0) (?253 %4 %3 %0) (#Agda.Builtin.List._∷_ (#Agda.Builtin.Reflection.strErr "expected the normalised type Nat") #"Agda.Builtin.List.[]")
+          return @Agda.Builtin.Reflection.typeError (?186 %5 %0) (?187 %5 %0) (#Agda.Builtin.List._∷_ (#Agda.Builtin.Reflection.strErr "expected the normalised type Nat") #"Agda.Builtin.List.[]")
         }
       }
     }
@@ -1235,71 +1235,71 @@ fn @ch49_reflection.ex27_normalised_tc_terms.expectNat : (_ : @Agda.Builtin.Refl
       bind = %1
       bind = %1
       bind
-      return @Agda.Builtin.Reflection.typeError (?254 %4 %3 %0) (?255 %4 %3 %0) (#Agda.Builtin.List._∷_ (#Agda.Builtin.Reflection.strErr "expected the normalised type Nat") #"Agda.Builtin.List.[]")
+      return @Agda.Builtin.Reflection.typeError (?186 %5 %0) (?187 %5 %0) (#Agda.Builtin.List._∷_ (#Agda.Builtin.Reflection.strErr "expected the normalised type Nat") #"Agda.Builtin.List.[]")
     }
     | #Agda.Builtin.Reflection.pat-lam [ordinal=4, fields=2] → {
       bind = %1
       bind = %1
       bind
-      return @Agda.Builtin.Reflection.typeError (?256 %4 %3 %0) (?257 %4 %3 %0) (#Agda.Builtin.List._∷_ (#Agda.Builtin.Reflection.strErr "expected the normalised type Nat") #"Agda.Builtin.List.[]")
+      return @Agda.Builtin.Reflection.typeError (?186 %5 %0) (?187 %5 %0) (#Agda.Builtin.List._∷_ (#Agda.Builtin.Reflection.strErr "expected the normalised type Nat") #"Agda.Builtin.List.[]")
     }
     | #Agda.Builtin.Reflection.pi [ordinal=5, fields=2] → {
       bind = %1
       bind = %1
       bind
-      return @Agda.Builtin.Reflection.typeError (?258 %4 %3 %0) (?259 %4 %3 %0) (#Agda.Builtin.List._∷_ (#Agda.Builtin.Reflection.strErr "expected the normalised type Nat") #"Agda.Builtin.List.[]")
+      return @Agda.Builtin.Reflection.typeError (?186 %5 %0) (?187 %5 %0) (#Agda.Builtin.List._∷_ (#Agda.Builtin.Reflection.strErr "expected the normalised type Nat") #"Agda.Builtin.List.[]")
     }
     | #Agda.Builtin.Reflection.agda-sort [ordinal=6, fields=1] → {
       bind = %0
       bind
-      return @Agda.Builtin.Reflection.typeError (?260 %2 %0) (?261 %2 %0) (#Agda.Builtin.List._∷_ (#Agda.Builtin.Reflection.strErr "expected the normalised type Nat") #"Agda.Builtin.List.[]")
+      return @Agda.Builtin.Reflection.typeError (?186 %3 %0) (?187 %3 %0) (#Agda.Builtin.List._∷_ (#Agda.Builtin.Reflection.strErr "expected the normalised type Nat") #"Agda.Builtin.List.[]")
     }
     | #Agda.Builtin.Reflection.lit [ordinal=7, fields=1] → {
       bind = %0
       bind
-      return @Agda.Builtin.Reflection.typeError (?262 %2 %0) (?263 %2 %0) (#Agda.Builtin.List._∷_ (#Agda.Builtin.Reflection.strErr "expected the normalised type Nat") #"Agda.Builtin.List.[]")
+      return @Agda.Builtin.Reflection.typeError (?186 %3 %0) (?187 %3 %0) (#Agda.Builtin.List._∷_ (#Agda.Builtin.Reflection.strErr "expected the normalised type Nat") #"Agda.Builtin.List.[]")
     }
     | #Agda.Builtin.Reflection.meta#2 [ordinal=8, fields=2] → {
       bind = %1
       bind = %1
       bind
-      return @Agda.Builtin.Reflection.typeError (?264 %4 %3 %0) (?265 %4 %3 %0) (#Agda.Builtin.List._∷_ (#Agda.Builtin.Reflection.strErr "expected the normalised type Nat") #"Agda.Builtin.List.[]")
+      return @Agda.Builtin.Reflection.typeError (?186 %5 %0) (?187 %5 %0) (#Agda.Builtin.List._∷_ (#Agda.Builtin.Reflection.strErr "expected the normalised type Nat") #"Agda.Builtin.List.[]")
     }
     | #Agda.Builtin.Reflection.unknown [ordinal=9, fields=0] → {
       bind
-      return @Agda.Builtin.Reflection.typeError (?266 %0) (?267 %0) (#Agda.Builtin.List._∷_ (#Agda.Builtin.Reflection.strErr "expected the normalised type Nat") #"Agda.Builtin.List.[]")
+      return @Agda.Builtin.Reflection.typeError (?186 %1 %0) (?187 %1 %0) (#Agda.Builtin.List._∷_ (#Agda.Builtin.Reflection.strErr "expected the normalised type Nat") #"Agda.Builtin.List.[]")
     }
   }
 }
 
-fn @ch49_reflection.ex27_normalised_tc_terms.inferred : @Agda.Builtin.Equality._≡_ ?268 ?269 ?270 #Agda.Builtin.Bool.true {
+fn @ch49_reflection.ex27_normalised_tc_terms.inferred : @Agda.Builtin.Equality._≡_ ?188 ?189 ?190 #Agda.Builtin.Bool.true {
   return #Agda.Builtin.Equality.refl
 }
 
-fn @ch49_reflection.ex27_normalised_tc_terms.checked : @Agda.Builtin.Equality._≡_ ?271 ?272 ?273 5 {
+fn @ch49_reflection.ex27_normalised_tc_terms.checked : @Agda.Builtin.Equality._≡_ ?191 ?192 ?193 5 {
   return #Agda.Builtin.Equality.refl
 }
 
-fn @ch49_reflection.ex27_normalised_tc_terms.expectLambda : (_ : @Agda.Builtin.Reflection.Term) → (_ : @Agda.Builtin.Reflection.Term) → @Agda.Builtin.Reflection.TC ?274 @Agda.Builtin.Unit.⊤ {
+fn @ch49_reflection.ex27_normalised_tc_terms.expectLambda : (_ : @Agda.Builtin.Reflection.Term) → (_ : @Agda.Builtin.Reflection.Term) → @Agda.Builtin.Reflection.TC ?194 @Agda.Builtin.Unit.⊤ {
   bind
   split $0 : @Agda.Builtin.Reflection.Term {
     | #Agda.Builtin.Reflection.var [ordinal=0, fields=2] → {
       bind = %1
       bind = %1
       bind
-      return @Agda.Builtin.Reflection.typeError (?275 %4 %3 %0) (?276 %4 %3 %0) (#Agda.Builtin.List._∷_ (#Agda.Builtin.Reflection.strErr "expected a lambda") #"Agda.Builtin.List.[]")
+      return @Agda.Builtin.Reflection.typeError (?195 %5 %0) (?196 %5 %0) (#Agda.Builtin.List._∷_ (#Agda.Builtin.Reflection.strErr "expected a lambda") #"Agda.Builtin.List.[]")
     }
     | #Agda.Builtin.Reflection.con [ordinal=1, fields=2] → {
       bind = %1
       bind = %1
       bind
-      return @Agda.Builtin.Reflection.typeError (?277 %4 %3 %0) (?278 %4 %3 %0) (#Agda.Builtin.List._∷_ (#Agda.Builtin.Reflection.strErr "expected a lambda") #"Agda.Builtin.List.[]")
+      return @Agda.Builtin.Reflection.typeError (?195 %5 %0) (?196 %5 %0) (#Agda.Builtin.List._∷_ (#Agda.Builtin.Reflection.strErr "expected a lambda") #"Agda.Builtin.List.[]")
     }
     | #Agda.Builtin.Reflection.def [ordinal=2, fields=2] → {
       bind = %1
       bind = %1
       bind
-      return @Agda.Builtin.Reflection.typeError (?279 %4 %3 %0) (?280 %4 %3 %0) (#Agda.Builtin.List._∷_ (#Agda.Builtin.Reflection.strErr "expected a lambda") #"Agda.Builtin.List.[]")
+      return @Agda.Builtin.Reflection.typeError (?195 %5 %0) (?196 %5 %0) (#Agda.Builtin.List._∷_ (#Agda.Builtin.Reflection.strErr "expected a lambda") #"Agda.Builtin.List.[]")
     }
     | #Agda.Builtin.Reflection.lam [ordinal=3, fields=2] → {
       bind = %1
@@ -1311,11 +1311,11 @@ fn @ch49_reflection.ex27_normalised_tc_terms.expectLambda : (_ : @Agda.Builtin.R
         }
         | #Agda.Builtin.Reflection.hidden [ordinal=1, fields=0] → {
           bind
-          return @Agda.Builtin.Reflection.typeError (?281 %3 %0) (?282 %3 %0) (#Agda.Builtin.List._∷_ (#Agda.Builtin.Reflection.strErr "expected a lambda") #"Agda.Builtin.List.[]")
+          return @Agda.Builtin.Reflection.typeError (?195 %5 %0) (?196 %5 %0) (#Agda.Builtin.List._∷_ (#Agda.Builtin.Reflection.strErr "expected a lambda") #"Agda.Builtin.List.[]")
         }
         | #Agda.Builtin.Reflection.instance′ [ordinal=2, fields=0] → {
           bind
-          return @Agda.Builtin.Reflection.typeError (?283 %3 %0) (?284 %3 %0) (#Agda.Builtin.List._∷_ (#Agda.Builtin.Reflection.strErr "expected a lambda") #"Agda.Builtin.List.[]")
+          return @Agda.Builtin.Reflection.typeError (?195 %5 %0) (?196 %5 %0) (#Agda.Builtin.List._∷_ (#Agda.Builtin.Reflection.strErr "expected a lambda") #"Agda.Builtin.List.[]")
         }
       }
     }
@@ -1323,42 +1323,42 @@ fn @ch49_reflection.ex27_normalised_tc_terms.expectLambda : (_ : @Agda.Builtin.R
       bind = %1
       bind = %1
       bind
-      return @Agda.Builtin.Reflection.typeError (?285 %4 %3 %0) (?286 %4 %3 %0) (#Agda.Builtin.List._∷_ (#Agda.Builtin.Reflection.strErr "expected a lambda") #"Agda.Builtin.List.[]")
+      return @Agda.Builtin.Reflection.typeError (?195 %5 %0) (?196 %5 %0) (#Agda.Builtin.List._∷_ (#Agda.Builtin.Reflection.strErr "expected a lambda") #"Agda.Builtin.List.[]")
     }
     | #Agda.Builtin.Reflection.pi [ordinal=5, fields=2] → {
       bind = %1
       bind = %1
       bind
-      return @Agda.Builtin.Reflection.typeError (?287 %4 %3 %0) (?288 %4 %3 %0) (#Agda.Builtin.List._∷_ (#Agda.Builtin.Reflection.strErr "expected a lambda") #"Agda.Builtin.List.[]")
+      return @Agda.Builtin.Reflection.typeError (?195 %5 %0) (?196 %5 %0) (#Agda.Builtin.List._∷_ (#Agda.Builtin.Reflection.strErr "expected a lambda") #"Agda.Builtin.List.[]")
     }
     | #Agda.Builtin.Reflection.agda-sort [ordinal=6, fields=1] → {
       bind = %0
       bind
-      return @Agda.Builtin.Reflection.typeError (?289 %2 %0) (?290 %2 %0) (#Agda.Builtin.List._∷_ (#Agda.Builtin.Reflection.strErr "expected a lambda") #"Agda.Builtin.List.[]")
+      return @Agda.Builtin.Reflection.typeError (?195 %3 %0) (?196 %3 %0) (#Agda.Builtin.List._∷_ (#Agda.Builtin.Reflection.strErr "expected a lambda") #"Agda.Builtin.List.[]")
     }
     | #Agda.Builtin.Reflection.lit [ordinal=7, fields=1] → {
       bind = %0
       bind
-      return @Agda.Builtin.Reflection.typeError (?291 %2 %0) (?292 %2 %0) (#Agda.Builtin.List._∷_ (#Agda.Builtin.Reflection.strErr "expected a lambda") #"Agda.Builtin.List.[]")
+      return @Agda.Builtin.Reflection.typeError (?195 %3 %0) (?196 %3 %0) (#Agda.Builtin.List._∷_ (#Agda.Builtin.Reflection.strErr "expected a lambda") #"Agda.Builtin.List.[]")
     }
     | #Agda.Builtin.Reflection.meta#2 [ordinal=8, fields=2] → {
       bind = %1
       bind = %1
       bind
-      return @Agda.Builtin.Reflection.typeError (?293 %4 %3 %0) (?294 %4 %3 %0) (#Agda.Builtin.List._∷_ (#Agda.Builtin.Reflection.strErr "expected a lambda") #"Agda.Builtin.List.[]")
+      return @Agda.Builtin.Reflection.typeError (?195 %5 %0) (?196 %5 %0) (#Agda.Builtin.List._∷_ (#Agda.Builtin.Reflection.strErr "expected a lambda") #"Agda.Builtin.List.[]")
     }
     | #Agda.Builtin.Reflection.unknown [ordinal=9, fields=0] → {
       bind
-      return @Agda.Builtin.Reflection.typeError (?295 %0) (?296 %0) (#Agda.Builtin.List._∷_ (#Agda.Builtin.Reflection.strErr "expected a lambda") #"Agda.Builtin.List.[]")
+      return @Agda.Builtin.Reflection.typeError (?195 %1 %0) (?196 %1 %0) (#Agda.Builtin.List._∷_ (#Agda.Builtin.Reflection.strErr "expected a lambda") #"Agda.Builtin.List.[]")
     }
   }
 }
 
-fn @ch49_reflection.ex27_normalised_tc_terms.lambdaShape : @Agda.Builtin.Equality._≡_ ?297 ?298 ?299 #Agda.Builtin.Bool.true {
+fn @ch49_reflection.ex27_normalised_tc_terms.lambdaShape : @Agda.Builtin.Equality._≡_ ?197 ?198 ?199 #Agda.Builtin.Bool.true {
   return #Agda.Builtin.Equality.refl
 }
 
-fn @ch49_reflection.ex27_normalised_tc_terms.checkedRoundTrip : @Agda.Builtin.Equality._≡_ ?300 ?301 ?302 1 {
+fn @ch49_reflection.ex27_normalised_tc_terms.checkedRoundTrip : @Agda.Builtin.Equality._≡_ ?200 ?201 ?202 1 {
   return #Agda.Builtin.Equality.refl
 }
 
@@ -1678,304 +1678,104 @@ fn @ch49_reflection.ex27_normalised_tc_terms.checkedRoundTrip : @Agda.Builtin.Eq
 
 ?157 [token=182, frozen=false, kept=false] = level[0]
 
-?158 [token=243, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → @lzero | []⟩
+?158 [token=243, frozen=false, kept=false] = λ (x) → ⟨λ (x) → @lzero | []⟩
 
-?159 [token=243, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → @Agda.Builtin.Unit.⊤ | []⟩
+?159 [token=243, frozen=false, kept=false] = λ (x) → ⟨λ (x) → @Agda.Builtin.Unit.⊤ | []⟩
 
-?160 [token=243, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → @lzero | []⟩
+?160 [token=264, frozen=false, kept=false] = level[0]
 
-?161 [token=243, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → @Agda.Builtin.Unit.⊤ | []⟩
+?161 [token=275, frozen=false, kept=false] = λ (x) → ⟨@lzero | []⟩
 
-?162 [token=243, frozen=false, kept=false] = λ (x) → ⟨@lzero | []⟩
+?162 [token=275, frozen=false, kept=false] = λ (x) → ⟨@lzero | []⟩
 
-?163 [token=243, frozen=false, kept=false] = λ (x) → ⟨@Agda.Builtin.Unit.⊤ | []⟩
+?163 [token=275, frozen=false, kept=false] = λ (x) → ⟨@Agda.Builtin.Reflection.Term | []⟩
 
-?164 [token=243, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → @lzero | []⟩
+?164 [token=275, frozen=false, kept=false] = λ (x) → ⟨@Agda.Builtin.Unit.⊤ | []⟩
 
-?165 [token=243, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → @Agda.Builtin.Unit.⊤ | []⟩
+?165 [token=319, frozen=false, kept=false] = level[0]
 
-?166 [token=243, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → @lzero | []⟩
+?166 [token=319, frozen=false, kept=false] = ?203
 
-?167 [token=243, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → @Agda.Builtin.Unit.⊤ | []⟩
+?167 [token=321, frozen=false, kept=false] = 5
 
-?168 [token=243, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → @lzero | []⟩
+?168 [token=342, frozen=false, kept=false] = level[0]
 
-?169 [token=243, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → @Agda.Builtin.Unit.⊤ | []⟩
+?169 [token=353, frozen=false, kept=false] = λ (x) → ⟨@lzero | []⟩
 
-?170 [token=243, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → @lzero | []⟩
+?170 [token=353, frozen=false, kept=false] = λ (x) → ⟨@lzero | []⟩
 
-?171 [token=243, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → @Agda.Builtin.Unit.⊤ | []⟩
+?171 [token=353, frozen=false, kept=false] = λ (x) → ⟨@Agda.Builtin.Nat.Nat | []⟩
 
-?172 [token=243, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → @lzero | []⟩
+?172 [token=353, frozen=false, kept=false] = λ (x) → ⟨@Agda.Builtin.Unit.⊤ | []⟩
 
-?173 [token=243, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → @Agda.Builtin.Unit.⊤ | []⟩
+?173 [token=356, frozen=false, kept=false] = λ (x) → ⟨@lzero | []⟩
 
-?174 [token=243, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → @lzero | []⟩
+?174 [token=376, frozen=false, kept=false] = λ (x) → ⟨λ (x) → @lzero | []⟩
 
-?175 [token=243, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → @Agda.Builtin.Unit.⊤ | []⟩
+?175 [token=376, frozen=false, kept=false] = λ (x) → ⟨λ (x) → @lzero | []⟩
 
-?176 [token=243, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → @lzero | []⟩
+?176 [token=376, frozen=false, kept=false] = λ (x) → ⟨λ (x) → @Agda.Builtin.Reflection.Term | []⟩
 
-?177 [token=243, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → @Agda.Builtin.Unit.⊤ | []⟩
+?177 [token=376, frozen=false, kept=false] = λ (x) → ⟨λ (x) → @Agda.Builtin.Unit.⊤ | []⟩
 
-?178 [token=243, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → @lzero | []⟩
+?178 [token=379, frozen=false, kept=false] = λ (x) → ⟨λ (x) → ?174 %1 %0 | []⟩
 
-?179 [token=243, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → @Agda.Builtin.Unit.⊤ | []⟩
+?179 [token=379, frozen=false, kept=false] = λ (x) → ⟨λ (x) → ?176 %1 %0 | []⟩
 
-?180 [token=243, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → @lzero | []⟩
+?180 [token=384, frozen=false, kept=false] = λ (x) → ⟨λ (x) → @lzero | []⟩
 
-?181 [token=243, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → @Agda.Builtin.Unit.⊤ | []⟩
+?181 [token=384, frozen=false, kept=false] = λ (x) → ⟨λ (x) → @Agda.Builtin.Nat.Nat | []⟩
 
-?182 [token=243, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → @lzero | []⟩
+?182 [token=416, frozen=false, kept=false] = level[0]
 
-?183 [token=243, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → @Agda.Builtin.Unit.⊤ | []⟩
+?183 [token=416, frozen=false, kept=false] = ?204
 
-?184 [token=243, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → @lzero | []⟩
+?184 [token=418, frozen=false, kept=false] = 6
 
-?185 [token=243, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → @Agda.Builtin.Unit.⊤ | []⟩
+?185 [token=465, frozen=false, kept=false] = level[0]
 
-?186 [token=243, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → @lzero | []⟩
+?186 [token=511, frozen=false, kept=false] = λ (x) → ⟨λ (x) → @lzero | []⟩
 
-?187 [token=243, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → @Agda.Builtin.Unit.⊤ | []⟩
+?187 [token=511, frozen=false, kept=false] = λ (x) → ⟨λ (x) → @Agda.Builtin.Unit.⊤ | []⟩
 
-?188 [token=243, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → @lzero | []⟩
+?188 [token=528, frozen=false, kept=false] = level[0]
 
-?189 [token=243, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → @Agda.Builtin.Unit.⊤ | []⟩
+?189 [token=528, frozen=false, kept=false] = ?205
 
-?190 [token=243, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → @lzero | []⟩
+?190 [token=572, frozen=false, kept=false] = #Agda.Builtin.Bool.true()
 
-?191 [token=243, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → @Agda.Builtin.Unit.⊤ | []⟩
+?191 [token=590, frozen=false, kept=false] = level[0]
 
-?192 [token=243, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → @lzero | []⟩
+?192 [token=590, frozen=false, kept=false] = ?206
 
-?193 [token=243, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → @Agda.Builtin.Unit.⊤ | []⟩
+?193 [token=655, frozen=false, kept=false] = 5
 
-?194 [token=243, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → @lzero | []⟩
+?194 [token=681, frozen=false, kept=false] = level[0]
 
-?195 [token=243, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → @Agda.Builtin.Unit.⊤ | []⟩
+?195 [token=723, frozen=false, kept=false] = λ (x) → ⟨λ (x) → @lzero | []⟩
 
-?196 [token=243, frozen=false, kept=false] = λ (x) → ⟨λ (x) → @lzero | []⟩
+?196 [token=723, frozen=false, kept=false] = λ (x) → ⟨λ (x) → @Agda.Builtin.Unit.⊤ | []⟩
 
-?197 [token=243, frozen=false, kept=false] = λ (x) → ⟨λ (x) → @Agda.Builtin.Unit.⊤ | []⟩
+?197 [token=740, frozen=false, kept=false] = level[0]
 
-?198 [token=243, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → @lzero | []⟩
+?198 [token=740, frozen=false, kept=false] = ?207
 
-?199 [token=243, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → @Agda.Builtin.Unit.⊤ | []⟩
+?199 [token=791, frozen=false, kept=false] = #Agda.Builtin.Bool.true()
 
-?200 [token=243, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → @lzero | []⟩
+?200 [token=809, frozen=false, kept=false] = level[0]
 
-?201 [token=243, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → @Agda.Builtin.Unit.⊤ | []⟩
+?201 [token=809, frozen=false, kept=false] = ?208
 
-?202 [token=243, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → @lzero | []⟩
+?202 [token=875, frozen=false, kept=false] = 1
 
-?203 [token=243, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → λ (x) → @Agda.Builtin.Unit.⊤ | []⟩
+?203 [token=319, frozen=false, kept=false] = @Agda.Builtin.Nat.Nat
 
-?204 [token=243, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → @lzero | []⟩
+?204 [token=416, frozen=false, kept=false] = @Agda.Builtin.Nat.Nat
 
-?205 [token=243, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → @Agda.Builtin.Unit.⊤ | []⟩
+?205 [token=528, frozen=false, kept=false] = @Agda.Builtin.Bool.Bool
 
-?206 [token=243, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → @lzero | []⟩
+?206 [token=590, frozen=false, kept=false] = @Agda.Builtin.Nat.Nat
 
-?207 [token=243, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → @Agda.Builtin.Unit.⊤ | []⟩
+?207 [token=791, frozen=false, kept=false] = @Agda.Builtin.Bool.Bool
 
-?208 [token=243, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → @lzero | []⟩
-
-?209 [token=243, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → @Agda.Builtin.Unit.⊤ | []⟩
-
-?210 [token=243, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → @lzero | []⟩
-
-?211 [token=243, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → @Agda.Builtin.Unit.⊤ | []⟩
-
-?212 [token=243, frozen=false, kept=false] = λ (x) → ⟨λ (x) → @lzero | []⟩
-
-?213 [token=243, frozen=false, kept=false] = λ (x) → ⟨λ (x) → @Agda.Builtin.Unit.⊤ | []⟩
-
-?214 [token=243, frozen=false, kept=false] = λ (x) → ⟨λ (x) → @lzero | []⟩
-
-?215 [token=243, frozen=false, kept=false] = λ (x) → ⟨λ (x) → @Agda.Builtin.Unit.⊤ | []⟩
-
-?216 [token=243, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → @lzero | []⟩
-
-?217 [token=243, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → @Agda.Builtin.Unit.⊤ | []⟩
-
-?218 [token=243, frozen=false, kept=false] = λ (x) → ⟨@lzero | []⟩
-
-?219 [token=243, frozen=false, kept=false] = λ (x) → ⟨@Agda.Builtin.Unit.⊤ | []⟩
-
-?220 [token=264, frozen=false, kept=false] = level[0]
-
-?221 [token=275, frozen=false, kept=false] = λ (x) → ⟨@lzero | []⟩
-
-?222 [token=275, frozen=false, kept=false] = λ (x) → ⟨@lzero | []⟩
-
-?223 [token=275, frozen=false, kept=false] = λ (x) → ⟨@Agda.Builtin.Reflection.Term | []⟩
-
-?224 [token=275, frozen=false, kept=false] = λ (x) → ⟨@Agda.Builtin.Unit.⊤ | []⟩
-
-?225 [token=319, frozen=false, kept=false] = level[0]
-
-?226 [token=319, frozen=false, kept=false] = ?303
-
-?227 [token=321, frozen=false, kept=false] = 5
-
-?228 [token=342, frozen=false, kept=false] = level[0]
-
-?229 [token=353, frozen=false, kept=false] = λ (x) → ⟨@lzero | []⟩
-
-?230 [token=353, frozen=false, kept=false] = λ (x) → ⟨@lzero | []⟩
-
-?231 [token=353, frozen=false, kept=false] = λ (x) → ⟨@Agda.Builtin.Nat.Nat | []⟩
-
-?232 [token=353, frozen=false, kept=false] = λ (x) → ⟨@Agda.Builtin.Unit.⊤ | []⟩
-
-?233 [token=356, frozen=false, kept=false] = λ (x) → ⟨@lzero | []⟩
-
-?234 [token=376, frozen=false, kept=false] = λ (x) → ⟨λ (x) → @lzero | []⟩
-
-?235 [token=376, frozen=false, kept=false] = λ (x) → ⟨λ (x) → @lzero | []⟩
-
-?236 [token=376, frozen=false, kept=false] = λ (x) → ⟨λ (x) → @Agda.Builtin.Reflection.Term | []⟩
-
-?237 [token=376, frozen=false, kept=false] = λ (x) → ⟨λ (x) → @Agda.Builtin.Unit.⊤ | []⟩
-
-?238 [token=379, frozen=false, kept=false] = λ (x) → ⟨λ (x) → ?234 %1 %0 | []⟩
-
-?239 [token=379, frozen=false, kept=false] = λ (x) → ⟨λ (x) → ?236 %1 %0 | []⟩
-
-?240 [token=384, frozen=false, kept=false] = λ (x) → ⟨λ (x) → @lzero | []⟩
-
-?241 [token=384, frozen=false, kept=false] = λ (x) → ⟨λ (x) → @Agda.Builtin.Nat.Nat | []⟩
-
-?242 [token=416, frozen=false, kept=false] = level[0]
-
-?243 [token=416, frozen=false, kept=false] = ?304
-
-?244 [token=418, frozen=false, kept=false] = 6
-
-?245 [token=465, frozen=false, kept=false] = level[0]
-
-?246 [token=511, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → @lzero | []⟩
-
-?247 [token=511, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → @Agda.Builtin.Unit.⊤ | []⟩
-
-?248 [token=511, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → @lzero | []⟩
-
-?249 [token=511, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → @Agda.Builtin.Unit.⊤ | []⟩
-
-?250 [token=511, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → @lzero | []⟩
-
-?251 [token=511, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → @Agda.Builtin.Unit.⊤ | []⟩
-
-?252 [token=511, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → @lzero | []⟩
-
-?253 [token=511, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → @Agda.Builtin.Unit.⊤ | []⟩
-
-?254 [token=511, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → @lzero | []⟩
-
-?255 [token=511, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → @Agda.Builtin.Unit.⊤ | []⟩
-
-?256 [token=511, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → @lzero | []⟩
-
-?257 [token=511, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → @Agda.Builtin.Unit.⊤ | []⟩
-
-?258 [token=511, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → @lzero | []⟩
-
-?259 [token=511, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → @Agda.Builtin.Unit.⊤ | []⟩
-
-?260 [token=511, frozen=false, kept=false] = λ (x) → ⟨λ (x) → @lzero | []⟩
-
-?261 [token=511, frozen=false, kept=false] = λ (x) → ⟨λ (x) → @Agda.Builtin.Unit.⊤ | []⟩
-
-?262 [token=511, frozen=false, kept=false] = λ (x) → ⟨λ (x) → @lzero | []⟩
-
-?263 [token=511, frozen=false, kept=false] = λ (x) → ⟨λ (x) → @Agda.Builtin.Unit.⊤ | []⟩
-
-?264 [token=511, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → @lzero | []⟩
-
-?265 [token=511, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → @Agda.Builtin.Unit.⊤ | []⟩
-
-?266 [token=511, frozen=false, kept=false] = λ (x) → ⟨@lzero | []⟩
-
-?267 [token=511, frozen=false, kept=false] = λ (x) → ⟨@Agda.Builtin.Unit.⊤ | []⟩
-
-?268 [token=528, frozen=false, kept=false] = level[0]
-
-?269 [token=528, frozen=false, kept=false] = ?305
-
-?270 [token=572, frozen=false, kept=false] = #Agda.Builtin.Bool.true()
-
-?271 [token=590, frozen=false, kept=false] = level[0]
-
-?272 [token=590, frozen=false, kept=false] = ?306
-
-?273 [token=655, frozen=false, kept=false] = 5
-
-?274 [token=681, frozen=false, kept=false] = level[0]
-
-?275 [token=723, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → @lzero | []⟩
-
-?276 [token=723, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → @Agda.Builtin.Unit.⊤ | []⟩
-
-?277 [token=723, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → @lzero | []⟩
-
-?278 [token=723, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → @Agda.Builtin.Unit.⊤ | []⟩
-
-?279 [token=723, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → @lzero | []⟩
-
-?280 [token=723, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → @Agda.Builtin.Unit.⊤ | []⟩
-
-?281 [token=723, frozen=false, kept=false] = λ (x) → ⟨λ (x) → @lzero | []⟩
-
-?282 [token=723, frozen=false, kept=false] = λ (x) → ⟨λ (x) → @Agda.Builtin.Unit.⊤ | []⟩
-
-?283 [token=723, frozen=false, kept=false] = λ (x) → ⟨λ (x) → @lzero | []⟩
-
-?284 [token=723, frozen=false, kept=false] = λ (x) → ⟨λ (x) → @Agda.Builtin.Unit.⊤ | []⟩
-
-?285 [token=723, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → @lzero | []⟩
-
-?286 [token=723, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → @Agda.Builtin.Unit.⊤ | []⟩
-
-?287 [token=723, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → @lzero | []⟩
-
-?288 [token=723, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → @Agda.Builtin.Unit.⊤ | []⟩
-
-?289 [token=723, frozen=false, kept=false] = λ (x) → ⟨λ (x) → @lzero | []⟩
-
-?290 [token=723, frozen=false, kept=false] = λ (x) → ⟨λ (x) → @Agda.Builtin.Unit.⊤ | []⟩
-
-?291 [token=723, frozen=false, kept=false] = λ (x) → ⟨λ (x) → @lzero | []⟩
-
-?292 [token=723, frozen=false, kept=false] = λ (x) → ⟨λ (x) → @Agda.Builtin.Unit.⊤ | []⟩
-
-?293 [token=723, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → @lzero | []⟩
-
-?294 [token=723, frozen=false, kept=false] = λ (x) → ⟨λ (x) → λ (x) → @Agda.Builtin.Unit.⊤ | []⟩
-
-?295 [token=723, frozen=false, kept=false] = λ (x) → ⟨@lzero | []⟩
-
-?296 [token=723, frozen=false, kept=false] = λ (x) → ⟨@Agda.Builtin.Unit.⊤ | []⟩
-
-?297 [token=740, frozen=false, kept=false] = level[0]
-
-?298 [token=740, frozen=false, kept=false] = ?307
-
-?299 [token=791, frozen=false, kept=false] = #Agda.Builtin.Bool.true()
-
-?300 [token=809, frozen=false, kept=false] = level[0]
-
-?301 [token=809, frozen=false, kept=false] = ?308
-
-?302 [token=875, frozen=false, kept=false] = 1
-
-?303 [token=319, frozen=false, kept=false] = @Agda.Builtin.Nat.Nat
-
-?304 [token=416, frozen=false, kept=false] = @Agda.Builtin.Nat.Nat
-
-?305 [token=528, frozen=false, kept=false] = @Agda.Builtin.Bool.Bool
-
-?306 [token=590, frozen=false, kept=false] = @Agda.Builtin.Nat.Nat
-
-?307 [token=791, frozen=false, kept=false] = @Agda.Builtin.Bool.Bool
-
-?308 [token=875, frozen=false, kept=false] = @Agda.Builtin.Nat.Nat
+?208 [token=875, frozen=false, kept=false] = @Agda.Builtin.Nat.Nat

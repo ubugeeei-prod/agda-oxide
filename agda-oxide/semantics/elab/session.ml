@@ -457,8 +457,36 @@ type problem = {
   boundaries : path_boundary list;
 }
 
+(* A clause body checked once under the clause's own patterns, as Agda's
+   [checkClause] does before coverage. [checked_ctx] is the clause's
+   left-hand side context and [checked_exposed] its arguments there. The
+   problem it came from had [checked_base] slots and [checked_base_exposed]
+   arguments. [checked_bindings] are the slots of its pattern variables. Case-tree leaves instantiate [checked_tree] for their own
+   refinement of these patterns (decision 1351). *)
+type checked_clause = {
+  checked_node : node;
+  checked_ctx : ctx;
+  checked_bindings : binding list;
+  checked_target : Core.value;
+  checked_exposed : exposed list;
+  checked_base : int;
+  checked_base_exposed : int;
+  checked_tree : Core.tree;
+}
+
+(* Whether the single-row compile reached the clause's leaf, and what the
+   body checked there produced. [own_commit] keeps the metavariable
+   solutions of the left-hand side when the leaf is reached. *)
+type own_context = {
+  mutable own_reached : bool;
+  mutable own_result : checked_clause option;
+  own_commit : unit -> unit;
+}
+
 type clause_mode =
   | Complete
+  (* Check one clause's body in its own left-hand side context. *)
+  | Own_context of int * own_context
   | Partial of int
   (* Check one clause for a forced constructor before coverage can refine it. *)
   | Check_forced of int
@@ -778,6 +806,9 @@ type state = {
      Constructor order does not determine source scope. *)
   mutable clause_modules : (int * string option * entity Scope.t * bool) list;
   mutable clause_mode : clause_mode;
+  (* The clause bodies already checked in their own contexts for the case
+     trees being compiled, innermost first. *)
+  mutable checked_clauses : checked_clause list;
   (* Where definitions can learn their types from the enclosing clause. *)
   mutable defer_local_types : bool;
   (* Datatype headers a mutual block declared ahead of their declarations. *)

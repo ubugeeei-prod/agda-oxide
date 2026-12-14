@@ -39,6 +39,76 @@ data T : Set where
       rejects ~bare:true
         (source ~body:"f (dec x)" left)
         "termination checking failed");
+  it "should check each clause body under the clause's own patterns" (fun () ->
+      (* Agda checks a clause before the case tree refines it. A catch-all
+         after [g true y] does not learn that [x] is [false]. *)
+      let catchall clause =
+        {|module Demo where
+open import Agda.Builtin.Bool using (Bool; true; false)
+open import Agda.Builtin.Equality using (_≡_; refl)
+f : Bool → Bool → Bool
+f true y = true
+f x y = y
+the : (A : Set) → A → A
+the A a = a
+g : (x y : Bool) → f x y ≡ f x y
+g true y = refl
+|}
+        ^ clause ^ "\n"
+      in
+      accepts ~bare:true (catchall "g false y = the (f false y ≡ y) refl");
+      rejects ~bare:true
+        (catchall "g x y = the (f x y ≡ y) refl")
+        "f x y ≡ f x y !=< f x y ≡ y";
+      (* An earlier clause's [refl] unifies [c] with [c′] in the shared
+         branch. The later clause keeps them apart, so its pattern lambda
+         can decompose the pair equation without K. *)
+      let pair first =
+        {|{-# OPTIONS --without-K #-}
+module Demo where
+open import Agda.Builtin.Equality using (_≡_; refl)
+open import Agda.Builtin.Sigma using (Σ; _,_)
+data ⊥ : Set where
+data Dec (P : Set) : Set where
+  yes : P → Dec P
+  no : (P → ⊥) → Dec P
+data C : Set where
+  a b : C
+pair : ∀ {c c′ p p′ : C} → Dec (c ≡ c′) → Dec (p ≡ p′) →
+  Dec (_≡_ {A = Σ C (λ _ → C)} (c , p) (c′ , p′))
+pair (yes refl) (yes refl) = yes refl
+pair (yes |}
+        ^ first
+        ^ {|) (no ne) = no (λ { refl → ne refl })
+pair (no ne) _ = no (λ { refl → ne refl })
+|}
+      in
+      accepts ~bare:true (pair "_");
+      rejects ~bare:true (pair "refl") "the reflexive equation c = c without K";
+      (* The same holds for the clauses of a with-function. *)
+      let lists proof =
+        {|{-# OPTIONS --safe --without-K #-}
+module Demo where
+open import Agda.Builtin.Equality using (_≡_; refl)
+open import Agda.Builtin.List using (List; []; _∷_)
+data ⊥ : Set where
+data Dec (A : Set) : Set where
+  yes : A → Dec A
+  no : (A → ⊥) → Dec A
+lists : {A : Set} → ((x y : A) → Dec (x ≡ y)) → (xs ys : List A) →
+  Dec (xs ≡ ys)
+lists eq [] [] = yes refl
+lists eq [] (d ∷ ds) = no (λ ())
+lists eq (c ∷ cs) [] = no (λ ())
+lists eq (c ∷ cs) (d ∷ ds) with eq c d | lists eq cs ds
+... | yes refl | yes refl = yes refl
+... | no ¬p | _ = no (λ { refl → ¬p refl })
+... | yes |}
+        ^ proof ^ {| | no ¬q = no (λ { refl → ¬q refl })
+|}
+      in
+      accepts ~bare:true (lists "p");
+      rejects ~bare:true (lists "refl") "the reflexive equation d = d without K");
   it "should split a constructor before the index it forces in another row"
     (fun () ->
       let source ?(last = "(next p)") ?(middle = true) statement =

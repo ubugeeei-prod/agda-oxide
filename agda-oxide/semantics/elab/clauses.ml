@@ -1049,6 +1049,261 @@ let lazy_index e (p : Session.problem) slot =
       | _ -> false)
   | _ -> false
 
+(* A dot pattern's term must equal the value its position is forced to. *)
+let check_dots e ctx (row : Session.row) =
+  List.iter
+    (fun ((expr : Parse.expr), slot) ->
+      match expr.form with
+      | Parse.Underscore -> ()
+      | _ -> (
+          let term = Expression.check e ctx expr (Context.slot_type ctx slot) in
+          Core.set_origin e.Session.core expr.first;
+          try
+            Core.equate e.core ctx.Context.level (Session.eval e ctx term)
+              (Context.slot_value ctx slot)
+          with Core.Mismatch ->
+            Session.fail e expr.first
+              (Printf.sprintf
+                 "this dot pattern is %s, but the position is forced to be %s"
+                 (Session.show_term e ctx term)
+                 (Session.show e ctx (Context.slot_value ctx slot)))))
+    (List.rev row.Session.dots)
+
+(* A leaf that cannot reuse a clause's checked body. It checks the body
+   again under its own refinement, as before decision 1351. *)
+exception Unmatched
+
+(* Replace the variables of a term over [count] outer slots, where
+   [image slot] is the replacement for [slot] over the outer context of
+   the result. A negative slot is a rigid placeholder outside every
+   context, such as the one quotation gives an escaping variable. Bound
+   variables are kept and replacements move under them. An unchanged
+   subterm is shared. *)
+let substitute_slots ?(depth = 0) count (image : int -> Core.term) term =
+  let rec shift cutoff amount term =
+    match term with
+    | Core.Var index when index >= cutoff -> Core.Var (index + amount)
+    | Core.Var _ | Core.Def _ | Core.Con _ | Core.Meta _ | Core.Lit _
+    | Core.Sort
+        ( Core.Omega _ | Core.Strict_omega _ | Core.Proposition_omega _
+        | Core.Interval_universe | Core.Level_universe | Core.Size_universe ) ->
+        term
+    | Core.Lam (binder, body) ->
+        let binder' = Core.map_binder_terms (shift cutoff amount) binder
+        and body' = shift (cutoff + 1) amount body in
+        if binder' == binder && body' == body then term
+        else Core.Lam (binder', body')
+    | Core.Pi (binder, domain, body) ->
+        let binder' = Core.map_binder_terms (shift cutoff amount) binder
+        and domain' = shift cutoff amount domain
+        and body' = shift (cutoff + 1) amount body in
+        if binder' == binder && domain' == domain && body' == body then term
+        else Core.Pi (binder', domain', body')
+    | Core.App (fn, argument) ->
+        let fn' = shift cutoff amount fn
+        and argument' = shift cutoff amount argument in
+        if fn' == fn && argument' == argument then term
+        else Core.App (fn', argument')
+    | Core.Proj (record, field, projection) ->
+        let record' = shift cutoff amount record in
+        if record' == record then term
+        else Core.Proj (record', field, projection)
+    | Core.Sort (Core.Universe level) ->
+        let level' = shift cutoff amount level in
+        if level' == level then term else Core.Sort (Core.Universe level')
+    | Core.Sort (Core.Proposition level) ->
+        let level' = shift cutoff amount level in
+        if level' == level then term else Core.Sort (Core.Proposition level')
+    | Core.Sort (Core.Strict level) ->
+        let level' = shift cutoff amount level in
+        if level' == level then term else Core.Sort (Core.Strict level')
+  in
+  let rec go depth term =
+    match term with
+    | Core.Var index when index < depth -> term
+    | Core.Var index ->
+        let replacement = image (count - 1 - (index - depth)) in
+        if depth = 0 then replacement else shift 0 depth replacement
+    | Core.Def _ | Core.Con _ | Core.Meta _ | Core.Lit _
+    | Core.Sort
+        ( Core.Omega _ | Core.Strict_omega _ | Core.Proposition_omega _
+        | Core.Interval_universe | Core.Level_universe | Core.Size_universe ) ->
+        term
+    | Core.Lam (binder, body) ->
+        let binder' = Core.map_binder_terms (go depth) binder
+        and body' = go (depth + 1) body in
+        if binder' == binder && body' == body then term
+        else Core.Lam (binder', body')
+    | Core.Pi (binder, domain, body) ->
+        let binder' = Core.map_binder_terms (go depth) binder
+        and domain' = go depth domain
+        and body' = go (depth + 1) body in
+        if binder' == binder && domain' == domain && body' == body then term
+        else Core.Pi (binder', domain', body')
+    | Core.App (fn, argument) ->
+        let fn' = go depth fn and argument' = go depth argument in
+        if fn' == fn && argument' == argument then term
+        else Core.App (fn', argument')
+    | Core.Proj (record, field, projection) ->
+        let record' = go depth record in
+        if record' == record then term
+        else Core.Proj (record', field, projection)
+    | Core.Sort (Core.Universe level) ->
+        let level' = go depth level in
+        if level' == level then term else Core.Sort (Core.Universe level')
+    | Core.Sort (Core.Proposition level) ->
+        let level' = go depth level in
+        if level' == level then term else Core.Sort (Core.Proposition level')
+    | Core.Sort (Core.Strict level) ->
+        let level' = go depth level in
+        if level' == level then term else Core.Sort (Core.Strict level')
+  in
+  go depth term
+
+(* The checked body of a clause, instantiated at a case-tree leaf with
+   context [leaf] that reached the clause. The leaf refines the clause's
+   own patterns, so matching the clause's argument values against the
+   leaf's determines each pattern variable. Every argument and the target
+   are compared after the substitution, which guards dotted and forced
+   positions. Raises [Unmatched] when the leaf does not determine one. *)
+let instantiate_checked e (p : Session.problem) (leaf : Session.ctx) ~expected
+    ~row_bindings (checked : Session.checked_clause) =
+  let core = e.Session.core in
+  let own = checked.Session.checked_ctx in
+  let own_level = own.Context.level and level = leaf.Context.level in
+  let base = checked.checked_base in
+  if level < base || own_level < base then raise Unmatched;
+  let own_values = Array.of_list (List.rev own.Context.env)
+  and own_bound = Array.of_list (List.rev own.Context.bound)
+  and values = Array.of_list (List.rev leaf.Context.env) in
+  let bound_image = Array.make own_level Null in
+  let var slot = Core.Var (level - 1 - slot) in
+  (* The arguments of the clause correspond in telescope order. *)
+  let arguments exposed count =
+    let rec drop count list =
+      if count = 0 then list
+      else
+        match list with
+        | [] -> raise Unmatched
+        | _ :: rest -> drop (count - 1) rest
+    in
+    drop count (List.rev exposed)
+  in
+  let own_arguments =
+    arguments checked.checked_exposed checked.checked_base_exposed
+  and leaf_arguments =
+    arguments p.Session.exposed checked.checked_base_exposed
+  in
+  let rec zip pairs own_arguments leaf_arguments =
+    match (own_arguments, leaf_arguments) with
+    | [], rest -> (List.rev pairs, List.length rest)
+    | (own : Session.exposed) :: own_rest, (at : Session.exposed) :: leaf_rest
+      when own.Session.exposed_visibility = at.Session.exposed_visibility ->
+        zip ((own.exposed_slot, at.exposed_slot) :: pairs) own_rest leaf_rest
+    | _ -> raise Unmatched
+  in
+  let argument_pairs, forwarded = zip [] own_arguments leaf_arguments in
+  let pairs = List.init base (fun slot -> (slot, slot)) @ argument_pairs in
+  let unset slot =
+    match bound_image.(slot) with Null -> true | This _ -> false
+  in
+  let rec match_value own value =
+    Core.tick core;
+    match Core.force core own with
+    | Core.VRigid (slot, [])
+      when slot >= 0 && slot < own_level && own_bound.(slot) ->
+        if unset slot then
+          bound_image.(slot) <- This (Core.quote core level value)
+    | Core.VCon (constructor, own_fields) -> (
+        match Core.force core value with
+        | Core.VCon (other, fields)
+          when other = constructor && List.compare_lengths own_fields fields = 0
+          ->
+            List.iter2 match_value own_fields fields
+        | _ -> ())
+    | _ -> ()
+  in
+  List.iter
+    (fun (own_slot, slot) ->
+      match Core.force core own_values.(own_slot) with
+      | Core.VRigid (bound, [])
+        when bound >= 0 && bound < own_level && own_bound.(bound) ->
+          if unset bound then bound_image.(bound) <- This (var slot)
+      | own -> match_value own values.(slot))
+    pairs;
+  let image_of_bound slot =
+    if slot < 0 then var slot
+    else
+      match bound_image.(slot) with
+      | This term -> term
+      | Null -> raise Unmatched
+  in
+  let images = Array.make own_level Null in
+  let named =
+    List.filter_map
+      (fun (own : Session.binding) ->
+        List.find_map
+          (fun (binding : Session.binding) ->
+            if
+              binding.Session.token = own.Session.token
+              && String.equal binding.name own.name
+              && own.slot >= 0 && own.slot < own_level && binding.slot >= 0
+              && binding.slot < level
+            then Some (own.slot, binding.slot)
+            else None)
+          row_bindings)
+      checked.checked_bindings
+  in
+  (* An argument is the leaf's own argument slot, and a pattern variable
+     the leaf's slot for the same variable, as when the leaf checked the
+     body. The comparisons below confirm both. *)
+  List.iter (fun (own, slot) -> images.(own) <- This (var slot)) pairs;
+  List.iter (fun (own, slot) -> images.(own) <- This (var slot)) named;
+  let image slot =
+    if slot < 0 then var slot
+    else
+      match images.(slot) with
+      | This term -> term
+      | Null ->
+          let term =
+            if own_bound.(slot) then image_of_bound slot
+            else
+              substitute_slots own_level image_of_bound
+                (Core.quote core own_level own_values.(slot))
+          in
+          images.(slot) <- This term;
+          term
+  in
+  let instantiate value =
+    Core.eval core leaf.Context.env
+      (substitute_slots own_level image (Core.quote core own_level value))
+  in
+  (* A defined slot's value never mentions the slot itself. *)
+  List.iter
+    (fun (own_slot, slot) ->
+      if
+        not
+          (Core.convertible core level
+             (instantiate own_values.(own_slot))
+             values.(slot))
+      then raise Unmatched)
+    (pairs @ named);
+  if
+    not
+      (Core.convertible core level
+         (instantiate checked.checked_target)
+         expected)
+  then raise Unmatched;
+  let rec tree depth = function
+    | Core.Body term -> Core.Body (substitute_slots ~depth own_level image term)
+    | Core.Bound (term, rest) ->
+        Core.Bound
+          (substitute_slots ~depth own_level image term, tree (depth + 1) rest)
+    | Core.Unreachable -> Core.Unreachable
+    | _ -> raise Unmatched
+  in
+  (tree 0 checked.checked_tree, forwarded)
+
 let rec compile ?(before_index = false) e (p : Session.problem) =
   let normalized, bounds = normalize e p [] in
   let tree =
@@ -1058,6 +1313,7 @@ let rec compile ?(before_index = false) e (p : Session.problem) =
         | Session.Partial owner
         | Session.Absurd_rest owner
         | Session.Check_forced owner
+        | Session.Own_context (owner, _)
           when owner = normalized.owner ->
             Core.Unreachable
         | _ ->
@@ -1222,6 +1478,7 @@ and compile_normal ~before_index e p row =
                       | Session.P_con _ -> true
                       | _ -> false)
                    && blocks_later e row rest
+                   && (not (own_context e p))
                    && not (precomputed_cover e p variable) ->
                 (* As upstream's [split'] without partial covering, leave
                    this variable for a later one. *)
@@ -1268,6 +1525,13 @@ and compile_normal ~before_index e p row =
                  ^ ": it is not a variable or a constructor"))
       in
       attempt ~checked:true ~skipped:false None active
+
+(* A clause compiled alone for its own context has no missing cases to
+   report, so the choice of split cannot change coverage. *)
+and own_context e (p : Session.problem) =
+  match e.Session.clause_mode with
+  | Session.Own_context (owner, _) -> owner = p.Session.owner
+  | _ -> false
 
 (* Whether the first clause has another blocking position after these
    patterns: a constructor or literal pattern on a variable, or one in an
@@ -2007,31 +2271,60 @@ and finish_in_scope e p (row : Session.row) =
       tree
 
 and finish_clause e p (row : Session.row) =
+  match e.Session.clause_mode with
+  | Session.Own_context (owner, _)
+    when owner = p.Session.owner && p.boundaries <> [] ->
+      (* A path clause's endpoints can run the clauses before it, which
+         only the case tree compiles. It keeps leaf checking. *)
+      Core.Unreachable
+  | Session.Own_context (owner, own) when owner = p.Session.owner ->
+      (* Only the clause's own patterns refined this context. Its dot
+         patterns are checked before the body, as in Agda's left-hand
+         side checking. Leaf diagnostics are reported, and dot patterns
+         checked again, where the case tree uses the clause. *)
+      let ctx = name_slots e p row in
+      own.Session.own_reached <- true;
+      own.own_commit ();
+      check_dots e ctx row;
+      let tree = finish_rhs e p ctx row in
+      own.own_result <-
+        Some
+          {
+            Session.checked_node = row.rhs.node;
+            Session.checked_ctx = ctx;
+            Session.checked_bindings = row.bindings;
+            Session.checked_target = p.target;
+            Session.checked_exposed = p.exposed;
+            Session.checked_base = 0;
+            Session.checked_base_exposed = 0;
+            Session.checked_tree = tree;
+          };
+      Core.Unreachable
+  | _ -> finish_leaf e p row
+
+and finish_leaf e p (row : Session.row) =
   let ctx = name_slots e p row in
   shadowed_constructors e ctx row;
   inexact_clause e p row;
-  List.iter
-    (fun ((expr : Parse.expr), slot) ->
-      match expr.form with
-      | Parse.Underscore -> ()
-      | _ -> (
-          let term = Expression.check e ctx expr (Context.slot_type ctx slot) in
-          Core.set_origin e.Session.core expr.first;
-          try
-            Core.equate e.core ctx.Context.level (Session.eval e ctx term)
-              (Context.slot_value ctx slot)
-          with Core.Mismatch ->
-            Session.fail e expr.first
-              (Printf.sprintf
-                 "this dot pattern is %s, but the position is forced to be %s"
-                 (Session.show_term e ctx term)
-                 (Session.show e ctx (Context.slot_value ctx slot)))))
-    (List.rev row.Session.dots);
+  check_dots e ctx row;
+  let own_or_leaf () =
+    match
+      List.find_opt
+        (fun (checked : Session.checked_clause) ->
+          checked.Session.checked_node == row.rhs.node)
+        e.checked_clauses
+    with
+    | Some checked -> (
+        match checked_leaf e p ctx row checked with
+        | tree -> tree
+        | exception Unmatched -> finish_rhs e p ctx row)
+    | None -> finish_rhs e p ctx row
+  in
   match e.clause_mode with
   | Session.Uses_clause_functions { owner; parameters; initial_level; helpers }
     when owner = p.owner -> (
       match List.assq_opt row.rhs.node helpers with
-      | None -> finish_rhs e p ctx row
+      | None -> own_or_leaf ()
       | Some _ when p.boundaries <> [] ->
           Session.unsupported e row.rhs.node.token
             "a clause function for a clause that binds an interval variable"
@@ -2061,7 +2354,50 @@ and finish_clause e p (row : Session.row) =
             Session.fail e row.rhs.node.token
               "the checked clause does not have the branch's type";
           Core.Body call)
-  | _ -> finish_rhs e p ctx row
+  | _ -> own_or_leaf ()
+
+(* Use the body checked under the clause's own patterns. Arguments that
+   only other clauses bind are forwarded to it, as in [finish_rhs]. *)
+and checked_leaf e p ctx (row : Session.row) checked =
+  let expected, first_slot =
+    match row.Session.trailing with
+    | Session.As_written | Session.Let_binding -> (p.Session.target, None)
+    | Session.Forward { first_slot; expected } ->
+        (Session.refresh e ctx expected, Some first_slot)
+  in
+  (* A leaf under a path split checks its endpoints with the clauses
+     compiled so far. It checks the body again there. *)
+  if p.boundaries <> [] then raise Unmatched;
+  let tree, forwarded =
+    instantiate_checked e p ctx ~expected ~row_bindings:row.Session.bindings
+      checked
+  in
+  let tree =
+    match (first_slot, forwarded) with
+    | None, 0 -> tree
+    | Some first_slot, forwarded ->
+        let rec suffix slots = function
+          | argument :: rest when argument.Session.exposed_slot >= first_slot ->
+              suffix (argument.exposed_slot :: slots) rest
+          | _ -> slots
+        in
+        let slots = suffix [] p.exposed in
+        if List.compare_length_with slots forwarded <> 0 then raise Unmatched;
+        let[@tail_mod_cons] rec forward level = function
+          | Core.Body term ->
+              let apply term slot =
+                Core.App (term, Core.Var (level - 1 - slot))
+              in
+              Core.Body (List.fold_left apply term slots)
+          | Core.Bound (term, next) ->
+              Core.Bound (term, forward (level + 1) next)
+          | _ -> raise Unmatched
+        in
+        forward ctx.Context.level tree
+    | None, _ -> raise Unmatched
+  in
+  row.rhs.node.used <- true;
+  tree
 
 and finish_rhs e p ctx (row : Session.row) =
   match row.Session.trailing with
@@ -2211,6 +2547,181 @@ let check_forced e (p : Session.problem) (row : Session.row) =
     if not node.used then
       Session.fail e node.token "the dotted constructor is impossible")
 
+(* Whether a split that [earlier] causes can reach [later] while [later]
+   has a variable there. Constructors that tell the rows apart stop the
+   comparison of their fields. When the positions of the two rows cannot
+   be aligned, assume that it can. *)
+let may_refine e (earlier : Session.row) (later : Session.row) =
+  let rec pattern earlier later =
+    Core.tick e.Session.core;
+    match (earlier, later) with
+    | Session.P_as (_, _, earlier), _ -> pattern earlier later
+    | _, Session.P_as (_, _, later) -> pattern earlier later
+    | ( (Session.P_con _ | Session.P_forced _ | Session.P_literal _),
+        (Session.P_var _ | Session.P_wild | Session.P_dot _) ) ->
+        true
+    | ( ( Session.P_con (left, left_fields, _)
+        | Session.P_forced (left, left_fields, _) ),
+        ( Session.P_con (right, right_fields, _)
+        | Session.P_forced (right, right_fields, _) ) ) ->
+        List.exists (fun id -> List.mem id right) left
+        && arguments left_fields right_fields
+    | _ -> false
+  and arguments earlier later =
+    match (earlier, later) with
+    | [], [] -> false
+    | ( (left : Session.arg_pattern) :: earlier,
+        (right : Session.arg_pattern) :: later )
+      when left.Session.visibility = right.Session.visibility
+           && Option.equal String.equal left.argument right.argument ->
+        pattern left.pattern right.pattern || arguments earlier later
+    | _ -> true
+  in
+  List.exists
+    (fun (left, slot) ->
+      match
+        List.find_opt (fun (_, other) -> other = slot) later.Session.active
+      with
+      | Some (right, _) -> pattern left right
+      | None -> (
+          match left with
+          | Session.P_var _ | Session.P_wild | Session.P_dot _ -> false
+          | _ -> true))
+    earlier.Session.active
+  || (earlier.rest <> [] || later.rest <> [])
+     && arguments earlier.rest later.rest
+
+(* Agda checks each clause under its own patterns before it builds the
+   case tree ([checkClause] before [coverageCheck]). Check each clause's
+   body once in that context, in source order, so the splits of earlier
+   clauses do not refine it and a later clause can use an earlier clause's
+   named where module. A clause whose left-hand side cannot be compiled
+   alone, or that binds an interval variable, keeps leaf checking. The case
+   tree then reports any error in its left-hand side. *)
+let own_contexts e (p : Session.problem) =
+  let skipped (node : Session.node) =
+    match e.Session.clause_mode with
+    | Session.Partial owner
+    | Session.Absurd_rest owner
+    | Session.Check_forced owner
+    | Session.Own_context (owner, _)
+      when owner = p.Session.owner ->
+        true
+    | Session.Uses_clause_functions { owner; helpers; _ } when owner = p.owner
+      ->
+        List.mem_assq node helpers
+    | _ -> false
+  in
+  let check (row : Session.row) =
+    let node = row.Session.rhs.node in
+    if
+      skipped node
+      || node.Session.body = None && node.withs = [] && node.rewrites = []
+         && row.rhs.rewrites = []
+    then None
+    else
+      (* Record metavariable solutions until the leaf, so a left-hand side
+         that fails alone leaves nothing behind. The body is checked
+         without the trail: instance search only keeps what it found for
+         termination when no trial can undo it. *)
+      let core = e.core in
+      let outer_trail = core.Core.solution_trail in
+      let count = core.meta_count and solved = core.solved in
+      let postponed = core.postponed
+      and depth = core.depth
+      and origin = core.origin in
+      let committed = ref false in
+      let commit () =
+        if not !committed then (
+          committed := true;
+          match outer_trail with
+          | None -> core.solution_trail <- None
+          | Some earlier ->
+              core.solution_trail <-
+                Some (Option.value core.solution_trail ~default:[] @ earlier))
+      in
+      let own =
+        {
+          Session.own_reached = false;
+          Session.own_result = None;
+          Session.own_commit = commit;
+        }
+      in
+      let used = node.used and outer = e.clause_mode in
+      let obligations = e.obligations
+      and instances = e.instance_obligations
+      and constructors = e.constructor_obligations in
+      (* Forget the left-hand side when the clause reached no leaf here.
+         A split may have solved an instance that the case tree must
+         search for again. *)
+      let rollback () =
+        if not own.own_reached then (
+          List.iter
+            (fun (meta, previous) ->
+              core.metas.(meta).Core.solution <- previous)
+            (Option.value core.solution_trail ~default:[]);
+          if core.meta_count > count then
+            Array.fill core.metas count (core.meta_count - count)
+              (Core.dummy_meta ());
+          core.meta_count <- count;
+          core.solved <- solved;
+          core.postponed <- postponed;
+          core.depth <- depth;
+          core.origin <- origin;
+          core.solution_trail <- outer_trail;
+          committed := true;
+          e.obligations <- obligations;
+          e.instance_obligations <- instances;
+          e.constructor_obligations <- constructors)
+      in
+      e.clause_mode <- Session.Own_context (p.owner, own);
+      core.solution_trail <- Some [];
+      let restore () =
+        rollback ();
+        commit ();
+        e.clause_mode <- outer;
+        node.used <- used
+      in
+      match compile e { p with Session.rows = [ row ] } with
+      | _ -> (
+          restore ();
+          match own.own_result with
+          | Some checked ->
+              Some
+                {
+                  checked with
+                  Session.checked_base = p.ctx.Context.level;
+                  Session.checked_base_exposed = List.length p.exposed;
+                }
+          | None -> None)
+      | exception
+          ( Session.Error _ | Stuck_split _ | Undecided_split _ | Core.Mismatch
+          | Core.Internal _ )
+        when not own.own_reached ->
+          restore ();
+          None
+      | exception error ->
+          restore ();
+          raise error
+  in
+  (* Only a clause that an earlier one may refine needs its own context
+     first. The clauses before it are checked too, in order. *)
+  let rec last_refined index found earlier = function
+    | [] -> found
+    | (row : Session.row) :: rest ->
+        let found =
+          if List.exists (fun before -> may_refine e before row) earlier then
+            index
+          else found
+        in
+        last_refined (index + 1) found (row :: earlier) rest
+  in
+  match p.Session.rows with
+  | [] | [ _ ] -> []
+  | rows ->
+      let last = last_refined 0 (-1) [] rows in
+      List.filter_map check (List.filteri (fun index _ -> index <= last) rows)
+
 (* [postpone]: let a split that no clause could decide escape as
    [Stuck_split] for the caller to postpone the definition. *)
 let compile ?(postpone = false) e p =
@@ -2218,7 +2729,12 @@ let compile ?(postpone = false) e p =
     (match p.Session.rows with
     | [] | [ _ ] -> ()
     | rows -> List.iter (check_forced e p) rows);
-    compile e p
+    let outer = e.Session.checked_clauses in
+    let checked = own_contexts e p in
+    e.checked_clauses <- checked @ outer;
+    Fun.protect
+      ~finally:(fun () -> e.checked_clauses <- outer)
+      (fun () -> compile e p)
   with Stuck_split (token, message) when not postpone ->
     Session.fail e token message
 
