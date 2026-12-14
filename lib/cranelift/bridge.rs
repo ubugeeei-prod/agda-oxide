@@ -572,7 +572,7 @@ fn restoring(b: &mut FunctionBuilder, dividend: Value, divisor: Value) -> (Value
 }
 
 // Estimate the quotient in floating point, refine it once and correct the
-// remainder. Decision 1305 bounds each step for a dividend below 2^62 and
+// remainder. Decision 1306 bounds each step for a dividend below 2^62 and
 // a divisor from 1 to 2^62. Conversions saturate, so no operand traps.
 fn estimated(b: &mut FunctionBuilder, dividend: Value, divisor: Value) -> (Value, Value) {
     let real = |b: &mut FunctionBuilder, word| b.ins().fcvt_from_sint(types::F64, word);

@@ -20,7 +20,7 @@ divisor uses the hardware instruction, which then has no trap site.
 Any other divisor uses [64 unrolled steps](../../.x/decisions/1297_runtime_division.md)
 of restoring division. `Natural_div` and `Natural_rem` divide a dividend
 below 2⁶² by a divisor from 1 to 2⁶² from a
-[corrected floating estimate](../../.x/decisions/1305_estimated_division.md).
+[corrected floating estimate](../../.x/decisions/1306_estimated_division.md).
 Other operands give unspecified words but never trap. An unavailable mapping returns
 `None`. Builder and verification errors raise `Cranelift.Error`.
 

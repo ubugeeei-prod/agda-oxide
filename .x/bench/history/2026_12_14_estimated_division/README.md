@@ -1,6 +1,6 @@
 # Runtime division from a floating estimate
 
-[Decision 1305](../../../decisions/1305_estimated_division.md) · [Linked samples](linked.csv) · [Suite samples](suite.csv)
+[Decision 1306](../../../decisions/1306_estimated_division.md) · [Linked samples](linked.csv) · [Suite samples](suite.csv)
 
 ## Procedure
 
