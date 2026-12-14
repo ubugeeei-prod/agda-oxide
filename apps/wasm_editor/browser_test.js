@@ -123,8 +123,11 @@ test.describe("phone editing", () => {
     await page.getByRole("button", { name: "Diagnostics", exact: true }).tap();
     await page.getByRole("list", { name: "Diagnostics" }).getByRole("button").tap();
     const editor = page.getByRole("textbox", { name: "Agda source" });
-    for (let i = 0; i < 12; i++) await editor.press("ArrowUp");
-    await editor.press("Home");
+    // Narrow screens wrap lines, so move by lines from the start. The phone's
+    // user agent gives Monaco its Linux key bindings.
+    await editor.press("Control+Home");
+    await editor.press("ArrowDown");
+    await editor.press("ArrowDown");
     for (let i = 0; i < "open import Agda.Builtin.Nat using (".length; i++) {
       await editor.press("ArrowRight");
     }

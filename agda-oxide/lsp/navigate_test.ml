@@ -199,4 +199,27 @@ let () =
       ignore (replace session 2 "open import Agda.Builtin.Nat\none : Nat\n");
       match hover_text session 1 7 with
       | Some (text, _) -> require (Test.contains text "Nat : Set") "Nat"
-      | None -> fail "expected a hover after the change")
+      | None -> fail "expected a hover after the change");
+  it "should hover an infix clause head of a check that fails in its body"
+    (fun () ->
+      let session = Lsp.create () in
+      initialize session;
+      ignore
+        (open_document session
+           "module Example where\n\n\
+            open import Agda.Builtin.Nat using (Nat; zero; suc; _+_)\n\n\
+            data Vec (A : Set) : Nat → Set where\n\
+           \  []  : Vec A zero\n\
+           \  _∷_ : ∀ {n} → A → Vec A n → Vec A (suc n)\n\n\
+            infixr 5 _∷_ _++_\n\n\
+            -- Appending adds the lengths.\n\
+            _++_ : ∀ {A m n} → Vec A m → Vec A n → Vec A (n + m)\n\
+            []       ++ ys = ys\n\
+            (x ∷ xs) ++ ys = x ∷ (xs ++ ys)\n");
+      match hover_text session 12 10 with
+      | Some (text, _) ->
+          require
+            (Test.contains text "_++_ : {A : Set} → {m : Nat} → {n : Nat}"
+            || fail text)
+            "the clause head's type"
+      | None -> fail "expected a hover for the clause head")
