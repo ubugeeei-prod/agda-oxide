@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Universe line closure](history/2026_12_14_universe_lines/README.md) let the checker finish all 33 definitions in the Cubical smash product hexagon.
+
 [Iterative set sums](history/2026_12_14_iterative_sets_sum/README.md) brought the verified Cubical inventory to 811 modules. Four of the 24 probes remain inconclusive.
 
 [Glue transport on a uniform face](history/2026_12_14_uniform_glue/README.md) checked the second Klein bottle winding proof. Median time on the shared prefix held at 6.53 s and peak RSS rose by 9.4 MiB.

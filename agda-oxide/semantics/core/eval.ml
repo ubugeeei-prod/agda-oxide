@@ -3874,12 +3874,49 @@ and abstract_line st size =
     Term.VLam
       (Term.explicit "i", { Term.env; Term.body = quote st (size + 1) value })
 
+(* Rebuild the part of a universe composition that reads the fresh
+   interval variable. Keep independent values in the environment so
+   closing a line does not unfold their proofs. A lambda can be lifted
+   over its newest capture when the remaining closure is independent. *)
+and universe_line st size ordinary value =
+  if not (demand_enabled st) then ordinary value
+  else
+    let exception Unsupported in
+    let captures = Build.create () in
+    let binder = Term.explicit "i" in
+    let rec read depth value =
+      if depth > 6 || captures.count >= 64 then raise Unsupported;
+      match value with
+      | Term.VRigid (i, []) when i = size -> Term.Var 0
+      | _ when transport_bound st value <= size ->
+          Build.capture captures value 1
+      | Term.VDef (head, spine) -> apply depth head 0 spine
+      | Term.VLam (p, { Term.env = x :: env; body }) ->
+          let fn =
+            Term.VLam (binder, { Term.env; body = Term.Lam (p, body) })
+          in
+          if transport_bound st fn > size then raise Unsupported;
+          let arg = read (depth + 1) x.unforced in
+          Term.App (Build.capture captures fn 1, arg)
+      | _ -> raise Unsupported
+    and apply depth head n = function
+      | [] -> Term.Def head
+      | Term.EApp arg :: rest when n < 20 ->
+          let fn = apply depth head (n + 1) rest in
+          Term.App (fn, read (depth + 1) arg.unforced)
+      | _ -> raise Unsupported
+    in
+    try
+      let body = read 0 value in
+      Term.VLam (binder, { Term.env = Build.environment captures; body })
+    with Unsupported -> ordinary value
+
 (* In Agda's [doHCompUKanOp], the endpoint-only system has empty
    uniform extent. At zero transport extent, unglueU transports back
    down the left edge, gcomp follows the base and transpProof at zero
    transports forward up the right edge. *)
 and transport_universe st id names size la sides a base =
-  let line = abstract_line st size in
+  let line = universe_line st size (abstract_line st size) in
   let zero = Term.VDef (names.Term.endpoints.zero, []) in
   let one = Term.VDef (names.endpoints.one, []) in
   let levels = line la and system = line sides in

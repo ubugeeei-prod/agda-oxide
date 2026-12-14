@@ -4264,6 +4264,48 @@ let () =
           Term.restore_depth limited 0;
           assert_eq ~expected:signature (Eval.quote_signature limited 0 family))
         [ Term.Reference; Term.Projection; Term.Cached; Term.Native ]);
+  it "should capture only independent parts of an open universe line" (fun () ->
+      let check eval_mode =
+        let st = Term.create ~eval_mode () in
+        let head = add st "pair" set Term.Axiom in
+        let point = Term.VRigid (1, []) and fixed = Term.VRigid (0, []) in
+        let binder = Term.explicit "x" in
+        let pair x y = Term.App (Term.App (Term.Def head, x), y) in
+        let wall =
+          Term.VLam
+            ( binder,
+              {
+                Term.env = cells [ point; fixed ];
+                body = pair (Term.Var 1) (Term.Var 2);
+              } )
+        in
+        let value = Eval.apply_global st head [ wall; point ] in
+        let ordinary = Eval.abstract_line st 1 in
+        let fast value =
+          Eval.universe_line st 1 (fun _ -> fail "unexpected readback") value
+        in
+        let line = fast value in
+        List.iter
+          (fun at ->
+            let read line = Eval.quote st 2 (Eval.apply st line at) in
+            assert_eq ~expected:(read (ordinary value)) (read line))
+          [ fixed; point; Term.VLit (Term.Nat 1) ];
+        require (Eval.apply st (fast wall) fixed <> wall) "lost the point";
+        let fallback value = Eval.universe_line st 1 (fun _ -> fixed) value in
+        let nested =
+          Term.VLam
+            (binder, { Term.env = cells [ fixed; point ]; body = Term.Var 2 })
+        in
+        assert_eq ~expected:fixed (fallback nested);
+        assert_eq ~expected:fixed (fallback (Term.VRigid (2, [])));
+        assert_eq ~expected:fixed
+          (Eval.with_operand_capture st ~quotation:head ~return:None (fun () ->
+               fallback value));
+        st.call_inference <- Term.Lossy;
+        assert_eq ~expected:fixed (fallback value)
+      in
+      List.iter check
+        [ Term.Reference; Term.Projection; Term.Cached; Term.Native ]);
   it "should share transported domains and codomains at their own binder levels"
     (fun () ->
       let check eval_mode =
