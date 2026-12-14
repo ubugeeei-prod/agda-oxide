@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Boolean bounds and modality morphisms](history/2026_12_15_boolean_bounds/README.md) verifies 3 more modules.
+
 [Record instances](../decisions/1434_record_instances.md) measures method registration and projection visibility.
 
 [Renaming projection signatures](history/2026_12_15_projection_renaming/README.md) brings agda-categories to 470 checks.

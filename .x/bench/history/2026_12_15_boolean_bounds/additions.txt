@@ -1,0 +1,3 @@
+.x/fixtures/git/graded_type_theory/Definition/Untyped/Bool/Greatest-lower-bound.agda
+.x/fixtures/git/graded_type_theory/Definition/Untyped/Bool/Nr.agda
+.x/fixtures/git/graded_type_theory/Graded/Modality/Morphism/Examples.agda
