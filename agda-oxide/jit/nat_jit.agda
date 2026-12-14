@@ -871,3 +871,142 @@ module Nested (helper : N.Nat → Stage) where
       advance-count {N.zero} (end (stopped (represented _))) ()
       advance-count {N.suc f} (end (stopped (represented b))) good
         rewrite complete left (N.suc k) f b y good = E.refl
+
+-- Second-order primitive recursion without inner calls. Each base case
+-- evaluates only its own trace. Larger inputs start with base₀, then base₁.
+module Rolling (base₀ base₁ : Trace)
+               (body : N.Nat → N.Nat → N.Nat → Trace) where
+  step : (Trace → Outcome) → N.Nat → Outcome → Outcome → Outcome
+  step _ _ _ overflow = overflow
+  step _ _ overflow (represented _) = overflow
+  step eval k (represented x) (represented y) = eval (body k x y)
+
+  step-agrees : (k : N.Nat) (x y : Outcome) →
+    E._≡_ (step (execute B.false) k x y) (step reference k x y)
+  step-agrees _ _ overflow = E.refl
+  step-agrees _ overflow (represented _) = E.refl
+  step-agrees k (represented x) (represented y) = preservation (body k x y)
+
+  f : N.Nat → Outcome
+  f N.zero = reference base₀
+  f (N.suc N.zero) = reference base₁
+  f (N.suc (N.suc k)) = step reference k (f k) (f (N.suc k))
+
+  -- Evaluate the next value before charging the backedge. Shift the
+  -- newer register into the older slot and install the new answer.
+  roll : (fuel left k : N.Nat) → Outcome → Outcome → Run fuel
+  roll _ N.zero _ _ y = end (stopped y)
+  roll N.zero (N.suc _) k x y = end (timeout (step (execute B.false) k x y))
+  roll (N.suc fuel) (N.suc left) k x y with step (execute B.false) k x y
+  ... | overflow = end (stopped overflow)
+  ... | represented z = paid (roll fuel left (N.suc k) y (represented z))
+
+  start : (fuel n : N.Nat) → Outcome → Run fuel
+  start _ _ overflow = end (stopped overflow)
+  start fuel n (represented x) =
+    roll fuel (N.suc n) N.zero (represented x) (execute B.false base₁)
+
+  run : Stage
+  run _ N.zero = end (stopped (execute B.false base₀))
+  run _ (N.suc N.zero) = end (stopped (execute B.false base₁))
+  run fuel (N.suc (N.suc n)) = start fuel n (execute B.false base₀)
+
+  zero-seed : (fuel : N.Nat) →
+    E._≡_ (run fuel N.zero) (end (stopped (reference base₀)))
+  zero-seed fuel rewrite preservation base₀ = E.refl
+
+  one-seed : (fuel : N.Nat) →
+    E._≡_ (run fuel (N.suc N.zero)) (end (stopped (reference base₁)))
+  one-seed fuel rewrite preservation base₁ = E.refl
+
+  start-agrees : (fuel n : N.Nat) (x : Outcome) →
+    E._≡_ (start fuel n x) (roll fuel (N.suc n) N.zero x (reference base₁))
+  start-agrees _ _ (represented _) rewrite preservation base₁ = E.refl
+  start-agrees N.zero _ overflow with reference base₁
+  ... | overflow = E.refl
+  ... | represented _ = E.refl
+  start-agrees (N.suc _) _ overflow with reference base₁
+  ... | overflow = E.refl
+  ... | represented _ = E.refl
+
+  both-seeds : (fuel n : N.Nat) →
+    E._≡_ (run fuel (N.suc (N.suc n)))
+           (roll fuel (N.suc n) N.zero (f N.zero) (f (N.suc N.zero)))
+  both-seeds fuel n rewrite preservation base₀ =
+    start-agrees fuel n (reference base₀)
+
+  -- A failed update exits early. Continuing with an overflowing newer
+  -- register would have the same outcome at any remaining budget.
+  failed : (fuel left k : N.Nat) (x : Outcome) →
+    E._≡_ (outcome (roll fuel left k x overflow)) (stopped overflow)
+  failed _ N.zero _ _ = E.refl
+  failed N.zero (N.suc _) _ _ = E.refl
+  failed (N.suc _) (N.suc _) _ _ = E.refl
+
+  shift-pair : (fuel left k : N.Nat) (x y : Outcome) →
+    E._≡_ (outcome (roll (N.suc fuel) (N.suc left) k x y))
+           (outcome (roll fuel left (N.suc k) y (step reference k x y)))
+  shift-pair fuel left k x y rewrite step-agrees k x y with step reference k x y
+  ... | overflow rewrite failed fuel left (N.suc k) y = E.refl
+  ... | represented _ = E.refl
+
+  -- At index k the two registers contain consecutive source values.
+  rolling-invariant : (fuel left k : N.Nat) → AtMost left fuel →
+    E._≡_ (outcome (roll fuel left k (f k) (f (N.suc k))))
+           (stopped (f (N.suc (N._+_ k left))))
+  rolling-invariant _ N.zero k none rewrite add-zero k = E.refl
+  rolling-invariant (N.suc fuel) (N.suc left) k (more fits)
+    rewrite shift-pair fuel left k (f k) (f (N.suc k)) | shift k left =
+    rolling-invariant fuel left (N.suc k) fits
+
+  preserves : (fuel n : N.Nat) → AtMost (predecessor n) fuel →
+    E._≡_ (outcome (run fuel n)) (stopped (f n))
+  preserves _ N.zero _ rewrite preservation base₀ = E.refl
+  preserves _ (N.suc N.zero) _ rewrite preservation base₁ = E.refl
+  preserves fuel (N.suc (N.suc n)) fits rewrite both-seeds fuel n =
+    rolling-invariant fuel (N.suc n) N.zero fits
+
+  roll-cost : (fuel left k : N.Nat) (x y : Outcome) (a : N.Nat) →
+    E._≡_ (outcome (roll fuel left k x y)) (stopped (represented a)) →
+    E._≡_ (spent (roll fuel left k x y)) left
+  roll-cost _ N.zero _ _ _ _ _ = E.refl
+  roll-cost N.zero (N.suc _) k x y a ok
+    with step (execute B.false) k x y | ok
+  ... | overflow | ()
+  ... | represented _ | ()
+  roll-cost (N.suc fuel) (N.suc left) k x y a ok
+    with step (execute B.false) k x y | ok
+  ... | overflow | ()
+  ... | represented z | good
+    rewrite roll-cost fuel left (N.suc k) y (represented z) a good = E.refl
+
+  cost : (fuel n a : N.Nat) →
+    E._≡_ (outcome (run fuel n)) (stopped (represented a)) →
+    E._≡_ (spent (run fuel n)) (predecessor n)
+  cost _ N.zero _ _ = E.refl
+  cost _ (N.suc N.zero) _ _ = E.refl
+  cost fuel (N.suc (N.suc n)) a ok rewrite both-seeds fuel n =
+    roll-cost fuel (N.suc n) N.zero (f N.zero) (f (N.suc N.zero)) a ok
+
+  -- One final update is observed before a failed backedge charge.
+  short-at : (fuel left k : N.Nat) → AtMost (N.suc fuel) left →
+    E._≡_ (outcome (roll fuel left k (f k) (f (N.suc k))))
+           (timeout (f (N.suc (N._+_ k (N.suc fuel)))))
+  short-at N.zero (N.suc _) k (more _)
+    rewrite shift k N.zero | add-zero k
+          | step-agrees k (f k) (f (N.suc k)) = E.refl
+  short-at (N.suc fuel) (N.suc left) k (more less)
+    rewrite shift-pair fuel left k (f k) (f (N.suc k)) | shift k (N.suc fuel) =
+    short-at fuel left (N.suc k) less
+
+  short : (fuel n : N.Nat) → AtMost (N.suc fuel) (predecessor n) →
+    E._≡_ (outcome (run fuel n)) (timeout (f (N.suc (N.suc fuel))))
+  short _ N.zero ()
+  short _ (N.suc N.zero) ()
+  short fuel (N.suc (N.suc n)) less rewrite both-seeds fuel n =
+    short-at fuel (N.suc n) N.zero less
+
+module Fibonacci = Rolling (result 0) (result 1) (λ _ x y → result (N._+_ x y))
+
+fib-six : E._≡_ (outcome (Fibonacci.run 5 6)) (stopped (represented 8))
+fib-six = E.refl

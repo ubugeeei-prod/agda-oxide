@@ -17,9 +17,9 @@ val prepare : ?native:bool -> Check.t -> entry:int -> (t, Scalar.error) result
     argument is fixed across recursive calls. With separate zero and one seeds,
     the step must use both preceding results. Only the selected seed runs for
     zero or one. Larger inputs run both seeds in order and take n − 1 steps.
-    Seeds and the step may call earlier recursive helpers. Nested calls share the same eight
-    call sites and runtime step limit. Loop state is limited to 63 arguments.
-    Compilation failures are errors. *)
+    Seeds and the step may call earlier recursive helpers. Nested calls share
+    the same eight call sites and runtime step limit. Loop state is limited to
+    63 arguments. Compilation failures are errors. *)
 
 val call : t -> int -> (int, Scalar.error) result
 (** Evaluate at a nonnegative runtime argument. Overflow on the selected path
