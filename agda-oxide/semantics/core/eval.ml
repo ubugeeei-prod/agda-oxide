@@ -4305,23 +4305,12 @@ and transport_glue st id names size kit family la lt a side equiv base =
     match glue_image_field st kit.Term.equiv_fun with
     | Term.Field_call plan -> (
         let forward levels types e =
-          Term.enter st;
-          Term.tick st;
-          let f = project_field_call st e plan.field plan.projection in
-          let image = apply st f base in
-          st.depth <- st.depth - 1;
-          move levels types image
+          move levels types (glue_forward st plan.field plan.projection base e)
         in
         match glue_branches st names size family kit.snd equiv with
         | #(This left, This right, inputs) ->
             let select body point =
-              Term.tick st;
-              let pair =
-                apply_body st
-                  ({ Term.operand_raw = point } :: inputs)
-                  body erased []
-              in
-              project st pair 1 kit.snd
+              glue_select st kit.snd inputs body point erased
             in
             (* The validated tail excludes the fresh point. A base type
                and level already in that tail are constant along the line. *)
@@ -4356,7 +4345,27 @@ and transport_glue st id names size kit family la lt a side equiv base =
         let transported = move levels types image in
         #(transported, at equivalences one)
   in
-  let proof = project st (project st final 1 kit.snd) 0 kit.proof in
+  glue_centre st kit transported final
+
+(* A validated pair of branches can also be applied directly. Keep their
+   evaluation order, field projections and resource checks in one place. *)
+and glue_select st snd inputs body point erased =
+  Term.tick st;
+  let pair =
+    apply_body st ({ Term.operand_raw = point } :: inputs) body erased []
+  in
+  project st pair 1 snd
+
+and glue_forward st field projection base e =
+  Term.enter st;
+  Term.tick st;
+  let f = project_field_call st e field projection in
+  let image = apply st f base in
+  st.depth <- st.depth - 1;
+  image
+
+and glue_centre st kit transported final =
+  let proof = project st (project st final 1 kit.Term.snd) 0 kit.proof in
   let centre = project st (apply st proof transported) 0 kit.fst in
   project st centre 0 kit.fst
 
