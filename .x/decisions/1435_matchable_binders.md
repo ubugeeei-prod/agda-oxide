@@ -14,6 +14,16 @@ claiming mk (get r) ≡ r by reflexivity. The original
 Graded/Usage/Inversion.agda previously stopped on invUsageSuc at
 405:8 and now checks 1,208 definitions.
 
+## Specification
+
+The colocated [Matchable module](../../agda-oxide/semantics/elab/binders.agda)
+proves that binding an entry's dependent value computes to projection
+on any receiver. Constructor reconstruction uses a separate proof by
+cases. Agda 2.8.0 --safe --double-check and all four modes accepted the
+49-definition file. Replacing the last clause with `reconstruct p = refl`
+failed in all five checks on the receiver equality. This is a specification
+proof. Refinement of the OxCaml implementation remains open.
+
 ## Cost
 
 Use the [reference command](../bench/history/2026_12_15_substitution_conversion/README.md#original-sources)

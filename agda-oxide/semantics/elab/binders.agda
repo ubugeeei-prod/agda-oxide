@@ -112,3 +112,26 @@ module LambdaEvidence where
 
   independent : (n p q : ℕ) → advance (item n p) ≡ advance (item n q)
   independent n p q = refl
+
+-- Pattern permission is independent of definitional eta. A dependent
+-- field can be projected on a neutral receiver. Rebuilding the receiver
+-- requires a separate proof by cases.
+module Matchable where
+  record Entry (A : Set) (B : A → Set) : Set where
+    no-eta-equality
+    pattern
+    constructor entry
+    field
+      key : A
+      value : B key
+
+  read : ∀ {A : Set} {B : A → Set} (p : Entry A B) → B (Entry.key p)
+  read = λ (entry k v) → v
+
+  projection : ∀ {A : Set} {B : A → Set} (p : Entry A B) →
+               read p ≡ Entry.value p
+  projection p = refl
+
+  reconstruct : ∀ {A : Set} {B : A → Set} (p : Entry A B) →
+                entry (Entry.key p) (read p) ≡ p
+  reconstruct (entry k v) = refl
