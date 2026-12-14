@@ -1,0 +1,185 @@
+diff --git a/agda-oxide/bin/trace_trial.ml b/agda-oxide/bin/trace_trial.ml
+--- a/agda-oxide/bin/trace_trial.ml
++++ b/agda-oxide/bin/trace_trial.ml
+@@ -388,7 +388,26 @@
+       let ready = Unix.gettimeofday () in
+       Printf.eprintf "build,%.6f,%.6f,%d,%d\n%!" (linked -. started)
+         (ready -. linked) (Unix.stat artifact).st_size (Buffer.length buffer))
++
++(* Offline calibration only. Append isolated leaf functions to the private
++   plugin and sample the first live environment of each selected body. *)
++let offsets = Iarray.init 16 (fun _ -> Atomic.make (-1))
+
++let calibration_code batch =
++  let extras = ref [] and next = ref (List.length batch) in
++  List.iteri
++    (fun idx (arity, ops) ->
++      Atomic.set (Iarray.get offsets idx) !next;
++      List.iter
++        (function
++          | Specialized (j, src) ->
++              extras := (arity, [ Specialized (j, src) ]) :: !extras;
++              incr next
++          | _ -> ())
++        ops)
++    batch;
++  batch @ List.rev !extras
++
+ let prepare st config id source env =
+   let size = min st.global_count 8192 in
+   let record =
+@@ -482,7 +501,8 @@
+      Printf.eprintf "batch,%d,%d,%d,%d\n%!" spent (32768 - record.remaining)
+        !count !total;
+      (match config.mode with
+-     | Check | Native_code | Broken -> get_code (List.rev !batch)
++     | Check | Native_code | Broken ->
++         get_code (calibration_code (List.rev !batch))
+      | _ -> ());
+      st.experiment <- installed
+    with Exit ->
+@@ -712,6 +732,62 @@
+   Atomic.incr comparisons;
+   compare_entry st index p env
+
++let calibrate st idx p env =
++  let first = Atomic.exchange (Iarray.get offsets idx) (-1) in
++  if first >= 0 then (
++    Atomic.set checking (Some Base);
++    Array.iteri
++      (fun i -> function
++        | Specialized (j, source) ->
++            let plan = p.selected.(j) and term = p.terms.(i) in
++            let rec head = function
++              | Def k -> k
++              | App (l, _) -> head l
++              | _ -> assert false
++            in
++            let kind =
++              if head term = st.faces.path then "path" else "transport"
++            in
++            let fn =
++              Iarray.get (Option.get (Atomic.get Eval.published)) (first + j)
++            in
++            let ordinary s = solved s env term 1 in
++            let native s =
++              if Eval_jit.valid plan s ~arity:p.arity then
++                fn.run s p.terms p.pools env
++              else failwith "calibration guard"
++            in
++            let a = copy st and b = copy st in
++            let x = ordinary a and y = native b in
++            if not (same_value x y && a.depth = b.depth && a.fuel = b.fuel) then
++              failwith "calibration disagreement";
++            let n = 16384 in
++            let measure f =
++              let s = copy st in
++              let start = Sys.time () in
++              for _ = 1 to n do
++                ignore (Sys.opaque_identity (f s))
++              done;
++              (Sys.time () -. start) *. 1e9 /. float_of_int n
++            in
++            for round = 1 to 9 do
++              let reference, hit =
++                if round land 1 = 0 then
++                  let r = measure ordinary in
++                  (r, measure native)
++                else
++                  let h = measure native in
++                  (measure ordinary, h)
++              in
++              Printf.eprintf "sample,%d,%d,%d,%s,%d,%d,%d,%d,%.4f,%.4f\n%!" idx
++                i j kind p.arity
++                (Iarray.length (Eval_jit.operands plan))
++                (String.length source) round reference hit
++            done
++        | _ -> ())
++      p.code;
++    Atomic.set checking None)
++
+ let dispatch st id source env =
+   let config = Atomic.get mode in
+   if st.origin <> 11452 then Null
+@@ -740,6 +816,7 @@
+                 This (prepare st config id source env)
+             | Some (Installed (idx, p)) when valid st id p source env -> (
+                 Atomic.incr hits;
++                calibrate st idx p env;
+                 match config.mode with
+                 | Record -> Null
+                 | Check when idx = 0 || n land 1023 = 0 ->
+diff --git a/measure.ml b/measure.ml
+--- a/measure.ml
++++ b/measure.ml
+@@ -170,6 +170,10 @@
+     else "0,0"
+   in
+   let digest = if must_build then only (get "source,") else "" in
++  if variant = "small" && cut = "guard" then (
++    let samples = get "sample," in
++    require (List.length samples = 126);
++    List.iter (fun row -> Printf.eprintf "%d,%s\n%!" round row) samples);
+   let stats = fields (only (get "stats,")) in
+   let calls, hits, verified, misses, rejected, cpu, bytes =
+     match stats with
+@@ -236,6 +240,9 @@
+     "round,cut,module,mode,wall_s,cpu_s,allocated_bytes,live_bytes,calls,hits,comparisons,misses,rejected,compile_s,load_s,code_bytes,source_bytes,rules,selected,source_digest";
+   if cut = "eighth" && markers then
+     prerr_endline "round,mode,guard_bytes,guard_cpu_s,later_bytes,later_cpu_s";
++  if variants = [ "small" ] && cut = "guard" then
++    prerr_endline
++      "run,body_slot,operation,selected,rule,arity,residuals,source_bytes,round,ordinary_ns,guarded_ns";
+   let rec loop i variants =
+     if i <= rounds then (
+       List.iter
+diff --git a/fit.ml b/fit.ml
+new file mode 100644
+--- /dev/null
++++ b/fit.ml
+@@ -0,0 +1,45 @@
++(* Derive conservative integer hit savings from the separate calibration.
++   Each log contains 14 sites with nine paired samples per site. *)
++type row = { rule : string; arity : int; operands : int; saving : float }
++
++let parse line =
++  match String.split_on_char ',' line with
++  | [ _; _; _; _; rule; arity; operands; _; _; ordinary; guarded ] ->
++      {
++        rule;
++        arity = int_of_string arity;
++        operands = int_of_string operands;
++        saving = float_of_string ordinary -. float_of_string guarded;
++      }
++  | _ -> failwith "bad calibration row"
++
++let compare_key a b =
++  Stdlib.compare (a.rule, a.arity, a.operands) (b.rule, b.arity, b.operands)
++
++let () =
++  ignore (read_line ());
++  let rows = Array.init (3 * 14 * 9) (fun _ -> parse (read_line ())) in
++  Array.sort
++    (fun x y ->
++      let order = compare_key x y in
++      if order = 0 then Float.compare x.saving y.saving else order)
++    rows;
++  print_endline "rule,arity,residuals,pairs,wins,lower_median_ns,credited_ns";
++  let cursor = ref 0 in
++  while !cursor < Array.length rows do
++    let first = !cursor and sample = rows.(!cursor) in
++    let wins = ref 0 in
++    while
++      !cursor < Array.length rows && compare_key rows.(!cursor) sample = 0
++    do
++      if rows.(!cursor).saving > 0. then incr wins;
++      incr cursor
++    done;
++    let n = !cursor - first in
++    let lower_median = rows.(first + ((n - 1) / 2)).saving in
++    let saving =
++      if 4 * !wins >= 3 * n then max 0 (int_of_float lower_median) else 0
++    in
++    Printf.printf "%s,%d,%d,%d,%d,%.4f,%d\n" sample.rule sample.arity
++      sample.operands n !wins lower_median saving
++  done

@@ -1,0 +1,130 @@
+diff --git a/agda-oxide/bin/trace_trial.ml b/agda-oxide/bin/trace_trial.ml
+--- a/agda-oxide/bin/trace_trial.ml
++++ b/agda-oxide/bin/trace_trial.ml
+@@ -71,10 +71,32 @@
+          (not g.sealed) && g.definition == d && g.call_plan == c)
+        p.helpers
+
++(* Offline observations price additional leaves of an already admitted
++   body. The body still has its own ordinary solved-leaf fallback. *)
++let profitable windows visits arity plan =
++  match windows with
++  | None -> true
++  | Some windows ->
++      let saving_per_hit =
++        match
++          (Eval_jit.rule plan, arity, Iarray.length (Eval_jit.operands plan))
++        with
++        | Eval_jit.Rules.Neutral, 3, 2
++        | Eval_jit.Rules.Neutral, 6, 1
++        | Eval_jit.Rules.Neutral, 12, 1 ->
++            3
++        | _ -> 0
++      in
++      let offer =
++        Eval_jit.Admission.estimate ~hits:visits ~misses:0 ~windows
++          ~saving_per_hit ~extra_per_miss:2 ~setup:4947429
++      in
++      Option.is_some offer
++
+ (* Recognize only a full variable slice, in de Bruijn order, whose
+    solution was observed in this invocation. The leaf may use the
+    supplied variables. The solution itself must have no captures. *)
+-let lower rules st id source supplied recording =
++let lower windows rules st id source supplied recording =
+   let selected = ref [] and count = ref 0 in
+   let tree = visible st id in
+   let arity, body = root 0 tree in
+@@ -180,12 +202,12 @@
+         let meta = slice 0 t in
+         let observed = st.metas.(meta).solution in
+         match Eval_jit.prepare rules st ~meta ~observed ~arity with
+-        | Some plan ->
++        | Some plan when profitable windows recording.counts.(id) arity plan ->
+             let index = !count in
+             incr count;
+             selected := plan :: !selected;
+             emit leaf (Specialized (index, Eval_jit.emit plan))
+-        | None -> emit leaf (Solved (nesting, !next)))
++        | Some _ | None -> emit leaf (Solved (nesting, !next)))
+     | _ when nesting > 0 -> emit leaf (Solved (nesting, !next))
+     | _ -> (
+         let head, n, args = gather 0 [] t in
+@@ -424,13 +446,20 @@
+          | _ -> failwith "unexpected catalog overlap"
+        done
+      else if declared <> 0 && declared <> 2 then invalid_arg "RULES";
++     let windows =
++       match Sys.getenv_opt "HORIZON" with
++       | None | Some "all" -> None
++       | Some "early" -> Some (min (st.fuel / spent) (1420215 / 1696))
++       | Some "long" -> Some (min (st.fuel / spent) (20637792 / 1696))
++       | _ -> invalid_arg "HORIZON"
++     in
+      let admitted = ref 0 in
+      let candidates = ref [] in
+      Array.iteri
+        (fun k -> function
+          | Some (body, n) when k = id || record.counts.(k) >= 2 -> (
+              try
+-               let p = lower rules st k body n record in
++               let p = lower windows rules st k body n record in
+                let score =
+                  if k = id then max_int
+                  else record.counts.(k) * Array.length p.dependencies
+diff --git a/measure.ml b/measure.ml
+--- a/measure.ml
++++ b/measure.ml
+@@ -76,11 +76,19 @@
+   let target = name = woset in
+   let single = variant = "single" in
+   let reference = variant = "reference" in
++  let horizon =
++    match variant with
++    | "early" -> "early"
++    | "priced" | "priced_large" | "verify" | "stale" | "broken" | "trusted_plan"
++      ->
++        "long"
++    | _ -> "all"
++  in
+   let declared, mode =
+     match variant with
+     | "empty" -> (0, "trusted_jit")
+-    | "small" -> (2, "trusted_jit")
+-    | "large" -> (65538, "trusted_jit")
++    | "small" | "early" | "priced" -> (2, "trusted_jit")
++    | "large" | "priced_large" -> (65538, "trusted_jit")
+     | "verify" -> (65538, "verify")
+     | _ -> (2, if single || reference then "trusted_jit" else variant)
+   in
+@@ -109,6 +117,7 @@
+   let env =
+     Array.append
+       [|
++        "HORIZON=" ^ horizon;
+         "RULES=" ^ string_of_int declared;
+         "TRIAL=" ^ mode;
+         "CUT=" ^ cut;
+@@ -120,7 +129,7 @@
+               not
+                 (List.exists
+                    (fun prefix -> String.starts_with ~prefix line)
+-                   [ "RULES="; "TRIAL="; "CUT="; "SINGLE=" ]))
++                   [ "HORIZON="; "RULES="; "TRIAL="; "CUT="; "SINGLE=" ]))
+             (Array.to_list (Unix.environment ()))))
+   in
+   let status, wall, output, errors = run binary env args in
+@@ -158,7 +167,12 @@
+     require
+       (status = Unix.WEXITED 0
+       && output = Printf.sprintf "checked %s (%d definitions)\n" input count);
+-  let selected = if single then 7 else 14 in
++  let selected =
++    match horizon with
++    | "early" -> 0
++    | "long" -> 2
++    | _ -> if single then 7 else 14
++  in
+   let inventory =
+     if enabled && mode <> "base" then (
+       let observed = only (get "catalog,") in

@@ -1,0 +1,185 @@
+diff --git a/active/dune b/active/dune
+--- a/active/dune
++++ b/active/dune
+@@ -22,3 +22,20 @@
+  (modules active generated shared)
+  (libraries sites agx-semantics.eval_jit agx-semantics.term agx-semantics.eval)
+  (ocamlopt_flags (:standard -O3)))
++
++(executable
++ (name price)
++ (modules price)
++ (modes native)
++ (libraries sites agx-semantics.eval_jit)
++ (ocamlopt_flags (:standard -O3)))
++
++(rule
++ (with-stdout-to compact.ml
++  (run %{exe:price.exe} emit)))
++
++(executable
++ (name check_sites)
++ (modules check_sites compact)
++ (modes native)
++ (libraries sites agx-semantics.eval_jit agx-semantics.eval agx-semantics.term))
+diff --git a/active/price.ml b/active/price.ml
+new file mode 100644
+--- /dev/null
++++ b/active/price.ml
+@@ -0,0 +1,102 @@
++module Admission = Eval_jit.Admission
++
++(* Control from the first selector. Compare the same offers and slot order. *)
++let ranked ~limit ~fixed (offers : Admission.offer option iarray) =
++  let n = Iarray.length offers in
++  if
++    n = 0 || n > Admission.max_sites || limit <= 0
++    || limit > Admission.max_sites
++    || fixed < 0
++  then None
++  else
++    let score i =
++      match Iarray.get offers i with None -> 0 | Some o -> o.net
++    in
++    let compare i j =
++      let c = Int.compare (score j) (score i) in
++      if c = 0 then Int.compare i j else c
++    in
++    let order = Array.init n Fun.id in
++    Array.sort compare order;
++    let count = ref 0 and remaining = ref fixed in
++    while !count < min n limit && score order.(!count) > 0 do
++      if !remaining >= 0 then remaining := !remaining - score order.(!count);
++      incr count
++    done;
++    if !remaining >= 0 then None
++    else
++      let sites = Array.sub order 0 !count in
++      Array.sort Int.compare sites;
++      Some (Iarray.of_array sites)
++
++let current ~limit ~fixed offers = Admission.select ~limit ~fixed offers
++
++(* Synthetic prices, independent of the Woset calibration. A hot group
++   contains all eight shapes, scattered among the skipped sites. *)
++let offer hits misses =
++  Admission.estimate ~hits ~misses ~windows:8 ~saving_per_hit:5
++    ~extra_per_miss:4 ~setup:64
++
++let mixed i =
++  match i / 8 mod 8 with 3 -> offer 8 1 | 5 -> offer 4 3 | _ -> offer 1 0
++
++let cases =
++  [
++    ("cold", 512, 0, fun _ -> offer 1 0);
++    ("sparse", 512, 128, mixed);
++    ("fixed", 512, 1_000_000, fun i -> offer (3 + (i mod 13)) 0);
++    ("full", 512, 128, fun i -> offer (3 + (i mod 13)) 0);
++    ("rank", 64, 128, fun i -> offer (3 + (i mod 13)) 0);
++  ]
++
++let emit plans choose ~limit ~fixed =
++  Eval_jit.Batch.emit_selected ~limit ~fixed
++    (Iarray.mapi (fun i p -> (p, choose i)) plans)
++
++let () =
++  let _, sites, _ = Sites.make () in
++  let plans = Iarray.init (Array.length sites) (fun i -> sites.(i).plan) in
++  match Sys.argv.(1) with
++  | "emit" ->
++      let indices, source =
++        Option.get (emit plans mixed ~limit:512 ~fixed:128)
++      in
++      Printf.printf "let indices = [:";
++      Iarray.iter (Printf.printf "%d;") indices;
++      Printf.printf ":]\nlet code = %s\n" source
++  | "measure" ->
++      let measure round (label, limit, fixed, choose) =
++        let offers = Iarray.init 512 choose in
++        let expected = ranked ~limit ~fixed offers in
++        if expected <> current ~limit ~fixed offers then
++          failwith "different selection";
++        let count, bytes =
++          match emit plans choose ~limit ~fixed with
++          | None when expected = None -> (0, 0)
++          | Some (ids, source) when Some ids = expected ->
++              (Iarray.length ids, String.length source)
++          | _ -> failwith "incorrect source table"
++        in
++        let repeat = 128 in
++        let time (mode, select) =
++          Gc.full_major ();
++          let start = Sys.time () and before = Gc.allocated_bytes () in
++          for _ = 1 to repeat do
++            ignore
++              (Sys.opaque_identity
++                 (select ~limit ~fixed (Sys.opaque_identity offers)))
++          done;
++          let elapsed = Sys.time () -. start in
++          let allocated = Gc.allocated_bytes () -. before in
++          Printf.printf "%d,%s,%s,%d,%d,%d,%d,%.6f,%.0f\n%!" round label mode
++            limit count bytes repeat elapsed allocated
++        in
++        let modes = [ ("rank_all", ranked); ("positive", current) ] in
++        List.iter time (if round land 1 = 0 then List.rev modes else modes)
++      in
++      print_endline
++        "round,workload,mode,limit,accepted,source_bytes,iterations,cpu_s,allocated_bytes";
++      for round = 1 to 10 do
++        List.iter (measure round) cases
++      done
++  | _ -> invalid_arg "expected emit or measure"
+diff --git a/active/check_sites.ml b/active/check_sites.ml
+new file mode 100644
+--- /dev/null
++++ b/active/check_sites.ml
+@@ -0,0 +1,49 @@
++(* Install by original site, then exercise both valid and stale solutions. *)
++let () =
++  let st, sites, inputs = Sites.make () in
++  let slots = Array.make (Array.length sites) None in
++  Iarray.iteri
++    (fun j i ->
++      if slots.(i) <> None then failwith "duplicate";
++      slots.(i) <- Some (Iarray.get Compact.code j))
++    Compact.indices;
++  let hits = ref 0 and stale = ref 0 and skipped = ref 0 in
++  Array.iteri
++    (fun i site ->
++      let cell = st.metas.(site.Sites.meta) in
++      let saved = cell.solution in
++      let compare env =
++        let ordinary () = Eval.eval st env site.expr in
++        let before = st.fuel in
++        let expected = ordinary () in
++        let middle = st.fuel in
++        let result =
++          match slots.(i) with
++          | None ->
++              incr skipped;
++              ordinary ()
++          | Some code -> (
++              match Eval_jit.Batch.run site.plan code st env with
++              | Null ->
++                  incr stale;
++                  ordinary ()
++              | This answer ->
++                  incr hits;
++                  answer)
++        in
++        if
++          expected <> result || st.depth <> 0
++          || before - middle <> middle - st.fuel
++        then failwith "result or resource mismatch"
++      in
++      Array.iter compare inputs;
++      cell.solution <- None;
++      Array.iter compare inputs;
++      cell.solution <- saved)
++    sites;
++  if !hits <> 128 || !stale <> 128 || !skipped <> 1792 then
++    failwith "wrong counts";
++  Printf.printf "sites,installed,hits,guard_misses,skipped\n%d,%d,%d,%d,%d\n"
++    (Array.length sites)
++    (Iarray.length Compact.indices)
++    !hits !stale !skipped

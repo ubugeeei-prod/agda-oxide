@@ -1,5 +1,7 @@
 # Allocation and timing measurements
 
+[EvalJIT admission](history/2026_12_14_eval_jit_admission/README.md) selected two of 14 Woset operations and saved 291 MB against zero additional leaves. Whole-process timing varied. Selecting 64 sparse sites from 512 took 0.625 µs per batch.
+
 [EvalJIT rule selection](history/2026_12_14_eval_jit_rules/README.md) kept Woset code identical at 2 and 65,538 registrations. Sharing eight schedules across 512 active sites saved 10–13% of warm CPU but cost 8–14% more at eight sites.
 
 [One reachable predecessor](history/2026_12_14_single_answer/README.md) supports two more JIT and AOT schedules. The rolling control saved 36 native bytes and 13% of portable CPU on reuse.

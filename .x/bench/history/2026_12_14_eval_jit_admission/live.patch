@@ -1,0 +1,136 @@
+diff --git a/agda-oxide/bin/trace_trial.ml b/agda-oxide/bin/trace_trial.ml
+--- a/agda-oxide/bin/trace_trial.ml
++++ b/agda-oxide/bin/trace_trial.ml
+@@ -410,6 +410,25 @@
+       let ready = Unix.gettimeofday () in
+       Printf.eprintf "build,%.6f,%.6f,%d,%d\n%!" (linked -. started)
+         (ready -. linked) (Unix.stat artifact).st_size (Buffer.length buffer))
++
++(* Later observations only. Append isolated leaf functions to the private
++   plugin and sample the first live environment of each selected body. *)
++let offsets = Iarray.init 16 (fun _ -> Atomic.make (-1))
++
++let calibration_code batch =
++  let extras = ref [] and next = ref (List.length batch) in
++  List.iteri
++    (fun idx (arity, ops) ->
++      Atomic.set (Iarray.get offsets idx) !next;
++      List.iter
++        (function
++          | Specialized (j, src) ->
++              extras := (arity, [ Specialized (j, src) ]) :: !extras;
++              incr next
++          | _ -> ())
++        ops)
++    batch;
++  batch @ List.rev !extras
+
+ let prepare st config id source env =
+   let size = min st.global_count 8192 in
+@@ -511,7 +530,8 @@
+      Printf.eprintf "batch,%d,%d,%d,%d\n%!" spent (32768 - record.remaining)
+        !count !total;
+      (match config.mode with
+-     | Check | Native_code | Broken -> get_code (List.rev !batch)
++     | Check | Native_code | Broken ->
++         get_code (calibration_code (List.rev !batch))
+      | _ -> ());
+      st.experiment <- installed
+    with Exit ->
+@@ -740,6 +760,64 @@
+     Printf.eprintf "limits,steps,steps,depth,miss\n%!");
+   Atomic.incr comparisons;
+   compare_entry st index p env
++
++let visits = Atomic.make 0
++
++let sample st idx p env =
++  let visit = Atomic.fetch_and_add visits 1 + 1 in
++  if visit mod 32768 = 0 && visit <= 128 * 32768 then (
++    let first = Atomic.get (Iarray.get offsets idx) in
++    Atomic.set checking (Some Base);
++    Array.iteri
++      (fun i -> function
++        | Specialized (j, source) ->
++            let plan = p.selected.(j) and term = p.terms.(i) in
++            let rec head = function
++              | Def k -> k
++              | App (l, _) -> head l
++              | _ -> assert false
++            in
++            let kind =
++              if head term = st.faces.path then "path" else "transport"
++            in
++            let fn =
++              Iarray.get (Option.get (Atomic.get Eval.published)) (first + j)
++            in
++            let ordinary s = solved s env term 1 in
++            let native s =
++              if Eval_jit.valid plan s ~arity:p.arity then
++                fn.run s p.terms p.pools env
++              else failwith "live guard"
++            in
++            let a = copy st and b = copy st in
++            let x = ordinary a and y = native b in
++            if not (same_value x y && a.depth = b.depth && a.fuel = b.fuel) then
++              failwith "live disagreement";
++            let n = 65536 in
++            let measure f =
++              let s = copy st in
++              let start = Sys.time () in
++              for _ = 1 to n do
++                ignore (Sys.opaque_identity (f s))
++              done;
++              (Sys.time () -. start) *. 1e9 /. float_of_int n
++            in
++            let round = visit / 32768 in
++            let reference, hit =
++              if round land 1 = 0 then
++                let r = measure ordinary in
++                (r, measure native)
++              else
++                let h = measure native in
++                (measure ordinary, h)
++            in
++            Printf.eprintf "sample,%d,%d,%d,%s,%d,%d,%d,%d,%.4f,%.4f\n%!" idx i
++              j kind p.arity
++              (Iarray.length (Eval_jit.operands plan))
++              (String.length source) visit reference hit
++        | _ -> ())
++      p.code;
++    Atomic.set checking None)
+
+ let dispatch st id source env =
+   let config = Atomic.get mode in
+@@ -769,6 +847,7 @@
+                 This (prepare st config id source env)
+             | Some (Installed (idx, p)) when valid st id p source env -> (
+                 Atomic.incr hits;
++                if Array.length p.selected > 0 then sample st idx p env;
+                 match config.mode with
+                 | Record -> Null
+                 | Check when idx = 0 || n land 1023 = 0 ->
+@@ -830,6 +909,7 @@
+       Mutex.protect mutex finish;
+       Thread.join worker;
+
++      Printf.eprintf "visits,%d\n%!" (Atomic.get visits);
+       let cpu = Sys.time () in
+       Printf.eprintf "stats,%s,%d,%d,%d,%d,%d,%.6f,%.0f\n%!" variant
+         (Atomic.get calls) (Atomic.get hits) (Atomic.get comparisons)
+diff --git a/measure.ml b/measure.ml
+--- a/measure.ml
++++ b/measure.ml
+@@ -184,6 +184,12 @@
+     else "0,0"
+   in
+   let digest = if must_build then only (get "source,") else "" in
++  let visits = int_of_string (only (get "visits,")) in
++  let rows = get "sample," in
++  require (visits > 0 && List.length rows = min 128 (visits / 32768) * 2);
++  prerr_endline
++    "body_slot,operation,selected,rule,arity,residuals,source_bytes,visit,ordinary_ns,guarded_ns,total_visits";
++  List.iter (fun row -> Printf.eprintf "%s,%d\n%!" row visits) rows;
+   let stats = fields (only (get "stats,")) in
+   let calls, hits, verified, misses, rejected, cpu, bytes =
+     match stats with

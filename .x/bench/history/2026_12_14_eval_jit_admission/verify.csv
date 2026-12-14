@@ -1,0 +1,2 @@
+round,cut,module,mode,wall_s,cpu_s,allocated_bytes,live_bytes,calls,hits,comparisons,misses,rejected,compile_s,load_s,code_bytes,source_bytes,rules,selected,source_digest
+1,eighth,Cubical/Relation/Binary/Order/Woset/Simulation,verify,161.988851,130.590918,269335651568,775021616,7434472,7434452,104286,19,0,0.968991,0.293241,72520,14989,65538,2,2bf41b1697c84c76017530b5f79dcd98

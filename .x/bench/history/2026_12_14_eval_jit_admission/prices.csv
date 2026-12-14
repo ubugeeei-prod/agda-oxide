@@ -1,0 +1,8 @@
+rule,arity,residuals,pairs,wins,lower_median_ns,credited_ns
+path,3,2,54,51,3.2349,3
+path,6,1,54,53,3.2959,3
+path,12,1,81,75,3.9673,3
+path,12,2,81,52,9.5825,0
+path,12,3,27,15,17.0898,0
+path,16,3,27,14,1.2817,0
+transport,16,3,54,31,12.0239,0
