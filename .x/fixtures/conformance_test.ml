@@ -182,10 +182,7 @@ let cases =
         ".x/fixtures/git/agda_categories/src";
         ".x/fixtures/git/standard_library/src";
       ],
-      Check
-        (Error
-           ".x/fixtures/git/agda_categories/src/Categories/Multi/Category/Indexed.agda:30:54: \
-            typing: x0 .fst , x0 .fst !=< x0\n") );
+      Check (Ok 22) );
     ( ".x/fixtures/git/agda_categories/src/Categories/Functor/Properties.agda",
       [
         ".x/fixtures/git/agda_categories/src";
