@@ -93,12 +93,13 @@ let prepare rules (st : Term.t) ~meta ~observed ~arity =
             with Exit -> None))
     | _ -> None
 
+let[@inline] accepts p st env =
+  List.compare_length_with env p.arity = 0 && valid p st ~arity:p.arity
+
 (* Preserve fresh binding cells whenever a residual expression might
    capture its environment. Evaluate each input on every invocation. *)
 let interpret p st env =
-  if
-    List.compare_length_with env p.arity <> 0 || not (valid p st ~arity:p.arity)
-  then Null
+  if not (accepts p st env) then Null
   else (
     Term.enter st;
     let bound =
@@ -125,10 +126,10 @@ let interpret p st env =
 
 (* Only bounded indices and fixed templates enter the generated function.
    Use explicit bindings to make order independent of OCaml argument order. *)
-let emit p =
-  let source = Buffer.create 512 in
+let emit_function source p ~shared =
   let out fmt = Printf.bprintf source fmt in
-  out "(fun st env _operands -> Term.enter st;\n";
+  if shared then out "(fun st env head _operands -> Term.enter st;\n"
+  else out "(fun st env _operands -> Term.enter st;\n";
   if Iarray.length p.operands > 0 then
     out "let bound=Eval.bind_slice env [] [] in\n";
   let n = Iarray.length p.inputs in
@@ -140,16 +141,60 @@ let emit p =
     out " in\n"
   done;
   let names = List.init n (Printf.sprintf "a%d") in
+  let head = if shared then "head" else string_of_int p.head in
   (match p.rule with
   | Rules.Neutral ->
       let spine =
         String.concat ";" (List.rev_map (fun name -> "Term.EApp " ^ name) names)
       in
-      out "let answer=Term.VDef (%d,[%s]) in\n" p.head spine
+      out "let answer=Term.VDef (%s,[%s]) in\n" head spine
   | Rules.Transport ->
       out
-        "let answer=Eval.apply_definition st %d \
-         st.Term.globals.(%d).definition [%s] in\n"
-        p.head p.head (String.concat ";" names));
-  out "st.Term.depth <- st.Term.depth - 1; answer)";
+        "let answer=Eval.apply_definition st %s \
+         st.Term.globals.(%s).definition [%s] in\n"
+        head head (String.concat ";" names));
+  out "st.Term.depth <- st.Term.depth - 1; answer)"
+
+let emit p =
+  let source = Buffer.create 512 in
+  emit_function source p ~shared:false;
   Buffer.contents source
+
+module Batch = struct
+  type code = Term.t -> Term.value list -> int -> Term.term iarray -> Term.value
+
+  let run p code st env =
+    if not (accepts p st env) then Null
+    else This (code st env p.head p.operands)
+
+  let max_sites = 512
+
+  (* Sort bounded instructions once. Compare no syntax or evaluator values.
+     Each site then gets a direct code slot in the original order. *)
+  let compare_shape p q =
+    let order = Stdlib.compare p.rule q.rule in
+    if order <> 0 then order else Stdlib.compare p.inputs q.inputs
+
+  let emit plans =
+    let count = Iarray.length plans in
+    if count = 0 || count > max_sites then None
+    else
+      let source = Buffer.create 512 in
+      let order = Array.init count Fun.id and ids = Array.make count 0 in
+      let plan i = Iarray.get plans i in
+      Array.sort (fun i j -> compare_shape (plan i) (plan j)) order;
+      let id = ref (-1) in
+      Array.iteri
+        (fun k i ->
+          if k = 0 || compare_shape (plan i) (plan order.(k - 1)) <> 0 then (
+            incr id;
+            Printf.bprintf source "let f%d = " !id;
+            emit_function source (plan i) ~shared:true;
+            Buffer.add_string source " in\n");
+          ids.(i) <- !id)
+        order;
+      Buffer.add_string source "[:";
+      Array.iter (Printf.bprintf source " f%d;") ids;
+      Buffer.add_string source " :]";
+      Some (Buffer.contents source)
+end

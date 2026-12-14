@@ -233,4 +233,88 @@ let () =
       exercise (fun s ->
           Eval.eval s values
             (Term.App (Term.App (Term.Meta meta, Term.Var 1), Term.Var 0)));
-      exercise (fun s -> run p s values))
+      exercise (fun s -> run p s values));
+  it "should share code across heads and keep each residual operand and guard"
+    (fun () ->
+      let st, h, m, o = fixture path in
+      let first = prepare st m o in
+      let add make =
+        let head =
+          Term.add_global st ~name:"other" ~type_:(Term.Def Term.level_zero)
+            ~type_value:Term.zero_level Term.Axiom
+        in
+        st.faces <- { st.faces with path = head };
+        let meta = Term.fresh_meta st in
+        let solution =
+          Some
+            (Eval.eval st [] (Term.Lam (binder, Term.Lam (binder, make head))))
+        in
+        st.metas.(meta).solution <- solution;
+        (head, prepare st meta solution)
+      in
+      let other, second =
+        add (fun k ->
+            apply k
+              [
+                Term.Var 1;
+                Term.Lam (binder, Term.Var 0);
+                Term.Var 0;
+                Term.Var 1;
+              ])
+      in
+      let _, third =
+        add (fun k ->
+            apply k
+              [
+                Term.Var 0;
+                Term.Lam (binder, Term.Var 2);
+                Term.Var 0;
+                Term.Var 1;
+              ])
+      in
+      let source =
+        Option.get (Eval_jit.Batch.emit [: first; third; second :])
+      in
+      require
+        (String.ends_with ~suffix:"[: f1; f0; f1; :]" source)
+        "lost site order or merged different variable reads";
+      let run p head body =
+        let code actual values id terms =
+          require (actual == st && values == env) "wrong call environment";
+          assert_eq ~expected:head id;
+          assert_eq ~expected:[: Term.Lam (binder, Term.Var body) :] terms;
+          Term.zero_level
+        in
+        match Eval_jit.Batch.run p code st env with
+        | This _ -> ()
+        | Null -> fail "unexpected batch miss"
+      in
+      run first h 2;
+      st.metas.(m).solution <- None;
+      let unexpected _ _ _ _ = fail "entered stale code" in
+      (match Eval_jit.Batch.run first unexpected st env with
+      | Null -> ()
+      | This _ -> fail "expected stale miss");
+      run second other 0);
+  it "should keep different actions with identical operands separate" (fun () ->
+      let names : Term.kan_names =
+        { interval = 0; endpoints = Term.no_faces.endpoints; negation = 0 }
+      in
+      let st, h, m, o = fixture path in
+      let neutral = prepare st m o in
+      st.globals.(h).definition <-
+        Term.Primitive (Term.Kan (Term.Transport, names));
+      st.faces <- { st.faces with path = -1; transport = h };
+      let transport = prepare st m o in
+      let source = Option.get (Eval_jit.Batch.emit [: neutral; transport :]) in
+      require
+        (String.ends_with ~suffix:"[: f0; f1; :]" source)
+        "mixed neutral and primitive actions");
+  it "should bound the site table before generating any batch" (fun () ->
+      let st, _, m, o = fixture path in
+      let p = prepare st m o in
+      let module Batch = Eval_jit.Batch in
+      let many n = Batch.emit (Iarray.init n (fun _ -> p)) in
+      assert_eq ~expected:None (many 0);
+      require (Option.is_some (many Batch.max_sites)) "rejected full table";
+      assert_eq ~expected:None (many (Batch.max_sites + 1)))

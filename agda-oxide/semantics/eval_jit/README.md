@@ -30,6 +30,25 @@ a private process and publishes no user program.
    leaving that evaluator. Direct adoption requires TrustedEval. A
    failed compilation or guard uses ordinary evaluation.
 
+## Share code across active sites
+
+For a standalone batch, pass an immutable array of 1 to 512 plans to
+`Batch.emit`. Compile the expression as an immutable array of
+`Batch.code`. Keep both arrays private to this evaluator. At site
+`i`, use `Batch.run (Iarray.get plans i) (Iarray.get code i) st env`.
+A miss returns `Null`. A resource failure after entry propagates.
+The same site identity, ownership and trust requirements apply.
+
+During compilation the emitter sorts site indices by action and operand
+instructions, emits one function per distinct sequence and restores
+the original site order in the code array. Selecting code takes one
+array access. The guard, current head and residual syntax belong to
+the individual site. Once the guard passes, the generated function
+receives the head and operands. This keeps the code independent of the
+solution identities and terms. If a new action embeds another constant
+in shared code, include that constant in the comparison key or pass it
+through the guarded plan.
+
 ## Extending the compiler
 
 Register a new head under an existing operation when possible. The
@@ -49,5 +68,6 @@ still runs the kernel's primitive implementation. No result is reused.
 
 Add negative guard tests and compare live results, blockers, fuel and
 depth with ordinary evaluation. The Agda models cover slot separation,
-duplicate registration and operand order with failure. They do not
-prove the OCaml compiler or the native loader correct.
+duplicate registration, operand order with failure and resolving a
+shared schedule with each site's own operand table. They do not prove
+the OCaml compiler or the native loader correct.

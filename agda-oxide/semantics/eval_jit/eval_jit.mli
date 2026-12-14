@@ -35,3 +35,19 @@ val emit : t -> string
 
 val operands : t -> Term.term iarray
 (** Pass this table to the function from [emit] for the same operation. *)
+
+module Batch : sig
+  type code = Term.t -> Term.value list -> int -> Term.term iarray -> Term.value
+
+  val emit : t iarray -> string option
+  (** Emit an OxCaml expression of type [code iarray] in input order. Each
+      distinct operand schedule and operation has one function. An empty batch
+      or one larger than [max_sites] declines. *)
+
+  val run : t -> code -> Term.t -> Term.value list -> Term.value or_null
+  (** Pair a plan with code at the same index of its own compiled batch. Check
+      this plan immediately before passing its head and operands to the shared
+      function. A miss requests ordinary evaluation. *)
+
+  val max_sites : int
+end
