@@ -1,0 +1,154 @@
+--- a/agda-oxide/semantics/core/unify.ml
++++ b/agda-oxide/semantics/core/unify.ml
+@@ -1111,6 +1111,72 @@
+    The memo is private to this endpoint and compares physical nodes.
+    Keep the direct-slot restriction for standalone substitution. Later
+    conversions there rely on sharing established by the full readback. *)
++let full_slots depth body =
++  let rec collect depth remaining mask term =
++    if remaining <= 0 then #(0, -1)
++    else
++      let remaining = remaining - 1 in
++      match term with
++      | Term.Var index when index >= depth ->
++          let slot = index - depth in
++          if slot >= Sys.int_size - 1 then #(0, -1)
++          else #(remaining, mask lor (1 lsl slot))
++      | Term.Var _ | Term.Def _ | Term.Con _ | Term.Lit _ | Term.Meta _
++      | Term.Sort
++          ( Term.Omega _ | Term.Strict_omega _ | Term.Proposition_omega _
++          | Term.Interval_universe | Term.Level_universe | Term.Size_universe )
++        ->
++          #(remaining, mask)
++      | Term.Proj (value, _, _)
++      | Term.Sort
++          (Term.Universe value | Term.Proposition value | Term.Strict value) ->
++          collect depth remaining mask value
++      | Term.App (head, argument) ->
++          let #(remaining, mask) = collect depth remaining mask head in
++          collect depth remaining mask argument
++      | Term.Lam ({ Term.tactic = None; _ }, body) ->
++          collect (depth + 1) remaining mask body
++      | Term.Pi ({ Term.tactic = None; Term.transport_levels; _ }, domain, body)
++        ->
++          let #(remaining, mask) =
++            match transport_levels with
++            | Term.Open_levels (d, c) ->
++                let #(remaining, mask) = collect depth remaining mask d in
++                collect depth remaining mask c
++            | _ -> #(remaining, mask)
++          in
++          let #(remaining, mask) = collect depth remaining mask domain in
++          collect (depth + 1) remaining mask body
++      | Term.Lam _ | Term.Pi _ -> #(0, -1)
++  in
++  let #(_, mask) = collect depth 4096 0 body in
++  mask
++
++(* Count environment slots and their inclusive substitution costs. *)
++let slot_stats = Iarray.init 16 (fun _ -> Iarray.init 9 (fun _ -> Atomic.make 0))
++let () = at_exit (fun () ->
++  Iarray.iteri (fun i xs ->
++    Printf.eprintf "SLOTS %d" i;
++    Iarray.iter (fun v -> Printf.eprintf " %d" (Atomic.get v)) xs;
++    Printf.eprintf "\n%!") slot_stats)
++let slot_add group col n = ignore (Atomic.fetch_and_add (Iarray.get (Iarray.get slot_stats group) col) n)
++let slot_mask b c = match b.Term.tactic, b.Term.transport_levels with
++ | None, (Term.Open_levels _) -> -1
++ | None, _ -> Eval.closure_slots c.Term.body
++ | _ -> -1
++let rec slot_show n term =
++  if n = 0 then "_" else
++  let f = slot_show (n-1) in
++  match term with
++  | Term.Var i -> "v" ^ string_of_int i
++  | Term.Def i -> "d" ^ string_of_int i
++  | Term.Con i -> "c" ^ string_of_int i
++  | Term.Lam (_, b) -> "L." ^ f b
++  | Term.App (h,x) -> f h ^ "(" ^ f x ^ ")"
++  | Term.Proj (v,i,p) -> Printf.sprintf "%s#%d.%d" (f v) i p
++  | _ -> "?"
++let slot_sample = Atomic.make 0
++
+ let restrict_face_operand st ~nested names level map value =
+   let eligible = function
+     | Term.VLam (_, c) -> List.compare_length_with c.Term.env 48 <= 0
+@@ -1128,6 +1194,19 @@
+          && eligible value -> (
+       let exception Full in
+       let start = st.fuel in
++      let phase = if st.origin = 11452 && st.solved = 64894 then 4 else 0 in
++      let record group b c =
++        let mask = slot_mask b c in
++        slot_add group 0 1;
++        if mask = -1 then slot_add group 1 1;
++        if group land 3 = 0 && Atomic.fetch_and_add slot_sample 1 land 1023 = 0 then (
++          let item = function
++           | Term.VRigid (i, xs) -> Printf.sprintf "v%d/%d" i (List.length xs)
++           | Term.VDef (i,xs) -> Printf.sprintf "d%d/%d" i (List.length xs)
++           | Term.VLam _ -> "L" | Term.VCon _ -> "c" | _ -> "?" in
++          let full = full_slots 1 c.body in
++          Printf.eprintf "SHAPE %d %d %d %d %s %s\n" group variable mask full (slot_show 12 c.body) (String.concat "," (List.map item c.env)));
++        mask in
+       let step () =
+         if start - st.fuel >= 32_768 then raise Full;
+         Term.tick st
+@@ -1164,7 +1243,9 @@
+       and node depth v =
+         match v with
+         | Term.VLam (b, c) ->
+-            let env = values depth c.Term.env in
++            let group = phase+2 in
++            let mask = record group b c in
++            let env = values ~group ~mask depth c.Term.env in
+             if env == c.env then v else Term.VLam (b, { c with Term.env })
+         | Term.VPi (b, a, c) ->
+             let dom = visit depth a in
+@@ -1205,9 +1286,10 @@
+             v
+         | Term.VSort _ | Term.VLit _ -> v
+         | Term.VCall _ -> raise Full
+-      and values ?(direct = false) depth = function
++      and values ?(direct = false) ?(group = -1) ?(mask = -1) depth = function
+         | [] -> []
+         | x :: xs as all ->
++            let before = st.fuel in
+             let y =
+               match x with
+               | Term.VRigid (i, []) when direct && i = variable ->
+@@ -1215,7 +1297,13 @@
+                   endpoint
+               | _ -> visit depth x
+             in
+-            let ys = values ~direct (depth - 1) xs in
++            (if group >= 0 then (
++               let i = if mask land 1 = 0 then 5 else 2 in
++               slot_add group i 1;
++               slot_add group (i+1) (before-st.fuel);
++               if x != y then slot_add group (i+2) 1;
++               if mask=0 then slot_add group 8 (before-st.fuel)));
++            let ys = values ~direct ~group ~mask:(mask asr 1) (depth - 1) xs in
+             if y == x && ys == xs then all else y :: ys
+       and spine depth = function
+         | [] -> []
+@@ -1237,7 +1325,9 @@
+       try
+         match value with
+         | Term.VLam (b, c) ->
+-            let env = values ~direct:true depth c.Term.env in
++            let group = phase + (if nested then 1 else 0) in
++            let mask = record group b c in
++            let env = values ~direct:true ~group ~mask depth c.Term.env in
+             Some
+               (if env == c.env then value else Term.VLam (b, { c with Term.env }))
+         | _ -> Some (visit depth value)
+@@ -5772,6 +5862,9 @@
+ let equate_retried st (eq : Term.postponed) =
+   let pending = List.length st.Term.postponed and solved = st.solved in
++  let fuel = st.fuel in
++  if solved >= 64893 then Printf.eprintf "BEGIN %d %d %d %d %d\n%!" st.origin eq.level pending solved fuel;
+   equate_retried st eq;
++  if fuel-st.fuel >= 1_000_000 then Printf.eprintf "END %d %d %d %d %d %d\n%!" st.origin eq.level pending solved fuel st.fuel;
+   let mark tag =
+     Printf.eprintf "MARK %s %d %d %d %d %d %.0f %.6f\n%!" tag st.fuel st.origin
+       st.solved st.meta_count (List.length st.postponed) (Gc.allocated_bytes ())

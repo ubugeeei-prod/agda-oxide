@@ -1,0 +1,3 @@
+phase,samples,captured_slots,mentioned_slots,mask_overflow,assigned_mentions,first_slot_assigned,compound_slots,compound_mentioned,min_mentions,max_mentions
+prefix,681,13844,2724,0,681,676,3,0,4,4
+late,1280,26931,5120,0,1280,1270,304,0,4,4

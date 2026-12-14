@@ -1,0 +1,80 @@
+--- a/agda-oxide/semantics/core/unify.ml
++++ b/agda-oxide/semantics/core/unify.ml
+@@ -1248,6 +1248,44 @@
+    Select the branch before quoting its field. Like [Eval.partial_union],
+    pass canonical evidence even when the chosen function stays neutral.
+    Its result can still depend on the point being substituted. *)
++let visible_pair st mk field projection =
++  (field = 0 || field = 1) && mk >= 0 && mk < st.Term.global_count
++  && not st.globals.(mk).sealed &&
++  match st.globals.(mk).definition with
++  | Term.Constructor {Term.datatype; fields=2; _} ->
++      let owner = Term.global st datatype in
++      not owner.sealed && (match owner.definition with
++        | Term.Datatype info when info.record && info.defined &&
++            Array.length info.projections = 2 && info.projections.(field) = projection ->
++              not (Term.irrelevant_field info field)
++        | _ -> false)
++  | _ -> false
++
++let selected_component st names body endpoint =
++  match body with
++  | Term.Proj (Term.App (Term.App (Term.App (Term.App (
++       Term.App (Term.App (Term.App (Term.Def union, Term.Def l),
++          Term.App (Term.Def neg, Term.Var 1)), Term.Var 1), _), left), right), Term.Def proof),field,projection)
++    when union = st.Term.faces.union && union >= 0 && union < st.global_count
++      && neg >= 0 && neg < st.global_count && l = Term.erased && proof = Term.erased
++      && not st.globals.(union).sealed && not st.globals.(neg).sealed
++      && st.globals.(union).definition = Term.Primitive (Term.Partial_union names)
++      && st.globals.(neg).definition = Term.Primitive (Term.Interval_negation names)
++      && (endpoint = names.zero || endpoint = names.one) ->
++       (match (if endpoint = names.zero then left else right) with
++        | Term.Lam (_, Term.App (Term.App (Term.Con mk,x),y))
++          when visible_pair st mk field projection ->
++             This (if field=0 then x else y)
++        | _ -> Null)
++  | _ -> Null
++
++let rec covered variable term bit uncertain = function
++  | [] -> uncertain = 0 || Eval.term_slots 2 term land uncertain = 0
++  | _ when bit >= 48 || bit >= Sys.int_size - 1 -> false
++  | Term.VRigid (i, []) :: xs when i <> variable -> covered variable term (bit+1) uncertain xs
++  | Term.VDef (_,[]) :: xs -> covered variable term (bit+1) uncertain xs
++  | _ :: xs -> covered variable term (bit+1) (uncertain lor (1 lsl bit)) xs
++
+ let projected_face st names level map value =
+   match (map, value) with
+   | ( [ _ ],
+@@ -2956,6 +2994,21 @@
+    and equivalence are both partial elements over that same face. In
+    particular a projection of a system can compute on each face even
+    when the system itself is stuck at a generic point. *)
++and face_at st names level map value =
++  let proof = Term.VDef (Term.erased,[]) in
++  let ordinary () = Eval.apply st (substitute_faces st names level map value) proof in
++  match map,value with
++  | [(variable,p)],Term.VLam (_, {Term.env = Term.VRigid(k,[]) :: rest;body})
++    when k = variable && k >= 0 && k < level && expensive_face st
++         && Eval.can_reuse_opening st && st.Term.call_inference = Term.Unique ->
++      let endpoint = if p then names.Term.one else names.zero in
++      (match selected_component st names body endpoint with
++      | This term when covered variable term 1 0 rest ->
++         Term.tick st;
++         Eval.eval st (proof :: proof :: Term.VDef (endpoint,[]) :: rest) term
++      | _ -> ordinary ())
++  | _ -> ordinary ()
++
+ and unify_glue st (mode @ local) level names left right =
+   match (left, right) with
+   | ( Term.EApp equiv
+@@ -2990,9 +3043,7 @@
+             | [] -> ()
+             | map :: rest ->
+                 let at value =
+-                  Eval.apply st
+-                    (substitute_faces st names level map value)
+-                    (Term.VDef (Term.erased, []))
++                  face_at st names level map value
+                 in
+                 unify st mode level (at side) (at side');
+                 unify st mode level (at equiv) (at equiv');

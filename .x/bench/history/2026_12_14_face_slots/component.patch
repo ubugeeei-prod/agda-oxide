@@ -1,0 +1,63 @@
+--- a/agda-oxide/semantics/core/unify.ml
++++ b/agda-oxide/semantics/core/unify.ml
+@@ -1288,6 +1288,49 @@
+    separately in each environment. Between maps a successful solve
+    increments [solved]. A failed trial restores both solutions and count.
+    Neither quotation nor its guard escapes this comparison. *)
++let visible_pair st mk field projection =
++  (field = 0 || field = 1) && mk >= 0 && mk < st.Term.global_count
++  && not st.globals.(mk).sealed &&
++  match st.globals.(mk).definition with
++  | Term.Constructor {Term.datatype; fields=2; _} ->
++      let owner = Term.global st datatype in
++      not owner.sealed && (match owner.definition with
++        | Term.Datatype info when info.record && info.defined &&
++            Array.length info.projections = 2 && info.projections.(field) = projection ->
++              not (Term.irrelevant_field info field)
++        | _ -> false)
++  | _ -> false
++
++let selected_component st names body env =
++  match body, env with
++  | Term.Proj (Term.App (Term.App (Term.App (Term.App (
++       Term.App (Term.App (Term.App (Term.Def union, Term.Def l),
++          Term.App (Term.Def neg, Term.Var 1)), Term.Var 1), _), left), right), Term.Def proof),field,projection),
++    Term.VDef (endpoint,[]) :: _
++    when union = st.Term.faces.union && union >= 0 && union < st.global_count
++      && neg >= 0 && neg < st.global_count && l = Term.erased && proof = Term.erased
++      && not st.globals.(union).sealed && not st.globals.(neg).sealed
++      && st.globals.(union).definition = Term.Primitive (Term.Partial_union names)
++      && st.globals.(neg).definition = Term.Primitive (Term.Interval_negation names)
++      && (endpoint = names.zero || endpoint = names.one) ->
++       (match (if endpoint = names.zero then left else right) with
++        | Term.Lam (_, Term.App (Term.App (Term.Con mk,x),y))
++          when visible_pair st mk field projection ->
++             This (if field=0 then x else y)
++        | _ -> Null)
++  | _ -> Null
++
++let face_at st names level map value =
++  let proof = Term.VDef (Term.erased,[]) in
++  match value with
++  | Term.VLam (_, c) when expensive_face st && Eval.can_reuse_opening st && st.Term.call_inference = Term.Unique ->
++    (match selected_component st names c.Term.body c.env with
++    | Null -> Eval.apply st value proof
++    | This term ->
++      Term.tick st;
++      Eval.eval st (proof :: proof :: c.env) term)
++  | _ -> Eval.apply st value proof
++
+ let compare_faces st names level maps left right (compare @ local) =
+   let specialize () =
+     st.Term.operand_capture = None && not (Eval.rewriting_active st)
+@@ -2990,9 +3033,7 @@
+             | [] -> ()
+             | map :: rest ->
+                 let at value =
+-                  Eval.apply st
+-                    (substitute_faces st names level map value)
+-                    (Term.VDef (Term.erased, []))
++                  face_at st names level map (substitute_faces st names level map value)
+                 in
+                 unify st mode level (at side) (at side');
+                 unify st mode level (at equiv) (at equiv');

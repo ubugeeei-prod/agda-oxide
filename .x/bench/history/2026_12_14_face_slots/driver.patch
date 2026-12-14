@@ -1,0 +1,25 @@
+--- a/assign.ml
++++ b/assign.ml
+@@ -31,18 +31,18 @@
+     let get tag = List.find (String.starts_with ~prefix:tag) lines in
+     match
+       ( status,
+-        String.split_on_char ' ' (get "MARK later "),
++        String.split_on_char ' ' (get "MARK eighth "),
+         String.split_on_char ' ' (get "live ") )
+     with
+     | ( Unix.WEXITED 3,
+-        [ "MARK"; "later"; fuel; "11577"; "64879"; "69284"; "65"; bytes; cpu ],
++        [ "MARK"; "eighth"; fuel; "11452"; "64894"; "69284"; "0"; bytes; cpu ],
+         [ "live"; live ] ) ->
+         Printf.printf "%d,%s,%d,%s,%s,%s\n%!" round variant
+           (650000000 - int_of_string fuel)
+           bytes live cpu
+-    | _ -> failwith "different later assignment"
++    | _ -> failwith "different eighth return"
+   in
+-  if Sys.getenv_opt "CUT" <> Some "later" then failwith "expected CUT=later";
++  if Sys.getenv_opt "CUT" <> Some "eighth" then failwith "expected CUT=eighth";
+   print_endline "round,variant,steps,allocated_bytes,live_bytes,cpu_seconds";
+   Fun.protect
+     ~finally:(fun () -> Sys.remove tmp)

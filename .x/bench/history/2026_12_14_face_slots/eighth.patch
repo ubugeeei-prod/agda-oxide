@@ -1,0 +1,25 @@
+--- a/agda-oxide/semantics/core/unify.ml
++++ b/agda-oxide/semantics/core/unify.ml
+@@ -5769,6 +5769,7 @@
+       | _ -> false)
+   | _ -> false
+-
++
++let visits = Atomic.make 0
+ let equate_retried st (eq : Term.postponed) =
+   let pending = List.length st.Term.postponed and solved = st.solved in
+   equate_retried st eq;
+@@ -5787,7 +5788,11 @@
+   if st.origin = 11452 && eq.level = 10 && pending = 32 && st.solved = solved + 2
+   then mark "assign";
+   if st.origin = 11577 && eq.level = 9 && pending = 65 && st.solved = solved + 1
+-  then mark "later"
++  then mark "later";
++  if st.origin = 11452 && solved = 64894 && st.solved = solved && pending = 0 then (
++    let n = Atomic.fetch_and_add visits 1 in
++    Printf.eprintf "RETRY %d %d %d %d %d\n%!" n eq.level st.solved st.meta_count st.fuel;
++    if n = 7 && eq.level = 20 then mark "eighth")
+-
++
+ (* Upstream's [solveAwakeConstraints], run where a trial has just solved
+    metavariables: a postponed equation that is now definitely false makes

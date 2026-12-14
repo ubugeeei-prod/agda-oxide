@@ -1,0 +1,64 @@
+--- a/agda-oxide/semantics/core/unify.ml
++++ b/agda-oxide/semantics/core/unify.ml
+@@ -2004,6 +2004,40 @@
+       Term.EApp (Term.VLam (_, l)) :: xs,
+       Term.EApp (Term.VLam (_, r)) :: ys ) ->
+       same_projected_relation st l r && same_rigid_parameters 8 xs ys
++  | _ -> false
++
++let same_face_code st (mode @ local) a b =
++  match mode,a,b with
++  | Inspect _, Term.VLam (x,{Term.env = xs; body = Term.Proj (u,i,p)}),
++    Term.VLam (y,{Term.env = ys; body = Term.Proj (v,j,q)})
++    when x == y && i=j && p=q && st.Term.call_inference=Term.Unique &&
++          x.tactic=None && x.transport_levels = Term.Unknown_levels &&
++          expensive_face st && Eval.can_reuse_opening st ->
++    let rec code depth n slots u v =
++      if n <= 0 then #(0,-1) else
++      let n = n-1 in
++      match u,v with
++      | Term.Var a, Term.Var b when a=b ->
++        if a < depth then #(n,slots) else if a-depth >= min 48 (Sys.int_size-1) then #(0,-1)
++        else #(n,slots lor (1 lsl (a-depth)))
++      | Term.Def a, Term.Def b | Term.Con a, Term.Con b when a=b -> #(n,slots)
++      | Term.Proj (u,i,p), Term.Proj (v,j,q) when i=j && p=q -> code depth n slots u v
++      | Term.Sort (Term.Universe u), Term.Sort (Term.Universe v) -> code depth n slots u v
++      | Term.Lam (a,u), Term.Lam (b,v) when a==b && a.tactic=None && a.transport_levels=Term.Unknown_levels ->
++          code (depth+1) n slots u v
++      | Term.App (h,a), Term.App (g,b) ->
++          let #(n,slots) = code depth n slots h g in
++          code depth n slots a b
++      | _ -> #(0,-1)
++    in
++    let rec captures slots xs ys =
++      slots = 0 || match xs,ys with
++      | x::xs,y::ys -> (slots land 1=0 || (match x,y with
++        | Term.VRigid (i,[]),Term.VRigid(j,[]) | Term.VDef(i,[]),Term.VDef(j,[]) -> i=j
++        | _ -> false)) && captures (slots lsr 1) xs ys
++      | _ -> false in
++    let #(_,slots) = code 1 512 0 u v in
++    if slots >= 0 && captures slots xs ys then (Term.tick st; true) else false
+   | _ -> false
+-
++
+ let rec same st level left right =
+@@ -2986,6 +3020,8 @@
+           unify st mode level side side';
+           unify st mode level equiv equiv'
+       | Some maps ->
++          let same_side = same_face_code st mode side side' in
++          let same_equiv = same_face_code st mode equiv equiv' in
+           let rec walk = function
+             | [] -> ()
+             | map :: rest ->
+@@ -2994,8 +3030,8 @@
+                     (substitute_faces st names level map value)
+                     (Term.VDef (Term.erased, []))
+                 in
+-                unify st mode level (at side) (at side');
+-                unify st mode level (at equiv) (at equiv');
++                if not same_side then unify st mode level (at side) (at side');
++                if not same_equiv then unify st mode level (at equiv) (at equiv');
+                 walk rest
+           in
+           walk maps [@nontail])

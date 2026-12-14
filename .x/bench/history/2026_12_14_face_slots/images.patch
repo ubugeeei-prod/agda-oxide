@@ -1,0 +1,62 @@
+--- a/agda-oxide/semantics/core/unify.ml
++++ b/agda-oxide/semantics/core/unify.ml
+@@ -1248,6 +1248,9 @@
+    Select the branch before quoting its field. Like [Eval.partial_union],
+    pass canonical evidence even when the chosen function stays neutral.
+    Its result can still depend on the point being substituted. *)
++let hits = Atomic.make 0
++let tries = Atomic.make 0
++let () = at_exit (fun () -> Printf.eprintf "HIT %d %d\n%!" (Atomic.get hits) (Atomic.get tries))
+ let projected_face st names level map value =
+   match (map, value) with
+   | ( [ _ ],
+@@ -1483,6 +1486,7 @@
+       mutable replay : bool;
+       mutable after : int;
+       mutable lambdas : lambda_read option array;
++      mutable images : (int * int * int * Term.value * Term.value) list;
+     }
+-
++
+ (* Direct Glue reductions shorten repeated inspections. Admit a completed
+@@ -1490,7 +1494,7 @@
+    backoff independent of the admission cost. *)
+ let[@inline] inspect st @ local =
+   if st.Term.operand_capture = None && not (Eval.rewriting_active st) then
+-    exclave_ Inspect { replay = false; after = st.fuel - 4096; lambdas = [||] }
++    exclave_ Inspect { replay = false; after = st.fuel - 4096; lambdas = [||]; images=[] }
+   else Read
+-
++
+ let[@inline] can_solve (mode @ local) =
+@@ -2990,9 +2994,27 @@
+             | [] -> ()
+             | map :: rest ->
+                 let at value =
+-                  Eval.apply st
+-                    (substitute_faces st names level map value)
+-                    (Term.VDef (Term.erased, []))
++                  let proof=Term.VDef (Term.erased,[]) in
++                  let usual ()=Eval.apply st (substitute_faces st names level map value) proof in
++                  match mode,map,value with
++                  | Inspect p,[(k,b)],Term.VLam (_, {Term.env=Term.VDef (id,_)::_;_})
++                    when id=st.faces.union && expensive_face st ->
++                      (match projected_face st names level map value with
++                      | Null -> usual ()
++                      | This projected ->
++                          let image = Eval.apply st projected proof in
++                          let endpoint = if b then names.one else names.zero in
++                          ignore (Atomic.fetch_and_add tries 1);
++                          let rec go = function
++                            | [] ->
++                               let result = Eval.eval st (face_environment names level map) (Eval.quote st level image) in
++                               p.images <- (level,k,endpoint,image,result) :: List.take 15 p.images;
++                               result
++                            | (l,i,d,x,y) :: tail ->
++                              if l=level && i=k && d=endpoint && x==image then
++                              (ignore (Atomic.fetch_and_add hits 1); y) else go tail
++                          in (go p.images [@nontail]))
++                  | _ -> usual ()
+                 in
+                 unify st mode level (at side) (at side');
+                 unify st mode level (at equiv) (at equiv');

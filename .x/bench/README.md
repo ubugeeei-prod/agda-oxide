@@ -1,5 +1,7 @@
 # Allocation and timing measurements
 
+[Glue field captures](history/2026_12_14_face_slots/README.md) reduce CPU time by 2.34% and allocation by 4.70 GB through eight Woset retries. Median CPU time rose 0.54% on six completed roots.
+
 [Written families](history/2026_12_14_fixed_fibre/README.md) reject 16 invalid generalizations. Median peak RSS increased by 32 KiB.
 
 [Distinct written variables](history/2026_12_14_distinct_variables/README.md) fixes nine false acceptances. The control used 0.22% more instructions.

@@ -1,0 +1,64 @@
+--- a/agda-oxide/semantics/core/eval.ml
++++ b/agda-oxide/semantics/core/eval.ml
+@@ -731,7 +731,7 @@
+ (* A set bit marks an environment slot read under [depth] binders,
+    including arguments of unsolved metas. Bound both the walk and the
+    mask. On overflow keep the full environment. *)
+-let term_slots depth body =
++let term_slots_with budget depth body =
+   let rec collect depth remaining mask term =
+     if remaining <= 0 then #(0, -1)
+     else
+@@ -769,9 +769,10 @@
+           collect (depth + 1) remaining mask body
+       | Term.Lam _ | Term.Pi _ -> #(0, -1)
+   in
+-  let #(_, mask) = collect depth 64 0 body in
++  let #(_, mask) = collect depth budget 0 body in
+   mask
+-
++
++let term_slots depth body = term_slots_with 64 depth body
+ let closure_slots body = term_slots 1 body
+-
++
+ (* Only a fresh interior point permits ignoring the endpoint terms.
+--- a/agda-oxide/semantics/core/unify.ml
++++ b/agda-oxide/semantics/core/unify.ml
+@@ -1283,7 +1283,25 @@
+    threshold and retain the ordinary path outside conversion scopes. *)
+ let expensive_face st =
+   st.Term.scope.opening_at >= 0 && st.fuel <= st.scope.capture_after - 8192
++
++let rec covers_tail variable body bit uncertain = function
++  | [] -> uncertain = 0 || Eval.term_slots_with 512 1 body land uncertain = 0
++  | _ when bit >= 48 || bit >= Sys.int_size - 1 -> false
++  | Term.VRigid (i, []) :: tail when i <> variable -> covers_tail variable body (bit+1) uncertain tail
++  | Term.VDef (_,[]) :: tail -> covers_tail variable body (bit+1) uncertain tail
++  | _ :: tail -> covers_tail variable body (bit+1) (uncertain lor (1 lsl bit)) tail
+-
++
++let face_image st names level map value =
++  match map, value with
++  | [(variable,p)], Term.VLam ({Term.tactic=None; transport_levels=(Term.Unknown_levels | Term.Closed_levels _);_}, {Term.env = Term.VRigid (k,[]) :: tail; body})
++      when k = variable && k>=0 && k<level && expensive_face st
++           && st.Term.call_inference = Term.Unique && Eval.can_reuse_opening st
++           && covers_tail variable body 1 0 tail ->
++      let endpoint = Term.VDef ((if p then names.Term.one else names.zero),[]) in
++      Term.tick st;
++      This (Eval.eval st (Term.VDef (Term.erased,[]) :: endpoint :: tail) body)
++  | _ -> Null
++
+ (* Share the full readback across sibling maps, still evaluating it
+    separately in each environment. Between maps a successful solve
+    increments [solved]. A failed trial restores both solutions and count.
+@@ -2990,6 +3008,9 @@
+             | [] -> ()
+             | map :: rest ->
+                 let at value =
++                  match face_image st names level map value with
++                  | This result -> result
++                  | Null ->
+                   Eval.apply st
+                     (substitute_faces st names level map value)
+                     (Term.VDef (Term.erased, []))
