@@ -1,5 +1,8 @@
 # Work, allocation and timing measurements
 
+[Sub-second baseline](history/2026_12_14_sub_second_baseline/README.md) measured 7.8–11.6 s for single Cubical roots and an exhausted budget for 810 modules. One module retires 44 G of a 57 G closure.
+
+
 [Numerals in Nat compositions](history/2026_12_14_literal_walls/README.md) keep all 810 checked Cubical paths. One wall walk cut the stuck-control overhead from 16.67% to 4.25% more instructions.
 
 [EvalJIT schedule pricing](history/2026_12_14_eval_jit_schedules/README.md) found seven functions for 14 Woset sites. The selected pair saved 291 MB over 523,636,858 evaluator steps. Combined checker and compiler instructions fell by 0.05–0.14% on that prefix and rose by 0.016% at the early stop.
