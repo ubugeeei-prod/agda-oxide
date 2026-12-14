@@ -35,17 +35,22 @@ into the reserved registers. Both evaluators keep the registers of the
 last iteration, so the copies read the answer of the selected base case.
 A primitive recursion would hold a record answer in as many state slots.
 
-The first slice admits record arguments only. Record results of
-recursive helpers stay refused until the second slice implements the
-scheme above, with its own measurements.
+The first slice admitted record arguments. The second implements the
+scheme above for tail loops: a call reserves the registers, the body
+merges its arms word by word and the continuation copies the words.
+A record result of a primitive recursion stays refused, because its
+answer and seeds use a single state word.
 
 ## Evidence
 
 [Backend tests](../../agda-oxide/jit/nat_jit_test.ml) cover a pair
 accumulator matched in the clause, a nested record with a Boolean word
 rebuilt on every iteration and a fixed record parameter in a primitive
-recursion, in both evaluators. They check that a recursive record
-result is still refused. A [command test](../../agda-oxide/bin/agx_test.ml)
+recursion, in both evaluators. Tail loops return records from two base
+cases and a nested record with a Boolean word. A primitive recursion
+returning a record is still refused. A [command test](../../agda-oxide/bin/agx_test.ml)
 compares `ag2o run`, a linked executable and a C host through the
 Fibonacci overflow. The [measurements](../bench/history/2026_12_14_record_loops/README.md)
-show a pair accumulator compiling to the same object as two naturals.
+show a pair accumulator compiling to the same object as two naturals,
+and [one loop returning a pair](../bench/history/2026_12_14_record_results/README.md)
+retiring 26.15% fewer instructions than two loops returning a word each.

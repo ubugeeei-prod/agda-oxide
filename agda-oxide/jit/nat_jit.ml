@@ -58,6 +58,8 @@ type suspension = {
   fn : int;
   args : operand array;
   slot : int;
+  (* The result slot, or the tuple of registers reserved for a record. *)
+  result : operand;
   setup : instruction list;
   active : operand;
   prior : suspension option;
@@ -515,11 +517,38 @@ let build checked entry targets histories =
         Some info.fields
     | _ -> None
   in
+  (* A repeating arm of a loop body yields the repeat marker. Opposite a
+     record, it stands for the first word, and the other words are 0. *)
+  let repeats = Hashtbl.create 4 in
+  let is_repeat = function
+    | Register slot -> Hashtbl.mem repeats slot
+    | _ -> false
+  in
+  let rec shaped template first =
+    match fields_of template with
+    | Some fields ->
+        let first = ref first in
+        handle
+          (Array.map
+             (fun field ->
+               let word = shaped field !first in
+               first := None;
+               word)
+             fields)
+    | None -> Option.value first ~default:(Literal 0)
+  in
   (* When both arms return records, the first split carries the arms'
      instructions. Each word then selects between registers the chosen
      arm already wrote, with empty arms. *)
   let rec merge test zero successor =
     match (fields_of zero.output, fields_of successor.output) with
+    | Some _, None when is_repeat successor.output ->
+        merge test zero
+          { successor with output = shaped zero.output (Some successor.output) }
+    | None, Some _ when is_repeat zero.output ->
+        merge test
+          { zero with output = shaped successor.output (Some zero.output) }
+          successor
     | None, None
       when zero.steps = [||] && successor.steps = [||]
            && zero.output = successor.output ->
@@ -539,6 +568,41 @@ let build checked entry targets histories =
         handle (Array.map2 (fun z s -> merge test (word z) (word s)) zs ss)
     | _ -> Scalar.unsupported "expected record results in both arms"
   in
+  (* Reserve one register per word of a record result. *)
+  let rec fresh d =
+    match Scalar.definition checked d with
+    | _, Core.Datatype info -> (
+        match info.constructors with
+        | [| only |] -> (
+            match Scalar.definition checked only with
+            | signature, Core.Constructor _ ->
+                let rec fields words = function
+                  | Core.Pi (_, Core.Def field, rest) ->
+                      let word =
+                        if small_record checked ~datatype field <> None then
+                          fresh field
+                        else
+                          let slot = !count in
+                          incr count;
+                          Register slot
+                      in
+                      fields (word :: words) rest
+                  | _ -> Array.of_list (List.rev words)
+                in
+                handle (fields [] signature)
+            | _ -> Scalar.unsupported "expected a record constructor")
+        | _ -> Scalar.unsupported "expected a record constructor")
+    | _ -> Scalar.unsupported "expected a record type"
+  in
+  let record_result id =
+    let rec last = function
+      | Core.Pi (_, _, rest) -> last rest
+      | Core.Def result when small_record checked ~datatype result <> None ->
+          Some result
+      | _ -> None
+    in
+    match Scalar.definition checked id with signature, _ -> last signature
+  in
   let calls = ref 0 in
   let rec call id args =
     if not (List.mem id targets) then invoke id args
@@ -548,18 +612,24 @@ let build checked entry targets histories =
       let active = suspend () in
       let slot = !count in
       incr count;
+      let result =
+        match record_result id with
+        | Some record -> fresh record
+        | None -> Register slot
+      in
       pending :=
         Some
           {
             fn = id;
             args = Array.of_list args;
             slot;
+            result;
             setup = !instructions;
             active;
             prior = !pending;
           };
       instructions := [];
-      Register slot)
+      result)
   and invoke ?loop id arguments =
     let arity = List.length arguments in
     let rec bind env size pending tree =
@@ -604,7 +674,11 @@ let build checked entry targets histories =
                     args;
                   if not (Array.exists Fun.id decreasing) then
                     Scalar.unsupported "expected a decreasing natural tail call";
-                  assign (fun dst -> Repeat { dst; base; args })))
+                  let marker = assign (fun dst -> Repeat { dst; base; args }) in
+                  (match marker with
+                  | Register slot -> Hashtbl.replace repeats slot ()
+                  | _ -> ());
+                  marker))
       | Core.Bound (Core.Var i, body), _ when i >= 0 && i < size ->
           bind (List.nth env i :: env) (size + 1) pending body
       | ( Core.Split
@@ -682,9 +756,7 @@ let build checked entry targets histories =
           unreachable ()
       | _ -> Scalar.unsupported "expected an exhaustive natural function"
     in
-    bind [] 0 arguments
-      (natural_tree ~records:true ~record_results:(Option.is_none loop) checked
-         ~datatype ~arity id)
+    bind [] 0 arguments (natural_tree ~records:true checked ~datatype ~arity id)
   and argument owner env term =
     visit ();
     read owner env term
@@ -959,14 +1031,14 @@ let build checked entry targets histories =
     path := [];
     let body = prepend (take_calls ()) suffix in
     Loop { setup; base; initial; body; resume }
-  and compile_loop active id initial resume =
+  and compile_loop ~result active id initial resume =
     let arity = Array.length initial in
     if arity > 63 then Scalar.unsupported "expected at most 63 loop arguments";
     match
-      split id arity 0
-        (natural_tree ~records:true ~record_results:false checked ~datatype
-           ~arity id)
+      split id arity 0 (natural_tree ~records:true checked ~datatype ~arity id)
     with
+    | Some _ when fields_of result <> None ->
+        Scalar.unsupported "expected a natural or Boolean fold result"
     | Some (bound, slot, z, s, paired) ->
         for _ = 1 to bound + 1 do
           visit ()
@@ -1153,7 +1225,7 @@ let build checked entry targets histories =
               assign (fun dst -> Split { dst; test; zero; successor }))
         in
         prepend seeds code
-    | None ->
+    | None -> (
         (* Carry only the relevant arguments. An irrelevant formal reads
            the placeholder in every iteration. *)
         let skipped = erased id arity in
@@ -1165,18 +1237,72 @@ let build checked entry targets histories =
         let carried =
           Array.of_list (List.concat_map (fun i -> flatten initial.(i)) kept)
         in
-        loop active resume carried (fun base ->
-            let rec formals slot i =
-              if i = arity then []
-              else if List.mem i skipped then Literal 0 :: formals slot (i + 1)
-              else
-                let formal, next = rebuild initial.(i) (base + slot) in
-                formal :: formals (next - base) (i + 1)
+        (* A record result leaves the body as its first word, which is the
+           repeat marker on a backedge. The continuation copies the final
+           words into the registers the call reserved. *)
+        let words = ref None in
+        let code =
+          loop active resume carried (fun base ->
+              let rec formals slot i =
+                if i = arity then []
+                else if List.mem i skipped then Literal 0 :: formals slot (i + 1)
+                else
+                  let formal, next = rebuild initial.(i) (base + slot) in
+                  formal :: formals (next - base) (i + 1)
+              in
+              let state =
+                (base, ref [], Array.make (Array.length carried) true)
+              in
+              let output = invoke ~loop:state id (formals 0 0) in
+              match fields_of output with
+              | None -> output
+              | Some _ ->
+                  let leaves = flatten output in
+                  words := Some leaves;
+                  List.hd leaves)
+        in
+        match (!words, code) with
+        | None, _ -> code
+        | Some leaves, Loop body -> (
+            let targets = flatten result in
+            if List.length targets <> List.length leaves then
+              Scalar.unsupported "recursive record result changed shape";
+            let copies =
+              Array.of_list
+                (List.map2
+                   (fun target leaf ->
+                     match target with
+                     | Register dst ->
+                         Binary
+                           {
+                             dst;
+                             op = Index_sum;
+                             left = leaf;
+                             right = Literal 0;
+                           }
+                     | _ -> Scalar.unsupported "expected a reserved record word")
+                   targets leaves)
             in
-            let state =
-              (base, ref [], Array.make (Array.length carried) true)
+            let before = function
+              | Straight block ->
+                  Straight
+                    { block with steps = Array.append copies block.steps }
+              | Loop next ->
+                  Loop
+                    {
+                      next with
+                      setup =
+                        {
+                          next.setup with
+                          steps = Array.append copies next.setup.steps;
+                        };
+                    }
             in
-            invoke ~loop:state id (formals 0 0))
+            match body.resume with
+            | Some (slot, suffix) ->
+                Loop { body with resume = Some (slot, before suffix) }
+            | None -> Scalar.unsupported "expected a continuation for a record")
+        | Some _, Straight _ -> Scalar.unsupported "expected a record loop")
   and prepend pending suffix =
     match pending with
     | None -> suffix
@@ -1185,7 +1311,9 @@ let build checked entry targets histories =
      backwards. A seed's inner calls use the same counter and slots. *)
   and assemble resume call =
     instructions := call.setup;
-    let code = compile_loop call.active call.fn call.args resume in
+    let code =
+      compile_loop ~result:call.result call.active call.fn call.args resume
+    in
     match call.prior with
     | None -> code
     | Some prior -> assemble (Some (prior.slot, code)) prior
@@ -1193,7 +1321,7 @@ let build checked entry targets histories =
   let code =
     if List.mem entry targets then (
       calls := 1;
-      compile_loop (Literal 1) entry [| Input |] None)
+      compile_loop ~result:(Literal 0) (Literal 1) entry [| Input |] None)
     else
       let output = invoke entry [ Input ] in
       match take_calls () with

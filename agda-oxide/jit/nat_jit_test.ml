@@ -1735,6 +1735,29 @@ sum (N.suc k) = N._+_ (snd (divmod k)) (sum k)
             ^ main "walk (tag true (x , 7)) x",
             (fun n -> if n mod 2 = 0 then n + 1000 else 7),
             300 );
+          (* A tail loop returning a record from either of two base cases. *)
+          ( "settle : N.Nat → N.Nat → Pair\n\
+             settle a N.zero = a , 0\n\
+             settle a (N.suc N.zero) = 0 , a\n\
+             settle a (N.suc (N.suc n)) = settle (N.suc a) n\n"
+            ^ main "N._+_ (fst (settle 0 x)) (N._*_ (snd (settle 0 x)) 1000)",
+            (fun n -> if n mod 2 = 0 then n / 2 else n / 2 * 1000),
+            300 );
+          (* A nested record result with a Boolean word. *)
+          ( "flip : Bool → Bool\n\
+             flip true = false\n\
+             flip false = true\n\
+             parity : Bool → N.Nat → N.Nat → Tagged\n\
+             parity b a N.zero = tag b (a , N.suc a)\n\
+             parity b a (N.suc n) = parity (flip b) (N.suc a) n\n\
+             bonus : Bool → N.Nat\n\
+             bonus true = 1000\n\
+             bonus false = 0\n"
+            ^ main
+                "N._+_ (bonus (flag (parity true 0 x))) (snd (pair (parity \
+                 true 0 x)))",
+            (fun n -> (if n mod 2 = 0 then 1000 else 0) + n + 1),
+            300 );
           (* A fixed record parameter in a primitive recursion. *)
           ( "scaled : Pair → N.Nat → N.Nat\n\
              scaled p N.zero = snd p\n\

@@ -58,7 +58,8 @@ stage records its own result; missing stages fail the completion gate.
 - [x] Carry [Booleans](jit/README.md#booleans) as words through natural helpers,
   splits and comparisons, and return them from `Nat → Bool` entries.
 - [x] Lower [small records](jit/README.md#small-records) in inlined helpers to
-  tuples of words, and carry record arguments through loops.
+  tuples of words, carry record arguments through loops and return records
+  from tail loops.
 - [x] [Divide naturals](jit/README.md#division) through the checked
   `div-helper` and `mod-helper` builtins in both natural backends.
 - [ ] Support general nested recursive case trees and other non-tail argument updates.

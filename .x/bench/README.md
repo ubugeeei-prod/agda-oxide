@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Record results](history/2026_12_14_record_results/README.md) let a tail loop return a record. One loop returning a pair retired 26.15% fewer instructions than two loops returning a word each.
+
 [Record loops](history/2026_12_14_record_loops/README.md) carry record arguments as loop-state words. A pair accumulator emitted an object identical to two natural accumulators.
 
 [Demanded operands](history/2026_12_14_demanded_operands/README.md) skip the operands that a selected clause discards. `select true (f n) (f n)` checks `f 1000` in 54 M instructions, while the baseline exhausted the budget at `f 30`. Interleaved Cubical checks retired 0.13–0.26% more instructions.

@@ -17,14 +17,14 @@ val prepare : ?native:bool -> Check.t -> entry:int -> (t, Scalar.error) result
     application. Helpers accept up to 64 explicit natural arguments. A helper,
     including a recursive one, may also take explicit Booleans, return a Boolean
     and take irrelevant arguments. They are never read and loops do not carry
-    them. Helpers may take small records, and loops carry their words. Only a
-    non-recursive helper may return one. The checked [div-helper] and
-    [mod-helper] builtins divide naturals, with at most eight runtime divisors.
-    Exhaustive zero and successor cases share the visit limit across both arms.
-    The entry may recurse on a structural predecessor or reach up to eight
-    recursive helper applications across both arms of a split. Only selected
-    calls spend fuel. Results can feed subsequent calls and arithmetic. A
-    zero/successor recurrence may use its predecessor result in an expression.
+    them. Helpers may take small records, and loops carry their words. A
+    non-recursive helper or a tail loop may return one. The checked [div-helper]
+    and [mod-helper] builtins divide naturals, with at most eight runtime
+    divisors. Exhaustive zero and successor cases share the visit limit across
+    both arms. The entry may recurse on a structural predecessor or reach up to
+    eight recursive helper applications across both arms of a split. Only
+    selected calls spend fuel. Results can feed subsequent calls and arithmetic.
+    A zero/successor recurrence may use its predecessor result in an expression.
     Each other argument must stay fixed, increase or decrease by the same step
     at every occurrence. The step can be a positive constant or another fixed
     argument, including zero. An increase checks the distance and terminal sum

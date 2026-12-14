@@ -1638,6 +1638,38 @@ int main(void) {
   return agx_entry_nat(90) != -1;
 }
 |});
+  it "should return a record from a tail loop" (fun () ->
+      let input =
+        {|module sample where
+import Agda.Builtin.Nat as N
+
+record Pair : Set where
+  constructor _,_
+  field
+    fst : N.Nat
+    snd : N.Nat
+open Pair public
+
+walk : Pair → N.Nat → Pair
+walk (a , b) N.zero = b , a
+walk (a , b) (N.suc n) = walk (N.suc a , b) n
+
+main : N.Nat → N.Nat
+main n = N._+_ (fst (walk (0 , 7) n)) (N._*_ (snd (walk (0 , 7) n)) 1000)
+|}
+      in
+      check_series_batches input
+        (fun check ->
+          check 0 "0,1,10,2048" "7\n1007\n10007\n2048007\n";
+          check 3 "2049" "")
+        {|#include <stdint.h>
+extern int64_t agx_entry_nat(int64_t);
+int main(void) {
+  for (int64_t n = 0; n <= 2048; ++n)
+    if (agx_entry_nat(n) != 7 + n * 1000) return 1;
+  return agx_entry_nat(2049) != -2;
+}
+|});
   it "should share fuel between a recurrence and each sum in its step"
     (fun () ->
       let input =
