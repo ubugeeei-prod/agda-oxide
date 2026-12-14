@@ -506,6 +506,174 @@ main =
                      console.log(button.textContent);\n"
                     host output))))
 
+(* The UI runtime of ag2o-ffi_ui, written in Agda, compiled with a keyed
+   list to JavaScript and to Wasm. Both builds run on a small DOM under
+   Node and must give the same HTML after each click, and a kept key must
+   keep its node. *)
+let ui_runtime it ~ag2o ~includes =
+  it "should run the Agda UI runtime alike as JavaScript and as Wasm" (fun () ->
+      if not (Lazy.force node_available) then
+        print_endline "node is not available; skipping the run"
+      else
+        Exec.with_directory (fun directory ->
+            let file name = Filename.concat directory name in
+            Exec.write_file (file "keyed_todos.agda")
+              {agda|{-# OPTIONS --safe --without-K --html-syntax --erasure #-}
+
+-- A keyed list with buttons that add, remove and reorder items. Each item's
+-- key is its text, so an item that stays keeps its node.
+module keyed_todos where
+
+open import prelude.list using (List; []; _∷_; _++_; reverse; drop)
+open import prelude.nat using (ℕ; suc)
+open import prelude.string using (String; _≟ˢ_; _++ˢ_; from-list; show-ℕ)
+open import prelude.logic using (⊤)
+open import ui.html using (div; ul; li; button; class; click)
+
+record Backend : Set where
+
+open import ui.core Backend using
+  ( _>>=_; _>>_; return; signal; observe; constant; sample; modify; react
+  ; attr; text; show; element; for; []; _∷_; Action; ClientView
+  )
+
+-- Append a numbered item.
+add : ∀ {R} → R (List String) → R ℕ → Action R ⊤
+add items next = do
+  n ← sample (observe next)
+  modify next suc
+  modify items (λ xs → xs ++ (("item " ++ˢ from-list (show-ℕ n)) ∷ []))
+
+todos : ClientView
+todos = do
+  items ← signal ("milk" ∷ "eggs" ∷ "bread" ∷ [])
+  next ← signal 0
+  return html⟦
+    <div class="todos">
+      <ul>
+        <For each={observe items} key={λ item → item} by={_≟ˢ_}>
+          {λ item → html⟦<li>{constant item}</li>⟧}
+        </For>
+      </ul>
+      <button onClick={add items next}>Add</button>
+      <button onClick={modify items (drop 1)}>Remove first</button>
+      <button onClick={modify items reverse}>Reverse</button>
+    </div>
+  ⟧
+|agda};
+            Exec.write_file (file "todos_main.agda")
+              {agda|{-# OPTIONS --without-K --erasure #-}
+module todos_main where
+open import Agda.Builtin.Unit using (⊤)
+open import ffi_js.effect using (JS)
+open import keyed_todos using (todos; Backend)
+open import ffi_ui.run Backend using (start)
+main : JS ⊤
+main = start "html-app" todos
+|agda};
+            Exec.write_file (file "fake_dom.mjs")
+              {js|// A small DOM for Node: enough for the UI runtime, serialised as HTML.
+class N {
+  constructor() { this.parentNode = null; this.children = []; }
+  appendChild(c) { if (c.parentNode) c.parentNode.removeChild(c); c.parentNode = this; this.children.push(c); return c; }
+  removeChild(c) { const i = this.children.indexOf(c); if (i < 0) throw new Error("not a child"); this.children.splice(i, 1); c.parentNode = null; return c; }
+  set textContent(v) { for (const c of this.children) c.parentNode = null; this.children = []; if (v) this.appendChild(new T(v)); }
+}
+class T extends N { constructor(data) { super(); this.data = data; } html() { return this.data.replace(/&/g, "&amp;").replace(/</g, "&lt;"); } }
+class E extends N {
+  constructor(tag) { super(); this.tagName = tag.toUpperCase(); this.attributes = new Map(); this.listeners = {}; this.value = ""; }
+  setAttribute(k, v) { this.attributes.set(k, String(v)); }
+  getAttribute(k) { return this.attributes.has(k) ? this.attributes.get(k) : null; }
+  removeAttribute(k) { this.attributes.delete(k); }
+  addEventListener(t, f) { (this.listeners[t] ??= []).push(f); }
+  dispatch(type, extra = {}) { for (const f of this.listeners[type] ?? []) f({ type, target: this, ...extra }); }
+  html() { const a = [...this.attributes].map(([k, v]) => ` ${k}="${v}"`).join(""); const t = this.tagName.toLowerCase(); return `<${t}${a}>${this.children.map((c) => c.html()).join("")}</${t}>`; }
+  find(pred) { if (pred(this)) return this; for (const c of this.children) if (c instanceof E) { const f = c.find(pred); if (f) return f; } return null; }
+  all(pred, out = []) { if (pred(this)) out.push(this); for (const c of this.children) if (c instanceof E) c.all(pred, out); return out; }
+}
+export function install() {
+  const body = new E("body");
+  const document = { body, createElement: (t) => new E(t), createTextNode: (d) => new T(d), getElementById: (id) => body.find((e) => e.getAttribute("id") === id) };
+  globalThis.document = document;
+  globalThis.window = globalThis;
+  return document;
+}
+|js};
+            Exec.write_file (file "run.mjs")
+              {js|import * as fs from "node:fs";
+import { install } from "./fake_dom.mjs";
+const document = install();
+const root = document.createElement("div");
+root.setAttribute("id", "html-app");
+document.body.appendChild(root);
+if (process.argv[2] === "wasm") {
+  const { instantiate } = await import("./todos.mjs");
+  const x = await instantiate(fs.readFileSync(new URL("./todos.wasm", import.meta.url)));
+  x.__run(x.main());
+} else {
+  (await import("./todos_js.mjs")).main();
+}
+const button = (i) => root.all((e) => e.tagName === "BUTTON")[i];
+const items = () => new Map(root.all((e) => e.tagName === "LI").map((li) => [li.children[0].data, li]));
+console.log(root.html());
+const before = items();
+button(0).dispatch("click");
+console.log(root.html());
+button(2).dispatch("click");
+console.log(root.html());
+const after = items();
+console.log("kept " + [...before].every(([k, n]) => after.get(k) === n));
+button(1).dispatch("click");
+console.log(root.html());
+|js};
+            let build target output =
+              let result =
+                Exec.run ~timeout:300.
+                  ([ ag2o; "build"; "--target"; target ]
+                  @ List.concat_map
+                      (fun d -> [ "--include"; d ])
+                      (directory :: includes)
+                  @ [
+                      "--export";
+                      "main";
+                      "-o";
+                      file output;
+                      file "todos_main.agda";
+                    ])
+              in
+              match result.status with
+              | Exec.Exited 0 -> ()
+              | _ -> fail result.stderr
+            in
+            build "js" "todos_js.mjs";
+            build "wasm" "todos.wasm";
+            let run target =
+              let result =
+                Exec.run ~timeout:60. [ "node"; file "run.mjs"; target ]
+              in
+              (match result.status with
+              | Exec.Exited 0 -> ()
+              | _ -> fail ("node failed: " ^ result.stderr));
+              result.stdout
+            in
+            let javascript = run "js" in
+            assert_eq ~expected:javascript (run "wasm");
+            let list items =
+              {|<div id="html-app"><div class="todos"><ul><span style="display: contents">|}
+              ^ String.concat ""
+                  (List.map (fun i -> "<li>" ^ i ^ "</li>") items)
+              ^ {|</span></ul><button>Add</button><button>Remove first</button><button>Reverse</button></div></div>|}
+              ^ "\n"
+            in
+            assert_eq
+              ~expected:
+                (list [ "milk"; "eggs"; "bread" ]
+                ^ list [ "milk"; "eggs"; "bread"; "item 0" ]
+                ^ list [ "item 0"; "bread"; "eggs"; "milk" ]
+                ^ "kept true\n"
+                ^ list [ "bread"; "eggs"; "milk" ])
+              javascript))
+
 (* The DOM bindings of ag2o-ffi_js come from webidl.generate, a safe Agda
    program that this backend compiles. Regenerating them from the WebIDL
    source must reproduce the committed module byte for byte. *)
@@ -556,8 +724,9 @@ let () =
   describe "JavaScript backend" @@ fun it ->
   match Array.to_list Sys.argv with
   | [ _; "case"; path; case ] -> conformance it ~path ~case
-  | [ _; "sample"; ag2o; library; webidl ] ->
+  | _ :: "sample" :: ag2o :: library :: webidl :: includes ->
       foreign it ~ag2o ~library;
+      ui_runtime it ~ag2o ~includes:(library :: includes);
       foreign_wasm it ~ag2o ~library;
       bindings it ~ag2o ~library ~webidl;
       it

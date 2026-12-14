@@ -1,0 +1,4 @@
+name: ag2o-ffi_ui
+include: .
+depend: ag2o-ffi_js ag2o-ui ag2o-prelude ag2o-signals
+flags: --without-K --erasure

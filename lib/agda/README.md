@@ -29,6 +29,7 @@ states the rules.
 | Library | Name | Depends on | Contents |
 | --- | --- | --- | --- |
 | [`ffi_js`](ffi_js/README.md) | `ag2o-ffi_js` | | JavaScript actions (`JS A`), the console, and DOM bindings generated from WebIDL |
+| [`ffi_ui`](ffi_ui/README.md) | `ag2o-ffi_ui` | | A runtime for `ui.core` views written in Agda, for the Wasm backend |
 
 ## Layout
 

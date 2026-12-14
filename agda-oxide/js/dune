@@ -25,14 +25,23 @@
   ../../lib/agda/ffi_js/ffi_js.agda-lib
   ../../lib/agda/ffi_js/ffi_js/dom.webidl
   (glob_files_rec ../../lib/agda/webidl/*.agda)
-  ../../lib/agda/webidl/webidl.agda-lib)
+  ../../lib/agda/webidl/webidl.agda-lib
+  (glob_files_rec ../../lib/agda/prelude/*.agda)
+  (glob_files_rec ../../lib/agda/signals/*.agda)
+  (glob_files_rec ../../lib/agda/ui/*.agda)
+  (glob_files_rec ../../lib/agda/ffi_ui/*.agda)
+  (glob_files ../../lib/agda/*/*.agda-lib))
  (action
   (run
    %{test}
    sample
    %{exe:../bin/ag2o.exe}
    ../../lib/agda/ffi_js
-   ../../lib/agda/webidl)))
+   ../../lib/agda/webidl
+   ../../lib/agda/prelude
+   ../../lib/agda/signals
+   ../../lib/agda/ui
+   ../../lib/agda/ffi_ui)))
 
 (install
  (section lib)
