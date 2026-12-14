@@ -290,8 +290,15 @@ even if the base clause ignores its argument. A skipped branch
 performs no addition.
 
 Each parameter of a single-predecessor recurrence can stay fixed
-or increase by one. Every use of the recursive result must make
-the same updates. The two-predecessor form requires fixed parameters.
+or increase by a positive constant. Write nested successors, `N._+_ a 3`
+or `N._+_ 3 a`. Every use of the recursive result must make the same
+updates. The two-predecessor form requires fixed parameters.
+
+For example, replace `N.suc a` in the recursive call with `N._+_ a 3`
+and set `main n = sum 2 n`. The same commands now sum 2, 5, 8 and so on,
+printing 2, 15 and 25180162. The compiler checks `3 * n` and `2 + 3 * n`
+before evaluating the base clause. A skipped call spends no steps and
+cannot report an overflow. See the [stride measurements](../../.x/bench/history/2026_12_14_strides/README.md).
 
 [Measurements](../../.x/bench/history/2026_12_14_advancing/README.md) · [Native subtraction and linked execution](../../.x/bench/history/2026_12_14_exact_difference/README.md)
 

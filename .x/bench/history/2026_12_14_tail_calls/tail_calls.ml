@@ -157,6 +157,19 @@ main : N.Nat → N.Nat
 main n = series 0 n
 |}
 
+let strided =
+  Source.of_string
+    {|module sample where
+import Agda.Builtin.Nat as N
+
+series : N.Nat → N.Nat → N.Nat
+series a N.zero = a
+series a (N.suc k) = N._+_ a (series (N._+_ a 3) k)
+
+main : N.Nat → N.Nat
+main n = series 0 n
+|}
+
 let fixed =
   Source.of_string
     {|module sample where
@@ -183,6 +196,7 @@ let () =
     | _ :: "--partial" :: args -> (partial, args)
     | _ :: "--second-order" :: args -> (second_order, args)
     | _ :: "--primitive" :: args -> (primitive, args)
+    | _ :: "--strided" :: args -> (strided, args)
     | _ :: "--changing" :: args -> (changing, args)
     | _ :: "--fixed" :: args -> (fixed, args)
     | _ :: args -> (source, args)
@@ -196,7 +210,8 @@ let () =
   let entry = Check.Hir.global_count checked - 1 in
   let prepare native = Result.get_ok (Nat_jit.prepare ~native checked ~entry) in
   let inputs = Array.init 4096 (fun i -> (i mod 256) + 1) in
-  let expected = Array.map (fun n -> n * (n + 1) / 2) inputs in
+  let stride = if source == strided then 3 else 1 in
+  let expected = Array.map (fun n -> stride * n * (n + 1) / 2) inputs in
   let run code =
     if Result.get_ok (Nat_jit.batch code inputs) <> expected then
       failwith "wrong batch"
@@ -242,5 +257,5 @@ let () =
   | _ ->
       invalid_arg
         "usage: tail_calls \
-         [--primitive|--second-order|--fixed|--changing|--partial|--seed|--resume|--wrapped|--chain|--recursive-seed|--nested|--guarded] \
+         [--primitive|--second-order|--fixed|--changing|--strided|--partial|--seed|--resume|--wrapped|--chain|--recursive-seed|--nested|--guarded] \
          [--check]"

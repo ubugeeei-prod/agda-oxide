@@ -60,14 +60,12 @@ type pair = {
 
 type refinement = Plain | One | Two of operand
 
-(* The split position always descends. Other parameters either keep their
-   value or advance by one at every call. The arity limit leaves 63 bits. *)
-type progression = Fixed | Advancing of int64 | Paired of pair
+(* The split position always descends. Every other parameter has a
+   constant stride, with zero denoting an unchanged argument. *)
+type progression = Fixed | Advancing of int array | Paired of pair
 
-let advances progression i =
-  match progression with
-  | Advancing mask -> Int64.logand mask (Int64.shift_left 1L i) <> 0L
-  | Fixed | Paired _ -> false
+let stride progression i =
+  match progression with Advancing steps -> steps.(i) | Fixed | Paired _ -> 0
 
 exception Recursive of int
 
@@ -162,6 +160,46 @@ let build checked entry targets =
     if id = owner && not (List.mem id targets) then raise_notrace (Recursive id);
     Scalar.earlier ~owner id
   in
+  let mismatch () =
+    Scalar.unsupported
+      "expected consistent parameter updates and a checked predecessor"
+  in
+  (* Count each successor and its final variable. A binary addition
+     spends two applications and two operands, as in [read]. Require
+     builtin addition with a positive literal on either side. *)
+  let update owner spend = function
+    | Core.App (Core.App (Core.Def op, Core.Var j), Core.Lit literal)
+    | Core.App (Core.App (Core.Def op, Core.Lit literal), Core.Var j)
+      when j >= 0 ->
+        spend ();
+        spend ();
+        spend ();
+        spend ();
+        Scalar.earlier ~owner op;
+        if Scalar.arithmetic checked datatype op <> Scalar.Plus then mismatch ();
+        let step =
+          match literal with
+          | Core.Nat n when n > 0 -> n
+          | Core.Wide_nat _ -> raise (Core.Resource_exhausted Core.Literal)
+          | _ -> mismatch ()
+        in
+        #(j, step)
+    | term ->
+        let rec count n = function
+          | Core.App (Core.Con c, term) when c = layout.suc ->
+              spend ();
+              count (n + 1) term
+          | term ->
+              let j =
+                match term with
+                | Core.Var j when j >= 0 && n > 0 -> j
+                | _ -> mismatch ()
+              in
+              spend ();
+              #(j, n)
+        in
+        count 0 term
+  in
   (* Only the successor clause can use a previous answer. Recheck each
      argument against the same progression, including repeated uses of a
      recursive result. Operand identity also permits aliases from [Bound]. *)
@@ -169,17 +207,20 @@ let build checked entry targets =
   let recurrence id env terms =
     match !previous with
     | Some (fn, expected, answer, progression) when id = fn ->
-        let mismatch () =
-          Scalar.unsupported
-            "expected consistent parameter updates and a checked predecessor"
-        in
         let rec check i result = function
           | [] when i = Array.length expected -> result
+          | term :: rest
+            when i < Array.length expected && stride progression i > 0 ->
+              let #(j, step) = update id visit term in
+              if
+                step <> stride progression i
+                || List.nth_opt env j <> Some expected.(i)
+              then mismatch ();
+              check (i + 1) result rest
           | Core.Var j :: rest when j >= 0 && i < Array.length expected -> (
               visit ();
               match List.nth_opt env j with
-              | Some arg when arg = expected.(i) && not (advances progression i)
-                ->
+              | Some arg when arg = expected.(i) ->
                   (match progression with
                   | Paired p when i = p.position -> p.uses_older <- true
                   | _ -> ());
@@ -197,8 +238,6 @@ let build checked entry targets =
               visit ();
               if List.nth_opt env j <> Some expected.(i) then mismatch ();
               match progression with
-              | Advancing _ when advances progression i ->
-                  check (i + 1) result rest
               | Paired p when i = p.position ->
                   p.uses_recent <- true;
                   check (i + 1) p.recent_answer rest
@@ -403,19 +442,32 @@ let build checked entry targets =
         if !budget = 0 then raise_notrace (Scalar.Refused Scalar.Resource_limit);
         decr budget
       in
-      let rec find i mask = function
-        | Core.Def fn when fn = id && i = -1 -> Some mask
+      (* Inspect the arguments only after identifying the head. An
+         enclosing addition or another helper may have its own literals. *)
+      let rec arguments i steps = function
+        | Core.App (fn, arg) when i >= 0 ->
+            let steps =
+              match arg with
+              | Core.Var _ -> steps
+              | _ when i = slot -> mismatch ()
+              | _ ->
+                  let #(_, step) = update id spend arg in
+                  let steps =
+                    if Array.length steps = 0 then Array.make arity 0 else steps
+                  in
+                  steps.(i) <- step;
+                  steps
+            in
+            arguments (i - 1) steps fn
+        | _ -> if Array.length steps = 0 then Fixed else Advancing steps
+      in
+      let rec find root i = function
+        | Core.Def fn when fn = id && i = -1 ->
+            Some (arguments (arity - 1) [||] root)
         | Core.App (fn, arg) -> (
             spend ();
-            let mask =
-              match arg with
-              | Core.App (Core.Con c, _)
-                when c = layout.suc && i >= 0 && i <> slot ->
-                  Int64.logor mask (Int64.shift_left 1L i)
-              | _ -> mask
-            in
-            match find (i - 1) mask fn with
-            | None -> find (arity - 1) 0L arg
+            match find root (i - 1) fn with
+            | None -> find arg (arity - 1) arg
             | found -> found)
         | _ -> None
       in
@@ -423,10 +475,8 @@ let build checked entry targets =
         | Core.Bind body | Core.Bound (_, body) ->
             spend ();
             scan body
-        | Core.Body term -> (
-            match find (arity - 1) 0L term with
-            | Some mask when mask <> 0L -> Advancing mask
-            | _ -> Fixed)
+        | Core.Body term ->
+            Option.value ~default:Fixed (find term (arity - 1) term)
         | _ -> Fixed
       in
       scan tree
@@ -496,16 +546,19 @@ let build checked entry targets =
           | _ -> under test false (branch test false compute)
         in
         let change = if paired then Fixed else progression id arity slot s in
-        (* Descending from n to zero increments each advancing parameter n
-           times. The checked sum detects overflow even when the seed
-           ignores the parameter. Inactive calls skip this check. *)
+        let distance step n =
+          if step = 1 then n else emit Times (Literal step) n
+        in
+        (* Check the total distance before adding it to the parameter.
+           Even a discarded seed checks both operations on the active path. *)
         let terminal =
           match change with
-          | Advancing _ ->
+          | Advancing steps ->
               Array.mapi
                 (fun i arg ->
-                  if advances change i then
-                    guarded active (fun () -> emit Plus arg initial.(slot))
+                  if steps.(i) > 0 then
+                    guarded active (fun () ->
+                        emit Plus arg (distance steps.(i) initial.(slot)))
                   else arg)
                 initial
           | Fixed | Paired _ -> initial
@@ -585,15 +638,16 @@ let build checked entry targets =
                           Scalar.unsupported "expected both predecessor results";
                         [| rest; next; value; answer |])
                       else (
-                        (* At step k + 1 the clause sees a + n - (k + 1).
-                           Use the index already carried by the loop rather
-                           than introducing another state slot per update. *)
+                        (* A selected step has k + 1 <= n, so d * (k + 1)
+                           fits and is at most the checked terminal a + d * n. *)
                         (match change with
-                        | Advancing _ ->
+                        | Advancing steps ->
                             Array.iteri
                               (fun i last ->
-                                if advances change i then
-                                  expected.(i) <- emit Difference last next)
+                                if steps.(i) > 0 then
+                                  expected.(i) <-
+                                    emit Difference last
+                                      (distance steps.(i) next))
                               terminal
                         | Fixed | Paired _ -> ());
                         previous := Some (id, expected, answer, change);

@@ -1023,43 +1023,60 @@ fold-exhausted step (N.suc fuel) (N.suc left) k acc out
 ... | pair B.false x | rest
   rewrite fold-exhausted step fuel left (N.suc k) (pair B.false x) rest = E.refl
 
--- Reversing a non-tail call that increments a parameter. The descent
--- reaches seed (a + n). During the return, k rises from zero while the
--- parameter falls from a + n - 1 to a. Seed and body have no inner calls.
-module Reversed (limit : N.Nat) (seed : N.Nat → Trace) (body : N.Nat → Step) where
+-- Reverse a non-tail call advancing a parameter by a positive stride.
+-- At the bottom the seed receives a + n * stride. On return k rises
+-- from zero while the parameter drops by the stride at each step.
+-- Seed and body have no inner calls.
+module Strided (extra limit : N.Nat) (seed : N.Nat → Trace)
+               (body : N.Nat → Step) where
+  stride : N.Nat
+  stride = N.suc extra
+
+  distance : N.Nat → N.Nat
+  distance n = N._*_ n stride
+
+  position : N.Nat → N.Nat → N.Nat
+  position a n = N._+_ a (distance n)
+
   source : N.Nat → N.Nat → Outcome
   source a N.zero = reference (seed a)
-  source a (N.suc k) = apply-step (body a) k (source (N.suc a) k)
+  source a (N.suc k) = apply-step (body a) k (source (N._+_ a stride) k)
 
   update : N.Nat → Step
-  update top k = body (N._-_ top (N.suc k)) k
+  update top k = body (N._-_ top (distance (N.suc k))) k
 
   -- At each reachable step the subtraction is exact.
   recover : (a n : N.Nat) → E._≡_ (N._-_ (N._+_ a n) n) a
   recover a N.zero rewrite add-zero a = E.refl
   recover a (N.suc n) rewrite shift a n = recover a n
 
+  associate : (a x y : N.Nat) →
+    E._≡_ (N._+_ (N._+_ a x) y) (N._+_ a (N._+_ x y))
+  associate N.zero _ _ = E.refl
+  associate (N.suc a) x y rewrite associate a x y = E.refl
+
   unwind : (a k : N.Nat) (x : Outcome) →
-    E._≡_ (apply-step (update (N._+_ (N.suc a) k)) k x)
+    E._≡_ (apply-step (update (position a (N.suc k))) k x)
            (apply-step (body a) k x)
   unwind _ _ overflow = E.refl
-  unwind a k (represented _) rewrite recover a k = E.refl
+  unwind a k (represented _) rewrite recover a (distance (N.suc k)) = E.refl
 
   reversal : (a n : N.Nat) →
-    E._≡_ (recursive (seed (N._+_ a n)) (update (N._+_ a n)) n) (source a n)
+    E._≡_ (recursive (seed (position a n)) (update (position a n)) n) (source a n)
   reversal a N.zero rewrite add-zero a = E.refl
-  reversal a (N.suc k) rewrite shift a k | reversal (N.suc a) k =
-    unwind a k (source (N.suc a) k)
+  reversal a (N.suc k) with reversal (N._+_ a stride) k
+  ... | ih rewrite associate a stride (distance k) | ih =
+    unwind a k (source (N._+_ a stride) k)
 
-  -- Model checked addition by comparing the mathematical sum with the
-  -- largest representable value before entering the fold.
+  -- Check the mathematical terminal sum before entering the fold.
+  -- The sum also bounds its product, as proved below.
   start : (fuel n top : N.Nat) → B.Bool → Run fuel
   start _ _ _ B.true = end (stopped overflow)
   start fuel n top B.false =
     meter-fold (update top) fuel n N.zero (collect B.false (seed top))
 
   run : (fuel a n : N.Nat) → Run fuel
-  run fuel a n = let top = N._+_ a n in start fuel n top (N._<_ limit top)
+  run fuel a n = let top = position a n in start fuel n top (N._<_ limit top)
 
   in-range : (x y : N.Nat) → AtMost x y → E._≡_ (N._<_ y x) B.false
   in-range N.zero _ none = E.refl
@@ -1069,61 +1086,118 @@ module Reversed (limit : N.Nat) (seed : N.Nat → Trace) (body : N.Nat → Step)
   too-high (N.suc _) N.zero (more _) = E.refl
   too-high (N.suc x) (N.suc y) (more gt) = too-high x y gt
 
-  overflow-first : (fuel a n : N.Nat) → AtMost (N.suc limit) (N._+_ a n) →
+  overflow-first : (fuel a n : N.Nat) → AtMost (N.suc limit) (position a n) →
     E._≡_ (run fuel a n) (end (stopped overflow))
-  overflow-first fuel a n gt rewrite too-high (N._+_ a n) limit gt = E.refl
+  overflow-first fuel a n gt rewrite too-high (position a n) limit gt = E.refl
 
-  initialized : (fuel a n : N.Nat) → AtMost (N._+_ a n) limit →
+  initialized : (fuel a n : N.Nat) → AtMost (position a n) limit →
     E._≡_ (outcome (run fuel a n))
-           (bottom-up (seed (N._+_ a n)) (update (N._+_ a n)) fuel n)
-  initialized fuel a n fits rewrite in-range (N._+_ a n) limit fits =
-    fold-outcome (update (N._+_ a n)) fuel n N.zero
-                 (collect B.false (seed (N._+_ a n)))
+           (bottom-up (seed (position a n)) (update (position a n)) fuel n)
+  initialized fuel a n fits rewrite in-range (position a n) limit fits =
+    fold-outcome (update (position a n)) fuel n N.zero
+                 (collect B.false (seed (position a n)))
 
-  preserves : (fuel a n : N.Nat) → AtMost (N._+_ a n) limit → AtMost n fuel →
+  preserves : (fuel a n : N.Nat) → AtMost (position a n) limit → AtMost n fuel →
     E._≡_ (outcome (run fuel a n)) (stopped (source a n))
   preserves fuel a n fits enough
     rewrite initialized fuel a n fits
-          | bottom-up-preserves (seed (N._+_ a n)) (update (N._+_ a n)) fuel n enough
+          | bottom-up-preserves (seed (position a n)) (update (position a n))
+                                fuel n enough
           | reversal a n = E.refl
 
   cost : (fuel a n y : N.Nat) →
     E._≡_ (outcome (run fuel a n)) (stopped (represented y)) →
     E._≡_ (spent (run fuel a n)) n
-  cost fuel a n y ok with N._<_ limit (N._+_ a n) | ok
+  cost fuel a n y ok with N._<_ limit (position a n) | ok
   ... | B.true | ()
   ... | B.false | good =
-    fold-cost (update (N._+_ a n)) fuel n N.zero
-              (collect B.false (seed (N._+_ a n))) y good
+    fold-cost (update (position a n)) fuel n N.zero
+              (collect B.false (seed (position a n))) y good
+
+  commute : (a x y : N.Nat) →
+    E._≡_ (N._+_ a (N._+_ x y)) (N._+_ x (N._+_ a y))
+  commute _ N.zero _ = E.refl
+  commute a (N.suc x) y rewrite shift a (N._+_ x y) | commute a x y = E.refl
+
+  split : (a n k : N.Nat) → AtMost k n →
+    E._≡_ (position (position a (N._-_ n k)) k) (position a n)
+  split a n N.zero none = add-zero (position a n)
+  split a (N.suc n) (N.suc k) (more le)
+    rewrite commute (position a (N._-_ n k)) stride (distance k)
+          | split a n k le | commute a stride (distance n) = E.refl
+
+  -- On a selected iteration take j = k + 1. The product subtracted
+  -- from the terminal sum fits the same limit and cannot borrow.
+  reconstruct : (a n j : N.Nat) → AtMost j n →
+    E._≡_ (N._-_ (position a n) (distance j)) (position a (N._-_ n j))
+  reconstruct a n j le with recover (position a (N._-_ n j)) (distance j)
+  ... | exact rewrite split a n j le = exact
+
+  weaken : {x y : N.Nat} → AtMost x y → AtMost x (N.suc y)
+  weaken none = none
+  weaken (more le) = more (weaken le)
+
+  reflexive : (x : N.Nat) → AtMost x x
+  reflexive N.zero = none
+  reflexive (N.suc x) = more (reflexive x)
+
+  transitive : {x y z : N.Nat} → AtMost x y → AtMost y z → AtMost x z
+  transitive none _ = none
+  transitive (more xy) (more yz) = more (transitive xy yz)
+
+  summand : (a x : N.Nat) → AtMost x (N._+_ a x)
+  summand N.zero x = reflexive x
+  summand (N.suc a) x = weaken (summand a x)
+
+  no-borrow : (a n j : N.Nat) → AtMost j n → AtMost (distance j) (position a n)
+  no-borrow a n j le with summand (position a (N._-_ n j)) (distance j)
+  ... | fits rewrite split a n j le = fits
+
+  product-fits : (a n j : N.Nat) → AtMost j n → AtMost (position a n) limit →
+    AtMost (distance j) limit
+  product-fits a n j le fits = transitive (no-borrow a n j le) fits
+
+  product-overflow : (fuel a n : N.Nat) → AtMost (N.suc limit) (distance n) →
+    E._≡_ (run fuel a n) (end (stopped overflow))
+  product-overflow fuel a n gt =
+    overflow-first fuel a n (transitive gt (summand a (distance n)))
 
   -- With short fuel the last attempted body is at k = fuel. Its
   -- overflow takes priority over exhaustion, just as in a plain fold.
-  split : (a n k : N.Nat) → AtMost k n →
-    E._≡_ (N._+_ (N._+_ a (N._-_ n k)) k) (N._+_ a n)
-  split a n N.zero none = add-zero (N._+_ a n)
-  split a (N.suc n) (N.suc k) (more le)
-    rewrite shift (N._+_ a (N._-_ n k)) k | split a n k le | shift a n = E.refl
-
   prefix : (a n k : N.Nat) → AtMost k n →
-    E._≡_ (recursive (seed (N._+_ a n)) (update (N._+_ a n)) k)
-           (source (N._+_ a (N._-_ n k)) k)
-  prefix a n k le with reversal (N._+_ a (N._-_ n k)) k
+    E._≡_ (recursive (seed (position a n)) (update (position a n)) k)
+           (source (position a (N._-_ n k)) k)
+  prefix a n k le with reversal (position a (N._-_ n k)) k
   ... | agrees rewrite split a n k le = agrees
 
-  short : (fuel a n : N.Nat) → AtMost (N._+_ a n) limit →
+  short : (fuel a n : N.Nat) → AtMost (position a n) limit →
     AtMost (N.suc fuel) n →
     E._≡_ (outcome (run fuel a n))
-           (timeout (source (N._+_ a (N._-_ n (N.suc fuel))) (N.suc fuel)))
+           (timeout (source (position a (N._-_ n (N.suc fuel))) (N.suc fuel)))
   short fuel a n fits less
     rewrite initialized fuel a n fits
-          | bottom-up-short (seed (N._+_ a n)) (update (N._+_ a n)) fuel n less
+          | bottom-up-short (seed (position a n)) (update (position a n))
+                            fuel n less
           | prefix a n (N.suc fuel) less = E.refl
 
   exhausted-cost : (fuel a n : N.Nat) →
     E._≡_ (outcome (run fuel a n)) exhausted →
     E._≡_ (spent (run fuel a n)) fuel
-  exhausted-cost fuel a n bad with N._<_ limit (N._+_ a n) | bad
+  exhausted-cost fuel a n bad with N._<_ limit (position a n) | bad
   ... | B.true | ()
   ... | B.false | timed-out =
-    fold-exhausted (update (N._+_ a n)) fuel n N.zero
-                   (collect B.false (seed (N._+_ a n))) timed-out
+    fold-exhausted (update (position a n)) fuel n N.zero
+                   (collect B.false (seed (position a n))) timed-out
+
+-- A unit stride needs no multiplication.
+unit-distance : (n : N.Nat) → E._≡_ (N._*_ n 1) n
+unit-distance N.zero = E.refl
+unit-distance (N.suc n) rewrite unit-distance n = E.refl
+
+module Reversed = Strided N.zero
+
+-- At the bound, seed 7 returns through parameters 4 and 1.
+three-apart : E._≡_
+  (Strided.run 2 7 result (λ a k x → result (N._+_ (N._-_ x a) k)) 2 1 2)
+  (paid (paid (end (stopped (represented 3)))))
+three-apart = E.refl

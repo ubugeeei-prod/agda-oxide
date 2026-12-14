@@ -1166,55 +1166,65 @@ int main(void) {
          agx_entry_nat(INT64_MAX) != -1 || agx_entry_nat(INT64_MAX / 2) != -1;
 }
 |});
-  it "should restore a changing parameter after each recursive call" (fun () ->
-      let input =
+  let check_series ~first ~stride step =
+    let input =
+      Printf.sprintf
         {|module sample where
 import Agda.Builtin.Nat as N
 
 sum : N.Nat → N.Nat → N.Nat
 sum a N.zero = a
-sum a (N.suc k) = N._+_ a (sum (N.suc a) k)
+sum a (N.suc k) = N._+_ a (sum (%s) k)
 
 main : N.Nat → N.Nat
-main n = sum 3 n
+main n = sum %d n
 |}
-      in
-      let args = String.concat "," (List.init 4096 string_of_int) in
-      let expected =
-        String.concat ""
-          (List.init 4096 (fun n ->
-               Printf.sprintf "%d\n" ((n + 1) * (n + 6) / 2)))
-      in
-      Exec.with_directory (fun directory ->
-          let program = Filename.concat directory "sum" in
-          ignore
-            (run_with_exit ~input 0 [ "build"; "--nat"; "-o"; program; "-" ]);
-          let check code args expected =
-            let jit = run_with_exit ~input code [ "run"; "--nat"; args; "-" ] in
-            let aot = Exec.run [ program; args ] in
-            require (aot.status = Exec.Exited code) aot.stderr;
-            equal_string ~expected jit.stdout;
-            equal_string ~expected aot.stdout;
-            if code = 3 then (
-              containing jit.stderr "recursion budget exhausted";
-              containing aot.stderr "recursion budget exhausted")
-          in
-          check 0 args expected;
-          check 0 "4096,0,4096" "8402947\n3\n8402947\n";
-          check 3 "4096,4097" "");
-      let obj = run_with_exit ~input 0 [ "build"; "object"; "--nat"; "-" ] in
-      check_object obj.stdout
-        {|#include <stdint.h>
+        step first
+    in
+    let args = String.concat "," (List.init 4096 string_of_int) in
+    let sum n = (n + 1) * ((2 * first) + (n * stride)) / 2 in
+    let expected =
+      String.concat "" (List.init 4096 (fun n -> Printf.sprintf "%d\n" (sum n)))
+    in
+    Exec.with_directory (fun directory ->
+        let program = Filename.concat directory "sum" in
+        ignore (run_with_exit ~input 0 [ "build"; "--nat"; "-o"; program; "-" ]);
+        let check code args expected =
+          let jit = run_with_exit ~input code [ "run"; "--nat"; args; "-" ] in
+          let aot = Exec.run [ program; args ] in
+          require (aot.status = Exec.Exited code) aot.stderr;
+          equal_string ~expected jit.stdout;
+          equal_string ~expected aot.stdout;
+          if code = 3 then (
+            containing jit.stderr "recursion budget exhausted";
+            containing aot.stderr "recursion budget exhausted")
+        in
+        check 0 args expected;
+        check 0 "4096,0,4096"
+          (Printf.sprintf "%d\n%d\n%d\n" (sum 4096) first (sum 4096));
+        check 1 ("1," ^ string_of_int max_int) "";
+        check 3 "4096,4097" "");
+    let obj = run_with_exit ~input 0 [ "build"; "object"; "--nat"; "-" ] in
+    check_object obj.stdout
+      (Printf.sprintf
+         {|#include <stdint.h>
 extern int64_t agx_entry_nat(int64_t);
 int main(void) {
   int64_t expected = 0;
   for (int64_t n = 0; n <= 4096; ++n) {
-    expected += 3 + n;
+    expected += %d + %d * n;
     if (agx_entry_nat(n) != expected) return 1;
   }
-  return agx_entry_nat(4097) != -2 || agx_entry_nat(4096) != expected;
+  return agx_entry_nat(4097) != -2 || agx_entry_nat(4096) != expected ||
+         agx_entry_nat(INT64_MAX / 2) != -1;
 }
-|});
+|}
+         first stride)
+  in
+  it "should restore a changing parameter after each recursive call" (fun () ->
+      check_series ~first:3 ~stride:1 "N.suc a");
+  it "should restore a stride of three in JIT and both AOT outputs" (fun () ->
+      check_series ~first:2 ~stride:3 "N._+_ a 3");
   it "should share fuel between a recurrence and each sum in its step"
     (fun () ->
       let input =

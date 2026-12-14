@@ -47,7 +47,7 @@ further arithmetic or [combine up to eight recursive calls](../jit/README.md#com
 Calls share one budget of 4,096 steps per input. In a
 [case split](../jit/README.md#choosing-a-recursive-call) only the
 selected arm can consume steps or report overflow.
-A helper may [advance parameters](../jit/README.md#advancing-parameters) while the input decreases.
+A helper may [increase parameters by constant steps](../jit/README.md#advancing-parameters) while the input decreases.
 It can also [compute the initial value](../jit/README.md#computing-a-recursive-initial-value)
 of a primitive recursion or [run on each iteration](../jit/README.md#calling-a-helper-on-each-iteration).
 Use `ag2o dump clif --nat cases.agda` to inspect the verified unary function.

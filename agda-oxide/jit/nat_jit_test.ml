@@ -872,6 +872,90 @@ diff a b (N.suc k) = N._+_ (N._-_ a b) (diff (N.suc a) b k)
             ~expected:(Ok [| 10; 0; 1; 8390656 |])
             (Nat_jit.batch code [| 4; 0; 1; 4096 |]);
           assert_eq ~expected:exhausted (Nat_jit.call code 4097)));
+  it "should reverse independent constant strides in one fold" (fun () ->
+      both
+        ({|series : N.Nat → N.Nat → N.Nat → N.Nat → N.Nat
+series a N.zero b c = N._+_ (N._*_ a b) c
+series a (N.suc k) b c =
+  N._+_ (N._+_ (N._*_ a c) b)
+         (series (N.suc (N.suc a)) k (N._+_ b 3) (N._+_ 4 c))
+|}
+       ^ main "series 1 x 1 1")
+        (fun code ->
+          let rec series a n b c =
+            if n = 0 then (a * b) + c
+            else (a * c) + b + series (a + 2) (n - 1) (b + 3) (c + 4)
+          in
+          let inputs = Array.init 100 (fun i -> 73 * i mod 100) in
+          let expected = Array.map (fun n -> series 1 n 1 1) inputs in
+          assert_eq ~expected:(Ok expected) (Nat_jit.batch code inputs)));
+  it "should share a result for equivalent stride expressions" (fun () ->
+      both
+        ({|twice : N.Nat → N.Nat → N.Nat
+twice a N.zero = a
+twice a (N.suc k) =
+  N._+_ (twice (N.suc (N.suc a)) k) (twice (N._+_ a 2) k)
+|}
+       ^ main "twice 1 x")
+        (fun code ->
+          assert_eq
+            ~expected:(Ok [| 1; 6; 20; 56; 144 |])
+            (Nat_jit.batch code [| 0; 1; 2; 3; 4 |])));
+  it "should check both the distance and terminal sum before the seed"
+    (fun () ->
+      let shift d =
+        Printf.sprintf
+          {|shift : N.Nat → N.Nat → N.Nat
+shift a N.zero = 0
+shift a (N.suc k) = N.suc (shift (N._+_ a %d) k)
+|}
+          d
+      in
+      both
+        (shift max_int ^ main "shift 0 x")
+        (fun code ->
+          assert_eq ~expected:(Ok 1) (Nat_jit.call code 1);
+          assert_eq ~expected:(Error Scalar.out_of_range)
+            (Nat_jit.batch code [| 0; 2 |]);
+          (* Five times max_int has a small low word and a nonzero high word. *)
+          assert_eq ~expected:(Error Scalar.out_of_range) (Nat_jit.call code 5));
+      both
+        (shift 3 ^ main ("shift " ^ string_of_int (max_int - 6) ^ " x"))
+        (fun code ->
+          assert_eq ~expected:(Ok 2) (Nat_jit.call code 2);
+          assert_eq ~expected:(Error Scalar.out_of_range) (Nat_jit.call code 3);
+          assert_eq ~expected:(Error Scalar.out_of_range)
+            (Nat_jit.call code 4097)));
+  it "should skip a product overflow in an unselected arm" (fun () ->
+      both
+        (count
+        ^ Printf.sprintf
+            {|shift : N.Nat → N.Nat → N.Nat
+shift a N.zero = a
+shift a (N.suc k) = N._+_ a (shift (N._+_ %d a) k)
+main : N.Nat → N.Nat
+main N.zero = shift 0 5
+main (N.suc k) = count k
+|}
+            max_int)
+        (fun code ->
+          assert_eq
+            ~expected:(Ok [| 0; 4096 |])
+            (Nat_jit.batch code [| 1; 4097 |]);
+          assert_eq ~expected:(Error Scalar.out_of_range) (Nat_jit.call code 0)));
+  it "should preserve restored parameters across nested calls" (fun () ->
+      both
+        (count
+       ^ {|series : N.Nat → N.Nat → N.Nat
+series a N.zero = count a
+series a (N.suc k) = N._+_ (count a) (series (N._+_ 2 a) k)
+|}
+       ^ main "series 0 x")
+        (fun code ->
+          assert_eq
+            ~expected:(Ok [| 4032; 0; 12 |])
+            (Nat_jit.batch code [| 63; 0; 3 |]);
+          assert_eq ~expected:exhausted (Nat_jit.call code 64)));
   it "should truncate source subtraction inside a reversed loop" (fun () ->
       both
         ({|count : N.Nat → N.Nat
@@ -960,7 +1044,24 @@ move a (N.suc k) = N._+_ (move (N.suc a) k) (move a k)
           ^ main "move 0 x";
           {|move : N.Nat → N.Nat → N.Nat
 move a N.zero = a
-move a (N.suc k) = N.suc (move (N.suc (N.suc a)) k)
+move a (N.suc k) = N._+_ (move (N.suc (N.suc a)) k) (move (N._+_ a 3) k)
+|}
+          ^ main "move 0 x";
+          {|move : N.Nat → N.Nat → N.Nat
+move a N.zero = a
+move a (N.suc k) = N.suc (move (N._+_ a k) k)
+|}
+          ^ main "move 0 x";
+          {|move : N.Nat → N.Nat → N.Nat
+move a N.zero = a
+move a (N.suc k) = N.suc (move (N._*_ a 3) k)
+|}
+          ^ main "move 0 x";
+          {|add : N.Nat → N.Nat → N.Nat
+add a b = N._-_ a b
+move : N.Nat → N.Nat → N.Nat
+move a N.zero = a
+move a (N.suc k) = N.suc (move (add a 2) k)
 |}
           ^ main "move 0 x";
           {|copy : N.Nat → N.Nat → N.Nat → N.Nat
