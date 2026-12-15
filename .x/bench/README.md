@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Test.Measurable](history/2026_12_15_measurable_ledger/README.md) brings stdlib-classes to 96/98 and the additional projects to 3,505 distinct paths.
+
 [Applied path positivity](history/2026_12_15_positivity_paths/README.md) saves 24 bytes per bare head and reduces median paired instructions by 5.40% on three scanner workloads.
 
 [Size comparison modules](history/2026_12_15_size_comparison_modules/README.md) preserve results for six sized standard-library files in all four modes. Median paired user CPU time was unchanged, and retired instructions rose 0.37% on Colist properties and 0.04% on Delay bisimilarity.
