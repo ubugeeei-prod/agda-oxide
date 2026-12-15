@@ -80,6 +80,43 @@ r8 = refl
 |})
 
 let register it =
+  it
+    "should retain hidden arguments of a projected function after normalisation"
+    (fun () ->
+      let source visibility =
+        Printf.sprintf
+          {|
+module test where
+open import Agda.Builtin.Nat using (Nat)
+open import Agda.Builtin.Unit using (⊤)
+open import Agda.Builtin.List using ([]; _∷_)
+open import Agda.Builtin.Reflection using
+  (Term; TC; def; con; arg; arg-info; hidden; visible; unknown; unify;
+   typeError; strErr; bindTC; inferType; normalise)
+
+record Box (A : Set) : Set where
+  field pick : A
+data Tag : Nat → Set where
+  ok : {x : Nat} → Tag x
+
+inspect : Term → Term → TC ⊤
+inspect (def (quote Tag) (arg _
+          (def (quote Box.pick)
+            (arg (arg-info hidden _) unknown ∷ arg (arg-info visible _) _ ∷
+             arg (arg-info %s _) _ ∷ arg (arg-info visible _) _ ∷ [])) ∷ [])) h =
+  unify h (con (quote ok) [])
+inspect _ h = typeError (strErr "wrong visibility" ∷ [])
+macro
+  probe : Term → TC ⊤
+  probe h = bindTC (inferType h) (λ t → bindTC (normalise t) (λ v → inspect v h))
+
+p : (b : Box ({n : Nat} → Nat → Nat)) (x : Nat) → Tag (Box.pick b {x} x)
+p b x = probe
+|}
+          visibility
+      in
+      accepts ~bare:true (source "hidden");
+      rejects ~bare:true (source "visible") "wrong visibility");
   it "should number the variables of a clause as Agda does" (fun () ->
       (* Agda 2.8.0 accepts the same equations: the argument that the
          pattern [zero] takes apart is no variable of the clause. *)

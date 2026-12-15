@@ -67,10 +67,32 @@ let rec reflect e kit level env types term expected =
          the reflection leaves out too. *)
       let record, _ = Session.Ids.find e.session.fields projection in
       let parameters = (Term.datatype_info e.core record).Term.parameters in
-      defined e kit level env types projection parameters
-        (free_parameters e kit record)
-        (List.init parameters (fun _ -> Term.Con kit.unknown)
-        @ (value :: arguments))
+      let free = free_parameters e kit record in
+      let signature = (Term.global e.core projection).Term.type_value in
+      let binders, receiver = skip e parameters signature in
+      let omitted =
+        List.map
+          (fun binder -> arg kit binder (Term.Con kit.unknown))
+          (Context.drop free binders)
+      in
+      let residual =
+        match arguments with
+        | [] -> None
+        | _ -> projected_type e level env types head
+      in
+      let applied =
+        match residual with
+        | None ->
+            spine e kit level env types (Some receiver) (value :: arguments)
+        | Some _ ->
+            spine e kit level env types (Some receiver) [ value ]
+            @ spine e kit level env types residual arguments
+      in
+      construct kit.def
+        [
+          Term.Lit (Term.Name (Term.Defined_name projection));
+          list kit (omitted @ applied);
+        ]
   | Term.Lam (binder, body) when arguments = [] ->
       let domain, codomain =
         match Option.map (Eval.force e.core) expected with

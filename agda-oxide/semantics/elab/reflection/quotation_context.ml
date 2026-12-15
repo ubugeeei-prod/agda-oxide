@@ -7,6 +7,24 @@ let variable_slot core level env index =
   | Term.VRigid (slot, []) -> slot = level - 1 - index
   | _ -> false
 
+(* A projected field can itself be a function whose binder visibility
+   depends on the record parameters. Recover its type from the neutral
+   receiver before the reflector replaces those parameters by unknown. *)
+let projected_type e level env types projection =
+  let core = e.Session.core in
+  match Eval.force core (Eval.eval core env projection) with
+  | Term.VRigid (slot, spine) when slot < level -> (
+      match List.nth types (level - 1 - slot) with
+      | None -> None
+      | Some type_ ->
+          Session.spine_type e type_ (Term.VRigid (slot, [])) (List.rev spine))
+  | (Term.VDef (id, spine) | Term.VBlocked (id, spine, _))
+    when id <> Term.erased ->
+      Session.spine_type e (Term.global core id).Term.type_value
+        (Eval.eval core [] (Term.Def id))
+        (List.rev spine)
+  | _ -> None
+
 (* The de Bruijn index among variables only, as Agda counts it, of the
    variable at index [index]. *)
 let agda_index core level env index =
