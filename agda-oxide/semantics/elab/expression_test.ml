@@ -285,6 +285,28 @@ proof mapEq σ t z eq = trans (mapEq (λ { %s })) eq
       reject "false → subwk t ; true → refl" "!=<";
       reject "false → _ ; true → refl" "unsolved metavariable";
       reject "false → sym (subwk t)" "no clause covers (true)");
+  it "should wait for the index of an absurd pattern after a constructor"
+    (fun () ->
+      let source image =
+        Printf.sprintf
+          {|
+import Agda.Builtin.Equality as E
+data Flag : Set where z w : Flag
+ident : Flag → Flag
+ident p = %s
+postulate
+  Tag : (Flag → Flag) → Set
+  step : {tr : Flag → Flag} → ((p : Flag) → tr p E.≡ z → p E.≡ z) → Tag tr → Tag tr
+  token : Tag ident
+_$_ : {A B : Set} → (A → B) → A → B
+f $ a = f a
+test = step (λ where z _ → E.refl; w ()) $ token
+|}
+          image
+      in
+      accepts ~bare:true (source "p");
+      rejects ~bare:true (source "z") "this pattern is not absurd";
+      rejects ~bare:true (source "_") "unsolved metavariable");
   it "should defer a nested pair binder until a later operand fixes its carrier"
     (fun () ->
       let options = "{-# OPTIONS --safe --cubical #-}\n" in

@@ -1846,31 +1846,43 @@ and waits_for_domain e ctx (clauses : Parse.lam_clause list) expected =
     | Mixfix.Leaf pattern :: _ -> matches pattern
     | _ :: _ -> true
   in
-  (* In a fold, a constructor can follow an accumulator variable.
-     The enclosing use may determine the element type. Follow aligned
-     explicit binders up to the first split, without guessing hidden
-     arguments or refining the context. *)
-  let rec later level type_ = function
+  (* An accumulator can precede the first split. An absurd pattern can
+     follow one, as in [λ where z _ → refl; w ()]. Its index may still
+     depend on a later operand. Inspect aligned explicit binders with
+     fresh variables, without guessing constructor refinements. *)
+  let is_absurd = function
+    | Mixfix.Leaf { Parse.form = Parse.Absurd; _ } -> true
+    | _ -> false
+  in
+  let rec later split level type_ = function
     | [] -> false
     | pattern :: rest -> (
         Core.tick e.core;
         match Core.force e.core type_ with
         | Core.VPi ({ visibility = Core.Explicit; _ }, domain, body) -> (
+            let next split =
+              rest <> []
+              && later split (level + 1)
+                   (Core.instantiate e.core body (Core.VRigid (level, [])))
+                   rest
+            in
             match pattern with
+            | Mixfix.Leaf { Parse.form = Braces _ | Double_braces _; _ } ->
+                false
+            | Mixfix.Leaf { form = Absurd; _ } ->
+                Session.term_has_meta e (Core.quote e.core level domain)
+            | _ when split -> next true
             | Mixfix.Leaf
                 ({ Parse.form = Parse.Ident | Parse.Underscore; _ } as atom)
               when not (matches atom) ->
-                rest <> []
-                && later (level + 1)
-                     (Core.instantiate e.core body (Core.VRigid (level, [])))
-                     rest
-            | Mixfix.Leaf { form = Braces _ | Double_braces _; _ } -> false
-            | _ -> (
-                level > ctx.Context.level
+                next false
+            | _ ->
+                (level > ctx.Context.level
                 &&
                 match Core.force e.core domain with
                 | Core.VFlex _ -> true
-                | _ -> false))
+                | _ -> false)
+                || (List.exists is_absurd rest && next true))
         | _ -> false)
   in
   let clause_matches blocked (clause : Parse.lam_clause) =
@@ -1891,7 +1903,7 @@ and waits_for_domain e ctx (clauses : Parse.lam_clause list) expected =
         if Patterns.clause_projects e ctx clause then blocked
         else
           let args = Operators.resolve_pattern_arguments e ctx atoms in
-          (blocked && first_match args) || later ctx.level expected args
+          (blocked && first_match args) || later false ctx.level expected args
   in
   (* A written hidden constructor can split before the first visible
      domain. Later operands may determine the hidden carrier. Follow only
