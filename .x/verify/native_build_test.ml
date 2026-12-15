@@ -21,11 +21,10 @@ let () =
   it "should force a rerun unless the verification is incremental" (fun () ->
       let build mode = Native_build.native_build ~mode ~format:false in
       assert_eq
-        ~expected:[ "dune"; "build"; "--no-buffer"; "@all"; "@runtest" ]
+        ~expected:[ "dune"; "build"; "--no-buffer"; "@runtest" ]
         (build Incremental);
       assert_eq
-        ~expected:
-          [ "dune"; "build"; "--no-buffer"; "--force"; "@all"; "@runtest" ]
+        ~expected:[ "dune"; "build"; "--no-buffer"; "--force"; "@runtest" ]
         (build Full);
       assert_eq
         ~expected:

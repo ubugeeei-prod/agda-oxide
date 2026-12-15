@@ -8,9 +8,9 @@ type verification =
           bypass Dune's shared cache and the stamps. *)
 
 val native_build : mode:verification -> format:bool -> string list
-(** The Dune invocation that builds and tests everything, forcing a rerun unless
-    [mode] is [Incremental]. [format] adds the formatting, lint, and
-    self-hosting checks. *)
+(** The Dune invocation for native tests, forcing a rerun unless [mode] is
+    [Incremental]. [format] also builds all workspace targets and runs the
+    formatting, lint, and self-hosting checks. *)
 
 val run_native : mode:verification -> Progress.t -> string list -> unit
 (** Run the build in the foreground with live progress, for at most 90 minutes

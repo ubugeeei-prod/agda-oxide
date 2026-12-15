@@ -85,9 +85,11 @@ let native_build ~mode ~format =
     | Full -> [ "--force" ]
     | Uncached -> [ "--force"; "--cache=disabled" ]
   in
-  [ "dune"; "build"; "--no-buffer" ]
-  @ flags @ [ "@all"; "@runtest" ]
-  @ if format then [ "@fmt"; "@lint"; "@@self" ] else []
+  let targets =
+    if format then [ "@all"; "@runtest"; "@fmt"; "@lint"; "@@self" ]
+    else [ "@runtest" ]
+  in
+  [ "dune"; "build"; "--no-buffer" ] @ flags @ targets
 
 (* Replay what the concurrent build has written so far, then follow it until
    it exits. The phase reports the build's own elapsed time. *)
