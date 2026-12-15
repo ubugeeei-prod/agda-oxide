@@ -325,6 +325,8 @@ let plan ~path_field (e : Session.state) (ctx : Session.ctx) id name head
             (Context.close_above ctx.level inner
                (Eval.quote_signature e.core inner.level type_))
         in
+        if Session.Ids.mem e.session.erased projection then
+          Session.Ids.replace e.session.erased auxiliary ();
         if Session.Ids.mem e.session.irrelevant projection then
           Session.Ids.replace e.session.irrelevant auxiliary ();
         (if groups.(index) = [] && instance_fields.(index) then
@@ -521,7 +523,12 @@ let define e id (parts : part list) check =
           List.iter
             (fun ((fn : Term.function_), tree) -> fn.tree <- tree)
             hidden)
-        (fun () -> check part);
+        (* Only this field's clauses inherit the projection's quantity.
+           A later relevant sibling must be checked at run time. *)
+          (fun () ->
+          Session.erased_position e
+            (Session.Ids.mem e.session.erased part.auxiliary) (fun () ->
+              check part));
       defined := part :: !defined)
     parts;
   (* A copattern definition shares its original parameters across

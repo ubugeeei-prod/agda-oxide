@@ -25,6 +25,41 @@ open Irr
 |}
   in
 
+  it "should check only an erased field at compile time" (fun () ->
+      let options = "{-# OPTIONS --safe --erasure #-}\n" in
+      let source ?(after = "") ?(reverse = false) ghost live =
+        let hidden = "copy n r .ghost = " ^ ghost ^ "\n" in
+        let visible = "copy n r .live = " ^ live ^ "\n" in
+        {|
+open import Agda.Builtin.Nat using (Nat)
+record Pair : Set where
+  constructor pair
+  field
+    @0 ghost : Nat
+    live : Nat
+open Pair using (ghost; live)
+copy : (@0 n : Nat) (r : Pair) → Pair
+|}
+        ^ (if reverse then visible ^ hidden else hidden ^ visible)
+        ^ after
+      in
+      let accept = accepts ~options ~bare:true in
+      let reject = rejects ~options ~bare:true in
+      accept (source "r .ghost" "r .live");
+      accept (source ~reverse:true "r .ghost" "r .live");
+      accept (source "n" "r .live");
+      reject (source "r .ghost" "r .ghost") "[DefinitionIsErased]";
+      reject (source "r .ghost" "n") "[VariableIsErased]";
+      reject
+        (source ~after:"leak : Pair → Nat\nleak r = r .ghost\n" "r .ghost"
+           "r .live")
+        "[DefinitionIsErased]";
+      reject
+        (source "n module Inner where\n  hidden : Nat\n  hidden = r .ghost"
+           "Inner.hidden n r")
+        "[DefinitionIsErased]";
+      reject (source "_" "r .live") "unsolved metavariable";
+      reject (source "Pair" "r .live") "Set !=< Nat");
   it "should ensure that projections nest and take further arguments" (fun () ->
       accepts
         (pair
