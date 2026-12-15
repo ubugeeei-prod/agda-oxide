@@ -69,6 +69,7 @@
   unify_metavariables
   unify_paths
   unify_projected_systems
+  unify_sorts
   unify_spines
   unify_trials
   unify_variance)
@@ -232,6 +233,7 @@
   unify_patterns.agda
   unify_projected_systems.agda
   unify_sizes.agda
+  unify_sorts.agda
   unify_spines.agda
   unify_trials.agda
   unify_variance.agda

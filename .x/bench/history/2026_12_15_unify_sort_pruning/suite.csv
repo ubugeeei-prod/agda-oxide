@@ -1,0 +1,5 @@
+variant,repeat,user_seconds,instructions,peak_bytes
+reference,1,0.21,3532515220,37126576
+candidate,1,0.21,3531389208,37110168
+candidate,2,0.20,3530252105,37110168
+reference,2,0.20,3527189090,37110168

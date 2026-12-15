@@ -27,11 +27,6 @@ let forwarded_path st arguments image =
       | None -> false)
   | _ -> false
 
-let path_application st id =
-  match (Term.global st id).Term.definition with
-  | Term.Primitive Term.Path_apply -> true
-  | _ -> false
-
 (* A copattern call at a generic point is stuck on the record. If
    assignment quotes just that call, the resulting lambda will apply the
    definition as an ordinary function even at its two endpoints. Restore
@@ -113,6 +108,56 @@ let awaits_argument st id =
   | Term.Function { Term.tree = Some _; _ } -> true
   | _ -> false
 
+let force_path_operand st operand =
+  Eval.force st (Eval.force_operand st operand)
+
+let transposed_face st level = function
+  | [ Term.EApp i; Term.EApp edge; _; _; _; _ ] -> (
+      match (force_path_operand st i, force_path_operand st edge) with
+      | ( Term.VRigid (x, []),
+          Term.VBlocked (op, [ Term.EApp j; Term.EApp square; _; _; _; _ ], _) )
+        when x = level - 2 && Unify_spines.path_application st op -> (
+          match (force_path_operand st j, force_path_operand st square) with
+          | Term.VRigid (y, []), Term.VFlex _ -> y = level - 1
+          | _ -> false)
+      | _ -> false)
+  | _ -> false
+
+let rec spine_at_older_point st point spine =
+  Term.tick st;
+  match spine with
+  | [
+   Term.EApp { Term.operand_raw = Term.VRigid (argument, []) };
+   Term.EApp { Term.operand_raw = Term.VRigid (path, _) };
+   _;
+   _;
+   _;
+   _;
+  ] ->
+      argument = point && path < point
+  | Term.EApp
+      { Term.operand_raw = Term.VRigid (argument, ([] | [ Term.EProj _ ])) }
+    :: rest
+    when argument < point ->
+      spine_at_older_point st point rest
+  | Term.EProj _ :: rest -> spine_at_older_point st point rest
+  | _ -> false
+
+(* Some families keep the path point under a map, as in
+   [λ i → Σ A (λ a → f a ≡ g (q i))]. The assignment still checks scope,
+   both endpoints, and the original equation. *)
+let older_path_result st point = function
+  | Term.VCon _ -> true
+  | Term.VRigid (head, ([] | [ Term.EProj _ ])) -> head < point
+  | Term.VDef (op, spine) when op = st.Term.faces.path_elim ->
+      spine_at_older_point st point (Eval.observed_spine st spine)
+  | Term.VRigid
+      (head, Term.EApp { Term.operand_raw = Term.VDef (op, spine) } :: _)
+    when op = st.Term.faces.path_elim ->
+      head < point
+      && spine_at_older_point st point (Eval.observed_spine st spine)
+  | _ -> false
+
 (* Solve [?p @ i @ j … = v] by abstracting the right side over
    consecutive fresh interval variables. Keep each path eliminator so
    both faces of each dimension compute after assignment. *)
@@ -125,23 +170,7 @@ let rec assign_path ~(unify : Unify_spines.convert) ?(pending = false) st level
   (* A cube face can present its square as [?p @ j @ i]. Admit exactly
      the two newest variables in this order. All arguments of [?p] must
      predate both coordinates, just as in the ordinary order. *)
-  let transposed =
-    pending
-    &&
-    match blocked with
-    | [ Term.EApp i; Term.EApp edge; _; _; _; _ ] -> (
-        let force v = Eval.force st (Eval.force_operand st v) in
-        match (force i, force edge) with
-        | ( Term.VRigid (x, []),
-            Term.VBlocked (op, [ Term.EApp j; Term.EApp square; _; _; _; _ ], _)
-          )
-          when x = level - 2 && path_application st op -> (
-            match (force j, force square) with
-            | Term.VRigid (y, []), Term.VFlex _ -> y = level - 1
-            | _ -> false)
-        | _ -> false)
-    | _ -> false
-  in
+  let transposed = pending && transposed_face st level blocked in
   let check (path, left, right) =
     let solution = Eval.force st path in
     unify st Unify_spines.Solve level
@@ -218,51 +247,12 @@ let rec assign_path ~(unify : Unify_spines.convert) ?(pending = false) st level
            faces. Assignment checks that no later variable escapes. *)
         | Term.VRigid (x, []) as point
           when x = next
-               || x < next && points = []
-                  &&
-                  match rhs with
-                  | Term.VCon _ -> true
-                  | Term.VRigid (k, ([] | [ Term.EProj _ ])) -> k < x
-                  | Term.VDef (op, spine)
-                  | Term.VRigid
-                      ( _,
-                        Term.EApp { Term.operand_raw = Term.VDef (op, spine) }
-                        :: _ )
-                    when op = st.faces.path_elim ->
-                      (* A map applied to a path point, as in the fiber
-                         family [λ i → Σ A (λ a → f a ≡ g (q i))].
-                         The full candidate still passes scope checking,
-                         both endpoint checks and a read-only replay. *)
-                      let rec at_point spine =
-                        Term.tick st;
-                        match spine with
-                        | [
-                         Term.EApp { Term.operand_raw = Term.VRigid (j, []) };
-                         Term.EApp { Term.operand_raw = Term.VRigid (k, _) };
-                         _;
-                         _;
-                         _;
-                         _;
-                        ] ->
-                            j = x && k < x
-                        | Term.EApp
-                            {
-                              Term.operand_raw =
-                                Term.VRigid (k, ([] | [ Term.EProj _ ]));
-                            }
-                          :: rest
-                          when k < x ->
-                            at_point rest
-                        | Term.EProj _ :: rest -> at_point rest
-                        | _ -> false
-                      in
-                      (match rhs with Term.VRigid (k, _) -> k < x | _ -> true)
-                      && at_point (Eval.observed_spine st spine)
-                  | _ -> false -> (
+               || (x < next && points = [] && older_path_result st x rhs) -> (
             let points = Term.EApp { Term.operand_raw = point } :: points in
             let faces = (path, left, right) :: faces in
             match Eval.force st path with
-            | Term.VBlocked (id, args, _) when path_application st id ->
+            | Term.VBlocked (id, args, _)
+              when Unify_spines.path_application st id ->
                 collect
                   (if transposed then level - 1 else x - 1)
                   points faces args
@@ -516,7 +506,7 @@ let path_unfold st spine =
 
 let unify_path ~(unify : Unify_spines.convert) st (mode @ local) level left
     left_spine right right_spine =
-  if path_application st left then
+  if Unify_spines.path_application st left then
     unify st mode level
       (path_unfold st left_spine)
       (Term.VDef (right, right_spine))

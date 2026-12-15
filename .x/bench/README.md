@@ -14,6 +14,8 @@
 
 [Module application helpers](history/2026_12_15_applied_modules/README.md) preserve allocation and move median CPU time by −0.24% to +0.86% across six inputs.
 
+[Sort comparison and pruning modules](history/2026_12_15_unify_sort_pruning/README.md) preserve 252 results and reduce allocation in 37 measured cases.
+
 [Cubical and injective conversion modules](history/2026_12_15_unify_recursive_routes/README.md) preserve 252 results and the suite instruction count. One sampled addition-inversion case allocates 48 bytes more.
 
 [Spine inspection modules](history/2026_12_15_unify_spines/README.md) matched all 65 allocation checks and the native suite instruction count.

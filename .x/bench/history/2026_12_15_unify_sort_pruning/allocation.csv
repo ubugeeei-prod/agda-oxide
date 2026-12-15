@@ -1,0 +1,405 @@
+variant,repeat,group,case,allocated_bytes,cpu_seconds
+reference,1,paths,should sleep only while a projected path cannot be assigned,17424,0.000081
+reference,1,paths,should roll back a reflected path if either endpoint disagrees,13592,0.000010
+reference,1,paths,should compare shared transport syntax only under matching rigid substitutions,542336,0.000125
+reference,1,paths,should read projected families in the current solution state after rollback,20792,0.000006
+reference,1,paths,should retain ordinary family comparisons during capture and rewriting,6832,0.000025
+reference,1,paths,should compare distinct copies of each endpoint in one step,2464,0.000002
+reference,1,narrowing,should compare partial functions using their checked telescopes,11136,0.000007
+reference,1,narrowing,should solve partial function universes without leaking trial assignments,8872,0.000017
+reference,1,narrowing,should compare a partial datatype with its eta-expanded alias,7304,0.000004
+reference,1,narrowing,should ensure that a repeated variable is an argument the solution ignores,7752,0.000005
+reference,1,narrowing,should ensure that a repetition restricts the metavariable to what is mentioned,8616,0.000006
+reference,1,narrowing,should postpone narrowing until a written operand can use its scope,3416,0.000001
+reference,1,narrowing,should release a preserved scope when checking raises,3584,0.000001
+reference,1,narrowing,should immediately retry an intersection of distinct pattern heads,32016,0.000011
+reference,1,narrowing,should prune beside a rigid application and solve the remaining equations,5448,0.000006
+reference,1,narrowing,should ensure that a kept metavariable is the one left unsolved,11992,0.000002
+reference,1,metavariables,should recover a uniquely supplied generalizable parameter,3048,0.000002
+reference,1,metavariables,should recover fields of a frozen generalizable parameter in either order,9728,0.000004
+reference,1,metavariables,should preserve the order of nested fields and reject ambiguous slots,4048,0.000008
+reference,1,metavariables,should bound field selection before installing a solution,6592,0.000003
+reference,1,metavariables,should postpone projection of a kept parameter outside its allowed scope,10040,0.000002
+reference,1,metavariables,should ensure that a frozen metavariable is not solved,5480,0.000005
+reference,1,metavariables,should solve an argument equation once its common head is frozen,2680,0.000002
+reference,1,metavariables,should keep applied definitions shared across full solutions and evaluation,3987888,0.001118
+reference,1,metavariables,should leave invalid neutral solutions to the ordinary occurrence checks,3824,0.000006
+reference,1,metavariables,should share large constructor solutions only under the same binders,86669792,0.105493
+reference,1,metavariables,"should preserve occurrence, projection and scope checks in constructor solutions",29456,0.000016
+reference,1,metavariables,should discard an unrepresentable transport level without losing the constructor solution,5280,0.000005
+reference,1,metavariables,should propagate depth exhaustion during a constructor assignment,12208,0.000003
+reference,1,metavariables,should leave a constructor assignment uninstalled on fuel exhaustion,4960,0.000003
+reference,1,metavariables,should ensure that solutions stay in scope and acyclic,4792,0.000003
+reference,1,metavariables,"should ensure that undecided equations are postponed, not guessed",6112,0.000006
+reference,1,level_order,should ensure that level equations are inverted,5560,0.000006
+reference,1,level_order,should keep a level applied to a constructor argument waiting,4528,0.000003
+reference,1,level_order,should subtract a successor only when every level component admits it,8944,0.000007
+reference,1,level_order,should retry a shifted level after its rigid head's arguments settle,19648,0.000009
+reference,1,level_order,should compare a maximum whose rigid operands settle to one application,6680,0.000026
+reference,1,level_order,should charge the operands of each repeated level application,2320,0.000002
+reference,1,level_order,should reject a shifted rigid application with only frozen operands,3544,0.000002
+reference,1,level_order,should share a level when opposite bounds meet across binders,5304,0.000004
+reference,1,level_order,should meet opposite bounds at the same local level across binders,5088,0.000003
+reference,1,level_order,should meet both bounds on a successor across extra binders,7648,0.000005
+reference,1,level_order,should require the exact reciprocal successor bound,21904,0.000006
+reference,1,level_order,should respect the parameter position in permuted level bounds,5264,0.000003
+reference,1,level_order,should project a generalized level across the written binders,5792,0.000003
+reference,1,level_order,should require matching generalized parameters and distinct local slots,21704,0.000005
+reference,1,level_order,should leave unrelated or non-pattern level bounds open,44736,0.000008
+reference,1,level_order,should charge the duplicate scan before using permuted bounds,3680,0.000002
+reference,1,level_order,should preserve strict level bounds without inferring equality,4448,0.000003
+reference,1,level_order,should postpone a level that is its own maximum under arguments,4432,0.000002
+reference,1,level_order,should identify only atoms equal to the same three-way maximum,13424,0.000004
+reference,1,level_order,should share applied levels after both bounds and respect rollback,8168,0.000005
+reference,1,sorts,should keep applied level bounds separate without matching variable spines,28376,0.000007
+reference,1,sorts,should decline a repeated slot before trying to solve applied bounds,3184,0.000015
+reference,1,sorts,should charge both alignment and matching of applied level arguments,6248,0.000002
+reference,1,sorts,should distinguish the same level functions at different arguments,6248,0.000004
+reference,1,sorts,should allow strict level bounds that share only the middle application,15208,0.000005
+reference,1,sorts,should search the first 32 pending equations for a reciprocal bound,13888,0.000002
+reference,1,sorts,should charge guarded equations while scanning for a reciprocal bound,3464,0.000003
+reference,1,sorts,should reject a level bound containing its own successor,3184,0.000001
+reference,1,sorts,should subtract a common successor from an open level with a constant floor,4056,0.000002
+reference,1,sorts,should postpone a level equation while one of its atoms can still reduce,7688,0.000008
+reference,1,sorts,should solve only a maximum of unshifted flexible levels to zero,9480,0.000004
+reference,1,sorts,should compare open levels by their constants and shifted variables,152936,0.000083
+reference,1,sorts,should compare and raise proposition and omega sorts,3112,0.000002
+reference,1,sorts,should order Propω below Setω and keep the codomain's kind,2288,0.000003
+reference,1,sorts,should ensure that sorts of function types follow their levels,2752,0.000002
+reference,1,sorts,should keep an outer maximum and detect a dependent level spine,2824,0.000002
+reference,1,sorts,should keep outer variable applications when strengthening a codomain,2184,0.000001
+reference,1,sorts,should preserve a positive floor in a level equation against zero,3792,0.000002
+reference,1,sorts,should detect an inner level among otherwise outer atoms,2048,0.000000
+reference,1,sorts,should keep a constructor-refined family with unsupported arguments open,3896,0.000019
+reference,1,sorts,should preserve reflexive and strict ordering between omega sorts,1728,0.000002
+reference,1,sorts,should keep a level equation with a rigid atom open against zero,3864,0.000002
+reference,1,cubical_sorts,should compare partial elements only where their face holds,31288,0.000023
+reference,1,cubical_sorts,should place the interval universe below the strict universes only,2080,0.000000
+reference,1,cubical_sorts,should give functions out of the interval the sort of their codomain,1736,0.000002
+reference,1,cubical_sorts,"should follow funSort for sizes, strict sorts, and omegas",2216,0.000003
+reference,1,cubical_sorts,should relate the remaining sorts only to themselves and strict omegas,1856,0.000001
+reference,1,projection_pruning,should restrict arguments applied to a known relevant projection,27112,0.000010
+reference,1,projection_pruning,should restrict a fully applied family field without record eta,55232,0.000016
+reference,1,projection_pruning,should prune an applied eta field only when its sibling suffices,48144,0.000016
+reference,1,projection_pruning,should separate a bare field from its sibling under a rigid function,39088,0.000012
+reference,1,projection_pruning,should invert a unique projected input beside independent observations,29456,0.000007
+reference,1,projection_pruning,should check a projected call's companion equation before assignment,60552,0.000014
+reference,1,inference,should return the original equation when a postponed call mismatches,3256,0.000003
+reference,1,inference,should compare a blocked call when its reduction returns a rigid argument,6528,0.000004
+reference,1,inference,should wait for both blocked literal matches before comparing their results,7408,0.000006
+reference,1,inference,should postpone when reduction can return the same blocked call,6136,0.000003
+reference,1,inference,should infer a blocked argument when both calls pass the same fixed result,20224,0.000005
+reference,1,inference,should keep a reducing solution available when the forwarded argument is free,10264,0.000003
+reference,1,inference,should infer a blocked argument when reduction returns a constructor,12656,0.000003
+reference,1,inference,should compare a function awaiting an argument with a variable by eta,4136,0.000003
+reference,1,inference,should keep a reducing choice possible for an eta record result,7600,0.000003
+reference,1,inference,should infer blocked arguments when all literal clauses return known heads,11752,0.000008
+reference,1,inference,should postpone literal clauses that can return the same blocked call,13728,0.000004
+reference,1,inference,should cancel literal prefixes without dropping the open addends,26480,0.000015
+reference,1,inference,should infer a natural addend from successors of the same neutral,5584,0.000003
+reference,1,inference,should keep a neutral tail when recovering an addend from a blocked sum,7696,0.000003
+reference,1,inference,should compare blocked sums when the second addend has a distinct head,12544,0.000005
+reference,1,inference,should invert addition only through a head its clauses can return,42120,0.000031
+candidate,1,paths,should sleep only while a projected path cannot be assigned,17424,0.000074
+candidate,1,paths,should roll back a reflected path if either endpoint disagrees,13592,0.000011
+candidate,1,paths,should compare shared transport syntax only under matching rigid substitutions,542336,0.000117
+candidate,1,paths,should read projected families in the current solution state after rollback,20792,0.000008
+candidate,1,paths,should retain ordinary family comparisons during capture and rewriting,6832,0.000020
+candidate,1,paths,should compare distinct copies of each endpoint in one step,2464,0.000001
+candidate,1,narrowing,should compare partial functions using their checked telescopes,11136,0.000007
+candidate,1,narrowing,should solve partial function universes without leaking trial assignments,8744,0.000006
+candidate,1,narrowing,should compare a partial datatype with its eta-expanded alias,7304,0.000005
+candidate,1,narrowing,should ensure that a repeated variable is an argument the solution ignores,7752,0.000005
+candidate,1,narrowing,should ensure that a repetition restricts the metavariable to what is mentioned,8616,0.000004
+candidate,1,narrowing,should postpone narrowing until a written operand can use its scope,3416,0.000002
+candidate,1,narrowing,should release a preserved scope when checking raises,3584,0.000002
+candidate,1,narrowing,should immediately retry an intersection of distinct pattern heads,32016,0.000013
+candidate,1,narrowing,should prune beside a rigid application and solve the remaining equations,5448,0.000003
+candidate,1,narrowing,should ensure that a kept metavariable is the one left unsolved,11992,0.000002
+candidate,1,metavariables,should recover a uniquely supplied generalizable parameter,3048,0.000002
+candidate,1,metavariables,should recover fields of a frozen generalizable parameter in either order,9728,0.000005
+candidate,1,metavariables,should preserve the order of nested fields and reject ambiguous slots,4048,0.000003
+candidate,1,metavariables,should bound field selection before installing a solution,6592,0.000001
+candidate,1,metavariables,should postpone projection of a kept parameter outside its allowed scope,10040,0.000002
+candidate,1,metavariables,should ensure that a frozen metavariable is not solved,5480,0.000001
+candidate,1,metavariables,should solve an argument equation once its common head is frozen,2680,0.000003
+candidate,1,metavariables,should keep applied definitions shared across full solutions and evaluation,3987888,0.001006
+candidate,1,metavariables,should leave invalid neutral solutions to the ordinary occurrence checks,3824,0.000006
+candidate,1,metavariables,should share large constructor solutions only under the same binders,86669792,0.104993
+candidate,1,metavariables,"should preserve occurrence, projection and scope checks in constructor solutions",29456,0.000018
+candidate,1,metavariables,should discard an unrepresentable transport level without losing the constructor solution,5280,0.000005
+candidate,1,metavariables,should propagate depth exhaustion during a constructor assignment,12208,0.000005
+candidate,1,metavariables,should leave a constructor assignment uninstalled on fuel exhaustion,4960,0.000004
+candidate,1,metavariables,should ensure that solutions stay in scope and acyclic,4792,0.000002
+candidate,1,metavariables,"should ensure that undecided equations are postponed, not guessed",6112,0.000007
+candidate,1,level_order,should ensure that level equations are inverted,5352,0.000006
+candidate,1,level_order,should keep a level applied to a constructor argument waiting,4496,0.000003
+candidate,1,level_order,should subtract a successor only when every level component admits it,8584,0.000005
+candidate,1,level_order,should retry a shifted level after its rigid head's arguments settle,19104,0.000009
+candidate,1,level_order,should compare a maximum whose rigid operands settle to one application,5952,0.000005
+candidate,1,level_order,should charge the operands of each repeated level application,2240,0.000002
+candidate,1,level_order,should reject a shifted rigid application with only frozen operands,3512,0.000002
+candidate,1,level_order,should share a level when opposite bounds meet across binders,5048,0.000005
+candidate,1,level_order,should meet opposite bounds at the same local level across binders,4864,0.000003
+candidate,1,level_order,should meet both bounds on a successor across extra binders,7368,0.000004
+candidate,1,level_order,should require the exact reciprocal successor bound,21376,0.000006
+candidate,1,level_order,should respect the parameter position in permuted level bounds,5000,0.000003
+candidate,1,level_order,should project a generalized level across the written binders,5568,0.000004
+candidate,1,level_order,should require matching generalized parameters and distinct local slots,20248,0.000006
+candidate,1,level_order,should leave unrelated or non-pattern level bounds open,42320,0.000008
+candidate,1,level_order,should charge the duplicate scan before using permuted bounds,3680,0.000001
+candidate,1,level_order,should preserve strict level bounds without inferring equality,4232,0.000003
+candidate,1,level_order,should postpone a level that is its own maximum under arguments,4248,0.000002
+candidate,1,level_order,should identify only atoms equal to the same three-way maximum,12912,0.000004
+candidate,1,level_order,should share applied levels after both bounds and respect rollback,7872,0.000005
+candidate,1,sorts,should keep applied level bounds separate without matching variable spines,27384,0.000006
+candidate,1,sorts,should decline a repeated slot before trying to solve applied bounds,3184,0.000002
+candidate,1,sorts,should charge both alignment and matching of applied level arguments,6248,0.000002
+candidate,1,sorts,should distinguish the same level functions at different arguments,5952,0.000003
+candidate,1,sorts,should allow strict level bounds that share only the middle application,14408,0.000005
+candidate,1,sorts,should search the first 32 pending equations for a reciprocal bound,13440,0.000004
+candidate,1,sorts,should charge guarded equations while scanning for a reciprocal bound,3464,0.000003
+candidate,1,sorts,should reject a level bound containing its own successor,3112,0.000001
+candidate,1,sorts,should subtract a common successor from an open level with a constant floor,3984,0.000002
+candidate,1,sorts,should postpone a level equation while one of its atoms can still reduce,7552,0.000008
+candidate,1,sorts,should solve only a maximum of unshifted flexible levels to zero,9032,0.000004
+candidate,1,sorts,should compare open levels by their constants and shifted variables,136840,0.000086
+candidate,1,sorts,should compare and raise proposition and omega sorts,2960,0.000002
+candidate,1,sorts,should order Propω below Setω and keep the codomain's kind,2248,0.000002
+candidate,1,sorts,should ensure that sorts of function types follow their levels,2600,0.000002
+candidate,1,sorts,should keep an outer maximum and detect a dependent level spine,2784,0.000002
+candidate,1,sorts,should keep outer variable applications when strengthening a codomain,2184,0.000002
+candidate,1,sorts,should preserve a positive floor in a level equation against zero,3728,0.000002
+candidate,1,sorts,should detect an inner level among otherwise outer atoms,2048,0.000002
+candidate,1,sorts,should keep a constructor-refined family with unsupported arguments open,3896,0.000003
+candidate,1,sorts,should preserve reflexive and strict ordering between omega sorts,1728,0.000000
+candidate,1,sorts,should keep a level equation with a rigid atom open against zero,3800,0.000001
+candidate,1,cubical_sorts,should compare partial elements only where their face holds,31288,0.000021
+candidate,1,cubical_sorts,should place the interval universe below the strict universes only,2040,0.000001
+candidate,1,cubical_sorts,should give functions out of the interval the sort of their codomain,1736,0.000001
+candidate,1,cubical_sorts,"should follow funSort for sizes, strict sorts, and omegas",2056,0.000001
+candidate,1,cubical_sorts,should relate the remaining sorts only to themselves and strict omegas,1856,0.000002
+candidate,1,projection_pruning,should restrict arguments applied to a known relevant projection,27112,0.000011
+candidate,1,projection_pruning,should restrict a fully applied family field without record eta,55232,0.000020
+candidate,1,projection_pruning,should prune an applied eta field only when its sibling suffices,48144,0.000014
+candidate,1,projection_pruning,should separate a bare field from its sibling under a rigid function,39088,0.000012
+candidate,1,projection_pruning,should invert a unique projected input beside independent observations,29456,0.000007
+candidate,1,projection_pruning,should check a projected call's companion equation before assignment,60552,0.000015
+candidate,1,inference,should return the original equation when a postponed call mismatches,3256,0.000004
+candidate,1,inference,should compare a blocked call when its reduction returns a rigid argument,6528,0.000005
+candidate,1,inference,should wait for both blocked literal matches before comparing their results,7408,0.000006
+candidate,1,inference,should postpone when reduction can return the same blocked call,6136,0.000002
+candidate,1,inference,should infer a blocked argument when both calls pass the same fixed result,20224,0.000004
+candidate,1,inference,should keep a reducing solution available when the forwarded argument is free,10264,0.000004
+candidate,1,inference,should infer a blocked argument when reduction returns a constructor,12656,0.000002
+candidate,1,inference,should compare a function awaiting an argument with a variable by eta,4136,0.000002
+candidate,1,inference,should keep a reducing choice possible for an eta record result,7600,0.000004
+candidate,1,inference,should infer blocked arguments when all literal clauses return known heads,11752,0.000005
+candidate,1,inference,should postpone literal clauses that can return the same blocked call,13728,0.000003
+candidate,1,inference,should cancel literal prefixes without dropping the open addends,26480,0.000015
+candidate,1,inference,should infer a natural addend from successors of the same neutral,5584,0.000004
+candidate,1,inference,should keep a neutral tail when recovering an addend from a blocked sum,7696,0.000003
+candidate,1,inference,should compare blocked sums when the second addend has a distinct head,12544,0.000003
+candidate,1,inference,should invert addition only through a head its clauses can return,42120,0.000029
+candidate,2,paths,should sleep only while a projected path cannot be assigned,17424,0.000031
+candidate,2,paths,should roll back a reflected path if either endpoint disagrees,13592,0.000012
+candidate,2,paths,should compare shared transport syntax only under matching rigid substitutions,542336,0.000121
+candidate,2,paths,should read projected families in the current solution state after rollback,20792,0.000006
+candidate,2,paths,should retain ordinary family comparisons during capture and rewriting,6832,0.000006
+candidate,2,paths,should compare distinct copies of each endpoint in one step,2464,0.000002
+candidate,2,narrowing,should compare partial functions using their checked telescopes,11136,0.000007
+candidate,2,narrowing,should solve partial function universes without leaking trial assignments,8744,0.000005
+candidate,2,narrowing,should compare a partial datatype with its eta-expanded alias,7304,0.000005
+candidate,2,narrowing,should ensure that a repeated variable is an argument the solution ignores,7752,0.000004
+candidate,2,narrowing,should ensure that a repetition restricts the metavariable to what is mentioned,8616,0.000005
+candidate,2,narrowing,should postpone narrowing until a written operand can use its scope,3416,0.000003
+candidate,2,narrowing,should release a preserved scope when checking raises,3584,0.000002
+candidate,2,narrowing,should immediately retry an intersection of distinct pattern heads,32016,0.000011
+candidate,2,narrowing,should prune beside a rigid application and solve the remaining equations,5448,0.000003
+candidate,2,narrowing,should ensure that a kept metavariable is the one left unsolved,11992,0.000003
+candidate,2,metavariables,should recover a uniquely supplied generalizable parameter,3048,0.000003
+candidate,2,metavariables,should recover fields of a frozen generalizable parameter in either order,9728,0.000004
+candidate,2,metavariables,should preserve the order of nested fields and reject ambiguous slots,4048,0.000002
+candidate,2,metavariables,should bound field selection before installing a solution,6592,0.000003
+candidate,2,metavariables,should postpone projection of a kept parameter outside its allowed scope,10040,0.000002
+candidate,2,metavariables,should ensure that a frozen metavariable is not solved,5480,0.000001
+candidate,2,metavariables,should solve an argument equation once its common head is frozen,2680,0.000003
+candidate,2,metavariables,should keep applied definitions shared across full solutions and evaluation,3987888,0.001051
+candidate,2,metavariables,should leave invalid neutral solutions to the ordinary occurrence checks,3824,0.000004
+candidate,2,metavariables,should share large constructor solutions only under the same binders,86669792,0.105116
+candidate,2,metavariables,"should preserve occurrence, projection and scope checks in constructor solutions",29456,0.000021
+candidate,2,metavariables,should discard an unrepresentable transport level without losing the constructor solution,5280,0.000004
+candidate,2,metavariables,should propagate depth exhaustion during a constructor assignment,12208,0.000004
+candidate,2,metavariables,should leave a constructor assignment uninstalled on fuel exhaustion,4960,0.000003
+candidate,2,metavariables,should ensure that solutions stay in scope and acyclic,4792,0.000002
+candidate,2,metavariables,"should ensure that undecided equations are postponed, not guessed",6112,0.000009
+candidate,2,level_order,should ensure that level equations are inverted,5352,0.000007
+candidate,2,level_order,should keep a level applied to a constructor argument waiting,4496,0.000002
+candidate,2,level_order,should subtract a successor only when every level component admits it,8584,0.000006
+candidate,2,level_order,should retry a shifted level after its rigid head's arguments settle,19104,0.000010
+candidate,2,level_order,should compare a maximum whose rigid operands settle to one application,5952,0.000005
+candidate,2,level_order,should charge the operands of each repeated level application,2240,0.000002
+candidate,2,level_order,should reject a shifted rigid application with only frozen operands,3512,0.000002
+candidate,2,level_order,should share a level when opposite bounds meet across binders,5048,0.000004
+candidate,2,level_order,should meet opposite bounds at the same local level across binders,4864,0.000005
+candidate,2,level_order,should meet both bounds on a successor across extra binders,7368,0.000004
+candidate,2,level_order,should require the exact reciprocal successor bound,21376,0.000006
+candidate,2,level_order,should respect the parameter position in permuted level bounds,5000,0.000002
+candidate,2,level_order,should project a generalized level across the written binders,5568,0.000003
+candidate,2,level_order,should require matching generalized parameters and distinct local slots,20248,0.000006
+candidate,2,level_order,should leave unrelated or non-pattern level bounds open,42320,0.000009
+candidate,2,level_order,should charge the duplicate scan before using permuted bounds,3680,0.000002
+candidate,2,level_order,should preserve strict level bounds without inferring equality,4232,0.000002
+candidate,2,level_order,should postpone a level that is its own maximum under arguments,4248,0.000002
+candidate,2,level_order,should identify only atoms equal to the same three-way maximum,12912,0.000005
+candidate,2,level_order,should share applied levels after both bounds and respect rollback,7872,0.000006
+candidate,2,sorts,should keep applied level bounds separate without matching variable spines,27384,0.000006
+candidate,2,sorts,should decline a repeated slot before trying to solve applied bounds,3184,0.000001
+candidate,2,sorts,should charge both alignment and matching of applied level arguments,6248,0.000003
+candidate,2,sorts,should distinguish the same level functions at different arguments,5952,0.000004
+candidate,2,sorts,should allow strict level bounds that share only the middle application,14408,0.000005
+candidate,2,sorts,should search the first 32 pending equations for a reciprocal bound,13440,0.000003
+candidate,2,sorts,should charge guarded equations while scanning for a reciprocal bound,3464,0.000002
+candidate,2,sorts,should reject a level bound containing its own successor,3112,0.000001
+candidate,2,sorts,should subtract a common successor from an open level with a constant floor,3984,0.000002
+candidate,2,sorts,should postpone a level equation while one of its atoms can still reduce,7552,0.000008
+candidate,2,sorts,should solve only a maximum of unshifted flexible levels to zero,9032,0.000004
+candidate,2,sorts,should compare open levels by their constants and shifted variables,136840,0.000084
+candidate,2,sorts,should compare and raise proposition and omega sorts,2960,0.000002
+candidate,2,sorts,should order Propω below Setω and keep the codomain's kind,2248,0.000002
+candidate,2,sorts,should ensure that sorts of function types follow their levels,2600,0.000001
+candidate,2,sorts,should keep an outer maximum and detect a dependent level spine,2784,0.000002
+candidate,2,sorts,should keep outer variable applications when strengthening a codomain,2184,0.000003
+candidate,2,sorts,should preserve a positive floor in a level equation against zero,3728,0.000003
+candidate,2,sorts,should detect an inner level among otherwise outer atoms,2048,0.000001
+candidate,2,sorts,should keep a constructor-refined family with unsupported arguments open,3896,0.000003
+candidate,2,sorts,should preserve reflexive and strict ordering between omega sorts,1728,0.000002
+candidate,2,sorts,should keep a level equation with a rigid atom open against zero,3800,0.000002
+candidate,2,cubical_sorts,should compare partial elements only where their face holds,31288,0.000020
+candidate,2,cubical_sorts,should place the interval universe below the strict universes only,2040,0.000001
+candidate,2,cubical_sorts,should give functions out of the interval the sort of their codomain,1736,0.000002
+candidate,2,cubical_sorts,"should follow funSort for sizes, strict sorts, and omegas",2056,0.000001
+candidate,2,cubical_sorts,should relate the remaining sorts only to themselves and strict omegas,1856,0.000001
+candidate,2,projection_pruning,should restrict arguments applied to a known relevant projection,27112,0.000010
+candidate,2,projection_pruning,should restrict a fully applied family field without record eta,55232,0.000018
+candidate,2,projection_pruning,should prune an applied eta field only when its sibling suffices,48144,0.000014
+candidate,2,projection_pruning,should separate a bare field from its sibling under a rigid function,39088,0.000011
+candidate,2,projection_pruning,should invert a unique projected input beside independent observations,29456,0.000009
+candidate,2,projection_pruning,should check a projected call's companion equation before assignment,60552,0.000013
+candidate,2,inference,should return the original equation when a postponed call mismatches,3256,0.000003
+candidate,2,inference,should compare a blocked call when its reduction returns a rigid argument,6528,0.000004
+candidate,2,inference,should wait for both blocked literal matches before comparing their results,7408,0.000007
+candidate,2,inference,should postpone when reduction can return the same blocked call,6136,0.000003
+candidate,2,inference,should infer a blocked argument when both calls pass the same fixed result,20224,0.000004
+candidate,2,inference,should keep a reducing solution available when the forwarded argument is free,10264,0.000004
+candidate,2,inference,should infer a blocked argument when reduction returns a constructor,12656,0.000003
+candidate,2,inference,should compare a function awaiting an argument with a variable by eta,4136,0.000003
+candidate,2,inference,should keep a reducing choice possible for an eta record result,7600,0.000001
+candidate,2,inference,should infer blocked arguments when all literal clauses return known heads,11752,0.000006
+candidate,2,inference,should postpone literal clauses that can return the same blocked call,13728,0.000004
+candidate,2,inference,should cancel literal prefixes without dropping the open addends,26480,0.000016
+candidate,2,inference,should infer a natural addend from successors of the same neutral,5584,0.000003
+candidate,2,inference,should keep a neutral tail when recovering an addend from a blocked sum,7696,0.000004
+candidate,2,inference,should compare blocked sums when the second addend has a distinct head,12544,0.000004
+candidate,2,inference,should invert addition only through a head its clauses can return,42120,0.000016
+reference,2,paths,should sleep only while a projected path cannot be assigned,17424,0.000029
+reference,2,paths,should roll back a reflected path if either endpoint disagrees,13592,0.000013
+reference,2,paths,should compare shared transport syntax only under matching rigid substitutions,542336,0.000112
+reference,2,paths,should read projected families in the current solution state after rollback,20792,0.000007
+reference,2,paths,should retain ordinary family comparisons during capture and rewriting,6832,0.000006
+reference,2,paths,should compare distinct copies of each endpoint in one step,2464,0.000001
+reference,2,narrowing,should compare partial functions using their checked telescopes,11136,0.000007
+reference,2,narrowing,should solve partial function universes without leaking trial assignments,8872,0.000008
+reference,2,narrowing,should compare a partial datatype with its eta-expanded alias,7304,0.000004
+reference,2,narrowing,should ensure that a repeated variable is an argument the solution ignores,7752,0.000004
+reference,2,narrowing,should ensure that a repetition restricts the metavariable to what is mentioned,8616,0.000006
+reference,2,narrowing,should postpone narrowing until a written operand can use its scope,3416,0.000003
+reference,2,narrowing,should release a preserved scope when checking raises,3584,0.000001
+reference,2,narrowing,should immediately retry an intersection of distinct pattern heads,32016,0.000012
+reference,2,narrowing,should prune beside a rigid application and solve the remaining equations,5448,0.000004
+reference,2,narrowing,should ensure that a kept metavariable is the one left unsolved,11992,0.000002
+reference,2,metavariables,should recover a uniquely supplied generalizable parameter,3048,0.000002
+reference,2,metavariables,should recover fields of a frozen generalizable parameter in either order,9728,0.000005
+reference,2,metavariables,should preserve the order of nested fields and reject ambiguous slots,4048,0.000003
+reference,2,metavariables,should bound field selection before installing a solution,6592,0.000001
+reference,2,metavariables,should postpone projection of a kept parameter outside its allowed scope,10040,0.000002
+reference,2,metavariables,should ensure that a frozen metavariable is not solved,5480,0.000003
+reference,2,metavariables,should solve an argument equation once its common head is frozen,2680,0.000001
+reference,2,metavariables,should keep applied definitions shared across full solutions and evaluation,3987888,0.001030
+reference,2,metavariables,should leave invalid neutral solutions to the ordinary occurrence checks,3824,0.000006
+reference,2,metavariables,should share large constructor solutions only under the same binders,86669792,0.104666
+reference,2,metavariables,"should preserve occurrence, projection and scope checks in constructor solutions",29456,0.000017
+reference,2,metavariables,should discard an unrepresentable transport level without losing the constructor solution,5280,0.000005
+reference,2,metavariables,should propagate depth exhaustion during a constructor assignment,12208,0.000002
+reference,2,metavariables,should leave a constructor assignment uninstalled on fuel exhaustion,4960,0.000002
+reference,2,metavariables,should ensure that solutions stay in scope and acyclic,4792,0.000002
+reference,2,metavariables,"should ensure that undecided equations are postponed, not guessed",6112,0.000008
+reference,2,level_order,should ensure that level equations are inverted,5560,0.000006
+reference,2,level_order,should keep a level applied to a constructor argument waiting,4528,0.000003
+reference,2,level_order,should subtract a successor only when every level component admits it,8944,0.000005
+reference,2,level_order,should retry a shifted level after its rigid head's arguments settle,19648,0.000009
+reference,2,level_order,should compare a maximum whose rigid operands settle to one application,6680,0.000008
+reference,2,level_order,should charge the operands of each repeated level application,2320,0.000002
+reference,2,level_order,should reject a shifted rigid application with only frozen operands,3544,0.000002
+reference,2,level_order,should share a level when opposite bounds meet across binders,5304,0.000005
+reference,2,level_order,should meet opposite bounds at the same local level across binders,5088,0.000002
+reference,2,level_order,should meet both bounds on a successor across extra binders,7648,0.000004
+reference,2,level_order,should require the exact reciprocal successor bound,21904,0.000005
+reference,2,level_order,should respect the parameter position in permuted level bounds,5264,0.000003
+reference,2,level_order,should project a generalized level across the written binders,5792,0.000004
+reference,2,level_order,should require matching generalized parameters and distinct local slots,21704,0.000006
+reference,2,level_order,should leave unrelated or non-pattern level bounds open,44736,0.000008
+reference,2,level_order,should charge the duplicate scan before using permuted bounds,3680,0.000002
+reference,2,level_order,should preserve strict level bounds without inferring equality,4448,0.000003
+reference,2,level_order,should postpone a level that is its own maximum under arguments,4432,0.000002
+reference,2,level_order,should identify only atoms equal to the same three-way maximum,13424,0.000005
+reference,2,level_order,should share applied levels after both bounds and respect rollback,8168,0.000006
+reference,2,sorts,should keep applied level bounds separate without matching variable spines,28376,0.000009
+reference,2,sorts,should decline a repeated slot before trying to solve applied bounds,3184,0.000004
+reference,2,sorts,should charge both alignment and matching of applied level arguments,6248,0.000002
+reference,2,sorts,should distinguish the same level functions at different arguments,6248,0.000006
+reference,2,sorts,should allow strict level bounds that share only the middle application,15208,0.000004
+reference,2,sorts,should search the first 32 pending equations for a reciprocal bound,13888,0.000002
+reference,2,sorts,should charge guarded equations while scanning for a reciprocal bound,3464,0.000003
+reference,2,sorts,should reject a level bound containing its own successor,3184,0.000002
+reference,2,sorts,should subtract a common successor from an open level with a constant floor,4056,0.000002
+reference,2,sorts,should postpone a level equation while one of its atoms can still reduce,7688,0.000008
+reference,2,sorts,should solve only a maximum of unshifted flexible levels to zero,9480,0.000005
+reference,2,sorts,should compare open levels by their constants and shifted variables,152936,0.000083
+reference,2,sorts,should compare and raise proposition and omega sorts,3112,0.000002
+reference,2,sorts,should order Propω below Setω and keep the codomain's kind,2288,0.000002
+reference,2,sorts,should ensure that sorts of function types follow their levels,2752,0.000002
+reference,2,sorts,should keep an outer maximum and detect a dependent level spine,2824,0.000002
+reference,2,sorts,should keep outer variable applications when strengthening a codomain,2184,0.000002
+reference,2,sorts,should preserve a positive floor in a level equation against zero,3792,0.000001
+reference,2,sorts,should detect an inner level among otherwise outer atoms,2048,0.000001
+reference,2,sorts,should keep a constructor-refined family with unsupported arguments open,3896,0.000007
+reference,2,sorts,should preserve reflexive and strict ordering between omega sorts,1728,0.000002
+reference,2,sorts,should keep a level equation with a rigid atom open against zero,3864,0.000005
+reference,2,cubical_sorts,should compare partial elements only where their face holds,31288,0.000021
+reference,2,cubical_sorts,should place the interval universe below the strict universes only,2080,0.000002
+reference,2,cubical_sorts,should give functions out of the interval the sort of their codomain,1736,0.000001
+reference,2,cubical_sorts,"should follow funSort for sizes, strict sorts, and omegas",2216,0.000001
+reference,2,cubical_sorts,should relate the remaining sorts only to themselves and strict omegas,1856,0.000002
+reference,2,projection_pruning,should restrict arguments applied to a known relevant projection,27112,0.000010
+reference,2,projection_pruning,should restrict a fully applied family field without record eta,55232,0.000016
+reference,2,projection_pruning,should prune an applied eta field only when its sibling suffices,48144,0.000016
+reference,2,projection_pruning,should separate a bare field from its sibling under a rigid function,39088,0.000013
+reference,2,projection_pruning,should invert a unique projected input beside independent observations,29456,0.000008
+reference,2,projection_pruning,should check a projected call's companion equation before assignment,60552,0.000014
+reference,2,inference,should return the original equation when a postponed call mismatches,3256,0.000003
+reference,2,inference,should compare a blocked call when its reduction returns a rigid argument,6528,0.000004
+reference,2,inference,should wait for both blocked literal matches before comparing their results,7408,0.000006
+reference,2,inference,should postpone when reduction can return the same blocked call,6136,0.000004
+reference,2,inference,should infer a blocked argument when both calls pass the same fixed result,20224,0.000005
+reference,2,inference,should keep a reducing solution available when the forwarded argument is free,10264,0.000002
+reference,2,inference,should infer a blocked argument when reduction returns a constructor,12656,0.000004
+reference,2,inference,should compare a function awaiting an argument with a variable by eta,4136,0.000002
+reference,2,inference,should keep a reducing choice possible for an eta record result,7600,0.000002
+reference,2,inference,should infer blocked arguments when all literal clauses return known heads,11752,0.000005
+reference,2,inference,should postpone literal clauses that can return the same blocked call,13728,0.000003
+reference,2,inference,should cancel literal prefixes without dropping the open addends,26480,0.000014
+reference,2,inference,should infer a natural addend from successors of the same neutral,5584,0.000004
+reference,2,inference,should keep a neutral tail when recovering an addend from a blocked sum,7696,0.000002
+reference,2,inference,should compare blocked sums when the second addend has a distinct head,12544,0.000004
+reference,2,inference,should invert addition only through a head its clauses can return,42120,0.000020

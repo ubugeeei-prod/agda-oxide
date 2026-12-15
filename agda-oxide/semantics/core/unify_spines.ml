@@ -341,3 +341,8 @@ type engine = {
     unit
   @@ portable;
 }
+
+let path_application st id =
+  match (Term.global st id).Term.definition with
+  | Term.Primitive Term.Path_apply -> true
+  | _ -> false

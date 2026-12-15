@@ -372,3 +372,213 @@ let restrict_datatype_arguments ?projection st level meta spine value =
 let waits_on_guard st (equation : Term.postponed) =
   equation.Term.guarded
   && match Eval.force st equation.left with Term.VFlex _ -> true | _ -> false
+
+let rec solve engine st level meta spine value left right =
+  if
+    (not (assign st level meta spine value))
+    && not
+         (restrict_datatype_arguments st level meta spine value
+         && assign st level meta spine value)
+  then (
+    prune st level meta spine value;
+    engine.Unify_spines.postpone st Unify_spines.Solve level left right)
+
+(* If every argument is headed by a rigid variable, a solution cannot
+   inspect one with a pattern match. Drop arguments whose head is absent
+   from the right-hand side. With [?g f y y = f y] and
+   [?g f y (to x) = f (to x)], the latter drops the second argument; the
+   former then becomes a pattern and solves the restricted metavariable. *)
+and prune st level meta spine value =
+  if not st.Term.metas.(meta).Term.frozen then
+    match argument_heads st [] 0 true spine with
+    | Variables (arity, arguments, false) ->
+        let mentioned =
+          Rename.free_variables level (Eval.quote st level value)
+        in
+        narrow st meta arity arguments (stack_ fun head ->
+            contains st head mentioned)
+        [@nontail]
+    | Rigidly_blocked_argument | Unsupported_argument -> (
+        (* The outermost projection makes the neutral argument collector
+           stop before its first argument. No variable in the right-hand
+           side can change that result. Leave the equation for retry. *)
+        match spine with
+        | Term.EProj _ :: _
+          when st.operand_capture = None && not (Eval.rewriting_active st) ->
+            ()
+        | _ -> prune_neutral_arguments st level meta spine value)
+    | Variables _ -> ()
+
+(* Postulates and datatypes are neutral at every arity. *)
+and type_former st head =
+  match (Term.global st head).Term.definition with
+  | Term.Axiom | Term.Datatype _ -> true
+  | _ -> false
+
+and rigid_outside st level mentioned value =
+  (* Whether a variable outside the result occurs definitely rigidly.
+     Bound variables of lambdas and function types never count. Arguments
+     of a call blocked on a metavariable or on missing clauses may still
+     disappear. An irrelevant argument is equal to every other value of
+     its type, so its variables are not definitely rigid either. Upstream
+     calls this [rigidVarsNotContainedIn]. *)
+  let rec forbidden scope value =
+    Term.tick st;
+    Term.enter st;
+    let found =
+      match Eval.force st value with
+      | Term.VCall _ | Term.VField_transport _ -> assert false
+      | Term.VRigid (head, spine) ->
+          (head < level && not (contains st head mentioned))
+          || forbidden_spine scope spine
+      | Term.VDef (head, _) when head = Term.erased -> false
+      | Term.VDef (_, spine) -> forbidden_spine scope spine
+      | Term.VBlocked (head, spine, blocker) ->
+          (blocker = Term.rigid || sealed_blocker st head blocker)
+          && forbidden_spine scope spine
+      | Term.VCon (_, fields) ->
+          List.exists
+            (fun field ->
+              let field = Eval.force_operand st field in
+              forbidden scope field)
+            fields
+      | Term.VLam (_, body) -> under scope body
+      | Term.VPi (_, domain, body) -> forbidden scope domain || under scope body
+      | Term.VSort
+          ( Term.VUniverse sort_level
+          | Term.VProposition sort_level
+          | Term.VStrict sort_level ) ->
+          forbidden scope sort_level
+      | Term.VLevel (_, atoms) ->
+          List.exists (fun (atom, _) -> forbidden scope atom) atoms
+      | Term.VSort
+          ( Term.VOmega _ | Term.VStrict_omega _ | Term.VProposition_omega _
+          | Term.VInterval_universe | Term.VLevel_universe | Term.VSize_universe
+            )
+      | Term.VLit _ | Term.VFlex _ ->
+          false
+    in
+    st.Term.depth <- st.depth - 1;
+    found
+  and under scope body =
+    forbidden (scope + 1) (Eval.instantiate st body (Term.VRigid (scope, [])))
+  and forbidden_spine scope = function
+    | [] -> false
+    | Term.EApp argument :: rest ->
+        let argument = Eval.force_operand st argument in
+        forbidden scope argument || forbidden_spine scope rest
+    | Term.EProj _ :: rest -> forbidden_spine scope rest
+  in
+  (* A neutral head contributes only its arguments. *)
+  match value with
+  | Term.VDef (head, spine) when head <> Term.erased ->
+      forbidden_spine level spine
+  | Term.VBlocked (head, spine, blocker)
+    when blocker = Term.rigid || sealed_blocker st head blocker ->
+      forbidden_spine level spine
+  | _ -> forbidden level value
+
+(* A clause can be stuck on a sealed call in its scrutinee. Follow
+   the blocker recorded by evaluation, including under another such
+   call. An ordinary forward declaration can still acquire clauses. *)
+and sealed_blocker st head blocker =
+  Term.is_undefined blocker && head >= 0
+  && st.Term.operand_capture = None
+  && (not (Eval.rewriting_active st))
+  && clause_neutral st head
+  &&
+  let g = Term.global st (Term.undefined_function blocker) in
+  g.Term.sealed
+  &&
+  match g.definition with
+  | Term.Function { tree = None; builtin = None; _ } -> true
+  | _ -> false
+
+and prune_neutral_arguments st level meta spine value =
+  let mentioned = Rename.free_variables level (Eval.quote st level value) in
+  let rec collect (arguments @ local) arity spine @ local =
+    match spine with
+    | [] -> exclave_ Some (arity, arguments)
+    | Term.EApp argument :: rest -> (
+        let argument = Eval.force_operand st argument in
+        Term.tick st;
+        let argument =
+          match Eval.force st argument with
+          | Term.VDef (id, spine) as applied
+            when Unify_spines.path_application st id ->
+              (* An interval application and subsequent projections
+                 preserve the head of a path variable. For a blocked
+                 call keep the actual interval argument. Never prune
+                 through a matchable path constructor. *)
+              let rec neutral = function
+                | Term.EProj _ :: rest ->
+                    Term.tick st;
+                    neutral rest
+                | [ Term.EApp point; Term.EApp path; _; _; _; _ ] as base -> (
+                    let point = Eval.force_operand st point in
+                    let path = Eval.force_operand st path in
+                    match Eval.force st path with
+                    | Term.VRigid _ as path -> path
+                    | Term.VBlocked _ as path when base == spine ->
+                        Eval.apply st path point
+                    | _ -> applied)
+                | _ -> applied
+              in
+              neutral spine
+          | value -> value
+        in
+        let keep =
+          match argument with
+          | Term.VBlocked (id, eliminations, blocker)
+            when blocker < Term.rigid && Unify_spines.path_application st id ->
+              let rec result = function
+                | Term.EProj _ :: rest ->
+                    Term.tick st;
+                    result rest
+                | [ Term.EApp point; Term.EApp path; _; _; _; _ ] -> (
+                    let point = Eval.force_operand st point in
+                    let path = Eval.force_operand st path in
+                    (* A recursive or abstract path is neutral while its
+                       clauses are unavailable. Reversing the interval
+                       preserves the same rigid variable. The definition
+                       may discard its ordinary arguments. *)
+                    match Eval.force st path with
+                    | Term.VBlocked (fn, _, wait)
+                      when wait = blocker
+                           && Term.undefined_function wait = fn
+                           && clause_neutral st fn -> (
+                        let point = Eval.force st point in
+                        let coordinate =
+                          match Eval.interval_view st point with
+                          | Eval.Interval_complement inner ->
+                              Eval.force st inner
+                          | _ -> point
+                        in
+                        match coordinate with
+                        | Term.VRigid (i, []) -> This (contains st i mentioned)
+                        | _ -> Null)
+                    | _ -> Null)
+                | _ -> Null
+              in
+              result eliminations
+          | Term.VRigid (head, _) -> This (contains st head mentioned)
+          | Term.VBlocked (head, _, blocker)
+            when (blocker = Term.rigid && clause_neutral st head)
+                 || sealed_blocker st head blocker ->
+              This (not (rigid_outside st level mentioned argument))
+          | Term.VDef (head, _) when head <> Term.erased && type_former st head
+            ->
+              This (not (rigid_outside st level mentioned argument))
+          | Term.VPi _ | Term.VSort _ ->
+              This (not (rigid_outside st level mentioned argument))
+          | _ -> Null
+        in
+        match keep with
+        | This keep -> exclave_ collect (keep :: arguments) (arity + 1) rest
+        | Null -> None)
+    | Term.EProj _ :: _ -> None
+  in
+  match collect [] 0 spine with
+  | None -> ()
+  | Some (arity, arguments) ->
+      narrow st meta arity arguments (fun keep -> keep) [@nontail]
