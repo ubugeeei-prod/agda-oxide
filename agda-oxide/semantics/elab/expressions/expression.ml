@@ -24,6 +24,9 @@ let rec rules : Expression_context.checker =
   }
 
 and check e ctx (expr : Parse.expr) expected =
+  let module Binders = Expression_binders in
+  let module Systems = Expression_systems in
+  let module Records = Expression_records in
   Term.tick e.Session.core;
   Term.set_origin e.core expr.first;
   match expr.form with
@@ -60,7 +63,7 @@ and check e ctx (expr : Parse.expr) expected =
   | Parse.Lambda _ when waits_for_instance e expected ->
       postpone_lambda e ctx expr expected
   | Parse.Lambda (bindings, body) ->
-      Expression_binders.check_lambda rules e ctx expr.first
+      Binders.check_lambda rules e ctx expr.first
         (Operators.lambda_names e bindings)
         body expected
   | Parse.Ext_lambda (Some _, _) when e.compile_time = 0 ->
@@ -68,13 +71,12 @@ and check e ctx (expr : Parse.expr) expected =
         "[LambdaIsErased] Erased pattern-matching lambdas may only be used in \
          erased contexts"
   | Parse.Ext_lambda (_, clauses) when List.for_all face_clause clauses ->
-      Expression_systems.check_system ~check e ctx expr.first clauses expected
+      Systems.check_system ~check e ctx expr.first clauses expected
   | Parse.Ext_lambda (_, clauses) when leading_variable e clauses <> None -> (
       match Eval.force e.core expected with
       | Term.VFlex _ -> postpone_lambda e ctx expr expected
       | _ ->
-          Expression_systems.check_variable_then_system ~check e ctx expr
-            clauses expected)
+          Systems.check_variable_then_system ~check e ctx expr clauses expected)
   | Parse.Ext_lambda (_, clauses) when waits_for_domain e ctx clauses expected
     ->
       postpone_lambda e ctx expr expected
@@ -96,8 +98,8 @@ and check e ctx (expr : Parse.expr) expected =
             solve
               {
                 Session.goal_core = e.core;
-                Session.goal_ctx = ctx;
-                Session.goal_type = expected;
+                goal_ctx = ctx;
+                goal_type = expected;
               }
               expr
           with
@@ -106,7 +108,7 @@ and check e ctx (expr : Parse.expr) expected =
   | Parse.Let (declarations, body) -> (
       match Eval.force e.core expected with
       | Term.VPi (binder, domain, closure)
-        when binder.Term.visibility <> Term.Explicit
+        when binder.visibility <> Term.Explicit
              && List.exists
                   (fun (d : Parse.declaration) ->
                     Term.tick e.core;
@@ -138,7 +140,7 @@ and check e ctx (expr : Parse.expr) expected =
   | _ -> (
       match Eval.force e.core expected with
       | Term.VPi (binder, domain, closure)
-        when binder.Term.visibility <> Term.Explicit ->
+        when binder.visibility <> Term.Explicit ->
           let inner = Session.bind e ctx "" binder domain in
           Term.Lam
             ( binder,
@@ -149,14 +151,12 @@ and check e ctx (expr : Parse.expr) expected =
           match expr.form with
           | Parse.Underscore -> Metas.typed_meta e ctx expr.first reduced
           | Parse.Record_expr fields ->
-              Expression_records.record_expression rules e ctx expr fields []
-                reduced
+              Records.record_expression rules e ctx expr fields [] reduced
           | Parse.Record_from_modules (fields, modules) ->
-              Expression_records.record_expression rules e ctx expr fields
-                modules reduced
+              Records.record_expression rules e ctx expr fields modules reduced
           | Parse.Record_update (original, fields) ->
-              Expression_records.check_record_update rules e ctx expr original
-                fields reduced
+              Records.check_record_update rules e ctx expr original fields
+                reduced
           | Parse.Ident | Parse.Raw_app _ ->
               check_tree e ctx
                 (Operators.tree_of e ctx expr)
@@ -166,6 +166,8 @@ and check e ctx (expr : Parse.expr) expected =
               Heads.check_implicit e ctx expr.first term inferred reduced))
 
 and infer ?(defer_constructor = false) e ctx (expr : Parse.expr) =
+  let module Binders = Expression_binders in
+  let module Records = Expression_records in
   Term.tick e.Session.core;
   Term.set_origin e.core expr.first;
   match expr.form with
@@ -227,10 +229,10 @@ and infer ?(defer_constructor = false) e ctx (expr : Parse.expr) =
                     ("this literal needs the " ^ name ^ " builtin")))
       | _ -> raise (Term.Internal "literal token"))
   | Parse.Pi _ | Parse.Arrow _ ->
-      let term, sort = Expression_binders.check_type rules e ctx expr in
+      let term, sort = Binders.check_type rules e ctx expr in
       (term, Term.VSort sort)
   | Parse.Erased_arrow _ ->
-      let term, sort = Expression_binders.check_type rules e ctx expr in
+      let term, sort = Binders.check_type rules e ctx expr in
       (term, Term.VSort sort)
   | Parse.Underscore ->
       (* The type of an underscore is unknown too, but the two stay linked:
@@ -238,7 +240,7 @@ and infer ?(defer_constructor = false) e ctx (expr : Parse.expr) =
       let type_ = Session.eval e ctx (Session.fresh_meta e ctx) in
       (Metas.typed_meta e ctx expr.first type_, type_)
   | Parse.Lambda (bindings, body) ->
-      Expression_binders.infer_lambda rules e ctx expr.first
+      Binders.infer_lambda rules e ctx expr.first
         (Operators.lambda_names e bindings)
         body
   | Parse.Let (declarations, body) ->
@@ -253,11 +255,11 @@ and infer ?(defer_constructor = false) e ctx (expr : Parse.expr) =
       let type_ = Session.eval e ctx (Session.fresh_meta e ctx) in
       (check e ctx expr type_, type_)
   | Parse.Record_expr fields ->
-      Expression_records.infer_record_expression rules e ctx expr fields []
+      Records.infer_record_expression rules e ctx expr fields []
   | Parse.Record_from_modules (fields, modules) ->
-      Expression_records.infer_record_expression rules e ctx expr fields modules
+      Records.infer_record_expression rules e ctx expr fields modules
   | Parse.Record_update (original, fields) ->
-      Expression_records.infer_record_update rules e ctx expr original fields
+      Records.infer_record_update rules e ctx expr original fields
   | Parse.Braces _ | Parse.Double_braces _ | Parse.Named _ ->
       Session.fail e expr.first "a hidden argument is not expected here"
   | Parse.Dot _ | Parse.As _ | Parse.Absurd | Parse.Ellipsis ->
@@ -359,16 +361,17 @@ and do_constructor e ctx (origin : Parse.expr) head arguments expected =
         "do notation whose operator is neither a function nor a constructor"
 
 and do_step e ctx (origin : Parse.expr) statements result =
+  let module Binders = Expression_binders in
   (* Parenthesized operands preserve the block's grouping and prevent an
      operand from becoming an implicit argument or a postfix projection. *)
   let parenthesize (expr : Parse.expr) = { expr with form = Paren expr } in
   let explicit ?(arg_binders = []) (expr : Parse.expr) arg_checker =
     {
       Operators.arg_visibility = Term.Explicit;
-      Operators.arg_name = None;
-      Operators.arg_tree = Mixfix.Leaf (parenthesize expr);
-      Operators.arg_binders;
-      Operators.arg_checker;
+      arg_name = None;
+      arg_tree = Mixfix.Leaf (parenthesize expr);
+      arg_binders;
+      arg_checker;
     }
   in
   let result_value = function
@@ -429,8 +432,8 @@ and do_step e ctx (origin : Parse.expr) statements result =
           let check_rest ctx expected =
             check_do e ctx origin rest result expected
           in
-          Expression_binders.check_lambda rules ~continuation:check_rest e ctx
-            name names (result_value result) expected
+          Binders.check_lambda rules ~continuation:check_rest e ctx name names
+            (result_value result) expected
         in
         ( "_>>=_",
           arrow,

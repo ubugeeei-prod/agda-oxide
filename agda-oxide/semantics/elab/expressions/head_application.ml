@@ -13,6 +13,9 @@ include Head_operands.Plan
    [check] checks one argument and [apply] applies a term to the arguments. *)
 let check_application ~check ~apply (e : Session.state) (ctx : Context.t) token
     term type_ (arguments : Operators.argument list) expected =
+  let module Order = Head_order in
+  let module Operands = Head_operands in
+  let module Elimination = Head_elimination in
   let checked operand =
     match operand with
     | Ready argument -> argument
@@ -31,7 +34,7 @@ let check_application ~check ~apply (e : Session.state) (ctx : Context.t) token
         Session.erased_position e erased (fun () -> check e ctx argument domain)
     | Constrained (argument, domain, placeholder) -> (
         let term = check e ctx argument domain in
-        let token = Operators.tree_token e argument.Operators.arg_tree in
+        let token = Operators.tree_token e argument.arg_tree in
         Term.set_origin e.core token;
         match
           Unify.equate e.core ctx.level placeholder (Session.eval e ctx term)
@@ -46,8 +49,8 @@ let check_application ~check ~apply (e : Session.state) (ctx : Context.t) token
     | End -> ()
     | Prepared entry ->
         entry.delayed <-
-          Head_operands.waits e ctx expected entry.operand
-          || (constrained && Head_operands.singleton_lambda e ctx entry.operand);
+          Operands.waits e ctx expected entry.operand
+          || (constrained && Operands.singleton_lambda e ctx entry.operand);
         let constrained =
           match entry.operand with Constrained _ -> true | _ -> constrained
         in
@@ -85,7 +88,7 @@ let check_application ~check ~apply (e : Session.state) (ctx : Context.t) token
         &&
         match entry.operand with
         | Waiting (argument, _, _, _) ->
-            Head_operands.clausal_operand argument.Operators.arg_tree
+            Operands.clausal_operand argument.arg_tree
         | _ -> false)
         || has_delayed_clauses entry.rest
   in
@@ -110,11 +113,11 @@ let check_application ~check ~apply (e : Session.state) (ctx : Context.t) token
     match argument with
     | {
      Operators.arg_tree = Mixfix.Leaf ({ form = Parse.Ident; _ } as atom);
-     Operators.arg_binders = [];
-     Operators.arg_checker = None;
+     arg_binders = [];
+     arg_checker = None;
      _;
     } -> (
-        match Head_operands.operand_entity e ctx atom with
+        match Operands.operand_entity e ctx atom with
         | Some (Session.Global { id; _ }) -> (
             match (Term.global e.core id).Term.type_ with
             | Term.Pi ({ Term.visibility = Term.Implicit; _ }, _, _) -> true
@@ -170,7 +173,7 @@ let check_application ~check ~apply (e : Session.state) (ctx : Context.t) token
         Term.App (Term.App (term, checked step), suffix)
     | [ operand ] ->
         (* Classification may force a type even without another operand. *)
-        ignore (Head_operands.waits e ctx expected operand);
+        ignore (Operands.waits e ctx expected operand);
         Term.App (term, checked operand)
     | operands ->
         let prepared = prepare operands in
@@ -178,7 +181,7 @@ let check_application ~check ~apply (e : Session.state) (ctx : Context.t) token
   in
   let in_order term operands type_ arguments =
     let term, type_ = apply e ctx token (build term operands) type_ arguments in
-    Head_elimination.check_implicit e ctx token term type_ expected
+    Elimination.check_implicit e ctx token term type_ expected
   in
   (* Every argument was set aside and the result is not rigid: the arguments
      that do not wait are checked, then the result is compared, then those
@@ -186,9 +189,7 @@ let check_application ~check ~apply (e : Session.state) (ctx : Context.t) token
   let result_between term operands type_ =
     let prepared = prepare operands in
     let hole = Term.Def Term.erased in
-    let applied =
-      Head_elimination.check_implicit e ctx token hole type_ expected
-    in
+    let applied = Elimination.check_implicit e ctx token hole type_ expected in
     (* The comparison can give a blocked family its head. Retry its earlier
        equations before checking the operand that needs the family. *)
     if Term.postponed e.core <> [] && has_delayed_clauses prepared then
@@ -215,7 +216,7 @@ let check_application ~check ~apply (e : Session.state) (ctx : Context.t) token
         ctx.level
         (Eval.instantiate e.core closure (Term.VRigid (ctx.level, [])))
     in
-    match Term.indexed_occurrence uses closure.Term.body with
+    match Term.indexed_occurrence uses closure.body with
     | Term.Absent -> false
     | Term.Rigid_use -> true
     | Term.Under_meta -> semantic ()
@@ -228,7 +229,7 @@ let check_application ~check ~apply (e : Session.state) (ctx : Context.t) token
     | Term.VPi ({ Term.visibility = Term.Explicit; _ }, _, _) -> true
     | _ -> false
   in
-  let map_before_proof = Head_order.map_before_proof e expected arguments in
+  let map_before_proof = Order.map_before_proof e expected arguments in
   let rec plan term applied_family defer_functions type_
       (arguments : Operators.argument list) operands =
     match (Eval.force e.core type_, arguments) with
@@ -238,29 +239,28 @@ let check_application ~check ~apply (e : Session.state) (ctx : Context.t) token
             ({ Term.body = Term.Pi (next, input, _); _ } as closure) ),
         family :: proof :: rest )
       when Options.cubical e.options <> `None
-           && binder.Term.visibility = Term.Explicit
-           && next.Term.visibility = Term.Explicit
+           && binder.visibility = Term.Explicit
+           && next.visibility = Term.Explicit
            && (not
                  (binder.erased || binder.irrelevant || next.erased
                 || next.irrelevant))
-           && family.Operators.arg_visibility = Term.Explicit
-           && proof.Operators.arg_visibility = Term.Explicit
+           && family.arg_visibility = Term.Explicit
+           && proof.arg_visibility = Term.Explicit
            && family.arg_name = None && proof.arg_name = None
-           && Head_order.has_lambda family
-           && Head_order.operand proof
-           && (not (Head_order.has_lambda proof))
-           && Head_operands.unknown_domain e ctx.level domain
+           && Order.has_lambda family && Order.operand proof
+           && (not (Order.has_lambda proof))
+           && Operands.unknown_domain e ctx.level domain
            &&
            let path =
              Eval.eval e.core
                ({ Term.operand_raw = Term.VRigid (ctx.level, []) }
-               :: closure.Term.env)
+               :: closure.env)
                input
            in
            match Session.path_type e path with
            | Some (_, line, _, _) ->
-               (Head_order.returns_type e ctx.level domain
-               || Head_order.supplies_domain e ctx domain line)
+               (Order.returns_type e ctx.level domain
+               || Order.supplies_domain e ctx domain line)
                && not
                     (Term.free_in 0 input
                     && Session.mentions e
@@ -280,7 +280,7 @@ let check_application ~check ~apply (e : Session.state) (ctx : Context.t) token
            on its faces. Retry them before classifying the motive's binder. *)
         if
           Term.postponed e.core <> []
-          && Head_operands.unknown_domain e ctx.level domain
+          && Operands.unknown_domain e ctx.level domain
         then Metas.finish_declaration ~defer:true e (Term.meta_count e.core);
         let motive = check e ctx family domain in
         let next =
@@ -290,21 +290,21 @@ let check_application ~check ~apply (e : Session.state) (ctx : Context.t) token
         plan term applied_family defer_functions result rest
           (Ready path :: Ready motive :: operands)
     | Term.VPi (binder, domain, closure), [ argument ]
-      when binder.Term.visibility = Term.Explicit
+      when binder.visibility = Term.Explicit
            && (not (binder.irrelevant || binder.erased))
-           && argument.Operators.arg_visibility = Term.Explicit
+           && argument.arg_visibility = Term.Explicit
            && argument.arg_name = None && argument.arg_binders = []
            && argument.arg_checker = None
-           && Head_order.operand argument
-           && Head_order.supplies_hidden_input e ctx operands domain ->
+           && Order.operand argument
+           && Order.supplies_hidden_input e ctx operands domain ->
         check_final term applied_family defer_functions operands argument domain
           closure
     | Term.VPi (binder, domain, closure), argument :: rest
-      when binder.Term.visibility = argument.Operators.arg_visibility
+      when binder.visibility = argument.arg_visibility
            && (match argument.arg_name with
               | None -> true
               | Some name -> String.equal name binder.name)
-           && Head_order.operand argument
+           && Order.operand argument
            && not (depends binder domain closure) ->
         plan term applied_family defer_functions
           (Eval.instantiate e.core closure (Term.VDef (Term.erased, [])))
@@ -314,25 +314,25 @@ let check_application ~check ~apply (e : Session.state) (ctx : Context.t) token
     | ( Term.VPi (binder, domain, closure),
         ({
            Operators.arg_visibility = Term.Explicit;
-           Operators.arg_name = None;
-           Operators.arg_tree =
+           arg_name = None;
+           arg_tree =
              ( Mixfix.Leaf { form = Parse.Ident; _ }
              | Mixfix.Apply (Mixfix.Leaf { form = Parse.Ident; _ }, _) ) as tree;
-           Operators.arg_binders = [];
-           Operators.arg_checker = None;
+           arg_binders = [];
+           arg_checker = None;
          } as argument)
         :: [] )
-      when binder.Term.visibility = Term.Explicit
+      when binder.visibility = Term.Explicit
            && (not binder.irrelevant)
            && ((not binder.erased)
-               && Head_order.supplies_relation e ctx operands domain
+               && Order.supplies_relation e ctx operands domain
               ||
               match tree with
               | Mixfix.Leaf { first; last; _ } when first = last ->
                   List.exists
                     (function
                       | Waiting _ as operand ->
-                          Head_operands.waits e ctx expected operand
+                          Operands.waits e ctx expected operand
                       | _ -> false)
                     operands
                   && Context.lookup ctx (Session.text e first) >= 0
@@ -344,13 +344,13 @@ let check_application ~check ~apply (e : Session.state) (ctx : Context.t) token
           closure
     | Term.VPi (binder, domain, closure), argument :: (_ :: _ as rest)
       when map_before_proof
-           && binder.Term.visibility = Term.Explicit
+           && binder.visibility = Term.Explicit
            && (not (binder.erased || binder.irrelevant))
-           && argument.Operators.arg_visibility = Term.Explicit
+           && argument.arg_visibility = Term.Explicit
            && argument.arg_name = None
            && argument.arg_checker = None
-           && Head_order.operand argument
-           && not (Head_operands.clausal_operand argument.arg_tree) ->
+           && Order.operand argument
+           && not (Operands.clausal_operand argument.arg_tree) ->
         let argument = check e ctx argument domain in
         let result =
           Eval.instantiate e.core closure (Session.eval e ctx argument)
@@ -360,24 +360,24 @@ let check_application ~check ~apply (e : Session.state) (ctx : Context.t) token
     | ( Term.VPi (binder, domain, closure),
         ({
            Operators.arg_visibility = Term.Explicit;
-           Operators.arg_name = None;
-           Operators.arg_tree;
-           Operators.arg_binders = [];
-           Operators.arg_checker = None;
+           arg_name = None;
+           arg_tree;
+           arg_binders = [];
+           arg_checker = None;
            _;
          } as argument)
         :: rest )
-      when binder.Term.visibility = Term.Explicit
+      when binder.visibility = Term.Explicit
            && (not binder.irrelevant)
-           && (Head_operands.returns_clauses e arg_tree
-               && Head_operands.unknown_domain e ctx.level domain
-              || Head_operands.unknown_result e ~through_explicit:false
-                   ctx.level domain
+           && (Operands.returns_clauses e arg_tree
+               && Operands.unknown_domain e ctx.level domain
+              || Operands.unknown_result e ~through_explicit:false ctx.level
+                   domain
               || (not binder.erased)
-                 && Head_order.congruence e expected closure rest
-              || List.exists Head_order.has_lambda rest
-                 && Head_operands.unknown_result e ~through_explicit:true
-                      ctx.level domain) ->
+                 && Order.congruence e expected closure rest
+              || List.exists Order.has_lambda rest
+                 && Operands.unknown_result e ~through_explicit:true ctx.level
+                      domain) ->
         (* In [cong pad p], the result can choose the constructor of
            [pattern pad xs = false ∷ xs]. Keep the written operand in
            this application until then, before synthesizing its lambda. *)
@@ -385,25 +385,24 @@ let check_application ~check ~apply (e : Session.state) (ctx : Context.t) token
           match domain with Term.VPi _ -> not binder.erased | _ -> false
         in
         let overloaded =
-          Head_order.overloaded e ctx ~bare:(rest = []) ~synonym arg_tree
+          Order.overloaded e ctx ~bare:(rest = []) ~synonym arg_tree
         in
-        let kind = Head_operands.operand_kind e ctx arg_tree in
+        let kind = Operands.operand_kind e ctx arg_tree in
         let defer_functions =
           defer_functions
           || (not overloaded)
              && (kind <> `Other
                 || List.exists
                      (fun argument ->
-                       Head_order.has_lambda argument
-                       || Head_operands.operand_kind e ctx
-                            argument.Operators.arg_tree
+                       Order.has_lambda argument
+                       || Operands.operand_kind e ctx argument.arg_tree
                           <> `Other)
                      rest)
         in
         if
           overloaded || defer_functions
           || (not binder.erased) && rest <> []
-             && Head_operands.needs_hidden_domain e arg_tree domain
+             && Operands.needs_hidden_domain e arg_tree domain
         then (
           (* A function such as [zip _,_ (λ f g p → …)] can need its result
              family before checking the lambda. Keep the earlier operands in
@@ -425,8 +424,7 @@ let check_application ~check ~apply (e : Session.state) (ctx : Context.t) token
               [@nontail]
           | `Clauses | `Other ->
               plan term applied_family defer_functions result rest operands)
-        else if
-          (not binder.erased) && Head_order.congruence e expected closure rest
+        else if (not binder.erased) && Order.congruence e expected closure rest
         then
           let arg = check e ctx argument domain in
           let result =
@@ -437,7 +435,7 @@ let check_application ~check ~apply (e : Session.state) (ctx : Context.t) token
         else in_order term operands type_ arguments
     | ( Term.VPi (binder, domain, closure),
         ([] | { Operators.arg_visibility = Term.Explicit; _ } :: _) )
-      when binder.Term.visibility = Term.Implicit && binder.irrelevant ->
+      when binder.visibility = Term.Implicit && binder.irrelevant ->
         Term.set_origin e.core token;
         let evidence =
           Metas.irrelevant_meta e ctx token ~erased:binder.erased domain
@@ -448,7 +446,7 @@ let check_application ~check ~apply (e : Session.state) (ctx : Context.t) token
           (Ready evidence :: operands)
     | ( Term.VPi (binder, domain, closure),
         ([] | { Operators.arg_visibility = Term.Explicit; _ } :: _) )
-      when binder.Term.visibility = Term.Implicit ->
+      when binder.visibility = Term.Implicit ->
         Term.set_origin e.core token;
         let meta = Metas.omitted_meta e ctx token binder closure domain in
         plan term applied_family defer_functions
@@ -456,14 +454,13 @@ let check_application ~check ~apply (e : Session.state) (ctx : Context.t) token
           arguments (Ready meta :: operands)
     | ( Term.VPi (binder, domain, closure),
         ([] | { Operators.arg_visibility = Term.Explicit; _ } :: _) )
-      when binder.Term.visibility = Term.Instance
+      when binder.visibility = Term.Instance
            && binder.irrelevant
            &&
            match arguments with
            | [] -> true
            | argument :: _ ->
-               Head_order.has_clauses argument
-               || Head_order.absurd_later arguments ->
+               Order.has_clauses argument || Order.absurd_later arguments ->
         let evidence = Instances.irrelevant_evidence e ctx token in
         plan term applied_family defer_functions
           (Eval.instantiate e.core closure
@@ -472,9 +469,9 @@ let check_application ~check ~apply (e : Session.state) (ctx : Context.t) token
           (Erased_instance (token, binder, domain, evidence) :: operands)
     | ( Term.VPi (binder, domain, closure),
         ({ Operators.arg_visibility = Term.Explicit; _ } as argument) :: rest )
-      when binder.Term.visibility = Term.Instance
+      when binder.visibility = Term.Instance
            && (not binder.irrelevant)
-           && (Head_order.has_clauses argument
+           && (Order.has_clauses argument
               ||
               match rest with
               | [ { Operators.arg_binders = _ :: _; arg_checker = Some _; _ } ]
@@ -485,8 +482,8 @@ let check_application ~check ~apply (e : Session.state) (ctx : Context.t) token
            the family of a pattern lambda or the monad of a do continuation
            before checking a use of its bound variable. *)
         let term, next =
-          Head_elimination.insert_instance e ctx
-            (Operators.tree_token e argument.Operators.arg_tree)
+          Elimination.insert_instance e ctx
+            (Operators.tree_token e argument.arg_tree)
             (build term operands) binder domain closure
         in
         plan term applied_family defer_functions next arguments []
@@ -495,7 +492,7 @@ let check_application ~check ~apply (e : Session.state) (ctx : Context.t) token
            its inputs are checked, as with [proj₁ p] for a pair of
            polymorphic functions. *)
         if applied_family then
-          Head_order.constrain_function_domain e ctx token expected result;
+          Order.constrain_function_domain e ctx token expected result;
         result_between term operands type_
     | result, [] when Option.is_some (Sizes.size_type e expected) ->
         (* A size is compared with a bounded size type by its value, once
@@ -527,19 +524,18 @@ let check_application ~check ~apply (e : Session.state) (ctx : Context.t) token
         in_order term operands type_ []
     | result, [] ->
         Sizes.subtype e ctx token
-          (Head_elimination.comparison_family e type_ result)
+          (Elimination.comparison_family e type_ result)
           expected;
         build term operands
     | Term.VPi (binder, domain, closure), argument :: (_ :: _ as rest)
       when (function_result || chain)
-           && binder.Term.visibility = Term.Explicit
-           && argument.Operators.arg_visibility = Term.Explicit
+           && binder.visibility = Term.Explicit
+           && argument.arg_visibility = Term.Explicit
            && Option.is_none argument.arg_name
-           && (not binder.irrelevant)
-           && Head_order.operand argument
-           && (Head_order.returns_type e ctx.level domain
-              || Head_order.index_before_family e function_result argument
-                   closure) ->
+           && (not binder.irrelevant) && Order.operand argument
+           && (Order.returns_type e ctx.level domain
+              || Order.index_before_family e function_result argument closure)
+      ->
         (* A type or family that occurs in the result must be checked first.
            The resulting type can then guide the remaining proofs. *)
         let term = build term operands in
@@ -549,12 +545,11 @@ let check_application ~check ~apply (e : Session.state) (ctx : Context.t) token
         in
         plan (Term.App (term, argument)) true defer_functions result rest []
     | Term.VPi (binder, domain, closure), argument :: rest
-      when binder.Term.visibility = argument.Operators.arg_visibility
+      when binder.visibility = argument.arg_visibility
            && (match argument.arg_name with
               | None -> true
               | Some name -> String.equal name binder.name)
-           && Head_order.operand argument
-           && Head_order.absurd_later rest ->
+           && Order.operand argument && Order.absurd_later rest ->
         (* A dependent argument is checked in place, so that a later absurd
            function can still wait for the result. *)
         let argument = check e ctx argument domain in
@@ -567,7 +562,7 @@ let check_application ~check ~apply (e : Session.state) (ctx : Context.t) token
         ({ Operators.arg_visibility = Term.Explicit; _ } as index)
         :: ({ Operators.arg_visibility = Term.Implicit; _ } as hidden)
         :: (next :: _ as rest) )
-      when Head_operands.returns_clauses e next.Operators.arg_tree ->
+      when Operands.returns_clauses e next.arg_tree ->
         (* Consume the dependent index and written carrier before the
            result determines the source of the following map. *)
         let term, result =
@@ -584,26 +579,23 @@ let check_application ~check ~apply (e : Session.state) (ctx : Context.t) token
               Term.body = Term.Pi ({ Term.visibility = Term.Instance; _ }, _, _);
               _;
             } ),
-        ({
-           Operators.arg_visibility = Term.Explicit;
-           Operators.arg_name = None;
-           _;
-         } as argument)
+        ({ Operators.arg_visibility = Term.Explicit; arg_name = None; _ } as
+         argument)
         :: (next :: _ as rest) )
-      when Head_order.has_clauses next
-           || Head_operands.returns_clauses e next.Operators.arg_tree
+      when Order.has_clauses next
+           || Operands.returns_clauses e next.arg_tree
            ||
-           match (argument.Operators.arg_visibility, rest) with
+           match (argument.arg_visibility, rest) with
            | ( Term.Implicit,
                [
                  {
                    Operators.arg_visibility = Term.Explicit;
-                   Operators.arg_tree = Mixfix.Leaf atom;
-                   Operators.arg_checker = None;
+                   arg_tree = Mixfix.Leaf atom;
+                   arg_checker = None;
                    _;
                  };
                ] ) ->
-               Head_operands.applied_lambda atom
+               Operands.applied_lambda atom
            | _ -> false ->
         (* A written hidden argument can skip earlier binders by name.
            An explicit index can also determine a following instance.

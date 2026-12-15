@@ -3,7 +3,7 @@
    but they are the first hidden arguments a constructor takes: one that is
    written is checked, the others are those of the expected type when it is
    [known], and metavariables otherwise. [check] checks an argument. *)
-let constructor_fields ~check ?(fixed = 0) e ctx id known
+let constructor_fields ~check ?(fixed = 0) (e : Session.state) ctx id known
     (arguments : Operators.argument list) =
   let constructor = Session.constructor_of e id in
   (* The parameters of the modules still open here come from the context,
@@ -12,12 +12,12 @@ let constructor_fields ~check ?(fixed = 0) e ctx id known
   let rec go slot type_ count known (arguments : Operators.argument list) =
     if count = 0 then (type_, arguments)
     else
-      match Eval.force e.Session.core type_ with
+      match Eval.force e.core type_ with
       | Term.VPi (_, _, closure) when slot < shared ->
           let value, known =
             match known with
             | value :: known -> (value, known)
-            | [] -> (Context.slot_value e.Session.core ctx slot, [])
+            | [] -> (Context.slot_value e.core ctx slot, [])
           in
           go (slot + 1)
             (Eval.instantiate e.core closure value)
@@ -25,8 +25,7 @@ let constructor_fields ~check ?(fixed = 0) e ctx id known
       | Term.VPi (binder, domain, closure) ->
           let given, arguments =
             match arguments with
-            | ({ Operators.arg_visibility; Operators.arg_name; _ } as argument)
-              :: rest
+            | ({ Operators.arg_visibility; arg_name; _ } as argument) :: rest
               when slot >= fixed
                    && arg_visibility = binder.Term.visibility
                    &&
@@ -82,7 +81,7 @@ let insert_instance e ctx token term (binder : Term.binder) domain closure =
 let rec insert_hidden ~delay_erased e ctx pending term type_ =
   match Eval.force e.Session.core type_ with
   | Term.VPi (binder, domain, closure)
-    when binder.Term.visibility = Term.Implicit && binder.irrelevant ->
+    when binder.visibility = Term.Implicit && binder.irrelevant ->
       let evidence =
         Metas.irrelevant_meta e ctx (Term.origin e.core) ~erased:binder.erased
           domain
@@ -90,8 +89,7 @@ let rec insert_hidden ~delay_erased e ctx pending term type_ =
       insert_hidden ~delay_erased e ctx pending
         (Term.App (term, evidence))
         (Eval.instantiate e.core closure (Session.eval e ctx evidence))
-  | Term.VPi (binder, domain, closure)
-    when binder.Term.visibility = Term.Implicit ->
+  | Term.VPi (binder, domain, closure) when binder.visibility = Term.Implicit ->
       let meta =
         Metas.omitted_meta e ctx (Term.origin e.core) binder closure domain
       in
@@ -99,9 +97,8 @@ let rec insert_hidden ~delay_erased e ctx pending term type_ =
         (Term.App (term, meta))
         (Eval.instantiate e.core closure (Session.eval e ctx meta))
   | Term.VPi (binder, domain, closure)
-    when delay_erased
-         && binder.Term.visibility = Term.Instance
-         && binder.irrelevant ->
+    when delay_erased && binder.visibility = Term.Instance && binder.irrelevant
+    ->
       let token = Term.origin e.core in
       let evidence = Instances.irrelevant_evidence e ctx token in
       let argument = Term.App (Term.Def Term.erased, evidence) in
@@ -109,8 +106,7 @@ let rec insert_hidden ~delay_erased e ctx pending term type_ =
         ((token, binder, domain, evidence) :: pending)
         (Term.App (term, argument))
         (Eval.instantiate e.core closure (Session.eval e ctx argument))
-  | Term.VPi (binder, domain, closure)
-    when binder.Term.visibility = Term.Instance ->
+  | Term.VPi (binder, domain, closure) when binder.visibility = Term.Instance ->
       let term, type_ =
         insert_instance e ctx (Term.origin e.core) term binder domain closure
       in
@@ -135,6 +131,7 @@ let insert_implicit e ctx term type_ =
    others are returned. *)
 let written_parameters ?check e ctx token id
     (arguments : Operators.argument list) =
+  let module Names = Head_names in
   match Hashtbl.find_opt e.Session.fixed_constructors token with
   | None -> ([], arguments)
   | Some uses -> (
@@ -147,7 +144,7 @@ let written_parameters ?check e ctx token id
           } -> (
           (* Only the module parameters the copy still takes are inserted,
              not the indices of the datatype it stands for. *)
-          let term, type_ = Head_names.global_reference e ctx copy prefix in
+          let term, type_ = Names.global_reference e ctx copy prefix in
           let rec insert count term type_ (arguments : Operators.argument list)
               =
             if count = 0 then (term, arguments)
@@ -159,7 +156,7 @@ let written_parameters ?check e ctx token id
                     | ( Some check,
                         ({
                            Operators.arg_visibility = Term.Implicit;
-                           Operators.arg_name;
+                           arg_name;
                            _;
                          } as argument)
                         :: rest )
@@ -199,7 +196,7 @@ let pattern_parameters e ctx token id =
              match use with
              | {
               Session.constructor;
-              Session.fixed = Some (Session.Global { parameters; _ });
+              fixed = Some (Session.Global { parameters; _ });
              } ->
                  constructor = id && parameters > 0
              | _ -> false)
@@ -307,11 +304,10 @@ let rec force_indexed_type e type_ =
   | type_ -> type_
 
 (* [r .π]: the field [π] of a value of a record type. *)
-let postfix_projection e ctx token term type_ projection =
-  Head_names.erased_use e token projection;
-  let name =
-    Term.short_name (Term.global e.Session.core projection).Term.name
-  in
+let postfix_projection (e : Session.state) ctx token term type_ projection =
+  let module Names = Head_names in
+  Names.erased_use e token projection;
+  let name = Term.short_name (Term.global e.core projection).Term.name in
   (* A projection that belongs to one record tells the type of a value
      whose type is still unknown, as the application of the projection
      function would: [n .force] makes [n] a [Thunk F i]. *)
@@ -331,8 +327,7 @@ let postfix_projection e ctx token term type_ projection =
             match Eval.force e.core record_type with
             | Term.VPi (_, domain, closure) ->
                 let argument =
-                  if slot < shared then
-                    Context.slot_value e.Session.core ctx slot
+                  if slot < shared then Context.slot_value e.core ctx slot
                   else Session.eval e ctx (Metas.typed_meta e ctx token domain)
                 in
                 parameters (slot + 1)
@@ -356,7 +351,7 @@ let postfix_projection e ctx token term type_ projection =
   with
   | Term.VDef (data, spine), Some (record, index) when record = data -> (
       if Session.Ids.mem e.session.irrelevant projection then
-        Head_names.irrelevant_projection e token;
+        Names.irrelevant_projection e token;
       let info = Option.get (Session.datatype_of e data) in
       let parameters =
         Context.take info.Term.parameters (Session.arguments_of_spine e spine)
@@ -379,7 +374,7 @@ let postfix_projection e ctx token term type_ projection =
                   match Term.global e.core auxiliary with
                   | {
                    Term.sealed = false;
-                   Term.definition = Term.Function { Term.tree = Some _; _ };
+                   definition = Term.Function { Term.tree = Some _; _ };
                    _;
                   } ->
                       List.fold_left
@@ -448,7 +443,7 @@ let project_known_instance ~check e ctx token origin projection_type principal
     | [], Term.VPi ({ Term.visibility = Term.Instance; _ }, domain, _) ->
         Unify.convertible e.core ctx.Context.level domain type_
     | value :: rest, Term.VPi (binder, _, closure)
-      when binder.Term.visibility <> Term.Explicit ->
+      when binder.visibility <> Term.Explicit ->
         Term.tick e.core;
         takes_instance rest (Eval.instantiate e.core closure value)
     | _ -> false
@@ -465,7 +460,7 @@ let project_known_instance ~check e ctx token origin projection_type principal
         match Eval.force e.core type_ with
         | Term.VPi (binder, domain, closure) ->
             let matches =
-              binder.Term.visibility = argument.Operators.arg_visibility
+              binder.visibility = argument.Operators.arg_visibility
               &&
               match argument.arg_name with
               | None -> true

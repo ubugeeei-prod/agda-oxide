@@ -2,7 +2,7 @@ include Head_operands.Plan
 
 (* [r .π] is a projection, not an operand. *)
 let operand (argument : Operators.argument) =
-  match argument.Operators.arg_tree with
+  match argument.arg_tree with
   | Mixfix.Leaf { form = Parse.Dot _; _ } -> false
   | _ -> true
 
@@ -10,8 +10,9 @@ let is_overloaded = function
   | Some (Session.Constructors (_ :: _ :: _)) -> true
   | _ -> false
 
-let rec overloaded (e : Session.state) (ctx : Context.t) ~bare ~synonym =
-  function
+let rec overloaded (e : Session.state) (ctx : Context.t) ~bare ~synonym tree =
+  let module Operands = Head_operands in
+  match tree with
   | Mixfix.Section_operand _ -> false
   | Mixfix.Apply (head, _) -> overloaded e ctx ~bare:true ~synonym:false head
   | Mixfix.Operator (name, origin, _)
@@ -33,22 +34,24 @@ let rec overloaded (e : Session.state) (ctx : Context.t) ~bare ~synonym =
       | Parse.Paren inner ->
           overloaded e ctx ~bare ~synonym (Operators.tree_of e ctx inner)
       | Parse.Ident ->
-          let entity = Head_operands.operand_entity e ctx atom in
+          let entity = Operands.operand_entity e ctx atom in
           (bare && is_overloaded entity)
-          || Head_operands.overloaded_field e entity
-          || (synonym && Head_operands.overloaded_synonym entity)
+          || Operands.overloaded_field e entity
+          || (synonym && Operands.overloaded_synonym entity)
       | _ -> false)
 
-let has_lambda argument =
-  match argument.Operators.arg_tree with
+let has_lambda (argument : Operators.argument) =
+  let module Operands = Head_operands in
+  match argument.arg_tree with
   | Mixfix.Leaf atom ->
-      Head_operands.written_function atom || Head_operands.clause_lambda atom
+      Operands.written_function atom || Operands.clause_lambda atom
   | _ -> false
 
-let has_clauses = function
-  | { Operators.arg_tree = Mixfix.Leaf atom; Operators.arg_checker = None; _ }
-    ->
-      Head_operands.clause_lambda atom
+let has_clauses (argument : Operators.argument) =
+  let module Operands = Head_operands in
+  match argument with
+  | { arg_tree = Mixfix.Leaf atom; arg_checker = None; _ } ->
+      Operands.clause_lambda atom
   | _ -> false
 
 (* A shared datatype head pins the carrier without predicting the codomain. *)
@@ -103,9 +106,10 @@ let rec path_witness (e : Session.state) expected (atom : Parse.expr) =
 (* A record literal can itself contain the function. Its arguments
    are only visible once the target fixes the record parameters. *)
 let record_law (e : Session.state) expected (atom : Parse.expr) =
+  let module Operands = Head_operands in
   (match atom.form with
   | Parse.Record_expr _ -> true
-  | _ -> Head_operands.written_function atom)
+  | _ -> Operands.written_function atom)
   &&
   match Eval.force e.core expected with
   | Term.VDef (data, _) -> (
@@ -118,19 +122,20 @@ let record_law (e : Session.state) expected (atom : Parse.expr) =
    missing map before the clauses apply it to a constructor. Scan
    once after a leading explicit hole. *)
 let map_before_proof (e : Session.state) expected arguments =
+  let module Operands = Head_operands in
   match arguments with
   | {
       Operators.arg_tree = Mixfix.Leaf { form = Parse.Underscore; _ };
-      Operators.arg_visibility = Term.Explicit;
-      Operators.arg_checker = None;
+      arg_visibility = Term.Explicit;
+      arg_checker = None;
       _;
     }
     :: rest ->
       let rec last = function
         | [] -> false
-        | [ argument ] ->
-            argument.Operators.arg_checker = None
-            && (Head_operands.clausal_operand argument.arg_tree
+        | [ (argument : Operators.argument) ] ->
+            argument.arg_checker = None
+            && (Operands.clausal_operand argument.arg_tree
                || argument.arg_visibility = Term.Explicit
                   &&
                   match argument.arg_tree with
@@ -149,10 +154,10 @@ let map_before_proof (e : Session.state) expected arguments =
    explicit index which precedes the hidden family. *)
 let index_before_family (e : Session.state) function_result
     (argument : Operators.argument) (closure : Term.closure) =
-  match argument.Operators.arg_tree with
+  match argument.arg_tree with
   | Mixfix.Leaf { form = Parse.Underscore; _ }
     when function_result && Options.cubical e.options <> `None -> (
-      match closure.Term.body with
+      match closure.body with
       | Term.Pi ({ Term.visibility = Term.Implicit; _ }, Term.Pi _, _)
       | Term.Pi
           ( { Term.visibility = Term.Explicit; _ },
@@ -163,14 +168,11 @@ let index_before_family (e : Session.state) function_result
   | _ -> false
 
 let absurd_later arguments =
+  let module Operands = Head_operands in
   List.exists
     (function
-      | {
-          Operators.arg_tree = Mixfix.Leaf atom;
-          Operators.arg_checker = None;
-          _;
-        } ->
-          Head_operands.absurd_function atom
+      | { Operators.arg_tree = Mixfix.Leaf atom; arg_checker = None; _ } ->
+          Operands.absurd_function atom
       | _ -> false)
     arguments
 
@@ -181,12 +183,12 @@ let supplies_relation (e : Session.state) (ctx : Context.t) operands producer =
   let rec relation visibility level type_ =
     match Eval.observed e.core (Eval.force e.core type_) with
     | Term.VPi (binder, _, body)
-      when binder.Term.visibility = visibility && level < ctx.level + 2 ->
+      when binder.visibility = visibility && level < ctx.level + 2 ->
         relation visibility (level + 1)
           (Eval.instantiate e.core body (Term.VRigid (level, [])))
     | Term.VPi (binder, domain, _)
       when visibility = Term.Implicit
-           && binder.Term.visibility = Term.Explicit
+           && binder.visibility = Term.Explicit
            && level = ctx.level + 2 ->
         relation Term.Explicit level domain
     | Term.VFlex
@@ -222,8 +224,8 @@ let supplies_hidden_input (e : Session.state) (ctx : Context.t) operands
   | ( Waiting
         ( {
             Operators.arg_tree = Mixfix.Leaf { form = Parse.Paren _; _ };
-            Operators.arg_checker = None;
-            Operators.arg_binders = [];
+            arg_checker = None;
+            arg_binders = [];
             _;
           },
           Term.VPi ({ Term.visibility = Term.Implicit; _ }, hidden, _),

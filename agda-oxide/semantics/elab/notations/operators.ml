@@ -3,15 +3,17 @@
 include Operator_notations
 
 let tree_of ?sections ?constructors e ctx (expr : Parse.expr) =
+  let module Notation = Operator_notations in
   match expr.form with
   | Parse.Raw_app atoms ->
-      Operator_notations.resolve_operators ?sections ?constructors e ctx atoms
+      Notation.resolve_operators ?sections ?constructors e ctx atoms
   | _ -> Mixfix.Leaf expr
 
 (* An extended lambda defines a fresh function. Its left-hand side must
    resolve as an application of that head, left available here as an atom
    which never participates in names or fixities. *)
 let (resolve_pattern_arguments @ portable) e ctx (atoms : Parse.expr list) =
+  let module Notation = Operator_notations in
   try
     match atoms with
     | [] -> []
@@ -21,9 +23,7 @@ let (resolve_pattern_arguments @ portable) e ctx (atoms : Parse.expr list) =
           { Parse.first = first.first; last = first.first; form = Underscore }
         in
         let atoms = head :: atoms in
-        let tails =
-          Operator_notations.qualified_tails ~constructors:true e atoms
-        in
+        let tails = Notation.qualified_tails ~constructors:true e atoms in
         let constructor_like atom =
           let constructor entity =
             match Session.alias_target entity with
@@ -62,8 +62,8 @@ let (resolve_pattern_arguments @ portable) e ctx (atoms : Parse.expr list) =
           Mixfix.resolve
             (Array.of_list
                (List.map
-                  (Operator_notations.classify ~constructors:true ~tails
-                     ~sections:false e ctx)
+                  (Notation.classify ~constructors:true ~tails ~sections:false e
+                     ctx)
                   atoms))
         in
         let rec choose selected = function
@@ -85,8 +85,8 @@ let (resolve_pattern_arguments @ portable) e ctx (atoms : Parse.expr list) =
           match primary with Ok tree -> choice tree | Error _ -> None
         in
         choose selected
-          (Operator_notations.readings ~constructors:true ~tails ~sections:false
-             e ctx atoms)
+          (Notation.readings ~constructors:true ~tails ~sections:false e ctx
+             atoms)
   with Mixfix.Resource_exhausted -> raise (Term.Resource_exhausted Term.Steps)
 
 let rec first_token e = function
@@ -350,14 +350,14 @@ let html_handler spelling =
   && String.sub spelling 0 2 = "on"
   && match spelling.[2] with 'A' .. 'Z' -> true | _ -> false
 
-let html e ctx (origin : Parse.expr) (root : Parse.markup) =
-  let atom first last form = { Parse.first; Parse.last; Parse.form } in
+let html (e : Session.state) ctx (origin : Parse.expr) (root : Parse.markup) =
+  let atom first last form = { Parse.first; last; form } in
   let ident token = atom token token Parse.Ident in
   let leaf expr = Mixfix.Leaf expr in
   let call token name arguments =
-    Term.tick e.Session.core;
-    if Context.lookup ctx name < 0 && Scope.find e.Session.scope name = None
-    then Session.fail e token (name ^ " must be in scope to use html syntax");
+    Term.tick e.core;
+    if Context.lookup ctx name < 0 && Scope.find e.scope name = None then
+      Session.fail e token (name ^ " must be in scope to use html syntax");
     Mixfix.Operator (name, ident token, arguments)
   in
   let list token items =
@@ -410,7 +410,7 @@ let html e ctx (origin : Parse.expr) (root : Parse.markup) =
     match value.node with
     | Parse.Html_splice body -> spliced value body
     | _ -> node value
-  and element markup tag name attributes children =
+  and element (markup : Parse.markup) tag name attributes children =
     let props, handlers =
       List.partition_map
         (fun ({ attribute; value } : Parse.markup_attribute) ->
@@ -447,7 +447,7 @@ let html e ctx (origin : Parse.expr) (root : Parse.markup) =
             Either.Left (attribute, call attribute "attr" [ key; signal ]))
         attributes
     in
-    let first = markup.Parse.markup_first and last = markup.markup_last in
+    let first = markup.markup_first and last = markup.markup_last in
     let tag = leaf (ident tag) in
     match children with
     | None -> call first "void" [ tag; list last props; list last handlers ]
@@ -465,7 +465,7 @@ let html e ctx (origin : Parse.expr) (root : Parse.markup) =
           ]
   (* [<Suspense fallback={f}>c</Suspense>] is [suspense (f) (c)], and
      [ErrorBoundary] is [catch] in the same way. *)
-  and boundary markup tag name attributes children =
+  and boundary (markup : Parse.markup) tag name attributes children =
     let written = spelling tag in
     let fallback =
       match attributes with
@@ -477,8 +477,7 @@ let html e ctx (origin : Parse.expr) (root : Parse.markup) =
             ("<" ^ written ^ "> takes one attribute, fallback={…}")
     in
     match Option.map flatten children with
-    | Some [ child ] ->
-        call markup.Parse.markup_first name [ fallback; node child ]
+    | Some [ child ] -> call markup.markup_first name [ fallback; node child ]
     | _ ->
         Session.fail e tag
           ("<" ^ written
@@ -486,7 +485,7 @@ let html e ctx (origin : Parse.expr) (root : Parse.markup) =
   (* [<For each={s} key={f} by={eq}>{g}</For>] is [for (eq) (f) (s) (g)]:
      a list keyed by [f], whose keys [eq] decides, with [g] rendering an
      item. *)
-  and keyed markup tag attributes children =
+  and keyed (markup : Parse.markup) tag attributes children =
     let value name =
       match
         List.filter
@@ -515,11 +514,11 @@ let html e ctx (origin : Parse.expr) (root : Parse.markup) =
             "<For> takes one child, the function {λ item → …} that renders an \
              item"
     in
-    call markup.Parse.markup_first "for"
+    call markup.markup_first "for"
       [ value "by"; value "key"; value "each"; item ]
   (* [<C a={x} b="s"/>] is [nested (C (x) "s")], with the values in the
      order they are written. *)
-  and component markup tag attributes children =
+  and component (markup : Parse.markup) tag attributes children =
     (match Option.map flatten children with
     | None | Some [] -> ()
     | Some _ ->
@@ -540,7 +539,7 @@ let html e ctx (origin : Parse.expr) (root : Parse.markup) =
     let applied =
       match arguments with [] -> head | _ -> Mixfix.Apply (head, arguments)
     in
-    call markup.Parse.markup_first "nested" [ applied ]
+    call markup.markup_first "nested" [ applied ]
   in
   Term.set_origin e.core origin.first;
   node root

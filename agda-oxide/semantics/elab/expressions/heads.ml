@@ -14,8 +14,7 @@ let constructor_from_arguments e ctx ids (arguments : Operators.argument list) =
   in
   let rec operand_head level type_ =
     match Eval.force e.Session.core type_ with
-    | Term.VPi (binder, _, closure) when binder.Term.visibility <> Term.Explicit
-      ->
+    | Term.VPi (binder, _, closure) when binder.visibility <> Term.Explicit ->
         Term.tick e.core;
         operand_head (level + 1)
           (Eval.instantiate e.core closure (Term.VRigid (level, [])))
@@ -51,9 +50,9 @@ let constructor_from_arguments e ctx ids (arguments : Operators.argument list) =
         match argument with
         | {
          Operators.arg_visibility = Term.Explicit;
-         Operators.arg_tree = Mixfix.Leaf atom;
-         Operators.arg_binders = [];
-         Operators.arg_checker = None;
+         arg_tree = Mixfix.Leaf atom;
+         arg_binders = [];
+         arg_checker = None;
          _;
         } ->
             Some (atom_head atom)
@@ -68,7 +67,7 @@ let constructor_from_arguments e ctx ids (arguments : Operators.argument list) =
         Term.tick e.core;
         match Eval.force e.core type_ with
         | Term.VPi (binder, domain, closure) ->
-            if binder.Term.visibility <> Term.Explicit then
+            if binder.visibility <> Term.Explicit then
               matches (level + 1) heads
                 (Eval.instantiate e.core closure (Term.VRigid (level, [])))
             else
@@ -167,9 +166,9 @@ let postpone_constructor e ctx token ~head ids arguments expected =
                   {
                     Session.constructor_visibility =
                       argument.Operators.arg_visibility;
-                    Session.constructor_name = argument.arg_name;
-                    Session.constructor_tree = argument.arg_tree;
-                    Session.constructor_binders = argument.arg_binders;
+                    constructor_name = argument.arg_name;
+                    constructor_tree = argument.arg_tree;
+                    constructor_binders = argument.arg_binders;
                   })
                 arguments;
             operand_scope = e.scope;
@@ -186,12 +185,12 @@ let postpone_constructor e ctx token ~head ids arguments expected =
   e.constructor_obligations <-
     {
       Session.constructor_ctx = ctx;
-      Session.constructor_meta;
-      Session.constructor_placeholder = Session.eval e ctx term;
-      Session.constructor_type = expected;
-      Session.constructor_token = token;
-      Session.constructor_candidates = ids;
-      Session.constructor_operands = operands;
+      constructor_meta;
+      constructor_placeholder = Session.eval e ctx term;
+      constructor_type = expected;
+      constructor_token = token;
+      constructor_candidates = ids;
+      constructor_operands = operands;
     }
     :: e.constructor_obligations;
   term
@@ -247,8 +246,7 @@ let check_constructor ~apply ~check e ctx token ~use ids arguments expected =
     | _ -> clause_lambda expr
   in
   let clause_operand = function
-    | { Operators.arg_tree = Mixfix.Leaf atom; Operators.arg_checker = None; _ }
-      ->
+    | { Operators.arg_tree = Mixfix.Leaf atom; arg_checker = None; _ } ->
         needs_result atom
     | _ -> false
   in

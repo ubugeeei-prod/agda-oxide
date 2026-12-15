@@ -34,10 +34,10 @@ and synonym_operands ~apply ~check e place ~reference given
     (fun (argument : Session.arg_pattern) ->
       {
         Operators.arg_visibility = argument.Session.visibility;
-        Operators.arg_name = argument.argument;
-        Operators.arg_tree = place;
-        Operators.arg_binders = [];
-        Operators.arg_checker =
+        arg_name = argument.argument;
+        arg_tree = place;
+        arg_binders = [];
+        arg_checker =
           Some
             (fun ctx expected ->
               synonym_term ~apply ~check e ctx place ~reference given
@@ -63,8 +63,8 @@ let aligned e place (synonym : Session.synonym)
 
 (* Checked against a type, a synonym without all of its arguments is the
    function of those that are not there. *)
-let check_synonym ~apply ~check ~path_boundary e ctx place ~reference
-    (synonym : Session.synonym) arguments expected =
+let check_synonym ~apply ~check ~path_boundary e (ctx : Session.ctx) place
+    ~reference (synonym : Session.synonym) arguments expected =
   let token = Operators.tree_token e place in
   let given, missing = aligned e place synonym arguments in
   let rec under (ctx : Session.ctx) given missing expected =
@@ -79,24 +79,23 @@ let check_synonym ~apply ~check ~path_boundary e ctx place ~reference
             under
               (Session.bind e ctx "" binder domain)
               given missing
-              (Eval.instantiate e.core closure
-                 (Term.VRigid (ctx.Context.level, []))) )
+              (Eval.instantiate e.core closure (Term.VRigid (ctx.level, []))) )
     | [], _ ->
         synonym_term ~apply ~check e ctx place ~reference given
           synonym.Session.stands_for expected
     | parameter :: rest, other -> (
         let level = ctx.level in
         let body binder domain result =
-          let variable =
+          let variable : Operators.argument =
             {
-              Operators.arg_visibility = Term.Explicit;
-              Operators.arg_name = None;
-              Operators.arg_tree = place;
-              Operators.arg_binders = [];
-              Operators.arg_checker =
+              arg_visibility = Term.Explicit;
+              arg_name = None;
+              arg_tree = place;
+              arg_binders = [];
+              arg_checker =
                 Some
                   (fun (ctx : Session.ctx) expected ->
-                    let index = ctx.Context.level - 1 - level in
+                    let index = ctx.level - 1 - level in
                     Heads.relevant_use ~parameter e ctx token index;
                     Session.unify e ctx token (List.nth ctx.types index)
                       expected;
@@ -142,8 +141,7 @@ let check_synonym ~apply ~check ~path_boundary e ctx place ~reference
     when (match Eval.force e.core expected with
          | Term.VPi _ -> true
          | _ -> false)
-         && Option.is_none
-              (Heads.constructor_result_head e ctx.Context.level expected)
+         && Option.is_none (Heads.constructor_result_head e ctx.level expected)
          && Option.is_none
               (Heads.constructor_from_arguments e ctx ids
                  (synonym_operands ~apply ~check e place ~reference given fields))

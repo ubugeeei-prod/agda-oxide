@@ -65,7 +65,8 @@ let records_with_fields e fields =
    record applied to metavariables for the parameters it does not take from
    the context. *)
 let infer_record_type e ctx token (id, prefix) =
-  let head, type_ = Head_names.global_reference e ctx id prefix in
+  let module Names = Head_names in
+  let head, type_ = Names.global_reference e ctx id prefix in
   let rec parameters value type_ =
     match Eval.force e.Session.core type_ with
     | Term.VPi (binder, domain, closure)
@@ -278,13 +279,13 @@ let check_unused_record_fields e ctx (expr : Parse.expr) fields ~record ~missing
 
 (* A record expression, checked field by field in declaration order.
    Explicit assignments take precedence over fields supplied by a module. *)
-let check_record ?inherit_field ~check ~check_member e ctx (expr : Parse.expr)
-    fields modules expected =
+let check_record ?inherit_field ~check ~check_member (e : Session.state) ctx
+    (expr : Parse.expr) fields modules expected =
   let module_field name =
     let rec find found = function
       | [] -> found
       | (token, scope) :: rest -> (
-          Term.tick e.Session.core;
+          Term.tick e.core;
           match Scope.find scope name with
           | None
           | Some
@@ -307,7 +308,7 @@ let check_record ?inherit_field ~check ~check_member e ctx (expr : Parse.expr)
     | Module_field (token, member) -> check_member e ctx token member domain
   in
   let missing_field (binder : Term.binder) closure projection domain =
-    match (inherit_field, binder.Term.visibility) with
+    match (inherit_field, binder.visibility) with
     | Some inherited, Term.Explicit -> inherited projection domain
     | _, Term.Instance ->
         Instances.resolve_binder e ctx expr.first binder domain
@@ -350,7 +351,7 @@ let check_record ?inherit_field ~check ~check_member e ctx (expr : Parse.expr)
                 in
                 List.iter
                   (fun (token, _) ->
-                    if Lex.matches e.Session.tokens token name then
+                    if Lex.matches e.tokens token name then
                       Session.note_global e token projection)
                   fields)
               info.projections;
@@ -368,8 +369,8 @@ let check_record ?inherit_field ~check ~check_member e ctx (expr : Parse.expr)
               in
               if Option.is_none value then missing := name :: !missing;
               match (Eval.force e.core !type_, value) with
-              | Term.VPi (binder, domain, closure), value
-                when binder.Term.irrelevant ->
+              | Term.VPi (binder, domain, closure), value when binder.irrelevant
+                ->
                   (match value with
                   | Some value ->
                       e.erasing <- e.erasing + 1;

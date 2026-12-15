@@ -24,7 +24,7 @@ let is_level e (ctx : Session.ctx) index =
       | _ -> false)
   | _ -> false
 
-let rec bind_generalized e ctx aliases bound index =
+let rec bind_generalized e (ctx : Context.t) aliases bound index =
   if List.exists (fun (other, _) -> Int.equal other index) !bound then ctx
   else
     let variable = e.Session.session.generalizables.(index) in
@@ -46,7 +46,7 @@ let rec bind_generalized e ctx aliases bound index =
         (fun ctx (index, _) -> bind_generalized e ctx aliases bound index)
         ctx shared
     in
-    let first_own = ctx.Context.level in
+    let first_own = ctx.level in
     let ctx =
       List.fold_left
         (fun ctx (index, _) ->
@@ -54,11 +54,11 @@ let rec bind_generalized e ctx aliases bound index =
           Session.bind e ctx ""
             {
               Term.name = spelling ^ "." ^ level.Session.variable;
-              Term.visibility = Term.Implicit;
-              Term.irrelevant = false;
-              Term.erased = false;
-              Term.tactic = None;
-              Term.transport_levels = Term.Unknown_levels;
+              visibility = Term.Implicit;
+              irrelevant = false;
+              erased = false;
+              tactic = None;
+              transport_levels = Term.Unknown_levels;
             }
             (Term.VDef (Term.level_type, [])))
         ctx own
@@ -90,18 +90,18 @@ let rec bind_generalized e ctx aliases bound index =
         e.obligations
       |> List.sort_uniq (fun (left, _) (right, _) -> Int.compare left right)
     in
-    let binder name =
+    let binder name : Term.binder =
       {
-        Term.name;
-        Term.visibility = Term.Implicit;
-        Term.irrelevant = false;
-        Term.erased = false;
-        Term.tactic = None;
-        Term.transport_levels = Term.Unknown_levels;
+        name;
+        visibility = Term.Implicit;
+        irrelevant = false;
+        erased = false;
+        tactic = None;
+        transport_levels = Term.Unknown_levels;
       }
     in
-    let bind_variable ctx type_ =
-      bound := (index, ctx.Context.level) :: !bound;
+    let bind_variable (ctx : Session.ctx) type_ =
+      bound := (index, ctx.level) :: !bound;
       Session.bind e ctx spelling
         { variable.variable_binder with Term.name = spelling }
         type_
@@ -136,7 +136,8 @@ let rec bind_generalized e ctx aliases bound index =
    parameters before all of them, as they would become hidden arguments of a
    signature. A name that an earlier parameter binds is that parameter. *)
 let bind_parameters ?(generalize = false) ?(infer_generalized = false)
-    ?(patterns = false) ?local ?signature e ctx (params : Parse.binding list) =
+    ?(patterns = false) ?local ?signature e (ctx : Session.ctx)
+    (params : Parse.binding list) =
   Session.note_binders e params;
   let found =
     if not generalize then []
@@ -189,11 +190,11 @@ let bind_parameters ?(generalize = false) ?(infer_generalized = false)
                 | Some { form = Parse.Named (label, _); _ } ->
                     Session.text e label
                 | _ -> spelling);
-              Term.visibility = Operators.visibility_of binding.visibility;
-              Term.irrelevant = binding.irrelevant;
-              Term.erased = Option.is_some binding.erasure;
-              Term.tactic = None;
-              Term.transport_levels = Term.Unknown_levels;
+              visibility = Operators.visibility_of binding.visibility;
+              irrelevant = binding.irrelevant;
+              erased = Option.is_some binding.erasure;
+              tactic = None;
+              transport_levels = Term.Unknown_levels;
             }
             type_
         in
@@ -322,7 +323,7 @@ let bind_parameters ?(generalize = false) ?(infer_generalized = false)
       Metas.finish_declaration ~defer:true e mark;
       e.generalizing <- previous;
       let rec wrap level binders types tail =
-        if level = ctx.Context.level then tail
+        if level = ctx.level then tail
         else
           match (binders, types) with
           | binder :: binders, type_ :: types ->
@@ -341,7 +342,7 @@ let bind_parameters ?(generalize = false) ?(infer_generalized = false)
             let spelling = if binder.Term.name = "_" then "" else binder.name in
             let inner = Session.bind e ctx spelling binder domain in
             let rest =
-              Eval.instantiate e.core body (Term.VRigid (ctx.Context.level, []))
+              Eval.instantiate e.core body (Term.VRigid (ctx.level, []))
             in
             bind_telescope inner rest
         | Term.VSort _ -> ctx

@@ -1,4 +1,5 @@
-let rewrite e p ctx (equation : Parse.expr) (rhs : Session.rhs) =
+let rewrite e (p : Session.problem) ctx (equation : Parse.expr)
+    (rhs : Session.rhs) =
   let token = equation.first in
   let equality = Abstraction.equality_type e token in
   let term, type_ = Expression.infer e ctx equation in
@@ -26,18 +27,18 @@ let rewrite e p ctx (equation : Parse.expr) (rhs : Session.rhs) =
                  requires K if the equality cannot be eliminated without it. *)
               {
                 Abstraction.item_binder = Term.explicit "w";
-                Abstraction.item_term = term;
-                Abstraction.item_value = Session.eval e ctx term;
-                Abstraction.item_type = type_;
-                Abstraction.item_equation = Abstraction.Plain;
+                item_term = term;
+                item_value = Session.eval e ctx term;
+                item_type = type_;
+                item_equation = Abstraction.Plain;
               }
             else
               {
                 Abstraction.item_binder = Term.explicit "w";
-                Abstraction.item_term = Eval.quote e.core size left;
-                Abstraction.item_value = left;
-                Abstraction.item_type = carrier;
-                Abstraction.item_equation =
+                item_term = Eval.quote e.core size left;
+                item_value = left;
+                item_type = carrier;
+                item_equation =
                   Abstraction.Rewrite_equation
                     ( term,
                       Eval.quote e.core size level,
@@ -55,8 +56,7 @@ let rewrite e p ctx (equation : Parse.expr) (rhs : Session.rhs) =
                 let index = Context.lookup ctx name in
                 let slot = size - 1 - index in
                 if
-                  index >= 0 && slot < p.Session.flexible
-                  && Context.slot_bound ctx slot
+                  index >= 0 && slot < p.flexible && Context.slot_bound ctx slot
                 then Some (slot, name)
                 else None
             | _ -> None
@@ -87,26 +87,21 @@ let rewrite e p ctx (equation : Parse.expr) (rhs : Session.rhs) =
               List.iteri
                 (fun index name ->
                   let level = size - 1 - index in
-                  if level >= p.Session.flexible && name <> "" then
+                  if level >= p.flexible && name <> "" then
                     bindings :=
-                      {
-                        Session.name;
-                        Session.slot = of_parent.(level);
-                        Session.token;
-                      }
+                      { Session.name; slot = of_parent.(level); token }
                       :: !bindings)
                 ctx.names;
               [
                 {
                   Session.rhs;
-                  Session.active =
-                    [ (Session.P_con ([ refl ], [], token), proof_slot) ];
-                  Session.bindings = !bindings;
-                  Session.dots = [];
-                  Session.inexact = false;
-                  Session.erased_pattern = false;
-                  Session.rest = [];
-                  Session.trailing = Session.As_written;
+                  active = [ (Session.P_con ([ refl ], [], token), proof_slot) ];
+                  bindings = !bindings;
+                  dots = [];
+                  inexact = false;
+                  erased_pattern = false;
+                  rest = [];
+                  trailing = Session.As_written;
                 };
               ])
       | _ -> raise (Term.Internal "equality arguments"))
@@ -119,8 +114,7 @@ let infer_with_expression e ctx expr =
   let term, type_ = Expression.infer ~defer_constructor:true e ctx expr in
   let core = e.Session.core in
   let rec returns_datatype level = function
-    | Term.VPi (binder, _, closure) when binder.Term.visibility <> Term.Explicit
-      ->
+    | Term.VPi (binder, _, closure) when binder.visibility <> Term.Explicit ->
         Term.tick core;
         returns_datatype (level + 1)
           (Eval.force core
@@ -129,8 +123,7 @@ let infer_with_expression e ctx expr =
     | _ -> false
   in
   match Eval.force core type_ with
-  | Term.VPi (binder, _, _) as hidden
-    when binder.Term.visibility <> Term.Explicit ->
+  | Term.VPi (binder, _, _) as hidden when binder.visibility <> Term.Explicit ->
       (* Agda's inferExprForWith inserts hidden arguments only for an
          eventual data or record result. A branch can use a function
          scrutinee at several different hidden arguments. *)
@@ -139,7 +132,7 @@ let infer_with_expression e ctx expr =
       else (term, type_)
   | reduced -> (term, reduced)
 
-let with_item e ctx ~prefix (with_ : Parse.with_expr) =
+let with_item e (ctx : Session.ctx) ~prefix (with_ : Parse.with_expr) =
   let visibility, irrelevant, expr = Patterns.with_argument with_.expression in
   if
     (irrelevant || visibility <> Term.Explicit)
@@ -169,14 +162,12 @@ let with_item e ctx ~prefix (with_ : Parse.with_expr) =
         | Some (Term.VSort (Term.VUniverse level)) ->
             if
               (Term.datatype_info e.core equality).parameters = 2
-              && not
-                   (Unify.convertible e.core ctx.Context.level level
-                      Term.zero_level)
+              && not (Unify.convertible e.core ctx.level level Term.zero_level)
             then
               Session.fail e expr.first
                 "this equality requires a carrier in Set";
             Abstraction.Bound_equation
-              (binder, Eval.quote e.core ctx.Context.level level)
+              (binder, Eval.quote e.core ctx.level level)
         | _ ->
             Session.fail e expr.first
               "cannot determine the universe of this with-expression")
@@ -190,11 +181,11 @@ let with_item e ctx ~prefix (with_ : Parse.with_expr) =
      | _ -> ());
   {
     Abstraction.item_binder =
-      { (Term.explicit "w") with Term.visibility; Term.irrelevant };
-    Abstraction.item_term = term;
-    Abstraction.item_value = value;
-    Abstraction.item_type = type_;
-    Abstraction.item_equation = equation;
+      { (Term.explicit "w") with visibility; irrelevant };
+    item_term = term;
+    item_value = value;
+    item_type = type_;
+    item_equation = equation;
   }
 
 let rec inline_names e names pattern =
@@ -300,13 +291,7 @@ let with_ e p ctx (rhs : Session.rhs) =
       (fun (name, token) ->
         let index = Context.lookup ctx name in
         if index < 0 then None
-        else
-          Some
-            {
-              Session.name;
-              Session.token;
-              Session.slot = ctx.Context.level - 1 - index;
-            })
+        else Some { Session.name; token; slot = ctx.Context.level - 1 - index })
       rhs.inline_names
   in
   match node.withs with
@@ -335,9 +320,9 @@ let with_ e p ctx (rhs : Session.rhs) =
         {
           node with
           Session.token = written.first;
-          Session.rewrites;
-          Session.using_ = [];
-          Session.withs = rest;
+          rewrites;
+          using_ = [];
+          withs = rest;
         }
       in
       Abstraction.abstract ~inline_count ~captures e p ctx node.token items
@@ -357,28 +342,19 @@ let with_ e p ctx (rhs : Session.rhs) =
                         inherited)
               then
                 bindings :=
-                  {
-                    Session.name;
-                    Session.slot = of_parent.(level);
-                    Session.token = node.token;
-                  }
+                  { Session.name; slot = of_parent.(level); token = node.token }
                   :: !bindings)
             ctx.names;
-          let row =
+          let row : Session.row =
             {
-              Session.rhs =
-                {
-                  Session.node = continuation;
-                  Session.rewrites;
-                  Session.inline_names;
-                };
-              Session.active = [];
-              Session.bindings = !bindings;
-              Session.dots = [];
-              Session.inexact = false;
-              Session.erased_pattern = false;
-              Session.rest = [];
-              Session.trailing = Session.As_written;
+              rhs = { Session.node = continuation; rewrites; inline_names };
+              active = [];
+              bindings = !bindings;
+              dots = [];
+              inexact = false;
+              erased_pattern = false;
+              rest = [];
+              trailing = Session.As_written;
             }
           in
           let rec add index row = function
@@ -413,27 +389,27 @@ let with_ e p ctx (rhs : Session.rhs) =
                     (fun pattern ->
                       {
                         Session.visibility = Term.Explicit;
-                        Session.argument = None;
-                        Session.pattern;
-                        Session.origin = child.token;
+                        argument = None;
+                        pattern;
+                        origin = child.token;
                       })
                     (patterns_for child)
               in
-              let row =
+              let row : Session.row =
                 {
-                  Session.rhs =
+                  rhs =
                     {
                       Session.node = child;
-                      Session.rewrites = child.rewrites;
-                      Session.inline_names = [];
+                      rewrites = child.rewrites;
+                      inline_names = [];
                     };
-                  Session.active = [];
-                  Session.bindings = [];
-                  Session.dots = [];
-                  Session.inexact = false;
-                  Session.erased_pattern = false;
-                  Session.rest = [];
-                  Session.trailing = Session.As_written;
+                  active = [];
+                  bindings = [];
+                  dots = [];
+                  inexact = false;
+                  erased_pattern = false;
+                  rest = [];
+                  trailing = Session.As_written;
                 }
               in
               let rec align row (exposed : Session.exposed list)
@@ -476,9 +452,5 @@ let with_ e p ctx (rhs : Session.rhs) =
                   (fun (_, left) (_, right) -> Int.compare left right)
                   row.Session.active
               in
-              {
-                row with
-                Session.active;
-                Session.bindings = inherited @ row.bindings;
-              })
+              { row with Session.active; bindings = inherited @ row.bindings })
             node.children)

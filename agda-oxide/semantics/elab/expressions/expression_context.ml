@@ -58,12 +58,10 @@ type checker = {
 let relation_on_hidden_variables e ctx expected =
   let rec inspect level type_ =
     match Eval.force e.Session.core type_ with
-    | Term.VPi (binder, _, closure) when binder.Term.visibility = Term.Implicit
-      ->
+    | Term.VPi (binder, _, closure) when binder.visibility = Term.Implicit ->
         inspect (level + 1)
           (Eval.instantiate e.core closure (Term.VRigid (level, [])))
-    | Term.VPi (binder, domain, _) when binder.Term.visibility = Term.Explicit
-      -> (
+    | Term.VPi (binder, domain, _) when binder.visibility = Term.Explicit -> (
         match Eval.observed e.core (Eval.force e.core domain) with
         | Term.VFlex
             ( _,
@@ -159,13 +157,13 @@ let empty_implicit e ctx inner ~expected ~first_meta atom argument =
       | _ -> None)
   | _ -> None
 
-let empty_implicit_operand e ctx (operand : Operators.argument) expected
-    ~first_meta checked =
+let empty_implicit_operand (e : Session.state) ctx
+    (operand : Operators.argument) expected ~first_meta checked =
   let rec bare_name (atom : Parse.expr) =
     match atom.form with
     | Parse.Ident -> Some atom
     | Parse.Paren inner ->
-        Term.tick e.Session.core;
+        Term.tick e.core;
         bare_name inner
     | _ -> None
   in
@@ -174,7 +172,7 @@ let empty_implicit_operand e ctx (operand : Operators.argument) expected
         (({ visibility = Term.Implicit; _ } as binder), Term.App (_, argument)),
       { arg_tree = Mixfix.Leaf atom; arg_binders = []; arg_checker = None; _ } )
     -> (
-      match (bare_name atom, Eval.force e.Session.core expected) with
+      match (bare_name atom, Eval.force e.core expected) with
       | Some atom, Term.VPi (_, domain, _) ->
           let inner = Context.bind e.core ctx "" binder domain in
           empty_implicit e ctx inner ~expected ~first_meta atom argument
@@ -238,9 +236,9 @@ let specialize_relation e ctx token term type_ expected =
         | Term.VPi
             ( {
                 Term.visibility = Term.Implicit;
-                Term.irrelevant = false;
-                Term.erased = false;
-                Term.tactic = None;
+                irrelevant = false;
+                erased = false;
+                tactic = None;
                 _;
               },
               domain,
@@ -326,10 +324,9 @@ let waits_for_empty_domain e ctx visibility expected =
   let rec inspect level type_ =
     match Eval.force e.Session.core type_ with
     | Term.VFlex _ -> true
-    | Term.VPi (binder, domain, _) when binder.Term.visibility = visibility ->
+    | Term.VPi (binder, domain, _) when binder.visibility = visibility ->
         Session.term_has_meta e (Eval.quote e.core level domain)
-    | Term.VPi (binder, _, closure) when binder.Term.visibility <> Term.Explicit
-      ->
+    | Term.VPi (binder, _, closure) when binder.visibility <> Term.Explicit ->
         Term.tick e.core;
         inspect (level + 1)
           (Eval.instantiate e.core closure (Term.VRigid (level, [])))
@@ -413,13 +410,13 @@ let pending_square e ctx i j args =
    can be a projection of a still unknown package. Its type determines
    which constructor the inner pattern denotes. A later argument or the
    result can supply that package before we split. *)
-let projected_carrier e type_ =
-  match Eval.force e.Session.core type_ with
+let projected_carrier (e : Session.state) type_ =
+  match Eval.force e.core type_ with
   | Term.VPi ({ Term.visibility = Term.Explicit; _ }, domain, _) -> (
       match Eval.force e.core domain with
       | Term.VDef (sigma, [ _; Term.EApp carrier; _; _ ])
         when Session.builtin e "SIGMA" = Some sigma -> (
-          let carrier = Eval.force_operand e.Session.core carrier in
+          let carrier = Eval.force_operand e.core carrier in
           match Eval.force e.core carrier with
           | Term.VFlex (_, Term.EProj _ :: _) -> true
           | _ -> false)
@@ -430,7 +427,8 @@ let projected_carrier e type_ =
    determines whether [p i] computes at the endpoints. A later path
    argument can supply it. Do not delay ordinary record families whose
    result is needed to split the following arguments. *)
-let waits_for_lambda_domain e ctx (expr : Parse.expr) expected =
+let waits_for_lambda_domain (e : Session.state) ctx (expr : Parse.expr) expected
+    =
   match expr.form with
   | Parse.Lambda
       ([ { visibility = Explicit; type_ = None; pattern = Some _; _ } ], _) ->
@@ -447,7 +445,7 @@ let waits_for_lambda_domain e ctx (expr : Parse.expr) expected =
           { visibility = Explicit; type_ = None; pattern = Some _; _ };
         ],
         _ ) -> (
-      match Eval.force e.Session.core expected with
+      match Eval.force e.core expected with
       | Term.VPi ({ Term.visibility = Term.Explicit; _ }, _, codomain) ->
           projected_carrier e
             (Eval.instantiate e.core codomain
@@ -472,7 +470,7 @@ let waits_for_lambda_domain e ctx (expr : Parse.expr) expected =
         ],
         { form = Parse.Raw_app args; _ } )
     when pending_square e ctx i j args -> (
-      match Eval.force e.Session.core expected with
+      match Eval.force e.core expected with
       | Term.VPi ({ Term.visibility = Term.Explicit; _ }, domain, _) -> (
           match Eval.force e.core domain with
           | Term.VDef (id, []) -> Session.builtin e "INTERVAL" = Some id

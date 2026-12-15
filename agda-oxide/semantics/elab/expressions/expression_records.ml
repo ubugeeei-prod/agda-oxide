@@ -22,8 +22,7 @@ let rec record_expression (rules : Expression_context.checker) e ctx
           term)
   | _ -> construct_record rules e ctx expr fields modules expected
 
-and infer_record_expression (rules : Expression_context.checker) e ctx
-    (expr : Parse.expr) fields modules =
+and infer_record_expression rules e ctx (expr : Parse.expr) fields modules =
   match Heads.records_with_fields e fields with
   | _ :: _ :: _ ->
       let type_ = Session.eval e ctx (Session.fresh_meta e ctx) in
@@ -43,19 +42,19 @@ and postpone_record e ctx (expr : Parse.expr) expected =
   e.constructor_obligations <-
     {
       Session.constructor_ctx = ctx;
-      Session.constructor_meta;
-      Session.constructor_placeholder = Session.eval e ctx term;
-      Session.constructor_type = expected;
-      Session.constructor_token = expr.first;
-      Session.constructor_candidates = [];
-      Session.constructor_operands =
+      constructor_meta;
+      constructor_placeholder = Session.eval e ctx term;
+      constructor_type = expected;
+      constructor_token = expr.first;
+      constructor_candidates = [];
+      constructor_operands =
         Session.Postponed_record
           {
             Session.record = expr;
-            Session.record_scope = e.scope;
-            Session.record_fixities = e.fixities;
-            Session.record_notations = e.field_notations;
-            Session.record_erasing = e.erasing;
+            record_scope = e.scope;
+            record_fixities = e.fixities;
+            record_notations = e.field_notations;
+            record_erasing = e.erasing;
           };
     }
     :: e.constructor_obligations;
@@ -80,12 +79,12 @@ and infer_record_update (rules : Expression_context.checker) e ctx expr original
   let term, type_ = Heads.insert_implicit e ctx term type_ in
   (update_record rules e ctx expr fields term type_, type_)
 
-and update_record (rules : Expression_context.checker) e ctx (expr : Parse.expr)
-    fields original type_ =
+and update_record (rules : Expression_context.checker) e (ctx : Context.t)
+    (expr : Parse.expr) fields original type_ =
   let construct ctx slot =
     let inherit_field projection expected =
-      let head ctx =
-        let record = Term.Var (ctx.Context.level - 1 - slot) in
+      let head (ctx : Context.t) =
+        let record = Term.Var (ctx.level - 1 - slot) in
         let term, type_ =
           Heads.postfix_projection e ctx expr.first record type_ projection
         in
@@ -97,7 +96,7 @@ and update_record (rules : Expression_context.checker) e ctx (expr : Parse.expr)
       ~check_member:rules.check_record_member e ctx expr fields [] type_
   in
   match original with
-  | Term.Var index -> construct ctx (ctx.Context.level - 1 - index)
+  | Term.Var index -> construct ctx (ctx.level - 1 - index)
   | _ ->
       (* Bind the original once and make the let visible to term checking
          and termination through a typed auxiliary. *)
@@ -128,6 +127,7 @@ and construct_record (rules : Expression_context.checker) e ctx expr fields
 
 and record_module (rules : Expression_context.checker) e ctx
     (entry : Parse.module_assignment) =
+  let module AppliedModules = Applied_modules in
   let name = entry.module_name in
   let token = name.first in
   match Session.opened_module e name with
@@ -142,7 +142,7 @@ and record_module (rules : Expression_context.checker) e ctx
         Fun.protect
           ~finally:(fun () -> e.defer_local_types <- defer)
           (fun () ->
-            Applied_modules.apply ~apply_arguments:rules.apply_arguments e ctx
+            AppliedModules.apply ~apply_arguments:rules.apply_arguments e ctx
               token contents filtered entry.arguments)
       in
       (token, fields)
@@ -150,14 +150,13 @@ and record_module (rules : Expression_context.checker) e ctx
       Session.fail e token
         ("no module " ^ Parse.name_text e.tokens name ^ " in scope")
 
-and check_record_member (rules : Expression_context.checker) e ctx token member
-    expected =
+and check_record_member rules e ctx token member expected =
   check_record_operand rules e ctx token
     (fun ctx -> Heads.head_of_entity e ctx token member)
     expected
 
-and check_record_operand (rules : Expression_context.checker) e ctx token head
-    expected =
+and check_record_operand rules e ctx token head expected =
+  let module Trees = Expression_trees in
   match Eval.force e.Session.core expected with
   | Term.VPi (binder, domain, closure)
     when binder.Term.visibility <> Term.Explicit ->
@@ -170,13 +169,15 @@ and check_record_operand (rules : Expression_context.checker) e ctx token head
       let origin =
         Mixfix.Leaf { Parse.first = token; last = token; form = Ident }
       in
-      Expression_trees.check_application_head rules e ctx origin token
-        (head ctx) [] expected
+      Trees.check_application_head rules e ctx origin token (head ctx) []
+        expected
 
 (* Check a postponed lambda once its domain is known, or, with [force],
    as it stands. *)
 let rec resolve_lambda (rules : Expression_context.checker) ~force e obligation
     =
+  let module Binders = Expression_binders in
+  let module Systems = Expression_systems in
   match obligation.Session.constructor_operands with
   | Session.Postponed_lambda
       {
@@ -262,12 +263,12 @@ let rec resolve_lambda (rules : Expression_context.checker) ~force e obligation
               restore ())
             (fun () ->
               if system then
-                Expression_systems.check_variable_then_system ~check:rules.check
-                  e ctx lambda clauses obligation.constructor_type
+                Systems.check_variable_then_system ~check:rules.check e ctx
+                  lambda clauses obligation.constructor_type
               else
                 match lambda.form with
                 | Parse.Lambda (bindings, body) ->
-                    Expression_binders.check_lambda rules e ctx lambda.first
+                    Binders.check_lambda rules e ctx lambda.first
                       (Operators.lambda_names e bindings)
                       body obligation.constructor_type
                 | _ ->
@@ -285,7 +286,8 @@ let rec resolve_lambda (rules : Expression_context.checker) ~force e obligation
               "lambda conflicts with the expected result")
   | _ -> false
 
-and resolve_constructor (rules : Expression_context.checker) e obligation =
+and resolve_constructor rules e obligation =
+  let module Arguments = Expression_arguments in
   match obligation.Session.constructor_operands with
   | Session.Postponed_lambda _ -> resolve_lambda rules ~force:false e obligation
   | Session.Postponed_record record -> resolve_record rules e obligation record
@@ -316,7 +318,7 @@ and resolve_constructor (rules : Expression_context.checker) e obligation =
                 { Parse.first = token; last = projection_last; form = Ident }
               in
               let term, type_ =
-                Expression_arguments.select_postfix_projection rules e ctx field
+                Arguments.select_postfix_projection rules e ctx field
                   projection_candidates projection_receiver type_
               in
               Session.unify e ctx token type_ obligation.constructor_type;
@@ -333,13 +335,13 @@ and resolve_constructor (rules : Expression_context.checker) e obligation =
       resolve_written_constructor rules e obligation
 
 (* Check a postponed record expression once its type is a record. *)
-and resolve_record (rules : Expression_context.checker) e obligation
+and resolve_record rules e obligation
     ({
        Session.record;
-       Session.record_scope;
-       Session.record_fixities;
-       Session.record_notations;
-       Session.record_erasing;
+       record_scope;
+       record_fixities;
+       record_notations;
+       record_erasing;
      } :
       Session.postponed_record) =
   let ctx = obligation.Session.constructor_ctx in
@@ -379,6 +381,8 @@ and resolve_record (rules : Expression_context.checker) e obligation
 
 and resolve_written_constructor (rules : Expression_context.checker) e
     obligation =
+  let module SynonymTerms = Synonym_terms in
+  let module InferenceIds = Term.Inference_ids in
   let ctx = obligation.Session.constructor_ctx in
   let token = obligation.constructor_token in
   match
@@ -416,10 +420,10 @@ and resolve_written_constructor (rules : Expression_context.checker) e
                   {
                     Operators.arg_visibility =
                       operand.Session.constructor_visibility;
-                    Operators.arg_name = operand.constructor_name;
-                    Operators.arg_tree = operand.constructor_tree;
-                    Operators.arg_binders = operand.constructor_binders;
-                    Operators.arg_checker = None;
+                    arg_name = operand.constructor_name;
+                    arg_tree = operand.constructor_tree;
+                    arg_binders = operand.constructor_binders;
+                    arg_checker = None;
                   })
                 operands
             in
@@ -442,7 +446,7 @@ and resolve_written_constructor (rules : Expression_context.checker) e
                 match head with
                 | Session.Direct_constructor use -> check use arguments
                 | Session.Synonym_constructor (reference, synonym, tree) ->
-                    Synonym_terms.check_synonym ~apply:rules.apply_arguments
+                    SynonymTerms.check_synonym ~apply:rules.apply_arguments
                       ~check:rules.check_argument ~path_boundary e ctx tree
                       ~reference synonym arguments obligation.constructor_type)
               ~finally:(fun () ->
@@ -470,7 +474,7 @@ and resolve_written_constructor (rules : Expression_context.checker) e
           | _ -> false
         in
         core.call_inference = Term.Unique
-        && Term.Inference_ids.is_empty marks
+        && InferenceIds.is_empty marks
         && core.operand_capture = None
         && core.faces.path < 0
         && (not (Eval.rewriting_active core))

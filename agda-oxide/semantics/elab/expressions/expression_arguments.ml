@@ -2,13 +2,13 @@ let complete_empty_implicit, empty_implicit_operand, empty_implicit =
   Expression_context.
     (complete_empty_implicit, empty_implicit_operand, empty_implicit)
 
-let rec head_of_tree (rules : Expression_context.checker) e ctx
-    (tree : Parse.expr Mixfix.tree) =
+let rec head_of_tree (rules : Expression_context.checker) (e : Session.state)
+    ctx (tree : Parse.expr Mixfix.tree) =
   match tree with
   | Mixfix.Section_operand (origin, level) ->
       (Heads.head_of_local e ctx origin.last (ctx.Context.level - level - 1), [])
   | Mixfix.Leaf atom when Option.is_some (Heads.macro_entity e ctx atom) ->
-      let term, type_, rest = e.Session.hooks.macro e ctx atom [] None in
+      let term, type_, rest = e.hooks.macro e ctx atom [] None in
       (Heads.Head_term (term, type_), List.map (Operators.argument_of e) rest)
   | Mixfix.Leaf atom -> (
       match Heads.head_of_atom e ctx atom with
@@ -27,7 +27,7 @@ let rec head_of_tree (rules : Expression_context.checker) e ctx
       (Mixfix.Leaf ({ form = Parse.Quote; _ } as keyword), quoted :: arguments)
     when Session.text e keyword.first = "quoteTerm" ->
       (* Agda infers the quoted term, then reflects it. *)
-      let outer = e.Session.quoted_patterns in
+      let outer = e.quoted_patterns in
       e.quoted_patterns <- Some (Session.Ids.create 4);
       let reflected, term_type =
         Fun.protect
@@ -78,9 +78,8 @@ let rec head_of_tree (rules : Expression_context.checker) e ctx
       ( Heads.Head_term
           ( Term.Lam (left_binder, Term.Lam (right_binder, body)),
             Term.VPi
-              ( left_binder,
-                left_type,
-                { Term.env = ctx.env; Term.body = codomain } ) ),
+              (left_binder, left_type, { Term.env = ctx.env; body = codomain })
+          ),
         [] )
   | Mixfix.Section_holes (name, origin, holes, arguments) ->
       (* [C [_≈_]]: bind the open holes from left to right. *)
@@ -96,10 +95,8 @@ let rec head_of_tree (rules : Expression_context.checker) e ctx
             Term.VPi
               ( binder,
                 domain,
-                {
-                  Term.env = ctx.env;
-                  Term.body = Session.quote e inner body_type;
-                } ) ),
+                { Term.env = ctx.env; body = Session.quote e inner body_type }
+              ) ),
         [] )
   | Mixfix.Section
       (((Mixfix.Before | Mixfix.Within _) as side), name, origin, arguments) ->
@@ -120,10 +117,8 @@ let rec head_of_tree (rules : Expression_context.checker) e ctx
             Term.VPi
               ( binder,
                 domain,
-                {
-                  Term.env = ctx.env;
-                  Term.body = Session.quote e inner body_type;
-                } ) ),
+                { Term.env = ctx.env; body = Session.quote e inner body_type }
+              ) ),
         [] )
   | Mixfix.Operator (name, origin, arguments)
     when match Operators.notation_entry e ctx name origin with
@@ -170,10 +165,10 @@ let rec head_of_tree (rules : Expression_context.checker) e ctx
               (fun (visibility, arg_name, binders, body) ->
                 {
                   Operators.arg_visibility = Operators.visibility_of visibility;
-                  Operators.arg_name;
-                  Operators.arg_tree = holes.(body);
-                  Operators.arg_binders = List.map binder binders;
-                  Operators.arg_checker = None;
+                  arg_name;
+                  arg_tree = holes.(body);
+                  arg_binders = List.map binder binders;
+                  arg_checker = None;
                 })
               notation.plan )
       | _ -> raise (Term.Internal "not a notation"))
@@ -197,22 +192,22 @@ let rec head_of_tree (rules : Expression_context.checker) e ctx
           (fun tree ->
             {
               Operators.arg_visibility = Term.Explicit;
-              Operators.arg_name = None;
-              Operators.arg_tree = tree;
-              Operators.arg_binders = [];
-              Operators.arg_checker = None;
+              arg_name = None;
+              arg_tree = tree;
+              arg_binders = [];
+              arg_checker = None;
             })
           arguments )
 
 (* An argument in which a notation binds names: a function of them. *)
-and check_argument (rules : Expression_context.checker) e ctx
-    (argument : Operators.argument) expected =
+and check_argument rules e ctx (argument : Operators.argument) expected =
   match argument.Operators.arg_checker with
   | Some checker -> checker ctx expected
   | None -> check_written_argument rules e ctx argument expected
 
 and check_written_argument (rules : Expression_context.checker) e ctx
     (argument : Operators.argument) expected =
+  let module Binders = Expression_binders in
   match argument.Operators.arg_binders with
   | [] ->
       let first_meta = Term.meta_count e.Session.core in
@@ -250,8 +245,8 @@ and check_written_argument (rules : Expression_context.checker) e ctx
       let continuation ctx expected =
         rules.check_tree ~as_operand:true e ctx argument.arg_tree expected
       in
-      Expression_binders.check_lambda rules ~continuation e ctx first.first
-        names first expected
+      Binders.check_lambda rules ~continuation e ctx first.first names first
+        expected
 
 and select_postfix_projection (rules : Expression_context.checker) e ctx
     (field : Parse.expr) candidates term type_ =
@@ -271,13 +266,13 @@ and select_postfix_projection (rules : Expression_context.checker) e ctx
           with
           | Some projected -> projected
           | None ->
-              let record =
+              let record : Operators.argument =
                 {
-                  Operators.arg_visibility = Term.Explicit;
-                  Operators.arg_name = None;
-                  Operators.arg_tree = Mixfix.Leaf field;
-                  Operators.arg_binders = [];
-                  Operators.arg_checker =
+                  arg_visibility = Term.Explicit;
+                  arg_name = None;
+                  arg_tree = Mixfix.Leaf field;
+                  arg_binders = [];
+                  arg_checker =
                     Some
                       (fun ctx expected ->
                         Session.unify e ctx field.first type_ expected;
@@ -317,13 +312,11 @@ and postpone_projection e ctx (field : Parse.expr) candidates receiver
     :: e.constructor_obligations;
   (term, type_)
 
-and apply_arguments (rules : Expression_context.checker) e ctx token term type_
-    arguments =
+and apply_arguments rules e ctx token term type_ arguments =
   let uses = Term.telescope_uses type_ arguments in
   apply_with_instances rules e ctx token uses [] term type_ arguments
 
-and apply_with_instances (rules : Expression_context.checker) e ctx token uses
-    pending term type_ arguments =
+and apply_with_instances rules e ctx token uses pending term type_ arguments =
   match arguments with
   | [] ->
       List.iter
@@ -333,7 +326,7 @@ and apply_with_instances (rules : Expression_context.checker) e ctx token uses
       (term, type_)
   | {
       Operators.arg_visibility = Term.Explicit;
-      Operators.arg_tree = Mixfix.Leaf { form = Parse.Dot field; _ };
+      arg_tree = Mixfix.Leaf { form = Parse.Dot field; _ };
       _;
     }
     :: rest
@@ -359,7 +352,7 @@ and apply_with_instances (rules : Expression_context.checker) e ctx token uses
       apply_with_instances rules e ctx token uses pending term type_ rest
   | {
       Operators.arg_visibility = Term.Explicit;
-      Operators.arg_tree = Mixfix.Leaf { form = Parse.Dot field; _ };
+      arg_tree = Mixfix.Leaf { form = Parse.Dot field; _ };
       _;
     }
     :: rest
@@ -376,7 +369,7 @@ and apply_with_instances (rules : Expression_context.checker) e ctx token uses
       apply_with_instances rules e ctx token uses pending term type_ rest
   | {
       Operators.arg_visibility = Term.Explicit;
-      Operators.arg_tree = Mixfix.Leaf { form = Parse.Dot field; _ };
+      arg_tree = Mixfix.Leaf { form = Parse.Dot field; _ };
       _;
     }
     :: rest
@@ -386,13 +379,13 @@ and apply_with_instances (rules : Expression_context.checker) e ctx token uses
       let id, prefix = Option.get (Session.copied_field e ctx field) in
       let term, type_ = Heads.insert_implicit e ctx term type_ in
       let projection, projection_type = rules.infer e ctx field in
-      let record =
+      let record : Operators.argument =
         {
-          Operators.arg_visibility = Session.copied_field_visibility e id prefix;
-          Operators.arg_name = None;
-          Operators.arg_tree = Mixfix.Leaf field;
-          Operators.arg_binders = [];
-          Operators.arg_checker =
+          arg_visibility = Session.copied_field_visibility e id prefix;
+          arg_name = None;
+          arg_tree = Mixfix.Leaf field;
+          arg_binders = [];
+          arg_checker =
             Some
               (fun ctx expected ->
                 Session.unify e ctx field.first type_ expected;

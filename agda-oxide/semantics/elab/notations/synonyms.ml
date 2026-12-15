@@ -122,9 +122,8 @@ let rec instantiate token given = function
             (fun (argument : Session.arg_pattern) ->
               {
                 argument with
-                Session.pattern =
-                  instantiate token given argument.Session.pattern;
-                Session.origin = token;
+                pattern = instantiate token given argument.Session.pattern;
+                origin = token;
               })
             arguments,
           token )

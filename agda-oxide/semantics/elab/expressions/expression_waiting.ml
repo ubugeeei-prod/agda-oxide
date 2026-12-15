@@ -190,9 +190,10 @@ let rec clause_operand (expr : Parse.expr) =
    metavariable. Agda postpones it until the type is known; here it waits
    with the ambiguous constructors, and is checked as it stands if nothing
    settles the type. A clause that only binds variables is checked now. *)
-and waits_for_telescope ?(record_patterns = false) e ctx expected =
+and waits_for_telescope ?(record_patterns = false) (e : Session.state) ctx
+    expected =
   let rec domain level type_ =
-    match Eval.force e.Session.core type_ with
+    match Eval.force e.core type_ with
     | Term.VFlex _ -> true
     | Term.VPi (binder, domain_type, closure) ->
         if binder.Term.visibility = Term.Explicit then
@@ -215,7 +216,7 @@ and waits_for_telescope ?(record_patterns = false) e ctx expected =
                  open. In [(_ , refl)] a later operand can supply the
                  family of the second projection before the nested split. *)
               match Session.datatype_of e data with
-              | Some { Term.record = true; Term.defined = true; _ } ->
+              | Some { Term.record = true; defined = true; _ } ->
                   Session.term_has_meta e (Eval.quote e.core level value)
               | _ ->
                   e.instance_postponing > 0
@@ -235,8 +236,8 @@ and waits_for_telescope ?(record_patterns = false) e ctx expected =
               (* In [(x : I) → f x ≡ ?g x], a later proof can determine
                  [g]. Splitting [x] first replaces the pattern variable
                  with a constructor in the unknown function's spine. *)
-              let right = Eval.force_operand e.Session.core right in
-              let left = Eval.force_operand e.Session.core left in
+              let right = Eval.force_operand e.core right in
+              let left = Eval.force_operand e.core left in
               let pointwise side =
                 match Eval.observed e.core (Eval.force e.core side) with
                 | Term.VFlex
@@ -255,7 +256,8 @@ and waits_for_telescope ?(record_patterns = false) e ctx expected =
   in
   domain ctx.Context.level expected
 
-and waits_for_domain e ctx (clauses : Parse.lam_clause list) expected =
+and waits_for_domain e (ctx : Context.t) (clauses : Parse.lam_clause list)
+    expected =
   let rec matches (pattern : Parse.expr) =
     match pattern.form with
     | Parse.Underscore | Parse.Braces _ | Parse.Double_braces _ -> false
@@ -306,7 +308,7 @@ and waits_for_domain e ctx (clauses : Parse.lam_clause list) expected =
               when not (matches atom) ->
                 next false
             | _ ->
-                (level > ctx.Context.level
+                (level > ctx.level
                 &&
                 match Eval.force e.core domain with
                 | Term.VFlex _ -> true
@@ -359,7 +361,7 @@ and waits_for_domain e ctx (clauses : Parse.lam_clause list) expected =
     | _ -> false
   in
   List.exists
-    (fun (c : Parse.lam_clause) -> hidden ctx.Context.level expected c.patterns)
+    (fun (c : Parse.lam_clause) -> hidden ctx.level expected c.patterns)
     clauses
   || List.exists
        (clause_matches
@@ -373,12 +375,12 @@ and postpone_lambda e ctx (expr : Parse.expr) expected =
   e.constructor_obligations <-
     {
       Session.constructor_ctx = ctx;
-      Session.constructor_meta;
-      Session.constructor_placeholder = Session.eval e ctx term;
-      Session.constructor_type = expected;
-      Session.constructor_token = expr.first;
-      Session.constructor_candidates = [];
-      Session.constructor_operands =
+      constructor_meta;
+      constructor_placeholder = Session.eval e ctx term;
+      constructor_type = expected;
+      constructor_token = expr.first;
+      constructor_candidates = [];
+      constructor_operands =
         Session.Postponed_lambda
           {
             lambda = expr;

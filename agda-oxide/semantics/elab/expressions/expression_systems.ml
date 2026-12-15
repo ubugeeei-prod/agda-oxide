@@ -156,12 +156,12 @@ and endpoint names positive =
 (* A constructor pattern may refine an earlier slot with a term
    containing a later interval coordinate. Refresh from the first
    such definition so dependent sibling fields see the endpoint. *)
-and refine_face e (ctx : Session.ctx) slot value =
+and refine_face (e : Session.state) (ctx : Session.ctx) slot value =
   let rec earliest lower level = function
     | [] -> lower
     | item :: rest ->
-        let item = Eval.force_operand e.Session.core item in
-        Term.tick e.Session.core;
+        let item = Eval.force_operand e.core item in
+        Term.tick e.core;
         let lower =
           match item with
           | Term.VRigid (i, []) when i <> slot -> lower
@@ -282,8 +282,9 @@ and unannotated_lambda (expr : Parse.expr) =
    [primPOr], which picks a clause once its face is [i1]. Upstream compares
    partial elements on their domain only; agx compares them as written, which
    never equates more. *)
-and check_system ~check e ctx token (clauses : Parse.lam_clause list) expected =
-  let core = e.Session.core in
+and check_system ~check (e : Session.state) ctx token
+    (clauses : Parse.lam_clause list) expected =
+  let core = e.core in
   let known name =
     match Session.builtin e name with
     | Some id -> id
@@ -301,7 +302,7 @@ and check_system ~check e ctx token (clauses : Parse.lam_clause list) expected =
       when binder.Term.irrelevant && binder.visibility = Term.Explicit -> (
         match Eval.force core domain with
         | Term.VDef (id, [ Term.EApp face ]) when id = is_one ->
-            let face = Eval.force_operand e.Session.core face in
+            let face = Eval.force_operand e.core face in
             (binder, domain, face, closure)
         | _ ->
             Session.fail e token
@@ -365,14 +366,12 @@ and check_system ~check e ctx token (clauses : Parse.lam_clause list) expected =
            alias. Restrict the original rigid coordinate, so every
            occurrence of it sees the same endpoint. *)
           let coordinate =
-            match
-              Eval.force_operand e.Session.core (List.nth ctx.env index)
-            with
+            match Eval.force_operand e.core (List.nth ctx.env index) with
             | Term.VRigid (level, [])
               when level >= 0 && level < slot
                    && Context.slot_bound ctx level
                    &&
-                   match Context.slot_value e.Session.core ctx level with
+                   match Context.slot_value e.core ctx level with
                    | Term.VRigid (actual, []) -> actual = level
                    | _ -> false ->
                 level

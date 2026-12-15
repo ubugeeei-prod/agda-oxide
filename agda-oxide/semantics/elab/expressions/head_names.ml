@@ -361,14 +361,8 @@ let sort_application ~check e ctx token universe arguments =
       require_prop e token;
       (Term.Sort (Term.Proposition_omega 0), Term.VSort (Term.VOmega 1))
   | ( (Session.Set_name | Session.Prop_name | Session.Strict_name),
-      [
-        {
-          Operators.arg_visibility = Term.Explicit;
-          Operators.arg_tree;
-          Operators.arg_checker;
-          _;
-        };
-      ] ) ->
+      [ { Operators.arg_visibility = Term.Explicit; arg_tree; arg_checker; _ } ]
+    ) ->
       if universe = Session.Prop_name then require_prop e token;
       if universe = Session.Strict_name then require_two_level e token;
       if not (Options.universe_polymorphism e.Session.options) then

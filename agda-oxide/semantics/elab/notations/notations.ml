@@ -93,9 +93,7 @@ let declare e token name arguments notation =
       arguments
   in
   let entry =
-    Scope.entry
-      (Session.Notation { Session.target_name; Session.target; Session.plan })
-      fixity
+    Scope.entry (Session.Notation { Session.target_name; target; plan }) fixity
   in
   e.scope <- Scope.add e.scope spelling entry;
   if not e.private_ then e.exports <- Scope.add e.exports spelling entry

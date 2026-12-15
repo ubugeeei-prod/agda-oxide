@@ -310,8 +310,8 @@ let waits (e : Session.state) (ctx : Context.t) expected = function
           Operators.arg_tree =
             ( Mixfix.Section _ | Mixfix.Section_ends _ | Mixfix.Section_holes _
             | Mixfix.Leaf { form = Parse.Paren _; _ } ) as tree;
-          Operators.arg_binders = [];
-          Operators.arg_checker = None;
+          arg_binders = [];
+          arg_checker = None;
           _;
         },
         domain,
@@ -321,23 +321,14 @@ let waits (e : Session.state) (ctx : Context.t) expected = function
          && operand_kind e ctx tree = `Section ->
       true
   | Waiting
-      ( {
-          Operators.arg_tree;
-          Operators.arg_binders = [];
-          Operators.arg_checker = None;
-          _;
-        },
+      ( { Operators.arg_tree; arg_binders = []; arg_checker = None; _ },
         domain,
         _,
         _ )
     when delayed_base e ctx expected arg_tree domain ->
       true
   | Waiting
-      ( {
-          Operators.arg_tree = Mixfix.Leaf atom;
-          Operators.arg_checker = None;
-          _;
-        },
+      ( { Operators.arg_tree = Mixfix.Leaf atom; arg_checker = None; _ },
         domain,
         _,
         _ ) ->
@@ -369,15 +360,12 @@ let waits (e : Session.state) (ctx : Context.t) expected = function
       || contains_clause atom
          && unknown_result e ~through_explicit:true ctx.level domain
       || (absurd_function atom && has_meta (Session.quote e ctx domain))
-  | Waiting
-      ({ Operators.arg_tree; Operators.arg_checker = None; _ }, domain, _, _) ->
+  | Waiting ({ Operators.arg_tree; arg_checker = None; _ }, domain, _, _) ->
       clausal_operand arg_tree
       && unknown_result e ~through_explicit:true ctx.level domain
   | Waiting
-      ( { Operators.arg_binders = _ :: _; Operators.arg_checker = Some _; _ },
-        domain,
-        _,
-        _ ) ->
+      ({ Operators.arg_binders = _ :: _; arg_checker = Some _; _ }, domain, _, _)
+    ->
       unknown_domain e ctx.level domain
   | _ -> false
 

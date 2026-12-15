@@ -106,11 +106,11 @@ and check_lambda (rules : Expression_context.checker) ?continuation
             Metas.refine_to_function e ctx name
               {
                 Term.name = spelling;
-                Term.visibility;
-                Term.irrelevant = false;
-                Term.erased = false;
-                Term.tactic = None;
-                Term.transport_levels = Term.Unknown_levels;
+                visibility;
+                irrelevant = false;
+                erased = false;
+                tactic = None;
+                transport_levels = Term.Unknown_levels;
               }
               flexible
           with
@@ -199,7 +199,7 @@ and check_lambda_tail (rules : Expression_context.checker) ?continuation ~shared
   | _ -> check_lambda rules ?continuation ~shared e inner token rest body target
 
 (* A binder's written type is checked in compile-time mode. *)
-and annotation_type (rules : Expression_context.checker) e ctx annotation =
+and annotation_type rules e ctx annotation =
   Session.erased_position e true (fun () ->
       Session.eval e ctx (fst (check_type rules e ctx annotation)))
 
@@ -277,8 +277,8 @@ and under_arrows e ctx count term =
       (fun bound index -> Term.var (bound + index + count))
       term
 
-and arrow_type (rules : Expression_context.checker) e ctx count
-    (expr : Parse.expr) ~erased (domain : Parse.expr) codomain =
+and arrow_type rules e ctx count (expr : Parse.expr) ~erased
+    (domain : Parse.expr) codomain =
   let domain, irrelevant =
     match domain.form with
     | Parse.Dot inner -> (inner, true)
@@ -301,9 +301,7 @@ and arrow_type (rules : Expression_context.checker) e ctx count
   let irrelevant =
     irrelevant || Session.proposition_domain e ctx domain_sort domain_value
   in
-  let binder =
-    { (Term.explicit "_") with Term.visibility; Term.irrelevant; Term.erased }
-  in
+  let binder = { (Term.explicit "_") with visibility; irrelevant; erased } in
   let codomain_term, codomain_sort =
     arrow_tail rules e ctx (count + 1) codomain
   in
@@ -313,11 +311,9 @@ and arrow_type (rules : Expression_context.checker) e ctx count
   ( Term.Pi (binder, under_arrows e ctx count domain_term, codomain_term),
     Metas.function_sort e ctx expr.first domain_sort codomain_sort )
 
-and check_type (rules : Expression_context.checker) e ctx expr =
-  arrow_tail rules e ctx 0 expr
+and check_type rules e ctx expr = arrow_tail rules e ctx 0 expr
 
-and arrow_tail (rules : Expression_context.checker) e ctx count
-    (expr : Parse.expr) =
+and arrow_tail rules e ctx count (expr : Parse.expr) =
   Term.set_origin e.Session.core expr.first;
   match expr.form with
   | Parse.Paren inner -> arrow_tail rules e ctx count inner
@@ -384,8 +380,7 @@ and instance_domain e ctx (annotation : Parse.expr) domain =
          instance argument has no effect."
   | None -> ()
 
-and pi_type (rules : Expression_context.checker) ?(shared = None) e ctx names
-    body =
+and pi_type rules ?(shared = None) e ctx names body =
   match names with
   | [] -> check_type rules e ctx body
   | (name, spelling, visibility, annotation, irrelevant, erased, pattern, tactic)
@@ -448,13 +443,7 @@ and pi_type (rules : Expression_context.checker) ?(shared = None) e ctx names
         | _ -> (spelling, pattern)
       in
       let binder =
-        {
-          (Term.explicit label) with
-          Term.visibility;
-          Term.irrelevant;
-          Term.erased;
-          Term.tactic;
-        }
+        { (Term.explicit label) with visibility; irrelevant; erased; tactic }
       in
       Metas.refuse_tactic_binder e name binder;
       let inner =
@@ -517,12 +506,7 @@ and infer_lambda (rules : Expression_context.checker) ?(shared = None) e ctx
       in
       Sizes.require_inhabited_domain e ctx token domain;
       let binder =
-        {
-          (Term.explicit spelling) with
-          Term.visibility;
-          Term.irrelevant;
-          Term.erased;
-        }
+        { (Term.explicit spelling) with visibility; irrelevant; erased }
       in
       let inner =
         Session.bind e ctx
@@ -552,5 +536,5 @@ and infer_lambda (rules : Expression_context.checker) ?(shared = None) e ctx
             domain,
             {
               Term.env = ctx.Context.env;
-              Term.body = Session.quote e inner body_type;
+              body = Session.quote e inner body_type;
             } ) )

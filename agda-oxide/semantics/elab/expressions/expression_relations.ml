@@ -17,17 +17,13 @@ let carrier_template e arity body =
     | Term.Lam
         ( {
             Term.tactic = None;
-            Term.transport_levels = Term.Unknown_levels | Term.Closed_levels _;
+            transport_levels = Term.Unknown_levels | Term.Closed_levels _;
             _;
           },
           b ) ->
         count (depth + 1) (left - 1) b
     | Term.Lam
-        ( {
-            Term.tactic = None;
-            Term.transport_levels = Term.Open_levels (d, c);
-            _;
-          },
+        ( { Term.tactic = None; transport_levels = Term.Open_levels (d, c); _ },
           b ) ->
         let left = count depth (left - 1) d in
         let left = count depth left c in
@@ -56,7 +52,7 @@ let equivalence_result e type_ =
       | _ -> false
   in
   match type_ with
-  | Term.VPi (b, _, { Term.env = []; Term.body }) -> result 1 0 b body
+  | Term.VPi (b, _, { Term.env = []; body }) -> result 1 0 b body
   | _ -> false
 
 (* The closure of a local function type can come from a shorter
@@ -95,8 +91,7 @@ let parameter_domains e family arguments =
     | [] -> Some (List.rev acc)
     | (syntax, value) :: rest -> (
         match Eval.force e.Session.core ty with
-        | Term.VPi
-            ({ Term.irrelevant = false; Term.erased = false; _ }, known, next)
+        | Term.VPi ({ Term.irrelevant = false; erased = false; _ }, known, next)
           ->
             collect
               (Eval.instantiate e.core next value)
@@ -113,9 +108,9 @@ let rec apply_parameters e ctx term ty = function
       | Term.VPi
           ( {
               Term.visibility = Term.Implicit;
-              Term.irrelevant = false;
-              Term.erased = false;
-              Term.tactic = None;
+              irrelevant = false;
+              erased = false;
+              tactic = None;
               _;
             },
             wanted,
@@ -146,7 +141,7 @@ let inverse_section e ctx ty =
         _,
         {
           Term.env = [];
-          Term.body =
+          body =
             Term.Pi
               ( a,
                 Term.Sort (Term.Universe (Term.Var 0)),
@@ -289,13 +284,14 @@ let apply_objects e ctx term type_ relation width args (middle, env, prefix) =
 (* The second projection has declared type R (f y) x. Require the
    very same checked x in the captured slot. The pair binder itself
    cannot witness x. Do not invert a reduced application of R. *)
-let proof_middle e relation width ty ((_, value, _) as middle) =
+let proof_middle (e : Session.state) relation width ty ((_, value, _) as middle)
+    =
   let rec prefix n = function
     | Term.Def id -> n = 0 && id = relation
     | Term.App (fn, _) when n > 0 -> prefix (n - 1) fn
     | _ -> false
   in
-  match Eval.observed e.Session.core (Eval.force e.Session.core ty) with
+  match Eval.observed e.core (Eval.force e.core ty) with
   | Term.VDef
       ( sigma,
         Term.EApp
@@ -303,17 +299,15 @@ let proof_middle e relation width ty ((_, value, _) as middle) =
             Term.operand_raw =
               Term.VLam
                 ( _,
-                  {
-                    Term.body = Term.App (Term.App (rel, _), Term.Var i);
-                    Term.env;
-                  } );
+                  { Term.body = Term.App (Term.App (rel, _), Term.Var i); env }
+                );
           }
         :: _ )
     when Session.builtin e "SIGMA" = Some sigma
          && i > 0 && i <= 32
          && prefix (2 * width) rel -> (
       match List.nth_opt env (i - 1) with
-      | Some x when Eval.force_operand e.Session.core x == value ->
+      | Some x when Eval.force_operand e.core x == value ->
           Some (middle, env, rel)
       | _ -> None)
   | _ -> None
@@ -329,10 +323,10 @@ let prepare_equivalence (rules : Expression_context.checker) e ctx term type_
   | ( Term.Def id,
       ({
          Operators.arg_visibility = Term.Explicit;
-         Operators.arg_name = None;
-         Operators.arg_checker = None;
-         Operators.arg_binders = [];
-         Operators.arg_tree = Mixfix.Leaf { form = Parse.Paren expr; _ };
+         arg_name = None;
+         arg_checker = None;
+         arg_binders = [];
+         arg_tree = Mixfix.Leaf { form = Parse.Paren expr; _ };
        } as operand)
       :: rest )
     when Options.cubical e.Session.options <> `None
@@ -350,8 +344,8 @@ let prepare_equivalence (rules : Expression_context.checker) e ctx term type_
         | Term.VPi
             ( {
                 Term.visibility = Term.Explicit;
-                Term.irrelevant = false;
-                Term.erased = false;
+                irrelevant = false;
+                erased = false;
                 _;
               },
               domain,
@@ -418,12 +412,12 @@ let prepare_equivalence (rules : Expression_context.checker) e ctx term type_
                 | Term.VPi
                     ( {
                         Term.visibility = Term.Explicit;
-                        Term.irrelevant = false;
-                        Term.erased = false;
+                        irrelevant = false;
+                        erased = false;
                         _;
                       },
                       _,
-                      { Term.body; Term.env } ) as ty
+                      { Term.body; env } ) as ty
                   when List.compare_length_with env 32 <= 0
                        && carrier_template e (List.length env + 1) body -> (
                     match rigid_substitution e.core ctx env with
@@ -494,6 +488,7 @@ let prepare_first (rules : Expression_context.checker) e ctx relation width
   | _ -> miss ()
 
 let with_composition (rules : Expression_context.checker) e ctx term arguments =
+  let module Arguments = Expression_arguments in
   match arguments with
   | [
    proof;
@@ -510,8 +505,7 @@ let with_composition (rules : Expression_context.checker) e ctx term arguments =
                    (Term.global e.Session.core id).Term.type_ ->
               let check actual expected =
                 let ordinary () =
-                  Expression_arguments.check_written_argument rules e actual arg
-                    expected
+                  Arguments.check_written_argument rules e actual arg expected
                 in
                 if actual != ctx then ordinary ()
                 else
@@ -544,7 +538,7 @@ let with_composition (rules : Expression_context.checker) e ctx term arguments =
    a short spine of explicit local variables and a known sort. Recheck the
    arguments normally. The full telescope must convert at group closure.
    Nesting is one while compiling the outermost definition's clauses. *)
-let pending_relation e ctx token type_ arguments expected =
+let pending_relation e (ctx : Session.ctx) token type_ arguments expected =
   let core = e.Session.core in
   match (Eval.force core type_, e.pending) with
   | (Term.VBlocked (id, _, blocker) as blocked), [ (owner, _) ]
@@ -571,12 +565,12 @@ let pending_relation e ctx token type_ arguments expected =
             else
               Option.map
                 (fun body ->
-                  let domain = List.nth ctx.Context.types index in
+                  let domain = List.nth ctx.types index in
                   Term.Pi (Term.explicit "_", Eval.quote core level domain, body))
                 (telescope (level + 1) rest)
         | _ -> None
       in
-      match telescope ctx.Context.level arguments with
+      match telescope ctx.level arguments with
       | Some pi ->
           let demand = Session.eval e ctx pi in
           Session.unify e ctx token blocked demand;

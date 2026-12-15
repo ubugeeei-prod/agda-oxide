@@ -10,13 +10,13 @@ let grouped_application = Expression_waiting.grouped_application
    [♭ (♯-n Γ) = e] over the context, in the mutual block of the definition
    being checked. Its clause is guarded by [♭], and [e] is not evaluated
    until the suspension is forced. *)
-let rec delay (rules : Expression_context.checker) e ctx token argument expected
-    =
+let rec delay (rules : Expression_context.checker) (e : Session.state) ctx token
+    argument expected =
   let inf = Option.get (Session.builtin e "INFINITY") in
   let content =
-    match Eval.force e.Session.core expected with
+    match Eval.force e.core expected with
     | Term.VDef (head, [ Term.EApp content; Term.EApp _ ]) when head = inf ->
-        let content = Eval.force_operand e.Session.core content in
+        let content = Eval.force_operand e.core content in
         content
     | _ -> Session.unsupported e token "♯ where the type ∞ A is not known yet"
   in
@@ -53,15 +53,15 @@ and is_sharp e id =
   | Term.Constructor _ -> true
   | _ -> false
 
-and infer_tree (rules : Expression_context.checker) ?(defer_constructor = false)
-    e ctx tree =
+and infer_tree rules ?(defer_constructor = false) e ctx tree =
   Instances.postponing e @@ fun () ->
   infer_tree_now rules ~defer_constructor e ctx tree
 
-and infer_tree_now (rules : Expression_context.checker) ~defer_constructor e ctx
-    tree =
+and infer_tree_now rules ~defer_constructor e ctx tree =
+  let module Arguments = Expression_arguments in
+  let module SynonymTerms = Synonym_terms in
   let token = Operators.tree_token e tree in
-  let head, arguments = Expression_arguments.head_of_tree rules e ctx tree in
+  let head, arguments = Arguments.head_of_tree rules e ctx tree in
   match head with
   | Heads.Head_term (Term.Def id, _) when is_sharp e id ->
       Session.unsupported e token "♯ where the type ∞ A is not known yet"
@@ -104,7 +104,7 @@ and infer_tree_now (rules : Expression_context.checker) ~defer_constructor e ctx
       Heads.sort_application ~check:rules.check_tree e ctx token universe
         arguments
   | Heads.Head_synonym (synonym, reference) ->
-      Synonym_terms.infer_synonym ~apply:rules.apply_arguments
+      SynonymTerms.infer_synonym ~apply:rules.apply_arguments
         ~check:rules.check_argument e ctx tree ~reference synonym arguments
   | Heads.Head_projections candidates ->
       let term, type_, arguments =
@@ -116,8 +116,7 @@ and infer_tree_now (rules : Expression_context.checker) ~defer_constructor e ctx
    [inferOrCheckProjApp] chooses it: by the type of the first visible
    argument, which is inferred once and then passed on as checked, or
    without one by the expected type. *)
-and projection_head (rules : Expression_context.checker) e ctx token candidates
-    arguments expected =
+and projection_head rules e ctx token candidates arguments expected =
   let rec split before = function
     | [] -> None
     | ({ Operators.arg_visibility = Term.Explicit; _ } as principal) :: after ->
@@ -171,13 +170,14 @@ and projection_head (rules : Expression_context.checker) e ctx token candidates
 
 and check_tree (rules : Expression_context.checker) ?(as_operand = false) e ctx
     (tree : Parse.expr Mixfix.tree) expected =
+  let module Arguments = Expression_arguments in
   Instances.postponing e @@ fun () ->
   match tree with
   | Mixfix.Apply (Mixfix.Leaf ({ form = Parse.Quote; _ } as keyword), [ tactic ])
     when Session.text e keyword.first = "unquote"
          &&
          match Eval.force e.Session.core expected with
-         | Term.VPi (binder, _, _) -> binder.Term.visibility = Term.Explicit
+         | Term.VPi (binder, _, _) -> binder.visibility = Term.Explicit
          | _ -> true ->
       e.hooks.unquote e ctx keyword.first tactic expected
   (* A macro is checked as [unquote] of its application, against the type
@@ -186,7 +186,7 @@ and check_tree (rules : Expression_context.checker) ?(as_operand = false) e ctx
     when Option.is_some (Heads.macro_entity e ctx atom)
          &&
          match Eval.force e.core expected with
-         | Term.VPi (binder, _, _) -> binder.Term.visibility = Term.Explicit
+         | Term.VPi (binder, _, _) -> binder.visibility = Term.Explicit
          | _ -> true -> (
       let arguments =
         match tree with Mixfix.Apply (_, arguments) -> arguments | _ -> []
@@ -205,7 +205,7 @@ and check_tree (rules : Expression_context.checker) ?(as_operand = false) e ctx
   | _ -> (
       match Eval.force e.core expected with
       | Term.VPi (binder, domain, closure)
-        when binder.Term.visibility <> Term.Explicit -> (
+        when binder.visibility <> Term.Explicit -> (
           let term =
             match tree with
             | (Mixfix.Leaf _ | Mixfix.Section_operand _)
@@ -275,7 +275,7 @@ and check_tree (rules : Expression_context.checker) ?(as_operand = false) e ctx
               in
               match Eval.force e.core target with
               | Term.VPi (right_binder, right_type, right_body)
-                when right_binder.Term.visibility = Term.Explicit ->
+                when right_binder.visibility = Term.Explicit ->
                   let right_binder =
                     { right_binder with Term.name = "section" }
                   in
@@ -339,9 +339,7 @@ and check_tree (rules : Expression_context.checker) ?(as_operand = false) e ctx
       | reduced ->
           let tree = grouped_application e ctx tree reduced in
           let token = Operators.tree_token e tree in
-          let head, arguments =
-            Expression_arguments.head_of_tree rules e ctx tree
-          in
+          let head, arguments = Arguments.head_of_tree rules e ctx tree in
           let expected =
             match head with
             | Heads.Head_term _ -> Heads.comparison_family e expected reduced
@@ -349,17 +347,16 @@ and check_tree (rules : Expression_context.checker) ?(as_operand = false) e ctx
           in
           check_application_head rules e ctx tree token head arguments expected)
 
-and check_application_head (rules : Expression_context.checker) e ctx tree token
-    head arguments expected =
+and check_application_head rules (e : Session.state) ctx tree token head
+    arguments expected =
+  let module Relations = Expression_relations in
+  let module SynonymTerms = Synonym_terms in
   match head with
   | Heads.Head_term (Term.Def id, _) when is_sharp e id -> (
       match arguments with
       | [
-       ({
-          Operators.arg_visibility = Term.Explicit;
-          Operators.arg_name = None;
-          _;
-        } as argument);
+       ({ Operators.arg_visibility = Term.Explicit; arg_name = None; _ } as
+        argument);
       ] ->
           delay rules e ctx token argument expected
       | _ ->
@@ -377,15 +374,14 @@ and check_application_head (rules : Expression_context.checker) e ctx tree token
         match (term, arguments, expected) with
         | Term.Var _, _ :: _, Term.VSort (Term.VUniverse _) ->
             ( term,
-              Expression_relations.pending_relation e ctx token type_ arguments
-                expected )
+              Relations.pending_relation e ctx token type_ arguments expected )
         | ( Term.Def id,
             [
               { Operators.arg_visibility = Term.Explicit; _ };
               { Operators.arg_visibility = Term.Explicit; _ };
             ],
             Term.VDef (data, _) )
-          when Options.cubical e.Session.options <> `None
+          when Options.cubical e.options <> `None
                && Session.builtin e "primHComp" = Some id
                && Option.is_some (Session.datatype_of e data) -> (
             (* Check the sides of a saturated homogeneous composition at
@@ -404,11 +400,7 @@ and check_application_head (rules : Expression_context.checker) e ctx tree token
             | _ -> (term, type_))
         | ( Term.Def id,
             [
-              {
-                Operators.arg_visibility = Term.Explicit;
-                Operators.arg_tree = side;
-                _;
-              };
+              { Operators.arg_visibility = Term.Explicit; arg_tree = side; _ };
               { Operators.arg_visibility = Term.Explicit; _ };
             ],
             Term.VDef
@@ -433,12 +425,12 @@ and check_application_head (rules : Expression_context.checker) e ctx tree token
             (* A system or a typed side can determine its extent. A plain
                lambda may leave the face unsolved and needs ordinary
                inference, even with a known result type. *)
-            let equiv = Eval.force_operand e.Session.core equiv in
-            let family = Eval.force_operand e.Session.core family in
-            let face = Eval.force_operand e.Session.core face in
-            let base = Eval.force_operand e.Session.core base in
-            let lt = Eval.force_operand e.Session.core lt in
-            let la = Eval.force_operand e.Session.core la in
+            let equiv = Eval.force_operand e.core equiv in
+            let family = Eval.force_operand e.core family in
+            let face = Eval.force_operand e.core face in
+            let base = Eval.force_operand e.core base in
+            let lt = Eval.force_operand e.core lt in
+            let la = Eval.force_operand e.core la in
             List.fold_left
               (fun (term, type_) value ->
                 ( Term.App (term, Session.quote e ctx value),
@@ -449,14 +441,14 @@ and check_application_head (rules : Expression_context.checker) e ctx tree token
             [ { Operators.arg_visibility = Term.Explicit; _ } ],
             Term.VDef
               (sub, [ _; Term.EApp face; Term.EApp carrier; Term.EApp level ]) )
-          when let carrier = Eval.force_operand e.Session.core carrier in
+          when let carrier = Eval.force_operand e.core carrier in
                Options.cubical e.options <> `None
                && Session.builtin e "SUBIN" = Some id
                && Session.builtin e "SUB" = Some sub
                && Option.is_some (Session.path_type e carrier) ->
-            let face = Eval.force_operand e.Session.core face in
-            let carrier = Eval.force_operand e.Session.core carrier in
-            let level = Eval.force_operand e.Session.core level in
+            let face = Eval.force_operand e.core face in
+            let carrier = Eval.force_operand e.core carrier in
+            let level = Eval.force_operand e.core level in
             List.fold_left
               (fun (term, type_) value ->
                 ( Term.App (term, Session.quote e ctx value),
@@ -465,14 +457,12 @@ and check_application_head (rules : Expression_context.checker) e ctx tree token
         | _ -> (term, type_)
       in
       let #(term, type_, arguments, prepared) =
-        Expression_relations.prepare_equivalence rules e ctx term type_
-          arguments
+        Relations.prepare_equivalence rules e ctx term type_ arguments
       in
       let arguments =
         match prepared with
         | None -> arguments
-        | Some _ ->
-            Expression_relations.with_composition rules e ctx term arguments
+        | Some _ -> Relations.with_composition rules e ctx term arguments
       in
       let term =
         Heads.check_application ~check:rules.check_argument
@@ -494,6 +484,6 @@ and check_application_head (rules : Expression_context.checker) e ctx tree token
       Sizes.subtype e ctx token type_ expected;
       term
   | Heads.Head_synonym (synonym, reference) ->
-      Synonym_terms.check_synonym ~apply:rules.apply_arguments
+      SynonymTerms.check_synonym ~apply:rules.apply_arguments
         ~check:rules.check_argument ~path_boundary e ctx tree ~reference synonym
         arguments expected
