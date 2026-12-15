@@ -503,6 +503,43 @@ let () =
           let tokens = scan spelling in
           assert_eq ~expected:Lex.Name (Lex.kind tokens 0))
         [ "10th"; "0b102"; "0x"; "f_0xAg"; "0x:"; "0xG"; "1x2"; "0a1" ]);
+  it "should classify a single scalar up to a malformed byte" (fun () ->
+      List.iter
+        (fun (word, kind) ->
+          let tokens = scan (word ^ "\xff" ^ word ^ "'") in
+          equal_int ~expected:3 (Lex.count tokens);
+          assert_eq ~expected:kind (Lex.kind tokens 0);
+          equal_string ~expected:word (Lex.text tokens 0);
+          assert_eq ~expected:Lex.Invalid (Lex.kind tokens 1);
+          equal_int ~expected:2 (Lex.column tokens 1);
+          assert_eq
+            ~expected:
+              [
+                {
+                  Lex.error = Lex.Invalid_utf8;
+                  start = String.length word;
+                  length = 1;
+                };
+              ]
+            (Lex.diagnostics tokens);
+          assert_eq ~expected:Lex.Name (Lex.kind tokens 2);
+          equal_string ~expected:(word ^ "'") (Lex.text tokens 2);
+          equal_int ~expected:5 (Lex.column tokens 3))
+        [
+          ("x", Lex.Name);
+          ("0", Lex.Decimal);
+          ("9", Lex.Decimal);
+          ("_", Lex.Underscore);
+          ("\\", Lex.Lambda);
+          ("λ", Lex.Lambda);
+          ("μ", Lex.Name);
+          ("→", Lex.Arrow);
+          ("↛", Lex.Name);
+          ("∀", Lex.Forall);
+          ("⦃", Lex.Left_instance);
+          ("⦄", Lex.Right_instance);
+          ("𝐀", Lex.Name);
+        ]);
   it "should recognize Unicode instance braces only as whole words" (fun () ->
       let text = "⦃ x ⦄ ⦃x x⦄" in
       preserves_every_byte text;
@@ -694,7 +731,11 @@ let () =
           equal_int ~expected:1 (Lex.count tokens);
           if allocated > 4096. then
             failf "one long token allocated %.0f bytes" allocated)
-        [ String.make (1024 * 1024) 'x'; String.make (1024 * 1024) '_' ]);
+        [
+          String.make (1024 * 1024) 'x';
+          String.make (1024 * 1024) '_';
+          String.init (1024 * 1024) (fun i -> "λ".[i land 1]);
+        ]);
   it "should keep every token as storage grows" (fun () ->
       (* Far more tokens than the first block holds, of varying kinds and widths. *)
       let count = 5000 in

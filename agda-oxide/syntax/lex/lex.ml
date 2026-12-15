@@ -526,14 +526,14 @@ let scan_quoted tokens quote start =
   if not !closed then
     report tokens Unterminated_literal start (tokens.position - start)
 
-(* A run of ASCII bytes with [word_flag], then one decoded non-space scalar
-   from 0x80, repeated. No word byte is a tab or a line end, so each one is
-   one column wide and the column moves with the position. *)
-let scan_word tokens =
+(* The caller has already recognized one non-space scalar. Count it once,
+   then skip ASCII word runs and decode only the following high bytes. *)
+let[@zero_alloc] scan_word tokens ~first_width =
   let bytes = tokens.bytes in
   let size = String.length bytes in
-  let position = ref tokens.position in
-  let column = ref tokens.column in
+  let start = tokens.position in
+  let position = ref (start + first_width) in
+  let column = ref (tokens.column + 1) in
   let scanning = ref true in
   while !scanning do
     let run = !position in
@@ -551,7 +551,8 @@ let scan_word tokens =
     else scanning := false
   done;
   tokens.position <- !position;
-  tokens.column <- !column
+  tokens.column <- !column;
+  !position - start
 
 let scan_space tokens =
   let bytes = tokens.bytes in
@@ -737,39 +738,32 @@ let classify_name tokens start length =
       report tokens Invalid_name start length;
       Invalid)
 
-let classify_word tokens start =
+(* When the first scalar fills the entire word, it determines the kind.
+   Longer spellings still need keyword, number and mixfix checks. *)
+let[@zero_alloc strict] ascii_word = function
+  | ':' -> Colon
+  | '=' -> Equals
+  | '\\' -> Lambda
+  | '|' -> Bar
+  | '?' -> Hole
+  | '_' -> Underscore
+  | '0' .. '9' -> Decimal
+  | _ -> Name
+
+let[@zero_alloc strict] unicode_word = function
+  | 0x03bb -> Lambda (* λ *)
+  | 0x2192 -> Arrow (* → *)
+  | 0x2200 -> Forall (* ∀ *)
+  | 0x2983 -> Left_instance (* ⦃ *)
+  | 0x2984 -> Right_instance (* ⦄ *)
+  | _ -> Name
+
+let classify_long_word tokens start length =
   let bytes = tokens.bytes in
-  let length = tokens.position - start in
-  let same word = same bytes start length word in
-  let other () =
-    if keyword bytes start length then Keyword
-    else classify_name tokens start length
-  in
-  match length with
-  | 1 -> (
-      match String.unsafe_get bytes start with
-      | ':' -> Colon
-      | '=' -> Equals
-      | '\\' -> Lambda
-      | '|' -> Bar
-      | '?' -> Hole
-      | '_' -> Underscore
-      | _ -> other ())
-  | 2 -> if same "->" then Arrow else if same "λ" then Lambda else other ()
-  | 3 ->
-      if
-        (* These glyphs are delimiters only as complete words. *)
-        String.unsafe_get bytes start = '\xe2'
-      then
-        match String.unsafe_get bytes (start + 1) with
-        | '\x86' when same "→" -> Arrow
-        | '\x88' when same "∀" -> Forall
-        | '\xa6' when same "⦃" -> Left_instance
-        | '\xa6' when same "⦄" -> Right_instance
-        | _ -> other ()
-      else other ()
-  | 6 -> if same "forall" then Forall else other ()
-  | _ -> other ()
+  if same bytes start length "->" then Arrow
+  else if same bytes start length "forall" then Forall
+  else if keyword bytes start length then Keyword
+  else classify_name tokens start length
 
 (* One ASCII byte that is neither a tab nor a line end. *)
 let[@inline] bump tokens =
@@ -840,8 +834,9 @@ let scan_ascii tokens start first =
       bump tokens;
       Lambda
   | _ ->
-      scan_word tokens;
-      classify_word tokens start
+      let length = scan_word tokens ~first_width:1 in
+      if length = 1 then ascii_word first
+      else classify_long_word tokens start length
 
 let scan_agda tokens =
   let bytes = tokens.bytes in
@@ -873,16 +868,17 @@ let scan_agda tokens =
       tokens.position <- 3;
       Bom)
     else
-      let scalar = (Utf8.decode bytes ~offset:start).#scalar in
-      if scalar < 0 then (
+      let decoded = Utf8.decode bytes ~offset:start in
+      if decoded.#scalar < 0 then (
         advance tokens;
         Invalid)
-      else if Utf8.is_space scalar then (
+      else if Utf8.is_space decoded.#scalar then (
         scan_space tokens;
         Whitespace)
-      else (
-        scan_word tokens;
-        classify_word tokens start)
+      else
+        let length = scan_word tokens ~first_width:decoded.#width in
+        if length = decoded.#width then unicode_word decoded.#scalar
+        else classify_long_word tokens start length
   in
   emit tokens kind start line column
 

@@ -19,6 +19,11 @@ blanks, and the insides of comments are skipped in runs; only a tab, a line
 end, the first byte of a delimiter, or a byte that starts a longer scalar is
 looked at more closely.
 
+Once the scanner recognizes the first scalar of a word, it advances by
+that scalar's byte width and one column. If the word ends there, the
+scalar alone determines the token kind. Longer words still go through
+keyword, number, and mixfix checks, so `λ` is a lambda and `λx` is a name.
+
 For comments and holes, the scanner skips whole words of ordinary ASCII.
 The scalar path resolves delimiter candidates, control bytes, and short tails.
 
