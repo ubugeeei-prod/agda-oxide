@@ -969,6 +969,16 @@
  (libraries agx-source-cases agx-semantics.check agx-test))
 
 (test
+ (name with_relevance_test)
+ (modules with_relevance_test)
+ (libraries
+  agx-source-cases
+  agx-semantics.check
+  agx-semantics.core
+  agx-text-source
+  agx-test))
+
+(test
  (name auxiliary_test)
  (modules auxiliary_test)
  (libraries agx-source-cases agx-semantics.check agx-test))

@@ -118,24 +118,31 @@ let rec normalize e (p : Session.problem) bounds =
                    its interval, outside the initial constructor Pi spine. *)
                 if !intervals <> [] then intervals := !intervals @ [ binder ];
                 let slot = !ctx.Context.level in
-                let pattern_value =
+                let #(pattern_value, binder) =
                   (* The constructor telescope keeps irrelevant evidence
-                     under an erased head. An irrelevant result can match
-                     that evidence, but the telescope still uses the
-                     wrapped value to instantiate dependent field types. *)
+                     under an erased head. Replay the parent's known
+                     constructor and the relevance of its bound variables
+                     in a with-child. Fresh fields retain their own binder.
+                     Instantiate dependent types with the wrapped value. *)
                   match field with
                   | Core.VDef (head, [ Core.EApp evidence ])
                     when head = Core.erased && binder.Core.irrelevant
-                         && e.erasing > 0 -> (
+                         && (e.erasing > 0
+                            || e.irrelevant_body && e.active_copatterns <> []
+                               && Session.Ids.mem e.with_parents p.owner) -> (
                       match Core.force_operand e.core evidence with
+                      | Core.VCon _ as evidence when e.erasing = 0 ->
+                          #(evidence, binder)
                       | Core.VRigid (variable, []) as evidence
-                        when variable < slot
-                             && Context.slot_bound !ctx variable
-                             && (Context.slot_binder !ctx variable)
-                                  .Core.irrelevant ->
-                          evidence
-                      | _ -> field)
-                  | _ -> field
+                        when variable < slot && Context.slot_bound !ctx variable
+                        ->
+                          let bound = Context.slot_binder !ctx variable in
+                          if bound.Core.irrelevant then #(evidence, binder)
+                          else if e.erasing = 0 then
+                            #(evidence, { binder with Core.irrelevant = false })
+                          else #(field, binder)
+                      | _ -> #(field, binder))
+                  | _ -> #(field, binder)
                 in
                 bounds := Session.quote e !ctx pattern_value :: !bounds;
                 (* A field that is a pattern variable is that variable at

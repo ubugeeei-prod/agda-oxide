@@ -238,6 +238,23 @@ let abstract ?(inline_count = 0) ?(captures = []) ?capture e
     (p : Session.problem) ctx token (items : item list) rows =
   let core = e.Session.core in
   let size = ctx.Context.level in
+  (* An irrelevant projection makes the parent's variables available
+     here. The generated with-function can use that evidence, but its
+     patterns must introduce new variables at their own relevance. *)
+  let under_field =
+    e.erasing > 0 && e.active_copatterns <> []
+    && Session.Ids.mem e.session.irrelevant p.owner
+  in
+  let ctx =
+    if under_field then (
+      Core.charge core size;
+      let inherit_binder (binder : Core.binder) =
+        if binder.irrelevant then { binder with Core.irrelevant = false }
+        else binder
+      in
+      { ctx with Context.binders = List.map inherit_binder ctx.binders })
+    else ctx
+  in
   let prefix = p.Session.flexible in
   let count = List.length items in
   let items = Array.of_list items in
@@ -737,11 +754,26 @@ let abstract ?(inline_count = 0) ?(captures = []) ?capture e
     }
   in
   e.nesting <- e.nesting + 1;
-  let tree =
+  let compile () =
     if boundaries = [] then
       Definitions.compile_clause_bodies ~parameters:total
         ~definitions:!definitions e problem
     else Clauses.compile e problem
+  in
+  let tree =
+    if under_field then (
+      (* As for a dotted definition, allow irrelevant globals in the
+         body without permitting fresh irrelevant pattern variables. *)
+      let saved = e.erasing
+      and body = e.irrelevant_body in
+      e.erasing <- 0;
+      e.irrelevant_body <- true;
+      Fun.protect
+        ~finally:(fun () ->
+          e.erasing <- saved;
+          e.irrelevant_body <- body)
+        compile)
+    else compile ()
   in
   e.nesting <- e.nesting - 1;
   (* Branch bodies can solve an inferred result type. Validate the resolved
