@@ -1,0 +1,5 @@
+.x/fixtures/git/graded_type_theory/Graded/Heap/Reduction/Properties.agda
+.x/fixtures/git/graded_type_theory/Graded/Heap/Reduction/Reasoning.agda
+.x/fixtures/git/graded_type_theory/Graded/Heap/Untyped/Properties.agda
+.x/fixtures/git/graded_type_theory/Graded/Heap/Usage/Properties/Zero-one.agda
+.x/fixtures/git/graded_type_theory/Graded/Heap/Usage/Weakening.agda

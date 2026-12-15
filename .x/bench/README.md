@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Heap reduction and usage](history/2026_12_15_heap_splits/README.md) verifies 5 more modules.
+
 [Equivalence relation for conversion](history/2026_12_15_logrel_instance/README.md) brings LogRel-MLTT to 87 checked modules.
 
 [Symmetry of conversion](history/2026_12_15_logrel_symmetry/README.md) brings LogRel-MLTT to 86 checked modules.
