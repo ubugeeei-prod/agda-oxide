@@ -11,6 +11,32 @@ let () =
     assert_eq ~show:Int64.to_string ~expected:(Int64.of_int expected) actual
   in
 
+  let check_linked_words ~difference cases evaluate =
+    let module_ = Cranelift.create () in
+    let entry = Cranelift.declare module_ ~parameters:0 in
+    let first, _ = Cranelift.block entry ~parameters:0 in
+    let rec check block index = function
+      | [] -> Cranelift.return block (Cranelift.iconst block 0)
+      | (input, expected) :: rest ->
+          let actual = evaluate block input in
+          let expected = Cranelift.iconst block expected in
+          let differs = difference block actual expected in
+          let failure, _ = Cranelift.block entry ~parameters:0 in
+          let next, _ = Cranelift.block entry ~parameters:0 in
+          Cranelift.branch block differs ~yes:failure ~no:next;
+          Cranelift.return failure (Cranelift.iconst failure index);
+          check next (index + 1) rest
+    in
+    check first 1 cases;
+    let mismatch = run_object module_ ~entry in
+    if mismatch <> 0L then
+      Test.failf "linked object returned a different result for input %Ld"
+        mismatch
+  in
+  let not_equal block actual expected =
+    Cranelift.compare block Cranelift.Not_equal actual expected
+  in
+
   let constant number =
     let module_ = Cranelift.create () in
     let entry = Cranelift.declare module_ ~parameters:0 in
@@ -137,31 +163,22 @@ let () =
             (run_object module_ ~entry))
         [ 0; 1; -1 ]);
   it "should keep signed and unsigned order in comparisons" (fun () ->
-      List.iter
-        (fun (condition, expected) ->
-          let module_ = Cranelift.create () in
-          let entry = Cranelift.declare module_ ~parameters:0 in
-          let body, _ = Cranelift.block entry ~parameters:0 in
-          let left = Cranelift.iconst body (-1) in
-          let right = Cranelift.iconst body 1 in
-          Cranelift.return body (Cranelift.compare body condition left right);
-          equal_word ~expected (run_object module_ ~entry))
+      (* A faulty comparison must still fail its own case. *)
+      check_linked_words
+        ~difference:(fun block actual expected ->
+          Cranelift.binary block Cranelift.Sub actual expected)
         [
           (Cranelift.Equal, 0);
           (Cranelift.Not_equal, 1);
           (Cranelift.Signed_less, 1);
           (Cranelift.Unsigned_less, 0);
-        ]);
+        ]
+        (fun body condition ->
+          let left = Cranelift.iconst body (-1) in
+          let right = Cranelift.iconst body 1 in
+          Cranelift.compare body condition left right));
   it "should give integer operations machine-word semantics" (fun () ->
-      List.iter
-        (fun (operation, expected) ->
-          let module_ = Cranelift.create () in
-          let entry = Cranelift.declare module_ ~parameters:0 in
-          let body, _ = Cranelift.block entry ~parameters:0 in
-          let left = Cranelift.iconst body 13 in
-          let right = Cranelift.iconst body 5 in
-          Cranelift.return body (Cranelift.binary body operation left right);
-          equal_word ~expected (run_object module_ ~entry))
+      check_linked_words ~difference:not_equal
         [
           (Cranelift.Add, 18);
           (Cranelift.Sub, 8);
@@ -169,7 +186,11 @@ let () =
           (Cranelift.And, 5);
           (Cranelift.Or, 13);
           (Cranelift.Xor, 8);
-        ];
+        ]
+        (fun body operation ->
+          let left = Cranelift.iconst body 13 in
+          let right = Cranelift.iconst body 5 in
+          Cranelift.binary body operation left right);
       let module_ = Cranelift.create () in
       let entry = Cranelift.declare module_ ~parameters:0 in
       let body, _ = Cranelift.block entry ~parameters:0 in
@@ -180,24 +201,19 @@ let () =
       assert_eq ~show:Int64.to_string ~expected:Int64.min_int
         (run_object module_ ~entry));
   it "should divide unsigned words totally, including by zero" (fun () ->
-      List.iter
-        (fun (operation, left, right, expected) ->
-          let module_ = Cranelift.create () in
-          let entry = Cranelift.declare module_ ~parameters:0 in
-          let body, _ = Cranelift.block entry ~parameters:0 in
-          Cranelift.return body
-            (Cranelift.binary body operation
-               (Cranelift.iconst body left)
-               (Cranelift.iconst body right));
-          equal_word ~expected (run_object module_ ~entry))
+      check_linked_words ~difference:not_equal
         [
-          (Cranelift.Unsigned_div, 13, 5, 2);
-          (Cranelift.Unsigned_rem, 13, 5, 3);
-          (Cranelift.Unsigned_div, 13, 0, 0);
-          (Cranelift.Unsigned_rem, 13, 0, 13);
-          (Cranelift.Unsigned_div, -2, -1, 0);
-          (Cranelift.Unsigned_rem, -2, -1, -2);
-        ]);
+          ((Cranelift.Unsigned_div, 13, 5), 2);
+          ((Cranelift.Unsigned_rem, 13, 5), 3);
+          ((Cranelift.Unsigned_div, 13, 0), 0);
+          ((Cranelift.Unsigned_rem, 13, 0), 13);
+          ((Cranelift.Unsigned_div, -2, -1), 0);
+          ((Cranelift.Unsigned_rem, -2, -1), -2);
+        ]
+        (fun body (operation, left, right) ->
+          Cranelift.binary body operation
+            (Cranelift.iconst body left)
+            (Cranelift.iconst body right)));
   let divide divisor =
     let owner = Cranelift.create () in
     let entry = Cranelift.declare owner ~parameters:1 in
