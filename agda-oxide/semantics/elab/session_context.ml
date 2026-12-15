@@ -1,0 +1,358 @@
+include Session_state
+
+let fail e token message =
+  let position = Lex.token e.tokens token in
+  raise
+    (Error
+       {
+         path = e.path;
+         source = Lex.source e.tokens;
+         start = position.#start;
+         length = position.#length;
+         line = position.#line;
+         column = position.#column;
+         message;
+       })
+
+let[@inline always] text e token = Lex.text e.tokens token
+let unsupported e token feature = fail e token ("unsupported: " ^ feature)
+
+(* Editor navigation. Each resolution of a written name is recorded with
+   what it stands for; recording never changes what checking does. Only a
+   caller that asks for the index records anything. Without it, each hook
+   tests the state's option once and allocates nothing: a target is built
+   only inside the recording branch. *)
+let navigating e = match e.navigation with None -> false | Some _ -> true
+
+let note e ~first ~last target =
+  match e.navigation with
+  | None -> ()
+  | Some m -> Resolutions.use m ~first ~last target
+
+let note_global e token id =
+  match e.navigation with
+  | None -> ()
+  | Some m -> Resolutions.use m ~first:token ~last:token (Resolutions.Global id)
+
+let note_module_name e ~first ~last name =
+  match e.navigation with
+  | None -> ()
+  | Some m -> Resolutions.use m ~first ~last (Resolutions.Module name)
+
+let note_literal e ~first ~last builtin id =
+  match e.navigation with
+  | None -> ()
+  | Some m -> Resolutions.use m ~first ~last (Resolutions.Literal (builtin, id))
+
+let rec navigation_target e = function
+  | Global { id; _ } -> Some (Resolutions.Global id)
+  | Constructors [ { constructor; _ } ] -> Some (Resolutions.Global constructor)
+  | Constructors uses ->
+      Some
+        (Resolutions.Constructors (List.map (fun use -> use.constructor) uses))
+  | Generalizable index -> Some (Resolutions.Generalizable index)
+  | Sort_name Set_name -> Some (Resolutions.Global e.session.set_id)
+  | Sort_name _ -> None
+  | Notation notation -> navigation_target e notation.target
+  | Ambiguous (entity :: _) | Erased_alias entity -> navigation_target e entity
+  | Ambiguous [] | Synonym _ -> None
+
+(* The name written at [token], the last component of a qualified one. *)
+let note_entity e token entity =
+  match e.navigation with
+  | None -> ()
+  | Some m -> (
+      match (entity, navigation_target e entity) with
+      | _, Some target -> Resolutions.use m ~first:token ~last:token target
+      | Sort_name _, None ->
+          Resolutions.use m ~first:token ~last:token
+            (Resolutions.Sort (text e token))
+      | _, None -> ())
+
+(* A token that binds a variable: a pattern variable, or a name in a
+   lambda, function type, or telescope. *)
+let note_binder e token =
+  match e.navigation with None -> () | Some m -> Resolutions.binder m token
+
+let note_binders e (bindings : Parse.binding list) =
+  match e.navigation with
+  | None -> ()
+  | Some m ->
+      List.iter
+        (fun (binding : Parse.binding) ->
+          List.iter (Resolutions.binder m) binding.names)
+        bindings
+
+(* The constructors a pattern names at [token]. *)
+let note_constructors e token uses =
+  match e.navigation with
+  | None -> ()
+  | Some _ -> note_entity e token (Constructors uses)
+
+(* A definition put in scope without [declare], such as a record field:
+   its site is the token [fresh] saw for it. *)
+let note_declaration e ~module_name name id =
+  match e.navigation with
+  | None -> ()
+  | Some m ->
+      Resolutions.declared m ~module_name name [ id ] (Resolutions.Global id)
+
+(* The modules that the components of a qualified name select. *)
+let note_components e (expr : Parse.expr) =
+  match e.navigation with
+  | None -> ()
+  | Some m ->
+      let rec follow scope token =
+        if token < expr.last then
+          match Scope.find_module scope [ text e token ] with
+          | Some nested ->
+              if nested.Scope.identity <> "" then
+                Resolutions.use m ~first:token ~last:token
+                  (Resolutions.Module nested.identity);
+              follow nested (token + 2)
+          | None -> ()
+      in
+      follow e.scope expr.first
+
+(* The other parts of a mixfix operator written with its first part at
+   [token]. *)
+let note_parts e token name =
+  match e.navigation with
+  | None -> ()
+  | Some m -> Resolutions.operator_parts m ~origin:token name
+
+let note_module e (name : Parse.expr) (contents : _ Scope.t) =
+  if contents.Scope.identity <> "" then
+    note_module_name e ~first:name.first ~last:name.last contents.identity
+
+let fail_warning e token warning message =
+  fail e token ("[" ^ Warnings.name warning ^ "] " ^ message)
+
+(* Agda's [warning]: under --warning=error a warning that is enabled stops the
+   check with Agda's text. Otherwise it is kept, and shown at the end if the
+   module's final options enable it. *)
+let warn e token warning message =
+  if Warnings.fatal (Options.warning_mode e.options) warning then
+    fail_warning e token warning message
+  else
+    (* A clause reached by several cases is checked once by Agda. *)
+    let report = { Warnings.warning; token; message } in
+    if not (List.mem report e.warnings) then e.warnings <- report :: e.warnings
+
+let warn_user e token message =
+  let mode = Options.warning_mode e.options in
+  if Warnings.enabled mode UserWarning then
+    let sites =
+      match e.user_warning_sites with
+      | Some sites -> sites
+      | None ->
+          let sites = Ids.create 8 in
+          e.user_warning_sites <- Some sites;
+          sites
+    in
+    let reported = Option.value (Ids.find_opt sites token) ~default:[] in
+    if not (List.mem message reported) then (
+      (* A single message can be emitted at many source positions. *)
+      Core.charge e.core (String.length message + 1);
+      if Warnings.fatal mode UserWarning then
+        fail_warning e token UserWarning message;
+      Ids.replace sites token (message :: reported);
+      e.warnings <-
+        { Warnings.warning = UserWarning; token; message } :: e.warnings)
+
+let warn_named_use e token id =
+  match Interface.usage_warning e.session.view id with
+  | None -> ()
+  | Some message -> warn_user e token message
+
+let warn_entity_use e token entity =
+  match alias_target entity with
+  | Global { id; _ } -> warn_named_use e token id
+  | Synonym [ synonym ] -> warn_named_use e token synonym.synonym_warning_id
+  | _ -> ()
+
+let warn_overloaded_constructor e token ids id =
+  match ids with
+  | _ :: _ :: _
+    when e.has_imports_or_pragmas
+         && Warnings.enabled (Options.warning_mode e.options) UserWarning ->
+      Core.tick e.core;
+      e.deferred_usages <- (token, id) :: e.deferred_usages
+  | _ -> ()
+
+let warn_constructor_use e use ids id =
+  match (use, ids) with
+  | Written_use token, [ _ ] -> warn_named_use e token id
+  | (Written_use token | Synonym_use token), _ ->
+      warn_overloaded_constructor e token ids id
+
+(* Here Agda may raise a warning that agx does not decide. Under
+   --warning=error that could stop Agda, so the module is refused. *)
+let undecided e token warning =
+  if Warnings.fatal (Options.warning_mode e.options) warning then
+    unsupported e token
+      ("--warning=error, as agx does not decide the warning "
+     ^ Warnings.name warning ^ " here")
+
+let bind e ctx name binder type_ = Context.bind e.core ctx name binder type_
+
+let define e ctx name binder type_ value =
+  Context.define e.core ctx name binder type_ value
+
+let eval e ctx term = Context.eval e.core ctx term
+let quote e ctx value = Context.quote e.core ctx value
+
+let render_term e names term =
+  let projections : Core.projection_style =
+    if Options.postfix_projections e.options then Core.Postfix else Core.Prefix
+  in
+  Core.print ~projections
+    ~meta_name:(fun meta ->
+      (* Agda shows a variable that another one's type brought by its own
+         name: [A] for the [xs.A] of [xs : List A]. *)
+      Option.map
+        (fun name ->
+          match String.rindex_opt name '.' with
+          | Some dot when dot + 1 < String.length name ->
+              String.sub name (dot + 1) (String.length name - dot - 1)
+          | _ -> name)
+        (Ids.find_opt e.session.meta_names meta))
+    e.core names term
+
+let show_term e ctx term = render_term e (Context.display ctx) term
+let show e ctx value = show_term e ctx (quote e ctx value)
+
+(* Untyped metavariables have no quantity obligation. Exclude erased
+   variables from their scope in run-time mode. *)
+let fresh_meta e ctx =
+  if e.compile_time > 0 then Context.fresh_meta e.core ctx
+  else Context.fresh_meta e.core (Context.without_erased ctx)
+
+(* Check [f] in compile-time mode when [erased]. *)
+let erased_position e erased f =
+  if erased then (
+    e.compile_time <- e.compile_time + 1;
+    Fun.protect ~finally:(fun () -> e.compile_time <- e.compile_time - 1) f)
+  else f ()
+
+(* Inspect a reference before unfolding can hide its declared quantity.
+   A projection path crosses every intermediate field. The arguments
+   of a section reference are checked under their own modalities. *)
+let rec erased_reference e = function
+  | Core.Def id | Core.Con id -> Ids.mem e.session.erased id
+  | Core.App (fn, _) -> erased_reference e fn
+  | Core.Proj (record, _, id) ->
+      Ids.mem e.session.erased id || erased_reference e record
+  | _ -> false
+
+let refresh e ctx value = Context.refresh e.core ctx value
+
+let refine e ctx ~flexible slot value =
+  Context.refine e.core ctx ~flexible slot value
+
+let mentions e ctx slot value = Context.mentions e.core ctx slot value
+
+let rec reverse_arguments e values = function
+  | [] -> values
+  | Core.EApp value :: spine ->
+      reverse_arguments e (Core.force_operand e.core value :: values) spine
+  | Core.EProj _ :: _ -> raise (Core.Internal "projection")
+
+let arguments_of_spine e spine = reverse_arguments e [] spine
+
+let instantiate_pi e type_ argument =
+  match Core.force e.core type_ with
+  | Core.VPi (_, _, closure) -> Core.instantiate e.core closure argument
+  | _ -> raise (Core.Internal "expected a function type")
+
+let capture_reference g id =
+  let references =
+    match g.captured_references with
+    | Some references -> references
+    | None ->
+        let references = Hashtbl.create 16 in
+        g.captured_references <- Some references;
+        references
+  in
+  Hashtbl.add references id ()
+
+(* A let value in a signature must expose the variables that will become
+   hidden arguments of the signature. *)
+let capture_let_value e id =
+  match e.generalizing with
+  | Some ({ created = _ :: _; _ } as generalizing) when e.shadowing ->
+      capture_reference generalizing id
+  | _ -> ()
+
+let reference_with_type e ctx id prefix type_value =
+  let prefix = min prefix ctx.Context.level in
+  let term = ref (Core.Def id) in
+  let type_ = ref type_value in
+  for slot = 0 to prefix - 1 do
+    term := Core.App (!term, Core.Var (ctx.level - 1 - slot));
+    type_ := instantiate_pi e !type_ (Context.slot_value e.core ctx slot)
+  done;
+  let term =
+    match e.generalizing with
+    | Some { captured_references = Some references; _ }
+      when Hashtbl.mem references id ->
+        (* Expose captured metavariables before the signature abstracts them.
+           A reference to the wrapper alone would retain the frozen metas. *)
+        quote e ctx (eval e ctx !term)
+    | _ -> !term
+  in
+  (term, !type_)
+
+let global_reference e ctx id prefix =
+  reference_with_type e ctx id prefix (Core.global e.core id).Core.type_value
+
+(* A lifted helper takes the section's parameters, then generalized
+   arguments from its signature, then the local variables. *)
+let signature_reference e ctx id prefix arguments =
+  let reference = fst (global_reference e ctx id prefix) in
+  let applied =
+    List.fold_left (fun fn arg -> Core.App (fn, arg)) reference arguments
+  in
+  let rec locals fn count =
+    if count = 0 then fn
+    else locals (Core.App (fn, Core.Var (count - 1))) (count - 1)
+  in
+  locals applied (ctx.Context.level - prefix)
+
+(* A definition of a module as the module takes its parameters: a copy that
+   still projects with the context's own visibilities. *)
+let section_reference e ctx id prefix =
+  match Ids.find_opt e.session.section_types id with
+  | Some closed ->
+      reference_with_type e ctx id prefix (Core.eval e.core [] closed)
+  | None -> global_reference e ctx id prefix
+
+let close_section e ctx ~prefix body =
+  {
+    Scope.closed_type = Context.close ctx body;
+    prefix;
+    arity = ctx.Context.level - prefix;
+    sections = List.map fst e.sections;
+  }
+
+let declared_section e ctx ~prefix contents =
+  Scope.with_telescope contents
+    (Some
+       (close_section e ctx ~prefix
+          (Core.Sort (Core.Universe (Core.Def Core.level_zero)))))
+
+let datatype_of e id =
+  match (Core.global e.core id).Core.definition with
+  | Core.Datatype info -> Some info
+  | _ -> None
+
+let record_origin e id =
+  match (Core.global e.core id).Core.definition with
+  | Core.Datatype { Core.record = true; Core.defined = true; _ } -> Some id
+  | Core.Function _ -> Ids.find_opt e.session.applied_records id
+  | _ -> None
+
+let constructor_of e id =
+  match (Core.global e.core id).Core.definition with
+  | Core.Constructor info -> info
+  | _ -> raise (Core.Internal "expected a constructor")

@@ -43,7 +43,12 @@
 
 (test
  (name session_test)
- (modules session_test)
+ (modules
+  session_test
+  session_entities_test
+  session_state_test
+  session_context_test
+  session_scope_test)
  (libraries agx-source-cases agx-semantics.check agx-test))
 
 (test

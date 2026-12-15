@@ -65,6 +65,10 @@
   records.agda
   resolutions.agda
   session.agda
+  session_entities.agda
+  session_state.agda
+  session_context.agda
+  session_scope.agda
   synonym_terms.agda
   synonyms.agda
   telescopes.agda

@@ -368,7 +368,7 @@ module T (let open F using (value)) where
                 ];
               let root = "agda-oxide/bin/agx.ml" in
               let lsp = "agda-oxide/lsp/lsp.ml" in
-              let elab = "agda-oxide/semantics/elab/session.ml" in
+              let elab = "agda-oxide/semantics/elab/session_entities.ml" in
               let lsp_state =
                 "type t = { pending : string list }\n\
                  let run next = next ()\n\
