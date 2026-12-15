@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Two token spelling experiments](history/2026_12_15_lex_spellings/README.md) reduced spelling read time across 2,819 files. The 46-root checks showed higher peak memory with shared strings and no consistent time savings with direct copies.
+
 [Sharing token boundaries](history/2026_12_15_lex_boundaries/README.md) reduced lexer allocation by 22.25% to 23.48% and combined scan and parse allocation by 10.40% to 10.89% across 1,632 files.
 
 [Counting trivia flags](history/2026_12_15_lex_trivia_count/README.md) eight at a time reduced median paired cursor construction time by 12.41% to 15.46% at unchanged allocation.
