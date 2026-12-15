@@ -32,6 +32,16 @@ let reserve e spelling =
 let spelling_of (r : Values.run) id =
   Values.short_name (Term.global r.e.core id).Term.name
 
+(* Instance search in a generated clause must see the other signatures
+   of the same unquoteDecl, even before their clauses have been checked.
+   Publish registered candidates at declaration and the rest at completion.
+   A freshName has no source token and never enters the lexical scope. *)
+let bind_name ~at_signature e ctx id token =
+  if Session.Ids.mem e.Session.session.instance_registrations id = at_signature
+  then
+    Session.declare e (Session.text e token)
+      (Session.global_entity id ctx.Context.level 0)
+
 (* Agda's [declareDef] and [declarePostulate]: the reflected type is checked
    in the context the declaration runs in, as a written signature is. A
    declared function must then be defined by [defineFun]. *)
@@ -47,12 +57,13 @@ let declare_definition (r : Values.run) ~postulate argument type_ =
       let visibility = Values.argument_info r info in
       let id = Values.declared_or_reserved r name_value in
       let spelling = spelling_of r id in
-      let token =
+      let name_token =
         match Hashtbl.find_opt generation.reserved id with
-        | Some token -> Option.value token ~default:r.token
+        | Some token -> token
         | None ->
             raise (Values.Failed ("Multiple definitions of " ^ spelling ^ "."))
       in
+      let token = Option.value name_token ~default:r.token in
       if visibility = Term.Implicit then
         raise (Values.Failed ("Cannot declare hidden function " ^ spelling));
       if postulate && Options.safe e.Session.options then
@@ -69,8 +80,9 @@ let declare_definition (r : Values.run) ~postulate argument type_ =
       global.type_value <- Eval.eval e.core [] closed;
       if ctx.Context.level > 0 then
         Session.Ids.replace e.session.module_parameters id ctx.level;
-      if visibility = Term.Instance then
+      if visibility = Term.Instance then (
         Instances.register ~prefix:ctx.level e token id;
+        Option.iter (bind_name ~at_signature:true e ctx id) name_token);
       if e.root then e.session.definitions <- e.session.definitions + 1;
       generation.dirty <- true;
       Hashtbl.remove generation.reserved id;
@@ -118,8 +130,7 @@ let define_function (r : Values.run) name_value clauses continuation =
   | Final_local use, [ (local_id, token) ], [ (pending, _) ]
     when local_id = id && pending = id && !(r.withheld)
          && List.for_all projected nodes ->
-      Session.declare e (Session.text e token)
-        (Session.global_entity id r.origin.level 0);
+      bind_name ~at_signature:false e r.origin id token;
       generation.scoped <- [];
       let generated = e.generated in
       e.generated <- Session.Generated.of_list [];

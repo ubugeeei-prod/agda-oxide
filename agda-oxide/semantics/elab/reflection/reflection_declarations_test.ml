@@ -5,6 +5,41 @@ let header, run, generating, clause1, define, declared, identity =
     (header, run, generating, clause1, define, declared, identity)
 
 let register it =
+  it "should resolve a sibling instance before and after its generated clauses"
+    (fun () ->
+      let program visibility first second =
+        generating
+        ^ Printf.sprintf
+            {|
+iArg : {A : Set} → A → Arg A
+iArg = arg (arg-info %s (modality relevant quantity-ω))
+choose : {{n : ℕ}} → ℕ
+choose {{n}} = n
+
+unquoteDecl generated selected = bindTC (quoteTC ℕ) λ t →
+  bindTC (declareDef (iArg generated) t) λ _ →
+  bindTC (declareDef (vArg selected) t) λ _ →
+  bindTC (%s) λ _ →
+  %s
+
+ok : selected ≡ 7
+ok = refl
+|}
+            visibility first second
+      in
+      let seven = "defineFun generated (clause [] [] (lit (nat 7)) ∷ [])" in
+      let choose name =
+        "defineFun " ^ name ^ " (clause [] [] (def (quote choose) []) ∷ [])"
+      in
+      let selected = choose "selected" in
+      accepts (program "instance′" seven selected);
+      accepts (program "instance′" selected seven);
+      rejects (program "visible" seven selected) "No instance of type";
+      rejects
+        (program "instance′"
+           "defineFun selected (clause [] [] (lit (nat 7)) ∷ [])"
+           (choose "generated"))
+        "termination checking failed");
   it "should resolve a reflected instance only when declared as one" (fun () ->
       let generated visibility declaration result =
         generating ^ "\niArg : {A : Set} → A → Arg A\niArg = arg (arg-info "

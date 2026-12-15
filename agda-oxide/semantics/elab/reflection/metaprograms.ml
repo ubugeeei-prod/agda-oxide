@@ -338,7 +338,5 @@ let declarations ?before_final_clauses e ctx token (kind : Parse.unquote) names
       check_generated r generation);
   List.iter
     (fun (id, name_token) ->
-      Session.declare e
-        (Session.text e name_token)
-        (Session.global_entity id ctx.Context.level 0))
+      Declarations.bind_name ~at_signature:false e ctx id name_token)
     (List.rev generation.scoped)
