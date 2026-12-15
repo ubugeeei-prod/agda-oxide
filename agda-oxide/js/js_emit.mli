@@ -12,6 +12,9 @@ val emit : ?inline:bool -> module_name:string -> Erase.program -> output
     one closure or call uses is written back in place as an arrow function, so
     lifted and unlifted programs give modules of the same size. *)
 
+val generated_header : module_name:string -> string
+(** The leading comment shared by generated JavaScript and declarations. *)
+
 val expression : Erase.expr -> string
 (** A standalone JavaScript expression for a value that calls no definition.
     Nullary constructors are written as object literals. *)

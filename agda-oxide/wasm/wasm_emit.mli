@@ -43,13 +43,15 @@ type output = {
 val emit :
   ?strings:strings ->
   ?names:bool ->
+  ?mark_cli_artifact:bool ->
   exports:(string * int) list ->
   Erase.program ->
   (output, string) result
 (** Emit [program], which must be lifted; [strings] defaults to [Js_strings].
     With [names], the module carries a name section of the Agda names of its
     functions, so traps show where they happened; it is off by default and adds
-    about 60% to a module's size. Each export pairs a name with a definition; a
+    about 60% to a module's size. [mark_cli_artifact] adds the leading custom
+    section used by CLI cleanup. Each export pairs a name with a definition; a
     constant is exported as a function of no arguments. The module also exports
     readers for a host: [__kind] (0 natural below 2[{^63}], 1 Boolean, 2
     constructor, 3 erased, 4 character, 5 string, 6 float, 7 word, 8 closure, 9
@@ -57,3 +59,6 @@ val emit :
     [__nat_limb] for kind 9 (base-2[{^32}] limbs, least significant first),
     [__bool], [__char], [__float], [__word], [__datatype], [__tag], [__size] and
     [__field]; with strings, [__nat_digits] gives a natural's decimal digits. *)
+
+val has_cli_artifact_header : string -> bool
+(** Recognize an emitted CLI artifact from its opening bytes. *)

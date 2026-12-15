@@ -47,6 +47,7 @@
   agx-text-source
   unix
   agx-lsp
+  agx-wasm.emit
   agx-aot.lower
   agx-semantics.check
   agx-workspace

@@ -113,16 +113,16 @@ The same input bounds and overflow behavior apply as for `run --nat`.
 `ag2o build object --nat FILE` emits the [unary C ABI](../aot/README.md#runtime-natural-inputs).
 
 Run `ag2o clean` in the output directory to remove generated JavaScript
-(`.js` and `.mjs`) and TypeScript declarations (`.d.ts` and `.d.mts`),
-including the declaration file emitted alongside a WebAssembly build.
-The command selects regular files bearing an Ag2O header and lists each
-removed name. Use `ag2o clean --dry-run` to list the selection.
+(`.js` and `.mjs`), TypeScript declarations (`.d.ts` and `.d.mts`), and
+WebAssembly modules (`.wasm`) marked by the CLI. The command selects
+regular files with a generated header or a CLI artifact section and lists
+each removed name. Use `ag2o clean --dry-run` to list the selection.
 
 The scan is limited to the current directory. Git-tracked outputs and
 symbolic links are preserved. In a Git worktree with generated outputs,
-the command uses `git` from `PATH` to check the index. Native executables,
-object files, WebAssembly binaries, and their unmarked host modules lack
-the headers this command recognizes.
+the command uses `git` from `PATH` to check the index. Existing unmarked
+WebAssembly outputs, native executables, and object files have no markers
+for cleanup.
 
 `ag2o lsp [--include DIR]...` serves the language server over framed standard
 input/output. Open import files are checked against their editor contents.

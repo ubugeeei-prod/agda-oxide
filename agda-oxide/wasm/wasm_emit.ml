@@ -57,6 +57,22 @@ let section output id body =
   unsigned output (Buffer.length body);
   Buffer.add_buffer output body
 
+let module_header = "\x00asm\x01\x00\x00\x00"
+
+let cli_artifact_header =
+  let marker = Buffer.create 12 in
+  name marker "ag2o.cli";
+  let output = Buffer.create 24 in
+  Buffer.add_string output module_header;
+  section output 0 marker;
+  Buffer.contents output
+
+let has_cli_artifact_header bytes =
+  let length = String.length cli_artifact_header in
+  String.length bytes > length
+  && bytes.[length] = '\x01'
+  && String.starts_with ~prefix:cli_artifact_header bytes
+
 let vector buffer items write =
   unsigned buffer (List.length items);
   List.iter (write buffer) items
@@ -4147,9 +4163,10 @@ let utf16 text =
   go 0;
   Buffer.contents out
 
-let encode m ~names:with_names ~table_size ~elements ~start =
+let encode m ~names:with_names ~mark_cli_artifact ~table_size ~elements ~start =
   let output = Buffer.create 4096 in
-  Buffer.add_string output "\x00asm\x01\x00\x00\x00";
+  Buffer.add_string output
+    (if mark_cli_artifact then cli_artifact_header else module_header);
   let types = Buffer.create 256 in
   let signatures = List.rev m.signature_list in
   unsigned types (2 + List.length signatures);
@@ -4247,7 +4264,8 @@ let encode m ~names:with_names ~table_size ~elements ~start =
     section output 0 body);
   Buffer.contents output
 
-let emit ?(strings = Js_strings) ?(names = false) ~exports program =
+let emit ?(strings = Js_strings) ?(names = false) ?(mark_cli_artifact = false)
+    ~exports program =
   try
     let definitions = Erase.definitions program in
     let found = scan definitions in
@@ -4475,7 +4493,7 @@ let emit ?(strings = Js_strings) ?(names = false) ~exports program =
         Some index
     in
     let bytes =
-      encode m ~names ~table_size:m.element_count
+      encode m ~names ~mark_cli_artifact ~table_size:m.element_count
         ~elements:(List.rev m.elements) ~start
     in
     Ok
