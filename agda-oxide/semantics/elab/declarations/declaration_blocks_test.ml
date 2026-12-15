@@ -247,6 +247,30 @@ test = %s
       rejects
         (source "witness c" ^ "    g : F _\n    g = make {0} 1\n")
         "Missing type signature for opaque definition g.");
+  it "should read a generalized carrier's sort in a refined opaque clause"
+    (fun () ->
+      let source universe signature clause =
+        Printf.sprintf
+          {|
+private variable
+  @0 A : %s
+opaque
+  owner : ℕ → A → ℕ
+  owner zero _ = zero
+  owner (suc n) _ = n
+    where
+      @0 helper : %s
+      helper %s
+|}
+          universe signature clause
+      in
+      let signature = "∀ {@0 x y} → _≡_ {A = A} x y → _≡_ {A = A} y x" in
+      let options = "{-# OPTIONS --erasure #-}\n" in
+      accepts ~options (source "Set" signature "refl = refl");
+      accepts ~options (source "Set₁" signature "refl = refl");
+      rejects ~options
+        (source "Set" "∀ {@0 x} → ℕ" "= zero")
+        "Missing type signature for opaque definition helper.");
   it "should keep earlier blocks sealed after an empty unfolding list"
     (fun () ->
       let block = "opaque\n  x : ℕ\n  x = 3\nopaque\n  unfolding\n" in

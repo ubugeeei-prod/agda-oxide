@@ -85,7 +85,7 @@ let rec bind_generalized e (ctx : Context.t) aliases bound index =
       List.filter_map
         (fun obligation ->
           Option.map
-            (fun meta -> (meta, obligation))
+            (fun (meta, _) -> (meta, obligation))
             (Generalization.open_level e ctx mark obligation))
         e.obligations
       |> List.sort_uniq (fun (left, _) (right, _) -> Int.compare left right)

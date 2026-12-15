@@ -218,7 +218,9 @@ let generalize_variables (e : Session.state) (ctx : Session.ctx)
         e.session.bound_generalized <-
           List.map
             (fun (meta, name, _) ->
-              let level, type_ = Session.Ids.find e.session.kept_types meta in
+              let { Session.kept_level = level; kept_type = type_; _ } =
+                Session.Ids.find e.session.kept_types meta
+              in
               (meta, level, type_, binder_for g meta name))
             variables;
         Fun.protect
@@ -261,14 +263,13 @@ let variable_parameters e (g : Session.generalization) mark name term =
   List.iter
     (fun obligation ->
       match open_level e g.outer mark obligation with
-      | Some meta
+      | Some (meta, arity)
         when not
                (List.exists
                   (fun (other, _, _) -> Int.equal other meta)
                   g.created) ->
           let type_ = Term.VDef (Term.level_type, []) in
-          Term.keep_meta e.Session.core meta;
-          Session.Ids.replace e.session.kept_types meta (g.outer.level, type_);
+          Session.keep_meta_type e meta ~level:g.outer.level ~arity type_;
           Session.Ids.replace e.session.meta_names meta (name ^ ".ℓ");
           g.created <- (meta, name ^ ".ℓ", type_) :: g.created
       | _ -> ())
@@ -332,9 +333,9 @@ let instance e index =
             Session.eval e g.outer (Metas.typed_meta e g.outer g.token type_)
           in
           (match meta with
-          | Term.VFlex (id, _) ->
-              Term.keep_meta e.core id;
-              Session.Ids.replace e.session.kept_types id (g.outer.level, type_);
+          | Term.VFlex (id, spine) ->
+              Session.keep_meta_type e id ~level:g.outer.level
+                ~arity:(List.length spine) type_;
               Session.Ids.replace e.session.meta_names id name;
               g.created <- (id, name, type_) :: g.created;
               let binder = variable.variable_binder in
@@ -558,7 +559,9 @@ let signature ?(sorts = false) ?(compile_time = true) ?variable ?constructor
        if h < first || not st.metas.(h).kept then None
        else
          match Session.Ids.find_opt e.session.kept_types h with
-         | Some (level, ty) when level = ctx.level -> Some (Eval.force st ty)
+         | Some { kept_level; kept_type = type_; _ } when kept_level = ctx.level
+           ->
+             Some (Eval.force st type_)
          | _ -> None
      in
      let cycle m endpoint =

@@ -426,6 +426,11 @@ let open_codomain_level e ctx = function
   | Term.VInterval_universe | Term.VLevel_universe | Term.VSize_universe ->
       false
 
+let keep_meta_type e meta ~level ~arity type_ =
+  Term.keep_meta e.core meta;
+  Ids.replace e.session.kept_types meta
+    { kept_level = level; kept_arity = arity; kept_type = type_ }
+
 (* The type of a neutral value, read from its head and eliminations. Lambdas
    and constructors have no inferable type here. *)
 let rec type_of e ctx value =
@@ -484,14 +489,18 @@ let rec type_of e ctx value =
       | _ -> None)
   | Term.VFlex (meta, spine) -> (
       match Ids.find_opt e.session.kept_types meta with
-      | Some (arity, type_) when List.length spine >= arity ->
-          (* The metavariable over the variables it was made over, then
-             whatever it is applied to beyond those. *)
-          let own = List.rev spine in
-          spine_type e type_
-            (Term.VFlex (meta, List.rev (Context.take arity own)))
-            (Context.drop arity own)
-      | _ -> None)
+      | Some { kept_arity = arity; kept_type = type_; _ } ->
+          let length = List.length spine in
+          if length = arity then Some type_
+          else if length < arity then None
+          else
+            (* Only the eliminations past the captured variables are
+               applications or projections of the generalized value. *)
+            let own = List.rev spine in
+            spine_type e type_
+              (Term.VFlex (meta, List.rev (Context.take arity own)))
+              (Context.drop arity own)
+      | None -> None)
   | Term.VCall _ | Term.VField_transport _ -> assert false
   | Term.VLam _ | Term.VCon _ -> None
 

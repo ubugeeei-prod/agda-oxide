@@ -233,6 +233,8 @@ type instance_registration =
   | Reflected_instance
   | Anonymous_instance of { prefix : int; section : int }
 
+type kept_type = { kept_level : int; kept_arity : int; kept_type : Term.value }
+
 type session = {
   core : Term.t;
   default_options : Options.t;
@@ -351,11 +353,10 @@ type session = {
      size type, whose sort SizeUniv is no [Set ℓ]; the level is then that of
      a function from sizes, zero ([funSort SizeUniv b = b]). *)
   open_sorts : unit Ids.t;
-  (* For a metavariable that stands for a generalizable variable: over how
-     many variables it was made, and its type. Such a metavariable is never
-     solved once it has become an argument, so its type cannot be read off
-     a solution. *)
-  kept_types : (int * Term.value) Ids.t;
+  (* A generalized metavariable's type, ambient level and actual application
+     arity. A refined or defined context slot can count toward its level
+     without becoming an argument. *)
+  kept_types : kept_type Ids.t;
   (* For a datatype, how many of its first parameters were not written but
      come from generalizable variables in the types of those that were. *)
   generalized : int Ids.t;

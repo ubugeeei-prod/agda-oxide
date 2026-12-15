@@ -136,7 +136,7 @@ let open_level e (outer : Session.ctx) mark obligation =
   with
   | Term.VFlex (meta, spine), Term.VDef (id, [])
     when meta >= mark && id = Term.level_type -> (
-      if List.length spine = outer.level then Some meta
+      if List.length spine = outer.level then Some (meta, outer.level)
       else
         let restricted = Session.eval e outer (Session.fresh_meta e outer) in
         let depth = Term.depth e.core in
@@ -148,9 +148,9 @@ let open_level e (outer : Session.ctx) mark obligation =
           ( Eval.force e.core restricted,
             Eval.force e.core obligation.obligation_meta )
         with
-        | Term.VFlex (fresh, _), Term.VFlex (found, _)
+        | Term.VFlex (fresh, spine), Term.VFlex (found, _)
           when Int.equal fresh found ->
-            Some fresh
+            Some (fresh, List.length spine)
         | _ -> None)
   | _ -> None
 
@@ -549,7 +549,7 @@ let inherit_dependencies e (ctx : Session.ctx) (g : Session.generalization)
               not
                 (mentions_inner (level - ctx.level) 0
                    (Eval.quote e.core level obligation.obligation_type))
-            then Some obligation.obligation_type
+            then Some (List.length spine, obligation.obligation_type)
             else None
         | _ -> None)
       e.obligations
@@ -561,15 +561,14 @@ let inherit_dependencies e (ctx : Session.ctx) (g : Session.generalization)
     | meta :: rest -> (
         match type_of meta with
         | None -> take parent count rest
-        | Some type_
+        | Some (_, type_)
           when !(e.size_constraints) <> []
                && Option.is_some (Sizes.size_type e type_)
                && Sizes.constrained e meta ->
             take parent count rest
-        | Some type_ ->
+        | Some (arity, type_) ->
             let name = parent ^ "." ^ string_of_int (count + 1) in
-            Term.keep_meta e.core meta;
-            Session.Ids.replace e.session.kept_types meta (ctx.level, type_);
+            Session.keep_meta_type e meta ~level:ctx.level ~arity type_;
             Session.Ids.replace e.session.meta_names meta name;
             g.created <- (meta, name, type_) :: g.created;
             take name 0 (open_metas e (Session.quote e ctx type_));
