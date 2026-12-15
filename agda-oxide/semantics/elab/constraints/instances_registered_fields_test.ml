@@ -68,6 +68,29 @@ g = f ℕ
       in
       accepts erased;
       rejects (erased ^ "h : ℕ\nh = f Bool\n") "No instance of type D Bool");
+  it "should infer an erased hidden argument when committing an instance"
+    (fun () ->
+      let options = "{-# OPTIONS --erasure #-}\n" in
+      let source quantity =
+        {|
+record Tagged (n : ℕ) : Set where
+  field tag : ℕ
+
+instance
+  candidate : ∀ {|}
+        ^ quantity
+        ^ {|n} → Tagged n
+  candidate = record { tag = 7 }
+
+pick : ∀ {@0 n} → {{Tagged n}} → ℕ
+pick {{w}} = Tagged.tag w
+
+use : @0 ℕ → ℕ
+use n = pick {n}
+|}
+      in
+      accepts ~options (source "@0 ");
+      rejects ~options (source "") "this implicit argument cannot be inferred");
   it "should register postulated instances with their pragmas" (fun () ->
       let postulated pragma =
         classes ^ {|

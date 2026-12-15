@@ -6,6 +6,9 @@ let raw_meta e ctx _ _ = Context.fresh_meta e.Session.core ctx
 let argument_meta e ctx token (binder : Term.binder) domain =
   if binder.visibility = Term.Instance then
     Context.fresh_meta e.Session.core ctx
+  else if binder.erased then
+    Session.erased_position e true (fun () ->
+        Metas.typed_meta e ctx token domain)
   else Metas.typed_meta e ctx token domain
 
 (* Whether a metavariable of [term] satisfies [p]. *)
