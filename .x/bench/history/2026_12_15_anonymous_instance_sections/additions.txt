@@ -1,0 +1,7 @@
+.x/fixtures/git/standard_library_classes/Class/Foldable.agda
+.x/fixtures/git/standard_library_classes/Class/Foldable/Core.agda
+.x/fixtures/git/standard_library_classes/Class/Foldable/Instances.agda
+.x/fixtures/git/standard_library_classes/Class/Monoid.agda
+.x/fixtures/git/standard_library_classes/Class/Monoid/Instances.agda
+.x/fixtures/git/standard_library_classes/Class/PartialMonoid.agda
+.x/fixtures/git/standard_library_classes/Class/PartialMonoid/Core.agda

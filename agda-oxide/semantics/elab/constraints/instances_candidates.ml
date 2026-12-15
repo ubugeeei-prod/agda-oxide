@@ -253,12 +253,18 @@ let stuck_result e start type_ =
   go start type_
 
 let register ?(prefix = 0) ?(copy = false) e token id =
-  let type_ =
-    under_prefix e prefix (Term.global e.Session.core id).Term.type_value
-  in
+  let definition = Term.global e.Session.core id in
+  let type_ = under_prefix e prefix definition.Term.type_value in
   match class_of e prefix type_ with
   | Some (Head_def head) ->
-      Session.Ids.replace e.session.instance_prefixes id prefix;
+      let registration =
+        match e.sections with
+        | (section, _) :: _
+          when String.equal (Term.short_name definition.name) "_" ->
+            Session.Anonymous_instance { prefix; section }
+        | _ -> Session.Named_instance
+      in
+      Session.Ids.replace e.session.instance_registrations id registration;
       let head = if stuck_result e prefix type_ then unknown_class else head in
       Session.happened e (Interface.Instance { head; candidate = id })
   | (Some (Head_var _) | None) when copy -> ()
@@ -286,7 +292,7 @@ let register ?(prefix = 0) ?(copy = false) e token id =
            is ignored here."
 
 let is_instance e id =
-  Session.Ids.mem e.Session.session.instance_prefixes id
+  Session.Ids.mem e.Session.session.instance_registrations id
   || List.exists
        (fun scoped -> scoped.Session.instance_id = id)
        e.scoped_instances
@@ -296,7 +302,7 @@ let is_instance e id =
    copy takes the context of the application, [prefix] variables, first. *)
 let register_copy e token ~prefix ~member ~copy =
   if
-    Session.Ids.mem e.Session.session.instance_prefixes member
+    Session.Ids.mem e.Session.session.instance_registrations member
     || Session.Ids.mem e.session.instance_projections member
   then (
     register ~prefix ~copy:true e token copy;
@@ -481,14 +487,18 @@ let collect (e : Session.state) ctx ~relevant head =
           Term.tick e.core;
           let name = (Term.global e.core id).Term.name in
           let prefix =
-            (* An anonymous instance is in scope only in its own module, as
-               in Agda, under either option. *)
+            (* Anonymous sibling modules can have identical qualified names.
+               Only the declaring section and its descendants see the instance. *)
             if String.equal (Term.short_name name) "_" then
-              if String.equal name (Session.qualified e "_") then
-                Some
-                  (Option.value ~default:0
-                     (Session.Ids.find_opt e.session.instance_prefixes id))
-              else None
+              match
+                Session.Ids.find_opt e.session.instance_registrations id
+              with
+              | Some (Session.Anonymous_instance { prefix; section })
+                when List.exists
+                       (fun (enclosing, _) -> enclosing = section)
+                       e.sections ->
+                  Some prefix
+              | _ -> None
             else if Options.qualified_instances e.options then qualified id
             else
               Option.bind

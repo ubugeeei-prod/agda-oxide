@@ -261,6 +261,7 @@ and require ?(bound = false) ?(deferred = false) e ctx token ~depth ~relevant
       Session.instance_path = e.path;
       Session.instance_tokens = e.tokens;
       Session.instance_scope = e.scope;
+      Session.instance_sections = e.sections;
       Session.instance_scoped = e.scoped_instances;
       Session.instance_erasing = e.erasing;
       Session.instance_compile_time = e.compile_time;
@@ -412,6 +413,7 @@ let resolve_obligation e ~final obligation =
       Session.path = obligation.Session.instance_path;
       Session.tokens = obligation.instance_tokens;
       Session.scope = obligation.instance_scope;
+      Session.sections = obligation.instance_sections;
       Session.scoped_instances = obligation.instance_scoped;
       Session.erasing = obligation.instance_erasing;
       Session.compile_time = obligation.instance_compile_time;

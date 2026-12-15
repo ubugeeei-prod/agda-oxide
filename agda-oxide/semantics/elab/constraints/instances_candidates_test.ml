@@ -1,6 +1,58 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
+  it "should scope anonymous instances by the module that declares them"
+    (fun () ->
+      let values =
+        {|
+record Pick : Set where
+  field pick : ℕ
+open Pick {{...}}
+zeroPick onePick : Pick
+zeroPick = record { pick = 0 }
+onePick = record { pick = 1 }
+|}
+      in
+      let first =
+        {|
+module _ where
+  instance _ = zeroPick
+  module Child where
+    value : ℕ
+    value = pick
+  first : ℕ
+  first = Child.value
+|}
+      in
+      let siblings =
+        values ^ first
+        ^ {|
+module _ where
+  instance _ = onePick
+  second : ℕ
+  second = pick
+checkFirst : first ≡ 0
+checkFirst = refl
+checkSecond : second ≡ 1
+checkSecond = refl
+|}
+      in
+      accepts siblings;
+      accepts ~options:"{-# OPTIONS --no-qualified-instances #-}\n" siblings;
+      rejects
+        (values ^ first ^ "outside : ℕ\noutside = pick\n")
+        "No instance of type Pick";
+      rejects
+        (values
+       ^ {|
+instance _ = zeroPick
+module Child where
+  instance _ = onePick
+  ambiguous : ℕ
+  ambiguous = pick
+|}
+        )
+        "Failed to solve the following constraints");
   let witness =
     {|
 record Witness (n : ℕ) : Set where

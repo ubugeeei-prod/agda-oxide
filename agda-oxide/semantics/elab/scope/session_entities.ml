@@ -228,6 +228,10 @@ type import =
 type loader = string -> import
 type let_value = Inline_let | Pattern_let
 
+type instance_registration =
+  | Named_instance
+  | Anonymous_instance of { prefix : int; section : int }
+
 type session = {
   core : Term.t;
   default_options : Options.t;
@@ -372,10 +376,10 @@ type session = {
      the projection an instance; it takes the record explicitly, so it is a
      candidate only where applying the record module gives its value. *)
   instance_projections : unit Ids.t;
-  (* The instances registered for a class, each with the number of
-     variables the module that declares it takes from the context: Agda's
-     [freeVarsToApply] applies it to them within the module. *)
-  instance_prefixes : int Ids.t;
+  (* Registered global instances. An anonymous name is visible in its
+     declaring section and descendants. Its prefix is the number of module
+     parameters already supplied by the context. *)
+  instance_registrations : instance_registration Ids.t;
   (* For a definition by copatterns of an eta record, the record and the
      functions that define its fields, as the copattern tree of a lazy
      record holds them. *)

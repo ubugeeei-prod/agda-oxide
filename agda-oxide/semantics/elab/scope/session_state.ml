@@ -175,6 +175,7 @@ type instance_obligation = {
   instance_path : string;
   instance_tokens : Lex.t;
   instance_scope : entity Scope.t;
+  instance_sections : (int * int) list;
   instance_scoped : scoped_instance list;
   instance_erasing : int;
   instance_compile_time : int;
