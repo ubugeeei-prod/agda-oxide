@@ -20,23 +20,23 @@ let parsed text =
   | Error message -> Test.fail message
 
 let register it =
+  let module Feature = Feature_case in
   it "should number every chapter of the manual in reading order" (fun () ->
-      let chapters = Feature_case.chapters in
+      let chapters = Feature.chapters in
       assert_eq ~expected:50 (List.length chapters);
       assert_eq ~expected:"ch01_lexical_structure"
-        (Feature_case.directory (List.hd chapters));
+        (Feature.directory (List.hd chapters));
       assert_eq ~expected:"ch50_foreign_function_interface"
-        (Feature_case.directory (List.nth chapters 49)));
+        (Feature.directory (List.nth chapters 49)));
   it "should select a chapter by number, directory, or page name" (fun () ->
-      let data_types = List.nth Feature_case.chapters 7 in
+      let data_types = List.nth Feature.chapters 7 in
       List.iter
-        (fun filter -> require (Feature_case.selects filter data_types) filter)
+        (fun filter -> require (Feature.selects filter data_types) filter)
         [
           "ch08"; "ch08_datatypes"; "ch08_data_types"; "datatypes"; "data_types";
         ];
       List.iter
-        (fun filter ->
-          require (not (Feature_case.selects filter data_types)) filter)
+        (fun filter -> require (not (Feature.selects filter data_types)) filter)
         [ "ch8"; "08"; "data"; "ch09"; "" ]);
   it "should parse an accepted case after its pragma" (fun () ->
       let case =
@@ -48,7 +48,7 @@ let register it =
       assert_eq ~expected:"ch08_datatypes.ex03_indexed_vector" case.module_name;
       assert_eq ~expected:"ex03_indexed_vector" case.name;
       assert_eq ~expected:"indexed datatypes" case.topic;
-      assert_eq ~expected:Feature_case.Accept case.expectation;
+      assert_eq ~expected:Feature.Accept case.expectation;
       assert_eq ~expected:[ "one"; "two" ] case.notes;
       assert_eq ~expected:[] case.imports);
   it "should parse a rejected case with its Agda error" (fun () ->
@@ -62,7 +62,7 @@ let register it =
              ]
              "")
       in
-      assert_eq ~expected:(Feature_case.Reject "not strictly positive")
+      assert_eq ~expected:(Feature.Reject "not strictly positive")
         case.expectation);
   it "should allow free comments inside the header block" (fun () ->
       let case =
@@ -77,7 +77,7 @@ let register it =
              ]
              "")
       in
-      assert_eq ~expected:Feature_case.Accept case.expectation;
+      assert_eq ~expected:Feature.Accept case.expectation;
       let bom = "\xef\xbb\xbf" ^ source accept "" in
       ignore (parsed bom));
   it "should allow free comments between the header and the module" (fun () ->
@@ -90,7 +90,7 @@ let register it =
       ignore (parsed text));
   it "should reject malformed or incomplete headers" (fun () ->
       let rejects fragment text =
-        let message = error (Feature_case.parse ~path text) in
+        let message = error (Feature.parse ~path text) in
         require
           (Test.contains message fragment)
           (Printf.sprintf "expected %S in %S" fragment message)
@@ -125,7 +125,7 @@ let register it =
         "module ch08_datatypes.ex03_indexed_vector where\n");
   it "should reject paths outside the numbered layout" (fun () ->
       let rejects path =
-        ignore (error (Feature_case.parse ~path (source accept "")))
+        ignore (error (Feature.parse ~path (source accept "")))
       in
       List.iter rejects
         [
@@ -150,7 +150,7 @@ let register it =
           ^ "open import Agda.Builtin.Nat\n"
         in
         match
-          Feature_case.parse ~path
+          Feature.parse ~path
             (String.concat "\n" accept ^ "\nmodule " ^ module_name ^ " where\n"
            ^ body)
         with
@@ -177,8 +177,8 @@ let register it =
                "ch08_datatypes/ex02_middle.agda";
                path;
              ])
-        (Feature_case.dependencies [ base; middle; top ] top);
-      assert_eq ~expected:(Ok [ path ]) (Feature_case.dependencies [ top ] top);
+        (Feature.dependencies [ base; middle; top ] top);
+      assert_eq ~expected:(Ok [ path ]) (Feature.dependencies [ top ] top);
       let absent =
         case path "ch08_datatypes.ex03_indexed_vector" [ "ex00_absent" ]
       in
@@ -186,7 +186,5 @@ let register it =
   it "should reject imports of another chapter's cases" (fun () ->
       let text = source accept "open import ch09_recordtypes.ex01_pair\n" in
       require
-        (Test.contains
-           (error (Feature_case.parse ~path text))
-           "another chapter")
+        (Test.contains (error (Feature.parse ~path text)) "another chapter")
         "cross-chapter import")

@@ -3,43 +3,42 @@ let source, parsed, accept = Feature_input_test.(source, parsed, accept)
 
 let () =
   describe "feature case" @@ fun it ->
+  let module Feature = Feature_case in
   Feature_input_test.register it;
   it "should classify agx exit statuses" (fun () ->
-      let classify exit diagnostics =
-        Feature_case.classify ~exit ~diagnostics
-      in
-      assert_eq ~expected:(Some Feature_case.Accepted) (classify 0 "");
-      assert_eq ~expected:(Some Feature_case.Rejected)
+      let classify exit diagnostics = Feature.classify ~exit ~diagnostics in
+      assert_eq ~expected:(Some Feature.Accepted) (classify 0 "");
+      assert_eq ~expected:(Some Feature.Rejected)
         (classify 1 "a:1:1: typing: Bool !=< Nat");
-      assert_eq ~expected:(Some Feature_case.Unsupported)
+      assert_eq ~expected:(Some Feature.Unsupported)
         (classify 1 "a:1:1: syntax: unsupported syntax: pattern-matching binder");
-      assert_eq ~expected:(Some Feature_case.Exhausted) (classify 3 "limit");
+      assert_eq ~expected:(Some Feature.Exhausted) (classify 3 "limit");
       List.iter
         (fun exit -> assert_eq ~expected:None (classify exit ""))
         [ 2; 4; 42 ]);
   it "should fail parity only when agx accepts what Agda rejects" (fun () ->
-      let reject = Feature_case.Reject "error" in
-      require (not (Feature_case.sound reject Accepted)) "unsound";
+      let reject = Feature.Reject "error" in
+      require (not (Feature.sound reject Accepted)) "unsound";
       List.iter
         (fun outcome ->
-          require (Feature_case.sound reject outcome) "reject";
-          require (Feature_case.sound Accept outcome) "accept")
+          require (Feature.sound reject outcome) "reject";
+          require (Feature.sound Accept outcome) "accept")
         [ Rejected; Unsupported; Exhausted ];
-      require (Feature_case.sound Accept Accepted) "accepted");
+      require (Feature.sound Accept Accepted) "accepted");
   it "should normalize the first diagnostic line" (fun () ->
       assert_eq ~expected:"ch08/ex01.agda:3:1: typing: _ x != _ y_2"
-        (Feature_case.first_line ~prefix:"../owned/features/"
+        (Feature.first_line ~prefix:"../owned/features/"
            "\n\
             ../owned/features/ch08/ex01.agda:3:1:\ttyping: _12 x != _345 y_2\n\
             next\n");
       let long = String.make 199 'a' ^ "λ" in
       assert_eq ~expected:(String.make 199 'a')
-        (Feature_case.first_line ~prefix:"" long));
+        (Feature.first_line ~prefix:"" long));
   it "should round-trip outcome records" (fun () ->
-      let records =
+      let records : Feature.record list =
         [
           {
-            Feature_case.case_name = "ex01_base";
+            case_name = "ex01_base";
             expected = `Accept;
             outcome = Accepted;
             diagnostic = "";
@@ -52,13 +51,13 @@ let () =
           };
         ]
       in
-      let text = String.concat "" (List.map Feature_case.render records) in
+      let text = String.concat "" (List.map Feature.render records) in
       assert_eq ~expected:"ex01_base\taccept\taccepted\n"
-        (Feature_case.render (List.hd records));
-      assert_eq ~expected:(Ok records) (Feature_case.parse_records text);
+        (Feature.render (List.hd records));
+      assert_eq ~expected:(Ok records) (Feature.parse_records text);
       List.iter
         (fun line ->
-          require (Result.is_error (Feature_case.parse_records line)) line)
+          require (Result.is_error (Feature.parse_records line)) line)
         [
           "ex01\taccept\taccepted";
           "ex01_a\tmaybe\taccepted";
@@ -67,28 +66,27 @@ let () =
           "ex01_a\taccept\trejected";
         ]);
   it "should parse the known wrong acceptances" (fun () ->
-      assert_eq
-        ~expected:
-          (Ok
-             [
-               {
-                 Feature_case.known_path = "ch08_datatypes/ex02_bad.agda";
-                 reason = "occurs check (fix: index unification)";
-               };
-             ])
-        (Feature_case.parse_known
+      let known : Feature.known list =
+        [
+          {
+            known_path = "ch08_datatypes/ex02_bad.agda";
+            reason = "occurs check (fix: index unification)";
+          };
+        ]
+      in
+      assert_eq ~expected:(Ok known)
+        (Feature.parse_known
            "# comment\n\n\
             ch08_datatypes/ex02_bad.agda: occurs check (fix: index unification)\n");
       List.iter
-        (fun text ->
-          require (Result.is_error (Feature_case.parse_known text)) text)
+        (fun text -> require (Result.is_error (Feature.parse_known text)) text)
         [
           "ch08_datatypes/ex02_bad.agda\n";
           "ch08_datatypes/ex02_bad.agda:\n";
           "data_types/bad.agda: reason\n";
           "ch08_datatypes/ex02_bad.agda: a\nch08_datatypes/ex02_bad.agda: b\n";
         ]);
-  let chapter = List.nth Feature_case.chapters 7 in
+  let chapter = List.nth Feature.chapters 7 in
   let case = parsed (source accept "") in
   let negative =
     {
@@ -98,37 +96,33 @@ let () =
       expectation = Reject "error";
     }
   in
-  let record ?(diagnostic = "d") case_name expected outcome =
-    { Feature_case.case_name; expected; outcome; diagnostic }
+  let record ?(diagnostic = "d") case_name expected outcome : Feature.record =
+    { case_name; expected; outcome; diagnostic }
   in
-  let known =
-    [ { Feature_case.known_path = negative.path; reason = "fix in progress" } ]
+  let known : Feature.known list =
+    [ { known_path = negative.path; reason = "fix in progress" } ]
   in
   it "should require known entries to name rejected cases" (fun () ->
-      assert_eq ~expected:(Ok ())
-        (Feature_case.check_known known [ case; negative ]);
-      require
-        (Result.is_error (Feature_case.check_known known [ case ]))
-        "missing";
+      assert_eq ~expected:(Ok ()) (Feature.check_known known [ case; negative ]);
+      require (Result.is_error (Feature.check_known known [ case ])) "missing";
       require
         (Result.is_error
-           (Feature_case.check_known
-              [ { Feature_case.known_path = case.path; reason = "r" } ]
+           (Feature.check_known
+              [ { known_path = case.path; reason = "r" } ]
               [ case ]))
         "accept case");
   it "should fail parity on an unlisted wrong acceptance" (fun () ->
       let accepted =
         [ record ~diagnostic:"" "ex04_negative" `Reject Accepted ]
       in
-      assert_eq ~expected:1
-        (List.length (Feature_case.parity chapter [] accepted));
-      assert_eq ~expected:[] (Feature_case.parity chapter known accepted));
+      assert_eq ~expected:1 (List.length (Feature.parity chapter [] accepted));
+      assert_eq ~expected:[] (Feature.parity chapter known accepted));
   it "should fail parity when a listed case is no longer accepted" (fun () ->
       let rejected = [ record "ex04_negative" `Reject Rejected ] in
-      assert_eq ~expected:[] (Feature_case.parity chapter [] rejected);
+      assert_eq ~expected:[] (Feature.parity chapter [] rejected);
       assert_eq ~expected:1
-        (List.length (Feature_case.parity chapter known rejected));
-      assert_eq ~expected:1 (List.length (Feature_case.parity chapter known [])));
+        (List.length (Feature.parity chapter known rejected));
+      assert_eq ~expected:1 (List.length (Feature.parity chapter known [])));
   it "should total the matrix columns per chapter" (fun () ->
       let unrecorded = { case with name = "ex05_new" } in
       let records =
@@ -138,7 +132,7 @@ let () =
         ]
       in
       let table chapters_known =
-        Feature_case.matrix ~known:chapters_known
+        Feature.matrix ~known:chapters_known
           [ (chapter, [ case; negative; unrecorded ], records) ]
       in
       let listed = table known in
@@ -171,7 +165,7 @@ let () =
       in
       let missing = { case with name = "ex05_new" } in
       let update =
-        Feature_case.update_readme ~known:[]
+        Feature.update_readme ~known:[]
           [ (chapter, [ case; negative; missing ], records) ]
       in
       let start = "<!-- feature-matrix:start -->\n" in
@@ -207,8 +201,7 @@ let () =
         ]
       in
       let readme =
-        Feature_case.chapter_readme ~known:[] chapter [ described; negative ]
-          records
+        Feature.chapter_readme ~known:[] chapter [ described; negative ] records
       in
       require (Test.contains readme "# ch08_datatypes — Data Types\n") readme;
       require
