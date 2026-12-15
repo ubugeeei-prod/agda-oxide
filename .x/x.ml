@@ -763,6 +763,30 @@ module Test_run = struct
     in
     attempt ()
 
+  (* Read a fixed window even if the worker is still appending. Prefer
+     whole lines, but keep the tail of a single very long diagnostic. *)
+  let recent channel buffer =
+    let length = in_channel_length channel in
+    let count = min length (Bytes.length buffer) in
+    seek_in channel (length - count);
+    really_input channel buffer 0 count;
+    let rec boundary i =
+      if i < count && Char.code (Bytes.get buffer i) land 0xc0 = 0x80 then
+        boundary (i + 1)
+      else i
+    in
+    let start =
+      if count = length then 0
+      else
+        match Bytes.index_opt buffer '\n' with
+        | Some i when i + 1 < count -> i + 1
+        | _ ->
+            print_string "…";
+            boundary 0
+    in
+    output stdout buffer start (count - start);
+    if count > 0 && Bytes.get buffer (count - 1) <> '\n' then print_newline ()
+
   let observe ~wait selected =
     let id = match selected with [] -> current () | id :: _ -> id in
     if
@@ -791,7 +815,7 @@ module Test_run = struct
         in
         let rec follow () =
           let done_ = finished () in
-          drain ();
+          if wait then drain () else recent channel buffer;
           if done_ then
             let text = read (result id) in
             match int_of_string_opt text with
@@ -810,9 +834,6 @@ module Test_run = struct
             hint id;
             raise (Child_failed 3))
         in
-        if (not wait) && in_channel_length channel > Bytes.length buffer then (
-          seek_in channel (in_channel_length channel - Bytes.length buffer);
-          ignore (In_channel.input_line channel));
         follow ())
 end
 
