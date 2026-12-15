@@ -1,0 +1,10 @@
+.x/fixtures/git/graded_type_theory/Definition/Typed/EqualityRelation.agda
+.x/fixtures/git/graded_type_theory/Definition/Typed/Names-below.agda
+.x/fixtures/git/graded_type_theory/Definition/Typed/Properties.agda
+.x/fixtures/git/graded_type_theory/Definition/Typed/Properties/Definition.agda
+.x/fixtures/git/graded_type_theory/Definition/Typed/Properties/Transparentisation.agda
+.x/fixtures/git/graded_type_theory/Definition/Typed/QuantityTranslation.agda
+.x/fixtures/git/graded_type_theory/Graded/Has-box-cong.agda
+.x/fixtures/git/graded_type_theory/Graded/Has-box-cong/Lemmas.agda
+.x/fixtures/git/graded_type_theory/Graded/Heap/Typed/Inversion.agda
+.x/fixtures/git/graded_type_theory/Graded/Usage/Properties.agda

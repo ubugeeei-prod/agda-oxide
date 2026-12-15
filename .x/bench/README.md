@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Overloaded scrutinees](history/2026_12_15_overloaded_scrutinees/README.md) checks ten more Graded Type Theory modules.
+
 [Point loops](history/2026_12_15_point_loops/README.md) records the square and transport controls.
 
 [Quoted pattern lambdas](history/2026_12_15_quoted_patterns/README.md) checks reflection definitions in agda-unimath.
