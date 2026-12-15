@@ -16,15 +16,16 @@ val hover :
     a name still names it. *)
 
 val definition :
+  ?file_uri:(string -> string option) @ local ->
   Workspace.t ->
   Navigation.t ->
   Workspace.document ->
   (string * Json.t) list ->
   Json.t
-(** The declaration of the name at the cursor: in the document itself, an open
-    document, a local file, or an embedded builtin module. The range comes from
-    the snapshot the checker read, unless the client has the same bytes open.
-    [null] when the name has no source declaration or no URI. *)
+(** The declaration of the name at the cursor. [file_uri] maps a normalized
+    import path to the client's URI, defaulting to [Sync.file_uri]. The range
+    comes from the snapshot the checker read, unless the client has the same
+    bytes open. [null] when the name has no source declaration or no URI. *)
 
 val document_highlight :
   Navigation.t -> Workspace.document -> (string * Json.t) list -> Json.t

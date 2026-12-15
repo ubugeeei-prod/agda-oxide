@@ -84,7 +84,7 @@ let source_range source start length =
 (* Where a site is, for the client: the document itself, an open document,
    a local file, or an embedded builtin module. The range is computed from
    the snapshot the checker read, unless the client has the same bytes open. *)
-let location workspace document (site : Navigation.site) =
+let location ~(file_uri @ local) workspace document (site : Navigation.site) =
   let uri =
     match Navigation.builtin_module ~path:site.path with
     | Some name -> Some (Navigation.builtin_uri name)
@@ -93,7 +93,7 @@ let location workspace document (site : Navigation.site) =
           String.equal site.path "<source>"
           || Sync.file_path (Workspace.uri document) = Some site.path
         then Some (Workspace.uri document)
-        else Sync.file_uri site.path
+        else file_uri site.path
   in
   Option.map
     (fun uri ->
@@ -110,14 +110,15 @@ let location workspace document (site : Navigation.site) =
       Wire.object_ [ ("uri", Json.string uri); ("range", range) ])
     uri
 
-let definition workspace index document value =
+let definition ?(file_uri @ local = Sync.file_uri) workspace index document
+    value =
   match occurrence index document value with
   | None -> Json.null
   | Some occurrence -> (
       match occurrence.symbol.site with
       | None -> Json.null
       | Some site -> (
-          match location workspace document site with
+          match location ~file_uri workspace document site with
           | Some location -> location
           | None -> Json.null))
 

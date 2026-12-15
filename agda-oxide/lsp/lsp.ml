@@ -321,7 +321,9 @@ let serve session (files @ local) (request : Json_rpc.request) method_ ~reply
         (if method_ = Hover then
            Navigate.hover ~format:session.hover_format index document value
          else if method_ = Definition then
-           Navigate.definition session.workspace index document value
+           Navigate.definition
+             ~file_uri:(Sync.uri_for_path session.sync)
+             session.workspace index document value
          else Navigate.document_highlight index document value)
   | Semantic_tokens when not notification ->
       let document = open_document session (Wire.params request) in

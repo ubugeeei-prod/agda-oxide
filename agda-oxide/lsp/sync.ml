@@ -402,3 +402,8 @@ let did_close sync (files @ local) document =
 (* Local file URIs for the locations that navigation reports. *)
 let file_path = Document_imports.file_path
 let file_uri = Document_imports.file_uri
+
+let uri_for_path sync path =
+  match Files.find_opt path sync.open_files with
+  | Some entry -> Some (Workspace.uri entry.document)
+  | None -> file_uri path

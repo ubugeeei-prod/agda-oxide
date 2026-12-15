@@ -70,6 +70,10 @@ val prove :
 
 (** {1 Locations} *)
 
+val uri_for_path : t -> string -> string option
+(** The client's URI for an open file at the normalized import path, or the
+    encoded file URI when the file is closed. *)
+
 val file_path : string -> string option
 (** As [Document_imports.file_path]. *)
 

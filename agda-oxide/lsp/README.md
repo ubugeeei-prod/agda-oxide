@@ -90,8 +90,10 @@ builtin module by its `agx-builtin:/Agda.Builtin.Nat.agda` URI. Names that
 `Agda.Primitive` provides have no source and no location. The capabilities
 advertise the scheme under `experimental.virtualDocuments`; the
 `agx/virtualDocument` request with `{ "uri": … }` returns `{ uri, languageId,
-text }` for a builtin module. Ranges in another file come from the snapshot
-the checker read, or from the open document when its bytes are the same.
+text }` for a builtin module. For an open import, definition returns the
+exact URI the client used to open it. Once closed, the file gets a URI
+encoded from its path. Ranges in another file come from the snapshot the
+checker read, or from the open document when its bytes are the same.
 A document that does not parse has no occurrences, and the replies are
 `null`.
 

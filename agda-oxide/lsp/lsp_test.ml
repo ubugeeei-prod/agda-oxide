@@ -987,6 +987,36 @@ let () =
            [ ("textDocument", object_ [ ("uri", Json.string root_uri) ]) ])
   in
   let notification method_ params = Json_rpc.notification ~method_ params in
+  it "should return the open import's exact URI until it closes" (fun () ->
+      let disk = Hashtbl.create 2 in
+      Hashtbl.replace disk base_path base_text;
+      Hashtbl.replace disk lib_path lib_text;
+      let _, handle, call = session ~warm:true disk in
+      let open_file uri text =
+        ignore (handle (notification "textDocument/didOpen" (item uri 1 text)))
+      in
+      let expect_definition uri line =
+        let range =
+          object_ [ ("start", Wire.point line 0); ("end", Wire.point line 4) ]
+        in
+        let expected = object_ [ ("uri", Json.string uri); ("range", range) ] in
+        match call "textDocument/definition" (position 5 10) with
+        | [ reply ] ->
+            assert_eq ~show:Json.render ~expected
+              (Option.get (Json.member reply "result"))
+        | _ -> fail "expected one definition reply"
+      in
+      open_file root_uri (root "");
+      expect_definition lib_uri 3;
+      let overlay = "file://localhost/p/%4Cib.agda" in
+      open_file overlay ("\r\n" ^ lib_text);
+      expect_definition overlay 4;
+      ignore
+        (handle
+           (notification "textDocument/didClose"
+              (object_
+                 [ ("textDocument", object_ [ ("uri", Json.string overlay) ]) ])));
+      expect_definition lib_uri 3);
   it "should answer warm rechecks as a cold session does" (fun () ->
       let disk = Hashtbl.create 4 in
       Hashtbl.replace disk base_path base_text;
