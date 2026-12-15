@@ -407,11 +407,21 @@ and declaration e ~where (d : Parse.declaration) =
 
 (* The blocks that a declaration holds of its own. *)
 and nested e ~where (declaration : Parse.declaration) =
-  (* Record directives and fields still need a separate instance check. *)
+  (* Ordinary definitions survive as record module members and register
+     under the module telescope. Their checked result types decide these
+     warnings. Directives and field blocks have separate semantics. *)
+  let ordinary_member (member : Parse.declaration) =
+    match member.decl with
+    | Signature _ | Clause _ | Pragma -> true
+    | _ -> false
+  in
   let instances (declarations : Parse.declaration list) =
     List.iter
       (fun (inner : Parse.declaration) ->
         match inner.decl with
+        | Block (Instance_block, members)
+          when List.for_all ordinary_member members ->
+            ()
         | Block (Instance_block, _) ->
             Session.undecided e inner.token InstanceWithExplicitArg;
             Session.undecided e inner.token WrongInstanceDeclaration

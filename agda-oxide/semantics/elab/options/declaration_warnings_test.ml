@@ -315,6 +315,35 @@ f = Set
       assert_eq ~expected:(Ok [])
         (warnings "record R : Set where\n  instance constructor mk\n"));
 
+  it "should check record module instances under the module telescope"
+    (fun () ->
+      let options = "{-# OPTIONS -Werror #-}\n" in
+      let source body =
+        "data B : Set where\n\
+        \  yes : B\n\
+         record R (A : Set) : Set where\n\
+        \  field value : A\n\
+        \  instance\n\
+        \    " ^ body
+      in
+      List.iter
+        (fun body ->
+          assert_eq ~expected:(Ok []) (warnings ~options (source body)))
+        [
+          "c : B\n    c = yes\n";
+          "c : {x : A} → B\n    c = yes\n";
+          "c : R A\n    c .value = value\n";
+        ];
+      let reject body warning =
+        assert_eq ~expected:(Ok [ warning ]) (warnings (source body));
+        assert_eq ~expected:true
+          (Result.is_error (warnings ~options (source body)))
+      in
+      reject "c : A → B\n    c _ = yes\n" "[InstanceWithExplicitArg]";
+      reject "c : A\n    c = value\n" "[WrongInstanceDeclaration]";
+      reject "c : Set\n    c = B\n" "[WrongInstanceDeclaration]";
+      assert_eq ~expected:true
+        (Result.is_error (warnings ~options (source "c : B\n    c = value\n"))));
   it "should report hidden generalizable variables" (fun () ->
       assert_eq ~expected:(Ok [ "[HiddenGeneralize]" ])
         (warnings "variable\n  {A} : Set\n"));
