@@ -72,6 +72,16 @@ type 'atom token =
           piece at either end, as in [∼⟨_⟩_] of [_∼⟨_⟩_], leaves the outer
           hole on that side open as well. *)
 
+val all_delimiters_required :
+  step:(unit -> unit) -> ('atom token * bool) array -> bool
+(** The true flags mark parts that may instead be atoms. Return true when fixed
+    heads require every available tail and no optional head exists. *)
+
+val forced_binding_heads :
+  step:(unit -> unit) -> ('atom token * bool) array -> 'atom list
+(** Optional starter tokens required by fixed tails of binding notations. The
+    caller checks that each binding argument denotes a single name. *)
+
 type 'atom tree =
   | Leaf of 'atom
   | Apply of 'atom tree * 'atom tree list

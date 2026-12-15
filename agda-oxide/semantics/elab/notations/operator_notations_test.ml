@@ -189,6 +189,47 @@ proof : nest mid high ≡ |}
       in
       accepts (source ^ "4\nproof = refl\n");
       rejects (source ^ "5\nproof = refl\n") "4 ≡ 4 !=< 4 ≡ 5");
+  it "should recognize binding heads required by fixed delimiters" (fun () ->
+      let source =
+        {|
+open import Agda.Builtin.Sigma using (Σ; _,_)
+infixr -1 pairSyntax allSyntax
+pairSyntax : (A : Set) → (A → Set) → Set
+pairSyntax = Σ
+syntax pairSyntax A (λ x → P) = Σ x ꞉ A , P
+
+Π : Set → Set
+Π A = A
+allSyntax : (A : Set) → (A → Set) → Set
+allSyntax A P = (x : A) → P x
+syntax allSyntax A (λ x → P) = Π x ꞉ A , P
+
+fallback : ℕ → ℕ → ℕ → ℕ
+fallback x y z = x
+syntax fallback x y z = x ꞉ y ↦ z
+
+for : ℕ
+for = 2
+infix 10 from_for_
+from_for_ : ℕ → ℕ → ℕ
+from n for k = k
+|}
+      in
+      accepts
+        (source
+       ^ {|
+example : Σ x ꞉ Π ℕ , Σ y ꞉ Π ℕ , Σ z ꞉ Π ℕ , (x + y ≡ z)
+example = 1 , 2 , 3 , refl
+|}
+        );
+      rejects
+        (source ^ "bad : Σ 1 + 1 ꞉ Π ℕ , Σ y ꞉ Π ℕ , Σ z ꞉ Π ℕ , ℕ\n")
+        "a name is expected";
+      let tail = "bad : Σ a ꞉ ℕ , Σ b ꞉ ℕ , Σ c ꞉ ℕ , Σ d ꞉ ℕ , Σ e ꞉ ℕ , " in
+      rejects (source ^ tail ^ "from 1 for 2 for 3 ≡ 4\n") "ambiguous";
+      rejects
+        (source ^ tail ^ "from for for for for for ≡ 4\n")
+        "too many names here are also parts of operators");
   it "should read operator parts as names in nested binding holes" (fun () ->
       let source =
         {|

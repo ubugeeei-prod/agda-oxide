@@ -1,0 +1,13 @@
+file	variant	mode	label	exit	guard	wall_s	user_s	sys_s	peak_rss_bytes	definitions
+.x/fixtures/git/type_topology/source/SyntheticHomotopyTheory/Circle/Integers-SymmetricInduction.lagda	baseline	reference	dual_exact_integers_baseline	1		0.7759	0.6315	0.0247	91930624	-
+.x/fixtures/git/type_topology/source/SyntheticHomotopyTheory/Circle/Integers-SymmetricInduction.lagda	candidate	reference	dual_exact_integers_reference	0		0.7807	0.6450	0.0248	92209152	57
+.x/fixtures/git/type_topology/source/SyntheticHomotopyTheory/Circle/Integers-SymmetricInduction.lagda	candidate	cached	dual_exact_integers_cached	0		0.7776	0.6529	0.0268	92110848	57
+.x/fixtures/git/type_topology/source/SyntheticHomotopyTheory/Circle/Integers-SymmetricInduction.lagda	candidate	native	dual_exact_integers_native	0		0.7750	0.6527	0.0265	92061696	57
+.x/fixtures/git/type_topology/source/SyntheticHomotopyTheory/Circle/Integers-SymmetricInduction.lagda	candidate	projection	dual_exact_integers_projection	0		0.7753	0.6527	0.0247	93061120	57
+.x/fixtures/git/type_topology/source/SyntheticHomotopyTheory/Circle/Integers-SymmetricInduction.lagda	upstream	upstream	integers_dual_original_upstream	0		6.8941	6.2520	0.2341	241205248	-
+.x/fixtures/git/type_topology/source/UF/CoconesofSpans.lagda	baseline	reference	dual_exact_cocones_baseline	1		0.7885	0.6003	0.0417	78118912	-
+.x/fixtures/git/type_topology/source/UF/CoconesofSpans.lagda	candidate	reference	dual_exact_cocones_reference	0		1.0390	0.7117	0.0474	91635712	177
+.x/fixtures/git/type_topology/source/UF/CoconesofSpans.lagda	candidate	cached	dual_exact_cocones_cached	0		0.7861	0.7212	0.0281	91439104	177
+.x/fixtures/git/type_topology/source/UF/CoconesofSpans.lagda	candidate	native	dual_exact_cocones_native	0		0.7792	0.7326	0.0306	92487680	177
+.x/fixtures/git/type_topology/source/UF/CoconesofSpans.lagda	candidate	projection	dual_exact_cocones_projection	0		0.7781	0.7001	0.0275	91717632	177
+.x/fixtures/git/type_topology/source/UF/CoconesofSpans.lagda	upstream	upstream	cocones_dual_original_upstream	0		17.4622	16.5804	0.2853	565788672	-

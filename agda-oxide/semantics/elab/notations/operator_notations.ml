@@ -405,73 +405,59 @@ let dual ~constructors ~tails e ctx (atom : Parse.expr) =
           && qualified_notations ~constructors e scope part <> [])
   | _ -> false
 
-(* Nested syntax can repeat several delimiters that are also names. If
-   every fixed head requires all available delimiters, dropping even one
-   to read it as an operand cannot yield a second parse. Count only plain
-   tokens and leave ordering, spelling and binding to the mixfix parser. *)
-let forced_delimiters ~tails ~sections e ctx atoms =
-  let tail_only name (op : Mixfix.notation) =
-    Term.tick e.Session.core;
-    op.parts.(0) <> name
-  in
-  let rec collect required available tokens = function
-    | [] when required = available ->
-        Result.to_option (Mixfix.resolve (Array.of_list (List.rev tokens)))
-    | [] -> None
-    | atom :: rest -> (
-        Term.tick e.core;
-        let shared = dual ~constructors:false ~tails e ctx atom in
-        let parts = if shared then [ atom ] else [] in
-        let token = classify ~parts ~tails ~sections e ctx atom in
-        let tokens = token :: tokens in
-        match token with
-        | Mixfix.Atom _ when not shared ->
-            collect required available tokens rest
-        | Mixfix.Part (_, name, candidates)
-          when List.for_all (tail_only name) candidates ->
-            collect required (available + 1) tokens rest
-        | Mixfix.Part (_, _, [ op ])
-          when (not shared) && not (Array.mem " " op.parts) ->
-            collect (required + Array.length op.parts - 1) available tokens rest
-        | _ -> None)
-  in
-  collect 0 0 [] atoms
-
-(* The other readings of a sequence: every way of taking at least one such
-   token as a part of an operator that still parses. *)
+(* Other readings take some tokens as name parts instead of atoms. *)
 let (readings @ portable) ?(tails = Session.Spellings.of_list [])
     ?(constructors = false) ~sections e ctx (atoms : Parse.expr list) =
+  let parse parts =
+    List.map (classify ~parts ~constructors ~tails ~sections e ctx) atoms
+    |> Array.of_list |> Mixfix.resolve |> Result.to_option
+  in
+  let rec subsets = function
+    | [] -> [ [] ]
+    | atom :: rest ->
+        let without = subsets rest in
+        without @ List.map (fun parts -> atom :: parts) without
+  in
+  let tries required optional =
+    List.filter_map
+      (fun parts ->
+        if parts = [] && required = [] then None else parse (required @ parts))
+      (subsets optional)
+  in
   match List.filter (dual ~constructors ~tails e ctx) atoms with
   | [] -> []
-  | duals when constructors && List.length duals > 4 ->
-      raise (Term.Resource_exhausted Term.Steps)
-  | duals when List.length duals > 4 -> (
-      match forced_delimiters ~tails ~sections e ctx atoms with
+  | duals when List.length duals <= 4 -> tries [] duals
+  | _ when constructors -> raise (Term.Resource_exhausted Term.Steps)
+  | duals -> (
+      let classify_choice atom =
+        let shared = dual ~constructors:false ~tails e ctx atom in
+        let parts = if shared then [ atom ] else [] in
+        (classify ~parts ~tails ~sections e ctx atom, shared)
+      in
+      let tokens = Array.of_list (List.map classify_choice atoms) in
+      let step () = Term.tick e.Session.core in
+      let fixed =
+        if Mixfix.all_delimiters_required ~step tokens then
+          Result.to_option (Mixfix.resolve (Array.map fst tokens))
+        else None
+      in
+      match fixed with
       | Some tree -> [ tree ]
       | None ->
-          Session.fail e (List.hd duals).first
-            "too many names here are also parts of operators")
-  | duals ->
-      let rec subsets = function
-        | [] -> [ [] ]
-        | atom :: rest ->
-            let without = subsets rest in
-            without @ List.map (fun parts -> atom :: parts) without
-      in
-      List.filter_map
-        (fun parts ->
-          if parts = [] then None
+          let required = Mixfix.forced_binding_heads ~step tokens in
+          let ids = Session.Ids.create (List.length required) in
+          List.iter
+            (fun atom -> Session.Ids.add ids atom.Parse.first ())
+            required;
+          let optional =
+            List.filter
+              (fun atom -> not (Session.Ids.mem ids atom.Parse.first))
+              duals
+          in
+          if List.length optional <= 4 then tries required optional
           else
-            match
-              Mixfix.resolve
-                (Array.of_list
-                   (List.map
-                      (classify ~parts ~constructors ~tails ~sections e ctx)
-                      atoms))
-            with
-            | Ok tree -> Some tree
-            | Error _ -> None)
-        (subsets duals)
+            Session.fail e (List.hd duals).first
+              "too many names here are also parts of operators")
 
 (* The resolved name includes its holes. Only an unqualified operator
    can be shadowed by a variable in the local context. *)
