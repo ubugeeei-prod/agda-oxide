@@ -335,12 +335,11 @@ let local_entry declaration =
 (* A declaration ends at the end of its layout item, at a separator, at a
    closing bracket, or before [in]. *)
 let ends_declaration cursor =
-  Cursor.kind cursor = Lex.End
-  || Cursor.kind cursor = Lex.Semicolon
-  || Cursor.raw_kind cursor cursor.Cursor.position = Lex.Right_brace
-  || Cursor.raw_kind cursor cursor.position = Lex.Right_instance
-  || Cursor.raw_kind cursor cursor.position = Lex.Right_paren
-  || Cursor.matches cursor cursor.position "in"
+  match Cursor.kind cursor with
+  | Lex.End | Lex.Semicolon | Lex.Right_brace | Lex.Right_instance
+  | Lex.Right_paren ->
+      true
+  | _ -> Cursor.matches cursor cursor.position "in"
 
 (* The telescope of a module can interleave openings and let blocks
    with its parameters. *)

@@ -65,6 +65,23 @@ let () =
       | [ { decl = Parse.Module { body; _ }; _ }; _; _ ] ->
           equal_int ~expected:2 (List.length body)
       | _ -> fail "a shallower line did not close the nested block");
+  it "should leave declaration delimiters for the enclosing let" (fun () ->
+      (match declarations "f = let x = a; y = x in y\ng = x\n" with
+      | [ f; _ ] -> (
+          match (clause f).rhs with
+          | Some { form = Parse.Let ([ _; _ ], _); _ } -> ()
+          | _ -> fail "expected two let declarations")
+      | _ -> fail "the let consumed its sibling");
+      let check ending expected =
+        let tokens = scan ("f = let x = y " ^ ending) in
+        match Parse.parse tokens with
+        | exception Parse.Error { token; message } ->
+            equal_string ~expected:ending (Lex.text tokens token);
+            equal_string ~expected message
+        | _ -> fail "accepted a let without in"
+      in
+      List.iter (fun closing -> check closing "expected in") [ ")"; "}"; "⦄" ];
+      check ":" "unexpected token after a declaration");
   it "should start nested layout left of a tentative column" (fun () ->
       match
         declarations
