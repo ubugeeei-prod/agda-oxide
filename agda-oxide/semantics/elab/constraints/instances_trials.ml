@@ -89,13 +89,25 @@ let reject_wrong_constructor_heads e constructors =
       Term.tick e.Session.core;
       if Term.meta_solved e.core meta then
         match Eval.force e.core obligation.constructor_type with
-        | Term.VDef (data, _) when Session.datatype_of e data <> None ->
-            let owns id =
-              Term.tick e.core;
-              (Session.constructor_of e id).Term.datatype = data
-            in
-            if not (List.exists owns obligation.constructor_candidates) then
-              raise Term.Mismatch
+        | Term.VDef (data, _) when data >= 0 -> (
+            match (Term.global e.core data).Term.definition with
+            (* A rigid primitive or postulate cannot own a data constructor.
+               A computed head can still become a datatype. *)
+            | Term.Axiom | Term.Primitive (Term.Text_type _) ->
+                raise Term.Mismatch
+            | Term.Datatype _ ->
+                let owns id =
+                  Term.tick e.core;
+                  (Session.constructor_of e id).Term.datatype = data
+                in
+                let candidates =
+                  match obligation.constructor_operands with
+                  | Session.Written_constructor { trial_candidates; _ } ->
+                      trial_candidates
+                  | _ -> obligation.constructor_candidates
+                in
+                if not (List.exists owns candidates) then raise Term.Mismatch
+            | _ -> ())
         | _ -> ())
     constructors
 

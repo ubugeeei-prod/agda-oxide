@@ -13,6 +13,71 @@ chosen = it
 same : (1 == 1) ≡ true
 same = refl
 |}));
+  it "should use rigid constructor operand types only during instance trials"
+    (fun () ->
+      let options = "{-# OPTIONS --safe #-}\n" in
+      let source field =
+        {|
+open import Agda.Builtin.Bool using (Bool; false; true)
+open import Agda.Builtin.Char using (Char)
+open import Agda.Builtin.Equality using (_≡_; refl)
+open import Agda.Builtin.Nat using (Nat; zero; suc)
+
+data Unit : Set where unit : Unit
+
+Choose : Bool → Set
+Choose false = Unit
+Choose true = Bool
+
+record Pair (A B : Set) : Set where
+  constructor _,_
+  field first : A
+        second : B
+
+record Tagged (b : Bool) (A : Set) : Set where
+  constructor _,_
+  field first : A
+        second : |}
+        ^ field
+        ^ {|
+
+record Flag (A : Set) : Set where
+  field number : Nat
+
+dispatch : {A : Set} → A → ⦃ Flag A ⦄ → Nat
+dispatch _ ⦃ candidate ⦄ = Flag.number candidate
+|}
+      in
+      let pair = "  pair : Flag (Pair Bool Bool)\n  pair .Flag.number = zero\n"
+      and tagged =
+        "  tagged : Flag (Tagged true Bool)\n  tagged .Flag.number = suc zero\n"
+      and char = "  char : Flag Char\n  char .Flag.number = suc (suc zero)\n" in
+      let call field instances =
+        source field ^ "\ninstance\n" ^ instances
+        ^ {|
+
+witness : Nat
+witness = dispatch (true , true)
+|}
+      in
+      let result number =
+        "\nverdict : witness ≡ " ^ number ^ "\nverdict = refl\n"
+      in
+      accepts ~bare:true ~options
+        (call "Unit" (pair ^ tagged ^ char) ^ result "zero");
+      rejects ~bare:true ~options
+        (call "Unit" (tagged ^ char))
+        "No instance of type Flag";
+      rejects ~bare:true ~options
+        (call "Bool" (pair ^ tagged))
+        "candidates pair, tagged";
+      accepts ~bare:true ~options (call "Choose b" tagged ^ result "suc zero");
+      rejects ~bare:true ~options
+        (call "Choose b" (pair ^ tagged))
+        "candidates pair, tagged";
+      rejects ~bare:true ~options
+        (source "Unit" ^ "\nbare : (true , true) ≡ (true , true)\nbare = refl\n")
+        "ambiguous constructor");
   it "should fill the instance arguments of a candidate recursively" (fun () ->
       let lists =
         {|

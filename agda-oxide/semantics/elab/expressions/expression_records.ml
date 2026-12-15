@@ -406,6 +406,7 @@ and resolve_written_constructor (rules : Expression_context.checker) e
         | Session.Written_constructor
             {
               head;
+              trial_candidates = _;
               operands;
               operand_scope;
               operand_fixities;

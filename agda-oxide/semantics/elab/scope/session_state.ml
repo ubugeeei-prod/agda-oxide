@@ -199,6 +199,9 @@ and constructor_operands =
   | Bare_constructor of constructor_use
   | Written_constructor of {
       head : constructor_head;
+      (* Heads incompatible with the written operands are absent here.
+         The expected type still selects from the original constructors. *)
+      trial_candidates : int list;
       operands : constructor_operand list;
       operand_scope : entity Scope.t;
       operand_fixities : Mixfix.fixity Names.t;

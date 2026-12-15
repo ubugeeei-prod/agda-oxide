@@ -7,7 +7,8 @@ include Head_records
    Use only rigid datatype heads as evidence against a candidate. In
    particular, a result that depends on a constructor parameter may stay
    unknown until that constructor's term is actually checked. *)
-let constructor_from_arguments e ctx ids (arguments : Operators.argument list) =
+let constructor_argument_check ~inspect_constructors e ctx
+    (arguments : Operators.argument list) =
   let datatype_head = function
     | Term.VDef (id, _) when Session.datatype_of e id <> None -> id
     | _ -> -1
@@ -32,7 +33,13 @@ let constructor_from_arguments e ctx ids (arguments : Operators.argument list) =
       | Some (Session.Global { id; prefix; _ }) ->
           let _, type_ = global_reference e ctx id prefix in
           operand_head ctx.level type_
-      | Some (Session.Generalizable index) when e.generalizing <> None ->
+      | Some (Session.Constructors uses) when inspect_constructors -> (
+          match Session.constructor_ids uses with
+          | [ id ] ->
+              operand_head ctx.level (Term.global e.core id).Term.type_value
+          | _ -> -1)
+      | Some (Session.Generalizable index)
+        when (not inspect_constructors) && e.generalizing <> None ->
           let _, type_ = e.hooks.generalize e index in
           operand_head ctx.level type_
       | _ -> -1
@@ -91,15 +98,32 @@ let constructor_from_arguments e ctx ids (arguments : Operators.argument list) =
                         (Eval.apply e.core family (Term.VRigid (level, []))))
             | None -> false))
   in
-  let rec choose selected = function
-    | [] -> selected
-    | id :: rest ->
+  if
+    heads = []
+    || (inspect_constructors && List.for_all (fun head -> head < 0) heads)
+  then None
+  else
+    Some
+      (fun id ->
         Term.tick e.core;
-        if matches ctx.level heads (Term.global e.core id).Term.type_value then
-          match selected with None -> choose (Some id) rest | Some _ -> None
-        else choose selected rest
-  in
-  if heads = [] then None else choose None ids
+        matches ctx.level heads (Term.global e.core id).Term.type_value)
+
+let constructor_from_arguments e ctx ids arguments =
+  match
+    constructor_argument_check ~inspect_constructors:false e ctx arguments
+  with
+  | None -> None
+  | Some matches ->
+      let rec choose selected = function
+        | [] -> selected
+        | id :: rest ->
+            if matches id then
+              match selected with
+              | None -> choose (Some id) rest
+              | Some _ -> None
+            else choose selected rest
+      in
+      choose None ids
 
 (* Overloaded path constructors are owned by the datatype at a fresh
    point of the path family. The resulting head is only a candidate
@@ -157,9 +181,23 @@ let postpone_constructor e ctx token ~head ids arguments expected =
     | Session.Direct_constructor use, [] when not searches ->
         Session.Bare_constructor use
     | _ ->
+        let trial_candidates =
+          match head with
+          | Session.Direct_constructor _
+            when e.core.operand_capture = None
+                 && not (Eval.rewriting_active e.core) -> (
+              match
+                constructor_argument_check ~inspect_constructors:true e ctx
+                  arguments
+              with
+              | Some matches -> List.filter matches ids
+              | None -> ids)
+          | _ -> ids
+        in
         Session.Written_constructor
           {
             head;
+            trial_candidates;
             operands =
               List.map
                 (fun argument ->
