@@ -234,6 +234,10 @@ let checked_positions tokens declarations =
     match declaration.decl with
     | Module { name; body; _ } ->
         List.iter (visit ~exports:(Option.is_some name)) body
+    | Block (Private, body) ->
+        (* A named module in a private block still exports its own
+           members. The surrounding block does not. *)
+        List.iter (visit ~exports:false) body
     | Signature { type_; _ } -> signature type_
     | Pattern_synonym _ -> mark declaration.token
     | Clause { lhs = { form = Ellipsis; first; last }; _ } ->
@@ -257,12 +261,18 @@ let checked_positions tokens declarations =
     | Record { params; body; _ } ->
         List.iter parameter params;
         Option.iter record body
+    | Import { opened = false; alias = Some alias; _ } ->
+        if Lex.kind tokens alias = Name then mark alias
     | Import { opened = true; directive; _ }
     | Open { directive; _ }
     | Module_alias { directive; _ } ->
         (match declaration.decl with
-        | (Import _ | Open _) when exports ->
-            Option.iter mark directive.public_keyword
+        | Import { alias; _ } ->
+            Option.iter
+              (fun token -> if Lex.kind tokens token = Name then mark token)
+              alias;
+            if exports then Option.iter mark directive.public_keyword
+        | Open _ when exports -> Option.iter mark directive.public_keyword
         | _ -> ());
         if
           List.for_all
@@ -305,6 +315,7 @@ let marks tokens declarations =
           | "public" | "constructor" | "eta-equality" | "no-eta-equality"
           | "pattern" ->
               checked index
+          | "as" -> checked (next (index + 1))
           | "renaming" ->
               let left = next (index + 1) in
               Lex.kind tokens left = Left_paren && checked (next (left + 1))

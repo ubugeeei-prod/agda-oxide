@@ -178,6 +178,17 @@ let patterns_and_imports () =
       Test.assert_eq ~expected:(Ok []) (check select);
       Test.assert_eq ~expected:(Ok [])
         (check
+           "private module Hidden where\n\
+           \  open import Agda.Builtin.Bool public using (Bool)\n\
+            postulate b : Hidden.Bool\n");
+      Test.assert_eq ~expected:(Ok [])
+        (check "import Agda.Builtin.Bool as B\npostulate x : B.Bool\n");
+      Test.assert_eq ~expected:(Ok [])
+        (check
+           "open import Agda.Builtin.Bool as B using (Bool)\n\
+            postulate x : B.Bool\n");
+      Test.assert_eq ~expected:(Ok [])
+        (check
            "open import Agda.Builtin.Bool public using () renaming (true to yes)\n");
       Test.assert_eq ~expected:(Ok [])
         (check
@@ -207,6 +218,8 @@ let patterns_and_imports () =
           (check (select ^ body))
       in
       refused "UselessPublic" "import Agda.Builtin.Nat public\n";
+      refused "UselessPublic"
+        "private module Hidden where\n  import Agda.Builtin.Nat public\n";
       let clash = "open import Agda.Builtin.Nat renaming (suc to zero)\n" in
       Test.assert_eq
         ~expected:
