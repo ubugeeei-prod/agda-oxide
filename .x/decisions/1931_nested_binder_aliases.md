@@ -30,3 +30,10 @@ definitions. `UF/Pullback.lagda` proceeds beyond the alias at line 142
 and reaches a separate typing error at line 159 under the default
 budget. Count [the verified original](../bench/history/2026_12_15_type_topology_nested_aliases/additions.txt)
 using the [replay records](../bench/history/2026_12_15_type_topology_nested_aliases/replay.tsv).
+
+## Pinned conformance follow-up
+
+Run 49533483873 exposed a stale count in shard 5. With the same checker
+in all four modes, binders.agda from the parent of 11f5c1dd5 reports 49
+definitions and the source with NamedParts reports 55. Pin the latter
+exactly. All 31 cases in the shard passed with the updated count.
