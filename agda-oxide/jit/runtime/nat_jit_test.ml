@@ -2130,6 +2130,44 @@ shape (N.suc (N.suc k)) = box k 3
               (check (main "x"))
               ~entry:(Check.Hir.global_count (check (main "x")) - 1)))
         "accepted an arena that is not a power of two");
+  it "should carry 63 loop words alongside fuel and the arena top" (fun () ->
+      let fields = List.init 61 (fun i -> "a" ^ string_of_int i) in
+      let formals = String.concat " " fields in
+      let types = String.concat "" (List.map (fun _ -> "N.Nat → ") fields) in
+      let arguments = String.concat " " ("7" :: List.init 60 (fun _ -> "0")) in
+      let body =
+        Printf.sprintf
+          {|data Box : Set where
+  box : N.Nat → Box
+
+unbox : Box → N.Nat
+unbox (box n) = n
+
+loop : N.Nat → %sBox → N.Nat
+loop N.zero %s b = N._+_ a0 (unbox b)
+loop (N.suc k) %s b = loop k %s (box (N.suc k))
+|}
+          types formals formals formals
+        ^ main ("loop x " ^ arguments ^ " (box 0)")
+      in
+      let checked = check body in
+      let entry = Check.Hir.global_count checked - 1 in
+      let run native =
+        let code =
+          Result.get_ok (Nat_jit.prepare ~native ~arena:128 checked ~entry)
+        in
+        assert_eq
+          ~expected:(Ok [| 7; 8; 8 |])
+          (Nat_jit.batch code [| 0; 1; 4 |]);
+        assert_eq ~expected:(Error (Scalar.Limit "natural arena exhausted"))
+          (Nat_jit.call code 20);
+        Nat_jit.code_size code > 0
+      in
+      assert_eq ~expected:false (run false);
+      let identity = Result.get_ok (prepare true (main "x")) in
+      assert_eq ~expected:(Nat_jit.code_size identity > 0) (run true);
+      let object_code = Nat_jit.object_code ~max_bytes:max_int checked ~entry in
+      require (Result.is_ok object_code) "could not emit the wide-loop object");
   it "should divide by a fixed literal inside a fold" (fun () ->
       let body =
         {|digits : N.Nat → N.Nat → N.Nat

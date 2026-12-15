@@ -79,8 +79,8 @@ let fresh func =
   id
 
 let block func ~parameters =
-  if parameters < 0 || parameters > 64 then
-    invalid_arg "Cranelift.block: parameter count must be between 0 and 64";
+  if parameters < 0 || parameters > 65 then
+    invalid_arg "Cranelift.block: parameter count must be between 0 and 65";
   if func.block_count = 4096 then fail "Cranelift block limit exceeded";
   reserve func.owner (2 + parameters);
   let parameters = Array.init parameters (fun _ -> fresh func) in

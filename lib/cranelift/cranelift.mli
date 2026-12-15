@@ -41,9 +41,9 @@ val declare : t -> parameters:int -> func
 (** A function of 0 to 64 parameters. A builder holds at most 4096 functions. *)
 
 val block : func -> parameters:int -> block * value array
-(** A block and its 0 to 64 parameters. The first block of a function is its
-    entry and receives the function's arguments. A function holds at most 4096
-    blocks. *)
+(** A block and its 0 to 65 parameters. The first block of a function is its
+    entry and its parameters match the function's arguments. A function holds at
+    most 4096 blocks. *)
 
 (** {1 Instructions}
 

@@ -15,6 +15,8 @@ use cranelift_object::{ObjectBuilder, ObjectModule};
 use std::panic::{AssertUnwindSafe, catch_unwind};
 
 const MAX_WORDS: usize = 1_000_000;
+const MAX_FUNCTION_PARAMS: usize = 64;
+const MAX_BLOCK_PARAMS: usize = 65;
 const MAX_UNARY_LOOPS: usize = 8;
 const SUB: i64 = 2;
 const AND: i64 = 4;
@@ -250,7 +252,7 @@ impl Program {
         }
         let mut functions = Vec::with_capacity(count);
         for _ in 0..count {
-            let arity = r.count(64)?;
+            let arity = r.count(MAX_FUNCTION_PARAMS)?;
             let values = r.count(words.len())?;
             let block_count = r.count(4096)?;
             if block_count == 0 || r.word()? != 0 {
@@ -259,7 +261,7 @@ impl Program {
             let mut blocks = Vec::with_capacity(block_count);
             let mut defined = vec![false; values];
             for _ in 0..block_count {
-                let parameter_count = r.count(64)?;
+                let parameter_count = r.count(MAX_BLOCK_PARAMS)?;
                 let instruction_count = r.count(words.len())?;
                 let mut parameters = Vec::with_capacity(parameter_count);
                 for _ in 0..parameter_count {
@@ -315,7 +317,7 @@ impl Program {
                                     Instruction::Call(
                                         destination,
                                         callee,
-                                        arguments(&mut r, values)?,
+                                        arguments(&mut r, values, MAX_FUNCTION_PARAMS)?,
                                     )
                                 }
                                 _ => unreachable!(),
@@ -323,7 +325,7 @@ impl Program {
                         }
                         9 => {
                             let target = r.count(block_count)?;
-                            Instruction::Jump(target, arguments(&mut r, values)?)
+                            Instruction::Jump(target, arguments(&mut r, values, MAX_BLOCK_PARAMS)?)
                         }
                         10 => Instruction::Branch(
                             r.count(values)?,
@@ -398,8 +400,8 @@ fn define(defined: &mut [bool], id: usize) -> Result<(), String> {
     Ok(())
 }
 
-fn arguments(r: &mut Reader<'_>, values: usize) -> Result<Vec<usize>, String> {
-    let count = r.count(64)?;
+fn arguments(r: &mut Reader<'_>, values: usize, max: usize) -> Result<Vec<usize>, String> {
+    let count = r.count(max)?;
     (0..count).map(|_| r.count(values)).collect()
 }
 
