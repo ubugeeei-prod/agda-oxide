@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Nested eta fields](history/2026_12_16_nested_eta_constructors/README.md) checks constructor indices on agda-unimath and reduced controls.
+
 [Nested unary constructors](history/2026_12_16_nested_unary_trials/README.md) checks two TypeTopology roots in all four modes.
 
 [Re-exported record receivers](history/2026_12_16_record_receivers/README.md) enable two Agda Core checks. The Term control retained identical results and median CPU time.
