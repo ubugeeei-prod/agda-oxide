@@ -43,3 +43,25 @@ The [reference replay](replay.tsv) covers the other 19 paths. Use
 the fixture column to identify files. The index is a local run label.
 Four exhausted the checker budget and the external memory guard stopped
 14 at approximately 5.5 GiB. These 18 remain unverified.
+
+## Discarded readback experiments
+
+On the same isolated build and reference command, switching ordinary
+readback outside rewriting and capture to the face quotation policy
+still reached 5,704,531,968 bytes for Construction/Properties/Functors.
+The memory guard also stopped the following trials using static and
+readback call checks for termination expansion.
+
+| Module | Peak RSS bytes |
+| --- | ---: |
+| Category/Complete/Properties/SolutionSet | 5703319552 |
+| Diagram/End/Parameterized | 5648154624 |
+| Bicategory/Construction/Spans/Properties | 5733679104 |
+
+In SolutionSet, traces showed repeated expansion of specialized signatures
+during module application, termination analysis and full renaming.
+Reusing checked local receiver syntax and sharing readback during identity
+renaming in the same query reduced the observed memory footprint to
+3,670,605,824 bytes but still exhausted the step budget. Ran also exhausted
+the budget in both renaming trials. Earlier failure cannot establish a
+speedup. No experimental variant was retained.

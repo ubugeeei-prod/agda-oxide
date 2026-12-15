@@ -36,3 +36,14 @@ established.
 | 88ca93b5 | 12.21 | 664944640 | 83378452454 |
 | 88ca93b5 | 12.00 | 665255936 | 83330872182 |
 | 6c245808 | 9.10 | 665092096 | 83381279266 |
+
+Reversing the run order produced the same output. Across all eight
+runs, median elapsed time rose from 11.96 to 12.185 seconds (+1.88%).
+Median peak RSS rose 0.27% and median retired instructions fell 0.074%.
+
+| Build | Elapsed s | Peak RSS bytes | Instructions |
+| --- | ---: | ---: | ---: |
+| 88ca93b5 | 12.16 | 663961600 | 83340670371 |
+| 6c245808 | 12.04 | 662290432 | 83409855774 |
+| 6c245808 | 12.20 | 661323776 | 83434960881 |
+| 88ca93b5 | 13.17 | 665681920 | 83385197723 |
