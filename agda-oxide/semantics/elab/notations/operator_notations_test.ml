@@ -189,6 +189,45 @@ proof : nest mid high ≡ |}
       in
       accepts (source ^ "4\nproof = refl\n");
       rejects (source ^ "5\nproof = refl\n") "4 ≡ 4 !=< 4 ≡ 5");
+  it "should read operator parts as names in nested binding holes" (fun () ->
+      let source =
+        {|
+open import Agda.Builtin.Sigma using (Σ; _,_)
+infixr -1 Sigma
+Sigma : (A : Set) → (A → Set) → Set
+Sigma = Σ
+syntax Sigma A (λ x → B) = Σ x ꞉ A , B
+
+product : (A : Set) → (A → A) → ℕ
+product _ _ = 0
+syntax product A (λ x → B) = ∏ x ˸ A , B
+
+⟨_⟩ : ℕ → Set
+⟨ _ ⟩ = ℕ
+
+relation : (graph : ℕ) → ⟨ graph ⟩ → ⟨ graph ⟩ → Set
+relation _ _ _ = ℕ
+syntax relation G a b = a ≈⟨ G ⟩ b
+
+choose : ℕ → ℕ → ℕ
+choose a b = b
+syntax choose a b = x ∶ a ∣ b x
+
+ordinary : (x ∶ 1 ∣ 2 x) ≡ 2
+ordinary = refl
+|}
+      in
+      accepts
+        (source
+       ^ {|
+check : (Σ g ꞉ ⟨ ∏ x ˸ ℕ , (x) ⟩ , 0 ≈⟨ ∏ x ˸ ℕ , (x) ⟩ g)
+      ≡ Σ ℕ (λ _ → ℕ)
+check = refl
+|}
+        );
+      rejects
+        (source ^ "bad : ℕ\nbad = ∏ ˸ ℕ , (zero)\n")
+        "could not parse this operator application");
   it "should ensure that a variable can be an operator" (fun () ->
       accepts
         {|

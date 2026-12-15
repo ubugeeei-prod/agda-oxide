@@ -1,7 +1,19 @@
+let parsing_notations scope part =
+  let annotate entity (notation : Mixfix.notation) =
+    match entity with
+    | Session.Notation syntax when notation.parts.(0) = part ->
+        let binders =
+          List.concat_map (fun (_, _, binders, _) -> binders) syntax.plan
+        in
+        Mixfix.with_binding_holes notation binders
+    | _ -> notation
+  in
+  Scope.notations ~annotate scope part
+
 (* The operators a name part may belong to: those in scope, and local
    variables whose names have holes. *)
 let notations_of e ctx part =
-  let scoped = Scope.notations e.Session.scope part in
+  let scoped = parsing_notations e.Session.scope part in
   match e.field_notations with
   | [] ->
       List.filter_map
@@ -210,7 +222,7 @@ let scoped_notations ~constructors e ctx part =
   else notations_of e ctx part
 
 let qualified_notations ~constructors e scope name =
-  Scope.notations scope name
+  parsing_notations scope name
   |> List.filter (fun (notation : Mixfix.notation) ->
          String.equal notation.parts.(0) name)
   |> fun notations ->

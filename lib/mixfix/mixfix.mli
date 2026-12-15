@@ -17,6 +17,9 @@ type notation = private {
   adjacent : bool array;
       (** Empty for ordinary operators. Otherwise [adjacent.(i)] marks a part
           that immediately follows the preceding part. *)
+  binder_before : bool array;
+      (** Empty for ordinary names. Otherwise each part marks whether its
+          preceding hole binds a single token. *)
   leading : bool;  (** The name begins with a hole. *)
   trailing : bool;  (** The name ends with a hole. *)
   fixity : fixity;
@@ -33,6 +36,10 @@ val notation : string -> fixity -> notation option
     two atoms before [in] and an expression after it. Return [None] for a name
     without a hole, for the lone [_], for adjacent holes, or for empty parts
     separated by spaces. *)
+
+val with_binding_holes : notation -> int list -> notation
+(** Give the indices of the inner holes that read a single binding token. Count
+    holes from zero in source order, including any leading hole. *)
 
 val holes : notation -> int
 (** The number of arguments the operator takes. *)

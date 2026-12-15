@@ -253,14 +253,16 @@ let merge_fixity (left : Mixfix.fixity) (right : Mixfix.fixity) =
   else if left.associativity = right.associativity then left
   else { left with associativity = Mixfix.Non }
 
-let notations scope part =
+let notations ?(annotate = fun _ notation -> notation) scope part =
   match Names.find_opt part scope.parts with
   | None -> []
   | Some names ->
       List.filter_map
         (fun name ->
           match Names.find_opt name scope.names with
-          | Some entry -> Mixfix.notation name entry.fixity
+          | Some entry ->
+              Option.map (annotate entry.entity)
+                (Mixfix.notation name entry.fixity)
           | None -> None)
         names
 

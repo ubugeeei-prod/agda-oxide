@@ -377,23 +377,31 @@ let resolve_plain ~max_steps (tokens : 'atom token array) =
      parts, in reverse, the position after the last part, and whether that
      part was written with its hole left open. *)
   and parts ~qualified (notation : notation) index position arguments =
+    let binding =
+      index < Array.length notation.binder_before
+      && notation.binder_before.(index)
+    in
     if index = Array.length notation.parts then (arguments, position, false)
     else if
-      Array.length notation.adjacent > 0
-      && (notation.parts.(index) = " " || notation.parts.(index - 1) = " ")
+      binding
+      || Array.length notation.adjacent > 0
+         && (notation.parts.(index) = " " || notation.parts.(index - 1) = " ")
     then (
       spend ();
       if position >= count then fail position;
-      match tokens.(position) with
-      | Atom atom ->
-          let next = position + 1 in
-          let arguments = Leaf atom :: arguments in
-          if notation.parts.(index) = " " then
-            parts ~qualified notation (index + 1) next arguments
-          else if part_is ~qualified next notation index then
-            parts ~qualified notation (index + 1) (next + 1) arguments
-          else fail next
-      | _ -> fail position)
+      let argument =
+        match tokens.(position) with
+        | Atom atom -> atom
+        | _ when binding -> origin position
+        | _ -> fail position
+      in
+      let next = position + 1 in
+      let arguments = Leaf argument :: arguments in
+      if notation.parts.(index) = " " then
+        parts ~qualified notation (index + 1) next arguments
+      else if part_is ~qualified next notation index then
+        parts ~qualified notation (index + 1) (next + 1) arguments
+      else fail next)
     else if Array.length notation.adjacent > 0 && notation.adjacent.(index) then (
       spend ();
       if part_is ~qualified position notation index then

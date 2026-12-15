@@ -5,6 +5,7 @@ type notation = {
   name : string;
   parts : string array;
   adjacent : bool array;
+  binder_before : bool array;
   leading : bool;
   trailing : bool;
   fixity : fixity;
@@ -35,6 +36,7 @@ let notation name fixity =
           name;
           parts = Array.of_list parts;
           adjacent = [||];
+          binder_before = [||];
           leading;
           trailing;
           fixity;
@@ -62,7 +64,39 @@ let notation name fixity =
                adjacent.(index) <- false;
                index + List.length group)
              0 groups);
-        Some { name; parts; adjacent; leading; trailing; fixity }
+        Some
+          {
+            name;
+            parts;
+            adjacent;
+            binder_before = [||];
+            leading;
+            trailing;
+            fixity;
+          }
+
+let with_binding_holes notation holes =
+  if holes = [] then notation
+  else
+    let binding_holes = Array.make (Array.length notation.parts + 1) false in
+    List.iter
+      (fun hole ->
+        if hole >= 0 && hole < Array.length binding_holes then
+          binding_holes.(hole) <- true)
+      holes;
+    let hole = ref (if notation.leading then 1 else 0) in
+    let binder_before =
+      Array.init (Array.length notation.parts) (fun part ->
+          if
+            part = 0
+            || (Array.length notation.adjacent > 0 && notation.adjacent.(part))
+          then false
+          else
+            let binds = binding_holes.(!hole) in
+            incr hole;
+            binds)
+    in
+    { notation with binder_before }
 
 let holes notation =
   Array.length notation.parts

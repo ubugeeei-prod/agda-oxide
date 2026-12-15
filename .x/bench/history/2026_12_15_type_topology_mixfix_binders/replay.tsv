@@ -1,0 +1,17 @@
+file	mode	label	exit	guard	wall_s	user_s	sys_s	peak_rss_bytes	definitions
+.x/fixtures/git/type_topology/source/ReflexiveGraphs/UnivalentClosureProperties.lagda	reference	latest_reflexive_closure	1		1.8100	0.7247	0.0344	98320384	-
+.x/fixtures/git/type_topology/source/ReflexiveGraphs/UnivalentClosureProperties.lagda	reference	verified_reflexive_reference	0		6.0255	0.9191	0.0657	100040704	33
+.x/fixtures/git/type_topology/source/ReflexiveGraphs/UnivalentClosureProperties.lagda	cached	verified_reflexive_cached	0		3.9614	0.9038	0.0571	100941824	33
+.x/fixtures/git/type_topology/source/ReflexiveGraphs/UnivalentClosureProperties.lagda	native	verified_reflexive_native	0		3.1630	0.9524	0.0641	100319232	33
+.x/fixtures/git/type_topology/source/ReflexiveGraphs/UnivalentClosureProperties.lagda	projection	verified_reflexive_projection	0		2.3755	0.9130	0.0491	100646912	33
+.x/fixtures/git/type_topology/source/ReflexiveGraphs/UnivalentClosureProperties.lagda	upstream	reflexive_closure_upstream	-15	external_wall_guard	60.3660	45.3549	1.0211	281673728	-
+.x/fixtures/git/type_topology/source/ReflexiveGraphs/UnivalentClosureProperties.lagda	upstream	reflexive_closure_upstream_imports	-15	external_wall_guard	60.3518	21.5013	0.6619	330596352	-
+.x/fixtures/git/type_topology/source/ReflexiveGraphs/UnivalentClosureProperties.lagda	upstream	reflexive_closure_upstream_final	0		4.9465	4.4883	0.1944	264273920	-
+.x/fixtures/git/agda_prelude/src/Tactic/Nat/Auto/Lemmas.agda	reference	verified_prelude_Lemmas_reference	0		0.8349	0.1414	0.0219	31588352	49
+.x/fixtures/git/agda_prelude/src/Tactic/Nat/Auto/Lemmas.agda	cached	verified_prelude_Lemmas_cached	0		0.5295	0.1364	0.0187	31539200	49
+.x/fixtures/git/agda_prelude/src/Tactic/Nat/Auto/Lemmas.agda	native	verified_prelude_Lemmas_native	0		0.2768	0.1359	0.0225	31440896	49
+.x/fixtures/git/agda_prelude/src/Tactic/Nat/Auto/Lemmas.agda	projection	verified_prelude_Lemmas_projection	0		0.2659	0.1290	0.0167	31571968	49
+.x/fixtures/git/agda_prelude/src/Tactic/Nat/NF.agda	reference	verified_prelude_NF_reference	0		0.5361	0.1184	0.0213	29917184	15
+.x/fixtures/git/agda_prelude/src/Tactic/Nat/NF.agda	cached	verified_prelude_NF_cached	0		0.5285	0.1086	0.0171	29933568	15
+.x/fixtures/git/agda_prelude/src/Tactic/Nat/NF.agda	native	verified_prelude_NF_native	0		0.2732	0.1277	0.0248	29966336	15
+.x/fixtures/git/agda_prelude/src/Tactic/Nat/NF.agda	projection	verified_prelude_NF_projection	0		0.2764	0.1064	0.0146	29900800	15

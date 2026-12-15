@@ -8,6 +8,27 @@ let () =
   describe "mixfix" @@ fun it ->
   it "should group a section with two open ends as a single argument" (fun () ->
       equal_string ~expected:"(f <_⟨_⟩_ _⟨ ⟩_ i> x)" (level "f _⟨ i ⟩_ x"));
+  it "should consume one token in an inner binding hole" (fun () ->
+      let notation =
+        Option.get (Mixfix.notation "_take_in_" Mixfix.default_fixity)
+      in
+      let competing = Option.get (Mixfix.notation "x_" Mixfix.default_fixity) in
+      let resolve notation =
+        Mixfix.resolve
+          [|
+            Mixfix.Atom "head";
+            Mixfix.Part ("take", "take", [ notation ]);
+            Mixfix.Part ("x", "x", [ competing ]);
+            Mixfix.Part ("in", "in", [ notation ]);
+            Mixfix.Atom "body";
+          |]
+      in
+      require
+        (Result.is_error (resolve notation))
+        "an operator became an operand";
+      match resolve (Mixfix.with_binding_holes notation [ 1 ]) with
+      | Ok tree -> equal_string ~expected:"[_take_in_ head x body]" (show tree)
+      | Error _ -> fail "a binding hole did not consume the name part");
   it "should ensure that precedence and associativity group operands" (fun () ->
       equal_string ~expected:"[_+_ a [_*_ b c]]" (resolve "a + b * c");
       equal_string ~expected:"[_+_ [_*_ a b] c]" (resolve "a * b + c");

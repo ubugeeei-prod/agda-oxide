@@ -1,0 +1,9 @@
+file	mode	label	exit	guard	wall_s	user_s	sys_s	peak_rss_bytes	definitions
+.x/fixtures/git/agda_prelude/src/Tactic/Nat/Auto/Lemmas.agda	reference	performance_Lemmas_1_baseline	0		0.2809	0.1262	0.0285	31293440	49
+.x/fixtures/git/agda_prelude/src/Tactic/Nat/Auto/Lemmas.agda	reference	performance_Lemmas_2_candidate	0		0.5279	0.1312	0.0155	31490048	49
+.x/fixtures/git/agda_prelude/src/Tactic/Nat/Auto/Lemmas.agda	reference	performance_Lemmas_3_candidate	0		0.2731	0.1361	0.0170	31588352	49
+.x/fixtures/git/agda_prelude/src/Tactic/Nat/Auto/Lemmas.agda	reference	performance_Lemmas_4_baseline	0		0.5249	0.1351	0.0170	31178752	49
+.x/fixtures/git/agda_prelude/src/Tactic/Nat/NF.agda	reference	performance_NF_1_baseline	0		0.2752	0.1114	0.0154	29949952	15
+.x/fixtures/git/agda_prelude/src/Tactic/Nat/NF.agda	reference	performance_NF_2_candidate	0		0.2667	0.1083	0.0130	29868032	15
+.x/fixtures/git/agda_prelude/src/Tactic/Nat/NF.agda	reference	performance_NF_3_candidate	0		0.2635	0.1067	0.0133	29949952	15
+.x/fixtures/git/agda_prelude/src/Tactic/Nat/NF.agda	reference	performance_NF_4_baseline	0		0.2749	0.1190	0.0182	29851648	15
