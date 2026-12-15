@@ -6,17 +6,17 @@ let () =
   it "should infer the partial family and check both sides on the overlap"
     (fun () ->
       let options = "{-# OPTIONS --safe --erased-cubical #-}\n" in
-      let source faces right =
+      let source ?(target = "A") faces right =
         Printf.sprintf
           {|
 open import Agda.Primitive.Cubical
   using (I; Partial; PartialP; IsOne1; IsOne2; primPOr)
   renaming (primIMax to _∨_)
-test : (i j : I) (A : Partial (i ∨ j) Set) (u v : PartialP (i ∨ j) A)
-     → PartialP (i ∨ j) A
-test i j A u v = primPOr %s (λ z → u (IsOne1 i j z)) (λ z → %s)
+test : (i j : I) (A B : Partial (i ∨ j) Set) (u v : PartialP (i ∨ j) A)
+     → PartialP (i ∨ j) %s
+test i j A B u v = primPOr %s (λ z → u (IsOne1 i j z)) (λ z → %s)
 |}
-          faces right
+          target faces right
       in
       let rhs = "u (IsOne2 i j z)" in
       accepts ~bare:true ~options (source "i j" rhs);
@@ -25,7 +25,12 @@ test i j A u v = primPOr %s (λ z → u (IsOne1 i j z)) (λ z → %s)
       in
       reject "i j" "v (IsOne2 i j z)" "on the overlap";
       reject "i i" rhs "IsOne i !=< IsOne j";
-      reject "i j" "_" "unsolved metavariable");
+      reject "i j" "_" "unsolved metavariable";
+      let foreign faces =
+        rejects ~bare:true ~options (source ~target:"B" faces rhs) "!=<"
+      in
+      foreign "i j";
+      foreign "i j {A = A}");
   it "should honor erased parameters while keeping constructor fields live"
     (fun () ->
       let source field body =

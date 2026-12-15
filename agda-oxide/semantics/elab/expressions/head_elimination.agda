@@ -23,3 +23,15 @@ same x = refl
 
 recover : (n : ℕ) → postfix (wrap n) ≡ n
 recover n = refl
+
+-- In a dependent partial type both the family and the inhabitant
+-- ignore the choice of face proof.
+module PartialFamily (P : Set) (A : .(_ : P) → Set) where
+  Element : Set
+  Element = .(p : P) → A p
+
+  same-fiber : (p q : P) → A p ≡ A q
+  same-fiber p q = refl
+
+  same-value : (u : Element) (p q : P) → u p ≡ u q
+  same-value u p q = refl
