@@ -128,6 +128,37 @@ let register it =
          \  pattern\n\
          \  field val : Set\n" ^ inline)
         "[UselessPragma]");
+  it "should share inline marks for named non-eta record constructors"
+    (fun () ->
+      let options = "{-# OPTIONS --exact-split -Werror #-}\n" in
+      let source =
+        "record R : Set₁ where\n\
+        \  no-eta-equality\n\
+        \  constructor mk\n\
+        \  field val : Set\n"
+      in
+      let inline = source ^ "{-# INLINE mk #-}\n" in
+      let direct = "f : Set → R\nf A = mk A\n" in
+      accepts ~bare:true ~options
+        (inline ^ "apply : Set → (R → Set) → Set\napply A k = k (mk A)\n");
+      rejects ~bare:true ~options (inline ^ direct) "[InlineNoExactSplit]";
+      accepts ~bare:true ~options
+        (inline ^ "{-# NOINLINE R.constructor #-}\n" ^ direct);
+      accepts ~bare:true ~options
+        (source ^ "{-# INLINE R.constructor #-}\n{-# NOINLINE mk #-}\n" ^ direct);
+      rejects ~bare:true ~options
+        "data D : Set where\n  z : D\n{-# INLINE z #-}\n" "[UselessPragma]";
+      rejects ~bare:true
+        ~options:
+          "{-# OPTIONS -Werror -WnoDuplicateRecordDirective \
+           -WnoUselessPatternDeclarationForRecord #-}\n"
+        "record R : Set₁ where\n\
+        \  no-eta-equality\n\
+        \  pattern\n\
+        \  constructor mk\n\
+        \  field val : Set\n\
+         {-# INLINE mk #-}\n"
+        "[UselessPragma]");
   it "should inline checked fields behind non-eta copatterns" (fun () ->
       let source =
         {|

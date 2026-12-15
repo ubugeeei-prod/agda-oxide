@@ -265,6 +265,25 @@ let mark_constructor e word id ~eta =
     if not eta then session.non_eta_inlines <- session.non_eta_inlines + 1)
   else Session.Ids.remove marked id
 
+let useless_inline e token word =
+  Session.warn e token UselessPragma
+    (word
+   ^ " directive only works on functions or constructors of records that allow \
+      copattern matching")
+
+(* The direct name and the record's [constructor] alias must mark the
+   same constructor, including when NOINLINE cancels a previous mark. *)
+let inline_constructor e token word constructor =
+  let data = (Session.constructor_of e constructor).Term.datatype in
+  if Session.Ids.mem e.Session.session.coinductive data then
+    Session.unsupported e token "INLINE on a coinductive constructor";
+  match Session.datatype_of e data with
+  | Some info when info.Term.defined ->
+      if info.record && (info.eta || Session.Ids.mem e.session.unmatchable data)
+      then mark_constructor e word constructor ~eta:info.eta
+      else useless_inline e token word
+  | _ -> Session.unsupported e token "an unresolved record constructor"
+
 (* The keyword [constructor] in a record namespace resolves to the
    constructor itself, even when the record gives it no unqualified name. *)
 let inline_record e token word owner =
@@ -273,20 +292,8 @@ let inline_record e token word owner =
   then Session.unsupported e token "an ambiguous inline record module";
   match Option.bind scope (fun scope -> Scope.find scope "constructor") with
   | Some { entity = Session.Constructors [ { constructor; fixed = None } ]; _ }
-    -> (
-      let data = (Session.constructor_of e constructor).Term.datatype in
-      if Session.Ids.mem e.session.coinductive data then
-        Session.unsupported e token "INLINE on a coinductive constructor";
-      match Session.datatype_of e data with
-      | Some info when info.Term.record && info.defined ->
-          if info.eta || Session.Ids.mem e.session.unmatchable data then
-            mark_constructor e word constructor ~eta:info.eta
-          else
-            Session.warn e token UselessPragma
-              (word
-             ^ " directive only works on functions or constructors of records \
-                that allow copattern matching")
-      | _ -> Session.unsupported e token "an unresolved record constructor")
+    ->
+      inline_constructor e token word constructor
   | None ->
       Session.fail e token
         ("[NotInScope] Not in scope: " ^ owner ^ ".constructor")
@@ -496,11 +503,11 @@ let pragma e (ctx : Context.t) token =
           | Term.Function _ ->
               if word = "INLINE" then Session.Ids.replace e.session.inline id ()
               else Session.Ids.remove e.session.inline id
-          | _ ->
-              Session.warn e token UselessPragma
-                (word
-               ^ " directive only works on functions or constructors of \
-                  records that allow copattern matching"))
+          | _ -> useless_inline e token word)
+      | Some
+          { entity = Session.Constructors [ { constructor; fixed = None } ]; _ }
+        when Context.lookup ctx name < 0 ->
+          inline_constructor e token word constructor
       | Some
           {
             entity = Session.Constructors [ { Session.constructor = id; _ } ];
@@ -513,17 +520,6 @@ let pragma e (ctx : Context.t) token =
           (* Agda turns a clause that returns such a constructor into
              copattern clauses, which can make a call guarded. *)
           Session.unsupported e token "INLINE on a coinductive constructor"
-      | Some
-          { entity = Session.Constructors [ { constructor; fixed = None } ]; _ }
-        when Context.lookup ctx name < 0
-             &&
-             match
-               Session.datatype_of e
-                 (Session.constructor_of e constructor).datatype
-             with
-             | Some { record = true; defined = true; eta = true; _ } -> true
-             | _ -> false ->
-          mark_constructor e word constructor ~eta:true
       (* Agda decides by the kind of constructor or name. *)
       | Some _ ->
           Session.undecided e token UselessPragma;
