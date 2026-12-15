@@ -108,7 +108,9 @@ private variable
   u v : Level
   X : Set u
   P : X → Set v
+  U : I → Set u
 postulate
+  at-zero : U i0 → U i0
   family : ∀ i → Set (ℓ i)
   section : (x : X) → P x
 |}

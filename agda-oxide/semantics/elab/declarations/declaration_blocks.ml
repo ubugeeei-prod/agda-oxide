@@ -214,9 +214,12 @@ let explicit_level_sort (type_ : Parse.expr) term =
     | Term.Def id -> id = Term.level_type
     | Term.Sort (Term.Universe (Term.Var _)) -> true
     | Term.Sort (Term.Universe (Term.Def id)) -> id = Term.level_zero
-    | Term.Pi (_, Term.Def id, body) when id = Term.level_type -> explicit body
-    | Term.Pi (_, (Term.Sort (Term.Universe (Term.Var _)) | Term.Var _), body)
-      ->
+    (* A closed named domain such as the interval has a checked
+       sort even when the codomain generalizes a level. *)
+    | Term.Pi
+        ( _,
+          (Term.Def _ | Term.Sort (Term.Universe (Term.Var _)) | Term.Var _),
+          body ) ->
         explicit body
     | _ -> false
   in
