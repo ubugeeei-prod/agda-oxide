@@ -16,3 +16,8 @@ The scratch directory test compiles an actual module and exercises preview
 and cleanup of the binary and its companions. It also checks that an
 unmarked binary, JavaScript saved with a `.wasm` extension, and an older host
 module stay in place.
+
+The committed demo snapshot now contains the eleven bytes of the `ag2o.cli`
+custom section and the generated host header. Removing that section yields
+the previous Wasm bytes. Node 24.22.2 instantiated the regenerated module
+through its host module and exposed both demo exports.
