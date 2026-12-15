@@ -13,7 +13,7 @@ val dump :
   (string, string) result
 (** The lossless, semantic, and AOT dumps of each feature case and of each other
     owned fixture, given by its path below [.x/fixtures/owned]. One rule per
-    fixture and kind compares the dump with its snapshot below
+    fixture runs the three checks in a shared sandbox, using snapshots below
     [.snap/<kind>/<group>/], where a group is a feature chapter or an owned
     directory. A feature case depends on the siblings it imports; any other
     fixture on the sources of its directory, which it may import. *)

@@ -109,9 +109,14 @@ let owned_dumped relative =
     dependencies = (if directory = "." then `Flat else `Below directory);
   }
 
-let dump_rule buffer ~from_dumps fixture (kind, dump) =
+let dump_rule buffer ~from_dumps fixture =
   let name = Filename.remove_extension (Filename.basename fixture.relative) in
-  let snapshot = Printf.sprintf "%s/%s/%s.snap" kind fixture.group name in
+  let snapshots =
+    List.map
+      (fun (kind, dump) ->
+        (dump, Printf.sprintf "%s/%s/%s.snap" kind fixture.group name))
+      dump_kinds
+  in
   Printf.bprintf buffer "(rule\n (alias runtest)\n (deps\n  (sandbox always)";
   (match fixture.dependencies with
   | `Flat -> Printf.bprintf buffer "\n  (glob_files %s/*.agda)" from_dumps
@@ -122,28 +127,34 @@ let dump_rule buffer ~from_dumps fixture (kind, dump) =
       List.iter
         (fun path -> Printf.bprintf buffer "\n  %s/%s" from_dumps path)
         paths);
-  Printf.bprintf buffer
-    "\n\
-    \  (glob_files ../.snap/%s))\n\
-    \ (action\n\
-    \  (run\n\
-    \   %%{exe:../dump_test.exe}\n\
-    \   %s\n\
-    \   %%{dep:../../../agda-oxide/bin/ag2o.exe}\n\
-    \   %s\n\
-    \   %s\n\
-    \   %s\n\
-    \   %s)))\n\n"
-    snapshot dump from_dumps fixture.relative
-    (String.concat ":" fixture.includes)
-    snapshot
+  List.iter
+    (fun (_, snapshot) ->
+      Printf.bprintf buffer "\n  (glob_files ../.snap/%s)" snapshot)
+    snapshots;
+  Buffer.add_string buffer ")\n (action\n  (concurrent";
+  List.iter
+    (fun (dump, snapshot) ->
+      Printf.bprintf buffer
+        "\n\
+        \   (run\n\
+        \    %%{exe:../dump_test.exe}\n\
+        \    %s\n\
+        \    %%{dep:../../../agda-oxide/bin/ag2o.exe}\n\
+        \    %s\n\
+        \    %s\n\
+        \    %s\n\
+        \    %s)"
+        dump from_dumps fixture.relative
+        (String.concat ":" fixture.includes)
+        snapshot)
+    snapshots;
+  Buffer.add_string buffer ")))\n\n"
 
 let dump ~features ~owned =
   let* features = all (List.map (feature_dumped features) features) in
   let buffer = Buffer.create 65536 in
   List.iter
-    (fun fixture ->
-      List.iter (dump_rule buffer ~from_dumps:"../owned" fixture) dump_kinds)
+    (dump_rule buffer ~from_dumps:"../owned")
     (features @ List.map owned_dumped owned);
   Ok (Buffer.contents buffer)
 

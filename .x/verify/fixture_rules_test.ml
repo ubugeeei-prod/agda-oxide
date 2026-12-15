@@ -56,17 +56,21 @@ let () =
            "   %{dep:ch08_datatypes.ex01_base.outcome}\n\
            \   %{dep:ch08_datatypes.ex02_top.outcome})))")
         "the chapter check reads both outcomes");
-  it "should emit one dump rule per fixture and kind with its group" (fun () ->
+  it "should check all three dump snapshots in one sandbox per fixture"
+    (fun () ->
       let text =
         rules
           (Fixture_rules.dump ~features:[ base ]
              ~owned:[ "nat.agda"; "sibling_builtins/Agda/Primitive.agda" ])
       in
-      assert_eq ~expected:9 (count text "(rule\n");
+      assert_eq ~expected:3 (count text "(rule\n");
+      assert_eq ~expected:3 (count text "(sandbox always)");
+      assert_eq ~expected:3 (count text "(concurrent");
+      assert_eq ~expected:9 (count text "%{exe:../dump_test.exe}");
       List.iter
         (fun snapshot ->
           require
-            (Test.contains text ("(glob_files ../.snap/" ^ snapshot ^ "))"))
+            (Test.contains text ("(glob_files ../.snap/" ^ snapshot ^ ")"))
             snapshot)
         [
           "lossless/ch08_datatypes/ex01_base.snap";
@@ -81,7 +85,7 @@ let () =
            "(glob_files_rec ../owned/sibling_builtins/Agda/*.agda)")
         "a nested fixture may import below its directory";
       require
-        (Test.contains text "   sibling_builtins/Agda:.\n")
+        (Test.contains text "    sibling_builtins/Agda:.\n")
         "a nested fixture includes its directory and the root");
   it "should run each JavaScript conformance case against its own snapshot"
     (fun () ->
