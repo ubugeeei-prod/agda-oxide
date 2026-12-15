@@ -1,0 +1,5 @@
+.x/fixtures/git/graded_type_theory/Definition/Typed/EqRelInstance.agda
+.x/fixtures/git/graded_type_theory/Graded/Derived/Identity.agda
+.x/fixtures/git/graded_type_theory/Graded/Usage/Restrictions/Satisfied.agda
+.x/fixtures/git/scope/src/Scope/Split.agda
+.x/fixtures/git/scope/src/Scope/Sub.agda
