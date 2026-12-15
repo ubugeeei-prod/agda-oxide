@@ -15,14 +15,6 @@ let rec closed_level = function
 type precedence = Binder | Operator | Application | Atom
 type projection_style = Prefix | Postfix
 
-let path_application st term =
-  match Term.spine_view [] term with
-  | Term.Def id, _ :: _ :: _ :: _ :: _ :: _ :: _ -> (
-      match (Term.global st id).Term.definition with
-      | Term.Primitive Term.Path_apply -> true
-      | _ -> false)
-  | _ -> false
-
 (* [meta_name] names a metavariable that stands for a named variable, such
    as a generalizable one, which is shown by its name alone. *)
 let print ?(projections = Prefix) ?(meta_name = fun _ -> None) st names term =
@@ -37,11 +29,6 @@ let print ?(projections = Prefix) ?(meta_name = fun _ -> None) st names term =
         if List.mem candidate names then choose (suffix + 1) else candidate
       in
       choose 1
-  in
-  let named_meta term =
-    match fst (Term.spine_view [] term) with
-    | Term.Meta id -> meta_name id
-    | _ -> None
   in
   let rec go names precedence term =
     if Buffer.length buffer > 65536 then add "…"
@@ -135,52 +122,56 @@ let print ?(projections = Prefix) ?(meta_name = fun _ -> None) st names term =
                   go names Atom record)
       | Term.App (Term.Def id, _) when id = Term.erased ->
           add (Term.short_name (Term.global st id).Term.name)
-      | Term.App _ when path_application st term ->
-          (* A path application is written as an application. *)
-          let _, arguments = Term.spine_view [] term in
-          go names precedence
-            (match List.filteri (fun index _ -> index >= 4) arguments with
-            | path :: rest ->
-                List.fold_left (fun fn x -> Term.App (fn, x)) path rest
-            | [] -> term)
-      | Term.App _ when Option.is_some (named_meta term) ->
-          add (Option.get (named_meta term))
       | Term.App _ -> (
           let head, arguments = Term.spine_view [] term in
-          let name =
-            match head with
-            | Term.Def id | Term.Con id ->
-                Some (Term.short_name (Term.global st id).Term.name)
-            | _ -> None
-          in
-          let prefix = function
-            | [] -> go names precedence head
-            | arguments ->
-                parenthesize precedence Application (fun () ->
-                    go names Application head;
-                    List.iter
-                      (fun argument ->
-                        add " ";
-                        go names Atom argument)
-                      arguments)
-          in
-          match name with
-          | Some name when String.contains name '_' && name <> "_" -> (
-              let holes = List.length (String.split_on_char '_' name) - 1 in
-              match visible_arguments head arguments with
-              | `Visible shown when List.length shown < holes ->
-                  (* As Agda, a partial application shows its visible
-                     arguments after the operator's name. *)
-                  prefix shown
-              | `Visible shown when List.length shown = holes ->
-                  if not (operator names precedence name (`Visible shown)) then
-                    prefix arguments
-              | _ ->
-                  (* Extra leading arguments, such as a record that a
-                     field projects from, are taken to be parameters. *)
-                  if not (operator names precedence name (`Unknown arguments))
-                  then prefix arguments)
-          | _ -> prefix arguments)
+          match (head, arguments) with
+          | Term.Def id, _ :: _ :: _ :: _ :: path :: (_ :: _ as rest)
+            when (Term.global st id).Term.definition
+                 = Term.Primitive Term.Path_apply ->
+              (* Drop the four implicit arguments and print the path application. *)
+              let application =
+                List.fold_left (fun fn x -> Term.App (fn, x)) path rest
+              in
+              go names precedence application
+          | Term.Meta id, _ when Option.is_some (meta_name id) ->
+              add (Option.get (meta_name id))
+          | _ -> (
+              let name =
+                match head with
+                | Term.Def id | Term.Con id ->
+                    Some (Term.short_name (Term.global st id).Term.name)
+                | _ -> None
+              in
+              let prefix = function
+                | [] -> go names precedence head
+                | arguments ->
+                    parenthesize precedence Application (fun () ->
+                        go names Application head;
+                        List.iter
+                          (fun argument ->
+                            add " ";
+                            go names Atom argument)
+                          arguments)
+              in
+              match name with
+              | Some name when String.contains name '_' && name <> "_" -> (
+                  let holes = List.length (String.split_on_char '_' name) - 1 in
+                  match visible_arguments head arguments with
+                  | `Visible shown when List.length shown < holes ->
+                      (* As Agda, a partial application shows its visible
+                         arguments after the operator's name. *)
+                      prefix shown
+                  | `Visible shown when List.length shown = holes ->
+                      if not (operator names precedence name (`Visible shown))
+                      then prefix arguments
+                  | _ ->
+                      (* Extra leading arguments, such as a record that a
+                         field projects from, are taken to be parameters. *)
+                      if
+                        not
+                          (operator names precedence name (`Unknown arguments))
+                      then prefix arguments)
+              | _ -> prefix arguments))
   and sort names precedence name level =
     match closed_level level with
     | Some 0 -> add name

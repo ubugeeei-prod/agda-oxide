@@ -1096,6 +1096,9 @@ name selects nothing. None of these models the measured quantities.
 [Text index construction](history/2026_12_12_text_index_construction/README.md)
 measures full edits followed by document outline requests.
 
+[Printing application spines](.x/bench/history/2026_12_15_print_application_spines/README.md)
+measures core rendering and a fresh language-server hover with a wide signature.
+
 Run `./x bench-lsp` for all workloads or select one by name. The default is 5
 warmup exchanges and 50 measured exchanges per workload.
 

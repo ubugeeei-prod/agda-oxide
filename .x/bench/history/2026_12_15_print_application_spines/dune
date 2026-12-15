@@ -1,0 +1,11 @@
+(executable
+ (name print_spines)
+ (modules print_spines)
+ (libraries agx-semantics.print agx-semantics.term))
+
+(test
+ (name print_spines_test)
+ (modules print_spines_test)
+ (libraries agx-exec agx-test)
+ (action
+  (run %{test} ./%{exe:print_spines.exe})))

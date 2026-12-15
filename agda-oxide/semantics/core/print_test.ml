@@ -31,6 +31,21 @@ let () =
         (show (Term.App (Term.Def f, Term.App (Term.Meta 3, Term.Var 0))));
       equal_string ~expected:"f (_4 x)"
         (show (Term.App (Term.Def f, Term.App (Term.Meta 4, Term.Var 0)))));
+  it "should preserve partial paths and group fully applied paths" (fun () ->
+      let st, _, _, _, _, f = state () in
+      let path_apply =
+        Term.add_global st ~name:"primPApp" ~type_:set ~type_value:set_value
+          (Term.Primitive Term.Path_apply)
+      in
+      let p, x, y = Term.(var 2, var 1, var 0) in
+      let partial = app (Term.Def path_apply) [ set; set; set; set; p ] in
+      let first = Term.App (partial, x) in
+      let second = Term.App (first, y) in
+      let show = Print.print st [ "y"; "x"; "p" ] in
+      equal_string ~expected:"primPApp Set Set Set Set p" (show partial);
+      equal_string ~expected:"p x" (show first);
+      equal_string ~expected:"p x y" (show second);
+      equal_string ~expected:"f (p x y)" (show (Term.App (Term.Def f, second))));
   it "should ensure that operators print in mixfix form" (fun () ->
       let st, plus, cons, ite, neg, f = state () in
       let show = Print.print st [ "y"; "x" ] in
