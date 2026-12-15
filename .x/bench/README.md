@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Named inline records](history/2026_12_16_named_inline_records/README.md) checks direct and qualified constructor pragmas.
+
 [Partial constructors](history/2026_12_16_partial_constructor_fields/README.md) checks erased parameters in Agda Core.
 
 [Inline copatterns](history/2026_12_16_inline_copatterns/README.md) checks dependent projections and non-eta constructors.
