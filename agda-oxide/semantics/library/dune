@@ -1,14 +1,24 @@
 (library
  (name library)
  (public_name agx-semantics.library)
- (modules library)
+ (modules
+  library
+  builtin_types
+  builtin_scalars
+  builtin_cubical
+  builtin_reflection)
  (libraries agx-static-map)
  (ocamlopt_flags
   (:standard -O3 -zero-alloc-check all -alert @unsafe_multidomain)))
 
 (test
  (name library_test)
- (modules library_test)
+ (modules
+  library_test
+  builtin_types_test
+  builtin_scalars_test
+  builtin_cubical_test
+  builtin_reflection_test)
  (libraries
   agx-semantics.library
   agx-text-source
@@ -18,4 +28,10 @@
 
 (install
  (section lib)
- (files library.agda agda_license.txt))
+ (files
+  library.agda
+  builtin_types.agda
+  builtin_scalars.agda
+  builtin_cubical.agda
+  builtin_reflection.agda
+  agda_license.txt))

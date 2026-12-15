@@ -53,4 +53,11 @@ let () =
           "Agda.Builtin.Word";
           "Agda.Builtin.Word.Properties";
           "Agda.Builtin.Size";
-        ])
+        ]);
+  let check name source =
+    Test.assert_eq ~expected:(Some source) (Library.find name)
+  in
+  Builtin_types_test.register ~check it;
+  Builtin_scalars_test.register ~check it;
+  Builtin_reflection_test.register ~check it;
+  Builtin_cubical_test.register ~check it
