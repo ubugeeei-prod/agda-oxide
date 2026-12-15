@@ -1,0 +1,442 @@
+let accepts, rejects = Source_cases.(accepts, rejects)
+let pair = Copatterns_sources_test.pair
+
+let register it =
+  it "should refine an outer natural before comparing a function field"
+    (fun () ->
+      let options = "{-# OPTIONS --safe --cubical #-}\n" in
+      let source rhs =
+        {|
+open import Agda.Builtin.Cubical.Path
+open import Agda.Builtin.Nat
+data Empty : Set where
+D : Nat → Set
+D zero = Empty
+D (suc n) = Nat
+record R (n : Nat) : Set where
+  field run : D n → Nat
+open R
+test : (n : Nat) (r : R n) → r ≡ r
+run (test (suc n) r i) x = |}
+        ^ rhs ^ "\n"
+      in
+      accepts ~bare:true ~options (source "run r x");
+      rejects ~bare:true ~options (source "zero") "at the endpoint i0");
+  it "should compare a path field at a fresh interval in each natural branch"
+    (fun () ->
+      let options = "{-# OPTIONS --safe --cubical #-}\n" in
+      let source zero successor =
+        {|
+open import Agda.Builtin.Cubical.Path
+open import Agda.Builtin.Nat
+open import Agda.Builtin.Bool
+D : Nat → Set
+D zero = Bool
+D (suc n) = Nat
+
+record R (n : Nat) : Set where
+  field
+    fst : D n
+    snd : fst ≡ fst
+open R
+flat : ∀ {n} → R n → R n
+fst (flat r) = fst r
+snd (flat r) j = fst r
+freeze : ∀ n → R n → R n
+freeze zero r = r
+freeze (suc n) r = r
+test : (n : Nat) (r : R n) (p : flat r ≡ freeze n r) → flat r ≡ freeze n r
+fst (test n r p i) = fst (p i)
+snd (test zero r p i) j = |}
+        ^ zero ^ "\nsnd (test (suc n) r p i) = " ^ successor ^ "\n"
+      in
+      let point = "snd (p i) j" and path = "snd (p i)" in
+      accepts ~bare:true ~options (source point path);
+      (* A constant path agrees at all corners but loses the loop at i1. *)
+      rejects ~bare:true ~options (source "fst (p i)" path) "at the endpoint i1";
+      rejects ~bare:true ~options
+        (source point "λ j → fst (p i)")
+        "at the endpoint i1");
+
+  it "should check both branches of a natural split after projection" (fun () ->
+      let options = "{-# OPTIONS --cubical --safe #-}\n" in
+      let line zero successor =
+        {|
+open import Agda.Builtin.Nat
+open import Agda.Builtin.Cubical.Path
+record R : Set where
+  field run : Nat → Nat
+open R
+refresh : R → R
+run (refresh r) = λ { zero → run r zero ; (suc n) → run r (suc n) }
+test : (r : R) → refresh r ≡ r
+run (test r i) zero = |}
+        ^ zero ^ "\nrun (test r i) (suc n) = " ^ successor ^ "\n"
+      in
+      accepts ~bare:true ~options (line "run r zero" "run r (suc n)");
+      rejects ~bare:true ~options
+        (line "zero" "run r (suc n)")
+        "at the endpoint i0";
+      rejects ~bare:true ~options
+        (line "run r zero" "run r n")
+        "at the endpoint i0");
+  it "should check both endpoints of a path defined by projections" (fun () ->
+      let options = "{-# OPTIONS --cubical #-}\n" in
+      let path last =
+        pair
+        ^ {|
+open import Agda.Primitive.Cubical
+open import Agda.Builtin.Cubical.Path renaming (_≡_ to _≡p_)
+postulate rise : zero ≡p 1
+line : (p : zero ≡p zero) → (zero , zero) ≡p (zero , zero)
+line p i .fst = p i
+line p i .snd = |}
+        ^ last ^ "\n"
+      in
+      accepts ~options (path "zero");
+      rejects ~options (path "suc zero") "at the endpoint i0";
+      rejects ~options (path "rise i") "at the endpoint i1";
+      rejects ~options (path "primIMax i i0") "!=<");
+  it "should check projections after applying a path between functions"
+    (fun () ->
+      let options = "{-# OPTIONS --cubical #-}\n" in
+      let program body =
+        pair
+        ^ {|
+open import Agda.Primitive.Cubical
+open import Agda.Builtin.Cubical.Path renaming (_≡_ to _≡p_)
+postulate rise : zero ≡p 1
+f g : ℕ → ℕ × ℕ
+f x = x , zero
+g x = x , 1
+line : f ≡p g
+line i x .fst = x
+line i x .snd = |}
+        ^ body ^ "\n"
+      in
+      accepts ~options (program "rise i");
+      rejects ~options (program "zero") "at the endpoint i1";
+      rejects ~options (program "1") "at the endpoint i0";
+      rejects ~options (program "x") "at the endpoint i0");
+  it "should settle implicit carriers after the dependent path fields"
+    (fun () ->
+      let options = "{-# OPTIONS --cubical --safe #-}\n" in
+      let line carrier element =
+        {|
+record Point : Set₁ where
+  constructor point
+  field
+    Carrier : Set
+    elem : Carrier
+open Point
+open import Agda.Builtin.Cubical.Path renaming (_≡_ to _≡p_)
+choose : {X : Set} → Set
+choose {X} = |}
+        ^ carrier
+        ^ {|
+p : point Bool true ≡p point Bool true
+p i .Carrier = choose
+p i .elem = |}
+        ^ element ^ "\n"
+      in
+      accepts ~options (line "X" "true");
+      rejects ~options (line "X" "false") "at the endpoint i0";
+      rejects ~options (line "Bool" "true") "unsolved metavariable");
+  it "should compare glued field arguments on their whole extent" (fun () ->
+      let options = "{-# OPTIONS --cubical --safe #-}\n" in
+      let line value =
+        {|
+open import Agda.Primitive.Cubical renaming (primINeg to ~_ ; primIMax to _∨_)
+open import Agda.Builtin.Cubical.Path renaming (_≡_ to _≡p_)
+open import Agda.Builtin.Cubical.Glue
+open import Agda.Builtin.Sigma
+eq : Bool ≃ Bool
+fst eq n = n
+fst (equiv-proof (snd eq) n) = n , (λ _ → n)
+snd (equiv-proof (snd eq) n) (m , p) i = p (~ i) , (λ j → p (~ i ∨ j))
+G : I → Set
+G i = primGlue Bool {φ = ~ i ∨ i} (λ _ → Bool) (λ _ → eq)
+record Box (i : I) : Set where
+  constructor box
+  field value : G i
+open Box
+pack : (i : I) → G i
+pack i = prim^glue {φ = ~ i ∨ i} {T = λ o → fst (pair o)} {e = λ o → snd (pair o)}
+         (λ { (i = i0) → true ; (i = i1) → true }) true
+  where
+  pair : Partial (~ i ∨ i) (Σ Set (λ T → T ≃ Bool))
+  pair (i = i0) = Bool , eq
+  pair (i = i1) = Bool , eq
+line : (i : I) → box {i} (pack i) ≡p box {i} (pack i)
+line i j .value = prim^glue {φ = ~ i ∨ i} {T = λ _ → Bool} {e = λ _ → eq} (λ _ → |}
+        ^ value ^ ") " ^ value ^ "\n"
+      in
+      accepts ~options (line "true");
+      rejects ~options (line "false") "at the endpoint i0");
+  it "should compare Glue systems under the map field of a square" (fun () ->
+      let options = "{-# OPTIONS --safe --cubical #-}\n" in
+      let square image =
+        {|
+open import Agda.Primitive.Cubical renaming (primIMin to _∧_; primIMax to _∨_; primINeg to ~_; itIsOne to 1=1)
+open import Agda.Builtin.Cubical.Glue
+open import Agda.Builtin.Cubical.Path renaming (_≡_ to _≡p_)
+open import Agda.Builtin.Sigma
+record R : Set₁ where
+  field
+    carrier : Set
+    map : carrier → carrier
+open R
+module _ (U : R) (p : (v : carrier U) → map U v ≡p map U v) where
+  A = carrier U
+  f = map U
+  eq : A ≃ A
+  fst eq n = n
+  fst (equiv-proof (snd eq) n) = n , (λ _ → n)
+  snd (equiv-proof (snd eq) n) (m , p) i = p (~ i) , (λ j → p (~ i ∨ j))
+  pair : (j : I) → Partial (~ j ∨ j) (Σ Set (λ T → T ≃ A))
+  pair j = λ { (j = i0) → A , eq ; (j = i1) → A , eq }
+  line : U ≡p U
+  carrier (line j) = primGlue A {φ = ~ j ∨ j} (λ o → fst (pair j o)) (λ o → snd (pair j o))
+  map (line j) x =
+    primHComp (λ k → λ { (j = i0) → f x ; (j = i1) → f x })
+      (prim^glue {φ = ~ j ∨ j} (λ { (j = i0) → f x ; (j = i1) → f x })
+        |}
+        ^ image
+        ^ {|)
+  square : line ≡p (λ _ → U)
+  carrier (square i j) = primGlue A {φ = i ∨ ~ j ∨ j} (λ _ → A) (λ _ → eq)
+  map (square i j) x =
+    primHComp (λ k → λ { (i = i1) → f x ; (j = i0) → f x ; (j = i1) → f x })
+      (prim^glue {φ = j ∨ ~ j ∨ i} (λ { (j = i0) → f x ; (j = i1) → f x ; (i = i1) → f x })
+        (f (prim^unglue {φ = j ∨ ~ j ∨ i} x)))
+|}
+      in
+      accepts ~options (square "(f (prim^unglue {φ = ~ j ∨ j} x))");
+      rejects ~options
+        (square "(p (prim^unglue {φ = ~ j ∨ j} x) j)")
+        "at the endpoint i0");
+  it "should check all four edges of a projected square" (fun () ->
+      let options = "{-# OPTIONS --cubical #-}\n" in
+      let square body =
+        {|
+open import Agda.Primitive.Cubical
+open import Agda.Builtin.Cubical.Path renaming (_≡_ to _≡p_)
+record R : Set where
+  constructor box
+  field value : ℕ
+open R
+base : box zero ≡p box zero
+base i = box zero
+square : (p : zero ≡p zero) → base ≡p base
+square p i j .value = |}
+        ^ body ^ "\n"
+      in
+      accepts ~options (square "zero");
+      rejects ~options (square "p i") "at the endpoint i0";
+      rejects ~options (square "p j") "at the endpoint i0";
+      rejects ~options (square "p (primIMin i j)") "at the endpoint i1");
+  it "should compare a projected function on every line of its split" (fun () ->
+      let options = "{-# OPTIONS --safe --cubical #-}\n" in
+      let example payload =
+        {|
+open import Agda.Builtin.Bool
+open import Agda.Builtin.Cubical.Path
+data S (A : Set) : Set where
+  n s : S A
+  line : A → n ≡ s
+record F : Set where
+  field run : S Bool → S Bool
+open F
+fix : Bool → F
+fix b .run n = n
+fix b .run s = s
+fix b .run (line a j) = line b j
+map : (x y : Bool) → x ≡ y → fix x ≡ fix y
+map x y p i .run n = n
+map x y p i .run s = s
+map x y p i .run (line a j) = line |}
+        ^ payload ^ " j\n"
+      in
+      accepts ~bare:true ~options (example "(p i)");
+      rejects ~bare:true ~options (example "y") "at the endpoint i0";
+      rejects ~bare:true ~options (example "x") "at the endpoint i1";
+      rejects ~bare:true ~options (example "a") "at the endpoint i0");
+  it "should check projected endpoints without enabling record eta" (fun () ->
+      let options = "{-# OPTIONS --cubical #-}\n" in
+      let line =
+        {|
+open import Agda.Primitive.Cubical
+open import Agda.Builtin.Cubical.Path renaming (_≡_ to _≡p_)
+record R : Set where
+  no-eta-equality
+  constructor box
+  field value : ℕ
+open R
+line : (r : R) → box (value r) ≡p r
+|}
+      in
+      accepts ~options (line ^ "value (line r i) = value r\n");
+      rejects ~options
+        (line ^ "value (line r i) = suc (value r)\n")
+        "at the endpoint i0";
+      rejects ~options (line ^ "line r i = r\n") "at the endpoint i0");
+  it "should select a sibling after a path projection and an argument"
+    (fun () ->
+      let options = "{-# OPTIONS --cubical #-}\n" in
+      let program first second =
+        pair
+        ^ {|
+open import Agda.Primitive.Cubical
+open import Agda.Builtin.Cubical.Path renaming (_≡_ to _≡p_)
+point : (ℕ → ℕ × ℕ) × ℕ
+point = (λ n → n , n) , zero
+line : point ≡p point
+line i .fst n .fst = |}
+        ^ first ^ "\nline i .fst n .snd = " ^ second ^ "\nline i .snd = zero\n"
+      in
+      let sibling = "line i .fst n .fst" in
+      accepts ~options
+        (program "n" sibling
+       ^ "ok : (i : I) → line i .fst 2 .snd ≡p 2\nok i j = 2\n");
+      rejects ~options (program "suc n" sibling) "at the endpoint i0";
+      rejects ~options
+        (program "n" "line i .fst n .snd")
+        "termination checking failed");
+  it "should follow only written nested projections at a path boundary"
+    (fun () ->
+      let options = "{-# OPTIONS --cubical #-}\n" in
+      let program =
+        {|
+open import Agda.Primitive.Cubical
+open import Agda.Builtin.Cubical.Path renaming (_≡_ to _≡p_)
+record Inner : Set where
+  no-eta-equality
+  constructor box
+  field value : Bool
+record Outer : Set where
+  constructor outer
+  field child : Inner
+open Inner
+open Outer
+line : (r : Inner) → outer (box (value r)) ≡p outer r
+|}
+      in
+      accepts ~options (program ^ "line r i .child .value = value r\n");
+      rejects ~options
+        (program ^ "line r i .child .value = true\n")
+        "at the endpoint i0";
+      rejects ~options (program ^ "line r i .child = r\n") "at the endpoint i0");
+  it "should ensure that a function is defined by the fields of its result"
+    (fun () ->
+      (* Written before the function or after it, the projection is the same. *)
+      accepts
+        (pair
+       ^ {|
+before : ℕ → ℕ × Bool
+fst (before n) = suc n
+snd (before n) = true
+after : ℕ → ℕ × Bool
+after n .fst = suc n
+after n .snd = true
+a : fst (before 2) ≡ 3
+a = refl
+b : after 2 .snd ≡ true
+b = refl
+c : ∀ n → before n ≡ (suc n , true)
+c n = refl
+d : ∀ n → before n ≡ after n
+d n = refl
+constant : ℕ × Bool
+fst constant = 0
+snd constant = false
+e : constant ≡ (0 , false)
+e = refl
+|}
+        ));
+  it "should ensure that a missing field is covered by an empty argument"
+    (fun () ->
+      (* Every value of [Lift ⊥] holds a [⊥], so [f] and [g] need no
+         clause; with a type that has values they do. *)
+      let record_ =
+        {|
+record Lift (A : Set) : Set where
+  field lower : A
+record R : Set₁ where
+  field
+    A : Set
+    f : A → ℕ
+    g : ∀ {a : A} → f a ≡ f a
+open R
+|}
+      in
+      accepts (record_ ^ "r : R\nr .A = Lift ⊥\n");
+      rejects ~options:"{-# OPTIONS --no-infer-absurd-clauses #-}\n"
+        (record_ ^ "r : R\nr .A = Lift ⊥\n")
+        "no clause defines the field f of r";
+      (* The empty part can be a later field, and a later argument. *)
+      accepts
+        {|
+record Pair (A B : Set) : Set where
+  field
+    fst : A
+    snd : B
+record S : Set₁ where
+  field
+    A : Set
+    h : (ℕ → ℕ) → A → ℕ
+open S
+s : S
+s .A = Pair ℕ ⊥
+|};
+      rejects
+        (record_ ^ "r : R\nr .A = ℕ\n")
+        "incomplete pattern matching: no clause defines the field f of r");
+  it "should ensure that a qualified projection copy names its projection"
+    (fun () ->
+      (* [R.x] after [open M ℕ] is a copy that still projects. *)
+      accepts
+        {|
+module M (A : Set) where
+  record R : Set where
+    field x : A
+open M ℕ
+r : R
+r .R.x = 3
+t : R.x r ≡ 3
+t = refl
+|});
+  it "should ensure that fields match, recurse, and use with" (fun () ->
+      accepts
+        (pair
+       ^ {|
+count : ℕ → ℕ × Bool
+fst (count zero) = 0
+fst (count (suc n)) = fst (count n)
+snd (count zero) = true
+snd (count (suc n)) = false
+a : count 3 ≡ (0 , false)
+a = refl
+choose : ℕ → ℕ × Bool
+fst (choose n) with n
+... | zero = 1
+... | suc m = m
+snd (choose n) = true
+b : fst (choose 0) ≡ 1
+b = refl
+c : fst (choose 5) ≡ 4
+c = refl
+|}
+        );
+      (* The clauses of the fields may alternate. *)
+      accepts
+        (pair
+       ^ {|
+flip : Bool → ℕ × Bool
+fst (flip true) = 1
+snd (flip true) = false
+fst (flip false) = 0
+snd (flip false) = true
+a : flip false ≡ (0 , true)
+a = refl
+|}
+        ))

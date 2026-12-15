@@ -95,7 +95,7 @@
 
 (test
  (name patterns_test)
- (modules patterns_test)
+ (modules patterns_test patterns_lambda_differential_test)
  (libraries agx-source-cases agx-semantics.check agx-test))
 
 (test
@@ -105,7 +105,13 @@
 
 (test
  (name clauses_test)
- (modules clauses_test)
+ (modules
+  clauses_test
+  clauses_constructor_refinement_test
+  clauses_empty_domains_test
+  clauses_reachable_rows_test
+  clauses_proof_elimination_test
+  clauses_coverage_differential_test)
  (libraries agx-source-cases agx-semantics.check agx-test))
 
 (test
@@ -199,7 +205,15 @@
 
 (test
  (name copatterns_test)
- (modules copatterns_test)
+ (modules
+  copatterns_test
+  copatterns_dependent_fields_test
+  copatterns_mixed_heads_test
+  copatterns_path_fields_test
+  copatterns_field_arguments_test
+  copatterns_guarded_fields_test
+  copatterns_with_differential_test
+  copatterns_sources_test)
  (libraries agx-source-cases agx-semantics.check agx-test))
 
 (test

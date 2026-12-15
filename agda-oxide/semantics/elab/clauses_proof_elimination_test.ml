@@ -1,0 +1,186 @@
+let accepts, rejects = Source_cases.(accepts, rejects)
+
+let register it =
+  it "should split another argument before a type that is still computed"
+    (fun () ->
+      (* [Levels n] is a pair only once the [Fin n] split makes [n] a
+         successor. *)
+      accepts
+        {|
+open import Agda.Builtin.Sigma
+open import Agda.Builtin.Unit
+data Fin : ℕ → Set where
+  zero : ∀ {n} → Fin (suc n)
+  suc : ∀ {n} → Fin n → Fin (suc n)
+Levels : ℕ → Set
+Levels zero = ⊤
+Levels (suc n) = Σ ℕ (λ _ → Levels n)
+pick : ∀ {n} → Levels n → Fin n → ℕ
+pick (l , _) zero = l
+pick (_ , ls) (suc k) = pick ls k
+check : pick {2} (1 , 2 , tt) (suc zero) ≡ 2
+check = refl
+|};
+      rejects
+        {|
+open import Agda.Builtin.Sigma
+Levels : ℕ → Set
+Levels zero = ℕ
+Levels (suc n) = Σ ℕ (λ _ → Levels n)
+first : ∀ {n} → Levels n → ℕ
+first (l , _) = l
+|}
+        "it is not a defined datatype");
+  it "should eliminate from Prop as the Prop elimination model" (fun () ->
+      (* [PropElimination] in patterns.agda (decision 0508). Pinned Agda
+         2.8.0 gives the same five answers. *)
+      let declarations =
+        "data Two : Prop where\n\
+        \  l r : Two\n\
+         data Empty : Prop where\n\
+         record Unit : Set where\n\
+         data Void : Set where\n\
+         data Boxed : Prop where\n\
+        \  box : ℕ → Boxed\n"
+      in
+      let prop = "{-# OPTIONS --prop #-}\n" in
+      let rule =
+        "cannot split on a datatype in Prop unless the target is in Prop"
+      in
+      (* A large elimination from two constructors. *)
+      rejects ~options:prop
+        (declarations ^ "f : Two → Set\nf l = Unit\nf r = Void\n")
+        rule;
+      (* From an empty proposition, even into Set. *)
+      accepts ~options:prop (declarations ^ "g : Empty → Set\ng ()\n");
+      (* Into a proposition. *)
+      accepts ~options:prop (declarations ^ "h : Two → Two\nh l = r\nh r = l\n");
+      (* Projecting a relevant field. *)
+      rejects ~options:prop
+        (declarations ^ "u : Boxed → ℕ\nu (box n) = n\n")
+        rule;
+      accepts ~options:prop (declarations ^ "k : Boxed → Two\nk (box n) = l\n"));
+  it "should reject a later proof when a cubical split transports arguments"
+    (fun () ->
+      let declarations =
+        "data S : Set where s : S\n\
+         data P : Prop where proof : P\n\
+         data At : S → Set where here : At s\n"
+      in
+      let indexed =
+        declarations ^ "f : (x : S) → At x → P → S\nf .s here q = s\n"
+      in
+      List.iter
+        (fun mode ->
+          let options =
+            "{-# OPTIONS " ^ mode ^ " --prop -WnoUnsupportedIndexedMatch #-}\n"
+          in
+          rejects ~options indexed
+            "cannot generate a transport clause for f: a later argument has \
+             type P in Prop";
+          accepts ~options
+            (declarations ^ "f : (x : S) → P → At x → S\nf .s q here = s\n");
+          accepts ~options (declarations ^ "g : S → P → S\ng s q = s\n"))
+        [ "--cubical"; "--erased-cubical"; "--cubical-compatible" ];
+      accepts ~options:"{-# OPTIONS --prop --without-K #-}\n" indexed);
+  it "should split a proof only for a proof, unless no case is left" (fun () ->
+      let prop = "{-# OPTIONS --prop #-}\n" in
+      let two = "data Two : Prop where\n  one two : Two\n" in
+      let rule =
+        "cannot split on a datatype in Prop unless the target is in Prop"
+      in
+      rejects ~options:prop
+        (two ^ "which : Two → Bool\nwhich one = true\nwhich two = false\n")
+        rule;
+      rejects ~options:prop
+        (two
+       ^ "which : Two → Bool\n\
+          which t with t\n\
+          ... | one = true\n\
+          ... | two = false\n")
+        rule;
+      rejects ~options:prop
+        (two ^ "which : Two → Bool\nwhich = λ { one → true ; two → false }\n")
+        rule;
+      rejects ~options:prop
+        (two
+       ^ "record Box : Set where\n\
+         \  constructor box\n\
+         \  field unbox : Two\n\
+          which : Box → Bool\n\
+          which (box one) = true\n\
+          which (box two) = false\n")
+        rule;
+      rejects ~options:prop
+        {|
+record Acc : Prop where
+  inductive
+  constructor acc
+  field next : ℕ → Acc
+
+depth : Acc → ℕ
+depth (acc next) = 0
+|}
+        rule;
+      accepts ~options:prop
+        {|
+data Either (P Q : Prop) : Prop where
+  left  : P → Either P Q
+  right : Q → Either P Q
+
+swap : {P Q : Prop} → Either (Either P Q) Q → Either Q P
+swap (left (left p))  = right p
+swap (left (right q)) = left q
+swap (right q)        = left q
+
+data Empty : Prop where
+
+data _≐_ (x : ℕ) : ℕ → Prop where
+  same : x ≐ x
+
+absurd : 0 ≐ 1 → ℕ
+absurd ()
+
+record ⊤ : Prop where
+  constructor tt
+
+unit : ⊤ → ℕ
+unit tt = 0
+|});
+  it "should require evidence for a hidden proof" (fun () ->
+      let prop = "{-# OPTIONS --prop #-}\n" in
+      let empty = "data Empty : Prop where\n" in
+      rejects ~options:prop
+        (empty ^ "f : {p : Empty} → ℕ\nf = 0\n\ng : ℕ\ng = f\n")
+        "unsolved metavariable";
+      rejects ~options:prop
+        (empty
+       ^ "record R : Set where\n\
+         \  field\n\
+         \    n : ℕ\n\
+         \    p : Empty\n\
+          r : R\n\
+          r = record { n = 0 }\n")
+        "unsolved metavariable";
+      accepts ~options:prop
+        "record ⊤ : Prop where\n\
+        \  constructor tt\n\
+         f : {p : ⊤} → ℕ\n\
+         f = 0\n\n\
+         g : ℕ\n\
+         g = f\n");
+  it "should prove a missing case empty only without a proof to decide"
+    (fun () ->
+      let prop = "{-# OPTIONS --prop #-}\n" in
+      accepts ~options:prop
+        "data Zero : ℕ → Prop where\n\
+        \  zero! : Zero 0\n\
+         f : (n : ℕ) → Zero n → ℕ\n\
+         f zero _ = 0\n";
+      rejects ~options:prop
+        "data Small : ℕ → Prop where\n\
+        \  zero! : Small 0\n\
+        \  one! : Small 1\n\
+         f : (n : ℕ) → Small n → ℕ\n\
+         f zero _ = 0\n"
+        "incomplete pattern matching")

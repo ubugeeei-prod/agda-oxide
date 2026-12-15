@@ -1,0 +1,267 @@
+let accepts, rejects = Source_cases.(accepts, rejects)
+let pair = Copatterns_sources_test.pair
+
+let register it =
+  let sigma =
+    {|
+record Σ (A : Set) (B : A → Set) : Set where
+  constructor _,_
+  field
+    π₁ : A
+    π₂ : B π₁
+open Σ
+T : Bool → Set
+T true = ℕ
+T false = Bool
+|}
+  in
+
+  let irrelevant =
+    {|
+record Irr (A : Set) : Set where
+  constructor [_]
+  field .irr : A
+open Irr
+|}
+  in
+
+  it "should ensure that projections nest and take further arguments" (fun () ->
+      accepts
+        (pair
+       ^ {|
+nest : ℕ → (ℕ × Bool) × ℕ
+fst (fst (nest n)) = n
+snd (fst (nest n)) = false
+snd (nest n) = n + n
+a : nest 2 ≡ ((2 , false) , 4)
+a = refl
+later : ℕ → (ℕ × Bool) × ℕ
+later n .fst .fst = n
+later n .fst .snd = false
+later n .snd = n + n
+b : ∀ n → nest n ≡ later n
+b n = refl
+function : ℕ → (ℕ → ℕ) × Bool
+fst (function n) m = n + m
+snd (function n) = true
+c : fst (function 2) 3 ≡ 5
+c = refl
+|}
+        ));
+  it "should keep hidden patterns on the field side of a projection" (fun () ->
+      accepts
+        {|record Smash (A : Set) : Set where
+  field smash : {x y : A} → x ≡ y
+open Smash {{...}}
+instance
+  law : {A : Set} {a b : A} → Smash (a ≡ b)
+  smash {{law}} {x = refl} {refl} = refl
+|};
+      let prefix =
+        {|record R : Set where
+  field pick : {x : ℕ} → ℕ
+open R
+r : {x : ℕ} → R
+|}
+      in
+      let result n =
+        prefix ^ "pick r {x = n} = n\nproof : pick (r {1}) {2} ≡ " ^ n
+        ^ "\nproof = refl\n"
+      in
+      accepts (result "2");
+      rejects (result "1") "!=<";
+      rejects (prefix ^ "pick r {n} {m} = n\n") "too many arguments";
+      rejects
+        {|record R : Set where
+  field pick : {y : ℕ} → ℕ
+open R
+r : {x : ℕ} → R
+pick r {x = n} = n
+|}
+        "unexpected hidden argument pattern");
+  it "should align labelled arguments before the hidden field patterns"
+    (fun () ->
+      let prefix =
+        {|record R : Set where
+  field pick : {n : ℕ} → ℕ
+open R
+r : {a x : ℕ} → {{b : Bool}} → {n : ℕ} → R
+|}
+      in
+      let clause patterns = prefix ^ "pick (r " ^ patterns ^ ") {n} = n\n" in
+      let result patterns expected =
+        clause patterns ^ "proof : pick (r {1} {2} {{true}} {3}) {4} ≡ "
+        ^ expected ^ "\nproof = refl\n"
+      in
+      accepts (result "{x = x}" "4");
+      accepts (result "{{b = b}}" "4");
+      rejects (result "{x = x}" "3") "!=<";
+      List.iter
+        (fun patterns ->
+          rejects (clause patterns)
+            "unexpected hidden argument pattern before projection")
+        [ "{x = x} {b = b}"; "{n = x} {n = y}"; "{{b = b}} {x = x}" ]);
+  it "should ensure that hidden arguments stay in place" (fun () ->
+      accepts
+        (pair
+       ^ {|
+r : {A : Set} → ℕ → {B : Set} → ℕ × Bool
+fst (r n) = n
+snd (r {A} n {B}) = true
+a : fst (r {ℕ} 4 {Bool}) ≡ 4
+a = refl
+|}
+        );
+      rejects
+        (pair ^ "r : ℕ → ℕ → ℕ × Bool\nfst (r n) = n\nsnd (r n m) = true\n")
+        "the projection fst applies to r after its 2 explicit arguments, but 1 \
+         are matched here");
+  it "should ensure that a later field sees the fields given before it"
+    (fun () ->
+      accepts
+        (sigma ^ "dep : Bool → Σ Bool T\nπ₁ (dep b) = true\nπ₂ (dep b) = 5\n");
+      (* A field is known to the clauses that follow all of its own. *)
+      rejects
+        (sigma ^ "dep : Bool → Σ Bool T\nπ₂ (dep b) = 5\nπ₁ (dep b) = true\n")
+        "unsolved constraint";
+      rejects
+        (sigma
+       ^ {|
+dep : Bool → Σ Bool T
+π₁ (dep true) = true
+π₂ (dep false) = 5
+π₁ (dep false) = true
+π₂ (dep true) = 5
+|}
+        )
+        "unsolved constraint");
+  it "should ensure that every field must be defined and belong to the result"
+    (fun () ->
+      rejects
+        (pair ^ "p : ℕ → ℕ × Bool\nfst (p n) = suc n\n")
+        "incomplete pattern matching: no clause defines the field snd of p";
+      rejects
+        (pair ^ "p : ℕ → ℕ\nfst (p n) = suc n\n")
+        "p cannot be defined by projections: its result type Nat is not a \
+         record type";
+      rejects
+        (pair ^ sigma ^ "p : ℕ → ℕ × Bool\nπ₁ (p n) = true\nsnd (p n) = true\n")
+        "π₁ is not a field of the record type Nat × Bool";
+      rejects (pair ^ "fst (p n) = 1\n") "missing type signature for p");
+  it "should compute a nested sibling without re-entering its caller" (fun () ->
+      let fields =
+        pair
+        ^ {|
+value : ℕ → ℕ × (ℕ × ℕ)
+value n .fst = n
+value n .snd .fst = suc n
+value n .snd .snd = |}
+      in
+      let sibling = fields ^ "value n .snd .fst\n" in
+      accepts (sibling ^ "ok : value 2 ≡ (2 , (3 , 3))\nok = refl\n");
+      rejects (sibling ^ "bad : value 2 ≡ (2 , (3 , 2))\nbad = refl\n") "!=<";
+      rejects (fields ^ "value n .snd .snd\n") "termination checking failed");
+  it "should restore relevance before checking a sibling projection" (fun () ->
+      let fields visible copy =
+        {|
+record View : Set where
+  field
+    .hidden : ℕ
+    visible : ℕ
+    copy : ℕ
+open View
+build : .ℕ → ℕ → View
+build secret n .hidden = secret
+build secret n .visible = |}
+        ^ visible ^ "\nbuild secret n .copy = " ^ copy ^ "\n"
+      in
+      let project = "build secret n .visible" in
+      let sibling = fields "suc n" project in
+      accepts (sibling ^ "ok : build 10 2 .copy ≡ 3\nok = refl\n");
+      rejects (sibling ^ "bad : build 10 2 .copy ≡ 10\nbad = refl\n") "!=<";
+      rejects (fields "secret" project) "secret is irrelevant";
+      rejects (fields "suc n" "secret") "secret is irrelevant");
+  it "should distinguish calls to different fields of a path" (fun () ->
+      let options = "{-# OPTIONS --cubical #-}\n" in
+      let path first second =
+        pair
+        ^ {|
+open import Agda.Primitive.Cubical
+open import Agda.Builtin.Cubical.Path renaming (_≡_ to _≡p_)
+p : (zero , zero) ≡p (zero , zero)
+p i .fst = |}
+        ^ first ^ "\np i .snd = " ^ second ^ "\n"
+      in
+      accepts ~options
+        (path "zero" "p i .fst"
+       ^ {|
+test : (i : I) → p i .snd ≡p zero
+test i j = zero
+r : (zero , zero) ≡p (zero , zero)
+r i .fst = zero
+r i .snd = zero
+eq : (i : I) → p i ≡p r i
+eq i j = p i
+|}
+        );
+      rejects ~options (path "zero" "p i .snd") "termination checking failed";
+      rejects ~options
+        (path "p i .snd" "p i .fst")
+        "termination checking failed");
+  it "should ensure that recursion through a field must decrease" (fun () ->
+      rejects
+        (pair ^ "p : ℕ → ℕ × Bool\nfst (p n) = fst (p n)\nsnd (p n) = true\n")
+        "termination checking failed";
+      rejects
+        (pair ^ "p : ℕ → ℕ × Bool\nfst (p n) = 0\nsnd (p n) = snd (p (suc n))\n")
+        "termination checking failed");
+  it
+    "should ensure that an irrelevant field may take irrelevant arguments apart"
+    (fun () ->
+      accepts
+        (irrelevant
+       ^ {|
+keep : {A : Set} → .(Irr A) → Irr A
+irr (keep [ a ]) = a
+pick : .Bool → Irr ℕ
+irr (pick true) = 1
+irr (pick false) = 0
+local : .ℕ → Irr ℕ
+irr (local n) = helper n
+  where
+  helper : ℕ → ℕ
+  helper m = m
+|}
+        );
+      (* Outside an irrelevant field the argument stays out of reach. *)
+      rejects
+        (irrelevant ^ "bad : {A : Set} → .(Irr A) → Irr A\nbad [ a ] = [ a ]\n")
+        "cannot match on an irrelevant argument");
+  it "should check projections after refining the branch type" (fun () ->
+      accepts
+        (pair
+       ^ {|
+mixed : ℕ → ℕ × Bool
+mixed zero = 0 , true
+fst (mixed (suc n)) = n
+snd (mixed (suc n)) = false
+ok : mixed 3 ≡ (2 , false)
+ok = refl
+|}
+        );
+      let branch field =
+        pair
+        ^ {|
+T : Bool → Set
+T true = ℕ × (ℕ → ℕ)
+T false = ℕ
+branch : (b : Bool) → T b
+branch true .fst = 2
+|}
+        ^ field ^ "branch false = 4\n"
+      in
+      accepts
+        (branch "branch true .snd x = suc x\n"
+        ^ "test : snd (branch true) 3 ≡ 4\ntest = refl\n");
+      rejects (branch "") "no clause defines the field snd";
+      rejects (branch "branch true .snd x = false\n") "!=<")
