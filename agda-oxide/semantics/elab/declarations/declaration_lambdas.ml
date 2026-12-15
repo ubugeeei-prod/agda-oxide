@@ -323,6 +323,34 @@ let signature_lambda e (ctx : Session.ctx) id (g : Session.generalization) =
         Session.signature_reference e ctx id prefix arguments
   | _ -> lambda_reference e ctx id
 
+(* In [apply (step x) (case y of λ where …)], the application result
+   can select [step]. Its input type is the result type of the branches.
+   Let the enclosing declaration check those choices once the case
+   function is available for conversion. *)
+let feeds_constructor (e : Session.state) (ctx : Session.ctx) expected =
+  let consumes meta (choice : Session.constructor_obligation) =
+    Term.tick e.core;
+    match choice.constructor_candidates with
+    | _ :: _ :: _ -> (
+        match Eval.force e.core choice.constructor_type with
+        | Term.VPi (_, input, _) -> (
+            match Eval.force e.core input with
+            | Term.VFlex (other, _) -> meta = other
+            | _ -> false)
+        | _ -> false)
+    | _ -> false
+  in
+  e.constructor_obligations <> []
+  &&
+  match Eval.force e.core expected with
+  | Term.VPi (_, _, body) -> (
+      let result = Eval.instantiate e.core body (Term.VRigid (ctx.level, [])) in
+      match Eval.force e.core result with
+      | Term.VFlex (meta, _) ->
+          List.exists (consumes meta) e.constructor_obligations
+      | _ -> false)
+  | _ -> false
+
 (* A pattern-matching lambda is an auxiliary function over the context.
    Its signature keeps the family calls of the expected type for lossy
    inference, as a split's signature does. *)
@@ -419,12 +447,13 @@ let extended_lambda e ctx (expr : Parse.expr) expected =
          definition, whose metavariable range includes this helper. *)
       let defer_metas =
         e.nesting > 0
-        && List.exists
-             (fun (clause : Session.node) ->
-               match clause.body with
-               | Some { Parse.form = Parse.Underscore; _ } -> true
-               | _ -> false)
-             nodes
+        && ((before <> [] && feeds_constructor e ctx expected)
+           || List.exists
+                (fun (clause : Session.node) ->
+                  match clause.body with
+                  | Some { Parse.form = Parse.Underscore; _ } -> true
+                  | _ -> false)
+                nodes)
       in
       Definitions.define_function ~defer_metas e ctx id expr.first nodes;
       (match e.quoted_patterns with

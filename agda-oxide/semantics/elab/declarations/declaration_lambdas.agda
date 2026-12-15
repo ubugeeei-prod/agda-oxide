@@ -115,3 +115,28 @@ module CaptureThinning {A : Set} where
   preserves-slots [] selected slot = refl
   preserves-slots (_ ∷ binders) selected slot
     rewrite preserves-slots binders selected slot = refl
+
+module ConstructorChoice where
+  data Left : Set where
+    wrap : Bool → Left
+  data Right : Set where
+    wrap : Bool → Right
+  data Result : Set where
+    step : Bool → Left → Result
+  data Other : Set where
+    step : Bool → Right → Other
+
+  apply : {A : Set} {P : A → Set} → ((x : A) → P x) → (x : A) → P x
+  apply f x = f x
+
+  case : {A B : Set} → A → (A → B) → B
+  case x f = f x
+
+  choose : Bool → Result
+  choose x = apply (step x) (case x λ where
+    true  → wrap true
+    false → wrap false)
+
+  preserves-input : ∀ x → choose x ≡ Result.step x (Left.wrap x)
+  preserves-input true  = refl
+  preserves-input false = refl

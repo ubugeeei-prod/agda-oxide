@@ -1,6 +1,44 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register ~without_k it =
+  it "should let a pending constructor select the type of case branches"
+    (fun () ->
+      let source =
+        {|
+module test where
+data B : Set where
+  yes no : B
+data V : Set where
+  wrap : B → V
+data W : Set where
+  wrap : B → W
+data R : Set where
+  step : B → V → R
+data S : Set where
+  step : B → W → S
+
+app : {A : Set} {P : A → Set} → ((x : A) → P x) → (x : A) → P x
+app f x = f x
+
+case : {A B : Set} → A → (A → B) → B
+case x f = f x
+|}
+      in
+      let body result scrutinee last =
+        source ^ "test : B → " ^ result ^ "\ntest x = app (step x) (case "
+        ^ scrutinee ^ " λ where\n  yes → wrap yes" ^ last ^ ")\n"
+      in
+      let branch result term = body result "x" ("\n  no → " ^ term) in
+      accepts ~bare:true (branch "R" "wrap no");
+      accepts ~bare:true (branch "S" "wrap no");
+      rejects ~bare:true (branch "R" "wrap (V.wrap no)") "V !=< B";
+      rejects ~bare:true (branch "R" "W.wrap no") "V → R !=< W → R";
+      rejects ~bare:true (branch "R" "wrap _") "unsolved metavariable";
+      rejects ~bare:true (body "R" "x" "") "incomplete pattern matching";
+      rejects ~bare:true
+        (body "R" "yes" "\n  no → wrap no")
+        "ambiguous constructor";
+      rejects ~bare:true (branch "_" "wrap no") "ambiguous constructor");
   it "should preserve operands around closed mixfix lambda patterns" (fun () ->
       accepts
         {|
