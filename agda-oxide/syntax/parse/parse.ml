@@ -383,17 +383,7 @@ and clause (cursor : Cursor.cursor) first lhs =
 
 and where_block cursor =
   if Cursor.accept_keyword cursor "where" then
-    let declarations =
-      if
-        Cursor.keyword cursor "instance"
-        && not (Cursor.begins_line cursor cursor.position)
-      then
-        (* The instance declarations establish the layout after an inline
-           keyword, which can be farther right than its contents. *)
-        [ declaration cursor ]
-      else Cursor.block cursor declaration
-    in
-    Some (Local_where declarations)
+    Some (Local_where (Cursor.block cursor declaration))
   else if Cursor.keyword cursor "module" then
     let module_token = Cursor.take cursor in
     let module_name =

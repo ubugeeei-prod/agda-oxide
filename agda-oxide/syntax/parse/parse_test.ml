@@ -405,6 +405,30 @@ two = Set
               equal_int ~expected:2 (List.length declarations)
           | _ -> fail "expected an instance block in the where clause")
       | _ -> fail "where instance consumed a following declaration");
+  it "should retain a sibling import after semicolon-separated inline instances"
+    (fun () ->
+      match
+        declarations
+          {|f = local
+  where instance _ = left; instance _ = right
+        open import Names using (local)
+after = value
+|}
+      with
+      | [ parent; following ] -> (
+          require
+            (Option.is_none (clause following).where_)
+            "the following clause gained a where block";
+          match (clause parent).where_ with
+          | Some
+              (Parse.Local_where
+                [
+                  { decl = Parse.Block (Parse.Instance_block, [ _; _ ]); _ };
+                  { decl = Parse.Import { opened = true; _ }; _ };
+                ]) ->
+              ()
+          | _ -> fail "expected the open import beside the instance block")
+      | _ -> fail "the inline where block consumed the following clause");
   it "should preserve the pattern, arrow, and expression spans of inline with"
     (fun () ->
       let parsed =
