@@ -23,16 +23,17 @@ let family_plan cache id tree =
 (* The installed leaf witnesses one reduction. Always check native results
    before looking up the chosen global in the current kernel state. *)
 let select_family cache plan no yes high =
+  let module WordSelect = Word_select in
   let target = if high then yes else no in
   cache.Term.hits <- cache.Term.hits + 1;
   if cache.mode = Term.Native && plan.Term.calls < 8 then (
     plan.calls <- plan.calls + 1;
     if plan.calls = 8 then
-      plan.native <- Word_select.compile ~if_false:no ~if_true:yes);
+      plan.native <- WordSelect.compile ~if_false:no ~if_true:yes);
   match plan.native with
   | None -> target
   | Some code ->
-      let proposed = Word_select.call code high in
+      let proposed = WordSelect.call code high in
       if proposed = target then (
         cache.native_hits <- cache.native_hits + 1;
         proposed)

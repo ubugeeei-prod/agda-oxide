@@ -55,8 +55,11 @@
   in the consuming file. Limit an alias to its function when useful and
   check inferred exports before introducing a top-level alias. Prefer a
   typed parameter over qualifying every field of the same record. Refer
-  to kernel operations through their defining module. Keep the original
-  snake_case file names and the compatibility interface for existing clients.
+  to kernel operations through their defining module. Keep the same
+  `snake_case` stem on colocated files, for example `int_option.ml`,
+  `int_option.mli` and `int_option.agda`. In a client, bind
+  `module IntOption = Int_option` when using that compound name repeatedly.
+  Preserve compatibility for existing clients.
 - Begin test files with `describe "…" @@ fun it ->` after imports and any
   essential shared setup. Register cases in reading order and put each
   `it "should …"` next to the code that exercises the behavior. Keep inputs,
