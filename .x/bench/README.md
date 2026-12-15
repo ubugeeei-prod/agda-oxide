@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Reindexed relations](history/2026_12_16_reindexed_relations/README.md) checks four TypeTopology roots and retains generalized argument counts.
+
 [Record pragmas](history/2026_12_16_record_pragmas/README.md) checks imported projection notation and exact splits with inline constructors.
 
 [Typed quantities and constructor patterns](history/2026_12_16_typed_quantities/README.md) checks five Cubical Mini and seven Agda Core roots.
