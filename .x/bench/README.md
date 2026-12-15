@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Option defaults](history/2026_12_15_option_defaults/README.md) compares four import workloads.
+
 [Reflection roles](history/2026_12_15_reflection_roles/README.md) covers six agda-unimath modules and two controls.
 
 [Local families](history/2026_12_15_local_families/README.md) adds one agda-unimath file and records two inference controls.
