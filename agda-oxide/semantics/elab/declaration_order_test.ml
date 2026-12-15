@@ -1,0 +1,167 @@
+let accepts, rejects = Source_cases.(accepts, rejects)
+
+let register_interleaved it =
+  let interleaved = "interleaved mutual\n" in
+  it "should group interleaved clauses at the first clause" (fun () ->
+      let signatures = "  f : ℕ → ℕ\n  g : ℕ → ℕ\n" in
+      let clauses = "  f zero = 0\n  g m = f m\n" in
+      let both = interleaved ^ signatures ^ clauses in
+      accepts (both ^ "  f (suc n) = g n\ntest : f 2 ≡ 0\ntest = refl\n");
+      rejects (both ^ "  f (suc n) = g (suc n)\n") "termination checking failed";
+      rejects
+        (interleaved ^ "  f zero = 0\n" ^ signatures)
+        "missing type signature";
+      rejects
+        (interleaved
+       ^ "  f : ℕ → ℕ\n\
+         \  f zero = 0\n\
+         \  g : ℕ → ℕ\n\
+         \  g n = n\n\
+         \  f (suc n) = g n\n")
+        "not in scope: g");
+  it "should close signatures within the interleaved block" (fun () ->
+      rejects (interleaved ^ "  f : ℕ → ℕ\nf x = x\n") "missing definition of f";
+      rejects
+        (interleaved ^ "  data D : Set\ndata D where\n  c : D\n")
+        "missing definition of D";
+      rejects
+        ("f : ℕ → ℕ\n" ^ interleaved ^ "  f n = n\n")
+        "cannot complete an earlier signature");
+  it "should assign constructors to declared datatypes before coverage"
+    (fun () ->
+      let d = interleaved ^ "  data D : Set where\n    a : D\n" in
+      accepts
+        (d
+       ^ "  data E : Set\n\
+         \  data _ where\n\
+         \    b : D\n\
+         \    c : E\n\
+         \  f : D → E\n\
+         \  f a = c\n\
+         \  f b = c\n");
+      rejects
+        (d ^ "  f : D → ℕ\n  f a = 0\n  data D where\n    b : D\n")
+        "incomplete pattern matching";
+      rejects (d ^ "  data D where\n    a : D\n") "duplicate constructor";
+      rejects
+        (d ^ "  data D where\n    bad : (D → D) → D\n")
+        "not strictly positive";
+      rejects (d ^ "  data _ where\n    b : ℕ\n") "no matching data signature");
+  it "should bind interleaved constructors with the header parameters"
+    (fun () ->
+      let d = interleaved ^ "  data D (A : Set) : Set\n" in
+      accepts (d ^ "  data _ where\n    c : A → D A\n");
+      accepts (d ^ "  data D B where\n    c : A → D A\n");
+      rejects (d ^ "  data D B where\n    c : B → D B\n") "not in scope: B")
+
+let register_mutual it =
+  it "should ensure that mutual blocks declare before they define" (fun () ->
+      accepts
+        {|
+mutual
+  even : ℕ → Bool
+  even zero = true
+  even (suc n) = odd n
+  odd : ℕ → Bool
+  odd zero = false
+  odd (suc n) = even n
+a : even 10 ≡ true
+a = refl
+|};
+      accepts
+        {|
+mutual
+  data Tree : Set where
+    node : Forest → Tree
+  data Forest : Set where
+    nil : Forest
+    cons : Tree → Forest → Forest
+|};
+      (* Signatures in nested [abstract] and [private] blocks come first too,
+         and keep their sealing. *)
+      let sealed =
+        {|
+mutual
+  abstract
+    even : ℕ → Bool
+    even zero = true
+    even (suc n) = odd n
+  private
+    odd : ℕ → Bool
+    odd zero = false
+    odd (suc n) = even n
+|}
+      in
+      accepts sealed;
+      rejects (sealed ^ "a : even 0 ≡ true\na = refl\n") "!=<";
+      rejects "mutual\n  f : ℕ → ℕ\n  g : ℕ → ℕ\n  g n = f n\n"
+        "missing definition of f";
+      (* Signatures themselves are still read in order. *)
+      rejects "mutual\n  f : ℕ → T\n  f n = n\n  T : Set\n  T = ℕ\n"
+        "not in scope: T";
+      rejects
+        "mutual\n\
+        \  loop : ℕ → ℕ\n\
+        \  loop n = spin n\n\
+        \  spin : ℕ → ℕ\n\
+        \  spin n = loop n\n"
+        "termination checking failed";
+      (* A module or a nested mutual block has no place in a mutual block. *)
+      rejects "mutual\n  module M where\n    x : ℕ\n    x = 0\n"
+        "module definitions in mutual blocks are not supported";
+      rejects "mutual\n  mutual\n    x : ℕ\n    x = 0\n"
+        "mutual blocks in mutual blocks are not supported";
+      accepts
+        "module N where\n\
+        \  x : ℕ\n\
+        \  x = 0\n\
+         mutual\n\
+        \  module K = N\n\
+        \  y : ℕ\n\
+        \  y = K.x\n")
+
+let register_fixities it =
+  it "should ensure that duplicate signatures are rejected" (fun () ->
+      rejects "data D : Set\ndata D : Set where\n  c : D\n"
+        "duplicate definition of D";
+      rejects "record R : Set\nrecord R : Set where\n  field\n    n : ℕ\n"
+        "duplicate definition of R";
+      accepts "data D : Set\ndata D where\n  c : D\n";
+      accepts "record R : Set\nrecord R where\n  field\n    n : ℕ\n");
+  it "should ensure that fixities apply to the whole block" (fun () ->
+      accepts
+        {|
+a : ℕ
+a = 1 ⊕ 2 ⊕ 3
+  where
+  infixl 6 _⊕_
+  _⊕_ : ℕ → ℕ → ℕ
+  m ⊕ n = m + n
+six : a ≡ 6
+six = refl
+|};
+      accepts
+        {|
+module M where
+  infixr 5 _∙_
+  _∙_ : ℕ → ℕ → ℕ
+  m ∙ n = m + n
+open M
+b : 1 ∙ 2 ∙ 3 ≡ 6
+b = refl
+|});
+  it "should ensure that a name takes one fixity in its block" (fun () ->
+      let operator = "_⊕_ : ℕ → ℕ → ℕ\nm ⊕ n = m\n" in
+      let conflict = "multiple fixity or syntax declarations for _⊕_" in
+      rejects (operator ^ "infixl 5 _⊕_\ninfixr 6 _⊕_\n") conflict;
+      rejects (operator ^ "infixl 5 _⊕_\ninfixl 5 _⊕_\n") conflict;
+      (* Nested blocks of the same level count, and so does an undeclared
+         name. *)
+      rejects (operator ^ "infixl 5 _⊕_\nprivate\n  infixl 6 _⊕_\n") conflict;
+      rejects "infixl 5 _⊕_\ninfixl 6 _⊕_\n" conflict;
+      (* One declaration may list a name twice, and a module is another
+         block. *)
+      accepts (operator ^ "infixl 5 _⊕_ _⊕_\n");
+      accepts
+        (operator
+       ^ "infixl 5 _⊕_\nmodule M where\n  infixr 6 _⊕_\n  x : ℕ\n  x = 0\n"))

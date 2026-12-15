@@ -16,8 +16,6 @@ agda-oxide/semantics/elab/context.agda	688
 agda-oxide/semantics/elab/copatterns.ml	1427
 agda-oxide/semantics/elab/datatypes.ml	1187
 agda-oxide/semantics/elab/datatypes_test.ml	2065
-agda-oxide/semantics/elab/declarations.ml	2191
-agda-oxide/semantics/elab/declarations_test.ml	1921
 agda-oxide/semantics/elab/definitions.ml	1717
 agda-oxide/semantics/elab/definitions_test.ml	880
 agda-oxide/semantics/elab/elab.ml	1328

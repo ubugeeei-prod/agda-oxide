@@ -278,7 +278,12 @@
 (library
  (name declarations)
  (public_name agx-semantics.declarations)
- (modules declarations)
+ (modules
+  declarations
+  declaration_order
+  declaration_blocks
+  declaration_modules
+  declaration_lambdas)
  (libraries
   agx-semantics.declaration_warnings
   agx-mixfix

@@ -24,6 +24,10 @@
   context.agda
   copatterns.agda
   datatypes.agda
+  declaration_blocks.agda
+  declaration_lambdas.agda
+  declaration_modules.agda
+  declaration_order.agda
   declarations.agda
   definitions.agda
   elab.agda

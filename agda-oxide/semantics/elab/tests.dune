@@ -363,7 +363,14 @@
 
 (test
  (name declarations_test)
- (modules declarations_test)
+ (modules
+  declarations_test
+  declaration_blocks_test
+  declaration_order_test
+  declaration_lambdas_test
+  declaration_modules_test
+  declarations_mutual_differential_test
+  declarations_sealing_differential_test)
  (libraries
   agx-source-cases
   agx-semantics.check

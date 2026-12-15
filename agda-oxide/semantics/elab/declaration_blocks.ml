@@ -1,0 +1,337 @@
+(* The definitions of an [abstract] or [opaque] block are sealed. *)
+let sealed_block e sealing (check : unit -> unit) =
+  let outer = e.Session.sealing in
+  e.sealing <- sealing;
+  Fun.protect
+    ~finally:(fun () ->
+      e.sealing <- outer;
+      Session.conceal e)
+    check
+
+(* What applying a module made of an opaque definition unfolds as the
+   original does. A definition the user wrote is not followed: a transparent
+   alias of an opaque name unfolds nothing. *)
+let rec opaque_original e id =
+  if Session.Ids.mem e.Session.session.seals id then id
+  else
+    let member = Session.copied_from e.session id in
+    if member < 0 then id else opaque_original e member
+
+(* A new opaque block unfolds itself, what its parent unfolds, and what the
+   blocks of the names in its unfolding clauses unfold. A name that is not
+   opaque unfolds nothing. As in Agda's [unambiguousConOrDef], a name that is
+   not in scope, or that is not an unambiguous definition or constructor,
+   only draws a warning. *)
+let opaque_block e (ctx : Session.ctx) (names : Parse.expr list) =
+  let session = e.Session.session in
+  let block = Session.Ids.length session.Session.unfoldings in
+  let inherited =
+    match e.sealing with
+    | Session.Sealing_opaque parent ->
+        Session.Ids.find session.unfoldings parent
+    | Session.Transparent | Session.Sealing_abstract -> []
+  in
+  let transparent (name : Parse.expr) blocks =
+    Session.warn e name.first UnfoldTransparentName
+      ("The name "
+      ^ Parse.name_text e.tokens name
+      ^ ", mentioned by an unfolding clause, does not belong to an opaque \
+         block. This has no effect.");
+    blocks
+  in
+  let wrong_name (name : Parse.expr) blocks =
+    Session.warn e name.first UnfoldingWrongName
+      ("Name in unfolding clause should be unambiguous defined name: "
+      ^ Parse.name_text e.tokens name);
+    blocks
+  in
+  let unfold blocks (name : Parse.expr) =
+    if
+      name.first = name.last
+      && Context.lookup ctx (Session.text e name.first) >= 0
+    then wrong_name name blocks
+    else
+      match Session.find_entity e name with
+      | Some (Session.Global { id; _ }) -> (
+          match Session.Ids.find_opt session.seals (opaque_original e id) with
+          | Some { Session.owner = Session.Opaque_in other; _ } ->
+              List.rev_append (Session.Ids.find session.unfoldings other) blocks
+          | _ -> transparent name blocks)
+      | Some (Session.Constructors [ _ ] | Session.Sort_name _) ->
+          transparent name blocks
+      | Some (Session.Constructors _ | Session.Synonym _) ->
+          wrong_name name blocks
+      | Some _ ->
+          Session.fail e name.first "only opaque definitions can be unfolded"
+      | None ->
+          Session.warn e name.first NotInScope
+            ("Not in scope: " ^ Parse.name_text e.tokens name);
+          blocks
+  in
+  let blocks = List.fold_left unfold (block :: inherited) names in
+  Session.Ids.replace session.unfoldings block
+    (List.sort_uniq Int.compare blocks);
+  block
+
+(* An embedded builtin module postulates what its BUILTIN pragmas then
+   define, as Agda.Builtin.Coinduction does. *)
+let forbid_postulates e token =
+  if
+    Options.safe e.Session.options
+    && not (String.starts_with ~prefix:"<builtin>/" e.path)
+  then Session.fail e token "postulates are not allowed with --safe"
+
+(* The signatures of a postulate block. Postulated instances, named or not,
+   are registered as they are declared; a pragma may follow them. *)
+let rec postulates e ctx mode (inner : Parse.declaration list) =
+  List.iter
+    (fun (inner : Parse.declaration) ->
+      match inner.decl with
+      | Parse.Signature { names; type_; irrelevant; erasure; tactic; _ } ->
+          Definitions.refuse_tactic e tactic;
+          let declared id =
+            match mode with
+            | `Ordinary -> ()
+            | `Instance | `Instance_block ->
+                if mode = `Instance_block then
+                  e.Session.instance_declared <- id :: e.instance_declared;
+                Instances.register ~prefix:ctx.Context.level e inner.token id
+          in
+          List.iter
+            (fun name ->
+              Definitions.declare_signature ~irrelevant
+                ~erased:(Option.is_some erasure) ~declared e ctx ~postulate:true
+                name type_)
+            names
+      | Parse.Block (Parse.Instance_block, children) ->
+          postulates e ctx
+            (if mode = `Ordinary then `Instance else mode)
+            children
+      | Parse.Block (Parse.Private, children) ->
+          let private_ = e.private_ in
+          e.private_ <- true;
+          postulates e ctx mode children;
+          e.private_ <- private_
+      | Parse.Pragma -> (
+          match Declaration_warnings.pragma_words e inner.token with
+          | "POLARITY" :: _ ->
+              Session.fail e inner.token
+                "A `postulate` block can only contain type signatures, \
+                 possibly under keywords `instance` and `private`"
+          | _ -> Pragmas.pragma e ctx inner.token)
+      | _ -> Session.fail e inner.token "only type signatures can be postulated")
+    inner
+
+let primitives e (ctx : Session.ctx) token inner =
+  if ctx.level <> 0 then
+    Session.unsupported e token
+      "primitive declarations in a parameterized context";
+  List.iter
+    (fun (inner : Parse.declaration) ->
+      match inner.decl with
+      | Parse.Signature
+          {
+            names;
+            type_;
+            irrelevant = false;
+            visibility = Parse.Explicit;
+            erasure = None;
+            tactic = None;
+          } ->
+          List.iter
+            (fun token ->
+              let name = Session.text e token in
+              Session.fresh e token name Session.Definition;
+              let mark = Core.meta_count e.core in
+              let term =
+                (* Only the embedded Agda.Primitive.Cubical declares
+                   the Kan operations, and it leaves the sort of an
+                   unused interval binder to upstream's type. *)
+                match Pragmas.kan_type e token name with
+                | Some expected -> expected
+                | None ->
+                    let term, _, _ = Generalization.signature e ctx type_ in
+                    term
+              in
+              Metas.finish_declaration e mark;
+              let definition =
+                Pragmas.primitive e token name (Session.eval e ctx term)
+              in
+              let id = Session.add_function e ctx name term in
+              (Core.global e.core id).Core.definition <- definition;
+              (match definition with
+              | Core.Primitive (Core.Word_operation Core.Word_to_nat) ->
+                  Session.happened e (Interface.Bound ("WORD64TONAT", id))
+              | Core.Primitive (Core.Float_operation (Core.Float_to_word _)) ->
+                  Session.happened e (Interface.Bound ("primFloatToWord64", id))
+              | Core.Primitive (Core.Text_operation Core.Char_to_nat) ->
+                  Session.happened e (Interface.Bound ("CHARTONAT", id))
+              | Core.Primitive (Core.Text_operation (Core.String_to_list _)) ->
+                  Session.happened e (Interface.Bound ("STRINGTOLIST", id))
+              | Core.Primitive (Core.Text_operation (Core.String_from_list _))
+                ->
+                  Session.happened e (Interface.Bound ("STRINGFROMLIST", id))
+              (* Negation names the connections it produces. *)
+              | Core.Primitive Core.Interval_min ->
+                  Session.happened e (Interface.Bound ("primIMin", id))
+              | Core.Primitive Core.Interval_max ->
+                  Session.happened e (Interface.Bound ("primIMax", id))
+              | Core.Primitive (Core.Interval_negation _) ->
+                  Session.happened e (Interface.Bound ("primINeg", id))
+              | Core.Primitive (Core.Partial_union _) ->
+                  e.core.faces <- { e.core.faces with Core.union = id };
+                  Session.happened e (Interface.Bound ("primPOr", id))
+              | Core.Primitive (Core.Kan (Core.Transport, _)) ->
+                  e.core.faces <- { e.core.faces with Core.transport = id };
+                  Session.happened e (Interface.Bound ("primTransp", id))
+              | Core.Primitive (Core.Kan (Core.Homogeneous_composition, names))
+                ->
+                  e.core.faces <- { e.core.faces with Core.hcomp = id };
+                  Session.happened e (Interface.Bound ("primHComp", id));
+                  Pragmas.complete_composition e names ~composition:id
+              | Core.Primitive
+                  (Core.Kan ((Core.Glue_universe _ | Core.Glue _), _)) ->
+                  Session.happened e (Interface.Bound (name, id))
+              | Core.Primitive Core.Unevaluated when name = "primComp" ->
+                  Session.happened e (Interface.Bound (name, id))
+              (* A property module finds the conversion it states
+                 the injectivity of by its name. *)
+              | Core.Primitive Core.Unevaluated
+                when List.mem name [ "primMetaToNat"; "primQNameToWord64s" ] ->
+                  Session.happened e (Interface.Bound (name, id))
+              | _ -> ());
+              Session.declare e name (Session.global_entity id 0 0))
+            names
+      | _ ->
+          Session.fail e inner.token
+            "only explicit relevant type signatures can declare primitives")
+    inner
+
+let variables e ctx inner =
+  List.iter
+    (fun (inner : Parse.declaration) ->
+      match inner.decl with
+      | Parse.Signature
+          { names; type_; visibility; irrelevant; erasure; tactic } ->
+          Definitions.refuse_tactic e tactic;
+          (* A variable can go unused. Check the shared type now,
+             before any of the names enter scope. Each later use
+             still needs fresh parameters for its dependencies. *)
+          let mark = Core.meta_count e.core in
+          ignore (Generalization.signature ~variable:"_" e ctx type_);
+          Metas.finish_declaration e mark;
+          let erased = Option.is_some erasure in
+          let visibility =
+            match visibility with
+            | Parse.Instance -> Core.Instance
+            | Explicit | Implicit -> Core.Implicit
+          in
+          List.iter
+            (fun name ->
+              Definitions.declare_variable e ctx ~visibility ~irrelevant ~erased
+                name type_)
+            names
+      | _ ->
+          Session.fail e inner.token
+            "only type signatures can declare generalizable variables")
+    inner
+
+let instance_members (e : Session.state) ~local (inner : Parse.declaration list)
+    =
+  let nested (declaration : Parse.declaration) =
+    match declaration.decl with
+    | Parse.Block (Parse.Instance_block, _) -> true
+    | _ -> false
+  in
+  (* An inline let can place the next instance keyword inside the implicit
+     layout block of the preceding one. Its declarations use the same scope. *)
+  let[@tail_mod_cons] rec flatten pending
+      (declarations : Parse.declaration list) =
+    match declarations with
+    | [] -> (
+        match pending with [] -> [] | rest :: pending -> flatten pending rest)
+    | { decl = Parse.Block (Parse.Instance_block, children); _ } :: rest ->
+        Core.tick e.core;
+        flatten (rest :: pending) children
+    | declaration :: rest ->
+        Core.tick e.core;
+        declaration :: flatten pending rest
+  in
+  let inner =
+    if local && List.exists nested inner then flatten [] inner else inner
+  in
+  List.iter
+    (fun (declaration : Parse.declaration) ->
+      match declaration.decl with
+      | Parse.Signature _ | Parse.Clause _ | Parse.Open _ | Parse.Import _ -> ()
+      | Parse.Module _ when not local -> ()
+      (* Sealing controls reduction. Signatures still register instances
+         at the enclosing nesting level, including during unfolding. *)
+      | Parse.Block (Parse.Opaque, body)
+        when (not local)
+             && List.for_all
+                  (fun (d : Parse.declaration) ->
+                    match d.decl with
+                    | Parse.Unfolding _ | Parse.Signature _ | Parse.Clause _ ->
+                        true
+                    | _ -> false)
+                  body ->
+          ()
+      | Parse.Block (Parse.Private, modules)
+        when (not local)
+             && List.for_all
+                  (fun (d : Parse.declaration) ->
+                    match d.decl with Parse.Module _ -> true | _ -> false)
+                  modules ->
+          ()
+      | Parse.Block (Parse.Postulate, _) -> ()
+      (* An overlap pragma may follow the instance it marks, as in Agda's
+         Overlap1. *)
+      | Parse.Pragma -> ()
+      | _ ->
+          Session.unsupported e declaration.token
+            "this declaration in an instance block")
+    inner;
+  inner
+
+let register_instances (e : Session.state) (ctx : Session.ctx) token ~local
+    ~pending names =
+  (* A mutual block declares the signatures of its instance blocks first. *)
+  if
+    List.exists
+      (fun (id, _) ->
+        (not (Session.is_pending e id)) && not (List.mem id e.instance_declared))
+      pending
+  then
+    Session.unsupported e token "an instance with a signature outside its block";
+  List.iter
+    (fun name ->
+      match Scope.find e.scope name with
+      | Some
+          {
+            entity =
+              Session.Global { id; parameters = 0; reexported = false; _ };
+            _;
+          }
+        when local && Session.is_pending e id ->
+          Session.fail e token ("missing definition of instance " ^ name)
+      | Some
+          {
+            entity =
+              Session.Global { id; prefix; parameters = 0; reexported = false };
+            _;
+          }
+        when local ->
+          if not (List.mem id e.instance_declared) then
+            Instances.register_scoped e ctx token (Some name) id prefix
+      | Some
+          {
+            entity =
+              Session.Global { id; prefix; parameters = 0; reexported = false };
+            _;
+          }
+        when prefix = ctx.level ->
+          if not (List.mem id e.instance_declared) then
+            Instances.register ~prefix e token id
+      | _ -> Session.unsupported e token "this name in an instance block")
+    names
