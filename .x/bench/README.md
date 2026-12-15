@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Tagged pairs](history/2026_12_16_tagged_pair_composition/README.md) checks a mapped Cubical composition and measures the cost of the additional reductions.
+
 [Constructor pattern notation](history/2026_12_16_constructor_pattern_notation/README.md) verifies Reduce and Conversion in Agda Core.
 
 [Local telescopes](history/2026_12_16_lossy_local_telescopes/README.md) compares graph equality readback with the full IterativeSets.Sum control.
