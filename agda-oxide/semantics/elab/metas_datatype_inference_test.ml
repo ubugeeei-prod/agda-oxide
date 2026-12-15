@@ -1,0 +1,358 @@
+let accepts, rejects = Source_cases.(accepts, rejects)
+
+let register it =
+  it "should let an occurrence under a stuck call or a metavariable wait"
+    (fun () ->
+      (* Upstream's occurs check fails only for a strongly rigid occurrence.
+         Pinned Agda 2.8.0 accepts [r] and [Indiscrete], and reports the
+         metavariable of [q] as unsolved. *)
+      let stuck =
+        {|
+f : ℕ → ℕ
+f zero = zero
+f (suc n) = n
+
+p : {x : ℕ} → x ≡ f x → x ≡ zero → ℕ
+p _ _ = 0
+|}
+      in
+      accepts (stuck ^ "r : ℕ\nr = p refl refl\n");
+      rejects (stuck ^ "q : _ ≡ zero → ℕ\nq = p refl\n") "unsolved metavariable";
+      accepts
+        {|
+open import Agda.Builtin.Unit using (⊤)
+
+record Lift (A : Set) : Set where
+  constructor lift
+  field lower : A
+
+record Category (Obj : Set) : Set₁ where
+  field
+    _⇒_       : Obj → Obj → Set
+    id        : ∀ {a} → a ⇒ a
+    _∘_       : ∀ {a b c} → b ⇒ c → a ⇒ b → a ⇒ c
+    identity² : ∀ {a} → (id {a} ∘ id) ≡ id
+
+Indiscrete : (A : Set) → Category A
+Indiscrete A = record
+  { _⇒_       = λ _ _ → Lift ⊤
+  ; id        = _
+  ; _∘_       = _
+  ; identity² = refl
+  }
+|};
+      rejects "s : {x : ℕ} → x ≡ suc x → ℕ\ns _ = 0\n\nt : ℕ\nt = s refl\n"
+        "!=<");
+  it "should rule out an instance that makes a postponed equation fail"
+    (fun () ->
+      (* [_%_] reduces to [mod-helper], so [?m % ?o = o % (p * m)] waits.
+         As upstream's [checkCandidateForMeta], each candidate for the
+         irrelevant [NonZero ?o] retries it, which rules out
+         [NonZero (p * m)]. *)
+      accepts
+        {|
+open import Agda.Builtin.Unit using (⊤)
+
+T : Bool → Set
+T true = ⊤
+T false = ⊥
+
+not-zero : ℕ → Bool
+not-zero zero = false
+not-zero (suc _) = true
+
+record NonZero (n : ℕ) : Set where
+  field nonZero : T (not-zero n)
+
+instance
+  suc-nonzero : ∀ {n} → NonZero (suc n)
+  suc-nonzero = _
+
+infixl 7 _%_
+_%_ : (dividend divisor : ℕ) .{{_ : NonZero divisor}} → ℕ
+m % suc n = m + n
+
+postulate
+  lemma : ∀ m n .{{_ : NonZero n}} → m % n ≡ m * n
+  %-congˡ : ∀ {m n o} .{{_ : NonZero o}} → m ≡ n → m % o ≡ n % o
+
+test : ∀ m p o .{{_ : NonZero m}} .{{_ : NonZero (p * m)}} →
+       o % (p * m) % m ≡ o * (p * m) % m
+test m p o = %-congˡ (lemma o (p * m))
+|});
+
+  it "should infer the unique enum argument from a blocked type" (fun () ->
+      let declarations =
+        {|
+data Choice : Set where first second third : Choice
+
+Result : ℕ → Choice → ℕ → Set
+Result _ first _ = ℕ
+Result _ second _ = Bool
+|}
+      in
+      let definition =
+        {|
+pass : ∀ {t} → Result 0 t 0 → Result 0 t 0
+pass x = x
+
+checked : ℕ → ℕ
+checked = pass
+|}
+      in
+      accepts (declarations ^ "Result _ third _ = ℕ → ℕ\n" ^ definition);
+      rejects
+        (declarations ^ "Result _ third _ = ℕ\n" ^ definition)
+        "unsolved metavariable");
+  let nominal_family =
+    {|
+data Kind : Set where first second : Kind
+data Flag : Set where on off : Flag
+data Selected : Set where selected : Selected
+data Unselected : Set where unselected : Unselected
+data Impossible : Set where impossible : Impossible
+
+Pick : Flag → Set
+Pick on = Selected
+Pick off = Unselected
+
+data Front (A : Set) : Set where front : Front A
+data Back (A : Set) : Set where back : Back A
+|}
+  in
+  it "should infer a unique datatype head before comparing its arguments"
+    (fun () ->
+      let source =
+        nominal_family
+        ^ {|
+Shape : Kind → Set → Set
+Shape first A = Front A
+Shape second A = Back A
+
+make : {k : Kind} {f : Flag} → Shape k (Pick f)
+make {first} = front
+make {second} = back
+
+inferred : Front Selected
+inferred = make
+
+other : Back Unselected
+other = make
+
+explicit : Front Selected
+explicit = make {first} {on}
+|}
+      in
+      accepts source;
+      rejects
+        (source ^ "invalid : Front Impossible\ninvalid = make\n")
+        (* Pinned Agda 2.8.0 inverts [Shape] and reports
+           [Pick _f != Impossible]. *)
+        "!=<");
+  it "should leave two inputs with the same datatype head ambiguous" (fun () ->
+      rejects
+        (nominal_family
+       ^ {|
+Shape : Kind → Set → Set
+Shape first A = Front A
+Shape second A = Front A
+
+make : {k : Kind} {f : Flag} → Shape k (Pick f)
+make {first} = front
+make {second} = front
+
+ambiguous : Front Selected
+ambiguous = make
+|}
+        )
+        "unsolved metavariable");
+  it
+    "should keep an input whose datatype head still depends on another argument"
+    (fun () ->
+      rejects
+        (nominal_family
+       ^ {|
+Other : Flag → Set
+Other on = Front Selected
+Other off = Back Unselected
+
+Shape : Kind → Flag → Set
+Shape first f = Front (Pick f)
+Shape second f = Other f
+
+make : {k : Kind} {f : Flag} → Shape k f
+make {first} = front
+make {second} {on} = front
+make {second} {off} = back
+
+ambiguous : Front Selected
+ambiguous = make
+|}
+        )
+        "unsolved metavariable");
+  it "should not try each input of a family whose clauses share a head"
+    (fun () ->
+      (* Only [first] fits, but both clauses return [Tag], so pinned
+         Agda 2.8.0 leaves [Result _c _A =< Tag One Two] blocked on [_c]. *)
+      rejects
+        {|
+data Choice : Set where first second : Choice
+data One : Set where one : One
+data Two : Set where two : Two
+data Tag (A B : Set) : Set where tag : Tag A B
+
+Result : Choice → Set → Set
+Result first A = Tag A One
+Result second A = Tag One A
+
+make : {c : Choice} {A : Set} → Result c A
+make {first} = tag
+make {second} = tag
+
+checked : Tag One Two
+checked = make
+|}
+        "unsolved metavariable");
+  it "should infer an enum input through a checked map" (fun () ->
+      let declarations =
+        {|
+data Code : Set where nat flag : Code
+data Choice : Set where one two : Choice
+
+Result : Code → Set
+Result nat = ℕ
+Result flag = Bool
+
+as-code : Choice → Code
+as-code one = nat
+|}
+      in
+      let use =
+        {|
+pass : ∀ {c} → Result (as-code c) → Result (as-code c)
+pass x = x
+
+checked : ℕ → ℕ
+checked = pass
+|}
+      in
+      accepts (declarations ^ "as-code two = flag\n" ^ use);
+      rejects
+        (declarations ^ "as-code two = nat\n" ^ use)
+        "unsolved metavariable");
+  it "should infer the suffix of a blocked recursive witness from its arguments"
+    (fun () ->
+      (* While [find] has no clauses, both [append] calls are stuck on them
+         and compared by their arguments, as upstream's [compareElims]
+         ([0597]). The suffix is used, so the two suffixes are equated. *)
+      let witness append_cases =
+        {|
+open import Agda.Builtin.Sigma using (Σ; _,_)
+
+append : List Bool → List Bool → List Bool
+|}
+        ^ append_cases
+        ^ {|
+data Pointwise : List Bool → List Bool → Set where
+  empty : Pointwise [] []
+  step : ∀ {x y xs ys} → x ≡ y → Pointwise xs ys → Pointwise (x ∷ xs) (y ∷ ys)
+
+data Inside : List Bool → Set where
+  here : Inside (true ∷ [])
+  there : ∀ {x xs} → Inside xs → Inside (x ∷ xs)
+
+Witness : List Bool → Set
+Witness source = Σ (List Bool) λ before → Σ (List Bool) λ after →
+                 Σ Bool λ selected → Pointwise source (append before (selected ∷ after))
+
+find : ∀ {xs} → Inside xs → Witness xs
+find here = [] , [] , true , step refl empty
+find (there {x} inside) =
+  let before , _ , _ , proof = find inside
+  in x ∷ before , _ , _ , step refl proof
+|}
+      in
+      let options = "{-# OPTIONS --safe --without-K #-}\n" in
+      accepts ~options
+        (witness "append [] ys = ys\nappend (x ∷ xs) ys = x ∷ append xs ys\n");
+      rejects ~options
+        (witness
+           "append [] ys = true ∷ []\nappend (x ∷ xs) ys = x ∷ append xs ys\n")
+        "unsolved metavariable";
+      rejects ~options
+        (witness "append [] ys = ys\nappend (x ∷ xs) ys = x ∷ append ys xs\n")
+        "unsolved metavariable";
+      (* Each cons clause that does not copy the head onto the recursive
+         append is refused, as Agda 2.8.0 refuses it. *)
+      List.iter
+        (fun cons ->
+          rejects ~options
+            (witness ("append [] ys = ys\nappend (x ∷ xs) ys = " ^ cons ^ "\n"))
+            "")
+        [ "x ∷ append xs xs"; "true ∷ append xs ys"; "append xs ys"; "x ∷ ys" ];
+      (* Nothing depends on the order in which the list type declares its
+         constructors. *)
+      accepts ~options
+        {|
+open import Agda.Builtin.Sigma using (Σ; _,_)
+
+data L : Set where
+  _∷'_ : Bool → L → L
+  nil : L
+
+append : L → L → L
+append nil ys = ys
+append (x ∷' xs) ys = x ∷' append xs ys
+
+data Pointwise : L → L → Set where
+  empty : Pointwise nil nil
+  step : ∀ {x y xs ys} → x ≡ y → Pointwise xs ys → Pointwise (x ∷' xs) (y ∷' ys)
+
+data Inside : L → Set where
+  here : Inside (true ∷' nil)
+  there : ∀ {x xs} → Inside xs → Inside (x ∷' xs)
+
+Witness : L → Set
+Witness source = Σ L λ before → Σ L λ after →
+                 Σ Bool λ selected → Pointwise source (append before (selected ∷' after))
+
+find : ∀ {xs} → Inside xs → Witness xs
+find here = nil , nil , true , step refl empty
+find (there {x} inside) =
+  let before , _ , _ , proof = find inside
+  in x ∷' before , _ , _ , step refl proof
+|});
+  it "should infer parameter scope through nested datatypes" (fun () ->
+      accepts
+        {|
+data Box (A : Set) : Set where box : A → Box A
+
+wrap : ∀ {A : Set} → Box (Box A) → Box (Box A)
+wrap v = v
+
+read : Box (Box ℕ) → ℕ
+read x = value x refl
+  where
+  value : ∀ v → wrap v ≡ v → ℕ
+  value (box (box n)) proof = n
+
+checked : read (box (box 7)) ≡ 7
+checked = refl
+|});
+  it "should allow a signature's level to depend on a data index" (fun () ->
+      let family =
+        {|
+open import Agda.Primitive using (Level; lsuc; lzero)
+
+level : ℕ → Level
+level zero = lzero
+level (suc n) = lsuc (level n)
+
+Family : (n : ℕ) → Set _
+Family n = Set (level n)
+|}
+      in
+      accepts (family ^ "at-one : Family 1\nat-one = Set\n");
+      rejects
+        (family ^ "bad : Set₁\nbad = (n : ℕ) → Family n\n")
+        "Setω !=< Set₁")

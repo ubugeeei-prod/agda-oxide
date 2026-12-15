@@ -58,7 +58,15 @@
 
 (test
  (name metas_test)
- (modules metas_test)
+ (modules
+  metas_test
+  metas_path_solutions_test
+  metas_inferred_levels_test
+  metas_inversion_test
+  metas_datatype_inference_test
+  metas_scoped_solutions_test
+  metas_projection_solutions_test
+  metas_level_differential_test)
  (libraries agx-source-cases agx-semantics.check agx-test))
 
 (test
