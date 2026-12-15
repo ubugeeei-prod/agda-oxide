@@ -1,0 +1,381 @@
+let describe, require, equal_int, fail =
+  Test.(describe, require, equal_int, fail)
+
+let run () =
+  describe "checked import cache" @@ fun it ->
+  it "should reuse a leading import only while its dependency bytes match"
+    (fun () ->
+      let exercise from_cache =
+        let dependency = ref "module Bridge where\npostulate T : Set\n" in
+        let dependency_path = ref (Some "Bridge.agda") in
+        let common =
+          let identities =
+            List.init 256 (fun i ->
+                Printf.sprintf "f%d : (A : Set) → A → A\nf%d A x = x\n" i i)
+          in
+          Source.of_string
+            ("module Common where\n\
+              open import Bridge public\n\
+              {-# WARNING_ON_IMPORT \"Use a newer module\" #-}\n\
+              {-# WARNING_ON_USAGE T \"Use a newer type\" #-}\n"
+            ^ String.concat "" identities)
+        in
+        let load = function
+          | "Common" -> Check.Loaded ("Common.agda", common, Check.No_library)
+          | "Bridge" -> (
+              match !dependency_path with
+              | Some path ->
+                  Check.Loaded
+                    (path, Source.of_string !dependency, Check.No_library)
+              | None -> Check.Missing)
+          | _ -> Check.Missing
+        in
+        let validations = ref 0 and rewinds = ref 0 in
+        let speculate () =
+          incr validations;
+          ( load,
+            fun () ->
+              incr rewinds;
+              load )
+        in
+        let compare ?(body = "x") ~max_steps name =
+          let text =
+            Printf.sprintf
+              "module %s where\nopen import Common\nid : T → T\nid x = %s\n"
+              name body
+          in
+          let syntax =
+            Result.get_ok
+              (Result.bind (Check.scan (Source.of_string text)) Check.parse)
+          in
+          let path = name ^ ".agda" in
+          let summarize =
+            Result.map (fun result ->
+                ( Check.declarations result,
+                  Check.remaining_steps result,
+                  List.map
+                    (fun (warning : Check.diagnostic) -> warning.message)
+                    (Check.warnings result) ))
+          in
+          let fresh =
+            Check.from_syntax ~max_steps ~path ~load syntax |> summarize
+          in
+          let cached =
+            from_cache ~max_steps ~path ~load ~speculate syntax |> summarize
+          in
+          Test.assert_eq ~expected:fresh cached;
+          cached
+        in
+        let accept name =
+          let _, _, warnings =
+            Result.get_ok (compare ~max_steps:100_000 name)
+          in
+          Test.assert_eq
+            ~expected:
+              [
+                "[UserWarning] Use a newer module";
+                "[UserWarning] Use a newer type";
+                "[UserWarning] Use a newer type";
+              ]
+            warnings
+        in
+        accept "First";
+        accept "Second";
+        equal_int ~expected:0 !validations;
+        accept "Third";
+        equal_int ~expected:1 !validations;
+        equal_int ~expected:0 !rewinds;
+        require
+          (Result.is_error (compare ~max_steps:0 "Limited"))
+          "a warmed import bypassed the step budget";
+        require
+          (Result.is_error (compare ~max_steps:100_000 "Bridge"))
+          "a warmed import hid an import cycle";
+        equal_int ~expected:1 !validations;
+        dependency := "module Bridge where\npostulate Other : Set\n";
+        require
+          (Result.is_error (compare ~max_steps:100_000 "Changed"))
+          "a changed transitive dependency used the original definitions";
+        equal_int ~expected:2 !validations;
+        equal_int ~expected:1 !rewinds;
+        dependency := "module Bridge where\npostulate T : Set\n";
+        accept "Restored";
+        equal_int ~expected:3 !validations;
+        require
+          (Result.is_error
+             (compare ~body:"unknown" ~max_steps:100_000 "Invalid"))
+          "a restored import hid an invalid declaration in the root";
+        equal_int ~expected:2 !rewinds;
+        dependency_path := Some "alternate/Bridge.agda";
+        accept "Moved";
+        equal_int ~expected:3 !rewinds;
+        dependency_path := None;
+        require
+          (Result.is_error (compare ~max_steps:100_000 "Missing"))
+          "a cached import used a dependency that is no longer available";
+        equal_int ~expected:4 !rewinds
+      in
+      exercise (Check.from_syntax_cached (Check.import_cache ()));
+      exercise (Check.from_syntax_serial (Check.serial_import_cache ())));
+  it "should reuse a leading import after OPTIONS or before the parameters"
+    (fun () ->
+      let common =
+        List.init 256 (fun i ->
+            Printf.sprintf "f%d : (A : Set) → A → A\nf%d A x = x\n" i i)
+        |> String.concat ""
+        |> ( ^ ) "module Common where\n"
+        |> Source.of_string
+      in
+      let load = function
+        | "Common" -> Check.Loaded ("Common.agda", common, Check.No_library)
+        | _ -> Check.Missing
+      in
+      let exercise from_cache =
+        let validations = ref 0 and rewinds = ref 0 in
+        let speculate () =
+          incr validations;
+          ( load,
+            fun () ->
+              incr rewinds;
+              load )
+        in
+        let compare ?(preamble = "") ?(parameters = "")
+            ?(body = "open import Common\ng : (A : Set) → A → A\ng = f0\n") name
+            =
+          let text =
+            preamble ^ "module " ^ name ^ parameters ^ " where\n" ^ body
+          in
+          let syntax =
+            Check.scan (Source.of_string text)
+            |> Result.get_ok |> Check.parse |> Result.get_ok
+          in
+          let path = name ^ ".agda" in
+          let summarize = function
+            | Ok result -> Ok (Check.declarations result)
+            | Error (failure : Check.diagnostic) -> Error failure.message
+          in
+          let fresh =
+            Check.from_syntax ~max_steps:100_000 ~path ~load syntax |> summarize
+          in
+          let cached =
+            from_cache ~max_steps:100_000 ~path ~load ~speculate syntax
+            |> summarize
+          in
+          Test.assert_eq ~expected:fresh cached;
+          cached
+        in
+        let preamble = "{-# OPTIONS --no-sized-types #-}\n" in
+        List.iter
+          (fun name -> Test.assert_eq ~expected:(Ok 1) (compare ~preamble name))
+          [ "First"; "Second"; "Third" ];
+        equal_int ~expected:1 !validations;
+        require
+          (Result.is_error
+             (compare ~preamble:"{-# OPTIONS --safe #-}\n" "Safe"))
+          "a shared import hid the root's coinfective option";
+        equal_int ~expected:2 !validations;
+        equal_int ~expected:1 !rewinds;
+        Test.assert_eq ~expected:(Ok 1)
+          (compare
+             ~preamble:(preamble ^ "open import Common\n")
+             ~parameters:" (B : Set)" ~body:"g : B → B\ng = f0 B\n"
+             "Parameterized");
+        equal_int ~expected:3 !validations;
+        Test.assert_eq ~expected:(Ok 1)
+          (compare ~parameters:" (B : Set)" "Inside");
+        ignore (compare ~preamble:"{-# NO_POSITIVITY_CHECK #-}\n" "Pragma");
+        equal_int ~expected:3 !validations;
+        equal_int ~expected:1 !rewinds
+      in
+      exercise (Check.from_syntax_cached (Check.import_cache ()));
+      exercise (Check.from_syntax_serial (Check.serial_import_cache ())));
+  it "should make room for repeated imports among one-time serial demands"
+    (fun () ->
+      let cache = Check.serial_import_cache () in
+      let definitions =
+        List.init 256 (fun i ->
+            Printf.sprintf "f%d : (A : Set) → A → A\nf%d A x = x\n" i i)
+        |> String.concat ""
+      in
+      let load name =
+        let source = Printf.sprintf "module %s where\n%s" name definitions in
+        Check.Loaded (name ^ ".agda", Source.of_string source, Check.No_library)
+      in
+      let validated = ref [] in
+      let speculate () =
+        ( (fun name ->
+            validated := name :: !validated;
+            load name),
+          fun () -> load )
+      in
+      let check name =
+        let text = "module Root where\nopen import " ^ name ^ "\n" in
+        let tokens = Source.of_string text |> Check.scan |> Result.get_ok in
+        let syntax = Check.parse tokens |> Result.get_ok in
+        Check.from_syntax_serial cache ~max_steps:100_000 ~path:"Root.agda"
+          ~load ~speculate syntax
+        |> Result.get_ok |> ignore
+      in
+      check "Saved";
+      check "Saved";
+      List.init 7 (Printf.sprintf "Cold%d") |> List.iter check;
+      check "Shared";
+      check "Shared";
+      check "Shared";
+      check "Saved";
+      check "Cold6";
+      check "Cold6";
+      check "Cold0";
+      check "Cold0";
+      Test.assert_eq ~show:(String.concat " ")
+        ~expected:[ "Cold6"; "Saved"; "Shared" ]
+        !validated;
+      check "Cold0";
+      Test.assert_eq ~show:(String.concat " ")
+        ~expected:[ "Cold0"; "Cold6"; "Saved"; "Shared" ]
+        !validated;
+      List.iter check [ "Cold2"; "Cold3"; "Cold4"; "Cold5" ];
+      check "TooLate";
+      check "TooLate";
+      check "TooLate";
+      Test.assert_eq ~show:(String.concat " ")
+        ~expected:[ "Cold0"; "Cold6"; "Saved"; "Shared" ]
+        !validated);
+  it "should make room in a parallel batch for an import that repeats"
+    (fun () ->
+      let cache = Check.import_cache () in
+      let definitions =
+        List.init 256 (fun i ->
+            Printf.sprintf "f%d : (A : Set) → A → A\nf%d A x = x\n" i i)
+        |> String.concat ""
+      in
+      let load name =
+        let source = Printf.sprintf "module %s where\n%s" name definitions in
+        Check.Loaded (name ^ ".agda", Source.of_string source, Check.No_library)
+      in
+      let validated = ref [] in
+      let speculate () =
+        ( (fun name ->
+            validated := name :: !validated;
+            load name),
+          fun () -> load )
+      in
+      let check name =
+        let text = "module Root where\nopen import " ^ name ^ "\n" in
+        let syntax =
+          Source.of_string text |> Check.scan |> Result.get_ok |> Check.parse
+          |> Result.get_ok
+        in
+        Check.from_syntax_cached cache ~max_steps:100_000 ~path:"Root.agda"
+          ~load ~speculate syntax
+        |> Result.get_ok |> ignore
+      in
+      check "Saved";
+      check "Saved";
+      List.init 7 (Printf.sprintf "Cold%d") |> List.iter check;
+      List.iter check [ "Shared"; "Shared"; "Shared"; "Saved" ];
+      Test.assert_eq ~show:(String.concat " ") ~expected:[ "Saved"; "Shared" ]
+        !validated;
+      List.init 8 (Printf.sprintf "Late%d") |> List.iter check;
+      List.iter check [ "Late7"; "Late7" ];
+      Test.assert_eq ~show:(String.concat " ")
+        ~expected:[ "Late7"; "Saved"; "Shared" ]
+        !validated;
+      List.init 5 (Printf.sprintf "Kept%d")
+      |> List.iter (fun name -> List.iter check [ name; name ]);
+      List.iter check [ "Bypassed"; "Bypassed"; "Bypassed"; "Kept0" ];
+      Test.assert_eq ~show:(String.concat " ")
+        ~expected:[ "Kept0"; "Late7"; "Saved"; "Shared" ]
+        !validated);
+  it "should restore a solved Word64 literal from a checked import" (fun () ->
+      let common =
+        let declarations =
+          List.init 256 (fun i ->
+              Printf.sprintf "f%d : (A : Set) → A → A\nf%d A x = x\n" i i)
+        in
+        Source.of_string
+          ({|module Common where
+open import Agda.Builtin.Word public
+open import Agda.Builtin.Equality public
+same : primWord64FromNat 4294967296 ≡ _
+same = refl
+|}
+          ^ String.concat "" declarations)
+      in
+      let load = function
+        | "Common" -> Check.Loaded ("Common.agda", common, Check.No_library)
+        | _ -> Check.Missing
+      in
+      let exercise from_cache =
+        let validations = ref 0 in
+        let speculate () =
+          incr validations;
+          (load, fun () -> fail "restoring a word forced a fresh check")
+        in
+        List.iter
+          (fun root ->
+            let source =
+              Source.of_string
+                ("module " ^ root ^ " where\n"
+               ^ {|open import Common
+use : primWord64FromNat 4294967296 ≡ primWord64FromNat 4294967296
+use = same
+|}
+                )
+            in
+            let syntax =
+              Check.scan source |> Result.get_ok |> Check.parse |> Result.get_ok
+            in
+            let checked =
+              from_cache ~max_steps:100_000 ~path:(root ^ ".agda") ~load
+                ~speculate syntax
+              |> Result.get_ok
+            in
+            equal_int ~expected:1 (Check.declarations checked))
+          [ "First"; "Second"; "Third" ];
+        equal_int ~expected:1 !validations
+      in
+      exercise (Check.from_syntax_cached (Check.import_cache ()));
+      exercise (Check.from_syntax_serial (Check.serial_import_cache ())));
+  it "should check imports that exceed the cache capacity without saving them"
+    (fun () ->
+      let support =
+        List.init 256 (Printf.sprintf "import Support%d\n") |> String.concat ""
+      in
+      let load name =
+        let header = "module " ^ name ^ " where\n" in
+        let definition = "U : Set₁\nU = Set\n" in
+        let text =
+          if name = "Large" then
+            "--" ^ String.make (1024 * 1024) 'x' ^ "\n" ^ header ^ definition
+          else if name = "Many" then header ^ support ^ definition
+          else if String.starts_with ~prefix:"Support" name then header
+          else header ^ definition
+        in
+        Check.Loaded (name ^ ".agda", Source.of_string text, Check.No_library)
+      in
+      let speculate () = fail "a refused cache entry was restored" in
+      let check from_cache name root =
+        let syntax =
+          Source.of_string
+            ("module " ^ root ^ " where\nopen import " ^ name
+           ^ "\nV : Set₁\nV = U\n")
+          |> Check.scan |> Result.get_ok |> Check.parse |> Result.get_ok
+        in
+        let result =
+          from_cache ~max_steps:100_000 ~path:(root ^ ".agda") ~load ~speculate
+            syntax
+        in
+        equal_int ~expected:1 (Check.declarations (Result.get_ok result))
+      in
+      let exercise from_cache =
+        List.iter
+          (fun name ->
+            List.iter (check from_cache name) [ "First"; "Second"; "Third" ])
+          [ "Large"; "Many" ];
+        for index = 0 to 8 do
+          check from_cache ("Imported" ^ string_of_int index) "Root"
+        done
+      in
+      exercise (Check.from_syntax_cached (Check.import_cache ()));
+      exercise (Check.from_syntax_serial (Check.serial_import_cache ())))

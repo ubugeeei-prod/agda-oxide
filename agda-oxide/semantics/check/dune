@@ -18,7 +18,16 @@
 
 (test
  (name check_test)
- (modules check_test)
+ (modules
+  check_test
+  check_support_test
+  check_cache_test
+  check_diagnostics_test
+  check_editor_test
+  check_fixtures_test
+  check_imports_test
+  check_literate_test
+  check_warnings_test)
  (libraries agx-semantics.check agx-semantics.core agx-word-select agx-test)
  (deps
   ../../../.x/fixtures/owned/abstracted_fields.agda
