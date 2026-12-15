@@ -342,7 +342,7 @@
 (library
  (name positivity)
  (public_name agx-semantics.positivity)
- (modules positivity)
+ (modules positivity positivity_graph positivity_scan)
  (libraries
   agx-mixfix
   agx-semantics.sizes

@@ -33,6 +33,9 @@
   operators.agda
   patterns.agda
   positivity.agda
+  positivity_graph.agda
+  positivity_scan.agda
+  positivity_walk.agda
   pragmas.agda
   records.agda
   resolutions.agda

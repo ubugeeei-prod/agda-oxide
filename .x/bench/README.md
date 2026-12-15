@@ -1568,6 +1568,8 @@ measures the cost of rewrite rules when a module declares none.
 The [session comparison to `a73dd23`](history/2026_12_12_session_performance_a73dd23/README.md)
 measures release builds at `4cb7856` and after the fifth round on single-file,
 batch, and parallel checks.
+[Separating graph and scan responsibilities](history/2026_12_15_positivity_modules/README.md) changed reference allocation by +328 and −416 bytes on two local alias chains with identical checker steps.
+
 The [positivity graph comparison](history/2026_12_12_positivity_occurrence_graph/README.md)
 measures checking positivity on upstream's occurrence graph. The
 [written constructor type comparison](history/2026_12_12_positivity_written_types/README.md)
