@@ -18,6 +18,7 @@ The examples menu of the playground, in order. Each second-level heading names a
 - [Lesson 5: with and rewrite](01_foundations/abstraction_and_rewriting.agda): Match on intermediate values with with, and change goals with rewrite.
 - [Lesson 6: mixfix operators](01_foundations/mixfix_operators.agda): Declare prefix, infix, postfix and mixfix operators with precedence and associativity.
 - [Lesson 7: universes and dependent pairs](01_foundations/universes_and_sigma.agda): Universe levels, type families computed by recursion, and Σ types as existence.
+- [Lesson 8: typed formatting](01_foundations/typed_formatting.agda): Parse a format string that determines the types and number of arguments, and prove that rendering agrees with joining its parts.
 
 ## Data structures
 
