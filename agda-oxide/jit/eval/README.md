@@ -44,6 +44,7 @@ boundary. They do not implement CertificateEval.
 | Skip repeated construction of a Glue line | [`Glue`](#skip-a-repeated-glue-opening) | Three openings per active evaluation or conversion |
 | Open a path against a rigid Glue face | [`Glue_opening`](#open-the-left-path-of-a-glue-comparison) | One opening and up to two path functions per inspection |
 | Reuse the quoted body of a projected face | [`Glue_readback`](#read-back-a-projected-face) | Four slots per inspection with weak references to the inputs |
+| Reuse a private fresh-level search | [`Transport_bound`](#reuse-a-private-transport-bound) | Up to 96 versions in one record-line scope after solving |
 | Reuse a transport comparison prefix | [`Transport_prefix`](#specialize-repeated-transport-comparisons) | One counter per inspection, up to 20 versions after admission |
 | Fuse a datatype opening with conversion | [`Projected_family`](#fuse-a-projected-family-opening-with-conversion) | One five-integer version per inspection |
 | Price residual dispatches | [`Admission.Residual`](#price-the-work-left-by-earlier-versions) | Up to two windows per rule, inspection and set of earlier versions |
@@ -464,6 +465,44 @@ exercise the guards, collection and resource exits. In the
 [Woset experiment](../../../.x/bench/history/2026_12_15_glue_path/README.md)
 these two options are independent. Only the existing left opening
 earns residual credit.
+
+## Reuse a private transport bound
+
+A transport chooses a fresh point above every live rigid level in its
+family. A solve inside a record-line scope disables the shared bound
+table. Each subsequent search starts with empty private scratch.
+[`Transport_bound`](transport_bound.mli) specializes a completed search
+only in that interval. An active shared table has observable reads and
+writes that affect the cost of later searches.
+
+1. Keep one owner in that scope with fixed globals and evaluator.
+   Invalidate the ordinary observer before dispatch. Exclude trials,
+   rewriting, operand capture and nested observations. Discard the
+   owner on exit, rollback or any change to the fixed context.
+2. On a miss run the ordinary search once. Supply a conservative peak
+   depth. Veto any unaccounted force, effect or dependency. A clean
+   search costing at least 256 ticks may install a version with its
+   answer, fuel, depth margin and solution, meta and demand counters.
+3. Look up the body in eight buckets of twelve versions. Check body
+   identity, binder policy and live captures with weak references and
+   `Eval.peek_operand`. Check all captures when the evaluator does.
+   Bound each recorded environment or argument list to 16 slots.
+4. The private table ignores the first 256 visits. Only the root
+   lambda and its first live child may match rebuilt wrappers. Accept
+   a rigid point at the same level, a lambda with the same code and
+   live inputs, or the same definition with at least three ordinary
+   arguments. Require identity for descendants and later siblings.
+   Their sharing can change the number of ticks even for equal values.
+5. On a hit check fuel and depth, spend the observed ticks and return
+   the level. Continue opening the current family with the live base.
+   Any failed guard leaves the entire search to the evaluator.
+
+The [model](transport_bound.agda) relates two early visits under an
+explicit observation premise. The [tests](transport_bound_test.ml)
+exercise aliasing, eviction, collection and budget boundaries. The
+[trial driver](../../../.x/bench/history/2026_12_15_glue_bounds/README.md)
+checks these observations against ordinary evaluation independently of
+the existing admission rules.
 
 ## Price the work left by earlier versions
 

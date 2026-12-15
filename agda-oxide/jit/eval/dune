@@ -10,6 +10,7 @@
   glue_opening
   glue_readback
   glue_centre
+  transport_bound
   transport_prefix
   projected_family
   score
@@ -94,6 +95,11 @@
   agx-test))
 
 (test
+ (name transport_bound_test)
+ (modules transport_bound_test)
+ (libraries agx-jit.eval agx-semantics.eval agx-semantics.term agx-test))
+
+(test
  (name transport_prefix_test)
  (modules transport_prefix_test)
  (libraries
@@ -139,6 +145,7 @@
   glue_opening.agda
   glue_readback.agda
   glue_centre.agda
+  transport_bound.agda
   transport_prefix.agda
   projected_family.agda
   score.agda
