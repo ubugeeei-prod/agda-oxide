@@ -265,8 +265,74 @@ let constructor_fits_field (e : Session.state) ctx expected id fields =
               (arguments @ Eval.rev_values e.core fields []))
   | _ -> false
 
-(* A nested field may be fixed by an earlier sibling or a constructor
-   with no fields. Keep both record telescopes available for renewal. *)
+(* Reindex a binary relation along one map. Both the relation and
+   the map are checked rigid heads. Each application must match its
+   domain at the fresh argument, including the dependent second input. *)
+let reindexed_relation (e : Session.state) ctx slot later expected value =
+  let core = e.core in
+  let explicit (b : Term.binder) =
+    b.visibility = Term.Explicit && not (b.erased || b.irrelevant)
+  in
+  let level = ctx.Context.level in
+  let term = Eval.quote core level value in
+  match term with
+  | Term.Lam
+      ( x,
+        Term.Lam
+          ( y,
+            Term.App
+              ( Term.App
+                  ( Term.Proj (Term.Proj (Term.Var other, i, first), j, second),
+                    Term.App (Term.Var f, Term.Var 1) ),
+                Term.App (Term.Var g, Term.Var 0) ) ) )
+    when explicit x && explicit y && other >= 2 && f >= 2 && f = g
+         && other < level + 2
+         && f < level + 2
+         && not (depends_through_types ~before_field:later e ctx slot term) ->
+      let map_slot = level + 1 - f in
+      let map = Context.slot_value core ctx map_slot in
+      let map_type = Eval.force core (Context.slot_type ctx map_slot) in
+      let rec check point target source =
+        Term.tick core;
+        if point = level + 2 then Unify.convertible core point target source
+        else
+          match (Eval.force core target, Eval.force core source, map_type) with
+          | ( Term.VPi (a, input, result),
+              Term.VPi (b, image, body),
+              Term.VPi (c, from, into) )
+            when explicit a && explicit b && explicit c ->
+              let fresh = Term.VRigid (point, []) in
+              Unify.convertible core point input from
+              && Unify.convertible core (point + 1) image
+                   (Eval.instantiate core into fresh)
+              && check (point + 1)
+                   (Eval.instantiate core result fresh)
+                   (Eval.instantiate core body (Eval.apply core map fresh))
+          | _ -> false
+      in
+      let relation_slot = level + 1 - other in
+      let relation =
+        Term.VRigid
+          (relation_slot, [ Term.EProj (j, second); Term.EProj (i, first) ])
+      in
+      let live slot =
+        let binder = Context.slot_binder ctx slot in
+        not (binder.Term.irrelevant || binder.erased)
+      in
+      let projection id =
+        not
+          (Session.Ids.mem e.session.erased id
+          || Session.Ids.mem e.session.irrelevant id)
+      in
+      live map_slot && live relation_slot && projection first
+      && projection second
+      && Option.fold ~none:false ~some:(check level expected)
+           (Session.type_of e ctx relation)
+  | _ -> false
+
+(* A nested field may be fixed by an earlier sibling, a reindexed
+   relation or a constructor with no fields. Keep both record telescopes
+   available for renewal. *)
 let nested_eta_refinement (e : Session.state) ctx ~domain slot
     (later, later_projection) (field, inner_projection) replacement =
   let ( let* ) = Option.bind in
@@ -304,6 +370,8 @@ let nested_eta_refinement (e : Session.state) ctx ~domain slot
              && Option.is_some (eta_record_field e parent earlier projection)
              && Option.fold ~none:false ~some:agrees
                   (Session.spine_type e parent value [ sibling ])
+         | Term.VLam _ when field = 0 && later = 1 ->
+             reindexed_relation e ctx slot later expected replacement
          | Term.VCon (id, []) -> constructor_fits_field e ctx expected id []
          | _ -> false)
       && Metas.usable_index_solution ~expected e ctx slot replacement

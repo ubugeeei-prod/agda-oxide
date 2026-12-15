@@ -161,6 +161,52 @@ let slot_type ctx slot = List.nth ctx.types (ctx.level - 1 - slot)
 let slot_binder ctx slot = List.nth ctx.binders (ctx.level - 1 - slot)
 let slot_bound ctx slot = List.nth ctx.bound (ctx.level - 1 - slot)
 
+(* A refinement may leave [p.fst] and [p.snd.snd] independent while
+   fixing [p.snd.fst] to a function. Supply both surviving projections to
+   fresh metas. Existing metas retain their original argument list. *)
+let apply_pair core fn variable owner constructor first fields =
+  let head = Term.App (fn, Term.Proj (variable, 0, first)) in
+  let pair id right =
+    let data = (Term.constructor_info core id).Term.datatype in
+    match (Term.global core data).Term.definition with
+    | Term.Datatype
+        {
+          record = true;
+          eta = true;
+          defined = true;
+          projections = [| left; last |];
+          irrelevant = [| false; false |];
+          _;
+        }
+      when last = right ->
+        Some left
+    | _ -> None
+  in
+  match fields with
+  | [
+   {
+     Term.operand_raw =
+       Term.VCon
+         ( nested,
+           [
+             {
+               Term.operand_raw =
+                 Term.VRigid
+                   (slot, [ Term.EProj (1, tail); Term.EProj (1, second) ]);
+             };
+             { Term.operand_raw = Term.VLam _ };
+           ] );
+   };
+   _;
+  ]
+    when slot = owner
+         && core.Term.operand_capture = None
+         && (not (Eval.rewriting_active core))
+         && pair constructor second = Some first
+         && Option.is_some (pair nested tail) ->
+      Term.App (head, Term.Proj (Term.Proj (variable, 1, second), 1, tail))
+  | _ -> head
+
 (* A metavariable is applied to the accessible variables in scope, oldest
    first. Defined slots are not arguments. A new metavariable may take a
    projection of a refined slot instead, which reads the slot's value
@@ -169,7 +215,7 @@ let applied_meta (fresh : Term.t or_null) ctx id =
   let rec go index bound env =
     match (bound, env) with
     | [], [] -> Term.Meta id
-    | accessible :: rest, cell :: cells ->
+    | accessible :: rest, cell :: cells -> (
         let fn = go (index + 1) rest cells in
         if not accessible then fn
         else
@@ -180,51 +226,49 @@ let applied_meta (fresh : Term.t or_null) ctx id =
              includes a constructor fixed by the split or a local call such
              as [f x] after matching a point-preservation proof on refl.
              Only choose arguments when creating a new meta. *)
-          let argument =
-            match fresh with
-            | Null -> variable
-            | This core -> (
-                match Eval.observed core (Eval.force_operand core cell) with
-                | Term.VCon
-                    ( constructor,
-                      ([
-                         {
-                           Term.operand_raw =
-                             ( Term.VBlocked _ | Term.VLit _ | Term.VDef _
-                             | Term.VCon _
-                             | Term.VRigid (_, Term.EApp _ :: _) );
-                         };
-                         {
-                           Term.operand_raw =
-                             Term.VRigid (owner, [ Term.EProj (0, projection) ]);
-                         };
-                       ] as fields) )
-                  when owner = ctx.level - 1 - index
-                       && Rename.refined_eta_source core constructor fields
-                          = Null ->
-                    Term.Proj (variable, 0, projection)
-                (* A constructor with fields or a local application such as
+          match fresh with
+          | Null -> Term.App (fn, variable)
+          | This core -> (
+              match Eval.observed core (Eval.force_operand core cell) with
+              | Term.VCon
+                  ( constructor,
+                    ([
+                       {
+                         Term.operand_raw =
+                           ( Term.VBlocked _ | Term.VLit _ | Term.VDef _
+                           | Term.VCon _
+                           | Term.VRigid (_, Term.EApp _ :: _) );
+                       };
+                       {
+                         Term.operand_raw =
+                           Term.VRigid (owner, [ Term.EProj (0, projection) ]);
+                       };
+                     ] as fields) )
+                when owner = ctx.level - 1 - index
+                     && Rename.refined_eta_source core constructor fields = Null
+                ->
+                  apply_pair core fn variable owner constructor projection
+                    fields
+              (* A constructor with fields or a local application such as
                    [f (inl x)] fixes the first field. Its arguments are in
                    the refined context, while the second projection remains
                    free. *)
-                | Term.VCon
-                    ( _,
-                      [
-                        {
-                          Term.operand_raw =
-                            Term.VRigid (owner, [ Term.EProj (1, projection) ]);
-                        };
-                        {
-                          Term.operand_raw =
-                            ( Term.VCon (_, _ :: _)
-                            | Term.VRigid (_, Term.EApp _ :: _) );
-                        };
-                      ] )
-                  when owner = ctx.level - 1 - index ->
-                    Term.Proj (variable, 1, projection)
-                | _ -> variable)
-          in
-          Term.App (fn, argument)
+              | Term.VCon
+                  ( _,
+                    [
+                      {
+                        Term.operand_raw =
+                          Term.VRigid (owner, [ Term.EProj (1, projection) ]);
+                      };
+                      {
+                        Term.operand_raw =
+                          ( Term.VCon (_, _ :: _)
+                          | Term.VRigid (_, Term.EApp _ :: _) );
+                      };
+                    ] )
+                when owner = ctx.level - 1 - index ->
+                  Term.App (fn, Term.Proj (variable, 1, projection))
+              | _ -> Term.App (fn, variable)))
     | _ -> raise (Term.Internal "metavariable context")
   in
   go 0 ctx.bound ctx.env

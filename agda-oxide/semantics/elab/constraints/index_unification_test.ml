@@ -1,6 +1,55 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
+  it "should refine a nested relation along a map and retain the tag" (fun () ->
+      let source ?(inner = "") ?(outer = "") ?(target = "Y")
+          ?(relation = "pull") ?(tag = "(tag (structure X))") equation =
+        Printf.sprintf
+          {|{-# OPTIONS --safe --without-K #-}
+module test where
+open import Agda.Builtin.Nat using (Nat; zero; suc)
+open import Agda.Builtin.Equality using (_≡_; refl)
+record Relation (A : Set) : Set₁ where
+%s  constructor rel
+  field
+    hom : A → A → Set
+    tag : Nat
+
+record Space : Set₁ where
+%s  constructor space
+  field
+    carrier : Set
+    structure : Relation carrier
+
+open Relation using (hom; tag)
+open Space using (carrier; structure)
+
+witness : (n : Nat) → n ≡ n
+witness n = refl
+
+module _ (X Y : Space) (F : carrier X → carrier %s) where
+  pull : carrier X → carrier X → Set
+  pull = λ x y → hom (structure %s) (F x) (F y)
+
+  recover : (%s) →
+    X ≡ space (carrier X) (rel %s %s)
+  recover refl = refl
+
+  observe : (%s) → tag (structure X) ≡ tag (structure X)
+  observe refl = witness _
+|}
+          inner outer target target equation relation tag equation
+      in
+      let forward = "hom (structure X) ≡ pull" in
+      accepts ~bare:true (source forward);
+      accepts ~bare:true (source "pull ≡ hom (structure X)");
+      rejects ~bare:true (source ~tag:"(suc (tag (structure X)))" forward) "!=<";
+      rejects ~bare:true (source ~relation:"(λ x y → pull y x)" forward) "!=<";
+      let rigid = "  no-eta-equality\n" in
+      let stuck = "cannot decide whether the constructor refl applies" in
+      rejects ~bare:true (source ~inner:rigid forward) stuck;
+      rejects ~bare:true (source ~outer:rigid forward) stuck;
+      rejects ~bare:true (source ~target:"X" forward) stuck);
   it "should refine a nested equality after equating its endpoints" (fun () ->
       let source equation result patterns =
         Printf.sprintf
