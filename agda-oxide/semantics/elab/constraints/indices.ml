@@ -264,6 +264,26 @@ let path_cases (e : Session.state) (outer : Session.ctx) token ~direct data
   in
   Array.map case info.constructors
 
+(* In erased cubical mode only split a live, direct argument of a
+   datatype whose declaration checked single lines. Opening its fields
+   preserves the binder quantities. A constructor erased as a whole
+   would need its own branch modality. *)
+let split_mode (e : Session.state) (p : Session.problem) variable data =
+  match Options.cubical e.options with
+  | `None -> false
+  | `Full -> true
+  | `Erased ->
+      let binder = Context.slot_binder p.ctx variable in
+      direct_argument p variable && p.boundaries = []
+      && (not (binder.erased || binder.irrelevant))
+      && Session.Ids.find_opt e.session.higher_inductive data = Some `Erased
+      && (not (Session.Ids.mem e.session.erased data))
+      && Array.for_all
+           (fun c ->
+             Term.tick e.core;
+             not (Session.Ids.mem e.session.erased c))
+           (Term.datatype_info e.core data).constructors
+
 (* Split the newest argument or a field of its refined constructor.
    Keep the path application so that restricting an interval computes
    its face. Index unification and emptiness never use this split. *)
@@ -272,7 +292,7 @@ let recursive_path_cases (e : Session.state) (p : Session.problem) variable
   match Eval.force e.core (Context.slot_type p.ctx variable) with
   | Term.VDef (data, spine)
     when Session.Ids.mem e.session.higher_inductive data
-         && Options.cubical e.options = `Full
+         && split_mode e p variable data
          && compatible_boundaries e p variable
          && (direct_argument p variable
             ||

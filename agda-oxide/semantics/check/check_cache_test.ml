@@ -3,6 +3,71 @@ let describe, require, equal_int, fail =
 
 let run () =
   describe "checked import cache" @@ fun it ->
+  it "should restore the declaring cubical mode and invalidate it on change"
+    (fun () ->
+      let common mode =
+        let body =
+          {|module Cell where
+open import Agda.Builtin.Cubical.Path using (_≡_)
+data C : Set where
+  pt : C
+  loop : pt ≡ pt
+|}
+        in
+        let padding =
+          List.init 256 (fun i ->
+              Printf.sprintf "f%d : (A : Set) → A → A\nf%d A x = x\n" i i)
+        in
+        Source.of_string
+          ("{-# OPTIONS --safe --" ^ mode ^ " --erasure #-}\n" ^ body
+         ^ String.concat "" padding)
+      in
+      let exercise from_cache =
+        let provider = ref (common "erased-cubical") in
+        let load = function
+          | "Cell" -> Check.Loaded ("Cell.agda", !provider, Check.No_library)
+          | _ -> Check.Missing
+        in
+        let validations = ref 0 and rewinds = ref 0 in
+        let speculate () =
+          incr validations;
+          ( load,
+            fun () ->
+              incr rewinds;
+              load )
+        in
+        let check root =
+          let source =
+            Source.of_string
+              (Printf.sprintf
+                 {|{-# OPTIONS --safe --erased-cubical --erasure #-}
+module %s where
+open import Cell using (C; pt; loop)
+f : C → C
+f pt = pt
+f (loop i) = loop i
+|}
+                 root)
+          in
+          let syntax =
+            Check.scan source |> Result.get_ok |> Check.parse |> Result.get_ok
+          in
+          from_cache ~max_steps:100_000 ~path:(root ^ ".agda") ~load ~speculate
+            syntax
+        in
+        List.iter
+          (fun root -> require (Result.is_ok (check root)) "lost the live line")
+          [ "First"; "Second"; "Restored" ];
+        equal_int ~expected:1 !validations;
+        equal_int ~expected:0 !rewinds;
+        provider := common "cubical";
+        require
+          (Result.is_error (check "Changed"))
+          "used a full cubical provider at run time";
+        equal_int ~expected:1 !rewinds
+      in
+      exercise (Check.from_syntax_cached (Check.import_cache ()));
+      exercise (Check.from_syntax_serial (Check.serial_import_cache ())));
   it "should reuse a leading import only while its dependency bytes match"
     (fun () ->
       let exercise from_cache =

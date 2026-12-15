@@ -395,7 +395,8 @@ let data (e : Session.state) ctx token name params signature constructors =
                                  <> 0
                                  || not (List.for_all fixed indices)
                                then higher_inductive ());
-                            Session.Ids.replace e.session.higher_inductive id ();
+                            Session.Ids.replace e.session.higher_inductive id
+                              (if cubical = `Erased then `Erased else `Full);
                             peel level fields target
                         | _ -> higher_inductive ())
                     | other ->

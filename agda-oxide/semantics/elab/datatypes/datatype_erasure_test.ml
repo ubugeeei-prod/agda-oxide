@@ -54,6 +54,53 @@ data C : Set where
       reject "(X : Set) → pt ≡ pt" "does not fit in the universe";
       reject "(x y : C) (p q : x ≡ y) → p ≡ q"
         "unsupported: higher inductive types");
+  it "should check both boundaries and coverage when splitting a live line"
+    (fun () ->
+      let source quantity argument left right edge =
+        Printf.sprintf
+          {|open import Agda.Builtin.Cubical.Path using (_≡_)
+open import Agda.Primitive.Cubical using (primINeg)
+data C : Set where
+  l r : C
+  %sedge : l ≡ r
+f : %sC → C
+f l = %s
+f r = %s
+%s
+|}
+          quantity argument left right edge
+      in
+      let reversed = "f (edge i) = edge (primINeg i)" in
+      let forward = "f (edge i) = edge i" in
+      let reject body = rejects ~options:erased_cubical ~bare:true body in
+      accepts ~options:erased_cubical ~bare:true (source "" "" "r" "l" reversed);
+      reject (source "" "" "l" "r" reversed) "at the endpoint i0";
+      reject (source "" "" "l" "r" "") "incomplete pattern matching";
+      let unsupported =
+        "unsupported: pattern matching on higher inductive types"
+      in
+      reject (source "" "@0 " "l" "r" forward) unsupported;
+      reject (source "@0 " "" "l" "r" forward) unsupported);
+  it "should keep the quantity of an erased payload in a live path branch"
+    (fun () ->
+      let source target =
+        Printf.sprintf
+          {|open import Agda.Builtin.Cubical.Path using (_≡_)
+open import Agda.Builtin.Bool using (Bool)
+data C : Set where
+  pt : C
+  edge : (@0 x : Bool) → pt ≡ pt
+  next : Bool → pt ≡ pt
+f : C → C
+f pt = pt
+f (edge x i) = %s x i
+f (next x i) = next x i
+|}
+          target
+      in
+      accepts ~options:erased_cubical ~bare:true (source "edge");
+      rejects ~options:erased_cubical ~bare:true (source "next")
+        "[VariableIsErased]");
   let options = "{-# OPTIONS --erasure #-}\n" in
   it "should generalize levels on both sides of an erased parameter arrow"
     (fun () ->
