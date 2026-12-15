@@ -967,6 +967,23 @@ let constrain_constructor e (ctx : Session.ctx) (g : Session.generalization) id
         List.exists dependency fields && not (List.exists written g.instances)
     | _ -> false
   in
+  (* An implicit result parameter may have been created under a local
+     binder and then weakened under more fields. Its original arguments
+     are still variables, with gaps for inaccessible binders. Resolving
+     it can unblock the type of an earlier field before generalization. *)
+  let local_parameter meta spine =
+    Core.postponed e.core <> []
+    && Core.meta_birth e.core meta >= g.mark
+    && List.compare_length_with spine ctx.level > 0
+    && List.for_all
+         (function
+           | Core.EApp { operand_raw = Core.VRigid (_, []); _ } ->
+               Core.tick e.core;
+               true
+           | _ -> false)
+         spine
+    && not (written_variable e g meta)
+  in
   let rec result level value =
     Core.tick e.core;
     match Core.force e.core value with
@@ -979,7 +996,8 @@ let constrain_constructor e (ctx : Session.ctx) (g : Session.generalization) id
             if slot < ctx.Context.level then
               let inferred =
                 match Core.force e.core argument with
-                | Core.VFlex (meta, _) -> dependency meta
+                | Core.VFlex (meta, spine) ->
+                    dependency meta || local_parameter meta spine
                 | Core.VCon (head, _) as record ->
                     inferred_record level head record
                 | _ -> false
@@ -1171,6 +1189,12 @@ let signature ?(sorts = false) ?(compile_time = true) ?variable ?constructor e
      type of [t] fixes its length to [suc ?n]. Inherit [?n] before the
      constructor target fixes it to the parameter of [W]. *)
   inherit_open_metas e ctx g;
-  Option.iter (fun id -> constrain_constructor e ctx g id term) constructor;
+  Option.iter
+    (fun id ->
+      let solved = Core.solved_count st in
+      constrain_constructor e ctx g id term;
+      if Core.solved_count st > solved && Core.postponed st <> [] then
+        Metas.finish_declaration ~defer:true e (Core.meta_count st))
+    constructor;
   let term, count = generalize_variables e ctx g term in
   (term, sort, count)

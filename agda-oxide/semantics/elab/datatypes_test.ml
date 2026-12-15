@@ -1207,6 +1207,31 @@ data Good {c n} : T c n → Set where
       accepts ~bare:true (source "");
       accepts ~bare:true (source "{c}");
       rejects ~bare:true (source "{d}") "applied to the declared parameters");
+  it "should infer a field from a weakened constructor result parameter"
+    (fun () ->
+      let source binders parameter =
+        Printf.sprintf
+          {|
+open import Agda.Builtin.Nat using (Nat; suc; zero)
+record C : Set where
+  field index : Nat
+data G : Nat → Set where
+  grade : ∀ {n} → G n
+data T (c : C) (n : Nat) : Set where
+  node : (r p q : G (C.index c)) → T c n → T c n
+variable
+  r q : G _
+data Good {c : C} {n : Nat} : T c n → Set where
+  good : %s → Good %s (node r p q t)
+|}
+          binders parameter
+      in
+      accepts ~bare:true (source "∀ p t" "");
+      accepts ~bare:true (source "G zero → ∀ p t" "");
+      rejects ~bare:true (source "∀ (p : G zero) t" "") "!=<";
+      rejects ~bare:true
+        (source "∀ p t" "{n = suc n}")
+        "applied to the declared parameters");
   it "should type an untyped parameter from the constructors" (fun () ->
       (* As [i] in [Codata.Sized.Conat.Bisimilarity._⊢_≈_]. *)
       let positive = "data P : ℕ → Set where\n  p : P zero\n" in

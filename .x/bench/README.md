@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Constructor result scopes](../decisions/1438_constructor_result_scope.md) checks partial telescopes and a substitution control.
+
 [Local record builders](history/2026_12_15_local_builders/README.md) brings agda-categories to 482 checks.
 
 [Usage with a well-behaved zero](history/2026_12_15_zero_usage/README.md) verifies 1 more modules.
