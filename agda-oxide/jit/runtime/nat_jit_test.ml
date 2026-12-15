@@ -1680,6 +1680,59 @@ main n = even n
       require
         (Result.is_error (Nat_jit.prepare other ~entry))
         "prepared Nat → T");
+  it "should admit transparent aliases of both unary entry types" (fun () ->
+      let aliases = {|Word : Set
+Word = N.Nat
+
+Result : Set
+Result = Word
+|} in
+      let check_entry body expected_kind expected =
+        let checked = check (aliases ^ body) in
+        let entry = Check.Hir.global_count checked - 1 in
+        assert_eq ~expected:(Ok expected_kind) (Nat_jit.kind checked ~entry);
+        List.iter
+          (fun native ->
+            let code = Result.get_ok (Nat_jit.prepare ~native checked ~entry) in
+            assert_eq ~expected:(Ok expected) (Nat_jit.batch code [| 0; 2; 7 |]))
+          [ false; true ];
+        require
+          (Result.is_ok (Nat_jit.object_code ~max_bytes:max_int checked ~entry))
+          "could not emit the aliased entry as an object"
+      in
+      check_entry {|main : Word → Result
+main n = N.suc n
+|} Nat_jit.Natural
+        [| 1; 3; 8 |];
+      check_entry
+        {|open import Agda.Builtin.Bool using (Bool; false; true)
+
+Flag : Set
+Flag = Bool
+
+main : Word → Flag
+main N.zero = false
+main (N.suc _) = true
+|}
+        Nat_jit.Boolean [| 0; 1; 1 |]);
+  it "should preserve opaque unary entry types" (fun () ->
+      let checked =
+        check
+          {|abstract
+  Hidden : Set
+  Hidden = N.Nat
+
+main : Hidden → Hidden
+main n = n
+|}
+      in
+      let entry = Check.Hir.global_count checked - 1 in
+      assert_eq
+        ~expected:
+          (Error
+             (Scalar.Unsupported_entry
+                "entry must return the checked builtin natural type"))
+        (Nat_jit.kind checked ~entry));
   it "should lower small records to tuples of words" (fun () ->
       let prelude =
         {|open import Agda.Builtin.Bool using (Bool; true; false)

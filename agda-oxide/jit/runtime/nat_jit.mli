@@ -7,8 +7,10 @@ type t
 type kind = Natural | Boolean
 
 val kind : Check.t -> entry:int -> (kind, Scalar.error) result
-(** Whether an explicit unary entry returns a natural or a Boolean. Every call
-    and object for a [Nat → Bool] entry returns 0 for [false] and 1 for [true]. *)
+(** Whether an explicit unary entry returns a natural or a Boolean. The
+    parameter and result may name transparent aliases of the admitted datatypes.
+    Every call and object for a [Nat → Bool] entry returns 0 for [false] and 1
+    for [true]. *)
 
 val default_arena : int
 (** The arena size of a run when the caller names none, 1 MiB. *)

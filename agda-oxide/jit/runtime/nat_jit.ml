@@ -586,13 +586,28 @@ let emit ~check_input ~arena finish plan =
 
 type kind = Natural | Boolean
 
+(* A closed alias can name a datatype without changing its representation.
+   Use the checker's reduction, which leaves opaque names abstract. *)
+let unfold_datatype checked name =
+  match Scalar.definition checked name with
+  | _, Core.Function _ -> (
+      match Check.Hir.normal_form checked ~steps:1024 (Core.Def name) with
+      | Some (Core.VDef (datatype, [])) -> datatype
+      | Some _ -> name
+      | None -> raise (Scalar.Refused Scalar.Resource_limit))
+  | _ -> name
+
 (* A Nat → Bool entry returns the Boolean word, 0 or 1. *)
 let entry_result checked ~entry =
   match Scalar.definition checked entry with
   | Core.Pi (binder, Core.Def domain, Core.Def result), _
     when Scalar.explicit binder ->
-      ignore (Scalar.natural_layout checked domain);
-      if result = domain then Natural
+      let datatype = unfold_datatype checked domain in
+      ignore (Scalar.natural_layout checked datatype);
+      let result =
+        if result = domain then datatype else unfold_datatype checked result
+      in
+      if result = datatype then Natural
       else if is_boolean checked result then Boolean
       else
         Scalar.unsupported "expected an explicit Nat → Nat or Nat → Bool entry"
