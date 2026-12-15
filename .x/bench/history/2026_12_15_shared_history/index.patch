@@ -1,0 +1,165 @@
+diff --git a/agda-oxide/semantics/core/unify.ml b/agda-oxide/semantics/core/unify.ml
+index 3003c83..859d3ca 100644
+--- a/agda-oxide/semantics/core/unify.ml
++++ b/agda-oxide/semantics/core/unify.ml
+@@ -1675,6 +1675,99 @@ module Sampled = Families.Sampled
+ module Sample = Residual.Sample
+ let stride = number "STRIDE" 0
+ let seed = number "SEED" 0
++module Indexed = Families.Indexed
++let routing = Sys.getenv_opt "ROUTING"
++let indexed = routing = Some "shared" || routing = Some "separate"
++let active = number "ACTIVE" 1 = 1
++type bank = Tree of Indexed.history | Clocks of Sample.t array
++type Term.trace += Bank of bank
++
++let bank st =
++  match st.Term.history with
++  | This (Bank h) -> h
++  | _ ->
++      let h =
++        if routing = Some "shared" then
++          Tree (Option.get (Indexed.history ~stride ~seed))
++        else Clocks (Array.init Indexed.slots (fun _ ->
++          Option.get (Sample.create ~stride ~seed)))
++      in
++      st.history <- This (Bank h);
++      h
++
++type independent = {
++  clocks : Sample.t array;
++  profiles : Families.t option array;
++  mutable widest : int;
++}
++type group = Shared of Indexed.t | Separate of independent
++let group st =
++  match bank st with
++  | Tree h -> Shared (Indexed.start h)
++  | Clocks clocks ->
++      Separate { clocks; profiles = Array.make Indexed.slots None; widest = -1 }
++
++let enter_slot p slot =
++  let first = slot > p.widest in
++  if first then p.widest <- slot;
++  Sample.enter p.clocks.(slot) ~first
++
++let misses p lo hi =
++  for i = lo to hi do ignore (enter_slot p i) done
++
++let skip_group = function
++  | Shared t -> Indexed.skip t
++  | Separate p -> misses p 0 (Indexed.slots - 1)
++
++let read_group group st ~fresh ~left ~right ~(relation @ local) ~(compare @ local) =
++  let ordinary () =
++    let y = Eval.instantiate st right fresh in
++    let x = Eval.instantiate st left fresh in
++    compare x y;
++    Families.Ordinary
++  in
++  match group with
++  | Shared t -> Indexed.read t st ~active ~fresh ~left ~right ~relation ~compare
++  | Separate p ->
++    match Indexed.slot right with
++    | Null -> skip_group group; (ordinary () [@nontail])
++    | This slot ->
++        misses p 0 (slot-1);
++        let k = enter_slot p slot in
++        let profile =
++          match p.profiles.(slot) with
++          | Some profile -> profile
++          | None ->
++              let profile = Families.create () in
++              p.profiles.(slot) <- Some profile;
++              profile
++        in
++        if active || not (Families.ready profile) || Sample.due k then (
++          let fallback x y =
++            misses p (slot+1) (Indexed.slots - 1);
++            compare x y
++          in
++          let r = Families.read profile st ~fresh ~left ~right ~relation
++            ~compare:fallback in
++          if r = Families.Fused then Sample.credit p.clocks.(slot) k;
++          r)
++        else (
++          misses p (slot+1) (Indexed.slots - 1);
++          (ordinary () [@nontail]))
++
++let report_bank st =
++  let h = bank st in
++  for slot = 0 to Indexed.slots - 1 do
++    let r = match h with
++      | Tree t -> Indexed.review policy t ~slot
++      | Clocks clocks -> Sample.review policy clocks.(slot)
++    in
++    let action = match r.advice with
++      | Try _ -> "try" | Withhold -> "withhold" | Undecided -> "undecided"
++    in
++    Printf.eprintf "slot %d %d %d %d %d %d %d %s\n%!"
++      slot r.starts r.reached r.probes r.credited r.low r.high action
++  done
+ type Term.trace += History of Sample.t
+ let history st =
+   match st.Term.history with
+@@ -1684,7 +1777,8 @@ let history st =
+       st.history <- This (History h);
+       h
+ let report_sample st =
+-  if stride > 0 then (
++  if indexed then report_bank st
++  else if stride > 0 then (
+     let r = Sample.review policy (history st) in
+     let action = match r.advice with
+       | Try _ -> "try" | Withhold -> "withhold" | Undecided -> "undecided"
+@@ -1755,6 +1849,7 @@ type comparison =
+       mutable families : Families.t or_null;
+       mutable trial : Trial.t or_null;
+       mutable sampled : Sampled.t or_null;
++      mutable group : group or_null;
+     }
+
+ (* Direct Glue reductions shorten repeated inspections. Admit a completed
+@@ -1764,7 +1859,7 @@ let[@inline] inspect st @ local =
+   if st.Term.operand_capture = None && not (Eval.rewriting_active st) then
+     exclave_ Inspect { replay = false; spine_delay = 0; spine_shift = 0; after = st.fuel - 4096; lambdas = [||];
+                        prefix = Null; warmup = Prefix.Warmup.cold; families = Null;
+-                       trial = Null; sampled = Null }
++                       trial = Null; sampled = Null; group = Null }
+   else Read
+
+ let[@inline] can_solve (mode @ local) =
+@@ -3060,7 +3155,24 @@ and unify_lambdas st (mode @ local) level a left b right =
+                   failwith "divergent projected family";
+                 Atomic.incr family_verified))
+       in
+-      if stride > 0 then (
++      if indexed then (
++        let g =
++          match p.group with
++          | This g -> g
++          | Null ->
++              let g = group st in
++              p.group <- This g;
++              g
++        in
++        if eligible () then (
++          let start = st.fuel in
++          let outcome = read_group g st ~fresh ~left ~right
++            ~relation:same_projected_relation ~compare:(unify st mode (level+1)) in
++          (finish start outcome [@nontail]))
++        else (
++          skip_group g;
++          (ordinary () [@nontail])))
++      else if stride > 0 then (
+         let t =
+           match p.sampled with
+           | This t -> t
+@@ -3186,6 +3298,7 @@ and unify_transport st (mode @ local) level projections left right =
+                   p.trial <- Null);
+                 if family_counts && p.sampled <> Null then Atomic.incr resets;
+                 p.sampled <- Null;
++                p.group <- Null;
+                 p.prefix <- This t;
+                 t
+           in

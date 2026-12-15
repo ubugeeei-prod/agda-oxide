@@ -1,0 +1,13 @@
+earlier,root,mode,exit,instructions,allocated_bytes,peak_rss_bytes
+peak,Relation/Binary/Order/Woset,disabled,0,7260090372,1383406232,162758656
+peak,Relation/Binary/Order/Woset,separate,0,7249012420,1383406240,162693120
+peak,Relation/Binary/Order/Woset,shared,0,7263412457,1383406232,162594816
+peak,Relation/Binary/Order/Woset,shared_probe,0,7259740978,1383406232,163495936
+peak,Displayed/Subst,disabled,0,4103609796,823969080,87785472
+peak,Displayed/Subst,separate,0,4106138646,823969088,87687168
+peak,Displayed/Subst,shared,0,4095090521,823969080,88014848
+peak,Displayed/Subst,shared_probe,0,4119343952,823969080,88096768
+peak,HITs/SmashProduct/Hexagon,disabled,0,114144488746,13259022112,1189478400
+peak,HITs/SmashProduct/Hexagon,separate,0,114120244515,13259028328,1191149568
+peak,HITs/SmashProduct/Hexagon,shared,0,114464218330,13259027616,1185071104
+peak,HITs/SmashProduct/Hexagon,shared_probe,0,114135549895,13259027616,1189609472

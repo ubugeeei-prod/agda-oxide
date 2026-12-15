@@ -1,0 +1,70 @@
+diff --git a/agda-oxide/semantics/core/unify.ml b/agda-oxide/semantics/core/unify.ml
+index 859d3ca..63c504c 100644
+--- a/agda-oxide/semantics/core/unify.ml
++++ b/agda-oxide/semantics/core/unify.ml
+@@ -1689,7 +1689,7 @@ let bank st =
+       let h =
+         if routing = Some "shared" then
+           Tree (Option.get (Indexed.history ~stride ~seed))
+-        else Clocks (Array.init Indexed.slots (fun _ ->
++        else Clocks (Array.init (Indexed.slots + 1) (fun _ ->
+           Option.get (Sample.create ~stride ~seed)))
+       in
+       st.history <- This (Bank h);
+@@ -1717,7 +1717,9 @@ let misses p lo hi =
+
+ let skip_group = function
+   | Shared t -> Indexed.skip t
+-  | Separate p -> misses p 0 (Indexed.slots - 1)
++  | Separate p ->
++      ignore (Sample.enter p.clocks.(Indexed.slots) ~first:(p.widest < 0));
++      misses p 0 (Indexed.slots - 1)
+
+ let read_group group st ~fresh ~left ~right ~(relation @ local) ~(compare @ local) =
+   let ordinary () =
+@@ -1732,6 +1734,7 @@ let read_group group st ~fresh ~left ~right ~(relation @ local) ~(compare @ loca
+     match Indexed.slot right with
+     | Null -> skip_group group; (ordinary () [@nontail])
+     | This slot ->
++        let common = Sample.enter p.clocks.(Indexed.slots) ~first:(p.widest < 0) in
+         misses p 0 (slot-1);
+         let k = enter_slot p slot in
+         let profile =
+@@ -1742,14 +1745,17 @@ let read_group group st ~fresh ~left ~right ~(relation @ local) ~(compare @ loca
+               p.profiles.(slot) <- Some profile;
+               profile
+         in
+-        if active || not (Families.ready profile) || Sample.due k then (
++        if active || not (Families.ready profile)
++           || Sample.due k || Sample.due common then (
+           let fallback x y =
+             misses p (slot+1) (Indexed.slots - 1);
+             compare x y
+           in
+           let r = Families.read profile st ~fresh ~left ~right ~relation
+             ~compare:fallback in
+-          if r = Families.Fused then Sample.credit p.clocks.(slot) k;
++          if r = Families.Fused then (
++            Sample.credit p.clocks.(slot) k;
++            Sample.credit p.clocks.(Indexed.slots) common);
+           r)
+         else (
+           misses p (slot+1) (Indexed.slots - 1);
+@@ -1757,6 +1763,17 @@ let read_group group st ~fresh ~left ~right ~(relation @ local) ~(compare @ loca
+
+ let report_bank st =
+   let h = bank st in
++  let price = Option.get (Residual.price ~width:1024 ~saving_per_hit:5
++    ~extra_per_miss:1 ~setup:(32 * Indexed.slots)) in
++  let total = match h with
++    | Tree t -> Indexed.review_group price t
++    | Clocks clocks -> Sample.review price clocks.(Indexed.slots)
++  in
++  let action = match total.advice with
++    | Try _ -> "try" | Withhold -> "withhold" | Undecided -> "undecided"
++  in
++  Printf.eprintf "aggregate %d %d %d %d %d %d %s\n%!"
++    total.starts total.reached total.probes total.credited total.low total.high action;
+   for slot = 0 to Indexed.slots - 1 do
+     let r = match h with
+       | Tree t -> Indexed.review policy t ~slot

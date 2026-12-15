@@ -1,0 +1,46 @@
+diff --git a/.x/bench/history/2026_12_15_shared_history/dispatch_cost.ml b/.x/bench/history/2026_12_15_shared_history/dispatch_cost.ml
+index ed2ed59d..8f927493 100644
+--- a/.x/bench/history/2026_12_15_shared_history/dispatch_cost.ml
++++ b/.x/bench/history/2026_12_15_shared_history/dispatch_cost.ml
+@@ -1,6 +1,6 @@
+-(* Every four dispatches include a miss, a direct saving and two
+-   failed attempts. The initial miss starts every slot in each phase.
+-   The last output row is the group's own recording. *)
++(* The first dispatch in each phase is an unfiltered miss. All clocks
++   therefore have the same startup count. The remaining events alternate
++   a direct saving with two failed attempts. *)
+ module A = Eval_jit.Admission
+ module R = A.Residual
+ module S = R.Sample
+@@ -19,12 +19,10 @@ let route slots ordered i =
+
+ let separate slots ordered =
+   let clocks =
+-    Array.init (slots + 1) (fun _ -> Option.get (S.create ~stride:256 ~seed:0))
++    Array.init slots (fun _ -> Option.get (S.create ~stride:256 ~seed:0))
+   in
+   for i = 0 to size - 1 do
+     let #(first, slot, hit, last) = route slots ordered i in
+-    let group = S.enter clocks.(slots) ~first in
+-    if hit && S.due group then S.credit clocks.(slots) group;
+     for j = 0 to last do
+       let stream = clocks.(j) in
+       let ticket = S.enter stream ~first in
+@@ -42,8 +40,7 @@ let shared slots ordered =
+       let k = G.enter t ~first ~slot in
+       if hit then G.finish k ~last
+   done;
+-  Array.init (slots + 1) (fun slot ->
+-      if slot = slots then G.review_group policy t else G.review policy t ~slot)
++  Array.init slots (fun slot -> G.review policy t ~slot)
+
+ let () =
+   let slots = int_of_string Sys.argv.(1) in
+@@ -65,7 +62,6 @@ let () =
+   let allocated = Gc.allocated_bytes () -. before in
+   let work =
+     Array.fold_left (fun total (r : S.report) -> total + r.reached) 0 reports
+-    - reports.(slots).reached
+   in
+   Printf.eprintf "accounting %d %d %.0f\n" size work allocated;
+   Array.iteri
