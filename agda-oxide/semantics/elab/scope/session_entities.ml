@@ -297,9 +297,9 @@ type session = {
      before that value. Agda treats it as projection-like: it projects from
      that record. *)
   field_scoped : (int * int) Ids.t;
-  (* Copies of a projection that were given a variable for the record
-     value: they no longer take it. *)
-  bound_copies : unit Ids.t;
+  (* A projection opened on a variable captures the record in its local
+     telescope. Store the telescope width to locate actual field arguments. *)
+  bound_copies : int Ids.t;
   (* Copies that still project take the context hidden. The module they
      were copied into takes its parameters as the context binds them: by
      such a copy, its type closed that way. *)

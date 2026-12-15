@@ -261,6 +261,8 @@ let create e functions (matrix : Termination_compare.matrix) =
             | _ -> opaque)
         | Term.Def id when Session.Ids.mem e.session.inline id ->
             look_through env term
+        | Term.Def id when Session.Ids.mem e.session.bound_copies id ->
+            opened_field env id arguments
         | Term.Def id -> (
             match canonical_projection id with
             | Some (parameters, field) -> (
@@ -461,6 +463,26 @@ let create e functions (matrix : Termination_compare.matrix) =
   and look_through env term =
     let unfolded = unfold_inline e core ~kept:(fun _ _ -> false) 16 term in
     if unfolded == term then opaque else shape env unfolded
+  (* [open R x] closes each field over the local telescope. Its recorded
+     receiver can precede other captures. Only carry the rigid receiver
+     through a direct field copy. Neither the projection nor applying its
+     result counts as a decrease. *)
+  and opened_field env id arguments =
+    let width = Session.Ids.find e.session.bound_copies id in
+    let origin = Session.copied_from e.session id in
+    match (Session.projection_site e id, canonical_projection origin) with
+    | Some (field, position), Some (_, index)
+      when field = origin && position >= 0 && position < width
+           && (not (Term.global core id).Term.sealed)
+           && List.compare_length_with arguments width >= 0 -> (
+        let record = List.nth arguments position in
+        match Eval.force core (shape env record) with
+        | Term.VRigid (_, []) as value ->
+            apply_shapes env
+              (Eval.project core value index origin)
+              (Context.drop width arguments)
+        | _ -> opaque)
+    | _ -> opaque
   and projected env record field projection ~canonical arguments =
     match Eval.force core (shape env record) with
     | Term.VCon _ as value when arguments = [] ->

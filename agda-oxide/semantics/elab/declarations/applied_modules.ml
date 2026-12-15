@@ -512,7 +512,7 @@ let (apply @ portable) ~(apply_arguments @ local portable) ?namespace
                 when Option.is_some (variable position) ->
                   Session.Ids.replace e.session.field_origins copy
                     (origin, Option.get (variable position));
-                  Session.Ids.replace e.session.bound_copies copy ()
+                  Session.Ids.replace e.session.bound_copies copy ctx.level
               | None, Some (record, position) when position >= consumed ->
                   Session.Ids.replace e.session.field_scoped copy
                     (record, ctx.level + position - consumed)

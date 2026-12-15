@@ -3,6 +3,38 @@ let accepts, rejects = Source_cases.(accepts, rejects)
 
 let run () =
   describe "termination argument shapes" @@ fun it ->
+  it "should keep the receiver of a locally opened projection" (fun () ->
+      let options = "{-# OPTIONS --safe --without-K #-}\n" in
+      let source ?(receiver = "b") call =
+        {|
+open import Agda.Builtin.Nat using (Nat; zero)
+mutual
+  data Tree : Set where
+    leaf : Tree
+    node : Branch → Tree
+  record Branch : Set where
+    inductive
+    no-eta-equality
+    pattern
+    constructor branch
+    field next : Nat → Tree
+
+mutual
+  go : Tree → Nat
+  go leaf = zero
+  go (node b) = visit b zero
+  visit : Branch → Nat → Nat
+  visit b n = go |}
+        ^ call ^ "\n    where open Branch " ^ receiver ^ "\n"
+      in
+      accepts ~bare:true ~options (source "(next n)");
+      let reject ?receiver call =
+        rejects ~bare:true ~options (source ?receiver call)
+          "termination checking failed"
+      in
+      reject "(node b)";
+      reject "(node (branch (λ _ → next n)))";
+      reject ~receiver:"(branch (λ _ → node b))" "(next n)");
   it "should compare the fields of a line at its original coordinate" (fun () ->
       let options = "{-# OPTIONS --safe --cubical #-}\n" in
       let source call =
