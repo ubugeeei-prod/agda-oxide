@@ -48,7 +48,13 @@ val max_operations : int
 (** Decide whether to retain an interpreted specialization after earlier
     versions have changed the traffic at a dispatch point. *)
 module Residual : sig
-  type policy = private { width : int; threshold : int }
+  type policy = private {
+    width : int;
+    threshold : int;
+    saving_per_hit : int;
+    extra_per_miss : int;
+    setup : int;
+  }
 
   val price :
     width:int ->
@@ -60,6 +66,19 @@ module Residual : sig
       [estimate], including observation and setup in the same work unit. The
       threshold is the smallest profitable hit count. Reject invalid prices, an
       unrepresentable counter or product, and an unprofitable full window. *)
+
+  val forecast :
+    policy -> starts:int -> reached:int -> credited:int -> offer option
+  (** Optional screen before attaching any trial. Supply a full observation of
+      comparable work with the same preceding rules and guards, including the
+      tail that would have followed a local drop. Count each nonempty start,
+      including restarts, once. [credited] counts direct completed savings
+      across all [reached] dispatches. Never extrapolate from a censored trial.
+      Use a fresh observation if the active set changes.
+
+      Return the marginal offer for one more such run, suitable for [select].
+      Withhold the hook on [None]. A positive offer permits local trials only.
+      It carries no information about current operands. *)
 
   type t
   type ticket

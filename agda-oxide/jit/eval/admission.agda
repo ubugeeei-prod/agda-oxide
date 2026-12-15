@@ -161,3 +161,12 @@ module Residual where
   second-loses cutoff a b loss with beats (hits a) cutoff
   ... | false = refl
   ... | true = loss
+
+  -- Before local trials, charge each nonempty observation separately.
+  -- Another restart cannot turn a rejected aggregate into an offer.
+  charge-more : ∀ gain cost extra →
+                beats gain cost ≡ false → beats gain (cost + extra) ≡ false
+  charge-more zero cost extra loss = refl
+  charge-more (suc gain) zero extra ()
+  charge-more (suc gain) (suc cost) extra loss =
+    charge-more gain cost extra loss

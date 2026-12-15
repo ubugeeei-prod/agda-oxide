@@ -360,6 +360,23 @@ work the rule actually removes with the preceding versions in place.
    the whole trial on a change of earlier versions. End the lifetime
    with the inspection, including on failure.
 
+A driver with a prior recording can first use `Residual.forecast`
+to price the entire rule before attaching a tracker. Use only a full
+observation for the same workload, configuration and earlier rules.
+Include all nonempty starts and restarts. The observation must continue
+trying the rule even where a local trial would have stopped.
+
+```text
+offer = credited × saving_per_hit − (reached − credited) × extra_per_miss
+        − starts × setup
+```
+
+Only strictly positive offers can enter `Admission.select`. The
+shared fee still belongs to that selection. Use local trials for
+the selected rules. Discard old observations on policy or input
+changes. The [Woset experiment](../../../.x/bench/history/2026_12_15_residual_admission/README.md)
+compares local decisions with this optional first step.
+
 For a window of width `w`, the first profitable hit count `h` satisfies
 
 ```text

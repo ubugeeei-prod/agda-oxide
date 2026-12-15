@@ -171,7 +171,13 @@ let select_bodies ~budget ~fixed bodies =
    candidate removes its own work. A hit in an enclosing version never
    reaches this counter. *)
 module Residual = struct
-  type policy = { width : int; threshold : int }
+  type policy = {
+    width : int;
+    threshold : int;
+    saving_per_hit : int;
+    extra_per_miss : int;
+    setup : int;
+  }
 
   let price ~width ~saving_per_hit ~extra_per_miss ~setup =
     if
@@ -195,7 +201,29 @@ module Residual = struct
           let mid = lo + ((hi - lo) / 2) in
           if covers mid then first lo mid else first (mid + 1) hi
       in
-      if covers width then Some { width; threshold = first 1 width } else None
+      if covers width then
+        Some
+          {
+            width;
+            threshold = first 1 width;
+            saving_per_hit;
+            extra_per_miss;
+            setup;
+          }
+      else None
+
+  (* Price one more comparable run before attaching a tracker. An
+     inspection can restart when an earlier specialization comes online.
+     Each nonempty trial then owes the fixed allowance again. *)
+  let forecast p ~starts ~reached ~credited =
+    if
+      starts <= 0 || reached < starts || credited <= 0 || credited > reached
+      || p.setup > max_int / starts
+    then None
+    else
+      estimate ~hits:credited ~misses:(reached - credited) ~windows:1
+        ~saving_per_hit:p.saving_per_hit ~extra_per_miss:p.extra_per_miss
+        ~setup:(p.setup * starts)
 
   type decision = Observe | Keep | Drop
   type ticket = int

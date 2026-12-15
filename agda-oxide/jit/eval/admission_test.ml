@@ -95,6 +95,45 @@ let () =
       assert_eq ~expected:width p.threshold;
       assert_eq ~expected:1
         (Option.get (price 1 max_int max_int (max_int - 1))).threshold);
+  it "should charge each restart before admitting an observation" (fun () ->
+      let p =
+        Option.get
+          (R.price ~width:8 ~saving_per_hit:5 ~extra_per_miss:1 ~setup:3)
+      in
+      let quote starts reached credited =
+        R.forecast p ~starts ~reached ~credited
+      in
+      (* Equal success rates among the four eligible calls. The broader
+         dispatch population and repeated setup can still reject the trial. *)
+      let offer = Option.get (quote 2 17 4) in
+      assert_eq ~expected:1 offer.net;
+      assert_eq ~expected:None (quote 2 18 4);
+      assert_eq ~expected:None (quote 3 17 4);
+      assert_eq ~expected:None (quote 2 17 3);
+      assert_eq ~expected:(Some [: 0 :])
+        (select ~limit:1 ~fixed:0 [: Some offer; quote 2 18 4 :]));
+  it "should decline malformed observations and overflowing restart fees"
+    (fun () ->
+      let p =
+        Option.get
+          (R.price ~width:1 ~saving_per_hit:max_int ~extra_per_miss:1
+             ~setup:(max_int - 1))
+      in
+      let quote starts reached credited =
+        R.forecast p ~starts ~reached ~credited
+      in
+      List.iter (assert_eq ~expected:None)
+        [
+          quote 0 1 1;
+          quote 1 0 1;
+          quote 2 1 1;
+          quote 1 1 (-1);
+          quote 1 1 0;
+          quote 1 1 2;
+          quote 2 2 1;
+          quote 1 2 2;
+        ];
+      assert_eq ~expected:1 (Option.get (quote 1 1 1)).net);
   it "should require two profitable windows of remaining work" (fun () ->
       let p =
         Option.get
