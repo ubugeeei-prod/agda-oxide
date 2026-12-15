@@ -4,6 +4,37 @@ let without_k = "{-# OPTIONS --safe --without-K #-}\n"
 
 let () =
   describe "declarations" @@ fun it ->
+  it "should infer a local copattern domain from a later record" (fun () ->
+      let program first body extra =
+        Printf.sprintf
+          {|
+record Op (A : Set) : Set where
+  field apply : A → A
+
+record Bundle (A : Set) : Set where
+  field op : Op A
+
+bundle : Bundle ℕ
+bundle = later
+  where
+  early : Op _
+  %s
+  Op.apply early (suc n) = %s
+  %s
+  later : Bundle _
+  Bundle.op later = early
+|}
+          first body extra
+      in
+      let zero = "Op.apply early zero = zero" in
+      accepts
+        (program zero "n" ""
+       ^ "ok : Op.apply (Bundle.op bundle) 3 ≡ 2\nok = refl\n");
+      rejects (program "" "n" "") "incomplete pattern matching";
+      rejects (program zero "ℕ" "") "Set !=<";
+      rejects
+        (program zero "hidden n" "hidden : ℕ → ℕ\n  hidden n = n")
+        "not in scope: hidden");
   it "should resolve earlier local imports before declaring a recursive helper"
     (fun () ->
       let header = "copy : ℕ → ℕ\ncopy = go where\n" in

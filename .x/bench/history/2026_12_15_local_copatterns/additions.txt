@@ -1,0 +1,7 @@
+.x/fixtures/git/agda_prelude/src/Container/Foldable.agda
+.x/fixtures/git/agda_prelude/src/Control/Monad/Except.agda
+.x/fixtures/git/agda_prelude/src/Control/Monad/Identity.agda
+.x/fixtures/git/agda_prelude/src/Control/Monad/Reader.agda
+.x/fixtures/git/agda_prelude/src/Control/Monad/State.agda
+.x/fixtures/git/agda_prelude/src/Control/Monad/Writer.agda
+.x/fixtures/git/agda_prelude/src/Tactic/Reflection/Match.agda

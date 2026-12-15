@@ -319,10 +319,10 @@ let check
   e.delayed_syntax <- queued;
   let ctx = ref ctx in
   let hidden = ref [] in
-  (* A projected path is checked as a group, before its interval
-     binders become ordinary field arguments. A later use may supply
-     the domain of a record pattern in a local path. *)
-  let waiting_paths = ref [] in
+  (* A later use can determine a local record's carrier or the domain
+     of an interval pattern. Replay the whole group in its written scope
+     so a later declaration may constrain the type but cannot add names. *)
+  let waiting_projections = ref [] in
   let local_path (ctx : Session.ctx) id =
     let target = ref (Term.global e.core id).Term.type_value in
     for slot = 0 to ctx.Context.level - 1 do
@@ -472,7 +472,7 @@ let check
                     clauses ->
             use !ctx
         | _ -> ());
-        (match (before_final_clauses, rest, e.pending) with
+        (match (before_retry, rest, e.pending) with
         | Some _, _ :: _, [ ((id, _) as entry) ]
           when e.defer_local_types && (not e.shadowing)
                && (not e.irrelevant_body) && e.compile_time = 0 && clauses <> []
@@ -487,14 +487,15 @@ let check
                           && Definitions.function_of e name = Some id
                       | None -> false)
                     clauses
-               && local_path !ctx id ->
-            waiting_paths :=
+               && ((Option.is_some before_final_clauses && local_path !ctx id)
+                  || Definitions.signature_open_count e id > 0) ->
+            waiting_projections :=
               ( entry,
                 !ctx,
                 Definitions.current_scope e,
                 e.field_notations,
                 clauses )
-              :: !waiting_paths;
+              :: !waiting_projections;
             e.pending <- []
         | _ -> Definitions.define_clauses e !ctx clauses on_anonymous);
         (match clauses with (token, _, _) :: _ -> step token | [] -> ());
@@ -550,7 +551,7 @@ let check
          asks for the inferred motive's sort. *)
       if Options.two_level e.options then Metas.retry_equations e
   | _ -> ());
-  (match !waiting_paths with
+  (match !waiting_projections with
   | [] -> ()
   | waiting ->
       Option.iter (fun use -> use !ctx) before_retry;
