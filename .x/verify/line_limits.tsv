@@ -7,7 +7,6 @@ agda-oxide/lsp/sync.agda	783
 agda-oxide/lsp/sync_test.ml	843
 agda-oxide/semantics/check/check.ml	1179
 agda-oxide/semantics/check/check_test.ml	2054
-agda-oxide/semantics/core/eval.agda	4192
 agda-oxide/semantics/core/eval.ml	8234
 agda-oxide/semantics/core/eval_test.ml	5883
 agda-oxide/semantics/core/rename_test.ml	851

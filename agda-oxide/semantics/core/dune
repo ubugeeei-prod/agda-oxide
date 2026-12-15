@@ -125,4 +125,25 @@
 
 (install
  (section lib)
- (files core.agda term.agda eval.agda rename.agda unify.agda print.agda))
+ (files
+  core.agda
+  term.agda
+  eval.agda
+  eval_bounds.agda
+  eval_clauses.agda
+  eval_faces.agda
+  eval_fields.agda
+  eval_function.agda
+  eval_glue.agda
+  eval_interval.agda
+  eval_levels.agda
+  eval_literals.agda
+  eval_naturals.agda
+  eval_operands.agda
+  eval_paths.agda
+  eval_readback.agda
+  eval_sealed.agda
+  eval_transport.agda
+  rename.agda
+  unify.agda
+  print.agda))
