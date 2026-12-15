@@ -29,7 +29,6 @@ agda-oxide/semantics/elab/elab.ml	1328
 agda-oxide/semantics/elab/expression.ml	4490
 agda-oxide/semantics/elab/generalization.ml	1225
 agda-oxide/semantics/elab/generalization_test.ml	1191
-agda-oxide/semantics/elab/heads_test.ml	3151
 agda-oxide/semantics/elab/imports.ml	682
 agda-oxide/semantics/elab/imports_test.ml	1123
 agda-oxide/semantics/elab/indices.agda	1177

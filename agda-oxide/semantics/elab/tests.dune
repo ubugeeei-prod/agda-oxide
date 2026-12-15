@@ -126,7 +126,15 @@
 
 (test
  (name heads_test)
- (modules heads_test)
+ (modules
+  heads_test
+  heads_hidden_arguments_test
+  heads_later_operands_test
+  heads_dependent_results_test
+  heads_pattern_arguments_test
+  heads_field_and_quote_scope_test
+  heads_erasure_differential_test
+  heads_irrelevance_differential_test)
  (libraries agx-source-cases agx-semantics.check agx-test))
 
 (test
