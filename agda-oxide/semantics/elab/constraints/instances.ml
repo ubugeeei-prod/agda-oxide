@@ -196,8 +196,14 @@ and choose ?(bound = false) e ctx token ~depth ~relevant goal candidates =
                      ||
                      match List.assq other !solutions with
                      | Some other ->
-                         same_witness e ctx ~settled goal value
-                           (Session.eval e ctx other)
+                         (* A trial's specialized field types disappear
+                            on rollback. Keep distinct methods until the
+                            class arguments are known, while identical
+                            applied terms can still compare directly. *)
+                         ((not (non_rigid_argument e goal))
+                         || Term.equal_terms solution other)
+                         && same_witness e ctx ~settled goal value
+                              (Session.eval e ctx other)
                      | None -> false ->
                   drop rest
               | rest -> rest

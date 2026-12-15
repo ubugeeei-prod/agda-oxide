@@ -1,6 +1,40 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register ~without_k it =
+  it "should let the enclosing call determine a pattern lambda's instance"
+    (fun () ->
+      let source extra call =
+        {|{-# OPTIONS --erasure #-}
+module cvbase where
+data N : Set where z : N
+data _≡_ (x : N) : N → Set where refl : x ≡ x
+data Erase (A : Set) : Set where hide : @0 A → Erase A
+postulate ifEqual : ∀ {B : Set} (x y : N) → (@0 {{x ≡ y}} → B) → B → B
+data T (A : Set) : Set where t : A → T A
+data U (A : Set) : Set where u : A → U A
+record Monad (M : Set → Set) : Set₁ where
+  field ret : {A : Set} → A → M A
+open Monad {{...}} using (ret)
+instance
+  mt : Monad T
+  mt .ret = t
+|}
+        ^ extra
+        ^ {|  mu : Monad U
+  mu .ret = u
+postulate fail : ∀ {A} → T A
+f : (x y : N) → T (Erase (x ≡ y))
+f x y = ifEqual x y (λ where {{refl}} → |}
+        ^ call ^ ") fail\n"
+      in
+      let same = "  mt' : Monad T\n  mt' .ret = t\n" in
+      let body = "ret (hide refl)" in
+      accepts ~bare:true (source "" body);
+      accepts ~bare:true (source same "ret {M = T} (hide refl)");
+      accepts ~bare:true (source "  mt' : Monad T\n  mt' = mt\n" body);
+      rejects ~bare:true (source same body) "Resolve instance argument";
+      rejects ~bare:true (source "" "ret z") "No instance of type Monad";
+      rejects ~bare:true (source "" "ret _") "unsolved metavariable");
   it "should let a pending constructor select the type of case branches"
     (fun () ->
       let source =

@@ -445,9 +445,22 @@ let extended_lambda e ctx (expr : Parse.expr) expected =
       (* A branch placeholder can get its type from a later dependent
          field. Check coverage now and leave its obligation to the enclosing
          definition, whose metavariable range includes this helper. *)
+      let rec awaits_result level type_ =
+        Term.tick e.core;
+        match Eval.force e.core type_ with
+        | Term.VPi (_, _, body) ->
+            awaits_result (level + 1)
+              (Eval.instantiate e.core body (Term.VRigid (level, [])))
+        | Term.VFlex _ -> true
+        | _ -> false
+      in
       let defer_metas =
         e.nesting > 0
         && ((before <> [] && feeds_constructor e ctx expected)
+           (* A later operand or the expected result can still select
+              a branch's instance. Its obligations remain due in the
+              enclosing declaration. *)
+           || (Option.is_none e.generalizing && awaits_result ctx.level expected)
            || List.exists
                 (fun (clause : Session.node) ->
                   match clause.body with
