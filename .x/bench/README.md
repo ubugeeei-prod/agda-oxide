@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Package replays](history/2026_12_15_package_replay/README.md) compare standard library diagnostics and Cubical results.
+
 [Full reduction in LogRel-MLTT](history/2026_12_15_full_reduction/README.md) measures a bounded traversal of shared applications.
 
 [Category theory limits](history/2026_12_15_category_limits/README.md) records twelve budget failures and four stopped runs.
