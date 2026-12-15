@@ -211,6 +211,23 @@ let create e functions (matrix : Termination_compare.matrix) =
         | _ -> None)
     | None -> None
   in
+  (* Section applications can copy a field before a local open binds its
+     receiver. Every intervening copy must still expect that same field's
+     receiver. Stop at any earlier binding or abstract boundary. *)
+  let rec forwards_field field id =
+    if id = field then true
+    else if
+      id < 0 || (Term.global core id).Term.sealed
+      || Session.Ids.mem e.session.bound_copies id
+    then false
+    else
+      match Session.projection_site e id with
+      | Some (origin, _) when origin = field ->
+          Term.tick core;
+          let source = Session.copied_from e.session id in
+          source < id && forwards_field field source
+      | _ -> false
+  in
   let rec receiver parameters arguments =
     match (parameters, arguments) with
     | 0, record :: rest -> Some (record, rest)
@@ -465,23 +482,28 @@ let create e functions (matrix : Termination_compare.matrix) =
     if unfolded == term then opaque else shape env unfolded
   (* [open R x] closes each field over the local telescope. Its recorded
      receiver can precede other captures. Only carry the rigid receiver
-     through a direct field copy. Neither the projection nor applying its
+     through verified field copies. Neither the projection nor applying its
      result counts as a decrease. *)
   and opened_field env id arguments =
     let width = Session.Ids.find e.session.bound_copies id in
-    let origin = Session.copied_from e.session id in
-    match (Session.projection_site e id, canonical_projection origin) with
-    | Some (field, position), Some (_, index)
-      when field = origin && position >= 0 && position < width
+    match Session.projection_site e id with
+    | Some (field, position)
+      when position >= 0 && position < width
            && (not (Term.global core id).Term.sealed)
+           && forwards_field field (Session.copied_from e.session id)
            && List.compare_length_with arguments width >= 0 -> (
-        let record = List.nth arguments position in
-        match Eval.force core (shape env record) with
-        | Term.VRigid (_, []) as value ->
-            apply_shapes env
-              (Eval.project core value index origin)
-              (Context.drop width arguments)
-        | _ -> opaque)
+        match canonical_projection field with
+        | None -> opaque
+        | Some (_, index) ->
+            let record = List.nth arguments position in
+            rigid_field env record index field width arguments)
+    | _ -> opaque
+  and rigid_field env record index field width arguments =
+    match Eval.force core (shape env record) with
+    | Term.VRigid (_, []) as value ->
+        apply_shapes env
+          (Eval.project core value index field)
+          (Context.drop width arguments)
     | _ -> opaque
   and projected env record field projection ~canonical arguments =
     match Eval.force core (shape env record) with

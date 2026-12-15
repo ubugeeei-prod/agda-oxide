@@ -35,6 +35,43 @@ mutual
       reject "(node b)";
       reject "(node (branch (λ _ → next n)))";
       reject ~receiver:"(branch (λ _ → node b))" "(next n)");
+  it "should follow an unbound projection through nested section copies"
+    (fun () ->
+      let options = "{-# OPTIONS --safe --without-K #-}\n" in
+      let source ?(receiver = "b") call =
+        {|
+module Nest where
+open import Agda.Builtin.Nat using (Nat; zero)
+module Base (A : Set) where
+  mutual
+    data Tree : Set where
+      leaf : Tree
+      node : Branch → Tree
+    record Branch : Set where
+      inductive
+      no-eta-equality
+      pattern
+      constructor branch
+      field next : A → Tree
+module Outer (A : Set) where
+  open Base A public
+open Outer Nat
+mutual
+  go : Tree → Nat
+  go leaf = zero
+  go (node b) = visit b zero
+  visit : Branch → Nat → Nat
+  visit b n = go |}
+        ^ call ^ "\n    where open Branch " ^ receiver ^ "\n"
+      in
+      accepts ~bare:true ~options (source "(next n)");
+      let reject ?receiver call =
+        rejects ~bare:true ~options (source ?receiver call)
+          "termination checking failed"
+      in
+      reject "(node b)";
+      reject "(node (branch (λ _ → next n)))";
+      reject ~receiver:"(branch (λ _ → node b))" "(next n)");
   it "should compare the fields of a line at its original coordinate" (fun () ->
       let options = "{-# OPTIONS --safe --cubical #-}\n" in
       let source call =
