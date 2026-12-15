@@ -1,0 +1,13 @@
+build,run,root,env,exit,checkpoint,steps,instructions,allocated_bytes,peak_rss_bytes,seed_attempts,seeds,seed_hits
+recent,recent_sim,Relation/Binary/Order/Woset/Simulation,CUT=64459,3,11459 64459 68888 32 8152826 68856,91847174,178573167357,28292229208,464683008,,,
+after,after_sim,Relation/Binary/Order/Woset/Simulation,CUT=64459,3,11459 64459 68888 32 8409885 68856,91590115,177147293186,28294395456,463273984,,,
+recent,recent_hex,HITs/SmashProduct/Hexagon,CUT=64459,0,,27798857,119258117959,13118670224,993968128,,,
+after,after_hex,HITs/SmashProduct/Hexagon,CUT=64459,0,,23946841,115474445029,13117779936,990199808,,,
+recent,recent_sn,HITs/Sn/Multiplication,CUT=64459,0,,21099584,88515586802,12119643768,664961024,,,
+after,after_sn,HITs/Sn/Multiplication,CUT=64459,0,,21116890,88261077551,12118647048,651771904,,,
+recent,recent_nat,Data/Nat/Root,CUT=64459,0,,8146549,18652983148,2960557752,212549632,,,
+after,after_nat,Data/Nat/Root,CUT=64459,0,,8107886,18504857208,2960557752,211845120,,,
+recent,recent_wo,Relation/Binary/Order/Woset,CUT=64459,0,,1400610,7185934683,1280827520,161792000,,,
+after,after_wo,Relation/Binary/Order/Woset,CUT=64459,0,,1400610,7180768065,1280827520,161841152,,,
+recent,recent_subst,Displayed/Subst,CUT=64459,0,,1083962,4009168045,785881560,85491712,,,
+after,after_subst,Displayed/Subst,CUT=64459,0,,1083962,4009717819,785881560,85540864,,,

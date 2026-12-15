@@ -127,6 +127,37 @@ let[@inline] with_line_bounds st (read @ local) =
   then read ()
   else with_fresh_bounds st read
 
+(* Each four-way bucket has two queues growing from opposite ends. A
+   stream of freshly rebuilt wrappers cannot evict the two most recent
+   costly subtrees. Each queue can borrow unused slots from the other.
+   Bounds start at zero, so their complements encode the costly queue
+   without another array. A literal is an empty key, never a publication. *)
+let[@inline] push_bound keys bounds slot value level work =
+  let costly = work >= 64 in
+  let start = if costly then slot + 3 else slot in
+  let step = if costly then -1 else 1 in
+  let same i =
+    bounds.(i) < 0 = costly
+    && match keys.(i) with Term.VLit _ -> false | _ -> true
+  in
+  let available i =
+    bounds.(i) < 0 = costly
+    || match keys.(i) with Term.VLit _ -> true | _ -> false
+  in
+  let move i =
+    keys.(i + step) <- keys.(i);
+    bounds.(i + step) <- bounds.(i)
+  in
+  if same start then (
+    let next = start + step in
+    let third = next + step in
+    if same next && available third then (
+      if same third && available (third + step) then move third;
+      move next);
+    move start);
+  keys.(start) <- value;
+  bounds.(start) <- (if costly then lnot level else level)
+
 (* One more than the largest level of a rigid variable in [value], or 0. *)
 let rec rigid_bound (engine : Operands.engine) st value =
   variable_bound engine st false value
@@ -183,9 +214,8 @@ and variable_bound (engine : Operands.engine) st live value =
       else (
         if Array.length !seen = 0 then start ();
         if Array.length !levels <> 0 then (
-          (* Rebuilt families repeatedly collide in the bounded hash. Keep four
-             recent results per bucket, in the original 256 slots. A leaf cannot
-             save a step on the next visit. Only publish after the walk returns. *)
+          (* Probe all four entries before walking. Only a completed walk
+             reveals its cost. Leaves cannot save a step on a later visit. *)
           match value with
           | Term.VRigid (_, [])
           | Term.VDef (_, [])
@@ -196,15 +226,14 @@ and variable_bound (engine : Operands.engine) st live value =
               let keys = !seen and bounds = !levels in
               let slot = Hashtbl.hash value land 63 * 4 in
               let hit = find keys value slot (slot + 4) in
-              if hit >= 0 then Int.max bound bounds.(hit)
+              if hit >= 0 then
+                let level = bounds.(hit) in
+                Int.max bound (if level < 0 then lnot level else level)
               else
                 let before = st.fuel in
                 let result = visit 0 value in
-                if st.fuel < before then (
-                  Array.blit keys slot keys (slot + 1) 3;
-                  Array.blit bounds slot bounds (slot + 1) 3;
-                  keys.(slot) <- value;
-                  bounds.(slot) <- result);
+                if st.fuel < before then
+                  push_bound keys bounds slot value result (before - st.fuel);
                 Int.max bound result)
         else
           let index = Hashtbl.hash value land 255 in

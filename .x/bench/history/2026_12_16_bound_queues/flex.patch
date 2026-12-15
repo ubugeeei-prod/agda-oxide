@@ -1,0 +1,47 @@
+--- a/agda-oxide/semantics/core/eval/eval_limits.ml
++++ b/agda-oxide/semantics/core/eval/eval_limits.ml
+@@ -129,4 +129,5 @@
+
+ (* One more than the largest level of a rigid variable in [value], or 0. *)
++let empty = function Term.VLit _ -> true | _ -> false
+ let rec rigid_bound (engine : Operands.engine) st value =
+   variable_bound engine st false value
+@@ -197,13 +198,33 @@
+               let slot = Hashtbl.hash value land 63 * 4 in
+               let hit = find keys value slot (slot + 4) in
+-              if hit >= 0 then Int.max bound bounds.(hit)
++              if hit >= 0 then (
++                let level = bounds.(hit) in
++                Int.max bound (if level < 0 then lnot level else level))
+               else
+                 let before = st.fuel in
+                 let result = visit 0 value in
+                 if st.fuel < before then (
+-                  Array.blit keys slot keys (slot + 1) 3;
+-                  Array.blit bounds slot bounds (slot + 1) 3;
+-                  keys.(slot) <- value;
+-                  bounds.(slot) <- result);
++                  (* Two entries from each end of the bucket. Allow either
++                     class to use the spare slots until the other needs them.
++                     A negative word is the complement of a costly bound. *)
++                  let slide i j =
++                    keys.(j) <- keys.(i);
++                    bounds.(j) <- bounds.(i)
++                  in
++                  if before - st.fuel >= 64 then (
++                    if bounds.(slot + 1) < 0 || empty keys.(slot + 1) then (
++                      if bounds.(slot) < 0 || empty keys.(slot) then
++                        slide (slot + 1) slot;
++                      slide (slot + 2) (slot + 1));
++                    slide (slot + 3) (slot + 2);
++                    keys.(slot + 3) <- value;
++                    bounds.(slot + 3) <- lnot result)
++                  else (
++                    if bounds.(slot + 2) >= 0 then (
++                      if bounds.(slot + 3) >= 0 then slide (slot + 2) (slot + 3);
++                      slide (slot + 1) (slot + 2));
++                    slide slot (slot + 1);
++                    keys.(slot) <- value;
++                    bounds.(slot) <- result));
+                 Int.max bound result)
+         else

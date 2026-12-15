@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Bound queues](history/2026_12_16_bound_queues/README.md) compares four-way replacement and carrying free-variable bounds when building lines.
+
 [Kitcat Kan and pushouts](history/2026_12_16_kan_and_pushouts/README.md) checks eight more files, including a nested empty field.
 
 [Kan carrier levels](history/2026_12_16_kan_carrier_levels/README.md) verifies inferred levels in typed cubical comparisons.

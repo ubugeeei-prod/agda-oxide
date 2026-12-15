@@ -1,0 +1,40 @@
+--- a/agda-oxide/semantics/core/eval/eval_limits.ml
++++ b/agda-oxide/semantics/core/eval/eval_limits.ml
+@@ -1,3 +1,5 @@
+ module Operands = Eval_operands
++let threshold = int_of_string (Option.value ~default:"0" (Sys.getenv_opt "PROTECT"))
++let refresh = Sys.getenv_opt "REFRESH" = Some "1"
+
+ (* A set bit marks an environment slot read under [depth] binders,
+@@ -197,13 +199,27 @@
+               let slot = Hashtbl.hash value land 63 * 4 in
+               let hit = find keys value slot (slot + 4) in
+-              if hit >= 0 then Int.max bound bounds.(hit)
++              if hit >= 0 then (
++                let b = bounds.(hit) in
++                if refresh && hit >= slot + 2 then (
++                  keys.(hit) <- keys.(slot);
++                  bounds.(hit) <- bounds.(slot);
++                  keys.(slot) <- value;
++                  bounds.(slot) <- b);
++                Int.max bound (if b<0 then lnot b else b))
+               else
+                 let before = st.fuel in
+                 let result = visit 0 value in
+                 if st.fuel < before then (
+-                  Array.blit keys slot keys (slot + 1) 3;
+-                  Array.blit bounds slot bounds (slot + 1) 3;
++                  let pricey = before - st.fuel >= threshold in
++                  let last = slot + 3 in
++                  let shift =
++                    if threshold > 0 && bounds.(last) < 0 && not pricey then (
++                      bounds.(last) <- lnot bounds.(last); 2)
++                    else 3
++                  in
++                  Array.blit keys slot keys (slot + 1) shift;
++                  Array.blit bounds slot bounds (slot + 1) shift;
+                   keys.(slot) <- value;
+-                  bounds.(slot) <- result);
++                  bounds.(slot) <- if threshold > 0 && pricey then lnot result else result);
+                 Int.max bound result)
+         else

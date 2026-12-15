@@ -1,0 +1,62 @@
+--- a/agda-oxide/semantics/core/eval/eval_limits.ml
++++ b/agda-oxide/semantics/core/eval/eval_limits.ml
+@@ -1,3 +1,22 @@
+ module Operands = Eval_operands
++let construction = int_of_string (Option.value ~default:"0" (Sys.getenv_opt "SEED"))
++let census = Sys.getenv_opt "TALLY" = Some "1"
++let calls = Atomic.make 0
++let seeds = Atomic.make 0
++let hits = Atomic.make 0
++let () = if census then at_exit (fun () -> Printf.eprintf "built %d %d %d\n%!"
++    (Atomic.get calls) (Atomic.get seeds) (Atomic.get hits))
++let seed (st : Term.t) solved value level =
++  if census then Atomic.incr calls;
++  if construction > 0 && solved = st.solved && solved = st.scope.bounds_at then
++    match st.scope.bounds with
++    | None -> ()
++    | Some (keys, levels) ->
++        if census then Atomic.incr seeds;
++        let slot = Hashtbl.hash value land 63 * 4 in
++        Array.blit keys slot keys (slot+1) 3;
++        Array.blit levels slot levels (slot+1) 3;
++        keys.(slot) <- value;
++        levels.(slot) <- (if census then lnot level else level)
+
+ (* A set bit marks an environment slot read under [depth] binders,
+@@ -197,5 +216,7 @@
+               let slot = Hashtbl.hash value land 63 * 4 in
+               let hit = find keys value slot (slot + 4) in
+-              if hit >= 0 then Int.max bound bounds.(hit)
++              if hit >= 0 then (
++                let b = bounds.(hit) in
++                if census && b<0 then (Atomic.incr hits;Int.max bound (lnot b)) else Int.max bound b)
+               else
+                 let before = st.fuel in
+--- a/agda-oxide/semantics/core/eval/eval_function.ml
++++ b/agda-oxide/semantics/core/eval/eval_function.ml
+@@ -45,4 +45,10 @@
+     let binder = Term.explicit "i" in
+     let remaining = ref 256 in
++    let solved = st.Term.solved and outer_bound = ref 0 in
++    let capture value =
++      let bound = Limits.transport_bound engine st value in
++      if bound > size then false
++      else (outer_bound := max !outer_bound bound; true)
++    in
+     let rec read depth value =
+       if depth > 6 || captures.count >= 64 || !remaining = 0 then
+@@ -51,5 +57,5 @@
+       match value with
+       | Term.VRigid (i, []) when i = size -> Term.Var 0
+-      | _ when Limits.transport_bound engine st value <= size ->
++      | _ when capture value ->
+           Build.capture captures value 1
+       | Term.VDef (head, spine) -> apply depth head 0 spine
+@@ -92,4 +98,6 @@
+     try
+       let body = read 0 value in
+-      Term.VLam (binder, { Term.env = Build.environment captures; body })
++      let family = Term.VLam (binder, { Term.env = Build.environment captures; body }) in
++      Limits.seed st solved family !outer_bound;
++      family
+     with Unsupported -> ordinary value

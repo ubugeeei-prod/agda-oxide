@@ -1,0 +1,105 @@
+--- a/agda-oxide/semantics/core/eval/eval_limits.ml
++++ b/agda-oxide/semantics/core/eval/eval_limits.ml
+@@ -1,4 +1,24 @@
+ module Operands = Eval_operands
++let construction = int_of_string (Option.value ~default:"0" (Sys.getenv_opt "SEED"))
++let census = Sys.getenv_opt "TALLY" = Some "1"
++let calls = Atomic.make 0
++let seeds = Atomic.make 0
++let hits = Atomic.make 0
++let () = if census then at_exit (fun () -> Printf.eprintf "built %d %d %d\n%!"
++    (Atomic.get calls) (Atomic.get seeds) (Atomic.get hits))
++let seed (st : Term.t) solved value level =
++  if census then Atomic.incr calls;
++  if construction > 0 && solved = st.solved && solved = st.scope.bounds_at then
++    match st.scope.bounds with
++    | None -> ()
++    | Some (keys, levels) ->
++        if census then Atomic.incr seeds;
++        let slot = Hashtbl.hash value land 63 * 4 in
++        Array.blit keys slot keys (slot+1) 1;
++        Array.blit levels slot levels (slot+1) 1;
++        keys.(slot) <- value;
++        levels.(slot) <- (if census then lnot level else level)
+
++
+ (* A set bit marks an environment slot read under [depth] binders,
+    including arguments of unsolved metas. Bound both the walk and the
+@@ -47,4 +67,27 @@
+ let closure_slots body = term_slots 1 body
+
++let derived (st:Term.t) (b:Term.binder) env body family =
++ match st.scope.bounds with
++ | Some(keys,levels) when st.solved=st.scope.bounds_at && b.tactic=None &&
++     (match b.transport_levels with Term.Open_levels _->false | _->true) &&
++     st.operand_capture=None && not (Operands.rewriting_active st) &&
++     (construction=3 || match body with Term.App (Term.Var _,Term.App (_,Term.Var 0)) ->true | _->false) ->
++   let rec fetch v i stop =
++     if i=stop then -1 else if keys.(i)==v then (let bound=levels.(i) in if bound<0 then lnot bound else bound)
++     else fetch v (i+1) stop in
++   let rec loop n mask env high =
++     match mask,env with
++     | 0,_ | _,[] -> seed st st.solved family high
++     | _,_ when n=0 -> ()
++     | _,o::tail ->
++       let x=if mask land 1=0 then 0 else match Operands.peek_operand o with
++       | Null -> -1
++       | This (Term.VRigid (i,[]))->max 0 (i+1)
++       | This (Term.VDef (_,[]) |Term.VLit _ |Term.VCon (_,[])) -> 0
++       | This v -> let i=Hashtbl.hash v land 63 * 4 in fetch v i (i+4) in
++       if x>=0 then loop (n-1) (mask asr 1) tail (max x high)
++   in loop 32 (closure_slots body) env 0
++ | _ -> ()
++
+ (* Only the entry solution state can publish or consume an opening.
+    A nested trial can restore that state, but cannot publish a speculative
+@@ -196,5 +239,7 @@
+               let slot = Hashtbl.hash value land 63 * 4 in
+               let hit = find keys value slot (slot + 4) in
+-              if hit >= 0 then Int.max bound bounds.(hit)
++              if hit >= 0 then (
++                let b = bounds.(hit) in
++                if census && b<0 then (Atomic.incr hits;Int.max bound (lnot b)) else Int.max bound b)
+               else
+                 let before = st.fuel in
+--- a/agda-oxide/semantics/core/eval/eval_function.ml
++++ b/agda-oxide/semantics/core/eval/eval_function.ml
+@@ -45,4 +45,10 @@
+     let binder = Term.explicit "i" in
+     let remaining = ref 256 in
++    let solved = st.Term.solved and outer_bound = ref 0 in
++    let capture value =
++      let bound = Limits.transport_bound engine st value in
++      if bound > size then false
++      else (outer_bound := max !outer_bound bound; true)
++    in
+     let rec read depth value =
+       if depth > 6 || captures.count >= 64 || !remaining = 0 then
+@@ -51,5 +57,5 @@
+       match value with
+       | Term.VRigid (i, []) when i = size -> Term.Var 0
+-      | _ when Limits.transport_bound engine st value <= size ->
++      | _ when capture value ->
+           Build.capture captures value 1
+       | Term.VDef (head, spine) -> apply depth head 0 spine
+@@ -92,5 +98,7 @@
+     try
+       let body = read 0 value in
+-      Term.VLam (binder, { Term.env = Build.environment captures; body })
++      let family = Term.VLam (binder, { Term.env = Build.environment captures; body }) in
++      if Limits.construction=1 then Limits.seed st solved family !outer_bound;
++      family
+     with Unsupported -> ordinary value
+
+--- a/agda-oxide/semantics/core/eval/eval.ml
++++ b/agda-oxide/semantics/core/eval/eval.ml
+@@ -69,5 +69,8 @@
+       | Some value -> value
+       | None -> Term.VFlex (id, []))
+-  | Term.Lam (binder, body) -> Term.VLam (binder, { Term.env; Term.body })
++  | Term.Lam (binder, body) ->
++      let family = Term.VLam (binder, { Term.env; Term.body }) in
++      if Limits.construction>=2 then Limits.derived st binder env body family;
++      family
+   | Term.Pi (binder, domain, body) ->
+       Term.VPi (binder, eval st env domain, { Term.env; Term.body })

@@ -147,6 +147,47 @@ let register it =
       in
       assert_eq ~expected:true (check 32);
       assert_eq ~expected:false (check 33));
+  it "should keep two costly subtree bounds across cheap bucket collisions"
+    (fun () ->
+      let st = Term.create ~eval_mode:Term.Native () in
+      let tree count level =
+        Term.VCon
+          ( Term.erased,
+            List.init count (fun i ->
+                let level = if i = count - 1 then level else 0 in
+                { Term.operand_raw = Term.VRigid (level, []) }) )
+      in
+      let first = tree 64 40 and second = tree 65 41 in
+      let read value level cost =
+        equal_int
+          ~expected:(Hashtbl.hash first land 63)
+          (Hashtbl.hash value land 63);
+        let before = st.Term.fuel in
+        equal_int ~expected:(level + 1) (Eval.transport_bound st value);
+        equal_int ~expected:cost (before - st.fuel)
+      in
+      Eval.with_record_lines st (fun () ->
+          ignore (Eval.transport_bound st (tree 256 0));
+          read first 40 65;
+          read second 41 66;
+          for i = 1 to 5 do
+            read (tree 63 i) i 64
+          done;
+          read first 40 1;
+          read (tree 64 42) 42 65;
+          read second 41 1;
+          read first 40 65);
+      Eval.with_record_lines st (fun () ->
+          ignore (Eval.transport_bound st (tree 256 0));
+          let trees = Array.init 4 (tree 64) in
+          Array.iteri (fun i t -> read t i 65) trees;
+          Array.iteri (fun i t -> read t i 1) trees;
+          read (tree 63 9) 9 64;
+          read trees.(1) 1 1;
+          read (tree 63 8) 8 64;
+          read trees.(2) 2 1;
+          read trees.(3) 3 1;
+          read trees.(1) 1 65));
   it "should open a transport above the live levels of nested closures"
     (fun () ->
       let st = Term.create ~eval_mode:Term.Native () in
