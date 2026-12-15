@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Category theory limits](history/2026_12_15_category_limits/README.md) records twelve budget failures and four stopped runs.
+
 [Heap reduction and usage](history/2026_12_15_heap_splits/README.md) verifies 5 more modules.
 
 [Equivalence relation for conversion](history/2026_12_15_logrel_instance/README.md) brings LogRel-MLTT to 87 checked modules.
