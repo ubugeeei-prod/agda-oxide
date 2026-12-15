@@ -5,6 +5,13 @@ type t
     inspection. Retain syntax witnesses only. Discard on exit, rollback or a
     change of the active set of earlier rules. *)
 
+val candidate : left:Term.closure -> right:Term.closure -> bool
+[@@zero_alloc]
+(** In the variable-head arm of the projected relation check, select a possible
+    opening from syntax alone. Count each surviving visit before checking
+    observers, opening the right or testing any plan. The result establishes
+    neither a primitive identity nor a conversion. *)
+
 val observe :
   Term.t ->
   left:Term.closure ->
@@ -14,6 +21,13 @@ val observe :
 (** After an ordinary comparison succeeds, try to prepare the left opening.
     [opened] and [right] are its two live results in order. No reduction,
     conversion result or measured cost is retained. *)
+
+val open_right :
+  t -> Term.t -> fresh:Term.value -> right:Term.closure -> Term.value or_null
+(** Optional producer for [run]. Match the observed Glue head and a saturated
+    right body with a rigid face [max (neg i) i]. Rebuild it with the current
+    point, captures and base. On [Null] instantiate the right once. On [This y]
+    keep [y] even if the left guards fail. Propagate resource exceptions. *)
 
 val run :
   t ->

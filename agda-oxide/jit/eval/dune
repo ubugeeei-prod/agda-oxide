@@ -130,6 +130,7 @@
   admission.agda
   demand.agda
   glue.agda
+  glue_opening.agda
   glue_centre.agda
   transport_prefix.agda
   projected_family.agda

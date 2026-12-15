@@ -3,6 +3,7 @@ let describe, assert_eq, fail = Test.(describe, assert_eq, fail)
 module Opening = Eval_jit.Glue_opening
 
 let cell, lam, measure, fixture = Glue_fixture_test.(cell, lam, measure, opening)
+let direct_right = Glue_fixture_test.direct_right
 
 let prepare st left right =
   match Opening.observe st ~left ~opened:right ~right with
@@ -21,8 +22,105 @@ let compare st p left right fresh fuel depth =
   in
   assert_eq ~expected actual
 
+let compare_right st p right fresh fuel depth =
+  let expected =
+    measure st fuel depth (fun () -> Eval.instantiate st right fresh)
+  in
+  let actual =
+    measure st fuel depth (fun () ->
+        match Opening.open_right p st ~fresh ~right with
+        | This y -> y
+        | Null -> fail "unexpected right exit")
+  in
+  assert_eq ~expected actual
+
 let () =
   describe "Glue path openings" @@ fun it ->
+  it "should route without certifying the primitive or reading captures"
+    (fun () ->
+      let st, left, opened, fresh, _, _ = fixture () in
+      let plan = prepare st left opened in
+      let right, _, _ = direct_right st opened () in
+      assert_eq ~expected:true (Opening.candidate ~left ~right);
+      assert_eq ~expected:false (Opening.candidate ~left:right ~right:left);
+      let projected =
+        {
+          Term.body = Term.App (Term.App (Term.Var 1, Term.Var 0), Term.Var 2);
+          env = [];
+        }
+      in
+      assert_eq ~expected:false (Opening.candidate ~left:projected ~right);
+      assert_eq ~expected:false (Opening.candidate ~left ~right:projected);
+      let right =
+        { Term.body = Term.App (Term.Var 1, lam (Term.Var 0)); env = [] }
+      in
+      assert_eq ~expected:true (Opening.candidate ~left ~right);
+      match Opening.open_right plan st ~fresh ~right with
+      | Null -> ()
+      | This _ -> fail "trusted a dispatch hint");
+  it "should rebuild both sides with the current point and environment"
+    (fun () ->
+      let st, left, opened, _, _, _ = fixture () in
+      let plan = prepare st left opened in
+      let right, _, _ = direct_right st opened ~slot:Opening.max_slots () in
+      let fresh = Term.VRigid (55, []) in
+      compare_right st plan right fresh 32 0;
+      let right = { right with env = List.rev right.env } in
+      compare_right st plan right (Term.VRigid (72, [])) 32 0;
+      match Opening.open_right plan st ~fresh ~right with
+      | Null -> fail "missed right"
+      | This y ->
+          compare st plan left y fresh 128 0;
+          let before = st.fuel in
+          let left = { left with body = Term.Var 0 } in
+          (match Opening.run plan st ~fresh ~left ~right:y with
+          | This _ -> fail "trusted a stale left body"
+          | Null -> assert_eq ~expected:fresh (Eval.instantiate st left fresh));
+          assert_eq ~expected:before st.fuel);
+  it "should charge the face before entering the live base" (fun () ->
+      let st, left, opened, fresh, _, _ = fixture () in
+      let plan = prepare st left opened in
+      let _, _, names = direct_right st opened () in
+      let base =
+        Term.App
+          (lam (Term.App (Term.Def names.negation, Term.Var 0)), Term.Var 0)
+      in
+      let right, _, _ = direct_right st opened ~base () in
+      for fuel = 0 to 4 do
+        for free = 0 to 3 do
+          compare_right st plan right fresh fuel (st.max_depth - free)
+        done
+      done);
+  it "should reject stale face operations before entering the right" (fun () ->
+      let st, left, opened, fresh, _, _ = fixture () in
+      let plan = prepare st left opened in
+      let right, glue, names = direct_right st opened () in
+      let decline st right fresh =
+        let expected = (st.Term.fuel, st.depth) in
+        (match Opening.open_right plan st ~fresh ~right with
+        | Null -> ()
+        | This _ -> fail "unexpected right hit");
+        assert_eq ~expected (st.fuel, st.depth)
+      in
+      decline st { right with env = [] } fresh;
+      decline st right (Term.VDef (names.endpoints.one, []));
+      decline { st with demand_depth = 1 } right fresh;
+      decline { st with evaluation = Term.Uncached } right fresh;
+      let large, _, _ =
+        direct_right st opened ~slot:(Opening.max_slots + 1) ()
+      in
+      decline st large fresh;
+      List.iter
+        (fun id ->
+          let g = st.globals.(id) in
+          g.sealed <- true;
+          decline st right fresh;
+          g.sealed <- false;
+          let definition = g.definition in
+          g.definition <- Term.Axiom;
+          decline st right fresh;
+          g.definition <- definition)
+        [ glue; names.endpoints.max; names.negation ]);
   it "should open the live path with the two projections in order" (fun () ->
       List.iter
         (fun result ->

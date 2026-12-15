@@ -42,7 +42,7 @@ boundary. They do not implement CertificateEval.
 | Validate the solution and bind a schedule | [`prepare`, `interpret`](eval_jit.mli) | One original site, with fresh inputs on every call |
 | Observe how an argument is used | [`Edge`](#observe-the-producer-of-one-argument) | One bounded window per site, then at most one specialized alternative |
 | Skip repeated construction of a Glue line | [`Glue`](#skip-a-repeated-glue-opening) | Three openings per active evaluation or conversion |
-| Open the left path of a Glue comparison | [`Glue_opening`](#open-the-left-path-of-a-glue-comparison) | One syntax plan per active inspection |
+| Open a path against a rigid Glue face | [`Glue_opening`](#open-the-left-path-of-a-glue-comparison) | One syntax plan per active inspection |
 | Reuse a transport comparison prefix | [`Transport_prefix`](#specialize-repeated-transport-comparisons) | One counter per inspection, up to 20 versions after admission |
 | Fuse a datatype opening with conversion | [`Projected_family`](#fuse-a-projected-family-opening-with-conversion) | One five-integer version per inspection |
 | Price residual dispatches | [`Admission.Residual`](#price-the-work-left-by-earlier-versions) | Up to two windows per rule, inspection and set of earlier versions |
@@ -375,6 +375,41 @@ The [model](glue_opening.agda) proves slot selection through a common
 continuation. [Differential tests](glue_opening_test.ml) cover live
 changes and resource boundaries. The driver still has to price the
 candidate on all reached dispatches, including negative guards.
+
+### Dispatch from a variable head
+
+The kernel checks for projected relations before opening two lambdas.
+When the left application has a variable head, use
+[`Glue_opening.candidate`](glue_opening.mli) in that same match.
+It recognizes `vk (f v0)` against `g (λ x → body)`. It inspects only
+the outer syntax, allocates nothing and establishes no equality.
+Keep the existing capture checks, warmup and completed comparisons.
+Reserve a residual ticket for each remaining visit to this branch
+before inspecting observers, testing a plan or running either side.
+Measure the cost of the shared match separately over the whole check.
+
+An installed plan can also handle the following right body when
+the fresh point is rigid.
+
+```text
+primGlue vu vu A (max (neg v0) v0) (λ p → T) (λ p → e)
+```
+
+Try `open_right` before ordinary right instantiation. Check the live
+primitive definitions and the repeated level slot. A suspended level
+declines before charging. On a hit, build the two closures with the
+current environment, spend two steps on the neutral interval operations,
+evaluate `A` normally and assemble the retained spines directly.
+This avoids three temporary argument lists. Work outside the base is
+bounded by one lookup in the first 32 captured slots and fixed syntax.
+
+On `Null`, instantiate the right once. Pass the resulting value to
+`run` and keep it through a left miss. The ordinary comparison still
+owns the answer. The trial credits only a normally completed left hit,
+even when both openings succeed. A decision to drop bypasses both.
+The [right-side model](glue_opening.agda) checks spine order and fuel
+for an arbitrary base and comparison. The experiment keeps the
+installed checker independent of EvalJIT.
 
 ## Price the work left by earlier versions
 

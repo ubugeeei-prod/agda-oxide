@@ -23,6 +23,15 @@ type t = {
 
 let max_slots = 32
 
+(* In the checker's projected relation match, this case has a variable
+   head on the left instead of an application. No captures are needed. *)
+let[@inline always] [@zero_alloc] candidate ~(left : Term.closure)
+    ~(right : Term.closure) =
+  match (left.body, right.body) with
+  | Term.App (Term.Var _, Term.App (_, Term.Var 0)), Term.App (_, Term.Lam _) ->
+      true
+  | _ -> false
+
 let eligible (st : Term.t) =
   match st.evaluation with
   | Term.Families { mode = Term.Native; _ } ->
@@ -138,6 +147,65 @@ let valid (st : Term.t) s =
   match st.metas.(s.meta).solution with
   | Some (Term.VLam (_, c)) -> c.body == s.code
   | _ -> false
+
+(* On a rigid point both interval primitives are stuck. The outer
+   primitive cannot pick a side, so build the three retained spines
+   directly. Only the base still needs general evaluation. *)
+let app operand_raw = Term.EApp { Term.operand_raw }
+
+let open_face st point join neg =
+  Term.charge st 2;
+  let opposite = Term.VDef (neg, [ app point ]) in
+  Term.VDef (join, [ app point; app opposite ])
+
+let live (st : Term.t) id =
+  id >= 0 && id < st.global_count && not st.globals.(id).sealed
+
+let rec level_slot i env =
+  match env with
+  | [] -> Null
+  | level :: _ when i = 1 -> Eval.peek_operand level
+  | _ :: rest -> level_slot (i - 1) rest
+
+let open_right p st ~fresh ~(right : Term.closure) =
+  match (fresh, right.body) with
+  | ( Term.VRigid (_, []),
+      Term.App
+        ( Term.App
+            ( Term.App
+                ( Term.App
+                    ( Term.App (Term.App (Term.Def h, Term.Var i), Term.Var j),
+                      base ),
+                  Term.App
+                    ( Term.App
+                        (Term.Def join, Term.App (Term.Def neg, Term.Var 0)),
+                      Term.Var 0 ) ),
+              Term.Lam (s, side) ),
+          Term.Lam (e, equiv) ) )
+    when h = p.glue && i = j && i > 0 && i <= max_slots && eligible st
+         && live st h && glue_type st h && live st join && live st neg
+         && st.globals.(join).definition = Term.Primitive Term.Interval_max
+         &&
+         match st.globals.(neg).definition with
+         | Term.Primitive (Term.Interval_negation _) -> true
+         | _ -> false -> (
+      match level_slot i right.env with
+      | Null -> Null
+      | This level ->
+          Term.enter st;
+          let env = { Term.operand_raw = fresh } :: right.env in
+          let equiv = Term.VLam (e, { env; body = equiv }) in
+          let side = Term.VLam (s, { env; body = side }) in
+          let face = open_face st fresh join neg in
+          let base = Eval.eval st env base in
+          st.depth <- st.depth - 1;
+          This
+            (Term.VDef
+               ( h,
+                 [
+                   app equiv; app side; app face; app base; app level; app level;
+                 ] )))
+  | _ -> Null
 
 (* Only inspect readiness here. The ordinary collector reads the entire
    prefix. A future suspended cell must go back to that collector before

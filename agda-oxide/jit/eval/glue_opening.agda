@@ -49,3 +49,45 @@ module Path {n : Nat} {State : Set}
 
   preserves : ∀ env s fuel → ordinary env s fuel ≡ direct env s fuel
   preserves env s fuel rewrite selected env x | selected env y = refl
+
+-- The right opening has a rigid point. Negation and join therefore
+-- retain their arguments and spend one step each. The base still runs
+-- in the current environment and may fail before it calls the consumer.
+mutual
+  data Value : Set where
+    slot point : Nat → Value
+    neg join glue : Spine → Value
+
+  data Spine : Set where
+    [] : Spine
+    _∷_ : Value → Spine → Spine
+
+infixr 5 _∷_
+
+collect : Spine → Spine → Spine
+collect [] acc = acc
+collect (x ∷ xs) acc = collect xs (x ∷ acc)
+
+module Right (i level side equiv : Nat)
+             (base : (Value → Nat → Outcome) → Nat → Outcome)
+             (compare : Value → Nat → Outcome) where
+
+  ordinary : Nat → Outcome
+  ordinary fuel =
+    spend 1 fuel λ f →
+      let opposite = neg (collect (point i ∷ []) []) in
+      spend 1 f λ g →
+        let face = join (collect (opposite ∷ point i ∷ []) []) in
+        base (λ a → compare (glue (collect
+          (slot level ∷ slot level ∷ a ∷ face ∷ slot side ∷ slot equiv ∷ []) []))) g
+
+  direct : Nat → Outcome
+  direct fuel =
+    let face = join (point i ∷ neg (point i ∷ []) ∷ []) in
+    spend 2 fuel (base (λ a → compare (glue
+      (slot equiv ∷ slot side ∷ face ∷ a ∷ slot level ∷ slot level ∷ []))))
+
+  preserves : ∀ fuel → ordinary fuel ≡ direct fuel
+  preserves zero = refl
+  preserves (suc zero) = refl
+  preserves (suc (suc fuel)) = refl

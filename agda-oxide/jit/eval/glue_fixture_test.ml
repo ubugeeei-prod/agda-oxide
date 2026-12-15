@@ -207,3 +207,20 @@ let opening ?(n = 3) ?(result = 2) () =
   let right = Eval.instantiate st left fresh in
   st.scope.opening_at <- st.solved;
   (st, left, right, fresh, m, f)
+
+let direct_right (st : Term.t) opened ?(slot = 2) ?(base = Term.Var 1) () =
+  let glue, names =
+    match opened with
+    | Term.VDef (id, _) -> (
+        match st.globals.(id).definition with
+        | Term.Primitive (Term.Kan (Term.Glue_type _, names)) -> (id, names)
+        | _ -> assert false)
+    | _ -> assert false
+  in
+  let level = Term.Var slot in
+  let face = app names.endpoints.max [ app names.negation [ point ]; point ] in
+  let body =
+    app glue [ level; level; base; face; lam (Term.Var 2); lam (Term.Var 1) ]
+  in
+  let env = List.init slot (fun i -> cell (Term.VRigid (23 + i, []))) in
+  ({ Term.body; env }, glue, names)
