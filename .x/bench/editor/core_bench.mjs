@@ -5,7 +5,7 @@
 //     --export line-of --export segments --export size --export breaks --export height \
 //     -o _build/editor_rope.mjs lib/agda/editor/editor/rope.agda
 //   node --expose-gc --stack-size=4000 .x/bench/editor/core_bench.mjs \
-//     _build/editor_rope.mjs agda-oxide/semantics/core/unify.agda synthetic:10000000:long
+//     _build/editor_rope.mjs agda-oxide/semantics/core/unify/unify.agda synthetic:10000000:long
 //
 // A `synthetic:UNITS:long` input repeats a 63-unit line of Agda-like text;
 // `synthetic:UNITS:short` repeats "x\n". Every load is compared with the

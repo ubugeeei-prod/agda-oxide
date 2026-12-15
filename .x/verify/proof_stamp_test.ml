@@ -29,6 +29,38 @@ let () =
             (Proof_stamp.includes "lib/x/x.agda");
           assert_eq ~expected:[ Proof_stamp.prelude ]
             (Proof_stamp.includes Proof_stamp.prelude_source)));
+  it "should track unifier inputs for the evaluator level specifications"
+    (fun () ->
+      workspace (fun () ->
+          let evaluator = "agda-oxide/semantics/core/eval" in
+          let unifier = "agda-oxide/semantics/core/unify" in
+          let levels = evaluator ^ "/eval_levels.agda"
+          and umbrella = evaluator ^ "/eval.agda"
+          and fields = evaluator ^ "/eval_fields.agda"
+          and proof = unifier ^ "/unify_level_order.agda" in
+          assert_eq ~expected:[ evaluator; unifier ]
+            (Proof_stamp.includes levels);
+          assert_eq ~expected:[ evaluator; unifier ]
+            (Proof_stamp.includes umbrella);
+          assert_eq ~expected:[ evaluator ] (Proof_stamp.includes fields);
+          assert_eq
+            ~expected:[ [ levels; proof; fields ] ]
+            (Proof_stamp.groups [ levels; proof; fields ]);
+          Exec.make_directories evaluator;
+          Exec.make_directories unifier;
+          Exec.write_file levels "levels";
+          Exec.write_file proof "first";
+          let list directory =
+            Sys.readdir directory |> Array.to_list |> List.sort String.compare
+            |> List.map (Filename.concat directory)
+          in
+          let before = Proof_stamp.observe ~list in
+          let previous = Proof_stamp.inputs before levels in
+          Exec.write_file proof "second";
+          assert_eq ~expected:previous (Proof_stamp.inputs before levels);
+          require
+            (Proof_stamp.inputs (Proof_stamp.observe ~list) levels <> previous)
+            "editing an imported proof did not invalidate the evaluator stamp"));
   it "should check a library module as part of its library" (fun () ->
       let library ?(depends = []) base =
         match

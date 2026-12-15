@@ -6,11 +6,11 @@ source syntax.
 
 | Module | Responsibility |
 | --- | --- |
-| `term` | Terms, values, case trees, the state and its stores, limits |
-| `eval` | Evaluation, case-tree matching, level normal forms, quoting |
-| `rename` | Pattern spines: the positions of a metavariable's arguments, and renaming a value into a solution |
-| `unify` | Conversion, pattern unification, postponement, sort comparison |
-| `print` | Terms as text for diagnostics |
+| [`term`](term/) | Terms, values, case trees, the state and its stores, limits |
+| [`eval`](eval/) | Evaluation, case-tree matching, level normal forms, quoting |
+| [`rename`](rename/) | Pattern spines: the positions of a metavariable's arguments, and renaming a value into a solution |
+| [`unify`](unify/) | Conversion, pattern unification, postponement, sort comparison |
+| [`print`](print/) | Terms as text for diagnostics |
 | `core` | The five above as one interface |
 
 Terms use de Bruijn indices. Values use levels, shared closures, and reversed
@@ -74,7 +74,7 @@ Both modes recognize Boolean case trees whose leaves
 return global types. On the eighth concrete call to an eligible cached
 plan, `native` attempts to generate a [word selector](../../../lib/word_select/word_select.mli)
 for the two IDs. If generation is unavailable, cached selection still
-works. [The evaluator](eval.ml) verifies the proposed ID against the
+works. [The evaluator](eval/eval.ml) verifies the proposed ID against the
 current leaf before evaluating the target in its current environment.
 Open, blocked, opaque and rewrite-sensitive applications follow the
 ordinary evaluator. Every accepted shortcut charges the reference

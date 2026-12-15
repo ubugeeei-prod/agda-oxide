@@ -140,7 +140,7 @@
  (name check_rules)
  (public_name agx-dev.check_rules)
  (modules check_rules)
- (libraries agx-dev.agda_library))
+ (libraries agx-dev.agda_library agx-dev.proof_stamp))
 
 (test
  (name check_rules_test)

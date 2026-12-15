@@ -40,6 +40,22 @@ let () =
         (count text "--include lib/proof_prelude --eval-mode");
       assert_eq ~expected:0
         (count (Check_rules.self ~prelude:None [ "lib/a/a.agda" ]) "--include"));
+  it "should expose the unifier proofs only to the evaluator batch" (fun () ->
+      let evaluator = "agda-oxide/semantics/core/eval" in
+      let unifier = "agda-oxide/semantics/core/unify" in
+      let levels = evaluator ^ "/eval_levels.agda"
+      and umbrella = evaluator ^ "/eval.agda"
+      and fields = evaluator ^ "/eval_fields.agda"
+      and proof = unifier ^ "/unify.agda" in
+      let text =
+        Check_rules.self ~prelude:None [ fields; umbrella; proof; levels ]
+      in
+      assert_eq ~expected:2 (count text "(rule (alias self)");
+      assert_eq ~expected:4 (count text ("--include " ^ unifier ^ " "));
+      assert_eq ~expected:2
+        (count text ("(glob_files \"../" ^ unifier ^ "/*.agda\")"));
+      let text = Check_rules.self ~prelude:None [ proof ] in
+      assert_eq ~expected:0 (count text "--include"));
   it "should give each directory one lint rule" (fun () ->
       let text =
         Check_rules.lint ~action:"(run audit %{sources})"

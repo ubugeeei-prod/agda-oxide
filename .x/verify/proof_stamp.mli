@@ -19,19 +19,23 @@ val invocation : ?libraries:libraries -> agda:string -> string -> string list
     double-checked and ignoring interfaces as part of its library, through
     {!libraries_file}, which resolves its dependencies. *)
 
+val extra_includes : string -> string list
+(** Sibling specification directories imported by a source. *)
+
 val includes : ?libraries:libraries -> string -> string list
 (** The directories one check can read: a library module's library and every
-    library it depends on, or a specification's own directory, then the prelude
-    when the workspace has one and the specification is not in it. *)
+    library it depends on, or a specification's directory and sibling imports.
+    Add the prelude when the workspace has one and the specification is not in
+    it. *)
 
 val libraries_file : string
 (** The Agda libraries file that {!invocation} names for library modules,
     relative to the workspace root, where Agda runs. The caller writes it. *)
 
 val groups : string list -> string list list
-(** The sources of each directory, in input order, largest group first. Agda
-    resolves local imports in a directory and can write their interfaces there,
-    so a directory's checks run one at a time. *)
+(** The sources of each group, in input order, largest group first. A
+    directory's checks run serially because Agda can write its interfaces. The
+    evaluator and unifier directories share one group. *)
 
 (** {1 Stamps} *)
 

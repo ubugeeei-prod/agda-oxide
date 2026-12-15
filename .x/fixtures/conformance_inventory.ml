@@ -581,10 +581,10 @@ let cases =
       [ ".x/fixtures/git/standard_library/src" ],
       Hir [ "fn @\"Function.Strict._$!_"; "fn @\"Function.Strict._!|>_" ] );
     ("agda-oxide/lint/lint.agda", [], Hir [ "data @lint._≤_"; "ctor #lint.z≤n" ]);
-    ( "agda-oxide/semantics/core/rename.agda",
+    ( "agda-oxide/semantics/core/rename/rename.agda",
       [],
       Hir [ "fn @\"rename._⟨_⟩"; "fn @rename.map" ] );
-    ( "agda-oxide/semantics/core/term.agda",
+    ( "agda-oxide/semantics/core/term/term.agda",
       [],
       Hir [ "fn @term.size"; "fn @term.fresh" ] );
     ( "agda-oxide/semantics/elab/expression.agda",

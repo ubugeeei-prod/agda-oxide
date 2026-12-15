@@ -15,6 +15,16 @@ let library_owner (libraries : libraries) path =
     libraries
 
 let libraries_file = ".tools/check_cache/agda_libraries"
+let core_eval = "agda-oxide/semantics/core/eval"
+let core_unify = "agda-oxide/semantics/core/unify"
+
+(* The evaluator umbrella imports eval_levels, which reads the unifier's
+   level-order model and its imports. *)
+let extra_includes path =
+  match Filename.basename path with
+  | ("eval.agda" | "eval_levels.agda") when Filename.dirname path = core_eval ->
+      [ core_unify ]
+  | _ -> []
 
 let includes ?(libraries = []) path =
   match library_owner libraries path with
@@ -24,8 +34,9 @@ let includes ?(libraries = []) path =
         (library :: dependencies)
   | None ->
       let directory = Filename.dirname path in
-      if has_prelude () && directory <> prelude then [ directory; prelude ]
-      else [ directory ]
+      let directories = directory :: extra_includes path in
+      if has_prelude () && directory <> prelude then directories @ [ prelude ]
+      else directories
 
 let invocation ?(libraries = []) ~agda path =
   match library_owner libraries path with
@@ -54,7 +65,11 @@ let groups paths =
   let module Directories = Map.Make (String) in
   List.fold_right
     (fun path groups ->
-      Directories.update (Filename.dirname path)
+      (* Checking the evaluator umbrella can write interfaces in both
+         directories. Schedule this pair serially. *)
+      let directory = Filename.dirname path in
+      let group = if directory = core_eval then core_unify else directory in
+      Directories.update group
         (function None -> Some [ path ] | Some paths -> Some (path :: paths))
         groups)
     paths Directories.empty

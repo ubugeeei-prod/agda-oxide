@@ -19,8 +19,8 @@ const { chromium } = require("@playwright/test");
 const base = process.argv[2] ?? "http://127.0.0.1:4173/agda-oxide/";
 const synthetic = (lines, line) => line.repeat(lines);
 const inputs = [
-  ["unify.agda", readFileSync(`${repository}agda-oxide/semantics/core/unify.agda`, "utf8")],
-  ["eval.agda", readFileSync(`${repository}agda-oxide/semantics/core/eval.agda`, "utf8")],
+  ["unify.agda", readFileSync(`${repository}agda-oxide/semantics/core/unify/unify.agda`, "utf8")],
+  ["eval.agda", readFileSync(`${repository}agda-oxide/semantics/core/eval/eval.agda`, "utf8")],
   [
     "10 MB",
     synthetic(163_935, "  foo : ∀ {A : Set} → List A → ℕ -- a line of Agda-like text\n"),
