@@ -1,0 +1,1 @@
+Cubical/HITs/James/Inductive/Reduced.agda

@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Transport in the reduced James construction](history/2026_12_15_nested_transport/README.md) brings Cubical to 817 modules.
+
 [Constructor result scopes](../decisions/1438_constructor_result_scope.md) checks partial telescopes and a substitution control.
 
 [Local record builders](history/2026_12_15_local_builders/README.md) brings agda-categories to 482 checks.
