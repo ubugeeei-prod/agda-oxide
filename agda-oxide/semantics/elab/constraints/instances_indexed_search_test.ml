@@ -324,7 +324,7 @@ test : {F X : Set} → |}
         "X is not a function type";
       rejects ~bare:true
         (source "⦃ l r : C true F X ⦄ → " "X")
-        "is not a function type");
+        "Resolve instance argument");
   it "should resolve the instance that exposes a pattern lambda's next binder"
     (fun () ->
       let options = "{-# OPTIONS --safe #-}\n" in

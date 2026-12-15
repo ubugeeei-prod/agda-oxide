@@ -365,6 +365,35 @@ let check ?(bound = false) ?(arguments = fun _ -> ()) ?blocked e ctx candidate
   in
   (trial, !solution)
 
+(* Keep only a closed nullary constructor shared by all fitting trials.
+   A waiting candidate could still disagree. No witness or fresh metavariable
+   can escape a rollback via the constructor identifier. *)
+let common_constructor (e : Session.state) ctx goal index candidates =
+  let blocked = pending_blockers e and common = ref None in
+  let agrees candidate =
+    let observed = ref None in
+    let arguments _ =
+      match Eval.force e.core index with
+      | Term.VCon (id, []) -> observed := Some id
+      | _ -> ()
+    in
+    match fst (check ~blocked ~arguments e ctx candidate goal) with
+    | Unify.Different -> true
+    | Unify.Waits -> false
+    | Unify.Fits -> (
+        match (!observed, !common) with
+        | None, _ -> false
+        | Some _, None ->
+            common := !observed;
+            true
+        | Some id, Some first -> first = id)
+  in
+  List.for_all agrees candidates
+  &&
+  match !common with
+  | Some id -> Unify.try_equate e.core ctx.level index (Term.VCon (id, []))
+  | None -> false
+
 let fits e ctx candidate goal = fst (check e ctx candidate goal)
 
 (* [specific] is strictly more specific than [general] when, with the hidden

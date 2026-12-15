@@ -197,3 +197,11 @@ module IndexedProjection where
   call-β : {F X : Set} → ⦃ c : Class true F X ⦄ → (f : F) (x : X) →
            call f x ≡ Class.apply c f x
   call-β _ _ = refl
+
+  -- The final argument selects between two witnesses for the same index.
+  select : {F X Y : Set} → ⦃ Class true F X ⦄ → ⦃ Class true F Y ⦄ → F → X → X
+  select f x = apply f x
+
+  select-β : {F X Y : Set} → ⦃ c : Class true F X ⦄ → ⦃ d : Class true F Y ⦄ →
+             (f : F) (x : X) → select ⦃ c ⦄ ⦃ d ⦄ f x ≡ Class.apply c f x
+  select-β _ _ = refl

@@ -19,6 +19,56 @@ T = All A λ x → All (A → A) λ f → P (f |}
       in
       accepts ~bare:true (source "x");
       rejects ~bare:true (source "A") "Set !=< A");
+  it "should defer witness choice until the indexed operand is checked"
+    (fun () ->
+      let prelude =
+        {|{-# OPTIONS --safe #-}
+module Demo where
+open import Agda.Builtin.Bool using (Bool; true; false)
+Fn : Bool → Set → Set
+Fn true X = X → X
+Fn false X = X
+
+record C (b : Bool) (F X : Set) : Set where
+  field _#_ : F → Fn b X
+open C ⦃ ... ⦄ using (_#_)
+|}
+      in
+      let source witnesses arg =
+        prelude ^ "test : {F X Y : Set} → " ^ witnesses ^ " → F → " ^ arg
+        ^ " → " ^ arg ^ "\ntest f x = f # x\n"
+      in
+      let both = "⦃ C true F X ⦄ → ⦃ C true F Y ⦄" in
+      accepts ~bare:true (source both "X");
+      accepts ~bare:true (source both "Y");
+      rejects ~bare:true (source both "F") "No instance of type C";
+      rejects ~bare:true
+        (source "⦃ C true F X ⦄ → ⦃ C false F Y ⦄" "F")
+        "is not a function type";
+      rejects ~bare:true
+        (source "⦃ c : C true F X ⦄ → ⦃ d : {b : Bool} → C b F Y ⦄" "F")
+        "is not a function type";
+      let nested witness =
+        prelude
+        ^ {|
+open import Agda.Builtin.Sigma using (Σ; _,_)
+record Carrier (A : Set) : Set₁ where
+  field El : A → Set
+open Carrier ⦃ ... ⦄ using (El)
+
+module _ {A F Y : Set} ⦃ c : Carrier A ⦄ (a : A) (P : El a → Set)
+  ⦃ d : C true F (El a) ⦄ |}
+        ^ witness
+        ^ {| where
+  test : Set
+  test = Σ (Σ F λ _ → El a) λ (f , x) → P (f # x)
+|}
+      in
+      accepts ~bare:true (nested "");
+      accepts ~bare:true (nested "⦃ e : C true F Y ⦄");
+      rejects ~bare:true
+        (nested "⦃ e : C true F (El a) ⦄")
+        "Resolve instance argument");
   it "should expose a non-eta receiver's instance fields only in its module"
     (fun () ->
       let options = "{-# OPTIONS -Werror #-}\n" in

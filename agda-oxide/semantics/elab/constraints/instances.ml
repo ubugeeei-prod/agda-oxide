@@ -429,19 +429,20 @@ and attempt_now e ~final obligation =
         false)
 
 (* Repeat the search where it was asked for, and carry back what it records. *)
+let instance_origin e obligation =
+  {
+    e with
+    Session.path = obligation.Session.instance_path;
+    Session.tokens = obligation.instance_tokens;
+    Session.scope = obligation.instance_scope;
+    Session.sections = obligation.instance_sections;
+    Session.scoped_instances = obligation.instance_scoped;
+    Session.erasing = obligation.instance_erasing;
+    Session.compile_time = obligation.instance_compile_time;
+  }
+
 let resolve_obligation e ~final obligation =
-  let origin =
-    {
-      e with
-      Session.path = obligation.Session.instance_path;
-      Session.tokens = obligation.instance_tokens;
-      Session.scope = obligation.instance_scope;
-      Session.sections = obligation.instance_sections;
-      Session.scoped_instances = obligation.instance_scoped;
-      Session.erasing = obligation.instance_erasing;
-      Session.compile_time = obligation.instance_compile_time;
-    }
-  in
+  let origin = instance_origin e obligation in
   let solved = attempt origin ~final obligation in
   e.Session.obligations <- origin.Session.obligations;
   e.instance_obligations <- origin.instance_obligations;
@@ -478,56 +479,109 @@ let projected e spine =
       match elim with Term.EProj _ -> true | Term.EApp _ -> false)
     spine
 
+(* Candidate collection examines fields of eta pairs as well as bare
+   locals. A pair's second domain can use an instance projection that is
+   still pending under an enclosing application. Open the family with a
+   fresh rigid only to recognize that earlier receiver. *)
+let resolve_earlier (e : Session.state) goal =
+  let meta = Metas.instance_meta goal in
+  let direct solved value =
+    Term.tick e.core;
+    match value with
+    | Term.VFlex (prior, elims) when prior < meta && projected e elims ->
+        resolve_blocker e prior || solved
+    | _ -> solved
+  in
+  let earlier solved domain =
+    let domain = Eval.force e.core domain in
+    match domain with
+    | Term.VDef (sigma, [ Term.EApp family; Term.EApp first; _; _ ])
+      when Session.builtin e "SIGMA" = Some sigma -> (
+        let solved =
+          direct solved (Eval.force e.core (Eval.force_operand e.core first))
+        in
+        match Eval.force e.core (Eval.force_operand e.core family) with
+        | Term.VLam (_, closure) ->
+            let second =
+              Eval.instantiate e.core closure
+                (Term.VRigid (goal.instance_ctx.level, []))
+            in
+            direct solved (Eval.force e.core second)
+        | _ -> solved)
+    | _ -> direct solved domain
+  in
+  List.fold_left earlier false (List.rev goal.instance_ctx.types)
+
 (* In nested dependent pairs, a local variable's type can itself be
    projected from earlier evidence. Candidate collection must inspect
    such variables for instance fields. Visit the original context once,
    oldest first, and retry only if one of those projections can reduce. *)
+let resolve_candidate (e : Session.state) meta accepts =
+  match try_instance e meta accepts with
+  | `Waiting -> (
+      match find_instance e meta with
+      | Some goal when resolve_earlier e goal -> try_blocker e meta
+      | _ -> `Waiting)
+  | result -> result
+
 let resolve_projection (e : Session.state) meta spine =
   e.instance_obligations <> []
   && projected e spine
-  &&
-  match try_blocker e meta with
-  | `Resolved -> true
-  | `Other -> false
-  | `Waiting -> (
-      match find_instance e meta with
-      | None -> false
-      | Some goal ->
-          let earlier solved domain =
-            Term.tick e.core;
-            match Eval.force e.core domain with
-            | Term.VFlex (prior, elims) when prior < meta && projected e elims
-              ->
-                resolve_blocker e prior || solved
-            | _ -> solved
-          in
-          List.fold_left earlier false (List.rev goal.instance_ctx.types)
-          && resolve_blocker e meta)
+  && resolve_candidate e meta (fun _ -> true) = `Resolved
+
+(* The domain of the next binder can distinguish witnesses which
+   agree on the constructor selecting that binder. Keep the instance
+   pending so its evidence is still required after checking the operand. *)
+let common_index e obligation index =
+  let e = instance_origin e obligation in
+  let ctx = obligation.Session.instance_ctx
+  and goal = obligation.instance_goal in
+  match (Eval.force e.core goal, index) with
+  | Term.VDef (head, _), Term.VFlex (_, elims)
+    when (not (projected e elims))
+         && (not obligation.instance_deferred)
+         && (not (awaits_generalization e obligation))
+         && not (Options.backtracking_instance_search e.options) -> (
+      match collect e ctx ~relevant:true (Head_def head) with
+      | Some candidates -> common_constructor e ctx goal index candidates
+      | None -> false)
+  | _ -> false
 
 (* A pending instance in this application can determine a rigid index of
    the result family, including which binder the result exposes. Only try
    goals whose class directly takes that index as an argument. *)
 let resolve_index (e : Session.state) term blocker =
-  let has_index goal =
+  let find_index goal =
     match Eval.force e.core goal.Session.instance_goal with
     | Term.VDef (_, spine) ->
-        List.exists
+        List.find_map
           (function
             | Term.EApp arg -> (
                 Term.tick e.core;
                 match Eval.force e.core (Eval.force_operand e.core arg) with
-                | Term.VFlex (meta, _) -> meta = blocker
-                | _ -> false)
-            | Term.EProj _ -> false)
+                | Term.VFlex (meta, _) as index when meta = blocker ->
+                    Some index
+                | _ -> None)
+            | Term.EProj _ -> None)
           spine
-    | _ -> false
+    | _ -> None
   in
   let rec evidence = function
     | Term.App (fn, _) ->
         Term.tick e.core;
         evidence fn
     | Term.Meta id ->
-        try_instance e id has_index = `Resolved
+        (match
+           resolve_candidate e id (fun goal -> Option.is_some (find_index goal))
+         with
+        | `Resolved -> true
+        | `Other -> false
+        | `Waiting -> (
+            match find_instance e id with
+            | None -> false
+            | Some goal ->
+                Option.fold ~none:false ~some:(common_index e goal)
+                  (find_index goal)))
         && Term.meta_solved e.core blocker
     | _ -> false
   in
