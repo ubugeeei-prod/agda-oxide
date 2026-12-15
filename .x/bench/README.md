@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Partial constructors](history/2026_12_16_partial_constructor_fields/README.md) checks erased parameters in Agda Core.
+
 [Inline copatterns](history/2026_12_16_inline_copatterns/README.md) checks dependent projections and non-eta constructors.
 
 [Module instances](history/2026_12_16_module_instances/README.md) checks 17 more roots across four projects.

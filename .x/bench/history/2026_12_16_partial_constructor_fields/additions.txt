@@ -1,0 +1,2 @@
+.x/fixtures/git/agda_core/src/Agda/Core.agda
+.x/fixtures/git/agda_core/src/Agda/Core/Checkers/TypeCheck.agda
