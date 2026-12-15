@@ -2468,6 +2468,58 @@ walk n a b = %s
         [ false; true ];
       let object_code = Nat_jit.object_code ~max_bytes:max_int checked ~entry in
       require (Result.is_ok object_code) "could not emit the guarded object");
+  it "should select all 63 state words across eight tail loops" (fun () ->
+      let fields = List.init 30 (fun i -> "f" ^ string_of_int i) in
+      let pack first =
+        "pack " ^ String.concat " " (first :: List.init 29 (fun _ -> "0"))
+      in
+      let state = ref "a" in
+      for _ = 1 to 8 do
+        state := "choose n false 0 (" ^ !state ^ ") b"
+      done;
+      let checked =
+        check
+          (Printf.sprintf
+             {|open import Agda.Builtin.Bool using (Bool; false; true)
+
+record State : Set where
+  constructor pack
+  field %s : N.Nat
+
+choose : N.Nat → Bool → N.Nat → State → State → State
+choose N.zero q count a b = a
+choose (N.suc k) false count a b = choose k true (N.suc count) b a
+choose (N.suc k) true count a b = choose k false count a b
+
+walk : N.Nat → State → State → State
+walk n a b = %s
+
+|}
+             (String.concat " " fields) !state
+          ^ main ("State.f0 (walk x (" ^ pack "x" ^ ") (" ^ pack "42" ^ "))"))
+      in
+      let entry = Check.Hir.global_count checked - 1 in
+      List.iter
+        (fun native ->
+          let code =
+            match Nat_jit.prepare ~native checked ~entry with
+            | Ok code -> code
+            | Error
+                ( Scalar.Unsupported_entry message
+                | Limit message
+                | Backend_error message ) ->
+                Test.fail message
+          in
+          assert_eq
+            ~expected:(Ok [| 0; 42; 42; 3; 4; 512 |])
+            (Nat_jit.batch code [| 0; 1; 2; 3; 4; 512 |]);
+          assert_eq
+            ~expected:
+              (Error (Scalar.Limit "natural recursion budget exhausted"))
+            (Nat_jit.batch code [| 0; 513 |]))
+        [ false; true ];
+      let object_code = Nat_jit.object_code ~max_bytes:max_int checked ~entry in
+      require (Result.is_ok object_code) "could not emit the full-width object");
   it "should divide by a fixed literal inside a fold" (fun () ->
       let body =
         {|digits : N.Nat → N.Nat → N.Nat

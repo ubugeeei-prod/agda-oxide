@@ -69,6 +69,12 @@ enum Instruction {
     Constant(usize, i64),
     Binary(i64, usize, usize, usize),
     Compare(usize, IntCC, usize, usize),
+    Select {
+        destination: usize,
+        condition: usize,
+        yes: usize,
+        no: usize,
+    },
     Call(usize, usize, Vec<usize>),
     // A word at a masked offset from the arena base (decision 1338).
     Load(usize, usize, usize),
@@ -99,6 +105,9 @@ impl Block {
             Instruction::Constant(id, _)
             | Instruction::Binary(_, id, ..)
             | Instruction::Load(id, ..)
+            | Instruction::Select {
+                destination: id, ..
+            }
             | Instruction::Compare(id, ..) => *id == value,
             _ => false,
         })
@@ -278,7 +287,7 @@ impl Program {
                     }
                     let opcode = r.word()?;
                     let instruction = match opcode {
-                        0..=8 | 12..=17 => {
+                        0..=8 | 12..=17 | 19 => {
                             let destination = r.count(values)?;
                             define(&mut defined, destination)?;
                             match opcode {
@@ -309,6 +318,12 @@ impl Program {
                                         r.count(values)?,
                                     )
                                 }
+                                19 => Instruction::Select {
+                                    destination,
+                                    condition: r.count(values)?,
+                                    yes: r.count(values)?,
+                                    no: r.count(values)?,
+                                },
                                 8 => {
                                     let callee = r.count(count)?;
                                     if callee >= count {
@@ -557,6 +572,15 @@ fn build<M: Module>(
                             let comparison = b.ins().icmp(*condition, get(*left)?, get(*right)?);
                             Some((*id, b.ins().uextend(types::I64, comparison)))
                         }
+                        Instruction::Select {
+                            destination,
+                            condition,
+                            yes,
+                            no,
+                        } => Some((
+                            *destination,
+                            b.ins().select(get(*condition)?, get(*yes)?, get(*no)?),
+                        )),
                         Instruction::Call(id, callee, arguments) => {
                             if arguments.len() != program.functions[*callee].arity {
                                 return Err("Cranelift call arity mismatch".into());

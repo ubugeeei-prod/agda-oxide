@@ -162,6 +162,41 @@ let () =
             ~expected:(if condition = 0 then 17 else 42)
             (run_object module_ ~entry))
         [ 0; 1; -1 ]);
+  it "should select signed words using a zero or nonzero condition" (fun () ->
+      let owner = Cranelift.create () in
+      let entry = Cranelift.declare owner ~parameters:1 in
+      let body, params = Cranelift.block entry ~parameters:1 in
+      let yes = Cranelift.iconst body min_int in
+      let no = Cranelift.iconst body max_int in
+      Cranelift.return body (Cranelift.select body params.(0) ~yes ~no);
+      require
+        (Test.contains (Cranelift.unary_dump owner ~entry) "select")
+        "missing conditional word selection";
+      (match Cranelift.unary owner ~entry with
+      | None -> ()
+      | Some code ->
+          List.iter
+            (fun condition ->
+              assert_eq
+                ~expected:(if condition = 0 then max_int else min_int)
+                (Cranelift.invoke_unary code condition))
+            [ 0; 1; -1; min_int; max_int ]);
+      List.iter
+        (fun condition ->
+          let owner = Cranelift.create () in
+          let entry = Cranelift.declare owner ~parameters:0 in
+          let block, _ = Cranelift.block entry ~parameters:0 in
+          let half = Cranelift.iconst block min_int in
+          let yes = Cranelift.binary block Cranelift.Add half half in
+          let no =
+            Cranelift.binary block Cranelift.Sub yes (Cranelift.iconst block 1)
+          in
+          let test = Cranelift.iconst block condition in
+          Cranelift.return block (Cranelift.select block test ~yes ~no);
+          assert_eq ~show:Int64.to_string
+            ~expected:(if condition = 0 then Int64.max_int else Int64.min_int)
+            (run_object owner ~entry))
+        [ 0; -1 ]);
   it "should keep signed and unsigned order in comparisons" (fun () ->
       (* A faulty comparison must still fail its own case. *)
       check_linked_words

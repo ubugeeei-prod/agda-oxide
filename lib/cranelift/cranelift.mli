@@ -56,6 +56,10 @@ val binary : block -> binary -> value -> value -> value
 val compare : block -> comparison -> value -> value -> value
 (** One when the comparison holds and zero otherwise. *)
 
+val select : block -> value -> yes:value -> no:value -> value
+(** Select [yes] for a nonzero condition and [no] for zero. Both operands are
+    already defined in the function. *)
+
 val load : block -> arena:value -> value -> value
 (** The word at [offset] in the arena (decision 1338). [arena] must be the
     entry's second parameter. The bridge masks the offset to an aligned word

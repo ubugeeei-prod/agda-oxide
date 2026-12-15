@@ -289,14 +289,13 @@ let emit ~check_input ~arena finish plan =
     in
     (* Consecutive field splits of a tuple use the same test in this block. *)
     let last_split = ref None in
-    let split_condition test =
+    let split_test test =
       match !last_split with
-      | Some (previous, is_zero, mask) when previous == test -> (is_zero, mask)
+      | Some (previous, is_zero) when previous == test -> is_zero
       | _ ->
           let is_zero = compare Cranelift.Equal test zero in
-          let mask = binary Cranelift.Sub zero is_zero in
-          last_split := Some (test, is_zero, mask);
-          (is_zero, mask)
+          last_split := Some (test, is_zero);
+          is_zero
     in
     (* Both arms of a split run branch-free. Only a selected path can
        allocate, and its first failure determines the returned status. *)
@@ -343,15 +342,11 @@ let emit ~check_input ~arena finish plan =
           (* The case tree contains only total arithmetic. Execute
            both arms from the same incoming failure flag. Only the selected
            value and flag can reach the continuation. *)
-          let is_zero, mask = split_condition (get test) in
+          let is_zero = split_test (get test) in
           let select x y =
             (* Identical SSA operands need no choice, including an
                unchanged failure flag on both arms. *)
-            if x == y then x
-            else if y == zero then binary Cranelift.And mask x
-            else
-              binary Cranelift.Xor y
-                (binary Cranelift.And mask (binary Cranelift.Xor x y))
+            if x == y then x else Cranelift.select block is_zero ~yes:x ~no:y
           in
           let zero_active, successor_active =
             if plan.heap then

@@ -144,6 +144,10 @@ let compare block condition left right =
   in
   result block [ 7; code; operand block left; operand block right ]
 
+let select block condition ~yes ~no =
+  result block
+    [ 19; operand block condition; operand block yes; operand block no ]
+
 (* The arena base must be the entry's second parameter. The bridge checks
    it and masks every offset to the arena (decision 1338). *)
 let load block ~arena offset =
