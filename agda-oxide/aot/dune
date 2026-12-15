@@ -51,6 +51,7 @@
  (libraries
   agx-source-cases.object_runner
   agx-aot.lower_bool
+  agx-aot.lower_entry
   agx-semantics.scalar
   agx-semantics.check
   agx-text-source
@@ -82,7 +83,9 @@
  (libraries
   agx-source-cases.object_runner
   agx-aot.lower_nat
+  agx-aot.lower_entry
   agx-semantics.check
+  agx-semantics.scalar
   agx-text-source
   agx-exec
   agx-test)

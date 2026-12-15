@@ -17,7 +17,7 @@
  (name object_runner_test)
  (public_name agx-source-cases.object_runner)
  (modules object_runner_test)
- (libraries agx-exec agx-test))
+ (libraries agx-cranelift agx-exec agx-test))
 
 (library
  (name scalar_programs_test)

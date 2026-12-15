@@ -32,6 +32,14 @@ let () =
         fail message
     | Error Lower_bool.Resource_limit -> fail "unexpected lowering limit"
   in
+  let check_cases checked cases =
+    let cases =
+      List.map (fun (name, expected) -> (name, Bool.to_int expected)) cases
+    in
+    Object_runner_test.check_cases cases ~lower:(fun program name ->
+        let entry = entry checked ("lower_bool." ^ name) in
+        (Lower_entry.lower_into program Scalar.Bool_result checked ~entry).entry)
+  in
   let model =
     lazy
       (In_channel.with_open_bin "lower_bool.agda" In_channel.input_all
@@ -39,11 +47,7 @@ let () =
   in
   it "should execute checked Boolean literals, aliases, and both split branches"
     (fun () ->
-      let checked = Lazy.force model in
-      List.iter
-        (fun (name, expected) ->
-          let native = lower checked ("lower_bool." ^ name) in
-          assert_eq ~expected:(Ok expected) (run_object native))
+      check_cases (Lazy.force model)
         [
           ("literal-true", true);
           ("flip-true", false);
@@ -56,11 +60,7 @@ let () =
         ]);
   it "should preserve both parameter slots across a binary Boolean case tree"
     (fun () ->
-      let checked = Lazy.force model in
-      List.iter
-        (fun (name, expected) ->
-          let native = lower checked ("lower_bool." ^ name) in
-          assert_eq ~expected:(Ok expected) (run_object native))
+      check_cases (Lazy.force model)
         [
           ("first-operand", true);
           ("second-operand", false);

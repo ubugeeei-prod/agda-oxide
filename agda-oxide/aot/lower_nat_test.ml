@@ -32,6 +32,11 @@ let () =
         fail reason
     | Error _ -> fail "unexpected natural lowering limit"
   in
+  let check_cases checked ~module_name cases =
+    Object_runner_test.check_cases cases ~lower:(fun program name ->
+        let entry = entry checked (module_name ^ "." ^ name) in
+        (Lower_entry.lower_into program Scalar.Nat_result checked ~entry).entry)
+  in
   let model =
     lazy
       (In_channel.with_open_bin "lower_nat.agda" In_channel.input_all
@@ -78,11 +83,7 @@ overflow-call = discard (increment max-mul)
       |> check ~path:"boundary.agda")
   in
   it "should execute arithmetic agreed by the checked Agda witnesses" (fun () ->
-      let checked = Lazy.force model in
-      List.iter
-        (fun (name, expected) ->
-          assert_eq ~expected:(Ok expected)
-            (run_object (native checked ("lower_nat." ^ name))))
+      check_cases (Lazy.force model) ~module_name:"lower_nat"
         [
           ("successor-of-sum", 42);
           ("polynomial", 42);
@@ -116,11 +117,7 @@ overflow-call = discard (increment max-mul)
             [ " = iadd "; " = imul "; " = isub "; "return v" ]);
   it "should accept the exact machine bound and truncate wide subtraction"
     (fun () ->
-      let checked = Lazy.force boundary in
-      List.iter
-        (fun (name, expected) ->
-          assert_eq ~expected:(Ok expected)
-            (run_object (native checked ("boundary." ^ name))))
+      check_cases (Lazy.force boundary) ~module_name:"boundary"
         [ ("max-add", max_int); ("max-mul", max_int); ("ordinary-result", 0) ]);
   it "should refuse each unrepresentable intermediate before execution"
     (fun () ->
