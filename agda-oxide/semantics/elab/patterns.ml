@@ -30,6 +30,10 @@ let[@inline] argument_form (atom : Parse.expr) =
   | Parse.Dot inner -> #(`Dot, inner.form)
   | form -> #(`Plain, form)
 
+let pattern_operator e origin name =
+  Option.bind (Operators.operator_scope e origin) (fun scope ->
+      Scope.find scope name)
+
 let rec pattern_of e ctx (expr : Parse.expr) =
   match expr.form with
   | Parse.Paren inner -> pattern_of e ctx inner
@@ -288,10 +292,7 @@ and operator_pattern e ctx name origin arguments trailing =
     | [] -> supplied
     | _ -> supplied @ List.map (argument_pattern e ctx) trailing
   in
-  match
-    Option.bind (Operators.operator_scope e origin) (fun scope ->
-        Scope.find scope name)
-  with
+  match pattern_operator e origin name with
   | Some { entity = Session.Constructors uses; _ } ->
       let ids = constructor_pattern e origin.first uses in
       Session.note_parts e origin.first name;
@@ -472,6 +473,19 @@ let awaited e name =
       pending_notation e notation
   | _ -> false
 
+let rec needs_constructor_reading e = function
+  | Mixfix.Operator (name, origin, arguments) -> (
+      Core.tick e.Session.core;
+      match pattern_operator e origin name with
+      | Some { entity = Session.Constructors _ | Session.Synonym _; _ } ->
+          List.exists (needs_constructor_reading e) arguments
+      | _ -> true)
+  | Mixfix.Apply (head, arguments) ->
+      Core.tick e.Session.core;
+      needs_constructor_reading e head
+      || List.exists (needs_constructor_reading e) arguments
+  | _ -> false
+
 (* A clause head defines a function whose signature is waiting. When a name
    in it is also a part of an operator, the reading that does so is the one
    meant: with a constructor [+] in scope, [a + b = …] still defines [_+_]. *)
@@ -538,6 +552,19 @@ let lhs_tree e ctx (expr : Parse.expr) =
              | _ -> false -> (
           match pattern_tree () with
           | reading when pending_prefix reading -> reading
+          | _ | (exception Session.Error _) -> tree)
+      | _ -> tree)
+  | Some name, Parse.Raw_app _ -> (
+      match tree with
+      | Mixfix.Apply (_, arguments)
+        when List.exists (needs_constructor_reading e) arguments -> (
+          (* An ordinary operator can hide a constructor pattern in an
+             argument, as [[_,_]] hides the constructor [[_]] applied to
+             a pair. Keep the defining head when trying the pattern grammar. *)
+          match pattern_tree () with
+          | reading when defined e reading = Some name && pending_prefix reading
+            ->
+              reading
           | _ | (exception Session.Error _) -> tree)
       | _ -> tree)
   | _ -> tree

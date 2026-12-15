@@ -3,6 +3,40 @@ let accepts, rejects = Source_cases.(accepts, rejects)
 
 let () =
   describe "patterns" @@ fun it ->
+  it "should use the constructor reading of an operator-shaped pattern"
+    (fun () ->
+      let source =
+        {|
+{-# OPTIONS --safe --without-K #-}
+open import Agda.Builtin.Nat using (Nat)
+open import Agda.Builtin.Sigma using (Σ; _,_)
+open import Agda.Builtin.Equality using (_≡_; refl)
+[_,_] : Nat → Nat → Nat
+[ x , y ] = x
+ordinary : [ 3 , 8 ] ≡ 3
+ordinary = refl
+record First (A : Set) : Set where
+  constructor [_]
+  field .extract : A
+record Second (A : Set) : Set where
+  constructor [_]
+  field .extract : A
+|}
+      in
+      accepts ~bare:true
+        (source
+       ^ {|
+drop : First (Σ Nat (λ _ → Nat)) → First Nat
+drop [ x , y ] .First.extract = y
+|}
+        );
+      rejects ~bare:true
+        (source
+       ^ "unknown : _ → First Nat\nunknown [ x , y ] .First.extract = y\n")
+        "not a defined datatype";
+      rejects ~bare:true
+        (source ^ "wrong : Nat → Nat\nwrong [ x , y ] = y\nwrong _ = 0\n")
+        "this clause is unreachable and was not checked");
   it "should bind fields of a constructor forced by a later pattern" (fun () ->
       let program clauses =
         "data Box : ℕ → Set where\n\
