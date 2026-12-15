@@ -105,6 +105,17 @@ jobs:
           pnpm check
           pnpm unit
           pnpm build
+      - name: Install pinned Playwright browsers
+        working-directory: web
+        run: |
+          apt_config=$(sudo mktemp /etc/apt/apt.conf.d/zz-ag2o-playwright-XXXXXX)
+          trap 'sudo rm -f -- "$apt_config"' EXIT
+          sudo tee "$apt_config" >/dev/null <<'EOF'
+          #clear Acquire::Languages;
+          Acquire::Languages "none";
+          Acquire::IndexTargets::deb::DEP-11::DefaultEnabled "false";
+          Acquire::IndexTargets::deb::CNF::DefaultEnabled "false";
+          EOF
           pnpm exec playwright install --with-deps chromium webkit
       - name: Test the assembled site in browsers
         id: browser_tests
