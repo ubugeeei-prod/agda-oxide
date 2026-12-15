@@ -17,3 +17,9 @@ head, argument order and physical sharing. All 31 term cases passed, with
 the same 140 evaluation and 252 unification cases as before.
 
 [Native samples](../bench/history/2026_12_15_application_spines/README.md)
+
+The evaluator now names the path prefix and separates a captured
+variable at the fresh point from the general application rule. The
+primitive check for ordinary evaluation still uses the declaration,
+while path capture additionally requires the configured eliminator.
+Short and overapplied wrappers retain their original family.

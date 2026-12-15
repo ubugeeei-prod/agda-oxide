@@ -46,6 +46,17 @@ let register it =
       let keep f =
         require (Eval.interior_family st f == f) "discarded a path wrapper"
       in
+      let at_point params =
+        let args = params @ [ Term.Var 1; point ] in
+        let body =
+          List.fold_left
+            (fun fn x -> Term.App (fn, x))
+            (Term.Def path_elim) args
+        in
+        Term.VLam (b, { Term.env = cells [ path ]; body })
+      in
+      keep (at_point [ set; zero; one ]);
+      keep (at_point [ set; set; set; zero; one ]);
       keep (wrap [ path ] 1 zero);
       keep (wrap [ path ] 0 point);
       keep (wrap [ Term.VFlex (Term.fresh_meta st, []) ] 1 point);

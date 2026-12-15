@@ -78,22 +78,19 @@ and eval_meta_slice (engine : Eval_operands.engine) st id supplied tail count =
 (* Hold the first argument separately. Neutral globals can build their
    retained spine directly, without boxing that argument in a temporary list. *)
 and eval_application (engine : Eval_operands.engine) st env head first rest =
-  if st.Term.faces.path < 0 then
-    engine.eval_application_from st env env 0 head first rest
-  else
-    match head with
-    | Term.App
-        ( Term.App
-            ( Term.App (Term.App (Term.App (Term.Def id, level), family), left),
-              right ),
-          path )
-      when st.operand_capture = None
-           && (not (Eval_operands.rewriting_active st))
-           && (not st.globals.(id).Term.sealed)
-           && st.globals.(id).Term.definition = Term.Primitive Term.Path_apply
-      ->
-        eval_path engine st env id level family left right path first rest
-    | _ -> engine.eval_application_from st env env 0 head first rest
+  let ordinary () = engine.eval_application_from st env env 0 head first rest in
+  match head with
+  | Term.App (prefix, path) when st.Term.faces.path >= 0 -> (
+      match Term.spine4 prefix with
+      | Term.Applied4 (Term.Def id, level, family, left, right)
+        when st.operand_capture = None
+             && (not (Eval_operands.rewriting_active st))
+             && (not st.globals.(id).Term.sealed)
+             && st.globals.(id).Term.definition = Term.Primitive Term.Path_apply
+        ->
+          eval_path engine st env id level family left right path first rest
+      | _ -> ordinary ())
+  | _ -> ordinary ()
 
 (* The point is evaluated first. Once it selects an endpoint the other
    inputs are unnecessary. In the interior try the path before building

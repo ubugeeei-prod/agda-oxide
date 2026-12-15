@@ -1,16 +1,27 @@
+(* A path elimination supplies its level, family and two endpoints before
+   the path and the point. Recognizing the syntax never forces an operand. *)
+let[@inline always] path_prefix st prefix =
+  match Term.spine4 prefix with
+  | Term.Applied4 (Term.Def id, _, _, _, _) ->
+      id >= 0 && id = st.Term.faces.path_elim
+  | _ -> false
+
+let[@inline always] path_application st = function
+  | Term.App (Term.App (prefix, _path), _point) -> path_prefix st prefix
+  | _ -> false
+
+let captured_eliminator st prefix =
+  let id = st.Term.faces.path_elim in
+  path_prefix st prefix && id < st.global_count && st.operand_capture = None
+  && (not (Eval_operands.rewriting_active st))
+  && (not st.globals.(id).Term.sealed)
+  && st.globals.(id).Term.definition = Term.Primitive Term.Path_apply
+
 (* Only a fresh interior point permits ignoring the endpoint terms.
    Keep the original application in any stuck spine. *)
 let captured_path st env = function
-  | Term.App
-      ( Term.App
-          ( Term.App (Term.App (Term.App (Term.App (Term.Def id, _), _), _), _),
-            Term.Var slot ),
-        Term.Var 0 )
-    when id >= 0 && id < st.Term.global_count && id = st.faces.path_elim
-         && slot > 0 && slot <= 32 && st.operand_capture = None
-         && (not (Eval_operands.rewriting_active st))
-         && (not st.globals.(id).Term.sealed)
-         && st.globals.(id).Term.definition = Term.Primitive Term.Path_apply ->
+  | Term.App (Term.App (prefix, Term.Var slot), Term.Var 0)
+    when slot > 0 && slot <= 32 && captured_eliminator st prefix ->
       This (Eval_operands.read_cell st env (slot - 1))
   | _ -> Null
 

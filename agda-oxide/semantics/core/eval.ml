@@ -52,15 +52,9 @@ and eval st env term =
   (* A dependent path family [fun i -> B (p i)] can become constant
      after solving B. Only skip the checked argument if a bounded walk
      proves that the lambda never reads its binding. *)
-  | Term.App
-      ( Term.Var index,
-        (Term.App
-           ( Term.App
-               ( Term.App
-                   (Term.App (Term.App (Term.App (Term.Def id, _), _), _), _),
-                 _ ),
-             _ ) as operand) )
-    when id >= 0 && id = st.faces.path_elim && st.operand_capture = None
+  | Term.App (Term.Var index, operand)
+    when Eval_fields.path_application st operand
+         && st.operand_capture = None
          && not (rewriting_active st) ->
       let fn =
         match read_cell st env index with
