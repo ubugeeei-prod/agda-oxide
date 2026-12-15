@@ -51,7 +51,7 @@ unlisted wrong acceptance fails the parity gate, so it never appears here.
 | [`ch33_safe_agda`](ch33_safe_agda/README.md) — Safe Agda | 29 | 4 | 25 | 4 | 25 |  |  |  |  |  |
 | [`ch34_irrelevance`](ch34_irrelevance/README.md) — Irrelevance | 19 | 8 | 11 | 8 | 11 |  |  |  |  |  |
 | [`ch35_runtime_irrelevance`](ch35_runtime_irrelevance/README.md) — Run-time Irrelevance | 17 | 9 | 8 | 9 | 8 |  |  |  |  |  |
-| [`ch36_modalities`](ch36_modalities/README.md) — Modalities | 11 | 6 | 5 | 2 | 1 | 8 |  |  |  |  |
+| [`ch36_modalities`](ch36_modalities/README.md) — Modalities | 11 | 6 | 5 | 3 | 2 | 6 |  |  |  |  |
 | [`ch37_polarity`](ch37_polarity/README.md) — Polarity Annotations | 14 | 5 | 9 |  |  | 14 |  |  |  |  |
 | [`ch38_instancearguments`](ch38_instancearguments/README.md) — Instance Arguments | 22 | 13 | 9 | 13 | 9 |  |  |  |  |  |
 | [`ch39_lossy_unification`](ch39_lossy_unification/README.md) — Lossy Unification | 8 | 5 | 3 | 5 | 3 |  |  |  |  |  |
@@ -66,7 +66,7 @@ unlisted wrong acceptance fails the parity gate, so it never appears here.
 | [`ch48_flat`](ch48_flat/README.md) — Flat Modality | 12 | 7 | 5 |  |  | 12 |  |  |  |  |
 | [`ch49_reflection`](ch49_reflection/README.md) — Reflection | 34 | 19 | 15 | 18 | 13 | 3 |  |  |  |  |
 | [`ch50_foreign_function_interface`](ch50_foreign_function_interface/README.md) — Foreign Function Interface | 16 | 14 | 2 | 14 | 2 |  |  |  |  |  |
-| **Total** | 1076 | 610 | 466 | 571 | 436 | 69 |  |  |  |  |
+| **Total** | 1076 | 610 | 466 | 572 | 437 | 67 |  |  |  |  |
 
 ## Wrongly accepted (known)
 

@@ -57,4 +57,4 @@ tree
     text/name 314..315 "A"
     space/newline 315..316 "\n"
 concrete unavailable
-features/ch36_modalities/ex05_positional_projections_off.agda:8:11: syntax: unsupported syntax: expected @0 or @erased
+features/ch36_modalities/ex05_positional_projections_off.agda:9:3: syntax: unsupported syntax: expected @0 or @erased

@@ -1,5 +1,5 @@
 == features/ch36_modalities/ex02_weaker_use_allowed.agda
-exit 1
+exit 0
 agx-ir lossless v1
 tree
   root 0..285
@@ -71,5 +71,31 @@ tree
     space/whitespace 282..283 " "
     text/name 283..284 "n"
     space/newline 284..285 "\n"
-concrete unavailable
-features/ch36_modalities/ex02_weaker_use_allowed.agda:8:10: syntax: unsupported syntax: expected @0 or @erased
+concrete
+  module_header
+    name/ident 130..169
+  open_import anchor 177..181
+    module/ident 189..205
+  signature explicit anchor 207..213
+    name 207..213
+    type/arrow 216..232
+      domain/dot 216..224
+        body/ident 221..224
+      codomain/ident 229..232
+  clause anchor 233..239
+    lhs/raw_app 233..241
+      argument/ident 233..239
+      argument/underscore 240..241
+    rhs/ident 244..248
+  signature explicit anchor 250..253
+    name 250..253
+    type/arrow 256..267
+      domain/ident 256..259
+      codomain/ident 264..267
+  clause anchor 268..271
+    lhs/raw_app 268..273
+      argument/ident 268..271
+      argument/ident 272..273
+    rhs/raw_app 276..284
+      argument/ident 276..282
+      argument/ident 283..284

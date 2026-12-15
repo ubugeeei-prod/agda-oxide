@@ -1,8 +1,8 @@
-ex01_annotation_spellings	accept	unsupported	ch36_modalities/ex01_annotation_spellings.agda:11:12: syntax: unsupported syntax: expected @0 or @erased
-ex02_weaker_use_allowed	accept	unsupported	ch36_modalities/ex02_weaker_use_allowed.agda:8:10: syntax: unsupported syntax: expected @0 or @erased
-ex03_stronger_use_rejected	reject	unsupported	ch36_modalities/ex03_stronger_use_rejected.agda:10:8: syntax: unsupported syntax: expected @0 or @erased
-ex04_positional_projections_on	accept	unsupported	ch36_modalities/ex04_positional_projections_on.agda:9:11: syntax: unsupported syntax: expected @0 or @erased
-ex05_positional_projections_off	reject	unsupported	ch36_modalities/ex05_positional_projections_off.agda:8:11: syntax: unsupported syntax: expected @0 or @erased
+ex01_annotation_spellings	accept	unsupported	ch36_modalities/ex01_annotation_spellings.agda:13:12: syntax: unsupported syntax: expected @0 or @erased
+ex02_weaker_use_allowed	accept	accepted
+ex03_stronger_use_rejected	reject	rejected	ch36_modalities/ex03_stronger_use_rejected.agda:11:10: typing: n is irrelevant, so it cannot be used in a relevant position
+ex04_positional_projections_on	accept	unsupported	ch36_modalities/ex04_positional_projections_on.agda:10:3: syntax: unsupported syntax: expected @0 or @erased
+ex05_positional_projections_off	reject	unsupported	ch36_modalities/ex05_positional_projections_off.agda:9:3: syntax: unsupported syntax: expected @0 or @erased
 ex06_erased_boxed_unboxing	accept	accepted
 ex07_pure_definition_unsupported	reject	unsupported	ch36_modalities/ex07_pure_definition_unsupported.agda:11:11: syntax: unsupported syntax: expected @0 or @erased
 ex08_flat_annotation	accept	unsupported	ch36_modalities/ex08_flat_annotation.agda:8:10: syntax: unsupported syntax: expected @0 or @erased

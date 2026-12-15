@@ -148,4 +148,4 @@ tree
     text/name 568..571 "Nat"
     space/newline 571..572 "\n"
 concrete unavailable
-features/ch36_modalities/ex01_annotation_spellings.agda:11:12: syntax: unsupported syntax: expected @0 or @erased
+features/ch36_modalities/ex01_annotation_spellings.agda:13:12: syntax: unsupported syntax: expected @0 or @erased
