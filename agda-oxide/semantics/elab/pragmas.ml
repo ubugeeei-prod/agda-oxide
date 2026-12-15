@@ -1471,11 +1471,58 @@ let sized e token builtin name bind =
   bind builtin id;
   Session.declare e name (Session.global_entity id 0 0)
 
+(* Reflected arguments and abstractions store one closed annotation before
+   the payload. The constructor quantifies both parameters implicitly. *)
+let reflection_container e token builtin id (info : Core.datatype) annotation =
+  let field =
+    match Session.builtin e annotation with
+    | Some id -> Core.Def id
+    | None -> Session.fail e token (builtin ^ " needs " ^ annotation)
+  in
+  let arrow domain body = Core.Pi (Core.explicit "_", domain, body) in
+  if
+    not
+      (info.defined && info.parameters = 2
+      && element_container e id info info.constructors
+           [ (fun applied -> arrow field (arrow (Core.Var 1) (applied 2))) ])
+  then
+    Session.fail e token
+      (builtin ^ " needs a universe-polymorphic wrapper with a " ^ annotation
+     ^ " field")
+
+(* Check each closed constructor at its pragma, where its role is known.
+   The order of declarations does not determine the roles. *)
+let reflection_fields e token builtin parent =
+  let known name =
+    match Session.builtin e name with
+    | Some id -> Core.Def id
+    | None -> Session.fail e token (builtin ^ " needs " ^ name)
+  in
+  match builtin with
+  | "ASSOCLEFT" | "ASSOCRIGHT" | "ASSOCNON" | "PRECUNRELATED" | "VISIBLE"
+  | "HIDDEN" | "INSTANCE" | "RELEVANT" | "IRRELEVANT" | "QUANTITY-0"
+  | "QUANTITY-ω" ->
+      []
+  | "PRECRELATED" | "AGDALITFLOAT" -> [ known "FLOAT" ]
+  | "FIXITYFIXITY" -> [ known "ASSOC"; known "PRECEDENCE" ]
+  | "MODALITY-CONSTRUCTOR" -> [ known "RELEVANCE"; known "QUANTITY" ]
+  | "ARGARGINFO" -> [ known "HIDING"; known "MODALITY" ]
+  | "AGDABLOCKERANY" | "AGDABLOCKERALL" ->
+      let list = known "LIST" in
+      [ Core.App (Core.App (list, Core.Def Core.level_zero), Core.Def parent) ]
+  | "AGDABLOCKERMETA" | "AGDALITMETA" -> [ known "AGDAMETA" ]
+  | "AGDALITNAT" -> [ known "NATURAL" ]
+  | "AGDALITWORD64" -> [ known "WORD64" ]
+  | "AGDALITCHAR" -> [ known "CHAR" ]
+  | "AGDALITSTRING" -> [ known "STRING" ]
+  | "AGDALITQNAME" -> [ known "QNAME" ]
+  | _ ->
+      Session.unsupported e token
+        ("builtin " ^ builtin ^ " outside the embedded Agda.Builtin modules")
+
 let bind_builtin e token builtin name =
   let core = e.Session.core in
-  (* The reflection machinery trusts the shapes of these builtins, so only
-     the embedded Agda.Builtin modules, whose declarations are Agda's, may
-     bind them. *)
+  (* Keep roles without a checked signature private to the embedded modules. *)
   let reflection_outside () =
     Session.unsupported e token
       ("builtin " ^ builtin ^ " outside the embedded Agda.Builtin modules")
@@ -1863,8 +1910,6 @@ let bind_builtin e token builtin name =
       match Scope.find e.scope name with
       | Some { entity = Session.Global { id; _ }; _ } -> bind builtin id
       | _ -> Session.fail e token ("not in scope: " ^ name))
-  (* The shape is checked first, so that a binding outside the embedded
-     modules is refused only when Agda would accept it. *)
   | _ when List.mem_assoc builtin reflection_data ->
       let id, info = datatype () in
       let constructors = List.assoc builtin reflection_data in
@@ -1875,7 +1920,16 @@ let bind_builtin e token builtin name =
         Session.fail e token
           (Printf.sprintf "%s needs a datatype with exactly %d constructors"
              builtin (List.length constructors));
-      if not (builtin_module e) then reflection_outside ();
+      (if not (builtin_module e) then
+         match builtin with
+         | "ABS" -> reflection_container e token builtin id info "STRING"
+         | "ARG" -> reflection_container e token builtin id info "ARGINFO"
+         | "ASSOC" | "PRECEDENCE" | "FIXITY" | "HIDING" | "RELEVANCE"
+         | "QUANTITY" | "MODALITY" | "ARGINFO" | "AGDABLOCKER" | "AGDALITERAL"
+           ->
+             if not (info.defined && closed info id) then
+               Session.fail e token (builtin ^ " needs a closed datatype in Set")
+         | _ -> reflection_outside ());
       bind builtin id
   | _
     when List.exists
@@ -1900,7 +1954,17 @@ let bind_builtin e token builtin name =
           candidates
       with
       | [ id ] ->
-          if not (builtin_module e) then reflection_outside ();
+          (if not (builtin_module e || parent = "ABS" || parent = "ARG") then
+             let info = Session.constructor_of e id in
+             let fields = reflection_fields e token builtin info.datatype in
+             if
+               info.fields <> List.length fields
+               || not
+                    (has_type id
+                       (List.fold_right arrow fields (Core.Def info.datatype)))
+             then
+               Session.fail e token
+                 (builtin ^ " needs its declared constructor type"));
           bind builtin id
       | _ -> Session.fail e token (builtin ^ " needs a constructor of " ^ parent)
       )

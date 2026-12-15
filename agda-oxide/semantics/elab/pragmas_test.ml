@@ -2166,6 +2166,82 @@ unfolded = refl
           ("postulate TC : Set → Set", "AGDATCM TC");
           ("postulate r : Set", "AGDATCMRETURN r");
         ]);
+  it "should bind the checked annotation and payload of a reflected abstraction"
+    (fun () ->
+      let source annotation =
+        {|
+import Agda.Primitive as P
+import Agda.Builtin.String as S
+data Box {a : P.Level} (A : Set a) : Set a where
+  box : |}
+        ^ annotation
+        ^ {| → A → Box A
+{-# BUILTIN ABS Box #-}
+{-# BUILTIN ABSABS box #-}
+|}
+      in
+      accepts (source "S.String");
+      rejects (source "A") "ABS needs a universe-polymorphic wrapper";
+      rejects
+        (source "S.String → S.String")
+        "ABS needs a universe-polymorphic wrapper");
+  it "should check reflection fields by role independently of declaration order"
+    (fun () ->
+      let source field unrelated =
+        {|
+postulate F : Set
+{-# BUILTIN FLOAT F #-}
+data P : Set where
+  u : P
+  r : |}
+        ^ field
+        ^ {| → P
+{-# BUILTIN PRECEDENCE P #-}
+{-# BUILTIN PRECUNRELATED |}
+        ^ unrelated ^ {| #-}
+{-# BUILTIN PRECRELATED r #-}
+|}
+      in
+      accepts (source "F" "u");
+      rejects (source "F" "r") "PRECUNRELATED needs";
+      rejects (source "{x : F}" "u") "PRECRELATED needs";
+      rejects (source "ℕ" "u") "PRECRELATED needs");
+  it "should require closed nullary constructors for reflected visibility"
+    (fun () ->
+      let source result =
+        "data V : Set where\n  a b c : " ^ result
+        ^ "\n\
+           {-# BUILTIN HIDING V #-}\n\
+           {-# BUILTIN VISIBLE a #-}\n\
+           {-# BUILTIN HIDDEN b #-}\n\
+           {-# BUILTIN INSTANCE c #-}\n"
+      in
+      accepts (source "V");
+      rejects (source "V → V") "VISIBLE needs";
+      rejects
+        "data V (X : Set) : Set where\n\
+        \  a b c : V X\n\
+         {-# BUILTIN HIDING V #-}\n"
+        "HIDING needs a closed datatype");
+  it "should check both recursion and metadata in reflected blockers" (fun () ->
+      let source element =
+        {|
+postulate M : Set
+{-# BUILTIN AGDAMETA M #-}
+data B : Set where
+  any : List |}
+        ^ element
+        ^ {| → B
+  all : List B → B
+  meta : M → B
+{-# BUILTIN AGDABLOCKER B #-}
+{-# BUILTIN AGDABLOCKERANY any #-}
+{-# BUILTIN AGDABLOCKERALL all #-}
+{-# BUILTIN AGDABLOCKERMETA meta #-}
+|}
+      in
+      accepts (source "B");
+      rejects (source "M") "AGDABLOCKERANY needs");
   it "should distinguish signed zeros during conversion" (fun () ->
       let header = "open import Agda.Builtin.Float\n" in
       accepts (header ^ "p : primFloatEquality -0.0 0.0 ≡ true\np = refl\n");
