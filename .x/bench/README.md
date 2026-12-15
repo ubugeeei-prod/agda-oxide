@@ -1378,6 +1378,8 @@ The [inherited index comparison](history/2026_12_13_inherited_index_order/README
 checks product indices and late dependencies on a shared control.
 The [universe maximum comparison](history/2026_12_11_level_maximum/README.md)
 measures sharing in the same signature and in the standard library.
+The [dominated level atom comparison](history/2026_12_15_level_atom_sharing/README.md)
+measures reusing covered atoms and copying only changed list cells.
 The [indexed termination comparison](history/2026_12_11_indexed_termination/README.md)
 checks callers whose hidden index decreases through an indexed pattern.
 The [qualified operator part comparison](history/2026_12_11_qualified_operator_parts/README.md)

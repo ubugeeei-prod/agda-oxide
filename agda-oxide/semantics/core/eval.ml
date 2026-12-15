@@ -7535,9 +7535,12 @@ and level_maximum st left right =
   let rec insert atoms atom offset =
     match atoms with
     | [] -> [ (atom, offset) ]
-    | (other, existing) :: rest ->
-        if same_atom st atom other then (other, max existing offset) :: rest
-        else (other, existing) :: insert rest atom offset
+    | ((other, existing) as entry) :: rest ->
+        if same_atom st atom other then
+          if existing >= offset then atoms else (other, offset) :: rest
+        else
+          let inserted = insert rest atom offset in
+          if inserted == rest then atoms else entry :: inserted
   in
   let merged () =
     List.fold_left

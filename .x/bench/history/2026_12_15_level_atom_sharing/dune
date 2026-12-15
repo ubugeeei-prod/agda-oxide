@@ -1,0 +1,3 @@
+(executable
+ (name level_join)
+ (libraries agx-semantics.eval agx-semantics.term))

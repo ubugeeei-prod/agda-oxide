@@ -2712,6 +2712,30 @@ let () =
       assert (
         Eval.quote st 3 (a ||| (b ||| suc same_a))
         = Eval.quote st 3 (suc a ||| b)));
+  it "should share dominated level atoms without changing comparison fuel"
+    (fun () ->
+      let st = Term.create () in
+      let a = Term.VRigid (0, []) in
+      let b = Term.VRigid (1, []) in
+      let c = Term.VRigid (2, []) in
+      let first = (a, 0) in
+      let tail = [ (c, 0) ] in
+      let original = first :: (b, 1) :: tail in
+      let left = Term.VLevel (0, original) in
+      let before = Term.remaining_steps st in
+      let right = Term.VRigid (Sys.opaque_identity 1, []) in
+      (match Eval.level_maximum st left right with
+      | Term.VLevel (0, atoms) ->
+          require (atoms == original) "a dominated join rebuilt its atoms"
+      | _ -> fail "a dominated join changed the level shape");
+      assert_eq ~expected:2 (before - Term.remaining_steps st);
+      let right = Term.VLevel (0, [ (right, 2) ]) in
+      match Eval.level_maximum st left right with
+      | Term.VLevel (0, prefix :: (atom, 2) :: rest) ->
+          require (prefix == first) "the prefix entry was rebuilt";
+          require (atom == b) "the previous atom representative was replaced";
+          require (rest == tail) "the unchanged suffix was rebuilt"
+      | _ -> fail "a raised atom changed the order or shape");
   it "should charge level comparison when atom identity does not settle it"
     (fun () ->
       let st = Term.create ~max_steps:0 () in
