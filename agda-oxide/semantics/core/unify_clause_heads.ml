@@ -261,18 +261,21 @@ let numeral_projection st id =
       projection (Term.global st target).Term.definition
   | definition -> projection definition
 
+(* A numeral conversion has three parameters, a literal and evidence.
+   Only a projection-like converter can expose the literal here. *)
+let projects_numeral st prefix =
+  match Term.spine4 prefix with
+  | Term.Applied4
+      (Term.Def converter, _, _, _, Term.Lit (Term.Nat _ | Term.Wide_nat _)) ->
+      converter <> Term.erased
+      && st.Term.operand_capture = None
+      && (not (Eval.rewriting_active st))
+      && numeral_projection st converter
+  | _ -> false
+
 let clause_head st slots body =
   match (body_head st slots body [], body) with
-  | ( Head_unknown,
-      Term.App
-        ( Term.App
-            ( Term.App (Term.App (Term.App (Term.Def converter, _), _), _),
-              Term.Lit (Term.Nat _ | Term.Wide_nat _) ),
-          _ ) )
-    when converter <> Term.erased
-         && st.Term.operand_capture = None
-         && (not (Eval.rewriting_active st))
-         && numeral_projection st converter -> (
+  | Head_unknown, Term.App (prefix, _) when projects_numeral st prefix -> (
       let env =
         List.mapi
           (fun index _ ->

@@ -1,6 +1,32 @@
 let require, equal_string, assert_eq = Test.(require, equal_string, assert_eq)
 
 let register ~set ~set_value it =
+  it
+    "should read the last four arguments in source order without flattening \
+     the head" (fun () ->
+      let head = Term.App (Term.Def 17, Term.Var 8) in
+      let a, b, c, d = Term.(Var 2, Var 1, Var 0, Con 3) in
+      let apply fn arg = Term.App (fn, arg) in
+      let view head = List.fold_left apply head [ a; b; c; d ] in
+      List.iter
+        (fun head ->
+          match Term.spine4 (view head) with
+          | Term.Applied4 (fn, first, second, third, fourth) ->
+              require (fn == head) "head shared";
+              require
+                (first == a && second == b && third == c && fourth == d)
+                "arguments shared in order"
+          | Term.Short_spine -> Test.fail "expected four arguments")
+        [ Term.Def 17; head; Term.Var 5 ]);
+  it "should stop at a short spine or an intervening projection" (fun () ->
+      let rec check count head =
+        (match Term.spine4 head with
+        | Term.Short_spine -> ()
+        | Term.Applied4 _ -> Test.fail "expected a short spine");
+        if count > 0 then check (count - 1) (Term.App (head, Term.Var count))
+      in
+      check 3 (Term.Def 17);
+      check 3 (Term.Proj (Term.App (Term.Def 0, Term.Var 0), 0, 1)));
   it "should find free variables in ranges across each binder and term form"
     (fun () ->
       let x = Term.explicit "x" in

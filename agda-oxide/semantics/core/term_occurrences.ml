@@ -1,5 +1,25 @@
 include Term_state
 
+(* Peel four applications in source order. The head may itself be an
+   application. Match [Def id] there to require exactly four arguments
+   to a global. Only the view is local, so callers can reuse every term. *)
+type spine4 =
+  | Applied4 of
+      term @@ global
+      * term @@ global
+      * term @@ global
+      * term @@ global
+      * term @@ global
+  | Short_spine
+
+let[@inline always] [@zero_alloc] spine4 = function
+  | App (App (prefix, third), fourth) -> (
+      match prefix with
+      | App (App (head, first), second) ->
+          exclave_ Applied4 (head, first, second, third, fourth)
+      | _ -> Short_spine)
+  | _ -> Short_spine
+
 (* Tactics and the two levels live outside the bound variable.
    A binder with no scoped terms is shared. *)
 let map_binder_terms (f @ local) binder =

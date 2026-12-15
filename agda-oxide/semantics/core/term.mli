@@ -370,3 +370,18 @@ val applies_metavariable : term -> bool
 val equal_terms : term -> term -> bool
 val spine_view : term list -> term -> term * term list @@ stateless
 val short_name : String.t -> String.t
+
+type spine4 =
+  | Applied4 of
+      term @@ global
+      * term @@ global
+      * term @@ global
+      * term @@ global
+      * term @@ global
+  | Short_spine
+
+val spine4 : term -> spine4 @ local
+[@@zero_alloc]
+(** [spine4 t] peels the last four arguments of [t] in source order. Match
+    [Applied4 (Def id, a, b, c, d)] for an exact global call. Each term can
+    outlive the local view. *)
