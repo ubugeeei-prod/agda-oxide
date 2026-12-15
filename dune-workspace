@@ -1,3 +1,11 @@
 (lang dune 3.20)
 
 (context default)
+
+; Include the deployment target in native compilation keys across projects.
+
+(env
+ (_
+  (ocamlopt_flags
+   (:standard
+    (:include %{workspace_root}/.x/macos_deployment_flags.sexp)))))

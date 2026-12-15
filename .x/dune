@@ -22,3 +22,26 @@
  (deps ../x)
  (action
   (run %{test} %{dep:../x})))
+
+; The assembler reads this variable even though Dune otherwise sees the same
+; OCaml compiler command in both the system and Nix environments.
+
+(rule
+ (target macos_deployment_flags.sexp)
+ (enabled_if
+  (and
+   (= %{system} macosx)
+   (<> %{env:MACOSX_DEPLOYMENT_TARGET=} "")))
+ (action
+  (write-file
+   %{target}
+   "(-ccopt -mmacosx-version-min=%{env:MACOSX_DEPLOYMENT_TARGET=})")))
+
+(rule
+ (target macos_deployment_flags.sexp)
+ (enabled_if
+  (or
+   (<> %{system} macosx)
+   (= %{env:MACOSX_DEPLOYMENT_TARGET=} "")))
+ (action
+  (write-file %{target} "()")))
