@@ -307,12 +307,20 @@ let check_inline_constructors e marked tree =
     Term.tick core;
     match term with
     | Term.App (fn, _) | Term.Lam (_, fn) -> head fn
-    | Term.Con id when Session.Ids.mem marked id -> (
-        let data = (Session.constructor_of e id).Term.datatype in
-        match Session.datatype_of e data with
-        | Some info when info.Term.eta -> true
+    | Term.Con id -> (
+        match Session.Ids.find_opt marked id with
+        | Some true -> refuse ()
+        | Some false -> true
+        | None -> false)
+    | Term.Meta id -> (
+        (* Inferred type fields of eta wrappers often retain a solved meta.
+           A datatype head or a sort cannot reduce to a constructor. *)
+        match core.Term.metas.(id).Term.solution with
+        | Some (Term.VSort _ | Term.VPi _ | Term.VLit _) -> false
+        | Some (Term.VDef (data, _))
+          when Option.is_some (Session.datatype_of e data) ->
+            false
         | _ -> refuse ())
-    | Term.Meta _ -> refuse ()
     | _ -> false
   in
   (* Expanding an eta constructor may expose a marked non-eta field. *)
@@ -340,8 +348,8 @@ let check_inline_constructors e marked tree =
   visit tree
 
 let install_function e id parameters tree =
-  let marked = e.Session.session.inline_constructors in
-  if Session.Ids.length marked > 0 then check_inline_constructors e marked tree;
+  if e.Session.session.non_eta_inlines > 0 then
+    check_inline_constructors e e.session.inline_constructors tree;
   let tree = wrap parameters tree in
   Session.install e id tree;
   if

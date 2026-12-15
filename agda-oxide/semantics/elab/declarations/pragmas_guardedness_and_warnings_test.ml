@@ -155,6 +155,36 @@ T A B = Σ A B
           "T _ B = S S";
           "Σ _ B = Σ B";
         ]);
+  it "should preserve solved type fields when an eta constructor is inline"
+    (fun () ->
+      let options = "{-# OPTIONS --exact-split -Werror #-}\n" in
+      let box =
+        {|open import Agda.Builtin.Bool using (true)
+record Box : Set₁ where
+  constructor box
+  field
+    {A} : Set
+    value : A
+{-# INLINE box #-}
+boxed : Box
+boxed = box true
+|}
+      in
+      let record =
+        "record R : Set₁ where\n\
+        \  no-eta-equality\n\
+        \  field result : Set\n\
+         {-# INLINE R.constructor #-}\n"
+      in
+      let check prefix = accepts ~options ~bare:true (prefix ^ box) in
+      check "";
+      check record;
+      check
+        (record
+       ^ "{-# INLINE R.constructor #-}\n{-# NOINLINE R.constructor #-}\n");
+      check
+        (record
+       ^ "{-# NOINLINE R.constructor #-}\n{-# NOINLINE R.constructor #-}\n"));
   it "should ensure that malformed and unknown pragmas are errors" (fun () ->
       rejects "{-# BUILTIN FROBNICATE ℕ #-}\n" "unsupported: builtin FROBNICATE";
       rejects "{-# FROBNICATE #-}\n" "unsupported: pragma FROBNICATE";

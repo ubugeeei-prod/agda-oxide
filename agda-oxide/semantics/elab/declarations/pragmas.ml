@@ -255,9 +255,14 @@ let invalid_catchall e token =
   Session.warn e token InvalidCatchallPragma
     "The CATCHALL pragma can only precede a function clause."
 
-let mark_constructor e word id =
-  let marked = e.Session.session.inline_constructors in
-  if word = "INLINE" then Session.Ids.replace marked id ()
+let mark_constructor e word id ~eta =
+  let session = e.Session.session in
+  let marked = session.inline_constructors in
+  if Session.Ids.find_opt marked id = Some true then
+    session.non_eta_inlines <- session.non_eta_inlines - 1;
+  if word = "INLINE" then (
+    Session.Ids.replace marked id (not eta);
+    if not eta then session.non_eta_inlines <- session.non_eta_inlines + 1)
   else Session.Ids.remove marked id
 
 (* The keyword [constructor] in a record namespace resolves to the
@@ -275,7 +280,7 @@ let inline_record e token word owner =
       match Session.datatype_of e data with
       | Some info when info.Term.record && info.defined ->
           if info.eta || Session.Ids.mem e.session.unmatchable data then
-            mark_constructor e word constructor
+            mark_constructor e word constructor ~eta:info.eta
           else
             Session.warn e token UselessPragma
               (word
@@ -506,7 +511,7 @@ let pragma e (ctx : Context.t) token =
              with
              | Some { record = true; defined = true; eta = true; _ } -> true
              | _ -> false ->
-          mark_constructor e word constructor
+          mark_constructor e word constructor ~eta:true
       (* Agda decides by the kind of constructor or name. *)
       | Some _ ->
           Session.undecided e token UselessPragma;
