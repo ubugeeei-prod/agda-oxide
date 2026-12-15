@@ -316,7 +316,18 @@
 
 (test
  (name elab_test)
- (modules elab_test)
+ (modules
+  elab_test
+  elab_core_judgments_test
+  elab_path_and_partial_test
+  elab_composition_and_split_test
+  elab_indexed_transport_test
+  elab_glue_and_square_test
+  elab_constructor_and_face_test
+  elab_transport_families_test
+  elab_kan_primitives_test
+  elab_check_support_test
+  elab_interval_differential_test)
  (libraries
   agx-semantics.core
   agx-semantics.elab
