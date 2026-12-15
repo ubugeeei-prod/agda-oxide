@@ -1,0 +1,13 @@
+diff --git a/agda-oxide/semantics/core/unify.ml b/agda-oxide/semantics/core/unify.ml
+index d02f9dd..e3fb8ee 100644
+--- a/agda-oxide/semantics/core/unify.ml
++++ b/agda-oxide/semantics/core/unify.ml
+@@ -5815,7 +5815,7 @@ and install st meta domain body =
+     else wrap (count - 1) (Term.Lam (solution_binder, term))
+   in
+   set_solution st meta (Eval.eval st [] (wrap domain body));
+-  if st.solved = cutoff && st.meta_count = 68925 && st.origin = 11459 then (
++  if st.solved = cutoff && st.meta_count = 68888 && st.origin = 11459 then (
+     Printf.eprintf "stop %d %d %d %d %d %d\n%!" st.origin st.solved st.meta_count
+       (List.length st.postponed) st.fuel meta;
+     Term.charge st (st.fuel + 1));

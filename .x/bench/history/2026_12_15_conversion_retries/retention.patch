@@ -1,0 +1,147 @@
+diff --git a/agda-oxide/semantics/core/unify.ml b/agda-oxide/semantics/core/unify.ml
+index d02f9dd..447cc57 100644
+--- a/agda-oxide/semantics/core/unify.ml
++++ b/agda-oxide/semantics/core/unify.ml
+@@ -1669,7 +1669,36 @@ let reused = Atomic.make 0
+ let prefix_ticks = Atomic.make 0
+ let compared = Atomic.make 0
+
++module Retain = struct
++  let threshold = int_of_string (Option.value ~default:"-1" (Sys.getenv_opt "KEEP"))
++  let global = Sys.getenv_opt "WHOLE" = Some "1"
++  let trace = Sys.getenv_opt "SAVES" = Some "1"
++  let start = Atomic.make (-1)
++  let tickets = Atomic.make 0
++  let reports = Atomic.make 0
++  let claims = Atomic.make 0
++  let wins = Atomic.make 0
++  let searches = Atomic.make 0
++  let puts = Atomic.make 0
++  let hits = Atomic.make 0
++  let spent = Atomic.make 0
++  let stamp = Atomic.make 0
++  let active () = Atomic.get start >= 0
++
++  let begin_at (st:Term.t) =
++    Atomic.set start st.fuel;
++    Printf.eprintf "enter %d %d %d %d\n%!" st.solved st.fuel st.origin (List.length st.postponed)
++  let end_at (st:Term.t) =
++    Printf.eprintf "window %d %d %d %d %d %d %d %d\n%!"
++      (Atomic.get start - st.fuel) (Atomic.get searches) (Atomic.get spent)
++      (Atomic.get hits) (Atomic.get puts) (Atomic.get claims) (Atomic.get wins) (Atomic.get reports);
++    Atomic.set start (-1)
++end
++
+ type lambda_read = {
++  price : int;
++  saved : int;
++  mutable protected : bool;
+   left_binder : Term.binder;
+   left_closure : Term.closure;
+   right_binder : Term.binder;
+@@ -1685,6 +1714,7 @@ type comparison =
+   | Read
+   | Solve
+   | Inspect of {
++      ticket : int;
+       mutable replay : bool;
+       mutable after : int;
+       mutable lambdas : lambda_read option array;
+@@ -1697,7 +1727,8 @@ type comparison =
+    backoff independent of the admission cost. *)
+ let[@inline] inspect st @ local =
+   if st.Term.operand_capture = None && not (Eval.rewriting_active st) then
+-    exclave_ Inspect { replay = false; after = st.fuel - 4096; lambdas = [||];
++    exclave_ Inspect { ticket = Atomic.fetch_and_add Retain.tickets 1;
++                       replay = false; after = st.fuel - 4096; lambdas = [||];
+                        prefix = Null; warmup = Prefix.Warmup.cold }
+   else Read
+
+@@ -1832,6 +1863,7 @@ let lambda_slot (left : Term.closure) =
+   bucket * lambda_ways
+
+ let seen_lambda st table level a (l : Term.closure) b (r : Term.closure) =
++  let initial = st.Term.fuel in
+   let slot = lambda_slot l in
+   let rec find i =
+     if i = lambda_ways then false
+@@ -1839,23 +1871,54 @@ let seen_lambda st table level a (l : Term.closure) b (r : Term.closure) =
+       match table.(slot + i) with
+       | None -> false
+       | Some p ->
+-          p.level_at = level
++          (p.level_at = level
+           && st.Term.depth <= p.depth_at
+           && a == p.left_binder && b == p.right_binder
+           && l.Term.body == p.left_closure.body
+           && r.Term.body == p.right_closure.body
+           && (l == p.left_closure || matching_captures st 512 l p.left_closure)
+           && (r == p.right_closure || matching_captures st 512 r p.right_closure)
++          && (if Retain.active () then (
++                Atomic.incr Retain.hits;
++                if p.protected then (
++                  Atomic.incr Retain.wins;
++                  if Retain.trace && Atomic.fetch_and_add Retain.reports 1 < 250000 then
++                    Printf.eprintf "use %d %d %d %d %d %d\n"
++                      p.saved (Atomic.get Retain.start - initial) (initial - st.fuel) p.price slot i));
++              true))
+           || find (i + 1)
+   in
+-  find 0
++  let found = find 0 in
++  if Retain.active () then (
++    Atomic.incr Retain.searches;
++    ignore (Atomic.fetch_and_add Retain.spent (initial - st.fuel)));
++  found
+
+-let save_lambda st table level a l b r =
++let save_lambda st table level a l b r ticket start price =
+   let slot = lambda_slot l in
+-  Array.blit table slot table (slot + 1) (lambda_ways - 1);
+-  table.(slot) <-
++  let saved = Atomic.fetch_and_add Retain.stamp 1 in
++  let offset =
++    if Retain.threshold >= 0 && (Retain.global || Retain.active ()) then
++      match table.(slot) with
++      | Some p when p.price >= Retain.threshold && p.price > price ->
++          p.protected <- true;
++          if Retain.active () then Atomic.incr Retain.claims;
++          1
++      | _ -> 0
++    else 0
++  in
++  if Retain.active () then (
++    Atomic.incr Retain.puts;
++    if Retain.trace && Atomic.fetch_and_add Retain.reports 1 < 250000 then (
++      let first = Atomic.get Retain.start in
++      Printf.eprintf "save %d %d %d %d %d %d %d %d %d %d\n" saved ticket slot
++        (first - start) (first - st.Term.fuel) level st.depth price offset
++        (match table.(slot+lambda_ways-1) with None -> -1 | Some p -> p.saved)));
++  Array.blit table (slot+offset) table (slot+offset+1) (lambda_ways-1-offset);
++  table.(slot+offset) <-
+     Some
+       {
++        price; saved; protected=false;
+         left_binder = a;
+         left_closure = l;
+         right_binder = b;
+@@ -2316,7 +2379,7 @@ and unify st (mode @ local) level left right =
+               if before - st.fuel >= 192 then (
+                 if Array.length p.lambdas = 0 then
+                   p.lambdas <- Array.make (lambda_buckets * lambda_ways) None;
+-                save_lambda st p.lambdas level a l b r))
++                save_lambda st p.lambdas level a l b r p.ticket start (before-st.fuel)))
+         | _ -> unify_lambdas st mode level a l b r)
+     | Term.VLam _, Term.VDef (id, spine) when partial_element st id spine ->
+         unify_on_faces st mode level id spine left
+@@ -5815,7 +5878,10 @@ and install st meta domain body =
+     else wrap (count - 1) (Term.Lam (solution_binder, term))
+   in
+   set_solution st meta (Eval.eval st [] (wrap domain body));
++  if st.solved = 64495 && st.meta_count = 68925 && st.origin = 11459 && meta = 68857 then
++    Retain.begin_at st;
+   if st.solved = cutoff && st.meta_count = 68925 && st.origin = 11459 then (
++    Retain.end_at st;
+     Printf.eprintf "stop %d %d %d %d %d %d\n%!" st.origin st.solved st.meta_count
+       (List.length st.postponed) st.fuel meta;
+     Term.charge st (st.fuel + 1));

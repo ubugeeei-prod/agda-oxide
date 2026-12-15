@@ -58,6 +58,8 @@
 
 [Record parameters](history/2026_12_15_record_parameter_fields/README.md) compare generalization costs in Inversion.
 
+[Conversion after assignment](history/2026_12_15_conversion_retries/README.md) traces 99.994% of a Woset interval to read-only inspection. A private replacement policy saved 0.90% of prefix instructions and raised peak RSS by 3.84%.
+
 [Reopened variables](history/2026_12_15_reopened_variables/README.md) reduced instructions by 21.33% and peak RSS by 58.88% through the same Woset Simulation assignment. The full input still exhausts its budget.
 
 [Woset pattern solutions](history/2026_12_15_solution_retention/README.md) trace a 322 MiB live heap increase to sparse readback. Sharing atomic children in a private trial reduced peak RSS by 12.31%.

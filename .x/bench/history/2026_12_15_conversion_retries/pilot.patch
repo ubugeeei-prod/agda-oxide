@@ -1,0 +1,46 @@
+diff --git a/agda-oxide/semantics/core/unify.ml b/agda-oxide/semantics/core/unify.ml
+index e3fb8ee..a3c4dc3 100644
+--- a/agda-oxide/semantics/core/unify.ml
++++ b/agda-oxide/semantics/core/unify.ml
+@@ -1670,6 +1670,7 @@ let prefix_ticks = Atomic.make 0
+ let compared = Atomic.make 0
+
+ type lambda_read = {
++  price : int;
+   left_binder : Term.binder;
+   left_closure : Term.closure;
+   right_binder : Term.binder;
+@@ -1850,12 +1851,21 @@ let seen_lambda st table level a (l : Term.closure) b (r : Term.closure) =
+   in
+   find 0
+
+-let save_lambda st table level a l b r =
++let save_lambda st table level a l b r price =
+   let slot = lambda_slot l in
+-  Array.blit table slot table (slot + 1) (lambda_ways - 1);
+-  table.(slot) <-
++  (* Leave the most expensive completed read in the first way.
++     The remaining ways rotate in their previous order. *)
++  let keep =
++    match table.(slot) with
++    | Some p when p.price >= 262_144 && p.price > price -> 1
++    | _ -> 0
++  in
++  let first = slot + keep in
++  Array.blit table first table (first + 1) (lambda_ways - 1 - keep);
++  table.(first) <-
+     Some
+       {
++        price;
+         left_binder = a;
+         left_closure = l;
+         right_binder = b;
+@@ -2316,7 +2326,7 @@ and unify st (mode @ local) level left right =
+               if before - st.fuel >= 192 then (
+                 if Array.length p.lambdas = 0 then
+                   p.lambdas <- Array.make (lambda_buckets * lambda_ways) None;
+-                save_lambda st p.lambdas level a l b r))
++                save_lambda st p.lambdas level a l b r (before - st.fuel)))
+         | _ -> unify_lambdas st mode level a l b r)
+     | Term.VLam _, Term.VDef (id, spine) when partial_element st id spine ->
+         unify_on_faces st mode level id spine left

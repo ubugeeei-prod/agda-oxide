@@ -1,0 +1,52 @@
+diff --git a/agda-oxide/semantics/core/unify.ml b/agda-oxide/semantics/core/unify.ml
+index 447cc57..29c0d5d 100644
+--- a/agda-oxide/semantics/core/unify.ml
++++ b/agda-oxide/semantics/core/unify.ml
+@@ -1678,6 +1678,7 @@ module Retain = struct
+   let reports = Atomic.make 0
+   let claims = Atomic.make 0
+   let wins = Atomic.make 0
++  let pending = Atomic.make (-1)
+   let searches = Atomic.make 0
+   let puts = Atomic.make 0
+   let hits = Atomic.make 0
+@@ -1882,6 +1883,7 @@ let seen_lambda st table level a (l : Term.closure) b (r : Term.closure) =
+                 Atomic.incr Retain.hits;
+                 if p.protected then (
+                   Atomic.incr Retain.wins;
++                  Atomic.set Retain.pending p.saved;
+                   if Retain.trace && Atomic.fetch_and_add Retain.reports 1 < 250000 then
+                     Printf.eprintf "use %d %d %d %d %d %d\n"
+                       p.saved (Atomic.get Retain.start - initial) (initial - st.fuel) p.price slot i));
+@@ -2380,6 +2382,31 @@ and unify st (mode @ local) level left right =
+                 if Array.length p.lambdas = 0 then
+                   p.lambdas <- Array.make (lambda_buckets * lambda_ways) None;
+                 save_lambda st p.lambdas level a l b r p.ticket start (before-st.fuel)))
++            else if Retain.active () && Atomic.get Retain.pending >= 0 then (
++              (* Audit the protected hit on a fork with fresh conversion state.
++                 Save the diagnostic counters so event IDs stay comparable. *)
++              let id = Atomic.exchange Retain.pending (-1) in
++              let window = Atomic.exchange Retain.start (-1) in
++              let stamp = Atomic.get Retain.stamp and ticket = Atomic.get Retain.tickets in
++              let fuel = 16_000_000 in
++              let copy = Term.fork st ~fuel in
++              let read = inspect copy in
++              Eval.with_record_lines copy (fun () ->
++                  unify_lambdas copy read level a l b r);
++              let replay =
++                match read with Inspect q -> q.replay | _ -> failwith "lost inspection"
++              in
++              if Retain.global || (replay && not p.replay)
++                 || copy.depth <> st.depth || copy.solved <> st.solved
++                 || copy.meta_count <> st.meta_count || copy.postponed != st.postponed
++                 || copy.argument_depth <> st.argument_depth
++                 || copy.inversion_depth <> st.inversion_depth then
++                failwith "protected read diverged";
++              Printf.eprintf "audit %d %d %d %b %b\n%!" id (window - start)
++                (fuel - copy.fuel) p.replay replay;
++              Atomic.set Retain.stamp stamp;
++              Atomic.set Retain.tickets ticket;
++              Atomic.set Retain.start window)
+         | _ -> unify_lambdas st mode level a l b r)
+     | Term.VLam _, Term.VDef (id, spine) when partial_element st id spine ->
+         unify_on_faces st mode level id spine left
