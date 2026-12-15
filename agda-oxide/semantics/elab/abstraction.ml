@@ -358,7 +358,10 @@ let abstract ?(inline_count = 0) ?(captures = []) e (p : Session.problem) ctx
           prepare boundary.at_one ))
       p.boundaries
   in
-  (* Replace each value by its placeholder in everything bound after it. *)
+  (* Build the telescope from the result out, as in Agda's
+     [foldrM piAbstract]. In [with f x | x], the rightmost binder has
+     already replaced [x] in the goal, so [f x] no longer matches there.
+     Earlier binders also abstract the types of later equation proofs. *)
   let equation_types = Array.make count None in
   let record_equation index ~left ~right =
     let universe = equation_terms.(index).(0) in
@@ -374,7 +377,7 @@ let abstract ?(inline_count = 0) ?(captures = []) e (p : Session.problem) ctx
     in
     equation_types.(index) <- Some proposition
   in
-  for index = 0 to count - 1 do
+  for index = count - 1 downto 0 do
     let needle = needles.(index) in
     let placeholder = Core.Var (-1 - index) in
     let substitute =
@@ -398,9 +401,8 @@ let abstract ?(inline_count = 0) ?(captures = []) e (p : Session.problem) ctx
         let right = equation_terms.(index).(1) in
         record_equation index ~left:placeholder ~right);
     for later = index + 1 to count - 1 do
-      needles.(later) <- substitute needles.(later);
       item_types.(later) <- substitute item_types.(later);
-      equation_terms.(later) <- Array.map substitute equation_terms.(later)
+      equation_types.(later) <- Option.map substitute equation_types.(later)
     done;
     List.iter (fun level -> types.(level) <- substitute types.(level)) second;
     List.iter
