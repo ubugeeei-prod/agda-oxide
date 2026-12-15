@@ -52,3 +52,22 @@ failure. The failure propagated the installer's original exit status.
 An Ubuntu APT caching proxy returned HTTP 503 on the cold run and again
 after reconnecting with retries. The index change uses APT directly through
 the existing runner repositories.
+
+## Website runners
+
+The baseline and the two updated runs fetched the same 244 package,
+version, and architecture tuples and planned 238 MB of package archives.
+All three passed the 80 browser tests and assembled the Pages artifact.
+The baseline logged 46 optional index requests. Both updated runs logged
+zero. The APT durations below are the installer log's rounded transfer
+times. The total is the GitHub build job's elapsed time.
+
+| Website run | Index transfer | Archive transfer | Total (s) |
+| --- | ---: | ---: | ---: |
+| [Baseline `2a96031b7`](https://github.com/ubugeeei-prod/agda-oxide/actions/runs/49486415680) | 43.8 MB in 22 s | 238 MB in 9 s | 204 |
+| [Updated `c19a9171c`](https://github.com/ubugeeei-prod/agda-oxide/actions/runs/49487546016) | 19.3 MB in 23 s | 233 MB in 68 s | 246 |
+| [Updated `575bbfc03`](https://github.com/ubugeeei-prod/agda-oxide/actions/runs/49487958806) | 29.4 MB in 2 s | 233 MB in 71 s | 227 |
+
+Both updated jobs transferred fewer index bytes. Their index refresh times
+varied, and package archive transfers took much longer than in the baseline.
+The whole-job measurements have not established a wall-time improvement.
