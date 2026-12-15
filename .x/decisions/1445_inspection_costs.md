@@ -52,3 +52,33 @@ finds that most of the graph is also reachable through other roots.
 A fixed slot count cannot bound the size of one captured value.
 Can a specialized comparison avoid building the large spine without
 retaining the enclosing environment?
+
+## Fuse a projected family only on observed inputs
+
+In the last inspection of the Woset interval, right closures with
+different slot offsets often construct the same head, rigid prefix
+and projection. The embedded relation can still change. Specialize
+the sequence in [EvalJIT](../../agda-oxide/jit/eval/README.md#fuse-a-projected-family-opening-with-conversion)
+after eight matching single-step observations in at most 32 eligible
+calls. A fixed window and one immutable version bound work and storage
+even if new families keep appearing. No new entry refers to a binder,
+body, environment or result. This work concerns conversion during
+checking. RuntimeJIT has no role in it.
+
+The observed levels and head select a version. Each use must establish
+the current right opening, left prefix and projected relation again.
+If the left opening fails, propagate the error. If the comparison
+guard fails, rebuild the deferred right spine with the actual relation
+and continue once. The ordinary path owns exhaustion. The
+[model](../../agda-oxide/jit/eval/projected_family.agda) assumes a
+stable inspection, one available depth slot and the kernel's live
+conversion rule. It proves preservation for the modeled exits. It
+does not verify extraction of the guards from OxCaml.
+
+Keep the driver opt-in under TrustedEval as in section 14.7 of
+the dependent JIT language specification v0.1. The [audit and
+measurements](../bench/history/2026_12_15_projected_family/README.md)
+show fewer allocations. The instruction benefit in isolation vanishes
+when transport already skips most of the same calls. Peak resident
+memory can increase. Can the driver identify the remaining profitable
+sequences before paying to dispatch them?
