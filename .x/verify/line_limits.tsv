@@ -36,7 +36,6 @@ agda-oxide/semantics/elab/indices.ml	1620
 agda-oxide/semantics/elab/indices_test.ml	1793
 agda-oxide/semantics/elab/instances.agda	1100
 agda-oxide/semantics/elab/instances.ml	1270
-agda-oxide/semantics/elab/instances_test.ml	2639
 agda-oxide/semantics/elab/metaprograms.agda	826
 agda-oxide/semantics/elab/metaprograms.ml	2402
 agda-oxide/semantics/elab/metas.ml	1207

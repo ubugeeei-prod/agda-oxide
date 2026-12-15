@@ -1,0 +1,366 @@
+let accepts, rejects = Source_cases.(accepts, rejects)
+
+let register it =
+  let witness =
+    {|
+record Witness (n : ℕ) : Set where
+  field
+    amount : ℕ
+
+value : (n : ℕ) → {{Witness n}} → ℕ
+value n {{proof}} = Witness.amount proof
+
+use : (n : ℕ) → {{Witness n}} → ℕ → ℕ
+use n {{proof}} m = Witness.amount proof + m
+|}
+  in
+
+  let successor =
+    {|
+instance
+  next : {n : ℕ} → Witness (suc n)
+  next {n} = record { amount = n }
+|}
+  in
+  it "should recover hidden parameters from the requested record index"
+    (fun () ->
+      accepts
+        (witness ^ successor
+       ^ {|
+direct : value 3 ≡ 2
+direct = refl
+
+with-argument : use 3 4 ≡ 6
+with-argument = refl
+|}
+        );
+      rejects
+        (witness ^ successor ^ "impossible : ℕ\nimpossible = value 0\n")
+        "No instance of type");
+  it "should use a named where instance only within its clause" (fun () ->
+      let local =
+        {|
+read : ℕ → ℕ
+read n = value n
+  where instance
+    exact : Witness n
+    exact = record { amount = n }
+    other : Witness (suc n)
+    other = record { amount = 0 }
+
+following : read 4 ≡ 4
+following = refl
+|}
+      in
+      accepts (witness ^ local);
+      rejects
+        (witness ^ local ^ "outside : ℕ\noutside = value 4\n")
+        "No instance of type");
+  it
+    "should register typed and inferred anonymous local instances independently"
+    (fun () ->
+      accepts
+        (witness
+       ^ {|
+seed : (n : ℕ) → Witness (suc n)
+seed n = record { amount = suc n }
+
+read : (n : ℕ) → ℕ
+read n = value n + value (suc n)
+  where instance
+    _ : Witness n
+    _ = record { amount = n }
+    _ = seed n
+
+law : read 4 ≡ 9
+law = refl
+|}
+        );
+      rejects
+        (witness
+       ^ {|
+seed : (n : ℕ) → Witness 0
+seed n = record { amount = n }
+
+bad : ℕ
+bad = value 0
+  where instance
+    _ = seed 0
+    _ = seed 1
+|}
+        )
+        "Resolve instance argument");
+  it "should finish eta expansion or reject unresolved instance bodies"
+    (fun () ->
+      let unit =
+        {|
+open import Agda.Builtin.Unit using (⊤)
+record Ready (n : ℕ) : Set where
+  field
+    evidence : ⊤
+
+instance
+  ready : {n : ℕ} → Ready (suc n)
+  ready = _
+
+check : (n : ℕ) → .{{Ready n}} → ℕ
+check n = n
+
+test : check 2 ≡ 2
+test = refl
+|}
+      in
+      accepts unit;
+      rejects (unit ^ "bad : ℕ\nbad = check 0\n") "No instance of type";
+      rejects
+        (witness ^ "instance\n  bad : Witness 0\n  bad = _\n")
+        "unsolved metavariable";
+      rejects
+        (witness ^ "instance\n  missing : Witness 0\n")
+        "missing definition of missing");
+  it "should use registered definitions or eligible local arguments" (fun () ->
+      rejects
+        (witness
+       ^ {|
+ordinary : Witness 0
+ordinary = record { amount = 7 }
+bad : ℕ
+bad = value 0
+|}
+        )
+        "No instance of type";
+      accepts
+        (witness
+       ^ {|
+relay : (n : ℕ) → {{p : Witness n}} → ℕ
+relay n = value n
+test : relay 0 {{record { amount = 7 }}} ≡ 7
+test = refl
+|}
+        );
+      rejects
+        (witness
+       ^ {|
+relay : (n : ℕ) → .{{p : Witness n}} → ℕ
+relay n = value n
+|})
+        "No instance of type");
+  it "should use checked local evidence for an irrelevant instance argument"
+    (fun () ->
+      accepts
+        (witness ^ successor
+       ^ {|
+check : (n : ℕ) → .{{Witness n}} → ℕ
+check n = n
+
+relay : (n : ℕ) → .{{local : Witness (suc n)}} → ℕ
+relay n = check (suc n)
+
+computed : relay 4 ≡ 5
+computed = refl
+|}
+        );
+      rejects
+        (witness ^ successor
+       ^ {|
+relay : .{{local : Witness 2}} → ℕ
+relay = value 0
+|})
+        "No instance of type");
+  it "should check later operands before asking for erased evidence" (fun () ->
+      let prefix =
+        witness ^ successor
+        ^ {|
+data Tagged (n : ℕ) : Set where
+  tagged : Tagged n
+
+read-tag : ∀ {n} → .{{Witness n}} → Tagged n → ℕ
+read-tag {n} _ = n
+
+make-tag : ∀ {n} → .{{Witness n}} → Tagged n
+make-tag = tagged
+|}
+      in
+      accepts
+        (prefix
+       ^ {|
+read-local : ∀ n → .{{Witness n}} → ℕ
+read-local n = read-tag (tagged {n})
+
+make-local : ∀ n → .{{Witness n}} → Tagged n
+make-local n = make-tag
+
+computed : read-local 3 ≡ 3
+computed = refl
+|}
+        );
+      rejects
+        (prefix ^ "missing : ℕ\nmissing = read-tag (tagged {0})\n")
+        "No instance of type";
+      rejects
+        (prefix ^ "missing : Tagged 0\nmissing = make-tag\n")
+        "No instance of type");
+  it
+    "should check erased evidence after an enclosing application fixes its \
+     index" (fun () ->
+      let prefix =
+        {|
+data Witness (n : ℕ) : Set where witness : Witness n
+data Tagged (n : ℕ) : Set where tagged : Tagged n
+
+supply : ∀ {n} → .{{Witness n}} → Tagged n
+supply = tagged
+
+combine : ∀ {n} → Tagged n → Tagged n → ℕ
+combine {n} _ _ = n
+|}
+      in
+      accepts
+        (prefix
+       ^ {|
+relay : ∀ n → .{{Witness n}} → .{{Witness (suc n)}} → ℕ
+relay n = combine supply (tagged {n})
+
+computed : relay 3 {{witness}} {{witness}} ≡ 3
+computed = refl
+|}
+        );
+      accepts
+        (prefix
+       ^ {|
+relay : ∀ n → .{{Witness (suc n)}} → ℕ
+relay n = combine supply (tagged {n})
+  where instance
+    exact : Witness n
+    exact = witness
+
+computed : relay 3 {{witness}} ≡ 3
+computed = refl
+|}
+        );
+      rejects
+        (prefix
+       ^ {|
+relay : ∀ n → .{{Witness (suc n)}} → ℕ
+relay n = combine supply (tagged {n})
+|}
+        )
+        "No instance of type Witness");
+  it "should check the prerequisites of a parameterized local instance"
+    (fun () ->
+      let prefix =
+        {|
+data Raw (m : ℕ) : Set where raw : Raw m
+data Derived (n : ℕ) : Set where derived : Derived n
+
+derive : ∀ n {m} → .{{_ : Raw m}} → Derived n
+derive n = derived
+
+read-derived : ∀ n → .{{_ : Derived n}} → ℕ
+read-derived n = n
+|}
+      in
+      let body = "  where instance _ = derive n\n" in
+      rejects
+        (prefix ^ "run : ℕ → ℕ\nrun n = read-derived n\n" ^ body)
+        "No instance of type Raw";
+      (* Any candidate serves an irrelevant goal, as in Agda's
+         [dropSameCandidates]. *)
+      accepts
+        (prefix
+       ^ "run : ∀ n m → .{{_ : Raw m}} → .{{_ : Raw (suc m)}} → ℕ\n\
+          run n m = read-derived n\n" ^ body);
+      rejects
+        (prefix
+       ^ {|
+cycle : ℕ → ℕ
+cycle n = read-derived n
+  where
+  instance
+    wants-raw : .{{_ : Raw n}} → Derived n
+    wants-raw = derived
+    wants-derived : .{{_ : Derived n}} → Raw n
+    wants-derived = raw
+|}
+        )
+        "instance search depth exhausted");
+  it "should follow the lexical visibility of qualified candidates" (fun () ->
+      let lib =
+        ( "Choices",
+          "open import Agda.Builtin.Nat renaming (Nat to ℕ)\n\
+           module Choices where\n" ^ witness ^ successor
+          ^ {|
+private
+  instance
+    secret : Witness 0
+    secret = record { amount = 7 }
+|}
+        )
+      in
+      let modules = [ lib ] in
+      accepts ~modules
+        "import Choices as C renaming (next to successor)\n\
+         test : C.value 3 ≡ 2\n\
+         test = refl\n";
+      rejects ~modules
+        "import Choices as C hiding (next)\ntest : ℕ\ntest = C.value 3\n"
+        "No instance of type";
+      rejects ~modules "import Choices as C\ntest : ℕ\ntest = C.value 0\n"
+        "No instance of type";
+      (* A hidden candidate can become visible under a later alias. *)
+      accepts ~modules
+        {|
+import Choices as C hiding (next)
+first : {{p : C.Witness 3}} → ℕ
+first = C.value 3
+import Choices as D renaming (next to successor)
+second : C.value 3 ≡ 2
+second = refl
+|};
+      (* Leaving the section removes its implicit prefix. A new variable
+         in the same slot must not supply the old parameter. *)
+      let section =
+        {|
+import Choices as C hiding (next)
+module M (p : C.Witness 3) where
+  module Inner where
+    instance
+      item : C.Witness 3
+      item = p
+  good : ℕ
+  good = C.value 3
+|}
+      in
+      accepts ~modules section;
+      rejects ~modules
+        (section ^ "bad : C.Witness 3 → ℕ\nbad p = C.value 3\n")
+        "No instance of type");
+  it "should reject competing candidates before assigning their parameters"
+    (fun () ->
+      rejects
+        (witness ^ successor
+       ^ {|
+instance
+  alternative : Witness 3
+  alternative = record { amount = 9 }
+test : ℕ
+test = value 3
+|}
+        )
+        "Resolve instance argument");
+  it "should require erased evidence after the result determines the index"
+    (fun () ->
+      rejects
+        {|
+data Permit (n : ℕ) : Set where permit : Permit n
+data Box (n : ℕ) : Set where box : Box n
+data Holds (sum divisor : ℕ) : Set where witness : Holds sum divisor
+
+left : {m : ℕ} (n : ℕ) {d : ℕ} .{{_ : Permit d}} → Box d → Holds (m + n) d
+left n _ = witness
+
+module _ (commute : (m n : ℕ) → m + n ≡ n + m) where
+  right : (m : ℕ) {n d : ℕ} → Box d → Holds (m + n) d
+  right m {n} rewrite commute m n = left {n} m
+|}
+        "No instance of type Permit")

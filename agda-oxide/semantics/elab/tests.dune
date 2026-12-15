@@ -360,7 +360,14 @@
 
 (test
  (name instances_test)
- (modules instances_test)
+ (modules
+  instances_test
+  instances_indexed_search_test
+  instances_candidates_test
+  instances_trials_test
+  instances_registered_fields_test
+  instances_generalized_search_test
+  instances_class_sources_test)
  (libraries
   agx-source-cases
   agx-semantics.check
