@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Parameter domains](history/2026_12_15_parameter_domains/README.md) verifies ten Graded Type Theory files and the agda-unimath type-checking monad.
+
 [Simultaneous with-expressions](history/2026_12_15_with_order/README.md) measures the right-to-left substitution order.
 
 [Overloaded scrutinees](history/2026_12_15_overloaded_scrutinees/README.md) checks ten more Graded Type Theory modules.

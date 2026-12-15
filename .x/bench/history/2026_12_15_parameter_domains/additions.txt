@@ -1,0 +1,11 @@
+.x/fixtures/git/agda_unimath/src/reflection/type-checking-monad.lagda.md
+.x/fixtures/git/graded_type_theory/Definition/LogicalRelation/Weakening/Restricted.agda
+.x/fixtures/git/graded_type_theory/Definition/Typed/Decidable/Internal/Context.agda
+.x/fixtures/git/graded_type_theory/Definition/Typed/EqualityRelation/Instance.agda
+.x/fixtures/git/graded_type_theory/Definition/Typed/With-equality-reflection.agda
+.x/fixtures/git/graded_type_theory/Graded/Derived/Empty.agda
+.x/fixtures/git/graded_type_theory/Graded/Derived/Erased/Usage/Eta.agda
+.x/fixtures/git/graded_type_theory/Graded/Derived/Unit.agda
+.x/fixtures/git/graded_type_theory/Graded/Derived/Unrestricted/Eta/Usage.agda
+.x/fixtures/git/graded_type_theory/Graded/Substitution/Properties.agda
+.x/fixtures/git/graded_type_theory/Graded/Usage/Decidable.agda
