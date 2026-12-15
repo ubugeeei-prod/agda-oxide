@@ -74,7 +74,8 @@
 (library
  (name operators)
  (public_name agx-semantics.operators)
- (modules operators)
+ (modules operators operator_notations)
+ (private_modules operator_notations)
  (libraries
   agx-mixfix
   agx-syntax.lex

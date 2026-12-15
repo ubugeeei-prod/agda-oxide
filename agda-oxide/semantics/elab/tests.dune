@@ -53,7 +53,7 @@
 
 (test
  (name operators_test)
- (modules operators_test)
+ (modules operators_test operator_notations_test)
  (libraries agx-source-cases agx-semantics.check agx-test))
 
 (test

@@ -78,6 +78,7 @@
   reflection_queries.agda
   tc_interpreter.agda
   operators.agda
+  operator_notations.agda
   options.agda
   options_flags.agda
   patterns.agda

@@ -14,6 +14,8 @@
 
 [Spine inspection modules](history/2026_12_15_unify_spines/README.md) matched all 65 allocation checks and the native suite instruction count.
 
+[Operator notation resolution](history/2026_12_15_operator_notations/README.md) retains the allocation of all six workloads. A late error in an operator chain took 2.73% more CPU time.
+
 [Metavariable and stuck-family modules](history/2026_12_15_unify_inference/README.md) compare per-case allocation across 72 native workloads.
 
 [Server rendering modules](history/2026_12_15_ui_ssr/README.md) preserve the generated todo code except for module names. The separate process timings were slower.
