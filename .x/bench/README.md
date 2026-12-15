@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Instance indices](history/2026_12_16_instance_index/README.md) checks blocked function families against a direct application.
+
 [Record instances](history/2026_12_16_record_instances/README.md) compares field registration across 794 definitions.
 
 [Relevance attributes](history/2026_12_16_relevance_attributes/README.md) checks dotted and named binder quantities.
