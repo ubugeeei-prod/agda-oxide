@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Bound class levels](history/2026_12_16_bound_instance_levels/README.md) enable 29 TypeTopology checks. The stdlib-classes control used 0.29% more CPU time.
+
 [Six Graded Type Theory modules](history/2026_12_16_graded_downstream/README.md) reach 294/472, including QuantityTranslation with 7,851 definitions.
 
 [Six TypeTopology checks and one Graded Type Theory check](history/2026_12_16_lifting_identity/README.md) bring the additional projects to 3,525 paths.
