@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Equivalence relation for conversion](history/2026_12_15_logrel_instance/README.md) brings LogRel-MLTT to 87 checked modules.
+
 [Symmetry of conversion](history/2026_12_15_logrel_symmetry/README.md) brings LogRel-MLTT to 86 checked modules.
 
 [Internal decidability tests](history/2026_12_15_internal_tests/README.md) covers one more module.
