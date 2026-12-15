@@ -95,6 +95,37 @@ let () =
             [ "😀λ"; "\xc2\x80"; "\xed\xa0\x80"; "\xf0\x90\x80"; "→x→" ]
         done
       done);
+  it "should distinguish an incomplete prefix from a malformed prefix"
+    (fun () ->
+      let check text offset limit expected =
+        let decoded = Utf8.decode_prefix text ~offset ~limit in
+        Test.assert_eq ~expected (decoded.#scalar, decoded.#width)
+      in
+      List.iter
+        (fun (text, offset, limit) -> check text offset limit (-1, 0))
+        [
+          ("\xc2x", 0, 1);
+          ("a\xc2\xa2", 1, 2);
+          ("\xe0\xa0x", 0, 2);
+          ("\xf0\x90\x80x", 0, 3);
+        ];
+      List.iter
+        (fun (text, limit) -> check text 0 limit (-1, 1))
+        [
+          ("\xc2", 1);
+          ("\xe0\x9f\x80", 2);
+          ("\xed\xa0x", 2);
+          ("\xf0\x8f\x80\x80", 2);
+          ("\xf4\x90\x80x", 2);
+          ("\xf0\x90x!", 3);
+        ];
+      check "a\xf0\x90\x80\x80x" 1 5 (0x10000, 4);
+      List.iter
+        (fun (offset, limit) ->
+          invalid_argument (fun () ->
+              let _ = Utf8.decode_prefix "xyz" ~offset ~limit in
+              ()))
+        [ (-1, 1); (1, 1); (0, 4) ]);
   it "should scan long alternating inputs without growing the stack" (fun () ->
       let text = String.init 900_000 (fun i -> "xλ".[i mod 3]) in
       require (Utf8.valid text) "rejected a long valid input";

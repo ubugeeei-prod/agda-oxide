@@ -5,6 +5,7 @@ module utf8 where
 open import Agda.Builtin.Nat using (zero; suc; _+_) renaming (Nat to ℕ)
 open import Agda.Builtin.Bool using (Bool; true; false)
 open import Agda.Builtin.List using (List; []; _∷_)
+open import Agda.Builtin.Maybe using (Maybe; just; nothing)
 open import Agda.Builtin.Equality using (_≡_; refl)
 
 -- The decoder reads a leading byte and the continuation bytes it announces.
@@ -101,6 +102,26 @@ decode-bounded bad rest = z≤n
 decode-bounded (lead n) rest with continues (suc n) rest in eq
 ... | true = continues-length (suc n) rest eq
 ... | false = z≤n
+
+-- At a byte budget, an empty continuation prefix remains undecided. A prefix
+-- with a decided continuation result agrees with its extension by any bytes.
+prefix-continues : ℕ → List Byte → Maybe Bool
+prefix-continues zero bs = just true
+prefix-continues (suc n) [] = nothing
+prefix-continues (suc n) (cont ∷ bs) = prefix-continues n bs
+prefix-continues (suc n) (ascii ∷ bs) = just false
+prefix-continues (suc n) (lead _ ∷ bs) = just false
+prefix-continues (suc n) (bad ∷ bs) = just false
+
+prefix-continues-agrees : ∀ n bs suffix result →
+  prefix-continues n bs ≡ just result → continues n (bs ++ suffix) ≡ result
+prefix-continues-agrees zero bs suffix .true refl = refl
+prefix-continues-agrees (suc n) [] suffix result ()
+prefix-continues-agrees (suc n) (cont ∷ bs) suffix result decided =
+  prefix-continues-agrees n bs suffix result decided
+prefix-continues-agrees (suc n) (ascii ∷ bs) suffix .false refl = refl
+prefix-continues-agrees (suc n) (lead m ∷ bs) suffix .false refl = refl
+prefix-continues-agrees (suc n) (bad ∷ bs) suffix .false refl = refl
 
 ------------------------------------------------------------------------
 -- Scanning a whole input

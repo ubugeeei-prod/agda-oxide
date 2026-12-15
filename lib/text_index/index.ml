@@ -158,33 +158,60 @@ let[@zero_alloc] byte_offset index ~line ~character =
 let[@zero_alloc] byte_offset_clamped index ~line ~character =
   resolve_offset index ~clamp:true ~line ~character
 
+let rec prefix_line bytes ~length ~limit offset remaining =
+  if remaining = 0 then This offset
+  else
+    let ending =
+      Scan.either bytes '\r' '\n' ~start:offset ~length:(limit - offset)
+    in
+    if ending = length then
+      invalid_arg "Index.byte_offset_prefix: line outside source"
+    else if ending = limit then Null
+    else if bytes.[ending] = '\r' && ending + 1 = limit && limit < length then
+      (* A CR at the window edge needs the next byte to place the line start. *)
+      Null
+    else
+      prefix_line bytes ~length ~limit
+        (ending + ending_width bytes ending)
+        (remaining - 1)
+
+let rec prefix_column bytes ~length ~limit ~decode_before offset remaining =
+  if remaining = 0 then Some offset
+  else if offset = limit then if limit = length then Some offset else None
+  else
+    let first = bytes.[offset] in
+    if first = '\r' || first = '\n' then Some offset
+    else if first < '\x80' then
+      let stop = offset + min remaining (limit - offset) in
+      let next =
+        if stop - offset >= 8 && bytes.[offset + 1] < '\x80' then
+          max (offset + 1) (printable_run bytes offset stop)
+        else offset + 1
+      in
+      prefix_column bytes ~length ~limit ~decode_before next
+        (remaining - (next - offset))
+    else
+      let decoded =
+        if offset < decode_before then Utf8.decode bytes ~offset
+        else Utf8.decode_prefix bytes ~offset ~limit
+      in
+      if decoded.#width = 0 then None
+      else
+        let units = if decoded.#scalar > 0xffff then 2 else 1 in
+        if units > remaining then
+          invalid_arg "Index.byte_offset_prefix: split UTF-16 scalar"
+        else
+          prefix_column bytes ~length ~limit ~decode_before
+            (offset + decoded.#width) (remaining - units)
+
 let byte_offset_prefix source ~max_bytes ~line ~character =
   if max_bytes < 0 || line < 0 || character < 0 then
     invalid_arg "Index.byte_offset_prefix: invalid position or budget";
   let bytes = Source.bytes source in
   let length = String.length bytes in
   let limit = min length max_bytes in
-  let rec find_column offset remaining =
-    if remaining = 0 || offset = length then Some offset
-    else if offset = limit then None
-    else if line_ending bytes offset then Some offset
-    else
-      let decoded = Utf8.decode bytes ~offset in
-      let next = offset + decoded.#width in
-      let units = if decoded.#scalar > 0xffff then 2 else 1 in
-      if next > limit then None
-      else if units > remaining then
-        invalid_arg "Index.byte_offset_prefix: split UTF-16 scalar"
-      else find_column next (remaining - units)
-  in
-  let rec find_line offset remaining =
-    if remaining = 0 then find_column offset character
-    else if offset = length then
-      invalid_arg "Index.byte_offset_prefix: line outside source"
-    else if offset = limit then None
-    else if line_ending bytes offset then
-      let next = offset + ending_width bytes offset in
-      if next > limit then None else find_line next (remaining - 1)
-    else find_line (offset + 1) remaining
-  in
-  find_line 0 line
+  match prefix_line bytes ~length ~limit 0 line with
+  | Null -> None
+  | This offset ->
+      let decode_before = if limit < length then limit - 3 else limit in
+      prefix_column bytes ~length ~limit ~decode_before offset character

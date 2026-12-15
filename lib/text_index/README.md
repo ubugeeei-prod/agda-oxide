@@ -5,8 +5,9 @@ starts/content ends plus scalar-aligned checkpoints every 64 bytes. Queries use
 binary search and bounded decoding around a checkpoint instead of rescanning a
 long line. `position`, `byte_offset`, and `byte_offset_clamped` return unboxed
 results and have checked zero-allocation contracts. `byte_offset_prefix`
-resolves a position by scanning a source prefix within a byte budget, without
-building an index, and returns `None` when the budget is too small.
+resolves a position without building an index. It reads only the budgeted
+bytes and returns `None` if the next byte is needed to decide a scalar or
+the start after a carriage return.
 
 CR, LF, and CRLF are explicit line endings. Byte positions inside a scalar or
 line ending clamp backward. `byte_offset` rejects positions outside a line or

@@ -25,5 +25,6 @@ val byte_offset_clamped : t -> line:int -> character:int -> int
 
 val byte_offset_prefix :
   Source.t -> max_bytes:int -> line:int -> character:int -> int option
-(** Resolve with the same rules as [byte_offset_clamped]. Return [None] when the
-    position requires scanning past the given byte budget. *)
+(** Resolve with the same rules as [byte_offset_clamped], inspecting only the
+    first [max_bytes] bytes. Return [None] when more bytes are needed, including
+    lookahead to decide the width of a scalar or of a line ending. *)

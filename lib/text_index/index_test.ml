@@ -286,6 +286,38 @@ let () =
       rejected "Index.byte_offset_prefix: split UTF-16 scalar" (fun () ->
           ignore
             (Index.byte_offset_prefix source ~max_bytes:11 ~line:0 ~character:2)));
+  it "should defer scalar and CRLF decisions at the prefix boundary" (fun () ->
+      let prefix ~max_bytes ~line ~character text =
+        Index.byte_offset_prefix (Source.of_string text) ~max_bytes ~line
+          ~character
+      in
+      List.iter
+        (fun (text, max_bytes) ->
+          Test.assert_eq ~expected:None
+            (prefix text ~max_bytes ~line:0 ~character:1))
+        [
+          ("\xc2x", 1);
+          ("\xc2\xa2", 1);
+          ("\xe0\xa0x", 2);
+          ("\xe0\xa0\x80", 2);
+          ("\xf0\x90\x80x", 3);
+          ("\xf0\x90\x80\x80", 3);
+        ];
+      Test.assert_eq ~expected:(Some 1)
+        (prefix "\xe0x!" ~max_bytes:2 ~line:0 ~character:1);
+      Test.assert_eq ~expected:(Some 1)
+        (prefix "\xc2" ~max_bytes:1 ~line:0 ~character:1);
+      List.iter
+        (fun (text, start) ->
+          Test.assert_eq ~expected:None
+            (prefix text ~max_bytes:1 ~line:1 ~character:0);
+          Test.assert_eq ~expected:(Some start)
+            (prefix text ~max_bytes:2 ~line:1 ~character:0);
+          Test.assert_eq ~expected:(Some 0)
+            (prefix text ~max_bytes:1 ~line:0 ~character:99))
+        [ ("\rX", 1); ("\r\n", 2) ];
+      Test.assert_eq ~expected:(Some 1)
+        (prefix "\r" ~max_bytes:1 ~line:1 ~character:0));
   it "should reject invalid prefix queries and stop at the byte budget"
     (fun () ->
       let source = Source.of_string "ab\ncd\n" in

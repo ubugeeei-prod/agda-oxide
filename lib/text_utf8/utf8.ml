@@ -53,6 +53,39 @@ let[@zero_alloc] decode (text @ local) ~offset =
     invalid_arg "Utf8.decode: offset outside input";
   decode_at text ~offset ~length
 
+let[@zero_alloc] decode_prefix (text @ local) ~offset ~limit =
+  let length = String.length text in
+  if offset < 0 || offset >= limit || limit > length then
+    invalid_arg "Utf8.decode_prefix: invalid offset or limit";
+  let available = limit - offset in
+  let first = byte text offset in
+  let needed =
+    if first >= 0xc2 && first <= 0xdf then 2
+    else if first >= 0xe0 && first <= 0xef then 3
+    else if first >= 0xf0 && first <= 0xf4 then 4
+    else 1
+  in
+  if needed <= available || needed > length - offset then
+    decode_at text ~offset ~length:limit
+  else
+    (* A short prefix may already rule out every completion. In that case
+       report its malformed lead without looking at any unseen bytes. *)
+    let invalid_second =
+      if available = 1 then false
+      else
+        let second = byte text (offset + 1) in
+        (not (continuation second))
+        || (first = 0xe0 && second < 0xa0)
+        || (first = 0xed && second >= 0xa0)
+        || (first = 0xf0 && second < 0x90)
+        || (first = 0xf4 && second >= 0x90)
+    in
+    let invalid_third =
+      available = 3 && not (continuation (byte text (offset + 2)))
+    in
+    if invalid_second || invalid_third then #{ scalar = -1; width = 1 }
+    else #{ scalar = -1; width = 0 }
+
 let[@zero_alloc] is_space = function
   | 0x09 | 0x0a | 0x0b | 0x0c | 0x0d | 0x20 | 0x85 | 0xa0 | 0x1680 | 0x2000
   | 0x2001 | 0x2002 | 0x2003 | 0x2004 | 0x2005 | 0x2006 | 0x2007 | 0x2008

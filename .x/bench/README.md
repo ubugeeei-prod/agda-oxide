@@ -1096,6 +1096,9 @@ name selects nothing. None of these models the measured quantities.
 [Text index construction](history/2026_12_12_text_index_construction/README.md)
 measures full edits followed by document outline requests.
 
+[Bounded text prefix lookup](.x/bench/history/2026_12_15_text_prefix_budget/README.md)
+measures editor position queries at and within the byte budget.
+
 [Printing application spines](.x/bench/history/2026_12_15_print_application_spines/README.md)
 measures core rendering and a fresh language-server hover with a wide signature.
 

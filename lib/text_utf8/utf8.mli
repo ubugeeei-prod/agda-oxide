@@ -9,6 +9,13 @@ val decode : string @ local -> offset:int -> decoded
     above U+10FFFF, and truncated sequences. Invalid offsets raise
     Invalid_argument. *)
 
+val decode_prefix : string @ local -> offset:int -> limit:int -> decoded
+[@@zero_alloc]
+(** Decode using only bytes before [limit]. A result with width zero needs more
+    bytes to distinguish a scalar from malformed input. A lead that is already
+    malformed or too long for the source still consumes one byte. Invalid
+    offsets and limits raise Invalid_argument. *)
+
 val is_space : int -> bool [@@zero_alloc]
 val valid : string @ local -> bool [@@zero_alloc strict]
 
