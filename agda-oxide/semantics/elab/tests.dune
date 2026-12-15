@@ -1,6 +1,6 @@
 (test
  (name warnings_test)
- (modules warnings_test)
+ (modules warnings_test warnings_names_test)
  (libraries agx-semantics.warnings agx-test))
 
 (test
@@ -20,7 +20,7 @@
 
 (test
  (name options_test)
- (modules options_test)
+ (modules options_test options_flags_test)
  (libraries
   agx-semantics.options
   agx-source-cases

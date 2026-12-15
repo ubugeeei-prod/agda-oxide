@@ -1616,6 +1616,8 @@ measures the cost of rewrite rules when a module declares none.
 The [session comparison to `a73dd23`](history/2026_12_12_session_performance_a73dd23/README.md)
 measures release builds at `4cb7856` and after the fifth round on single-file,
 batch, and parallel checks.
+[Warning names and Boolean flags](history/2026_12_15_warnings_flags/README.md) retain identical output and allocation. Median CPU rose 0.16% and 2.28% on the two workloads.
+
 [Pattern module boundaries](history/2026_12_15_pattern_modules/README.md) compare the checker on the original copattern proof with identical step counts and reference allocation.
 
 [Clause and abstraction rules](history/2026_12_15_clause_rules/README.md) replay the two original proofs with identical step counts and allocation increases of 0.14% and 0.17%.

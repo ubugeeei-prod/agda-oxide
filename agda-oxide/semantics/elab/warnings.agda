@@ -5,6 +5,7 @@ module warnings where
 open import Agda.Builtin.Bool using (Bool; true; false)
 open import Agda.Builtin.Equality using (_≡_; refl)
 open import Agda.Builtin.List using (List; []; _∷_)
+open import warnings_names public using (module Names)
 
 ------------------------------------------------------------------------
 -- The warning mode of a module

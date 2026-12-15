@@ -12,15 +12,7 @@ let () =
   in
   let enabled flags warning = Warnings.enabled (mode flags) warning in
 
-  it "should spell every name as Agda's flag and read it back" (fun () ->
-      assert_eq ~expected:157 (Warnings.fold (fun _ count -> count + 1) 0);
-      Warnings.fold
-        (fun warning () ->
-          assert_eq ~expected:(Some warning)
-            (Warnings.of_name (Warnings.name warning)))
-        ();
-      assert_eq ~expected:"UselessPragma" (Warnings.name UselessPragma);
-      assert_eq ~expected:None (Warnings.of_name "UselessPragma_"));
+  Warnings_names_test.register it;
 
   it "should enable Agda's usual warnings by default" (fun () ->
       assert_eq ~expected:true (enabled [] UselessPragma);

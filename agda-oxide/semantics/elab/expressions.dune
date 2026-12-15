@@ -21,14 +21,14 @@
 (library
  (name warnings)
  (public_name agx-semantics.warnings)
- (modules warnings)
+ (modules warnings warnings_names)
  (ocamlopt_flags
   (:standard -O3 -zero-alloc-check all -alert @unsafe_multidomain)))
 
 (library
  (name options)
  (public_name agx-semantics.options)
- (modules options)
+ (modules options options_flags)
  (libraries agx-semantics.warnings)
  (ocamlopt_flags
   (:standard -O3 -zero-alloc-check all -alert @unsafe_multidomain)))

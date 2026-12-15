@@ -13,10 +13,8 @@ agda-oxide/semantics/elab/generalization.ml	1225
 agda-oxide/semantics/elab/generalization_test.ml	1191
 agda-oxide/semantics/elab/operators.ml	1149
 agda-oxide/semantics/elab/operators_test.ml	701
-agda-oxide/semantics/elab/options.ml	759
 agda-oxide/semantics/elab/records.ml	711
 agda-oxide/semantics/elab/records_test.ml	1189
 agda-oxide/semantics/elab/rewriting_test.ml	1256
 agda-oxide/semantics/elab/sizes.ml	1200
 agda-oxide/semantics/elab/sizes_test.ml	976
-agda-oxide/semantics/elab/warnings.ml	830

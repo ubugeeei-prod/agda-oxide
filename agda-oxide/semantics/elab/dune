@@ -73,6 +73,8 @@
   reflection_queries.agda
   tc_interpreter.agda
   operators.agda
+  options.agda
+  options_flags.agda
   patterns.agda
   patterns_arguments.agda
   positivity.agda
@@ -106,4 +108,6 @@
   termination_inline.agda
   termination_reduction.agda
   termination_shape.agda
-  termination_terms.agda))
+  termination_terms.agda
+  warnings.agda
+  warnings_names.agda))
