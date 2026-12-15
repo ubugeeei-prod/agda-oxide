@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Metavariable modules](history/2026_12_15_metavariable_modules/README.md) keep the PS-Lenses results. Median paired retired instructions rose 0.59% on FilterExample and 0.08% on Grothendieck, with user CPU time down 1.27% and 0.41%.
+
 [Instance search modules](history/2026_12_15_instance_search_modules/README.md) keep all four PS-Lenses replays identical. Mean retired instructions changed by −0.12% on FilterExample and +0.01% on Grothendieck.
 
 [Site link resolution](history/2026_12_15_site_links/README.md) preserves the complete output of the six-page documentation build.

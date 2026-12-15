@@ -1,0 +1,317 @@
+(* In monomorphic modules an inferred universe level cannot depend on any
+   local variable. Ordinary term metavariables keep their scope. *)
+let fresh_universe_level e ctx =
+  let level =
+    if Options.universe_polymorphism e.Session.options then
+      Session.eval e ctx (Session.fresh_meta e ctx)
+    else Core.VFlex (Core.fresh_meta e.core, [])
+  in
+  (match level with
+  | Core.VFlex (id, arguments) when Options.cumulativity e.options ->
+      Core.mark_default_level e.core id (List.length arguments)
+  | _ -> ());
+  level
+
+(* A metavariable inserted for an argument of a known type. Once it is solved,
+   the type of its solution must agree with that type; this is what determines
+   universe levels such as the [a] in [{A : Set a}]. *)
+let expect_meta_type ?(binder = false) ?(unused_domain_sort = false) e ctx token
+    meta type_ =
+  let mode =
+    if e.Session.compile_time > 0 then Session.Compile_time
+    else if Options.erasure e.options then Session.Run_time_with_erasure
+    else Session.Run_time
+  in
+  e.obligations <-
+    {
+      Session.obligation_ctx = ctx;
+      Session.obligation_meta = meta;
+      Session.obligation_type = type_;
+      Session.obligation_token = token;
+      Session.obligation_mode = mode;
+      Session.obligation_irrelevant = e.erasing > 0;
+      Session.obligation_binder = binder;
+      Session.obligation_unused_sort = unused_domain_sort;
+    }
+    :: e.obligations;
+  Sizes.bounded_meta e ctx token meta type_
+
+(* A typed hole has a quantity obligation. Keep erased locals in
+   scope so the solution can pass them to erased arguments. *)
+let fresh_argument e ctx =
+  if Options.erasure e.Session.options then Context.fresh_meta e.core ctx
+  else Session.fresh_meta e ctx
+
+let typed_meta ?unused_domain_sort e ctx token type_ =
+  let term = fresh_argument e ctx in
+  let meta = Session.eval e ctx term in
+  (if Options.cumulativity e.options then
+     match (meta, Core.force e.core type_) with
+     | Core.VFlex (id, spine), Core.VDef (level, [])
+       when level = Core.level_type ->
+         Core.mark_default_level e.core id (List.length spine)
+     | _ -> ());
+  expect_meta_type ?unused_domain_sort e ctx token meta type_;
+  term
+
+let needs_erasure_check obligation =
+  obligation.Session.obligation_mode = Session.Run_time_with_erasure
+
+type erasure_position = Strong | Weak | Undetermined
+type erasure_check = Usable | Waiting | Erasure_constraint
+
+let weaken = function Strong -> Weak | position -> position
+
+(* Check the quantity of heads in an inferred solution. Explicit arguments
+   are checked during elaboration, but inferred arguments can come from
+   unification with a type, where erased names can appear freely. *)
+exception Erased_head
+exception Erased_variable
+
+let solution_erasure ~index e ctx position expected solution =
+  let core = e.Session.core in
+  let status = ref Usable in
+  let wait () = if !status = Usable then status := Waiting in
+  let depth = Core.depth core in
+  let name ~position id =
+    if Session.Ids.mem e.session.erased id then
+      match position with
+      | Strong -> raise Erased_head
+      | Weak -> status := Erasure_constraint
+      | Undetermined -> wait ()
+  in
+  let rec check ctx ~position expected value =
+    Core.tick core;
+    Core.enter core;
+    (match Core.force core value with
+    | Core.VCall _ | Core.VField_transport _ -> assert false
+    | Core.VDef (id, _) when id = Core.erased -> ()
+    | Core.VDef (id, spine) ->
+        name ~position id;
+        let global = Core.global core id in
+        let position =
+          match global.Core.definition with
+          | Core.Datatype _ -> position
+          | _ -> weaken position
+        in
+        check_spine ctx ~position
+          (Core.VDef (id, []))
+          (Some global.type_value) (List.rev spine)
+    | Core.VBlocked (id, spine, blocker) ->
+        let position =
+          if blocker = Core.rigid then position else Undetermined
+        in
+        name ~position id;
+        check_spine ctx ~position:(weaken position)
+          (Core.VBlocked (id, [], blocker))
+          (Some (Core.global core id).Core.type_value) (List.rev spine)
+    | Core.VCon (id, fields) ->
+        name ~position id;
+        let info = Session.constructor_of e id in
+        let signature = (Core.global core id).Core.type_value in
+        let type_ =
+          if info.Core.parameters = 0 then Some signature
+          else
+            match Option.map (Core.force core) expected with
+            | Some (Core.VDef (data, spine)) when data = info.datatype ->
+                Some
+                  (List.fold_left (Session.instantiate_pi e) signature
+                     (Context.take info.parameters
+                        (Session.arguments_of_spine e spine)))
+            | _ -> None
+        in
+        check_spine ctx ~position
+          (Core.VCon (id, []))
+          type_
+          (List.rev_map (fun field -> Core.EApp field) fields)
+    | Core.VRigid (level, spine) ->
+        let type_ =
+          if level >= 0 && level < ctx.Context.level then (
+            if (Context.slot_binder ctx level).Core.erased then
+              raise Erased_variable;
+            Some (Context.slot_type ctx level))
+          else None
+        in
+        check_spine ctx ~position:(weaken position)
+          (Core.VRigid (level, []))
+          type_ (List.rev spine)
+    | Core.VLam (binder, closure) ->
+        let domain, body_type =
+          match Option.map (Core.force core) expected with
+          | Some (Core.VPi (_, domain, body)) ->
+              ( domain,
+                Some (Core.instantiate core body (Core.VRigid (ctx.level, [])))
+              )
+          | _ -> (Core.VDef (Core.erased, []), None)
+        in
+        let body =
+          Core.instantiate core closure (Core.VRigid (ctx.level, []))
+        in
+        check
+          (Session.bind e ctx binder.Core.name binder domain)
+          ~position body_type body
+    | Core.VPi (binder, domain, closure) ->
+        if not binder.Core.erased then
+          check ctx
+            ~position:(if binder.irrelevant then weaken position else position)
+            None domain;
+        let body =
+          Core.instantiate core closure (Core.VRigid (ctx.level, []))
+        in
+        check (Session.bind e ctx binder.name binder domain) ~position None body
+    | Core.VFlex (meta, spine) ->
+        (* A run-time hole already has a pending quantity check. Check
+           its actual arguments here and leave the solution to that
+           original obligation. A compile-time hole has no such guard. *)
+        if
+          index
+          && List.exists
+               (fun obligation ->
+                 needs_erasure_check obligation
+                 &&
+                 match obligation.Session.obligation_meta with
+                 | Core.VFlex (id, _) -> id = meta
+                 | _ -> false)
+               e.obligations
+        then
+          check_spine ctx ~position
+            (Core.VFlex (meta, []))
+            None (List.rev spine)
+        else if not (Core.meta_frozen core meta) then wait ()
+    | Core.VSort
+        (Core.VUniverse level | Core.VProposition level | Core.VStrict level) ->
+        check ctx ~position None level
+    | Core.VLevel (_, atoms) ->
+        List.iter (fun (atom, _) -> check ctx ~position None atom) atoms
+    | Core.VSort _ | Core.VLit _ -> ());
+    Core.restore_depth core (Core.depth core - 1)
+  and check_spine ctx ~position head type_ = function
+    | [] -> ()
+    | Core.EApp argument :: rest -> (
+        let argument = Core.force_operand e.Session.core argument in
+        Core.tick core;
+        match Option.map (Core.force core) type_ with
+        | Some (Core.VPi (binder, domain, codomain)) ->
+            if not binder.Core.erased then
+              check ctx
+                ~position:
+                  (if binder.irrelevant then weaken position else position)
+                (Some domain) argument;
+            if rest <> [] then
+              check_spine ctx ~position
+                (Core.apply core head argument)
+                (Some (Core.instantiate core codomain argument))
+                rest
+        | _ ->
+            check ctx ~position:Undetermined None argument;
+            check_spine ctx ~position head None rest)
+    | (Core.EProj (_, projection) as field) :: rest ->
+        Core.tick core;
+        name ~position projection;
+        if rest <> [] then
+          let type_ =
+            Option.bind type_ (fun type_ ->
+                Session.spine_type e type_ head [ field ])
+          in
+          check_spine ctx ~position (Core.apply_elim core head field) type_ rest
+  in
+  Fun.protect
+    ~finally:(fun () -> Core.restore_depth core depth)
+    (fun () -> check ctx ~position (Some expected) solution);
+  !status
+
+let usable_index_solution ?expected e ctx slot value =
+  e.Session.compile_time > 0
+  || (not (Options.erasure e.options))
+  || (Context.slot_binder ctx slot).Core.erased
+  ||
+  try
+    let type_ =
+      match expected with Some t -> t | None -> Context.slot_type ctx slot
+    in
+    solution_erasure ~index:true e ctx Strong type_ value = Usable
+  with Erased_head | Erased_variable -> false
+
+let unsolved_argument e token =
+  Session.fail e token
+    "unsolved metavariable: this implicit argument cannot be inferred"
+
+let check_solution_erasure e obligation solution =
+  let ctx = obligation.Session.obligation_ctx in
+  let position = if obligation.obligation_irrelevant then Weak else Strong in
+  try
+    solution_erasure ~index:false e ctx position obligation.obligation_type
+      solution
+  with
+  | Erased_variable -> unsolved_argument e obligation.obligation_token
+  | Erased_head ->
+      Session.fail e obligation.obligation_token
+        (Printf.sprintf
+           "[MetaErasedSolution] Cannot instantiate a run-time metavariable to \
+            %s because the solution uses an erased definition"
+           (Session.show e ctx solution))
+
+let finish_solution_erasure e obligation =
+  let solution = obligation.Session.obligation_meta in
+  match check_solution_erasure e obligation solution with
+  | Usable -> ()
+  | Waiting ->
+      Session.fail e obligation.obligation_token
+        "cannot determine the erasure of this metavariable solution"
+  | Erasure_constraint ->
+      let message =
+        if obligation.obligation_irrelevant then
+          "unsolved metavariable: the solution uses an erased definition"
+        else
+          Printf.sprintf
+            "[UnsolvedConstraints] Cannot solve erasure constraint: the \
+             solution %s uses an erased definition"
+            (Session.show e obligation.obligation_ctx solution)
+      in
+      Session.fail e obligation.obligation_token message
+
+(* Agda's [scopeCheckTactic]: a tactic on an explicit or instance binder is
+   ignored with a warning. *)
+let hidden_tactic e visibility tactic =
+  match tactic with
+  | Some (tactic : Parse.expr) when visibility <> Core.Implicit ->
+      Session.warn e tactic.first Warnings.UselessTactic
+        "Ignoring `tactic' attribute for non-hidden (explicit or instance) \
+         binder";
+      None
+  | tactic -> tactic
+
+(* agx runs tactics on relevant arguments only. *)
+let refuse_tactic_binder e token (binder : Core.binder) =
+  if Option.is_some binder.Core.tactic && binder.irrelevant then
+    Session.unsupported e token "a tactic on an irrelevant argument"
+
+(* An omitted hidden argument: a metavariable of its type. When the binder
+   has a tactic, Agda's [implicitNamedArgs] runs it on the metavariable at
+   once, under the argument's modality. Only a relevant hidden binder keeps
+   a tactic. *)
+let omitted_meta e ctx token (binder : Core.binder) (closure : Core.closure)
+    type_ =
+  Session.erased_position e binder.Core.erased (fun () ->
+      let meta = typed_meta e ctx token type_ in
+      (match binder.tactic with
+      | None -> ()
+      | Some tactic ->
+          e.Session.hooks.run_tactic e ctx token
+            (Core.eval e.core closure.Core.env tactic)
+            meta type_);
+      meta)
+
+(* An omitted hidden irrelevant argument, or an omitted irrelevant field: as
+   upstream, a metavariable that must be solved, so evidence is required
+   even though its value is erased. Conversion can solve it from erased
+   evidence that it meets. *)
+let irrelevant_meta e ctx token ~erased type_ =
+  let id = Core.meta_count e.Session.core in
+  e.erasing <- e.erasing + 1;
+  let meta =
+    Session.erased_position e erased (fun () -> typed_meta e ctx token type_)
+  in
+  e.erasing <- e.erasing - 1;
+  Core.mark_irrelevant_goal e.core id;
+  Core.App (Core.Def Core.erased, meta)

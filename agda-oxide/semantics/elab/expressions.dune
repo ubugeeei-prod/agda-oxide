@@ -107,7 +107,7 @@
 (library
  (name metas)
  (public_name agx-semantics.metas)
- (modules metas)
+ (modules metas metas_checks metas_solutions)
  (libraries
   agx-mixfix
   agx-syntax.lex
