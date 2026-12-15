@@ -434,7 +434,7 @@ and nested e ~where (declaration : Parse.declaration) =
         constructors
   | Module { body; params; _ } ->
       not_affected e where declaration.token;
-      List.iter (binding e ~where) params;
+      List.iter (binding ~checked:true e ~where) params;
       (* Private names in the module have their own scope, even when the
          module itself is local to an anonymous where block. *)
       let block_kind =
@@ -466,8 +466,8 @@ and nested e ~where (declaration : Parse.declaration) =
   | Signature { type_; _ } -> expression e ~where type_
   | _ -> ()
 
-(* Agda checks the type of every typed instance binder. agx checks it in a
-   function type and refuses --warning=error at the other binders. *)
+(* Agda checks the type of every typed instance binder. agx checks it in
+   function types and module telescopes and refuses undecided cases. *)
 and binding ?(checked = false) e ~where (binding : Parse.binding) =
   (match binding.local with
   | Some (Local_let (_, declarations)) -> block e ~where declarations

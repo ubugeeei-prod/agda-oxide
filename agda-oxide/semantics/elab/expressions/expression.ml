@@ -470,6 +470,10 @@ let annotation_type e ctx annotation =
 
 let check_type e ctx expr = Expression_binders.check_type rules e ctx expr
 
+let module_instance_domain e ctx annotation domain =
+  Expression_binders.instance_domain ~module_parameter:true e ctx annotation
+    domain
+
 let infer_lambda ?shared e ctx token names body =
   Expression_binders.infer_lambda rules ?shared e ctx token names body
 

@@ -453,7 +453,27 @@ let instance_binders () =
       Test.assert_eq ~expected:(Ok [])
         (check
            (postulates ^ "postulate h : ⦃ x : A ⦄ {{ y : {z : A} → B }} → A\n")));
-  it "should refuse typed instance binders outside function types" (fun () ->
+  it "should check module instance parameters at their elaborated domain"
+    (fun () ->
+      let module_ ?(options = "") domain =
+        check ~options
+          (postulates ^ "module N ⦃ d : " ^ domain
+         ^ " ⦄ where\n  id : A → A\n  id x = x\n")
+      in
+      let options = "{-# OPTIONS -Werror #-}\n" in
+      Test.assert_eq ~expected:(Ok []) (module_ ~options "A");
+      Test.assert_eq ~expected:(Ok []) (module_ ~options "{X : Set} → A");
+      Test.assert_eq ~expected:(Ok [ "[InstanceArgWithExplicitArg]" ])
+        (module_ "{X : Set} → A → A");
+      Test.assert_eq ~expected:(Ok [ "[InstanceNoOutputTypeName]" ])
+        (module_ "Set");
+      List.iter
+        (fun domain ->
+          require
+            (Result.is_error (module_ ~options domain))
+            "a fatal instance warning was lost")
+        [ "Set"; "A → B"; "{X : Set} → A → A" ]);
+  it "should refuse unchecked datatype and lambda instance binders" (fun () ->
       (match
          check
            ~options:

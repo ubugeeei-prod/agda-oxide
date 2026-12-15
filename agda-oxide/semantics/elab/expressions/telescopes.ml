@@ -215,6 +215,14 @@ let bind_parameters ?(generalize = false) ?(infer_generalized = false)
           | None -> Session.eval e ctx (Session.fresh_meta e ctx)
         in
         let continue_with_type inner type_ =
+          (* Each shared domain is checked once, in the context before
+             the module parameter enters scope. *)
+          (match binding.type_ with
+          | Some annotation
+            when binding.visibility = Parse.Instance
+                 && Option.is_some local && Option.is_none shared ->
+              Expression.module_instance_domain e ctx annotation type_
+          | _ -> ());
           let shared =
             match (binding.type_, rest) with
             | Some previous, { Parse.type_ = Some next; _ } :: _
