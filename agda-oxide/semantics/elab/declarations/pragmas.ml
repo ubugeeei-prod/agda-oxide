@@ -26,7 +26,12 @@ let refuse_unsupported e token =
    Agda refuses an unsafe setting under --safe after each of them, so a later
    pragma cannot take it back. Problems with the library file are reported at
    the start of the module. *)
-let file_options e ~library (leading : Parse.declaration list) =
+let file_options e ~library file =
+  let leading =
+    match Parse.header file with
+    | Some _ -> Parse.preamble file
+    | None -> Parse.declarations file
+  in
   let library_flags =
     match (library : Session.library) with
     | Session.No_library -> false
@@ -76,7 +81,8 @@ let file_options e ~library (leading : Parse.declaration list) =
       Session.unsupported e token
         ("--warning=error, as agx does not decide the warning "
        ^ Warnings.name warning))
-    (Warning_triggers.refusal e.options e.tokens)
+    (Warning_triggers.refusal ~declarations:(Parse.declarations file) e.options
+       e.tokens)
 
 (* Pragmas that --safe forbids outside Agda's builtin modules, with Agda's
    errors. *)

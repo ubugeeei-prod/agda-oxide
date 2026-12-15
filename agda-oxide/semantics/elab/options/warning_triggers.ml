@@ -169,8 +169,39 @@ let trigger options (warning : Warnings.name) =
 
 let decided warning = trigger Options.default warning = Decided
 
+(* A direct top-level open can re-export its names. With an explicit
+   selection of ordinary names, [Imports.check_targets] checks every kept
+   and renamed target for overlap. Without [using], a rename can also
+   collide with an unmentioned export. Keep the conservative trigger there,
+   and for separate module selections. *)
+let checked_directives tokens declarations =
+  let checked = Bytes.make (Lex.count tokens) '\000' in
+  let mark token = Bytes.set checked token '\001' in
+  List.iter
+    (fun (declaration : Parse.declaration) ->
+      match declaration.decl with
+      | Import { opened = true; directive; _ } | Open { directive; _ } -> (
+          Option.iter mark directive.public_keyword;
+          match directive.using with
+          | Some items
+            when directive.hiding = []
+                 && List.for_all
+                      (fun (item : Parse.item) -> not item.module_)
+                      items
+                 && List.for_all
+                      (fun (r : Parse.rename) -> not r.from.module_)
+                      directive.renaming ->
+              List.iter
+                (fun (r : Parse.rename) -> mark r.from.name)
+                directive.renaming
+          | _ -> ())
+      | _ -> ())
+    declarations;
+  fun token -> token < Bytes.length checked && Bytes.get checked token = '\001'
+
 (* Each mark the source contains, with the first token that has it. *)
-let marks tokens =
+let marks tokens declarations =
+  let checked = checked_directives tokens declarations in
   let found = ref [] in
   let add mark token =
     if not (List.mem_assoc mark !found) then found := (mark, token) :: !found
@@ -181,12 +212,26 @@ let marks tokens =
     else if Lex.is_trivia (Lex.kind tokens index) then next (index + 1)
     else index
   in
+  let directive_list = ref (-1) in
   for index = 0 to count - 1 do
     match Lex.kind tokens index with
     | Keyword | Name -> (
         let text = Lex.text tokens index in
-        add text index;
+        (* Tie each renaming list to its first source name. A later,
+           unrelated directive must still be able to trigger a refusal. *)
+        let resolved =
+          match text with
+          | "public" -> checked index
+          | "renaming" ->
+              let left = next (index + 1) in
+              Lex.kind tokens left = Left_paren && checked (next (left + 1))
+          | _ -> false
+        in
+        if not resolved then add text index;
         match text with
+        | "using" | "hiding" | "renaming" ->
+            (* Empty directive lists are not absurd patterns. *)
+            directive_list := next (index + 1)
         | "data" when Lex.kind tokens (next (index + 1)) = Underscore ->
             add lone_constructors index
         | _ -> ())
@@ -210,7 +255,9 @@ let marks tokens =
     | At -> add attribute index
     (* A dot inside a qualified name follows a name directly. *)
     | Dot when index = 0 || Lex.kind tokens (index - 1) <> Name -> add dot index
-    | Left_paren when Lex.kind tokens (next (index + 1)) = Right_paren ->
+    | Left_paren
+      when index <> !directive_list
+           && Lex.kind tokens (next (index + 1)) = Right_paren ->
         add absurd index
     | _ -> ()
   done;
@@ -221,11 +268,11 @@ let marks tokens =
   | _ -> ());
   !found
 
-let refusal options tokens =
+let refusal ?(declarations = []) options tokens =
   let mode = Options.warning_mode options in
   if not (Warnings.as_errors mode) then None
   else
-    let marks = marks tokens in
+    let marks = marks tokens declarations in
     Warnings.fold
       (fun warning found ->
         match found with

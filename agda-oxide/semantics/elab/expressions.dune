@@ -42,7 +42,7 @@
  (name warning_triggers)
  (public_name agx-semantics.warning_triggers)
  (modules warning_triggers)
- (libraries agx-semantics.warnings agx-semantics.options agx-syntax.lex)
+ (libraries agx-semantics.warnings agx-semantics.options agx-syntax.lex agx-syntax.parse)
  (ocamlopt_flags
   (:standard -O3 -zero-alloc-check all -alert @unsafe_multidomain)))
 

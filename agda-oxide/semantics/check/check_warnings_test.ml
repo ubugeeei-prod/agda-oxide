@@ -81,6 +81,49 @@ let patterns_and_imports () =
       Test.assert_eq ~expected:(Ok []) (warnings ~options exact);
       Test.assert_eq ~expected:(Ok []) (warnings same));
 
+  it "should check each public selection independently under -Werror" (fun () ->
+      let check body = warnings ~options:"{-# OPTIONS -Werror #-}\n" body in
+      let select =
+        "open import Agda.Builtin.Bool public using (Bool) renaming (true to \
+         yes)\n"
+      in
+      Test.assert_eq ~expected:(Ok []) (check select);
+      Test.assert_eq ~expected:(Ok [])
+        (check
+           "open import Agda.Builtin.Bool public using () renaming (true to yes)\n");
+      Test.assert_eq ~expected:(Ok [])
+        (check
+           "import Agda.Builtin.Bool\n\
+            open Agda.Builtin.Bool public using (Bool)\n");
+      Test.assert_eq
+        ~expected:(Error "ambiguous imports from the directive for Bool")
+        (check
+           "open import Agda.Builtin.Bool public using (Bool) renaming (true \
+            to Bool)\n");
+      Test.assert_eq
+        ~expected:
+          (Error "[DuplicateUsing] Duplicates in `using` directive: Bool")
+        (check "open import Agda.Builtin.Bool public using (Bool; Bool)\n");
+      Test.assert_eq
+        ~expected:
+          (Error
+             "[ModuleDoesntExport] The module doesn't export the following: \
+              nonexistent")
+        (check "open import Agda.Builtin.Bool public using (nonexistent)\n");
+      let refused warning body =
+        Test.assert_eq
+          ~expected:
+            (Error
+               ("unsupported: --warning=error, as agx does not decide the \
+                 warning " ^ warning))
+          (check (select ^ body))
+      in
+      refused "UselessPublic" "import Agda.Builtin.Nat public\n";
+      refused "ClashesViaRenaming"
+        "open import Agda.Builtin.Nat renaming (suc to zero)\n";
+      refused "AbsurdPatternRequiresAbsentRHS"
+        "data E : Set where\nf : E → E\nf () = f\n");
+
   it "should report repeated and ignored names in import directives" (fun () ->
       Test.assert_eq ~expected:(Ok [ "[DuplicateUsing]" ])
         (warnings "open import Agda.Builtin.Bool using (true; true)\n");

@@ -8,10 +8,14 @@
     a keyword, a pragma, or an attribute. A module that contains that syntax,
     and makes the warning an error, is refused. *)
 
-val refusal : Options.t -> Lex.t -> (Warnings.name * int) option
+val refusal :
+  ?declarations:Parse.declaration list ->
+  Options.t ->
+  Lex.t ->
+  (Warnings.name * int) option
 (** The first warning in Agda's order that the options make fatal, that agx does
     not decide, and that the source could raise, with the token that could raise
-    it. *)
+    it. Supply the top-level declarations to recognize checked directives. *)
 
 val decided : Warnings.name -> bool
 (** Whether agx reports the warning wherever Agda would, or Agda cannot raise it

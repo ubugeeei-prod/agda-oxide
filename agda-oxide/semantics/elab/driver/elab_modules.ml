@@ -170,10 +170,7 @@ let rec check_source session ~load ~solve ~observe ~navigation ~root ~library
   (* Reject conflicting invocation flags before a file can override them. *)
   if root && Options.rewriting e.options && Options.safe e.options then
     Option.iter (Session.fail e 0) (Options.unsafe e.options);
-  Pragmas.file_options e ~library
-    (match Parse.header file with
-    | Some _ -> Parse.preamble file
-    | None -> Parse.declarations file);
+  Pragmas.file_options e ~library file;
   e.Session.core.level_universe <- Options.level_universe e.options;
   e.core.omega_in_omega <- Options.omega_in_omega e.options;
   Session.update_call_inference e;

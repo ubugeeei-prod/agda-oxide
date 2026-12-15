@@ -36,10 +36,7 @@ include module type of Builtin_bindings
 (** Apply file flags in source order and handle declaration pragmas. *)
 
 val refuse_unsupported : Session.state -> int -> unit
-
-val file_options :
-  Session.state -> library:Session.library -> Parse.declaration list -> unit
-
+val file_options : Session.state -> library:Session.library -> Parse.t -> unit
 val unsafe_pragma : string -> string option
 val pragma_token : Lex.t -> int -> int
 val warning_message : Session.state -> int -> string -> Lex.t -> int -> string
