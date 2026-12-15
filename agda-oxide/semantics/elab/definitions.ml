@@ -789,6 +789,7 @@ let rec define_function ?(trailing = Session.As_written) ?written_in
     {
       Session.ctx;
       Session.flexible = ctx.level;
+      Session.with_fixed_slots = [];
       Session.target = !target;
       Session.rows;
       Session.exposed = [];
