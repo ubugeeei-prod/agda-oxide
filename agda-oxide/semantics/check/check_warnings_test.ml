@@ -444,6 +444,15 @@ let pragmas () =
             (String.starts_with ~prefix:"unsupported: --warning=error" message)
             message
       | Ok _ -> fail "accepted an unchecked display form");
+  it "should diagnose INLINE on a datatype constructor" (fun () ->
+      let source = "data D : Set where\n  c : D\n{-# INLINE c #-}\n" in
+      Test.assert_eq ~expected:(Ok [ "[UselessPragma]" ]) (check source);
+      Test.assert_eq
+        ~expected:
+          (Error
+             "[UselessPragma] INLINE directive only works on functions or \
+              constructors of records that allow copattern matching")
+        (check ~options:(fatal "UselessPragma") source));
   it "should refuse pragmas whose names agx does not resolve as Agda" (fun () ->
       List.iter
         (fun pragma ->
@@ -457,7 +466,6 @@ let pragmas () =
         [
           "{-# STATIC f #-}\n";
           "{-# INLINE M.f #-}\n";
-          "data D : Set where\n  c : D\n{-# INLINE c #-}\n";
           "{-# DISPLAY (f) = f #-}\n";
           "{-# OVERLAPPABLE f #-}\n";
         ];
