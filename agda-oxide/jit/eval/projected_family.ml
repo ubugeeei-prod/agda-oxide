@@ -195,6 +195,9 @@ module Trial = struct
           outcome
 end
 
+let[@inline] probing profile due =
+  if ready profile then due else profile.remaining > 0
+
 module Sampled = struct
   module R = Admission.Residual
   module S = R.Sample
@@ -234,10 +237,7 @@ module Sampled = struct
     in
     (* Keep the same bounded training prefix as the unrestricted rule.
        After rejection retain only its shape for the occasional probe. *)
-    let attempt =
-      t.decision <> R.Drop
-      || if ready t.profile then S.due probe else t.profile.remaining > 0
-    in
+    let attempt = t.decision <> R.Drop || probing t.profile (S.due probe) in
     #{ probe; trial; attempt }
 
   let read t k st ~fresh ~left ~right ~(relation @ local) ~(compare @ local) =
@@ -250,4 +250,62 @@ module Sampled = struct
         | This meter, This ticket -> R.credit meter ticket
         | _ -> ());
       result
+end
+
+module Indexed = struct
+  module Shared = Admission.Residual.Sample.Shared
+
+  let slots = 31
+
+  (* A receiver at de Bruijn index k reads environment slot k - 1.
+     This lookup picks a profile only. The original reader checks the
+     entire spine, head, live operands and relation. *)
+  let[@inline] slot (right : Term.closure) =
+    match right.body with
+    | Term.App (Term.App (_, Term.Proj (Term.Var k, _, _)), Term.Lam _)
+      when k > 0 && k <= slots ->
+        This (k - 1)
+    | _ -> Null
+
+  type profile = t
+  type history = Shared.t
+
+  type t = {
+    history : history;
+    profiles : profile or_null array;
+    mutable first : bool;
+  }
+
+  let history ~stride ~seed = Shared.create ~slots ~stride ~seed
+  let review = Shared.review
+
+  let start history =
+    { history; profiles = Array.make slots Null; first = true }
+
+  let skip t =
+    Shared.skip t.history ~first:t.first;
+    if t.first then t.first <- false
+
+  let read t st ~active ~fresh ~left ~right ~(relation @ local)
+      ~(compare @ local) =
+    match slot right with
+    | Null ->
+        skip t;
+        ordinary st fresh left right compare
+    | This i ->
+        let k = Shared.enter t.history ~first:t.first ~slot:i in
+        if t.first then t.first <- false;
+        let profile =
+          match t.profiles.(i) with
+          | This p -> p
+          | Null ->
+              let p = create () in
+              t.profiles.(i) <- This p;
+              p
+        in
+        if active || probing profile (Shared.due k) then (
+          let result = read profile st ~fresh ~left ~right ~relation ~compare in
+          if result = Fused then Shared.finish k ~last:i;
+          result)
+        else ordinary st fresh left right compare
 end

@@ -108,3 +108,49 @@ module Sampled : sig
       [Projected_family.read]. A direct fusion may inform both decisions but
       executes just once. Never replay a failure to collect a sample. *)
 end
+
+(** Ordered alternatives indexed by the receiver's environment slot. Each
+    dispatch selects at most one profile in constant time. A direct fusion
+    removes the opportunity from all later slots. *)
+module Indexed : sig
+  type history
+  type t
+
+  val slots : int
+
+  val slot : Term.closure -> int or_null
+  [@@zero_alloc]
+  (** A cheap shape index in [0 .. slots-1]. No semantic guard is elided. *)
+
+  val history : stride:int -> seed:int -> history option
+
+  val start : history -> t
+  (** Keep the history on one worker and start fresh profiles at each inspection
+      and restart. Discard profiles at both exits. *)
+
+  val skip : t -> unit
+  [@@zero_alloc]
+  (** Count a rejected outer filter once before the ordinary comparison. *)
+
+  val read :
+    t ->
+    Term.t ->
+    active:bool ->
+    fresh:Term.value ->
+    left:Term.closure ->
+    right:Term.closure ->
+    relation:(Term.t -> Term.closure -> Term.closure -> bool) @ local ->
+    compare:(Term.value -> Term.value -> unit) @ local ->
+    result
+  (** Call either [skip] or [read] per reached dispatch. Use the guards and
+      continuation of [Projected_family.read]. An inactive alternative still
+      trains its bounded profile and executes scheduled probes. *)
+
+  val review :
+    Admission.Residual.policy ->
+    history ->
+    slot:int ->
+    Admission.Residual.Sample.report
+  (** Review a completed recording for one slot. Follow the lifecycle and
+      comparability rules of [Admission.Residual.Sample.review]. *)
+end

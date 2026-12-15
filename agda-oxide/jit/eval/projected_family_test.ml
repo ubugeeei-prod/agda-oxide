@@ -5,6 +5,7 @@ module Trial = Family.Trial
 module R = Eval_jit.Admission.Residual
 module S = R.Sample
 module Sampled = Family.Sampled
+module Indexed = Family.Indexed
 
 let binder = Term.explicit "i"
 let rigid i = Term.VRigid (i, [])
@@ -255,6 +256,83 @@ let () =
       | exception Term.Mismatch -> ()
       | _ -> fail "recovered from a failed comparison");
       assert_eq ~expected:2 !calls);
+  it "should index ordered families by the live receiver offset" (fun () ->
+      let st, id = setup () in
+      Eval.with_record_lines st @@ fun () ->
+      let mode = Unify.inspect st in
+      let price =
+        Option.get
+          (R.price ~width:32 ~saving_per_hit:5 ~extra_per_miss:1 ~setup:0)
+      in
+      let history = Option.get (Indexed.history ~stride:1 ~seed:0) in
+      let group = Indexed.start history in
+      let run group input =
+        Indexed.read group st ~active:true ~fresh ~left:input ~right:input
+          ~relation:Unify.same_projected_relation
+          ~compare:(Unify.unify st mode 5) [@nontail]
+      in
+      let a = closure id and b = closure ~offset:4 id in
+      let slot right =
+        match Indexed.slot right with This i -> Some i | Null -> None
+      in
+      assert_eq ~expected:(Some 0) (slot a);
+      assert_eq ~expected:(Some 4) (slot b);
+      let edge = closure ~offset:(Indexed.slots - 1) id in
+      assert_eq ~expected:(Some (Indexed.slots - 1)) (slot edge);
+      let far = closure ~offset:Indexed.slots id in
+      assert_eq ~expected:None (slot far);
+      let initial = st.fuel in
+      Unify.unify st mode 5
+        (Eval.instantiate st far fresh)
+        (Eval.instantiate st far fresh);
+      let before = st.fuel in
+      let far_steps = initial - before in
+      for _ = 1 to Family.required do
+        assert_eq ~expected:Family.Ordinary (run group a);
+        assert_eq ~expected:Family.Ordinary (run group b)
+      done;
+      assert_eq ~expected:Family.Fused (run group a);
+      assert_eq ~expected:Family.Fused (run group b);
+      assert_eq ~expected:Family.Ordinary (run group far);
+      Indexed.skip group;
+      assert_eq ~expected:Family.Ordinary (run (Indexed.start history) a);
+      let n = (2 * Family.required) + 4 in
+      assert_eq ~expected:(before - (n - 1) - far_steps) st.fuel;
+      let counts slot =
+        let r = Indexed.review price history ~slot in
+        (r.starts, r.reached, r.credited)
+      in
+      assert_eq ~expected:(2, n + 1, 1) (counts 0);
+      assert_eq ~expected:(2, n, 0) (counts 1);
+      assert_eq ~expected:(2, n, 1) (counts 4);
+      assert_eq ~expected:(2, n - 1, 0) (counts (Indexed.slots - 1)));
+  it
+    "should probe a withheld slot and propagate a failed indexed comparison \
+     once" (fun () ->
+      let st, id = setup () in
+      Eval.with_record_lines st @@ fun () ->
+      let mode = Unify.inspect st and input = closure id in
+      let history = Option.get (Indexed.history ~stride:4 ~seed:0) in
+      let group = Indexed.start history in
+      let run active right (compare @ local) =
+        Indexed.read group st ~active ~fresh ~left:input ~right
+          ~relation:Unify.same_projected_relation ~compare
+      in
+      let fusions = ref 0 in
+      for _ = 1 to 40 do
+        if run false input (Unify.unify st mode 5) = Family.Fused then
+          incr fusions
+      done;
+      assert_eq ~expected:8 !fusions;
+      let calls = ref 0 in
+      (match
+         run true (closure ~capture:0 id) (fun _ _ ->
+             incr calls;
+             raise Term.Mismatch)
+       with
+      | exception Term.Mismatch -> ()
+      | _ -> fail "indexed conversion hid a changed capture");
+      assert_eq ~expected:1 !calls);
   it "should charge exactly the original step and preserve replay" (fun () ->
       let st, id = setup () in
       Eval.with_record_lines st @@ fun () ->
