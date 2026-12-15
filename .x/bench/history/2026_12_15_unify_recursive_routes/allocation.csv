@@ -1,0 +1,257 @@
+variant,repeat,group,case,allocated_bytes,cpu_seconds
+reference,1,paths,should sleep only while a projected path cannot be assigned,17424,0.000120
+reference,1,paths,should roll back a reflected path if either endpoint disagrees,13592,0.000010
+reference,1,paths,should compare shared transport syntax only under matching rigid substitutions,542336,0.000123
+reference,1,paths,should read projected families in the current solution state after rollback,20792,0.000007
+reference,1,paths,should retain ordinary family comparisons during capture and rewriting,6832,0.000005
+reference,1,paths,should compare distinct copies of each endpoint in one step,2464,0.000001
+reference,1,projected_systems,should restrict both projections after choosing a partial element,152624,0.000057
+reference,1,projected_systems,should quote only the selected branch of a projected system,19000,0.000004
+reference,1,projected_systems,should pass the same erased evidence to a selected neutral branch,7752,0.000003
+reference,1,projected_systems,"should decline undecided, hidden and noncanonical projected systems",6080,0.000001
+reference,1,projected_systems,should agree with ordinary substitution on both fields and both proof slots,118096,0.000023
+reference,1,projected_systems,should ignore only captures outside the selected field under binders,10256,0.000004
+reference,1,projected_systems,should still solve and reject different images on the active Glue face,14376,0.000006
+reference,1,projected_systems,"should decline a changed split, projection or hidden primitive",8040,0.000002
+reference,1,projected_systems,should bound the slot and syntax walks and charge every checked cell,17896,0.000003
+reference,1,projected_systems,should share readback only between sibling faces with unchanged solutions,47056,0.000010
+reference,1,projected_systems,should compare systems over applied carriers at ordinary spine cost,5832,0.000002
+reference,1,projected_systems,should inspect Glue lambdas once and still replay evidence on a face,43024,0.000012
+reference,1,injectivity,should defer an expensive prefix when a later split still needs a solution,238400,0.000039
+reference,1,injectivity,should bound the read probe and discard its split observation,9648,0.000003
+reference,1,injectivity,should require an active absurd helper on both sides,2528,0.000003
+reference,1,injectivity,should group the clauses of a function by the head each returns,37152,0.000009
+reference,1,interval,should reduce the endpoints of interval operations as upstream does,4280,0.000002
+reference,1,interval,should equate interval expressions by the De Morgan laws,21632,0.000010
+reference,1,interval,should keep the interval a De Morgan algebra rather than a Boolean one,11032,0.000006
+reference,1,interval,should equate interval expressions exactly when the De Morgan model does,74568136,0.023136
+reference,1,interval,should enumerate ordered products without dropping repeated literals,11544,0.000010
+reference,1,interval,should index consistent faces without changing sparse assignment order,15816,0.000027
+reference,1,interval,"should agree with literal conversion for dense, sparse and mixed clauses",633760,0.000732
+reference,1,interval,"should keep the cost of long meets, joins and sparse matches bounded",6393464,0.001189
+reference,1,interval,should exhaust the step budget during exponential distribution,122160,0.000014
+reference,1,interval,should wait when an interval expression waits for a metavariable,3968,0.000005
+reference,1,interval,should preserve endpoint lookup order in an indexed face environment,142680,0.002281
+reference,1,faces,should restrict only direct captures of a single face variable,50096,0.000081
+reference,1,faces,should restrict nested captures without opening or duplicating a shared term,49352,0.000062
+reference,1,faces,should replay only changed cubical heads under a single face,65968,0.000027
+reference,1,faces,should specialize only a decisive endpoint of a saturated face operand,16296,0.000010
+reference,1,inference,should return the original equation when a postponed call mismatches,3256,0.000006
+reference,1,inference,should compare a blocked call when its reduction returns a rigid argument,6528,0.000009
+reference,1,inference,should wait for both blocked literal matches before comparing their results,7408,0.000007
+reference,1,inference,should postpone when reduction can return the same blocked call,6136,0.000004
+reference,1,inference,should infer a blocked argument when both calls pass the same fixed result,20224,0.000004
+reference,1,inference,should keep a reducing solution available when the forwarded argument is free,10264,0.000003
+reference,1,inference,should infer a blocked argument when reduction returns a constructor,12656,0.000010
+reference,1,inference,should compare a function awaiting an argument with a variable by eta,4136,0.000004
+reference,1,inference,should keep a reducing choice possible for an eta record result,7600,0.000004
+reference,1,inference,should infer blocked arguments when all literal clauses return known heads,11752,0.000010
+reference,1,inference,should postpone literal clauses that can return the same blocked call,13728,0.000019
+reference,1,inference,should cancel literal prefixes without dropping the open addends,26480,0.000018
+reference,1,inference,should infer a natural addend from successors of the same neutral,5584,0.000003
+reference,1,inference,should keep a neutral tail when recovering an addend from a blocked sum,7696,0.000009
+reference,1,inference,should compare blocked sums when the second addend has a distinct head,12544,0.000007
+reference,1,inference,should invert addition only through a head its clauses can return,42072,0.000016
+reference,1,spines,should keep the common positions of two linear variable spines,4320,0.000025
+reference,1,spines,should leave repeated and preserved spines alone,5328,0.000002
+reference,1,spines,should choose the explicit field for a postponed result family,10528,0.000008
+reference,1,spines,should exclude duplicated record fields from a postponed family solution,10416,0.000006
+reference,1,spines,should infer an independent family parameter beside a repeated eta pair,25336,0.000007
+reference,1,spines,should infer an independent parameter before a pair and a final variable,38736,0.000008
+reference,1,spines,should invert both levels of a nested eta pair,12424,0.000007
+reference,1,spines,should invert an eta record constructor of variables in a family,22088,0.000004
+reference,1,spines,should project the fields of an inverted record argument,341720,0.000039
+reference,1,spines,should read a field determined by an earlier argument there,12008,0.000003
+reference,1,spines,should keep a family over a data constructor postponed,3960,0.000001
+candidate,1,paths,should sleep only while a projected path cannot be assigned,17424,0.000065
+candidate,1,paths,should roll back a reflected path if either endpoint disagrees,13592,0.000012
+candidate,1,paths,should compare shared transport syntax only under matching rigid substitutions,542336,0.000128
+candidate,1,paths,should read projected families in the current solution state after rollback,20792,0.000007
+candidate,1,paths,should retain ordinary family comparisons during capture and rewriting,6832,0.000019
+candidate,1,paths,should compare distinct copies of each endpoint in one step,2464,0.000002
+candidate,1,projected_systems,should restrict both projections after choosing a partial element,152624,0.000046
+candidate,1,projected_systems,should quote only the selected branch of a projected system,19000,0.000009
+candidate,1,projected_systems,should pass the same erased evidence to a selected neutral branch,7752,0.000005
+candidate,1,projected_systems,"should decline undecided, hidden and noncanonical projected systems",6080,0.000003
+candidate,1,projected_systems,should agree with ordinary substitution on both fields and both proof slots,118096,0.000026
+candidate,1,projected_systems,should ignore only captures outside the selected field under binders,10256,0.000004
+candidate,1,projected_systems,should still solve and reject different images on the active Glue face,14360,0.000009
+candidate,1,projected_systems,"should decline a changed split, projection or hidden primitive",8040,0.000002
+candidate,1,projected_systems,should bound the slot and syntax walks and charge every checked cell,17896,0.000004
+candidate,1,projected_systems,should share readback only between sibling faces with unchanged solutions,47056,0.000008
+candidate,1,projected_systems,should compare systems over applied carriers at ordinary spine cost,5832,0.000003
+candidate,1,projected_systems,should inspect Glue lambdas once and still replay evidence on a face,42832,0.000014
+candidate,1,injectivity,should defer an expensive prefix when a later split still needs a solution,238400,0.000042
+candidate,1,injectivity,should bound the read probe and discard its split observation,9648,0.000004
+candidate,1,injectivity,should require an active absurd helper on both sides,2528,0.000002
+candidate,1,injectivity,should group the clauses of a function by the head each returns,37152,0.000010
+candidate,1,interval,should reduce the endpoints of interval operations as upstream does,4280,0.000002
+candidate,1,interval,should equate interval expressions by the De Morgan laws,21632,0.000010
+candidate,1,interval,should keep the interval a De Morgan algebra rather than a Boolean one,11032,0.000006
+candidate,1,interval,should equate interval expressions exactly when the De Morgan model does,74568136,0.024011
+candidate,1,interval,should enumerate ordered products without dropping repeated literals,11536,0.000012
+candidate,1,interval,should index consistent faces without changing sparse assignment order,15808,0.000030
+candidate,1,interval,"should agree with literal conversion for dense, sparse and mixed clauses",633760,0.000761
+candidate,1,interval,"should keep the cost of long meets, joins and sparse matches bounded",6393464,0.001124
+candidate,1,interval,should exhaust the step budget during exponential distribution,122160,0.000011
+candidate,1,interval,should wait when an interval expression waits for a metavariable,3968,0.000006
+candidate,1,interval,should preserve endpoint lookup order in an indexed face environment,142680,0.002376
+candidate,1,faces,should restrict only direct captures of a single face variable,50096,0.000090
+candidate,1,faces,should restrict nested captures without opening or duplicating a shared term,49352,0.000061
+candidate,1,faces,should replay only changed cubical heads under a single face,65968,0.000027
+candidate,1,faces,should specialize only a decisive endpoint of a saturated face operand,16296,0.000026
+candidate,1,inference,should return the original equation when a postponed call mismatches,3256,0.000007
+candidate,1,inference,should compare a blocked call when its reduction returns a rigid argument,6528,0.000010
+candidate,1,inference,should wait for both blocked literal matches before comparing their results,7408,0.000008
+candidate,1,inference,should postpone when reduction can return the same blocked call,6136,0.000003
+candidate,1,inference,should infer a blocked argument when both calls pass the same fixed result,20224,0.000005
+candidate,1,inference,should keep a reducing solution available when the forwarded argument is free,10264,0.000005
+candidate,1,inference,should infer a blocked argument when reduction returns a constructor,12656,0.000005
+candidate,1,inference,should compare a function awaiting an argument with a variable by eta,4136,0.000004
+candidate,1,inference,should keep a reducing choice possible for an eta record result,7600,0.000002
+candidate,1,inference,should infer blocked arguments when all literal clauses return known heads,11752,0.000004
+candidate,1,inference,should postpone literal clauses that can return the same blocked call,13728,0.000004
+candidate,1,inference,should cancel literal prefixes without dropping the open addends,26480,0.000017
+candidate,1,inference,should infer a natural addend from successors of the same neutral,5584,0.000003
+candidate,1,inference,should keep a neutral tail when recovering an addend from a blocked sum,7696,0.000003
+candidate,1,inference,should compare blocked sums when the second addend has a distinct head,12544,0.000004
+candidate,1,inference,should invert addition only through a head its clauses can return,42120,0.000015
+candidate,1,spines,should keep the common positions of two linear variable spines,4320,0.000018
+candidate,1,spines,should leave repeated and preserved spines alone,5328,0.000003
+candidate,1,spines,should choose the explicit field for a postponed result family,10528,0.000007
+candidate,1,spines,should exclude duplicated record fields from a postponed family solution,10416,0.000006
+candidate,1,spines,should infer an independent family parameter beside a repeated eta pair,25336,0.000007
+candidate,1,spines,should infer an independent parameter before a pair and a final variable,38736,0.000011
+candidate,1,spines,should invert both levels of a nested eta pair,12424,0.000008
+candidate,1,spines,should invert an eta record constructor of variables in a family,22088,0.000005
+candidate,1,spines,should project the fields of an inverted record argument,341720,0.000039
+candidate,1,spines,should read a field determined by an earlier argument there,12008,0.000003
+candidate,1,spines,should keep a family over a data constructor postponed,3960,0.000002
+candidate,2,paths,should sleep only while a projected path cannot be assigned,17424,0.000026
+candidate,2,paths,should roll back a reflected path if either endpoint disagrees,13592,0.000014
+candidate,2,paths,should compare shared transport syntax only under matching rigid substitutions,542336,0.000125
+candidate,2,paths,should read projected families in the current solution state after rollback,20792,0.000009
+candidate,2,paths,should retain ordinary family comparisons during capture and rewriting,6832,0.000007
+candidate,2,paths,should compare distinct copies of each endpoint in one step,2464,0.000002
+candidate,2,projected_systems,should restrict both projections after choosing a partial element,152624,0.000046
+candidate,2,projected_systems,should quote only the selected branch of a projected system,19000,0.000003
+candidate,2,projected_systems,should pass the same erased evidence to a selected neutral branch,7752,0.000002
+candidate,2,projected_systems,"should decline undecided, hidden and noncanonical projected systems",6080,0.000002
+candidate,2,projected_systems,should agree with ordinary substitution on both fields and both proof slots,118096,0.000023
+candidate,2,projected_systems,should ignore only captures outside the selected field under binders,10256,0.000003
+candidate,2,projected_systems,should still solve and reject different images on the active Glue face,14360,0.000006
+candidate,2,projected_systems,"should decline a changed split, projection or hidden primitive",8040,0.000002
+candidate,2,projected_systems,should bound the slot and syntax walks and charge every checked cell,17896,0.000003
+candidate,2,projected_systems,should share readback only between sibling faces with unchanged solutions,47056,0.000008
+candidate,2,projected_systems,should compare systems over applied carriers at ordinary spine cost,5832,0.000003
+candidate,2,projected_systems,should inspect Glue lambdas once and still replay evidence on a face,42832,0.000013
+candidate,2,injectivity,should defer an expensive prefix when a later split still needs a solution,238400,0.000060
+candidate,2,injectivity,should bound the read probe and discard its split observation,9648,0.000004
+candidate,2,injectivity,should require an active absurd helper on both sides,2528,0.000003
+candidate,2,injectivity,should group the clauses of a function by the head each returns,37152,0.000010
+candidate,2,interval,should reduce the endpoints of interval operations as upstream does,4280,0.000002
+candidate,2,interval,should equate interval expressions by the De Morgan laws,21632,0.000011
+candidate,2,interval,should keep the interval a De Morgan algebra rather than a Boolean one,11032,0.000006
+candidate,2,interval,should equate interval expressions exactly when the De Morgan model does,74568136,0.024180
+candidate,2,interval,should enumerate ordered products without dropping repeated literals,11536,0.000012
+candidate,2,interval,should index consistent faces without changing sparse assignment order,15808,0.000010
+candidate,2,interval,"should agree with literal conversion for dense, sparse and mixed clauses",633760,0.000788
+candidate,2,interval,"should keep the cost of long meets, joins and sparse matches bounded",6393464,0.001157
+candidate,2,interval,should exhaust the step budget during exponential distribution,122160,0.000013
+candidate,2,interval,should wait when an interval expression waits for a metavariable,3968,0.000004
+candidate,2,interval,should preserve endpoint lookup order in an indexed face environment,142680,0.002384
+candidate,2,faces,should restrict only direct captures of a single face variable,50096,0.000083
+candidate,2,faces,should restrict nested captures without opening or duplicating a shared term,49352,0.000061
+candidate,2,faces,should replay only changed cubical heads under a single face,65968,0.000028
+candidate,2,faces,should specialize only a decisive endpoint of a saturated face operand,16296,0.000011
+candidate,2,inference,should return the original equation when a postponed call mismatches,3256,0.000008
+candidate,2,inference,should compare a blocked call when its reduction returns a rigid argument,6528,0.000011
+candidate,2,inference,should wait for both blocked literal matches before comparing their results,7408,0.000009
+candidate,2,inference,should postpone when reduction can return the same blocked call,6136,0.000003
+candidate,2,inference,should infer a blocked argument when both calls pass the same fixed result,20224,0.000006
+candidate,2,inference,should keep a reducing solution available when the forwarded argument is free,10264,0.000003
+candidate,2,inference,should infer a blocked argument when reduction returns a constructor,12656,0.000003
+candidate,2,inference,should compare a function awaiting an argument with a variable by eta,4136,0.000003
+candidate,2,inference,should keep a reducing choice possible for an eta record result,7600,0.000003
+candidate,2,inference,should infer blocked arguments when all literal clauses return known heads,11752,0.000005
+candidate,2,inference,should postpone literal clauses that can return the same blocked call,13728,0.000004
+candidate,2,inference,should cancel literal prefixes without dropping the open addends,26480,0.000018
+candidate,2,inference,should infer a natural addend from successors of the same neutral,5584,0.000003
+candidate,2,inference,should keep a neutral tail when recovering an addend from a blocked sum,7696,0.000002
+candidate,2,inference,should compare blocked sums when the second addend has a distinct head,12544,0.000003
+candidate,2,inference,should invert addition only through a head its clauses can return,42120,0.000016
+candidate,2,spines,should keep the common positions of two linear variable spines,4320,0.000007
+candidate,2,spines,should leave repeated and preserved spines alone,5328,0.000002
+candidate,2,spines,should choose the explicit field for a postponed result family,10528,0.000006
+candidate,2,spines,should exclude duplicated record fields from a postponed family solution,10416,0.000005
+candidate,2,spines,should infer an independent family parameter beside a repeated eta pair,25336,0.000007
+candidate,2,spines,should infer an independent parameter before a pair and a final variable,38736,0.000009
+candidate,2,spines,should invert both levels of a nested eta pair,12424,0.000007
+candidate,2,spines,should invert an eta record constructor of variables in a family,22088,0.000004
+candidate,2,spines,should project the fields of an inverted record argument,341720,0.000039
+candidate,2,spines,should read a field determined by an earlier argument there,12008,0.000003
+candidate,2,spines,should keep a family over a data constructor postponed,3960,0.000001
+reference,2,paths,should sleep only while a projected path cannot be assigned,17424,0.000033
+reference,2,paths,should roll back a reflected path if either endpoint disagrees,13592,0.000012
+reference,2,paths,should compare shared transport syntax only under matching rigid substitutions,542336,0.000112
+reference,2,paths,should read projected families in the current solution state after rollback,20792,0.000007
+reference,2,paths,should retain ordinary family comparisons during capture and rewriting,6832,0.000004
+reference,2,paths,should compare distinct copies of each endpoint in one step,2464,0.000001
+reference,2,projected_systems,should restrict both projections after choosing a partial element,152624,0.000048
+reference,2,projected_systems,should quote only the selected branch of a projected system,19000,0.000004
+reference,2,projected_systems,should pass the same erased evidence to a selected neutral branch,7752,0.000002
+reference,2,projected_systems,"should decline undecided, hidden and noncanonical projected systems",6080,0.000002
+reference,2,projected_systems,should agree with ordinary substitution on both fields and both proof slots,118096,0.000023
+reference,2,projected_systems,should ignore only captures outside the selected field under binders,10256,0.000004
+reference,2,projected_systems,should still solve and reject different images on the active Glue face,14376,0.000005
+reference,2,projected_systems,"should decline a changed split, projection or hidden primitive",8040,0.000003
+reference,2,projected_systems,should bound the slot and syntax walks and charge every checked cell,17896,0.000004
+reference,2,projected_systems,should share readback only between sibling faces with unchanged solutions,47056,0.000008
+reference,2,projected_systems,should compare systems over applied carriers at ordinary spine cost,5832,0.000003
+reference,2,projected_systems,should inspect Glue lambdas once and still replay evidence on a face,43024,0.000012
+reference,2,injectivity,should defer an expensive prefix when a later split still needs a solution,238400,0.000040
+reference,2,injectivity,should bound the read probe and discard its split observation,9648,0.000004
+reference,2,injectivity,should require an active absurd helper on both sides,2528,0.000003
+reference,2,injectivity,should group the clauses of a function by the head each returns,37152,0.000009
+reference,2,interval,should reduce the endpoints of interval operations as upstream does,4280,0.000003
+reference,2,interval,should equate interval expressions by the De Morgan laws,21632,0.000010
+reference,2,interval,should keep the interval a De Morgan algebra rather than a Boolean one,11032,0.000007
+reference,2,interval,should equate interval expressions exactly when the De Morgan model does,74568136,0.023643
+reference,2,interval,should enumerate ordered products without dropping repeated literals,11544,0.000010
+reference,2,interval,should index consistent faces without changing sparse assignment order,15816,0.000011
+reference,2,interval,"should agree with literal conversion for dense, sparse and mixed clauses",633760,0.000739
+reference,2,interval,"should keep the cost of long meets, joins and sparse matches bounded",6393464,0.001181
+reference,2,interval,should exhaust the step budget during exponential distribution,122160,0.000013
+reference,2,interval,should wait when an interval expression waits for a metavariable,3968,0.000004
+reference,2,interval,should preserve endpoint lookup order in an indexed face environment,142680,0.002378
+reference,2,faces,should restrict only direct captures of a single face variable,50096,0.000089
+reference,2,faces,should restrict nested captures without opening or duplicating a shared term,49352,0.000064
+reference,2,faces,should replay only changed cubical heads under a single face,65968,0.000028
+reference,2,faces,should specialize only a decisive endpoint of a saturated face operand,16296,0.000009
+reference,2,inference,should return the original equation when a postponed call mismatches,3256,0.000007
+reference,2,inference,should compare a blocked call when its reduction returns a rigid argument,6528,0.000007
+reference,2,inference,should wait for both blocked literal matches before comparing their results,7408,0.000013
+reference,2,inference,should postpone when reduction can return the same blocked call,6136,0.000004
+reference,2,inference,should infer a blocked argument when both calls pass the same fixed result,20224,0.000005
+reference,2,inference,should keep a reducing solution available when the forwarded argument is free,10264,0.000003
+reference,2,inference,should infer a blocked argument when reduction returns a constructor,12656,0.000003
+reference,2,inference,should compare a function awaiting an argument with a variable by eta,4136,0.000002
+reference,2,inference,should keep a reducing choice possible for an eta record result,7600,0.000002
+reference,2,inference,should infer blocked arguments when all literal clauses return known heads,11752,0.000005
+reference,2,inference,should postpone literal clauses that can return the same blocked call,13728,0.000004
+reference,2,inference,should cancel literal prefixes without dropping the open addends,26480,0.000018
+reference,2,inference,should infer a natural addend from successors of the same neutral,5584,0.000003
+reference,2,inference,should keep a neutral tail when recovering an addend from a blocked sum,7696,0.000004
+reference,2,inference,should compare blocked sums when the second addend has a distinct head,12544,0.000005
+reference,2,inference,should invert addition only through a head its clauses can return,42072,0.000016
+reference,2,spines,should keep the common positions of two linear variable spines,4320,0.000010
+reference,2,spines,should leave repeated and preserved spines alone,5328,0.000003
+reference,2,spines,should choose the explicit field for a postponed result family,10528,0.000007
+reference,2,spines,should exclude duplicated record fields from a postponed family solution,10416,0.000005
+reference,2,spines,should infer an independent family parameter beside a repeated eta pair,25336,0.000006
+reference,2,spines,should infer an independent parameter before a pair and a final variable,38736,0.000009
+reference,2,spines,should invert both levels of a nested eta pair,12424,0.000007
+reference,2,spines,should invert an eta record constructor of variables in a family,22088,0.000005
+reference,2,spines,should project the fields of an inverted record argument,341720,0.000038
+reference,2,spines,should read a field determined by an earlier argument there,12008,0.000002
+reference,2,spines,should keep a family over a data constructor postponed,3960,0.000002

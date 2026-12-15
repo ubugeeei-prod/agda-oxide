@@ -62,9 +62,12 @@
   unify_clause_heads
   unify_faces
   unify_inference
+  unify_injectivity
   unify_interval
   unify_level_order
   unify_metavariables
+  unify_paths
+  unify_projected_systems
   unify_spines
   unify_trials
   unify_variance)
@@ -226,6 +229,7 @@
   unify_metavariables.agda
   unify_paths.agda
   unify_patterns.agda
+  unify_projected_systems.agda
   unify_sizes.agda
   unify_spines.agda
   unify_trials.agda

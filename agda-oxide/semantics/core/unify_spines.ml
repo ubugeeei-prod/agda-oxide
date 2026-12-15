@@ -303,3 +303,41 @@ let save_lambda st table level a l b r cost =
       }
 
 include Unify_interval
+
+let applied_type st entry spine =
+  let consume type_ = function
+    | Term.EApp argument -> (
+        let argument = Eval.force_operand st argument in
+        Term.tick st;
+        match Eval.force st type_ with
+        | Term.VPi (_, _, closure) -> Eval.instantiate st closure argument
+        | Term.VDef (id, [ _; _; Term.EApp family; _ ])
+          when id = st.Term.faces.path ->
+            let family = Eval.force_operand st family in
+            Eval.apply st family argument
+        | _ -> raise Term.Mismatch)
+    | Term.EProj _ -> raise Term.Mismatch
+  in
+  Eval.force st (List.fold_left consume entry.Term.type_value (List.rev spine))
+
+type convert =
+  Term.t -> comparison @ local -> int -> Term.value -> Term.value -> unit
+
+type engine = {
+  unify : convert @@ portable;
+  same : Term.t -> int -> Term.value -> Term.value -> bool @@ portable;
+  postpone : convert @@ portable;
+  unify_spine :
+    Term.t -> comparison @ local -> int -> Term.spine -> Term.spine -> unit
+  @@ portable;
+  same_spine : Term.t -> int -> Term.spine -> Term.spine -> bool @@ portable;
+  unify_stuck_spines :
+    Term.t ->
+    comparison @ local ->
+    int ->
+    int ->
+    Term.spine ->
+    Term.spine ->
+    unit
+  @@ portable;
+}
