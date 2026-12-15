@@ -6,9 +6,10 @@
 (test
  (name replay_run_test)
  (modules replay_run_test)
- (libraries agx-exec agx-test unix)
+ (libraries agx-exec agx-sexp agx-test unix)
  (deps
   replay_run.exe
+  ../../agda-oxide/semantics/elab/tests.dune
   ../../agda-oxide/semantics/elab/rewriting_test.exe
   (glob_files ../../agda-oxide/semantics/elab/*_test.ml))
  (action

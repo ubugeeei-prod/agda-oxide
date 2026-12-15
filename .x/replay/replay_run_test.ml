@@ -1,6 +1,38 @@
 let describe, require, contains = Test.(describe, require, contains)
 let replay = ref ""
 
+(* A dump may be written by a helper linked into the test executable.
+   Read the owner from the same explicit module lists that Dune builds. *)
+let test_owners text =
+  let field key fields =
+    List.find_map
+      (function
+        | Sexp.Group (Sexp.Atom name :: values) when name = key -> Some values
+        | _ -> None)
+      fields
+  in
+  let owners = Hashtbl.create 128 in
+  Sexp.parse_many text
+  |> List.iter (function
+       | Sexp.Group (Sexp.Atom "test" :: fields) -> (
+           match (field "name" fields, field "modules" fields) with
+           | Some [ Sexp.Atom name ], Some modules ->
+               List.iter
+                 (function
+                   | Sexp.Atom stem ->
+                       let file = String.uncapitalize_ascii stem ^ ".ml" in
+                       if Hashtbl.mem owners file then
+                         Test.failf "multiple test executables own %s" file;
+                       Hashtbl.add owners file (name ^ ".exe")
+                   | _ -> Test.failf "expected explicit modules for %s" name)
+                 modules
+           | _ -> Test.fail "expected a named test with explicit modules")
+       | _ -> ());
+  fun file ->
+    match Hashtbl.find_opt owners file with
+    | Some executable -> executable
+    | None -> Test.failf "no test executable owns dump in %s" file
+
 (* This executable also stands in for a generator and for Agda. As the
    generator FAKE, it writes cases whose text tells the stand-in Agda what to
    do, and prints agx's verdict on each. Seed 13 fails, and seed 14 prints
@@ -90,6 +122,12 @@ let () =
           [ "--generator"; "=path:FAKE" ];
           [ "--seed" ];
         ]);
+  it "should map a generator helper to its executable regardless of its name"
+    (fun () ->
+      let owner =
+        test_owners "(test (modules shared_cases suite) (name suite))"
+      in
+      Test.assert_eq ~expected:"suite.exe" (owner "shared_cases.ml"));
   it "should list a generator for every dump in the elaboration tests"
     (fun () ->
       let listed =
@@ -101,6 +139,12 @@ let () =
                | _ -> None)
       in
       let directory = "../../agda-oxide/semantics/elab" in
+      let owner =
+        In_channel.with_open_bin
+          (Filename.concat directory "tests.dune")
+          In_channel.input_all
+        |> test_owners
+      in
       let dumped =
         Sys.readdir directory |> Array.to_list
         |> List.filter (fun file -> Filename.check_suffix file "_test.ml")
@@ -113,7 +157,6 @@ let () =
                (* Each generator reads its directory with
                   [Sys.getenv_opt "AGX_<PREFIX>_DUMP"]. *)
                let marker = "getenv_opt \"AGX_" in
-               let executable = Filename.chop_suffix file ".ml" ^ ".exe" in
                let rec find from found =
                  if from + String.length marker > String.length text then found
                  else if String.sub text from (String.length marker) <> marker
@@ -124,7 +167,7 @@ let () =
                    let name = String.sub text start (close - start) in
                    if String.ends_with ~suffix:"_DUMP" name then
                      find close
-                       ((executable, String.sub name 0 (String.length name - 5))
+                       ((owner file, String.sub name 0 (String.length name - 5))
                        :: found)
                    else find close found
                in
