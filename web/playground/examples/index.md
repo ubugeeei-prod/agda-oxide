@@ -268,6 +268,10 @@ The examples menu of the playground, in order. Each second-level heading names a
 - [Sockets and a key–value protocol](11_effects_and_io/network_operations.agda): Clients connect, send and receive over a modelled network of key–value servers, with remote calls and pipelining proved correct.
 - [Processes: spawn, wait and pipes](11_effects_and_io/process_operations.agda): Child processes as pure program images in a process table, with spawn, wait, kill and shell pipelines proved correct.
 
+### Error handling
+
+- [Form validation](11_effects_and_io/form_validation.agda): Check paper, ink and copy count for a print job and prove that all errors appear in field order.
+
 ## Concurrency and resources
 
 ### Atomic operations
