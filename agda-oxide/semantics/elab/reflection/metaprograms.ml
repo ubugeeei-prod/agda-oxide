@@ -122,13 +122,26 @@ let macro e ctx (atom : Parse.expr) trees expected =
   in
   let term_type = Session.builtin e "AGDATERM"
   and name_type = Session.builtin e "QNAME" in
-  (* The telescope as written, after the parameters supplied from the
-     context and without the hole. *)
-  let rec telescope skip = function
-    | Term.Pi (_, _, codomain) when skip > 0 -> telescope (skip - 1) codomain
-    | Term.Pi (binder, domain, (Term.Pi _ as codomain)) ->
-        (binder, domain) :: telescope 0 codomain
-    | _ -> []
+  (* Expose closed aliases at the head of the telescope. In [Name → Tactic]
+     the final hole is inside [Tactic]. Keep argument domains as written,
+     since an alias for [Name] or [Term] does not request quotation. *)
+  let rec telescope skip reversed = function
+    | Term.Def id -> (
+        Term.tick e.core;
+        match Term.global e.core id with
+        | {
+         Term.sealed = false;
+         definition =
+           Term.Function
+             { Term.tree = Some (Term.Body body); builtin = None; _ };
+         _;
+        } ->
+            telescope skip reversed body
+        | _ -> reversed)
+    | Term.Pi (binder, domain, codomain) ->
+        if skip > 0 then telescope (skip - 1) reversed codomain
+        else telescope 0 ((binder, domain) :: reversed) codomain
+    | _ -> reversed
   in
   let quoting (domain : Term.term) (argument : Operators.argument) =
     match (domain, argument.arg_tree) with
@@ -202,7 +215,9 @@ let macro e ctx (atom : Parse.expr) trees expected =
           | Term.Implicit | Term.Instance -> split rest trees taken)
   in
   let arguments, rest =
-    split (telescope prefix (Term.global e.Session.core id).Term.type_) trees []
+    match telescope prefix [] (Term.global e.Session.core id).Term.type_ with
+    | _hole :: parameters -> split (List.rev parameters) trees []
+    | [] -> ([], trees)
   in
   let head, head_type =
     match Heads.head_of_entity e ctx token entity with
