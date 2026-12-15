@@ -5,6 +5,40 @@ let header, run, generating, clause1, define, declared, identity =
     (header, run, generating, clause1, define, declared, identity)
 
 let register it =
+  it "should expose the datatype head and normalise its index on request"
+    (fun () ->
+      let source head =
+        Printf.sprintf
+          {|
+module test where
+open import Agda.Builtin.Nat using (Nat; zero; suc)
+open import Agda.Builtin.Unit using (⊤)
+open import Agda.Builtin.List using ([]; _∷_)
+open import Agda.Builtin.Reflection using
+  (Term; TC; def; con; arg; unify; inferType; bindTC; reduce; normalise)
+
+data Tag : Nat → Set where
+  mk : (n : Nat) → Tag n
+
+Alias : Nat → Set
+Alias n = Tag n
+
+inspect : Term → Term → TC ⊤
+inspect (def (quote %s) (arg ai n ∷ [])) h =
+  bindTC (normalise n) (λ m → unify h (con (quote mk) (arg ai m ∷ [])))
+inspect _ h = unify h (quoteTerm (mk zero))
+
+macro
+  probe : Term → TC ⊤
+  probe h = bindTC (inferType h) (λ ty → bindTC (reduce ty) (λ v → inspect v h))
+
+p : Alias (suc zero)
+p = probe
+|}
+          head
+      in
+      accepts ~bare:true (source "Tag");
+      rejects ~bare:true (source "Alias") "!=<");
   it "should resolve a sibling instance before and after its generated clauses"
     (fun () ->
       let program visibility first second =

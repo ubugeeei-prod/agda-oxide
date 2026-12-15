@@ -119,10 +119,10 @@ let rec run (r : Values.run) ctx computation continuations =
           let result =
             match
               if operation = "AGDATCMREDUCE" then
-                Declarations.reduced_path r ctx value
+                Declarations.reduced_head r ctx value
               else None
             with
-            | Some path -> path
+            | Some head -> head
             | None -> Queries.quote_value r ctx ~normalising value (lazy type_)
           in
           proceed r ctx result continuations

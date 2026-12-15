@@ -295,40 +295,60 @@ let wake_branch e =
       then raise Term.Mismatch)
     e.core.postponed
 
-(* Weak head reduction exposes the PathP head, not the normal forms
-   of its arguments. Preserve each argument as a typed stand-in. *)
-let reduced_path (r : Values.run) ctx value =
+(* Weak head reduction reveals a rigid type head. Its arguments have
+   no preserved syntax, so keep them opaque until normalisation. *)
+let reduced_type (r : Values.run) ctx id values =
   let e = r.e in
-  match Session.path_type e value with
+  let rec arguments acc type_ = function
+    | [] -> List.rev acc
+    | argument :: rest -> (
+        Term.tick e.core;
+        match Eval.force e.core type_ with
+        | Term.VPi (binder, domain, closure) when not binder.Term.irrelevant ->
+            let stand = Values.withhold r ctx argument (lazy domain) in
+            let reflected =
+              Quotation.arg r.kit binder
+                (Eval.quote e.core ctx.Context.level stand)
+            in
+            arguments (reflected :: acc)
+              (Eval.instantiate e.core closure argument)
+              rest
+        | _ -> Session.unsupported e r.token "the telescope of a reduced type")
+  in
+  let args = arguments [] (Term.global e.core id).Term.type_value values in
+  let term =
+    Quotation.construct r.kit.def
+      [ Term.Lit (Term.Name (Term.Defined_name id)); Quotation.list r.kit args ]
+  in
+  Some (Session.eval e ctx term)
+
+let reduced_path (r : Values.run) ctx value =
+  match Session.path_type r.e value with
   | None -> None
   | Some (level, family, left, right) ->
-      let id = Values.need e r.token "PATHP" in
-      let rec arguments type_ = function
-        | [] -> []
-        | argument :: rest -> (
-            match Eval.force e.core type_ with
-            | Term.VPi (binder, domain, closure) ->
-                let stand = Values.withhold r ctx argument (lazy domain) in
-                let reflected =
-                  Quotation.arg r.kit binder
-                    (Eval.quote e.core ctx.Context.level stand)
-                in
-                reflected
-                :: arguments (Eval.instantiate e.core closure argument) rest
-            | _ -> Session.unsupported e r.token "the telescope of PathP")
-      in
-      let args =
-        arguments (Term.global e.core id).Term.type_value
-          [ level; family; left; right ]
-      in
-      let term =
-        Quotation.construct r.kit.def
-          [
-            Term.Lit (Term.Name (Term.Defined_name id));
-            Quotation.list r.kit args;
-          ]
-      in
-      Some (Session.eval e ctx term)
+      reduced_type r ctx
+        (Values.need r.e r.token "PATHP")
+        [ level; family; left; right ]
+
+let reduced_head (r : Values.run) ctx value =
+  let e = r.e in
+  match reduced_path r ctx value with
+  | Some _ as result -> result
+  | None when r.excluded <> Values.No_exclusions -> None
+  | None -> (
+      match Eval.force e.core value with
+      | Term.VDef (id, spine) -> (
+          match Session.datatype_of e id with
+          | Some { Term.record = false; defined = true; parameters; indices; _ }
+            when Quotation.free_parameters e r.kit id = 0
+                 && List.compare_length_with spine (parameters + indices) = 0
+                 && List.for_all
+                      (function Term.EApp _ -> true | _ -> false)
+                      spine
+                 && Term.rewrite_rules_for e.core id = [] ->
+              reduced_type r ctx id (Session.arguments_of_spine e spine)
+          | _ -> None)
+      | _ -> None)
 
 let sigma_pair (r : Values.run) =
   let e = r.e in
