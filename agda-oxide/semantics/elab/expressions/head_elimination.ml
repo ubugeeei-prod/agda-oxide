@@ -43,7 +43,10 @@ let constructor_fields ~check ?(fixed = 0) (e : Session.state) ctx id known
           let value =
             match (given, expected) with
             | Some argument, _ ->
-                let value = Session.eval e ctx (check e ctx argument domain) in
+                let value =
+                  Session.erased_position e binder.erased (fun () ->
+                      Session.eval e ctx (check e ctx argument domain))
+                in
                 Option.iter
                   (Session.unify e ctx
                      (Operators.tree_token e argument.Operators.arg_tree)
@@ -57,7 +60,8 @@ let constructor_fields ~check ?(fixed = 0) (e : Session.state) ctx id known
                      domain)
             | None, None ->
                 Session.eval e ctx
-                  (Metas.typed_meta e ctx (Term.origin e.core) domain)
+                  (Metas.omitted_meta e ctx (Term.origin e.core) binder closure
+                     domain)
           in
           go (slot + 1)
             (Eval.instantiate e.core closure value)
