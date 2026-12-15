@@ -375,6 +375,39 @@ inferred-instance = refl
         (box ".erased" ^ edit "{ value = 4 }\n")
         "projection of an irrelevant field";
       rejects (box ".{erased}" ^ edit "{ value = 4 }\n") "unsolved metavariable");
+  it "should wait for a later argument to determine the record to update"
+    (fun () ->
+      let header =
+        {|
+record R : Set where
+  field n m : ℕ
+apply : {A : Set} → (A → A) → A → A
+apply f x = f x
+pair : R
+pair = record { n = 0 ; m = 2 }
+|}
+      in
+      accepts
+        (header
+       ^ {|
+record S : Set where
+  field n : Bool
+test = apply (λ r → record r { n = 1 }) pair
+updated : R.n test ≡ 1
+updated = refl
+inherited : R.m test ≡ 2
+inherited = refl
+|}
+        );
+      rejects
+        (header ^ "bad = apply (λ r → record r { n = true }) pair\n")
+        "!=<";
+      rejects
+        (header ^ "bad = apply (λ r → record r { n = 1 }) 0\n")
+        "is not a record type";
+      rejects
+        (header ^ "bad = λ r → record r { n = 1 }\n")
+        "unsolved constraint");
   it "should check termination through the base of a record update" (fun () ->
       let box = "record Box : Set where\n  field first second : ℕ\n" in
       accepts

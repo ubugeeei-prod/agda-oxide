@@ -86,6 +86,9 @@ let ambiguous_constructor e obligation =
       e.constructor_obligations <-
         List.filter (fun other -> other != obligation) e.constructor_obligations;
       e.hooks.force_lambda e obligation
+  | Session.Postponed_record { record_base = Some _; _ } ->
+      Session.fail e obligation.constructor_token
+        "unsolved constraint: the type of the record to update is unknown"
   | Session.Postponed_record _ ->
       Session.fail e obligation.constructor_token
         "ambiguous record expression: the fields match multiple records"

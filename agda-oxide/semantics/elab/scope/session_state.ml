@@ -222,8 +222,8 @@ and constructor_operands =
       lambda_erasing : int;
       lambda_compile_time : int;
     }
-  (* A record expression whose written fields match several records waits
-     for its type, as Agda's [guessRecordType] postpones it. *)
+  (* A record expression matching several records or an update whose
+     base has an unknown type waits for the record type. *)
   | Postponed_record of postponed_record
   | Postponed_projection of {
       projection_receiver : Term.term;
@@ -236,10 +236,13 @@ and constructor_operands =
 
 and postponed_record = {
   record : Parse.expr;
+  record_base : Term.term option;
   record_scope : entity Scope.t;
   record_fixities : Mixfix.fixity Names.t;
   record_notations : (Term.term Lazy.t list * Mixfix.notation) list;
   record_erasing : int;
+  record_compile_time : int;
+  record_instances : scoped_instance list;
 }
 
 and constructor_use = Written_use of int | Synonym_use of int

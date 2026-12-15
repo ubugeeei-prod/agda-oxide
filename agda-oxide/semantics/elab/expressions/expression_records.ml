@@ -35,7 +35,7 @@ and record_candidate e ctx (expr : Parse.expr) = function
   | [ found ] -> Heads.infer_record_type e ctx expr.first found
   | _ -> Session.fail e expr.first "no record in scope has the written fields"
 
-and postpone_record e ctx (expr : Parse.expr) expected =
+and postpone_record ?base e ctx (expr : Parse.expr) expected =
   Term.set_origin e.Session.core expr.first;
   let constructor_meta = Term.meta_count e.core in
   let term = Metas.typed_meta e ctx expr.first expected in
@@ -51,10 +51,13 @@ and postpone_record e ctx (expr : Parse.expr) expected =
         Session.Postponed_record
           {
             Session.record = expr;
+            record_base = base;
             record_scope = e.scope;
             record_fixities = e.fixities;
             record_notations = e.field_notations;
             record_erasing = e.erasing;
+            record_compile_time = e.compile_time;
+            record_instances = e.scoped_instances;
           };
     }
     :: e.constructor_obligations;
@@ -77,7 +80,16 @@ and infer_record_update (rules : Expression_context.checker) e ctx expr original
     fields =
   let term, type_ = rules.infer e ctx original in
   let term, type_ = Heads.insert_implicit e ctx term type_ in
-  (update_record rules e ctx expr fields term type_, type_)
+  (* A later argument can fix the domain of [λ r → record r { … }].
+     Keep the checked base and wait for its type. The fields alone
+     cannot determine which record is being updated. *)
+  let updated =
+    match Eval.force e.core type_ with
+    | Term.VFlex _ | Term.VBlocked _ ->
+        postpone_record ~base:term e ctx expr type_
+    | _ -> update_record rules e ctx expr fields term type_
+  in
+  (updated, type_)
 
 and update_record (rules : Expression_context.checker) e (ctx : Context.t)
     (expr : Parse.expr) fields original type_ =
@@ -338,38 +350,47 @@ and resolve_constructor rules e obligation =
 and resolve_record rules e obligation
     ({
        Session.record;
+       record_base;
        record_scope;
        record_fixities;
        record_notations;
        record_erasing;
+       record_compile_time;
+       record_instances;
      } :
       Session.postponed_record) =
   let ctx = obligation.Session.constructor_ctx in
   match Eval.force e.Session.core obligation.constructor_type with
   | Term.VFlex _ | Term.VBlocked _ -> false
   | expected -> (
-      let fields, modules =
-        match record.form with
-        | Parse.Record_expr fields -> (fields, [])
-        | Parse.Record_from_modules (fields, modules) -> (fields, modules)
-        | _ -> raise (Term.Internal "postponed record")
-      in
       let scope, fixities, notations, erasing =
         (e.scope, e.fixities, e.field_notations, e.erasing)
       in
+      let compile_time, instances = (e.compile_time, e.scoped_instances) in
       e.scope <- record_scope;
       e.fixities <- record_fixities;
       e.field_notations <- record_notations;
       e.erasing <- record_erasing;
+      e.compile_time <- record_compile_time;
+      e.scoped_instances <- record_instances;
       let term =
         Fun.protect
           ~finally:(fun () ->
             e.scope <- scope;
             e.fixities <- fixities;
             e.field_notations <- notations;
-            e.erasing <- erasing)
+            e.erasing <- erasing;
+            e.compile_time <- compile_time;
+            e.scoped_instances <- instances)
           (fun () ->
-            construct_record rules e ctx record fields modules expected)
+            match (record.form, record_base) with
+            | Parse.Record_update (_, fields), Some base ->
+                update_record rules e ctx record fields base expected
+            | Parse.Record_expr fields, None ->
+                construct_record rules e ctx record fields [] expected
+            | Parse.Record_from_modules (fields, modules), None ->
+                construct_record rules e ctx record fields modules expected
+            | _ -> raise (Term.Internal "postponed record"))
       in
       Term.set_origin e.core obligation.constructor_token;
       match
@@ -377,7 +398,9 @@ and resolve_record rules e obligation
           (Session.eval e ctx term)
       with
       | () -> true
-      | exception Term.Mismatch -> raise (Term.Internal "postponed record"))
+      | exception Term.Mismatch ->
+          Session.fail e record.first
+            "record conflicts with the expected result")
 
 and resolve_written_constructor (rules : Expression_context.checker) e
     obligation =
