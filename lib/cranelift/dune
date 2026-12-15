@@ -23,6 +23,16 @@
 
 (rule
  (target native_flags.sexp)
+ (enabled_if (= %{system} macosx))
+ ; The OCaml runtime already links pthreads on Darwin.
+ (action
+  (with-stdout-to
+   %{target}
+   (echo "(-ldl -lm)"))))
+
+(rule
+ (target native_flags.sexp)
+ (enabled_if (<> %{system} macosx))
  (action
   (with-stdout-to
    %{target}

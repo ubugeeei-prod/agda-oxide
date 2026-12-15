@@ -113,8 +113,11 @@ let () =
       assert_eq ~expected:false (contains text "should preserve values");
       assert_eq ~expected:false (contains text "test:");
       assert_eq ~expected:false (contains text (String.make 29 'g'));
-      assert_eq ~expected:true (contains text "\027[36m");
-      assert_eq ~expected:true (contains text "\027[0m"));
+      assert_eq ~expected:true
+        (contains text "\027[36m›\027[0m Native behavior · 0 groups · 0 passed");
+      Progress.finish progress;
+      assert_eq ~expected:true
+        (contains (Buffer.contents out) "\027[32m✓\027[0m Native behavior"));
   it "should rate-limit progress in redirected output" (fun () ->
       let out = Buffer.create 64 and now = ref 0. in
       let progress =

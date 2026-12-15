@@ -24,13 +24,15 @@ let feature_case_rule buffer root (case : Feature_case.case) paths =
   Printf.bprintf buffer
     ")\n\
     \ (action\n\
-    \  (run\n\
-    \   %%{exe:../feature_test.exe}\n\
-    \   case\n\
-    \   %%{dep:../../../agda-oxide/bin/ag2o.exe}\n\
-    \   %s\n\
-    \   %s\n\
-    \   %%{targets})))\n\n"
+    \  (with-stdout-to\n\
+    \   %%{null}\n\
+    \   (run\n\
+    \    %%{exe:../feature_test.exe}\n\
+    \    case\n\
+    \    %%{dep:../../../agda-oxide/bin/ag2o.exe}\n\
+    \    %s\n\
+    \    %s\n\
+    \    %%{targets}))))\n\n"
     root case.path
 
 let feature_chapter_rule buffer chapter chapter_cases =

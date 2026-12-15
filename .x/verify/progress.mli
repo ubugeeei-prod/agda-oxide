@@ -2,7 +2,8 @@
 
     A phase begins with [start], follows its work through [update] or the output
     given to [feed], and ends with [finish] or [fail]. Rich output keeps one
-    bounded activity line; compact output writes only phase summaries. *)
+    bounded activity line with the phase name and live counts. Compact output
+    writes phase summaries. Color marks phase status. *)
 
 type mode = Rich | Compact
 type color = Auto | Always | Never

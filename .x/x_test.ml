@@ -76,6 +76,20 @@ let () =
            "\"_build/default/.x/verify/verify.exe\" \"all\" \"--full\" \
             \"--no-cache\"")
         "the verification options were not forwarded");
+  it "should show compact build status with color confined to its marker"
+    (fun () ->
+      Exec.with_directory (fun directory ->
+          mock_tool directory "opam";
+          let environment = [| "PATH=" ^ directory; "AGX_X_MOCK=1" |] in
+          let result = invoke ~environment [ "--color"; "always"; "build" ] in
+          assert_eq ~expected:(Exec.Exited 0) result.status;
+          require
+            (contains result.stdout "--display=quiet")
+            "redirected builds should use the quiet Dune display";
+          require
+            (contains result.stdout "\027[32m✓\027[0m Build workspace · ")
+            "the build status did not keep the label in the default color";
+          assert_eq ~expected:false (contains result.stdout "› Build workspace")));
   it "should ensure that forwarded arguments are literal" (fun () ->
       let marker = "not shell: $(exit 97)" in
       let result = invoke [ "--plan"; "bench"; marker ] in

@@ -41,6 +41,7 @@ let () =
     (fun () ->
       let text = rules (Fixture_rules.feature [ base; top ]) in
       assert_eq ~expected:2 (count text "(targets ");
+      assert_eq ~expected:2 (count text "(with-stdout-to\n   %{null}");
       require
         (Test.contains text
            "(targets ch08_datatypes.ex02_top.outcome)\n\

@@ -40,8 +40,9 @@ let create ?(clock = Unix.gettimeofday) ~mode ~interactive ~color ~write () =
     refreshed = neg_infinity;
   }
 
-let paint progress code text =
-  if progress.color then "\027[" ^ code ^ "m" ^ text ^ "\027[0m" else text
+let marker progress code symbol =
+  if progress.color then "\027[" ^ code ^ "m" ^ symbol ^ "\027[0m "
+  else symbol ^ " "
 
 let clear progress =
   if progress.active then (
@@ -65,31 +66,35 @@ let utf8_prefix text limit =
   in
   String.sub text 0 (boundary (min limit (String.length text)))
 
-let activity progress prefix name =
+let activity progress detail name =
   if progress.mode = Rich then
     let now = progress.clock () in
     let interval = if progress.interactive then 0.1 else 1. in
     if now -. progress.refreshed >= interval then (
-      let label =
-        utf8_prefix (safe name) (max 0 (min 28 (72 - String.length prefix)))
+      let summary =
+        if progress.interactive then progress.label ^ " · " ^ detail else detail
       in
-      let status = prefix ^ label in
+      let label =
+        utf8_prefix (safe name) (max 0 (min 28 (66 - String.length summary)))
+      in
+      let status = if label = "" then summary else summary ^ " · " ^ label in
       if progress.interactive then (
         clear progress;
-        progress.write (paint progress "36" status);
+        progress.write (marker progress "36" "›" ^ status);
         progress.active <- true)
-      else progress.write (status ^ "\n");
+      else progress.write ("  " ^ status ^ "\n");
       progress.refreshed <- now)
 
 let test_activity progress group =
   let prefix =
-    Printf.sprintf "  · %d groups · %d tests passed · " progress.suites
+    Printf.sprintf "%d %s · %d passed" progress.suites
+      (if progress.suites = 1 then "group" else "groups")
       progress.tests
   in
   activity progress prefix group
 
 let update progress ~completed ~total name =
-  activity progress (Printf.sprintf "  · %d/%d · " completed total) name
+  activity progress (Printf.sprintf "%d/%d checked" completed total) name
 
 let start ?(announce = true) ?since progress label =
   clear progress;
@@ -102,7 +107,7 @@ let start ?(announce = true) ?since progress label =
   progress.suites <- 0;
   progress.tests <- 0;
   if announce then
-    let heading = paint progress "1;34" ("▶ " ^ label) in
+    let heading = marker progress "36" "›" ^ label in
     if progress.interactive && progress.mode = Rich then (
       progress.write heading;
       progress.active <- true)
@@ -171,14 +176,13 @@ let finish ?(detail = "") progress =
         (if progress.tests = 1 then "test" else "tests")
   in
   progress.write
-    (paint progress "1;32"
-       (Printf.sprintf "✓ %s%s · %.2fs" progress.label detail
-          (max 0. (progress.clock () -. progress.started)))
-    ^ "\n")
+    (marker progress "32" "✓"
+    ^ Printf.sprintf "%s%s · %.2fs\n" progress.label detail
+        (max 0. (progress.clock () -. progress.started)))
 
 let fail progress =
   clear progress;
-  progress.write (paint progress "1;31" ("✗ " ^ progress.label) ^ "\n")
+  progress.write (marker progress "31" "✗" ^ progress.label ^ "\n")
 
 let diagnostic_markers =
   [ "Error:"; "Error ("; "Fatal error:"; "error:"; "error["; "error · " ]

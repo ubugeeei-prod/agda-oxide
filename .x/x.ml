@@ -7,10 +7,14 @@ let dry_run = ref false
 let system_environment = ref false
 let use_snapshot_store = ref false
 
+let interactive () =
+  Unix.isatty Unix.stdout && Sys.getenv_opt "TERM" <> Some "dumb"
+
 let output_mode =
   ref
-    (if Sys.getenv_opt "AGX_DEV_OUTPUT" = Some "compact" then "compact"
-     else "rich")
+    (match Sys.getenv_opt "AGX_DEV_OUTPUT" with
+    | Some (("rich" | "compact") as mode) -> mode
+    | _ -> if interactive () then "rich" else "compact")
 
 let color_mode =
   ref
@@ -18,15 +22,30 @@ let color_mode =
     | Some (("always" | "never") as color) -> color
     | _ -> "auto")
 
-let heading text =
+let status symbol code text =
   let color =
     !color_mode = "always"
-    || !color_mode = "auto" && Unix.isatty Unix.stdout
+    || !color_mode = "auto" && interactive ()
        && Sys.getenv_opt "NO_COLOR" = None
-       && Sys.getenv_opt "TERM" <> Some "dumb"
   in
-  Printf.printf "%s\n%!"
-    (if color then "\027[1;34m" ^ text ^ "\027[0m" else text)
+  let mark =
+    if color then "\027[" ^ code ^ "m" ^ symbol ^ "\027[0m" else symbol
+  in
+  Printf.printf "%s %s\n%!" mark text
+
+let phase label work =
+  if !dry_run then work ()
+  else
+    let started = Unix.gettimeofday () in
+    if !output_mode = "rich" then status "›" "36" label;
+    match work () with
+    | () ->
+        status "✓" "32"
+          (Printf.sprintf "%s · %.2fs" label
+             (max 0. (Unix.gettimeofday () -. started)))
+    | exception error ->
+        status "✗" "31" label;
+        raise error
 
 let split_assignment entry =
   match String.index_opt entry '=' with
@@ -124,11 +143,11 @@ let replayer = "_build/default/.x/replay/replay_run.exe"
 let documentation = "_build/default/.x/docs/docs_run.exe"
 
 let verify action arguments =
-  if not !dry_run then heading "▶ Prepare verification runner";
   let cache =
     if List.mem "--no-cache" arguments then [ "--cache=disabled" ] else []
   in
-  build (cache @ [ ".x/verify/verify.exe" ]);
+  phase "Prepare verifier" (fun () ->
+      build (cache @ [ ".x/verify/verify.exe" ]));
   opam (verifier :: action :: arguments)
 
 (* Measurements of the server build the release CLI with the benchmark runner. *)
@@ -411,7 +430,12 @@ let enter_environment () =
 let dispatch = function
   | [ "setup" ] -> setup ()
   | [ "toolchain" ] -> toolchain ()
-  | [ "build" ] -> build [ "--profile"; "dev"; "@all" ]
+  | [ "build" ] ->
+      let display =
+        if !output_mode = "rich" && interactive () then "progress" else "quiet"
+      in
+      phase "Build workspace" (fun () ->
+          build [ "--display=" ^ display; "--profile"; "dev"; "@all" ])
   | "test" :: arguments -> verify "native" arguments
   | "check" :: arguments -> verify "all" arguments
   | [ "fmt" ] -> opam [ "dune"; "fmt" ]

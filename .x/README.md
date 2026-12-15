@@ -121,10 +121,15 @@ accepts a case that Agda rejects. Name generators to replay fewer, pass
 size the run. The cases, Agda's logs, and `report.txt` stay under
 `.tools/replay/`; `--list` names the generators.
 
-Tests keep one bounded activity line with group and test counts on interactive
-terminals; redirected rich output emits at most one progress line per second.
-Color is automatic on terminals and respects `NO_COLOR` and `TERM=dumb`.
-Use `--color auto|always|never` to override it.
+Interactive runs show the active phase and its counts on one updating line.
+Phase summaries show elapsed time. Color marks progress and outcome glyphs,
+and automatic color respects `NO_COLOR` and `TERM=dumb`. Use
+`--color auto|always|never` to choose a color policy. Redirected runs default
+to compact output. Explicit `--output rich` keeps activity in redirected logs
+at up to one line per second.
+
+During `build`, feature-outcome rules write their results to their Dune targets.
+Errors remain visible, and `test` checks the outcomes by chapter.
 
 Full checks use the same view for workspace audits, Agda proofs, and native
 tests. The proof phase reports completed specifications and retains the output

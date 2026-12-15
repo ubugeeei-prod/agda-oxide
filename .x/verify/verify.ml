@@ -43,7 +43,8 @@ let native_build, follow_native, run_native =
 
 let make_progress () =
   let mode = if compact_output () then Progress.Compact else Rich in
-  let interactive = Unix.isatty Unix.stdout in
+  let term = Sys.getenv_opt "TERM" in
+  let interactive = Unix.isatty Unix.stdout && term <> Some "dumb" in
   let preference =
     match Sys.getenv_opt "AGX_DEV_COLOR" with
     | Some "always" -> Progress.Always
@@ -53,7 +54,7 @@ let make_progress () =
   let color =
     Progress.color_enabled preference ~interactive
       ~no_color:(Sys.getenv_opt "NO_COLOR" <> None)
-      ~term:(Sys.getenv_opt "TERM")
+      ~term
   in
   Progress.create ~mode ~interactive ~color
     ~write:(fun text ->
