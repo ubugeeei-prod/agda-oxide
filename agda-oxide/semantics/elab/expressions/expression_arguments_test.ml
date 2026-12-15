@@ -1,6 +1,23 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
+  it "should retain overloaded constructor heads inside parentheses" (fun () ->
+      let source result head value =
+        {|module tpbase where
+data N : Set where z : N
+data Pair : Set where _,_ : N → N → Pair
+data Other : Set where _,_ : N → Pair → Other
+data Id (A : Set) : Set where wrap : A → Id A
+postulate map : ∀ {A B} → (A → B) → Id A → Id B
+f : (x : N) → Id |}
+        ^ result ^ "\nf x = map (" ^ head ^ " x) (wrap " ^ value ^ ")\n"
+      in
+      accepts ~bare:true (source "Pair" "(_,_)" "z");
+      accepts ~bare:true (source "Pair" "((_,_))" "z");
+      accepts ~bare:true (source "Other" "(_,_)" "(z , z)");
+      rejects ~bare:true (source "Pair" "(_,_)" "(z , z)") "no constructor";
+      rejects ~bare:true (source "N" "(_,_)" "z") "no constructor";
+      rejects ~bare:true (source "Pair" "(_,_)" "_") "unsolved metavariable");
   it "should ensure that hidden arguments are inserted and can be given"
     (fun () ->
       accepts

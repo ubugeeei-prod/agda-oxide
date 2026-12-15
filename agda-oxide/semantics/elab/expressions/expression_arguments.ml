@@ -50,6 +50,28 @@ let rec head_of_tree (rules : Expression_context.checker) (e : Session.state)
       let term, type_, rest = e.hooks.macro e ctx atom arguments None in
       (Heads.Head_term (term, type_), List.map (Operators.argument_of e) rest)
   | Mixfix.Apply (head, arguments) ->
+      (* In [(_,_) x], a parenthesis around the constructor name
+         must not force selection before the arguments are available. *)
+      let head =
+        match head with
+        | Mixfix.Leaf { Parse.form = Parse.Paren inner; _ } ->
+            let rec ungroup (expr : Parse.expr) =
+              match expr.form with
+              | Parse.Paren inner ->
+                  Term.tick e.core;
+                  ungroup inner
+              | Parse.Ident
+                when expr.first = expr.last
+                     && Context.lookup ctx (Session.text e expr.first) < 0 -> (
+                  match Session.find_entity e expr with
+                  | Some (Session.Constructors (_ :: _ :: _)) ->
+                      Mixfix.Leaf expr
+                  | _ -> head)
+              | _ -> head
+            in
+            ungroup inner
+        | _ -> head
+      in
       let head, earlier = head_of_tree rules e ctx head in
       (head, earlier @ List.map (Operators.argument_of e) arguments)
   | Mixfix.Section_ends (name, left, right, arguments) ->
