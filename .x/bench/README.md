@@ -2,6 +2,8 @@
 
 [Instance search modules](history/2026_12_15_instance_search_modules/README.md) keep all four PS-Lenses replays identical. Mean retired instructions changed by −0.12% on FilterExample and +0.01% on Grothendieck.
 
+[Site link resolution](history/2026_12_15_site_links/README.md) preserves the complete output of the six-page documentation build.
+
 [Metavariable and stuck-family modules](history/2026_12_15_unify_inference/README.md) compare per-case allocation across 72 native workloads.
 
 [Server rendering modules](history/2026_12_15_ui_ssr/README.md) preserve the generated todo code except for module names. The separate process timings were slower.
