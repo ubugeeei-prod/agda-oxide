@@ -544,6 +544,7 @@ let rec check_source session ~load ~solve ~observe ~navigation ~root ~library
       Session.fixed_constructors = Hashtbl.create 8;
       Session.nesting = 0;
       Session.auxiliaries = 0;
+      Session.quoted_patterns = None;
       Session.with_parents = Session.Ids.create 8;
       Session.point_split = None;
       Session.obligations = [];

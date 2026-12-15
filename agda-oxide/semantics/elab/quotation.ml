@@ -7,6 +7,7 @@
 
 (* The constructors that a reflected term is made of. *)
 type kit = {
+  token : int;
   (* The size of the context in which the term is quoted. *)
   outer : int;
   term_type : int;
@@ -47,14 +48,15 @@ type kit = {
   literal_meta : int;
 }
 
+let need e token name =
+  match Session.builtin e name with
+  | Some id -> id
+  | None ->
+      Session.fail e token
+        ("quoteTerm needs the " ^ name ^ " builtin (Agda.Builtin.Reflection)")
+
 let kit e token ~outer =
-  let need name =
-    match Session.builtin e name with
-    | Some id -> id
-    | None ->
-        Session.fail e token
-          ("quoteTerm needs the " ^ name ^ " builtin (Agda.Builtin.Reflection)")
-  in
+  let need = need e token in
   let list = need "LIST" in
   (* The LIST binding has checked the two constructors; the one without
      fields is the empty list. *)
@@ -68,6 +70,7 @@ let kit e token ~outer =
     constructors;
   let nil = constructors.(0) and cons = constructors.(1) in
   {
+    token;
     outer;
     term_type = need "AGDATERM";
     var = need "AGDATERMVAR";
@@ -483,6 +486,12 @@ let rec reflect e kit level env types term expected =
           list kit
             (spine e kit level env types (List.nth types index) arguments);
         ]
+  | Core.Def id
+    when Option.fold ~none:false
+           ~some:(fun table -> Session.Ids.mem table id)
+           e.quoted_patterns ->
+      let patterns = Session.Ids.find (Option.get e.quoted_patterns) id in
+      pattern_lambda e kit id arguments patterns
   | Core.Def id when Session.Ids.mem e.session.fields id ->
       let record, _ = Session.Ids.find e.session.fields id in
       let parameters = (Core.datatype_info e.core record).Core.parameters in
@@ -578,6 +587,85 @@ let rec reflect e kit level env types term expected =
       reflect e kit level env types
         (Core.quote e.core level (Core.eval e.core env term))
         expected
+
+(* A closed pattern lambda with one argument. The source rows supply
+   their order and telescope names, the checked tree supplies the
+   selected constructors and bodies. Never expose the helper's name. *)
+and pattern_lambda e kit id arguments patterns =
+  let unsupported () =
+    Session.unsupported e kit.token "quotation of this pattern lambda"
+  in
+  let need = need e kit.token in
+  let global = Core.global e.Session.core id in
+  let binder, domain, tree =
+    match (global.type_, global.definition, arguments) with
+    | ( Core.Pi (binder, domain, _),
+        Core.Function { tree = Some (Core.Bind tree); _ },
+        [] ) ->
+        (binder, domain, tree)
+    | _ -> unsupported ()
+  in
+  let telescope name binder type_ =
+    let sigma = Core.datatype_info e.core (need "SIGMA") in
+    let type_ = reflect e kit 0 [] [] type_ None in
+    list kit
+      [
+        construct sigma.constructors.(0)
+          [ Core.Lit (Core.text name); arg kit binder type_ ];
+      ]
+  in
+  let zero = Core.Lit (Core.Nat 0) in
+  let lhs pat = list kit [ arg kit binder pat ] in
+  let clause = function
+    | [ { Session.pattern = Session.P_absurd _; _ } ] when global.absurd_lambda
+      ->
+        construct (need "AGDACLAUSEABSURD")
+          [
+            telescope "()" binder domain;
+            lhs (construct (need "AGDAPATABSURD") [ zero ]);
+          ]
+    | [ { Session.pattern = Session.P_con ([ constructor ], fields, _); _ } ] ->
+        let info = Core.constructor_info e.core constructor in
+        let datatype = Core.datatype_info e.core info.datatype in
+        if datatype.parameters <> 0 || datatype.indices <> 0 then unsupported ();
+        let body =
+          match tree with
+          | Core.Split { slot = 0; data; branches; _ } when data = info.datatype
+            -> (
+              match Iarray.get branches info.ordinal with
+              | Some (count, Core.Body body) when count = info.fields -> body
+              | Some (1, Core.Bound (Core.Var 0, Core.Body body))
+                when info.fields = 1 ->
+                  substitute e.core [ Core.Var 0 ] body
+              | _ -> unsupported ())
+          | _ -> unsupported ()
+        in
+        let tel, args, env, types =
+          match (fields, (Core.global e.core constructor).type_) with
+          | [], Core.Def _ -> (list kit [], list kit [], [], [])
+          | ( [ { Session.pattern = Session.P_var (name, _); _ } ],
+              Core.Pi (field, ty, Core.Def _) ) ->
+              ( telescope name field ty,
+                list kit
+                  [ arg kit field (construct (need "AGDAPATVAR") [ zero ]) ],
+                [ { Core.operand_raw = Core.VRigid (0, []) } ],
+                [ Some (Core.eval e.core [] ty) ] )
+          | _ -> unsupported ()
+        in
+        let pattern =
+          construct (need "AGDAPATCON")
+            [ Core.Lit (Core.Name (Core.Defined_name constructor)); args ]
+        in
+        let body =
+          eta_contract e
+            (instantiate ~read_back:true e kit.token info.fields env body)
+        in
+        construct (need "AGDACLAUSECLAUSE")
+          [ tel; lhs pattern; reflect e kit info.fields env types body None ]
+    | _ -> unsupported ()
+  in
+  construct (need "AGDATERMEXTLAM")
+    [ list kit (List.map clause patterns); list kit [] ]
 
 (* A definition with its first [parameters] arguments left out as
    [unknown], and the first [free] of those dropped. *)

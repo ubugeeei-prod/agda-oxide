@@ -1045,7 +1045,11 @@ let finish_declaration ?wait_for ?(defer = false) ?(also = []) e mark =
         e
         ~default:(e.nesting = 0 && e.deferred = []);
       settle_and_retry ());
-    let complete = e.nesting = 0 && e.deferred = [] in
+    (* A pattern lambda in quoteTerm can finish while the surrounding
+       signature still relies on its unresolved type obligations. *)
+    let complete =
+      e.nesting = 0 && e.deferred = [] && e.quoted_patterns = None
+    in
     let due meta =
       complete || meta >= mark
       || List.exists (fun (first, limit) -> meta >= first && meta < limit) also
@@ -1088,7 +1092,7 @@ let finish_declaration ?wait_for ?(defer = false) ?(also = []) e mark =
     List.iter (fun (first, limit) -> unsolved e first limit) also;
     unsolved e mark (Core.meta_count e.core);
     Sizes.retry_domain_checks e ~complete:(complete && e.pending = []);
-    if e.nesting = 0 && e.deferred = [] then (
+    if complete then (
       (* A solution awaiting its quantity check may have a blocked head
          whose clauses are still to come. Keep such checks until the group
          can no longer learn anything from a following declaration. *)

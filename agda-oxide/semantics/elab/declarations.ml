@@ -2169,6 +2169,11 @@ let extended_lambda e ctx (expr : Parse.expr) expected =
              nodes
       in
       Definitions.define_function ~defer_metas e ctx id expr.first nodes;
+      (match e.quoted_patterns with
+      | None -> ()
+      | Some patterns ->
+          Session.Ids.replace patterns id
+            (List.map (fun (node : Session.node) -> node.patterns) nodes));
       (match expr.form with
       | Parse.Absurd_lambda _ ->
           (Core.global e.core id).Core.absurd_lambda <- true

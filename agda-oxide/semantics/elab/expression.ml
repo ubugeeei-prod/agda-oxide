@@ -2611,9 +2611,14 @@ and head_of_tree e ctx (tree : Parse.expr Mixfix.tree) =
       (Mixfix.Leaf ({ form = Parse.Quote; _ } as keyword), quoted :: arguments)
     when Session.text e keyword.first = "quoteTerm" ->
       (* Agda infers the quoted term, then reflects it. *)
-      let term, type_ = infer_tree e ctx quoted in
+      let outer = e.Session.quoted_patterns in
+      e.quoted_patterns <- Some (Session.Ids.create 4);
       let reflected, term_type =
-        Quotation.quote_term e ctx keyword.first term type_
+        Fun.protect
+          ~finally:(fun () -> e.quoted_patterns <- outer)
+          (fun () ->
+            let term, type_ = infer_tree e ctx quoted in
+            Quotation.quote_term e ctx keyword.first term type_)
       in
       ( Heads.Head_term (reflected, term_type),
         List.map (Operators.argument_of e) arguments )

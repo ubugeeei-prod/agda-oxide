@@ -766,6 +766,9 @@ type state = {
   fixed_constructors : (int, scoped_constructor list) Hashtbl.t;
   mutable nesting : int;
   mutable auxiliaries : int;
+  (* Keep source order and binder names only while checking a quoteTerm.
+     Case trees retain the checked bodies but erase this syntax. *)
+  mutable quoted_patterns : arg_pattern list list Ids.t option;
   with_parents : int Ids.t;
   mutable point_split : point_split option;
   mutable obligations : obligation list;
