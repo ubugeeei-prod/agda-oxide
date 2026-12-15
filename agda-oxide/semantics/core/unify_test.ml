@@ -4501,6 +4501,45 @@ let () =
       assert_eq ~expected:true (inspect_lambdas st ~lossy:true changed);
       require (before - Term.remaining_steps st < 64) "read the images";
       equal_int ~expected:0 (Term.depth st));
+  it "should expire a costly read after bounded protection and normal rotation"
+    (fun () ->
+      let st = Term.create () in
+      let table = Array.make (Unify.lambda_buckets * Unify.lambda_ways) Null in
+      let binder = Term.explicit "a" in
+      let l = { Term.body = Term.Var 0; env = [] } in
+      let r = { Term.body = Term.Var 1; env = cells [ variable 0 ] } in
+      let save i cost = Unify.save_lambda st table i binder l binder r cost in
+      let seen i = Unify.seen_lambda st table i binder l binder r in
+      save 1 Unify.costly_read;
+      for i = 1 to Unify.max_holds do
+        save (1 + i) 192;
+        assert_eq ~expected:true (seen 1);
+        assert_eq ~expected:true (seen (1 + i))
+      done;
+      assert_eq ~expected:false (seen 2);
+      for i = 1 to Unify.lambda_ways do
+        save (i + 1000) 192;
+        assert_eq ~expected:(i < Unify.lambda_ways) (seen 1)
+      done);
+  it "should let a tied or costlier read replace the protected front" (fun () ->
+      let st = Term.create () in
+      let binder = Term.explicit "a" in
+      let c = { Term.body = Term.Var 0; env = [] } in
+      let test price incoming =
+        let table =
+          Array.make (Unify.lambda_buckets * Unify.lambda_ways) Null
+        in
+        let save i n = Unify.save_lambda st table i binder c binder c n in
+        save 1 price;
+        save 2 incoming;
+        match table.(Unify.lambda_slot c) with
+        | Null -> fail "empty lambda bucket"
+        | This entry -> equal_int ~expected:2 entry.Unify.level_at
+      in
+      let limit = Unify.costly_read in
+      test (limit - 1) 192;
+      test limit limit;
+      test limit (limit + 1));
   it "should inspect repeated lambda pairs once at a stable depth" (fun () ->
       List.iter
         (fun eval_mode ->

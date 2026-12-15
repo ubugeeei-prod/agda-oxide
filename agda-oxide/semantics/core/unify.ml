@@ -1655,6 +1655,8 @@ let forwarded_path st arguments image =
   | _ -> false
 
 type lambda_read = {
+  cost : int;
+  mutable holds : int;
   left_binder : Term.binder;
   left_closure : Term.closure;
   right_binder : Term.binder;
@@ -1674,7 +1676,7 @@ type comparison =
       mutable spine_delay : int;
       mutable spine_shift : int;
       mutable after : int;
-      mutable lambdas : lambda_read option array;
+      mutable lambdas : lambda_read or_null array;
     }
 
 (* Direct Glue reductions shorten repeated inspections. Admit a completed
@@ -1864,6 +1866,8 @@ let same_captures st left right =
    child of a failed comparison. No entry crosses into a solving walk. *)
 let lambda_buckets = 32
 let lambda_ways = 4
+let costly_read = 262_144
+let max_holds = 64
 
 let lambda_slot (left : Term.closure) =
   let bucket = Hashtbl.hash_param 16 48 left land (lambda_buckets - 1) in
@@ -1875,8 +1879,8 @@ let seen_lambda st table level a (l : Term.closure) b (r : Term.closure) =
     if i = lambda_ways then false
     else
       match table.(slot + i) with
-      | None -> false
-      | Some p ->
+      | Null -> false
+      | This p ->
           p.level_at = level
           && st.Term.depth <= p.depth_at
           && a == p.left_binder && b == p.right_binder
@@ -1888,12 +1892,26 @@ let seen_lambda st table level a (l : Term.closure) b (r : Term.closure) =
   in
   find 0
 
-let save_lambda st table level a l b r =
+(* Keep the most expensive completed body at the front for at most
+   [max_holds] cheaper insertions. The other slots keep rotating. Once
+   displaced, a protected entry ages out normally. Hits never renew it. *)
+let save_lambda st table level a l b r cost =
   let slot = lambda_slot l in
-  Array.blit table slot table (slot + 1) (lambda_ways - 1);
-  table.(slot) <-
-    Some
+  let keep =
+    match table.(slot) with
+    | This p when p.cost >= costly_read && p.cost > cost && p.holds < max_holds
+      ->
+        p.holds <- p.holds + 1;
+        1
+    | _ -> 0
+  in
+  let first = slot + keep in
+  Array.blit table first table (first + 1) (lambda_ways - 1 - keep);
+  table.(first) <-
+    This
       {
+        cost;
+        holds = 0;
         left_binder = a;
         left_closure = l;
         right_binder = b;
@@ -2351,10 +2369,11 @@ and unify st (mode @ local) level left right =
               let before = st.fuel in
               p.after <- before - (start - before);
               unify_lambdas st mode level a l b r;
-              if before - st.fuel >= 192 then (
+              let cost = before - st.fuel in
+              if cost >= 192 then (
                 if Array.length p.lambdas = 0 then
-                  p.lambdas <- Array.make (lambda_buckets * lambda_ways) None;
-                save_lambda st p.lambdas level a l b r))
+                  p.lambdas <- Array.make (lambda_buckets * lambda_ways) Null;
+                save_lambda st p.lambdas level a l b r cost))
         | _ -> unify_lambdas st mode level a l b r)
     | Term.VLam _, Term.VDef (id, spine) when partial_element st id spine ->
         unify_on_faces st mode level id spine left

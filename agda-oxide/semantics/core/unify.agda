@@ -139,6 +139,31 @@ module SpineReplay (State : Set) where
   preserve-replay w yes no s (quiet ok) rewrite replay-unnecessary w s ok = refl
   preserve-replay w yes no s (requested ok) = refl
 
+  -- Every occupied slot carries a successful observation from this
+  -- inspection. Protecting the first slot can evict different evidence
+  -- but cannot create evidence for a new comparison.
+  module Bucket (s : State) (flag : Bool) where
+    record Entry : Set where
+      constructor entry
+      field
+        walk : Walk
+        valid : Seen walk s flag
+
+    data Four : Set where
+      slots : Entry → Entry → Entry → Entry → Four
+
+    insert : Bool → Entry → Four → Four
+    insert false new (slots a b c d) = slots new a b c
+    insert true new (slots a b c d) = slots a new b c
+
+    front : Four → Entry
+    front (slots a b c d) = a
+
+    successful : ∀ keep new old →
+      let e = front (insert keep new old) in run false (Entry.walk e) s ≡ just s
+    successful false (entry w ok) (slots a b c d) = read-success w s ok
+    successful true new (slots (entry w ok) b c d) = read-success w s ok
+
 -- Under the final solution store, comparing all four arguments
 -- suffices for a path image that forwards them in order. The checker
 -- separately establishes that the family closes over the carrier.
