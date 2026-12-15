@@ -1,0 +1,20 @@
+(executable
+ (name sample_cost)
+ (modules sample_cost)
+ (modes native)
+ (libraries agx-jit.eval))
+
+(rule
+ (target accounting.csv)
+ (action
+  (with-stdout-to
+   %{target}
+   (progn
+    (run %{exe:sample_cost.exe} 1)
+    (run %{exe:sample_cost.exe} 256)))))
+
+(test
+ (name sample_cost_test)
+ (modules sample_cost_test)
+ (deps accounting.csv)
+ (libraries agx-test))
