@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Independent record fields](history/2026_12_16_independent_record_fields/README.md) restore 197 SmashProduct definitions. On UF/Pullback, mean instructions fell 0.15% and peak RSS rose 0.15%.
+
 [Pattern lambda checks](history/2026_12_16_lambda_branches/README.md) resolve the pending constructor in Graded.Usage.Properties.Zero-one and preserve all 1,208 definitions in Usage.Inversion.
 
 [Projected operations](history/2026_12_16_projected_indices/README.md) allow all 178 definitions in TypeTopology’s StructureIdentityPrinciple. Median user time on the control was unchanged.
