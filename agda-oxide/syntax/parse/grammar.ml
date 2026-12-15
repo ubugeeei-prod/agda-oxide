@@ -20,13 +20,13 @@ let rec expression cursor =
         let domain = application cursor in
         Cursor.expect cursor Lex.Arrow;
         let codomain = expression cursor in
-        Cursor.node cursor erasure.Concrete.at
+        Cursor.node cursor erasure.at
           (Concrete.Erased_arrow (erasure, domain, codomain))
     | Lex.Keyword when Cursor.word cursor "let" -> let_in cursor
     | Lex.Keyword when Cursor.word cursor "do" -> do_block cursor
     | _ -> (
         if at_typed_binding cursor then
-          let first = Cursor.token_at cursor cursor.Cursor.position in
+          let first = Cursor.token_at cursor cursor.position in
           let bindings = telescope cursor in
           pi_after cursor first telescope bindings
         else
@@ -41,10 +41,10 @@ let rec expression cursor =
   Cursor.leave cursor;
   result
 
-and arrow_after cursor left =
+and arrow_after cursor (left : Concrete.expr) =
   if Cursor.accept cursor Lex.Arrow then
     let right = expression cursor in
-    Cursor.node cursor left.Concrete.first (Concrete.Arrow (left, right))
+    Cursor.node cursor left.first (Concrete.Arrow (left, right))
   else left
 
 and telescope cursor =
@@ -59,9 +59,9 @@ and telescope cursor =
 and parenthesized_declaration cursor =
   if starts_parenthesized cursor "open" then (
     let opening = Cursor.take cursor in
-    let declaration = cursor.Cursor.declaration cursor in
+    let declaration = cursor.declaration cursor in
     Cursor.expect cursor Lex.Right_paren;
-    match declaration.Concrete.decl with
+    match declaration.decl with
     | Concrete.Open _ -> Telescope_declaration (opening, [ declaration ])
     | _ ->
         Cursor.fail_at declaration.token
@@ -91,7 +91,7 @@ and telescope_declaration cursor =
   | Telescope_declaration (first, declarations) ->
       Some (Local_declarations (first, declarations))
   | Let_atom expression ->
-      Cursor.fail_at expression.Concrete.first "expected a telescope binding"
+      Cursor.fail_at expression.first "expected a telescope binding"
 
 and pi_after cursor first read_bindings bindings =
   match telescope_declaration cursor with
@@ -107,8 +107,8 @@ and pi_after cursor first read_bindings bindings =
       in
       pi_with_locals cursor first read_bindings count parts
 
-and pi_with_locals cursor first read_bindings count reversed =
-  let depth = cursor.Cursor.depth in
+and pi_with_locals (cursor : Cursor.cursor) first read_bindings count reversed =
+  let depth = cursor.depth in
   let rec collect count reversed =
     if count > cursor.max_depth - depth then raise Concrete.Resource_exhausted;
     let start = Cursor.token_at cursor cursor.position in
@@ -152,12 +152,11 @@ and typed_bindings cursor reversed =
   if
     visibility <> Concrete.Explicit
     && Cursor.kind cursor = Lex.Name
-    && Cursor.raw_kind cursor (cursor.Cursor.position + 1) = Lex.Equals
+    && Cursor.raw_kind cursor (cursor.position + 1) = Lex.Equals
   then (
-    let binding = named_binding cursor visibility in
+    let binding : Concrete.binding = named_binding cursor visibility in
     close_group cursor visibility;
-    { binding with Concrete.irrelevant; Concrete.erasure; Concrete.tactic }
-    :: reversed)
+    { binding with irrelevant; erasure; tactic } :: reversed)
   else ordinary_bindings cursor reversed visibility irrelevant erasure tactic
 
 and ordinary_bindings cursor reversed visibility irrelevant erasure tactic =
@@ -182,8 +181,7 @@ and ordinary_bindings cursor reversed visibility irrelevant erasure tactic =
           (visibility, [], pattern) :: append_names visibility names groups
         in
         group_names ~hidden visibility [] groups
-    | Lex.Name when Cursor.raw_kind cursor (cursor.Cursor.position + 1) = Lex.At
-      ->
+    | Lex.Name when Cursor.raw_kind cursor (cursor.position + 1) = Lex.At ->
         let name = Cursor.take cursor in
         ignore (Cursor.take cursor);
         let pattern = Some (atom cursor) in
@@ -199,16 +197,16 @@ and ordinary_bindings cursor reversed visibility irrelevant erasure tactic =
   let type_ = expression cursor in
   close_group cursor visibility;
   let type_ = Some type_ in
-  let prepend reversed (visibility, names, pattern) =
+  let prepend reversed (visibility, names, pattern) : Concrete.binding list =
     {
-      Concrete.visibility;
-      Concrete.names;
-      Concrete.type_;
-      Concrete.irrelevant;
-      Concrete.erasure;
-      Concrete.tactic;
-      Concrete.pattern;
-      Concrete.local = None;
+      visibility;
+      names;
+      type_;
+      irrelevant;
+      erasure;
+      tactic;
+      pattern;
+      local = None;
     }
     :: reversed
   in
@@ -222,7 +220,7 @@ and attributes cursor =
   let erasure = ref None and tactic = ref None in
   while Cursor.kind cursor = Lex.At do
     if
-      Cursor.raw_kind cursor (cursor.Cursor.position + 1) = Lex.Left_paren
+      Cursor.raw_kind cursor (cursor.position + 1) = Lex.Left_paren
       && Cursor.raw_kind cursor (cursor.position + 2) = Lex.Keyword
       && Cursor.matches cursor (cursor.position + 2) "tactic"
     then (
@@ -252,13 +250,13 @@ and binders ?(lambda_patterns = false) ?(stop_at_let = false) cursor =
       match Cursor.kind cursor with
       | Lex.Name
         when lambda_patterns
-             && Cursor.raw_kind cursor (cursor.Cursor.position + 1) = Lex.At
+             && Cursor.raw_kind cursor (cursor.position + 1) = Lex.At
              && Cursor.raw_kind cursor (cursor.position + 2) = Lex.Left_paren ->
           (* [λ p@(a , b) → …] names the argument and takes it apart. *)
           let name = Cursor.take cursor in
           ignore (Cursor.take cursor);
           let binding = pattern_binding cursor Concrete.Explicit in
-          bindings := { binding with Concrete.names = [ name ] } :: !bindings
+          bindings := { binding with names = [ name ] } :: !bindings
       | Lex.Name | Lex.Underscore ->
           bindings :=
             free_binding cursor Concrete.Explicit ~irrelevant:false None
@@ -308,64 +306,63 @@ and binders ?(lambda_patterns = false) ?(stop_at_let = false) cursor =
   done;
   List.rev !bindings
 
-and free_binding cursor visibility ~irrelevant erasure =
+and free_binding cursor visibility ~irrelevant erasure : Concrete.binding =
   {
-    Concrete.visibility;
-    Concrete.names = [ binder_name cursor ];
-    Concrete.type_ = None;
-    Concrete.irrelevant;
-    Concrete.erasure;
-    Concrete.tactic = None;
-    Concrete.pattern = None;
-    Concrete.local = None;
+    visibility;
+    names = [ binder_name cursor ];
+    type_ = None;
+    irrelevant;
+    erasure;
+    tactic = None;
+    pattern = None;
+    local = None;
   }
 
 (* A lambda binder that takes its argument apart: [λ (a , b) → …]. *)
-and pattern_binding cursor visibility =
+and pattern_binding cursor visibility : Concrete.binding =
   let pattern = atom cursor in
   {
-    Concrete.visibility;
-    Concrete.names = [];
-    Concrete.type_ = None;
-    Concrete.irrelevant = false;
-    Concrete.erasure = None;
-    Concrete.tactic = None;
-    Concrete.pattern = Some pattern;
-    Concrete.local = None;
+    visibility;
+    names = [];
+    type_ = None;
+    irrelevant = false;
+    erasure = None;
+    tactic = None;
+    pattern = Some pattern;
+    local = None;
   }
 
-and named_binding cursor visibility =
+and named_binding cursor visibility : Concrete.binding =
   let argument = Cursor.take cursor in
   ignore (Cursor.take cursor);
   let name = binder_name cursor in
   let form =
-    if Lex.kind cursor.Cursor.tokens name = Lex.Underscore then
-      Concrete.Underscore
+    if Lex.kind cursor.tokens name = Lex.Underscore then Concrete.Underscore
     else Concrete.Ident
   in
   Cursor.spend cursor;
   Cursor.spend cursor;
-  let inner = { Concrete.first = name; Concrete.last = name; Concrete.form } in
+  let inner : Concrete.expr = { first = name; last = name; form } in
   (* [λ {A = X : T} → …] also gives the binder's type. *)
   let type_ =
     if Cursor.accept cursor Lex.Colon then Some (expression cursor) else None
   in
   {
-    Concrete.visibility;
-    Concrete.names = [ name ];
-    Concrete.type_;
-    Concrete.irrelevant = false;
-    Concrete.erasure = None;
-    Concrete.tactic = None;
+    visibility;
+    names = [ name ];
+    type_;
+    irrelevant = false;
+    erasure = None;
+    tactic = None;
     (* The argument's name and the binder, for the checker to match. *)
-    Concrete.pattern =
+    pattern =
       Some
         {
-          Concrete.first = argument;
-          Concrete.last = name;
-          Concrete.form = Concrete.Named (argument, inner);
+          first = argument;
+          last = name;
+          form = Concrete.Named (argument, inner);
         };
-    Concrete.local = None;
+    local = None;
   }
 
 and free_group ?(lambda_patterns = false) cursor visibility ~irrelevant bindings
@@ -381,17 +378,14 @@ and free_group ?(lambda_patterns = false) cursor visibility ~irrelevant bindings
       (not irrelevant) && erasure = None && tactic = None
       && visibility <> Concrete.Explicit
       && Cursor.kind cursor = Lex.Name
-      && Cursor.raw_kind cursor (cursor.Cursor.position + 1) = Lex.Equals
+      && Cursor.raw_kind cursor (cursor.position + 1) = Lex.Equals
     then
       (* [λ {A = X} → …] binds the hidden argument named [A] as [X]; it
          stands alone in its braces. *)
       named_binding cursor visibility :: bindings
     else
       read
-        ({
-           (free_binding cursor visibility ~irrelevant erasure) with
-           Concrete.tactic;
-         }
+        ({ (free_binding cursor visibility ~irrelevant erasure) with tactic }
         :: bindings)
   in
   let group = read bindings in
@@ -419,7 +413,7 @@ and absurd_lambda_visibility cursor = Lambda.absurd_lambda_visibility cursor
 
 and let_in cursor =
   let first = Cursor.take cursor in
-  let declarations = Cursor.block cursor cursor.Cursor.declaration in
+  let declarations = Cursor.block cursor cursor.declaration in
   let_body cursor first declarations
 
 and let_body cursor first declarations =
@@ -430,9 +424,9 @@ and let_body cursor first declarations =
 
 and do_block cursor =
   (* Each statement adds a continuation around the rest of the block. *)
-  let statement cursor =
+  let statement (cursor : Cursor.cursor) =
     let statement = do_statement cursor in
-    cursor.Cursor.depth <- cursor.Cursor.depth + 1;
+    cursor.depth <- cursor.depth + 1;
     statement
   in
   Statements.do_block ~statement cursor
@@ -454,7 +448,7 @@ and application cursor =
     Cursor.fail cursor "expected an expression"
   else application_after cursor (atom cursor)
 
-and application_after cursor first =
+and application_after cursor (first : Concrete.expr) =
   if not (starts_atom cursor || starts_tail cursor) then first
   else
     let atoms = ref [ first ] in
@@ -466,11 +460,11 @@ and application_after cursor first =
         running := false)
       else running := false
     done;
-    Cursor.node cursor first.Concrete.first (Concrete.Raw_app (List.rev !atoms))
+    Cursor.node cursor first.first (Concrete.Raw_app (List.rev !atoms))
 
 and atom cursor =
   Cursor.enter cursor;
-  let first = Cursor.token_at cursor cursor.Cursor.position in
+  let first = Cursor.token_at cursor cursor.position in
   let result =
     match Cursor.kind cursor with
     | Lex.Name when Cursor.matches cursor cursor.position "⦇⦈" ->
@@ -485,7 +479,7 @@ and atom cursor =
         Cursor.node cursor first Concrete.Ellipsis
     | Lex.Name ->
         let name = qualified_name cursor in
-        if Cursor.kind cursor = Lex.At && name.Concrete.first = name.last then (
+        if Cursor.kind cursor = Lex.At && name.first = name.last then (
           ignore (Cursor.take cursor);
           let pattern = atom cursor in
           Cursor.node cursor first (Concrete.As (name.first, pattern)))
@@ -512,13 +506,9 @@ and atom cursor =
     | Lex.Left_paren -> parenthesized cursor first
     | Lex.Left_brace | Lex.Left_instance ->
         let visibility = hidden_open cursor in
-        let inner =
+        let inner : Concrete.expr =
           if closes_group cursor visibility then
-            {
-              Concrete.first;
-              Concrete.last = first;
-              Concrete.form = Concrete.Absurd;
-            }
+            { first; last = first; form = Concrete.Absurd }
           else braced cursor
         in
         close_group cursor visibility;
@@ -560,8 +550,8 @@ and idiom_branches cursor first ~ascii =
     if ascii then "expected |) to close the idiom bracket"
     else "expected ⦈ to close the idiom bracket"
   in
-  let rec needs_parens expression =
-    match expression.Concrete.form with
+  let rec needs_parens (expression : Concrete.expr) =
+    match expression.form with
     | Concrete.Lambda _ | Concrete.Absurd_lambda _ | Concrete.Ext_lambda _
     | Concrete.Pi _ | Concrete.Let _ | Concrete.Do _ ->
         true
@@ -577,7 +567,7 @@ and idiom_branches cursor first ~ascii =
       Cursor.node cursor first (Concrete.Idiom (List.rev reversed)))
     else if
       Cursor.kind cursor = Lex.Bar
-      && Cursor.raw_kind cursor (cursor.Cursor.position + 1) <> Lex.Right_paren
+      && Cursor.raw_kind cursor (cursor.position + 1) <> Lex.Right_paren
     then (
       if needs_parens alternative then
         Cursor.fail cursor
@@ -603,10 +593,10 @@ and reversed_module_arguments ?(import = false) cursor =
 
 (* Avoid building two transient expression nodes when a simple alias
    ends the declaration. Other suffixes are classified after parsing. *)
-and ends_with_alias cursor =
+and ends_with_alias (cursor : Cursor.cursor) =
   Cursor.word cursor "as"
   &&
-  let target = cursor.Cursor.position + 1 in
+  let target = cursor.position + 1 in
   Cursor.visible cursor target
   && (not (Cursor.visible cursor (target + 1)))
   &&

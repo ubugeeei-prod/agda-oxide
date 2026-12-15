@@ -1,11 +1,12 @@
 (* The [--html-syntax] scanner chooses a mode from the innermost frame.
    Each call to [scan_one] emits one concrete token and moves forward. *)
+module Agda = Agda_scan
 
 let advance, at_end, starts_with, emit, report =
   Tokens.(advance, at_end, starts_with, emit, report)
 
 let flag, space_flag, control_flag, word_flag, bump =
-  Agda_scan.(flag, space_flag, control_flag, word_flag, bump)
+  Agda.(flag, space_flag, control_flag, word_flag, bump)
 
 let markup_option = "--html-syntax"
 let markup_opening = "html\xe2\x9f\xa6"
@@ -16,7 +17,7 @@ let markup_closing = "\xe2\x9f\xa7"
 let enables_markup (tokens : Tokens.t) start length =
   let bytes = tokens.bytes in
   let stop =
-    if length >= 6 && Agda_scan.same bytes (start + length - 3) 3 "#-}" then
+    if length >= 6 && Agda.same bytes (start + length - 3) 3 "#-}" then
       start + length - 3
     else start + length
   in
@@ -98,7 +99,7 @@ let next_byte (tokens : Tokens.t) =
   else '\000'
 
 let markup_comment (tokens : Tokens.t) start line column =
-  Agda_scan.scan_nested tokens ~opening:"{-" ~closing:"-}"
+  Agda.scan_nested tokens ~opening:"{-" ~closing:"-}"
     ~error:Tokens.Unterminated_comment start;
   emit tokens Tokens.Block_comment start line column
 
@@ -170,7 +171,7 @@ let scan_tag (tokens : Tokens.t) ~closing =
     if Char.code first < 0x80 then flag bytes start land space_flag <> 0
     else Utf8.is_space (Utf8.decode bytes ~offset:start).#scalar
   in
-  if space || first = '\n' || first = '\r' then Agda_scan.scan_agda tokens
+  if space || first = '\n' || first = '\r' then Agda.scan_agda tokens
   else
     match first with
     | '>' ->
@@ -186,7 +187,7 @@ let scan_tag (tokens : Tokens.t) ~closing =
         bump tokens;
         emit tokens Tokens.Equals start line column
     | '"' ->
-        Agda_scan.scan_quoted tokens '"' start;
+        Agda.scan_quoted tokens '"' start;
         emit tokens Tokens.String start line column
     | '{' when next_byte tokens = '-' -> markup_comment tokens start line column
     | '{' -> open_splice tokens start line column
@@ -232,7 +233,7 @@ let scan_splice (tokens : Tokens.t) ~start ~braces ~fresh rest =
     tokens.frames <- Tokens.Splice { start; braces; fresh = false } :: rest;
     open_markup tokens)
   else (
-    Agda_scan.scan_agda tokens;
+    Agda.scan_agda tokens;
     match Tokens.stored_kind tokens (tokens.count - 1) with
     | Tokens.Left_brace ->
         tokens.frames <-
@@ -252,7 +253,7 @@ let scan_one (tokens : Tokens.t) =
   | [] ->
       if opens_markup tokens then open_markup tokens
       else (
-        Agda_scan.scan_agda tokens;
+        Agda.scan_agda tokens;
         if tokens.leading then note_leading tokens)
   | Tokens.Splice { start; braces; fresh } :: rest ->
       scan_splice tokens ~start ~braces ~fresh rest

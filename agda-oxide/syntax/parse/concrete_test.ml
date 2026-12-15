@@ -138,10 +138,9 @@ let () =
           equal_int ~expected:level.at
             (Option.get (Concrete.first_erasure file));
           List.iter
-            (fun (annotation, spelling) ->
-              equal_string ~expected:"@"
-                (Lex.text tokens annotation.Concrete.at);
+            (fun ((annotation : Concrete.erasure), spelling) ->
+              equal_string ~expected:"@" (Lex.text tokens annotation.at);
               equal_string ~expected:spelling
-                (Lex.text tokens annotation.Concrete.annotation))
+                (Lex.text tokens annotation.annotation))
             [ (level, "0"); (parameter, "erased"); (domain, "0") ]
       | _ -> fail "erasure annotations or their binder modes were lost")

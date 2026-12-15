@@ -1,11 +1,13 @@
+module Agda = Agda_scan
+module Markup = Markup_scan
 include Tokens
 
-let[@zero_alloc] natural tokens index = Agda_scan.natural tokens index
-let scan_one = Markup_scan.scan_one
-let literal_space = Agda_scan.literal_space
+let[@zero_alloc] natural tokens index = Agda.natural tokens index
+let scan_one = Markup.scan_one
+let literal_space = Agda.literal_space
 
 let finish tokens =
-  Markup_scan.finish_markup tokens;
+  Markup.finish_markup tokens;
   close_ranges tokens
 
 let scan ?max_bytes ?max_tokens ?max_depth ?max_diagnostics source =
@@ -21,7 +23,7 @@ let scan ?max_bytes ?max_tokens ?max_depth ?max_diagnostics source =
     while not (at_end tokens) do
       scan_one tokens
     done
-  else Agda_scan.scan_remaining tokens;
+  else Agda.scan_remaining tokens;
   finish tokens
 
 (* Literal decoding reads a token back after scanning; the scanner only finds
@@ -143,10 +145,10 @@ let rec next_escape bytes stop position =
   else if Char.code bytes.[position] < 0x80 then
     let width =
       if position <= stop - 8 then
-        let word = Agda_scan.load64 bytes position in
+        let word = Agda.load64 bytes position in
         if
           Int64.logand word 0x8080_8080_8080_8080L = 0L
-          && not (Agda_scan.contains_byte word 0x5c5c_5c5c_5c5c_5c5cL)
+          && not (Agda.contains_byte word 0x5c5c_5c5c_5c5c_5c5cL)
         then 8
         else 1
       else 1
@@ -406,7 +408,7 @@ let scan_layers tokens classify =
   let code stop =
     while tokens.position < stop do
       if tokens.leading || tokens.markup then scan_one tokens
-      else Agda_scan.scan_agda tokens
+      else Agda.scan_agda tokens
     done
   in
   let rec lines layer opened start =

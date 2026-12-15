@@ -52,7 +52,7 @@ let syntax cursor first =
   ignore (Cursor.take cursor);
   let name = Cursor.name cursor in
   (* Agda: a syntax declaration is for a name with one name part. *)
-  if String.contains (Lex.text cursor.Cursor.tokens name) '_' then
+  if String.contains (Lex.text cursor.tokens name) '_' then
     Cursor.fail_at name
       "syntax declarations are allowed only for simple names (without holes)";
   let hole () =

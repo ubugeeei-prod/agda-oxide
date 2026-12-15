@@ -2,11 +2,11 @@ let do_block ~statement cursor =
   let first = Cursor.take cursor in
   if Cursor.kind cursor = Lex.Left_brace then
     Cursor.unsupported cursor "explicit braces in a do block";
-  let depth = cursor.Cursor.depth in
+  let depth = cursor.depth in
   let statements = Cursor.block cursor statement in
   cursor.depth <- depth;
-  let rec visible_absurd pattern =
-    match pattern.Concrete.form with
+  let rec visible_absurd (pattern : Concrete.expr) =
+    match pattern.form with
     | Concrete.Absurd -> true
     | Concrete.Paren inner | Concrete.As (_, inner) -> visible_absurd inner
     | _ -> false
@@ -31,7 +31,7 @@ let do_block ~statement cursor =
 let do_statement ~let_body ~do_statement_after_let cursor =
   if Cursor.keyword cursor "let" then
     let first = Cursor.take cursor in
-    let declarations = Cursor.block cursor cursor.Cursor.declaration in
+    let declarations = Cursor.block cursor cursor.declaration in
     if Cursor.keyword cursor "in" then
       (* [let ds in e] is an ordinary expression statement. *)
       Concrete.Do_then (let_body cursor first declarations)
@@ -42,19 +42,19 @@ let do_statement ~let_body ~do_statement_after_let cursor =
 
 (* Each alternative matches the one bound value: [suc k → e] is the
    pattern [suc k] forms one argument. *)
-let alternative cursor clause =
+let alternative cursor (clause : Concrete.lam_clause) =
   match clause with
-  | { Concrete.patterns = first :: _ :: _ as atoms; _ } as clause ->
+  | { patterns = first :: _ :: _ as atoms; _ } as clause ->
       let last = List.nth atoms (List.length atoms - 1) in
       Cursor.spend cursor;
       {
         clause with
-        Concrete.patterns =
+        patterns =
           [
             {
-              Concrete.first = first.Concrete.first;
-              Concrete.last = last.Concrete.last;
-              Concrete.form = Concrete.Raw_app atoms;
+              Concrete.first = first.first;
+              last = last.last;
+              form = Concrete.Raw_app atoms;
             };
           ];
       }
@@ -69,36 +69,34 @@ let do_statement_after_let ~do_bind ~alternative cursor =
     match statement with
     | Concrete.Do_bind { name; arrow; value } ->
         let form =
-          if Lex.kind cursor.Cursor.tokens name = Lex.Underscore then
+          if Lex.kind cursor.tokens name = Lex.Underscore then
             Concrete.Underscore
           else Concrete.Ident
         in
         Cursor.spend cursor;
-        let pattern =
-          { Concrete.first = name; Concrete.last = name; Concrete.form }
-        in
+        let pattern = { Concrete.first = name; last = name; form } in
         Concrete.Do_match { pattern; arrow; value; alternatives }
     | Concrete.Do_match bind -> Concrete.Do_match { bind with alternatives }
     | Concrete.Do_then _ | Concrete.Do_let _ ->
         Cursor.fail_at where "a where block in a do block needs a bind")
   else statement
 
-let do_bind ~expression cursor =
-  let statement = expression cursor in
+let do_bind ~expression (cursor : Cursor.cursor) =
+  let statement : Concrete.expr = expression cursor in
   let arrow (expr : Concrete.expr) =
-    expr.Concrete.first = expr.last
+    expr.first = expr.last
     &&
-    let tokens = cursor.Cursor.tokens in
+    let tokens = cursor.tokens in
     Lex.matches tokens expr.first "←" || Lex.matches tokens expr.first "<-"
   in
-  let bound_value (separator : Concrete.expr) = function
-    | [] ->
-        Cursor.fail_at separator.Concrete.first "a do bind needs an expression"
+  let bound_value (separator : Concrete.expr) (rest : Concrete.expr list) =
+    match rest with
+    | [] -> Cursor.fail_at separator.first "a do bind needs an expression"
     | [ value ] -> value
     | first :: _ as rest ->
-        Cursor.node cursor first.Concrete.first (Concrete.Raw_app rest)
+        Cursor.node cursor first.first (Concrete.Raw_app rest)
   in
-  match statement.Concrete.form with
+  match statement.form with
   | Concrete.Raw_app atoms -> (
       match List.find_opt arrow atoms with
       | None -> Concrete.Do_then statement
@@ -106,15 +104,15 @@ let do_bind ~expression cursor =
           match atoms with
           | {
               Concrete.first = name;
-              Concrete.last;
-              Concrete.form = Concrete.Ident | Concrete.Underscore;
+              last;
+              form = Concrete.Ident | Concrete.Underscore;
             }
             :: delimiter :: rest
             when name = last && delimiter == separator ->
               Concrete.Do_bind
                 {
                   name;
-                  arrow = separator.Concrete.first;
+                  arrow = separator.first;
                   value = bound_value separator rest;
                 }
           | first :: _ when first != separator ->
@@ -131,9 +129,9 @@ let do_bind ~expression cursor =
                     let last = List.nth pattern (List.length pattern - 1) in
                     Cursor.spend cursor;
                     {
-                      Concrete.first = first.Concrete.first;
-                      Concrete.last = last.Concrete.last;
-                      Concrete.form = Concrete.Raw_app pattern;
+                      Concrete.first = first.first;
+                      last = last.last;
+                      form = Concrete.Raw_app pattern;
                     }
               in
               Concrete.Do_match

@@ -9,11 +9,11 @@ let closes_idiom cursor =
 
 let closes_ascii_idiom cursor =
   Cursor.kind cursor = Lex.Bar
-  && Cursor.raw_kind cursor (cursor.Cursor.position + 1) = Lex.Right_paren
+  && Cursor.raw_kind cursor (cursor.position + 1) = Lex.Right_paren
   && Cursor.adjacent cursor cursor.position
 
-let starts_ascii_idiom cursor =
-  let bar = cursor.Cursor.position + 1 in
+let starts_ascii_idiom (cursor : Cursor.cursor) =
+  let bar = cursor.position + 1 in
   Cursor.raw_kind cursor bar = Lex.Bar
   && Cursor.adjacent cursor cursor.position
   &&
@@ -37,8 +37,8 @@ let starts_tail cursor =
   | Lex.Keyword -> Cursor.word cursor "let" || Cursor.word cursor "do"
   | _ -> false
 
-let starts_parenthesized cursor spelling =
-  let keyword = cursor.Cursor.position + 1 in
+let starts_parenthesized (cursor : Cursor.cursor) spelling =
+  let keyword = cursor.position + 1 in
   Cursor.kind cursor = Lex.Left_paren
   && Cursor.raw_kind cursor keyword = Lex.Keyword
   && Cursor.matches cursor keyword spelling
@@ -48,19 +48,19 @@ let binder_name cursor =
   | Lex.Name | Lex.Underscore -> Cursor.take cursor
   | _ -> Cursor.fail cursor "expected a binder name"
 
-let erased cursor =
+let erased cursor : Concrete.erasure =
   let at = Cursor.take cursor in
   if not (Cursor.word cursor "0" || Cursor.word cursor "erased") then
     Cursor.fail_at at "unsupported syntax: expected @0 or @erased";
   let annotation = Cursor.take cursor in
-  if cursor.Cursor.first_erasure = None then cursor.first_erasure <- Some at;
-  { Concrete.at; Concrete.annotation }
+  if cursor.first_erasure = None then cursor.first_erasure <- Some at;
+  { at; annotation }
 
 let optional_erasure cursor =
   if Cursor.kind cursor = Lex.At then Some (erased cursor) else None
 
-let hidden_open cursor =
-  let position = cursor.Cursor.position in
+let hidden_open (cursor : Cursor.cursor) =
+  let position = cursor.position in
   let opening = Cursor.kind cursor in
   ignore (Cursor.take cursor);
   if
@@ -83,14 +83,14 @@ let close_group cursor = function
   | Concrete.Instance ->
       if not (Cursor.accept cursor Lex.Right_instance) then (
         Cursor.expect cursor Lex.Right_brace;
-        if not (Cursor.adjacent cursor (cursor.Cursor.position - 1)) then
+        if not (Cursor.adjacent cursor (cursor.position - 1)) then
           Cursor.fail cursor "expected adjacent closing instance braces";
         Cursor.expect cursor Lex.Right_brace)
 
 (* [(x)]: a name alone in parentheses. Upstream Agda reads [(x y)] as a
    pattern, not as two binders. *)
 let parenthesized_name cursor =
-  (match Cursor.raw_kind cursor (cursor.Cursor.position + 1) with
+  (match Cursor.raw_kind cursor (cursor.position + 1) with
   | Lex.Name | Lex.Underscore -> true
   | _ -> false)
   && Cursor.raw_kind cursor (cursor.position + 2) = Lex.Right_paren
@@ -194,8 +194,7 @@ let at_typed_binding cursor =
   in
   match Cursor.kind cursor with
   | Lex.Dot ->
-      Cursor.adjacent cursor cursor.Cursor.position
-      && after (cursor.position + 1)
+      Cursor.adjacent cursor cursor.position && after (cursor.position + 1)
   | Lex.Left_paren | Lex.Left_brace | Lex.Left_instance -> after cursor.position
   | _ -> false
 
@@ -203,7 +202,7 @@ let qualified_name cursor =
   let first = Cursor.take cursor in
   while
     Cursor.joining_dot cursor
-    && Cursor.raw_kind cursor (cursor.Cursor.position + 1) = Lex.Name
+    && Cursor.raw_kind cursor (cursor.position + 1) = Lex.Name
   do
     cursor.position <- cursor.position + 2
   done;

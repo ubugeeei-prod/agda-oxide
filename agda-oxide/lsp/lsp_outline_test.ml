@@ -1,22 +1,23 @@
+module Fixture = Lsp_fixture_test
+
 let describe, require, equal_int, equal_string =
   Test.(describe, require, equal_int, equal_string)
 
 let same, fail, assert_eq = Test.(same, fail, assert_eq)
 
 let object_, field, int_field, messages =
-  Lsp_fixture_test.(object_, field, int_field, messages)
+  Fixture.(object_, field, int_field, messages)
 
-let only, result, error_code, call =
-  Lsp_fixture_test.(only, result, error_code, call)
+let only, result, error_code, call = Fixture.(only, result, error_code, call)
 
 let notify, initialize, uri, identifier =
-  Lsp_fixture_test.(notify, initialize, uri, identifier)
+  Fixture.(notify, initialize, uri, identifier)
 
 let valid, open_document, change, replace =
-  Lsp_fixture_test.(valid, open_document, change, replace)
+  Fixture.(valid, open_document, change, replace)
 
 let range, edit, document_params, format_params =
-  Lsp_fixture_test.(range, edit, document_params, format_params)
+  Fixture.(range, edit, document_params, format_params)
 
 let () =
   describe "lsp outline" @@ fun it ->

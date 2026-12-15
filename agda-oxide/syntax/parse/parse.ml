@@ -1,9 +1,9 @@
 include Concrete
 
-let split_inversion cursor written ~missing =
+let split_inversion (cursor : Cursor.cursor) written ~missing =
   let arrow (expr : expr) =
     expr.first = expr.last
-    && (Lex.matches cursor.Cursor.tokens expr.first "←"
+    && (Lex.matches cursor.tokens expr.first "←"
        || Lex.matches cursor.tokens expr.first "<-")
   in
   match written.form with
@@ -225,7 +225,7 @@ let[@inline always] keyword_spelling tokens first = exclave_
 
 (* The token after [data] or [record] disambiguates the form even across a
    layout boundary. The selected parser still checks its own layout. *)
-let next_raw_kind cursor = Cursor.raw_kind cursor (cursor.Cursor.position + 1)
+let next_raw_kind cursor = Cursor.raw_kind cursor (cursor.position + 1)
 
 (* A module telescope may interleave ordinary parameters with parenthesized
    openings and let blocks. Reuse the final parameter list as the tail. *)
@@ -233,7 +233,7 @@ let[@tail_mod_cons] rec module_telescope cursor =
   let params = Grammar.parameters cursor in
   let opening =
     Cursor.kind cursor = Lex.Left_paren
-    && Cursor.matches cursor (cursor.Cursor.position + 1) "open"
+    && Cursor.matches cursor (cursor.position + 1) "open"
   in
   if opening || Grammar.starts_parenthesized cursor "let" then (
     ignore (Cursor.take cursor);
@@ -350,14 +350,14 @@ and clause_or_signature ?(erasure = None) ?(tactic = None) cursor first =
       tactic;
     clause cursor first lhs)
 
-and clause cursor first lhs =
+and clause (cursor : Cursor.cursor) first lhs =
   let with_patterns = ref [] in
   while Cursor.accept cursor Lex.Bar do
     with_patterns := Grammar.application cursor :: !with_patterns
   done;
   let rewrites = rewrites cursor in
   let using_ = clause_items cursor "using" using_binding in
-  let depth = cursor.Cursor.depth in
+  let depth = cursor.depth in
   let withs = withs cursor in
   let rhs =
     if Cursor.accept cursor Lex.Equals then Some (Grammar.expression cursor)
@@ -386,7 +386,7 @@ and where_block cursor =
     let declarations =
       if
         Cursor.keyword cursor "instance"
-        && not (Cursor.begins_line cursor cursor.Cursor.position)
+        && not (Cursor.begins_line cursor cursor.position)
       then
         (* The instance declarations establish the layout after an inline
            keyword, which can be farther right than its contents. *)
@@ -409,7 +409,7 @@ and declaration cursor = declaration_in ~interleaved:false cursor
 and declaration_in ~interleaved cursor =
   Cursor.enter cursor;
   Cursor.spend cursor;
-  let first = Cursor.token_at cursor cursor.Cursor.position in
+  let first = Cursor.token_at cursor cursor.position in
   let result =
     match Cursor.kind cursor with
     | Lex.Pragma ->
@@ -496,8 +496,8 @@ and interleaved_constructors cursor first =
       Data { erasure = None; name; params = []; signature = None; constructors };
   }
 
-and import cursor first ~opened =
-  cursor.Cursor.has_imports_or_pragmas <- true;
+and import (cursor : Cursor.cursor) first ~opened =
+  cursor.has_imports_or_pragmas <- true;
   let import_keyword = Cursor.take cursor in
   let name = module_name cursor in
   (* Only imports interpret a final pair of atoms [as M] as an alias.
@@ -539,7 +539,7 @@ and import cursor first ~opened =
 (* Whether the top-level module header starts here: [module] followed by
    [where] outside any brackets, before an [=] or the end of input. *)
 let header_follows cursor =
-  Cursor.raw_kind cursor cursor.Cursor.position = Lex.Keyword
+  Cursor.raw_kind cursor cursor.position = Lex.Keyword
   && Cursor.matches cursor cursor.position "module"
   &&
   let position = ref (cursor.position + 1) in
@@ -562,9 +562,9 @@ let header_follows cursor =
 
 (* Each leading pragma, [open] or [import] starts at its own column.
    Leave [module] for [parse] to distinguish a header from an alias. *)
-let leading_declarations cursor =
+let leading_declarations (cursor : Cursor.cursor) =
   let starts_item () =
-    let position = cursor.Cursor.position in
+    let position = cursor.position in
     match Cursor.raw_kind cursor position with
     | Lex.Pragma -> true
     | Lex.Keyword ->
@@ -583,9 +583,9 @@ let leading_declarations cursor =
   List.rev !leading
 
 (* The parsed file, with the facts the cursor gathered while parsing it. *)
-let file cursor ~preamble ~header declarations =
+let file (cursor : Cursor.cursor) ~preamble ~header declarations =
   {
-    tokens = cursor.Cursor.tokens;
+    tokens = cursor.tokens;
     preamble;
     header;
     declarations;
@@ -595,8 +595,8 @@ let file cursor ~preamble ~header declarations =
   }
 
 (* [module M ps where ds] after the leading declarations. *)
-let headed_file cursor ~preamble =
-  cursor.Cursor.item <- cursor.Cursor.position;
+let headed_file (cursor : Cursor.cursor) ~preamble =
+  cursor.item <- cursor.position;
   ignore (Cursor.take cursor);
   let name =
     match Cursor.raw_kind cursor cursor.position with
@@ -614,10 +614,9 @@ let headed_file cursor ~preamble =
   file cursor ~preamble ~header:(Some (name, params)) body
 
 (* Without a header, the leading declarations start the top-level body. *)
-let headerless_file cursor ~leading =
+let headerless_file (cursor : Cursor.cursor) ~leading =
   let body =
-    if cursor.Cursor.position < cursor.count then
-      Cursor.block cursor declaration
+    if cursor.position < cursor.count then Cursor.block cursor declaration
     else []
   in
   file cursor ~preamble:[] ~header:None (leading @ body)
@@ -626,7 +625,7 @@ let parse ?max_depth ?max_nodes tokens =
   if Lex.has_errors tokens then
     raise (Error { token = 0; message = "source contains lexical errors" });
   let cursor = Cursor.cursor_of ?max_depth ?max_nodes tokens in
-  cursor.Cursor.declaration <- declaration;
+  cursor.declaration <- declaration;
   let leading = leading_declarations cursor in
   let file =
     if cursor.position < cursor.count && header_follows cursor then

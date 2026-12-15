@@ -1,21 +1,23 @@
+module Fixture = Lsp_fixture_test
+
 let describe, require, equal_int, fail =
   Test.(describe, require, equal_int, fail)
 
 let assert_eq = Test.assert_eq
 
 let object_, field, int_field, result =
-  Lsp_fixture_test.(object_, field, int_field, result)
+  Fixture.(object_, field, int_field, result)
 
 let error_code, call, notify, initialize =
-  Lsp_fixture_test.(error_code, call, notify, initialize)
+  Fixture.(error_code, call, notify, initialize)
 
 let uri, identifier, goal, open_document =
-  Lsp_fixture_test.(uri, identifier, goal, open_document)
+  Fixture.(uri, identifier, goal, open_document)
 
 let replace, range, document_params, format_fields =
-  Lsp_fixture_test.(replace, range, document_params, format_fields)
+  Fixture.(replace, range, document_params, format_fields)
 
-let format_params = Lsp_fixture_test.format_params
+let format_params = Fixture.format_params
 
 let () =
   describe "lsp edits" @@ fun it ->

@@ -2,10 +2,11 @@
    watched import files, with the diagnostics published for each new
    snapshot. *)
 
+module Imports = Document_imports
 module Files = Map.Make (String)
-module Paths = Document_imports.Paths
+module Paths = Imports.Paths
 
-type files = Document_imports.files = {
+type files = Imports.files = {
   includes : string list @@ global;
   read : string -> limit:int -> (Source.t option, Check.import_error) result
   @@ global;
@@ -16,7 +17,7 @@ type files = Document_imports.files = {
 type report = (Check.diagnostic list, Check.diagnostic list) result
 
 type checked = {
-  dependencies : Document_imports.dependencies;
+  dependencies : Imports.dependencies;
   report : report;
   navigation : Check.navigation;
 }
@@ -34,11 +35,11 @@ let overlay sync path =
 
 let with_syntax sync (files @ local) path document check =
   match Workspace.syntax document with
-  | Error error -> (Error error, Document_imports.empty)
+  | Error error -> (Error error, Imports.empty)
   | Ok syntax ->
       let source_bytes = Source.length (Workspace.source document) in
-      Document_imports.with_loader ~files ~overlay:(overlay sync) ~path
-        ~source_bytes syntax check
+      Imports.with_loader ~files ~overlay:(overlay sync) ~path ~source_bytes
+        syntax check
 
 (* Positions are kept; the retained report does not own the source. *)
 let report ?(errors = []) result : report =
@@ -80,7 +81,7 @@ let check_file sync (files @ local) path entry =
    imports for a local file checked with the host's files, else the
    standalone check. *)
 let resolutions sync (files @ local) document =
-  match (files, Document_imports.file_path (Workspace.uri document)) with
+  match (files, Imports.file_path (Workspace.uri document)) with
   | Some _, Some path -> (
       match Files.find_opt path sync.open_files with
       | Some { checked = Some checked; _ } -> checked.navigation
@@ -91,11 +92,11 @@ let navigation sync (files @ local) document =
   Check.navigation_index (resolutions sync files document)
 
 let prove sync (files @ local) document =
-  match (files, Document_imports.file_path (Workspace.uri document)) with
+  match (files, Imports.file_path (Workspace.uri document)) with
   | Some files, Some path -> (
       match Files.find_opt path sync.open_files with
       | Some { checked = Some checked; _ }
-        when not (Document_imports.is_empty checked.dependencies) ->
+        when not (Imports.is_empty checked.dependencies) ->
           let max_steps = Workspace.max_steps sync.workspace in
           fst
             (with_syntax sync files path document
@@ -169,7 +170,7 @@ let refresh_dependents sync (files @ local) changed =
           match entry.checked with
           | Some checked
             when (not (Paths.mem path changed))
-                 && Document_imports.affected checked.dependencies changed ->
+                 && Imports.affected checked.dependencies changed ->
               let report = check_file sync files path entry in
               diagnostics entry.document report :: messages
           | _ -> messages
@@ -198,7 +199,7 @@ let watched_paths sync value =
         let bytes = bytes - String.length uri in
         if bytes < 0 then Wire.resource ();
         let paths =
-          match Document_imports.file_path uri with
+          match Imports.file_path uri with
           | Some path
             when Option.is_some (Lex.source_suffix path)
                  && not (Files.mem path sync.open_files) ->
@@ -218,7 +219,7 @@ let did_change_watched_files sync (files @ local) value =
       else refresh_dependents sync files changed [@nontail]
 
 let did_open sync (files @ local) { uri; version; source } =
-  match (files, Document_imports.file_path uri) with
+  match (files, Imports.file_path uri) with
   | Some files, Some path ->
       if Files.mem path sync.open_files then raise Workspace.Already_open;
       let document =
@@ -358,7 +359,7 @@ exception
 
 let closed_diagnostics sync (files @ local) uri =
   let dependents =
-    match (files, Document_imports.file_path uri) with
+    match (files, Imports.file_path uri) with
     | Some files, Some path when Files.mem path sync.open_files ->
         sync.open_files <- Files.remove path sync.open_files;
         refresh_dependents sync files (Paths.singleton path) [@nontail]
@@ -368,7 +369,7 @@ let closed_diagnostics sync (files @ local) uri =
 
 (* Recheck a file only when its source changed, and then its dependents. *)
 let changed_diagnostics sync (files @ local) document ~changed =
-  match (files, Document_imports.file_path (Workspace.uri document)) with
+  match (files, Imports.file_path (Workspace.uri document)) with
   | Some files, Some path -> (
       match Files.find_opt path sync.open_files with
       | Some entry ->
@@ -400,8 +401,8 @@ let did_close sync (files @ local) document =
   closed_diagnostics sync files uri
 
 (* Local file URIs for the locations that navigation reports. *)
-let file_path = Document_imports.file_path
-let file_uri = Document_imports.file_uri
+let file_path = Imports.file_path
+let file_uri = Imports.file_uri
 
 let uri_for_path sync path =
   match Files.find_opt path sync.open_files with

@@ -1,3 +1,5 @@
+module Hir = Check.Hir
+
 type refusal = Unsupported of string | Resource_limit
 
 exception Refused of refusal
@@ -5,9 +7,9 @@ exception Refused of refusal
 let unsupported message = raise_notrace (Refused (Unsupported message))
 
 let definition checked id =
-  if id < Check.Hir.first_definition || id >= Check.Hir.global_count checked
-  then unsupported "global outside the checked HIR";
-  Check.Hir.definition checked id
+  if id < Hir.first_definition || id >= Hir.global_count checked then
+    unsupported "global outside the checked HIR";
+  Hir.definition checked id
 
 let earlier ~owner id =
   if id >= owner then unsupported "reference must precede its caller"
@@ -20,15 +22,15 @@ type error =
   | Backend_error of string
 
 let kind checked ~entry =
-  let first = Check.Hir.first_definition in
-  let stop = Check.Hir.global_count checked in
+  let first = Hir.first_definition in
+  let stop = Hir.global_count checked in
   if entry < first || entry >= stop then
     Error (Unsupported_entry "entry is outside the checked HIR")
   else
-    match Check.Hir.definition checked entry with
+    match Hir.definition checked entry with
     | Term.Def datatype, Term.Function _
       when datatype >= first && datatype < stop -> (
-        match Check.Hir.global_name checked datatype with
+        match Hir.global_name checked datatype with
         | "Agda.Builtin.Bool.Bool" -> Ok Bool_result
         | "Agda.Builtin.Nat.Nat" -> Ok Nat_result
         | _ -> Error (Unsupported_entry "entry must return builtin Bool or Nat")
@@ -63,7 +65,7 @@ let boolean_layout checked datatype =
     | Term.Def result, Term.Constructor info ->
         result = datatype && info.datatype = datatype && info.ordinal = ordinal
         && info.parameters = 0 && info.fields = 0
-        && String.equal (Check.Hir.global_name checked id) name
+        && String.equal (Hir.global_name checked id) name
     | _ -> false
   in
   match definition checked datatype with
@@ -71,13 +73,13 @@ let boolean_layout checked datatype =
     when info.defined && (not info.record) && info.parameters = 0
          && info.indices = 0
          && String.equal
-              (Check.Hir.global_name checked datatype)
+              (Hir.global_name checked datatype)
               "Agda.Builtin.Bool.Bool" -> (
       match info.constructors with
       | [| false_; true_ |]
         when constructor false_ 0 "Agda.Builtin.Bool.false"
              && constructor true_ 1 "Agda.Builtin.Bool.true" ->
-          if Check.Hir.rewrites_boolean checked ~false_ ~true_ then
+          if Hir.rewrites_boolean checked ~false_ ~true_ then
             unsupported "Boolean constructors have active rewrite rules";
           { datatype; false_; true_ }
       | _ -> unsupported "Boolean constructor representation")
@@ -94,7 +96,7 @@ let rec selector_type datatype arity = function
   | _ -> false
 
 let reject_rewrites checked id =
-  if Check.Hir.rewrites checked id then
+  if Hir.rewrites checked id then
     unsupported "natural definition has active rewrite rules"
 
 let natural_layout checked datatype =
@@ -103,7 +105,7 @@ let natural_layout checked datatype =
     | type_, Term.Constructor info -> (
         info.datatype = datatype && info.ordinal = ordinal
         && info.parameters = 0 && info.fields = fields
-        && String.equal (Check.Hir.global_name checked id) name
+        && String.equal (Hir.global_name checked id) name
         &&
         match type_ with
         | Term.Def result -> fields = 0 && result = datatype
@@ -118,7 +120,7 @@ let natural_layout checked datatype =
     when info.defined && (not info.record) && info.parameters = 0
          && info.indices = 0
          && String.equal
-              (Check.Hir.global_name checked datatype)
+              (Hir.global_name checked datatype)
               "Agda.Builtin.Nat.Nat" -> (
       match info.constructors with
       | [| zero; suc |]

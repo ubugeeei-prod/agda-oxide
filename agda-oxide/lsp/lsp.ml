@@ -1,3 +1,5 @@
+module Highlight = Navigate.Highlight
+
 type phase = Created | Running | Shutdown | Exited of int
 type watch_registration = Inactive | On_initialized | Awaiting_response
 
@@ -106,7 +108,7 @@ let server_capabilities ~proof_actions =
        ( "semanticTokensProvider",
          Wire.object_
            [
-             ("legend", Navigate.Highlight.legend);
+             ("legend", Highlight.legend);
              ("full", Json.bool true);
              ("range", Json.bool true);
            ] );
@@ -363,11 +365,11 @@ let serve session (files @ local) (request : Json_rpc.request) method_ ~reply
                ~error:"invalid UTF-16 semantic token position")
       in
       match range with
-      | Some (start, stop) when start = stop -> reply Navigate.Highlight.empty
+      | Some (start, stop) when start = stop -> reply Highlight.empty
       | _ ->
           let uri = Workspace.uri document in
           let tokens, classes =
-            Navigate.Highlight.tokens ?range
+            Highlight.tokens ?range
               ?previous:(Hashtbl.find_opt session.highlighted uri)
               document
               (Check.navigation_highlights

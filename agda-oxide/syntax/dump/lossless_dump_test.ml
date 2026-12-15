@@ -1,3 +1,5 @@
+module Dump = Lossless_dump
+
 let describe, assert_eq, equal_string, invalid_argument, raises =
   Test.(describe, assert_eq, equal_string, invalid_argument, raises)
 
@@ -10,27 +12,26 @@ let concrete source =
     | _ :: rows -> after_header rows
     | [] -> Test.fail "missing concrete section"
   in
-  Lossless_dump.render (parse source)
-  |> String.split_on_char '\n' |> after_header
+  Dump.render (parse source) |> String.split_on_char '\n' |> after_header
 
 let () =
   describe "syntax dump" @@ fun it ->
   it "should represent an empty source with an empty root" (fun () ->
       let syntax = parse "" in
       equal_string ~expected:"agx-ir lossless v1\ntree\n  root 0..0\nconcrete\n"
-        (Lossless_dump.render ~max_depth:1 syntax);
+        (Dump.render ~max_depth:1 syntax);
       raises ~expected:"nesting budget"
         ~matches:(function
-          | Lossless_dump.Resource_exhausted Nesting -> true | _ -> false)
-        (fun () -> ignore (Lossless_dump.render ~max_depth:0 syntax)));
+          | Dump.Resource_exhausted Nesting -> true | _ -> false)
+        (fun () -> ignore (Dump.render ~max_depth:0 syntax)));
   it
     "should snapshot concrete shape with Unicode, trivia, and a syntax template"
     (fun () ->
       let source =
         "α : Set → Set\r\nα x = (λ y → y) x\t-- comment\r\nsyntax α x = ⟨ x ⟩\n"
       in
-      let dump = Lossless_dump.render (parse source) in
-      equal_string ~expected:dump (Lossless_dump.render (parse source));
+      let dump = Dump.render (parse source) in
+      equal_string ~expected:dump (Dump.render (parse source));
       Snap.check ~file:".snap/syntax.snap"
         ~path:"agda-oxide/syntax/dump/.snap/syntax.snap" dump);
   it "should render a module header and preserve ordered import directives"
@@ -372,7 +373,7 @@ updated = record (make x) { first = y }
                                     (Array.length fragments))))
         in
         let rows =
-          Lossless_dump.render_tokens (scan text)
+          Dump.render_tokens (scan text)
           |> String.split_on_char '\n'
           |> List.filter (fun row ->
                  String.length row > 4 && String.sub row 0 4 = "    ")
@@ -447,7 +448,7 @@ updated = record (make x) { first = y }
             incr parsed;
             Test.same tokens tree.tokens;
             let rows =
-              Lossless_dump.render tree |> String.split_on_char '\n'
+              Dump.render tree |> String.split_on_char '\n'
               |> List.filter (fun row ->
                      String.length row > 4
                      && String.sub row 0 4 = "    "
@@ -485,15 +486,14 @@ updated = record (make x) { first = y }
         (concrete "{-# OPTIONS --html-syntax #-}\nx = html⟦<p a={<b/>}>{y}</p>⟧"));
   it "should snapshot original malformed bytes and lexical recovery" (fun () ->
       let tokens = scan "\239\187\191x = \255\000\t\r\n{- unfinished" in
-      let dump = Lossless_dump.render_tokens tokens in
+      let dump = Dump.render_tokens tokens in
       Snap.check ~file:".snap/recovery.snap"
         ~path:"agda-oxide/syntax/dump/.snap/recovery.snap" dump);
   it "should report the byte ranges of unfinished literals and goals" (fun () ->
       List.iter
         (fun (source, diagnostic) ->
           let lines =
-            Lossless_dump.render_tokens (scan source)
-            |> String.split_on_char '\n'
+            Dump.render_tokens (scan source) |> String.split_on_char '\n'
           in
           match List.rev lines with
           | "" :: "concrete unavailable" :: actual :: _ ->
@@ -505,7 +505,7 @@ updated = record (make x) { first = y }
         ]);
   it "should recover each byte from the quoted token leaves" (fun () ->
       let source = String.init 256 Char.chr in
-      let dump = Lossless_dump.render_tokens (scan source) in
+      let dump = Dump.render_tokens (scan source) in
       let recovered =
         String.split_on_char '\n' dump
         |> List.filter_map (fun row ->
@@ -519,19 +519,17 @@ updated = record (make x) { first = y }
       equal_string ~expected:source recovered);
   it "should refuse an output limit one byte below a complete dump" (fun () ->
       let syntax = parse "x = \"a\\\\b\"\n" in
-      let dump = Lossless_dump.render syntax in
+      let dump = Dump.render syntax in
       let size = String.length dump in
-      equal_string ~expected:dump (Lossless_dump.render ~max_bytes:size syntax);
+      equal_string ~expected:dump (Dump.render ~max_bytes:size syntax);
       List.iter
         (fun max_bytes ->
           raises ~expected:"output byte budget"
             ~matches:(function
-              | Lossless_dump.Resource_exhausted Output_bytes -> true
-              | _ -> false)
-            (fun () -> ignore (Lossless_dump.render ~max_bytes syntax)))
+              | Dump.Resource_exhausted Output_bytes -> true | _ -> false)
+            (fun () -> ignore (Dump.render ~max_bytes syntax)))
         [ 0; 32; size - 1 ];
-      invalid_argument (fun () ->
-          ignore (Lossless_dump.render ~max_bytes:(-1) syntax)));
+      invalid_argument (fun () -> ignore (Dump.render ~max_bytes:(-1) syntax)));
   it "should indent concrete expressions at the exact nesting limit" (fun () ->
       List.iter
         (fun parens ->
@@ -540,7 +538,7 @@ updated = record (make x) { first = y }
               ("x = " ^ String.make parens '(' ^ "x" ^ String.make parens ')')
           in
           let depth = 2 + parens and start = 4 + parens in
-          let dump = Lossless_dump.render ~max_depth:depth syntax in
+          let dump = Dump.render ~max_depth:depth syntax in
           let last_row =
             match List.rev (String.split_on_char '\n' dump) with
             | "" :: row :: _ -> row
@@ -557,26 +555,24 @@ updated = record (make x) { first = y }
           in
           raises ~expected:"output byte budget"
             ~matches:(function
-              | Lossless_dump.Resource_exhausted Output_bytes -> true
-              | _ -> false)
-            (fun () -> ignore (Lossless_dump.render ~max_bytes syntax));
+              | Dump.Resource_exhausted Output_bytes -> true | _ -> false)
+            (fun () -> ignore (Dump.render ~max_bytes syntax));
           raises ~expected:"nesting budget"
             ~matches:(function
-              | Lossless_dump.Resource_exhausted Nesting -> true | _ -> false)
-            (fun () ->
-              ignore (Lossless_dump.render ~max_depth:(depth - 1) syntax)))
+              | Dump.Resource_exhausted Nesting -> true | _ -> false)
+            (fun () -> ignore (Dump.render ~max_depth:(depth - 1) syntax)))
         [ 3; 29; 30; 31 ];
       invalid_argument (fun () ->
-          ignore (Lossless_dump.render ~max_depth:(-1) (parse ""))));
+          ignore (Dump.render ~max_depth:(-1) (parse ""))));
   it "should allow a leaf at the exact nesting limit" (fun () ->
       let tokens = scan "x" in
       equal_string
-        ~expected:(Lossless_dump.render_tokens tokens)
-        (Lossless_dump.render_tokens ~max_depth:2 tokens);
+        ~expected:(Dump.render_tokens tokens)
+        (Dump.render_tokens ~max_depth:2 tokens);
       raises ~expected:"nesting budget"
         ~matches:(function
-          | Lossless_dump.Resource_exhausted Nesting -> true | _ -> false)
-        (fun () -> ignore (Lossless_dump.render_tokens ~max_depth:1 tokens)));
+          | Dump.Resource_exhausted Nesting -> true | _ -> false)
+        (fun () -> ignore (Dump.render_tokens ~max_depth:1 tokens)));
   it "should keep omitted lexical diagnostics visible" (fun () ->
       let tokens = Lex.scan ~max_diagnostics:0 (Source.of_string "\255") in
       equal_string
@@ -584,7 +580,7 @@ updated = record (make x) { first = y }
           ("agx-ir lossless v1\ntree\n  root 0..1\n"
          ^ "    error/invalid 0..1 \"\\xff\"\n"
          ^ "lexical omitted 1\nconcrete unavailable\n")
-        (Lossless_dump.render_tokens tokens))
+        (Dump.render_tokens tokens))
 
 let () =
   describe "unquoting declarations in the syntax dump" @@ fun it ->

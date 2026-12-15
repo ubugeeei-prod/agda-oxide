@@ -88,8 +88,9 @@ let modules =
   ]
 
 let find : string -> string option =
-  match Static_map.build (Array.of_list modules) with
-  | Ok table -> fun name -> Static_map.find table name
+  let module StaticMap = Static_map in
+  match StaticMap.build (Array.of_list modules) with
+  | Ok table -> fun name -> StaticMap.find table name
   | Error _ -> fun name -> List.assoc_opt name modules
 
 let names = List.map fst modules

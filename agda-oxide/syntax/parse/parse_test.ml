@@ -1,11 +1,11 @@
+module Support = Parse_support_test
+
 let describe, require, equal_int = Test.(describe, require, equal_int)
 let equal_string, raises = Test.(equal_string, raises)
 let invalid_argument, fail = Test.(invalid_argument, fail)
 let assert_eq = Test.assert_eq
-let scan, parse, declarations = Parse_support_test.(scan, parse, declarations)
-
-let rejects, rejects_at, clause =
-  Parse_support_test.(rejects, rejects_at, clause)
+let scan, parse, declarations = Support.(scan, parse, declarations)
+let rejects, rejects_at, clause = Support.(rejects, rejects_at, clause)
 
 let () =
   describe "parse" @@ fun it ->

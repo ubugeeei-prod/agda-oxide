@@ -1,3 +1,5 @@
+module Tokens = Grammar_tokens
+
 (* A numeral or a string or character literal. [0.5] is a float: the digits,
    the point, and the fraction. *)
 let literal cursor first =
@@ -9,7 +11,7 @@ let literal cursor first =
        || kind = Lex.Negative
           && String.for_all
                (function '-' | '0' .. '9' -> true | _ -> false)
-               (Lex.text cursor.Cursor.tokens first))
+               (Lex.text cursor.tokens first))
   then (
     ignore (Cursor.take cursor);
     ignore (Cursor.take cursor);
@@ -22,15 +24,15 @@ let parenthesized ~expression cursor first =
   if Cursor.accept cursor Lex.Right_paren then
     Cursor.node cursor first Concrete.Absurd
   else
-    let inner = expression cursor in
+    let inner : Concrete.expr = expression cursor in
     let inner =
       if Cursor.accept cursor Lex.Equals then (
         let value = expression cursor in
         Cursor.spend cursor;
         {
-          Concrete.first = inner.Concrete.first;
-          Concrete.last = value.Concrete.last;
-          Concrete.form = Concrete.Equal (inner, value);
+          Concrete.first = inner.first;
+          last = value.last;
+          form = Concrete.Equal (inner, value);
         })
       else inner
     in
@@ -40,7 +42,7 @@ let parenthesized ~expression cursor first =
 (* The ellipsis [...] written as three adjacent dots, or a dotted term [.e]. *)
 let dotted ~atom cursor first =
   if
-    Cursor.raw_kind cursor (cursor.Cursor.position + 1) = Lex.Dot
+    Cursor.raw_kind cursor (cursor.position + 1) = Lex.Dot
     && Cursor.raw_kind cursor (cursor.position + 2) = Lex.Dot
     && Cursor.adjacent cursor cursor.position
     && Cursor.adjacent cursor (cursor.position + 1)
@@ -49,7 +51,7 @@ let dotted ~atom cursor first =
     Cursor.node cursor first Concrete.Ellipsis)
   else (
     ignore (Cursor.take cursor);
-    if not (Grammar_tokens.starts_atom cursor) then
+    if not (Tokens.starts_atom cursor) then
       Cursor.fail cursor "expected a dotted term";
     let inner = atom cursor in
     Cursor.node cursor first (Concrete.Dot inner))
@@ -68,23 +70,22 @@ let record ~atom ~expression ~module_arguments cursor first =
   while Cursor.kind cursor <> Lex.Right_brace do
     if Cursor.kind cursor <> Lex.Name then
       Cursor.fail cursor "expected a record field or module name";
-    (if Cursor.raw_kind cursor (cursor.Cursor.position + 1) = Lex.Equals then (
+    (if Cursor.raw_kind cursor (cursor.position + 1) = Lex.Equals then (
        let field = Cursor.take cursor in
        Cursor.expect cursor Lex.Equals;
        let value = expression cursor in
        fields := (field, value) :: !fields)
      else
-       let name = Grammar_tokens.qualified_name cursor in
+       let name = Tokens.qualified_name cursor in
        if Cursor.kind cursor = Lex.Equals then
-         Cursor.fail_at name.Concrete.first "expected an unqualified field name";
+         Cursor.fail_at name.first "expected an unqualified field name";
        if Option.is_some base then
          Cursor.fail_at name.first
            "expected a field assignment in a record update";
        let arguments = module_arguments cursor in
        let directive = Directives.directive cursor in
        modules :=
-         { Concrete.module_name = name; Concrete.arguments; Concrete.directive }
-         :: !modules);
+         { Concrete.module_name = name; arguments; directive } :: !modules);
     if Cursor.kind cursor <> Lex.Right_brace then
       Cursor.expect cursor Lex.Semicolon
   done;
@@ -98,11 +99,11 @@ let record ~atom ~expression ~module_arguments cursor first =
   in
   Cursor.node cursor first form
 
-let braced ~expression cursor =
-  let first = Cursor.token_at cursor cursor.Cursor.position in
-  let inner = expression cursor in
+let braced ~expression (cursor : Cursor.cursor) =
+  let first = Cursor.token_at cursor cursor.position in
+  let inner : Concrete.expr = expression cursor in
   if Cursor.kind cursor = Lex.Equals then
-    match inner.Concrete.form with
+    match inner.form with
     | Concrete.Ident when inner.first = inner.last ->
         ignore (Cursor.take cursor);
         let value = expression cursor in

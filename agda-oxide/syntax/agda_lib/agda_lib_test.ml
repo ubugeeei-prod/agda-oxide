@@ -1,13 +1,15 @@
+module AgdaLib = Agda_lib
+
 let describe, assert_eq, equal_string, require =
   Test.(describe, assert_eq, equal_string, require)
 
 let () =
   describe "agda_lib" @@ fun it ->
   let parse text =
-    match Agda_lib.parse text with
+    match AgdaLib.parse text with
     | Ok library -> library
     | Error error ->
-        Test.fail (Agda_lib.error_message ~file:"test.agda-lib" error)
+        Test.fail (AgdaLib.error_message ~file:"test.agda-lib" error)
   in
   it "should read every field of a library file" (fun () ->
       let library =
@@ -44,9 +46,9 @@ let () =
       assert_eq ~expected:[ "homepage" ] library.unknown_fields);
   it "should reject malformed files with Agda's messages" (fun () ->
       let error text =
-        match Agda_lib.parse text with
+        match AgdaLib.parse text with
         | Ok _ -> Test.fail "accepted a malformed library file"
-        | Error error -> Agda_lib.error_message ~file:"l.agda-lib" error
+        | Error error -> AgdaLib.error_message ~file:"l.agda-lib" error
       in
       equal_string ~expected:"l.agda-lib:1: Missing field" (error "  x\n");
       equal_string ~expected:"l.agda-lib:2: Missing ':' for field  \"name x\""
@@ -61,7 +63,7 @@ let () =
   let listing directories path =
     match List.assoc_opt path directories with
     | Some (parent, library_files) ->
-        Ok (Some { Agda_lib.path; parent; library_files })
+        Ok (Some { AgdaLib.path; parent; library_files })
     | None -> Ok None
   in
   it "should resolve dependencies by name as Agda's findLib' does" (fun () ->
@@ -77,12 +79,12 @@ let () =
         ]
       in
       let files text =
-        match Agda_lib.dependencies ~known (library text) with
+        match AgdaLib.dependencies ~known (library text) with
         | Ok (found, missing) ->
             String.concat " "
               (List.map fst found
               @ if missing = [] then [] else "missing" :: missing)
-        | Error error -> Agda_lib.resolve_error_message error
+        | Error error -> AgdaLib.resolve_error_message error
       in
       (* An exact version, leading zeros aside. [a-1] needs [c], which
          needs [a-1] again: each library is resolved once. *)
@@ -112,16 +114,16 @@ let () =
           ]
       in
       assert_eq
-        ~expected:(Ok (Some { Agda_lib.file = "/r/lib/x.agda-lib"; above = 2 }))
-        (Agda_lib.locate ~list "/r/lib/A/B"));
+        ~expected:(Ok (Some { AgdaLib.file = "/r/lib/x.agda-lib"; above = 2 }))
+        (AgdaLib.locate ~list "/r/lib/A/B"));
   it "should stop without a library at the root or an unreadable directory"
     (fun () ->
       let list = listing [ ("/a", (None, [])) ] in
-      assert_eq ~expected:(Ok None) (Agda_lib.locate ~list "/a");
-      assert_eq ~expected:(Ok None) (Agda_lib.locate ~list "/b"));
+      assert_eq ~expected:(Ok None) (AgdaLib.locate ~list "/a");
+      assert_eq ~expected:(Ok None) (AgdaLib.locate ~list "/b"));
   it "should reject a directory with several library files" (fun () ->
       let list = listing [ ("/a", (None, [ "z.agda-lib"; "b.agda-lib" ])) ] in
-      match Agda_lib.locate ~list "/a" with
+      match AgdaLib.locate ~list "/a" with
       | Error error ->
           equal_string
             ~expected:
@@ -129,14 +131,14 @@ let () =
                may contain only one .agda-lib file, but I found several:\n\
                - b.agda-lib\n\
                - z.agda-lib"
-            (Agda_lib.locate_error_message error)
+            (AgdaLib.locate_error_message error)
       | Ok _ -> Test.fail "accepted two library files");
   it "should require the library file above the module's root" (fun () ->
-      let owner = { Agda_lib.file = "/r/A/x.agda-lib"; above = 1 } in
-      assert_eq ~expected:None (Agda_lib.too_far_down owner ~module_name:"A.B");
+      let owner = { AgdaLib.file = "/r/A/x.agda-lib"; above = 1 } in
+      assert_eq ~expected:None (AgdaLib.too_far_down owner ~module_name:"A.B");
       assert_eq
         ~expected:
           (Some
              "[LibTooFarDown] An .agda-lib file for A.B.C\n\
               must not be located in the directory /r/A")
-        (Agda_lib.too_far_down owner ~module_name:"A.B.C"))
+        (AgdaLib.too_far_down owner ~module_name:"A.B.C"))

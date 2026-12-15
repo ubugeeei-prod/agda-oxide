@@ -1,4 +1,4 @@
-let rename_fixity cursor =
+let rename_fixity cursor : Concrete.rename_fixity option =
   let associativity =
     if Cursor.keyword cursor "infixl" then Some Concrete.Left
     else if Cursor.keyword cursor "infixr" then Some Concrete.Right
@@ -10,12 +10,12 @@ let rename_fixity cursor =
   | Some associativity ->
       let token = Cursor.take cursor in
       let level = Cursor.fixity_level cursor token in
-      Some { Concrete.associativity; Concrete.level; Concrete.token }
+      Some { associativity; level; token }
 
 (* One name of a directive: [x], or [module M] for the module alone. *)
-let import_item cursor =
+let import_item cursor : Concrete.item =
   let module_ = Cursor.accept_keyword cursor "module" in
-  { Concrete.module_; Concrete.name = Cursor.name cursor }
+  { module_; name = Cursor.name cursor }
 
 (* A parenthesized list separated by semicolons: [(a; b; c)]. *)
 let parenthesized cursor item =
@@ -30,16 +30,16 @@ let parenthesized cursor item =
   List.rev !items
 
 (* [x to y], optionally giving [y] a fixity: [x to infixl 6 y]. *)
-let rename cursor =
+let rename cursor : Concrete.rename =
   let from = import_item cursor in
   Cursor.expect_word cursor "to";
   let fixity = rename_fixity cursor in
-  { Concrete.from; Concrete.to_ = Cursor.name cursor; Concrete.fixity }
+  { from; to_ = Cursor.name cursor; fixity }
 
 (* The directives after the name of a module that is opened or imported:
    any number of [using], [hiding], [renaming], and [public], in any order.
    Lists of one kind are joined in the order they are written. *)
-let directive cursor =
+let directive cursor : Concrete.directive =
   let using = ref None in
   let hiding = ref [] in
   let renaming = ref [] in
@@ -59,8 +59,8 @@ let directive cursor =
     else running := false
   done;
   {
-    Concrete.using = !using;
-    Concrete.hiding = !hiding;
-    Concrete.renaming = !renaming;
-    Concrete.public_keyword = !public_keyword;
+    using = !using;
+    hiding = !hiding;
+    renaming = !renaming;
+    public_keyword = !public_keyword;
   }

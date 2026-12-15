@@ -107,12 +107,11 @@ let () =
           (fun scope (name, entry) -> Scope.add scope name entry)
           (Scope.empty ()) bindings
       in
-      let same expected actual =
+      let module Names = Scope.Names in
+      let same (expected : int Scope.t) (actual : int Scope.t) =
         require
-          (Scope.Names.bindings expected.Scope.names
-           = Scope.Names.bindings actual.Scope.names
-          && Scope.Names.bindings expected.Scope.parts
-             = Scope.Names.bindings actual.Scope.parts)
+          (Names.bindings expected.names = Names.bindings actual.names
+          && Names.bindings expected.parts = Names.bindings actual.parts)
           "the derived scope differs from the rebuilt one"
       in
       let keep name (_ : int Scope.entry) = String.length name mod 2 = 1 in
@@ -120,7 +119,7 @@ let () =
         (rebuild
            (List.filter
               (fun (name, entry) -> keep name entry)
-              (Scope.Names.bindings scope.Scope.names)))
+              (Names.bindings scope.names)))
         (Scope.filter scope ~names:keep ~modules:(fun _ _ -> true));
       let renumber name (entry : int Scope.entry) =
         { entry with entity = entry.entity + String.length name }
@@ -129,7 +128,7 @@ let () =
         (rebuild
            (List.map
               (fun (name, entry) -> (name, renumber name entry))
-              (Scope.Names.bindings scope.Scope.names)))
+              (Names.bindings scope.names)))
         (Scope.rebind scope ~names:renumber ~modules:(fun _ inner -> inner)));
   it "should ensure that later bindings shadow earlier ones" (fun () ->
       let scope = Scope.add (Scope.empty ()) "x" (entry 1) in
