@@ -234,7 +234,24 @@ let generalize_variables (e : Session.state) (ctx : Session.ctx)
       let term = rescope e ctx ~mark:g.mark metas term in
       (telescope e ctx g variables metas term, List.length variables)
 
+(* Retry the goals created in this signature or telescope once its
+   generalizable variables stand for bound variables. *)
+let defer_instances (e : Session.state) first =
+  match e.instance_obligations with
+  | [] -> ()
+  | obligations ->
+      e.instance_obligations <-
+        List.map
+          (fun obligation ->
+            if
+              Metas.instance_meta obligation >= first
+              && not obligation.Session.instance_deferred
+            then { obligation with Session.instance_deferred = true }
+            else obligation)
+          obligations
+
 let generalize e ctx g term =
+  defer_instances e g.Session.mark;
   inherit_open_metas e ctx g;
   generalize_variables e ctx g term
 
@@ -515,18 +532,7 @@ let signature ?(sorts = false) ?(compile_time = true) ?variable ?constructor
   (* Agda searches for an instance argument that still waits once the
      generalizable variables are bound, as [computeGeneralization] runs
      under [postponeInstanceConstraints]. *)
-  (match e.instance_obligations with
-  | [] -> ()
-  | obligations ->
-      e.instance_obligations <-
-        List.map
-          (fun obligation ->
-            if
-              Metas.instance_meta obligation >= first
-              && not obligation.Session.instance_deferred
-            then { obligation with Session.instance_deferred = true }
-            else obligation)
-          obligations);
+  defer_instances e first;
   e.generalizing <- enclosing;
   Option.iter (fun name -> variable_parameters e g first name term) variable;
   (* In [subst (λ z → x ≡ z → z ≡ x) xy id xy], the type of an endpoint

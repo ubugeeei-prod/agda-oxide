@@ -138,6 +138,45 @@ spec = Carrier {a = lzero}
         (header
        ^ "module M (X : Set a) (x : T) where\n  bad : Set a\n  bad = T\n")
         "!=<");
+  it "should search for dependent instances after generalizing a telescope"
+    (fun () ->
+      let prefix =
+        {|
+open import Agda.Primitive using (Level)
+variable
+  ℓ : Level
+  A : Set ℓ
+
+record Semigroup {ℓ} (A : Set ℓ) : Set ℓ where
+  field combine : A → A → A
+
+record Monoid {ℓ} (A : Set ℓ) ⦃ _ : Semigroup A ⦄ : Set ℓ where
+  field unit : A
+
+instance
+  natSemigroup : Semigroup ℕ
+  natSemigroup = record { combine = λ x y → x }
+|}
+      in
+      let body = {|
+  unit : A
+  unit = Monoid.unit monoid
+|} in
+      accepts
+        (prefix ^ "module _ ⦃ _ : Semigroup A ⦄ ⦃ monoid : Monoid A ⦄ where\n"
+       ^ body
+       ^ {|
+use : Bool
+use = unit {A = Bool} ⦃ record { combine = λ x y → x } ⦄ ⦃ record { unit = true } ⦄
+|}
+        );
+      rejects
+        (prefix ^ "module _ ⦃ monoid : Monoid A ⦄ where\n" ^ body)
+        "No instance of type Semigroup";
+      rejects
+        (prefix ^ "module _ ⦃ s t : Semigroup A ⦄ ⦃ monoid : Monoid A ⦄ where\n"
+       ^ body)
+        "Failed to solve the following constraints");
   it "should ensure that module parameters are generalized" (fun () ->
       let variables =
         "open import Agda.Primitive using (Level)\n\
