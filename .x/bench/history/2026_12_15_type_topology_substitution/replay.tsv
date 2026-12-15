@@ -1,0 +1,6 @@
+file	mode	exit	guard	wall_s	user_s	sys_s	peak_rss_bytes	definitions
+.x/fixtures/git/type_topology/source/PCF/Lambda/Substitution.lagda	reference	0		0.5170	0.2635	0.0204	46792704	121
+.x/fixtures/git/type_topology/source/PCF/Lambda/Substitution.lagda	cached	0		0.5164	0.2504	0.0157	46727168	121
+.x/fixtures/git/type_topology/source/PCF/Lambda/Substitution.lagda	native	0		0.2621	0.2272	0.0140	46776320	121
+.x/fixtures/git/type_topology/source/PCF/Lambda/Substitution.lagda	projection	0		0.5198	0.2574	0.0172	47087616	121
+.x/fixtures/git/type_topology/source/PCF/Lambda/Substitution.lagda	upstream	0		24.6788	23.1289	0.4105	411811840	-
