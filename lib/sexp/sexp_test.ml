@@ -1,5 +1,5 @@
 let describe, assert_eq, equal_int = Test.(describe, assert_eq, equal_int)
-let raises, fail = Test.(raises, fail)
+let raises, fail, invalid_argument = Test.(raises, fail, invalid_argument)
 
 let () =
   describe "sexp" @@ fun it ->
@@ -73,6 +73,17 @@ let () =
       failed "unterminated quoted atom" (fun () -> Sexp.parse {|(a "b)|});
       failed_at 3 (fun () -> Sexp.parse {|(a "b)|});
       failed "incomplete escape" (fun () -> Sexp.parse {|"a\|}));
+  it "should reject negative limits before reading any input" (fun () ->
+      List.iter
+        (fun limit ->
+          invalid_argument (fun () ->
+              ignore (Sexp.parse ~max_depth:limit "(())"));
+          invalid_argument (fun () ->
+              ignore (Sexp.parse_many ~max_values:limit "a b c"));
+          invalid_argument (fun () -> ignore (Sexp.parse ~max_values:limit ")"));
+          invalid_argument (fun () ->
+              ignore (Sexp.parse_many ~max_depth:limit "")))
+        [ -1; min_int ]);
   it "should ensure that nesting and size are bounded" (fun () ->
       let exhausted run =
         raises ~expected:"resource exhaustion"
@@ -80,6 +91,8 @@ let () =
           (fun () -> ignore (run ()))
       in
       let nested depth = String.make depth '(' ^ String.make depth ')' in
+      assert_eq ~expected:[] (Sexp.parse_many ~max_values:0 "; empty");
+      assert_eq ~expected:(Sexp.Atom "a") (Sexp.parse ~max_depth:0 "a");
       ignore (Sexp.parse ~max_depth:3 (nested 3));
       exhausted (fun () -> Sexp.parse ~max_depth:3 (nested 4));
       ignore (Sexp.parse ~max_values:3 "(a b)");

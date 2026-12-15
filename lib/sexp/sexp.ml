@@ -43,6 +43,7 @@ let rec comment_end text position =
    every group that is still open, outermost last; [current] holds those of
    the innermost. Nothing here recurses on the input. *)
 let parse_many ?(max_depth = 256) ?(max_values = 1_000_000) text =
+  if max_depth < 0 || max_values < 0 then invalid_arg "Sexp: negative limit";
   let size = String.length text in
   let values = ref 0 in
   let count () =
