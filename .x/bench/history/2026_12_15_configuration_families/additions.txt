@@ -1,0 +1,6 @@
+.x/fixtures/git/graded_type_theory/Graded/Modality/Extended.agda
+.x/fixtures/git/graded_type_theory/Graded/Modality/Morphism/Backward-instances.agda
+.x/fixtures/git/graded_type_theory/Graded/Modality/Morphism/Configuration.agda
+.x/fixtures/git/graded_type_theory/Graded/Modality/Morphism/Forward-instances.agda
+.x/fixtures/git/graded_type_theory/Graded/Mode/Instances/Zero-one/QuantityTranslation.agda
+.x/fixtures/git/graded_type_theory/Graded/Mode/Instances/Zero-one/QuantityTranslation/Identity.agda

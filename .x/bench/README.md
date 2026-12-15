@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Modality configurations and quantity translation](history/2026_12_15_configuration_families/README.md) verifies 6 more modules.
+
 [Paired projections](history/2026_12_15_paired_projections/README.md) records three more agda-unimath paths.
 
 [Option defaults](history/2026_12_15_option_defaults/README.md) compares four import workloads.

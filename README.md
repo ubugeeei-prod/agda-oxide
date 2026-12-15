@@ -32,7 +32,7 @@ Each module must pass `ag2o check` with its imports. ≥ marks a lower bound.
 | [agda2hs v1.4](.x/bench/history/2026_12_13_package_coverage_014ef8eb/cumulative_agda2hs.json) | 103 / 103 | 100% |
 | [agda-categories](.x/bench/history/2026_12_15_local_builders/README.md) | ≥482 / 502 | 96.02% |
 | [Owned Agda libraries](.x/bench/history/2026_12_15_branch_fields/README.md#combined-checks-at-b73f4d3c) | 79 / 79 | 100% |
-| [47 additional projects](.x/bench/history/2026_12_15_paired_projections/README.md) | ≥3,340 / 9,424 | 35.44% |
+| [47 additional projects](.x/bench/history/2026_12_15_configuration_families/README.md) | ≥3,346 / 9,424 | 35.51% |
 
 The total includes 87 files checked with explicit source roots in HoTT-Agda and IAL.
 We count each additional file once across [three Cubical versions](.x/bench/history/2026_12_15_sealed_matches/README.md#additional-projects).
