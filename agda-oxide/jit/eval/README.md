@@ -402,6 +402,51 @@ When transport starts observing prefixes, replace the family trial,
 including its shape profile. This policy neither alters conversion
 fuel nor creates evidence for equality.
 
+### Collect a prior in the current pass
+
+Use `Residual.Sample` to observe the same population while the checker
+already has work to do. Keep one stream per worker, rule and configuration
+of earlier hooks. Do not mix histories from different inputs or settings.
+
+1. Call `Sample.enter` on every residual dispatch, before any cheap filter.
+   Set `first` at each nonempty start, including when a preceding version
+   becomes active. Starting a new profile does not rewind the stream.
+2. Use a single guarded execution for the current trial and any due probe.
+   Credit only a completed direct saving on the current ticket. Continue
+   probing after a drop. A prefix truncated at rejection cannot represent
+   the suffix.
+3. On normal completion call `Sample.review`. Use `Try offer` to enter
+   selection for a later comparable run and `Withhold` to leave the rule
+   detached. For `Undecided` use the usual policy without a prior. Discard
+   the stream on failure, cancellation or rollback. The report contains
+   scheduling information only.
+
+Stride one is a census. At a power-of-two stride `s` up to 1,024 the
+stream picks one position in each block of `s` entries. Even and odd
+blocks move their offsets by +5 and −7 respectively between pairs. Each
+visits all residues once in `s` pairs. The seed sets the initial position.
+The two projections multiply each lane's hits in complete pairs by
+`2 × s`. For the lower projection charge every remaining entry as a miss.
+For the higher projection credit the whole tail. Price all restarts in
+both. Require at least 32 pairs and a full rotation for sparse decisions.
+Only strictly positive lower projections can offer a rule. A nonpositive
+higher projection withholds it. These are heuristics. Correlated inputs
+can fool both lanes.
+
+The stream has nine integer fields. Entry and credit allocate no heap
+blocks. The number of scheduled probes is at most `ceil(reached / s)`.
+The dispatch count still costs constant work per entry.
+
+For projected families create `Projected_family.Sampled` with
+`~trial:(Some policy)` to collect during a local trial or with
+`~trial:None` to probe a withheld version. Call `Sampled.enter` once,
+then call `Sampled.read` only if `ticket.#attempt` and the usual outer
+guards hold. Otherwise use ordinary comparison. Always train the bounded
+shape profile on the initial eligible openings, even between probes.
+Retain that profile for the current inspection after a drop. Discard it
+at restart and on both exits. No closures, values or comparison results
+survive in the stream.
+
 ## Decide which sites to compile
 
 Call `Admission.estimate` once per observed plan at preparation. Choose a

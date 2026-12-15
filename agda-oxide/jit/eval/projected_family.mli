@@ -65,3 +65,46 @@ module Trial : sig
       earns credit. [Drop] releases the version and calls the ordinary path. The
       caller can then detach this hook. *)
 end
+
+(** Collect history without an extra pass. Share the executed read between local
+    pricing and the sample, including the training prefix. *)
+module Sampled : sig
+  type t
+
+  type ticket = private #{
+    probe : Admission.Residual.Sample.ticket;
+    trial : Admission.Residual.ticket or_null;
+    attempt : bool;
+  }
+
+  val create :
+    Admission.Residual.Sample.t -> trial:Admission.Residual.policy option -> t
+  (** One fresh profile per inspection and restart. Reuse the stream. [None]
+      collects history with the rule withheld. [Some policy] also runs a normal
+      local trial. After a drop, keep the bounded profile until this inspection
+      ends so probes still see the suffix. *)
+
+  val decision : t -> Admission.Residual.decision
+  [@@zero_alloc]
+  (** The local decision. A withheld rule starts in [Drop]. *)
+
+  val enter : t -> ticket
+  [@@zero_alloc]
+  (** Reserve before any filter, including during a nested comparison. On a
+      rejected filter or a false [attempt], run the ordinary path. No separate
+      skip is required. *)
+
+  val read :
+    t ->
+    ticket ->
+    Term.t ->
+    fresh:Term.value ->
+    left:Term.closure ->
+    right:Term.closure ->
+    relation:(Term.t -> Term.closure -> Term.closure -> bool) @ local ->
+    compare:(Term.value -> Term.value -> unit) @ local ->
+    result
+  (** Use on the current ticket only, with the same guards and continuation as
+      [Projected_family.read]. A direct fusion may inform both decisions but
+      executes just once. Never replay a failure to collect a sample. *)
+end

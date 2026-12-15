@@ -3,6 +3,8 @@ let describe, assert_eq, fail = Test.(describe, assert_eq, fail)
 module Family = Eval_jit.Projected_family
 module Trial = Family.Trial
 module R = Eval_jit.Admission.Residual
+module S = R.Sample
+module Sampled = Family.Sampled
 
 let binder = Term.explicit "i"
 let rigid i = Term.VRigid (i, [])
@@ -152,6 +154,107 @@ let () =
       done;
       Trial.skip trial;
       assert_eq ~expected:R.Drop (Trial.decision trial));
+  it "should keep sampling the same guarded profile after local rejection"
+    (fun () ->
+      let st, id = setup () in
+      Eval.with_record_lines st @@ fun () ->
+      let mode = Unify.inspect st and input = closure id in
+      let price =
+        Option.get
+          (R.price ~width:8 ~saving_per_hit:2 ~extra_per_miss:1 ~setup:0)
+      in
+      let stream = Option.get (S.create ~stride:4 ~seed:3) in
+      let sampled = Sampled.create stream ~trial:(Some price) in
+      let before = st.fuel in
+      let run t =
+        let k = Sampled.enter t in
+        let outcome =
+          Sampled.read t k st ~fresh ~left:input ~right:input
+            ~relation:Unify.same_projected_relation
+            ~compare:(Unify.unify st mode 5)
+        in
+        #(k, outcome)
+      in
+      for i = 1 to 64 do
+        let #(k, outcome) = run sampled in
+        let hot = i > Family.required in
+        assert_eq
+          ~expected:(if hot then R.Drop else R.Observe)
+          (Sampled.decision sampled);
+        assert_eq ~expected:((not hot) || S.due k.#probe) k.#attempt;
+        let expected =
+          if hot && S.due k.#probe then Family.Fused else Family.Ordinary
+        in
+        assert_eq ~expected outcome
+      done;
+      assert_eq ~expected:(before - 64) st.fuel;
+      let restarted = Sampled.create stream ~trial:None in
+      let #(_, outcome) = run restarted in
+      assert_eq ~expected:Family.Ordinary outcome;
+      let r = S.review price stream in
+      assert_eq ~expected:(2, 65, 16, 14)
+        (r.starts, r.reached, r.probes, r.credited));
+  it "should share each fusion with a live trial and count rejected dispatches"
+    (fun () ->
+      let st, id = setup () in
+      Eval.with_record_lines st @@ fun () ->
+      let mode = Unify.inspect st and input = closure id in
+      let price =
+        Option.get
+          (R.price ~width:16 ~saving_per_hit:2 ~extra_per_miss:1 ~setup:0)
+      in
+      let stream = Option.get (S.create ~stride:4 ~seed:0) in
+      let sampled = Sampled.create stream ~trial:(Some price) in
+      let before = st.fuel in
+      for i = 1 to 40 do
+        let k = Sampled.enter sampled in
+        assert_eq ~expected:true k.#attempt;
+        let expected =
+          if i <= Family.required then Family.Ordinary else Family.Fused
+        in
+        assert_eq ~expected
+          (Sampled.read sampled k st ~fresh ~left:input ~right:input
+             ~relation:Unify.same_projected_relation
+             ~compare:(Unify.unify st mode 5))
+      done;
+      assert_eq ~expected:(before - 40) st.fuel;
+      assert_eq ~expected:R.Keep (Sampled.decision sampled);
+      for _ = 1 to 8 do
+        let _ = Sampled.enter sampled in
+        ()
+      done;
+      let r = S.review price stream in
+      assert_eq ~expected:(48, 12, 8) (r.reached, r.probes, r.credited));
+  it "should train a withheld profile and never replay or credit a fallback"
+    (fun () ->
+      let st, id = setup () in
+      Eval.with_record_lines st @@ fun () ->
+      let mode = Unify.inspect st and input = closure id in
+      let price =
+        Option.get
+          (R.price ~width:4 ~saving_per_hit:1 ~extra_per_miss:0 ~setup:0)
+      in
+      let stream = Option.get (S.create ~stride:1 ~seed:0) in
+      let sampled = Sampled.create stream ~trial:None in
+      let run right (compare @ local) =
+        Sampled.read sampled (Sampled.enter sampled) st ~fresh ~left:input
+          ~right ~relation:Unify.same_projected_relation ~compare
+      in
+      for _ = 1 to Family.required do
+        assert_eq ~expected:Family.Ordinary (run input (Unify.unify st mode 5))
+      done;
+      let calls = ref 0 in
+      let changed = closure ~capture:0 id in
+      assert_eq ~expected:Family.Resumed (run changed (fun _ _ -> incr calls));
+      assert_eq ~expected:0 (S.review price stream).credited;
+      (match
+         run changed (fun _ _ ->
+             incr calls;
+             raise Term.Mismatch)
+       with
+      | exception Term.Mismatch -> ()
+      | _ -> fail "recovered from a failed comparison");
+      assert_eq ~expected:2 !calls);
   it "should charge exactly the original step and preserve replay" (fun () ->
       let st, id = setup () in
       Eval.with_record_lines st @@ fun () ->

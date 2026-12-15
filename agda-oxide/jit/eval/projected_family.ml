@@ -194,3 +194,60 @@ module Trial = struct
           if outcome = Fused then R.credit t.meter ticket;
           outcome
 end
+
+module Sampled = struct
+  module R = Admission.Residual
+  module S = R.Sample
+
+  type profile = t
+
+  type t = {
+    stream : S.t;
+    profile : profile;
+    meter : R.t or_null;
+    mutable decision : R.decision;
+    mutable first : bool;
+  }
+
+  type ticket = #{ probe : S.ticket; trial : R.ticket or_null; attempt : bool }
+
+  let create stream ~trial =
+    let meter, decision =
+      match trial with
+      | None -> (Null, R.Drop)
+      | Some policy -> (This (R.create policy), R.Observe)
+    in
+    { stream; profile = create (); meter; decision; first = true }
+
+  let decision t = t.decision
+
+  let[@inline] enter t =
+    let probe = S.enter t.stream ~first:t.first in
+    if t.first then t.first <- false;
+    let trial =
+      match t.meter with
+      | This meter when t.decision = R.Observe ->
+          let k = R.enter meter in
+          t.decision <- R.decision k;
+          This k
+      | _ -> Null
+    in
+    (* Keep the same bounded training prefix as the unrestricted rule.
+       After rejection retain only its shape for the occasional probe. *)
+    let attempt =
+      t.decision <> R.Drop
+      || if ready t.profile then S.due probe else t.profile.remaining > 0
+    in
+    #{ probe; trial; attempt }
+
+  let read t k st ~fresh ~left ~right ~(relation @ local) ~(compare @ local) =
+    if not k.#attempt then ordinary st fresh left right compare
+    else
+      let result = read t.profile st ~fresh ~left ~right ~relation ~compare in
+      if result = Fused then (
+        if S.due k.#probe then S.credit t.stream k.#probe;
+        match (t.meter, k.#trial) with
+        | This meter, This ticket -> R.credit meter ticket
+        | _ -> ());
+      result
+end
