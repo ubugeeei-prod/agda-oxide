@@ -21,3 +21,12 @@ Both OxCaml 5.4.0+ox builds checked all 986 definitions with identical output.
 time was 0.00625 s in both builds at 0.01 s resolution. Mean peak RSS rose
 by 43,008 bytes (0.20%) and retired instructions rose by 0.17%. This control
 cannot establish a speedup.
+
+## Cumulative package coverage
+
+Combining the [previous 3,439 paths](../2026_12_15_graded_derived/README.md),
+the seven Prelude additions above and the [TypeTopology addition](../2026_12_15_type_topology_nested_aliases/additions.txt)
+from [1931](../../../decisions/1931_nested_binder_aliases.md) gives **3,447 of
+9,424** across 47 projects. The three sets are disjoint. A bytewise sorted
+comparison found no entry outside the pinned manifest. Prelude now has 87
+of 139 paths and TypeTopology 430 of 1,035. These are cumulative lower bounds.
