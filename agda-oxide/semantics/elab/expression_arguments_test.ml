@@ -1,0 +1,206 @@
+let accepts, rejects = Source_cases.(accepts, rejects)
+
+let register it =
+  it "should ensure that hidden arguments are inserted and can be given"
+    (fun () ->
+      accepts
+        {|
+id : {A : Set} → A → A
+id x = x
+a : ℕ
+a = id 1
+b : ℕ
+b = id {ℕ} 1
+c : ℕ
+c = id {A = ℕ} 1
+const : {A : Set} {B : Set} → A → B → A
+const x _ = x
+d : ℕ
+d = const {B = Bool} 1 true
+|};
+      rejects {|
+id : {A : Set} → A → A
+id x = x
+bad : ℕ
+bad = id {Bool} 1
+|}
+        "!=<";
+      rejects {|
+f : ℕ → ℕ
+f x = x
+bad : ℕ
+bad = f {ℕ} 1
+|}
+        "unexpected hidden argument");
+  it "should ensure that hidden lambdas are inserted for hidden function types"
+    (fun () ->
+      accepts
+        {|
+id : {A : Set} → A → A
+id = λ x → x
+id″ : {A : Set} → A → A
+id″ {A} = λ (x : A) → x
+use : ({A : Set} → A → A) → ℕ
+use f = f 1
+a : use id ≡ 1
+a = refl
+|};
+      rejects "f : ℕ → ℕ\nf = λ {x} → x\n" "hidden";
+      (* The clause already binds the hidden argument, as upstream's does. *)
+      rejects "id′ : {A : Set} → A → A\nid′ = λ {A} x → x\n" "hidden");
+  (* Pinned Agda 2.8.0 accepts the first module and rejects the others. *)
+  it "should bind a named hidden lambda argument with or without its type"
+    (fun () ->
+      accepts
+        {|
+use : ({A : Set} → A → A) → ℕ
+use f = f 1
+typed : use (λ {A = B : Set} (x : B) → x) ≡ 1
+typed = refl
+three : ℕ
+three = let g = λ {A = B : Set} (x : B) → x in g 3
+four : ℕ
+four = let g = λ {A = B} (x : B) → x in g {A = ℕ} 4
+|};
+      rejects "t : ℕ\nt = let g = λ {A = B} (x : B) → x in g {B = ℕ} 3\n"
+        "unexpected hidden argument";
+      rejects
+        "use : ({A : Set} → A → A) → ℕ\n\
+         use f = f 1\n\
+         t : ℕ\n\
+         t = use (λ {A = B : ℕ} (x : B) → x)\n"
+        "Nat !=< Set");
+  (* Agda checks an inferred lambda's body against a new metavariable,
+     which inserts the trailing hidden and instance arguments of a name or
+     application below the binders. Pinned Agda 2.8.0 accepts the first
+     module and rejects the others. *)
+  it "should insert the trailing arguments of an inferred lambda's body"
+    (fun () ->
+      let f = "f : ⦃ _ : ℕ ⦄ → ℕ\nf ⦃ n ⦄ = n\n" in
+      accepts
+        (f
+       ^ {|t : ℕ
+t = (λ ⦃ x ⦄ → f) ⦃ 3 ⦄
+u : ℕ
+u = let g = λ ⦃ x : ℕ ⦄ → f in g ⦃ 4 ⦄
+ok : t + u ≡ 7
+ok = refl
+|}
+        );
+      rejects
+        (f ^ "t : ℕ\nt = (λ (x : ℕ) → f) 3\n")
+        "No instance of type Nat was found in scope.";
+      rejects
+        (f ^ "t : ℕ\nt = (λ ⦃ x ⦄ ⦃ y ⦄ → f) ⦃ 3 ⦄ ⦃ 4 ⦄\n")
+        "Resolve instance argument of type Nat";
+      (* The hidden argument depends on the lambda's variable, which a
+         literal later instantiates, so it stays unsolved. *)
+      rejects
+        "id : {A : Set} → A → A\nid x = x\nt : ℕ\nt = (λ (x : ℕ) → id) 0 3\n"
+        "this implicit argument cannot be inferred");
+  it "should preserve local evidence with an implicit function argument"
+    (fun () ->
+      let options = "{-# OPTIONS --safe --without-K #-}\n" in
+      let record =
+        {|
+P : ℕ → ℕ → Set
+P x y = ∀ {k : ℕ} → k ≡ x → k ≡ y
+
+record R : Set where
+  no-eta-equality
+  pattern
+  constructor mk
+  field
+    x y : ℕ
+    .p : P x y
+|}
+      in
+      accepts ~options
+        (record
+       ^ {|
+cong : ∀ {x y z w} .{a : P x z} .{b : P y w} →
+       x ≡ y → z ≡ w → mk x z a ≡ mk y w b
+cong refl refl = refl
+
+test : (r s : R) → R.x r ≡ R.x s → R.y r ≡ R.y s → r ≡ s
+test (mk x z _) (mk y w _) = cong
+|}
+        );
+      rejects ~options
+        (record ^ "bad : (x y : ℕ) → .(P x x) → R\nbad x y f = mk x y f\n")
+        "!=<";
+      rejects ~options
+        (record ^ "bad : (x y : ℕ) → R\nbad x y = mk x y _\n")
+        "this implicit argument cannot be inferred";
+      rejects ~options
+        {|
+P : Set
+P = ∀ {k : ℕ} → ℕ → ℕ
+data R : Set where
+  mk : .P → R
+bad : .P → R
+bad f = mk f
+|}
+        "this implicit argument cannot be inferred");
+  it "should infer a family from the rigid arguments of a polymorphic operand"
+    (fun () ->
+      accepts
+        {|
+open import Agda.Builtin.Sigma
+
+module _ (A : Set) (_∼_ : A → A → Set)
+  (trans : {x y z : A} → x ∼ y → y ∼ z → x ∼ z) where
+
+  join : (R : A → A → Set) →
+         ({x y z : A} → R x y → R y z → R x z) →
+         {x y : A} → Σ A (λ k → Σ (R x k) (λ _ → R k y)) → R x y
+  join _ step (_ , left , right) = step left right
+
+  inferred : {x y : A} → Σ A (λ k → Σ (x ∼ k) (λ _ → k ∼ y)) → x ∼ y
+  inferred = join _ trans
+
+  same : {x y : A} (p : Σ A (λ k → Σ (x ∼ k) (λ _ → k ∼ y))) →
+         inferred p ≡ join _∼_ trans p
+  same p = refl
+|};
+      accepts
+        {|
+poly : {n : ℕ} → n ≡ n
+poly = refl
+fixed : {unused : ℕ} → 3 ≡ 3
+fixed = poly
+|};
+      accepts
+        {|
+open import Agda.Builtin.Sigma using (Σ; snd)
+
+compose : {A : Set} {B : A → Set} {C : {x : A} → B x → Set₁} →
+          ({x : A} (y : B x) → C y) → (g : (x : A) → B x) →
+          (x : A) → C (g x)
+compose f g x = f (g x)
+
+module _ (I : Set) (Code : I → Set) (decode : {i : I} → Code i → Set) where
+  unpack : Σ I Code → Set
+  unpack = compose decode snd
+|};
+      rejects
+        "poly : {n : ℕ} → n ≡ n\n\
+         poly = refl\n\
+         bad : {unused : ℕ} → 3 ≡ 4\n\
+         bad = poly\n"
+        "!=<");
+  it
+    "should ensure that functions are applied to as many arguments as they take"
+    (fun () ->
+      rejects "f : ℕ → ℕ\nf x = x\nbad : ℕ\nbad = f 1 2\n"
+        "is not a function type";
+      rejects "bad : ℕ\nbad = 1 2\n" "is not a function type";
+      accepts
+        {|
+apply : {A B : Set} → (A → B) → A → B
+apply f x = f x
+a : apply suc 1 ≡ 2
+a = refl
+b : apply (apply (λ f → f) suc) 1 ≡ 2
+b = refl
+|})

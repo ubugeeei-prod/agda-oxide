@@ -22,6 +22,14 @@
   definitions.agda
   elab.agda
   expression.agda
+  expression_arguments.agda
+  expression_binders.agda
+  expression_context.agda
+  expression_records.agda
+  expression_relations.agda
+  expression_systems.agda
+  expression_trees.agda
+  expression_waiting.agda
   generalization.agda
   head_application.agda
   head_elimination.agda

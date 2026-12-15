@@ -141,12 +141,16 @@
  (name expression_test)
  (modules
   expression_test
-  expression_dependent_argument_test
-  expression_path_and_relation_test
+  expression_context_test
+  expression_waiting_test
+  expression_systems_test
+  expression_relations_test
   expression_erasure_and_conversion_test
   expression_binders_and_do_test
-  expression_record_and_instance_test
-  expression_projection_and_notation_test)
+  expression_arguments_test
+  expression_binders_test
+  expression_records_test
+  expression_trees_test)
  (libraries agx-source-cases agx-semantics.check agx-test))
 
 (test

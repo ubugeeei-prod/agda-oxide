@@ -1,0 +1,497 @@
+let waits_for_empty_domain, waits_for_lambda_domain =
+  Expression_context.(waits_for_empty_domain, waits_for_lambda_domain)
+
+let waits_for_instance, waits_for_telescope, waits_for_domain =
+  Expression_waiting.(waits_for_instance, waits_for_telescope, waits_for_domain)
+
+let leading_variable, path_boundary =
+  Expression_systems.(leading_variable, path_boundary)
+
+let rec record_expression (rules : Expression_context.checker) e ctx
+    (expr : Parse.expr) fields modules expected =
+  match expected with
+  | Core.VFlex _ -> (
+      match Heads.records_with_fields e fields with
+      | _ :: _ :: _ -> postpone_record e ctx expr expected
+      | candidates ->
+          let inferred = record_candidate e ctx expr candidates in
+          let term =
+            construct_record rules e ctx expr fields modules inferred
+          in
+          Sizes.subtype e ctx expr.first inferred expected;
+          term)
+  | _ -> construct_record rules e ctx expr fields modules expected
+
+and infer_record_expression (rules : Expression_context.checker) e ctx
+    (expr : Parse.expr) fields modules =
+  match Heads.records_with_fields e fields with
+  | _ :: _ :: _ ->
+      let type_ = Session.eval e ctx (Session.fresh_meta e ctx) in
+      (postpone_record e ctx expr type_, type_)
+  | candidates ->
+      let type_ = record_candidate e ctx expr candidates in
+      (construct_record rules e ctx expr fields modules type_, type_)
+
+and record_candidate e ctx (expr : Parse.expr) = function
+  | [ found ] -> Heads.infer_record_type e ctx expr.first found
+  | _ -> Session.fail e expr.first "no record in scope has the written fields"
+
+and postpone_record e ctx (expr : Parse.expr) expected =
+  Core.set_origin e.Session.core expr.first;
+  let constructor_meta = Core.meta_count e.core in
+  let term = Metas.typed_meta e ctx expr.first expected in
+  e.constructor_obligations <-
+    {
+      Session.constructor_ctx = ctx;
+      Session.constructor_meta;
+      Session.constructor_placeholder = Session.eval e ctx term;
+      Session.constructor_type = expected;
+      Session.constructor_token = expr.first;
+      Session.constructor_candidates = [];
+      Session.constructor_operands =
+        Session.Postponed_record
+          {
+            Session.record = expr;
+            Session.record_scope = e.scope;
+            Session.record_fixities = e.fixities;
+            Session.record_notations = e.field_notations;
+            Session.record_erasing = e.erasing;
+          };
+    }
+    :: e.constructor_obligations;
+  term
+
+and check_record_update (rules : Expression_context.checker) e ctx
+    (expr : Parse.expr) original fields expected =
+  match expected with
+  | Core.VFlex _ | Core.VBlocked _ ->
+      let term, inferred =
+        infer_record_update rules e ctx expr original fields
+      in
+      Sizes.subtype e ctx expr.first inferred expected;
+      term
+  | _ ->
+      let original = rules.check e ctx original expected in
+      update_record rules e ctx expr fields original expected
+
+and infer_record_update (rules : Expression_context.checker) e ctx expr original
+    fields =
+  let term, type_ = rules.infer e ctx original in
+  let term, type_ = Heads.insert_implicit e ctx term type_ in
+  (update_record rules e ctx expr fields term type_, type_)
+
+and update_record (rules : Expression_context.checker) e ctx (expr : Parse.expr)
+    fields original type_ =
+  let construct ctx slot =
+    let inherit_field projection expected =
+      let head ctx =
+        let record = Core.Var (ctx.Context.level - 1 - slot) in
+        let term, type_ =
+          Heads.postfix_projection e ctx expr.first record type_ projection
+        in
+        Heads.Head_term (term, type_)
+      in
+      check_record_operand rules e ctx expr.first head expected
+    in
+    Heads.check_record ~inherit_field ~check:rules.check
+      ~check_member:rules.check_record_member e ctx expr fields [] type_
+  in
+  match original with
+  | Core.Var index -> construct ctx (ctx.Context.level - 1 - index)
+  | _ ->
+      (* Bind the original once and make the let visible to term checking
+         and termination through a typed auxiliary. *)
+      let inner =
+        Session.define e ctx "" (Core.explicit "") type_
+          (Session.eval e ctx original)
+      in
+      let body = construct inner ctx.level in
+      e.Session.auxiliaries <- e.auxiliaries + 1;
+      let name = Printf.sprintf "update-%d" e.auxiliaries in
+      let id = Session.add_function e ctx name (Session.quote e ctx type_) in
+      let rec bind_prefix count tree =
+        if count = 0 then tree else bind_prefix (count - 1) (Core.Bind tree)
+      in
+      Session.install e id
+        (bind_prefix ctx.level (Core.Bound (original, Core.Body body)));
+      e.group <- (id, expr.first) :: e.group;
+      (match e.generalizing with
+      | Some generalizing -> Session.capture_reference generalizing id
+      | None -> ());
+      fst (Heads.global_reference e ctx id ctx.level)
+
+and construct_record (rules : Expression_context.checker) e ctx expr fields
+    modules type_ =
+  let modules = List.map (record_module rules e ctx) modules in
+  Heads.check_record ~check:rules.check ~check_member:rules.check_record_member
+    e ctx expr fields modules type_
+
+and record_module (rules : Expression_context.checker) e ctx
+    (entry : Parse.module_assignment) =
+  let name = entry.module_name in
+  let token = name.first in
+  match Session.opened_module e name with
+  | Some contents ->
+      let filtered = Imports.apply_directive e token contents entry.directive in
+      (* The target fields can constrain both the module arguments and local
+         definitions in them, including the clauses of a copattern lambda.
+         The enclosing declaration checks any obligations left over. *)
+      let defer = e.Session.defer_local_types in
+      e.defer_local_types <- true;
+      let fields =
+        Fun.protect
+          ~finally:(fun () -> e.defer_local_types <- defer)
+          (fun () ->
+            Applied_modules.apply ~apply_arguments:rules.apply_arguments e ctx
+              token contents filtered entry.arguments)
+      in
+      (token, fields)
+  | None ->
+      Session.fail e token
+        ("no module " ^ Parse.name_text e.tokens name ^ " in scope")
+
+and check_record_member (rules : Expression_context.checker) e ctx token member
+    expected =
+  check_record_operand rules e ctx token
+    (fun ctx -> Heads.head_of_entity e ctx token member)
+    expected
+
+and check_record_operand (rules : Expression_context.checker) e ctx token head
+    expected =
+  match Core.force e.Session.core expected with
+  | Core.VPi (binder, domain, closure)
+    when binder.Core.visibility <> Core.Explicit ->
+      let inner = Session.bind e ctx "" binder domain in
+      let result =
+        Core.instantiate e.core closure (Core.VRigid (ctx.Context.level, []))
+      in
+      Core.Lam (binder, check_record_operand rules e inner token head result)
+  | expected ->
+      let origin =
+        Mixfix.Leaf { Parse.first = token; last = token; form = Ident }
+      in
+      Expression_trees.check_application_head rules e ctx origin token
+        (head ctx) [] expected
+
+(* Check a postponed lambda once its domain is known, or, with [force],
+   as it stands. *)
+let rec resolve_lambda (rules : Expression_context.checker) ~force e obligation
+    =
+  match obligation.Session.constructor_operands with
+  | Session.Postponed_lambda
+      {
+        lambda;
+        lambda_scope;
+        lambda_fixities;
+        lambda_notations;
+        lambda_erasing;
+        lambda_compile_time;
+      } -> (
+      let ctx = obligation.constructor_ctx in
+      let clauses =
+        match lambda.form with
+        | Parse.Ext_lambda (_, clauses) -> clauses
+        | _ -> []
+      in
+      let scope, fixities, notations, erasing, compile_time =
+        ( e.Session.scope,
+          e.fixities,
+          e.field_notations,
+          e.erasing,
+          e.compile_time )
+      in
+      e.scope <- lambda_scope;
+      e.fixities <- lambda_fixities;
+      e.field_notations <- lambda_notations;
+      e.erasing <- lambda_erasing;
+      e.compile_time <- lambda_compile_time;
+      let system = leading_variable e clauses <> None in
+      let needs_carrier =
+        match lambda.form with
+        (* A typed binder rules out a path lambda. Once the other
+           operands have had their turn, use its annotation to rules.infer
+           the function type before splitting a path clause. *)
+        | Parse.Lambda
+            ( { visibility = Explicit; type_ = Some _; pattern = None; _ } :: _,
+              _ ) ->
+            false
+        | Parse.Lambda _ -> true
+        | _ -> false
+      in
+      let restore () =
+        e.scope <- scope;
+        e.fixities <- fixities;
+        e.field_notations <- notations;
+        e.erasing <- erasing;
+        e.compile_time <- compile_time
+      in
+      if
+        (not force)
+        && ((match lambda.form with
+            | Parse.Absurd_lambda visibility ->
+                waits_for_empty_domain e ctx
+                  (Operators.visibility_of visibility)
+                  obligation.constructor_type
+            | Parse.Lambda _
+              when waits_for_instance e obligation.constructor_type ->
+                true
+            | Parse.Lambda ({ pattern = Some _; _ } :: _, _) ->
+                waits_for_telescope e ctx obligation.constructor_type
+                || Options.cubical e.options <> `None
+                   && waits_for_lambda_domain e ctx lambda
+                        obligation.constructor_type
+            | Parse.Lambda _ when Options.cubical e.options <> `None ->
+                waits_for_lambda_domain e ctx lambda obligation.constructor_type
+            | _ -> waits_for_domain e ctx clauses obligation.constructor_type)
+           || (system || needs_carrier)
+              &&
+              match Core.force e.core obligation.constructor_type with
+              | Core.VFlex _ -> true
+              | _ -> false)
+      then (
+        restore ();
+        false)
+      else
+        let term =
+          (* It belongs to the declaration being finished, which settles
+             what the lambda leaves, including the equations it waited on. *)
+          e.nesting <- e.nesting + 1;
+          Fun.protect
+            ~finally:(fun () ->
+              e.nesting <- e.nesting - 1;
+              restore ())
+            (fun () ->
+              if system then
+                Expression_systems.check_variable_then_system ~check:rules.check
+                  e ctx lambda clauses obligation.constructor_type
+              else
+                match lambda.form with
+                | Parse.Lambda (bindings, body) ->
+                    Expression_binders.check_lambda rules e ctx lambda.first
+                      (Operators.lambda_names e bindings)
+                      body obligation.constructor_type
+                | _ ->
+                    e.hooks.extended_lambda e ctx lambda
+                      obligation.constructor_type)
+        in
+        Core.set_origin e.core obligation.constructor_token;
+        match
+          Core.equate e.core ctx.Context.level
+            obligation.constructor_placeholder (Session.eval e ctx term)
+        with
+        | () -> true
+        | exception Core.Mismatch ->
+            Session.fail e obligation.constructor_token
+              "lambda conflicts with the expected result")
+  | _ -> false
+
+and resolve_constructor (rules : Expression_context.checker) e obligation =
+  match obligation.Session.constructor_operands with
+  | Session.Postponed_lambda _ -> resolve_lambda rules ~force:false e obligation
+  | Session.Postponed_record record -> resolve_record rules e obligation record
+  | Session.Postponed_projection
+      {
+        projection_receiver;
+        projection_receiver_type;
+        projection_candidates;
+        projection_last;
+        projection_erasing;
+        projection_compile_time;
+      } -> (
+      Core.tick e.Session.core;
+      match Heads.force_indexed_type e projection_receiver_type with
+      | Core.VFlex _ | Core.VBlocked _ -> false
+      | type_ ->
+          let ctx = obligation.constructor_ctx in
+          let token = obligation.constructor_token in
+          let erasing, compile_time = (e.erasing, e.compile_time) in
+          e.erasing <- projection_erasing;
+          e.compile_time <- projection_compile_time;
+          Fun.protect
+            ~finally:(fun () ->
+              e.erasing <- erasing;
+              e.compile_time <- compile_time)
+            (fun () ->
+              let field =
+                { Parse.first = token; last = projection_last; form = Ident }
+              in
+              let term, type_ =
+                Expression_arguments.select_postfix_projection rules e ctx field
+                  projection_candidates projection_receiver type_
+              in
+              Session.unify e ctx token type_ obligation.constructor_type;
+              Core.set_origin e.core token;
+              match
+                Core.equate e.core ctx.Context.level
+                  obligation.constructor_placeholder (Session.eval e ctx term)
+              with
+              | () -> true
+              | exception Core.Mismatch ->
+                  Session.fail e token
+                    "projection conflicts with the expected result"))
+  | Session.Bare_constructor _ | Session.Written_constructor _ ->
+      resolve_written_constructor rules e obligation
+
+(* Check a postponed record expression once its type is a record. *)
+and resolve_record (rules : Expression_context.checker) e obligation
+    ({
+       Session.record;
+       Session.record_scope;
+       Session.record_fixities;
+       Session.record_notations;
+       Session.record_erasing;
+     } :
+      Session.postponed_record) =
+  let ctx = obligation.Session.constructor_ctx in
+  match Core.force e.Session.core obligation.constructor_type with
+  | Core.VFlex _ | Core.VBlocked _ -> false
+  | expected -> (
+      let fields, modules =
+        match record.form with
+        | Parse.Record_expr fields -> (fields, [])
+        | Parse.Record_from_modules (fields, modules) -> (fields, modules)
+        | _ -> raise (Core.Internal "postponed record")
+      in
+      let scope, fixities, notations, erasing =
+        (e.scope, e.fixities, e.field_notations, e.erasing)
+      in
+      e.scope <- record_scope;
+      e.fixities <- record_fixities;
+      e.field_notations <- record_notations;
+      e.erasing <- record_erasing;
+      let term =
+        Fun.protect
+          ~finally:(fun () ->
+            e.scope <- scope;
+            e.fixities <- fixities;
+            e.field_notations <- notations;
+            e.erasing <- erasing)
+          (fun () ->
+            construct_record rules e ctx record fields modules expected)
+      in
+      Core.set_origin e.core obligation.constructor_token;
+      match
+        Core.equate e.core ctx.Context.level obligation.constructor_placeholder
+          (Session.eval e ctx term)
+      with
+      | () -> true
+      | exception Core.Mismatch -> raise (Core.Internal "postponed record"))
+
+and resolve_written_constructor (rules : Expression_context.checker) e
+    obligation =
+  let ctx = obligation.Session.constructor_ctx in
+  let token = obligation.constructor_token in
+  match
+    Heads.constructor_result_head e ctx.Context.level
+      obligation.constructor_type
+  with
+  | None -> false
+  | Some _ -> (
+      let check use arguments =
+        Heads.check_constructor ~apply:rules.apply_arguments
+          ~check:rules.check_argument e ctx token ~use
+          obligation.constructor_candidates arguments
+          obligation.constructor_type
+      in
+      let term =
+        match obligation.constructor_operands with
+        | Session.Postponed_lambda _ | Session.Postponed_record _
+        | Session.Postponed_projection _ ->
+            raise (Core.Internal "postponed lambda or record")
+        | Session.Bare_constructor use -> check use []
+        | Session.Written_constructor
+            {
+              head;
+              operands;
+              operand_scope;
+              operand_fixities;
+              operand_notations;
+              operand_erasing;
+              operand_compile_time;
+              operand_instances;
+            } ->
+            let arguments =
+              List.map
+                (fun operand ->
+                  {
+                    Operators.arg_visibility =
+                      operand.Session.constructor_visibility;
+                    Operators.arg_name = operand.constructor_name;
+                    Operators.arg_tree = operand.constructor_tree;
+                    Operators.arg_binders = operand.constructor_binders;
+                    Operators.arg_checker = None;
+                  })
+                operands
+            in
+            let scope, fixities, notations, erasing, compile_time, instances =
+              ( e.Session.scope,
+                e.fixities,
+                e.field_notations,
+                e.erasing,
+                e.compile_time,
+                e.scoped_instances )
+            in
+            e.scoped_instances <- operand_instances;
+            e.scope <- operand_scope;
+            e.fixities <- operand_fixities;
+            e.field_notations <- operand_notations;
+            e.erasing <- operand_erasing;
+            e.compile_time <- operand_compile_time;
+            Fun.protect
+              (fun () ->
+                match head with
+                | Session.Direct_constructor use -> check use arguments
+                | Session.Synonym_constructor (reference, synonym, tree) ->
+                    Synonym_terms.check_synonym ~apply:rules.apply_arguments
+                      ~check:rules.check_argument ~path_boundary e ctx tree
+                      ~reference synonym arguments obligation.constructor_type)
+              ~finally:(fun () ->
+                e.scope <- scope;
+                e.fixities <- fixities;
+                e.field_notations <- notations;
+                e.erasing <- erasing;
+                e.compile_time <- compile_time;
+                e.scoped_instances <- instances)
+      in
+      Core.set_origin e.core token;
+      let core = e.core and placeholder = obligation.constructor_placeholder in
+      (* Repeated uses of a lifted let can unfold to an exponentially larger
+         constructor tree during solution readback. Preserve checked calls
+         for this assignment, with no marks authorizing argument inference.
+         A failed or postponed trial restores the ordinary comparison. *)
+      let retain_let_calls () =
+        let marks = Interface.inference_marks e.session.view in
+        let remaining = ref 64 in
+        let rec uses_let = function
+          | Core.Def id -> Session.Ids.mem e.session.let_values id
+          | Core.App (head, argument) when !remaining > 0 ->
+              decr remaining;
+              uses_let argument || uses_let head
+          | _ -> false
+        in
+        core.call_inference = Core.Unique
+        && Core.Inference_ids.is_empty marks
+        && core.operand_capture = None
+        && core.faces.path < 0
+        && (not (Core.rewriting_active core))
+        && (not (Core.meta_solved core obligation.constructor_meta))
+        && Session.Ids.length e.session.let_values > 0
+        && uses_let term
+        &&
+        (core.call_inference <- Core.Marked marks;
+         Fun.protect
+           ~finally:(fun () -> core.call_inference <- Core.Unique)
+           (fun () ->
+             Core.try_equate core ctx.level placeholder
+               (Session.eval e ctx term)))
+      in
+      match
+        if not (retain_let_calls ()) then
+          Core.equate core ctx.level placeholder (Session.eval e ctx term)
+      with
+      | () -> true
+      | exception Core.Mismatch ->
+          Session.fail e token "constructor conflicts with the expected result")
+
+let force_lambda (rules : Expression_context.checker) e obligation =
+  ignore (resolve_lambda rules ~force:true e obligation)

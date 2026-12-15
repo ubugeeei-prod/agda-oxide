@@ -1,0 +1,163 @@
+let accepts, rejects = Source_cases.(accepts, rejects)
+
+let register it =
+  it "should ensure that lambdas need a function type" (fun () ->
+      rejects "bad : ℕ\nbad = λ x → x\n" "a lambda cannot have the type";
+      accepts "f : ℕ → ℕ → ℕ\nf = λ x y → x + y\n";
+      accepts "f : (A : Set) → A → A\nf = λ A (x : A) → x\n";
+      rejects "f : (A : Set) → A → A\nf = λ A (x : ℕ) → x\n" "!=<";
+      (* Without an expected type the binder's type is found from its use. *)
+      accepts "a : (λ x → x + 1) 1 ≡ 2\na = refl\n");
+  it "should check dependent record binders through lexical projections"
+    (fun () ->
+      let body =
+        {|
+open import Agda.Builtin.Sigma
+
+second : (A : Set) (B : A → Set) (p : Σ A B) → B (fst p)
+second = λ A B (_ , y) → y
+
+neutral : (p : Σ ℕ (λ _ → Bool)) → second ℕ (λ _ → Bool) p ≡ snd p
+neutral p = refl
+
+nested : ℕ → Σ ℕ (λ _ → Σ ℕ (λ _ → ℕ)) → ℕ → ℕ
+nested x = λ (x , (y , z)) tail → x + y + z + tail
+
+nested-value : nested 10 (1 , (2 , 3)) 4 ≡ 10
+nested-value = refl
+
+typed : Σ ℕ (λ _ → ℕ) → ℕ
+typed = λ ((x , y) : Σ ℕ (λ _ → ℕ)) → y
+
+typed-value : typed (2 , 3) ≡ 3
+typed-value = refl
+|}
+      in
+      accepts body;
+      rejects (body ^ "bad : ℕ\nbad = y\n") "not in scope: y");
+  it "should reject refutable, repeated, or irrelevant lambda patterns"
+    (fun () ->
+      rejects "bad : ℕ → ℕ\nbad = λ (suc n) → n\n"
+        "needs the constructor of a record with eta";
+      rejects
+        {|
+record R : Set where
+  no-eta-equality
+  constructor wrap
+  field
+    value : ℕ
+
+bad : R → ℕ
+bad = λ (wrap v) → v
+|}
+        "needs the constructor of a record with eta";
+      rejects
+        {|
+open import Agda.Builtin.Sigma
+bad : Σ ℕ (λ _ → ℕ) → ℕ
+bad = λ (x , x) → x
+|}
+        "repeated pattern variable: x";
+      rejects
+        {|
+record Secret : Set where
+  constructor pack
+  field
+    .hidden : ℕ
+
+bad : Secret → ℕ
+bad = λ (pack hidden) → hidden
+|}
+        "hidden is declared irrelevant";
+      rejects
+        {|
+record Secret : Set where
+  constructor pack
+  field
+    value : ℕ
+    .hidden : ℕ
+bad : ℕ
+bad = (λ .((pack n p) : Secret) → n) (pack 1 2)
+|}
+        "an irrelevant pattern in a lambda binder";
+      rejects
+        {|
+open import Agda.Builtin.Sigma
+bad : .(Σ ℕ (λ _ → ℕ)) → ℕ
+bad = λ (x , y) → x
+|}
+        "an irrelevant pattern in a lambda binder");
+  it "should ensure that let and underscore are checked" (fun () ->
+      accepts
+        {|
+a : ℕ
+a = let x = 1 ; y = x + x in y * y
+b : a ≡ 4
+b = refl
+c : ℕ
+c = let f : ℕ → ℕ
+        f n = suc n
+    in f (f 0)
+d : c ≡ 2
+d = refl
+pair : {A : Set} → A → A → List A
+pair x y = x ∷ y ∷ []
+e : List ℕ
+e = pair {_} 1 2
+|};
+      rejects "a : ℕ\na = let x = true in x\n" "!=<";
+      (* A let-bound function has a single clause. *)
+      rejects
+        "a : ℕ\n\
+         a = let pred : ℕ → ℕ\n\
+        \        pred zero = zero\n\
+        \        pred (suc m) = m\n\
+        \    in pred 3\n"
+        "not a valid let binding";
+      rejects
+        "a : ℕ\n\
+         a = let f : ℕ → ℕ\n\
+        \        f n = m\n\
+        \          where m = n\n\
+        \    in f 3\n"
+        "not a valid let binding";
+      (* Its patterns are binders: only record constructors can match. *)
+      let boxed declaration =
+        declaration
+        ^ "unbox : Box → ℕ\n\
+           unbox b = let f : Box → ℕ\n\
+          \              f (box n) = n\n\
+          \          in f b\n"
+      in
+      rejects
+        (boxed "data Box : Set where\n  box : ℕ → Box\n")
+        "match only on a record constructor";
+      accepts
+        (boxed "record Box : Set where\n  constructor box\n  field unbox : ℕ\n");
+      rejects
+        "a : ℕ → ℕ\na m = let f : ℕ → ℕ\n          f .m = m\n      in f m\n"
+        "not a valid let binding";
+      (* An argument is not named by an as-pattern; one inside a record
+         pattern is a binder of its own. *)
+      let pairs pattern =
+        "record P : Set where\n\
+        \  constructor _,_\n\
+        \  field\n\
+        \    a b : ℕ\n\
+         g : ℕ\n\
+         g = let f : P → ℕ\n\
+        \        f " ^ pattern ^ " = 0\n    in f (1 , 2)\n"
+      in
+      rejects (pairs "p@(x , y)") "an as-pattern cannot name an argument";
+      rejects (pairs "p@_") "an as-pattern cannot name an argument";
+      accepts (pairs "(x , p)");
+      (* A let is not recursive: its own name means what it meant around
+         the let. *)
+      let shadowed body =
+        "g : ℕ → ℕ\ng x = x\nh : ℕ → ℕ\nh y = let g : ℕ → ℕ\n          g z = "
+        ^ body ^ "\n      in g y\n"
+      in
+      accepts (shadowed "g (suc z)");
+      rejects
+        "h : ℕ → ℕ\nh y = let k : ℕ → ℕ\n          k z = k z\n      in k y\n"
+        "not in scope: k")

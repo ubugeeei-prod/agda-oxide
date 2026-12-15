@@ -1,8 +1,12 @@
 let () =
   Test.describe "expression" @@ fun it ->
-  Expression_dependent_argument_test.register it;
-  Expression_path_and_relation_test.register it;
+  Expression_context_test.register it;
+  Expression_waiting_test.register it;
+  Expression_systems_test.register it;
+  Expression_relations_test.register it;
   Expression_erasure_and_conversion_test.register it;
   Expression_binders_and_do_test.register it;
-  Expression_record_and_instance_test.register it;
-  Expression_projection_and_notation_test.register it
+  Expression_arguments_test.register it;
+  Expression_binders_test.register it;
+  Expression_records_test.register it;
+  Expression_trees_test.register it

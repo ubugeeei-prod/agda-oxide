@@ -1,0 +1,134 @@
+let accepts, rejects = Source_cases.(accepts, rejects)
+
+let register it =
+  it "should retain the hidden binder of a named proof over an empty domain"
+    (fun () ->
+      let source operand =
+        {|
+{-# OPTIONS --safe --without-K #-}
+open import Agda.Builtin.Unit using (⊤; tt)
+data Empty : Set where
+Family : Empty → Set
+Family ()
+evidence : {x : Empty} → Family x
+evidence {()}
+consume : ({x : Empty} → Family x) → ⊤
+consume _ = tt
+test : ⊤
+test = consume |}
+        ^ operand ^ "\n"
+      in
+      accepts ~bare:true (source "evidence");
+      accepts ~bare:true (source "((evidence))"));
+  it "should require a known environment argument for an empty-domain proof"
+    (fun () ->
+      let source suffix application =
+        {|
+{-# OPTIONS --safe --without-K #-}
+open import Agda.Builtin.Unit using (⊤; tt)
+data Empty : Set where
+data D : Set where
+  a b : D
+empty other : Empty → D
+empty ()
+other ()
+Rel : D → D → Set
+Rel a a = ⊤
+Rel a b = ⊤
+Rel b a = ⊤
+Rel b b = ⊤
+Evidence : (Empty → D) → (Empty → D) → Set
+Evidence f g = {x : Empty} → Rel (f x) (g x)
+evidence : Evidence empty empty
+evidence {()}
+consume : {f g : Empty → D} → Evidence f g → |}
+        ^ suffix ^ "\ntest : ⊤\ntest = consume " ^ application ^ "\n"
+      in
+      let direct = source "⊤\nconsume _ = tt" in
+      accepts ~bare:true (direct "{g = empty} evidence");
+      accepts ~bare:true (direct "{g = empty} (evidence)");
+      rejects ~bare:true (direct "evidence") "unsolved metavariable";
+      rejects ~bare:true
+        (direct "{f = other} {g = empty} evidence")
+        "unsolved metavariable";
+      rejects ~bare:true
+        (source "D → ⊤\nconsume _ _ = tt" "evidence a")
+        "unsolved metavariable");
+  it "should finish an empty hidden argument after later indices are known"
+    (fun () ->
+      let source index =
+        {|
+{-# OPTIONS --safe --without-K #-}
+open import Agda.Builtin.Unit using (⊤; tt)
+data Context : Set where
+  nil ext : Context
+data Var : Context → Set where
+  vz : Var ext
+data D : Set where
+  a b : D
+Env : Context → Set
+Env c = Var c → D
+empty : Env nil
+empty ()
+Rel : D → D → Set
+Rel a a = ⊤
+Rel a b = ⊤
+Rel b a = ⊤
+Rel b b = ⊤
+Evidence : {c : Context} → Env c → Env c → Set
+Evidence {c} f g = {x : Var c} → Rel (f x) (g x)
+evidence : Evidence empty empty
+evidence {()}
+data Trace {c : Context} (f g : Env c) : Set where
+  done : Trace f g
+fixed : Trace empty empty
+fixed = done
+consume : {c : Context} {f g : Env c} → Evidence f g → Trace f g → ⊤
+consume _ _ = tt
+test : ⊤
+test with consume (evidence) |}
+        ^ index ^ "\n... | tt = tt\n"
+      in
+      accepts ~bare:true (source "fixed");
+      rejects ~bare:true (source "done") "unsolved metavariable");
+  it "should recheck a local relation computed by the pending type family"
+    (fun () ->
+      let source relation depth application =
+        Printf.sprintf
+          {|
+import Agda.Builtin.Sigma as S
+G : ℕ → Set → Set₁
+G zero A = %s
+G (suc n) A = S.Σ (G zero A) (λ E → (x y : A) → G %s (%s))
+|}
+          relation depth application
+      in
+      let binary = "A → A → Set" in
+      accepts (source binary "n" "E x y");
+      accepts (source binary "n" "E y y");
+      rejects (source binary "_" "E x y") "unsolved metavariable";
+      List.iter
+        (fun relation -> rejects (source relation "n" "E x y") "!=<")
+        [ "A → ℕ → Set"; "Set"; "{x : A} → A → Set" ];
+      rejects (source binary "(suc n)" "E x y") "termination checking failed");
+  it "should compare constructor arguments at the domain of a local family"
+    (fun () ->
+      let source ?(directive = "") target =
+        Printf.sprintf
+          {|
+record Unit : Set where
+  %s
+  constructor star
+data Sum : Set where
+  left right : Unit → Sum
+test : (A B : Sum → Set) (i : Unit) → A (right i) → (j : Unit) → %s
+test A B i x j = x
+|}
+          directive target
+      in
+      accepts ~bare:true (source "A (right j)");
+      rejects ~bare:true
+        (source ~directive:"no-eta-equality" "A (right j)")
+        "!=<";
+      rejects ~bare:true (source "A (left j)") "!=<";
+      rejects ~bare:true (source "B (right j)") "!=<")

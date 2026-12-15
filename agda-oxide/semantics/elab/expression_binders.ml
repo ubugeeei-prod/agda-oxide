@@ -1,0 +1,556 @@
+let share_annotation, pending_interval_argument =
+  Expression_context.(share_annotation, pending_interval_argument)
+
+let path_boundary = Expression_systems.path_boundary
+
+let postpone_lambda, clause_operand =
+  Expression_waiting.(postpone_lambda, clause_operand)
+
+(* Agda's [TacticAttributeNotAllowed]: only a function type's binders take
+   a tactic. One on an explicit or instance binder is ignored first. *)
+let rec refuse_tactic e visibility tactic =
+  match Metas.hidden_tactic e visibility tactic with
+  | None -> ()
+  | Some (tactic : Parse.expr) ->
+      Session.fail e tactic.first "The @tactic attribute is not allowed here"
+
+and check_lambda (rules : Expression_context.checker) ?continuation
+    ?(shared = None) e ctx token names body expected =
+  match names with
+  | [] -> (
+      match continuation with
+      | None -> rules.check e ctx body expected
+      | Some rest -> rest ctx expected)
+  | (name, spelling, visibility, annotation, irrelevant, erased, pattern, tactic)
+    :: rest -> (
+      refuse_tactic e visibility tactic;
+      (* [λ {A = X} → …] binds the hidden argument named [A]. *)
+      let argument, pattern =
+        match pattern with
+        | Some { Parse.form = Parse.Named (argument, _); _ } ->
+            (Some (Session.text e argument), None)
+        | _ -> (None, pattern)
+      in
+      let matches (binder : Core.binder) =
+        binder.Core.visibility = visibility
+        &&
+        match argument with
+        | None -> true
+        | Some argument -> String.equal binder.name argument
+      in
+      match Core.force e.Session.core expected with
+      | Core.VPi (binder, domain, closure) ->
+          if matches binder && erased && not binder.Core.erased then
+            Session.unsupported e name
+              "an erased lambda binder for an argument that is not erased"
+          else if matches binder then (
+            let shared =
+              match annotation with
+              | None -> None
+              | Some annotation ->
+                  let written =
+                    match shared with
+                    | Some (previous, written) when previous == annotation ->
+                        written
+                    | _ -> annotation_type rules e ctx annotation
+                  in
+                  Session.unify e ctx name written domain;
+                  share_annotation annotation written rest
+            in
+            Sizes.require_inhabited_domain e ctx token domain;
+            let inner =
+              Session.bind e ctx
+                (if spelling = "_" then "" else spelling)
+                { binder with Core.name = spelling }
+                domain
+            in
+            let expected =
+              Core.instantiate e.core closure
+                (Core.VRigid (ctx.Context.level, []))
+            in
+            let term =
+              match pattern with
+              | None ->
+                  check_lambda_tail rules ?continuation ~shared e inner token
+                    rest body expected
+              | Some pattern ->
+                  if irrelevant || binder.irrelevant then
+                    Session.unsupported e name
+                      "an irrelevant pattern in a lambda binder";
+                  Binders.scoped_pattern ~lambda:true e inner pattern domain
+                    (fun inner ->
+                      check_lambda rules ?continuation ~shared e inner token
+                        rest body expected)
+            in
+            Core.Lam ({ binder with Core.name = spelling }, term))
+          else if binder.visibility <> Core.Explicit then
+            let inner = Session.bind e ctx "" binder domain in
+            Core.Lam
+              ( binder,
+                check_lambda rules ?continuation ~shared e inner token names
+                  body
+                  (Core.instantiate e.core closure
+                     (Core.VRigid (ctx.level, []))) )
+          else
+            Session.fail e name
+              "this binder is hidden but the expected argument is not"
+      | Core.VBlocked (_, _, blocker)
+        when blocker >= 0 && Instances.resolve_blocker e blocker ->
+          check_lambda rules ?continuation ~shared e ctx token names body
+            expected
+      | Core.VFlex _ when Option.is_some argument ->
+          Session.fail e name
+            "a named lambda binder needs a known function type"
+      | Core.VFlex _ as flexible -> (
+          match
+            Metas.refine_to_function e ctx name
+              {
+                Core.name = spelling;
+                Core.visibility;
+                Core.irrelevant = false;
+                Core.erased = false;
+                Core.tactic = None;
+                Core.transport_levels = Core.Unknown_levels;
+              }
+              flexible
+          with
+          | Some expected ->
+              check_lambda rules ?continuation ~shared e ctx token names body
+                expected
+          | None ->
+              Session.fail e name
+                ("a lambda cannot have the type " ^ Session.show e ctx flexible)
+          )
+      | other when Session.path_type e other <> None ->
+          let _, family, x, y = Option.get (Session.path_type e other) in
+          if annotation <> None then
+            Session.fail e name
+              ("a lambda with a typed binder is a function, but the expected \
+                type is the path type " ^ Session.show e ctx other);
+          if
+            visibility <> Core.Explicit
+            || irrelevant || Option.is_some argument || Option.is_some pattern
+          then
+            Session.fail e name
+              "a path lambda binds one explicit interval variable";
+          let binder = { (Core.explicit spelling) with Core.name = spelling } in
+          let inner =
+            Session.bind e ctx
+              (if spelling = "_" then "" else spelling)
+              binder
+              (Session.interval_type e name)
+          in
+          let target = Core.apply e.core family (Core.VRigid (ctx.level, [])) in
+          let body =
+            check_lambda_tail rules ?continuation ~shared e inner token rest
+              body target
+          in
+          path_boundary e ctx name family body x y;
+          Core.Lam (binder, body)
+      | other ->
+          Session.fail e name
+            ("a lambda cannot have the type " ^ Session.show e ctx other))
+
+and check_lambda_tail (rules : Expression_context.checker) ?continuation ~shared
+    e inner token rest body target =
+  match rest with
+  | (name, _, Core.Explicit, None, false, false, None, None) :: more
+    when Options.cubical e.Session.options <> `None
+         && Option.is_none continuation
+         && (match Core.force e.core target with
+            | Core.VFlex _ -> true
+            | t when more = [] && Option.is_some (Session.path_type e t) -> (
+                (* A grouped [λ p i → f (p i)] needs the same check as
+                   [λ p → λ i → f (p i)]. Its result is already a path,
+                   but a later operand can decide whether [p] is one too. *)
+                match body.form with
+                | Parse.Raw_app ({ form = Parse.Ident; _ } :: args) ->
+                    let pending =
+                      pending_interval_argument e inner (Session.text e name)
+                    in
+                    pending body || List.exists pending args
+                | _ -> false)
+            | _ -> false)
+         && List.for_all
+              (fun binder ->
+                Core.tick e.core;
+                match binder with
+                | _, _, Core.Explicit, None, false, false, None, None -> true
+                | _ -> false)
+              more ->
+      (* Check [λ i j k → t] like [λ i → λ j k → t]. A later
+         operand may determine the dimension of the entire tail. *)
+      let binding : Parse.binding =
+        {
+          visibility = Explicit;
+          names = name :: List.map (fun (n, _, _, _, _, _, _, _) -> n) more;
+          type_ = None;
+          irrelevant = false;
+          erasure = None;
+          tactic = None;
+          pattern = None;
+          local = None;
+        }
+      in
+      let tail : Parse.expr =
+        { first = name; last = body.last; form = Lambda ([ binding ], body) }
+      in
+      postpone_lambda e inner tail target
+  | _ -> check_lambda rules ?continuation ~shared e inner token rest body target
+
+(* A binder's written type is checked in compile-time mode. *)
+and annotation_type (rules : Expression_context.checker) e ctx annotation =
+  Session.erased_position e true (fun () ->
+      Session.eval e ctx (fst (check_type rules e ctx annotation)))
+
+(* [A → B] without a name for the argument. [.A → B] is a function whose
+   argument is irrelevant, [{A} → B] one whose argument is hidden,
+   [{{A}} → B] one whose argument is an instance of
+   [A], and [@0 A → B] one whose argument is erased: its domain is checked
+   in compile-time mode. *)
+and function_binder e depth count binder domain_sort codomain_sort =
+  match (domain_sort, codomain_sort) with
+  | Core.VUniverse d, Core.VUniverse c
+    when Options.cubical e.Session.options <> `None -> (
+      match (Core.force e.core d, Core.force e.core c) with
+      | Core.VLevel (d, []), Core.VLevel (c, []) ->
+          { binder with Core.transport_levels = Core.Closed_levels (d, c) }
+      | d, c ->
+          (* A nested arrow contributes a join. Its atoms must be available
+             outside this Pi. Count the maxima and successors copied into
+             each binder, including repeated joins in long arrow chains. *)
+          let variable = function
+            | Core.VRigid (i, []) -> i >= 0 && i < depth
+            (* At the top level a generalized level has no arguments.
+               Generalization abstracts the evidence along with the Pi. *)
+            | Core.VFlex (id, []) -> (
+                match e.generalizing with
+                | Some g -> g.Session.outer.level = 0 && id >= g.mark
+                | None -> false)
+            (* A level inferred from a hidden argument can be waiting
+               for its type obligation. Only copy its identity substitution
+               on this outer context, never an application to the Pi input. *)
+            | Core.VFlex (id, (_ :: _ as spine))
+              when depth < e.core.max_depth
+                   && (not (Core.meta_frozen e.core id))
+                   &&
+                   match e.generalizing with
+                   | Some g -> id >= g.Session.mark
+                   | None -> true ->
+                Core.charge e.core depth;
+                Core.full_context depth (Core.observed_spine e.core spine)
+            | _ -> false
+          in
+          let available = function
+            | Core.VLevel (constant, atoms) ->
+                let rec fits remaining = function
+                  | [] -> true
+                  | (atom, offset) :: rest ->
+                      remaining > offset && variable atom
+                      &&
+                      (Core.charge e.core (offset + 1);
+                       fits (remaining - offset - 1) rest)
+                in
+                constant <= e.core.max_depth
+                &&
+                (Core.charge e.core constant;
+                 fits (e.core.max_depth - constant) atoms)
+            | value -> variable value
+          in
+          if available d && available c then
+            (* Pending arrows insert [count] binders before this Pi. *)
+            let line = Core.quote e.core (depth + count) in
+            {
+              binder with
+              Core.transport_levels = Core.Open_levels (line d, line c);
+            }
+          else binder)
+  | _ -> binder
+
+(* A nondependent arrow contributes a binder to the resulting Pi, but
+   its codomain is checked outside that binder. Shift each component
+   of a chain once, after checking it in the source context. *)
+and under_arrows e ctx count term =
+  if count = 0 || ctx.Context.level = 0 then term
+  else
+    Quotation.map_variables e.Session.core
+      (fun bound index -> Core.var (bound + index + count))
+      term
+
+and arrow_type (rules : Expression_context.checker) e ctx count
+    (expr : Parse.expr) ~erased (domain : Parse.expr) codomain =
+  let domain, irrelevant =
+    match domain.form with
+    | Parse.Dot inner -> (inner, true)
+    | _ -> (domain, false)
+  in
+  let domain, visibility =
+    match domain.form with
+    | Parse.Double_braces ({ form; _ } as inner)
+      when match form with Parse.Named _ -> false | _ -> true ->
+        (inner, Core.Instance)
+    | Parse.Braces ({ form; _ } as inner)
+      when match form with Parse.Named _ -> false | _ -> true ->
+        (inner, Core.Implicit)
+    | _ -> (domain, Core.Explicit)
+  in
+  let domain_term, domain_sort =
+    Session.erased_position e erased (fun () -> check_type rules e ctx domain)
+  in
+  let domain_value = Session.eval e ctx domain_term in
+  let irrelevant =
+    irrelevant || Session.proposition_domain e ctx domain_sort domain_value
+  in
+  let binder =
+    { (Core.explicit "_") with Core.visibility; Core.irrelevant; Core.erased }
+  in
+  let codomain_term, codomain_sort =
+    arrow_tail rules e ctx (count + 1) codomain
+  in
+  let binder =
+    function_binder e ctx.Context.level count binder domain_sort codomain_sort
+  in
+  ( Core.Pi (binder, under_arrows e ctx count domain_term, codomain_term),
+    Metas.function_sort e ctx expr.first domain_sort codomain_sort )
+
+and check_type (rules : Expression_context.checker) e ctx expr =
+  arrow_tail rules e ctx 0 expr
+
+and arrow_tail (rules : Expression_context.checker) e ctx count
+    (expr : Parse.expr) =
+  Core.set_origin e.Session.core expr.first;
+  match expr.form with
+  | Parse.Paren inner -> arrow_tail rules e ctx count inner
+  | Parse.Erased_arrow (_, domain, codomain) ->
+      arrow_type rules e ctx count expr ~erased:true domain codomain
+  | Parse.Arrow (domain, codomain) ->
+      arrow_type rules e ctx count expr ~erased:false domain codomain
+  | _ when count > 0 ->
+      let term, sort = check_type rules e ctx expr in
+      (under_arrows e ctx count term, sort)
+  | Parse.Pi (bindings, body) ->
+      pi_type rules e ctx (Operators.lambda_names e bindings) body
+  | _ -> (
+      (* What is not a function type is a term; the sorts in it are used. *)
+      let unused = e.sorts_unused in
+      e.sorts_unused <- false;
+      let term, type_ =
+        if clause_operand expr then
+          (* A lambda with clauses needs its whole type, which later
+             operands can settle: checking against a type to be found
+             lets it wait for them, as inference in order would not. *)
+          let type_ = Session.eval e ctx (Session.fresh_meta e ctx) in
+          let term = rules.check e ctx expr type_ in
+          (term, type_)
+        else
+          let term, type_ = rules.infer e ctx expr in
+          Heads.insert_implicit e ctx term type_
+      in
+      e.sorts_unused <- unused;
+      match Core.force e.core type_ with
+      | Core.VSort sort -> (term, sort)
+      | Core.VFlex _ ->
+          let sort = Sizes.open_sort e (Metas.fresh_universe_level e ctx) in
+          Session.unify e ctx expr.first type_ (Core.VSort sort);
+          (term, sort)
+      | other ->
+          Session.fail e expr.first (Session.show e ctx other ^ " is not a sort")
+      )
+
+(* Agda's check of an instance binder's type ([getOutputTypeName]): under its
+   hidden and instance binders it must end in a name or a variable, else
+   instance search never uses it. *)
+and instance_domain e ctx (annotation : Parse.expr) domain =
+  let rec instance_type_warning level type_ =
+    match Core.force e.Session.core type_ with
+    | Core.VPi
+        ({ Core.visibility = Core.Implicit | Core.Instance; _ }, _, closure) ->
+        instance_type_warning (level + 1)
+          (Core.instantiate e.core closure (Core.VRigid (level, [])))
+    | Core.VPi _ -> Some Warnings.InstanceArgWithExplicitArg
+    | Core.VSort _ -> Some Warnings.InstanceNoOutputTypeName
+    | _ -> None
+  in
+  match instance_type_warning ctx.Context.level domain with
+  | Some Warnings.InstanceArgWithExplicitArg ->
+      Session.warn e annotation.first InstanceArgWithExplicitArg
+        "Instance arguments with explicit arguments are never considered by \
+         instance search, so having this instance argument has no effect."
+  | Some warning ->
+      Session.warn e annotation.first warning
+        "Instance arguments whose type is not {Γ} → C, where C evaluates to a \
+         postulated type, a parameter type or the name of a data or record \
+         type, are never considered by instance search, so having this \
+         instance argument has no effect."
+  | None -> ()
+
+and pi_type (rules : Expression_context.checker) ?(shared = None) e ctx names
+    body =
+  match names with
+  | [] -> check_type rules e ctx body
+  | (name, spelling, visibility, annotation, irrelevant, erased, pattern, tactic)
+    :: rest ->
+      Core.set_origin e.Session.core name;
+      (* Agda's [checkTacticAttribute]: a tactic is checked against
+         [Term → TC ⊤] before the domain, in the context of the binder. *)
+      let tactic =
+        Option.map
+          (fun (tactic : Parse.expr) ->
+            rules.check e ctx tactic
+              (Session.eval e ctx (Quotation.tactic_type e tactic.first)))
+          (Metas.hidden_tactic e visibility tactic)
+      in
+      let domain_term, domain_sort, domain, shared =
+        (* The domain of an erased argument is checked in compile-time mode. *)
+        Session.erased_position e erased @@ fun () ->
+        match annotation with
+        | Some annotation ->
+            let term, sort, domain =
+              match shared with
+              | Some (previous, (domain, sort)) when previous == annotation ->
+                  (Session.quote e ctx domain, sort, domain)
+              | _ ->
+                  let term, sort = check_type rules e ctx annotation in
+                  (term, sort, Session.eval e ctx term)
+            in
+            if visibility = Core.Instance then
+              instance_domain e ctx annotation domain;
+            ( term,
+              Some sort,
+              domain,
+              share_annotation annotation (domain, sort) rest )
+        | None when e.core.level_universe || Options.cubical e.options <> `None
+          ->
+            (* A use of the binder in the codomain can determine its domain
+               to be Level or the interval, whose sorts are outside the Set
+               hierarchy. *)
+            let term = Session.fresh_meta e ctx in
+            (term, None, Session.eval e ctx term, None)
+        | None ->
+            let sort = Sizes.open_sort e (Metas.fresh_universe_level e ctx) in
+            let term =
+              Metas.typed_meta ~unused_domain_sort:e.sorts_unused e ctx name
+                (Core.VSort sort)
+            in
+            (term, Some sort, Session.eval e ctx term, None)
+      in
+      let irrelevant =
+        irrelevant
+        ||
+        match domain_sort with
+        | Some sort -> Session.proposition_domain e ctx sort domain
+        | None -> false
+      in
+      let label, pattern =
+        match pattern with
+        | Some { Parse.form = Parse.Named (label, _); _ } ->
+            (Session.text e label, None)
+        | _ -> (spelling, pattern)
+      in
+      let binder =
+        {
+          (Core.explicit label) with
+          Core.visibility;
+          Core.irrelevant;
+          Core.erased;
+          Core.tactic;
+        }
+      in
+      Metas.refuse_tactic_binder e name binder;
+      let inner =
+        Session.bind e ctx
+          (if spelling = "_" then "" else spelling)
+          binder domain
+      in
+      let codomain_term, codomain_sort =
+        match pattern with
+        | None -> pi_type rules ~shared e inner rest body
+        | Some pattern ->
+            Binders.scoped_pattern e inner pattern domain (fun inner ->
+                pi_type rules ~shared e inner rest body)
+      in
+      let domain_sort =
+        match domain_sort with
+        | Some sort -> sort
+        | None -> (
+            match
+              Option.map (Core.force e.core) (Session.type_of e ctx domain)
+            with
+            | Some (Core.VSort sort) -> sort
+            | _ ->
+                Core.set_origin e.core name;
+                let sort = Core.VUniverse (Metas.fresh_universe_level e ctx) in
+                Metas.expect_meta_type ~binder:true e ctx name domain
+                  (Core.VSort sort);
+                sort)
+      in
+      let binder =
+        function_binder e ctx.Context.level 0 binder domain_sort codomain_sort
+      in
+      ( Core.Pi (binder, domain_term, codomain_term),
+        Metas.function_sort e ctx name domain_sort codomain_sort )
+
+and infer_lambda (rules : Expression_context.checker) ?(shared = None) e ctx
+    token names body =
+  match names with
+  | [] -> (
+      (* Agda checks the body against a new metavariable, which inserts the
+         trailing hidden and instance arguments of a name or application. *)
+      let term, type_ = rules.infer e ctx body in
+      match body.form with
+      | Parse.Ident | Parse.Raw_app _ -> Heads.insert_implicit e ctx term type_
+      | _ -> (term, type_))
+  | (name, spelling, visibility, annotation, irrelevant, erased, pattern, tactic)
+    :: rest ->
+      refuse_tactic e visibility tactic;
+      Core.set_origin e.Session.core name;
+      let domain, shared =
+        match annotation with
+        | Some annotation ->
+            let domain =
+              match shared with
+              | Some (previous, domain) when previous == annotation -> domain
+              | _ -> annotation_type rules e ctx annotation
+            in
+            (domain, share_annotation annotation domain rest)
+        | None -> (Session.eval e ctx (Session.fresh_meta e ctx), None)
+      in
+      Sizes.require_inhabited_domain e ctx token domain;
+      let binder =
+        {
+          (Core.explicit spelling) with
+          Core.visibility;
+          Core.irrelevant;
+          Core.erased;
+        }
+      in
+      let inner =
+        Session.bind e ctx
+          (if spelling = "_" then "" else spelling)
+          binder domain
+      in
+      (* [λ {A = X} → …] binds [X] for the hidden argument named [A]. *)
+      let binder, pattern =
+        match pattern with
+        | Some { Parse.form = Parse.Named (argument, _); _ } ->
+            ({ binder with Core.name = Session.text e argument }, None)
+        | _ -> (binder, pattern)
+      in
+      let body_term, body_type =
+        match pattern with
+        | None -> infer_lambda rules ~shared e inner token rest body
+        | Some pattern ->
+            if binder.irrelevant then
+              Session.unsupported e name
+                "an irrelevant pattern in a lambda binder";
+            Binders.scoped_pattern ~lambda:true e inner pattern domain
+              (fun inner -> infer_lambda rules ~shared e inner token rest body)
+      in
+      ( Core.Lam (binder, body_term),
+        Core.VPi
+          ( binder,
+            domain,
+            {
+              Core.env = ctx.Context.env;
+              Core.body = Session.quote e inner body_type;
+            } ) )

@@ -256,7 +256,16 @@
 (library
  (name expression)
  (public_name agx-semantics.expression)
- (modules expression)
+ (modules
+  expression
+  expression_context
+  expression_waiting
+  expression_systems
+  expression_binders
+  expression_arguments
+  expression_relations
+  expression_trees
+  expression_records)
  (libraries
   agx-mixfix
   agx-syntax.lex
