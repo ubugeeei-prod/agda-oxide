@@ -11,6 +11,183 @@ module NaturalDemand = Eval_natural_demand
 module Operands = Eval_operands
 module Rewriting = Eval_rewriting
 
+(* A higher inductive split can occur in the first field of a tagged
+   pair. The generated composition clause transports the remaining
+   telescope backwards. Keep the second field fixed only when this
+   transport computes to the identity. *)
+let split_tagged_pair (engine : Operands.engine) st fn data slot all comp face
+    sides base =
+  let module Build = Operands.Build in
+  let ( <@> ) = Operands.( <@> ) in
+  let exception Unsupported in
+  let require condition = if not condition then raise Unsupported in
+  let entry id =
+    require (id >= 0);
+    let global = Term.global st id in
+    require (not global.Term.sealed);
+    global
+  in
+  let datatype id =
+    match (entry id).definition with
+    | Term.Datatype info when info.defined && info.indices = 0 -> info
+    | _ -> raise Unsupported
+  in
+  let rec apply ty args =
+    Term.tick st;
+    match (args, engine.force st ty) with
+    | [], ty -> ty
+    | x :: xs, Term.VPi (_, _, body) -> apply (engine.instantiate st body x) xs
+    | _ -> raise Unsupported
+  in
+  let parameters (info : Term.datatype) spine =
+    require
+      (info.Term.parameters <= 32
+      && List.compare_length_with spine info.parameters = 0
+      && List.for_all (function Term.EApp _ -> true | _ -> false) spine);
+    Operands.arguments_of st spine
+  in
+  let rec binds n tree =
+    Term.tick st;
+    match (n, tree) with
+    | 0, _ -> tree
+    | n, Term.Bind next -> binds (n - 1) next
+    | _ -> raise Unsupported
+  in
+  let branches owner at = function
+    | Term.Split { slot; data; branches; index_refinements = None }
+      when owner = data && at = slot ->
+        branches
+    | _ -> raise Unsupported
+  in
+  let branch owner at constructor count tree =
+    let info =
+      match (entry constructor).definition with
+      | Term.Constructor info when info.datatype = owner && info.fields = count
+        ->
+          info
+      | _ -> raise Unsupported
+    in
+    match Iarray.get (branches owner at tree) info.ordinal with
+    | Some (arity, body) when arity = count -> body
+    | _ -> raise Unsupported
+  in
+  try
+    let root = entry fn in
+    let tree =
+      match root.definition with
+      | Term.Function { tree = Some tree; _ } -> tree
+      | _ -> raise Unsupported
+    in
+    let prefix, packed, tag, pair, second =
+      match List.rev all with
+      | (Term.VCon (tag, [ { operand_raw = Term.VCon (pair, [ second; _ ]) } ])
+         as packed)
+        :: rev ->
+          (List.rev rev, packed, tag, pair, Operands.force_operand st second)
+      | _ -> raise Unsupported
+    in
+    let outer = slot - 3 in
+    (* Read the parameterized type of the argument from the function
+       telescope, then the pair type from its constructor. *)
+    let wrapper, params, result =
+      match apply root.type_value prefix with
+      | Term.VPi (_, Term.VDef (wrapper, args), body)
+        when not (Term.free_in 0 body.body) ->
+          ( wrapper,
+            parameters (datatype wrapper) args,
+            engine.force st (engine.instantiate st body packed) )
+      | _ -> raise Unsupported
+    in
+    let pair_type, pair_args =
+      match apply (entry tag).type_value params with
+      | Term.VPi (_, Term.VDef (id, args), _) ->
+          (id, parameters (datatype id) args)
+      | _ -> raise Unsupported
+    in
+    let info = datatype pair_type in
+    require (info.record && info.eta && info.irrelevant = [| false; false |]);
+    let family =
+      match info.transport_parameters with
+      | [| Term.Type_parameter _; Term.Family_parameter { position; _ } |]
+        when position >= 0 && position < info.parameters ->
+          List.nth pair_args position
+      | _ -> raise Unsupported
+    in
+    (match engine.force st family with
+    | Term.VLam (_, body) when not (Term.free_in 0 body.body) -> (
+        match engine.force st (engine.instantiate st body base) with
+        | Term.VDef (id, []) ->
+            let ty = datatype id in
+            require ((not ty.record) && ty.parameters = 0)
+        | _ -> raise Unsupported)
+    | _ -> raise Unsupported);
+    (* The tag introduces its field and a copy of that field. Splitting
+       the field introduces two components followed by their copies.
+       Only accept these variable aliases, with no further refinement. *)
+    let tree =
+      match branch wrapper outer tag 1 (binds (outer + 1) tree) with
+      | Term.Bound (Term.Var 0, t) -> t
+      | _ -> raise Unsupported
+    in
+    let tree =
+      match branch pair_type (outer + 1) pair 2 tree with
+      | Term.Bound (Term.Var 1, Term.Bound (Term.Var 1, t)) -> t
+      | _ -> raise Unsupported
+    in
+    let input = datatype data in
+    require
+      ((not input.record)
+      && Faces.has_path_branch st input.constructors (branches data slot tree) 0
+      );
+    let level =
+      match result with
+      | Term.VDef (target, args) -> (
+          let info = datatype target in
+          require (not info.record);
+          match apply (entry target).type_value (parameters info args) with
+          | Term.VSort (Term.VUniverse level) -> level
+          | _ -> raise Unsupported)
+      | _ -> raise Unsupported
+    in
+    let transport = st.Term.faces.transport in
+    let names =
+      match ((entry comp).definition, (entry transport).definition) with
+      | ( Term.Primitive (Term.Kan (Term.Homogeneous_composition, names)),
+          Term.Primitive (Term.Kan (Term.Transport, other)) )
+        when names = other ->
+          names
+      | _ -> raise Unsupported
+    in
+    (* The result can have parameters. Even a constant line can require
+       transport on its walls, so keep the full heterogeneous composition. *)
+    let builder = Build.create () in
+    let cap = Build.capture builder in
+    let prefix = Build.applied (Build.global fn) (List.map cap prefix) in
+    let field = cap second and walls = cap sides in
+    let con id _ = Term.Con id in
+    let image x = prefix <@> (con tag <@> (con pair <@> x <@> field)) in
+    let system =
+      Build.lambda "i" (fun i ->
+          Build.lambda ~irrelevant:true "o" (fun o -> image (walls <@> i <@> o)))
+    in
+    let start = image (cap base) in
+    let env = Build.environment builder in
+    let run term = engine.eval st env (term 0) in
+    let constant v =
+      Term.VLam
+        ( Term.explicit "i",
+          { Term.env = [ { operand_raw = v } ]; body = Term.Var 1 } )
+    in
+    Term.enter st;
+    let value =
+      Faces.heterogeneous_composition engine st ~transport ~composition:comp
+        names (constant level) (constant result) face (run system) (run start)
+        []
+    in
+    st.depth <- st.depth - 1;
+    This value
+  with Unsupported -> Null
+
 let rec case_body (engine : Operands.engine) st body env arguments =
   Term.tick st;
   match (body, arguments) with
@@ -248,13 +425,23 @@ and run (engine : Operands.engine) st id tree env size arguments all =
               _;
             ] )
         when let carrier = Operands.force_operand st carrier in
-             size = slot + 1 && matching_carrier comp carrier -> (
+             (size = slot + 1
+             || size = slot + 4
+                && slot >= 3 && slot <= 35 && arguments = [] && comp >= 0
+                && comp = st.faces.hcomp && st.operand_capture = None
+                && st.call_inference = Term.Unique
+                && (not (Operands.rewriting_active st))
+                && List.compare_length_with all (slot - 2) = 0)
+             && matching_carrier comp carrier -> (
           let base = Operands.force_operand st base in
           let sides = Operands.force_operand st sides in
           let face = Operands.force_operand st face in
           match
-            Faces.split_composition engine st id data comp face sides base
-              arguments slot env None
+            if size = slot + 4 then
+              split_tagged_pair engine st id data slot all comp face sides base
+            else
+              Faces.split_composition engine st id data comp face sides base
+                arguments slot env None
           with
           | This value -> value
           | Null ->

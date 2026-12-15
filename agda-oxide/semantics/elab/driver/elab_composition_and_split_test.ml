@@ -502,6 +502,49 @@ module _ (f : No → b ≡ b) where
 |}
         ));
 
+  it "should compose a split in a tagged pair with a fixed second field"
+    (fun () ->
+      let options = "{-# OPTIONS --safe --cubical #-}\n" in
+      let source field composition face wall start =
+        Printf.sprintf
+          {|open import Agda.Builtin.Cubical.Path using (_≡_)
+open import Agda.Primitive.Cubical using (I; primComp; primHComp; primINeg)
+open import Agda.Builtin.Sigma using (Σ; _,_)
+open import Agda.Builtin.Bool using (Bool)
+
+data D (A : Set) : Set where
+  l r : A → D A
+  edge : (a : A) → l a ≡ r a
+
+data Outer (A : Set) : Set where
+  tag : A → Outer A
+
+act : {A B : Set} → (A → %s → B) → Outer (Σ (D A) (λ _ → %s)) → D B
+act f (tag (l x , y)) = l (f x y)
+act f (tag (r x , y)) = r (f x y)
+act f (tag (edge x j , y)) = edge (f x y) j
+
+module _ {A B : Set} (f g : A → %s → B) (x : A) (y z : %s) (i : I) where
+  left = act f (tag (primHComp {φ = i} (λ j _ → edge x j) (l x) , y))
+  test : left ≡ %s {φ = %s} (λ j _ → %s) (l (%s))
+  test _ = left
+|}
+          field field field field composition face wall start
+      in
+      let comp = "primComp (λ _ → D B)" in
+      let mapped = "edge (f x y) j" in
+      Source_cases.accepts ~options ~bare:true
+        (source "Bool" comp "i" mapped "f x y");
+      let reject body =
+        Source_cases.rejects ~options ~bare:true body "at the endpoint i1"
+      in
+      reject (source "Bool" comp "i" "edge (g x y) j" "g x y");
+      reject (source "Bool" comp "i" "edge (f x z) j" "f x z");
+      reject (source "Bool" comp "i" "l (f x y)" "f x y");
+      reject (source "Bool" comp "primINeg i" mapped "f x y");
+      reject (source "Bool" "primHComp" "i" mapped "f x y");
+      reject (source "A" comp "i" mapped "f x y"));
+
   it "should compare two compositions after the same higher inductive split"
     (fun () ->
       let options = "{-# OPTIONS --safe --cubical #-}\n" in
