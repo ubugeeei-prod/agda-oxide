@@ -1,8 +1,8 @@
 let pattern_of, pattern_of_tree, argument_pattern =
   Patterns_arguments.(pattern_of, pattern_of_tree, argument_pattern)
 
-let matches_argument, pattern_operator =
-  Patterns_arguments.(matches_argument, pattern_operator)
+let matches_argument, pattern_operator, notation_patterns =
+  Patterns_arguments.(matches_argument, pattern_operator, notation_patterns)
 
 let[@inline] argument_form atom = Patterns_arguments.argument_form atom
 
@@ -79,28 +79,6 @@ let pending_notation e (notation : Session.notation) =
       id = current && Session.is_pending e id
   | _ -> false
 
-let notation_patterns e token (notation : Session.notation) arguments =
-  let holes = Array.of_list arguments in
-  List.map
-    (function
-      | Parse.Explicit, None, [], index ->
-          Term.tick e.Session.core;
-          let tree = holes.(index) in
-          (match tree with
-          | Mixfix.Leaf atom -> (
-              let #(_, form) = argument_form atom in
-              match form with
-              | Parse.Braces _ | Parse.Double_braces _ ->
-                  Session.fail e atom.first
-                    "a syntax hole expects an explicit pattern"
-              | _ -> ())
-          | _ -> ());
-          tree
-      | _ ->
-          Session.unsupported e token
-            "binding or hidden notation in a clause head")
-    notation.Session.plan
-
 let awaited e name =
   match Scope.find e.Session.scope name with
   | Some { entity = Session.Global { id; _ }; _ } -> Session.is_pending e id
@@ -112,7 +90,13 @@ let rec needs_constructor_reading (e : Session.state) = function
   | Mixfix.Operator (name, origin, arguments) -> (
       Term.tick e.core;
       match pattern_operator e origin name with
-      | Some { entity = Session.Constructors _ | Session.Synonym _; _ } ->
+      | Some
+          {
+            entity =
+              ( Session.Constructors _ | Session.Synonym _
+              | Session.Notation { target = Session.Constructors _; _ } );
+            _;
+          } ->
           List.exists (needs_constructor_reading e) arguments
       | _ -> true)
   | Mixfix.Apply (head, arguments) ->

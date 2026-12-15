@@ -30,6 +30,28 @@ let[@inline] argument_form (atom : Parse.expr) =
   | Parse.Dot inner -> #(`Dot, inner.form)
   | form -> #(`Plain, form)
 
+let notation_patterns e token (notation : Session.notation) arguments =
+  let holes = Array.of_list arguments in
+  List.map
+    (function
+      | Parse.Explicit, None, [], index ->
+          Term.tick e.Session.core;
+          let tree = holes.(index) in
+          (match tree with
+          | Mixfix.Leaf atom -> (
+              let #(_, form) = argument_form atom in
+              match form with
+              | Parse.Braces _ | Parse.Double_braces _ ->
+                  Session.fail e atom.first
+                    "a syntax hole expects an explicit pattern"
+              | _ -> ())
+          | _ -> ());
+          tree
+      | _ ->
+          Session.unsupported e token
+            "binding or hidden notation in a clause head")
+    notation.Session.plan
+
 let pattern_operator e origin name =
   Option.bind (Operators.operator_scope e origin) (fun scope ->
       Scope.find scope name)
@@ -273,7 +295,7 @@ and retry_operator e ctx atoms first message =
 (* In [(x · y) a b] only x and y occupy the operator's holes. Trailing
    constructor arguments retain their written visibility and names. *)
 and operator_pattern e ctx name origin arguments trailing =
-  let operands () =
+  let operands arguments =
     let supplied =
       List.map
         (fun argument ->
@@ -289,13 +311,23 @@ and operator_pattern e ctx name origin arguments trailing =
     | [] -> supplied
     | _ -> supplied @ List.map (argument_pattern e ctx) trailing
   in
+  let constructor uses arguments =
+    let ids = constructor_pattern e origin.Parse.first uses in
+    Session.note_parts e origin.first name;
+    Session.P_con (ids, operands arguments, origin.first)
+  in
   match pattern_operator e origin name with
-  | Some { entity = Session.Constructors uses; _ } ->
-      let ids = constructor_pattern e origin.first uses in
-      Session.note_parts e origin.first name;
-      Session.P_con (ids, operands (), origin.first)
+  | Some { entity = Session.Constructors uses; _ } -> constructor uses arguments
+  | Some
+      {
+        entity =
+          Session.Notation
+            ({ target = Session.Constructors uses; _ } as notation);
+        _;
+      } ->
+      constructor uses (notation_patterns e origin.first notation arguments)
   | Some { entity = Session.Synonym synonym; _ } ->
-      Synonyms.pattern e origin.first synonym (operands ())
+      Synonyms.pattern e origin.first synonym (operands arguments)
   | _ ->
       Session.fail e origin.first
         ("the operator " ^ name ^ " is not a constructor in this pattern")

@@ -212,7 +212,9 @@ let constructor_notations e scope =
       match Scope.find scope notation.name with
       | Some entry -> (
           match Session.alias_target entry.entity with
-          | Session.Constructors _ | Session.Synonym _ -> true
+          | Session.Constructors _ | Session.Synonym _
+          | Session.Notation { target = Session.Constructors _; _ } ->
+              true
           | _ -> false)
       | _ -> false)
 

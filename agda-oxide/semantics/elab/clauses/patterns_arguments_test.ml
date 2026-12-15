@@ -1,6 +1,37 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
+  it "should restore constructor argument order from a pattern notation"
+    (fun () ->
+      let declarations =
+        {|module synpair where
+data N : Set where z : N
+data P : Set where _,_ : N → N → P
+data Box : Set where
+  leaf : Box
+  node : Box → N → Box → Box
+|}
+      in
+      let clauses notation =
+        declarations ^ notation ^ "\nexample : Box → N\n"
+      in
+      let head = clauses "syntax node t x y = t , y ↦ x" in
+      let leaf = "example leaf = z\n" in
+      let node = "example (t , y ↦ x) = x\n" in
+      accepts ~bare:true (head ^ leaf ^ node);
+      accepts ~bare:true (head ^ leaf ^ "example (t , y ↦ _) = z\n");
+      rejects ~bare:true (head ^ node) "incomplete pattern matching";
+      rejects ~bare:true
+        (head ^ leaf ^ "example (t , y ↦ {x}) = x\n")
+        "a syntax hole expects an explicit pattern";
+      rejects ~bare:true
+        (clauses "syntax node t x y = t , x ↦ y" ^ leaf ^ node)
+        "Box !=< N";
+      rejects ~bare:true
+        (clauses
+           "mk : Box → N → Box → Box\nmk = node\nsyntax mk t x y = t , y ↦ x"
+        ^ leaf ^ node)
+        "only a constructor");
   it "should use the constructor reading of an operator-shaped pattern"
     (fun () ->
       let source =
