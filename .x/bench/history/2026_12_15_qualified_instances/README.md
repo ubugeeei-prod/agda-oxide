@@ -45,3 +45,34 @@ Mean user time increased 4.56% during concurrent checking.
 | d2accc08 | 2.51 | 405405696 | 17635770862 |
 | d2accc08 | 2.53 | 403193856 | 17618139588 |
 | b5c643b4 | 2.43 | 403881984 | 17652777844 |
+
+## Isolated work bound
+
+[The scope workload](crowded.agda) declares 16 qualified indexed instances,
+96 ordinary names and 17 uses of an implicit instance argument.
+Agda 2.8.0 accepted it with --no-libraries --double-check. Set
+`--max-steps "$N"` on the reference command above without the package
+includes. The minimum successful limit fell from 40,914 on b5c643b4
+to 4,466 on d2accc08 (−89.1%). The integrated e1367a2b build reproduced
+the second boundary. At each successful boundary Ag2O checked 134
+definitions. One step below each boundary it reported resource
+exhaustion. This measures work on the isolated example.
+
+## Combined replay
+
+[Individual reference runs](replay.tsv) on e1367a2b covered the 25 paths
+added since 6c245808. Each ran in its own process with --jobs 1, default
+limits and compact diagnostics. Up to three processes ran concurrently.
+All 25 exited successfully without diagnostics and matched the previously
+observed counts (16,316 definitions total). The graph-theory index
+contributes zero local definitions and checks its imports.
+
+Use the include roots from the corresponding library checks for
+[agda-unimath](../2026_12_15_pending_relations/README.md),
+[agda-categories](../2026_12_15_projection_captures/README.md),
+[Cubical](../2026_12_15_recursive_path_images/README.md)
+and Graded Type Theory above. Cubical paths are relative to the
+f92da774 export. Apple Silicon CLI SHA-256
+`9a278b260acf8081c04f96a2287d8742e470065c9a2d405a50ccdd819d09a832`.
+The same checkout passed the full uncached check with 10,208 native
+tests and 259 Agda files.
