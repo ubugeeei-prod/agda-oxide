@@ -16,7 +16,7 @@ entire quoted result. Narrow the family and retry the original equation.
 Multiple projected arguments remain open.
 
 Agda 2.8.0 double-checked the original module and the
-[specification](../../agda-oxide/semantics/core/unify.agda) with
+[specification](../../agda-oxide/semantics/core/unify/unify.agda) with
 `AppliedFields.under-function`. All four agx modes checked both (36 and
 930 definitions). On reduced examples both checkers reject using the
 same field, passing the whole record to the predicate, disabling eta

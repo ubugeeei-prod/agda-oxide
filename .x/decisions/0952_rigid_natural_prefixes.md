@@ -1,7 +1,7 @@
 # Compare suspended natural prefixes with rigid tails
 
 Extend [decision 0951](0951_open_natural_addition.md) with the
-[OpenAddition.Rigid model](../../agda-oxide/semantics/core/eval.agda).
+[OpenAddition.Rigid model](../../agda-oxide/semantics/core/eval/eval.agda).
 Assume addition splits on the first argument and each open tail stays
 rigid in the current context. The caller supplies the comparison for
 the entire tail, including its eliminations.

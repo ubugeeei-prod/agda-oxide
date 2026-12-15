@@ -7,7 +7,7 @@ implicit arguments in applications, lambdas, and left-hand sides.
 ## What is tested
 
 The "implicit argument differential" case in
-[`binders_test.ml`](../../agda-oxide/semantics/elab/binders_test.ml)
+[`binders_test.ml`](../../agda-oxide/semantics/elab/expressions/binders_test.ml)
 generates 3,000 modules from seed 1. Each declares `Vec` and functions
 with implicit arguments before, between, and after explicit ones. Then
 come one to four uses from twenty templates. One time in four, the

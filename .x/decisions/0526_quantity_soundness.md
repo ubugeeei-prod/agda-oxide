@@ -9,7 +9,7 @@ implementation can be compared against them.
 ## What is proved
 
 Module `Quantities` of
-[`context.agda`](../../agda-oxide/semantics/elab/context.agda) models a
+[`context.agda`](../../agda-oxide/semantics/elab/scope/context.agda) models a
 first-order language over natural numbers: variables, literals,
 successor, a case on a natural that binds the predecessor, a let whose
 binder is erased or runtime, and a type annotation. A context records
@@ -62,7 +62,7 @@ ten programs are the conformance cases to add.
 After [`0533_erasure`](0533_erasure.md), agx gives the same answers as
 pinned Agda 2.8.0 on all ten programs. The case "should keep erased
 variables out of run-time code as the model does" in
-[`expression_test.ml`](../../agda-oxide/semantics/elab/expression_test.ml)
+[`expression_test.ml`](../../agda-oxide/semantics/elab/expressions/expression_test.ml)
 checks them. One diagnostic differs: for the let-bound `m`, Agda reports
 `VariableIsErased`, while agx reports `DefinitionIsErased`. The case
 matches only the message text that the two share.

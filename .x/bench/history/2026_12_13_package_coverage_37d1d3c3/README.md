@@ -84,7 +84,7 @@ remain. Source acceptance does not establish equivalence of elaborated terms.
 Run `definitions_test.exe` at eb6076ae with the nested point
 changes. All 21 cases passed before and after restoring the changes.
 Each isolated mutation in `finish_function` compiled and failed the
-[new source test](../../../../agda-oxide/semantics/elab/definitions_test.ml).
+[new source test](../../../../agda-oxide/semantics/elab/clauses/definitions_test.ml).
 
 | Mutation | Result |
 | --- | --- |
@@ -115,11 +115,11 @@ remains outside this subset. See also the [separate samples of work to exhaustio
 ## Verification
 
 [CI](https://github.com/ubugeeei-prod/agda-oxide/actions/runs/49035813737)
-ran 4,738 named cases. The [closed cube test](../../../../agda-oxide/semantics/elab/datatypes_test.ml)
+ran 4,738 named cases. The [closed cube test](../../../../agda-oxide/semantics/elab/datatypes/datatypes_test.ml)
 now expects the termination error observed in Agda and all four modes. Agda double-checked all 138 safe specifications.
 All four agx modes returned identical output for the same sources
 (SHA-256 `cf9d9ab6658124fc40acba50cd74018f53069beb097c75f1242fca98d85e4581`).
-The [NestedPoint proof](../../../../agda-oxide/semantics/elab/definitions.agda)
+The [NestedPoint proof](../../../../agda-oxide/semantics/elab/clauses/definitions.agda)
 extends the point rule to arbitrary finite nesting. Native refinement remains open.
 The [instrumented run](coverage.json) covered 38,447 of 39,878 lines and 19,744 of 21,805 outcomes
 across 114 implementations with no skipped points.

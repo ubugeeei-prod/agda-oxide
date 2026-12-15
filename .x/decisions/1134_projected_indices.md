@@ -11,7 +11,7 @@ project fields or apply the parameter to bare fields introduced before
 the first interval. Charge each step. Preserve the entire index for
 unification without assuming any parameter is injective.
 
-The [datatype tests](../../agda-oxide/semantics/elab/datatypes_test.ml)
+The [datatype tests](../../agda-oxide/semantics/elab/datatypes/datatypes_test.ml)
 check the projected endpoint at one, reject a different endpoint and
 keep a moving index unsupported. Agda 2.8.0 also rejects the wrong
 endpoint. Supporting an index that varies along the interval remains

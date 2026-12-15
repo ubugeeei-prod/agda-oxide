@@ -26,7 +26,7 @@ line 130. Neither raised-budget run adds files to the default count.
 
 ## Checking the result
 
-Compare the [native cases](../../../../agda-oxide/semantics/elab/synonym_terms_test.ml)
+Compare the [native cases](../../../../agda-oxide/semantics/elab/notations/synonym_terms_test.ml)
 with Agda 2.8.0 using `--no-libraries --double-check`.
 Across 46 exploratory cases, the earlier checker accepted eight.
 The new checker and Agda agreed on 22 acceptances and 24 rejections.

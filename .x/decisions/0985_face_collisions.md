@@ -20,5 +20,5 @@ constructing the family of a neutral path remains open.
 [Measurements](../bench/history/2026_12_13_cubical_sharing/README.md#sibling-faces)
 include rejected variants, proof applications and comparisons.
 The completed-read and sibling stability models still apply under their
-existing assumptions. [Tests](../../agda-oxide/semantics/core/eval_test.ml)
+existing assumptions. [Tests](../../agda-oxide/semantics/core/eval/eval_test.ml)
 exercise collisions, levels, identity, eviction and primary retention.

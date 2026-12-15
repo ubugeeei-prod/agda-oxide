@@ -16,7 +16,7 @@ Graded/Usage/Inversion.agda previously stopped on invUsageSuc at
 
 ## Specification
 
-The colocated [Matchable module](../../agda-oxide/semantics/elab/binders.agda)
+The colocated [Matchable module](../../agda-oxide/semantics/elab/expressions/binders.agda)
 proves that binding an entry's dependent value computes to projection
 on any receiver. Constructor reconstruction uses a separate proof by
 cases. Agda 2.8.0 --safe --double-check and all four modes accepted the

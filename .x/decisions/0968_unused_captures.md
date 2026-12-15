@@ -22,7 +22,7 @@ Propagation through longer paths in the occurrence graph remains open.
 
 Agda 2.8.0 double-checked Data.List.Scans.Properties and
 `NonvariantArguments.same-capture` in the
-[specification](../../agda-oxide/semantics/core/unify.agda).
+[specification](../../agda-oxide/semantics/core/unify/unify.agda).
 All four agx modes checked both sources (8 and 933 definitions).
 Across eight reduced programs, Agda and all four modes agree on the
 four accepted and four rejected cases. The cases compare distinct

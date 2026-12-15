@@ -58,8 +58,8 @@ remain. Source acceptance does not establish equivalence of elaborated terms.
 
 ## Focused mutation check
 
-Run the [copattern](../../../../agda-oxide/semantics/elab/copatterns_test.ml)
-and [termination](../../../../agda-oxide/semantics/elab/termination_test.ml)
+Run the [copattern](../../../../agda-oxide/semantics/elab/clauses/copatterns_test.ml)
+and [termination](../../../../agda-oxide/semantics/elab/datatypes/termination_test.ml)
 tests with the guarded path changes on 66125f4b. All 85 cases passed
 before and after the isolated mutations. Each mutation compiled and
 failed a new assertion.
@@ -94,7 +94,7 @@ remains outside this subset. See also the [separate samples of work to exhaustio
 ran 4,744 named cases. Agda double-checked all 138 safe specifications.
 All four agx modes returned identical output for the same sources
 (SHA-256 `7e35a49227eebe09b382cc5dd23f032daf9c1540d5952cd748a46e30c6a0ee09`).
-The [GuardDepth proof](../../../../agda-oxide/semantics/elab/termination.agda)
+The [GuardDepth proof](../../../../agda-oxide/semantics/elab/datatypes/termination.agda)
 checks strict decrease for observations with a common remaining budget.
 Native refinement remains open.
 The [instrumented run](coverage.json) covered 38,535 of 39,959 lines and 19,811 of 21,866 outcomes

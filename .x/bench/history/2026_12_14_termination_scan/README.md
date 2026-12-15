@@ -1,6 +1,6 @@
 # Skip readback when no call can appear
 
-[Termination checker](../../../../agda-oxide/semantics/elab/termination.ml) · [Previous step](../2026_12_14_termination_members/README.md)
+[Termination checker](../../../../agda-oxide/semantics/elab/datatypes/termination.ml) · [Previous step](../2026_12_14_termination_members/README.md)
 
 `Cubical.Algebra.Group.GroupPath` at
 [f92da774](https://github.com/agda/cubical/blob/f92da774dd687f717fd0db4e095768e1b73c7a8f/Cubical/Algebra/Group/GroupPath.agda#L153)

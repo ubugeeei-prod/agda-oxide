@@ -15,7 +15,7 @@ zero new equations. Continue with every remaining equation and keep the
 existing checks that reconstruct both endpoints. This leaves the
 64-slot bound and refusal of reflexive variable equations unchanged.
 
-The [specification](../../agda-oxide/semantics/elab/indices.agda)
+The [specification](../../agda-oxide/semantics/elab/constraints/indices.agda)
 constructs a contraction and its computation rule for a sum with this
 endpoint. The [controls and measurements](../bench/history/2026_12_14_empty_record_indices/README.md)
 include a neighboring variable and a record with a payload. General

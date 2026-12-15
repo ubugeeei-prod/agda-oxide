@@ -31,7 +31,7 @@ using the default evaluator. Both builds report 22 definitions.
 | Before | 0.25, 0.24, 0.22 | 49856512, 49790976, 49119232 |
 | After | 0.26, 0.23, 0.24 | 49348608, 49430528, 49332224 |
 
-For each of the [five reduced cases](../../../../agda-oxide/semantics/elab/heads_test.ml),
+For each of the [five reduced cases](../../../../agda-oxide/semantics/elab/expressions/heads_test.ml),
 compare `agda --no-libraries --double-check` (2.8.0) with all four modes.
 The candidate and Agda accept both projections of a pair of units, reject
 Bool and the record without eta, and report the proof hole as unsolved.

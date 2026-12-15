@@ -30,8 +30,8 @@ Club's `Term.Parse` still fails in `Tactic/Deriving/Eq.agda:87:3` on
 
 ## Reduced cases
 
-The [lambda tests](../../../../agda-oxide/semantics/elab/expression_test.ml)
-and [operator tests](../../../../agda-oxide/semantics/elab/operators_test.ml)
+The [lambda tests](../../../../agda-oxide/semantics/elab/expressions/expression_test.ml)
+and [operator tests](../../../../agda-oxide/semantics/elab/notations/operators_test.ml)
 exercise the examples under `--safe --without-K`. All four evaluation
 modes agree with Agda's success or rejection on 15 examples. Four pass,
 including reduction of the fold and the conditional by reflexivity.

@@ -39,9 +39,9 @@ still evaluates its parameter terms. Charge the two body entries and
 release the projection's depth before applying its result. Transport along
 the base and selection of the centre at one stay unchanged.
 
-[PathEndpoints.open-captured and FieldCall.image](../../agda-oxide/semantics/core/eval.agda)
+[PathEndpoints.open-captured and FieldCall.image](../../agda-oxide/semantics/core/eval/eval.agda)
 establish the substitution and argument selection equations in their models.
-[Evaluator tests](../../agda-oxide/semantics/core/eval_test.ml) exercise the
+[Evaluator tests](../../agda-oxide/semantics/core/eval/eval_test.ml) exercise the
 actual guards, endpoints, resource limit and fallback paths. The proofs
 do not establish a refinement of the OCaml evaluator.
 

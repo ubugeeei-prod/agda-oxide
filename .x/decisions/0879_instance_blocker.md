@@ -12,7 +12,7 @@ then retry with the same arguments. Leave all other instances postponed.
 Unresolved goals and non-function results still fail.
 
 Agda 2.8.0 with double checking and agx agree on the indexed application
-in [instances.agda](../../agda-oxide/semantics/elab/instances.agda)
+in [instances.agda](../../agda-oxide/semantics/elab/constraints/instances.agda)
 and reject both a zero index with a natural result and a missing Number
 instance. All 75 instance tests pass. The original Inductive module now
 checks all 84 definitions. Its importer Data.List.Properties next

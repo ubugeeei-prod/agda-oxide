@@ -9,11 +9,11 @@ four modes wrongly accepted returning a fresh hidden field, even from
 a nested with-clause. Replaying a parent pair instead failed before the
 child's own patterns were checked.
 
-[Abstraction](../../agda-oxide/semantics/elab/abstraction.ml) carries
+[Abstraction](../../agda-oxide/semantics/elab/clauses/abstraction.ml) carries
 the parent's permission on the inherited binders of an irrelevant
 copattern. Charge a visit to each context slot. Check the child as a
 dotted definition with a fresh erasure depth and restore both settings
-on exit. During [clause normalisation](../../agda-oxide/semantics/elab/clauses.ml),
+on exit. During [clause normalisation](../../agda-oxide/semantics/elab/clauses/clauses.ml),
 reuse the parent's known constructor or bound variable for pattern
 checking. A fresh variable keeps its own binder. Dependent types still
 receive the wrapped field, as in [1547](1547_irrelevant_constructor_evidence.md).
@@ -21,7 +21,7 @@ receive the wrapped field, as in [1547](1547_irrelevant_constructor_evidence.md)
 ## Checks
 
 Agda 2.8.0 with `--safe --without-K` and all four Agda Oxide modes
-agree on the [regressions](../../agda-oxide/semantics/elab/with_relevance_test.ml).
+agree on the [regressions](../../agda-oxide/semantics/elab/clauses/with_relevance_test.ml).
 The following limits are for the original reduced files. Each check
 reports `Resource` one step below the given budget. Rejections point
 at the same variable as Agda.

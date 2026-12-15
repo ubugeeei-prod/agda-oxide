@@ -6,7 +6,7 @@ first column. It stated without proof that Agda's choice of column, the
 leftmost constructor pattern of the first row, affects only which
 definitions are accepted. `clauses.ml` follows Agda's order.
 
-[`clauses.agda`](../../agda-oxide/semantics/elab/clauses.agda), module
+[`clauses.agda`](../../agda-oxide/semantics/elab/clauses/clauses.agda), module
 `SplitOrder.Coverage`, now has `Choice pick`. The strategy `pick` sees the
 column types and the rows and returns a column. `pull` moves that column
 to the front of every row, of the values, and of the types, and the split

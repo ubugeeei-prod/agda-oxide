@@ -19,9 +19,9 @@ The partial entry has no body tick and cannot rewrite here. It returns
 immediately, so the resumed entry tests the same depth without any
 intervening work. One depth check suffices. Charge the projection body
 and release the depth slot before applying any remaining arguments. The
-[FieldCall model](../../agda-oxide/semantics/core/eval.agda) shows the
+[FieldCall model](../../agda-oxide/semantics/core/eval/eval.agda) shows the
 missing receiver and the result after saturation for evaluated operands.
-[Native tests](../../agda-oxide/semantics/core/eval_test.ml) compare
+[Native tests](../../agda-oxide/semantics/core/eval/eval_test.ml) compare
 execution with and without the plan, including depth and step failures.
 These are distinct from proving that the implementation refines the model.
 

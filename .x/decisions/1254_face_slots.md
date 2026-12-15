@@ -43,11 +43,11 @@ the existing bounded syntax walk. A possible intersection, including
 an unknown reference set, returns to ordinary substitution. Charge
 one step per examined cell and one for selection on a hit.
 
-[FaceSlots.selected](../../agda-oxide/semantics/core/unify.agda)
+[FaceSlots.selected](../../agda-oxide/semantics/core/unify/unify.agda)
 establishes lookup agreement under both proofs and the endpoint for
 any field computed from covered reads. The correspondence between
 actual syntax and those reads remains a premise. The
-[executable tests](../../agda-oxide/semantics/core/unify_test.ml)
+[executable tests](../../agda-oxide/semantics/core/unify/unify_test.ml)
 check both endpoints, both projections, proof slots, nested binders,
 ambiguous captures, resource limits, hidden definitions, ordinary
 fallback, solving and mismatch.

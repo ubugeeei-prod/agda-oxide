@@ -14,7 +14,7 @@ still checks the written fields and the final type.
 
 Agda 2.8.0's application trace for the reduced test compares the Σ
 result with `Choice ?b` before checking the substitution. The
-[controls](../../agda-oxide/semantics/elab/heads_test.ml) keep the known
+[controls](../../agda-oxide/semantics/elab/expressions/heads_test.ml) keep the known
 target accepted and reject an incorrect fixed specialization and a
 hidden argument whose type gives the solver no way to infer its value.
 [Package replay and timings](../bench/history/2026_12_15_blocked_record_targets/README.md)

@@ -15,7 +15,7 @@ during elaboration, independent of the warning mask. This deliberately
 keeps a stronger acceptance condition than Agda when work remains.
 Never export a partial module to its importer.
 
-The [metavariable tests](../../agda-oxide/semantics/elab/metas_test.ml)
+The [metavariable tests](../../agda-oxide/semantics/elab/constraints/metas_test.ml)
 cover an inferred argument, an unconstrained implicit, an underscore, a
 question mark, a blocked lambda, an unfinished import and the conflict with
 `--safe`. The unmodified pinned Word, Int and Num modules check with

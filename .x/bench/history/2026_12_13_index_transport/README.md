@@ -76,7 +76,7 @@ With --max-steps 180000000 the full truncations file passed
 (93 definitions, 44.20 s, 2,158,149,632 bytes peak RSS). UF.Size
 still exhausted the budget. Neither counts toward default coverage.
 Agda 2.8.0 --double-check and agx both accepted
-[unify.agda](../../../../agda-oxide/semantics/core/unify.agda),
+[unify.agda](../../../../agda-oxide/semantics/core/unify/unify.agda),
 including the added inference control. agx reports 988 definitions.
 
 ## Equal-output control

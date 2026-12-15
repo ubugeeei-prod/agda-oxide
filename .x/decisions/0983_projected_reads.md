@@ -14,9 +14,9 @@ hash chooses a bucket. Only physical identity and an equal binder level
 authorize reuse. Replacement keeps new values eligible even when the
 hash sees the same prefix on many closures. No table lives in the state.
 
-[CompletedReadback](../../agda-oxide/semantics/core/eval.agda) models
+[CompletedReadback](../../agda-oxide/semantics/core/eval/eval.agda) models
 the key and publication obligations, assuming stable readback. It does
-not prove the native traversal. [Unit tests](../../agda-oxide/semantics/core/eval_test.ml)
+not prove the native traversal. [Unit tests](../../agda-oxide/semantics/core/eval/eval_test.ml)
 compare modes, capture, binder shifts, eviction, depth and collisions.
 [Results](../bench/history/2026_12_13_cubical_sharing/README.md#projected-readback)
 include the still incomplete full input. It remains open how much of

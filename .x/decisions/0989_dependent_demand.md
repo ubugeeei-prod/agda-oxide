@@ -13,7 +13,7 @@ selects the next measurements. It changes no evaluation rule.
 Keep checking the operand and retain its syntax. The
 [existing test](0948_solved_family_demand.md) already skips some
 evaluations after checking solves the result family. For a positive
-answer at [apply_with_instances](../../agda-oxide/semantics/elab/expression.ml#L1933),
+answer at [apply_with_instances](../../agda-oxide/semantics/elab/expressions/expression_arguments.ml#L325),
 distinguish checking the operand, evaluating its value, instantiating
 the codomain and comparing the result. Include subsequent uses of the
 original syntax in evaluation. Follow the actual application and
@@ -41,7 +41,7 @@ If both uses need different dependent types, retain the ordinary path.
 
 ## 2. Separate proof of independence from construction
 
-In [project_transport](../../agda-oxide/semantics/core/eval.ml#L2940),
+In [project_transport](../../agda-oxide/semantics/core/eval/eval_fields.ml#L381),
 count the parent check separately from `move`. A second projection may
 quote the universe and domain only to ask `free_in 0` about the fresh
 parent. On success `move` may quote them again at a different level.

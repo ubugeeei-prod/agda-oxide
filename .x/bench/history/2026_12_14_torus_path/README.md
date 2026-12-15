@@ -39,7 +39,7 @@ Compare exit status here since the baseline stops early.
 
 ## Isolated tests
 
-Use the [two elaboration tests](../../../../agda-oxide/semantics/elab/elab_test.ml)
+Use the [two elaboration tests](../../../../agda-oxide/semantics/elab/driver/elab_test.ml)
 for the filler and square. Run each case separately with the first
 test's prelude through `step` and `--safe --cubical`. Include the
 second test from `refl` onward for square cases. Set the module
@@ -65,7 +65,7 @@ Agda reported unequal terms on all four negatives. The checker
 rejected the two bad square edges with unresolved metavariables and
 the other two cases on conversion. With `--max-steps 100` positive
 reported resource exhaustion and exited with status 3.
-[eval.agda](../../../../agda-oxide/semantics/core/eval.agda) passed
+[eval.agda](../../../../agda-oxide/semantics/core/eval/eval.agda) passed
 Agda double checking and all four modes (1,142 definitions).
 
 ## Preserving lossy inference
@@ -80,7 +80,7 @@ All four modes then checked the 51 definitions and all three new roots
 [in each replay](final_targets.csv). All ten differential cases retained
 their outcomes in all four modes.
 
-The [lossy cube test](../../../../agda-oxide/semantics/elab/elab_test.ml)
+The [lossy cube test](../../../../agda-oxide/semantics/elab/driver/elab_test.ml)
 isolates the final reorientation with a constant result family.
 Check it with `--safe --cubical --lossy-unification`. Agda 2.8.0
 double-checked it. Ag2o877 accepted it and ag2o880 left the first

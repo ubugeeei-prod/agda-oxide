@@ -7,7 +7,7 @@ and environment all have physical identity. No captured value is
 forced or compared structurally. The table still belongs to one
 quotation and a hash collision alone cannot cause a hit.
 
-The [tests](../../agda-oxide/semantics/core/eval_test.ml) check sharing
+The [tests](../../agda-oxide/semantics/core/eval/eval_test.ml) check sharing
 against ordinary quotation, force bucket collisions with each part
 changed, and put an escaping variable or the solution's own meta in
 the second environment. Both solutions must fail.

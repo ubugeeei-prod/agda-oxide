@@ -21,13 +21,13 @@ metavariables. Remove each equation only on success. A mismatch still
 fails at the source of the equation. A limit reached in conversion
 remains a resource failure.
 
-[The point computation model](../../agda-oxide/semantics/elab/definitions.agda)
+[The point computation model](../../agda-oxide/semantics/elab/clauses/definitions.agda)
 derives the result for arbitrary finite nesting from a one-layer fold
 equation. It assumes the point rule and leaves implementation refinement
 open. Agda 2.8.0 with double checking and all four agx modes agreed on
 a two-layer example and six rejections, including a wrong endpoint on
 either side, an unresolved hole and a nondecreasing call. The
-[tests](../../agda-oxide/semantics/elab/definitions_test.ml) also caught
+[tests](../../agda-oxide/semantics/elab/clauses/definitions_test.ml) also caught
 three isolated mutations to eligibility, equality and queue handling.
 
 All four modes now check the six definitions in Properties and the

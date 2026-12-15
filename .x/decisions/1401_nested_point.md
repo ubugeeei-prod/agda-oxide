@@ -8,7 +8,7 @@ Writing `base n` for the first field of the target, the equation is
 the target occurs in its type. The carrier precedes the point in the
 inner record and survives this refinement.
 
-Extend [index splitting](../../agda-oxide/semantics/elab/indices.ml)
+Extend [index splitting](../../agda-oxide/semantics/elab/constraints/indices.ml)
 for this equation in either orientation. Require an unrefined flexible
 slot and its first projection, followed by the second projection of a
 defined two-field eta record. Preserve the first inner field. Use the
@@ -24,9 +24,9 @@ This permits the one earlier projection in the codomain without allowing
 the argument to depend on the point being solved. Preserve quantity and
 relevance checks. No injectivity of the function or its argument is used.
 
-[NestedPoint.keep](../../agda-oxide/semantics/elab/indices.agda)
+[NestedPoint.keep](../../agda-oxide/semantics/elab/constraints/indices.agda)
 specifies the transport of a dependent outer field and `keep-β` gives
-its computation rule. The [native tests](../../agda-oxide/semantics/elab/indices_test.ml)
+its computation rule. The [native tests](../../agda-oxide/semantics/elab/constraints/indices_test.ml)
 exercise both equation orientations, payload preservation and the
 restrictions on eta, dependencies and repeated reflexive splits.
 The model covers the example and leaves general solver correctness open.

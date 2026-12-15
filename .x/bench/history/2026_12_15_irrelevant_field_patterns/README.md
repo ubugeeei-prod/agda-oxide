@@ -11,7 +11,7 @@ PS-Lenses coverage stays at 20 of 23.
 
 Run the [PS-Lenses replay](../2026_12_15_operator_copattern_operands/README.md)
 with one process per module and default work limits. The
-[clause checks](../../../../agda-oxide/semantics/elab/clauses_test.ml)
+[clause checks](../../../../agda-oxide/semantics/elab/clauses/clauses_test.ml)
 cover a pair pattern and an exhaustive nested natural-number match.
 They also reject an incomplete match and the same pair pattern in a
 definition returning a relevant value.

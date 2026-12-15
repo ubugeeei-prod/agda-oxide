@@ -64,7 +64,7 @@ remain. Source acceptance does not establish equivalence of elaborated terms.
 ## Focused mutation check
 
 Build and run `datatypes_test.exe` after each single change to
-the implementation at 19567b9d. The [tests](../../../../agda-oxide/semantics/elab/datatypes_test.ml)
+the implementation at 19567b9d. The [tests](../../../../agda-oxide/semantics/elab/datatypes/datatypes_test.ml)
 originally detected two of three mutants. All 56 tests passed with
 the final suite on the unmodified checker.
 

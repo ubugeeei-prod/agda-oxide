@@ -49,7 +49,7 @@ agda --no-libraries --without-K --exact-split --no-import-sorts --auto-inline \
 
 ## Differential cases
 
-The [native tests](../../../../agda-oxide/semantics/elab/definitions_test.ml)
+The [native tests](../../../../agda-oxide/semantics/elab/clauses/definitions_test.ml)
 give the first six inputs in [cases.tsv](cases.tsv). Run each as its own
 module with `agda --no-libraries --double-check --ignore-interfaces`.
 The remaining four use `--no-projection-like`, replace the body of `both`

@@ -35,6 +35,6 @@ followed by `{-# BUILTIN NAME c #-}`. Use the default warnings,
 `-WnoOldBuiltin`, `-Werror`, an unbound name in place of `c`,
 then a duplicated pragma with the default warnings.
 All four modes agreed with Agda on 15 acceptances and 10 rejections.
-The [regression tests](../../../../agda-oxide/semantics/elab/pragmas_test.ml)
+The [regression tests](../../../../agda-oxide/semantics/elab/declarations/pragmas_test.ml)
 also check that a pragma naming the wrong constructor cannot replace
 the existing binding or introduce a natural literal without NATURAL.

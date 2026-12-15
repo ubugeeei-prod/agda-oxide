@@ -71,7 +71,7 @@ passed before the edits and after restoring the original files.
 | Change `leaf != env` to `leaf == env` in Termination.path_field | Rejected a decreasing call in an inferred cube face |
 
 This small, hand-picked set covers two false acceptances and a
-false rejection. The [eight independent face tests](../../../../agda-oxide/semantics/elab/datatypes_test.ml)
+false rejection. The [eight independent face tests](../../../../agda-oxide/semantics/elab/datatypes/datatypes_test.ml)
 also vary the Agda input while keeping the checker unchanged.
 
 ## Separate upstream Cubical checks
@@ -93,7 +93,7 @@ exhausted its budget and is outside this subset.
 ran 4,723 named cases. Agda double-checked all 138 safe specifications.
 All four agx modes returned identical output for the same sources
 (SHA-256 `088d1c603a126ab22f8b3beb5d9f31209ec886e946db8f7e0328321b5300f618`).
-The [coordinate order proof](../../../../agda-oxide/semantics/core/eval.agda)
+The [coordinate order proof](../../../../agda-oxide/semantics/core/eval/eval.agda)
 covers binding and lookup in the model. Native refinement remains open.
 The [instrumented run](coverage.json) covered 38,224 of 39,654 lines and 19,582 of 21,637 outcomes across
 114 implementations with no skipped points.

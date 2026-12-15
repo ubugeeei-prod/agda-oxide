@@ -6,7 +6,7 @@ needs a procedure that decides this without depending on the order in which
 the definitions are checked. This record gives one and proves it correct on
 the model.
 
-[`positivity.agda`](../../agda-oxide/semantics/elab/positivity.agda), module
+[`positivity.agda`](../../agda-oxide/semantics/elab/datatypes/positivity.agda), module
 `Decide`, takes a block as a list of arcs `(a , b , o)` over nodes with
 decidable equality, each listed in `nodes`. Arcs labelled ∅ are not edges.
 `reach? k a b` asks whether b is reachable from a in at most k edges.

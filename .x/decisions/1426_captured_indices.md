@@ -12,6 +12,6 @@ and refresh its dependents when entering a branch. Keep the ordinary
 checks on the discriminant, index equations, coverage and branch types.
 Literal and forced patterns retain their former behavior.
 
-The [tests](../../agda-oxide/semantics/elab/clauses_test.ml) check the
+The [tests](../../agda-oxide/semantics/elab/clauses/clauses_test.ml) check the
 computed branch, an incorrect result, an ill-typed clause and missing
 coverage. See the [comparison](../bench/history/2026_12_15_captured_indices/README.md).

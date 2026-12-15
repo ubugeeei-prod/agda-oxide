@@ -3,7 +3,7 @@
 This is the first step of Cubical Agda. agx refused every `--cubical` module,
 and the kernel had no interval or strict universe. This step adds both to the
 kernel only. `--cubical` stays refused, through
-[`Options.unsupported`](../../agda-oxide/semantics/elab/options.ml), until
+[`Options.unsupported`](../../agda-oxide/semantics/elab/options/options.ml), until
 the builtin modules, path types, and the Kan operations can back it. No
 source program can reach the new values yet.
 

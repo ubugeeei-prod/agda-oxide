@@ -1,6 +1,6 @@
 # Evaluator modules and quotation allocation
 
-[Decision 1612](../../../decisions/1612_eval_modules.md) · [Evaluator](../../../../agda-oxide/semantics/core/eval.ml)
+[Decision 1612](../../../decisions/1612_eval_modules.md) · [Evaluator](../../../../agda-oxide/semantics/core/eval/eval.ml)
 
 Compare the implementation at `74809383b` to the same tree with the
 evaluator split. Pin OxCaml 5.4.0-ox9 and Dune 3.22.2. Use the release

@@ -10,7 +10,7 @@ answer depend on how a program is arranged. This record states an
 order-independent rule and lists where Agda and agx differ from it.
 
 Module `InstanceChoice` of
-[`instances.agda`](../../agda-oxide/semantics/elab/instances.agda) takes
+[`instances.agda`](../../agda-oxide/semantics/elab/constraints/instances.agda) takes
 three parameters: whether a candidate fits the goal, whether one candidate
 beats another, and whether two candidates are the same. Sameness must be an
 equivalence. A candidate survives when it fits and no fitting candidate

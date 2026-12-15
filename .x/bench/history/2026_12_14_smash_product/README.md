@@ -27,12 +27,12 @@ checks ran concurrently. The table reports medians. A displayed
 0.00 falls below timer resolution.
 
 * For [squares](squares.csv) use the parameterized cube test from
-  [datatypes_test.ml](../../../../agda-oxide/semantics/elab/datatypes_test.ml).
+  [datatypes_test.ml](../../../../agda-oxide/semantics/elab/datatypes/datatypes_test.ml).
   Name the file and module repeated. Remove the cell declaration
   and its clause. Repeat the parameterized module as R0 through
   R127. Each process reported 1,280 definitions.
 * For [projections](projections.csv) use the first projection test
-  in [heads_test.ml](../../../../agda-oxide/semantics/elab/heads_test.ml).
+  in [heads_test.ml](../../../../agda-oxide/semantics/elab/expressions/heads_test.ml).
   Name the file and module projections. Repeat the signature
   `read : I → Bool` and body `read i = walk 10000 i .fst` with names
   read0 through read11. Each process reported 15 definitions.

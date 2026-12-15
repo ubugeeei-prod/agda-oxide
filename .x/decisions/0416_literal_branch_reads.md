@@ -7,7 +7,7 @@ tree and reads `cases` with `Iarray.unsafe_get` at
 memory-unsafe, so every probe must lie in the range the search started
 with.
 
-[`eval.agda`](../../agda-oxide/semantics/core/eval.agda) takes the
+[`eval.agda`](../../agda-oxide/semantics/core/eval/eval.agda) takes the
 comparison with each key as an input and, with `/` from Agda's builtin
 `div-helper`, proves:
 

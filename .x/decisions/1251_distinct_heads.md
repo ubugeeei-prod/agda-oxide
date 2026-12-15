@@ -1,6 +1,6 @@
 # Retry equations between distinct metavariables after narrowing
 
-The law in [the generalization test](../../agda-oxide/semantics/elab/generalization_test.ml)
+The law in [the generalization test](../../agda-oxide/semantics/elab/constraints/generalization_test.ml)
 compares two ways to apply congruence to a composition. Its type mentions
 generalized maps `f` and `g`. Each starts with a dependent codomain.
 In the left-to-right formulation the first comparison needs to reconcile
@@ -13,7 +13,7 @@ can then use that same type. Deferring the comparison after narrowing
 lets a later argument choose `g.P u` before the earlier comparison has
 established independence from the argument.
 
-In [Unify](../../agda-oxide/semantics/core/unify.ml), first try both
+In [Unify](../../agda-oxide/semantics/core/unify/unify.ml), first try both
 ordinary assignment directions. When both fail on distinct writable
 heads applied to lists of distinct bare variables, a common solution
 can only refer to variables in both lists. Drop the other arguments of

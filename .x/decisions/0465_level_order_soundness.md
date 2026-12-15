@@ -22,7 +22,7 @@ data Eq {A : Set₁} (x : A) : A → Set where
 A lane owns the fix. This record states the order it can rely on.
 
 The section "The level order is sound" of
-[`unify.agda`](../../agda-oxide/semantics/core/unify.agda), module
+[`unify.agda`](../../agda-oxide/semantics/core/unify/unify.agda), module
 `LevelOrder`, models a normal-form level as a constant and a list of atoms,
 each a variable plus an offset. Its value under an environment is the
 maximum of the constant and the atoms' values. `maximum` follows

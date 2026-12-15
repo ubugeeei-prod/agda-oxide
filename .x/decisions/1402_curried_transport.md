@@ -17,7 +17,7 @@ transformation. Two reductions were stuck.
    The universe of the result must also be independent. Splits and
    dependent bodies stay on the existing filler path.
 
-In [the safe specification](../../agda-oxide/semantics/core/eval.agda),
+In [the safe specification](../../agda-oxide/semantics/core/eval/eval.agda),
 `EtaField.pointwise` and `independent` compare the resulting actions
 assuming well-typed laws. `NamedFamily.Along.omit` assumes equality with
 a constant family and transports the side premise along this equality.

@@ -12,7 +12,7 @@ field is shared with a written variable, including a variable expanded
 to a record. Try the complete parameter equation with rollback. Keep
 the ordinary datatype result check after generalization.
 
-The [tests](../../agda-oxide/semantics/elab/datatypes_test.ml)
+The [tests](../../agda-oxide/semantics/elab/datatypes/datatypes_test.ml)
 include the explicit parameter and a different written record. The
 latter prevents a false acceptance seen in the first prototype.
 [Replay](../bench/history/2026_12_15_record_parameter_fields/README.md)

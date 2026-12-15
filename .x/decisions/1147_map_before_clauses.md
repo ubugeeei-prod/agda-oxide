@@ -16,7 +16,7 @@ non-erased arguments without a custom checker or clauses. Independent
 arguments keep their existing scheduling. The expected result can now
 fix the map before checking the final clauses.
 
-The [reduced tests](../../agda-oxide/semantics/elab/heads_test.ml)
+The [reduced tests](../../agda-oxide/semantics/elab/expressions/heads_test.ml)
 expose the same issue without Cubical. Comparing `box (?b x)` with
 `?f (box x)` cannot determine the function in general. When the
 expected tag determines the identity map, constructor comparison

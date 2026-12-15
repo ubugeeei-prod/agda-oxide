@@ -8,7 +8,7 @@ step accepts the option. agx now binds the interval part of
 ## Rule
 
 - **Options.** `--cubical` and `--erased-cubical` are no longer refused.
-  [`Options.cubical`](../../agda-oxide/semantics/elab/options.mli) reports
+  [`Options.cubical`](../../agda-oxide/semantics/elab/options/options.mli) reports
   the variant. The options lane already followed upstream `cubicalFlag`:
   either variant implies `--cubical-compatible`, `--without-K`, and
   `--two-level`, and the import rule treats the two variants as jointly

@@ -47,7 +47,7 @@ The variation on the shared host precludes a speed claim.
 
 ## Differential cases
 
-For each [reduced law](../../../../agda-oxide/semantics/elab/heads_test.ml)
+For each [reduced law](../../../../agda-oxide/semantics/elab/expressions/heads_test.ml)
 compare Agda 2.8.0 with `--no-libraries --double-check` against all
 four evaluator modes. All accept both `λ p → h p` and
 `λ p {i} → h p {i}`. They reject a proof fixed at `true`, an extra

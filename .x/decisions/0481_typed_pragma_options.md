@@ -20,7 +20,7 @@ imported. Pinned Agda 2.8.0 rejected several modules that agx accepted:
 
 ## Rule
 
-[`Options`](../../agda-oxide/semantics/elab/options.mli) parses the words of
+[`Options`](../../agda-oxide/semantics/elab/options/options.mli) parses the words of
 each `OPTIONS` pragma into one immutable value with Agda 2.8.0's semantics,
 taken from `Agda/Interaction/Options/Base.hs`:
 
@@ -87,9 +87,9 @@ is exempt, as it is in Agda.
   accepted. `-WnoTerminationIssue` is a benign warning. A plain module
   importing a `--cubical-compatible --with-K` module is rejected with
   `InfectiveImport` for both `--erasure` and `--erased-matches`.
-- [`options_test.ml`](../../agda-oxide/semantics/elab/options_test.ml) covers
+- [`options_test.ml`](../../agda-oxide/semantics/elab/options/options_test.ml) covers
   parsing errors, unsafe sets, refusals, and the import rules.
-  [`pragmas_test.ml`](../../agda-oxide/semantics/elab/pragmas_test.ml)
+  [`pragmas_test.ml`](../../agda-oxide/semantics/elab/declarations/pragmas_test.ml)
   covers the checker: rejection under `--safe`, misplaced pragmas, and an
   imported module that keeps its own options after a permissive importer
   loaded it first.
@@ -112,7 +112,7 @@ is exempt, as it is in Agda.
   `--allow-unsolved-metas`. The cubical library sets `--cubical` in its
   `.agda-lib`, which agx does not read. One cubical conformance case now
   stops at a missing cubical builtin instead of at `--no-exact-split`.
-- [`options.agda`](../../agda-oxide/semantics/elab/options.agda) proves that
+- [`options.agda`](../../agda-oxide/semantics/elab/options/options.agda) proves that
   infective and coinfective compatibility compose along import chains. Under
   `--safe` the `--cubical-compatible` exception is plain coinfectiveness.
   Once a pragma is refused, later pragmas do not change the outcome. These

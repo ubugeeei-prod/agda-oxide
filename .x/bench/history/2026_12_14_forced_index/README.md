@@ -12,7 +12,7 @@ in a fresh process. Output matched byte for byte on each control.
 
 - Base checks all 17 definitions of `Cubical.Data.FinWeak.Base`.
 - Repeated checks 403 definitions. Define `Fin` with `here` and `next`
-  as in the first [source test](../../../../agda-oxide/semantics/elab/clauses_test.ml).
+  as in the first [source test](../../../../agda-oxide/semantics/elab/clauses/clauses_test.ml).
   Repeat the three-clause function 200 times with fresh names and a
   closed proof `test : f (next (here {zero})) ≡ suc (suc zero)` by
   reflexivity for each copy. Agda 2.8.0 also checked this workload.

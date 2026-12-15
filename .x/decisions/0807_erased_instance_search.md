@@ -22,6 +22,6 @@ candidate directly. For a direct read of a pattern-bound field, Agda
 names an erased variable and agx names the local definition.
 
 Haskell.Extra.Erase and Haskell.Control.Monad now check 18 and 1
-definitions. The [tests](../../agda-oxide/semantics/elab/instances_test.ml)
+definitions. The [tests](../../agda-oxide/semantics/elab/constraints/instances_test.ml)
 exercise the boundary through source terms.
 [Run-time control](../bench/README.md#erased-instance-search).

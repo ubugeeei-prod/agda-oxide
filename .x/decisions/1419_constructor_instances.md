@@ -12,7 +12,7 @@ a definition or neutral application. The candidate comparison still
 checks the complete value. The usual rollback, ambiguity, depth and
 work limits still apply. The change affects when we start a search.
 
-The [tree tests](../../agda-oxide/semantics/elab/instances_test.ml)
+The [tree tests](../../agda-oxide/semantics/elab/constraints/instances_test.ml)
 cover both branches, direct equality, two competing proofs, incompatible
 fields and missing evidence. [Agda 2.8.0 and Ag2O](../bench/history/2026_12_15_constructor_instances/README.md)
 agree on these cases. The earlier

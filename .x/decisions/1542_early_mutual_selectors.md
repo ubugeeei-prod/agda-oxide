@@ -30,13 +30,13 @@ A completed function outside the block has already advanced the start of
 the group. Preserve the old rule for earlier module copies and lifted lets,
 which can be created without a corresponding signature in this block.
 
-[Positivity](../../agda-oxide/semantics/elab/positivity.ml) reuses the
+[Positivity](../../agda-oxide/semantics/elab/datatypes/positivity.ml) reuses the
 existing bounded range of global identifiers and the already collected
 references. Only functions connected to a datatype enter the graph.
 The existing traversal charges apply to any additional edges and clauses.
 No new scan of earlier groups or increase to the work budget is needed.
 
-The [tests](../../agda-oxide/semantics/elab/positivity_test.ml) check
+The [tests](../../agda-oxide/semantics/elab/datatypes/positivity_test.ml) check
 both choices of the selector and its diagnostic in all four modes. Both
 Agda and Agda Oxide accept replacing the second clause with `Bool → X`
 or completing the original selector outside the mutual block. The mutual

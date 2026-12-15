@@ -6,7 +6,7 @@ unsupported.
 
 ## Decision
 
-[`Metaprograms.unquote`](../../agda-oxide/semantics/elab/metaprograms.ml)
+[`Metaprograms.unquote`](../../agda-oxide/semantics/elab/reflection/metaprograms.ml)
 follows Agda 2.8.0's `unquoteM` and `Agda.TypeChecking.Unquote`. The tactic
 is checked against `Term → TC ⊤` and applied to a new hole, a metavariable of
 the expected type, reflected as `meta x []` with a new metavariable literal.
@@ -59,7 +59,7 @@ therefore ends as a resource failure, distinct from a type error.
 Positivity, termination, coverage, and `--safe` are untouched: `unquote`
 produces a term inside a checked definition and declares nothing.
 
-[`metaprograms.agda`](../../agda-oxide/semantics/elab/metaprograms.agda)
+[`metaprograms.agda`](../../agda-oxide/semantics/elab/reflection/metaprograms.agda)
 models the interpreter with fuel. It proves that `catchTC` undoes a failed
 computation's solution, that an exhausted budget is not caught, and the
 left unit law. This is a specification proof about the model, not a proof

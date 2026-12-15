@@ -8,7 +8,7 @@ termination have their own lanes and generators.
 ## What is tested
 
 The "record eta differential" case in
-[`records_test.ml`](../../agda-oxide/semantics/elab/records_test.ml)
+[`records_test.ml`](../../agda-oxide/semantics/elab/datatypes/records_test.ml)
 generates 3,000 modules from seed 2. Each module declares one record `R`
 with zero to two fields of type `ℕ`, `Bool`, or `ℕ → ℕ`. A field is
 irrelevant one time in five. The record has a constructor `mk` three times

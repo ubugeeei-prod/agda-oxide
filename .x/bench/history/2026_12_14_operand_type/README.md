@@ -1,6 +1,6 @@
 # Operand type for application arguments
 
-[Terms](../../../../agda-oxide/semantics/core/term.ml) · [Decision](../../../decisions/1353_operand_type.md)
+[Terms](../../../../agda-oxide/semantics/core/term/term.ml) · [Decision](../../../decisions/1353_operand_type.md)
 
 Release builds of `17c6c25c` with and without the change, built on a
 loaded arm64 macOS machine with OxCaml 5.4.0+ox. Both executables have a

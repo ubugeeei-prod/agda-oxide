@@ -34,7 +34,7 @@ the coordinate. Restricting just the captured environment also
 multiplied subsequent work in the trial. It remains unclear which
 sharing established by readback accounts for that difference.
 
-[FaceClauses.project-φ1 and project-φ0](../../agda-oxide/semantics/core/eval.agda)
+[FaceClauses.project-φ1 and project-φ0](../../agda-oxide/semantics/core/eval/eval.agda)
 prove the corresponding pointwise observation laws in the partial
 element model. They assume evidence at that point. Executable tests
 check the recognizer, canonical evidence on neutral functions, both
@@ -56,7 +56,7 @@ Cheaper walks can put repeated lambda inspections below the old
 256-step admission threshold. Admit a successfully completed body
 after 192 steps. Keep the initial 4,096-step delay, probe backoff,
 table capacity, solver and depth guards, and inspection lifetime.
-[Tests](../../agda-oxide/semantics/core/unify_test.ml) exercise the
+[Tests](../../agda-oxide/semantics/core/unify/unify_test.ml) exercise the
 prefix bound, field and level mismatches, unsolved arguments, evidence
 replay, and reuse of a 255-node body with a changed-capture control.
 The short-body test exhausts its step budget in a control build with

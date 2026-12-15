@@ -26,7 +26,7 @@ What earlier modules of the session disclosed has no effect.
 
 ## Specification
 
-[`session.agda`](../../agda-oxide/semantics/elab/session.agda):
+[`session.agda`](../../agda-oxide/semantics/elab/scope/session.agda):
 
 - `Disclosure` models `Session.reveal` as `conceal` followed by
   `disclose` on a shown-or-withheld state for each seal. `reveal-exact`

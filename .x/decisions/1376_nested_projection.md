@@ -6,7 +6,7 @@ lambda. The left projection can be refined by record eta. The right
 side supplies a value directly, so the split needs no information
 about the other fields of `G`.
 
-Extend [index unification](../../agda-oxide/semantics/elab/indices.ml)
+Extend [index unification](../../agda-oxide/semantics/elab/constraints/indices.ml)
 to recognize either orientation. Require a single projection of a
 flexible slot and exactly two projections of a different slot.
 Reject an erased or irrelevant source slot or projection. Pass the
@@ -17,10 +17,10 @@ context and checks runtime usability. Reconstruct only the selected
 record with the remaining fields unchanged. No injectivity assumption
 about projections is needed. The other record need not support eta.
 
-[The Agda model](../../agda-oxide/semantics/elab/indices.agda)
+[The Agda model](../../agda-oxide/semantics/elab/constraints/indices.agda)
 checks a dependent payload after the tag is determined by two
 projections, and `NestedField.keep-β` shows which payload is returned.
-These laws specify the example. The [native cases](../../agda-oxide/semantics/elab/indices_test.ml)
+These laws specify the example. The [native cases](../../agda-oxide/semantics/elab/constraints/indices_test.ml)
 exercise field selection, both orientations, no-eta rejection and
 the prohibition on repeated reflexive splits under `--without-K`.
 

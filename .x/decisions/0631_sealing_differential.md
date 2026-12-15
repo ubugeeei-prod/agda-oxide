@@ -8,7 +8,7 @@ accepted where Agda keeps the body hidden.
 ## What is tested
 
 The "sealing differential" case in
-[`declarations_test.ml`](../../agda-oxide/semantics/elab/declarations_test.ml)
+[`declarations_test.ml`](../../agda-oxide/semantics/elab/declarations/declarations_test.ml)
 generates 3,000 modules from seed 1, each with one to three uses from
 eighteen templates. One time in four, the template has one mistake:
 

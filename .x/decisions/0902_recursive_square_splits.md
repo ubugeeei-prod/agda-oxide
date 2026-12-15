@@ -17,7 +17,7 @@ arguments of the path application for recursive calls.
 
 Agda 2.8.0 with double checking and all four agx evaluation modes
 accept the copy operation and its interior computation in
-[datatypes_test.ml](../../agda-oxide/semantics/elab/datatypes_test.ml).
+[datatypes_test.ml](../../agda-oxide/semantics/elab/datatypes/datatypes_test.ml).
 Both reject a mismatch at each of the four faces and a recursive call
 on the original square. For the last two face mismatches agx reports
 an unsolved constraint where Agda reports unequal terms.

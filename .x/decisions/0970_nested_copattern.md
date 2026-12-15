@@ -17,12 +17,12 @@ the entire subtree. Other levels can still need more information.
 Agda 2.8.0 accepted the unmodified standard library module in ordinary
 mode. Its internal check [stops in an import](../bench/history/2026_12_13_package_coverage_de82bcc9/README.md#sized-container-inference).
 All four agx modes checked its 20 definitions and the 199 definitions
-in [heads.agda](../../agda-oxide/semantics/elab/heads.agda). Agda
+in [heads.agda](../../agda-oxide/semantics/elab/expressions/heads.agda). Agda
 double-checked that specification, including the computation of
 `NestedCopattern.view`. Across six reduced sources both checkers
 accepted the inferred, explicit and parenthesized versions. They
 rejected a different Boolean argument, an unconstrained hole and
-a wrong result. The [tests](../../agda-oxide/semantics/elab/heads_test.ml)
+a wrong result. The [tests](../../agda-oxide/semantics/elab/expressions/heads_test.ml)
 exercise this through a record without eta.
 
 [Paired measurements](../bench/history/2026_12_13_nested_copattern/README.md)

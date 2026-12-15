@@ -6,7 +6,7 @@ variable spines of two level metavariables. The earlier proof
 Identifying the functions that produced those values needs a further
 argument.
 
-[AppliedLevelBounds](../../agda-oxide/semantics/core/unify.agda)
+[AppliedLevelBounds](../../agda-oxide/semantics/core/unify/unify.agda)
 models the two metavariables as functions from lists of levels to
 levels. Each assignment in the earlier scope must extend to one that
 preserves every variable of the common spine. The opposite bound then

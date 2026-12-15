@@ -9,7 +9,7 @@ union before running `LC_ALL=C sort -u`.
 goes from 7 of 23 to **20 of 23** in all four Ag2O modes. The baseline
 reports that `Carrier` is not a field of `Poset₀` at
 `Domain.agda:367:19`. Agda 2.8.0 accepts the original `Domain.agda`
-and the [reduced projection cases](../../../../agda-oxide/semantics/elab/copatterns_test.ml).
+and the [reduced projection cases](../../../../agda-oxide/semantics/elab/clauses/copatterns_test.ml).
 
 Set `L` to the pinned PS-Lenses directory, `S` to agda-stdlib
 `2a5a0dec`'s `src`, and `FILE` to one of the 23 tracked Agda files.

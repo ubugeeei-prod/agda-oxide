@@ -18,7 +18,7 @@ This is a syntactic beta reduction in the evaluator shared by the checker
 modes. It needs neither a type assignment for the open body nor a forced
 value for any argument. The distinction between kernel evaluation and
 user-program artifacts follows §14.7 of *Dependent JIT Language Specification
-v0.1*. The [Agda model](../../agda-oxide/semantics/core/eval.agda) proves the
+v0.1*. The [Agda model](../../agda-oxide/semantics/core/eval/eval.agda) proves the
 lookup equations for supplied arguments and captured variables. The OCaml
 tests exercise the actual evaluator, its resource limits and allocation.
 

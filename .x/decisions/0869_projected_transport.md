@@ -22,7 +22,7 @@ unsealed eta record and the exact projection at reduction time. Keep
 the original neutral when a field depends on earlier fields or the
 parameter sort is unavailable. Computing dependent fillers remains open.
 
-The [source cases](../../agda-oxide/semantics/elab/elab_test.ml) and
+The [source cases](../../agda-oxide/semantics/elab/driver/elab_test.ml) and
 Agda with double checking agree on a raised universe, a varying line,
 a nonzero symbolic extent, a second parameter, and the first projection
 of a dependent pair. Both reject dropping transport for an arbitrary

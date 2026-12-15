@@ -22,7 +22,7 @@ variable rather than on the actual square field. Guarded groups and
 arity analysis retain their conservative treatment.
 
 Agda 2.8.0 with double checking and agx compute the interior of both
-[copy operations](../../agda-oxide/semantics/elab/datatypes_test.ml).
+[copy operations](../../agda-oxide/semantics/elab/datatypes/datatypes_test.ml).
 Both reject interchanging the computed square edges and all six cube
 face mutations. Agda accepts the unused recursive argument of an inline
 constant function. agx still rejects that call, conservatively retaining

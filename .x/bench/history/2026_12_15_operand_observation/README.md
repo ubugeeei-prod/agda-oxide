@@ -1,6 +1,6 @@
 # Operand observation
 
-[Evaluator](../../../../agda-oxide/semantics/core/eval.ml) · [Decision](../../../decisions/1353_operand_type.md)
+[Evaluator](../../../../agda-oxide/semantics/core/eval/eval.ml) · [Decision](../../../decisions/1353_operand_type.md)
 
 The second step of stage 4 of the operand split. Every pattern that looks
 through an operand now matches an observed value, spine or field list, or

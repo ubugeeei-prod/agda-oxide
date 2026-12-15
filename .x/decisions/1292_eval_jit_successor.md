@@ -18,7 +18,7 @@ Use a nullable binding so the miss path needs no element. On a miss run
 each original operation at its own depth. A meta's solution can change
 between the two operations. Do not keep the binding across calls.
 
-The [capture matcher](../../agda-oxide/semantics/core/unify.ml)
+The [capture matcher](../../agda-oxide/semantics/core/unify/unify.ml)
 compares the level by identity and then the list by identity. It
 charges a step at each distinct boundary before the already identical
 rigid input. It destructures the pair and never tests its identity.

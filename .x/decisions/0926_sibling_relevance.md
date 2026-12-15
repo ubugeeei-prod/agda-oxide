@@ -5,7 +5,7 @@ field while checking another field of the same definition. The scope
 that permits irrelevant arguments in one field must end before checking
 the next relevant body.
 
-Add a [three-field case](../../agda-oxide/semantics/elab/copatterns_test.ml).
+Add a [three-field case](../../agda-oxide/semantics/elab/clauses/copatterns_test.ml).
 An irrelevant field stores a secret. A relevant field computes a successor
 and a third copies it by postfix projection. With inputs 10 and 2 the
 copy must reduce to 3. Check rejection of a proof that it equals 10 and

@@ -16,7 +16,7 @@ single-part operator still works. Preserve the priority of complete
 names, the exclusion of syntax declarations and the constructor-only
 pattern grammar.
 
-[Seven small examples](../../agda-oxide/semantics/elab/operators_test.ml)
+[Seven small examples](../../agda-oxide/semantics/elab/notations/operators_test.ml)
 agree with Agda 2.8.0 under `--double-check`. They distinguish two
 operators with the same opening by their closing delimiters. A missing
 or requalified delimiter, an absent qualifier outside the module and

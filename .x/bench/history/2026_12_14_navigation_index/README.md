@@ -1,6 +1,6 @@
 # Navigation index recording
 
-[Recorder](../../../../agda-oxide/semantics/elab/resolutions.ml) · [Index](../../../../agda-oxide/semantics/navigation/navigation.ml) · [Decision](../../../decisions/1293_checker_navigation_index.md)
+[Recorder](../../../../agda-oxide/semantics/elab/scope/resolutions.ml) · [Index](../../../../agda-oxide/semantics/navigation/navigation.ml) · [Decision](../../../decisions/1293_checker_navigation_index.md)
 
 Hover and go to definition read what the checker resolved. A check that is
 asked for the index records each resolved occurrence; the first hover or

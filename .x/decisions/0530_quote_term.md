@@ -6,7 +6,7 @@ The second step of reflection support, after
 
 ## Decision
 
-[`Quotation.quote_term`](../../agda-oxide/semantics/elab/quotation.ml)
+[`Quotation.quote_term`](../../agda-oxide/semantics/elab/reflection/quotation.ml)
 follows Agda 2.8.0's `doQuoteTerm` and `Agda.TypeChecking.Quote`. The
 quoted expression is inferred, as in Agda, and then:
 
@@ -37,7 +37,7 @@ The result is an ordinary term of type `Term` built from the constructors
 that the embedded module binds, so conversion compares it structurally like
 any other value.
 
-The section of [`quotation.agda`](../../agda-oxide/semantics/elab/quotation.agda)
+The section of [`quotation.agda`](../../agda-oxide/semantics/elab/reflection/quotation.agda)
 models eta-contraction on de Bruijn terms and proves that contracting the
 eta-expansion of a term gives the term back. It is a specification proof
 about the model, not about `quotation.ml`.

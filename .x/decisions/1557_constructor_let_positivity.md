@@ -17,7 +17,7 @@ contradiction. Selecting `false` exposes the actual negative occurrence.
 
 ## Keep the substitution order
 
-[Positivity](../../agda-oxide/semantics/elab/positivity.ml) retains the
+[Positivity](../../agda-oxide/semantics/elab/datatypes/positivity.ml) retains the
 written field when its local definitions are simple lets and a mutual
 function may be in scope. Follow the lets in the existing dependency
 graph so a local alias still connects the constructor to its selector.
@@ -30,7 +30,7 @@ keep their previous treatment. Whether they need separate handling
 remains open.
 
 The existing evaluator and graph budgets cover the extra work. The
-[tests](../../agda-oxide/semantics/elab/positivity_test.ml) check both
+[tests](../../agda-oxide/semantics/elab/datatypes/positivity_test.ml) check both
 choices, both declaration orders, two aliases and an entire field bound
 by a let. All four modes still accept a selector completed outside the
 group, a local constant that discards a negative operand and a positive

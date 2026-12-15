@@ -35,4 +35,4 @@ The specialization uses syntax and the current definition. Its plan contains
 no caller values. The field-call model proves that consuming the binders
 selects the same record and surplus as reading slot zero in the final
 environment. Executable tests cover mutation, blockers and budget boundaries.
-[Model](../../agda-oxide/semantics/core/eval.agda) · [Tests](../../agda-oxide/semantics/core/eval_test.ml)
+[Model](../../agda-oxide/semantics/core/eval/eval.agda) · [Tests](../../agda-oxide/semantics/core/eval/eval_test.ml)

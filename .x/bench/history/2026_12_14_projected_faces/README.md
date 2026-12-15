@@ -4,7 +4,7 @@
 
 Build on Darwin arm64 with the pinned OxCaml 5.4.0+ox release
 profile. Start at `d6767656`. Change only
-[unify.ml](../../../../agda-oxide/semantics/core/unify.ml) through
+[unify.ml](../../../../agda-oxide/semantics/core/unify/unify.ml) through
 `9a7ffd2e` for the comparison. Use Cubical
 `f92da774dd687f717fd0db4e095768e1b73c7a8f` and one worker in
 reference mode for `Cubical/Relation/Binary/Order/Woset/Simulation.agda`.

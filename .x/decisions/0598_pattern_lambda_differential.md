@@ -8,7 +8,7 @@ from the function being applied.
 ## What is tested
 
 The "pattern lambda differential" case in
-[`patterns_test.ml`](../../agda-oxide/semantics/elab/patterns_test.ml)
+[`patterns_test.ml`](../../agda-oxide/semantics/elab/clauses/patterns_test.ml)
 generates 3,000 modules from seed 1. Each declares `Fin`, `Vec`, list
 membership `_∈_`, `Apart` (a list whose head proves itself absent from the
 tail), a pair record, and consumers whose argument types the lambdas must

@@ -22,4 +22,4 @@ can now finish at a smaller budget. The four modes agree at the new limit.
 The source tests also keep dependent and ill-typed operands observable.
 This follows the open-term and cost-model guidance of Dependent JIT
 Language Specification v0.1 §§14.7 and 22.
-[Model of the accepted bodies](../../agda-oxide/semantics/core/term.agda) · [Measurements](../bench/history/2026_12_13_evaluator_demand/README.md)
+[Model of the accepted bodies](../../agda-oxide/semantics/core/term/term.agda) · [Measurements](../bench/history/2026_12_13_evaluator_demand/README.md)

@@ -1,7 +1,7 @@
 # Curried application without intermediate closures
 
 Compare `6b262ce` with the same checkout after
-[`Eval`](../../../../agda-oxide/semantics/core/eval.ml) applies a value to
+[`Eval`](../../../../agda-oxide/semantics/core/eval/eval.ml) applies a value to
 several arguments through one loop. When the function is a lambda whose
 body is another lambda and another argument follows, the argument goes
 straight into the environment. Before, evaluating the inner lambda

@@ -24,7 +24,7 @@ file stem. SHA-256 was
 
 ## Cost on forward paths
 
-Use the [reversed line test](../../../../agda-oxide/semantics/elab/metas_test.ml)
+Use the [reversed line test](../../../../agda-oxide/semantics/elab/constraints/metas_test.ml)
 with `f ≡ g` in each placeholder and `q i x` in the argument of D.
 Repeat the inner module with names Control0 through Control255.
 Build with the pinned OxCaml compiler on Apple Silicon and run

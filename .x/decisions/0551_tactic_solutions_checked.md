@@ -11,7 +11,7 @@ on the elaborator alone.
 ## Rule
 
 - A tactic fills its hole only through `unify`. In
-  [`metaprograms.ml`](../../agda-oxide/semantics/elab/metaprograms.ml),
+  [`metaprograms.ml`](../../agda-oxide/semantics/elab/reflection/metaprograms.ml),
   `unify` unquotes both sides with `unreflect`, which elaborates them
   against one fresh type. The hole's side unifies that type with the hole's
   type. `Core.equate` then solves the hole with the elaborated term, and
@@ -24,7 +24,7 @@ on the elaborator alone.
 
 ## Specification
 
-[`metaprograms.agda`](../../agda-oxide/semantics/elab/metaprograms.agda),
+[`metaprograms.agda`](../../agda-oxide/semantics/elab/reflection/metaprograms.agda),
 module `Tactics`, is parameterized by terms, types, reflected syntax, a
 typing judgement, and an elaborator `check s A` that returns a term and its
 deferred obligations. A tactic is built from `return`, `bind`, a failure,

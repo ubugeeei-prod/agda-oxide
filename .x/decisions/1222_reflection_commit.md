@@ -16,7 +16,7 @@ Five probes agreed with Agda 2.8.0 under `--no-libraries --double-check
 A commit following a declaration failed even inside a handler, and an
 unsolved result also failed. The native suite covers these boundaries.
 Both Agda and Ag2O accepted the extended safe model in
-[metaprograms.agda](../../agda-oxide/semantics/elab/metaprograms.agda)
+[metaprograms.agda](../../agda-oxide/semantics/elab/reflection/metaprograms.agda)
 with 253 definitions. This model describes the transition rules.
 
 The standard-library-meta ring tactic now reaches an attempt to inspect

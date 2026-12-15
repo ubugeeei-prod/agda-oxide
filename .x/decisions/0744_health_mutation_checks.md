@@ -25,7 +25,7 @@ adjacent-suite measurement with the pinned OxCaml toolchain.
 For the second row append `agda-oxide/semantics/elab/clauses_test.ml`.
 The [indexed injectivity fix](0743_indexed_injectivity.md) changed the
 site inventory between the two pairs. Only the last two rows isolate
-the effect of the four additions to [the index suite](../../agda-oxide/semantics/elab/indices_test.ml).
+the effect of the four additions to [the index suite](../../agda-oxide/semantics/elab/constraints/indices_test.ml).
 They detect 19 more mutations, raising the share from 51.91% to 60.00%.
 
 - A nested eta record can be empty because of a later field. Replacing

@@ -16,7 +16,7 @@ telescope. Charge traversal against the step and recursion budgets.
 With Agda 2.8.0 and `--double-check`, after `open M Nat` for a module
 `M (A : Set) (a : A)`, both `open R _ r` and `open R zero r` pass.
 Both `open R r` and `open R {zero} r` fail. Previously the checker
-reversed those four results. The [regression](../../agda-oxide/semantics/elab/applied_modules_test.ml)
+reversed those four results. The [regression](../../agda-oxide/semantics/elab/declarations/applied_modules_test.ml)
 also supplies a parameter on the record itself that must stay implicit.
 The [replay](../bench/history/2026_12_15_record_module_visibility/README.md)
 leaves a later mismatch in Nat-plus-infinity open.

@@ -1,6 +1,6 @@
 # Demand calls in the projection mode
 
-[Evaluator](../../../../agda-oxide/semantics/core/eval.ml) · [Decision](../../../decisions/1367_projection_demand.md)
+[Evaluator](../../../../agda-oxide/semantics/core/eval/eval.ml) · [Decision](../../../decisions/1367_projection_demand.md)
 
 Release builds of `913c8eae` with and without the change, checking with
 `--eval-mode projection` on a loaded arm64 macOS machine.

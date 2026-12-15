@@ -9,7 +9,7 @@ variables immediately rejects the proof. Comparing the result of the
 enclosing application first determines `A` as the empty eta record
 `unit`, so its two elements agree by ordinary conversion.
 
-In [Heads.check_application](../../agda-oxide/semantics/elab/heads.ml)
+In [Heads.check_application](../../agda-oxide/semantics/elab/expressions/heads.ml)
 let a written lambda wait when the first binder of its expected
 function type is implicit and its domain forces to a flexible head.
 Use the existing operand plan for independent arguments. The check
@@ -18,7 +18,7 @@ order. Dependent operands, instance insertion and conversion keep
 their existing rules. No equality, termination or metavariable check
 is skipped.
 
-The [regression](../../agda-oxide/semantics/elab/heads_test.ml) checks
+The [regression](../../agda-oxide/semantics/elab/expressions/heads_test.ml) checks
 the inferred and explicitly written hidden binders and a reflexivity
 proof about the result. It rejects a natural number domain, disabled
 eta, the wrong proof and an open hole. The [comparisons](../bench/history/2026_12_14_hidden_domains/README.md)

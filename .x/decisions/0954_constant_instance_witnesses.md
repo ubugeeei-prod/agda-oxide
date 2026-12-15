@@ -7,7 +7,7 @@ applied term contained fresh instance metavariables and prevented the
 comparison, even though the witness takes no arguments.
 
 Agda 2.8.0 with `-v tc.instance:70` on the reduced
-[function coercion](../../agda-oxide/semantics/elab/instances_test.ml)
+[function coercion](../../agda-oxide/semantics/elab/constraints/instances_test.ml)
 lists a lambda returning the constructor. It compares two equal witnesses
 in `dropSameCandidates`, keeps the first and checks its premises.
 Reversing the declarations changes which prerequisites are required.

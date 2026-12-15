@@ -7,7 +7,7 @@ generalized variables.
 ## What is tested
 
 The "generalization differential" case in
-[`generalization_test.ml`](../../agda-oxide/semantics/elab/generalization_test.ml)
+[`generalization_test.ml`](../../agda-oxide/semantics/elab/constraints/generalization_test.ml)
 generates 1,500 modules from seed 1. Each declares `Vec` and the variables
 `A B : Set`, `n m : ℕ`, `xs : Vec A n`, and `f : A → B`. The last two
 depend on other variables. Then come one to four declarations from

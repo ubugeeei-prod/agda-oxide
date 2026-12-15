@@ -13,7 +13,7 @@ to expose its fields. An excluded eta constructor gives the same
 occurrence evidence as an excluded constructor of an ordinary datatype.
 The new check examines the existing finite branch array of eta records.
 
-The [metavariable regression](../../agda-oxide/semantics/elab/metas_test.ml)
+The [metavariable regression](../../agda-oxide/semantics/elab/constraints/metas_test.ml)
 reproduces the inference with an empty hidden field. Replacing the
 empty type with an inhabited one and matching the record constructor
 leaves the omitted witness unsolved in both checkers.

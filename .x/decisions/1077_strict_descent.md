@@ -13,7 +13,7 @@ case after n steps, independently of every intermediate accumulator.
 Keep ordinary evaluation for all other branches and during operand
 capture or rewriting. The argument still has to type check.
 
-[StrictDescent](../../agda-oxide/semantics/core/eval.agda) proves the
+[StrictDescent](../../agda-oxide/semantics/core/eval/eval.agda) proves the
 equation for a dependent accumulator. It assumes those two equations
 and does not verify the implementation's case-tree recognizer.
 [Checks and measurements](../bench/history/2026_12_13_strict_descent/README.md)

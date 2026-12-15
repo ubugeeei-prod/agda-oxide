@@ -15,7 +15,7 @@ shapes continue through the existing checks.
 In a direct split of such a parameterized cube, open exactly three
 coordinates and require the datatype immediately. Clause checking
 still compares both endpoints of each dimension. The
-[tests](../../agda-oxide/semantics/elab/datatypes_test.ml) and Agda
+[tests](../../agda-oxide/semantics/elab/datatypes/datatypes_test.ml) and Agda
 2.8.0 agree on the square, the cube, an incorrect square corner and
 six copies that fix one coordinate of the cube to an endpoint.
 Arbitrary moving faces and indexed cubes remain open.

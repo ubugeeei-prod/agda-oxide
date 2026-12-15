@@ -22,7 +22,7 @@ All evaluator modes use the same binder traversal once they enter the generic
 case tree. Existing builtin reductions and the cached, native and projection
 plans keep their dispatch points. Grouping two consecutive Bind nodes adds
 two values in de Bruijn order without evaluating a term between them. The
-[Agda model](../../agda-oxide/semantics/core/eval.agda) relates the residual
+[Agda model](../../agda-oxide/semantics/core/eval/eval.agda) relates the residual
 binder count, environment, size and surplus to one-at-a-time consumption.
 The evaluator tests cover order of failure, blocking, and exact resources.
 

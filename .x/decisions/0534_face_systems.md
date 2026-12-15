@@ -8,7 +8,7 @@ endpoints must follow, so the implementation can be checked against it.
 ## What is proved
 
 Module `FaceSystems` of
-[`eval.agda`](../../agda-oxide/semantics/core/eval.agda) places each
+[`eval.agda`](../../agda-oxide/semantics/core/eval/eval.agda) places each
 interval variable of a point at 0, at 1, or strictly inside. A face
 formula built from `i = 0`, `i = 1`, `∧`, and `∨` holds at some points.
 `T` plays the role of `IsOne`: any two proofs are equal by eta. A
@@ -69,7 +69,7 @@ The cubical lane asked for four lemmas about its representation: a system
 literals are consistent, the value `primPOr ψ₁ (ψ₂ ∨ …) (λ _ → t₁) rest`,
 the face-wise comparison of an unapplied `primPOr`, and `p @ r` reducing
 to the endpoints of p's type. Module `FaceClauses` of
-[`eval.agda`](../../agda-oxide/semantics/core/eval.agda) proves the first
+[`eval.agda`](../../agda-oxide/semantics/core/eval/eval.agda) proves the first
 three over `FaceSystems`, and module `PathEndpoints` the fourth.
 
 - `checked-coherent`: if every pair of clauses whose combined literals are

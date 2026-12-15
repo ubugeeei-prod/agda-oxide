@@ -36,7 +36,7 @@ checked Torus.Base, Torus, Papers.Synthetic and James.Inductive.Coherence.
 
 ## Differential checks
 
-Use the [elaboration test](../../../../agda-oxide/semantics/elab/elab_test.ml)
+Use the [elaboration test](../../../../agda-oxide/semantics/elab/driver/elab_test.ml)
 for reconstructed pairs with its prelude, `--safe --cubical` and the
 case name as module name. Run the checker on each file separately
 without the package include, and run
@@ -62,7 +62,7 @@ dependencies for dup, mixed and scope, and unsolved constraints
 for noeta. The checker left an unsolved implicit for each rejection.
 With `--max-steps 100`, pair reported resource exhaustion and exited
 with status 3. Agda double-checked
-[unify.agda](../../../../agda-oxide/semantics/core/unify.agda), and
+[unify.agda](../../../../agda-oxide/semantics/core/unify/unify.agda), and
 all four modes checked its 1,071 definitions.
 
 ## Equal-output measurements

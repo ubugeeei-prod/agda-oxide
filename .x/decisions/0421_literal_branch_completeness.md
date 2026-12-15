@@ -6,7 +6,7 @@ search that skipped a present literal would make a literal clause fall
 through to the fallback branch, which is a wrong reduction rather than a
 crash.
 
-[`eval.agda`](../../agda-oxide/semantics/core/eval.agda) models the
+[`eval.agda`](../../agda-oxide/semantics/core/eval/eval.agda) models the
 table keys as a function from index to ℕ, the comparison as the order on
 ℕ, and the search with the same midpoint and recursion as the native
 code. It proves:

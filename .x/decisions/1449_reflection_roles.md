@@ -15,7 +15,7 @@ restriction on the TC monad and its operations. Quoting a pattern lambda
 in reflection.definitions still yields a generated definition in place
 of its reflected clauses. That file is excluded.
 
-The [specification](../../agda-oxide/semantics/elab/pragmas.agda)
+The [specification](../../agda-oxide/semantics/elab/declarations/pragmas.agda)
 models field conversion by equivalence class identity. Its soundness and
 completeness results concern selection after lookup. They assume these
 classes are already available. Agda 2.8.0 with --safe --without-K

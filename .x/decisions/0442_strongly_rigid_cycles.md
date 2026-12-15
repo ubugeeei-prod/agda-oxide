@@ -7,7 +7,7 @@ refutes `n = suc (pred n)`, which n = 1 solves, so a clause can match it
 absurdly and prove ⊥. The indices lane owns the fix. This record states
 the rule the fix should meet.
 
-[`indices.agda`](../../agda-oxide/semantics/elab/indices.agda), module
+[`indices.agda`](../../agda-oxide/semantics/elab/constraints/indices.agda), module
 `Occurs`, models first-order terms: variables, constructors applied to
 terms, and stuck heads (defined functions, postulates, projections)
 applied to terms. Values are finite constructor trees, and a stuck head

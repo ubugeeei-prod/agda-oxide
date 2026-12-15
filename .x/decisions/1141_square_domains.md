@@ -12,7 +12,7 @@ order, directly or in parentheses. An unrelated application
 such as `g h i j` gives no reason to wait for `h`. A delayed
 argument must still pass the full check.
 
-Agda 2.8.0 and Ag2O agree on [seven examples](../../agda-oxide/semantics/elab/expression_test.ml)
+Agda 2.8.0 and Ag2O agree on [seven examples](../../agda-oxide/semantics/elab/expressions/expression_test.ml)
 including ordinary functions, transposition, and incompatible
 corners and codomains. This handles the direct forms seen here.
 More deeply nested uses remain open.

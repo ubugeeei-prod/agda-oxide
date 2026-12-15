@@ -8,7 +8,7 @@ abstracted types are wrong can accept a clause at the wrong type.
 ## What is tested
 
 The "dependent with differential" case in
-[`abstraction_test.ml`](../../agda-oxide/semantics/elab/abstraction_test.ml)
+[`abstraction_test.ml`](../../agda-oxide/semantics/elab/clauses/abstraction_test.ml)
 generates 3,000 modules from seed 1. Each defines `Vec`, `Fin`, a view of
 ℕ, a decision `cmp` whose `same` carries an equation, `+-zero`, `+-suc`,
 and `+-comm`. Then come one to four uses from sixteen templates. One time

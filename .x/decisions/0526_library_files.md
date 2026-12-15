@@ -36,7 +36,7 @@ a directory's canonical path, parent, and library files, and library files
 are read through `Cli_io.File` with a 1 MiB bound. The CLI resolves the
 library of the checked file and of every imported module and passes it to the
 checker with the module's source (`Check.Loaded (path, source, library)`).
-[`Pragmas.file_options`](../../agda-oxide/semantics/elab/pragmas.ml) applies
+[`Pragmas.file_options`](../../agda-oxide/semantics/elab/declarations/pragmas.ml) applies
 the flags before the module's pragmas with the same option semantics,
 `--safe` check, and refusal of unimplemented settings that pragmas get. A
 library file that cannot be read or parsed, an ambiguous directory, and a

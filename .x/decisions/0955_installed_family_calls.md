@@ -21,10 +21,10 @@ Keep the sixteen promotion slots private to each evaluator. Reinstalling
 the same tree can reuse its slot. Verify a native proposal against the
 leaf before spending the body step and reading the current global. This
 applies the guard and evaluator requirements of Dependent JIT Language
-Specification v0.1 §§14.5–14.7. The [FamilyEntry model](../../agda-oxide/semantics/core/eval.agda)
+Specification v0.1 §§14.5–14.7. The [FamilyEntry model](../../agda-oxide/semantics/core/eval/eval.agda)
 assumes the current guarded tree. It relates candidate checking and
 fallback to the ordinary branch at both zero and positive fuel. The
-[executable tests](../../agda-oxide/semantics/core/eval_test.ml) cover
+[executable tests](../../agda-oxide/semantics/core/eval/eval_test.ml) cover
 tree and type changes, a fork, constructor rewriting and depth. Native
 generation and the representation of physical identity are outside the model.
 

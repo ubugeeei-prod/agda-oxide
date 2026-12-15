@@ -26,7 +26,7 @@ Run `agda --no-libraries --double-check indexed_eta.agda` and
 Agda 2.8.0 reports `SplitError.UnificationStuck` on the pattern. The inner
 equation is `refl = refl` at type `x ≡ x`. Its index `x` cannot be generalized,
 and deletion of a reflexive equation would require K. The baseline agx
-accepted the definition. In [`constructor_equations`](../../agda-oxide/semantics/elab/indices.ml)
+accepted the definition. In [`constructor_equations`](../../agda-oxide/semantics/elab/constraints/indices.ml)
 the two empty field lists contributed no equations, so this obligation
 disappeared.
 

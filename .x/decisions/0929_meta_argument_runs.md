@@ -26,9 +26,9 @@ validated operands at a miss and preserve right-to-left lookup. The lambda
 body runs inside its original depth slot. Unresolved applications spend no
 reduction steps. When operand capture is active, use the existing evaluator
 entry so the type-checking metaprogram gets the source of its argument.
-The [Agda model](../../agda-oxide/semantics/core/eval.agda) relates the order
+The [Agda model](../../agda-oxide/semantics/core/eval/eval.agda) relates the order
 of the collected values to the binder environment and identifies selected
-arguments and captures. The [evaluator tests](../../agda-oxide/semantics/core/eval_test.ml)
+arguments and captures. The [evaluator tests](../../agda-oxide/semantics/core/eval/eval_test.ml)
 exercise mutable solutions, fresh bindings, capture and failure order.
 
 This applies the open-evaluation and observable-result requirements of

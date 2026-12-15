@@ -12,7 +12,7 @@ matching the enclosing constructor. Neither projecting nor applying
 a field supplies a decrease. Leave calls on a computed field opaque,
 and keep the coinductive and irrelevant field exclusions.
 
-The [termination tests](../../agda-oxide/semantics/elab/termination_test.ml)
+The [termination tests](../../agda-oxide/semantics/elab/datatypes/termination_test.ml)
 accept both spellings and reject a repeated argument, an ordinary
 call returning the same tree and a reconstructed node. Agda 2.8.0
 agrees on the two spellings and the first two rejections.

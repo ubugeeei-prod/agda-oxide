@@ -14,7 +14,7 @@ use visits just that leaf at its actual position. Charge the lambda and
 each visit against the existing step budget. This neither duplicates an
 argument tree nor unfolds definitions in the mutual block.
 
-The [regressions](../../agda-oxide/semantics/elab/positivity_test.ml)
+The [regressions](../../agda-oxide/semantics/elab/datatypes/positivity_test.ml)
 match Agda on the box and the unused operand. Both checkers reject a
 negative parameter, a repeated operand whose second use is negative,
 and a use to the left of an arrow. Both reject a trailing negative

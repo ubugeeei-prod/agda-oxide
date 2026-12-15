@@ -38,11 +38,11 @@ checks actual depth. No successful prefix is reused at another depth.
 
 The Dependent JIT Language Specification v0.1 §§6.4, 9.4 and 14.7
 motivate preserving dependent order and limiting the lifetime of
-evidence. The [SpineReplay model](../../agda-oxide/semantics/core/unify.agda)
+evidence. The [SpineReplay model](../../agda-oxide/semantics/core/unify/unify.agda)
 proves that an inspected result agrees with either mode and leaves
 the state unchanged on success. Its assumption is that all effects
 and mode observations occur at queries. This is a specification
-proof. The [native tests](../../agda-oxide/semantics/core/unify_test.ml)
+proof. The [native tests](../../agda-oxide/semantics/core/unify/unify_test.ml)
 exercise that boundary in the implementation without proving refinement.
 
 [Measurements](../bench/history/2026_12_13_partial_spine_replay/README.md)

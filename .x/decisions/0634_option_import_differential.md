@@ -8,7 +8,7 @@ K or a postulate, so a missed `CoInfectiveImport` is a wrong acceptance.
 ## What is tested
 
 The "option import differential" case in
-[`options_test.ml`](../../agda-oxide/semantics/elab/options_test.ml)
+[`options_test.ml`](../../agda-oxide/semantics/elab/options/options_test.ml)
 generates 3,000 chains of two or three modules from seed 1, each
 importing the one before and using its value. A module takes up to two
 flags. One time in two, it takes instead the flags of the module it

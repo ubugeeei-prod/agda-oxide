@@ -88,7 +88,7 @@ was resolved. That file is outside the rechecked subset.
 
 ## Focused mutation check
 
-At de82bcc9, change [indices.ml](../../../../agda-oxide/semantics/elab/indices.ml)
+At de82bcc9, change [indices.ml](../../../../agda-oxide/semantics/elab/constraints/indices.ml)
 one way at a time. Rebuild and run `agda-oxide/semantics/elab/indices_test.exe`
 after each change. Repeat with the [extra assertion at 4182ef9e](https://github.com/ubugeeei-prod/agda-oxide/commit/4182ef9e)
 that fixing a Boolean tag leaves an independent Boolean payload unknown.

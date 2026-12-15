@@ -10,7 +10,7 @@ alone cannot identify the request that caused them.
 
 ## 1. Attribute the live partial result
 
-Instrument [rename_with](../../agda-oxide/semantics/core/rename.ml#L279)
+Instrument [rename_with](../../agda-oxide/semantics/core/rename/rename.ml#L357)
 and its callers on the original input at 8M and 20M first. Separate
 the two Σ arguments, the Pi domain, the body under each binder and
 the eliminations. Count value visits, completed syntax constructors
@@ -29,7 +29,7 @@ before changing the representation of the solution.
 
 ## 2. Establish which parts the solver actually needs
 
-At [assign](../../agda-oxide/semantics/core/unify.ml#L2604) the six
+At [assign](../../agda-oxide/semantics/core/unify/unify_metavariables.ml#L95) the six
 arguments are the context variables in order. Identity saves the
 inverse lookup. It does not discharge the occurs check. Test a
 read-only scope and occurrence query against ordinary renaming on

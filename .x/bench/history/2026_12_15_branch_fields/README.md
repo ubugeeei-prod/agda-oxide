@@ -2,7 +2,7 @@
 
 [Decision 1385](../../../decisions/1385_branch_fields.md) · [Samples](samples.tsv)
 
-In the [copattern test](../../../../agda-oxide/semantics/elab/copatterns_test.ml)
+In the [copattern test](../../../../agda-oxide/semantics/elab/clauses/copatterns_test.ml)
 the previous checker leaves a hidden tag unsolved. The new checker
 computes both projections. Agda 2.8.0 with `--no-libraries --double-check`
 and the four Ag2O modes agree on the positive case and five negative

@@ -19,7 +19,7 @@ The reduced example checks equality with an outer variable and
 computes with the original prefix operator after leaving the body.
 Agda 2.8.0 with double checking and agx reject a changed index, the
 operator part in an ordinary argument slot, and its use alone in
-the binder's domain. The [safe example](../../agda-oxide/semantics/elab/notations.agda)
+the binder's domain. The [safe example](../../agda-oxide/semantics/elab/notations/notations.agda)
 checks restoration by reflexivity.
 
 The unmodified Cubes.Subtypes now passes with 24 definitions. Cubes

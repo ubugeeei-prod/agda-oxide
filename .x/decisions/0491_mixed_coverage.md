@@ -8,7 +8,7 @@ splits only literal columns. Real definitions mix the two, as in
 clauses, as in `g (inj₁ ()); g (inj₂ s) = …`.
 
 Module `MixedCoverage` of
-[`clauses.agda`](../../agda-oxide/semantics/elab/clauses.agda) checks such
+[`clauses.agda`](../../agda-oxide/semantics/elab/clauses/clauses.agda) checks such
 a matrix in one model. Each column has either a datatype, split into one
 branch per constructor, or a literal type, split into one branch per named
 literal plus a fallback. An absurd pattern matches no value, and every

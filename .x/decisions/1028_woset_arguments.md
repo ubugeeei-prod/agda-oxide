@@ -10,8 +10,8 @@ At Simulation.agda:694 the checker must establish
 `WosetPath M N : WosetEquiv M N ≃ (M ≡ N)` for the argument of
 `equivFun`. Here M is B ↓ q and N is B ↓ p. The elaborator has the
 application and the declared type
-when [checking the argument](../../agda-oxide/semantics/elab/heads.ml#L479).
-By [assignment](../../agda-oxide/semantics/core/unify.ml#L2895) the
+when [checking the argument](../../agda-oxide/semantics/elab/expressions/head_elimination.ml#L278).
+By [assignment](../../agda-oxide/semantics/core/unify/unify_metavariables.ml#L95) the
 domain is already a semantic Σ headed by VDef. The existing
 [constructor readback](1025_constructor_solutions.md) handles VCon.
 The general renamer opens lambda and Pi bodies even for a full inverse.
@@ -76,7 +76,7 @@ substitutions and reachable definitions, the expected type and
 universe, and the current validity of the evidence. Include terms on
 binders, hidden or frozen names, tactics and open transport levels.
 Keep the original read and solve distinction and the order of dependent
-fields. The elaborator records [typed obligations](../../agda-oxide/semantics/elab/metas.ml#L15)
+fields. The elaborator records [typed obligations](../../agda-oxide/semantics/elab/constraints/metas_checks.ml#L18)
 separately. A proposal with outstanding typing obligations must remain
 private. Retry triggers, typing evidence and reuse checks serve different
 purposes. Never turn a limit, cancellation or an unknown dependency into

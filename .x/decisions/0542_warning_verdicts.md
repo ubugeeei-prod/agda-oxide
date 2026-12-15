@@ -10,7 +10,7 @@ gives no wrong verdict, and which hypotheses it needs.
 
 ## The model
 
-[`warning_triggers.agda`](../../agda-oxide/semantics/elab/warning_triggers.agda),
+[`warning_triggers.agda`](../../agda-oxide/semantics/elab/options/warning_triggers.agda),
 module `verdicts`, models a check as a list of sites where Agda may raise a
 warning. Each site carries Agda's answer, agx's answer, and a mode:
 

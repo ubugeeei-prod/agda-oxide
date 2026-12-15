@@ -48,7 +48,7 @@ for both maps, a module parameter, a record field and two copies of
 the law with separate names. Replacing both `refl` patterns by variables
 still fails.
 
-The [native test](../../../../agda-oxide/semantics/elab/generalization_test.ml)
+The [native test](../../../../agda-oxide/semantics/elab/constraints/generalization_test.ml)
 covers the first four rows. It reuses the law at the inferred argument
 order and rejects a swap of the two codomains. Adding
 `{a : A} {r : f a ≡ f x} →` works because the law constrains `f`.
@@ -65,7 +65,7 @@ Agda rejects this program. The reverse comparison, the same signature
 under module parameters, the premise as a record field, and a separate
 declaration following the valid law are also negative controls.
 
-The [transitivity test](../../../../agda-oxide/semantics/elab/expression_test.ml)
+The [transitivity test](../../../../agda-oxide/semantics/elab/expressions/expression_test.ml)
 supplies the final three cases. The expected conclusion is `i ≡ k`.
 With `j ≡ k`, Agda reports `UnequalTerms` for `j != i`. The earlier
 build reported an unsolved metavariable. The new build reports a

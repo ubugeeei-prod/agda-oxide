@@ -10,7 +10,7 @@ also for a single explicit constructor pattern with a local where
 block. Retain the original scope and check every clause after the
 surrounding use constrains the family. An unused hole still fails.
 
-The [definition tests](../../agda-oxide/semantics/elab/definitions_test.ml)
+The [definition tests](../../agda-oxide/semantics/elab/clauses/definitions_test.ml)
 separate a path from a function on naturals and reject a wrong
 endpoint and a remaining hole. Agda 2.8.0 agrees on the reduced
 examples. Together with [mapped paths](1132_mapped_paths.md) this

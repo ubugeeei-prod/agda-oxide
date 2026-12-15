@@ -66,7 +66,7 @@ The evaluator and its hot paths are unchanged.
 
 [Decision 0483](0483_literal_views.md) specifies the rule in the model
 `LiteralViews` of
-[`interface.agda`](../../agda-oxide/semantics/elab/interface.agda): an
+[`interface.agda`](../../agda-oxide/semantics/elab/scope/interface.agda): an
 admitted session binds each builtin at most once, and its view answers
 every module's own and imported bindings. That is a specification proof
 about the model, not a proof about `pragmas.ml`. The executable evidence

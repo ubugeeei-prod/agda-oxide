@@ -16,7 +16,7 @@ The existing direct datatype and constructor role checks still run
 on their respective inputs. Neither a guessed representation nor a
 new primitive enters evaluation.
 
-The [pragma tests](../../agda-oxide/semantics/elab/pragmas_test.ml)
+The [pragma tests](../../agda-oxide/semantics/elab/declarations/pragmas_test.ml)
 cover the nested sum and reject a single constructor, a function
 type, a larger sort, an open family, an abstract or postulated name,
 an unsolved argument, a duplicate binding and a foreign tag.

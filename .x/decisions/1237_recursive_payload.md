@@ -7,7 +7,7 @@ transport. A fixed element type and order still leave a nontrivial
 transport on a variable tail.
 
 Extend the [unary rule](1009_unary_transport.md) in
-[Eval.transport_constructor](../../agda-oxide/semantics/core/eval.ml)
+[Eval.transport_constructor](../../agda-oxide/semantics/core/eval/eval.ml)
 following Agda 2.8.0's `compData` and `defineTranspFun`. For a point
 constructor `cons x xs p`, keep the first field when its domain
 transports identically. Instantiate the remaining telescope with that
@@ -39,7 +39,7 @@ evaluation against the existing depth and step budgets. The
 still shows superlinear work. Sharing the observations of long tails
 without losing freshness or budget accounting remains open.
 
-The [executable tests](../../agda-oxide/semantics/elab/elab_test.ml)
+The [executable tests](../../agda-oxide/semantics/elab/driver/elab_test.ml)
 include a cubical proof of the constructor equation for an arbitrary
 tail, checked independently with Agda. It specifies the computation.
 Refinement of closure capture and evaluator scheduling remains open.

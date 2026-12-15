@@ -10,7 +10,7 @@ copatterns, so the two do not overlap.
 ## What is tested
 
 The "with and copattern differential" case in
-[`copatterns_test.ml`](../../agda-oxide/semantics/elab/copatterns_test.ml)
+[`copatterns_test.ml`](../../agda-oxide/semantics/elab/clauses/copatterns_test.ml)
 generates 3,000 modules from seed 2. Each defines `Vec`, a coinductive
 `Stream`, a record `Pair`, `not`, `isZero`, and a lemma `n + zero ≡ n`.
 Then it has one or two of the following:

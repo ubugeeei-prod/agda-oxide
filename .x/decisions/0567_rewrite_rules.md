@@ -88,7 +88,7 @@ agx implements rewriting for first-order rules and refuses the rest:
   Agda 2.8.0 also accepts the equality computed by the rule and reports
   `NeedOptionRewriting` when run with `--no-libraries`.
 
-- [`rewriting.agda`](../../agda-oxide/semantics/elab/rewriting.agda)
+- [`rewriting.agda`](../../agda-oxide/semantics/elab/declarations/rewriting.agda)
   ([decision 0552](0552_rewrite_rule_soundness.md)) proves that legal
   first-order rules preserve types and that linear matching is sound. It is a
   specification proof of the model, not a refinement proof of

@@ -1,7 +1,7 @@
 # Erased fields and definitions never reach runtime values
 
 `Context.Quantities` in
-[`context.agda`](../../agda-oxide/semantics/elab/context.agda) proves
+[`context.agda`](../../agda-oxide/semantics/elab/scope/context.agda) proves
 noninterference for erased variables of natural-number type. Programs also
 hide data in an erased constructor or record field, behind an erased
 definition, or behind a function's erased parameter, and `heads.ml`
@@ -12,7 +12,7 @@ adds a differential test of the check against pinned Agda 2.8.0.
 ## What is proved
 
 Module `ErasedFields` of
-[`heads.agda`](../../agda-oxide/semantics/elab/heads.agda) has values
+[`heads.agda`](../../agda-oxide/semantics/elab/expressions/heads.agda) has values
 that are numbers or pairs whose first field is erased. Pairs model
 `w : @0 ℕ → ℕ → W` and a record with an `@0` field. Its expressions add
 pairs, both projections, a match that binds the erased field as an erased
@@ -40,7 +40,7 @@ This is a specification proof about the model. It does not model types,
 ## What is tested
 
 The "erasure differential" cases in
-[`heads_test.ml`](../../agda-oxide/semantics/elab/heads_test.ml)
+[`heads_test.ml`](../../agda-oxide/semantics/elab/expressions/heads_test.ml)
 generate 3,000 modules from seed 2 under `--erasure`. Each has a data type
 `W` with an erased constructor field, a record `R` with an `@0` field, a
 function `g` that matches on `W` and sometimes returns the erased field,

@@ -1,7 +1,7 @@
 # Shared variable nodes and solution binders
 
 Compare `3ec5fe5` with the same checkout after three allocation sites
-reuse immutable term nodes. [`Term.var`](../../../../agda-oxide/semantics/core/term.ml)
+reuse immutable term nodes. [`Term.var`](../../../../agda-oxide/semantics/core/term/term.ml)
 returns one preallocated `Var` node for each index below 64. Quotation of
 a rigid variable and the variable arguments of a fresh metavariable term
 use it. Every lambda that wraps a metavariable solution shares one binder

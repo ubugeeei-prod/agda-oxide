@@ -13,7 +13,7 @@ explicit pattern. Keep the direct path for a single atom and the normal
 final check for unresolved constraints.
 
 Both Agda 2.8.0 with double checking and agx accept the reduced example in
-[expression_test.ml](../../agda-oxide/semantics/elab/expression_test.ml).
+[expression_test.ml](../../agda-oxide/semantics/elab/expressions/expression_test.ml).
 Changing the body to `Set` produces a type mismatch at the body in both
 checkers. All six roots that previously stopped at this split now check.
 Pin the 93 definitions in Text.Regex.Properties as a conformance case.

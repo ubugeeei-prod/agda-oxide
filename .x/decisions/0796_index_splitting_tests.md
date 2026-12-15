@@ -1,6 +1,6 @@
 # Check the run-time fields recovered by an index split
 
-Use [source cases](../../agda-oxide/semantics/elab/indices_test.ml) to
+Use [source cases](../../agda-oxide/semantics/elab/constraints/indices_test.ml) to
 observe the [quantity rules](0794_index_domains_and_forcing.md) through
 the body of a clause. A successful split alone does not establish that
 the right values are available when the clause computes.

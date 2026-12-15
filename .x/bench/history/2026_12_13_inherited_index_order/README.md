@@ -18,7 +18,7 @@ for the original rejections and the upstream importer.
 
 ## Common control
 
-Use the two modules in [generalization.agda](../../../../agda-oxide/semantics/elab/generalization.agda).
+Use the two modules in [generalization.agda](../../../../agda-oxide/semantics/elab/constraints/generalization.agda).
 Create a safe module Control96 without K. Retain the parameters,
 relation and variables of Inherited. Repeat the signature and body
 of proof 256 times with suffixes 0 through 255. Omit ordered and
@@ -43,4 +43,4 @@ Agda 2.8.0 with double checking and all four agx modes checked the
 cases and the 1,500-case differential passed. Removing the inherited
 index sort caused a product mismatch. Retaining that sort but restoring
 the earlier forward heap rejected the trailing hidden pattern. Each
-compiled mutation failed its own [new test](../../../../agda-oxide/semantics/elab/generalization_test.ml).
+compiled mutation failed its own [new test](../../../../agda-oxide/semantics/elab/constraints/generalization_test.ml).

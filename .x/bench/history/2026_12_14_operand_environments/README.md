@@ -1,6 +1,6 @@
 # Operand environments
 
-[Terms](../../../../agda-oxide/semantics/core/term.ml) · [Decision](../../../decisions/1353_operand_type.md)
+[Terms](../../../../agda-oxide/semantics/core/term/term.ml) · [Decision](../../../decisions/1353_operand_type.md)
 
 Stage 2 of the operand split: closure environments, the evaluator's
 environment and the elaborator's context environment hold operands.

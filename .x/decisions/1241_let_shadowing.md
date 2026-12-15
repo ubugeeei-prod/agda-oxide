@@ -14,7 +14,7 @@ the nonrecursive clause. The captured term keeps the old global id.
 Keep the normal grouping for a signature and require one valid clause.
 Do not release pending signatures, top-level definitions or where names.
 
-[Tests](../../agda-oxide/semantics/elab/definitions_test.ml) check
+[Tests](../../agda-oxide/semantics/elab/clauses/definitions_test.ml) check
 both inferred and typed bindings, references across a later rebind,
 rejection of self references, duplicate signatures and wrong results.
 In 18 small cases Agda 2.8.0 with double checking and all four Ag2O

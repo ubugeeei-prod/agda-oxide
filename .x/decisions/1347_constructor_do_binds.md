@@ -17,7 +17,7 @@ twice x = do
 
 ## Decision
 
-`do_step` in [`expression.ml`](../../agda-oxide/semantics/elab/expression.ml)
+`do_step` in [`expression.ml`](../../agda-oxide/semantics/elab/expressions/expression.ml)
 returns the head of the operator and its two operands. A function head is
 applied as before. A constructor head is checked with `Heads.check_constructor`,
 as a written constructor application is, against the expected type. When
@@ -27,7 +27,7 @@ neither a function nor a constructor".
 
 ## Evidence
 
-[`expression_test`](../../agda-oxide/semantics/elab/expression_test.ml)
+[`expression_test`](../../agda-oxide/semantics/elab/expressions/expression_test.ml)
 accepts the example and an inferred block as the value of an unannotated
 `let`, and rejects a block that ends in a value of the wrong type
 (`A !=< M A`) and one that needs the missing `_>>_`. Pinned Agda 2.8.0

@@ -22,7 +22,7 @@ rejects, and two of them proved false.
 
 ## Decision
 
-[`Pragmas.bind_builtin`](../../agda-oxide/semantics/elab/pragmas.ml)
+[`Pragmas.bind_builtin`](../../agda-oxide/semantics/elab/declarations/pragmas.ml)
 follows `Agda.TypeChecking.Rules.Builtin` and `bindBuiltinName`:
 
 - A builtin is bound at most once among the module and everything that its
@@ -61,7 +61,7 @@ feature. The internal error is no longer reachable: the binding check
 rejects `Always`, and rewriting rejects every shape it cannot build.
 
 The specification section "Each builtin is bound once" in
-[`pragmas.agda`](../../agda-oxide/semantics/elab/pragmas.agda) models the
+[`pragmas.agda`](../../agda-oxide/semantics/elab/declarations/pragmas.agda) models the
 bindings as a list. It proves that binding a bound builtin is refused, and
 that a successful binding never changes what an earlier binding answers.
 This is a specification proof about the model, not a proof about

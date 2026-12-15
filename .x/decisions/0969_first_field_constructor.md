@@ -6,7 +6,7 @@ Agda 2.8.0 applies `EtaExpandVar` in `Agda.TypeChecking.Rules.LHS.Unify`
 to the flexible record. Its remaining proof field depends on the
 Boolean that the equation determines.
 
-Reuse the [index unifier's](../../agda-oxide/semantics/elab/indices.ml)
+Reuse the [index unifier's](../../agda-oxide/semantics/elab/constraints/indices.ml)
 record reconstruction in either orientation. Check the registered
 first projection of a flexible eta record, the relevance and erasure
 of the slot and field, and the field type at the record parameters.
@@ -16,9 +16,9 @@ fields and keep the slot bound while any of them still refer to it.
 Later projections and constructors with arguments remain outside this rule.
 
 Agda 2.8.0 double-checked the original module and
-[Selected.keep-β](../../agda-oxide/semantics/elab/indices.agda).
+[Selected.keep-β](../../agda-oxide/semantics/elab/constraints/indices.agda).
 All four agx modes checked both files (85 and 348 definitions).
-The [tests](../../agda-oxide/semantics/elab/indices_test.ml) cover both
+The [tests](../../agda-oxide/semantics/elab/constraints/indices_test.ml) cover both
 orders, a with-function, the dependent result and the computation rule.
 On ten reduced examples, Agda and each evaluator accepted five and
 rejected five, including a wrong payload index, disabling eta and a

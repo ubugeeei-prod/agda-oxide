@@ -23,7 +23,7 @@ normal evaluation. Disable this path during rewriting, operand capture
 and retained calls. Charge the traversal against the existing budget
 and limit each path to 48 tree nodes.
 
-The [source tests](../../agda-oxide/semantics/elab/elab_test.ml)
+The [source tests](../../agda-oxide/semantics/elab/driver/elab_test.ml)
 check both comparison outcomes at 80,000 where 8f94c0ff exhausted
 the default budget. They also check a demanded payload at 50.
 Agda 2.8.0 and Ag2O reject a wrong tag, a wrong payload, an open
@@ -31,7 +31,7 @@ comparison claimed to be true and a supposed application operator
 that ignores its argument. Can the same demand analysis apply to
 more general case trees without adding work to blocked comparisons?
 
-[ConstructorObservation.agrees](../../agda-oxide/semantics/core/eval.agda)
+[ConstructorObservation.agrees](../../agda-oxide/semantics/core/eval/eval.agda)
 proves by induction that observing a tree of decisions and constructor
 maps preserves the final tag even when the field type depends on it.
 The model assumes the selected branch and map. Recognition of that

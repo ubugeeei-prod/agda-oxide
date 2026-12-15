@@ -12,7 +12,7 @@ closing an unrelated operator. Ordinary names still take precedence,
 and all qualified alternatives now share one fixity check. Pattern
 parsing continues to disable sections.
 
-[Tests](../../agda-oxide/semantics/elab/operators_test.ml) distinguish
+[Tests](../../agda-oxide/semantics/elab/notations/operators_test.ml) distinguish
 two qualified sections with different closing parts, full names,
 an out-of-scope operator and a false equation. A malformed double
 underscore is rejected lexically by both checkers. Splitting a qualified

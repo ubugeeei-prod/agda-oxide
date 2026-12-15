@@ -23,7 +23,7 @@ Q = P
 A lane owns the fix. This record states why the direct check suffices.
 
 The section "--safe is coinfective" of
-[`imports.agda`](../../agda-oxide/semantics/elab/imports.agda), module
+[`imports.agda`](../../agda-oxide/semantics/elab/scope/imports.agda), module
 `SafeImports`, models a program as an import graph in which each module
 either uses `--safe` or does not. It proves:
 

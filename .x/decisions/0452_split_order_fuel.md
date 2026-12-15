@@ -1,7 +1,7 @@
 # Clause-matrix evaluation needs no more fuel than its patterns
 
 The split-order model in
-[`clauses.agda`](../../agda-oxide/semantics/elab/clauses.agda) (record
+[`clauses.agda`](../../agda-oxide/semantics/elab/clauses/clauses.agda) (record
 0423) evaluates a clause matrix with fuel. `closed-first-match` showed
 that, on closed arguments, both split orders return the first matching
 clause unless the fuel runs out. Nothing bounded the fuel, so the

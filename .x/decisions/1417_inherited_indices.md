@@ -15,7 +15,7 @@ binder inside the signature. Reapply solved variables through
 The checks on signatures of opaque and abstract definitions are unchanged.
 Generalization across different captured scopes stays outside this rule.
 
-[Native regressions](../../agda-oxide/semantics/elab/generalization_test.ml)
+[Native regressions](../../agda-oxide/semantics/elab/constraints/generalization_test.ml)
 instantiate an inherited index at zero and one and reject both crossed
 arguments. A separate negative control forbids a local universe level
 from escaping. [Replay and costs](../bench/history/2026_12_15_inherited_indices/README.md).

@@ -13,7 +13,7 @@ spine traversal and scope-check the entire proposed solution. Check
 both faces, then replay the original mapped equation read-only in the
 same transaction. A mismatch rolls back the assignment.
 
-The [expression cases](../../agda-oxide/semantics/elab/expression_test.ml)
+The [expression cases](../../agda-oxide/semantics/elab/expressions/expression_test.ml)
 distinguish wrong endpoints, a later argument to the map and both plain
 and projected escapes through the path. Reduced cases agree with Agda
 2.8.0. The original source advances from line 106 to line 168. More

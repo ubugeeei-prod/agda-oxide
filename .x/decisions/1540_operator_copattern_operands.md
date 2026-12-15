@@ -16,5 +16,5 @@ Agda 2.8.0 accepts the unchanged PS-Lenses definition and the
 reduced cases with prefix, postfix, and infix notation. Both
 checkers reject a field of a different record and a projection
 that precedes an explicit function argument. The
-[copattern checks](../../agda-oxide/semantics/elab/copatterns_test.ml)
+[copattern checks](../../agda-oxide/semantics/elab/clauses/copatterns_test.ml)
 also cover a dotted argument that remains a pattern.

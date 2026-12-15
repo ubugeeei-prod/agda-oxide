@@ -15,7 +15,7 @@ rules for matching a record directly.
 
 Both Agda 2.8.0 with double checking and agx accept the one-field
 example with and without eta. The
-[parameterized pair tests](../../agda-oxide/semantics/elab/indices_test.ml)
+[parameterized pair tests](../../agda-oxide/semantics/elab/constraints/indices_test.ml)
 also reduce the recovered second component to 3 with either eta
 setting. Both checkers report `VariableIsErased` on attempts to
 read the erased first field, the irrelevant first field or the second

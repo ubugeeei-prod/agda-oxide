@@ -14,9 +14,9 @@ operand capture and semantic uniformity tests.
 Every visited value still consumes a step and checks depth. Per closure
 the guard reads at most 64 syntax nodes and skips at most one word of
 slots before descending or stopping. Its estimate concerns only the
-fresh point of the family being opened. The [TransportScope model](../../agda-oxide/semantics/core/eval.agda)
+fresh point of the family being opened. The [TransportScope model](../../agda-oxide/semantics/core/eval/eval.agda)
 proves the bound is fresh given accurate live-slot information. The
-[executable tests](../../agda-oxide/semantics/core/eval_test.ml) cover
+[executable tests](../../agda-oxide/semantics/core/eval/eval_test.ml) cover
 nested binders, projection, universe, tactics, metas and both limits.
 Agda 2.8.0 with double checking and agx checked the model. The native
 checker passed the 144 previously accepted Cubical v0.9 roots.

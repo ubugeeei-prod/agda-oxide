@@ -7,7 +7,7 @@ leaf, pair the source spine in reverse call order with the fresh
 binding cells. Preserve the [binding ownership](0921_case_argument_bindings.md)
 of the callee.
 
-[OperandCapture](../../agda-oxide/semantics/core/eval.agda) proves
+[OperandCapture](../../agda-oxide/semantics/core/eval/eval.agda) proves
 that pairing after binding produces the same cells as tagging each
 source with its value before binding. Successful alignment requires
 equal lengths. Applying the existing `CurriedProjection.supplied`

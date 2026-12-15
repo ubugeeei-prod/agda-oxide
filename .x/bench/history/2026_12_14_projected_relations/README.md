@@ -4,7 +4,7 @@
 
 Use release builds on Darwin arm64 with the pinned OxCaml 5.4.0+ox.
 Start at `e3a00ca4`. Change only
-[unify.ml](../../../../agda-oxide/semantics/core/unify.ml) through
+[unify.ml](../../../../agda-oxide/semantics/core/unify/unify.ml) through
 `a60c3db5`, keeping even the other changes on main outside the pair.
 The later integration check uses the complete repository.
 

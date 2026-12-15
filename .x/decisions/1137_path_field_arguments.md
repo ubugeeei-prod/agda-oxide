@@ -15,7 +15,7 @@ decrease. As in [nullification](1045_nullification.md), the enclosing
 pattern must supply the decrease. The existing call traversal still
 visits the endpoint terms and all arguments.
 
-Agda 2.8.0 and Ag2O accept the [reduced recursive function](../../agda-oxide/semantics/elab/termination_test.ml)
+Agda 2.8.0 and Ag2O accept the [reduced recursive function](../../agda-oxide/semantics/elab/datatypes/termination_test.ml)
 on a field applied to two Booleans, including a decreasing call in
 the first argument. Both reject a call on the whole input, directly
 and inside that argument. General endpoint expressions remain open.

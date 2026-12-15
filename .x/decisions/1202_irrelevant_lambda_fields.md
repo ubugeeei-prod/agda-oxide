@@ -33,7 +33,7 @@ arguments at two depths, a dotted let capture and named or omitted
 instance fields. Eight reject direct and aliased leaks, an enclosing
 dotted definition or argument, a fresh name inside a dotted let, use
 after its scope, nested splitting and an irrelevant whole argument.
-The [safe model](../../agda-oxide/semantics/elab/binders.agda)
+The [safe model](../../agda-oxide/semantics/elab/expressions/binders.agda)
 proves that the observable payload advances independently of the
 evidence. The executable tests check the rejection boundaries.
 

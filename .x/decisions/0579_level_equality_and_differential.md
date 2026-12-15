@@ -42,9 +42,9 @@ with `UnequalSorts`.
 ## What is proved
 
 Module `LevelAtoms` of
-[`eval.agda`](../../agda-oxide/semantics/core/eval.agda), beside
+[`eval.agda`](../../agda-oxide/semantics/core/eval/eval.agda), beside
 `level_maximum`, uses the normal-form model of module `LevelOrder` in
-[`unify.agda`](../../agda-oxide/semantics/core/unify.agda). (It first
+[`unify.agda`](../../agda-oxide/semantics/core/unify/unify.agda). (It first
 landed in `unify.agda`, which pushed that file's HIR dump past the 1 MiB
 bound the pinned source conformance test dumps it under.) It proves:
 
@@ -79,7 +79,7 @@ about the comparison, not a proof about `unify.ml`.
 ## What is tested
 
 The "level differential" cases in
-[`metas_test.ml`](../../agda-oxide/semantics/elab/metas_test.ml)
+[`metas_test.ml`](../../agda-oxide/semantics/elab/constraints/metas_test.ml)
 generate 1,500 declarations from seed 1. Each sits under module parameters
 `a b c : Level`, and its levels are built from `lzero`, `lsuc`, `⊔`, and
 the parameters. Some pairs are made equal by commuting, reassociating,

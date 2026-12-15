@@ -39,7 +39,7 @@ earliest user, or last if it had none. Induct on the registration count.
 A separate enumeration compared the two ordering rules on all 29,281
 acyclic directed graphs with five labeled vertices. They agreed.
 This checks the algorithms on those graphs. The
-[Agda examples](../../agda-oxide/semantics/elab/generalization.agda)
+[Agda examples](../../agda-oxide/semantics/elab/constraints/generalization.agda)
 check the two argument orders and reduction of the witnesses.
 Neither establishes native refinement or complete equivalence of
 metavariable creation across processors.

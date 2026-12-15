@@ -10,7 +10,7 @@ left to the next record.
 ## The generator
 
 The "coverage differential" in
-[`clauses_test.ml`](../../agda-oxide/semantics/elab/clauses_test.ml)
+[`clauses_test.ml`](../../agda-oxide/semantics/elab/clauses/clauses_test.ml)
 uses a linear congruential generator, so a seed always gives the same
 cases. Each case is a module with `Fin`, `_≤_`, `Vec`, `Even`, `T`, a
 user-defined `ℤ`, and `Pos`. It defines one function `f` over one to three

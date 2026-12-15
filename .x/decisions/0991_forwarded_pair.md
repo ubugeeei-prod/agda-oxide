@@ -19,7 +19,7 @@ the operand nor the definition of the skipped helper changes.
 This specializes the projection observation described in
 [0989](0989_dependent_demand.md), following the Dependent JIT Language
 Specification v0.1 §§4.3–4.4 and 9.4. The Agda equation in
-[EtaFields](../../agda-oxide/semantics/core/eval.agda) assumes equality
+[EtaFields](../../agda-oxide/semantics/core/eval/eval.agda) assumes equality
 of the argument tuples. The executable cases check the recognizer,
 including mutation, sealing, arity, capture and fuel. They do not prove
 a refinement of the evaluator. The full Simulation root still runs out

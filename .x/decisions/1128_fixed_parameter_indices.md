@@ -10,7 +10,7 @@ interval. Pass the complete index to telescope unification. There
 is no assumption that the parameter is injective. Keep rejecting
 moving arguments until the checker can transport the branch.
 
-Agda 2.8.0 and Ag2O accept the [copy test](../../agda-oxide/semantics/elab/datatypes_test.ml)
+Agda 2.8.0 and Ag2O accept the [copy test](../../agda-oxide/semantics/elab/datatypes/datatypes_test.ml)
 and reject the wrong argument and either constant face. Agda accepts
 the moving control `f (p i)` that Ag2O still leaves unsupported.
 

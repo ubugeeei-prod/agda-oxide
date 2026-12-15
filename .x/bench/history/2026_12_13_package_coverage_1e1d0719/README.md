@@ -68,8 +68,8 @@ mutant compiled and failed an assertion.
 
 Agda 2.8.0 with double checking and all four agx modes accepted both
 orders of the reciprocal bounds. They rejected two one-sided cases
-and a successor constraint. See the [source tests](../../../../agda-oxide/semantics/elab/metas_test.ml)
-and [unifier tests](../../../../agda-oxide/semantics/core/unify_test.ml).
+and a successor constraint. See the [source tests](../../../../agda-oxide/semantics/elab/constraints/metas_test.ml)
+and [unifier tests](../../../../agda-oxide/semantics/core/unify/unify_test.ml).
 
 ## Separate upstream Cubical checks
 
@@ -90,7 +90,7 @@ remains outside this subset.
 ran 4,737 named cases. Agda double-checked all 138 safe specifications.
 All four agx modes returned identical output for the same sources
 (SHA-256 `32e33055f96af6eedbc287dc4df0cc6b39906931de6ffe552edca31a258da77e`).
-The [GeneralizedLevels example](../../../../agda-oxide/semantics/core/unify.agda)
+The [GeneralizedLevels example](../../../../agda-oxide/semantics/core/unify/unify.agda)
 checks the inferred witness by reduction. Native refinement remains open.
 The [instrumented run](coverage.json) covered 38,414 of 39,845 lines and 19,714 of 21,772 outcomes
 across 114 implementations with no skipped points.

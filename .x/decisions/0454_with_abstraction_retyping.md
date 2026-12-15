@@ -4,7 +4,7 @@
 every clause variable whose type mentions e, and bind those variables
 again after the fresh variable. The roadmap lists this as an open
 soundness fix: at this commit agx can leave such a variable with its old
-type. [`abstraction.agda`](../../agda-oxide/semantics/elab/abstraction.agda)
+type. [`abstraction.agda`](../../agda-oxide/semantics/elab/clauses/abstraction.agda)
 proved only that abstracting the goal and instantiating the fresh variable
 with e restores the goal (`plug-generalize`).
 

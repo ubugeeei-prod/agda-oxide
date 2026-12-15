@@ -9,7 +9,7 @@ blocks as unsupported, and a lane is adding them. This record states the
 rule the implementation must meet.
 
 Module `SealedDefinitions` of
-[`eval.agda`](../../agda-oxide/semantics/core/eval.agda) models numerals,
+[`eval.agda`](../../agda-oxide/semantics/core/eval/eval.agda) models numerals,
 addition, and references to numbered definitions. A definition is either
 transparent or sealed in a scope. The module takes a parameter
 `sees : Loc → Scope → Bool`. For `abstract` it is the enclosing-block

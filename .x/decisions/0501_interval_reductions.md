@@ -10,7 +10,7 @@ cancels a double negation, and moves inwards through ∧ and ∨ by De
 Morgan's laws. Anything else stays an application.
 
 Module `IntervalReductions` of
-[`eval.agda`](../../agda-oxide/semantics/core/eval.agda) reads
+[`eval.agda`](../../agda-oxide/semantics/core/eval/eval.agda) reads
 expressions in the four-element De Morgan algebra, as `IntervalConversion`
 does in [0498](0498_interval_conversion.md). That algebra generates the
 variety of De Morgan algebras (Kalman, 1958). This record cites that fact

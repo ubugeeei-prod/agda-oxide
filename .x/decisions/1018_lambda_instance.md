@@ -13,6 +13,6 @@ continuation and remaining names. Leave unrelated instances pending.
 
 Agda 2.8.0 with double checking and agx accept the successor index
 and reject both a zero index and a missing Number instance. The
-[specification](../../agda-oxide/semantics/elab/instances.agda)
+[specification](../../agda-oxide/semantics/elab/constraints/instances.agda)
 checks the result by reflexivity. [Measurements](../bench/history/2026_12_13_lambda_instance/README.md)
 separate checking the quotient proof from accepting the whole module.

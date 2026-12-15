@@ -14,7 +14,7 @@ ag2o check --jobs 1 --diagnostics compact --eval-mode "$MODE" --include "$ROOT" 
   "$ROOT/Cubical/Experiments/ZCohomologyOld/KcompPrelims.agda"
 ```
 
-The [source test](../../../../agda-oxide/semantics/elab/elab_test.ml)
+The [source test](../../../../agda-oxide/semantics/elab/driver/elab_test.ml)
 defines a two-point type with a loop and a function swapping the
 points. Agda 2.8.0 under `--no-libraries --double-check` and all four
 evaluators agreed on seven sources. The inferred and explicit carriers

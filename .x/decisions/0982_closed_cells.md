@@ -25,7 +25,7 @@ the first explicit constructor split with a flexible domain using the
 existing local signature retry. The final pass must check every clause,
 including coverage and termination, even if the use gives no solution.
 
-Agda 2.8.0 double-checked both reduced [examples](../../agda-oxide/semantics/elab/datatypes_test.ml).
+Agda 2.8.0 double-checked both reduced [examples](../../agda-oxide/semantics/elab/datatypes/datatypes_test.ml).
 Agda and all four agx modes rejected changes to each of the six cube
 faces, a wrong square side, a missing clause and two recursive cycles.
 Diagnostics differ for the cycles. The original S3.Base and

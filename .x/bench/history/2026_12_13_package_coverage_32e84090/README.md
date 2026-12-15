@@ -73,8 +73,8 @@ remain. Source acceptance does not establish equivalence of elaborated terms.
 
 ## Focused mutation check
 
-Run the [unification tests](../../../../agda-oxide/semantics/core/unify_test.ml)
-on the projection change and the [elaboration tests](../../../../agda-oxide/semantics/elab/elab_test.ml)
+Run the [unification tests](../../../../agda-oxide/semantics/core/unify/unify_test.ml)
+on the projection change and the [elaboration tests](../../../../agda-oxide/semantics/elab/driver/elab_test.ml)
 on the nested arrow change. Both suites passed before mutation and
 after restoration. Each change compiled and failed a test.
 
@@ -117,7 +117,7 @@ remains outside this subset. See also the [separate samples of work to exhaustio
 ran 4,753 named cases. Agda double-checked all 138 safe specifications.
 All four agx modes returned identical output for the same sources
 (SHA-256 `7cb44be602f845664ef7c95ea99f15007ff5d86285672eda083696491d1b87d1`).
-The [WrappedPair laws](../../../../agda-oxide/semantics/core/unify.agda)
+The [WrappedPair laws](../../../../agda-oxide/semantics/core/unify/unify.agda)
 cover direct reconstruction and projection through a pending call.
 Native refinement remains open.
 The [instrumented run](coverage.json) covered 38,674 of 40,101 lines and 19,914 of 21,982 outcomes

@@ -8,7 +8,7 @@ the reconstructed candidate.
 
 The tests swap the source slots and exclude observing the requested
 field or relying on a record without eta. The `SiblingInputs` example
-in [unify.agda](../../agda-oxide/semantics/core/unify.agda) also proves
+in [unify.agda](../../agda-oxide/semantics/core/unify/unify.agda) also proves
 the inferred result by reflexivity. Agda 2.8.0 and all four agx modes
 accepted it. The original FinSet.Base passed 19 definitions at the
 default limit. See the [replay](../bench/history/2026_12_13_lattices/README.md).

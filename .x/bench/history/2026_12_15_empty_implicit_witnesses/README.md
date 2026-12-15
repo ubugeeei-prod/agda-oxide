@@ -25,7 +25,7 @@ ag2o check --jobs 1 --diagnostics compact --eval-mode "$MODE" \
 agda --no-libraries --double-check -i "$P" -i "$S" "$FILE"
 ```
 
-The [focused checks](../../../../agda-oxide/semantics/elab/expression_test.ml)
+The [focused checks](../../../../agda-oxide/semantics/elab/expressions/expression_test.ml)
 cover a bare proof, parentheses, a known environment argument, an
 indexed empty domain with a subsequent argument, underdetermined and
 incompatible environments, and a subsequent operand that provides no

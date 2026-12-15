@@ -1,6 +1,6 @@
 # Pointwise equality in a pattern lambda
 
-The [application test](../../../../agda-oxide/semantics/elab/expression_test.ml)
+The [application test](../../../../agda-oxide/semantics/elab/expressions/expression_test.ml)
 for [decision 1238](../../../decisions/1238_pointwise_endpoints.md) checks
 `false → sym (subwk t) ; true → refl` as the proof passed to `mapEq`.
 The previous build reported an unsolved implicit argument at `subwk`.

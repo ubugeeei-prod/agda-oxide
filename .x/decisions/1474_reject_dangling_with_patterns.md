@@ -12,7 +12,7 @@ number, visibility, and type of those child patterns still run.
 
 The [upstream rejection list](../fixtures/upstream_rejected.tsv) pins
 Agda's original `UnexpectedWithPatterns.agda` at line 5. The
-[elaborator tests](../../agda-oxide/semantics/elab/auxiliary_test.ml)
+[elaborator tests](../../agda-oxide/semantics/elab/expressions/auxiliary_test.ml)
 also cover a dangling wildcard after an ordinary clause and a valid
 explicitly named pair of with-clauses.
 

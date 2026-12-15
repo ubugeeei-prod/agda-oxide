@@ -7,7 +7,7 @@ slot of a visible datatype, apply it there and feed the result to the
 existing split. Keep the original argument for stuck calls. Leave
 ordinary path applications, rewriting and syntax capture alone.
 
-The [loop test](../../agda-oxide/semantics/elab/elab_test.ml) maps a
+The [loop test](../../agda-oxide/semantics/elab/driver/elab_test.ml) maps a
 circle to natural numbers and transports zero. Agda 2.8.0 with safe
 double checking and all four modes accept the equation. Both reject
 changing the base or the expected endpoint to one.

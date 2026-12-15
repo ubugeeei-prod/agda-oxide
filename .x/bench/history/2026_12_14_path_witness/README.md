@@ -37,7 +37,7 @@ with ordinary dependency checking.
 
 ## Differential checks
 
-Use the source from [the pointwise record test](../../../../agda-oxide/semantics/elab/heads_test.ml)
+Use the source from [the pointwise record test](../../../../agda-oxide/semantics/elab/expressions/heads_test.ml)
 with the safe, Cubical and lossy unification flags. Replace the goal,
 the three arguments to `finish`, the lambda body and the path field
 using [cases.csv](cases.csv). Run Agda 2.8.0 with `--no-libraries --safe

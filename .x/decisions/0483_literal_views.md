@@ -29,7 +29,7 @@ record and the model now also cover the session.
 ## Model
 
 Module `LiteralViews` of
-[`interface.agda`](../../agda-oxide/semantics/elab/interface.agda) numbers
+[`interface.agda`](../../agda-oxide/semantics/elab/scope/interface.agda) numbers
 builtins and definitions. It models an interface as the events its check
 recorded: a binding, or an imported interface with its own events. `bring`
 applies events to a view, newest first, as `Interface.apply` does. `admit`

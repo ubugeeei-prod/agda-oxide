@@ -10,7 +10,7 @@ enough, so the implementation can be checked against it.
 ## What is proved
 
 Module `PropElimination` of
-[`patterns.agda`](../../agda-oxide/semantics/elab/patterns.agda) reads a
+[`patterns.agda`](../../agda-oxide/semantics/elab/clauses/patterns.agda) reads a
 proposition as a type of canonical proofs that the checker identifies. An
 eliminator `f : P → B` is consistent with definitional irrelevance when it
 `Respects` the identification: it sends any two proofs to equal results.

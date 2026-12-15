@@ -28,7 +28,7 @@ arguments of the reduced type.
 
 ## Decision
 
-The planner in [`Heads.check_application`](../../agda-oxide/semantics/elab/heads.ml)
+The planner in [`Heads.check_application`](../../agda-oxide/semantics/elab/expressions/heads.ml)
 no longer compares a result early when the result is a call blocked on a
 metavariable and some operands are still waiting. It checks those operands
 first, then inserts the hidden arguments exposed by the reduced type and
@@ -46,7 +46,7 @@ lambda first and was rejected by the owned conformance fixtures.
 
 ## Evidence
 
-[`heads_test`](../../agda-oxide/semantics/elab/heads_test.ml) accepts
+[`heads_test`](../../agda-oxide/semantics/elab/expressions/heads_test.ml) accepts
 the example and rejects two variants that Agda 2.8.0 also rejects:
 `Code nat` (`Nat !=< n ≡ n → Nat`, now the same message as Agda's) and
 `use : (Nat → Nat) → Nat`. The elab, core and check suites and the owned

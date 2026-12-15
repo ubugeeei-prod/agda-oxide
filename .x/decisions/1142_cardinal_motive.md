@@ -14,11 +14,11 @@ Generalization can change the position of this argument. Deleting
 it must recover the entire ordered outer telescope. Drop only that
 dependency. The join by itself cannot determine the remaining level.
 
-The reduced [MotiveLevels proof](../../agda-oxide/semantics/core/unify.agda)
+The reduced [MotiveLevels proof](../../agda-oxide/semantics/core/unify/unify.agda)
 checks the inferred value at a constructor by reflexivity. On this
 example Agda 2.8.0 with `--safe --double-check -v tc.meta:15` removes
 the Box argument before assigning the level. The
-[controls](../../agda-oxide/semantics/elab/metas_test.ml) accept
+[controls](../../agda-oxide/semantics/elab/constraints/metas_test.ml) accept
 either order of the two bounds, leave either bound alone unresolved,
 and reject a contradictory successor. General maxima remain outside
 this rule.

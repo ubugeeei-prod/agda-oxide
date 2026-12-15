@@ -52,7 +52,7 @@ as many instructions as the single-root case, including startup in both.
 Four workers cut wall time to 31.30 ms while still executing about
 1.47 billion instructions. The import cache lives in the elaboration session.
 Each root goes through [`Check.from_syntax`](../../../../agda-oxide/semantics/check/check.ml#L183),
-which makes a session, and its [import cache miss](../../../../agda-oxide/semantics/elab/elab.ml#L215)
+which makes a session, and its [import cache miss](../../../../agda-oxide/semantics/elab/driver/elab_modules.ml#L379)
 reads, lexes, parses, and checks the dependency.
 
 **Document edits.** In the in-process workspace benchmark the byte-identical

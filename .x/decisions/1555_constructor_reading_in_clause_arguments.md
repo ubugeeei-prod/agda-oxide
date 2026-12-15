@@ -13,7 +13,7 @@ resolution, irrelevance checks, and coverage.
 
 Pinned Agda 2.8.0 accepts the reduced pair pattern and computes the
 ordinary bracket expression through the function `[_,_]`. Ag2O
-matches both behaviors. The [pattern tests](../../agda-oxide/semantics/elab/patterns_test.ml)
+matches both behaviors. The [pattern tests](../../agda-oxide/semantics/elab/clauses/patterns_test.ml)
 also require rejection when the constructor's type is unknown or
 when a fallback clause follows a pattern for the wrong datatype.
 

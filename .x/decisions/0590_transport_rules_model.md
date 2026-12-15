@@ -22,7 +22,7 @@ endpoints and requires `A r` to be convertible with `A i0` for a fresh `r`.
 
 ## What is proved
 
-[`eval.agda`](../../agda-oxide/semantics/core/eval.agda), beside
+[`eval.agda`](../../agda-oxide/semantics/core/eval/eval.agda), beside
 `eval.ml`, has the following:
 
 - `TransportSide.checked-constant`: the check above implies that A is

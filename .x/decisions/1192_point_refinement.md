@@ -18,7 +18,7 @@ A and a of types Set and A. A postponed equation for the type of
 The local application prevents pattern inversion on the left. The
 residual field `A Y` is enough to reconstruct this target from X and f.
 Extend the [existing projection choice](1064_dependent_fibers.md)
-in [Context.meta_term](../../agda-oxide/semantics/elab/context.ml)
+in [Context.meta_term](../../agda-oxide/semantics/elab/scope/context.ml)
 to include a rigid head whose outermost elimination is an application.
 Keep the existing guards for a fresh metavariable and a first projection
 of that same slot. Reapplying an existing metavariable must retain its
@@ -26,7 +26,7 @@ previous argument. Bare variables and projections do not take the new
 branch. Index refinement and its eta, occurrence and relevance checks
 are unchanged.
 
-[PointRefinement](../../agda-oxide/semantics/elab/context.agda)
+[PointRefinement](../../agda-oxide/semantics/elab/scope/context.agda)
 proves reconstruction of the refined pair and checks inference on
 this family of pointed maps. It does not model the native unifier.
 Generalizing the projection choice to other record shapes requires

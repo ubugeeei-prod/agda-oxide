@@ -12,7 +12,7 @@ Supply an erased placeholder only when the slot is absent. Fall
 back to evaluation on overflow, during capture or under rewriting.
 The projected term retains the original checked record.
 
-[Tests](../../agda-oxide/semantics/elab/heads_test.ml) check resource
+[Tests](../../agda-oxide/semantics/elab/expressions/heads_test.ml) check resource
 limits, ill-typed operands, computation of the selected field and a
 second projection depending on the first. Agda 2.8.0 agrees on the
 positive and negative source examples. See the

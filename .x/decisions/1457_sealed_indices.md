@@ -25,7 +25,7 @@ local signatures remains open.
 
 ## Specification and executable check
 
-At d2a60d80, [SealedIndices](../../agda-oxide/semantics/core/unify.agda)
+At d2a60d80, [SealedIndices](../../agda-oxide/semantics/core/unify/unify.agda)
 models assignment availability as two Boolean inputs. It proves the
 priority of kept heads, retention of the enclosing index in either
 orientation, unchanged priority within a scope and fallback when one or

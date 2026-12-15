@@ -86,7 +86,7 @@ allocation totals measure work before exhaustion, not live memory.
 
 ### Woset
 
-In [argument evaluation](../../../../agda-oxide/semantics/elab/expression.ml#L1941),
+In [argument evaluation](../../../../agda-oxide/semantics/elab/expressions/expression_arguments.ml#L449),
 three completed calls on lines 327–328 each spent about 20.19 million
 steps, including 17,391,571 bound visits. This is the cost of evaluating
 the operand when the codomain needs it. Of 40,115 line openings,
@@ -100,10 +100,10 @@ the projection asymmetry reproducible independently of the full root.
 
 ### AbGroup
 
-[Projected transport](../../../../agda-oxide/semantics/core/eval.ml#L2830)
+[Projected transport](../../../../agda-oxide/semantics/core/eval/eval_fields.ml#L381)
 constructs a line using the recursive evaluator's own
-[plain quote](../../../../agda-oxide/semantics/core/eval.ml#L3107).
-The [later exported quote](../../../../agda-oxide/semantics/core/eval.ml#L3345)
+[plain quote](../../../../agda-oxide/semantics/core/eval/eval_readback.ml#L148).
+The [later exported quote](../../../../agda-oxide/semantics/core/eval/eval_quotation.ml#L335)
 has a separate sharing table. Optimizing only that table misses the
 largest projection here.
 

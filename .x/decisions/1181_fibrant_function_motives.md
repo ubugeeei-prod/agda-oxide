@@ -15,7 +15,7 @@ domain allowance here, since an interval and a dependent universe can
 give a strict omega. Leave level inference and checking of the rest
 of the telescope unchanged.
 
-The [source controls](../../agda-oxide/semantics/elab/definitions_test.ml)
+The [source controls](../../agda-oxide/semantics/elab/clauses/definitions_test.ml)
 give the branch a small box that fixes the level left open in the
 expected function type. Agda 2.8.0 with double checking and all four
 evaluators accept the ordinary case. A strict domain and a strict box

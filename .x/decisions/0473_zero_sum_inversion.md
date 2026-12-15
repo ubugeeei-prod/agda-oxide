@@ -20,7 +20,7 @@ argument of `comm∧idˡ⇒idʳ`.
 
 ## Specification
 
-Module `ZeroSum` of [`unify.agda`](../../agda-oxide/semantics/core/unify.agda)
+Module `ZeroSum` of [`unify.agda`](../../agda-oxide/semantics/core/unify/unify.agda)
 proves on ℕ with Agda's clauses for addition that zero solves `x + m ≡ m`
 for every m (`zero-solves`) and that no other x does (`only-zero`). The
 assignment therefore loses no solution, whatever m later becomes. This is

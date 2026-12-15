@@ -1,6 +1,6 @@
 # Transport decisions
 
-[Decision 1672](../../../decisions/1672_transport_decisions.md) · [Transport](../../../../agda-oxide/semantics/core/eval_transport.ml)
+[Decision 1672](../../../decisions/1672_transport_decisions.md) · [Transport](../../../../agda-oxide/semantics/core/eval/eval_transport.ml)
 
 Compare `51eda6bee` with the same checkout changing only
 `eval_transport.ml`. Use OxCaml 5.4.0-ox9, Dune 3.22.2, the release

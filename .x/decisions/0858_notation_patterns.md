@@ -14,7 +14,7 @@ lambda checks. Other notation arguments cannot see the fields.
 The reduced pair and parenthesized name pass in Agda 2.8.0 with
 double checking and in agx. Both reject changing one index, repeating
 a variable, matching a successor and using a field in the domain.
-The safe [PairBinder example](../../agda-oxide/semantics/elab/notations.agda)
+The safe [PairBinder example](../../agda-oxide/semantics/elab/notations/notations.agda)
 recovers the equality of the fields and checks computation on the
 diagonal. See the [named binder control](../bench/history/2026_12_12_notation_patterns/README.md).
 

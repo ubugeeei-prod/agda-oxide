@@ -1,7 +1,7 @@
 # Split the evaluator by reduction rule
 
 The former 8,234-line evaluator had one recursive group from `eval` through
-`quote_spine`. Keep the entry points in [Eval](../../agda-oxide/semantics/core/eval.ml).
+`quote_spine`. Keep the entry points in [Eval](../../agda-oxide/semantics/core/eval/eval.ml).
 Use the same wrapped library and separate the rules into modules with
 matching tests and safe Agda specifications. Each source is at most 666
 physical lines. The public entry points still accept their original
@@ -32,7 +32,7 @@ allocation across all four modes. The CLI retired more instructions on
 the two successful checks. The cost of passing the recursive operations
 remains a target for future measurement.
 
-Keep [the tests split by behavior](../../agda-oxide/semantics/core/eval_test.ml).
+Keep [the tests split by behavior](../../agda-oxide/semantics/core/eval/eval_test.ml).
 Add coverage for identity signatures, closed constructor points, interval
 connections, negation and blocker selection. Agda treats `rewrite` as a
 keyword inside a name, so use `eval_rewriting` for the aligned files.

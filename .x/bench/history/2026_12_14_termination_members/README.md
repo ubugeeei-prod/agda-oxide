@@ -1,6 +1,6 @@
 # Group members in termination mentions
 
-[Termination checker](../../../../agda-oxide/semantics/elab/termination.ml) · [Baseline](../2026_12_14_sub_second_baseline/README.md)
+[Termination checker](../../../../agda-oxide/semantics/elab/datatypes/termination.ml) · [Baseline](../2026_12_14_sub_second_baseline/README.md)
 
 The strongly connected components of a definition group come from the
 definitions each clause mentions after solved metavariables are

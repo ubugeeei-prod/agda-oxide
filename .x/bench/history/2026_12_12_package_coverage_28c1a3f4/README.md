@@ -34,7 +34,7 @@ In Cubical v0.9, [record patterns in syntax holes](../../../decisions/0858_notat
 let InductiveContainers check all 18 definitions. [Operator shadowing](../../../decisions/0859_syntax_shadowing.md)
 allows a boundary variable to bind the name of a prefix part in
 Cubes.Subtypes. Both changes have self-checked examples in
-[notations.agda](../../../../agda-oxide/semantics/elab/notations.agda).
+[notations.agda](../../../../agda-oxide/semantics/elab/notations/notations.agda).
 Agda accepted [all 128 imports](cubical.json). Follow the
 [importer instructions](../2026_12_12_package_coverage_9cc34da5/upstream.md#cubical-v09)
 with these rows and module name Accepted32. The importer SHA-256 was

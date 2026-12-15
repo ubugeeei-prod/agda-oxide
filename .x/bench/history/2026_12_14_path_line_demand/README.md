@@ -3,7 +3,7 @@
 [Decision](../../../decisions/1214_path_line_demand.md) · [Checkpoints](checkpoints.csv) · [Five early pairs](assign.csv) · [Three later pairs](later.csv)
 
 Compare release builds of `306c4050` and the same tree with the
-[evaluator](../../../../agda-oxide/semantics/core/eval.ml) change from
+[evaluator](../../../../agda-oxide/semantics/core/eval/eval.ml) change from
 `78875400`. Use the pinned OxCaml 5.4.0+ox on Darwin arm64. Other builds
 and checks shared this machine. Use steps and allocated bytes to identify
 changes in work. Timing differences include system noise.

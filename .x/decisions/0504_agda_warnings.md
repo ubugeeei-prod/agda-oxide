@@ -9,12 +9,12 @@ ch15, ch20, ch21, ch25, ch27, ch38, and ch41 rely on the option.
 
 ## Rule
 
-[`Warnings`](../../agda-oxide/semantics/elab/warnings.mli) mirrors
+[`Warnings`](../../agda-oxide/semantics/elab/options/warnings.mli) mirrors
 `Agda.Interaction.Options.Warnings`: the 157 warning names, spelled as Agda's
 flags, the error warnings, the usual and exact-split sets, and the `-W`
 updates (`error`, `noerror`, `all`, `warn`, `ignore`, `X`, `noX`). An unknown
 flag, or turning off an error warning, is Agda's `WarningProblem` warning.
-[`Options`](../../agda-oxide/semantics/elab/options.mli) carries the mode.
+[`Options`](../../agda-oxide/semantics/elab/options/options.mli) carries the mode.
 `--exact-split` changes the exact-split warnings where it is written, and
 `--termination-check`, `--positivity-check`, `--allow-unsolved-metas`, and
 `--allow-incomplete-matches` govern their warnings as Agda's
@@ -34,7 +34,7 @@ agx reports these warnings where Agda does:
 
 - Option warnings: `OptionRenamed` and `WarningProblem`.
 - The nicifier's syntactic warnings, found by
-  [`Declaration_warnings`](../../agda-oxide/semantics/elab/declaration_warnings.ml)
+  [`Declaration_warnings`](../../agda-oxide/semantics/elab/options/declaration_warnings.ml)
   in one pass over each block: empty `abstract`, `private`, `instance`,
   `mutual`, `postulate`, `primitive`, `variable`, `field`, and `macro`
   blocks, empty `where` blocks, `private`, `abstract`, and `instance` blocks
@@ -92,7 +92,7 @@ abstract definition without a signature. Under `--warning=error` both
 reject, so these are decided.
 
 Every other benign warning is undecided.
-[`Warning_triggers`](../../agda-oxide/semantics/elab/warning_triggers.ml)
+[`Warning_triggers`](../../agda-oxide/semantics/elab/options/warning_triggers.ml)
 names, for each, the syntax around which Agda can raise it: a keyword, a
 pragma, an attribute `@`, a dot, instance braces, a literal, or an absurd
 pattern. When the module's mode makes such a warning fatal and the source
@@ -131,10 +131,10 @@ constraints.
   accepts give the same definitions with `CoverageNoExactSplit` in agx and
   pinned Agda, except `Issue3065`, a literal split that meets a dot pattern,
   which is refused under `--warning=error`.
-- [`warnings.agda`](../../agda-oxide/semantics/elab/warnings.agda) proves
+- [`warnings.agda`](../../agda-oxide/semantics/elab/options/warnings.agda) proves
   that `noerror` makes nothing fatal and that removing an error warning leaves
   the mode unchanged.
-  [`warning_triggers.agda`](../../agda-oxide/semantics/elab/warning_triggers.agda)
+  [`warning_triggers.agda`](../../agda-oxide/semantics/elab/options/warning_triggers.agda)
   proves that a module that is not refused can meet no fatal undecided
   warning. [Decision 0542](0542_warning_verdicts.md) proves, for a model
   of the sites where a warning can arise, that agx accepts only what Agda
@@ -149,7 +149,7 @@ constraints.
 
 ## Which warnings reject a module
 
-[`warnings.agda`](../../agda-oxide/semantics/elab/warnings.agda) also models
+[`warnings.agda`](../../agda-oxide/semantics/elab/options/warnings.agda) also models
 a check as a sequence of option updates and raised warnings, following
 `warnings'` in Agda 2.8.0's `TypeChecking/Warnings.hs`. A warning raised
 under a mode with `--warning=error` that enables it stops the check. Any

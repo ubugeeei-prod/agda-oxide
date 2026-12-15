@@ -9,7 +9,7 @@ termination lane.
 ## What is tested
 
 The "sized types differential" case in
-[`sizes_test.ml`](../../agda-oxide/semantics/elab/sizes_test.ml)
+[`sizes_test.ml`](../../agda-oxide/semantics/elab/constraints/sizes_test.ml)
 generates 3,000 modules from seed 1 under `--sized-types`. Each declares
 sized naturals `SNat`, the size-preserving `minus` and the division
 `div0` that terminates only because `minus` preserves sizes, sized streams

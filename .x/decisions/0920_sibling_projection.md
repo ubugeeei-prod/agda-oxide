@@ -16,7 +16,7 @@ elsewhere and leave both budgets unchanged.
 
 Agda 2.8.0 and all four agx evaluators check the original module
 and a nested pair. All reject a wrong result by conversion and a
-self-reference by termination. The [safe example](../../agda-oxide/semantics/elab/copatterns.agda)
+self-reference by termination. The [safe example](../../agda-oxide/semantics/elab/clauses/copatterns.agda)
 computes the whole pair at arbitrary inputs. See the
 [paired control](../bench/history/2026_12_13_sibling_projection/README.md).
 Prefix applications remain on their existing path.

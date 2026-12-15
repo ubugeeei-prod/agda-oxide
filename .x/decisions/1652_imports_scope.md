@@ -1,9 +1,9 @@
 # Keep imported scope operations together
 
-[Imports_scope](../../agda-oxide/semantics/elab/imports_scope.ml) owns
+[Imports_scope](../../agda-oxide/semantics/elab/scope/imports_scope.ml) owns
 scope retagging, binding identity, overloads, qualified aliases and public
 openings. Keep directive validation and selection in
-[Imports](../../agda-oxide/semantics/elab/imports.ml), which includes the
+[Imports](../../agda-oxide/semantics/elab/scope/imports.ml), which includes the
 scope operations so callers can use the existing names.
 
 Move the scope cases to the matching test file. Register them at the

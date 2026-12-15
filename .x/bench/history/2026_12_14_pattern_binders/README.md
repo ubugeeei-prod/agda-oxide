@@ -2,7 +2,7 @@
 
 [Decision 1384](../../../decisions/1384_pattern_binders.md) · [Samples](samples.tsv)
 
-The [reduced test](../../../../agda-oxide/semantics/elab/heads_test.ml)
+The [reduced test](../../../../agda-oxide/semantics/elab/expressions/heads_test.ml)
 uses an inverse that takes apart a nested pair. Agda 2.8.0 with
 `--no-libraries --double-check -i .` and all four Ag2O evaluation modes
 agree on the four bodies. The explicit valid inverse used to fail at

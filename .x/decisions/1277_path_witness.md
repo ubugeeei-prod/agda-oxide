@@ -6,7 +6,7 @@ Both maps agree on the observations in the first field. Inferring the
 missing maps from that field can assign the same map to both holes
 before the expected path supplies two different endpoints.
 
-Reuse [the application planner](../../agda-oxide/semantics/elab/heads.ml)
+Reuse [the application planner](../../agda-oxide/semantics/elab/expressions/heads.ml)
 that checks a missing map before a clause lambda. When an application
 starts with an explicit hole, inspect its final operand on the same
 bounded pass. In Cubical mode a final explicit record whose first
@@ -22,4 +22,4 @@ incompatible observation or a reversed path still fails. Keep the
 ordinary order for scalar fields. The rule does not cover arbitrary
 record arguments or provide restricted reflection reduction.
 
-[Regression cases](../../agda-oxide/semantics/elab/heads_test.ml) · [Cubical results and measurements](../bench/history/2026_12_14_path_witness/README.md)
+[Regression cases](../../agda-oxide/semantics/elab/expressions/heads_test.ml) · [Cubical results and measurements](../bench/history/2026_12_14_path_witness/README.md)

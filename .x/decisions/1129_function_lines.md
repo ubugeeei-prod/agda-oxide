@@ -17,7 +17,7 @@ The existing trial abstracts the candidate, checks both endpoints
 and rolls back if a constraint remains. If it fails, keep the usual
 extensional comparison.
 
-The [reversed line test](../../agda-oxide/semantics/elab/metas_test.ml)
+The [reversed line test](../../agda-oxide/semantics/elab/constraints/metas_test.ml)
 needs the edge from `g` to `f` given a path from `f` to `g`.
 Agda 2.8.0 and Ag2O reject either incorrect endpoint. The baseline
 leaves the valid case unsolved. Inferring the same edge when both

@@ -15,21 +15,21 @@ with:
 
 ## Decision
 
-- [`Context.display`](../../agda-oxide/semantics/elab/context.ml) gives
+- [`Context.display`](../../agda-oxide/semantics/elab/scope/context.ml) gives
   the display names of a context oldest first. A later variable with a
   name that an older variable already shows takes the first free
   subscript, as Agda's `chooseName` does. A slot defined as another
   variable shows that variable's name. Other definitions, such as a
   variable that a split refined, are not variables in Agda's context and
   reserve no name. Lookup still uses the written names.
-- [`Clauses.name_slots`](../../agda-oxide/semantics/elab/clauses.ml)
+- [`Clauses.name_slots`](../../agda-oxide/semantics/elab/clauses/clauses.ml)
   gives a constructor field the name of the pattern variable that the
   clause writes for it. The pattern variable is a slot defined as that
   field, and values mention the field. Only slots that the split bound
   are renamed, and only their binders, not their lookup names.
 - Section binders are named `section`, as Agda names them, in
-  [`expression.ml`](../../agda-oxide/semantics/elab/expression.ml).
-- [`Print`](../../agda-oxide/semantics/core/print.ml) reads an operator's
+  [`expression.ml`](../../agda-oxide/semantics/elab/expressions/expression.ml).
+- [`Print`](../../agda-oxide/semantics/core/print/print.ml) reads an operator's
   visible arguments from its type, skipping a constructor's parameters
   when a value omits them. An application with fewer visible arguments
   than holes prints by name with those arguments, `_•_ []`, as Agda's
@@ -53,12 +53,12 @@ Pinned Agda 2.8.0 prints the same text as Ag2O now does for the
 shadowed binder (`A !=< A₁`), the pattern variables
 (`(a ∷ b) ≡ (a ∷ b)`), the with fixtures (`(just v) != (f x)`) and
 `transp (λ j → p j)` (`p i₁ != A of type Set`).
-[`expression_test`](../../agda-oxide/semantics/elab/expression_test.ml)
+[`expression_test`](../../agda-oxide/semantics/elab/expressions/expression_test.ml)
 checks the shadowed binder, the pattern variables, a section and a
 partial application against sources that Agda accepts or rejects the
 same way.
-[`context_test`](../../agda-oxide/semantics/elab/context_test.ml) and
-[`print_test`](../../agda-oxide/semantics/core/print_test.ml) check the
+[`context_test`](../../agda-oxide/semantics/elab/scope/context_test.ml) and
+[`print_test`](../../agda-oxide/semantics/core/print/print_test.ml) check the
 display names and the partial application.
 
 The owned fixtures changed only in names. 58 hir, AOT, feature and

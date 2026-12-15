@@ -9,7 +9,7 @@ and `p s` become equal for a path `p`, which is a wrong acceptance.
 ## What is tested
 
 The "interval differential" case in
-[`elab_test.ml`](../../agda-oxide/semantics/elab/elab_test.ml) generates
+[`elab_test.ml`](../../agda-oxide/semantics/elab/driver/elab_test.ml) generates
 3,000 modules from seed 1. Each has a path `p : x ≡ y` as a module
 parameter, with one to four items:
 

@@ -16,7 +16,7 @@ nonlinear spines. The restriction creates a fresh goal, so a missing
 constraint still fails.
 
 Agda 2.8.0 with double checking and agx accept ProductScope in
-[unify.agda](../../agda-oxide/semantics/core/unify.agda), including the
+[unify.agda](../../agda-oxide/semantics/core/unify/unify.agda), including the
 reflexive comparison with explicit arguments. Both reject the variant
 where take returns a plain natural and has no prefix argument, leaving
 the factor undetermined. The native test covers a flexible prefix and

@@ -56,11 +56,11 @@ a metavariable is never forced to establish either rigid capture.
 
 ## Evidence and limits
 
-[ProjectedRelation.agrees](../../agda-oxide/semantics/core/eval.agda)
+[ProjectedRelation.agrees](../../agda-oxide/semantics/core/eval/eval.agda)
 models collecting the forwarded variables, binding them and selecting
 both fields with the ordered surplus arguments. It assumes the field
 operations and evaluated parameters. It does not verify the OCaml
-recognizer. [Executable tests](../../agda-oxide/semantics/core/unify_test.ml)
+recognizer. [Executable tests](../../agda-oxide/semantics/core/unify/unify_test.ml)
 cover both orientations, all four modes, changed fields and captures,
 unresolved arguments, stale plans, operand capture, the lookup limit,
 step exhaustion and replay.

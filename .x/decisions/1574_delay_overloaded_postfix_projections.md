@@ -16,7 +16,7 @@ and use the same selection and field checks as an immediate
 projection. The obligation checks both the inferred field type and
 the placeholder term before succeeding.
 
-The [expression tests](../../agda-oxide/semantics/elab/expression_test.ml)
+The [expression tests](../../agda-oxide/semantics/elab/expressions/expression_test.ml)
 check later receiver types with different projected result types
 and reject an unresolved receiver, a record with no matching field,
 and an incompatible expected type. Pinned Agda agrees with the

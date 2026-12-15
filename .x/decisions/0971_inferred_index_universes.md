@@ -20,12 +20,12 @@ the header settles. Any remaining mismatch is an error. This introduces
 no new level assignments.
 
 Agda 2.8.0 double-checked the original module with `--ignore-interfaces`
-and the [index recovery law](../../agda-oxide/semantics/elab/datatypes.agda).
+and the [index recovery law](../../agda-oxide/semantics/elab/datatypes/datatypes.agda).
 All four agx modes checked those files (82 and 139 definitions), direct,
 separate and mutual declarations. Agda and agx rejected an oversized
 field, a large index without K, the polymorphic example missing its
 second constructor and both header kind mismatches. With K the large
-index was accepted. See the [tests](../../agda-oxide/semantics/elab/datatypes_test.ml)
+index was accepted. See the [tests](../../agda-oxide/semantics/elab/datatypes/datatypes_test.ml)
 and [paired controls](../bench/history/2026_12_13_inferred_index_universes/README.md).
 
 An adjacent case is still open. Agda accepts

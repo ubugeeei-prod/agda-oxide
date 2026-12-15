@@ -26,7 +26,7 @@ and fell by 2.15% on sections. User time was unchanged at this precision.
 To reproduce the sections workload, start a `--safe --without-K` module
 `section_bench` importing `Agda.Builtin.Nat using () renaming (Nat to ℕ)`
 and `Agda.Builtin.Bool` openly. Copy the sum, eliminator and composition
-from the [hidden section input test](../../../../agda-oxide/semantics/elab/heads_test.ml)
+from the [hidden section input test](../../../../agda-oxide/semantics/elab/expressions/heads_test.ml)
 up to the anonymous module. Add 128 definitions named `lift0` through
 `lift127`, each of type `(ℕ → Bool) ⊎ (ℕ → ℕ) → ℕ → Bool ⊎ ℕ`.
 Use `[ left ∘_ , right ∘_ ]` at even indices and

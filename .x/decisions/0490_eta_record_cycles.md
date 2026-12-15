@@ -9,7 +9,7 @@ incomplete, not unsound. This record states when following a record
 constructor is sound.
 
 Module `EtaCycles` of
-[`indices.agda`](../../agda-oxide/semantics/elab/indices.agda) extends the
+[`indices.agda`](../../agda-oxide/semantics/elab/constraints/indices.agda) extends the
 first-order terms of `Occurs` with projections. A projection reads one
 field of a value. `RigidField x i t` says that `proj i (var x)` occurs in
 t from the root through constructors alone. The module proves:

@@ -14,10 +14,10 @@ its arguments in the surrounding split. Keep the arguments of existing
 metavariables and leave the [opposite orientation](1207_list_refinement.md)
 unchanged. No change to matching, eta admission or constraint checking.
 
-[RightRefinement](../../agda-oxide/semantics/elab/context.agda) proves
+[RightRefinement](../../agda-oxide/semantics/elab/scope/context.agda) proves
 reconstruction for a pair containing an empty or extended list. This
 is a model of the two shapes. Proving the fresh metavariable rule
-for arbitrary dependent records remains open. [Slot tests](../../agda-oxide/semantics/elab/context_test.ml)
+for arbitrary dependent records remains open. [Slot tests](../../agda-oxide/semantics/elab/scope/context_test.ml)
 check existing metavariables and projections of a different slot.
-[Source tests](../../agda-oxide/semantics/elab/indices_test.ml) reject
+[Source tests](../../agda-oxide/semantics/elab/constraints/indices_test.ml) reject
 a forced empty first context. See [checks and costs](../bench/history/2026_12_15_context_pairs/README.md).

@@ -42,7 +42,7 @@ Agda specification and proof files.
 ## Cost of inspecting the result
 
 Take the declarations through `same` from the
-[binary comparison test](../../../../agda-oxide/semantics/elab/elab_test.ml)
+[binary comparison test](../../../../agda-oxide/semantics/elab/driver/elab_test.ml)
 with `f $ a = f a`. Append eight copies of the following pair,
 numbering the names from 0 through 7 and increasing both literals
 by the same amount.

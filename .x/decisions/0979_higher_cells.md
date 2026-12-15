@@ -14,7 +14,7 @@ to the checking budget.
 The evaluator walks path applications from the outside towards the
 constructor. Collect the coordinates in source order for boundary
 checks and bind them newest first for the branch. The [coordinate
-model](../../agda-oxide/semantics/core/eval.agda) proves that these
+model](../../agda-oxide/semantics/core/eval/eval.agda) proves that these
 operations recover the original order and preserve field lookups.
 It assumes the path spine and does not prove its recognition.
 
@@ -27,7 +27,7 @@ outside this rule.
 
 Agda 2.8.0 and all four agx modes checked the two groupoid truncations
 and their Properties modules. Agda double-checked the [four-dimensional
-copy operation](../../agda-oxide/semantics/elab/datatypes_test.ml) and
+copy operation](../../agda-oxide/semantics/elab/datatypes/datatypes_test.ml) and
 the interior computation. Both checkers rejected all eight single-face
 changes and recursion on the whole cell. Masking a coordinate change
 on preceding boundaries makes the selected check observable. Both

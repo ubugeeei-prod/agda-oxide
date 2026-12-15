@@ -25,12 +25,12 @@ Use a private copy of its usage marker and stop at a leaf before handling
 declarations or checking the body. Ordinary compilation still checks
 the complete clause and produces the only retained tree.
 
-The [tests](../../agda-oxide/semantics/elab/patterns_test.ml) distinguish
+The [tests](../../agda-oxide/semantics/elab/clauses/patterns_test.ml) distinguish
 the invalid wildcard from a valid `pack _`. In 21 standalone examples
 Agda with double checking and four Ag2O evaluators agreed on eight
 acceptances and thirteen rejections. These include repeated variables,
 record eta, arity errors, inaccessible expressions and impossible heads.
-The [Agda example](../../agda-oxide/semantics/elab/patterns.agda) proves
+The [Agda example](../../agda-oxide/semantics/elab/clauses/patterns.agda) proves
 computation and recovery for a successor determined by equality.
 It does not establish completeness of split selection.
 

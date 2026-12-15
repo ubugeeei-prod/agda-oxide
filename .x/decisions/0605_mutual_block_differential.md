@@ -7,7 +7,7 @@ types, records, and functions.
 ## What is tested
 
 The "mutual block differential" case in
-[`declarations_test.ml`](../../agda-oxide/semantics/elab/declarations_test.ml)
+[`declarations_test.ml`](../../agda-oxide/semantics/elab/declarations/declarations_test.ml)
 generates 3,000 modules from seed 1. Each module has one to four groups
 from sixteen templates. One time in four, a group has one mistake:
 

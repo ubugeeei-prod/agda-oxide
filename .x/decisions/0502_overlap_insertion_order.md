@@ -9,7 +9,7 @@ three-candidate table.
 ## The procedure
 
 Module `OverlapInsertion` of
-[`instances.agda`](../../agda-oxide/semantics/elab/instances.agda)
+[`instances.agda`](../../agda-oxide/semantics/elab/constraints/instances.agda)
 transcribes `resolveInstanceOverlap` from Agda 2.8.0
 (`src/full/Agda/TypeChecking/InstanceArguments.hs`, tag `v2.8.0`).
 `resolve_overlap` in `instances.ml` follows the same steps. The parameters

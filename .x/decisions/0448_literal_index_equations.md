@@ -7,7 +7,7 @@ for n > 0. Every other combination is `Impossible`. Commit 895b9b8 added
 the executable cases. No model said why these decisions lose no
 solution and add none.
 
-[`indices.agda`](../../agda-oxide/semantics/elab/indices.agda), module
+[`indices.agda`](../../agda-oxide/semantics/elab/constraints/indices.agda), module
 `Literals`, extends the term model of `Occurs`
 ([0442](0442_strongly_rigid_cycles.md)). A literal stands for its
 constructor tree, with constructor 0 as `zero` and 1 as `suc`. It proves:

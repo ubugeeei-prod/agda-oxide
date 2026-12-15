@@ -27,7 +27,7 @@ This lets the enclosing operator parse the unrestricted inner hole.
 It still has to consume the actual delimiter and the proof. Charge
 candidate inspection to the same step budget. The [parser tests](../../lib/mixfix/mixfix_test.ml)
 check both groupings, the awaited delimiter and a bounded 100-step
-chain. The [source test](../../agda-oxide/semantics/elab/operators_test.ml)
+chain. The [source test](../../agda-oxide/semantics/elab/notations/operators_test.ml)
 checks a computed result through an applied module and rejects
 malformed steps.
 

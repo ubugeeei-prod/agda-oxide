@@ -34,7 +34,7 @@ agda --no-default-libraries -i . Cubical/Experiments/Generic.agda +RTS -M600M -R
 
 ## Differential cases
 
-Use the prelude from the [independent fields test](../../../../agda-oxide/semantics/elab/elab_test.ml)
+Use the prelude from the [independent fields test](../../../../agda-oxide/semantics/elab/driver/elab_test.ml)
 with safe cubical options. Match the module name to each case.
 Check each separately in all four modes and with Agda 2.8.0 using
 `agda --no-libraries --double-check --ignore-interfaces -i . FILE`.
@@ -55,7 +55,7 @@ acceptances and six rejections. Four positive cases previously failed.
 | baddependent | `drop` in the dependent `Family` case |
 | reindexed | `drop` in the parameter-swapping `Flip` case |
 
-The [evaluator specification](../../../../agda-oxide/semantics/core/eval.agda)
+The [evaluator specification](../../../../agda-oxide/semantics/core/eval/eval.agda)
 also passed Agda double checking and all four evaluators (1,127
 definitions). The specification imports `unify.agda` from the same
 directory. With `--max-steps 100`, fields exhausted the budget.

@@ -26,9 +26,9 @@ empty exclusion list. Extend the interpreter in three places.
   Restore the outer queue even on failure. Leave unsupported constraints
   outside the failures a tactic may catch.
 
-The [colocated proof](../../agda-oxide/semantics/elab/metaprograms.agda)
+The [colocated proof](../../agda-oxide/semantics/elab/reflection/metaprograms.agda)
 checks one reflected observation of the excluded field and its numeral.
-The [tests](../../agda-oxide/semantics/elab/metaprograms_test.ml) exercise
+The [tests](../../agda-oxide/semantics/elab/reflection/metaprograms_test.ml) exercise
 scope restoration, wrong names, mismatched endpoints and a blocked
 obligation based on Agda's
 [NoConstraints example](https://github.com/agda/agda/blob/v2.8.0/test/Succeed/NoConstraints.agda).

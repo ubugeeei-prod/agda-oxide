@@ -9,7 +9,7 @@ a model that the two agree and that the declared order never changes the
 verdict.
 
 The section "Builtin datatype shapes" of
-[`pragmas.agda`](../../agda-oxide/semantics/elab/pragmas.agda) abstracts a
+[`pragmas.agda`](../../agda-oxide/semantics/elab/declarations/pragmas.agda) abstracts a
 datatype to its own type (`Former`: in `Set`, `{a} (A : Set a) → Set a`,
 `(A : Set) → Set`, or other) and the fields of each constructor (`Field`:
 the datatype, the element type, or another type). `two` decides a two-role

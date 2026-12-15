@@ -16,7 +16,7 @@ present a sized-types check as a consistency guarantee.
 ## What is proved
 
 Module `SizeConstraints` of
-[`unify.agda`](../../agda-oxide/semantics/core/unify.agda) reads sizes
+[`unify.agda`](../../agda-oxide/semantics/core/unify/unify.agda) reads sizes
 as ℕ extended with ∞, with `↑ ∞ = ∞` (`ups`), and `a < b` as `↑ a ≤ b`.
 
 - `∞<∞`: ∞ < ∞ holds, as Agda accepts.
@@ -77,7 +77,7 @@ this commit, so none is wrongly accepted.
 After [`0535_sized_types`](0535_sized_types.md), agx agrees with pinned
 Agda on the first five programs above. The case "should relate sizes as
 the size constraint model does" in
-[`sizes_test.ml`](../../agda-oxide/semantics/elab/sizes_test.ml) checks
+[`sizes_test.ml`](../../agda-oxide/semantics/elab/constraints/sizes_test.ml) checks
 them.
 
 Until 2b5c28e1, agx wrongly accepted one program that Agda rejects:

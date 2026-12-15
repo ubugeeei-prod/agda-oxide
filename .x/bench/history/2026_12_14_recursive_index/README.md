@@ -1,6 +1,6 @@
 # Recursive constructor inputs in logrel-mltt
 
-[Decision 1245](../../../decisions/1245_recursive_index.md) · [Regression test](../../../../agda-oxide/semantics/elab/heads_test.ml)
+[Decision 1245](../../../decisions/1245_recursive_index.md) · [Regression test](../../../../agda-oxide/semantics/elab/expressions/heads_test.ml)
 
 Use `LR=.x/fixtures/git/logrel_mltt` at `9d6e2900` and
 `STD=.x/fixtures/git/standard_library/src` at `2a5a0dec`. Check each

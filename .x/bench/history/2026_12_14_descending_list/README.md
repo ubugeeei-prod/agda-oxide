@@ -42,7 +42,7 @@ The [inventory](checked.txt) now covers 799 of 1,257 files (63.56%).
 
 ## Independent controls
 
-Use the four inputs from the [elaboration test](../../../../agda-oxide/semantics/elab/elab_test.ml)
+Use the four inputs from the [elaboration test](../../../../agda-oxide/semantics/elab/driver/elab_test.ml)
 named “should transport a dependent field along its recursive predecessor”.
 Use the indicated options and a module header matching the file name.
 Run `agda --no-libraries --double-check --ignore-interfaces -i . FILE`

@@ -1,6 +1,6 @@
 # Operand constructor fields
 
-[Terms](../../../../agda-oxide/semantics/core/term.ml) · [Decision](../../../decisions/1353_operand_type.md)
+[Terms](../../../../agda-oxide/semantics/core/term/term.ml) · [Decision](../../../decisions/1353_operand_type.md)
 
 Stage 3 of the operand split: the fields of a constructor value hold
 operands. Release builds of `fb19ce3d0` with and without the change, on a

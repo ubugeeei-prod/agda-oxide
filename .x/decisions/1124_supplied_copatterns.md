@@ -14,7 +14,7 @@ carry the tactic flag only with the remaining omissions. Check
 each field against its projection applied to the definition as
 before. Missing ordinary fields still need the empty-domain check.
 
-The [copattern tests](../../agda-oxide/semantics/elab/copatterns_test.ml)
+The [copattern tests](../../agda-oxide/semantics/elab/clauses/copatterns_test.ml)
 include a supplied instance overriding a different default, the
 implicit default, a missing ordinary field and an ill-typed instance.
 

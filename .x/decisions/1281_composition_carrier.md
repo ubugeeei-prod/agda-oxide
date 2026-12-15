@@ -6,7 +6,7 @@ has to see a homogeneous composition at the same suspension type.
 The spine retains the original carrier argument. That argument can
 still be a metavariable whose solution already names the suspension.
 
-In [the evaluator](../../agda-oxide/semantics/core/eval.ml) keep the
+In [the evaluator](../../agda-oxide/semantics/core/eval/eval.ml) keep the
 direct datatype check. For a solved metavariable at the registered
 `hcomp` primitive, charge a step and force its carrier. Require the
 resulting definition to match the datatype being split. The existing
@@ -15,7 +15,7 @@ No solution is assigned. Unresolved or mismatched carriers stay stuck
 with the original arguments. The new observation is disabled during
 operand capture and user rewriting.
 
-[Regression tests](../../agda-oxide/semantics/elab/elab_test.ml)
+[Regression tests](../../agda-oxide/semantics/elab/driver/elab_test.ml)
 compare inferred and explicit carriers and reject a wrong image, an
 unsolved point, a different endpoint and dropping an open composition.
 [Measurements and controls](../bench/history/2026_12_14_composition_carrier/README.md)

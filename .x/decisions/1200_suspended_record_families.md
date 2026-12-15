@@ -8,7 +8,7 @@ An applied record cannot reduce transport at the head, regardless of
 the parameter values. Only a later observation such as a projection can
 use those parameters.
 
-In [Eval.transport](../../agda-oxide/semantics/core/eval.ml), keep
+In [Eval.transport](../../agda-oxide/semantics/core/eval/eval.ml), keep
 the face-one reduction first. Check the forced family for a lambda
 or an unsealed function with a current case tree and no builtin. For
 the latter, match each existing application to a plain binder and
@@ -36,13 +36,13 @@ profile or target-specific assumption. Dependent JIT Language
 Specification v0.1 §§9.4 and 14.7 motivate checking open terms and
 preserving the ordinary fallback.
 
-[RecordTransport](../../agda-oxide/semantics/core/eval.agda) proves
+[RecordTransport](../../agda-oxide/semantics/core/eval/eval.agda) proves
 that the supplied arguments and fresh point consume exactly the
 binder prefix and preserve a fixed stuck outcome, assuming the
 applied record body has that outcome in every environment. The
-[transport tests](../../agda-oxide/semantics/core/eval_test.ml) exercise
+[transport tests](../../agda-oxide/semantics/core/eval/eval_test.ml) exercise
 the concrete guard, face, projection, capture, budget and rewriting.
-The [inspection tests](../../agda-oxide/semantics/core/unify_test.ml)
+The [inspection tests](../../agda-oxide/semantics/core/unify/unify_test.ml)
 cover shorter reads and changed captures. Establishing the head premise
 for the entire evaluator remains a refinement obligation.
 

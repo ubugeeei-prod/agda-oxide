@@ -19,7 +19,7 @@ A first version treated a bare synonym name as a pattern too. Agda
 local definition on the ordinary path even if the synonym has no
 parameters.
 
-The [Agda witness](../../agda-oxide/semantics/elab/binders.agda) shows
+The [Agda witness](../../agda-oxide/semantics/elab/expressions/binders.agda) shows
 that consecutive synonym patterns select the second dependent field
 by projection. The [executable checks and timings](../bench/history/2026_12_14_let_pattern_synonyms/README.md)
 exercise the elaborator and the original library modules.

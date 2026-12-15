@@ -11,7 +11,7 @@ must have a datatype head without inspecting an argument. Bound
 each spine walk to 32 arguments. Fall back on splits, partial
 applications, primitives, rewriting and syntax capture.
 
-[Tests](../../agda-oxide/semantics/elab/termination_test.ml) compare
+[Tests](../../agda-oxide/semantics/elab/datatypes/termination_test.ml) compare
 mutual recursion through a datatype alias and through a function
 alias. Both decreasing cases pass. Keeping the same argument in
 either cycle fails. All four modes agree with Agda 2.8.0 under

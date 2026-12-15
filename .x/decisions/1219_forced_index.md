@@ -14,7 +14,7 @@ strict positions first. A small reproduction under
 lazy and argument 1 split first. Writing `{suc n}` in the last clause
 instead made argument 0 strict and Agda rejected the open equation.
 
-[Clause compilation](../../agda-oxide/semantics/elab/clauses.ml) recognizes
+[Clause compilation](../../agda-oxide/semantics/elab/clauses/clauses.ml) recognizes
 one case while introducing arguments. The first row has one active
 constructor on the most recently introduced argument. At least one row
 has no active pattern and every row next matches an explicit constructor.
@@ -30,9 +30,9 @@ remain intact. The candidate scan and case checks consume steps.
 This uses one additional index analysis on qualifying domains. More
 general lazy patterns across intervening binders remain open.
 
-[An open computation law](../../agda-oxide/semantics/elab/clauses.agda)
+[An open computation law](../../agda-oxide/semantics/elab/clauses/clauses.agda)
 for `DependentCoverage.last-rank` checks by reflexivity in Agda 2.8.0 and
 in the changed checker. It exercises the behavior without proving a
-refinement of the compiler. [Source tests](../../agda-oxide/semantics/elab/clauses_test.ml)
+refinement of the compiler. [Source tests](../../agda-oxide/semantics/elab/clauses/clauses_test.ml)
 also reject a strict index, a catch-all, an unforced index, a missing
 case and incorrect reductions. See the [measurements](../bench/history/2026_12_14_forced_index/README.md).

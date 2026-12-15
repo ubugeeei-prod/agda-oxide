@@ -23,7 +23,7 @@ named `base`. Two pieces of type information were missing.
   second match cannot select a clause. The chosen patterns must still
   unify and the unfolded result must compare with the original target.
 
-The [wedge regression](../../agda-oxide/semantics/elab/heads_test.ml)
+The [wedge regression](../../agda-oxide/semantics/elab/expressions/heads_test.ml)
 needs both changes. Wrong indices, a constructor of a different
 sphere and an unresolved truncation level all fail. A predecessor
 not fixed by the result must stay unknown. Abstract calls must stay

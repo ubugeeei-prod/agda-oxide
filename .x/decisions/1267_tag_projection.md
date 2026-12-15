@@ -8,7 +8,7 @@ the generated function, replacing the comparison by w would leave a
 witness of w ≡ w where the telescope still expects (n < m) ≡ w.
 The auxiliary type checker correctly objects to this replacement.
 
-[Project the first field](../../agda-oxide/semantics/elab/auxiliary.ml)
+[Project the first field](../../agda-oxide/semantics/elab/expressions/auxiliary.ml)
 when creating the earlier split. The original expression and both
 fields must already check. Require a single plain visible with-item
 in Cubical mode, a known constructor of an eta-enabled builtin Sigma
@@ -21,13 +21,13 @@ patterns, dependent results and nested clauses keep the ordinary
 path. The new function receives the projection, so the discarded
 path never enters its telescope. Rechecking the telescope is unchanged.
 
-The [TagProjection model](../../agda-oxide/semantics/elab/auxiliary.agda)
+The [TagProjection model](../../agda-oxide/semantics/elab/expressions/auxiliary.agda)
 proves agreement for both Boolean branches, even across different
 witness families. It does not model compilation or general records.
 Agda 2.8.0 with double-check and all four Ag2O modes checked 75
 definitions and rejected a mutation changing the true branch to no.
 
-The [reduced test](../../agda-oxide/semantics/elab/abstraction_test.ml)
+The [reduced test](../../agda-oxide/semantics/elab/clauses/abstraction_test.ml)
 checks the result and a false equation, and rejects an attempt to use
 the proof as a Boolean. [Measurements and the library replay](../bench/history/2026_12_14_tag_projection/README.md)
 keep the separate square endpoint failure visible. Extending the rule

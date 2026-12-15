@@ -44,7 +44,7 @@ the positive cases.
 
 ## Differential checks
 
-Use the [cast test](../../../../agda-oxide/semantics/elab/elab_test.ml)
+Use the [cast test](../../../../agda-oxide/semantics/elab/driver/elab_test.ml)
 prelude with `--safe --cubical`, changing the module name for each
 case. Run each separately with `agda --no-libraries --double-check --ignore-interfaces -i . FILE`
 and the four checker modes above without the package include.
@@ -70,7 +70,7 @@ all nine. Five positive cases previously failed.
 | hitbad | Identify the neutral projection with the base point |
 | hitpoint | Project a loop at an interval variable |
 
-The [evaluator specification](../../../../agda-oxide/semantics/core/eval.agda)
+The [evaluator specification](../../../../agda-oxide/semantics/core/eval/eval.agda)
 also passed all four modes with 1,135 definitions. With
 `--max-steps 100`, first exhausted the budget and exited with status 3.
 

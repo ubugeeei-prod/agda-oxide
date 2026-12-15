@@ -28,7 +28,7 @@ library coverage.
 
 ## Equal-output controls
 
-Use the [blocked family test](../../../../agda-oxide/semantics/elab/pragmas_test.ml)
+Use the [blocked family test](../../../../agda-oxide/semantics/elab/declarations/pragmas_test.ml)
 with `--safe --lossy-unification`. Keep the imports and the definitions
 of `P`, `F` and `pt` once. Supply enough arguments for both builds to
 check the same input.

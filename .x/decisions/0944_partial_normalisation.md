@@ -26,7 +26,7 @@ use ordinary kernel readback. This does not implement every reduction
 of a partially matched clause.
 
 Agda 2.8.0 with safe double checking and all four agx modes agreed on
-the [positive and negative tests](../../agda-oxide/semantics/elab/metaprograms_test.ml)
+the [positive and negative tests](../../agda-oxide/semantics/elab/reflection/metaprograms_test.ml)
 for argument order, an implicit binder before a visible one, a blocked
 match and an opaque function. The four modes now check all 138
 definitions of the original Monoid.Base at Cubical f92da774. The

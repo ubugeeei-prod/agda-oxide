@@ -10,7 +10,7 @@ Walk past omitted hidden parameters to the written absurd binder. When
 its domain has unsolved metavariables, use the existing typed lambda
 obligation and recheck it after more arguments become available. Final
 settlement must still prove emptiness. Agda 2.8.0 with double checking
-and agx both accept the [nested example](../../agda-oxide/semantics/elab/heads_test.ml)
+and agx both accept the [nested example](../../agda-oxide/semantics/elab/expressions/heads_test.ml)
 for distinct numerals and reject it for equal or unresolved indices.
 For the unresolved example Agda reports unsolved metas and a blocked
 emptiness check. agx reports an undecidable split on reflexivity.

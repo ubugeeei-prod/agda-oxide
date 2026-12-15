@@ -26,7 +26,7 @@ All four modes checked 5,297 definitions with matching stdout and
 empty stderr. The next diagnostic in Decidable.Internal.Substitution
 is a constructor parameter mismatch at 202:14.
 
-The [reduced tests](../../../../agda-oxide/semantics/elab/elab_test.ml)
+The [reduced tests](../../../../agda-oxide/semantics/elab/driver/elab_test.ml)
 use a function named `step` that matches on an opaque call to `hide`.
 Agda with `--no-libraries --double-check` and the four Ag2O modes
 agree on three positive and four negative cases. These include two

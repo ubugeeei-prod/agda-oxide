@@ -18,7 +18,7 @@ that cannot be reflected is still refused.
 
 This follows the order used for [macro operands](0866_reflected_copatterns.md).
 The [permutation proof](0863_reflected_pair_permutation.md) covers the two
-functions. The [tests](../../agda-oxide/semantics/elab/metaprograms_test.ml)
+functions. The [tests](../../agda-oxide/semantics/elab/reflection/metaprograms_test.ml)
 also exercise declaration, quotation, replay and reduction. Agda 2.8.0
 and all four agx modes accept the round trip and reject an inverse
 returning a value of `Q e` where `G e` is required.

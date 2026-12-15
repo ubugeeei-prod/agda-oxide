@@ -17,7 +17,7 @@ Agda 2.8.0 and agx accept one and two list layers with a local
 instance. They also accept two with backtracking. Both reject a
 missing instance, an instance over a different variable and two
 competing local instances. The
-[tests](../../agda-oxide/semantics/elab/instances_test.ml) cover
+[tests](../../agda-oxide/semantics/elab/constraints/instances_test.ml) cover
 the nested case and all three rejections.
 
 With the library flags, the checker retains all 71 agda2hs successes

@@ -19,7 +19,7 @@ is still absent, so evaluating the leaf cannot unfold that owner again.
 Keep the actual argument in the elaborated term. Termination and
 with-abstraction retain their restriction to generated with-functions.
 
-The [expression tests](../../agda-oxide/semantics/elab/expression_test.ml)
+The [expression tests](../../agda-oxide/semantics/elab/expressions/expression_test.ml)
 compare an abstract field and a natural field. Agda 2.8.0 with
 `--double-check` and all four Ag2O evaluation modes accepted the second
 projection and rejected the first, a function in place of a natural,
@@ -38,7 +38,7 @@ This extends [the field comparison](1136_projected_descent.md).
 Agda and Ag2O agree on three accepted programs and four rejections,
 including a recursive call inside the interval argument. The previous
 checker rejected all three positive cases. The
-[Agda model](../../agda-oxide/semantics/elab/termination.agda) proves
+[Agda model](../../agda-oxide/semantics/elab/datatypes/termination.agda) proves
 a depth decrease for the corresponding tree with propositional endpoint
 equations. It does not prove the general termination algorithm.
 

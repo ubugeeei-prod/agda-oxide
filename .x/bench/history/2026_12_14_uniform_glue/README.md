@@ -36,7 +36,7 @@ fails on the added proof, so that run measures progress only.
 
 ## Differential checks
 
-Run each [test source](../../../../agda-oxide/semantics/elab/elab_test.ml)
+Run each [test source](../../../../agda-oxide/semantics/elab/driver/elab_test.ml)
 in the uniform-face case in its own module with `--safe --cubical`.
 Compare `agda --no-libraries --double-check` (2.8.0) with
 `check --jobs 1 --diagnostics compact --eval-mode MODE` for the four

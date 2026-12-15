@@ -10,7 +10,7 @@ Use the existing postponed-definition queue for a local path with two
 explicit patterns when applying its family to a fresh interval still
 gives a flexible head. Check the entire clause in its original scope
 on retry. The final pass still checks both boundaries and rejects a
-carrier left open. The [path tests](../../agda-oxide/semantics/elab/definitions_test.ml)
+carrier left open. The [path tests](../../agda-oxide/semantics/elab/clauses/definitions_test.ml)
 exercise both choices of binder, a missing use, a hole and a mismatch
 at each endpoint.
 
@@ -25,7 +25,7 @@ Use signature quotation for the remaining target and the type of
 each refined slot. Request it for the selected binders of the exported
 telescope too. Slot values and the other context binders keep ordinary
 quotation. [The existing comparison](1151_blocked_calls.md) still owns
-inference and rollback. The [split controls](../../agda-oxide/semantics/elab/pragmas_test.ml)
+inference and rollback. The [split controls](../../agda-oxide/semantics/elab/declarations/pragmas_test.ml)
 check both argument orders and the exported helper, including rejection
 with lossy inference disabled, a wrong index and an unsolved hole.
 
@@ -41,7 +41,7 @@ In `pick (suc k) (suc n) p (suc x)`, the type of `p` can depend on
 constructor values in pattern order and abstract each live slot once.
 Use the same substitution to rename all slot types and reconstruct
 the application. Keep rejecting a type that cannot be renamed under
-the selected variables. The [module tests](../../agda-oxide/semantics/elab/declarations_test.ml)
+the selected variables. The [module tests](../../agda-oxide/semantics/elab/declarations/declarations_test.ml)
 also swap the indices, exchange proof and number, and give the helper
 an invalid body. A general permutation for arbitrary substitutions
 outside constructor patterns remains open.

@@ -13,7 +13,7 @@ Compare the two paths at a fresh coordinate, with a distinct fresh
 predecessor in the successor case. Testing just the endpoints of the
 inner path would admit a constant with the same corners as a loop.
 
-The [tests](../../agda-oxide/semantics/elab/copatterns_test.ml)
+The [tests](../../agda-oxide/semantics/elab/clauses/copatterns_test.ml)
 let the number determine both the record's element type and its
 target. Replacing either clause by a constant path fails at the
 second outer endpoint. Agda 2.8.0 with double checking agrees on the

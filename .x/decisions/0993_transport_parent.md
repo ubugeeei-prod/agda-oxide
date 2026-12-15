@@ -17,7 +17,7 @@ policy, including the current solutions and blocked heads. Charge depth
 for each visited value. Keep no result across calls, and use ordinary
 readback in reference, projection, capture and rewrite contexts.
 
-[Tests](../../agda-oxide/semantics/core/eval_test.ml) compare the query
+[Tests](../../agda-oxide/semantics/core/eval/eval_test.ml) compare the query
 with the syntax oracle and exercise nested projection, delayed solution,
 rollback and the depth limit. These are executable checks. The
 [measurements](../bench/history/2026_12_13_projected_demand/README.md)

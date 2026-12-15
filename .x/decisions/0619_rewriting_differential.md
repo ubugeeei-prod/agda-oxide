@@ -8,7 +8,7 @@ It also records which refused options and pragmas stay refused, and why.
 ## What is tested
 
 The "rewriting differential" case in
-[`rewriting_test.ml`](../../agda-oxide/semantics/elab/rewriting_test.ml)
+[`rewriting_test.ml`](../../agda-oxide/semantics/elab/declarations/rewriting_test.ml)
 generates 2,000 modules from seed 1. Each declares postulates `f`, `h`,
 and `c`, functions `g` and `k` that split their first argument, and uses
 the builtin `_+_`. Each module then adds one to three postulated rules and

@@ -16,9 +16,9 @@ missing operand's binder. Ordinary partial applications keep their
 original meaning.
 
 Agda 2.8.0 double-checked the original module with `--ignore-interfaces`
-and the [two injection equations](../../agda-oxide/semantics/elab/heads.agda).
+and the [two injection equations](../../agda-oxide/semantics/elab/expressions/heads.agda).
 All four agx modes accepted both files (14 and 185 definitions).
-The [native tests](../../agda-oxide/semantics/elab/heads_test.ml) exercise
+The [native tests](../../agda-oxide/semantics/elab/expressions/heads_test.ml) exercise
 direct sections, parenthesized sections and lambdas. Agda and agx both
 reject swapped injections and explicit partial applications of `_∘_`.
 

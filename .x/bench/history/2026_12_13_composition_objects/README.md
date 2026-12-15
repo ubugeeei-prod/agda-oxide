@@ -37,7 +37,7 @@ already exceeded a checker resource limit.
 ## Composition
 
 Use the projection case from the
-[expression tests](../../../../agda-oxide/semantics/elab/expression_test.ml)
+[expression tests](../../../../agda-oxide/semantics/elab/expressions/expression_test.ml)
 in `composition.agda`, omitting the unused postulate `backward`.
 Vary the numeral in `tower 18 Bool`. Check with one reference worker and
 100,000 steps. Every [sample](composition.csv) reports nine definitions.

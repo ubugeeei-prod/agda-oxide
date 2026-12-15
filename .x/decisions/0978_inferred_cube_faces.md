@@ -16,7 +16,7 @@ the leaf before visiting any sibling.
 Agda 2.8.0 and all four agx modes accepted GroupoidTruncation and its
 12-definition Properties module. Agda also double-checked a reduced
 copy operation. Both checkers rejected a wrong first face and an
-extra recursive call on the whole cube. The [tests](../../agda-oxide/semantics/elab/datatypes_test.ml)
+extra recursive call on the whole cube. The [tests](../../agda-oxide/semantics/elab/datatypes/datatypes_test.ml)
 keep those controls together with the inferred faces.
 
 [Paired measurements](../bench/history/2026_12_13_inferred_cube_faces/README.md)

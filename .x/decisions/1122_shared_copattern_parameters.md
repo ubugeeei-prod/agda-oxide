@@ -13,7 +13,7 @@ For the shared prefix intersect the two sets of unused arguments.
 Keep the selected field's remaining arguments separate. Inspect one
 sibling directly to avoid recursion. Leave other call plans intact.
 
-[Tests](../../agda-oxide/semantics/elab/copatterns_test.ml) check
+[Tests](../../agda-oxide/semantics/elab/clauses/copatterns_test.ml) check
 inference from the other field, disagreement, an unused parameter and
 one passed through an ignoring alias. The last two must still leave a
 hole unsolved. All four modes and safe upstream double checking also

@@ -1,9 +1,9 @@
 # Check variable indices in quoted TC operands
 
-Exercise [operand reflection](../../agda-oxide/semantics/elab/quotation.ml)
+Exercise [operand reflection](../../agda-oxide/semantics/elab/reflection/quotation.ml)
 by inspecting the term produced by `quoteTC` before unifying the hole.
 Equal types make a misplaced reference easy to miss. The [quotation
-tests](../../agda-oxide/semantics/elab/quotation_test.ml) match the
+tests](../../agda-oxide/semantics/elab/reflection/quotation_test.ml) match the
 indices of both arguments to addition.
 
 Inside `f a b`, quoting `λ x y → x + a` gives the context `y, x, b, a`

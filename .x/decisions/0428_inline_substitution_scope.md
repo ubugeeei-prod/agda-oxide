@@ -8,7 +8,7 @@ wrong call arguments. An escaped or captured variable would compare
 calls in another scope. An out-of-range slot would raise
 `Invalid_argument` from the checked array read.
 
-[`termination.agda`](../../agda-oxide/semantics/elab/termination.agda),
+[`termination.agda`](../../agda-oxide/semantics/elab/datatypes/termination.agda),
 module `InlineSubstitution`, models a term with one constructor per
 shape that the two functions treat differently. These are variables,
 atoms, lambda, pi, application, and a single child without a binder,

@@ -14,7 +14,7 @@ is a datatype or record. Keep the original polymorphic expression
 in other cases. The peek consumes the ordinary checker budget
 and leaves the hidden argument inference to the selected rule.
 
-The [auxiliary checks](../../agda-oxide/semantics/elab/auxiliary_test.ml)
+The [auxiliary checks](../../agda-oxide/semantics/elab/expressions/auxiliary_test.ml)
 cover a function used at two different hidden types in one branch,
 a proof that needs a hidden index specific to its branch, and an
 implicitly applied Boolean scrutinee. Agda 2.8.0 and all four Ag2O

@@ -10,7 +10,7 @@ conditions as a separately written path lambda. Look for the application
 of a flexible variable to this interval in the body itself as well as
 in a direct operand. Reuse the existing postponed lambda check. Its
 final pass still rejects invalid binders, missing inference and either
-incorrect boundary. The [expression tests](../../agda-oxide/semantics/elab/expression_test.ml)
+incorrect boundary. The [expression tests](../../agda-oxide/semantics/elab/expressions/expression_test.ml)
 compare grouped, nested and direct applications.
 
 A second failure occurs in the interior of a path returned by a
@@ -21,7 +21,7 @@ A case split then saw no constructor and left a congruence stuck.
 
 Retain the exposed constructor in that operand, as in general path
 application. Leave other neutral inputs intact and keep the endpoint
-shortcuts. The [evaluator test](../../agda-oxide/semantics/core/eval_test.ml)
+shortcuts. The [evaluator test](../../agda-oxide/semantics/core/eval/eval_test.ml)
 checks the payload and both faces. The expression tests distinguish
 a different constructor argument, a constant point and a reversed
 coordinate.

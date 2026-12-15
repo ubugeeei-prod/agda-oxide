@@ -15,7 +15,7 @@ compares the arguments of calls with the same head and checks their
 images before committing. This keeps assignment and rollback in one
 place. No new inverse rule is needed for blocked or reduced heads.
 
-The [regressions](../../agda-oxide/semantics/elab/pragmas_test.ml)
+The [regressions](../../agda-oxide/semantics/elab/declarations/pragmas_test.ml)
 include both computed indices and a family nested inside a constructor.
 A different family, a wrong index and missing inference permission
 must still fail. Projecting the result of a blocked call is open.

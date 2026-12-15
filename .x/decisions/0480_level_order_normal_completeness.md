@@ -7,7 +7,7 @@ mentions two variables, or a variable and a constant, had no completeness
 guarantee.
 
 Module `LevelNormalCompleteness` of
-[`unify.agda`](../../agda-oxide/semantics/core/unify.agda) proves the
+[`unify.agda`](../../agda-oxide/semantics/core/unify/unify.agda) proves the
 model's `leq` complete on every level in normal form. A level is normal
 when its variables are distinct and `make` leaves its constant in place,
 that is, the constant is zero or above every offset. It proves:

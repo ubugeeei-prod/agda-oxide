@@ -13,7 +13,7 @@ expected type requires all explicit arguments.
 Agda 2.8.0 and all four agx evaluators accepted the original six
 definitions. Agda's additional `--double-check` stopped in the dependency
 Cubical.Foundations.Prelude at 588 with `ShouldBePath`.
-On the [reduced cases](../../agda-oxide/semantics/elab/synonym_terms_test.ml),
+On the [reduced cases](../../agda-oxide/semantics/elab/notations/synonym_terms_test.ml),
 Agda double-checked both partial applications. Both checkers rejected
 a wrong left endpoint and a wrong right endpoint independently.
 

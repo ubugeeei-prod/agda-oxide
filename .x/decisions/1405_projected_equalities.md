@@ -6,12 +6,12 @@ needs two pieces of type information. The target fixes the category in
 many arguments a field's pattern lambda accepts. Then the associator laws
 match equality proofs between components of differently nested products.
 
-Extend [record argument planning](../../agda-oxide/semantics/elab/heads.ml)
+Extend [record argument planning](../../agda-oxide/semantics/elab/expressions/heads.ml)
 from [pointwise laws](1400_pointwise_law.md) to an explicit record
 literal in final position. The same leading hole and defined record
 target are required. Each field still checks at its declared type.
 
-In [clause checking](../../agda-oxide/semantics/elab/clauses.ml),
+In [clause checking](../../agda-oxide/semantics/elab/clauses/clauses.ml),
 follow the idea of Agda's [etaExpandVarStrategy](https://github.com/agda/agda/blob/3d04bacca842729f9c0869b9287256321b5f450f/src/full/Agda/TypeChecking/Rules/LHS/Unify.hs#L392-L425).
 Before splitting a proof of builtin equality between projection chains
 on distinct variables, expose a flexible eta record by an ordinary
@@ -31,8 +31,8 @@ The split substitutes the record constructor for the selected variable.
 The equality pattern still has to check. Ordinary split checks, including the restriction on
 repeated reflexivity under `--without-K`, remain in force.
 
-[Argument tests](../../agda-oxide/semantics/elab/heads_test.ml) and
-[clause tests](../../agda-oxide/semantics/elab/clauses_test.ml) include
+[Argument tests](../../agda-oxide/semantics/elab/expressions/heads_test.ml) and
+[clause tests](../../agda-oxide/semantics/elab/clauses/clauses_test.ml) include
 both orientations of the associator, incomplete patterns, missing
 proofs, unrelated values and records without eta.
 [Measurements](../bench/history/2026_12_15_projected_equalities/README.md)

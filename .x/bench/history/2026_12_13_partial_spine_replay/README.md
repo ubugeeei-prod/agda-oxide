@@ -107,10 +107,10 @@ diagnostic for nonvariant_alias, nonvariant_argument,
 partial_application_spine, irrelevant_binding and
 irrelevant_rigid_argument in the owned metas fixtures, and for
 pinned AbGroup.Base and Equiv.Properties. The
-[tests](../../../../agda-oxide/semantics/core/unify_test.ml)
+[tests](../../../../agda-oxide/semantics/core/unify/unify_test.ml)
 also exercise eta fallback, a rejected witness, rollback, active
 rewriting, operand capture and exact depth and fuel boundaries.
 Always skipping replay fails the nested witness case. Always
 replaying fails the 32-step case. Agda 2.9.0 with double checking
 and all four agx modes accepted the
-[specification](../../../../agda-oxide/semantics/core/unify.agda).
+[specification](../../../../agda-oxide/semantics/core/unify/unify.agda).

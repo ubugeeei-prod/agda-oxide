@@ -8,7 +8,7 @@ names. Whether the index agrees depends on how it is maintained:
 `with_names` drops the index below the threshold and otherwise replays
 `push_name` over the new names from level 0.
 
-[`context.agda`](../../agda-oxide/semantics/elab/context.agda) models the
+[`context.agda`](../../agda-oxide/semantics/elab/scope/context.agda) models the
 threshold as any positive number, the persistent map as a function, and
 both folds as left folds over the reversed list. It proves:
 

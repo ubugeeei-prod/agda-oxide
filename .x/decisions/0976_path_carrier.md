@@ -16,7 +16,7 @@ Leave the ordinary endpoint, parameter and positivity checks in place.
 A first attempt also solved a generalized variable explicitly supplied
 as the carrier. Agda rejected this signature. Share the existing
 written-variable check with constructor parameter inference to preserve
-that distinction. The [regression cases](../../agda-oxide/semantics/elab/datatypes_test.ml)
+that distinction. The [regression cases](../../agda-oxide/semantics/elab/datatypes/datatypes_test.ml)
 also check wrong fields, mismatched parameters and ambiguity outside
 the constructor.
 

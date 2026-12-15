@@ -11,7 +11,7 @@ spine comparison loses no solution.
 
 ## What is proved
 
-Module `StuckSpines` of [`unify.agda`](../../agda-oxide/semantics/core/unify.agda)
+Module `StuckSpines` of [`unify.agda`](../../agda-oxide/semantics/core/unify/unify.agda)
 models one function on natural numbers with a clause for zero and one for
 suc. `Val` holds normal forms: numerals, variables, and stuck calls `call v`
 on a neutral argument. The fixed arguments are folded into the clause

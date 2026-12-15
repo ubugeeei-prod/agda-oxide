@@ -7,7 +7,7 @@ At ef685521 a split in Decidable.Internal.Substitution stops at
 1,110 definitions. Agda 2.8.0 accepted the unchanged module using
 the [pinned libraries](../2026_12_15_substitution_conversion/README.md#original-sources).
 
-The [clause tests](../../../../agda-oxide/semantics/elab/clauses_test.ml)
+The [clause tests](../../../../agda-oxide/semantics/elab/clauses/clauses_test.ml)
 and related probes use a datatype indexed by a term whose kind has
 two constructors. Agda with `--double-check --no-libraries` and all
 four Ag2O modes agreed on seven examples. A lambda, a lambda in a

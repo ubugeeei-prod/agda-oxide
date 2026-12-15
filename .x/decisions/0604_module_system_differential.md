@@ -8,7 +8,7 @@ usually a scope leak. This record covers module application, `open` with
 ## What is tested
 
 The "module system differential" case in
-[`applied_modules_test.ml`](../../agda-oxide/semantics/elab/applied_modules_test.ml)
+[`applied_modules_test.ml`](../../agda-oxide/semantics/elab/declarations/applied_modules_test.ml)
 generates 3,000 modules from seed 1. Each declares a module `M (n : ℕ)`
 with a function `k`, a data type `T` with constructor `mk`, a private
 `hidden`, and a submodule `Inner`. Then come one to four uses from

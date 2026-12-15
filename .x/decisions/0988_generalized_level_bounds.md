@@ -7,7 +7,7 @@ meet. The other level is an open meta applied to the generalized
 parameters and the written binders.
 
 Use the same antisymmetry argument as for local variables in
-[the level model](../../agda-oxide/semantics/core/unify.agda).
+[the level model](../../agda-oxide/semantics/core/unify/unify.agda).
 In the reversed application spine, require a descending prefix of
 older, frozen, kept parameters including the proposed solution, then
 distinct descending local slots in scope. Charge each step. Compare

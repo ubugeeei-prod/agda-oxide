@@ -21,7 +21,7 @@ under an exclusion of the definition of seven. Both receive an
 unsupported diagnostic here. Agda permits an enclosing handler to
 recover from the observer failure. Ag2O still refuses that policy.
 
-The [colocated proof](../../agda-oxide/semantics/elab/metaprograms.agda)
+The [colocated proof](../../agda-oxide/semantics/elab/reflection/metaprograms.agda)
 uses the real reflection primitives to recover the numeral after reading
 and reapplying the setting. Agda and all four Ag2O evaluators check it.
 Arbitrary reduction policies remain outside this example.

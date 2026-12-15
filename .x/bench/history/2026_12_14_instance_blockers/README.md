@@ -51,13 +51,13 @@ pairs. Each pair produced identical output. Agda 2.8.0 checked all
 three sources with `--double-check`.
 
 * [projected.agda](projected.csv) uses the projected family example in
-  [the pragma tests](../../../../agda-oxide/semantics/elab/pragmas_test.ml)
+  [the pragma tests](../../../../agda-oxide/semantics/elab/declarations/pragmas_test.ml)
   with its options in module `projected`. Keep the imports, `P`, `F`
   and `plus` once. Repeat the abstract block with suffixes 0 through
   239 on `s`. Write `plus {p} {n}` in the signature and use
   `s f _ = fst f zero` for 243 definitions.
 * [replay.agda](replay.csv) uses the first case in
-  [the instance tests](../../../../agda-oxide/semantics/elab/instances_test.ml)
+  [the instance tests](../../../../agda-oxide/semantics/elab/constraints/instances_test.ml)
   in module `replay` with `--safe`, `cz` before `cs`, and
   `F (suc zero) = Bool`. Repeat only the signature and definition of
   `test` with suffixes 0 through 239 for 247 definitions.

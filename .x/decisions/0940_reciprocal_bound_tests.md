@@ -1,7 +1,7 @@
 # Test when applied level bounds imply equality
 
 The [applied level rule](0937_applied_level_bounds.md) needs the same two
-applications in both bounds. Two examples in the [native tests](../../agda-oxide/semantics/core/unify_test.ml)
+applications in both bounds. Two examples in the [native tests](../../agda-oxide/semantics/core/unify/unify_test.ml)
 show why checking only part of the equation would lose valid solutions.
 
 - The constant function `a x = lzero` and the identity `b x = x` satisfy
@@ -13,7 +13,7 @@ show why checking only part of the equation would lose valid solutions.
 
 Both cases leave the equations open, then supply the witnesses and retry
 to completion. Agda 2.8.0 with `--safe --double-check` checked the existing
-[model](../../agda-oxide/semantics/core/unify.agda) and local proofs of
+[model](../../agda-oxide/semantics/core/unify/unify.agda) and local proofs of
 these bounds. It rejected equality of the two functions at `lsuc lzero`
 with `UnequalLevel`.
 

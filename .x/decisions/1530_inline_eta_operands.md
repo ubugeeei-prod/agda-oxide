@@ -14,7 +14,7 @@ three visits to the lambda, application and variable. No substitution
 tree is built. Compound operands under a lambda that duplicates its
 binder still use the conservative rule.
 
-The [tests](../../agda-oxide/semantics/elab/positivity_test.ml) cover
+The [tests](../../agda-oxide/semantics/elab/datatypes/positivity_test.ml) cover
 both operand orders. Agda and all four evaluators accept the nested box
 and reject a negative parameter at either layer with the corresponding
 argument order. Both a trailing negative argument and omission of INLINE

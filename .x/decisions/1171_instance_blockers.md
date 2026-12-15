@@ -12,7 +12,7 @@ Keep both the forced head and the final input to forcing in the existing
 unboxed result. The checking path uses [the same family selection as
 other applications](1151_blocked_calls.md) at the subtype comparison.
 Inference and delayed law checks still receive the reduced head.
-No signature or endpoint check changes. [Tests](../../agda-oxide/semantics/elab/pragmas_test.ml)
+No signature or endpoint check changes. [Tests](../../agda-oxide/semantics/elab/declarations/pragmas_test.ml)
 cover an index inferred from the projection, an implicit argument after
 a visible argument, both boundaries, a hole and disabled lossy inference.
 
@@ -31,9 +31,9 @@ instance search or extraction of the witness. Obtain blockers eagerly
 under operand capture or rewriting. Resource exceptions still escape,
 and the first trial's work stays charged.
 
-The [instance tests](../../agda-oxide/semantics/elab/instances_test.ml)
+The [instance tests](../../agda-oxide/semantics/elab/constraints/instances_test.ml)
 exercise both candidate orders, no matching instance and an ambiguous
-family. The [postponed equation test](../../agda-oxide/semantics/elab/metas_test.ml)
+family. The [postponed equation test](../../agda-oxide/semantics/elab/constraints/metas_test.ml)
 also checks an irrelevant instance. [Measurements](../bench/history/2026_12_14_instance_blockers/README.md)
 include the unchanged module and equal-output controls. Collecting the
 same dependencies across separate searches would need invalidation

@@ -26,7 +26,7 @@ finishes.
 
 ## Evidence
 
-[`heads_test`](../../agda-oxide/semantics/elab/heads_test.ml) accepts the
+[`heads_test`](../../agda-oxide/semantics/elab/expressions/heads_test.ml) accepts the
 example for both datatypes, the one with the instance argument included,
 and rejects `λ v → c (c v)` for each, as pinned Agda 2.8.0 does. The elab
 and check suites and the owned fixtures pass. On the 150-file Cubical

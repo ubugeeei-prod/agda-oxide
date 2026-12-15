@@ -27,9 +27,9 @@ reproduces with just Agda's builtins.
   [1001](1001_nested_arrow_levels.md). An application to a new Pi
   input cannot enter this evidence.
 
-The [transport tests](../../agda-oxide/semantics/elab/elab_test.ml)
+The [transport tests](../../agda-oxide/semantics/elab/driver/elab_test.ml)
 reject a missing composition, a hole and either omitted transport.
-The [motive tests](../../agda-oxide/semantics/elab/heads_test.ml)
+The [motive tests](../../agda-oxide/semantics/elab/expressions/heads_test.ml)
 reject a reversed path and a base supplied with the wrong argument.
 See the [replay and cost comparison](../bench/history/2026_12_14_connected/README.md).
 Can more dependent function types recover their levels once the

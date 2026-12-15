@@ -17,7 +17,7 @@ Reordering the captures in `e9d1fafea` changed the arguments to sibling
 definitions in `permission_calculus` and `editor.units`. Keeping both
 versions of a capture in scope for arbitrary expressions also accepted
 a call that Agda rejected. The narrower rule applies to the returned
-value. The [differential controls](../../agda-oxide/semantics/elab/abstraction_test.ml)
+value. The [differential controls](../../agda-oxide/semantics/elab/clauses/abstraction_test.ml)
 exercise the rewrite, its omission, the wrong proof, a sibling call,
 and a with-expression that splits a captured variable.
 

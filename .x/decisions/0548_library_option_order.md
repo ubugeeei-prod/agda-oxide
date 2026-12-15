@@ -19,7 +19,7 @@ for infective and coinfective options hold across library boundaries.
   the flags and after each pragma, so a pragma cannot take back a refusal.
 - An import compares the importer's options with the imported module's, each
   computed from its own library's flags and its own pragmas
-  ([`elab.ml`](../../agda-oxide/semantics/elab/elab.ml) passes
+  ([`elab.ml`](../../agda-oxide/semantics/elab/driver/elab.ml) passes
   `e.options` and `interface.options` to `Options.incompatible_import`).
   The libraries do not otherwise take part.
 
@@ -35,7 +35,7 @@ for infective and coinfective options hold across library boundaries.
 - `ambiguous-has-no-owner` and `none-has-no-owner`: when the walk reports
   an ambiguous directory or nothing, no library file owns the module.
 
-[`options.agda`](../../agda-oxide/semantics/elab/options.agda):
+[`options.agda`](../../agda-oxide/semantics/elab/options/options.agda):
 
 - Options are numbered booleans and a pragma is the list of values it
   writes. `module-options` applies the flags, then the pragmas.

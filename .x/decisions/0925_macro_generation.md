@@ -8,7 +8,7 @@ function declaration removes its reservation and adds an obligation to
 provide a body. This differs from a name listed on `unquoteDecl`, which
 already carries an obligation at entry.
 
-[MacroGeneration](../../agda-oxide/semantics/elab/metaprograms.agda)
+[MacroGeneration](../../agda-oxide/semantics/elab/reflection/metaprograms.agda)
 models each name's operations in order. Run identifiers stand for
 ownership of the generation tables. The checker accepts exactly the
 valid state transitions and final states. From an empty state the only

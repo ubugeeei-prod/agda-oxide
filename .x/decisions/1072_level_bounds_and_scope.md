@@ -7,7 +7,7 @@ is insufficient. Extend the existing reciprocal level check to a
 single successor of a rigid variable. Preserve the offset and the
 whole argument spine, check that the variable is in scope, and
 ignore guarded equations. Use the same 32-equation search limit.
-The [specification](../../agda-oxide/semantics/core/unify.agda)
+The [specification](../../agda-oxide/semantics/core/unify/unify.agda)
 includes a computation under one additional binder. Native tests
 cover rollback, guarded equations, permutations and missing slots.
 

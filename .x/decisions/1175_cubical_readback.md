@@ -16,7 +16,7 @@ a capture, and no entry survives the traversal that produced it.
 Capacity, probe bounds and the threshold for allocating a table stay
 unchanged.
 
-[The evaluator tests](../../agda-oxide/semantics/core/eval_test.ml)
+[The evaluator tests](../../agda-oxide/semantics/core/eval/eval_test.ml)
 check that the completed term is shared and force hash collisions with
 a different binder, body, environment and level. They also check that
 the primary-only table treats rebuilt wrappers as distinct.

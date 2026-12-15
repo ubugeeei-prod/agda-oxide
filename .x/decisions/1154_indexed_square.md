@@ -8,7 +8,7 @@ a moving side `incl (unit xs i)` opposite the fixed point
 
 ## Inspect the target and the sides
 
-In [datatypes.ml](../../agda-oxide/semantics/elab/datatypes.ml) follow
+In [datatypes.ml](../../agda-oxide/semantics/elab/datatypes/datatypes.ml) follow
 a unary builtin successor spine to a bare field in the constructor
 telescope. Stop the field range before the first interval and charge
 each step. This only determines whether the index is fixed. Index
@@ -25,12 +25,12 @@ the outer boundaries must still be earlier constructors, and the
 inner edge family must be independent of the first coordinate.
 The existing face checks run with the other coordinate generic.
 
-[SquareEdges.Raised](../../agda-oxide/semantics/elab/datatypes.agda)
+[SquareEdges.Raised](../../agda-oxide/semantics/elab/datatypes/datatypes.agda)
 models the side in the twice-raised fibre and proves that the corner
 equations suffice for the two inner face equations. It also exhibits
 a line for which freezing the moving side at its first endpoint
 would be inconsistent. This proof assumes typed edges and their
-endpoint laws. The [executable controls](../../agda-oxide/semantics/elab/datatypes_test.ml)
+endpoint laws. The [executable controls](../../agda-oxide/semantics/elab/datatypes/datatypes_test.ml)
 exercise the actual classifier, index comparison and face checks.
 
 See [the oracle and cost comparison](../bench/history/2026_12_14_indexed_square/README.md)

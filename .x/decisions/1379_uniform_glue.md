@@ -8,7 +8,7 @@ Dropping this common face would discard part of the system.
 
 Use Agda's [generalized composition](https://github.com/agda/agda/blob/3d04bacca842729f9c0869b9287256321b5f450f/src/full/Agda/TypeChecking/Primitive/Cubical/Glue.hs#L46-L76)
 and [transport rule](https://github.com/agda/agda/blob/3d04bacca842729f9c0869b9287256321b5f450f/src/full/Agda/TypeChecking/Primitive/Cubical/Glue.hs#L142-L255)
-in the [evaluator](../../agda-oxide/semantics/core/eval.ml) when the
+in the [evaluator](../../agda-oxide/semantics/core/eval/eval.ml) when the
 transport extent is zero or the common literal. Require a checked
 glue constructor, closed unparameterized data types at the base and
 final side, fixed levels, and a constant equivalence and side after
@@ -26,7 +26,7 @@ only of nullary point constructors allows a common point to reduce
 directly. A higher inductive type can retain both compositions even
 with constant input.
 
-The [tests](../../agda-oxide/semantics/elab/elab_test.ml) distinguish
+The [tests](../../agda-oxide/semantics/elab/driver/elab_test.ml) distinguish
 those two computations and exercise a Boolean negation equivalence. [Measurements](../bench/history/2026_12_14_uniform_glue/README.md)
 cover the original failure and an unchanged prefix. Transport through
 the universe composition in the next winding computation remains open.

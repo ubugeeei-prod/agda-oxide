@@ -36,12 +36,12 @@ missing or unexpected files and no diagnostics.
 
 ## Independent checks
 
-Use the [unary point test](../../../../agda-oxide/semantics/elab/clauses_test.ml)
+Use the [unary point test](../../../../agda-oxide/semantics/elab/clauses/clauses_test.ml)
 with the module name matching the case. Run each through Agda 2.8.0
 with `agda --no-libraries --double-check --ignore-interfaces -i . FILE`
 and all four evaluators with one worker and compact diagnostics.
 The CSV records exit codes. The candidate and Agda agree on all ten
-cases. Both also accept the [clauses specification](../../../../agda-oxide/semantics/elab/clauses.agda),
+cases. Both also accept the [clauses specification](../../../../agda-oxide/semantics/elab/clauses/clauses.agda),
 which reports 588 definitions in all four evaluator modes.
 
 | Case | Path or changed body relative to first |

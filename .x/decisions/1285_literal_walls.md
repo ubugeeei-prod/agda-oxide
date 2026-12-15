@@ -27,7 +27,7 @@ family reduced through `+-comm 0 1`, while the other remained a
 composition over `(i ∨ ~ j) ∨ (~ i ∧ j)` that the two-sided rule did
 not peel. Treat both forms uniformly.
 
-In [the evaluator](../../agda-oxide/semantics/core/eval.ml) a literal
+In [the evaluator](../../agda-oxide/semantics/core/eval/eval.ml) a literal
 base whose walls all read the same literal is returned. Otherwise a
 base that is `suc` or a nonzero literal is peeled. Open the wall at a
 fresh coordinate above every live capture and every face variable,
@@ -47,13 +47,13 @@ miss reductions Agda performs but cannot invent one.
 
 ## Proofs and tests
 
-The [LiteralWalls model](../../agda-oxide/semantics/core/eval.agda)
+The [LiteralWalls model](../../agda-oxide/semantics/core/eval/eval.agda)
 proves the leaf check exact. Every leaf reads `n` if and only if every
 component of the union tree does. The SuccessorWall slot bounds now
 take the face bound instead of a single extent variable. Both fresh
 slots stay above every face variable and every live capture.
 
-[Source tests](../../agda-oxide/semantics/elab/elab_test.ml) accept
+[Source tests](../../agda-oxide/semantics/elab/driver/elab_test.ml) accept
 literal walls on both faces, a successor base with literal walls, a
 three-face literal system, a single-face successor system and a
 three-face successor system. Each has a rejected variant with an

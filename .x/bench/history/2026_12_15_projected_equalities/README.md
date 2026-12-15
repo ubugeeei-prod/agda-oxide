@@ -45,9 +45,9 @@ difference.
 
 ## Differential checks
 
-Run the [record argument](../../../../agda-oxide/semantics/elab/heads_test.ml),
-[projected equality](../../../../agda-oxide/semantics/elab/clauses_test.ml)
-and [cross-field](../../../../agda-oxide/semantics/elab/indices_test.ml)
+Run the [record argument](../../../../agda-oxide/semantics/elab/expressions/heads_test.ml),
+[projected equality](../../../../agda-oxide/semantics/elab/clauses/clauses_test.ml)
+and [cross-field](../../../../agda-oxide/semantics/elab/constraints/indices_test.ml)
 examples as standalone modules with `agda --no-libraries --double-check`
 and each evaluator. Agda 2.8.0 and all modes agree on thirteen cases.
 They accept the record field, both orientations of the associator and

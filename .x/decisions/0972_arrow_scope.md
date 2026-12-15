@@ -17,11 +17,11 @@ kernel checking.
 Agda 2.8.0 and all four agx evaluators accepted the original 121
 definitions. Agda's separate internal check stopped in the imported
 `Codata.Sized.Conat` with a blocked size constraint on `infinity`.
-Agda double-checked [ArrowScope.computes](../../agda-oxide/semantics/elab/expression.agda),
+Agda double-checked [ArrowScope.computes](../../agda-oxide/semantics/elab/expressions/expression.agda),
 and all modes checked the 190 definitions of that specification.
 
 Among nine reduced programs, the checkers agreed on six successes
 including a hidden arrow, repeated arrows and a later named binder.
 Both explicit Pi variants and a false result were rejected.
-See the [source tests](../../agda-oxide/semantics/elab/expression_test.ml)
+See the [source tests](../../agda-oxide/semantics/elab/expressions/expression_test.ml)
 and [paired measurements](../bench/history/2026_12_13_arrow_scope/README.md).

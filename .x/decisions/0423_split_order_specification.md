@@ -6,7 +6,7 @@ the call stuck. The fix changed where a split constructor's field
 patterns go. This record specifies why that choice matters only for
 open calls.
 
-[`clauses.agda`](../../agda-oxide/semantics/elab/clauses.agda), module
+[`clauses.agda`](../../agda-oxide/semantics/elab/clauses/clauses.agda), module
 `SplitOrder`, models clause compilation as a matrix whose rows are the
 remaining clauses, each with its pending (pattern, value) pairs.
 Evaluation splits at the leftmost constructor pattern of the first row.

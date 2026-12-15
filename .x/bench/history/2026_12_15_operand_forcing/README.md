@@ -1,6 +1,6 @@
 # Operand forcing discipline
 
-[Terms](../../../../agda-oxide/semantics/core/term.ml) · [Decision](../../../decisions/1353_operand_type.md)
+[Terms](../../../../agda-oxide/semantics/core/term/term.ml) · [Decision](../../../decisions/1353_operand_type.md)
 
 The first step of stage 4 of the operand split. Every read of an operand
 now goes through `Eval.force_operand` or `Eval.read_cell`, which still

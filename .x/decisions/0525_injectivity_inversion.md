@@ -31,7 +31,7 @@ condition under which inversion never postpones.
 ## What is proved
 
 Module `Injectivity` of
-[`unify.agda`](../../agda-oxide/semantics/core/unify.agda) models a
+[`unify.agda`](../../agda-oxide/semantics/core/unify/unify.agda) models a
 function as a list of clauses, each with a matching test, a body, and a
 recorded head (`nothing` for an unknown head). `Fires cs x i v` says that
 clause `i` is the first that matches `x` and returns `v`. `Valid` says a

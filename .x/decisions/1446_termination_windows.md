@@ -43,7 +43,7 @@ Would a shorter window retain enough sharing on other imported proofs?
 
 ## Membership specification
 
-[MemberVisits](../../agda-oxide/semantics/elab/termination.agda) models
+[MemberVisits](../../agda-oxide/semantics/elab/datatypes/termination.agda) models
 one mutual member at a time. A hit needs evidence of a completed visit
 of the same subtree and inclusion of its result in the present set.
 Under those assumptions, induction on the visit shows that any mix

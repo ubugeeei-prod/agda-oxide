@@ -2,7 +2,7 @@
 
 Compare `d895efd9` with the revised string conversion on a safe module.
 Reuse the `replicate`, `len` and `f` definitions from the character
-inference test in [pragmas_test.ml](../../../../agda-oxide/semantics/elab/pragmas_test.ml).
+inference test in [pragmas_test.ml](../../../../agda-oxide/semantics/elab/declarations/pragmas_test.ml).
 Declare `Case` once, then repeat the signature and clause with names
 `ok1` through `ok192`. The last index of `Case` independently determines
 the implicit character, so both builds check all declarations.

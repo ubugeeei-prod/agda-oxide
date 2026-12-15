@@ -72,7 +72,7 @@ remain. Source acceptance does not establish equivalence of elaborated terms.
 
 ## Focused mutation check
 
-All 65 [elaboration tests](../../../../agda-oxide/semantics/elab/elab_test.ml)
+All 65 [elaboration tests](../../../../agda-oxide/semantics/elab/driver/elab_test.ml)
 passed before and after mutation. Each of the following changes to
 unification compiled and failed the new local system test.
 
@@ -138,7 +138,7 @@ outcome for all 747 roots. It contributes nothing to the pinned totals.
 ran 4,755 named cases. Agda double-checked all 138 safe specifications.
 All four agx modes returned identical output for the same sources
 (SHA-256 `ff8a102aaf569f538d9e9c940d236a23cfd5db9afef7909f3a9cab49909ac56d`).
-The [ProjectedHole check](../../../../agda-oxide/semantics/core/unify.agda)
+The [ProjectedHole check](../../../../agda-oxide/semantics/core/unify/unify.agda)
 covers inference and computation for the [projected pruning change](../../../decisions/1002_projected_pruning.md).
 Native refinement remains open.
 The [instrumented run](coverage.json) covered 38,688 of 40,115 lines and 19,926 of 21,996 outcomes

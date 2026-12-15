@@ -15,7 +15,7 @@ data E where e : (D → ⊥) → E
 The positivity lane owns the fix. This record states the rule the fix
 should meet.
 
-[`positivity.agda`](../../agda-oxide/semantics/elab/positivity.agda),
+[`positivity.agda`](../../agda-oxide/semantics/elab/datatypes/positivity.agda),
 module `Mutual`, models the block as an occurrence graph. An edge a → b
 labelled o (⊕ or ⊖) says that b occurs in a field of a. A walk composes
 its labels with the existing `_∙_`. It proves:

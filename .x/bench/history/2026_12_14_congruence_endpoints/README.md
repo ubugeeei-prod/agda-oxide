@@ -1,6 +1,6 @@
 # Keep congruence endpoints during proof checking
 
-The [regression test](../../../../agda-oxide/semantics/elab/heads_test.ml)
+The [regression test](../../../../agda-oxide/semantics/elab/expressions/heads_test.ml)
 for [decision 1239](../../../decisions/1239_congruence_endpoints.md)
 uses a map over an equality of terms. Both compared binaries can check
 a proof with no unknown intermediate substitution. Use the test's

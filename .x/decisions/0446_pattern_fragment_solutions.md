@@ -3,9 +3,9 @@
 A metavariable may be solved from `?m x₀ … xₙ = t` only when the spine
 consists of distinct variables and t mentions no variable outside it.
 Committing to a solution outside that fragment proves more than the
-equation says. [`rename.agda`](../../agda-oxide/semantics/core/rename.agda)
+equation says. [`rename.agda`](../../agda-oxide/semantics/core/rename/rename.agda)
 specifies how spine positions are found, and
-[`unify.agda`](../../agda-oxide/semantics/core/unify.agda) gave examples
+[`unify.agda`](../../agda-oxide/semantics/core/unify/unify.agda) gave examples
 for repeated variables. Neither stated why the fragment is the boundary.
 
 `unify.agda`, module `PatternFragment`, is a semantic model. Variables

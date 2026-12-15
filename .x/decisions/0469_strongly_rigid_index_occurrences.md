@@ -1,6 +1,6 @@
 # Report a cycle only for a strongly rigid occurrence
 
-`unify_indices` in [`indices.ml`](../../agda-oxide/semantics/elab/indices.ml)
+`unify_indices` in [`indices.ml`](../../agda-oxide/semantics/elab/constraints/indices.ml)
 solves an equation `x = t` with x a flexible variable. Before this change
 it reported `Impossible` whenever `mentions` found x anywhere in t and t
 was headed by a constructor. Under `--safe --without-K` that refuted
@@ -14,7 +14,7 @@ Eta makes that equation reflexive, so `same (box 0) refl` gave ⊥ as well.
 
 `occurs_strongly_rigid` decides the cycle rule. It is the boolean check
 `rigid?` of module `Occurs` in
-[`indices.agda`](../../agda-oxide/semantics/elab/indices.agda), whose
+[`indices.agda`](../../agda-oxide/semantics/elab/constraints/indices.agda), whose
 `true` answers `decided-cycle` proves sound
 ([record 0442](0442_strongly_rigid_cycles.md)). From the constructor at
 the root, it descends only into fully applied constructors of datatypes

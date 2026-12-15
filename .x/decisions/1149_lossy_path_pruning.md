@@ -22,7 +22,7 @@ guard. Leave earlier equations untouched. The trial still rechecks
 the images without solving and rolls back on disagreement or any
 remaining delay.
 
-The [regression](../../agda-oxide/semantics/elab/pragmas_test.ml)
+The [regression](../../agda-oxide/semantics/elab/declarations/pragmas_test.ml)
 uses two constructors named `inr`. Switching the input projection,
 replacing the named carriers by raw projections, or disabling lossy
 unification makes the example fail. Agda 2.8.0 with double checking

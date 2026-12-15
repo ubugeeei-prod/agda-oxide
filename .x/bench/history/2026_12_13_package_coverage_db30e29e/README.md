@@ -65,9 +65,9 @@ and after restoration. Each change compiled and failed its own test.
 
 | Mutation | Result |
 | --- | --- |
-| Swap the domain and codomain transports | [Rejected the dependent law](../../../../agda-oxide/semantics/elab/elab_test.ml) |
-| Retain levels outside a solution's scope | [Failed the restricted spine comparison](../../../../agda-oxide/semantics/core/rename_test.ml) |
-| Require both path scheduling conditions | [Rejected a valid projection](../../../../agda-oxide/semantics/elab/heads_test.ml) |
+| Swap the domain and codomain transports | [Rejected the dependent law](../../../../agda-oxide/semantics/elab/driver/elab_test.ml) |
+| Retain levels outside a solution's scope | [Failed the restricted spine comparison](../../../../agda-oxide/semantics/core/rename/rename_test.ml) |
+| Require both path scheduling conditions | [Rejected a valid projection](../../../../agda-oxide/semantics/elab/expressions/heads_test.ml) |
 
 Agda 2.8.0 with double checking and all four agx modes agreed on
 dependent transport, an ordinary arrow and a projected path. They
@@ -92,7 +92,7 @@ remains outside this subset. See also the [separate samples of work to exhaustio
 ran 4,750 named cases. Agda double-checked all 138 safe specifications.
 All four agx modes returned identical output for the same sources
 (SHA-256 `8293bb090ca5c10b36ed8bbe69a7473a35cbd3b698ce9074dc4649ea7d565e9b`).
-The [TransportLevels proof](../../../../agda-oxide/semantics/core/rename.agda)
+The [TransportLevels proof](../../../../agda-oxide/semantics/core/rename/rename.agda)
 recovers both variables from a successfully reindexed level pair.
 Native refinement remains open.
 The [instrumented run](coverage.json) covered 38,631 of 40,058 lines and 19,880 of 21,942 outcomes

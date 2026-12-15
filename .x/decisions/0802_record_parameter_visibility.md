@@ -17,7 +17,7 @@ Pinned Agda accepted the reduced record body, projection, member,
 written constructor argument, type-directed constructor and inferred
 constructor with an instance. It rejected single braces for the member
 and constructor, and rejected inference without an instance. The
-[tests](../../agda-oxide/semantics/elab/records_test.ml) cover both
+[tests](../../agda-oxide/semantics/elab/datatypes/records_test.ml) cover both
 outcomes. This change does not address parameter erasure in general.
 
 A focused agda2hs run retained the 70 successes at 7753ec97 and added

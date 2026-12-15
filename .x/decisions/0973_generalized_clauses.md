@@ -18,10 +18,10 @@ existing treatment of helpers with nested definitions and projected
 clauses. These can need a coordinated change to multiple functions.
 
 Agda 2.8.0 double-checked the original module and
-[GeneralizedClause.computed](../../agda-oxide/semantics/elab/declarations.agda).
+[GeneralizedClause.computed](../../agda-oxide/semantics/elab/declarations/declarations.agda).
 All four agx modes checked both files (53 and 79 definitions). On
 seven reduced examples both checkers accepted four and rejected three.
-The [tests](../../agda-oxide/semantics/elab/declarations_test.ml)
+The [tests](../../agda-oxide/semantics/elab/declarations/declarations_test.ml)
 cover a predicate in a branch, a local binder under a section,
 selecting the wrong field and leaving a hole. The original reduced
 failure now has a hidden predicate parameter and no frozen hole in

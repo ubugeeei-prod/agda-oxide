@@ -28,7 +28,7 @@ sources. Three accept nested, adjacent and qualified forms, alias
 parameters, a named implicit, an opening and a standalone infix part.
 Five reject an unmatched delimiter, an infix application consuming
 the head, two admissible parses, a wrong type or an extra argument.
-The [Agda example](../../agda-oxide/semantics/elab/applied_modules.agda)
+The [Agda example](../../agda-oxide/semantics/elab/declarations/applied_modules.agda)
 proves a copied member computes at two grouped arguments for all
 natural inputs. The executable suite also checks the exact step
 boundary. Both Agda and ag2o verified the example.

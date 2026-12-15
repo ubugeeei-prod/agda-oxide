@@ -18,7 +18,7 @@ Medians from the [raw pairs](times.csv) follow.
 | Data.Nat.Solver | 59 | 5 | 591.577 → 584.768 | 112,820,224 → 111,886,336 | −1.18% |
 
 For the closed record use the `declarations 16` source in
-[applied_modules_test.ml](../../../../agda-oxide/semantics/elab/applied_modules_test.ml)
+[applied_modules_test.ml](../../../../agda-oxide/semantics/elab/declarations/applied_modules_test.ml)
 under `module Large where` with builtin naturals renamed to ℕ and builtin
 equality. At 10,000 steps the old build exhausts the budget and the new
 one finishes. The table uses the default budget for both. The natural

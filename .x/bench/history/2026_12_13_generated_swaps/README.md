@@ -43,7 +43,7 @@ candidate fixes inference. It makes no performance claim.
 
 ## Mutation check
 
-The [new generated swap test](../../../../agda-oxide/semantics/elab/metaprograms_test.ml)
+The [new generated swap test](../../../../agda-oxide/semantics/elab/reflection/metaprograms_test.ml)
 detected both compiled mutations. Removing the wait for the local pattern
 specialized a result to the input projections. Removing the retry after
 the local use left a withheld term in a generated clause. The restored

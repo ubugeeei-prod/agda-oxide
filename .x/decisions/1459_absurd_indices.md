@@ -18,7 +18,7 @@ Agda 2.8.0 with `--no-libraries --double-check` and all four evaluator
 modes agreed on two positive examples (with and without an accumulator)
 and five negative controls (constant map, open map, missing branch,
 open branch body and swapped equality target). In
-[the executable witness](../../agda-oxide/semantics/elab/expression.agda),
+[the executable witness](../../agda-oxide/semantics/elab/expressions/expression.agda),
 a tag fixes the identity map. Its proof at zero computes to reflexivity.
 Changing the map to constant zero makes the second branch reachable
 and all checkers reject it. The complete file passes with 217 definitions.

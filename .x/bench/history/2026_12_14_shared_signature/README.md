@@ -28,7 +28,7 @@ modes produced identical output for each case. The ten remaining
 differences include separate signatures, explicit mutual blocks,
 helpers, duplicate pragmas and `TERMINATING`.
 
-The [pragma tests](../../../../agda-oxide/semantics/elab/pragmas_test.ml)
+The [pragma tests](../../../../agda-oxide/semantics/elab/declarations/pragmas_test.ml)
 exercise both clause orders, an unmarked cycle, a subsequent unmarked
 loop, a missing definition, an incomplete split, an ill-typed sibling,
 a hole and safe mode. Both marked constant functions stay stuck, remain

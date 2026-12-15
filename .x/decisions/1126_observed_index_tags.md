@@ -8,7 +8,7 @@ only the decision's tag to expose the type of the implicit proof.
 
 Agda 2.8.0 with `-v tc.cover.trxcon:20` generates clauses for the
 index transports on the way through these splits. In the two-index
-example in [the elaboration tests](../../agda-oxide/semantics/elab/elab_test.ml),
+example in [the elaboration tests](../../agda-oxide/semantics/elab/driver/elab_test.ml),
 a split can observe the tag even though the transported value does
 not reduce directly to its original constructor. Even the payload
 of a constructor at a fixed abstract type can retain transports.

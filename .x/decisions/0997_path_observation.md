@@ -19,10 +19,10 @@ typing, proof application, face selection, overlap priority or retries.
 
 This follows the observation and fallback discipline of the Dependent
 JIT Language Specification v0.1 §§4.3–4.4, 9.4 and 14.5–14.7.
-[PathEndpoints](../../agda-oxide/semantics/core/eval.agda) proves that
+[PathEndpoints](../../agda-oxide/semantics/core/eval/eval.agda) proves that
 well-formed applications with a common reduct have the same denotation,
 including either endpoint and a path lambda at a variable. The
-[executable tests](../../agda-oxide/semantics/core/eval_test.ml) check
+[executable tests](../../agda-oxide/semantics/core/eval/eval_test.ml) check
 the actual work, neutral spines, wakeup, rollback and disabling contexts.
 The model does not cover the implementation's cost or state.
 

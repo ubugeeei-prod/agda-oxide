@@ -16,7 +16,7 @@ Retain the ordinary guards on rewriting, eta, the inversion depth and
 argument use. Other comparisons still wait for absent clauses.
 
 Agda 2.8.0 with double checking and agx accept PendingSummand in
-[unify.agda](../../agda-oxide/semantics/core/unify.agda) and reject
+[unify.agda](../../agda-oxide/semantics/core/unify/unify.agda) and reject
 the wrong projection and predecessor controls. All 135 unification and
 65 metas cases passed. The original FinData.Properties now checks 96
 definitions. Data.List.Properties next reaches pattern matching on a

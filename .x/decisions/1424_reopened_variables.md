@@ -35,7 +35,7 @@ The table never survives the invocation. Searching eight slots
 compares at most eight rebuilt cells per candidate. It retains no
 additional graph and allocates no search closure.
 
-The [model](../../agda-oxide/semantics/core/rename.agda) derives
+The [model](../../agda-oxide/semantics/core/rename/rename.agda) derives
 environment equality from a shared tail and matching levels, then
 transports a successful read across two openings. It assumes the
 binder, code, opening and read operations are fixed. Native guard

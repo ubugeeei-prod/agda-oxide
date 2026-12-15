@@ -8,7 +8,7 @@ in its argument list, including `(f (inl x) , pr2 p)`. The applied
 function is already available in the local context. The solver could
 not invert the extra copy of the call inside this argument.
 
-Extend [Context.meta_term](../../agda-oxide/semantics/elab/context.ml)
+Extend [Context.meta_term](../../agda-oxide/semantics/elab/scope/context.ml)
 at the [list refinement](1207_list_refinement.md) case. Recognize the
 same rigid application as in [point refinement](1192_point_refinement.md)
 when it fixes the first field. Supply the second projection only when
@@ -17,11 +17,11 @@ belongs to that exact slot. This narrows the information supplied to
 inference. It adds no equation, assumes no injectivity of the local
 function and leaves the erasure, escape and conversion checks intact.
 
-[ApplicationRefinement.rebuild](../../agda-oxide/semantics/elab/context.agda)
+[ApplicationRefinement.rebuild](../../agda-oxide/semantics/elab/scope/context.agda)
 proves reconstruction from the first-field equation and a dependent
-witness. It specifies the pair law. [Context tests](../../agda-oxide/semantics/elab/context_test.ml)
+witness. It specifies the pair law. [Context tests](../../agda-oxide/semantics/elab/scope/context_test.ml)
 inspect the actual arguments, including the different-owner and
-pre-existing metavariable cases. [Elaboration tests](../../agda-oxide/semantics/elab/indices_test.ml)
+pre-existing metavariable cases. [Elaboration tests](../../agda-oxide/semantics/elab/constraints/indices_test.ml)
 check dependent inference through one and two slots and reject a
 different witness or a different application. More general record
 telescopes remain open.

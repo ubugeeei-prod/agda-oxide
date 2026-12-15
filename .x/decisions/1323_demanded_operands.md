@@ -1,6 +1,6 @@
 # Defer the operands a clause may discard
 
-The evaluator in [`eval.ml`](../../agda-oxide/semantics/core/eval.ml)
+The evaluator in [`eval.ml`](../../agda-oxide/semantics/core/eval/eval.ml)
 evaluates every operand of an application before it runs the callee's case
 tree. A recursive call that is duplicated into operands that the callee
 ignores therefore costs exponential work:
@@ -51,7 +51,7 @@ call. They are never stored in a value, in the state or in another domain.
 
 ## Decision
 
-[`Term.compile_call`](../../agda-oxide/semantics/core/term.ml) gives an
+[`Term.compile_call`](../../agda-oxide/semantics/core/term/term.ml) gives an
 installed tree a `Demand_call` plan when some leaf neither splits on nor
 reads an argument. The plan mirrors the nodes `run` passes without
 evaluating a term, namely `Bind`, `Bound (Var i)` and `Split`, and gives
@@ -93,7 +93,7 @@ The walk is `demand_run`:
 - **Values and diagnostics.** A leaf environment differs from the ordinary
   one only in cells that the leaf never reads. The reads include binder
   tactics, which read every cell, and open transport levels. The
-  [specification](../../agda-oxide/semantics/core/eval.agda) module
+  [specification](../../agda-oxide/semantics/core/eval/eval.agda) module
   `DemandedOperands` proves, for a first-order model with binders, that
   environments that agree on the cells a term reads give the same result.
   Replacing the cells outside a mask therefore preserves the value. This is

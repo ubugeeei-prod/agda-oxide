@@ -1,10 +1,10 @@
 # Separate reflected syntax construction and context operations
 
-Keep [Quotation](../../agda-oxide/semantics/elab/quotation.ml) as the entry
+Keep [Quotation](../../agda-oxide/semantics/elab/reflection/quotation.ml) as the entry
 point and leave its mutually recursive reflection operations together.
-[Quotation_kit](../../agda-oxide/semantics/elab/quotation_kit.ml) resolves
+[Quotation_kit](../../agda-oxide/semantics/elab/reflection/quotation_kit.ml) resolves
 the checked builtin constructors and builds lists, arguments and
-abstractions. [Quotation_context](../../agda-oxide/semantics/elab/quotation_context.ml)
+abstractions. [Quotation_context](../../agda-oxide/semantics/elab/reflection/quotation_context.ml)
 owns variable numbering, let substitution, instantiation and eta contraction.
 Both are included in the original wrapped library, preserving existing
 qualified calls. The largest source is now 598 lines.

@@ -6,7 +6,7 @@ incomplete order would reject valid datatypes, such as one in
 `Set (suc ℓ)` with a field in `Set ℓ`, whose sorts mention a variable.
 
 Module `LevelCompleteness` of
-[`unify.agda`](../../agda-oxide/semantics/core/unify.agda) proves the
+[`unify.agda`](../../agda-oxide/semantics/core/unify/unify.agda) proves the
 order complete for simple levels: a constant n, or one variable plus an
 offset, ℓ + k. These are the levels of `Set n` and `Set (ℓ + k)`, which
 most datatype and index declarations use. It proves:

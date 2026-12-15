@@ -29,7 +29,7 @@ with both library files registered and `--no-default-libraries -i .`.
 [Reduced cases](cases.csv) compare Agda 2.8.0 with `--double-check`
 and Ag2O before and after projection in reference, native, cached and
 projection modes. A zero status means acceptance. Start with the
-[abstraction test](../../../../agda-oxide/semantics/elab/abstraction_test.ml)
+[abstraction test](../../../../agda-oxide/semantics/elab/clauses/abstraction_test.ml)
 under `--safe --cubical`. The original tag, reversed branch order and
 a call to flip in the true branch now check. Matching a variable,
 naming evidence, using the input directly or exposing a dependent

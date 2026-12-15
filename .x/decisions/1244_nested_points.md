@@ -7,7 +7,7 @@ blocked because the definition is still being checked. The written
 right hand side at the endpoint reduces to `toS¹ z`.
 
 Extend [recursive path splits](0695_recursive_path_splits.md) by
-one step in [Clauses.check_boundaries](../../agda-oxide/semantics/elab/clauses.ml).
+one step in [Clauses.check_boundaries](../../agda-oxide/semantics/elab/clauses/clauses.ml).
 Inspect both sides just before ordinary equality checking. Require
 a direct unary split for the current owner and a call blocked on
 that same unfinished owner. The point must belong to the split
@@ -23,9 +23,9 @@ and for sealed definitions. No partial case tree is installed. Both
 endpoints still require equality and the original calls must pass
 termination checking.
 
-[UnaryPoint](../../agda-oxide/semantics/elab/clauses.agda) models
+[UnaryPoint](../../agda-oxide/semantics/elab/clauses/clauses.agda) models
 the two slot reads and proves the nested equation from a completed
-inner clause. The [tests](../../agda-oxide/semantics/elab/clauses_test.ml)
+inner clause. The [tests](../../agda-oxide/semantics/elab/clauses/clauses_test.ml)
 exercise the compiled tree, both orientations, mismatching point
 bodies and termination failures. Verifying that the implementation
 selects exactly the modeled branch remains open. The rule handles

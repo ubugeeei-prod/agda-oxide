@@ -13,7 +13,7 @@ among the first 32 pending equations and skips guarded equations. Use
 ordinary unification to equate the two levels. Keep the checks for
 unsettled constraints and the rollback behavior of `catchTC`.
 
-The [Agda example](../../agda-oxide/semantics/core/unify.agda) in
+The [Agda example](../../agda-oxide/semantics/core/unify/unify.agda) in
 `ReciprocalLevels` asks for two unknown levels whose maximum equals
 each of them and a supplied level. Under Agda 2.8.0 with safe double
 checking and all four agx evaluators, the inferred second level

@@ -17,13 +17,13 @@ certified and convertible field pairs can be skipped at a split.
 Keep every payload equation. The general unifier and the restriction
 against deleting reflexive equations are unchanged.
 
-[IndexedArgs](../../agda-oxide/semantics/elab/indices.agda) derives
+[IndexedArgs](../../agda-oxide/semantics/elab/constraints/indices.agda) derives
 head and tail equality and proves both inverse laws. Agda 2.8.0
 with double checking and four Ag2O evaluators checked all 336
 definitions. This example proves the equality laws for the indexed
 family. It does not prove the compiler's general criterion.
 
-The [native tests](../../agda-oxide/semantics/elab/indices_test.ml)
+The [native tests](../../agda-oxide/semantics/elab/constraints/indices_test.ml)
 exercise permutations, repeated variables, irrelevant fields and
 an unconstrained payload. In 85 exploratory inputs, the four modes
 rejected all 38 Agda rejections, including three syntax errors.

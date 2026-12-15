@@ -32,19 +32,19 @@ build first on odd pairs. Other verification ran concurrently. Each pair
 had identical output. All four sources checked with Agda 2.8.0.
 
 * [paths.agda](paths.csv) uses the first
-  [local path test](../../../../agda-oxide/semantics/elab/definitions_test.ml)
+  [local path test](../../../../agda-oxide/semantics/elab/clauses/definitions_test.ml)
   in module `paths` with the first endpoint annotated
   `λ (i : I) → f i`. Keep the three imports once and repeat the
   definitions with suffixes 0 through 159 on `outer`, `test` and `use`
   and their references, for 480 definitions.
 * [slots.agda](slots.csv) uses the
-  [blocked family test](../../../../agda-oxide/semantics/elab/pragmas_test.ml)
+  [blocked family test](../../../../agda-oxide/semantics/elab/declarations/pragmas_test.ml)
   in module `slots` with `--safe --lossy-unification`. Keep the imports,
   `P`, `F` and `pt` once. Repeat the two split examples in order, replacing
   `test` by `before` and `after` with suffixes 0 through 239. Supply
   `(pt {suc zero} {p})` in each successor branch, for 483 definitions.
 * [orders.agda](orders.csv) repeats the
-  [clause module test](../../../../agda-oxide/semantics/elab/declarations_test.ml)
+  [clause module test](../../../../agda-oxide/semantics/elab/declarations/declarations_test.ml)
   in module `orders`. Keep the imports once, suffix `pick`, `aux` and
   `goal` and their references with 0 through 159, and retain the
   successful body and application. For the first three clauses use

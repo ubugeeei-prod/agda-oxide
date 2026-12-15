@@ -16,13 +16,13 @@ The empty record contributes no variables. Advance the field index
 without adding an inverse entry, retaining the projection numbers
 of the other fields.
 
-The safe [EmptyField example](../../agda-oxide/semantics/core/rename.agda)
+The safe [EmptyField example](../../agda-oxide/semantics/core/rename/rename.agda)
 proves that rebuilding a payload from its other projection restores
 the whole record. Agreement on the reduced inputs implies pointwise
 agreement on arbitrary payloads. It also checks that inference picks
 the surviving projection. These are specification and source checks.
 
-The [controls](../../agda-oxide/semantics/elab/metas_test.ml) leave
+The [controls](../../agda-oxide/semantics/elab/constraints/metas_test.ml) leave
 the map unresolved for a no-eta record, ordinary constructors, a
 nonempty record and its unapplied constructor. This rule does not
 attempt recursive singleton search. See the [library check and

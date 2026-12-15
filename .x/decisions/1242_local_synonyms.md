@@ -25,8 +25,8 @@ side has been checked to hide the variable in the context. This extends
 [sequential rebinding](1241_let_shadowing.md). Later declarations see
 the replacement. A reference without an outer binding cannot recurse.
 
-The [synonym](../../agda-oxide/semantics/elab/synonym_terms.agda)
-and [local composition](../../agda-oxide/semantics/elab/definitions.agda)
+The [synonym](../../agda-oxide/semantics/elab/notations/synonym_terms.agda)
+and [local composition](../../agda-oxide/semantics/elab/clauses/definitions.agda)
 examples prove which field and binding are observed at arbitrary inputs.
 Agda 2.8.0 with double checking and four Ag2O modes checked 35 and 65
 definitions respectively. These are source-level laws. Connecting

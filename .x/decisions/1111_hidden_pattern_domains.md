@@ -9,7 +9,7 @@ insertion and coverage checks to the clause checker.
 
 Agda 2.8.0 and all four evaluators agreed on three positive cases and
 two rejections for incomplete clauses and an ill-typed branch. The
-[expression specification](../../agda-oxide/semantics/elab/expression.agda)
+[expression specification](../../agda-oxide/semantics/elab/expressions/expression.agda)
 includes a computation by reflexivity with two hidden splits. All 194
 definitions checked. The [prefix through makeUnique](../bench/history/2026_12_13_path_helpers/README.md)
 checks 50 definitions. The full source still exceeds the default budget.

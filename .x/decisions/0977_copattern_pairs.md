@@ -19,10 +19,10 @@ miss, project the result of the first selected auxiliary. Preserve
 the argument order, body steps and depth of the selected path. The
 ordinary whole-record result remains available.
 
-The [EtaFields model](../../agda-oxide/semantics/core/eval.agda) allows
+The [EtaFields model](../../agda-oxide/semantics/core/eval/eval.agda) allows
 a dependent second component and a further observation of either field.
 It assumes both helpers denote values. It does not prove tree recognition
-or implementation refinement. [Executable tests](../../agda-oxide/semantics/core/eval_test.ml)
+or implementation refinement. [Executable tests](../../agda-oxide/semantics/core/eval/eval_test.ml)
 compare modes, field identities, withheld helpers, replaced trees,
 saturation, argument order and exhaustion. The [measurements](../bench/history/2026_12_13_cubical_demand/README.md#projection-chains)
 include the four experiments together, timing regressions, a repeated

@@ -3,8 +3,8 @@
 [Decision](../../../decisions/1227_glue_opening.md) · [Checkpoints](checkpoints.csv) · [Early pairs](assign.csv) · [Later pairs](later.csv)
 
 Compare release builds of `4551fb3c` with and without the changes to
-[Eval](../../../../agda-oxide/semantics/core/eval.ml) and
-[Unify](../../../../agda-oxide/semantics/core/unify.ml) in `6bb69ea2`.
+[Eval](../../../../agda-oxide/semantics/core/eval/eval.ml) and
+[Unify](../../../../agda-oxide/semantics/core/unify/unify.ml) in `6bb69ea2`.
 Use the pinned OxCaml 5.4.0+ox on Darwin arm64. Concurrent builds and
 checks on this machine add timing noise. All modes share these reductions.
 

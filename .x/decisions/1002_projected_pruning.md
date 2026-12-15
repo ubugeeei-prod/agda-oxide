@@ -7,7 +7,7 @@ that projection for every possible set of free variables. Computing
 those variables by reading the whole right-hand side back can exhaust
 the step budget before the first argument is examined.
 
-In [prune](../../agda-oxide/semantics/core/unify.ml) skip this one
+In [prune](../../agda-oxide/semantics/core/unify/unify.ml) skip this one
 unsuccessful narrowing attempt in cached and native modes, with operand
 capture and rewriting inactive. Preserve assignment, restrictions,
 comparison, postponement and the later retry. Keep ordinary handling of

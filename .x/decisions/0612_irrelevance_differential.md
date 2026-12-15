@@ -7,7 +7,7 @@ arguments and `Prop` under `--prop`.
 ## What is tested
 
 The "irrelevance differential" case in
-[`heads_test.ml`](../../agda-oxide/semantics/elab/heads_test.ml) generates
+[`heads_test.ml`](../../agda-oxide/semantics/elab/expressions/heads_test.ml) generates
 3,000 modules from seed 2. Each module has a proof-irrelevant `P` with one
 constructor, an empty `Q : Prop`, a squash `Sq A : Prop`, a data type
 `D` whose constructor takes an irrelevant number, and `k : .ℕ → ℕ → ℕ`.

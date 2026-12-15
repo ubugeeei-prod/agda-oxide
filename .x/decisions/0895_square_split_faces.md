@@ -6,7 +6,7 @@ In Cubical's `HITs/SetTruncation/Properties.agda`, the recursor matches
 `y` for arbitrary `i`. The paths have the same endpoints, so both ways
 of restricting to a corner agree.
 
-[SquareSplit](../../agda-oxide/semantics/elab/clauses.agda) models
+[SquareSplit](../../agda-oxide/semantics/elab/clauses/clauses.agda) models
 endpoints and named neutral positions. It proves that the four checks
 are equivalent to preservation of the owner call on every face.
 `Calls.face-call` uses the [exposed slot selection](0886_nested_owner_arguments.md)

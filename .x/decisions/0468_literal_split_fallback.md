@@ -7,7 +7,7 @@ literal in the column. The fallback takes only the rows without one. It is
 compiled on its own and must cover. The coverage model of
 [decision 0456](0456_coverage_split_soundness.md) has no literals.
 
-[`clauses.agda`](../../agda-oxide/semantics/elab/clauses.agda), module
+[`clauses.agda`](../../agda-oxide/semantics/elab/clauses/clauses.agda), module
 `LiteralCoverage`, models columns of literals, written as numbers, with
 patterns that are a literal or a variable. It splits the first column the
 same way. It proves:

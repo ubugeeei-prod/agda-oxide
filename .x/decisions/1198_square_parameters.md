@@ -15,11 +15,11 @@ target comparison, the coordinate independence check, all boundary
 checks, positivity and the requirement to solve every constructor
 metavariable. Indexed carriers still need their separate index check.
 
-Agda 2.8.0 and the [constructor tests](../../agda-oxide/semantics/elab/datatypes_test.ml)
+Agda 2.8.0 and the [constructor tests](../../agda-oxide/semantics/elab/datatypes/datatypes_test.ml)
 agree on the inferred and explicit parameters. They reject substituting
 a different transitivity witness, changing the fixed corner or the
 moving edge, freezing the moving coordinate, and adding a negative
-recursive field. The [RelationSquare proof](../../agda-oxide/semantics/elab/datatypes.agda)
+recursive field. The [RelationSquare proof](../../agda-oxide/semantics/elab/datatypes/datatypes.agda)
 derives all four corner equations and the moving face at a generic
 coordinate from the endpoint laws of a relation's edges. It assumes
 typed witnesses and does not model inference.

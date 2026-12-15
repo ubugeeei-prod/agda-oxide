@@ -7,7 +7,7 @@ level to a de Bruijn index as `level - 1 - slot`. Callers rely on both
 paths returning the innermost binding, since shadowing decides which
 variable a name means.
 
-[`context.agda`](../../agda-oxide/semantics/elab/context.agda) now models
+[`context.agda`](../../agda-oxide/semantics/elab/scope/context.agda) now models
 the index as the result of adding names from the outermost level up,
 with a later binding replacing an earlier one, and proves:
 

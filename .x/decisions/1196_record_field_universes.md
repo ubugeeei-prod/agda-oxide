@@ -14,7 +14,7 @@ and the other universe families unchanged. Whether to extend this
 treatment to strict or propositional omega records remains open.
 
 Agda 2.8.0 with `--no-libraries --double-check --ignore-interfaces`
-and the [record tests](../../agda-oxide/semantics/elab/records_test.ml)
+and the [record tests](../../agda-oxide/semantics/elab/datatypes/records_test.ml)
 agree on these examples.
 
 | Declaration | Outcome |
@@ -26,7 +26,7 @@ agree on these examples.
 | The same field in a Setω₁ record | Accepted |
 | An additional field of type SSet at the earlier level under `--two-level` in a Setω record | Rejected |
 
-The [Agda example](../../agda-oxide/semantics/elab/records.agda) proves
+The [Agda example](../../agda-oxide/semantics/elab/datatypes/records.agda) proves
 that unpacking the dependent package returns the supplied value at
 any finite level. Both Agda and ag2o checked the example. The
 [paired runs](../bench/history/2026_12_14_record_sorts/README.md)

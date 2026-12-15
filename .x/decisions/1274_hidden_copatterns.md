@@ -8,7 +8,7 @@ exposes the record after a hidden successor pattern.
 does so after matching `refl` inside a pair. Checking the fields first
 asked for a projection on a family still blocked by a neutral argument.
 
-In [define_group](../../agda-oxide/semantics/elab/definitions.ml),
+In [define_group](../../agda-oxide/semantics/elab/clauses/definitions.ml),
 keep the existing requirement of a rigidly blocked application of
 an unsealed function. Inspect parenthesized, hidden and instance
 arguments of the first projection clause using the ordinary argument
@@ -20,7 +20,7 @@ visited. Ambiguous constructors and variables provide no such evidence.
 This choice changes the order of checking. The mixed clause path checks
 the original patterns against the telescope, then checks projections in
 the refined branch. Field completeness, constructor coverage, termination
-and unresolved goals remain mandatory. The [tests](../../agda-oxide/semantics/elab/copatterns_test.ml)
+and unresolved goals remain mandatory. The [tests](../../agda-oxide/semantics/elab/clauses/copatterns_test.ml)
 include incomplete fields, a missing zero case, a variable in place
 of `refl`, a mismatched binder, a loop and an unsolved hole.
 Support for a split visible only in a later clause remains open.

@@ -34,4 +34,4 @@ and individual reductions with fixed step accounting. The model identifies the
 rightmost saturated argument and both alias positions. The executable tests
 check actual value identity, stale and restored plans, failure order, fresh
 closures, fuel, depth and allocation.
-[Agda model](../../agda-oxide/semantics/core/eval.agda) · [Evaluator tests](../../agda-oxide/semantics/core/eval_test.ml)
+[Agda model](../../agda-oxide/semantics/core/eval/eval.agda) · [Evaluator tests](../../agda-oxide/semantics/core/eval/eval_test.ml)

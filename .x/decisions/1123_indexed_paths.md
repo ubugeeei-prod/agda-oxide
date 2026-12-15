@@ -22,7 +22,7 @@ In particular a diagonal point forces the two outer objects to
 agree, while a path with two fresh objects preserves their order.
 
 Agda 2.8.0 and Ag2O check the copy example in
-[the datatype tests](../../agda-oxide/semantics/elab/datatypes_test.ml).
+[the datatype tests](../../agda-oxide/semantics/elab/datatypes/datatypes_test.ml).
 Both reject a wrong diagonal, transposed indices and a constant
 branch at either end. Agda also checks the moving-index control.
 Ag2O leaves it unsupported until the split can transport along the

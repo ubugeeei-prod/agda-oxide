@@ -22,7 +22,7 @@ head. Preserve the unknown result otherwise and exclude rewriting
 and operand capture. Inversion still has to match the clause and
 compare its reduced result with the other side.
 
-The [specification](../../agda-oxide/semantics/elab/instances.agda)
+The [specification](../../agda-oxide/semantics/elab/constraints/instances.agda)
 checks the inferred divisor. Agda 2.8.0 with double checking and agx
 agree on an identity conversion, a conversion mapping zero to one,
 and two ambiguous cases. The ambiguous goals remain unsolved.

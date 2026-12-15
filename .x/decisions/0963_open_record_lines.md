@@ -18,7 +18,7 @@ discards speculative metas. Clear all entries on normal or exceptional
 exit. Forked checkers start empty. This is local specialization under
 Dependent JIT Language Specification v0.1 §§14.5–14.7.
 
-[Tests](../../agda-oxide/semantics/core/unify_test.ml) check identity,
+[Tests](../../agda-oxide/semantics/core/unify/unify_test.ml) check identity,
 eviction, fork, speculative solution, rollback, failure and exhaustion.
 The existing ProjectedTransport model covers the selected field under
 its premises. It does not establish the lifetime of these slots.

@@ -21,7 +21,7 @@ remain in the graph check. Resource exceptions propagate. Fuel use
 can change, so compare work to the same installation and check
 completed inputs independently.
 
-The [model](../../agda-oxide/semantics/core/unify.agda) assumes
+The [model](../../agda-oxide/semantics/core/unify/unify.agda) assumes
 reflexivity and a valid equality witness. It proves that delaying
 a proof preserves the answer under those assumptions. The native
 tests exercise the schedule, reset, isolation, exhaustion and a

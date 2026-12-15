@@ -18,7 +18,7 @@ was unresolved. Data.Nat.Root still exhausts the literal range.
 
 Measure the [observation rule](../../../decisions/1126_observed_index_tags.md)
 on a source whose tag remains unknown. Start with the declarations
-through `move` in the [constructor tag test](../../../../agda-oxide/semantics/elab/elab_test.ml).
+through `move` in the [constructor tag test](../../../../agda-oxide/semantics/elab/driver/elab_test.ml).
 Add the following inside the parameterized module and repeat the
 test with suffixes 0 through 255.
 

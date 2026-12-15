@@ -32,10 +32,10 @@ forward map, move the image along the base, then open the right branch at
 one for the fibre centre. Charge both selections. No part of this operation
 retains the environment for a subsequent transport.
 
-[GlueEndpoints](../../agda-oxide/semantics/core/eval.agda) establishes the
+[GlueEndpoints](../../agda-oxide/semantics/core/eval/eval.agda) establishes the
 two selections assuming the branch reads only covered levels and the
 environment agrees below the fresh level. It leaves the correspondence
-of those premises with the implementation open. [Evaluator cases](../../agda-oxide/semantics/core/eval_test.ml)
+of those premises with the implementation open. [Evaluator cases](../../agda-oxide/semantics/core/eval/eval_test.ml)
 exercise both coordinates in the same result, all four modes, visibility,
 capture bounds, fallback and exhaustion.
 
@@ -46,7 +46,7 @@ threshold for [inspection reuse](1057_lambda_inspection.md). With that
 threshold we saw 93,582 transports at the same guard. Lowering it to
 256 brought the count to 78,093. Keep the delayed first probe, backoff,
 32 buckets of four entries, full capture checks and read-only lifetime.
-Only completed comparisons can enter the table. The [solver regression](../../agda-oxide/semantics/core/unify_test.ml)
+Only completed comparisons can enter the table. The [solver regression](../../agda-oxide/semantics/core/unify/unify_test.ml)
 fits the repeated height-eight comparison into 5,400 steps and rejects a
 different capture. The old admission threshold exhausts that budget.
 

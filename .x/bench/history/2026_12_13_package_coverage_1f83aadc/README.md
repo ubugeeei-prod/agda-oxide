@@ -68,8 +68,8 @@ compiled and failed an assertion.
 
 Agda 2.8.0 with double checking and all four agx modes agreed on
 three successes and seven rejections in the reduced source checks.
-The [positivity tests](../../../../agda-oxide/semantics/elab/positivity_test.ml)
-and [datatype tests](../../../../agda-oxide/semantics/elab/datatypes_test.ml)
+The [positivity tests](../../../../agda-oxide/semantics/elab/datatypes/positivity_test.ml)
+and [datatype tests](../../../../agda-oxide/semantics/elab/datatypes/datatypes_test.ml)
 cover the negative occurrences and all four side computations.
 
 ## Separate upstream Cubical checks
@@ -91,7 +91,7 @@ remains outside this subset.
 ran 4,732 named cases. Agda double-checked all 138 safe specifications.
 All four agx modes returned identical output for the same sources
 (SHA-256 `2025f3eb3e7334485e12e50e3832af1233077a2bb654d8fa06042882093aab0b`).
-The [proof for applied constructors](../../../../agda-oxide/semantics/elab/positivity.agda)
+The [proof for applied constructors](../../../../agda-oxide/semantics/elab/datatypes/positivity.agda)
 models occurrence composition. Native refinement remains open.
 The [instrumented run](coverage.json) covered 38,379 of 39,810 lines and 19,676 of 21,731 outcomes
 across 114 implementations with no skipped points.

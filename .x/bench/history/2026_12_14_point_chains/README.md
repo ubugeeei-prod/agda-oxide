@@ -23,7 +23,7 @@ first (261 definitions).
 The control showed no measurable change in elapsed time. The
 instruction count fell by 0.06%.
 
-For a depth probe, take the [first test](../../../../agda-oxide/semantics/elab/clauses_test.ml).
+For a depth probe, take the [first test](../../../../agda-oxide/semantics/elab/clauses/clauses_test.ml).
 Start with `x` and wrap it in alternating constructors, first `inc`
 then `dec`, to depths 2, 3, 5, 9, 17, 33 and 65. Use the resulting
 term as the left endpoint and `x` as the right. In the negative

@@ -3,7 +3,7 @@
 The [glued section rule](1078_glued_sections.md) compares the partial
 section on its defining faces and the image everywhere. Specialize the
 section comparison to the boundary of one path dimension in the
-[interval specification](../../agda-oxide/semantics/core/unify.agda).
+[interval specification](../../agda-oxide/semantics/core/unify/unify.agda).
 
 `IntervalConversion.PathBoundary` substitutes each endpoint for the
 chosen atom and runs the existing conversion test twice. In the

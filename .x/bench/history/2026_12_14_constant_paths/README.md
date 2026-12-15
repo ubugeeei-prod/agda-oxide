@@ -3,7 +3,7 @@
 [Decision](../../../decisions/1234_constant_paths.md) · [Exploratory runs](checkpoints.csv) · [Bound table](bounds.csv) · [Samples](samples.csv)
 
 Use the pinned OxCaml 5.4.0+ox on Darwin arm64. Compare release builds
-of `2e9999a3` with and without the [evaluator](../../../../agda-oxide/semantics/core/eval.ml)
+of `2e9999a3` with and without the [evaluator](../../../../agda-oxide/semantics/core/eval/eval.ml)
 changes through `0f0bf6ce`. Keep elaboration, renaming, JIT and the CLI at
 the same revision. All measurements use one worker except for the
 separate 62-root checks.

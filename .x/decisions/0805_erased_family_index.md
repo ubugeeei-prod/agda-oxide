@@ -6,7 +6,7 @@ caught a stale diagnostic position for Issue5058b after the
 The previous checker reported the omitted type of `p` in the declaration
 of `F` at 13:9. Export the first 13 lines of Issue5058b as a standalone
 module. Agda 2.8.0 with fresh interfaces and agx both accept that prefix.
-The [generalization test](../../agda-oxide/semantics/elab/generalization_test.ml)
+The [generalization test](../../agda-oxide/semantics/elab/constraints/generalization_test.ml)
 keeps it as a positive control.
 
 In the full fixture Agda first reports the blocked equation for `x`

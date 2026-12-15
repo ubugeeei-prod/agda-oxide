@@ -14,7 +14,7 @@ to preserve the indices of the remaining environment. Retained calls
 still receive the original argument. Keep the ordinary evaluation
 order under operand capture or rewriting.
 
-The [four-mode tests](../../agda-oxide/semantics/core/eval_test.ml)
+The [four-mode tests](../../agda-oxide/semantics/core/eval/eval_test.ml)
 exercise a solved and an open meta, a use under a binder, operand
 capture and a retained call. [Measurements](../bench/history/2026_12_14_constant_path/README.md)
 include a repeated path, the unchanged prefix and the next unsupported

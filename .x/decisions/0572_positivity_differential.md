@@ -7,7 +7,7 @@ differential test against pinned Agda 2.8.0.
 ## What is tested
 
 The "positivity differential" cases in
-[`positivity_test.ml`](../../agda-oxide/semantics/elab/positivity_test.ml)
+[`positivity_test.ml`](../../agda-oxide/semantics/elab/datatypes/positivity_test.ml)
 generate 1,500 modules from seed 2 with a linear congruential generator in
 the test, so they do not depend on the standard library's `Random`. Each
 module declares one to three types `D0…`, either as a `mutual` block or as

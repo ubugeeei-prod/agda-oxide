@@ -27,7 +27,7 @@ neither looks up a function by name nor retains any conversion state.
 All four argument comparisons have succeeded in this trial. Under the
 resulting solutions, applying the same path former to the same level,
 pointwise constant family and endpoints respects those equalities.
-[ForwardedPath](../../agda-oxide/semantics/core/unify.agda) models this
+[ForwardedPath](../../agda-oxide/semantics/core/unify/unify.agda) models this
 congruence given the four equalities. The implementation establishes the
 shape and identity premises separately. Native cases exercise scope,
 changed endpoints and rollback of a provisional assignment.

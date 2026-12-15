@@ -17,7 +17,7 @@ termination checking across a rollback. Supporting such a blocked
 branch remains open.
 
 Agda 2.8.0 with `--safe --double-check` and the four Ag2O evaluators
-checked the [local proof](../../agda-oxide/semantics/elab/metaprograms.agda)
+checked the [local proof](../../agda-oxide/semantics/elab/reflection/metaprograms.agda)
 that the selected branch supplies the specified numeral for any input.
 This tests the macro on a concrete instance. The proof does not model
 the instance search algorithm. The executable cases also check recovery

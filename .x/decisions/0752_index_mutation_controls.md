@@ -1,7 +1,7 @@
 # Exercise strict splits and record refinements through source programs
 
 Keep the implementation at `bac19325` fixed. Compare the adjacent
-[index suite](../../agda-oxide/semantics/elab/indices_test.ml) with and
+[index suite](../../agda-oxide/semantics/elab/constraints/indices_test.ml) with and
 without new examples using the [mutation runner](0108_mutation_testing.md).
 
 ```

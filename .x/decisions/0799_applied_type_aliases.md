@@ -26,7 +26,7 @@ applied or overapplied aliases still require all arguments. The same
 fallback applies beyond the existing polarity mask width and when a
 variable in head position would require general substitution.
 
-The new proof in [unify.agda](../../agda-oxide/semantics/core/unify.agda)
+The new proof in [unify.agda](../../agda-oxide/semantics/core/unify/unify.agda)
 and the negative control agree with Agda 2.8.0 under all four agx
 evaluators. Unit tests exercise parameter order, repeated arguments,
 chained lambda aliases, arity mismatches and sealing. The

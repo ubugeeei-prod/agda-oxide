@@ -20,7 +20,7 @@ constant. Require that projection commutes with both transports and
 selects a type with identity transport. In that case the corrected
 line is immaterial to this one field. Keep the whole cast blocked.
 
-[Eval.project_identity_cast](../../agda-oxide/semantics/core/eval.ml)
+[Eval.project_identity_cast](../../agda-oxide/semantics/core/eval/eval.ml)
 requires a rigidly blocked cast and transported reflexivity at zero.
 Check that the registered transport has the same Kan primitives as
 homogeneous composition. Reuse the homogeneous identity telescope and
@@ -38,7 +38,7 @@ record parameters separately at 32. Use the existing charged opening,
 occurrence and case tree traversals and enter a depth frame before
 projecting recursively.
 
-[IdentityCastProjection](../../agda-oxide/semantics/core/eval.agda)
+[IdentityCastProjection](../../agda-oxide/semantics/core/eval/eval.agda)
 proves the two moves reduce to the original field given a direct
 projection law and identity field transport. Deriving those premises
 from checked metadata in the implementation remains open. More

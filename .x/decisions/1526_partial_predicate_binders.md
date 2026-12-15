@@ -18,7 +18,7 @@ saved depth on every exit. Splits, rewrite rules and definitions from
 the open block still use the ordinary graph.
 
 Agda 2.8.0 with `--safe --without-K` and all four Ag2O evaluators agree
-on the [binary predicate](../../agda-oxide/semantics/elab/positivity_test.ml),
+on the [binary predicate](../../agda-oxide/semantics/elab/datatypes/positivity_test.ml),
 the swapped fields and a split on the final argument. The swap identifies
 the arrow domain in the first argument of `Pack`. The split reports the
 first argument of `Cond`. Moving the predicate into the same mutual block

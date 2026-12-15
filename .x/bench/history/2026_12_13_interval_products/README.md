@@ -70,7 +70,7 @@ case of overlapping candidates or exponential expansion.
 
 ## Inference without an equivalence or composition
 
-The [expression test](../../../../agda-oxide/semantics/elab/expression_test.ml)
+The [expression test](../../../../agda-oxide/semantics/elab/expressions/expression_test.ml)
 named `should infer a shared type argument without expanding its solution`
 provides `family.agda`. Vary the depth in `tower 18 Bool`. The declaration
 `examine : {A : Set} → Wrap A → Bool` needs an implicit type argument.

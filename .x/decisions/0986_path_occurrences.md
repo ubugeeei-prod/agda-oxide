@@ -23,7 +23,7 @@ at the enclosing polarity. The type annotations are absent from
 `IApply`. Keep the conservative rule on other heads. This does not
 change the treatment of `PathP` as a field type.
 
-The [occurrence model](../../agda-oxide/semantics/elab/positivity.agda)
+The [occurrence model](../../agda-oxide/semantics/elab/datatypes/positivity.agda)
 proves that the combined test rejects exactly when at least one of the
 four sources rejects under the enclosing use. The model assumes the
 sources are identified correctly. Native refinement remains open.

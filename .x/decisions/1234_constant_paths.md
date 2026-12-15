@@ -30,7 +30,7 @@ visit frame. Across six completed inputs this avoids 7,835,248 bytes
 compared with capturing the state and adding the extra recursive helper.
 Both implementations take the same number of steps.
 
-The [collision test](../../agda-oxide/semantics/core/unify_test.ml) uses
+The [collision test](../../agda-oxide/semantics/core/unify/unify_test.ml) uses
 five different rigid bounds behind identical hash prefixes. It exercises
 both retention and eviction. The `TransportScope.merge-fresh` lemma still
 applies to an exact stored bound. Bounding the lookup and identifying
@@ -56,9 +56,9 @@ suspended under the [same head check](1200_suspended_record_families.md)
 as a syntactic application. Check every elimination and the exact
 positive parameter count, with at most 32 applications.
 
-[ConstantPathField and GlueEndpoints.constant](../../agda-oxide/semantics/core/eval.agda)
+[ConstantPathField and GlueEndpoints.constant](../../agda-oxide/semantics/core/eval/eval.agda)
 prove the binder and fixed-environment equations under their stated
-premises. The [executable tests](../../agda-oxide/semantics/core/eval_test.ml)
+premises. The [executable tests](../../agda-oxide/semantics/core/eval/eval_test.ml)
 exercise both fields, stale plans, visibility, arity, constant and variable
 base lines, and all four evaluator modes. Full refinement of the guard
 and readback implementation is open.

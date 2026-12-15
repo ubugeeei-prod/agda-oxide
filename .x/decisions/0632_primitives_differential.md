@@ -8,7 +8,7 @@ reduction accepts a false equation by `refl`.
 ## What is tested
 
 The "primitives differential" case in
-[`pragmas_test.ml`](../../agda-oxide/semantics/elab/pragmas_test.ml)
+[`pragmas_test.ml`](../../agda-oxide/semantics/elab/declarations/pragmas_test.ml)
 generates 3,000 modules from seed 1. Each has one to five equations
 proved by `refl`, drawn from sixteen templates. One time in four the
 right-hand side has one mistake: a value off by one, a negated Boolean,

@@ -21,7 +21,7 @@ once per binary to warm up and then in seven alternating pairs,
 changed first on odd pairs. Other verification ran concurrently.
 Each pair produced identical output. Agda 2.8.0 checked both inputs.
 
-Use the [expression tests](../../../../agda-oxide/semantics/elab/expression_test.ml)
+Use the [expression tests](../../../../agda-oxide/semantics/elab/expressions/expression_test.ml)
 with their options and imports. Keep the common definitions once.
 
 * [grouped.agda](grouped.csv) uses the grouped path lambda example in

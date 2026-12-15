@@ -8,14 +8,14 @@ constant metavariable. The source already supplies the whole family.
 Recovering that information later requires solving a metavariable at a
 non-variable argument such as `(f x , refl)`.
 
-[Regroup](../../agda-oxide/semantics/elab/expression.ml) a resolved
+[Regroup](../../agda-oxide/semantics/elab/expressions/expression.ml) a resolved
 global prefix with two explicit operands and a parenthesized final
 argument. Require a signature taking two functions, with the same
 datatype heading the input, output and expected result. Keep the
 grouping inside every operand. Local shadowing, notation and macros
 retain their existing paths.
 
-[Check the source first](../../agda-oxide/semantics/elab/heads.ml)
+[Check the source first](../../agda-oxide/semantics/elab/expressions/heads.ml)
 when all three nondependent operands are waiting, relevant and
 unerased, and any earlier arguments are ready. Require the unresolved
 function domains to be convertible to the respective final parameters
@@ -24,7 +24,7 @@ operand goes through the usual checking operation exactly once.
 Build the application in its written order. No equality, assignment
 or resource check is removed.
 
-[Tests](../../agda-oxide/semantics/elab/heads_test.ml) include the
+[Tests](../../agda-oxide/semantics/elab/expressions/heads_test.ml) include the
 parenthesized and flat forms, a wrong unit argument, wrong source,
 inconsistent result and unresolved hole. [The comparison](../bench/history/2026_12_14_map_domains/README.md)
 also measures a map whose family is constant. Extending this check

@@ -5,7 +5,7 @@ the outside in. The assignment can solve more metavariables while
 checking the resulting faces. A failure on the last face must undo all
 those changes as well as the original candidate.
 
-The [specification](../../agda-oxide/semantics/elab/metas.agda) separates
+The [specification](../../agda-oxide/semantics/elab/constraints/metas.agda) separates
 three obligations in `PathAssignment`.
 
 * `Levels.sound` and `Levels.complete` characterize the level check on

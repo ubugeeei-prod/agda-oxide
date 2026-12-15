@@ -113,7 +113,7 @@ with the enclosing definition.
 ## Productivity model
 
 Module `Productivity` of
-[`termination.agda`](../../agda-oxide/semantics/elab/termination.agda)
+[`termination.agda`](../../agda-oxide/semantics/elab/datatypes/termination.agda)
 models a stream by its elements, `ℕ → A`, so every stream in the model is
 total. A corecursive equation `xs = F xs` is guarded when F is contractive:
 streams that agree on their first n elements are sent to streams that agree

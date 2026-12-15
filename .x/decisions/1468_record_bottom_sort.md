@@ -12,7 +12,7 @@ The final sort comparison still checks the full field sort with all solved
 levels. A `Set₁` bound or `--prop` leaves the open sort unresolved in the
 reduced case. These controls agree with Agda 2.8.0 `--double-check`.
 
-The [record tests](../../agda-oxide/semantics/elab/records_test.ml)
+The [record tests](../../agda-oxide/semantics/elab/datatypes/records_test.ml)
 exercise both forms and the negative controls. The
 [package replay](../bench/history/2026_12_15_record_bottom_sort/README.md)
 records twelve accepted modules and a comparison on a shared workload.

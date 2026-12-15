@@ -1,6 +1,6 @@
 # Equal spines under lossy unification
 
-[Unifier](../../../../agda-oxide/semantics/core/unify.ml) · [Decision](../../../decisions/1343_grouppath_lossy_profile.md)
+[Unifier](../../../../agda-oxide/semantics/core/unify/unify.ml) · [Decision](../../../decisions/1343_grouppath_lossy_profile.md)
 
 `Cubical.Algebra.Group.GroupPath` enables `--lossy-unification`. A
 debug build printed the steps of every `Session.unify` call above one

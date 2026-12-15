@@ -7,7 +7,7 @@ At either endpoint of the second truncation's path, a recursive call
 takes the refined first point and the chosen endpoint. Reversing the
 entire environment would supply the point's field as an extra argument.
 
-Extend the slot model in [clauses.agda](../../agda-oxide/semantics/elab/clauses.agda)
+Extend the slot model in [clauses.agda](../../agda-oxide/semantics/elab/clauses/clauses.agda)
 with `NestedOwner`. The slot list consists of the exposed arguments,
 newest first, followed by the free prefix in descending order. Looking
 up each slot at index `level - 1 - slot` and prepending its value gives

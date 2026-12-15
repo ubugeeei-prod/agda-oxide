@@ -10,7 +10,7 @@ quotation, and a quotation can run while checking another field.
    through line 220, three projected IsAbGroup.isGroup lines each consumed
    13,857,324 steps. Each time, the observer saw 13,433,324 of them inside
    repeated reads of a completed value at the same binder level. Try
-   bounded sharing within one [projected line](../../agda-oxide/semantics/core/eval.ml#L2830)
+   bounded sharing within one [projected line](../../agda-oxide/semantics/core/eval/eval_fields.ml#L381)
    first. The plain recursive quote used there precedes the exported
    shared quote in the module. Check the prefix through line 216 as a
    control and include the full resource-limited root. A smaller number

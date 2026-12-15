@@ -2,7 +2,7 @@
 
 Separate the selection and face obligations of
 [decision 0869](0869_projected_transport.md) in
-[eval.agda](../../agda-oxide/semantics/core/eval.agda).
+[eval.agda](../../agda-oxide/semantics/core/eval/eval.agda).
 
 `TransportSelection` starts after the record and application spine
 checks. A successful lookup must find the requested projection at the

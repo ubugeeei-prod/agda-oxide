@@ -1,10 +1,10 @@
 # Separate elaboration sessions from module loading
 
-Keep [Elab](../../agda-oxide/semantics/elab/elab.ml) as the public entry
+Keep [Elab](../../agda-oxide/semantics/elab/driver/elab.ml) as the public entry
 point for root checks, import prefixes, highlighting and navigation.
-[Elab_session](../../agda-oxide/semantics/elab/elab_session.ml) owns session
+[Elab_session](../../agda-oxide/semantics/elab/driver/elab_session.ml) owns session
 construction, goal access and import snapshots.
-[Elab_modules](../../agda-oxide/semantics/elab/elab_modules.ml) keeps
+[Elab_modules](../../agda-oxide/semantics/elab/driver/elab_modules.ml) keeps
 recursive source checking, module loading and cycle detection together.
 
 The two includes keep the original names and type identities. Removing

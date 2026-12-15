@@ -14,7 +14,7 @@ final target and its parameters as for a line. Deeper towers still
 require field boundaries. See the [corner proof](0906_square_edge_endpoints.md).
 
 Agda 2.8.0 with double checking and agx compute all four sides of
-[the reduced example](../../agda-oxide/semantics/elab/datatypes_test.ml).
+[the reduced example](../../agda-oxide/semantics/elab/datatypes/datatypes_test.ml).
 Both reject reversing the path and confusing the two edges at a
 generic point. In the first case agx reports an unsupported constructor
 where Agda reports unequal terms. Both accept the same earlier edge

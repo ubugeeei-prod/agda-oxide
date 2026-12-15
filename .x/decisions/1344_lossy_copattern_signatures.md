@@ -38,16 +38,16 @@ the same way.
 ## Decision
 
 The auxiliary function of each copattern field in
-[`copatterns.ml`](../../agda-oxide/semantics/elab/copatterns.ml) and the
+[`copatterns.ml`](../../agda-oxide/semantics/elab/clauses/copatterns.ml) and the
 helper function of a pattern lambda in
-[`declarations.ml`](../../agda-oxide/semantics/elab/declarations.ml)
+[`declarations.ml`](../../agda-oxide/semantics/elab/declarations/declarations.ml)
 are now read back with `Core.quote_signature`. Split signatures and
 with-helper telescopes already use it. Without `--lossy-unification` it is
 the ordinary readback, so only files that enable the option change.
 
 ## Evidence
 
-[`copatterns_test`](../../agda-oxide/semantics/elab/copatterns_test.ml)
+[`copatterns_test`](../../agda-oxide/semantics/elab/clauses/copatterns_test.ml)
 accepts the reduction under `--lossy-unification`, both as a copattern
 clause and below a split, and rejects both without the option. Pinned Agda
 2.8.0 gives the same four verdicts. The Cubical reductions with

@@ -9,7 +9,7 @@ checked when `unquote` and `unquoteDecl` land.
 ## What is proved
 
 The `reflect` section of
-[`quotation.agda`](../../agda-oxide/semantics/elab/quotation.agda)
+[`quotation.agda`](../../agda-oxide/semantics/elab/reflection/quotation.agda)
 extends the de Bruijn model of 0530. `reflect` contracts every lambda from
 the inside out, as `eta_contract` in `quotation.ml` does. The model takes
 unquoting to embed a reflected term back into the core syntax unchanged.

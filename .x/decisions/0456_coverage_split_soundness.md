@@ -6,7 +6,7 @@ unless it can show that the branch is empty. A missed case lets a
 function get stuck on a closed argument, which breaks canonicity. No
 model stated what a successful check guarantees.
 
-[`clauses.agda`](../../agda-oxide/semantics/elab/clauses.agda), module
+[`clauses.agda`](../../agda-oxide/semantics/elab/clauses/clauses.agda), module
 `SplitOrder.Coverage`, checks a matrix of patterns against a signature
 `ctors`, which gives each type's constructors and their argument types.
 Splitting the first column makes one branch per constructor of the

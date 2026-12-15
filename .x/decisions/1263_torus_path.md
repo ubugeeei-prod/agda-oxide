@@ -18,7 +18,7 @@ heterogeneous composition over `λ i → P (fill i)`, with sides
 ends at the input. At dimension i it composes on `φ ∨ ~ i`, using
 `u (i ∧ j)` on φ and a on the other face.
 
-[Eval.split_path_composition](../../agda-oxide/semantics/core/eval.ml)
+[Eval.split_path_composition](../../agda-oxide/semantics/core/eval/eval.ml)
 requires a visible, unindexed higher inductive type in a universe,
 a first split with a path branch, and a path motive at a closed level
 when opened at a fresh variable. The bare input type must itself have
@@ -29,7 +29,7 @@ Exclude projections, rewriting and operand capture. Build one fixed
 filler template, entering a depth frame for the mapped call and
 composition. The ordinary evaluator charges the nested operations.
 
-[SplitPathBox](../../agda-oxide/semantics/core/eval.agda) proves that
+[SplitPathBox](../../agda-oxide/semantics/core/eval/eval.agda) proves that
 the mapped walls agree with the base at zero and with the image of the
 lid at one given the filler laws. Establishing those laws for the
 generated syntax and extending the rule to dependent trailing binders
@@ -42,7 +42,7 @@ argument inferred. When a fresh coordinate of an unknown path equals
 an explicit lambda and its family at that coordinate is itself a
 path, solve the original path before function eta adds another
 coordinate. This retains both boundaries in the path application.
-Use the [existing assignment trial](../../agda-oxide/semantics/core/unify.ml)
+Use the [existing assignment trial](../../agda-oxide/semantics/core/unify/unify.ml)
 for inversion, scope checks and endpoint comparison. A disagreement
 on either edge rolls the trial back.
 

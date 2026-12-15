@@ -13,7 +13,7 @@ and insertion of skipped binders. The existing planner decides when
 the result can constrain the operand. A missing constraint still
 leaves an unsolved argument.
 
-The [nested application test](../../agda-oxide/semantics/elab/heads_test.ml)
+The [nested application test](../../agda-oxide/semantics/elab/expressions/heads_test.ml)
 checks the projected family after a skipped binder. Agda 2.8.0 and
 Ag2O reject a mismatched endpoint, a natural used as an interval
 point and a misspelled argument. The control with a positional hidden

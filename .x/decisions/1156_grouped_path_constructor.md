@@ -17,7 +17,7 @@ nested parentheses costs one checking step per layer.
 
 The ordinary constructor check still selects the constructor, checks
 its fields and checks any path application at an interval. The
-[regression tests](../../agda-oxide/semantics/elab/expression_test.ml)
+[regression tests](../../agda-oxide/semantics/elab/expressions/expression_test.ml)
 include a reversed interval, a shadowing lambda, a missing field value,
 a wrong field type, a non-interval point and mismatched endpoints.
 The [replay](../bench/history/2026_12_14_hopf/README.md) includes

@@ -11,7 +11,7 @@ descents. Raise `Resource_exhausted Depth` when a further descent is
 required. A fieldless record requires no descent, so its constructor can
 still refute an absurd pattern at the boundary.
 
-The [index tests](../../agda-oxide/semantics/elab/indices_test.ml)
+The [index tests](../../agda-oxide/semantics/elab/constraints/indices_test.ml)
 build `record Box (A : Set) : Set where field get : A` and check
 `elim ()` from a nested box to the empty type. The following outcomes
 use Agda 2.8.0 with `--no-libraries --double-check`.

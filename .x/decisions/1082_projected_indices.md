@@ -8,7 +8,7 @@ value. Check the expected datatype and skip erased and irrelevant
 projections. Use the existing dependent field comparison, occurs check
 and restrictions on eliminating reflexive equations without K.
 
-The [dependent pair specification](../../agda-oxide/semantics/elab/indices.agda)
+The [dependent pair specification](../../agda-oxide/semantics/elab/constraints/indices.agda)
 proves both round trips between equality of pairs and equality of
 their fields with transport. This proves the mathematical decomposition.
 The implementation guards are covered by executable controls. Agda

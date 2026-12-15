@@ -11,7 +11,7 @@ first domains and retry pending constructors before checking the
 whole law. No endpoint equality or dependent field is discharged
 by this scheduling step.
 
-[Tests](../../agda-oxide/semantics/elab/heads_test.ml) cover the
+[Tests](../../agda-oxide/semantics/elab/expressions/heads_test.ml) cover the
 product and its opposite. A swapped witness, an incorrect law,
 a permuted argument and an unresolved proof all fail. Laws that
 do not determine the carrier can still leave the operation blocked.

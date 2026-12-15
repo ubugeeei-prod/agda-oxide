@@ -19,7 +19,7 @@ and functions with rewrite rules on the ordinary path.
 Checking only membership in the dependency graph was insufficient.
 It missed a predicate written before the first datatype in the same
 mutual block. Require the function to predate the entire block.
-The [regressions](../../agda-oxide/semantics/elab/positivity_test.ml)
+The [regressions](../../agda-oxide/semantics/elab/datatypes/positivity_test.ml)
 cover the accepted predicate, a negative occurrence, a case split
 and the mutual example. All four agree with Agda 2.8.0. Support for
 additional missing binders remains open.

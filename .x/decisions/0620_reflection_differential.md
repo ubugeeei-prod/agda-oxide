@@ -8,7 +8,7 @@ are where the reflection lane recently fixed two wrong acceptances
 ## What is tested
 
 The "reflection differential" case in
-[`metaprograms_test.ml`](../../agda-oxide/semantics/elab/metaprograms_test.ml)
+[`metaprograms_test.ml`](../../agda-oxide/semantics/elab/reflection/metaprograms_test.ml)
 generates 3,000 modules from seed 1. Each declares ten macros over
 `Agda.Builtin.Reflection`: a constant, the identity on a quoted term,
 `suc` of a quoted term, a macro with a `ℕ` argument that is not quoted, a

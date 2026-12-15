@@ -1,7 +1,7 @@
 # Separate the execution tier, code generator and specialization policy
 
 Use independent controls for the three decisions in EvalJIT. Keep the
-[ordinary evaluator](../../agda-oxide/semantics/core/eval.ml) available
+[ordinary evaluator](../../agda-oxide/semantics/core/eval/eval.ml) available
 and compare the same observed operation across implementations. Retain
 the [slot calls](1388_eval_jit_slot_calls.md) and the new shape probes
 as experiments. No native backend is selected by this study.

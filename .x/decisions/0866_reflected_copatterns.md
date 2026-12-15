@@ -27,7 +27,7 @@ Agda 2.8.0 with double checking and agx both accept the reduced dependent
 round trip and nested projection case. Both reject the wrong inverse,
 an omitted field, a projection belonging to another record, a string
 in a natural field, an out-of-scope variable and a hidden projection.
-The [native cases](../../agda-oxide/semantics/elab/metaprograms_test.ml)
+The [native cases](../../agda-oxide/semantics/elab/reflection/metaprograms_test.ml)
 cover both argument orders of unify. Both checkers accept the original
 Embedding module on this checkout under ordinary package checking.
 See the [paired control](../bench/history/2026_12_12_reflected_copatterns/README.md).

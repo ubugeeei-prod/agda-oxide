@@ -8,7 +8,7 @@ argument and projecting a field. On leaving the abstract block, it hid
 those projections along with the proof. Outside the block two occurrences
 of the same lambda could then disagree.
 
-In [Binders.scoped_pattern](../../agda-oxide/semantics/elab/binders.ml),
+In [Binders.scoped_pattern](../../agda-oxide/semantics/elab/expressions/binders.ml),
 register the local projections of a lambda or dependent function binder
 as transparent. The record must still support eta. The argument comes
 from the newest context slot. No user definition is checked while
@@ -17,7 +17,7 @@ the body or codomain, including on exceptional exit. This changes which
 new names receive seals, leaving the current permissions to unfold
 existing definitions untouched.
 
-[Regression tests](../../agda-oxide/semantics/elab/binders_test.ml)
+[Regression tests](../../agda-oxide/semantics/elab/expressions/binders_test.ml)
 check that the public type computes, the abstract term remains hidden,
 different projections disagree and the local names cannot escape.
 An opaque signature already checks with transparent binders. Keep its

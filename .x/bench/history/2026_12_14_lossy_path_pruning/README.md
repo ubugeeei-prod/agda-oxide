@@ -12,7 +12,7 @@ explicitly. An inferred carrier also required preserving nested calls
 while assigning a metavariable.
 
 For the equal-output control, take the positive example from
-[pragmas_test.ml](../../../../agda-oxide/semantics/elab/pragmas_test.ml)
+[pragmas_test.ml](../../../../agda-oxide/semantics/elab/declarations/pragmas_test.ml)
 with `typ D × typ E` and `snd`. Name the file and module `maps`.
 Supply `{B = λ _ → typ D × typ E}` immediately after `map` in the
 body of `lemma`. Repeat just the parameterized module, including

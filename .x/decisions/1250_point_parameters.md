@@ -7,7 +7,7 @@ date whose two components change places via univalence.
 
 Follow Agda 2.8.0's `compData` and `defineTranspFun`. Extend the
 [unary case](1009_unary_transport.md) in
-[Eval.transport_constructor](../../agda-oxide/semantics/core/eval.ml).
+[Eval.transport_constructor](../../agda-oxide/semantics/core/eval/eval.ml).
 A constructor with two relevant, unerased fields can transport them
 independently when its first domain is a type parameter and the
 second domain is either a type parameter or the same datatype applied
@@ -29,9 +29,9 @@ The recursive occurrence must have the same head and each parameter
 exactly once in declaration order. Check applications from outside in,
 starting at index one in the second domain and two in the result.
 Reversing the parameters of a recursive datatype changes the tail
-line. [PointParameters.same](../../agda-oxide/semantics/core/eval.agda)
+line. [PointParameters.same](../../agda-oxide/semantics/core/eval/eval.agda)
 proves that the two accepted spines select identical slots in the
-model. The [elaboration tests](../../agda-oxide/semantics/elab/elab_test.ml)
+model. The [elaboration tests](../../agda-oxide/semantics/elab/driver/elab_test.ml)
 exercise the actual reductions and refusals. Relating the model to
 the full evaluator and its quotation of levels remains open.
 

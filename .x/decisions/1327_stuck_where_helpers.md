@@ -29,7 +29,7 @@ was unknown.
 
 ## Decision
 
-[`Definitions.define_function`](../../agda-oxide/semantics/elab/definitions.ml)
+[`Definitions.define_function`](../../agda-oxide/semantics/elab/clauses/definitions.ml)
 also postpones a helper of a local block that defers its types, when its
 signature still has open metavariables and the split is stuck. This holds
 outside compile-time and shadowing contexts and outside field groups,
@@ -42,7 +42,7 @@ helper unchecked.
 
 ## Evidence
 
-[`definitions_test`](../../agda-oxide/semantics/elab/definitions_test.ml)
+[`definitions_test`](../../agda-oxide/semantics/elab/clauses/definitions_test.ml)
 accepts the example. It rejects two variants, as Agda 2.8.0 does. With
 `y ∷ z ∷ []` the absurd pattern is not absurd. Agda reports
 `ShouldBeEmpty` and Ag2O reports `the constructor here applies`. With a

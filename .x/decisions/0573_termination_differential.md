@@ -7,7 +7,7 @@ differential test against pinned Agda 2.8.0.
 ## What is tested
 
 The "termination differential" cases in
-[`termination_test.ml`](../../agda-oxide/semantics/elab/termination_test.ml)
+[`termination_test.ml`](../../agda-oxide/semantics/elab/datatypes/termination_test.ml)
 generate 1,500 modules from seed 1 with a linear congruential generator in
 the test. Each module defines one to three functions `f0…` over `ℕ`, with
 one or two arguments, either in a `mutual` block or after forward

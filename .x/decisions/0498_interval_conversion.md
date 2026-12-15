@@ -11,7 +11,7 @@ asked for a proof that this is exactly equality in the free De Morgan
 algebra on the atoms.
 
 Module `IntervalConversion` of
-[`unify.agda`](../../agda-oxide/semantics/core/unify.agda) reads an
+[`unify.agda`](../../agda-oxide/semantics/core/unify/unify.agda) reads an
 expression in the four-element De Morgan algebra `M`: 0 < a, b < 1, with a
 and b incomparable and ~a = a, ~b = b. Laws of `M` are checked by
 evaluation over all of its elements (`law1` to `law3`). M generates the

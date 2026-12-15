@@ -16,7 +16,7 @@ coverage checks.
 Agda 2.8.0 and all four Ag2O modes accept the reduced pair match and
 the exhaustive nested constructor match. Both reject a missing branch
 and matching the same irrelevant field for a relevant result.
-The [clause tests](../../agda-oxide/semantics/elab/clauses_test.ml)
+The [clause tests](../../agda-oxide/semantics/elab/clauses/clauses_test.ml)
 cover those boundaries.
 
 The original `QList` checks past line 31:20 and then reaches an

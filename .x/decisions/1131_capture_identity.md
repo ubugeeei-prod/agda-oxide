@@ -12,7 +12,7 @@ metavariable identifiers and spines without consulting solutions.
 An assignment or rollback changes the interpretation of both copies
 together. A failed comparison still falls through to conversion.
 
-The [regression](../../agda-oxide/semantics/core/unify_test.ml)
+The [regression](../../agda-oxide/semantics/core/unify/unify_test.ml)
 compares two depth-22 graphs after assigning a captured metavariable,
 rolls back and assigns it differently. Both trials must distinguish
 the opposite leaf. The previous implementation exhausts 200,000 steps.

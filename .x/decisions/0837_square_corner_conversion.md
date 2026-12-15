@@ -8,7 +8,7 @@ write `g` for `s .fst`. The first edge `cong f (η x)` runs from
 keeps its first corner. The explicit `a₀₀ = f x` instead supplies the
 edge's other endpoint.
 
-Extend the [path endpoint specification](../../agda-oxide/semantics/core/eval.agda)
+Extend the [path endpoint specification](../../agda-oxide/semantics/core/eval/eval.agda)
 with `PathEndpoints.Boundary`. Each edge must agree with its two
 corners. `flip` exchanges rows and columns, and `first-unique` shows
 that any two first corners for a given edge have equal denotations.

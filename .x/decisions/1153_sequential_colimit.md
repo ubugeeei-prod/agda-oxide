@@ -23,7 +23,7 @@ Quote the union prefix under the coordinate and each predecessor under
 both binders. Charge for rebuilding the environment, use the existing
 metered bound and quotation traversals, and enter a depth frame around
 each natural composition. The recursive call passes through the regular
-composition step. The [SuccessorWall proofs](../../agda-oxide/semantics/core/eval.agda)
+composition step. The [SuccessorWall proofs](../../agda-oxide/semantics/core/eval/eval.agda)
 establish that the abstract slot bounds separate the captures and the
 extent from the two binders, and that cancelling a common successor
 preserves the base condition at each wall. They assume the live capture
@@ -42,7 +42,7 @@ require a nontrivial transport. Capture that type and level as values
 because the index can come from a larger context than the family.
 General dependent transport with a varying first field remains open.
 
-The [source tests](../../agda-oxide/semantics/elab/elab_test.ml)
+The [source tests](../../agda-oxide/semantics/elab/driver/elab_test.ml)
 change each of the three paths in turn while preserving every corner,
 and separately remove the required payload transport. See the
 [oracle checks and cost comparison](../bench/history/2026_12_14_sequential_colimit/README.md).

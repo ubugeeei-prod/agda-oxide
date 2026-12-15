@@ -5,7 +5,7 @@ has an earlier edge `ε a b p` and a computed edge `cong η p`.
 Both run from `η a` to `η b`. Their values at a fresh interval
 position can differ.
 
-[SquareEdges](../../agda-oxide/semantics/elab/datatypes.agda) models
+[SquareEdges](../../agda-oxide/semantics/elab/datatypes/datatypes.agda) models
 each edge by its declared endpoints, its action on positions and
 evidence that it computes those endpoints. Both edges inhabit the
 same family at fixed parameters. Comparing their endpoints with the

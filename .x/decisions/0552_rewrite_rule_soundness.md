@@ -25,7 +25,7 @@ Confluence is checked only under `--confluence-check` or
 
 ## What is proved
 
-[`rewriting.agda`](../../agda-oxide/semantics/elab/rewriting.agda) models
+[`rewriting.agda`](../../agda-oxide/semantics/elab/declarations/rewriting.agda) models
 first-order terms over a many-sorted signature: a variable, or a symbol
 applied to arguments of the sorts the signature gives it. A `Rule` has a
 telescope, a head symbol applied to argument patterns as its left-hand side,
@@ -91,7 +91,7 @@ further rule. That can reject where Agda accepts, but it never applies a
 rule that Agda would not apply.
 
 The case "should rewrite only by rules that Legal admits" in
-[`rewriting_test.ml`](../../agda-oxide/semantics/elab/rewriting_test.ml)
+[`rewriting_test.ml`](../../agda-oxide/semantics/elab/declarations/rewriting_test.ml)
 is a conformance test for these three conditions. It pairs each
 counterexample of `Conditions` and `NonLinear` with an Agda module. A legal
 rule fires below a symbol. With the unbound rule `k x ≡ g y` or the

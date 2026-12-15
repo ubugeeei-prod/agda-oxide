@@ -1,6 +1,6 @@
 # Elaboration sessions and module loading
 
-[Decision 1602](../../../decisions/1602_elaboration_sessions.md) · [Elab](../../../../agda-oxide/semantics/elab/elab.ml)
+[Decision 1602](../../../decisions/1602_elaboration_sessions.md) · [Elab](../../../../agda-oxide/semantics/elab/driver/elab.ml)
 
 Compare `f6d168a27` with the same tree after the three-way split.
 Use pinned OxCaml 5.4.0-ox9, Dune 3.22.2, the release profile and one

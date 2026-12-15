@@ -66,10 +66,10 @@ The byte count of those values is input-dependent.
 
 ## Scope and evidence
 
-The [SpineReplay model](../../agda-oxide/semantics/core/unify.agda)
+The [SpineReplay model](../../agda-oxide/semantics/core/unify/unify.agda)
 proves that replacing a completed read in a branch preserves the read
 and the requested replay, assuming the same walk at the same state.
-[Native tests](../../agda-oxide/semantics/core/unify_test.ml) exercise
+[Native tests](../../agda-oxide/semantics/core/unify/unify_test.ml) exercise
 different allocations, changed captures, equal depths at different
 binder levels, greater depth, fuel, flexible partial functions and
 erased evidence. Establishing that all implementation keys identify

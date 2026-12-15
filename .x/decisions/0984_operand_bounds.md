@@ -16,9 +16,9 @@ unrelated earlier siblings into future calls. Use the original 256-way
 direct map, compare by identity and check depth and steps even on a hit.
 Later traversals can use the table immediately.
 
-[TransportScope](../../agda-oxide/semantics/core/eval.agda) shows freshness
+[TransportScope](../../agda-oxide/semantics/core/eval/eval.agda) shows freshness
 under the premise that the saved bound is exact. The
-[tests](../../agda-oxide/semantics/core/unify_test.ml) exercise different
+[tests](../../agda-oxide/semantics/core/unify/unify_test.ml) exercise different
 preceding siblings, solves, rollback, fork, eviction and exceptions.
 [Measurements](../bench/history/2026_12_13_cubical_sharing/README.md#operand-bounds)
 favor immediate lookup after activation. The incomplete upstream Woset

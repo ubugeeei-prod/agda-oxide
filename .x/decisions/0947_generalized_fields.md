@@ -17,7 +17,7 @@ moved across a binder. Reject applications in the selection path,
 which would need their own scope check. Keep the ordinary solution
 type checks. Each selection consumes a step and a depth slot.
 
-The [pointed map example](../../agda-oxide/semantics/elab/generalization.agda)
+The [pointed map example](../../agda-oxide/semantics/elab/constraints/generalization.agda)
 reduces the example to a dependent pair with a distinguished element.
 Safe Agda 2.8.0 with double checking and all four agx modes accept
 the image signature. Both reject supplying the source as target.

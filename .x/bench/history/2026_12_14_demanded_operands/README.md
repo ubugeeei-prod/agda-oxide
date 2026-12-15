@@ -1,6 +1,6 @@
 # Demanded operands
 
-[Evaluator](../../../../agda-oxide/semantics/core/eval.ml) · [Decision](../../../decisions/1323_demanded_operands.md)
+[Evaluator](../../../../agda-oxide/semantics/core/eval/eval.ml) · [Decision](../../../decisions/1323_demanded_operands.md)
 
 The baseline is a release `ag2o` at `caea863b`. The candidate is the
 same commit with the demand calls applied. Both were built with OxCaml

@@ -7,9 +7,9 @@ the function returned. Saving that projection in the spine as well
 made quotation return an unreduced transport where checking the next
 endpoint needed the computed field.
 
-[Replay the function and its arguments](../../agda-oxide/semantics/core/eval.ml)
+[Replay the function and its arguments](../../agda-oxide/semantics/core/eval/eval.ml)
 before selecting that field. The initial function projection and
-ordinary applications stay suspended. The [regression test](../../agda-oxide/semantics/core/eval_test.ml)
+ordinary applications stay suspended. The [regression test](../../agda-oxide/semantics/core/eval/eval_test.ml)
 compares both fields of a pair after two arguments with the result
 of forcing first. It failed with the previous evaluator. All four modes
 now agree and the original non-record result still checks.

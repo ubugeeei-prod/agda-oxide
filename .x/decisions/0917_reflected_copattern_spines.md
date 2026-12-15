@@ -6,7 +6,7 @@ The variables denote the input followed by the interval. Keeping only
 the fields would lose both arguments. Collecting arguments separately
 would lose the projection to which each group belongs.
 
-[CopatternSpine](../../agda-oxide/semantics/elab/metaprograms.agda)
+[CopatternSpine](../../agda-oxide/semantics/elab/reflection/metaprograms.agda)
 groups the arguments of the head and those following each field.
 A left fold over the reversed spine computes the right fold that
 attaches pending arguments to the next field on their left. Flattening

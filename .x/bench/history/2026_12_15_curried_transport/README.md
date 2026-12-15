@@ -17,7 +17,7 @@ transport rules, reference, cached, native and projection all checked
 79,617,641,841 instructions and used 673,398,784 bytes maximum RSS.
 Agda 2.8.0 also accepted the original module with the library options.
 
-In the [native tests](../../../../agda-oxide/semantics/elab/elab_test.ml),
+In the [native tests](../../../../agda-oxide/semantics/elab/driver/elab_test.ml),
 both projections checked at the given face. A different source action,
 a different pair and a dropped transport each gave a type error.
 The two positive and three negative results agree with Agda 2.8.0

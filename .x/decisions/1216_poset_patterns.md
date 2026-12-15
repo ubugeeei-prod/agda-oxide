@@ -9,7 +9,7 @@ carrier is the first projection of an unknown embedding. The inner
 constructor is overloaded. Choosing it before the expected equality
 determines the embeddings fails.
 
-In [expression.ml](../../agda-oxide/semantics/elab/expression.ml),
+In [expression.ml](../../agda-oxide/semantics/elab/expressions/expression.ml),
 defer a Cubical lambda whose unannotated pattern has this projected
 carrier. Recognize the pattern alone or after one plain explicit
 binder. In the grouped case instantiate the codomain at a fresh
@@ -23,7 +23,7 @@ ordinary clauses define the result on paths and squares. The mixed
 clause planner could group the projections with parentheses around
 `[ y ]`, but the bare mixfix tree failed the capture guard.
 
-In [copatterns.ml](../../agda-oxide/semantics/elab/copatterns.ml),
+In [copatterns.ml](../../agda-oxide/semantics/elab/clauses/copatterns.ml),
 compare operator names, the original first part and all arguments
 recursively before grouping fields. Visit the first part and every
 argument when checking for shadowing. Charge each operator visit to
@@ -31,11 +31,11 @@ the existing budget. Keep the complete pattern for the ordinary split
 and the projection lambda for field coverage. Applications and sections
 remain outside the new grouping rule.
 
-[OperatorPattern](../../agda-oxide/semantics/elab/copatterns.agda)
+[OperatorPattern](../../agda-oxide/semantics/elab/clauses/copatterns.agda)
 proves the computation equations on both branches of a small example.
 The proof concerns those equations only. The
-[pattern binder tests](../../agda-oxide/semantics/elab/expression_test.ml)
-and [mixed clause tests](../../agda-oxide/semantics/elab/copatterns_test.ml)
+[pattern binder tests](../../agda-oxide/semantics/elab/expressions/expression_test.ml)
+and [mixed clause tests](../../agda-oxide/semantics/elab/clauses/copatterns_test.ml)
 exercise the executable rules. A field name reused as an argument
 binder still triggers the conservative capture guard, and grouping
 still requires identical binder spellings.

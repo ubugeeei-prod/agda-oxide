@@ -59,7 +59,7 @@ remain. Source acceptance does not establish equivalence of elaborated terms.
 
 ## Focused mutation check
 
-Run the [expression tests](../../../../agda-oxide/semantics/elab/expression_test.ml)
+Run the [expression tests](../../../../agda-oxide/semantics/elab/expressions/expression_test.ml)
 with the local interval change on 8087cd60. All 72 tests passed
 before and after restoring the implementation. Each of the following
 changes compiled and failed a source test.
@@ -97,7 +97,7 @@ remains outside this subset. See also the [separate samples of work to exhaustio
 ran 4,745 named cases. Agda double-checked all 138 safe specifications.
 All four agx modes returned identical output for the same sources
 (SHA-256 `7e35a49227eebe09b382cc5dd23f032daf9c1540d5952cd748a46e30c6a0ee09`).
-The existing [GuardDepth proof](../../../../agda-oxide/semantics/elab/termination.agda)
+The existing [GuardDepth proof](../../../../agda-oxide/semantics/elab/datatypes/termination.agda)
 checks strict decrease for observations with a common remaining budget.
 Native refinement remains open.
 The [instrumented run](coverage.json) covered 38,550 of 39,974 lines and 19,824 of 21,882 outcomes

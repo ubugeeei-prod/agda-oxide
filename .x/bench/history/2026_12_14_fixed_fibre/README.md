@@ -1,6 +1,6 @@
 # Written families at a fixed index
 
-[Decision 1255](../../../decisions/1255_fixed_fibre.md) · [Tests](../../../../agda-oxide/semantics/elab/generalization_test.ml)
+[Decision 1255](../../../decisions/1255_fixed_fibre.md) · [Tests](../../../../agda-oxide/semantics/elab/constraints/generalization_test.ml)
 
 ## Differential checks
 

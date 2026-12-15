@@ -20,7 +20,7 @@ Use the ordinary per-read identity table and level checks to avoid
 repeating a traversal on a shared value. A private marker means the
 whole visit found no matching meta. Publish it on normal completion
 only. A witness returns immediately. No observation survives the
-query. The [executable cases](../../agda-oxide/semantics/core/eval_test.ml)
+query. The [executable cases](../../agda-oxide/semantics/core/eval/eval_test.ml)
 exercise this lifetime, solutions, sharing, binders, spines and levels.
 The syntax oracle remains in reference and projection evaluation.
 The [conversion loop](0992_conversion_samples.md) in the following

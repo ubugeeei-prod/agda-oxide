@@ -16,7 +16,7 @@ the head and tail. Passing `pr₂ v` for this slot retains the dependent
 witness and makes the implicit length inferable. The next clause for
 `in-tail` needs the same treatment.
 
-Extend [Context.meta_term](../../agda-oxide/semantics/elab/context.ml)
+Extend [Context.meta_term](../../agda-oxide/semantics/elab/scope/context.ml)
 to choose the second projection when the first field is a constructor
 with arguments and the second is exactly the second projection of
 the same slot. As in [decision 1192](1192_point_refinement.md), only
@@ -24,12 +24,12 @@ choose arguments for a fresh metavariable. Keep whole arguments for
 existing metavariables, nullary constructors and projections of other
 slots. Leave index refinement and its eta and relevance checks intact.
 
-[ListRefinement.rebuild](../../agda-oxide/semantics/elab/context.agda)
+[ListRefinement.rebuild](../../agda-oxide/semantics/elab/scope/context.agda)
 proves reconstruction of the dependent pair given the equation for its
 first projection. The proof covers a list and an arbitrary family of
 witnesses. It leaves the general correctness of metavariable inversion
-open. [Context tests](../../agda-oxide/semantics/elab/context_test.ml)
-inspect the argument directly. [Index tests](../../agda-oxide/semantics/elab/indices_test.ml)
+open. [Context tests](../../agda-oxide/semantics/elab/scope/context_test.ml)
+inspect the argument directly. [Index tests](../../agda-oxide/semantics/elab/constraints/indices_test.ml)
 exercise inference and rejection after splitting.
 
 [Oracle checks and cost comparison](../bench/history/2026_12_14_list_refinement/README.md)

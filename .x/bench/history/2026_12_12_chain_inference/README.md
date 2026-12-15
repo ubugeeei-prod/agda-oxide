@@ -2,7 +2,7 @@
 
 Compare the Darwin arm64 development build at `82abfa3d` with the
 [chain change](../../../decisions/0857_chain_inference.md) on pinned
-OxCaml. Use the positive case from [heads_test.ml](../../../../agda-oxide/semantics/elab/heads_test.ml)
+OxCaml. Use the positive case from [heads_test.ml](../../../../agda-oxide/semantics/elab/expressions/heads_test.ml)
 in module Control, importing Agda.Builtin.Nat, Agda.Builtin.Equality
 and Agda.Builtin.Sigma with their original names. Replace ℕ with Nat.
 To make both builds accept the same chain, name the first function

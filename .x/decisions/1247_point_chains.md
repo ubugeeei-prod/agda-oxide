@@ -8,7 +8,7 @@ time. It rechecks datatype, arity and completed branch at every
 constructor. If any check fails, retain the original blocked call.
 Only a bare variable ends a successful walk. Rebuild the call once.
 
-The [Chain proof](../../agda-oxide/semantics/elab/clauses.agda)
+The [Chain proof](../../agda-oxide/semantics/elab/clauses/clauses.agda)
 composes the checked equations for a list of constructor labels
 by induction. Agda 2.8.0 with double checking and all four Ag2O
 modes accepted the specification (591 definitions). The proof

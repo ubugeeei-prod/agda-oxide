@@ -20,9 +20,9 @@ A blocked head or an unknown point follows ordinary evaluation.
 These are the guarded open-term conditions of Dependent JIT Language
 Specification v0.1 §§14.5–14.7.
 
-The [model](../../agda-oxide/semantics/core/unify.agda) proves that stable
+The [model](../../agda-oxide/semantics/core/unify/unify.agda) proves that stable
 readback preserves every restricted result. The guard and stability of the
-solver are assumptions of the model. The [tests](../../agda-oxide/semantics/core/unify_test.ml)
+solver are assumptions of the model. The [tests](../../agda-oxide/semantics/core/unify/unify_test.ml)
 compare ordinary and specialized operands, opposite endpoints, extra
 arguments, blockers, fuel and invalidation on a solve. Agda 2.8.0 with
 double checking and agx both accepted the specification.

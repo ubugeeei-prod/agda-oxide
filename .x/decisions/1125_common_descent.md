@@ -13,9 +13,9 @@ naturals. Subtract their minimum, evaluate the original terminal
 case and only then apply any remaining arguments. Keep the regular
 interpreter for rewriting, sealing, operand capture or retained calls.
 
-[CommonDescent.reduce](../../agda-oxide/semantics/core/eval.agda)
+[CommonDescent.reduce](../../agda-oxide/semantics/core/eval/eval.agda)
 proves preservation under the simultaneous predecessor equation.
-The model assumes this equation. The [interpreter tests](../../agda-oxide/semantics/core/eval_test.ml)
+The model assumes this equation. The [interpreter tests](../../agda-oxide/semantics/core/eval/eval_test.ml)
 exercise tree recognition, unequal inputs, terminal arguments,
 step exhaustion and near misses that duplicate or swap a slot.
 Agda 2.8.0 with `--double-check` and all four Ag2O evaluators

@@ -12,7 +12,7 @@ SHA-256 hashes.
 
 The [samples](samples.tsv) exercise a non-overloaded global in the same
 dependent operand position. Use the prefix of the `cong` case in
-[synonym_terms_test.ml](../../../../agda-oxide/semantics/elab/synonym_terms_test.ml)
+[synonym_terms_test.ml](../../../../agda-oxide/semantics/elab/notations/synonym_terms_test.ml)
 with module name `control` in `control.agda`. Append this definition once.
 
 ```agda

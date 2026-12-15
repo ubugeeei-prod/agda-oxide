@@ -9,7 +9,7 @@ completed inputs.
 ## A carrier with repeated children
 
 Use the `shared_carrier` module from the
-[expression tests](../../../../agda-oxide/semantics/elab/expression_test.ml)
+[expression tests](../../../../agda-oxide/semantics/elab/expressions/expression_test.ml)
 in `shared_carrier.agda`. Change the numeral in `tower 24 Bool`.
 Each step of `tower` passes `Pair A A` to the next step. The small
 input describes a tree whose expanded size doubles each time.
