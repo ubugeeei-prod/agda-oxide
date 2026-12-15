@@ -1,0 +1,24 @@
+(copy_files ../../../../agda-oxide/jit/eval/glue_fixture_test.ml)
+
+(executable
+ (name opening_cost)
+ (modules glue_fixture_test opening_cost)
+ (modes native)
+ (libraries agx-jit.eval agx-semantics.eval agx-semantics.term agx-test))
+
+(rule
+ (targets ordinary.txt active.txt)
+ (action
+  (progn
+   (with-stdout-to
+    ordinary.txt
+    (run %{exe:opening_cost.exe} ordinary 4))
+   (with-stdout-to
+    active.txt
+    (run %{exe:opening_cost.exe} active 4)))))
+
+(test
+ (name opening_cost_test)
+ (modules opening_cost_test)
+ (deps ordinary.txt active.txt)
+ (libraries agx-test))

@@ -54,6 +54,8 @@
 
 [Equivalence relation for conversion](history/2026_12_15_logrel_instance/README.md) brings LogRel-MLTT to 87 checked modules.
 
+[Left Glue openings](history/2026_12_15_glue_openings/README.md) isolates the variable bound searches and measures a live EvalJIT path plan. The broad hook stays disabled after 20,638 hits in 3,211,405 dispatches.
+
 [Shared EvalJIT history](history/2026_12_15_shared_history/README.md) compares indexed alternatives with independent clocks through 512 slots.
 
 [Sampled EvalJIT history](history/2026_12_15_sampled_history/README.md) measures collection during local trials and after rejection.

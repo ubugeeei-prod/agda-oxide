@@ -1,0 +1,136 @@
+diff --git a/agda-oxide/semantics/core/unify.ml b/agda-oxide/semantics/core/unify.ml
+index f4f1b50..2792fc0 100644
+--- a/agda-oxide/semantics/core/unify.ml
++++ b/agda-oxide/semantics/core/unify.ml
+@@ -1682,6 +1682,32 @@ let adopted = Atomic.make 0
+ let dropped = Atomic.make 0
+ let resets = Atomic.make 0
+ let unsettled = Atomic.make 0
++module Opening = Eval_jit.Glue_opening
++let left_mode = Sys.getenv_opt "LEFT"
++let attached = match left_mode with None | Some "off" -> false | _ -> true
++let local_trial = Sys.getenv_opt "LOCAL" = Some "1"
++let verify_open = left_mode = Some "audit"
++let count_open = verify_open || left_mode = Some "count"
++let site_starts = Atomic.make 0
++let reached = Atomic.make 0
++let selected = Atomic.make 0
++let installed = Atomic.make 0
++let hits = Atomic.make 0
++let checked = Atomic.make 0
++let heavy = Atomic.make 0
++let ticks = Atomic.make 0
++let () = if count_open then at_exit (fun () ->
++  Printf.eprintf "left %d %d %d %d %d %d %d %d %d %d\n%!"
++    (Atomic.get site_starts) (Atomic.get reached) (Atomic.get selected)
++    (Atomic.get installed) (Atomic.get hits) (Atomic.get checked)
++    (Atomic.get heavy) (Atomic.get ticks) (Atomic.get adopted) (Atomic.get dropped))
++let shadow (st:Term.t) =
++  let s = st.scope in
++  let bounds = Option.map (fun (k,v) -> (Array.copy k, Array.copy v)) s.bounds in
++  {st with evaluation=Term.fresh_evaluation_cache st.evaluation; trace=Null;
++    history=Null; watch=Term.Tainted;
++    scope={s with bounds; lines=Array.copy s.lines; captures=Array.copy s.captures;
++                  nonvariant=Array.copy s.nonvariant}}
+ module Families = Eval_jit.Projected_family
+ module Trial = Families.Trial
+ module Sampled = Families.Sampled
+@@ -1880,6 +1906,10 @@ type comparison =
+       mutable trial : Trial.t or_null;
+       mutable sampled : Sampled.t or_null;
+       mutable group : group or_null;
++      mutable opening : Opening.t or_null;
++      mutable clock : Residual.t or_null;
++      mutable vote : Residual.decision;
++      mutable started : bool;
+     }
+
+ (* Direct Glue reductions shorten repeated inspections. Admit a completed
+@@ -1889,7 +1919,8 @@ let[@inline] inspect st @ local =
+   if st.Term.operand_capture = None && not (Eval.rewriting_active st) then
+     exclave_ Inspect { replay = false; spine_delay = 0; spine_shift = 0; after = st.fuel - 4096; lambdas = [||];
+                        prefix = Null; warmup = Prefix.Warmup.cold; families = Null;
+-                       trial = Null; sampled = Null; group = Null }
++                       trial = Null; sampled = Null; group = Null;
++                       opening=Null; clock=Null; vote=Residual.Observe; started=false }
+   else Read
+
+ let[@inline] can_solve (mode @ local) =
+@@ -3220,6 +3251,69 @@ and unify_lambdas st (mode @ local) level a left b right =
+       (Eval.instantiate st right fresh)
+   in
+   match mode with
++  | Inspect p when attached && st.fuel <= p.after && p.vote <> Residual.Drop ->
++      if count_open then (
++        Atomic.incr reached;
++        if not p.started then (p.started <- true; Atomic.incr site_starts));
++      let ticket =
++        if not local_trial || p.vote <> Residual.Observe then Null
++        else (
++          let meter = match p.clock with
++            | This t -> t
++            | Null -> let t = Residual.create policy in p.clock <- This t; t in
++          let ticket = Residual.enter meter in
++          p.vote <- Residual.decision ticket;
++          if count_open then (match p.vote with
++            | Keep -> Atomic.incr adopted | Drop -> Atomic.incr dropped | _ -> ());
++          This ticket)
++      in
++      let meter = p.clock in
++      let y = Eval.instantiate st right fresh in
++      let candidate = match left.Term.body,y with
++        | Term.App(Term.Var _,_),Term.VDef(h,[_;_;_;_;_;_])
++          when h>=0 && h<st.global_count && p.vote<>Residual.Drop &&
++            st.watch=Term.Idle && st.prefix_watch=Term.Idle -> (
++            match st.globals.(h).definition with
++            | Term.Primitive(Term.Kan(Term.Glue_type _,_)) -> true
++            | _ -> false)
++        | _ -> false in
++      if candidate then (
++        if count_open then Atomic.incr selected;
++        let copy = if verify_open then This (shadow st) else Null in
++        let before=st.fuel in
++        let result = match p.opening with
++          | Null -> Null | This guard -> Opening.run guard st ~fresh ~left ~right:y in
++        match result with
++        | This x ->
++            if count_open then (
++              Atomic.incr hits;
++              ignore (Atomic.fetch_and_add ticks (before-st.fuel));
++              if before-st.fuel>=128 then Atomic.incr heavy);
++            (match copy with
++            | Null -> ()
++            | This check ->
++                let expected=Eval.instantiate check left fresh in
++                if check.fuel<>st.fuel || check.depth<>st.depth ||
++                   check.scope.line_count<>st.scope.line_count ||
++                   check.solved<>st.solved || check.postponed!=st.postponed ||
++                   check.meta_count<>st.meta_count || Stdlib.compare expected x <> 0 then
++                  failwith "divergent Glue opening";
++                Atomic.incr checked);
++            unify st mode (level+1) x y;
++            (match meter,ticket with
++            | This m, This k -> Residual.credit m k
++            | _ -> ())
++        | Null ->
++            let opened=Eval.instantiate st left fresh in
++            let previous=p.prefix in
++            unify st mode (level+1) opened y;
++            if previous==p.prefix && p.vote<>Residual.Drop then (
++              match Opening.observe st ~left ~opened ~right:y with
++              | This guard ->
++                  if count_open then Atomic.incr installed;
++                  p.opening<-This guard
++              | Null -> ()))
++      else unify st mode (level+1) (Eval.instantiate st left fresh) y
+   | Inspect p when family_enabled && st.fuel <= p.after ->
+       let eligible () =
+         match right.Term.body with
+@@ -3394,6 +3488,7 @@ and unify_transport st (mode @ local) level projections left right =
+                 if family_counts && p.sampled <> Null then Atomic.incr resets;
+                 p.sampled <- Null;
+                 p.group <- Null;
++                p.opening<-Null; p.clock<-Null; p.started<-false; p.vote<-Residual.Observe;
+                 p.prefix <- This t;
+                 t
+           in
