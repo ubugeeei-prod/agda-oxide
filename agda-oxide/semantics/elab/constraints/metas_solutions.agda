@@ -33,6 +33,14 @@ units-unique x = refl
 expand : ∀ {A B : Set} (x : A × B) → x ≡ (fst x , snd x)
 expand x = refl
 
+-- The result of a unary function can be expanded before composing it.
+-- Its second component keeps the type indexed by the first component.
+expand-composite : ∀ {X A C : Set} {B : A → Set}
+                   (f : Σ A B → C) (g : X → Σ A B)
+                 → (λ x → f (g x))
+                 ≡ (λ x → f (Σ.fst (g x) , Σ.snd (g x)))
+expand-composite f g = refl
+
 -- A function into a singleton is known pointwise, so the checker can
 -- synthesize the lambda for an omitted term.
 unit-function : ℕ → Unit × Unit
