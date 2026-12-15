@@ -40,3 +40,19 @@ member with 256 steps. This test covers lookup pressure and membership.
 The separate recursion tests still check the termination decision.
 
 Would a shorter window retain enough sharing on other imported proofs?
+
+## Membership specification
+
+[MemberVisits](../../agda-oxide/semantics/elab/termination.agda) models
+one mutual member at a time. A hit needs evidence of a completed visit
+of the same subtree and inclusion of its result in the present set.
+Under those assumptions, induction on the visit shows that any mix
+of misses and hits agrees with scanning both children. This is a
+specification proof. Physical identity, table updates, step costs and
+guarded call collection remain implementation obligations.
+
+Agda 2.8.0 accepted the full file with --no-libraries --double-check.
+All four Ag2O modes checked 270 definitions. In the isolated module,
+ignoring the right child in scan failed the preservation proof.
+Allowing an absent set to include a present member made stable
+incomplete. Agda and all four modes rejected both changes.
