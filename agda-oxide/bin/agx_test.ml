@@ -1,17 +1,39 @@
 let describe, require, equal_int = Test.(describe, require, equal_int)
 let equal_string, fail, assert_eq = Test.(equal_string, fail, assert_eq)
 
+type section = Commands | Recursion | Data | Abi | Tooling
+
+let section = function
+  | "commands" -> Commands
+  | "recursion" -> Recursion
+  | "data" -> Data
+  | "abi" -> Abi
+  | "tooling" -> Tooling
+  | value -> fail ("unknown CLI test section: " ^ value)
+
 let () =
   describe "ag2o" @@ fun it ->
   let absolute path =
     if Filename.is_relative path then Filename.concat (Sys.getcwd ()) path
     else path
   in
-  let executable, fixtures =
+  let program, fixtures, selected =
     match Array.to_list Sys.argv with
     | [ _; program; identity; naturals; recursion ] ->
-        (absolute program, List.map absolute [ identity; naturals; recursion ])
-    | _ -> fail "agx_test expects the executable and three fixtures"
+        (program, [ identity; naturals; recursion ], None)
+    | [ _; program; identity; naturals; recursion; selected ] ->
+        (program, [ identity; naturals; recursion ], Some (section selected))
+    | _ ->
+        fail
+          "agx_test expects the executable, three fixtures, and a section if \
+           selected"
+  in
+  let executable = absolute program in
+  let fixtures = List.map absolute fixtures in
+  (* Sections run in separate processes because some cases change the
+     working directory. *)
+  let tests section name exercise =
+    if selected = None || selected = Some section then it name exercise
   in
   let run_with_exit ?environment ?input code arguments =
     let result = Exec.run ?environment ?input (executable :: arguments) in
@@ -37,6 +59,7 @@ let () =
     |> List.filter (fun value -> not (String.starts_with ~prefix:"PATH=" value))
     |> fun retained -> Array.of_list ("PATH=/nonexistent" :: retained)
   in
+  let it = tests Commands in
   it
     "should clean marked outputs in the current directory without requiring Git"
     (fun () ->
@@ -1035,6 +1058,7 @@ main = copy |}
           ignore
             (run_with_exit 4
                [ "run"; Filename.concat directory "missing.agda" ])));
+  let it = tests Recursion in
   it "should link one natural function and reuse it across input batches"
     (fun () ->
       let input =
@@ -1656,6 +1680,7 @@ int main(void) {
   return agx_entry_nat(4097) != -2;
 }
 |});
+  let it = tests Data in
   it "should select with Booleans inside a natural function" (fun () ->
       let input =
         {|module sample where
@@ -2050,6 +2075,7 @@ int main(void) {
   return agx_entry_nat(91) != -2 || agx_entry_nat(90) != 121575;
 }
 |});
+  let it = tests Abi in
   it "should preserve loop results and failures through scalar continuations"
     (fun () ->
       let check ?(exhausted = 4097) body successes overflow =
@@ -2315,6 +2341,7 @@ main (N.suc n) = N._*_ n n
               containing limited.stderr "native lowering visit budget exhausted")
             [ [ "dump"; "clif" ]; [ "run" ] ])
         [ ("Bool", "false"); ("Nat", "0") ]);
+  let it = tests Tooling in
   it "should show recoverable syntax and withhold rejected checked HIR"
     (fun () ->
       let malformed =

@@ -104,16 +104,17 @@
   .snap/format.snap
   .snap/lint.snap
   .snap/projection_diagnostics.snap
-  ../../.x/fixtures/owned/identity.agda
-  ../../.x/fixtures/owned/nat.agda
-  ../../.x/fixtures/owned/recursive_nat.agda)
+  (:fixtures
+   ../../.x/fixtures/owned/identity.agda
+   ../../.x/fixtures/owned/nat.agda
+   ../../.x/fixtures/owned/recursive_nat.agda))
  (action
-  (run
-   %{test}
-   ./%{exe:ag2o.exe}
-   %{dep:../../.x/fixtures/owned/identity.agda}
-   %{dep:../../.x/fixtures/owned/nat.agda}
-   %{dep:../../.x/fixtures/owned/recursive_nat.agda})))
+  (concurrent
+   (run %{test} ./%{exe:ag2o.exe} %{fixtures} commands)
+   (run %{test} ./%{exe:ag2o.exe} %{fixtures} recursion)
+   (run %{test} ./%{exe:ag2o.exe} %{fixtures} data)
+   (run %{test} ./%{exe:ag2o.exe} %{fixtures} abi)
+   (run %{test} ./%{exe:ag2o.exe} %{fixtures} tooling))))
 
 (install
  (section lib)
