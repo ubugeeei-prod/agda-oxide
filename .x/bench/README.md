@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Point loops](history/2026_12_15_point_loops/README.md) records the square and transport controls.
+
 [Quoted pattern lambdas](history/2026_12_15_quoted_patterns/README.md) checks reflection definitions in agda-unimath.
 
 [Absurd pattern indices](history/2026_12_15_absurd_indices/README.md) covers three more modality modules and replays 30 additions.
