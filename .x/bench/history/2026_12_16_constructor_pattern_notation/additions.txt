@@ -1,0 +1,2 @@
+.x/fixtures/git/agda_core/src/Agda/Core/Reduce.agda
+.x/fixtures/git/agda_core/src/Agda/Core/Rules/Conversion.agda

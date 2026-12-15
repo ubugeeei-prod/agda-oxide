@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Constructor pattern notation](history/2026_12_16_constructor_pattern_notation/README.md) verifies Reduce and Conversion in Agda Core.
+
 [Local telescopes](history/2026_12_16_lossy_local_telescopes/README.md) compares graph equality readback with the full IterativeSets.Sum control.
 
 [Erased constructor parameters](history/2026_12_16_erased_constructor_parameters/README.md) checks Strengthening in Agda Core and preserving field quantities.
