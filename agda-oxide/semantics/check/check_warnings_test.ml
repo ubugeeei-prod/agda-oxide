@@ -151,6 +151,24 @@ let patterns_and_imports () =
         (Result.is_error (check (record "" ^ "@0 bad x = x\n")))
         "a misplaced attribute on a clause was accepted");
 
+  it "should distinguish an ellipsis from dotted with-patterns" (fun () ->
+      let check body =
+        warnings ~options:"{-# OPTIONS -Werror #-}\n"
+          ("open import Agda.Builtin.Bool using (Bool; true; false)\n"
+         ^ "f : Bool → Bool\nf x with x\n" ^ body)
+      in
+      List.iter
+        (fun dots ->
+          Test.assert_eq ~expected:(Ok [])
+            (check (dots ^ " | true = false\n" ^ dots ^ " | false = true\n")))
+        [ "..."; "…" ];
+      Test.assert_eq
+        ~expected:
+          (Error
+             "unsupported: --warning=error, as agx does not decide the warning \
+              WithClauseProjectionFixityMismatch")
+        (check "... | .true = false\n... | false = true\n"));
+
   it "should check each public selection independently under -Werror" (fun () ->
       let check body = warnings ~options:"{-# OPTIONS -Werror #-}\n" body in
       let select =

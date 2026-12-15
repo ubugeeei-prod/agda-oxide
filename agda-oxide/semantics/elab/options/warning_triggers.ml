@@ -238,6 +238,12 @@ let checked_positions tokens declarations =
         List.iter (visit ~exports:(Option.is_some name)) body
     | Signature { type_; _ } -> signature type_
     | Pattern_synonym _ -> mark declaration.token
+    | Clause { lhs = { form = Ellipsis; first; last }; _ } ->
+        (* The parser has distinguished an adjacent triple from a dotted
+           term. Any projection in a with-pattern still has its own token. *)
+        for token = first to last do
+          mark token
+        done
     | Clause
         {
           rhs = None;
@@ -332,7 +338,10 @@ let marks tokens declarations =
         | [] -> ())
     | At when not (checked index) -> add attribute index
     (* A dot inside a qualified name follows a name directly. *)
-    | Dot when index = 0 || Lex.kind tokens (index - 1) <> Name -> add dot index
+    | Dot
+      when (not (checked index))
+           && (index = 0 || Lex.kind tokens (index - 1) <> Name) ->
+        add dot index
     | Left_paren
       when index <> !directive_list
            && (not (checked index))
