@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Kan carrier levels](history/2026_12_16_kan_carrier_levels/README.md) verifies inferred levels in typed cubical comparisons.
+
 [Cubical Mini families](history/2026_12_16_cubical_mini_families/README.md) verifies seven more modules and 155 definitions per mode.
 
 [Common instance indices](history/2026_12_16_common_instance_index/README.md) checks shared and conflicting constructor indices.
