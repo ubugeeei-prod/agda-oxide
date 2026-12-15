@@ -427,9 +427,11 @@ let render_pass ~max_bytes ~max_nodes ~max_depth (output : bytes or_null) root =
     (* The size pass validates the entire string before the opening quote.
        The write pass sees the same immutable bytes. *)
     (match output with
-    | Null when not (Utf8.valid text) ->
-        raise (Error { offset = 0; message = "invalid UTF-8 string" })
-    | _ -> ());
+    | Null ->
+        let offset = Utf8.valid_prefix_length text in
+        if offset <> length then
+          raise (Error { offset; message = "invalid UTF-8 string" })
+    | This _ -> ());
     byte '"';
     let mutable segment = 0 in
     let mutable offset = prefix in

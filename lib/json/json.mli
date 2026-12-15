@@ -48,7 +48,9 @@ val integer : t -> int option
 type error = { offset : int; message : string }
 
 exception Error of error
-(** Malformed input at a byte [offset], or an invalid string while rendering. *)
+(** When parsing, [offset] is a zero-based byte offset in the input document.
+    When rendering, it is the zero-based byte offset of the first malformed
+    UTF-8 sequence in the offending key or string value, before escaping. *)
 
 exception Resource_exhausted
 (** A byte, value, depth, or field limit was reached. The input may be

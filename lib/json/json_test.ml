@@ -529,15 +529,44 @@ let () =
         equal_string ~expected (Json.render ~max_bytes:length value);
         resource (fun () -> ignore (Json.render ~max_bytes:(length - 1) value))
       done);
+  it "should locate the first malformed UTF-8 sequence within a key or value"
+    (fun () ->
+      let check prefix malformed =
+        let text = prefix ^ malformed in
+        let invalid field =
+          let value =
+            Json.array [ Json.string "λ\n"; Json.object_ [ field ] ]
+          in
+          match Json.render value with
+          | _ -> failf "rendered invalid UTF-8 in %S" text
+          | exception Json.Error error ->
+              equal_int ~expected:(String.length prefix) error.offset;
+              equal_string ~expected:"invalid UTF-8 string" error.message
+        in
+        invalid ("message", Json.string text);
+        invalid (text, Json.null)
+      in
+      List.iter
+        (fun prefix ->
+          List.iter (check prefix)
+            [
+              "\x80\xff";
+              "\xc0\x80";
+              "\xed\xa0\x80";
+              "\xf4\x90\x80\x80";
+              "\xf0\x90";
+            ])
+        [ ""; "name"; "λ😀\n\"\\unknown "; String.make 33 'a' ]);
   it "should keep UTF-8 errors in traversal order with resource failures"
     (fun () ->
-      let malformed = "first\n" ^ String.make 32 'a' ^ "\xf0\x90" in
+      let prefix = "first\n" ^ String.make 32 'a' in
+      let malformed = prefix ^ "\xf0\x90" in
       let invalid value max_bytes =
         match Json.render ~max_bytes value with
         | _ -> fail "accepted invalid UTF-8"
         | exception Json.Error error ->
             assert_eq
-              ~expected:(0, "invalid UTF-8 string")
+              ~expected:(String.length prefix, "invalid UTF-8 string")
               (error.offset, error.message)
       in
       invalid (Json.string malformed) 0;
