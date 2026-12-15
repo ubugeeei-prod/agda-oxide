@@ -243,3 +243,23 @@ module MixedFields where
   keep-unsolved-index :
     collect 0 (both-erased ∷ convertible ∷ unresolved ∷ []) [] ≡ (2 ∷ 1 ∷ [])
   keep-unsolved-index = refl
+
+-- A projected binary operation is definitionally equal to its eta
+-- expansion. Matching the path determines only that operation.
+module ProjectedOperation where
+  record Pair : Set where
+    constructor pair
+    field op : ℕ → ℕ → ℕ
+          tag : ℕ
+
+  record Bundle : Set where
+    constructor pack
+    field inner : Pair
+
+  open Pair using (op; tag)
+  open Bundle using (inner)
+
+  refine : (b : Bundle) (p : Pair) →
+           (λ x y → op p x y) ≡ (λ x y → op (inner b) x y) →
+           p ≡ pair (op (inner b)) (tag p)
+  refine b p refl = refl

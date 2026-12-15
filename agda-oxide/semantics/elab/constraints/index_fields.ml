@@ -33,18 +33,21 @@ let constructor_equations (e : Session.state) ctx id left right rest =
     (Eval.observed_fields e.core left)
     (Eval.observed_fields e.core right)
 
-(* [λ x → F x] is the same index as [F]. Contract only a variable whose
-   entire spine applies it to the fresh binders in their original order. *)
+(* [λ x → F x] is the same index as [F]. A projected field can also
+   be the head. Only remove the fresh arguments in their original order.
+   Keep the projections for the record and dependency checks below. *)
 let eta_index_variable (e : Session.state) ctx value =
   match value with
   | Term.VLam _ ->
-      let rec binders level = function
+      let rec binders head level = function
         | Term.EApp { Term.operand_raw = Term.VRigid (slot, []) } :: rest
           when level > ctx.Context.level && slot = level - 1 ->
             Term.tick e.core;
-            binders (level - 1) rest
-        | [] -> level = ctx.level
-        | _ -> false
+            binders head (level - 1) rest
+        | ([] | [ Term.EProj _ ] | [ Term.EProj _; Term.EProj _ ]) as prefix
+          when level = ctx.level ->
+            Term.VRigid (head, prefix)
+        | _ -> value
       in
       let rec open_lambdas level = function
         (* Contracting an erased binder could hide an unrestricted use of
@@ -55,10 +58,8 @@ let eta_index_variable (e : Session.state) ctx value =
               Eval.instantiate e.core closure (Term.VRigid (level, []))
             in
             open_lambdas (level + 1) (Eval.force e.core body)
-        | Term.VRigid (slot, spine)
-          when slot < ctx.level
-               && binders level (Eval.observed_spine e.core spine) ->
-            Term.VRigid (slot, [])
+        | Term.VRigid (slot, spine) when slot < ctx.level ->
+            binders slot level (Eval.observed_spine e.core spine)
         | _ -> value
       in
       open_lambdas ctx.level value
