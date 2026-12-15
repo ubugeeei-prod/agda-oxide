@@ -1,0 +1,37 @@
+@@ portable
+
+type t
+(** One bounded profile per read-only inspection. It stores a single alternative
+    containing five integers, with no retained operands. *)
+
+val create : unit -> t
+
+type result = Ordinary | Fused | Resumed
+
+val read :
+  t ->
+  Term.t ->
+  fresh:Term.value ->
+  left:Term.closure ->
+  right:Term.closure ->
+  relation:(Term.t -> Term.closure -> Term.closure -> bool) @ local ->
+  compare:(Term.value -> Term.value -> unit) @ local ->
+  result
+(** Replace the two openings in [Unify.unify_lambdas] and their immediate
+    comparison. Only call during Inspect, with the original fresh value,
+    [Unify.same_projected_relation] as [relation] and the ordinary comparison at
+    the next binder level as [compare]. Keep globals and solutions fixed and the
+    shared replay flag live. Discard the profile on both exits.
+
+    [Ordinary] takes the ordinary right-then-left path. [Fused] discharges the
+    datatype comparison on current inputs for its original step. [Resumed]
+    materializes the deferred right value and calls [compare] once with the
+    already opened left value. Do not retry after an exception. *)
+
+val ready : t -> bool
+[@@zero_alloc]
+(** After [required] matching single-step comparisons in the first [window]
+    eligible openings, freeze the version until the inspection ends. *)
+
+val required : int
+val window : int

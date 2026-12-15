@@ -9,6 +9,7 @@
   glue
   glue_centre
   transport_prefix
+  projected_family
   score
   schedule
   rigid_maximum
@@ -76,6 +77,16 @@
  (libraries agx-jit.eval agx-semantics.eval agx-semantics.term agx-test))
 
 (test
+ (name projected_family_test)
+ (modules projected_family_test)
+ (libraries
+  agx-jit.eval
+  agx-semantics.term
+  agx-semantics.eval
+  agx-semantics.unify
+  agx-test))
+
+(test
  (name transport_prefix_test)
  (modules transport_prefix_test)
  (libraries
@@ -120,6 +131,7 @@
   glue.agda
   glue_centre.agda
   transport_prefix.agda
+  projected_family.agda
   score.agda
   schedule.agda
   rigid_maximum.agda

@@ -1,0 +1,146 @@
+(* A version for opening a datatype family and immediately comparing
+   the result. The two rigid levels are observations, never assumptions
+   about the next pair of closures. Retain no syntax or environments. *)
+type version = {
+  head : int;
+  field : int;
+  projection : int;
+  parameter : int;
+  receiver : int;
+}
+
+type t = {
+  mutable candidate : version or_null;
+  mutable matches : int;
+  mutable remaining : int;
+}
+
+type result = Ordinary | Fused | Resumed
+
+let required = 8
+let window = 32
+let create () = { candidate = Null; matches = 0; remaining = window }
+let ready t = t.matches = required
+
+let eligible (st : Term.t) head =
+  match st.evaluation with
+  | Term.Families { mode = Term.Native; _ } -> (
+      st.call_inference = Term.Unique
+      && st.demand_depth = 0 && st.depth < st.max_depth
+      && Eval.can_reuse_opening st && head >= 0 && head < st.global_count
+      &&
+      match st.globals.(head) with
+      | { Term.definition = Term.Datatype _; sealed = false; _ } -> true
+      | _ -> false)
+  | _ -> false
+
+let[@inline] agrees v head field projection parameter receiver =
+  v.head = head && v.field = field && v.projection = projection
+  && v.parameter = parameter && v.receiver = receiver
+
+(* Count only observed, normally completed comparisons. An enclosing
+   call may return after a child has finished the same profile. *)
+let record t head field projection x y =
+  if not (ready t) then
+    match (x, y) with
+    | ( Term.VDef (h, _),
+        Term.VDef
+          ( k,
+            [
+              Term.EApp { operand_raw = Term.VLam _ };
+              Term.EApp
+                { operand_raw = Term.VRigid (receiver, [ Term.EProj (i, p) ]) };
+              Term.EApp { operand_raw = Term.VRigid (parameter, []) };
+              Term.EApp { operand_raw = Term.VRigid (other, []) };
+            ] ) )
+      when h = head && k = head && field = i && projection = p
+           && parameter = other -> (
+        match t.candidate with
+        | This v when agrees v head field projection parameter receiver ->
+            t.matches <- t.matches + 1
+        | _ ->
+            t.candidate <- This { head; field; projection; parameter; receiver };
+            t.matches <- 1)
+    | _ -> ()
+
+let rec inputs st skip env =
+  match env with
+  | _ :: rest when skip > 0 -> inputs st (skip - 1) rest
+  | receiver :: param :: _ ->
+      #( This (Eval.force_operand st receiver),
+         This (Eval.force_operand st param) )
+  | _ -> #(Null, Null)
+
+(* D u u (receiver.field) (lambda body) has no redex under these
+   guards. Only u and the receiver are read. The final argument closes
+   over the extended environment. The comparison uses the kernel's
+   projected relation rule on the two live families. *)
+let resume st v parameter fresh (right : Term.closure) binder body left
+    (relation @ local) (compare @ local) =
+  let x = Eval.instantiate st left fresh in
+  let family = { Term.body; env = { Term.operand_raw = fresh } :: right.env } in
+  match x with
+  | Term.VDef
+      ( h,
+        [
+          Term.EApp { operand_raw = Term.VLam (_, l) };
+          Term.EApp { operand_raw = Term.VRigid (r, [ Term.EProj (i, p) ]) };
+          Term.EApp { operand_raw = Term.VRigid (a, []) };
+          Term.EApp { operand_raw = Term.VRigid (b, []) };
+        ] )
+    when a = b && agrees v h i p a r && st.fuel > 0 && relation st l family ->
+      (* The right opening and conversion each use one depth slot.
+         The left opening has already reached that depth. *)
+      Term.tick st;
+      Fused
+  | _ ->
+      (* Preserve the original values on this exit. In particular do
+         not evaluate the left closure twice or retry a failed child. *)
+      let field =
+        Term.VRigid (v.receiver, [ Term.EProj (v.field, v.projection) ])
+      in
+      let y =
+        Term.VDef
+          ( v.head,
+            Term.spine_of
+              [ parameter; parameter; field; Term.VLam (binder, family) ] )
+      in
+      compare x y;
+      Resumed
+
+let read t st ~fresh ~(left : Term.closure) ~(right : Term.closure)
+    ~(relation @ local) ~(compare @ local) =
+  let ordinary () =
+    let y = Eval.instantiate st right fresh in
+    let x = Eval.instantiate st left fresh in
+    compare x y;
+    Ordinary
+  in
+  match right.body with
+  | Term.App
+      ( Term.App
+          ( Term.App (Term.App (Term.Def head, Term.Var i), Term.Var j),
+            Term.Proj (Term.Var k, field, projection) ),
+        Term.Lam (binder, body) )
+    when k > 0 && k < 32 && i = k + 1 && j = i && eligible st head -> (
+      match t.candidate with
+      | This v when ready t -> (
+          match inputs st (k - 1) right.env with
+          | #( This (Term.VRigid (r, [])),
+               This (Term.VRigid (a, []) as parameter) )
+            when agrees v head field projection a r ->
+              resume st v parameter fresh right binder body left relation
+                compare
+          | _ -> ordinary () [@nontail])
+      | _ when t.remaining > 0 ->
+          (* Reserve before a recursive comparison can spend this sample.
+             An exception cannot publish an observation. *)
+          t.remaining <- t.remaining - 1;
+          let y = Eval.instantiate st right fresh in
+          let x = Eval.instantiate st left fresh in
+          let before = st.fuel in
+          compare x y;
+          if before - st.fuel = 1 then record t head field projection x y;
+          Ordinary
+      | _ -> ordinary () [@nontail])
+  | _ -> ordinary () [@nontail]

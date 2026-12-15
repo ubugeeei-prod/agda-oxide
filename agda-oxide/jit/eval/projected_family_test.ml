@@ -1,0 +1,272 @@
+let describe, assert_eq, fail = Test.(describe, assert_eq, fail)
+
+module Family = Eval_jit.Projected_family
+
+let binder = Term.explicit "i"
+let rigid i = Term.VRigid (i, [])
+let cell operand_raw = { Term.operand_raw }
+let fresh = rigid 4
+
+let setup ?(eval_mode = Term.Native) () =
+  let st = Term.create ~eval_mode () in
+  let type_ = Term.Sort (Term.Universe (Term.Def Term.level_zero)) in
+  let id =
+    Term.add_global st ~name:"D" ~type_ ~type_value:Term.set_zero
+      (Term.Datatype
+         {
+           parameters = 4;
+           indices = 0;
+           constructors = [||];
+           record = false;
+           eta = false;
+           projections = [||];
+           transport_parameters = [||];
+           irrelevant = [||];
+           positive = [||];
+           defined = true;
+         })
+  in
+  (st, id)
+
+(* Opening the outer binder leaves the receiver and parameter in slots 1
+   and 2. The relation also reads an independent capture below both binders. *)
+let closure ?(offset = 0) ?(field = 0) ?(receiver = 2) ?(parameter = 1)
+    ?(capture = 3) id =
+  let env =
+    List.init offset (fun _ -> cell (rigid 0))
+    @ List.map (fun i -> cell (rigid i)) [ receiver; parameter; capture ]
+  in
+  let var i = Term.Var (offset + i) in
+  let head = Term.Proj (Term.Proj (var 2, 0, 11), 1, 12) in
+  let relation = Term.App (Term.App (head, Term.Var 0), var 4) in
+  let body =
+    List.fold_left
+      (fun f x -> Term.App (f, x))
+      (Term.Def id)
+      [
+        var 2; var 2; Term.Proj (var 1, field, 11); Term.Lam (binder, relation);
+      ]
+  in
+  { Term.env; body }
+
+let read t st left right (compare @ local) =
+  Family.read t st ~fresh ~left ~right ~relation:Unify.same_projected_relation
+    ~compare
+
+let train st (mode @ local) input =
+  let t = Family.create () in
+  for _ = 1 to Family.required do
+    assert_eq ~expected:false (Family.ready t);
+    assert_eq ~expected:Family.Ordinary
+      (read t st input input (Unify.unify st mode 5))
+  done;
+  assert_eq ~expected:true (Family.ready t);
+  t
+
+let () =
+  describe "EvalJIT projected families" @@ fun it ->
+  it "should charge exactly the original step and preserve replay" (fun () ->
+      let st, id = setup () in
+      Eval.with_record_lines st @@ fun () ->
+      let mode = Unify.inspect st in
+      let input = closure id in
+      let before = st.fuel in
+      let t = train st mode input in
+      assert_eq ~expected:Family.required (before - st.fuel);
+      assert_eq ~expected:false (Unify.can_solve mode);
+      st.depth <- st.max_depth - 1;
+      st.fuel <- 1;
+      assert_eq ~expected:Family.Fused
+        (read t st input (closure id) (fun _ _ -> fail "repeated conversion"));
+      assert_eq ~expected:0 st.fuel;
+      assert_eq ~expected:(st.max_depth - 1) st.depth;
+      match mode with
+      | Unify.Inspect { replay = true; _ } -> ()
+      | _ -> fail "lost solving request");
+  it "should recheck the live slots, field, and slot bound" (fun () ->
+      let st, id = setup () in
+      Eval.with_record_lines st @@ fun () ->
+      let mode = Unify.inspect st in
+      let input = closure id in
+      let t = train st mode input in
+      let compare x y = Unify.unify st mode 5 x y in
+      let miss arg =
+        assert_eq ~expected:Family.Ordinary (read t st arg arg compare)
+      in
+      miss (closure ~parameter:0 id);
+      miss (closure ~receiver:3 id);
+      miss (closure ~field:1 id);
+      miss (closure ~offset:31 id);
+      let other = closure ~offset:4 id in
+      assert_eq ~expected:Family.Fused (read t st input other compare);
+      let far = closure ~offset:30 id in
+      assert_eq ~expected:Family.Resumed (read t st far far compare));
+  it "should resume with the exact current family after opening the left"
+    (fun () ->
+      let st, id = setup () in
+      Eval.with_record_lines st @@ fun () ->
+      let mode = Unify.inspect st in
+      let input = closure id in
+      let t = train st mode input in
+      let right = closure ~capture:0 id in
+      let original = Eval.instantiate st right fresh in
+      let calls = ref 0 in
+      let compare x y =
+        incr calls;
+        assert_eq ~expected:original y;
+        Unify.unify st mode 5 x y
+      in
+      (match read t st input right compare with
+      | exception Term.Mismatch -> ()
+      | _ -> fail "accepted a different captured variable");
+      assert_eq ~expected:1 !calls);
+  it "should resume a non-datatype left result without repeating evaluation"
+    (fun () ->
+      let st, id = setup () in
+      Eval.with_record_lines st @@ fun () ->
+      let mode = Unify.inspect st in
+      let input = closure id in
+      let t = train st mode input in
+      let left = { Term.body = Term.Var 1; env = [ cell (rigid 0) ] } in
+      let expected = Eval.instantiate st input fresh in
+      let compare x y =
+        assert_eq ~expected:(rigid 0) x;
+        assert_eq ~expected y;
+        assert_eq ~expected:false (Unify.can_solve mode);
+        Term.tick st
+      in
+      let before = st.fuel in
+      assert_eq ~expected:Family.Resumed (read t st left input compare);
+      assert_eq ~expected:(before - 1) st.fuel;
+      match mode with
+      | Unify.Inspect { replay = true; _ } -> ()
+      | _ -> fail "lost the resumed conversion's request");
+  it "should reject an unbound right slot before opening the left" (fun () ->
+      let st, id = setup () in
+      Eval.with_record_lines st @@ fun () ->
+      let mode = Unify.inspect st in
+      let input = closure id in
+      let t = train st mode input in
+      let right = { input with Term.env = [] } in
+      let left = { Term.body = Term.Var 0; env = [] } in
+      let before = st.fuel in
+      (match read t st left right (Unify.unify st mode 5) with
+      | exception Term.Internal "unbound variable" -> ()
+      | _ -> fail "accepted a missing input");
+      assert_eq ~expected:before st.fuel);
+  it "should spend the window on attempts and never train on failure" (fun () ->
+      let st, id = setup () in
+      Eval.with_record_lines st @@ fun () ->
+      let mode = Unify.inspect st in
+      let t = Family.create () and input = closure id in
+      for i = 1 to Family.window do
+        let compare x y =
+          Unify.unify st mode 5 x y;
+          if i mod 2 = 0 then raise Term.Mismatch else Term.tick st
+        in
+        match read t st input input compare with
+        | exception Term.Mismatch when i mod 2 = 0 -> ()
+        | Family.Ordinary when i mod 2 = 1 -> ()
+        | _ -> fail "accepted a failed or expensive observation"
+      done;
+      for _ = 1 to Family.required do
+        ignore (read t st input input (Unify.unify st mode 5))
+      done;
+      assert_eq ~expected:false (Family.ready t));
+  it "should bound observations before entering a nested read" (fun () ->
+      let st, id = setup () in
+      Eval.with_record_lines st @@ fun () ->
+      let mode = Unify.inspect st in
+      let input = closure id and t = Family.create () in
+      let rec nested n _ _ =
+        if n = 0 then
+          for _ = 1 to Family.required do
+            ignore (read t st input input (Unify.unify st mode 5))
+          done
+        else ignore (read t st input input (nested (n - 1)))
+      in
+      ignore (read t st input input (nested (Family.window - 1)));
+      assert_eq ~expected:false (Family.ready t));
+  it "should leave exhausted openings and conversions to the evaluator"
+    (fun () ->
+      let st, id = setup () in
+      Eval.with_record_lines st @@ fun () ->
+      let mode = Unify.inspect st in
+      let input = closure id in
+      let t = train st mode input in
+      let run () = ignore (read t st input input (Unify.unify st mode 5)) in
+      st.fuel <- 0;
+      (match run () with
+      | exception Term.Resource_exhausted Term.Steps -> ()
+      | _ -> fail "missed exhausted fuel");
+      st.depth <- st.max_depth;
+      (match run () with
+      | exception Term.Resource_exhausted Term.Depth -> ()
+      | _ -> fail "entered a closure at the depth limit");
+      assert_eq ~expected:0 st.fuel);
+  it "should respect live opening guards and the datatype definition" (fun () ->
+      let st, id = setup () in
+      Eval.with_record_lines st @@ fun () ->
+      let mode = Unify.inspect st in
+      let input = closure id in
+      let t = train st mode input in
+      let miss () =
+        let expected = Eval.instantiate st input fresh in
+        let compare x y =
+          assert_eq ~expected x;
+          assert_eq ~expected y
+        in
+        assert_eq ~expected:Family.Ordinary (read t st input input compare)
+      in
+      st.scope.reading_line <- true;
+      miss ();
+      st.scope.reading_line <- false;
+      let rule =
+        Term.add_rewrite_rule st
+          {
+            proof = id;
+            head = id;
+            uninvertible = false;
+            patterns = List.init 4 (fun i -> Term.Rewrite_variable i);
+            arity = 4;
+            variables = 4;
+            rhs = Term.Var 1;
+          }
+      in
+      Term.activate_rewrite_rules st [ rule ];
+      miss ();
+      Term.activate_rewrite_rules st [];
+      st.operand_capture <-
+        Some
+          {
+            quotation = 0;
+            omega_quotation = None;
+            return = None;
+            operands = [||];
+            next_operand = 0;
+          };
+      miss ();
+      st.operand_capture <- None;
+      st.call_inference <- Term.Lossy;
+      miss ();
+      st.call_inference <- Term.Unique;
+      st.demand_depth <- 1;
+      miss ();
+      st.demand_depth <- 0;
+      st.globals.(id).sealed <- true;
+      miss ();
+      st.globals.(id).sealed <- false;
+      st.solved <- st.solved + 1;
+      miss ());
+  it "should observe only the native evaluator" (fun () ->
+      List.iter
+        (fun eval_mode ->
+          let st, id = setup ~eval_mode () in
+          Eval.with_record_lines st @@ fun () ->
+          let mode = Unify.inspect st in
+          let input = closure id and t = Family.create () in
+          for _ = 1 to Family.window do
+            ignore (read t st input input (Unify.unify st mode 5))
+          done;
+          assert_eq ~expected:false (Family.ready t))
+        [ Term.Reference; Term.Cached; Term.Projection ])

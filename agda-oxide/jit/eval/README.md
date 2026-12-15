@@ -43,6 +43,7 @@ boundary. They do not implement CertificateEval.
 | Observe how an argument is used | [`Edge`](#observe-the-producer-of-one-argument) | One bounded window per site, then at most one specialized alternative |
 | Skip repeated construction of a Glue line | [`Glue`](#skip-a-repeated-glue-opening) | Three openings per active evaluation or conversion |
 | Reuse a transport comparison prefix | [`Transport_prefix`](#specialize-repeated-transport-comparisons) | One counter per inspection, up to 20 versions after admission |
+| Fuse a datatype opening with conversion | [`Projected_family`](#fuse-a-projected-family-opening-with-conversion) | One five-integer version per inspection |
 | Select sites, shared schedules and whole bodies | [`Admission`](admission.mli), [`Demand`](demand.mli) | Per-worker costs and budgets, separate from the evidence for a reduction |
 | Emit straight-line OxCaml | [`Batch`](eval_jit.mli) | A batch of functions paired with their plans by the driver |
 | Specialize rigid levels | [`Rigid_level`](rigid_level.mli), [`Rigid_maximum`](rigid_maximum.mli) | Observed input patterns, with bindings local to one activation |
@@ -296,6 +297,43 @@ fallback at any search limit.
 [Native tests](transport_prefix_test.ml) and
 [workload comparisons](../../../.x/bench/history/2026_12_15_eval_jit_retention/README.md)
 exercise the guards. This remains a private TrustedEval experiment.
+
+## Fuse a projected family opening with conversion
+
+In a long read-only inspection the same datatype application can recur
+over many different environments. The private Woset driver passes
+[`Projected_family.read`](projected_family.mli) the two closures just
+after choosing the fresh variable in `Unify.unify_lambdas`. Pass the
+kernel's `same_projected_relation` and the current inspection's conversion
+at the next binder level. Keep the replay request in that inspection.
+
+The right body must be `D u u (r.field) (λ x → body)`. The two distinct
+slots for `r` and `u` must be adjacent captures in the first 32 slots.
+The first 32 eligible visits pay for ordinary evaluation until eight
+single-step successes identify one version. Reserve a sample before
+recursing and record it only on normal return. One version contains
+the datatype, field index, projection identifier and the two observed
+rigid levels. Discard it with the inspection. It owns no operands.
+
+On a hot visit check the current syntax, datatype, scope and rigid
+inputs again. Only an unsealed datatype in native, unique inference
+without rewriting, demand or operand capture can enter. Opening the
+right side needs one depth slot, costs no fuel and cannot reduce.
+The left opening needs that same depth headroom and executes normally.
+Then use the live inner closures in the kernel's projection rule.
+
+- `Ordinary` runs the original right opening, left opening and comparison.
+- `Fused` checks both repeated parameters and the rigid projection,
+  discharges the relation and charges the one conversion step. The right
+  spine and its projected argument are never allocated.
+- `Resumed` reconstructs the right value from this invocation and
+  compares it with the already opened left. This includes the ordinary
+  exhaustion path when no step remains. Propagate failures at all exits.
+
+The [model](projected_family.agda) assumes the conversion rule on
+live inputs. [Tests](projected_family_test.ml) exercise the evaluator
+and the inspection. The [private trial](../../../.x/bench/history/2026_12_15_projected_family/README.md)
+uses TrustedEval and keeps the normal checker independent of EvalJIT.
 
 ## Decide which sites to compile
 
