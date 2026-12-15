@@ -5,6 +5,20 @@ let () =
   describe "definitions" @@ fun it ->
   Definition_clauses_test.register it;
   Definition_body_test.register it;
+  it "should share generalized indices with annotations on telescope lets"
+    (fun () ->
+      let source annotation value =
+        {|module test where
+data N : Set where z : N
+data T (n : N) : Set where wrap : T n
+variable n m : N
+f : (x : T n) (let y : T |}
+        ^ annotation ^ "\n                   y = " ^ value
+        ^ ") → T n\nf x = x\n"
+      in
+      accepts ~bare:true (source "n" "x");
+      rejects ~bare:true (source "n" "z") "N !=< T n";
+      rejects ~bare:true (source "m" "x") "distinct generalized variables");
   it "should check erased definitions in compile-time mode" (fun () ->
       let options = "{-# OPTIONS --erasure #-}\n" in
       accepts ~options

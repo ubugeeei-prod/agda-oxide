@@ -547,7 +547,15 @@ let declare_signature ?(irrelevant = false) ?(erased = false)
         e.sealing <- sealing;
         e.core.signature_mark <- outer)
       (fun () ->
-        Generalization.signature ~sorts:check_size_postulate e ctx type_)
+        if e.shadowing && Option.is_some e.generalizing && not postulate then
+          (* A typed let in a signature shares that signature's
+             generalizable variables. Do not quantify them again. *)
+          let term, sort =
+            Session.erased_position e true (fun () ->
+                Expression.check_type e ctx type_)
+          in
+          (term, sort, 0)
+        else Generalization.signature ~sorts:check_size_postulate e ctx type_)
   in
   if not postulate then (
     (* Patterns must see the sizes inferred from the whole signature.
