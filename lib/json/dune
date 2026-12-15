@@ -13,7 +13,7 @@
 
 (install
  (section lib)
- (files json.agda))
+ (files json.agda json_scalar.agda))
 
 (install
  (section share)

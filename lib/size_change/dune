@@ -5,9 +5,9 @@
  (ocamlopt_flags
   (:standard -O3 -zero-alloc-check all -alert @unsafe_multidomain)))
 
-(test
- (name size_change_test)
- (modules size_change_test)
+(tests
+ (names size_change_test matrix_test)
+ (modules size_change_fixture_test size_change_test matrix_test)
  (libraries agx-size-change agx-test qcheck-core))
 
 (install
