@@ -207,10 +207,9 @@ let primitives e (ctx : Session.ctx) token inner =
             "only explicit relevant type signatures can declare primitives")
     inner
 
-(* A level and a universe explicitly indexed by a level need no
-   generalization over sorts. Check the elaborated telescope so renamed
-   primitives work too. Keep the refusal for holes and other signatures. *)
-let determined_sort (type_ : Parse.expr) term =
+(* Generalizing over an earlier level variable creates metas, but its
+   explicit telescope still determines the sort, even under renaming. *)
+let explicit_level_sort (type_ : Parse.expr) term =
   let rec explicit = function
     | Term.Def id -> id = Term.level_type
     | Term.Sort (Term.Universe (Term.Var _)) -> true
@@ -235,8 +234,13 @@ let variables e ctx inner =
              still needs fresh parameters for its dependencies. *)
           let mark = Term.meta_count e.core in
           let term, _, _ = Generalization.signature ~variable:"_" e ctx type_ in
-          if not (determined_sort type_ term) then
-            Session.undecided e inner.token CantGeneralizeOverSorts;
+          (* Agda's computeGeneralization looks for fresh open sort
+             metas. A type such as [I → Level] can be checked without
+             creating any metas, even when the sorts differ. *)
+          if
+            Term.meta_count e.core > mark
+            && not (explicit_level_sort type_ term)
+          then Session.undecided e inner.token CantGeneralizeOverSorts;
           Metas.finish_declaration e mark;
           let erased = Option.is_some erasure in
           let visibility =

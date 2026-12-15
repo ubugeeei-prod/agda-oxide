@@ -91,6 +91,30 @@ let register_sealing it =
       rejects "field\n  x : ℕ\n" "a field block belongs in a record declaration";
       rejects "{x} : ℕ\n" "only record fields can be declared hidden";
       rejects "constructor c\n" "this directive belongs in a record declaration");
+  it "should generalize fully typed functions under fatal warnings" (fun () ->
+      let options =
+        "{-# OPTIONS --erased-cubical -Werror -WnoUnsupportedIndexedMatch #-}\n"
+      in
+      let imports =
+        "open import Agda.Primitive using (Level)\n\
+         open import Agda.Primitive.Cubical using (I; i0)\n"
+      in
+      accepts ~bare:true ~options
+        (imports
+       ^ {|
+private variable
+  ℓ : I → Level
+  F : (A : Set) → A → A
+postulate
+  family : ∀ i → Set (ℓ i)
+|}
+        );
+      let reject type_ =
+        rejects ~bare:true ~options (imports ^ "variable F : " ^ type_ ^ "\n")
+      in
+      reject "I → i0" "is not a sort";
+      reject "_ → Level" "CantGeneralizeOverSorts";
+      reject "I → _" "CantGeneralizeOverSorts");
   it "should unfold abstract definitions only in abstract definitions"
     (fun () ->
       let block = "abstract\n  secret : ℕ\n  secret = 2\n" in
