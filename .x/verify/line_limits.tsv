@@ -65,7 +65,6 @@ lib/agda/markdown/markdown/site.agda	870
 lib/agda/ui/ui/compile.agda	1861
 lib/agda/ui/ui/ssr.agda	895
 lib/nat128/nat128.agda	1133
-lib/natural/natural.agda	2065
 lib/size_solver/size_solver.agda	734
 lib/static_map/static_map.agda	1465
 lib/text_index/index.agda	731

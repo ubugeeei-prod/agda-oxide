@@ -12,7 +12,12 @@
 
 (install
  (section lib)
- (files natural.agda))
+ (files
+  natural_digits.agda
+  natural_arithmetic.agda
+  natural_division.agda
+  natural_words.agda
+  natural.agda))
 
 (install
  (section share)
