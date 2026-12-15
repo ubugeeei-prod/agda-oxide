@@ -228,7 +228,19 @@
 
 (test
  (name pragmas_test)
- (modules pragmas_test)
+ (modules
+  pragmas_test
+  pragmas_inference_modes_test
+  pragmas_checking_options_test
+  builtin_bindings_test
+  primitive_bindings_test
+  builtin_datatypes_test
+  builtin_signatures_test
+  pragmas_guardedness_and_warnings_test
+  reflection_builtins_test
+  pragmas_float_conversion_test
+  pragmas_builtin_sources_test
+  pragmas_primitive_differential_test)
  (libraries agx-source-cases agx-semantics.check agx-test))
 
 (test
