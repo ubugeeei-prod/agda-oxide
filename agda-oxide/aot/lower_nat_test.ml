@@ -1,11 +1,15 @@
+module LowerNat = Lower_nat
+module Entry = Lower_entry
+module ObjectRunner = Object_runner_test
+
 let describe, assert_eq, fail, require =
   Test.(describe, assert_eq, fail, require)
 
 let () =
   describe "lower_nat" @@ fun it ->
   let run_object program =
-    Lower_nat.object_code program
-    |> Result.map (fun bytes -> Int64.to_int (Object_runner_test.run bytes))
+    LowerNat.object_code program
+    |> Result.map (fun bytes -> Int64.to_int (ObjectRunner.run bytes))
   in
   let check ?load ~path text =
     match Check.run ?load ~path (Source.of_string text) with
@@ -22,20 +26,18 @@ let () =
     in
     find Check.Hir.first_definition
   in
-  let lower checked name =
-    Lower_nat.lower checked ~entry:(entry checked name)
-  in
+  let lower checked name = LowerNat.lower checked ~entry:(entry checked name) in
   let native checked name =
     match lower checked name with
     | Ok program -> program
-    | Error (Lower_nat.Unsupported reason | Lower_nat.Backend_error reason) ->
+    | Error (LowerNat.Unsupported reason | LowerNat.Backend_error reason) ->
         fail reason
     | Error _ -> fail "unexpected natural lowering limit"
   in
   let check_cases checked ~module_name cases =
-    Object_runner_test.check_cases cases ~lower:(fun program name ->
+    ObjectRunner.check_cases cases ~lower:(fun program name ->
         let entry = entry checked (module_name ^ "." ^ name) in
-        (Lower_entry.lower_into program Scalar.Nat_result checked ~entry).entry)
+        (Entry.lower_into program Scalar.Nat_result checked ~entry).entry)
   in
   let model =
     lazy
@@ -99,7 +101,7 @@ overflow-call = discard (increment max-mul)
         ]);
   it "should call private functions with machine parameters" (fun () ->
       let program = native (Lazy.force model) "lower_nat.affine" in
-      let dump = Result.get_ok (Lower_nat.dump program) in
+      let dump = Result.get_ok (LowerNat.dump program) in
       List.iter
         (fun opcode ->
           require (Test.contains dump opcode) ("missing " ^ opcode))
@@ -108,7 +110,7 @@ overflow-call = discard (increment max-mul)
     (fun () ->
       let checked = Lazy.force model in
       let program = native checked "lower_nat.polynomial" in
-      match Lower_nat.dump program with
+      match LowerNat.dump program with
       | Error _ -> fail "could not dump the verified arithmetic"
       | Ok clif ->
           List.iter
@@ -125,7 +127,7 @@ overflow-call = discard (increment max-mul)
       List.iter
         (fun name ->
           match lower checked ("boundary." ^ name) with
-          | Error Lower_nat.Out_of_range -> ()
+          | Error LowerNat.Out_of_range -> ()
           | _ -> fail ("expected representation refusal for " ^ name))
         [
           "overflow-add";
@@ -142,7 +144,7 @@ overflow-call = discard (increment max-mul)
         (fun (checked, name, expected) ->
           let program = native checked name in
           let bytes =
-            match Lower_nat.object_code program with
+            match LowerNat.object_code program with
             | Ok bytes -> bytes
             | Error _ -> fail "object emission refused a lowered natural"
           in
@@ -218,8 +220,8 @@ bool = true
 |}
       in
       let refused id =
-        match Lower_nat.lower checked ~entry:id with
-        | Error (Lower_nat.Unsupported _) -> ()
+        match LowerNat.lower checked ~entry:id with
+        | Error (LowerNat.Unsupported _) -> ()
         | _ -> fail "expected unsupported checked HIR"
       in
       refused (-1);
@@ -243,7 +245,7 @@ bool = true
       let reject name source expected =
         let checked = check ~path:(name ^ ".agda") source in
         match lower checked (name ^ ".main") with
-        | Error (Lower_nat.Unsupported reason) ->
+        | Error (LowerNat.Unsupported reason) ->
             Test.equal_string ~expected reason
         | _ -> fail ("expected refusal for " ^ name)
       in
@@ -298,7 +300,7 @@ main = cycle 3
       in
       assert_eq ~expected:(Ok 63) (run_object (native (many 64) "many.value"));
       match lower (many 65) "many.value" with
-      | Error (Lower_nat.Unsupported _) -> ()
+      | Error (LowerNat.Unsupported _) -> ()
       | _ -> fail "expected an arity refusal");
   it "should charge specialized recursive calls to one entry budget" (fun () ->
       let checked =
@@ -313,7 +315,7 @@ value = down 1000000
 |}
       in
       match lower checked "large.value" with
-      | Error Lower_nat.Resource_limit -> ()
+      | Error LowerNat.Resource_limit -> ()
       | _ -> fail "expected bounded recursive specialization");
   it "should refuse a reordered constructor representation" (fun () ->
       let load = function
@@ -342,7 +344,7 @@ data Nat : Set where
            n = zero\n"
       in
       match lower checked "altered.n" with
-      | Error (Lower_nat.Unsupported "natural constructor representation") -> ()
+      | Error (LowerNat.Unsupported "natural constructor representation") -> ()
       | _ -> fail "expected the constructor layout to be refused");
   it "should refuse every other constructor shape of an overridden module"
     (fun () ->
@@ -374,7 +376,7 @@ data Nat : Set where
              n = zero\n"
         in
         match lower checked "altered.n" with
-        | Error (Lower_nat.Unsupported "natural constructor representation") ->
+        | Error (LowerNat.Unsupported "natural constructor representation") ->
             ()
         | _ -> fail ("expected the layout to be refused:\n" ^ constructors)
       in
@@ -395,7 +397,7 @@ data Nat : Set where
            unit = record {}\n"
       in
       match lower checked "boxed.unit" with
-      | Error (Lower_nat.Unsupported _) -> ()
+      | Error (LowerNat.Unsupported _) -> ()
       | _ -> fail "expected a record entry to be refused");
   it "should charge both application nodes at the exact visit budget" (fun () ->
       let text = Buffer.create 8_192 in
@@ -410,5 +412,5 @@ data Nat : Set where
       let checked = check ~path:"visits.agda" (Buffer.contents text) in
       assert_eq ~expected:(Ok 2) (run_object (native checked "visits.exact"));
       match lower checked "visits.over" with
-      | Error Lower_nat.Resource_limit -> ()
+      | Error LowerNat.Resource_limit -> ()
       | _ -> fail "expected the extra alias to exhaust the visit budget")

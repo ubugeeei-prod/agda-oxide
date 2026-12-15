@@ -1,3 +1,5 @@
+module Jit = Eval_jit
+
 let apply k args =
   List.fold_left (fun fn x -> Term.App (fn, x)) (Term.Def k) args
 
@@ -30,9 +32,7 @@ let path h =
 
 let prepare ?(slot_calls = false) st meta observed =
   match
-    Eval_jit.prepare ~slot_calls
-      (Eval_jit.Rules.cubical st)
-      st ~meta ~arity:2 ~observed
+    Jit.prepare ~slot_calls (Jit.Rules.cubical st) st ~meta ~arity:2 ~observed
   with
   | None -> failwith "missing specializable solution"
   | Some p -> p
@@ -66,7 +66,7 @@ let make (_, definition, body) =
   | _ -> ());
   (st, meta, prepare ~slot_calls:true st meta observed)
 
-module Edge = Eval_jit.Edge
+module Edge = Jit.Edge
 
 let edge_cases =
   [:

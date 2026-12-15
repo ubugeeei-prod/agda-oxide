@@ -1,13 +1,14 @@
+module Fixture = Glue_fixture_test
+
 let describe, require, fail, assert_eq =
   Test.(describe, require, fail, assert_eq)
 
 module Glue = Eval_jit.Glue
 
-let cell, binder, lam, app, point =
-  Glue_fixture_test.(cell, binder, lam, app, point)
+let cell, binder, lam, app, point = Fixture.(cell, binder, lam, app, point)
 
 let fixture, ordinary, install, measure, check_hit, check_miss =
-  Glue_fixture_test.(fixture, ordinary, install, measure, check_hit, check_miss)
+  Fixture.(fixture, ordinary, install, measure, check_hit, check_miss)
 
 let path_fixture () =
   let st, transport, names, _, family = fixture () in
@@ -328,7 +329,7 @@ let () =
       (match failure with
       | Error Term.Steps, _, _ -> ()
       | _ -> fail "missing step limit");
-      st.Term.fuel <- 1000;
+      st.fuel <- 1000;
       st.depth <- 0;
       miss st size family;
       install t st transport names size family;

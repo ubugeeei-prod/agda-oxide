@@ -1,23 +1,26 @@
+module Jit = Eval_jit
+module Fixture = Eval_jit_fixture_test
+
 let cells values = List.map (fun value -> { Term.operand_raw = value }) values
 
 let describe, assert_eq, require, fail =
   Test.(describe, assert_eq, require, fail)
 
-module Rules = Eval_jit.Rules
-module Edge = Eval_jit.Edge
+module Rules = Jit.Rules
+module Edge = Jit.Edge
 
 let apply, binder, fixture, env, path, prepare =
-  Eval_jit_fixture_test.(apply, binder, fixture, env, path, prepare)
+  Fixture.(apply, binder, fixture, env, path, prepare)
 
-let miss p st env =
-  let before = (st.Term.depth, st.fuel) in
-  (match Eval_jit.interpret p st env with
+let miss p (st : Term.t) env =
+  let before = (st.depth, st.fuel) in
+  (match Jit.interpret p st env with
   | Null -> ()
   | This _ -> fail "expected a miss");
   assert_eq ~expected:before (st.depth, st.fuel)
 
 let run p st env =
-  match Eval_jit.interpret p st env with
+  match Jit.interpret p st env with
   | Null -> fail "unexpected miss"
   | This v -> v
 
@@ -46,7 +49,7 @@ let () =
   it "should bound slot calls and reject any non-variable input" (fun () ->
       let plan ?(enabled = true) body =
         let st, _, meta, observed = fixture (fun _ -> body) in
-        Eval_jit.prepare ~slot_calls:enabled (Rules.create ()) st ~meta ~arity:2
+        Jit.prepare ~slot_calls:enabled (Rules.create ()) st ~meta ~arity:2
           ~observed
       in
       let rec chain n x =
@@ -61,8 +64,8 @@ let () =
       assert_eq ~expected:None (plan (Term.App (Term.Var (-1), Term.Var 1)));
       assert_eq ~expected:None (plan (Term.App (Term.Var 2, Term.Var 0)));
       let p = Option.get (plan (call Rules.max_arguments)) in
-      assert_eq ~expected:Rules.Apply (Eval_jit.rule p);
-      assert_eq ~expected:0 (Iarray.length (Eval_jit.operands p)));
+      assert_eq ~expected:Rules.Apply (Jit.rule p);
+      assert_eq ~expected:0 (Iarray.length (Jit.operands p)));
   it "should guard the solution and read live functions without a global"
     (fun () ->
       let st, _, m, o = fixture (fun _ -> Term.App (Term.Var 1, Term.Var 0)) in
@@ -121,9 +124,7 @@ let () =
       miss version st same);
   it "should count repeated callees and decline unstable continuations"
     (fun () ->
-      let st, h, _, plan, _ =
-        Eval_jit_fixture_test.make_edge ~nested:true ~capture:0
-      in
+      let st, h, _, plan, _ = Fixture.make_edge ~nested:true ~capture:0 in
       let id = Eval.eval st [] (Term.Lam (binder, Term.Var 0)) in
       let capture = Eval.eval st env (Term.Lam (binder, Term.Var 1)) in
       let sample = Option.get (Edge.create ~limit:4 plan) in
@@ -145,20 +146,16 @@ let () =
            ~setup:0));
   it "should charge different guards separately and share an identical version"
     (fun () ->
-      let st, h, _, base, forward =
-        Eval_jit_fixture_test.make_edge ~nested:true ~capture:0
-      in
-      let _, _, _, _, discard =
-        Eval_jit_fixture_test.make_edge ~nested:true ~capture:1
-      in
+      let st, h, _, base, forward = Fixture.make_edge ~nested:true ~capture:0 in
+      let _, _, _, _, discard = Fixture.make_edge ~nested:true ~capture:1 in
       let offer =
-        Eval_jit.Admission.estimate ~hits:4 ~misses:0 ~windows:1
-          ~saving_per_hit:1 ~extra_per_miss:0 ~setup:0
+        Jit.Admission.estimate ~hits:4 ~misses:0 ~windows:1 ~saving_per_hit:1
+          ~extra_per_miss:0 ~setup:0
       in
       let prices = ref 0 in
       let selected, _ =
         Option.get
-          (Eval_jit.Batch.emit_selected ~limit:4 ~fixed:0
+          (Jit.Batch.emit_selected ~limit:4 ~fixed:0
              ~schedule_cost:(fun _ _ ->
                incr prices;
                1)
@@ -185,21 +182,21 @@ let () =
         prepare ~slot_calls:true st m o
       in
       let offer =
-        Eval_jit.Admission.estimate ~hits:2 ~misses:0 ~windows:1
-          ~saving_per_hit:3 ~extra_per_miss:0 ~setup:0
+        Jit.Admission.estimate ~hits:2 ~misses:0 ~windows:1 ~saving_per_hit:3
+          ~extra_per_miss:0 ~setup:0
       in
       let prices = ref 0 in
       let schedule_cost rule inputs =
         assert_eq ~expected:Rules.Apply rule;
         (match Iarray.get inputs 0 with
-        | Eval_jit.Variable 0 -> ()
+        | Jit.Variable 0 -> ()
         | _ -> fail "wrong slot");
         incr prices;
         10
       in
       let chosen, _ =
         Option.get
-          (Eval_jit.Batch.emit_selected ~schedule_cost ~fixed:1 ~limit:2
+          (Jit.Batch.emit_selected ~schedule_cost ~fixed:1 ~limit:2
              [: (make 0, offer); (make 1, offer) :])
       in
       assert_eq ~expected:[: 0; 1 :] chosen;
@@ -220,12 +217,12 @@ let () =
       st.metas.(m).solution <- None;
       miss p st env;
       assert_eq ~expected:None
-        (Eval_jit.prepare (Rules.cubical st) st ~meta:m ~arity:2 ~observed));
+        (Jit.prepare (Rules.cubical st) st ~meta:m ~arity:2 ~observed));
   it "should decline captures and unsuitable applications" (fun () ->
       let decline ?captured body =
         let st, _, meta, observed = fixture ?captured body in
         assert_eq ~expected:None
-          (Eval_jit.prepare (Rules.cubical st) st ~meta ~arity:2 ~observed)
+          (Jit.prepare (Rules.cubical st) st ~meta ~arity:2 ~observed)
       in
       decline ~captured:env path;
       decline (fun h -> apply h [ Term.Var 0 ]);
@@ -261,18 +258,16 @@ let () =
     (fun () ->
       let st, _, meta, observed = fixture path in
       let rules = Rules.cubical st in
-      let get () =
-        Option.get (Eval_jit.prepare rules st ~meta ~observed ~arity:2)
-      in
+      let get () = Option.get (Jit.prepare rules st ~meta ~observed ~arity:2) in
       let original = get () in
-      let source = Eval_jit.emit original in
+      let source = Jit.emit original in
       let expected = run original st env in
       for head = 0 to Rules.max_head do
         ignore (Rules.register rules ~head ~arguments:8 Rules.Neutral)
       done;
       let next = get () in
-      assert_eq ~expected:source (Eval_jit.emit next);
-      assert_eq ~expected:(Eval_jit.operands original) (Eval_jit.operands next);
+      assert_eq ~expected:source (Jit.emit next);
+      assert_eq ~expected:(Jit.operands original) (Jit.operands next);
       assert_eq ~expected (run original st env);
       assert_eq ~expected (run next st env));
   it "should recheck the installed head for each candidate" (fun () ->
@@ -283,8 +278,7 @@ let () =
         let rules = Rules.create () in
         assert_eq ~expected:Rules.Added
           (Rules.register rules ~head:h ~arguments:4 rule);
-        assert_eq ~expected:None
-          (Eval_jit.prepare rules st ~meta ~observed ~arity:2)
+        assert_eq ~expected:None (Jit.prepare rules st ~meta ~observed ~arity:2)
       in
       try_rule Rules.Neutral;
       try_rule Rules.Transport);
@@ -294,8 +288,7 @@ let () =
         let st, h, meta, observed = fixture f in
         let rules = Rules.create () in
         ignore (Rules.register rules ~head:h ~arguments:arity Rules.Neutral);
-        assert_eq ~expected:None
-          (Eval_jit.prepare rules st ~meta ~observed ~arity:2)
+        assert_eq ~expected:None (Jit.prepare rules st ~meta ~observed ~arity:2)
       in
       let shared = Term.App (Term.Var 1, Term.Var 0) in
       reject 2 (fun h -> apply h [ shared; shared ]);
@@ -410,9 +403,7 @@ let () =
                 Term.Var 1;
               ])
       in
-      let source =
-        Option.get (Eval_jit.Batch.emit [: first; third; second :])
-      in
+      let source = Option.get (Jit.Batch.emit [: first; third; second :]) in
       require
         (String.ends_with ~suffix:"[: f1; f0; f1; :]" source)
         "lost site order or merged different variable reads";
@@ -423,14 +414,14 @@ let () =
           assert_eq ~expected:[: Term.Lam (binder, Term.Var body) :] terms;
           Term.zero_level
         in
-        match Eval_jit.Batch.run p code st env with
+        match Jit.Batch.run p code st env with
         | This _ -> ()
         | Null -> fail "unexpected batch miss"
       in
       run first h 2;
       st.metas.(m).solution <- None;
       let unexpected _ _ _ _ = fail "entered stale code" in
-      (match Eval_jit.Batch.run first unexpected st env with
+      (match Jit.Batch.run first unexpected st env with
       | Null -> ()
       | This _ -> fail "expected stale miss");
       run second other 0);
@@ -444,21 +435,21 @@ let () =
         Term.Primitive (Term.Kan (Term.Transport, names));
       st.faces <- { st.faces with path = -1; transport = h };
       let transport = prepare st m o in
-      let source = Option.get (Eval_jit.Batch.emit [: neutral; transport :]) in
+      let source = Option.get (Jit.Batch.emit [: neutral; transport :]) in
       require
         (String.ends_with ~suffix:"[: f0; f1; :]" source)
         "mixed neutral and primitive actions");
   it "should bound the site table before generating any batch" (fun () ->
       let st, _, m, o = fixture path in
       let p = prepare st m o in
-      let module Batch = Eval_jit.Batch in
+      let module Batch = Jit.Batch in
       let many n = Batch.emit (Iarray.init n (fun _ -> p)) in
       assert_eq ~expected:None (many 0);
       require (Option.is_some (many Batch.max_sites)) "rejected full table";
       assert_eq ~expected:None (many (Batch.max_sites + 1)));
   it "should emit only the selected plans with their original positions"
     (fun () ->
-      let module Batch = Eval_jit.Batch in
+      let module Batch = Jit.Batch in
       let plan f =
         let st, _, m, o = fixture f in
         prepare st m o
@@ -469,8 +460,8 @@ let () =
             apply k [ Term.Var 0; Term.Var 1; Term.Var 1; Term.Var 0 ])
       in
       let price hits =
-        Eval_jit.Admission.estimate ~hits ~misses:0 ~windows:10
-          ~saving_per_hit:1 ~extra_per_miss:1 ~setup:10
+        Jit.Admission.estimate ~hits ~misses:0 ~windows:10 ~saving_per_hit:1
+          ~extra_per_miss:1 ~setup:10
       in
       let candidates = [: (b, price 1); (a, price 3); (b, price 2) :] in
       let emit = Batch.emit_selected ~limit:1 in

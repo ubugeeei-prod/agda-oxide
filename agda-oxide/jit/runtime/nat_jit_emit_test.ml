@@ -1,12 +1,12 @@
+module Support = Nat_jit_support_test
+
 let describe, assert_eq, require = Test.(describe, assert_eq, require)
 
-module Nat_jit = Nat_jit_support_test.Nat_jit
+module NatJit = Support.NatJit
 
 let run () =
   describe "natural arenas" @@ fun it ->
-  let check, prepare, main, both =
-    Nat_jit_support_test.(check, prepare, main, both)
-  in
+  let check, prepare, main, both = Support.(check, prepare, main, both) in
   it "should lower enumerations to odd words" (fun () ->
       let prelude =
         {|data Light : Set where
@@ -45,7 +45,7 @@ cycle l acc (N.suc n) = cycle (next l) (N._+_ acc (duration l)) n
         (fun (body, reference) ->
           both (prelude ^ body) (fun code ->
               for n = 0 to 300 do
-                assert_eq ~expected:(Ok (reference n)) (Nat_jit.call code n)
+                assert_eq ~expected:(Ok (reference n)) (NatJit.call code n)
               done))
         [
           (main "cycle red 0 x", light);
@@ -104,10 +104,10 @@ shape (N.suc (N.suc k)) = box k 3
         (fun (body, reference, limit) ->
           both (checked body) (fun code ->
               for n = 0 to limit do
-                assert_eq ~expected:(Ok (reference n)) (Nat_jit.call code n)
+                assert_eq ~expected:(Ok (reference n)) (NatJit.call code n)
               done;
               require
-                (Result.is_ok (Nat_jit.batch code (Array.init 64 Fun.id)))
+                (Result.is_ok (NatJit.batch code (Array.init 64 Fun.id)))
                 "batch over one arena"))
         [
           (main "total 0 (build x [])", (fun n -> n * (n - 1) / 2), 2000);
@@ -120,19 +120,19 @@ shape (N.suc (N.suc k)) = box k 3
       let program native =
         let source = check (checked (main "total 0 (build x [])")) in
         Result.get_ok
-          (Nat_jit.prepare ~native ~arena:1024 source
+          (NatJit.prepare ~native ~arena:1024 source
              ~entry:(Check.Hir.global_count source - 1))
       in
       List.iter
         (fun native ->
           let code = program native in
-          assert_eq ~expected:(Ok 435) (Nat_jit.call code 30);
+          assert_eq ~expected:(Ok 435) (NatJit.call code 30);
           assert_eq ~expected:(Error (Scalar.Limit "natural arena exhausted"))
-            (Nat_jit.call code 100))
+            (NatJit.call code 100))
         [ false; true ];
       require
         (Result.is_error
-           (Nat_jit.prepare ~arena:1000
+           (NatJit.prepare ~arena:1000
               (check (main "x"))
               ~entry:(Check.Hir.global_count (check (main "x")) - 1)))
         "accepted an arena that is not a power of two");
@@ -160,19 +160,17 @@ loop (N.suc k) %s b = loop k %s (box (N.suc k))
       let entry = Check.Hir.global_count checked - 1 in
       let run native =
         let code =
-          Result.get_ok (Nat_jit.prepare ~native ~arena:128 checked ~entry)
+          Result.get_ok (NatJit.prepare ~native ~arena:128 checked ~entry)
         in
-        assert_eq
-          ~expected:(Ok [| 7; 8; 8 |])
-          (Nat_jit.batch code [| 0; 1; 4 |]);
+        assert_eq ~expected:(Ok [| 7; 8; 8 |]) (NatJit.batch code [| 0; 1; 4 |]);
         assert_eq ~expected:(Error (Scalar.Limit "natural arena exhausted"))
-          (Nat_jit.call code 20);
-        Nat_jit.code_size code > 0
+          (NatJit.call code 20);
+        NatJit.code_size code > 0
       in
       assert_eq ~expected:false (run false);
       let identity = Result.get_ok (prepare true (main "x")) in
-      assert_eq ~expected:(Nat_jit.code_size identity > 0) (run true);
-      let object_code = Nat_jit.object_code ~max_bytes:max_int checked ~entry in
+      assert_eq ~expected:(NatJit.code_size identity > 0) (run true);
+      let object_code = NatJit.object_code ~max_bytes:max_int checked ~entry in
       require (Result.is_ok object_code) "could not emit the wide-loop object");
   it "should compile eight wide loops with one shared fuel budget" (fun () ->
       let fields = List.init 62 (fun i -> "a" ^ string_of_int i) in
@@ -199,7 +197,7 @@ keep (N.suc k) r = keep k r
       let entry = Check.Hir.global_count checked - 1 in
       let run native =
         let code =
-          match Nat_jit.prepare ~native checked ~entry with
+          match NatJit.prepare ~native checked ~entry with
           | Ok code -> code
           | Error
               ( Scalar.Unsupported_entry message
@@ -208,16 +206,16 @@ keep (N.suc k) r = keep k r
               Test.fail message
         in
         let inputs = [| 0; 1; 5; 512 |] in
-        assert_eq ~expected:(Ok inputs) (Nat_jit.batch code inputs);
+        assert_eq ~expected:(Ok inputs) (NatJit.batch code inputs);
         assert_eq
           ~expected:(Error (Scalar.Limit "natural recursion budget exhausted"))
-          (Nat_jit.batch code [| 0; 513 |]);
-        Nat_jit.code_size code > 0
+          (NatJit.batch code [| 0; 513 |]);
+        NatJit.code_size code > 0
       in
       assert_eq ~expected:false (run false);
       let identity = Result.get_ok (prepare true (main "x")) in
-      assert_eq ~expected:(Nat_jit.code_size identity > 0) (run true);
-      let object_code = Nat_jit.object_code ~max_bytes:max_int checked ~entry in
+      assert_eq ~expected:(NatJit.code_size identity > 0) (run true);
+      let object_code = NatJit.object_code ~max_bytes:max_int checked ~entry in
       require (Result.is_ok object_code) "could not emit the eight-loop object");
   it "should emit a wide branch schedule with the object input guard" (fun () ->
       let fields = List.init 28 (fun i -> "f" ^ string_of_int i) in
@@ -252,16 +250,16 @@ walk n a b = %s
       let entry = Check.Hir.global_count checked - 1 in
       List.iter
         (fun native ->
-          let code = Result.get_ok (Nat_jit.prepare ~native checked ~entry) in
+          let code = Result.get_ok (NatJit.prepare ~native checked ~entry) in
           assert_eq
             ~expected:(Ok [| 0; 42; 42; 3; 4; 42 |])
-            (Nat_jit.batch code [| 0; 1; 2; 3; 4; 585 |]);
+            (NatJit.batch code [| 0; 1; 2; 3; 4; 585 |]);
           assert_eq
             ~expected:
               (Error (Scalar.Limit "natural recursion budget exhausted"))
-            (Nat_jit.batch code [| 0; 586 |]))
+            (NatJit.batch code [| 0; 586 |]))
         [ false; true ];
-      let object_code = Nat_jit.object_code ~max_bytes:max_int checked ~entry in
+      let object_code = NatJit.object_code ~max_bytes:max_int checked ~entry in
       require (Result.is_ok object_code) "could not emit the guarded object");
   it "should select all 63 state words across eight tail loops" (fun () ->
       let fields = List.init 30 (fun i -> "f" ^ string_of_int i) in
@@ -297,7 +295,7 @@ walk n a b = %s
       List.iter
         (fun native ->
           let code =
-            match Nat_jit.prepare ~native checked ~entry with
+            match NatJit.prepare ~native checked ~entry with
             | Ok code -> code
             | Error
                 ( Scalar.Unsupported_entry message
@@ -307,11 +305,11 @@ walk n a b = %s
           in
           assert_eq
             ~expected:(Ok [| 0; 42; 42; 3; 4; 512 |])
-            (Nat_jit.batch code [| 0; 1; 2; 3; 4; 512 |]);
+            (NatJit.batch code [| 0; 1; 2; 3; 4; 512 |]);
           assert_eq
             ~expected:
               (Error (Scalar.Limit "natural recursion budget exhausted"))
-            (Nat_jit.batch code [| 0; 513 |]))
+            (NatJit.batch code [| 0; 513 |]))
         [ false; true ];
-      let object_code = Nat_jit.object_code ~max_bytes:max_int checked ~entry in
+      let object_code = NatJit.object_code ~max_bytes:max_int checked ~entry in
       require (Result.is_ok object_code) "could not emit the full-width object")

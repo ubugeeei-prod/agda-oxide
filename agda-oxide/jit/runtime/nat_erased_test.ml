@@ -1,9 +1,12 @@
+module Support = Nat_erased_support_test
+module NatJit = Nat_jit
+
 let describe, assert_eq, require = Test.(describe, assert_eq, require)
 
 let run () =
   describe "nat_erased" @@ fun it ->
   let check, front_end, agree, refused, main, exhausted =
-    Nat_erased_support_test.(check, front_end, agree, refused, main, exhausted)
+    Support.(check, front_end, agree, refused, main, exhausted)
   in
   it "should lower straight code with helpers and checked arithmetic" (fun () ->
       agree
@@ -128,7 +131,7 @@ let run () =
           (Error
              (Scalar.Unsupported_entry
                 "expected an explicit Nat → Nat or Nat → Bool entry"))
-        (Result.map ignore (Nat_jit.prepare ~front_end checked ~entry)));
+        (Result.map ignore (NatJit.prepare ~front_end checked ~entry)));
   it "should emit a verified object for an accepted plan" (fun () ->
       let checked, entry =
         check
@@ -138,14 +141,14 @@ let run () =
       in
       require
         (Result.is_ok
-           (Nat_jit.object_code ~front_end ~max_bytes:max_int checked ~entry))
+           (NatJit.object_code ~front_end ~max_bytes:max_int checked ~entry))
         "object";
       require
         (Result.is_ok
-           (Nat_jit.dump ~front_end ~max_bytes:max_int checked ~entry))
+           (NatJit.dump ~front_end ~max_bytes:max_int checked ~entry))
         "dump";
       assert_eq ~expected:(Ok false)
-        (Nat_jit.uses_arena ~front_end checked ~entry))
+        (NatJit.uses_arena ~front_end checked ~entry))
 
 let () =
   run ();

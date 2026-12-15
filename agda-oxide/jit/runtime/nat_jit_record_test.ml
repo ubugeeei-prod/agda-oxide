@@ -1,11 +1,13 @@
+module Support = Nat_jit_support_test
+
 let describe, assert_eq = Test.(describe, assert_eq)
 
-module Nat_jit = Nat_jit_support_test.Nat_jit
+module NatJit = Support.NatJit
 
 let run () =
   describe "natural records" @@ fun it ->
   let prepare, main, both, count, exhausted =
-    Nat_jit_support_test.(prepare, main, both, count, exhausted)
+    Support.(prepare, main, both, count, exhausted)
   in
   it "should lower small records to tuples of words" (fun () ->
       let prelude =
@@ -46,11 +48,11 @@ sum (N.suc k) = N._+_ (snd (divmod k)) (sum k)
         (fun (body, reference) ->
           both (prelude ^ body) (fun code ->
               for n = 0 to 300 do
-                match Nat_jit.call code n with
+                match NatJit.call code n with
                 | Ok v when v = reference n -> ()
                 | Ok v ->
                     Test.failf "%s at %d (size %d): %d <> %d" body n
-                      (Nat_jit.code_size code) v (reference n)
+                      (NatJit.code_size code) v (reference n)
                 | Error _ -> Test.failf "%s at %d: error" body n
               done))
         [
@@ -80,14 +82,14 @@ sum (N.suc k) = N._+_ (snd (divmod k)) (sum k)
         (fun (body, reference, limit) ->
           both (prelude ^ body) (fun code ->
               for n = 0 to limit do
-                match Nat_jit.call code n with
+                match NatJit.call code n with
                 | Ok v when v = reference n -> ()
                 | Ok v ->
                     Test.failf "%s at %d (size %d): %d <> %d" body n
-                      (Nat_jit.code_size code) v (reference n)
+                      (NatJit.code_size code) v (reference n)
                 | Error _ ->
                     Test.failf "%s at %d (size %d): error" body n
-                      (Nat_jit.code_size code)
+                      (NatJit.code_size code)
               done))
         [
           ( "fib : Pair → N.Nat → N.Nat\n\
@@ -148,8 +150,8 @@ sum (N.suc k) = N._+_ (snd (divmod k)) (sum k)
         (fun code ->
           assert_eq
             ~expected:(Ok [| 7; 11; 7; 11; 7 |])
-            (Nat_jit.batch code [| 0; 1; 2; 4095; 4096 |]);
-          assert_eq ~expected:exhausted (Nat_jit.call code 4097)));
+            (NatJit.batch code [| 0; 1; 2; 4095; 4096 |]);
+          assert_eq ~expected:exhausted (NatJit.call code 4097)));
   let pair =
     {|record Pair : Set where
   constructor mk
@@ -184,7 +186,7 @@ step (N.suc k) = advance (step k)
             let expected =
               if n mod 2 = 0 then (10 * (n / 2)) + 3 else 31 + (n / 2)
             in
-            assert_eq ~expected:(Ok expected) (Nat_jit.call code n)
+            assert_eq ~expected:(Ok expected) (NatJit.call code n)
           done));
   it "should preserve the seed and step budgets of a guarded record fold"
     (fun () ->
@@ -202,9 +204,9 @@ main (N.suc k) = encode (walk k)
         (fun code ->
           assert_eq
             ~expected:(Ok [| 71; 99; 17; 71 |])
-            (Nat_jit.batch code [| 4096; 0; 1; 2 |]);
-          assert_eq ~expected:exhausted (Nat_jit.call code 4097);
-          assert_eq ~expected:(Ok 99) (Nat_jit.call code 0)));
+            (NatJit.batch code [| 4096; 0; 1; 2 |]);
+          assert_eq ~expected:exhausted (NatJit.call code 4097);
+          assert_eq ~expected:(Ok 99) (NatJit.call code 0)));
   it "should skip a failing record seed only when the caller skips the fold"
     (fun () ->
       both
@@ -220,11 +222,11 @@ main (N.suc k) = Pair.lo (walk k)
 |}
             max_int)
         (fun code ->
-          assert_eq ~expected:(Ok 19) (Nat_jit.call code 0);
+          assert_eq ~expected:(Ok 19) (NatJit.call code 0);
           List.iter
             (fun n ->
               assert_eq ~expected:(Error Scalar.out_of_range)
-                (Nat_jit.call code n))
+                (NatJit.call code n))
             [ 1; 2; 3 ]));
   it "should reject a rolling pair of record answers" (fun () ->
       match
@@ -259,7 +261,7 @@ bonus false = 0
         (fun (body, reference) ->
           both (prelude ^ body) (fun code ->
               for n = 0 to 300 do
-                assert_eq ~expected:(Ok (reference n)) (Nat_jit.call code n)
+                assert_eq ~expected:(Ok (reference n)) (NatJit.call code n)
               done))
         [
           ( main "N._+_ (fst (divmod x)) (N._*_ (snd (divmod x)) 1000)",
@@ -288,7 +290,7 @@ bonus false = 0
           pack N.zero = 0 , 1\n\
           pack (N.suc n) = N.suc n , true\n" ^ main "fst (pack x)")
         (fun code ->
-          assert_eq ~expected:(Ok [| 0; 3 |]) (Nat_jit.batch code [| 0; 3 |])));
+          assert_eq ~expected:(Ok [| 0; 3 |]) (NatJit.batch code [| 0; 3 |])));
   it "should split on a Boolean inside a primitive recursion" (fun () ->
       let prelude =
         "open import Agda.Builtin.Bool using (Bool; true; false)\n"
@@ -297,7 +299,7 @@ bonus false = 0
         (fun (body, reference) ->
           both (prelude ^ body) (fun code ->
               for n = 0 to 300 do
-                assert_eq ~expected:(Ok (reference n)) (Nat_jit.call code n)
+                assert_eq ~expected:(Ok (reference n)) (NatJit.call code n)
               done))
         [
           (* The step splits on the fixed Boolean. *)

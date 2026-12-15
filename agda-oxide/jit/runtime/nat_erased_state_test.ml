@@ -1,8 +1,10 @@
+module Support = Nat_erased_support_test
+
 let describe, assert_eq, require = Test.(describe, assert_eq, require)
 
 let run () =
   describe "erased lowering state" @@ fun it ->
-  let prepare, agree, main = Nat_erased_support_test.(prepare, agree, main) in
+  let prepare, agree, main = Support.(prepare, agree, main) in
   it "should allocate and read arena cells in loops" (fun () ->
       let body =
         "data List : Set where\n\

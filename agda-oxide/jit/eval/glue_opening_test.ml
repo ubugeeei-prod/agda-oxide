@@ -1,9 +1,11 @@
+module Fixture = Glue_fixture_test
+
 let describe, assert_eq, fail = Test.(describe, assert_eq, fail)
 
 module Opening = Eval_jit.Glue_opening
 
-let cell, lam, measure, fixture = Glue_fixture_test.(cell, lam, measure, opening)
-let direct_right = Glue_fixture_test.direct_right
+let cell, lam, measure, fixture = Fixture.(cell, lam, measure, opening)
+let direct_right = Fixture.direct_right
 
 let prepare st left right =
   match Opening.observe st ~left ~opened:right ~right with
@@ -95,8 +97,8 @@ let () =
       let st, left, opened, fresh, _, _ = fixture () in
       let plan = prepare st left opened in
       let right, glue, names = direct_right st opened () in
-      let decline st right fresh =
-        let expected = (st.Term.fuel, st.depth) in
+      let decline (st : Term.t) right fresh =
+        let expected = (st.fuel, st.depth) in
         (match Opening.open_right plan st ~fresh ~right with
         | Null -> ()
         | This _ -> fail "unexpected right hit");
@@ -130,7 +132,7 @@ let () =
         | Term.App (prefix, _) -> [ prefix; Term.App (term, Term.Var 0) ]
         | _ -> fail "expected an applied term"
       in
-      let snapshot () = (st.Term.fuel, st.depth, st.solved) in
+      let snapshot () = (st.fuel, st.depth, st.solved) in
       let expected = snapshot () in
       (match left.body with
       | Term.App (consumer, Term.App (prefix, point)) ->
@@ -203,8 +205,8 @@ let () =
   it "should reject changed evidence without charging the caller" (fun () ->
       let st, left, right, fresh, m, f = fixture () in
       let plan = prepare st left right in
-      let decline st left right fresh =
-        let expected = (st.Term.fuel, st.depth) in
+      let decline (st : Term.t) left right fresh =
+        let expected = (st.fuel, st.depth) in
         (match Opening.run plan st ~left ~right ~fresh with
         | Null -> ()
         | This _ -> fail "accepted a changed guard");

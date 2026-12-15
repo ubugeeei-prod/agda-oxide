@@ -1,8 +1,10 @@
+module Jit = Eval_jit
+
 let describe, assert_eq, require, fail =
   Test.(describe, assert_eq, require, fail)
 
-module Rules = Eval_jit.Rules
-module Batch = Eval_jit.Batch
+module Rules = Jit.Rules
+module Batch = Jit.Batch
 
 let plan ?(residual = 0) ?(rule = Rules.Neutral) slot =
   let st = Term.create ~eval_mode:Term.Native () in
@@ -32,10 +34,10 @@ let plan ?(residual = 0) ?(rule = Rules.Neutral) slot =
   let meta = Term.fresh_meta st in
   let observed = Some (Eval.eval st [] (lam (lam body))) in
   st.metas.(meta).solution <- observed;
-  Option.get (Eval_jit.prepare rules st ~meta ~observed ~arity:2)
+  Option.get (Jit.prepare rules st ~meta ~observed ~arity:2)
 
 let offer saving_per_hit =
-  Eval_jit.Admission.estimate ~hits:1 ~misses:0 ~windows:1 ~saving_per_hit
+  Jit.Admission.estimate ~hits:1 ~misses:0 ~windows:1 ~saving_per_hit
     ~extra_per_miss:0 ~setup:0
 
 let () =
@@ -48,7 +50,7 @@ let () =
         incr calls;
         match (rule, inputs) with
         | ( Rules.Neutral,
-            [: Eval_jit.Variable 0; Evaluate 0; Variable 0; Variable 1 :] ) ->
+            [: Jit.Variable 0; Evaluate 0; Variable 0; Variable 1 :] ) ->
             10
         | _ -> fail "priced an ineligible schedule"
       in
@@ -189,7 +191,7 @@ let () =
       let schedule_cost rule inputs =
         match (rule, Iarray.get inputs 0) with
         | Rules.Transport, _ -> price.(2)
-        | Rules.Neutral, Eval_jit.Variable i -> price.(i)
+        | Rules.Neutral, Jit.Variable i -> price.(i)
         | _ -> fail "wrong input order"
       in
       for bits = 0 to 1023 do

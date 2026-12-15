@@ -1,11 +1,13 @@
+module Support = Nat_jit_support_test
+
 let describe, assert_eq, require = Test.(describe, assert_eq, require)
 
-module Nat_jit = Nat_jit_support_test.Nat_jit
+module NatJit = Support.NatJit
 
 let run () =
   describe "natural strides" @@ fun it ->
   let check, prepare, main, both, count, exhausted =
-    Nat_jit_support_test.(check, prepare, main, both, count, exhausted)
+    Support.(check, prepare, main, both, count, exhausted)
   in
   it "should reverse successor parameters while advancing the predecessor"
     (fun () ->
@@ -26,7 +28,7 @@ fold a (N.suc k) b c =
       both source (fun code ->
           assert_eq
             ~expected:(Ok (Array.map (fun n -> expected 2 n 5) inputs))
-            (Nat_jit.batch code inputs)));
+            (NatJit.batch code inputs)));
   it "should distinguish identical entry arguments when only one changes"
     (fun () ->
       both
@@ -38,8 +40,8 @@ diff a b (N.suc k) = N._+_ (N._-_ a b) (diff (N.suc a) b k)
         (fun code ->
           assert_eq
             ~expected:(Ok [| 10; 0; 1; 8390656 |])
-            (Nat_jit.batch code [| 4; 0; 1; 4096 |]);
-          assert_eq ~expected:exhausted (Nat_jit.call code 4097)));
+            (NatJit.batch code [| 4; 0; 1; 4096 |]);
+          assert_eq ~expected:exhausted (NatJit.call code 4097)));
   it "should reverse independent constant strides in one fold" (fun () ->
       both
         ({|series : N.Nat → N.Nat → N.Nat → N.Nat → N.Nat
@@ -56,7 +58,7 @@ series a (N.suc k) b c =
           in
           let inputs = Array.init 100 (fun i -> 73 * i mod 100) in
           let expected = Array.map (fun n -> series 1 n 1 1) inputs in
-          assert_eq ~expected:(Ok expected) (Nat_jit.batch code inputs)));
+          assert_eq ~expected:(Ok expected) (NatJit.batch code inputs)));
   it "should reconstruct several parameters from one runtime stride" (fun () ->
       both
         ({|series : N.Nat → N.Nat → N.Nat → N.Nat → N.Nat → N.Nat
@@ -75,7 +77,7 @@ series a (N.suc k) d b c =
           let expected =
             Array.map (fun n -> series n n (max 0 (n - 5)) 3 1) inputs
           in
-          assert_eq ~expected:(Ok expected) (Nat_jit.batch code inputs)));
+          assert_eq ~expected:(Ok expected) (NatJit.batch code inputs)));
   it "should distinguish a moving argument from its identical initial stride"
     (fun () ->
       both
@@ -88,7 +90,7 @@ series (N.suc k) a d =
         (fun code ->
           let inputs = Array.init 34 Fun.id in
           let expected = Array.map (fun n -> (n * (n + 1)) lsl n) inputs in
-          assert_eq ~expected:(Ok expected) (Nat_jit.batch code inputs)));
+          assert_eq ~expected:(Ok expected) (NatJit.batch code inputs)));
   it "should check a runtime product even when the seed drops the parameter"
     (fun () ->
       let shift =
@@ -100,25 +102,25 @@ shift d a (N.suc k) = N.suc (shift d (N._+_ a d) k)
       both
         (shift ^ main "shift x 1 2")
         (fun code ->
-          assert_eq ~expected:(Ok 2) (Nat_jit.call code (max_int / 2));
+          assert_eq ~expected:(Ok 2) (NatJit.call code (max_int / 2));
           assert_eq ~expected:(Error Scalar.out_of_range)
-            (Nat_jit.batch code [| 0; (max_int / 2) + 1 |]));
+            (NatJit.batch code [| 0; (max_int / 2) + 1 |]));
       both
         (shift ^ main "shift x 2 2")
         (fun code ->
           assert_eq ~expected:(Error Scalar.out_of_range)
-            (Nat_jit.call code (max_int / 2)));
+            (NatJit.call code (max_int / 2)));
       both
         (shift ^ main "shift x 0 x")
         (fun code ->
           (* The low word of the distance is zero. *)
           assert_eq ~expected:(Error Scalar.out_of_range)
-            (Nat_jit.call code (1 lsl 32)));
+            (NatJit.call code (1 lsl 32)));
       both
         (shift ^ main "shift 0 x x")
         (fun code ->
-          assert_eq ~expected:(Ok 4096) (Nat_jit.call code 4096);
-          assert_eq ~expected:exhausted (Nat_jit.call code max_int)));
+          assert_eq ~expected:(Ok 4096) (NatJit.call code 4096);
+          assert_eq ~expected:exhausted (NatJit.call code max_int)));
   it "should check source products inside a fold with a bounded distance"
     (fun () ->
       let body =
@@ -129,18 +131,18 @@ series a d (N.suc k) = N._+_ (N._*_ a d) (series (N._+_ a d) d k)
         ^ main "series 0 x 2"
       in
       both body (fun code ->
-          assert_eq ~expected:(Ok 81) (Nat_jit.call code 9);
+          assert_eq ~expected:(Ok 81) (NatJit.call code 9);
           (* Both terminal sums fit. The source product overflows the
              host limit, then the full word, on the first live step. *)
           List.iter
             (fun d ->
               assert_eq ~expected:(Error Scalar.out_of_range)
-                (Nat_jit.call code d))
+                (NatJit.call code d))
             [ 1 lsl 31; 1 lsl 32 ]);
       let checked = check body in
       let entry = Check.Hir.global_count checked - 1 in
       let text =
-        Result.get_ok (Nat_jit.dump ~max_bytes:max_int checked ~entry)
+        Result.get_ok (NatJit.dump ~max_bytes:max_int checked ~entry)
       in
       let count op =
         String.split_on_char ' ' text
@@ -170,7 +172,7 @@ series a (N.suc k) d b c =
           let expected =
             Array.map (fun n -> series 43 n (max 0 (n - 4)) 2 17) inputs
           in
-          assert_eq ~expected:(Ok expected) (Nat_jit.batch code inputs)));
+          assert_eq ~expected:(Ok expected) (NatJit.batch code inputs)));
   it "should saturate the seed and live steps across a full word" (fun () ->
       both
         ({|series : N.Nat → N.Nat → N.Nat → N.Nat
@@ -183,8 +185,7 @@ series a d (N.suc k) = N._+_ a (series (N._-_ a d) d k)
           let edge = 1 lsl 60 in
           assert_eq
             ~expected:(Ok [| 306; 153; 81; 17; 17; 17; 17 |])
-            (Nat_jit.batch code
-               [| 0; 1; 2; edge - 1; edge; edge + 1; max_int |])));
+            (NatJit.batch code [| 0; 1; 2; edge - 1; edge; edge + 1; max_int |])));
   it
     "should still reject overflow in source products when a decrement saturates"
     (fun () ->
@@ -195,9 +196,9 @@ series a d (N.suc k) = N._+_ (N._*_ a d) (series (N._-_ a d) d k)
 |}
        ^ main "series 16 x 16")
         (fun code ->
-          assert_eq ~expected:(Ok 136) (Nat_jit.call code 1);
+          assert_eq ~expected:(Ok 136) (NatJit.call code 1);
           assert_eq ~expected:(Error Scalar.out_of_range)
-            (Nat_jit.call code (1 lsl 60))));
+            (NatJit.call code (1 lsl 60))));
   it "should use the recovered argument in nested calls" (fun () ->
       both
         (count
@@ -209,8 +210,8 @@ series a (N.suc k) = N._+_ (count a) (series (N._-_ a 1) k)
         (fun code ->
           assert_eq
             ~expected:(Ok [| 3; 5; 6; 6; 6 |])
-            (Nat_jit.batch code [| 0; 1; 2; 4; 4090 |]);
-          assert_eq ~expected:exhausted (Nat_jit.call code 4091)));
+            (NatJit.batch code [| 0; 1; 2; 4; 4090 |]);
+          assert_eq ~expected:exhausted (NatJit.call code 4091)));
   it "should reject a stride which changes with the recursive call" (fun () ->
       let reject body =
         let source =
@@ -248,7 +249,7 @@ twice a (N.suc k) =
         (fun code ->
           assert_eq
             ~expected:(Ok [| 1; 6; 20; 56; 144 |])
-            (Nat_jit.batch code [| 0; 1; 2; 3; 4 |])));
+            (NatJit.batch code [| 0; 1; 2; 3; 4 |])));
   it "should check both the distance and terminal sum before the seed"
     (fun () ->
       let shift d =
@@ -262,18 +263,18 @@ shift a (N.suc k) = N.suc (shift (N._+_ a %d) k)
       both
         (shift max_int ^ main "shift 0 x")
         (fun code ->
-          assert_eq ~expected:(Ok 1) (Nat_jit.call code 1);
+          assert_eq ~expected:(Ok 1) (NatJit.call code 1);
           assert_eq ~expected:(Error Scalar.out_of_range)
-            (Nat_jit.batch code [| 0; 2 |]);
+            (NatJit.batch code [| 0; 2 |]);
           (* Five times max_int has a small low word and a nonzero high word. *)
-          assert_eq ~expected:(Error Scalar.out_of_range) (Nat_jit.call code 5));
+          assert_eq ~expected:(Error Scalar.out_of_range) (NatJit.call code 5));
       both
         (shift 3 ^ main ("shift " ^ string_of_int (max_int - 6) ^ " x"))
         (fun code ->
-          assert_eq ~expected:(Ok 2) (Nat_jit.call code 2);
-          assert_eq ~expected:(Error Scalar.out_of_range) (Nat_jit.call code 3);
+          assert_eq ~expected:(Ok 2) (NatJit.call code 2);
+          assert_eq ~expected:(Error Scalar.out_of_range) (NatJit.call code 3);
           assert_eq ~expected:(Error Scalar.out_of_range)
-            (Nat_jit.call code 4097)));
+            (NatJit.call code 4097)));
   it "should skip a product overflow in an unselected arm" (fun () ->
       both
         (count
@@ -289,8 +290,8 @@ main (N.suc k) = count k
         (fun code ->
           assert_eq
             ~expected:(Ok [| 0; 4096 |])
-            (Nat_jit.batch code [| 1; 4097 |]);
-          assert_eq ~expected:(Error Scalar.out_of_range) (Nat_jit.call code 0)));
+            (NatJit.batch code [| 1; 4097 |]);
+          assert_eq ~expected:(Error Scalar.out_of_range) (NatJit.call code 0)));
   it "should preserve restored parameters across nested calls" (fun () ->
       both
         (count
@@ -302,8 +303,8 @@ series a (N.suc k) = N._+_ (count a) (series (N._+_ 2 a) k)
         (fun code ->
           assert_eq
             ~expected:(Ok [| 4032; 0; 12 |])
-            (Nat_jit.batch code [| 63; 0; 3 |]);
-          assert_eq ~expected:exhausted (Nat_jit.call code 64)));
+            (NatJit.batch code [| 63; 0; 3 |]);
+          assert_eq ~expected:exhausted (NatJit.call code 64)));
   it "should truncate source subtraction inside a reversed loop" (fun () ->
       both
         ({|count : N.Nat → N.Nat
@@ -324,9 +325,9 @@ series a (N.suc k) =
           in
           assert_eq
             ~expected:(Ok (Array.map expected inputs))
-            (Nat_jit.batch code inputs);
-          assert_eq ~expected:exhausted (Nat_jit.call code 95);
-          assert_eq ~expected:(Ok 0) (Nat_jit.call code 0)));
+            (NatJit.batch code inputs);
+          assert_eq ~expected:exhausted (NatJit.call code 95);
+          assert_eq ~expected:(Ok 0) (NatJit.call code 0)));
   it "should share all occurrences of the same advancing call" (fun () ->
       both
         ({|twice : N.Nat → N.Nat → N.Nat
@@ -337,7 +338,7 @@ twice a (N.suc k) = N._+_ (twice (N.suc a) k) (twice (N.suc a) k)
         (fun code ->
           assert_eq
             ~expected:(Ok [| 1; 4; 12; 32; 80 |])
-            (Nat_jit.batch code [| 0; 1; 2; 3; 4 |])));
+            (NatJit.batch code [| 0; 1; 2; 3; 4 |])));
   it "should check the terminal argument even if the seed ignores it" (fun () ->
       let source =
         {|move : N.Nat → N.Nat → N.Nat
@@ -347,10 +348,10 @@ move a (N.suc k) = N.suc (move (N.suc a) k)
         ^ main ("move " ^ string_of_int (max_int - 2) ^ " x")
       in
       both source (fun code ->
-          assert_eq ~expected:(Ok 2) (Nat_jit.call code 2);
+          assert_eq ~expected:(Ok 2) (NatJit.call code 2);
           assert_eq ~expected:(Error Scalar.out_of_range)
-            (Nat_jit.batch code [| 1; 3; 0 |]);
-          assert_eq ~expected:(Ok 0) (Nat_jit.call code 0)));
+            (NatJit.batch code [| 1; 3; 0 |]);
+          assert_eq ~expected:(Ok 0) (NatJit.call code 0)));
   it "should skip terminal overflow on an inactive path" (fun () ->
       let source =
         {|move : N.Nat → N.Nat → N.Nat
@@ -362,8 +363,8 @@ main (N.suc k) = move |}
         ^ string_of_int max_int ^ " 1\n"
       in
       both source (fun code ->
-          assert_eq ~expected:(Ok 42) (Nat_jit.call code 0);
-          assert_eq ~expected:(Error Scalar.out_of_range) (Nat_jit.call code 1)));
+          assert_eq ~expected:(Ok 42) (NatJit.call code 0);
+          assert_eq ~expected:(Error Scalar.out_of_range) (NatJit.call code 1)));
   it "should share fuel with a seed computed at the terminal argument"
     (fun () ->
       both
@@ -376,8 +377,8 @@ move a (N.suc k) = N.suc (move (N.suc a) k)
         (fun code ->
           assert_eq
             ~expected:(Ok [| 4096; 0; 2; 4096 |])
-            (Nat_jit.batch code [| 2048; 0; 1; 2048 |]);
-          assert_eq ~expected:exhausted (Nat_jit.call code 2049)));
+            (NatJit.batch code [| 2048; 0; 1; 2048 |]);
+          assert_eq ~expected:exhausted (NatJit.call code 2049)));
   (* Each pair computes the same function. The first spells the successor
      of a bound predecessor, the second a checked addition. *)
   let successor_pairs =
@@ -419,11 +420,11 @@ move a (N.suc k) = N.suc (move (N.suc a) k)
               both body (fun code ->
                   List.iter
                     (fun (n, expected) ->
-                      assert_eq ~expected (Nat_jit.call code n))
+                      assert_eq ~expected (NatJit.call code n))
                     cases))
             [ reused; checked ];
           let size body =
-            Nat_jit.code_size (Result.get_ok (prepare true body))
+            NatJit.code_size (Result.get_ok (prepare true body))
           in
           if size checked > 0 then
             require (size reused < size checked) "kept the successor check")

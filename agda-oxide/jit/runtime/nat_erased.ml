@@ -4,9 +4,12 @@
    body contains [Again] becomes a tail loop, and a supported structural
    recursion becomes a fold. *)
 
-type front_end = Nat_jit.front_end
-
+module NatJit = Nat_jit
+module Plan = NatJit.Plan
+module Loop = Nat_erased_loop
 module State = Nat_erased_state
+
+type front_end = NatJit.front_end
 
 let refuse, visit, assign, emit, finish, unreachable =
   State.(refuse, visit, assign, emit, finish, unreachable)
@@ -29,10 +32,8 @@ let rec expression (st : State.state) (env : State.env) (e : Erase.expr) :
   match e with
   | Local local -> lookup env local
   | Erased -> State.Absent
-  | Literal (Natural digits) ->
-      State.Word (Nat_jit.Plan.Literal (natural digits))
-  | Literal (Boolean b) ->
-      State.Word (Nat_jit.Plan.Literal (if b then 1 else 0))
+  | Literal (Natural digits) -> State.Word (Plan.Literal (natural digits))
+  | Literal (Boolean b) -> State.Word (Plan.Literal (if b then 1 else 0))
   | Literal (Text _) -> refuse "strings are not lowered to native code"
   | Literal (Character _) -> refuse "characters are not lowered to native code"
   | Literal (Float _) -> refuse "floats are not lowered to native code"
@@ -73,20 +74,19 @@ let rec expression (st : State.state) (env : State.env) (e : Erase.expr) :
 
 and construct st env (shape : Erase.shape) args =
   match (shape, args) with
-  | Natural_zero, [] -> State.Word (Nat_jit.Plan.Literal 0)
+  | Natural_zero, [] -> State.Word (Plan.Literal 0)
   | Natural_suc, [ argument ] -> (
       (* The successor of a predecessor bound by a successor arm is the
          scrutinee itself, which needs no range check. *)
       let pred = word (expression st env argument) in
       match List.assoc_opt pred env.successors with
       | Some succ -> State.Word succ
-      | None -> State.Word (emit st Plus pred (Nat_jit.Plan.Literal 1)))
-  | Boolean_constructor b, [] ->
-      State.Word (Nat_jit.Plan.Literal (if b then 1 else 0))
+      | None -> State.Word (emit st Plus pred (Plan.Literal 1)))
+  | Boolean_constructor b, [] -> State.Word (Plan.Literal (if b then 1 else 0))
   (* A constructor without retained fields is the odd word 2·tag + 1. One
      with fields is the even offset of an arena cell with that header. *)
   | Tagged { tag; fields = 0; _ }, [] ->
-      State.Word (Nat_jit.Plan.Literal ((2 * tag) + 1))
+      State.Word (Plan.Literal ((2 * tag) + 1))
   | Tagged { tag; fields; _ }, _ when List.length args = fields ->
       let words =
         Array.of_list (in_order (fun a -> word (expression st env a)) args)
@@ -94,7 +94,7 @@ and construct st env (shape : Erase.shape) args =
       st.heap <- true;
       State.Word
         (assign st (fun dst ->
-             Nat_jit.Plan.Allocate { dst; tag = (2 * tag) + 1; fields = words }))
+             Plan.Allocate { dst; tag = (2 * tag) + 1; fields = words }))
   | Record { names; _ }, _ when List.length args = Array.length names ->
       State.Tuple (Array.of_list (in_order (expression st env) args))
   | _ -> refuse "a constructor applied to an unexpected number of fields"
@@ -134,8 +134,8 @@ and call st env id values =
       if d.loops then (
         if calls_itself d then
           refuse (d.agda_name ^ " mixes a tail call with another recursive call");
-        Nat_erased_loop.tail_loop ~statement st d values)
-      else if calls_itself d then Nat_erased_loop.fold ~statement st d values
+        Loop.tail_loop ~statement st d values)
+      else if calls_itself d then Loop.fold ~statement st d values
       else inline st env d values
 
 and inline st env (d : Erase.definition) values =
@@ -200,7 +200,7 @@ and recur st env (r : State.recurrence) id args =
             -> (
               let word = if b then 1 else 0 in
               match expected with
-              | State.Word (Nat_jit.Plan.Literal w) when w = word -> ()
+              | State.Word (Plan.Literal w) when w = word -> ()
               | State.Word operand
                 when List.assoc_opt operand env.known = Some word ->
                   ()
@@ -232,8 +232,7 @@ and statement st loop env (s : Erase.stmt) =
             || not (List.for_all2 same_shape values template)
           then refuse "a tail call changed the shape of its loop state";
           let args = Array.of_list (List.concat_map flatten values) in
-          State.Any
-            (assign st (fun dst -> Nat_jit.Plan.Repeat { dst; base; args })))
+          State.Any (assign st (fun dst -> Plan.Repeat { dst; base; args })))
   | Switch { scrutinee; kind; arms; default; _ } ->
       switch st loop env (lookup env scrutinee) kind arms default
   | Literal_switch { scrutinee; arms; default } ->
@@ -241,9 +240,7 @@ and statement st loop env (s : Erase.stmt) =
       let rec chain = function
         | [] -> statement st loop env default
         | (Erase.Natural digits, body) :: rest ->
-            let test =
-              emit st Equal value (Nat_jit.Plan.Literal (natural digits))
-            in
+            let test = emit st Equal value (Plan.Literal (natural digits)) in
             let zero = branch st test true (fun () -> chain rest) in
             let successor =
               branch st test false (fun () -> statement st loop env body)
@@ -273,7 +270,7 @@ and switch st loop env scrutinee (kind : Erase.switch_kind) arms default =
             match arm 1 with
             | None -> fallback ()
             | Some a ->
-                let pred = emit st Difference test (Nat_jit.Plan.Literal 1) in
+                let pred = emit st Difference test (Plan.Literal 1) in
                 let env =
                   match a.binds with
                   | [ (local, _) ] ->
@@ -318,15 +315,15 @@ and switch st loop env scrutinee (kind : Erase.switch_kind) arms default =
         if not cells then value
         else (
           st.heap <- true;
-          let odd = emit st Bit_and value (Nat_jit.Plan.Literal 1) in
+          let odd = emit st Bit_and value (Plan.Literal 1) in
           let header_steps, header =
             branch st odd true (fun () ->
                 assign st (fun dst ->
-                    Nat_jit.Plan.Load { dst; cell = value; index = 0 }))
+                    Plan.Load { dst; cell = value; index = 0 }))
           in
           let word_steps, word = branch st odd false (fun () -> value) in
           assign st (fun dst ->
-              Nat_jit.Plan.Split
+              Plan.Split
                 {
                   dst;
                   test = odd;
@@ -342,8 +339,7 @@ and switch st loop env scrutinee (kind : Erase.switch_kind) arms default =
           List.fold_left
             (fun (env, index) (local, _) ->
               let field =
-                assign st (fun dst ->
-                    Nat_jit.Plan.Load { dst; cell = value; index })
+                assign st (fun dst -> Plan.Load { dst; cell = value; index })
               in
               (bind env local (State.Word field), index + 1))
             (env, 1) a.binds
@@ -354,9 +350,7 @@ and switch st loop env scrutinee (kind : Erase.switch_kind) arms default =
         | [] -> fallback ()
         | [ a ] when not open_default -> fields a ()
         | (a : Erase.arm) :: rest ->
-            let test =
-              emit st Equal tag (Nat_jit.Plan.Literal ((2 * a.tag) + 1))
-            in
+            let test = emit st Equal tag (Plan.Literal ((2 * a.tag) + 1)) in
             let zero = branch st test true (fun () -> chain rest) in
             let successor = branch st test false (fields a) in
             merge st test zero successor
@@ -398,26 +392,25 @@ let plan checked ~entry =
     }
   in
   let output =
-    match call st empty_env entry [ State.Word Nat_jit.Plan.Input ] with
+    match call st empty_env entry [ State.Word Plan.Input ] with
     | State.Word output | State.Any output -> output
     | State.Tuple _ | State.Absent ->
         refuse "expected a natural or Boolean result"
   in
   let code =
     match take_calls st with
-    | None -> Nat_jit.Plan.Straight (finish st output)
+    | None -> Plan.Straight (finish st output)
     | Some (last : State.call) ->
         let resume =
-          if st.instructions = [] && output = Nat_jit.Plan.Register last.slot
-          then None
-          else Some (last.slot, Nat_jit.Plan.Straight (finish st output))
+          if st.instructions = [] && output = Plan.Register last.slot then None
+          else Some (last.slot, Plan.Straight (finish st output))
         in
         assemble resume last
   in
-  { Nat_jit.Plan.slots = st.count; code; heap = st.heap }
+  { Plan.slots = st.count; code; heap = st.heap }
 
 let lower checked ~entry =
-  match Nat_jit.kind checked ~entry with
+  match NatJit.kind checked ~entry with
   | Error error -> Error error
   | Ok _ -> (
       match plan checked ~entry with

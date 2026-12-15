@@ -1,3 +1,5 @@
+module GlueCentre = Glue_centre
+
 (* Each opening records the inputs needed to repeat the same reduction
    and to reconstruct the residual program. Ignore retains no operand. *)
 type requirement =
@@ -16,12 +18,12 @@ type record_transport = {
   forward : Term.operand;
   level_cell : Term.operand;
   type_cell : Term.operand;
-  centre : Glue_centre.t;
+  centre : GlueCentre.t;
 }
 
 type endpoints =
   | Ordinary
-  | Centre of Glue_centre.t
+  | Centre of GlueCentre.t
   | Record of record_transport
 
 type plan = {
@@ -71,8 +73,8 @@ let endpoint_plans t =
 let max_slots = 16
 let max_nodes = 48
 
-let eligible st =
-  match st.Term.evaluation with
+let eligible (st : Term.t) =
+  match st.evaluation with
   | Term.Families { mode = Term.Native; _ } ->
       st.call_inference = Term.Unique && Eval.can_reuse_opening st
   | _ -> false
@@ -165,8 +167,8 @@ let projected st field cell =
    the path at the fresh point. Its fallback retains the eliminator, so the
    level, family and endpoints were never evaluated. The consumer must be
    a captured identity in the current environment. *)
-let path_site (st : Term.t) source =
-  match source.Term.body with
+let path_site (st : Term.t) (source : Term.closure) =
+  match source.body with
   | Term.App (Term.Var k, Term.App (Term.App (prefix, path), Term.Var 0)) -> (
       match Term.spine4 prefix with
       | Term.Applied4 (Term.Def id, _, _, _, _)
@@ -203,8 +205,8 @@ let witnessed st env live i =
   | Term.VRigid (_, []) | Term.VDef (_, []) -> true
   | _ -> false
 
-let captures st source inputs =
-  let live = Eval.closure_slots source.Term.body in
+let captures st (source : Term.closure) inputs =
+  let live = Eval.closure_slots source.body in
   let env = source.env in
   let index x = slot x 0 env in
   let witnessed = witnessed st env live in
@@ -280,7 +282,7 @@ let endpoints st size face =
    neutral, without opening the family or reading the record cache. *)
 let endpoints_plan (st : Term.t) (names : Term.kan_names) field inputs
     level_cell type_cell left right =
-  match Glue_centre.prepare st inputs right with
+  match GlueCentre.prepare st inputs right with
   | Null -> Ordinary
   | This centre -> (
       let arity = List.length inputs + 2 in
@@ -311,8 +313,9 @@ let endpoints_plan (st : Term.t) (names : Term.kan_names) field inputs
           | _ -> Centre centre)
       | _ -> Centre centre)
 
-let prepare st id names size family source cost depth_limit line =
-  if id < 0 || id >= st.Term.global_count then raise Exit;
+let prepare (st : Term.t) id names size family (source : Term.closure) cost
+    depth_limit line =
+  if id < 0 || id >= st.global_count then raise Exit;
   let primitive = st.globals.(id).definition in
   (match primitive with
   | Term.Primitive (Term.Kan (Term.Transport, system))
@@ -330,9 +333,8 @@ let prepare st id names size family source cost depth_limit line =
           Term.EApp _;
           Term.EApp la;
         ] )
-    when head >= 0
-         && head < st.Term.global_count
-         && List.compare_length_with source.Term.env max_slots <= 0 -> (
+    when head >= 0 && head < st.global_count
+         && List.compare_length_with source.env max_slots <= 0 -> (
       match st.globals.(head).definition with
       | Term.Primitive (Term.Kan (Term.Glue_type kit, other))
         when other = names && endpoints st size (Eval.force_operand st face)
@@ -380,8 +382,9 @@ let direct_path = function
   | Term.App (_, Term.App (Term.App (_, Term.Var _), Term.Var 0)) -> true
   | _ -> false
 
-let observe ?peak_depth t st ~transport ~names ~size ~family ~(stable @ local) =
-  let start = st.Term.fuel in
+let observe ?peak_depth t (st : Term.t) ~transport ~names ~size ~family
+    ~(stable @ local) =
+  let start = st.fuel in
   let line = Eval.force st (Eval.apply st family (Term.VRigid (size, []))) in
   let cost = start - st.fuel in
   let installed =
@@ -480,10 +483,10 @@ let resume st p env base field projection =
   st.depth <- st.depth - 1;
   result
 
-let try_plan opt st ~transport ~names ~size ~family ~base =
+let try_plan opt (st : Term.t) ~transport ~names ~size ~family ~base =
   match (opt, family) with
   | This p, Term.VLam (_, c)
-    when p.scope == st.Term.scope && p.solved = st.solved && eligible st
+    when p.scope == st.scope && p.solved = st.solved && eligible st
          && p.size = size && p.id = transport && p.names = names
          && transport < st.global_count
          && st.globals.(transport).definition == p.primitive

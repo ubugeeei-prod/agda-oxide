@@ -1,10 +1,12 @@
+module Plan = Nat_jit.Plan
+
 (* A lowered value. A record is the tuple of its retained fields. [Any] is
    a word that stands in for a result of every shape: the repeat marker of
    a backedge, or the failure of an unreachable arm. [Absent] is an erased
    value, which must never reach a word position. *)
 type value =
-  | Word of Nat_jit.Plan.operand
-  | Any of Nat_jit.Plan.operand
+  | Word of Plan.operand
+  | Any of Plan.operand
   | Tuple of value array
   | Absent
 
@@ -19,30 +21,27 @@ let refuse reason = raise_notrace (Refuse reason)
 (* An arm of an enclosing split whose instructions so far are [prefix]. A
    loop call lifts every prefix out through its tests (see [suspend]). *)
 type arm = {
-  test : Nat_jit.Plan.operand;
+  test : Plan.operand;
   on_zero : bool;
-  mutable prefix : Nat_jit.Plan.instruction list;
+  mutable prefix : Plan.instruction list;
 }
 
 (* A compiled loop waiting for the code that follows it. [copies]
    move the words of a record result into the registers its value names. *)
 type call = {
-  setup : Nat_jit.Plan.instruction list;
-  active : Nat_jit.Plan.operand;
+  setup : Plan.instruction list;
+  active : Plan.operand;
   slot : int;
   base : int;
-  initial : Nat_jit.Plan.operand array;
-  body : Nat_jit.Plan.code;
-  copies : Nat_jit.Plan.instruction array;
+  initial : Plan.operand array;
+  body : Plan.code;
+  copies : Plan.instruction array;
   prior : call option;
 }
 
 (* How a fold's recursive call changes a parameter: a runtime stride can
    be zero, so an unchanged parameter is distinct from adding a value. *)
-type stride =
-  | Unchanged
-  | Increase of Nat_jit.Plan.operand
-  | Decrease of Nat_jit.Plan.operand
+type stride = Unchanged | Increase of Plan.operand | Decrease of Plan.operand
 
 (* The step of a fold reads the previous answer wherever the definition
    calls itself with its predecessor and each parameter changed by its
@@ -52,7 +51,7 @@ type recurrence = {
   expected : value array;
   strides : stride array;
   answer : value;
-  recent : (int * Nat_jit.Plan.operand * Nat_jit.Plan.operand) option;
+  recent : (int * Plan.operand * Plan.operand) option;
       (** For two seeds: the split position, and the index and answer one step
           closer than [expected], which a call reaches by passing the first
           predecessor or the successor of the second. *)
@@ -63,7 +62,7 @@ type state = {
   mutable recurrence : recurrence option;
   mutable remaining : int;
   mutable count : int;
-  mutable instructions : Nat_jit.Plan.instruction list;
+  mutable instructions : Plan.instruction list;
   mutable path : arm list;
   mutable pending : call option;
   mutable loops : int;
@@ -80,8 +79,8 @@ type loop = { base : int; template : value list }
    establish for their scrutinees. *)
 type env = {
   locals : (int * value) list;
-  successors : (Nat_jit.Plan.operand * Nat_jit.Plan.operand) list;
-  known : (Nat_jit.Plan.operand * int) list;
+  successors : (Plan.operand * Plan.operand) list;
+  known : (Plan.operand * int) list;
 }
 
 let empty_env = { locals = []; successors = []; known = [] }
@@ -101,19 +100,17 @@ let fresh st =
 let assign st step =
   let dst = fresh st in
   st.instructions <- step dst :: st.instructions;
-  Nat_jit.Plan.Register dst
+  Plan.Register dst
 
 let emit st op left right =
-  assign st (fun dst -> Nat_jit.Plan.Binary { dst; op; left; right })
+  assign st (fun dst -> Plan.Binary { dst; op; left; right })
 
 let finish st output =
-  { Nat_jit.Plan.steps = Array.of_list (List.rev st.instructions); output }
+  { Plan.steps = Array.of_list (List.rev st.instructions); output }
 
 (* Reaching an absurd arm overflows on the selected path, as in the HIR
    front end. *)
-let unreachable st =
-  emit st Nat_jit.Plan.Plus (Nat_jit.Plan.Literal max_int)
-    (Nat_jit.Plan.Literal 1)
+let unreachable st = emit st Plan.Plus (Plan.Literal max_int) (Plan.Literal 1)
 
 let word = function
   | Word operand | Any operand -> operand
@@ -135,7 +132,7 @@ let rec same_shape left right =
 
 let rec rebuild template next =
   match template with
-  | Word _ | Any _ -> (Word (Nat_jit.Plan.Register next), next + 1)
+  | Word _ | Any _ -> (Word (Plan.Register next), next + 1)
   | Absent -> (Absent, next)
   | Tuple fields ->
       let next = ref next in
@@ -162,22 +159,22 @@ let loop_result st slot output leaves =
         Array.of_list
           (List.mapi
              (fun i leaf ->
-               Nat_jit.Plan.Binary
+               Plan.Binary
                  {
                    dst = start + i;
                    op = Index_sum;
                    left = leaf;
-                   right = Nat_jit.Plan.Literal 0;
+                   right = Plan.Literal 0;
                  })
              leaves) )
-  | _ -> (Word (Nat_jit.Plan.Register slot), [||])
+  | _ -> (Word (Plan.Register slot), [||])
 
 (* The record [template] with [first] as its first word and 0 elsewhere. *)
 let shaped template first =
   let placed = ref false in
   let rec walk = function
     | Word _ | Any _ ->
-        if !placed then Word (Nat_jit.Plan.Literal 0)
+        if !placed then Word (Plan.Literal 0)
         else (
           placed := true;
           Word first)
@@ -206,7 +203,7 @@ let empty = [||]
 let rec merge st test (zero_steps, zero) (successor_steps, successor) =
   let split zero_output successor_output =
     assign st (fun dst ->
-        Nat_jit.Plan.Split
+        Plan.Split
           {
             dst;
             test;
@@ -229,19 +226,17 @@ let rec merge st test (zero_steps, zero) (successor_steps, successor) =
       let operand = if quiet && z = s then z else split z s in
       if both then Any operand else Word operand
   | Tuple zs, Tuple ss when Array.length zs = Array.length ss ->
-      if not quiet then
-        ignore (split (Nat_jit.Plan.Literal 0) (Nat_jit.Plan.Literal 0));
+      if not quiet then ignore (split (Plan.Literal 0) (Plan.Literal 0));
       Tuple (Array.map2 (fun z s -> merge st test (empty, z) (empty, s)) zs ss)
   | (Absent | Any _), Absent | Absent, Any _ ->
-      if not quiet then
-        ignore (split (Nat_jit.Plan.Literal 0) (Nat_jit.Plan.Literal 0));
+      if not quiet then ignore (split (Plan.Literal 0) (Plan.Literal 0));
       Absent
   | _ -> refuse "expected the same result shape in both arms"
 
 let under st test on_zero body =
-  let skip = { Nat_jit.Plan.steps = empty; output = Nat_jit.Plan.Literal 0 } in
+  let skip = { Plan.steps = empty; output = Plan.Literal 0 } in
   let zero, successor = if on_zero then (body, skip) else (skip, body) in
-  assign st (fun dst -> Nat_jit.Plan.Split { dst; test; zero; successor })
+  assign st (fun dst -> Plan.Split { dst; test; zero; successor })
 
 (* Lift pending steps out through the enclosing splits, preserving each
    prefix outside its own test. The selected path returns one. A later
@@ -253,13 +248,13 @@ let suspend st =
       st.instructions <- arm.prefix;
       arm.prefix <- [];
       under st arm.test arm.on_zero body)
-    (Nat_jit.Plan.Literal 1) st.path
+    (Plan.Literal 1) st.path
 
 (* Compute only where [test] is nonzero, as an inactive call must skip its
    seed. *)
 let guarded st test compute =
   match test with
-  | Nat_jit.Plan.Literal 1 -> compute ()
+  | Plan.Literal 1 -> compute ()
   | _ ->
       let steps, output = branch st test false compute in
       under st test false { steps; output }
@@ -298,11 +293,10 @@ let take_calls st =
   calls
 
 let rec before copies = function
-  | Nat_jit.Plan.Straight block ->
-      Nat_jit.Plan.Straight
-        { block with steps = Array.append copies block.steps }
-  | Nat_jit.Plan.Loop next ->
-      Nat_jit.Plan.Loop
+  | Plan.Straight block ->
+      Plan.Straight { block with steps = Array.append copies block.steps }
+  | Plan.Loop next ->
+      Plan.Loop
         {
           next with
           setup =
@@ -321,7 +315,7 @@ and assemble resume (call : call) =
     | None -> None
   in
   let code =
-    Nat_jit.Plan.Loop
+    Plan.Loop
       {
         setup =
           { steps = Array.of_list (List.rev call.setup); output = call.active };
@@ -383,24 +377,21 @@ let bind env local value = { env with locals = (local, value) :: env.locals }
 let divide st quotient k m n j =
   let by x =
     match m with
-    | Nat_jit.Plan.Literal m when m = max_int ->
-        if quotient then Nat_jit.Plan.Literal 0 else x
+    | Plan.Literal m when m = max_int -> if quotient then Plan.Literal 0 else x
     | _ ->
         (match m with
-        | Nat_jit.Plan.Literal _ -> ()
+        | Plan.Literal _ -> ()
         | _ ->
             if st.divisions = 8 then
               raise_notrace
                 (Bound "expected at most 8 runtime natural divisions");
             st.divisions <- st.divisions + 1);
-        emit st (if quotient then Nat_jit.Plan.Quotient else Remainder) x m
+        emit st (if quotient then Plan.Quotient else Remainder) x m
   in
-  let add k x =
-    match k with Nat_jit.Plan.Literal 0 -> x | _ -> emit st Plus k x
-  in
+  let add k x = match k with Plan.Literal 0 -> x | _ -> emit st Plus k x in
   match k with
   | _ when j = m && quotient -> add k (by n)
-  | Nat_jit.Plan.Literal 0 when j = m -> by n
+  | Plan.Literal 0 when j = m -> by n
   | _ ->
       (* A quotient of r is at most r, so its successor fits. *)
       let t = emit st Minus n j in
@@ -409,13 +400,12 @@ let divide st quotient k m n j =
       in
       let successor_steps, successor_output =
         branch st t false (fun () ->
-            let r = emit st Difference t (Nat_jit.Plan.Literal 1) in
-            if quotient then
-              add k (emit st Index_sum (by r) (Nat_jit.Plan.Literal 1))
+            let r = emit st Difference t (Plan.Literal 1) in
+            if quotient then add k (emit st Index_sum (by r) (Plan.Literal 1))
             else by r)
       in
       assign st (fun dst ->
-          Nat_jit.Plan.Split
+          Plan.Split
             {
               dst;
               test = t;
@@ -436,7 +426,7 @@ let update ~spend name fixed (e : Erase.expr) =
   let mismatch () = refuse (changed name) in
   let literal digits =
     match natural digits with
-    | n when n > 0 -> Nat_jit.Plan.Literal n
+    | n when n > 0 -> Plan.Literal n
     | _ -> mismatch ()
   in
   let right (op : Erase.primitive) step =
@@ -470,7 +460,7 @@ let update ~spend name fixed (e : Erase.expr) =
         | Construct (Natural_suc, [ e ]) ->
             spend ();
             count (n + 1) e
-        | Local j when n > 0 -> (j, Increase (Nat_jit.Plan.Literal n))
+        | Local j when n > 0 -> (j, Increase (Plan.Literal n))
         | _ -> mismatch ()
       in
       count 0 e

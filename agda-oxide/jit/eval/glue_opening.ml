@@ -227,7 +227,7 @@ let read st fresh env i = if i = 0 then fresh else Eval.read_cell st env (i - 1)
 let select st fresh env s =
   Term.enter st;
   let x = read st fresh env s.slot in
-  st.Term.depth <- st.depth - 1;
+  st.depth <- st.depth - 1;
   x
 
 (* The path call and its application can perform fresh bound searches,

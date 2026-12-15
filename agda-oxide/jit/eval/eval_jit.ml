@@ -260,13 +260,13 @@ let edge p st env =
   | Forward, Term.VLam (_, { body = Term.Var 0; _ }) ->
       let value = produce () in
       Term.enter st;
-      st.Term.depth <- st.depth - 1;
+      st.depth <- st.depth - 1;
       value
   | Discard, Term.VLam (_, { body = Term.Var k; env = captured })
     when k > 0 && (last = 0 || extends st (Eval.read_cell st env (slot p 0))) ->
       Term.enter st;
       let value = Eval.read_cell st captured (k - 1) in
-      st.Term.depth <- st.depth - 1;
+      st.depth <- st.depth - 1;
       value
   | _ -> Eval.apply st f (produce ())
 

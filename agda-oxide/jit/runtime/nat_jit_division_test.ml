@@ -1,10 +1,12 @@
+module Support = Nat_jit_support_test
+
 let describe, assert_eq, require = Test.(describe, assert_eq, require)
 
-module Nat_jit = Nat_jit_support_test.Nat_jit
+module NatJit = Support.NatJit
 
 let run () =
   describe "natural division" @@ fun it ->
-  let prepare, main, both = Nat_jit_support_test.(prepare, main, both) in
+  let prepare, main, both = Support.(prepare, main, both) in
   (* The defining equations of both builtins, followed literally. *)
   let rec div_helper k m n j =
     if n = 0 then k
@@ -28,7 +30,7 @@ let run () =
                     let j = Option.value ~default:n (int_of_string_opt j) in
                     assert_eq
                       ~expected:(Ok (reference k m n j))
-                      (Nat_jit.call code n)
+                      (NatJit.call code n)
                   done))
             [ ("div-helper", div_helper); ("mod-helper", mod_helper) ])
         [
@@ -46,10 +48,10 @@ let run () =
       in
       both body (fun code ->
           List.iter
-            (fun n -> assert_eq ~expected:(Ok n) (Nat_jit.call code n))
+            (fun n -> assert_eq ~expected:(Ok n) (NatJit.call code n))
             [ 0; 9; 10; 12345; max_int - 1; max_int ]);
       (* A host that maps the identity also maps constant division. *)
-      let size body = Nat_jit.code_size (Result.get_ok (prepare true body)) in
+      let size body = NatJit.code_size (Result.get_ok (prepare true body)) in
       require
         (size body > 0 = (size (main "x") > 0))
         "division fell back to the portable evaluator");
@@ -58,7 +60,7 @@ let run () =
       let run body inputs =
         both (main body) (fun code ->
             List.iter
-              (fun (n, expected) -> assert_eq ~expected (Nat_jit.call code n))
+              (fun (n, expected) -> assert_eq ~expected (NatJit.call code n))
               inputs)
       in
       run
@@ -80,7 +82,7 @@ let run () =
           both (main body) (fun code ->
               List.iter
                 (fun n ->
-                  assert_eq ~expected:(Ok (expected n)) (Nat_jit.call code n))
+                  assert_eq ~expected:(Ok (expected n)) (NatJit.call code n))
                 [ 0; 1; 2; max_int ]))
         [
           ("N.div-helper 0 " ^ m ^ " x " ^ m, fun _ -> 0);
@@ -102,7 +104,7 @@ let run () =
                     in
                     assert_eq
                       ~expected:(Ok (reference (value k) m (value n) (value j)))
-                      (Nat_jit.call code m)
+                      (NatJit.call code m)
                   done))
             [ ("div-helper", div_helper); ("mod-helper", mod_helper) ])
         [
@@ -115,7 +117,7 @@ let run () =
       both body (fun code ->
           List.iter
             (fun (m, expected) ->
-              assert_eq ~expected:(Ok expected) (Nat_jit.call code m))
+              assert_eq ~expected:(Ok expected) (NatJit.call code m))
             [
               (0, 12345); (1, 6173); (12344, 1); (12345, 12345); (max_int, 12345);
             ]));
@@ -133,7 +135,7 @@ let run () =
               (Ok
                  (List.fold_left ( + ) 0
                     (List.init 8 (fun i -> (i + 10) mod 4))))
-            (Nat_jit.call code 3));
+            (NatJit.call code 3));
       assert_eq
         ~expected:
           (Error (Scalar.Limit "expected at most 8 runtime natural divisions"))
@@ -155,9 +157,9 @@ digits d (N.suc k) = N._+_ (N.mod-helper 0 d k d) (digits d k)
           in
           assert_eq
             ~expected:(Ok (Array.sub expected 0 4096))
-            (Nat_jit.batch code (Array.sub inputs 0 4096));
-          assert_eq ~expected:(Ok expected.(4096)) (Nat_jit.call code 4096);
+            (NatJit.batch code (Array.sub inputs 0 4096));
+          assert_eq ~expected:(Ok expected.(4096)) (NatJit.call code 4096);
           assert_eq
             ~expected:
               (Error (Scalar.Limit "natural recursion budget exhausted"))
-            (Nat_jit.call code 4097)))
+            (NatJit.call code 4097)))

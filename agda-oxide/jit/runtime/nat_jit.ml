@@ -1,3 +1,4 @@
+module Emit = Nat_jit_emit
 module Plan = Nat_jit_plan
 
 type front_end = Check.t -> entry:int -> (Plan.t, Scalar.error) result
@@ -226,8 +227,7 @@ let prepare ~front_end ?(native = true) ?(arena = default_arena) checked ~entry
               (Cranelift.unary builder ~entry)
         in
         match
-          if native then Nat_jit_emit.emit ~check_input:false ~arena map plan
-          else None
+          if native then Emit.emit ~check_input:false ~arena map plan else None
         with
         | None -> Ok (Portable (plan, arena))
         | Some code -> Ok code)
@@ -242,7 +242,7 @@ let artifact plain arena_finish message result ~front_end
           if plan.heap then arena_finish builder ~entry ~bytes:arena
           else plain builder ~entry
         in
-        let bytes = Nat_jit_emit.emit ~check_input:true ~arena finish plan in
+        let bytes = Emit.emit ~check_input:true ~arena finish plan in
         if String.length bytes > max_bytes then Error (Scalar.Limit message)
         else Ok (result ~arena:(if plan.heap then arena else 0) bytes))
 

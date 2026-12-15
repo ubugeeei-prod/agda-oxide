@@ -136,11 +136,11 @@ let install t st transport names size family =
   in
   require ok "missing guarded opening"
 
-let measure st fuel depth f =
-  st.Term.fuel <- fuel;
+let measure (st : Term.t) fuel depth f =
+  st.fuel <- fuel;
   st.depth <- depth;
   let outcome = try Ok (f ()) with Term.Resource_exhausted r -> Error r in
-  (outcome, st.Term.fuel, st.depth)
+  (outcome, st.fuel, st.depth)
 
 let check_hit t st transport names size family =
   let base = Term.VRigid (3, []) in
@@ -155,8 +155,8 @@ let check_hit t st transport names size family =
   in
   assert_eq ~expected actual
 
-let check_miss t st transport names size family =
-  let start = (st.Term.fuel, st.depth) in
+let check_miss t (st : Term.t) transport names size family =
+  let start = (st.fuel, st.depth) in
   (match
      Glue.run t st ~transport ~names ~size ~family ~base:Term.zero_level
    with

@@ -1,3 +1,6 @@
+module NatJit = Nat_jit
+module Erased = Nat_erased
+
 let assert_eq, require, fail = Test.(assert_eq, require, fail)
 
 let check body =
@@ -11,11 +14,11 @@ let check body =
   | Ok checked -> (checked, Check.Hir.global_count checked - 1)
   | Error diagnostic -> fail diagnostic.message
 
-let front_end = Nat_erased.front_end
+let front_end = Erased.front_end
 
 let prepare ?arena native body =
   let checked, entry = check body in
-  Nat_jit.prepare ~front_end ~native ?arena checked ~entry
+  NatJit.prepare ~front_end ~native ?arena checked ~entry
 
 (* Run the plan in both evaluators. *)
 let show = function
@@ -31,7 +34,7 @@ let agree ?arena body inputs expected =
   List.iter
     (fun native ->
       let erased =
-        match Nat_jit.prepare ~front_end ~native ?arena checked ~entry with
+        match NatJit.prepare ~front_end ~native ?arena checked ~entry with
         | Ok code -> code
         | Error error ->
             fail
@@ -43,7 +46,7 @@ let agree ?arena body inputs expected =
       in
       List.iter2
         (fun input expected ->
-          assert_eq ~show ~expected (Nat_jit.call erased input))
+          assert_eq ~show ~expected (NatJit.call erased input))
         inputs expected)
     [ false; true ]
 

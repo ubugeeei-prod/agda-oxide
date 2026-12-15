@@ -1,7 +1,9 @@
+module Jit = Eval_jit
+
 let describe, assert_eq, require, fail =
   Test.(describe, assert_eq, require, fail)
 
-module Level = Eval_jit.Rigid_level
+module Level = Jit.Rigid_level
 
 let allow ~uses:_ = true
 let never ~uses:_ = fail "unexpected group"
@@ -85,7 +87,7 @@ let () =
         (plan hints invalid);
       assert_eq ~expected:(Some [: Level.Ordinary :])
         (plan (Iarray.init 33 Fun.id) [: Level.Successor 1 :]);
-      let n = Eval_jit.Admission.max_sites in
+      let n = Jit.Admission.max_sites in
       assert_eq ~expected:None
         (plan hints (Iarray.init (n + 1) (fun _ -> Level.Successor 1)));
       let hints = Iarray.init 32 Fun.id and calls = ref 0 in
@@ -110,7 +112,7 @@ let () =
       let accepts setup =
         let admit_successor ~uses =
           Option.is_some
-            (Eval_jit.Admission.estimate ~windows:4 ~hits:uses ~saving_per_hit:7
+            (Jit.Admission.estimate ~windows:4 ~hits:uses ~saving_per_hit:7
                ~misses:0 ~extra_per_miss:0 ~setup)
         in
         let ops = [: Level.Successor 0; Level.Other; Level.Successor 0 :] in

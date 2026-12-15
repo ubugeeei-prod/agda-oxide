@@ -1,12 +1,14 @@
+module Fixture = Glue_fixture_test
+
 let describe, require, fail, assert_eq =
   Test.(describe, require, fail, assert_eq)
 
 module Glue = Eval_jit.Glue
 
-let cell, lam, app, point = Glue_fixture_test.(cell, lam, app, point)
+let cell, lam, app, point = Fixture.(cell, lam, app, point)
 
 let fixture, ordinary, install, measure, check_hit, check_miss =
-  Glue_fixture_test.(fixture, ordinary, install, measure, check_hit, check_miss)
+  Fixture.(fixture, ordinary, install, measure, check_hit, check_miss)
 
 (* Projecting the proof calls a two-argument copattern. Its result is
    the partial function [fibre x]. The solved meta determines which

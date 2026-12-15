@@ -1,12 +1,13 @@
+module Support = Nat_jit_support_test
+module Erased = Nat_erased
+
 let describe, assert_eq, require = Test.(describe, assert_eq, require)
 
-module Nat_jit = Nat_jit_support_test.Nat_jit
+module NatJit = Support.NatJit
 
 let run () =
   describe "nat_jit" @@ fun it ->
-  let check, prepare, main, both =
-    Nat_jit_support_test.(check, prepare, main, both)
-  in
+  let check, prepare, main, both = Support.(check, prepare, main, both) in
   it "should keep a prepared entry bound to its checked helper across edits"
     (fun () ->
       let revision delta =
@@ -17,7 +18,7 @@ let run () =
         in
         let entry = Check.Hir.global_count checked - 1 in
         let compile native =
-          Result.get_ok (Nat_jit.prepare ~native checked ~entry)
+          Result.get_ok (NatJit.prepare ~native checked ~entry)
         in
         (entry, [ compile false; compile true ])
       in
@@ -27,10 +28,10 @@ let run () =
       let check_handles expected handles =
         List.iter
           (fun code ->
-            assert_eq ~expected:(Ok expected) (Nat_jit.batch code [| 0; 9 |]);
+            assert_eq ~expected:(Ok expected) (NatJit.batch code [| 0; 9 |]);
             assert_eq ~expected:(Error Scalar.out_of_range)
-              (Nat_jit.batch code [| 0; max_int; 9 |]);
-            assert_eq ~expected:(Ok expected.(1)) (Nat_jit.call code 9))
+              (NatJit.batch code [| 0; max_int; 9 |]);
+            assert_eq ~expected:(Ok expected.(1)) (NatJit.call code 9))
           handles
       in
       check_handles [| 1; 10 |] original;
@@ -50,21 +51,21 @@ main (N.suc (N.suc n)) = N._*_ n n
           let inputs = Array.init 4096 (fun i -> i mod 5) in
           let original = Array.copy inputs in
           let expected = Array.map (fun i -> [| 7; 42; 0; 1; 4 |].(i)) inputs in
-          let first = Result.get_ok (Nat_jit.batch code inputs) in
+          let first = Result.get_ok (NatJit.batch code inputs) in
           assert_eq ~expected first;
           assert_eq ~expected:original inputs;
           first.(0) <- 999;
           List.iter
             (fun bad ->
-              require (Result.is_error (Nat_jit.batch code bad)) "invalid batch")
+              require (Result.is_error (NatJit.batch code bad)) "invalid batch")
             [ [||]; Array.make 4097 0; [| 0; -1 |] ];
           assert_eq ~expected:(Error Scalar.out_of_range)
-            (Nat_jit.batch code [| 0; max_int; 1 |]);
-          assert_eq ~expected:(Ok expected) (Nat_jit.batch code inputs)));
+            (NatJit.batch code [| 0; max_int; 1 |]);
+          assert_eq ~expected:(Ok expected) (NatJit.batch code inputs)));
   it "should enforce the exact unary object budget" (fun () ->
       let checked = check (main "x") in
       let entry = Check.Hir.global_count checked - 1 in
-      let emit max_bytes = Nat_jit.object_code ~max_bytes checked ~entry in
+      let emit max_bytes = NatJit.object_code ~max_bytes checked ~entry in
       let length = String.length (Result.get_ok (emit max_int)) in
       require (length > 0 && Result.is_ok (emit length)) "object at limit";
       assert_eq
@@ -78,17 +79,17 @@ main (N.suc (N.suc n)) = N._*_ n n
         let calls = ref 0 in
         let front_end checked ~entry =
           incr calls;
-          Nat_erased.front_end checked ~entry
+          Erased.front_end checked ~entry
         in
         let object_ =
           Result.get_ok
-            (Nat_jit.object_file ~front_end ~arena ~max_bytes:max_int checked
+            (NatJit.object_file ~front_end ~arena ~max_bytes:max_int checked
                ~entry)
         in
         assert_eq ~expected:1 !calls;
         assert_eq ~expected:expected_arena object_.arena;
         assert_eq ~expected:(Ok object_.bytes)
-          (Nat_jit.object_code ~arena ~max_bytes:max_int checked ~entry)
+          (NatJit.object_code ~arena ~max_bytes:max_int checked ~entry)
       in
       verify (main "x") 0;
       verify
@@ -116,10 +117,10 @@ unbox (box n) = n
           for i = 0 to 10_000 do
             assert_eq
               ~expected:(Ok (1 + max 0 ((3 * i * i) - 15)))
-              (Nat_jit.call code i)
+              (NatJit.call code i)
           done;
           require
-            (Result.is_error (Nat_jit.call code (-1)))
+            (Result.is_error (NatJit.call code (-1)))
             "accepted a negative input"));
   it "should keep overflow sticky across discarded arguments and zero products"
     (fun () ->
@@ -128,9 +129,9 @@ unbox (box n) = n
         (fun body ->
           both body (fun code ->
               assert_eq ~expected:(Error Scalar.out_of_range)
-                (Nat_jit.call code max_int);
+                (NatJit.call code max_int);
               require
-                (Result.is_ok (Nat_jit.call code 0))
+                (Result.is_ok (NatJit.call code 0))
                 "overflow changed the next invocation"))
         [
           main "N.suc x";
@@ -140,14 +141,14 @@ unbox (box n) = n
       both (main "N._*_ x x") (fun code ->
           let over = 1 lsl 32 in
           assert_eq ~expected:(Error Scalar.out_of_range)
-            (Nat_jit.call code over);
+            (NatJit.call code over);
           let edge = (1 lsl 31) - 1 in
-          assert_eq ~expected:(Ok (edge * edge)) (Nat_jit.call code edge);
+          assert_eq ~expected:(Ok (edge * edge)) (NatJit.call code edge);
           assert_eq ~expected:(Error Scalar.out_of_range)
-            (Nat_jit.call code (edge + 1)));
+            (NatJit.call code (edge + 1)));
       both (main "N._-_ 3 x") (fun code ->
-          assert_eq ~expected:(Ok 0) (Nat_jit.call code max_int);
-          assert_eq ~expected:(Ok 2) (Nat_jit.call code 1)));
+          assert_eq ~expected:(Ok 0) (NatJit.call code max_int);
+          assert_eq ~expected:(Ok 2) (NatJit.call code 1)));
   it "should bind runtime helpers in order and bound their arguments" (fun () ->
       let many n =
         let names =
@@ -159,11 +160,11 @@ unbox (box n) = n
         ^ main ("pick " ^ String.concat " " args)
       in
       both (many 64) (fun code ->
-          assert_eq ~expected:(Ok 58) (Nat_jit.call code 5);
-          assert_eq ~expected:(Ok 0) (Nat_jit.call code 64));
+          assert_eq ~expected:(Ok 58) (NatJit.call code 5);
+          assert_eq ~expected:(Ok 0) (NatJit.call code 64));
       (* Each argument costs a visit, so the visit budget bounds a call. *)
       both (many 65) (fun code ->
-          assert_eq ~expected:(Ok 59) (Nat_jit.call code 5));
+          assert_eq ~expected:(Ok 59) (NatJit.call code 5));
       assert_eq ~expected:(Error Scalar.visit_limit)
         (Result.map ignore (prepare true (many 300)));
       let choose =
@@ -172,9 +173,9 @@ unbox (box n) = n
       both
         (choose ^ main "choose (N.suc x) 42 x")
         (fun code ->
-          assert_eq ~expected:(Ok 42) (Nat_jit.call code 0);
+          assert_eq ~expected:(Ok 42) (NatJit.call code 0);
           assert_eq ~expected:(Error Scalar.out_of_range)
-            (Nat_jit.call code max_int)));
+            (NatJit.call code max_int)));
   it "should distinguish zero and successive predecessors in one entry"
     (fun () ->
       both
@@ -184,7 +185,7 @@ unbox (box n) = n
          main (N.suc (N.suc n)) = n\n" (fun code ->
           List.iter
             (fun (input, expected) ->
-              assert_eq ~expected:(Ok expected) (Nat_jit.call code input))
+              assert_eq ~expected:(Ok expected) (NatJit.call code input))
             [ (0, 7); (1, 11); (2, 0); (42, 40); (max_int, max_int - 2) ]));
   it
     "should bind predecessors before later parameters and select computed cases"
@@ -203,7 +204,7 @@ unbox (box n) = n
               else if x <= 10 then x - 5
               else 1 + (3 * (x - 6)) + (x - 11)
             in
-            assert_eq ~expected:(Ok expected) (Nat_jit.call code x)
+            assert_eq ~expected:(Ok expected) (NatJit.call code x)
           done));
   it
     "should select the failure flag with the value and preserve earlier \
@@ -216,16 +217,16 @@ unbox (box n) = n
       both
         (choose "N.suc n" "k" (string_of_int max_int))
         (fun code ->
-          assert_eq ~expected:(Ok 0) (Nat_jit.call code 1);
-          assert_eq ~expected:(Error Scalar.out_of_range) (Nat_jit.call code 0);
-          assert_eq ~expected:(Ok 5) (Nat_jit.call code 6));
+          assert_eq ~expected:(Ok 0) (NatJit.call code 1);
+          assert_eq ~expected:(Error Scalar.out_of_range) (NatJit.call code 0);
+          assert_eq ~expected:(Ok 5) (NatJit.call code 6));
       both (choose "n" "N._*_ n n" "4294967296") (fun code ->
-          assert_eq ~expected:(Ok (1 lsl 32)) (Nat_jit.call code 0);
-          assert_eq ~expected:(Error Scalar.out_of_range) (Nat_jit.call code 1));
+          assert_eq ~expected:(Ok (1 lsl 32)) (NatJit.call code 0);
+          assert_eq ~expected:(Error Scalar.out_of_range) (NatJit.call code 1));
       both (choose "0" "k" "(N.suc x)") (fun code ->
-          assert_eq ~expected:(Ok 0) (Nat_jit.call code 0);
+          assert_eq ~expected:(Ok 0) (NatJit.call code 0);
           assert_eq ~expected:(Error Scalar.out_of_range)
-            (Nat_jit.call code max_int)));
+            (NatJit.call code max_int)));
   it "should count even the untaken arm against the same visit limit" (fun () ->
       let program n =
         "a0 : N.Nat\na0 = 0\n"
@@ -236,7 +237,7 @@ unbox (box n) = n
         ^ string_of_int n ^ "\n"
       in
       both (program 252) (fun code ->
-          assert_eq ~expected:(Ok 7) (Nat_jit.call code 0));
+          assert_eq ~expected:(Ok 7) (NatJit.call code 0));
       assert_eq ~expected:(Error Scalar.visit_limit)
         (prepare true (program 253)));
   it "should update a recursive tuple in parallel and reuse its registers"
@@ -251,16 +252,15 @@ unbox (box n) = n
         (fun code ->
           assert_eq
             ~expected:(Ok [| 0; 1; 1; 2; 55; 12586269025; 0 |])
-            (Nat_jit.batch code [| 0; 1; 2; 3; 10; 50; 0 |]);
-          assert_eq ~expected:(Error Scalar.out_of_range)
-            (Nat_jit.call code 100);
-          assert_eq ~expected:(Ok 55) (Nat_jit.call code 10));
+            (NatJit.batch code [| 0; 1; 2; 3; 10; 50; 0 |]);
+          assert_eq ~expected:(Error Scalar.out_of_range) (NatJit.call code 100);
+          assert_eq ~expected:(Ok 55) (NatJit.call code 10));
       both
         (fib ^ main "fib 5 (N.suc x) 0")
         (fun code ->
           assert_eq ~expected:(Error Scalar.out_of_range)
-            (Nat_jit.call code max_int);
-          assert_eq ~expected:(Ok 5) (Nat_jit.call code 0)));
+            (NatJit.call code max_int);
+          assert_eq ~expected:(Ok 5) (NatJit.call code 0)));
   it "should preserve a four-register rotation and ignore untaken overflow"
     (fun () ->
       let rotate =
@@ -273,12 +273,12 @@ unbox (box n) = n
         (fun code ->
           assert_eq
             ~expected:(Ok [| 10; 20; 30; 11; 21; 31; 12 |])
-            (Nat_jit.batch code [| 0; 1; 2; 3; 4; 5; 6 |]));
+            (NatJit.batch code [| 0; 1; 2; 3; 4; 5; 6 |]));
       both
         (rotate ^ main ("rotate " ^ string_of_int max_int ^ " 1 2 x"))
         (fun code ->
-          assert_eq ~expected:(Ok max_int) (Nat_jit.call code 0);
-          assert_eq ~expected:(Error Scalar.out_of_range) (Nat_jit.call code 1)));
+          assert_eq ~expected:(Ok max_int) (NatJit.call code 0);
+          assert_eq ~expected:(Error Scalar.out_of_range) (NatJit.call code 1)));
   it "should select complete tail arguments across nested cases" (fun () ->
       let steps =
         "step : N.Nat → N.Nat → N.Nat → N.Nat\n\
@@ -290,18 +290,18 @@ unbox (box n) = n
         (steps ^ main "step x 0 0")
         (fun code ->
           for i = 0 to 128 do
-            assert_eq ~expected:(Ok (5 * i / 2)) (Nat_jit.call code i)
+            assert_eq ~expected:(Ok (5 * i / 2)) (NatJit.call code i)
           done));
   it "should charge only taken backedges and keep fuel local to each input"
     (fun () ->
       let limit = Error (Scalar.Limit "natural recursion budget exhausted") in
       both "main : N.Nat → N.Nat\nmain N.zero = 42\nmain (N.suc n) = main n\n"
         (fun code ->
-          assert_eq ~expected:limit (Nat_jit.call code max_int);
-          assert_eq ~expected:limit (Nat_jit.batch code [| 1; 4097 |]);
+          assert_eq ~expected:limit (NatJit.call code max_int);
+          assert_eq ~expected:limit (NatJit.batch code [| 1; 4097 |]);
           assert_eq
             ~expected:(Ok [| 42; 42; 42 |])
-            (Nat_jit.batch code [| 4096; 0; 4096 |])));
+            (NatJit.batch code [| 4096; 0; 4096 |])));
   it "should prioritize overflow even on the last permitted step" (fun () ->
       let start = string_of_int (max_int - 4096) in
       let program =
@@ -311,9 +311,9 @@ unbox (box n) = n
         ^ main ("count " ^ start ^ " x")
       in
       both program (fun code ->
-          assert_eq ~expected:(Ok max_int) (Nat_jit.call code 4096);
+          assert_eq ~expected:(Ok max_int) (NatJit.call code 4096);
           assert_eq ~expected:(Error Scalar.out_of_range)
-            (Nat_jit.call code 4097)));
+            (NatJit.call code 4097)));
   it "should reuse the predecessor result in both arguments" (fun () ->
       both
         "main : N.Nat → N.Nat\n\
@@ -321,8 +321,8 @@ unbox (box n) = n
          main (N.suc x) = N._+_ (main x) (main x)\n" (fun code ->
           assert_eq
             ~expected:(Ok [| 1; 1024; 2; 1 lsl 61 |])
-            (Nat_jit.batch code [| 0; 10; 1; 61 |]);
-          assert_eq ~expected:(Error Scalar.out_of_range) (Nat_jit.call code 62)));
+            (NatJit.batch code [| 0; 10; 1; 61 |]);
+          assert_eq ~expected:(Error Scalar.out_of_range) (NatJit.call code 62)));
   it "should keep the original scrutinee and its predecessor distinct"
     (fun () ->
       let program =
@@ -333,33 +333,33 @@ unbox (box n) = n
       both program (fun code ->
           assert_eq
             ~expected:(Ok [| 0; 0; 1; 55; 8390656 |])
-            (Nat_jit.batch code [| 0; 1; 2; 11; 4097 |]);
+            (NatJit.batch code [| 0; 1; 2; 11; 4097 |]);
           assert_eq
             ~expected:
               (Error (Scalar.Limit "natural recursion budget exhausted"))
-            (Nat_jit.call code 4098)));
+            (NatJit.call code 4098)));
   it "should count each fold step once and keep overflow sticky" (fun () ->
       let body z expr =
         "main : N.Nat → N.Nat\nmain N.zero = " ^ z ^ "\nmain (N.suc x) = "
         ^ expr ^ "\n"
       in
       both (body "0" "N.suc (main x)") (fun code ->
-          assert_eq ~expected:(Ok 4096) (Nat_jit.call code 4096);
+          assert_eq ~expected:(Ok 4096) (NatJit.call code 4096);
           assert_eq
             ~expected:
               (Error (Scalar.Limit "natural recursion budget exhausted"))
-            (Nat_jit.batch code [| 2; max_int |]));
+            (NatJit.batch code [| 2; max_int |]));
       both
         (body (string_of_int (max_int - 4096)) "N.suc (main x)")
         (fun code ->
-          assert_eq ~expected:(Ok max_int) (Nat_jit.call code 4096);
+          assert_eq ~expected:(Ok max_int) (NatJit.call code 4096);
           assert_eq ~expected:(Error Scalar.out_of_range)
-            (Nat_jit.call code 4097));
+            (NatJit.call code 4097));
       both
         (body (string_of_int max_int) "N._*_ (N.suc (main x)) 0")
         (fun code ->
-          assert_eq ~expected:(Error Scalar.out_of_range) (Nat_jit.call code 2);
-          assert_eq ~expected:(Ok max_int) (Nat_jit.call code 0)));
+          assert_eq ~expected:(Error Scalar.out_of_range) (NatJit.call code 2);
+          assert_eq ~expected:(Ok max_int) (NatJit.call code 0)));
   it "should keep the base of an exponent fixed for each input" (fun () ->
       let pow =
         "pow : N.Nat → N.Nat → N.Nat\n\
@@ -371,14 +371,14 @@ unbox (box n) = n
         (fun code ->
           assert_eq
             ~expected:(Ok [| 1; 27; 437893890380859375; 4; 1 |])
-            (Nat_jit.batch code [| 0; 3; 15; 2; 0 |]);
-          assert_eq ~expected:(Error Scalar.out_of_range) (Nat_jit.call code 16));
+            (NatJit.batch code [| 0; 3; 15; 2; 0 |]);
+          assert_eq ~expected:(Error Scalar.out_of_range) (NatJit.call code 16));
       both
         (pow ^ main "pow (N.suc x) 0")
         (fun code ->
           assert_eq ~expected:(Error Scalar.out_of_range)
-            (Nat_jit.call code max_int);
-          assert_eq ~expected:(Ok 1) (Nat_jit.call code 0)));
+            (NatJit.call code max_int);
+          assert_eq ~expected:(Ok 1) (NatJit.call code 0)));
   it "should supply the runtime input to a closed unary definition" (fun () ->
       let entry term = "main : N.Nat → N.Nat\nmain = " ^ term ^ "\n" in
       List.iter
@@ -390,20 +390,20 @@ unbox (box n) = n
             (fun code ->
               assert_eq
                 ~expected:(Ok [| 1; 4; 1 lsl 61 |])
-                (Nat_jit.batch code [| 0; 2; 61 |]);
+                (NatJit.batch code [| 0; 2; 61 |]);
               assert_eq ~expected:(Error Scalar.out_of_range)
-                (Nat_jit.batch code [| 1; 62 |])))
+                (NatJit.batch code [| 1; 62 |])))
         [ "pow 2"; "λ n → pow 2 n" ];
       both
         ("dec : N.Nat → N.Nat\ndec = N._-_ 7\n" ^ entry "dec")
         (fun code ->
           assert_eq
             ~expected:(Ok [| 7; 4; 0 |])
-            (Nat_jit.batch code [| 0; 3; 8 |]));
+            (NatJit.batch code [| 0; 3; 8 |]));
       both (entry "N.suc") (fun code ->
-          assert_eq ~expected:(Ok 43) (Nat_jit.call code 42);
+          assert_eq ~expected:(Ok 43) (NatJit.call code 42);
           assert_eq ~expected:(Error Scalar.out_of_range)
-            (Nat_jit.call code max_int)));
+            (NatJit.call code max_int)));
   it "should bind the predecessor before later fixed parameters" (fun () ->
       let scale =
         "scale : N.Nat → N.Nat → N.Nat → N.Nat\n\
@@ -415,11 +415,11 @@ unbox (box n) = n
         (fun code ->
           assert_eq
             ~expected:(Ok [| 16781319; 7; 13; 19 |])
-            (Nat_jit.batch code [| 4096; 0; 2; 3 |]);
+            (NatJit.batch code [| 4096; 0; 2; 3 |]);
           assert_eq
             ~expected:
               (Error (Scalar.Limit "natural recursion budget exhausted"))
-            (Nat_jit.call code 4097)));
+            (NatJit.call code 4097)));
   it "should preserve a trailing parameter inside repeated calls" (fun () ->
       both
         ("twice : N.Nat → N.Nat → N.Nat\n\
@@ -429,7 +429,7 @@ unbox (box n) = n
         (fun code ->
           assert_eq
             ~expected:(Ok [| 3; 48; 6 |])
-            (Nat_jit.batch code [| 0; 4; 1 |])))
+            (NatJit.batch code [| 0; 4; 1 |])))
 
 let () =
   run ();

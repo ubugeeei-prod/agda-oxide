@@ -1,4 +1,6 @@
-let emit ~check_input ~arena finish (plan : Nat_jit_plan.t) =
+module Plan = Nat_jit_plan
+
+let emit ~check_input ~arena finish (plan : Plan.t) =
   let builder = Cranelift.create ~max_words:16_384 () in
   (* Only a plan that allocates or loads takes the arena as its second
      argument, so every other plan emits the same code as before. *)
@@ -23,7 +25,7 @@ let emit ~check_input ~arena finish (plan : Nat_jit_plan.t) =
     let compare = Cranelift.compare block in
     let zero = literal 0 and one = literal 1 in
 
-    let get (operand : Nat_jit_plan.operand) =
+    let get (operand : Plan.operand) =
       match operand with
       | Input -> args.(0)
       | Literal 0 -> zero
@@ -39,7 +41,7 @@ let emit ~check_input ~arena finish (plan : Nat_jit_plan.t) =
        hardware instruction. A runtime m + 1 is at most 2^62, and on the
        selected path the dividend is a natural, as the estimated
        sequence requires. *)
-    let divide exact estimated x (operand : Nat_jit_plan.operand) value =
+    let divide exact estimated x (operand : Plan.operand) value =
       match operand with
       | Literal m -> binary exact x (literal (m + 1))
       | _ -> binary estimated x (binary Cranelift.Add value one)
@@ -62,7 +64,7 @@ let emit ~check_input ~arena finish (plan : Nat_jit_plan.t) =
     in
     (* Both arms of a split run branch-free. Only a selected path can
        allocate, and its first failure determines the returned status. *)
-    let rec run active (body : Nat_jit_plan.block) =
+    let rec run active (body : Plan.block) =
       Array.iter (step active) body.steps;
       get body.output
     and step active = function
@@ -175,7 +177,7 @@ let emit ~check_input ~arena finish (plan : Nat_jit_plan.t) =
     let result = run active body in
     (result, !failed, !next, get)
   in
-  let ends_in_repeat (body : Nat_jit_plan.block) =
+  let ends_in_repeat (body : Plan.block) =
     let n = Array.length body.steps in
     n > 0
     &&
@@ -199,7 +201,7 @@ let emit ~check_input ~arena finish (plan : Nat_jit_plan.t) =
   in
   (* Emit the entire prefix up to its final block. When nested, this
      block decides whether to take the enclosing loop's backedge. *)
-  let rec emit_code block incoming fuel (code : Nat_jit_plan.code) =
+  let rec emit_code block incoming fuel (code : Plan.code) =
     match code with
     | Straight body -> Some (block, incoming, fuel, body)
     | Loop { setup; base; initial; body; resume } -> (
@@ -220,7 +222,7 @@ let emit ~check_input ~arena finish (plan : Nat_jit_plan.t) =
         in
         let fuel =
           match fuel with
-          | None -> Cranelift.iconst block Nat_jit_plan.reentries
+          | None -> Cranelift.iconst block Plan.reentries
           | Some remaining -> remaining
         in
         Cranelift.jump block header (with_fuel fuel (Array.map get initial));
@@ -243,7 +245,7 @@ let emit ~check_input ~arena finish (plan : Nat_jit_plan.t) =
         (* Only the selected arm may repeat or report an arithmetic error.
            Prefix errors and invalid object arguments always survive. *)
         let guarded = setup.output <> Literal 1 in
-        let value (operand : Nat_jit_plan.operand) =
+        let value (operand : Plan.operand) =
           match operand with
           | Input -> args.(0)
           | Literal n -> Cranelift.iconst header n

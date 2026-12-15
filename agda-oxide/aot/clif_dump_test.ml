@@ -1,3 +1,5 @@
+module Dump = Clif_dump
+
 let describe, require, assert_eq, fail =
   Test.(describe, require, assert_eq, fail)
 
@@ -40,7 +42,7 @@ postulate assumption : Nat
     find Check.Hir.first_definition
   in
   let render checked name =
-    Clif_dump.render ~max_bytes:4096 checked ~entry:(entry checked name)
+    Dump.render ~max_bytes:4096 checked ~entry:(entry checked name)
   in
   it
     "should dispatch checked Boolean and natural entries to the official writer"
@@ -61,8 +63,8 @@ postulate assumption : Nat
      types" (fun () ->
       let checked = Lazy.force examples in
       let reject entry =
-        match Clif_dump.render ~max_bytes:4096 checked ~entry with
-        | Error (Clif_dump.Unsupported_entry _) -> ()
+        match Dump.render ~max_bytes:4096 checked ~entry with
+        | Error (Dump.Unsupported_entry _) -> ()
         | _ -> fail "expected an unsupported entry"
       in
       reject (-1);
@@ -84,18 +86,15 @@ postulate assumption : Nat
       assert_eq
         ~expected:
           (Error
-             (Clif_dump.Unsupported_entry
+             (Dump.Unsupported_entry
                 "natural intermediate exceeds the native representation"))
         (render checked "large"));
   it "should accept an exact byte budget and refuse one byte less" (fun () ->
       let checked = Lazy.force examples in
       let entry = entry checked "natural" in
-      let text =
-        Result.get_ok (Clif_dump.render ~max_bytes:4096 checked ~entry)
-      in
+      let text = Result.get_ok (Dump.render ~max_bytes:4096 checked ~entry) in
       let exact = String.length text in
       assert_eq ~expected:(Ok text)
-        (Clif_dump.render ~max_bytes:exact checked ~entry);
-      assert_eq
-        ~expected:(Error (Clif_dump.Limit "CLIF dump byte budget exhausted"))
-        (Clif_dump.render ~max_bytes:(exact - 1) checked ~entry))
+        (Dump.render ~max_bytes:exact checked ~entry);
+      assert_eq ~expected:(Error (Dump.Limit "CLIF dump byte budget exhausted"))
+        (Dump.render ~max_bytes:(exact - 1) checked ~entry))

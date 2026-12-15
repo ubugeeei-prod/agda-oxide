@@ -1,7 +1,9 @@
+module Jit = Eval_jit
+
 let describe, assert_eq, require, fail =
   Test.(describe, assert_eq, require, fail)
 
-module Maximum = Eval_jit.Rigid_maximum
+module Maximum = Jit.Rigid_maximum
 
 let[@inline never] rigid k = Term.VRigid (Sys.opaque_identity k, [])
 let allow ~uses:_ = true
@@ -72,7 +74,7 @@ let () =
       let hints = Maximum.observe [ rigid 3; rigid 3; rigid 3 ] in
       let offer setup ~uses =
         Option.is_some
-          (Eval_jit.Admission.estimate ~hits:uses ~misses:0 ~windows:1
+          (Jit.Admission.estimate ~hits:uses ~misses:0 ~windows:1
              ~saving_per_hit:7 ~extra_per_miss:0 ~setup)
       in
       let kept setup =
@@ -113,7 +115,7 @@ let () =
       assert_eq ~expected:(Some [: None :])
         (plan (Iarray.init 33 (fun _ -> 0)) [: Some (0, 0) :]);
       assert_eq ~expected:(Some [::]) (plan [::] [::]);
-      let limit = Eval_jit.Admission.max_sites in
+      let limit = Jit.Admission.max_sites in
       let many n = Iarray.init n (fun _ -> Some (31, 31)) in
       let hints = Iarray.init 32 (fun _ -> max_int) in
       assert_eq ~expected:None (plan hints (many (limit + 1)));

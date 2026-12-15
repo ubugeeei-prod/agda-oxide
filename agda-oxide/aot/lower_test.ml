@@ -1,3 +1,8 @@
+module Entry = Lower_entry
+module RuntimeJit = Runtime_jit
+module ObjectRunner = Object_runner_test
+module ScalarPrograms = Scalar_programs_test
+
 let describe, assert_eq, require, fail =
   Test.(describe, assert_eq, require, fail)
 
@@ -94,14 +99,13 @@ main = |}
           | Error diagnostic -> fail diagnostic.message
         in
         let entry = Check.Hir.global_count checked - 1 in
-        assert_eq ~expected:(Ok (Runtime_jit.Nat expected))
-          (Runtime_jit.run checked ~entry);
+        assert_eq ~expected:(Ok (RuntimeJit.Nat expected))
+          (RuntimeJit.run checked ~entry);
         let program = Result.get_ok (Lower.lower checked ~entry) in
         let bytes =
           Result.get_ok (Lower.object_code ~max_bytes:65536 program)
         in
-        assert_eq ~expected:(Int64.of_int expected)
-          (Object_runner_test.run bytes)
+        assert_eq ~expected:(Int64.of_int expected) (ObjectRunner.run bytes)
       in
       (* The first operand alternately grows and shrinks. *)
       check "flip 0 5" 1;
@@ -155,7 +159,7 @@ main = sum |}
           assert_eq ~expected:(Error expected)
             (outcome (Lower.lower checked ~entry));
           assert_eq ~expected:(Error expected)
-            (outcome (Runtime_jit.run checked ~entry)))
+            (outcome (RuntimeJit.run checked ~entry)))
         [
           ( alternates "0 1",
             Scalar.Unsupported_entry "recursive natural arguments must decrease"
@@ -195,16 +199,16 @@ main = cycle 0
         ]);
   it "should execute every linked AOT case against the JIT and its Agda witness"
     (fun () ->
-      let checked, naturals, booleans = Scalar_programs_test.generate () in
+      let checked, naturals, booleans = ScalarPrograms.generate () in
       let check_batch kind cases =
         let program = Cranelift.create () in
         let entry = Cranelift.declare program ~parameters:0 in
         let body, _ = Cranelift.block entry ~parameters:0 in
-        let check previous (case : Scalar_programs_test.case) =
+        let check previous (case : ScalarPrograms.case) =
           let actual =
-            match Runtime_jit.run checked ~entry:case.entry with
-            | Ok (Runtime_jit.Nat n) when kind = Scalar.Nat_result -> n
-            | Ok (Runtime_jit.Bool b) when kind = Scalar.Bool_result ->
+            match RuntimeJit.run checked ~entry:case.entry with
+            | Ok (RuntimeJit.Nat n) when kind = Scalar.Nat_result -> n
+            | Ok (RuntimeJit.Bool b) when kind = Scalar.Bool_result ->
                 Bool.to_int b
             | _ ->
                 Test.failf "JIT refused %s or returned the wrong type" case.name
@@ -212,7 +216,7 @@ main = cycle 0
           if actual <> case.expected then
             Test.failf "JIT disagreed with witness %s" case.name;
           let target =
-            Lower_entry.lower_into program kind checked ~entry:case.entry
+            Entry.lower_into program kind checked ~entry:case.entry
           in
           let result = Cranelift.call body target.entry [||] in
           let equal =
@@ -224,7 +228,7 @@ main = cycle 0
         Cranelift.return body
           (List.fold_left check (Cranelift.iconst body 1) cases);
         let bytes = Cranelift.object_code program ~entry in
-        if Object_runner_test.run bytes <> 1L then
+        if ObjectRunner.run bytes <> 1L then
           Test.failf "linked object disagreed in batch starting at %s"
             (List.hd cases).name
       in

@@ -1,9 +1,11 @@
+module Support = Nat_erased_support_test
+
 let describe = Test.(describe)
 
 let run () =
   describe "erased loop schedules" @@ fun it ->
   let agree, refused, main, exhausted =
-    Nat_erased_support_test.(agree, refused, main, exhausted)
+    Support.(agree, refused, main, exhausted)
   in
   it "should run a self tail loop and spend the shared step budget" (fun () ->
       let body =

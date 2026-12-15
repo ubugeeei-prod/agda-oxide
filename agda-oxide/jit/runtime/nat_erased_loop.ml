@@ -1,3 +1,4 @@
+module Plan = Nat_jit.Plan
 module State = Nat_erased_state
 
 type lower_statement =
@@ -46,8 +47,7 @@ let rec fold ~(statement : lower_statement) (st : State.state)
     match s with
     | Switch { scrutinee; kind = Boolean_switch; arms; _ } -> (
         match List.assoc_opt scrutinee (List.combine d.parameters values) with
-        | Some (State.Word (Nat_jit.Plan.Literal word))
-          when word = 0 || word = 1 -> (
+        | Some (State.Word (Plan.Literal word)) when word = 0 || word = 1 -> (
             visit st;
             match List.find_opt (fun (a : Erase.arm) -> a.tag = word) arms with
             | Some arm -> settle arm.body
@@ -138,9 +138,7 @@ and one_seed ~statement st (d : Erase.definition) values position zero successor
       d.parameters
   in
   let distance product step depth =
-    match step with
-    | Nat_jit.Plan.Literal 1 -> depth
-    | _ -> emit st product step depth
+    match step with Plan.Literal 1 -> depth | _ -> emit st product step depth
   in
   (* Recover a decreasing parameter from its original value. Once
      subtraction reaches zero the terminal value alone loses the
@@ -175,7 +173,7 @@ and one_seed ~statement st (d : Erase.definition) values position zero successor
   let initialize () =
     let seed =
       statement st None
-        { empty_env with locals = formals (Nat_jit.Plan.Literal 0) terminal }
+        { empty_env with locals = formals (Plan.Literal 0) terminal }
         zero
     in
     (* State.Bound the shape before duplicating or flattening
@@ -197,14 +195,12 @@ and one_seed ~statement st (d : Erase.definition) values position zero successor
   in
   let seed =
     match active with
-    | Nat_jit.Plan.Literal 1 -> initialize ()
+    | Plan.Literal 1 -> initialize ()
     | _ -> (
         let ((steps, output) as selected) = branch st active false initialize in
         match output with
         | State.Tuple _ ->
-            merge st active
-              (empty, shaped output (Nat_jit.Plan.Literal 0))
-              selected
+            merge st active (empty, shaped output (Plan.Literal 0)) selected
         | _ ->
             State.Word (under st active false { steps; output = word output }))
   in
@@ -212,7 +208,7 @@ and one_seed ~statement st (d : Erase.definition) values position zero successor
     | State.Tuple _ as value -> Array.of_list (rest :: index :: flatten value)
     | value -> [| rest; index; word value |]
   in
-  let state = carry n (Nat_jit.Plan.Literal 0) seed in
+  let state = carry n (Plan.Literal 0) seed in
   let setup = st.instructions in
   let slot = fresh st in
   let base = st.count in
@@ -221,17 +217,17 @@ and one_seed ~statement st (d : Erase.definition) values position zero successor
   st.instructions <- [];
   st.path <-
     (match active with
-    | Nat_jit.Plan.Literal 1 -> []
+    | Plan.Literal 1 -> []
     | _ -> [ { test = active; on_zero = false; prefix = [] } ]);
   st.pending <- None;
-  let test = Nat_jit.Plan.Register base
-  and index = Nat_jit.Plan.Register (base + 1)
-  and first = Nat_jit.Plan.Register (base + 2) in
+  let test = Plan.Register base
+  and index = Plan.Register (base + 1)
+  and first = Plan.Register (base + 2) in
   let answer = fst (rebuild seed (base + 2)) in
   let successor_steps, repeat =
     branch st test false (fun () ->
-        let rest = emit st Difference test (Nat_jit.Plan.Literal 1) in
-        let next = emit st Index_sum index (Nat_jit.Plan.Literal 1) in
+        let rest = emit st Difference test (Plan.Literal 1) in
+        let next = emit st Index_sum index (Plan.Literal 1) in
         (* For an increase, k + 1 <= n bounds the product by the checked
            distance. For a decrease, rest is the depth of the original
            recursive call. *)
@@ -275,11 +271,11 @@ and one_seed ~statement st (d : Erase.definition) values position zero successor
         if not (same_shape seed value) then
           refuse "a recursive call changed the shape of its fold result";
         let args = carry rest next value in
-        assign st (fun dst -> Nat_jit.Plan.Repeat { dst; base; args }))
+        assign st (fun dst -> Plan.Repeat { dst; base; args }))
   in
   let output =
     assign st (fun dst ->
-        Nat_jit.Plan.Split
+        Plan.Split
           {
             dst;
             test;
@@ -287,7 +283,7 @@ and one_seed ~statement st (d : Erase.definition) values position zero successor
             successor = { steps = successor_steps; output = repeat };
           })
   in
-  let suffix = Nat_jit.Plan.Straight (finish st output) in
+  let suffix = Plan.Straight (finish st output) in
   let body = prepend (take_calls st) suffix in
   st.instructions <- [];
   st.path <- outer_path;
@@ -367,7 +363,7 @@ and two_seeds ~statement st (d : Erase.definition) values position zero pred
   let initialize () =
     word
       (statement st None
-         { empty_env with locals = formals (Nat_jit.Plan.Literal 0) }
+         { empty_env with locals = formals (Plan.Literal 0) }
          zero)
   in
   let one () =
@@ -376,15 +372,14 @@ and two_seeds ~statement st (d : Erase.definition) values position zero pred
          {
            empty_env with
            locals =
-             (pred, State.Word (Nat_jit.Plan.Literal 0))
-             :: formals (Nat_jit.Plan.Literal 1);
-           successors = [ (Nat_jit.Plan.Literal 0, Nat_jit.Plan.Literal 1) ];
+             (pred, State.Word (Plan.Literal 0)) :: formals (Plan.Literal 1);
+           successors = [ (Plan.Literal 0, Plan.Literal 1) ];
          }
          at_one)
   in
   let split test (zero_steps, zero_output) (successor_steps, successor_output) =
     assign st (fun dst ->
-        Nat_jit.Plan.Split
+        Plan.Split
           {
             dst;
             test;
@@ -397,8 +392,8 @@ and two_seeds ~statement st (d : Erase.definition) values position zero pred
     | `Both ->
         (* Inputs zero and one evaluate only their own seed. For larger
            inputs compute both seeds in ascending order. *)
-        let rest = emit st Minus n (Nat_jit.Plan.Literal 1) in
-        let need_zero = split n (empty, Nat_jit.Plan.Literal 1) (empty, rest) in
+        let rest = emit st Minus n (Plan.Literal 1) in
+        let need_zero = split n (empty, Plan.Literal 1) (empty, rest) in
         let older =
           guarded st active (fun () -> guarded st need_zero initialize)
         in
@@ -407,13 +402,12 @@ and two_seeds ~statement st (d : Erase.definition) values position zero pred
               let successor = branch st n false one in
               split n (empty, older) successor)
         in
-        [| rest; Nat_jit.Plan.Literal 0; recent; older |]
+        [| rest; Plan.Literal 0; recent; older |]
     | `Recent | `Older ->
         (* A single predecessor reaches only one seed. With stride two,
            start at the low bit and leave an even distance. *)
         let start =
-          if history = `Older then emit st Bit_and n (Nat_jit.Plan.Literal 1)
-          else n
+          if history = `Older then emit st Bit_and n (Plan.Literal 1) else n
         in
         let seed =
           guarded st active (fun () ->
@@ -422,12 +416,7 @@ and two_seeds ~statement st (d : Erase.definition) values position zero pred
               split start zero successor)
         in
         if history = `Older then [| emit st Difference n start; start; seed |]
-        else
-          [|
-            emit st Minus n (Nat_jit.Plan.Literal 1);
-            Nat_jit.Plan.Literal 0;
-            seed;
-          |]
+        else [| emit st Minus n (Plan.Literal 1); Plan.Literal 0; seed |]
   in
   let width = Array.length state in
   let setup = st.instructions in
@@ -438,25 +427,25 @@ and two_seeds ~statement st (d : Erase.definition) values position zero pred
   st.instructions <- [];
   st.path <-
     (match active with
-    | Nat_jit.Plan.Literal 1 -> []
+    | Plan.Literal 1 -> []
     | _ -> [ { test = active; on_zero = false; prefix = [] } ]);
   st.pending <- None;
-  let test = Nat_jit.Plan.Register base
-  and index = Nat_jit.Plan.Register (base + 1)
-  and answer = Nat_jit.Plan.Register (base + 2) in
+  let test = Plan.Register base
+  and index = Plan.Register (base + 1)
+  and answer = Plan.Register (base + 2) in
   (* The answer holds f(index) for an older-only step and f(index + 1)
      otherwise. Only a rolling step also carries f(index). *)
   let successor =
     branch st test false (fun () ->
         let rest =
           emit st Difference test
-            (Nat_jit.Plan.Literal (if history = `Older then 2 else 1))
+            (Plan.Literal (if history = `Older then 2 else 1))
         in
-        let next = emit st Index_sum index (Nat_jit.Plan.Literal 1) in
+        let next = emit st Index_sum index (Plan.Literal 1) in
         let older =
-          if history = `Both then Nat_jit.Plan.Register (base + 3) else answer
+          if history = `Both then Plan.Register (base + 3) else answer
         in
-        let current = emit st Index_sum next (Nat_jit.Plan.Literal 1) in
+        let current = emit st Index_sum next (Plan.Literal 1) in
         let outer_recurrence = st.recurrence in
         st.recurrence <-
           Some
@@ -490,10 +479,10 @@ and two_seeds ~statement st (d : Erase.definition) values position zero pred
           | `Recent -> [| rest; next; value |]
           | `Older -> [| rest; current; value |]
         in
-        assign st (fun dst -> Nat_jit.Plan.Repeat { dst; base; args }))
+        assign st (fun dst -> Plan.Repeat { dst; base; args }))
   in
   let output = split test (empty, answer) successor in
-  let suffix = Nat_jit.Plan.Straight (finish st output) in
+  let suffix = Plan.Straight (finish st output) in
   let body = prepend (take_calls st) suffix in
   st.instructions <- [];
   st.path <- outer_path;
@@ -510,7 +499,7 @@ and two_seeds ~statement st (d : Erase.definition) values position zero pred
         copies = empty;
         prior = outer_pending;
       };
-  State.Word (Nat_jit.Plan.Register slot)
+  State.Word (Plan.Register slot)
 
 (* Compile the loop now, so its result shape is known to the code after
    the call. Its setup is everything before the call, with the enclosing
@@ -536,7 +525,7 @@ let tail_loop ~(statement : lower_statement) (st : State.state)
      prefix lifted from the body, even inside a skipped outer call. *)
   st.path <-
     (match active with
-    | Nat_jit.Plan.Literal 1 -> []
+    | Plan.Literal 1 -> []
     | _ -> [ { test = active; on_zero = false; prefix = [] } ]);
   st.pending <- None;
   st.inlining <- d.id :: outer_inlining;
@@ -562,7 +551,7 @@ let tail_loop ~(statement : lower_statement) (st : State.state)
     | first :: _ -> first
     | [] -> refuse "expected a loop result with a word"
   in
-  let suffix = Nat_jit.Plan.Straight (finish st first) in
+  let suffix = Plan.Straight (finish st first) in
   let body = prepend (take_calls st) suffix in
   st.instructions <- [];
   st.path <- outer_path;

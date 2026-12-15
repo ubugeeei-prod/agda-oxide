@@ -1,3 +1,5 @@
+module Runtime = Runtime_jit
+
 let () =
   Test.describe "successor-indexed vector projection" @@ fun it ->
   let body =
@@ -25,23 +27,21 @@ data Vec (A : Set) : Nat → Set where
            main true (cons x _) = x\n"
       in
       let entry = Check.Hir.global_count checked - 1 in
-      let session = Runtime_jit.session checked in
+      let session = Runtime.session checked in
       let prepare values =
-        let vector = Option.get (Runtime_jit.nonempty_vector values) in
-        Test.assert_eq ~expected:(Ok (Runtime_jit.Constant (Nat 0)))
-          (Runtime_jit.specialize ~vector checked ~entry ~argument:(Some false));
-        Result.get_ok (Runtime_jit.prepare ~vector session ~entry)
+        let vector = Option.get (Runtime.nonempty_vector values) in
+        Test.assert_eq ~expected:(Ok (Runtime.Constant (Nat 0)))
+          (Runtime.specialize ~vector checked ~entry ~argument:(Some false));
+        Result.get_ok (Runtime.prepare ~vector session ~entry)
       in
       let first = prepare [: 7; 8 :] in
       Test.require
         (prepare [: 7 :] == first)
         "unused tail changed specialization";
       let edited = prepare [: 42 :] in
-      Test.assert_eq ~expected:(Runtime_jit.Nat 7) (Runtime_jit.call first true);
-      Test.assert_eq ~expected:(Runtime_jit.Nat 42)
-        (Runtime_jit.call edited true);
-      Test.assert_eq ~expected:(Runtime_jit.Nat 0)
-        (Runtime_jit.call edited false));
+      Test.assert_eq ~expected:(Runtime.Nat 7) (Runtime.call first true);
+      Test.assert_eq ~expected:(Runtime.Nat 42) (Runtime.call edited true);
+      Test.assert_eq ~expected:(Runtime.Nat 0) (Runtime.call edited false));
   it "should rebind only the observed indices and preserve outstanding handles"
     (fun () ->
       let checked =
@@ -52,10 +52,10 @@ main true (cons {k} x xs) = suc k
 |}
       in
       let entry = Check.Hir.global_count checked - 1 in
-      let session = Runtime_jit.session checked in
+      let session = Runtime.session checked in
       let prepare raw =
-        let vector = Option.get (Runtime_jit.nonempty_vector_of_string raw) in
-        Result.get_ok (Runtime_jit.prepare ~vector session ~entry)
+        let vector = Option.get (Runtime.nonempty_vector_of_string raw) in
+        Result.get_ok (Runtime.prepare ~vector session ~entry)
       in
       let first = prepare "7" in
       Test.require (first == prepare "42") "unused head changed the handle";
@@ -63,17 +63,17 @@ main true (cons {k} x xs) = suc k
       Test.require (first != three) "changed index reused the old handle";
       List.iter
         (fun (handle, pred, length) ->
-          Test.assert_eq ~expected:(Runtime_jit.Nat pred)
-            (Runtime_jit.call handle false);
-          Test.assert_eq ~expected:(Runtime_jit.Nat length)
-            (Runtime_jit.call handle true))
+          Test.assert_eq ~expected:(Runtime.Nat pred)
+            (Runtime.call handle false);
+          Test.assert_eq ~expected:(Runtime.Nat length)
+            (Runtime.call handle true))
         [ (first, 0, 1); (three, 2, 3) ];
-      let xs = Option.get (Runtime_jit.nonempty_vector [: 0; max_int; 2 :]) in
+      let xs = Option.get (Runtime.nonempty_vector [: 0; max_int; 2 :]) in
       Test.require
-        (three == Result.get_ok (Runtime_jit.prepare ~vector:xs session ~entry))
+        (three == Result.get_ok (Runtime.prepare ~vector:xs session ~entry))
         "text and array inputs got different projections";
-      Test.assert_eq ~expected:(Ok (Runtime_jit.Constant (Nat 2)))
-        (Runtime_jit.specialize ~vector:xs checked ~entry ~argument:(Some false)));
+      Test.assert_eq ~expected:(Ok (Runtime.Constant (Nat 2)))
+        (Runtime.specialize ~vector:xs checked ~entry ~argument:(Some false)));
   it
     "should specialize checked level-polymorphic helpers through inferred \
      arguments" (fun () ->
@@ -109,17 +109,14 @@ head-witness = refl
         else main (id - 1)
       in
       let entry = main (Check.Hir.global_count checked - 1) in
-      let session = Runtime_jit.session checked in
+      let session = Runtime.session checked in
       List.iter
         (fun (raw, length, head) ->
-          let vector = Option.get (Runtime_jit.nonempty_vector raw) in
-          let handle =
-            Result.get_ok (Runtime_jit.prepare ~vector session ~entry)
-          in
-          Test.assert_eq ~expected:(Runtime_jit.Nat length)
-            (Runtime_jit.call handle false);
-          Test.assert_eq ~expected:(Runtime_jit.Nat head)
-            (Runtime_jit.call handle true))
+          let vector = Option.get (Runtime.nonempty_vector raw) in
+          let handle = Result.get_ok (Runtime.prepare ~vector session ~entry) in
+          Test.assert_eq ~expected:(Runtime.Nat length)
+            (Runtime.call handle false);
+          Test.assert_eq ~expected:(Runtime.Nat head) (Runtime.call handle true))
         [ ([: 17; 9 :], 2, 17); ([: 17 :], 1, 17); ([: 0 :], 1, 0) ]);
   it "should refuse an unsupported helper even in the unselected arm" (fun () ->
       let checked =
@@ -132,11 +129,9 @@ main false (cons x _) = bad x
 main true (cons x _) = x
 |}
       in
-      let vector = Option.get (Runtime_jit.nonempty_vector [: 7 :]) in
+      let vector = Option.get (Runtime.nonempty_vector [: 7 :]) in
       let entry = Check.Hir.global_count checked - 1 in
-      match
-        Runtime_jit.specialize ~vector checked ~entry ~argument:(Some true)
-      with
+      match Runtime.specialize ~vector checked ~entry ~argument:(Some true) with
       | Error (Scalar.Unsupported_entry _) -> ()
       | _ -> Test.fail "an unselected helper bypassed admission");
   it "should charge helper expansion to the shared admission budget" (fun () ->
@@ -153,11 +148,11 @@ main true (cons x _) = x
             main true (cons x _) = x\n")
       in
       let entry = Check.Hir.global_count checked - 1 in
-      let vector = Option.get (Runtime_jit.nonempty_vector [: 7 :]) in
-      let session = Runtime_jit.session checked in
+      let vector = Option.get (Runtime.nonempty_vector [: 7 :]) in
+      let session = Runtime.session checked in
       List.iter
         (fun () ->
-          match Runtime_jit.prepare ~vector session ~entry with
+          match Runtime.prepare ~vector session ~entry with
           | Error (Scalar.Limit _) -> ()
           | _ -> Test.fail "an incomplete vector plan was reused")
         [ (); () ]);
@@ -173,15 +168,13 @@ main true (cons x _) = x
       in
       let entry = Check.Hir.global_count checked - 1 in
       let vector =
-        Option.get
-          (Runtime_jit.nonempty_vector_of_string ("000" ^ limit ^ ",0000"))
+        Option.get (Runtime.nonempty_vector_of_string ("000" ^ limit ^ ",0000"))
       in
-      Test.assert_eq ~expected:(Ok (Runtime_jit.Constant (Nat max_int)))
-        (Runtime_jit.specialize ~vector checked ~entry ~argument:(Some true));
+      Test.assert_eq ~expected:(Ok (Runtime.Constant (Nat max_int)))
+        (Runtime.specialize ~vector checked ~entry ~argument:(Some true));
       List.iter
         (fun raw ->
-          Test.assert_eq ~expected:None
-            (Runtime_jit.nonempty_vector_of_string raw))
+          Test.assert_eq ~expected:None (Runtime.nonempty_vector_of_string raw))
         [
           "";
           ",0";
@@ -198,17 +191,17 @@ main true (cons x _) = x
         ]);
   it "should reject empty inputs, negative elements and an unconstrained index"
     (fun () ->
-      Test.assert_eq ~expected:None (Runtime_jit.nonempty_vector [::]);
-      Test.assert_eq ~expected:None (Runtime_jit.nonempty_vector [: 2; -1 :]);
+      Test.assert_eq ~expected:None (Runtime.nonempty_vector [::]);
+      Test.assert_eq ~expected:None (Runtime.nonempty_vector [: 2; -1 :]);
       let checked =
         checked
           "main : {n : Nat} → Bool → Vec Nat n → Nat\n\
            main b nil = 0\n\
            main b (cons x _) = x\n"
       in
-      let vector = Option.get (Runtime_jit.nonempty_vector [: 7 :]) in
+      let vector = Option.get (Runtime.nonempty_vector [: 7 :]) in
       let entry = Check.Hir.global_count checked - 1 in
       Test.require
         (Result.is_error
-           (Runtime_jit.prepare ~vector (Runtime_jit.session checked) ~entry))
+           (Runtime.prepare ~vector (Runtime.session checked) ~entry))
         "a possibly empty vector was admitted as successor-indexed")

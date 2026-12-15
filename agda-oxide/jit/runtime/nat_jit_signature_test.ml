@@ -1,12 +1,12 @@
+module Support = Nat_jit_support_test
+
 let describe, assert_eq, require = Test.(describe, assert_eq, require)
 
-module Nat_jit = Nat_jit_support_test.Nat_jit
+module NatJit = Support.NatJit
 
 let run () =
   describe "natural signatures" @@ fun it ->
-  let check, prepare, main, both =
-    Nat_jit_support_test.(check, prepare, main, both)
-  in
+  let check, prepare, main, both = Support.(check, prepare, main, both) in
   it "should pass a placeholder for an irrelevant instance argument" (fun () ->
       (* The standard library's NonZero, _/_ and _%_, transcribed. *)
       let body =
@@ -37,7 +37,7 @@ m % N.suc n = N.mod-helper 0 n m n
           for n = 0 to 500 do
             assert_eq
               ~expected:(Ok ((n / 10 * 100) + (n mod ((n mod 7) + 1))))
-              (Nat_jit.call code n)
+              (NatJit.call code n)
           done));
   it "should skip irrelevant arguments of recursive helpers" (fun () ->
       let unit = "record ⊤ : Set where\n  constructor tt\n" in
@@ -45,7 +45,7 @@ m % N.suc n = N.mod-helper 0 n m n
         (fun (body, reference) ->
           both (unit ^ body) (fun code ->
               for n = 0 to 300 do
-                assert_eq ~expected:(Ok (reference n)) (Nat_jit.call code n)
+                assert_eq ~expected:(Ok (reference n)) (NatJit.call code n)
               done))
         [
           (* A tail call passing a new irrelevant term. *)
@@ -97,7 +97,7 @@ flag = true
              nested loop of about k / 2 steps. *)
           both (prelude ^ body) (fun code ->
               for n = 0 to 100 do
-                assert_eq ~expected:(Ok (reference n)) (Nat_jit.call code n)
+                assert_eq ~expected:(Ok (reference n)) (NatJit.call code n)
               done))
         [
           ( main
@@ -138,28 +138,26 @@ main n = even n
       in
       let checked = check body in
       let entry = Check.Hir.global_count checked - 1 in
-      assert_eq ~expected:(Ok Nat_jit.Boolean) (Nat_jit.kind checked ~entry);
+      assert_eq ~expected:(Ok NatJit.Boolean) (NatJit.kind checked ~entry);
       both body (fun code ->
           assert_eq
             ~expected:
               (Ok (Array.init 64 (fun n -> if n mod 2 = 0 then 1 else 0)))
-            (Nat_jit.batch code (Array.init 64 Fun.id));
-          assert_eq ~expected:(Ok 0) (Nat_jit.call code 8193);
+            (NatJit.batch code (Array.init 64 Fun.id));
+          assert_eq ~expected:(Ok 0) (NatJit.call code 8193);
           assert_eq
             ~expected:
               (Error (Scalar.Limit "natural recursion budget exhausted"))
-            (Nat_jit.call code 8194));
+            (NatJit.call code 8194));
       let natural = check (main "x") in
-      assert_eq ~expected:(Ok Nat_jit.Natural)
-        (Nat_jit.kind natural ~entry:(Check.Hir.global_count natural - 1));
+      assert_eq ~expected:(Ok NatJit.Natural)
+        (NatJit.kind natural ~entry:(Check.Hir.global_count natural - 1));
       let other =
         check "data T : Set where\n  t : T\nmain : N.Nat → T\nmain _ = t\n"
       in
       let entry = Check.Hir.global_count other - 1 in
-      require (Result.is_error (Nat_jit.kind other ~entry)) "accepted Nat → T";
-      require
-        (Result.is_error (Nat_jit.prepare other ~entry))
-        "prepared Nat → T");
+      require (Result.is_error (NatJit.kind other ~entry)) "accepted Nat → T";
+      require (Result.is_error (NatJit.prepare other ~entry)) "prepared Nat → T");
   it "should admit transparent aliases in unary entry signatures" (fun () ->
       let aliases = {|Word : Set
 Word = N.Nat
@@ -170,19 +168,19 @@ Result = Word
       let check_entry body expected_kind expected =
         let checked = check (aliases ^ body) in
         let entry = Check.Hir.global_count checked - 1 in
-        assert_eq ~expected:(Ok expected_kind) (Nat_jit.kind checked ~entry);
+        assert_eq ~expected:(Ok expected_kind) (NatJit.kind checked ~entry);
         List.iter
           (fun native ->
-            let code = Result.get_ok (Nat_jit.prepare ~native checked ~entry) in
-            assert_eq ~expected:(Ok expected) (Nat_jit.batch code [| 0; 2; 7 |]))
+            let code = Result.get_ok (NatJit.prepare ~native checked ~entry) in
+            assert_eq ~expected:(Ok expected) (NatJit.batch code [| 0; 2; 7 |]))
           [ false; true ];
         require
-          (Result.is_ok (Nat_jit.object_code ~max_bytes:max_int checked ~entry))
+          (Result.is_ok (NatJit.object_code ~max_bytes:max_int checked ~entry))
           "could not emit the aliased entry as an object"
       in
       check_entry {|main : Word → Result
 main n = N.suc n
-|} Nat_jit.Natural
+|} NatJit.Natural
         [| 1; 3; 8 |];
       check_entry
         {|open import Agda.Builtin.Bool using (Bool; false; true)
@@ -194,7 +192,7 @@ main : Word → Flag
 main N.zero = false
 main (N.suc _) = true
 |}
-        Nat_jit.Boolean [| 0; 1; 1 |];
+        NatJit.Boolean [| 0; 1; 1 |];
       check_entry
         {|Operation : Set
 Operation = Word → Result
@@ -205,7 +203,7 @@ Entry = Operation
 main : Entry
 main n = N.suc (N.suc n)
 |}
-        Nat_jit.Natural [| 2; 4; 9 |];
+        NatJit.Natural [| 2; 4; 9 |];
       check_entry
         {|open import Agda.Builtin.Bool using (Bool; false; true)
 
@@ -219,7 +217,7 @@ main : Operation
 main N.zero = false
 main (N.suc _) = true
 |}
-        Nat_jit.Boolean [| 0; 1; 1 |];
+        NatJit.Boolean [| 0; 1; 1 |];
       check_entry
         {|Ty : Set → Set
 Ty A = A
@@ -227,7 +225,7 @@ Ty A = A
 main : Ty N.Nat → Ty Word
 main n = N.suc n
 |}
-        Nat_jit.Natural [| 1; 3; 8 |];
+        NatJit.Natural [| 1; 3; 8 |];
       check_entry
         {|open import Agda.Builtin.Bool using (Bool; false; true)
 
@@ -238,7 +236,7 @@ main : Unary Word Bool
 main N.zero = false
 main (N.suc _) = true
 |}
-        Nat_jit.Boolean [| 0; 1; 1 |]);
+        NatJit.Boolean [| 0; 1; 1 |]);
   it "should preserve opaque unary entry types" (fun () ->
       let checked =
         check
@@ -256,7 +254,7 @@ main n = n
           (Error
              (Scalar.Unsupported_entry
                 "entry must return the checked builtin natural type"))
-        (Nat_jit.kind checked ~entry));
+        (NatJit.kind checked ~entry));
   it "should refuse opaque, implicit, and dependent unary signatures" (fun () ->
       List.iter
         (fun body ->
@@ -267,7 +265,7 @@ main n = n
               (Error
                  (Scalar.Unsupported_entry
                     "expected an explicit Nat → Nat or Nat → Bool entry"))
-            (Nat_jit.kind checked ~entry))
+            (NatJit.kind checked ~entry))
         [
           {|abstract
   Hidden : Set
@@ -336,10 +334,10 @@ main n = N.suc n
       let entry = Check.Hir.global_count checked - 1 in
       let fuel = Check.remaining_steps checked in
       assert_eq ~expected:(Error Scalar.visit_limit)
-        (Nat_jit.kind checked ~entry);
+        (NatJit.kind checked ~entry);
       assert_eq ~expected:fuel (Check.remaining_steps checked);
-      assert_eq ~expected:(Ok Nat_jit.Natural)
-        (Nat_jit.kind checked ~entry:(entry - 1));
+      assert_eq ~expected:(Ok NatJit.Natural)
+        (NatJit.kind checked ~entry:(entry - 1));
       assert_eq ~expected:fuel (Check.remaining_steps checked));
   it "should reject unrepresented functions before publishing code" (fun () ->
       List.iter
@@ -420,6 +418,6 @@ shift a (N.suc (N.suc k)) = N._+_ (shift (N.suc a) k) (shift a (N.suc k))
         ^ main ("a" ^ string_of_int n)
       in
       both (aliases 254) (fun code ->
-          assert_eq ~expected:(Ok 0) (Nat_jit.call code 77));
+          assert_eq ~expected:(Ok 0) (NatJit.call code 77));
       assert_eq ~expected:(Error Scalar.visit_limit)
         (prepare true (aliases 255)))

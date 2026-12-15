@@ -1,12 +1,15 @@
+module LowerBool = Lower_bool
+module Entry = Lower_entry
+module ObjectRunner = Object_runner_test
+
 let describe, assert_eq, fail, require =
   Test.(describe, assert_eq, fail, require)
 
 let () =
   describe "lower_bool" @@ fun it ->
   let run_object program =
-    Lower_bool.object_code program
-    |> Result.map (fun bytes ->
-           (fun n -> n = 1L) (Object_runner_test.run bytes))
+    LowerBool.object_code program
+    |> Result.map (fun bytes -> (fun n -> n = 1L) (ObjectRunner.run bytes))
   in
   let checked ~path text =
     match Check.run ~path (Source.of_string text) with
@@ -25,20 +28,19 @@ let () =
     find Check.Hir.first_definition
   in
   let lower checked name =
-    match Lower_bool.lower checked ~entry:(entry checked name) with
+    match LowerBool.lower checked ~entry:(entry checked name) with
     | Ok native -> native
-    | Error (Lower_bool.Unsupported message | Lower_bool.Backend_error message)
-      ->
+    | Error (LowerBool.Unsupported message | LowerBool.Backend_error message) ->
         fail message
-    | Error Lower_bool.Resource_limit -> fail "unexpected lowering limit"
+    | Error LowerBool.Resource_limit -> fail "unexpected lowering limit"
   in
   let check_cases checked cases =
     let cases =
       List.map (fun (name, expected) -> (name, Bool.to_int expected)) cases
     in
-    Object_runner_test.check_cases cases ~lower:(fun program name ->
+    ObjectRunner.check_cases cases ~lower:(fun program name ->
         let entry = entry checked ("lower_bool." ^ name) in
-        (Lower_entry.lower_into program Scalar.Bool_result checked ~entry).entry)
+        (Entry.lower_into program Scalar.Bool_result checked ~entry).entry)
   in
   let model =
     lazy
@@ -76,9 +78,9 @@ let () =
         (fun (name, expected) ->
           let native = lower checked ("lower_bool." ^ name) in
           let bytes =
-            match Lower_bool.object_code native with
+            match LowerBool.object_code native with
             | Ok bytes -> bytes
-            | Error (Lower_bool.Backend_error message) -> fail message
+            | Error (LowerBool.Backend_error message) -> fail message
             | Error _ -> fail "object emission refused a lowered function"
           in
           Exec.with_directory (fun directory ->
@@ -110,7 +112,7 @@ let () =
   it "should expose the verified branch and merge in the official CLIF dump"
     (fun () ->
       let native = lower (Lazy.force model) "lower_bool.flip-true" in
-      match Lower_bool.dump native with
+      match LowerBool.dump native with
       | Error _ -> fail "could not dump the lowered function"
       | Ok text ->
           require
@@ -125,7 +127,7 @@ let () =
     (fun () ->
       let native = lower (Lazy.force model) "lower_bool.nested-true" in
       let clif =
-        match Lower_bool.dump native with
+        match LowerBool.dump native with
         | Ok clif -> clif
         | Error _ -> fail "could not dump the nested selectors"
       in
@@ -215,8 +217,8 @@ module Shadow where
 |}
       in
       let refused id =
-        match Lower_bool.lower checked ~entry:id with
-        | Error (Lower_bool.Unsupported _) -> ()
+        match LowerBool.lower checked ~entry:id with
+        | Error (LowerBool.Unsupported _) -> ()
         | _ -> fail "unsupported checked HIR was not refused"
       in
       refused (-1);
@@ -264,9 +266,8 @@ module Shadow where
         | Ok checked -> checked
         | Error diagnostic -> fail diagnostic.message
       in
-      match Lower_bool.lower checked ~entry:(entry checked "altered.value") with
-      | Error (Lower_bool.Unsupported "Boolean constructor representation") ->
-          ()
+      match LowerBool.lower checked ~entry:(entry checked "altered.value") with
+      | Error (LowerBool.Unsupported "Boolean constructor representation") -> ()
       | _ -> fail "expected the constructor layout to be refused");
   it "should refuse a constructor with a field or an entry of a record"
     (fun () ->
@@ -297,14 +298,11 @@ module Shadow where
         | Ok checked -> checked
         | Error diagnostic -> fail diagnostic.message
       in
-      (match
-         Lower_bool.lower checked ~entry:(entry checked "altered.value")
-       with
-      | Error (Lower_bool.Unsupported "Boolean constructor representation") ->
-          ()
+      (match LowerBool.lower checked ~entry:(entry checked "altered.value") with
+      | Error (LowerBool.Unsupported "Boolean constructor representation") -> ()
       | _ -> fail "expected the constructor with a field to be refused");
-      match Lower_bool.lower checked ~entry:(entry checked "altered.unit") with
-      | Error (Lower_bool.Unsupported _) -> ()
+      match LowerBool.lower checked ~entry:(entry checked "altered.unit") with
+      | Error (LowerBool.Unsupported _) -> ()
       | _ -> fail "expected a record entry to be refused");
   it "should stop lowering when a closed alias chain exceeds the visit limit"
     (fun () ->
@@ -317,8 +315,8 @@ module Shadow where
       done;
       let checked = checked ~path:"chains.agda" (Buffer.contents text) in
       assert_eq ~expected:(Ok false) (run_object (lower checked "chains.b255"));
-      match Lower_bool.lower checked ~entry:(entry checked "chains.b256") with
-      | Error Lower_bool.Resource_limit -> ()
+      match LowerBool.lower checked ~entry:(entry checked "chains.b256") with
+      | Error LowerBool.Resource_limit -> ()
       | _ -> fail "expected the lowering visit limit");
   it "should charge nested selector visits in an unselected branch" (fun () ->
       let text = Buffer.create 8_192 in
@@ -349,9 +347,9 @@ over = past false
       assert_eq ~expected:(Ok false)
         (run_object (lower checked "branch_limit.exact"));
       match
-        Lower_bool.lower checked ~entry:(entry checked "branch_limit.over")
+        LowerBool.lower checked ~entry:(entry checked "branch_limit.over")
       with
-      | Error Lower_bool.Resource_limit -> ()
+      | Error LowerBool.Resource_limit -> ()
       | _ -> fail "expected the unselected branch to spend the visit budget");
   it "should charge the second application and each nested case split"
     (fun () ->
@@ -380,7 +378,7 @@ over = exact
       assert_eq ~expected:(Ok false)
         (run_object (lower checked "tree_limit.exact"));
       match
-        Lower_bool.lower checked ~entry:(entry checked "tree_limit.over")
+        LowerBool.lower checked ~entry:(entry checked "tree_limit.over")
       with
-      | Error Lower_bool.Resource_limit -> ()
+      | Error LowerBool.Resource_limit -> ()
       | _ -> fail "expected the nested tree to spend the visit budget")

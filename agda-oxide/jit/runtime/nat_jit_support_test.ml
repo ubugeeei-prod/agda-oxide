@@ -1,8 +1,10 @@
+module Erased = Nat_erased
+
 (* Every program goes through the erased front end (decision 1354). *)
-module Nat_jit = struct
+module NatJit = struct
   include Nat_jit
 
-  let front_end = Nat_erased.front_end
+  let front_end = Erased.front_end
 
   let prepare ?native ?arena checked ~entry =
     prepare ~front_end ?native ?arena checked ~entry
@@ -25,7 +27,7 @@ let check body =
 
 let prepare native body =
   let checked = check body in
-  Nat_jit.prepare ~native checked ~entry:(Check.Hir.global_count checked - 1)
+  NatJit.prepare ~native checked ~entry:(Check.Hir.global_count checked - 1)
 
 let main expr = "main : N.Nat → N.Nat\nmain x = " ^ expr ^ "\n"
 

@@ -1,5 +1,9 @@
+module Jit = Eval_jit
+module Fixture = Eval_jit_fixture_test
+module Emitted = Emitted_test
+
 let describe, assert_eq, fail = Test.(describe, assert_eq, fail)
-let cases, make, env = Eval_jit_fixture_test.(cases, make, env)
+let cases, make, env = Fixture.(cases, make, env)
 
 let outcome (st : Term.t) fuel depth f =
   let copy = { st with Term.fuel; depth } in
@@ -18,27 +22,26 @@ let () =
         ("should preserve " ^ name ^ " in single and shared code")
         (fun () ->
           let st, meta, plan = make case in
-          let single = Iarray.get Emitted_test.single index
-          and shared = Iarray.get Emitted_test.batch index in
+          let single = Iarray.get Emitted.single index
+          and shared = Iarray.get Emitted.batch index in
           let check env (fuel, depth) =
             let outcome = outcome st fuel depth in
             let expected =
               outcome (fun s -> Eval.eval_meta_slice s meta env [] 2)
             in
-            assert_eq ~expected
-              (outcome (fun s -> Eval_jit.interpret plan s env));
+            assert_eq ~expected (outcome (fun s -> Jit.interpret plan s env));
             assert_eq ~expected
               (outcome (fun s ->
-                   if Eval_jit.valid plan s ~arity:(List.length env) then
-                     This (single s env (Eval_jit.operands plan))
+                   if Jit.valid plan s ~arity:(List.length env) then
+                     This (single s env (Jit.operands plan))
                    else Null));
             assert_eq ~expected
-              (outcome (fun s -> Eval_jit.Batch.run plan shared s env))
+              (outcome (fun s -> Jit.Batch.run plan shared s env))
           in
           let inputs = [ env; List.rev env ] in
           let inputs =
-            match Eval_jit.rule plan with
-            | Eval_jit.Rules.Apply ->
+            match Jit.rule plan with
+            | Jit.Rules.Apply ->
                 let id = Term.Lam (Term.explicit "x", Term.Var 0) in
                 let fn = { Term.operand_raw = Eval.eval st [] id } in
                 [ fn; fn ] :: [ List.hd env; fn ] :: inputs
@@ -51,7 +54,7 @@ let () =
             inputs;
           let before = (st.fuel, st.depth) in
           st.metas.(meta).solution <- None;
-          (match Eval_jit.Batch.run plan shared st env with
+          (match Jit.Batch.run plan shared st env with
           | Null -> ()
           | This _ -> fail "entered stale code");
           assert_eq ~expected:before (st.fuel, st.depth)))
@@ -61,11 +64,9 @@ let () =
       it
         ("should " ^ name ^ " only behind the current guards")
         (fun () ->
-          let st, h, meta, base, plan =
-            Eval_jit_fixture_test.make_edge ~nested ~capture
-          in
-          let code = Iarray.get Emitted_test.edges index in
-          let binder = Eval_jit_fixture_test.binder in
+          let st, h, meta, base, plan = Fixture.make_edge ~nested ~capture in
+          let code = Iarray.get Emitted.edges index in
+          let binder = Fixture.binder in
           let fn captures k =
             Eval.eval st captures (Term.Lam (binder, Term.Var k))
           in
@@ -81,12 +82,10 @@ let () =
               let expected =
                 trial (fun s -> Eval.eval_meta_slice s meta input [] 2)
               in
+              assert_eq ~expected (trial (fun s -> Jit.interpret base s input));
+              assert_eq ~expected (trial (fun s -> Jit.interpret plan s input));
               assert_eq ~expected
-                (trial (fun s -> Eval_jit.interpret base s input));
-              assert_eq ~expected
-                (trial (fun s -> Eval_jit.interpret plan s input));
-              assert_eq ~expected
-                (trial (fun s -> Eval_jit.Batch.run plan code s input))
+                (trial (fun s -> Jit.Batch.run plan code s input))
             in
             List.iter check_budget
               [
@@ -113,9 +112,9 @@ let () =
           exercise blocked;
           let saved = st.metas.(meta).solution in
           st.metas.(meta).solution <- None;
-          (match Eval_jit.Batch.run plan code st env with
+          (match Jit.Batch.run plan code st env with
           | Null -> ()
           | This _ -> fail "entered a rolled back edge");
           st.metas.(meta).solution <- saved;
           exercise id))
-    Eval_jit_fixture_test.edge_cases
+    Fixture.edge_cases
