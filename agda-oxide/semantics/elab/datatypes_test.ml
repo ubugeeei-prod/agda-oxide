@@ -1246,6 +1246,41 @@ data Good {c n} : T c n → Set where
       accepts ~bare:true (source "");
       accepts ~bare:true (source "{c}");
       rejects ~bare:true (source "{d}") "applied to the declared parameters");
+  it "should infer generalized witnesses from omitted result parameters"
+    (fun () ->
+      let source target =
+        {|
+data Bool : Set where
+  yes no : Bool
+T : Bool → Set
+T yes = Bool
+T no = Bool → Bool
+record Variant : Set where
+  no-eta-equality
+  field allowed : Bool
+data Mode (v : Variant) : Set where
+  zero : {{ok : T (Variant.allowed v)}} → Mode v
+  one : Mode v
+variable
+  {{p q}} : T _
+  u : Variant
+data Rel {v w : Variant} : Mode v → Mode w → Set where
+  both : Rel |}
+        ^ target ^ "\n"
+      in
+      let arguments = "(zero {{p}}) (zero {{q}})" in
+      accepts ~bare:true
+        (source arguments
+       ^ {|
+pair : (v w : Variant) (x : T (Variant.allowed v)) (y : T (Variant.allowed w)) →
+       Rel {v} {w} (zero {{x}}) (zero {{y}})
+pair v w x y = both {{x}} {{y}}
+|}
+        );
+      rejects ~bare:true (source "(zero {{p}}) (zero {{p}})") "!=<";
+      rejects ~bare:true
+        (source ("{u} {w} " ^ arguments))
+        "applied to the declared parameters");
   it "should infer a field from a weakened constructor result parameter"
     (fun () ->
       let source binders parameter =

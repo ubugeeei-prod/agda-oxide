@@ -969,12 +969,9 @@ let constrain_constructor e (ctx : Session.ctx) (g : Session.generalization) id
   in
   (* An implicit result parameter may have been created under a local
      binder and then weakened under more fields. Its original arguments
-     are still variables, with gaps for inaccessible binders. Resolving
-     it can unblock the type of an earlier field before generalization. *)
-  let local_parameter meta spine =
-    Core.postponed e.core <> []
-    && Core.meta_birth e.core meta >= g.mark
-    && List.compare_length_with spine ctx.level > 0
+     are still variables, with gaps for inaccessible binders. *)
+  let weakened spine =
+    List.compare_length_with spine ctx.level > 0
     && List.for_all
          (function
            | Core.EApp { operand_raw = Core.VRigid (_, []); _ } ->
@@ -982,6 +979,14 @@ let constrain_constructor e (ctx : Session.ctx) (g : Session.generalization) id
                true
            | _ -> false)
          spine
+  in
+  (* Even without local fields an omitted parameter can block a family
+     such as [T (allowed ?v)]. Fix it before the index in a generalized
+     witness [p : T _] becomes a separate rigid field. *)
+  let fresh_parameter meta spine =
+    Core.postponed e.core <> []
+    && Core.meta_birth e.core meta >= g.mark
+    && (Core.full_context ctx.level spine || weakened spine)
     && not (written_variable e g meta)
   in
   let rec result level value =
@@ -997,7 +1002,7 @@ let constrain_constructor e (ctx : Session.ctx) (g : Session.generalization) id
               let inferred =
                 match Core.force e.core argument with
                 | Core.VFlex (meta, spine) ->
-                    dependency meta || local_parameter meta spine
+                    dependency meta || fresh_parameter meta spine
                 | Core.VCon (head, _) as record ->
                     inferred_record level head record
                 | _ -> false
