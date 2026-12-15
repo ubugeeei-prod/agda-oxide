@@ -851,6 +851,22 @@ let (apply @ portable) ~(apply_arguments @ local portable) ?namespace
               let substitutions =
                 match (written_arguments, site) with
                 | None, Some _ -> Lazy.force projected
+                (* Retaining the whole local builder in ordinary members
+                   duplicates work. Reserve it for projections with a
+                   constructed index, where quoting expands that index. *)
+                | Some _, _ when ctx.level > 0 && Option.is_none compact -> (
+                    match (site, type_) with
+                    | Some _, Core.VDef (_, spine)
+                      when List.exists
+                             (function
+                               | Core.EApp
+                                   { Core.operand_raw = Core.VCon (_, _ :: _) }
+                                 ->
+                                   true
+                               | _ -> false)
+                             spine ->
+                        written_arguments
+                    | _ -> None)
                 | _ -> written_arguments
               in
               let type_ =
