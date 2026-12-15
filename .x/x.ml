@@ -128,15 +128,73 @@ let execute_with extra arguments =
 
 let execute arguments = execute_with [] arguments
 
-let run arguments =
-  match execute arguments with
+let run_with extra arguments =
+  match execute_with extra arguments with
   | Unix.WEXITED 0 -> ()
   | Unix.WEXITED code -> raise (Child_failed code)
   | Unix.WSIGNALED signal | Unix.WSTOPPED signal ->
       Printf.eprintf "x: child terminated by signal %d\n" signal;
       raise (Child_failed 1)
 
-let opam arguments = run ([ "opam"; "exec"; "--switch=."; "--" ] @ arguments)
+let run = run_with []
+
+let rec ensure_directory path =
+  if not (Sys.file_exists path) then (
+    ensure_directory (Filename.dirname path);
+    try Unix.mkdir path 0o755 with Unix.Unix_error (Unix.EEXIST, _, _) -> ())
+
+let darwin () =
+  Sys.unix
+  && Sys.file_exists "/usr/bin/uname"
+  &&
+  let channel =
+    Unix.open_process_args_in "/usr/bin/uname" [| "uname"; "-s" |]
+  in
+  let name = In_channel.input_all channel in
+  Unix.close_process_in channel = Unix.WEXITED 0 && String.trim name = "Darwin"
+
+(* Dune gives generated alias modules its default flags. The compiler path
+   is part of those actions, so key it on the assembler's deployment target. *)
+let darwin_compilers =
+  lazy
+    (match Sys.getenv_opt "MACOSX_DEPLOYMENT_TARGET" with
+    | Some target
+      when target <> "" && (not !dry_run)
+           && Sys.file_exists "_opam/bin/ocamlc"
+           && darwin () ->
+        let key = Digest.to_hex (Digest.string target) in
+        let directory =
+          Filename.concat (Sys.getcwd ()) (".tools/darwin_compilers/" ^ key)
+        in
+        ensure_directory directory;
+        let link tool =
+          if Sys.file_exists (Filename.concat "_opam/bin" tool) then
+            let source = Filename.concat "../../../_opam/bin" tool in
+            let destination = Filename.concat directory tool in
+            try Unix.symlink source destination
+            with Unix.Unix_error (Unix.EEXIST, _, _) ->
+              if Unix.readlink destination <> source then
+                failwith ("unexpected compiler link: " ^ destination)
+        in
+        List.iter
+          (fun tool ->
+            link tool;
+            link (tool ^ ".opt"))
+          [ "ocamlc"; "ocamlopt"; "ocamldep"; "ocamlmklib"; "ocamlobjinfo" ];
+        Some directory
+    | _ -> None)
+
+let opam arguments =
+  let command = [ "opam"; "exec"; "--switch=."; "--" ] in
+  match Lazy.force darwin_compilers with
+  | None -> run (command @ arguments)
+  | Some directory ->
+      (* BSD env expands the path after opam has modified the environment. *)
+      let path = "PATH=\"${AGX_DARWIN_COMPILERS}:${PATH}\"" in
+      run_with
+        [ ("AGX_DARWIN_COMPILERS", Some directory) ]
+        (command @ [ "/usr/bin/env"; "-S"; path ] @ arguments)
+
 let build targets = opam ([ "dune"; "build" ] @ targets)
 let cli_target = "agda-oxide/bin/ag2o.exe"
 let agx = "_build/default/" ^ cli_target
@@ -354,12 +412,7 @@ let shell_record (name, value) =
     | _ -> Some ("set", name, value)
 
 let capture_shell cache =
-  let rec directory path =
-    if path <> "." && not (Sys.file_exists path) then (
-      directory (Filename.dirname path);
-      Unix.mkdir path 0o755)
-  in
-  directory shell_directory;
+  ensure_directory shell_directory;
   let channel =
     Unix.open_process_args_in "nix"
       [|
