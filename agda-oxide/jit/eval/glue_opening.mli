@@ -41,6 +41,24 @@ val run :
     or its head has changed. An exception exits the opening. Never restart after
     a charge or an observation of a live operand. *)
 
+type paths
+
+val paths : unit -> paths
+(** One optional pair of versions per inspection. Discard at the same boundaries
+    as the opening. Retain syntax only. *)
+
+val run_with_paths :
+  paths or_null ->
+  t ->
+  Term.t ->
+  fresh:Term.value ->
+  left:Term.closure ->
+  right:Term.value ->
+  Term.value or_null
+(** [Null] is [run]. With a profile, observe up to two partial path functions,
+    one for identity and one for projection. The current binding values, both
+    components and all variable bound searches stay live. *)
+
 val max_slots : int
 (** Maximum captured prefix. Each of the two solved metas also takes the fresh
     point. All syntax walks stop at this bound plus a fixed wrapper. *)

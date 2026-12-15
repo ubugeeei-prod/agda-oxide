@@ -3,6 +3,18 @@
    whereas the path function consumes only the captured prefix. *)
 type selection = { meta : int; code : Term.term; slot : int }
 
+type consumer =
+  | Identity
+  | Field of { constructor : int; first : Term.term; second : Term.term }
+
+type path = {
+  id : int;
+  root : Term.tree;
+  arguments : int;
+  body : Term.term;
+  consumer : consumer;
+}
+
 type t = {
   source : Term.term;
   glue : int;
@@ -21,6 +33,12 @@ type t = {
   witness : int;
 }
 
+type paths = {
+  mutable identity_path : path or_null;
+  mutable projected_path : path or_null;
+}
+
+let paths () = { identity_path = Null; projected_path = Null }
 let max_slots = 32
 
 (* In the checker's projected relation match, this case has a variable
@@ -230,9 +248,98 @@ let select st fresh env s =
   st.depth <- st.depth - 1;
   x
 
+(* The path result determines the next call target. A partial function
+   has already accumulated its arguments in binding order. Its one
+   remaining binder consumes the current point. *)
+let rec arity n = function
+  | Term.Bind more when n <= max_slots -> arity (n + 1) more
+  | Term.Body body when n > 1 -> #(n - 1, This body)
+  | _ -> #(0, Null)
+
+let learn st value fn =
+  match (value, fn) with
+  | Term.VDef (id, spine), Term.VLam (_, c) -> (
+      match tree st id with
+      | Null -> Null
+      | This root -> (
+          let #(arguments, leaf) = arity 0 root in
+          match leaf with
+          | This body when List.compare_length_with spine arguments = 0 -> (
+              match (c.body, body) with
+              | Term.Var 0, _ ->
+                  This { id; root; arguments; body; consumer = Identity }
+              | ( Term.Proj (Term.Var 0, _, _),
+                  Term.App
+                    ( Term.App (Term.Con constructor, (Term.App _ as first)),
+                      (Term.App _ as second) ) ) ->
+                  This
+                    {
+                      id;
+                      root;
+                      arguments;
+                      body;
+                      consumer = Field { constructor; first; second };
+                    }
+              | _ -> Null)
+          | _ -> Null))
+  | _ -> Null
+
+(* Keep the ordinary fresh binding cells. If even one operand is
+   suspended, let the ordinary path force its spine before entering. *)
+let rec bindings n spine =
+  match spine with
+  | [] when n = 0 -> This []
+  | Term.EApp operand :: more when n > 0 -> (
+      match Eval.peek_operand operand with
+      | Null -> Null
+      | This value -> (
+          match bindings (n - 1) more with
+          | Null -> Null
+          | This tail -> This ({ Term.operand_raw = value } :: tail)))
+  | _ -> Null
+
+let compatible (st : Term.t) id consumer body =
+  match (consumer, body) with
+  | Identity, Term.Var 0 -> true
+  | Field { constructor; _ }, Term.Proj (Term.Var 0, (0 | 1), _) ->
+      constructor <> st.nat_zero && constructor <> st.nat_suc
+      && st.globals.(id).demand_sites = Term.Sites_absent
+  | _ -> false
+
+let apply_path (plan : path) st value fresh fn =
+  match (value, fn) with
+  | Term.VDef (id, spine), Term.VLam (_, c)
+    when id = plan.id && eligible st
+         && (match tree st id with
+            | This root -> root == plan.root
+            | Null -> false)
+         && compatible st id plan.consumer c.body -> (
+      match bindings plan.arguments spine with
+      | Null -> Null
+      | This args ->
+          Term.enter st;
+          let env = { Term.operand_raw = fresh } :: args in
+          let result =
+            match (plan.consumer, c.body) with
+            | Identity, _ -> Eval.leaf_body st id plan.body env []
+            | Field { first; second; _ }, Term.Proj (_, field, _) ->
+                (* A constructor cannot use the observer shortcut of
+                   case_body. Keep both live reads in collector order. *)
+                Term.tick st;
+                let y = Eval.eval st env second in
+                let x = Eval.eval st env first in
+                if field = 0 then x else y
+            | _ -> assert false
+          in
+          (* The immediate identity or projection enters at the same
+             depth as the completed call and consumes no further fuel. *)
+          st.depth <- st.depth - 1;
+          This result)
+  | _ -> Null
+
 (* The path call and its application can perform fresh bound searches,
    nested transports and arbitrary reductions. Keep all of them live. *)
-let open_path p st env fresh fn =
+let open_path versions p st env fresh fn =
   Term.enter st;
   Term.tick st;
   let witness = read st fresh env p.witness in
@@ -246,20 +353,47 @@ let open_path p st env fresh fn =
   in
   st.depth <- st.depth - 1;
   let path = Eval.force st original in
-  let image =
-    match Eval.path_body st path fresh with
+  (* Both consumers occur at the same left site. Route to one entry
+     before inspecting the partial application's spine. *)
+  let identity =
+    match fn with Term.VLam (_, { body = Term.Var 0; _ }) -> true | _ -> false
+  in
+  let target =
+    match versions with
+    | Null -> Null
+    | This t -> if identity then t.identity_path else t.projected_path
+  in
+  let direct =
+    match target with
+    | Null -> Null
+    | This plan -> apply_path plan st path fresh fn
+  in
+  let result =
+    match direct with
     | This v -> v
     | Null ->
-        Eval.stuck_path st
-          ({ Term.operand_raw = fresh } :: env)
-          p.eliminator p.level p.family p.start p.stop original fresh fresh path
-          []
+        let image =
+          match Eval.path_body st path fresh with
+          | This v -> v
+          | Null ->
+              Eval.stuck_path st
+                ({ Term.operand_raw = fresh } :: env)
+                p.eliminator p.level p.family p.start p.stop original fresh
+                fresh path []
+        in
+        let v = Eval.apply st fn image in
+        (match (versions, target, v) with
+        | This t, Null, Term.VDef (h, _) when h = p.glue ->
+            let plan = learn st path fn in
+            if identity then t.identity_path <- plan
+            else t.projected_path <- plan
+        | _ -> ());
+        v
   in
-  let result = Eval.apply st fn image in
   st.depth <- st.depth - 1;
   result
 
-let run p st ~fresh ~(left : Term.closure) ~right =
+let run_with_paths versions p st ~fresh ~(left : Term.closure) ~right =
   match (right, fresh) with
   | Term.VDef (h, [ _; _; _; _; _; _ ]), Term.VRigid (_, [])
     when h = p.glue && left.body == p.source && eligible st && glue_type st h
@@ -272,6 +406,8 @@ let run p st ~fresh ~(left : Term.closure) ~right =
       | This
           (Term.VLam (_, { body = Term.Var 0 | Term.Proj (Term.Var 0, _, _); _ })
            as fn) ->
-          This (open_path p st left.env fresh fn)
+          This (open_path versions p st left.env fresh fn)
       | _ -> Null)
   | _ -> Null
+
+let run p st ~fresh ~left ~right = run_with_paths Null p st ~fresh ~left ~right

@@ -12,13 +12,13 @@ let prepare st left right =
   | This plan -> plan
   | Null -> fail "expected a Glue opening"
 
-let compare st p left right fresh fuel depth =
+let compare ?(paths = Null) st p left right fresh fuel depth =
   let expected =
     measure st fuel depth (fun () -> Eval.instantiate st left fresh)
   in
   let actual =
     measure st fuel depth (fun () ->
-        match Opening.run p st ~left ~right ~fresh with
+        match Opening.run_with_paths paths p st ~left ~right ~fresh with
         | This x -> x
         | Null -> fail "unexpected exit")
   in
@@ -35,6 +35,27 @@ let compare_right st p right fresh fuel depth =
         | Null -> fail "unexpected right exit")
   in
   assert_eq ~expected actual
+
+let applied_path st field =
+  let add name body =
+    let f = { Term.tree = Some body; builtin = None; constant = None } in
+    let id =
+      Term.add_global st ~name ~type_:(Term.Def Term.level_type)
+        ~type_value:Term.set_zero (Term.Function f)
+    in
+    (id, f)
+  in
+  let id, _ = add "tick" (Term.Bind (Term.Body (Term.Var 0))) in
+  let fetch i = Term.App (Term.Def id, Term.Var i) in
+  let pair =
+    Array.find_index (fun (g : Term.global) -> g.name = "pair") st.globals
+    |> Option.get
+  in
+  let image =
+    if field then Term.App (Term.App (Term.Con pair, fetch 1), fetch 0)
+    else fetch 1
+  in
+  add "path-with-argument" (Term.Bind (Term.Bind (Term.Body image)))
 
 let () =
   describe "Glue path openings" @@ fun it ->
@@ -187,6 +208,36 @@ let () =
       match Opening.run plan st ~left ~right ~fresh with
       | This (Term.VRigid (42, [])) -> ()
       | _ -> fail "reused the observed image");
+  it "should bind the actual path prefix and consume its current image"
+    (fun () ->
+      List.iter
+        (fun field ->
+          let st, left, right, fresh, _, _ = fixture () in
+          let id, f = applied_path st field in
+          let compare = compare ~paths:(This (Opening.paths ())) in
+          let plan = prepare st left right in
+          let change index value =
+            let body =
+              if field then Term.Proj (Term.Var 0, index, 0) else Term.Var 0
+            in
+            let fn = cell (Eval.eval st [] (lam body)) in
+            let path = Term.VDef (id, [ Term.EApp (cell value) ]) in
+            { left with env = [ fn; cell path; fn ] }
+          in
+          compare st plan (change 0 right) right fresh 100 0;
+          let other = Term.VRigid (23, []) in
+          let changed = change 0 other in
+          for fuel = 0 to 7 do
+            for free = 0 to 7 do
+              compare st plan changed right fresh fuel (st.max_depth - free)
+            done
+          done;
+          compare st plan (change 1 other) right fresh 100 0;
+          st.globals.(id).demand_sites <- Term.Sites_present;
+          compare st plan changed right fresh 100 0;
+          f.tree <- Some (Term.Bind (Term.Bind (Term.Body (Term.Var 0))));
+          compare st plan changed right fresh 100 0)
+        [ false; true ]);
   it "should preserve resource failures at each depth and step" (fun () ->
       let st, left, right, fresh, _, _ = fixture () in
       let plan = prepare st left right in
