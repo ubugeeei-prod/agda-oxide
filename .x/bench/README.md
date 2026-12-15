@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Six TypeTopology checks and one Graded Type Theory check](history/2026_12_16_lifting_identity/README.md) bring the additional projects to 3,525 paths.
+
 [Reflection across sections](history/2026_12_16_reflection_sections/README.md) checks three agda-unimath roots and measures the cost of recovering field binders.
 
 [Independent record fields](history/2026_12_16_independent_record_fields/README.md) restore 197 SmashProduct definitions. On UF/Pullback, mean instructions fell 0.15% and peak RSS rose 0.15%.

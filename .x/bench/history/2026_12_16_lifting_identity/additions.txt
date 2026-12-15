@@ -1,0 +1,7 @@
+.x/fixtures/git/graded_type_theory/Graded/Usage/Properties/Zero-one.agda
+.x/fixtures/git/type_topology/source/Lifting/EmbeddingViaSIP.lagda
+.x/fixtures/git/type_topology/source/Lifting/IdentityViaSIP.lagda
+.x/fixtures/git/type_topology/source/Lifting/Miscelanea-PropExt-FunExt.lagda
+.x/fixtures/git/type_topology/source/Lifting/Monad.lagda
+.x/fixtures/git/type_topology/source/Lifting/UnivalentWildCategory.lagda
+.x/fixtures/git/type_topology/source/deprecated/StructureIdentityPrinciple.lagda
