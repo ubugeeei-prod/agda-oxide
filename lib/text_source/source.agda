@@ -166,7 +166,7 @@ equal-after-cut n xs ys head tail =
     (trans (append-≡ head tail) (take-++-drop n ys))
 
 -- These are laws of a sequence model. They do not prove that the OxCaml code
--- refines it: `String.sub` and `Bytes.blit_string` offsets, machine integers,
--- the `Too_large` result, snapshot identity for no-op edits, and unaligned
--- word loads are covered by the executable tests, which enumerate valid and
--- invalid ranges against this same take/insert/drop reference.
+-- refines it. Executable tests compare valid slices and edits with the
+-- take/insert/drop model and check rejection of invalid ranges separately.
+-- They also check slice ownership, no-op snapshot identity and unaligned word
+-- loads. They do not construct snapshots large enough to trigger `Too_large`.

@@ -34,6 +34,18 @@ let () =
                   failf "slice range disagrees: source=%S start=%d length=%d"
                     bytes start length))
         source_examples);
+  it "should copy whole snapshots, including empty ones" (fun () ->
+      List.iter
+        (fun length ->
+          let snapshot = Source.of_string (String.init length Char.chr) in
+          match Source.slice snapshot ~start:0 ~length with
+          | None -> fail "a whole-snapshot slice was rejected"
+          | Some copy ->
+              equal_string ~expected:(Source.bytes snapshot) copy;
+              require
+                (copy != Source.bytes snapshot)
+                "the slice reused its source")
+        [ 0; 1; 256 ]);
   it
     "should ensure that replacement preserves surrounding bytes and old \
      snapshots" (fun () ->
@@ -155,6 +167,8 @@ let () =
       let snapshot = Source.of_string "abc" in
       List.iter
         (fun (start, removed) ->
+          assert_eq ~expected:None
+            (Source.slice snapshot ~start ~length:removed);
           require
             (not
                (Source.equal_slice snapshot ~start snapshot ~other_start:0

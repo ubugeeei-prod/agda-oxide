@@ -13,8 +13,11 @@ let[@zero_alloc strict] contains (source @ local) ~start ~length =
   && length <= String.length source - start
 
 let slice source ~start ~length =
-  if contains source ~start ~length then Some (String.sub source start length)
-  else None
+  if not (contains source ~start ~length) then None
+  else
+    (* String.sub can reuse the whole input. Bytes.sub_string only reads the
+       temporary alias and always copies the selected bytes. *)
+    Some (Bytes.sub_string (Bytes.unsafe_of_string source) start length)
 
 external load64 : (string[@local_opt]) -> int -> (int64[@local_opt]) @@ portable
   = "%caml_string_get64u"
