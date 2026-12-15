@@ -3,6 +3,26 @@ let accepts, rejects = Source_cases.(accepts, rejects)
 
 let () =
   describe "expression" @@ fun it ->
+  it "should compare constructor arguments at the domain of a local family"
+    (fun () ->
+      let source ?(directive = "") target =
+        Printf.sprintf
+          {|
+record Unit : Set where
+  %s
+  constructor star
+data Sum : Set where
+  left right : Unit → Sum
+test : (A B : Sum → Set) (i : Unit) → A (right i) → (j : Unit) → %s
+test A B i x j = x
+|}
+          directive target
+      in
+      accepts ~bare:true (source "A (right j)");
+      rejects ~bare:true (source ~directive:"no-eta-equality" "A (right j)")
+        "!=<";
+      rejects ~bare:true (source "A (left j)") "!=<";
+      rejects ~bare:true (source "B (right j)") "!=<");
   it "should let the body determine an equality endpoint before splitting"
     (fun () ->
       let source equality proof =

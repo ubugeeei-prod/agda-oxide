@@ -6459,6 +6459,23 @@ let () =
       mismatch (fun () -> compare neutral x);
       mismatch (fun () ->
           Unify.equate_types st ~variable_type:no_variable_type 2 (at x) (at y)));
+  it "should use the telescope of an in-scope local type family" (fun () ->
+      let st = Term.create ~max_steps:4096 () in
+      let unit, _ = unit_record st in
+      let family result =
+        eval st [] (Term.Pi (Term.explicit "u", Term.Def unit, result))
+      in
+      let at head arg =
+        Term.VRigid (head, [ Term.EApp { Term.operand_raw = variable arg } ])
+      in
+      let compare variable_type head =
+        Unify.equate_types st ~variable_type 3 (at head 1) (at head 2)
+      in
+      compare (fun _ -> family set) 0;
+      mismatch (fun () -> compare no_variable_type 3);
+      mismatch (fun () -> compare no_variable_type (-1));
+      mismatch (fun () -> compare (fun _ -> family (Term.Def unit)) 0);
+      equal_int ~expected:0 (Term.depth st));
   it "should compare applications of one head at its domains" (fun () ->
       let st = Term.create ~max_steps:4096 () in
       let unit, _ = unit_record st in
