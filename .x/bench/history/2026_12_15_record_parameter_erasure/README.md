@@ -40,3 +40,14 @@ on a shared host gave mean wall time 4.375 → 3.965 s, user CPU 3.740 →
 3.532 s, maximum RSS 64.78 → 58.89 MB and retired instructions
 31.93 → 31.87 billion. The third pair took 0.65 s longer and retired
 more instructions. The ranges overlap and scheduling varied considerably.
+
+## Record section correction
+
+[Decision 1902](../../../decisions/1902_record_section_erasure.md)
+restores the rejection of Issue4786c. The [four alternating pairs](section.csv)
+repeat the 103-module workload above. The semicolon build is 072f8a16b.
+The fixed build includes 7487426f1 and the record section correction.
+All outputs match. Mean wall time moved from 3.60 to 3.67 s with two
+slower pairs. Instructions ranged from 31.77 to 31.94 billion across
+the builds. The instance change and shared host prevent assigning the
+timing difference to the section correction alone.

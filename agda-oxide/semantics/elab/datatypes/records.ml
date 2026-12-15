@@ -584,46 +584,47 @@ let record ~body:elaborate ~between (e : Session.state) ctx token name params
        if own <> [] then
          Metas.finish_declaration e (Term.meta_count e.core)
            ~also:(List.map (fun (_, first, last) -> (first, last)) own));
-      (* What follows the fields is the rest of the record's module. It is
-         elaborated over the parameters, hidden as they are for a projection,
-         and one value of the record; a field there is the projection of that
-         value. *)
-      (match List.rev !rest with
-      | [] -> ()
-      | declarations ->
-          let parameters =
-            if Options.erase_record_parameters e.options then projection_context
-            else inner
-          in
-          let hidden =
-            {
-              parameters with
-              Context.binders =
-                List.map Context.hide_parameter parameters.binders;
-            }
-          in
-          let over = Session.bind e hidden "" (Term.explicit "r") record_type in
-          let prepare () =
-            List.iteri
-              (fun index (spelling, _, _) ->
-                e.scope <-
-                  Scope.add e.scope spelling
-                    (Scope.entry
-                       (Session.global_entity projections.(index)
-                          over.Context.level 0)
-                       (field_fixity spelling)))
-              fields
-          in
-          let field_record = e.field_record in
-          e.field_record <- Some (id, inner.level);
-          let contents =
-            elaborate over ~prepare (Session.text e name) declarations
-          in
-          e.field_record <- field_record;
-          Scope.fold_names contents () (fun spelling entry () ->
-              space := Scope.add !space spelling entry);
-          Scope.fold_modules contents () (fun spelling inner () ->
-              space := Scope.add_module !space [ spelling ] inner));
+      (* A projection normally witnesses the module's parameter types. Under
+         plain --erasure only the projection takes erased arguments. Keep the
+         module's own telescope for applications and section copies. *)
+      let erase_module = Options.erase_record_parameters e.options in
+      let separate =
+        inner.level > 0 && Options.erasure e.options && not erase_module
+      in
+      if separate || !rest <> [] then (
+        let parameters = if erase_module then projection_context else inner in
+        let binders = List.map Context.hide_parameter parameters.binders in
+        let over =
+          Session.bind e
+            { parameters with binders }
+            "" (Term.explicit "r") record_type
+        in
+        if separate then
+          space := Session.declared_section e over ~prefix:ctx.level !space;
+        match List.rev !rest with
+        | [] -> ()
+        | declarations ->
+            let prepare () =
+              List.iteri
+                (fun index (spelling, _, _) ->
+                  e.scope <-
+                    Scope.add e.scope spelling
+                      (Scope.entry
+                         (Session.global_entity projections.(index)
+                            over.Context.level 0)
+                         (field_fixity spelling)))
+                fields
+            in
+            let field_record = e.field_record in
+            e.field_record <- Some (id, inner.level);
+            let contents =
+              elaborate over ~prepare (Session.text e name) declarations
+            in
+            e.field_record <- field_record;
+            Scope.fold_names contents () (fun spelling entry () ->
+                space := Scope.add !space spelling entry);
+            Scope.fold_modules contents () (fun spelling inner () ->
+                space := Scope.add_module !space [ spelling ] inner));
       (* The constructor's name is in scope after the record, not inside it. *)
       (match !constructor_info with
       | Some (named, instance_constructor) ->

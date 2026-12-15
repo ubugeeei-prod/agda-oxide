@@ -1,6 +1,20 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
+  it "should distinguish module arguments from erased projection arguments"
+    (fun () ->
+      let body =
+        {|
+module M (X : Set) where
+  record R (A : Set) : Set where
+    field f : A → X
+module N = M ℕ
+open module R′ (@0 A : Set) (r : N.R A) = N.R {A = A} r
+|}
+      in
+      rejects ~options:"{-# OPTIONS --erasure #-}\n" body
+        "[VariableIsErased] Variable A is declared erased";
+      accepts ~options:"{-# OPTIONS --erase-record-parameters #-}\n" body);
   it "should erase projection parameters under ordinary erasure" (fun () ->
       accepts ~options:"{-# OPTIONS --erasure #-}\n"
         {|
