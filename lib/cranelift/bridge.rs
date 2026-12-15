@@ -542,11 +542,6 @@ fn build<M: Module>(
                             let (base, offset) = (get(*base)?, get(*offset)?);
                             let masked = b.ins().band_imm_u(offset, arena_mask);
                             let address = b.ins().iadd(base, masked);
-                            let flags = b
-                                .func
-                                .dfg
-                                .mem_flags
-                                .insert_unchecked(MemFlagsData::trusted());
                             Some((
                                 *id,
                                 b.ins()
@@ -560,11 +555,6 @@ fn build<M: Module>(
                             let scratch = b.ins().iconst(types::I64, 0);
                             let chosen = b.ins().select(condition, masked, scratch);
                             let address = b.ins().iadd(base, chosen);
-                            let flags = b
-                                .func
-                                .dfg
-                                .mem_flags
-                                .insert_unchecked(MemFlagsData::trusted());
                             b.ins().store(MemFlagsData::trusted(), stored, address, 0);
                             None
                         }
@@ -717,10 +707,6 @@ fn object_module(isa: OwnedTargetIsa) -> Result<ObjectModule, String> {
     Ok(ObjectModule::new(builder))
 }
 
-fn compile(words: &[i64], mode: Mode) -> Result<Vec<u8>, String> {
-    compile_with(words, mode, 0)
-}
-
 // The arena holds 16 bytes to 1 GiB, a power of two.
 const MAX_ARENA_LOG: u32 = 30;
 
@@ -855,6 +841,10 @@ pub unsafe extern "C" fn agx_aot_free_v2(output: Output) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn compile(words: &[i64], mode: Mode) -> Result<Vec<u8>, String> {
+        compile_with(words, mode, 0)
+    }
 
     fn constant() -> Vec<i64> {
         vec![1, 1, 0, 15, 0, 1, 1, 0, 0, 2, 0, 0, 42, 11, 0]
