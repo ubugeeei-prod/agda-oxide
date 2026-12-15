@@ -15,27 +15,29 @@
 module markdown.block where
 
 open import Agda.Builtin.Char using (Char)
-open import Agda.Builtin.String using (String; primStringToList)
 open import prelude.bool using (Bool; true; false; not; _∧_; _∨_; if_then_else_)
-open import prelude.char using (_==ᶜ_; is-digit; primCharToNat)
-open import prelude.list using (List; []; _∷_; _++_; reverse; length; map; all; any; concat-map; filter; foldl)
+open import prelude.list using
+  ( List; []; _∷_; _++_; reverse; length; map; all; any; concat-map
+  )
 open import prelude.logic using (_×_; _,_)
 open import prelude.maybe using (Maybe; just; nothing)
-open import prelude.nat using (ℕ; zero; suc; _+_; _∸_; _*_; _==ℕ_; _≤ᵇ_; _<ᵇ_)
-open import markdown.position using (Located; located; Span; span; chars)
+open import prelude.nat using (ℕ; zero; suc; _+_; _==ℕ_; _≤ᵇ_; _<ᵇ_)
+open import markdown.position using (Located; span; chars)
 open import markdown.tree using
-  (Inline; Block; Item; item; Align; align-none; align-left; align-center; align-right;
-   List-kind; bullet; ordered;
-   paragraph; heading; thematic-break; blockquote; list; code; table; footnote-definition;
-   html-block; definition)
+  ( Inline; Block; Item; item; Align; align-none; align-left; align-center; align-right
+  ; List-kind; bullet; ordered; paragraph; heading; thematic-break; blockquote; list
+  ; code; table; footnote-definition; html-block; definition
+  )
 open import markdown.lines using
-  (Line; line; is; blank; span-while; drop-while; indentation; unindent;
-   trim-start; trim-end; trim; is-blank-line; last-of; span-of; starts-with;
-   head-is; count; take; drop)
-open import markdown.inline using (inlines-with; html-after)
-  renaming (definition to reference-definition)
+  ( Line; line; is; blank; indentation; unindent; trim-start; trim-end; trim
+  ; is-blank-line; last-of; span-of; head-is
+  )
+open import markdown.inline using (inlines-with) renaming (definition to reference-definition)
 open import markdown.options using (Options; Reference)
-open import markdown.text using (fold; unescape)
+open import markdown.block_markers public using
+  ( atx; thematic; fence; closes-fence; marker; same-kind; footnote-label; html-start
+  ; html-end
+  )
 
 module _ {P : Set} (opts : Options) (references : List Reference) where
 
@@ -58,201 +60,6 @@ module _ {P : Set} (opts : Options) (references : List Reference) where
   shallow l =
     if indentation (content l) <ᵇ 4 then just (unindent 3 (content l))
     else nothing
-
-  ----------------------------------------------------------------------
-  -- Recognizing the start of a block
-
-  private
-    ends-word : List L → Bool
-    ends-word [] = true
-    ends-word (x ∷ _) = blank x
-
-    -- Remove a closing sequence of `#` that follows a blank.
-    unclose : List L → List L
-    unclose xs = choose (drop-while (is '#') (reverse xs))
-      where
-      choose : List L → List L
-      choose [] = []
-      choose (y ∷ ys) =
-        if blank y then reverse (drop-while blank (y ∷ ys)) else xs
-
-  -- An ATX heading: its depth, its first `#` and its content.
-  atx : List L → Maybe (ℕ × L × List L)
-  atx [] = nothing
-  atx (x ∷ xs) =
-    if is '#' x ∧ (k ≤ᵇ 6) ∧ ends-word (drop (k ∸ 1) xs)
-    then just (k , x , unclose (trim (drop (k ∸ 1) xs)))
-    else nothing
-    where
-    k : ℕ
-    k = suc (count '#' xs)
-
-  -- A thematic break: three or more `*`, `-` or `_`, with blanks between.
-  thematic : List L → Bool
-  thematic [] = false
-  thematic (x ∷ xs) =
-    (is '*' x ∨ is '-' x ∨ is '_' x) ∧
-    all (λ y → is (Located.char x) y ∨ blank y) xs ∧
-    (2 ≤ᵇ length (filter (is (Located.char x)) xs))
-
-  -- An opening code fence: the fence character, its length and the
-  -- language, the first word of the info string.
-  fence : List L → Maybe (Char × ℕ × List Char)
-  fence [] = nothing
-  fence (x ∷ xs) =
-    if (is '`' x ∨ is '~' x) ∧ (3 ≤ᵇ k) ∧ info-ok
-    then just (Located.char x , k , unescape (chars (first-word (trim (drop (k ∸ 1) xs)))))
-    else nothing
-    where
-    k : ℕ
-    k = suc (count (Located.char x) xs)
-    info-ok : Bool
-    info-ok = not (is '`' x) ∨ not (any (is '`') (drop (k ∸ 1) xs))
-    first-word : List L → List L
-    first-word ys = fst (span-while (λ y → not (blank y)) ys)
-      where
-      fst : List L × List L → List L
-      fst (a , _) = a
-
-  closes-fence : Char → ℕ → List L → Bool
-  closes-fence c k xs =
-    head-is c xs ∧ (k ≤ᵇ count c xs) ∧ is-blank-line (drop (count c xs) xs)
-
-  -- A list marker: the kind, its first character, its width and the
-  -- characters after it.
-  marker : List L → Maybe (List-kind × L × ℕ × List L)
-  marker [] = nothing
-  marker (x ∷ xs) =
-    if (is '-' x ∨ is '*' x ∨ is '+' x) ∧ ends-word xs
-    then just (bullet (Located.char x) , x , 1 , xs)
-    else ordinal (span-while (λ y → is-digit (Located.char y)) (x ∷ xs))
-    where
-    value : List L → ℕ
-    value = foldl
-      (λ n y → n * 10 + (primCharToNat (Located.char y) ∸ 48)) 0
-    ordinal : List L × List L → Maybe (List-kind × L × ℕ × List L)
-    ordinal ([] , _) = nothing
-    ordinal (_ ∷ _ , []) = nothing
-    ordinal (digits@(_ ∷ _) , d ∷ rest) =
-      if (length digits ≤ᵇ 9) ∧ (is '.' d ∨ is ')' d) ∧ ends-word rest
-      then just (ordered (value digits) (Located.char d) , x ,
-                 suc (length digits) , rest)
-      else nothing
-
-  same-kind : List-kind → List-kind → Bool
-  same-kind (bullet c) (bullet d) = c ==ᶜ d
-  same-kind (ordered _ c) (ordered _ d) = c ==ᶜ d
-  same-kind _ _ = false
-
-  -- `[^label]:` at the start of a footnote definition: the label and the
-  -- characters after the colon.
-  footnote-label : List L → Maybe (List Char × List L)
-  footnote-label (x ∷ y ∷ xs) =
-    if is '[' x ∧ is '^' y then label (span-while (λ z → not (is ']' z)) xs)
-    else nothing
-    where
-    label : List L × List L → Maybe (List Char × List L)
-    label (name@(_ ∷ _) , close ∷ colon ∷ rest) =
-      if is ':' colon ∧ not (any blank name) then just (chars name , rest)
-      else nothing
-    label _ = nothing
-  footnote-label _ = nothing
-
-  ----------------------------------------------------------------------
-  -- HTML blocks
-
-  private
-    lower : List L → List Char
-    lower ys = map (λ y → prelude.char.to-lower (Located.char y)) ys
-
-    same : List Char → List Char → Bool
-    same [] [] = true
-    same (a ∷ as) (b ∷ bs) = (a ==ᶜ b) ∧ same as bs
-    same _ _ = false
-
-    member : List Char → List (List Char) → Bool
-    member n = any (same n)
-
-    t : String → List Char
-    t = primStringToList
-
-    raw-tags : List (List Char)
-    raw-tags = t "pre" ∷ t "script" ∷ t "style" ∷ t "textarea" ∷ []
-
-    block-tags : List (List Char)
-    block-tags = map t
-      ("address" ∷ "article" ∷ "aside" ∷ "base" ∷ "basefont" ∷ "blockquote" ∷
-       "body" ∷ "caption" ∷ "center" ∷ "col" ∷ "colgroup" ∷ "dd" ∷ "details" ∷
-       "dialog" ∷ "dir" ∷ "div" ∷ "dl" ∷ "dt" ∷ "fieldset" ∷ "figcaption" ∷
-       "figure" ∷ "footer" ∷ "form" ∷ "frame" ∷ "frameset" ∷ "h1" ∷ "h2" ∷ "h3" ∷
-       "h4" ∷ "h5" ∷ "h6" ∷ "head" ∷ "header" ∷ "hr" ∷ "html" ∷ "iframe" ∷
-       "legend" ∷ "li" ∷ "link" ∷ "main" ∷ "menu" ∷ "menuitem" ∷ "nav" ∷
-       "noframes" ∷ "ol" ∷ "optgroup" ∷ "option" ∷ "p" ∷ "param" ∷ "search" ∷
-       "section" ∷ "summary" ∷ "table" ∷ "tbody" ∷ "td" ∷ "tfoot" ∷ "th" ∷
-       "thead" ∷ "title" ∷ "tr" ∷ "track" ∷ "ul" ∷ [])
-
-    name-end : List L → Bool
-    name-end [] = true
-    name-end (y ∷ ys) = blank y ∨ is '>' y ∨ (is '/' y ∧ head-is '>' ys)
-
-    -- Text that occurs somewhere in the characters, case insensitively.
-    contains : List Char → List L → Bool
-    contains needle [] = false
-    contains needle (y ∷ ys) = prefix needle (y ∷ ys) ∨ contains needle ys
-      where
-      prefix : List Char → List L → Bool
-      prefix [] _ = true
-      prefix (c ∷ cs) [] = false
-      prefix (c ∷ cs) (z ∷ zs) = (prelude.char.to-lower (Located.char z) ==ᶜ c) ∧ prefix cs zs
-
-  -- The kind of HTML block that a line starts, 1 to 7 in the order of the
-  -- specification, or 0.
-  html-start : List L → ℕ
-  html-start [] = 0
-  html-start (y ∷ ys) with is '<' y
-  ... | false = 0
-  ... | true = kind ys
-    where
-    name : List L → List L × List L
-    name zs = span-while (λ z → prelude.char.is-alphanumeric (Located.char z)) zs
-    complete : List L → Bool
-    complete zs = from (html-after zs)
-      where
-      from : Maybe (List L) → Bool
-      from (just rest) = is-blank-line rest
-      from nothing = false
-    named : List L → Bool → ℕ
-    named zs closing = classify (name zs)
-      where
-      classify : List L × List L → ℕ
-      classify (n , rest) =
-        if not closing ∧ member (lower n) raw-tags ∧ name-end rest then 1
-        else if member (lower n) block-tags ∧ name-end rest then 6
-        else if complete ys then 7
-        else 0
-    kind : List L → ℕ
-    kind zs =
-      if starts-with (t "!--") zs then 2
-      else if starts-with (t "?") zs then 3
-      else if starts-with (t "![CDATA[") zs then 5
-      else if head-is '!' zs ∧ letter (drop 1 zs) then 4
-      else if head-is '/' zs then named (drop 1 zs) true
-      else named zs false
-      where
-      letter : List L → Bool
-      letter [] = false
-      letter (z ∷ _) = prelude.char.is-alpha (Located.char z)
-
-  -- Whether a line ends an HTML block of kinds 1 to 5.
-  html-end : ℕ → List L → Bool
-  html-end 1 ys =
-    contains (t "</script>") ys ∨ contains (t "</pre>") ys ∨
-    contains (t "</style>") ys ∨ contains (t "</textarea>") ys
-  html-end 2 ys = contains (t "-->") ys
-  html-end 3 ys = contains (t "?>") ys
-  html-end 4 ys = contains (t ">") ys
-  html-end 5 ys = contains (t "]]>") ys
-  html-end _ ys = false
 
   ----------------------------------------------------------------------
   -- Tables
@@ -360,7 +167,7 @@ module _ {P : Set} (opts : Options) (references : List Reference) where
     top seen pending (l ∷ ls) with is-blank-line (content l)
     ... | true = top seen seen ls
     ... | false = pending ∨ top-line seen pending l ls (unindent 3 (content l))
-    top-line seen pending l ls r = choose (fence r) (marker r)
+    top-line seen pending l ls r = choose (fence opts references r) (marker opts references r)
       where
       choose : Maybe (Char × ℕ × List Char) → Maybe (List-kind × L × ℕ × List L) → Bool
       choose (just (c , k , _)) _ = fenced c k ls
@@ -374,7 +181,7 @@ module _ {P : Set} (opts : Options) (references : List Reference) where
     ... | false | true = nested w blank ls
     ... | false | false = blank ∨ top-line true false l ls (unindent 3 (content l))
     fenced c k [] = false
-    fenced c k (l ∷ ls) with closes-fence c k (unindent 3 (content l))
+    fenced c k (l ∷ ls) with closes-fence opts references c k (unindent 3 (content l))
     ... | true = top true false ls
     ... | false = fenced c k ls
 
@@ -488,8 +295,9 @@ module _ {P : Set} (opts : Options) (references : List Reference) where
     -- Whether a line starts a block that interrupts a paragraph.
     interrupts : List L → Bool
     interrupts r =
-      is-some (atx r) ∨ thematic r ∨ is-some (fence r) ∨ head-is '>' r ∨
-      bullet-item (marker r) ∨ interrupting-html (html-start r)
+      is-some (atx opts references r) ∨ thematic opts references r ∨
+      is-some (fence opts references r) ∨ head-is '>' r ∨
+      bullet-item (marker opts references r) ∨ interrupting-html (html-start opts references r)
       where
       is-some : ∀ {A : Set} → Maybe A → Bool
       is-some (just _) = true
@@ -517,12 +325,13 @@ module _ {P : Set} (opts : Options) (references : List Reference) where
       text-at : ℕ → List L → Bool
       text-at zero _ = false
       text-at (suc f) [] = false
-      text-at (suc f) r@(y ∷ ys) with is-blank-line r | is '>' y | marker r
+      text-at (suc f) r@(y ∷ ys) with is-blank-line r | is '>' y | marker opts references r
       ... | true | _ | _ = false
       ... | false | true | _ = text-at f (strip-quote ys)
       ... | false | false | just (_ , _ , _ , after) = text-at f (trim-start after)
       ... | false | false | nothing =
-        not (interrupts r) ∧ not (is-some (fence r)) ∧ (html-start r ==ℕ 0)
+        not (interrupts r) ∧ not (is-some (fence opts references r)) ∧
+        (html-start opts references r ==ℕ 0)
 
     lazy : List (Line P) → Line P → Bool
     lazy [] l = false
@@ -582,7 +391,7 @@ module _ {P : Set} (opts : Options) (references : List Reference) where
     feed f st@(in-fence x c k ind lang acc) l ls = fence-line (shallow l)
       where
       fence-line : Maybe (List L) → List (Block P)
-      fence-line (just r) with closes-fence c k r
+      fence-line (just r) with closes-fence opts references c k r
       ... | true =
         code (span (Located.at x) (Located.at (last-char x (l ∷ []))))
           lang (literal (reverse acc)) ∷ go f idle ls
@@ -625,11 +434,11 @@ module _ {P : Set} (opts : Options) (references : List Reference) where
       choose-line false true =
         go f (in-list kind w done (add-line (with-content l (unindent w (content l))))) ls
       choose-line false false = next-item (shallow l)
-      next-item (just r) = choose (marker r)
+      next-item (just r) = choose (marker opts references r)
         where
         choose : Maybe (List-kind × L × ℕ × List L) → List (Block P)
         choose (just (kind′ , y , width , after)) =
-          continue (same-kind kind kind′ ∧ not (thematic r))
+          continue (same-kind {P} opts references kind kind′ ∧ not (thematic opts references r))
           where
           begin : ℕ × Entry → List (Block P)
           begin (w′ , e) = go f (in-list kind w′ (current ∷ done) e) ls
@@ -653,7 +462,7 @@ module _ {P : Set} (opts : Options) (references : List Reference) where
     ... | false = restart f st l ls
 
     feed f st@(in-html x k acc) l ls
-      with (5 <ᵇ k) ∧ is-blank-line (content l) | html-end k (content l)
+      with (5 <ᵇ k) ∧ is-blank-line (content l) | html-end opts references k (content l)
     ... | true | _ = close f st ++ go f idle ls
     ... | false | true = close f (in-html x k (l ∷ acc)) ++ go f idle ls
     ... | false | false = go f (in-html x k (l ∷ acc)) ls
@@ -671,7 +480,7 @@ module _ {P : Set} (opts : Options) (references : List Reference) where
         where
         begin : ℕ × Entry → List (Block P)
         begin (w , e) = go f (in-list kind w [] e) ls
-      as-list nothing r = as-footnote (if gfm then footnote-label r else nothing) r
+      as-list nothing r = as-footnote (if gfm then footnote-label opts references r else nothing) r
         where
         as-footnote : Maybe (List Char × List L) → List L → List (Block P)
         as-footnote (just (label , rest)) (y ∷ _) =
@@ -682,19 +491,19 @@ module _ {P : Set} (opts : Options) (references : List Reference) where
       as-fence : Maybe (Char × ℕ × List Char) → List L → List (Block P)
       as-fence (just (c , k , lang)) (y ∷ _) =
         go f (in-fence y c k (indentation (content l)) lang []) ls
-      as-fence _ r = choose (thematic r)
+      as-fence _ r = choose (thematic opts references r)
         where
         thematic-line : List L → List (Block P)
         thematic-line [] = go f idle ls
         thematic-line (y ∷ ys) = thematic-break (span-of y (trim-end ys)) ∷ go f idle ls
         choose : Bool → List (Block P)
         choose true = thematic-line r
-        choose false = as-list (marker r) r
+        choose false = as-list (marker opts references r) r
       as-heading : Maybe (ℕ × L × List L) → List L → List (Block P)
       as-heading (just (depth , y , text)) r =
         heading (span (Located.at y) (Located.at (last-char y (l ∷ []))))
           depth (inlines text) ∷ go f idle ls
-      as-heading nothing r = as-fence (fence r) r
+      as-heading nothing r = as-fence (fence opts references r) r
       classify : Maybe (List L) → List (Block P)
       classify nothing = indented (unindent 4 (content l))
         where
@@ -707,11 +516,11 @@ module _ {P : Set} (opts : Options) (references : List Reference) where
         choose : Bool → Bool → List (Block P)
         choose true _ = go f idle ls
         choose false true = quoted y ys
-        choose false false = as-html (html-start (y ∷ ys))
+        choose false false = as-html (html-start opts references (y ∷ ys))
           where
           as-html : ℕ → List (Block P)
-          as-html zero = as-heading (atx (y ∷ ys)) (y ∷ ys)
-          as-html k@(suc _) with (k <ᵇ 6) ∧ html-end k (y ∷ ys)
+          as-html zero = as-heading (atx opts references (y ∷ ys)) (y ∷ ys)
+          as-html k@(suc _) with (k <ᵇ 6) ∧ html-end opts references k (y ∷ ys)
           ... | true = close f (in-html y k (l ∷ [])) ++ go f idle ls
           ... | false = go f (in-html y k (l ∷ [])) ls
 

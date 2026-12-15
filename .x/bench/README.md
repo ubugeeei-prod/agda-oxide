@@ -4,6 +4,8 @@
 
 [Instance search modules](history/2026_12_15_instance_search_modules/README.md) keep all four PS-Lenses replays identical. Mean retired instructions changed by −0.12% on FilterExample and +0.01% on Grothendieck.
 
+[Block marker recognition](history/2026_12_15_block_markers/README.md) keeps the CommonMark and GFM output byte-identical across 20 pairs.
+
 [Site link resolution](history/2026_12_15_site_links/README.md) preserves the complete output of the six-page documentation build.
 
 [Metavariable and stuck-family modules](history/2026_12_15_unify_inference/README.md) compare per-case allocation across 72 native workloads.

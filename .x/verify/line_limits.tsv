@@ -22,4 +22,3 @@ agda-oxide/semantics/elab/rewriting_test.ml	1256
 agda-oxide/semantics/elab/sizes.ml	1200
 agda-oxide/semantics/elab/sizes_test.ml	976
 agda-oxide/semantics/elab/warnings.ml	830
-lib/agda/markdown/markdown/block.agda	769
