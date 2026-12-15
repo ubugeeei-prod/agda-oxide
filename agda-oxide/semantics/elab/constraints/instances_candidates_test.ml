@@ -1,6 +1,37 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
+  it "should expose a non-eta receiver's instance fields only in its module"
+    (fun () ->
+      let options = "{-# OPTIONS -Werror #-}\n" in
+      let record directive =
+        "open import Agda.Builtin.Equality using (_≡_; refl)\n\
+         data B : Set where\n\
+        \  yes : B\n\
+         get : {{x : B}} → B\n\
+         get {{x}} = x\n\
+         record R : Set where\n" ^ directive
+        ^ "  field {{p}} : B\n\
+          \  method : B\n\
+          \  method = get\n\
+           proof : (r : R) → R.method r ≡ R.p r\n\
+           proof r = refl\n"
+      in
+      let own = record "  no-eta-equality\n" in
+      let nested =
+        "record S : Set where\n\
+        \  no-eta-equality\n\
+        \  field r : R\n\
+        \  nested : B\n\
+        \  nested = get\n"
+      in
+      accepts ~bare:true ~options own;
+      accepts ~bare:true ~options (record "" ^ nested);
+      let reject suffix =
+        rejects ~bare:true ~options (own ^ suffix) "No instance of type B"
+      in
+      reject nested;
+      reject "outside : R → B\noutside r = get\n");
   it "should remove the unnamed instance consumed by a constructor pattern"
     (fun () ->
       let source =

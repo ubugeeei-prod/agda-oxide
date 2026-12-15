@@ -356,9 +356,17 @@ let collect (e : Session.state) ctx ~relevant head =
       candidate_overlap = None;
     }
   in
-  (* The instance fields of a variable of an eta record type are candidates
-     too, also those of its record fields, as in Agda's [instanceFields]. A
-     variable whose type is not known yet may still have some. *)
+  (* Agda's [instanceFields] also projects a non-eta record once inside
+     its own module. Check the active record identity and keep nested
+     fields subject to the normal eta restriction. *)
+  let expand_record depth record eta =
+    eta
+    || depth = 0
+       &&
+       match e.field_record with
+       | Some (owner, _) -> owner = record
+       | None -> false
+  in
   let rec fields depth term type_ irrelevant =
     Term.tick e.core;
     match Eval.force e.core type_ with
@@ -366,10 +374,9 @@ let collect (e : Session.state) ctx ~relevant head =
     | Term.VFlex _ -> waiting := true
     | Term.VDef (record, spine) when depth < 16 -> (
         match Session.datatype_of e record with
-        | Some
-            ({ Term.record = true; Term.eta = true; Term.defined = true; _ } as
-             info)
-          when Array.length info.Term.constructors = 1 ->
+        | Some ({ Term.record = true; Term.defined = true; _ } as info)
+          when Array.length info.Term.constructors = 1
+               && expand_record depth record info.eta ->
             let constructor = Term.global e.core info.constructors.(0) in
             let parameters =
               Context.take info.parameters (Session.arguments_of_spine e spine)
