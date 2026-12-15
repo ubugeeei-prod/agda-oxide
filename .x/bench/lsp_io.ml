@@ -41,6 +41,7 @@ let send channel until frame =
   write 0
 
 let receive channel until =
+  let module Rpc = Json_rpc in
   let available () =
     if channel.position = channel.length then (
       channel.position <- 0;
@@ -52,7 +53,7 @@ let receive channel until =
   in
   let header_bytes = ref 0 in
   match
-    Json_rpc.read_length (fun () ->
+    Rpc.read_length (fun () ->
         if available () = 0 then raise End_of_file;
         let byte = Bytes.get channel.buffer channel.position in
         channel.position <- channel.position + 1;
@@ -143,8 +144,9 @@ let str = Json.string
 let int = Json.int
 
 let frame body =
+  let module Rpc = Json_rpc in
   let body = Json.render body in
-  Json_rpc.frame_header (String.length body) ^ body
+  Rpc.frame_header (String.length body) ^ body
 
 let request id method_ fields =
   frame
@@ -157,7 +159,8 @@ let request id method_ fields =
        ])
 
 let notify method_ fields =
-  frame (Json_rpc.notification ~method_ (object_ fields))
+  let module Rpc = Json_rpc in
+  frame (Rpc.notification ~method_ (object_ fields))
 
 let exchange channel frame =
   let until = deadline () in

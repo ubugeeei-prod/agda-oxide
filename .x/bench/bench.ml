@@ -166,34 +166,36 @@ let trial_check mode source =
 
 let trial_entry checked = Check.Hir.global_count checked - 1
 
+module RuntimeJit = Runtime_jit
+
 let family_result = function
-  | true -> Runtime_jit.Bool false
-  | false -> Runtime_jit.Nat 42
+  | true -> RuntimeJit.Bool false
+  | false -> RuntimeJit.Nat 42
 
 (* [multiply], [selector], [chain]: run a closed main. *)
 let closed_trial workload =
   let body, expected =
     match workload with
-    | "multiply" -> ("main : Nat\nmain = 6 * 7\n", Runtime_jit.Nat 42)
+    | "multiply" -> ("main : Nat\nmain = 6 * 7\n", RuntimeJit.Nat 42)
     | "selector" ->
         ( "f : Bool → Bool → Bool\n\
            f false x = x\n\
            f true x = false\n\
            main : Bool\n\
            main = f false true\n",
-          Runtime_jit.Bool true )
+          RuntimeJit.Bool true )
     | _ ->
         ( "a0 : Nat\na0 = 1\n"
           ^ String.concat ""
               (List.init 254 (fun i ->
                    Printf.sprintf "a%d : Nat\na%d = a%d\n" (i + 1) (i + 1) i))
           ^ "main : Nat\nmain = a254\n",
-          Runtime_jit.Nat 1 )
+          RuntimeJit.Nat 1 )
   in
   let checked = trial_check Term.Reference (trial_source body) in
   let entry = trial_entry checked in
   fun _ ->
-    if Runtime_jit.run (Sys.opaque_identity checked) ~entry <> Ok expected then
+    if RuntimeJit.run (Sys.opaque_identity checked) ~entry <> Ok expected then
       failwith "closed result"
 
 (* [prepare], [reuse], [interpret], [lookup], [known]: call the indexed main
@@ -201,25 +203,25 @@ let closed_trial workload =
 let indexed_trial workload =
   let checked = trial_check Term.Reference (trial_source trial_family) in
   let entry = trial_entry checked in
-  let prepare session = Result.get_ok (Runtime_jit.prepare session ~entry) in
-  let session = Runtime_jit.session checked in
+  let prepare session = Result.get_ok (RuntimeJit.prepare session ~entry) in
+  let session = RuntimeJit.session checked in
   let code = prepare session in
   let residual =
-    Result.get_ok (Runtime_jit.specialize checked ~entry ~argument:None)
+    Result.get_ok (RuntimeJit.specialize checked ~entry ~argument:None)
   in
   let run =
     match workload with
     | "prepare" ->
-        fun b -> Runtime_jit.call (prepare (Runtime_jit.session checked)) b
-    | "lookup" -> fun b -> Runtime_jit.call (prepare session) b
+        fun b -> RuntimeJit.call (prepare (RuntimeJit.session checked)) b
+    | "lookup" -> fun b -> RuntimeJit.call (prepare session) b
     | "known" ->
         fun b ->
-          Runtime_jit.interpret
+          RuntimeJit.interpret
             (Result.get_ok
-               (Runtime_jit.specialize checked ~entry ~argument:(Some b)))
+               (RuntimeJit.specialize checked ~entry ~argument:(Some b)))
             b
-    | "interpret" -> Runtime_jit.interpret residual
-    | _ -> Runtime_jit.call code
+    | "interpret" -> RuntimeJit.interpret residual
+    | _ -> RuntimeJit.call code
   in
   fun i ->
     let b = i land 1 = 1 in
@@ -266,9 +268,9 @@ let known_natural_trial workload =
     let b = i land 1 = 1 in
     let expected = if b then yes else no in
     if
-      Runtime_jit.specialize checked ~entry:(trial_entry checked)
+      RuntimeJit.specialize checked ~entry:(trial_entry checked)
         ~argument:(Some b)
-      <> Ok (Runtime_jit.Constant (Nat expected))
+      <> Ok (RuntimeJit.Constant (Nat expected))
     then failwith "known natural result"
 
 (* [scalar-source] checks and prepares per call; [scalar-batch] prepares once
@@ -282,13 +284,13 @@ let scalar_trial workload =
     let checked = if calls = 1 then check_source () else checked in
     let code =
       Result.get_ok
-        (Runtime_jit.prepare
-           (Runtime_jit.session checked)
+        (RuntimeJit.prepare
+           (RuntimeJit.session checked)
            ~entry:(trial_entry checked))
     in
     for j = 0 to calls - 1 do
       let b = (i + j) land 1 = 1 in
-      if Runtime_jit.call code b <> family_result b then
+      if RuntimeJit.call code b <> family_result b then
         failwith "indexed result"
     done
 
@@ -306,14 +308,14 @@ main true (cons x _) = x
   let source = trial_source body in
   let checked = trial_check Term.Reference source in
   let entry = trial_entry checked in
-  let vector = Option.get (Runtime_jit.nonempty_vector [: 7 :]) in
-  let other = Option.get (Runtime_jit.nonempty_vector [: 42; 9 :]) in
+  let vector = Option.get (RuntimeJit.nonempty_vector [: 7 :]) in
+  let other = Option.get (RuntimeJit.nonempty_vector [: 42; 9 :]) in
   let long =
-    Option.get (Runtime_jit.nonempty_vector (Iarray.init 4096 (fun _ -> 7)))
+    Option.get (RuntimeJit.nonempty_vector (Iarray.init 4096 (fun _ -> 7)))
   in
-  let session = Runtime_jit.session checked in
+  let session = RuntimeJit.session checked in
   let prepare session vector =
-    Result.get_ok (Runtime_jit.prepare ~vector session ~entry)
+    Result.get_ok (RuntimeJit.prepare ~vector session ~entry)
   in
   let code = prepare session vector in
   let raw = Iarray.init 1024 (fun _ -> 7) in
@@ -324,19 +326,17 @@ main true (cons x _) = x
       match workload with
       | "vector-source" ->
           let checked = trial_check Term.Reference source in
-          let xs = Option.get (Runtime_jit.nonempty_vector raw) in
+          let xs = Option.get (RuntimeJit.nonempty_vector raw) in
           Result.get_ok
-            (Runtime_jit.prepare ~vector:xs
-               (Runtime_jit.session checked)
-               ~entry)
+            (RuntimeJit.prepare ~vector:xs (RuntimeJit.session checked) ~entry)
       | "vector-head" ->
           prepare session (if changed_head then other else vector)
-      | "vector-prepare" -> prepare (Runtime_jit.session checked) vector
+      | "vector-prepare" -> prepare (RuntimeJit.session checked) vector
       | "vector-tail" -> prepare session (if b then long else vector)
       | _ -> code
     in
     let expected = if not b then 0 else if changed_head then 42 else 7 in
-    if Runtime_jit.call program b <> Runtime_jit.Nat expected then
+    if RuntimeJit.call program b <> RuntimeJit.Nat expected then
       failwith "vector projection"
 
 (* [head-*] evaluate a type head and [field-*] a projected field with the
@@ -488,6 +488,8 @@ let jit_trial workload iterations =
     measured.allocated_bytes live_words hits native
 
 let () =
+  let module LspIo = Lsp_io in
+  let module JsonRpc = Json_rpc in
   try
     match Array.to_list Sys.argv with
     | [ _; "--help" ] -> print_endline usage
@@ -504,7 +506,7 @@ let () =
     | _ :: "corpus" :: executable :: arguments ->
         Corpus.main executable arguments
     | _ :: "bench-lsp" :: executable :: arguments ->
-        Lsp_io.main executable arguments
+        LspIo.main executable arguments
     | _ :: "bench" :: _ -> parse_and_run (Benchmark Small)
     | _ :: "bench-agda" :: _ -> parse_and_run (Benchmark Agda)
     | _ :: "profile" :: _ -> parse_and_run Profile
@@ -517,7 +519,7 @@ let () =
   | Failure message
   | Sys_error message
   | Invalid_argument message
-  | Json_rpc.Framing_error message ->
+  | JsonRpc.Framing_error message ->
       prerr_endline ("performance: " ^ message);
       exit 1
   | Json.Error { offset; message } ->

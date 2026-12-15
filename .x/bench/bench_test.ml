@@ -29,6 +29,7 @@ let () =
         [ ("reference", 0); ("projection", 8) ]);
   it "should record checked family reductions and native confirmations"
     (fun () ->
+      let module WordSelect = Word_select in
       match rows (invoke [ "jit-trial"; "native"; "2" ]) with
       | [ row ] ->
           equal_int ~expected:7 (Array.length row);
@@ -38,7 +39,7 @@ let () =
             (int_of_string row.(5) >= 512
             && int_of_string row.(6)
                > 0
-               = Option.is_some (Word_select.compile ~if_false:0 ~if_true:1))
+               = Option.is_some (WordSelect.compile ~if_false:0 ~if_true:1))
             "missing type-family evidence"
       | _ -> fail "expected one trial row");
   let number row column = float_of_string row.(column) in
