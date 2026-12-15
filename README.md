@@ -63,6 +63,24 @@ There are 69 unsupported cases, 0 exhausted, 0 other mismatches,
 
 </details>
 
+## Performance
+
+Median CPU seconds to check one module and its imports from source on an
+Apple M5 Pro. Each checker ran in three fresh processes after one warmup.
+
+| Module | Ag2O `e8da3c978` | Agda 2.8.0 |
+| --- | ---: | ---: |
+| `Data.Nat.Properties` | 0.30 | 43.98 |
+| `Data.Fin.Properties` | 0.36 | 49.82 |
+| `Data.Nat.DivMod` | 0.41 | 50.21 |
+| `Data.List.Properties` | 0.50 | 61.01 |
+| `Categories.Morphism` | 0.11 | 13.61 |
+
+Both checkers accepted these five roots. The comparison covers fresh
+checks only. Reusing Agda interfaces can change the result substantially.
+[Commands, raw samples and limitations](.x/bench/history/2026_12_15_fresh_sources/README.md)
+· [Library lookup costs](.x/bench/history/2026_12_15_library_directory_reads/README.md)
+
 ## Community
 
 **Maintainers** · [ubugeeei](https://github.com/ubugeeei) · [mizchi](https://github.com/mizchi) · [t3tra](https://github.com/t3tra-dev)
