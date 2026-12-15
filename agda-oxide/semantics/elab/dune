@@ -84,6 +84,9 @@
   builtin_datatypes.agda
   reflection_builtins.agda
   builtin_bindings.agda
+  quotation.agda
+  quotation_context.agda
+  quotation_kit.agda
   records.agda
   resolutions.agda
   session.agda

@@ -1,0 +1,138 @@
+let accepts, rejects = Source_cases.(accepts, rejects)
+
+let register_contraction it =
+  it "should contract lambdas but not projections of their variable" (fun () ->
+      accepts ~bare:true
+        {|
+module test where
+open import Agda.Builtin.Equality
+open import Agda.Builtin.List
+open import Agda.Builtin.Nat
+open import Agda.Builtin.Sigma
+open import Agda.Builtin.Reflection
+
+info : Visibility → ArgInfo
+info v = arg-info v (modality relevant quantity-ω)
+vArg hArg iArg : {A : Set} → A → Arg A
+vArg = arg (info visible)
+hArg = arg (info hidden)
+iArg = arg (info instance′)
+
+one : Nat → Nat
+one x = x
+inst : {{x : Nat}} → Nat
+inst {{x}} = x
+
+r1 : quoteTerm (λ (p : Σ Nat (λ _ → Nat)) → p .fst) ≡ lam visible (abs "p" (def (quote fst) (hArg unknown ∷ hArg unknown ∷ hArg unknown ∷ hArg unknown ∷ vArg (var 0 []) ∷ [])))
+r1 = refl
+r2 : quoteTerm (λ (x : Nat) → one x) ≡ def (quote one) []
+r2 = refl
+r3 : quoteTerm (inst {{1}}) ≡ def (quote inst) (iArg (lit (nat 1)) ∷ [])
+r3 = refl
+r4 : quoteTerm (λ (g : (Nat → Nat) → Nat → Nat) (x : Nat) → g (λ y → y) x) ≡ lam visible (abs "g" (var 0 (vArg (lam visible (abs "y" (var 0 []))) ∷ [])))
+r4 = refl
+r5 : quoteTerm (λ (h : Set → Nat → Nat) (x : Nat) → h (Nat → Nat) x) ≡ lam visible (abs "h" (var 0 (vArg (pi (vArg (def (quote Nat) [])) (abs "_" (def (quote Nat) []))) ∷ [])))
+r5 = refl
+r6 : quoteTerm (λ (h : Set₁ → Nat → Nat) (x : Nat) → h Set x) ≡ lam visible (abs "h" (var 0 (vArg (agda-sort (lit 0)) ∷ [])))
+r6 = refl
+r7 : quoteTerm (λ (f : Nat → Nat → Nat) (x : Nat) → f x x) ≡ lam visible (abs "f" (lam visible (abs "x" (var 1 (vArg (var 0 []) ∷ vArg (var 0 []) ∷ [])))))
+r7 = refl
+r8 : quoteTerm (λ (h : (Nat → Nat) → Nat → Nat) (x : Nat) → h (λ y → x) x) ≡ lam visible (abs "h" (lam visible (abs "x" (var 1 (vArg (lam visible (abs "y" (var 1 []))) ∷ vArg (var 0 []) ∷ [])))))
+r8 = refl
+|})
+
+let register it =
+  it "should number the variables of a clause as Agda does" (fun () ->
+      (* Agda 2.8.0 accepts the same equations: the argument that the
+         pattern [zero] takes apart is no variable of the clause. *)
+      accepts
+        "open import Agda.Builtin.Reflection\n\
+         h : ℕ → ℕ → Term\n\
+         h y zero = quoteTerm y\n\
+         h y (suc n) = quoteTerm y\n\
+         ok : h 0 0 ≡ var 0 []\n\
+         ok = refl\n\
+         ok2 : h 0 1 ≡ var 1 []\n\
+         ok2 = refl\n");
+  (* Agda 2.8.0 reflects [n] as [con (quote zero) []]. *)
+  rejects
+    "open import Agda.Builtin.Reflection\n\
+     g : ℕ → Term\n\
+     g n@zero = quoteTerm n\n\
+     g n@(suc m) = quoteTerm m\n"
+    "unsupported: quoteTerm of a variable that a pattern defines";
+  let let_prefix =
+    {|
+{-# OPTIONS --safe --without-K #-}
+module test where
+open import Agda.Builtin.Reflection
+open import Agda.Builtin.Equality
+open import Agda.Builtin.Nat
+open import Agda.Builtin.Unit
+
+kind : Term → Nat
+kind (def _ _) = 1
+kind (con _ _) = 2
+kind (var i _) = 3 + i
+kind (lit _) = 0
+kind _ = 8
+macro
+  see : Nat → Term → TC ⊤
+  see n h = bindTC (quoteTC n) λ t → unify h (lit (nat (kind t)))
+|}
+  in
+  it "should quote let values by their syntax instead of a lifted name"
+    (fun () ->
+      let test operand expected =
+        Printf.sprintf
+          {|
+term : kind (quoteTerm (%s)) ≡ %d
+term = refl
+tc : see (%s) ≡ %d
+tc = refl
+|}
+          operand expected operand expected
+      in
+      List.iter
+        (fun (operand, expected) ->
+          accepts ~bare:true (let_prefix ^ test operand expected))
+        [
+          ("let x = 1 in x", 0);
+          ("let x = 1; y = suc x in y", 2);
+          ("let x = 1 + 2 in x", 1);
+          ("let f x = suc x in f 3", 2);
+        ];
+      rejects ~bare:true
+        (let_prefix
+       ^ "wrong : kind (quoteTerm (let x = 1 in x)) ≡ 1\nwrong = refl\n")
+        "!=<";
+      rejects ~bare:true
+        (let_prefix ^ "wrong : see (let x = 1 in x) ≡ 1\nwrong = refl\n")
+        "!=<";
+      accepts ~bare:true
+        (let_prefix
+       ^ {|
+original : quoteTerm (let x = 1 + 2 in x) ≡ quoteTerm (1 + 2)
+original = refl
+scoped : (n : Nat) → quoteTerm (let x = n in λ (y : Nat) → x) ≡ quoteTerm (λ (y : Nat) → n)
+scoped n = refl
+applied : (n : Nat) → quoteTerm (let f : Nat → Nat; f x = x + n in f 1) ≡ quoteTerm (1 + n)
+applied n = refl
+|}
+        ));
+  it "should charge the expanded occurrences of a shared let value" (fun () ->
+      let run depth =
+        let declarations =
+          String.concat "; "
+            (List.init depth (fun n ->
+                 Printf.sprintf "x%d = x%d + x%d" (n + 1) n n))
+        in
+        let source =
+          Printf.sprintf
+            "test : Term\ntest = quoteTerm (let x0 = 1; %s in x%d)\n"
+            declarations depth
+        in
+        Check.run ~max_steps:100_000 (Source.of_string (let_prefix ^ source))
+      in
+      ignore (Result.get_ok (run 3));
+      Test.assert_eq ~expected:Check.Resource (Result.get_error (run 18)).kind)

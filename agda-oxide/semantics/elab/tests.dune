@@ -96,7 +96,7 @@
 
 (test
  (name quotation_test)
- (modules quotation_test)
+ (modules quotation_test quotation_context_test quotation_kit_test)
  (libraries agx-source-cases agx-semantics.check agx-test))
 
 (test

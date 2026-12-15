@@ -156,7 +156,7 @@
 (library
  (name quotation)
  (public_name agx-semantics.quotation)
- (modules quotation)
+ (modules quotation quotation_context quotation_kit)
  (libraries agx-semantics.core agx-semantics.context agx-semantics.session)
  (ocamlopt_flags
   (:standard -O3 -zero-alloc-check all -alert @unsafe_multidomain)))

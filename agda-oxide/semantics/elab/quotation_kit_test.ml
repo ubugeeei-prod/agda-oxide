@@ -1,0 +1,44 @@
+let accepts = Source_cases.accepts
+
+let register it =
+  it "should reflect redexes, sorts, literals, and binder information"
+    (fun () ->
+      accepts ~bare:true
+        {|
+module test where
+open import Agda.Builtin.Equality
+open import Agda.Builtin.List
+open import Agda.Builtin.Nat
+open import Agda.Builtin.Char
+open import Agda.Builtin.Reflection
+open import Agda.Primitive
+
+info : Visibility → Relevance → ArgInfo
+info v r = arg-info v (modality r quantity-ω)
+
+q1 : quoteTerm ((λ (x : Nat) → x) 1) ≡ lit (nat 1)
+q1 = refl
+q2 : quoteTerm Setω ≡ agda-sort (inf 0)
+q2 = refl
+q3 : (ℓ : Level) → quoteTerm (Set ℓ) ≡ agda-sort (set (var 0 []))
+q3 ℓ = refl
+q4 : quoteTerm 'a' ≡ lit (char 'a')
+q4 = refl
+q5 : quoteTerm (λ {{x : Nat}} → x) ≡ lam instance′ (abs "x" (var 0 []))
+q5 = refl
+q6 : quoteTerm (.(x : Nat) → Nat) ≡ pi (arg (info visible irrelevant) (def (quote Nat) [])) (abs "x" (def (quote Nat) []))
+q6 = refl
+q7 : quoteTerm (Set₁) ≡ agda-sort (lit 1)
+q7 = refl
+q8 : quoteTerm (λ (f : Nat → Nat) (x : Nat) → f (f x)) ≡ lam visible (abs "f" (lam visible (abs "x" (var 1 (arg (info visible relevant) (var 1 (arg (info visible relevant) (var 0 []) ∷ [])) ∷ [])))))
+q8 = refl
+|})
+
+let register_erasure it =
+  it "should reflect the quantity of an erased binder" (fun () ->
+      accepts ~options:"{-# OPTIONS --erasure #-}\n"
+        "open import Agda.Builtin.Reflection\n\
+         e : quoteTerm ((@0 x : ℕ) → ℕ) ≡ pi (arg (arg-info visible (modality \
+         relevant quantity-0)) (def (quote ℕ) [])) (abs \"x\" (def (quote ℕ) \
+         []))\n\
+         e = refl\n")

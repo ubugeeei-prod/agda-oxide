@@ -22,6 +22,8 @@
 
 [Evaluator modules](history/2026_12_15_eval_modules/README.md) reduced allocation by 3,107,496 bytes in each evaluator mode. The CLI retired 1.70% to 2.24% more instructions on two successful checks.
 
+[Reflected syntax modules](history/2026_12_15_quotation_modules/README.md) retained 19 checker cases. Allocation fell by 56 bytes per suite and median paired CPU time increased by 1.68%.
+
 [Splitting the lexer](history/2026_12_15_lex_modules/README.md) retained the cursor improvement across 2,823 files. Allocation matched throughout, and combined scan and parse time changed by −1.43% to +0.08%.
 
 [Datatype modules](history/2026_12_15_datatype_modules/README.md) preserved the output of 82 cases. Median paired elapsed time was unchanged and peak footprint grew 0.95%.
