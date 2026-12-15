@@ -69,9 +69,12 @@ let context_binder (binder : Term.binder) =
       }
 
 (* A variable: the new slot evaluates to itself. An inaccessible slot keeps
-   its de Bruijn position but is excluded from the scope of new metavariables. *)
-let bind ?written ?(accessible = true) ?(quote = Eval.quote) core ctx name
-    binder type_ =
+   its de Bruijn position but is excluded from the scope of new metavariables.
+   Closing a local signature should retain in-scope family calls when lossy
+   unification is enabled. Expanding the images can unfold a whole proof
+   even when the local definition only needs the surrounding telescope. *)
+let bind ?written ?(accessible = true) ?(quote = Eval.quote_signature) core ctx
+    name binder type_ =
   let binder = context_binder binder in
   {
     level = ctx.level + 1;

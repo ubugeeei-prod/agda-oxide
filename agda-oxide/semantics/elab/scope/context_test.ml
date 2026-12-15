@@ -7,6 +7,43 @@ let () =
 
   let binder name = Term.explicit name in
 
+  it "should retain only in-scope family calls when closing a lossy telescope"
+    (fun () ->
+      let core = Term.create () in
+      let a = binder "A" and p = binder "p" in
+      let universe = Term.Sort (Term.Universe (Term.Def Term.level_zero)) in
+      let result =
+        Term.add_global core ~name:"B" ~type_:universe ~type_value:set
+          Term.Axiom
+      in
+      let domain = Term.Def result in
+      let signature = Term.Pi (a, universe, universe) in
+      let empty = Context.empty () in
+      let family =
+        Term.add_global core ~name:"F" ~type_:signature
+          ~type_value:(Context.eval core empty signature)
+          (Term.Function
+             {
+               tree = Some (Term.Bind (Term.Body domain));
+               constant = None;
+               builtin = None;
+             })
+      in
+      let ctx = Context.bind core empty "A" a set in
+      let call = Term.App (Term.Def family, Term.Var 0) in
+      let close parent value =
+        let inner = Context.bind core parent "p" p value in
+        Context.close_above parent.Context.level inner domain
+      in
+      let pi arg = Term.Pi (p, arg, domain) in
+      Test.assert_eq ~expected:(pi domain)
+        (close ctx (Context.eval core ctx call));
+      core.Term.call_inference <- Term.Lossy;
+      let value = Context.eval core ctx call in
+      Test.assert_eq ~expected:(pi call) (close ctx value);
+      Test.assert_eq ~expected:(pi domain) (close empty value);
+      equal_int ~expected:0 (Term.depth core));
+
   it "should resolve shadowed names through index creation and truncation"
     (fun () ->
       let lookup = Context.lookup in
