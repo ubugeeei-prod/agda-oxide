@@ -17,7 +17,10 @@ let mock_child () =
         (Option.value ~default:"missing" (Sys.getenv_opt "AGX_SNAP_DIR"));
       Printf.printf "shell=%s\n"
         (Option.value ~default:"missing" (Sys.getenv_opt "AGX_X_SHELL"));
-      exit 0
+      exit
+        (match Sys.getenv_opt "AGX_MOCK_EXIT" with
+        | Some code when Array.mem "native" Sys.argv -> int_of_string code
+        | _ -> 0)
   | Some "1", "nix" -> (
       (* A development shell that counts its entries and prepends to PATH. *)
       match Array.to_list Sys.argv with
@@ -167,12 +170,104 @@ let () =
           let environment = [| "PATH=" ^ directory; "AGX_X_MOCK=1" |] in
           List.iter
             (fun (arguments, mode) ->
-              let result = invoke ~environment (arguments @ [ "test" ]) in
+              let result =
+                invoke ~environment (arguments @ [ "test"; "--foreground" ])
+              in
               assert_eq ~expected:(Exec.Exited 0) result.status;
               require
                 (contains result.stdout ("output=" ^ mode))
                 "the verifier got the wrong output mode")
             [ ([], "rich"); ([ "--output"; "compact" ], "compact") ]));
+  it
+    "should return a run ID before the worktree is available and keep its \
+     final result" (fun () ->
+      if Sys.unix then
+        Exec.with_directory (fun root ->
+            let tools = Filename.concat root "tools" in
+            Unix.mkdir tools 0o700;
+            mock_tool tools "opam";
+            let test ?(code = 0) arguments =
+              let environment =
+                [|
+                  "PATH=" ^ tools;
+                  "AGX_X_MOCK=1";
+                  "AGX_MOCK_EXIT=" ^ string_of_int code;
+                |]
+              in
+              Exec.run ~timeout:5. ~environment
+                (executable :: "--system" :: "test" :: arguments)
+            in
+            Exec.in_directory root (fun () ->
+                Exec.write_file "dune-workspace" "";
+                Unix.mkdir ".tools" 0o700;
+                assert_eq ~expected:(Exec.Exited 1) (test [ "--status" ]).status;
+                let lock =
+                  Unix.openfile ".tools/x.lock"
+                    [ Unix.O_CREAT; Unix.O_RDWR; Unix.O_CLOEXEC ]
+                    0o600
+                in
+                let id =
+                  Fun.protect
+                    ~finally:(fun () -> Unix.close lock)
+                    (fun () ->
+                      Unix.lockf lock Unix.F_LOCK 0;
+                      let start = test [] in
+                      require (start.status = Exec.Exited 0) start.stderr;
+                      let id = Exec.read_file ".tools/test_runs/latest" in
+                      require
+                        (contains start.stdout ("./x test --wait " ^ id))
+                        "missing run-specific wait command";
+                      require
+                        (contains start.stdout
+                           (".tools/test_runs/" ^ id ^ "/progress.log"))
+                        "missing progress log";
+                      assert_eq ~expected:false (contains start.stdout "passed");
+                      let active = test [ "--status"; id ] in
+                      require
+                        (active.status = Exec.Exited 3)
+                        (active.stdout ^ active.stderr);
+                      let duplicate = test [] in
+                      require
+                        (contains duplicate.stdout "already running")
+                        duplicate.stderr;
+                      equal_string ~expected:id
+                        (Exec.read_file ".tools/test_runs/latest");
+                      id)
+                in
+                let complete = test [ "--wait" ] in
+                require
+                  (complete.status = Exec.Exited 0)
+                  (complete.stdout ^ complete.stderr);
+                require
+                  (contains complete.stdout "output=rich")
+                  "the worker lost progress";
+                require
+                  (contains complete.stdout "native")
+                  "the native suite did not run";
+                assert_eq ~expected:(Exec.Exited 0) (test ~code:37 []).status;
+                let failure = test [ "--wait" ] in
+                require
+                  (failure.status = Exec.Exited 37)
+                  (failure.stdout ^ failure.stderr);
+                assert_eq ~expected:(Exec.Exited 37)
+                  (test [ "--status" ]).status;
+                assert_eq ~expected:(Exec.Exited 0)
+                  (test [ "--wait"; id ]).status;
+                assert_eq ~expected:(Exec.Exited 1)
+                  (test [ "--status"; "../" ^ id ]).status;
+                let result = ".tools/test_runs/" ^ id ^ "/exit" in
+                List.iter
+                  (fun invalid ->
+                    Exec.write_file result invalid;
+                    assert_eq ~expected:(Exec.Exited 1)
+                      (test [ "--status"; id ]).status)
+                  [ ""; "0x0"; "0\n1"; "-1"; "256" ];
+                Sys.remove result;
+                let interrupted = test [ "--wait"; id ] in
+                require
+                  (interrupted.status = Exec.Exited 1
+                  && contains interrupted.stderr "interrupted")
+                  "an abandoned run was not reported")));
   it "should plan clean as a single Dune clean invocation" (fun () ->
       let result = invoke [ "--plan"; "clean" ] in
       assert_eq ~expected:(Exec.Exited 0) result.status;
@@ -311,7 +406,7 @@ let () =
               (contains result.stdout ("snapshot=" ^ expected ^ "\n"))
               (String.concat " " arguments ^ " did not receive " ^ expected)
           in
-          receives ~store:"stale" [ "test" ] "missing";
+          receives ~store:"stale" [ "test"; "--foreground" ] "missing";
           receives [ "snap"; "test" ] (Filename.concat root ".tools/snap");
           receives ~store:"custom" [ "snap"; "test" ]
             (Filename.concat root "custom");

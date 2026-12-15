@@ -17,7 +17,7 @@ a proposal and review it before accepting the selected path.
 ./x snap test @lib/diag/runtest
 ./x snap review lib/diag/.snap/rich.snap
 ./x snap accept lib/diag/.snap/rich.snap
-./x test
+./x test --foreground
 ```
 
 The collection run fails on a mismatch and writes its proposal to the

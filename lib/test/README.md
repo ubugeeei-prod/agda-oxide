@@ -32,9 +32,11 @@ The GC counters are included in that region, so the action must repeat enough
 operations to tell constant overhead from allocation per call. The allocation
 tests of the runtime libraries use it.
 
-`./x test` summarizes live counts on one terminal line, then retains phase totals.
-`./x --output compact --color never test` keeps concise phase summaries for AI
-agents. Both retain every named behavior in full stdout and stderr logs under
+`./x test` starts a background run on Unix and prints its progress log.
+`./x test --wait` follows that log and returns the test exit code.
+`./x test --foreground` shows live counts on one terminal line.
+`./x --output compact --color never test --foreground` keeps phase summaries.
+All modes retain named behaviors in the full stdout and stderr logs under
 `.tools/check_logs/`.
 
 The runner adds the suite and case name to failures while preserving the original

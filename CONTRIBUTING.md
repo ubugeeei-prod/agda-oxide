@@ -41,7 +41,8 @@ GitHub Pages does not redirect the previous project URLs.
 | Command | When to use it |
 | --- | --- |
 | `./x check` | Run the workspace audits and verify your changes. Dune reruns native tests whose dependencies changed, and the upstream Agda phase reuses proofs with matching inputs. |
-| `./x test` | Iterate on the native tests with the same Dune dependency tracking. |
+| `./x test` | Start the native test graph in the background on Unix. Use `./x test --status` for progress and `./x test --wait` for the verdict. |
+| `./x test --foreground` | Run the same tests and return their exit code directly. |
 | `./x check --full` | Rerun every native test and upstream Agda proof and write a full verification report. |
 | `./x check --full --no-cache` | Reproduce CI verification locally. This also bypasses Agda proof stamps and Dune's shared build cache. |
 
