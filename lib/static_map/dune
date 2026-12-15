@@ -13,7 +13,7 @@
 
 (install
  (section lib)
- (files static_map.agda))
+ (files static_map_placement.agda static_map_words.agda static_map.agda))
 
 (install
  (section share)
