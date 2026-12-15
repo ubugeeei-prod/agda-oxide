@@ -3,6 +3,26 @@ let accepts, rejects = Source_cases.(accepts, rejects)
 
 let () =
   describe "expression" @@ fun it ->
+  it "should recheck a local relation computed by the pending type family"
+    (fun () ->
+      let source relation depth application =
+        Printf.sprintf
+          {|
+import Agda.Builtin.Sigma as S
+G : ℕ → Set → Set₁
+G zero A = %s
+G (suc n) A = S.Σ (G zero A) (λ E → (x y : A) → G %s (%s))
+|}
+          relation depth application
+      in
+      let binary = "A → A → Set" in
+      accepts (source binary "n" "E x y");
+      accepts (source binary "n" "E y y");
+      rejects (source binary "_" "E x y") "unsolved metavariable";
+      List.iter
+        (fun relation -> rejects (source relation "n" "E x y") "!=<")
+        [ "A → ℕ → Set"; "Set"; "{x : A} → A → Set" ];
+      rejects (source binary "(suc n)" "E x y") "termination checking failed");
   it "should compare constructor arguments at the domain of a local family"
     (fun () ->
       let source ?(directive = "") target =

@@ -923,16 +923,36 @@ and finish_function ~field_modules ~defer_metas e ctx id token nodes mark
     | Core.VFlex (_, spine) -> List.exists pending_argument spine
     | _ -> false
   in
+  (* Only the last transparent owner can supply its own pending
+     telescope. Retry the declaration's full range at group closure,
+     before termination inspects the instantiated clauses. *)
+  let waits_for_body () =
+    match e.pending with
+    | [ (owner, _) ]
+      when owner = id && e.deferred = []
+           && Options.cubical e.options = `None
+           && not (Session.Ids.mem e.session.seals id) ->
+        List.exists
+          (fun (eq : Core.postponed) ->
+            Core.tick e.core;
+            match (eq.left, eq.right) with
+            | Core.VBlocked (head, _, blocker), Core.VPi _ ->
+                head = id && blocker = Core.undefined id && not eq.guarded
+            | _ -> false)
+          (Core.postponed e.core)
+    | _ -> false
+  in
   if
     e.nesting = 0 && defer = None
     && Option.is_none e.cumulative_mutual
     && Core.postponed e.core <> []
-    && mutual_block_open e [ id ]
-    && List.exists
-         (fun (eq : Core.postponed) ->
-           Core.tick e.core;
-           (not eq.guarded) && (blocked eq.left || blocked eq.right))
-         (Core.postponed e.core)
+    && (waits_for_body ()
+       || mutual_block_open e [ id ]
+          && List.exists
+               (fun (eq : Core.postponed) ->
+                 Core.tick e.core;
+                 (not eq.guarded) && (blocked eq.left || blocked eq.right))
+               (Core.postponed e.core))
   then (
     Metas.finish_declaration ~defer:true e mark;
     e.deferred <-

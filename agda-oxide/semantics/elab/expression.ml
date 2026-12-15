@@ -3637,6 +3637,51 @@ and with_composition e ctx term arguments =
           | _ -> arguments))
   | _ -> arguments
 
+(* A local relation can have a type computed by an earlier clause of
+   the function being checked. Propose a nondependent telescope only for
+   a short spine of explicit local variables and a known sort. Recheck the
+   arguments normally. The full telescope must convert at group closure.
+   Nesting is one while compiling the outermost definition's clauses. *)
+and pending_relation e ctx token type_ arguments expected =
+  let core = e.Session.core in
+  match (Core.force core type_, e.pending) with
+  | (Core.VBlocked (id, _, blocker) as blocked), [ (owner, _) ]
+    when id = owner
+         && blocker = Core.undefined id
+         && e.nesting = 1
+         && core.operand_capture = None
+         && Options.cubical e.options = `None
+         && (not (Core.rewriting_active core || Options.erasure e.options))
+         && List.compare_length_with arguments 8 <= 0 -> (
+      let rec telescope level = function
+        | [] -> Some (Core.quote core level expected)
+        | {
+            Operators.arg_visibility = Core.Explicit;
+            arg_name = None;
+            arg_binders = [];
+            arg_checker = None;
+            arg_tree = Mixfix.Leaf { form = Parse.Ident; first; last };
+          }
+          :: rest
+          when first = last ->
+            let index = Context.lookup ctx (Session.text e first) in
+            if index < 0 then None
+            else
+              Option.map
+                (fun body ->
+                  let domain = List.nth ctx.Context.types index in
+                  Core.Pi (Core.explicit "_", Core.quote core level domain, body))
+                (telescope (level + 1) rest)
+        | _ -> None
+      in
+      match telescope ctx.Context.level arguments with
+      | Some pi ->
+          let demand = Session.eval e ctx pi in
+          Session.unify e ctx token blocked demand;
+          demand
+      | None -> type_)
+  | _ -> type_
+
 and check_application_head e ctx tree token head arguments expected =
   match head with
   | Heads.Head_term (Core.Def id, _) when is_sharp e id -> (
@@ -3661,6 +3706,8 @@ and check_application_head e ctx tree token head arguments expected =
          and check the endpoints, even before the face is compared. *)
       let term, type_ =
         match (term, arguments, expected) with
+        | Core.Var _, _ :: _, Core.VSort (Core.VUniverse _) ->
+            (term, pending_relation e ctx token type_ arguments expected)
         | ( Core.Def id,
             [
               { Operators.arg_visibility = Core.Explicit; _ };
