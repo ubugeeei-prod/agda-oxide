@@ -17,6 +17,26 @@ let function_of e name =
    before disclosing any tree, including generated local helpers. *)
 let end_group e =
   if e.Session.pending = [] && e.nesting = 0 && e.group <> [] then (
+    (* All pending splits are now available. Discharge the saved body ranges
+       before termination analysis inspects the instantiated clauses. *)
+    (match e.deferred with
+    | [] -> ()
+    | ranges ->
+        let due, others =
+          List.partition
+            (fun (id, _, _) ->
+              id >= 0
+              && List.exists
+                   (fun (other, _) ->
+                     Core.tick e.core;
+                     id = other)
+                   e.group)
+            ranges
+        in
+        if due <> [] then (
+          e.deferred <- others;
+          Metas.finish_declaration e (Core.meta_count e.core)
+            ~also:(List.map (fun (_, first, limit) -> (first, limit)) due)));
     (match e.cumulative_mutual with
     | None -> ()
     | Some mark as mutual ->
@@ -885,7 +905,42 @@ and finish_function ~field_modules ~defer_metas e ctx id token nodes mark
         if higher tree || List.exists mixed nodes then Some id else None
     | _ -> None
   in
-  Metas.finish_declaration ?wait_for ?defer e mark ~also;
+  (* [?m (fst (go k)) = n] can prune its argument when [go] splits
+     on [k], but it can also reduce to a constructor. Keep the equation
+     until the missing clauses decide, without assuming neutrality. *)
+  let pending_argument = function
+    | Core.EApp operand -> (
+        Core.tick e.core;
+        match Core.force e.core (Core.force_operand e.core operand) with
+        | Core.VBlocked (head, Core.EProj _ :: _, blocker) ->
+            head >= 0 && head <> id
+            && blocker = Core.undefined head
+            && Session.is_pending e head
+        | _ -> false)
+    | _ -> false
+  in
+  let blocked = function
+    | Core.VFlex (_, spine) -> List.exists pending_argument spine
+    | _ -> false
+  in
+  if
+    e.nesting = 0 && defer = None
+    && Option.is_none e.cumulative_mutual
+    && Core.postponed e.core <> []
+    && mutual_block_open e [ id ]
+    && List.exists
+         (fun (eq : Core.postponed) ->
+           Core.tick e.core;
+           (not eq.guarded) && (blocked eq.left || blocked eq.right))
+         (Core.postponed e.core)
+  then (
+    Metas.finish_declaration ~defer:true e mark;
+    e.deferred <-
+      (id, mark, Core.meta_count e.core)
+      :: List.fold_left
+           (fun acc (first, limit) -> (id, first, limit) :: acc)
+           e.deferred also)
+  else Metas.finish_declaration ?wait_for ?defer e mark ~also;
   install_function e id ctx.Context.level tree;
   (match tree with Core.Body _ -> Session.capture_let_value e id | _ -> ());
   (match field_modules with

@@ -1691,13 +1691,18 @@ let[@inline] can_solve (mode @ local) =
       probe.replay <- true;
       false
 
+type graph_pair =
+  | Captures of Term.closure @@ global * Term.closure @@ global
+  | Spines of Term.spine @@ global * Term.spine @@ global
+
 (* Identical lambda code can close over independently built copies of the
    same value graph. Establish reflexivity on that graph before opening the
    bodies. Never force a value, consult a solution or compare modulo erasure
    here. The table records only exact, completed pairs for this conversion.
    A different capture or a local limit leaves ordinary unification in charge. *)
-let matching_captures st budget (left : Term.closure) (right : Term.closure) =
+let matching_graph st budget (pair @ local) =
   let scope = st.Term.scope in
+  let retain = match pair with Captures _ -> true | Spines _ -> false in
   let start = st.fuel in
   let step () =
     if start - st.fuel >= budget then false
@@ -1714,7 +1719,10 @@ let matching_captures st budget (left : Term.closure) (right : Term.closure) =
        | Term.VDef (i, []), Term.VDef (j, []) ->
            i = j
        | Term.VLit i, Term.VLit j -> i == j
-       | _ when start - st.fuel < 96 && Array.length scope.Term.captures = 0 ->
+       | _
+         when (not retain)
+              || (start - st.fuel < 96 && Array.length scope.Term.captures = 0)
+         ->
            node (depth - 1) a b
        | _ ->
            if Array.length scope.captures = 0 then
@@ -1794,7 +1802,23 @@ let matching_captures st budget (left : Term.closure) (right : Term.closure) =
     c.Term.body == d.Term.body && cells depth c.env d.env
   in
 
-  closure (min 256 (st.max_depth - st.depth)) left right
+  let depth = min 256 (st.max_depth - st.depth) in
+  match pair with
+  | Captures (left, right) -> closure depth left right
+  | Spines (left, right) -> spine depth left right
+
+let matching_captures st budget left right =
+  matching_graph st budget (stack_ Captures (left, right)) [@nontail]
+
+(* Exact agreement of the unforced arguments proves reflexivity without
+   walking the clauses for polarity. Keep this probe below the threshold
+   for retaining pairs. A difference still needs ordinary comparison,
+   including the special treatment of erased arguments. *)
+let matching_spines st left right =
+  st.Term.call_inference = Term.Unique
+  && st.operand_capture = None
+  && (not (Eval.rewriting_active st))
+  && (matching_graph st 64 (stack_ Spines (left, right)) [@nontail])
 
 let same_captures st left right =
   let equal = matching_captures st 65_536 left right in
@@ -4750,7 +4774,7 @@ and unify_spine st (mode @ local) level left right =
    open when no clause of [f] uses its second argument. An erased argument can
    still supply checked evidence for an irrelevant goal on the other side. *)
 and unify_stuck_spines st (mode @ local) level id left right =
-  if left != right then
+  if left != right && not (matching_spines st left right) then
     let nonvariant = nonvariant_arguments st id in
     if nonvariant = 0 then unify_spine st mode level left right
     else

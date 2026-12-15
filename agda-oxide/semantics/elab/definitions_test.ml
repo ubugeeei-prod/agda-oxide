@@ -383,6 +383,36 @@ count (step x i) = |}
       accepts
         (declarations ^ "h : ℕ → Bool\nf _ = true\nh _ = true\ng n = f n\n");
       rejects (declarations ^ "f _ = true\ng n = f (f n)\n") "Nat !=< Bool");
+  it "should wait for the split that makes a projected argument neutral"
+    (fun () ->
+      let source target proof clauses =
+        Printf.sprintf
+          {|
+open import Agda.Builtin.Nat using (Nat; suc)
+open import Agda.Builtin.Equality using (_≡_; refl)
+open import Agda.Builtin.Sigma using (Σ; _,_; fst)
+
+subst : ∀ {x y : Nat} → (P : Nat → Set) → x ≡ y → P x → P y
+subst P refl p = p
+postulate R : Nat → Nat → Set
+
+mutual
+  go : Nat → Σ Nat (λ _ → Nat)
+  f : (k n : Nat) → fst (go k) ≡ 0 → R n (fst (go k)) → R n %s
+  f k n eq r = subst (λ x → R _ x) eq %s
+  %s
+|}
+          target proof clauses
+      in
+      let split = "go 0 = 0 , 0\n  go (suc k) = go k" in
+      accepts ~bare:true (source "0" "r" split);
+      let reject = rejects ~bare:true in
+      reject (source "0" "r" "go k = 0 , 0") "unsolved metavariable";
+      reject (source "0" "_" split) "unsolved metavariable";
+      reject (source "1" "r" split) "!=<";
+      reject
+        (source "0" "r" "go 0 = 0 , 0\n  go (suc k) = go (suc k)")
+        "termination checking failed");
   it
     "should require signature and body holes to be solved before leaving the \
      block" (fun () ->

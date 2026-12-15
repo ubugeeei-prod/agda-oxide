@@ -5498,6 +5498,29 @@ let () =
       equal_int ~expected:0b10 (read 2 (literal (body 1) (body 1)));
       equal_int ~expected:0b10 (read 2 (split (body 1) (body 0)));
       equal_int ~expected:0 (read 1 (split Term.Unreachable (body 1))));
+  it "should compare short stuck spines before walking their clauses" (fun () ->
+      let st = Term.create () in
+      let argument value = Term.EApp { Term.operand_raw = value } in
+      let call head field x =
+        [
+          Term.EProj (field, 3);
+          argument (Term.VCon (head, cells [ variable x ]));
+          argument (variable 0);
+        ]
+      in
+      let matches = Unify.matching_spines st (call 8 0 1) in
+      assert_eq ~expected:true (matches (call 8 0 1));
+      assert_eq ~expected:false (matches (call 7 0 1));
+      assert_eq ~expected:false (matches (call 8 1 1));
+      assert_eq ~expected:false (matches (call 8 0 2));
+      let meta = Term.fresh_meta st in
+      let goal = [ argument (Term.VFlex (meta, [])) ] in
+      assert_eq ~expected:false
+        (Unify.matching_spines st goal [ argument (variable 0) ]);
+      assert_eq ~expected:false (Term.meta_solved st meta);
+      let long () = List.init 65 (fun i -> argument (variable i)) in
+      assert_eq ~expected:false (Unify.matching_spines st (long ()) (long ()));
+      assert_eq ~expected:0 (Array.length st.Term.scope.captures));
   it "should find the arguments that upstream polarity makes nonvariant"
     (fun () ->
       let st = Term.create () in
