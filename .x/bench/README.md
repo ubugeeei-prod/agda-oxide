@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Size comparison modules](history/2026_12_15_size_comparison_modules/README.md) preserve results for six sized standard-library files in all four modes. Median paired user CPU time was unchanged, and retired instructions rose 0.37% on Colist properties and 0.04% on Delay bisimilarity.
+
 [Metavariable modules](history/2026_12_15_metavariable_modules/README.md) keep the PS-Lenses results. Median paired retired instructions rose 0.59% on FilterExample and 0.08% on Grothendieck, with user CPU time down 1.27% and 0.41%.
 
 [Instance search modules](history/2026_12_15_instance_search_modules/README.md) keep all four PS-Lenses replays identical. Mean retired instructions changed by −0.12% on FilterExample and +0.01% on Grothendieck.

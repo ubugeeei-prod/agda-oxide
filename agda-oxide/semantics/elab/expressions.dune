@@ -90,7 +90,7 @@
 (library
  (name sizes)
  (public_name agx-semantics.sizes)
- (modules sizes)
+ (modules sizes sizes_comparison)
  (libraries
   agx-mixfix
   agx-syntax.lex

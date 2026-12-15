@@ -1,5 +1,3 @@
 agda-oxide/semantics/core/unify.ml	4692
 agda-oxide/semantics/elab/records.ml	711
 agda-oxide/semantics/elab/records_test.ml	1189
-agda-oxide/semantics/elab/sizes.ml	1200
-agda-oxide/semantics/elab/sizes_test.ml	976

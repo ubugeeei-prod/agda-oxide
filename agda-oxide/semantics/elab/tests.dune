@@ -58,7 +58,12 @@
 
 (test
  (name sizes_test)
- (modules sizes_test)
+ (modules
+  sizes_test
+  sizes_constraints_test
+  sizes_comparison_test
+  sizes_sources_test
+  sizes_differential_test)
  (libraries agx-source-cases agx-semantics.check agx-test))
 
 (test
