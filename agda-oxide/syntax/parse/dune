@@ -1,4 +1,4 @@
-; The parser is one library per module, in dependency order, behind [Parse].
+; Parser libraries in dependency order behind [Parse].
 
 (library
  (name concrete)
@@ -27,7 +27,8 @@
 (library
  (name grammar)
  (public_name agx-syntax.grammar)
- (modules grammar)
+ (modules grammar grammar_tokens lambda statements markup atom_forms)
+ (private_modules grammar_tokens lambda statements markup atom_forms)
  (libraries
   agx-syntax.lex
   agx-syntax.concrete
@@ -39,7 +40,8 @@
 (library
  (name parse)
  (public_name agx-syntax.parse)
- (modules parse)
+ (modules parse notation)
+ (private_modules notation)
  (libraries
   agx-text-source
   agx-syntax.lex
@@ -52,7 +54,7 @@
 
 (test
  (name parse_test)
- (modules parse_test)
+ (modules parse_test parse_support_test declaration_cases_test notation_test)
  (libraries agx-syntax.parse agx-test)
  (deps
   ../../../.x/fixtures/owned/identity.agda
@@ -72,7 +74,14 @@
 
 (test
  (name grammar_test)
- (modules grammar_test)
+ (modules
+  grammar_test
+  grammar_support_test
+  grammar_tokens_test
+  lambda_test
+  atom_forms_test
+  statements_test
+  markup_test)
  (libraries agx-syntax.grammar agx-test))
 
 (test
@@ -82,4 +91,15 @@
 
 (install
  (section lib)
- (files concrete.agda cursor.agda directives.agda grammar.agda parse.agda))
+ (files
+  concrete.agda
+  cursor.agda
+  directives.agda
+  grammar.agda
+  grammar_tokens.agda
+  lambda.agda
+  atom_forms.agda
+  statements.agda
+  markup.agda
+  parse.agda
+  notation.agda))
