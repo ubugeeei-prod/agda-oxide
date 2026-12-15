@@ -45,6 +45,9 @@
   head_records.agda
   heads.agda
   imports.agda
+  index_fields.agda
+  index_unification.agda
+  index_equations.agda
   indices.agda
   instances.agda
   interface.agda

@@ -1,0 +1,219 @@
+let accepts, rejects = Source_cases.(accepts, rejects)
+
+let register it =
+  it "should ensure that solution instantiates a variable" (fun () ->
+      accepts
+        {|
+subst : ∀ (P : ℕ → Set) {m n} → m ≡ n → P m → P n
+subst P refl p = p
+sym : ∀ {m n : ℕ} → m ≡ n → n ≡ m
+sym refl = refl
+forced : (m n : ℕ) → m ≡ n → ℕ
+forced m .m refl = m
+|};
+      rejects "forced : (m n : ℕ) → m ≡ n → ℕ\nforced m .(suc m) refl = m\n"
+        "dot pattern");
+  it "should ensure that a variable bound outside the clause may be determined"
+    (fun () ->
+      (* A definition is a function of the variables around it as well, so its
+     indices may say what they are: a module's parameter, *)
+      accepts
+        {|
+module M (n : ℕ) where
+  f : n ≡ zero → ℕ
+  f refl = 0
+  g : n ≡ zero → n ≡ zero
+  g refl = refl
+t : M.f zero refl ≡ 0
+t = refl
+|};
+      (* the variables of the clause a local definition stands in, *)
+      accepts
+        {|
+trans′ : {x y z : ℕ} → x ≡ y → y ≡ z → x ≡ z
+trans′ {x} {y} {z} x≡y y≡z = helper x≡y
+  where
+  helper : x ≡ y → x ≡ z
+  helper refl = y≡z
+|};
+      (* and those around a function given by clauses. *)
+      accepts
+        {|
+case_of_ : {A B : Set} → A → (A → B) → B
+case x of f = f x
+trans′ : {x y z : ℕ} → x ≡ y → y ≡ z → x ≡ z
+trans′ x≡y y≡z = case x≡y of λ where refl → y≡z
+sym′ : {x y : ℕ} → x ≡ y → y ≡ x
+sym′ p = case p of λ { refl → refl }
+|});
+  it "should ensure that reflexive equations need K" (fun () ->
+      let uip = "uip : (x : ℕ) (p : x ≡ x) → p ≡ refl\nuip x refl = refl\n" in
+      accepts uip;
+      rejects ~options:"{-# OPTIONS --without-K #-}\n" uip "without K";
+      rejects ~options:"{-# OPTIONS --cubical-compatible #-}\n" uip "without K";
+      accepts ~options:"{-# OPTIONS --with-K #-}\n" uip;
+      (* A variable on one side is solved, not deleted, so J is fine. *)
+      accepts ~options:"{-# OPTIONS --without-K #-}\n"
+        {|
+J : {A : Set} {x : A} (P : (y : A) → x ≡ y → Set) → P x refl →
+    {y : A} (p : x ≡ y) → P y p
+J P base refl = base
+|});
+  it "should retry a stuck index after solving an independent final index"
+    (fun () ->
+      let options = "{-# OPTIONS --safe --without-K #-}\n" in
+      let source base result =
+        Printf.sprintf
+          {|
+open import Agda.Builtin.Nat
+f : Nat → Nat
+f zero = %s
+f (suc n) = suc (f n)
+data E : Nat → Nat → Set where
+  c : (n : Nat) → E (f n) (suc n)
+test : ∀ {m n} → E (suc m) (suc n) → E m n
+test {.(f n)} {suc n} (c .(suc n)) = %s
+|}
+          base result
+      in
+      accepts ~bare:true ~options (source "zero" "c n");
+      rejects ~bare:true ~options (source "suc zero" "c n")
+        "incomplete pattern matching";
+      rejects ~bare:true ~options (source "zero" "c (suc n)") "!=<");
+  it "should use only homogeneous clashes after a blocked type equation"
+    (fun () ->
+      let family =
+        {|
+data F (A : Set) (x : A) : (B : Set) → B → ℕ → Set₁ where
+  tag : F A x A x zero
+data Flag : Set where on : Flag
+|}
+      in
+      rejects
+        (family ^ "bad : F Flag on ℕ zero zero → ℕ\nbad ()\n")
+        "cannot decide whether the constructor tag applies: Nat ≟ Flag";
+      accepts
+        (family
+       ^ {|
+independent : F Flag on ℕ zero (suc zero) → ℕ
+independent ()
+same : F ℕ zero ℕ (suc zero) zero → ℕ
+same ()
+|}
+        ));
+  it "should keep a solved prefix when a later type equation blocks" (fun () ->
+      accepts
+        {|
+postulate A B : Set
+data F : (X : Set) → Set → X → Set₁ where
+  tag : F ℕ A zero
+test : F ℕ B (suc zero) → ℕ
+test ()
+|});
+  it "should find a clash beside a reflexive equation without K" (fun () ->
+      let options = "{-# OPTIONS --without-K #-}\n" in
+      let absurd left right =
+        Printf.sprintf
+          "record P : Set where\n\
+          \  constructor pair\n\
+          \  field\n\
+          \    fst snd : ℕ\n\
+           bad : ∀ n b → pair %s ≡ pair %s → ⊥\n\
+           bad n b ()\n"
+          left right
+      in
+      (* The fields are unified in order, and an equation that is stuck
+         does not stop the search for a clash. *)
+      accepts ~options (absurd "zero b" "(suc n) b");
+      accepts ~options (absurd "b zero" "b (suc n)");
+      rejects ~options (absurd "b zero" "b zero") "without K");
+  it "should delete equal text literals only with K" (fun () ->
+      let without_k = "{-# OPTIONS --without-K #-}\n" in
+      (* A natural literal is a constructor form: injectivity, not deletion. *)
+      accepts ~options:without_k
+        "unique : (p : 3 ≡ 3) → p ≡ refl\nunique refl = refl\n";
+      let string =
+        "open import Agda.Builtin.String\n\
+         unique : (p : \"a\" ≡ \"a\") → p ≡ refl\n\
+         unique refl = refl\n"
+      in
+      accepts string;
+      rejects ~options:without_k string "without K";
+      rejects ~options:without_k
+        "open import Agda.Builtin.Char\n\
+         unique : (p : 'a' ≡ 'a') → p ≡ refl\n\
+         unique refl = refl\n"
+        "without K");
+  it "should compare a string slice with an equal literal" (fun () ->
+      rejects
+        {|
+open import Agda.Builtin.Char
+open import Agda.Builtin.String
+open import Agda.Builtin.Maybe
+open import Agda.Builtin.Sigma
+
+rest : Maybe (Σ Char (λ _ → String)) → String
+rest nothing = ""
+rest (just (_ , tail)) = tail
+
+data D : String → Set where
+  d : D "bc"
+
+bad : D (rest (primStringUncons "abc")) → ⊥
+bad ()
+|}
+        "not absurd");
+  it "should refine eta-expanded function indices without K" (fun () ->
+      let options = "{-# OPTIONS --without-K #-}\n" in
+      accepts ~options
+        {|
+eta-index : (F G : ℕ → ℕ → Set) →
+            (λ x y → F x y) ≡ (λ x y → G x y) → F 0 1 ≡ G 0 1
+eta-index F G refl = refl
+
+computed : eta-index (λ _ _ → ℕ) (λ _ _ → ℕ) refl ≡ refl
+computed = refl
+|};
+      rejects ~options
+        {|
+bad : (F : ℕ → ℕ → Set) →
+      (p : (λ x y → F x y) ≡ (λ x y → F x y)) → p ≡ refl
+bad F refl = refl
+|}
+        "without K");
+  it "should contract a lambda index only when it applies the binders in order"
+    (fun () ->
+      let options = "{-# OPTIONS --without-K #-}\n" in
+      (* Swapped binders are not F itself, so G is solved to the swap. *)
+      accepts ~options
+        {|
+swap : (F G : ℕ → ℕ → Set) →
+       (λ x y → F y x) ≡ (λ x y → G x y) → F 1 0 ≡ G 0 1
+swap F G refl = refl
+
+repeated : (F G : ℕ → ℕ → Set) →
+           (λ x y → F x x) ≡ (λ x y → G x y) → F 1 1 ≡ G 1 0
+repeated F G refl = refl
+|};
+      rejects ~options
+        {|
+swap : (F G : ℕ → ℕ → Set) →
+       (λ x y → F y x) ≡ (λ x y → G x y) → F 0 1 ≡ G 0 1
+swap F G refl = refl
+|}
+        "!=<";
+      rejects ~options
+        {|
+repeated : (F G : ℕ → ℕ → Set) →
+           (λ x y → F x x) ≡ (λ x y → G x y) → F 1 0 ≡ G 1 0
+repeated F G refl = refl
+|}
+        "!=<";
+      (* A constant argument leaves both sides stuck lambdas. *)
+      rejects ~options
+        {|
+fixed : (F G : ℕ → ℕ → Set) →
+        (λ x → F x 0) ≡ (λ x → G x 0) → F 1 0 ≡ G 1 0
+fixed F G refl = refl
+|}
+        "cannot decide whether the constructor refl applies")

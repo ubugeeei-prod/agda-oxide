@@ -165,7 +165,11 @@
 
 (test
  (name indices_test)
- (modules indices_test)
+ (modules
+  indices_test
+  index_fields_test
+  index_unification_test
+  index_equations_test)
  (libraries agx-source-cases agx-semantics.check agx-test))
 
 (test
