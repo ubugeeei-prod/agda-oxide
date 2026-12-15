@@ -15,6 +15,31 @@ let () =
       ]
   in
   let run tactic = header ^ "x : ℕ\nx = unquote (λ h → " ^ tactic ^ ")\n" in
+  it "should refuse execution of unimplemented TC operations" (fun () ->
+      rejects
+        (run "solveInstanceConstraints")
+        "unsupported: the TC operation solveInstanceConstraints";
+      rejects
+        (run "bindTC askReconstructed (λ _ → returnTC tt)")
+        "unsupported: the TC operation askReconstructed");
+  it "should check catchall clauses in a macro block" (fun () ->
+      accepts ~bare:true
+        {|
+module test where
+open import Agda.Builtin.Unit using (⊤)
+open import Agda.Builtin.Reflection using (TC; Term; unify)
+open import Agda.Builtin.Nat using (Nat; zero; suc)
+open import Agda.Builtin.Equality using (_≡_; refl)
+macro
+  pick : Nat → Term → TC ⊤
+  pick zero h = unify h (quoteTerm zero)
+  {-# CATCHALL #-}
+  pick n h = unify h (quoteTerm (suc zero))
+p : pick zero ≡ zero
+p = refl
+q : pick (suc (suc zero)) ≡ suc zero
+q = refl
+|});
   it "should scope excluded proper projections and restore the caller's setting"
     (fun () ->
       let program names =

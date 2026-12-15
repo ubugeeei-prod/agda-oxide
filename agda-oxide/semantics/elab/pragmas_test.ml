@@ -2161,15 +2161,29 @@ unfolded = refl
       rejects
         (reflection ^ "{-# BUILTIN AGDATERMVAR var #-}\n")
         "duplicate binding for builtin AGDATERMVAR";
-      List.iter
-        (fun (declarations, builtin) ->
-          rejects
-            (declarations ^ "\n{-# BUILTIN " ^ builtin ^ " #-}\n")
-            "outside the embedded Agda.Builtin modules")
-        [
-          ("postulate TC : Set → Set", "AGDATCM TC");
-          ("postulate r : Set", "AGDATCMRETURN r");
-        ]);
+      rejects "postulate TC : Set → Set\n{-# BUILTIN AGDATCM TC #-}\n"
+        "AGDATCM needs its type-checking monad signature";
+      rejects "postulate r : Set\n{-# BUILTIN AGDATCMRETURN r #-}\n"
+        "AGDATCMRETURN needs AGDATCM");
+  it "should check both level parameters of external TC bindings" (fun () ->
+      let source returned first last =
+        Printf.sprintf
+          {|
+module test where
+open import Agda.Primitive using (Level)
+postulate TC : {ℓ : Level} → Set ℓ → Set ℓ
+{-# BUILTIN AGDATCM TC #-}
+postulate ret : {ℓ : Level} {A : Set ℓ} → A → %s
+{-# BUILTIN AGDATCMRETURN ret #-}
+postulate bind : {a b : Level} {A : Set a} {B : Set b} → TC %s → (A → TC B) → TC %s
+{-# BUILTIN AGDATCMBIND bind #-}
+|}
+          returned first last
+      in
+      accepts ~bare:true (source "TC A" "A" "B");
+      rejects ~bare:true (source "A" "A" "B") "AGDATCMRETURN needs";
+      rejects ~bare:true (source "TC A" "B" "B") "AGDATCMBIND needs";
+      rejects ~bare:true (source "TC A" "A" "A") "AGDATCMBIND needs");
   it "should check reflected sorts at their bound field types" (fun () ->
       let source first role =
         "data U : Set where\n  a : " ^ first

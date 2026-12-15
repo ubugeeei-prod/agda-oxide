@@ -1276,6 +1276,7 @@ and macros e ctx (inner : Parse.declaration list) =
     (fun (declaration : Parse.declaration) ->
       match declaration.decl with
       | Parse.Signature _ | Parse.Clause _ -> ()
+      | Parse.Pragma when Pragmas.is_catchall e declaration.token -> ()
       | _ ->
           Session.unsupported e declaration.token
             "a declaration other than a function in a macro block")
