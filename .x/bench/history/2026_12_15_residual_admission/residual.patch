@@ -1,0 +1,137 @@
+diff --git a/agda-oxide/semantics/core/unify.ml b/agda-oxide/semantics/core/unify.ml
+index 5392ec0..157f9a4 100644
+--- a/agda-oxide/semantics/core/unify.ml
++++ b/agda-oxide/semantics/core/unify.ml
+@@ -1657,7 +1657,20 @@ let forwarded_path st arguments image =
+       | None -> false)
+   | _ -> false
+
++module Residual = Eval_jit.Admission.Residual
++let number name default = Option.fold ~none:default ~some:int_of_string (Sys.getenv_opt name)
++let residual = Sys.getenv_opt "RESIDUAL" = Some "on"
++let policy =
++  Option.get (Residual.price ~width:(number "WIDTH" 1024)
++    ~saving_per_hit:(number "SAVING" 5) ~extra_per_miss:1
++    ~setup:(number "SETUP" 32))
++let trials = Atomic.make 0
++let adopted = Atomic.make 0
++let dropped = Atomic.make 0
++let resets = Atomic.make 0
++let unsettled = Atomic.make 0
+ module Families = Eval_jit.Projected_family
++module Trial = Families.Trial
+ let family_mode = Sys.getenv_opt "FAMILY"
+ let family_enabled = family_mode <> None && family_mode <> Some "off"
+ let verify_family = family_mode = Some "audit"
+@@ -1673,6 +1686,9 @@ let hot_fused = Atomic.make 0
+ let hot_count = Atomic.make 0
+ let hot_owners = Atomic.make 0
+ let report_families () =
++  Printf.eprintf "gate4 %d %d %d %d %d %d %d\n%!"
++    policy.width policy.threshold (Atomic.get trials) (Atomic.get resets)
++    (Atomic.get adopted) (Atomic.get dropped) (Atomic.get unsettled);
+   Printf.eprintf "family %d %d %d %d %d %d %d %d\n%!"
+     (Atomic.get family_owners) (Atomic.get family_ready)
+     (Atomic.get family_visits) (Atomic.get family_fused) (Atomic.get family_exits)
+@@ -1717,6 +1733,7 @@ type comparison =
+       mutable prefix : Prefix.t or_null;
+       mutable warmup : Prefix.Warmup.t;
+       mutable families : Families.t or_null;
++      mutable trial : Trial.t or_null;
+     }
+
+ (* Direct Glue reductions shorten repeated inspections. Admit a completed
+@@ -1725,7 +1742,8 @@ type comparison =
+ let[@inline] inspect st @ local =
+   if st.Term.operand_capture = None && not (Eval.rewriting_active st) then
+     exclave_ Inspect { replay = false; spine_delay = 0; spine_shift = 0; after = st.fuel - 4096; lambdas = [||];
+-                       prefix = Null; warmup = Prefix.Warmup.cold; families = Null }
++                       prefix = Null; warmup = Prefix.Warmup.cold; families = Null;
++                       trial = Null }
+   else Read
+
+ let[@inline] can_solve (mode @ local) =
+@@ -2990,22 +3008,40 @@ and unify_lambdas st (mode @ local) level a left b right =
+       (Eval.instantiate st left fresh)
+       (Eval.instantiate st right fresh)
+   in
+-  match mode,right.Term.body with
+-  | Inspect p, Term.App (_,Term.Lam _)
+-    when family_enabled && st.fuel <= p.after && st.prefix_watch = Term.Idle
++  match mode with
++  | Inspect p when family_enabled && st.fuel <= p.after ->
++      let trial =
++        match p.trial with
++        | Null when residual ->
++            if family_counts then Atomic.incr trials;
++            let t = Trial.create policy in
++            p.trial <- This t;
++            This t
++        | t -> t
++      in
++      (match trial,right.Term.body with
++      | This t,_ when Trial.decision t = Drop -> (ordinary () [@nontail])
++      | _,Term.App (_,Term.Lam _) when st.prefix_watch = Term.Idle
+          && st.watch = Term.Idle && Eval.can_reuse_opening st ->
+-      let profile =
+-        match p.families with
+-        | This t -> t
++      let start = st.fuel in
++      let outcome =
++        match trial with
++        | This t ->
++            Trial.read t st ~fresh ~left ~right ~relation:same_projected_relation
++              ~compare:(unify st mode (level+1))
+         | Null ->
+-            if family_counts then Atomic.incr family_owners;
+-            let t = Families.create () in
+-            p.families <- This t;
+-            t
++            let profile =
++              match p.families with
++              | This t -> t
++              | Null ->
++                  if family_counts then Atomic.incr family_owners;
++                  let t = Families.create () in
++                  p.families <- This t;
++                  t
++            in
++            Families.read profile st ~fresh ~left ~right
++              ~relation:same_projected_relation ~compare:(unify st mode (level+1))
+       in
+-      let start = st.fuel in
+-      let outcome = Families.read profile st ~fresh ~left ~right
+-          ~relation:same_projected_relation ~compare:(unify st mode (level+1)) in
+       if family_counts then (
+         Atomic.incr family_visits;
+         let hot = Atomic.get family_window && Atomic.get hot_owners = 32 in
+@@ -3027,6 +3063,9 @@ and unify_lambdas st (mode @ local) level a left b right =
+                  || p.after <> after || st.scope.capture_after <> phase then
+                 failwith "divergent projected family";
+               Atomic.incr family_verified))
++      | _ ->
++          (match trial with This t -> Trial.skip t | Null -> ());
++          (ordinary () [@nontail]))
+   | _ -> (ordinary () [@nontail])
+
+ (* Preserve the order of [unify_spine], including its projection checks.
+@@ -3092,6 +3131,9 @@ and unify_transport st (mode @ local) level projections left right =
+             | Null ->
+                 if Atomic.get count_prefixes then Atomic.incr owners;
+                 let t = Prefix.create st in
++                if residual then (
++                  if family_counts && p.trial <> Null then Atomic.incr resets;
++                  p.trial <- Null);
+                 p.prefix <- This t;
+                 t
+           in
+@@ -4917,6 +4959,9 @@ and compare_partial_spine st (mode @ local) level left right =
+       if not (check_spine st read level left right) then false
+       else (
+         (match read with
++         | Inspect { trial = This t; _ } when family_counts ->
++             Atomic.incr (match Trial.decision t with
++               | Keep -> adopted | Drop -> dropped | Observe -> unsettled)
+          | Inspect { families = This t; _ } when family_counts && Families.ready t ->
+              Atomic.incr family_ready
+          | _ -> ());

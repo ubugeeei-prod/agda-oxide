@@ -1,0 +1,23 @@
+diff --git a/agda-oxide/semantics/core/unify.ml b/agda-oxide/semantics/core/unify.ml
+index 157f9a4..3739bc4 100644
+--- a/agda-oxide/semantics/core/unify.ml
++++ b/agda-oxide/semantics/core/unify.ml
+@@ -1672,7 +1672,17 @@ let unsettled = Atomic.make 0
+ module Families = Eval_jit.Projected_family
+ module Trial = Families.Trial
+ let family_mode = Sys.getenv_opt "FAMILY"
+-let family_enabled = family_mode <> None && family_mode <> Some "off"
++let admitted =
++  match Sys.getenv_opt "HISTORY" with
++  | None -> true
++  | Some row ->
++      match String.split_on_char ',' row with
++      | [active; starts; reached; credited] when active = Sys.getenv "TRIAL" ->
++          Option.is_some (Residual.forecast policy
++            ~starts:(int_of_string starts) ~reached:(int_of_string reached)
++            ~credited:(int_of_string credited))
++      | _ -> false
++let family_enabled = admitted && family_mode <> None && family_mode <> Some "off"
+ let verify_family = family_mode = Some "audit"
+ let family_counts = verify_family || family_mode = Some "count"
+ let family_visits = Atomic.make 0

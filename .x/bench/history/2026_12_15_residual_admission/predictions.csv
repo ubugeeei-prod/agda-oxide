@@ -1,0 +1,11 @@
+trial,width,saving,miss,setup,threshold,keep,drop,partial,keep_positive_next,keep_nonpositive_next,drop_positive_next,drop_nonpositive_next,keep_positive_rest,keep_nonpositive_rest,drop_positive_rest,drop_nonpositive_rest
+peak,512,5,1,32,91,10,65,24,10,0,31,34,10,0,30,35
+peak,1024,5,1,32,177,35,40,24,35,0,6,34,35,0,5,35
+peak,2048,5,1,32,347,41,34,24,41,0,0,34,40,1,0,34
+peak,1024,3,1,32,265,8,67,24,8,0,0,67,8,0,0,67
+peak,1024,6,1,32,151,41,34,24,41,0,0,34,40,1,0,34
+off,512,5,1,32,91,41,34,24,41,0,0,34,41,0,0,34
+off,1024,5,1,32,177,41,34,24,41,0,0,34,41,0,0,34
+off,2048,5,1,32,347,41,34,24,41,0,0,34,41,0,0,34
+off,1024,3,1,32,265,39,36,24,39,0,0,36,39,0,0,36
+off,1024,6,1,32,151,41,34,24,41,0,0,34,41,0,0,34

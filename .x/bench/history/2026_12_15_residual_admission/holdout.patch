@@ -1,0 +1,69 @@
+diff --git a/agda-oxide/semantics/core/unify.ml b/agda-oxide/semantics/core/unify.ml
+index 157f9a4..0a9a680 100644
+--- a/agda-oxide/semantics/core/unify.ml
++++ b/agda-oxide/semantics/core/unify.ml
+@@ -1734,6 +1734,10 @@ type comparison =
+       mutable warmup : Prefix.Warmup.t;
+       mutable families : Families.t or_null;
+       mutable trial : Trial.t or_null;
++      initial : int;
++      mutable reached : int;
++      mutable hits : int;
++      mutable blocks : int array;
+     }
+
+ (* Direct Glue reductions shorten repeated inspections. Admit a completed
+@@ -1743,7 +1747,7 @@ let[@inline] inspect st @ local =
+   if st.Term.operand_capture = None && not (Eval.rewriting_active st) then
+     exclave_ Inspect { replay = false; spine_delay = 0; spine_shift = 0; after = st.fuel - 4096; lambdas = [||];
+                        prefix = Null; warmup = Prefix.Warmup.cold; families = Null;
+-                       trial = Null }
++                       trial = Null; initial = st.fuel; reached = 0; hits = 0; blocks = [||] }
+   else Read
+
+ let[@inline] can_solve (mode @ local) =
+@@ -3010,6 +3014,9 @@ and unify_lambdas st (mode @ local) level a left b right =
+   in
+   match mode with
+   | Inspect p when family_enabled && st.fuel <= p.after ->
++      if p.reached = 0 then p.blocks <- Array.make 12 0;
++      p.reached <- p.reached + 1;
++      let ticket = p.reached and phase = p.blocks in
+       let trial =
+         match p.trial with
+         | Null when residual ->
+@@ -3050,6 +3057,10 @@ and unify_lambdas st (mode @ local) level a left b right =
+         | Ordinary -> ()
+         | Resumed -> Atomic.incr family_exits
+         | Fused ->
++            if p.reached = ticket && phase == p.blocks then (
++              let block = (ticket - 1) / 512 in
++              p.hits <- p.hits + 1;
++              if block < 12 then phase.(block) <- phase.(block) + 1);
+             Atomic.incr family_fused;
+             if hot then Atomic.incr hot_fused;
+             if verify_family then (
+@@ -3134,6 +3145,12 @@ and unify_transport st (mode @ local) level projections left right =
+                 if residual then (
+                   if family_counts && p.trial <> Null then Atomic.incr resets;
+                   p.trial <- Null);
++                if p.reached > 0 then
++                  Printf.eprintf "early %d %d %d\n%!" p.initial p.reached p.hits;
++                p.families <- Null;
++                p.reached <- 0;
++                p.hits <- 0;
++                p.blocks <- [||];
+                 p.prefix <- This t;
+                 t
+           in
+@@ -4959,6 +4976,10 @@ and compare_partial_spine st (mode @ local) level left right =
+       if not (check_spine st read level left right) then false
+       else (
+         (match read with
++         | Inspect p when p.reached > 0 ->
++             Printf.eprintf "holdout %d %d %d" p.initial p.reached p.hits;
++             Array.iter (Printf.eprintf " %d") p.blocks;
++             Printf.eprintf "\n%!"
+          | Inspect { trial = This t; _ } when family_counts ->
+              Atomic.incr (match Trial.decision t with
+                | Keep -> adopted | Drop -> dropped | Observe -> unsettled)

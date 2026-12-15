@@ -14,6 +14,8 @@
 
 [Equivalence relation for conversion](history/2026_12_15_logrel_instance/README.md) brings LogRel-MLTT to 87 checked modules.
 
+[Residual admission](history/2026_12_15_residual_admission/README.md) prices EvalJIT trials after earlier rules have run and compares forecasts with held-out dispatches.
+
 [Projected family conversion](history/2026_12_15_projected_family/README.md) measures an EvalJIT version alone and alongside Glue and transport. Allocation fell in both configurations.
 
 [Inspection costs](history/2026_12_15_inspection_costs/README.md) measures adaptive spine sampling and bounded retention of expensive comparisons. Woset prefix steps fell 2.86% with the same 128 slots.

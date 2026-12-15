@@ -1,0 +1,78 @@
+diff --git a/agda-oxide/semantics/core/unify.ml b/agda-oxide/semantics/core/unify.ml
+index 5392ec0..a5680ae 100644
+--- a/agda-oxide/semantics/core/unify.ml
++++ b/agda-oxide/semantics/core/unify.ml
+@@ -1717,6 +1717,14 @@ type comparison =
+       mutable prefix : Prefix.t or_null;
+       mutable warmup : Prefix.Warmup.t;
+       mutable families : Families.t or_null;
++      since : int;
++      mutable lambda_count : int;
++      mutable shapes : int;
++      mutable offered : int;
++      mutable prior : int;
++      mutable avoided : int;
++      mutable fused : int;
++      mutable next : int;
+     }
+
+ (* Direct Glue reductions shorten repeated inspections. Admit a completed
+@@ -1725,7 +1733,8 @@ type comparison =
+ let[@inline] inspect st @ local =
+   if st.Term.operand_capture = None && not (Eval.rewriting_active st) then
+     exclave_ Inspect { replay = false; spine_delay = 0; spine_shift = 0; after = st.fuel - 4096; lambdas = [||];
+-                       prefix = Null; warmup = Prefix.Warmup.cold; families = Null }
++                       prefix = Null; warmup = Prefix.Warmup.cold; families = Null;
++                       since = st.fuel; lambda_count = 0; shapes = 0; offered = 0; prior = 0; avoided = 0; fused = 0; next = 128 }
+   else Read
+
+ let[@inline] can_solve (mode @ local) =
+@@ -2990,6 +2999,11 @@ and unify_lambdas st (mode @ local) level a left b right =
+       (Eval.instantiate st left fresh)
+       (Eval.instantiate st right fresh)
+   in
++  (match mode with
++   | Inspect p ->
++       p.lambda_count <- p.lambda_count + 1;
++       (match right.Term.body with Term.App (_,Term.Lam _) when st.fuel <= p.after -> p.shapes <- p.shapes + 1 | _ -> ())
++   | _ -> ());
+   match mode,right.Term.body with
+   | Inspect p, Term.App (_,Term.Lam _)
+     when family_enabled && st.fuel <= p.after && st.prefix_watch = Term.Idle
+@@ -3004,6 +3018,10 @@ and unify_lambdas st (mode @ local) level a left b right =
+             t
+       in
+       let start = st.fuel in
++      p.offered <- p.offered + 1;
++      if p.offered = p.next then (
++        Printf.eprintf "part %d %d %d %d %d %d %d %d\n%!" p.since (p.since-st.fuel) p.lambda_count p.shapes p.offered p.prior p.avoided p.fused;
++        p.next <- p.next * 2);
+       let outcome = Families.read profile st ~fresh ~left ~right
+           ~relation:same_projected_relation ~compare:(unify st mode (level+1)) in
+       if family_counts then (
+@@ -3014,6 +3032,7 @@ and unify_lambdas st (mode @ local) level a left b right =
+         | Ordinary -> ()
+         | Resumed -> Atomic.incr family_exits
+         | Fused ->
++            p.fused <- p.fused + 1;
+             Atomic.incr family_fused;
+             if hot then Atomic.incr hot_fused;
+             if verify_family then (
+@@ -3121,6 +3140,7 @@ and unify_transport st (mode @ local) level projections left right =
+             Prefix.read t st ~level ~left_family:family ~right_family:family'
+               ~left_level:u ~right_level:u' observe
+           in
++          if hit then (p.prior <- p.prior + 1; p.avoided <- p.avoided + start - st.fuel);
+           if Atomic.get count_prefixes then (
+             Atomic.incr attempts;
+             if hit then (
+@@ -4917,7 +4937,8 @@ and compare_partial_spine st (mode @ local) level left right =
+       if not (check_spine st read level left right) then false
+       else (
+         (match read with
+-         | Inspect { families = This t; _ } when family_counts && Families.ready t ->
++         | Inspect ({ families = This t; _ } as p) when family_counts && Families.ready t ->
++             Printf.eprintf "case %d %d %d %d %d %d %d %d\n%!" p.since (p.since-st.fuel) p.lambda_count p.shapes p.offered p.prior p.avoided p.fused;
+              Atomic.incr family_ready
+          | _ -> ());
+         (match read with
