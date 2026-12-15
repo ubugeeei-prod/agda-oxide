@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Record open renaming](history/2026_12_16_record_open_renaming/README.md) checks value renamings against the retained exports.
+
 [Inherited projections](history/2026_12_16_inherited_projections/README.md) checks with-clause separators across 128 groups.
 
 [Notation and mutual declarations](history/2026_12_16_notation_signatures/README.md) adds five Cubical Mini paths and two Equality paths.
