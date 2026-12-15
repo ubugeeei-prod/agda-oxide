@@ -642,6 +642,8 @@ let rec build_nodes ~allow_named e ctx name
             Session.fail e field.first
               ("this projection does not define " ^ name)
       in
+      if Option.is_none parent && clause.with_patterns <> [] then
+        Session.fail e token "[UnexpectedWithPatterns] Unexpected with patterns";
       let with_patterns =
         inherited @ List.map (pattern_of e ctx) clause.with_patterns
       in

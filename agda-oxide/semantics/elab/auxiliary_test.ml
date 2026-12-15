@@ -330,6 +330,12 @@ f n b | false = 0
       rejects "f : ℕ → ℕ\nf n with n\n" "incomplete pattern matching";
       rejects "f : ℕ → ℕ\nf n with n\n... | zero = 0\n"
         "incomplete pattern matching");
+  it "should reject dangling with-patterns even if the clause body checks"
+    (fun () ->
+      rejects "f : Set₁\nf | Set = Set\n" "[UnexpectedWithPatterns]";
+      rejects "f : Bool → ℕ\nf true = 0\nf false | _ = 1\n"
+        "[UnexpectedWithPatterns]";
+      accepts "f : Bool → ℕ\nf b with b\nf b | true = 0\nf b | false = 1\n");
   it "should ensure that with-patterns match the abstracted values in number"
     (fun () ->
       rejects

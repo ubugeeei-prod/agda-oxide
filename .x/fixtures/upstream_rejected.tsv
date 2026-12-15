@@ -21,6 +21,7 @@ IncompletePatternMatching.agda	CoverageIssue	typing: incomplete pattern matching
 InjectiveTypeConstructors.agda	SplitError.UnificationStuck	typing: cannot decide whether the constructor refl applies: D B ≟ D A
 Issue314.agda	SplitError.UnificationStuck	typing: cannot decide whether the constructor refl applies: x occurs in
 MatchOnFunctions.agda	SplitError.NotADatatype	typing: cannot match on a value of type Nat → Nat
+UnexpectedWithPatterns.agda	UnexpectedWithPatterns	@5:1: typing: [UnexpectedWithPatterns] Unexpected with patterns
 WithoutK-PatternMatchingLambdas1.agda	SplitError.UnificationStuck	typing: cannot decide whether the constructor refl applies: cannot eliminate the reflexive equation x = x without K
 WithoutK-PatternSynonyms1.agda	SplitError.UnificationStuck	typing: cannot decide whether the constructor refl applies: cannot eliminate the reflexive equation x = x without K
 WrongDotPattern.agda	UnequalTerms	typing: this dot pattern is zero, but the position is forced to be suc n
