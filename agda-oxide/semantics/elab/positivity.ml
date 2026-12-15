@@ -1259,11 +1259,10 @@ let check_group e start group =
   let entry id = List.find (fun member -> member.Session.member = id) group in
   (* The functions of the group that can lie on a walk through one of its
      datatypes: those linked to a datatype by mentions in either direction.
-     A function created before the group's first datatype belongs to the
-     group only if it was defined after that datatype was declared, which
-     shows as a mention of something newer. The others cannot change a
-     verdict; their occurrences are computed when an occurrence first
-     passes through them. *)
+     A completed declaration outside the block has already advanced
+     [start]. A signature in the block can precede the first datatype
+     without mentioning it. Its argument nodes still carry occurrences
+     from the datatype back to itself. *)
   let first = List.hd datatypes in
   let window =
     List.filter (analysable e) (List.init (limit - start) (fun k -> start + k))
@@ -1280,8 +1279,15 @@ let check_group e start group =
   List.iter (fun id -> Hashtbl.replace candidate id ()) datatypes;
   List.iter
     (fun (id, found) ->
-      if id > first || List.exists (fun other -> other >= first) found then
-        Hashtbl.replace candidate id ())
+      (* Module copies and lifted lets may also have been created before
+         the first header. Keep them transparent unless they mention a
+         definition from that header onwards. *)
+      if
+        id > first
+        || Session.copied_from e.session id < 0
+           && not (Session.Ids.mem e.session.let_values id)
+        || List.exists (fun other -> other >= first) found
+      then Hashtbl.replace candidate id ())
     mentioned;
   let linked = Hashtbl.create 16 in
   let link a b =

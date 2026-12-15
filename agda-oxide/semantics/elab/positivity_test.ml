@@ -1391,6 +1391,104 @@ data E where
          argument of I (in the type of the constructor e in the definition of \
          E), which occurs in an index of the target type of the constructor i \
          in the definition of I");
+  it "should keep an earlier selector in the indexed datatype's mutual block"
+    (fun () ->
+      let source body =
+        Source.of_string
+          ({|{-# OPTIONS --safe --without-K #-}
+module Demo where
+open import Agda.Builtin.Bool using (Bool; true; false)
+data ⊥ : Set where
+|}
+         ^ body)
+      in
+      let mutual choice branch =
+        source
+          (Printf.sprintf
+             {|mutual
+  F : Bool → Set → Set
+  F true X = X
+  F false X = %s
+  data D : Bool → Set where
+    c : F %s (D false) → D true
+|}
+             branch choice)
+      in
+      let negative = mutual "true" "X → ⊥" in
+      let selected_negative = mutual "false" "X → ⊥" in
+      let positive = mutual "true" "Bool → X" in
+      let closed =
+        source
+          {|F : Bool → Set → Set
+F true X = X
+F false X = X → ⊥
+data D : Bool → Set where
+  c : F true (D false) → D true
+|}
+      in
+      List.iter
+        (fun eval_mode ->
+          let check max_steps = Check.run ~eval_mode ~max_steps in
+          let reject source =
+            let diagnostic = Result.get_error (check 1_000 source) in
+            assert_eq ~expected:Check.Typing diagnostic.kind;
+            assert_eq
+              ~expected:
+                "D is not strictly positive, because it occurs in the second \
+                 argument of F (in the type of the constructor c in the \
+                 definition of D), which occurs to the left of an arrow in the \
+                 definition of F, which occurs in the type of the constructor \
+                 c in the definition of D"
+              diagnostic.message
+          in
+          reject negative;
+          reject selected_negative;
+          ignore (Result.get_ok (check 1_000 closed));
+          let steps =
+            1_000 - Check.remaining_steps (Result.get_ok (check 1_000 positive))
+          in
+          ignore (Result.get_ok (check steps positive));
+          assert_eq ~expected:Check.Resource
+            (Result.get_error (check (steps - 1) positive)).kind)
+        Core.[ Reference; Cached; Native; Projection ]);
+  it "should retain a mutual selector's variance in a later nested use"
+    (fun () ->
+      let options = "{-# OPTIONS --safe --without-K #-}\n" in
+      let source branch =
+        Printf.sprintf
+          {|mutual
+  F : Bool → Set → Set
+  F true X = X
+  F false X = %s
+  data T (A : Set) : Set where
+    t : F true A → T A
+data D : Set where
+  c : T D → D
+|}
+          branch
+      in
+      accepts ~options (source "Bool → X");
+      rejects ~options (source "X → ⊥")
+        "D is not strictly positive, because it occurs in the first argument \
+         of T");
+  it "should unfold a selector copied before the datatype block" (fun () ->
+      let options = "{-# OPTIONS --safe --without-K #-}\n" in
+      let source choice =
+        Printf.sprintf
+          {|F : Bool → Set → Set
+F true X = X
+F false X = X → ⊥
+module S (b : Bool) where
+  G : Set → Set
+  G X = F b X
+module T = S %s
+data D : Bool → Set where
+  c : T.G (D false) → D true
+|}
+          choice
+      in
+      accepts ~options (source "true");
+      rejects ~options (source "false") "to the left of an arrow");
   it "should place a forward declared function in the group" (fun () ->
       (* [F] is declared before [D] and defined after it, so it belongs to
          [D]'s group, as in upstream's interleaved mutual block. Pinned Agda
