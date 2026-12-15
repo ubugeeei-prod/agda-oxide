@@ -424,14 +424,14 @@
  (modules proof_controls_test)
  (deps
   (sandbox always)
-  kernel.agda
-  datatypes.agda
-  context.agda
-  context_quantities.agda
-  patterns.agda
-  patterns_arguments.agda
-  records.agda
-  applied_modules.agda)
+  constraints/kernel.agda
+  datatypes/datatypes.agda
+  scope/context.agda
+  scope/context_quantities.agda
+  clauses/patterns.agda
+  clauses/patterns_arguments.agda
+  datatypes/records.agda
+  declarations/applied_modules.agda)
  (libraries
   agx-dev.proof_control
   agx-semantics.term

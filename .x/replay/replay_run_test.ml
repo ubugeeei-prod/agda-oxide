@@ -146,14 +146,10 @@ let () =
         |> test_owners
       in
       let dumped =
-        Sys.readdir directory |> Array.to_list
-        |> List.filter (fun file -> Filename.check_suffix file "_test.ml")
+        Array.sub Sys.argv 2 (Array.length Sys.argv - 2)
+        |> Array.to_list
         |> List.concat_map (fun file ->
-               let text =
-                 In_channel.with_open_bin
-                   (Filename.concat directory file)
-                   In_channel.input_all
-               in
+               let text = In_channel.with_open_bin file In_channel.input_all in
                (* Each generator reads its directory with
                   [Sys.getenv_opt "AGX_<PREFIX>_DUMP"]. *)
                let marker = "getenv_opt \"AGX_" in
@@ -167,7 +163,8 @@ let () =
                    let name = String.sub text start (close - start) in
                    if String.ends_with ~suffix:"_DUMP" name then
                      find close
-                       ((owner file, String.sub name 0 (String.length name - 5))
+                       (( owner (Filename.basename file),
+                          String.sub name 0 (String.length name - 5) )
                        :: found)
                    else find close found
                in

@@ -18,10 +18,11 @@ val cases : t list
     and the first Agda error [code]. *)
 
 val files : string list
-(** The distinct unmodified specifications. *)
+(** The distinct unmodified specifications, relative to the elaboration
+    directory. *)
 
 val siblings : string -> string list
-(** Local module names required by a control, including transitive imports. Keep
+(** Local proof paths required by a control, including transitive imports. Keep
     the corresponding sandbox inputs in the proof_controls_test stanza. *)
 
 val apply : t -> string -> (string * int, string) result

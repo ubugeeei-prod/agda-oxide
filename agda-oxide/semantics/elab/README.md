@@ -4,6 +4,25 @@ Turn concrete syntax into checked kernel terms. Elaboration resolves names and
 mixfix operators, infers implicit arguments, compiles clauses to case trees,
 and publishes a definition only after every check for it has passed.
 
+## Source areas
+
+Each directory holds the implementation, Agda models, and named tests for
+its part of elaboration. The Dune library and test declarations are collected
+in this directory.
+
+| Directory | Responsibility |
+| --- | --- |
+| [Scope](scope/) | Context slots, name resolutions, module interfaces, sessions, and imports |
+| [Options](options/) | Checker options, diagnostic warnings, and warning triggers |
+| [Notations](notations/) | Mixfix operators, written syntax, and pattern synonyms |
+| [Expressions](expressions/) | Name heads, bidirectional checking, binders, telescopes, and auxiliary functions |
+| [Constraints](constraints/) | Kernel checks, metavariables, sizes, instances, indices, and generalization |
+| [Clauses](clauses/) | Patterns, case trees, copatterns, abstraction, and definition bodies |
+| [Datatypes](datatypes/) | Datatype and record declarations, positivity, and termination |
+| [Declarations](declarations/) | Pragmas, rewriting, declaration blocks, and module applications |
+| [Reflection](reflection/) | Quotation, reflected declarations, and metaprogram execution |
+| [Driver](driver/) | Elaboration entry point, session orchestration, and proof controls |
+
 ## Modules
 
 Each module is its own library with a safe model and named cases beside it.

@@ -7,11 +7,12 @@ let () =
     let syntax = Parse.parse (Lex.scan (Source.of_string text)) in
     let siblings =
       Proof_control.siblings path
-      |> List.map (fun name ->
-             let file = name ^ ".agda" in
+      |> List.map (fun file ->
+             let basename = Filename.basename file in
+             let name = Filename.remove_extension basename in
              ( name,
                Check.Loaded
-                 (file, Source.of_string (read file), Check.No_library) ))
+                 (basename, Source.of_string (read file), Check.No_library) ))
     in
     let load name =
       List.assoc_opt name siblings |> Option.value ~default:Check.Missing
@@ -19,7 +20,8 @@ let () =
     List.iter
       (fun (name, eval_mode) ->
         inspect name
-          (Check.from_syntax ~load ~eval_mode ~safe:true ~path syntax))
+          (Check.from_syntax ~load ~eval_mode ~safe:true
+             ~path:(Filename.basename path) syntax))
       Term.
         [
           ("reference", Reference);

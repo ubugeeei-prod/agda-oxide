@@ -419,7 +419,7 @@ let cases =
     ( ".x/fixtures/git/standard_library/src/Data/Vec/Relation/Unary/AllPairs/Properties.agda",
       [ ".x/fixtures/git/standard_library/src" ],
       Check (Ok 7) );
-    ("agda-oxide/semantics/elab/binders.agda", [], Check (Ok 49));
+    ("agda-oxide/semantics/elab/expressions/binders.agda", [], Check (Ok 49));
     ( ".x/fixtures/git/cubical/Cubical/Foundations/Cubes/Base.agda",
       [ ".x/fixtures/git/cubical" ],
       Check (Ok 33) );
@@ -587,24 +587,24 @@ let cases =
     ( "agda-oxide/semantics/core/term/term.agda",
       [],
       Hir [ "fn @term.size"; "fn @term.fresh" ] );
-    ( "agda-oxide/semantics/elab/expression.agda",
+    ( "agda-oxide/semantics/elab/expressions/expression.agda",
       [],
       Hir
         [
           "fn @expression.InferredLocal.id";
           "fn @expression.InferredLocal.apply-first";
         ] );
-    ( "agda-oxide/semantics/elab/operators.agda",
+    ( "agda-oxide/semantics/elab/notations/operators.agda",
       [],
       Hir [ "fn @operators.foldl"; "fn @operators._∷ʳ_" ] );
-    ( "agda-oxide/semantics/elab/patterns.agda",
+    ( "agda-oxide/semantics/elab/clauses/patterns.agda",
       [],
       Hir
         [
           "fn @patterns_arguments.LiteralPatterns.classify";
           "fn @patterns_arguments.LiteralPatterns.character";
         ] );
-    ( "agda-oxide/semantics/elab/telescopes.agda",
+    ( "agda-oxide/semantics/elab/expressions/telescopes.agda",
       [],
       Hir [ "fn @telescopes.Apply.apply"; "fn @telescopes.two-universes" ] );
     ( "agda-oxide/semantics/library/library.agda",
@@ -644,9 +644,9 @@ let cases =
     ( ".x/fixtures/git/standard_library/src/Tactic/RingSolver/Core/Polynomial/Homomorphism/Addition.agda",
       [],
       Lossless "" );
-    ("agda-oxide/semantics/elab/auxiliary.agda", [], Lossless "");
-    ("agda-oxide/semantics/elab/declarations.agda", [], Lossless "");
-    ("agda-oxide/semantics/elab/expression.agda", [], Lossless "");
-    ("agda-oxide/semantics/elab/records.agda", [], Lossless "");
+    ("agda-oxide/semantics/elab/expressions/auxiliary.agda", [], Lossless "");
+    ("agda-oxide/semantics/elab/declarations/declarations.agda", [], Lossless "");
+    ("agda-oxide/semantics/elab/expressions/expression.agda", [], Lossless "");
+    ("agda-oxide/semantics/elab/datatypes/records.agda", [], Lossless "");
     ("agda-oxide/semantics/library/library.agda", [], Lossless "");
   ]

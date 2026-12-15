@@ -1,6 +1,8 @@
 ; One library per module, listed in dependency order. Later stages are reached
 ; from earlier ones through the hooks in the elaboration state.
 
+(include_subdirs unqualified)
+
 (include expressions.dune)
 
 (include declarations.dune)
@@ -10,111 +12,113 @@
 (install
  (section lib)
  (files
-  abstraction.agda
-  abstraction_terms.agda
-  applied_modules.agda
-  applied_arguments.agda
-  applied_copies.agda
-  auxiliary.agda
-  binders.agda
-  clauses.agda
-  clauses_branches.agda
-  clauses_refinement.agda
-  clauses_literals.agda
-  clauses_proof_elimination.agda
-  clauses_reachable_rows.agda
-  context.agda
-  context_quantities.agda
-  copatterns.agda
-  copatterns_mixed_heads.agda
-  copatterns_path_fields.agda
-  datatypes.agda
-  declaration_blocks.agda
-  declaration_lambdas.agda
-  declaration_modules.agda
-  declaration_order.agda
-  datatype_headers.agda
-  datatype_faces.agda
-  declarations.agda
-  definition_clauses.agda
-  definition_body.agda
-  definitions.agda
-  elab.agda
-  elab_modules.agda
-  elab_session.agda
-  expression.agda
-  expression_arguments.agda
-  expression_binders.agda
-  expression_context.agda
-  expression_records.agda
-  expression_relations.agda
-  expression_systems.agda
-  expression_trees.agda
-  expression_waiting.agda
-  generalized_dependencies.agda
-  generalization.agda
-  head_application.agda
-  head_elimination.agda
-  head_names.agda
-  head_operands.agda
-  head_order.agda
-  head_records.agda
-  heads.agda
-  imports.agda
-  imports_scope.agda
-  index_fields.agda
-  index_unification.agda
-  index_equations.agda
-  indices.agda
-  instances.agda
-  interface.agda
-  kernel.agda
-  metas.agda
-  metaprograms.agda
-  reflection_values.agda
-  reflected_terms.agda
-  reflected_clauses.agda
-  reflection_declarations.agda
-  reflection_queries.agda
-  tc_interpreter.agda
-  operators.agda
-  operator_notations.agda
-  options.agda
-  options_flags.agda
-  patterns.agda
-  patterns_arguments.agda
-  positivity.agda
-  positivity_graph.agda
-  positivity_scan.agda
-  positivity_walk.agda
-  pragmas.agda
-  builtin_signatures.agda
-  intrinsic_bindings.agda
-  builtin_datatypes.agda
-  reflection_builtins.agda
-  builtin_bindings.agda
-  quotation.agda
-  quotation_context.agda
-  quotation_kit.agda
-  records.agda
-  records_fields.agda
-  resolutions.agda
-  session.agda
-  session_entities.agda
-  session_state.agda
-  session_context.agda
-  session_scope.agda
-  synonym_terms.agda
-  synonyms.agda
-  telescopes.agda
-  termination.agda
-  termination_branches.agda
-  termination_calls.agda
-  termination_compare.agda
-  termination_group.agda
-  termination_inline.agda
-  termination_reduction.agda
-  termination_shape.agda
-  termination_terms.agda
-  warnings.agda
-  warnings_names.agda))
+  (clauses/abstraction.agda as abstraction.agda)
+  (clauses/abstraction_terms.agda as abstraction_terms.agda)
+  (declarations/applied_modules.agda as applied_modules.agda)
+  (declarations/applied_arguments.agda as applied_arguments.agda)
+  (declarations/applied_copies.agda as applied_copies.agda)
+  (expressions/auxiliary.agda as auxiliary.agda)
+  (expressions/binders.agda as binders.agda)
+  (clauses/clauses.agda as clauses.agda)
+  (clauses/clauses_branches.agda as clauses_branches.agda)
+  (clauses/clauses_refinement.agda as clauses_refinement.agda)
+  (clauses/clauses_literals.agda as clauses_literals.agda)
+  (clauses/clauses_proof_elimination.agda as clauses_proof_elimination.agda)
+  (clauses/clauses_reachable_rows.agda as clauses_reachable_rows.agda)
+  (scope/context.agda as context.agda)
+  (scope/context_quantities.agda as context_quantities.agda)
+  (clauses/copatterns.agda as copatterns.agda)
+  (clauses/copatterns_mixed_heads.agda as copatterns_mixed_heads.agda)
+  (clauses/copatterns_path_fields.agda as copatterns_path_fields.agda)
+  (datatypes/datatypes.agda as datatypes.agda)
+  (declarations/declaration_blocks.agda as declaration_blocks.agda)
+  (declarations/declaration_lambdas.agda as declaration_lambdas.agda)
+  (declarations/declaration_modules.agda as declaration_modules.agda)
+  (declarations/declaration_order.agda as declaration_order.agda)
+  (datatypes/datatype_headers.agda as datatype_headers.agda)
+  (datatypes/datatype_faces.agda as datatype_faces.agda)
+  (declarations/declarations.agda as declarations.agda)
+  (clauses/definition_clauses.agda as definition_clauses.agda)
+  (clauses/definition_body.agda as definition_body.agda)
+  (clauses/definitions.agda as definitions.agda)
+  (driver/elab.agda as elab.agda)
+  (driver/elab_modules.agda as elab_modules.agda)
+  (driver/elab_session.agda as elab_session.agda)
+  (expressions/expression.agda as expression.agda)
+  (expressions/expression_arguments.agda as expression_arguments.agda)
+  (expressions/expression_binders.agda as expression_binders.agda)
+  (expressions/expression_context.agda as expression_context.agda)
+  (expressions/expression_records.agda as expression_records.agda)
+  (expressions/expression_relations.agda as expression_relations.agda)
+  (expressions/expression_systems.agda as expression_systems.agda)
+  (expressions/expression_trees.agda as expression_trees.agda)
+  (expressions/expression_waiting.agda as expression_waiting.agda)
+  (constraints/generalized_dependencies.agda
+   as
+   generalized_dependencies.agda)
+  (constraints/generalization.agda as generalization.agda)
+  (expressions/head_application.agda as head_application.agda)
+  (expressions/head_elimination.agda as head_elimination.agda)
+  (expressions/head_names.agda as head_names.agda)
+  (expressions/head_operands.agda as head_operands.agda)
+  (expressions/head_order.agda as head_order.agda)
+  (expressions/head_records.agda as head_records.agda)
+  (expressions/heads.agda as heads.agda)
+  (scope/imports.agda as imports.agda)
+  (scope/imports_scope.agda as imports_scope.agda)
+  (constraints/index_fields.agda as index_fields.agda)
+  (constraints/index_unification.agda as index_unification.agda)
+  (constraints/index_equations.agda as index_equations.agda)
+  (constraints/indices.agda as indices.agda)
+  (constraints/instances.agda as instances.agda)
+  (scope/interface.agda as interface.agda)
+  (constraints/kernel.agda as kernel.agda)
+  (constraints/metas.agda as metas.agda)
+  (reflection/metaprograms.agda as metaprograms.agda)
+  (reflection/reflection_values.agda as reflection_values.agda)
+  (reflection/reflected_terms.agda as reflected_terms.agda)
+  (reflection/reflected_clauses.agda as reflected_clauses.agda)
+  (reflection/reflection_declarations.agda as reflection_declarations.agda)
+  (reflection/reflection_queries.agda as reflection_queries.agda)
+  (reflection/tc_interpreter.agda as tc_interpreter.agda)
+  (notations/operators.agda as operators.agda)
+  (notations/operator_notations.agda as operator_notations.agda)
+  (options/options.agda as options.agda)
+  (options/options_flags.agda as options_flags.agda)
+  (clauses/patterns.agda as patterns.agda)
+  (clauses/patterns_arguments.agda as patterns_arguments.agda)
+  (datatypes/positivity.agda as positivity.agda)
+  (datatypes/positivity_graph.agda as positivity_graph.agda)
+  (datatypes/positivity_scan.agda as positivity_scan.agda)
+  (datatypes/positivity_walk.agda as positivity_walk.agda)
+  (declarations/pragmas.agda as pragmas.agda)
+  (declarations/builtin_signatures.agda as builtin_signatures.agda)
+  (declarations/intrinsic_bindings.agda as intrinsic_bindings.agda)
+  (declarations/builtin_datatypes.agda as builtin_datatypes.agda)
+  (declarations/reflection_builtins.agda as reflection_builtins.agda)
+  (declarations/builtin_bindings.agda as builtin_bindings.agda)
+  (reflection/quotation.agda as quotation.agda)
+  (reflection/quotation_context.agda as quotation_context.agda)
+  (reflection/quotation_kit.agda as quotation_kit.agda)
+  (datatypes/records.agda as records.agda)
+  (datatypes/records_fields.agda as records_fields.agda)
+  (scope/resolutions.agda as resolutions.agda)
+  (scope/session.agda as session.agda)
+  (scope/session_entities.agda as session_entities.agda)
+  (scope/session_state.agda as session_state.agda)
+  (scope/session_context.agda as session_context.agda)
+  (scope/session_scope.agda as session_scope.agda)
+  (notations/synonym_terms.agda as synonym_terms.agda)
+  (notations/synonyms.agda as synonyms.agda)
+  (expressions/telescopes.agda as telescopes.agda)
+  (datatypes/termination.agda as termination.agda)
+  (datatypes/termination_branches.agda as termination_branches.agda)
+  (datatypes/termination_calls.agda as termination_calls.agda)
+  (datatypes/termination_compare.agda as termination_compare.agda)
+  (datatypes/termination_group.agda as termination_group.agda)
+  (datatypes/termination_inline.agda as termination_inline.agda)
+  (datatypes/termination_reduction.agda as termination_reduction.agda)
+  (datatypes/termination_shape.agda as termination_shape.agda)
+  (datatypes/termination_terms.agda as termination_terms.agda)
+  (options/warnings.agda as warnings.agda)
+  (options/warnings_names.agda as warnings_names.agda)))

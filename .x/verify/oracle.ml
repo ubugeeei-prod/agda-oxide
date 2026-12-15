@@ -430,11 +430,11 @@ let check_proof_controls agda ~version =
             (fun channel -> output_string channel contents)
         in
         Proof_control.siblings file
-        |> List.iter (fun name ->
-               let sibling = name ^ ".agda" in
-               write sibling (original sibling));
-        write file text;
-        let path = Filename.concat scratch file in
+        |> List.iter (fun sibling ->
+               write (Filename.basename sibling) (original sibling));
+        let basename = Filename.basename file in
+        write basename text;
+        let path = Filename.concat scratch basename in
         let source = Unix.realpath path in
         let result =
           Exec.run ~timeout:60. ~max_output:1_048_576

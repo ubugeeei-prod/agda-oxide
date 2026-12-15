@@ -205,7 +205,7 @@ let forbidden_reference ~path ~module_reference ~qualified names =
 
 (* The types of the state that the processor retains, by file. *)
 let retained_roots = function
-  | "agda-oxide/semantics/elab/session_entities.ml" -> [ "session" ]
+  | "agda-oxide/semantics/elab/scope/session_entities.ml" -> [ "session" ]
   | "agda-oxide/lsp/lsp.ml" -> [ "t" ]
   | "agda-oxide/workspace/workspace.ml" -> [ "t"; "document" ]
   | _ -> []
