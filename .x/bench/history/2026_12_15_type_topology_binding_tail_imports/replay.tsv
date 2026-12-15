@@ -1,0 +1,19 @@
+file	variant	mode	label	exit	guard	wall_s	user_s	sys_s	peak_rss_bytes	definitions
+.x/fixtures/git/type_topology/source/SyntheticHomotopyTheory/Circle/FundamentalGroup.lagda	baseline	reference	dual_importer_fundamental_baseline	1		0.7766	0.5061	0.0292	89243648	-
+.x/fixtures/git/type_topology/source/SyntheticHomotopyTheory/Circle/FundamentalGroup.lagda	main	reference	dual_importer_fundamental_reference	0		0.7766	0.6473	0.0350	97107968	36
+.x/fixtures/git/type_topology/source/SyntheticHomotopyTheory/Circle/FundamentalGroup.lagda	main	cached	dual_importer_fundamental_cached	0		0.7810	0.6435	0.0286	97026048	36
+.x/fixtures/git/type_topology/source/SyntheticHomotopyTheory/Circle/FundamentalGroup.lagda	main	native	dual_importer_fundamental_native	0		0.7771	0.6413	0.0231	97239040	36
+.x/fixtures/git/type_topology/source/SyntheticHomotopyTheory/Circle/FundamentalGroup.lagda	main	projection	dual_importer_fundamental_projection	0		0.7761	0.6487	0.0243	97435648	36
+.x/fixtures/git/type_topology/source/SyntheticHomotopyTheory/Circle/FundamentalGroup.lagda	upstream	upstream	fundamental_dual_original_upstream	0		3.8859	3.4362	0.1902	223838208	-
+.x/fixtures/git/type_topology/source/UF/Pushouts.lagda	baseline	reference	dual_importer_pushout_baseline	1		0.5204	0.4029	0.0170	78004224	-
+.x/fixtures/git/type_topology/source/UF/Pushouts.lagda	main	reference	dual_importer_pushout_reference	0		1.2959	1.0970	0.0419	179044352	89
+.x/fixtures/git/type_topology/source/UF/Pushouts.lagda	main	cached	dual_importer_pushout_cached	0		1.2978	1.1895	0.0611	179044352	89
+.x/fixtures/git/type_topology/source/UF/Pushouts.lagda	main	native	dual_importer_pushout_native	0		1.2992	1.1418	0.0392	178241536	89
+.x/fixtures/git/type_topology/source/UF/Pushouts.lagda	main	projection	dual_importer_pushout_projection	0		1.2898	1.1251	0.0542	177618944	89
+.x/fixtures/git/type_topology/source/UF/Pushouts.lagda	upstream	upstream	pushout_dual_original_upstream	0		5.6718	5.1153	0.1796	380289024	-
+.x/fixtures/git/type_topology/source/UF/SequentialColimits.lagda	baseline	reference	dual_importer_sequential_baseline	1		0.5179	0.3940	0.0137	78168064	-
+.x/fixtures/git/type_topology/source/UF/SequentialColimits.lagda	main	reference	dual_importer_sequential_reference	0		2.3643	1.7429	0.1050	226852864	190
+.x/fixtures/git/type_topology/source/UF/SequentialColimits.lagda	main	cached	dual_importer_sequential_cached	0		1.8186	1.6757	0.0728	226689024	190
+.x/fixtures/git/type_topology/source/UF/SequentialColimits.lagda	main	native	dual_importer_sequential_native	0		1.8928	1.4794	0.0718	226213888	190
+.x/fixtures/git/type_topology/source/UF/SequentialColimits.lagda	main	projection	dual_importer_sequential_projection	0		1.8086	1.5134	0.0553	223281152	190
+.x/fixtures/git/type_topology/source/UF/SequentialColimits.lagda	upstream	upstream	sequential_dual_original_upstream	0		4.8981	4.4134	0.1701	314179584	-

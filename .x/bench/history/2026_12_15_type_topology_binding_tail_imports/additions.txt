@@ -1,0 +1,3 @@
+.x/fixtures/git/type_topology/source/SyntheticHomotopyTheory/Circle/FundamentalGroup.lagda
+.x/fixtures/git/type_topology/source/UF/Pushouts.lagda
+.x/fixtures/git/type_topology/source/UF/SequentialColimits.lagda
