@@ -19,6 +19,26 @@ let () =
         (Termination.mentioned_members core functions [] clause);
       Test.assert_eq ~expected:[ 7 ]
         (Termination.mentioned_members core functions [] shared));
+  it "should bound table work on a tree of distinct applications" (fun () ->
+      let rec tree depth start =
+        if depth = 0 then Core.Def start
+        else
+          let half = 1 lsl (depth - 1) in
+          Core.App (tree (depth - 1) start, tree (depth - 1) (start + half))
+      in
+      let depth = 17 in
+      let last = (1 lsl depth) - 1 in
+      let functions = [ (0, (), (), ()); (last, (), (), ()) ] in
+      let term = tree depth 0 in
+      let scan max_steps =
+        let core = Core.create ~max_steps () in
+        Termination.mentioned_members core functions [] term
+      in
+      Test.assert_eq ~expected:[ last; 0 ] (scan 4096);
+      Test.raises ~expected:"step budget"
+        ~matches:(function
+          | Core.Resource_exhausted Core.Steps -> true | _ -> false)
+        (fun () -> ignore (scan 128)));
   it "should check recursive lets inside postponed constructor arguments"
     (fun () ->
       let source recursive last =
