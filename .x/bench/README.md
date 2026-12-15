@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Record instances](history/2026_12_16_record_instances/README.md) compares field registration across 794 definitions.
+
 [Relevance attributes](history/2026_12_16_relevance_attributes/README.md) checks dotted and named binder quantities.
 
 [Kitcat path boundaries](history/2026_12_16_kan_boundaries/README.md) checks display cycles and refined endpoints.
