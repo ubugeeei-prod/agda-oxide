@@ -1301,80 +1301,134 @@ let cubical_postulate e token kind name =
 
 let builtin_module e = String.starts_with ~prefix:"<builtin>/" e.Session.path
 
-(* The datatypes of Agda.Builtin.Reflection and the builtins of their
-   constructors. *)
+(* The field types of Agda.Builtin.Reflection. Resolve names at the role
+   pragma, after the mutually recursive datatypes have been bound. *)
+type reflection_field =
+  | Builtin of string
+  | Container of string * reflection_field
+  | Pair of reflection_field * reflection_field
+
+type reflection_shape =
+  | Wrapper of string * string
+  | Closed of (string * reflection_field list) list
+
 let reflection_data =
+  let enum names = Closed (List.map (fun name -> (name, [])) names) in
+  let list t = Container ("LIST", t) and arg t = Container ("ARG", t) in
+  let nat = Builtin "NATURAL"
+  and name = Builtin "QNAME"
+  and meta = Builtin "AGDAMETA" in
+  let term = Builtin "AGDATERM" and pattern = Builtin "AGDAPATTERN" in
+  let clause = Builtin "AGDACLAUSE" and literal = Builtin "AGDALITERAL" in
+  let arguments = list (arg term) and abstraction = Container ("ABS", term) in
+  let telescope = list (Pair (Builtin "STRING", arg term)) in
+  let patterns = list (arg pattern) in
+  let blockers = list (Builtin "AGDABLOCKER") in
   [
-    ("ASSOC", [ "ASSOCLEFT"; "ASSOCRIGHT"; "ASSOCNON" ]);
-    ("PRECEDENCE", [ "PRECRELATED"; "PRECUNRELATED" ]);
-    ("FIXITY", [ "FIXITYFIXITY" ]);
-    ("HIDING", [ "VISIBLE"; "HIDDEN"; "INSTANCE" ]);
-    ("RELEVANCE", [ "RELEVANT"; "IRRELEVANT" ]);
-    ("QUANTITY", [ "QUANTITY-0"; "QUANTITY-ω" ]);
-    ("MODALITY", [ "MODALITY-CONSTRUCTOR" ]);
-    ("ARGINFO", [ "ARGARGINFO" ]);
-    ("ARG", [ "ARGARG" ]);
-    ("AGDABLOCKER", [ "AGDABLOCKERANY"; "AGDABLOCKERALL"; "AGDABLOCKERMETA" ]);
-    ("ABS", [ "ABSABS" ]);
+    ("ASSOC", enum [ "ASSOCLEFT"; "ASSOCRIGHT"; "ASSOCNON" ]);
+    ( "PRECEDENCE",
+      Closed [ ("PRECRELATED", [ Builtin "FLOAT" ]); ("PRECUNRELATED", []) ] );
+    ( "FIXITY",
+      Closed [ ("FIXITYFIXITY", [ Builtin "ASSOC"; Builtin "PRECEDENCE" ]) ] );
+    ("HIDING", enum [ "VISIBLE"; "HIDDEN"; "INSTANCE" ]);
+    ("RELEVANCE", enum [ "RELEVANT"; "IRRELEVANT" ]);
+    ("QUANTITY", enum [ "QUANTITY-0"; "QUANTITY-ω" ]);
+    ( "MODALITY",
+      Closed
+        [
+          ("MODALITY-CONSTRUCTOR", [ Builtin "RELEVANCE"; Builtin "QUANTITY" ]);
+        ] );
+    ( "ARGINFO",
+      Closed [ ("ARGARGINFO", [ Builtin "HIDING"; Builtin "MODALITY" ]) ] );
+    ("ARG", Wrapper ("ARGARG", "ARGINFO"));
+    ( "AGDABLOCKER",
+      Closed
+        [
+          ("AGDABLOCKERANY", [ blockers ]);
+          ("AGDABLOCKERALL", [ blockers ]);
+          ("AGDABLOCKERMETA", [ meta ]);
+        ] );
+    ("ABS", Wrapper ("ABSABS", "STRING"));
     ( "AGDALITERAL",
-      [
-        "AGDALITNAT";
-        "AGDALITWORD64";
-        "AGDALITFLOAT";
-        "AGDALITCHAR";
-        "AGDALITSTRING";
-        "AGDALITQNAME";
-        "AGDALITMETA";
-      ] );
+      Closed
+        [
+          ("AGDALITNAT", [ nat ]);
+          ("AGDALITWORD64", [ Builtin "WORD64" ]);
+          ("AGDALITFLOAT", [ Builtin "FLOAT" ]);
+          ("AGDALITCHAR", [ Builtin "CHAR" ]);
+          ("AGDALITSTRING", [ Builtin "STRING" ]);
+          ("AGDALITQNAME", [ name ]);
+          ("AGDALITMETA", [ meta ]);
+        ] );
     ( "AGDATERM",
-      [
-        "AGDATERMVAR";
-        "AGDATERMCON";
-        "AGDATERMDEF";
-        "AGDATERMMETA";
-        "AGDATERMLAM";
-        "AGDATERMEXTLAM";
-        "AGDATERMPI";
-        "AGDATERMSORT";
-        "AGDATERMLIT";
-        "AGDATERMUNSUPPORTED";
-      ] );
+      Closed
+        [
+          ("AGDATERMVAR", [ nat; arguments ]);
+          ("AGDATERMCON", [ name; arguments ]);
+          ("AGDATERMDEF", [ name; arguments ]);
+          ("AGDATERMMETA", [ meta; arguments ]);
+          ("AGDATERMLAM", [ Builtin "HIDING"; abstraction ]);
+          ("AGDATERMEXTLAM", [ list clause; arguments ]);
+          ("AGDATERMPI", [ arg term; abstraction ]);
+          ("AGDATERMSORT", [ Builtin "AGDASORT" ]);
+          ("AGDATERMLIT", [ literal ]);
+          ("AGDATERMUNSUPPORTED", []);
+        ] );
     ( "AGDASORT",
-      [
-        "AGDASORTSET";
-        "AGDASORTLIT";
-        "AGDASORTPROP";
-        "AGDASORTPROPLIT";
-        "AGDASORTINF";
-        "AGDASORTUNSUPPORTED";
-      ] );
+      Closed
+        [
+          ("AGDASORTSET", [ term ]);
+          ("AGDASORTLIT", [ nat ]);
+          ("AGDASORTPROP", [ term ]);
+          ("AGDASORTPROPLIT", [ nat ]);
+          ("AGDASORTINF", [ nat ]);
+          ("AGDASORTUNSUPPORTED", []);
+        ] );
     ( "AGDAPATTERN",
-      [
-        "AGDAPATCON";
-        "AGDAPATDOT";
-        "AGDAPATVAR";
-        "AGDAPATLIT";
-        "AGDAPATPROJ";
-        "AGDAPATABSURD";
-      ] );
-    ("AGDACLAUSE", [ "AGDACLAUSECLAUSE"; "AGDACLAUSEABSURD" ]);
+      Closed
+        [
+          ("AGDAPATCON", [ name; patterns ]);
+          ("AGDAPATDOT", [ term ]);
+          ("AGDAPATVAR", [ nat ]);
+          ("AGDAPATLIT", [ literal ]);
+          ("AGDAPATPROJ", [ name ]);
+          ("AGDAPATABSURD", [ nat ]);
+        ] );
+    ( "AGDACLAUSE",
+      Closed
+        [
+          ("AGDACLAUSECLAUSE", [ telescope; patterns; term ]);
+          ("AGDACLAUSEABSURD", [ telescope; patterns ]);
+        ] );
     ( "AGDADEFINITION",
-      [
-        "AGDADEFINITIONFUNDEF";
-        "AGDADEFINITIONDATADEF";
-        "AGDADEFINITIONRECORDDEF";
-        "AGDADEFINITIONDATACONSTRUCTOR";
-        "AGDADEFINITIONPOSTULATE";
-        "AGDADEFINITIONPRIMITIVE";
-      ] );
+      Closed
+        [
+          ("AGDADEFINITIONFUNDEF", [ list clause ]);
+          ("AGDADEFINITIONDATADEF", [ nat; list name ]);
+          ("AGDADEFINITIONRECORDDEF", [ name; list (arg name) ]);
+          ("AGDADEFINITIONDATACONSTRUCTOR", [ name; Builtin "QUANTITY" ]);
+          ("AGDADEFINITIONPOSTULATE", []);
+          ("AGDADEFINITIONPRIMITIVE", []);
+        ] );
     ( "AGDAERRORPART",
-      [
-        "AGDAERRORPARTSTRING";
-        "AGDAERRORPARTTERM";
-        "AGDAERRORPARTPATT";
-        "AGDAERRORPARTNAME";
-      ] );
+      Closed
+        [
+          ("AGDAERRORPARTSTRING", [ Builtin "STRING" ]);
+          ("AGDAERRORPARTTERM", [ term ]);
+          ("AGDAERRORPARTPATT", [ pattern ]);
+          ("AGDAERRORPARTNAME", [ name ]);
+        ] );
   ]
+
+(* A wrapper's only constructor is checked with its parameter telescope
+   when binding the parent. *)
+let reflection_roles =
+  List.concat_map
+    (function
+      | parent, Wrapper (role, _) -> [ (role, (parent, None)) ]
+      | parent, Closed roles ->
+          List.map (fun (role, fields) -> (role, (parent, Some fields))) roles)
+    reflection_data
 
 (* The postulated operations of the TC monad that Agda 2.8.0 declares. *)
 let reflection_operations =
@@ -1490,35 +1544,33 @@ let reflection_container e token builtin id (info : Core.datatype) annotation =
       (builtin ^ " needs a universe-polymorphic wrapper with a " ^ annotation
      ^ " field")
 
-(* Check each closed constructor at its pragma, where its role is known.
-   The order of declarations does not determine the roles. *)
-let reflection_fields e token builtin parent =
+let reflection_field e token builtin field =
   let known name =
     match Session.builtin e name with
-    | Some id -> Core.Def id
+    | Some id -> id
     | None -> Session.fail e token (builtin ^ " needs " ^ name)
   in
-  match builtin with
-  | "ASSOCLEFT" | "ASSOCRIGHT" | "ASSOCNON" | "PRECUNRELATED" | "VISIBLE"
-  | "HIDDEN" | "INSTANCE" | "RELEVANT" | "IRRELEVANT" | "QUANTITY-0"
-  | "QUANTITY-ω" ->
-      []
-  | "PRECRELATED" | "AGDALITFLOAT" -> [ known "FLOAT" ]
-  | "FIXITYFIXITY" -> [ known "ASSOC"; known "PRECEDENCE" ]
-  | "MODALITY-CONSTRUCTOR" -> [ known "RELEVANCE"; known "QUANTITY" ]
-  | "ARGARGINFO" -> [ known "HIDING"; known "MODALITY" ]
-  | "AGDABLOCKERANY" | "AGDABLOCKERALL" ->
-      let list = known "LIST" in
-      [ Core.App (Core.App (list, Core.Def Core.level_zero), Core.Def parent) ]
-  | "AGDABLOCKERMETA" | "AGDALITMETA" -> [ known "AGDAMETA" ]
-  | "AGDALITNAT" -> [ known "NATURAL" ]
-  | "AGDALITWORD64" -> [ known "WORD64" ]
-  | "AGDALITCHAR" -> [ known "CHAR" ]
-  | "AGDALITSTRING" -> [ known "STRING" ]
-  | "AGDALITQNAME" -> [ known "QNAME" ]
-  | _ ->
-      Session.unsupported e token
-        ("builtin " ^ builtin ^ " outside the embedded Agda.Builtin modules")
+  let zero = Core.Def Core.level_zero in
+  let rec resolve = function
+    | Builtin name -> Core.Def (known name)
+    | Container (name, item) ->
+        let id = known name in
+        (* LIST also admits a monomorphic declaration. *)
+        let head =
+          if (Core.datatype_info e.Session.core id).Core.parameters = 1 then
+            Core.Def id
+          else Core.App (Core.Def id, zero)
+        in
+        Core.App (head, resolve item)
+    | Pair (left, right) ->
+        let sigma =
+          Core.App (Core.App (Core.Def (known "SIGMA"), zero), zero)
+        in
+        Core.App
+          ( Core.App (sigma, resolve left),
+            Core.Lam (Core.explicit "_", resolve right) )
+  in
+  resolve field
 
 let bind_builtin e token builtin name =
   let core = e.Session.core in
@@ -1912,34 +1964,35 @@ let bind_builtin e token builtin name =
       | _ -> Session.fail e token ("not in scope: " ^ name))
   | _ when List.mem_assoc builtin reflection_data ->
       let id, info = datatype () in
-      let constructors = List.assoc builtin reflection_data in
-      if
-        info.Core.record
-        || Array.length info.constructors <> List.length constructors
-      then
+      let shape = List.assoc builtin reflection_data in
+      let count =
+        match shape with Wrapper _ -> 1 | Closed roles -> List.length roles
+      in
+      if info.Core.record || Array.length info.constructors <> count then
         Session.fail e token
           (Printf.sprintf "%s needs a datatype with exactly %d constructors"
-             builtin (List.length constructors));
+             builtin count);
       (if not (builtin_module e) then
-         match builtin with
-         | "ABS" -> reflection_container e token builtin id info "STRING"
-         | "ARG" -> reflection_container e token builtin id info "ARGINFO"
-         | "ASSOC" | "PRECEDENCE" | "FIXITY" | "HIDING" | "RELEVANCE"
-         | "QUANTITY" | "MODALITY" | "ARGINFO" | "AGDABLOCKER" | "AGDALITERAL"
-           ->
+         match shape with
+         | Wrapper (_, annotation) ->
+             reflection_container e token builtin id info annotation
+         | Closed roles ->
              if not (info.defined && closed info id) then
-               Session.fail e token (builtin ^ " needs a closed datatype in Set")
-         | _ -> reflection_outside ());
+               Session.fail e token (builtin ^ " needs a closed datatype in Set");
+             let arities =
+               Array.to_list info.constructors
+               |> List.map (fun c -> (Session.constructor_of e c).Core.fields)
+             in
+             let expected =
+               List.map (fun (_, fields) -> List.length fields) roles
+             in
+             if List.sort Int.compare arities <> List.sort Int.compare expected
+             then
+               Session.unsupported e token
+                 (builtin ^ " has unexpected constructor arities"));
       bind builtin id
-  | _
-    when List.exists
-           (fun (_, constructors) -> List.mem builtin constructors)
-           reflection_data -> (
-      let parent, _ =
-        List.find
-          (fun (_, constructors) -> List.mem builtin constructors)
-          reflection_data
-      in
+  | _ when List.mem_assoc builtin reflection_roles -> (
+      let parent, signature = List.assoc builtin reflection_roles in
       let candidates =
         match Scope.find e.scope name with
         | Some { entity = Session.Constructors uses; _ } ->
@@ -1954,17 +2007,21 @@ let bind_builtin e token builtin name =
           candidates
       with
       | [ id ] ->
-          (if not (builtin_module e || parent = "ABS" || parent = "ARG") then
-             let info = Session.constructor_of e id in
-             let fields = reflection_fields e token builtin info.datatype in
-             if
-               info.fields <> List.length fields
-               || not
-                    (has_type id
-                       (List.fold_right arrow fields (Core.Def info.datatype)))
-             then
-               Session.fail e token
-                 (builtin ^ " needs its declared constructor type"));
+          (match signature with
+          | Some signature when not (builtin_module e) ->
+              let info = Session.constructor_of e id in
+              let fields =
+                List.map (reflection_field e token builtin) signature
+              in
+              if
+                info.fields <> List.length fields
+                || not
+                     (has_type id
+                        (List.fold_right arrow fields (Core.Def info.datatype)))
+              then
+                Session.fail e token
+                  (builtin ^ " needs its declared constructor type")
+          | _ -> ());
           bind builtin id
       | _ -> Session.fail e token (builtin ^ " needs a constructor of " ^ parent)
       )

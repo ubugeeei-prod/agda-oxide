@@ -2126,7 +2126,9 @@ unfolded = refl
           ("POLARITY X", "[SafeFlagPolarity] Cannot use POLARITY pragma");
           ("TERMINATING", "[SafeFlagTerminating] Cannot use TERMINATING pragma");
         ]);
-  it "should bind reflection builtins only where Agda's modules do" (fun () ->
+  it
+    "should check reflection parents and reserve TC operations for embedded \
+     modules" (fun () ->
       (* Name, Meta, and Float are postulates of type Set anywhere. *)
       accepts
         "postulate N F M : Set\n\
@@ -2137,9 +2139,7 @@ unfolded = refl
         "QNAME needs a postulate of type Set";
       rejects "postulate N : Set₁\n{-# BUILTIN FLOAT N #-}\n"
         "FLOAT needs a postulate of type Set";
-      (* The reflection machinery trusts the shapes of the rest. Their shape
-         is checked before the refusal. *)
-      let reflection = "open import Agda.Builtin.Reflection\n" in
+      let reflection = "open import Agda.Builtin.Reflection using (var)\n" in
       rejects "record T : Set where\n{-# BUILTIN AGDATERM T #-}\n"
         "AGDATERM needs a datatype with exactly 10 constructors";
       rejects "data T : Set where\n  t : T\n{-# BUILTIN AGDATERMVAR t #-}\n"
@@ -2155,17 +2155,34 @@ unfolded = refl
       rejects
         "postulate r : Set\n{-# BUILTIN QNAME r #-}\n{-# BUILTIN QNAME r #-}\n"
         "duplicate binding for builtin QNAME";
+      rejects
+        "data T : Set where\n  a b c d e f : T\n{-# BUILTIN AGDASORT T #-}\n"
+        "AGDASORT has unexpected constructor arities";
+      rejects
+        (reflection ^ "{-# BUILTIN AGDATERMVAR var #-}\n")
+        "duplicate binding for builtin AGDATERMVAR";
       List.iter
         (fun (declarations, builtin) ->
           rejects
             (declarations ^ "\n{-# BUILTIN " ^ builtin ^ " #-}\n")
             "outside the embedded Agda.Builtin modules")
         [
-          ("data T : Set where\n  a b c d e f : T", "AGDASORT T");
-          (reflection ^ "data T : Set where\n  t : T", "AGDATERMVAR var");
           ("postulate TC : Set → Set", "AGDATCM TC");
           ("postulate r : Set", "AGDATCMRETURN r");
         ]);
+  it "should check reflected sorts at their bound field types" (fun () ->
+      let source first role =
+        "data U : Set where\n  a : " ^ first
+        ^ " → U\n\
+          \  b c d e : ℕ → U\n\
+          \  f : U\n\
+           {-# BUILTIN AGDASORT U #-}\n\
+           {-# BUILTIN " ^ role ^ " #-}\n"
+      in
+      accepts (source "ℕ" "AGDASORTLIT a");
+      rejects (source "U" "AGDASORTLIT a") "AGDASORTLIT needs";
+      rejects (source "ℕ" "AGDASORTLIT f") "AGDASORTLIT needs";
+      rejects (source "ℕ" "AGDASORTSET a") "AGDASORTSET needs AGDATERM");
   it "should bind the checked annotation and payload of a reflected abstraction"
     (fun () ->
       let source annotation =
@@ -2217,7 +2234,7 @@ data P : Set where
            {-# BUILTIN INSTANCE c #-}\n"
       in
       accepts (source "V");
-      rejects (source "V → V") "VISIBLE needs";
+      rejects (source "V → V") "HIDING has unexpected constructor arities";
       rejects
         "data V (X : Set) : Set where\n\
         \  a b c : V X\n\
