@@ -108,6 +108,13 @@ let reject_wrong_constructor_heads e constructors =
                 in
                 if not (List.exists owns candidates) then raise Term.Mismatch
             | _ -> ())
+        (* A type parameter cannot own a constructor. The signature's
+           designated frozen metavariables stand for type parameters too. *)
+        | Term.VRigid (level, [])
+          when level >= 0 && level < obligation.constructor_ctx.level ->
+            raise Term.Mismatch
+        | Term.VFlex (meta, _) when Instances_candidates.rigid_blocker e meta ->
+            raise Term.Mismatch
         | _ -> ())
     constructors
 

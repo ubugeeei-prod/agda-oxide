@@ -215,6 +215,7 @@ let generalize_variables (e : Session.state) (ctx : Session.ctx)
           e.instance_obligations
       in
       if waiting <> [] then (
+        let outer = e.session.bound_generalized in
         e.session.bound_generalized <-
           List.map
             (fun (meta, name, _) ->
@@ -222,17 +223,25 @@ let generalize_variables (e : Session.state) (ctx : Session.ctx)
                 Session.Ids.find e.session.kept_types meta
               in
               (meta, level, type_, binder_for g meta name))
-            variables;
+            variables
+          @ outer;
         Fun.protect
-          ~finally:(fun () -> e.session.bound_generalized <- [])
+          ~finally:(fun () -> e.session.bound_generalized <- outer)
           (fun () ->
+            let resolved = ref false in
             List.iter
               (fun obligation ->
-                if List.memq obligation e.instance_obligations then
-                  if Instances.resolve_obligation e ~final:false obligation then
-                    e.instance_obligations <-
-                      List.filter (( != ) obligation) e.instance_obligations)
-              waiting));
+                if
+                  List.memq obligation e.instance_obligations
+                  && Instances.resolve_obligation e ~final:false obligation
+                then (
+                  e.instance_obligations <-
+                    List.filter (( != ) obligation) e.instance_obligations;
+                  resolved := true))
+              waiting;
+            (* Constructor operands can now determine the candidate's
+               premises while the generalized variables are still bound. *)
+            if !resolved then Metas.settle_pending ~defer:true e));
       let term = rescope e ctx ~mark:g.mark metas term in
       (telescope e ctx g variables metas term, List.length variables)
 

@@ -2,6 +2,53 @@ let accepts, prelude, rejects = Source_cases.(accepts, prelude, rejects)
 let classes = Instances_class_sources_test.classes
 
 let register it =
+  it "should settle a constructor and its premise with a bound carrier"
+    (fun () ->
+      let options = "{-# OPTIONS --safe --without-K #-}\n" in
+      let source =
+        {|
+open import Agda.Builtin.Equality using (_≡_; refl)
+open import Agda.Builtin.List using (List; []; _∷_)
+open import Agda.Builtin.Nat using (Nat; zero)
+
+data More (A : Set) : Set where
+  _∷_ : A → List A → More A
+
+record Measure (A : Set) : Set where
+  field size : A → Nat
+open Measure ⦃...⦄ using (size)
+
+listMeasure : {A : Set} → ⦃ _ : Measure A ⦄ → Measure (List A)
+listMeasure .Measure.size [] = zero
+listMeasure .Measure.size (x ∷ xs) = size x
+
+equalSize : {A B : Set} → ⦃ _ : Measure A ⦄ → ⦃ _ : Measure B ⦄ → A → B → Set
+equalSize x y = size x ≡ size y
+
+|}
+      in
+      let list = "instance _ = listMeasure\n" in
+      let more =
+        {|
+instance
+  moreMeasure : {A : Set} → Measure (More A)
+  moreMeasure .Measure.size _ = zero
+|}
+      in
+      let example binder =
+        "\nconsSize : " ^ binder
+        ^ {|⦃ _ : Measure A ⦄ → (x : A) → (xs : List A) →
+  equalSize x (x ∷ xs)
+consSize x xs = refl
+|}
+      in
+      let generalized = "\nvariable A : Set\n" ^ example "" in
+      accepts ~bare:true ~options (source ^ list ^ example "{A : Set} → ");
+      accepts ~bare:true ~options (source ^ list ^ generalized);
+      rejects ~bare:true ~options (source ^ generalized) "No instance";
+      rejects ~bare:true ~options
+        (source ^ list ^ more ^ generalized)
+        "Resolve instance argument");
   it "should search families blocked on a bound or generalized projection"
     (fun () ->
       let family =
