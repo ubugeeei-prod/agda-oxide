@@ -65,8 +65,10 @@ let () =
       in
       assert_eq ~expected:3 (count text "(rule\n");
       assert_eq ~expected:3 (count text "(sandbox always)");
-      assert_eq ~expected:3 (count text "(concurrent");
-      assert_eq ~expected:9 (count text "%{exe:../dump_test.exe}");
+      assert_eq ~expected:3 (count text "%{exe:../dump_test.exe}");
+      List.iter
+        (fun dump -> assert_eq ~expected:3 (count text ("    " ^ dump ^ " ")))
+        [ "lossless"; "hir"; "clif" ];
       List.iter
         (fun snapshot ->
           require

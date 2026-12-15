@@ -131,22 +131,19 @@ let dump_rule buffer ~from_dumps fixture =
     (fun (_, snapshot) ->
       Printf.bprintf buffer "\n  (glob_files ../.snap/%s)" snapshot)
     snapshots;
-  Buffer.add_string buffer ")\n (action\n  (concurrent";
+  Printf.bprintf buffer
+    ")\n\
+    \ (action\n\
+    \  (run\n\
+    \    %%{exe:../dump_test.exe}\n\
+    \    %%{dep:../../../agda-oxide/bin/ag2o.exe}\n\
+    \    %s\n\
+    \    %s\n\
+    \    %s\n"
+    from_dumps fixture.relative
+    (String.concat ":" fixture.includes);
   List.iter
-    (fun (dump, snapshot) ->
-      Printf.bprintf buffer
-        "\n\
-        \   (run\n\
-        \    %%{exe:../dump_test.exe}\n\
-        \    %s\n\
-        \    %%{dep:../../../agda-oxide/bin/ag2o.exe}\n\
-        \    %s\n\
-        \    %s\n\
-        \    %s\n\
-        \    %s)"
-        dump from_dumps fixture.relative
-        (String.concat ":" fixture.includes)
-        snapshot)
+    (fun (dump, snapshot) -> Printf.bprintf buffer "    %s %s\n" dump snapshot)
     snapshots;
   Buffer.add_string buffer ")))\n\n"
 
