@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Kitcat Base](history/2026_12_16_kitcat_base/README.md) checks display aliases and absurd lambdas.
+
 [Composed record fields](history/2026_12_16_composed_record_fields/README.md) checks Sigma and Fiber in upstream Cubical.
 
 [Suspension edges](history/2026_12_16_suspension_edge/README.md) checks the original Cubical sphere multiplication module.
