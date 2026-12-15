@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Qualified instances](history/2026_12_15_qualified_instances/README.md) adds two Graded Type Theory modules.
+
 [Higher directed graphs](history/2026_12_15_pending_relations/README.md) covers three additional modules.
 
 [Recursive path images in the James construction](history/2026_12_15_recursive_path_images/README.md) brings Cubical to 819 modules.
