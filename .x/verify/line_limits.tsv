@@ -48,7 +48,6 @@ agda-oxide/semantics/library/library.ml	1389
 lib/agda/markdown/markdown/block.agda	769
 lib/agda/markdown/markdown/inline.agda	1091
 lib/agda/markdown/markdown/site.agda	870
-lib/agda/ui/ui/compile.agda	1861
 lib/agda/ui/ui/ssr.agda	895
 web/playground/examples/02_data_structures/red_black_trees.agda	697
 web/playground/examples/05_mathematics/prime_factorization.agda	693
