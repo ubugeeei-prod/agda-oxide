@@ -10,28 +10,11 @@ let log_directory = Logged_command.log_directory
 let spawn_logged, command_output = Logged_command.(spawn_logged, command_output)
 let run = Logged_command.run
 
-let compact_output, excerpt_limit =
-  Logged_command.(compact_output, excerpt_limit)
+let files, implementation_roots, tested, suffix =
+  Inventory.(files, implementation_roots, tested, suffix)
 
-let contains text fragment =
-  let length = String.length fragment in
-  if length = 0 then true
-  else
-    let last = String.length text - length in
-    let first = fragment.[0] in
-    let rec matches start offset =
-      offset = length
-      || text.[start + offset] = fragment.[offset]
-         && matches start (offset + 1)
-    in
-    let rec search position =
-      position <= last
-      &&
-      match String.index_from_opt text position first with
-      | Some start when start <= last -> matches start 1 || search (start + 1)
-      | _ -> false
-    in
-    search 0
+let resolved_agda_libraries, library_modules, check_fixtures =
+  Verification_inputs.(resolved_agda_libraries, library_modules, check_fixtures)
 
 type verification = Native_build.verification = Incremental | Full | Uncached
 
@@ -42,7 +25,9 @@ let native_build, follow_native, run_native =
   Native_build.(native_build, follow_native, run_native)
 
 let make_progress () =
-  let mode = if compact_output () then Progress.Compact else Rich in
+  let mode =
+    if Logged_command.compact_output () then Progress.Compact else Rich
+  in
   let term = Sys.getenv_opt "TERM" in
   let interactive = Unix.isatty Unix.stdout && term <> Some "dumb" in
   let preference =
@@ -75,147 +60,6 @@ let audit ?announce progress label check =
   phase ?announce progress label (fun () ->
       check ();
       "")
-
-let fixtures_from_manifest () =
-  match Manifest.parse (Manifest.read ()) with
-  | Ok fixtures -> fixtures
-  | Error message -> fail message
-  | exception Failure message -> fail message
-
-let sorted_entries, files, with_extension, suffix =
-  Inventory.(sorted_entries, files, with_extension, suffix)
-
-let implementation_roots, implementations, tested =
-  Inventory.(implementation_roots, implementations, tested)
-
-(* The checkout of a fixture is the pinned revision, unchanged, with its
-   reviewed notices, entrypoints, and compatibility roots. *)
-let check_fixture gitlinks (fixture : Manifest.fixture) =
-  let git arguments =
-    run ([ "git"; "-C"; fixture.path ] @ arguments) |> String.trim
-  in
-  if git [ "rev-parse"; "HEAD" ] <> fixture.revision then
-    fail ("fixture revision: " ^ fixture.name);
-  let gitlink =
-    List.assoc_opt fixture.path (Lazy.force gitlinks)
-    |> Option.value ~default:""
-  in
-  if
-    not
-      (String.starts_with ~prefix:("160000 " ^ fixture.revision ^ " ") gitlink)
-  then fail ("fixture gitlink: " ^ fixture.name);
-  if git [ "diff"; "HEAD"; "--" ] <> "" then
-    fail ("modified fixture: " ^ fixture.name);
-  if git [ "ls-files"; "--others"; "--exclude-standard" ] <> "" then
-    fail ("untracked fixture input: " ^ fixture.name);
-  List.iter
-    (fun (notice, hash) ->
-      let output = run [ "sha256sum"; Filename.concat fixture.path notice ] in
-      if not (String.starts_with ~prefix:(hash ^ " ") output) then
-        fail ("fixture notice changed: " ^ notice))
-    fixture.notices;
-  List.iter
-    (fun entrypoint ->
-      if not (Sys.file_exists (Filename.concat fixture.path entrypoint)) then
-        fail ("missing entrypoint: " ^ entrypoint))
-    fixture.entrypoints;
-  List.iter
-    (fun root ->
-      let path = Filename.concat fixture.path root in
-      if not (Sys.file_exists path && Sys.is_directory path) then
-        fail ("missing compatibility root: " ^ path))
-    fixture.coverage_roots;
-  git [ "ls-files"; "-z"; "--"; "*.agda"; "*.lagda"; "*.lagda.*" ]
-  |> String.split_on_char '\000'
-  |> List.filter (fun path -> path <> "")
-  |> List.iter (fun relative ->
-         let source = Filename.concat fixture.path relative in
-         (* A tracked editor lock can end in .agda. Never dereference it.
-            Corpus enumeration independently requires regular source blobs. *)
-         if
-           (Unix.lstat source).st_kind = Unix.S_REG
-           && contains (read_file source) "SPDX-License-Identifier:"
-         then
-           if not (List.mem_assoc relative fixture.notices) then
-             fail ("unreviewed file-level license: " ^ source))
-
-let check_fixtures () =
-  let fixtures = fixtures_from_manifest () in
-  let gitlinks =
-    lazy
-      (let paths =
-         List.map (fun (fixture : Manifest.fixture) -> fixture.path) fixtures
-       in
-       Logged_command.run_stdout
-         ([ "git"; "ls-files"; "--stage"; "-z"; "--" ] @ paths)
-       |> String.split_on_char '\000'
-       |> List.filter_map (fun entry ->
-              match String.index_opt entry '\t' with
-              | None -> None
-              | Some separator ->
-                  let path_start = separator + 1 in
-                  Some
-                    ( String.sub entry path_start
-                        (String.length entry - path_start),
-                      String.sub entry 0 separator )))
-  in
-  List.iter (check_fixture gitlinks) fixtures;
-  List.length fixtures
-
-(* The Agda libraries under lib/agda, in directory order. Each directory
-   holds exactly the one library file that [Agda_library.file_of] names. *)
-let agda_libraries () =
-  let root = Agda_library.root in
-  if not (Sys.file_exists root) then []
-  else
-    sorted_entries root
-    |> List.filter_map (fun entry ->
-           let directory = Filename.concat root entry in
-           if entry = "README.md" then None
-           else if not (Sys.is_directory directory) then
-             fail ("not an Agda library directory: " ^ directory)
-           else
-             let file = Agda_library.file_of directory in
-             match
-               List.filter (suffix ".agda-lib") (sorted_entries directory)
-             with
-             | [ name ] when Filename.concat directory name = file -> (
-                 match Agda_library.parse ~directory (read_file file) with
-                 | Ok library -> Some library
-                 | Error message -> fail message)
-             | _ -> fail ("expected exactly one library file: " ^ file))
-
-(* Each library with its transitive dependencies. *)
-let resolved_agda_libraries () =
-  match Agda_library.closure (agda_libraries ()) with
-  | Ok resolved -> resolved
-  | Error message -> fail message
-
-let library_modules (library : Agda_library.t) =
-  files library.directory |> List.filter (suffix ".agda")
-
-let proof_targets () =
-  let prelude =
-    if Proof_stamp.has_prelude () then (
-      if not (contains (read_file Proof_stamp.prelude_source) "--safe") then
-        fail
-          ("specification does not declare --safe: "
-         ^ Proof_stamp.prelude_source);
-      [ Proof_stamp.prelude_source ])
-    else []
-  in
-  prelude
-  @ List.map
-      (fun implementation ->
-        let specification = with_extension ".agda" implementation in
-        if not (Sys.file_exists specification) then
-          fail ("missing colocated proof: " ^ implementation);
-        if not (tested implementation) then
-          fail ("missing module tests: " ^ implementation);
-        if not (contains (read_file specification) "--safe") then
-          fail ("specification does not declare --safe: " ^ specification);
-        specification)
-      (implementations ())
 
 let proof_workers () =
   match Sys.getenv_opt "AGX_PROOF_JOBS" with
@@ -278,7 +122,7 @@ let run_proof_groups ?background progress ~invocation ~completed ~total ~on_pass
 
 let check_proofs ?background ~mode progress agda =
   phase ~announce:true progress "Check specifications with Agda" (fun () ->
-      let specifications = proof_targets () in
+      let specifications = Verification_inputs.proof_targets () in
       let libraries = resolved_agda_libraries () in
       let modules =
         List.concat_map (fun (library, _) -> library_modules library) libraries
@@ -360,8 +204,12 @@ let check_proofs ?background ~mode progress agda =
 
 let check_toolchain progress =
   phase progress "Check toolchain and licenses" (fun () ->
-      if not (contains (run [ "ocamlopt"; "-help" ]) "-extension-universe") then
-        fail "native checks require OxCaml. Run nix run .#x -- setup.";
+      if
+        not
+          (Verification_inputs.contains
+             (run [ "ocamlopt"; "-help" ])
+             "-extension-universe")
+      then fail "native checks require OxCaml. Run nix run .#x -- setup.";
       let compiler = String.trim (run [ "ocamlopt"; "-version" ]) in
       let packages = Workspace_audit.check_licenses () in
       ignore
@@ -379,715 +227,6 @@ let check_native progress ~mode ~format =
   check_toolchain progress;
   run_native ~mode progress (native_build ~mode ~format)
 
-(* The colocated specifications, with the prelude first when the workspace
-   has one: it is both a source and the include directory of every other
-   one. *)
-let specifications () =
-  (if Proof_stamp.has_prelude () then [ Proof_stamp.prelude_source ] else [])
-  @ List.map (with_extension ".agda") (implementations ())
-
-(* Upstream Agda accepts each entrypoint of a fixture. *)
-let check_oracle_fixture agda ~version (fixture : Manifest.fixture) =
-  if version <> fixture.oracle_version then
-    fail ("oracle version mismatch for " ^ fixture.name);
-  let includes =
-    List.concat_map (fun path -> [ "-i"; path ]) fixture.includes
-  in
-  List.iter
-    (fun entrypoint ->
-      let target = Filename.concat fixture.path entrypoint in
-      ignore
-        (run
-           ([ agda; "--no-libraries" ] @ fixture.flags @ includes @ [ target ]));
-      Printf.printf "oracle: %s accepted (not an Ag2O compatibility result)\n%!"
-        target)
-    fixture.entrypoints
-
-(* Every fixture names the same pinned Agda, and [agda] must be that release. *)
-let pinned_agda agda =
-  let version = String.trim (run [ agda; "--numeric-version" ]) in
-  match
-    List.sort_uniq String.compare
-      (List.map
-         (fun (fixture : Manifest.fixture) -> fixture.oracle_version)
-         (fixtures_from_manifest ()))
-  with
-  | [ pinned ] when pinned = version -> version
-  | [ pinned ] ->
-      fail
-        (Printf.sprintf "%s is Agda %s; the oracle needs pinned Agda %s" agda
-           version pinned)
-  | _ -> fail "the manifest must name exactly one oracle version"
-
-(* Owned feature cases, in path order. A file that is not a valid case fails
-   discovery; chapter READMEs and Agda's ignored interface outputs are
-   skipped. *)
-let feature_cases () =
-  let root = Feature_case.root in
-  let errors = ref [] in
-  let cases =
-    if not (Sys.file_exists root) then []
-    else
-      sorted_entries root
-      |> List.concat_map (fun entry ->
-             let directory = Filename.concat root entry in
-             if entry = "README.md" then []
-             else if not (Sys.is_directory directory) then
-               fail ("not a feature chapter directory: " ^ directory)
-             else
-               sorted_entries directory
-               |> List.filter_map (fun name ->
-                      if
-                        suffix ".agdai" name || name = "_build"
-                        || name = "README.md"
-                      then None
-                      else
-                        let path = entry ^ "/" ^ name in
-                        match
-                          Feature_case.parse ~path
-                            (read_file (Filename.concat root path))
-                        with
-                        | Ok case -> Some case
-                        | Error message ->
-                            errors := message :: !errors;
-                            None))
-  in
-  List.iter
-    (fun case ->
-      match Feature_case.dependencies cases case with
-      | Ok _ -> ()
-      | Error message -> errors := message :: !errors)
-    cases;
-  match List.rev !errors with
-  | [] -> cases
-  | errors ->
-      fail
-        (Printf.sprintf "%d invalid feature cases:\n%s" (List.length errors)
-           (String.concat "\n" errors))
-
-let replace_all text ~pattern ~by =
-  let length = String.length pattern in
-  let buffer = Buffer.create (String.length text) in
-  let rec copy position =
-    if position < String.length text then
-      if
-        length > 0
-        && position + length <= String.length text
-        && String.sub text position length = pattern
-      then (
-        Buffer.add_string buffer by;
-        copy (position + length))
-      else (
-        Buffer.add_char buffer text.[position];
-        copy (position + 1))
-  in
-  copy 0;
-  Buffer.contents buffer
-
-type oracle_selection = Invocation.oracle_selection =
-  | All_cases
-  | Features of string option
-  | Upstream_accepted
-  | Upstream_rejected
-  | Proof_controls
-
-type oracle_scope = Invocation.oracle_scope = {
-  selection : oracle_selection;
-  jobs : int;
-}
-
-let feature_timeout = 300.
-
-type feature_run = {
-  case : Feature_case.case;
-  directory : string;
-  pid : int;
-  started : float;
-}
-
-(* Keep the declared imports at their relative paths. Each case gets a
-   private include tree so Agda never shares or publishes its interfaces. *)
-let copy_oracle_inputs ~root ~directory paths =
-  List.iter
-    (fun path ->
-      let target = Filename.concat directory path in
-      make_directory (Filename.dirname target);
-      Out_channel.with_open_bin target (fun channel ->
-          output_string channel (read_file (Filename.concat root path))))
-    paths
-
-let start_feature agda scratch cases index (case : Feature_case.case) =
-  let directory = Printf.sprintf "%s/%04d" scratch index in
-  let paths =
-    match Feature_case.dependencies cases case with
-    | Ok paths -> paths
-    | Error message -> fail message
-  in
-  copy_oracle_inputs ~root:Feature_case.root ~directory paths;
-  let descriptor =
-    Unix.openfile
-      (Filename.concat directory "agda.log")
-      [ Unix.O_WRONLY; Unix.O_CREAT; Unix.O_TRUNC ]
-      0o600
-  in
-  let arguments =
-    [|
-      agda;
-      "--no-libraries";
-      "-i";
-      directory;
-      Filename.concat directory case.path;
-    |]
-  in
-  let pid =
-    Fun.protect
-      ~finally:(fun () -> Unix.close descriptor)
-      (fun () ->
-        Unix.create_process agda arguments Unix.stdin descriptor descriptor)
-  in
-  { case; directory; pid; started = Unix.gettimeofday () }
-
-(* Agda's output with the private copy's paths shown at the include root. *)
-let feature_output run =
-  let output = read_file (Filename.concat run.directory "agda.log") in
-  let root = Feature_case.root ^ "/" in
-  (* The canonical path first: it contains the temporary one on macOS. *)
-  replace_all
-    (replace_all output ~pattern:(Unix.realpath run.directory ^ "/") ~by:root)
-    ~pattern:(run.directory ^ "/") ~by:root
-
-let judge_feature run status =
-  let output = feature_output run in
-  let path = Filename.concat Feature_case.root run.case.path in
-  let problem =
-    match (status, run.case.expectation) with
-    | Some (Unix.WEXITED 0), Feature_case.Accept -> None
-    | Some (Unix.WEXITED 42), Reject error when contains output error -> None
-    | Some (Unix.WEXITED 42), Reject error ->
-        Some ("Agda rejected it without the expected error: " ^ error)
-    | Some (Unix.WEXITED 0), Reject _ ->
-        Some "Agda accepted it, but the header expects reject"
-    | Some (Unix.WEXITED 42), Accept ->
-        Some "Agda rejected it, but the header expects accept"
-    | Some (Unix.WEXITED code), _ ->
-        Some (Printf.sprintf "infrastructure failure: Agda exited with %d" code)
-    | Some (Unix.WSIGNALED signal | Unix.WSTOPPED signal), _ ->
-        Some
-          (Printf.sprintf "infrastructure failure: Agda stopped by signal %d"
-             signal)
-    | None, _ ->
-        Some
-          (Printf.sprintf "infrastructure failure: timed out after %.0f s"
-             feature_timeout)
-  in
-  Option.map
-    (fun problem ->
-      let log =
-        Printf.sprintf "%s/feature_%s.log" (log_directory ())
-          (String.map (function '/' -> '_' | byte -> byte) run.case.path)
-      in
-      make_directory (log_directory ());
-      Out_channel.with_open_bin log (fun channel ->
-          output_string channel output);
-      Printf.sprintf "%s: %s; full log: %s\n%s" path problem log
-        (Progress.failure_excerpt ~limit:(excerpt_limit ()) ~stdout:output
-           ~stderr:""))
-    problem
-
-let stop_feature run =
-  (try Unix.kill run.pid Sys.sigkill with Unix.Unix_error _ -> ());
-  ignore (Unix.waitpid [] run.pid)
-
-(* Run the selected cases with at most [jobs] Agda processes and return the
-   problems in path order. *)
-let run_features agda ~jobs cases selected =
-  Exec.with_directory @@ fun scratch ->
-  let pending = ref (List.mapi (fun index case -> (index, case)) selected) in
-  let running = ref [] in
-  let problems = ref [] in
-  let settle run status =
-    Option.iter
-      (fun problem -> problems := (run.case.path, problem) :: !problems)
-      (judge_feature run status);
-    Exec.remove_tree run.directory
-  in
-  let rec loop () =
-    while List.length !running < jobs && !pending <> [] do
-      match !pending with
-      | (index, case) :: rest ->
-          pending := rest;
-          running := start_feature agda scratch cases index case :: !running
-      | [] -> ()
-    done;
-    if !running <> [] then (
-      let before = List.length !running in
-      running :=
-        List.filter
-          (fun run ->
-            match Unix.waitpid [ Unix.WNOHANG ] run.pid with
-            | 0, _ ->
-                if Unix.gettimeofday () -. run.started < feature_timeout then
-                  true
-                else (
-                  stop_feature run;
-                  settle run None;
-                  false)
-            | _, status ->
-                settle run (Some status);
-                false)
-          !running;
-      if List.length !running = before then ignore (Unix.select [] [] [] 0.05);
-      loop ())
-  in
-  Fun.protect
-    ~finally:(fun () -> List.iter stop_feature !running)
-    (fun () -> loop ());
-  List.sort (fun (left, _) (right, _) -> String.compare left right) !problems
-  |> List.map snd
-
-let check_features agda ~version ~jobs ~filter =
-  let cases = feature_cases () in
-  let chapters =
-    match filter with
-    | None -> Feature_case.chapters
-    | Some filter -> (
-        match
-          List.filter (Feature_case.selects filter) Feature_case.chapters
-        with
-        | [] -> fail ("no feature chapter matches " ^ filter)
-        | chapters -> chapters)
-  in
-  let selected =
-    List.filter
-      (fun (case : Feature_case.case) -> List.memq case.chapter chapters)
-      cases
-  in
-  let count predicate = List.length (List.filter predicate selected) in
-  let rejects =
-    count (fun case ->
-        match case.expectation with Reject _ -> true | Accept -> false)
-  in
-  let chapters_with_cases =
-    List.length
-      (List.filter
-         (fun chapter ->
-           List.exists
-             (fun (case : Feature_case.case) -> case.chapter == chapter)
-             selected)
-         chapters)
-  in
-  match run_features agda ~jobs cases selected with
-  | [] ->
-      Printf.printf
-        "oracle: %d feature cases in %d chapters matched pinned Agda %s (%d \
-         accept, %d reject)\n\
-         %!"
-        (List.length selected) chapters_with_cases version
-        (List.length selected - rejects)
-        rejects
-  | problems ->
-      List.iter print_endline problems;
-      fail
-        (Printf.sprintf "%d of %d feature cases did not match pinned Agda %s"
-           (List.length problems) (List.length selected) version)
-
-let check_owned_oracle agda ~version =
-  (* Agda rebuilds shared library interfaces when typechecking options change.
-     Check the entries that enable Prop after the other entries so their
-     interfaces do not replace ones that the other checks can still reuse. *)
-  let without_prop, with_prop =
-    List.partition
-      (fun (fixture : Manifest.fixture) ->
-        not (List.mem "--prop" fixture.flags))
-      (fixtures_from_manifest ())
-  in
-  List.iter (check_oracle_fixture agda ~version) (without_prop @ with_prop);
-  let owned = ".x/fixtures/owned" in
-  let check_owned ?expected name =
-    run ?expected
-      [ agda; "--no-libraries"; "-i"; owned; owned ^ "/" ^ name ^ ".agda" ]
-  in
-  List.iter
-    (fun name -> ignore (check_owned name))
-    [
-      "identity";
-      "nat";
-      "natural_limit";
-      "recursive_nat";
-      "sort_shadow";
-      "split_order_fields";
-      "trailing_hidden_bound";
-      "irrelevant_definitions";
-      "builtin_modules";
-      "own_natural";
-      "sibling_builtins";
-      "index_cycles";
-      "abstracted_fields";
-      "scoped_helpers";
-      "solvable_metas";
-      "positivity_accepted";
-      "positivity_occurrences";
-      "inductivity_declared";
-      "candidate_constructors";
-      "opened_fields";
-      "sized_recursion";
-    ];
-  let rejected = check_owned ~expected:42 "wrong_type" in
-  if not (contains rejected "Bool !=< Nat") then
-    fail "unexpected negative fixture failure";
-  let stuck = check_owned ~expected:42 "split_order_stuck" in
-  if not (contains stuck "h x (checked false) != false") then
-    fail "unexpected split order fixture failure";
-  print_endline
-    "oracle: owned identity, naturals, split order, builtin bindings, index \
-     cycles, with-abstraction, where blocks on with clauses, solvable \
-     metavariables, and sized recursion accepted; wrong_type and \
-     split_order_stuck rejected for the expected reasons";
-  let rejected = owned ^ "/rejected" in
-  let count = ref 0 in
-  List.iter
-    (fun category ->
-      let directory = Filename.concat rejected category in
-      List.iter
-        (fun name ->
-          if suffix ".agda" name then (
-            let path = Filename.concat directory name in
-            (* The first line names the error that pinned Agda reports. *)
-            let header = In_channel.with_open_bin path input_line in
-            let prefix = "-- Pinned Agda 2.8.0 rejects this module with " in
-            let error =
-              if String.starts_with ~prefix header then
-                let start = String.length prefix in
-                String.sub header start (String.length header - start - 1)
-              else fail ("missing the expected Agda error in " ^ path)
-            in
-            let output =
-              run ~expected:42 [ agda; "--no-libraries"; "-i"; directory; path ]
-            in
-            if not (contains output ("error: " ^ error)) then
-              fail (path ^ " was not rejected with " ^ error);
-            incr count))
-        (sorted_entries directory))
-    (sorted_entries rejected);
-  Printf.printf "oracle: %d owned modules rejected with the expected errors\n"
-    !count
-
-let upstream_test_directory = Fixture_rules.upstream_test_directory
-let upstream_test_root = Filename.concat ".x/fixtures" upstream_test_directory
-
-let read_upstream file parse =
-  let inventory = Filename.concat ".x/fixtures" file in
-  let has_flags path =
-    Sys.file_exists (Filename.concat upstream_test_root path)
-  in
-  match parse ~inventory ~has_flags (read_file inventory) with
-  | Ok cases -> cases
-  | Error message -> fail message
-
-let upstream_acceptances () =
-  read_upstream "upstream_accepted.tsv" Upstream_case.acceptances
-
-let upstream_rejections () =
-  read_upstream "upstream_rejected.tsv" Upstream_case.rejections
-
-let run_upstream agda (case : _ Upstream_case.t) =
-  let original = Filename.concat upstream_test_root case.source in
-  let flags =
-    match case.flags with
-    | None -> Upstream_flags.default
-    | Some path -> (
-        match Upstream_flags.read (Filename.concat upstream_test_root path) with
-        | Ok flags -> flags
-        | Error message -> fail message)
-  in
-  Exec.with_directory (fun scratch ->
-      copy_oracle_inputs ~root:upstream_test_root ~directory:scratch
-        (case.source :: case.dependencies);
-      let path = Filename.concat scratch case.source in
-      let source = Unix.realpath path in
-      let result =
-        Exec.run ~timeout:60. ~max_output:1_048_576
-          ([
-             agda;
-             "--no-libraries";
-             "-i";
-             Filename.dirname path;
-             "-i";
-             scratch;
-             source;
-           ]
-          @ Upstream_flags.agda flags)
-      in
-      (original, source, result))
-
-let check_upstream_acceptances agda ~version =
-  let cases = upstream_acceptances () in
-  List.iter
-    (fun case ->
-      let path, source, result = run_upstream agda case in
-      let output = result.stdout ^ "\n" ^ result.stderr in
-      if result.status <> Exec.Exited 0 then
-        fail (Printf.sprintf "%s: expected Agda acceptance\n%s" path output);
-      match Upstream_case.missing_warning ~source ~output case.expected with
-      | None -> ()
-      | Some warning ->
-          fail
-            (Printf.sprintf
-               "%s: expected Agda warning %s in the selected source\n%s" path
-               (Upstream_case.show_warning warning)
-               output))
-    cases;
-  Printf.printf "oracle: %d upstream modules accepted by Agda %s\n%!"
-    (List.length cases) version
-
-let check_upstream_rejections agda ~version =
-  let cases = upstream_rejections () in
-  List.iter
-    (fun case ->
-      let path, source, result = run_upstream agda case in
-      let output = result.stdout ^ result.stderr in
-      if
-        result.status <> Exec.Exited 42
-        || not (Upstream_case.matches_rejection ~source ~output case.expected)
-      then
-        fail
-          (Printf.sprintf "%s: expected Agda exit 42 with %s\n%s" path
-             (Upstream_case.show_rejection case.expected)
-             output))
-    cases;
-  Printf.printf
-    "oracle: %d upstream modules rejected with the expected errors by Agda %s\n\
-     %!"
-    (List.length cases) version
-
-let known_wrong_acceptances = ".x/fixtures/feature_known_wrong_acceptances.txt"
-
-let known_wrong cases =
-  let known =
-    match Feature_case.parse_known (read_file known_wrong_acceptances) with
-    | Ok known -> known
-    | Error message -> fail (known_wrong_acceptances ^ ": " ^ message)
-  in
-  (match Feature_case.check_known known cases with
-  | Ok () -> ()
-  | Error message -> fail (known_wrong_acceptances ^ ": " ^ message));
-  known
-
-(* Print generated rules, or fail on an inconsistent inventory. *)
-let print_rules = function
-  | Ok rules -> print_string rules
-  | Error message -> fail message
-
-(* Rules for .x/fixtures/features: one ag2o run per case, depending on the case
-   and the siblings it imports, and one parity and snapshot check per chapter. *)
-let feature_rules () =
-  let cases = feature_cases () in
-  ignore (known_wrong cases);
-  print_rules (Fixture_rules.feature cases)
-
-(* Rules for .x/fixtures/dumps: the lossless, semantic and AOT dumps of every
-   owned fixture, one ag2o run and one snapshot per fixture and kind, below
-   ../.snap/<kind>/<group>/, where a group is a feature chapter or an owned
-   directory. A feature case depends on the siblings it imports; any other
-   fixture on the sources of its directory, which it may import. *)
-let dump_rules () =
-  let features = feature_cases () in
-  let owned = ".x/fixtures/owned" in
-  let others =
-    files owned
-    |> List.filter (fun path ->
-           suffix ".agda" path
-           && not (String.starts_with ~prefix:(owned ^ "/features/") path))
-    |> List.map (fun path ->
-           String.sub path
-             (String.length owned + 1)
-             (String.length path - String.length owned - 1))
-  in
-  print_rules (Fixture_rules.dump ~features ~owned:others)
-
-(* The modules the JavaScript backend's conformance runs cover: every
-   playground example and every owned fixture at the top of the owned
-   directory, in path order. *)
-let javascript_cases () =
-  let examples = "web/playground/examples" in
-  let owned = ".x/fixtures/owned" in
-  (files examples |> List.filter (suffix ".agda"))
-  @ (files owned
-    |> List.filter (fun path ->
-           suffix ".agda" path && Filename.dirname path = owned))
-  |> List.sort String.compare
-
-(* The feature matrix and the chapter READMEs in the case directory, derived
-   from the case headers and comments, the chapters' outcome snapshots, and
-   the known wrong acceptances. *)
-let feature_inputs () =
-  let cases = feature_cases () in
-  let known = known_wrong cases in
-  let chapters =
-    List.map
-      (fun chapter ->
-        let snapshot =
-          Printf.sprintf ".x/fixtures/.snap/feature_%s.snap"
-            (Feature_case.directory chapter)
-        in
-        let records =
-          if not (Sys.file_exists snapshot) then []
-          else
-            match Feature_case.parse_records (read_file snapshot) with
-            | Ok records -> records
-            | Error message -> fail (snapshot ^ ": " ^ message)
-        in
-        ( chapter,
-          List.filter
-            (fun (case : Feature_case.case) -> case.chapter == chapter)
-            cases,
-          records ))
-      Feature_case.chapters
-  in
-  let readme = read_file "README.md" in
-  let updated =
-    match Feature_case.update_readme ~known chapters readme with
-    | Ok updated -> updated
-    | Error reason -> fail ("README.md: " ^ reason)
-  in
-  (cases, known, chapters, readme, updated)
-
-let check_feature_summary () =
-  let _, _, _, readme, updated = feature_inputs () in
-  if updated <> readme then
-    fail "README.md language coverage is stale. Run ./x feature-matrix."
-
-let feature_matrix () =
-  let cases, known, chapters, readme, updated = feature_inputs () in
-  List.iter
-    (fun (chapter, cases, records) ->
-      if cases <> [] then
-        Out_channel.with_open_bin
-          (Filename.concat
-             (Filename.concat Feature_case.root
-                (Feature_case.directory chapter))
-             "README.md")
-          (fun channel ->
-            output_string channel
-              (Feature_case.chapter_readme ~known chapter cases records)))
-    chapters;
-  let path = Filename.concat Feature_case.root "README.md" in
-  Out_channel.with_open_bin path (fun channel ->
-      output_string channel
-        "# Owned feature cases\n\n\
-         Each chapter directory transcribes one page of the Agda user manual's\n\
-         language reference as owned conformance cases. The case format, the \
-         oracle,\n\
-         and the parity gate are described in [the fixtures \
-         README](../../README.md).\n\n\
-         This file is generated by `./x feature-matrix` from the case headers, \
-         the\n\
-         outcome snapshots in `.x/fixtures/.snap/feature_*.snap`, and\n\
-         `.x/fixtures/feature_known_wrong_acceptances.txt`. Do not edit it by \
-         hand.\n\n\
-         Agda's columns are pinned Agda 2.8.0's expected results, which `./x \
-         oracle`\n\
-         confirms. Ag2O's columns are the recorded outcomes of `ag2o check`. \
-         Rejected\n\
-         correctly means that Ag2O rejected a case that Agda rejects; wrong \
-         means that\n\
-         Ag2O rejected with an ordinary diagnostic a case that Agda accepts. An\n\
-         unlisted wrong acceptance fails the parity gate, so it never appears \
-         here.\n\n";
-      output_string channel (Feature_case.matrix ~known chapters));
-  if updated <> readme then
-    Out_channel.with_open_bin "README.md" (fun channel ->
-        output_string channel updated);
-  Printf.printf
-    "feature matrix: %d cases written to %s, chapter READMEs and README.md\n"
-    (List.length cases) path
-
-let check_proof_controls agda ~version =
-  let original file =
-    read_file (Filename.concat "agda-oxide/semantics/elab" file)
-  in
-  let check file text expected =
-    Exec.with_directory (fun scratch ->
-        let path = Filename.concat scratch file in
-        Out_channel.with_open_bin path (fun channel ->
-            output_string channel text);
-        let source = Unix.realpath path in
-        let result =
-          Exec.run ~timeout:60. ~max_output:1_048_576
-            (Proof_stamp.invocation ~agda source)
-        in
-        let output = result.stdout ^ result.stderr in
-        match expected with
-        | None ->
-            if result.status <> Exec.Exited 0 then
-              fail
-                (Printf.sprintf "%s: expected Agda acceptance\n%s" file output)
-        | Some (case : Proof_control.t) ->
-            if
-              result.status <> Exec.Exited 42
-              || not (Upstream_case.first_error ~source ~output case.code)
-            then
-              fail
-                (Printf.sprintf "%s: %s: expected Agda exit 42 with [%s]\n%s"
-                   file case.title case.code output))
-  in
-  List.iter (fun file -> check file (original file) None) Proof_control.files;
-  List.iter
-    (fun (case : Proof_control.t) ->
-      match Proof_control.apply case (original case.file) with
-      | Error message -> fail (case.file ^ ": " ^ message)
-      | Ok (text, _) -> check case.file text (Some case))
-    Proof_control.cases;
-  Printf.printf
-    "oracle: %d original specifications accepted and %d proof controls \
-     rejected by Agda %s\n\
-     %!"
-    (List.length Proof_control.files)
-    (List.length Proof_control.cases)
-    version
-
-let check_oracle scope agda =
-  let version = pinned_agda agda in
-  match scope.selection with
-  | All_cases ->
-      check_proof_controls agda ~version;
-      check_owned_oracle agda ~version;
-      check_upstream_acceptances agda ~version;
-      check_upstream_rejections agda ~version;
-      check_features agda ~version ~jobs:scope.jobs ~filter:None
-  | Features filter -> check_features agda ~version ~jobs:scope.jobs ~filter
-  | Upstream_accepted -> check_upstream_acceptances agda ~version
-  | Upstream_rejected -> check_upstream_rejections agda ~version
-  | Proof_controls -> check_proof_controls agda ~version
-
-let io_sources () =
-  List.concat_map files [ "agda-oxide"; "lib" ]
-  |> List.filter (fun path ->
-         path <> "agda-oxide/bin/agx.ml"
-         && (not (Dependency_policy.development_path path))
-         && (suffix ".ml" path || suffix ".mli" path)
-         && not (suffix "_test.ml" path || suffix "_test.mli" path))
-
-let import_sources () =
-  let roots =
-    if Sys.file_exists "web" then "web" :: implementation_roots
-    else implementation_roots
-  in
-  let tests =
-    if Sys.file_exists ".x/fixtures" then
-      List.map (Filename.concat ".x/fixtures") (sorted_entries ".x/fixtures")
-    else []
-  in
-  let ocaml =
-    List.filter
-      (fun path -> suffix ".ml" path || suffix ".mli" path)
-      (List.concat_map files roots @ tests)
-  in
-  (* Use the same colocated proof inventory as the self rule. The rule
-     generator never needs to glob Agda inputs under .x/fixtures. *)
-  ocaml @ specifications ()
-  @ List.concat_map library_modules (agda_libraries ())
-
 (* Run the full native build while the remaining audits and the Agda proofs
    use the time that the build spends compiling and testing. The dependency
    audit runs first because it asks Dune for a report and Dune serializes
@@ -1102,7 +241,7 @@ let check_all ~mode progress agda =
           native :=
             Some (start_background ~mode (native_build ~mode ~format:true));
           Workspace_audit.check_naming ();
-          check_feature_summary ();
+          Verification_inputs.check_feature_summary ();
           Printf.sprintf "%d pinned fixtures" (check_fixtures ()));
       let background = Option.get !native in
       check_toolchain progress;
@@ -1187,28 +326,30 @@ let verification ({ action; agda; mode; scope } : Invocation.t) =
       let prelude =
         if Proof_stamp.has_prelude () then Some Proof_stamp.prelude else None
       in
-      print_string (Check_rules.self ~prelude (specifications ()));
+      print_string
+        (Check_rules.self ~prelude (Verification_inputs.specifications ()));
       print_string
         (Check_rules.libraries ~modules:library_modules
            (resolved_agda_libraries ()));
       print_string
         (Check_rules.lint
            ~action:"(run %{exe:../.x/verify/verify.exe} io-audit %{sources})"
-           (io_sources ()));
+           (Verification_inputs.io_sources ()));
       print_string
         (Check_rules.lint
            ~action:
              "(run %{exe:../.x/verify/verify.exe} import-audit %{sources})"
-           (import_sources ()));
+           (Verification_inputs.import_sources ()));
       0
   | Feature_rules ->
-      feature_rules ();
+      Verification_inputs.feature_rules ();
       0
   | Dump_rules ->
-      dump_rules ();
+      Verification_inputs.dump_rules ();
       0
   | Javascript_rules ->
-      print_string (Fixture_rules.javascript (javascript_cases ()));
+      print_string
+        (Fixture_rules.javascript (Verification_inputs.javascript_cases ()));
       0
   | Upstream_accepted_rules ->
       Fixture_rules.upstream
@@ -1219,25 +360,25 @@ let verification ({ action; agda; mode; scope } : Invocation.t) =
                  (fun warning ->
                    Printf.sprintf " %S" (Upstream_case.show_warning warning))
                  warnings))
-        (upstream_acceptances ())
+        (Verification_inputs.upstream_acceptances ())
       |> print_string;
       0
   | Upstream_rejected_rules ->
       Fixture_rules.upstream
         ~arguments:(fun case ->
           Printf.sprintf "\n   reject %S" (Upstream_case.agx_reason case))
-        (upstream_rejections ())
+        (Verification_inputs.upstream_rejections ())
       |> print_string;
       0
   | Feature_matrix ->
-      feature_matrix ();
+      Verification_inputs.feature_matrix ();
       0
   | Fixtures ->
       phase progress "Check fixture revisions and notices" (fun () ->
           Printf.sprintf "%d pinned fixtures" (check_fixtures ()));
       0
   | Oracle ->
-      check_oracle scope agda;
+      Oracle.check scope agda;
       0
   | Naming ->
       audit progress "Check authored filenames" Workspace_audit.check_naming;
@@ -1248,7 +389,7 @@ let verification ({ action; agda; mode; scope } : Invocation.t) =
       0
   | Io_boundaries ->
       audit progress "Check production I/O boundaries" (fun () ->
-          Source_audit.check_io_boundaries (io_sources ()));
+          Source_audit.check_io_boundaries (Verification_inputs.io_sources ()));
       0
   | Licenses ->
       phase progress "Check crate licenses" (fun () ->

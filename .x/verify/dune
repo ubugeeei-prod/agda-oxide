@@ -4,7 +4,7 @@
 
 (executable
  (name verify)
- (modules verify)
+ (modules verify verification_inputs oracle)
  (libraries
   agx-json
   agx-dev.check_rules
@@ -224,11 +224,12 @@
 (library
  (name feature_case)
  (public_name agx-dev.feature_case)
- (modules feature_case))
+ (modules feature_case feature_input)
+ (private_modules feature_input))
 
 (test
  (name feature_case_test)
- (modules feature_case_test)
+ (modules feature_case_test feature_input_test)
  (libraries agx-dev.feature_case agx-test))
 
 (library
@@ -244,7 +245,7 @@
 
 (test
  (name verify_test)
- (modules verify_test)
+ (modules verify_test verification_inputs_test oracle_test)
  (libraries agx-exec agx-test unix)
  (action
   (run %{test} %{exe:verify.exe})))
