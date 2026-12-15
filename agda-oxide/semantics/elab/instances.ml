@@ -71,35 +71,85 @@ let rec entity_prefix e id = function
   | Session.Ambiguous entities -> List.find_map (entity_prefix e id) entities
   | _ -> None
 
-let visible e id =
-  let name = Core.short_name (Core.global e.Session.core id).Core.name in
-  let matches = entity_prefix e id in
-  match
-    Option.bind (Scope.find e.scope name) (fun entry -> matches entry.entity)
-  with
-  | Some _ as found -> found
-  | None -> (
-      let rec visit scope =
-        let depth = Core.depth e.core in
+let iter_qualified e note =
+  let rec visit scope =
+    let depth = Core.depth e.Session.core in
+    Core.tick e.core;
+    Core.enter e.core;
+    Scope.fold_names scope () (fun _ entry () ->
         Core.tick e.core;
-        Core.enter e.core;
-        Scope.fold_names scope () (fun _ entry () ->
-            Core.tick e.core;
-            match matches entry.entity with
-            | Some prefix -> raise (Visible prefix)
-            | None -> ());
-        Scope.fold_modules scope () (fun _ inner () -> visit inner);
-        Core.restore_depth e.core depth
-      in
-      let depth = Core.depth e.core in
-      match visit e.scope with
-      | () -> None
-      | exception Visible prefix ->
-          Core.restore_depth e.core depth;
-          Some prefix
-      | exception error ->
-          Core.restore_depth e.core depth;
-          raise error)
+        note entry.entity);
+    Scope.fold_modules scope () (fun _ inner () -> visit inner);
+    Core.restore_depth e.core depth
+  in
+  let depth = Core.depth e.core in
+  match visit e.scope with
+  | () -> ()
+  | exception error ->
+      Core.restore_depth e.core depth;
+      raise error
+
+(* Resolve qualified aliases in one walk when a class has several
+   candidates. Keep the first prefix in scope order for each candidate.
+   This table belongs to one search, never to a subsequent opening,
+   module application or change of erasure. *)
+let qualified_prefixes e candidates =
+  let prefixes = Session.Ids.create 16 in
+  List.iter
+    (fun id ->
+      Core.tick e.Session.core;
+      Session.Ids.replace prefixes id None)
+    candidates;
+  let remaining = ref (Session.Ids.length prefixes) in
+  let add id prefix =
+    match Session.Ids.find_opt prefixes id with
+    | Some None ->
+        Session.Ids.replace prefixes id (Some prefix);
+        decr remaining;
+        if !remaining = 0 then raise Exit
+    | _ -> ()
+  in
+  let rec note = function
+    | Session.Global { id; prefix; _ } -> add id prefix
+    | Session.Constructors uses ->
+        List.iter (fun use -> add use.Session.constructor 0) uses
+    | Session.Ambiguous entities -> List.iter note entities
+    | Session.Erased_alias target when e.compile_time > 0 -> note target
+    | _ -> ()
+  in
+  (try iter_qualified e note with Exit -> ());
+  prefixes
+
+let visible_candidates e candidates =
+  let hits = ref None in
+  fun id ->
+    let name = Core.short_name (Core.global e.Session.core id).Core.name in
+    let matches = entity_prefix e id in
+    match
+      Option.bind (Scope.find e.scope name) (fun entry -> matches entry.entity)
+    with
+    | Some _ as prefix -> prefix
+    | None -> (
+        match candidates with
+        | [] | [ _ ] -> (
+            let note entity =
+              match matches entity with
+              | Some prefix -> raise (Visible prefix)
+              | None -> ()
+            in
+            match iter_qualified e note with
+            | () -> None
+            | exception Visible prefix -> Some prefix)
+        | _ ->
+            let prefixes =
+              match !hits with
+              | Some map -> map
+              | None ->
+                  let map = qualified_prefixes e candidates in
+                  hits := Some map;
+                  map
+            in
+            Session.Ids.find prefixes id)
 
 (* Instance search for a relevant goal, as Agda 2.8.0 does it: the goal is
    [{Γ} → C vs]; each candidate in scope whose type ends in [C] is applied to
@@ -660,6 +710,15 @@ let collect e ctx ~relevant head =
     e.scoped_instances;
   (match head with
   | Head_def head ->
+      let candidates =
+        match Interface.candidates e.session.view unknown_class with
+        | [] -> List.rev (Interface.candidates e.session.view head)
+        | unknown ->
+            (* In the order of declaration, as Agda lists them. *)
+            List.sort_uniq Int.compare
+              (Interface.candidates e.session.view head @ unknown)
+      in
+      let qualified = visible_candidates e candidates in
       List.iter
         (fun id ->
           Core.tick e.core;
@@ -673,7 +732,7 @@ let collect e ctx ~relevant head =
                   (Option.value ~default:0
                      (Session.Ids.find_opt e.session.instance_prefixes id))
               else None
-            else if Options.qualified_instances e.options then visible e id
+            else if Options.qualified_instances e.options then qualified id
             else
               Option.bind
                 (Scope.find e.scope (Core.short_name name))
@@ -711,12 +770,7 @@ let collect e ctx ~relevant head =
                   candidate_global = Some id;
                   candidate_overlap = Session.Ids.find_opt e.session.overlap id;
                 })
-        (match Interface.candidates e.session.view unknown_class with
-        | [] -> List.rev (Interface.candidates e.session.view head)
-        | unknown ->
-            (* In the order of declaration, as Agda lists them. *)
-            List.sort_uniq Int.compare
-              (Interface.candidates e.session.view head @ unknown))
+        candidates
   | Head_var _ -> ());
   if !waiting then None else Some (List.rev !found)
 

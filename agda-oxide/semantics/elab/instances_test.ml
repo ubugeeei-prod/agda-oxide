@@ -857,6 +857,34 @@ private
         "import Choices as C hiding (next)\ntest : ℕ\ntest = C.value 3\n"
         "No instance of type";
       rejects ~modules "import Choices as C\ntest : ℕ\ntest = C.value 0\n"
+        "No instance of type";
+      (* A hidden candidate can become visible under a later alias. *)
+      accepts ~modules
+        {|
+import Choices as C hiding (next)
+first : {{p : C.Witness 3}} → ℕ
+first = C.value 3
+import Choices as D renaming (next to successor)
+second : C.value 3 ≡ 2
+second = refl
+|};
+      (* Leaving the section removes its implicit prefix. A new variable
+         in the same slot must not supply the old parameter. *)
+      let section =
+        {|
+import Choices as C hiding (next)
+module M (p : C.Witness 3) where
+  module Inner where
+    instance
+      item : C.Witness 3
+      item = p
+  good : ℕ
+  good = C.value 3
+|}
+      in
+      accepts ~modules section;
+      rejects ~modules
+        (section ^ "bad : C.Witness 3 → ℕ\nbad p = C.value 3\n")
         "No instance of type");
   it "should reject competing candidates before assigning their parameters"
     (fun () ->
