@@ -230,6 +230,19 @@ let checked_positions tokens declarations =
         | _ -> ())
       body
   in
+  (* An absurd lambda in a right-hand side has no clause body of its
+     own. Mark just its empty parentheses and leave the domain's
+     emptiness to the normal lambda checker. *)
+  let rec rhs (expr : Parse.expr) =
+    match expr.form with
+    | Absurd_lambda Explicit ->
+        for token = expr.first to expr.last do
+          if Lex.kind tokens token = Lex.Left_paren then mark token
+        done
+    | Raw_app args -> List.iter rhs args
+    | Paren body | Lambda (_, body) | Do (_, Do_result body) -> rhs body
+    | _ -> ()
+  in
   let rec visit ~exports (declaration : Parse.declaration) =
     match declaration.decl with
     | Module { name; body; _ } ->
@@ -240,12 +253,14 @@ let checked_positions tokens declarations =
         List.iter (visit ~exports:false) body
     | Signature { type_; _ } -> signature type_
     | Pattern_synonym _ -> mark declaration.token
-    | Clause { lhs = { form = Ellipsis; first; last }; _ } ->
+    | Clause { lhs = { form = Ellipsis; first; last }; rhs = body; _ } ->
+        Option.iter rhs body;
         (* The parser has distinguished an adjacent triple from a dotted
            term. Any projection in a with-pattern still has its own token. *)
         for token = first to last do
           mark token
         done
+    | Clause { rhs = Some body; _ } -> rhs body
     | Clause
         {
           rhs = None;

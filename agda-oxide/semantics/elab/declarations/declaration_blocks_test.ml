@@ -122,6 +122,27 @@ postulate
       let family = imports ^ "variable\n  u : Level\n  X : Set u\n  P : X → " in
       accepts ~bare:true ~options (family ^ "Set _\n");
       rejects ~bare:true ~options (family ^ "_\n") "CantGeneralizeOverSorts");
+  it "should distinguish absurd lambdas from clauses with absurd patterns"
+    (fun () ->
+      let options = "{-# OPTIONS -Werror #-}\n" in
+      let source =
+        {|
+data E : Set where
+data B : Set where
+  yes : B
+keep : (E → B) → E → B
+keep f = f
+|}
+      in
+      let check body = accepts ~bare:true ~options (source ^ body) in
+      let reject body = rejects ~bare:true ~options (source ^ body) in
+      check "f : E → B\nf = keep do λ ()\n";
+      check "f : E → B\nf = keep (λ ( {- gap -} ))\n";
+      check "f : B → E → B\nf = λ b ()\n";
+      reject "f : B → B\nf = λ ()\n" "the constructor yes applies";
+      reject "f : E → E → B\nf () = λ ()\n" "AbsurdPatternRequiresAbsentRHS";
+      reject "f : E → B\nf = λ ()\ng : E → B\ng () = yes\n"
+        "AbsurdPatternRequiresAbsentRHS");
   it "should unfold abstract definitions only in abstract definitions"
     (fun () ->
       let block = "abstract\n  secret : ℕ\n  secret = 2\n" in
