@@ -5,7 +5,7 @@
 val self : prelude:string option -> string list -> string
 (** One rule that checks the specifications with ag2o in every evaluation mode,
     in sequence, with the prelude directory as an include when the workspace has
-    one. *)
+    one. Each required proof also selects its sibling [.agda] files. *)
 
 val libraries :
   modules:(Agda_library.t -> string list) ->
@@ -18,4 +18,5 @@ val libraries :
     checked without [--safe]; its own flags omit it. *)
 
 val lint : action:string -> string list -> string
-(** One [@lint] rule per directory that runs [action] on its sources. *)
+(** One [@lint] rule per directory that runs [action] on its sources. An Agda
+    source includes its sibling [.agda] files in the same rule. *)

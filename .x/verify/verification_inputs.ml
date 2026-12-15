@@ -141,35 +141,43 @@ let resolved_agda_libraries () =
 let library_modules (library : Agda_library.t) =
   files library.directory |> List.filter (suffix ".agda")
 
-let proof_targets () =
-  let prelude =
-    if Proof_stamp.has_prelude () then (
-      if not (contains (read_file Proof_stamp.prelude_source) "--safe") then
-        fail
-          ("specification does not declare --safe: "
-         ^ Proof_stamp.prelude_source);
-      [ Proof_stamp.prelude_source ])
-    else []
-  in
-  prelude
-  @ List.map
-      (fun implementation ->
-        let specification = with_extension ".agda" implementation in
-        if not (Sys.file_exists specification) then
-          fail ("missing colocated proof: " ^ implementation);
-        if not (tested implementation) then
-          fail ("missing module tests: " ^ implementation);
-        if not (contains (read_file specification) "--safe") then
-          fail ("specification does not declare --safe: " ^ specification);
-        specification)
-      (implementations ())
-
-(* The colocated specifications, with the prelude first when the workspace
-   has one: it is both a source and the include directory of every other
-   one. *)
-let specifications () =
+(* Keep the required paths even in the rule generator's sandbox, where
+   only the implementations and the shared prelude need to be visible. *)
+let required_proofs implementations =
   (if Proof_stamp.has_prelude () then [ Proof_stamp.prelude_source ] else [])
-  @ List.map (with_extension ".agda") (implementations ())
+  @ List.map (with_extension ".agda") implementations
+
+let specifications () = required_proofs (implementations ())
+
+(* Match the nonrecursive Agda glob in each directory of the self rule.
+   Proof siblings need no corresponding implementation of their own. *)
+let proof_files implementations =
+  required_proofs implementations
+  |> List.map Filename.dirname
+  |> List.sort_uniq String.compare
+  |> List.concat_map (fun directory ->
+         sorted_entries directory
+         |> List.filter (suffix ".agda")
+         |> List.map (Filename.concat directory)
+         |> List.filter (fun path -> not (Sys.is_directory path)))
+
+let proof_targets () =
+  let sources = implementations () in
+  List.iter
+    (fun implementation ->
+      let proof = with_extension ".agda" implementation in
+      if (not (Sys.file_exists proof)) || Sys.is_directory proof then
+        fail ("missing colocated proof: " ^ implementation);
+      if not (tested implementation) then
+        fail ("missing module tests: " ^ implementation))
+    sources;
+  let targets = proof_files sources in
+  List.iter
+    (fun path ->
+      if not (contains (read_file path) "--safe") then
+        fail ("specification does not declare --safe: " ^ path))
+    targets;
+  targets
 
 let io_sources () =
   List.concat_map files [ "agda-oxide"; "lib" ]

@@ -16,16 +16,23 @@ let () =
   it "should check the specifications in every mode with the prelude" (fun () ->
       let text =
         Check_rules.self ~prelude:(Some "lib/proof_prelude")
-          [ "lib/proof_prelude/proof_prelude.agda"; "lib/a/a.agda" ]
+          [
+            "lib/proof_prelude/proof_prelude.agda";
+            "lib/a/a.agda";
+            "lib/a/b.agda";
+          ]
       in
       require
         (String.starts_with
            ~prefix:
              "(rule (alias self)\n\
              \ (deps (sandbox always) (:sources\n\
+             \  (glob_files \"../lib/proof_prelude/*.agda\")\n\
+             \  (glob_files \"../lib/a/*.agda\")\n\
+             \ )\n\
              \  \"../lib/proof_prelude/proof_prelude.agda\"\n\
              \  \"../lib/a/a.agda\"\n\
-             \ )\n\
+             \  \"../lib/a/b.agda\"\n\
              \ )\n"
            text)
         text;
@@ -36,9 +43,11 @@ let () =
   it "should give each directory one lint rule" (fun () ->
       let text =
         Check_rules.lint ~action:"(run audit %{sources})"
-          [ "lib/b/b.ml"; "lib/a/a.ml"; "lib/a/a.mli" ]
+          [ "lib/b/b.ml"; "lib/a/a.ml"; "lib/a/a.mli"; "lib/a/a.agda" ]
       in
       assert_eq ~expected:2 (count text "(rule (alias lint)");
+      assert_eq ~expected:1 (count text "(glob_files \"../lib/a/*.agda\")");
+      assert_eq ~expected:0 (count text "(glob_files \"../lib/b/*.agda\")");
       require
         (Test.contains text "  \"../lib/a/a.ml\"\n  \"../lib/a/a.mli\"\n")
         "a directory's sources stay together in order";

@@ -70,6 +70,61 @@ let register checker it =
             (String.split_on_char '\n' invoked
             |> List.filter (fun path -> Filename.check_suffix path ".agda")
             |> List.sort String.compare |> String.concat "\n")));
+  it "should check sibling proofs and invalidate their transitive importers"
+    (fun () ->
+      with_specifications (fun directory ->
+          let agda = Filename.concat directory "agda" in
+          Unix.symlink self agda;
+          let trace = Filename.concat directory "trace.log" in
+          let lex = "agda-oxide/syntax/lex/" in
+          let write name body =
+            Exec.write_file
+              (lex ^ name ^ ".agda")
+              ("{-# OPTIONS --safe --without-K #-}\nmodule " ^ name ^ " where\n"
+             ^ body)
+          in
+          write "lex" "import tokens\n";
+          write "tokens" "import positions\n";
+          write "positions" "";
+          let checked () =
+            ignore
+              (run_with_exit
+                 ~environment:(environment ~proof_jobs:1 directory "allowed")
+                 0
+                 [ "proofs"; "--agda"; agda ]);
+            if not (Sys.file_exists trace) then []
+            else
+              let paths =
+                In_channel.with_open_bin trace In_channel.input_lines
+              in
+              Sys.remove trace;
+              List.filter (fun path -> Filename.check_suffix path ".agda") paths
+              |> List.sort String.compare
+          in
+          let group =
+            List.map (( ^ ) lex) [ "lex.agda"; "positions.agda"; "tokens.agda" ]
+          in
+          Test.assert_eq ~expected:(".x/x.agda" :: group) (checked ());
+          Test.assert_eq ~expected:[] (checked ());
+          write "positions" "-- edited\n";
+          Test.assert_eq ~expected:group (checked ())));
+  it "should keep safe sibling proofs separate from required proofs and tests"
+    (fun () ->
+      with_specifications (fun directory ->
+          let agda = Filename.concat directory "agda" in
+          Unix.symlink self agda;
+          let rejected message =
+            let result = run_with_exit 1 [ "proofs"; "--agda"; agda ] in
+            require (contains result.stderr message) result.stderr
+          in
+          Exec.write_file ".x/helper.agda" "module helper where\n";
+          rejected "specification does not declare --safe: .x/helper.agda";
+          Exec.write_file ".x/helper.agda"
+            "{-# OPTIONS --safe --without-K #-}\n";
+          Sys.remove ".x/x_test.ml";
+          rejected "missing module tests: .x/x.ml";
+          Sys.remove ".x/x.agda";
+          rejected "missing colocated proof: .x/x.ml"));
   it "should check proof directories concurrently" (fun () ->
       with_specifications (fun directory ->
           let agda = Filename.concat directory "agda" in
