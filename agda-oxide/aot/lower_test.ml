@@ -228,11 +228,14 @@ main = cycle 0
           Test.failf "linked object disagreed in batch starting at %s"
             (List.hd cases).name
       in
+      (* Each batch pays for a host link and a new executable. Leave room
+         for the runner and helper functions within the builder limits. *)
+      let batch_size = 1_024 in
       let rec batches kind = function
         | [] -> ()
         | cases ->
-            check_batch kind (List.take 128 cases);
-            batches kind (List.drop 128 cases)
+            check_batch kind (List.take batch_size cases);
+            batches kind (List.drop batch_size cases)
       in
       batches Scalar.Nat_result naturals;
       batches Scalar.Bool_result booleans)
