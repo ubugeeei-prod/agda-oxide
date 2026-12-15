@@ -7,6 +7,7 @@ module Interval = Eval_interval
 module Limits = Eval_limits
 module Literals = Eval_literals
 module Naturals = Eval_naturals
+module NaturalDemand = Eval_natural_demand
 module Operands = Eval_operands
 module Rewriting = Eval_rewriting
 
@@ -41,6 +42,10 @@ let rec case_body (engine : Operands.engine) st body env arguments =
           in
           engine.apply_all st value rest
       | _ -> engine.apply_all st (engine.eval st env body) arguments)
+  | Term.App _, [] when NaturalDemand.candidate st env -> (
+      match NaturalDemand.reduce engine st env body with
+      | This result -> result
+      | Null -> engine.eval st env body)
   | _ -> engine.apply_all st (engine.eval st env body) arguments
 
 (* Preserve the right-to-left order, failures and cost of the parameter

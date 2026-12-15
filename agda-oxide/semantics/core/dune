@@ -30,6 +30,7 @@
   eval_limits
   eval_literals
   eval_naturals
+  eval_natural_demand
   eval_operands
   eval_paths
   eval_primitives
@@ -217,6 +218,7 @@
   eval/eval_limits.agda
   eval/eval_literals.agda
   eval/eval_naturals.agda
+  eval/eval_natural_demand.agda
   eval/eval_operands.agda
   eval/eval_paths.agda
   eval/eval_primitives.agda
