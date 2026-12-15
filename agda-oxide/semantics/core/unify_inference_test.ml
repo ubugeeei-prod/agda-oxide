@@ -1,0 +1,386 @@
+let require, equal_int, fail, assert_eq =
+  Test.(require, equal_int, fail, assert_eq)
+
+let set_value, eval, variable = Unify_fixture_test.(set_value, eval, variable)
+let no_variable_type, mismatch = Unify_fixture_test.(no_variable_type, mismatch)
+
+let selection, naturals, addition, literal_cases, pair =
+  Unify_fixture_test.(selection, naturals, addition, literal_cases, pair)
+
+let register it =
+  it "should return the original equation when a postponed call mismatches"
+    (fun () ->
+      let st = Term.create () in
+      let meta = Term.fresh_meta st in
+      let left =
+        Term.VFlex (meta, [ Term.EApp { Term.operand_raw = set_value } ])
+      in
+      Term.set_origin st 17;
+      Unify.equate st 0 left set_value;
+      Term.set_origin st 29;
+      Unify.equate st 0
+        (Term.VFlex (meta, []))
+        (eval st [] (Term.Lam (Term.explicit "x", Term.Def Term.level_type)));
+      assert_eq
+        ~expected:
+          (Some
+             {
+               Term.level = 0;
+               Term.left;
+               Term.right = set_value;
+               Term.origin = 17;
+               Term.inversion = 0;
+               Term.arguments = 0;
+               Term.guarded = false;
+             })
+        (Unify.retry st);
+      equal_int ~expected:29 (Term.origin st));
+  it "should compare a blocked call when its reduction returns a rigid argument"
+    (fun () ->
+      let st = Term.create () in
+      let select, _ = selection st in
+      let choice = variable 0 in
+      let result =
+        Term.VRigid (1, [ Term.EApp { Term.operand_raw = choice } ])
+      in
+      let hole =
+        Term.VFlex
+          (Term.fresh_meta st, [ Term.EApp { Term.operand_raw = choice } ])
+      in
+      let blocked = select hole result and stuck = select choice result in
+      require
+        (Unify.try_equate st 2 blocked stuck)
+        "the spines were not compared";
+      require
+        (Unify.convertible st 2 hole choice)
+        "the wrong choice was inferred");
+  it
+    "should wait for both blocked literal matches before comparing their \
+     results" (fun () ->
+      let st = Term.create ~max_steps:1024 () in
+      let nat, _, _ = naturals st in
+      let choose =
+        literal_cases st nat
+          [: (Term.Nat 0, Term.Body (Term.Var 0)) :]
+          (Term.Body (Term.Lit (Term.Nat 9)))
+      in
+      let left = Term.VFlex (Term.fresh_meta st, [])
+      and right = Term.VFlex (Term.fresh_meta st, []) in
+      Unify.equate st 0
+        (choose left (Term.VLit (Term.Nat 1)))
+        (choose right (Term.VLit (Term.Nat 2)));
+      equal_int ~expected:1 (List.length (Term.postponed st));
+      Unify.equate st 0 left (Term.VLit (Term.Nat 1));
+      assert_eq ~expected:None (Unify.retry st);
+      equal_int ~expected:1 (List.length (Term.postponed st));
+      Unify.equate st 0 right (Term.VLit (Term.Nat 1));
+      assert_eq ~expected:None (Unify.retry st);
+      assert_eq ~expected:[] (Term.postponed st));
+  it "should postpone when reduction can return the same blocked call"
+    (fun () ->
+      let st = Term.create () in
+      let select, chosen = selection st in
+      let choice = variable 0 and result = variable 1 in
+      let meta = Term.fresh_meta st in
+      let hole = Term.VFlex (meta, []) in
+      let stuck = select choice result in
+      Unify.equate st 2 (select hole stuck) stuck;
+      require
+        (not (Term.meta_solved st meta))
+        "a choice was committed prematurely";
+      equal_int ~expected:1 (List.length (Term.postponed st));
+      Unify.equate st 2 hole chosen;
+      require (Unify.retry st = None) "a valid reducing choice was rejected";
+      require (Term.postponed st = []) "the equation did not resume");
+  it
+    "should infer a blocked argument when both calls pass the same fixed result"
+    (fun () ->
+      let check reverse =
+        let st = Term.create () in
+        let datatype, _, _ = naturals st in
+        let select, chosen =
+          selection ~result_type:(fun _ -> Term.Def datatype) st
+        in
+        let other, _ = selection ~result_type:(fun _ -> Term.Def datatype) st in
+        let choice = variable 0 and input = variable 1 in
+        let hole =
+          Term.VFlex
+            (Term.fresh_meta st, [ Term.EApp { Term.operand_raw = choice } ])
+        in
+        let flexible = select hole (other input (Term.VLit (Term.Nat 0))) in
+        let rigid = select choice (other input (Term.VLit (Term.Nat 0))) in
+        if reverse then Unify.equate st 2 rigid flexible
+        else Unify.equate st 2 flexible rigid;
+        assert_eq ~expected:[] (Term.postponed st);
+        assert_eq ~expected:true (Unify.convertible st 2 hole choice);
+        assert_eq ~expected:false (Unify.convertible st 2 hole chosen)
+      in
+      check false;
+      check true);
+  it
+    "should keep a reducing solution available when the forwarded argument is \
+     free" (fun () ->
+      let st = Term.create () in
+      let datatype, _, _ = naturals st in
+      let select, chosen =
+        selection ~result_type:(fun _ -> Term.Def datatype) st
+      in
+      let other, _ = selection ~result_type:(fun _ -> Term.Def datatype) st in
+      let choice = variable 0 and input = variable 1 in
+      let prefix = Term.fresh_meta st and suffix = Term.fresh_meta st in
+      let goal = select choice (other input (Term.VLit (Term.Nat 0))) in
+      let prefix_hole = Term.VFlex (prefix, []) in
+      let suffix_hole =
+        Term.VFlex
+          ( suffix,
+            [
+              Term.EApp { Term.operand_raw = input };
+              Term.EApp { Term.operand_raw = choice };
+            ] )
+      in
+      Unify.equate st 2 (select prefix_hole suffix_hole) goal;
+      assert_eq ~expected:false (Term.meta_solved st prefix);
+      assert_eq ~expected:false (Term.meta_solved st suffix);
+      equal_int ~expected:1 (List.length (Term.postponed st));
+      Unify.equate st 2 prefix_hole chosen;
+      Unify.equate st 2 suffix_hole goal;
+      assert_eq ~expected:None (Unify.retry st);
+      assert_eq ~expected:[] (Term.postponed st));
+  it "should infer a blocked argument when reduction returns a constructor"
+    (fun () ->
+      let check reversed =
+        let st = Term.create () in
+        let select, chosen =
+          selection ~result_type:(fun id -> Term.Def id) st
+        in
+        let choice = variable 0 in
+        let hole =
+          Term.VFlex
+            (Term.fresh_meta st, [ Term.EApp { Term.operand_raw = choice } ])
+        in
+        let blocked = select hole chosen and stuck = select choice chosen in
+        if reversed then Unify.equate st 1 stuck blocked
+        else Unify.equate st 1 blocked stuck;
+        require (Unify.convertible st 1 hole choice) "expected the rigid choice";
+        require (Term.postponed st = []) "the equation remained postponed"
+      in
+      check false;
+      check true);
+  it "should compare a function awaiting an argument with a variable by eta"
+    (fun () ->
+      let st = Term.create () in
+      let select, chosen = selection st in
+      let id =
+        match select (variable 0) set_value with
+        | Term.VBlocked (id, _, _) -> id
+        | _ -> fail "expected a stuck call"
+      in
+      (* [select chosen] is the identity, which no variable [g] equals:
+         [select chosen x = x] differs from [g x]. *)
+      let partial =
+        Term.VDef (id, [ Term.EApp { Term.operand_raw = chosen } ])
+      in
+      mismatch (fun () -> Unify.equate st 1 partial (variable 0));
+      mismatch (fun () -> Unify.equate st 1 (variable 0) partial));
+  it "should keep a reducing choice possible for an eta record result"
+    (fun () ->
+      let st = Term.create () in
+      let constructor, _, _ = pair st ~irrelevant:true in
+      let data = (Term.constructor_info st constructor).Term.datatype in
+      (Term.datatype_info st data).Term.irrelevant <- [| true; true |];
+      let select, chosen = selection ~result_type:(fun _ -> Term.Def data) st in
+      let choice = variable 0 and meta = Term.fresh_meta st in
+      let result =
+        Term.VCon
+          ( constructor,
+            [
+              { Term.operand_raw = set_value }; { Term.operand_raw = set_value };
+            ] )
+      in
+      let hole = Term.VFlex (meta, []) in
+      Unify.equate st 1 (select hole result) (select choice result);
+      require (not (Term.meta_solved st meta)) "the choice was guessed";
+      Unify.equate st 1 hole chosen;
+      require (Unify.retry st = None) "the eta-equal reduction was rejected";
+      require (Term.postponed st = []) "the equality did not resume");
+  it
+    "should infer blocked arguments when all literal clauses return known heads"
+    (fun () ->
+      let st = Term.create ~max_steps:2048 () in
+      let datatype, _, _ = naturals st in
+      let fixed n =
+        Term.Bound (Term.Lit (Term.Nat n), Term.Body (Term.Var 0))
+      in
+      let call =
+        literal_cases st datatype
+          [:
+            (Term.Nat 0, fixed 10);
+            (Term.Nat 7, fixed 20);
+            (Term.Nat 11, fixed 30);
+          :]
+          (fixed 40)
+      in
+      let argument = Term.VLit (Term.Nat 2) in
+      List.iter
+        (fun (choice, expected) ->
+          assert_eq ~expected:(Term.VLit (Term.Nat expected))
+            (call (Term.VLit (Term.Nat choice)) argument))
+        [ (0, 10); (1, 40); (7, 20); (10, 40); (11, 30); (12, 40) ];
+      let x = variable 0 in
+      let hole =
+        Term.VFlex (Term.fresh_meta st, [ Term.EApp { Term.operand_raw = x } ])
+      in
+      assert_eq ~expected:true
+        (Unify.try_equate st 1 (call hole argument) (call x argument));
+      assert_eq ~expected:x (Eval.force st hole);
+      assert_eq ~expected:[] (Term.postponed st));
+  it "should postpone literal clauses that can return the same blocked call"
+    (fun () ->
+      let check ~case_returns_argument =
+        let st = Term.create ~max_steps:2048 () in
+        let datatype, _, _ = naturals st in
+        let constant = Term.Body (Term.Lit (Term.Nat 5))
+        and argument = Term.Body (Term.Var 0) in
+        let zero_case, fallback, choice =
+          if case_returns_argument then (argument, constant, 0)
+          else (constant, argument, 1)
+        in
+        let call =
+          literal_cases st datatype [: (Term.Nat 0, zero_case) :] fallback
+        in
+        let meta = Term.fresh_meta st in
+        let hole = Term.VFlex (meta, []) in
+        let stuck = call (variable 0) (Term.VLit (Term.Nat 3)) in
+        Unify.equate st 1 (call hole stuck) stuck;
+        assert_eq ~expected:false (Term.meta_solved st meta);
+        equal_int ~expected:1 (List.length (Term.postponed st));
+        Unify.equate st 1 hole (Term.VLit (Term.Nat choice));
+        assert_eq ~expected:None (Unify.retry st);
+        assert_eq ~expected:[] (Term.postponed st)
+      in
+      check ~case_returns_argument:true;
+      check ~case_returns_argument:false);
+  it "should cancel literal prefixes without dropping the open addends"
+    (fun () ->
+      let st = Term.create ~max_depth:32 ~max_steps:1024 () in
+      let datatype, _, suc = naturals st in
+      let add =
+        addition st ~name:"_+_" ~builtin:(Some Term.Nat_plus) datatype suc
+      in
+      let sum n x = add (Term.VLit n) (variable x) in
+      let equal = Unify.convertible st 2 in
+      let successor x = Eval.apply st (Term.VCon (suc, [])) x in
+      List.iter
+        (fun n ->
+          let previous = Term.natural_pred n in
+          assert_eq ~expected:true (equal (sum n 0) (sum n 0));
+          assert_eq ~expected:true
+            (equal (sum n 0) (successor (sum previous 0)));
+          assert_eq ~expected:false (equal (sum n 0) (sum previous 0));
+          assert_eq ~expected:false (equal (sum n 0) (sum n 1));
+          assert_eq ~expected:false (equal (sum n 0) (Term.VLit n));
+          assert_eq ~expected:false (equal (Term.VLit n) (sum n 0));
+          let type_ = Term.VDef (datatype, []) in
+          mismatch (fun () ->
+              Unify.equate_argument st ~variable_type:no_variable_type 2 type_
+                (sum n 0) (sum n 1)))
+        [
+          Term.Nat 1_000_000_000;
+          Term.natural_result
+            (Term.Wide.of_digits ~radix:16 (String.make 32 'f'));
+        ];
+      assert_eq ~expected:[] (Term.postponed st));
+  it "should infer a natural addend from successors of the same neutral"
+    (fun () ->
+      let st = Term.create ~max_steps:2048 () in
+      let datatype, _, suc = naturals st in
+      let add =
+        addition st ~name:"_+_" ~builtin:(Some Term.Nat_plus) datatype suc
+      in
+      let successor n = Eval.apply st (Term.VCon (suc, [])) n in
+      let right = variable 0 in
+      let goal () = Term.VFlex (Term.fresh_meta st, []) in
+      let input = goal () in
+      let expected = Term.VLit (Term.Nat 2) in
+      let known = successor (successor right) in
+      let blocked = add input right in
+      assert_eq ~expected:false (Unify.convertible st 1 blocked known);
+      Unify.equate st 1 blocked known;
+      assert_eq ~expected (Eval.force st input);
+      let input = goal () in
+      Unify.equate st 1 known (add input right);
+      assert_eq ~expected (Eval.force st input);
+      assert_eq ~expected:[] (Term.postponed st));
+  it "should keep a neutral tail when recovering an addend from a blocked sum"
+    (fun () ->
+      let st = Term.create ~max_steps:2048 () in
+      let datatype, _, suc = naturals st in
+      let add =
+        addition st ~name:"_+_" ~builtin:(Some Term.Nat_plus) datatype suc
+      in
+      let select, _ = selection ~result_type:(fun _ -> Term.Def datatype) st in
+      let tail = variable 1 in
+      let right = select (variable 0) tail in
+      let input =
+        Term.VFlex
+          (Term.fresh_meta st, [ Term.EApp { Term.operand_raw = tail } ])
+      in
+      let successor n = Eval.apply st (Term.VCon (suc, [])) n in
+      let expected = successor (successor tail) in
+      Unify.equate st 2 (add input right)
+        (successor (successor (add tail right)));
+      assert_eq ~expected (Eval.force st input);
+      assert_eq ~expected:[] (Term.postponed st));
+  it "should compare blocked sums when the second addend has a distinct head"
+    (fun () ->
+      let st = Term.create ~max_steps:2048 () in
+      let datatype, _, suc = naturals st in
+      let add =
+        addition st ~name:"_+_" ~builtin:(Some Term.Nat_plus) datatype suc
+      in
+      let select, _ = selection ~result_type:(fun _ -> Term.Def datatype) st in
+      let x = variable 1 in
+      let right = select (variable 0) x in
+      let input =
+        Term.VFlex (Term.fresh_meta st, [ Term.EApp { Term.operand_raw = x } ])
+      in
+      assert_eq ~expected:true
+        (Unify.try_equate st 2 (add input right) (add x right));
+      assert_eq ~expected:x (Eval.force st input);
+      let meta = Term.fresh_meta st in
+      let input = Term.VFlex (meta, []) and right = add x x in
+      Unify.equate st 2 (add input right) right;
+      assert_eq ~expected:false (Term.meta_solved st meta);
+      equal_int ~expected:1 (List.length (Term.postponed st));
+      Unify.equate st 2 input (Term.VLit (Term.Nat 0));
+      assert_eq ~expected:None (Unify.retry st);
+      assert_eq ~expected:[] (Term.postponed st));
+  it "should invert addition only through a head its clauses can return"
+    (fun () ->
+      (* Upstream [useInjectivity]: [_+_] returns its second argument or a
+         successor. [?g + r = suc l] needs [?n + r = l] after [?g := suc ?n],
+         which no clause can give for distinct [l] and [r]. *)
+      let st = Term.create ~max_steps:2048 () in
+      let datatype, _, suc = naturals st in
+      let add =
+        addition st ~name:"_+_" ~builtin:(Some Term.Nat_plus) datatype suc
+      in
+      let other = addition st ~name:"plus" ~builtin:None datatype suc in
+      let successor n = Eval.apply st (Term.VCon (suc, [])) n in
+      let left = variable 0 and right = variable 1 in
+      let goal () = Term.VFlex (Term.fresh_meta st, []) in
+      let probe expected left right =
+        assert_eq ~expected (Unify.probe_equate st 2 left right)
+      in
+      let waits = probe Unify.Waits and differs = probe Unify.Different in
+      differs (add (goal ()) right) (successor left);
+      differs (add (goal ()) right) (successor (add left left));
+      differs (add (goal ()) right) (successor (other left right));
+      probe Unify.Fits (other (goal ()) right) (successor right);
+      (* An addend blocked on a metavariable has no head yet. *)
+      let flexible_right = goal () in
+      waits (add (goal ()) flexible_right) (successor flexible_right);
+      let select, _ = selection ~result_type:(fun _ -> Term.Def datatype) st in
+      let blocked_right = select (goal ()) right in
+      waits (add (goal ()) blocked_right) (successor blocked_right);
+      differs (add (select (goal ()) left) right) (successor right))

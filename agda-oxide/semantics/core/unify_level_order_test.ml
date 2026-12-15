@@ -1,0 +1,460 @@
+let require, equal_int, raises, assert_eq =
+  Test.(require, equal_int, raises, assert_eq)
+
+let variable = Unify_fixture_test.variable
+let mismatch = Unify_fixture_test.mismatch
+let selection = Unify_fixture_test.selection
+
+let register it =
+  it "should ensure that level equations are inverted" (fun () ->
+      let st = Term.create () in
+      let a = variable 0 in
+      let suc = Eval.level_successor st in
+      let meta = Term.fresh_meta st in
+      let applied = Term.VFlex (meta, [ Term.EApp { Term.operand_raw = a } ]) in
+      Unify.equate st 1 (suc applied) (suc (suc a));
+      require
+        (Unify.convertible st 1 applied (suc a))
+        "a successor was not inverted";
+      let meta = Term.fresh_meta st in
+      let applied = Term.VFlex (meta, [ Term.EApp { Term.operand_raw = a } ]) in
+      (* ?m ⊔ a = lzero forces both to be lzero; a is a variable, so it fails. *)
+      mismatch (fun () -> Unify.equate st 1 (suc a) Term.zero_level);
+      Unify.equate st 1 applied Term.zero_level;
+      require
+        (Unify.convertible st 1 applied Term.zero_level)
+        "a level was not solved";
+      mismatch (fun () -> Unify.equate st 1 a (suc a)));
+  it "should keep a level applied to a constructor argument waiting" (fun () ->
+      (* A solution could match on the constructor. Agda 2.8.0 leaves
+         [?ℓ true a = lsuc a] unsolved; a level under an anonymous arrow
+         never takes that argument. *)
+      let st = Term.create ~max_steps:4096 () in
+      let _, choice = selection st in
+      let a = variable 1 in
+      let meta = Term.fresh_meta st in
+      let goal =
+        Term.VFlex
+          ( meta,
+            [
+              Term.EApp { Term.operand_raw = a };
+              Term.EApp { Term.operand_raw = choice };
+            ] )
+      in
+      assert_eq ~expected:Unify.Waits
+        (Unify.probe_equate st 2 goal (Eval.level_successor st a));
+      equal_int ~expected:0 (Term.solved_count st));
+  it "should subtract a successor only when every level component admits it"
+    (fun () ->
+      let st = Term.create () in
+      let suc = Eval.level_successor st and join = Eval.level_maximum st in
+      let a = variable 0 and b = variable 1 in
+      let applied meta =
+        Term.VFlex
+          ( meta,
+            [
+              Term.EApp { Term.operand_raw = b };
+              Term.EApp { Term.operand_raw = a };
+            ] )
+      in
+      let expected = join a (suc b) in
+      let rhs = join (suc a) (suc (suc b)) in
+      let left = applied (Term.fresh_meta st)
+      and right = applied (Term.fresh_meta st) in
+      Unify.equate st 2 (suc left) rhs;
+      Unify.equate st 2 rhs (suc right);
+      assert_eq ~expected:true (Unify.convertible st 2 left expected);
+      assert_eq ~expected:true (Unify.convertible st 2 right expected);
+      let waits lhs rhs =
+        assert_eq ~expected:Unify.Waits (Unify.probe_equate st 2 lhs rhs)
+      in
+      waits (suc (suc (applied (Term.fresh_meta st)))) rhs;
+      waits (suc (applied (Term.fresh_meta st))) Term.zero_level;
+      waits
+        (join (suc (suc Term.zero_level)) (suc (applied (Term.fresh_meta st))))
+        rhs);
+  it "should retry a shifted level after its rigid head's arguments settle"
+    (fun () ->
+      let check ~joined ~swapped =
+        let st = Term.create () in
+        let i = variable 1 and j = variable 2 in
+        let meta = Term.fresh_meta st in
+        let unknown =
+          Term.VFlex
+            ( meta,
+              [
+                Term.EApp { Term.operand_raw = j };
+                Term.EApp { Term.operand_raw = i };
+              ] )
+        in
+        let family x =
+          let value =
+            Term.VRigid
+              ( 0,
+                [
+                  Term.EApp { Term.operand_raw = j };
+                  Term.EApp { Term.operand_raw = x };
+                ] )
+          in
+          let raised = Eval.level_successor st value in
+          if joined then Eval.level_maximum st i raised else raised
+        in
+        let lhs = family unknown and rhs = family i in
+        assert_eq ~expected:false (Unify.convertible st 3 lhs rhs);
+        Unify.equate st 3 lhs rhs;
+        equal_int ~expected:1 (List.length (Term.postponed st));
+        assert_eq ~expected:false (Term.meta_solved st meta);
+        Unify.equate st 3 unknown (if swapped then j else i);
+        assert_eq ~expected:swapped (Option.is_some (Unify.retry st));
+        assert_eq ~expected:(not swapped) (Unify.convertible st 3 lhs rhs)
+      in
+      check ~joined:false ~swapped:false;
+      check ~joined:false ~swapped:true;
+      check ~joined:true ~swapped:false;
+      check ~joined:true ~swapped:true);
+  it "should compare a maximum whose rigid operands settle to one application"
+    (fun () ->
+      let st = Term.create ~max_steps:4096 () in
+      let i = variable 1 and j = variable 2 in
+      let meta = Term.fresh_meta st in
+      let hole =
+        Term.VFlex
+          ( meta,
+            [
+              Term.EApp { Term.operand_raw = j };
+              Term.EApp { Term.operand_raw = i };
+            ] )
+      in
+      let atom x =
+        Term.VRigid
+          ( 0,
+            [
+              Term.EApp { Term.operand_raw = x };
+              Term.EApp { Term.operand_raw = i };
+            ] )
+      in
+      let one = atom i in
+      let joined = Eval.level_maximum st (atom hole) one in
+      let suc = Eval.level_successor st in
+      assert_eq ~expected:false (Unify.convertible st 3 joined one);
+      Unify.equate st 3 joined one;
+      assert_eq ~expected:false (Term.meta_solved st meta);
+      equal_int ~expected:1 (List.length (Term.postponed st));
+      Unify.equate st 3 hole i;
+      assert_eq ~expected:None (Unify.retry st);
+      assert_eq ~expected:true (Unify.convertible st 3 one joined);
+      assert_eq ~expected:true (Unify.convertible st 3 (suc joined) (suc one));
+      assert_eq ~expected:false (Unify.convertible st 3 (suc joined) one);
+      assert_eq ~expected:false (Unify.convertible st 3 joined (atom j)));
+  it "should charge the operands of each repeated level application" (fun () ->
+      let st = Term.create ~max_steps:8 () in
+      let args =
+        List.init 8 (fun i -> Term.EApp { Term.operand_raw = variable (i + 1) })
+      in
+      let atom = Term.VRigid (0, args) in
+      let single = (0, [ (atom, 0) ]) in
+      let repeated = (0, [ (atom, 0); (atom, 0) ]) in
+      raises ~expected:"step budget"
+        ~matches:(function
+          | Term.Resource_exhausted Term.Steps -> true | _ -> false)
+        (fun () -> ignore (Unify.level_equal st 9 single repeated)));
+  it "should reject a shifted rigid application with only frozen operands"
+    (fun () ->
+      let st = Term.create () in
+      let meta = Term.fresh_meta st in
+      Term.freeze_meta st meta;
+      let shifted arg =
+        Eval.level_successor st
+          (Term.VRigid (0, [ Term.EApp { Term.operand_raw = arg } ]))
+      in
+      let lhs = shifted (Term.VFlex (meta, []))
+      and rhs = shifted (variable 1) in
+      assert_eq ~expected:Unify.Different (Unify.probe_equate st 2 lhs rhs);
+      assert_eq ~expected:[] (Term.postponed st));
+  it "should share a level when opposite bounds meet across binders" (fun () ->
+      let st = Term.create () in
+      let older = Term.fresh_meta st and younger = Term.fresh_meta st in
+      Term.keep_meta st older;
+      Term.keep_meta st younger;
+      let a = Term.VFlex (older, []) and b = Term.VFlex (younger, []) in
+      let join = Eval.level_maximum st in
+      let first = join a b and second = join b a in
+      Unify.equate st 2 a first;
+      equal_int ~expected:1 (List.length (Term.postponed st));
+      assert_eq ~expected:Unify.Fits (Unify.probe_equate st 3 second b);
+      assert_eq ~expected:false (Term.meta_solved st older);
+      assert_eq ~expected:false (Term.meta_solved st younger);
+      equal_int ~expected:1 (List.length (Term.postponed st));
+      Unify.equate st 3 second b;
+      assert_eq ~expected:None (Unify.retry st);
+      assert_eq ~expected:[] (Term.postponed st);
+      assert_eq ~expected:false (Term.meta_solved st older);
+      assert_eq ~expected:true (Term.meta_solved st younger);
+      assert_eq ~expected:true (Unify.convertible st 0 a b));
+  it "should meet opposite bounds at the same local level across binders"
+    (fun () ->
+      let st = Term.create () in
+      let meta = Term.fresh_meta st in
+      let at x y =
+        Term.VFlex
+          ( meta,
+            [
+              Term.EApp { Term.operand_raw = y };
+              Term.EApp { Term.operand_raw = x };
+            ] )
+      in
+      let i = variable 0 and j = variable 1 in
+      let join = Eval.level_maximum st in
+      Unify.equate st 2 i (join (at i j) i);
+      assert_eq ~expected:false (Term.meta_solved st meta);
+      Unify.equate st 3 (join i (at i j)) (at i j);
+      assert_eq ~expected:None (Unify.retry st);
+      assert_eq ~expected:[] (Term.postponed st);
+      assert_eq ~expected:true (Unify.convertible st 2 (at j i) j));
+  it "should meet both bounds on a successor across extra binders" (fun () ->
+      let st = Term.create () in
+      let meta = Term.fresh_meta st in
+      let at x y =
+        Term.VFlex
+          ( meta,
+            [
+              Term.EApp { Term.operand_raw = y };
+              Term.EApp { Term.operand_raw = x };
+            ] )
+      in
+      let i = variable 0 and j = variable 1 in
+      let join = Eval.level_maximum st and suc = Eval.level_successor st in
+      let m = at i j and bound = suc i in
+      Unify.equate st 2 bound (join m bound);
+      assert_eq ~expected:false (Term.meta_solved st meta);
+      assert_eq ~expected:Unify.Fits (Unify.probe_equate st 3 (join bound m) m);
+      assert_eq ~expected:false (Term.meta_solved st meta);
+      Unify.equate st 3 (join bound m) m;
+      assert_eq ~expected:None (Unify.retry st);
+      assert_eq ~expected:[] (Term.postponed st);
+      assert (Unify.convertible st 2 (at j i) (suc j)));
+  it "should require the exact reciprocal successor bound" (fun () ->
+      let i = variable 0 and j = variable 1 in
+      let waits ?(guarded = false) upper lower xs ys =
+        let st = Term.create () in
+        let meta = Term.fresh_meta st in
+        let at args =
+          Term.VFlex
+            (meta, List.map (fun x -> Term.EApp { Term.operand_raw = x }) args)
+        in
+        let join = Eval.level_maximum st in
+        let upper = upper st and lower = lower st in
+        let first = join (at xs) upper in
+        if guarded then Unify.postpone_guarded st 2 first upper
+        else Unify.equate st 2 first upper;
+        Unify.equate st 3 (at ys) (join lower (at ys));
+        assert_eq ~expected:false (Term.meta_solved st meta);
+        equal_int ~expected:2 (List.length (Term.postponed st))
+      in
+      let suc st = Eval.level_successor st i in
+      waits suc (fun _ -> i) [ j; i ] [ j; i ];
+      waits suc suc [ j; i ] [ i; j ];
+      waits suc suc [ i; i ] [ i; i ];
+      waits suc suc [ j ] [ j ];
+      waits ~guarded:true suc suc [ j; i ] [ j; i ]);
+  it "should respect the parameter position in permuted level bounds" (fun () ->
+      let st = Term.create () in
+      let meta = Term.fresh_meta st in
+      let at x y z =
+        Term.VFlex
+          ( meta,
+            [
+              Term.EApp { Term.operand_raw = x };
+              Term.EApp { Term.operand_raw = y };
+              Term.EApp { Term.operand_raw = z };
+            ] )
+      in
+      let i = variable 0 and j = variable 1 and k = variable 2 in
+      let applied = at i k j in
+      let join = Eval.level_maximum st in
+      Unify.equate st 3 i (join applied i);
+      assert_eq ~expected:false (Term.meta_solved st meta);
+      Unify.equate st 4 applied (join i applied);
+      assert_eq ~expected:None (Unify.retry st);
+      assert_eq ~expected:[] (Term.postponed st);
+      assert_eq ~expected:j (Eval.force st (at j k i)));
+  let generalized st =
+    let m = Term.fresh_meta st in
+    Term.keep_meta st m;
+    Term.freeze_meta st m;
+    Term.VFlex (m, [])
+  in
+  it "should project a generalized level across the written binders" (fun () ->
+      let st = Term.create () in
+      let x = generalized st in
+      let y = generalized st in
+      let meta = Term.fresh_meta st in
+      let at a b =
+        Term.VFlex
+          ( meta,
+            [
+              Term.EApp { Term.operand_raw = a };
+              Term.EApp { Term.operand_raw = b };
+              Term.EApp { Term.operand_raw = variable 1 };
+              Term.EApp { Term.operand_raw = variable 0 };
+            ] )
+      in
+      let applied = at y x and join = Eval.level_maximum st in
+      Unify.equate st 2 x (join applied x);
+      assert_eq ~expected:false (Term.meta_solved st meta);
+      Unify.equate st 3 applied (join x applied);
+      assert_eq ~expected:None (Unify.retry st);
+      assert_eq ~expected:[] (Term.postponed st);
+      assert_eq ~expected:(variable 2)
+        (Eval.force st (at (variable 3) (variable 2))));
+  it "should require matching generalized parameters and distinct local slots"
+    (fun () ->
+      let i = variable 0 and j = variable 1 in
+      let st = Term.create () in
+      let x = generalized st in
+      let y = generalized st in
+      let z = generalized st in
+      let waits ?(guarded = false) ?other args =
+        let meta = Term.fresh_meta st in
+        let at xs =
+          Term.VFlex
+            (meta, List.map (fun v -> Term.EApp { Term.operand_raw = v }) xs)
+        in
+        let first = at args
+        and second = at (Option.value ~default:args other) in
+        let join = Eval.level_maximum st in
+        if guarded then Unify.postpone_guarded st 2 x (join x first)
+        else Unify.equate st 2 x (join x first);
+        Unify.equate st 2 second (join x second);
+        assert_eq ~expected:false (Term.meta_solved st meta)
+      in
+      waits [ y; j; i ];
+      waits [ y; y; x; j; i ];
+      waits [ x; y; j; i ];
+      waits [ y; x; i; i ];
+      waits [ y; x; variable 2 ];
+      waits ~other:[ z; x; j; i ] [ y; x; j; i ];
+      waits ~guarded:true [ y; x; j; i ]);
+  it "should leave unrelated or non-pattern level bounds open" (fun () ->
+      let i = variable 0 and j = variable 1 and k = variable 2 in
+      let waits ~guarded xs ys =
+        let st = Term.create () in
+        let meta = Term.fresh_meta st in
+        let at xs =
+          Term.VFlex
+            (meta, List.map (fun x -> Term.EApp { Term.operand_raw = x }) xs)
+        in
+        let join = Eval.level_maximum st in
+        let first = at xs and second = at ys in
+        if guarded then Unify.postpone_guarded st 3 first (join i first)
+        else Unify.equate st 3 first (join i first);
+        Unify.equate st 3 i (join second i);
+        assert_eq ~expected:false (Term.meta_solved st meta);
+        equal_int ~expected:2 (List.length (Term.postponed st))
+      in
+      waits ~guarded:false [ j; i ] [ k; i ];
+      waits ~guarded:false [ i; k; j ] [ j; k; i ];
+      waits ~guarded:false [ i; k; i ] [ i; k; i ];
+      waits ~guarded:false [ j; i; k; j ] [ j; i; k; j ];
+      waits ~guarded:false [ i; k; Term.zero_level ] [ i; k; Term.zero_level ];
+      waits ~guarded:false [ j; k ] [ j; k ];
+      waits ~guarded:true [ i; k; j ] [ i; k; j ];
+      waits ~guarded:false [ j; i; i ] [ j; i; i ];
+      waits ~guarded:false [ j ] [ j ];
+      waits ~guarded:true [ j; i ] [ j; i ]);
+  it "should charge the duplicate scan before using permuted bounds" (fun () ->
+      let st = Term.create ~max_steps:8 () in
+      let i = variable 0 in
+      let args =
+        List.init 16 (fun slot ->
+            Term.EApp { Term.operand_raw = variable slot })
+      in
+      let meta = Term.fresh_meta st in
+      let maximum = Term.VLevel (0, [ (i, 0); (Term.VFlex (meta, args), 0) ]) in
+      raises ~expected:"step budget"
+        ~matches:(function
+          | Term.Resource_exhausted Term.Steps -> true | _ -> false)
+        (fun () -> ignore (Unify.absorb_level_maximum st 16 i maximum));
+      assert_eq ~expected:false (Term.meta_solved st meta);
+      assert_eq ~expected:[] (Term.postponed st));
+  it "should preserve strict level bounds without inferring equality" (fun () ->
+      let st = Term.create () in
+      let upper = Term.fresh_meta st and lower = Term.fresh_meta st in
+      let a = Term.VFlex (upper, []) and b = Term.VFlex (lower, []) in
+      let one = Eval.level_successor st Term.zero_level in
+      Unify.equate st 0 a (Eval.level_maximum st a b);
+      equal_int ~expected:1 (List.length (Term.postponed st));
+      assert_eq ~expected:false (Term.meta_solved st upper);
+      assert_eq ~expected:false (Term.meta_solved st lower);
+      Unify.equate st 0 a one;
+      Unify.equate st 0 b Term.zero_level;
+      assert_eq ~expected:None (Unify.retry st);
+      assert_eq ~expected:[] (Term.postponed st));
+  it "should postpone a level that is its own maximum under arguments"
+    (fun () ->
+      (* [?a x = ?a x ⊔ ?b x] bounds [?b] by [?a] without solving either. *)
+      let st = Term.create () in
+      let upper = Term.fresh_meta st and lower = Term.fresh_meta st in
+      let a = Term.VFlex (upper, [ Term.EApp { Term.operand_raw = variable 0 } ])
+      and b =
+        Term.VFlex (lower, [ Term.EApp { Term.operand_raw = variable 0 } ])
+      in
+      Unify.equate st 1 a (Eval.level_maximum st a b);
+      equal_int ~expected:1 (List.length (Term.postponed st));
+      assert_eq ~expected:false (Term.meta_solved st upper);
+      assert_eq ~expected:false (Term.meta_solved st lower);
+      (* Its own successor is still a contradiction. *)
+      let impossible = Eval.level_maximum st (Eval.level_successor st a) b in
+      assert_eq ~expected:Unify.Different (Unify.probe_equate st 1 a impossible));
+  it "should identify only atoms equal to the same three-way maximum" (fun () ->
+      let check ~guarded ~different =
+        let st = Term.create () in
+        let applied () =
+          Term.VFlex
+            (Term.fresh_meta st, [ Term.EApp { Term.operand_raw = variable 0 } ])
+        in
+        let a = applied () and b = applied () and c = applied () in
+        let join third = Term.VLevel (0, [ (a, 0); (b, 0); (third, 0) ]) in
+        if guarded then Unify.postpone_guarded st 1 a (join c)
+        else Unify.equate st 1 a (join c);
+        equal_int ~expected:0 (Term.solved_count st);
+        Unify.equate st 1 (join (if different then applied () else c)) b;
+        equal_int
+          ~expected:(if guarded || different then 0 else 1)
+          (Term.solved_count st);
+        if not (guarded || different) then (
+          Unify.equate st 1 c Term.zero_level;
+          Unify.equate st 1 a (variable 0);
+          assert_eq ~expected:None (Unify.retry st);
+          assert_eq ~expected:[] (Term.postponed st);
+          assert_eq ~expected:(variable 0) (Eval.force st b))
+      in
+      check ~guarded:false ~different:false;
+      check ~guarded:true ~different:false;
+      check ~guarded:false ~different:true);
+  it "should share applied levels after both bounds and respect rollback"
+    (fun () ->
+      let st = Term.create () in
+      let a = Term.fresh_meta st and b = Term.fresh_meta st in
+      let at meta i j =
+        Term.VFlex
+          ( meta,
+            [
+              Term.EApp { Term.operand_raw = j };
+              Term.EApp { Term.operand_raw = i };
+            ] )
+      in
+      let i = variable 0 and j = variable 1 in
+      let l = at a i j and r = at b i j in
+      let join = Eval.level_maximum st in
+      Unify.equate st 2 (join l r) l;
+      equal_int ~expected:1 (List.length (Term.postponed st));
+      assert_eq ~expected:Unify.Fits (Unify.probe_equate st 3 r (join r l));
+      equal_int ~expected:0 (Term.solved_count st);
+      equal_int ~expected:1 (List.length (Term.postponed st));
+      Unify.equate st 3 r (join r l);
+      Unify.equate st 2 (join l r) j;
+      assert_eq ~expected:None (Unify.retry st);
+      assert_eq ~expected:[] (Term.postponed st);
+      assert_eq ~expected:i (Eval.force st (at a j i));
+      assert_eq ~expected:i (Eval.force st (at b j i)))

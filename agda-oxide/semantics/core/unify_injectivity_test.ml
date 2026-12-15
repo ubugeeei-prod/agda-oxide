@@ -1,0 +1,403 @@
+let require, equal_int, raises, fail, assert_eq =
+  Test.(require, equal_int, raises, fail, assert_eq)
+
+let set, set_value, eval, variable =
+  Unify_fixture_test.(set, set_value, eval, variable)
+
+let selection, naturals = Unify_fixture_test.(selection, naturals)
+
+let enumeration, function_of, on_nat =
+  Unify_fixture_test.(enumeration, function_of, on_nat)
+
+let register it =
+  it
+    "should defer an expensive prefix when a later split still needs a solution"
+    (fun () ->
+      let check eval_mode reverse =
+        let st = Term.create ~eval_mode () in
+        let select, chosen =
+          selection ~result_type:(fun data -> Term.Def data) st
+        in
+        let data =
+          match chosen with
+          | Term.VCon (id, _) -> (Term.constructor_info st id).Term.datatype
+          | _ -> fail "missing choice constructor"
+        in
+        (* [pick A chosen x = x]. Inversion cannot pick a clause when
+           the result could be another application of [pick]. *)
+        let arrow a b = Term.Pi (Term.explicit "_", a, b) in
+        let split =
+          Term.Split
+            {
+              slot = 1;
+              data;
+              branches = [: Some (0, Term.Body (Term.Var 0)) :];
+              index_refinements = None;
+            }
+        in
+        let pick =
+          function_of st "pick"
+            (arrow set (arrow (Term.Def data) (arrow set set)))
+            (Term.Bind (Term.Bind (Term.Bind split)))
+        in
+        let call x y =
+          let args =
+            List.init 128 (fun i ->
+                Term.EApp { Term.operand_raw = Term.VLit (Term.Nat i) })
+          in
+          Eval.apply_global st pick [ Term.VRigid (0, args); x; y ]
+        in
+        let alias = Term.fresh_meta st and m = Term.fresh_meta st in
+        let stuck = call (select (variable 1) chosen) (variable 2) in
+        let blocked = call (Term.VFlex (alias, [])) stuck in
+        Unify.set_solution st alias (Term.VFlex (m, []));
+        let left, right =
+          if reverse then (stuck, blocked) else (blocked, stuck)
+        in
+        Term.set_origin st 17;
+        let before = st.Term.fuel in
+        Unify.equate st 3 left right;
+        require (before - st.fuel < 64) "read the prefix before postponing";
+        require
+          (match st.scope.flexible_scrutinee with
+          | Null -> true
+          | This _ -> false)
+          "retained a split after postponement";
+        assert_eq ~expected:false (Term.meta_solved st m);
+        equal_int ~expected:1 (List.length st.postponed);
+        let q = List.hd st.postponed in
+        require (q.left == left && q.right == right) "lost a postponed operand";
+        equal_int ~expected:17 q.origin;
+        assert_eq ~expected:Unify.Fits
+          (Unify.trial ~commit:false st (fun () ->
+               Unify.set_solution st m chosen;
+               Unify.wake st));
+        assert_eq ~expected:false (Term.meta_solved st m);
+        assert_eq ~expected:None (Unify.retry st);
+        equal_int ~expected:1 (List.length st.postponed);
+        Unify.set_solution st m chosen;
+        assert_eq ~expected:None (Unify.retry st);
+        assert_eq ~expected:[] st.postponed
+      in
+      List.iter
+        (fun mode ->
+          check mode false;
+          check mode true)
+        [ Term.Reference; Term.Cached; Term.Projection; Term.Native ]);
+  it "should bound the read probe and discard its split observation" (fun () ->
+      let st = Term.create () in
+      let select, chosen = selection st in
+      let alias = Term.fresh_meta st and m = Term.fresh_meta st in
+      let hole = Term.VFlex (m, []) in
+      let apply x =
+        Term.VFlex (alias, [ Term.EApp { Term.operand_raw = x } ])
+      in
+      let input = apply hole in
+      Unify.set_solution st alias
+        (eval st [] (Term.Lam (Term.explicit "x", Term.Var 0)));
+      let probe x n =
+        let args y =
+          List.init n (fun _ -> Term.EApp { Term.operand_raw = chosen })
+          @ [ Term.EApp { Term.operand_raw = y } ]
+        in
+        Unify.blocked_read st (args x) (args (variable 0))
+      in
+      let check () =
+        assert_eq ~expected:false (probe input 0);
+        ignore (select input set_value);
+        assert_eq ~expected:true (probe input 7);
+        assert_eq ~expected:false (probe input 8);
+        assert_eq ~expected:false (probe (apply (variable 0)) 0);
+        assert_eq ~expected:true (probe hole 0);
+        assert_eq ~expected:false
+          (Eval.with_operand_capture st ~quotation:Term.erased ~return:None
+             (fun () -> probe input 0));
+        assert_eq ~expected:Unify.Fits
+          (Unify.trial ~commit:false st (fun () ->
+               Unify.set_solution st m chosen;
+               assert_eq ~expected:false (probe input 0)));
+        assert_eq ~expected:true (probe input 0);
+        st.fuel <- 0;
+        ignore (probe input 0)
+      in
+      raises ~expected:"step budget"
+        ~matches:(function
+          | Term.Resource_exhausted Term.Steps -> true | _ -> false)
+        (fun () -> Eval.with_record_lines st check);
+      require
+        (match st.scope.flexible_scrutinee with
+        | Null -> true
+        | This _ -> false)
+        "retained a split after exhaustion";
+      st.fuel <- 100;
+      let rule =
+        Term.add_rewrite_rule st
+          {
+            Term.proof = Term.erased;
+            Term.head = Term.level_zero;
+            Term.uninvertible = true;
+            Term.patterns = [ Term.Rewrite_variable 0 ];
+            Term.arity = 1;
+            Term.variables = 1;
+            Term.rhs = Term.Var 0;
+          }
+      in
+      Eval.with_record_lines st (fun () ->
+          Term.activate_rewrite_rules st [ rule ];
+          assert_eq ~expected:false (probe hole 0)));
+  it "should require an active absurd helper on both sides" (fun () ->
+      let st = Term.create () in
+      let arrow = Term.Pi (Term.explicit "x", set, set) in
+      let helper name =
+        function_of st name arrow (Term.Bind Term.Unreachable)
+      in
+      let a = helper "λ-1" and b = helper "λ-2" in
+      let left =
+        Term.VBlocked
+          (a, [ Term.EApp { Term.operand_raw = variable 0 } ], Term.rigid)
+      and right =
+        Term.VBlocked
+          (b, [ Term.EApp { Term.operand_raw = variable 1 } ], Term.rigid)
+      in
+      let compare expected =
+        assert_eq ~expected (Unify.convertible st 2 left right)
+      in
+      compare false;
+      (Term.global st a).Term.absurd_lambda <- true;
+      compare false;
+      (Term.global st b).Term.absurd_lambda <- true;
+      compare true;
+      (Term.global st a).Term.sealed <- true;
+      compare false);
+  it "should group the clauses of a function by the head each returns"
+    (fun () ->
+      let st = Term.create ~max_steps:4096 () in
+      let nat, zero, suc = naturals st in
+      let three, constructors = enumeration st in
+      let a = constructors.(0) and b = constructors.(1) in
+      let arrow = Term.Pi (Term.explicit "n", Term.Def nat, Term.Def three) in
+      let inverse tree =
+        Unify.clause_inverse st (function_of st "f" arrow tree)
+      in
+      let heads tree =
+        Option.map
+          (List.map (fun (clause : Unify.clause) -> clause.result))
+          (inverse tree)
+      in
+      assert_eq
+        ~expected:
+          (Some
+             [
+               {
+                 Unify.patterns = [ Unify.Constructor (zero, []) ];
+                 variables = 0;
+                 result = Unify.Head_constant a;
+                 arity = 1;
+               };
+               {
+                 patterns = [ Unify.Constructor (suc, [ Unify.Any 0 ]) ];
+                 variables = 1;
+                 result = Unify.Head_constant b;
+                 arity = 1;
+               };
+             ])
+        (inverse (on_nat nat (Term.Body (Term.Con a)) (Term.Body (Term.Con b))));
+      (* Without a proper match there is nothing to invert. *)
+      assert_eq ~expected:None (heads (Term.Bind (Term.Body (Term.Con a))));
+      (* Two clauses with unknown heads make it not injective. *)
+      let unknown = Term.Body (Term.Lam (Term.explicit "x", Term.Var 0)) in
+      assert_eq ~expected:None (heads (on_nat nat unknown unknown));
+      assert_eq
+        ~expected:(Some [ Unify.Head_unknown; Unify.Head_constant b ])
+        (heads (on_nat nat unknown (Term.Body (Term.Con b))));
+      (* A variable bound inside a constructor pattern is not an argument. *)
+      assert_eq ~expected:None
+        (heads (on_nat nat (Term.Body (Term.Con a)) (Term.Body (Term.Var 0))));
+      (* A literal with the natural builtins bound has a constructor head. *)
+      assert_eq
+        ~expected:(Some [ Unify.Head_constant zero; Unify.Head_constant suc ])
+        (heads
+           (on_nat nat (Term.Body (Term.Lit (Term.Nat 0)))
+              (Term.Body (Term.Lit (Term.Nat 2)))));
+      (* Sorts, function types, datatypes, and postulates are rigid heads;
+         an argument returned unchanged is a head at its position. *)
+      let postulate = function_of st "p" set (Term.Body (Term.Def three)) in
+      let axiom =
+        Term.add_global st ~name:"q" ~type_:(Term.Def nat)
+          ~type_value:(eval st [] (Term.Def nat))
+          Term.Axiom
+      in
+      assert_eq
+        ~expected:(Some [ Unify.Head_sort; Unify.Head_pi ])
+        (heads
+           (on_nat nat (Term.Body set)
+              (Term.Body (Term.Pi (Term.explicit "x", set, set)))));
+      assert_eq
+        ~expected:
+          (Some [ Unify.Head_constant three; Unify.Head_constant axiom ])
+        (heads
+           (on_nat nat (Term.Body (Term.Def postulate))
+              (Term.Body (Term.Def axiom))));
+      assert_eq
+        ~expected:(Some [ Unify.Head_constant a; Unify.Head_argument 0 ])
+        (Option.map
+           (List.map (fun (clause : Unify.clause) -> clause.result))
+           (Unify.clause_inverse st
+              (function_of st "g"
+                 (Term.Pi
+                    ( Term.explicit "n",
+                      Term.Def nat,
+                      Term.Pi (Term.explicit "m", Term.Def nat, Term.Def nat) ))
+                 (Term.Bind
+                    (Term.Bind
+                       (Term.Split
+                          {
+                            slot = 1;
+                            data = nat;
+                            branches =
+                              [:
+                                Some (0, Term.Body (Term.Con a));
+                                Some (1, Term.Body (Term.Var 2));
+                              :];
+                            index_refinements = None;
+                          }))))));
+      (* An applied variable has no head, and an impossible clause none at
+         all. A single-clause function is unfolded through its argument. *)
+      assert_eq
+        ~expected:(Some [ Unify.Head_unknown; Unify.Head_constant b ])
+        (heads
+           (on_nat nat
+              (Term.Body (Term.App (Term.Var 0, Term.Lit (Term.Nat 1))))
+              (Term.Body (Term.Con b))));
+      assert_eq ~expected:(Some [ Unify.Head_constant b ])
+        (heads (on_nat nat Term.Unreachable (Term.Body (Term.Con b))));
+      let identity =
+        function_of st "identity"
+          (Term.Pi (Term.explicit "n", Term.Def nat, Term.Def nat))
+          (Term.Bind (Term.Body (Term.Var 0)))
+      in
+      assert_eq
+        ~expected:(Some [ Unify.Head_constant a; Unify.Head_constant b ])
+        (heads
+           (on_nat nat
+              (Term.Body (Term.App (Term.Def identity, Term.Con a)))
+              (Term.Body (Term.Con b))));
+      (* A literal split on a computed value has an unknown head, and a
+         variable matched against a literal has the literal's head. *)
+      assert_eq
+        ~expected:(Some [ Unify.Head_unknown; Unify.Head_constant b ])
+        (heads
+           (on_nat nat
+              (Term.Bound
+                 ( Term.Lit (Term.Nat 0),
+                   Term.Split_literal
+                     {
+                       slot = 1;
+                       cases = [::];
+                       fallback = Term.Body (Term.Con a);
+                     } ))
+              (Term.Body (Term.Con b))));
+      assert_eq
+        ~expected:(Some [ Unify.Head_constant suc; Unify.Head_constant b ])
+        (heads
+           (Term.Bind
+              (Term.Split_literal
+                 {
+                   slot = 0;
+                   cases = [: (Term.Nat 3, Term.Body (Term.Var 0)) :];
+                   fallback = Term.Body (Term.Con b);
+                 })));
+      (* Literal cases and their fallback are clauses of their own. *)
+      let literal =
+        Term.Bind
+          (Term.Split_literal
+             {
+               slot = 0;
+               cases = [: (Term.Nat 3, Term.Body (Term.Con a)) :];
+               fallback = Term.Body (Term.Con b);
+             })
+      in
+      assert_eq
+        ~expected:
+          (Some
+             [
+               ([ Unify.Literal (Term.Nat 3) ], Unify.Head_constant a);
+               ([ Unify.Any 0 ], Unify.Head_constant b);
+             ])
+        (Option.map
+           (List.map (fun (clause : Unify.clause) ->
+                (clause.patterns, clause.result)))
+           (inverse literal));
+      (* A split on a computed value, as with-abstraction makes, and a
+         copattern clause have unknown heads. *)
+      assert_eq
+        ~expected:(Some [ Unify.Head_unknown; Unify.Head_constant b ])
+        (heads
+           (on_nat nat
+              (Term.Bound
+                 ( Term.Lit (Term.Nat 0),
+                   Term.Split
+                     {
+                       slot = 1;
+                       data = nat;
+                       branches = [: Some (0, Term.Body (Term.Con a)) :];
+                       index_refinements = None;
+                     } ))
+              (Term.Body (Term.Con b))));
+      assert_eq
+        ~expected:(Some [ Unify.Head_unknown; Unify.Head_constant b ])
+        (heads
+           (on_nat nat
+              (Term.Copattern { record = three; fields = [::] })
+              (Term.Body (Term.Con b))));
+      (* An index refinement makes an earlier variable a dot pattern. *)
+      let forced =
+        Term.Bind
+          (Term.Bind
+             (Term.Split
+                {
+                  slot = 1;
+                  data = nat;
+                  branches =
+                    [:
+                      Some (0, Term.Body (Term.Var 1));
+                      Some (1, Term.Body (Term.Con b));
+                    :];
+                  index_refinements =
+                    Some
+                      [:
+                        [ (1, Term.Lit (Term.Nat 0)) ];
+                        [ (2, Term.App (Term.Con suc, Term.Var 0)) ];
+                      :];
+                }))
+      in
+      assert_eq
+        ~expected:
+          (Some
+             [
+               ( [
+                   Unify.Dot
+                     (Term.Lit (Term.Nat 0), [ Unify.Unused; Unify.Unused ]);
+                   Unify.Constructor (zero, []);
+                 ],
+                 Unify.Head_constant zero );
+               ( [
+                   Unify.Dot
+                     ( Term.App (Term.Con suc, Term.Var 0),
+                       [
+                         Unify.Pattern (Unify.Any 0); Unify.Unused; Unify.Unused;
+                       ] );
+                   Unify.Constructor (suc, [ Unify.Any 0 ]);
+                 ],
+                 Unify.Head_constant b );
+             ])
+        (Option.map
+           (List.map (fun (clause : Unify.clause) ->
+                (clause.patterns, clause.result)))
+           (Unify.clause_inverse st
+              (function_of st "forced"
+                 (Term.Pi
+                    ( Term.explicit "n",
+                      Term.Def nat,
+                      Term.Pi (Term.explicit "m", Term.Def nat, Term.Def nat) ))
+                 forced))))

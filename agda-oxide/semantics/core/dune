@@ -85,7 +85,33 @@
 
 (test
  (name unify_test)
- (modules unify_test)
+ (modules
+  unify_test
+  unify_fixture_test
+  unify_capture_bounds_test
+  unify_trials_test
+  unify_projection_pruning_test
+  unify_spines_test
+  unify_narrowing_test
+  unify_metavariables_test
+  unify_retry_test
+  unify_inference_test
+  unify_injectivity_test
+  unify_clause_heads_test
+  unify_relations_test
+  unify_lambda_reads_test
+  unify_evidence_test
+  unify_arguments_test
+  unify_variance_test
+  unify_conversion_test
+  unify_singletons_test
+  unify_level_order_test
+  unify_sorts_test
+  unify_paths_test
+  unify_interval_test
+  unify_faces_test
+  unify_projected_systems_test
+  unify_cubical_sorts_test)
  (libraries
   agx-semantics.term
   agx-semantics.eval
