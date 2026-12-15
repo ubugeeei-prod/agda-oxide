@@ -37,6 +37,7 @@
         "full": true
       },
       "definitionProvider": true,
+      "documentHighlightProvider": true,
       "experimental": {
         "virtualDocuments": {
           "scheme": "agx-builtin",

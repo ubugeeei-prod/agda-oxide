@@ -108,6 +108,9 @@ let () =
       assert_eq
         ~expected:(Some (Json.bool true))
         (Json.member capabilities "definitionProvider");
+      assert_eq
+        ~expected:(Some (Json.bool true))
+        (Json.member capabilities "documentHighlightProvider");
       assert_eq ~expected:None (Json.member capabilities "completionProvider");
       equal_int ~expected:(-32600) (error_code (initialize session));
       assert_eq ~show:Json.render ~expected:Json.null

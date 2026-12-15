@@ -75,6 +75,7 @@ let server_capabilities ~proof_actions =
            [ ("legend", Navigate.Highlight.legend); ("full", Json.bool true) ]
        );
        ("definitionProvider", Json.bool true);
+       ("documentHighlightProvider", Json.bool true);
        (* Embedded builtin modules are read-only documents under their own
           URI scheme, read through [agx/virtualDocument]. *)
        ( "experimental",
@@ -173,6 +174,7 @@ type method_kind =
   | Actions
   | Hover
   | Definition
+  | Document_highlight
   | Virtual_document
   | Semantic_tokens
   | Unknown
@@ -193,6 +195,7 @@ let method_kind = function
   | "textDocument/codeAction" -> Actions
   | "textDocument/hover" -> Hover
   | "textDocument/definition" -> Definition
+  | "textDocument/documentHighlight" -> Document_highlight
   | "textDocument/semanticTokens/full" -> Semantic_tokens
   | name when String.equal name virtual_document_method -> Virtual_document
   | _ -> Unknown
@@ -200,7 +203,8 @@ let method_kind = function
 let is_notification = function
   | Initialized | Exit | Ignore | Open | Change | Close | Watched_files -> true
   | Initialize | Shutdown_request | Format | Range_format | Symbols | Actions
-  | Hover | Definition | Virtual_document | Semantic_tokens | Unknown ->
+  | Hover | Definition | Document_highlight | Virtual_document | Semantic_tokens
+  | Unknown ->
       false
 
 (* The response, or for a notification the log message, that reports a
@@ -267,13 +271,15 @@ let serve session (files @ local) (request : Json_rpc.request) method_ ~reply
            ~prove:(Sync.prove session.sync files)
            document
            (Edits.parse_code_actions value))
-  | (Hover | Definition) when not notification ->
+  | (Hover | Definition | Document_highlight) when not notification ->
       let value = Wire.params request in
       let document = open_document session value in
       let index = Sync.navigation session.sync files document in
       reply
         (if method_ = Hover then Navigate.hover index document value
-         else Navigate.definition session.workspace index document value)
+         else if method_ = Definition then
+           Navigate.definition session.workspace index document value
+         else Navigate.document_highlight index document value)
   | Semantic_tokens when not notification ->
       let document = open_document session (Wire.params request) in
       let uri = Workspace.uri document in

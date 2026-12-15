@@ -3,8 +3,8 @@
 Run `ag2o lsp [--include DIR]...` with a client's standard input/output
 transport. The serial session implements initialization, shutdown, incremental
 document synchronization, versioned check/lint diagnostics, document and range
-formatting, flat document symbols, hover, go to definition, semantic tokens,
-and checked proof code actions for clients
+formatting, flat document symbols, hover, go to definition, document highlights,
+semantic tokens, and checked proof code actions for clients
 supporting versioned document edits. Every feature reads the shared document
 queries. UTF-16 ranges come from the owned text index. Protocol output
 contains framed JSON only.
@@ -15,7 +15,7 @@ contains framed JSON only.
 | `sync` | Document updates, watched file batches, and published diagnostics |
 | `document_imports` | Local file URI decoding, import lookup, and bounded dependency tracking |
 | `outline` | Flat document symbols in source order |
-| `navigate` | Hover, go to definition, and read-only builtin documents |
+| `navigate` | Hover, go to definition, document highlights, and read-only builtin documents |
 | `highlight` | Semantic tokens from lexing and the checker's resolutions |
 | `edits` | Formatting edits and checked proof actions |
 | `lsp` | The session's phases, dispatch, and the serving loop |
@@ -86,6 +86,14 @@ text }` for a builtin module. Ranges in another file come from the snapshot
 the checker read, or from the open document when its bytes are the same.
 A document that does not parse has no occurrences, and the replies are
 `null`.
+
+`textDocument/documentHighlight` uses the same cursor and snapshot as hover.
+It returns the current document's UTF-16 ranges in source order for the
+selected declaration and its resolved uses. For imported symbols it returns
+the uses in the requesting document. A pattern binder can be selected through
+the declaration site recorded on its uses. Positions without a resolved name
+and names without a declaration site return `null`. A reply exceeding 4,096
+ranges returns a request resource error.
 
 `textDocument/semanticTokens/full` classifies every token of the document.
 Keywords, symbols, comments, pragmas, holes, strings, and numbers come from

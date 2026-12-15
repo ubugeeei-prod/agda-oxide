@@ -14,14 +14,15 @@ let () =
   let result step = field (only step) "result" in
   let error_code step = int_field (field (only step) "error") "code" in
   let call session method_ params =
-    Lsp.handle session
-      (object_
-         [
-           ("jsonrpc", Json.string "2.0");
-           ("id", Json.int 7);
-           ("method", Json.string method_);
-           ("params", params);
-         ])
+    Lsp.receive session
+      (Json.render
+         (object_
+            [
+              ("jsonrpc", Json.string "2.0");
+              ("id", Json.int 7);
+              ("method", Json.string method_);
+              ("params", params);
+            ]))
   in
   let notify session method_ params =
     Lsp.handle session (Json_rpc.notification ~method_ params)
@@ -138,6 +139,62 @@ let () =
       assert_eq ~expected:None (hover_text session 1 0);
       equal_int ~expected:(-32602)
         (error_code (call session "textDocument/hover" (position 5 1))));
+  let highlight session line character =
+    call session "textDocument/documentHighlight" (position line character)
+  in
+  let ranges positions =
+    Json.array
+      (List.map
+         (fun (first, last) -> object_ [ ("range", range first last) ])
+         positions)
+  in
+  it "should highlight resolved local and imported names in UTF-16 order"
+    (fun () ->
+      let session = Lsp.create () in
+      initialize session;
+      ignore (open_document session navigation_source);
+      assert_eq ~show:Json.render
+        ~expected:
+          (ranges [ ((2, 0), (2, 3)); ((3, 0), (3, 3)); ((5, 5), (5, 8)) ])
+        (result (highlight session 5 8));
+      assert_eq ~show:Json.render
+        ~expected:(ranges [ ((4, 0), (4, 2)); ((5, 0), (5, 2)) ])
+        (result (highlight session 5 0));
+      assert_eq ~show:Json.render
+        ~expected:(ranges [ ((3, 6), (3, 9)); ((3, 11), (3, 14)) ])
+        (result (highlight session 3 7));
+      assert_eq ~show:Json.render
+        ~expected:(ranges [ ((2, 6), (2, 9)); ((4, 5), (4, 8)) ])
+        (result (highlight session 2 7));
+      assert_eq ~expected:Json.null (result (highlight session 1 8));
+      assert_eq ~expected:Json.null (result (highlight session 5 12));
+      equal_int ~expected:(-32602) (error_code (highlight session 5 1));
+      equal_int ~expected:(-32602) (error_code (highlight session 99 0));
+      equal_int ~expected:(-32602) (error_code (highlight session 5 (-1))));
+  it "should keep shadowed bindings distinct and use the current revision"
+    (fun () ->
+      let session = Lsp.create () in
+      initialize session;
+      let source =
+        "open import Agda.Builtin.Nat\n\
+         x : Nat\n\
+         x = zero\n\
+         f : Nat → Nat\n\
+         f x = x\n\
+         g : Nat\n\
+         g = x\n"
+      in
+      ignore (open_document session source);
+      let binder = ranges [ ((4, 2), (4, 3)); ((4, 6), (4, 7)) ] in
+      assert_eq ~show:Json.render ~expected:binder
+        (result (highlight session 4 6));
+      assert_eq ~show:Json.render ~expected:binder
+        (result (highlight session 4 2));
+      ignore (replace session 2 ("\n" ^ source));
+      assert_eq ~show:Json.render
+        ~expected:
+          (ranges [ ((2, 0), (2, 1)); ((3, 0), (3, 1)); ((7, 4), (7, 5)) ])
+        (result (highlight session 7 4)));
   it "should go to declarations in the document and in builtin documents"
     (fun () ->
       let session = Lsp.create () in
