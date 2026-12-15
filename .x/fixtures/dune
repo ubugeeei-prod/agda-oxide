@@ -14,7 +14,7 @@
 
 (test
  (name conformance_test)
- (modules conformance_test)
+ (modules conformance_test conformance_inventory)
  (libraries agx-exec agx-snap agx-test unix)
  (deps
   manifest.json
