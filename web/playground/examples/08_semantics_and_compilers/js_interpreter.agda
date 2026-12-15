@@ -174,18 +174,29 @@ strictEq undef    undef    = true
 strictEq (ref a)  (ref b)  = a == b
 strictEq _        _        = false
 
-addV : Value → Value → Heap → Result Value
-addV (num m) (num n) h = ok (num (m + n)) h
-addV (str a) (str b) h = ok (str (primStringAppend a b)) h
-addV _       _       h = err type
+-- An arithmetic operator cannot touch the heap. It either returns a
+-- value or signals a type error, and only then do we thread the heap.
+finish : Maybe Value → Heap → Result Value
+finish (just v) h = ok v h
+finish nothing  h = err type
 
-subV : Value → Value → Heap → Result Value
-subV (num m) (num n) h = ok (num (m - n)) h
-subV _       _       h = err type
+add : Value → Value → Maybe Value
+add (num m) (num n) = just (num (m + n))
+add (str a) (str b) = just (str (primStringAppend a b))
+add _       _       = nothing
 
-lessV : Value → Value → Heap → Result Value
-lessV (num m) (num n) h = ok (bool (m < n)) h
-lessV _       _       h = err type
+sub : Value → Value → Maybe Value
+sub (num m) (num n) = just (num (m - n))
+sub _       _       = nothing
+
+less-than : Value → Value → Maybe Value
+less-than (num m) (num n) = just (bool (m < n))
+less-than _       _       = nothing
+
+addV subV lessV : Value → Value → Heap → Result Value
+addV x y = finish (add x y)
+subV x y = finish (sub x y)
+lessV x y = finish (less-than x y)
 
 getV : Value → Name → Heap → Result Value
 getV (ref a) k h with lookupH h a
@@ -380,49 +391,18 @@ length-snoc (x ∷ h) o = s≤s (length-snoc h o)
 stays : ∀ {A} {h} {x : A} → Grows h (ok x h)
 stays = ok ≤-refl
 
+finish-grows : ∀ v h → Grows h (finish v h)
+finish-grows (just v) h = stays
+finish-grows nothing  h = err
+
 addV-grows : ∀ x y h → Grows h (addV x y h)
-addV-grows (num m) (num n) h = stays
-addV-grows (num m) (str b) h = err
-addV-grows (num m) (bool b) h = err
-addV-grows (num m) undef h = err
-addV-grows (num m) (ref _) h = err
-addV-grows (num m) (clo _ _ _) h = err
-addV-grows (str a) (str b) h = stays
-addV-grows (str a) (num _) h = err
-addV-grows (str a) (bool _) h = err
-addV-grows (str a) undef h = err
-addV-grows (str a) (ref _) h = err
-addV-grows (str a) (clo _ _ _) h = err
-addV-grows (bool _) y h = err
-addV-grows undef y h = err
-addV-grows (ref _) y h = err
-addV-grows (clo _ _ _) y h = err
+addV-grows x y h = finish-grows (add x y) h
 
 subV-grows : ∀ x y h → Grows h (subV x y h)
-subV-grows (num m) (num n) h = stays
-subV-grows (num m) (str b) h = err
-subV-grows (num m) (bool b) h = err
-subV-grows (num m) undef h = err
-subV-grows (num m) (ref _) h = err
-subV-grows (num m) (clo _ _ _) h = err
-subV-grows (str _) y h = err
-subV-grows (bool _) y h = err
-subV-grows undef y h = err
-subV-grows (ref _) y h = err
-subV-grows (clo _ _ _) y h = err
+subV-grows x y h = finish-grows (sub x y) h
 
 lessV-grows : ∀ x y h → Grows h (lessV x y h)
-lessV-grows (num m) (num n) h = stays
-lessV-grows (num m) (str b) h = err
-lessV-grows (num m) (bool b) h = err
-lessV-grows (num m) undef h = err
-lessV-grows (num m) (ref _) h = err
-lessV-grows (num m) (clo _ _ _) h = err
-lessV-grows (str _) y h = err
-lessV-grows (bool _) y h = err
-lessV-grows undef y h = err
-lessV-grows (ref _) y h = err
-lessV-grows (clo _ _ _) y h = err
+lessV-grows x y h = finish-grows (less-than x y) h
 
 getV-grows : ∀ v k h → Grows h (getV v k h)
 getV-grows (ref a) k h with lookupH h a

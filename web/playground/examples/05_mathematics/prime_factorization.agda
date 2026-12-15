@@ -100,9 +100,6 @@ swap-middle p q r =
 +-cancelˡ zero    p = p
 +-cancelˡ (suc a) p = +-cancelˡ a (suc-injective p)
 
-+-cancelʳ : ∀ {a b} c → a + c ≡ b + c → a ≡ b
-+-cancelʳ {a} {b} c p = +-cancelˡ c (trans (+-comm c a) (trans p (+-comm b c)))
-
 *-zeroʳ : ∀ n → n * 0 ≡ 0
 *-zeroʳ zero    = refl
 *-zeroʳ (suc n) = *-zeroʳ n
@@ -200,18 +197,6 @@ compare (suc m) (suc n) with compare m n
 ... | equal p     = equal (cong suc p)
 ... | greater k p = greater k (cong suc p)
 
-≤-split : ∀ {m n} → m ≤ n → Σ Nat (λ k → n ≡ m + k)
-≤-split {n = n} z≤n = n , refl
-≤-split (s≤s p) with ≤-split p
-... | k , e = k , cong suc e
-
-≤-or-> : ∀ m n → (m ≤ n) ⊎ (n < m)
-≤-or-> zero    n       = inj₁ z≤n
-≤-or-> (suc m) zero    = inj₂ (s≤s z≤n)
-≤-or-> (suc m) (suc n) with ≤-or-> m n
-... | inj₁ p = inj₁ (s≤s p)
-... | inj₂ p = inj₂ (s≤s p)
-
 -- Multiplication is cancellative for a nonzero factor.
 *-cancelʳ : ∀ {a b} c → a * suc c ≡ b * suc c → a ≡ b
 *-cancelʳ {zero}  {zero}  c p = refl
@@ -231,9 +216,6 @@ d ∣ n = Σ Nat (λ q → q * d ≡ n)
 ∣-refl : ∀ {n} → n ∣ n
 ∣-refl {n} = 1 , +-identityʳ n
 
-1∣ : ∀ n → 1 ∣ n
-1∣ n = n , *-identityʳ n
-
 ∣0 : ∀ d → d ∣ 0
 ∣0 d = 0 , refl
 
@@ -248,9 +230,6 @@ d ∣ n = Σ Nat (λ q → q * d ≡ n)
 
 ∣-*ʳ : ∀ {d} m {n} → d ∣ n → d ∣ n * m
 ∣-*ʳ {d} m {n} p = subst (d ∣_) (*-comm m n) (∣-*ˡ m p)
-
-∣-self-* : ∀ m n → n ∣ m * n
-∣-self-* m n = m , refl
 
 -- Monus distributes over multiplication.
 ∸-+ : ∀ a b c → (a + b) - (a + c) ≡ b - c
@@ -385,19 +364,9 @@ euclid (suc k) (suc a) (suc b) (s≤s bound) with compare a b
 gcd : ∀ a b → GCD a b
 gcd a b = euclid (a + b) a b ≤-refl
 
--- Mutual divisibility is equality, so all greatest common divisors of
--- a and b are equal.
-∣-antisym : ∀ {a b} → a ∣ b → b ∣ a → a ≡ b
-∣-antisym {zero}  {b} (p , e) _ = trans (sym (*-zeroʳ p)) e
-∣-antisym {suc a} {zero}  _ (q , e) = ⊥-elim (zero≢suc (trans (sym (*-zeroʳ q)) e))
-  where
-    zero≢suc : ∀ {n} → ¬ (0 ≡ suc n)
-    zero≢suc ()
-∣-antisym {suc a} {suc b} p q = ≤-antisym (∣-≤ p) (∣-≤ q)
+-- The companion gcd_bezout lesson proves uniqueness of the GCD. Here
+-- we use its divisibility witnesses and Bézout coefficients directly.
 
-gcd-unique : ∀ {a b} (r s : GCD a b) → GCD.g r ≡ GCD.g s
-gcd-unique r s = ∣-antisym (GCD.greatest s (GCD.g∣a r) (GCD.g∣b r))
-                           (GCD.greatest r (GCD.g∣a s) (GCD.g∣b s))
 ------------------------------------------------------------------------
 -- Division with remainder
 

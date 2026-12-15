@@ -362,29 +362,13 @@ abs : Int → Nat
 abs (pos n)    = n
 abs (negsuc n) = suc n
 
-isNeg : Int → Bool
-isNeg (pos _)    = false
-isNeg (negsuc _) = true
-
-isPos : Int → Bool
-isPos (pos zero)    = false
-isPos (pos (suc _)) = true
-isPos (negsuc _)    = false
-
-not : Bool → Bool
-not true  = false
-not false = true
-
-xor : Bool → Bool → Bool
-xor true  b = not b
-xor false b = b
-
-signed : Bool → Nat → Int
-signed true  n = negate (pos n)
-signed false n = pos n
+withSign : Int → Nat → Int
+withSign (pos _)    n = pos n
+withSign (negsuc _) n = negate (pos n)
 
 _*ℤ_ : Int → Int → Int
-a *ℤ b = signed (xor (isNeg a) (isNeg b)) (abs a * abs b)
+pos m    *ℤ b = withSign b (m * abs b)
+negsuc m *ℤ b = negate (withSign b (suc m * abs b))
 
 -- Euclid's algorithm on the builtin remainder, with fuel.
 mod : Nat → Nat → Nat
@@ -412,7 +396,7 @@ open Q using (num; den)
 reduce : Int → Nat → Q
 reduce a b with gcd (abs a + b) (abs a) b
 ... | zero  = a / b
-... | suc g = signed (isNeg a) (div (abs a) (suc g)) / div b (suc g)
+... | suc g = withSign a (div (abs a) (suc g)) / div b (suc g)
 
 ℚ : Nat → Q
 ℚ n = pos n / 1
@@ -431,11 +415,13 @@ q -Q r = q +Q negQ r
 
 -- q / r for r ≠ 0, keeping the denominator positive.
 _÷Q_ : Q → Q → Q
-(a / b) ÷Q (c / d) = reduce ((a *ℤ pos d) *ℤ signed (isNeg c) 1) (b * abs c)
+(a / b) ÷Q (c / d) = reduce (a *ℤ withSign c d) (b * abs c)
 
 negQ? posQ? : Q → Bool
-negQ? q = isNeg (num q)
-posQ? q = isPos (num q)
+negQ? (negsuc _ / _)    = true
+negQ? _                 = false
+posQ? (pos (suc _) / _) = true
+posQ? _                 = false
 
 _<Q_ : Q → Q → Bool
 q <Q r = negQ? (q -Q r)
@@ -460,10 +446,13 @@ record Tableau : Set where
 
 open Tableau using (rows; objective; basis)
 
+lookup : ∀ {A : Set} → A → List A → Nat → A
+lookup fallback []       j       = fallback
+lookup fallback (x ∷ xs) zero    = x
+lookup fallback (x ∷ xs) (suc j) = lookup fallback xs j
+
 at : List Q → Nat → Q
-at []       j       = ℚ 0
-at (x ∷ xs) zero    = x
-at (x ∷ xs) (suc j) = at xs j
+at = lookup (ℚ 0)
 
 mapL : ∀ {A B : Set} → (A → B) → List A → List B
 mapL f []       = []
@@ -493,11 +482,8 @@ entering (x ∷ xs) j with negQ? x
 
 -- The ratio test: among the rows with a positive coefficient in column
 -- j, the one with the least rhs / coefficient leaves, the first on ties.
-record Choice : Set where
-  constructor choice
-  field
-    at-row : Nat
-    ratio  : Q
+data Choice : Set where
+  choice : Nat → Q → Choice
 
 pick : Nat → Q → Maybe Choice → Maybe Choice
 pick i new nothing             = just (choice i new)
@@ -521,17 +507,13 @@ setAt []       i       v = []
 setAt (x ∷ xs) zero    v = v ∷ xs
 setAt (x ∷ xs) (suc i) v = x ∷ setAt xs i v
 
-rowAt : List Row → Nat → Row
-rowAt []       i       = row [] (ℚ 0)
-rowAt (r ∷ rs) zero    = r
-rowAt (r ∷ rs) (suc i) = rowAt rs i
-
 -- Pivot on row i and column j: make column j a unit column.
 pivot : Tableau → Nat → Nat → Tableau
 pivot (tableau rs obj bs) i j = tableau (pivotRows rs i j p) (clear j p obj) (setAt bs i j)
   where
-  p : Row
-  p = scaleRow (ℚ 1 ÷Q at (coeffs (rowAt rs i)) j) (rowAt rs i)
+  r p : Row
+  r = lookup (row [] (ℚ 0)) rs i
+  p = scaleRow (ℚ 1 ÷Q at (coeffs r) j) r
 
 data Outcome : Set where
   optimal   : Tableau → Outcome
@@ -579,17 +561,15 @@ initial {m} {n} A b c =
 -- The primal values of the first n variables: a basic variable takes the
 -- rhs of its row, the others are zero. The dual prices are the reduced
 -- costs of the slack columns.
-position : List Nat → Nat → Nat → Maybe Nat
-position []       j i = nothing
-position (b ∷ bs) j i with b == j
-... | true  = just i
-... | false = position bs j (suc i)
+basicValue : List Nat → List Row → Nat → Q
+basicValue (b ∷ bs) (r ∷ rs) j with b == j
+... | true  = rhs r
+... | false = basicValue bs rs j
+basicValue _ _ j = ℚ 0
 
 primalValues : Tableau → Nat → Nat → List Q
 primalValues t j zero    = []
-primalValues t j (suc k) with position (basis t) j 0
-... | just i  = rhs (rowAt (rows t) i) ∷ primalValues t (suc j) k
-... | nothing = ℚ 0 ∷ primalValues t (suc j) k
+primalValues t j (suc k) = basicValue (basis t) (rows t) j ∷ primalValues t (suc j) k
 
 drop : Nat → List Q → List Q
 drop zero    xs       = xs
@@ -609,24 +589,20 @@ _>>=_ : ∀ {A B : Set} → Maybe A → (A → Maybe B) → Maybe B
 nothing >>= f = nothing
 just x  >>= f = f x
 
-scaled : List Q → List Q → Maybe (List Nat)
-scaled before []       = just []
-scaled before (q ∷ qs) with isNeg (num q)
-... | true  = nothing
-... | false = scaled (before ++ (q ∷ [])) qs >>= λ ns →
-              just (abs (num q) * product before * product qs ∷ ns)
-
-fromList : ∀ n → List Nat → Maybe (Vec Nat n)
-fromList zero    []       = just []
-fromList (suc n) (x ∷ xs) = fromList n xs >>= λ v → just (x ∷ v)
-fromList zero    (_ ∷ _)  = nothing
-fromList (suc n) []       = nothing
+-- Build the vector at its required length. Each component is multiplied
+-- by every denominator except its own. Carry the product to the left.
+scaled : ∀ n → Nat → List Q → Maybe (Vec Nat n)
+scaled zero    before []       = just []
+scaled (suc n) before (q ∷ qs) with num q
+... | negsuc _ = nothing
+... | pos v    = scaled n (before * den q) qs >>= λ rest →
+                 just (v * before * product qs ∷ rest)
+scaled _ _ _ = nothing
 
 -- Solve by the simplex method, then hand the result to the checker.
 finish : ∀ {m n} (A : Mat m n) b c → Outcome → Maybe (Certificate A b c)
 finish {m} {n} A b c (optimal t) =
-  scaled [] xs >>= λ qs → scaled [] ys >>= λ ps →
-  fromList n qs >>= λ q → fromList m ps >>= λ p →
+  scaled n 1 xs >>= λ q → scaled m 1 ys >>= λ p →
   check A b c q (product xs) p (product ys)
   where
   xs ys : List Q
