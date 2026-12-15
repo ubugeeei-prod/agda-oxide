@@ -108,4 +108,54 @@ module Residual : sig
       saving attributable to this candidate alone. A failed guard, fallback or
       resumed conversion earns nothing. Re-entry cancels the enclosing ticket.
       Repeated credits are ignored. *)
+
+  (** Collect a sparse prior during one pass, even where a local trial drops the
+      rule. Keep one stream per worker, rule and workload configuration. Store
+      no terms. *)
+  module Sample : sig
+    type t
+    type ticket
+
+    val create : stride:int -> seed:int -> t option
+    (** Select one dispatch per block of [stride] reached entries. Use a power
+        of two up to [max_stride]. One observes every dispatch. Only the low
+        bits of [seed] choose the initial offset. *)
+
+    val max_stride : int
+
+    val enter : t -> first:bool -> ticket
+    [@@zero_alloc]
+    (** Call before filtering every residual dispatch. Set [first] on the first
+        dispatch of each inspection or restart. The initial entry always counts
+        as a start. Keep the schedule across starts. *)
+
+    val due : ticket -> bool [@@zero_alloc]
+
+    val credit : t -> ticket -> unit
+    [@@zero_alloc]
+    (** Only credit a due ticket of this stream on a direct completed saving.
+        Re-entry and duplicate returns cannot credit it again. *)
+
+    type advice = Try of offer | Withhold | Undecided
+
+    type report = private {
+      starts : int;
+      reached : int;
+      probes : int;
+      credited : int;
+      low : int;
+      high : int;
+      advice : advice;
+    }
+
+    val review : policy -> t -> report
+    (** Review a completed observation for the next comparable run. Discard on
+        interruption, rollback or failure. [probes] includes misses and
+        [credited] counts observed hits. [low] and [high] are two projections,
+        not statistical bounds. Price the unfinished pair as all misses and all
+        hits respectively. Require agreement after a full rotation and at least
+        32 pairs, except for a census. On overflow, little evidence or
+        disagreement, use the ordinary policy without a prior. [Try] only
+        permits guarded local trials. *)
+  end
 end

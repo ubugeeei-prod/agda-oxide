@@ -267,4 +267,130 @@ module Residual = struct
     if t.pending && ticket = t.visits then (
       t.pending <- false;
       t.hits <- t.hits + 1)
+
+  (** Two probes per pair of blocks. Move the offsets in opposite directions so
+      that repeated work at a fixed position is sampled in both lanes. *)
+  module Sample = struct
+    type ticket = int
+
+    type t = {
+      stride : int;
+      seed : int;
+      mutable starts : int;
+      mutable reached : int;
+      mutable next : int;
+      mutable left : int;
+      mutable right : int;
+      mutable last_left : int;
+      mutable last_right : int;
+    }
+
+    let max_stride = 1024
+
+    (* Even the next probe, up to two blocks ahead, must fit. *)
+    let limit = max_int - (2 * max_stride)
+
+    let create ~stride ~seed =
+      if stride < 1 || stride > max_stride || stride land (stride - 1) <> 0 then
+        None
+      else
+        let seed = seed land (stride - 1) in
+        Some
+          {
+            stride;
+            seed;
+            (* Prepay the initial start. Empty reports remove it. *)
+            starts = 1;
+            reached = 0;
+            next = seed + 1;
+            left = 0;
+            right = 0;
+            last_left = 0;
+            last_right = 0;
+          }
+
+    (* The odd increments visit every offset once per rotation. Compute
+       the next position only when a probe falls due. *)
+    let advance t n =
+      let s = t.stride in
+      let block = ((n - 1) / s) + 1 in
+      let mask = s - 1 in
+      let i = (block lsr 1) land mask in
+      let offset =
+        if block land 1 = 0 then t.seed + (5 * i)
+        else t.seed + (s lsr 1) - (7 * i)
+      in
+      t.next <- (block * s) + (offset land mask) + 1;
+      n
+
+    let[@inline] enter t ~first =
+      let n = t.reached + 1 in
+      if n > limit then 0
+      else (
+        t.reached <- n;
+        if first && n <> 1 then t.starts <- t.starts + 1;
+        if n <> t.next then 0
+        else if t.stride = 1 then (
+          t.next <- n + 1;
+          n)
+        else advance t n)
+
+    let[@inline] due ticket = ticket <> 0
+
+    let credit t ticket =
+      if due ticket && ticket = t.reached then
+        if (ticket - 1) land t.stride = 0 then (
+          if t.last_left <> ticket then (
+            t.last_left <- ticket;
+            t.left <- t.left + 1))
+        else if t.last_right <> ticket then (
+          t.last_right <- ticket;
+          t.right <- t.right + 1)
+
+    type advice = Try of offer | Withhold | Undecided
+
+    type report = {
+      starts : int;
+      reached : int;
+      probes : int;
+      credited : int;
+      low : int;
+      high : int;
+      advice : advice;
+    }
+
+    let review p (t : t) =
+      let reached = t.reached in
+      let starts = if reached = 0 then 0 else t.starts in
+      let span = 2 * t.stride in
+      let pairs = reached / span in
+      let boundary = span * pairs in
+      let tail = reached - boundary in
+      let probes = (t.next - 1) / t.stride in
+      let credited = t.left + t.right in
+      (* A partial pair contains at most one credit per lane. Exclude
+         both from scaling and price its entire tail both ways. *)
+      let low, high =
+        if t.stride = 1 then (credited, credited)
+        else
+          let a = t.left - Bool.to_int (t.last_left > boundary)
+          and b = t.right - Bool.to_int (t.last_right > boundary) in
+          (min a b * span, (max a b * span) + tail)
+      in
+      let advice =
+        if
+          starts = 0 || reached >= limit
+          || (t.stride > 1 && pairs < max 32 t.stride)
+          || p.setup > max_int / starts
+          || p.saving_per_hit > max_int / reached
+          || p.extra_per_miss > max_int / reached
+        then Undecided
+        else
+          let price credited = forecast p ~starts ~reached ~credited in
+          match price low with
+          | Some offer -> Try offer
+          | None -> if Option.is_none (price high) then Withhold else Undecided
+      in
+      { starts; reached; probes; credited; low; high; advice }
+  end
 end

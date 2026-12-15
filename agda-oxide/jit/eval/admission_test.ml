@@ -2,6 +2,7 @@ let describe, assert_eq, require = Test.(describe, assert_eq, require)
 
 module Admission = Eval_jit.Admission
 module R = Admission.Residual
+module S = R.Sample
 
 let estimate, select, select_bodies = Admission.(estimate, select, select_bodies)
 
@@ -95,6 +96,113 @@ let () =
       assert_eq ~expected:width p.threshold;
       assert_eq ~expected:1
         (Option.get (price 1 max_int max_int (max_int - 1))).threshold);
+  it "should rotate through every position once per lane across restarts"
+    (fun () ->
+      List.iter
+        (fun stride -> assert_eq ~expected:None (S.create ~stride ~seed:0))
+        [ min_int; -1; 0; 3; S.max_stride + 1; S.max_stride * 2; max_int ];
+      for bits = 0 to 10 do
+        let stride = 1 lsl bits in
+        let sample = Option.get (S.create ~stride ~seed:min_int) in
+        let seen = Array.make (2 * stride) 0 in
+        for block = 0 to (2 * stride) - 1 do
+          let probes = ref 0 in
+          for offset = 0 to stride - 1 do
+            let ticket = S.enter sample ~first:(offset = 0) in
+            if S.due ticket then (
+              incr probes;
+              let i = (block land 1 * stride) + offset in
+              seen.(i) <- seen.(i) + 1)
+          done;
+          assert_eq ~expected:1 !probes
+        done;
+        Array.iter (assert_eq ~expected:1) seen
+      done);
+  it "should match full prices even on odd prefixes and exclude late returns"
+    (fun () ->
+      let policy =
+        Option.get
+          (R.price ~width:16 ~saving_per_hit:5 ~extra_per_miss:1 ~setup:2)
+      in
+      for bits = 0 to 255 do
+        let t = Option.get (S.create ~stride:1 ~seed:max_int) in
+        let hit = ref 0 and starts = ref 0 in
+        assert_eq ~expected:S.Undecided (S.review policy t).advice;
+        for reached = 1 to 8 do
+          let first = reached mod 3 = 0 in
+          if reached = 1 || first then incr starts;
+          let ticket = S.enter t ~first in
+          if bits land (1 lsl (reached - 1)) <> 0 then (
+            incr hit;
+            S.credit t ticket;
+            S.credit t ticket);
+          let r = S.review policy t in
+          assert_eq
+            ~expected:(reached, reached, !starts, !hit, !hit, !hit)
+            (r.reached, r.probes, r.starts, r.credited, r.low, r.high);
+          let expected =
+            match R.forecast policy ~starts:!starts ~reached ~credited:!hit with
+            | Some offer -> S.Try offer
+            | None -> S.Withhold
+          in
+          assert_eq ~expected r.advice
+        done
+      done;
+      let t = Option.get (S.create ~stride:4 ~seed:0) in
+      let outer = S.enter t ~first:true in
+      let nested = S.enter t ~first:false in
+      assert_eq ~expected:true (S.due outer);
+      assert_eq ~expected:false (S.due nested);
+      S.credit t nested;
+      S.credit t outer;
+      assert_eq ~expected:0 (S.review policy t).credited);
+  it "should require agreement after a full rotation and price the entire tail"
+    (fun () ->
+      let p =
+        Option.get
+          (R.price ~width:4 ~saving_per_hit:1 ~extra_per_miss:1 ~setup:0)
+      in
+      let run stride n hit =
+        let t = Option.get (S.create ~stride ~seed:(-1)) in
+        for i = 0 to n - 1 do
+          let k = S.enter t ~first:false in
+          if hit i then S.credit t k
+        done;
+        S.review p t
+      in
+      let all _ = true in
+      assert_eq ~expected:S.Undecided (run 4 255 all).advice;
+      assert_eq ~expected:S.Undecided (run 64 8191 all).advice;
+      let split = run 4 256 (fun i -> i mod 8 < 4) in
+      assert_eq ~expected:(0, 256, S.Undecided)
+        (split.low, split.high, split.advice);
+      let balanced i = i mod 4 < 2 in
+      let tie = run 4 256 balanced in
+      assert_eq ~expected:(128, 128, S.Withhold) (tie.low, tie.high, tie.advice);
+      for n = 1 to 7 do
+        let r = run 4 (256 + n) (fun i -> i >= 256 || balanced i) in
+        assert_eq ~expected:(128, 128 + n, S.Undecided) (r.low, r.high, r.advice)
+      done;
+      let r = run 4 263 all in
+      assert_eq ~expected:(66, 66, 256, 263)
+        (r.probes, r.credited, r.low, r.high);
+      match r.advice with
+      | S.Try offer -> assert_eq ~expected:249 offer.net
+      | _ -> Test.fail "declined both winning estimates");
+  it "should decline sampled forecasts with unrepresentable prices" (fun () ->
+      let t = Option.get (S.create ~stride:1 ~seed:0) in
+      for _ = 1 to 2 do
+        S.credit t (S.enter t ~first:true)
+      done;
+      let review saving_per_hit extra_per_miss setup =
+        let p =
+          Option.get (R.price ~width:1 ~saving_per_hit ~extra_per_miss ~setup)
+        in
+        (S.review p t).advice
+      in
+      assert_eq ~expected:S.Undecided (review max_int 0 0);
+      assert_eq ~expected:S.Undecided (review 1 max_int 0);
+      assert_eq ~expected:S.Undecided (review max_int 0 (max_int - 1)));
   it "should charge each restart before admitting an observation" (fun () ->
       let p =
         Option.get

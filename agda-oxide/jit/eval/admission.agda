@@ -170,3 +170,20 @@ module Residual where
   charge-more (suc gain) zero extra ()
   charge-more (suc gain) (suc cost) extra loss =
     charge-more gain cost extra loss
+
+  -- The two projections include opposite prices for an incomplete
+  -- final pair. For a fixed population and startup count, pricing gives
+  -- one cutoff. Results between the projections cannot reverse agreement.
+  -- There is no assumption that the true population lies between them.
+  module Sample where
+    try : ∀ {low n} cutoff → low ≤ n →
+          beats low cutoff ≡ true → beats n cutoff ≡ true
+    try cutoff z≤n ()
+    try zero (s≤s _) _ = refl
+    try (suc cutoff) (s≤s p) win = try cutoff p win
+
+    withhold : ∀ {n high} cutoff → n ≤ high →
+               beats high cutoff ≡ false → beats n cutoff ≡ false
+    withhold cutoff z≤n _ = refl
+    withhold zero (s≤s _) ()
+    withhold (suc cutoff) (s≤s p) loss = withhold cutoff p loss
