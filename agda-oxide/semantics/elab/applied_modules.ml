@@ -477,14 +477,21 @@ let specialized_member_type core ~shift arguments count type_ =
   in
   drop count type_
 
-(* A projection applied to plain variables needs only a renaming. Quoting
-   its result instead can unfold large, shared record indices. Use the
+(* A projection applied to variables or their fields needs only substitution.
+   Quoting its result can unfold large, shared record indices. Use the
    actual slots after hidden argument inference, never the unsolved syntax.
    A nonzero prefix would require substituting the enclosing section too.
    Inside a where block, type checking can be deferred. Use only the
    original clause telescope and still require every argument to force
-   to a plain variable. Deferred metas continue through normal readback. *)
-let projection_renaming e ctx prefix values =
+   to a variable. A record body can also pass fields of that record.
+   Deferred metas continue through normal readback. *)
+let projection_arguments e ctx prefix values =
+  let field_path = function
+    | Core.EProj _ ->
+        Core.tick e.Session.core;
+        true
+    | Core.EApp _ -> false
+  in
   let rec collect acc = function
     | [] -> Some (Array.of_list (List.rev acc))
     | value :: rest -> (
@@ -493,6 +500,11 @@ let projection_renaming e ctx prefix values =
         | Core.VRigid (level, []) when level >= 0 && level < ctx.Context.level
           ->
             collect (Core.Var (ctx.level - 1 - level) :: acc) rest
+        | Core.VRigid (level, spine) as forced
+          when level = ctx.level - 1
+               && Option.is_some e.field_record
+               && List.for_all field_path spine ->
+            collect (Session.quote e ctx forced :: acc) rest
         | _ -> None)
   in
   if
@@ -754,7 +766,7 @@ let (apply @ portable) ~(apply_arguments @ local portable) ?namespace
           then Some (Array.of_list given)
           else None
         in
-        let renaming = lazy (projection_renaming e ctx prefix values) in
+        let projected = lazy (projection_arguments e ctx prefix values) in
         let remaining = count - supplied in
         let datatype_copies = Hashtbl.create 4 in
 
@@ -817,7 +829,7 @@ let (apply @ portable) ~(apply_arguments @ local portable) ?namespace
                  context as it is bound. *)
               let substitutions =
                 match (written_arguments, site) with
-                | None, Some _ -> Lazy.force renaming
+                | None, Some _ -> Lazy.force projected
                 | _ -> written_arguments
               in
               let type_ =

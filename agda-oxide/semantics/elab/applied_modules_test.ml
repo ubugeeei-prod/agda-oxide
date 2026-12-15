@@ -217,7 +217,14 @@ view p = %s
 |}
           result receiver
       in
-      let input = Source.of_string (source 12 ^ local "p" "leaf") in
+      let wrapper =
+        {|
+record Wrapper (ℓ : Level) : Set where
+  field p : Packed ℓ
+  open Packed p public using (payload)
+|}
+      in
+      let input = Source.of_string (source 12 ^ local "p" "leaf" ^ wrapper) in
       let check max_steps = Check.run ~max_steps input in
       let steps = 3000 - Check.remaining_steps (Result.get_ok (check 3000)) in
       ignore (Result.get_ok (check steps));
@@ -229,7 +236,17 @@ view p = %s
       accepts ~bare:true (read "ℓ");
       rejects ~bare:true (read "k") "!=<";
       rejects ~bare:true (source 0 ^ local "p" "payload") "!=< Tree";
-      rejects ~bare:true (source 0 ^ local "_" "leaf") "unsolved metavariable");
+      rejects ~bare:true (source 0 ^ local "_" "leaf") "unsolved metavariable";
+      let project index =
+        source 0 ^ wrapper
+        ^ Printf.sprintf
+            {|read : ∀ {i j : Level} → Wrapper i → Family %s (make i)
+read p = Wrapper.payload p
+|}
+            index
+      in
+      accepts ~bare:true (project "i");
+      rejects ~bare:true (project "j") "Wrapper i !=< Wrapper j");
   let options = "{-# OPTIONS --erasure #-}\n" in
   it "should keep explicit and inferred members of erased modules erased"
     (fun () ->
