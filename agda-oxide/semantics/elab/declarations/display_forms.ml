@@ -153,6 +153,35 @@ let postulate_alias core type_ tree =
   in
   hidden 0 type_ tree
 
+(* A qualified operator may print through a same-spelled projection
+   of an instance-opened record. Require distinct identities and an
+   original source. A copied projection cannot itself head another
+   such display. *)
+let qualified_alias e body =
+  try
+    let c = start body in
+    let first = c.index in
+    let owner = take c Lex.Name in
+    ignore (take c Lex.Dot);
+    require (c.index = first + 2);
+    let operator = take c Lex.Name in
+    require (String.contains operator '_');
+    ignore (take c Lex.Equals);
+    require (take c Lex.Name = operator && kind c = Lex.End);
+    let source = global (owner_scope e owner) operator in
+    let target = global e.scope operator in
+    require (source <> target && Session.copied_from e.session source < 0);
+    require (not (Session.Ids.mem e.session.field_origins source));
+    require (Scope.notations e.scope operator = []);
+    match
+      ( (Term.global e.core source).definition,
+        Session.Ids.find_opt e.session.field_origins target )
+    with
+    | Term.Function { tree = Some _; _ }, Some (field, _) ->
+        Session.Ids.mem e.session.fields field
+    | _ -> false
+  with Other -> false
+
 let alias_display e head target =
   bare head && bare target
   &&
@@ -259,6 +288,8 @@ let application_display ~prefix e head variable target =
 let checked e body = function
   | "DISPLAY" :: _ :: nested :: _ when String.starts_with ~prefix:"(" nested ->
       nested_display e body
+  | [ "DISPLAY"; head; "="; _ ] when String.contains head '.' ->
+      qualified_alias e body
   | [ "DISPLAY"; head; "="; target ] -> alias_display e head target
   | "DISPLAY" :: head :: "_" :: _ when field_display e body head -> true
   | [ "DISPLAY"; head; "_"; variable; "="; target; argument ]

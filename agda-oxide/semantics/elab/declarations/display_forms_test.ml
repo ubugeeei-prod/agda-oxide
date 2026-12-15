@@ -55,6 +55,24 @@ let register it =
       refuse (instance "R.p r a = p a");
       refuse (instance "R.p _ a = R.p a");
       refuse (instance "R._⊗_ _ a b = a ⊗ a"));
+  it "should resolve qualified operators printed through opened projections"
+    (fun () ->
+      let options = "{-# OPTIONS -Werror #-}\n" in
+      let source form =
+        {|
+import Agda.Builtin.Nat as N
+record R (A : Set) : Set where
+  field _+_ : A → A → A
+open R ⦃ ... ⦄ using (_+_)
+|}
+        ^ "{-# DISPLAY " ^ form ^ " #-}\n"
+      in
+      accepts ~bare:true ~options (source "N._+_ = _+_");
+      List.iter
+        (fun form ->
+          rejects ~bare:true ~options (source form)
+            "unsupported: --warning=error")
+        [ "N._+_ = N._+_"; "N._+_ = _⊛_"; "M._+_ = _+_"; "N._⊛_ = _⊛_" ]);
   it "should display an alias of a postulate under fatal warnings" (fun () ->
       let options = "{-# OPTIONS -Werror #-}\n" in
       let source = "postulate T : Set → Set\nS : Set → Set\nS = T\n" in
