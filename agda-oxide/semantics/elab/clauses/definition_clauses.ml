@@ -294,22 +294,88 @@ let forwards_projection e owner tree =
   in
   Option.is_some (selector owner 0 tree)
 
-(* Agda's recordRHSToCopatterns may change definitional equality for
-   non-eta constructors. Refuse a matching leaf until the RHS can be
-   translated. Existing copatterns already have the intended semantics. *)
-let check_inline_constructors e marked tree =
+let unsupported_inline e =
+  Session.unsupported e
+    (Term.origin e.Session.core)
+    "copattern translation of an inline non-eta record constructor"
+
+(* Agda's recordRHSToCopatterns changes definitional equality for non-eta
+   constructors. Keep the checked fields behind projections. Open the
+   result while enclosing copatterns are still installed: an earlier
+   field may need to reduce to reveal this record. *)
+let inline_record e id marked tree =
   let core = e.Session.core in
-  let refuse () =
-    Session.unsupported e (Term.origin core)
-      "copattern translation of an inline non-eta record constructor"
+  let refuse () = unsupported_inline e in
+  let arity, body =
+    match Termination.inline_body 0 tree with
+    | Some pair -> pair
+    | None -> refuse ()
   in
+  (* A variable or literal cannot hide a recursive call or a nested
+     constructor translation. Splits and other field bodies need their
+     own termination and coverage checks. *)
+  let rec collect fields = function
+    | Term.App (fn, ((Term.Var _ | Term.Lit _) as field)) ->
+        Term.tick core;
+        collect (field :: fields) fn
+    | Term.Con con
+      when fields <> [] && Session.Ids.find_opt marked con = Some true ->
+        ((Session.constructor_of e con).Term.datatype, Array.of_list fields)
+    | _ -> refuse ()
+  in
+  let record, values = collect [] body in
+  let owner = Term.global core id in
+  let ctx, result =
+    Copatterns.open_result e (Context.empty ()) owner.type_value
+  in
+  let info, parameters =
+    match result with
+    | Term.VDef (data, spine) when data = record && ctx.level = arity -> (
+        match Session.datatype_of e data with
+        | Some info when Array.length info.projections = Array.length values ->
+            ( info,
+              Context.take info.parameters (Session.arguments_of_spine e spine)
+            )
+        | _ -> refuse ())
+    | _ -> refuse ()
+  in
+  Session.warn e (Term.origin core) InlineNoExactSplit
+    "Exact splitting is enabled, but the clause is no longer a definitional \
+     equality because it was translated to a copattern match";
+  let self = Eval.eval core ctx.env body in
+  let field index =
+    Term.charge core (arity + info.parameters + 1);
+    if Term.irrelevant_field info index then Term.erased
+    else
+      let projection = Term.global core info.projections.(index) in
+      let type_ =
+        List.fold_left (Session.instantiate_pi e) projection.type_value
+          (parameters @ [ self ])
+      in
+      e.auxiliaries <- e.auxiliaries + 1;
+      let name =
+        Printf.sprintf "%s-inline-%d" (Term.short_name owner.name) e.auxiliaries
+      in
+      let aux =
+        Session.add_function e ctx name (Eval.quote_signature core arity type_)
+      in
+      Session.install e aux (wrap arity (Term.Body values.(index)));
+      aux
+  in
+  let fields = Iarray.init (Array.length values) field in
+  wrap arity (Term.Copattern { record; fields })
+
+let translate_inline_constructors e id tree =
+  let core = e.Session.core in
+  let marked = e.session.inline_constructors in
+  let exception Translate in
   let rec head term =
     Term.tick core;
     match term with
     | Term.App (fn, _) | Term.Lam (_, fn) -> head fn
     | Term.Con id -> (
         match Session.Ids.find_opt marked id with
-        | Some true -> refuse ()
+        | Some true -> raise Translate
         | Some false -> true
         | None -> false)
     | Term.Meta id -> (
@@ -320,7 +386,7 @@ let check_inline_constructors e marked tree =
         | Some (Term.VDef (data, _))
           when Option.is_some (Session.datatype_of e data) ->
             false
-        | _ -> refuse ())
+        | _ -> unsupported_inline e)
     | _ -> false
   in
   (* Expanding an eta constructor may expose a marked non-eta field. *)
@@ -345,16 +411,22 @@ let check_inline_constructors e marked tree =
         visit fallback
     | Term.Copattern _ | Term.Unreachable -> ()
   in
-  visit tree
+  try
+    visit tree;
+    tree
+  with Translate -> inline_record e id marked tree
 
 let install_function e id parameters tree =
+  let tree = wrap parameters tree in
   (* Agda keeps the original clauses of an explicitly inline function,
      even when its RHS returns an inline record constructor. *)
-  if
-    e.Session.session.non_eta_inlines > 0
-    && not (Session.Ids.mem e.session.inline id)
-  then check_inline_constructors e e.session.inline_constructors tree;
-  let tree = wrap parameters tree in
+  let tree =
+    if
+      e.Session.session.non_eta_inlines > 0
+      && not (Session.Ids.mem e.session.inline id)
+    then translate_inline_constructors e id tree
+    else tree
+  in
   Session.install e id tree;
   if
     Options.auto_inline e.Session.options

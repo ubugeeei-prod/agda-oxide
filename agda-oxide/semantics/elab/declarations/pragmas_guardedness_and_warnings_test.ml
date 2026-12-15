@@ -113,14 +113,14 @@ let register it =
        ^ "f X = R.constructor X\n");
       accept "id : Set → Set\nid X = X\n{-# INLINE id #-}\n";
       accept ("record R : Set₁ where\n  field val : Set\n" ^ inline);
-      let unsupported = "unsupported: copattern translation" in
-      reject (source ^ define ^ "f X = record { val = X }\n") unsupported;
-      reject (source ^ define ^ "f X = R.constructor X\n") unsupported;
+      let inexact = "[InlineNoExactSplit]" in
+      reject (source ^ define ^ "f X = record { val = X }\n") inexact;
+      reject (source ^ define ^ "f X = R.constructor X\n") inexact;
       reject
         (source ^ "record Wrap : Set₁ where\n  field item : R\n"
        ^ "{-# INLINE Wrap.constructor #-}\nf : Set → Wrap\n"
        ^ "f X = Wrap.constructor (R.constructor X)\n")
-        unsupported;
+        "unsupported: copattern translation";
       reject (record ^ "{-# INLINE Q.constructor #-}\n") "Not in scope";
       reject
         ("record R : Set₁ where\n\
@@ -128,6 +128,37 @@ let register it =
          \  pattern\n\
          \  field val : Set\n" ^ inline)
         "[UselessPragma]");
+  it "should inline checked fields behind non-eta copatterns" (fun () ->
+      let source =
+        {|
+open import Agda.Builtin.Nat using (Nat)
+open import Agda.Builtin.Equality using (_≡_; refl)
+record Object : Set₁ where
+  field
+    Family : Nat → Set
+    value : (n : Nat) → Family n
+record R (n : Nat) : Set where
+  no-eta-equality
+  field x y : Nat
+{-# INLINE R.constructor #-}
+obj : Object
+obj .Object.Family = R
+obj .Object.value n = record { x = n ; y = 2 }
+p : R.x (Object.value obj 1) ≡ 1
+p = refl
+q : R.y (Object.value obj 1) ≡ 2
+q = refl
+|}
+      in
+      accepts ~bare:true source;
+      rejects ~bare:true
+        (source ^ "r : Object.value obj 1 ≡ R.constructor 1 2\nr = refl\n")
+        "!=";
+      rejects ~bare:true
+        (source ^ "r : R.y (Object.value obj 1) ≡ 1\nr = refl\n")
+        "!=";
+      rejects ~bare:true ~options:"{-# OPTIONS --exact-split -Werror #-}\n"
+        source "[InlineNoExactSplit]");
   it "should check acyclic application displays and named eta constructors"
     (fun () ->
       let options = "{-# OPTIONS --exact-split -Werror #-}\n" in
