@@ -582,3 +582,40 @@ and prune_neutral_arguments st level meta spine value =
   | None -> ()
   | Some (arity, arguments) ->
       narrow st meta arity arguments (fun keep -> keep) [@nontail]
+
+(* The erased applications agree regardless of their witnesses. During
+   elaboration, a checked witness can solve an underscore whose scope admits
+   it. A failed assignment adds no equation. Bare proof tokens have no
+   witnesses, so they cannot require the enclosing inspection to replay. *)
+let reuse_erased_evidence st (mode @ local) level left right =
+  let rec evidence value =
+    match Eval.force st value with
+    | Term.VDef (id, [ Term.EApp inner ]) when id = Term.erased ->
+        let inner = Eval.force_operand st inner in
+        Term.tick st;
+        evidence inner
+    | other -> other
+  in
+  match (left, right) with
+  | [ Term.EApp left ], [ Term.EApp right ] when Unify_spines.can_solve mode ->
+      let left = Eval.force_operand st left in
+      let right = Eval.force_operand st right in
+      let left = evidence left and right = evidence right in
+      let reuse proof = function
+        | Term.VFlex (meta, spine)
+          when st.Term.metas.(meta).Term.irrelevant_goal -> (
+            match proof with
+            | Term.VDef (id, _) when id = Term.erased -> false
+            | _ -> (
+                (* As upstream's [compareIrrelevant], a failed assignment,
+                   such as [_m := _m] once the witnesses agree, falls back
+                   without an error. *)
+                let depth = st.depth in
+                try assign st level meta spine proof
+                with Term.Mismatch ->
+                  st.depth <- depth;
+                  false))
+        | _ -> false
+      in
+      if not (reuse right left) then ignore (reuse left right)
+  | _ -> ()

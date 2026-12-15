@@ -61,6 +61,7 @@
   unify
   unify_arguments
   unify_clause_heads
+  unify_conversion
   unify_faces
   unify_inference
   unify_injectivity
@@ -222,6 +223,7 @@
   unify.agda
   unify_arguments.agda
   unify_clause_heads.agda
+  unify_conversion.agda
   unify_faces.agda
   unify_inference.agda
   unify_injectivity.agda

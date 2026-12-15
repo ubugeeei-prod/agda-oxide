@@ -241,3 +241,70 @@ let interval_canonical form =
     (List.for_all (fun (atom, _) ->
          match atom with Term.VRigid (_, []) -> true | _ -> false))
     form
+
+(* Upstream's [compareInterval]. Two interval expressions are equal when
+   each is below the other in the free De Morgan algebra over their atoms,
+   which holds when every conjunction of one disjunctive normal form is below
+   a conjunction of the other. An expression that waits for a metavariable is
+   compared as it stands, and otherwise waits. Unequal forms of bare
+   variables differ for good; with other atoms they wait, as upstream. *)
+let rec unify_interval engine st (mode @ local) level left right =
+  (* The only nullary interval expressions are endpoints. Two copies of
+     the same endpoint have identical normal forms and no blockers. *)
+  if
+    match (left, right) with
+    | Term.VDef (i, []), Term.VDef (j, []) -> i = j
+    | _ -> false
+  then ()
+  else if interval_blocked st left || interval_blocked st right then (
+    if not (same_interval_term st level left right) then
+      engine.Unify_spines.postpone st mode level left right)
+  else
+    let left_form = interval_form st left
+    and right_form = interval_form st right in
+    if
+      not
+        (interval_below engine st level left_form right_form
+        && interval_below engine st level right_form left_form)
+    then
+      if interval_canonical left_form && interval_canonical right_form then
+        raise Term.Mismatch
+      else engine.Unify_spines.postpone st mode level left right
+
+(* [left ≤ right]: every conjunction on the left is below some conjunction on
+   the right, that is, contains all of its literals. *)
+and interval_below engine st level left right =
+  if
+    Rigid_clauses.large left && Rigid_clauses.large right
+    && st.Term.operand_capture = None
+    && not (Eval.rewriting_active st)
+  then
+    match Rigid_clauses.below st level left right with
+    | Some result -> result
+    | None -> general_below engine st level left right
+  else general_below engine st level left right
+
+and general_below (engine : Unify_spines.engine) st level left right =
+  let rec form_included related st level right = function
+    | [] -> true
+    | clause :: rest ->
+        some_subclause related st level clause right
+        && form_included related st level right rest
+  and some_subclause related st level left = function
+    | [] -> false
+    | clause :: rest ->
+        clause_included related st level left clause
+        || some_subclause related st level left rest
+  and clause_included related st level left = function
+    | [] -> true
+    | (atom, positive) :: rest ->
+        clause_has_literal related st level atom positive left
+        && clause_included related st level left rest
+  and clause_has_literal related st level atom positive = function
+    | [] -> false
+    | (other, other_positive) :: rest ->
+        Term.tick st;
+        (positive = other_positive && related st level atom other)
+        || clause_has_literal related st level atom positive rest
+  in
+  form_included engine.same st level right left

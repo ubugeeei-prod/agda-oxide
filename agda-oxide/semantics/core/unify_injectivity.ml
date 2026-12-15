@@ -514,3 +514,136 @@ and invert_clause engine st level id spine blocker arguments
   | exception error ->
       rollback ();
       raise error
+
+let unify_partial_functions engine st (mode @ local) level left left_spine right
+    right_spine =
+  let left_entry = Term.global st left and right_entry = Term.global st right in
+  (* A transport awaiting its source element is an ordinary function.
+     Check both Pi types below before comparing the saturated calls. *)
+  let transport id spine =
+    match spine with
+    | [ Term.EApp _; Term.EApp _; Term.EApp _ ] -> true
+    | _ -> Eval.path_transport st id spine
+  in
+  (match (left_entry.Term.definition, right_entry.Term.definition) with
+  | ( Term.Primitive (Term.Kan (Term.Transport, _)),
+      Term.Function { Term.tree = Some _; _ } )
+    when transport left left_spine ->
+      ()
+  | ( Term.Function { Term.tree = Some _; _ },
+      Term.Primitive (Term.Kan (Term.Transport, _)) )
+    when transport right right_spine ->
+      ()
+  | ( Term.Primitive (Term.Kan (Term.Homogeneous_composition, _)),
+      Term.Function { Term.tree = Some _; _ } )
+    when Eval.path_composition st left left_spine ->
+      ()
+  | ( Term.Function { Term.tree = Some _; _ },
+      Term.Primitive (Term.Kan (Term.Homogeneous_composition, _)) )
+    when Eval.path_composition st right right_spine ->
+      ()
+  | ( Term.Function { Term.tree = Some _; _ },
+      Term.Function { Term.tree = Some _; _ } )
+  | ( Term.Function { Term.tree = Some _; _ },
+      Term.Datatype { Term.defined = true; _ } )
+  | ( Term.Datatype { Term.defined = true; _ },
+      Term.Function { Term.tree = Some _; _ } ) ->
+      ()
+  | _ -> raise Term.Mismatch);
+  match
+    ( Unify_spines.applied_type st left_entry left_spine,
+      Unify_spines.applied_type st right_entry right_spine )
+  with
+  | Term.VDef (id, l), Term.VDef (other, r)
+    when id = st.Term.faces.path && other = id ->
+      (* Both checked definitions still await an interval pattern. The
+         fresh variable is neutral, so path application runs their clauses. *)
+      engine.Unify_spines.unify_spine st mode level l r;
+      let fresh = Term.VRigid (level, []) in
+      engine.Unify_spines.unify st mode (level + 1)
+        (Eval.apply st (Term.VDef (left, left_spine)) fresh)
+        (Eval.apply st (Term.VDef (right, right_spine)) fresh)
+  | ( Term.VPi (left_binder, left_domain, left_codomain),
+      Term.VPi (right_binder, right_domain, right_codomain) )
+    when left_binder.Term.visibility = right_binder.Term.visibility
+         && not (left_binder.irrelevant || right_binder.irrelevant) ->
+      engine.Unify_spines.unify st mode level left_domain right_domain;
+      let fresh = Term.VRigid (level, []) in
+      let inner = level + 1 in
+      engine.Unify_spines.unify st mode inner
+        (Eval.instantiate st left_codomain fresh)
+        (Eval.instantiate st right_codomain fresh);
+      engine.Unify_spines.unify st mode inner
+        (Eval.apply st (Term.VDef (left, left_spine)) fresh)
+        (Eval.apply st (Term.VDef (right, right_spine)) fresh)
+  | _ -> raise Term.Mismatch
+
+let lossy_compare engine st level left right =
+  Term.tick st;
+  Term.enter st;
+  let expose = function
+    | Term.VFlex (meta, spine) as v -> (
+        match st.Term.metas.(meta).Term.solution with
+        | None -> v
+        | Some solution -> Eval.apply_spine st solution spine)
+    | v -> v
+  in
+  let result =
+    match (expose left, expose right) with
+    | Term.VCall (id, xs, a), Term.VCall (other, ys, b)
+      when id = other
+           && Term.infer_arguments st.call_inference id
+           && not (Unify_clause_heads.may_be_projection_like st id) ->
+        Unify_trials.trial ~commit:true st (fun () ->
+            let before = st.postponed and solved = st.solved in
+            let metas = st.meta_count in
+            engine.Unify_spines.unify_stuck_spines st Unify_spines.Solve level
+              id xs ys;
+            (* Pruning an argument can solve its head but leave that same
+               equation pending. Retry that single direct argument once
+               before checking the image. Any remaining delay still
+               rolls the trial back, including the pruning. *)
+            (match st.postponed with
+            | q :: tail
+              when st.call_inference = Term.Lossy
+                   && tail == before && st.solved > solved
+                   && (not q.Term.guarded) && q.level = level
+                   && q.inversion = st.inversion_depth
+                   && q.arguments = st.argument_depth + 1
+                   &&
+                   match (q.left, q.right) with
+                   | Term.VFlex (m, _), _ | _, Term.VFlex (m, _) ->
+                       Term.meta_solved st m
+                   | _ -> false ->
+                st.postponed <- before;
+                engine.Unify_spines.unify_argument st Unify_spines.Solve level
+                  q.left q.right
+            | _ -> ());
+            (* Spines that were already equal, with every argument compared
+               and nothing assigned, give equal images by congruence. Agda's
+               first-order shortcut in [compareAs] stops there in every
+               case. With assignments, require direct evidence that the
+               images merely forward these same arguments. *)
+            if
+              st.meta_count = metas && st.postponed == before
+              && (st.solved = solved
+                 || st.call_inference = Term.Lossy
+                    && st.operand_capture = None
+                    && (not (Eval.rewriting_active st))
+                    && Unify_paths.forwarded_path st xs a
+                    && Unify_paths.forwarded_path st ys b)
+              && Unify_variance.nonvariant_arguments st id = 0
+            then ()
+            else
+              (* This check cannot solve. Keep completed lambda reads local
+                 to the trial, including any mode-dependent comparison. *)
+              engine.Unify_spines.unify st (Unify_spines.inspect st) level a b
+              [@nontail])
+        = Unify_trials.Fits
+    | Term.VFlex (m, sp), (Term.VCall _ as v)
+    | (Term.VCall _ as v), Term.VFlex (m, sp) ->
+        Unify_metavariables.assign st level m sp v
+    | _ -> false
+  in
+  st.depth <- st.depth - 1;
+  result

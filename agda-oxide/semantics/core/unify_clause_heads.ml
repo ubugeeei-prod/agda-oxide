@@ -384,3 +384,86 @@ let clause_inverse st id =
           if (not !proper) || unknown > 1 then None
           else Some (List.rev !clauses))
   | _ -> None
+
+(* A lossy comparison must not infer the parameters Agda drops from a
+   projection-like function. Mirror [makeProjection] on the checked tree:
+   a principal argument [D x₁ ... xₙ] determines the preceding parameters,
+   and only that argument can be matched, once. *)
+let projection_position st id =
+  let rec principal count index = function
+    | Term.App (fn, Term.Var i) when i = index && index < count ->
+        Term.tick st;
+        principal count (index + 1) fn
+    | Term.Def head when index = count && head >= 0 -> (
+        match (Term.global st head).Term.definition with
+        | Term.Datatype _ | Term.Axiom -> true
+        | _ -> false)
+    | _ -> false
+  in
+  let rec independent count depth term =
+    Term.tick st;
+    match term with
+    | Term.Var index -> index < depth - count || index >= depth
+    | Term.Def head -> head <> id
+    | Term.App (fn, arg) ->
+        independent count depth fn && independent count depth arg
+    | Term.Proj (record, _, _) -> independent count depth record
+    | Term.Lam (_, body) -> independent count (depth + 1) body
+    | Term.Pi (_, domain, body) ->
+        independent count depth domain && independent count (depth + 1) body
+    | Term.Sort (Term.Universe l | Term.Strict l | Term.Proposition l) ->
+        independent count depth l
+    | Term.Con _ | Term.Meta _ | Term.Lit _ | Term.Sort _ -> true
+  in
+  let rec shallow count depth matched tree =
+    Term.tick st;
+    match tree with
+    | Term.Bind rest -> shallow count (depth + 1) matched rest
+    | Term.Bound (value, rest) ->
+        independent count depth value && shallow count (depth + 1) matched rest
+    | Term.Split { slot; branches; _ } when (not matched) && slot = count ->
+        Iarray.for_all
+          (function
+            | None -> true
+            | Some (fields, branch) ->
+                shallow count (depth + fields) true branch)
+          branches
+    | Term.Split_literal { slot; cases; fallback }
+      when (not matched) && slot = count ->
+        shallow count depth true fallback
+        && Iarray.for_all
+             (fun (_, branch) -> shallow count depth true branch)
+             cases
+    | Term.Body term -> depth >= count && independent count depth term
+    | Term.Split _ | Term.Split_literal _ | Term.Copattern _ | Term.Unreachable
+      ->
+        false
+  in
+  (* As in Agda, prefer the last eligible principal argument. *)
+  let rec candidate tree count found = function
+    | Term.Pi (_, domain, body) ->
+        Term.tick st;
+        let found =
+          if count > 0 && principal count 0 domain && shallow count 0 false tree
+          then Some count
+          else found
+        in
+        candidate tree (count + 1) found body
+    | _ -> found
+  in
+  match Term.global st id with
+  | { Term.projection_status = Term.Projection_at position; _ } -> Some position
+  | {
+   Term.projection_status = Term.Projection_candidate;
+   Term.sealed = false;
+   Term.definition = Term.Function { Term.tree = Some tree; _ };
+   Term.type_;
+   _;
+  } -> (
+      match candidate tree 0 None type_ with
+      | Some _ as position when Option.is_none (clause_inverse st id) ->
+          position
+      | _ -> None)
+  | _ -> None
+
+let may_be_projection_like st id = Option.is_some (projection_position st id)

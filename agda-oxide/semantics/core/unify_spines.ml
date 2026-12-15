@@ -302,8 +302,6 @@ let save_lambda st table level a l b r cost =
         depth_at = st.Term.depth;
       }
 
-include Unify_interval
-
 let applied_type st entry spine =
   let consume type_ = function
     | Term.EApp argument -> (
@@ -340,9 +338,266 @@ type engine = {
     Term.spine ->
     unit
   @@ portable;
+  compare_partial_spine :
+    Term.t -> comparison @ local -> int -> Term.spine -> Term.spine -> bool
+  @@ portable;
+  unify_argument : convert @@ portable;
+  unify_values :
+    Term.t ->
+    comparison @ local ->
+    int ->
+    Term.operand list ->
+    Term.operand list ->
+    unit
+  @@ portable;
 }
 
 let path_application st id =
   match (Term.global st id).Term.definition with
   | Term.Primitive Term.Path_apply -> true
   | _ -> false
+
+let checked_absurd st id =
+  id >= 0
+  &&
+  match Term.global st id with
+  | {
+   Term.absurd_lambda = true;
+   Term.sealed = false;
+   Term.definition =
+     Term.Function
+       { Term.tree = Some _; Term.builtin = None; Term.constant = None };
+   _;
+  } ->
+      true
+  | _ -> false
+
+(* After inversion has had its chance, congruence of two blocked calls
+   only reads the arguments. A flexible head opposite a rigid variable
+   or a permanently stuck call cannot pass that read. Look for a witness
+   near the end without opening either argument or comparing dependent
+   types out of order. The caller still postpones the entire equation. *)
+let blocked_read st left right =
+  let different input other =
+    match input with
+    | Term.VFlex (m, _) ->
+        (match other with
+        | Term.VRigid _ -> true
+        | Term.VBlocked (_, _, blocker) -> blocker = Term.rigid
+        | _ -> false)
+        && ((not (Term.meta_solved st m))
+           ||
+           match st.scope.flexible_scrutinee with
+           | This arg -> input == arg
+           | Null -> false)
+    | _ -> false
+  in
+  let rec check remaining left right =
+    if remaining = 0 then false
+    else
+      match (left, right) with
+      | Term.EApp x :: xs, Term.EApp y :: ys ->
+          let x = Eval.force_operand st x in
+          let y = Eval.force_operand st y in
+          Term.tick st;
+          different x y || different y x || check (remaining - 1) xs ys
+      | _ -> false
+  in
+  Eval.can_reuse_opening st && check 8 left right
+
+(* A lifted alias can pass its parameters on to a projection. A call
+   under the lambda must forward captures in de Bruijn order, starting
+   at slot one. The inner helper only supplies parameters to a field.
+   Require the exact number of plain binders in both current trees. *)
+let rec projection_alias st ~captures count = function
+  | Term.App (prefix, arg)
+    when count < 32
+         && ((not captures)
+            || match arg with Term.Var i -> i = count + 1 | _ -> false) ->
+      projection_alias st ~captures (count + 1) prefix
+  | Term.Def id when count > 0 && id >= 0 && id < st.Term.global_count -> (
+      let rec body n = function
+        | Term.Bind next when n > 0 -> body (n - 1) next
+        | Term.Body term when n = 0 -> This term
+        | _ -> Null
+      in
+      let global = st.globals.(id) in
+      match global.definition with
+      | Term.Function { tree = Some tree; builtin = None; _ }
+        when not global.sealed ->
+          #(count, body count tree)
+      | _ -> #(0, Null))
+  | _ -> #(0, Null)
+
+let matches_field st index projection term =
+  match Eval.pending_field st 0 term with
+  | Term.Field_call plan -> plan.field = index && plan.projection = projection
+  | _ -> false
+
+(* Match r.i.j against another direct projection or an alias computing
+   outer (getter r). The getter returns the inner field awaiting its
+   receiver. Its parameters and the outer field's parameters cannot
+   affect either selection. Slot zero denotes a miss, never a capture. *)
+let projected_receiver st i p j q = function
+  | Term.Proj (Term.Proj (Term.Var v, a, u), b, w)
+    when a = i && u = p && b = j && w = q ->
+      v
+  | Term.App _ as head -> (
+      match projection_alias st ~captures:true 0 head with
+      | #(n, This (Term.App (outer, Term.App (getter, Term.Var r))))
+        when r >= 0 && r < n && matches_field st j q outer -> (
+          match projection_alias st ~captures:false 0 getter with
+          | #(_, This inner) when matches_field st i p inner -> r + 1
+          | _ -> 0)
+      | _ -> 0)
+  | _ -> 0
+
+let same_rigid_capture xs x ys y =
+  x > 0 && y > 0 && x <= 32 && y <= 32
+  &&
+  (* Conservative: cells that are not plain rigid variables differ. *)
+  match
+    ( (Term.lookup xs (x - 1)).Term.operand_raw,
+      (Term.lookup ys (y - 1)).Term.operand_raw )
+  with
+  | Term.VRigid (i, []), Term.VRigid (j, []) -> i = j
+  | _ -> false
+
+let[@zero_alloc strict] relation_application = function
+  | Term.App (Term.App (head, Term.Var 0), Term.Var argument) ->
+      #(This head, argument)
+  | _ -> #(Null, 0)
+
+(* Both bodies project the same rigid variable, apply the result to
+   the same fresh argument and then to the same captured variable.
+   No elimination can reduce or ask for solving permission. *)
+let same_projected_relation st (l : Term.closure) (r : Term.closure) =
+  let #(left_head, x) = relation_application l.body in
+  let #(right_head, y) = relation_application r.body in
+  match #(left_head, right_head) with
+  | #(This lh, This rh)
+    when st.Term.call_inference = Term.Unique
+         && Eval.can_reuse_opening st
+         && same_rigid_capture l.env x r.env y -> (
+      match (lh, rh) with
+      | Term.Proj (Term.Proj (Term.Var v, i, p), j, q), _ ->
+          same_rigid_capture l.env v r.env (projected_receiver st i p j q rh)
+      | _, Term.Proj (Term.Proj (Term.Var v, i, p), j, q) ->
+          same_rigid_capture r.env v l.env (projected_receiver st i p j q lh)
+      | _ -> false)
+  | _ -> false
+
+(* A datatype can take a projected relation as its final parameter.
+   Discharge the application together only for a short rigid prefix.
+   Comparing these variables and single projections cannot request
+   solving or change the answer for any later parameter. Both spines are
+   observed. *)
+let rec same_rigid_parameters remaining left right =
+  match (left, right) with
+  | [], [] -> true
+  | ( Term.EApp { Term.operand_raw = Term.VRigid (i, []) } :: xs,
+      Term.EApp { Term.operand_raw = Term.VRigid (j, []) } :: ys )
+    when remaining > 0 && i = j ->
+      same_rigid_parameters (remaining - 1) xs ys
+  | ( Term.EApp { Term.operand_raw = Term.VRigid (i, [ Term.EProj (a, p) ]) }
+      :: xs,
+      Term.EApp { Term.operand_raw = Term.VRigid (j, [ Term.EProj (b, q) ]) }
+      :: ys )
+    when remaining > 0 && i = j && a = b && p = q ->
+      same_rigid_parameters (remaining - 1) xs ys
+  | _ -> false
+
+let projected_family st (mode @ local) left right =
+  match (mode, Eval.observed_spine st left, Eval.observed_spine st right) with
+  | ( Inspect _,
+      Term.EApp { Term.operand_raw = Term.VLam (_, l) } :: xs,
+      Term.EApp { Term.operand_raw = Term.VLam (_, r) } :: ys ) ->
+      same_projected_relation st l r && same_rigid_parameters 8 xs ys
+  | _ -> false
+
+(* Congruence is sufficient even if transporting the function would
+   expand a large dependent type. Never solve its inputs by inversion.
+   When the read fails, ordinary forcing exposes the pointwise rule. *)
+let same_field_transport engine st level left right =
+  match (left, right) with
+  | Term.VField_transport (i, xs), Term.VField_transport (j, ys)
+    when i = j
+         && st.Term.operand_capture = None
+         && not (Eval.rewriting_active st) ->
+      Term.tick st;
+      Term.enter st;
+      let equal = engine.same_spine st level xs ys in
+      st.depth <- st.depth - 1;
+      equal
+  | _ -> false
+
+let unify_lambdas engine st (mode @ local) level (a : Term.binder) left
+    (b : Term.binder) right =
+  let fresh =
+    if a.Term.irrelevant && b.Term.irrelevant then Term.VDef (Term.erased, [])
+    else Term.VRigid (level, [])
+  in
+  engine.unify st mode (level + 1)
+    (Eval.instantiate st left fresh)
+    (Eval.instantiate st right fresh)
+
+(* Preserve the order of [unify_spine], including its projection checks.
+   The family is the only operand whose comparison may be discharged
+   syntactically. Its level, face and base still use the current mode. *)
+let rec unify_transport engine st (mode @ local) level projections left right =
+  match (Eval.observed_spine st left, Eval.observed_spine st right) with
+  | Term.EProj (i, _) :: ls, Term.EProj (j, _) :: rs when i = j ->
+      unify_transport engine st mode level (projections + 1) ls rs
+  | ( [
+        Term.EApp base;
+        Term.EApp face;
+        Term.EApp { Term.operand_raw = Term.VLam (x, l) as family };
+        Term.EApp u;
+      ],
+      [
+        Term.EApp base';
+        Term.EApp face';
+        Term.EApp { Term.operand_raw = Term.VLam (y, r) as family' };
+        Term.EApp u';
+      ] ) ->
+      let base = Eval.force_operand st base in
+      let face = Eval.force_operand st face in
+      let u = Eval.force_operand st u in
+      let base' = Eval.force_operand st base' in
+      let face' = Eval.force_operand st face' in
+      let u' = Eval.force_operand st u' in
+      engine.unify st mode level u u';
+      if
+        not
+          (family == family'
+          || (not (x.Term.irrelevant || y.Term.irrelevant))
+             && x.erased = y.erased
+             && x.visibility = y.visibility
+             && st.Term.depth < st.max_depth
+             && Unify_faces.same_transport_line st level
+                  ~nested:(projections >= 2) l r)
+      then engine.unify st mode level family family';
+      engine.unify st mode level face face';
+      engine.unify st mode level base base'
+  | _ -> engine.unify_spine st mode level left right
+
+let unify_eta engine st (mode @ local) level constructor fields other
+    constructor_left =
+  let info =
+    Term.datatype_info st (Term.constructor_info st constructor).Term.datatype
+  in
+  let count = List.length fields in
+  let rec each index = function
+    | [] -> ()
+    | field :: rest ->
+        (* An irrelevant field is the same whatever it holds. *)
+        let field = Eval.force_operand st field in
+        (if not (Term.irrelevant_field info index) then
+           let projected =
+             Eval.project st other index info.Term.projections.(index)
+           in
+           if constructor_left then engine.unify st mode level field projected
+           else engine.unify st mode level projected field);
+        each (index - 1) rest
+  in
+  each (count - 1) fields [@nontail]

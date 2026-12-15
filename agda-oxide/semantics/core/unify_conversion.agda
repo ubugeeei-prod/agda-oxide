@@ -1,0 +1,36 @@
+{-# OPTIONS --safe --without-K #-}
+
+module unify_conversion where
+
+open import Agda.Builtin.Bool using (Bool; false; true)
+open import Agda.Builtin.Equality using (_≡_; refl)
+open import Agda.Builtin.Nat using (Nat; zero; suc; _==_)
+
+-- Model the rigid-neutral branch of conversion. A distinct head makes
+-- the terms different without requiring an argument judgment.
+data Neutral (Spine : Set) : Set where
+  rigid : Nat → Spine → Neutral Spine
+
+compare : ∀ {Spine : Set} → (Spine → Spine → Bool) →
+          Neutral Spine → Neutral Spine → Bool
+compare arguments (rigid head left) (rigid other right) with head == other
+... | true = arguments left right
+... | false = false
+
+same-head : (head : Nat) → (head == head) ≡ true
+same-head zero = refl
+same-head (suc head) = same-head head
+
+compare-spines : ∀ {Spine : Set} (arguments : Spine → Spine → Bool)
+                 (head : Nat) (left right : Spine) →
+                 compare arguments (rigid head left) (rigid head right) ≡
+                 arguments left right
+compare-spines arguments head left right rewrite same-head head = refl
+
+different-heads : ∀ {Spine : Set} (arguments : Spine → Spine → Bool)
+                   (head other : Nat) (left right : Spine) →
+                   (head == other) ≡ false →
+                   compare arguments (rigid head left) (rigid other right) ≡
+                   false
+different-heads arguments head other left right distinct rewrite distinct =
+  refl

@@ -514,3 +514,129 @@ let unify_path ~(unify : Unify_spines.convert) st (mode @ local) level left
     unify st mode level
       (Term.VDef (left, left_spine))
       (path_unfold st right_spine)
+
+(* Projected paths compute only the requested field to allow a field to
+   use its siblings. During whole-record conversion expose the constructor
+   again, but only for fully applied definitions of records with eta. *)
+let force_record st value =
+  match Eval.force st value with
+  | Term.VBlocked (id, spine, blocker) as value
+    when blocker = Term.rigid && st.Term.faces.path >= 0 -> (
+      let rec expose tree = function
+        | Term.EApp _ :: rest -> (
+            match tree with Term.Bind tree -> expose tree rest | _ -> value)
+        | [] -> (
+            match tree with
+            | Term.Copattern { record; fields } when Term.eta_record st record
+              ->
+                let info = Term.datatype_info st record in
+                let arguments = Eval.arguments_of st spine in
+                let values = ref [] in
+                Iarray.iter
+                  (fun field ->
+                    Term.tick st;
+                    let v =
+                      if field = Term.erased then Term.VDef (Term.erased, [])
+                      else Eval.apply_global st field arguments
+                    in
+                    values := { Term.operand_raw = v } :: !values)
+                  fields;
+                Term.VCon (info.Term.constructors.(0), !values)
+            | Term.Copattern _
+              when st.operand_capture = None && not (Eval.rewriting_active st)
+              -> (
+                (* Substitution in a generic copattern call may turn its
+                   last argument into an endpoint after path application
+                   has consumed the eliminator. Recover the declared
+                   boundary, never eta-expand a record without eta. *)
+                match Eval.observed_spine st spine with
+                | Term.EApp { Term.operand_raw = Term.VDef (i, []) } :: prefix
+                  when i >= 0
+                       && (i = st.faces.endpoints.zero
+                          || i = st.faces.endpoints.one) -> (
+                    match
+                      Unify_spines.applied_type st (Term.global st id) prefix
+                    with
+                    | Term.VDef (p, [ Term.EApp r; Term.EApp l; _; _ ])
+                      when p = st.faces.path ->
+                        let r = Eval.force_operand st r in
+                        let l = Eval.force_operand st l in
+                        Eval.force st
+                          (if i = st.faces.endpoints.zero then l else r)
+                    | _ -> value
+                    | exception Term.Mismatch -> value)
+                | _ -> value)
+            | _ -> value)
+        | Term.EProj _ :: _ -> value
+      in
+      match (Term.global st id).Term.definition with
+      | Term.Function { Term.tree = Some tree; _ } -> expose tree spine
+      | _ -> value)
+  | value -> value
+
+(* Suspended prefixes end in rigid variables. Different prefix lengths
+   leave a successor against a variable, and a literal cannot have that
+   variable as its tail. Equal lengths still require comparing the tails
+   at the caller's type, including their spines. *)
+
+let unify_constructor_function engine st (mode @ local) level id spine
+    constructor =
+  match Unify_spines.applied_type st (Term.global st id) spine with
+  | Term.VPi (binder, _, codomain)
+    when binder.visibility = Term.Explicit
+         && (not (binder.irrelevant || binder.erased))
+         && st.operand_capture = None
+         && not (Eval.rewriting_active st) -> (
+      (* A constructor missing one field can be the function compared to
+         a substitution. Require the same visible result datatype before
+         comparing the two applications at a fresh variable. *)
+      match constructor with
+      | Term.VCon (c, fields) when c >= 0 && not (Term.global st c).sealed -> (
+          let info = Term.constructor_info st c in
+          if
+            info.fields = 0
+            || List.compare_length_with fields (info.fields - 1) <> 0
+          then raise Term.Mismatch;
+          let fresh = Term.VRigid (level, []) in
+          match Eval.force st (Eval.instantiate st codomain fresh) with
+          | Term.VDef (target, _)
+            when target = info.datatype
+                 && (not (Term.global st target).sealed)
+                 &&
+                 let data = Term.datatype_info st target in
+                 data.defined && not data.record ->
+              engine.Unify_spines.unify st mode (level + 1)
+                (Eval.apply st (Term.VDef (id, spine)) fresh)
+                (Eval.apply st constructor fresh)
+          | _ -> raise Term.Mismatch)
+      | _ -> raise Term.Mismatch)
+  (* A named path such as [cong f p] may reduce at a generic point to
+     a path constructor. Preserve its boundary wrapper. *)
+  | Term.VDef (path, boundary) when path >= 0 && path = st.Term.faces.path -> (
+      let fresh = Term.VRigid (level, []) in
+      match
+        Eval.observed st
+          (Eval.force st (Eval.apply st (Term.VDef (id, spine)) fresh))
+      with
+      | Term.VDef
+          ( head,
+            Term.EApp { Term.operand_raw = Term.VRigid (i, []) }
+            :: Term.EApp { Term.operand_raw = Term.VCon _ as actual }
+            :: faces )
+        when Unify_spines.path_application st head
+             && i = level
+             && List.compare_length_with faces 4 = 0 ->
+          engine.Unify_spines.unify_spine st mode (level + 1) boundary faces;
+          engine.Unify_spines.unify st mode (level + 1) actual constructor
+      | Term.VBlocked (_, _, blocker) when blocker >= 0 ->
+          (* Retry the original path, preserving the constructor boundary
+             while an overloaded argument waits for its carrier. *)
+          engine.Unify_spines.postpone st mode level
+            (Term.VDef (id, spine))
+            constructor
+      | _ -> raise Term.Mismatch)
+  | _ -> raise Term.Mismatch
+
+(* Compare checked functions at a Pi type by applying them to a fresh
+   argument. The applications can determine universes left open by the
+   telescope equations. Distinct datatype heads remain nominal. *)

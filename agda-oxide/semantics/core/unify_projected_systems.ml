@@ -1,3 +1,5 @@
+(* A system [primPOr i j u v] that is not applied to a proof: a partial
+   element of [PartialP (i ∨ j) A]. *)
 let rec partial_element st id spine =
   match spine with
   | [ _; _; _; _; _; _ ] -> (
