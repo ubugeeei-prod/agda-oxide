@@ -1,0 +1,235 @@
+let accepts, rejects = Source_cases.(accepts, rejects)
+
+let register it =
+  it "should infer the carrier of a local path before applying its motive"
+    (fun () ->
+      let options = "{-# OPTIONS --safe --cubical #-}\n" in
+      let source boundary =
+        {|
+open import Agda.Primitive.Cubical
+open import Agda.Builtin.Cubical.Path
+data One : Set where
+  one : One
+data Other : Set where
+  one : Other
+refl : {A : Set} {x : A} → x ≡ x
+refl {x = x} i = x
+J : {A : Set} {x : A} (P : (y : A) → x ≡ y → Set) → P x refl → {y : A} (p : x ≡ y) → P y p
+J P d p = primTransp (λ i → P (p i) (λ j → p (primIMin i j))) i0 d
+pt : One
+pt = one
+law : (p : pt ≡ pt) → |}
+        ^ boundary ^ "\nlaw = f where\n  f : (p : one ≡ one) → " ^ boundary
+        ^ "\n  f p i = J (λ { one q → refl ≡ q }) refl p i\n"
+      in
+      accepts ~bare:true ~options (source "refl ≡ p");
+      rejects ~bare:true ~options (source "p ≡ refl") "at the endpoint i0");
+  it "should split into a fibrant function before inferring its result level"
+    (fun () ->
+      let options = "{-# OPTIONS --safe --cubical #-}\n" in
+      let source sort domain =
+        Printf.sprintf
+          {|import Agda.Primitive as P
+open import Agda.Builtin.Bool using (Bool; true; false)
+
+data Box (ℓ : P.Level) : %s ℓ where
+  box : Box ℓ
+
+use : ∀ {ℓ} → (Bool → %s → Box ℓ) → Bool
+use f = true
+
+small : Box P.lzero
+small = box
+
+test : Bool
+test = use (λ { true → λ _ → small ; false → λ _ → small })
+|}
+          sort domain
+      in
+      accepts ~bare:true ~options (source "Set" "Bool");
+      List.iter
+        (fun s -> rejects ~bare:true ~options s "Cannot eliminate fibrant type")
+        [ source "P.SSet" "Bool"; source "Set" "P.SSet" ]);
+  it "should infer a local split motive before checking its fibrancy" (fun () ->
+      let options = "{-# OPTIONS --safe --cubical --guardedness #-}\n" in
+      let source target first rest =
+        {|
+open import Agda.Primitive
+open import Agda.Builtin.Bool
+open import Agda.Builtin.Nat
+open import Agda.Builtin.Cubical.Path
+test : (f : Nat → Nat) → Nat → |}
+        ^ target
+        ^ {|
+test f n = disc (f n) (λ _ → f n) where
+  disc : ∀ m → f n ≡ m → _
+  disc zero b = |}
+        ^ first ^ "\n" ^ rest
+      in
+      let suc body = "  disc (suc _) b = " ^ body ^ "\n" in
+      accepts ~bare:true ~options (source "Bool" "true" (suc "false"));
+      rejects ~bare:true ~options
+        (source "SSet₁" "SSet" (suc "SSet"))
+        "Cannot eliminate fibrant type";
+      rejects ~bare:true ~options (source "Bool" "true" "")
+        "incomplete pattern matching";
+      rejects ~bare:true ~options
+        (source "Bool" "true" (suc "zero"))
+        "Nat !=< Bool");
+  it "should infer a local with-clause motive from its enclosing use" (fun () ->
+      let options = "{-# OPTIONS --safe --cubical #-}\n" in
+      let source ?(motive = "_") target first rest =
+        {|
+open import Agda.Primitive
+open import Agda.Builtin.Bool
+open import Agda.Builtin.Nat
+test : (Bool → Bool) → Bool → |}
+        ^ target ^ {|
+test f b = helper where
+  helper : |} ^ motive
+        ^ {|
+  helper with f b
+  ... | true = |} ^ first ^ "\n" ^ rest
+      in
+      let otherwise value = "  ... | false = " ^ value ^ "\n" in
+      accepts ~bare:true ~options (source "Nat" "0" (otherwise "1"));
+      rejects ~bare:true ~options
+        (source ~motive:"SSet₁" "SSet₁" "SSet" (otherwise "SSet"))
+        "Cannot eliminate fibrant type";
+      rejects ~bare:true ~options
+        (source "SSet₁" "SSet" (otherwise "SSet"))
+        "SSet₂ !=< Set";
+      rejects ~bare:true ~options (source "Nat" "0" "")
+        "incomplete pattern matching";
+      rejects ~bare:true ~options
+        (source "Nat" "0" (otherwise "true"))
+        "Bool !=< Nat";
+      rejects ~bare:true ~options
+        (source "Nat" "0" (otherwise "helper"))
+        "termination checking failed");
+  it "should check a local untyped lambda against the enclosing path" (fun () ->
+      let options = "{-# OPTIONS --safe --cubical #-}\n" in
+      let source body =
+        {|
+open import Agda.Builtin.Cubical.Path
+open import Agda.Builtin.Nat
+open import Agda.Primitive.Cubical
+|}
+        ^ body
+      in
+      let path end_ =
+        source ("p : zero ≡ " ^ end_ ^ "\np = f where\n  f = λ i → zero\n")
+      in
+      accepts ~bare:true ~options (path "zero");
+      rejects ~bare:true ~options (path "suc zero") "0 != 1";
+      rejects ~bare:true ~options
+        (source "f : I → Nat\nf i = zero\np : zero ≡ zero\np = f\n")
+        "I → Nat !=<";
+      rejects ~bare:true ~options
+        (source "p : zero ≡ zero\np i = zero where\n  f = λ i → ?\n")
+        "unsolved");
+  it "should check both nested point endpoints after terminating the recursor"
+    (fun () ->
+      let options = "{-# OPTIONS --safe --cubical #-}\n" in
+      let count left right value =
+        {|open import Agda.Builtin.Cubical.Path
+open import Agda.Builtin.Nat
+
+data T : Set where
+  leaf : T
+  node : T → T
+  step : (x : T) → |}
+        ^ left ^ " ≡ " ^ right
+        ^ {|
+
+count : T → Nat
+count leaf = zero
+count (node x) = suc (count x)
+count (step x i) = |}
+        ^ value ^ "\n"
+      in
+      let twice = "node (node x)" and two = "suc (suc (count x))" in
+      accepts ~options ~bare:true (count twice twice two);
+      let reject = rejects ~options ~bare:true in
+      reject (count twice twice "suc (count x)") "at the endpoint i0";
+      reject (count twice "node x" two) "unsolved constraint";
+      reject (count "node x" twice two) "unsolved constraint";
+      reject (count twice twice "suc (suc zero)") "unsolved constraint";
+      reject
+        (count twice twice "suc (suc (count (step x i)))")
+        "termination checking failed";
+      reject (count twice twice "suc (suc _)") "unsolved metavariable");
+  it "should infer a forward signature from a later clause of its mutual block"
+    (fun () ->
+      let declarations = "f : _ → Bool\ng : ℕ → Bool\n" in
+      accepts (declarations ^ "f _ = true\ng n = f n\n");
+      accepts
+        (declarations ^ "h : ℕ → Bool\nf _ = true\nh _ = true\ng n = f n\n");
+      rejects (declarations ^ "f _ = true\ng n = f (f n)\n") "Nat !=< Bool");
+  it "should wait for the split that makes a projected argument neutral"
+    (fun () ->
+      let source target proof clauses =
+        Printf.sprintf
+          {|
+open import Agda.Builtin.Nat using (Nat; suc)
+open import Agda.Builtin.Equality using (_≡_; refl)
+open import Agda.Builtin.Sigma using (Σ; _,_; fst)
+
+subst : ∀ {x y : Nat} → (P : Nat → Set) → x ≡ y → P x → P y
+subst P refl p = p
+postulate R : Nat → Nat → Set
+
+mutual
+  go : Nat → Σ Nat (λ _ → Nat)
+  f : (k n : Nat) → fst (go k) ≡ 0 → R n (fst (go k)) → R n %s
+  f k n eq r = subst (λ x → R _ x) eq %s
+  %s
+|}
+          target proof clauses
+      in
+      let split = "go 0 = 0 , 0\n  go (suc k) = go k" in
+      accepts ~bare:true (source "0" "r" split);
+      let reject = rejects ~bare:true in
+      reject (source "0" "r" "go k = 0 , 0") "unsolved metavariable";
+      reject (source "0" "_" split) "unsolved metavariable";
+      reject (source "1" "r" split) "!=<";
+      reject
+        (source "0" "r" "go 0 = 0 , 0\n  go (suc k) = go (suc k)")
+        "termination checking failed");
+  it
+    "should require signature and body holes to be solved before leaving the \
+     block" (fun () ->
+      let rejects_open source = rejects source "unsolved metavariable" in
+      rejects_open "f : _ → Bool\ng : ℕ → Bool\nf _ = true\ng n = true\n";
+      rejects_open "f : _ → Bool\ng : ℕ → Bool\nf _ = _\ng n = f n\n";
+      rejects_open "f : _ → Bool\nf _ = true\ng : ℕ → Bool\ng n = f n\n");
+  it "should use captured evidence only inside a dotted let value" (fun () ->
+      let local body =
+        "ignore : .ℕ → ℕ\nignore _ = zero\nf : .ℕ → ℕ\nf x = " ^ body ^ "\n"
+      in
+      accepts (local "let .p : ℕ; p = suc x in ignore p");
+      accepts (local "let .p : ℕ; p = let q : ℕ; q = suc x in q in ignore p");
+      accepts (local "let .p : .ℕ → ℕ; p y = suc x in ignore (p x)");
+      rejects (local "let .p : ℕ; p = suc x in p") "p is declared irrelevant";
+      List.iter
+        (fun body -> rejects (local body) "x is irrelevant")
+        [
+          "let .p : ℕ; p = suc x in suc x";
+          "let .p : ℕ; p = suc x; q : ℕ; q = suc x in ignore p";
+          "let p : ℕ; p = suc x in ignore p";
+          "ignore p\n  where\n    .p : ℕ\n    p = suc x";
+        ];
+      rejects ".f : .ℕ → ℕ\nf x = suc x\n" "x is irrelevant");
+  it "should preserve new irrelevant binders and captured erasure" (fun () ->
+      let local body =
+        "ignore : .ℕ → ℕ\nignore _ = zero\nf : .ℕ → ℕ\nf x = let .p : .ℕ → ℕ; "
+        ^ body ^ " in ignore (p x)\n"
+      in
+      rejects (local "p y = suc y") "y is irrelevant";
+      rejects (local "p = λ y → suc y") "y is irrelevant";
+      rejects ~options:"{-# OPTIONS --erasure #-}\n"
+        "ignore : .ℕ → ℕ\n\
+         ignore _ = zero\n\
+         f : (@0 x : ℕ) → ℕ\n\
+         f x = let .p : ℕ; p = suc x in ignore p\n"
+        "[VariableIsErased]")

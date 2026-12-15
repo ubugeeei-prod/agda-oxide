@@ -1,0 +1,476 @@
+(* Termination sees through abstract and opaque blocks. Definitions
+   from a NON_TERMINATING signature stay sealed. Reject mixed groups
+   before disclosing any tree, including generated local helpers. *)
+let end_group e =
+  if e.Session.pending = [] && e.nesting = 0 && e.group <> [] then (
+    (* All pending splits are now available. Discharge the saved body ranges
+       before termination analysis inspects the instantiated clauses. *)
+    (match e.deferred with
+    | [] -> ()
+    | ranges ->
+        let due, others =
+          List.partition
+            (fun (id, _, _) ->
+              id >= 0
+              && List.exists
+                   (fun (other, _) ->
+                     Core.tick e.core;
+                     id = other)
+                   e.group)
+            ranges
+        in
+        if due <> [] then (
+          e.deferred <- others;
+          Metas.finish_declaration e (Core.meta_count e.core)
+            ~also:(List.map (fun (_, first, limit) -> (first, limit)) due)));
+    (match e.cumulative_mutual with
+    | None -> ()
+    | Some mark as mutual ->
+        e.cumulative_mutual <- None;
+        Fun.protect
+          ~finally:(fun () -> e.cumulative_mutual <- mutual)
+          (fun () -> Metas.finish_declaration e mark));
+    let group = e.group in
+    e.group <- [];
+    let captures = e.termination_captures in
+    e.termination_captures <- [];
+    (match group with
+    | (first, _) :: (_ :: _ as rest) ->
+        let marked id =
+          match Session.Ids.find_opt e.session.seals id with
+          | Some { Session.owner = Session.Non_terminating; _ } -> true
+          | _ -> false
+        in
+        let sealed = marked first in
+        List.iter
+          (fun (id, token) ->
+            if marked id <> sealed then
+              Session.unsupported e token "NON_TERMINATING in a mutual group")
+          rest
+    | _ -> ());
+    let disclosed =
+      List.filter_map
+        (fun (id, _) ->
+          match Session.Ids.find_opt e.session.seals id with
+          | Some { Session.owner = Session.Non_terminating; _ } -> None
+          | Some seal when (Core.global e.core id).Core.sealed ->
+              Session.disclose e id seal;
+              Some id
+          | _ -> None)
+        group
+    in
+    e.session.shown <- disclosed @ e.session.shown;
+    Fun.protect
+      ~finally:(fun () -> Session.conceal e)
+      (fun () -> Termination.check ~captures e group);
+    (* Agda's [checkProjectionLikeness_] examines only a completed
+       singleton group. The kernel can then inspect its checked clauses. *)
+    match group with
+    | [ (id, _) ]
+      when Options.projection_like e.options
+           && not
+                (Session.Ids.mem e.session.seals id
+                || Session.Ids.mem e.session.irrelevant id
+                || Session.Ids.mem e.session.not_projection_like id) ->
+        (Core.global e.core id).Core.projection_status <-
+          Core.Projection_candidate
+    | _ -> ());
+  Positivity.close e;
+  (* Observe coinductive clauses only after checking all recursive
+     calls, including calls through an enclosing where block. *)
+  if
+    e.group = [] && e.pending = [] && e.nesting = 0 && e.coinductive_faces <> []
+  then (
+    let faces = List.rev e.coinductive_faces in
+    e.coinductive_faces <- [];
+    let mark = Core.meta_count e.core in
+    List.iter (fun (head, face) -> Copatterns.check_boundary e head face) faces;
+    Metas.finish_declaration e mark)
+
+let[@zero_alloc strict] declaration_deferral e ~defer_metas =
+  if defer_metas || e.Session.defer_local_types then Some true else None
+
+type overlap = More_patterns | Specialized | Disjoint
+
+let rec compare_patterns core earlier later =
+  match (earlier, later) with
+  | Session.P_as (_, _, earlier), _ -> compare_patterns core earlier later
+  | _, Session.P_as (_, _, later) -> compare_patterns core earlier later
+  | Session.P_con (left, left_fields, _), Session.P_con (right, right_fields, _)
+    ->
+      if List.exists (fun id -> List.mem id right) left then
+        compare_arguments core left_fields right_fields
+      else Disjoint
+  | Session.P_literal (left, _), Session.P_literal (right, _) ->
+      if Core.equal_literals left right then More_patterns else Disjoint
+  | ( (Session.P_con _ | Session.P_literal _),
+      (Session.P_var _ | Session.P_wild | Session.P_dot _) ) ->
+      Specialized
+  | Session.P_absurd _, _ | _, Session.P_absurd _ -> Disjoint
+  | _ -> More_patterns
+
+and compare_arguments core (earlier : Session.arg_pattern list)
+    (later : Session.arg_pattern list) =
+  Core.tick core;
+  match (earlier, later) with
+  | first :: earlier, second :: later
+    when first.Session.visibility = second.Session.visibility
+         && first.argument = second.argument -> (
+      match compare_patterns core first.pattern second.pattern with
+      | More_patterns -> compare_arguments core earlier later
+      | (Specialized | Disjoint) as result -> result)
+  | _ -> More_patterns
+
+(* Abstraction has already assigned these patterns to telescope slots and
+   absorbed variables and wildcards. Compare the remaining patterns in slot
+   order, including a constructor in a position the later clause leaves free. *)
+let rec compare_active core earlier later =
+  Core.tick core;
+  match (earlier, later) with
+  | [], _ -> More_patterns
+  | (_, first) :: _, (_, second) :: rest when second < first ->
+      compare_active core earlier rest
+  | (left, first) :: earlier, (right, second) :: later when first = second -> (
+      match compare_patterns core left right with
+      | More_patterns -> compare_active core earlier later
+      | (Specialized | Disjoint) as result -> result)
+  | (left, _) :: earlier, _ -> (
+      match compare_patterns core left Session.P_wild with
+      | More_patterns -> compare_active core earlier later
+      | (Specialized | Disjoint) as result -> result)
+
+let rec copy_clause (node : Session.node) =
+  let catchall =
+    match node.Session.catchall with
+    | Session.Needed token -> Session.Marked token
+    | other -> other
+  in
+  {
+    node with
+    Session.catchall;
+    Session.used = false;
+    Session.children = List.map copy_clause node.children;
+  }
+
+(* A single inexact leaf justifies the pragma on the whole source clause. *)
+let rec check_catchalls e id = function
+  | [] -> ()
+  | node :: rest ->
+      (match node.Session.catchall with
+      | Session.Marked token ->
+          Session.warn e token UselessPragma
+            ("Superfluous CATCHALL pragma\nwhen checking the definition of "
+            ^ Core.short_name (Core.global e.Session.core id).Core.name)
+      | Session.Unmarked | Session.Needed _ -> ());
+      if node.children <> [] then check_catchalls e id node.children;
+      check_catchalls e id rest
+
+let rec wrap count tree =
+  if count = 0 then tree else wrap (count - 1) (Core.Bind tree)
+
+let close_clause_tree ~parameters ~definitions tree =
+  wrap parameters
+    (List.fold_left (fun tree term -> Core.Bound (term, tree)) tree definitions)
+
+(* Agda.TypeChecking.Inlining checks the free variables of a single
+   compiled Done body. Count the module parameters too, but not variables
+   bound inside the body. A meta may acquire different uses later. *)
+let auto_inline core owner tree =
+  match Termination.inline_body 0 tree with
+  | None | Some (0, _) -> false
+  | Some (arity, body) ->
+      Core.charge core arity;
+      let seen = Bytes.make arity '\000' in
+      let rec linear depth term =
+        Core.tick core;
+        let saved = Core.depth core in
+        Core.enter core;
+        let accepted =
+          match term with
+          | Core.Var index when index >= depth ->
+              let slot = index - depth in
+              if slot >= arity || Bytes.get seen slot <> '\000' then false
+              else (
+                Bytes.set seen slot '\001';
+                true)
+          | Core.Lam (_, body) -> linear (depth + 1) body
+          | Core.Pi (binder, domain, body) ->
+              binder.Core.tactic = None && linear depth domain
+              && linear (depth + 1) body
+          | Core.App (fn, argument) -> linear depth fn && linear depth argument
+          | Core.Proj (record, _, _) -> linear depth record
+          | Core.Sort
+              (Core.Universe level | Core.Proposition level | Core.Strict level)
+            ->
+              linear depth level
+          (* A recursive cycle must not unfold while its termination
+             check is still pending. Only follow older definitions. *)
+          | Core.Def id -> id < owner
+          | Core.Meta _ -> false
+          | Core.Var _ | Core.Con _ | Core.Lit _ | Core.Sort _ -> true
+        in
+        Core.restore_depth core saved;
+        accepted
+      in
+      linear 0 body && Bytes.contains seen '\000'
+
+let remember_captures e id (ctx : Session.ctx) =
+  if e.Session.where_prefix > 0 && e.where_prefix <= ctx.level then
+    let ctx = Context.truncate ctx e.where_prefix in
+    if List.exists not ctx.bound then (
+      Core.charge e.Session.core ctx.level;
+      let level = ref ctx.level in
+      let values =
+        List.rev_map2
+          (fun bound value ->
+            let value = Core.force_operand e.Session.core value in
+            decr level;
+            match value with
+            | Core.VRigid (slot, []) when slot = !level -> None
+            | _ when bound -> None
+            | _ -> Some value)
+          ctx.bound ctx.env
+      in
+      if List.exists Option.is_some values then
+        e.termination_captures <-
+          (id, Iarray.of_list values) :: e.termination_captures)
+
+(* Agda counts variables after reducing projections and unfolding earlier
+   inline definitions. Our clauses still apply fields to inferred record
+   parameters, which can mention the whole telescope. Recognize only a
+   chain of projections selecting the final binder or waiting for that one
+   argument. All other binders are then unused. Keep the original clause
+   for checking any calls in discarded arguments during inlining. *)
+let forwards_projection e owner tree =
+  let core = e.Session.core in
+  let remaining = ref 64 in
+  let step () =
+    if !remaining = 0 then false
+    else (
+      decr remaining;
+      Core.tick core;
+      true)
+  in
+  let rec selector owner count tree =
+    if not (step ()) then None
+    else
+      match tree with
+      | Core.Bind rest -> selector owner (count + 1) rest
+      | Core.Body body when count > 0 -> (
+          match receiver owner body with
+          | Some `Applied when count > 1 -> Some count
+          | Some `Missing -> Some (count + 1)
+          | _ -> None)
+      | _ -> None
+  and receiver owner term =
+    let rec call given fn =
+      if not (step ()) then None
+      else
+        match fn with
+        | Core.App (fn, _) -> call (given + 1) fn
+        | Core.Def id when id >= 0 && id < owner -> (
+            let arity =
+              match Session.projection_site e id with
+              | Some (origin, position) when origin = id -> Some (position + 1)
+              | _ when Session.Ids.mem e.session.inline id -> (
+                  match (Core.global core id).definition with
+                  | Core.Function { tree = Some tree; _ } -> selector id 0 tree
+                  | _ -> None)
+              | _ -> None
+            in
+            match (arity, term) with
+            | Some needed, _ when needed = given + 1 -> Some `Missing
+            | Some needed, Core.App (_, arg) when needed = given -> (
+                match arg with
+                | Core.Var 0 -> Some `Applied
+                | _ when receiver owner arg = Some `Applied -> Some `Applied
+                | _ -> None)
+            | _ -> None)
+        | _ -> None
+    in
+    call 0 term
+  in
+  Option.is_some (selector owner 0 tree)
+
+let install_function e id parameters tree =
+  let tree = wrap parameters tree in
+  Session.install e id tree;
+  if
+    Options.auto_inline e.Session.options
+    && (not e.shadowing)
+    && (auto_inline e.core id tree || forwards_projection e id tree)
+  then Session.Ids.replace e.session.inline id ()
+
+let compile_with_mode ?postpone e mode problem =
+  let outer = e.Session.clause_mode in
+  e.clause_mode <- mode;
+  Fun.protect
+    (fun () -> Clauses.compile ?postpone e problem)
+    ~finally:(fun () -> e.clause_mode <- outer)
+
+(* A clause excluded by coverage still has to type check under its own
+   patterns. Check it independently and keep the original decision tree. *)
+let check_unreachable_clauses ~postpone e (p : Session.problem) =
+  match p.rows with
+  | [] -> ()
+  | [ row ] when row.Session.rhs.node.Session.used -> ()
+  | _ ->
+      let checked =
+        List.filter_map
+          (fun (row : Session.row) ->
+            let node = row.Session.rhs.node in
+            if
+              node.Session.used || node.body = None || node.children <> []
+              || node.where_ <> None || node.withs <> [] || node.rewrites <> []
+              || node.using_ <> []
+            then None
+            else
+              let isolated = copy_clause node in
+              let isolated_row =
+                {
+                  row with
+                  Session.rhs = { row.rhs with Session.node = isolated };
+                }
+              in
+              ignore
+                (compile_with_mode ~postpone e (Session.Partial p.Session.owner)
+                   { p with Session.rows = [ isolated_row ] });
+              if isolated.Session.used then
+                let token =
+                  match row.rest with
+                  | pattern :: _ when node.token = p.owner_token ->
+                      pattern.Session.origin
+                  | _ -> node.token
+                in
+                Some (node, token)
+              else None)
+          p.rows
+      in
+      List.iter
+        (fun (node, token) ->
+          Session.warn e token UnreachableClauses "Unreachable clause";
+          node.Session.used <- true)
+        checked
+
+(* An earlier decision-tree split can specialize variables captured by a
+   rewrite, a local where block, or an inferred pattern lambda. Check the
+   source clause under its own patterns and call it from selected branches. *)
+let compile_clause_bodies ?(postpone = false) ~parameters ?(definitions = []) e
+    (p : Session.problem) =
+  let global = Core.global e.Session.core p.owner in
+  (* Only a later clause can need its own helper after specialization. *)
+  match p.rows with
+  | [] | [ _ ] -> Clauses.compile ~postpone e p
+  | _ :: later as rows -> (
+      let rec rewrites (node : Session.node) =
+        node.Session.rewrites <> [] || List.exists rewrites node.children
+      in
+      let rec has_pattern_lambda (expr : Parse.expr) =
+        Core.tick e.Session.core;
+        match expr.form with
+        | Parse.Ext_lambda _ -> true
+        | Parse.Raw_app atoms -> List.exists has_pattern_lambda atoms
+        | Parse.Paren expr
+        | Parse.Braces expr
+        | Parse.Double_braces expr
+        | Parse.Named (_, expr) ->
+            has_pattern_lambda expr
+        | _ -> false
+      in
+      let needs_helper (node : Session.node) =
+        rewrites node
+        ||
+        match node.body with
+        | Some body
+          when p.boundaries = [] && node.withs = [] && node.using_ = [] -> (
+            match node.where_ with
+            | Some (Parse.Local_where _) -> true
+            | None -> has_pattern_lambda body
+            | Some (Parse.Named_where _) -> false)
+        | _ -> false
+      in
+      let specialized (earlier : Session.row) (later : Session.row) =
+        match compare_active e.core earlier.active later.active with
+        | Specialized -> true
+        | Disjoint -> false
+        | More_patterns ->
+            compare_arguments e.core earlier.rest later.rest = Specialized
+      in
+      let rec scan prior helpers = function
+        | [] -> helpers
+        | row :: rest -> (
+            let node = row.Session.rhs.node in
+            match node.Session.where_ with
+            | Some (Parse.Named_where _) -> helpers
+            | _ ->
+                let helpers =
+                  if
+                    needs_helper node
+                    && List.exists
+                         (fun earlier -> specialized earlier row)
+                         prior
+                  then (
+                    let cloned = copy_clause node in
+                    let row =
+                      {
+                        row with
+                        Session.rhs = { row.rhs with Session.node = cloned };
+                      }
+                    in
+                    e.auxiliaries <- e.auxiliaries + 1;
+                    let name =
+                      Printf.sprintf "%s-clause-%d"
+                        (Core.short_name global.Core.name)
+                        e.auxiliaries
+                    in
+                    let helper =
+                      Core.add_global e.core ~name:(Session.qualified e name)
+                        ~type_:global.type_ ~type_value:global.type_value
+                        (Core.Function
+                           {
+                             Core.tree = None;
+                             Core.constant = None;
+                             Core.builtin = None;
+                           })
+                    in
+                    let tree =
+                      compile_with_mode e (Session.Partial helper)
+                        {
+                          p with
+                          Session.rows = [ row ];
+                          Session.owner = helper;
+                          Session.owner_token = node.token;
+                        }
+                    in
+                    (match Patterns.unused_node [ cloned ] with
+                    | Some node ->
+                        Session.fail e node.Session.token
+                          "this clause is unreachable and was not checked"
+                    | None -> ());
+                    Session.install e helper
+                      (close_clause_tree ~parameters ~definitions tree);
+                    if parameters = p.ctx.level then
+                      remember_captures e helper p.ctx;
+                    e.group <- (helper, node.token) :: e.group;
+                    (node, helper) :: helpers)
+                  else helpers
+                in
+                scan (row :: prior) helpers rest)
+      in
+      let helpers =
+        if List.exists (fun row -> needs_helper row.Session.rhs.node) later then
+          scan [] [] rows
+        else []
+      in
+      match helpers with
+      | [] -> Clauses.compile ~postpone e p
+      | _ ->
+          compile_with_mode ~postpone e
+            (Session.Uses_clause_functions
+               {
+                 owner = p.owner;
+                 parameters;
+                 initial_level = p.ctx.level;
+                 helpers;
+               })
+            p)

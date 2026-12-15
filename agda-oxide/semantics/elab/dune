@@ -33,6 +33,8 @@
   datatype_headers.agda
   datatype_faces.agda
   declarations.agda
+  definition_clauses.agda
+  definition_body.agda
   definitions.agda
   elab.agda
   expression.agda
