@@ -1,0 +1,12 @@
+.x/fixtures/git/agda_core/src/Agda/Core/Checkers/Unifier.agda
+.x/fixtures/git/agda_core/src/Agda/Core/Rules/Unification.agda
+.x/fixtures/git/cubical_mini/src/Foundations/Prim/Extension.agda
+.x/fixtures/git/kitcat/src/Core/Data/Fin/Type.lagda.md
+.x/fixtures/git/kitcat/src/Core/Data/Int/Base.lagda.md
+.x/fixtures/git/kitcat/src/Core/Data/List/Base.lagda.md
+.x/fixtures/git/kitcat/src/Core/Data/Nat/Base.lagda.md
+.x/fixtures/git/kitcat/src/Core/Data/Nat/Impl/Show.lagda.md
+.x/fixtures/git/kitcat/src/Core/Data/String.lagda.md
+.x/fixtures/git/kitcat/src/Core/Trait/Effect.lagda.md
+.x/fixtures/git/kitcat/src/Core/Trait/Show.lagda.md
+.x/fixtures/git/kitcat/src/Data/Tree/Base.lagda.md

@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Retained exports](history/2026_12_16_retained_exports/README.md) checks 12 more roots across three projects.
+
 [Partial unions](history/2026_12_16_partial_union/README.md) checks Cubical Mini Extension and overlapping faces.
 
 [Solved receiver projections](history/2026_12_16_solved_receiver_projections/README.md) checks two Agda Core unification modules.
