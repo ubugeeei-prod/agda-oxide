@@ -90,6 +90,76 @@ let () =
             (contains result.stdout "\027[32m✓\027[0m Build workspace · ")
             "the build status did not keep the label in the default color";
           assert_eq ~expected:false (contains result.stdout "› Build workspace")));
+  it "should wait for another x task before launching a build" (fun () ->
+      Exec.with_directory (fun root ->
+          Exec.in_directory root (fun () ->
+              Out_channel.with_open_bin "dune-workspace" ignore;
+              Unix.mkdir ".tools" 0o700;
+              mock_tool root "opam";
+              let lock =
+                Unix.openfile ".tools/x.lock"
+                  [ Unix.O_CREAT; Unix.O_RDWR; Unix.O_CLOEXEC ]
+                  0o600
+              in
+              Fun.protect
+                ~finally:(fun () -> Unix.close lock)
+                (fun () ->
+                  Unix.lockf lock Unix.F_LOCK 0;
+                  let output =
+                    Unix.openfile "build.log"
+                      [ Unix.O_CREAT; Unix.O_WRONLY; Unix.O_CLOEXEC ]
+                      0o600
+                  in
+                  let child =
+                    Fun.protect
+                      ~finally:(fun () -> Unix.close output)
+                      (fun () ->
+                        Unix.create_process_env executable
+                          [| executable; "--system"; "build" |]
+                          [| "PATH=" ^ root; "AGX_X_MOCK=1" |]
+                          Unix.stdin output output)
+                  in
+                  let reaped = ref false in
+                  Fun.protect
+                    ~finally:(fun () ->
+                      if not !reaped then (
+                        (try Unix.kill child Sys.sigkill
+                         with Unix.Unix_error (Unix.ESRCH, _, _) -> ());
+                        ignore (Unix.waitpid [] child)))
+                    (fun () ->
+                      let deadline = Unix.gettimeofday () +. 5. in
+                      let rec wait_for_notice () =
+                        let text = Exec.read_file "build.log" in
+                        if contains text "Waiting for another x task" then text
+                        else if Unix.gettimeofday () >= deadline then
+                          Test.fail
+                            ("the build did not report its wait: " ^ text)
+                        else (
+                          Unix.sleepf 0.01;
+                          wait_for_notice ())
+                      in
+                      let waiting = wait_for_notice () in
+                      assert_eq ~expected:false
+                        (contains waiting "--display=quiet");
+                      Unix.lockf lock Unix.F_ULOCK 0;
+                      let rec wait_for_build () =
+                        match Unix.waitpid [ Unix.WNOHANG ] child with
+                        | 0, _ ->
+                            if Unix.gettimeofday () >= deadline then
+                              Test.fail "the waiting build did not resume";
+                            Unix.sleepf 0.01;
+                            wait_for_build ()
+                        | _, status ->
+                            reaped := true;
+                            status
+                      in
+                      let status = wait_for_build () in
+                      assert_eq ~expected:(Unix.WEXITED 0) status;
+                      require
+                        (contains
+                           (Exec.read_file "build.log")
+                           "Build workspace")
+                        "the waiting build did not run")))));
   it "should keep progress for redirected tests unless compact mode is selected"
     (fun () ->
       Exec.with_directory (fun directory ->

@@ -143,6 +143,30 @@ let rec ensure_directory path =
     ensure_directory (Filename.dirname path);
     try Unix.mkdir path 0o755 with Unix.Unix_error (Unix.EEXIST, _, _) -> ())
 
+(* Dune forwards concurrent builds through RPC, which can outlive a one-shot
+   lock holder. Keep an entire x task on one side of that build boundary. *)
+let with_worktree_lock task =
+  if !dry_run then task ()
+  else (
+    ensure_directory ".tools";
+    let lock =
+      Unix.openfile ".tools/x.lock"
+        [ Unix.O_CREAT; Unix.O_RDWR; Unix.O_CLOEXEC ]
+        0o600
+    in
+    Fun.protect
+      ~finally:(fun () -> Unix.close lock)
+      (fun () ->
+        let rec acquire command =
+          try Unix.lockf lock command 0
+          with Unix.Unix_error (Unix.EINTR, _, _) -> acquire command
+        in
+        (try acquire Unix.F_TLOCK
+         with Unix.Unix_error ((Unix.EACCES | Unix.EAGAIN), _, _) ->
+           prerr_endline "x: Waiting for another x task in this worktree.";
+           acquire Unix.F_LOCK);
+        task ()))
+
 let darwin () =
   Sys.unix
   && Sys.file_exists "/usr/bin/uname"
@@ -589,7 +613,7 @@ let main () =
            | "test" :: _ -> Rich
            | _ -> if interactive () then Rich else Compact);
       enter_environment ();
-      dispatch arguments;
+      with_worktree_lock (fun () -> dispatch arguments);
       0
   | _ ->
       prerr_endline usage;

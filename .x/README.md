@@ -94,6 +94,10 @@ dashboard. Add `--no-cache` to bypass Agda proof stamps and Dune's shared build
 cache. `--no-cache` also implies `--full`. Dune still reuses unchanged artifacts
 in the existing build directory during a forced verification.
 
+Tasks started with `./x` and `nix run .#x` wait for an active x task in the
+same worktree and report that wait. Use separate worktrees to run x tasks
+in parallel.
+
 Keep snapshot baselines in `.snap/` next to their test suites. Run
 `./x snap test` to collect snapshot mismatches. Pass Dune aliases to limit
 the run. `./x snap list` names the pending proposals, `./x snap review [PATH]`
