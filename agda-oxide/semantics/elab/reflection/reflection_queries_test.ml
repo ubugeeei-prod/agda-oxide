@@ -3,6 +3,46 @@ let header, run = Metaprograms_sources_test.(header, run)
 
 let register it =
   it
+    "should expose the signature head and constructor telescope through getType"
+    (fun () ->
+      let source head =
+        Printf.sprintf
+          {|
+module test where
+open import Agda.Builtin.Nat using (Nat; zero; suc)
+open import Agda.Builtin.Unit using (⊤)
+open import Agda.Builtin.List using ([])
+open import Agda.Builtin.Equality using (_≡_; refl)
+open import Agda.Builtin.Reflection using
+  (Term; TC; def; pi; arg; abs; unify; getType; bindTC)
+
+Alias : Set
+Alias = Nat
+
+postulate value : Alias
+
+inspect : Term → Term → TC ⊤
+inspect (def (quote %s) []) h = unify h (quoteTerm zero)
+inspect (pi (arg _ (def (quote Nat) [])) (abs _ (def (quote Nat) []))) h =
+  unify h (quoteTerm (suc zero))
+inspect _ h = unify h (quoteTerm (suc (suc zero)))
+
+a : Nat
+a = unquote λ h → bindTC (getType (quote value)) λ t → inspect t h
+
+b : Nat
+b = unquote λ h → bindTC (getType (quote suc)) λ t → inspect t h
+
+ok : a ≡ zero
+ok = refl
+ok′ : b ≡ suc zero
+ok′ = refl
+|}
+          head
+      in
+      accepts ~bare:true (source "Alias");
+      rejects ~bare:true (source "Nat") "!=<");
+  it
     "should reflect the written domain of a module variable without reducing \
      its head" (fun () ->
       let source hidden index =

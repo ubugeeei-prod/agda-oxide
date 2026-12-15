@@ -173,13 +173,7 @@ let rec run (r : Values.run) ctx computation continuations =
           else proceed r ctx value continuations
       | Some "AGDATCMGETTYPE", [ name_value ] ->
           let id = Values.name r name_value in
-          let _, type_ =
-            Session.global_reference e ctx id
-              (Quotation.free_parameters e { r.kit with outer = ctx.level } id)
-          in
-          proceed r ctx
-            (Values.withhold r ctx type_ (lazy (Queries.sort_of r ctx type_)))
-            continuations
+          proceed r ctx (Queries.get_type r ctx id) continuations
       | Some "AGDATCMGETDEFINITION", [ name_value ] ->
           proceed r ctx
             (Queries.definition r ctx (Values.name r name_value))

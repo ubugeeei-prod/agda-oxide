@@ -66,6 +66,23 @@ let reflected_sort (r : Values.run) ctx term =
 let sort_of (r : Values.run) ctx type_ =
   reflected_sort r ctx (Eval.quote r.e.core ctx.Context.level type_)
 
+(* [getType] quotes the checked signature. Evaluating it first could
+   unfold an alias before the tactic inspects its name. *)
+let get_type (r : Values.run) (ctx : Session.ctx) id =
+  let e = r.e in
+  let free = Quotation.free_parameters e { r.kit with outer = ctx.level } id in
+  let _, type_ = Session.global_reference e ctx id free in
+  let sort = lazy (sort_of r ctx type_) in
+  let reflected =
+    if free <> 0 then None
+    else
+      Quotation.reflect_tc_term e ctx r.kit (Term.global e.core id).Term.type_
+        sort
+  in
+  match reflected with
+  | Some term -> Session.eval e ctx term
+  | None -> Values.withhold r ctx type_ sort
+
 (* A name and a reflected [Arg Type] as a binder and its domain. *)
 let context_entry (r : Values.run) ctx text argument =
   match Values.view r argument with
