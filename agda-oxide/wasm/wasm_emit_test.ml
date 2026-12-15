@@ -105,18 +105,22 @@ $load(fs.readFileSync(wasm)).then((instance) => {
 });
 |}
 
-(* Lower, lift and emit a module, then run every closed value under Node. *)
-let run ?strings source =
+let prepare ?foreign source =
   let checked =
     match Check.run ~path:"sample.agda" (Source.of_string source) with
     | Ok checked -> checked
     | Error (error : Check.diagnostic) -> fail error.message
   in
   let program =
-    match Erase.lower checked ~module_name:"sample" with
+    match Erase.lower ?foreign checked ~module_name:"sample" with
     | Ok program -> Erase.lift program
     | Error message -> fail message
   in
+  (checked, program)
+
+(* Lower, lift and emit a module, then run every closed value under Node. *)
+let run ?strings source =
+  let checked, program = prepare source in
   let names = Js_emit.export_names program in
   let constants =
     List.filter_map
@@ -201,17 +205,56 @@ let run ?strings source =
              | _ -> fail ("node failed: " ^ result.stderr));
              String.split_on_char '\n' result.stdout |> List.filter (( <> ) "")))
 
+let header =
+  "module sample where\n\
+   open import Agda.Builtin.Nat using (Nat; zero; suc; _+_; _*_; _-_; _<_; \
+   _==_; div-helper; mod-helper)\n\
+   open import Agda.Builtin.Bool using (Bool; true; false)\n\
+   open import Agda.Builtin.List using (List; []; _∷_)\n\
+   open import Agda.Builtin.Sigma using (Σ; _,_)\n\
+   open import Agda.Builtin.Equality using (_≡_; refl)\n"
+
 let () =
-  describe "Wasm emitter" @@ fun it ->
-  let header =
-    "module sample where\n\
-     open import Agda.Builtin.Nat using (Nat; zero; suc; _+_; _*_; _-_; _<_; \
-     _==_; div-helper; mod-helper)\n\
-     open import Agda.Builtin.Bool using (Bool; true; false)\n\
-     open import Agda.Builtin.List using (List; []; _∷_)\n\
-     open import Agda.Builtin.Sigma using (Σ; _,_)\n\
-     open import Agda.Builtin.Equality using (_≡_; refl)\n"
+  let emit ~names ~mark_cli_artifact body =
+    let source = header ^ body in
+    let foreign =
+      match
+        Erase.foreign_pragmas ~backend:"WASM" ~module_name:"sample"
+          ~path:"sample.agda" (Source.of_string source)
+      with
+      | Ok foreign -> foreign
+      | Error message -> fail message
+    in
+    let _, program = prepare ~foreign source in
+    Wasm_emit.emit ~names ~mark_cli_artifact ~exports:[] program
   in
+  Builder_test.check ();
+  Assembly_test.check emit;
+  Foreign_test.check emit;
+  let compare ~expected body =
+    if not (Lazy.force node_available) then
+      print_endline "node is not available; skipping the run"
+    else
+      List.iter
+        (fun strings ->
+          match run ~strings (header ^ body) with
+          | Error message -> fail message
+          | Ok lines ->
+              assert_eq
+                ~expected:(List.map (fun name -> name ^ "\tok") expected)
+                lines)
+        [ Wasm_emit.Js_strings; Wasm_emit.Owned_strings ]
+  in
+  Strings_test.check compare;
+  Limbs_test.check compare;
+  Conversion_test.check compare;
+  Naturals_test.check compare;
+  Characters_test.check compare;
+  Formatting_test.check compare;
+  Operands_test.check compare;
+  Lower_test.check compare;
+  Readers_test.check compare;
+  describe "Wasm emitter" @@ fun it ->
   it
     "should compute the evaluator's values for naturals, data, records, \
      closures, erased splits and applied proofs" (fun () ->

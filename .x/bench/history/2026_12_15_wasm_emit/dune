@@ -1,0 +1,17 @@
+(executable
+ (name emit_probe)
+ (modules emit_probe)
+ (modes native)
+ (libraries agx-erase agx-wasm.emit agx-semantics.check agx-text-source)
+ (ocamlopt_flags
+  (:standard -O3)))
+
+(test
+ (name emit_probe_test)
+ (modules emit_probe_test)
+ (libraries agx-exec agx-test)
+ (action
+  (run
+   %{test}
+   ./%{exe:emit_probe.exe}
+   %{dep:../../../../web/playground/examples/01_foundations/typed_formatting.agda})))

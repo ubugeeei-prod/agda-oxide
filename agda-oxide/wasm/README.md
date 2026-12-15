@@ -35,8 +35,9 @@ support and the polyfill for engines without the builtins.
 Foreign bindings and coinductive records are refused with the construct
 named. The binary encoding is owned here, with no third-party encoder.
 
-Every module of the JavaScript backend's [conformance runs](../js/README.md)
-also runs as Wasm under Node, in both string modes, and must give the
-evaluator's values: 175 values in 122 modules agree.
+The JavaScript backend's [conformance runs](../js/README.md) compare
+accepted modules with the evaluator under Node in both string modes.
+[Decision 1629](../../.x/decisions/1629_wasm_emitter_modules.md) maps the
+private emitter modules and records the output and allocation checks.
 [Decision 1341](../../.x/decisions/1341_compile_agda_to_javascript_and_wasm.md) ·
 [LEB128 and UTF-16 model](wasm_emit.agda) · [Tests](wasm_emit_test.ml)
