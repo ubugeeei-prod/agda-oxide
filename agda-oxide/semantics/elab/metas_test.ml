@@ -123,6 +123,94 @@ test : inc |}
       rejects ~bare:true ~options
         (source "private" "_" "pack")
         "unsolved metavariable");
+  it "should check recursive square boundaries under retained calls" (fun () ->
+      let source image =
+        {|{-# OPTIONS --safe --cubical --lossy-unification #-}
+module Demo where
+import Agda.Builtin.Cubical.Path as P
+refl : {A : Set} {x : A} → P._≡_ x x
+refl {x = x} i = x
+data T : Set where
+  z : T
+  a : T → T
+  line : (x : T) → P._≡_ (a x) (a x)
+  square : (x : T) → P._≡_ refl (line x)
+
+line' : (x : T) → P._≡_ (a x) (a x)
+line' x = line x
+square' : (x : T) → P._≡_ refl (line' x)
+square' x i j = square x i j
+
+copy : T → T
+copy z = z
+copy (a x) = a (copy x)
+copy (line x i) = line' (copy x) i
+copy (square x i j) = square' |}
+        ^ image ^ " i j\n"
+      in
+      accepts ~bare:true (source "(copy x)");
+      rejects ~bare:true (source "z") "unsolved constraint";
+      rejects ~bare:true (source "(copy (a x))") "termination checking failed");
+  it "should infer and check endpoints of paths solved by overloaded lines"
+    (fun () ->
+      let source endpoint =
+        {|{-# OPTIONS --safe --cubical --lossy-unification #-}
+module Demo where
+import Agda.Builtin.Cubical.Path as P
+
+data Other : Set where
+  line : (x : Other) → P._≡_ x x
+
+data T : Set where
+  z : T
+  a : T → T
+  line : (x : T) → P._≡_ x (a x)
+
+choose : ∀ {A : Set} {a b c : A}
+  (p : P._≡_ a b) (q q' : P._≡_ b c)
+  (s : P.PathP (λ i → P._≡_ (p i) (q i)) p q') → A
+choose {a = first} p q r s = first
+
+probe : T → T
+probe x = choose |}
+        ^ endpoint ^ "_ _ _ (λ i j → line (line x j) i)\n"
+      in
+      accepts ~bare:true (source "");
+      rejects ~bare:true (source "{a = z} ") "!=<");
+  it "should infer a transposed square and its recursive edge under a map"
+    (fun () ->
+      let source arg =
+        {|{-# OPTIONS --safe --cubical --lossy-unification #-}
+module Demo where
+import Agda.Builtin.Cubical.Path as P
+
+data T : Set where
+  z : T
+  a : T → T
+
+refl : {x : T} → P._≡_ x x
+refl {x} i = x
+
+raise : T → T
+raise z = a z
+raise (a x) = a (a x)
+
+shift : T → T
+shift z = z
+shift (a x) = raise (shift x)
+
+first : {x : T} {q : P._≡_ x x}
+  {p : P.PathP (λ j → P._≡_ (q j) (q j)) refl refl} →
+  P._≡_ {A = P._≡_ q q} (λ i j → p j i) (λ i j → p j i) → P._≡_ x x
+first {p = p} s i = p i i
+
+rec : (x : T) → P._≡_ (shift x) (shift x)
+rec z = refl
+rec (a x) = first (λ k i j → raise (rec |}
+        ^ arg ^ " j))\n"
+      in
+      accepts ~bare:true (source "x");
+      rejects ~bare:true (source "z") "!=");
   it "should compare a named path with its constructor at a fresh point"
     (fun () ->
       let options = "{-# OPTIONS --safe --cubical #-}\n" in

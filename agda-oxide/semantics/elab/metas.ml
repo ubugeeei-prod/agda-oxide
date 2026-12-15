@@ -367,7 +367,23 @@ let rec conform ?(unused_domain_sort = false) e ctx token solution expected =
             token
             (Core.apply e.core solution variable)
             (Core.instantiate e.core closure variable)
-      | _ -> false)
+      (* An inferred path lambda can fix omitted endpoints, even when its
+         original equation only exposed a face of the surrounding square. *)
+      | expected -> (
+          match Session.path_type e expected with
+          | Some (_, _, left, right) ->
+              let ends = e.core.faces.endpoints in
+              if ends.zero >= 0 && ends.one >= 0 then (
+                let check point endpoint =
+                  Session.unify e ctx token
+                    (Core.apply e.core solution (Core.VDef (point, [])))
+                    endpoint
+                in
+                check ends.zero left;
+                check ends.one right;
+                true)
+              else false
+          | None -> false))
   | _ when Option.is_some (Sizes.size_type e expected) ->
       (* A size has a size type; the bound of [Size< u] is a size
          constraint ([Sizes.bounded_meta]). *)
@@ -1085,7 +1101,12 @@ let finish_declaration ?wait_for ?(defer = false) ?(also = []) e mark =
       | [] -> ());
       match Core.postponed e.core with
       | equation :: _ as pending ->
-          let blocked = function
+          let rec blocked = function
+            (* Lossy unification retains the original call around the
+               blocked value. Only the same pending definition can wait. *)
+            | Core.VCall (_, _, value) when Option.is_some wait_for ->
+                Core.tick e.core;
+                blocked value
             | Core.VBlocked (_, _, blocker) -> (
                 match wait_for with
                 | Some id -> blocker = Core.undefined id

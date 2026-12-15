@@ -2658,17 +2658,15 @@ and unify st (mode @ local) level left right =
       when Term.eta_record st
              (Term.constructor_info st constructor).Term.datatype ->
         unify_eta st mode level constructor fields other false
-    (* A path can be the constant line at a call stuck on a variable.
-       Keep both endpoint checks inside the ordinary assignment trial. *)
-    | Term.VBlocked (id, blocked, _), Term.VBlocked (_, _, blocker)
+    (* A path can be the constant line at a call stuck on a variable,
+       or the image of a path whose recursive clauses are still pending. *)
+    | Term.VBlocked (id, blocked, _), (Term.VBlocked (_, _, blocker) as rhs)
       when st.faces.path >= 0 && path_application st id && can_solve mode
-           && blocker = Term.rigid
-           && assign_path st level blocked right ->
+           && assign_blocked_path st level blocked blocker right rhs ->
         ()
-    | Term.VBlocked (_, _, blocker), Term.VBlocked (id, blocked, _)
+    | (Term.VBlocked (_, _, blocker) as rhs), Term.VBlocked (id, blocked, _)
       when st.faces.path >= 0 && path_application st id && can_solve mode
-           && blocker = Term.rigid
-           && assign_path st level blocked left ->
+           && assign_blocked_path st level blocked blocker left rhs ->
         ()
     (* Agda's [bothAbsurd]. Function comparison already compares the
        domains and applies the two helpers to a fresh variable. Only
@@ -3733,11 +3731,42 @@ and path_spine st x fresh seen = function
       | _ -> `Invalid)
   | _ -> `Invalid
 
+(* In lossy mode the original call can hide the blocker. For a pending
+   definition use its forced image, check all faces and replay the entire
+   application without further assignments. *)
+and assign_blocked_path st level blocked blocker original forced =
+  if blocker = Term.rigid then assign_path st level blocked original
+  else
+    Term.is_undefined blocker
+    && st.Term.operand_capture = None
+    && (not (Eval.rewriting_active st))
+    && assign_path ~pending:true st level blocked forced
+
 (* Solve [?p @ i @ j … = v] by abstracting the right side over
    consecutive fresh interval variables. Keep each path eliminator so
    both faces of each dimension compute after assignment. *)
-and assign_path st level blocked rhs =
+and assign_path ?(pending = false) st level blocked rhs =
   let names = st.Term.faces.endpoints in
+  (* A cube face can present its square as [?p @ j @ i]. Admit exactly
+     the two newest variables in this order. All arguments of [?p] must
+     predate both coordinates, just as in the ordinary order. *)
+  let transposed =
+    pending
+    &&
+    match blocked with
+    | [ Term.EApp i; Term.EApp edge; _; _; _; _ ] -> (
+        let force v = Eval.force st (Eval.force_operand st v) in
+        match (force i, force edge) with
+        | ( Term.VRigid (x, []),
+            Term.VBlocked (op, [ Term.EApp j; Term.EApp square; _; _; _; _ ], _)
+          )
+          when x = level - 2 && path_application st op -> (
+            match (force j, force square) with
+            | Term.VRigid (y, []), Term.VFlex _ -> y = level - 1
+            | _ -> false)
+        | _ -> false)
+    | _ -> false
+  in
   let check (path, left, right) =
     let solution = Eval.force st path in
     unify st Solve level
@@ -3859,10 +3888,13 @@ and assign_path st level blocked rhs =
             let faces = (path, left, right) :: faces in
             match Eval.force st path with
             | Term.VBlocked (id, args, _) when path_application st id ->
-                collect (x - 1) points faces args
+                collect
+                  (if transposed then level - 1 else x - 1)
+                  points faces args
             | Term.VFlex (meta, args) -> (
                 match
-                  path_spine st x
+                  path_spine st
+                    (if transposed then level - 2 else x)
                     (x = next && List.compare_length_with points 1 = 0)
                     false args
                 with
@@ -3884,7 +3916,7 @@ and assign_path st level blocked rhs =
                         then raise Term.Mismatch;
                         List.iter check faces;
                         if
-                          spine = `Pairs || candidate != rhs
+                          spine = `Pairs || candidate != rhs || pending
                           || x < next
                              &&
                              match rhs with
@@ -3892,7 +3924,8 @@ and assign_path st level blocked rhs =
                              | _ -> false
                         then
                           unify st Read level
-                            (Eval.apply st (Eval.force st path) point)
+                            (List.fold_left (Eval.apply_elim st)
+                               (Eval.force st path) points)
                             rhs)
                     = Fits)
             | _ -> false)
@@ -3988,7 +4021,7 @@ and assign_path st level blocked rhs =
               unify st Read level (Eval.apply st (Eval.force st path) point) rhs)
           = Fits
       | _ -> false)
-  | _ -> collect (level - 1) [] [] blocked
+  | _ -> collect (if transposed then level - 2 else level - 1) [] [] blocked
 
 (* Comparing two copies of the same Pi body can expose [(?p @ i) x]
    only after evaluating [(q @ i) x] to a stuck helper. Recover [q]
