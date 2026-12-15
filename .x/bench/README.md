@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Nested unary constructors](history/2026_12_16_nested_unary_trials/README.md) checks two TypeTopology roots in all four modes.
+
 [Re-exported record receivers](history/2026_12_16_record_receivers/README.md) enable two Agda Core checks. The Term control retained identical results and median CPU time.
 
 [Shared level domains](history/2026_12_16_shared_level_domains/README.md) allow all three remaining Dominance files. Median user time stayed at 0.675 seconds.
