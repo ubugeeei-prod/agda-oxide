@@ -1,6 +1,8 @@
 # Work, allocation and timing measurements
 
-[Internal decidability tests](history/2026_12_15_internal_tests/README.md) verifies 1 more modules.
+[Symmetry of conversion](history/2026_12_15_logrel_symmetry/README.md) brings LogRel-MLTT to 86 checked modules.
+
+[Internal decidability tests](history/2026_12_15_internal_tests/README.md) covers one more module.
 
 [Wrapped function inputs](../decisions/1440_wrapped_input.md) compares operand scheduling on usage inversion.
 
@@ -10,7 +12,7 @@
 
 [Local record builders](history/2026_12_15_local_builders/README.md) brings agda-categories to 482 checks.
 
-[Usage with a well-behaved zero](history/2026_12_15_zero_usage/README.md) verifies 1 more modules.
+[Usage with a well-behaved zero](history/2026_12_15_zero_usage/README.md) covers one more module.
 
 [Projections in local contexts](history/2026_12_15_projection_paths/README.md) brings agda-categories to 481 checks.
 
