@@ -19,7 +19,8 @@ test A B i x j = x
           directive target
       in
       accepts ~bare:true (source "A (right j)");
-      rejects ~bare:true (source ~directive:"no-eta-equality" "A (right j)")
+      rejects ~bare:true
+        (source ~directive:"no-eta-equality" "A (right j)")
         "!=<";
       rejects ~bare:true (source "A (left j)") "!=<";
       rejects ~bare:true (source "B (right j)") "!=<");
