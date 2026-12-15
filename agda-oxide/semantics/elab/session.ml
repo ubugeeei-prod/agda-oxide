@@ -610,6 +610,14 @@ and constructor_operands =
   (* A record expression whose written fields match several records waits
      for its type, as Agda's [guessRecordType] postpones it. *)
   | Postponed_record of postponed_record
+  | Postponed_projection of {
+      projection_receiver : Core.term;
+      projection_receiver_type : Core.value;
+      projection_candidates : entity list;
+      projection_last : int;
+      projection_erasing : int;
+      projection_compile_time : int;
+    }
 
 and postponed_record = {
   record : Parse.expr;

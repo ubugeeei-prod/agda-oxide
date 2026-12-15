@@ -3061,6 +3061,55 @@ f r = r .π
 g : B → Bool
 g r = r .π
 |});
+  it "should wait for a later use to fix an overloaded postfix receiver"
+    (fun () ->
+      let source =
+        {|
+{-# OPTIONS --safe --without-K #-}
+open import Agda.Builtin.Bool using (Bool; true)
+open import Agda.Builtin.Equality using (_≡_; refl)
+open import Agda.Builtin.Nat using (Nat; zero)
+record Count : Set where
+  constructor count
+  field key : Nat
+record Flag : Set where
+  constructor flag
+  field key : Bool
+open Count using (key)
+open Flag using (key)
+record NoKey : Set where
+  field value : Nat
+data Tag : Set where
+  pack : Count → Tag
+  mark : Flag → Tag
+  absent : NoKey → Tag
+|}
+      in
+      accepts ~bare:true
+        (source
+       ^ {|
+data Witness : Tag → Set where
+  first : ∀ {x} → x .key ≡ zero → Witness (pack x)
+  second : ∀ {x} → x .key ≡ true → Witness (mark x)
+
+first-witness : Witness (pack (count zero))
+first-witness = first refl
+
+second-witness : Witness (mark (flag true))
+second-witness = second refl
+|}
+        );
+      rejects ~bare:true
+        (source
+       ^ "data Broken : Set where\n  missing : ∀ {x} → x .key ≡ zero → Broken\n"
+        )
+        "the type of its principal argument is not yet known";
+      let witness tag argument =
+        source ^ "data Broken : Tag → Set where\n  missing : ∀ {x} → x .key ≡ "
+        ^ argument ^ " → Broken (" ^ tag ^ " x)\n"
+      in
+      rejects ~bare:true (witness "absent" "zero") "no matching candidate found";
+      rejects ~bare:true (witness "pack" "true") "Nat !=< Bool");
   it "should check a lambda only against a function type" (fun () ->
       rejects "f : ℕ\nf = λ x → x\n" "a lambda cannot have the type");
   it "should check sections against the function types they stand for"

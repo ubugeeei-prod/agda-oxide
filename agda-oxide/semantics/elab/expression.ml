@@ -3099,6 +3099,69 @@ and projection_head e ctx token candidates arguments expected =
           in
           (fn, domain, before @ (checked :: after)))
 
+and select_postfix_projection e ctx (field : Parse.expr) candidates term type_ =
+  let record = Heads.principal_record e ctx field.first type_ in
+  let chosen = Heads.projection_for_record e field.first candidates record in
+  Session.warn_entity_use e field.first chosen;
+  Session.note_entity e field.last chosen;
+  match chosen with
+  | Session.Global { id; _ } when Session.Ids.mem e.Session.session.fields id ->
+      Heads.postfix_projection e ctx field.first term type_ id
+  | chosen -> (
+      match Heads.head_of_entity ~last:field.last e ctx field.first chosen with
+      | Heads.Head_term (projection, projection_type) -> (
+          match
+            Heads.instance_projection ~check:check_argument e ctx field.first
+              chosen projection_type term type_ []
+          with
+          | Some projected -> projected
+          | None ->
+              let record =
+                {
+                  Operators.arg_visibility = Core.Explicit;
+                  Operators.arg_name = None;
+                  Operators.arg_tree = Mixfix.Leaf field;
+                  Operators.arg_binders = [];
+                  Operators.arg_checker =
+                    Some
+                      (fun ctx expected ->
+                        Session.unify e ctx field.first type_ expected;
+                        term);
+                }
+              in
+              apply_arguments e ctx field.first projection projection_type
+                [ record ])
+      | _ -> raise (Core.Internal "an overloaded projection names a definition")
+      )
+
+and postpone_projection e ctx (field : Parse.expr) candidates receiver
+    receiver_type =
+  Core.set_origin e.Session.core field.first;
+  let type_ = Session.eval e ctx (Session.fresh_meta e ctx) in
+  let constructor_meta = Core.meta_count e.core in
+  let term = Metas.typed_meta e ctx field.first type_ in
+  e.constructor_obligations <-
+    {
+      Session.constructor_ctx = ctx;
+      constructor_meta;
+      constructor_placeholder = Session.eval e ctx term;
+      constructor_type = type_;
+      constructor_token = field.first;
+      constructor_candidates = [];
+      constructor_operands =
+        Session.Postponed_projection
+          {
+            projection_receiver = receiver;
+            projection_receiver_type = receiver_type;
+            projection_candidates = candidates;
+            projection_last = field.last;
+            projection_erasing = e.erasing;
+            projection_compile_time = e.compile_time;
+          };
+    }
+    :: e.constructor_obligations;
+  (term, type_)
+
 and apply_arguments e ctx token term type_ arguments =
   let uses = Core.telescope_uses type_ arguments in
   apply_with_instances e ctx token uses [] term type_ arguments
@@ -3121,46 +3184,20 @@ and apply_with_instances e ctx token uses pending term type_ arguments =
       (* [r .π] with an overloaded [π] is [π r]: the type of [r] chooses. *)
       let term, type_ = Heads.insert_implicit e ctx term type_ in
       let candidates = Option.get (Session.overloaded_field e ctx field) in
-      let record = Heads.principal_record e ctx field.first type_ in
-      let chosen =
-        Heads.projection_for_record e field.first candidates record
-      in
-      Session.warn_entity_use e field.first chosen;
-      Session.note_entity e field.last chosen;
       let term, type_ =
-        match chosen with
-        | Session.Global { id; _ }
-          when Session.Ids.mem e.Session.session.fields id ->
-            Heads.postfix_projection e ctx field.first term type_ id
-        | chosen -> (
-            match
-              Heads.head_of_entity ~last:field.last e ctx field.first chosen
-            with
-            | Heads.Head_term (projection, projection_type) -> (
-                match
-                  Heads.instance_projection ~check:check_argument e ctx
-                    field.first chosen projection_type term type_ []
-                with
-                | Some projected -> projected
-                | None ->
-                    let record =
-                      {
-                        Operators.arg_visibility = Core.Explicit;
-                        Operators.arg_name = None;
-                        Operators.arg_tree = Mixfix.Leaf field;
-                        Operators.arg_binders = [];
-                        Operators.arg_checker =
-                          Some
-                            (fun ctx expected ->
-                              Session.unify e ctx field.first type_ expected;
-                              term);
-                      }
-                    in
-                    apply_arguments e ctx field.first projection projection_type
-                      [ record ])
-            | _ ->
-                raise
-                  (Core.Internal "an overloaded projection names a definition"))
+        match type_ with
+        | Core.VFlex _
+          when List.for_all
+                 (function
+                   | Session.Global { id; _ } ->
+                       Session.Ids.mem e.Session.session.fields id
+                       && not
+                            (Session.Ids.mem e.session.irrelevant id
+                            || Session.Ids.mem e.session.erased id)
+                   | _ -> false)
+                 candidates ->
+            postpone_projection e ctx field candidates term type_
+        | _ -> select_postfix_projection e ctx field candidates term type_
       in
       apply_with_instances e ctx token uses pending term type_ rest
   | {
@@ -4249,6 +4286,46 @@ and resolve_constructor e obligation =
   match obligation.Session.constructor_operands with
   | Session.Postponed_lambda _ -> resolve_lambda ~force:false e obligation
   | Session.Postponed_record record -> resolve_record e obligation record
+  | Session.Postponed_projection
+      {
+        projection_receiver;
+        projection_receiver_type;
+        projection_candidates;
+        projection_last;
+        projection_erasing;
+        projection_compile_time;
+      } -> (
+      Core.tick e.Session.core;
+      match Heads.force_indexed_type e projection_receiver_type with
+      | Core.VFlex _ | Core.VBlocked _ -> false
+      | type_ ->
+          let ctx = obligation.constructor_ctx in
+          let token = obligation.constructor_token in
+          let erasing, compile_time = (e.erasing, e.compile_time) in
+          e.erasing <- projection_erasing;
+          e.compile_time <- projection_compile_time;
+          Fun.protect
+            ~finally:(fun () ->
+              e.erasing <- erasing;
+              e.compile_time <- compile_time)
+            (fun () ->
+              let field =
+                { Parse.first = token; last = projection_last; form = Ident }
+              in
+              let term, type_ =
+                select_postfix_projection e ctx field projection_candidates
+                  projection_receiver type_
+              in
+              Session.unify e ctx token type_ obligation.constructor_type;
+              Core.set_origin e.core token;
+              match
+                Core.equate e.core ctx.Context.level
+                  obligation.constructor_placeholder (Session.eval e ctx term)
+              with
+              | () -> true
+              | exception Core.Mismatch ->
+                  Session.fail e token
+                    "projection conflicts with the expected result"))
   | Session.Bare_constructor _ | Session.Written_constructor _ ->
       resolve_written_constructor e obligation
 
@@ -4312,7 +4389,8 @@ and resolve_written_constructor e obligation =
       in
       let term =
         match obligation.constructor_operands with
-        | Session.Postponed_lambda _ | Session.Postponed_record _ ->
+        | Session.Postponed_lambda _ | Session.Postponed_record _
+        | Session.Postponed_projection _ ->
             raise (Core.Internal "postponed lambda or record")
         | Session.Bare_constructor use -> check use []
         | Session.Written_constructor

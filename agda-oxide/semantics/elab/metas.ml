@@ -921,6 +921,13 @@ let ambiguous_constructor e obligation =
   | Session.Postponed_record _ ->
       Session.fail e obligation.constructor_token
         "ambiguous record expression: the fields match multiple records"
+  | Session.Postponed_projection _ ->
+      let token = obligation.constructor_token in
+      Session.fail e token
+        (Printf.sprintf
+           "cannot resolve the overloaded projection %s: the type of its \
+            principal argument is not yet known"
+           (Session.text e token))
   | Session.Bare_constructor _ | Session.Written_constructor _ ->
       Session.fail e obligation.constructor_token
         "ambiguous constructor: the expected type is not yet known"
@@ -1073,8 +1080,8 @@ let finish_declaration ?wait_for ?(defer = false) ?(also = []) e mark =
             &&
             match obligation.Session.constructor_operands with
             | Session.Postponed_lambda _ -> true
-            | Session.Postponed_record _ | Session.Bare_constructor _
-            | Session.Written_constructor _ ->
+            | Session.Postponed_record _ | Session.Postponed_projection _
+            | Session.Bare_constructor _ | Session.Written_constructor _ ->
                 false)
           (List.rev e.constructor_obligations)
       with

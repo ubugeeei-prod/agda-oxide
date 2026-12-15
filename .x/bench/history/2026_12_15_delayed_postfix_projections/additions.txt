@@ -1,0 +1,3 @@
+.x/fixtures/git/ps_lenses/Domain/QList.agda
+.x/fixtures/git/ps_lenses/FilterExample.agda
+.x/fixtures/git/ps_lenses/Main.agda
