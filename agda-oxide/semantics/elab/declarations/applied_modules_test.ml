@@ -3,7 +3,33 @@ let describe = Test.describe
 let () =
   describe "applied_modules" @@ fun it ->
   Applied_arguments_test.register it;
-  Applied_copies_test.register it
+  Applied_copies_test.register it;
+  it "should recover a re-exported record's own receiver" (fun () ->
+      let accepts, rejects = Source_cases.(accepts, rejects) in
+      let source receiver name =
+        {|module Foreign where
+open import Agda.Builtin.Nat using (Nat)
+module Def where
+  record R : Set where
+    field x : Nat
+    y : Nat
+    y = x
+  open R public using (x; y)
+module A (r : Def.R) where
+  open Def using (R) public
+  private open module Here = R r
+  v : Nat
+  v = x
+open A using (R)
+module B (p : R) where
+  private open module There = R |}
+        ^ receiver ^ "\n  w : Nat\n  w = " ^ name ^ "\n"
+      in
+      accepts ~bare:true (source "p" "x");
+      accepts ~bare:true (source "p" "y");
+      rejects ~bare:true (source "0" "y") "Nat !=< R";
+      rejects ~bare:true (source "p p" "x") "the module takes 1 argument";
+      rejects ~bare:true (source "p using (x)" "y") "not in scope")
 
 (* Generated module applications, opens, and re-exports, compared with
    pinned Agda 2.8.0. A wrong acceptance here is a scope leak. *)

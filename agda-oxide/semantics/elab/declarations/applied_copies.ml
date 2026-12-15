@@ -34,6 +34,47 @@ let parameters (contents : Session.entity Scope.t) =
   in
   search contents None
 
+(* Re-exporting an open record alongside its fields clears the foreign
+   parameters, so that the exporting module cannot consume them. When
+   applying the record itself, its own members again take the receiver.
+   Require a closed record with no parameters and a direct member whose
+   first domain is that record. Leave aliases and unrelated imports alone. *)
+let restore_receiver e (scope : Session.entity Scope.t) =
+  let owns id =
+    Term.tick e.Session.core;
+    let member = Term.global e.core id in
+    match member.type_ with
+    | Term.Pi (_, Term.Def record, _) when record >= 0 -> (
+        let owner = Term.global e.core record in
+        match owner.definition with
+        | Term.Datatype { record = true; parameters = 0; _ }
+          when owner.name = scope.identity ->
+            String.equal member.name
+              (owner.name ^ "." ^ Term.short_name member.name)
+        | _ -> false)
+    | _ -> false
+  in
+  Scope.rebind scope
+    ~names:(fun _ (entry : Session.entity Scope.entry) ->
+      match entry.entity with
+      | Session.Global { id; prefix = 0; parameters = 0; reexported = true }
+        when owns id ->
+          { entry with entity = Session.global_entity id 0 1 }
+      | _ -> entry)
+    ~modules:(fun _ inner -> inner)
+
+let application_section e ctx contents filtered =
+  let signature (witness, prefix, count) =
+    let head, head_type = Session.section_reference e ctx witness prefix in
+    (head, head_type, prefix, count)
+  in
+  match parameters contents with
+  | Some section -> (Some (signature section), filtered)
+  | None -> (
+      match parameters (restore_receiver e contents) with
+      | None -> (None, filtered)
+      | Some section -> (Some (signature section), restore_receiver e filtered))
+
 (* A public open keeps a foreign record's arguments out of the enclosing
    module's telescope. Restore them after the enclosing parameters,
    including any that a partial application still has to supply.

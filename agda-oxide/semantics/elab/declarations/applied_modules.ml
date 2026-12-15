@@ -260,23 +260,17 @@ let (apply @ portable) ~(apply_arguments @ local portable) ?namespace
     | _ -> false
   then instance_application e namespace ctx token contents filtered
   else
-    let section =
+    let section, filtered =
       match contents.telescope with
       | Some telescope ->
           let prefix, count = section_parameters ctx telescope in
-          Some
-            ( Term.Def Term.erased,
-              section_type e ctx prefix telescope,
-              prefix,
-              count )
-      | None ->
-          Option.map
-            (fun (witness, prefix, count) ->
-              let head, head_type =
-                Session.section_reference e ctx witness prefix
-              in
-              (head, head_type, prefix, count))
-            (Copies.parameters contents)
+          ( Some
+              ( Term.Def Term.erased,
+                section_type e ctx prefix telescope,
+                prefix,
+                count ),
+            filtered )
+      | None -> Copies.application_section e ctx contents filtered
     in
     match section with
     | None ->
