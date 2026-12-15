@@ -590,6 +590,16 @@ let rec lhs_of_tree e ctx (tree : Parse.expr Mixfix.tree) =
                 notation_patterns e origin.first notation arguments
               in
               Lhs_name (notation.Session.target_name, origin.first, patterns)
+          | _
+            when List.exists
+                   (function
+                     | Mixfix.Leaf { Parse.form = Parse.Dot field; _ } ->
+                         projections_of e ctx field <> []
+                     | _ -> false)
+                   arguments ->
+              (* A dotted operand of an operator can project the result,
+                 just like a dotted argument of an ordinary clause head. *)
+              applied e ctx (Lhs_name (name, origin.first, [])) arguments
           | _ -> Lhs_name (name, origin.first, arguments)))
   | Mixfix.Section (_, _, origin, _)
   | Mixfix.Section_ends (_, origin, _, _)

@@ -841,6 +841,55 @@ R.f (test |}
       rejects ~bare:true ~options
         (source plain "{A = A} (suc n)) = λ (x : A) → zero")
         "Nat !=< A");
+  it "should project fields written as operands of a clause-head operator"
+    (fun () ->
+      let source result clause =
+        {|
+{-# OPTIONS --safe --without-K #-}
+open import Agda.Builtin.Nat using (Nat; zero)
+open import Agda.Builtin.Equality using (_≡_; refl)
+record Inner : Set where
+  field value : Nat
+record Outer : Set where
+  field poset : Inner
+open Outer using (poset)
+_! : |}
+        ^ result ^ "\n" ^ clause ^ "\n"
+      in
+      accepts ~bare:true
+        (source "Outer"
+           {|(.poset !) .Inner.value = zero
+proof : Inner.value (poset _!) ≡ zero
+proof = refl|});
+      rejects ~bare:true
+        (source "Outer" "(.Inner.value !) .Inner.value = zero")
+        "value is not a field of the record type Outer";
+      rejects ~bare:true
+        (source "Nat → Outer" "(.poset !) .Inner.value = zero")
+        "after its 1 explicit arguments";
+      accepts ~bare:true
+        (source "(n : Nat) → n ≡ zero → Nat" "(.zero !) refl = zero");
+      accepts ~bare:true
+        {|
+{-# OPTIONS --safe --without-K #-}
+open import Agda.Builtin.Nat using (Nat)
+open import Agda.Builtin.Equality using (_≡_; refl)
+record R : Set where
+  field value : Nat → Nat
+open R using (value)
+!_ : R
+! .value = λ x → x
+_$_ : Nat → R
+x $ .value = λ _ → x
+_#_ : R
+.value # x = x
+prefix : value !_ 5 ≡ 5
+prefix = refl
+infix-left : value (_$_ 3) 5 ≡ 3
+infix-left = refl
+infix-right : value _#_ 5 ≡ 5
+infix-right = refl
+|});
   it "should check a mixed prefix dot pattern after the field argument"
     (fun () ->
       let options =

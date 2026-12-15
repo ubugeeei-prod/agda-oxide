@@ -1,0 +1,13 @@
+.x/fixtures/git/ps_lenses/Domain.agda
+.x/fixtures/git/ps_lenses/Domain/DiffList.agda
+.x/fixtures/git/ps_lenses/Domain/DiffList/Definition.agda
+.x/fixtures/git/ps_lenses/Domain/DiffList/Merge.agda
+.x/fixtures/git/ps_lenses/Domain/DiffList/Upd.agda
+.x/fixtures/git/ps_lenses/FromUpdate.agda
+.x/fixtures/git/ps_lenses/Lens.agda
+.x/fixtures/git/ps_lenses/LensCombinator.agda
+.x/fixtures/git/ps_lenses/LensCombinator/Conditional.agda
+.x/fixtures/git/ps_lenses/LensCombinator/Erase.agda
+.x/fixtures/git/ps_lenses/LensCombinator/Pointed.agda
+.x/fixtures/git/ps_lenses/LensCombinator/Snapshot.agda
+.x/fixtures/git/ps_lenses/UnlawfulLens.agda
