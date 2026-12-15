@@ -49,6 +49,14 @@
   `let a, b = Module.(a, b)`. Qualify occasional references and constructors.
   Keep call-site qualification for layout-polymorphic functions and callees
   relied on by `[@zero_alloc]` checks.
+- Keep module origins visible in the OCaml source. Use a short name within
+  a domain and PascalCase for compound names. For example, bind
+  `module Spines = Unify_spines` or `module ClauseHeads = Unify_clause_heads`
+  in the consuming file. Limit an alias to its function when useful and
+  check inferred exports before introducing a top-level alias. Prefer a
+  typed parameter over qualifying every field of the same record. Refer
+  to kernel operations through their defining module. Keep the original
+  snake_case file names and the compatibility interface for existing clients.
 - Begin test files with `describe "…" @@ fun it ->` after imports and any
   essential shared setup. Register cases in reading order and put each
   `it "should …"` next to the code that exercises the behavior. Keep inputs,
@@ -165,7 +173,7 @@ See `/Users/nishimura/.codex/RTK.md` for the local shell convention.
 | --- | --- |
 | Check a heap allocation budget | Publish `[@@zero_alloc]` in the `.mli` for callers. Use `strict` for exceptional paths and `-zero-alloc-check all` to check `opt` contracts. See [the cross-module check for `Source.equal_slice`](.x/decisions/0200_oxcaml_probes_contracts_and_functors.md#check-a-callers-allocation-contract). |
 | Lend a value or a callback | `@ local` prevents escape. Use `borrow_ owner` for a temporary alias when the caller needs the owner's `unique` mode afterward. See [LSP transport](agda-oxide/lsp/lsp.mli) for ordinary `@ local` callbacks. |
-| Allocate bounded scratch | `stack_` allocates in the current region. Keep it live with `[@nontail]` where needed, or use `exclave_` to build a local result in the caller's region. See the [JSON cursor](lib/json/json.ml) and [operand preparation](agda-oxide/semantics/elab/heads.ml). |
+| Allocate bounded scratch | `stack_` allocates in the current region. Keep it live with `[@nontail]` where needed, or use `exclave_` to build a local result in the caller's region. See the [JSON cursor](lib/json/json.ml) and [operand preparation](agda-oxide/semantics/elab/expressions/heads.ml). |
 | Remove boxes | Use `#(…)` or `#{ … }` for a small product and `or_null` for an optional non-null value. Preserve the layout kind in abstract signatures, as in [`Inline.t`](lib/text_inline/inline.mli). |
 | Build a dense table | Verify element layout and bounds. Use `Array.init` for simple known-size tables. Measure packed arrays and fixed-size comprehensions before adopting them. [Array examples](.x/decisions/0201_oxcaml_layouts_and_interfaces.md#measure-the-actual-buffer-and-construction). |
 | Run work across domains | Pass `@ portable` workers and immutable inputs. Assign disjoint result slots and keep scratch in [`Parallel.map_with`](lib/parallel/parallel.mli) per worker. [Scheduler trial](.x/decisions/0209_capsule_scheduler_trial.md). |

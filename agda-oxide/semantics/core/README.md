@@ -11,7 +11,23 @@ source syntax.
 | [`rename`](rename/) | Pattern spines: the positions of a metavariable's arguments, and renaming a value into a solution |
 | [`unify`](unify/) | Conversion, pattern unification, postponement, sort comparison |
 | [`print`](print/) | Terms as text for diagnostics |
-| `core` | The five above as one interface |
+| [`core`](core.ml) | Compatibility interface for clients of the original combined module |
+
+## Following a call
+
+Start at the qualifier in the calling file. In
+[`unify_conversion.ml`](unify/unify_conversion.ml), the binding
+`module Spines = Unify_spines` points to [`unify_spines.ml`](unify/unify_spines.ml).
+Likewise, [`eval_identity.ml`](eval/eval_identity.ml) calls
+`Operands.force_operand` from [`eval_operands.ml`](eval/eval_operands.ml).
+The map from a short name to its source is local to the caller.
+
+Across domains, use `Term`, `Eval`, `Rename`, `Unify` or `Print` directly.
+For example, the term for `f x y` is `Term.App (Term.App (f, x), y)`.
+The prefix `V` marks an evaluated value. A `Term.Lam` has a body in
+the syntax tree, while a `Term.VLam` holds a closure with an environment.
+
+## Representation
 
 Terms use de Bruijn indices. Values use levels, shared closures, and reversed
 elimination spines. Constructors do not store datatype parameters. Functions

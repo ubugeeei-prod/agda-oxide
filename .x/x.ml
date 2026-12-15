@@ -590,6 +590,7 @@ let dispatch = function
   | _ -> invalid_arg "x: invalid task"
 
 let main () =
+  let module TestRun = Test_run in
   let arguments = List.tl (Array.to_list Sys.argv) in
   let rec options = function
     | "--plan" :: rest ->
@@ -627,12 +628,12 @@ let main () =
           if !dry_run then print_endline ("test " ^ action)
           else
             let code =
-              Test_run.observe ~status ~wait:(action = "--wait") selected
+              TestRun.observe ~status ~wait:(action = "--wait") selected
             in
             if code <> 0 then raise (Child_failed code)
       | [ "test"; "--background" ] ->
           if !dry_run then print_endline "test --background"
-          else Test_run.start ~status ~ensure_directory
+          else TestRun.start ~status ~ensure_directory
       | _ ->
           enter_environment ~testing:(List.hd arguments = "test");
           with_worktree_lock (fun () -> dispatch arguments));

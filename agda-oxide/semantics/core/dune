@@ -1,7 +1,7 @@
 (include_subdirs unqualified)
 
-; The kernel is one library per module, in dependency order, behind the
-; [Core] interface.
+; Consumers depend on individual kernel libraries. Core preserves the
+; combined interface for existing clients.
 
 (library
  (name term)
