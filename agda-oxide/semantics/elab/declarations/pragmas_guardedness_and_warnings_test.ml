@@ -127,6 +127,34 @@ let register it =
          \  pattern\n\
          \  field val : Set\n" ^ inline)
         "[UselessPragma]");
+  it "should check acyclic application displays and named eta constructors"
+    (fun () ->
+      let options = "{-# OPTIONS --exact-split -Werror #-}\n" in
+      let definitions =
+        {|open import Agda.Builtin.Sigma using (Σ; _,_)
+{-# INLINE _,_ #-}
+pair : {A B : Set} → A → B → Σ A (λ _ → B)
+pair a b = a , b
+S : {A : Set} → (A → Set) → Set
+S {A} B = Σ A B
+T : (A : Set) → (A → Set) → Set
+T A B = Σ A B
+|}
+      in
+      let source form = definitions ^ "{-# DISPLAY " ^ form ^ " #-}\n" in
+      accepts ~bare:true ~options (source "Σ _ B = S B");
+      accepts ~bare:true ~options (source "T _ B = S B");
+      List.iter
+        (fun form ->
+          rejects ~bare:true ~options (source form)
+            "unsupported: --warning=error")
+        [
+          "T _ B = T B";
+          "T _ B = S C";
+          "T _ B = Q B";
+          "T _ B = S S";
+          "Σ _ B = Σ B";
+        ]);
   it "should ensure that malformed and unknown pragmas are errors" (fun () ->
       rejects "{-# BUILTIN FROBNICATE ℕ #-}\n" "unsupported: builtin FROBNICATE";
       rejects "{-# FROBNICATE #-}\n" "unsupported: pragma FROBNICATE";

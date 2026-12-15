@@ -255,6 +255,11 @@ let invalid_catchall e token =
   Session.warn e token InvalidCatchallPragma
     "The CATCHALL pragma can only precede a function clause."
 
+let mark_constructor e word id =
+  let marked = e.Session.session.inline_constructors in
+  if word = "INLINE" then Session.Ids.replace marked id ()
+  else Session.Ids.remove marked id
+
 (* The keyword [constructor] in a record namespace resolves to the
    constructor itself, even when the record gives it no unqualified name. *)
 let inline_record e token word owner =
@@ -270,9 +275,7 @@ let inline_record e token word owner =
       match Session.datatype_of e data with
       | Some info when info.Term.record && info.defined ->
           if info.eta || Session.Ids.mem e.session.unmatchable data then
-            if word = "INLINE" then
-              Session.Ids.replace e.session.inline_constructors constructor ()
-            else Session.Ids.remove e.session.inline_constructors constructor
+            mark_constructor e word constructor
           else
             Session.warn e token UselessPragma
               (word
@@ -382,6 +385,43 @@ let field_display e body head =
   | Other -> false
   | Mixfix.Resource_exhausted -> raise (Term.Resource_exhausted Term.Steps)
 
+(* [DISPLAY D _ x = f x] can print a datatype application or an applied
+   definition through a local function. For function heads only allow
+   earlier targets. Together with the function-only target restriction
+   that makes every accepted display chain acyclic. *)
+let application_display e head variable target =
+  let bare name =
+    (not (String.contains name '_'))
+    &&
+    let tokens = Lex.scan (Source.of_string name) in
+    (not (Lex.has_errors tokens))
+    && Lex.kind tokens 0 = Lex.Name
+    && Lex.kind tokens 1 = Lex.End
+    && String.equal (Lex.text tokens 0) name
+  in
+  let lookup name =
+    match Scope.find e.Session.scope name with
+    | Some { entity = Session.Global { id; _ }; _ } -> Some id
+    | _ -> None
+  in
+  bare head && bare variable && bare target
+  && Scope.find e.scope variable = None
+  && Scope.notations e.scope variable = []
+  &&
+  match (lookup head, lookup target) with
+  | Some source, Some dest -> (
+      let global = Term.global e.core dest in
+      String.equal global.Term.name (Session.qualified e target)
+      && (match global.definition with
+         | Term.Function { tree = Some _; _ } -> true
+         | _ -> false)
+      &&
+      match (Term.global e.core source).definition with
+      | Term.Datatype { defined = true; _ } -> true
+      | Term.Function { tree = Some _; _ } -> dest < source
+      | _ -> false)
+  | _ -> false
+
 let pragma e (ctx : Context.t) token =
   let body = pragma_body e token in
   let words = pragma_words body in
@@ -456,6 +496,17 @@ let pragma e (ctx : Context.t) token =
           (* Agda turns a clause that returns such a constructor into
              copattern clauses, which can make a call guarded. *)
           Session.unsupported e token "INLINE on a coinductive constructor"
+      | Some
+          { entity = Session.Constructors [ { constructor; fixed = None } ]; _ }
+        when Context.lookup ctx name < 0
+             &&
+             match
+               Session.datatype_of e
+                 (Session.constructor_of e constructor).datatype
+             with
+             | Some { record = true; defined = true; eta = true; _ } -> true
+             | _ -> false ->
+          mark_constructor e word constructor
       (* Agda decides by the kind of constructor or name. *)
       | Some _ ->
           Session.undecided e token UselessPragma;
@@ -499,6 +550,12 @@ let pragma e (ctx : Context.t) token =
     when ctx.level = 0
          && Warnings.as_errors (Options.warning_mode e.options)
          && field_display e body head ->
+      ()
+  | [ "DISPLAY"; head; "_"; variable; "="; target; argument ]
+    when ctx.level = 0
+         && Warnings.as_errors (Options.warning_mode e.options)
+         && String.equal variable argument
+         && application_display e head variable target ->
       ()
   | "DISPLAY" :: head :: _ ->
       (* Agda scope checks the head of a display form's left-hand side; the
