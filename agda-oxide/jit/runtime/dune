@@ -66,7 +66,15 @@
 
 (test
  (name nat_jit_test)
- (modules nat_jit_test)
+ (modules
+  nat_jit_test
+  nat_jit_support_test
+  nat_jit_fold_test
+  nat_jit_stride_test
+  nat_jit_division_test
+  nat_jit_signature_test
+  nat_jit_record_test
+  nat_jit_arena_test)
  (libraries
   agx-jit.runtime.erased
   agx-jit.runtime.natural
