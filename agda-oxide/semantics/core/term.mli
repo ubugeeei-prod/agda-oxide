@@ -1,0 +1,372 @@
+@@ portable
+
+(** Core syntax, values, literals and definitions. *)
+
+include Term_values.S
+
+(** Call plans describe the arguments a compiled case tree may discard. *)
+
+type demand =
+  | Demand_body of { body : term; reads : int }
+  | Demand_bind of demand
+  | Demand_alias of { index : int; rest : demand }
+  | Demand_split of { slot : int; branches : (int * demand) option iarray }
+  | Demand_stop
+
+type demand_plan = {
+  source : tree;
+  demand : demand;
+  discards : int;
+  arity : int;
+}
+
+type demand_sites = Sites_unknown | Sites_absent | Sites_present
+
+type call_plan =
+  | Ordinary_call
+  | Demand_call of demand_plan
+  | Pair_member of { owner : int; source : tree; sibling : tree }
+  | Field_call of {
+      after_first : tree;
+      remaining_binders : int;
+      field : int;
+      projection : int;
+    }
+  | Family_call of { source : tree; data : int; no : int; yes : int }
+  | Pair_call of {
+      source : tree;
+      arity : int;
+      record : int;
+      first : int;
+      second : int;
+    }
+
+exception Unbounded_reads
+
+val term_reads : int ref -> int -> term -> int
+val demand_plan : tree -> call_plan
+val compile_call : tree -> call_plan
+
+(** Global declarations, metavariables and rewrites. *)
+
+type projection_status =
+  | No_projection
+  | Projection_candidate
+  | Projection_at of int
+
+type global = {
+  mutable call_plan : call_plan;
+  mutable projection_status : projection_status;
+  mutable absurd_lambda : bool;
+  name : string;
+  mutable declared_fixity : declared_fixity option;
+  mutable type_ : term;
+  mutable type_value : value;
+  mutable definition : definition;
+  mutable sealed : bool;
+  mutable demand_sites : demand_sites;
+}
+
+type meta = {
+  mutable solution : value option;
+  origin : int;
+  mutable birth : int;
+  mutable frozen : bool;
+  mutable kept : bool;
+  mutable irrelevant_goal : bool;
+  mutable default_level_arity : int;
+}
+
+type rewrite_pattern =
+  | Rewrite_variable of int
+  | Rewrite_repeat of int * bool
+  | Rewrite_application of int * rewrite_pattern list
+  | Rewrite_literal of literal
+
+type rewrite_rule = {
+  proof : int;
+  head : int;
+  uninvertible : bool;
+  patterns : rewrite_pattern list;
+  arity : int;
+  variables : int;
+  rhs : term;
+}
+
+type rewriting = {
+  heads : int iarray;
+  rules : rewrite_rule list iarray;
+  constructor_heads : bool;
+}
+
+val no_rewriting : rewriting
+
+type postponed = {
+  level : int;
+  left : value;
+  right : value;
+  origin : int;
+  inversion : int;
+  arguments : int;
+  guarded : bool;
+}
+
+type resource = Steps | Depth | Globals | Metas | Literal
+
+exception Mismatch
+exception Invalid_function_sort
+exception Resource_exhausted of resource
+exception Internal of string
+
+(** Captured operands, face names and evaluation caches. *)
+
+type operand_key =
+  | Application_operand of value
+  | Bound_operand of operand list
+
+type operand_capture = {
+  quotation : int;
+  omega_quotation : int option;
+  return : int option;
+  mutable operands : (operand_key * closure) option array;
+  mutable next_operand : int;
+}
+
+type faces = {
+  is_one : int;
+  path : int;
+  path_elim : int;
+  union : int;
+  transport : int;
+  hcomp : int;
+  endpoints : interval_names;
+}
+
+val no_faces : faces
+
+type eval_mode = Reference | Cached | Native | Projection
+
+type family_plan = {
+  tree : tree;
+  mutable calls : int;
+  mutable native : Word_select.t option;
+}
+
+type family_cache = {
+  mode : eval_mode;
+  slots : family_plan option array;
+  mutable hits : int;
+  mutable native_hits : int;
+}
+
+type evaluation_scope = {
+  mutable opening_at : int;
+  mutable bounds_at : int;
+  mutable reading_line : bool;
+  mutable capture_after : int;
+  mutable flexible_scrutinee : value or_null;
+  mutable captures : (value * value) list array;
+  lines : (value * int * value) option array;
+  mutable line_count : int;
+  mutable bounds : (value array * int array) option;
+  mutable nonvariant : (int * tree * int) option array;
+}
+
+type projection_source = Argument of int | Constructor_field of int
+type projection_arm = { arity : int; fields : int; result : projection_source }
+
+type projection_plan = {
+  argument : int;
+  datatype : int;
+  arms : projection_arm option iarray;
+}
+
+type projection_cache = {
+  trees : tree array;
+  plans : projection_plan option array;
+  mutable reductions : int;
+}
+
+type evaluation_cache =
+  | Uncached
+  | Families of family_cache
+  | Projections of projection_cache
+
+val evaluation_cache : eval_mode -> evaluation_cache
+val evaluation_scope : unit -> evaluation_scope
+val fresh_evaluation_cache : evaluation_cache -> evaluation_cache
+
+module Inference_ids : module type of Set.MakePortable (Int)
+
+type call_inference = Unique | Marked of Inference_ids.t | Lossy
+
+val infer_arguments : call_inference -> Inference_ids.elt -> bool
+
+(** A single checking session owns these mutable tables and resource limits. *)
+
+type t = {
+  evaluation : evaluation_cache;
+  scope : evaluation_scope;
+  mutable globals : global array;
+  mutable global_count : int;
+  max_globals : int;
+  mutable metas : meta array;
+  mutable meta_count : int;
+  max_metas : int;
+  mutable postponed : postponed list;
+  mutable solved : int;
+  mutable solution_trail : (int * value option) list option;
+  mutable preserved_meta_scopes : int list;
+  mutable signature_mark : int;
+  mutable operand_capture : operand_capture option;
+  mutable fuel : int;
+  mutable depth : int;
+  max_depth : int;
+  mutable origin : int;
+  mutable nat_zero : int;
+  mutable nat_suc : int;
+  mutable bool_true : int;
+  mutable bool_false : int;
+  mutable level_universe : bool;
+  mutable omega_in_omega : bool;
+  mutable call_inference : call_inference;
+  mutable faces : faces;
+  mutable transp_proof : bool;
+  mutable rewrite_rules : rewrite_rule array;
+  mutable rewrite_rule_count : int;
+  mutable rewriting : rewriting;
+  mutable inversion_depth : int;
+  mutable argument_depth : int;
+  mutable max_inversion_depth : int;
+  mutable demand_depth : int;
+}
+
+val level_type : int
+val level_zero : int
+val level_suc : int
+val level_max : int
+val erased : int
+val rigid : int
+val undefined : int -> int
+val undefined_function : int -> int
+val is_undefined : int -> bool
+val unknown_level : int
+val dummy_global : unit -> global @@ stateless
+val dummy_meta : unit -> meta @@ stateless
+val zero_level : value
+val set_zero : value
+val explicit : string -> binder @@ stateless
+val map_binder_terms : (term -> term) @ local -> binder -> binder @@ stateless
+val binder_uses : (term -> bool) @ local -> binder -> bool
+val shared_variables : term iarray
+val var : int -> term
+
+val add_global :
+  t -> name:string -> type_:term -> type_value:value -> definition -> int
+
+val default_max_inversion_depth : int
+
+val create :
+  ?eval_mode:eval_mode ->
+  ?max_steps:int ->
+  ?max_depth:int ->
+  ?max_globals:int ->
+  ?max_metas:int ->
+  unit ->
+  t
+
+val fork : t -> fuel:int -> t
+val bind_naturals : t -> zero:int -> suc:int -> unit @@ stateless
+val bind_boolean : t -> value:bool -> int -> unit @@ stateless
+val add_rewrite_rule : t -> rewrite_rule -> int
+val rewrite_rule : t -> int -> rewrite_rule
+val activate_rewrite_rules : t -> int list -> unit
+val extend_rewrite_rules : t -> previous:int list -> int list -> unit
+val rewrite_rules_for : t -> int -> rewrite_rule list
+val rewrite_uninvertible : t -> int -> bool
+
+(** Look up a global by its dense identifier. Unknown identifiers raise
+    [Internal]. *)
+
+val global : t -> int -> global
+val global_count : t -> int @@ stateless
+val remaining_steps : t -> int @@ stateless
+val projection_hits : t -> int @@ stateless
+val depth : t -> int @@ stateless
+val restore_depth : t -> int -> unit @@ stateless
+
+(** Charge a step or raise [Resource_exhausted Steps] without underflow. *)
+
+val tick : t -> unit
+val charge : t -> int -> unit
+val enter : t -> unit
+val fresh_meta_born : ?default_level_arity:int -> t -> int -> int
+val fresh_meta : t -> int
+val meta_count : t -> int @@ stateless
+val meta_origin : t -> int -> int
+val meta_birth : t -> int -> int
+val adopt_metas : t -> first:int -> int -> unit
+val meta_solved : t -> int -> bool
+val meta_frozen : t -> int -> bool
+val mark_default_level : t -> int -> int -> unit
+val freeze_meta : t -> int -> unit
+val keep_meta : t -> int -> unit
+val mark_irrelevant_goal : t -> int -> unit
+val set_origin : t -> int -> unit @@ stateless
+val origin : t -> int @@ stateless
+val postponed : t -> postponed list @@ stateless
+val solved_count : t -> int @@ stateless
+
+val preserve_meta_scope :
+  ('a : value_or_null). t -> int -> (unit -> 'a) @ local -> 'a
+
+val lookup : ('a : value_or_null). 'a list -> int -> 'a [@@zero_alloc]
+val spine_of : value list -> elim list
+val constructor_info : t -> int -> constructor
+val datatype_info : t -> int -> datatype
+val irrelevant_field : datatype -> int -> bool
+val eta_record : t -> int -> bool
+val natural_of_wide : Wide.t -> literal
+val widen : literal -> Wide.t
+val natural_result : Wide.t option -> literal
+val natural_zero : literal -> bool @@ stateless
+val one : Wide.t
+val natural_pred : literal -> literal
+val natural_add : literal -> literal -> literal
+val natural_sub : literal -> literal -> literal
+val natural_mul : literal -> literal -> literal
+val natural_div_mod : literal -> literal -> literal * literal
+val checked_add : int -> int -> int
+val checked_mul : int -> int -> int
+val field_at : ('a : value_or_null). 'a list -> int -> 'a
+
+(** Occurrences use de Bruijn indices. The range checks also accept local terms. *)
+
+val free_in : int -> term -> bool
+val free_in_range : int -> int -> term @ local -> bool [@@zero_alloc strict]
+val free_in_prefix : int -> term @ local -> bool [@@zero_alloc strict]
+
+(** Index a long telescope once and consume suffixes in binder order. *)
+
+type occurrence = Absent | Under_meta | Rigid_use | Unindexed
+
+type telescope_uses = {
+  mutable suffix : term;
+  mutable position : int;
+  occurrences : occurrence array;
+}
+
+val index_telescope : term -> telescope_uses option
+
+val telescope_uses :
+  ('a : value_or_null). value -> 'a list -> telescope_uses option
+
+val indexed_occurrence : telescope_uses option -> term -> occurrence
+val uses_argument : telescope_uses option -> term -> bool
+val codomain_needs_argument : ?uses:telescope_uses -> t -> closure -> bool
+val free_rigidly : int -> term -> bool
+val rigid_spine : int -> term -> bool
+val applies_metavariable : term -> bool
+val equal_terms : term -> term -> bool
+val spine_view : term list -> term -> term * term list @@ stateless
+val short_name : String.t -> String.t

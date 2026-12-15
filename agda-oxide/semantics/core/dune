@@ -4,7 +4,15 @@
 (library
  (name term)
  (public_name agx-semantics.term)
- (modules term)
+ (modules
+  term
+  term_values
+  term_state
+  term_occurrences)
+ (private_modules
+  term_values
+  term_state
+  term_occurrences)
  (libraries agx-natural agx-text-source agx-word-select)
  (ocamlopt_flags
   (:standard -O3 -zero-alloc-check all -alert @unsafe_multidomain)))
@@ -96,7 +104,7 @@
 
 (test
  (name term_test)
- (modules term_test)
+ (modules term_test term_values_test term_state_test term_occurrences_test)
  (libraries agx-semantics.term agx-test))
 
 (test
@@ -130,7 +138,7 @@
 
 (test
  (name rename_test)
- (modules rename_test)
+ (modules rename_test rename_fixture_test rename_solutions_test)
  (libraries
   agx-semantics.term
   agx-semantics.eval
@@ -182,6 +190,9 @@
  (files
   core.agda
   term.agda
+  term_values.agda
+  term_state.agda
+  term_occurrences.agda
   eval.agda
   eval_application.agda
   eval_bounds.agda

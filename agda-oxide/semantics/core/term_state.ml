@@ -1,0 +1,386 @@
+include Term_values.Values
+
+(* Which environment cells each leaf of a case tree reads, for a function
+   with a clause that discards an argument. It mirrors the nodes that
+   [Eval.run] passes without evaluating a term or observing more than a
+   constructor. [reads] is a mask by de Bruijn index, or [-1] for every
+   cell. [Demand_stop] stands for any other node, where every argument is
+   evaluated as before. Decision 1323 records the scheme. *)
+type demand =
+  | Demand_body of { body : term; reads : int }
+  | Demand_bind of demand
+  | Demand_alias of { index : int; rest : demand }
+  | Demand_split of { slot : int; branches : (int * demand) option iarray }
+  | Demand_stop
+
+(* [discards] marks, by position in call order, each argument that some
+   leaf neither splits on nor reads. [arity] counts the leading binders:
+   a call with fewer arguments is stuck at once. [source] is the tree the
+   plan describes. *)
+type demand_plan = {
+  source : tree;
+  demand : demand;
+  discards : int;
+  arity : int;
+}
+
+type demand_sites = Sites_unknown | Sites_absent | Sites_present
+
+(* These shapes are disjoint. Keep only the immutable tree evidence here.
+   Native handles and promotion counters belong to a single evaluator. *)
+type call_plan =
+  | Ordinary_call
+  | Demand_call of demand_plan
+  | Pair_member of { owner : int; source : tree; sibling : tree }
+  | Field_call of {
+      after_first : tree;
+      remaining_binders : int;
+      field : int;
+      projection : int;
+    }
+  | Family_call of { source : tree; data : int; no : int; yes : int }
+  | Pair_call of {
+      source : tree;
+      arity : int;
+      record : int;
+      first : int;
+      second : int;
+    }
+
+(* [Projection_at n] stores the zero-based principal argument of a
+   proper projection or one retained by applying a module. *)
+type projection_status =
+  | No_projection
+  | Projection_candidate
+  | Projection_at of int
+
+type global = {
+  mutable call_plan : call_plan;
+  (* Declaration-site eligibility for the projection-like shape test.
+     The importing module may use different options from the defining one. *)
+  mutable projection_status : projection_status;
+  (* Only a checked [λ ()] helper, never an ordinary absurd clause or a
+     braced pattern lambda. Its printed name carries no such evidence. *)
+  mutable absurd_lambda : bool;
+  name : string;
+  mutable declared_fixity : declared_fixity option;
+  mutable type_ : term;
+  mutable type_value : value;
+  mutable definition : definition;
+  (* An abstract or opaque definition outside the scope that may unfold it.
+     Its clauses are withheld, so its applications wait for them as for an
+     undefined function, and conversion treats them as stuck for good. A
+     sealed datatype keeps its constructors but has no eta-equality. *)
+  mutable sealed : bool;
+  (* Whether a leaf of this function calls a [Demand_call] function with
+     an operand that costs work at a discardable position, found when the
+     evaluator first runs a leaf. Only evaluation speed depends on it. *)
+  mutable demand_sites : demand_sites;
+}
+
+(* A frozen metavariable stands for something that is settled otherwise and
+   may no longer be solved: an equation that would need to solve it waits. *)
+type meta = {
+  mutable solution : value option;
+  origin : int;
+  (* Where this metavariable belongs: its own number, or that of the one it
+     stands in for, which narrowing or an eta expansion replaced. A
+     declaration owns the metavariables born after its start. *)
+  mutable birth : int;
+  mutable frozen : bool;
+  (* Between two metavariables, one that is kept is the one left unsolved:
+     the other is solved to it. *)
+  mutable kept : bool;
+  (* An underscore checked in an irrelevant position can use evidence from
+     the other side of a conversion. *)
+  mutable irrelevant_goal : bool;
+  (* A level that can default to zero if nothing requires a larger value.
+     Its arity gives the number of variables over which zero is closed. *)
+  mutable default_level_arity : int;
+}
+
+(* The left-hand side of a rewrite rule, Agda's non-linear patterns
+   restricted to the first-order fragment that agx accepts. A variable is a
+   level of the rule's telescope, bound by its first occurrence; a repeated
+   occurrence is compared with that binding, and its flag tells whether the
+   variable's type is a datatype without eta, at which distinct neutral
+   values are not convertible. An application
+   pattern matches a stuck application of the same definition, or a
+   constructor with its fields, to exactly as many arguments. A literal is
+   compared after the variables are bound, as Agda compares a term pattern.
+   Decision 0567 records the fragment. *)
+type rewrite_pattern =
+  | Rewrite_variable of int
+  | Rewrite_repeat of int * bool
+  | Rewrite_application of int * rewrite_pattern list
+  | Rewrite_literal of literal
+
+(* [proof] is the rule's name, [head] the symbol it rewrites, and [rhs] the
+   right-hand side over the [variables] of its telescope. Agda makes the head
+   not injective only in the signature of the module that defines it, so
+   [uninvertible] holds when the rule was declared in that module. *)
+type rewrite_rule = {
+  proof : int;
+  head : int;
+  uninvertible : bool;
+  patterns : rewrite_pattern list;
+  arity : int;
+  variables : int;
+  rhs : term;
+}
+
+(* The rules that reduction uses: [heads] is sorted, and [rules.(i)] holds
+   the rules of [heads.(i)], newest first, which is the order Agda tries
+   them in. *)
+type rewriting = {
+  heads : int iarray;
+  rules : rewrite_rule list iarray;
+  constructor_heads : bool;
+}
+
+let no_rewriting =
+  {
+    heads = Iarray.of_list [];
+    rules = Iarray.of_list [];
+    constructor_heads = false;
+  }
+
+(* [inversion] is the inversion depth at which the equation was postponed;
+   a retry resumes there, as upstream's constraints keep their context. A
+   [guarded] equation waits until its left side is no longer a
+   metavariable, even where unification could solve that metavariable: Agda
+   postpones an application whose function type is a metavariable until
+   something else determines it. *)
+type postponed = {
+  level : int;
+  left : value;
+  right : value;
+  origin : int;
+  inversion : int;
+  arguments : int;
+  guarded : bool;
+}
+
+type resource = Steps | Depth | Globals | Metas | Literal
+
+(* Operand syntax kept while running a metaprogram. A computation's value
+   identifies the application that built it. A continuation's environment
+   cell identifies the particular binding that received an operand. *)
+type operand_key =
+  | Application_operand of value
+  | Bound_operand of operand list
+
+type operand_capture = {
+  quotation : int;
+  omega_quotation : int option;
+  return : int option;
+  mutable operands : (operand_key * closure) option array;
+  mutable next_operand : int;
+}
+
+(* Cubical operations used by conversion to restrict partial elements
+   and reconstruct compositions. Each identifier is [-1] until bound. *)
+type faces = {
+  is_one : int;
+  path : int;
+  path_elim : int;
+  union : int;
+  transport : int;
+  hcomp : int;
+  endpoints : interval_names;
+}
+
+let no_faces =
+  {
+    is_one = -1;
+    path_elim = -1;
+    union = -1;
+    transport = -1;
+    hcomp = -1;
+    path = -1;
+    endpoints = { zero = -1; one = -1; min = -1; max = -1 };
+  }
+
+(* Acceleration state belongs to one evaluator and starts empty on a fork. *)
+type eval_mode = Reference | Cached | Native | Projection
+
+type family_plan = {
+  tree : tree;
+  mutable calls : int;
+  mutable native : Word_select.t option;
+}
+
+type family_cache = {
+  mode : eval_mode;
+  slots : family_plan option array;
+  mutable hits : int;
+  mutable native_hits : int;
+}
+
+(* Active during a single conversion or operand evaluation. A transport
+   outside either scope can borrow the subtree bounds alone. *)
+type evaluation_scope = {
+  mutable opening_at : int;
+  mutable bounds_at : int;
+  mutable reading_line : bool;
+  mutable capture_after : int;
+  mutable flexible_scrutinee : value or_null;
+  mutable captures : (value * value) list array;
+  lines : (value * int * value) option array;
+  mutable line_count : int;
+  mutable bounds : (value array * int array) option;
+  mutable nonvariant : (int * tree * int) option array;
+}
+
+type projection_source = Argument of int | Constructor_field of int
+type projection_arm = { arity : int; fields : int; result : projection_source }
+
+type projection_plan = {
+  argument : int;
+  datatype : int;
+  arms : projection_arm option iarray;
+}
+
+type projection_cache = {
+  trees : tree array;
+  plans : projection_plan option array;
+  mutable reductions : int;
+}
+
+type evaluation_cache =
+  | Uncached
+  | Families of family_cache
+  | Projections of projection_cache
+
+let evaluation_cache = function
+  | Reference -> Uncached
+  | Projection ->
+      Projections
+        {
+          trees = Array.make 256 Unreachable;
+          plans = Array.make 256 None;
+          reductions = 0;
+        }
+  | (Native | Cached) as mode ->
+      Families { mode; slots = Array.make 16 None; hits = 0; native_hits = 0 }
+
+let evaluation_scope () =
+  {
+    opening_at = -1;
+    bounds_at = -1;
+    reading_line = false;
+    capture_after = -1;
+    flexible_scrutinee = Null;
+    captures = [||];
+    lines = Array.make 4 None;
+    line_count = 0;
+    bounds = None;
+    nonvariant = [||];
+  }
+
+let fresh_evaluation_cache = function
+  | Uncached -> Uncached
+  | Families cache -> evaluation_cache cache.mode
+  | Projections _ -> evaluation_cache Projection
+
+module Inference_ids = Set.MakePortable (Int)
+
+type call_inference = Unique | Marked of Inference_ids.t | Lossy
+
+let infer_arguments mode id =
+  match mode with
+  | Unique -> false
+  | Marked ids -> Inference_ids.mem id ids
+  | Lossy -> true
+
+type t = {
+  evaluation : evaluation_cache;
+  scope : evaluation_scope;
+  mutable globals : global array;
+  mutable global_count : int;
+  max_globals : int;
+  mutable metas : meta array;
+  mutable meta_count : int;
+  max_metas : int;
+  mutable postponed : postponed list;
+  mutable solved : int;
+  mutable solution_trail : (int * value option) list option;
+  mutable preserved_meta_scopes : int list;
+  mutable signature_mark : int;
+  mutable operand_capture : operand_capture option;
+  mutable fuel : int;
+  mutable depth : int;
+  max_depth : int;
+  mutable origin : int;
+  mutable nat_zero : int;
+  mutable nat_suc : int;
+  mutable bool_true : int;
+  mutable bool_false : int;
+  mutable level_universe : bool;
+  mutable omega_in_omega : bool;
+  mutable call_inference : call_inference;
+  mutable faces : faces;
+  mutable transp_proof : bool;
+  (* Every rewrite rule checked in this state, by number, and the rules of
+     the modules that the module being checked sees. *)
+  mutable rewrite_rules : rewrite_rule array;
+  mutable rewrite_rule_count : int;
+  mutable rewriting : rewriting;
+  (* Upstream's [eInjectivityDepth] and [--inversion-max-depth]: how many
+     inversions enclose the current comparison, and how many may. *)
+  mutable inversion_depth : int;
+  (* Each ordinary elimination argument opens its own comparison problem
+     inside the original constraint. *)
+  mutable argument_depth : int;
+  mutable max_inversion_depth : int;
+  (* How many function leaves with demand sites enclose the current
+     evaluation. Only then does an application look for a [Demand_call]
+     head before evaluating an operand. *)
+  mutable demand_depth : int;
+}
+
+(* What a stuck match waits for: a metavariable (its index, from 0), nothing
+   that can change ([rigid]), or the clauses of a function that has none yet.
+   The last names that function, so the match is run again exactly when it is
+   defined. *)
+let rigid = -1
+let undefined id = -(id + 2)
+let undefined_function blocker = -(blocker + 2)
+let is_undefined blocker = blocker <= -2
+let unknown_level = 1 lsl 40
+
+(* Fillers for the unused part of a store. They are made anew for each store:
+   a record with mutable fields shared by every state would be shared by every
+   domain that checks. *)
+let dummy_global () =
+  {
+    name = "";
+    declared_fixity = None;
+    call_plan = Ordinary_call;
+    projection_status = No_projection;
+    absurd_lambda = false;
+    type_ = Var 0;
+    type_value = VLit (Nat 0);
+    definition = Axiom;
+    sealed = false;
+    demand_sites = Sites_unknown;
+  }
+
+let dummy_meta () =
+  {
+    solution = None;
+    origin = 0;
+    birth = 0;
+    frozen = false;
+    kept = false;
+    irrelevant_goal = false;
+    default_level_arity = -1;
+  }
+
+(* Small de Bruijn indices are shared: quotation and metavariable terms build
+   them constantly, and terms are immutable. *)
+let shared_variables = Iarray.init 64 (fun index -> Var index)
+
+let var index =
+  if index >= 0 && index < 64 then Iarray.get shared_variables index
+  else Var index
