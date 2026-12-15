@@ -667,7 +667,16 @@ let check_features agda ~version ~jobs ~filter =
            (List.length problems) (List.length selected) version)
 
 let check_owned_oracle agda ~version =
-  List.iter (check_oracle_fixture agda ~version) (fixtures_from_manifest ());
+  (* Agda rebuilds shared library interfaces when typechecking options change.
+     Check the entries that enable Prop after the other entries so their
+     interfaces do not replace ones that the other checks can still reuse. *)
+  let without_prop, with_prop =
+    List.partition
+      (fun (fixture : Manifest.fixture) ->
+        not (List.mem "--prop" fixture.flags))
+      (fixtures_from_manifest ())
+  in
+  List.iter (check_oracle_fixture agda ~version) (without_prop @ with_prop);
   let owned = ".x/fixtures/owned" in
   let check_owned ?expected name =
     run ?expected
