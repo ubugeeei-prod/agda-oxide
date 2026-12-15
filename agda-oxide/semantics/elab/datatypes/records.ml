@@ -99,7 +99,7 @@ let record ~body:elaborate ~between (e : Session.state) ctx token name params
       let coinductive = ref false in
       let fields = ref [] in
       let overlapping = ref [] in
-      let instances = ref [] in
+      let instances = ref (Session.Names.of_list []) in
       let fielded = ref inner in
       let sorts = ref [] in
       let rest = ref [] in
@@ -165,7 +165,8 @@ let record ~body:elaborate ~between (e : Session.state) ctx token name params
                                 List.iter
                                   (fun name ->
                                     instances :=
-                                      Session.text e name :: !instances)
+                                      Session.Names.add (Session.text e name)
+                                        name !instances)
                                   names
                             | _ ->
                                 Session.fail e inner.token
@@ -508,8 +509,11 @@ let record ~body:elaborate ~between (e : Session.state) ctx token name params
           if not binder.irrelevant then
             (Term.global e.core projection).Term.projection_status <-
               Term.Projection_at inner.level;
-          if List.mem spelling !instances then
-            Session.Ids.replace e.session.instance_projections projection ();
+          (match Session.Names.find_opt spelling !instances with
+          | Some token ->
+              Instances.register_projection e token projection with_record.level
+                field_type
+          | None -> ());
           if List.mem spelling !overlapping then
             Session.Ids.replace e.session.overlap projection
               Session.Field_overlap;

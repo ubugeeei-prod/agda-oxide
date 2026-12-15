@@ -252,6 +252,39 @@ let stuck_result e start type_ =
   in
   go start type_
 
+let warn_instance e token id prefix type_ =
+  (* Agda's [getOutputTypeName]: a visible binder after the hidden ones,
+     or a variable or sort as the result. *)
+  let rec visible_binder level type_ =
+    Term.tick e.Session.core;
+    match Eval.force e.core type_ with
+    | Term.VPi (binder, _, closure) when hidden binder ->
+        visible_binder (level + 1)
+          (Eval.instantiate e.core closure (Term.VRigid (level, [])))
+    | Term.VPi _ -> true
+    | _ -> false
+  in
+  if visible_binder prefix type_ then
+    Session.warn e token InstanceWithExplicitArg
+      ("Instance declarations with explicit arguments are never considered by \
+        instance search, so making "
+      ^ Term.short_name (Term.global e.core id).Term.name
+      ^ " into an instance has no effect.")
+  else
+    Session.warn e token WrongInstanceDeclaration
+      "Instances should be of type {Γ} → C, where C evaluates to a postulated \
+       name or the name of a data or record type, so `instance' is ignored \
+       here."
+
+(* The field type is already open under the record parameters and
+   receiver. Only a field with a class can be an instance after the
+   record module is applied. *)
+let register_projection e token id level type_ =
+  match class_of e level type_ with
+  | Some (Head_def _) ->
+      Session.Ids.replace e.Session.session.instance_projections id ()
+  | Some (Head_var _) | None -> warn_instance e token id level type_
+
 let register ?(prefix = 0) ?(copy = false) e token id =
   let definition = Term.global e.Session.core id in
   let type_ = under_prefix e prefix definition.Term.type_value in
@@ -268,28 +301,7 @@ let register ?(prefix = 0) ?(copy = false) e token id =
       let head = if stuck_result e prefix type_ then unknown_class else head in
       Session.happened e (Interface.Instance { head; candidate = id })
   | (Some (Head_var _) | None) when copy -> ()
-  | Some (Head_var _) | None ->
-      (* Agda's [getOutputTypeName]: a visible binder after the hidden ones,
-         or a variable or sort as the result. *)
-      let rec visible_binder level type_ =
-        match Eval.force e.core type_ with
-        | Term.VPi (binder, _, closure) when hidden binder ->
-            visible_binder (level + 1)
-              (Eval.instantiate e.core closure (Term.VRigid (level, [])))
-        | Term.VPi _ -> true
-        | _ -> false
-      in
-      if visible_binder prefix type_ then
-        Session.warn e token InstanceWithExplicitArg
-          ("Instance declarations with explicit arguments are never considered \
-            by instance search, so making "
-          ^ Term.short_name (Term.global e.core id).Term.name
-          ^ " into an instance has no effect.")
-      else
-        Session.warn e token WrongInstanceDeclaration
-          "Instances should be of type {Γ} → C, where C evaluates to a \
-           postulated name or the name of a data or record type, so `instance' \
-           is ignored here."
+  | Some (Head_var _) | None -> warn_instance e token id prefix type_
 
 let is_instance e id =
   Session.Ids.mem e.Session.session.instance_registrations id

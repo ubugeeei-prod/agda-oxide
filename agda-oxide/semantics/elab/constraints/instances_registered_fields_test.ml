@@ -559,6 +559,47 @@ record Box : Set where
       rejects ~bare:true
         (source "  found : Flag\n  found = value\n")
         "No instance of type Flag");
+  it "should classify an instance projection under its receiver" (fun () ->
+      let options = "{-# OPTIONS -Werror #-}\n" in
+      let header = "data B : Set where\n  yes : B\n" in
+      let field domain =
+        header ^ "record R : Set₁ where\n  field instance p : " ^ domain ^ "\n"
+      in
+      accepts ~bare:true ~options (field "{x : B} → B");
+      rejects ~bare:true ~options (field "B → B") "[InstanceWithExplicitArg]";
+      rejects ~bare:true ~options (field "Set") "[WrongInstanceDeclaration]";
+      rejects ~bare:true ~options
+        "record R (A : Set) : Set where\n  field instance p : A\n"
+        "[WrongInstanceDeclaration]";
+      rejects ~bare:true ~options
+        "record R : Set₁ where\n  field A : Set\n  field instance p : A\n"
+        "[WrongInstanceDeclaration]");
+  it "should retain valid instance projections across re-exports" (fun () ->
+      let options = "{-# OPTIONS -Werror #-}\n" in
+      let modules =
+        [
+          ( "Pack",
+            options
+            ^ "module Pack where\n\
+               data B : Set where\n\
+              \  yes : B\n\
+               record R : Set where\n\
+              \  field instance p : B\n" );
+          ( "Via",
+            options ^ "module Via where\nopen import Pack public using (B; R)\n"
+          );
+        ]
+      in
+      let body field =
+        "open import Via using (B; R)\n\
+         get : {{x : B}} → B\n\
+         get {{x}} = x\n\
+         test : R → B\n\
+         test q = get\n\
+        \  where open R q using (" ^ field ^ ")\n"
+      in
+      accepts ~bare:true ~options ~modules (body "p");
+      rejects ~bare:true ~options ~modules (body "") "No instance of type B");
   it "should declare the projection of an instance field keyword an instance"
     (fun () ->
       let record =
