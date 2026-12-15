@@ -1,0 +1,315 @@
+(test
+ (name warnings_test)
+ (modules warnings_test)
+ (libraries agx-semantics.warnings agx-test))
+
+(test
+ (name declaration_warnings_test)
+ (modules declaration_warnings_test)
+ (libraries agx-semantics.check agx-text-source agx-test))
+
+(test
+ (name warning_triggers_test)
+ (modules warning_triggers_test)
+ (libraries
+  agx-semantics.warning_triggers
+  agx-semantics.options
+  agx-syntax.lex
+  agx-text-source
+  agx-test))
+
+(test
+ (name options_test)
+ (modules options_test)
+ (libraries
+  agx-semantics.options
+  agx-source-cases
+  agx-semantics.check
+  agx-test))
+
+(test
+ (name interface_test)
+ (modules interface_test)
+ (libraries
+  agx-semantics.interface
+  agx-semantics.options
+  agx-text-source
+  agx-test))
+
+(test
+ (name context_test)
+ (modules context_test)
+ (libraries agx-semantics.core agx-semantics.context agx-test))
+
+(test
+ (name session_test)
+ (modules session_test)
+ (libraries agx-source-cases agx-semantics.check agx-test))
+
+(test
+ (name operators_test)
+ (modules operators_test)
+ (libraries agx-source-cases agx-semantics.check agx-test))
+
+(test
+ (name sizes_test)
+ (modules sizes_test)
+ (libraries agx-source-cases agx-semantics.check agx-test))
+
+(test
+ (name metas_test)
+ (modules metas_test)
+ (libraries agx-source-cases agx-semantics.check agx-test))
+
+(test
+ (name kernel_test)
+ (modules kernel_test)
+ (libraries agx-semantics.core agx-semantics.check agx-text-source agx-test))
+
+(test
+ (name metaprograms_test)
+ (modules metaprograms_test)
+ (libraries agx-source-cases agx-semantics.check agx-test))
+
+(test
+ (name quotation_test)
+ (modules quotation_test)
+ (libraries agx-source-cases agx-semantics.check agx-test))
+
+(test
+ (name heads_test)
+ (modules heads_test)
+ (libraries agx-source-cases agx-semantics.check agx-test))
+
+(test
+ (name expression_test)
+ (modules
+  expression_test
+  expression_dependent_argument_test
+  expression_path_and_relation_test
+  expression_erasure_and_conversion_test
+  expression_binders_and_do_test
+  expression_record_and_instance_test
+  expression_projection_and_notation_test)
+ (libraries agx-source-cases agx-semantics.check agx-test))
+
+(test
+ (name patterns_test)
+ (modules patterns_test)
+ (libraries agx-source-cases agx-semantics.check agx-test))
+
+(test
+ (name indices_test)
+ (modules indices_test)
+ (libraries agx-source-cases agx-semantics.check agx-test))
+
+(test
+ (name clauses_test)
+ (modules clauses_test)
+ (libraries agx-source-cases agx-semantics.check agx-test))
+
+(test
+ (name positivity_test)
+ (modules positivity_test)
+ (libraries
+  agx-source-cases
+  agx-semantics.check
+  agx-semantics.positivity
+  agx-test))
+
+(test
+ (name positivity_graph_test)
+ (modules positivity_graph_test)
+ (libraries agx-semantics.positivity agx-test))
+
+(test
+ (name positivity_datatypes_test)
+ (modules positivity_datatypes_test)
+ (libraries agx-source-cases agx-semantics.check agx-test))
+
+(test
+ (name positivity_scan_test)
+ (modules positivity_scan_test)
+ (libraries
+  agx-source-cases
+  agx-semantics.check
+  agx-text-source
+  agx-test))
+
+(test
+ (name positivity_functions_test)
+ (modules positivity_functions_test)
+ (libraries
+  agx-source-cases
+  agx-semantics.check
+  agx-semantics.core
+  agx-text-source
+  agx-test))
+
+(test
+ (name termination_test)
+ (modules termination_test)
+ (libraries
+  agx-source-cases
+  agx-semantics.check
+  agx-semantics.core
+  agx-semantics.termination
+  agx-test))
+
+(test
+ (name definitions_test)
+ (modules definitions_test)
+ (libraries agx-source-cases agx-semantics.check agx-test))
+
+(test
+ (name binders_test)
+ (modules binders_test)
+ (libraries agx-source-cases agx-semantics.check agx-test))
+
+(test
+ (name synonyms_test)
+ (modules synonyms_test)
+ (libraries agx-source-cases agx-semantics.check agx-test))
+
+(test
+ (name applied_modules_test)
+ (modules applied_modules_test)
+ (libraries
+  agx-source-cases
+  agx-semantics.applied_modules
+  agx-semantics.core
+  agx-semantics.check
+  agx-text-source
+  agx-test))
+
+(test
+ (name generalization_test)
+ (modules generalization_test)
+ (libraries agx-source-cases agx-semantics.check agx-test))
+
+(test
+ (name synonym_terms_test)
+ (modules synonym_terms_test)
+ (libraries agx-source-cases agx-semantics.check agx-test))
+
+(test
+ (name telescopes_test)
+ (modules telescopes_test)
+ (libraries agx-source-cases agx-semantics.check agx-test))
+
+(test
+ (name copatterns_test)
+ (modules copatterns_test)
+ (libraries agx-source-cases agx-semantics.check agx-test))
+
+(test
+ (name datatypes_test)
+ (modules datatypes_test)
+ (libraries agx-source-cases agx-semantics.check agx-test))
+
+(test
+ (name records_test)
+ (modules records_test)
+ (libraries agx-source-cases agx-semantics.check agx-test))
+
+(test
+ (name pragmas_test)
+ (modules pragmas_test)
+ (libraries agx-source-cases agx-semantics.check agx-test))
+
+(test
+ (name rewriting_test)
+ (modules rewriting_test)
+ (libraries agx-source-cases agx-semantics.check agx-test))
+
+(test
+ (name resolutions_test)
+ (modules resolutions_test)
+ (libraries
+  agx-semantics.check
+  agx-semantics.navigation
+  agx-text-source
+  agx-test))
+
+(test
+ (name imports_test)
+ (modules imports_test)
+ (libraries agx-source-cases agx-semantics.check agx-text-source agx-test))
+
+(test
+ (name abstraction_test)
+ (modules abstraction_test)
+ (libraries agx-source-cases agx-semantics.check agx-test))
+
+(test
+ (name with_relevance_test)
+ (modules with_relevance_test)
+ (libraries
+  agx-source-cases
+  agx-semantics.check
+  agx-semantics.core
+  agx-text-source
+  agx-test))
+
+(test
+ (name auxiliary_test)
+ (modules auxiliary_test)
+ (libraries agx-source-cases agx-semantics.check agx-test))
+
+(test
+ (name declarations_test)
+ (modules declarations_test)
+ (libraries
+  agx-source-cases
+  agx-semantics.check
+  agx-semantics.core
+  agx-text-source
+  agx-test))
+
+(test
+ (name instances_test)
+ (modules instances_test)
+ (libraries
+  agx-source-cases
+  agx-semantics.check
+  agx-semantics.instances
+  agx-test))
+
+(test
+ (name notations_test)
+ (modules notations_test)
+ (libraries agx-source-cases agx-semantics.check agx-test))
+
+(test
+ (name proof_controls_test)
+ (modules proof_controls_test)
+ (deps
+  (sandbox always)
+  kernel.agda
+  datatypes.agda
+  context.agda
+  patterns.agda
+  records.agda
+  applied_modules.agda)
+ (libraries
+  agx-dev.proof_control
+  agx-semantics.core
+  agx-semantics.check
+  agx-text-source
+  agx-syntax.lex
+  agx-syntax.parse
+  agx-test))
+
+(test
+ (name elab_test)
+ (modules elab_test)
+ (libraries
+  agx-semantics.core
+  agx-semantics.elab
+  agx-semantics.check
+  agx-source-cases
+  agx-semantics.library
+  agx-text-source
+  agx-syntax.lex
+  agx-syntax.parse
+  agx-test))

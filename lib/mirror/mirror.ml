@@ -83,8 +83,10 @@ let synchronize ~root =
       let text = read_file path in
       place ~root path
         (if String.equal path "dune-workspace" then text ^ unchecked_allocation
-         else if String.equal (Filename.basename path) "dune" then
-           without_allocation_check text
+         else if
+           String.equal (Filename.basename path) "dune"
+           || Filename.check_suffix path ".dune"
+         then without_allocation_check text
          else text))
     (sources ());
   List.iter

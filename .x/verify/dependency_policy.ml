@@ -68,6 +68,7 @@ let field key fields =
     fields
 
 let library_declarations ~read paths =
+  let forms path = parse_sexp ~what:path Sexp.parse_many (read path) in
   let rec collect dune declarations = function
     | Sexp.Group (Sexp.Atom "library" :: fields) -> (
         let add ~public name = { dune; name; public; fields } :: declarations in
@@ -79,10 +80,28 @@ let library_declarations ~read paths =
     | Sexp.Group children -> List.fold_left (collect dune) declarations children
     | Sexp.Atom _ -> declarations
   in
+  (* Static includes keep the directory of the enclosing Dune file. Follow
+     one level of relative paths and reject ambiguous or recursive forms. *)
+  let stanza path declarations = function
+    | Sexp.Group [ Sexp.Atom "include"; Sexp.Atom name ] ->
+        if
+          (not (Filename.is_relative name))
+          || List.exists
+               (fun part -> part = ".." || part = "." || part = "")
+               (String.split_on_char '/' name)
+        then fail ("invalid Dune include: " ^ name);
+        let source = Filename.concat (Filename.dirname path) name in
+        List.fold_left
+          (fun acc -> function
+            | Sexp.Group (Sexp.Atom "include" :: _) ->
+                fail ("nested Dune include: " ^ source)
+            | form -> collect path acc form)
+          declarations (forms source)
+    | form -> collect path declarations form
+  in
   List.fold_left
     (fun declarations path ->
-      let forms = parse_sexp ~what:path Sexp.parse_many (read path) in
-      List.fold_left (collect path) declarations forms)
+      List.fold_left (stanza path) declarations (forms path))
     [] paths
 
 (* Dune reports same-directory private libraries as external dependencies.

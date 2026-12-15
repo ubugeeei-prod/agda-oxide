@@ -12,6 +12,20 @@ let report files =
 
 let () =
   describe "dependency policy" @@ fun it ->
+  it "should audit the library dependencies of a static include" (fun () ->
+      let check fragment =
+        Dependency_policy.check_libraries
+          ~read:(function
+            | "lib/dune" -> "(include parts/build.dune)"
+            | "lib/parts/build.dune" -> fragment
+            | path -> Test.fail path)
+          [ "lib/dune" ]
+      in
+      assert_eq
+        ~expected:(Error "forbidden library direction: a -> missing (lib/dune)")
+        (check "(library (name a) (libraries missing))");
+      assert_eq ~expected:(Error "nested Dune include: lib/parts/build.dune")
+        (check "(include build.dune)"));
   it "should resolve a later public declaration by its public name" (fun () ->
       let check =
         report

@@ -102,6 +102,7 @@ let () =
             "(library (name a) (ocamlopt_flags (:standard -zero-alloc-check \
              all)))\n" );
           ("lib/a.ml", "let a = 1\n");
+          ("lib/parts.dune", "(:standard -zero-alloc-check all)\n");
           ("ignored.ml", "let b = 2\n");
           ("_build/log", "built\n");
         ]
@@ -115,6 +116,9 @@ let () =
               "(library (name a) (ocamlopt_flags (:standard -zero-alloc-check \
                none)))\n"
             (read "copy/lib/dune");
+          assert_eq ~show:Fun.id
+            ~expected:"(:standard -zero-alloc-check none)\n"
+            (read "copy/lib/parts.dune");
           require
             (Test.contains
                (read "copy/dune-workspace")

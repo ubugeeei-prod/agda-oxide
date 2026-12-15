@@ -1,0 +1,347 @@
+(library
+ (name telescopes)
+ (public_name agx-semantics.telescopes)
+ (modules telescopes)
+ (libraries
+  agx-mixfix
+  agx-syntax.lex
+  agx-syntax.parse
+  agx-semantics.core
+  agx-semantics.scope
+  agx-semantics.context
+  agx-semantics.session
+  agx-semantics.operators
+  agx-semantics.metas
+  agx-semantics.heads
+  agx-semantics.binders
+  agx-semantics.expression
+  agx-semantics.generalization)
+ (ocamlopt_flags
+  (:standard -O3 -zero-alloc-check all -alert @unsafe_multidomain)))
+
+(library
+ (name definitions)
+ (public_name agx-semantics.definitions)
+ (modules definitions)
+ (libraries
+  agx-mixfix
+  agx-syntax.lex
+  agx-syntax.parse
+  agx-semantics.core
+  agx-semantics.scope
+  agx-semantics.context
+  agx-semantics.session
+  agx-semantics.operators
+  agx-semantics.patterns
+  agx-semantics.metas
+  agx-semantics.indices
+  agx-semantics.heads
+  agx-semantics.kernel
+  agx-semantics.binders
+  agx-semantics.expression
+  agx-semantics.generalization
+  agx-semantics.clauses
+  agx-semantics.copatterns
+  agx-size-change
+  agx-semantics.termination
+  agx-semantics.positivity)
+ (ocamlopt_flags
+  (:standard -O3 -zero-alloc-check all -alert @unsafe_multidomain)))
+
+(library
+ (name datatypes)
+ (public_name agx-semantics.datatypes)
+ (modules datatypes)
+ (libraries
+  agx-mixfix
+  agx-syntax.lex
+  agx-syntax.parse
+  agx-semantics.core
+  agx-semantics.scope
+  agx-semantics.context
+  agx-semantics.session
+  agx-semantics.operators
+  agx-semantics.patterns
+  agx-semantics.metas
+  agx-semantics.indices
+  agx-semantics.heads
+  agx-semantics.kernel
+  agx-semantics.expression
+  agx-semantics.clauses
+  agx-size-change
+  agx-semantics.termination
+  agx-semantics.generalization
+  agx-semantics.telescopes
+  agx-semantics.definitions
+  agx-semantics.instances
+  agx-semantics.positivity)
+ (ocamlopt_flags
+  (:standard -O3 -zero-alloc-check all -alert @unsafe_multidomain)))
+
+(library
+ (name records)
+ (public_name agx-semantics.records)
+ (modules records)
+ (libraries
+  agx-mixfix
+  agx-syntax.lex
+  agx-syntax.parse
+  agx-semantics.core
+  agx-semantics.scope
+  agx-semantics.context
+  agx-semantics.session
+  agx-semantics.operators
+  agx-semantics.patterns
+  agx-semantics.metas
+  agx-semantics.indices
+  agx-semantics.heads
+  agx-semantics.kernel
+  agx-semantics.expression
+  agx-semantics.clauses
+  agx-size-change
+  agx-semantics.termination
+  agx-semantics.generalization
+  agx-semantics.telescopes
+  agx-semantics.definitions
+  agx-semantics.positivity
+  agx-semantics.datatypes)
+ (ocamlopt_flags
+  (:standard -O3 -zero-alloc-check all -alert @unsafe_multidomain)))
+
+(library
+ (name rewriting)
+ (public_name agx-semantics.rewriting)
+ (modules rewriting)
+ (libraries
+  agx-semantics.warnings
+  agx-semantics.options
+  agx-semantics.interface
+  agx-semantics.core
+  agx-semantics.scope
+  agx-semantics.context
+  agx-semantics.session)
+ (ocamlopt_flags
+  (:standard -O3 -zero-alloc-check all -alert @unsafe_multidomain)))
+
+(library
+ (name pragmas)
+ (public_name agx-semantics.pragmas)
+ (modules pragmas)
+ (libraries
+  agx-semantics.library
+  agx-text-source
+  agx-semantics.warnings
+  agx-semantics.options
+  agx-semantics.warning_triggers
+  agx-semantics.instances
+  agx-semantics.rewriting
+  agx-semantics.interface
+  agx-mixfix
+  agx-syntax.lex
+  agx-syntax.parse
+  agx-semantics.core
+  agx-semantics.scope
+  agx-semantics.context
+  agx-semantics.session)
+ (ocamlopt_flags
+  (:standard -O3 -zero-alloc-check all -alert @unsafe_multidomain)))
+
+(library
+ (name imports)
+ (public_name agx-semantics.imports)
+ (modules imports)
+ (libraries
+  agx-mixfix
+  agx-syntax.lex
+  agx-syntax.parse
+  agx-semantics.core
+  agx-semantics.scope
+  agx-semantics.context
+  agx-semantics.session)
+ (ocamlopt_flags
+  (:standard -O3 -zero-alloc-check all -alert @unsafe_multidomain)))
+
+(library
+ (name notations)
+ (public_name agx-semantics.notations)
+ (modules notations)
+ (libraries
+  agx-mixfix
+  agx-syntax.lex
+  agx-syntax.parse
+  agx-semantics.core
+  agx-semantics.scope
+  agx-semantics.context
+  agx-semantics.session)
+ (ocamlopt_flags
+  (:standard -O3 -zero-alloc-check all -alert @unsafe_multidomain)))
+
+(library
+ (name abstraction)
+ (public_name agx-semantics.abstraction)
+ (modules abstraction)
+ (libraries
+  agx-mixfix
+  agx-syntax.lex
+  agx-syntax.parse
+  agx-semantics.core
+  agx-semantics.scope
+  agx-semantics.context
+  agx-semantics.session
+  agx-semantics.operators
+  agx-semantics.patterns
+  agx-semantics.metas
+  agx-semantics.indices
+  agx-semantics.heads
+  agx-semantics.kernel
+  agx-semantics.expression
+  agx-semantics.clauses
+  agx-size-change
+  agx-semantics.termination
+  agx-semantics.generalization
+  agx-semantics.definitions)
+ (ocamlopt_flags
+  (:standard -O3 -zero-alloc-check all -alert @unsafe_multidomain)))
+
+(library
+ (name auxiliary)
+ (public_name agx-semantics.auxiliary)
+ (modules auxiliary)
+ (libraries
+  agx-mixfix
+  agx-syntax.lex
+  agx-syntax.parse
+  agx-semantics.core
+  agx-semantics.scope
+  agx-semantics.context
+  agx-semantics.session
+  agx-semantics.operators
+  agx-semantics.patterns
+  agx-semantics.metas
+  agx-semantics.indices
+  agx-semantics.heads
+  agx-semantics.kernel
+  agx-semantics.expression
+  agx-semantics.clauses
+  agx-size-change
+  agx-semantics.termination
+  agx-semantics.generalization
+  agx-semantics.definitions
+  agx-semantics.abstraction)
+ (ocamlopt_flags
+  (:standard -O3 -zero-alloc-check all -alert @unsafe_multidomain)))
+
+(library
+ (name applied_modules)
+ (public_name agx-semantics.applied_modules)
+ (modules applied_modules)
+ (libraries
+  agx-semantics.quotation
+  agx-mixfix
+  agx-syntax.lex
+  agx-syntax.parse
+  agx-semantics.core
+  agx-semantics.scope
+  agx-semantics.context
+  agx-semantics.session
+  agx-semantics.operators
+  agx-semantics.metas
+  agx-semantics.heads)
+ (ocamlopt_flags
+  (:standard -O3 -zero-alloc-check all -alert @unsafe_multidomain)))
+
+(library
+ (name declaration_warnings)
+ (public_name agx-semantics.declaration_warnings)
+ (modules declaration_warnings)
+ (libraries
+  agx-text-source
+  agx-semantics.warnings
+  agx-syntax.lex
+  agx-syntax.parse
+  agx-semantics.session)
+ (ocamlopt_flags
+  (:standard -O3 -zero-alloc-check all -alert @unsafe_multidomain)))
+
+(library
+ (name declarations)
+ (public_name agx-semantics.declarations)
+ (modules declarations)
+ (libraries
+  agx-semantics.declaration_warnings
+  agx-mixfix
+  agx-syntax.lex
+  agx-syntax.parse
+  agx-semantics.core
+  agx-semantics.scope
+  agx-semantics.context
+  agx-semantics.session
+  agx-semantics.operators
+  agx-semantics.patterns
+  agx-semantics.metas
+  agx-semantics.indices
+  agx-semantics.heads
+  agx-semantics.kernel
+  agx-semantics.expression
+  agx-semantics.clauses
+  agx-size-change
+  agx-semantics.termination
+  agx-semantics.generalization
+  agx-semantics.telescopes
+  agx-semantics.definitions
+  agx-semantics.positivity
+  agx-semantics.datatypes
+  agx-semantics.records
+  agx-semantics.pragmas
+  agx-semantics.imports
+  agx-semantics.notations
+  agx-semantics.abstraction
+  agx-semantics.applied_modules
+  agx-semantics.auxiliary
+  agx-semantics.instances
+  agx-semantics.metaprograms)
+ (ocamlopt_flags
+  (:standard -O3 -zero-alloc-check all -alert @unsafe_multidomain)))
+
+(library
+ (name elab)
+ (public_name agx-semantics.elab)
+ (modules elab)
+ (libraries
+  agx-semantics.declaration_warnings
+  agx-semantics.interface
+  agx-mixfix
+  agx-syntax.lex
+  agx-syntax.parse
+  agx-semantics.core
+  agx-semantics.scope
+  agx-semantics.context
+  agx-semantics.session
+  agx-semantics.operators
+  agx-semantics.patterns
+  agx-semantics.metas
+  agx-semantics.indices
+  agx-semantics.heads
+  agx-semantics.kernel
+  agx-semantics.expression
+  agx-semantics.metaprograms
+  agx-semantics.clauses
+  agx-size-change
+  agx-semantics.termination
+  agx-semantics.generalization
+  agx-semantics.telescopes
+  agx-semantics.definitions
+  agx-semantics.positivity
+  agx-semantics.datatypes
+  agx-semantics.records
+  agx-semantics.pragmas
+  agx-semantics.imports
+  agx-semantics.abstraction
+  agx-semantics.auxiliary
+  agx-semantics.declarations
+  agx-semantics.resolutions
+  agx-semantics.navigation
+  agx-text-source
+  agx-text-utf8)
+ (ocamlopt_flags
+  (:standard -O3 -zero-alloc-check all -alert @unsafe_multidomain)))
