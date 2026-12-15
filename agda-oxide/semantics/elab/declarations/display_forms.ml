@@ -357,11 +357,15 @@ let helper_display e body =
         (owner, owner ^ "." ^ fn, global (owner_scope e owner) fn))
     in
     let _, _, source = qualified () in
-    (match (Term.global e.core source).definition with
-    | Term.Function { tree = Some _; _ }
-    | Term.Primitive (Term.Kan (Term.Homogeneous_composition, _)) ->
-        ()
-    | _ -> raise Other);
+    let transport =
+      match (Term.global e.core source).definition with
+      | Term.Function { tree = Some _; _ }
+      | Term.Primitive (Term.Kan (Term.Homogeneous_composition, _)) ->
+          None
+      | Term.Primitive (Term.Kan (Term.Transport, names)) ->
+          Some names.endpoints
+      | _ -> raise Other
+    in
     let atom variables =
       match kind c with
       | Lex.Underscore ->
@@ -387,6 +391,38 @@ let helper_display e body =
           arguments (limit - 1) (atom acc)
       | _ -> acc
     in
+    let helper () =
+      ignore (take c Lex.Left_paren);
+      let owner, fn, id = qualified () in
+      require (owner <> fn);
+      (match (Term.global e.core id).definition with
+      | Term.Function { tree = Some _; _ } -> ()
+      | _ -> raise Other);
+      owner
+    in
+    (* The family argument of a transport can be built by nested
+       interval operations. Resolve each operation, and distinguish a
+       fixed endpoint by identity from a display variable. *)
+    let transport_patterns (endpoints : Term.interval_names) =
+      let rec family depth =
+        match kind c with
+        | Lex.Name -> atom []
+        | Lex.Left_paren when depth > 0 ->
+            ignore (helper ());
+            let variables = family (depth - 1) in
+            let variables = arguments 4 variables in
+            ignore (take c Lex.Right_paren);
+            variables
+        | _ -> raise Other
+      in
+      let variables = family 2 in
+      (match kind c with
+      | Lex.Underscore -> ignore (take c Lex.Underscore)
+      | _ ->
+          let id = global e.scope (name ()) in
+          require (id = endpoints.zero || id = endpoints.one));
+      variables
+    in
     let rec patterns limit owners variables =
       require (limit > 0);
       let next = patterns (limit - 1) in
@@ -394,21 +430,24 @@ let helper_display e body =
       | Lex.Equals -> (owners, variables)
       | Lex.Left_brace -> next owners (hidden atom variables)
       | Lex.Left_paren ->
-          ignore (take c Lex.Left_paren);
-          let owner, fn, id = qualified () in
-          require (owner <> fn);
-          (match (Term.global e.core id).definition with
-          | Term.Function { tree = Some _; _ } -> ()
-          | _ -> raise Other);
+          let owner = helper () in
           let variables = arguments 8 variables in
           ignore (take c Lex.Right_paren);
           next (owner :: owners) variables
       | _ -> next owners (atom variables)
     in
-    let owners, variables = patterns 9 [] [] in
+    let owners, variables =
+      match transport with
+      | None -> patterns 9 [] []
+      | Some endpoints -> ([], transport_patterns endpoints)
+    in
     ignore (take c Lex.Equals);
     let owner, target, dest = qualified () in
-    require (List.mem owner owners && application_target ~owner e target dest);
+    require
+      ((match transport with
+       | None -> List.mem owner owners
+       | Some _ -> String.equal owner target)
+      && application_target ~owner e target dest);
     let rec rhs limit acc =
       let read acc = name () :: acc in
       match kind c with
@@ -420,7 +459,8 @@ let helper_display e body =
     in
     let args = rhs 8 [] in
     args <> []
-    && List.sort String.compare args = List.sort_uniq String.compare variables
+    && List.sort_uniq String.compare args
+       = List.sort_uniq String.compare variables
     && add_display e source dest
   with Other -> false
 
@@ -438,5 +478,6 @@ let checked e body = function
   | [ "DISPLAY"; head; variable; "="; target; argument ]
     when String.equal variable argument ->
       application_display ~prefix:true e head variable target
+  | "DISPLAY" :: _ :: _ :: _ :: "=" :: _ :: _ :: _ -> helper_display e body
   | "DISPLAY" :: _ when String.contains body '(' -> helper_display e body
   | _ -> false
