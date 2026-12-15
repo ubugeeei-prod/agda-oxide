@@ -3,45 +3,52 @@ module Constructor_tag = Eval_operands.Constructor_tag
 
 let ( <@> ) = Eval_operands.( <@> )
 
-(* A homogeneous identity family has exactly one nullary constructor.
-   Check the universe telescope too. The level will be passed to Kan
-   operations, so the shape of the indices alone is insufficient. *)
-let rec identity_family st data con =
+(* The family and its reflexivity constructor share the telescope
+   (ℓ : Level) (A : Set ℓ) (x : A). Kan operations reuse that level.
+   Check relevance at each binder before entering its scope. *)
+let identity_family st data con =
   let relevant (b : Term.binder) = not (b.Term.erased || b.irrelevant) in
-  match ((Term.global st data).Term.type_, (Term.global st con).Term.type_) with
-  | ( Term.Pi
-        ( a,
-          Term.Def l,
-          Term.Pi
-            ( b,
-              Term.Sort (Term.Universe (Term.Var 0)),
-              Term.Pi
-                ( c,
-                  Term.Var 0,
-                  Term.Pi (d, Term.Var 1, Term.Sort (Term.Universe (Term.Var 3)))
-                ) ) ),
-      Term.Pi
-        ( e,
-          Term.Def l',
-          Term.Pi
-            ( f,
-              Term.Sort (Term.Universe (Term.Var 0)),
-              Term.Pi
-                ( g,
-                  Term.Var 0,
-                  Term.App
-                    ( Term.App
-                        ( Term.App
-                            (Term.App (Term.Def id, Term.Var 2), Term.Var 1),
-                          Term.Var 0 ),
-                      Term.Var 0 ) ) ) ) ) ->
-      id = data && l = Term.level_type && l' = l
-      && List.for_all relevant [ a; b; c; d; e; f; g ]
-  | _ -> false
+  let point = function
+    | Term.Pi (x, Term.Var 0, body) when relevant x -> This body
+    | _ -> Null
+  in
+  let carrier = function
+    | Term.Pi (a, Term.Sort (Term.Universe (Term.Var 0)), body) when relevant a
+      ->
+        point body
+    | _ -> Null
+  in
+  let[@inline always] parameters = function
+    | Term.Pi (level, Term.Def id, body)
+      when id = Term.level_type && relevant level ->
+        carrier body
+    | _ -> Null
+  in
+  (* Id ℓ A x takes one more endpoint (y : A) and returns Set ℓ. *)
+  let family_type ty =
+    match parameters ty with
+    | This (Term.Pi (y, Term.Var 1, Term.Sort (Term.Universe (Term.Var 3)))) ->
+        relevant y
+    | _ -> false
+  in
+  (* refl has no fields. Its result must be exactly Id ℓ A x x. *)
+  let reflexivity_type ty =
+    match parameters ty with
+    | Null -> false
+    | This result -> (
+        match Term.spine4 result with
+        | Term.Applied4
+            (Term.Def id, Term.Var 2, Term.Var 1, Term.Var 0, Term.Var 0) ->
+            id = data
+        | _ -> false)
+  in
+  let constructor = (Term.global st con).Term.type_ in
+  let family = (Term.global st data).Term.type_ in
+  family_type family && reflexivity_type constructor
 
 (* Open the actual signature at fresh variables. Only the first split,
    with plain binders through the proof argument, is eligible. *)
-and identity_split (engine : Eval_operands.engine) st data fn =
+let rec identity_split (engine : Eval_operands.engine) st data fn =
   let rec walk i tree ty =
     Term.tick st;
     match (tree, engine.force st ty) with
