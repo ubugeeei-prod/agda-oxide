@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Local telescopes](history/2026_12_16_lossy_local_telescopes/README.md) compares graph equality readback with the full IterativeSets.Sum control.
+
 [Erased constructor parameters](history/2026_12_16_erased_constructor_parameters/README.md) checks Strengthening in Agda Core and preserving field quantities.
 
 [Public selections and dependent checking](history/2026_12_16_public_selections/README.md) adds 27 files across five projects with 108 successful checks.
