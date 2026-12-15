@@ -3,6 +3,32 @@ let accepts, rejects = Source_cases.(accepts, rejects)
 
 let () =
   describe "synonym_terms" @@ fun it ->
+  it "should let a dependent application determine a synonym's constructor"
+    (fun () ->
+      let source other =
+        {|
+module test where
+data B : Set where
+  yes : B
+data R : Set where
+  step : B → R
+data S : Set where
+  step : |}
+        ^ other
+        ^ {|
+pattern wrap x = step x
+app : {A : Set} {P : A → Set} → ((x : A) → P x) → (x : A) → P x
+app f x = f x
+|}
+      in
+      let ambiguous = source "B → S" in
+      let closed = "f : R\nf = app wrap yes\n" in
+      accepts ~bare:true (ambiguous ^ "f : B → R\nf x = app wrap x\n");
+      accepts ~bare:true (source "S" ^ closed);
+      rejects ~bare:true (ambiguous ^ closed) "ambiguous constructor";
+      rejects ~bare:true
+        (ambiguous ^ "f : B → B\nf x = app wrap x\n")
+        "no constructor of this name builds B");
   it "should let a fold result determine the constructor under a synonym"
     (fun () ->
       let fold =

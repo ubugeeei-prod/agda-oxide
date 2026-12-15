@@ -137,7 +137,25 @@ let check_synonym ~apply ~check ~path_boundary e ctx place ~reference
                      (if List.length missing = 1 then "" else "s")
                      (Session.show e ctx other))))
   in
-  under ctx given missing expected
+  match (missing, synonym.Session.stands_for) with
+  | _ :: _, Session.P_con ((_ :: _ :: _ as ids), fields, _)
+    when (match Core.force e.core expected with
+         | Core.VPi _ -> true
+         | _ -> false)
+         && Option.is_none
+              (Heads.constructor_result_head e ctx.Context.level expected)
+         && Option.is_none
+              (Heads.constructor_from_arguments e ctx ids
+                 (synonym_operands ~apply ~check e place ~reference given fields))
+    ->
+      (* The result family of a dependent application can be fixed by
+         the next argument. Keep the written synonym before eta expansion
+         introduces callbacks for its missing parameters. A constructor
+         already determined by the field count needs no such delay. *)
+      Heads.postpone_constructor e ctx token
+        ~head:(Session.Synonym_constructor (reference, synonym, place))
+        ids arguments expected
+  | _ -> under ctx given missing expected
 
 (* A unique outer constructor supplies a type immediately. Local
    bindings with several candidates can wait for the type at a use. *)
