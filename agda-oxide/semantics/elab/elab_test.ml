@@ -3350,6 +3350,44 @@ wrong A x = same
 |}
         )
         "!=");
+  it "should transport a nested point and its projected payload" (fun () ->
+      let source transport start finish element =
+        Printf.sprintf
+          {|{-# OPTIONS --safe --cubical #-}
+module Demo where
+import Agda.Primitive.Cubical as I
+import Agda.Primitive as L
+import Agda.Builtin.Cubical.Path as P
+import Agda.Builtin.Sigma as S
+
+module M {ℓ : L.Level} (A : S.Σ (Set ℓ) (λ X → X)) where
+  X = S.fst A
+  data T (i j : I.I) : Set ℓ where
+    z : T i j
+    pair : X → T i j → T i j
+  data W (i : I.I) : Set ℓ where
+    pack : T i (I.primINeg i) → W i
+
+  along : {A B : Set ℓ} → P._≡_ A B → A → B
+  along p x = I.primTransp (λ i → p i) I.i0 x
+  move : W %s → W %s
+  move w = %s w
+  base : P._≡_ (move (pack z)) (pack z)
+  base i = pack z
+  step : (x : X) → P._≡_ (move (pack (pair x z))) (pack (pair %s z))
+  step x i = pack (pair %s z)
+|}
+          start finish transport element element
+      in
+      let moved = "(I.primTransp (λ _ → X) I.i0 x)" in
+      let path = source "along (λ i → W i)" "I.i0" "I.i1" in
+      Source_cases.accepts ~bare:true (path moved);
+      Source_cases.accepts ~bare:true
+        (source "I.primTransp (λ _ → W I.i0) I.i0" "I.i0" "I.i0" moved);
+      Source_cases.rejects ~bare:true (path "x") "at the endpoint i0";
+      Source_cases.rejects ~bare:true
+        (source "I.primTransp (λ i → W i) I.i0" "I.i0" "I.i1" moved)
+        "at the endpoint i0");
   it "should transport two independent fields at their own universe levels"
     (fun () ->
       let options = "{-# OPTIONS --safe --cubical #-}\n" in

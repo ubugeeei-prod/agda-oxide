@@ -1040,6 +1040,10 @@ let constrain_path_carrier e (ctx : Session.ctx) g first id term =
                     (id, List.map (fun cell -> Core.EApp cell) ctx.Context.env)
                 in
                 ignore (Core.try_equate e.core (level + 1) carrier target)
+            | nested when Option.is_some (Session.path_type e nested) ->
+                (* An overloaded line inside a square waits for the
+                   innermost path's carrier, under both coordinates. *)
+                result (level + 1) nested
             | _ -> ()))
   in
   match Session.datatype_of e id with

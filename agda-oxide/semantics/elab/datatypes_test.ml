@@ -363,6 +363,45 @@ data Pair (A : Set) : Set where
       rejects ~bare:true (constructor "T Bool")
         "applied to the declared parameters";
       rejects ~bare:true (constructor "A") "unsupported: higher inductive types");
+  it "should check an overloaded line at a parameter and both moving sides"
+    (fun () ->
+      let source parameter clause =
+        Printf.sprintf
+          {|{-# OPTIONS --safe --cubical #-}
+module Demo where
+import Agda.Primitive.Cubical as I
+import Agda.Builtin.Cubical.Path as P
+import Agda.Builtin.Nat as N
+data Other : Set where
+  z : Other
+  unit : (x y : Other) → P._≡_ x y
+data T (i j : I.I) : Set where
+  z : T i j
+  a b : T i j → T i j
+  unit : (x : T i j) → P._≡_ (a x) (b x)
+  rewriteU : (x : T i j) → P._≡_ (unit (b x) i) (b (unit x i))
+  square : (x : T i j) →
+    P.PathP (λ k → P._≡_ (unit (unit x (I.primIMax i k)) i)
+                         (unit (unit x i) (I.primIMax i (I.primIMax j k))))
+      (λ k → unit (unit x i) (I.primIMax i (I.primIMin %s k))) (rewriteU x)
+
+toNat : T I.i0 I.i1 → N.Nat
+toNat z = 0
+toNat (a x) = 1
+toNat (b x) = 1
+toNat (unit x i) = 1
+toNat (rewriteU x i) = 1
+%s
+|}
+          parameter clause
+      in
+      let clause = "toNat (square x i j) = 1" in
+      accepts ~bare:true (source "j" clause);
+      rejects ~bare:true (source "i" clause) "higher inductive types";
+      rejects ~bare:true (source "j" "") "incomplete pattern matching";
+      rejects ~bare:true
+        (source "j" "toNat (square x i j) = 0")
+        "at the endpoint i0");
   it "should check moving sides of a square with constructor fields" (fun () ->
       let source corner side body =
         Printf.sprintf

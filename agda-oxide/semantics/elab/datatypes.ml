@@ -428,6 +428,42 @@ let rec fixed_natural e ~first ~limit value =
       fixed_natural e ~first ~limit n
   | _ -> false
 
+(* An earlier line may be evaluated at an interval parameter before
+   another path opens. Inside a square its coordinate can also combine
+   those parameters and the one fresh interval. Keep both the interval
+   expressions and the constructor nesting bounded. *)
+let parameter_line e data ~first ~limit ~moving value =
+  let rec coordinate fuel value =
+    Core.tick e.Session.core;
+    match Core.force e.core value with
+    | Core.VRigid (slot, []) -> slot < first || (moving && slot = limit)
+    | value when moving && fuel > 0 -> (
+        match Core.interval_view e.core value with
+        | Core.Interval_join (a, b) | Core.Interval_meet (a, b) ->
+            coordinate (fuel - 1) a && coordinate (fuel - 1) b
+        | _ -> false)
+    | _ -> false
+  in
+  let earlier c args =
+    let info = Session.constructor_of e c in
+    info.Core.datatype = data && List.compare_length_with args info.fields = 0
+  in
+  let rec line nested value =
+    match Core.path_constructor e.core value with
+    | Some (c, _ :: args, Core.Line_faces (i, _, _)) ->
+        earlier c args && coordinate 2 i
+        && Core.for_all_values e.core (argument nested) args
+    | _ -> false
+  and argument nested value =
+    Core.tick e.core;
+    match Core.force e.core value with
+    | Core.VRigid (slot, []) -> first <= slot && slot < limit
+    | Core.VCon (c, args) when nested ->
+        earlier c args && Indices.square_fields e ~first ~limit args
+    | value -> nested && moving && line false value
+  in
+  first > 0 && line true (Core.force e.core value)
+
 (* Positivity inspects the two outer boundaries. Inside the family
    only a point or an earlier line applied to rigid fields may occur.
    The signature checker has already compared the four corners. *)
@@ -439,6 +475,9 @@ let constructor_square e data ~first slot family left right x y =
   let boundary name value =
     match Core.force e.Session.core value with
     | Core.VCon (id, args) -> (slot <> 0 || args = []) && earlier id args
+    | Core.VLam (_, body) when first > 0 ->
+        parameter_line e data ~first ~limit:slot ~moving:true
+          (Core.instantiate e.core body (Core.VRigid (slot, [])))
     | _ when slot <> 0 -> false
     | _ -> (
         match Session.builtin e name with
@@ -488,6 +527,8 @@ let constructor_square e data ~first slot family left right x y =
   let x_line = Indices.line_side e data ~first ~limit:slot x
   and y_line = Indices.line_side e data ~first ~limit:slot y in
   (((slot = 0 || x_line || y_line) && (x_line || point x) && (y_line || point y))
+  || parameter_line e data ~first ~limit:slot ~moving:true x
+     && parameter_line e data ~first ~limit:slot ~moving:true y
   || slot > first
      &&
      match (wrapped x, wrapped y) with
@@ -759,7 +800,12 @@ let data e ctx token name params signature constructors =
                                 Indices.applied_field e ~corner
                                   ~first:inner.level ~limit:level slot arg
                                 && next pending
-                            | value -> field_endpoint value && next pending
+                            | value ->
+                                (field_endpoint value
+                                || (not corner) && info.indices = 0
+                                   && parameter_line e id ~first:inner.level
+                                        ~limit:level ~moving:false value)
+                                && next pending
                           and next = function
                             | [] -> true
                             | child :: rest ->

@@ -3570,7 +3570,8 @@ and reduce_transport st id names level family face base rest arguments =
   match interval_endpoint st face with
   | Some Term.Interval_one -> apply_all st base rest
   | _ -> (
-      match projected_family st (interior_family st (force st family)) with
+      let source = force st family in
+      match projected_family st (interior_family st source) with
       | family
         when st.operand_capture = None
              && (not (rewriting_active st))
@@ -3666,8 +3667,8 @@ and reduce_transport st id names level family face base rest arguments =
               match force st base with
               | Term.VCon (constructor, fields) as base -> (
                   match
-                    transport_constructor st id names size face head parameters
-                      constructor fields
+                    transport_constructor st id names size face source head
+                      parameters constructor fields
                   with
                   | `Base -> apply_all st base rest
                   | `Moved value -> apply_all st value rest
@@ -3765,10 +3766,25 @@ and transport_path st id names size level family x y face base j rest =
 (* Upstream's [compData] transports a point constructor field by field.
    Instantiate only its parameters at the fresh point. Each field whose
    transport is the identity stays arbitrary when checking later domains. *)
-and transport_constructor st id names size face head parameters constructor
-    fields =
+and transport_constructor st id names size face source head parameters
+    constructor fields =
   let info = Term.constructor_info st constructor in
   let entry = Term.global st constructor in
+  (* A bare [λ i → D i] can eta-contract to [D], whose transport
+     stays neutral. For nested fields, require a constant family,
+     an explicit path elimination or a reversed coordinate. *)
+  let explicit_line () =
+    match source with
+    | Term.VLam
+        (_, { Term.body = Term.App (_, Term.App (Term.Def inv, Term.Var 0)); _ })
+      ->
+        inv >= 0 && inv = names.Term.negation
+    | Term.VLam (_, closure) -> (
+        match captured_path st closure.env closure.body with
+        | This (Term.VLam _) -> true
+        | _ -> not (mentions_parent st size (Term.VDef (head, parameters))))
+    | _ -> false
+  in
   (* Read direct parameter positions before substitution. Recover the
      field universe from its own arrow, or from the datatype result
      for an unchanged recursive application. *)
@@ -3801,21 +3817,39 @@ and transport_constructor st id names size face head parameters constructor
     | _ -> type_
   in
   let move domain field =
+    let moved level arg =
+      Term.enter st;
+      let moved = transport_field st id size face level arg field in
+      st.Term.depth <- st.depth - 1;
+      `Moved (Term.VCon (constructor, [ { Term.operand_raw = moved } ]))
+    in
     match telescope info.parameters entry.type_ with
     | Term.Pi (_, Term.Var index, _) -> (
         match parameter index with
-        | Some (level, arg) ->
-            Term.enter st;
-            let moved = transport_field st id size face level arg field in
-            st.Term.depth <- st.depth - 1;
-            `Moved (Term.VCon (constructor, [ { Term.operand_raw = moved } ]))
+        | Some (level, arg) -> moved level arg
         | None -> `Stuck domain)
+    | Term.Pi _
+      when st.operand_capture = None
+           && (not (rewriting_active st))
+           && explicit_line () -> (
+        (* Instantiate the nested datatype's own sort to obtain the level
+           of this field, keeping the moving parameters in the line. *)
+        match transport_line st names size domain with
+        | `Data (owner, spine) when owner <> head -> (
+            let args = arguments_of st spine in
+            match
+              follow (List.length args) (Term.global st owner).Term.type_value
+                args
+            with
+            | Some (level, _) -> moved level domain
+            | None -> `Stuck domain)
+        | _ -> `Stuck domain)
     | _ -> `Stuck domain
   in
   (* In a product the second domain skips the first field. In a list
      the tail must repeat every parameter in declaration order. The
      result skips both fields. Neither case needs a dependent filler. *)
-  let move_pair domain first second =
+  let move_pair domain env first second =
     let rec original offset n = function
       | Term.App (fn, Term.Var index) when n > 0 && index = offset ->
           Term.tick st;
@@ -3830,11 +3864,25 @@ and transport_constructor st id names size face head parameters constructor
             (arguments_of st parameters)
       | _ -> None
     in
+    let initial x = function
+      | Term.Var i -> parameter i
+      | Term.Proj (Term.Var _, _, _) when explicit_line () -> (
+          (* The module parameter is fixed but transport of a value in
+             its projected type need not be the identity. *)
+          match domain with
+          | Term.VRigid (slot, [ Term.EProj _ ]) when slot < size -> (
+              match x.Term.transport_levels with
+              | Term.Closed_levels (d, _) -> Some (Term.VLevel (d, []), domain)
+              | Term.Open_levels (d, _) -> Some (eval st env d, domain)
+              | Term.Unknown_levels -> None)
+          | _ -> None)
+      | _ -> None
+    in
     match telescope info.parameters entry.type_ with
-    | Term.Pi (x, Term.Var i, Term.Pi (y, next, target))
+    | Term.Pi (x, first_type, Term.Pi (y, next, target))
       when (not (x.Term.erased || x.irrelevant || y.erased || y.irrelevant))
            && original 2 info.parameters target -> (
-        match (parameter i, last next) with
+        match (initial x first_type, last next) with
         | Some (l, a), Some (m, b) ->
             Term.enter st;
             let first = transport_field st id size face l a first in
@@ -3871,7 +3919,7 @@ and transport_constructor st id names size face head parameters constructor
                 | _ -> `Stuck domain)
             | _, [ second; first ]
               when st.operand_capture = None && not (rewriting_active st) ->
-                move_pair domain first second
+                move_pair domain codomain.env first second
             | _ -> `Stuck domain))
     | Term.VDef (target, _) when target = head && remaining = 0 -> `Base
     | other -> `Stuck other
