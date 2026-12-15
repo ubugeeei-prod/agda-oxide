@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Local opaque indices](history/2026_12_15_sealed_indices/README.md) checks two more modality modules.
+
 [Qualified instances](history/2026_12_15_qualified_instances/README.md) adds two Graded Type Theory modules.
 
 [Higher directed graphs](history/2026_12_15_pending_relations/README.md) covers three additional modules.

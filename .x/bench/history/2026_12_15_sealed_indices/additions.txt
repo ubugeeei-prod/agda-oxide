@@ -1,0 +1,2 @@
+.x/fixtures/git/graded_type_theory/Graded/Modality/Extended/K-allowed.agda
+.x/fixtures/git/graded_type_theory/Graded/Modality/Extended/K-not-allowed/Only-some-erased-matches/Quotients.agda
