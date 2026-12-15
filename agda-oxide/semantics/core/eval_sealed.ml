@@ -1,0 +1,361 @@
+(* Reinstalling the same immutable tree may produce a fresh call plan.
+   Keep promotion local to this evaluator and keyed by the original tree. *)
+let family_plan cache id tree =
+  let slot = id land 15 in
+  match cache.Term.slots.(slot) with
+  | Some plan as saved when plan.Term.tree == tree -> saved
+  | Some _ -> None
+  | None ->
+      let saved = Some { Term.tree; Term.calls = 0; Term.native = None } in
+      cache.slots.(slot) <- saved;
+      saved
+
+(* The installed leaf witnesses one reduction. Always check native results
+   before looking up the chosen global in the current kernel state. *)
+let select_family cache plan no yes high =
+  let target = if high then yes else no in
+  cache.Term.hits <- cache.Term.hits + 1;
+  if cache.mode = Term.Native && plan.Term.calls < 8 then (
+    plan.calls <- plan.calls + 1;
+    if plan.calls = 8 then
+      plan.native <- Word_select.compile ~if_false:no ~if_true:yes);
+  match plan.native with
+  | None -> target
+  | Some code ->
+      let proposed = Word_select.call code high in
+      if proposed = target then (
+        cache.native_hits <- cache.native_hits + 1;
+        proposed)
+      else -1
+
+let family_target st cache id tree = function
+  | Term.VCon (constructor, [])
+    when (not st.Term.rewriting.constructor_heads)
+         && (constructor = st.bool_false || constructor = st.bool_true) -> (
+      let global = st.globals.(id) in
+      match (global.Term.call_plan, global.type_) with
+      | ( Term.Family_call { source; data; no; yes },
+          Term.Pi (_, Term.Def domain, Term.Sort (Term.Universe _)) )
+        when source == tree && data = domain -> (
+          let info = Term.constructor_info st constructor in
+          if
+            info.Term.datatype <> data
+            || (info.ordinal <> 0 && info.ordinal <> 1)
+          then -1
+          else
+            match family_plan cache id tree with
+            | Some plan -> select_family cache plan no yes (info.ordinal = 1)
+            | None -> -1)
+      | _ -> -1)
+  | _ -> -1
+
+(* Resolve de Bruijn variables to positions in the original argument list or
+   the constructor's stored fields. Only Bind and variable aliases are free
+   steps of [run]. Each projected arm ends at exactly one Body. *)
+module Case_projection = struct
+  let limit = 32
+
+  (* Most evaluated definitions have no such leaf. Classify them without
+     allocating a symbolic environment on cache collisions. *)
+  let rec terminal budget = function
+    | (Term.Bind next | Term.Bound (Term.Var _, next)) when budget > 0 ->
+        terminal (budget - 1) next
+    | tree -> tree
+
+  let returns_variable = function
+    | Some (fields, branch) when fields >= 0 && fields <= limit -> (
+        match terminal limit branch with
+        | Term.Body (Term.Var _) -> true
+        | _ -> false)
+    | _ -> false
+
+  let compile tree =
+    let rec bindings env size arity tree finish =
+      match tree with
+      | Term.Bind next when size < limit ->
+          bindings
+            (Term.Argument arity :: env)
+            (size + 1) (arity + 1) next finish
+      | Term.Bound (Term.Var i, next) when size < limit && i >= 0 && i < size ->
+          bindings (List.nth env i :: env) (size + 1) arity next finish
+      | _ -> finish env size arity tree
+    in
+    bindings [] 0 0 tree (fun env size arity -> function
+      | Term.Split { slot; data; branches; _ }
+        when slot >= 0 && slot < size && Iarray.length branches <= limit -> (
+          let arm = function
+            | Some (fields, branch) when fields >= 0 && fields <= limit - size
+              ->
+                let env =
+                  List.init fields (fun i -> Term.Constructor_field i) @ env
+                in
+                bindings env (size + fields) arity branch (fun env size arity ->
+                  function
+                  | Term.Body (Term.Var i) when i >= 0 && i < size ->
+                      Some
+                        {
+                          Term.arity;
+                          Term.fields;
+                          Term.result = List.nth env i;
+                        }
+                  | _ -> None)
+            | _ -> None
+          in
+          match List.nth env (size - 1 - slot) with
+          | Term.Argument argument ->
+              let arms = Iarray.map arm branches in
+              if Iarray.exists Option.is_some arms then
+                Some { Term.argument; Term.datatype = data; Term.arms }
+              else None
+          | Term.Constructor_field _ -> None)
+      | _ -> None)
+
+  let plan cache id tree =
+    let slot = id land (Array.length cache.Term.trees - 1) in
+    if cache.trees.(slot) == tree then cache.plans.(slot)
+    else
+      let plan =
+        match terminal limit tree with
+        | Term.Split { branches; _ }
+          when Iarray.length branches <= limit
+               && Iarray.exists returns_variable branches ->
+            compile tree
+        | _ -> None
+      in
+      cache.trees.(slot) <- tree;
+      cache.plans.(slot) <- plan;
+      plan
+
+  let rec get xs i =
+    match xs with
+    | [] -> Null
+    | x :: rest -> if i = 0 then This x else get rest (i - 1)
+
+  let arm st plan arguments constructor =
+    let info = Term.constructor_info st constructor in
+    if
+      info.Term.datatype <> plan.Term.datatype
+      || info.ordinal < 0
+      || info.ordinal >= Iarray.length plan.arms
+    then Null
+    else
+      match Iarray.get plan.arms info.ordinal with
+      | Some arm
+        when arm.Term.fields = info.fields
+             && List.compare_length_with arguments arm.arity = 0 ->
+          This arm
+      | _ -> Null
+
+  let reduce st cache id tree arguments =
+    if st.Term.rewriting.constructor_heads || List.is_empty arguments then Null
+    else
+      match plan cache id tree with
+      | None -> Null
+      | Some plan -> (
+          match get arguments plan.Term.argument with
+          | This (Term.VCon (constructor, fields)) -> (
+              match arm st plan arguments constructor with
+              | This arm
+                when List.compare_length_with fields arm.Term.fields = 0 -> (
+                  match arm.result with
+                  | Term.Argument i -> This (List.nth arguments i)
+                  | Term.Constructor_field i ->
+                      This (Eval_operands.force_operand st (List.nth fields i)))
+              | _ -> Null)
+          | This (Term.VLit ((Term.Nat _ | Term.Wide_nat _) as n))
+            when st.nat_zero >= 0 && st.nat_suc >= 0 -> (
+              let zero = Term.natural_zero n in
+              match
+                arm st plan arguments (if zero then st.nat_zero else st.nat_suc)
+              with
+              | This arm when arm.Term.fields = if zero then 0 else 1 -> (
+                  match arm.result with
+                  | Term.Argument i -> This (List.nth arguments i)
+                  | Term.Constructor_field _ ->
+                      This (Term.VLit (Term.natural_pred n)))
+              | _ -> Null)
+          | _ -> Null)
+end
+
+let rec global_value (engine : Eval_operands.engine) st id =
+  match st.Term.globals.(id).Term.definition with
+  | Term.Function { Term.constant = Some value; _ } -> value
+  | Term.Function _ -> apply_global engine st id []
+  | Term.Primitive Term.Level_zero -> Term.zero_level
+  | Term.Axiom when Eval_operands.rewriting_active st ->
+      Eval_rewriting.rewrite engine st id [] (Term.VDef (id, []))
+  | _ -> Term.VDef (id, [])
+
+and apply_global (engine : Eval_operands.engine) st id arguments =
+  let definition = st.Term.globals.(id).Term.definition in
+  let value = apply_definition engine st id definition arguments in
+  match definition with
+  | Term.Function _
+    when st.call_inference <> Term.Unique
+         && arguments <> [] && st.operand_capture = None
+         && not st.scope.reading_line ->
+      Term.charge st (List.length arguments);
+      Eval_operands.remember_call st id (Term.spine_of arguments) value
+  | _ -> value
+
+and apply_definition (engine : Eval_operands.engine) st id definition arguments
+    =
+  match definition with
+  | Term.Function fn -> (
+      match fn.Term.tree with
+      | None ->
+          Eval_rewriting.stuck_run engine st id arguments
+            (Term.VBlocked (id, Term.spine_of arguments, Term.undefined id))
+      | Some tree -> (
+          let fast =
+            match fn.builtin with
+            | Some builtin ->
+                Eval_naturals.builtin_nat engine st id builtin arguments
+            | None -> Null
+          in
+          match fast with
+          | This value -> value
+          | Null ->
+              Term.enter st;
+              let value =
+                match (st.Term.evaluation, arguments) with
+                | Term.Projections cache, _ -> (
+                    match Case_projection.reduce st cache id tree arguments with
+                    | Null ->
+                        Eval_clauses.run engine st id tree [] 0 arguments
+                          arguments
+                    | This value ->
+                        Term.tick st;
+                        cache.Term.reductions <- cache.reductions + 1;
+                        value)
+                | Term.Families cache, [ first ] ->
+                    let target = family_target st cache id tree first in
+                    if target < 0 then
+                      Eval_clauses.run engine st id tree [] 0 arguments
+                        arguments
+                    else (
+                      Term.tick st;
+                      global_value engine st target)
+                | _ ->
+                    Eval_clauses.run engine st id tree [] 0 arguments arguments
+              in
+              st.depth <- st.depth - 1;
+              value))
+  | Term.Primitive primitive -> (
+      match (primitive, arguments) with
+      | Term.Level_suc, [ level ] -> Eval_levels.level_successor engine st level
+      | Term.Level_max, [ left; right ] ->
+          Eval_levels.level_maximum engine st left right
+      | Term.Level_zero, [] -> Term.zero_level
+      | Term.Strict strict, _ ->
+          Eval_primitives.apply_strict engine st id strict arguments
+      | Term.Text_operation operation, _ ->
+          Eval_primitives.apply_text engine st id operation arguments
+      | Term.Word_operation operation, _ ->
+          Eval_primitives.apply_word engine st id operation arguments
+      | Term.Float_operation operation, _ ->
+          Eval_primitives.apply_float engine st id operation arguments
+      | Term.Name_operation operation, _ ->
+          Eval_primitives.apply_name engine st id operation arguments
+      | Term.Conversion_injective (_, refl), _ ->
+          Eval_interval.apply_injective engine st id refl arguments
+      | Term.Erase_equality refl, [ _; _; left; right; _ ] -> (
+          match Eval_interval.erase_endpoints engine st left right with
+          | Eval_rewriting.Matched -> Term.VCon (refl, [])
+          | Eval_rewriting.Waiting blocker ->
+              Term.VBlocked (id, Term.spine_of arguments, blocker)
+          | Eval_rewriting.Unmatched | Eval_rewriting.Undecided ->
+              Term.VBlocked (id, Term.spine_of arguments, Term.rigid))
+      | (Term.Interval_min | Term.Interval_max), [ left; right ] ->
+          Eval_interval.interval_connection engine st id primitive left right
+            arguments
+      | Term.Interval_negation names, [ operand ] ->
+          Eval_interval.interval_negation engine st id names operand arguments
+      | Term.Sub_out inclusion, _ :: _ :: face :: partial :: element :: rest ->
+          Eval_interval.sub_out engine st id inclusion face partial element rest
+            arguments
+      | Term.Path_apply, _ :: _ :: left :: right :: path :: point :: rest ->
+          Eval_interval.path_apply engine st id left right path point rest
+            arguments
+      | ( Term.Partial_union _,
+          level :: left_face :: right_face :: family :: left :: right :: rest )
+        ->
+          (* The proof of [IsOne] that a partial element is applied to is
+             irrelevant, so a stuck union keeps the canonical one. *)
+          let rest, arguments =
+            match rest with
+            | _ :: later ->
+                let rest = Term.VDef (Term.erased, []) :: later in
+                ( rest,
+                  level :: left_face :: right_face :: family :: left :: right
+                  :: rest )
+            | [] -> (rest, arguments)
+          in
+          Eval_interval.partial_union engine st id left_face right_face left
+            right rest arguments
+      | Term.Kan (Term.Face_forall, names), [ line ] ->
+          Eval_interval.face_forall engine st id names line arguments
+      | Term.Kan (Term.Glue_type _, _), _ :: _ :: _ :: face :: side :: _ :: rest
+      | ( Term.Kan (Term.Glue _, _),
+          _ :: _ :: _ :: face :: _ :: _ :: side :: _ :: rest )
+      | ( Term.Kan (Term.Glue_universe _, _),
+          _ :: face :: _ :: _ :: side :: _ :: rest ) -> (
+          let face = engine.force st face in
+          match Eval_interval.interval_endpoint st face with
+          | Some Term.Interval_one ->
+              engine.apply_all st
+                (engine.apply st side (Term.VDef (Term.erased, [])))
+                rest
+          | _ -> Eval_interval.interval_stuck id arguments [ face ])
+      | ( Term.Kan (Term.Unglue { equiv_fun; glue }, _),
+          la :: lt :: base :: face :: family :: equiv :: element :: rest ) -> (
+          let face = engine.force st face in
+          match Eval_interval.interval_endpoint st face with
+          | Some Term.Interval_one ->
+              engine.apply_all st
+                (Eval_interval.glue_image engine st equiv_fun la lt base family
+                   equiv element)
+                rest
+          | _ -> (
+              match engine.force st element with
+              | Term.VDef (head, [ Term.EApp base; _; _; _; _; _; _; _ ])
+                when head = glue ->
+                  let base = Eval_operands.force_operand st base in
+                  engine.apply_all st base rest
+              | element ->
+                  Eval_interval.interval_stuck id arguments [ face; element ]))
+      | ( Term.Kan (Term.Unglue_universe { transport; glue }, names),
+          level :: face :: family :: _ :: element :: rest ) -> (
+          let face = engine.force st face in
+          match Eval_interval.interval_endpoint st face with
+          | Some Term.Interval_one ->
+              engine.apply_all st
+                (Eval_interval.transport_back engine st names transport level
+                   family element)
+                rest
+          | _ -> (
+              match engine.force st element with
+              | Term.VDef (head, [ Term.EApp base; _; _; _; _; _ ])
+                when head = glue ->
+                  let base = Eval_operands.force_operand st base in
+                  engine.apply_all st base rest
+              | element ->
+                  Eval_interval.interval_stuck id arguments [ face; element ]))
+      | ( Term.Kan (Term.Transport, names),
+          level :: family :: face :: base :: rest ) ->
+          Eval_transport.transport engine st id names level family face base
+            rest arguments
+      | ( Term.Kan (Term.Homogeneous_composition, names),
+          level :: type_ :: face :: sides :: base :: rest ) ->
+          Eval_faces.composition engine st id names level type_ face sides base
+            rest arguments
+      | ( Term.Kan (Term.Composition { transport; composition }, names),
+          level :: family :: face :: sides :: base :: rest ) ->
+          Eval_faces.heterogeneous_composition engine st ~transport ~composition
+            names level family face sides base rest
+      | _ -> Term.VDef (id, Term.spine_of arguments))
+  | Term.Axiom | Term.Datatype _ ->
+      Eval_rewriting.stuck_run engine st id arguments
+        (Term.VDef (id, Term.spine_of arguments))
+  | Term.Constructor _ ->
+      raise (Term.Internal "constructor used as a definition")

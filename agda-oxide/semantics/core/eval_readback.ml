@@ -1,0 +1,349 @@
+(* Projected lines can repeatedly unfold the same closure under the same
+   binder depth. Keep only completed reads within one quotation. The most
+   recent entries replace older ones even when the structural hashes agree. *)
+module Recent = struct
+  let threshold = 4096
+  let buckets = 1024
+  let ways = 8
+
+  type t = {
+    (* A full-context solution additionally checks scope and occurrences.
+       Ordinary readback has no forbidden meta. *)
+    solution : int;
+    mutable remaining : int;
+    mutable cursors : int array;
+    mutable levels : int array;
+    mutable values : Term.value array;
+    mutable terms : Term.term array;
+  }
+
+  let create ?(solution = -1) () =
+    {
+      solution;
+      remaining = threshold;
+      cursors = [||];
+      levels = [||];
+      values = [||];
+      terms = [||];
+    }
+
+  let start ?(buckets = buckets) table =
+    table.cursors <- Array.make buckets 0;
+    table.levels <- Array.make (buckets * ways) (-1);
+    table.values <- Array.make (buckets * ways) (Term.VLit (Term.Nat 0));
+    table.terms <- Array.make (buckets * ways) (Term.Var 0)
+
+  let bucket level value = Hashtbl.hash value lxor level land (buckets - 1)
+
+  type captures = Same_environment | Reopened_variables
+
+  (* Opening the same nested lambdas twice can rebuild a prefix of
+     fresh variables above a shared environment. Compare at most eight
+     bare levels. A different tail or any elimination needs a fresh read.
+     So does an unevaluated cell, which is not a bare level: the cells stay
+     unobserved, and the fresh read computes the same result. *)
+  let[@zero_alloc strict] rec same_variables remaining left right =
+    left == right
+    || remaining > 0
+       &&
+       match (left, right) with
+       | ( { Term.operand_raw = Term.VRigid (i, []) } :: xs,
+           { Term.operand_raw = Term.VRigid (j, []) } :: ys ) ->
+           i >= 0 && i = j && same_variables (remaining - 1) xs ys
+       | _ -> false
+
+  (* Keep the same binder and code in both modes. Only a sparse
+     solution read can reuse an opening across rebuilt variables.
+     A variable body itself may cost less to open than a charged hit. *)
+  let[@zero_alloc strict] same captures x y =
+    x == y
+    ||
+    match (x, y) with
+    | Term.VLam (a, c), Term.VLam (b, d) ->
+        a == b && c.Term.body == d.Term.body
+        && (c.env == d.env
+           ||
+           match (captures, c.body) with
+           | Reopened_variables, Term.App _ -> same_variables 8 c.env d.env
+           | _ -> false)
+    | _ -> false
+
+  let same_value x y = same Same_environment x y
+
+  let[@zero_alloc] rec search captures table level value slot remaining =
+    if remaining = 0 || table.levels.(slot) < 0 then Null
+    else if
+      table.levels.(slot) = level && same captures table.values.(slot) value
+    then This table.terms.(slot)
+    else search captures table level value (slot + 1) (remaining - 1)
+
+  let[@zero_alloc] find_matching captures table bucket level value =
+    search captures table level value (bucket * ways) ways
+
+  let find table bucket level value =
+    find_matching Same_environment table bucket level value
+
+  let remember table bucket level value term =
+    let cursor = table.cursors.(bucket) in
+    let slot = (bucket * ways) + cursor in
+    table.cursors.(bucket) <- (cursor + 1) mod ways;
+    table.levels.(slot) <- level;
+    table.values.(slot) <- value;
+    table.terms.(slot) <- term
+
+  (* The caller owns one read-only traversal and its budget. If the
+     first long branch starts the table, publish its ancestors too,
+     but only as each of them finishes. *)
+  let[@inline] read table level value ~captures ~(hit @ local) (visit @ local) =
+    match value with
+    | Term.VRigid (_, []) | Term.VLit _ | Term.VDef (_, []) | Term.VCon (_, [])
+      ->
+        visit ()
+    | _ when table.remaining > 0 ->
+        table.remaining <- table.remaining - 1;
+        let term = visit () in
+        if Array.length table.levels > 0 then
+          remember table (bucket level value) level value term;
+        term
+    | _ -> (
+        if Array.length table.levels = 0 then start table;
+        let slot = bucket level value in
+        match find_matching captures table slot level value with
+        | This term ->
+            hit ();
+            term
+        | Null ->
+            let term = visit () in
+            remember table slot level value term;
+            term)
+end
+
+type readback_query =
+  | Parent of int
+  | Pending of (int -> bool)
+  | Calls of (int -> bool)
+
+(* A transported function alone can be read back from its source spine.
+   A projection after its applications observes the returned record. Expose
+   the field before quoting it even when more arguments follow it. *)
+let rec field_result st = function
+  | Term.EProj _ :: [ Term.EApp _; Term.EApp _; Term.EApp _; Term.EApp _ ] ->
+      false
+  | Term.EProj _ :: _ -> true
+  | Term.EApp _ :: rest ->
+      Term.tick st;
+      field_result st rest
+  | [] -> raise (Term.Internal "malformed transported field")
+
+(* Keep the unevaluated literal prefix for readback. Constructor
+   consumers use [force] and expose one successor at a time. *)
+and force_for_quote (engine : Eval_operands.engine) st = function
+  | Term.VField_transport (_, spine) as value when field_result st spine ->
+      engine.force st value
+  | (Term.VField_transport _ | Term.VDef _) as value -> value
+  | value -> engine.force st value
+
+and quote (engine : Eval_operands.engine) st level value =
+  quote_part engine st None level value
+
+(* Test the same occurrence as [free_in 0 (quote st (parent + 1) value)].
+   Quotation shifts the index under binders, but the parent's rigid
+   level stays fixed. Include the terms on Pi binders as [free_in] does. *)
+and mentions_parent (engine : Eval_operands.engine) st parent value =
+  if st.Term.operand_capture = None && not (Eval_operands.rewriting_active st)
+  then
+    let query = Parent parent in
+    let rec visit level value =
+      readback_occurs engine st query visit level value
+    in
+    visit (parent + 1) value
+  else Term.free_in 0 (quote engine st (parent + 1) value)
+
+and readback_occurs (engine : Eval_operands.engine) st query visit level value =
+  Term.enter st;
+  let occurs value = visit level value in
+  let argument = function
+    | Term.EApp arg ->
+        let arg = Eval_operands.force_operand st arg in
+        occurs arg
+    | Term.EProj _ -> false
+  in
+  let body closure =
+    visit (level + 1) (engine.instantiate st closure (Term.VRigid (level, [])))
+  in
+  let found =
+    match force_for_quote engine st value with
+    | Term.VCall _ -> assert false
+    | Term.VRigid (i, spine) ->
+        (match query with
+        | Parent parent -> i = parent
+        | Pending _ | Calls _ -> false)
+        || List.exists argument spine
+    | Term.VFlex (id, spine) ->
+        (match query with
+        | Pending p -> p id
+        | Parent _ -> false
+        | Calls _ -> true)
+        || List.exists argument spine
+    | Term.VDef (id, spine)
+    | Term.VField_transport (id, spine)
+    | Term.VBlocked (id, spine, _) ->
+        (match query with Calls member -> member id | _ -> false)
+        || List.exists argument spine
+    | Term.VCon (_, fields) ->
+        List.exists
+          (fun field ->
+            let field = Eval_operands.force_operand st field in
+            occurs field)
+          fields
+    | Term.VLam (_, closure) -> body closure
+    | Term.VPi (binder, domain, closure) ->
+        (match query with
+        | Parent _ ->
+            Term.binder_uses
+              (fun term -> occurs (engine.eval st closure.Term.env term))
+              binder
+        | Pending _ | Calls _ -> false)
+        || occurs domain || body closure
+    | Term.VSort (Term.VUniverse v | Term.VProposition v | Term.VStrict v) ->
+        occurs v
+    | Term.VLevel (_, atoms) -> List.exists (fun (atom, _) -> occurs atom) atoms
+    | Term.VSort
+        ( Term.VOmega _ | Term.VStrict_omega _ | Term.VProposition_omega _
+        | Term.VInterval_universe | Term.VLevel_universe | Term.VSize_universe
+          )
+    | Term.VLit _ ->
+        false
+  in
+  st.Term.depth <- st.depth - 1;
+  found
+
+(* A transport line quotes the image of every call. Do not construct
+   inference spines for calls made while opening its binders. Keep lossy
+   reduction rules active and isolate this read from reusable openings
+   and split observations, which can outlive quotation. *)
+and quote_line (engine : Eval_operands.engine) st level value =
+  if st.Term.operand_capture <> None || Eval_operands.rewriting_active st then
+    quote engine st level value
+  else
+    let table = Some (Recent.create ()) in
+    if st.call_inference <> Term.Lossy || st.scope.reading_line then
+      quote_part engine st table level value
+    else (
+      st.scope.reading_line <- true;
+      match quote_part engine st table level value with
+      | result ->
+          st.scope.reading_line <- false;
+          result
+      | exception error ->
+          st.scope.reading_line <- false;
+          raise error)
+
+and quote_part (engine : Eval_operands.engine) st recent level value =
+  Term.enter st;
+  let term =
+    match recent with
+    | None -> quote_node engine st recent level value
+    | Some table ->
+        Recent.read table level value ~captures:Recent.Same_environment
+          ~hit:(fun () -> ())
+          (fun () -> quote_node engine st recent level value)
+  in
+  st.Term.depth <- st.depth - 1;
+  term
+
+and quote_node (engine : Eval_operands.engine) st recent level value =
+  match force_for_quote engine st value with
+  | Term.VCall _ -> assert false
+  | Term.VRigid (variable, _)
+    when (variable < 0 || variable >= level)
+         &&
+         match recent with
+         | Some table -> table.Recent.solution >= 0
+         | None -> false ->
+      raise Exit
+  | Term.VFlex (meta, _)
+    when match recent with
+         | Some table -> table.Recent.solution = meta
+         | None -> false ->
+      raise Exit
+  | Term.VRigid (variable, spine) ->
+      quote_spine engine st recent level (Term.var (level - variable - 1)) spine
+  | Term.VFlex (meta, spine) ->
+      quote_spine engine st recent level (Term.Meta meta) spine
+  | Term.VDef (id, spine)
+  | Term.VField_transport (id, spine)
+  | Term.VBlocked (id, spine, _) ->
+      quote_spine engine st recent level (Term.Def id) spine
+  | Term.VCon (constructor, fields) ->
+      List.fold_right
+        (fun field head ->
+          let field = Eval_operands.force_operand st field in
+          Term.App (head, quote_part engine st recent level field))
+        fields (Term.Con constructor)
+  | Term.VLam (binder, closure) ->
+      Term.Lam
+        ( binder,
+          quote_part engine st recent (level + 1)
+            (engine.instantiate st closure (Term.VRigid (level, []))) )
+  | Term.VPi (binder, type_, closure) ->
+      Term.Pi
+        ( Term.map_binder_terms
+            (fun tactic ->
+              quote_part engine st recent level
+                (engine.eval st closure.Term.env tactic))
+            binder,
+          quote_part engine st recent level type_,
+          quote_part engine st recent (level + 1)
+            (engine.instantiate st closure (Term.VRigid (level, []))) )
+  | Term.VSort (Term.VUniverse sort) ->
+      Term.Sort (Term.Universe (quote_part engine st recent level sort))
+  | Term.VSort (Term.VProposition sort) ->
+      Term.Sort (Term.Proposition (quote_part engine st recent level sort))
+  | Term.VSort (Term.VOmega sort) -> Term.Sort (Term.Omega sort)
+  | Term.VSort (Term.VStrict sort) ->
+      Term.Sort (Term.Strict (quote_part engine st recent level sort))
+  | Term.VSort (Term.VStrict_omega sort) -> Term.Sort (Term.Strict_omega sort)
+  | Term.VSort (Term.VProposition_omega sort) ->
+      Term.Sort (Term.Proposition_omega sort)
+  | Term.VSort Term.VInterval_universe -> Term.Sort Term.Interval_universe
+  | Term.VSort Term.VLevel_universe -> Term.Sort Term.Level_universe
+  | Term.VSort Term.VSize_universe -> Term.Sort Term.Size_universe
+  | Term.VLit literal -> Term.Lit literal
+  | Term.VLevel (constant, atoms) ->
+      Eval_operands.level_term constant
+        (List.map
+           (fun (atom, offset) ->
+             (quote_part engine st recent level atom, offset))
+           atoms)
+
+and quote_spine (engine : Eval_operands.engine) st recent level head spine =
+  match spine with
+  | [] -> head
+  | Term.EApp argument :: rest ->
+      let argument = Eval_operands.force_operand st argument in
+      let fn = quote_spine engine st recent level head rest in
+      Term.App (fn, quote_part engine st recent level argument)
+  | Term.EProj (field, projection) :: rest ->
+      Term.Proj (quote_spine engine st recent level head rest, field, projection)
+
+(* For the identity substitution, a well-scoped readback without the
+   target meta is already the solution body. On either failed check let
+   ordinary renaming distinguish a rigid cycle, a flexible occurrence and
+   optional transport levels. Only this read owns any completed subterms. *)
+let quote_full_solution (engine : Eval_operands.engine) st meta level value =
+  match value with
+  | (Term.VCon _ | Term.VDef (_, _ :: _))
+    when st.Term.faces.path >= 0 && st.operand_capture = None
+         && st.call_inference <> Term.Lossy
+         && not (Eval_operands.rewriting_active st) -> (
+      let depth = st.depth in
+      try
+        This
+          (quote_part engine st
+             (Some (Recent.create ~solution:meta ()))
+             level value)
+      with Exit ->
+        st.depth <- depth;
+        Null)
+  | _ -> Null

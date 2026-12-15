@@ -12,7 +12,30 @@
 (library
  (name eval)
  (public_name agx-semantics.eval)
- (modules eval)
+ (modules
+  eval
+  eval_application
+  eval_clauses
+  eval_deferred
+  eval_faces
+  eval_fields
+  eval_function
+  eval_glue
+  eval_identity
+  eval_interval
+  eval_levels
+  eval_limits
+  eval_literals
+  eval_naturals
+  eval_operands
+  eval_paths
+  eval_primitives
+  eval_projection
+  eval_quotation
+  eval_readback
+  eval_rewriting
+  eval_sealed
+  eval_transport)
  (libraries
   agx-word-select
   agx-semantics.term
@@ -87,8 +110,10 @@
   eval_levels_test
   eval_literals_test
   eval_limits_test
-  eval_rewrite_test
+  eval_rewriting_test
   eval_quotation_test
+  eval_interval_test
+  eval_identity_test
   eval_faces_test
   eval_glue_test
   eval_function_test
@@ -151,8 +176,10 @@
   core.agda
   term.agda
   eval.agda
+  eval_application.agda
   eval_bounds.agda
   eval_clauses.agda
+  eval_deferred.agda
   eval_faces.agda
   eval_fields.agda
   eval_function.agda
@@ -166,7 +193,10 @@
   eval_operands.agda
   eval_paths.agda
   eval_primitives.agda
+  eval_projection.agda
+  eval_quotation.agda
   eval_readback.agda
+  eval_rewriting.agda
   eval_sealed.agda
   eval_transport.agda
   rename.agda

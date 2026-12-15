@@ -1,0 +1,439 @@
+module Recent = Eval_readback.Recent
+
+(* Quotation reads a value graph back as a term tree. Evaluation shares a
+   value wherever an environment holds it, and the normal form of a copied
+   signature can repeat one value millions of times. A large quotation
+   therefore remembers the term of each value it has read back at a level,
+   by the value's identity, and reuses that term. The result is the same
+   tree with shared subterms. Nothing changes metavariable solutions while a
+   quotation runs, so a reused term is the term it would read again. Reuse
+   only skips work, so a quotation never takes more steps than before.
+   Decision 0466 records the measurements. *)
+module Quoted = struct
+  type policy = Primary | Siblings | Faces
+
+  type overflow =
+    | Discard
+    | Last of {
+        mutable level : int;
+        mutable value : Term.value;
+        mutable term : Term.term;
+      }
+    | Rotate of Recent.t
+
+  type t = {
+    overflow : overflow;
+    (* -1 marks an empty slot. *)
+    mutable levels : int array;
+    mutable values : Term.value array;
+    mutable terms : Term.term array;
+    mutable count : int;
+  }
+
+  (* Quotations below this many nodes do not build a table. *)
+  let threshold = 4096
+  let initial_capacity = 1024
+  let max_capacity = 1 lsl 20
+
+  (* Keep the first reads even when complex values hash alike. In a
+     shared graph, successive parents can have identical hash prefixes.
+     One rejected insertion keeps the just-finished child available to
+     its sibling. Face comparisons can also revisit more distant terms.
+     All entries belong to this one traversal. *)
+  let max_probes = 8
+  let overflow_buckets = 64
+
+  let create ?(policy = Primary) () =
+    let overflow =
+      match policy with
+      | Primary -> Discard
+      | Siblings ->
+          Last { level = -1; value = Term.VLit (Term.Nat 0); term = Term.Var 0 }
+      | Faces -> Rotate (Recent.create ())
+    in
+    {
+      overflow;
+      levels = Array.make initial_capacity (-1);
+      values = Array.make initial_capacity (Term.VLit (Term.Nat 0));
+      terms = Array.make initial_capacity (Term.Var 0);
+      count = 0;
+    }
+
+  (* The structural hash reads a bounded prefix of the value. Equal hashes
+     need not mean the same value: lookups compare identities. *)
+  let hash_key value level = Hashtbl.hash value lxor (level * 0x9e37_79b9)
+
+  (* A cubical line can reopen the same binder, code and environment in
+     a new lambda wrapper. Use the identity test of the line reader for
+     completed entries, keeping ordinary and captured reads unchanged. *)
+  let[@inline] same table a b =
+    match table.overflow with
+    | Discard -> a == b
+    | Last _ | Rotate _ -> Recent.same_value a b
+
+  let find table ~hash value level =
+    let mask = Array.length table.levels - 1 in
+    let rec probe index remaining =
+      if remaining = 0 then Null
+      else
+        let found = Array.unsafe_get table.levels index in
+        if found < 0 then Null
+        else if
+          found = level
+          && same table (Array.unsafe_get table.values index) value
+        then This (Array.unsafe_get table.terms index)
+        else probe ((index + 1) land mask) (remaining - 1)
+    in
+    match probe (hash land mask) max_probes with
+    | This _ as found -> found
+    | Null -> (
+        match table.overflow with
+        | Last x when x.level = level && Recent.same_value x.value value ->
+            This x.term
+        | Rotate recent when Array.length recent.levels > 0 ->
+            Recent.find recent (hash land (overflow_buckets - 1)) level value
+        | _ -> Null)
+
+  let rec add table ~hash value level term =
+    let capacity = Array.length table.levels in
+    if 2 * (table.count + 1) > capacity && capacity < max_capacity then (
+      let levels = table.levels
+      and values = table.values
+      and terms = table.terms in
+      table.levels <- Array.make (2 * capacity) (-1);
+      table.values <- Array.make (2 * capacity) (Term.VLit (Term.Nat 0));
+      table.terms <- Array.make (2 * capacity) (Term.Var 0);
+      table.count <- 0;
+      Array.iteri
+        (fun index level ->
+          if level >= 0 then
+            let value = values.(index) in
+            add table ~hash:(hash_key value level) value level terms.(index))
+        levels);
+    if 2 * (table.count + 1) <= Array.length table.levels then
+      let mask = Array.length table.levels - 1 in
+      let rec probe index remaining =
+        if remaining = 0 then false
+        else if Array.unsafe_get table.levels index < 0 then (
+          Array.unsafe_set table.levels index level;
+          Array.unsafe_set table.values index value;
+          Array.unsafe_set table.terms index term;
+          table.count <- table.count + 1;
+          true)
+        else probe ((index + 1) land mask) (remaining - 1)
+      in
+      if not (probe (hash land mask) max_probes) then
+        match table.overflow with
+        | Discard -> ()
+        | Last x ->
+            x.level <- level;
+            x.value <- value;
+            x.term <- term
+        | Rotate recent ->
+            if Array.length recent.levels = 0 then
+              Recent.start ~buckets:overflow_buckets recent;
+            Recent.remember recent
+              (hash land (overflow_buckets - 1))
+              level value term
+end
+
+type quote_table = Below_threshold of Quoted.policy | Sharing of Quoted.t
+
+type quotation = {
+  retain_calls : bool;
+  mutable remaining : int;
+  mutable table : quote_table;
+}
+
+(* Both full readback and a predicate can share completed visits. The
+   caller owns the table and decides which results to publish. *)
+let[@inline always] share_read quotation level value (read @ local)
+    (publish @ local) (hit @ local) =
+  match quotation.table with
+  | Below_threshold policy ->
+      if quotation.remaining > 0 then
+        quotation.remaining <- quotation.remaining - 1
+      else quotation.table <- Sharing (Quoted.create ~policy ());
+      let result = read () in
+      (* A child may have started the table. *)
+      (match quotation.table with
+      | Sharing table -> publish table (Quoted.hash_key value level) result
+      | Below_threshold _ -> ());
+      result
+  | Sharing table -> (
+      let hash = Quoted.hash_key value level in
+      match Quoted.find table ~hash value level with
+      | This term -> hit term
+      | Null ->
+          let result = read () in
+          publish table hash result;
+          result)
+
+(* Pending metas and potential calls ignore binder tactics, matching
+   their syntax walks. A match stops the
+   traversal. Until then membership of this private table records
+   absence only, so no syntax for the observed value is retained. *)
+let readback_matches (engine : Eval_operands.engine) st level query value =
+  let quotation =
+    {
+      retain_calls = false;
+      remaining = Quoted.threshold;
+      table = Below_threshold Siblings;
+    }
+  in
+  let rec visit level value =
+    match value with
+    | Term.VDef (id, []) -> (
+        match query with Eval_readback.Calls member -> member id | _ -> false)
+    | Term.VRigid (_, [])
+    | Term.VCon (_, [])
+    | Term.VLit _
+    | Term.VSort
+        ( Term.VOmega _ | Term.VStrict_omega _ | Term.VProposition_omega _
+        | Term.VInterval_universe | Term.VLevel_universe | Term.VSize_universe
+          ) ->
+        false
+    | _ ->
+        share_read quotation level value
+          (fun () ->
+            Eval_readback.readback_occurs engine st query visit level value)
+          (fun table hash found ->
+            if not found then
+              Quoted.add table ~hash value level (Term.Def Term.erased))
+          (fun _ -> false)
+  in
+  visit level value
+
+let readback_has_meta (engine : Eval_operands.engine) st level pending value =
+  readback_matches engine st level (Eval_readback.Pending pending) value
+
+let readback_may_call (engine : Eval_operands.engine) st level member value =
+  readback_matches engine st level (Eval_readback.Calls member) value
+
+(* Leaves need no forcing, evaluation, or depth: read them back directly. *)
+(* The binder of a [VPi] for a [Pi] over a context of [level] slots: its
+   tactic and transport levels are scoped in the environment of [closure]. *)
+let quote_binder (engine : Eval_operands.engine) st level binder closure =
+  Term.map_binder_terms
+    (fun tactic ->
+      Eval_readback.quote engine st level
+        (engine.eval st closure.Term.env tactic))
+    binder
+
+exception Escaping_argument
+
+let rec quote_shared (engine : Eval_operands.engine) st quotation level value =
+  match value with
+  | Term.VRigid (variable, _)
+    when quotation.retain_calls && (variable < 0 || variable >= level) ->
+      raise Escaping_argument
+  | Term.VRigid (variable, []) -> Term.var (level - variable - 1)
+  | Term.VCon (constructor, []) when not st.Term.rewriting.constructor_heads ->
+      Term.Con constructor
+  | Term.VDef (id, []) -> Term.Def id
+  | Term.VSort (Term.VOmega sort) -> Term.Sort (Term.Omega sort)
+  | Term.VSort (Term.VStrict_omega sort) -> Term.Sort (Term.Strict_omega sort)
+  | Term.VSort (Term.VProposition_omega sort) ->
+      Term.Sort (Term.Proposition_omega sort)
+  | Term.VSort Term.VInterval_universe -> Term.Sort Term.Interval_universe
+  | Term.VSort Term.VLevel_universe -> Term.Sort Term.Level_universe
+  | Term.VSort Term.VSize_universe -> Term.Sort Term.Size_universe
+  | Term.VLit literal -> Term.Lit literal
+  | _ ->
+      share_read quotation level value
+        (fun () -> read_back engine st quotation level value)
+        (fun table hash term -> Quoted.add table ~hash value level term)
+        Fun.id
+
+and read_back (engine : Eval_operands.engine) st quotation level value =
+  Term.enter st;
+  let term =
+    match
+      match value with
+      | Term.VCall _ when quotation.retain_calls -> value
+      | _ -> Eval_readback.force_for_quote engine st value
+    with
+    | Term.VCall (id, spine, _) ->
+        Term.tick st;
+        quote_elims engine st quotation level (Term.Def id) spine
+    | Term.VRigid (variable, spine) ->
+        if quotation.retain_calls && (variable < 0 || variable >= level) then
+          raise Escaping_argument;
+        quote_elims engine st quotation level
+          (Term.var (level - variable - 1))
+          spine
+    | Term.VFlex (meta, spine) ->
+        quote_elims engine st quotation level (Term.Meta meta) spine
+    | Term.VDef (id, spine)
+    | Term.VField_transport (id, spine)
+    | Term.VBlocked (id, spine, _) ->
+        quote_elims engine st quotation level (Term.Def id) spine
+    | Term.VCon (constructor, fields) ->
+        (* Fields are stored newest first. Read the tail first, as in
+           fold_right, without retaining the evaluator in a callback. *)
+        let rec apply_fields = function
+          | [] -> Term.Con constructor
+          | field :: rest ->
+              let head = apply_fields rest in
+              let value = Eval_operands.force_operand st field in
+              Term.App (head, quote_shared engine st quotation level value)
+        in
+        apply_fields fields
+    | Term.VLam (binder, closure) ->
+        Term.Lam
+          ( binder,
+            quote_shared engine st quotation (level + 1)
+              (engine.instantiate st closure (Term.VRigid (level, []))) )
+    | Term.VPi (binder, type_, closure) ->
+        Term.Pi
+          ( Term.map_binder_terms
+              (fun tactic ->
+                quote_shared engine st quotation level
+                  (engine.eval st closure.Term.env tactic))
+              binder,
+            quote_shared engine st quotation level type_,
+            quote_shared engine st quotation (level + 1)
+              (engine.instantiate st closure (Term.VRigid (level, []))) )
+    | Term.VSort (Term.VUniverse sort) ->
+        Term.Sort (Term.Universe (quote_shared engine st quotation level sort))
+    | Term.VSort (Term.VProposition sort) ->
+        Term.Sort
+          (Term.Proposition (quote_shared engine st quotation level sort))
+    | Term.VSort (Term.VOmega sort) -> Term.Sort (Term.Omega sort)
+    | Term.VSort (Term.VStrict sort) ->
+        Term.Sort (Term.Strict (quote_shared engine st quotation level sort))
+    | Term.VSort (Term.VStrict_omega sort) -> Term.Sort (Term.Strict_omega sort)
+    | Term.VSort (Term.VProposition_omega sort) ->
+        Term.Sort (Term.Proposition_omega sort)
+    | Term.VSort Term.VInterval_universe -> Term.Sort Term.Interval_universe
+    | Term.VSort Term.VLevel_universe -> Term.Sort Term.Level_universe
+    | Term.VSort Term.VSize_universe -> Term.Sort Term.Size_universe
+    | Term.VLit literal -> Term.Lit literal
+    | Term.VLevel (constant, []) -> Eval_operands.level_term constant []
+    | Term.VLevel (constant, atoms) ->
+        Eval_operands.level_term constant
+          (List.map
+             (fun (atom, offset) ->
+               (quote_shared engine st quotation level atom, offset))
+             atoms)
+  in
+  st.Term.depth <- st.depth - 1;
+  term
+
+and quote_elims (engine : Eval_operands.engine) st quotation level head spine =
+  match spine with
+  | [] -> head
+  | Term.EApp argument :: rest ->
+      let argument = Eval_operands.force_operand st argument in
+      let fn = quote_elims engine st quotation level head rest in
+      Term.App (fn, quote_shared engine st quotation level argument)
+  | Term.EProj (field, projection) :: rest ->
+      Term.Proj
+        (quote_elims engine st quotation level head rest, field, projection)
+
+let quote (engine : Eval_operands.engine) st level value =
+  let table =
+    if
+      st.Term.faces.path >= 0 && st.operand_capture = None
+      && not (Eval_operands.rewriting_active st)
+    then Below_threshold Siblings
+    else Below_threshold Primary
+  in
+  quote_shared engine st
+    { retain_calls = false; remaining = Quoted.threshold; table }
+    level value
+
+(* Re-evaluate signatures after a split without losing the family
+   calls used by lossy inference. A discarded argument can mention a
+   level outside the telescope. In that case restart ordinary readback
+   without sharing entries from the speculative traversal. *)
+let quote_signature (engine : Eval_operands.engine) st level value =
+  if
+    st.Term.call_inference = Term.Lossy
+    && st.operand_capture = None
+    && not (Eval_operands.rewriting_active st)
+  then (
+    let depth = st.depth in
+    try
+      quote_shared engine st
+        {
+          retain_calls = true;
+          remaining = Quoted.threshold;
+          table = Below_threshold Siblings;
+        }
+        level value
+    with Escaping_argument ->
+      st.depth <- depth;
+      quote engine st level value)
+  else quote engine st level value
+
+let quote_faces (engine : Eval_operands.engine) st level value =
+  quote_shared engine st
+    {
+      retain_calls = false;
+      remaining = Quoted.threshold;
+      table = Below_threshold Faces;
+    }
+    level value
+
+(* A named tactic is evaluated before it receives the reflected hole.
+   Its partial application retains values, not the checked arguments.
+   Recover their syntax only for an unchanged spine of plain binders.
+   The outermost App corresponds to the newest cell before the hole. *)
+let apply_tactic (engine : Eval_operands.engine) st env source hole =
+  let fn = engine.eval st env source in
+  let ordinary () = engine.apply st fn hole in
+  match (st.Term.operand_capture, fn) with
+  | Some capture, Term.VDef (id, (_ :: _ as spine)) -> (
+      let alias head =
+        match st.globals.(head).Term.definition with
+        | Term.Function
+            {
+              Term.tree = Some (Term.Body (Term.Def target));
+              Term.builtin = None;
+              _;
+            } ->
+            target = id && Term.rewrite_rules_for st head = []
+        | _ -> false
+      in
+      let rec aligned source spine tree =
+        match (source, spine, tree) with
+        | Term.App (head, _), Term.EApp _ :: rest, Term.Bind tree ->
+            Term.tick st;
+            aligned head rest tree
+        | Term.Def head, [], Term.Bind (Term.Body body)
+          when head = id || alias head ->
+            Some body
+        | _ -> None
+      in
+      let rec remember source cells =
+        match (source, cells) with
+        | Term.App (head, body), _ :: rest ->
+            Eval_operands.remember_operand st capture (Term.Bound_operand cells)
+              { Term.env; Term.body };
+            remember head rest
+        | _ -> ()
+      in
+      match st.globals.(id).Term.definition with
+      | Term.Function { Term.tree = Some tree; Term.builtin = None; _ }
+        when Term.rewrite_rules_for st id = [] -> (
+          match aligned source spine tree with
+          | None -> ordinary ()
+          | Some body ->
+              let cells =
+                List.map
+                  (function Term.EApp x -> x | Term.EProj _ -> assert false)
+                  spine
+              in
+              remember source cells;
+              Term.enter st;
+              let result =
+                Eval_clauses.case_body engine st body
+                  ({ Term.operand_raw = hole } :: cells)
+                  []
+              in
+
+              st.depth <- st.depth - 1;
+              result)
+      | _ -> ordinary ())
+  | _ -> ordinary ()

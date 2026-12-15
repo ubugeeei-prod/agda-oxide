@@ -1,0 +1,435 @@
+module Build = Eval_operands.Build
+
+let ( <@> ) = Eval_operands.( <@> )
+
+(* The checked equivalence function can itself be a projection applied
+   to its fifth binder. Its parameter terms may mention all five inputs,
+   but a saturated field body reads only the record. *)
+let glue_image_field st id =
+  let global = Term.global st id in
+  let rec binders n tree =
+    match tree with
+    | Term.Bind next when n > 0 -> binders (n - 1) next
+    | Term.Body (Term.App (parameters, Term.Var 0)) when n = 0 ->
+        Eval_fields.pending_field st 0 parameters
+    | _ -> Term.Ordinary_call
+  in
+  match global.Term.definition with
+  | Term.Function { Term.tree = Some tree; Term.builtin = None; _ }
+    when st.call_inference = Term.Unique
+         && st.operand_capture = None && (not global.sealed)
+         && not (Eval_operands.rewriting_active st) ->
+      binders 5 tree
+  | _ -> Term.Ordinary_call
+
+(* [transport_bound] visits live captures, including constructor fields
+   and the arguments of a neutral definition. Check only a pair's fields
+   or the last argument, which is first in the reversed spine. Look
+   through one forwarding lambda. Other inputs need ordinary readback. *)
+let glue_inputs st family size inputs =
+  let source =
+    match family with
+    | Term.VLam (_, { Term.env; body = Term.App (Term.Var n, Term.Var 0) })
+      when n > 0 && n <= 16 ->
+        Eval_operands.read_cell st env (n - 1)
+    | _ -> family
+  in
+  match source with
+  | Term.VLam (_, closure) ->
+      let live = Eval_limits.closure_slots closure.body in
+      let rec captured value mask limit = function
+        | x :: xs when limit > 0 && mask <> 0 ->
+            let x = Eval_operands.force_operand st x in
+            mask land 1 <> 0
+            && (value == x
+               ||
+               match x with
+               | Term.VCon (_, [ a; b ]) ->
+                   let a = Eval_operands.force_operand st a in
+                   let b = Eval_operands.force_operand st b in
+                   value == a || value == b
+               | Term.VDef (_, Term.EApp last :: _) ->
+                   let last = Eval_operands.force_operand st last in
+                   value == last
+               | _ -> false)
+            || captured value (mask asr 1) (limit - 1) xs
+        | _ -> false
+      in
+      let rec check limit = function
+        | [] -> true
+        | value :: rest ->
+            let value = Eval_operands.force_operand st value in
+            limit > 0
+            && (match value with
+               | Term.VRigid (i, []) -> i >= 0 && i < size
+               | Term.VDef (_, []) -> true
+               | _ -> captured value live 16 closure.env)
+            && check (limit - 1) rest
+      in
+      check 8 inputs
+  | _ -> false
+
+(* At the two endpoints [primPOr (~ i) i] selects its left and right
+   branches respectively. The partial element receives the canonical
+   erased proof. Only the first environment cell may depend on [i]. *)
+let glue_branches st (names : Term.kan_names) size family snd equiv =
+  let branches system =
+    match Eval_operands.observed st system with
+    | Term.VDef
+        ( head,
+          [
+            Term.EApp { Term.operand_raw = Term.VLam (_, right) };
+            Term.EApp { Term.operand_raw = Term.VLam (_, left) };
+            Term.EApp _;
+            Term.EApp { Term.operand_raw = Term.VRigid (j, []) };
+            Term.EApp { Term.operand_raw = Term.VDef (neg, negated) };
+            Term.EApp _;
+          ] )
+      when head >= 0 && head = st.Term.faces.union && neg >= 0
+           && neg = names.Term.negation && j = size && left.env == right.env
+      -> (
+        match Eval_operands.observed_spine st negated with
+        | [ Term.EApp { Term.operand_raw = Term.VRigid (i, []) } ] when i = size
+          -> (
+            let union = Term.global st head
+            and complement = Term.global st neg in
+            match
+              ( Eval_operands.observed_fields st left.env,
+                union.definition,
+                complement.definition )
+            with
+            | ( { Term.operand_raw = Term.VRigid (k, []) } :: inputs,
+                Term.Primitive (Term.Partial_union u),
+                Term.Primitive (Term.Interval_negation n) )
+              when k = size && (not union.sealed) && (not complement.sealed)
+                   && u = names.endpoints && n = names.endpoints
+                   && glue_inputs st family size inputs ->
+                #(This left.body, This right.body, inputs)
+            | _ -> #(Null, Null, []))
+        | _ -> #(Null, Null, []))
+    | _ -> #(Null, Null, [])
+  in
+  match equiv with
+  | Term.VLam
+      ( _,
+        {
+          Term.env = system :: _;
+          body = Term.Proj (Term.App (Term.Var 1, _), 1, projection);
+        } )
+    when projection = snd ->
+      let system = Eval_operands.force_operand st system in
+      branches system
+  | _ -> #(Null, Null, [])
+
+(* In Agda's [doHCompUKanOp], the endpoint-only system has empty
+   uniform extent. At zero transport extent, unglueU transports back
+   down the left edge, gcomp follows the base and transpProof at zero
+   transports forward up the right edge. *)
+let rec transport_universe (engine : Eval_operands.engine) st id
+    (names : Term.kan_names) size la sides a base =
+  let line =
+    Eval_function.close_transport_line engine st size
+      (Eval_function.abstract_line engine st size)
+  in
+  let zero = Term.VDef (names.Term.endpoints.zero, []) in
+  let one = Term.VDef (names.endpoints.one, []) in
+  let levels = line la and system = line sides in
+  let source =
+    Eval_interval.transport_back engine st names id
+      (engine.apply st levels zero)
+      (engine.apply st system zero)
+      base
+  in
+  let target = engine.apply_global st id [ levels; line a; zero; source ] in
+  Eval_interval.transport_side engine st names id ~reverse:false
+    (engine.apply st levels one)
+    (engine.apply st system one)
+    target
+
+(* A Glue system with a single common face across the transport
+   direction and a total final face. Both base and final side must be
+   closed datatypes. On the common face the equivalence stays fixed,
+   so gcomp has two constant walls. Project the fibre extension's
+   composition to its first field. *)
+and transport_uniform_glue (engine : Eval_operands.engine) st
+    (names : Term.kan_names) size kit la lt a face side equiv extent base =
+  let exception Unsupported in
+  let require b = if not b then raise Unsupported in
+  try
+    require (size < 4096);
+    Term.charge st size;
+    let zero = Term.VDef (names.Term.endpoints.zero, []) in
+    let one = Term.VDef (names.endpoints.one, []) in
+    let erased = Term.VDef (Term.erased, []) in
+    let line = Eval_function.abstract_line engine st size in
+    let finish value = engine.force st (engine.apply st (line value) one) in
+    let at value = engine.force st (engine.apply st value erased) in
+    let uniform =
+      match Eval_interval.uniform_face engine st names size face with
+      | Some u -> engine.force st u
+      | None -> raise Unsupported
+    in
+    let literal v =
+      match (Eval_interval.interval_view st v, v) with
+      | _, Term.VRigid (slot, []) -> (slot, true)
+      | Eval_interval.Interval_complement (Term.VRigid (slot, [])), _ ->
+          (slot, false)
+      | _ -> raise Unsupported
+    in
+    let slot, positive = literal uniform in
+    require
+      (slot >= 0 && slot < size
+      && (Eval_interval.interval_endpoint st extent = Some Term.Interval_zero
+         || literal extent = (slot, positive)));
+    require
+      (Eval_interval.interval_endpoint st (finish face) = Some Term.Interval_one);
+    let image =
+      match engine.force st base with
+      | Term.VDef (head, [ Term.EApp image; _; _; _; _; _; _; _ ])
+        when head >= 0
+             &&
+             match st.globals.(head).definition with
+             | Term.Primitive (Term.Kan (Term.Glue f, other)) ->
+                 f = kit.Term.equiv_fun && other = names
+             | _ -> false ->
+          let image = Eval_operands.force_operand st image in
+          image
+      | _ -> raise Unsupported
+    in
+    let restrict v =
+      let depth = max size (Eval_limits.rigid_bound engine st v) in
+      require (depth < 4096);
+      let env =
+        List.init depth (fun n ->
+            Term.tick st;
+            let i = depth - 1 - n in
+            {
+              Term.operand_raw =
+                (if i = slot then if positive then one else zero
+                 else Term.VRigid (i, []));
+            })
+      in
+      engine.force st
+        (engine.eval st env (Eval_readback.quote engine st depth v))
+    in
+    let data v =
+      match engine.force st v with
+      | Term.VDef (head, []) when head >= 0 && not st.globals.(head).sealed -> (
+          match st.globals.(head).definition with
+          | Term.Datatype
+              {
+                defined = true;
+                parameters = 0;
+                indices = 0;
+                record = false;
+                constructors;
+                _;
+              } ->
+              (head, constructors)
+          | _ -> raise Unsupported)
+      | _ -> raise Unsupported
+    in
+    (* Only point constructors without arguments can discharge an entire
+       composition here. In particular, retain the walls of a HIT. *)
+    let discrete (head, constructors) =
+      Array.for_all
+        (fun con ->
+          Term.tick st;
+          match st.globals.(con).type_ with
+          | Term.Def h -> h = head
+          | _ -> false)
+        constructors
+    in
+    let a = engine.force st a in
+    let initial = data a in
+    let target = at (finish side) in
+    let final = data target in
+    let fixed = restrict (at equiv) in
+    require
+      (Eval_limits.rigid_bound engine st fixed <= size
+      && Eval_limits.rigid_bound engine st la <= size
+      && Eval_limits.rigid_bound engine st lt <= size
+      && fst (data (restrict (at side))) = fst final);
+    let opp = engine.apply_global st names.negation [ uniform ] in
+    let boundary =
+      engine.apply_global st names.endpoints.max [ uniform; opp ]
+    in
+    let hcomp level ty sides value =
+      engine.apply_global st st.faces.hcomp
+        [ level; ty; boundary; sides; value ]
+    in
+    let point v =
+      match engine.force st v with
+      | Term.VCon (k, []) -> k
+      | _ -> raise Unsupported
+    in
+    let partial =
+      Term.VLam
+        ( { (Term.explicit "o") with Term.irrelevant = true },
+          { Term.env = [ { Term.operand_raw = image } ]; body = Term.Var 1 } )
+    in
+    let moved =
+      if discrete initial then (
+        ignore (point image);
+        image)
+      else hcomp la a (Eval_fields.constant_line partial) image
+    in
+    let final_equiv = at (finish equiv) in
+    let pair =
+      match final_equiv with
+      | Term.VCon (c, [ _; _ ]) -> c
+      | _ -> raise Unsupported
+    in
+    let contract value arg =
+      engine.apply st
+        (engine.project st (engine.project st value 1 kit.Term.snd) 0 kit.proof)
+        arg
+    in
+    let centre =
+      engine.project st
+        (engine.project st (contract final_equiv moved) 0 kit.fst)
+        0 kit.fst
+    in
+    (* On the common face, the transported side is the original element.
+       Contract towards its fibre with reflexive image path. *)
+    let fixed_image = restrict image in
+    let contraction =
+      engine.project st (contract fixed fixed_image) 1 kit.snd
+    in
+    let path =
+      engine.apply st contraction
+        (Term.VCon
+           ( pair,
+             [
+               { Term.operand_raw = Eval_fields.constant_line fixed_image };
+               { Term.operand_raw = restrict base };
+             ] ))
+    in
+    let level = max (Eval_limits.rigid_bound engine st path) size in
+    require (level < 4096);
+    let wall =
+      match
+        Eval_interval.path_body engine st (engine.force st path)
+          (Term.VRigid (level, []))
+      with
+      | This p -> engine.project st p 0 kit.fst
+      | Null -> raise Unsupported
+    in
+    (* The opposite wall stays at the centre of the final fibre. *)
+    if discrete final && point centre = point wall then Some centre
+    else
+      let b = Build.create () in
+      let cap = Build.capture b in
+      let branch x = Build.lambda ~irrelevant:true "o" (fun _ -> x) in
+      let body =
+        Build.lambda "k"
+          (fun k ->
+            Build.applied
+              (Build.global st.faces.union)
+              [
+                cap lt;
+                cap uniform;
+                cap opp;
+                branch (cap target);
+                branch
+                  (cap (Eval_function.abstract_line engine st level wall) <@> k);
+                branch (cap centre);
+              ])
+          0
+      in
+      Some (hcomp lt target (engine.eval st (Build.environment b) body) centre)
+  with Unsupported -> None
+
+(* On the two endpoint faces the uniform part of the system is empty.
+   At extent zero, Agda's gcomp is ordinary transport and equivProof
+   selects the centre of the fibre of the final equivalence. *)
+and transport_glue (engine : Eval_operands.engine) st id
+    (names : Term.kan_names) size kit family la lt a side equiv base =
+  let zero = Term.VDef (names.Term.endpoints.zero, []) in
+  let one = Term.VDef (names.endpoints.one, []) in
+  let base_lines () =
+    let line = Eval_function.abstract_line engine st size in
+    let levels = line la and types = line a in
+    #(levels, types, line)
+  in
+  let move levels types image =
+    engine.apply_global st id [ levels; types; zero; image ]
+  in
+  let erased = Term.VDef (Term.erased, []) in
+  let at line point = engine.apply st (engine.apply st line point) erased in
+  let #(transported, final) =
+    match glue_image_field st kit.Term.equiv_fun with
+    | Term.Field_call plan -> (
+        let forward levels types e =
+          move levels types
+            (glue_forward engine st plan.field plan.projection base e)
+        in
+        match glue_branches st names size family kit.snd equiv with
+        | #(This left, This right, inputs) ->
+            let select body point =
+              glue_select engine st kit.snd inputs body point erased
+            in
+            (* The validated tail excludes the fresh point. A base type
+               and level already in that tail are constant along the line. *)
+            let #(levels, types) =
+              let captured v =
+                List.exists
+                  (fun cell -> Eval_operands.force_operand st cell == v)
+                  inputs
+              in
+              if captured la && captured a then
+                #(Eval_fields.constant_line la, Eval_fields.constant_line a)
+              else
+                let #(levels, types, _) = base_lines () in
+                #(levels, types)
+            in
+            let transported = forward levels types (select left zero) in
+            #(transported, select right one)
+        | _ ->
+            let #(levels, types, line) = base_lines () in
+            let equivalences = line equiv in
+            let transported = forward levels types (at equivalences zero) in
+            #(transported, at equivalences one))
+    | _ ->
+        let #(levels, types, line) = base_lines () in
+        let equivalences = line equiv in
+        let image =
+          Eval_interval.glue_image engine st kit.equiv_fun
+            (engine.apply st levels zero)
+            (engine.apply st (line lt) zero)
+            (engine.apply st types zero)
+            (engine.apply st (line side) zero)
+            (engine.apply st equivalences zero)
+            base
+        in
+        let transported = move levels types image in
+        #(transported, at equivalences one)
+  in
+  glue_centre engine st kit transported final
+
+(* A validated pair of branches can also be applied directly. Keep their
+   evaluation order, field projections and resource checks in one place. *)
+and glue_select (engine : Eval_operands.engine) st snd inputs body point erased
+    =
+  Term.tick st;
+  let pair =
+    engine.apply_body st ({ Term.operand_raw = point } :: inputs) body erased []
+  in
+  engine.project st pair 1 snd
+
+and glue_forward (engine : Eval_operands.engine) st field projection base e =
+  Term.enter st;
+  Term.tick st;
+  let f = Eval_interval.project_field_call engine st e field projection in
+  let image = engine.apply st f base in
+  st.depth <- st.depth - 1;
+  image
+
+and glue_centre (engine : Eval_operands.engine) st kit transported final =
+  let proof =
+    engine.project st (engine.project st final 1 kit.Term.snd) 0 kit.proof
+  in
+  let centre =
+    engine.project st (engine.apply st proof transported) 0 kit.fst
+  in
+  engine.project st centre 0 kit.fst

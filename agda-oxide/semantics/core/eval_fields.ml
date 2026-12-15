@@ -1,0 +1,533 @@
+(* Only a fresh interior point permits ignoring the endpoint terms.
+   Keep the original application in any stuck spine. *)
+let captured_path st env = function
+  | Term.App
+      ( Term.App
+          ( Term.App (Term.App (Term.App (Term.App (Term.Def id, _), _), _), _),
+            Term.Var slot ),
+        Term.Var 0 )
+    when id >= 0 && id < st.Term.global_count && id = st.faces.path_elim
+         && slot > 0 && slot <= 32 && st.operand_capture = None
+         && (not (Eval_operands.rewriting_active st))
+         && (not st.globals.(id).Term.sealed)
+         && st.globals.(id).Term.definition = Term.Primitive Term.Path_apply ->
+      This (Eval_operands.read_cell st env (slot - 1))
+  | _ -> Null
+
+let interior_family st family =
+  match family with
+  | Term.VLam (_, c) -> (
+      match captured_path st c.env c.body with
+      | This (Term.VLam _ as path) -> path
+      | _ -> family)
+  | _ -> family
+
+let constant_line value =
+  Term.VLam
+    ( Term.explicit "i",
+      { Term.env = [ { Term.operand_raw = value } ]; body = Term.Var 1 } )
+
+(* An applied record has no head reduction for transport. Follow only
+   plain binders up to the fresh point, without inspecting any operand.
+   A later projection still opens the original family. *)
+let applied_record_family st family =
+  let applied st id arity =
+    arity > 0 && id >= 0 && id < st.Term.global_count && id <> st.faces.path
+    &&
+    let global = st.globals.(id) in
+    match global.Term.definition with
+    | Term.Datatype data ->
+        data.record && data.defined && (not global.sealed)
+        && data.parameters = arity
+    | _ -> false
+  in
+  let rec arguments st id arity = function
+    | Term.EApp _ :: rest when arity < 32 -> arguments st id (arity + 1) rest
+    | [] -> applied st id arity
+    | _ -> false
+  in
+  let rec record st arity = function
+    | Term.App (fn, _) when arity < 32 -> record st (arity + 1) fn
+    | Term.Def id -> applied st id arity
+    | _ -> false
+  in
+  let rec bind st remaining spine tree =
+    match (spine, tree) with
+    | [], Term.Bind (Term.Body body) -> record st 0 body
+    | Term.EApp _ :: rest, Term.Bind subtree when remaining > 0 ->
+        bind st (remaining - 1) rest subtree
+    | _ -> false
+  in
+  match family with
+  | Term.VLam (_, { Term.env = [ cell ]; body = Term.Var 1 }) -> (
+      (* [record] rejects the body [Var 1]. *)
+      match Eval_operands.force_operand st cell with
+      | Term.VDef (id, spine) -> arguments st id 0 spine
+      | _ -> false)
+  | Term.VLam (_, closure) -> record st 0 closure.body
+  | Term.VDef (id, spine) when id >= 0 && id < st.global_count -> (
+      let global = st.globals.(id) in
+      match global.Term.definition with
+      | Term.Function { Term.tree = Some tree; Term.builtin = None; _ }
+        when not global.sealed ->
+          bind st 31 spine tree
+      | _ -> false)
+  | _ -> false
+
+(* A named family may be partially applied. Only cross plain binders.
+   A split on the final argument needs its actual filler even if every
+   leaf has a closed body. *)
+let constant_family st id spine =
+  let rec ignores tree spine =
+    Term.tick st;
+    match (spine, tree) with
+    | [], Term.Bind (Term.Body body) -> not (Term.free_in 0 body)
+    | Term.EApp _ :: rest, Term.Bind subtree -> ignores subtree rest
+    | _ -> false
+  in
+  id >= 0 && id < st.Term.global_count && st.operand_capture = None
+  && (not (Eval_operands.rewriting_active st))
+  &&
+  let global = st.globals.(id) in
+  match global.Term.definition with
+  | Term.Function { tree = Some tree; builtin = None; _ } when not global.sealed
+    ->
+      ignores tree spine
+  | _ -> false
+
+(* Select a generated eta field only while its source and both helpers
+   are visible. The helper takes the same arguments as the producer. *)
+let pair_field st id spine field projection =
+  let rec saturated remaining = function
+    | [] -> remaining = 1
+    | Term.EApp _ :: tail when remaining > 1 -> saturated (remaining - 1) tail
+    | _ -> false
+  in
+  let ready helper =
+    let g = st.Term.globals.(helper) in
+    (not g.Term.sealed)
+    &&
+    match g.definition with
+    | Term.Function { Term.tree = Some _; Term.builtin = None; _ } -> true
+    | _ -> false
+  in
+  let g = st.globals.(id) in
+  match (g.Term.call_plan, g.definition) with
+  | ( Term.Pair_call plan,
+      Term.Function { Term.tree = Some tree; Term.builtin = None; _ } )
+    when tree == plan.source && (not g.sealed)
+         && (field = 0 || field = 1)
+         && saturated plan.arity spine -> (
+      let owner = st.globals.(plan.record) in
+      match owner.Term.definition with
+      | Term.Datatype info
+        when (not owner.sealed) && info.Term.record && info.defined && info.eta
+             && Array.length info.projections = 2
+             && info.projections.(field) = projection
+             && (not
+                   (Term.irrelevant_field info 0 || Term.irrelevant_field info 1))
+             && ready plan.first && ready plan.second ->
+          if field = 0 then plan.first else plan.second
+      | _ -> -1)
+  | _ -> -1
+
+(* A projected function can be a wrapper that just forwards all its
+   arguments to a pair producer. Match one complete application, with
+   the newest binder last. Never follow a second wrapper or a partial
+   application. The target still has to pass [pair_field]. *)
+let forwarded_pair st id spine =
+  let rec arguments index arity = function
+    | Term.App (fn, Term.Var i) when i = index && index < arity ->
+        arguments (index + 1) arity fn
+    | Term.Def target
+      when index = arity && target >= 0 && target < st.Term.global_count ->
+        target
+    | _ -> -1
+  in
+  let rec parameters count tree supplied =
+    match (tree, supplied) with
+    | Term.Bind rest, Term.EApp _ :: tail when count < 31 ->
+        parameters (count + 1) rest tail
+    | Term.Bind (Term.Body body), [] -> arguments 0 (count + 1) body
+    | _ -> -1
+  in
+  let g = st.globals.(id) in
+  match g.Term.definition with
+  | Term.Function { Term.tree = Some tree; Term.builtin = None; _ }
+    when not g.sealed ->
+      parameters 0 tree spine
+  | _ -> -1
+
+(* The caller has supplied a record immediately after the parameters
+   of a projection. Validate the field plan before evaluating any part
+   of the body. Stop at the same arity limit as [compile_call]. *)
+let rec pending_field st count = function
+  | Term.App (fn, _) when count < 31 -> pending_field st (count + 1) fn
+  | Term.Def id when id >= 0 && id < st.Term.global_count -> (
+      let global = st.globals.(id) in
+      match (global.Term.call_plan, global.definition) with
+      | ( (Term.Field_call plan as call),
+          Term.Function
+            { Term.tree = Some (Term.Bind tree); Term.builtin = None; _ } )
+        when count = plan.remaining_binders
+             && tree == plan.after_first && not global.sealed ->
+          call
+      | _ -> Term.Ordinary_call)
+  | _ -> Term.Ordinary_call
+
+(* When the last binder is the point and the body returns its immediate
+   predecessor, the partial function is a constant path. Only accept
+   plain applications and binders, including the point in the arity cap. *)
+let rec constant_path remaining spine tree =
+  match (spine, tree) with
+  | [], Term.Bind (Term.Body (Term.Var 1)) -> true
+  | Term.EApp _ :: tail, Term.Bind next when remaining > 0 ->
+      constant_path (remaining - 1) tail next
+  | _ -> false
+
+(* Project the captured pair before computing a fresh bound. The field
+   plan reads only its receiver. Neither the implicit parameters nor the
+   other component can contribute a variable to the selected line. *)
+let projected_family st family =
+  match family with
+  | Term.VLam (_, { Term.env; body = Term.App (parameters, receiver) })
+    when st.Term.call_inference = Term.Unique -> (
+      match captured_path st env receiver with
+      | This (Term.VDef (id, (Term.EApp pair :: _ as spine)))
+        when id >= 0 && id < st.global_count && not st.globals.(id).sealed -> (
+          match Eval_operands.force_operand st pair with
+          | Term.VCon (_, [ snd; fst ]) -> (
+              let snd = Eval_operands.force_operand st snd in
+              let fst = Eval_operands.force_operand st fst in
+              match st.globals.(id).definition with
+              | Term.Function { tree = Some tree; builtin = None; _ }
+                when constant_path 31 spine tree -> (
+                  match pending_field st 0 parameters with
+                  | Term.Field_call { field = 0; _ } -> constant_line fst
+                  | Term.Field_call { field = 1; _ } -> constant_line snd
+                  | _ -> family)
+              | _ -> family)
+          | _ -> family)
+      | _ -> family)
+  | _ -> family
+
+(* Project a homogeneous composition at a universe-valued record field.
+   A direct parameter supplies its level. Project the partial element
+   at its original interval and face witness as well as the base. *)
+let rec project_composition (engine : Eval_operands.engine) st id spine head
+    parameters face sides base field projection =
+  let stuck () = Term.VDef (id, Term.EProj (field, projection) :: spine) in
+  let rec follow remaining type_ args =
+    Term.tick st;
+    match (engine.force st type_, args) with
+    | Term.VPi (_, domain, c), arg :: rest -> (
+        if remaining > 0 then
+          follow (remaining - 1) (engine.instantiate st c arg) rest
+        else
+          match (engine.force st domain, engine.force st arg) with
+          | Term.VSort (Term.VUniverse level), Term.VSort (Term.VUniverse _) ->
+              let wall =
+                Term.VLam
+                  ( Term.explicit "i",
+                    {
+                      Term.env = [ { Term.operand_raw = sides } ];
+                      Term.body =
+                        Term.Lam
+                          ( { (Term.explicit "o") with Term.irrelevant = true },
+                            Term.Proj
+                              ( Term.App
+                                  (Term.App (Term.Var 2, Term.Var 1), Term.Var 0),
+                                field,
+                                projection ) );
+                    } )
+              in
+              engine.apply_global st id
+                [
+                  level;
+                  arg;
+                  face;
+                  wall;
+                  engine.project st base field projection;
+                ]
+          | _ -> stuck ())
+    | _ -> stuck ()
+  in
+  match st.Term.globals.(head).Term.definition with
+  | Term.Datatype info
+    when info.Term.record && info.defined && info.eta
+         && field < Array.length info.transport_parameters
+         && info.projections.(field) = projection
+         && List.compare_length_with parameters info.parameters = 0
+         && List.for_all
+              (function Term.EApp _ -> true | _ -> false)
+              parameters -> (
+      match info.transport_parameters.(field) with
+      | Term.Type_parameter pos ->
+          follow pos st.globals.(head).Term.type_value
+            (Eval_operands.arguments_of st parameters)
+      | _ -> stuck ())
+  | _ -> stuck ()
+
+(* Within one evaluation the stuck transport and its projections often
+   open the same record family. Reuse only the opened type. Each field
+   must still pass the record, telescope and dependency checks below. *)
+and remember_line st family size line =
+  let cache = st.Term.scope in
+  match line with
+  | Term.VDef (head, _) when Eval_limits.can_reuse_opening st -> (
+      match st.globals.(head).Term.definition with
+      | Term.Datatype { Term.record = true; _ } ->
+          let index = cache.Term.line_count mod Array.length cache.lines in
+          cache.lines.(index) <- Some (family, size, line);
+          cache.line_count <- cache.line_count + 1
+      | _ -> ())
+  | _ -> ()
+
+and open_record_line (engine : Eval_operands.engine) st family =
+  let open_line () =
+    let size = Eval_limits.transport_bound engine st family in
+    let line =
+      engine.force st (engine.apply st family (Term.VRigid (size, [])))
+    in
+    remember_line st family size line;
+    #(size, line)
+  in
+  let cache = st.Term.scope in
+  if Eval_limits.can_reuse_opening st then
+    let rec find i =
+      if i < 0 then open_line ()
+      else
+        match cache.Term.lines.(i) with
+        | Some (original, size, line) when original == family ->
+            Term.tick st;
+            #(size, line)
+        | _ -> find (i - 1)
+    in
+    find (min (Array.length cache.lines) cache.line_count - 1)
+  else open_line ()
+
+(* Transport the second component of a dependent pair at empty extent.
+   At i its type is B i (transp (λ j → A (i ∧ j)) (~ i) a).
+   Close the three open lines before capturing the base. Its free
+   variables need not be among those of the type family. *)
+and transport_second (engine : Eval_operands.engine) st id
+    (names : Term.kan_names) size face la a lb b first second =
+  Term.charge st size;
+  let env =
+    List.init size (fun i ->
+        { Term.operand_raw = Term.VRigid (size - 1 - i, []) })
+  in
+  let ordinary value =
+    Term.VLam
+      ( Term.explicit "i",
+        {
+          Term.env;
+          Term.body = Eval_readback.quote_line engine st (size + 1) value;
+        } )
+  in
+  let line = Eval_function.close_transport_line engine st size ordinary in
+  let point =
+    Term.App
+      (Term.App (Term.Def names.Term.endpoints.min, Term.Var 1), Term.Var 0)
+  in
+  let along index =
+    Term.Lam (Term.explicit "j", Term.App (Term.Var index, point))
+  in
+  let filler =
+    List.fold_left
+      (fun f x -> Term.App (f, x))
+      (Term.Def id)
+      [
+        along 2;
+        along 3;
+        Term.App (Term.Def names.negation, Term.Var 0);
+        Term.Var 4;
+      ]
+  in
+  let family =
+    Term.VLam
+      ( Term.explicit "i",
+        {
+          Term.env =
+            [
+              { Term.operand_raw = line la };
+              { Term.operand_raw = line a };
+              { Term.operand_raw = line b };
+              { Term.operand_raw = first };
+            ];
+          Term.body = Term.App (Term.App (Term.Var 3, Term.Var 0), filler);
+        } )
+  in
+  engine.apply_global st id [ line lb; family; face; second ]
+
+(* A field type can be a parameter or a family applied to an earlier
+   projection. When both the family and its universe ignore that
+   projection, transport needs no filler for the earlier field. *)
+and project_transport (engine : Eval_operands.engine) st ~defer id spine family
+    face base field projection =
+  Eval_limits.with_line_bounds st (fun () ->
+      project_transport_line engine st ~defer id spine family face base field
+        projection)
+
+and project_transport_line (engine : Eval_operands.engine) st ~defer id spine
+    family face base field projection =
+  let parent =
+    match spine with
+    | Term.EProj (index, name) :: _ -> Some (index, name)
+    | _ -> None
+  in
+  let stuck () = Term.VDef (id, Term.EProj (field, projection) :: spine) in
+  let #(size, record) = open_record_line engine st family in
+  let move type_ arg =
+    match engine.force st type_ with
+    | Term.VSort (Term.VUniverse level) ->
+        let base =
+          match parent with
+          | None -> base
+          | Some (index, name) -> engine.project st base index name
+        in
+        Eval_function.transport_field engine st id size face level arg
+          { Term.operand_raw = engine.project st base field projection }
+    | _ -> stuck ()
+  in
+  let dependent first a codomain arg =
+    match (first, st.Term.globals.(id).Term.definition) with
+    | Some (fst, level, args), Term.Primitive (Term.Kan (Term.Transport, names))
+      when names.Term.negation >= 0 && names.endpoints.min >= 0
+           && st.operand_capture = None
+           && (not (Eval_operands.rewriting_active st))
+           && Eval_interval.interval_endpoint st (engine.force st face)
+              = Some Term.Interval_zero -> (
+        match
+          engine.force st
+            (engine.instantiate st codomain (Term.VDef (Term.erased, [])))
+        with
+        | Term.VSort (Term.VUniverse lb) ->
+            Term.charge st (List.length args);
+            let la =
+              engine.eval st
+                (List.rev_map (fun value -> { Term.operand_raw = value }) args)
+                level
+            in
+            transport_second engine st id names size face la a lb arg
+              (engine.project st base 0 fst)
+              (engine.project st base field projection)
+        | _ -> stuck ())
+    | _ -> stuck ()
+  in
+  let rec follow first remaining type_ args =
+    Term.tick st;
+    match (engine.force st type_, args) with
+    | Term.VPi (_, domain, _), arg :: _ when remaining = 0 -> (
+        match engine.force st domain with
+        | Term.VPi (_, a, codomain) when not (Term.free_in 0 codomain.Term.body)
+          -> (
+            match engine.force st arg with
+            | Term.VLam (_, body) when not (Term.free_in 0 body.Term.body) ->
+                let unused = Term.VDef (Term.erased, []) in
+                move
+                  (engine.instantiate st codomain unused)
+                  (engine.instantiate st body unused)
+            | Term.VDef (head, args) when constant_family st head args ->
+                let unused = Term.VDef (Term.erased, []) in
+                move
+                  (engine.instantiate st codomain unused)
+                  (engine.apply st arg unused)
+            | _ -> dependent first a codomain arg)
+        | domain -> move domain arg)
+    | Term.VPi (_, _, closure), arg :: rest ->
+        follow first (remaining - 1) (engine.instantiate st closure arg) rest
+    | _ -> stuck ()
+  in
+  (* The second projection may discard the dependency of its parent.
+     Open the parent on a fresh record. Neither the final field domain
+     nor its universe may mention this record. *)
+  let target =
+    match (parent, record) with
+    | None, _ -> record
+    | Some (index, outer), Term.VDef (head, params)
+      when not st.globals.(head).Term.sealed -> (
+        match st.globals.(head).Term.definition with
+        | Term.Datatype info
+          when info.Term.record && info.eta && info.defined
+               && index < Array.length info.transport_parameters
+               && info.projections.(index) = outer
+               && List.compare_length_with params info.parameters = 0
+               && List.for_all
+                    (function Term.EApp _ -> true | _ -> false)
+                    params ->
+            let rec instantiate_args t = function
+              | [] -> engine.force st t
+              | a :: rest -> (
+                  Term.tick st;
+                  match engine.force st t with
+                  | Term.VPi (_, _, c) ->
+                      instantiate_args (engine.instantiate st c a) rest
+                  | _ -> Term.VDef (Term.erased, []))
+            in
+            instantiate_args st.globals.(outer).Term.type_value
+              (Eval_operands.arguments_of st params
+              @ [ Term.VRigid (size + 1, []) ])
+        | _ -> Term.VDef (Term.erased, []))
+    | _ -> Term.VDef (Term.erased, [])
+  in
+  match target with
+  | Term.VDef (head, parameters) when not st.globals.(head).Term.sealed -> (
+      match st.globals.(head).Term.definition with
+      | Term.Datatype info
+        when info.Term.record && info.defined
+             && field < Array.length info.transport_parameters
+             && (info.eta
+                || parent = None
+                   &&
+                   match info.transport_parameters.(field) with
+                   | Term.Function_field _ -> true
+                   | _ -> false)
+             && info.transport_parameters.(field) <> Term.Needs_filler
+             && info.projections.(field) = projection
+             && List.compare_length_with parameters info.parameters = 0
+             && List.for_all
+                  (function Term.EApp _ -> true | _ -> false)
+                  parameters -> (
+          match info.transport_parameters.(field) with
+          | Term.Needs_filler -> stuck ()
+          | (Term.Family_parameter _ | Term.Type_parameter _)
+            when parent <> None ->
+              stuck ()
+          | Term.Family_parameter { position; first_level } ->
+              let args = Eval_operands.arguments_of st parameters in
+              let first = Some (info.projections.(0), first_level, args) in
+              follow first position st.globals.(head).Term.type_value args
+          | Term.Type_parameter position ->
+              follow None position st.globals.(head).Term.type_value
+                (Eval_operands.arguments_of st parameters)
+          | Term.Function_field _
+            when defer && parent = None
+                 && st.call_inference = Term.Unique
+                 && st.operand_capture = None
+                 && not (Eval_operands.rewriting_active st) ->
+              Term.VField_transport (id, Term.EProj (field, projection) :: spine)
+          | Term.Independent_field { level; domain }
+          | Term.Function_field { level; domain } ->
+              Term.charge st info.parameters;
+              let env =
+                { Term.operand_raw = Term.VDef (Term.erased, []) }
+                :: List.map
+                     (function
+                       | Term.EApp arg -> arg
+                       | _ -> raise (Term.Internal "record argument"))
+                     parameters
+              in
+
+              let level, domain =
+                (engine.eval st env level, engine.eval st env domain)
+              in
+              if
+                parent <> None
+                && (Eval_readback.mentions_parent engine st (size + 1) level
+                   || Eval_readback.mentions_parent engine st (size + 1) domain
+                   )
+              then stuck ()
+              else move (Term.VSort (Term.VUniverse level)) domain)
+      | _ -> stuck ())
+  | _ -> stuck ()

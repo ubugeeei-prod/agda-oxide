@@ -1,0 +1,299 @@
+(* The outcome of matching a rewrite rule: it applies, it cannot apply, it
+   may apply once the blocker is resolved, or agx cannot decide whether two
+   occurrences of a variable are convertible, which leaves the application
+   stuck without trying the remaining rules. *)
+type rewrite_match = Matched | Unmatched | Waiting of int | Undecided
+
+(* An application that its definition leaves stuck, which rewrite rules for
+   its head may still reduce, as in Agda's [rewrite]: when a rule matches,
+   its right-hand side replaces the arguments it consumes. *)
+let[@inline] rec stuck_run (engine : Eval_operands.engine) st id arguments stuck
+    =
+  if Eval_operands.rewriting_active st then rewrite engine st id arguments stuck
+  else stuck
+
+and rewrite (engine : Eval_operands.engine) st id arguments stuck =
+  match Term.rewrite_rules_for st id with
+  | [] -> stuck
+  | rules ->
+      try_rewrite engine st arguments (List.length arguments) stuck Term.rigid
+        rules
+
+and try_rewrite (engine : Eval_operands.engine) st arguments count stuck blocker
+    = function
+  | [] -> (
+      if
+        (* No rule applies. One that may apply once a metavariable is solved
+         makes the application wait for it. *)
+        blocker = Term.rigid
+      then stuck
+      else
+        match stuck with
+        | Term.VDef (id, spine) -> Term.VBlocked (id, spine, blocker)
+        | Term.VBlocked (id, spine, existing) when existing = Term.rigid ->
+            Term.VBlocked (id, spine, blocker)
+        | _ -> stuck)
+  | rule :: rest -> (
+      if count < rule.Term.arity then
+        try_rewrite engine st arguments count stuck blocker rest
+      else
+        let bound = Array.make rule.variables (Term.VDef (Term.erased, [])) in
+        let rec consume patterns arguments =
+          match (patterns, arguments) with
+          | pattern :: patterns, argument :: arguments -> (
+              match match_rewrite engine st bound pattern argument with
+              | Matched -> consume patterns arguments
+              | outcome -> (outcome, arguments))
+          | _, arguments -> (Matched, arguments)
+        in
+        match consume rule.patterns arguments with
+        | Matched, remaining ->
+            Term.tick st;
+            (* Arguments are evaluated eagerly, so a rule whose right-hand
+               side applies its own head can recurse without bound where
+               Agda's lazy reduction stops; the depth bound catches it. *)
+            Term.enter st;
+            let env =
+              Array.fold_left
+                (fun env value -> { Term.operand_raw = value } :: env)
+                [] bound
+            in
+
+            let value =
+              engine.apply_all st (engine.eval st env rule.rhs) remaining
+            in
+            let value =
+              if st.Term.rewriting.constructor_heads then engine.force st value
+              else value
+            in
+            st.depth <- st.depth - 1;
+            value
+        | Unmatched, _ ->
+            try_rewrite engine st arguments count stuck blocker rest
+        | Undecided, _ -> try_rewrite engine st arguments count stuck blocker []
+        | Waiting waiting, _ ->
+            try_rewrite engine st arguments count stuck
+              (if blocker = Term.rigid then waiting else blocker)
+              rest)
+
+(* Agda's [match] of a non-linear pattern against a term: the term is
+   reduced as far as the pattern needs. A value of a record type with eta
+   is compared by its fields. *)
+and match_rewrite (engine : Eval_operands.engine) st bound pattern value =
+  match pattern with
+  | Term.Rewrite_variable level ->
+      bound.(level) <- value;
+      Matched
+  | Term.Rewrite_repeat (level, first_order) ->
+      same_value engine st first_order bound.(level) value
+  | Term.Rewrite_literal literal -> match_literal engine st literal value
+  | Term.Rewrite_application (head, patterns) ->
+      Term.tick st;
+      Term.enter st;
+      let outcome =
+        match engine.force st value with
+        | (Term.VDef (other, spine) | Term.VBlocked (other, spine, _))
+          when other = head ->
+            let rec applied arguments = function
+              | [] -> Some arguments
+              | Term.EApp argument :: rest ->
+                  let argument = Eval_operands.force_operand st argument in
+                  applied (argument :: arguments) rest
+              | Term.EProj _ :: _ -> None
+            in
+            match_all engine st bound patterns (applied [] spine)
+        | Term.VCon (constructor, fields) when constructor = head ->
+            match_all engine st bound patterns
+              (Some (Eval_operands.rev_values st fields []))
+        | Term.VLit ((Term.Nat _ | Term.Wide_nat _) as number)
+          when head = st.Term.nat_zero && st.nat_zero >= 0 ->
+            if Term.natural_zero number then
+              match_all engine st bound patterns (Some [])
+            else Unmatched
+        | Term.VLit ((Term.Nat _ | Term.Wide_nat _) as number)
+          when head = st.nat_suc && st.nat_suc >= 0 ->
+            if not (Term.natural_zero number) then
+              match_all engine st bound patterns
+                (Some [ Term.VLit (Term.natural_pred number) ])
+            else Unmatched
+        | forced -> (
+            match st.globals.(head).Term.definition with
+            | Term.Constructor { Term.datatype; _ }
+              when Term.eta_record st datatype ->
+                let info = Term.datatype_info st datatype in
+                let fields =
+                  Array.to_list
+                    (Array.mapi
+                       (fun field projection ->
+                         if Term.irrelevant_field info field then
+                           Term.VDef (Term.erased, [])
+                         else engine.project st forced field projection)
+                       info.Term.projections)
+                in
+                match_all engine st bound patterns (Some fields)
+            | _ -> (
+                match forced with
+                | Term.VFlex (meta, _) -> Waiting meta
+                | Term.VBlocked (_, _, blocker) when blocker <> Term.rigid ->
+                    Waiting blocker
+                | _ -> Unmatched))
+      in
+      st.depth <- st.depth - 1;
+      outcome
+
+and match_all (engine : Eval_operands.engine) st bound patterns = function
+  | None -> Unmatched
+  | Some arguments ->
+      let rec go patterns arguments =
+        match (patterns, arguments) with
+        | [], [] -> Matched
+        | pattern :: patterns, argument :: arguments -> (
+            match match_rewrite engine st bound pattern argument with
+            | Matched -> go patterns arguments
+            | outcome -> outcome)
+        | _ -> Unmatched
+      in
+      go patterns arguments
+
+(* Agda compares a repeated pattern variable with its first binding by
+   typed conversion. Without types, agx decides the cases that do not
+   depend on them: identical values are convertible, and distinct
+   constructors or literals are not. At a datatype without eta
+   ([first_order]), distinct variables, constructors, and postulates
+   without rules are not convertible either, nor are their applications
+   to arguments that are not. A lambda or a stuck function could be
+   convertible with something else, so those stay undecided. A mismatch
+   is reported only when it is certain. *)
+and same_value (engine : Eval_operands.engine) st first_order left right =
+  if left == right then Matched
+  else (
+    Term.tick st;
+    Term.enter st;
+    let datatype_constructor constructor =
+      not
+        (Term.eta_record st (Term.constructor_info st constructor).Term.datatype)
+    in
+    (* A head that no rule or clause can change. *)
+    let settled = function
+      | Term.VRigid (variable, _) -> Some (-variable - 1)
+      | Term.VDef (id, _)
+        when st.Term.globals.(id).Term.definition = Term.Axiom
+             && Term.rewrite_rules_for st id = [] ->
+          Some id
+      | Term.VCon (constructor, _) when datatype_constructor constructor ->
+          Some constructor
+      | _ -> None
+    in
+    (* Two applications of one head differ when their arguments do, if the
+       head cannot compute and their type has no eta. *)
+    let rec spines certain left right =
+      match (left, right) with
+      | [], [] -> Matched
+      | Term.EApp left :: lefts, Term.EApp right :: rights -> (
+          let left = Eval_operands.force_operand st left in
+          let right = Eval_operands.force_operand st right in
+          match same_value engine st false left right with
+          | Matched -> spines certain lefts rights
+          | Unmatched when not certain -> Undecided
+          | outcome -> outcome)
+      | Term.EProj (field, left) :: lefts, Term.EProj (other, right) :: rights
+        when field = other && left = right ->
+          spines certain lefts rights
+      | _ -> if certain then Unmatched else Undecided
+    in
+    let rec fields first_order left right =
+      match (left, right) with
+      | left :: lefts, right :: rights -> (
+          let left = Eval_operands.force_operand st left in
+          let right = Eval_operands.force_operand st right in
+          match same_value engine st first_order left right with
+          | Matched -> fields first_order lefts rights
+          | outcome -> outcome)
+      | _ -> Matched
+    in
+    let outcome =
+      match (engine.force st left, engine.force st right) with
+      | Term.VFlex (meta, _), _ | _, Term.VFlex (meta, _) -> Waiting meta
+      | Term.VBlocked (_, _, blocker), _
+        when blocker <> Term.rigid && not (Term.is_undefined blocker) ->
+          Waiting blocker
+      | _, Term.VBlocked (_, _, blocker)
+        when blocker <> Term.rigid && not (Term.is_undefined blocker) ->
+          Waiting blocker
+      | Term.VLit left, Term.VLit right ->
+          if Term.equal_literals left right then Matched else Unmatched
+      | ( Term.VLit ((Term.Nat _ | Term.Wide_nat _) as number),
+          Term.VCon (constructor, [ predecessor ]) )
+      | ( Term.VCon (constructor, [ predecessor ]),
+          Term.VLit ((Term.Nat _ | Term.Wide_nat _) as number) )
+        when constructor = st.nat_suc ->
+          let predecessor = Eval_operands.force_operand st predecessor in
+          if Term.natural_zero number then Unmatched
+          else
+            same_value engine st true
+              (Term.VLit (Term.natural_pred number))
+              predecessor
+      (* Distinct constructors at one type belong to a datatype, since a
+         record has one. *)
+      | Term.VCon (left, lefts), Term.VCon (right, rights) ->
+          if left <> right then Unmatched
+          else fields (left = st.nat_suc) lefts rights
+      (* A record with eta: compare the fields with the other side's
+         projections, as conversion does. *)
+      | Term.VCon (constructor, values), other
+      | other, Term.VCon (constructor, values)
+        when not (datatype_constructor constructor) ->
+          let info =
+            Term.datatype_info st
+              (Term.constructor_info st constructor).Term.datatype
+          in
+          (* Irrelevant fields are convertible. *)
+          let rec go field = function
+            | [] -> Matched
+            | _ :: values when Term.irrelevant_field info field ->
+                go (field + 1) values
+            | value :: values -> (
+                let value = Eval_operands.force_operand st value in
+                match
+                  same_value engine st false value
+                    (engine.project st other field
+                       info.Term.projections.(field))
+                with
+                | Matched -> go (field + 1) values
+                | outcome -> outcome)
+          in
+          go 0 (List.rev values)
+      | (Term.VRigid (left, lefts) as head), Term.VRigid (right, rights)
+        when left = right ->
+          spines (first_order && settled head <> None) lefts rights
+      | ( ((Term.VDef (left, lefts) | Term.VBlocked (left, lefts, _)) as head),
+          (Term.VDef (right, rights) | Term.VBlocked (right, rights, _)) )
+        when left = right ->
+          spines (first_order && settled head <> None) lefts rights
+      | Term.VLit _, other | other, Term.VLit _ -> (
+          match settled other with
+          | Some _ when first_order -> Unmatched
+          | _ -> Undecided)
+      | left, right -> (
+          match (settled left, settled right) with
+          | Some left, Some right when first_order && left <> right -> Unmatched
+          | _ -> Undecided)
+    in
+    st.depth <- st.depth - 1;
+    outcome)
+
+and match_literal (engine : Eval_operands.engine) st literal value =
+  Term.tick st;
+  match (literal, engine.force st value) with
+  | _, Term.VLit other ->
+      if Term.equal_literals literal other then Matched else Unmatched
+  | ( ((Term.Nat _ | Term.Wide_nat _) as number),
+      Term.VCon (constructor, [ predecessor ]) )
+    when constructor = st.Term.nat_suc && st.nat_suc >= 0 ->
+      let predecessor = Eval_operands.force_operand st predecessor in
+      if Term.natural_zero number then Unmatched
+      else match_literal engine st (Term.natural_pred number) predecessor
+  | _, Term.VFlex (meta, _) -> Waiting meta
+  | _, Term.VBlocked (_, _, blocker) when blocker <> Term.rigid ->
+      Waiting blocker
+  | _ -> Unmatched

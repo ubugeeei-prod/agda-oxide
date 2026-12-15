@@ -1,0 +1,421 @@
+(* Every consumed operand is an in-scope variable. [supplied] starts with
+   the rightmost argument, and [tail] starts at the next unconsumed slot. *)
+let rec eval_variable_call (engine : Eval_operands.engine) st env supplied tail
+    index head =
+  let #(head, tail, next) = Eval_operands.variable_run head tail (index + 2) in
+  let count = next - index in
+  let result =
+    match head with
+    | Term.Meta id -> eval_meta_slice engine st id supplied tail count
+    | Term.Def id -> (
+        (* A saturated field call needs only the record at the head of [supplied]. *)
+        let global = st.Term.globals.(id) in
+        match global.Term.call_plan with
+        | Term.Field_call plan when plan.remaining_binders = count - 1 -> (
+            match global.definition with
+            | Term.Function
+                { Term.tree = Some (Term.Bind tree); Term.builtin = None; _ }
+              when tree == plan.after_first ->
+                Term.enter st;
+                Term.tick st;
+                let value =
+                  engine.project st
+                    (Eval_operands.force_operand st (List.hd supplied))
+                    plan.field plan.projection
+                in
+
+                st.depth <- st.depth - 1;
+                This value
+            | _ -> Null)
+        | _ -> Null)
+    | _ -> Null
+  in
+  match result with
+  | This value -> value
+  | Null ->
+      let #(first, rest) = Eval_operands.collect_slice st supplied tail [] in
+      engine.eval_application_from st env tail next head first rest
+
+and eval_meta_slice (engine : Eval_operands.engine) st id supplied tail count =
+  match st.Term.metas.(id).Term.solution with
+  | None -> This (Term.VFlex (id, Eval_operands.slice_spine supplied tail))
+  | Some (Term.VLam (_, closure)) -> (
+      match Eval_operands.applied_leaf closure.Term.body (count - 1) with
+      | Null -> Null
+      | This body ->
+          Term.enter st;
+          let value =
+            match body with
+            | Term.Var slot ->
+                Eval_operands.slice_variable st supplied count closure.env slot
+            | Term.Proj (Term.Var slot, field, projection) ->
+                engine.project st
+                  (Eval_operands.slice_variable st supplied count closure.env
+                     slot)
+                  field projection
+            (* These operands read a single slot and never capture its binding cell. *)
+            | Term.App ((Term.Def _ as head), Term.Var slot) ->
+                eval_application engine st [] head
+                  (Eval_operands.slice_variable st supplied count closure.env
+                     slot)
+                  []
+            | Term.Sort (Term.Universe (Term.Var slot)) ->
+                Term.VSort
+                  (Term.VUniverse
+                     (Eval_operands.slice_variable st supplied count closure.env
+                        slot))
+            | Term.Def _ | Term.Con _ | Term.Lit _ | Term.Meta _ ->
+                engine.eval st [] body
+            | _ ->
+                engine.eval st
+                  (Eval_operands.bind_slice supplied tail closure.env)
+                  body
+          in
+          st.depth <- st.depth - 1;
+          This value)
+  | Some _ -> Null
+
+(* Hold the first argument separately. Neutral globals can build their
+   retained spine directly, without boxing that argument in a temporary list. *)
+and eval_application (engine : Eval_operands.engine) st env head first rest =
+  if st.Term.faces.path < 0 then
+    engine.eval_application_from st env env 0 head first rest
+  else
+    match head with
+    | Term.App
+        ( Term.App
+            ( Term.App (Term.App (Term.App (Term.Def id, level), family), left),
+              right ),
+          path )
+      when st.operand_capture = None
+           && (not (Eval_operands.rewriting_active st))
+           && (not st.globals.(id).Term.sealed)
+           && st.globals.(id).Term.definition = Term.Primitive Term.Path_apply
+      ->
+        eval_path engine st env id level family left right path first rest
+    | _ -> engine.eval_application_from st env env 0 head first rest
+
+(* The point is evaluated first. Once it selects an endpoint the other
+   inputs are unnecessary. In the interior try the path before building
+   its type and endpoints. Keep the original arguments except when
+   forcing the path exposes a constructor needed by a later split. *)
+and eval_path (engine : Eval_operands.engine) st env id level family left right
+    path first rest =
+  Term.tick st;
+  let point = force engine st first in
+  match Eval_interval.interval_endpoint st point with
+  | Some Term.Interval_zero ->
+      apply_all engine st (engine.eval st env left) rest
+  | Some _ -> apply_all engine st (engine.eval st env right) rest
+  | None -> (
+      let original = engine.eval st env path in
+      let path = force engine st original in
+      match Eval_interval.path_body engine st path point with
+      | This value -> apply_all engine st value rest
+      | Null ->
+          stuck_path engine st env id level family left right original first
+            point path rest)
+
+(* Resume after the interior path was evaluated and forced. Only a stuck
+   eliminator needs the level, family and endpoints. Keep the original
+   argument for readback unless forcing exposed a constructor. *)
+and stuck_path (engine : Eval_operands.engine) st env id level family left right
+    original first point path rest =
+  let right = engine.eval st env right in
+  let left = engine.eval st env left in
+  let family = engine.eval st env family in
+  let level = engine.eval st env level in
+  let stored = match path with Term.VCon _ -> path | _ -> original in
+  Eval_interval.interval_stuck id
+    (level :: family :: left :: right :: stored :: first :: rest)
+    [ point; path ]
+
+and instantiate (engine : Eval_operands.engine) st closure argument =
+  instantiate_body engine st closure.Term.env closure.body argument
+
+and instantiate_body (engine : Eval_operands.engine) st env body argument =
+  apply_body engine st env body argument []
+
+and apply_all (engine : Eval_operands.engine) st fn = function
+  | [] -> fn
+  | argument :: rest -> apply_from engine st fn argument rest
+
+and apply_from (engine : Eval_operands.engine) st fn argument rest =
+  match fn with
+  | Term.VLam (_, { Term.env; Term.body }) ->
+      apply_body engine st env body argument rest
+  | _ -> apply_all engine st (apply engine st fn argument) rest
+
+(* Consecutive lambdas share one depth slot until the final body returns.
+   A variable body selects an existing value. Other bodies need the environment
+   extended with exactly the consumed prefix, including for partial application. *)
+and apply_body (engine : Eval_operands.engine) st env body argument rest =
+  Term.enter st;
+  let #(value, surplus) =
+    match (body, rest) with
+    | Term.Lam (_, inner), next :: more ->
+        let #(leaf, last, tail, distance) =
+          Eval_operands.curried_leaf inner next more 1
+        in
+        (* [distance] is the index of the outermost supplied binder. The
+           intervening arguments occur in reverse de Bruijn order in [rest]. *)
+        let value =
+          match leaf with
+          | Term.Var 0 -> last
+          | Term.Var i when i = distance -> argument
+          | Term.Var i when i > distance ->
+              Eval_operands.read_cell st env (i - distance - 1)
+          | Term.Var i when i > 0 -> Term.lookup rest (distance - i - 1)
+          | leaf ->
+              engine.eval st
+                (Eval_operands.bind_prefix
+                   ({ Term.operand_raw = argument } :: env)
+                   rest tail)
+                leaf
+        in
+        #(value, tail)
+    | _ ->
+        let value =
+          match body with
+          | Term.Var 0 -> argument
+          | Term.Var index -> Eval_operands.read_cell st env (index - 1)
+          | body -> engine.eval st ({ Term.operand_raw = argument } :: env) body
+        in
+        #(value, rest)
+  in
+
+  st.Term.depth <- st.depth - 1;
+  apply_all engine st value surplus
+
+(* The ordinary argument after an interval belongs to the branch.
+   Its two faces are the endpoint functions at that same argument. *)
+and path_constructor (engine : Eval_operands.engine) st value =
+  match Eval_operands.observed st value with
+  | Term.VDef
+      ( head,
+        [
+          Term.EApp (arg as arg_operand);
+          Term.EApp (i as i_operand);
+          Term.EApp { Term.operand_raw = Term.VCon (id, fields) };
+          Term.EApp y;
+          Term.EApp x;
+          _;
+          _;
+        ] )
+    when st.Term.globals.(head).Term.definition = Term.Primitive Term.Path_apply
+    ->
+      let arg = Eval_operands.force_operand st arg in
+      let i = Eval_operands.force_operand st i in
+      let y = Eval_operands.force_operand st y in
+      let x = Eval_operands.force_operand st x in
+      Some
+        ( id,
+          arg_operand :: i_operand :: fields,
+          Eval_paths.Line_faces (i, apply engine st x arg, apply engine st y arg)
+        )
+  | value -> Eval_paths.direct_path_constructor st value
+
+and apply (engine : Eval_operands.engine) st fn argument =
+  match fn with
+  | Term.VField_transport (id, spine) ->
+      Term.VField_transport
+        (id, Term.EApp { Term.operand_raw = argument } :: spine)
+  | Term.VCall (_, _, result) when st.scope.reading_line ->
+      apply engine st result argument
+  | Term.VCall (id, spine, result) ->
+      Eval_operands.remember_call st id
+        (Term.EApp { Term.operand_raw = argument } :: spine)
+        (apply engine st result argument)
+  | Term.VLam (_, closure) -> instantiate engine st closure argument
+  | Term.VRigid (level, spine) ->
+      Term.VRigid (level, Term.EApp { Term.operand_raw = argument } :: spine)
+  | Term.VCon (constructor, fields) ->
+      if constructor = st.Term.nat_suc then
+        match force engine st argument with
+        | Term.VLit ((Term.Nat _ | Term.Wide_nat _) as n) ->
+            Term.VLit (Term.natural_add n (Term.Nat 1))
+        | _ -> Term.VCon (constructor, [ { Term.operand_raw = argument } ])
+      else Term.VCon (constructor, { Term.operand_raw = argument } :: fields)
+  | Term.VDef (id, spine) -> (
+      match st.globals.(id).Term.definition with
+      | Term.Primitive Term.Path_apply
+        when List.compare_length_with spine 6 >= 0 ->
+          (* A neutral path at an interior point stays neutral under
+             further eliminations, including a projected function. *)
+          Term.VDef (id, Term.EApp { Term.operand_raw = argument } :: spine)
+      | Term.Primitive (Term.Kan _ | Term.Partial_union _ | Term.Sub_out _)
+        when List.exists
+               (function Term.EProj _ -> true | Term.EApp _ -> false)
+               spine ->
+          (* The argument belongs to a field of the neutral result. Replaying
+             it as an argument to the primitive would lose the projection. *)
+          Term.VDef (id, Term.EApp { Term.operand_raw = argument } :: spine)
+      | Term.Function _ | Term.Primitive _ ->
+          engine.apply_global st id
+            (Eval_operands.arguments_of st
+               (Term.EApp { Term.operand_raw = argument } :: spine))
+      | Term.Axiom
+        when Eval_operands.rewriting_active st
+             && List.for_all
+                  (function Term.EApp _ -> true | Term.EProj _ -> false)
+                  spine ->
+          engine.apply_global st id
+            (Eval_operands.arguments_of st
+               (Term.EApp { Term.operand_raw = argument } :: spine))
+      | _ -> Term.VDef (id, Term.EApp { Term.operand_raw = argument } :: spine))
+  | Term.VFlex _ | Term.VBlocked _ -> (
+      match force engine st fn with
+      | Term.VFlex (meta, spine) ->
+          Term.VFlex (meta, Term.EApp { Term.operand_raw = argument } :: spine)
+      | Term.VBlocked (id, spine, blocker) ->
+          Term.VBlocked
+            (id, Term.EApp { Term.operand_raw = argument } :: spine, blocker)
+      | reduced -> apply engine st reduced argument)
+  | Term.VPi _ | Term.VSort _ | Term.VLit _ | Term.VLevel _ ->
+      raise (Term.Internal "applied a value that is not a function")
+
+(* A TC continuation receives a checked operand along with its ordinary
+   value. Key its syntax by the fresh environment cell, so equal values
+   in different bindings never share syntax. *)
+and apply_with_operand (engine : Eval_operands.engine) st fn argument operand =
+  match st.Term.operand_capture with
+  | None -> apply engine st fn argument
+  | Some capture -> (
+      match force engine st fn with
+      | Term.VLam (_, closure) ->
+          let env = { Term.operand_raw = argument } :: closure.Term.env in
+
+          Eval_operands.remember_operand st capture (Term.Bound_operand env)
+            operand;
+          Term.enter st;
+          let value = engine.eval st env closure.body in
+          st.depth <- st.depth - 1;
+          value
+      | Term.VDef (id, spine) as fn
+        when Eval_operands.captures_continuation st capture id spine ->
+          let computation = apply engine st fn argument in
+          Eval_operands.remember_operand st capture
+            (Term.Application_operand computation) operand;
+          computation
+      | fn -> apply engine st fn argument)
+
+and apply_elim (engine : Eval_operands.engine) st value = function
+  | Term.EApp argument ->
+      let argument = Eval_operands.force_operand st argument in
+      apply engine st value argument
+  | Term.EProj (field, projection) -> engine.project st value field projection
+
+and apply_spine (engine : Eval_operands.engine) st value spine =
+  match spine with
+  | [] -> value
+  | elim :: rest -> apply_elim engine st (apply_spine engine st value rest) elim
+
+and reapply (engine : Eval_operands.engine) st id spine =
+  (* Run a stuck function again: leading applications, then the remainder. *)
+  let rec split arguments = function
+    | Term.EApp value :: rest ->
+        let value = Eval_operands.force_operand st value in
+        split (value :: arguments) rest
+    | rest -> (List.rev arguments, rest)
+  in
+  let arguments, rest = split [] (List.rev spine) in
+  List.fold_left (apply_elim engine st)
+    (engine.apply_global st id arguments)
+    rest
+
+(* Only an observation needs the transported function. Keep its checked
+   projection through application and readback. Replay the suffix in
+   source order and disable deferral of this particular projection. *)
+and force_field_transport (engine : Eval_operands.engine) st id spine =
+  let rec replay rest = function
+    | Term.EProj (field, projection)
+      :: ([ Term.EApp base; Term.EApp face; Term.EApp family; Term.EApp _ ] as
+          prefix) ->
+        let base = Eval_operands.force_operand st base in
+        let face = Eval_operands.force_operand st face in
+        let family = Eval_operands.force_operand st family in
+        Term.enter st;
+        let fn =
+          Eval_fields.project_transport engine st ~defer:false id prefix family
+            face base field projection
+        in
+        let result = List.fold_left (apply_elim engine st) fn rest in
+        st.Term.depth <- st.depth - 1;
+        result
+    | elim :: tail ->
+        Term.tick st;
+        replay (elim :: rest) tail
+    | [] -> raise (Term.Internal "malformed transported field")
+  in
+  Term.tick st;
+  replay [] spine
+
+and force (engine : Eval_operands.engine) st value =
+  match value with
+  | Term.VField_transport (id, spine) ->
+      force engine st (force_field_transport engine st id spine)
+  | Term.VCall (_, _, result) -> force engine st result
+  | Term.VDef (id, [ Term.EApp tail; Term.EApp count ])
+    when Eval_naturals.left_addition st id -> (
+      match
+        ( Eval_operands.force_operand st tail,
+          Eval_operands.force_operand st count )
+      with
+      | ( (Term.VRigid _ as tail),
+          Term.VLit ((Term.Nat _ | Term.Wide_nat _) as count) ) ->
+          Term.tick st;
+          if Term.natural_zero count then tail
+          else
+            Term.VCon
+              ( st.Term.nat_suc,
+                [
+                  {
+                    Term.operand_raw =
+                      Eval_naturals.offset id (Term.natural_pred count) tail;
+                  };
+                ] )
+      | _ -> value)
+  (* Agda's fast reducer handles zero and suc before constructor rewriting. *)
+  | Term.VCon (id, fields)
+    when st.rewriting.constructor_heads && id <> st.nat_suc && id <> st.nat_zero
+    -> (
+      match Term.rewrite_rules_for st id with
+      | [] -> value
+      (* Agda 2.8.0's matcher requires a complete substitution. The
+         constructor's parameters are absent from its fields. *)
+      | _ when (Term.constructor_info st id).Term.parameters <> 0 -> value
+      | rules ->
+          Eval_rewriting.try_rewrite engine st
+            (Eval_operands.rev_values st fields [])
+            (List.length fields) value Term.rigid rules)
+  | Term.VSort Term.VLevel_universe when not st.level_universe -> Term.set_zero
+  | Term.VFlex (meta, spine) -> (
+      match st.metas.(meta).Term.solution with
+      | Some solution -> force engine st (apply_spine engine st solution spine)
+      | None -> value)
+  | Term.VBlocked (id, spine, blocker) ->
+      (* Run the match again only once what it waited for has arrived, so
+         every repetition makes progress; each one also costs a step. *)
+      if blocker >= 0 then
+        if st.metas.(blocker).Term.solution = None then value
+        else (
+          Term.tick st;
+          force engine st (reapply engine st id spine))
+      else if Term.is_undefined blocker then
+        match st.globals.(Term.undefined_function blocker).Term.definition with
+        | Term.Function { Term.tree = Some _; _ } ->
+            Term.tick st;
+            force engine st (reapply engine st id spine)
+        | _ -> value
+      else value
+  | Term.VLevel (constant, atoms) ->
+      if List.for_all (fun (atom, _) -> force engine st atom == atom) atoms then
+        value
+      else
+        List.fold_left
+          (fun level (atom, offset) ->
+            Eval_levels.level_maximum engine st level
+              (Eval_levels.level_shift engine st (force engine st atom) offset))
+          (Term.VLevel (constant, []))
+          atoms
+  | _ -> value

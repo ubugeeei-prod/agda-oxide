@@ -1,0 +1,316 @@
+(* An argument of a demand call, evaluated at most once and only when its
+   callee splits on it, reads it or gets stuck. A cell lives for one call:
+   it is never stored in a value, the state or another domain. *)
+type deferred = { operand : Term.term; mutable forced : Term.value or_null }
+type argument_cell = Evaluated of Term.value | Deferred of deferred
+
+(* The value standing for a cell that the selected leaf never reads.
+   Unread pattern variables already hold it, as in [eval]'s path case. *)
+let unread = Term.VDef (Term.erased, [])
+
+(* Evaluating these operands costs no step and nothing a callee can skip.
+   A definition is immediate unless it is a function without a constant. *)
+let[@inline] immediate_operand st = function
+  | Term.Var _ | Term.Con _ | Term.Lit _ | Term.Lam _ | Term.Meta _
+  | Term.Sort _ ->
+      true
+  | Term.Def id when id < 0 || id >= st.Term.global_count -> false
+  | Term.Def id -> (
+      match st.Term.globals.(id).Term.definition with
+      | Term.Function { Term.constant = None; _ } -> false
+      | Term.Function _ | Term.Axiom | Term.Datatype _ | Term.Constructor _
+      | Term.Primitive _ ->
+          true)
+  | Term.App _ | Term.Pi _ | Term.Proj _ -> false
+
+(* Whether a discardable position of the spine, counted from
+   [position] towards the head, holds an operand that costs work. *)
+let rec demand_costly st discards position = function
+  | Term.App (fn, operand) ->
+      (discards land (1 lsl position) <> 0 && not (immediate_operand st operand))
+      || demand_costly st discards (position - 1) fn
+  | _ -> false
+
+(* The evaluator state admits deferred operands. In the projection mode a
+   demand call bypasses the projection cache for that call only; any other
+   node falls back to [apply_definition], which consults the cache. *)
+let[@inline] demand_enabled st =
+  match (st.Term.operand_capture, st.call_inference) with
+  | None, Term.Unique -> not (Eval_operands.rewriting_active st)
+  | (None | Some _), (Term.Unique | Term.Marked _ | Term.Lossy) -> false
+
+(* [extra] counts later operands that are already values. *)
+let rec demand_spine st whole extra count = function
+  | Term.App (fn, _) ->
+      if count >= Sys.int_size - 2 then -1
+      else demand_spine st whole extra (count + 1) fn
+  | Term.Def id when id >= 0 && id < st.Term.global_count -> (
+      let global = Array.unsafe_get st.globals id in
+      match global.Term.call_plan with
+      | Term.Demand_call plan -> (
+          match global.definition with
+          | Term.Function { Term.tree = Some tree; Term.builtin = None; _ }
+            when tree == plan.Term.source
+                 && count + extra >= plan.arity
+                 && demand_costly st plan.discards (count - 1) whole ->
+              id
+          | _ -> -1)
+      | _ -> -1)
+  | _ -> -1
+
+(* The head of an application whose callee may discard one of its
+   operands, or [-1]. [term] holds the operands still to evaluate and
+   [evaluated] the values of any later ones. The plan must still describe
+   the installed tree, and some discardable position must hold an operand
+   that costs work. Every other application keeps the ordinary evaluation
+   order. *)
+let[@zero_alloc] demand_head st term evaluated =
+  if demand_enabled st then demand_spine st term (List.length evaluated) 0 term
+  else -1
+
+(* An operand that may cost work, judged without reading the store. *)
+let[@inline] maybe_costly = function
+  | Term.Var _ | Term.Con _ | Term.Lit _ | Term.Lam _ | Term.Meta _
+  | Term.Sort _ ->
+      false
+  | Term.Def _ | Term.App _ | Term.Pi _ | Term.Proj _ -> true
+
+exception Demand_site
+
+(* Whether some application in [tree] has a demand head. A walk past
+   65,536 nodes answers yes, which only costs the search for heads. *)
+let demand_sites_in st tree =
+  let budget = ref 65_536 in
+  let tick () =
+    decr budget;
+    if !budget < 0 then raise_notrace Demand_site
+  in
+  let rec term t =
+    tick ();
+    match t with
+    | Term.App _ ->
+        if demand_spine st t 0 0 t >= 0 then raise_notrace Demand_site;
+        spine t
+    | Term.Lam (binder, body) ->
+        bound binder;
+        term body
+    | Term.Pi (binder, domain, body) ->
+        bound binder;
+        term domain;
+        term body
+    | Term.Proj (record, _, _) -> term record
+    | Term.Sort
+        (Term.Universe level | Term.Proposition level | Term.Strict level) ->
+        term level
+    | Term.Var _ | Term.Def _ | Term.Con _ | Term.Meta _ | Term.Lit _
+    | Term.Sort
+        ( Term.Omega _ | Term.Strict_omega _ | Term.Proposition_omega _
+        | Term.Interval_universe | Term.Level_universe | Term.Size_universe ) ->
+        ()
+  and spine = function
+    | Term.App (fn, operand) ->
+        tick ();
+        term operand;
+        spine fn
+    | head -> term head
+  and bound binder =
+    Option.iter term binder.Term.tactic;
+    match binder.transport_levels with
+    | Term.Open_levels (domain, codomain) ->
+        term domain;
+        term codomain
+    | Term.Unknown_levels | Term.Closed_levels _ -> ()
+  and leaves = function
+    | Term.Body body -> term body
+    | Term.Bind rest -> leaves rest
+    | Term.Bound (bound, rest) ->
+        term bound;
+        leaves rest
+    | Term.Split { branches; _ } ->
+        Iarray.iter (Option.iter (fun (_, subtree) -> leaves subtree)) branches
+    | Term.Split_literal { cases; fallback; _ } ->
+        Iarray.iter (fun (_, subtree) -> leaves subtree) cases;
+        leaves fallback
+    | Term.Unreachable | Term.Copattern _ -> ()
+  in
+  match leaves tree with () -> false | exception Demand_site -> true
+
+let[@inline never] find_demand_sites st global =
+  match global.Term.definition with
+  | Term.Function { Term.tree = Some tree; _ } ->
+      let present = demand_sites_in st tree in
+      global.demand_sites <-
+        (if present then Term.Sites_present else Term.Sites_absent);
+      present
+  | _ -> false
+
+(* Whether running a leaf of [id] should look for demand heads. The answer
+   is found once per function and only affects evaluation speed. *)
+let[@inline] demand_leaf st id =
+  id >= 0 && id < st.Term.global_count
+  &&
+  let global = Array.unsafe_get st.globals id in
+  match global.Term.demand_sites with
+  | Term.Sites_absent -> false
+  | Term.Sites_present -> true
+  | Term.Sites_unknown -> find_demand_sites st global
+
+(* Inside a leaf with demand sites, look for a demand head before
+   evaluating an operand that may cost work. *)
+let[@inline never] rec demand_operand (engine : Eval_operands.engine) st env
+    tail next head fn argument first rest =
+  let evaluated = first :: rest in
+  let id = demand_head st head evaluated in
+  if id >= 0 then demand_call engine st env id head evaluated
+  else
+    let argument = engine.eval st env argument in
+    engine.eval_application_from st env tail next fn argument evaluated
+
+(* A call whose callee may discard an operand. Walk the demand evidence of
+   its tree with deferred operands, at the caller's depth like the ordinary
+   order that evaluates them first. A leaf evaluates exactly the cells it
+   reads, then charges the depth and step of [run]. Any other node
+   evaluates every remaining operand and makes the ordinary call, which
+   pays no step twice because a split charges none. *)
+and demand_call (engine : Eval_operands.engine) st env id term evaluated =
+  let rec collect cells = function
+    | Term.App (fn, operand) ->
+        let cell =
+          match operand with
+          | Term.Var index -> Evaluated (Eval_operands.read_cell st env index)
+          | operand when immediate_operand st operand ->
+              Evaluated (engine.eval st env operand)
+          | operand -> Deferred { operand; forced = Null }
+        in
+        collect (cell :: cells) fn
+    | _ -> cells
+  in
+  let all = collect (List.map (fun value -> Evaluated value) evaluated) term in
+  match st.Term.globals.(id).Term.call_plan with
+  | Term.Demand_call plan ->
+      demand_run engine st env id all plan.Term.demand [] 0 all
+  | _ -> raise (Term.Internal "demand call without a plan")
+
+and demand_run (engine : Eval_operands.engine) st env id all demand cells size
+    remaining =
+  match demand with
+  | Term.Demand_bind rest -> (
+      match remaining with
+      | cell :: more ->
+          demand_run engine st env id all rest (cell :: cells) (size + 1) more
+      | [] -> demand_fallback engine st env id all)
+  | Term.Demand_alias { index; rest } ->
+      demand_run engine st env id all rest
+        (Term.lookup cells index :: cells)
+        (size + 1) remaining
+  | Term.Demand_split { slot; branches } -> (
+      let input =
+        demand_force engine st env (Term.lookup cells (size - 1 - slot))
+      in
+      match engine.force st input with
+      | Term.VCon (constructor, fields) ->
+          demand_branch engine st env id all branches
+            (Term.constructor_info st constructor).Term.ordinal fields cells
+            size remaining
+      | Term.VLit ((Term.Nat _ | Term.Wide_nat _) as number)
+        when st.nat_zero >= 0 ->
+          if Term.natural_zero number then
+            demand_branch engine st env id all branches
+              (Term.constructor_info st st.nat_zero).Term.ordinal [] cells size
+              remaining
+          else
+            demand_branch engine st env id all branches
+              (Term.constructor_info st st.nat_suc).Term.ordinal
+              [ { Term.operand_raw = Term.VLit (Term.natural_pred number) } ]
+              cells size remaining
+      | _ -> demand_fallback engine st env id all)
+  | Term.Demand_body { body; reads } ->
+      let surplus = demand_values engine st env remaining in
+      let values = demand_env engine st env cells reads in
+      Term.enter st;
+      let value = engine.leaf_body st id body values surplus in
+      st.depth <- st.depth - 1;
+      value
+  | Term.Demand_stop -> demand_fallback engine st env id all
+
+(* Mirror [run]'s [branch]. A leaf that only aliases the newest value is
+   charged one step without [case_body]; the diagonal leaf stays with the
+   ordinary call. *)
+and demand_branch (engine : Eval_operands.engine) st env id all branches ordinal
+    fields cells size remaining =
+  let[@tail_mod_cons] rec push = function
+    | [] -> cells
+    | field :: more ->
+        Evaluated (Eval_operands.force_operand st field) :: push more
+  in
+  match Iarray.get branches ordinal with
+  | None -> demand_fallback engine st env id all
+  | Some
+      ( _,
+        Term.Demand_alias { index = 0; rest = Term.Demand_body { body; reads } }
+      ) -> (
+      match body with
+      | Term.App (Term.App (Term.Def target, Term.Var 0), Term.Var 2)
+        when target = id ->
+          demand_fallback engine st env id all
+      | _ ->
+          let value =
+            match fields with
+            | field :: _ -> Evaluated (Eval_operands.force_operand st field)
+            | [] -> Term.lookup cells 0
+          in
+          let surplus = demand_values engine st env remaining in
+          let values = demand_env engine st env (value :: push fields) reads in
+          Term.enter st;
+          Term.tick st;
+          let result =
+            engine.apply_all st (engine.leaf_eval st id values body) surplus
+          in
+          st.depth <- st.depth - 1;
+          result)
+  | Some (count, subtree) ->
+      demand_run engine st env id all subtree (push fields) (size + count)
+        remaining
+
+(* Evaluate every operand from right to left, as the ordinary collector
+   does, and make the ordinary call. *)
+and demand_fallback (engine : Eval_operands.engine) st env id all =
+  match demand_values engine st env all with
+  | first :: rest ->
+      engine.eval_application_from st [] [] 0 (Term.Def id) first rest
+  | [] -> raise (Term.Internal "demand call without operands")
+
+and demand_values (engine : Eval_operands.engine) st env = function
+  | [] -> []
+  | cell :: more ->
+      let rest = demand_values engine st env more in
+      demand_force engine st env cell :: rest
+
+and demand_env (engine : Eval_operands.engine) st env cells reads =
+  let[@tail_mod_cons] rec build index = function
+    | [] -> []
+    | cell :: more ->
+        let value =
+          if
+            reads = -1
+            || (index < Sys.int_size - 2 && reads land (1 lsl index) <> 0)
+          then demand_force engine st env cell
+          else
+            match cell with
+            | Evaluated value | Deferred { forced = This value; _ } -> value
+            | Deferred { forced = Null; _ } -> unread
+        in
+        { Term.operand_raw = value } :: build (index + 1) more
+  in
+
+  build 0 cells
+
+and demand_force (engine : Eval_operands.engine) st env = function
+  | Evaluated value -> value
+  | Deferred cell -> (
+      match cell.forced with
+      | This value -> value
+      | Null ->
+          let value = engine.eval st env cell.operand in
+          cell.forced <- This value;
+          value)

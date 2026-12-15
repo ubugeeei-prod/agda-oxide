@@ -16,8 +16,10 @@ let () =
   Eval_levels_test.register it;
   Eval_literals_test.register it;
   Eval_limits_test.register_depth it;
-  Eval_rewrite_test.register it;
+  Eval_rewriting_test.register it;
   Eval_quotation_test.register it;
+  Eval_interval_test.register it;
+  Eval_identity_test.register it;
   Eval_faces_test.register it;
   Eval_quotation_test.register_growth it;
   Eval_limits_test.register it;
