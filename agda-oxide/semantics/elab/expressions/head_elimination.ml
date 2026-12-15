@@ -311,6 +311,29 @@ let settle_partial_family e ctx inferred expected =
       | _ -> ())
   | _ -> ()
 
+(* In [P (compose f ?g)] the nested call can project the result of
+   [?g] while comparing the two function types. Only look through the
+   retained arguments. Never force a call just to find a candidate. *)
+let settle_composed_function e token original reduced =
+  let last = function
+    | Term.VCall (_, Term.EApp argument :: _, _) ->
+        This argument.Term.operand_raw
+    | _ -> Null
+  in
+  match reduced with
+  | Term.VPi _
+    when e.Session.core.call_inference = Term.Lossy
+         && e.core.operand_capture = None
+         && not (Eval.rewriting_active e.core) -> (
+      match last original with
+      | This call -> (
+          match last call with
+          | This (Term.VFlex (meta, _)) ->
+              Metas.expand_applied_function e token meta
+          | _ -> ())
+      | Null -> ())
+  | _ -> ()
+
 let check_implicit e ctx token term type_ expected =
   let #(term, type_, original, pending) =
     insert_hidden ~delay_erased:true e ctx [] term type_
@@ -320,6 +343,7 @@ let check_implicit e ctx token term type_ expected =
   then settle_law e ctx token type_ expected;
   if Options.cubical e.options <> `None then
     settle_partial_family e ctx type_ expected;
+  settle_composed_function e token original type_;
   let type_ = comparison_family e original type_ in
   Sizes.subtype
     ~value:(lazy (Session.eval e ctx term))

@@ -3,6 +3,48 @@ let accepts, rejects = Source_cases.(accepts, rejects)
 
 let () =
   describe "head elimination" @@ fun it ->
+  it
+    "should infer both fields before comparing a composed function's large \
+     image" (fun () ->
+      let source ?(eta = true) depth second =
+        let rec expand = function
+          | 0 -> "x"
+          | n -> "double (" ^ expand (n - 1) ^ ")"
+        in
+        Printf.sprintf
+          {|
+{-# OPTIONS --lossy-unification #-}
+module test where
+data Bit : Set where lo hi : Bit
+record Pair : Set where
+%s  constructor pair
+  field first second : Bit
+data Out : Set where
+  out : Bit → Bit → Out
+  fork : Out → Out → Out
+double : Out → Out
+double x = fork x x
+expand : Out → Out
+expand x = %s
+pack : Pair → Out
+pack p = expand (out (Pair.first p) %s)
+compose : (Pair → Out) → (Bit → Pair) → Bit → Out
+compose f g b = f (g b)
+postulate Q : Out → Set
+P : (Bit → Out) → Set
+P f = (b : Bit) → Q (f b)
+postulate derive : {g : Bit → Pair} → P (compose pack g)
+test : P (λ b → expand (out b hi))
+test = derive
+|}
+          (if eta then "" else "  no-eta-equality\n")
+          (expand depth) second
+      in
+      let both = "(Pair.second p)" in
+      accepts ~bare:true (source 20 both);
+      rejects ~bare:true (source 1 "lo") "!=<";
+      rejects ~bare:true (source 1 "hi") "unsolved metavariable";
+      rejects ~bare:true (source ~eta:false 1 both) "unsolved metavariable");
   it "should infer the partial family and check both sides on the overlap"
     (fun () ->
       let options = "{-# OPTIONS --safe --erased-cubical #-}\n" in

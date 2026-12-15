@@ -107,7 +107,7 @@ let rec conform ?(unused_domain_sort = false) e ctx token solution expected =
    the record is. For a record without fields that settles it, which is how
    [_ : ⊤] is known. A generalizable record instead stands for the whole
    implicit argument. Expanding it would leave unrelated field metas. *)
-let expand_eta e meta obligation =
+let expand_eta ?(applied = false) e meta obligation =
   let ctx = obligation.Session.obligation_ctx in
   let token = obligation.obligation_token in
   let eta_record type_ =
@@ -166,7 +166,8 @@ let expand_eta e meta obligation =
   (* A function into an eta record is a function to the constructor applied
      to fields that are functions of the same arguments. Upstream expands a
      metavariable of type [Δ → R] in this way only once an equation projects
-     it, as [?f x .π = t] does, so only such a metavariable is expanded. *)
+     it, as [?f x .π = t] does. A retained application can also request
+     the first binder before comparison exposes such a projection. *)
   let projected () =
     List.exists
       (fun (equation : Term.postponed) ->
@@ -185,6 +186,7 @@ let expand_eta e meta obligation =
   in
   let rec function_value inner binders type_ =
     match Eval.force e.core type_ with
+    | Term.VPi _ when applied && binders <> [] -> None
     | Term.VPi (binder, domain, closure) ->
         let variable = Term.VRigid (inner.Context.level, []) in
         function_value
@@ -210,12 +212,33 @@ let expand_eta e meta obligation =
     | Term.VPi _ as type_ -> (
         match Unify.singleton_term e.core ctx.level type_ with
         | Some solution -> equate solution
-        | None when projected () -> (
+        | None when applied || projected () -> (
             match function_value ctx [] type_ with
             | Some solution -> equate solution
             | None -> ())
         | None -> ())
     | _ -> ()
+
+(* Use the application's own typed obligation. Only expand an explicit
+   unary function into an eta record. Ordinary settling still checks
+   each field and the complete comparison remains with the caller. *)
+let expand_applied_function e token fn =
+  let rec find = function
+    | [] -> ()
+    | obligation :: rest -> (
+        Term.tick e.Session.core;
+        match
+          (obligation.Session.obligation_meta, obligation.obligation_type)
+        with
+        | Term.VFlex (meta, _), Term.VPi (binder, _, _)
+          when meta = fn
+               && obligation.obligation_token = token
+               && binder.Term.visibility = Term.Explicit
+               && not (binder.irrelevant || binder.erased) ->
+            expand_eta ~applied:true e meta obligation
+        | _ -> find rest)
+  in
+  if not (Term.meta_solved e.Session.core fn) then find e.obligations
 
 (* Inverting a call through a clause ([Unify.invert_clause]) solves a
    metavariable with the clause's patterns, which hold fresh metavariables
