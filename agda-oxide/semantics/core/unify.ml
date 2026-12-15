@@ -6797,6 +6797,16 @@ let try_stuck_family ?(projection = fun _ -> None) st =
         else None
     | _ -> None
   in
+  let force op = Eval.force st (Eval.force_operand st op) in
+  let same_arg a b =
+    Term.tick st;
+    match (a, b) with
+    | Term.EApp a, Term.EApp b -> (
+        match (force a, force b) with
+        | Term.VRigid (x, []), Term.VRigid (y, []) -> x = y
+        | _ -> false)
+    | _ -> false
+  in
   (* A narrowed head can leave just the equations [fst (?f Γ) = x]
      and [snd (?f Γ) = y]. Use the pair only when both observations are
      on the same variable spine. If both right sides project the same
@@ -6806,17 +6816,6 @@ let try_stuck_family ?(projection = fun _ -> None) st =
     match eta_pair first with
     | None -> false
     | Some info ->
-        let same_arg a b =
-          Term.tick st;
-          match (a, b) with
-          | Term.EApp a, Term.EApp b -> (
-              let a = Eval.force_operand st a in
-              let b = Eval.force_operand st b in
-              match (Eval.force st a, Eval.force st b) with
-              | Term.VRigid (x, []), Term.VRigid (y, []) -> x = y
-              | _ -> false)
-          | _ -> false
-        in
         let sibling left right =
           match (Eval.force st left, Eval.force st right) with
           | Term.VFlex (other, Term.EProj (1, second) :: rest), y
@@ -6872,6 +6871,70 @@ let try_stuck_family ?(projection = fun _ -> None) st =
               let width = arity + extra in
               install st meta width
                 (Rename.rename st meta width level (remove_fields map) value))
+  in
+  (* A pair eliminator can leave [?B Γ (fst (f Γ)) (snd (f Γ)) z = T]
+     while [f] is being defined. Both projections contain a variable of
+     Γ absent from T. Without this pruning witness the motive is ambiguous.
+     Before committing, check it against the other equation from the
+     eliminator's body, where the two fields are independent variables. *)
+  let projected_call level meta spine value =
+    let confirms body args left right =
+      match Eval.force st left with
+      | Term.VFlex
+          (id, (Term.EApp _ :: Term.EApp y :: Term.EApp x :: prefix as spine))
+        when id = meta && List.equal same_arg args prefix -> (
+          match (force x, force y) with
+          | Term.VRigid (a, []), Term.VRigid (b, [])
+            when a = level - 1 && b = level ->
+              let env =
+                List.map
+                  (function Term.EApp op -> op | Term.EProj _ -> raise Exit)
+                  spine
+              in
+              same st (level + 1) (Eval.eval st env body) right
+          | _ -> false)
+      | _ -> false
+    in
+    match spine with
+    | Term.EApp z :: Term.EApp y :: Term.EApp x :: args -> (
+        match (force z, force x, force y) with
+        | ( Term.VRigid (fresh, []),
+            Term.VBlocked (f, Term.EProj (0, p) :: xs, i),
+            Term.VBlocked (g, Term.EProj (1, q) :: ys, j) )
+          when fresh = level - 1
+               && f >= 0 && f = g && i = j
+               && i = Term.undefined f
+               && st.operand_capture = None
+               && (not (contains st meta st.preserved_meta_scopes))
+               && clause_neutral st f
+               && (not (Eval.rewriting_active st))
+               && List.equal same_arg args xs
+               && List.equal same_arg args ys -> (
+            match (eta_pair p, argument_heads st [] 0 true args) with
+            | Some info, Variables (_, variables, true)
+              when info.Term.projections.(1) = q
+                   && not (contains st fresh variables) -> (
+                match Rename.invert st args with
+                | None -> false
+                | Some (arity, map) ->
+                    let width = arity + 3 in
+                    let map = stack_ ((fresh, width - 1) :: map) in
+                    let body = Rename.rename st meta width level map value in
+                    let used = Rename.free_variables width body in
+                    contains st (width - 1) used
+                    && List.compare_length_with used arity <= 0
+                    && List.exists
+                         (fun (eq : Term.postponed) ->
+                           Term.tick st;
+                           eq.level = level + 1
+                           && (not (waits_on_guard st eq))
+                           && (confirms body args eq.left eq.right
+                              || confirms body args eq.right eq.left))
+                         st.postponed
+                    && install st meta width body)
+            | _ -> false)
+        | _ -> false)
+    | _ -> false
   in
   (* Both projections can supply a pair under an applied head, as in
      [?D Γ (fst t) (snd t) k = Σ (C t) (Q t k)]. Include trailing
@@ -6979,6 +7042,8 @@ let try_stuck_family ?(projection = fun _ -> None) st =
         when let arg = Eval.force_operand st arg in
              prune_nested level meta arg rest value ->
           true
+      | _, Term.VBlocked (_, _, blocker) when blocker = Term.rigid ->
+          projected_call level meta spine value
       | _, Term.VRigid (source, (_ :: _ as elims)) -> (
           (match elims with
           | Term.EApp _ :: _ ->

@@ -913,6 +913,41 @@ t = test
       accepts (source "(p .fst .snd , x)");
       rejects (source "(x , x)") "unsolved metavariable");
 
+  it "should infer a pair eliminator's motive across a recursive call"
+    (fun () ->
+      (* Reduced from agda-unimath's classical-finite-types. The unused
+         argument k permits pruning both projections of step n k. *)
+      let source ?(extra = " k") index argument =
+        Printf.sprintf
+          {|
+open import Agda.Builtin.Nat using (Nat; zero; suc)
+open import Agda.Builtin.Sigma using (Σ; _,_)
+
+elim : {A : Set} {B : A → Set} {C : Σ A B → Set} →
+       ((x : A) (y : B x) → C (x , y)) → (t : Σ A B) → C t
+elim f (x , y) = f x y
+
+data Unit : Set where
+  star : Unit
+
+bound : Nat → Nat → Set
+bound zero n = Unit
+bound (suc x) zero = Nat
+bound (suc x) (suc n) = bound x n
+
+step : (n%s : Nat) → Σ Nat (λ x → bound x n)
+step zero%s = zero , star
+step (suc n)%s = elim (λ x p → %s , p) (step %s)
+|}
+          extra extra extra index argument
+      in
+      accepts ~bare:true (source "suc x" "n k");
+      let reject src = rejects ~bare:true src "unsolved metavariable" in
+      reject (source ~extra:"" "suc x" "n");
+      reject (source "suc x" "n n");
+      reject (source "suc x" "k n");
+      reject (source "suc (suc x)" "n k"));
+
   it "should reconstruct a pair inside an inferred family" (fun () ->
       let options = "{-# OPTIONS --safe --without-K #-}\n" in
       (* Reduced from agda-unimath's cones-over-cospan-diagrams. The

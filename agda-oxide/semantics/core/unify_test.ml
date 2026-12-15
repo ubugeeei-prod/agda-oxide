@@ -1569,6 +1569,66 @@ let () =
       check ~duplicate:true ~expected:false ();
       check ~eta:false ~expected:false ();
       check ~irrelevant:true ~expected:false ());
+  it "should check a projected call's companion equation before assignment"
+    (fun () ->
+      let check ?(irrelevant = false) ?(freeze = false) ?(preserve = false)
+          ?(escape = false) ?(wrong = false) ?(swapped = false) expected =
+        let st = Term.create ~max_steps:4096 () in
+        let constructor, first, second = pair st ~irrelevant in
+        let data = (Term.constructor_info st constructor).Term.datatype in
+        let projection id = if id = first then Some (data, 0) else None in
+        let nat, _, suc = naturals st in
+        let add = addition st ~name:"plus" ~builtin:None nat suc in
+        let meta = Term.fresh_meta st in
+        if freeze then Term.freeze_meta st meta;
+        let type_ = Term.Pi (Term.explicit "k", Term.Def nat, Term.Def data) in
+        let f =
+          Term.add_global st ~name:"f" ~type_ ~type_value:(eval st [] type_)
+            (Term.Function
+               { Term.tree = None; Term.constant = None; Term.builtin = None })
+        in
+        let k = variable 0 and x = variable 2 and y = variable 3 in
+        let field index id =
+          Term.VBlocked
+            (f, Term.EProj (index, id) :: Term.spine_of [ k ], Term.undefined f)
+        in
+        let fst = field 0 first and snd = field 1 second in
+        let at a b = Term.VFlex (meta, Term.spine_of [ k; a; b; x ]) in
+        let observe level left right =
+          {
+            Term.level;
+            left;
+            right;
+            origin = 0;
+            inversion = 0;
+            arguments = 0;
+            guarded = false;
+          }
+        in
+        let call = if swapped then at snd fst else at fst snd in
+        st.Term.postponed <-
+          [
+            observe 3 call (add x (if escape then variable 1 else x));
+            observe 4 (at x y) (add x (if wrong then k else x));
+          ];
+        let solve () = Unify.try_stuck_family ~projection st in
+        let solved =
+          if preserve then Term.preserve_meta_scope st meta solve else solve ()
+        in
+        assert_eq ~expected solved;
+        assert_eq ~expected (Term.meta_solved st meta);
+        if expected then (
+          assert_eq ~expected:None (Unify.retry st);
+          assert_eq ~expected:[] st.postponed);
+        equal_int ~expected:0 (Term.depth st)
+      in
+      check true;
+      check ~irrelevant:true false;
+      check ~freeze:true false;
+      check ~preserve:true false;
+      check ~escape:true false;
+      check ~wrong:true false;
+      check ~swapped:true false);
   it "should keep the common positions of two linear variable spines" (fun () ->
       let st = Term.create ~max_steps:4096 () in
       let meta = Term.fresh_meta st in
