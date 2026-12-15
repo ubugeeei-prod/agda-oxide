@@ -105,8 +105,11 @@ let server_capabilities ~proof_actions =
        ("hoverProvider", Json.bool true);
        ( "semanticTokensProvider",
          Wire.object_
-           [ ("legend", Navigate.Highlight.legend); ("full", Json.bool true) ]
-       );
+           [
+             ("legend", Navigate.Highlight.legend);
+             ("full", Json.bool true);
+             ("range", Json.bool true);
+           ] );
        ("definitionProvider", Json.bool true);
        ( "documentLinkProvider",
          Wire.object_ [ ("resolveProvider", Json.bool false) ] );
@@ -217,6 +220,7 @@ type method_kind =
   | Document_highlight
   | Virtual_document
   | Semantic_tokens
+  | Semantic_tokens_range
   | Unknown
 
 let method_kind = function
@@ -240,6 +244,7 @@ let method_kind = function
   | "textDocument/documentLink" -> Document_links
   | "textDocument/documentHighlight" -> Document_highlight
   | "textDocument/semanticTokens/full" -> Semantic_tokens
+  | "textDocument/semanticTokens/range" -> Semantic_tokens_range
   | name when String.equal name virtual_document_method -> Virtual_document
   | _ -> Unknown
 
@@ -248,7 +253,7 @@ let is_notification = function
   | Initialize | Shutdown_request | Format | Range_format | Symbols
   | Folding_ranges | Selection_ranges | Actions | Hover | Definition
   | Document_links | Document_highlight | Virtual_document | Semantic_tokens
-  | Unknown ->
+  | Semantic_tokens_range | Unknown ->
       false
 
 (* The response, or for a notification the log message, that reports a
@@ -346,18 +351,30 @@ let serve session (files @ local) (request : Json_rpc.request) method_ ~reply
              ~file_uri:(Sync.uri_for_path session.sync)
              session.workspace index document value
          else Navigate.document_highlight index document value)
-  | Semantic_tokens when not notification ->
-      let document = open_document session (Wire.params request) in
-      let uri = Workspace.uri document in
-      let tokens, classes =
-        Navigate.Highlight.tokens
-          ?previous:(Hashtbl.find_opt session.highlighted uri)
-          document
-          (Check.navigation_highlights
-             (Sync.resolutions session.sync files document))
+  | (Semantic_tokens | Semantic_tokens_range) when not notification -> (
+      let value = Wire.params request in
+      let document = open_document session value in
+      let range =
+        if method_ = Semantic_tokens then None
+        else
+          let selection = Edits.selected_range (Wire.required value "range") in
+          Some
+            (Edits.selection_offsets document selection
+               ~error:"invalid UTF-16 semantic token position")
       in
-      Hashtbl.replace session.highlighted uri classes;
-      reply tokens
+      match range with
+      | Some (start, stop) when start = stop -> reply Navigate.Highlight.empty
+      | _ ->
+          let uri = Workspace.uri document in
+          let tokens, classes =
+            Navigate.Highlight.tokens ?range
+              ?previous:(Hashtbl.find_opt session.highlighted uri)
+              document
+              (Check.navigation_highlights
+                 (Sync.resolutions session.sync files document))
+          in
+          Hashtbl.replace session.highlighted uri classes;
+          reply tokens)
   | Virtual_document when not notification ->
       reply (Navigate.virtual_document (Wire.params request))
   | Initialize -> reject (-32600) "server is already initialized"

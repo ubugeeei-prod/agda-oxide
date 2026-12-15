@@ -36,7 +36,8 @@
           ],
           "tokenModifiers": ["declaration","defaultLibrary"]
         },
-        "full": true
+        "full": true,
+        "range": true
       },
       "definitionProvider": true,
       "documentLinkProvider": {"resolveProvider":false},

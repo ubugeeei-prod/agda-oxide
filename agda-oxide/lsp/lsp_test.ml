@@ -1040,6 +1040,7 @@ let () =
           "textDocument/documentSymbol";
           "textDocument/documentLink";
           "textDocument/selectionRange";
+          "textDocument/semanticTokens/range";
           "textDocument/codeAction";
         ];
       ignore (open_document session valid);

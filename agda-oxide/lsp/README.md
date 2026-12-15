@@ -136,10 +136,17 @@ document's previous semantic tokens survive where its bytes survive, in the
 common prefix and suffix of the two revisions, shifted in the suffix. A name
 that is still unclassified takes the role its spelling has elsewhere in the
 document when that is one role of a definition; a variable's spelling lends
-none. Closing the document forgets its classes. Positions are UTF-16 units; a token spanning lines is split at each
-line break; at most 262,144 tokens are sent. The legend is advertised with
-the capability, and `/delta` and `/range` are not implemented. The
-classification reads the recorded resolutions without printing any type.
+none. Closing the document forgets its classes. Classification reads the
+recorded resolutions without printing any type.
+
+`textDocument/semanticTokens/range` uses the same classes and legend as
+the full request. Tokens spanning lines are split at each line break.
+A nonempty UTF-16 range returns each overlapping segment in full, with
+the first position relative to the start of the document. Empty ranges
+return no tokens. Both requests fit up to 19,998 segments in the JSON
+node budget. Larger replies and lexical exhaustion report a resource
+error. Clients can request a smaller region even when the whole document
+exceeds the reply budget. Token deltas are not implemented.
 
 Proof actions resolve the selection before proof search. Columns past the
 line end clamp to that end. Invalid lines, reversed ranges, and positions

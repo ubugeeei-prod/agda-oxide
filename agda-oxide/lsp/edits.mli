@@ -17,7 +17,7 @@ val formatting : Workspace.document -> Json.t
 val range_formatting : Workspace.document -> (string * Json.t) list -> Json.t
 (** The formatter's edits that lie entirely within the requested range. *)
 
-(** {1 Proof actions} *)
+(** {1 Editor ranges} *)
 
 type selected_range = {
   first_line : int;
@@ -29,6 +29,13 @@ type selected_range = {
 
 val selected_range : Json.t -> selected_range
 (** Read a nonnegative, ordered editor range. *)
+
+val selection_offsets :
+  Workspace.document -> selected_range -> error:string -> int * int
+(** Resolve both UTF-16 endpoints to byte offsets, clamping columns at line
+    ends. Reject invalid lines and split surrogate pairs with [error]. *)
+
+(** {1 Proof actions} *)
 
 type code_actions =
   | Skip  (** The client asked for kinds other than quick fixes. *)

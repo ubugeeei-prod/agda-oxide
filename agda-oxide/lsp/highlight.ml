@@ -65,7 +65,10 @@ let legend =
       );
     ]
 
-let max_tokens = 262_144
+(* Five integers per token, plus nine JSON nodes for the response envelope,
+   including field names. Fail before constructing an unencodable reply. *)
+let max_tokens = (100_000 - 9) / 5
+let empty = Wire.object_ [ ("data", Json.array []) ]
 
 (* The role lexing alone gives a token, if any. Names wait for the checker. *)
 let lexical tokens token =
@@ -190,12 +193,12 @@ let spelling_roles tokens (highlights : Navigation.highlight list) =
    decides this, so markup keeps its colors past an error. *)
 type markup_frame = Tag of bool ref | Brace
 
-let markup_roles tokens =
-  let count = Lex.count tokens in
-  let roles = Array.make (if Lex.markup tokens then count else 0) None in
+let markup_roles tokens ~first ~past =
+  let roles = Array.make (if Lex.markup tokens then past - first else 0) None in
   (if Lex.markup tokens then
      let frames = ref [] in
-     for token = 0 to count - 1 do
+     (* Earlier tags supply context for a range that starts inside one. *)
+     for token = 0 to past - 1 do
        match (Lex.kind tokens token, !frames) with
        | (Lex.Tag_open | Lex.End_tag_open), _ ->
            frames := Tag (ref true) :: !frames
@@ -203,20 +206,21 @@ let markup_roles tokens =
        | Lex.Left_brace, _ :: _ -> frames := Brace :: !frames
        | Lex.Right_brace, Brace :: rest -> frames := rest
        | Lex.Name, Tag expecting :: _ ->
-           roles.(token) <- Some (if !expecting then Datatype else Field);
+           if token >= first then
+             roles.(token - first) <-
+               Some (if !expecting then Datatype else Field);
            expecting := false
        | _ -> ()
      done);
-  fun token -> if token < Array.length roles then roles.(token) else None
+  fun token -> if Array.length roles = 0 then None else roles.(token - first)
 
-let classify tokens (highlights : Navigation.highlight list) =
+let classify tokens ~first ~past (highlights : Navigation.highlight list)
+    ~(emit @ local) =
   let edge = frontier highlights in
-  let markup = markup_roles tokens in
-  let spelled = spelling_roles tokens highlights in
-  let count = Lex.count tokens in
-  let rec walk token highlights roles =
-    if token >= count then List.rev roles
-    else
+  let markup = markup_roles tokens ~first ~past in
+  let spelled = lazy (spelling_roles tokens highlights) in
+  let rec walk token highlights =
+    if token < past then (
       let position = Lex.token tokens token in
       let start = position.#start
       and stop = position.#start + position.#length in
@@ -247,7 +251,7 @@ let classify tokens (highlights : Navigation.highlight list) =
         match semantic with
         | None when position.#kind = Lex.Name && start >= edge ->
             Option.bind
-              (spelled (Lex.text tokens token))
+              (Lazy.force spelled (Lex.text tokens token))
               (fun (role, from_library) ->
                 Option.map
                   (fun role -> (role, if from_library then library else 0))
@@ -261,24 +265,59 @@ let classify tokens (highlights : Navigation.highlight list) =
         | None, None ->
             Option.map (fun role -> (role, 0)) (lexical tokens token)
       in
-      let roles =
-        match role with
-        | Some (role, modifiers) when position.#length > 0 ->
-            (start, stop, role, modifiers) :: roles
-        | Some _ | None -> roles
-      in
-      walk (token + 1) highlights roles
+      (match role with
+      | Some (role, modifiers) when position.#length > 0 ->
+          emit start stop role modifiers
+      | Some _ | None -> ());
+      walk (token + 1) highlights)
   in
-  walk 0 highlights []
+  walk first highlights [@nontail]
+
+(* Tokens partition the source. Include both boundary tokens in full when
+   a nonempty byte range overlaps them. Multiline tokens are transmitted
+   as separate line segments, so trim the run of lines independently. *)
+let token_at tokens offset =
+  let rec find low high =
+    if low = high then low
+    else
+      let middle = low + ((high - low) / 2) in
+      let token = Lex.token tokens middle in
+      if token.#start + token.#length <= offset then find (middle + 1) high
+      else find low middle
+  in
+  find 0 (Lex.count tokens)
+
+let bounds tokens positions = function
+  | None -> (0, Lex.count tokens, 0, max_int)
+  | Some (start, stop) ->
+      let first = Index.position positions ~offset:start in
+      let last = Index.position positions ~offset:stop in
+      let ending =
+        Index.byte_offset_clamped positions ~line:first.#line ~character:max_int
+      in
+      let first_line =
+        if start = ending then first.#line + 1 else first.#line
+      in
+      let last_line =
+        if last.#character = 0 then last.#line - 1 else last.#line
+      in
+      ( token_at tokens start,
+        token_at tokens (stop - 1) + 1,
+        first_line,
+        last_line )
 
 (* The protocol's encoding: for each token on one line, the line and start
    relative to the previous token, its length, role, and modifiers, all in
    UTF-16 units. A token over several lines is split at the line breaks. *)
-let encode positions classified =
+let encode positions tokens range highlights =
+  let first, past, first_line, last_line = bounds tokens positions range in
   let data = ref [] and emitted = ref 0 in
   let previous_line = ref 0 and previous_character = ref 0 in
   let emit line character length role modifiers =
-    if length > 0 && !emitted < max_tokens then (
+    if length > 0 then (
+      if !emitted = max_tokens then
+        raise
+          (Wire.Request_error (-32001, "response resource budget exhausted"));
       incr emitted;
       let delta_line = line - !previous_line in
       let delta_character =
@@ -290,8 +329,8 @@ let encode positions classified =
       previous_line := line;
       previous_character := character)
   in
-  List.iter
-    (fun (start, stop, role, modifiers) ->
+  classify tokens ~first ~past highlights
+    ~emit:(fun start stop role modifiers ->
       let first = Index.position positions ~offset:start in
       let last = Index.position positions ~offset:stop in
       if first.#line = last.#line then
@@ -299,7 +338,7 @@ let encode positions classified =
           (last.#character - first.#character)
           role modifiers
       else
-        for line = first.#line to last.#line do
+        for line = max first_line first.#line to min last_line last.#line do
           let from = if line = first.#line then first.#character else 0 in
           let until =
             if line = last.#line then last.#character
@@ -310,24 +349,26 @@ let encode positions classified =
               (Index.position positions ~offset:ending).#character
           in
           emit line from (until - from) role modifiers
-        done)
-    classified;
-  (List.rev !data, !emitted >= max_tokens)
+        done);
+  List.rev_map Json.int !data
 
 (* The tokens of a document, and the classes to carry into its next
    revision. *)
-let tokens ?previous document highlights =
+let tokens ?previous ?range document highlights =
   let source = Workspace.source document in
   let highlights =
     match previous with
+    | Some (old_source, classes)
+      when old_source == source && classes == highlights ->
+        highlights
     | Some previous -> carry ~previous ~source highlights
     | None -> highlights
   in
   match Workspace.tokens document with
-  | Error _ -> (Wire.object_ [ ("data", Json.array []) ], (source, highlights))
+  | Error error when error.kind = Check.Resource -> Wire.resource ()
+  | Error _ -> (empty, (source, highlights))
   | Ok tokens ->
-      let data, _ =
-        encode (Workspace.positions document) (classify tokens highlights)
+      let data =
+        encode (Workspace.positions document) tokens range highlights
       in
-      ( Wire.object_ [ ("data", Json.array (List.map Json.int data)) ],
-        (source, highlights) )
+      (Wire.object_ [ ("data", Json.array data) ], (source, highlights))

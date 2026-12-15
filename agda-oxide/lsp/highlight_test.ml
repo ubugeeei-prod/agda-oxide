@@ -55,19 +55,28 @@ let () =
           values
     | _ -> fail "expected an array"
   in
+  let range first last =
+    let position (line, character) =
+      object_ [ ("line", Json.int line); ("character", Json.int character) ]
+    in
+    object_ [ ("start", position first); ("end", position last) ]
+  in
+  let response ?range session =
+    let document = ("textDocument", object_ [ ("uri", Json.string uri) ]) in
+    let method_, fields =
+      match range with
+      | None -> ("textDocument/semanticTokens/full", [ document ])
+      | Some value ->
+          ("textDocument/semanticTokens/range", [ document; ("range", value) ])
+    in
+    only (call session method_ (object_ fields))
+  in
   (* Decoded tokens: line, character, length, type, and modifier names. *)
-  let request session capabilities =
+  let request ?range session capabilities =
     let legend = field (field capabilities "semanticTokensProvider") "legend" in
     let types = Array.of_list (strings (field legend "tokenTypes")) in
     let modifiers = Array.of_list (strings (field legend "tokenModifiers")) in
-    let reply =
-      field
-        (only
-           (call session "textDocument/semanticTokens/full"
-              (object_
-                 [ ("textDocument", object_ [ ("uri", Json.string uri) ]) ])))
-        "result"
-    in
+    let reply = field (response ?range session) "result" in
     let data =
       match field reply "data" with
       | Json.Array values ->
@@ -139,9 +148,10 @@ let () =
   in
   it "should advertise a legend with Agda's kinds" (fun () ->
       let _, capabilities = session "" in
-      let legend =
-        field (field capabilities "semanticTokensProvider") "legend"
-      in
+      let provider = field capabilities "semanticTokensProvider" in
+      assert_eq ~expected:(Json.bool true) (field provider "full");
+      assert_eq ~expected:(Json.bool true) (field provider "range");
+      let legend = field provider "legend" in
       let types = strings (field legend "tokenTypes") in
       List.iter
         (fun name ->
@@ -165,6 +175,124 @@ let () =
           "hole";
           "operator";
         ]);
+  it "should return the complete overlapping UTF-16 segments of the full reply"
+    (fun () ->
+      let session, capabilities =
+        session (String.concat "\r\n" (String.split_on_char '\n' source))
+      in
+      let all = request session capabilities in
+      let check (first, last) =
+        let expected =
+          List.filter
+            (fun (line, character, length, _, _) ->
+              first < last
+              && first < (line, character + length)
+              && (line, character) < last)
+            all
+        in
+        assert_eq ~expected
+          (request ~range:(range first last) session capabilities)
+      in
+      List.iter check
+        [
+          ((0, 0), (17, 0));
+          ((0, 13), (0, 22));
+          ((2, 1), (3, 0));
+          ((2, 6), (3, 0));
+          ((3, 1), (3, 3));
+          ((9, 0), (9, 2));
+          ((9, 2), (10, 6));
+          ((10, 6), (10, 6));
+          ((10, 5), (10, 999));
+          ((17, 0), (17, 42));
+        ]);
+  it
+    "should reject malformed ranges and preserve the next request after \
+     cancellation" (fun () ->
+      let session, capabilities = session "𝔸 : Set₁\n𝔸 = Set\n" in
+      let selected () =
+        request ~range:(range (0, 0) (0, 2)) session capabilities
+      in
+      let expected = [ (0, 0, 2, "function", [ "declaration" ]) ] in
+      assert_eq ~expected (selected ());
+      let cancel =
+        Json_rpc.notification ~method_:"$/cancelRequest"
+          (object_ [ ("id", Json.int 7) ])
+      in
+      assert_eq ~expected:[] (Lsp.handle session cancel).messages;
+      List.iter
+        (fun range ->
+          let error = field (response ~range session) "error" in
+          assert_eq ~expected:(Json.int (-32602)) (field error "code"))
+        [
+          Json.null;
+          object_ [];
+          range (0, 1) (0, 2);
+          range (0, 0) (0, 1);
+          range (0, 999) (0, 998);
+          range (0, 0) (3, 0);
+          range (0, -1) (0, 0);
+        ];
+      assert_eq ~expected (selected ()));
+  it "should retain the full revision's classes across range-only edits"
+    (fun () ->
+      let source = "open import Agda.Builtin.Nat\n𝔸 : Nat\n𝔸 = suc zero\n" in
+      let ranged, legend = session source
+      and full, full_legend = session source in
+      let visible () = request ~range:(range (2, 6) (2, 11)) ranged legend in
+      let check () =
+        let expected =
+          request full full_legend
+          |> List.filter (fun (line, start, _, _, _) -> line = 2 && start >= 5)
+        in
+        assert_eq ~expected (visible ())
+      in
+      check ();
+      let change version text =
+        replace full version text;
+        replace ranged version text;
+        check ()
+      in
+      change 2 "open import Agda.Builtin.Nat\n𝔸 : Nat\n𝔸 = (suc zero\n";
+      change 3 source;
+      assert_eq ~expected:(request full full_legend) (request ranged legend));
+  it
+    "should keep small ranges available when a full response exceeds the JSON \
+     budget" (fun () ->
+      let comment lines =
+        "{-\n"
+        ^ String.concat "" (List.init (lines - 2) (fun _ -> "x\n"))
+        ^ "-}\n"
+      in
+      let session, capabilities = session (comment 19_998) in
+      let accepted = Json.parse (Lsp.encode (response session)) in
+      (match field (field accepted "result") "data" with
+      | Json.Array values ->
+          assert_eq ~expected:(19_998 * 5) (List.length values)
+      | _ -> fail "expected token data");
+      replace session 2 (comment 19_999);
+      let exhausted reply =
+        assert_eq ~expected:(Json.int (-32001))
+          (field (field reply "error") "code")
+      in
+      exhausted (response session);
+      exhausted (response ~range:(range (0, 0) (19_999, 0)) session);
+      assert_eq
+        ~expected:[ (19_997, 0, 1, "comment", []) ]
+        (request ~range:(range (19_997, 0) (19_998, 0)) session capabilities));
+  it "should keep lexical exhaustion distinct from an empty token range"
+    (fun () ->
+      let session, capabilities =
+        session (String.concat "" (List.init 300 (fun _ -> "{- ")))
+      in
+      let exhausted reply =
+        assert_eq ~expected:(Json.int (-32001))
+          (field (field reply "error") "code")
+      in
+      assert_eq ~expected:[]
+        (request ~range:(range (0, 0) (0, 0)) session capabilities);
+      exhausted (response ~range:(range (0, 0) (0, 2)) session);
+      exhausted (response session));
   it "should give each name the kind the checker resolved" (fun () ->
       let decoded = tokens source in
       let at = role_at decoded in
@@ -223,11 +351,15 @@ let () =
       assert_eq ~expected:(Some ("operator", [])) (at 0 2));
   it "should color tags as types and attributes as properties in markup"
     (fun () ->
-      let decoded =
-        tokens
+      let session, capabilities =
+        session
           "{-# OPTIONS --html-syntax #-}\n\
            x = html⟦<div class=\"c\" hidden>a {f {A} y}<br/></div>⟧\n"
       in
+      let decoded = request session capabilities in
+      assert_eq
+        ~expected:[ (1, 14, 5, "property", []) ]
+        (request ~range:(range (1, 15) (1, 17)) session capabilities);
       let at = role_at decoded in
       assert_eq ~expected:(Some ("type", [])) (at 1 11);
       assert_eq ~expected:(Some ("property", [])) (at 1 16);
