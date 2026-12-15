@@ -1,6 +1,44 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
+  it "should inherit erasure along a nested record solution" (fun () ->
+      let source index =
+        {|{-# OPTIONS --erasure #-}
+module test where
+data N : Set where z : N
+record Inner : Set where
+  constructor inner
+  field
+    val : N
+    @0 proof : N
+record Key : Set where
+  constructor key
+  field
+    @0 tag : N
+    payload : Inner
+postulate F : Key → N
+data P (@0 n : N) : Set where p : P n
+data Box : Set where
+  pack : {k : Key} → P |}
+        ^ index ^ " → Box\n"
+      in
+      let copy arg =
+        "copy : Box → Box\ncopy (pack v) = (λ f → f " ^ arg ^ ") pack\n"
+      in
+      let indexed = source "(F k)" in
+      accepts ~bare:true (indexed ^ copy "v");
+      rejects ~bare:true (indexed ^ copy "z") "!=<";
+      rejects ~bare:true (source "z" ^ copy "v") "unsolved metavariable";
+      rejects ~bare:true
+        (indexed
+       ^ {|
+data Src : Set where
+  src : {@0 k : Key} → P (F k) → Src
+copy : Src → Box
+copy (src v) = (λ f → f v) pack
+|}
+        )
+        "unsolved metavariable");
   it "should type the variables of an inverted clause" (fun () ->
       (* As [Relation.Nary.∃⟨_⟩]: [Arrows _n _as (Set _r)] is inverted
          through its [suc] clause twice and its [zero] clause once. The

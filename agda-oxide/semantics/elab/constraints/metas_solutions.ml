@@ -230,7 +230,7 @@ let expand_eta e meta obligation =
 let adopt_record_fields (e : Session.state) ~covered obligation solution =
   let added = ref false in
   let known meta = Hashtbl.mem covered meta in
-  let rec adopt value expected =
+  let rec adopt mode value expected =
     Term.tick e.core;
     match (Eval.force e.core value, Eval.force e.core expected) with
     | Term.VFlex (meta, _), _ when not (known meta) ->
@@ -238,6 +238,7 @@ let adopt_record_fields (e : Session.state) ~covered obligation solution =
           {
             obligation with
             Session.obligation_meta = value;
+            Session.obligation_mode = mode;
             Session.obligation_unused_sort = false;
             Session.obligation_type = expected;
           }
@@ -261,8 +262,13 @@ let adopt_record_fields (e : Session.state) ~covered obligation solution =
             List.iter
               (fun field ->
                 match Eval.force e.core !type_ with
-                | Term.VPi (_, domain, closure) ->
-                    adopt field domain;
+                | Term.VPi (binder, domain, closure) ->
+                    (* As for direct eta expansion, erased fields and
+                       their descendants are checked at compile time. *)
+                    let mode =
+                      if binder.erased then Session.Compile_time else mode
+                    in
+                    adopt mode field domain;
                     type_ := Eval.instantiate e.core closure field
                 | _ -> raise (Term.Internal "record constructor arity"))
               (Eval.rev_values e.core fields [])
@@ -295,7 +301,8 @@ let adopt_record_fields (e : Session.state) ~covered obligation solution =
              expected)
   in
   (match Eval.force e.core solution with
-  | Term.VCon _ -> adopt solution obligation.obligation_type
+  | Term.VCon _ ->
+      adopt obligation.obligation_mode solution obligation.obligation_type
   | _ -> ());
   !added
 
