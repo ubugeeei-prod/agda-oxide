@@ -1,0 +1,3 @@
+.x/fixtures/git/agda_categories/src/Categories/Bicategory/Bigroupoid.agda
+.x/fixtures/git/agda_categories/src/Categories/Pseudofunctor/Identity.agda
+.x/fixtures/git/agda_categories/src/Categories/Pseudofunctor/Composition.agda

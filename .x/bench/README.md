@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Projections in local contexts](history/2026_12_15_projection_paths/README.md) brings agda-categories to 481 checks.
+
 [Derived grades and affine modalities](history/2026_12_15_derived_grades/README.md) verifies 4 more modules.
 
 [Graded configurations and usage inversion](history/2026_12_15_graded_inversion/README.md) verifies 8 more modules.
