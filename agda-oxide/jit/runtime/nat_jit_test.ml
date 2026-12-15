@@ -1680,7 +1680,7 @@ main n = even n
       require
         (Result.is_error (Nat_jit.prepare other ~entry))
         "prepared Nat → T");
-  it "should admit transparent aliases of both unary entry types" (fun () ->
+  it "should admit transparent aliases in unary entry signatures" (fun () ->
       let aliases = {|Word : Set
 Word = N.Nat
 
@@ -1714,6 +1714,31 @@ main : Word → Flag
 main N.zero = false
 main (N.suc _) = true
 |}
+        Nat_jit.Boolean [| 0; 1; 1 |];
+      check_entry
+        {|Operation : Set
+Operation = Word → Result
+
+Entry : Set
+Entry = Operation
+
+main : Entry
+main n = N.suc (N.suc n)
+|}
+        Nat_jit.Natural [| 2; 4; 9 |];
+      check_entry
+        {|open import Agda.Builtin.Bool using (Bool; false; true)
+
+Flag : Set
+Flag = Bool
+
+Operation : Set
+Operation = Word → Flag
+
+main : Operation
+main N.zero = false
+main (N.suc _) = true
+|}
         Nat_jit.Boolean [| 0; 1; 1 |]);
   it "should preserve opaque unary entry types" (fun () ->
       let checked =
@@ -1733,6 +1758,35 @@ main n = n
              (Scalar.Unsupported_entry
                 "entry must return the checked builtin natural type"))
         (Nat_jit.kind checked ~entry));
+  it "should refuse opaque and implicit aliases of a unary signature" (fun () ->
+      List.iter
+        (fun body ->
+          let checked = check body in
+          let entry = Check.Hir.global_count checked - 1 in
+          assert_eq
+            ~expected:
+              (Error
+                 (Scalar.Unsupported_entry
+                    "expected an explicit Nat → Nat or Nat → Bool entry"))
+            (Nat_jit.kind checked ~entry))
+        [
+          {|abstract
+  Hidden : Set
+  Hidden = N.Nat → N.Nat
+
+  identity : Hidden
+  identity n = n
+
+main : Hidden
+main = identity
+|};
+          {|Implicit : Set
+Implicit = {n : N.Nat} → N.Nat
+
+main : Implicit
+main {n} = n
+|};
+        ]);
   it "should lower small records to tuples of words" (fun () ->
       let prelude =
         {|open import Agda.Builtin.Bool using (Bool; true; false)

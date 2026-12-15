@@ -167,8 +167,9 @@ representable literals, zero, successor, addition, truncated subtraction,
 multiplication, division, closed definitions and helpers with any number of
 arguments. Functions can split on zero and successor, including nested
 patterns. Both arms and helper bodies share a budget of 256 visits. Active rewrite rules on those heads are refused.
-Overflow on the selected path rejects the batch before output. An entry
-may also use transparent names for the builtin natural or Boolean types.
+Overflow on the selected path rejects the batch before output. An entry may
+use transparent aliases for the builtin datatypes. An entry whose clauses
+bind the runtime argument may also name an alias for the whole function type.
 
 For example, replace `main` above with the following clauses.
 The inputs `0,2,7` now give `7,1,36`.

@@ -586,32 +586,48 @@ let emit ~check_input ~arena finish plan =
 
 type kind = Natural | Boolean
 
-(* A closed alias can name a datatype without changing its representation.
-   Use the checker's reduction, which leaves opaque names abstract. *)
-let unfold_datatype checked name =
+(* Use the checker's reduction for closed type aliases. It leaves opaque
+   names abstract and bounds the work before layout checking. *)
+let unfold_type_alias checked name =
   match Scalar.definition checked name with
   | _, Core.Function _ -> (
       match Check.Hir.normal_form checked ~steps:1024 (Core.Def name) with
-      | Some (Core.VDef (datatype, [])) -> datatype
-      | Some _ -> name
+      | Some _ as value -> value
       | None -> raise (Scalar.Refused Scalar.Resource_limit))
+  | _ -> None
+
+let unfold_datatype checked name =
+  match unfold_type_alias checked name with
+  | Some (Core.VDef (datatype, [])) -> datatype
   | _ -> name
 
+let unsupported_entry_type () =
+  Scalar.unsupported "expected an explicit Nat → Nat or Nat → Bool entry"
+
 (* A Nat → Bool entry returns the Boolean word, 0 or 1. *)
+let unary_kind checked binder domain result =
+  if not (Scalar.explicit binder) then unsupported_entry_type ();
+  let datatype = unfold_datatype checked domain in
+  ignore (Scalar.natural_layout checked datatype);
+  let result =
+    if result = domain then datatype else unfold_datatype checked result
+  in
+  if result = datatype then Natural
+  else if is_boolean checked result then Boolean
+  else unsupported_entry_type ()
+
 let entry_result checked ~entry =
   match Scalar.definition checked entry with
-  | Core.Pi (binder, Core.Def domain, Core.Def result), _
-    when Scalar.explicit binder ->
-      let datatype = unfold_datatype checked domain in
-      ignore (Scalar.natural_layout checked datatype);
-      let result =
-        if result = domain then datatype else unfold_datatype checked result
-      in
-      if result = datatype then Natural
-      else if is_boolean checked result then Boolean
-      else
-        Scalar.unsupported "expected an explicit Nat → Nat or Nat → Bool entry"
-  | _ -> Scalar.unsupported "expected an explicit Nat → Nat or Nat → Bool entry"
+  | Core.Pi (binder, Core.Def domain, Core.Def result), _ ->
+      unary_kind checked binder domain result
+  | Core.Def name, _ -> (
+      match unfold_type_alias checked name with
+      | Some
+          (Core.VPi
+            (binder, Core.VDef (domain, []), { body = Core.Def result; _ })) ->
+          unary_kind checked binder domain result
+      | _ -> unsupported_entry_type ())
+  | _ -> unsupported_entry_type ()
 
 (* The front end reports its own refusals. The emitter can still refuse a
    plan or exhaust a budget. *)
