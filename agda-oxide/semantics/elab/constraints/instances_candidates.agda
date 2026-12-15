@@ -429,3 +429,23 @@ module InstanceExamples where
 
   _ : search (3 ∷ []) ≡ none
   _ = refl
+
+-- Instance fields of a non-eta record can supply a dictionary directly
+-- inside its own module. The result must be the particular field of
+-- the receiver, even when the dictionary has more than one inhabitant.
+module RecordInstance where
+  data Choice : Set where
+    left right : Choice
+
+  select : {{choice : Choice}} → Choice
+  select {{choice}} = choice
+
+  record Owner : Set where
+    no-eta-equality
+    field {{choice}} : Choice
+
+    method : Choice
+    method = select
+
+  projects-receiver : (r : Owner) → Owner.method r ≡ Owner.choice r
+  projects-receiver r = refl
