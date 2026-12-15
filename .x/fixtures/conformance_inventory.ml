@@ -601,8 +601,8 @@ let cases =
       [],
       Hir
         [
-          "fn @patterns.LiteralPatterns.classify";
-          "fn @patterns.LiteralPatterns.character";
+          "fn @patterns_arguments.LiteralPatterns.classify";
+          "fn @patterns_arguments.LiteralPatterns.character";
         ] );
     ( "agda-oxide/semantics/elab/telescopes.agda",
       [],
@@ -611,8 +611,8 @@ let cases =
       [],
       Hir
         [
-          "fn @\"library.+-∸-cancel";
-          "fn @library.∸-self";
+          "fn @\"builtin_types.+-∸-cancel";
+          "fn @builtin_types.∸-self";
           " = char-is-hex-digit\n";
           " = string-equal\n";
           "[builtin=nat-div-helper]";
