@@ -1,0 +1,4 @@
+.x/fixtures/git/agda_prelude/src/Prelude/Bool/Properties.agda
+.x/fixtures/git/agda_prelude/src/Prelude/Ord/Properties.agda
+.x/fixtures/git/scope/src/Scope/Core.agda
+.x/fixtures/git/scope/src/Scope/Reverse.agda
