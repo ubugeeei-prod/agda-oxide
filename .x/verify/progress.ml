@@ -98,7 +98,7 @@ let activity progress detail name =
       else progress.write ("  " ^ status ^ "\n");
       progress.refreshed <- now)
 
-let test_label name =
+let case_label name =
   let separator = "/ should " in
   match String.index_opt name '/' with
   | None -> name
@@ -109,6 +109,21 @@ let test_label name =
         String.sub name 0 index ^ "/ "
         ^ String.sub suffix start (String.length suffix - start)
       else name
+
+(* Keep the input visible in the single-line budget. The raw logs retain
+   the full test description, including the fixture's source root. *)
+let test_label name =
+  match String.split_on_char ' ' name with
+  | "owned" :: "fixture" :: "dumps" :: "/" :: "should" :: "match" :: "the"
+    :: kind
+    :: [ "dump"; "of"; path ] ->
+      kind ^ " / " ^ Filename.basename path
+  | "pinned" :: "source" :: "conformance" :: shard :: "/" :: "should" :: rest
+    -> (
+      match List.rev rest with
+      | path :: "for" :: _ -> shard ^ " / " ^ Filename.basename path
+      | _ -> case_label name)
+  | _ -> case_label name
 
 let native_tick progress =
   if progress.mode = Rich then
@@ -187,18 +202,31 @@ let count_cases text =
        (fun count line -> count + Option.value ~default:0 (named_count line))
        0
 
+let belongs_to_group name group =
+  let n = String.length group in
+  String.length name >= n + 3
+  && String.starts_with ~prefix:group name
+  && name.[n] = ' '
+  && name.[n + 1] = '/'
+  && name.[n + 2] = ' '
+
 let line progress text =
   let text = String.trim text in
   match named_count text with
   | Some count when count >= 0 && count <= max_int - progress.tests -> (
       match String.index_opt text ':' with
-      | Some colon ->
+      | Some colon -> (
           progress.suites <- progress.suites + 1;
           progress.tests <- progress.tests + count;
-          progress.latest_test <- Some (String.sub text 0 colon)
+          (* A case and its completion often arrive in the same read. *)
+          if progress.mode = Rich then
+            let group = String.sub text 0 colon in
+            match progress.latest_test with
+            | Some name when belongs_to_group name group -> ()
+            | _ -> progress.latest_test <- Some group)
       | None -> ())
   | _ ->
-      if String.starts_with ~prefix:"test: " text then
+      if progress.mode = Rich && String.starts_with ~prefix:"test: " text then
         progress.latest_test <-
           Some (String.sub text 6 (String.length text - 6))
 

@@ -70,6 +70,38 @@ let () =
         (contains (Buffer.contents out) "core / preserve values")
         "the active case was hidden";
       Progress.finish progress);
+  it "should show the dump kind and filename after a fixture completes"
+    (fun () ->
+      let out = Buffer.create 128 in
+      let progress =
+        Progress.create ~mode:Rich ~interactive:false ~color:false
+          ~write:(fun text -> Buffer.add_string out text)
+          ()
+      in
+      Progress.start progress "Native tests";
+      Progress.feed progress Exec.Stdout
+        "test: owned fixture dumps / should match the clif dump of \
+         sibling_builtins/own_nat.agda\n\
+         owned fixture dumps: 1 named cases passed\n";
+      Progress.native_tick progress;
+      require
+        (contains (Buffer.contents out) "clif / own_nat.agda")
+        "the completion line hid the fixture");
+  it "should show the source file for a sharded conformance check" (fun () ->
+      let out = Buffer.create 128 in
+      let progress =
+        Progress.create ~mode:Rich ~interactive:true ~color:false
+          ~write:(fun text -> Buffer.add_string out text)
+          ()
+      in
+      Progress.start progress "Native tests";
+      Progress.feed progress Exec.Stdout
+        "test: pinned source conformance 3/8 / should check for \
+         .x/fixtures/git/agda_categories/src/Categories/2-Category.agda\n";
+      Progress.native_tick progress;
+      require
+        (contains (Buffer.contents out) "3/8 / 2-Category.agda")
+        "the shard name hid the file");
   it "should retain periodic progress from completed suites in the terminal"
     (fun () ->
       let out = Buffer.create 128 and now = ref 0. in
