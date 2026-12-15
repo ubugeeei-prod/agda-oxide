@@ -1,0 +1,13 @@
+mode	file	definitions	elapsed_s	user_s	peak_rss_bytes	instructions_retired
+reference	.x/fixtures/git/graded_type_theory/Graded/Modality/Extended/K-not-allowed/Erased-matches.agda	3225	60.57	59.16	5713674240	498292187973
+reference	.x/fixtures/git/graded_type_theory/Graded/Modality/Extended/K-not-allowed/No-erased-matches.agda	3282	205.50	104.61	6821052416	765739381163
+reference	.x/fixtures/git/graded_type_theory/Graded/Modality/Extended/K-not-allowed/Only-some-erased-matches.agda	3258	102.25	99.99	6622412800	667924653253
+cached	.x/fixtures/git/graded_type_theory/Graded/Modality/Extended/K-not-allowed/Erased-matches.agda	3225	60.23	59.30	5740691456	498592784630
+cached	.x/fixtures/git/graded_type_theory/Graded/Modality/Extended/K-not-allowed/No-erased-matches.agda	3282	205.97	104.80	6805749760	766167031880
+cached	.x/fixtures/git/graded_type_theory/Graded/Modality/Extended/K-not-allowed/Only-some-erased-matches.agda	3258	102.42	100.17	6607421440	668163564172
+native	.x/fixtures/git/graded_type_theory/Graded/Modality/Extended/K-not-allowed/Erased-matches.agda	3225	60.04	59.25	5727682560	498566710168
+native	.x/fixtures/git/graded_type_theory/Graded/Modality/Extended/K-not-allowed/No-erased-matches.agda	3282	205.90	104.88	6801965056	766194478811
+native	.x/fixtures/git/graded_type_theory/Graded/Modality/Extended/K-not-allowed/Only-some-erased-matches.agda	3258	102.33	100.07	6603276288	668169584575
+projection	.x/fixtures/git/graded_type_theory/Graded/Modality/Extended/K-not-allowed/Erased-matches.agda	3225	60.64	59.80	5748850688	504239548213
+projection	.x/fixtures/git/graded_type_theory/Graded/Modality/Extended/K-not-allowed/No-erased-matches.agda	3282	206.45	105.62	6794362880	774268446385
+projection	.x/fixtures/git/graded_type_theory/Graded/Modality/Extended/K-not-allowed/Only-some-erased-matches.agda	3258	102.76	100.25	6658473984	675548948022

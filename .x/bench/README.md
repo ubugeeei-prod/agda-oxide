@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Absurd pattern indices](history/2026_12_15_absurd_indices/README.md) covers three more modality modules and replays 30 additions.
+
 [Local opaque indices](history/2026_12_15_sealed_indices/README.md) checks two more modality modules.
 
 [Qualified instances](history/2026_12_15_qualified_instances/README.md) adds two Graded Type Theory modules.
