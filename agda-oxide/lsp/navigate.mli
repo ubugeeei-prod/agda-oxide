@@ -1,4 +1,4 @@
-(** Hover, go to definition, highlights, and the read-only builtin documents,
+(** Hover, go to definition, import links, highlights and builtin documents,
     answered from what the checker resolved in a document. A request position is
     a zero-based line and UTF-16 character; malformed positions raise
     [Wire.Request_error]. *)
@@ -26,6 +26,15 @@ val definition :
     import path to the client's URI, defaulting to [Sync.file_uri]. The range
     comes from the snapshot the checker read, unless the client has the same
     bytes open. [null] when the name has no source declaration or no URI. *)
+
+val import_target :
+  file_uri:(string -> string option) @ local ->
+  Check.navigation ->
+  start:int ->
+  length:int ->
+  string option
+(** The URI of a module resolved at exactly the given import name's byte span.
+    Use the same builtin and file URI rules as definitions. *)
 
 val document_highlight :
   Navigation.t -> Workspace.document -> (string * Json.t) list -> Json.t

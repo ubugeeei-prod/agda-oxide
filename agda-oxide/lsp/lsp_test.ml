@@ -117,6 +117,9 @@ let () =
       assert_eq
         ~expected:(Some (Json.bool true))
         (Json.member capabilities "selectionRangeProvider");
+      assert_eq
+        ~expected:(Some (object_ [ ("resolveProvider", Json.bool false) ]))
+        (Json.member capabilities "documentLinkProvider");
       assert_eq ~expected:None (Json.member capabilities "completionProvider");
       equal_int ~expected:(-32600) (error_code (initialize session));
       assert_eq ~show:Json.render ~expected:Json.null
@@ -292,6 +295,69 @@ let () =
           (Json.array
              [ object_ [ ("startLine", Json.int 1); ("endLine", Json.int 4) ] ])
         (result (call session "textDocument/foldingRange" document_params)));
+  it "should link only resolved imports and refresh them after edits" (fun () ->
+      let session = Lsp.create () in
+      ignore (initialize session);
+      let source =
+        "import {- 😀 -} Agda.Builtin.Nat as N\r\nopen N\r\n-- import Ghost\r\n"
+      in
+      ignore (open_document session source);
+      let links () = call session "textDocument/documentLink" document_params in
+      let expected =
+        Json.array
+          [
+            object_
+              [
+                ("range", range (0, 16) (0, 32));
+                ("target", Json.string "agx-builtin:/Agda.Builtin.Nat.agda");
+              ];
+          ]
+      in
+      assert_eq ~show:Json.render ~expected (result (links ()));
+      assert_eq ~expected:[]
+        (messages
+           (notify session "$/cancelRequest" (object_ [ ("id", Json.int 7) ])));
+      assert_eq ~show:Json.render ~expected (result (links ()));
+      ignore (change session 2 [ edit (0, 16) (0, 32) "Missing" ]);
+      assert_eq ~expected:(Json.array []) (result (links ()));
+      ignore (replace session 3 "import (\n");
+      assert_eq ~expected:(Json.array []) (result (links ()));
+      ignore (replace session 4 source);
+      assert_eq ~show:Json.render ~expected (result (links ()));
+      ignore (change session 5 [ edit (0, 11) (0, 11) "x" ]);
+      equal_int ~expected:(-32602) (error_code (links ())));
+  it "should link nested imports in source order and omit qualified uses"
+    (fun () ->
+      let session = Lsp.create () in
+      ignore (initialize session);
+      ignore
+        (open_document session
+           "module Main where\n\
+            import Agda.Builtin.Nat as N\n\
+            module Nested where\n\
+           \  open import Agda.Builtin.Bool using (Bool)\n\
+           \  open N\n\
+           \  int : Set\n\
+           \  int = N.Nat\n");
+      let link line first last target =
+        object_
+          [
+            ("range", range (line, first) (line, last));
+            ("target", Json.string target);
+          ]
+      in
+      let links () = call session "textDocument/documentLink" document_params in
+      assert_eq ~show:Json.render
+        ~expected:
+          (Json.array
+             [
+               link 1 7 23 "agx-builtin:/Agda.Builtin.Nat.agda";
+               link 3 14 31 "agx-builtin:/Agda.Builtin.Bool.agda";
+             ])
+        (result (links ()));
+      ignore
+        (replace session 2 (String.concat "" (List.init 300 (fun _ -> "{- "))));
+      equal_int ~expected:(-32001) (error_code (links ())));
   let selection session positions =
     call session "textDocument/selectionRange"
       (object_ [ ("textDocument", identifier); ("positions", positions) ])
@@ -972,6 +1038,7 @@ let () =
           "$/setTrace";
           "$/cancelRequest";
           "textDocument/documentSymbol";
+          "textDocument/documentLink";
           "textDocument/selectionRange";
           "textDocument/codeAction";
         ];
@@ -1072,7 +1139,7 @@ let () =
        count : Nat\n\
        count = suc zero\n" ^ body
   in
-  let session ~warm disk =
+  let session ?(on_read = fun () -> ()) ~warm disk =
     let import_limits =
       if warm then Check.default_editor_limits
       else { Check.default_editor_limits with max_prefixes = 0 }
@@ -1083,6 +1150,7 @@ let () =
         Lsp.includes = [];
         read =
           (fun path ~limit:_ ->
+            on_read ();
             Ok (Option.map Source.of_string (Hashtbl.find_opt disk path)));
       }
     in
@@ -1131,19 +1199,65 @@ let () =
         );
       ]
   in
-  (* The answers an editor reads after a check: hovers and definitions of
-     the root's own and imported names, and its semantic tokens. *)
+  (* Check hovers, definitions, import links and semantic tokens together. *)
   let queries call =
+    let document =
+      object_ [ ("textDocument", object_ [ ("uri", Json.string root_uri) ]) ]
+    in
     List.concat_map
       (fun (line, character) ->
         call "textDocument/hover" (position line character)
         @ call "textDocument/definition" (position line character))
       [ (2, 12); (3, 12); (4, 8); (5, 10); (5, 16); (7, 9) ]
-    @ call "textDocument/semanticTokens/full"
-        (object_
-           [ ("textDocument", object_ [ ("uri", Json.string root_uri) ]) ])
+    @ call "textDocument/documentLink" document
+    @ call "textDocument/semanticTokens/full" document
   in
   let notification method_ params = Json_rpc.notification ~method_ params in
+  it "should link a direct Unicode import without reading files again"
+    (fun () ->
+      let disk = Hashtbl.create 2 and reads = ref 0 in
+      Hashtbl.replace disk base_path base_text;
+      let text = "module 𝔸 where\nopen import Base public\n" in
+      Hashtbl.replace disk "/p/𝔸.agda" text;
+      let _, handle, call =
+        session ~on_read:(fun () -> incr reads) ~warm:true disk
+      in
+      let open_file uri text =
+        ignore (handle (notification "textDocument/didOpen" (item uri 1 text)))
+      in
+      open_file root_uri "module Root where\nopen import 𝔸\n";
+      let document uri =
+        object_ [ ("textDocument", object_ [ ("uri", Json.string uri) ]) ]
+      in
+      let expect target =
+        let before = !reads in
+        let expected =
+          Json.array
+            [
+              object_
+                [
+                  ( "range",
+                    object_
+                      [ ("start", Wire.point 1 12); ("end", Wire.point 1 14) ]
+                  );
+                  ("target", Json.string target);
+                ];
+            ]
+        in
+        match call "textDocument/documentLink" (document root_uri) with
+        | [ reply ] ->
+            assert_eq ~show:Json.render ~expected
+              (Option.get (Json.member reply "result"));
+            equal_int ~expected:before !reads
+        | _ -> fail "expected one document link reply"
+      in
+      let file = "file:///p/%F0%9D%94%B8.agda" in
+      let overlay = "file://localhost/p/%F0%9D%94%B8.agda" in
+      expect file;
+      open_file overlay ("\r\n" ^ text);
+      expect overlay;
+      ignore (handle (notification "textDocument/didClose" (document overlay)));
+      expect file);
   it "should return the open import's exact URI until it closes" (fun () ->
       let disk = Hashtbl.create 2 in
       Hashtbl.replace disk base_path base_text;

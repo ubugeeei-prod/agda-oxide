@@ -1,4 +1,4 @@
-(* Hover, go to definition, highlights, and the read-only builtin
+(* Hover, go to definition, import links, highlights, and read-only builtin
    documents, from what the checker resolved in a document. *)
 
 module Highlight = Highlight
@@ -76,20 +76,39 @@ let source_range source start length =
   in
   Wire.object_ [ ("start", point start); ("end", point (start + length)) ]
 
+let import_uri ~(file_uri @ local) path =
+  match Navigation.builtin_module ~path with
+  | Some name -> Some (Navigation.builtin_uri name)
+  | None -> file_uri path
+
+(* Force the cached index only when the document actually imports a module.
+   An adjacent occurrence cannot supply the target of an unresolved name. *)
+let import_target ~(file_uri @ local) resolutions ~start ~length =
+  let index = Check.navigation_index resolutions in
+  match Navigation.find index ~offset:start with
+  | Some
+      {
+        start = first;
+        length = width;
+        symbol = { kind = Navigation.Module; site = Some site; _ };
+      }
+    when first = start && width = length ->
+      import_uri ~file_uri site.path
+  | _ when Navigation.truncated index -> Wire.resource ()
+  | _ -> None
+
 (* Where a site is, for the client: the document itself, an open document,
    a local file, or an embedded builtin module. The range is computed from
    the snapshot the checker read, unless the client has the same bytes open. *)
 let location ~(file_uri @ local) workspace document (site : Navigation.site) =
-  let uri =
-    match Navigation.builtin_module ~path:site.path with
-    | Some name -> Some (Navigation.builtin_uri name)
-    | None ->
-        if
-          String.equal site.path "<source>"
-          || Sync.file_path (Workspace.uri document) = Some site.path
-        then Some (Workspace.uri document)
-        else file_uri site.path
+  let resolve path =
+    if
+      String.equal path "<source>"
+      || Sync.file_path (Workspace.uri document) = Some path
+    then Some (Workspace.uri document)
+    else file_uri path
   in
+  let uri = import_uri ~file_uri:resolve site.path in
   Option.map
     (fun uri ->
       let range =

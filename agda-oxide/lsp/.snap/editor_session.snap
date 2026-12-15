@@ -39,6 +39,7 @@
         "full": true
       },
       "definitionProvider": true,
+      "documentLinkProvider": {"resolveProvider":false},
       "documentHighlightProvider": true,
       "experimental": {
         "virtualDocuments": {

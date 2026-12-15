@@ -164,6 +164,28 @@ let () =
         ~matches:(function
           | Wire.Request_error (-32001, _) -> true | _ -> false)
         (fun () -> ignore (outline (source 1000))));
+  it "should bound import lookups and the total target bytes" (fun () ->
+      let links count target =
+        let text = String.concat "" (List.init count (fun _ -> "import M\n")) in
+        let document =
+          Workspace.open_document (Workspace.create ()) ~uri:"file:///x.agda"
+            ~version:1 (Source.of_string text)
+        in
+        Outline.document_links document ~target:(fun ~start:_ ~length:_ ->
+            target)
+      in
+      let target bytes = Some ("file:///" ^ String.make (bytes - 8) 'x') in
+      (match links 1024 (target 1024) with
+      | Json.Array values -> equal_int ~expected:1024 (List.length values)
+      | _ -> fail "expected import links");
+      let exhausted count uri =
+        raises ~expected:"a resource error"
+          ~matches:(function
+            | Wire.Request_error (-32001, _) -> true | _ -> false)
+          (fun () -> ignore (links count uri))
+      in
+      exhausted 1025 None;
+      exhausted 1024 (target 1025));
   it "should share one traversal budget across selection positions" (fun () ->
       let select count =
         let source =

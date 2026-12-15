@@ -1,5 +1,5 @@
-(* Document symbols, folding ranges and syntax selections from the current
-   document's lossless token stream and parsed declarations. *)
+(* Document symbols, import links, folding ranges and syntax selections from
+   the current document's lossless token stream and parsed declarations. *)
 
 (* Symbol kinds of the protocol. *)
 let module_kind = 2
@@ -102,6 +102,53 @@ let children (declaration : Parse.declaration) =
       } ->
       body
   | _ -> []
+
+let max_syntax_visits = 262_144
+
+(* Visit the imported name only. A module header, an alias, a plain [open]
+   and a qualified use may all resolve to a module too. *)
+let document_links document ~(target @ local) =
+  match Workspace.syntax document with
+  | Error error when error.kind = Check.Resource -> Wire.resource ()
+  | Error _ -> Json.array []
+  | Ok syntax ->
+      let tokens = Parse.tokens syntax in
+      let visits = ref max_syntax_visits in
+      let imports = ref 1024 in
+      let bytes = ref (1024 * 1024) in
+      let links = ref [] in
+      let emit (name : Parse.expr) =
+        if !imports = 0 then Wire.resource ();
+        decr imports;
+        let start = (Lex.token tokens name.first).#start in
+        let last = Lex.token tokens name.last in
+        let length = last.#start + last.#length - start in
+        match target ~start ~length with
+        | None -> ()
+        | Some uri ->
+            if String.length uri > !bytes then Wire.resource ();
+            bytes := !bytes - String.length uri;
+            links :=
+              Wire.object_
+                [
+                  ("range", Wire.range document start length);
+                  ("target", Json.string uri);
+                ]
+              :: !links
+      in
+      let rec visit (items : Parse.declaration list) =
+        match items with
+        | [] -> ()
+        | item :: rest ->
+            if !visits = 0 then Wire.resource ();
+            decr visits;
+            (match item.decl with
+            | Parse.Import { name; _ } -> emit name
+            | _ -> visit (children item));
+            visit rest
+      in
+      visit (Parse.declarations syntax);
+      Json.array (List.rev !links)
 
 let max_folding_ranges = 1024
 
@@ -212,7 +259,7 @@ let select_syntax document syntax cursors =
   Array.sort (fun left right -> Int.compare left.offset right.offset) sorted;
   let count = Array.length sorted in
   let last_cursor = sorted.(count - 1).offset in
-  let remaining = ref 262_144 in
+  let remaining = ref max_syntax_visits in
   let visit () =
     if !remaining = 0 then Wire.resource ();
     decr remaining

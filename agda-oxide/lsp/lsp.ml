@@ -108,6 +108,8 @@ let server_capabilities ~proof_actions =
            [ ("legend", Navigate.Highlight.legend); ("full", Json.bool true) ]
        );
        ("definitionProvider", Json.bool true);
+       ( "documentLinkProvider",
+         Wire.object_ [ ("resolveProvider", Json.bool false) ] );
        ("documentHighlightProvider", Json.bool true);
        (* Embedded builtin modules are read-only documents under their own
           URI scheme, read through [agx/virtualDocument]. *)
@@ -211,6 +213,7 @@ type method_kind =
   | Actions
   | Hover
   | Definition
+  | Document_links
   | Document_highlight
   | Virtual_document
   | Semantic_tokens
@@ -234,6 +237,7 @@ let method_kind = function
   | "textDocument/codeAction" -> Actions
   | "textDocument/hover" -> Hover
   | "textDocument/definition" -> Definition
+  | "textDocument/documentLink" -> Document_links
   | "textDocument/documentHighlight" -> Document_highlight
   | "textDocument/semanticTokens/full" -> Semantic_tokens
   | name when String.equal name virtual_document_method -> Virtual_document
@@ -243,7 +247,8 @@ let is_notification = function
   | Initialized | Exit | Ignore | Open | Change | Close | Watched_files -> true
   | Initialize | Shutdown_request | Format | Range_format | Symbols
   | Folding_ranges | Selection_ranges | Actions | Hover | Definition
-  | Document_highlight | Virtual_document | Semantic_tokens | Unknown ->
+  | Document_links | Document_highlight | Virtual_document | Semantic_tokens
+  | Unknown ->
       false
 
 (* The response, or for a notification the log message, that reports a
@@ -322,6 +327,13 @@ let serve session (files @ local) (request : Json_rpc.request) method_ ~reply
            ~prove:(Sync.prove session.sync files)
            document
            (Edits.parse_code_actions value))
+  | Document_links when not notification ->
+      let document = open_document session (Wire.params request) in
+      let resolutions = Sync.resolutions session.sync files document in
+      let file_uri = Sync.uri_for_path session.sync in
+      reply
+        (Outline.document_links document ~target:(fun ~start ~length ->
+             Navigate.import_target ~file_uri resolutions ~start ~length))
   | (Hover | Definition | Document_highlight) when not notification ->
       let value = Wire.params request in
       let document = open_document session value in

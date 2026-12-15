@@ -4,9 +4,9 @@ Run `ag2o lsp [--include DIR]...` with a client's standard input/output
 transport. The serial session implements initialization, shutdown, incremental
 document synchronization, versioned check/lint diagnostics, document and range
 formatting, flat document symbols, folding and selection ranges, hover, go to
-definition, document highlights, semantic tokens, and checked proof code
-actions for clients supporting versioned document edits. Every feature reads
-the shared document queries. UTF-16 ranges come from the owned text index.
+definition, import links, document highlights, semantic tokens, and checked
+proof actions for clients supporting versioned document edits. Every feature
+reads the shared document queries. UTF-16 ranges come from the owned text index.
 Protocol output contains framed JSON only.
 
 | Module | Responsibility |
@@ -14,8 +14,8 @@ Protocol output contains framed JSON only.
 | `wire` | Request fields, protocol values, diagnostic objects, and bounded message text |
 | `sync` | Document updates, watched file batches, and published diagnostics |
 | `document_imports` | Local file URI decoding, import lookup, and bounded dependency tracking |
-| `outline` | Flat document symbols, line folds, and syntax selections |
-| `navigate` | Hover, go to definition, document highlights, and read-only builtin documents |
+| `outline` | Flat document symbols, import ranges, line folds, and syntax selections |
+| `navigate` | Hover, go to definition, import targets, document highlights, and read-only builtin documents |
 | `highlight` | Semantic tokens from lexing and the checker's resolutions |
 | `edits` | Formatting edits and checked proof actions |
 | `lsp` | The session's phases, dispatch, and the serving loop |
@@ -105,6 +105,14 @@ encoded from its path. Ranges in another file come from the snapshot the
 checker read, or from the open document when its bytes are the same.
 A document that does not parse has no occurrences, and the replies are
 `null`.
+
+`textDocument/documentLink` links the module name in each `import` and
+`open import` declaration that the current check resolved to a source.
+Targets follow the same URI rules as definitions. The reply includes the
+target immediately, without a second request or another file read. A plain
+`open`, an alias and a qualified use add no links. Unparsed documents have
+no links. Each request can visit 262,144 declarations, look up 1,024 imports
+and return 1 MiB of target URIs. Exceeding a limit returns a resource error.
 
 `textDocument/documentHighlight` uses the same cursor and snapshot as hover.
 It returns the current document's UTF-16 ranges in source order for the
