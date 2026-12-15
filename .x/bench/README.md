@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Simultaneous with-expressions](history/2026_12_15_with_order/README.md) measures the right-to-left substitution order.
+
 [Overloaded scrutinees](history/2026_12_15_overloaded_scrutinees/README.md) checks ten more Graded Type Theory modules.
 
 [Point loops](history/2026_12_15_point_loops/README.md) records the square and transport controls.

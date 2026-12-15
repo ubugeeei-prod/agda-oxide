@@ -22,3 +22,18 @@ body could determine. The native declaration suite covers these boundaries.
 [Package replay and cost](../bench/history/2026_12_15_sealed_indices/README.md)
 record the effects. Whether to generalize this ordering beyond sealed
 local signatures remains open.
+
+## Specification and executable check
+
+At d2a60d80, [SealedIndices](../../agda-oxide/semantics/core/unify.agda)
+models assignment availability as two Boolean inputs. It proves the
+priority of kept heads, retention of the enclosing index in either
+orientation, unchanged priority within a scope and fallback when one or
+both attempts fail. This is a specification proof. The separate
+OpaqueIndex example checks that a delayed local index is determined by
+the enclosing result. The pre-fix checker rejects the example.
+
+Agda 2.8.0 double-checked the file without libraries or saved interfaces.
+All four evaluator modes checked 1,148 definitions. Seven mutations were
+rejected by every checker, covering both mark boundaries, kept priority,
+age order, fallback, blocked attempts and an inconsistent witness.
