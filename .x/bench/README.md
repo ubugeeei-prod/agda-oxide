@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Projected carriers](history/2026_12_16_projected_carriers/README.md) checks applications against 85 existing definitions.
+
 [Record open renaming](history/2026_12_16_record_open_renaming/README.md) checks value renamings against the retained exports.
 
 [Inherited projections](history/2026_12_16_inherited_projections/README.md) checks with-clause separators across 128 groups.

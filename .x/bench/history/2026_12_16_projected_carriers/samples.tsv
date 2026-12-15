@@ -1,0 +1,17 @@
+revision	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+A	.x/fixtures/git/kitcat/src/Core/Sub.lagda.md	1	0.01	0.01	21020672	121670983
+A	.x/fixtures/git/kitcat/src/Core/Trait/Show.lagda.md	8	0.01	0.00	13729792	64963489
+B	.x/fixtures/git/kitcat/src/Core/Sub.lagda.md	1	0.02	0.01	20922368	120110257
+B	.x/fixtures/git/kitcat/src/Core/Trait/Show.lagda.md	8	0.01	0.00	13664256	64138389
+B	.x/fixtures/git/kitcat/src/Core/Sub.lagda.md	1	0.01	0.01	20824064	119825540
+B	.x/fixtures/git/kitcat/src/Core/Trait/Show.lagda.md	8	0.01	0.00	13664256	64170067
+A	.x/fixtures/git/kitcat/src/Core/Sub.lagda.md	1	0.01	0.01	21004288	119905197
+A	.x/fixtures/git/kitcat/src/Core/Trait/Show.lagda.md	8	0.01	0.00	13746176	64253759
+A	.x/fixtures/git/cubical_mini/src/Foundations/Notation/Equivalence/Biinv.agda	27	0.05	0.04	24428544	430260840
+A	.x/fixtures/git/cubical_mini/src/Foundations/Notation/Underlying.agda	49	0.01	0.01	18628608	94693375
+B	.x/fixtures/git/cubical_mini/src/Foundations/Notation/Equivalence/Biinv.agda	27	0.05	0.04	24379392	427424798
+B	.x/fixtures/git/cubical_mini/src/Foundations/Notation/Underlying.agda	49	0.01	0.01	18432000	94571965
+B	.x/fixtures/git/cubical_mini/src/Foundations/Notation/Equivalence/Biinv.agda	27	0.05	0.04	24363008	427240953
+B	.x/fixtures/git/cubical_mini/src/Foundations/Notation/Underlying.agda	49	0.01	0.01	18415616	94626297
+A	.x/fixtures/git/cubical_mini/src/Foundations/Notation/Equivalence/Biinv.agda	27	0.05	0.04	24379392	427614353
+A	.x/fixtures/git/cubical_mini/src/Foundations/Notation/Underlying.agda	49	0.01	0.01	18563072	94652866
