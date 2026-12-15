@@ -55,6 +55,22 @@ let register_interleaved it =
       rejects (d ^ "  data D B where\n    c : B → D B\n") "not in scope: B")
 
 let register_mutual it =
+  it "should declare mutual postulates before checking earlier bodies"
+    (fun () ->
+      let source ty =
+        "mutual\n\
+        \  f : ℕ → ℕ\n\
+        \  f x = later x\n\
+        \  private\n\
+        \    postulate later : " ^ ty ^ "\n"
+      in
+      accepts (source "ℕ → ℕ");
+      rejects (source "ℕ → Bool") "!=<";
+      rejects ~options:"{-# OPTIONS --safe #-}\n" (source "ℕ → ℕ")
+        "postulates are not allowed";
+      rejects
+        "mutual\n  f : A\n  f = x\n  postulate A : Set\n  postulate x : A\n"
+        "not in scope: A");
   it "should ensure that mutual blocks declare before they define" (fun () ->
       accepts
         {|

@@ -268,6 +268,15 @@ and mutual e ctx (inner : Parse.declaration list) =
     | Parse.Signature _ ->
         declare_one e ctx declaration;
         None
+    | Parse.Block (Parse.Postulate, signatures)
+      when List.for_all
+             (fun (d : Parse.declaration) ->
+               match d.decl with Parse.Signature _ -> true | _ -> false)
+             signatures ->
+        (* A plain postulate block contributes signatures, not bodies.
+           Leave blocks containing pragmas or instance actions in place. *)
+        declare_one e ctx declaration;
+        None
     | Parse.Data { erasure; name; params; signature = Some signature; _ }
     | Parse.Record { erasure; name; params; signature = Some signature; _ } ->
         let is_record =
