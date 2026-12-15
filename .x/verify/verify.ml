@@ -206,7 +206,9 @@ let proof_workers () =
 
 (* Check each group of sources, one source per directory at a time: Agda
    resolves local imports there and can write their interface files as well.
-   [on_pass] receives each source that checks. A failed concurrent
+   Keep a directory's slot until it drains so longer groups can finish
+   without waiting behind the other directories. [on_pass] receives each
+   source that checks. A failed concurrent
    [background] build stops the run; any other status of it is kept for the
    native phase. *)
 let run_proof_groups ?background progress ~invocation ~completed ~total ~on_pass
@@ -215,6 +217,11 @@ let run_proof_groups ?background progress ~invocation ~completed ~total ~on_pass
   let pending = groups |> List.to_seq |> Queue.of_seq in
   let workers = proof_workers () in
   let active = Hashtbl.create workers in
+  let start path rest =
+    let arguments = invocation path in
+    let pid, log = spawn_logged (Array.of_list arguments) in
+    Hashtbl.add active pid (path, rest, arguments, log)
+  in
   let stop () =
     Hashtbl.iter
       (fun pid _ ->
@@ -228,10 +235,7 @@ let run_proof_groups ?background progress ~invocation ~completed ~total ~on_pass
         while Hashtbl.length active < workers && not (Queue.is_empty pending) do
           match Queue.take pending with
           | [] -> assert false
-          | path :: rest ->
-              let arguments = invocation path in
-              let pid, log = spawn_logged (Array.of_list arguments) in
-              Hashtbl.add active pid (path, rest, arguments, log)
+          | path :: rest -> start path rest
         done;
         let pid, status = Unix.waitpid [] (-1) in
         match background with
@@ -241,14 +245,14 @@ let run_proof_groups ?background progress ~invocation ~completed ~total ~on_pass
         | _ -> (
             match Hashtbl.find_opt active pid with
             | None -> ()
-            | Some (path, rest, arguments, log) ->
+            | Some (path, rest, arguments, log) -> (
                 Hashtbl.remove active pid;
                 ignore (command_output ~expected:0 arguments status log);
                 on_pass path;
                 incr completed;
                 Progress.update progress ~completed:!completed ~total
                   (Filename.basename path);
-                if rest <> [] then Queue.add rest pending)
+                match rest with [] -> () | path :: rest -> start path rest))
       done)
 
 let check_proofs ?background ~mode progress agda =

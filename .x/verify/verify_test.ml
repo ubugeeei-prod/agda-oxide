@@ -136,13 +136,13 @@ let run_with_exit ?environment code arguments =
     (Printf.sprintf "expected exit %d: %s%s" code result.stdout result.stderr);
   result
 
-let environment directory mode =
+let environment ?(proof_jobs = 2) directory mode =
   Exec.environment_with
     [
       ("PATH", Some directory);
       ("AGX_VERIFY_MOCK", Some mode);
       ("AGX_VERIFY_TRACE", Some (Filename.concat directory "trace.log"));
-      ("AGX_PROOF_JOBS", Some "2");
+      ("AGX_PROOF_JOBS", Some (string_of_int proof_jobs));
     ]
 
 let with_upstream_oracle ~suite ~inventory row action =
@@ -200,7 +200,7 @@ let library ?dependency path name =
       Printf.fprintf channel "(library (name example) (public_name %s)%s)\n"
         name libraries)
 
-let with_specifications action =
+let with_specifications ?(additional = []) action =
   Exec.with_directory (fun directory ->
       Exec.in_directory directory (fun () ->
           List.iter
@@ -215,7 +215,7 @@ let with_specifications action =
               write (base ^ ".ml") "";
               write (base ^ "_test.ml") "";
               write (base ^ ".agda") "{-# OPTIONS --safe --without-K #-}\n")
-            [ "agda-oxide/syntax/lex/lex"; ".x/x" ];
+            ([ "agda-oxide/syntax/lex/lex"; ".x/x" ] @ additional);
           action directory))
 
 let () =
@@ -726,6 +726,31 @@ module T (let open F using (value)) where
               require
                 (contains result.stdout "2 safe specifications")
                 "the summary did not report both completed proofs"));
+      it "should finish a proof directory before admitting another" (fun () ->
+          with_specifications
+            ~additional:[ "agda-oxide/syntax/lex/lex_sibling" ]
+            (fun directory ->
+              let agda = Filename.concat directory "agda" in
+              Unix.symlink self agda;
+              ignore
+                (run_with_exit
+                   ~environment:(environment ~proof_jobs:1 directory "allowed")
+                   0
+                   [ "proofs"; "--no-cache"; "--agda"; agda ]);
+              let paths =
+                In_channel.with_open_bin
+                  (Filename.concat directory "trace.log")
+                  In_channel.input_lines
+                |> List.filter (fun path -> Filename.check_suffix path ".agda")
+              in
+              Test.assert_eq
+                ~expected:
+                  [
+                    "agda-oxide/syntax/lex/lex.agda";
+                    "agda-oxide/syntax/lex/lex_sibling.agda";
+                    ".x/x.agda";
+                  ]
+                paths));
       it "should reuse unchanged proofs and recheck an edited directory"
         (fun () ->
           with_specifications (fun directory ->
