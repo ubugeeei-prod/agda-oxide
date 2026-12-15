@@ -286,6 +286,10 @@ The examples menu of the playground, in order. Each second-level heading names a
 
 - [Borrowing and returning items](12_concurrency_and_resources/resource_pools.agda): Replay a loan log and prove that successful runs preserve the total stock and later events preserve the first error.
 
+### Replicated state
+
+- [Offline visitor counts](12_concurrency_and_resources/visitor_counts.agda): Merge arrival counts from two museum gates and prove that both updates survive a disconnect and retries never count visitors twice.
+
 ## Machine learning
 
 ### Regression
