@@ -393,8 +393,9 @@ let field_display e body head =
 (* [DISPLAY D _ x = f x] can print a datatype application or an applied
    definition through a local function. For function heads only allow
    earlier targets. Together with the function-only target restriction
-   that makes every accepted display chain acyclic. *)
-let application_display e head variable target =
+   that makes every accepted display chain acyclic. For [Not A = ¬ A]
+   also check that [Not] forwards directly to the unique prefix [¬_]. *)
+let application_display ~prefix e head variable target =
   let bare name =
     (not (String.contains name '_'))
     &&
@@ -413,17 +414,28 @@ let application_display e head variable target =
   && Scope.find e.scope variable = None
   && Scope.notations e.scope variable = []
   &&
-  match (lookup head, lookup target) with
+  let name = if prefix then target ^ "_" else target in
+  ((not prefix)
+  || Scope.find e.scope target = None
+     &&
+     match Scope.notations e.scope target with
+     | [ notation ] -> String.equal notation.Mixfix.name name
+     | _ -> false)
+  &&
+  match (lookup head, lookup name) with
   | Some source, Some dest -> (
       let global = Term.global e.core dest in
-      String.equal global.Term.name (Session.qualified e target)
+      String.equal global.Term.name (Session.qualified e name)
       && (match global.definition with
          | Term.Function { tree = Some _; _ } -> true
          | _ -> false)
       &&
       match (Term.global e.core source).definition with
-      | Term.Datatype { defined = true; _ } -> true
-      | Term.Function { tree = Some _; _ } -> dest < source
+      | Term.Datatype { defined = true; _ } -> not prefix
+      | Term.Function { tree = Some (Term.Body (Term.Def id)); _ } when prefix
+        ->
+          dest < source && id = dest
+      | Term.Function { tree = Some _; _ } -> (not prefix) && dest < source
       | _ -> false)
   | _ -> false
 
@@ -560,7 +572,13 @@ let pragma e (ctx : Context.t) token =
     when ctx.level = 0
          && Warnings.as_errors (Options.warning_mode e.options)
          && String.equal variable argument
-         && application_display e head variable target ->
+         && application_display ~prefix:false e head variable target ->
+      ()
+  | [ "DISPLAY"; head; variable; "="; target; argument ]
+    when ctx.level = 0
+         && Warnings.as_errors (Options.warning_mode e.options)
+         && String.equal variable argument
+         && application_display ~prefix:true e head variable target ->
       ()
   | "DISPLAY" :: head :: _ ->
       (* Agda scope checks the head of a display form's left-hand side; the

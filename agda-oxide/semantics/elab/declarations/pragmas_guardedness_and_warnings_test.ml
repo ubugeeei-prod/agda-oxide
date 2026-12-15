@@ -186,6 +186,18 @@ boxed = box true
       check
         (record
        ^ "{-# NOINLINE R.constructor #-}\n{-# NOINLINE R.constructor #-}\n"));
+  it "should resolve a unary prefix display to the aliased function" (fun () ->
+      let options = "{-# OPTIONS -Werror #-}\n" in
+      let source form =
+        "data E : Set where\n¬_ : Set → Set\n¬ A = A → E\nNot = ¬_\n"
+        ^ "{-# DISPLAY " ^ form ^ " #-}\n"
+      in
+      accepts ~bare:true ~options (source "Not A = ¬ A");
+      List.iter
+        (fun form ->
+          rejects ~bare:true ~options (source form)
+            "unsupported: --warning=error")
+        [ "Not A = ¬ B"; "Not A = ¬ E"; "Not A = Not A"; "Not A = missing A" ]);
   it "should ensure that malformed and unknown pragmas are errors" (fun () ->
       rejects "{-# BUILTIN FROBNICATE ℕ #-}\n" "unsupported: builtin FROBNICATE";
       rejects "{-# FROBNICATE #-}\n" "unsupported: pragma FROBNICATE";
