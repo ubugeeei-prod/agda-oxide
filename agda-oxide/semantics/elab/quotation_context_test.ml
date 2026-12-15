@@ -1,6 +1,44 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register_contraction it =
+  it "should contract an inferred path in a generated projection clause"
+    (fun () ->
+      let generated codomain =
+        Printf.sprintf
+          {|
+{-# OPTIONS --cubical #-}
+module test where
+
+open import Agda.Builtin.Cubical.Path using (_≡_; PathP)
+open import Agda.Builtin.List using ([]; _∷_)
+open import Agda.Builtin.Unit using (⊤)
+open import Agda.Builtin.Reflection using
+  (Name; TC; bindTC; quoteTC; defineFun; clause; arg; arg-info; visible;
+   modality; relevant; quantity-ω; proj)
+
+record Box (A : Set) : Set where
+  field value : A
+
+generate : {A B : Set} → Name → (A → B) → TC ⊤
+generate n f = bindTC (quoteTC f) λ t →
+  defineFun n (clause []
+    (arg (arg-info visible (modality relevant quantity-ω))
+      (proj (quote Box.value)) ∷ []) t ∷ [])
+
+module _ {A : Set} {x y : A} (p : x ≡ y) where
+  Family : (x ≡ y) → Set
+  Family q = PathP (λ i → q i ≡ q i) (λ _ → x) (λ _ → y)
+
+  same : {q : x ≡ y} → Family q → Family q
+  same s = s
+
+  result : Box (Family p → %s)
+  unquoteDef result = generate result same
+|}
+          codomain
+      in
+      accepts ~bare:true (generated "Family p");
+      rejects ~bare:true (generated "A") "!=<");
   it "should contract lambdas but not projections of their variable" (fun () ->
       accepts ~bare:true
         {|

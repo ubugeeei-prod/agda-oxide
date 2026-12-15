@@ -274,30 +274,31 @@ let projection e term =
 
 (* Agda's [etaContract] on lambdas, from the inside out: [λ x → f x] is [f]
    when [f] does not use [x]. *)
-let rec eta_contract ?(paths = false) e term =
-  let eta_contract = eta_contract ~paths in
-  match term with
-  | Core.Lam (binder, body) -> (
-      match eta_contract e body with
-      | Core.App
-          ( Core.App
-              ( Core.App
-                  (Core.App (Core.App (Core.App (Core.Def id, _), _), _), _),
-                path ),
-            Core.Var 0 )
-        when paths
-             && Some id = Session.builtin e "PATHAPPLY"
-             && not (occurs 0 path) ->
-          lower 1 0 path
-      | Core.App (head, Core.Var 0) as body
-        when (not (occurs 0 head)) && not (projection e body) ->
-          lower 1 0 head
-      | body -> Core.Lam (binder, body))
-  | Core.Pi (binder, domain, codomain) ->
-      Core.Pi (binder, eta_contract e domain, eta_contract e codomain)
-  | Core.App (head, argument) ->
-      Core.App (eta_contract e head, eta_contract e argument)
-  | Core.Proj (record, field, projection) ->
-      Core.Proj (eta_contract e record, field, projection)
-  | Core.Sort sort -> Core.Sort (map_level (eta_contract e) sort)
-  | term -> term
+let eta_contract ?(paths = false) e term =
+  (* [Session.path_application] supplies the level, family and both
+     endpoints before the path and the interval variable. *)
+  let is_path_apply prefix =
+    match Core.spine4 prefix with
+    | Core.Applied4 (Core.Def id, _, _, _, _) ->
+        Some id = Session.builtin e "PATHAPPLY"
+    | _ -> false
+  in
+  let rec contract = function
+    | Core.Lam (binder, body) -> (
+        match contract body with
+        | Core.App (Core.App (prefix, path), Core.Var 0)
+          when paths && is_path_apply prefix && not (occurs 0 path) ->
+            lower 1 0 path
+        | Core.App (head, Core.Var 0) as body
+          when (not (occurs 0 head)) && not (projection e body) ->
+            lower 1 0 head
+        | body -> Core.Lam (binder, body))
+    | Core.Pi (binder, domain, codomain) ->
+        Core.Pi (binder, contract domain, contract codomain)
+    | Core.App (head, argument) -> Core.App (contract head, contract argument)
+    | Core.Proj (record, field, projection) ->
+        Core.Proj (contract record, field, projection)
+    | Core.Sort sort -> Core.Sort (map_level contract sort)
+    | term -> term
+  in
+  contract term
