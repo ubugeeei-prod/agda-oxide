@@ -146,17 +146,28 @@ let abstraction kit (binder : Term.binder) body =
    parameters of an enclosing module, which a reference from inside it takes
    from the context and which Agda leaves out of a reflected term. *)
 let free_parameters e kit id =
-  let name = (Term.global e.Session.core id).Term.name in
-  let inside =
-    match String.rindex_opt name '.' with
-    | Some dot ->
-        let module_ = String.sub name 0 dot in
-        String.equal e.qualifier module_
-        || String.starts_with ~prefix:(module_ ^ ".") e.qualifier
-    | None -> false
-  in
-  if inside then
-    min kit.outer
-      (Option.value ~default:0
-         (Session.Ids.find_opt e.session.module_parameters id))
-  else 0
+  match Session.Ids.find_opt e.Session.session.module_parameters id with
+  | None -> 0
+  | Some declared ->
+      let name = (Term.global e.core id).Term.name in
+      let inside =
+        match String.rindex_opt name '.' with
+        | Some dot ->
+            let module_ = String.sub name 0 dot in
+            String.equal e.qualifier module_
+            || String.starts_with ~prefix:(module_ ^ ".") e.qualifier
+        | None -> false
+      in
+      if not inside then 0
+      else
+        (* Anonymous siblings share a qualifier. On leaving a section its
+           exports retain only their enclosing parameters. A shadowing name
+           must not change how many arguments we supply to this global. *)
+        let prefix =
+          match Scope.find e.scope (Term.short_name name) with
+          | Some { entity = Session.Global { id = visible; prefix; _ }; _ }
+            when visible = id ->
+              min declared prefix
+          | _ -> declared
+        in
+        min kit.outer prefix

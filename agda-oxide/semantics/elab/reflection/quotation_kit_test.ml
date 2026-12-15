@@ -1,6 +1,39 @@
-let accepts = Source_cases.accepts
+let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
+  it "should supply only the enclosing parameters across anonymous siblings"
+    (fun () ->
+      let source args =
+        Printf.sprintf
+          {|
+module test where
+open import Agda.Builtin.Nat using (Nat; zero)
+open import Agda.Builtin.Equality using (_≡_; refl)
+open import Agda.Builtin.List using ([]; _∷_)
+open import Agda.Builtin.Reflection using
+  (Arg; arg; arg-info; visible; modality; relevant; quantity-ω; def; var; unify)
+
+v : {A : Set} → A → Arg A
+v = arg (arg-info visible (modality relevant quantity-ω))
+
+module _ (n : Nat) where
+  pick : Nat → Nat
+  pick _ = n
+  local : quoteTerm (pick n) ≡ def (quote pick) (v (var 0 []) ∷ [])
+  local = refl
+
+module _ (m : Nat) where
+  other : quoteTerm (pick m m) ≡ def (quote pick) (%s)
+  other = refl
+  x : Nat
+  x = unquote (λ h → unify h (def (quote pick) (%s)))
+  p : x ≡ m
+  p = refl
+|}
+          args args
+      in
+      accepts ~bare:true (source "v (var 0 []) ∷ v (var 0 []) ∷ []");
+      rejects ~bare:true (source "v (var 0 []) ∷ []") "!=<");
   it "should reflect redexes, sorts, literals, and binder information"
     (fun () ->
       accepts ~bare:true
