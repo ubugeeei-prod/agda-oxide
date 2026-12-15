@@ -1,0 +1,7 @@
+.x/fixtures/git/cubical_mini/src/Foundations/Notation/Adjunction.agda
+.x/fixtures/git/cubical_mini/src/Foundations/Notation/Equivalence/Biinv.agda
+.x/fixtures/git/cubical_mini/src/Foundations/Notation/Membership.agda
+.x/fixtures/git/cubical_mini/src/Foundations/Pi/Base.agda
+.x/fixtures/git/cubical_mini/src/Foundations/Prim/Equiv.agda
+.x/fixtures/git/cubical_mini/src/Foundations/Prim/Glue.agda
+.x/fixtures/git/cubical_mini/src/Foundations/Sigma/Base.agda

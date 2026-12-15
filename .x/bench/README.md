@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Cubical Mini families](history/2026_12_16_cubical_mini_families/README.md) verifies seven more modules and 155 definitions per mode.
+
 [Common instance indices](history/2026_12_16_common_instance_index/README.md) checks shared and conflicting constructor indices.
 
 [Dependent family sorts](history/2026_12_16_dependent_family_sorts/README.md) checks explicit sorts in telescopes.
