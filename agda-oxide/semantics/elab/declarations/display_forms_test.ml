@@ -1,6 +1,36 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
+  it "should follow helper targets re-exported by their enclosing module"
+    (fun () ->
+      let options = "{-# OPTIONS -Werror #-}\n" in
+      let source selected forms =
+        {|
+f : Set → Set → Set
+f A B = A
+module f where
+  sys : Set → Set
+  sys A = A
+module M where
+  module Inner where
+    sys : Set → Set
+    sys A = A
+    out : Set → Set
+    out A = A
+  open Inner public using (|}
+        ^ selected ^ ")\n" ^ forms
+      in
+      let edge = "{-# DISPLAY f _ (M.sys x) = M.out x #-}\n" in
+      let back = "{-# DISPLAY M.out (f.sys x) = f x #-}\n" in
+      let both = source "sys; out" in
+      accepts ~bare:true ~options (both edge);
+      accepts ~bare:true ~options (both back);
+      let reject body = rejects ~bare:true ~options body "UselessPragma" in
+      reject (source "sys" edge);
+      reject (source "out" edge);
+      reject (both "{-# DISPLAY M.out (M.sys x) = M.out x #-}\n");
+      reject (both (edge ^ back));
+      reject (both (back ^ edge)));
   it "should track all nested display targets and reject return paths"
     (fun () ->
       let options = "{-# OPTIONS -Werror #-}\n" in

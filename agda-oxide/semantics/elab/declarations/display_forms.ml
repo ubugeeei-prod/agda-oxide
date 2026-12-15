@@ -238,9 +238,19 @@ let alias_display e head target =
 (* A postulate can display through a function, but never through an
    alias of a postulate. Keep that restriction on all application
    targets to exclude indirect cycles through earlier functions. *)
-let application_target e name id =
+let application_target ?owner e name id =
   let g = Term.global e.Session.core id in
-  String.equal g.Term.name (Session.qualified e name)
+  (* A qualified helper can live in a submodule publicly opened by
+     its owner. Require the original definition under that owner and
+     its exact short name, keeping the resolved identity for cycles. *)
+  (String.equal g.Term.name (Session.qualified e name)
+  ||
+  match owner with
+  | Some module_ when not (String.equal name module_) ->
+      Session.copied_from e.session id < 0
+      && String.starts_with ~prefix:(Session.qualified e module_ ^ ".") g.name
+      && String.equal (Term.short_name g.name) (Term.short_name name)
+  | _ -> false)
   &&
   match g.definition with
   | Term.Function { tree = Some tree; _ } ->
@@ -398,7 +408,7 @@ let helper_display e body =
     let owners, variables = patterns 9 [] [] in
     ignore (take c Lex.Equals);
     let owner, target, dest = qualified () in
-    require (List.mem owner owners && application_target e target dest);
+    require (List.mem owner owners && application_target ~owner e target dest);
     let rec rhs limit acc =
       let read acc = name () :: acc in
       match kind c with
