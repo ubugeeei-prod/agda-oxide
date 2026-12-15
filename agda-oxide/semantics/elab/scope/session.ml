@@ -570,8 +570,10 @@ let proposition_domain e ctx sort domain =
   | Term.VOmega _ -> e.sorts_unused && proposition e ctx domain
 
 (* Compare the universe of a solved type before the result of a
-   dependent application can hide that level in a maximum. The ordinary
-   obligation remains in the queue and checks the solution again. *)
+   dependent application can hide that level in a maximum. A local
+   carrier or level must be a bare variable in the original telescope.
+   Leave projections and applied variables to the ordinary obligation,
+   which remains in the queue and checks the solution again. *)
 let infer_solution_levels e =
   let core = e.core in
   let inspect obligation =
@@ -582,12 +584,14 @@ let infer_solution_levels e =
            match Eval.force core level with Term.VFlex _ -> true | _ -> false
       -> (
         match Eval.force core obligation.obligation_meta with
-        | Term.VDef _ as ty -> (
+        | (Term.VDef _ | Term.VRigid (_, [])) as ty -> (
             let ctx = obligation.obligation_ctx in
             match type_of e ctx ty with
             | Some (Term.VSort (Term.VUniverse other)) -> (
                 match Eval.force core other with
-                | (Term.VLevel (0, _ :: _ :: _) | Term.VFlex _) as other ->
+                | ( Term.VLevel (0, _ :: _ :: _)
+                  | Term.VFlex _
+                  | Term.VRigid (_, []) ) as other ->
                     ignore (Unify.try_equate core ctx.level level other)
                 | _ -> ())
             | _ -> ())
