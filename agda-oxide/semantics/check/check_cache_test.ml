@@ -254,6 +254,57 @@ f (loop i) = loop i
       in
       exercise (Check.from_syntax_cached (Check.import_cache ()));
       exercise (Check.from_syntax_serial (Check.serial_import_cache ())));
+  it "should isolate display edges between roots sharing an import" (fun () ->
+      let common =
+        List.init 256 (fun i ->
+            Printf.sprintf "id%d : Set → Set\nid%d x = x\n" i i)
+        |> String.concat ""
+        |> ( ^ ) "module Common where\n"
+        |> Source.of_string
+      in
+      let load = function
+        | "Common" -> Check.Loaded ("Common.agda", common, Check.No_library)
+        | _ -> Check.Missing
+      in
+      let preamble =
+        {|{-# OPTIONS -Werror #-}
+module Root where
+open import Common using (id0)
+f : Set → Set → Set
+f A B = id0 A
+g : Set → Set → Set
+g A B = B
+module g where
+  sys : Set → Set
+  sys A = A
+|}
+      in
+      let forward = "{-# DISPLAY f _ (g.sys x) = g x #-}\n" in
+      let back = "{-# DISPLAY g _ x = f x #-}\n" in
+      let exercise from_cache =
+        let validations = ref 0 in
+        let speculate () =
+          incr validations;
+          (load, fun () -> load)
+        in
+        let accepts forms =
+          let syntax =
+            Check.scan (Source.of_string (preamble ^ forms))
+            |> Result.get_ok |> Check.parse |> Result.get_ok
+          in
+          from_cache ~max_steps:100_000 ~path:"Root.agda" ~load ~speculate
+            syntax
+          |> Result.is_ok
+        in
+        require (accepts forward) "forward display";
+        require (accepts back) "independent reverse display";
+        require (accepts forward) "restoration leaked the reverse display";
+        require (not (accepts (forward ^ back))) "accepted a display cycle";
+        require (accepts back) "a rejected root leaked a display edge";
+        require (!validations > 0) "the import was never reused"
+      in
+      exercise (Check.from_syntax_cached (Check.import_cache ()));
+      exercise (Check.from_syntax_serial (Check.serial_import_cache ())));
   it "should make room for repeated imports among one-time serial demands"
     (fun () ->
       let cache = Check.serial_import_cache () in
