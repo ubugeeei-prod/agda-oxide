@@ -3,6 +3,73 @@ let accepts, rejects = Source_cases.(accepts, rejects)
 
 let () =
   describe "expression" @@ fun it ->
+  it "should let the body determine an equality endpoint before splitting"
+    (fun () ->
+      let source equality proof =
+        Printf.sprintf
+          {|
+open import Agda.Builtin.Nat using (Nat; suc)
+open import Agda.Builtin.Equality using (_≡_; refl)
+open import Agda.Builtin.Sigma using (Σ; _,_)
+
+postulate
+  R : Nat → Nat → Set
+  P : Nat → Set
+  build : {x : Nat} → (∀ {n} → %s → P n) → Σ Nat (R x)
+  use : {x k : Nat} → R x k → P x
+
+test : (x : Nat) → (∀ {n} → %s → P n) → P x
+test x h =
+  let _ , value = build λ { refl → %s }
+  in use value
+|}
+          equality equality proof
+      in
+      accepts ~bare:true (source "x ≡ suc n" "h refl");
+      accepts ~bare:true (source "suc n ≡ x" "h refl");
+      rejects ~bare:true (source "x ≡ suc n" "_") "unsolved metavariable";
+      rejects ~bare:true (source "x ≡ suc n" "h (refl {x = 0})") "!=<");
+  it "should distinguish projected instances from rigid index applications"
+    (fun () ->
+      let source declaration result =
+        Printf.sprintf
+          {|
+open import Agda.Builtin.Nat using (Nat; zero)
+open import Agda.Builtin.Equality using (_≡_; refl)
+
+data Choice (A B : Set) : Set where
+  left : A → Choice A B
+  right : B → Choice A B
+
+record I : Set where
+  field index : Nat
+open I using (index)
+
+data A : Set where
+  pack : I → A
+%s
+postulate
+  split : ⦃ i : A ⦄ → (n : Nat) → Choice (n ≡ zero) (n ≡ index (f i))
+  R : Nat → Set
+  base : R zero
+  step : (i : A) → R (index (f i))
+
+apply : ∀ {A B : Set} → A → (A → B) → B
+apply x f = f x
+
+test : ⦃ i : A ⦄ → (n : Nat) → R n
+test ⦃ i ⦄ n = apply (split n) λ where
+  (left refl) → base
+  (right refl) → %s
+|}
+          declaration result
+      in
+      let split = "f : A → I\nf (pack i) = i" in
+      accepts ~bare:true (source split "step i");
+      rejects ~bare:true (source split "base") "!=<";
+      rejects ~bare:true
+        (source "postulate f : A → I" "step i")
+        "cannot decide whether the constructor refl applies");
   it "should infer pattern lambda holes from a later record field" (fun () ->
       let source result branch =
         Printf.sprintf

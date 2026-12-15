@@ -804,6 +804,35 @@ let waits_for_instance e expected =
       Instances.try_blocker e blocker = `Waiting
   | _ -> false
 
+(* A pending instance can compute a projection under a sum, as
+   in [Choice (n ≡ zero) (n ≡ index i)]. Wait only on a projected
+   instance or a computation blocked by it. A rigid application
+   mentioning the instance is still rigid. *)
+let waits_for_projected_index e spine =
+  let projected operand =
+    match Core.force e.Session.core (Core.force_operand e.core operand) with
+    | Core.VFlex (meta, Core.EProj _ :: _)
+    | Core.VBlocked (_, Core.EProj _ :: _, meta)
+      when meta >= 0 ->
+        List.exists
+          (fun goal ->
+            Core.tick e.core;
+            Metas.instance_meta goal = meta)
+          e.instance_obligations
+    | _ -> false
+  in
+  let equality = function
+    | Core.EApp operand -> (
+        Core.tick e.core;
+        match Core.force e.core (Core.force_operand e.core operand) with
+        | Core.VDef (id, Core.EApp right :: Core.EApp left :: _)
+          when Session.builtin e "EQUALITY" = Some id ->
+            projected left || projected right
+        | _ -> false)
+    | _ -> false
+  in
+  List.exists equality spine
+
 (* A view of the UI library that may wait or fail, where one that does
    neither is expected, needs a boundary. The type error says which. *)
 let html_hint (diagnostic : Session.diagnostic) =
@@ -1740,14 +1769,29 @@ and waits_for_telescope ?(record_patterns = false) e ctx expected =
         if binder.Core.visibility = Core.Explicit then
           (match Core.force e.core domain_type with
           | Core.VFlex _ -> true
-          | Core.VDef (data, _ :: _) as value when record_patterns -> (
+          | Core.VDef (data, Core.EApp right :: Core.EApp left :: _)
+            when record_patterns && Session.builtin e "EQUALITY" = Some data ->
+              (* Matching [refl] in [{n} → ?x ≡ suc n] can depend on a
+                 later use of the result. Give the use a chance
+                 to determine the endpoint before splitting. *)
+              let flexible operand =
+                match Core.force e.core (Core.force_operand e.core operand) with
+                | Core.VFlex _ -> true
+                | _ -> false
+              in
+              flexible left || flexible right
+          | Core.VDef (data, (_ :: _ as spine)) as value when record_patterns
+            -> (
               (* A known record head can hide a field whose type is still
                  open. In [(_ , refl)] a later operand can supply the
                  family of the second projection before the nested split. *)
               match Session.datatype_of e data with
               | Some { Core.record = true; Core.defined = true; _ } ->
                   Session.term_has_meta e (Core.quote e.core level value)
-              | _ -> false)
+              | _ ->
+                  e.instance_postponing > 0
+                  && e.instance_obligations <> []
+                  && waits_for_projected_index e spine)
           | _ -> false)
           ||
           (* The result can depend on what the match learns, so it waits for
