@@ -10,13 +10,24 @@ artifacts for 30 days. Runner labels alone are not hardware measurements.
 
 ## Keeping main verified
 
-Pushes to `main` arrive faster than a full verification finishes, so each push
-cancels the previous push run. `ci.yml` also runs every two hours
-(`23 */2 * * *`) and on `workflow_dispatch`. The concurrency group includes the
-event name, so scheduled and dispatched runs have their own groups. Pushes never
-cancel them, and they do not cancel each other. Scheduled and dispatched runs on
-`main` also record the agx benchmarks. To verify a specific head, run
-`gh workflow run ci.yml --ref main`.
+The main push group keeps the running verification and queues the latest
+pending push. A newer push can replace an older pending run. Each run checks
+the commit that triggered it. `ci.yml` also runs every two hours (`23 */2 * * *`)
+and on `workflow_dispatch`. Scheduled, dispatched, and push runs use separate
+concurrency groups. Verification jobs on `main` record the Ag2O benchmarks.
+
+Look up CI by the full commit SHA and watch the matching run to completion.
+Replace `<run-id>` with the returned `databaseId`.
+
+```sh
+gh run list --workflow ci.yml --branch main --commit "$sha" \
+  --json databaseId,headSha,event,status,conclusion,url
+gh run watch <run-id> --exit-status
+```
+
+If there is no run for the current main head, `gh workflow run ci.yml --ref main`
+can start one. The dispatch resolves the branch when GitHub accepts it. Check
+the resulting `headSha` against the intended commit before recording success.
 
 ## Toolchain sticky disks
 
