@@ -273,6 +273,10 @@ The examples menu of the playground, in order. Each second-level heading names a
 
 - [Fractional permissions and the frame rule](12_concurrency_and_resources/permission_calculus.agda): Heap cells owned in fractions, with split and join laws, soundness, the frame rule, and commuting of separately owned commands.
 
+### Resource pools
+
+- [Borrowing and returning items](12_concurrency_and_resources/resource_pools.agda): Replay a loan log and prove that successful runs preserve the total stock and later events preserve the first error.
+
 ## Machine learning
 
 ### Regression
