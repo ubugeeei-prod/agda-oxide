@@ -6990,6 +6990,13 @@ let try_stuck_family ?(projection = fun _ -> None) st =
           | [ Term.EProj (field, id) ] ->
               project_input meta spine source field id
           | _ -> false)
+      (* Ordinary solving already follows rigid type constructors, but
+         only this retry knows which of their arguments are applications
+         of a record projection. The family can be nested under a sum. *)
+      | _, Term.VDef (_, _ :: _)
+        when restrict_datatype_arguments ~projection st level meta spine value
+        ->
+          true
       | ( Term.EApp argument :: rest,
           (Term.VDef _ | Term.VPi _ | Term.VRigid (_, [])) ) -> (
           let argument = Eval.force_operand st argument in

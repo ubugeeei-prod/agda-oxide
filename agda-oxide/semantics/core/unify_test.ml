@@ -1328,7 +1328,7 @@ let () =
   it "should restrict a fully applied family field without record eta"
     (fun () ->
       let check ?(irrelevant = false) ?(sealed = false) ?(partial = false)
-          ?(wrong = false) expected =
+          ?(wrong = false) ?(wrapped = false) expected =
         let st = Term.create ~max_steps:4096 () in
         let binder = { (Term.explicit "x") with Term.irrelevant } in
         let family =
@@ -1378,6 +1378,16 @@ let () =
               (if partial then rest
                else Term.EApp { Term.operand_raw = x } :: rest) )
         in
+        let right =
+          if not wrapped then right
+          else
+            let type_ = Term.Pi (Term.explicit "A", set, set) in
+            let wrap =
+              Term.add_global st ~name:"Wrap" ~type_
+                ~type_value:(eval st [] type_) Term.Axiom
+            in
+            Term.VDef (wrap, [ Term.EApp { Term.operand_raw = right } ])
+        in
         Unify.equate st 3 left right;
         assert_eq ~expected:false (Term.meta_solved st meta);
         assert_eq ~expected (Unify.try_stuck_family ~projection st);
@@ -1388,11 +1398,14 @@ let () =
           assert_eq ~expected:None (Unify.retry st);
           assert_eq ~expected:true (Unify.convertible st 3 left right))
       in
-      check true;
-      check ~irrelevant:true false;
-      check ~partial:true false;
-      check ~sealed:true false;
-      check ~wrong:true false);
+      List.iter
+        (fun wrapped ->
+          check ~wrapped true;
+          check ~wrapped ~irrelevant:true false;
+          check ~wrapped ~partial:true false;
+          check ~wrapped ~sealed:true false;
+          check ~wrapped ~wrong:true false)
+        [ false; true ]);
   it "should prune an applied eta field only when its sibling suffices"
     (fun () ->
       let check ?(eta = true) ?(irrelevant = false) ?(whole = true)

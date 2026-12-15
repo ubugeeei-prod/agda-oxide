@@ -1281,6 +1281,31 @@ pair v w x y = both {{x}} {{y}}
       rejects ~bare:true
         (source ("{u} {w} " ^ arguments))
         "applied to the declared parameters");
+  it "should infer a projected family under a datatype during composition"
+    (fun () ->
+      let source second =
+        {|
+data B : Set where
+  z o : B
+record R : Set₁ where
+  no-eta-equality
+  field F : B → B → Set
+data Wrap (A : Set) : Set where
+  box : A → Wrap A
+postulate
+  Rel : B → B → Set
+  step : (r t : R) → {x y s : B} → Rel x y → Wrap (R.F t s y) → Wrap (R.F r s x)
+  compose : {x z : B} {P Q S : B → Set} →
+    (∀ {i j} → Rel i j → S j → Q i) →
+    (∀ {i j} → Rel i j → Q j → P i) →
+    Rel x z → S z → P x
+test : (a b c : R) → {x z s : B} → Rel x z → Wrap (R.F c s z) → Wrap (R.F a s x)
+test a b c = compose (step b c) (step a |}
+        ^ second ^ ")\n"
+      in
+      accepts ~bare:true (source "b");
+      rejects ~bare:true (source "c") "!=<";
+      rejects ~bare:true (source "b {s = z}") "!=<");
   it "should infer a field from a weakened constructor result parameter"
     (fun () ->
       let source binders parameter =
