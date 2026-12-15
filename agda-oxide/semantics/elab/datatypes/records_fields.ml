@@ -16,16 +16,9 @@ let[@zero_alloc] last_field declarations =
 (* A later field can constrain the type or universe of a record parameter.
    Check the complete field telescope when its header still has such goals. *)
 let has_open_parameters (e : Session.state) id =
-  let rec has_unsolved_meta first limit =
-    first < limit
-    &&
-    (Term.tick e.core;
-     if Term.meta_solved e.core first || Term.meta_frozen e.core first then
-       has_unsolved_meta (first + 1) limit
-     else true)
-  in
   List.exists
-    (fun (owner, first, limit) -> owner = id && has_unsolved_meta first limit)
+    (fun (owner, first, limit) ->
+      owner = id && Metas.has_open_meta e first limit)
     e.deferred
 
 (* Before its last field a record may only open a module, name one, and give

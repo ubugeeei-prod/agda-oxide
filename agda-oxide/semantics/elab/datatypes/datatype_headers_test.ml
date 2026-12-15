@@ -1,6 +1,47 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
+  it "should solve shared indices before generalizing datatype parameters"
+    (fun () ->
+      let options = "{-# OPTIONS --safe --without-K #-}\n" in
+      let source binder =
+        {|
+open import Agda.Builtin.Nat using (Nat; zero; suc)
+data C (k n : Nat) : Set where
+  here : C k n
+data W {k : Nat} (n : Nat) (c : C k n) : Set where
+  wrap : W n c
+variable
+  n : Nat
+  c : C _ _
+data View |}
+        ^ binder ^ "(w : W n c) : Set where\n  reveal : View w\n"
+      in
+      let example c =
+        source "" ^ "f : View {n = zero} (wrap {k = suc zero} {c = " ^ c
+        ^ "})\nf = reveal\n"
+      in
+      accepts ~bare:true ~options (example "here");
+      rejects ~bare:true ~options (example "here {n = suc zero}") "1 !=< 0";
+      rejects ~bare:true ~options (source "{n : Nat} ") "unsolved constraint");
+  it "should require constructors to determine open index domains" (fun () ->
+      let options = "{-# OPTIONS --safe --without-K #-}\n" in
+      let header =
+        {|
+open import Agda.Builtin.Nat using (Nat; suc)
+data T (n : Nat) : Set where
+  t : T n
+data Identity {n : Nat} (x : T n) : Set where
+  rid : Identity x
+data View {n : Nat} (x : T n) : ∀ y → Identity y → Set where
+|}
+      in
+      let intro = header ^ "  intro : View x x rid\n" in
+      accepts ~bare:true ~options intro;
+      rejects ~bare:true ~options header "unsolved metavariable";
+      rejects ~bare:true ~options
+        (intro ^ "  other : View x (t {suc n}) rid\n")
+        "suc n !=< n");
   it "should ensure that parameters and indices are distinguished" (fun () ->
       accepts
         {|

@@ -232,6 +232,15 @@ let usable_index_solution ?expected e ctx slot value =
     solution_erasure ~index:true e ctx Strong type_ value = Usable
   with Erased_head | Erased_variable -> false
 
+(* A later constructor or record field can still constrain a header. *)
+let rec has_open_meta (e : Session.state) first limit =
+  first < limit
+  &&
+  (Term.tick e.core;
+   if Term.meta_solved e.core first || Term.meta_frozen e.core first then
+     has_open_meta e (first + 1) limit
+   else true)
+
 let unsolved_argument e token =
   Session.fail e token
     "unsolved metavariable: this implicit argument cannot be inferred"

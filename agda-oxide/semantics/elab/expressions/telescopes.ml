@@ -136,8 +136,8 @@ let rec bind_generalized e (ctx : Context.t) aliases bound index =
    parameters before all of them, as they would become hidden arguments of a
    signature. A name that an earlier parameter binds is that parameter. *)
 let bind_parameters ?(generalize = false) ?(infer_generalized = false)
-    ?(patterns = false) ?local ?signature e (ctx : Session.ctx)
-    (params : Parse.binding list) =
+    ?(data_parameters = false) ?(patterns = false) ?local ?signature e
+    (ctx : Session.ctx) (params : Parse.binding list) =
   Session.note_binders e params;
   let found =
     if not generalize then []
@@ -297,10 +297,20 @@ let bind_parameters ?(generalize = false) ?(infer_generalized = false)
                 bind_group inner None rest
             | Some _, [] -> bind_group ctx None rest))
   in
+  (* Keep direct binding for simple datatype parameters such as [n : Nat].
+     Applied domains such as [c : C _ _] need the constraints from the
+     whole parameter list before choosing their hidden arguments. *)
+  let needs_inference (index, _) =
+    let variable = e.session.generalizables.(index) in
+    match variable.Session.variable_type.form with
+    | Parse.Ident -> false
+    | _ -> true
+  in
   match (found, params) with
   | [], _ -> bind_group ctx None params
   | _, { names = token :: _; _ } :: _
-    when (infer_generalized || Option.is_some signature)
+    when (infer_generalized || Option.is_some signature
+         || (data_parameters && List.exists needs_inference found))
          && List.for_all
               (fun (binding : Parse.binding) ->
                 binding.local = None && binding.pattern = None

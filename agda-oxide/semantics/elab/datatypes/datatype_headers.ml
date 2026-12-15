@@ -64,13 +64,18 @@ let data_header ?(is_record = false) e ctx token name params
   let inner =
     if is_record then
       Telescopes.bind_parameters ~generalize:true ~signature e ctx params
-    else Telescopes.bind_parameters ~generalize:true e ctx params
+    else
+      (* Solve dependencies shared by the typed parameters together. The
+         signature after the colon still generalizes its own indices. *)
+      Telescopes.bind_parameters ~generalize:true ~data_parameters:true e ctx
+        params
   in
   let written =
     List.fold_left
       (fun count (binding : Parse.binding) -> count + List.length binding.names)
       0 params
   in
+  let index_mark = Term.meta_count e.core in
   let term =
     if is_record then
       (* The telescope already includes variables from the sort. Check it
@@ -124,8 +129,12 @@ let data_header ?(is_record = false) e ctx token name params
     | Parse.Paren inner -> inferred inner
     | _ -> false
   in
+  (* In [∀ x → P x → Set], a constructor result can determine the
+     implicit parameter of P and hence the type of x. Recheck the header
+     and its index sorts when the constructors have all been checked. *)
   let defer =
     is_record
+    || (indices > 0 && Metas.has_open_meta e index_mark (Term.meta_count e.core))
     || List.exists
          (fun (binding : Parse.binding) ->
            Option.fold ~none:true ~some:inferred binding.type_)
