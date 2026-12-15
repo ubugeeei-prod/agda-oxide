@@ -20,6 +20,19 @@ let register it =
         (tagged ^ "make : ℕ → T\nmake n = dead n\n")
         "[DefinitionIsErased]");
   let options = "{-# OPTIONS --erasure #-}\n" in
+  it "should generalize levels on both sides of an erased parameter arrow"
+    (fun () ->
+      accepts ~options ~bare:true
+        {|
+open import Agda.Primitive using (Level; _⊔_)
+
+variable
+  ℓ ℓ′ : Level
+
+data Family {A : Set ℓ} (P : @0 A → Set ℓ′) : @0 A → Set (ℓ ⊔ ℓ′) where
+
+data Domains (P : @0 (Set ℓ) → Set ℓ′) : Set where
+|});
   it "should inherit the quantity of separate type signatures" (fun () ->
       let d = "data @0 D : Set\ndata D where\n  c : D\n" in
       accepts ~options (d ^ "@0 x : D\nx = c\nf : D → D\nf c = c\n");

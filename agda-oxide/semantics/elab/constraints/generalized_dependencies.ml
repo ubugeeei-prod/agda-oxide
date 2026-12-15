@@ -30,7 +30,7 @@ let rec generalized e ctx bound (expr : Parse.expr) found =
   | Parse.Dot inner
   | Parse.Named (_, inner) ->
       generalized e ctx bound inner found
-  | Parse.Arrow (domain, codomain) ->
+  | Parse.Arrow (domain, codomain) | Parse.Erased_arrow (_, domain, codomain) ->
       generalized e ctx bound codomain (generalized e ctx bound domain found)
   | Parse.Lambda (bindings, body) | Parse.Pi (bindings, body) ->
       let bound, found =
