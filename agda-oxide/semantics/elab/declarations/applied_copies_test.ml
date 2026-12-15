@@ -342,6 +342,25 @@ f n r = let open S |}
       accepts ~bare:true (source ^ "r in a\n");
       rejects ~bare:true (source ^ "n in a\n") "Nat !=< R";
       rejects ~bare:true (source ^ "n r in a\n") "Nat !=< R");
+  it "should retain the record receiver after applying its re-exporter"
+    (fun () ->
+      let source =
+        {|{-# OPTIONS --safe --without-K #-}
+module Foreign where
+open import Agda.Builtin.Nat using (Nat)
+module Wrapper (A : Set) where
+  module M (n : Nat) where
+    record R : Set where
+      field a : A
+  open M public renaming (module R to S)
+module Applied = Wrapper Nat
+f : ∀ n → Applied.M.R n → Nat
+f n r = let open Applied.|}
+      in
+      accepts ~bare:true (source ^ "S r in a\n");
+      accepts ~bare:true (source ^ "M.R r in a\n");
+      rejects ~bare:true (source ^ "S n in a\n") "Nat !=< R";
+      rejects ~bare:true (source ^ "S r r in a\n") "not a function type");
   it "should pass on the submodules of an applied module it re-exports"
     (fun () ->
       (* What the record module of an applied module still takes are its own

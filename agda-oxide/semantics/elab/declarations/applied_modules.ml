@@ -61,17 +61,20 @@ let copy_name e namespace depth spelling member =
       Term.charge e.core (String.length namespace + length - first + 1);
       namespace ^ "." ^ String.sub original first (length - first)
 
-let copy_scope ?(section = Fun.id) entity contents =
+let copy_in_scope ~section entity contents =
   let rec scope depth (contents : Session.entity Scope.t) =
     Scope.rebind contents
       ~names:(fun name (entry : Session.entity Scope.entry) ->
-        let target = entity depth name entry.entity in
+        let target = entity contents depth name entry.entity in
         if target == entry.entity then entry
         else { entry with entity = target; quoted = [] })
       ~modules:(fun _ inner -> scope (depth + 1) inner)
     |> section
   in
   scope 0 contents
+
+let copy_scope ?(section = Fun.id) entity contents =
+  copy_in_scope ~section (fun _ -> entity) contents
 
 let section_parameters (ctx : Session.ctx) (telescope : Scope.telescope) =
   let prefix = min telescope.prefix ctx.Context.level in
@@ -638,7 +641,15 @@ let (apply @ portable) ~(apply_arguments @ local portable) ?namespace
               | _ -> None)
           | _ -> None
         (* One copy of a datatype serves its name and its constructors. *)
-        and shared depth name = function
+        and shared owner depth name = function
+          | Session.Global { id; prefix; parameters; reexported = true } as
+            original
+            when depth > 0 && remaining = 0 && parameters = supplied -> (
+              match Copies.record_parameters e owner id with
+              | Some arity when arity > prefix + supplied ->
+                  entity depth name
+                    (Session.global_entity id prefix (arity - prefix))
+              | _ -> entity depth name original)
           | Session.Global { id = member; _ } as original
             when Option.is_some (Session.datatype_of e member) -> (
               match Hashtbl.find_opt datatype_copies member with
@@ -651,4 +662,4 @@ let (apply @ portable) ~(apply_arguments @ local portable) ?namespace
           | other -> entity depth name other
         in
         let section = copy_sections e ctx contents ~prefix values in
-        copy_scope ~section shared filtered
+        copy_in_scope ~section shared filtered

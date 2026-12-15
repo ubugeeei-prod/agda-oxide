@@ -34,6 +34,21 @@ let parameters (contents : Session.entity Scope.t) =
   in
   search contents None
 
+(* A public open keeps a foreign record's arguments out of the enclosing
+   module's telescope. Once its lexical prefix has been supplied, the
+   record module still takes its own parameters through the receiver.
+   Restrict this to fields in the declaring record module. Opening a
+   single field into some other module does not parameterize that module. *)
+let record_parameters e (scope : Session.entity Scope.t) member =
+  match Session.Ids.find_opt e.Session.session.fields member with
+  | Some (record, _) -> (
+      let global = Term.global e.core record in
+      match global.Term.definition with
+      | Term.Datatype info when info.record && global.name = scope.identity ->
+          Some (info.parameters + 1)
+      | _ -> None)
+  | None -> None
+
 (* The entity by which [contents] or one of its modules names [id]. *)
 let rec member_of (contents : Session.entity Scope.t) id =
   let found =
