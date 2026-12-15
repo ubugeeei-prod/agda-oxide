@@ -1,6 +1,37 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
+  it "should read solved instance projections in a generalized result"
+    (fun () ->
+      let source instances value target =
+        {|module test where
+data N : Set where z : N
+data T (n : N) : Set where t : T n
+record Class (k : N) : Set where
+  field method : T k → T k
+open Class {{...}} using (method)
+|}
+        ^ instances
+        ^ {|variable n : N
+data P : ∀ {k} → T k → Set where
+  mk : {x : T n} (let y = |}
+        ^ value ^ ") → " ^ target ^ "\n"
+      in
+      let one = "instance\n  c : ∀ {k} → Class k\n  c .method x = x\n" in
+      let two = one ^ "  d : ∀ {k} → Class k\n  d .method x = t\n" in
+      accepts ~bare:true
+        (source one "method x" "P y"
+        ^ "verify : ∀ {n} {x : T n} → P x\nverify = mk\n");
+      accepts ~bare:true (source one "method x" "P (method y)");
+      rejects ~bare:true (source "" "method x" "P y") "No instance";
+      rejects ~bare:true (source two "method x" "P y") "unsolved metavariable";
+      rejects ~bare:true (source one "method z" "P y") "N !=< T";
+      rejects ~bare:true
+        (source one "method {missing = n} x" "P y")
+        "unexpected hidden argument";
+      rejects ~bare:true
+        (source one "method x" "P {z} y")
+        "cannot be fixed to a data constructor");
   it "should bind generalized parameters explicitly in a separate definition"
     (fun () ->
       let source =

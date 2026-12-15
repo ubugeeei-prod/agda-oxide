@@ -217,6 +217,13 @@ let abstract_metas ?(depth = 0) ~arity metas term =
    solved to. Only what stands under such a metavariable is normalized. *)
 let zonk ?(quote = Eval.quote) e (ctx : Session.ctx) term =
   let core = e.Session.core in
+  let rec solved_receiver = function
+    | Term.App (fn, _) ->
+        Term.tick core;
+        solved_receiver fn
+    | Term.Meta meta -> Term.meta_solved core meta
+    | _ -> false
+  in
   let rec go level env term =
     match term with
     | Term.Var _ | Term.Def _ | Term.Con _ | Term.Lit _ -> term
@@ -240,6 +247,12 @@ let zonk ?(quote = Eval.quote) e (ctx : Session.ctx) term =
             go (level + 1)
               ({ Term.operand_raw = Term.VRigid (level, []) } :: env)
               body )
+    | Term.Proj (record, _, _) when solved_receiver record ->
+        (* Read the field together with its solved receiver. Reading
+           only the receiver can strand a projection on a constructor
+           whose erased parameters cannot be inferred in isolation. *)
+        Term.tick core;
+        quote core level (Eval.eval core env term)
     | Term.Proj (record, field, projection) ->
         Term.Proj (go level env record, field, projection)
     | Term.Sort (Term.Universe inner) ->
