@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Kitcat path boundaries](history/2026_12_16_kan_boundaries/README.md) checks display cycles and refined endpoints.
+
 [Record exports](history/2026_12_16_record_exports/README.md) checks two Cubical Mini and two Kitcat modules.
 
 [Erased Cubical splits](history/2026_12_16_erased_cubical_splits/README.md) verifies mixed imports and direct live splits.
