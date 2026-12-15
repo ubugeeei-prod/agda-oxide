@@ -8,7 +8,7 @@
  (modules hir_dump hir_output)
  (libraries
   agx-semantics.check
-  agx-semantics.core
+  agx-semantics.term
   agx-text-build
   agx-text-utf8)
  (ocamlopt_flags

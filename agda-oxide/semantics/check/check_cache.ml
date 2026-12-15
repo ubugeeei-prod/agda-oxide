@@ -24,7 +24,7 @@ type flight = {
 }
 
 type import_cache = {
-  eval_mode : Core.eval_mode;
+  eval_mode : Term.eval_mode;
   safe : bool;
   rewriting : bool;
   flights : (string * flight) list Atomic.t;
@@ -32,7 +32,7 @@ type import_cache = {
 
 type claim = Produce of flight | Follow of flight | Bypass
 
-let import_cache ?(eval_mode = Core.Reference) ?(safe = false)
+let import_cache ?(eval_mode = Term.Reference) ?(safe = false)
     ?(rewriting = false) () =
   { eval_mode; safe; rewriting; flights = Atomic.make [] }
 
@@ -215,14 +215,14 @@ type serial_entry =
   | Saved of Elab.Import_snapshot.serial import_prefix option
 
 type serial_import_cache = {
-  eval_mode : Core.eval_mode;
+  eval_mode : Term.eval_mode;
   safe : bool;
   rewriting : bool;
   mutable entries : (string * serial_entry) list;
   mutable has_large : bool;
 }
 
-let serial_import_cache ?(eval_mode = Core.Reference) ?(safe = false)
+let serial_import_cache ?(eval_mode = Term.Reference) ?(safe = false)
     ?(rewriting = false) () =
   { eval_mode; safe; rewriting; entries = []; has_large = false }
 

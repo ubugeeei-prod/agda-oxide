@@ -67,7 +67,7 @@ type command =
       jobs : int option;
       safe : bool;
       rewriting : bool;
-      eval_mode : Core.eval_mode;
+      eval_mode : Term.eval_mode;
     }
   | Format of string
   | Check_format of input_files
@@ -107,7 +107,7 @@ type settings = {
   mutable includes : string list;
   mutable use_libraries : bool;
   mutable files : string list;
-  mutable eval_mode : Core.eval_mode;
+  mutable eval_mode : Term.eval_mode;
   mutable argument : bool option;
   mutable vector : Runtime_jit.vector option;
   mutable naturals : int array option;
@@ -134,7 +134,7 @@ let default_settings () =
     includes = [];
     use_libraries = true;
     files = [];
-    eval_mode = Core.Reference;
+    eval_mode = Term.Reference;
     argument = None;
     vector = None;
     naturals = None;
@@ -224,10 +224,10 @@ let mode_options settings = function
           Arg.Symbol
             ( [ "reference"; "cached"; "native"; "projection" ],
               function
-              | "cached" -> settings.eval_mode <- Core.Cached
-              | "native" -> settings.eval_mode <- Core.Native
-              | "projection" -> settings.eval_mode <- Core.Projection
-              | _ -> settings.eval_mode <- Core.Reference ),
+              | "cached" -> settings.eval_mode <- Term.Cached
+              | "native" -> settings.eval_mode <- Term.Native
+              | "projection" -> settings.eval_mode <- Term.Projection
+              | _ -> settings.eval_mode <- Term.Reference ),
           "MODE Select the type-checking evaluator (default: reference)" );
         ( "--jobs",
           Arg.Int

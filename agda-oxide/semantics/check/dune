@@ -8,7 +8,8 @@
   agx-text-utf8
   agx-syntax.lex
   agx-syntax.parse
-  agx-semantics.core
+  agx-semantics.term
+  agx-semantics.eval
   agx-semantics.warnings
   agx-semantics.elab
   agx-semantics.resolutions
@@ -29,7 +30,7 @@
   check_imports_test
   check_literate_test
   check_warnings_test)
- (libraries agx-semantics.check agx-semantics.core agx-word-select agx-test)
+ (libraries agx-semantics.check agx-semantics.term agx-word-select agx-test)
  (deps
   ../../../.x/fixtures/owned/abstracted_fields.agda
   ../../../.x/fixtures/owned/builtin_modules.agda

@@ -84,13 +84,13 @@ val no_navigation : unit -> navigation
 (** Nothing resolved, as for a source that did not parse. *)
 
 val run :
-  ?eval_mode:Core.eval_mode ->
+  ?eval_mode:Term.eval_mode ->
   ?library:library ->
   ?max_bytes:int ->
   ?max_steps:int ->
   ?safe:bool ->
   ?rewriting:bool ->
-  ?solve:(Elab.goal -> Parse.expr -> Core.term option) ->
+  ?solve:(Elab.goal -> Parse.expr -> Term.term option) ->
   ?navigate:(navigation -> unit) ->
   ?path:string ->
   ?load:loader ->
@@ -107,12 +107,12 @@ val run :
     before library flags on every module. They cannot both be enabled. *)
 
 val from_syntax :
-  ?eval_mode:Core.eval_mode ->
+  ?eval_mode:Term.eval_mode ->
   ?library:library ->
   ?max_steps:int ->
   ?safe:bool ->
   ?rewriting:bool ->
-  ?solve:(Elab.goal -> Parse.expr -> Core.term option) ->
+  ?solve:(Elab.goal -> Parse.expr -> Term.term option) ->
   ?navigate:(navigation -> unit) ->
   ?path:string ->
   ?load:loader ->
@@ -124,7 +124,7 @@ val from_syntax :
 type import_cache : value mod contended portable
 
 val import_cache :
-  ?eval_mode:Core.eval_mode ->
+  ?eval_mode:Term.eval_mode ->
   ?safe:bool ->
   ?rewriting:bool ->
   unit ->
@@ -151,7 +151,7 @@ val from_syntax_cached :
 type serial_import_cache
 
 val serial_import_cache :
-  ?eval_mode:Core.eval_mode ->
+  ?eval_mode:Term.eval_mode ->
   ?safe:bool ->
   ?rewriting:bool ->
   unit ->
@@ -198,7 +198,7 @@ val default_editor_limits : editor_limits
     loads per prefix. *)
 
 val editor_imports :
-  ?eval_mode:Core.eval_mode ->
+  ?eval_mode:Term.eval_mode ->
   ?safe:bool ->
   ?rewriting:bool ->
   ?limits:editor_limits ->
@@ -283,10 +283,10 @@ module Hir : sig
   (** Whether either constructor has an active rewrite rule in the checked
       environment. *)
 
-  val definition : t -> int -> Core.term * Core.definition @ shared
+  val definition : t -> int -> Term.term * Term.definition @ shared
   (** Inspect the read-only checked arena in declaration order. *)
 
-  val compiled_definition : t -> int -> Core.term * Core.definition
+  val compiled_definition : t -> int -> Term.term * Term.definition
   (** As [definition], but with the clauses of abstract and opaque definitions.
       A compiler runs them; only conversion must not unfold them. *)
 
@@ -297,11 +297,11 @@ module Hir : sig
   val boolean_constructors : t -> (int * int) option
   (** The constructors bound to [BUILTIN FALSE] and [BUILTIN TRUE]. *)
 
-  val meta_term : t -> int -> Core.term option
+  val meta_term : t -> int -> Term.term option
   (** The closed solution of a metavariable read back as a term, or [None] when
       it is unsolved or reading it back exhausts its budget. *)
 
-  val normal_form : t -> steps:int -> Core.term -> Core.value option
+  val normal_form : t -> steps:int -> Term.term -> Term.value option
   (** Evaluate a closed term with the reference evaluator and force every
       constructor field, within [steps] kernel steps. [None] means the budget
       ran out. Used to compare compiled programs with the checker. *)
@@ -309,14 +309,14 @@ module Hir : sig
   val pi_type :
     t ->
     steps:int ->
-    Core.term ->
-    ((Core.binder * Core.value * Core.value) option, [ `Exhausted ]) result
+    Term.term ->
+    ((Term.binder * Term.value * Term.value) option, [ `Exhausted ]) result
   (** Expose the outer binder, domain and codomain of a closed function type.
       The codomain is evaluated with a fresh rigid variable at level zero. Each
       reduction gets [steps] kernel steps. [Ok None] means evaluation did not
       expose a function type. *)
 
-  val meta : t -> int -> int * bool * bool * Core.value option
+  val meta : t -> int -> int * bool * bool * Term.value option
   (** Origin token, frozen flag, kept flag, and current solution. *)
 end
 

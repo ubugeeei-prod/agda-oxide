@@ -17,7 +17,7 @@
   agx-syntax.dump
   agx-syntax.lex
   agx-syntax.parse
-  agx-semantics.core
+  agx-semantics.term
   agx-semantics.check
   agx-semantics.dump
   agx-aot.lower

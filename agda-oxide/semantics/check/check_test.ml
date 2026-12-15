@@ -28,7 +28,7 @@ family n = refl
       let live = "live : 0 ≡ 0\nlive = apply family (count 8)\n" in
       let input = use "(count 1024)" ^ live in
       let fuel =
-        Check.remaining_steps (Result.get_ok (run Core.Reference input))
+        Check.remaining_steps (Result.get_ok (run Term.Reference input))
       in
       let used = 100_000_000 - fuel in
       List.iter
@@ -43,14 +43,14 @@ family n = refl
           Test.assert_eq
             ~expected:
               (Result.get_error
-                 (run Core.Reference ~max_steps:(used - 1) input))
+                 (run Term.Reference ~max_steps:(used - 1) input))
             (Result.get_error (run mode ~max_steps:(used - 1) input));
           List.iter
             (fun bad ->
               let diagnostic = Result.get_error (run mode bad) in
               Test.assert_eq ~expected:Check.Typing diagnostic.kind)
             [ use "true"; "bad : 0 ≡ 0\nbad = apply family 1\n" ])
-        [ Core.Reference; Core.Cached; Core.Native; Core.Projection ]);
+        [ Term.Reference; Term.Cached; Term.Native; Term.Projection ]);
 
   it "should project the right constructor field at the reference checking cost"
     (fun () ->
@@ -71,20 +71,20 @@ b = refl
       let check mode ?max_steps extra =
         Check.run ~eval_mode:mode ?max_steps (Source.of_string (header ^ extra))
       in
-      let reference = Result.get_ok (check Core.Reference "") in
-      let projected = Result.get_ok (check Core.Projection "") in
+      let reference = Result.get_ok (check Term.Reference "") in
+      let projected = Result.get_ok (check Term.Projection "") in
       require (Check.projection_hits projected >= 2) "missing projected fields";
       let left = Check.remaining_steps reference in
       equal_int ~expected:left (Check.remaining_steps projected);
       let used = 100_000_000 - left in
       Test.assert_eq
         ~expected:
-          (Result.get_error (check Core.Reference ~max_steps:(used - 1) ""))
-        (Result.get_error (check Core.Projection ~max_steps:(used - 1) ""));
+          (Result.get_error (check Term.Reference ~max_steps:(used - 1) ""))
+        (Result.get_error (check Term.Projection ~max_steps:(used - 1) ""));
       let bad = "bad : pick (right 17 42) ≡ 17\nbad = refl\n" in
       Test.assert_eq
-        ~expected:(Result.get_error (check Core.Reference bad))
-        (Result.get_error (check Core.Projection bad)));
+        ~expected:(Result.get_error (check Term.Reference bad))
+        (Result.get_error (check Term.Projection bad)));
   it
     "should confirm native type-family reductions with reference fuel and \
      diagnostics" (fun () ->
@@ -107,7 +107,7 @@ b = refl
         Check.run ~eval_mode:mode ?max_steps
           (Source.of_string (header ^ uses ^ tail))
       in
-      let reference = Result.get_ok (run Core.Reference "") in
+      let reference = Result.get_ok (run Term.Reference "") in
       let fuel = Check.remaining_steps reference in
       List.iter
         (fun mode ->
@@ -117,19 +117,19 @@ b = refl
           require (hits >= 32) "family reductions did not reach the cache";
           require
             (native > 0
-            = (mode = Core.Native
+            = (mode = Term.Native
               && Option.is_some (Word_select.compile ~if_false:0 ~if_true:1)))
             "unexpected native reduction count";
           Test.assert_eq
             ~expected:
-              (Result.get_error (run Core.Reference "bad : F true\nbad = 42\n"))
+              (Result.get_error (run Term.Reference "bad : F true\nbad = 42\n"))
             (Result.get_error (run mode "bad : F true\nbad = 42\n"));
           let steps = 100_000_000 - fuel - 1 in
           Test.assert_eq
             ~expected:
-              (Result.get_error (run Core.Reference ~max_steps:steps ""))
+              (Result.get_error (run Term.Reference ~max_steps:steps ""))
             (Result.get_error (run mode ~max_steps:steps "")))
-        [ Core.Cached; Core.Native ]);
+        [ Term.Cached; Term.Native ]);
   it "should preserve open and opaque heads after earlier concrete reductions"
     (fun () ->
       let prefix =
@@ -150,10 +150,10 @@ b = refl
           let error mode =
             Result.get_error (Check.run ~eval_mode:mode source)
           in
-          let reference = error Core.Reference in
+          let reference = error Term.Reference in
           List.iter
             (fun mode -> Test.assert_eq ~expected:reference (error mode))
-            [ Core.Cached; Core.Native ])
+            [ Term.Cached; Term.Native ])
         [
           "bad : (b : Bool) → F b ≡ Nat\nbad b = refl\n";
           "opaque\n\

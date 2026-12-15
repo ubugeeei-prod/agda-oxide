@@ -30,7 +30,7 @@ let enclosed out opening closing write =
   write ();
   add out closing
 
-let rec term out depth outer (node : Core.term) =
+let rec term out depth outer (node : Term.term) =
   visit out depth;
   let child = depth + 1 in
   match node with
@@ -84,7 +84,7 @@ let rec separated out item = function
       add out ", ";
       separated out item rest
 
-let rec value out depth (node : Core.value) =
+let rec value out depth (node : Term.value) =
   visit out depth;
   let child = depth + 1 in
   match node with
@@ -100,9 +100,9 @@ let rec value out depth (node : Core.value) =
       eliminations out child spine
   | VBlocked (id, spine, blocker) ->
       enclosed out "blocked[" "]" (fun () ->
-          if blocker = Core.rigid then add out "rigid"
-          else if Core.is_undefined blocker then
-            def out (Core.undefined_function blocker)
+          if blocker = Term.rigid then add out "rigid"
+          else if Term.is_undefined blocker then
+            def out (Term.undefined_function blocker)
           else meta out blocker;
           add out ", ";
           def out id;
@@ -112,7 +112,7 @@ let rec value out depth (node : Core.value) =
       con out id;
       enclosed out "(" ")" (fun () ->
           separated out
-            (fun argument -> value out child argument.Core.operand_raw)
+            (fun argument -> value out child argument.Term.operand_raw)
             arguments)
   | VLam (binder, body) ->
       add out "λ ";
@@ -152,26 +152,26 @@ let rec value out depth (node : Core.value) =
               add out ")")
             atoms)
 
-and closure out depth (body : Core.closure) =
+and closure out depth (body : Term.closure) =
   visit out depth;
   enclosed out "⟨" "⟩" (fun () ->
       term out (depth + 1) Arrow body.body;
       enclosed out " | [" "]" (fun () ->
           separated out
-            (fun cell -> value out (depth + 1) cell.Core.operand_raw)
+            (fun cell -> value out (depth + 1) cell.Term.operand_raw)
             body.env))
 
-and eliminations out depth (spine : Core.spine) =
+and eliminations out depth (spine : Term.spine) =
   match spine with
   | [] -> ()
   | _ ->
       enclosed out "[" "]" (fun () ->
           separated out
-            (fun (elim : Core.elim) ->
+            (fun (elim : Term.elim) ->
               visit out depth;
               match elim with
               | EApp argument ->
-                  let argument = argument.Core.operand_raw in
+                  let argument = argument.Term.operand_raw in
                   value out (depth + 1) argument
               | EProj (index, id) -> projected out id index)
             spine)
@@ -193,7 +193,7 @@ let attribute out key write value =
   write out value
 
 let arm out (definition @ shared) ordinal =
-  match (definition : Core.definition) with
+  match (definition : Term.definition) with
   | Datatype data when ordinal < shared_length data.constructors ->
       con out (shared_get data.constructors ordinal);
       add out " [";
@@ -205,7 +205,7 @@ let arm out (definition @ shared) ordinal =
 let rec tree out depth indent (node @ shared) =
   visit out depth;
   line out indent;
-  match (node : Core.tree) with
+  match (node : Term.tree) with
   | Body body ->
       add out "return ";
       term out (depth + 1) Arrow body
@@ -274,7 +274,7 @@ let rec tree out depth indent (node @ shared) =
         fields;
       add out "]"
 
-let builtin (node : Core.builtin) =
+let builtin (node : Term.builtin) =
   match node with
   | Nat_plus -> "nat-plus"
   | Nat_minus -> "nat-minus"
@@ -284,7 +284,7 @@ let builtin (node : Core.builtin) =
   | Nat_div_helper -> "nat-div-helper"
   | Nat_mod_helper -> "nat-mod-helper"
 
-let primitive out (node : Core.primitive) =
+let primitive out (node : Term.primitive) =
   match node with
   | Level_type -> add out "level-type"
   | Level_zero -> add out "level-zero"
@@ -433,7 +433,7 @@ let header out kind ref_name id type_ =
   term out 1 Arrow type_
 
 let declaration out id type_ (node @ shared) =
-  match (node : Core.definition) with
+  match (node : Term.definition) with
   | Axiom -> header out "axiom" def id type_
   | Function fn -> (
       header out "fn" def id type_;

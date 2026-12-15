@@ -143,7 +143,7 @@ let meta out id =
   in
   numbered out "?" ordinal
 
-let binding out (binder : Core.binder) annotation =
+let binding out (binder : Term.binder) annotation =
   let opening, closing =
     match binder.visibility with
     | Explicit -> ("(", ")")
@@ -156,22 +156,22 @@ let binding out (binder : Core.binder) annotation =
   annotation ();
   add out closing
 
-let literal out (node : Core.literal) =
+let literal out (node : Term.literal) =
   match node with
   | Nat number -> int out number
-  | Wide_nat number -> add out (Core.Wide.to_string number)
+  | Wide_nat number -> add out (Term.Wide.to_string number)
   | Float x ->
       add out "float[";
-      add out (Core.float_text x);
+      add out (Term.float_text x);
       add out "]"
-  | Text (bytes, start) -> quote out (Core.text_contents bytes start)
+  | Text (bytes, start) -> quote out (Term.text_contents bytes start)
   | Character code ->
       add out "char[";
       int out code;
       add out "]"
   | Word { high; low } ->
       add out "word64[";
-      add out (Core.word_text ~high ~low);
+      add out (Term.word_text ~high ~low);
       add out "]"
   | Name (Defined_name id | Refixed_name (id, _)) ->
       add out "name[";

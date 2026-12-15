@@ -47,7 +47,7 @@ type editor_statistics = {
 }
 
 type editor_imports = {
-  eval_mode : Core.eval_mode;
+  eval_mode : Term.eval_mode;
   safe : bool;
   rewriting : bool;
   limits : editor_limits;
@@ -56,7 +56,7 @@ type editor_imports = {
   mutable statistics : editor_statistics;
 }
 
-let editor_imports ?(eval_mode = Core.Reference) ?(safe = false)
+let editor_imports ?(eval_mode = Term.Reference) ?(safe = false)
     ?(rewriting = false) ?(limits = default_editor_limits) () =
   if
     limits.max_prefixes < 0 || limits.max_steps < 0 || limits.max_entries < 0
@@ -325,7 +325,7 @@ let from_syntax_editor ?library cache ~max_steps ?navigate ~path ~load
                           ~path syntax
                       with
                       | Error { kind = Resource; _ }
-                        when cache.eval_mode <> Core.Reference ->
+                        when cache.eval_mode <> Term.Reference ->
                           (* An evaluation cache starts empty in a restored
                              session, so its step count can differ. *)
                           fresh (rewind ())

@@ -112,7 +112,7 @@ let warnings result =
     result.warnings
 
 let syntax result = result.syntax
-let remaining_steps result = Core.remaining_steps (Elab.core result.session)
+let remaining_steps result = Term.remaining_steps (Elab.core result.session)
 
 module Hir = struct
   let source_bytes result =
@@ -132,93 +132,93 @@ module Hir = struct
 
   let first_definition = Elab.first_definition
   let core result = Elab.core result.session
-  let rewriting_active result = Core.rewriting_active (core result)
-  let rewrites result id = Core.rewrite_rules_for (core result) id <> []
+  let rewriting_active result = Eval.rewriting_active (core result)
+  let rewrites result id = Term.rewrite_rules_for (core result) id <> []
 
   let rewrites_boolean result ~false_ ~true_ =
     let state = core result in
     state.rewriting.constructor_heads
-    && (Core.rewrite_rules_for state false_ <> []
-       || Core.rewrite_rules_for state true_ <> [])
+    && (Term.rewrite_rules_for state false_ <> []
+       || Term.rewrite_rules_for state true_ <> [])
 
-  let global_count result = Core.global_count (core result)
-  let global_name result id = (Core.global (core result) id).name
+  let global_count result = Term.global_count (core result)
+  let global_name result id = (Term.global (core result) id).name
 
   let definition result id =
-    let entry = Core.global (core result) id in
+    let entry = Term.global (core result) id in
     (entry.type_, Elab.withheld_definition result.session id)
 
   let compiled_definition result id =
-    let entry = Core.global (core result) id in
+    let entry = Term.global (core result) id in
     (entry.type_, entry.definition)
 
   let natural_constructors result =
     let core = core result in
-    if core.Core.nat_zero >= 0 && core.nat_suc >= 0 then
+    if core.Term.nat_zero >= 0 && core.nat_suc >= 0 then
       Some (core.nat_zero, core.nat_suc)
     else None
 
   let boolean_constructors result =
     let core = core result in
-    if core.Core.bool_false >= 0 && core.bool_true >= 0 then
+    if core.Term.bool_false >= 0 && core.bool_true >= 0 then
       Some (core.bool_false, core.bool_true)
     else None
 
   let meta_term result id =
     let core = core result in
-    if id < 0 || id >= Core.meta_count core then None
+    if id < 0 || id >= Term.meta_count core then None
     else
-      match core.Core.metas.(id).solution with
+      match core.Term.metas.(id).solution with
       | None -> None
       | Some solution -> (
-          match Core.quote core 0 solution with
+          match Eval.quote core 0 solution with
           | term -> Some term
-          | exception Core.Resource_exhausted _ -> None)
+          | exception Term.Resource_exhausted _ -> None)
 
   let within_fuel core ~steps read =
-    let saved = core.Core.fuel in
-    let depth = Core.depth core in
+    let saved = core.Term.fuel in
+    let depth = Term.depth core in
     core.fuel <- steps;
     Fun.protect
       ~finally:(fun () ->
         core.fuel <- saved;
-        Core.restore_depth core depth)
+        Term.restore_depth core depth)
       (fun () ->
         match read () with
         | value -> Some value
-        | exception Core.Resource_exhausted _ -> None)
+        | exception Term.Resource_exhausted _ -> None)
 
   let normal_form result ~steps term =
     let core = core result in
     let rec deep remaining value =
-      if remaining = 0 then raise (Core.Resource_exhausted Core.Depth);
-      match Core.force core value with
-      | Core.VCon (id, fields) ->
-          Core.VCon
+      if remaining = 0 then raise (Term.Resource_exhausted Term.Depth);
+      match Eval.force core value with
+      | Term.VCon (id, fields) ->
+          Term.VCon
             ( id,
               List.map
                 (fun field ->
                   {
-                    Core.operand_raw =
-                      deep (remaining - 1) (Core.force_operand core field);
+                    Term.operand_raw =
+                      deep (remaining - 1) (Eval.force_operand core field);
                   })
                 fields )
       | other -> other
     in
-    within_fuel core ~steps (fun () -> deep 100_000 (Core.eval core [] term))
+    within_fuel core ~steps (fun () -> deep 100_000 (Eval.eval core [] term))
 
   let pi_type result ~steps term =
     let core = core result in
     let expose () =
-      match Core.force core (Core.eval core [] term) with
-      | Core.VPi (binder, domain, codomain) ->
-          Some (binder, Core.force core domain, codomain)
+      match Eval.force core (Eval.eval core [] term) with
+      | Term.VPi (binder, domain, codomain) ->
+          Some (binder, Eval.force core domain, codomain)
       | _ -> None
     in
     match within_fuel core ~steps expose with
     | Some (Some (binder, domain, codomain)) -> (
         let open_codomain () =
-          Core.force core (Core.instantiate core codomain (Core.VRigid (0, [])))
+          Eval.force core (Eval.instantiate core codomain (Term.VRigid (0, [])))
         in
         match within_fuel core ~steps open_codomain with
         | Some result -> Ok (Some (binder, domain, result))
@@ -228,9 +228,9 @@ module Hir = struct
 
   let meta result id =
     let core = core result in
-    if id < 0 || id >= Core.meta_count core then
+    if id < 0 || id >= Term.meta_count core then
       invalid_arg "Check.Hir.meta: invalid index";
-    let meta = core.Core.metas.(id) in
+    let meta = core.Term.metas.(id) in
     (meta.origin, meta.frozen, meta.kept, meta.solution)
 end
 
@@ -329,10 +329,10 @@ let exhausted message = Error (resource_diagnostic message)
 
 let guard action =
   try action () with
-  | Core.Resource_exhausted Core.Literal ->
+  | Term.Resource_exhausted Term.Literal ->
       exhausted "literal is outside the supported range"
   | Lex.Resource_exhausted _ | Parse.Resource_exhausted
-  | Core.Resource_exhausted _ | Stack_overflow | Out_of_memory ->
+  | Term.Resource_exhausted _ | Stack_overflow | Out_of_memory ->
       exhausted "checking resource budget exhausted"
 
 let scan ?(path = "<source>") ?max_bytes source =
@@ -382,7 +382,7 @@ let rec navigation_index navigation =
         | Some (session, recorder) -> (
             try Elab.navigation session recorder
             with
-            | Core.Internal _ | Invalid_argument _ | Failure _ | Not_found ->
+            | Term.Internal _ | Invalid_argument _ | Failure _ | Not_found ->
               Navigation.empty)
       in
       let index =
@@ -407,7 +407,7 @@ let rec navigation_highlights navigation =
         | Some (session, recorder) -> (
             try Elab.highlights session recorder
             with
-            | Core.Internal _ | Invalid_argument _ | Failure _ | Not_found ->
+            | Term.Internal _ | Invalid_argument _ | Failure _ | Not_found ->
               [])
       in
       let highlights =
@@ -441,7 +441,7 @@ let recorded session recorder =
 
 let navigation_remaining_steps navigation =
   Option.map
-    (fun (session, _) -> Core.remaining_steps (Elab.core session))
+    (fun (session, _) -> Term.remaining_steps (Elab.core session))
     navigation.recorded
 
 let after ~earlier navigation =
@@ -460,8 +460,8 @@ let navigated navigate session recorder outcome =
   | ( Some navigate,
       Some recorder,
       Error
-        ( Elab.Error _ | Elab.Import_failed _ | Core.Internal _
-        | Core.Resource_exhausted _ | Lex.Resource_exhausted _
+        ( Elab.Error _ | Elab.Import_failed _ | Term.Internal _
+        | Term.Resource_exhausted _ | Lex.Resource_exhausted _
         | Parse.Resource_exhausted ) ) ->
       navigate (recorded session recorder)
   | Some navigate, _, _ -> navigate (no_navigation ())
@@ -541,7 +541,7 @@ let check_syntax ?library ~session ~load ?solve ?observe ?navigate ?recorder
                   column = diagnostic.column;
                   message = diagnostic.message;
                 }
-          | Core.Internal message ->
+          | Term.Internal message ->
               Error
                 {
                   kind = Typing;
@@ -573,7 +573,7 @@ let run ?eval_mode ?library ?max_bytes ?max_steps ?safe ?rewriting ?solve
 
 let eval_hits checked =
   match checked.session.core.evaluation with
-  | Core.Families cache -> (cache.hits, cache.native_hits)
+  | Term.Families cache -> (cache.hits, cache.native_hits)
   | Uncached | Projections _ -> (0, 0)
 
-let projection_hits checked = Core.projection_hits checked.session.core
+let projection_hits checked = Term.projection_hits checked.session.core
