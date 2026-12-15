@@ -1,0 +1,43 @@
+diff --git a/agda-oxide/semantics/core/unify.ml b/agda-oxide/semantics/core/unify.ml
+index 297bf4d..7fa35d6 100644
+--- a/agda-oxide/semantics/core/unify.ml
++++ b/agda-oxide/semantics/core/unify.ml
+@@ -1701,12 +1701,38 @@ module Survey = struct
+   let counts = Iarray.init 8192 (fun _ -> Atomic.make 0)
+   let amounts = Iarray.init 8192 (fun _ -> Atomic.make 0)
+   let openings = Iarray.init 8192 (fun _ -> Atomic.make 0)
++  let samples = Iarray.init 4096 (fun _ -> Atomic.make 0)
++  let rec code d = function
++    | _ when d = 0 -> "..."
++    | Term.Var k -> "v" ^ string_of_int k
++    | Term.Def i -> "d" ^ string_of_int i
++    | Term.Meta i -> "m" ^ string_of_int i
++    | Term.Con i -> "c" ^ string_of_int i
++    | Term.Lam (_,b) -> "L" ^ code (d-1) b
++    | Term.App (f,x) -> "(" ^ code (d-1) f ^ " " ^ code (d-1) x ^ ")"
++    | Term.Proj (x,i,_) -> code (d-1) x ^ "." ^ string_of_int i
++    | _ -> "other"
++  let rec show d = function
++    | Term.VRigid (k,_) -> "R" ^ string_of_int k
++    | Term.VDef (id,s) when d > 0 ->
++        "D" ^ string_of_int id ^ "[" ^
++        String.concat "," (List.map (function
++            | Term.EApp v -> show (d-1) v.operand_raw
++            | Term.EProj _ -> "proj") (List.take 8 s)) ^ "]"
++    | Term.VLam (_,c) when d > 0 -> "L" ^ code 3 c.body
++    | x -> "t" ^ string_of_int (value x)
++  let detail i l r x y =
++    let p = Hashtbl.hash_param 16 32 l and q = Hashtbl.hash_param 16 32 r in
++    if Atomic.fetch_and_add (Iarray.get samples ((p lxor q) land 4095)) 1 = 0 then
++      Printf.eprintf "example %d %d %d %s | %s => %s | %s\n" i p q
++        (code 6 l) (code 6 r) (show 2 x) (show 2 y)
+   let observe l r x y open_steps ticks =
+     let i = ((((shape l * 8 + shape r) * 8 + value x) * 8 + value y) * 2)
+                 + Bool.to_int (x == y) in
+     Atomic.incr (Iarray.get counts i);
+     ignore (Atomic.fetch_and_add (Iarray.get amounts i) ticks);
+     ignore (Atomic.fetch_and_add (Iarray.get openings i) open_steps);
++    if profile = 3 then detail i l r x y;
+     if profile = 2 && Atomic.fetch_and_add sampled 1 < 80000 then
+       Printf.eprintf "sample %d %d %d %d %d\n" i
+         (Hashtbl.hash_param 16 32 l) (Hashtbl.hash_param 16 32 r) open_steps ticks

@@ -8,7 +8,7 @@
 
 [Equivalence relation for conversion](history/2026_12_15_logrel_instance/README.md) brings LogRel-MLTT to 87 checked modules.
 
-[Inspection costs](history/2026_12_15_inspection_costs/README.md) compares adaptive spine sampling with unconditional probes. Woset prefix steps fell 1.94%.
+[Inspection costs](history/2026_12_15_inspection_costs/README.md) measures adaptive spine sampling and bounded retention of expensive comparisons. Woset prefix steps fell 2.86% with the same 128 slots.
 
 [Symmetry of conversion](history/2026_12_15_logrel_symmetry/README.md) brings LogRel-MLTT to 86 checked modules.
 

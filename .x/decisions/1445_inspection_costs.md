@@ -32,3 +32,23 @@ expensive successes available while releasing more captured data?
 This belongs to the common evaluator. Sampling decides which
 existing proof to try. It introduces no compiled version and no
 new source of evidence for conversion.
+
+## Bound retention by competing admissions
+
+Keep four entries in each of 32 buckets. A completed read costing
+at least 262,144 steps can keep the first slot for up to 64 cheaper
+insertions in that bucket. A tie or a more expensive read displaces
+it. Hits do not renew its budget. Once it leaves the first slot it
+can survive at most three more insertions. Replacing the option
+wrapper with `or_null` pays for the cost and hold counters. Never
+grow the number of retained closures or extend the inspection.
+
+Only replacement changes. Preserve the ordered pair guard, depth
+comparison, successful return requirement and monotone replay flag.
+The Bucket argument in the model assumes a fixed inspection state
+and a valid witness per entry. The native tests force eviction, ties,
+and cheaper replacements. The [survey](../bench/history/2026_12_15_inspection_costs/README.md#retention-survey)
+finds that most of the graph is also reachable through other roots.
+A fixed slot count cannot bound the size of one captured value.
+Can a specialized comparison avoid building the large spine without
+retaining the enclosing environment?

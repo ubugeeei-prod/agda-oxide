@@ -1,0 +1,192 @@
+diff --git a/agda-oxide/semantics/core/unify.ml b/agda-oxide/semantics/core/unify.ml
+index 2d7c5b1..297bf4d 100644
+--- a/agda-oxide/semantics/core/unify.ml
++++ b/agda-oxide/semantics/core/unify.ml
+@@ -1669,7 +1669,64 @@ let reused = Atomic.make 0
+ let prefix_ticks = Atomic.make 0
+ let compared = Atomic.make 0
+
++(* One-worker admission and retention survey. *)
++module Survey = struct
++  let number key n = Option.fold ~none:n ~some:int_of_string (Sys.getenv_opt key)
++  let ways = number "WAYS" 4
++  let limit = number "LIFE" 0
++  let profile = number "PROFILE" 0
++  let min_price = number "PRICE" 262144
++  let () = if ways < 2 || ways > 8 || limit < 0 then invalid_arg "invalid bounds"
++  let start = Atomic.make (-1)
++  let active () = Atomic.get start >= 0
++  let owner = Atomic.make 0
++  let protected = Atomic.make 0
++  let probes = Atomic.make 0
++  let accepted = Atomic.make 0
++  let cost = Atomic.make 0
++  let hits = Atomic.make 0
++  let holds = Atomic.make 0
++  let calls = Atomic.make 0
++  let saves = Atomic.make 0
++  let sampled = Atomic.make 0
++  let count counter = if active () then Atomic.incr counter
++  let shape = function
++    | Term.Var 0 -> 0 | Term.Var _ -> 1 | Term.Lam _ -> 2 | Term.Proj _ -> 3
++    | Term.App (Term.Var _, _) -> 4 | Term.App (Term.Def _, _) -> 5
++    | Term.App _ -> 6 | _ -> 7
++  let value = function
++    | Term.VRigid _ -> 0 | Term.VDef _ -> 1 | Term.VLam _ -> 2
++    | Term.VBlocked _ -> 3 | Term.VCon _ -> 4 | Term.VPi _ -> 5
++    | Term.VField_transport _ -> 6 | _ -> 7
++  let counts = Iarray.init 8192 (fun _ -> Atomic.make 0)
++  let amounts = Iarray.init 8192 (fun _ -> Atomic.make 0)
++  let openings = Iarray.init 8192 (fun _ -> Atomic.make 0)
++  let observe l r x y open_steps ticks =
++    let i = ((((shape l * 8 + shape r) * 8 + value x) * 8 + value y) * 2)
++                + Bool.to_int (x == y) in
++    Atomic.incr (Iarray.get counts i);
++    ignore (Atomic.fetch_and_add (Iarray.get amounts i) ticks);
++    ignore (Atomic.fetch_and_add (Iarray.get openings i) open_steps);
++    if profile = 2 && Atomic.fetch_and_add sampled 1 < 80000 then
++      Printf.eprintf "sample %d %d %d %d %d\n" i
++        (Hashtbl.hash_param 16 32 l) (Hashtbl.hash_param 16 32 r) open_steps ticks
++  let live () = Gc.full_major (); (Gc.stat ()).live_words
++  let finish (st:Term.t) =
++    Printf.eprintf "survey %d %d %d %d %d %d %d %d %d %d\n%!"
++      (Atomic.get start) (Atomic.get start - st.fuel) (Atomic.get probes)
++      (Atomic.get accepted) (Atomic.get cost) (Atomic.get calls)
++      (Atomic.get hits) (Atomic.get saves) (Atomic.get holds) (Atomic.get protected);
++    Atomic.set start (-1);
++    Iarray.iteri (fun i n ->
++      if Atomic.get n > 0 then
++        Printf.eprintf "shape %d %d %d %d %d %d %d %d %d\n" i (i/1024) (i/128 mod 8)
++          (i/16 mod 8) (i/2 mod 8) (i mod 2) (Atomic.get n)
++          (Atomic.get (Iarray.get openings i)) (Atomic.get (Iarray.get amounts i))) counts
++end
++
+ type lambda_read = {
++  price : int;
++  mutable age : int;
+   left_binder : Term.binder;
+   left_closure : Term.closure;
+   right_binder : Term.binder;
+@@ -1852,7 +1909,12 @@ let probe_spines st (mode @ local) left right =
+       false
+   | Inspect p ->
+       let before = st.Term.fuel in
+-      if matching_spines st left right then (
++      let exact = matching_spines st left right in
++      if Survey.active () then (
++        Atomic.incr Survey.probes;
++        if exact then Atomic.incr Survey.accepted;
++        ignore (Atomic.fetch_and_add Survey.cost (before-st.fuel)));
++      if exact then (
+         p.spine_shift <- 0;
+         true)
+       else (
+@@ -1873,13 +1935,14 @@ let same_captures st left right =
+    The enclosing inspection keeps any replay request, including one from a
+    child of a failed comparison. No entry crosses into a solving walk. *)
+ let lambda_buckets = 32
+-let lambda_ways = 4
++let lambda_ways = Survey.ways
+
+ let lambda_slot (left : Term.closure) =
+   let bucket = Hashtbl.hash_param 16 48 left land (lambda_buckets - 1) in
+   bucket * lambda_ways
+
+ let seen_lambda st table level a (l : Term.closure) b (r : Term.closure) =
++  Survey.count Survey.calls;
+   let slot = lambda_slot l in
+   let rec find i =
+     if i = lambda_ways then false
+@@ -1894,16 +1957,30 @@ let seen_lambda st table level a (l : Term.closure) b (r : Term.closure) =
+           && r.Term.body == p.right_closure.body
+           && (l == p.left_closure || matching_captures st 512 l p.left_closure)
+           && (r == p.right_closure || matching_captures st 512 r p.right_closure)
++          && (Survey.count Survey.hits;
++              if p.age > 0 then Survey.count Survey.protected;
++              true)
+           || find (i + 1)
+   in
+   find 0
+
+-let save_lambda st table level a l b r =
++let save_lambda st table level a l b r price =
++  Survey.count Survey.saves;
+   let slot = lambda_slot l in
+-  Array.blit table slot table (slot + 1) (lambda_ways - 1);
+-  table.(slot) <-
++  let hold =
++    match table.(slot) with
++    | Some p when p.price >= Survey.min_price && p.price > price && p.age < Survey.limit ->
++        Survey.count Survey.holds;
++        p.age <- p.age+1;
++        1
++    | _ -> 0
++  in
++  let pos = slot + hold in
++  Array.blit table pos table (pos + 1) (lambda_ways - 1 - hold);
++  table.(pos) <-
+     Some
+       {
++        price; age = 0;
+         left_binder = a;
+         left_closure = l;
+         right_binder = b;
+@@ -2364,7 +2441,7 @@ and unify st (mode @ local) level left right =
+               if before - st.fuel >= 192 then (
+                 if Array.length p.lambdas = 0 then
+                   p.lambdas <- Array.make (lambda_buckets * lambda_ways) None;
+-                save_lambda st p.lambdas level a l b r))
++                save_lambda st p.lambdas level a l b r (before-st.fuel)))
+         | _ -> unify_lambdas st mode level a l b r)
+     | Term.VLam _, Term.VDef (id, spine) when partial_element st id spine ->
+         unify_on_faces st mode level id spine left
+@@ -2944,9 +3021,13 @@ and unify_lambdas st (mode @ local) level a left b right =
+     if a.Term.irrelevant && b.Term.irrelevant then Term.VDef (Term.erased, [])
+     else Term.VRigid (level, [])
+   in
+-  unify st mode (level + 1)
+-    (Eval.instantiate st left fresh)
+-    (Eval.instantiate st right fresh)
++  let start = st.Term.fuel in
++  let y = Eval.instantiate st right fresh in
++  let x = Eval.instantiate st left fresh in
++  let opened = st.fuel in
++  unify st mode (level + 1) x y;
++  if Survey.active () && Atomic.get Survey.owner = 32 && Survey.profile >= 1 then
++    Survey.observe left.body right.body x y (start-opened) (opened-st.fuel)
+
+ (* Preserve the order of [unify_spine], including its projection checks.
+    The family is the only operand whose comparison may be discharged
+@@ -4832,8 +4913,21 @@ and compare_partial_spine st (mode @ local) level left right =
+   | Read | Inspect _ -> check_spine st mode level left right
+   | Solve ->
+       let read = inspect st in
++      let start = st.fuel in
++      Survey.count Survey.owner;
+       if not (check_spine st read level left right) then false
+       else (
++        (match read with
++        | Inspect p when Survey.active () && start-st.fuel > 500000 ->
++            let table = p.lambdas in
++            let words = Obj.reachable_words (Obj.repr table) in
++            let a = Survey.live () in
++            let b = Survey.live () in
++            Array.fill table 0 (Array.length table) None;
++            let c = Survey.live () in
++            Printf.eprintf "owner %d %d %d %d %d %d %b\n%!" (Atomic.get Survey.owner)
++              (start-st.fuel) words b (a-b) (b-c) p.replay
++        | _ -> ());
+         (match read with
+         | Inspect { replay = false; _ } -> ()
+         | _ -> unify_spine st Solve level left right);
+@@ -5863,7 +5957,10 @@ and install st meta domain body =
+     else wrap (count - 1) (Term.Lam (solution_binder, term))
+   in
+   set_solution st meta (Eval.eval st [] (wrap domain body));
++  if st.solved = 64458 && st.meta_count = 68888 && st.origin = 11459 && meta = 68820 then
++    Atomic.set Survey.start st.fuel;
+   if st.solved = cutoff && st.meta_count = 68888 && st.origin = 11459 then (
++    Survey.finish st;
+     Printf.eprintf "stop %d %d %d %d %d %d\n%!" st.origin st.solved st.meta_count
+       (List.length st.postponed) st.fuel meta;
+     Term.charge st (st.fuel + 1));
