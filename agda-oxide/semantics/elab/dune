@@ -874,6 +874,35 @@
   agx-test))
 
 (test
+ (name positivity_graph_test)
+ (modules positivity_graph_test)
+ (libraries agx-semantics.positivity agx-test))
+
+(test
+ (name positivity_datatypes_test)
+ (modules positivity_datatypes_test)
+ (libraries agx-source-cases agx-semantics.check agx-test))
+
+(test
+ (name positivity_scan_test)
+ (modules positivity_scan_test)
+ (libraries
+  agx-source-cases
+  agx-semantics.check
+  agx-text-source
+  agx-test))
+
+(test
+ (name positivity_functions_test)
+ (modules positivity_functions_test)
+ (libraries
+  agx-source-cases
+  agx-semantics.check
+  agx-semantics.core
+  agx-text-source
+  agx-test))
+
+(test
  (name termination_test)
  (modules termination_test)
  (libraries
