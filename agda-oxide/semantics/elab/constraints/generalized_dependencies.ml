@@ -257,8 +257,9 @@ let zonk ?(quote = Eval.quote) e (ctx : Session.ctx) term =
 
 (* The first application of an unsolved metavariable that [wanted] accepts,
    and how many binders it stands under. *)
-let find_meta e wanted term =
+let find_meta ?(charge = false) e wanted term =
   let rec go depth term =
+    if charge then Term.tick e.Session.core;
     match term with
     | Term.Var _ | Term.Def _ | Term.Con _ | Term.Lit _
     | Term.Sort
@@ -269,8 +270,9 @@ let find_meta e wanted term =
         let head, arguments = spine term [] in
         match head with
         | Term.Meta meta
-          when (not (Term.meta_solved e.Session.core meta)) && wanted meta ->
-            Some (meta, term, depth)
+          when (not (Term.meta_solved e.Session.core meta))
+               && wanted meta depth arguments ->
+            Some (meta, term, depth, arguments)
         | _ ->
             List.fold_left
               (fun found argument ->
@@ -302,11 +304,17 @@ let rescope e (ctx : Session.ctx) ~mark generalized term =
       (fun meta -> Term.EApp { Term.operand_raw = outer meta })
       generalized
   in
+  let rec context_arguments previous = function
+    | [] -> true
+    | Term.Var variable :: rest when variable < previous ->
+        context_arguments variable rest
+    | _ -> false
+  in
   let rec go seen term =
     let term = zonk ~quote:Eval.quote_signature e ctx term in
     match
       find_meta e
-        (fun meta ->
+        (fun meta _ _ ->
           Term.meta_birth core meta >= mark
           && (not (List.mem meta generalized))
           && (not (List.mem meta seen))
@@ -314,7 +322,26 @@ let rescope e (ctx : Session.ctx) ~mark generalized term =
         term
     with
     | None -> term
-    | Some (meta, occurrence, depth) -> (
+    | Some (meta, occurrence, depth, supplied) -> (
+        let occurrence, depth =
+          if context_arguments (ctx.level + depth) supplied then
+            (occurrence, depth)
+          else
+            (* A family can first occur at a repeated argument. Reuse an
+               occurrence on distinct variables, including an application
+               with fewer arguments that still represents the family. *)
+            let arity = List.length supplied in
+            match
+              find_meta ~charge:true e
+                (fun other depth args ->
+                  other = meta
+                  && List.length args <= arity
+                  && context_arguments (ctx.level + depth) args)
+                term
+            with
+            | Some (_, occurrence, depth, _) -> (occurrence, depth)
+            | None -> (occurrence, depth)
+        in
         let level = ctx.level + depth in
         let env =
           List.init depth (fun index ->

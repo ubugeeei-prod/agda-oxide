@@ -1,6 +1,30 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
+  it "should infer a family after generalizing its universe levels" (fun () ->
+      let declarations =
+        {|
+module Demo where
+open import Agda.Primitive using (Level)
+
+variable
+  l m : Level
+
+postulate
+  family : {l m : Level} {A : Set l} {B : A → Set m} (x y : A) → B x → B y
+  Witness : {m : Level} {S T : Set m} → (S → T) → Set m
+  witness : {l m : Level} {A : Set l} {B : A → Set m} (x y : A) → Witness (family {B = B} x y)
+|}
+      in
+      let signature =
+        {|recovered : {A : Set l} {B : A → Set m} (x y : A) → Witness (family x y)
+|}
+      in
+      accepts ~bare:true
+        (declarations ^ signature ^ "recovered {B = B} = witness {B = B}\n");
+      rejects ~bare:true
+        (declarations ^ "postulate " ^ signature)
+        "unsolved metavariable");
   it "should keep a generalized record index available by its written name"
     (fun () ->
       let source =

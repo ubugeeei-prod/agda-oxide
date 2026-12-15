@@ -1,0 +1,4 @@
+.x/fixtures/git/type_topology/source/ReflexiveGraphs/Examples.lagda
+.x/fixtures/git/type_topology/source/ReflexiveGraphs/Properties.lagda
+.x/fixtures/git/type_topology/source/ReflexiveGraphs/UnivalentFamilies.lagda
+.x/fixtures/git/type_topology/source/ReflexiveGraphs/index.lagda

@@ -1,0 +1,21 @@
+file	variant	mode	label	exit	guard	wall_s	user_s	sys_s	peak_rss_bytes	definitions
+.x/fixtures/git/type_topology/source/ReflexiveGraphs/UnivalentClosureProperties.lagda	baseline	reference	family_perf_closure_1_baseline	0		0.7697	0.6397	0.0197	98648064	33
+.x/fixtures/git/type_topology/source/ReflexiveGraphs/UnivalentClosureProperties.lagda	candidate	reference	family_perf_closure_2_candidate	0		0.7731	0.6845	0.0246	99270656	33
+.x/fixtures/git/type_topology/source/ReflexiveGraphs/UnivalentClosureProperties.lagda	candidate	reference	family_perf_closure_3_candidate	0		1.0390	0.7494	0.0244	98811904	33
+.x/fixtures/git/type_topology/source/ReflexiveGraphs/UnivalentClosureProperties.lagda	baseline	reference	family_perf_closure_4_baseline	0		1.0412	0.7941	0.0246	98631680	33
+.x/fixtures/git/type_topology/source/PCF/Lambda/Substitution.lagda	baseline	reference	family_perf_substitution_1_baseline	0		0.2583	0.2281	0.0107	46743552	121
+.x/fixtures/git/type_topology/source/PCF/Lambda/Substitution.lagda	candidate	reference	family_perf_substitution_2_candidate	0		0.2608	0.1956	0.0103	46563328	121
+.x/fixtures/git/type_topology/source/PCF/Lambda/Substitution.lagda	candidate	reference	family_perf_substitution_3_candidate	0		0.2621	0.1975	0.0093	47022080	121
+.x/fixtures/git/type_topology/source/PCF/Lambda/Substitution.lagda	baseline	reference	family_perf_substitution_4_baseline	0		0.2603	0.2037	0.0106	46759936	121
+scratch:explicit-family/ReflexiveGraphs/UnivalentFamilies.lagda	baseline	reference	family_perf_explicit_1_baseline	0		0.5275	0.4232	0.0201	67944448	14
+scratch:explicit-family/ReflexiveGraphs/UnivalentFamilies.lagda	candidate	reference	family_perf_explicit_2_candidate	0		0.5239	0.4530	0.0199	67665920	14
+scratch:explicit-family/ReflexiveGraphs/UnivalentFamilies.lagda	candidate	reference	family_perf_explicit_3_candidate	0		1.0843	0.5075	0.0318	67305472	14
+scratch:explicit-family/ReflexiveGraphs/UnivalentFamilies.lagda	baseline	reference	family_perf_explicit_4_baseline	0		0.5300	0.4646	0.0216	67485696	14
+scratch:explicit-family/ReflexiveGraphs/UnivalentFamilies.lagda	candidate	reference	family_perf_explicit_5_candidate	0		0.5194	0.3215	0.0123	67125248	14
+scratch:explicit-family/ReflexiveGraphs/UnivalentFamilies.lagda	baseline	reference	family_perf_explicit_6_baseline	0		0.5185	0.3199	0.0118	67010560	14
+scratch:explicit-family/ReflexiveGraphs/UnivalentFamilies.lagda	baseline	reference	family_perf_explicit_7_baseline	0		0.5205	0.3296	0.0128	67239936	14
+scratch:explicit-family/ReflexiveGraphs/UnivalentFamilies.lagda	candidate	reference	family_perf_explicit_8_candidate	0		0.5164	0.3143	0.0118	67174400	14
+scratch:explicit-family/ReflexiveGraphs/UnivalentFamilies.lagda	baseline	reference	family_perf_explicit_9_baseline	0		0.5118	0.3158	0.0189	67682304	14
+scratch:explicit-family/ReflexiveGraphs/UnivalentFamilies.lagda	candidate	reference	family_perf_explicit_10_candidate	0		0.5154	0.3387	0.0170	67289088	14
+scratch:explicit-family/ReflexiveGraphs/UnivalentFamilies.lagda	candidate	reference	family_perf_explicit_11_candidate	0		0.5191	0.3364	0.0163	67190784	14
+scratch:explicit-family/ReflexiveGraphs/UnivalentFamilies.lagda	baseline	reference	family_perf_explicit_12_baseline	0		0.5152	0.3295	0.0126	67403776	14
