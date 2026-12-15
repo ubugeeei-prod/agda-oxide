@@ -174,6 +174,26 @@ test i j (j = i1) = |}
       in
       accepts ~options:cubical (system "identity");
       rejects ~options:cubical (system "suc") "!= suc");
+  it "should check a partial union before reducing either endpoint" (fun () ->
+      let clash faces result =
+        rejects ~options:cubical
+          (interval
+          ^ Printf.sprintf
+              {|bad : (i j : I) → primPOr %s {A = λ _ → ℕ} (λ _ → 0) (λ _ → 1) 1=1 ≡ %s
+bad i j = refl
+|}
+              faces result)
+          "0 !=< 1 on the overlap"
+      in
+      clash "i1 j" "0";
+      clash "i i1" "1";
+      rejects ~options:cubical
+        (interval
+       ^ {|bad : (i j : I) → Partial i ℕ → Partial j ℕ → Partial (i ∨ j) ℕ
+bad i j = primPOr i j {A = λ _ → ℕ}
+|}
+        )
+        "primPOr must be fully applied");
   it "should check systems against partial element types" (fun () ->
       accepts ~options:cubical
         (interval
@@ -197,10 +217,10 @@ test i j (j = i1) = |}
           at1 = refl\n\
           union : primPOr i0 i1 {A = λ _ → ℕ} (λ _ → 0) (λ _ → 1) 1=1 ≡ 1\n\
           union = refl\n\
-          union′ : (i j : I) → primPOr i1 j {A = λ _ → ℕ} (λ _ → 0) (λ _ → 1) \
+          union′ : (i j : I) → primPOr i1 j {A = λ _ → ℕ} (λ _ → 0) (λ _ → 0) \
           1=1 ≡ 0\n\
           union′ i j = refl\n\
-          right : (i : I) → primPOr i i1 {A = λ _ → ℕ} (λ _ → 0) (λ _ → 1) 1=1 \
+          right : (i : I) → primPOr i i1 {A = λ _ → ℕ} (λ _ → 1) (λ _ → 1) 1=1 \
           ≡ 1\n\
           right i = refl\n\
           left : (i : I) (o : IsOne i) →\n\

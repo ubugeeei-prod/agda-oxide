@@ -37,6 +37,13 @@ and check_kan_application e ctx token term =
   match spine term [] with
   | Term.Def id, arguments -> (
       match (Term.global e.Session.core id).Term.definition with
+      | Term.Primitive (Term.Partial_union endpoints) -> (
+          match arguments with
+          | _ :: i :: j :: _ :: left :: right :: _ ->
+              union_boundary e ctx token endpoints i j left right
+          | _ ->
+              Session.fail e token
+                (Session.text e token ^ " must be fully applied"))
       | Term.Primitive (Term.Kan (Term.Glue equiv_fun, names)) -> (
           match arguments with
           | la :: lt :: type_ :: face :: family :: equiv :: side :: base :: _ ->
@@ -83,6 +90,29 @@ and check_kan_application e ctx token term =
       | _ -> ())
   | _ -> ()
 
+(* A partial union must agree on the intersection even if reduction
+   would select one of the sides at once. Compare the two checked terms
+   before applying any further arguments to their result. *)
+and union_boundary e ctx token endpoints i j left right =
+  let core = e.Session.core in
+  let both = Term.App (Term.App (Term.Def endpoints.Term.min, i), j) in
+  List.iter
+    (fun restricted ->
+      let at term =
+        Eval.apply core
+          (Session.eval e restricted term)
+          (Term.VDef (Term.erased, []))
+      in
+      let lhs = at left and rhs = at right in
+      Term.set_origin core token;
+      try Unify.equate core ctx.Context.level lhs rhs
+      with Term.Mismatch ->
+        Session.fail e token
+          (Printf.sprintf "%s !=< %s on the overlap"
+             (Session.show e restricted lhs)
+             (Session.show e restricted rhs)))
+    (face_contexts e ctx token endpoints both)
+
 and glue_boundary e ctx token names face side base image =
   List.iter
     (fun restricted ->
@@ -97,7 +127,7 @@ and glue_boundary e ctx token names face side base image =
           (Printf.sprintf "%s != %s on the glue face"
              (Session.show e restricted base)
              (Session.show e restricted back)))
-    (face_contexts e ctx token names face)
+    (face_contexts e ctx token names.Term.endpoints face)
 
 and transport_side_condition e ctx token names level family face =
   let core = e.Session.core in
@@ -106,7 +136,7 @@ and transport_side_condition e ctx token names level family face =
       let line = Eval.eval core restricted.Context.env family in
       let fresh = Term.VRigid (ctx.Context.level, []) in
       let left = Eval.apply core line fresh in
-      let right = Eval.apply core line (endpoint names false) in
+      let right = Eval.apply core line (endpoint names.Term.endpoints false) in
       Term.set_origin core token;
       try Unify.equate core (ctx.level + 1) left right
       with Term.Mismatch ->
@@ -124,7 +154,7 @@ and transport_side_condition e ctx token names level family face =
              (Session.show e inner left)
              (Session.show e inner right)
              (Session.show e inner sort)))
-    (face_contexts e ctx token names face)
+    (face_contexts e ctx token names.Term.endpoints face)
 
 (* Upstream's [checkPrimHComp]: [u i0] equals [λ _ → a] as a partial element
    of [Partial φ A], that is, wherever [φ] holds. *)
@@ -135,7 +165,7 @@ and composition_base_condition e ctx token names type_ face sides base =
       let at term = Eval.eval core restricted.Context.env term in
       let side =
         Eval.apply core
-          (Eval.apply core (at sides) (endpoint names false))
+          (Eval.apply core (at sides) (endpoint names.Term.endpoints false))
           (Term.VDef (Term.erased, []))
       in
       let base = at base in
@@ -147,11 +177,10 @@ and composition_base_condition e ctx token names type_ face sides base =
              (Session.show e restricted base)
              (Session.show e restricted side)
              (Session.show e restricted (at type_))))
-    (face_contexts e ctx token names face)
+    (face_contexts e ctx token names.Term.endpoints face)
 
-and endpoint names positive =
-  Term.VDef
-    ((if positive then names.Term.endpoints.one else names.endpoints.zero), [])
+and endpoint endpoints positive =
+  Term.VDef ((if positive then endpoints.Term.one else endpoints.zero), [])
 
 (* A constructor pattern may refine an earlier slot with a term
    containing a later interval coordinate. Refresh from the first
@@ -178,7 +207,7 @@ and refine_face (e : Session.state) (ctx : Session.ctx) slot value =
    form gives the endpoints of its variables, and the context where they
    hold. Contradictory conjunctions give none. Other atoms are ignored when
    no metavariable blocks them, which only strengthens a check. *)
-and face_contexts e ctx token names face =
+and face_contexts e ctx token endpoints face =
   let core = e.Session.core in
   (* The sides can be a postponed system. Its expected type now fixes
      the leading binder and checking its clauses determines the face. *)
@@ -201,7 +230,7 @@ and face_contexts e ctx token names face =
   |> List.map
        (List.fold_left
           (fun ctx (slot, positive) ->
-            refine_face e ctx slot (endpoint names positive))
+            refine_face e ctx slot (endpoint endpoints positive))
           ctx)
 
 (* [λ { j (i = i0) → u ; j (i = i1) → v }] binds [j] and then is the
