@@ -271,10 +271,10 @@ fn @ch16_syntactic_sugar.ex14_idiom_alternatives.fallback : @Agda.Builtin.Equali
 
 ?8 [token=280, frozen=false, kept=false] = @Agda.Builtin.Nat.Nat
 
-?9 [token=280, frozen=false, kept=false] = (_ : ?7) → ⟨@Agda.Builtin.Nat.Nat | []⟩
+?9 [token=280, frozen=false, kept=false] = (_ : @Agda.Builtin.Nat.Nat) → ⟨@Agda.Builtin.Nat.Nat | []⟩
 
 ?10 [token=280, frozen=false, kept=false] = @Agda.Builtin.Nat.Nat
 
 ?11 [token=280, frozen=false, kept=false] = @Agda.Builtin.Nat.Nat
 
-?12 [token=280, frozen=false, kept=false] = (_ : ?10) → ⟨@Agda.Builtin.Nat.Nat | []⟩
+?12 [token=280, frozen=false, kept=false] = (_ : @Agda.Builtin.Nat.Nat) → ⟨@Agda.Builtin.Nat.Nat | []⟩

@@ -245,13 +245,13 @@ fn @ch16_syntactic_sugar.ex12_idiom_brackets.failed : @Agda.Builtin.Equality._�
 
 ?4 [token=227, frozen=false, kept=false] = @Agda.Builtin.Nat.Nat
 
-?5 [token=227, frozen=false, kept=false] = (_ : ?2) → ⟨?3 | []⟩
+?5 [token=227, frozen=false, kept=false] = (_ : @Agda.Builtin.Nat.Nat) → ⟨?3 | []⟩
 
 ?6 [token=227, frozen=false, kept=false] = @Agda.Builtin.Nat.Nat
 
-?7 [token=227, frozen=false, kept=false] = (_ : ?4) → ⟨(_ : ?2) → ?3 | []⟩
+?7 [token=227, frozen=false, kept=false] = (_ : @Agda.Builtin.Nat.Nat) → ⟨(_ : @Agda.Builtin.Nat.Nat) → ?3 | []⟩
 
-?8 [token=227, frozen=false, kept=false] = (_ : ?6) → ⟨(_ : ?4) → (_ : ?2) → ?3 | []⟩
+?8 [token=227, frozen=false, kept=false] = (_ : @Agda.Builtin.Nat.Nat) → ⟨(_ : @Agda.Builtin.Nat.Nat) → (_ : @Agda.Builtin.Nat.Nat) → ?3 | []⟩
 
 ?9 [token=270, frozen=false, kept=false] = level[0]
 
@@ -263,10 +263,10 @@ fn @ch16_syntactic_sugar.ex12_idiom_brackets.failed : @Agda.Builtin.Equality._�
 
 ?13 [token=270, frozen=false, kept=false] = @Agda.Builtin.Nat.Nat
 
-?14 [token=270, frozen=false, kept=false] = (_ : ?11) → ⟨?12 | []⟩
+?14 [token=270, frozen=false, kept=false] = (_ : @Agda.Builtin.Nat.Nat) → ⟨?12 | []⟩
 
 ?15 [token=270, frozen=false, kept=false] = @Agda.Builtin.Nat.Nat
 
-?16 [token=270, frozen=false, kept=false] = (_ : ?13) → ⟨(_ : ?11) → ?12 | []⟩
+?16 [token=270, frozen=false, kept=false] = (_ : ?13) → ⟨(_ : @Agda.Builtin.Nat.Nat) → ?12 | []⟩
 
-?17 [token=270, frozen=false, kept=false] = (_ : ?15) → ⟨(_ : ?13) → (_ : ?11) → ?12 | []⟩
+?17 [token=270, frozen=false, kept=false] = (_ : @Agda.Builtin.Nat.Nat) → ⟨(_ : ?13) → (_ : @Agda.Builtin.Nat.Nat) → ?12 | []⟩

@@ -255,26 +255,26 @@ fn @ch16_syntactic_sugar.ex13_unicode_idiom_brackets.choice : @Agda.Builtin.Equa
 
 ?4 [token=259, frozen=false, kept=false] = @Agda.Builtin.Nat.Nat
 
-?5 [token=259, frozen=false, kept=false] = (_ : ?2) → ⟨?3 | []⟩
+?5 [token=259, frozen=false, kept=false] = (_ : @Agda.Builtin.Nat.Nat) → ⟨?3 | []⟩
 
-?6 [token=259, frozen=false, kept=false] = (_ : ?4) → ⟨(_ : ?2) → ?3 | []⟩
+?6 [token=259, frozen=false, kept=false] = (_ : @Agda.Builtin.Nat.Nat) → ⟨(_ : @Agda.Builtin.Nat.Nat) → ?3 | []⟩
 
 ?7 [token=290, frozen=false, kept=false] = level[0]
 
 ?8 [token=290, frozen=false, kept=false] = @ch16_syntactic_sugar.ex13_unicode_idiom_brackets.Maybe[?10]
 
-?9 [token=290, frozen=false, kept=false] = ?10
+?9 [token=290, frozen=false, kept=false] = @Agda.Builtin.Nat.Nat
 
 ?10 [token=290, frozen=false, kept=false] = @Agda.Builtin.Nat.Nat
 
-?11 [token=290, frozen=false, kept=false] = ?9
+?11 [token=290, frozen=false, kept=false] = @Agda.Builtin.Nat.Nat
 
-?12 [token=290, frozen=false, kept=false] = (_ : ?9) → ⟨?10 | []⟩
+?12 [token=290, frozen=false, kept=false] = (_ : @Agda.Builtin.Nat.Nat) → ⟨?10 | []⟩
 
 ?13 [token=290, frozen=false, kept=false] = @Agda.Builtin.Bool.Bool
 
-?14 [token=290, frozen=false, kept=false] = (_ : ?11) → ⟨(_ : ?9) → ?10 | []⟩
+?14 [token=290, frozen=false, kept=false] = (_ : @Agda.Builtin.Nat.Nat) → ⟨(_ : @Agda.Builtin.Nat.Nat) → ?10 | []⟩
 
-?15 [token=290, frozen=false, kept=false] = (_ : ?13) → ⟨(_ : ?11) → (_ : ?9) → ?10 | []⟩
+?15 [token=290, frozen=false, kept=false] = (_ : @Agda.Builtin.Bool.Bool) → ⟨(_ : @Agda.Builtin.Nat.Nat) → (_ : @Agda.Builtin.Nat.Nat) → ?10 | []⟩
 
-?16 [token=292, frozen=false, kept=false] = ?11
+?16 [token=292, frozen=false, kept=false] = @Agda.Builtin.Nat.Nat

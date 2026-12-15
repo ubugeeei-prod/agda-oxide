@@ -242,8 +242,8 @@ fn @ch16_syntactic_sugar.ex18_idiom_parenthesised_implicit.good : @Agda.Builtin.
 
 ?4 [token=225, frozen=false, kept=false] = @Agda.Builtin.Nat.Nat
 
-?5 [token=225, frozen=false, kept=false] = (_ : ?2) → ⟨?3 | []⟩
+?5 [token=225, frozen=false, kept=false] = (_ : @Agda.Builtin.Nat.Nat) → ⟨?3 | []⟩
 
-?6 [token=225, frozen=false, kept=false] = (_ : ?4) → ⟨(_ : ?2) → ?3 | []⟩
+?6 [token=225, frozen=false, kept=false] = (_ : @Agda.Builtin.Nat.Nat) → ⟨(_ : @Agda.Builtin.Nat.Nat) → ?3 | []⟩
 
-?7 [token=236, frozen=false, kept=false] = ?2
+?7 [token=236, frozen=false, kept=false] = @Agda.Builtin.Nat.Nat
