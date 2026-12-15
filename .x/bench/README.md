@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Local composition](history/2026_12_16_local_composition/README.md) replays Kan and checks field quantities.
+
 [Erased Cubical lines](history/2026_12_16_erased_cubical_lines/README.md) checks four Kitcat higher inductive types.
 
 [Local carrier levels](history/2026_12_16_local_carrier_levels/README.md) checks eight agda-unimath roots.
