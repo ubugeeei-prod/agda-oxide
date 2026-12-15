@@ -260,6 +260,34 @@ data D : Set where
       rejects ~bare:true
         (source "Bool" "Cond true = Bool\n  Cond false = A r → Bool")
         "in the first argument of Cond in the 4th argument of Σ");
+  it "should open both remaining binders of a record predicate" (fun () ->
+      let source clauses fields =
+        Printf.sprintf
+          {|{-# OPTIONS --safe --without-K #-}
+module Demo where
+open import Agda.Builtin.Bool using (Bool; true; false)
+open import Agda.Builtin.Equality using (_≡_)
+record R : Set₁ where
+  field A B : Set
+open R using (A; B)
+data Pack (P : Bool → Bool → Set) : Set where
+  pack : P true false → Pack P
+Cond : R → Bool → Bool → Set
+%s
+data D : Set where
+  node : Pack (Cond (record { %s })) → D
+|}
+          clauses fields
+      in
+      let body = "Cond r x y = x ≡ y → B r → A r" in
+      let positive = "A = D ; B = Bool" in
+      accepts ~bare:true (source body positive);
+      rejects ~bare:true
+        (source body "A = Bool ; B = D")
+        "to the left of an arrow in the first argument of Pack";
+      rejects ~bare:true
+        (source "Cond r x true = B r → A r\nCond r x false = A r → B r" positive)
+        "in the first argument of Cond in the first argument of Pack");
   it "should keep a predicate defined before its datatype in the mutual block"
     (fun () ->
       rejects ~bare:true

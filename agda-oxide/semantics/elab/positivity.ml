@@ -279,17 +279,18 @@ let rec constructor_head = function
 
 (* Agda's CompiledClause.Match returns a lambda for an underapplied
    Done clause. A predicate partially applied to a record can use its
-   projections at different polarities. Normalise under the last binder
+   projections at different polarities. Normalise under the remaining binders
    before scanning a constructor type. Never cross a split or unfold a
    definition from the open block, including a signature introduced
    before the first datatype that is absent from the dependency graph. *)
-let partial_clause e g head args =
-  let rec remaining tree args =
+let missing_clause_binders e g head args =
+  let rec remaining count tree args =
     Core.tick e.Session.core;
     match (tree, args) with
-    | Core.Bind (Core.Body _), [] -> true
-    | Core.Bind tree, _ :: rest -> remaining tree rest
-    | _ -> false
+    | Core.Bind tree, _ :: rest -> remaining count tree rest
+    | Core.Bind (Core.Body _), [] -> count + 1
+    | Core.Bind tree, [] -> remaining (count + 1) tree []
+    | _ -> 0
   in
   match head with
   | Core.Def id
@@ -297,9 +298,9 @@ let partial_clause e g head args =
          && List.exists constructor_head args
          && Core.rewrite_rules_for e.core id = [] -> (
       match analysable_function e id with
-      | Some ({ Core.builtin = None; _ }, tree) -> remaining tree args
-      | _ -> false)
-  | _ -> false
+      | Some ({ Core.builtin = None; _ }, tree) -> remaining 0 tree args
+      | _ -> 0)
+  | _ -> 0
 
 (* How argument [i] of [id] occurs in it, for a definition outside the
    block being scanned. Like upstream, a projection keeps its record value
@@ -392,7 +393,10 @@ and scan e g owner ctx size at term =
   | Core.Var _ | Core.Def _ | Core.Con _ | Core.Meta _ | Core.App _
   | Core.Proj _ ->
       let head, arguments = Core.spine_view [] term in
-      if at.site >= 0 && partial_clause e g head arguments then (
+      let missing =
+        if at.site < 0 then 0 else missing_clause_binders e g head arguments
+      in
+      if missing > 0 then (
         let depth = Core.depth e.core in
         Core.enter e.core;
         Fun.protect
@@ -403,10 +407,23 @@ and scan e g owner ctx size at term =
                   Core.tick e.core;
                   { Core.operand_raw = Core.VRigid (size - i - 1, []) })
             in
-            let fn = Core.eval e.core env term in
-            let body = Core.apply e.core fn (Core.VRigid (size, [])) in
-            scan e g owner (Other :: ctx) (size + 1) at
-              (Core.quote e.core (size + 1) body)))
+            (* Supply the whole suffix at once so the evaluator never
+               replays a growing prefix of the same stuck application. *)
+            let rest =
+              List.init (missing - 1) (fun i ->
+                  Core.enter e.core;
+                  Core.VRigid (size + i + 1, []))
+            in
+            let body =
+              Core.eval_application e.core env term
+                (Core.VRigid (size, []))
+                rest
+            in
+            let ctx =
+              List.fold_left (fun ctx _ -> Other :: ctx) (Other :: ctx) rest
+            in
+            let level = size + missing in
+            scan e g owner ctx level at (Core.quote e.core level body)))
       else spine e g owner ctx size at head arguments []
 
 and occur e g owner at = function
