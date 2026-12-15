@@ -78,6 +78,7 @@ The examples menu of the playground, in order. Each second-level heading names a
 ### Sequence algorithms
 
 - [Prefix sums in batches](03_algorithms/prefix_sums.agda): Compute running totals and prove that carrying the last total across a batch boundary preserves every result.
+- [Run-length encoding](03_algorithms/run_length_encoding.agda): Encode a row of black and white pixels as alternating runs and prove both round trips.
 
 ### Dynamic programming
 
