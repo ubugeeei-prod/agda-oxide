@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Instance search modules](history/2026_12_15_instance_search_modules/README.md) keep all four PS-Lenses replays identical. Mean retired instructions changed by −0.12% on FilterExample and +0.01% on Grothendieck.
+
 [Unification clause analysis](history/2026_12_15_unify_clause_analysis/README.md) preserves work and allocation for argument variance and clause inversion.
 
 [Face restriction modules](history/2026_12_15_unify_faces/README.md) preserve comparison output and resource usage for face readback and transport lines.

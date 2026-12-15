@@ -1,0 +1,532 @@
+(* A family stuck on a variable has a known class. While a signature is
+   being generalized, its frozen parameters stand for bound variables.
+   Neither a pending inference variable nor a missing definition does. *)
+let rigid_blocker e blocker =
+  blocker = Core.rigid
+  || blocker >= 0
+     && Core.meta_frozen e.Session.core blocker
+     && List.exists
+          (fun (meta, _, _, _) ->
+            Core.tick e.core;
+            meta = blocker)
+          e.session.bound_generalized
+
+let target e type_ =
+  match Core.force e.Session.core type_ with
+  | Core.VDef (head, _) -> (
+      match Session.datatype_of e head with
+      | Some { Core.defined = true; _ } -> Some head
+      | _ -> None)
+  | Core.VBlocked (head, _, blocker) when rigid_blocker e blocker -> Some head
+  | _ -> None
+
+(* An erased local is an instance candidate only in compile-time mode. *)
+let usable_erasure e (binder : Core.binder) =
+  e.Session.compile_time > 0 || not binder.Core.erased
+
+let scoped_parameter (binder : Core.binder) =
+  (binder.Core.visibility = Core.Implicit && not binder.irrelevant)
+  || binder.visibility = Core.Instance
+
+let register_scoped ?(irrelevant = false) e ctx token name id prefix =
+  let _, type_ = Session.global_reference e ctx id prefix in
+  let rec result level type_ =
+    Core.tick e.Session.core;
+    match Core.force e.core type_ with
+    | Core.VPi (binder, _, closure) when scoped_parameter binder ->
+        result (level + 1)
+          (Core.instantiate e.core closure (Core.VRigid (level, [])))
+    | type_ -> target e type_
+  in
+  match result ctx.Context.level type_ with
+  | Some head ->
+      e.scoped_instances <-
+        {
+          Session.instance_id = id;
+          Session.instance_prefix = prefix;
+          Session.instance_name = name;
+          Session.instance_head = head;
+          Session.instance_irrelevant = irrelevant;
+        }
+        :: e.scoped_instances
+  | None ->
+      Session.unsupported e token
+        "a local instance without a direct datatype result"
+
+exception Visible of int
+
+(* Candidate identity is its global ID. Resolve scope entries as they are now,
+   including names introduced by imports, openings, and aliases. The common
+   case is a direct binding, and qualified traversal is charged to the budget.
+   A visible candidate comes with the number of context variables its entry
+   applies it to: within the parameterized module that declares it, the
+   module's parameters, as Agda's [freeVarsToApply] gives them. *)
+let rec entity_prefix e id = function
+  | Session.Global { id = found; prefix; _ } when found = id -> Some prefix
+  | Session.Constructors uses when List.mem id (Session.constructor_ids uses) ->
+      Some 0
+  | Session.Erased_alias target when e.Session.compile_time > 0 ->
+      entity_prefix e id target
+  (* An ambiguous name puts each of its meanings in scope. *)
+  | Session.Ambiguous entities -> List.find_map (entity_prefix e id) entities
+  | _ -> None
+
+let iter_qualified e note =
+  let rec visit scope =
+    let depth = Core.depth e.Session.core in
+    Core.tick e.core;
+    Core.enter e.core;
+    Scope.fold_names scope () (fun _ entry () ->
+        Core.tick e.core;
+        note entry.entity);
+    Scope.fold_modules scope () (fun _ inner () -> visit inner);
+    Core.restore_depth e.core depth
+  in
+  let depth = Core.depth e.core in
+  match visit e.scope with
+  | () -> ()
+  | exception error ->
+      Core.restore_depth e.core depth;
+      raise error
+
+(* Resolve qualified aliases in one walk when a class has several
+   candidates. Keep the first prefix in scope order for each candidate.
+   This table belongs to one search, never to a subsequent opening,
+   module application or change of erasure. *)
+let qualified_prefixes e candidates =
+  let prefixes = Session.Ids.create 16 in
+  List.iter
+    (fun id ->
+      Core.tick e.Session.core;
+      Session.Ids.replace prefixes id None)
+    candidates;
+  let remaining = ref (Session.Ids.length prefixes) in
+  let add id prefix =
+    match Session.Ids.find_opt prefixes id with
+    | Some None ->
+        Session.Ids.replace prefixes id (Some prefix);
+        decr remaining;
+        if !remaining = 0 then raise Exit
+    | _ -> ()
+  in
+  let rec note = function
+    | Session.Global { id; prefix; _ } -> add id prefix
+    | Session.Constructors uses ->
+        List.iter (fun use -> add use.Session.constructor 0) uses
+    | Session.Ambiguous entities -> List.iter note entities
+    | Session.Erased_alias target when e.compile_time > 0 -> note target
+    | _ -> ()
+  in
+  (try iter_qualified e note with Exit -> ());
+  prefixes
+
+let visible_candidates e candidates =
+  let hits = ref None in
+  fun id ->
+    let name = Core.short_name (Core.global e.Session.core id).Core.name in
+    let matches = entity_prefix e id in
+    match
+      Option.bind (Scope.find e.scope name) (fun entry -> matches entry.entity)
+    with
+    | Some _ as prefix -> prefix
+    | None -> (
+        match candidates with
+        | [] | [ _ ] -> (
+            let note entity =
+              match matches entity with
+              | Some prefix -> raise (Visible prefix)
+              | None -> ()
+            in
+            match iter_qualified e note with
+            | () -> None
+            | exception Visible prefix -> Some prefix)
+        | _ ->
+            let prefixes =
+              match !hits with
+              | Some map -> map
+              | None ->
+                  let map = qualified_prefixes e candidates in
+                  hits := Some map;
+                  map
+            in
+            Session.Ids.find prefixes id)
+
+(* Instance search for a relevant goal, as Agda 2.8.0 does it: the goal is
+   [{Γ} → C vs]; each candidate in scope whose type ends in [C] is applied to
+   fresh metavariables for its hidden arguments and its result compared with
+   [C vs], with every change undone. A definite mismatch discards it. A sole
+   survivor is used; several, unless the overlap rules leave one, wait for
+   the goal or the candidates to be known better. The instance arguments of
+   the chosen candidate are searched for in turn, one level deeper. *)
+
+type head = Head_def of int | Head_var of int
+
+type instance_candidate = {
+  candidate_term : Core.term;
+  candidate_type : Core.value;
+  (* A constructor takes its datatype's parameters from its type only. *)
+  candidate_parameters : int;
+  candidate_global : int option;
+  candidate_overlap : Session.overlap option;
+}
+
+let hidden (binder : Core.binder) = binder.Core.visibility <> Core.Explicit
+
+(* Apply [term] to an argument for each hidden binder of its type. Instance
+   binders are returned with their arguments, in order, to be searched for. *)
+let instantiate e ctx ~fresh candidate =
+  let rec go term type_ parameters instances =
+    Core.tick e.Session.core;
+    match Core.force e.core type_ with
+    | Core.VPi (binder, domain, closure) when hidden binder ->
+        let argument =
+          if binder.Core.irrelevant then Core.Def Core.erased
+          else fresh binder domain
+        in
+        let term = if parameters > 0 then term else Core.App (term, argument) in
+        let instances =
+          if binder.visibility = Core.Instance then
+            (binder, domain, argument) :: instances
+          else instances
+        in
+        go term
+          (Core.instantiate e.core closure (Session.eval e ctx argument))
+          (parameters - 1) instances
+    | result -> (term, result, List.rev instances)
+  in
+  go candidate.candidate_term candidate.candidate_type
+    candidate.candidate_parameters []
+
+(* The class a type ends in, under its hidden binders. *)
+let class_of e start type_ =
+  let rec go level type_ =
+    Core.tick e.Session.core;
+    match Core.force e.core type_ with
+    | Core.VPi (binder, _, closure) when hidden binder ->
+        go (level + 1)
+          (Core.instantiate e.core closure (Core.VRigid (level, [])))
+    | Core.VDef (head, _) -> Some (Head_def head)
+    (* As in Agda's [getOutputTypeName], a function stuck on a bound
+       variable is itself the class. *)
+    | Core.VBlocked (head, _, blocker) when rigid_blocker e blocker ->
+        Some (Head_def head)
+    | Core.VRigid (variable, _) when variable < start ->
+        Some (Head_var variable)
+    | _ -> None
+  in
+  go start type_
+
+(* The type of a definition of a parameterized module under the first
+   [prefix] of its binders: the module's parameters, which Agda's
+   [addTypedInstance] keeps in the context rather than in the type. *)
+let under_prefix e prefix type_ =
+  let rec skip level type_ =
+    if level >= prefix then type_
+    else
+      skip (level + 1)
+        (Session.instantiate_pi e type_ (Core.VRigid (level, [])))
+  in
+  skip 0 type_
+
+(* Registration follows checking the definition. Agda indexes an instance by
+   the class its type ends in under hidden binders; one that takes an
+   explicit argument, or ends in a variable or a sort, is never a candidate,
+   which Agda reports only as a warning. An instance of a parameterized
+   module is indexed under the [prefix] parameters, which outside the module
+   it takes first. *)
+(* The key of instances whose type ends in a function application stuck on
+   a variable. Agda's discrimination tree files such a type under a
+   wildcard, so the instance is a candidate for every class. *)
+let unknown_class = -1
+
+(* Whether a type ends, under its hidden binders, in a function application
+   stuck on a variable. *)
+let stuck_result e start type_ =
+  let rec go level type_ =
+    match Core.force e.Session.core type_ with
+    | Core.VPi (binder, _, closure) when hidden binder ->
+        go (level + 1)
+          (Core.instantiate e.core closure (Core.VRigid (level, [])))
+    | Core.VBlocked (_, _, blocker) -> blocker = Core.rigid
+    | _ -> false
+  in
+  go start type_
+
+let register ?(prefix = 0) ?(copy = false) e token id =
+  let type_ =
+    under_prefix e prefix (Core.global e.Session.core id).Core.type_value
+  in
+  match class_of e prefix type_ with
+  | Some (Head_def head) ->
+      Session.Ids.replace e.session.instance_prefixes id prefix;
+      let head = if stuck_result e prefix type_ then unknown_class else head in
+      Session.happened e (Interface.Instance { head; candidate = id })
+  | (Some (Head_var _) | None) when copy -> ()
+  | Some (Head_var _) | None ->
+      (* Agda's [getOutputTypeName]: a visible binder after the hidden ones,
+         or a variable or sort as the result. *)
+      let rec visible_binder level type_ =
+        match Core.force e.core type_ with
+        | Core.VPi (binder, _, closure) when hidden binder ->
+            visible_binder (level + 1)
+              (Core.instantiate e.core closure (Core.VRigid (level, [])))
+        | Core.VPi _ -> true
+        | _ -> false
+      in
+      if visible_binder prefix type_ then
+        Session.warn e token InstanceWithExplicitArg
+          ("Instance declarations with explicit arguments are never considered \
+            by instance search, so making "
+          ^ Core.short_name (Core.global e.core id).Core.name
+          ^ " into an instance has no effect.")
+      else
+        Session.warn e token WrongInstanceDeclaration
+          "Instances should be of type {Γ} → C, where C evaluates to a \
+           postulated name or the name of a data or record type, so `instance' \
+           is ignored here."
+
+let is_instance e id =
+  Session.Ids.mem e.Session.session.instance_prefixes id
+  || List.exists
+       (fun scoped -> scoped.Session.instance_id = id)
+       e.scoped_instances
+
+(* Agda's [applySection] makes the copy of an instance an instance, and so
+   the copy of the projection of a field declared [field instance]. The
+   copy takes the context of the application, [prefix] variables, first. *)
+let register_copy e token ~prefix ~member ~copy =
+  if
+    Session.Ids.mem e.Session.session.instance_prefixes member
+    || Session.Ids.mem e.session.instance_projections member
+  then (
+    register ~prefix ~copy:true e token copy;
+    (* Overlap pragmas belong to the instance even after its module
+       arguments have been supplied. *)
+    Option.iter
+      (Session.Ids.replace e.session.overlap copy)
+      (Session.Ids.find_opt e.session.overlap member))
+
+let relevant_candidate e ~relevant irrelevant =
+  (not irrelevant) || (not relevant) || e.Session.erasing > 0
+
+let collect e ctx ~relevant head =
+  let found = ref [] in
+  let add c = found := c :: !found in
+  let waiting = ref false in
+  (* A generalizable variable being bound is frozen and stands for a bound
+     variable, whose type is known. *)
+  let bound meta =
+    e.Session.session.bound_generalized <> [] && Core.meta_frozen e.core meta
+  in
+  let matches type_ =
+    match class_of e ctx.Context.level type_ with
+    | Some other -> other = head
+    | None -> (
+        match Core.force e.core type_ with
+        | Core.VFlex (meta, _) when bound meta -> false
+        | Core.VFlex _ | Core.VBlocked _ ->
+            waiting := true;
+            false
+        | _ -> false)
+  in
+  let local term type_ =
+    {
+      candidate_term = term;
+      candidate_type = type_;
+      candidate_parameters = 0;
+      candidate_global = None;
+      candidate_overlap = None;
+    }
+  in
+  (* The instance fields of a variable of an eta record type are candidates
+     too, also those of its record fields, as in Agda's [instanceFields]. A
+     variable whose type is not known yet may still have some. *)
+  let rec fields depth term type_ irrelevant =
+    Core.tick e.core;
+    match Core.force e.core type_ with
+    | Core.VFlex (meta, _) when bound meta -> ()
+    | Core.VFlex _ -> waiting := true
+    | Core.VDef (record, spine) when depth < 16 -> (
+        match Session.datatype_of e record with
+        | Some
+            ({ Core.record = true; Core.eta = true; Core.defined = true; _ } as
+             info)
+          when Array.length info.Core.constructors = 1 ->
+            let constructor = Core.global e.core info.constructors.(0) in
+            let parameters =
+              Context.take info.parameters (Session.arguments_of_spine e spine)
+            in
+            let rec walk index type_ =
+              Core.tick e.core;
+              match Core.force e.core type_ with
+              | Core.VPi (binder, domain, closure)
+                when index < Array.length info.projections ->
+                  let field =
+                    Core.Proj (term, index, info.projections.(index))
+                  in
+                  let irrelevant = irrelevant || binder.Core.irrelevant in
+                  if
+                    binder.visibility = Core.Instance
+                    && relevant_candidate e ~relevant irrelevant
+                    && matches domain
+                  then
+                    add
+                      {
+                        (local field domain) with
+                        candidate_overlap =
+                          Session.Ids.find_opt e.session.overlap
+                            info.projections.(index);
+                      };
+                  fields (depth + 1) field domain irrelevant;
+                  walk (index + 1)
+                    (Core.instantiate e.core closure (Session.eval e ctx field))
+              | _ -> ()
+            in
+            walk 0
+              (List.fold_left (Session.instantiate_pi e)
+                 constructor.Core.type_value parameters)
+        | _ -> ())
+    | _ -> ()
+  in
+  let rec locals index binders types env bound =
+    match (binders, types, env, bound) with
+    | ( (binder : Core.binder) :: binders,
+        type_ :: types,
+        value :: env,
+        b :: bound ) ->
+        let value = Core.force_operand e.Session.core value in
+        Core.tick e.core;
+        (* The domain of a non-dependent function type is no variable of
+           the codomain's context in Agda: its slot is inaccessible. *)
+        let arrow =
+          (not b)
+          &&
+          match value with
+          | Core.VRigid (level, []) -> level = ctx.level - 1 - index
+          | _ -> false
+        in
+        if
+          (not arrow)
+          && binder.Core.visibility = Core.Instance
+          && relevant_candidate e ~relevant binder.irrelevant
+          && usable_erasure e binder && matches type_
+        then add (local (Core.Var index) type_);
+        (* Only variables: a let binding is no context variable in Agda. *)
+        (match value with
+        | Core.VRigid (level, [])
+          when level = ctx.level - 1 - index
+               && usable_erasure e binder && not arrow ->
+            fields 0 (Core.Var index) type_ binder.irrelevant
+        | _ -> ());
+        locals (index + 1) binders types env bound
+    | _ -> ()
+  in
+  locals 0 ctx.binders ctx.types ctx.env ctx.bound;
+  List.iter
+    (fun (meta, level, type_, binder) ->
+      if level <= ctx.level && usable_erasure e binder then
+        let rec applied slot term =
+          if slot = level then term
+          else
+            applied (slot + 1)
+              (Core.App (term, Core.Var (ctx.level - 1 - slot)))
+        in
+        (* While generalizing the signature, only instance fields are
+           candidates. Instance hiding takes effect in the bound context
+           of the definition. *)
+        fields 0 (applied 0 (Core.Meta meta)) type_ binder.Core.irrelevant)
+    e.session.bound_generalized;
+  List.iter
+    (fun scoped ->
+      Core.tick e.core;
+      if
+        scoped.Session.instance_prefix <= ctx.level
+        && relevant_candidate e ~relevant scoped.instance_irrelevant
+        &&
+        match scoped.instance_name with
+        | None -> true
+        | Some name -> (
+            match Scope.find e.scope name with
+            | Some { entity = Session.Global { id; _ }; _ } ->
+                id = scoped.instance_id
+            | _ -> false)
+      then
+        let term, type_ =
+          Session.global_reference e ctx scoped.instance_id
+            scoped.instance_prefix
+        in
+        if matches type_ then
+          add
+            {
+              candidate_term = term;
+              candidate_type = type_;
+              candidate_parameters = 0;
+              candidate_global = None;
+              candidate_overlap = None;
+            })
+    e.scoped_instances;
+  (match head with
+  | Head_def head ->
+      let candidates =
+        match Interface.candidates e.session.view unknown_class with
+        | [] -> List.rev (Interface.candidates e.session.view head)
+        | unknown ->
+            (* In the order of declaration, as Agda lists them. *)
+            List.sort_uniq Int.compare
+              (Interface.candidates e.session.view head @ unknown)
+      in
+      let qualified = visible_candidates e candidates in
+      List.iter
+        (fun id ->
+          Core.tick e.core;
+          let name = (Core.global e.core id).Core.name in
+          let prefix =
+            (* An anonymous instance is in scope only in its own module, as
+               in Agda, under either option. *)
+            if String.equal (Core.short_name name) "_" then
+              if String.equal name (Session.qualified e "_") then
+                Some
+                  (Option.value ~default:0
+                     (Session.Ids.find_opt e.session.instance_prefixes id))
+              else None
+            else if Options.qualified_instances e.options then qualified id
+            else
+              Option.bind
+                (Scope.find e.scope (Core.short_name name))
+                (fun (entry : Session.entity Scope.entry) ->
+                  entity_prefix e id entry.entity)
+          in
+          match prefix with
+          | None -> ()
+          (* An irrelevant definition serves only an irrelevant goal, as
+             Agda ignores [instance .a : A] for a relevant one. *)
+          | Some _
+            when not
+                   (relevant_candidate e ~relevant
+                      (Session.Ids.mem e.session.irrelevant id)) ->
+              ()
+          | Some prefix ->
+              (* A constructor's term omits its datatype's parameters. *)
+              let term, type_, parameters =
+                match (Core.global e.core id).Core.definition with
+                | Core.Constructor { Core.parameters; _ } ->
+                    ( Core.Con id,
+                      (Core.global e.core id).Core.type_value,
+                      parameters )
+                | _ ->
+                    let term, type_ =
+                      Session.global_reference e ctx id prefix
+                    in
+                    (term, type_, 0)
+              in
+              add
+                {
+                  candidate_term = term;
+                  candidate_type = type_;
+                  candidate_parameters = parameters;
+                  candidate_global = Some id;
+                  candidate_overlap = Session.Ids.find_opt e.session.overlap id;
+                })
+        candidates
+  | Head_var _ -> ());
+  if !waiting then None else Some (List.rev !found)

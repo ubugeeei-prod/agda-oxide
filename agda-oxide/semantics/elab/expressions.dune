@@ -142,7 +142,7 @@
 (library
  (name instances)
  (public_name agx-semantics.instances)
- (modules instances)
+ (modules instances instances_candidates instances_trials)
  (libraries
   agx-semantics.interface
   agx-semantics.core
