@@ -113,25 +113,37 @@ let solution_erasure ~index (e : Session.state) ctx position expected solution =
         check_spine ctx ~position:(weaken position)
           (Term.VBlocked (id, [], blocker))
           (Some (Term.global core id).Term.type_value) (List.rev spine)
-    | Term.VCon (id, fields) ->
+    | Term.VCon (id, fields) as constructor -> (
         name ~position id;
         let info = Session.constructor_of e id in
         let signature = (Term.global core id).Term.type_value in
-        let type_ =
-          if info.Term.parameters = 0 then Some signature
-          else
-            match Option.map (Eval.force core) expected with
-            | Some (Term.VDef (data, spine)) when data = info.datatype ->
-                Some
-                  (List.fold_left (Session.instantiate_pi e) signature
-                     (Context.take info.parameters
-                        (Session.arguments_of_spine e spine)))
-            | _ -> None
+        let check_fields type_ =
+          check_spine ctx ~position
+            (Term.VCon (id, []))
+            type_
+            (List.rev_map (fun field -> Term.EApp field) fields)
         in
-        check_spine ctx ~position
-          (Term.VCon (id, []))
-          type_
-          (List.rev_map (fun field -> Term.EApp field) fields)
+        if info.Term.parameters = 0 then check_fields (Some signature)
+        else
+          match Option.map (Eval.force core) expected with
+          | Some (Term.VPi (binder, domain, closure))
+            when List.compare_length_with fields info.fields < 0 ->
+              (* Eta-expand a partial constructor under the expected
+                 binder. Its result exposes the parameters needed to
+                 check the quantities of the already supplied fields. *)
+              let x = Term.VRigid (ctx.Context.level, []) in
+              check
+                (Session.bind e ctx binder.name binder domain)
+                ~position
+                (Some (Eval.instantiate core closure x))
+                (Eval.apply core constructor x)
+          | Some (Term.VDef (data, spine)) when data = info.datatype ->
+              check_fields
+                (Some
+                   (List.fold_left (Session.instantiate_pi e) signature
+                      (Context.take info.parameters
+                         (Session.arguments_of_spine e spine))))
+          | _ -> check_fields None)
     | Term.VRigid (level, spine) ->
         let type_ =
           if level >= 0 && level < ctx.Context.level then (

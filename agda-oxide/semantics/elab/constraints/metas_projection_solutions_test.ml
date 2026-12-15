@@ -1,6 +1,36 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
+  it "should use a partial constructor's result to check supplied field erasure"
+    (fun () ->
+      let source erasure domain expected test =
+        {|{-# OPTIONS --erasure #-}
+module test where
+data N : Set where z : N
+record Key (A : Set) : Set where
+  constructor key
+  field |}
+        ^ erasure ^ "tag : A\n"
+        ^ "data D (A : Set) : Set where\n  mk : Key N → " ^ domain ^ " → D A\n"
+        ^ "postulate\n  @0 secret : N\n  F : (" ^ expected ^ " → D N) → N\n"
+        ^ {|data P (@0 n : N) : Set where
+  reveal : N → P n
+postulate witness : (n : N) → P n
+|}
+        ^ test
+      in
+      let global = "example : P (F (mk (key secret)))\nexample = witness _\n" in
+      let local =
+        "example : (@0 n : N) → P (F (mk (key n)))\nexample n = witness _\n"
+      in
+      accepts ~bare:true (source "@0 " "A" "N" global);
+      accepts ~bare:true (source "@0 " "A" "N" local);
+      accepts ~bare:true (source "@0 " "N → A" "N → N" global);
+      accepts ~bare:true (source "@0 " "@0 A" "@0 N" global);
+      rejects ~bare:true (source "" "A" "N" global) "erasure constraint";
+      rejects ~bare:true (source "" "A" "N" local) "unsolved metavariable";
+      rejects ~bare:true (source "@0 " "{x : A}" "N" global) "!=<";
+      rejects ~bare:true (source "@0 " "A" "Key N" global) "!=<");
   it "should inherit erasure along a nested record solution" (fun () ->
       let source index =
         {|{-# OPTIONS --erasure #-}
