@@ -30,26 +30,37 @@ async function cursorAt(page, position) {
   await expect(page.locator("#cursor-position")).toHaveText(position);
 }
 
-// The running head, the title, and the description start at the code's first
-// column, within a pixel.
+// The running head, title and description start at the line numbers.
 async function expectHeadingAlignedWithGutter(page) {
-  // The heading starts where the line numbers do, and the code a clear gap
-  // to the right of them. Measure the first line's number: Monaco recycles the
-  // rows of lines that scroll out of view, so another row can leave the page
-  // between finding it and measuring it while the editor scrolls.
-  const numbers = page.locator(".margin-view-overlays .line-numbers", { hasText: /^1$/ });
-  await expect(numbers).toBeVisible();
-  const gutter = await numbers.boundingBox();
-  const code = page.locator(".view-lines .view-line span span", { hasText: /^module\b/ }).first();
-  await expect(code).toBeVisible();
-  const column = (await code.boundingBox())?.x ?? Number.NaN;
-  expect(column - (gutter.x + gutter.width)).toBeGreaterThanOrEqual(12);
+  // Monaco can replace a row or its tokens as the editor scrolls or colours
+  // the code. Read both visible boxes in one frame before checking the gap.
+  const measurement = await page.waitForFunction(
+    () => {
+      function visibleBox(selector, text) {
+        const element = [...document.querySelectorAll(selector)].find((node) =>
+          text.test(node.textContent),
+        );
+        if (!element || getComputedStyle(element).visibility !== "visible") return null;
+        const box = element.getBoundingClientRect();
+        return box.width && box.height ? box : null;
+      }
+      const gutter = visibleBox("#editor .margin-view-overlays .line-numbers", /^1$/);
+      const code = visibleBox("#editor .view-lines .view-line span span", /^module\b/);
+      if (!gutter || !code) return null;
+      return { x: gutter.x, gap: code.x - gutter.right };
+    },
+    undefined,
+    { timeout: 5_000 },
+  );
+  const { x, gap } = await measurement.jsonValue();
+  await measurement.dispose();
+  expect(gap).toBeGreaterThanOrEqual(12);
   for (const target of [
     page.locator(".app-title"),
     page.getByRole("heading", { level: 1 }),
     page.locator("#sample-description"),
   ]) {
-    await expect.poll(async () => (await target.boundingBox())?.x).toBeCloseTo(gutter.x, 0);
+    await expect.poll(async () => (await target.boundingBox())?.x).toBeCloseTo(x, 0);
   }
 }
 
