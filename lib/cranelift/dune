@@ -4,7 +4,7 @@
 
 (rule
  (targets libagx_cranelift.a)
- (deps Cargo.toml Cargo.lock bridge.rs dump.rs)
+ (deps Cargo.toml Cargo.lock bridge.rs codegen.rs commands.rs dump.rs)
  (action
   (progn
    (run
@@ -56,7 +56,7 @@
 
 (test
  (name cranelift_test)
- (modules cranelift_test)
+ (modules cranelift_test cranelift_division_test cranelift_support_test)
  (libraries
   agx-source-cases.object_runner
   agx-cranelift
@@ -76,7 +76,15 @@
 
 (rule
  (alias runtest)
- (deps libagx_cranelift.a Cargo.toml Cargo.lock bridge.rs dump.rs)
+ (deps
+  libagx_cranelift.a
+  Cargo.toml
+  Cargo.lock
+  bridge.rs
+  bridge_tests.rs
+  codegen.rs
+  commands.rs
+  dump.rs)
  (action
   (run
    cargo
