@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Common instance indices](history/2026_12_16_common_instance_index/README.md) checks shared and conflicting constructor indices.
+
 [Dependent family sorts](history/2026_12_16_dependent_family_sorts/README.md) checks explicit sorts in telescopes.
 
 [Constrained carrier levels](history/2026_12_16_constrained_carrier_levels/README.md) measures implicit level retries over 549 definitions.
