@@ -3,6 +3,29 @@ let accepts, rejects = Source_cases.(accepts, rejects)
 
 let () =
   describe "head elimination" @@ fun it ->
+  it "should infer the partial family and check both sides on the overlap"
+    (fun () ->
+      let options = "{-# OPTIONS --safe --erased-cubical #-}\n" in
+      let source faces right =
+        Printf.sprintf
+          {|
+open import Agda.Primitive.Cubical
+  using (I; Partial; PartialP; IsOne1; IsOne2; primPOr)
+  renaming (primIMax to _∨_)
+test : (i j : I) (A : Partial (i ∨ j) Set) (u v : PartialP (i ∨ j) A)
+     → PartialP (i ∨ j) A
+test i j A u v = primPOr %s (λ z → u (IsOne1 i j z)) (λ z → %s)
+|}
+          faces right
+      in
+      let rhs = "u (IsOne2 i j z)" in
+      accepts ~bare:true ~options (source "i j" rhs);
+      let reject faces right =
+        rejects ~bare:true ~options (source faces right)
+      in
+      reject "i j" "v (IsOne2 i j z)" "on the overlap";
+      reject "i i" rhs "IsOne i !=< IsOne j";
+      reject "i j" "_" "unsolved metavariable");
   it "should honor erased parameters while keeping constructor fields live"
     (fun () ->
       let source field body =

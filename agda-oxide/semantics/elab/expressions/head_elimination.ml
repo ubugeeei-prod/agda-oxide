@@ -276,6 +276,41 @@ let comparison_family e original reduced =
       original
   | _ -> reduced
 
+(* PartialP φ A computes to .(p : IsOne φ) → A p. Infer the
+   family before comparison on the irrelevant argument loses its head.
+   The complete function type is still checked below. *)
+let settle_partial_family e ctx inferred expected =
+  let core = e.Session.core in
+  let family = function
+    | Term.VPi
+        ( {
+            Term.visibility = Term.Explicit;
+            irrelevant = true;
+            erased = false;
+            _;
+          },
+          domain,
+          {
+            Term.body =
+              Term.App (Term.Var 1, Term.App (Term.Def erased, Term.Var 0));
+            env = fn :: _;
+          } )
+      when erased = Term.erased -> (
+        match Eval.force core domain with
+        | Term.VDef (id, [ Term.EApp _ ]) when id = core.faces.is_one ->
+            Some (domain, Eval.force core (Eval.force_operand core fn))
+        | _ -> None)
+    | _ -> None
+  in
+  match family inferred with
+  | Some (domain, (Term.VFlex _ as meta)) -> (
+      match family (Eval.force core expected) with
+      | Some (target, (Term.VRigid (_, []) as known))
+        when Unify.convertible core ctx.Context.level domain target ->
+          ignore (Unify.try_equate core ctx.level meta known)
+      | _ -> ())
+  | _ -> ()
+
 let check_implicit e ctx token term type_ expected =
   let #(term, type_, original, pending) =
     insert_hidden ~delay_erased:true e ctx [] term type_
@@ -283,6 +318,8 @@ let check_implicit e ctx token term type_ expected =
   if
     e.Session.constructor_obligations <> [] && Options.cubical e.options = `Full
   then settle_law e ctx token type_ expected;
+  if Options.cubical e.options <> `None then
+    settle_partial_family e ctx type_ expected;
   let type_ = comparison_family e original type_ in
   Sizes.subtype
     ~value:(lazy (Session.eval e ctx term))
