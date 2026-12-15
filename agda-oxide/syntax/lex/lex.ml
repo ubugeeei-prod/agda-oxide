@@ -200,15 +200,30 @@ let[@zero_alloc] kind_code = function
   | Tag_close -> 38
   | Self_close -> 39
 
-(* Only trivia codes have bit seven set. Count directly over the contiguous
-   kind bytes when a parser needs an exact allocation size. *)
+external load_kinds : (bytes[@local_opt]) -> int -> (int64[@local_opt])
+  @@ portable = "%caml_bytes_get64u"
+
+(* Only trivia codes have bit seven set. Move each flag to bit zero of
+   its byte. Multiplication by [ones] sums the flags in the high byte
+   in either byte order. No partial sum exceeds eight, so no carry can
+   reach the next byte. *)
 let[@zero_alloc strict] significant_count tokens =
-  let mutable trivia = 0 in
   let kinds = tokens.kinds in
-  for index = 0 to tokens.count - 1 do
-    trivia <- trivia + (Char.code (Bytes.unsafe_get kinds index) lsr 7)
+  let count = tokens.count in
+  let ones = 0x0101_0101_0101_0101L in
+  let mutable trivia = 0 in
+  let mutable index = 0 in
+  while index <= count - 8 do
+    let word = load_kinds kinds index in
+    let flags = Int64.logand (Int64.shift_right_logical word 7) ones in
+    let sum = Int64.shift_right_logical (Int64.mul flags ones) 56 in
+    trivia <- trivia + Int64.to_int sum;
+    index <- index + 8
   done;
-  tokens.count - trivia
+  for i = index to count - 1 do
+    trivia <- trivia + (Char.code (Bytes.unsafe_get kinds i) lsr 7)
+  done;
+  count - trivia
 
 external get32 : Bytes.t -> int -> int32 @@ portable = "%caml_bytes_get32u"
 

@@ -8,8 +8,10 @@ copied only by the `text` and `literal` accessors. Green leaves borrow the same
 source snapshot. Concrete tokens partition every byte; EOF is a virtual
 zero-width token. Pragmas and holes stay semantically visible, while comments
 and whitespace remain available to tools. The high bit of a kind byte marks
-trivia. The parser counts significant tokens directly from the kind buffer,
-allocates its index once, and reads kind, line, and column independently.
+trivia. The lexer counts those flags eight tokens at a time and checks
+the remaining bytes individually. The parser uses the resulting significant
+token count to allocate its index once and reads kind, line, and column
+independently.
 
 Token storage starts with at most 64 slots and grows within the source
 length and configured token budget. The virtual EOF uses no stored slot.

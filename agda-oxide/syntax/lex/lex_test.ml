@@ -698,6 +698,24 @@ let () =
         [ -1; 2; max_int ];
       invalid_argument (fun () ->
           ignore (Lex.scan ~max_tokens:(-1) (Source.of_string ""))));
+  it "should count every trivia mask and tail at the token limit" (fun () ->
+      (* Each newline and parenthesis is one token. The first eight bytes
+         cover all flag patterns, then each prefix repeats as a short tail. *)
+      for mask = 0 to 255 do
+        for length = 0 to 15 do
+          let expected = ref 0 in
+          let text =
+            String.init length (fun i ->
+                if mask land (1 lsl (i land 7)) <> 0 then '\n'
+                else (
+                  incr expected;
+                  '('))
+          in
+          let tokens = Lex.scan ~max_tokens:length (Source.of_string text) in
+          equal_int ~expected:length (Lex.count tokens);
+          equal_int ~expected:!expected (Lex.significant_count tokens)
+        done
+      done);
   it "should bound token storage by the input bytes and configured budget"
     (fun () ->
       List.iter
@@ -705,6 +723,7 @@ let () =
           let source = Source.of_string (String.make length '(') in
           let tokens = Lex.scan ~max_tokens:length source in
           equal_int ~expected:length (Lex.count tokens);
+          equal_int ~expected:length (Lex.significant_count tokens);
           let eof = Lex.token tokens length in
           equal_int ~expected:length eof.#start;
           if length > 0 then

@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Counting trivia flags](history/2026_12_15_lex_trivia_count/README.md) eight at a time reduced median paired cursor construction time by 12.41% to 15.46% at unchanged allocation.
+
 [The first scalar of a word](history/2026_12_15_lex_word_heads/README.md) reduced median paired lexer CPU time by 6.76% to 13.38% with identical tokens, diagnostics and allocation across 1,632 files.
 
 [Operand observation](history/2026_12_15_operand_observation/README.md) matches every pattern through an operand on an observed value. Interleaved checks moved by −0.10% to +0.16%, and by +0.09% on `Int.Properties` at a fixed space overhead. 28 Cubical modules gave identical results.
