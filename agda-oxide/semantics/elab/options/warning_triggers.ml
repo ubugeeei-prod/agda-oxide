@@ -293,13 +293,19 @@ let checked_positions tokens declarations relevance_attributes =
   in
   let rec visit ~exports (declaration : Parse.declaration) =
     (match declaration.decl with
-    | Clause clause -> with_separators clause
+    | Clause clause -> (
+        with_separators clause;
+        match clause.where_ with
+        | Some (Local_where body | Named_where { body; _ }) ->
+            List.iter (visit ~exports:true) body
+        | None -> ())
     | _ -> ());
     match declaration.decl with
-    | Module { name; body; _ } ->
-        List.iter (visit ~exports:(Option.is_some name)) body
+    | Module { body; _ } ->
+        (* Anonymous modules also export through their enclosing scope. *)
+        List.iter (visit ~exports:true) body
     | Block (Private, body) ->
-        (* A named module in a private block still exports its own
+        (* A module in a private block still exports its own
            members. The surrounding block does not. *)
         List.iter (visit ~exports:false) body
     | Block (Instance_block, body) -> List.iter (visit ~exports:false) body

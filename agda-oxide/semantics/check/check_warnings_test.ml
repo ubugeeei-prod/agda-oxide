@@ -190,6 +190,33 @@ let patterns_and_imports () =
           (Error "this dot pattern is true, but the position is forced to be w")
         (check "... | .true = false\n... | false = true\n"));
 
+  it "should check open directives in anonymous modules and where blocks"
+    (fun () ->
+      let check body = warnings ~options:"{-# OPTIONS -Werror #-}\n" body in
+      let public name =
+        "module _ where\n  open import Agda.Builtin.Bool public using (" ^ name
+        ^ ")\n"
+      in
+      Test.assert_eq ~expected:(Ok []) (check (public "Bool"));
+      require
+        (Result.is_error (check (public "Missing")))
+        "accepted a missing export";
+      let local target =
+        {|data B : Set where
+record R : Set where
+  field left right : B
+f : R → B
+f r = |}
+        ^ target ^ " where\n  open R r public renaming (left to " ^ target
+        ^ ")\n"
+      in
+      Test.assert_eq ~expected:(Ok []) (check (local "answer"));
+      Test.assert_eq
+        ~expected:
+          (Error
+             "[ClashesViaRenaming] Name clashes introduced by `renaming': right")
+        (check (local "right")));
+
   it "should check retained exports for opens in record modules" (fun () ->
       let check body =
         warnings ~options:"{-# OPTIONS --safe -Werror #-}\n" body
