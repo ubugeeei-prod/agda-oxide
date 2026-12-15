@@ -5,7 +5,7 @@ agda-oxide/semantics/check/check_test.ml	2054
 agda-oxide/semantics/core/rename_test.ml	851
 agda-oxide/semantics/core/term.ml	1747
 agda-oxide/semantics/core/term_test.ml	685
-agda-oxide/semantics/core/unify.ml	5986
+agda-oxide/semantics/core/unify.ml	4996
 agda-oxide/semantics/dump/hir_dump.ml	751
 agda-oxide/semantics/dump/hir_dump_test.ml	669
 agda-oxide/semantics/elab/applied_modules.ml	1059

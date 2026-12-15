@@ -1,0 +1,289 @@
+variant,repeat,group,case,allocated_bytes,cpu_seconds
+reference,1,inference,should return the original equation when a postponed call mismatches,3312,0.000174
+reference,1,inference,should compare a blocked call when its reduction returns a rigid argument,6528,0.000068
+reference,1,inference,should wait for both blocked literal matches before comparing their results,7408,0.000007
+reference,1,inference,should postpone when reduction can return the same blocked call,6136,0.000003
+reference,1,inference,should infer a blocked argument when both calls pass the same fixed result,20224,0.000006
+reference,1,inference,should keep a reducing solution available when the forwarded argument is free,10264,0.000004
+reference,1,inference,should infer a blocked argument when reduction returns a constructor,12656,0.000002
+reference,1,inference,should compare a function awaiting an argument with a variable by eta,4136,0.000003
+reference,1,inference,should keep a reducing choice possible for an eta record result,7568,0.000009
+reference,1,inference,should infer blocked arguments when all literal clauses return known heads,11376,0.000004
+reference,1,inference,should postpone literal clauses that can return the same blocked call,13728,0.000003
+reference,1,inference,should cancel literal prefixes without dropping the open addends,26160,0.000015
+reference,1,inference,should infer a natural addend from successors of the same neutral,5560,0.000003
+reference,1,inference,should keep a neutral tail when recovering an addend from a blocked sum,7624,0.000004
+reference,1,inference,should compare blocked sums when the second addend has a distinct head,12544,0.000004
+reference,1,inference,should invert addition only through a head its clauses can return,41880,0.000018
+reference,1,narrowing,should compare partial functions using their checked telescopes,10528,0.000005
+reference,1,narrowing,should solve partial function universes without leaking trial assignments,8760,0.000018
+reference,1,narrowing,should compare a partial datatype with its eta-expanded alias,7224,0.000003
+reference,1,narrowing,should ensure that a repeated variable is an argument the solution ignores,7752,0.000003
+reference,1,narrowing,should ensure that a repetition restricts the metavariable to what is mentioned,7904,0.000005
+reference,1,narrowing,should postpone narrowing until a written operand can use its scope,3416,0.000004
+reference,1,narrowing,should release a preserved scope when checking raises,3584,0.000003
+reference,1,narrowing,should immediately retry an intersection of distinct pattern heads,32016,0.000011
+reference,1,narrowing,should prune beside a rigid application and solve the remaining equations,5048,0.000003
+reference,1,narrowing,should ensure that a kept metavariable is the one left unsolved,11832,0.000002
+reference,1,metavariables,should recover a uniquely supplied generalizable parameter,3048,0.000001
+reference,1,metavariables,should recover fields of a frozen generalizable parameter in either order,9728,0.000017
+reference,1,metavariables,should preserve the order of nested fields and reject ambiguous slots,3864,0.000001
+reference,1,metavariables,should bound field selection before installing a solution,6592,0.000002
+reference,1,metavariables,should postpone projection of a kept parameter outside its allowed scope,10040,0.000002
+reference,1,metavariables,should ensure that a frozen metavariable is not solved,5480,0.000002
+reference,1,metavariables,should solve an argument equation once its common head is frozen,2640,0.000002
+reference,1,metavariables,should keep applied definitions shared across full solutions and evaluation,3987888,0.000954
+reference,1,metavariables,should leave invalid neutral solutions to the ordinary occurrence checks,3728,0.000018
+reference,1,metavariables,should share large constructor solutions only under the same binders,86669344,0.117374
+reference,1,metavariables,"should preserve occurrence, projection and scope checks in constructor solutions",28688,0.000017
+reference,1,metavariables,should discard an unrepresentable transport level without losing the constructor solution,5208,0.000004
+reference,1,metavariables,should propagate depth exhaustion during a constructor assignment,11704,0.000004
+reference,1,metavariables,should leave a constructor assignment uninstalled on fuel exhaustion,4912,0.000003
+reference,1,metavariables,should ensure that solutions stay in scope and acyclic,4792,0.000002
+reference,1,metavariables,"should ensure that undecided equations are postponed, not guessed",6224,0.000008
+reference,1,retry,should reuse only completed retries with identical operands and context,14544,0.013114
+reference,1,retry,"should forget completed retries on solving, postponement and rollback",7632,0.002809
+reference,1,retry,should retry earlier equations after a later one solves their blocker,6320,0.000008
+reference,1,projection_pruning,should restrict arguments applied to a known relevant projection,26920,0.000034
+reference,1,projection_pruning,should restrict a fully applied family field without record eta,55232,0.000021
+reference,1,projection_pruning,should prune an applied eta field only when its sibling suffices,47856,0.000014
+reference,1,projection_pruning,should separate a bare field from its sibling under a rigid function,38832,0.000012
+reference,1,projection_pruning,should invert a unique projected input beside independent observations,28544,0.000007
+reference,1,projection_pruning,should check a projected call's companion equation before assignment,60696,0.000014
+reference,1,spines,should keep the common positions of two linear variable spines,4112,0.000004
+reference,1,spines,should leave repeated and preserved spines alone,5112,0.000001
+reference,1,spines,should choose the explicit field for a postponed result family,10160,0.000006
+reference,1,spines,should exclude duplicated record fields from a postponed family solution,10352,0.000005
+reference,1,spines,should infer an independent family parameter beside a repeated eta pair,25144,0.000006
+reference,1,spines,should infer an independent parameter before a pair and a final variable,38448,0.000007
+reference,1,spines,should invert both levels of a nested eta pair,11648,0.000008
+reference,1,spines,should invert an eta record constructor of variables in a family,21928,0.000004
+reference,1,spines,should project the fields of an inverted record argument,341336,0.000044
+reference,1,spines,should read a field determined by an earlier argument there,11912,0.000003
+reference,1,spines,should keep a family over a data constructor postponed,3960,0.000001
+reference,1,trials,should distinguish a successful probe from mismatch and blocking,2632,0.000003
+reference,1,trials,should restore assignments and constraints after a failed trial,3336,0.000002
+reference,1,trials,should reclaim pruned metavariables after an undecided trial,3088,0.000002
+reference,1,trials,should let an outer trial undo what a nested trial committed,3240,0.000002
+reference,1,trials,should roll back a probe that exhausts the metavariable budget,2808,0.000002
+reference,1,trials,should ensure that pattern equations are solved by renaming,3240,0.000001
+reference,1,trials,should ensure that projections of a variable are pattern arguments,12840,0.000004
+reference,1,trials,should assemble an eta pair from matching postponed projections,97616,0.000018
+reference,1,trials,should reconstruct a wrapped eta pair from exactly its two fields,55272,0.000014
+reference,1,trials,should recover an eta pair inside a blocked projection,50760,0.000013
+candidate,1,inference,should return the original equation when a postponed call mismatches,3312,0.000257
+candidate,1,inference,should compare a blocked call when its reduction returns a rigid argument,6528,0.000061
+candidate,1,inference,should wait for both blocked literal matches before comparing their results,7408,0.000027
+candidate,1,inference,should postpone when reduction can return the same blocked call,6136,0.000005
+candidate,1,inference,should infer a blocked argument when both calls pass the same fixed result,20224,0.000010
+candidate,1,inference,should keep a reducing solution available when the forwarded argument is free,10264,0.000006
+candidate,1,inference,should infer a blocked argument when reduction returns a constructor,12656,0.000004
+candidate,1,inference,should compare a function awaiting an argument with a variable by eta,4136,0.000004
+candidate,1,inference,should keep a reducing choice possible for an eta record result,7568,0.000016
+candidate,1,inference,should infer blocked arguments when all literal clauses return known heads,11376,0.000015
+candidate,1,inference,should postpone literal clauses that can return the same blocked call,13728,0.000008
+candidate,1,inference,should cancel literal prefixes without dropping the open addends,26160,0.000026
+candidate,1,inference,should infer a natural addend from successors of the same neutral,5560,0.000005
+candidate,1,inference,should keep a neutral tail when recovering an addend from a blocked sum,7624,0.000004
+candidate,1,inference,should compare blocked sums when the second addend has a distinct head,12544,0.000025
+candidate,1,inference,should invert addition only through a head its clauses can return,41880,0.000061
+candidate,1,narrowing,should compare partial functions using their checked telescopes,10528,0.000032
+candidate,1,narrowing,should solve partial function universes without leaking trial assignments,8760,0.000009
+candidate,1,narrowing,should compare a partial datatype with its eta-expanded alias,7224,0.000005
+candidate,1,narrowing,should ensure that a repeated variable is an argument the solution ignores,7752,0.000007
+candidate,1,narrowing,should ensure that a repetition restricts the metavariable to what is mentioned,7904,0.000007
+candidate,1,narrowing,should postpone narrowing until a written operand can use its scope,3416,0.000003
+candidate,1,narrowing,should release a preserved scope when checking raises,3584,0.000004
+candidate,1,narrowing,should immediately retry an intersection of distinct pattern heads,32016,0.000017
+candidate,1,narrowing,should prune beside a rigid application and solve the remaining equations,5048,0.000004
+candidate,1,narrowing,should ensure that a kept metavariable is the one left unsolved,11832,0.000003
+candidate,1,metavariables,should recover a uniquely supplied generalizable parameter,3048,0.000004
+candidate,1,metavariables,should recover fields of a frozen generalizable parameter in either order,9728,0.000027
+candidate,1,metavariables,should preserve the order of nested fields and reject ambiguous slots,3864,0.000004
+candidate,1,metavariables,should bound field selection before installing a solution,6592,0.000003
+candidate,1,metavariables,should postpone projection of a kept parameter outside its allowed scope,10040,0.000004
+candidate,1,metavariables,should ensure that a frozen metavariable is not solved,5480,0.000003
+candidate,1,metavariables,should solve an argument equation once its common head is frozen,2640,0.000003
+candidate,1,metavariables,should keep applied definitions shared across full solutions and evaluation,3987888,0.001474
+candidate,1,metavariables,should leave invalid neutral solutions to the ordinary occurrence checks,3728,0.000030
+candidate,1,metavariables,should share large constructor solutions only under the same binders,86669344,0.153666
+candidate,1,metavariables,"should preserve occurrence, projection and scope checks in constructor solutions",28688,0.000021
+candidate,1,metavariables,should discard an unrepresentable transport level without losing the constructor solution,5208,0.000011
+candidate,1,metavariables,should propagate depth exhaustion during a constructor assignment,11704,0.000013
+candidate,1,metavariables,should leave a constructor assignment uninstalled on fuel exhaustion,4912,0.000005
+candidate,1,metavariables,should ensure that solutions stay in scope and acyclic,4792,0.000005
+candidate,1,metavariables,"should ensure that undecided equations are postponed, not guessed",6224,0.000010
+candidate,1,retry,should reuse only completed retries with identical operands and context,14544,0.015750
+candidate,1,retry,"should forget completed retries on solving, postponement and rollback",7632,0.003262
+candidate,1,retry,should retry earlier equations after a later one solves their blocker,6320,0.000014
+candidate,1,projection_pruning,should restrict arguments applied to a known relevant projection,26920,0.000043
+candidate,1,projection_pruning,should restrict a fully applied family field without record eta,55232,0.000023
+candidate,1,projection_pruning,should prune an applied eta field only when its sibling suffices,47856,0.000017
+candidate,1,projection_pruning,should separate a bare field from its sibling under a rigid function,38832,0.000013
+candidate,1,projection_pruning,should invert a unique projected input beside independent observations,28544,0.000009
+candidate,1,projection_pruning,should check a projected call's companion equation before assignment,59992,0.000017
+candidate,1,spines,should keep the common positions of two linear variable spines,4112,0.000004
+candidate,1,spines,should leave repeated and preserved spines alone,5112,0.000002
+candidate,1,spines,should choose the explicit field for a postponed result family,10160,0.000009
+candidate,1,spines,should exclude duplicated record fields from a postponed family solution,10352,0.000007
+candidate,1,spines,should infer an independent family parameter beside a repeated eta pair,25144,0.000007
+candidate,1,spines,should infer an independent parameter before a pair and a final variable,38448,0.000009
+candidate,1,spines,should invert both levels of a nested eta pair,11648,0.000009
+candidate,1,spines,should invert an eta record constructor of variables in a family,21928,0.000007
+candidate,1,spines,should project the fields of an inverted record argument,341336,0.000043
+candidate,1,spines,should read a field determined by an earlier argument there,11912,0.000004
+candidate,1,spines,should keep a family over a data constructor postponed,3960,0.000001
+candidate,1,trials,should distinguish a successful probe from mismatch and blocking,2632,0.000003
+candidate,1,trials,should restore assignments and constraints after a failed trial,3336,0.000004
+candidate,1,trials,should reclaim pruned metavariables after an undecided trial,3088,0.000007
+candidate,1,trials,should let an outer trial undo what a nested trial committed,3240,0.000004
+candidate,1,trials,should roll back a probe that exhausts the metavariable budget,2808,0.000003
+candidate,1,trials,should ensure that pattern equations are solved by renaming,3240,0.000003
+candidate,1,trials,should ensure that projections of a variable are pattern arguments,12840,0.000006
+candidate,1,trials,should assemble an eta pair from matching postponed projections,97616,0.000023
+candidate,1,trials,should reconstruct a wrapped eta pair from exactly its two fields,55272,0.000015
+candidate,1,trials,should recover an eta pair inside a blocked projection,50760,0.000016
+candidate,2,inference,should return the original equation when a postponed call mismatches,3312,0.000038
+candidate,2,inference,should compare a blocked call when its reduction returns a rigid argument,6528,0.000018
+candidate,2,inference,should wait for both blocked literal matches before comparing their results,7408,0.000011
+candidate,2,inference,should postpone when reduction can return the same blocked call,6136,0.000005
+candidate,2,inference,should infer a blocked argument when both calls pass the same fixed result,20224,0.000010
+candidate,2,inference,should keep a reducing solution available when the forwarded argument is free,10264,0.000005
+candidate,2,inference,should infer a blocked argument when reduction returns a constructor,12656,0.000003
+candidate,2,inference,should compare a function awaiting an argument with a variable by eta,4136,0.000004
+candidate,2,inference,should keep a reducing choice possible for an eta record result,7568,0.000005
+candidate,2,inference,should infer blocked arguments when all literal clauses return known heads,11376,0.000007
+candidate,2,inference,should postpone literal clauses that can return the same blocked call,13728,0.000005
+candidate,2,inference,should cancel literal prefixes without dropping the open addends,26160,0.000022
+candidate,2,inference,should infer a natural addend from successors of the same neutral,5560,0.000005
+candidate,2,inference,should keep a neutral tail when recovering an addend from a blocked sum,7624,0.000004
+candidate,2,inference,should compare blocked sums when the second addend has a distinct head,12544,0.000007
+candidate,2,inference,should invert addition only through a head its clauses can return,41880,0.000024
+candidate,2,narrowing,should compare partial functions using their checked telescopes,10528,0.000010
+candidate,2,narrowing,should solve partial function universes without leaking trial assignments,8760,0.000007
+candidate,2,narrowing,should compare a partial datatype with its eta-expanded alias,7224,0.000005
+candidate,2,narrowing,should ensure that a repeated variable is an argument the solution ignores,7752,0.000006
+candidate,2,narrowing,should ensure that a repetition restricts the metavariable to what is mentioned,7904,0.000006
+candidate,2,narrowing,should postpone narrowing until a written operand can use its scope,3416,0.000003
+candidate,2,narrowing,should release a preserved scope when checking raises,3584,0.000003
+candidate,2,narrowing,should immediately retry an intersection of distinct pattern heads,32016,0.000015
+candidate,2,narrowing,should prune beside a rigid application and solve the remaining equations,5048,0.000005
+candidate,2,narrowing,should ensure that a kept metavariable is the one left unsolved,11832,0.000004
+candidate,2,metavariables,should recover a uniquely supplied generalizable parameter,3048,0.000004
+candidate,2,metavariables,should recover fields of a frozen generalizable parameter in either order,9728,0.000011
+candidate,2,metavariables,should preserve the order of nested fields and reject ambiguous slots,3864,0.000003
+candidate,2,metavariables,should bound field selection before installing a solution,6592,0.000003
+candidate,2,metavariables,should postpone projection of a kept parameter outside its allowed scope,10040,0.000003
+candidate,2,metavariables,should ensure that a frozen metavariable is not solved,5480,0.000004
+candidate,2,metavariables,should solve an argument equation once its common head is frozen,2640,0.000004
+candidate,2,metavariables,should keep applied definitions shared across full solutions and evaluation,3987888,0.001205
+candidate,2,metavariables,should leave invalid neutral solutions to the ordinary occurrence checks,3728,0.000013
+candidate,2,metavariables,should share large constructor solutions only under the same binders,86669344,0.156363
+candidate,2,metavariables,"should preserve occurrence, projection and scope checks in constructor solutions",28688,0.000020
+candidate,2,metavariables,should discard an unrepresentable transport level without losing the constructor solution,5208,0.000006
+candidate,2,metavariables,should propagate depth exhaustion during a constructor assignment,11704,0.000003
+candidate,2,metavariables,should leave a constructor assignment uninstalled on fuel exhaustion,4912,0.000003
+candidate,2,metavariables,should ensure that solutions stay in scope and acyclic,4792,0.000003
+candidate,2,metavariables,"should ensure that undecided equations are postponed, not guessed",6224,0.000008
+candidate,2,retry,should reuse only completed retries with identical operands and context,14544,0.015526
+candidate,2,retry,"should forget completed retries on solving, postponement and rollback",7632,0.003361
+candidate,2,retry,should retry earlier equations after a later one solves their blocker,6320,0.000013
+candidate,2,projection_pruning,should restrict arguments applied to a known relevant projection,26920,0.000019
+candidate,2,projection_pruning,should restrict a fully applied family field without record eta,55232,0.000020
+candidate,2,projection_pruning,should prune an applied eta field only when its sibling suffices,47856,0.000026
+candidate,2,projection_pruning,should separate a bare field from its sibling under a rigid function,38832,0.000015
+candidate,2,projection_pruning,should invert a unique projected input beside independent observations,28544,0.000011
+candidate,2,projection_pruning,should check a projected call's companion equation before assignment,59992,0.000018
+candidate,2,spines,should keep the common positions of two linear variable spines,4112,0.000005
+candidate,2,spines,should leave repeated and preserved spines alone,5112,0.000002
+candidate,2,spines,should choose the explicit field for a postponed result family,10160,0.000006
+candidate,2,spines,should exclude duplicated record fields from a postponed family solution,10352,0.000006
+candidate,2,spines,should infer an independent family parameter beside a repeated eta pair,25144,0.000007
+candidate,2,spines,should infer an independent parameter before a pair and a final variable,38448,0.000009
+candidate,2,spines,should invert both levels of a nested eta pair,11648,0.000007
+candidate,2,spines,should invert an eta record constructor of variables in a family,21928,0.000006
+candidate,2,spines,should project the fields of an inverted record argument,341336,0.000049
+candidate,2,spines,should read a field determined by an earlier argument there,11912,0.000003
+candidate,2,spines,should keep a family over a data constructor postponed,3960,0.000002
+candidate,2,trials,should distinguish a successful probe from mismatch and blocking,2632,0.000003
+candidate,2,trials,should restore assignments and constraints after a failed trial,3336,0.000002
+candidate,2,trials,should reclaim pruned metavariables after an undecided trial,3088,0.000003
+candidate,2,trials,should let an outer trial undo what a nested trial committed,3240,0.000003
+candidate,2,trials,should roll back a probe that exhausts the metavariable budget,2808,0.000011
+candidate,2,trials,should ensure that pattern equations are solved by renaming,3240,0.000004
+candidate,2,trials,should ensure that projections of a variable are pattern arguments,12840,0.000006
+candidate,2,trials,should assemble an eta pair from matching postponed projections,97616,0.000023
+candidate,2,trials,should reconstruct a wrapped eta pair from exactly its two fields,55272,0.000016
+candidate,2,trials,should recover an eta pair inside a blocked projection,50760,0.000016
+reference,2,inference,should return the original equation when a postponed call mismatches,3312,0.000038
+reference,2,inference,should compare a blocked call when its reduction returns a rigid argument,6528,0.000019
+reference,2,inference,should wait for both blocked literal matches before comparing their results,7408,0.000017
+reference,2,inference,should postpone when reduction can return the same blocked call,6136,0.000006
+reference,2,inference,should infer a blocked argument when both calls pass the same fixed result,20224,0.000012
+reference,2,inference,should keep a reducing solution available when the forwarded argument is free,10264,0.000006
+reference,2,inference,should infer a blocked argument when reduction returns a constructor,12656,0.000003
+reference,2,inference,should compare a function awaiting an argument with a variable by eta,4136,0.000004
+reference,2,inference,should keep a reducing choice possible for an eta record result,7568,0.000004
+reference,2,inference,should infer blocked arguments when all literal clauses return known heads,11376,0.000007
+reference,2,inference,should postpone literal clauses that can return the same blocked call,13728,0.000005
+reference,2,inference,should cancel literal prefixes without dropping the open addends,26160,0.000019
+reference,2,inference,should infer a natural addend from successors of the same neutral,5560,0.000004
+reference,2,inference,should keep a neutral tail when recovering an addend from a blocked sum,7624,0.000005
+reference,2,inference,should compare blocked sums when the second addend has a distinct head,12544,0.000006
+reference,2,inference,should invert addition only through a head its clauses can return,41880,0.000019
+reference,2,narrowing,should compare partial functions using their checked telescopes,10528,0.000013
+reference,2,narrowing,should solve partial function universes without leaking trial assignments,8760,0.000013
+reference,2,narrowing,should compare a partial datatype with its eta-expanded alias,7224,0.000005
+reference,2,narrowing,should ensure that a repeated variable is an argument the solution ignores,7752,0.000007
+reference,2,narrowing,should ensure that a repetition restricts the metavariable to what is mentioned,7904,0.000007
+reference,2,narrowing,should postpone narrowing until a written operand can use its scope,3416,0.000008
+reference,2,narrowing,should release a preserved scope when checking raises,3584,0.000008
+reference,2,narrowing,should immediately retry an intersection of distinct pattern heads,32016,0.000019
+reference,2,narrowing,should prune beside a rigid application and solve the remaining equations,5048,0.000006
+reference,2,narrowing,should ensure that a kept metavariable is the one left unsolved,11832,0.000004
+reference,2,metavariables,should recover a uniquely supplied generalizable parameter,3048,0.000002
+reference,2,metavariables,should recover fields of a frozen generalizable parameter in either order,9728,0.000016
+reference,2,metavariables,should preserve the order of nested fields and reject ambiguous slots,3864,0.000004
+reference,2,metavariables,should bound field selection before installing a solution,6592,0.000003
+reference,2,metavariables,should postpone projection of a kept parameter outside its allowed scope,10040,0.000009
+reference,2,metavariables,should ensure that a frozen metavariable is not solved,5480,0.000006
+reference,2,metavariables,should solve an argument equation once its common head is frozen,2640,0.000004
+reference,2,metavariables,should keep applied definitions shared across full solutions and evaluation,3987888,0.001293
+reference,2,metavariables,should leave invalid neutral solutions to the ordinary occurrence checks,3728,0.000013
+reference,2,metavariables,should share large constructor solutions only under the same binders,86669344,0.149200
+reference,2,metavariables,"should preserve occurrence, projection and scope checks in constructor solutions",28688,0.000024
+reference,2,metavariables,should discard an unrepresentable transport level without losing the constructor solution,5208,0.000007
+reference,2,metavariables,should propagate depth exhaustion during a constructor assignment,11704,0.000004
+reference,2,metavariables,should leave a constructor assignment uninstalled on fuel exhaustion,4912,0.000010
+reference,2,metavariables,should ensure that solutions stay in scope and acyclic,4792,0.000005
+reference,2,metavariables,"should ensure that undecided equations are postponed, not guessed",6224,0.000009
+reference,2,retry,should reuse only completed retries with identical operands and context,14544,0.016204
+reference,2,retry,"should forget completed retries on solving, postponement and rollback",7632,0.003310
+reference,2,retry,should retry earlier equations after a later one solves their blocker,6320,0.000014
+reference,2,projection_pruning,should restrict arguments applied to a known relevant projection,26920,0.000020
+reference,2,projection_pruning,should restrict a fully applied family field without record eta,55232,0.000020
+reference,2,projection_pruning,should prune an applied eta field only when its sibling suffices,47856,0.000017
+reference,2,projection_pruning,should separate a bare field from its sibling under a rigid function,38832,0.000013
+reference,2,projection_pruning,should invert a unique projected input beside independent observations,28544,0.000009
+reference,2,projection_pruning,should check a projected call's companion equation before assignment,60696,0.000018
+reference,2,spines,should keep the common positions of two linear variable spines,4112,0.000005
+reference,2,spines,should leave repeated and preserved spines alone,5112,0.000002
+reference,2,spines,should choose the explicit field for a postponed result family,10160,0.000007
+reference,2,spines,should exclude duplicated record fields from a postponed family solution,10352,0.000006
+reference,2,spines,should infer an independent family parameter beside a repeated eta pair,25144,0.000007
+reference,2,spines,should infer an independent parameter before a pair and a final variable,38448,0.000011
+reference,2,spines,should invert both levels of a nested eta pair,11648,0.000007
+reference,2,spines,should invert an eta record constructor of variables in a family,21928,0.000006
+reference,2,spines,should project the fields of an inverted record argument,341336,0.000045
+reference,2,spines,should read a field determined by an earlier argument there,11912,0.000003
+reference,2,spines,should keep a family over a data constructor postponed,3960,0.000002
+reference,2,trials,should distinguish a successful probe from mismatch and blocking,2632,0.000002
+reference,2,trials,should restore assignments and constraints after a failed trial,3336,0.000003
+reference,2,trials,should reclaim pruned metavariables after an undecided trial,3088,0.000003
+reference,2,trials,should let an outer trial undo what a nested trial committed,3240,0.000002
+reference,2,trials,should roll back a probe that exhausts the metavariable budget,2808,0.000004
+reference,2,trials,should ensure that pattern equations are solved by renaming,3240,0.000003
+reference,2,trials,should ensure that projections of a variable are pattern arguments,12840,0.000005
+reference,2,trials,should assemble an eta pair from matching postponed projections,97616,0.000021
+reference,2,trials,should reconstruct a wrapped eta pair from exactly its two fields,55272,0.000014
+reference,2,trials,should recover an eta pair inside a blocked projection,50760,0.000015

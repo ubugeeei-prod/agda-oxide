@@ -56,7 +56,14 @@
 (library
  (name unify)
  (public_name agx-semantics.unify)
- (modules unify unify_clause_heads unify_faces unify_interval unify_variance)
+ (modules
+  unify
+  unify_clause_heads
+  unify_faces
+  unify_inference
+  unify_interval
+  unify_metavariables
+  unify_variance)
  (libraries agx-semantics.term agx-semantics.eval agx-semantics.rename)
  (ocamlopt_flags
   (:standard -O3 -zero-alloc-check all -alert @unsafe_multidomain)))
