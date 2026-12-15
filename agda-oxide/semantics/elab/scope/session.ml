@@ -211,29 +211,6 @@ let add_rewrite_rules e = function
       Term.extend_rewrite_rules e.core ~previous:before
         (Interface.rewrite_rules view)
 
-(* Checked equality with an Agda-style mismatch report. *)
-(* A metavariable of a record type with eta is a tuple of its fields. Agda
-   compares a projection of it by expanding it, so a comparison that fails
-   on one is tried again once it is expanded. *)
-let equate_types e ctx token inferred expected =
-  Term.set_origin e.core token;
-  let mismatch () =
-    fail e token
-      (Printf.sprintf "%s !=< %s" (show e ctx inferred) (show e ctx expected))
-  in
-  try
-    Unify.equate_types e.core
-      ~variable_type:(stack_ fun slot -> Context.slot_type ctx slot)
-      ctx.Context.level inferred expected
-  with Term.Mismatch -> (
-    if not (e.hooks.expand_projected e ctx inferred expected) then mismatch ()
-    else
-      try
-        Unify.equate_types e.core
-          ~variable_type:(stack_ fun slot -> Context.slot_type ctx slot)
-          ctx.level inferred expected
-      with Term.Mismatch -> mismatch ())
-
 (* Abstract and opaque definitions. Outside the scope that may unfold it, a
    sealed function withholds its case tree and a sealed record its
    eta-equality. Switching scopes discloses and withholds them, so evaluation
@@ -574,7 +551,7 @@ let proposition_domain e ctx sort domain =
    carrier or level must be a bare variable in the original telescope.
    Leave projections and applied variables to the ordinary obligation,
    which remains in the queue and checks the solution again. *)
-let infer_solution_levels e =
+let infer_solution_levels ~budget e =
   let core = e.core in
   let inspect obligation =
     match (obligation.obligation_type, obligation.obligation_meta) with
@@ -606,7 +583,52 @@ let infer_solution_levels e =
         inspect x;
         loop (budget - 1) xs
   in
-  loop 16 e.obligations
+  loop budget e.obligations
+
+(* A local family can distinguish compositions that agree only on their
+   common face. Typed comparison of the arguments needs the universe
+   of the inferred carrier before it can compare their walls. Retry
+   only after a bounded pass has actually solved an obligation. *)
+let infer_family_levels e inferred expected =
+  e.obligations <> []
+  && Options.cubical e.options <> `None
+  && (not (Options.cumulativity e.options))
+  && (not (Eval.rewriting_active e.core))
+  && e.core.operand_capture = None
+  &&
+  match (Eval.force e.core inferred, Eval.force e.core expected) with
+  | Term.VRigid (x, _ :: _), Term.VRigid (y, _ :: _) when x = y ->
+      let solved = Term.solved_count e.core in
+      infer_solution_levels ~budget:32 e;
+      solved <> Term.solved_count e.core
+  | _ -> false
+
+(* Checked equality with an Agda-style mismatch report. *)
+(* A metavariable of a record type with eta is a tuple of its fields. Agda
+   compares a projection of it by expanding it, so a comparison that fails
+   on one is tried again once it is expanded. *)
+let equate_types e ctx token inferred expected =
+  Term.set_origin e.core token;
+  let mismatch () =
+    fail e token
+      (Printf.sprintf "%s !=< %s" (show e ctx inferred) (show e ctx expected))
+  in
+  try
+    Unify.equate_types e.core
+      ~variable_type:(stack_ fun slot -> Context.slot_type ctx slot)
+      ctx.Context.level inferred expected
+  with Term.Mismatch -> (
+    if
+      not
+        (e.hooks.expand_projected e ctx inferred expected
+        || infer_family_levels e inferred expected)
+    then mismatch ()
+    else
+      try
+        Unify.equate_types e.core
+          ~variable_type:(stack_ fun slot -> Context.slot_type ctx slot)
+          ctx.level inferred expected
+      with Term.Mismatch -> mismatch ())
 
 let rec contains_join budget = function
   | _ when budget <= 0 -> false
@@ -624,5 +646,5 @@ let unify e ctx token inferred expected =
     && Options.cubical e.options = `None
     && (not (Eval.rewriting_active e.core))
     && e.core.operand_capture = None
-  then infer_solution_levels e;
+  then infer_solution_levels ~budget:16 e;
   equate_types e ctx token inferred expected

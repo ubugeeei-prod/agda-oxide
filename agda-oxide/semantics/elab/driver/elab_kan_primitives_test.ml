@@ -2,6 +2,29 @@ let accepts, rejects, cubical, interval, primitive_module =
   Elab_check_support_test.(accepts, rejects, cubical, interval, primitive_module)
 
 let register it =
+  it "should compare local family arguments after inferring a composition level"
+    (fun () ->
+      let source wall argument =
+        Printf.sprintf
+          {|
+open import Agda.Primitive.Cubical using (I; i0; primHComp)
+  renaming (primIMin to _∧_; primIMax to _∨_; primINeg to ~_)
+side : ∀ {u} {A : Set u} (i : I) (p : I → A) → A
+side i p = primHComp {φ = i} (λ j _ → p j) (p i0)
+postulate at : (P : I → Set) → P i0
+test : ∀ {u} (A : Set u) (i : I) (p q : I → A) (F : A → Set)
+     → F (primHComp {φ = i ∨ ~ i} (λ j _ → p %s) (p i0))
+test A i p q F = at (λ _ → F (%s))
+|}
+          wall argument
+      in
+      let accepts = Source_cases.accepts ~bare:true ~options:cubical in
+      let rejects = Source_cases.rejects ~bare:true ~options:cubical in
+      let full = source "(j ∧ (i ∨ ~ i))" in
+      accepts (full "side (i ∨ ~ i) p");
+      accepts (full "side {A = A} (i ∨ ~ i) p");
+      rejects (full "side (i ∨ ~ i) q") "!=<";
+      rejects (source "(j ∧ i)" "side (i ∨ ~ i) p") "!=<");
   it "should settle an inferred carrier level before comparing path walls"
     (fun () ->
       let source wall body =
