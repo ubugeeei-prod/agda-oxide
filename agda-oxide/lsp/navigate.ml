@@ -15,18 +15,60 @@ let offset document value =
 let occurrence index document value =
   Navigation.at_cursor index ~offset:(offset document value)
 
-let hover index document value =
+type hover_format = Markdown | Plaintext
+
+(* Render from the symbol so punctuation in Agda names and comments survives. *)
+let plain_hover (symbol : Navigation.symbol) =
+  let buffer = Buffer.create 256 in
+  let add text = Buffer.add_string buffer text in
+  let field label value =
+    add label;
+    add value
+  in
+  let optional label = function
+    | None -> ()
+    | Some value -> field label value
+  in
+  let named =
+    symbol.kind <> Navigation.Variable && symbol.kind <> Navigation.Literal
+  in
+  (match symbol.kind with
+  | Navigation.Module -> field "module " symbol.qualified
+  | kind ->
+      add symbol.name;
+      optional " : " symbol.type_;
+      field "\n" (String.capitalize_ascii (Navigation.kind_name kind));
+      if named then field " " symbol.qualified;
+      if kind <> Navigation.Variable then
+        optional "\nModule " symbol.module_name);
+  (match symbol.site with
+  | Some site ->
+      if Option.is_some (Navigation.builtin_module ~path:site.path) then
+        add " (embedded)"
+  | None -> if named then add " (provided by the checker)");
+  List.iter
+    (fun name ->
+      field
+        (if String.equal name symbol.name then "\nprimitive " else "\nBUILTIN ")
+        name)
+    symbol.builtins;
+  optional "\n\n" (Option.bind symbol.site Navigation.documentation);
+  Buffer.contents buffer
+
+let hover ?(format = Markdown) index document value =
   match occurrence index document value with
   | None -> Json.null
   | Some occurrence ->
+      let kind, text =
+        match format with
+        | Markdown -> ("markdown", Navigation.hover occurrence)
+        | Plaintext -> ("plaintext", plain_hover occurrence.symbol)
+      in
       Wire.object_
         [
           ( "contents",
             Wire.object_
-              [
-                ("kind", Json.string "markdown");
-                ("value", Json.string (Navigation.hover occurrence));
-              ] );
+              [ ("kind", Json.string kind); ("value", Json.string text) ] );
           ("range", Wire.range document occurrence.start occurrence.length);
         ]
 

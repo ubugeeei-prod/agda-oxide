@@ -7,6 +7,7 @@ type t = {
   mutable phase : phase;
   mutable proof_actions : bool;
   mutable folding_limit : int;
+  mutable hover_format : Navigate.hover_format;
   mutable watch_registration : watch_registration;
   (* By open document, the classes of its last semantic tokens, carried into
      the next revision where its check stops early. Closing forgets them. *)
@@ -31,6 +32,7 @@ let create ?workspace () =
     phase = Created;
     proof_actions = false;
     folding_limit = Outline.max_folding_ranges;
+    hover_format = Navigate.Markdown;
     watch_registration = Inactive;
     highlighted = Hashtbl.create 8;
   }
@@ -58,6 +60,21 @@ let supports_proof_actions capabilities =
   versioned && literals
 
 let virtual_document_method = "agx/virtualDocument"
+
+let hover_format capabilities =
+  let hover = Wire.object_path capabilities [ "textDocument"; "hover" ] in
+  match Json.object_member hover "contentFormat" with
+  | None -> Navigate.Markdown
+  | Some (Json.Array formats) ->
+      let choose selected value =
+        match (selected, Wire.text value) with
+        | None, "markdown" -> Some Navigate.Markdown
+        | None, "plaintext" -> Some Navigate.Plaintext
+        | _ -> selected
+      in
+      Option.value ~default:Navigate.Markdown
+        (List.fold_left choose None formats)
+  | Some _ -> Wire.invalid "expected a hover contentFormat array"
 
 let folding_limit capabilities =
   let folding =
@@ -114,6 +131,7 @@ let initialize session ~watch_files request =
   let value = Wire.params request in
   let capabilities = Wire.require_object (Wire.required value "capabilities") in
   session.folding_limit <- folding_limit capabilities;
+  session.hover_format <- hover_format capabilities;
   session.proof_actions <- supports_proof_actions capabilities;
   let watched_files =
     Wire.object_path capabilities [ "workspace"; "didChangeWatchedFiles" ]
@@ -300,7 +318,8 @@ let serve session (files @ local) (request : Json_rpc.request) method_ ~reply
       let document = open_document session value in
       let index = Sync.navigation session.sync files document in
       reply
-        (if method_ = Hover then Navigate.hover index document value
+        (if method_ = Hover then
+           Navigate.hover ~format:session.hover_format index document value
          else if method_ = Definition then
            Navigate.definition session.workspace index document value
          else Navigate.document_highlight index document value)

@@ -79,8 +79,10 @@ Hover and go to definition read the
 [navigation index](../semantics/navigation/README.md) of the document's current
 check: the one with its imports for a local file the host reads, otherwise
 the standalone check. A position names the innermost resolved occurrence at
-it, or the one the cursor follows. Hover answers Markdown with the type the
-checker prints, the kind, the qualified name, the defining module, `BUILTIN`
+it, or the one the cursor follows. Hover uses the first supported format in
+`textDocument.hover.contentFormat` (`plaintext` or `markdown`), defaulting to
+Markdown when neither is listed. It shows the type the checker prints,
+the kind, the qualified name, the defining module, `BUILTIN`
 bindings, and the comment before the declaration. A variable shows its type
 in the context of the use. Definition answers the declaration's location: in
 the document, in another local file by its `file://` URI, or in an embedded

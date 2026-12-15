@@ -66,7 +66,7 @@ let () =
   in
   let navigation_source =
     "open import Agda.Builtin.Nat\n\
-     -- | Two, by construction.\n\
+     -- | Two, by construction. Apply `suc` twice.\n\
      two : Nat\n\
      two = suc (suc zero)\n\
      \u{1D538} : Nat\n\
@@ -139,6 +139,72 @@ let () =
       assert_eq ~expected:None (hover_text session 1 0);
       equal_int ~expected:(-32602)
         (error_code (call session "textDocument/hover" (position 5 1))));
+  let initialize_hover session formats =
+    let hover = object_ [ ("contentFormat", formats) ] in
+    let document = object_ [ ("hover", hover) ] in
+    let capabilities = object_ [ ("textDocument", document) ] in
+    call session "initialize" (object_ [ ("capabilities", capabilities) ])
+  in
+  it "should honor the first supported hover format in each session" (fun () ->
+      let start formats =
+        let session = Lsp.create () in
+        ignore
+          (result
+             (initialize_hover session
+                (Json.array (List.map Json.string formats))));
+        ignore (open_document session navigation_source);
+        session
+      in
+      let plain = start [ "plaintext" ] in
+      let markdown = start [ "markdown"; "plaintext" ] in
+      let hover session line character =
+        result (call session "textDocument/hover" (position line character))
+      in
+      let reply = hover plain 5 6 in
+      assert_eq ~show:Json.render
+        ~expected:(range (5, 5) (5, 8))
+        (field reply "range");
+      assert_eq ~show:Json.render
+        ~expected:
+          (object_
+             [
+               ("kind", Json.string "plaintext");
+               ( "value",
+                 Json.string
+                   "two : Nat\n\
+                    Function two\n\n\
+                    Two, by construction. Apply `suc` twice." );
+             ])
+        (field reply "contents");
+      assert_eq ~show:Json.render ~expected:reply
+        (hover (start [ "future"; "plaintext"; "markdown" ]) 5 6);
+      assert_eq ~show:Json.render
+        ~expected:
+          (Json.string
+             "suc : Nat → Nat\n\
+              Constructor Agda.Builtin.Nat.suc\n\
+              Module Agda.Builtin.Nat (embedded)\n\
+              BUILTIN SUC")
+        (field (field (hover plain 3 7) "contents") "value");
+      assert_eq ~expected:Json.null (hover plain 1 0);
+      let rich = hover_text markdown 5 6 in
+      require (Option.is_some rich) "missing Markdown hover";
+      assert_eq ~expected:rich (hover_text (start []) 5 6);
+      assert_eq ~expected:rich (hover_text (start [ "future" ]) 5 6));
+  it "should reject malformed hover formats and allow initialization to retry"
+    (fun () ->
+      let session = Lsp.create () in
+      List.iter
+        (fun formats ->
+          equal_int ~expected:(-32602)
+            (error_code (initialize_hover session formats)))
+        [
+          Json.string "plaintext";
+          Json.array [ Json.string "plaintext"; Json.null ];
+        ];
+      initialize session;
+      ignore (open_document session navigation_source);
+      require (Option.is_some (hover_text session 5 6)) "missing default hover");
   let highlight session line character =
     call session "textDocument/documentHighlight" (position line character)
   in

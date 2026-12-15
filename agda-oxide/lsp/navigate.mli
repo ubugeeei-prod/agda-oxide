@@ -3,10 +3,17 @@
     a zero-based line and UTF-16 character; malformed positions raise
     [Wire.Request_error]. *)
 
+type hover_format = Markdown | Plaintext
+
 val hover :
-  Navigation.t -> Workspace.document -> (string * Json.t) list -> Json.t
-(** Markdown for the name at the cursor, or [null] when the cursor is on no
-    resolved name. An editor cursor right after a name still names it. *)
+  ?format:hover_format ->
+  Navigation.t ->
+  Workspace.document ->
+  (string * Json.t) list ->
+  Json.t
+(** The name at the cursor in the negotiated format (default Markdown), or
+    [null] when the cursor is on no resolved name. An editor cursor right after
+    a name still names it. *)
 
 val definition :
   Workspace.t ->
