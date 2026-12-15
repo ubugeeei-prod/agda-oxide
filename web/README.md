@@ -47,13 +47,13 @@ the repaired source with the Wasm worker.
 [`docs/content/`](docs/content), listed in reading order in
 [`docs/layout.ts`](docs/layout.ts). The build first runs
 [`ag2o-docs_site`](../lib/agda/docs_site/README.md), a site generator written
-in Agda and committed compiled in `docs/generated/`, which writes each page's
+in Agda and compiled by Dune into `docs/generated/`, which writes each page's
 source to `docs/<path>index.html`: a title, a description and one
 `<article>`. The build then frames it with the frontispiece and its contents,
 a folio number, "On this page" and the previous and next links. The
-development server rebuilds the sources when a Markdown file changes; after a
-change to the Agda libraries, `dune build @web/docs/runtest` reports the stale
-generator and `dune promote` updates it. The single page's old anchors, such
+development server rebuilds the sources when a Markdown file changes. After a
+change to the Agda libraries, `dune build @web/docs/generated` refreshes the
+generator. The single page's old anchors, such
 as `docs/#tools`, lead to their pages.
 [Documentation pages record](../.x/decisions/1357_documentation_pages.md) ·
 [Markdown record](../.x/decisions/1372_docs_from_markdown.md)
@@ -278,7 +278,7 @@ in every app, `build` in dependency order so `site` assembles last, and
 
 ```sh
 opam install --switch=. --yes 'wasm_of_ocaml-compiler.6.4.1+ox'
-opam exec --switch=. -- dune build --profile wasm web/playground/agx_worker.bc.wasm.js
+opam exec --switch=. -- dune build --profile wasm @web/generated web/playground/agx_worker.bc.wasm.js
 pnpm --dir web install --frozen-lockfile
 pnpm --dir web check
 pnpm --dir web unit
@@ -286,6 +286,10 @@ pnpm --dir web build
 pnpm --dir web exec playwright install chromium webkit
 pnpm --dir web test
 ```
+
+`@web/generated` builds the documentation generator, editor core, and demo
+modules from Agda into their `generated/` directories. The site checks and
+build use those files. `dune clean` removes them.
 
 `pnpm --dir web/docs dev` serves one app; links to the other apps work only
 in the assembled site.

@@ -2,7 +2,7 @@
 
 This page edits Agda with a core written in Agda. The text, the line index,
 the selections and the undo history are [`ag2o-editor`](../../lib/agda/editor/README.md),
-compiled by `ag2o build --target js` into [`generated/`](generated). The page
+compiled by `ag2o build --target js` into `generated/`. The page
 renders, routes input and talks to the checker:
 
 - [`src/core.ts`](src/core.ts) wraps the compiled module with numbers and
@@ -31,5 +31,5 @@ design.
 The browser tests run in Chromium, through EditContext, and in WebKit,
 through the textarea fallback (the `editor` and `editor-webkit` projects).
 
-`dune build @web/editor/runtest` rebuilds the core and fails when
-the committed copy is stale.
+`dune build @web/editor/generated` builds the core and its TypeScript
+declarations before the web checks and build.

@@ -65,11 +65,11 @@ jobs:
           test ! -d ~/.agx_opam/_opam || ln -s ~/.agx_opam/_opam _opam
       - name: Prepare the pinned OxCaml switch
         run: nix run .#x -- setup
-      - name: Install Wasm_of_ocaml and build agx
+      - name: Install Wasm_of_ocaml and generate the web inputs
         run: |
           nix develop -c nix shell "github:NixOS/nixpkgs/$BINARYEN_NIXPKGS#binaryen" -c wasm-opt --version
           nix develop -c nix shell "github:NixOS/nixpkgs/$BINARYEN_NIXPKGS#binaryen" -c opam install --switch=. --yes --no-depexts "$WASM_OF_OCAML_PACKAGE"
-          nix develop -c nix shell "github:NixOS/nixpkgs/$BINARYEN_NIXPKGS#binaryen" -c opam exec --switch=. -- dune build --profile wasm web/playground/agx_worker.bc.wasm.js
+          nix develop -c nix shell "github:NixOS/nixpkgs/$BINARYEN_NIXPKGS#binaryen" -c opam exec --switch=. -- dune build --profile wasm @web/generated web/playground/agx_worker.bc.wasm.js
       - name: Retain a freshly built local switch
         run: test -L _opam || cp -a _opam ~/.agx_opam/
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0

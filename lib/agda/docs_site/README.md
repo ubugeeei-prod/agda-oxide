@@ -21,9 +21,9 @@ rebuilt from the allowlist of `markdown.allowlist`.
 layout drops the `<h1>`'s anchor and the final line feed of each code block,
 which the hand-written pages did not have.
 
-`web/docs` runs a compiled copy of it, `web/docs/generated/docs_site.mjs`,
-which `web/docs/dune` keeps up to date: after changing this library or
-`ag2o-markdown`, run `dune build @web/docs/runtest` and `dune promote`.
+`web/docs` runs a compiled copy of it, `web/docs/generated/docs_site.mjs`.
+Run `dune build @web/docs/generated` after changing this library or
+`ag2o-markdown` to refresh the generator used by Vite.
 `./x docs` compiles it with the current ag2o and compares the pages with
 those the site build last wrote.
 

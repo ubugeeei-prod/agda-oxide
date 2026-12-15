@@ -2,3 +2,6 @@ dist/
 node_modules/
 playwright-report/
 test-results/
+/agda_demo/generated/
+/docs/generated/
+/editor/generated/

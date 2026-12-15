@@ -2,12 +2,15 @@
 
 (dirs :standard \ node_modules)
 
-; The site builds the page sources from content/ with the committed copy of
-; ag2o-docs_site in generated/, so it does not need ag2o. These rules
-; rebuild the generator and fail when the copy is stale; run `dune promote`
-; after reviewing the difference.
+; Build the browser inputs from their Agda sources. Vite reads the promoted
+; files, which Dune removes from the source tree on clean.
 
 (rule
+ (alias generated)
+ (mode
+  (promote
+   (until-clean)
+   (into generated)))
  (targets docs_site.mjs docs_site.d.mts)
  (deps
   (glob_files_rec ../../lib/agda/prelude/*.agda)
@@ -32,12 +35,7 @@
    docs_site.mjs
    ../../lib/agda/docs_site/docs_site/build.agda)))
 
-(rule
- (alias runtest)
- (action
-  (diff generated/docs_site.mjs docs_site.mjs)))
-
-(rule
- (alias runtest)
- (action
-  (diff generated/docs_site.d.mts docs_site.d.mts)))
+(alias
+ (name runtest)
+ (deps
+  (alias generated)))

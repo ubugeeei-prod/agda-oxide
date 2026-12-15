@@ -2,11 +2,15 @@
 
 (dirs :standard \ node_modules)
 
-; The page imports the committed copy in generated/, so the site build does
-; not need ag2o. These rules rebuild it and fail when the copy is stale; run
-; `dune promote` after reviewing the difference.
+; Build the browser inputs from their Agda sources. Vite reads the promoted
+; files, which Dune removes from the source tree on clean.
 
 (rule
+ (alias generated)
+ (mode
+  (promote
+   (until-clean)
+   (into generated)))
  (targets counter.mjs counter.d.mts)
  (deps counter.agda)
  (action
@@ -26,20 +30,15 @@
    counter.mjs
    counter.agda)))
 
-(rule
- (alias runtest)
- (action
-  (diff generated/counter.mjs counter.mjs)))
-
-(rule
- (alias runtest)
- (action
-  (diff generated/counter.d.mts counter.d.mts)))
-
 ; The signal counter uses lane B's libraries. Ag2O does not resolve
 ; depend: yet, so each library directory is an include.
 
 (rule
+ (alias generated)
+ (mode
+  (promote
+   (until-clean)
+   (into generated)))
  (targets signal_counter.mjs signal_counter.d.mts)
  (deps
   signal_counter.agda
@@ -69,20 +68,15 @@
    signal_counter.mjs
    signal_counter.agda)))
 
-(rule
- (alias runtest)
- (action
-  (diff generated/signal_counter.mjs signal_counter.mjs)))
-
-(rule
- (alias runtest)
- (action
-  (diff generated/signal_counter.d.mts signal_counter.d.mts)))
-
 ; The markup counter: lane B's ui.core through html⟦ ⟧, mounted by
 ; ui_runtime.ts, which reads the handlers from the view.
 
 (rule
+ (alias generated)
+ (mode
+  (promote
+   (until-clean)
+   (into generated)))
  (targets html_counter.mjs html_counter.d.mts)
  (deps
   html_counter.agda
@@ -111,20 +105,15 @@
    html_counter.mjs
    html_counter.agda)))
 
-(rule
- (alias runtest)
- (action
-  (diff generated/html_counter.mjs html_counter.mjs)))
-
-(rule
- (alias runtest)
- (action
-  (diff generated/html_counter.d.mts html_counter.d.mts)))
-
 ; The markup search box, whose results follow a debounced asynchronous
 ; signal through Suspense and an error boundary.
 
 (rule
+ (alias generated)
+ (mode
+  (promote
+   (until-clean)
+   (into generated)))
  (targets search.mjs search.d.mts)
  (deps
   search.agda
@@ -153,21 +142,16 @@
    search.mjs
    search.agda)))
 
-(rule
- (alias runtest)
- (action
-  (diff generated/search.mjs search.mjs)))
-
-(rule
- (alias runtest)
- (action
-  (diff generated/search.d.mts search.d.mts)))
-
 ; The same pages on the UI runtime written in Agda (ffi_ui.run): once as a
 ; Wasm GC module with its host module, and once as JavaScript, which the
 ; browser tests compare with the Wasm build.
 
 (rule
+ (alias generated)
+ (mode
+  (promote
+   (until-clean)
+   (into generated)))
  (targets wasm_demos.wasm wasm_demos.mjs wasm_demos.d.mts)
  (deps
   wasm_demos.agda
@@ -204,21 +188,11 @@
    wasm_demos.agda)))
 
 (rule
- (alias runtest)
- (action
-  (diff generated/wasm_demos.wasm wasm_demos.wasm)))
-
-(rule
- (alias runtest)
- (action
-  (diff generated/wasm_demos.mjs wasm_demos.mjs)))
-
-(rule
- (alias runtest)
- (action
-  (diff generated/wasm_demos.d.mts wasm_demos.d.mts)))
-
-(rule
+ (alias generated)
+ (mode
+  (promote
+   (until-clean)
+   (into generated)))
  (targets wasm_demos_js.mjs wasm_demos_js.d.mts)
  (deps
   wasm_demos.agda
@@ -254,12 +228,7 @@
    wasm_demos_js.mjs
    wasm_demos.agda)))
 
-(rule
- (alias runtest)
- (action
-  (diff generated/wasm_demos_js.mjs wasm_demos_js.mjs)))
-
-(rule
- (alias runtest)
- (action
-  (diff generated/wasm_demos_js.d.mts wasm_demos_js.d.mts)))
+(alias
+ (name runtest)
+ (deps
+  (alias generated)))

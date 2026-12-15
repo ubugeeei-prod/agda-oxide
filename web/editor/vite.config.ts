@@ -5,8 +5,7 @@ import { defineConfig } from "vite-plus";
 
 // An editor whose core is the Agda library ag2o-editor, mounted at editor/
 // beside the playground, and the page that hosts it or Monaco for
-// .x/bench/editor. ag2o's output in generated/ stays byte-identical, because
-// Dune compares it.
+// .x/bench/editor. Dune builds the Agda core into generated/.
 const root = fileURLToPath(new URL(".", import.meta.url));
 
 export default defineConfig({

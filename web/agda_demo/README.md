@@ -4,7 +4,7 @@ This page runs a counter written in Agda. [`counter.agda`](counter.agda) is a
 `--safe` module in the Elm architecture: `init`, `update` and `view` are
 ordinary Agda definitions, and the module proves properties of `update` beside
 them. `ag2o build --target js` compiles it to the ES module and TypeScript
-declarations in [`generated/`](generated). [`host.ts`](host.ts) is the only
+declarations in `generated/`. [`host.ts`](host.ts) is the only
 code that touches the DOM: it renders the `Html` value that `view` returns,
 turns clicks into `Message` values and calls `update`.
 
@@ -54,8 +54,7 @@ ag2o build --target wasm --include … --export counter-at --export todos-at \
   -o generated/wasm_demos.wasm wasm_demos.agda
 ```
 
-The generated files are committed so the site build needs only Vite.
-`dune build @web/agda_demo/runtest` rebuilds them and fails when the
-committed copy is stale.
+`dune build @web/agda_demo/generated` builds the JavaScript, TypeScript
+declarations, and WebAssembly before the web checks and build.
 [Backend record](../../.x/decisions/1341_compile_agda_to_javascript_and_wasm.md) ·
 [Foreign interface record](../../.x/decisions/1342_javascript_foreign_interface.md)

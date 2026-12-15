@@ -2,11 +2,15 @@
 
 (dirs :standard \ node_modules)
 
-; The page imports the committed copy of the Agda core in generated/, so the
-; website build does not need ag2o. These rules rebuild it and fail when the
-; copy is stale; run `dune promote` after reviewing the difference.
+; Build the browser inputs from their Agda sources. Vite reads the promoted
+; files, which Dune removes from the source tree on clean.
 
 (rule
+ (alias generated)
+ (mode
+  (promote
+   (until-clean)
+   (into generated)))
  (targets editor_core.mjs editor_core.d.mts)
  (deps
   (glob_files_rec ../../lib/agda/prelude/*.agda)
@@ -62,12 +66,7 @@
    editor_core.mjs
    ../../lib/agda/editor/editor/host.agda)))
 
-(rule
- (alias runtest)
- (action
-  (diff generated/editor_core.mjs editor_core.mjs)))
-
-(rule
- (alias runtest)
- (action
-  (diff generated/editor_core.d.mts editor_core.d.mts)))
+(alias
+ (name runtest)
+ (deps
+  (alias generated)))
