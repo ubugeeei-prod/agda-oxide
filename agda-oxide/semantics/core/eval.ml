@@ -3673,6 +3673,26 @@ and reduce_transport st id names level family face base rest arguments =
                   | `Base -> apply_all st base rest
                   | `Moved value -> apply_all st value rest
                   | `Stuck reason -> stuck reason)
+              | Term.VDef
+                  ( comp,
+                    [
+                      Term.EApp bottom;
+                      Term.EApp walls;
+                      Term.EApp extent;
+                      Term.EApp carrier;
+                      Term.EApp _;
+                    ] )
+                when rest = [] && comp >= 0 && comp = st.faces.hcomp
+                     && id = st.faces.transport && st.operand_capture = None
+                     && (not (rewriting_active st))
+                     && path_transport_ready st names
+                     && (not (Term.global st comp).sealed)
+                     && (not (Term.global st id).sealed)
+                     && interval_endpoint st face = Some Term.Interval_zero
+                     && is_hit_box st head carrier extent ->
+                  transport_box st id comp names level family face
+                    (force_operand st extent) (force_operand st walls)
+                    (force_operand st bottom)
               | other -> stuck other)
           | `Stuck when rest = [] -> (
               match line with
@@ -3724,6 +3744,85 @@ and reduce_transport st id names level family face base rest arguments =
               | _ -> stuck line)
           | `Stuck -> stuck line)
       | family -> stuck family)
+
+(* Keep this rule to one wall over a unary type parameter, optionally
+   preceded by its universe level. More general extents would require
+   comparing mapped systems on their faces for applied carriers. *)
+and is_hit_box st data carrier extent =
+  let rec path n = function
+    | Term.Pi (_, _, body) when n > 0 ->
+        Term.tick st;
+        path (n - 1) body
+    | Term.App (Term.App (Term.App (Term.App (Term.Def p, _), _), _), _) ->
+        n = 0 && p = st.Term.faces.path
+    | _ -> false
+  in
+  let info = Term.datatype_info st data in
+  let coordinates = function
+    | Term.VRigid (_, []) -> true
+    | v -> (
+        match interval_view st v with
+        | Interval_complement (Term.VRigid (_, [])) -> true
+        | _ -> false)
+  in
+  let unary =
+    match (Term.global st data).type_ with
+    | Term.Pi (_, Term.Sort (Term.Universe _), Term.Sort (Term.Universe _)) ->
+        true
+    | Term.Pi
+        ( _,
+          Term.Def l,
+          Term.Pi (_, Term.Sort (Term.Universe _), Term.Sort (Term.Universe _))
+        ) ->
+        l = Term.level_type
+    | _ -> false
+  in
+  match force st (force_operand st carrier) with
+  | Term.VDef (head, params)
+    when head = data && unary
+         && Array.length info.constructors = 2
+         && List.compare_length_with params info.parameters = 0
+         && coordinates (force st (force_operand st extent)) ->
+      let point = info.constructors.(0) and edge = info.constructors.(1) in
+      let con = Term.constructor_info st edge in
+      let n = con.parameters + con.fields in
+      (Term.constructor_info st point).fields = 1
+      && (not (Term.global st point).sealed)
+      && (not (Term.global st edge).sealed)
+      && n <= 64
+      && path n (Term.global st edge).type_
+  | _ -> false
+
+(* Agda's [compData] transports a box by mapping the same transport
+   over its walls and base. Preserve the original composition extent. *)
+and transport_box st id comp names level family face extent walls bottom =
+  let b = Build.create () in
+  let cap = Build.capture b in
+  let move =
+    Build.applied (Build.global id) [ cap level; cap family; cap face ]
+  in
+  let u = cap walls in
+  let system =
+    Build.lambda "j"
+      (fun j ->
+        Build.lambda ~irrelevant:true "o" (fun o -> move <@> (u <@> j <@> o)))
+      0
+  in
+  let one = Term.VDef (names.Term.endpoints.one, []) in
+  Term.enter st;
+  let start = apply_global st id [ level; family; face; bottom ] in
+  let result =
+    apply_global st comp
+      [
+        apply st level one;
+        apply st family one;
+        extent;
+        eval st (Build.environment b) system;
+        start;
+      ]
+  in
+  st.depth <- st.depth - 1;
+  result
 
 (* Agda's [doPathPKanOp] transports a dependent path by composing
    at the observed point j. Keep the original base on the transport

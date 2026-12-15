@@ -200,6 +200,35 @@ side x i = refl
         (header ^ "  line : (x : B.Bool) → P._≡_ (point x) (point x)\n"
         ^ cell reversed "(line x) refl")
         unsupported);
+  it "should transport both the wall and base of a higher inductive box"
+    (fun () ->
+      let source face coordinate =
+        Printf.sprintf
+          {|{-# OPTIONS --safe --cubical #-}
+module Demo where
+import Agda.Builtin.Cubical.Path as P
+import Agda.Primitive.Cubical as I
+
+data D (X : Set) : Set where
+  p : X → D X
+  l : (x : X) → P._≡_ (p x) (p x)
+
+module _ (X : I.I → Set) (x : X I.i0) where
+  box : I.I → D (X I.i0)
+  box i = I.primHComp (λ j → λ { (i = I.i0) → l x j }) (p x)
+  move : D (X I.i0) → D (X I.i1)
+  move t = I.primTransp (λ k → D (X k)) I.i0 t
+
+  mapped : I.I → D (X I.i1)
+  mapped i = I.primHComp (λ j → λ { (i = %s) → move (l x %s) }) (p (I.primTransp X I.i0 x))
+  same : (i : I.I) → P._≡_ (move (box i)) (mapped i)
+  same i j = mapped i
+|}
+          face coordinate
+      in
+      accepts ~bare:true (source "I.i0" "j");
+      rejects ~bare:true (source "I.i1" "j") "at the endpoint i0";
+      rejects ~bare:true (source "I.i0" "(I.primINeg j)") "at the endpoint i0");
   it "should distinguish an arbitrary path field from a constructor line"
     (fun () ->
       rejects ~bare:true
