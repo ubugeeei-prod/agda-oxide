@@ -1451,6 +1451,80 @@ data D : Bool → Set where
           assert_eq ~expected:Check.Resource
             (Result.get_error (check (steps - 1) positive)).kind)
         Core.[ Reference; Cached; Native; Projection ]);
+  it "should substitute constructor lets while keeping mutual selectors opaque"
+    (fun () ->
+      let input body =
+        Source.of_string
+          ({|{-# OPTIONS --safe --without-K #-}
+module Demo where
+open import Agda.Builtin.Bool using (Bool; true; false)
+data ⊥ : Set where
+|}
+         ^ body)
+      in
+      let source branch domain =
+        input
+          (Printf.sprintf
+             {|mutual
+  F : Bool → Set → Set
+  F true X = X
+  F false X = %s
+  data D : Bool → Set where
+    c : (%s) → D true
+|}
+             branch domain)
+      in
+      let selected b = "let b = " ^ b ^ " in F b (D false)" in
+      let negative = source "X → ⊥" in
+      let cases =
+        [
+          negative (selected "true");
+          negative (selected "false");
+          negative "let G = F true in let H = G in H (D false)";
+          negative "let A = F true (D false) in A";
+          input
+            {|mutual
+  data D : Bool → Set where
+    c : (let b = true in F b (D false)) → D true
+  F : Bool → Set → Set
+  F true X = X
+  F false X = X → ⊥
+|};
+        ]
+      in
+      let positive = source "Bool → X" (selected "true") in
+      let closed =
+        input
+          {|F : Bool → Set → Set
+F true X = X
+F false X = X → ⊥
+data D : Bool → Set where
+  c : (let G = F true in G (D false)) → D true
+|}
+      in
+      let discarded =
+        negative "let K : Set → Set; K X = Bool in K (F false (D false))"
+      in
+      List.iter
+        (fun eval_mode ->
+          let check max_steps = Check.run ~eval_mode ~max_steps in
+          List.iter
+            (fun input ->
+              let diagnostic = Result.get_error (check 1_000 input) in
+              assert_eq ~expected:Check.Typing diagnostic.kind;
+              Test.require
+                (Test.contains diagnostic.message "in the second argument of F")
+                diagnostic.message)
+            cases;
+          ignore (Result.get_ok (check 1_000 discarded));
+          ignore (Result.get_ok (check 1_000 closed));
+          let steps =
+            1_000 - Check.remaining_steps (Result.get_ok (check 1_000 positive))
+          in
+          ignore (Result.get_ok (check steps positive));
+          assert_eq ~expected:Check.Resource
+            (Result.get_error (check (steps - 1) positive)).kind)
+        Core.[ Reference; Cached; Native; Projection ]);
   it "should retain a mutual selector's variance in a later nested use"
     (fun () ->
       let options = "{-# OPTIONS --safe --without-K #-}\n" in

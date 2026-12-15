@@ -220,7 +220,7 @@ let constructor_type e written ordinal constructor =
   else (Core.global e.Session.core constructor).Core.type_
 
 (* The definitions [term] mentions. *)
-let rec iter_defs (on_def : int -> unit) term =
+let rec iter_defs (on_def @ local) term =
   match term with
   | Core.Def id -> on_def id
   | Core.Var _ | Core.Con _ | Core.Meta _ | Core.Lit _ | Core.Sort _ -> ()
@@ -235,7 +235,7 @@ let rec iter_defs (on_def : int -> unit) term =
 
 (* The terms of a function's definition, and the field functions of a
    definition by copatterns. *)
-let iter_definition e id (on_term : Core.term -> unit) =
+let iter_definition e id (on_term @ local) =
   let rec walk = function
     | Core.Body term -> on_term term
     | Core.Bind rest -> walk rest
@@ -245,7 +245,7 @@ let iter_definition e id (on_term : Core.term -> unit) =
     | Core.Split { branches; _ } ->
         Iarray.iter
           (function Some (_, subtree) -> walk subtree | None -> ())
-          branches
+          branches [@nontail]
     | Core.Split_literal { cases; fallback; _ } ->
         Iarray.iter (fun (_, subtree) -> walk subtree) cases;
         walk fallback
@@ -253,9 +253,11 @@ let iter_definition e id (on_term : Core.term -> unit) =
     | Core.Copattern { fields; _ } ->
         Iarray.iter
           (fun field -> if field <> Core.erased then on_term (Core.Def field))
-          fields
+          fields [@nontail]
   in
-  Option.iter (fun (_, tree) -> walk tree) (analysable_function e id)
+  match analysable_function e id with
+  | Some (_, tree) -> walk tree [@nontail]
+  | None -> ()
 
 (* A saturated INLINE clause that only applies its final two variables
    exposes the caller's function and operand. Earlier parameters cannot
@@ -1169,6 +1171,9 @@ let reason g goal =
       in
       (wrong, unique walk)
 
+let inline_let e id =
+  Session.Ids.find_opt e.Session.session.let_values id = Some Session.Inline_let
+
 (* Record the completed datatype [id] in the open mutual group. [token]
    locates its definition and [origins] the type of each constructor for
    diagnostics. A record declared without [inductive] must not be
@@ -1178,9 +1183,10 @@ let reason g goal =
    normalises its fields without unfolding the functions of the block. A
    field that is a [Pi] only after unfolding, and the target, are read
    from the stored type, as upstream's [telView] reduces to expose them. So
-   is a field that mentions a definition created for it, such as a [let]
-   binding, which upstream substitutes, and a field that mentions nothing
-   created since the group opened, which reads the same either way. *)
+   is a field with a local definition other than a simple let, and a
+   field that mentions nothing created since the group opened. Keep a
+   simple let in the written type so that it unfolds only after the
+   functions of the block have become opaque. *)
 let complete ?(inductive = true) ?(eta_policy = Session.Fixed_eta)
     ?(written = [||]) e token origins id =
   let info = Option.get (Session.datatype_of e id) in
@@ -1190,13 +1196,18 @@ let complete ?(inductive = true) ?(eta_policy = Session.Fixed_eta)
        its functions; anything older unfolds in either type. Reading the
        stored domain otherwise saves normalising the written one. *)
     let start = e.Session.positivity_start in
+    (* If the only globals since [start] are this datatype and its
+       preceding constructors, no let can hide a mutual function.
+       Reuse the stored substitution in that case. *)
+    let standalone = id = start && locals = id + 1 + ordinal in
     let group = ref false and local = ref false in
     let written_matters term =
       group := false;
       local := false;
       iter_defs
         (fun other ->
-          if other >= locals then local := true
+          if other >= locals && (standalone || not (inline_let e other)) then
+            local := true
           else if other >= start then group := true)
         term;
       !group && not !local
@@ -1339,10 +1350,12 @@ let check_group e start group =
     graph ~first_open:start e
       (datatypes @ List.map (fun (id, _, _) -> id) functions)
   in
-  (* Upstream normalises constructor types before the functions of the
-     group are known to terminate, so it unfolds none of them there. *)
+  (* Upstream substitutes let values while normalising constructor types
+     but leaves mutual functions opaque. Keep the let dependencies in the
+     graph so that an alias cannot hide a function of the group. *)
   List.iter
-    (fun (_, (fn : Core.function_), _) -> fn.Core.tree <- None)
+    (fun (id, (fn : Core.function_), _) ->
+      if not (inline_let e id) then fn.Core.tree <- None)
     functions;
   Fun.protect
     ~finally:(fun () ->
