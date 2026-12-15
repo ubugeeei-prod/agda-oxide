@@ -279,7 +279,7 @@ let fail progress =
 let diagnostic_markers =
   [ "Error:"; "Error ("; "Fatal error:"; "error:"; "error["; "error · " ]
 
-let diagnostic_offset text =
+let diagnostic_offset ~limit text =
   let length = String.length text in
   let matches offset marker =
     let size = String.length marker in
@@ -289,14 +289,42 @@ let diagnostic_offset text =
     in
     size <= length - offset && equal 0
   in
-  let rec find start =
-    if List.exists (matches start) diagnostic_markers then Some start
-    else
-      match String.index_from_opt text start '\n' with
-      | Some stop -> find (stop + 1)
-      | None -> None
+  (* A compiler location can be followed by numbered source lines and a
+     caret underline. Never borrow the location of an earlier warning. *)
+  let source_line start stop =
+    let rec skip index =
+      if index = stop then false
+      else
+        match text.[index] with
+        | ' ' | '0' .. '9' -> skip (index + 1)
+        | '|' | '^' -> true
+        | _ -> false
+    in
+    skip start
   in
-  find 0
+  let rec find location start =
+    let stop = String.index_from_opt text start '\n' in
+    if List.exists (matches start) diagnostic_markers then
+      match location with
+      | Some first
+        when matches start "Error"
+             && (match stop with None -> length | Some i -> i + 1) - first
+                <= limit ->
+          Some first
+      | _ -> Some start
+    else
+      match stop with
+      | None -> None
+      | Some stop ->
+          let location =
+            if matches start "File \"" && text.[stop - 1] = ':' then Some start
+            else if Option.is_some location && source_line start stop then
+              location
+            else None
+          in
+          find location (stop + 1)
+  in
+  find None 0
 
 let failure_excerpt ~limit ~stdout ~stderr =
   let limit = max 0 limit in
@@ -316,10 +344,10 @@ let failure_excerpt ~limit ~stdout ~stderr =
     String.sub text start (last stop - start)
   in
   let tail text count = slice text (max 0 (String.length text - count)) count in
-  match diagnostic_offset stderr with
+  match diagnostic_offset ~limit stderr with
   | Some start -> slice stderr start limit
   | None -> (
-      match diagnostic_offset stdout with
+      match diagnostic_offset ~limit stdout with
       | Some start -> slice stdout start limit
       | None ->
           let remaining = limit - min limit (String.length stderr) in

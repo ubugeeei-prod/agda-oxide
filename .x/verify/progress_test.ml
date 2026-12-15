@@ -291,6 +291,28 @@ let () =
       equal_string ~expected:diagnostic
         (Progress.failure_excerpt ~limit:(String.length diagnostic) ~stdout:""
            ~stderr));
+  it "should keep the compiler location and source lines with their error"
+    (fun () ->
+      let location = "File \"package/entry.ml\", line 1, characters 21-23:\n" in
+      let source =
+        "1 | let label : string = 12\n                         ^^\n"
+      in
+      let message = "Error: The constant 12 has type int\n" in
+      let diagnostic = location ^ source ^ message in
+      let noise = String.make 2000 'x' ^ "\n" in
+      let stderr = noise ^ diagnostic ^ noise in
+      equal_string ~expected:diagnostic
+        (Progress.failure_excerpt ~limit:(String.length diagnostic) ~stdout:""
+           ~stderr);
+      equal_string ~expected:message
+        (Progress.failure_excerpt ~limit:(String.length message) ~stdout:""
+           ~stderr);
+      equal_string ~expected:(location ^ message)
+        (Progress.failure_excerpt ~limit:1600 ~stderr:""
+           ~stdout:(noise ^ location ^ message));
+      equal_string ~expected:message
+        (Progress.failure_excerpt ~limit:1600 ~stdout:""
+           ~stderr:(location ^ source ^ "Warning: unused\n" ^ message)));
   it "should keep the rich checker diagnostic ahead of later activity"
     (fun () ->
       let diagnostic = "error · typing: unsolved goal\n" in

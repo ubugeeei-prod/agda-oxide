@@ -55,5 +55,6 @@ val count_cases : string -> int
     length limit. *)
 
 val failure_excerpt : limit:int -> stdout:string -> stderr:string -> string
-(** Prefer the first compiler or test diagnostic. Keep the excerpt within
-    [limit] bytes. The caller retains both complete streams. *)
+(** Prefer the first diagnostic. Include its compiler location when the location
+    and first error line fit in [limit] bytes. The caller retains both complete
+    streams. *)
