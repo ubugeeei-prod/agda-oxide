@@ -172,6 +172,7 @@ let eta_record_type st id spine =
 (* Tie the comparison operations once, after ordinary conversion and its
    rollback policy are available. Typed comparisons recurse directly. *)
 module Make (Conversion : sig
+@@ portable
   val same : Term.t -> int -> Term.value -> Term.value -> bool
   val equate : Term.t -> int -> Term.value -> Term.value -> unit
   val try_equate : Term.t -> int -> Term.value -> Term.value -> bool

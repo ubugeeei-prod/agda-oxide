@@ -13,3 +13,9 @@ and conversion tests exercise the implementation. The rest of the
 recursive conversion group is still being separated.
 
 [Measurements](../bench/history/2026_12_15_typed_arguments/README.md)
+
+The printed interface comparison missed the inferred portability of the
+functor inputs. The parallel declaration checker failed to build at
+`Metas.finish_declaration` on d7c5fcc78. Require portable conversion
+operations in the functor signature. Compile both `equate_types` and
+`retry` as portable values in the focused tests to catch this earlier.

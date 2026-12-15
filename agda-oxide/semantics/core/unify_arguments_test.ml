@@ -8,6 +8,10 @@ let mismatch = Unify_fixture_test.mismatch
 let naturals, literal_cases = Unify_fixture_test.(naturals, literal_cases)
 let function_of = Unify_fixture_test.function_of
 
+(* Parallel declaration checking calls conversion through both routes. *)
+let _ @ portable = Unify.equate_types
+let _ @ portable = Unify.retry
+
 let register it =
   it "should skip an argument that no clause uses in a stuck call" (fun () ->
       (* Upstream polarity makes such an argument [Nonvariant], and
