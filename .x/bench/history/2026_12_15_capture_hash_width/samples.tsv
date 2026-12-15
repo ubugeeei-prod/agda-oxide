@@ -1,0 +1,27 @@
+file	variant	label	mode	exit	guard	wall_s	user_s	sys_s	peak_rss_bytes
+.x/fixtures/git/type_topology/source/Slice/Family.lagda	baseline	capture_abba_slice_1_baseline	reference	3		8.3725	6.3330	0.1032	100352000
+.x/fixtures/git/type_topology/source/Slice/Family.lagda	candidate	capture_abba_slice_2_candidate	reference	3		5.2543	3.8932	0.0849	101105664
+.x/fixtures/git/type_topology/source/Slice/Family.lagda	candidate	capture_abba_slice_3_candidate	reference	3		4.1719	3.9020	0.0761	100384768
+.x/fixtures/git/type_topology/source/Slice/Family.lagda	baseline	capture_abba_slice_4_baseline	reference	3		6.7902	6.3800	0.0942	100663296
+.x/fixtures/git/type_topology/source/Slice/Family.lagda	candidate	capture_abba_slice_5_candidate	reference	3		4.2519	3.8959	0.0732	101384192
+.x/fixtures/git/type_topology/source/Slice/Family.lagda	baseline	capture_abba_slice_6_baseline	reference	3		7.5996	6.3210	0.1028	100073472
+.x/fixtures/git/type_topology/source/Slice/Family.lagda	baseline	capture_abba_slice_7_baseline	reference	3		6.9490	6.3549	0.0924	100433920
+.x/fixtures/git/type_topology/source/Slice/Family.lagda	candidate	capture_abba_slice_8_candidate	reference	3		5.6401	3.8935	0.0771	100532224
+.x/fixtures/git/type_topology/source/UF/Pushouts.lagda	baseline	capture_abba_pushout_1_baseline	reference	0		1.9226	1.5217	0.0519	179355648
+.x/fixtures/git/type_topology/source/UF/Pushouts.lagda	candidate	capture_abba_pushout_2_candidate	reference	0		1.8919	1.5164	0.0580	179830784
+.x/fixtures/git/type_topology/source/UF/Pushouts.lagda	candidate	capture_abba_pushout_3_candidate	reference	0		1.8917	1.5050	0.0599	179044352
+.x/fixtures/git/type_topology/source/UF/Pushouts.lagda	baseline	capture_abba_pushout_4_baseline	reference	0		1.8991	1.5463	0.0540	178208768
+.x/fixtures/git/type_topology/source/UF/SequentialColimits.lagda	baseline	capture_abba_sequential_1_baseline	reference	0		2.3994	1.9215	0.0610	227033088
+.x/fixtures/git/type_topology/source/UF/SequentialColimits.lagda	candidate	capture_abba_sequential_2_candidate	reference	0		3.0271	1.9314	0.0575	227000320
+.x/fixtures/git/type_topology/source/UF/SequentialColimits.lagda	candidate	capture_abba_sequential_3_candidate	reference	0		4.7731	2.0029	0.0796	228638720
+.x/fixtures/git/type_topology/source/UF/SequentialColimits.lagda	baseline	capture_abba_sequential_4_baseline	reference	0		3.5397	2.0146	0.0851	227622912
+.x/fixtures/git/type_topology/source/Rationals/Type.lagda	baseline	capture_abba_rational_1_baseline	reference	0		6.7469	4.4660	0.1749	477757440
+.x/fixtures/git/type_topology/source/Rationals/Type.lagda	candidate	capture_abba_rational_2_candidate	reference	0		5.4143	4.4137	0.1531	478658560
+.x/fixtures/git/type_topology/source/Rationals/Type.lagda	candidate	capture_abba_rational_3_candidate	reference	0		5.0201	4.4566	0.1481	478396416
+.x/fixtures/git/type_topology/source/Rationals/Type.lagda	baseline	capture_abba_rational_4_baseline	reference	0		4.6709	4.3005	0.1281	478904320
+.x/fixtures/git/type_topology/source/Rationals/Type.lagda	candidate	capture_abba_rational_5_candidate	reference	0		3.6061	3.1657	0.1224	477134848
+.x/fixtures/git/type_topology/source/Rationals/Type.lagda	baseline	capture_abba_rational_6_baseline	reference	0		3.6185	3.1945	0.1151	477233152
+.x/fixtures/git/type_topology/source/Rationals/Type.lagda	baseline	capture_abba_rational_7_baseline	reference	0		3.3609	3.1436	0.1154	476987392
+.x/fixtures/git/type_topology/source/Rationals/Type.lagda	candidate	capture_abba_rational_8_candidate	reference	0		4.4073	3.8256	0.1772	477396992
+scratch:group_unit/GroupUnit.agda	baseline	capture_group_negative_baseline	reference	1		0.5316	0.3352	0.0383	52609024
+scratch:group_unit/GroupUnit.agda	candidate	capture_group_negative_candidate	reference	1		0.5209	0.3422	0.0305	52805632

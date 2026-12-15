@@ -113,7 +113,9 @@ let matching_graph st ~project budget (pair @ local) =
        | _ ->
            if Array.length scope.captures = 0 then
              scope.captures <- Array.make 2048 [];
-           let slot = Hashtbl.hash_param 128 128 a land 2047 in
+           (* A short structural hash selects the bucket; both identities
+              still determine a hit. *)
+           let slot = Hashtbl.hash_param 32 32 a land 2047 in
            let seen = scope.captures.(slot) in
            List.exists (fun (x, y) -> a == x && b == y) seen
            ||

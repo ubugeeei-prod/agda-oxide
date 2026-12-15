@@ -1,0 +1,9 @@
+file	variant	label	mode	exit	guard	wall_s	user_s	sys_s	peak_rss_bytes	instructions	cycles
+.x/fixtures/git/type_topology/source/Slice/Family.lagda	baseline	capture_instructions_slice_baseline	reference	3		5.1732	4.8420	0.0981	99860480	74598240833	13869876525
+.x/fixtures/git/type_topology/source/Slice/Family.lagda	candidate	capture_instructions_slice_candidate	reference	3		4.4079	3.8567	0.1132	100646912	45282777443	9739580168
+.x/fixtures/git/type_topology/source/UF/Pushouts.lagda	baseline	capture_instructions_pushouts_baseline	reference	0		1.2985	1.1898	0.0571	180109312	13310279011	3350893298
+.x/fixtures/git/type_topology/source/UF/Pushouts.lagda	candidate	capture_instructions_pushouts_candidate	reference	0		1.5606	1.2481	0.0601	178454528	13244066472	3442489680
+.x/fixtures/git/type_topology/source/UF/SequentialColimits.lagda	baseline	capture_instructions_sequential_baseline	reference	0		2.0799	1.6742	0.0873	226361344	17575016009	4616875512
+.x/fixtures/git/type_topology/source/UF/SequentialColimits.lagda	candidate	capture_instructions_sequential_candidate	reference	0		1.8190	1.5704	0.0622	226131968	17435221312	4395119121
+.x/fixtures/git/type_topology/source/Rationals/Type.lagda	baseline	capture_instructions_rationals_baseline	reference	0		4.1674	3.7986	0.1685	476954624	43253768154	10224381200
+.x/fixtures/git/type_topology/source/Rationals/Type.lagda	candidate	capture_instructions_rationals_candidate	reference	0		4.1333	3.6914	0.1611	476987392	43242901468	10125781888

@@ -1,0 +1,23 @@
+file	hash_nodes	label	mode	exit	guard	wall_s	user_s	sys_s	peak_rss_bytes	remaining_steps
+.x/fixtures/git/type_topology/source/Slice/Family.lagda	16	hash_sweep_16_slice	reference	3		3.0933	2.8345	0.0317	99909632	-
+.x/fixtures/git/type_topology/source/Rationals/Type.lagda	16	hash_sweep_16_rational	reference	0		3.6157	3.5005	0.0693	486866944	82321763
+.x/fixtures/git/type_topology/source/UF/Pushouts.lagda	16	hash_sweep_16_pushout	reference	0		1.2915	1.1936	0.0289	179355648	94805436
+scratch:group_unit/GroupUnit.agda	16	hash_sweep_16_group	reference	1		0.5170	0.2503	0.0163	52428800	-
+.x/fixtures/git/type_topology/source/Slice/Family.lagda	32	hash_sweep_32_slice	reference	3		3.6110	3.3240	0.0302	100352000	-
+.x/fixtures/git/type_topology/source/Rationals/Type.lagda	32	hash_sweep_32_rational	reference	0		3.8859	3.6379	0.0760	486359040	82321763
+.x/fixtures/git/type_topology/source/UF/Pushouts.lagda	32	hash_sweep_32_pushout	reference	0		1.5461	1.2707	0.0350	178929664	94813577
+scratch:group_unit/GroupUnit.agda	32	hash_sweep_32_group	reference	1		0.5186	0.2796	0.0200	52445184	-
+.x/fixtures/git/type_topology/source/UF/SequentialColimits.lagda	32	hash_sweep_32_sequential	reference	0		2.9551	1.9887	0.0810	227278848	92214653
+.x/fixtures/git/type_topology/source/Slice/Family.lagda	64	hash_sweep_64_slice	reference	3		4.1243	4.0546	0.0362	100499456	-
+.x/fixtures/git/type_topology/source/Rationals/Type.lagda	64	hash_sweep_64_rational	reference	0		3.8610	3.6879	0.0797	486408192	82321763
+.x/fixtures/git/type_topology/source/UF/Pushouts.lagda	64	hash_sweep_64_pushout	reference	0		1.2962	1.1372	0.0300	177995776	94813577
+scratch:group_unit/GroupUnit.agda	64	hash_sweep_64_group	reference	1		0.5177	0.2426	0.0175	52445184	-
+.x/fixtures/git/type_topology/source/Slice/Family.lagda	96	hash_sweep_96_slice	reference	3		4.8956	4.6447	0.0431	100499456	-
+.x/fixtures/git/type_topology/source/Rationals/Type.lagda	96	hash_sweep_96_rational	reference	0		3.8761	3.6896	0.1150	486621184	82321763
+.x/fixtures/git/type_topology/source/UF/Pushouts.lagda	96	hash_sweep_96_pushout	reference	0		1.5513	1.2455	0.0434	178765824	94814743
+scratch:group_unit/GroupUnit.agda	96	hash_sweep_96_group	reference	1		0.2575	0.2146	0.0141	52428800	-
+.x/fixtures/git/type_topology/source/Slice/Family.lagda	128	hash_sweep_128_slice	reference	3		7.8178	6.3441	0.0954	100220928	-
+.x/fixtures/git/type_topology/source/Rationals/Type.lagda	128	hash_sweep_128_rational	reference	0		4.1378	3.7649	0.0998	487669760	82321763
+.x/fixtures/git/type_topology/source/UF/Pushouts.lagda	128	hash_sweep_128_pushout	reference	0		1.5503	1.2949	0.0339	178814976	94816047
+scratch:group_unit/GroupUnit.agda	128	hash_sweep_128_group	reference	1		0.5207	0.2673	0.0214	52412416	-
+.x/fixtures/git/type_topology/source/UF/SequentialColimits.lagda	128	hash_sweep_128_sequential	reference	0		3.5303	2.0323	0.1037	226410496	92217123
