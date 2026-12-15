@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[System T and nested lambda arguments](history/2026_12_16_nested_environment/README.md) checks twelve TypeTopology modules and the existing exact-split warning.
+
 [Nested eta fields](history/2026_12_16_nested_eta_constructors/README.md) checks constructor indices on agda-unimath and reduced controls.
 
 [Nested unary constructors](history/2026_12_16_nested_unary_trials/README.md) checks two TypeTopology roots in all four modes.
