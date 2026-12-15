@@ -263,6 +263,9 @@ let emit ~check_input ~arena finish plan =
 
     let get = function
       | Input -> args.(0)
+      | Literal 0 -> zero
+      | Literal 1 -> one
+      | Literal n when n = max_int -> limit
       | Literal n -> literal n
       | Register i -> registers.(i)
     in
@@ -283,6 +286,17 @@ let emit ~check_input ~arena finish plan =
     let bounded n =
       guard (compare Cranelift.Unsigned_less limit n);
       n
+    in
+    (* Consecutive field splits of a tuple use the same test in this block. *)
+    let last_split = ref None in
+    let split_condition test =
+      match !last_split with
+      | Some (previous, is_zero, mask) when previous == test -> (is_zero, mask)
+      | _ ->
+          let is_zero = compare Cranelift.Equal test zero in
+          let mask = binary Cranelift.Sub zero is_zero in
+          last_split := Some (test, is_zero, mask);
+          (is_zero, mask)
     in
     (* Both arms of a split run branch-free. Only a selected path can
        allocate, and its first failure determines the returned status. *)
@@ -329,11 +343,15 @@ let emit ~check_input ~arena finish plan =
           (* The case tree contains only total arithmetic. Execute
            both arms from the same incoming failure flag. Only the selected
            value and flag can reach the continuation. *)
-          let is_zero = compare Cranelift.Equal (get test) zero in
-          let mask = binary Cranelift.Sub zero is_zero in
+          let is_zero, mask = split_condition (get test) in
           let select x y =
-            binary Cranelift.Xor y
-              (binary Cranelift.And mask (binary Cranelift.Xor x y))
+            (* Identical SSA operands need no choice, including an
+               unchanged failure flag on both arms. *)
+            if x == y then x
+            else if y == zero then binary Cranelift.And mask x
+            else
+              binary Cranelift.Xor y
+                (binary Cranelift.And mask (binary Cranelift.Xor x y))
           in
           let zero_active, successor_active =
             if plan.heap then
@@ -357,6 +375,9 @@ let emit ~check_input ~arena finish plan =
           | None, _ -> ());
           failed := select base_failed !failed;
           registers.(dst) <- select x y
+      | Binary { dst; op = Index_sum; left; right = Literal 0 } ->
+          (* Erasure uses a sum with zero to copy a loop result field. *)
+          registers.(dst) <- get left
       | Binary { dst; op; left; right } ->
           let x = get left and y = get right in
           registers.(dst) <-

@@ -2275,6 +2275,51 @@ loop (N.suc k) %s b = loop k %s (box (N.suc k))
       assert_eq ~expected:(Nat_jit.code_size identity > 0) (run true);
       let object_code = Nat_jit.object_code ~max_bytes:max_int checked ~entry in
       require (Result.is_ok object_code) "could not emit the wide-loop object");
+  it "should compile eight wide loops with one shared fuel budget" (fun () ->
+      let fields = List.init 62 (fun i -> "a" ^ string_of_int i) in
+      let arguments = String.concat " " ("x" :: List.init 61 (fun _ -> "0")) in
+      let state = ref ("state " ^ arguments) in
+      for _ = 1 to 8 do
+        state := "keep x (" ^ !state ^ ")"
+      done;
+      let body =
+        Printf.sprintf
+          {|record State : Set where
+  constructor state
+  field %s : N.Nat
+
+keep : N.Nat → State → State
+keep N.zero r = r
+keep (N.suc k) r = keep k r
+
+|}
+          (String.concat " " fields)
+        ^ main ("State.a0 (" ^ !state ^ ")")
+      in
+      let checked = check body in
+      let entry = Check.Hir.global_count checked - 1 in
+      let run native =
+        let code =
+          match Nat_jit.prepare ~native checked ~entry with
+          | Ok code -> code
+          | Error
+              ( Scalar.Unsupported_entry message
+              | Limit message
+              | Backend_error message ) ->
+              Test.fail message
+        in
+        let inputs = [| 0; 1; 5; 512 |] in
+        assert_eq ~expected:(Ok inputs) (Nat_jit.batch code inputs);
+        assert_eq
+          ~expected:(Error (Scalar.Limit "natural recursion budget exhausted"))
+          (Nat_jit.batch code [| 0; 513 |]);
+        Nat_jit.code_size code > 0
+      in
+      assert_eq ~expected:false (run false);
+      let identity = Result.get_ok (prepare true (main "x")) in
+      assert_eq ~expected:(Nat_jit.code_size identity > 0) (run true);
+      let object_code = Nat_jit.object_code ~max_bytes:max_int checked ~entry in
+      require (Result.is_ok object_code) "could not emit the eight-loop object");
   it "should divide by a fixed literal inside a fold" (fun () ->
       let body =
         {|digits : N.Nat → N.Nat → N.Nat
