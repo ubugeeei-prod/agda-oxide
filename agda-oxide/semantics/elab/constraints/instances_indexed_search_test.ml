@@ -1,6 +1,40 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
+  it "should exclude a rigid family that contradicts the expected result"
+    (fun () ->
+      let source signature =
+        {|{-# OPTIONS --erasure #-}
+module agen where
+data N : Set where z : N
+data S (@0 n : N) : Set where a : S n
+data R (@0 i j : N) : Set where c : R i j
+postulate F : N → N → N
+mk : ∀ {@0 i x} → S i → R (F i x) i
+mk _ = c
+record Global : Set where
+  field n : N
+module _ {{@0 g : Global}} where
+  data T (@0 a : N) : Set where tt : T a
+  record Substitute (t : @0 N → Set) : Set where
+    field subst : ∀ {@0 α β} → R α β → t α → t β
+  open Substitute {{...}} using (subst)
+  instance
+    fooS : Substitute T
+    fooS .subst c tt = tt
+  variable
+    t : @0 N → Set
+    @0 x α : N
+  foo : |}
+        ^ signature ^ "\n  foo r = subst (mk r)\n"
+      in
+      let family = "S α → t (F α x) → t α" in
+      let local = "{{ Substitute t }} → " in
+      accepts ~bare:true (source (local ^ family));
+      accepts ~bare:true (source "S α → T (F α x) → T α");
+      rejects ~bare:true (source family) "No instance";
+      rejects ~bare:true (source (local ^ local ^ family)) "candidates _, _";
+      rejects ~bare:true (source (local ^ "S α → t (F α x) → N")) "No instance");
   let numbers =
     {|
 instance

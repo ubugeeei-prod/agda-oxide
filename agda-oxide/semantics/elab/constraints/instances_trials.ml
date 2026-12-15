@@ -175,6 +175,48 @@ let pending_blockers e =
     ref (Some (blockers e))
   else ref None
 
+(* A trial can ask for [M xs i = D ...] at a fresh index [i] while
+   [M xs a = t ...] still waits on the same family, with [t] a rigid
+   variable. Substitution of [a] for [i] would equate distinct heads.
+   Require the same outer variables on both sides of the application. *)
+let reject_incompatible_family st level before meta args =
+  let variable = function
+    | Term.EApp arg -> (
+        Term.tick st;
+        match Eval.force st (Eval.force_operand st arg) with
+        | Term.VRigid (v, []) -> Some v
+        | _ -> None)
+    | Term.EProj _ -> None
+  in
+  let rec same_outer xs ys =
+    match (xs, ys) with
+    | [], [] -> true
+    | x :: xs, y :: ys -> (
+        match (variable x, variable y) with
+        | Some a, Some b when a = b && a >= 0 && a < level -> same_outer xs ys
+        | _ -> false)
+    | _ -> false
+  in
+  let check xs left right =
+    match (Eval.force st left, Eval.force st right) with
+    | Term.VFlex (id, arg :: ys), Term.VRigid (v, _)
+      when id = meta && v >= 0 && v < level && same_outer xs ys -> (
+        match variable arg with
+        | Some a when a >= 0 && a < level -> raise Term.Mismatch
+        | _ -> ())
+    | _ -> ()
+  in
+  match args with
+  | index :: xs when variable index = Some level ->
+      List.iter
+        (fun (q : Term.postponed) ->
+          Term.tick st;
+          if q.level = level + 1 && not q.guarded then (
+            check xs q.left q.right;
+            check xs q.right q.left))
+        before
+  | _ -> ()
+
 (* A candidate parameter introduced outside a family cannot depend on
    the family's index. Reject only a direct escape through a relevant
    final argument of a rigid datatype. An applied metavariable, a record
@@ -204,8 +246,16 @@ let reject_escaping_index e level first before =
         | _ -> false)
     | _ -> false
   in
-  let check left right =
+  let check depth left right =
     match (Eval.force st left, Eval.force st right) with
+    | Term.VFlex (meta, args), Term.VDef (id, _)
+      when meta < first
+           && depth = level + 1
+           && before <> [] && st.operand_capture = None -> (
+        match Session.datatype_of e id with
+        | Some { defined = true; _ } ->
+            reject_incompatible_family st level before meta args
+        | _ -> ())
     | Term.VFlex (meta, args), Term.VDef (id, Term.EApp last :: rest)
       when meta >= first && List.for_all outer args -> (
         match Eval.force st (Eval.force_operand st last) with
@@ -225,8 +275,8 @@ let reject_escaping_index e level first before =
       | (q : Term.postponed) :: rest ->
           Term.tick st;
           if q.level > level && not q.guarded then (
-            check q.left q.right;
-            check q.right q.left);
+            check q.level q.left q.right;
+            check q.level q.right q.left);
           inspect rest
   in
   if not (Eval.rewriting_active st) then inspect st.postponed
