@@ -74,3 +74,11 @@ Diagnostic experiments on the earlier `5be1a331` tree kept
 constructor obligations pending and reached `pair≡` in W. Sharing
 bounds more widely in lossy mode grew peak RSS to 5,883,346,944
 bytes before the guard stopped one run. Neither experiment changed B.
+
+## Upstream Cubical coverage
+
+The [previous 821](../2026_12_16_suspension_edge/checked.txt) and
+[the new paths](additions.txt) bring the [cumulative list](checked.txt)
+to **823/1,257** (65.47%). The combined build at 8f340336 checked both files
+with the original include root and default resource limits.
+See the [integrated runs](integration.tsv) for all four modes.

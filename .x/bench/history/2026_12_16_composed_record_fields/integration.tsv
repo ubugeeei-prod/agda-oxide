@@ -1,0 +1,9 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	Cubical/Data/IterativeSets/Sigma.agda	22	2.39	1.57	158875648	13433708267
+reference	Cubical/Data/IterativeSets/Fiber.agda	2	1.77	1.66	150831104	13436800961
+cached	Cubical/Data/IterativeSets/Sigma.agda	22	2.05	1.81	159662080	13435925597
+cached	Cubical/Data/IterativeSets/Fiber.agda	2	2.03	1.79	151126016	13427039985
+native	Cubical/Data/IterativeSets/Sigma.agda	22	1.86	1.69	159547392	13427817948
+native	Cubical/Data/IterativeSets/Fiber.agda	2	1.72	1.65	150749184	13438614321
+projection	Cubical/Data/IterativeSets/Sigma.agda	22	1.59	1.54	161234944	13509528083
+projection	Cubical/Data/IterativeSets/Fiber.agda	2	1.83	1.69	149880832	13471244535
