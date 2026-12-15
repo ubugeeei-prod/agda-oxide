@@ -98,10 +98,13 @@ Tasks started with `./x` and `nix run .#x` wait for an active x task in the
 same worktree and report that wait. Use separate worktrees to run x tasks
 in parallel.
 
-The native test phase prints its log directory at the start. Its status line
-shows elapsed time while preparing the targets, then the passed cases and
-latest test activity. Redirected output retains periodic status lines, and
-the log files retain each process stream as the build writes it.
+`./x test` prints its log directory when the native phase starts. The status
+line shows elapsed time while Dune prepares the targets, then the pass count
+and latest case. For fixture checks, `hir / ex18_skip_single_rec.agda` gives
+the dump kind and filename. For source conformance, `3/8 / WithK.agda`
+identifies the shard and filename. The stdout and stderr logs retain full
+paths and case descriptions as the build writes them. When Dune reuses all
+test results, the summary reads `test targets current`.
 
 Keep snapshot baselines in `.snap/` next to their test suites. Run
 `./x snap test` to collect snapshot mismatches. Pass Dune aliases to limit
@@ -132,13 +135,13 @@ size the run. The cases, Agda's logs, and `report.txt` stay under
 `.tools/replay/`; `--list` names the generators.
 
 Interactive runs show the active phase and its counts on one updating line.
-During testing, the line shows the current case and periodic milestones stay
-in the terminal history.
+The native test phase also leaves a checkpoint in terminal history every
+ten seconds.
 Phase summaries show elapsed time. Color marks progress and outcome glyphs,
 and automatic color respects `NO_COLOR` and `TERM=dumb`. Use
 `--color auto|always|never` to choose a color policy. Redirected runs default
 to compact output for `build` and `check`. The `test` task keeps progress in
-redirected logs, which rich mode limits to one activity line per second.
+redirected logs, with a native activity line at most once every five seconds.
 Use `--output compact` to keep only phase records.
 
 During `build`, feature-outcome rules write their results to their Dune targets.
