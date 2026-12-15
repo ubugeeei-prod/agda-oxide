@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Erased Cubical splits](history/2026_12_16_erased_cubical_splits/README.md) verifies mixed imports and direct live splits.
+
 [Nested displays and local levels](history/2026_12_16_nested_display/README.md) checks 33 more modules in three projects.
 
 [Local composition](history/2026_12_16_local_composition/README.md) replays Kan and checks field quantities.
