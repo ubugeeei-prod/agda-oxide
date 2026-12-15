@@ -306,6 +306,16 @@ module Hir : sig
       constructor field, within [steps] kernel steps. [None] means the budget
       ran out. Used to compare compiled programs with the checker. *)
 
+  val pi_type :
+    t ->
+    steps:int ->
+    Core.term ->
+    ((Core.binder * Core.value * Core.value) option, [ `Exhausted ]) result
+  (** Expose the outer binder, domain and codomain of a closed function type.
+      The codomain is evaluated with a fresh rigid variable at level zero. Each
+      reduction gets [steps] kernel steps. [Ok None] means evaluation did not
+      expose a function type. *)
+
   val meta : t -> int -> int * bool * bool * Core.value option
   (** Origin token, frozen flag, kept flag, and current solution. *)
 end

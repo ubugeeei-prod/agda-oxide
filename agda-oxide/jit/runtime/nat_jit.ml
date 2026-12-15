@@ -641,14 +641,12 @@ let entry_result checked ~entry =
   match Scalar.definition checked entry with
   | Core.Pi (binder, Core.Def domain, Core.Def result), _ ->
       unary_kind checked binder domain result
-  | Core.Def name, _ -> (
-      match unfold_type_alias checked name with
-      | Some
-          (Core.VPi
-            (binder, Core.VDef (domain, []), { body = Core.Def result; _ })) ->
+  | signature, _ -> (
+      match Check.Hir.pi_type checked ~steps:1024 signature with
+      | Ok (Some (binder, Core.VDef (domain, []), Core.VDef (result, []))) ->
           unary_kind checked binder domain result
-      | _ -> unsupported_entry_type ())
-  | _ -> unsupported_entry_type ()
+      | Ok _ -> unsupported_entry_type ()
+      | Error `Exhausted -> raise (Scalar.Refused Scalar.Resource_limit))
 
 (* The front end reports its own refusals. The emitter can still refuse a
    plan or exhaust a budget. *)

@@ -1739,6 +1739,25 @@ main : Operation
 main N.zero = false
 main (N.suc _) = true
 |}
+        Nat_jit.Boolean [| 0; 1; 1 |];
+      check_entry
+        {|Ty : Set → Set
+Ty A = A
+
+main : Ty N.Nat → Ty Word
+main n = N.suc n
+|}
+        Nat_jit.Natural [| 1; 3; 8 |];
+      check_entry
+        {|open import Agda.Builtin.Bool using (Bool; false; true)
+
+Unary : Set → Set → Set
+Unary A B = A → B
+
+main : Unary Word Bool
+main N.zero = false
+main (N.suc _) = true
+|}
         Nat_jit.Boolean [| 0; 1; 1 |]);
   it "should preserve opaque unary entry types" (fun () ->
       let checked =
@@ -1758,7 +1777,7 @@ main n = n
              (Scalar.Unsupported_entry
                 "entry must return the checked builtin natural type"))
         (Nat_jit.kind checked ~entry));
-  it "should refuse opaque and implicit aliases of a unary signature" (fun () ->
+  it "should refuse opaque, implicit, and dependent unary signatures" (fun () ->
       List.iter
         (fun body ->
           let checked = check body in
@@ -1786,7 +1805,62 @@ Implicit = {n : N.Nat} → N.Nat
 main : Implicit
 main {n} = n
 |};
+          {|abstract
+  Hidden : Set → Set
+  Hidden A = A → A
+
+  identity : Hidden N.Nat
+  identity n = n
+
+main : Hidden N.Nat
+main = identity
+|};
+          {|Implicit : Set → Set
+Implicit A = {x : A} → A
+
+main : Implicit N.Nat
+main {n} = n
+|};
+          {|open import Agda.Builtin.Bool using (Bool; true)
+
+Result : N.Nat → Set
+Result N.zero = N.Nat
+Result (N.suc _) = Bool
+
+main : (n : N.Nat) → Result n
+main N.zero = 0
+main (N.suc _) = true
+|};
         ]);
+  it "should bound signature reduction and restore the checker's fuel"
+    (fun () ->
+      let checked =
+        check
+          {|Iterate : N.Nat → Set → Set
+Iterate N.zero A = A
+Iterate (N.suc n) A = Iterate n A
+
+Word : Set
+Word = Iterate 750 N.Nat
+
+Entry : Set
+Entry = Word → Word
+
+small : Entry
+small n = N.suc n
+
+main : Iterate 2048 (N.Nat → N.Nat)
+main n = N.suc n
+|}
+      in
+      let entry = Check.Hir.global_count checked - 1 in
+      let fuel = Check.remaining_steps checked in
+      assert_eq ~expected:(Error Scalar.visit_limit)
+        (Nat_jit.kind checked ~entry);
+      assert_eq ~expected:fuel (Check.remaining_steps checked);
+      assert_eq ~expected:(Ok Nat_jit.Natural)
+        (Nat_jit.kind checked ~entry:(entry - 1));
+      assert_eq ~expected:fuel (Check.remaining_steps checked));
   it "should lower small records to tuples of words" (fun () ->
       let prelude =
         {|open import Agda.Builtin.Bool using (Bool; true; false)

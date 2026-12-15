@@ -175,10 +175,21 @@ module Hir = struct
           | term -> Some term
           | exception Core.Resource_exhausted _ -> None)
 
+  let within_fuel core ~steps read =
+    let saved = core.Core.fuel in
+    let depth = Core.depth core in
+    core.fuel <- steps;
+    Fun.protect
+      ~finally:(fun () ->
+        core.fuel <- saved;
+        Core.restore_depth core depth)
+      (fun () ->
+        match read () with
+        | value -> Some value
+        | exception Core.Resource_exhausted _ -> None)
+
   let normal_form result ~steps term =
     let core = core result in
-    let saved = core.Core.fuel in
-    core.fuel <- steps;
     let rec deep remaining value =
       if remaining = 0 then raise (Core.Resource_exhausted Core.Depth);
       match Core.force core value with
@@ -194,13 +205,26 @@ module Hir = struct
                 fields )
       | other -> other
     in
-    let finish result =
-      core.fuel <- saved;
-      result
+    within_fuel core ~steps (fun () -> deep 100_000 (Core.eval core [] term))
+
+  let pi_type result ~steps term =
+    let core = core result in
+    let expose () =
+      match Core.force core (Core.eval core [] term) with
+      | Core.VPi (binder, domain, codomain) ->
+          Some (binder, Core.force core domain, codomain)
+      | _ -> None
     in
-    match deep 100_000 (Core.eval core [] term) with
-    | value -> finish (Some value)
-    | exception Core.Resource_exhausted _ -> finish None
+    match within_fuel core ~steps expose with
+    | Some (Some (binder, domain, codomain)) -> (
+        let open_codomain () =
+          Core.force core (Core.instantiate core codomain (Core.VRigid (0, [])))
+        in
+        match within_fuel core ~steps open_codomain with
+        | Some result -> Ok (Some (binder, domain, result))
+        | None -> Error `Exhausted)
+    | Some None -> Ok None
+    | None -> Error `Exhausted
 
   let meta result id =
     let core = core result in
