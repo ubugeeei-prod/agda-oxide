@@ -3,6 +3,43 @@ let accepts, rejects = Source_cases.(accepts, rejects)
 
 let () =
   describe "generalization" @@ fun it ->
+  it "should keep a generalized record index available by its written name"
+    (fun () ->
+      let source =
+        {|
+{-# OPTIONS --hidden-argument-puns #-}
+module test where
+data B : Set where
+  yes no : B
+record C : Set where
+  field n m : B
+data D (c : C) : Set where
+  d : D c
+data T {c : C} (x : D c) : Set where
+  t : T x
+variable
+  c : C
+  x : D _
+f : T {c} x
+|}
+      in
+      let use index =
+        source
+        ^ {|
+f {c} = t
+v w : C
+v = record { n = yes ; m = no }
+w = record { n = no ; m = yes }
+example : T {v} d
+example = f {c = |}
+        ^ index ^ "} {x = d}\n"
+      in
+      accepts ~bare:true (use "v");
+      accepts ~bare:true (source ^ "f {c} {x} = t\n");
+      rejects ~bare:true (use "w") "!=< T";
+      rejects ~bare:true (source ^ "f {m} = t\n")
+        "unexpected hidden argument pattern";
+      rejects ~bare:true (source ^ "f {c} = c\n") "C !=< T");
   it "should generalize an inherited index after a split defines a slot"
     (fun () ->
       let source arguments =

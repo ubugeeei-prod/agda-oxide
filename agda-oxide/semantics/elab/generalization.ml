@@ -884,8 +884,12 @@ let instance e index =
           in
           g.instances <- instances;
           g.owner <- owner;
-          Metas.settle e;
+          (* Keep the open parameters of [x : D _] before settling its
+             obligations. The record index may still unify with a written
+             variable [c] in [T {c} x]. Eta expansion would replace [c]
+             with independent field arguments and lose its binder name. *)
           variable_parameters e g mark name term;
+          Metas.settle e;
           e.obligations <- e.obligations @ outer_obligations;
           let type_ = Session.eval e g.outer term in
           Core.set_origin e.core g.token;
