@@ -1,0 +1,7 @@
+.x/fixtures/git/cubical_mini/src/Foundations/Notation/Closure.agda
+.x/fixtures/git/cubical_mini/src/Foundations/Notation/Isomorphism.agda
+.x/fixtures/git/cubical_mini/src/Foundations/Notation/Logic.agda
+.x/fixtures/git/cubical_mini/src/Foundations/Notation/Underlying.agda
+.x/fixtures/git/cubical_mini/src/Foundations/Notation/Variadic.agda
+.x/fixtures/git/equality/src/Erased/Basics.agda
+.x/fixtures/git/equality/src/String.agda
