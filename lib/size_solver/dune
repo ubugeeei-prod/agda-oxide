@@ -12,7 +12,7 @@
 
 (install
  (section lib)
- (files size_solver.agda))
+ (files size_solver_labels.agda size_solver.agda))
 
 (install
  (section share)
