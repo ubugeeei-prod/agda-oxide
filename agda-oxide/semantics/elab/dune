@@ -61,6 +61,7 @@
   metas.agda
   operators.agda
   patterns.agda
+  patterns_arguments.agda
   positivity.agda
   positivity_graph.agda
   positivity_scan.agda

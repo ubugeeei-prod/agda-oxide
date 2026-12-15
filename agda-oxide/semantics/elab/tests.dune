@@ -160,7 +160,7 @@
 
 (test
  (name patterns_test)
- (modules patterns_test patterns_lambda_differential_test)
+ (modules patterns_test patterns_arguments_test patterns_lambda_differential_test)
  (libraries agx-source-cases agx-semantics.check agx-test))
 
 (test

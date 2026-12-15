@@ -22,3 +22,19 @@ and returned `Resource` one step short after the split.
 
 Median CPU fell 8.71% with a wide spread. Instructions moved by −0.03%,
 peak footprint rose by 131,072 bytes and reference allocation was unchanged.
+
+## Pattern arguments
+
+[Decision 1667](../../../decisions/1667_pattern_arguments.md) compares
+the build after the copattern split with the additional argument split.
+Each mode checked 95 declarations in 5,873 steps. Both builds returned
+`Resource` with one step less.
+
+| Build | Bytes | CPU ms per 32 checks | Instructions | Peak bytes |
+| --- | ---: | --- | ---: | ---: |
+| Before | 6,995,208 | 164.062, 173.802, 177.764, 176.862, 157.719 | 1,093,873,826 | 15,761,816 |
+| After | 7,002,768 | 160.944, 169.953, 162.070, 180.857, 154.884 | 1,089,866,301 | 15,696,304 |
+
+Reference allocation rose 7,560 bytes (+0.11%). Median instructions
+fell 0.37%, median CPU fell 6.75% and peak footprint fell 65,512 bytes.
+The individual timing ranges overlap.
