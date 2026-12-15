@@ -121,6 +121,46 @@ let () =
           decline st right fresh;
           g.definition <- definition)
         [ glue; names.endpoints.max; names.negation ]);
+  it "should reject both underapplied and overapplied openings" (fun () ->
+      let st, left, opened, fresh, _, _ = fixture () in
+      let plan = prepare st left opened in
+      let right, _, _ = direct_right st opened () in
+      let wrong_arities term =
+        match term with
+        | Term.App (prefix, _) -> [ prefix; Term.App (term, Term.Var 0) ]
+        | _ -> fail "expected an applied term"
+      in
+      let snapshot () = (st.Term.fuel, st.depth, st.solved) in
+      let expected = snapshot () in
+      (match left.body with
+      | Term.App (consumer, Term.App (prefix, point)) ->
+          List.iter
+            (fun prefix ->
+              let left =
+                {
+                  left with
+                  body = Term.App (consumer, Term.App (prefix, point));
+                }
+              in
+              (match Opening.observe st ~left ~opened ~right:opened with
+              | Null -> ()
+              | This _ -> fail "accepted the wrong path arity");
+              assert_eq ~expected (snapshot ()))
+            (wrong_arities prefix)
+      | _ -> fail "expected a path opening");
+      match right.body with
+      | Term.App (Term.App (prefix, side), equiv) ->
+          List.iter
+            (fun prefix ->
+              let right =
+                { right with body = Term.App (Term.App (prefix, side), equiv) }
+              in
+              (match Opening.open_right plan st ~fresh ~right with
+              | Null -> ()
+              | This _ -> fail "accepted the wrong Glue arity");
+              assert_eq ~expected (snapshot ()))
+            (wrong_arities prefix)
+      | _ -> fail "expected a Glue opening");
   it "should open the live path with the two projections in order" (fun () ->
       List.iter
         (fun result ->

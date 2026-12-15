@@ -91,45 +91,43 @@ let selection (st : Term.t) n arg =
 
 let prepare st glue (left : Term.closure) =
   match left.body with
-  | Term.App
-      ( Term.Var k,
-        Term.App
-          ( Term.App
-              ( Term.App
-                  ( Term.App
-                      ( Term.App (Term.App (Term.Def eliminator, level), family),
-                        start ),
-                    stop ),
-                Term.App (Term.App (Term.App (prefix, x), y), Term.Var w) ),
-            Term.Var 0 ) )
-    when path_apply st eliminator -> (
-      match variables 1 prefix with
-      | #(Term.Def head, n) when n > 0 && k > 0 && k <= n && w >= 0 && w <= n
-        -> (
-          match tree st head with
-          | This root ->
-              let leaf = body n root in
-              let first = selection st n x in
-              let second = selection st n y in
-              This
-                {
-                  source = left.body;
-                  glue;
-                  eliminator;
-                  consumer = k - 1;
-                  level;
-                  family;
-                  start;
-                  stop;
-                  arity = n;
-                  head;
-                  tree = root;
-                  leaf;
-                  first;
-                  second;
-                  witness = w;
-                }
-          | Null -> Null)
+  | Term.App (Term.Var k, Term.App (path_call, Term.Var 0)) -> (
+      match Term.spine4 path_call with
+      | Term.Applied4
+          ( Term.App (Term.Def eliminator, level),
+            family,
+            start,
+            stop,
+            Term.App (Term.App (Term.App (prefix, x), y), Term.Var w) )
+        when path_apply st eliminator -> (
+          match variables 1 prefix with
+          | #(Term.Def head, n)
+            when n > 0 && k > 0 && k <= n && w >= 0 && w <= n -> (
+              match tree st head with
+              | This root ->
+                  let leaf = body n root in
+                  let first = selection st n x in
+                  let second = selection st n y in
+                  This
+                    {
+                      source = left.body;
+                      glue;
+                      eliminator;
+                      consumer = k - 1;
+                      level;
+                      family;
+                      start;
+                      stop;
+                      arity = n;
+                      head;
+                      tree = root;
+                      leaf;
+                      first;
+                      second;
+                      witness = w;
+                    }
+              | Null -> Null)
+          | _ -> Null)
       | _ -> Null)
   | _ -> Null
 
@@ -170,41 +168,46 @@ let rec level_slot i env =
 let open_right p st ~fresh ~(right : Term.closure) =
   match (fresh, right.body) with
   | ( Term.VRigid (_, []),
-      Term.App
-        ( Term.App
-            ( Term.App
-                ( Term.App
-                    ( Term.App (Term.App (Term.Def h, Term.Var i), Term.Var j),
-                      base ),
-                  Term.App
-                    ( Term.App
-                        (Term.Def join, Term.App (Term.Def neg, Term.Var 0)),
-                      Term.Var 0 ) ),
-              Term.Lam (s, side) ),
-          Term.Lam (e, equiv) ) )
-    when h = p.glue && i = j && i > 0 && i <= max_slots && eligible st
-         && live st h && glue_type st h && live st join && live st neg
-         && st.globals.(join).definition = Term.Primitive Term.Interval_max
-         &&
-         match st.globals.(neg).definition with
-         | Term.Primitive (Term.Interval_negation _) -> true
-         | _ -> false -> (
-      match level_slot i right.env with
-      | Null -> Null
-      | This level ->
-          Term.enter st;
-          let env = { Term.operand_raw = fresh } :: right.env in
-          let equiv = Term.VLam (e, { env; body = equiv }) in
-          let side = Term.VLam (s, { env; body = side }) in
-          let face = open_face st fresh join neg in
-          let base = Eval.eval st env base in
-          st.depth <- st.depth - 1;
-          This
-            (Term.VDef
-               ( h,
-                 [
-                   app equiv; app side; app face; app base; app level; app level;
-                 ] )))
+      Term.App (Term.App (prefix, Term.Lam (s, side)), Term.Lam (e, equiv)) )
+    -> (
+      match Term.spine4 prefix with
+      | Term.Applied4
+          ( Term.Def h,
+            Term.Var i,
+            Term.Var j,
+            base,
+            Term.App
+              ( Term.App (Term.Def join, Term.App (Term.Def neg, Term.Var 0)),
+                Term.Var 0 ) )
+        when h = p.glue && i = j && i > 0 && i <= max_slots && eligible st
+             && live st h && glue_type st h && live st join && live st neg
+             && st.globals.(join).definition = Term.Primitive Term.Interval_max
+             &&
+             match st.globals.(neg).definition with
+             | Term.Primitive (Term.Interval_negation _) -> true
+             | _ -> false -> (
+          match level_slot i right.env with
+          | Null -> Null
+          | This level ->
+              Term.enter st;
+              let env = { Term.operand_raw = fresh } :: right.env in
+              let equiv = Term.VLam (e, { env; body = equiv }) in
+              let side = Term.VLam (s, { env; body = side }) in
+              let face = open_face st fresh join neg in
+              let base = Eval.eval st env base in
+              st.depth <- st.depth - 1;
+              This
+                (Term.VDef
+                   ( h,
+                     [
+                       app equiv;
+                       app side;
+                       app face;
+                       app base;
+                       app level;
+                       app level;
+                     ] )))
+      | _ -> Null)
   | _ -> Null
 
 (* Only inspect readiness here. The ordinary collector reads the entire

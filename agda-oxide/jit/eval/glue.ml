@@ -163,26 +163,22 @@ let projected st field cell =
 
 (* Returning Glue through an identity requires [eval_path] to have reduced
    the path at the fresh point. Its fallback retains the eliminator, so the
-   level, family and endpoints were never evaluated. Exclude variable 1,
-   which selects the evaluator's ascending variable run instead. *)
+   level, family and endpoints were never evaluated. The consumer must be
+   a captured identity in the current environment. *)
 let path_site (st : Term.t) source =
   match source.Term.body with
-  | Term.App
-      ( Term.Var k,
-        Term.App
-          ( Term.App
-              ( Term.App
-                  (Term.App (Term.App (Term.App (Term.Def id, _), _), _), _),
-                path ),
-            Term.Var 0 ) )
-    when k > 0
-         && k <= List.length source.env
-         && st.faces.path >= 0 && id >= 0 && id = st.faces.path_elim
-         && id < st.global_count
-         && (not st.globals.(id).sealed)
-         && st.globals.(id).definition = Term.Primitive Term.Path_apply
-         && identity st (Term.lookup source.env (k - 1)) ->
-      #(k - 1, This path)
+  | Term.App (Term.Var k, Term.App (Term.App (prefix, path), Term.Var 0)) -> (
+      match Term.spine4 prefix with
+      | Term.Applied4 (Term.Def id, _, _, _, _)
+        when k > 0
+             && k <= List.length source.env
+             && st.faces.path >= 0 && id >= 0 && id = st.faces.path_elim
+             && id < st.global_count
+             && (not st.globals.(id).sealed)
+             && st.globals.(id).definition = Term.Primitive Term.Path_apply
+             && identity st (Term.lookup source.env (k - 1)) ->
+          #(k - 1, This path)
+      | _ -> #(-1, Null))
   | _ -> #(-1, Null)
 
 let rec slot cell i = function
