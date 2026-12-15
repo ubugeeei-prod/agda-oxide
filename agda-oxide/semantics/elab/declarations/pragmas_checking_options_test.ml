@@ -215,12 +215,19 @@ open Pack
         "unsupported: option --confluence-check";
       rejects ~options:"{-# OPTIONS --no-load-primitives #-}\n" ""
         "unsupported: option --no-load-primitives";
-      (* Under --warning=error, a warning that agx does not decide could stop
-         Agda. *)
-      rejects ~options:"{-# OPTIONS -Werror #-}\n" ""
-        "unsupported: --warning=error";
-      rejects ~options:"{-# OPTIONS --exact-split -W error #-}\n" ""
-        "unsupported: --warning=error, as agx does not decide the warning";
+      (* The prelude selects every retained name explicitly. A later
+         import may still raise an undecided fatal warning. *)
+      let strict = "{-# OPTIONS -Werror #-}\n" in
+      accepts ~options:strict "";
+      rejects ~options:strict "import Agda.Builtin.Nat public\n"
+        "unsupported: --warning=error, as agx does not decide the warning \
+         UselessPublic";
+      let exact = "{-# OPTIONS --exact-split -W error #-}\n" in
+      accepts ~options:exact "";
+      rejects ~options:exact
+        "open import Agda.Builtin.Bool renaming (true to false)\n"
+        "unsupported: --warning=error, as agx does not decide the warning \
+         ClashesViaRenaming";
       accepts
         ~options:
           "{-# OPTIONS --warning=noUserWarning -WnoUnreachableClauses #-}\n"
